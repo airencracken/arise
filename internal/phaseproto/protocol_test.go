@@ -2292,7 +2292,9 @@ func TestPortageWorkerStartsOutsideInaccessibleCallerDirectory(t *testing.T) {
 		t.Skip("portage account is unavailable")
 	}
 
-	base, err := os.MkdirTemp("", "arise-phaseproto-inaccessible-cwd-")
+	// An ebuild can set TMPDIR under an ancestor private to root. The worker
+	// must be able to reach its fixture after switching to the portage user.
+	base, err := os.MkdirTemp("/var/tmp", "arise-phaseproto-inaccessible-cwd-")
 	if err != nil {
 		t.Fatal(err)
 	}
