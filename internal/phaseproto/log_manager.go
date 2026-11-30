@@ -15,6 +15,7 @@ import (
 // PackageLogOptions describes the durable Portage-compatible log layout.
 type PackageLogOptions struct {
 	Root, TempDir, Category, PF string
+	Invocation                  string
 	Split, Compress             bool
 	Now                         time.Time
 	FilterCommand               []string
@@ -33,13 +34,16 @@ type PackageLog struct {
 
 func NewPackageLog(options PackageLogOptions) (*PackageLog, error) {
 	if options.Root == "" || options.TempDir == "" || options.Category == "" || options.PF == "" ||
-		strings.ContainsAny(options.Category+options.PF, "/\\\x00") {
+		strings.ContainsAny(options.Category+options.PF+options.Invocation, "/\\\x00") {
 		return nil, fmt.Errorf("phase log: incomplete or unsafe package log options")
 	}
 	if options.Now.IsZero() {
 		options.Now = time.Now()
 	}
 	timestamp := options.Now.UTC().Format("20060102-150405")
+	if options.Invocation != "" {
+		timestamp += "-" + options.Invocation
+	}
 	directory := options.Root
 	if options.Split {
 		directory = filepath.Join(options.Root, "build", options.Category)

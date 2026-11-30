@@ -161,6 +161,29 @@ func TestPackageLogFailsClosedOnCollisionAndDuplicateFinalize(t *testing.T) {
 	}
 }
 
+func TestPackageLogInvocationKeepsSameSecondRecordsSeparate(t *testing.T) {
+	base := t.TempDir()
+	options := PackageLogOptions{Root: base, TempDir: t.TempDir(), Category: "cat", PF: "pkg-1", Now: time.Unix(10, 0)}
+	build, err := NewPackageLog(options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer build.Finalize(false)
+	options.Invocation, options.TempDir = "installed-123", t.TempDir()
+	installed, err := NewPackageLog(options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer installed.Finalize(false)
+	if build.Path() == installed.Path() || !strings.HasSuffix(installed.Path(), "-installed-123.log") {
+		t.Fatal("installed lifecycle did not reserve its own logfile", installed.Path())
+	}
+	options.Invocation, options.TempDir = "unsafe/path", t.TempDir()
+	if _, err := NewPackageLog(options); err == nil {
+		t.Fatal("an invocation with a path separator was accepted")
+	}
+}
+
 func TestPackageLogFilterCommandTransformsStreamAndFailsClosed(t *testing.T) {
 	t.Run("success", func(t *testing.T) {
 		manager, err := NewPackageLog(PackageLogOptions{Root: t.TempDir(), TempDir: t.TempDir(), Category: "cat", PF: "pkg-1", Now: time.Unix(2, 0), FilterCommand: []string{"/bin/sed", "s/secret/redacted/g"}})

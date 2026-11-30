@@ -47,7 +47,8 @@ func OpenInstalledLifecycle(vdbPath string, cfg *RebuildConfig) (*InstalledLifec
 	if err := ensureWorkDirectory(cfg.WorkDirBase); err != nil {
 		return nil, fmt.Errorf("installed lifecycle: %w", err)
 	}
-	workDir, err := os.MkdirTemp(cfg.WorkDirBase, category+"-"+a.Package+"-remove-")
+	workPrefix := category + "-" + a.Package + "-remove-"
+	workDir, err := os.MkdirTemp(cfg.WorkDirBase, workPrefix)
 	if err != nil {
 		return nil, fmt.Errorf("installed lifecycle: work directory: %w", err)
 	}
@@ -104,7 +105,10 @@ func OpenInstalledLifecycle(vdbPath string, cfg *RebuildConfig) (*InstalledLifec
 		return fail(fmt.Errorf("installed lifecycle: has_version queries: %w", err))
 	}
 	request.BestVersion = preflightBestVersions(cfg.VdbDir, cfg.VdbDir)
-	log, err := phaseproto.NewPackageLog(phaseproto.PackageLogOptions{Root: cfg.PhaseLogDir, TempDir: request.TempDir, Category: category, PF: pf, Split: cfg.SplitLogs})
+	invocation := "installed-" + strings.TrimPrefix(filepath.Base(workDir), workPrefix)
+	log, err := phaseproto.NewPackageLog(phaseproto.PackageLogOptions{
+		Root: cfg.PhaseLogDir, TempDir: request.TempDir, Category: category, PF: pf, Split: cfg.SplitLogs, Invocation: invocation,
+	})
 	if err != nil {
 		return fail(fmt.Errorf("installed lifecycle: log: %w", err))
 	}
