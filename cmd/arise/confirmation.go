@@ -41,12 +41,17 @@ func loadResumeRequest(path string, skipFirst bool) ([]string, []string, error) 
 }
 
 func loadResumeRequestSnapshot(path string, skipFirst bool) ([]string, []string, string, error) {
+	remaining, selections, digest, _, err := loadResumeRequestOptions(path, skipFirst)
+	return remaining, selections, digest, err
+}
+
+func loadResumeRequestOptions(path string, skipFirst bool) ([]string, []string, string, *resolve.ResumeOptions, error) {
 	// Planning must preserve the checkpoint through confirmation, approval and
 	// preflight failures. The executor saves the selected remaining plan only
 	// when it is ready to start execution.
-	remaining, selections, digest, err := resolve.LoadResumeSnapshot(path)
+	remaining, selections, digest, options, err := resolve.LoadResumeOptionsSnapshot(path)
 	if err != nil {
-		return nil, nil, "", err
+		return nil, nil, "", nil, err
 	}
 	if skipFirst && len(remaining) > 0 {
 		remaining = remaining[1:]
@@ -59,11 +64,11 @@ func loadResumeRequestSnapshot(path string, skipFirst bool) ([]string, []string,
 		// command-line requests require an explicit operator for versions.
 		parsed, err := atom.Parse(target)
 		if err != nil || parsed.Version == nil || parsed.Op != "" {
-			return nil, nil, "", fmt.Errorf("resume: invalid saved package atom %q", target)
+			return nil, nil, "", nil, fmt.Errorf("resume: invalid saved package atom %q", target)
 		}
 		remaining[index] = "=" + target
 	}
-	return remaining, selections, digest, nil
+	return remaining, selections, digest, options, nil
 }
 
 func finishEmptyResume(path, worldPath string, cfg resolve.ResolveConfig, preflight bool, selections []string, expected ...string) error {

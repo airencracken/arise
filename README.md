@@ -70,6 +70,10 @@ arise recover status
 worker. Run `arise index` after upgrading to refresh existing entries. Git sync
 honors repository `clone-depth` and `sync-depth`; `0` requests full history.
 
+For new checkpoints, `arise --resume` restores build, binary package,
+signature and job settings. Resume with the original root, VDB, world file
+and Portage configuration. Arise resolves the remaining packages again.
+
 Create a local diagnostic bundle with `arise bug-report --output arise-bug-report`.
 The [bug-report guide](docs/bug-report.md) explains collection and redaction.
 Use `arise help`, `man arise` or the [documentation index](docs/README.md) for

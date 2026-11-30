@@ -79,6 +79,7 @@ type Config struct {
 	ResumePath      string
 	Resume          bool
 	ResumeSHA256    string
+	ResumeOptions   *resolve.ResumeOptions
 	OnResumePath    func(string)
 	// FinishTransaction commits caller bookkeeping while the checkpoint lease
 	// is still held, preventing a concurrent command from replacing progress.
@@ -258,7 +259,7 @@ func Execute(ctx context.Context, result *resolve.ResolveResult, cfg Config) (re
 			cfg.OnResumePath(checkpoint.path)
 		}
 		cfg.ResumePath = checkpoint.path
-		if err := resolve.SaveResumeWithWorldSelections(cfg.ResumePath, result, cfg.WorldSelections); err != nil {
+		if err := resolve.SaveResumeWithOptions(cfg.ResumePath, result, cfg.WorldSelections, cfg.ResumeOptions); err != nil {
 			if checkpoint.private {
 				if info, statErr := os.Stat(checkpoint.path); statErr == nil && info.Size() == 0 {
 					_ = os.Remove(checkpoint.path)

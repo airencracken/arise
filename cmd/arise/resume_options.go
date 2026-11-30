@@ -1,0 +1,95 @@
+package main
+
+import (
+	"flag"
+	"fmt"
+	"path/filepath"
+
+	"github.com/airencracken/arise/internal/rebuild"
+	"github.com/airencracken/arise/internal/resolve"
+)
+
+func currentResumeOptions(cfg resolve.ResolveConfig, root string) (*resolve.ResumeOptions, error) {
+	o := &resolve.ResumeOptions{
+		Version: 1, BuildPkg: cfg.BuildPkg, BuildPkgOnly: cfg.BuildPkgOnly,
+		UsePkg: cfg.UsePkg, UsePkgOnly: cfg.UsePkgOnly, GetBinPkg: cfg.GetBinPkg, GetBinPkgOnly: cfg.GetBinPkgOnly,
+		RespectUse: cfg.BinpkgRespectUse, RequireSignature: *binpkgRequireSignature, Jobs: cfg.Jobs,
+		SpaceReserve: *jobsTmpdirRequireFreeGB, LoadAverage: cfg.LoadAverage,
+	}
+	for _, path := range []struct {
+		input string
+		dest  *string
+	}{
+		{root, &o.Root}, {*vdbDir, &o.VDB}, {*portageConfigRoot, &o.ConfigRoot},
+		{*worldFile, &o.WorldFile}, {cfg.BinpkgDir, &o.BinpkgDir},
+	} {
+		var err error
+		if *path.dest, err = filepath.Abs(path.input); err != nil {
+			return nil, err
+		}
+	}
+	if *binpkgTrustedKeyring != "" {
+		var err error
+		o.TrustedKeyring, err = filepath.Abs(*binpkgTrustedKeyring)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return o, nil
+}
+
+func restoreResumeOptions(cfg *resolve.ResolveConfig, current, saved *resolve.ResumeOptions, explicit map[string]bool) error {
+	if saved == nil {
+		return nil
+	}
+	if saved.Root != current.Root || saved.VDB != current.VDB || saved.ConfigRoot != current.ConfigRoot || saved.WorldFile != current.WorldFile {
+		return fmt.Errorf("saved resume uses a different ROOT, VDB, world file, or Portage configuration")
+	}
+	for _, setting := range []struct {
+		name    string
+		changed bool
+	}{
+		{"buildpkg", current.BuildPkg != saved.BuildPkg}, {"buildpkgonly", current.BuildPkgOnly != saved.BuildPkgOnly},
+		{"usepkg", current.UsePkg != saved.UsePkg}, {"usepkgonly", current.UsePkgOnly != saved.UsePkgOnly},
+		{"getbinpkg", current.GetBinPkg != saved.GetBinPkg}, {"getbinpkgonly", current.GetBinPkgOnly != saved.GetBinPkgOnly},
+		{"binpkg-dir", current.BinpkgDir != saved.BinpkgDir}, {"binpkg-respect-use", current.RespectUse != saved.RespectUse},
+		{"binpkg-require-signature", current.RequireSignature != saved.RequireSignature},
+		{"binpkg-trusted-keyring", current.TrustedKeyring != saved.TrustedKeyring},
+		{"jobs", current.Jobs != saved.Jobs}, {"load-average", current.LoadAverage != saved.LoadAverage},
+		{"jobs-tmpdir-require-free-gb", current.SpaceReserve != saved.SpaceReserve},
+	} {
+		if explicit[setting.name] && setting.changed {
+			return fmt.Errorf("--%s conflicts with the saved resume options", setting.name)
+		}
+	}
+	cfg.BuildPkg, cfg.BuildPkgOnly = saved.BuildPkg, saved.BuildPkgOnly
+	cfg.UsePkg, cfg.UsePkgOnly = saved.UsePkg, saved.UsePkgOnly
+	cfg.GetBinPkg, cfg.GetBinPkgOnly = saved.GetBinPkg, saved.GetBinPkgOnly
+	cfg.BinpkgDir, cfg.BinpkgRespectUse = saved.BinpkgDir, saved.RespectUse
+	cfg.Jobs, cfg.LoadAverage = saved.Jobs, saved.LoadAverage
+	return nil
+}
+
+func explicitResumeFlags(flags *flag.FlagSet) map[string]bool {
+	aliases := map[string]string{
+		"b": "buildpkg", "B": "buildpkgonly", "k": "usepkg", "K": "usepkgonly",
+		"g": "getbinpkg", "G": "getbinpkgonly", "j": "jobs", "l": "load-average",
+	}
+	explicit := map[string]bool{}
+	flags.Visit(func(setting *flag.Flag) {
+		name := setting.Name
+		if canonical, ok := aliases[name]; ok {
+			name = canonical
+		}
+		explicit[name] = true
+	})
+	return explicit
+}
+
+func applyResumeBuildOptions(cfg *rebuild.RebuildConfig, o *resolve.ResumeOptions) {
+	cfg.BuildPackage = o.BuildPkg || o.BuildPkgOnly
+	cfg.BuildOnly = o.BuildPkgOnly
+	cfg.PackageDir = o.BinpkgDir
+	cfg.BinaryPackageRequireSignature = o.RequireSignature
+	cfg.BinaryPackageTrustedKeyring = o.TrustedKeyring
+}

@@ -7464,6 +7464,7 @@ type ResumePackage struct {
 type ResumeState struct {
 	Packages        []ResumePackage `json:"packages"`
 	WorldSelections []string        `json:"world_selections,omitempty"`
+	Options         *ResumeOptions  `json:"options,omitempty"`
 }
 
 // ResumePath is the default filesystem location for the resume file.
@@ -7498,12 +7499,21 @@ func SaveResume(path string, result *ResolveResult) error {
 // SaveResumeWithWorldSelections retains the user's original favorites, rather
 // than promoting every dependency in the executor checkpoint to world.
 func SaveResumeWithWorldSelections(path string, result *ResolveResult, selections []string) error {
+	return SaveResumeWithOptions(path, result, selections, nil)
+}
+
+// SaveResumeWithOptions publishes progress, original favorites, and options in one checkpoint.
+func SaveResumeWithOptions(path string, result *ResolveResult, selections []string, options *ResumeOptions) error {
 	if result == nil {
 		return nil
 	}
 	state := ResumeState{
 		Packages:        make([]ResumePackage, 0, len(result.Install)),
 		WorldSelections: append([]string(nil), selections...),
+		Options:         options,
+	}
+	if err := validateResumeOptions(options); err != nil {
+		return err
 	}
 	if err := validateResumeWorldSelections(state.WorldSelections); err != nil {
 		return err
@@ -7567,6 +7577,9 @@ func readResumeState(path string) (ResumeState, error) {
 	if err := validateResumeWorldSelections(state.WorldSelections); err != nil {
 		return ResumeState{}, err
 	}
+	if err := validateResumeOptions(state.Options); err != nil {
+		return ResumeState{}, err
+	}
 	seen := make(map[string]bool, len(state.Packages))
 	for index, pkg := range state.Packages {
 		if strings.TrimSpace(pkg.Atom) == "" {
@@ -7596,9 +7609,15 @@ func LoadResumeWithWorldSelections(path string) ([]string, []string, error) {
 // LoadResumeSnapshot binds a resume request to one coherent checkpoint read.
 // Callers verify the digest after reserving the checkpoint for execution.
 func LoadResumeSnapshot(path string) ([]string, []string, string, error) {
+	remaining, selections, digest, _, err := LoadResumeOptionsSnapshot(path)
+	return remaining, selections, digest, err
+}
+
+// LoadResumeOptionsSnapshot includes the options in the digest for the atomic checkpoint read.
+func LoadResumeOptionsSnapshot(path string) ([]string, []string, string, *ResumeOptions, error) {
 	state, err := readResumeState(path)
 	if err != nil {
-		return nil, nil, "", fmt.Errorf("resolve: could not load saved build progress: %w", err)
+		return nil, nil, "", nil, fmt.Errorf("resolve: could not load saved build progress: %w", err)
 	}
 	var result []string
 	for _, p := range state.Packages {
@@ -7608,10 +7627,10 @@ func LoadResumeSnapshot(path string) ([]string, []string, string, error) {
 	}
 	encoded, err := json.Marshal(state)
 	if err != nil {
-		return nil, nil, "", err
+		return nil, nil, "", nil, err
 	}
 	digest := sha256.Sum256(encoded)
-	return result, append([]string(nil), state.WorldSelections...), hex.EncodeToString(digest[:]), nil
+	return result, append([]string(nil), state.WorldSelections...), hex.EncodeToString(digest[:]), state.Options, nil
 }
 
 func validateResumeWorldSelections(selections []string) error {

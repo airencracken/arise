@@ -260,8 +260,11 @@ func TestExecuteMarksPostCommitLifecycleFailureComplete(t *testing.T) {
 		t.Fatal(err)
 	}
 	var followUp error
+	options := &resolve.ResumeOptions{Version: 1, Root: root, VDB: filepath.Join(root, "var/db/pkg"),
+		ConfigRoot: filepath.Join(root, "etc/portage"), WorldFile: filepath.Join(root, "world"),
+		BinpkgDir: filepath.Join(root, "binpkgs"), RequireSignature: true}
 	err := Execute(context.Background(), result, Config{
-		ResumePath: resume, Rebuild: rebuild.RebuildConfig{RootDir: root},
+		ResumePath: resume, ResumeOptions: options, Rebuild: rebuild.RebuildConfig{RootDir: root},
 		OnActionFollowUpError: func(_ int, _ int, _ resolve.PkgAction, err error) { followUp = err },
 		Preflight:             func(resolve.PkgAction, *rebuild.RebuildConfig) error { return nil },
 		Runner: func(_ context.Context, _ string, packageCfg *rebuild.RebuildConfig) error {
@@ -279,9 +282,12 @@ func TestExecuteMarksPostCommitLifecycleFailureComplete(t *testing.T) {
 	if !errors.As(followUp, &committed) || !errors.As(followUp, &actionError) || actionError.Package != "cat/pkg-1" {
 		t.Fatalf("follow-up callback lost package identity or committed state: %v", followUp)
 	}
-	remaining, loadErr := resolve.LoadResume(resume)
+	remaining, _, _, savedOptions, loadErr := resolve.LoadResumeOptionsSnapshot(resume)
 	if loadErr != nil || len(remaining) != 0 {
 		t.Fatalf("remaining=%v err=%v", remaining, loadErr)
+	}
+	if savedOptions == nil || *savedOptions != *options {
+		t.Fatalf("checkpoint options after commit: %#v", savedOptions)
 	}
 }
 

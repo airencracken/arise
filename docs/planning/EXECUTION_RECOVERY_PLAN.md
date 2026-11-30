@@ -5,7 +5,8 @@ Proposed keep-going/retry semantics; not a claim of current CLI support.
 Persist original goals, options, approved digest, stable action identity,
 commit/failure/blocked state, attempts, cycle/state/error fingerprints and terminal
 reason. Publish atomically and retain failed-run evidence under new generations.
-Current resume saves progress and favorites; option-context replay remains open.
+Current checkpoints save progress and favorites, plus the target paths, build,
+binary package and job options needed to continue with the original settings.
 
 A failed branch blocks its dependents and rolls back uncommitted mutation.
 Independent work may finish. Drain workers, recover journals, take a locked

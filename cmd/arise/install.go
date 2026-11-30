@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -311,6 +312,33 @@ func resolveFlagsToConfig(update, deepParam bool) resolve.ResolveConfig {
 func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveConfig) {
 	jsonMode := *jsonOutput
 	rootDir := commandEnv("ROOT", "/")
+	resumeOptions, optionsErr := currentResumeOptions(cfg, rootDir)
+	if optionsErr != nil {
+		fmt.Fprintf(os.Stderr, "resolve: capture resume options: %v\n", optionsErr)
+		os.Exit(1)
+	}
+	// --resume: load remaining packages from previous interrupted operation
+	var resumeSelections []string
+	resumeSHA256 := ""
+	if cfg.Resume {
+		remaining, selections, digest, savedOptions, err := loadResumeRequestOptions(*resumeFile, cfg.SkipFirst)
+		if err != nil {
+			printResumeLoadError(os.Stderr, *resumeFile, err)
+			os.Exit(1)
+		}
+		if savedOptions != nil {
+			if err := restoreResumeOptions(&cfg, resumeOptions, savedOptions, explicitResumeFlags(flag.CommandLine)); err != nil {
+				printResumeLoadError(os.Stderr, *resumeFile, err)
+				os.Exit(1)
+			}
+			resumeOptions = savedOptions
+		}
+		if !cfg.Oneshot && !cfg.OnlyDeps && !cfg.BuildPkgOnly {
+			resumeSelections = selections
+		}
+		resumeSHA256 = digest
+		targets = remaining
+	}
 	cfg.PackageSetExpander = func(setName string) ([]string, error) {
 		return world.ExpandSet(setName, rootDir, *vdbDir)
 	}
@@ -381,32 +409,19 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 			}
 		}
 	}
-
-	// --resume: load remaining packages from previous interrupted operation
-	var resumeSelections []string
-	resumeSHA256 := ""
 	if cfg.Resume {
-		remaining, selections, digest, err := loadResumeRequestSnapshot(*resumeFile, cfg.SkipFirst)
-		if err != nil {
-			printResumeLoadError(os.Stderr, *resumeFile, err)
-			os.Exit(1)
-		}
-		if !cfg.Oneshot && !cfg.OnlyDeps && !cfg.BuildPkgOnly {
-			resumeSelections = selections
-		}
-		resumeSHA256 = digest
-		if len(remaining) == 0 {
+		if len(targets) == 0 {
 			if err := finishEmptyResume(*resumeFile, *worldFile, cfg, *preflightOnly, resumeSelections, resumeSHA256); err != nil {
 				fmt.Fprintln(os.Stderr, err)
 				os.Exit(1)
 			}
 			return
 		}
-		targets = remaining
 		if !cfg.Quiet {
 			fmt.Printf("Resuming %d packages...\n", len(targets))
 		}
 	}
+
 	resolveCtx := commandContext
 	cancelResolve := func() {}
 	if *resolverTimeout > 0 {
@@ -816,6 +831,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 			}
 		}
 		rebuildCfg := buildRebuildConfig(repoDir, cfg.Jobs, nil, nil)
+		applyResumeBuildOptions(rebuildCfg, resumeOptions)
 		if filepath.Clean(rebuildCfg.RootDir) == string(filepath.Separator) {
 			rebuildCfg.AllowLiveRoot = true
 		}
@@ -881,6 +897,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 		executionProgress := startTerminalProgressMode("Executing package transaction...", !cfg.Quiet && !jsonMode, cfg.Jobs <= 1)
 		executionProgress.setConcurrent(cfg.Jobs > 1)
 		rebuildCfg := buildRebuildConfig(repoDir, cfg.Jobs, nil, nil)
+		applyResumeBuildOptions(rebuildCfg, resumeOptions)
 		rebuildCfg.Fetcher = &fetch.Fetcher{}
 		fetchProgress := newFetchProgress(!cfg.Quiet, cfg.Verbose, os.Stdout)
 		// Fetch and package events share one terminal owner. Even a serial
@@ -965,7 +982,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 						return fmt.Errorf("fingerprint selected repository sources: %w", err)
 					}
 					path, err := recoveryset.Publish(ctx, recoveryset.Request{
-						Directory: filepath.Join(*binpkgDir, ".arise-recovery"),
+						Directory: filepath.Join(rebuildCfg.PackageDir, ".arise-recovery"),
 						SetID:     recoverySetID, OperationID: recoverySetID, PlanSHA256: planSHA256,
 						RootDir: rebuildCfg.RootDir, Packages: recoveryPackages,
 						ConfigurationFingerprint: configurationFingerprint,
@@ -990,6 +1007,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 			WorldSelections: worldSelections,
 			Resume:          cfg.Resume,
 			ResumeSHA256:    resumeSHA256,
+			ResumeOptions:   resumeOptions,
 			OnResumePath: func(path string) {
 				executionResumePath = path
 				executionProgress.message(fmt.Sprintf(">>> Concurrent transaction progress saved separately: %s (use --resume-file with this path if interrupted)", path))
@@ -1010,7 +1028,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 				}
 				return nil
 			},
-			Rebuild: *rebuildCfg, ResumePath: *resumeFile, Jobs: cfg.Jobs, LoadAverage: cfg.LoadAverage, TmpdirRequireFreeGB: *jobsTmpdirRequireFreeGB, ValidateLocked: mutationGuard.validate, RecordLockedMutation: mutationGuard.record, PrepareMutation: prepareMutation,
+			Rebuild: *rebuildCfg, ResumePath: *resumeFile, Jobs: cfg.Jobs, LoadAverage: cfg.LoadAverage, TmpdirRequireFreeGB: resumeOptions.SpaceReserve, ValidateLocked: mutationGuard.validate, RecordLockedMutation: mutationGuard.record, PrepareMutation: prepareMutation,
 			OnSpaceWait: func(path string, available, required uint64) {
 				executionProgress.message(fmt.Sprintf("%s %s has insufficient free space; package parallelism reduced (free: %s, required: %s)", colorExecutionStage("Warning:"), path, formatSize(int64(available)), formatSize(int64(required))))
 			},
