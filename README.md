@@ -119,7 +119,7 @@ make vet
 ```
 
 See the [development guide](docs/development.md), [open work](PUNCHLIST.md) and
-[0.0.59 release notes](docs/releases/0.0.59.md). Arise is maintained by one
+[0.0.60 release notes](docs/releases/0.0.60.md). Arise is maintained by one
 developer with AI assistance. Portage, Gentoo, eix, Gentoolkit, portage-utils and
 pkgcore/pkgcheck provide the reference behavior and comparison tools.
 
