@@ -974,7 +974,10 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 				return fmt.Errorf("rebuild: PORTAGE_LOG_FILTER_FILE_CMD is empty")
 			}
 		}
-		packageLog, err = phaseproto.NewPackageLog(phaseproto.PackageLogOptions{Root: cfg.PhaseLogDir, TempDir: filepath.Join(workDir, "temp"), Category: cat, PF: pf, Split: cfg.SplitLogs, FilterCommand: filterCommand})
+		packageLog, err = phaseproto.NewPackageLog(phaseproto.PackageLogOptions{
+			Root: cfg.PhaseLogDir, TempDir: filepath.Join(workDir, "temp"), Category: cat, PF: pf,
+			Split: cfg.SplitLogs, FilterCommand: filterCommand, Invocation: phaseLogInvocation("build", workDir),
+		})
 		if err != nil {
 			return fmt.Errorf("rebuild: reserve durable phase log: %w", err)
 		}

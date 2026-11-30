@@ -178,6 +178,15 @@ func TestPackageLogInvocationKeepsSameSecondRecordsSeparate(t *testing.T) {
 	if build.Path() == installed.Path() || !strings.HasSuffix(installed.Path(), "-installed-123.log") {
 		t.Fatal("installed lifecycle did not reserve its own logfile", installed.Path())
 	}
+	options.Invocation, options.TempDir = "build-456", t.TempDir()
+	rebuild, err := NewPackageLog(options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rebuild.Finalize(false)
+	if rebuild.Path() == build.Path() || rebuild.Path() == installed.Path() {
+		t.Fatal("a second build did not reserve its own logfile", rebuild.Path())
+	}
 	options.Invocation, options.TempDir = "unsafe/path", t.TempDir()
 	if _, err := NewPackageLog(options); err == nil {
 		t.Fatal("an invocation with a path separator was accepted")

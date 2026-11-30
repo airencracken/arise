@@ -105,9 +105,9 @@ func OpenInstalledLifecycle(vdbPath string, cfg *RebuildConfig) (*InstalledLifec
 		return fail(fmt.Errorf("installed lifecycle: has_version queries: %w", err))
 	}
 	request.BestVersion = preflightBestVersions(cfg.VdbDir, cfg.VdbDir)
-	invocation := "installed-" + strings.TrimPrefix(filepath.Base(workDir), workPrefix)
 	log, err := phaseproto.NewPackageLog(phaseproto.PackageLogOptions{
-		Root: cfg.PhaseLogDir, TempDir: request.TempDir, Category: category, PF: pf, Split: cfg.SplitLogs, Invocation: invocation,
+		Root: cfg.PhaseLogDir, TempDir: request.TempDir, Category: category, PF: pf, Split: cfg.SplitLogs,
+		Invocation: phaseLogInvocation("installed", workDir),
 	})
 	if err != nil {
 		return fail(fmt.Errorf("installed lifecycle: log: %w", err))
@@ -134,6 +134,12 @@ func OpenInstalledLifecycle(vdbPath string, cfg *RebuildConfig) (*InstalledLifec
 		request: request, log: log, workDir: workDir, cfg: cfg, phases: phases,
 		environmentPhases: environmentPhases,
 	}, nil
+}
+
+// Each phase work directory ends in the suffix reserved by MkdirTemp.
+func phaseLogInvocation(operation, workDir string) string {
+	base := filepath.Base(workDir)
+	return operation + "-" + base[strings.LastIndexByte(base, '-')+1:]
 }
 
 func (l *InstalledLifecycle) HasPhase(phase string) bool {
