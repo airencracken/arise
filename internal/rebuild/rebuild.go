@@ -1215,6 +1215,7 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 	mergeCfg := merge.MergeConfig{
 		RootDir: cfg.RootDir, VdbDir: cfg.VdbDir, Category: cat, Package: pn, Version: pvr,
 		JournalDir:           journalDir,
+		ReplacedVDBPath:      replacedVDB,
 		AllowLiveRoot:        cfg.AllowLiveRoot,
 		AllowLiveReplacement: cfg.AllowLiveReplacement,
 		VDBLockHeld:          cfg.VDBLockHeld,
@@ -1259,9 +1260,6 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 	}
 	if cfg.Features != nil && cfg.Features.IsEnabled(features.FeatPreserveLibs) {
 		mergeCfg.PreserveLibs = true
-	}
-	if cfg.AllowLiveUpgrade {
-		mergeCfg.ReplacedVDBPath = replacedVDB
 	}
 	if cfg.PortageConfig != nil {
 		mergeCfg.ConfigProtect = strings.Fields(cfg.PortageConfig.MakeConf["CONFIG_PROTECT"])

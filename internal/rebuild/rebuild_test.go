@@ -1900,19 +1900,21 @@ src_install() {
 			t.Fatal(err)
 		}
 	}
-	writeEbuild("1", "0")
-	writeEbuild("2", "0")
+	writeEbuild("0", "0/0")
+	writeEbuild("1", "0/1")
+	writeEbuild("2", "0/2")
 	writeEbuild("3", "1")
 	cfg := RebuildConfig{
 		RepoDir: repo, DistfilesDir: dist, RootDir: root, VdbDir: vdb, WorkDirBase: work,
 		PhaseProtocol: true, Repository: "test", Repositories: []portage.RepoEntry{{Name: "test", Location: repo}},
 		JournalDir: journals,
 	}
-	run := func(version string, replacement bool) {
+	run := func(version, action string) {
 		t.Helper()
-		cfg.AllowLiveUpgrade = replacement
+		cfg.AllowLiveReplacement = action == "reinstall" || action == "update"
+		cfg.AllowLiveUpgrade = action == "update"
 		if err := RebuildPackage(context.Background(), "app-misc/cycle-test-"+version, &cfg); err != nil {
-			t.Fatalf("install cycle-test-%s (replacement=%v): %v", version, replacement, err)
+			t.Fatalf("%s cycle-test-%s: %v", action, version, err)
 		}
 	}
 	assertCurrent := func(version string) {
@@ -1923,22 +1925,33 @@ src_install() {
 		}
 	}
 
-	run("1", false) // fresh install
+	run("0", "install")
+	assertCurrent("0")
+	// A rebuild can select a newer candidate in the installed slot.
+	run("1", "reinstall")
 	assertCurrent("1")
-	run("2", true) // upgrade
+	for _, obsolete := range []string{
+		filepath.Join(vdb, "app-misc", "cycle-test-0"),
+		filepath.Join(root, "usr", "share", "cycle-test", "version-0"),
+	} {
+		if _, err := os.Lstat(obsolete); !os.IsNotExist(err) {
+			t.Fatalf("replacement retained %s: %v", obsolete, err)
+		}
+	}
+	run("2", "update")
 	assertCurrent("2")
 	if _, err := os.Lstat(filepath.Join(root, "usr", "share", "cycle-test", "version-1")); !os.IsNotExist(err) {
 		t.Fatalf("upgrade retained obsolete version-1 payload: %v", err)
 	}
-	run("1", true) // downgrade
+	run("1", "update") // downgrade
 	assertCurrent("1")
 	if _, err := os.Lstat(filepath.Join(root, "usr", "share", "cycle-test", "version-2")); !os.IsNotExist(err) {
 		t.Fatalf("downgrade retained obsolete version-2 payload: %v", err)
 	}
-	run("1", false) // same-version reinstall
+	run("1", "reinstall") // same-version reinstall
 	assertCurrent("1")
-	run("3", false)    // parallel slot
-	assertCurrent("1") // installing another slot must retain slot 0's payload
+	run("3", "install") // parallel slot
+	assertCurrent("1")  // installing another slot must retain slot 0's payload
 	if data, err := os.ReadFile(filepath.Join(root, "usr", "share", "cycle-test", "current-1")); err != nil || string(data) != "version=3\n" {
 		t.Fatalf("slot-1 current payload = %q, %v", data, err)
 	}
@@ -1972,8 +1985,8 @@ src_install() {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(summaries) != 6 {
-		t.Fatalf("journal count = %d, want 6", len(summaries))
+	if len(summaries) != 7 {
+		t.Fatalf("journal count = %d, want 7", len(summaries))
 	}
 	for _, summary := range summaries {
 		if summary.Status != "committed" || summary.Entries == 0 {
