@@ -1,5 +1,7 @@
 # Releases
 
+[0.0.61](0.0.61.md) fixes ownership validation when a source rebuild selects a different version in the installed slot.
+
 [0.0.60](0.0.60.md) preserves execution options in resume checkpoints.
 
 [0.0.59](0.0.59.md) fixes the search upgrade marker for locally accepted testing versions.
