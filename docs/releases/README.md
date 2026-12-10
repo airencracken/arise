@@ -1,5 +1,7 @@
 # Releases
 
+[0.0.63](0.0.63.md) fixes staging helper behavior for data files, manuals, documentation, permissions, ownership, and links.
+
 [0.0.62](0.0.62.md) fixes recursive permissions, ownership options, and localized manual page installation.
 
 [0.0.61](0.0.61.md) fixes ownership validation when a source rebuild selects a different version in the installed slot.
