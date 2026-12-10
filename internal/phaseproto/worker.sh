@@ -453,7 +453,7 @@ doexe() { ___arise_doexe "$@" || ___arise_helper_failure; }
 ___arise_doexe() {
   (( $# > 0 )) || { printf 'doexe requires files\n'; return 1; }
   local source destination; destination=$(___arise_image_path "$___ARISE_EXEDESTTREE") || return
-  ___arise_install_dir "$destination" || return
+  [[ -d $destination ]] || install -d -m0755 -- "$destination" || return
   for source in "$@"; do install "${___ARISE_EXEOPTIONS[@]}" -- "$source" "$destination/${source##*/}" || return; done
 }
 newexe() { ___arise_newexe "$@" || ___arise_helper_failure; }
@@ -461,7 +461,7 @@ ___arise_newexe() {
   [[ $# == 2 ]] || { printf 'newexe requires source and name\n'; return 1; }
   ___arise_safe_name "$2" || { printf 'newexe requires a safe name\n'; return 1; }
   local destination source=$1 temporary=''; destination=$(___arise_image_path "$___ARISE_EXEDESTTREE") || return
-  ___arise_install_dir "$destination" || return
+  [[ -d $destination ]] || install -d -m0755 -- "$destination" || return
   if [[ $source == - ]]; then
     temporary=$(mktemp "${T:-${TMPDIR:-/tmp}}/newexe-stdin.XXXXXXXX") || return
     cat > "$temporary" || { rm -f -- "$temporary"; return 1; }

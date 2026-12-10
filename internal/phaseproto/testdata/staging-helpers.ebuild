@@ -66,7 +66,10 @@ src_install() {
 	diropts -m0755
 	insopts -m0644
 	exeopts -m0700
+	diropts -m0700
 	check_status 0 doinitd sample.1
+	check_entry 'directory 755' /etc/init.d
+	diropts -m0755
 	local init_mode=755
 	[[ $EAPI != 7 ]] || init_mode=700
 	check_entry "regular file $init_mode" /etc/init.d/sample.1
