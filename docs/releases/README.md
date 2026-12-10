@@ -1,5 +1,7 @@
 # Releases
 
+[0.0.62](0.0.62.md) fixes recursive permissions, ownership options, and localized manual page installation.
+
 [0.0.61](0.0.61.md) fixes ownership validation when a source rebuild selects a different version in the installed slot.
 
 [0.0.60](0.0.60.md) preserves execution options in resume checkpoints.
