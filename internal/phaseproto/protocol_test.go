@@ -303,7 +303,7 @@ src_install() {
 			t.Errorf("%s mode = %v, error=%v; want %v", relative, infoMode(info), err, wantMode)
 		}
 	}
-	if _, err := os.Stat(filepath.Join(image, "var/lib/demo/empty/.keep_app-misc_pkg_0")); err != nil {
+	if _, err := os.Stat(filepath.Join(image, "var/lib/demo/empty/.keep_app-misc_pkg-0")); err != nil {
 		t.Fatalf("keepdir marker: %v", err)
 	}
 	for _, relative := range []string{"var/lib/demo", "var/lib/demo/empty"} {
@@ -497,7 +497,7 @@ func TestBashWorkerEAPI8PrunesOnlyUnclaimedEmptyImageDirectories(t *testing.T) {
 			if eapi == "8" && !os.IsNotExist(emptyErr) {
 				t.Fatalf("EAPI 8 empty directory remains: %v", emptyErr)
 			}
-			if _, err := os.Stat(filepath.Join(image, "var/lib/kept/.keep_app-misc_pkg_0")); err != nil {
+			if _, err := os.Stat(filepath.Join(image, "var/lib/kept/.keep_app-misc_pkg-0")); err != nil {
 				t.Fatalf("keepdir marker removed: %v", err)
 			}
 		})
