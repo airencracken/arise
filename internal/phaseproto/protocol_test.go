@@ -45,6 +45,25 @@ func TestRunWorkerCommandStreamsValidatedEvents(t *testing.T) {
 	}
 }
 
+func TestFpermsRecursiveImageRoot(t *testing.T) {
+	r := phaseStateRequest(t, `src_install() {
+		install -D -m 0444 /dev/null "${ED}/usr/share/Perl module.pm" || die
+		install -D -m 0555 /dev/null "${ED}/usr/bin/lwp-mirror" || die
+		fperms -R u+w /
+	}`)
+	r.SourceDir = r.WorkDir
+	runPhaseStateSequence(t, r, false, "src_install")
+	for path, want := range map[string]os.FileMode{"usr/share/Perl module.pm": 0644, "usr/bin/lwp-mirror": 0755} {
+		info, err := os.Stat(filepath.Join(r.ImageDir, path))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := info.Mode().Perm(); got != want {
+			t.Errorf("%s mode = %o, want %o", path, got, want)
+		}
+	}
+}
+
 func TestBashWorkerImageAndArchiveHelperABI(t *testing.T) {
 	directory := t.TempDir()
 	source := filepath.Join(directory, "source")

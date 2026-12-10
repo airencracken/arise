@@ -713,10 +713,18 @@ ___arise_newlib.so() { [[ $# == 2 ]] || { printf 'newlib.so requires source and 
 fperms() { ___arise_fperms "$@" || ___arise_helper_failure; }
 ___arise_fperms() {
 	[[ ${ED-} ]] || { printf 'fperms requires ED\n'; return 1; }
+	local -a options=()
+	if [[ ${1-} == -R || ${1-} == --recursive ]]; then
+		options=(-R)
+		shift
+	fi
 	local mode=${1-} path destination
 	[[ $mode && $# -ge 2 ]] || return 1
 	shift
-	for path in "$@"; do destination=$(___arise_image_path "$path") || return; chmod "$mode" "$destination" || return; done
+	for path in "$@"; do
+		destination=$(___arise_image_path "$path") || return
+		chmod "${options[@]}" -- "$mode" "$destination" || return
+	done
 }
 dosym() { ___arise_dosym "$@" || ___arise_helper_failure; }
 ___arise_dosym() {

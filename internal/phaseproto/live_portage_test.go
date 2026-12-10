@@ -298,7 +298,8 @@ src_install() {
   fi
   docompress -x /usr/share/info
   dosym ../../opt/probe/bin/tool /usr/bin/probe-link
-  fperms 0750 /opt/probe/bin/renamed
+  fperms 0550 /opt/probe/bin/renamed
+  fperms -R u+w /
 }
 `, eapi)
 	// Supply the same effective profile values to both implementations. The
