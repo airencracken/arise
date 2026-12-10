@@ -287,7 +287,7 @@ src_install() {
   newdoc data README.probe
   docinto /
   dodoc guide.txt
-  doman probe.1
+  doman probe.1 -i18n=nl probe.1 -i18n= probe.1
   newman probe.1 renamed.5
   doinfo data
   if [[ ${EAPI} == 9 ]]; then
@@ -300,6 +300,8 @@ src_install() {
   dosym ../../opt/probe/bin/tool /usr/bin/probe-link
   fperms 0550 /opt/probe/bin/renamed
   fperms -R u+w /
+  fowners -Rc "$(id -u):$(id -g)" /opt/probe
+  fowners -h "$(id -u):$(id -g)" /usr/bin/probe-link
 }
 `, eapi)
 	// Supply the same effective profile values to both implementations. The

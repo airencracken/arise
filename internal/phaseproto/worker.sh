@@ -779,10 +779,23 @@ ___arise_dosym() {
 dohard() { die "dohard is banned for EAPI ${EAPI-unknown}"; }
 fowners() { ___arise_fowners "$@" || ___arise_helper_failure; }
 ___arise_fowners() {
-  [[ $# -ge 2 ]] || { printf 'fowners requires owner and paths\n'; return 1; }
-  local owner=$1 path destination
-  shift
-  for path in "$@"; do destination=$(___arise_image_path "$path") || return; chown -- "$owner" "$destination" || return; done
+	local -a options=()
+	while [[ ${1-} == -* ]]; do
+		case $1 in
+			--) shift; break ;;
+			--recursive|--changes|--no-dereference) ;;
+			*) [[ $1 =~ ^-[Rch]+$ ]] || { printf 'unsupported fowners option: %s\n' "$1"; return 1; } ;;
+		esac
+		options+=("$1")
+		shift
+	done
+	[[ $# -ge 2 ]] || { printf 'fowners requires owner and paths\n'; return 1; }
+	local owner=$1 path destination
+	shift
+	for path in "$@"; do
+		destination=$(___arise_image_path "$path") || return
+		chown "${options[@]}" -- "$owner" "$destination" || return
+	done
 }
 emake() {
   local -a makeopts=()
@@ -864,13 +877,18 @@ ___arise_newdoc() {
 }
 doman() { ___arise_doman "$@" || ___arise_helper_failure; }
 ___arise_doman() {
-  local file section destination
-  for file in "$@"; do
-    section=${file##*.}; [[ $section =~ ^[0-9][A-Za-z]*$ ]] || { printf 'doman cannot determine section for %s\n' "$file"; return 1; }
-    destination=$(___arise_image_path "/usr/share/man/man${section:0:1}") || return
-    mkdir -p "$destination" || return
-    install -m0644 -- "$file" "$destination/${file##*/}" || return
-  done
+	local file section destination language=''
+	for file in "$@"; do
+		if [[ $file == -i18n=* ]]; then
+			language=${file#-i18n=}
+			[[ -z $language ]] || ___arise_safe_name "$language" || { printf 'invalid doman language: %s\n' "$language"; return 1; }
+			continue
+		fi
+		section=${file##*.}; [[ $section =~ ^[0-9][A-Za-z]*$ ]] || { printf 'doman cannot determine section for %s\n' "$file"; return 1; }
+		destination=$(___arise_image_path "/usr/share/man/${language:+$language/}man${section:0:1}") || return
+		mkdir -p "$destination" || return
+		install -m0644 -- "$file" "$destination/${file##*/}" || return
+	done
 }
 newman() { ___arise_newman "$@" || ___arise_helper_failure; }
 ___arise_newman() {

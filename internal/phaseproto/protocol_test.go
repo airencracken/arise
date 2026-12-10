@@ -64,6 +64,52 @@ func TestFpermsRecursiveImageRoot(t *testing.T) {
 	}
 }
 
+func TestFownersStagingOptions(t *testing.T) {
+	r := phaseStateRequest(t, `src_install() {
+		dodir "/var/lib/owner test/nested"
+		touch "${ED}/var/lib/owner test/nested/data" || die
+		dosym missing /var/lib/link
+		local owner="${UID}:$(id -g)"
+		if [[ ${UID} == 0 ]]; then
+			chown 1:1 "${ED}/var/lib/owner test/nested/data" || die
+		fi
+		fowners -Rc "$owner" "/var/lib/owner test"
+		fowners -h "$owner" /var/lib/link
+	}`)
+	r.SourceDir = r.WorkDir
+	runPhaseStateSequence(t, r, false, "src_install")
+	for _, name := range []string{"var/lib/owner test/nested/data", "var/lib/link"} {
+		fi, err := os.Lstat(filepath.Join(r.ImageDir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		stat := fi.Sys().(*syscall.Stat_t)
+		if int(stat.Uid) != os.Getuid() || int(stat.Gid) != os.Getgid() {
+			t.Errorf("%s ownership = %d:%d, want %d:%d", name, stat.Uid, stat.Gid, os.Getuid(), os.Getgid())
+		}
+	}
+}
+
+func TestDomanLanguageOptions(t *testing.T) {
+	r := phaseStateRequest(t, `src_install() {
+		printf 'translated manual' > probe.1
+		printf 'database format' > regulatory.db.5
+		doman -i18n=nl probe.1 -i18n=zh_CN probe.1 -i18n= regulatory.db.5
+	}`)
+	r.SourceDir = r.WorkDir
+	runPhaseStateSequence(t, r, false, "src_install")
+	for name, want := range map[string]string{
+		"nl/man1/probe.1":      "translated manual",
+		"zh_CN/man1/probe.1":   "translated manual",
+		"man5/regulatory.db.5": "database format",
+	} {
+		data, err := os.ReadFile(filepath.Join(r.ImageDir, "usr/share/man", name))
+		if err != nil || string(data) != want {
+			t.Errorf("%s = %q, %v", name, data, err)
+		}
+	}
+}
+
 func TestBashWorkerImageAndArchiveHelperABI(t *testing.T) {
 	directory := t.TempDir()
 	source := filepath.Join(directory, "source")
