@@ -627,6 +627,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 			fmt.Println(line)
 		}
 	}
+	printResolutionChoices(os.Stdout, result, cfg)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "%v\n", err)
 
@@ -654,52 +655,6 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 		reportIndependentPlanAudit(os.Stderr, "post-resolution", *planAuditResult)
 		if !planAuditResult.Valid {
 			exitAfterRuntimeProfiles(1)
-		}
-	}
-	if len(result.Conflicts) > 0 && !cfg.Quiet {
-		fmt.Println("\nConflicts:")
-		for _, c := range result.Conflicts {
-			fmt.Printf("  %s\n", c)
-			if cfg.Verbose {
-				for _, detail := range result.ConflictDetails {
-					if detail.Message != c {
-						continue
-					}
-					for _, requirement := range detail.Requirements {
-						if requirement.Reason != "" {
-							fmt.Printf("    %s — %s\n", requirement.Atom, requirement.Reason)
-						} else {
-							fmt.Printf("    %s\n", requirement.Atom)
-						}
-					}
-					for _, candidate := range detail.Candidates {
-						visibility := ""
-						if !candidate.Visible && candidate.Visibility != "" {
-							visibility = "; " + candidate.Visibility
-						}
-						fmt.Printf("    candidate %s (%s%s): satisfies [%s], rejects [%s]\n",
-							candidate.CPV, candidate.State, visibility,
-							strings.Join(candidate.Satisfies, ", "), strings.Join(candidate.Rejects, ", "))
-					}
-				}
-			}
-			for _, detail := range result.ConflictDetails {
-				if detail.Message != c {
-					continue
-				}
-				for _, alternative := range detail.Alternatives {
-					if !alternative.Validated {
-						continue
-					}
-					fmt.Printf("    validated alternative: %s\n", alternative.Summary)
-					switch alternative.Kind {
-					case "package-use", "requester-use":
-						fmt.Printf("      add to package.use: %s\n", alternative.Command)
-					case "remove-requester":
-						fmt.Printf("      command: %s\n", alternative.Command)
-					}
-				}
-			}
 		}
 	}
 	if !cfg.Quiet {

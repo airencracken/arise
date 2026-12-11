@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/airencracken/arise/internal/portage"
@@ -91,5 +92,30 @@ func TestExactInstalledRemovalRejectsAmbiguousSlots(t *testing.T) {
 	second.Installed = true
 	if _, ok := exactInstalledRemoval(graph, "dev-libs/library"); ok {
 		t.Fatal("ambiguous slotted removal was accepted")
+	}
+}
+
+func TestResolutionChoicesShowRequesterAndOnlyVerifiedAdvice(t *testing.T) {
+	result := &resolve.ResolveResult{
+		Conflicts:       []string{"incompatible versions"},
+		DecisionHistory: []resolve.BacktrackDecision{{Kind: "conflict-rewind", From: "app/a", To: "app/b", Key: "virtual/demo"}},
+		ConflictDetails: []resolve.ConflictDetail{{Message: "incompatible versions",
+			Requirements: []resolve.ConflictRequirement{{Atom: "dev-libs/missing:2", Reason: "dependency of app/client"}},
+			Alternatives: []resolve.ConflictAlternative{{Summary: "unverified advice"}, {Summary: "confirmed solution", Validated: true}},
+		}},
+	}
+	var out strings.Builder
+	printResolutionChoices(&out, result, resolve.ResolveConfig{Verbose: true, Quiet: true})
+	if out.Len() != 0 {
+		t.Fatalf("quiet mode: %s", out.String())
+	}
+	printResolutionChoices(&out, result, resolve.ResolveConfig{Verbose: true})
+	for _, want := range []string{"app/a -> app/b", "dependency of app/client", "dev-libs/missing:2", "confirmed solution"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("missing %q in %s", want, out.String())
+		}
+	}
+	if strings.Contains(out.String(), "unverified advice") {
+		t.Fatal("offered unverified advice")
 	}
 }

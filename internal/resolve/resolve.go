@@ -872,15 +872,6 @@ func ResolveContext(ctx context.Context, g *DepGraph, targets []string, config R
 			result.DecisionHistory = append([]BacktrackDecision(nil), history...)
 			return result, nil
 		}
-		if !config.CompleteGraph && terminalVerificationFailure(result) {
-			// Verification has already proved the planned installed state invalid.
-			// Candidate replay cannot schedule the reverse-dependency repairs that
-			// are intentionally gated by --complete-graph, so return the explained,
-			// non-executable result instead of exploring unrelated preferences.
-			result.BacktrackLevel = limit - remaining
-			result.DecisionHistory = append([]BacktrackDecision(nil), history...)
-			return result, nil
-		}
 		if remaining <= 0 {
 			result.BacktrackLevel = limit - remaining
 			result.DecisionHistory = append([]BacktrackDecision(nil), history...)
@@ -889,7 +880,7 @@ func ResolveContext(ctx context.Context, g *DepGraph, targets []string, config R
 			}
 			return result, nil
 		}
-		decision, next, replayPrefix, nextOverrides, ok := nextUnvisitedReplayState(result.retryChoices, visitedReplayStates)
+		decision, next, replayPrefix, nextOverrides, ok := conflictReplay(result, config.CompleteGraph, visitedReplayStates)
 		if !ok {
 			result.BacktrackLevel = limit - remaining
 			result.DecisionHistory = append([]BacktrackDecision(nil), history...)
@@ -1258,7 +1249,7 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 			}
 			return VerificationFailed
 		}(),
-		retryChoices: append([]replayDecision(nil), r.replayChoices...),
+		retryChoices: r.replayForConflicts(),
 	}, nil
 }
 
@@ -1599,6 +1590,7 @@ type resolver struct {
 	explicitTargets       map[string]bool // root targets, including generated rebuild sets
 	directTargets         map[string]bool // package atoms named directly by the user
 	dependencyProvenance  map[string][]dependencyOrigin
+	verificationSubjects  []string
 	worldTargets          map[string]bool // atoms selected by the user world set
 	onlyDepsTargets       map[string]bool // argument packages receiving --onlydeps policy
 	backtrackRemaining    int
@@ -1712,11 +1704,13 @@ func backtrackDecisionKey(kind, key, from, to string) string {
 }
 
 type replayDecision struct {
-	kind   string
-	depKey string
-	chosen int
-	order  []int
-	labels map[int]string
+	subjects []string
+	related  bool
+	kind     string
+	depKey   string
+	chosen   int
+	order    []int
+	labels   map[int]string
 }
 
 func (d replayDecision) label(option int) string {
@@ -1742,10 +1736,17 @@ func nextReplayChoice(decisions []replayDecision) (replayDecision, int, bool) {
 // unexplored alternative. Overrides below that decision are discarded: they
 // belong to the branch being rewound and must not leak into its sibling.
 func nextUnvisitedReplayState(decisions []replayDecision, visited map[string]bool) (replayDecision, int, map[string]int, map[string]int, bool) {
+	return findReplayState(decisions, visited, false)
+}
+
+func findReplayState(decisions []replayDecision, visited map[string]bool, relatedOnly bool) (replayDecision, int, map[string]int, map[string]int, bool) {
 	for i := len(decisions) - 1; i >= 0; i-- {
 		decision := decisions[i]
+		if relatedOnly && !decision.related {
+			continue
+		}
 		position := slices.Index(decision.order, decision.chosen)
-		if position < 0 {
+		if position < 0 || position+1 == len(decision.order) {
 			continue
 		}
 		prefix := make(map[string]int, i)
@@ -1828,6 +1829,7 @@ type stringSetUndo struct {
 // Nested transactions log mutations in every active parent, so committing an
 // inner branch still leaves the outer branch fully reversible.
 type resolverTransaction struct {
+	originLengths      map[string]int
 	install            map[string]actionUndo
 	uninstall          map[string]actionUndo
 	seenDeps           map[string]boolUndo
@@ -1883,7 +1885,14 @@ func (r *resolver) rollbackTransaction(tx *resolverTransaction) {
 		panic("resolve: transaction rollback out of order")
 	}
 	r.transactions = r.transactions[:len(r.transactions)-1]
-	r.metrics.UndoLogOperations += uint64(len(tx.install) + len(tx.uninstall) + len(tx.seenDeps) + len(tx.selectedCPs) + len(tx.constraints) + len(tx.constraintCauses) + len(tx.useOverrides) + len(tx.useChangeSeen) + len(tx.actionOwners))
+	for cp, length := range tx.originLengths {
+		if length == 0 {
+			delete(r.dependencyProvenance, cp)
+		} else {
+			r.dependencyProvenance[cp] = r.dependencyProvenance[cp][:length]
+		}
+	}
+	r.metrics.UndoLogOperations += uint64(len(tx.originLengths) + len(tx.install) + len(tx.uninstall) + len(tx.seenDeps) + len(tx.selectedCPs) + len(tx.constraints) + len(tx.constraintCauses) + len(tx.useOverrides) + len(tx.useChangeSeen) + len(tx.actionOwners))
 	for key, undo := range tx.install {
 		if undo.exists {
 			r.toInstall[key] = undo.value
@@ -2620,7 +2629,7 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 						chosen = index
 					}
 				}
-				r.recordReplayChoice(replayDecision{kind: "version", depKey: decisionKey, chosen: chosen, order: order, labels: labels})
+				r.recordReplayChoice(replayDecision{subjects: []string{cp}, kind: "version", depKey: decisionKey, chosen: chosen, order: order, labels: labels})
 			}
 		} else {
 			msg := fmt.Sprintf("slot conflict: no single version of %s:%s satisfies all accumulated constraints", cp, vi.Slot)
@@ -3625,25 +3634,10 @@ func (r *resolver) processEdge(edge *DepEdge, depth int) error {
 		}
 	}
 	if toNode == nil {
-		// package might be satisfied by a different provider
-		if depAtom.Slot != "" {
-			// search by slot
-			for _, node := range r.graph.Packages {
-				vi := r.findMatchingVersion(node, depAtom)
-				if vi != nil {
-					toNode = node
-					break
-				}
-			}
-		}
-		if toNode == nil {
-			msg := fmt.Sprintf("dependency %s required by %s could not be satisfied", depAtom.String(), edge.From.Atom.CP())
-			r.conflicts = append(r.conflicts, msg)
-			if r.config.KeepGoing {
-				return nil
-			}
-			return fmt.Errorf("%s", msg)
-		}
+		// An exact CP lookup and the virtual provider map have both failed.
+		// A matching SLOT on a different CP cannot satisfy this atom.
+		msg := fmt.Sprintf("dependency %s required by %s could not be satisfied", depAtom.String(), edge.From.Atom.CP())
+		return r.missingDependency(depAtom, edge.From.Atom.CP(), msg)
 	}
 
 	// check if installed version satisfies the dep
@@ -3725,17 +3719,25 @@ func (r *resolver) processEdge(edge *DepEdge, depth int) error {
 
 	if best == nil {
 		msg := fmt.Sprintf("no installable version of %s satisfies constraint %s (required by %s)", toNode.Atom.CP(), depAtom.String(), edge.From.Atom.CP())
-		r.conflicts = append(r.conflicts, msg)
-		if r.config.KeepGoing {
-			return nil
-		}
-		return fmt.Errorf("%s", msg)
+		return r.missingDependency(depAtom, edge.From.Atom.CP(), msg)
 	}
 
 	// install dependency
 	reason := fmt.Sprintf("dependency of %s", edge.From.Atom.CP())
 	bestAt := versionedDependencyAtom(toNode, depAtom, best)
 	return r.planDependencyInDomain(bestAt, depAtom, reason, depth, edge.Domain)
+}
+
+func (r *resolver) missingDependency(dep *atom.Atom, parent, message string) error {
+	r.conflicts = append(r.conflicts, message)
+	r.conflictDetails = append(r.conflictDetails, ConflictDetail{
+		Kind: "no-installable-candidate", Package: dep.CP(), Slot: dep.Slot, Message: message,
+		Requirements: []ConflictRequirement{{Atom: dep.String(), Reason: "dependency of " + parent}},
+	})
+	if r.config.KeepGoing {
+		return nil
+	}
+	return errors.New(message)
 }
 
 func (r *resolver) recordDependencyOrigin(child, parent, condition string) {
@@ -3749,6 +3751,14 @@ func (r *resolver) recordDependencyOrigin(child, parent, condition string) {
 	for _, existing := range r.dependencyProvenance[child] {
 		if existing == origin {
 			return
+		}
+	}
+	for _, tx := range r.transactions {
+		if tx.originLengths == nil {
+			tx.originLengths = make(map[string]int)
+		}
+		if _, exists := tx.originLengths[child]; !exists {
+			tx.originLengths[child] = len(r.dependencyProvenance[child])
 		}
 	}
 	r.dependencyProvenance[child] = append(r.dependencyProvenance[child], origin)
@@ -3870,8 +3880,9 @@ func (r *resolver) processProviderDependency(parent *PkgNode, depAtom *atom.Atom
 			err = r.planDependencyInDomain(selected, candidate.constraint, reason, depth, domain)
 		}
 		if err == nil && len(r.conflicts) == tx.conflictsLen {
+			r.recordDependencyOrigin(candidate.node.Atom.CP(), parentCP, "")
 			r.replayChoices = append(r.replayChoices, replayDecision{
-				kind: "provider", depKey: decisionKey, chosen: candidate.idx,
+				subjects: []string{candidate.node.Atom.CP()}, kind: "provider", depKey: decisionKey, chosen: candidate.idx,
 				order: append([]int(nil), order...), labels: labels,
 			})
 			r.commitTransaction(tx)
@@ -4123,8 +4134,14 @@ func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, edgeIdx int, depth
 	var failureDetails []ConflictDetail
 	for candidateIndex, chosen := range candidates {
 		tx := r.beginTransaction()
+		subjects := make([]string, 0, len(chosen.members))
+		for _, member := range chosen.members {
+			cp := member.depAtom.Atom.CP()
+			subjects = append(subjects, cp)
+			r.recordDependencyOrigin(cp, node.Atom.CP(), member.depAtom.UseCond)
+		}
 		r.replayChoices = append(r.replayChoices, replayDecision{
-			kind:   "any-of",
+			subjects: subjects, kind: "any-of",
 			depKey: decisionKey,
 			chosen: chosen.idx,
 			order:  append([]int(nil), order...),
@@ -4701,6 +4718,7 @@ func (r *resolver) verifyPlannedState() {
 		r.conflicts = append(r.conflicts[:0], persistent...)
 		r.conflictDetails = r.conflictDetails[:baseDetailsLen]
 		before := r.verificationTransactionStateKey()
+		r.verificationSubjects = nil
 		repaired, repairs := r.verifyPlannedStatePass()
 		if !repaired {
 			return
@@ -4966,6 +4984,11 @@ func (r *resolver) verifyPlannedStatePass() (bool, []string) {
 						}
 					}
 					if (active > 0 || anyOfRequiresActiveOption(edge.EAPI)) && !satisfied && (parentChanging || r.anyOptionChanged(edge.AnyOf, changed)) {
+						for _, member := range edge.AnyOf {
+							if member != nil && member.Atom != nil {
+								r.verificationSubjects = append(r.verificationSubjects, member.Atom.CP())
+							}
+						}
 						addIssue(node, vi, parentChanging, fmt.Sprintf("post-solve verification: no alternative dependency of %s is satisfied", cp))
 					}
 					continue
@@ -4979,6 +5002,7 @@ func (r *resolver) verifyPlannedStatePass() (bool, []string) {
 				}
 				if edge.Block {
 					if r.finalAtomSatisfiedInDomain(dep, removed, edge.Domain) {
+						r.verificationSubjects = append(r.verificationSubjects, dep.CP())
 						addIssue(node, vi, parentChanging, fmt.Sprintf("post-solve verification: %s remains blocked by %s", dep.CP(), cp))
 					}
 					continue
@@ -4987,6 +5011,7 @@ func (r *resolver) verifyPlannedStatePass() (bool, []string) {
 					if parentChanging && repairDependency(dep, cp, edge.Domain, true) {
 						continue
 					}
+					r.verificationSubjects = append(r.verificationSubjects, dep.CP())
 					addIssue(node, vi, parentChanging, fmt.Sprintf("post-solve verification: %s required by %s is not satisfied", dep.String(), cp))
 				}
 			}
@@ -7114,7 +7139,7 @@ func (r *resolver) buildResult() (*ResolveResult, error) {
 		ConflictDetails:    r.conflictDetails,
 		DecisionLedger:     r.buildDecisionLedger(install, uninstall),
 		Verification:       verification,
-		retryChoices:       append([]replayDecision(nil), r.replayChoices...),
+		retryChoices:       r.replayForConflicts(),
 	}, nil
 }
 

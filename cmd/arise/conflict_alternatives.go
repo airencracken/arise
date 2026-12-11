@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"io"
 	"strings"
 
 	"github.com/airencracken/arise/internal/atom"
@@ -144,4 +145,65 @@ func targetsWithoutPackage(targets []string, cp string) []string {
 		filtered = append(filtered, target)
 	}
 	return filtered
+}
+
+// Print evidence before a fatal resolver error exits the command. Only
+// independently validated policy changes may be presented as alternatives.
+func printResolutionChoices(w io.Writer, result *resolve.ResolveResult, cfg resolve.ResolveConfig) {
+	if cfg.Quiet {
+		return
+	}
+	if cfg.Verbose {
+		for _, choice := range result.DecisionHistory {
+			if choice.Kind == "conflict-rewind" {
+				fmt.Fprintf(w, "  Reconsidered %s -> %s (%s)\n", choice.From, choice.To, choice.Key)
+			}
+		}
+	}
+	if len(result.Conflicts) > 0 {
+		fmt.Fprintln(w, "\nConflicts:")
+		for _, c := range result.Conflicts {
+			fmt.Fprintf(w, "  %s\n", c)
+			if cfg.Verbose {
+				for _, detail := range result.ConflictDetails {
+					if detail.Message != c {
+						continue
+					}
+					for _, requirement := range detail.Requirements {
+						if requirement.Reason != "" {
+							fmt.Fprintf(w, "    %s — %s\n", requirement.Atom, requirement.Reason)
+						} else {
+							fmt.Fprintf(w, "    %s\n", requirement.Atom)
+						}
+					}
+					for _, candidate := range detail.Candidates {
+						visibility := ""
+						if !candidate.Visible && candidate.Visibility != "" {
+							visibility = "; " + candidate.Visibility
+						}
+						fmt.Fprintf(w, "    candidate %s (%s%s): satisfies [%s], rejects [%s]\n",
+							candidate.CPV, candidate.State, visibility,
+							strings.Join(candidate.Satisfies, ", "), strings.Join(candidate.Rejects, ", "))
+					}
+				}
+			}
+			for _, detail := range result.ConflictDetails {
+				if detail.Message != c {
+					continue
+				}
+				for _, alternative := range detail.Alternatives {
+					if !alternative.Validated {
+						continue
+					}
+					fmt.Fprintf(w, "    validated alternative: %s\n", alternative.Summary)
+					switch alternative.Kind {
+					case "package-use", "requester-use":
+						fmt.Fprintf(w, "      add to package.use: %s\n", alternative.Command)
+					case "remove-requester":
+						fmt.Fprintf(w, "      command: %s\n", alternative.Command)
+					}
+				}
+			}
+		}
+	}
 }
