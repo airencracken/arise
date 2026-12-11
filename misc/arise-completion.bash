@@ -9,7 +9,7 @@ _arise() {
     local commands="sync index install uninstall unmerge remove select deselect recover query state search installed info inspect profile history audit perl-cleaner python-cleaner maintain bug-report dispatch-conf quickpkg depclean prune env-update ldconfig config news preserved-rebuild revdep-rebuild bench doctor plan-diff"
 
     local audit_sub="python perl"
-    local doctor_sub="storage vdb package-use package-policy world all"
+    local doctor_sub="storage vdb deps package-use package-policy world all"
     local news_sub="list read display"
 
     if [[ $cword -eq 1 ]]; then
@@ -97,7 +97,7 @@ _arise() {
                 if [[ $prev == --from-vdb || $prev == --from-repo ]]; then
                     _filedir -d
                 else
-                    COMPREPLY=($(compgen -W "--check --fix --from-vdb --from-repo" -- "$cur"))
+                    COMPREPLY=($(compgen -W "--check --fix --from-vdb --from-repo --restore-iuse" -- "$cur"))
                 fi
             elif [[ $cword -eq 3 && ${words[2]} == merges ]]; then
                 COMPREPLY=($(compgen -W "--check --fix --purge" -- "$cur"))
@@ -115,6 +115,8 @@ _arise() {
         doctor)
             if [[ $cword -eq 2 ]]; then
                 COMPREPLY=($(compgen -W "$doctor_sub --json" -- "$cur"))
+            elif [[ $cword -eq 3 && ${words[2]} == deps ]]; then
+                COMPREPLY=($(compgen -W "--suggest --without" -- "$cur"))
             else
                 COMPREPLY=($(compgen -W "--json" -- "$cur"))
             fi

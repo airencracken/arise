@@ -2518,7 +2518,7 @@ func TestMerge_RecordsMtime(t *testing.T) {
 
 func TestMergeRejectsDamagedDependenciesBeforeInstalling(t *testing.T) {
 	for key, value := range map[string]string{
-		"BDEPEND": "$(vala_depend)", "DEPEND": "${RDEPEND}", "PDEPEND": "llvm-core/clang:${LLVM_MAJOR}",
+		"REQUIRED_USE": "${PYTHON_REQUIRED_USE}", "BDEPEND": "$(vala_depend)", "DEPEND": "${RDEPEND}", "PDEPEND": "llvm-core/clang:${LLVM_MAJOR}",
 		"RDEPEND": "|| ( cat/pkg", "IDEPEND": "cat/pkg\x00",
 	} {
 		t.Run(key, func(t *testing.T) {

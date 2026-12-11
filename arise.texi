@@ -460,12 +460,14 @@ slots, and dependency metadata. Fix mode locks and revalidates the VDB and
 commits through a rollback journal.
 
 @item maintain vdb --check|--fix (--from-vdb @var{dir} | --from-repo @var{dir}) [@var{cpv} ...]
-Repair malformed installed dependency fields from a trusted same-build VDB
+Repair malformed dependencies and REQUIRED_USE from a trusted same-build VDB
 backup. Alternatively, reconstruct expressions from matching ebuilds and
 md5-cache entries in a trusted repository snapshot. Rebuild reconstructed
 packages because historical ABI bindings may be missing. Preview with
 @code{--pretend --save-plan} and apply with @code{--approve-plan}.
 Fix mode locks the VDB, rechecks the evidence and journals the changes.
+With a repository, exact CPVs and plan approval, @option{--restore-iuse}
+can add missing declarations without changing USE or existing defaults.
 
 @item maintain merges --check|--fix|--purge
 Audit interrupted @code{-MERGING-} VDB entries and Portage failed-merge
@@ -501,6 +503,14 @@ Check installed records and @file{CONTENTS} syntax without opening a
 repository index or loading a profile. Findings give exit status 1. Old
 phase ABI markers are listed separately. Both storage and VDB diagnostics
 support global @option{--json}.
+
+@item doctor deps [--suggest | --without @var{cpv} ...]
+Report installed RDEPEND, PDEPEND and REQUIRED_USE findings without an
+index. Use @option{--suggest} for a same-slot lookup against the local
+index and configured visibility policy. Use @option{--without} to
+simulate excluding exact installed versions and identify new failures.
+This does not check world selection or ELF safety. Findings give exit
+status 1. Global @option{--json} is supported.
 
 @item doctor package-use|package-policy|world|all
 Read-only audit of effective ordered @file{package.use} policy. Reports invalid

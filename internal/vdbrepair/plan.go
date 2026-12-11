@@ -19,12 +19,13 @@ import (
 )
 
 type Request struct {
-	Root    string   `json:"root"`
-	VDB     string   `json:"vdb"`
-	Journal string   `json:"journal"`
-	Backup  string   `json:"from_vdb,omitempty"`
-	Repo    string   `json:"from_repo,omitempty"`
-	Targets []string `json:"targets,omitempty"`
+	Root        string   `json:"root"`
+	VDB         string   `json:"vdb"`
+	Journal     string   `json:"journal"`
+	Backup      string   `json:"from_vdb,omitempty"`
+	Repo        string   `json:"from_repo,omitempty"`
+	RestoreIUse bool     `json:"restore_iuse,omitempty"`
+	Targets     []string `json:"targets,omitempty"`
 }
 
 type Document struct {
@@ -46,6 +47,9 @@ func inside(parent, path string) bool {
 func (r Request) validate() error {
 	if (r.Backup == "") == (r.Repo == "") {
 		return fmt.Errorf("specify exactly one trusted source with --from-vdb DIR or --from-repo DIR")
+	}
+	if r.RestoreIUse && (r.Repo == "" || len(r.Targets) == 0) {
+		return fmt.Errorf("--restore-iuse requires --from-repo and exact installed CPVs")
 	}
 	source := r.Backup
 	if source == "" {
@@ -117,14 +121,14 @@ func (d *Document) inspect(pkg vdb.Package) error {
 	dir := filepath.Join(d.VDB, cpv)
 	action := moveinst.Action{CPV: cpv, ResultCPV: cpv, From: dir, To: dir, Files: map[string]string{}}
 	for _, field := range []struct{ key, value string }{
-		{"BDEPEND", pkg.BDepend}, {"DEPEND", pkg.Depend}, {"IDEPEND", pkg.IDepend}, {"PDEPEND", pkg.PDepend}, {"RDEPEND", pkg.RDepend},
+		{"BDEPEND", pkg.BDepend}, {"DEPEND", pkg.Depend}, {"IDEPEND", pkg.IDepend}, {"PDEPEND", pkg.PDepend}, {"RDEPEND", pkg.RDepend}, {"REQUIRED_USE", pkg.RequiredUse},
 	} {
-		if problem := depstring.DependencyProblem(field.value, pkg.EAPI); problem != "" {
+		if problem := depstring.MetadataProblem(field.key, field.value, pkg.EAPI); problem != "" {
 			action.Files[field.key] = field.value
 			action.Reasons = append(action.Reasons, field.key+": "+problem)
 		}
 	}
-	if len(action.Files) == 0 {
+	if len(action.Files) == 0 && !d.RestoreIUse {
 		return nil
 	}
 	record, err := identity(dir, pkg)
@@ -151,9 +155,17 @@ func (d *Document) inspect(pkg vdb.Package) error {
 			return err
 		}
 	}
-	// Bind approval to all five original files, including healthy fields and
+	if d.RestoreIUse {
+		if err := extendIUse(&action, record["IUSE"], cache["IUSE"]); err != nil {
+			return err
+		}
+		if len(action.Files) == 0 {
+			return nil
+		}
+	}
+	// Bind approval to all six original files, including healthy fields and
 	// whitespace discarded by the installed package reader.
-	for _, key := range []string{"BDEPEND", "DEPEND", "IDEPEND", "PDEPEND", "RDEPEND"} {
+	for _, key := range []string{"BDEPEND", "DEPEND", "IDEPEND", "PDEPEND", "RDEPEND", "REQUIRED_USE"} {
 		old, damaged := action.Files[key]
 		raw, err := read(filepath.Join(dir, key))
 		if os.IsNotExist(err) && !damaged {
@@ -166,7 +178,7 @@ func (d *Document) inspect(pkg vdb.Package) error {
 		if !damaged {
 			continue
 		}
-		if strings.TrimSpace(raw) != strings.TrimSpace(old) || depstring.DependencyProblem(raw, pkg.EAPI) == "" {
+		if strings.TrimSpace(raw) != strings.TrimSpace(old) || depstring.MetadataProblem(key, raw, pkg.EAPI) == "" {
 			return fmt.Errorf("%s changed during inspection", key)
 		}
 		value, err := d.replacement(cpv, key, raw, cache)
@@ -176,7 +188,7 @@ func (d *Document) inspect(pkg vdb.Package) error {
 		if strings.TrimSpace(value) == "" {
 			return fmt.Errorf("empty replacement for %s", key)
 		}
-		if issue := depstring.DependencyProblem(value, pkg.EAPI); issue != "" {
+		if issue := depstring.MetadataProblem(key, value, pkg.EAPI); issue != "" {
 			return fmt.Errorf("replacement %s: %s", key, issue)
 		}
 		action.Files[key] = value

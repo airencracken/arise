@@ -677,10 +677,12 @@ the state-bound plan, and uses a rollback journal.
 
 .TP
 \fBmaintain vdb \-\-check|\-\-fix (\-\-from\-vdb DIR | \-\-from\-repo DIR) [CPV ...]\fR
-Repair malformed installed dependency fields from a trusted VDB backup of
+Repair malformed dependencies and REQUIRED_USE from a trusted VDB backup of
 the same build. Alternatively, reconstruct expressions from a trusted
 repository snapshot with matching ebuilds and md5-cache entries. Rebuild
 reconstructed packages because historical ABI bindings may be missing.
+With a repository, exact CPVs and plan approval, \fB\-\-restore\-iuse\fR
+can add missing declarations without changing USE or existing defaults.
 Fix mode locks the VDB, rechecks the evidence and journals the changes.
 Preview with \fB\-\-pretend \-\-save\-plan\fR and apply with
 \fB\-\-approve\-plan\fR.
@@ -726,6 +728,13 @@ jobs. The first job still needs nonzero free space if the reserve is disabled.
 Report missing, interrupted and malformed installed package records without
 an index or profile. Findings return status 1. Old phase ABI markers are
 reported separately. Both diagnostics accept global \fB\-\-json\fR.
+.TP
+\fBdoctor deps [\-\-suggest | \-\-without CPV ...]\fR
+Report installed RDEPEND, PDEPEND and REQUIRED_USE findings. Use
+\fB\-\-suggest\fR to look up visible sources for each affected slot.
+Use \fB\-\-without\fR to simulate excluding exact installed versions.
+Neither mode writes packages. Simulation cannot verify world selection
+or ELF safety. Findings return status 1. Global \fB\-\-json\fR is supported.
 .TP
 \fBdoctor package-use|package-policy|world|all\fR
 Read-only audit of effective ordered package.use policy. Reports invalid and

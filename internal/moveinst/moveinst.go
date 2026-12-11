@@ -428,7 +428,7 @@ func validateAction(vdbRoot string, action Action) error {
 	}
 	allowed := map[string]bool{
 		"BDEPEND": true, "DEPEND": true, "IDEPEND": true, "PDEPEND": true, "RDEPEND": true,
-		"SLOT": true, "CATEGORY": true, "PF": true,
+		"SLOT": true, "CATEGORY": true, "PF": true, "REQUIRED_USE": true, "IUSE": true,
 	}
 	for name := range action.Files {
 		if !allowed[name] {

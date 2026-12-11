@@ -171,6 +171,7 @@ Use explicit directory flags for journals or package storage kept elsewhere.
 ```sh
 arise doctor storage
 arise --json doctor vdb
+arise doctor deps
 arise recover status
 arise state installed-cpv
 ```
@@ -185,6 +186,20 @@ All 1,292 installed records remained. Portage could then resolve the world
 update. Arise included all 131 Portage actions plus 24 reinstalls for older
 build markers. See the [repair procedure](docs/rescue.md#repair-installed-dependencies)
 and [comparison](docs/audits/FROZEN_WORLD_2026-12-11.md#repair-with-all-installed-records).
+
+### Tracking down installed dependency failures
+
+`arise doctor deps` reports unmet runtime requirements, installed
+candidates and invalid USE constraints without loading the repository.
+Add `--suggest` for same-slot rebuild previews or `--without` followed by
+exact installed versions to simulate a removal.
+
+On the 1,292-record copy, the median scan took **109 ms**, or **138 ms**
+with source lookup. The [follow-up audit](docs/audits/INSTALLED_DEPS_2026-12-11.md)
+traced 61 of 101 findings to incorrect subslot matching and 21 to
+incomplete Clang and LLVM metadata. Simulating eight virtual removals
+and four package replacements cleared the remaining 19 findings.
+See the [samples and checksums](docs/evidence/INSTALLED_DEPS_2026-12-11.json).
 
 ### Python rescue and binary packages on master
 

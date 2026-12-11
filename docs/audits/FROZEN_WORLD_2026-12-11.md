@@ -74,6 +74,9 @@ graph. Reconstructed declarations cannot establish the original eclass
 state, USE choices or library bindings. The [rescue procedure](../rescue.md#repair-installed-dependencies)
 calls for rebuilding affected packages. No live VDB was changed.
 
+The [follow-up audit](INSTALLED_DEPS_2026-12-11.md) accounts for all 101
+findings. The original measurements above describe the earlier validator.
+
 ## Conflict tests
 
 The synthetic repository has a client with twenty independent any-of

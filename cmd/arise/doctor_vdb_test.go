@@ -52,7 +52,7 @@ func TestDoctorVDBReportsUnexpandedAndBrokenDependencies(t *testing.T) {
 		t.Fatal(err)
 	}
 	files := map[string]string{"SLOT": "19/19.1", "EAPI": "8", "repository": "gentoo", "CONTENTS": "dir /usr\n",
-		"BDEPEND": "\n  ${PYTHON_DEPS}", "DEPEND": "|| ( dev-lang/perl", "IDEPEND": "app-misc/tool:1/2=",
+		"REQUIRED_USE": "${PYTHON_REQUIRED_USE}", "BDEPEND": "\n  ${PYTHON_DEPS}", "DEPEND": "|| ( dev-lang/perl", "IDEPEND": "app-misc/tool:1/2=",
 		"RDEPEND": "dev-libs/lib:0/1=\n\t${RDEPEND}", "PDEPEND": "llvm-core/llvm-toolchain-symlinks:${LLVM_MAJOR}"}
 	for key, value := range files {
 		if err := os.WriteFile(filepath.Join(dir, key), []byte(value), 0644); err != nil {
@@ -60,10 +60,10 @@ func TestDoctorVDBReportsUnexpandedAndBrokenDependencies(t *testing.T) {
 		}
 	}
 	r, err := diagnoseVDB(t.Context(), root)
-	if err != nil || r.Records != 1 || len(r.Findings) != 4 {
+	if err != nil || r.Records != 1 || len(r.Findings) != 5 {
 		t.Fatalf("invalid inventory: %+v %v", r, err)
 	}
-	for i, key := range []string{"BDEPEND", "DEPEND", "RDEPEND", "PDEPEND"} {
+	for i, key := range []string{"BDEPEND", "DEPEND", "RDEPEND", "PDEPEND", "REQUIRED_USE"} {
 		f := r.Findings[i]
 		if f.Path != filepath.Join(dir, key) || f.Code != "invalid_dependency" || f.Message == "" {
 			t.Fatalf("wrong finding %+v", f)

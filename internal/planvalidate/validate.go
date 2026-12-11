@@ -713,7 +713,7 @@ func matches(candidate *atom.Atom, pkg Package, constraint *atom.Atom) bool {
 	if constraint.Slot != "" && pkg.Slot != constraint.Slot {
 		return false
 	}
-	if constraint.Subslot != "" && pkg.Subslot != constraint.Subslot {
+	if constraint.Subslot != "" && atom.EffectiveSubslot(pkg.Slot, pkg.Subslot) != constraint.Subslot {
 		return false
 	}
 	if constraint.Version == nil {
@@ -781,11 +781,33 @@ func sortViolations(violations []Violation) {
 
 func validatePackageRequiredUse(pkg Package, violations *[]Violation) {
 	if strings.TrimSpace(pkg.RequiredUse) != "" {
-		node, err := depstring.Parse(pkg.RequiredUse)
+		node, err := depstring.ParseRequiredUse(pkg.RequiredUse)
 		if err != nil {
 			*violations = append(*violations, violation("invalid-required-use", pkg.CPV, pkg.RequiredUse, pkg.CPV, err.Error()))
 		} else if !requiredUseSatisfied(node, pkg.Use) {
 			*violations = append(*violations, violation("required-use-violation", pkg.CPV, pkg.RequiredUse, pkg.CPV, "selected USE state does not satisfy REQUIRED_USE"))
 		}
 	}
+}
+
+// InstalledFindings audits every retained package using the same runtime
+// rules as a plan. A diagnostic scan can show all owners without the bounded
+// comparison or state cloning needed for transaction authorization.
+func InstalledFindings(installed []Package) []Violation {
+	state := newPackageState(installed)
+	var findings []Violation
+	for _, p := range installed {
+		validatePackageDependencies(Fixture{}, p, false, state, &findings)
+		validatePackageRequiredUse(p, &findings)
+	}
+	sortViolations(findings)
+	seen := make(map[Violation]bool, len(findings))
+	unique := findings[:0]
+	for _, f := range findings {
+		if !seen[f] {
+			unique = append(unique, f)
+			seen[f] = true
+		}
+	}
+	return unique
 }

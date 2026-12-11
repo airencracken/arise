@@ -460,3 +460,12 @@ func ParseVersion(raw string) (*Version, error) {
 	}
 	return parseVersionString(raw)
 }
+
+// EffectiveSubslot returns the ABI subslot of a provider. An omitted subslot
+// in a dependency constraint is still a wildcard and must be checked separately.
+func EffectiveSubslot(slot, subslot string) string {
+	if subslot == "" {
+		return slot
+	}
+	return subslot
+}

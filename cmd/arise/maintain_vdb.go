@@ -15,10 +15,11 @@ func runMaintainVDB(args []string) int {
 	check := flags.Bool("check", false, "check without writing")
 	fix := flags.Bool("fix", false, "apply repairs unless --pretend")
 	r := vdbrepair.Request{Root: filepath.Clean(commandEnv("ROOT", "/")), VDB: filepath.Clean(*vdbDir), Journal: filepath.Clean(*journalDir)}
+	flags.BoolVar(&r.RestoreIUse, "restore-iuse", false, "extend IUSE from a matching repository for exact CPVs")
 	flags.StringVar(&r.Backup, "from-vdb", "", "trusted same-build VDB backup")
 	flags.StringVar(&r.Repo, "from-repo", "", "trusted repository snapshot for reconstruction")
 	flags.Usage = func() {
-		fmt.Fprintln(flags.Output(), "Usage: arise [global options] maintain vdb --check|--fix (--from-vdb DIR | --from-repo DIR) [category/package-version ...]")
+		fmt.Fprintln(flags.Output(), "Usage: arise [global options] maintain vdb --check|--fix (--from-vdb DIR | --from-repo DIR) [--restore-iuse] [category/package-version ...]")
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(args); err != nil {
@@ -55,7 +56,7 @@ func maintainVDB(ctx context.Context, r vdbrepair.Request, check bool) (int, err
 	if err != nil {
 		return 1, err
 	}
-	if !check && !*pretend && (*approvePlan != "" || *approvePlanSHA256 != "") {
+	if !check && !*pretend && (*approvePlan != "" || *approvePlanSHA256 != "" || r.RestoreIUse && len(doc.Actions) > 0) {
 		approved, err := approvedPlanDigest(*approvePlanSHA256, *approvePlan, *planDir)
 		if err != nil {
 			return 1, err

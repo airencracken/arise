@@ -203,3 +203,58 @@ func TestRefuseDriftAndActiveTransactions(t *testing.T) {
 		})
 	}
 }
+
+func TestRequiredUseAndExplicitIUseReconstruction(t *testing.T) {
+	r := fixture(t, true)
+	put(t, r.VDB, cpv+"/RDEPEND", good)
+	put(t, r.VDB, cpv+"/REQUIRED_USE", "${PYTHON_REQUIRED_USE}")
+	put(t, r.Repo, "metadata/md5-cache/"+cpv, cacheText()+"IUSE=test +arch arch_two test\nREQUIRED_USE=^^ ( test arch )\n")
+	doc, err := Plan(t.Context(), r)
+	if err != nil || len(doc.Actions) != 1 || len(doc.Actions[0].Files) != 1 || doc.Actions[0].Files["REQUIRED_USE"] == "" {
+		t.Fatalf("default: %+v %v", doc, err)
+	}
+	r.RestoreIUse = true
+	if _, err := Plan(t.Context(), r); err == nil {
+		t.Fatal("unscoped IUSE repair accepted")
+	}
+	r.Targets = []string{cpv}
+	if err := Apply(t.Context(), r, doc.PlanSHA256); err == nil {
+		t.Fatal("old approval accepted")
+	}
+	doc, err = Plan(t.Context(), r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Apply(t.Context(), r, doc.PlanSHA256); err != nil {
+		t.Fatal(err)
+	}
+	expect(t, r.VDB, cpv+"/IUSE", "test +arch arch_two\n")
+	expect(t, r.VDB, cpv+"/USE", "test")
+	expect(t, r.VDB, cpv+"/REQUIRED_USE", "^^ ( test arch )\n")
+	expect(t, r.VDB, cpv+"/RDEPEND", good)
+	if again, err := Plan(t.Context(), r); err != nil || len(again.Actions) != 0 {
+		t.Fatalf("second plan: %+v %v", again, err)
+	}
+}
+
+func TestRefuseUnsafeDeclarations(t *testing.T) {
+	for _, text := range []string{"IUSE=test $(false)", "IUSE=other", "IUSE=-test", "IUSE=test +flag -flag", "IUSE=test +"} {
+		r := fixture(t, true)
+		r.RestoreIUse, r.Targets = true, []string{cpv}
+		put(t, r.VDB, cpv+"/REQUIRED_USE", "${BAD}")
+		put(t, r.Repo, "metadata/md5-cache/"+cpv, cacheText()+"REQUIRED_USE=ok\n"+text+"\n")
+		if _, err := Plan(t.Context(), r); err == nil {
+			t.Fatalf("accepted %s", text)
+		}
+		expect(t, r.VDB, cpv+"/IUSE", "test")
+	}
+}
+
+func TestRefuseInvalidRequiredUseReplacement(t *testing.T) {
+	r := fixture(t, false)
+	put(t, r.VDB, cpv+"/REQUIRED_USE", "${BAD}")
+	put(t, r.Backup, cpv+"/REQUIRED_USE", "cat/pkg")
+	if _, err := Plan(t.Context(), r); err == nil || !strings.Contains(err.Error(), "REQUIRED_USE") {
+		t.Fatalf("invalid replacement: %v", err)
+	}
+}

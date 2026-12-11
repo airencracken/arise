@@ -109,3 +109,16 @@ func TestValidateCommittedStateDetectsIdentityUseDependencyAndAtomicityMutations
 		})
 	}
 }
+
+func TestCommittedImplicitSubslot(t *testing.T) {
+	a := pkg("dev-db/sqlite-3", nil)
+	a.Slot = "3"
+	b := a
+	for _, sub := range []string{"3", "4"} {
+		b.Subslot = sub
+		got := ValidateCommittedState(State{Packages: []Package{a}}, State{Packages: []Package{b}})
+		if got.Valid != (sub == "3") {
+			t.Fatalf("subslot %s: %+v", sub, got)
+		}
+	}
+}

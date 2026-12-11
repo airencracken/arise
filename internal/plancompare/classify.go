@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/airencracken/arise/internal/atom"
 )
 
 const (
@@ -192,7 +194,7 @@ func compareStates(arise, portage map[string]StatePackage, policy Classification
 			difference.Kind, difference.Portage = "only-portage", packagePointer(right)
 		case !rightOK:
 			difference.Kind, difference.Arise = "only-arise", packagePointer(left)
-		case left.Version != right.Version || left.Subslot != right.Subslot:
+		case left.Version != right.Version || atom.EffectiveSubslot(left.Slot, left.Subslot) != atom.EffectiveSubslot(right.Slot, right.Subslot):
 			difference.Kind, difference.Arise, difference.Portage = "version", packagePointer(left), packagePointer(right)
 		case left.Repository != right.Repository:
 			difference.Kind, difference.Arise, difference.Portage = "location", packagePointer(left), packagePointer(right)

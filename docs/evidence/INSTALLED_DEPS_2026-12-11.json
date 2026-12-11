@@ -1,0 +1,115 @@
+{
+  "date": "2026-12-11",
+  "base": "981490f",
+  "snapshot": "VDB_REPAIR_2026-12-11.json",
+  "records": 1292,
+  "prior_validation": {
+    "required-use-violation": 1,
+    "unsatisfied-any-of": 8,
+    "unsatisfied-dependency": 92
+  },
+  "corrected_validation": {
+    "invalid-required-use": 1,
+    "unsatisfied-any-of": 8,
+    "unsatisfied-dependency": 31
+  },
+  "metadata_reconstruction": {
+    "source": "2026-09-08",
+    "files": [
+      "llvm-core/clang-19.1.7-r1/IUSE",
+      "llvm-core/clang-19.1.7-r1/REQUIRED_USE",
+      "llvm-core/llvm-19.1.7/IUSE"
+    ],
+    "remaining": {
+      "unsatisfied-any-of": 8,
+      "unsatisfied-dependency": 11
+    }
+  },
+  "world": {
+    "arise_count": 155,
+    "emerge_count": 131,
+    "arise_pre_existing": 19,
+    "portage_pre_existing": 19,
+    "comparison_class": "valid-divergence"
+  },
+  "simulation": {
+    "excluded_empty_virtuals": [
+      "virtual/perl-CPAN-Meta-YAML-0.18.0-r8",
+      "virtual/perl-ExtUtils-Install-2.200.0-r1",
+      "virtual/perl-ExtUtils-Manifest-1.730.0-r1",
+      "virtual/perl-Parse-CPAN-Meta-2.150.10-r8",
+      "virtual/perl-Perl-OSType-1.10.0-r6",
+      "virtual/perl-Unicode-Collate-1.310.0-r2",
+      "virtual/python-cffi-1",
+      "virtual/rust-1.64.0"
+    ],
+    "portage_depclean_overlap": 8,
+    "portage_depclean_total": 254,
+    "introduced": 0,
+    "remaining": 5,
+    "rebuild_targets": [
+      "perl-core/Getopt-Long:0",
+      "virtual/perl-CPAN-Meta-Requirements:0",
+      "virtual/perl-Module-Load:0",
+      "virtual/perl-parent:0"
+    ],
+    "actions": [
+      {
+        "action": "reinstall",
+        "cpv": "perl-core/Getopt-Long-2.580.0"
+      },
+      {
+        "action": "update",
+        "cpv": "virtual/perl-CPAN-Meta-Requirements-2.145.0"
+      },
+      {
+        "action": "reinstall",
+        "cpv": "virtual/perl-Module-Load-0.360.0-r6"
+      },
+      {
+        "action": "reinstall",
+        "cpv": "virtual/perl-parent-0.244.0-r1"
+      }
+    ],
+    "combined_final_state": {
+      "valid": true,
+      "violations": [],
+      "truncated": false,
+      "omitted_violations": 0
+    },
+    "combined_impact": {
+      "valid": true,
+      "violations": [],
+      "truncated": false,
+      "omitted_violations": 0
+    },
+    "execution": false
+  },
+  "sha256": {
+    "trial/out/comparison/capture.json": "a7e7b4e7963fe44dd555b7eb103f003b5f790937c35ce6be249e6187246f120c",
+    "replay.json": "5694ce28e3cc0269ce7c1c08c10fbb2ed5b6ab9e086971f2e1681e68d7acc371",
+    "final-suggest.json": "739ad0c8ba02f96372e11d0130f8dee0d6b451ae6cce082be108ca71f5fcdb96",
+    "without.json": "68dfeaa9f94e82a4d9c01f816b67f2065acbda2f58cc7b8be1e4e535659e0e71",
+    "combined.json": "af18cbe1900e878fa5b35c45b6472772955ddc9378543138436b4261e0d36e5e"
+  },
+  "warm_cli_ms": {
+    "installed": [
+      104.525,
+      112.663,
+      108.773,
+      108.266,
+      110.227,
+      108.516,
+      102.095
+    ],
+    "suggest": [
+      137.76,
+      141.991,
+      142.499,
+      123.181,
+      138.148,
+      139.702,
+      138.126
+    ]
+  }
+}

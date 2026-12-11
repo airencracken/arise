@@ -47,9 +47,9 @@ func diagnoseVDB(ctx context.Context, path string) (vdbReport, error) {
 		}
 		for _, field := range []struct{ key, value string }{
 			{"BDEPEND", pkg.BDepend}, {"DEPEND", pkg.Depend}, {"IDEPEND", pkg.IDepend},
-			{"RDEPEND", pkg.RDepend}, {"PDEPEND", pkg.PDepend},
+			{"RDEPEND", pkg.RDepend}, {"PDEPEND", pkg.PDepend}, {"REQUIRED_USE", pkg.RequiredUse},
 		} {
-			if problem := depstring.DependencyProblem(field.value, pkg.EAPI); problem != "" {
+			if problem := depstring.MetadataProblem(field.key, field.value, pkg.EAPI); problem != "" {
 				r.Findings = append(r.Findings, vdbFinding{"invalid_dependency", filepath.Join(path, pkg.CPV(), field.key), problem})
 			}
 		}

@@ -42,6 +42,8 @@ func TestCommandCompletion(t *testing.T) {
 		{name: "inspect modes", words: []string{"arise", "inspect", "--"}, want: []string{"--json", "--strict", "--locked", "--target-kernel="}},
 		{name: "news read all", words: []string{"arise", "news", "read", "a"}, want: []string{"all"}},
 		{name: "doctor modes", words: []string{"arise", "doctor", "package"}, want: []string{"package-use", "package-policy"}},
+		{name: "installed dependencies", words: []string{"arise", "doctor", "d"}, want: []string{"deps"}},
+		{name: "dependency simulation", words: []string{"arise", "doctor", "deps", "--w"}, want: []string{"--without"}},
 		{name: "plan diff modes", words: []string{"arise", "plan-diff", "--"}, want: []string{"--json"}},
 		{name: "profile commands", words: []string{"arise", "profile", ""}, want: []string{"show", "list", "diff", "--help"}},
 		{name: "history command", words: []string{"arise", "hist"}, want: []string{"history"}},

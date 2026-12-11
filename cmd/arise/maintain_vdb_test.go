@@ -1,7 +1,9 @@
 package main
 
 import (
+	"crypto/md5"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -69,4 +71,49 @@ func TestMaintainVDBPreviewApprovalAndScope(t *testing.T) {
 	run(1, "--fix", "--from-vdb", backup, target)
 	*approvePlan = ""
 	run(0, "--check", "--from-vdb", backup, target)
+}
+
+func TestMaintainVDBDeclarationRepairRequiresReviewedPlan(t *testing.T) {
+	root, vdb, repo, config := writeMoveInstCommandFixture(t)
+	defer setMoveInstGlobals(t, root, vdb, repo, config)()
+	const target = "cat/old-1"
+	const ebuild = "EAPI=8\n"
+	for path, text := range map[string]string{
+		filepath.Join(vdb, target, "CATEGORY"):            "cat",
+		filepath.Join(vdb, target, "PF"):                  "old-1",
+		filepath.Join(vdb, target, "COUNTER"):             "123",
+		filepath.Join(vdb, target, "IUSE"):                "foo\n",
+		filepath.Join(vdb, target, "USE"):                 "foo bar\n",
+		filepath.Join(vdb, target, "old-1.ebuild"):        ebuild,
+		filepath.Join(repo, "cat/old/old-1.ebuild"):       ebuild,
+		filepath.Join(repo, "metadata/md5-cache", target): fmt.Sprintf("EAPI=8\nSLOT=0\nIUSE=foo bar\n_md5_=%x\n", md5.Sum([]byte(ebuild))),
+	} {
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	args := []string{"vdb", "--fix", "--from-repo", repo, "--restore-iuse", target}
+	if code := runMaintain(args); code != 1 {
+		t.Fatalf("unapproved repair exit %d", code)
+	}
+	*pretend, *savePlan = true, filepath.Join(root, "review.json")
+	if code := runMaintain(args); code != 0 {
+		t.Fatalf("preview exit %d", code)
+	}
+	check := func(want string) {
+		t.Helper()
+		data, err := os.ReadFile(filepath.Join(vdb, target, "IUSE"))
+		if err != nil || string(data) != want {
+			t.Fatalf("IUSE %q: %v", data, err)
+		}
+	}
+	check("foo\n")
+	*pretend, *approvePlan, *savePlan = false, *savePlan, ""
+	if code := runMaintain(args); code != 0 {
+		t.Fatalf("approved repair exit %d", code)
+	}
+	check("foo bar\n")
 }

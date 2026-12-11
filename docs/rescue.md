@@ -12,6 +12,7 @@ recovery previews.
 | Interrupted install | `arise recover status` | Inspect the affected journal before starting another transaction. |
 | VDB entry without CONTENTS | `arise doctor vdb` | Restore ownership evidence from a matching backup or package. An empty file loses ownership data. |
 | Invalid installed dependency or literal shell variable | `arise doctor vdb` | Inspect the reported package and field. Restore the exact installed metadata from a trusted backup or rebuild. Never evaluate the damaged text. |
+| Pre-existing validation issues | `arise doctor deps` | Inspect the exact requirements, candidates and consumer versions. Add `--suggest` to look up rebuild targets. |
 | Python missing or damaged | `arise python-cleaner --check` | Look for missing slots, unusable executables and consumer rebuilds. |
 | Executable present but Python fails to start | `arise python-cleaner --check --probe` | On a trusted system, check startup, standard library imports, version and free-threaded ABI. |
 | Source build unavailable | `arise --pretend --usepkgonly --binpkg-respect-use dev-lang/python:3.14` | Substitute the policy slot and review the selected local binary and dependencies. |
@@ -28,6 +29,34 @@ A mounted root does not isolate execution. Use a trusted, appropriately
 prepared environment such as a chroot for runtime checks and repairs.
 Check repository, index, world, work and resume paths before mutation.
 See [configuration paths](configuration-layout.md).
+
+## Trace installed dependency failures
+
+`arise doctor deps` checks installed RDEPEND, PDEPEND and REQUIRED_USE using
+only the VDB. It skips historical build tools. Use it on a mounted root
+with `ROOT=/mnt/gentoo` or point `--vdb-dir` at an isolated copy. An
+incomplete inventory stops the check. Inspect `arise doctor vdb` first in
+that case. A syntax check alone cannot detect a missing runtime provider.
+
+```sh
+arise --json doctor deps
+arise doctor deps --suggest
+arise doctor deps --without virtual/example-1 virtual/other-2
+```
+
+The optional source lookup uses the configured repository index, masks
+and keyword policy. Review the suggested same-slot targets with
+`arise --pretend --oneshot --complete-graph`. A visible ebuild may still
+have unsatisfied dependencies. Check repository freshness, binary builds
+and policy before treating an unavailable version as obsolete.
+
+Replace the example versions with exact installed CPVs. The simulation
+compares the current and hypothetical inventories. New failures are marked
+`NEW` in text and `introduced: true` in JSON. A finding or inspection error
+returns 1. A clean result returns 0. Neither check authorizes removal.
+Review world and system requirements and preview the exact removals with
+`arise --pretend uninstall` for transaction and ELF checks. Dependency
+metadata alone cannot tell whether a package is still wanted.
 
 ## Repair installed dependencies
 
@@ -52,7 +81,9 @@ leaves the VDB untouched. Applying rechecks the evidence under Portage's
 lock, refuses active journals and journals the batch. Missing or invalid
 replacement data stops the entire selection.
 
-Only malformed BDEPEND, DEPEND, IDEPEND, PDEPEND and RDEPEND files qualify.
+By default, only malformed BDEPEND, DEPEND, IDEPEND, PDEPEND, RDEPEND and
+REQUIRED_USE files qualify. An unsatisfied, syntactically valid USE
+constraint requires investigation and stays intact.
 A backup must match build evidence including COUNTER, BUILD_TIME, USE, IUSE,
 SLOT and CONTENTS. This command cannot recover a missing ownership database.
 Use real directories and regular files, without symlinks.
@@ -64,6 +95,23 @@ ebuilds and matching md5-cache fingerprint, EAPI and SLOT. The fingerprint
 does not authenticate the cache. Arise never sources ebuilds or expands
 shell text here. A damaged field containing a built slot/subslot binding
 requires a backup.
+
+If you have independently established that installed IUSE declarations are
+incomplete, you can request an additive reconstruction on exact versions.
+This mode requires a matching trusted repository and an approved plan.
+Review each proposed addition. The installed USE file, existing declarations
+and their defaults stay intact. Missing or conflicting declarations in
+the source block the repair. The preview also includes malformed dependency
+fields on the selected versions.
+
+```sh
+arise --pretend --json --save-plan ./flags.json maintain vdb --fix \
+  --from-repo /archive/gentoo --restore-iuse category/package-1
+arise --approve-plan ./flags.json maintain vdb --fix \
+  --from-repo /archive/gentoo --restore-iuse category/package-1
+arise doctor vdb
+arise doctor deps
+```
 
 **Rebuild every reconstructed package** once the system can build again.
 Eclasses may have changed and the cache cannot prove historical USE choices

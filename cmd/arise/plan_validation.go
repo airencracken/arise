@@ -242,7 +242,7 @@ func existingIssueWarning(result *planvalidate.ValidationResult) string {
 		return ""
 	}
 	if result.PreExisting == 1 {
-		return "1 pre-existing validation issue remains. Run arise doctor vdb to check installed metadata."
+		return "1 pre-existing validation issue remains. Run arise doctor deps to inspect installed requirements."
 	}
-	return fmt.Sprintf("%d pre-existing validation issues remain. Run arise doctor vdb to check installed metadata.", result.PreExisting)
+	return fmt.Sprintf("%d pre-existing validation issues remain. Run arise doctor deps to inspect installed requirements.", result.PreExisting)
 }

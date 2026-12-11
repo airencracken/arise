@@ -76,8 +76,8 @@ func (c MergeConfig) vdbPath() string {
 // Merge walks the destDir and installs every entry into the root filesystem
 // under cfg.RootDir, then writes a VDB CONTENTS record and an environment file.
 func Merge(ctx context.Context, destDir string, cfg MergeConfig) (returnErr error) {
-	for _, key := range []string{"BDEPEND", "DEPEND", "IDEPEND", "PDEPEND", "RDEPEND"} {
-		if problem := depstring.DependencyProblem(cfg.VDBMetadata[key], strings.TrimSpace(cfg.VDBMetadata["EAPI"])); problem != "" {
+	for _, key := range []string{"BDEPEND", "DEPEND", "IDEPEND", "PDEPEND", "RDEPEND", "REQUIRED_USE"} {
+		if problem := depstring.MetadataProblem(key, cfg.VDBMetadata[key], strings.TrimSpace(cfg.VDBMetadata["EAPI"])); problem != "" {
 			return fmt.Errorf("merge: invalid %s for %s/%s-%s: %s", key, cfg.Category, cfg.Package, cfg.Version, problem)
 		}
 	}

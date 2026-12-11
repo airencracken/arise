@@ -146,3 +146,20 @@ func TestBlockerRemovalUsesExactInstalledIdentity(t *testing.T) {
 		t.Fatal("removed from the wrong repository")
 	}
 }
+
+func TestImplicitProviderSubslot(t *testing.T) {
+	pkg := planvalidate.Package{CPV: "dev-db/sqlite-3", Slot: "3", Repository: "gentoo"}
+	left := StatePackage{CP: "dev-db/sqlite", Version: "3", Slot: "3", Repository: "gentoo"}
+	for _, sub := range []string{"3", "4"} {
+		right := left
+		right.Subslot = sub
+		got := compareStates(map[string]StatePackage{"lib": left}, map[string]StatePackage{"lib": right}, ClassificationPolicy{}, true)
+		if (len(got) == 0) != (sub == "3") {
+			t.Fatalf("subslot %s: %+v", sub, got)
+		}
+		_, err := matchPackage([]planvalidate.Package{pkg}, Action{CP: left.CP, Version: left.Version, Slot: left.Slot, Subslot: sub, Repository: "gentoo"}, "available")
+		if (err == nil) != (sub == "3") {
+			t.Fatalf("subslot %s: %v", sub, err)
+		}
+	}
+}

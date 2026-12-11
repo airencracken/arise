@@ -112,7 +112,7 @@ func matchPackage(available []planvalidate.Package, action Action, source string
 		if action.Repository != "" && candidate.Repository != action.Repository {
 			continue
 		}
-		if action.Subslot != "" && candidate.Subslot != action.Subslot {
+		if action.Subslot != "" && atom.EffectiveSubslot(candidate.Slot, candidate.Subslot) != action.Subslot {
 			continue
 		}
 		matches = append(matches, candidate)

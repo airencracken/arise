@@ -9636,3 +9636,33 @@ func TestEmptyTreeLeavesGraphReusable(t *testing.T) {
 		t.Fatalf("normal update after empty tree lost installed state: %+v %v", result, err)
 	}
 }
+
+func TestCompleteGraphImplicitSubslotTransitions(t *testing.T) {
+	for _, tc := range []struct {
+		old, next string
+		rebuild   bool
+	}{
+		{"", "2", true}, {"2", "", true}, {"", "0", false}, {"0", "", false},
+	} {
+		g := makeGraph()
+		pkg(g, "dev-libs/lib", "1", "0", tc.old, true, nil)
+		pkg(g, "dev-libs/lib", "2", "0", tc.next, false, nil)
+		client := pkg(g, "app-misc/client", "1", "0", "", true, nil)
+		pkg(g, "app-misc/client", "1", "0", "", false, nil)
+		sub := tc.old
+		if sub == "" {
+			sub = "0"
+		}
+		client.InstalledEAPI, client.DependencyMetadataKnown = "8", true
+		client.InstalledRdepend = "dev-libs/lib:0/" + sub + "="
+		cfg := DefaultResolveConfig()
+		cfg.Update, cfg.CompleteGraph = true, true
+		result, err := Resolve(g, []string{"dev-libs/lib"}, cfg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := hasAction(result.Install, "app-misc/client-1", "reinstall"); got != tc.rebuild {
+			t.Errorf("subslot %q to %q: rebuilt=%v, want %v", tc.old, tc.next, got, tc.rebuild)
+		}
+	}
+}

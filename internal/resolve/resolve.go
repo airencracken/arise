@@ -1532,8 +1532,8 @@ func installIdentityMatches(action *PkgAction, vi *VersionInfo) bool {
 		(action.Atom.Repo == "" || vi.Repository == action.Atom.Repo) &&
 		(action.Slot == "" || vi.Slot == action.Slot) &&
 		(action.Atom.Slot == "" || vi.Slot == action.Atom.Slot) &&
-		(action.Subslot == "" || vi.Subslot == action.Subslot) &&
-		(action.Atom.Subslot == "" || vi.Subslot == action.Atom.Subslot)
+		(action.Subslot == "" || atom.EffectiveSubslot(vi.Slot, vi.Subslot) == action.Subslot) &&
+		(action.Atom.Subslot == "" || atom.EffectiveSubslot(vi.Slot, vi.Subslot) == action.Atom.Subslot)
 }
 
 func completeRemovalIdentity(g *DepGraph, action *PkgAction) error {
@@ -2913,14 +2913,6 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 		r.rootActionKeys[actionKey] = true
 	}
 
-	// check for slot operator rebuild triggers
-	if target.SlotOp == atom.SlotOpEq && installed != nil && vi != nil {
-		if installed.Subslot != vi.Subslot {
-			// subslot changed, this triggers rebuild of dependents
-			// marked for later processing in CompleteGraph step
-		}
-	}
-
 	// A newly selected package always needs its direct dependency graph.
 	// --deep controls traversal through packages already satisfied by the
 	// installed state; it must not be forced for an ordinary install.
@@ -3690,7 +3682,7 @@ func (r *resolver) processEdge(edge *DepEdge, depth int) error {
 			// GetBestVersion includes raw masked/live records and can invent an
 			// uninstallable rebuild target.
 			best := r.findMatchingVersion(toNode, depAtom)
-			if best != nil && installed.Subslot != best.Subslot {
+			if best != nil && atom.EffectiveSubslot(installed.Slot, installed.Subslot) != atom.EffectiveSubslot(best.Slot, best.Subslot) {
 				if ignoreSlotOps {
 					// Update dep without triggering dependent rebuilds
 					reason := fmt.Sprintf("dependency of %s", edge.From.Atom.CP())
@@ -4498,7 +4490,7 @@ func (r *resolver) processCompleteGraph() {
 			if installed == nil {
 				continue
 			}
-			if installed.Subslot == "" || newVI.Subslot == "" || installed.Subslot == newVI.Subslot {
+			if atom.EffectiveSubslot(installed.Slot, installed.Subslot) == atom.EffectiveSubslot(newVI.Slot, newVI.Subslot) {
 				continue
 			}
 
@@ -4610,11 +4602,7 @@ func (r *resolver) installedVersionHasStaleBinding(dependent *PkgNode, installed
 				if version == nil || !version.Installed || dep.Slot != "" && version.Slot != dep.Slot {
 					continue
 				}
-				effectiveSubslot := version.Subslot
-				if effectiveSubslot == "" {
-					effectiveSubslot = version.Slot
-				}
-				if effectiveSubslot != dep.Subslot {
+				if atom.EffectiveSubslot(version.Slot, version.Subslot) != dep.Subslot {
 					return true
 				}
 				break
@@ -5997,11 +5985,7 @@ func atomMatches(installed *atom.Atom, constraint *atom.Atom, slot, subslot stri
 		}
 	}
 	if constraint.Subslot != "" {
-		effectiveSubslot := subslot
-		if effectiveSubslot == "" {
-			effectiveSubslot = slot
-		}
-		if effectiveSubslot != constraint.Subslot {
+		if atom.EffectiveSubslot(slot, subslot) != constraint.Subslot {
 			return false
 		}
 	}
@@ -7389,7 +7373,7 @@ func CheckRequiredUse(requiredUse string, useFlags map[string]bool) error {
 		return nil
 	}
 
-	node, err := depstring.Parse(requiredUse)
+	node, err := depstring.ParseRequiredUse(requiredUse)
 	if err != nil {
 		return fmt.Errorf("resolve: invalid REQUIRED_USE constraint in package: %w", err)
 	}

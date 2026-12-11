@@ -86,10 +86,7 @@ func bindBuiltSlotOperators(node depstring.DepNode, owner Package, packages []Pa
 			}
 		}
 		constraint.Slot = matches[0].Slot
-		constraint.Subslot = matches[0].Subslot
-		if constraint.Subslot == "" {
-			constraint.Subslot = constraint.Slot
-		}
+		constraint.Subslot = atom.EffectiveSubslot(matches[0].Slot, matches[0].Subslot)
 		item.Atom = constraint.String()
 	case *depstring.AllOfGroup:
 		for _, child := range item.Children {
@@ -145,7 +142,7 @@ func ValidateCommittedState(predicted, actual State) ValidationResult {
 			violations = append(violations, violation("unexpected-actual-package", observed.CPV, key, "", "package was not predicted"))
 		case !observedOK:
 			violations = append(violations, violation("missing-actual-package", expected.CPV, key, "", "predicted package was not committed"))
-		case expected.CPV != observed.CPV || expected.Subslot != observed.Subslot || expected.Repository != observed.Repository:
+		case expected.CPV != observed.CPV || atom.EffectiveSubslot(expected.Slot, expected.Subslot) != atom.EffectiveSubslot(observed.Slot, observed.Subslot) || expected.Repository != observed.Repository:
 			violations = append(violations, violation("actual-package-identity-mismatch", observed.CPV, key, expected.CPV, "committed identity differs from prediction"))
 		case !reflect.DeepEqual(normalizedEffectiveUse(expected), normalizedEffectiveUse(observed)):
 			violations = append(violations, violation("actual-use-mismatch", observed.CPV, key, expected.CPV, "committed USE differs from prediction"))

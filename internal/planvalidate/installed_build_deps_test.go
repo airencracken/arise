@@ -1,6 +1,9 @@
 package planvalidate
 
-import "testing"
+import (
+	"fmt"
+	"testing"
+)
 
 func TestPlanImpactGoUpgradeDoesNotRevalidateAgeBuildDependencies(t *testing.T) {
 	for _, class := range []string{"DEPEND", "BDEPEND", "IDEPEND", "RDEPEND", "PDEPEND"} {
@@ -128,5 +131,32 @@ func TestPredictionPreservesBinaryBuiltMetadata(t *testing.T) {
 	}
 	if got := predicted.Packages[0].Dependencies["RDEPEND"]; got != owner.Dependencies["RDEPEND"] {
 		t.Fatalf("binary metadata rebound: %q", got)
+	}
+}
+
+func TestImplicitSubslotSatisfiesOnlyMatchingBinding(t *testing.T) {
+	for _, tc := range []struct {
+		binding, subslot string
+		valid            bool
+	}{
+		{"3/3=", "", true}, {"3/3", "", true}, {"3/3=", "3", true}, {"3/3=", "4", false}, {"3/4=", "", false}, {"0/0=", "", false},
+	} {
+		provider := pkg("dev-db/sqlite-3.53.4", nil)
+		provider.Slot, provider.Subslot = "3", tc.subslot
+		client := pkg("app-misc/client-1", map[string]string{"RDEPEND": ">=dev-db/sqlite-3:" + tc.binding})
+		fixture := Fixture{Schema: 1, Request: Request{Operation: "install"}, Installed: []Package{provider, client}, DomainsAliasToRoot: true}
+		if got := ValidateFinalState(fixture, Plan{Schema: 1}); got.Valid != tc.valid {
+			t.Errorf("binding %q subslot %q: %+v", tc.binding, tc.subslot, got)
+		}
+	}
+}
+
+func TestInstalledFindingsDoNotHideOwnersBeyondPlanLimit(t *testing.T) {
+	var installed []Package
+	for i := 0; i < MaxViolationRecords+1; i++ {
+		installed = append(installed, pkg(fmt.Sprintf("cat/consumer%d-1", i), map[string]string{"RDEPEND": "cat/missing cat/missing", "BDEPEND": "cat/build"}))
+	}
+	if got := InstalledFindings(installed); len(got) != len(installed) {
+		t.Fatalf("found %d of %d broken consumers", len(got), len(installed))
 	}
 }
