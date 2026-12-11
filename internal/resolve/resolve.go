@@ -81,6 +81,7 @@ type ResolveConfig struct {
 
 	// RemoteBinpkgs holds advertised candidates; acquisition follows planning.
 	RemoteBinpkgs []*binpkg.BinPkgInfo
+	localBinaries func(string) ([]*binpkg.BinPkgInfo, error)
 	// WorldSelections is the command's proposed world bookkeeping, bound to approval.
 	WorldSelections []string
 	// InstalledByDomain supplies immutable installed-state views for cross-root
@@ -830,6 +831,13 @@ func ResolveContext(ctx context.Context, g *DepGraph, targets []string, config R
 		ctx = context.Background()
 	}
 	started := time.Now()
+	if config.UsePkg || config.UsePkgOnly {
+		directory := config.BinpkgDir
+		if directory == "" {
+			directory = "/var/cache/binpkgs"
+		}
+		config.localBinaries = binpkg.NewLocalLookup(ctx, directory)
+	}
 	if config.EmptyTree && ctx.Err() == nil {
 		g = g.emptyTree()
 	}
@@ -3112,10 +3120,6 @@ func (r *resolver) selectMergeType(node *PkgNode, version *VersionInfo) (string,
 	if node == nil || node.Atom == nil || version == nil || version.Version == nil {
 		return "source", "", false, fmt.Errorf("binary package selection lacks a concrete candidate")
 	}
-	directory := r.config.BinpkgDir
-	if directory == "" {
-		directory = "/var/cache/binpkgs"
-	}
 	exact := "=" + node.Atom.CP() + "-" + version.Version.Raw
 	chost, abi := "", ""
 	if r.config.PortageConfig != nil {
@@ -3127,7 +3131,11 @@ func (r *resolver) selectMergeType(node *PkgNode, version *VersionInfo) (string,
 		RespectUse: r.config.BinpkgRespectUse, CHOST: chost, ABI: abi,
 		Repository: version.Repository, Slot: version.Slot, Subslot: version.Subslot,
 	}
-	binary, err := binpkg.FindCompatiblePackage(directory, exact, policy)
+	local, err := r.config.localBinaries(node.Atom.CP())
+	var binary *binpkg.BinPkgInfo
+	if err == nil {
+		binary, err = binpkg.FindCompatibleCandidate(local, exact, policy)
+	}
 	remote := binary == nil && err == nil && len(r.config.RemoteBinpkgs) != 0
 	if remote {
 		binary, err = binpkg.FindCompatibleCandidate(r.config.RemoteBinpkgs, exact, policy)

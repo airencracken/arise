@@ -1,0 +1,95 @@
+package binpkg
+
+import (
+	"context"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+
+	"github.com/airencracken/arise/internal/atom"
+)
+
+// NewLocalLookup shares archive reads across branches of one plan. The
+// returned candidates are read-only. Start a fresh lookup for each plan and
+// revalidate the selected archive before installation.
+func NewLocalLookup(ctx context.Context, root string) func(string) ([]*BinPkgInfo, error) {
+	type bucket func() ([]*BinPkgInfo, error)
+	index := sync.OnceValues(func() (map[string]bucket, error) {
+		paths := make(map[string][]string)
+		err := walkPackageFiles(ctx, root, func(path string) {
+			cp := archiveGroup(root, path)
+			paths[cp] = append(paths[cp], path)
+		})
+		if err != nil {
+			return nil, err
+		}
+		groups := make(map[string]bucket, len(paths))
+		for cp, files := range paths {
+			groups[cp] = sync.OnceValues(func() ([]*BinPkgInfo, error) {
+				var infos []*BinPkgInfo
+				for _, path := range files {
+					if err := ctx.Err(); err != nil {
+						return nil, err
+					}
+					info, err := ReadInfoWithPolicy(ctx, path, SignaturePolicy(false, ""))
+					if err == nil {
+						infos = append(infos, info)
+					}
+				}
+				return infos, ctx.Err()
+			})
+		}
+		return groups, nil
+	})
+	return func(cp string) ([]*BinPkgInfo, error) {
+		groups, err := index()
+		if err != nil {
+			return nil, err
+		}
+		var matches []*BinPkgInfo
+		for _, key := range []string{cp, ""} {
+			if load := groups[key]; load != nil {
+				infos, err := load()
+				if err != nil {
+					return nil, err
+				}
+				for _, pkg := range infos {
+					if pkg.CP() == cp {
+						matches = append(matches, pkg)
+					}
+				}
+			}
+		}
+		return matches, ctx.Err()
+	}
+}
+
+// Multi-instance archives live in category/package/package-version-buildID.
+// Flat and custom layouts share a fallback bucket. The path only limits I/O,
+// package identity and compatibility still come from the archive.
+func archiveGroup(root, path string) string {
+	rel, err := filepath.Rel(root, path)
+	if err != nil {
+		return ""
+	}
+	parts := strings.Split(filepath.ToSlash(rel), "/")
+	if len(parts) != 3 {
+		return ""
+	}
+	name := strings.TrimSuffix(parts[2], ".gpkg.tar")
+	name = strings.TrimSuffix(name, filepath.Ext(parts[2]))
+	version, ok := strings.CutPrefix(name, parts[1]+"-")
+	if !ok {
+		return ""
+	}
+	if i := strings.LastIndexByte(version, '-'); i > 0 {
+		if _, err := strconv.ParseUint(version[i+1:], 10, 64); err == nil {
+			version = version[:i]
+		}
+	}
+	if _, err := atom.ParseVersion(version); err != nil {
+		return ""
+	}
+	return parts[0] + "/" + parts[1]
+}

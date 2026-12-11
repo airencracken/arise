@@ -1319,15 +1319,13 @@ func parseSlot(raw string) (slot, subslot string) {
 	return slot, subslot
 }
 
-func ListAvailable(pkgDir string) ([]*BinPkgInfo, error) {
-	var result []*BinPkgInfo
-
+func walkPackageFiles(ctx context.Context, pkgDir string, visit func(string)) error {
 	catDirs, err := os.ReadDir(pkgDir)
 	if err != nil {
 		if os.IsNotExist(err) {
-			return result, nil
+			return ctx.Err()
 		}
-		return nil, fmt.Errorf("binpkg: could not read the binary package directory: %w", err)
+		return fmt.Errorf("binpkg: could not read the binary package directory: %w", err)
 	}
 
 	for _, catEntry := range catDirs {
@@ -1340,7 +1338,10 @@ func ListAvailable(pkgDir string) ([]*BinPkgInfo, error) {
 		}
 
 		catPath := filepath.Join(pkgDir, catName)
-		_ = filepath.WalkDir(catPath, func(pkgPath string, entry os.DirEntry, walkErr error) error {
+		err = filepath.WalkDir(catPath, func(pkgPath string, entry os.DirEntry, walkErr error) error {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
 			if walkErr != nil {
 				return nil
 			}
@@ -1355,12 +1356,28 @@ func ListAvailable(pkgDir string) ([]*BinPkgInfo, error) {
 				!strings.HasSuffix(name, ".xpak") && !IsGPKG(name) {
 				return nil
 			}
-			binInfo, err := ReadInfo(pkgPath)
-			if err == nil {
-				result = append(result, binInfo)
+			if entry.Type().IsRegular() || entry.Type()&os.ModeSymlink != 0 {
+				visit(pkgPath)
 			}
 			return nil
 		})
+		if err != nil {
+			return err
+		}
+	}
+	return ctx.Err()
+}
+
+func ListAvailable(pkgDir string) ([]*BinPkgInfo, error) {
+	var result []*BinPkgInfo
+
+	err := walkPackageFiles(context.Background(), pkgDir, func(path string) {
+		if info, err := ReadInfo(path); err == nil {
+			result = append(result, info)
+		}
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	sort.Slice(result, func(i, j int) bool {
