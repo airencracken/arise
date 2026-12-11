@@ -101,9 +101,27 @@ commits. Recovery guarantees and unsupported boundaries are described in the
 
 ### Warm-cache benchmarks
 
-In the December 11, 2026 audit, Arise `dea9afe` was **5.36× faster than
-Portage** on a Nano reinstall preview. Both selected the same version, slot,
-repository and USE flags. Independent validation found equivalent final states.
+On December 11, 2026, Arise `1aced10` previewed a Nano reinstall in
+**389 ms**, **5.62× faster than Portage**. Both tools selected the same
+version, slot, repository and USE flags. The plan comparator verified
+equivalent final states.
+
+| Workload | Arise `7d54641` | Arise `1aced10` | Portage 3.0.82.2 |
+|---|---:|---:|---:|
+| Firefox search, 7 packages | 37 ms | 36 ms | 797 ms |
+| Python dependency search in app-arch, 8 names | 2.123 s | 32 ms | — |
+| Firefox name and description search, 14 names | 1.807 s | 767 ms | — |
+| Nano reinstall, 1 action | 398 ms | 389 ms | 2.185 s |
+| Deep world update, 155 actions | 1.519 s | 998 ms | — |
+
+The two Arise builds produced identical search output and matching plan and
+state hashes. The world preview took **34% less time**. Portage selected 131
+actions and Arise added 24 reinstalls, so the world comparison above covers
+Arise only. Each cell shows the median of five warm runs on one Gentoo
+workstation. See the [method and limitations](docs/performance-results.md)
+and [raw samples](docs/evidence/PERFORMANCE_FOLLOWUP_2026-12-11.json).
+
+#### Earlier December 11 measurements
 
 | Workload | Arise `cdba3bb` | Arise `dea9afe` | Portage 3.0.82.2 |
 |---|---:|---:|---:|

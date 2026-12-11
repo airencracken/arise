@@ -6,6 +6,48 @@ options, tool/source identity, hardware, repeated samples and failed attempts.
 The [benchmark format](../misc/PERFORMANCE.md) records wall, CPU, I/O and
 process-tree memory without shell-wrapper overhead.
 
+## Follow-up search and planning audit, December 11, 2026
+
+| Warm workload | Arise `7d54641` | Arise `1aced10` | Portage 3.0.82.2 |
+|---|---:|---:|---:|
+| Firefox search | 37.2 ms | 36.2 ms | 796.7 ms |
+| dev-python brief search | 147.1 ms | 109.3 ms | — |
+| app-arch packages depending on dev-lang/python, names only | 2,122.6 ms | 32.4 ms | — |
+| Firefox names and descriptions, names only | 1,806.5 ms | 767.4 ms | — |
+| Nano reinstall preview | 397.9 ms | 388.7 ms | 2,185.0 ms |
+| Deep world update preview | 1,519.4 ms | 997.8 ms | — |
+
+These are process wall-time medians from five runs after one excluded
+warm-up per command. The runner rotated tool order and captured output
+with color disabled and `FEATURES=-news`. The machine, November 18 index,
+repositories, profile and world file match the earlier audit below. Both
+builds used the same installed package database. The
+[follow-up samples](evidence/PERFORMANCE_FOLLOWUP_2026-12-11.json) include
+commands, source revisions, hashes and comparator results. These timings
+cover searches and pretend commands only.
+
+All four searches produced byte-identical output between Arise builds.
+The dependency search now checks the versions of name matches directly,
+avoiding a second scan of the entire index. It returned the same eight names
+**65.5× faster**. Decoding records in parallel batches of 512
+sped up the full description search by **2.35×**. An earlier prototype
+retained the entire scan in memory and was excluded. The ordinary Firefox
+search changed by less than a millisecond. Portage found the same seven
+package names with different output fields.
+
+The Nano reinstall preview was **5.62× faster than Portage** with equivalent
+validated final states. Separate JSON runs of both Arise builds produced
+identical actions, plan hashes and state hashes for Nano and world. Cumulative
+solver allocation fell from 226.4 MB to 116.2 MB for world and increased from
+2.55 MB to 2.66 MB for Nano. These counters measure bytes allocated over a
+solve and do not measure peak memory.
+
+Indexing package USE rules, scheduled replacements and installed packages
+reduced median world preview time by **34%**. The comparator again accepted
+the Portage comparison as `valid-divergence`. Arise included the 131 Portage
+actions plus 24 reinstalls. The comparator also recorded 23 dependency
+metadata differences. We did not retime Portage for this distinct world plan.
+
 ## Search and planning audit, December 11, 2026
 
 | Warm workload | Runs per tool | Arise `cdba3bb` | Arise `dea9afe` | Portage 3.0.82.2 |

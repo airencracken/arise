@@ -1,0 +1,447 @@
+{
+  "date": "2026-12-11",
+  "source": {
+    "base": "7d54641e36c66de1b84f5a8826dbfca04e627d28",
+    "fast": "1aced10e3f11a81bc5da77200c4dfb13662c4cd6"
+  },
+  "build": "CGO_ENABLED=0 go build -trimpath -o <binary> ./cmd/arise",
+  "cache": "Warm filesystem cache. One excluded warm-up per tool and case, then rotate tool order one position each round.",
+  "snapshot": {
+    "repos": {
+      "arise-overlay": "7b07f05c7b473e63727d626b4d088b1bfacee362",
+      "gentoo": "ffe0e64caa123f868227655d18fa92d30982c79a",
+      "guru": "86e8c88c912ff489ae9fc7d2dc7e486dd645040a",
+      "mndz": "73ca6b13ae3a3a7dcf648f32c9bd398225859a31",
+      "supercoolsoftware": {
+        "x11-misc/herbe/herbe-9999.ebuild": "6bfdd7f4219101dc3bc814e4b2a5a599e9ca28440b74b1248d5d88a638bc6e7f"
+      },
+      "xlibre": "66a5338f3d7509fe13383e0d3cf0e53eeb01d022"
+    },
+    "world_sha256": "00e3de2e065bfa843eec9eea6659233a2986d694cb328710f36ecb764e175d2e",
+    "profile": "/var/db/repos/gentoo/profiles/default/linux/amd64/23.0/split-usr/desktop",
+    "index": "Local copy of the Arise index dated 2026-11-18"
+  },
+  "go": "go version go1.27.3-X:nodwarf5 linux/amd64",
+  "portage": "Portage 3.0.82.2 (python 3.14.10-final-0, default/linux/amd64/23.0/split-usr/desktop, gcc-14, glibc-2.43-r4, 6.0.5-gentoo-x86_64 x86_64)",
+  "cpu": "AMD Ryzen 7 PRO 4750U with Radeon Graphics",
+  "repos_timestamp": "Wed, 18 Nov 2026 18:31:04 +0000",
+  "features": "-news",
+  "sha256": {
+    "base": "bad057927d31b2c1e01bd92f4f707a659c82278812fdcaa86e191a500642fa5b",
+    "fast": "060f6e8e5b6b9d2ba3babbb9b83333cd5aab85dbe132b19851c669882c825a0d",
+    "data/names.arise": "affc82ff336c2c9ffe5c385a5b403314d00ecf5a5a86bb53b170e6387fa51b74",
+    "data/resolver.arise": "5d58e8680043216d45d078fe391d13fc546eb6b147da6f99dfd39909e096c244"
+  },
+  "note": "Wall time in milliseconds. Search output compared byte for byte between Arise builds. Portage Firefox comparison uses category/package names. Timed previews compare sorted CPVs. Separate JSON previews verify plan and state hashes. No Portage world timing in this round.",
+  "cases": {
+    "firefox": {
+      "commands": {
+        "base": [
+          "arise-base",
+          "--db",
+          "<index>",
+          "--color=n",
+          "search",
+          "firefox"
+        ],
+        "fast": [
+          "arise-fast",
+          "--db",
+          "<index>",
+          "--color=n",
+          "search",
+          "firefox"
+        ],
+        "emerge": [
+          "emerge",
+          "--color=n",
+          "--search",
+          "firefox"
+        ]
+      },
+      "ms": {
+        "base": [
+          37.15,
+          41.368,
+          38.845,
+          36.484,
+          36.154
+        ],
+        "fast": [
+          37.714,
+          34.418,
+          33.117,
+          36.24,
+          36.935
+        ],
+        "emerge": [
+          801.927,
+          786.973,
+          796.716,
+          792.693,
+          817.572
+        ]
+      },
+      "median_ms": {
+        "base": 37.15,
+        "fast": 36.24,
+        "emerge": 796.716
+      },
+      "speedup": {
+        "base": 1.025,
+        "emerge": 21.984
+      },
+      "counts": {
+        "emerge": 7,
+        "base": 7,
+        "fast": 7
+      },
+      "same_arise_stdout": true,
+      "base_only": [],
+      "fast_only_vs_base": [],
+      "emerge_only": [],
+      "fast_only_vs_emerge": [],
+      "arise_stdout_sha256": "61fd41475fc49c7dd56d658a9fa5c7deea0774e27d4262650435e607ccbaf4d1"
+    },
+    "brief": {
+      "commands": {
+        "base": [
+          "arise-base",
+          "--db",
+          "<index>",
+          "--color=n",
+          "--search-brief",
+          "search",
+          "dev-python"
+        ],
+        "fast": [
+          "arise-fast",
+          "--db",
+          "<index>",
+          "--color=n",
+          "--search-brief",
+          "search",
+          "dev-python"
+        ]
+      },
+      "ms": {
+        "base": [
+          145.357,
+          150.391,
+          141.378,
+          147.055,
+          147.444
+        ],
+        "fast": [
+          109.709,
+          106.215,
+          106.656,
+          109.307,
+          114.094
+        ]
+      },
+      "median_ms": {
+        "base": 147.055,
+        "fast": 109.307
+      },
+      "speedup": {
+        "base": 1.345
+      },
+      "counts": {
+        "fast": 2069,
+        "base": 2069
+      },
+      "same_arise_stdout": true,
+      "arise_stdout_sha256": "31fb518310e9a006743ee0013a77861d72d319c44dd1b3f29a9da378eb6c34fa"
+    },
+    "depends": {
+      "commands": {
+        "base": [
+          "arise-base",
+          "--db",
+          "<index>",
+          "--color=n",
+          "--search-only-names",
+          "--search-depends-on",
+          "dev-lang/python",
+          "search",
+          "app-arch"
+        ],
+        "fast": [
+          "arise-fast",
+          "--db",
+          "<index>",
+          "--color=n",
+          "--search-only-names",
+          "--search-depends-on",
+          "dev-lang/python",
+          "search",
+          "app-arch"
+        ]
+      },
+      "ms": {
+        "base": [
+          2127.887,
+          2119.675,
+          2130.893,
+          2122.591,
+          2096.668
+        ],
+        "fast": [
+          32.661,
+          35.162,
+          32.392,
+          31.131,
+          31.939
+        ]
+      },
+      "median_ms": {
+        "base": 2122.591,
+        "fast": 32.392
+      },
+      "speedup": {
+        "base": 65.528
+      },
+      "counts": {
+        "fast": 8,
+        "base": 8
+      },
+      "same_arise_stdout": true,
+      "arise_stdout_sha256": "2a15296333ce4522649f48684305236d353957ff4ac2897f225b68790aa5de6a"
+    },
+    "description": {
+      "commands": {
+        "base": [
+          "arise-base",
+          "--db",
+          "<index>",
+          "--color=n",
+          "--desc",
+          "--search-only-names",
+          "search",
+          "firefox"
+        ],
+        "fast": [
+          "arise-fast",
+          "--db",
+          "<index>",
+          "--color=n",
+          "--desc",
+          "--search-only-names",
+          "search",
+          "firefox"
+        ]
+      },
+      "ms": {
+        "base": [
+          1806.549,
+          1793.886,
+          1821.278,
+          1807.231,
+          1804.076
+        ],
+        "fast": [
+          761.691,
+          767.388,
+          748.103,
+          770.598,
+          767.804
+        ]
+      },
+      "median_ms": {
+        "base": 1806.549,
+        "fast": 767.388
+      },
+      "speedup": {
+        "base": 2.354
+      },
+      "counts": {
+        "fast": 14,
+        "base": 14
+      },
+      "same_arise_stdout": true,
+      "arise_stdout_sha256": "46b74035440ce177bb4549ed6da5df02d7dca83c44574f5614aa1da748bc6059"
+    },
+    "nano": {
+      "commands": {
+        "base": [
+          "arise-base",
+          "--db",
+          "<index>",
+          "--color=n",
+          "-pv",
+          "app-editors/nano"
+        ],
+        "fast": [
+          "arise-fast",
+          "--db",
+          "<index>",
+          "--color=n",
+          "-pv",
+          "app-editors/nano"
+        ],
+        "emerge": [
+          "emerge",
+          "--color=n",
+          "-pv",
+          "app-editors/nano"
+        ]
+      },
+      "ms": {
+        "base": [
+          399.044,
+          395.577,
+          393.364,
+          397.935,
+          407.088
+        ],
+        "fast": [
+          388.725,
+          395.697,
+          387.72,
+          391.493,
+          387.395
+        ],
+        "emerge": [
+          2184.977,
+          2195.643,
+          2191.896,
+          2180.767,
+          2178.265
+        ]
+      },
+      "median_ms": {
+        "base": 397.935,
+        "fast": 388.725,
+        "emerge": 2184.977
+      },
+      "speedup": {
+        "base": 1.024,
+        "emerge": 5.621
+      },
+      "counts": {
+        "emerge": 1,
+        "base": 1,
+        "fast": 1
+      },
+      "base_only": [],
+      "fast_only_vs_base": [],
+      "emerge_only": [],
+      "fast_only_vs_emerge": []
+    },
+    "world": {
+      "commands": {
+        "base": [
+          "arise-base",
+          "--db",
+          "<index>",
+          "--color=n",
+          "-pvuDN",
+          "@world"
+        ],
+        "fast": [
+          "arise-fast",
+          "--db",
+          "<index>",
+          "--color=n",
+          "-pvuDN",
+          "@world"
+        ]
+      },
+      "ms": {
+        "base": [
+          1521.927,
+          1509.026,
+          1506.962,
+          1519.682,
+          1519.35
+        ],
+        "fast": [
+          1042.456,
+          1011.181,
+          986.861,
+          997.817,
+          977.364
+        ]
+      },
+      "median_ms": {
+        "base": 1519.35,
+        "fast": 997.817
+      },
+      "speedup": {
+        "base": 1.523
+      },
+      "counts": {
+        "fast": 155,
+        "base": 155
+      },
+      "base_only": [],
+      "fast_only_vs_base": []
+    }
+  },
+  "separate_json_previews": {
+    "nano": {
+      "verified_both": true,
+      "actions": 1,
+      "plan_sha256": "ca07e2d9cbac527fc7a9aa8bc41099c3407c104bc59a636f31d661ccfa2ce2f8",
+      "state_sha256": "acd296bc481c6686f9a5f32dd68e7e42dfe21873a62327bac0592f2aac592f7a",
+      "allocated_bytes": {
+        "base": 2545584,
+        "fast": 2660920
+      }
+    },
+    "world": {
+      "verified_both": true,
+      "actions": 155,
+      "plan_sha256": "aad58b083cd3f73a086672012f46a94abaa4330e497ab2a4334c842c1e267d5d",
+      "state_sha256": "d7a41f4c63f5c2a0816169a9b988ff3f49b6bf12c40a26c8dba2bf21e5641bb6",
+      "allocated_bytes": {
+        "base": 226414432,
+        "fast": 116209360
+      }
+    }
+  },
+  "plan_comparison": {
+    "tool": "cmd/arise-plan-compare from 1aced10",
+    "nano": {
+      "arise_count": 1,
+      "emerge_count": 1,
+      "arise_verified": true,
+      "portage_resolved": true,
+      "comparison_class": "equivalent-valid",
+      "accepted": true,
+      "equivalent": true,
+      "options": [
+        "-operation",
+        "install",
+        "-target",
+        "app-editors/nano",
+        "-complete-graph=false"
+      ],
+      "differences": {},
+      "state_differences": {}
+    },
+    "world": {
+      "arise_count": 155,
+      "emerge_count": 131,
+      "arise_verified": true,
+      "portage_resolved": true,
+      "comparison_class": "valid-divergence",
+      "accepted": true,
+      "equivalent": false,
+      "options": [
+        "-deep",
+        "-newuse"
+      ],
+      "differences": {
+        "only-arise": 24
+      },
+      "state_differences": {
+        "dependency": 23
+      }
+    }
+  },
+  "excluded_probes": [
+    "Development profiles and single-run probes excluded. An unbounded description scan used excessive memory and was replaced by bounded batches before timing."
+  ]
+}
