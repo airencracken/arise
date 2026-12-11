@@ -259,33 +259,34 @@ type ResolveMetrics struct {
 
 // PkgAction describes a single package action (install, update, uninstall, etc.)
 type PkgAction struct {
-	Atom                *atom.Atom // the package
-	Action              string     // "install", "update", "reinstall", "uninstall"
-	Reason              string     // why (e.g. "dependency of @world", "blocked by ...")
-	Slot                string     // the slot of the package to install
-	Subslot             string     // the subslot
-	Repository          string     // selected repository
-	RepositoryPath      string
-	SrcURI              string
-	Restrict            string
-	IUse                string // resolver-selected repository IUSE domain for VDB serialization
-	UseFlags            map[string]bool
-	InstalledVersion    string
-	InstalledSlot       string
-	InstalledSubslot    string
-	InstalledRepository string
-	InstalledUseFlags   map[string]bool
-	InstalledIUseFlags  map[string]bool
-	UseExpand           []string
-	UseExpandHidden     []string
-	UseExpandImplicit   []string
-	ForcedUseFlags      map[string]bool
-	MaskedUseFlags      map[string]bool
-	MergeType           string // source or binary
-	BinaryPath          string
-	RemoteBinary        bool             `json:",omitempty"`
-	Unsorted            bool             // if true, exclude from topological sort
-	Domain              DependencyDomain // filesystem domain receiving/removing this package
+	Atom                 *atom.Atom // the package
+	Action               string     // "install", "update", "reinstall", "uninstall"
+	Reason               string     // why (e.g. "dependency of @world", "blocked by ...")
+	Slot                 string     // the slot of the package to install
+	Subslot              string     // the subslot
+	Repository           string     // selected repository
+	RepositoryPath       string
+	SrcURI               string
+	Restrict             string
+	IUse                 string // resolver-selected repository IUSE domain for VDB serialization
+	UseFlags             map[string]bool
+	InstalledPhaseEnvABI string `json:",omitempty"`
+	InstalledVersion     string
+	InstalledSlot        string
+	InstalledSubslot     string
+	InstalledRepository  string
+	InstalledUseFlags    map[string]bool
+	InstalledIUseFlags   map[string]bool
+	UseExpand            []string
+	UseExpandHidden      []string
+	UseExpandImplicit    []string
+	ForcedUseFlags       map[string]bool
+	MaskedUseFlags       map[string]bool
+	MergeType            string // source or binary
+	BinaryPath           string
+	RemoteBinary         bool             `json:",omitempty"`
+	Unsorted             bool             // if true, exclude from topological sort
+	Domain               DependencyDomain // filesystem domain receiving/removing this package
 	// Prerequisites are exact planned-action identities that must commit before
 	// this action may run. Edges within an unavoidable dependency cycle are
 	// omitted so a scheduler can treat the SCC as an ordered serial component.
@@ -1097,6 +1098,7 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 		return nil, fmt.Errorf("resolve: failed to determine which packages to install: %w", err)
 	}
 	r.targetAtoms = targetAtoms
+	r.pinnedWorld = r.worldPins(targetAtoms)
 	if config.OnlyDeps {
 		for _, target := range targetAtoms {
 			r.onlyDepsTargets[target.CP()] = true
@@ -1574,6 +1576,7 @@ type parsedDependency struct {
 }
 
 type resolver struct {
+	pinnedWorld           map[string]*VersionInfo
 	useIndex              *portage.UseIndex
 	parsedDependencies    map[dependencyField][]parsedDependency
 	ctx                   context.Context
@@ -4003,6 +4006,7 @@ func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, edgeIdx int, depth
 		installed         bool
 		scheduled         bool
 		providerInstalled bool
+		pinConflict       bool
 	}
 	var candidates []candidate
 	activeOptions := 0
@@ -4053,6 +4057,9 @@ func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, edgeIdx int, depth
 					}
 				}
 			}
+			if edge.Domain == DomainROOT && inst == nil && r.conflictsWithWorldPin(toNode, best) {
+				candidate.pinConflict = true
+			}
 			candidate.installed = candidate.installed && inst != nil
 			// Version-pinned virtuals can require a new slot of an existing
 			// provider. Keep that provider even before its upgrade is scheduled.
@@ -4095,6 +4102,9 @@ func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, edgeIdx int, depth
 	// Prefer a singleton alternative already selected elsewhere in the plan.
 	// Otherwise retain the installed-first and declared-order rules below.
 	sort.Slice(candidates, func(i, j int) bool {
+		if candidates[i].pinConflict != candidates[j].pinConflict {
+			return !candidates[i].pinConflict
+		}
 		singletons := len(candidates[i].members) == 1 && len(candidates[j].members) == 1
 		if singletons && candidates[i].scheduled != candidates[j].scheduled {
 			return candidates[i].scheduled
@@ -7182,6 +7192,7 @@ func (r *resolver) enrichInstalledActionContext(actions []PkgAction) {
 		if selected == nil {
 			continue
 		}
+		action.InstalledPhaseEnvABI = selected.InstalledPhaseEnvABI
 		action.InstalledVersion = selected.Version.Raw
 		action.InstalledSlot = selected.Slot
 		action.InstalledSubslot = selected.Subslot

@@ -44,3 +44,36 @@ func TestDoctorVDBWithoutRepositoryOrIndex(t *testing.T) {
 		t.Fatal("doctor modified incomplete record")
 	}
 }
+
+func TestDoctorVDBReportsUnexpandedAndBrokenDependencies(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "llvm-core", "llvm-19.1.7")
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	files := map[string]string{"SLOT": "19/19.1", "EAPI": "8", "repository": "gentoo", "CONTENTS": "dir /usr\n",
+		"BDEPEND": "\n  ${PYTHON_DEPS}", "DEPEND": "|| ( dev-lang/perl", "IDEPEND": "app-misc/tool:1/2=",
+		"RDEPEND": "dev-libs/lib:0/1=\n\t${RDEPEND}", "PDEPEND": "llvm-core/llvm-toolchain-symlinks:${LLVM_MAJOR}"}
+	for key, value := range files {
+		if err := os.WriteFile(filepath.Join(dir, key), []byte(value), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r, err := diagnoseVDB(t.Context(), root)
+	if err != nil || r.Records != 1 || len(r.Findings) != 4 {
+		t.Fatalf("invalid inventory: %+v %v", r, err)
+	}
+	for i, key := range []string{"BDEPEND", "DEPEND", "RDEPEND", "PDEPEND"} {
+		f := r.Findings[i]
+		if f.Path != filepath.Join(dir, key) || f.Code != "invalid_dependency" || f.Message == "" {
+			t.Fatalf("wrong finding %+v", f)
+		}
+		got, err := os.ReadFile(f.Path)
+		if err != nil || string(got) != files[key] {
+			t.Fatalf("changed %s: %q %v", key, got, err)
+		}
+	}
+	if !strings.Contains(r.Findings[2].Message, "line 2") || !strings.Contains(r.Findings[3].Message, "LLVM_MAJOR") {
+		t.Fatalf("missing context %+v", r.Findings)
+	}
+}

@@ -236,3 +236,13 @@ func auditIssueVerb(count int) string {
 	}
 	return "are"
 }
+
+func existingIssueWarning(result *planvalidate.ValidationResult) string {
+	if result == nil || result.PreExisting == 0 {
+		return ""
+	}
+	if result.PreExisting == 1 {
+		return "1 pre-existing validation issue remains. Run arise doctor vdb to check installed metadata."
+	}
+	return fmt.Sprintf("%d pre-existing validation issues remain. Run arise doctor vdb to check installed metadata.", result.PreExisting)
+}

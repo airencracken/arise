@@ -140,6 +140,9 @@ func writePlanJSON(w io.Writer, targets []string, cfg resolve.ResolveConfig, res
 		Warnings:           append([]string(nil), result.Warnings...),
 		WarningDiagnostics: append([]resolve.WarningDiagnostic(nil), result.WarningDiagnostics...),
 	}
+	if warning := existingIssueWarning(timings.ValidationResult); warning != "" {
+		document.Warnings = append(document.Warnings, warning)
+	}
 	document.StateSHA256 = timings.StateSHA256
 	if timings.Validation != nil {
 		document.IndependentValidation = &jsonIndependentValidation{
@@ -191,7 +194,7 @@ func jsonActions(actions []resolve.PkgAction) []jsonAction {
 		if domain == "" {
 			domain = resolve.DomainROOT
 		}
-		item := jsonAction{Action: action.Action, CPV: cpv, Slot: action.Slot, Subslot: action.Subslot, Repository: action.Repository, MergeType: action.MergeType, BinaryPath: action.BinaryPath, Reason: action.Reason, Domain: string(domain), Prerequisites: append([]string(nil), action.Prerequisites...), Restrict: action.Restrict}
+		item := jsonAction{Action: action.Action, CPV: cpv, Slot: action.Slot, Subslot: action.Subslot, Repository: action.Repository, MergeType: action.MergeType, BinaryPath: action.BinaryPath, Reason: displayedActionReason(action), Domain: string(domain), Prerequisites: append([]string(nil), action.Prerequisites...), Restrict: action.Restrict}
 		item.RemovalBefore = append([]string(nil), action.RemovalBefore...)
 		for flag, enabled := range action.UseFlags {
 			if enabled {

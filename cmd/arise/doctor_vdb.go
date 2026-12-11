@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/airencracken/arise/internal/contents"
+	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/vdb"
 )
@@ -44,6 +45,14 @@ func diagnoseVDB(ctx context.Context, path string) (vdbReport, error) {
 		if pkg.PhaseEnvABI != "" && !portage.PhaseEnvironmentABICompatible(pkg.PhaseEnvABI) {
 			r.Rebuilds = append(r.Rebuilds, pkg.CPV())
 		}
+		for _, field := range []struct{ key, value string }{
+			{"BDEPEND", pkg.BDepend}, {"DEPEND", pkg.Depend}, {"IDEPEND", pkg.IDepend},
+			{"RDEPEND", pkg.RDepend}, {"PDEPEND", pkg.PDepend},
+		} {
+			if problem := dependencyProblem(field.value, pkg.EAPI); problem != "" {
+				r.Findings = append(r.Findings, vdbFinding{"invalid_dependency", filepath.Join(path, pkg.CPV(), field.key), problem})
+			}
+		}
 		lineNo := 0
 		for line := range strings.SplitSeq(pkg.Contents, "\n") {
 			lineNo++
@@ -77,4 +86,24 @@ func writeVDBReport(w io.Writer, r vdbReport, machine bool) error {
 	}
 	_, err := io.WriteString(w, text.String())
 	return err
+}
+
+// Inspect metadata as data only. The installed ebuild and saved environment
+// may be incomplete or untrusted, even when CONTENTS looks healthy.
+func dependencyProblem(raw, eapi string) string {
+	if i := strings.IndexByte(raw, '$'); i >= 0 {
+		token := raw[i:]
+		if end := strings.IndexAny(token, " \t\n\r"); end >= 0 {
+			token = token[:end]
+		}
+		return fmt.Sprintf("unexpanded dependency %q at line %d", token[:min(len(token), 96)], strings.Count(raw[:i], "\n")+1)
+	}
+	node, err := depstring.Parse(raw)
+	if err == nil {
+		err = depstring.ValidatePackageDependenciesEAPI(node, eapi)
+	}
+	if err != nil {
+		return fmt.Sprintf("invalid package dependency %.200q", err.Error())
+	}
+	return ""
 }

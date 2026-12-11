@@ -157,3 +157,27 @@ func TestWritePlanJSONIncludesIndependentValidationWhenProvided(t *testing.T) {
 		t.Fatalf("independent validation JSON = %#v", document.IndependentValidation)
 	}
 }
+
+func TestPlanWarnsAboutPreExistingIssuesWithoutFixture(t *testing.T) {
+	result := &resolve.ResolveResult{Verified: true, Verification: resolve.VerificationVerified}
+	var out bytes.Buffer
+	if err := writePlanJSON(&out, []string{"@world"}, resolve.DefaultResolveConfig(), result, nil, planTimings{ValidationResult: &planvalidate.ValidationResult{Valid: true, PreExisting: 88}}); err != nil {
+		t.Fatal(err)
+	}
+	var doc jsonPlan
+	if err := json.Unmarshal(out.Bytes(), &doc); err != nil || !doc.Complete || len(doc.Warnings) != 1 || !bytes.Contains(out.Bytes(), []byte("88 pre-existing")) || doc.IndependentValidation != nil {
+		t.Fatalf("incomplete warning: %s %v", out.String(), err)
+	}
+}
+
+func TestPhaseRepairExplainsReinstallAndKeepsSelectionReason(t *testing.T) {
+	action := resolve.PkgAction{Atom: planTestAtom(t, "app-misc/demo-1"), Reason: "world target", Action: "reinstall", InstalledPhaseEnvABI: "4"}
+	got := jsonActions([]resolve.PkgAction{action})
+	if len(got) != 1 || !bytes.Contains([]byte(got[0].Reason), []byte("phase environment ABI")) || action.Reason != "world target" {
+		t.Fatalf("lost reason: %+v", got)
+	}
+	action.InstalledPhaseEnvABI = ""
+	if displayedActionReason(action) != action.Reason {
+		t.Fatal("unmarked artifact blamed for reinstall")
+	}
+}

@@ -681,10 +681,10 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 				}
 				fmt.Printf(" %s KiB", formatInteger((downloadSizes[resolve.ActionIdentity(a)]+1023)/1024))
 				fmt.Println()
+				if reason := displayedActionReason(a); reason != "" && (*debugOutput || cfg.Verbose && reason != a.Reason) {
+					fmt.Printf("           reason: %s\n", reason)
+				}
 				if *debugOutput {
-					if a.Reason != "" {
-						fmt.Printf("           reason: %s\n", a.Reason)
-					}
 					enabled, disabled := sortedUseFlags(a.UseFlags)
 					if len(enabled) > 0 || len(disabled) > 0 {
 						fmt.Printf("           USE: %s\n", strings.Join(append(enabled, disabled...), " "))
@@ -701,6 +701,9 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 		}
 		if *showEstimates && !cfg.FetchOnly {
 			writePlanEstimates(os.Stdout, result.Install, cfg.Jobs, estimates)
+		}
+		if warning := existingIssueWarning(planAuditResult); warning != "" {
+			fmt.Fprintln(os.Stdout, warning)
 		}
 		printResolutionWarnings(os.Stdout, result, cfg.Verbose)
 	}
@@ -1796,4 +1799,17 @@ func printSuccessfulExecution(writer io.Writer, cfg resolve.ResolveConfig, rebui
 	}
 	printPostTransactionSummary(writer, rebuildCfg.RootDir, rebuildCfg.VdbDir, repoDir, rebuildCfg.PortageConfig)
 	fmt.Fprintln(writer, "All package transactions committed successfully.")
+}
+
+// Preserve the original target reason for selection and world bookkeeping.
+func displayedActionReason(action resolve.PkgAction) string {
+	abi := action.InstalledPhaseEnvABI
+	if action.Action != "reinstall" || abi == "" || portage.PhaseEnvironmentABICompatible(abi) {
+		return action.Reason
+	}
+	detail := fmt.Sprintf("Arise phase environment ABI %q differs from %s", abi, portage.PhaseEnvironmentABI)
+	if action.Reason == "" {
+		return detail
+	}
+	return action.Reason + " (" + detail + ")"
 }
