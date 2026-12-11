@@ -1,24 +1,24 @@
 package search
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"path"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/ingest"
 	"github.com/airencracken/arise/internal/metadata"
+	"github.com/airencracken/arise/internal/nameindex"
 	"github.com/airencracken/arise/internal/world"
 	"github.com/dgraph-io/badger/v4"
 )
-
-var errStopIter = errors.New("stop")
 
 type SearchResult struct {
 	Category    string
@@ -193,20 +193,21 @@ func Search(db *badger.DB, cfg SearchConfig) ([]SearchResult, error) {
 	if vdbPath == "" {
 		vdbPath = "/var/db/pkg"
 	}
-	var installed map[string][]InstalledVersion
-	// Package-name-only output cannot expose installation metadata. Avoid a VDB
-	// scan unless installation state is itself part of the requested filter.
-	if !cfg.OnlyNames || cfg.Installed {
-		installed = loadInstalledIndex(vdbPath)
-	}
-
 	if cfg.RequiredBy != "" {
-		return searchRequiredBy(db, cfg, installed)
+		return searchRequiredBy(db, cfg, vdbPath)
 	}
 
 	rx, err := compileRegex(cfg)
 	if err != nil {
 		return nil, err
+	}
+
+	var maintainerPattern *regexp.Regexp
+	if cfg.Maintainer != "" && cfg.Regex {
+		maintainerPattern, err = regexp.Compile(cfg.Maintainer)
+		if err != nil {
+			return nil, fmt.Errorf("invalid maintainer regex %q: %w", cfg.Maintainer, err)
+		}
 	}
 
 	queryLower := strings.ToLower(cfg.Query)
@@ -228,17 +229,25 @@ func Search(db *badger.DB, cfg SearchConfig) ([]SearchResult, error) {
 		ss = loadSystemSet(cfg)
 	}
 
+	byName := cfg.Query != "" && !cfg.Description && !cfg.And
+	var candidates []string
+	if byName {
+		candidates, err = matchingNames(db, cfg, queryLower, queryGlob)
+		if err != nil {
+			return nil, err
+		}
+		if len(candidates) == 0 {
+			return []SearchResult{}, nil
+		}
+	}
+	var installed map[string][]InstalledVersion
+	if !cfg.OnlyNames || cfg.Installed || cfg.JSON {
+		installed = loadInstalledIndex(vdbPath, candidates)
+	}
+
 	var results []SearchResult
 	seen := make(map[string]bool)
 	var preferred map[string]*metadata.PackageMetadata
-	var maintainerPattern *regexp.Regexp
-	if cfg.Maintainer != "" && cfg.Regex {
-		maintainerPattern, err = regexp.Compile(cfg.Maintainer)
-		if err != nil {
-			return nil, fmt.Errorf("invalid maintainer regex %q: %w", cfg.Maintainer, err)
-		}
-	}
-
 	collect := func(m *metadata.PackageMetadata) error {
 		res := toSearchResult(m, installed[m.Key()])
 
@@ -310,46 +319,9 @@ func Search(db *badger.DB, cfg SearchConfig) ([]SearchResult, error) {
 		return nil
 	}
 
-	if cfg.Query != "" && !cfg.Description && !cfg.And {
-		// Query already selected the preferred version for each matching name.
-		preferred = make(map[string]*metadata.PackageMetadata)
-		var candidates []string
-		err = ingest.QueryKeys(db, "pkg:", func(cp string) error {
-			parts := strings.SplitN(cp, "/", 2)
-			if len(parts) != 2 {
-				return nil
-			}
-			category, pkg := strings.ToLower(parts[0]), strings.ToLower(parts[1])
-			matches := false
-			if queryGlob {
-				matches = matchPackageGlob(queryLower, category, pkg)
-			} else if cfg.And {
-				matches = matchAllTokens(category, pkg, queryTokens, cfg.Exact)
-			} else if cfg.Exact {
-				matches = strings.EqualFold(parts[0], cfg.Query) || strings.EqualFold(parts[1], cfg.Query) || strings.EqualFold(cp, cfg.Query)
-			} else {
-				matches = strings.Contains(category, queryLower) || strings.Contains(pkg, queryLower) || strings.Contains(category+"/"+pkg, queryLower)
-			}
-			if matches {
-				candidates = append(candidates, cp)
-			}
-			return nil
-		})
-		if err == nil {
-			for _, cp := range candidates {
-				m, queryErr := ingest.Query(db, cp)
-				if queryErr != nil {
-					err = queryErr
-					break
-				}
-				if m != nil {
-					err = collect(m)
-					if err != nil {
-						break
-					}
-				}
-			}
-		}
+	if byName {
+		preferred = make(map[string]*metadata.PackageMetadata, len(candidates))
+		err = collectPreferred(db, candidates, collect)
 	} else {
 		err = ingest.QueryRange(db, "pkg:", collect)
 	}
@@ -398,6 +370,67 @@ func Search(db *badger.DB, cfg SearchConfig) ([]SearchResult, error) {
 	return results, nil
 }
 
+func matchingNames(db *badger.DB, cfg SearchConfig, lower string, glob bool) ([]string, error) {
+	// The sidecar belongs to the published read-only snapshot. Mutable databases
+	// can acquire new keys independently, so always scan those directly.
+	if !glob && db.Opts().ReadOnly && db.Opts().Dir != "" {
+		if names, err := nameindex.Search(nameindex.Path(db.Opts().Dir), cfg.Query, cfg.Exact); err == nil {
+			return names, nil
+		}
+	}
+	var names []string
+	err := ingest.QueryKeys(db, "pkg:", func(cp string) error {
+		category, pkg, ok := strings.Cut(cp, "/")
+		if !ok {
+			return nil
+		}
+		var match bool
+		switch {
+		case glob:
+			match = matchPackageGlob(lower, strings.ToLower(category), strings.ToLower(pkg))
+		case cfg.Exact:
+			match = strings.EqualFold(category, cfg.Query) || strings.EqualFold(pkg, cfg.Query) || strings.EqualFold(cp, cfg.Query)
+		default:
+			match = strings.Contains(strings.ToLower(cp), lower)
+		}
+		if match {
+			names = append(names, cp)
+		}
+		return nil
+	})
+	return names, err
+}
+
+// Decode independent package records in parallel, then apply stateful filters in index order.
+func collectPreferred(db *badger.DB, names []string, collect func(*metadata.PackageMetadata) error) error {
+	type lookup struct {
+		m   *metadata.PackageMetadata
+		err error
+	}
+	records := make([]lookup, len(names))
+	workers := min(8, runtime.GOMAXPROCS(0), 1+len(names)/32)
+	var wait sync.WaitGroup
+	for start := range workers {
+		wait.Go(func() {
+			for i := start; i < len(names); i += workers {
+				records[i].m, records[i].err = ingest.Query(db, names[i])
+			}
+		})
+	}
+	wait.Wait()
+	for _, record := range records {
+		if record.err != nil {
+			return record.err
+		}
+		if record.m != nil {
+			if err := collect(record.m); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 func hasGlobMeta(query string) bool {
 	return strings.ContainsAny(query, "*?[")
 }
@@ -412,47 +445,39 @@ func matchPackageGlob(pattern, category, pkg string) bool {
 	return categoryMatch || packageMatch
 }
 
-func searchRequiredBy(db *badger.DB, cfg SearchConfig, installed map[string][]InstalledVersion) ([]SearchResult, error) {
-	var target *metadata.PackageMetadata
-	err := ingest.QueryRange(db, "pkg:", func(m *metadata.PackageMetadata) error {
-		targetName := strings.ToLower(cfg.RequiredBy)
-		if strings.Contains(strings.ToLower(m.Category), targetName) ||
-			strings.Contains(strings.ToLower(m.Package), targetName) ||
-			strings.EqualFold(m.Category+"/"+m.Package, cfg.RequiredBy) {
-			target = m
-			return errStopIter
-		}
-		return nil
-	})
-	if err != nil && err != errStopIter {
+func searchRequiredBy(db *badger.DB, cfg SearchConfig, vdbPath string) ([]SearchResult, error) {
+	filter := SearchConfig{Query: cfg.RequiredBy, Exact: strings.Contains(cfg.RequiredBy, "/")}
+	names, err := matchingNames(db, filter, strings.ToLower(cfg.RequiredBy), false)
+	if err != nil || len(names) == 0 {
 		return nil, err
 	}
-	if target == nil {
-		return nil, nil
+	// Preserve the first record in database order used by the range scan.
+	versions, err := ingest.QueryVersions(db, names[0])
+	if err != nil || len(versions) == 0 {
+		return nil, err
 	}
-
-	depAtoms := target.DependAtoms()
-	rdepAtoms := target.RDependAtoms()
-	allDeps := uniqueStrings(append(depAtoms, rdepAtoms...))
-
+	target := versions[0]
+	seen := make(map[string]bool)
+	var deps []string
+	for _, raw := range append(target.DependAtoms(), target.RDependAtoms()...) {
+		cp := extractCP(raw)
+		if cp != "" && !seen[cp] {
+			seen[cp] = true
+			deps = append(deps, cp)
+		}
+	}
+	if len(deps) == 0 {
+		return []SearchResult{}, nil
+	}
+	installed := loadInstalledIndex(vdbPath, deps)
 	var results []SearchResult
-	for _, depStr := range allDeps {
-		depStr = strings.TrimSpace(depStr)
-		if depStr == "" {
-			continue
-		}
-		cp := extractCP(depStr)
-		if cp == "" {
-			continue
-		}
-		m, qErr := ingest.Query(db, cp)
-		if qErr != nil || m == nil {
-			continue
-		}
-		res := toSearchResult(m, installed[m.Key()])
-		results = append(results, res)
+	err = collectPreferred(db, deps, func(m *metadata.PackageMetadata) error {
+		results = append(results, toSearchResult(m, installed[m.Key()]))
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
-
 	sortResults(results, cfg.Sort)
 	if cfg.Limit > 0 && len(results) > cfg.Limit {
 		results = results[:cfg.Limit]
@@ -562,7 +587,7 @@ func matchUseFilter(iuse string, filters []useFilter) bool {
 		if f == "" {
 			continue
 		}
-		flags[f] = true
+		flags[strings.TrimLeft(f, "+-")] = true
 	}
 	for _, f := range filters {
 		if f.required && !flags[f.name] {
@@ -665,29 +690,14 @@ func atomMatches(depAtomStr, target string) bool {
 }
 
 func extractCP(atomStr string) string {
-	atomStr = strings.TrimSpace(atomStr)
-	for _, prefix := range []string{">=", "<=", "=", ">", "<", "~", "!", "*"} {
-		for strings.HasPrefix(atomStr, prefix) && len(atomStr) > len(prefix) {
-			atomStr = atomStr[len(prefix):]
-		}
-	}
-	colonIdx := strings.Index(atomStr, ":")
-	if colonIdx >= 0 {
-		atomStr = atomStr[:colonIdx]
-	}
-	bracketIdx := strings.Index(atomStr, "[")
-	if bracketIdx >= 0 {
-		atomStr = atomStr[:bracketIdx]
-	}
-	slashIdx := strings.Index(atomStr, "/")
-	if slashIdx < 0 {
+	if !strings.Contains(atomStr, "/") {
 		return ""
 	}
-	dashIdx := strings.Index(atomStr[slashIdx+1:], "-")
-	if dashIdx >= 0 {
-		return atomStr[:slashIdx+1+dashIdx]
+	parsed, err := atom.Parse(strings.TrimSpace(atomStr))
+	if err != nil {
+		return ""
 	}
-	return atomStr
+	return parsed.CP()
 }
 
 func filterByNot(results []SearchResult, rx *rxPair, queryLower string, cfg SearchConfig) []SearchResult {
@@ -985,10 +995,17 @@ func toSearchResult(m *metadata.PackageMetadata, installedVersions []InstalledVe
 }
 
 func loadInstalledVersions(vdbPath, category, pkg string) []InstalledVersion {
-	return loadInstalledIndex(vdbPath)[category+"/"+pkg]
+	return loadInstalledIndex(vdbPath, []string{category + "/" + pkg})[category+"/"+pkg]
 }
 
-func loadInstalledIndex(vdbPath string) map[string][]InstalledVersion {
+func loadInstalledIndex(vdbPath string, candidates []string) map[string][]InstalledVersion {
+	wanted := make(map[string]bool, len(candidates))
+	categoriesWanted := make(map[string]bool)
+	for _, cp := range candidates {
+		category, _, _ := strings.Cut(cp, "/")
+		categoriesWanted[category] = true
+		wanted[cp] = true
+	}
 	installed := make(map[string][]InstalledVersion)
 	categories, err := os.ReadDir(vdbPath)
 	if err != nil {
@@ -996,7 +1013,7 @@ func loadInstalledIndex(vdbPath string) map[string][]InstalledVersion {
 	}
 
 	for _, category := range categories {
-		if !category.IsDir() {
+		if !category.IsDir() || candidates != nil && !categoriesWanted[category.Name()] {
 			continue
 		}
 		categoryPath := filepath.Join(vdbPath, category.Name())
@@ -1011,7 +1028,10 @@ func loadInstalledIndex(vdbPath string) map[string][]InstalledVersion {
 
 			cpv, err := atom.Parse(category.Name() + "/" + entry.Name())
 			if err == nil && cpv.Version != nil {
-				key := cpv.Category + "/" + cpv.Package
+				key := cpv.CP()
+				if candidates != nil && !wanted[key] {
+					continue
+				}
 				if version, ok := readInstalledVersion(filepath.Join(categoryPath, entry.Name()), cpv.Version.Raw); ok {
 					installed[key] = append(installed[key], version)
 				}
@@ -1020,6 +1040,9 @@ func loadInstalledIndex(vdbPath string) map[string][]InstalledVersion {
 
 			// Retain support for the older category/package/package-version
 			// layout used by fixtures and some external VDB producers.
+			if candidates != nil && !wanted[category.Name()+"/"+entry.Name()] {
+				continue
+			}
 			legacyDir := filepath.Join(categoryPath, entry.Name())
 			legacyVersions, err := os.ReadDir(legacyDir)
 			if err != nil {
@@ -1034,7 +1057,10 @@ func loadInstalledIndex(vdbPath string) map[string][]InstalledVersion {
 				if err != nil || cpv.Version == nil || cpv.Package != entry.Name() {
 					continue
 				}
-				key := cpv.Category + "/" + cpv.Package
+				key := cpv.CP()
+				if candidates != nil && !wanted[key] {
+					continue
+				}
 				if version, ok := readInstalledVersion(filepath.Join(legacyDir, legacyVersion.Name()), cpv.Version.Raw); ok {
 					installed[key] = append(installed[key], version)
 					foundLegacyVersion = true

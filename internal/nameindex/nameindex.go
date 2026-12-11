@@ -67,7 +67,7 @@ func Write(path string, names []string) error {
 		}
 	}()
 	w := bufio.NewWriterSize(f, 256<<10)
-	if err := binary.Write(w, binary.LittleEndian, &h); err == nil {
+	if err = binary.Write(w, binary.LittleEndian, &h); err == nil {
 		_, err = w.Write(payload.Bytes())
 	}
 	if err == nil {
@@ -127,25 +127,27 @@ func Search(path, query string, exact bool) ([]string, error) {
 	}
 	needle := strings.ToLower(query)
 	var matches []string
-	for _, raw := range bytes.Split(payload, []byte{'\n'}) {
+	var count uint32
+	for raw := range bytes.Lines(payload) {
+		raw = bytes.TrimSuffix(raw, []byte{'\n'})
 		if len(raw) == 0 {
 			continue
 		}
+		count++
 		cp := string(raw)
-		parts := strings.SplitN(cp, "/", 2)
-		if len(parts) != 2 {
+		category, pkg, ok := strings.Cut(cp, "/")
+		if !ok || category == "" || pkg == "" || strings.ContainsAny(pkg, "/ \t") || strings.ContainsAny(category, " \t") {
 			return nil, errors.New("name index: invalid package record")
 		}
-		categoryLower, packageLower := strings.ToLower(parts[0]), strings.ToLower(parts[1])
-		matched := strings.Contains(categoryLower, needle) || strings.Contains(packageLower, needle)
+		matched := strings.Contains(strings.ToLower(cp), needle)
 		if exact {
-			matched = categoryLower == needle || packageLower == needle
+			matched = strings.EqualFold(category, query) || strings.EqualFold(pkg, query) || strings.EqualFold(cp, query)
 		}
 		if matched {
 			matches = append(matches, cp)
 		}
 	}
-	if uint32(len(bytes.Fields(payload))) != h.Count {
+	if count != h.Count {
 		return nil, errors.New("name index: record count mismatch")
 	}
 	return matches, nil

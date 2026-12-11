@@ -63,3 +63,19 @@ func TestSearchRejectsCorruption(t *testing.T) {
 		t.Fatal("corrupt payload was accepted")
 	}
 }
+
+func TestSearchQualifiedName(t *testing.T) {
+	path := filepath.Join(t.TempDir(), Filename)
+	if err := Write(path, []string{"app/foo", "dev/foo", "dev/foo-extra"}); err != nil {
+		t.Fatal(err)
+	}
+	for query, want := range map[string][]string{
+		"DEV/foo": {"dev/foo"},
+		"v/fo":    {"dev/foo", "dev/foo-extra"},
+	} {
+		got, err := Search(path, query, query == "DEV/foo")
+		if err != nil || !reflect.DeepEqual(got, want) {
+			t.Fatalf("Search(%q) = %v, %v, want %v", query, got, err, want)
+		}
+	}
+}

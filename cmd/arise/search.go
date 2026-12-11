@@ -25,6 +25,10 @@ func runSearch(args []string, dbPath string) int {
 	}
 	if canUseNameIndex(query) {
 		if names, err := nameindex.Search(nameindex.Path(dbPath), query, *searchExact); err == nil {
+			if *searchCountOnly {
+				fmt.Println(len(names))
+				return searchExitCode(len(names))
+			}
 			for _, cp := range names {
 				parts := strings.SplitN(cp, "/", 2)
 				fmt.Println(parts[1])
@@ -413,13 +417,13 @@ func searchExitCode(matches int) int {
 }
 
 func canUseNameIndex(query string) bool {
-	return *searchOnlyNames && !strings.ContainsAny(query, "*?[") && !*searchRegex && !*searchDesc &&
+	return (*searchOnlyNames || *searchCountOnly) && !strings.ContainsAny(query, "*?[") && !*searchRegex && !*searchDesc &&
 		!*searchInstalled && *searchCategory == "" && *searchName == "" &&
 		*searchSlot == "" && *searchUse == "" && *searchKeywords == "" &&
 		*searchLicense == "" && *searchMaintainer == "" && !*searchOrphaned &&
 		!*searchStable && !*searchTesting &&
 		*searchSort == "" && !*searchVersions && *searchFormat == "" &&
-		*searchPrint == "" && !*searchJSON && !*searchBrief && !*searchCountOnly &&
+		*searchPrint == "" && !*searchJSON && !*searchBrief &&
 		!*searchAnd && *searchNot == "" && !*searchWorld && !*searchSystem &&
 		*searchDependsOn == "" && *searchRequiredBy == "" && *searchHasUse == "" &&
 		*searchHasVersion == "" && !*searchCare && !*searchOverflow &&

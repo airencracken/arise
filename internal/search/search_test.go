@@ -2,6 +2,7 @@ package search
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/airencracken/arise/internal/ingest"
 	"github.com/airencracken/arise/internal/metadata"
+	"github.com/airencracken/arise/internal/nameindex"
 	"github.com/airencracken/arise/internal/world"
 	"github.com/dgraph-io/badger/v4"
 )
@@ -1312,4 +1314,87 @@ func stringsHasIuseFlag(iuse, flag string) bool {
 		}
 	}
 	return false
+}
+
+func TestSearchHyphenatedDependenciesAndUseDefaults(t *testing.T) {
+	db := openTestDB(t)
+	ingestTestData(t, db, []*metadata.PackageMetadata{
+		{Category: "dev-libs", Package: "foo-bar", Version: "1", IUSE: "+tls -test"},
+		{Category: "app-misc", Package: "client", Version: "2", DEPEND: ">=dev-libs/foo-bar-1:0[tls] dev-libs/foo-bar"},
+	})
+	for _, tc := range []struct {
+		cfg  SearchConfig
+		want int
+	}{
+		{SearchConfig{RequiredBy: "app-misc/client"}, 1},
+		{SearchConfig{Query: "foo-bar", Use: "+tls +test"}, 1},
+		{SearchConfig{Query: "foo-bar", Use: "-tls"}, 0},
+	} {
+		rows, err := Search(db, tc.cfg)
+		if err != nil || len(rows) != tc.want {
+			t.Errorf("%+v: %v, %v", tc.cfg, rows, err)
+		}
+	}
+	rows, err := Search(db, SearchConfig{})
+	if err != nil || len(rows) != 2 || !reflect.DeepEqual(rows[0].DependsOn, []string{"dev-libs/foo-bar"}) || !reflect.DeepEqual(rows[1].RequiredBy, []string{"app-misc/client"}) {
+		t.Fatalf("incorrect dependency identities: %+v, %v", rows, err)
+	}
+}
+
+func TestReadOnlySearchIndexAndFallback(t *testing.T) {
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	dir, vdb := t.TempDir(), t.TempDir()
+	db, err := ingest.OpenDB(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	var entries []*metadata.PackageMetadata
+	for i := range 70 {
+		m := &metadata.PackageMetadata{Category: "dev-libs", Package: fmt.Sprintf("libfoo%02d", i), Version: "1", SLOT: "0"}
+		names = append(names, m.Key())
+		entries = append(entries, m)
+	}
+	ingestTestData(t, db, entries)
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	for _, subdir := range []string{"libfoo00-1", "libfoo01/libfoo01-1"} {
+		if err := os.MkdirAll(filepath.Join(vdb, "dev-libs", subdir), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	db, err = ingest.OpenReadOnlyDB(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	cfg := SearchConfig{Query: "DEV-LIBS/libfoo", VDBPath: vdb}
+	want, err := Search(db, cfg)
+	if err != nil || len(want) != len(entries) || !want[0].Installed || !want[1].Installed || want[2].Installed {
+		t.Fatalf("search without index returned %d rows, err=%v", len(want), err)
+	}
+	for i, result := range want {
+		if result.Package != entries[i].Package {
+			t.Fatalf("row %d: %s", i, result.Package)
+		}
+	}
+	path := nameindex.Path(dir)
+	if err := nameindex.Write(path, names); err != nil {
+		t.Fatal(err)
+	}
+	for _, corrupt := range []bool{false, true} {
+		if corrupt {
+			if err := os.WriteFile(path, []byte("invalid"), 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		got, err := Search(db, cfg)
+		if err != nil || !reflect.DeepEqual(got, want) {
+			t.Fatalf("different results with corrupt=%v, rows=%d, err=%v", corrupt, len(got), err)
+		}
+	}
+	if _, err := Search(db, SearchConfig{Query: "missing", Regex: true, Maintainer: "["}); err == nil {
+		t.Fatal("invalid maintainer regex ignored")
+	}
 }
