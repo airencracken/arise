@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/airencracken/arise/internal/durablefile"
 )
 
 func PreferredPolicyTarget(policy Policy) (string, error) {
@@ -102,15 +104,7 @@ func writePreferenceAtomic(path string, data []byte, mode os.FileMode) error {
 		return fmt.Errorf("python-cleaner: temporary preference file has no name")
 	}
 	defer os.Remove(temporary)
-	if err := file.Chmod(mode); err == nil {
-		_, err = file.Write(data)
-	}
-	if err == nil {
-		err = file.Sync()
-	}
-	if closeErr := file.Close(); err == nil {
-		err = closeErr
-	}
+	err = durablefile.Finish(file, data, mode)
 	if err != nil {
 		return err
 	}

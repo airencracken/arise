@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/airencracken/arise/internal/durablefile"
 )
 
 type ResumeState struct {
@@ -155,15 +157,7 @@ func writeResumeAtomic(path string, data []byte) error {
 		return fmt.Errorf("perl-cleaner: temporary resume file has no name")
 	}
 	defer os.Remove(temporary)
-	if err := file.Chmod(0o600); err == nil {
-		_, err = file.Write(data)
-	}
-	if err == nil {
-		err = file.Sync()
-	}
-	if closeErr := file.Close(); err == nil {
-		err = closeErr
-	}
+	err = durablefile.Finish(file, data, 0o600)
 	if err != nil {
 		return err
 	}

@@ -2,7 +2,6 @@
 package resumemaint
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/airencracken/arise/internal/durablefile"
 	"github.com/airencracken/arise/internal/journal"
 	"github.com/airencracken/arise/internal/resolve"
 )
@@ -167,15 +167,7 @@ func writeMTimeDB(path string, records map[string]json.RawMessage) error {
 	}
 	temporary := file.Name()
 	defer os.Remove(temporary)
-	if err := file.Chmod(0o644); err == nil {
-		_, err = io.Copy(file, bytes.NewReader(data))
-	}
-	if err == nil {
-		err = file.Sync()
-	}
-	if closeErr := file.Close(); err == nil {
-		err = closeErr
-	}
+	err = durablefile.Finish(file, data, 0o644)
 	if err != nil {
 		return err
 	}

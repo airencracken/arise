@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/airencracken/arise/internal/durablefile"
 	"github.com/airencracken/arise/internal/resolve"
 )
 
@@ -464,15 +465,7 @@ func savePlanDocument(reference, directory string, data []byte) (string, error) 
 	}
 	temporaryPath := temporary.Name()
 	defer os.Remove(temporaryPath)
-	if err := temporary.Chmod(0o644); err == nil {
-		_, err = temporary.Write(data)
-	}
-	if err == nil {
-		err = temporary.Sync()
-	}
-	if closeErr := temporary.Close(); err == nil {
-		err = closeErr
-	}
+	err = durablefile.Finish(temporary, data, 0o644)
 	if err != nil {
 		return "", err
 	}
