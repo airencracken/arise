@@ -3252,7 +3252,7 @@ func (r *resolver) commonBoundSlot(target *PkgNode, edges []*DepEdge, indices []
 // synthetic/test graphs; using them for repository packages can accidentally
 // resolve the dependencies of a different (often live) version.
 func (r *resolver) dependenciesForVersion(node *PkgNode, vi *VersionInfo) ([]*DepEdge, error) {
-	return r.dependenciesForVersionMetadata(node, vi, false)
+	return r.dependenciesForVersionMetadata(node, vi, planDependencies)
 }
 
 // Cache syntax only within a solve attempt. Selection, flags, domains and
@@ -3295,7 +3295,15 @@ func (r *resolver) parseDependencyField(raw, eapi string, node *PkgNode, typ Dep
 	return parsed, nil
 }
 
-func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo, forceInstalledMetadata bool) ([]*DepEdge, error) {
+type dependencyPurpose uint8
+
+const (
+	planDependencies dependencyPurpose = iota
+	inspectInstalledBindings
+	verifyRetainedPackage
+)
+
+func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo, purpose dependencyPurpose) ([]*DepEdge, error) {
 	if vi == nil || (!vi.DependencyMetadataKnown && vi.Depend == "" && vi.Rdepend == "" && vi.Bdepend == "" && vi.Idepend == "" && vi.Pdepend == "" &&
 		vi.InstalledDepend == "" && vi.InstalledRdepend == "" && vi.InstalledBdepend == "" && vi.InstalledIdepend == "" && vi.InstalledPdepend == "") {
 		return node.Deps, nil
@@ -3311,7 +3319,7 @@ func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo
 	}
 	scheduledVersion := r.packageVersionScheduled(node, vi)
 	scheduledMergeType := r.mergeTypeForVersion(node, vi)
-	useInstalledMetadata := forceInstalledMetadata || vi.Installed && !scheduledVersion && (!r.config.DynamicDeps || !vi.Available)
+	useInstalledMetadata := purpose == inspectInstalledBindings || vi.Installed && !scheduledVersion && (!r.config.DynamicDeps || !vi.Available)
 	var flags map[string]bool
 	if useInstalledMetadata {
 		flags = installedFlags(vi)
@@ -3426,6 +3434,12 @@ func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo
 	var edges []*DepEdge
 	for _, d := range deps {
 		if d.raw == "" {
+			continue
+		}
+		// A retained package needs only runtime and post dependencies. Apply
+		// this after ROOT dependency promotion and before parsing, so obsolete
+		// build metadata in the VDB cannot reject an unrelated transaction.
+		if purpose == verifyRetainedPackage && d.typ != DepTypeRuntime && d.typ != DepTypePost {
 			continue
 		}
 		parsed, err := r.parseDependencyField(d.raw, chosenEAPI, node, d.typ)
@@ -4635,7 +4649,7 @@ func (r *resolver) dependenciesForInstalledVersion(node *PkgNode, installed *Ver
 	if installed == nil {
 		return nil, nil
 	}
-	return r.dependenciesForVersionMetadata(node, installed, true)
+	return r.dependenciesForVersionMetadata(node, installed, inspectInstalledBindings)
 }
 
 func (r *resolver) verifyPlannedState() {
@@ -4870,7 +4884,11 @@ func (r *resolver) verifyPlannedStatePass() (bool, []string) {
 			if !parentChanging && !versionDependenciesMentionTransaction(vi, changed, r.toUninstall) {
 				continue
 			}
-			edges, err := r.dependenciesForVersion(node, vi)
+			purpose := planDependencies
+			if !parentChanging {
+				purpose = verifyRetainedPackage
+			}
+			edges, err := r.dependenciesForVersionMetadata(node, vi, purpose)
 			if err != nil {
 				addConflict(fmt.Sprintf("post-solve verification: parse dependencies for %s: %v", cp, err))
 				continue

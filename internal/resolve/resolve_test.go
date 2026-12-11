@@ -9577,3 +9577,42 @@ func TestDeepUpdateUsesOneSlotForOverlappingBounds(t *testing.T) {
 		})
 	}
 }
+
+func TestVerificationParsesOnlyRequiredDependencyClasses(t *testing.T) {
+	for _, tc := range []struct {
+		name                  string
+		depend, runtime, post string
+		retained, valid       bool
+	}{
+		{"unused build metadata", "${RDEPEND}", "app-arch/xz-utils", "", true, true},
+		{"broken runtime", "", "app-arch/xz-utils ${BAD}", "", true, false},
+		{"broken post", "", "app-arch/xz-utils", "${BAD}", true, false},
+		{"source merge needs build metadata", "${RDEPEND}", "app-arch/xz-utils", "", false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			g := makeGraph()
+			pkg(g, "app-arch/xz-utils", "1", "0", "0", true, nil)
+			pkg(g, "app-arch/xz-utils", "2", "0", "0", false, nil)
+			python := pkg(g, "dev-lang/python", "3.10", "3.10", "3.10", tc.retained, nil)
+			python.EAPI, python.DependencyMetadataKnown = "8", true
+			target := "app-arch/xz-utils"
+			if tc.retained {
+				python.Available = false
+				python.InstalledDepend, python.InstalledRdepend, python.InstalledPdepend = tc.depend, tc.runtime, tc.post
+			} else {
+				python.Depend, python.Rdepend, python.Pdepend = tc.depend, tc.runtime, tc.post
+				target = "dev-lang/python"
+			}
+			cfg := DefaultResolveConfig()
+			cfg.Update = true
+			result, err := Resolve(g, []string{target}, cfg)
+			if tc.valid {
+				if err != nil || !result.Verified || len(result.Install) != 1 || result.Install[0].Atom.CP() != target {
+					t.Fatalf("expected verified xz update, result=%+v err=%v", result, err)
+				}
+			} else if err == nil && (result.Verified || len(result.Conflicts) == 0) {
+				t.Fatalf("accepted invalid dependencies: %+v", result)
+			}
+		})
+	}
+}
