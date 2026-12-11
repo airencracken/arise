@@ -2549,7 +2549,7 @@ func TestTildeMatch(t *testing.T) {
 		t.Run(tt.v+"_~_"+tt.c, func(t *testing.T) {
 			v := mustParse("dev-lang/python-" + tt.v)
 			c := mustParse("dev-lang/python-" + tt.c)
-			got := tildeMatch(v.Version, c.Version)
+			got := atom.TildeMatch(v.Version, c.Version)
 			if got != tt.want {
 				t.Errorf("tildeMatch(%s, %s) = %v, want %v", tt.v, tt.c, got, tt.want)
 			}
@@ -2579,7 +2579,7 @@ func TestGlobMatch(t *testing.T) {
 		t.Run(tt.v+"_=*_"+tt.c, func(t *testing.T) {
 			v := mustParse("dev-lang/python-" + tt.v)
 			c := mustParse("dev-lang/python-" + tt.c)
-			got := globMatch(v.Version, c.Version)
+			got := atom.GlobMatch(v.Version, c.Version)
 			if got != tt.want {
 				t.Errorf("globMatch(%s, %s) = %v, want %v", tt.v, tt.c, got, tt.want)
 			}

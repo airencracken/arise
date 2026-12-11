@@ -1377,92 +1377,22 @@ func ListAvailable(pkgDir string) ([]*BinPkgInfo, error) {
 }
 
 func FindPackage(pkgDir string, atomStr string) (*BinPkgInfo, error) {
-	a, err := atom.Parse(atomStr)
-	if err != nil {
-		return nil, fmt.Errorf("binpkg: could not parse package name %q: %w", atomStr, err)
-	}
-
-	pkgs, err := ListAvailable(pkgDir)
-	if err != nil {
-		return nil, err
-	}
-
-	var candidates []*BinPkgInfo
-	for _, p := range pkgs {
-		if p.Category == a.Category && p.Package == a.Package {
-			candidates = append(candidates, p)
-		}
-	}
-
-	if len(candidates) == 0 {
-		return nil, nil
-	}
-
-	if a.Version == nil || a.Version.Raw == "" {
-		sort.Slice(candidates, func(i, j int) bool {
-			vi, _ := atom.ParseVersion(candidates[i].Version)
-			vj, _ := atom.ParseVersion(candidates[j].Version)
-			return vi.Compare(vj) > 0
-		})
-		return candidates[0], nil
-	}
-
-	av, err := atom.ParseVersion(a.Version.Raw)
-	if err != nil {
-		return nil, fmt.Errorf("binpkg: could not parse version number %q: %w", a.Version.Raw, err)
-	}
-
-	var best *BinPkgInfo
-	var bestVer *atom.Version
-
-	for _, c := range candidates {
-		cv, err := atom.ParseVersion(c.Version)
-		if err != nil {
-			continue
-		}
-
-		matches := false
-		switch a.Op {
-		case atom.OpNone, atom.OpEq:
-			matches = cv.Compare(av) == 0
-		case atom.OpGtEq:
-			matches = cv.Compare(av) >= 0
-		case atom.OpGt:
-			matches = cv.Compare(av) > 0
-		case atom.OpLessEq:
-			matches = cv.Compare(av) <= 0
-		case atom.OpLess:
-			matches = cv.Compare(av) < 0
-		case atom.OpTilde:
-			matches = cv.Compare(av) >= 0 && matchesTilde(cv, av)
-		default:
-			matches = cv.Compare(av) == 0
-		}
-
-		if !matches {
-			continue
-		}
-
-		if best == nil || cv.Compare(bestVer) > 0 {
-			best = c
-			bestVer = cv
-		}
-	}
-
-	return best, nil
+	return FindCompatiblePackage(pkgDir, atomStr, CompatibilityPolicy{})
 }
 
-func matchesTilde(cv, av *atom.Version) bool {
-	if len(av.Numbers) == 0 || len(cv.Numbers) == 0 {
-		return false
+func matchesBinaryOrigin(a *atom.Atom, slot, subslot, repo string) bool {
+	if subslot == "" {
+		subslot = slot
 	}
-	if cv.Numbers[0] != av.Numbers[0] {
-		return false
+	return (a.Slot == "" || a.Slot == slot) && (a.Subslot == "" || a.Subslot == subslot) && (a.Repo == "" || a.Repo == repo)
+}
+
+// EffectiveSubslot returns the primary slot when SLOT omits a subslot.
+func (p *BinPkgInfo) EffectiveSubslot() string {
+	if p.Subslot == "" {
+		return p.Slot
 	}
-	if len(av.Numbers) > 1 && (len(cv.Numbers) < 2 || cv.Numbers[1] != av.Numbers[1]) {
-		return false
-	}
-	return true
+	return p.Subslot
 }
 
 // FindPackageMatchingUse finds a binary package that matches the atom AND
@@ -1523,37 +1453,9 @@ func FindCompatibleCandidate(pkgs []*BinPkgInfo, atomStr string, policy Compatib
 			continue
 		}
 
-		matches := false
-		if a.Version == nil || a.Version.Raw == "" {
-			matches = true
-		} else {
-			av, err := atom.ParseVersion(a.Version.Raw)
-			if err != nil {
-				continue
-			}
-			cmp := cv.Compare(av)
-			switch a.Op {
-			case atom.OpNone, atom.OpEq:
-				matches = cmp == 0
-			case atom.OpGtEq:
-				matches = cmp >= 0
-			case atom.OpGt:
-				matches = cmp > 0
-			case atom.OpLessEq:
-				matches = cmp <= 0
-			case atom.OpLess:
-				matches = cmp < 0
-			case atom.OpTilde:
-				matches = cmp >= 0 && matchesTilde(cv, av)
-			default:
-				matches = cmp == 0
-			}
-		}
-
-		if !matches {
+		if !atomVersionMatches(a, cv) || !matchesBinaryOrigin(a, p.Slot, p.Subslot, p.Repository) {
 			continue
 		}
-
 		if BinaryExecutionABIError(p.PhaseEnvABI) != nil {
 			continue
 		}
@@ -1566,10 +1468,10 @@ func FindCompatibleCandidate(pkgs []*BinPkgInfo, atomStr string, policy Compatib
 		if policy.Repository != "" && p.Repository != "" && policy.Repository != p.Repository {
 			continue
 		}
-		if policy.Slot != "" && p.Slot != "" && policy.Slot != p.Slot {
+		if policy.Slot != "" && policy.Slot != p.Slot {
 			continue
 		}
-		if policy.Subslot != "" && p.Subslot != "" && policy.Subslot != p.Subslot {
+		if policy.Subslot != "" && policy.Subslot != p.EffectiveSubslot() {
 			continue
 		}
 		binUse := parseUseFlags(p.Use)
@@ -1717,6 +1619,10 @@ func downloadFromBinhost(ctx context.Context, httpClient *http.Client, binhostUR
 				candidate.Package != requested.Package || !atomVersionMatches(requested, candidate.Version) {
 				continue
 			}
+			slot, subslot := parseSlot(entry["SLOT"])
+			if !matchesBinaryOrigin(requested, slot, subslot, entry["repository"]) {
+				continue
+			}
 			if bestVersion == nil || candidate.Version.Compare(bestVersion) > 0 {
 				bestVersion = candidate.Version
 				matches = matches[:0]
@@ -1766,7 +1672,9 @@ func atomVersionMatches(requested *atom.Atom, candidate *atom.Version) bool {
 	case atom.OpLessEq:
 		return comparison <= 0
 	case atom.OpTilde:
-		return matchesTilde(candidate, requested.Version)
+		return atom.TildeMatch(candidate, requested.Version)
+	case atom.OpEqGlob:
+		return atom.GlobMatch(candidate, requested.Version)
 	default:
 		return comparison == 0
 	}

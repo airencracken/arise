@@ -354,3 +354,15 @@ p.compress(sys.argv[2], {'CATEGORY':b'app-test\n', 'PF':b'my-test-1-r2\n', 'SLOT
 		}
 	}
 }
+
+func TestBinarySelectionImplicitSubslot(t *testing.T) {
+	info := &binpkg.BinPkgInfo{Slot: "3.14"}
+	for _, want := range []string{"3.14", "3.14/3.14"} {
+		if err := checkBinarySelection(info, want); err != nil {
+			t.Error(err)
+		}
+	}
+	if err := checkBinarySelection(info, "3.14/3.13"); err == nil {
+		t.Error("accepted incompatible subslot")
+	}
+}

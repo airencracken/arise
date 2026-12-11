@@ -114,3 +114,31 @@ func TestAcquireRejectsIndexDriftBeforeReplacingCache(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestBinarySelectionRespectsAtomAndDefaultSubslot(t *testing.T) {
+	makePkg := func(v, slot, repo string) *BinPkgInfo {
+		return &BinPkgInfo{Category: "app-misc", Package: "demo", Version: v, Slot: slot, Repository: repo}
+	}
+	revision := makePkg("1.2.3-r1", "0", "gentoo")
+	patch := makePkg("1.2.4", "1", "overlay")
+	other := makePkg("10", "2", "overlay")
+	for _, tc := range []struct {
+		request string
+		policy  CompatibilityPolicy
+		want    *BinPkgInfo
+	}{
+		{"~app-misc/demo-1.2.3", CompatibilityPolicy{}, revision},
+		{"~app-misc/demo-1.2.3-r2", CompatibilityPolicy{}, revision},
+		{"~app-misc/demo-1.2", CompatibilityPolicy{}, nil},
+		{"=app-misc/demo-1*", CompatibilityPolicy{}, patch},
+		{"app-misc/demo:0/0", CompatibilityPolicy{}, revision},
+		{"app-misc/demo:1::gentoo", CompatibilityPolicy{}, nil},
+		{"app-misc/demo::gentoo", CompatibilityPolicy{}, revision},
+		{"app-misc/demo", CompatibilityPolicy{Slot: "0", Subslot: "1"}, nil},
+	} {
+		got, err := FindCompatibleCandidate([]*BinPkgInfo{other, patch, revision}, tc.request, tc.policy)
+		if err != nil || got != tc.want {
+			t.Errorf("%s policy=%+v got=%+v want=%+v err=%v", tc.request, tc.policy, got, tc.want, err)
+		}
+	}
+}

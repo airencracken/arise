@@ -323,10 +323,7 @@ func checkBinarySelection(info *binpkg.BinPkgInfo, slot string) error {
 		return err
 	}
 	if slot != "" {
-		selectedSlot := info.Slot
-		if info.Subslot != "" {
-			selectedSlot += "/" + info.Subslot
-		}
+		selectedSlot := info.Slot + "/" + info.EffectiveSubslot()
 		if selectedSlot != slot && info.Slot != slot {
 			return fmt.Errorf("rebuild: binary package slot %s does not match selected slot %s", selectedSlot, slot)
 		}
