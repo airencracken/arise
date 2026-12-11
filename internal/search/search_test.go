@@ -1398,3 +1398,83 @@ func TestReadOnlySearchIndexAndFallback(t *testing.T) {
 		t.Fatal("invalid maintainer regex ignored")
 	}
 }
+
+func TestQueryPatternsAndVersionSelection(t *testing.T) {
+	db := openTestDB(t)
+	ingestTestData(t, db, []*metadata.PackageMetadata{
+		{Category: "dev-libs", Package: "foo-tools", Version: "1.4", DESCRIPTION: "Old client", RDEPEND: "cat/old"},
+		{Category: "dev-libs", Package: "foo-tools", Version: "2.0", DESCRIPTION: "Current client", RDEPEND: "cat/new"},
+		{Category: "cat", Package: "old", Version: "1"},
+		{Category: "cat", Package: "new", Version: "1"},
+	})
+	for _, tc := range []struct {
+		cfg          SearchConfig
+		pkg, version string
+	}{
+		{SearchConfig{Query: "^dev-libs/foo-(tools|data)$", Regex: true}, "foo-tools", "2.0"},
+		{SearchConfig{Query: "^foo-.*$", Regex: true}, "foo-tools", "2.0"},
+		{SearchConfig{Query: "^Current (client|server)$", Regex: true, Description: true}, "foo-tools", "2.0"},
+		{SearchConfig{Query: "foo-tools", HasVersion: "1.?"}, "foo-tools", "1.4"},
+		{SearchConfig{Query: "foo-tools", HasVersion: "1.*"}, "foo-tools", "1.4"},
+		{SearchConfig{RequiredBy: "dev-libs/foo-tools"}, "new", "1"},
+		{SearchConfig{Query: "foo-tools", DependsOn: "^cat/new$", Regex: true}, "foo-tools", "2.0"},
+	} {
+		tc.cfg.VDBPath = t.TempDir()
+		rows, err := Search(db, tc.cfg)
+		if err != nil || len(rows) != 1 || rows[0].Package != tc.pkg || rows[0].Version != tc.version {
+			t.Errorf("query=%q version=%q required-by=%q depends-on=%q: rows=%v err=%v", tc.cfg.Query, tc.cfg.HasVersion, tc.cfg.RequiredBy, tc.cfg.DependsOn, rows, err)
+		}
+	}
+	for _, cfg := range []SearchConfig{{Query: "(broken", Regex: true}, {Query: "missing", HasVersion: "["}} {
+		if _, err := Search(db, cfg); err == nil {
+			t.Errorf("accepted malformed query %+v", cfg)
+		}
+	}
+}
+
+func TestWorldFilterRespectsPackageBoundaries(t *testing.T) {
+	rows := []SearchResult{{Category: "dev-libs", Package: "foo"}, {Category: "dev-libs", Package: "foo-tools"}}
+	got := filterByWorldSet(rows, &world.WorldSet{Atoms: []string{">=dev-libs/foo-tools-2:0::gentoo"}})
+	if len(got) != 1 || got[0].Package != "foo-tools" {
+		t.Fatalf("world membership leaked to prefix: %+v", got)
+	}
+}
+
+func TestDependencySearchSkipsBlockers(t *testing.T) {
+	db := openTestDB(t)
+	ingestTestData(t, db, []*metadata.PackageMetadata{
+		{Category: "cat", Package: "app", Version: "1", RDEPEND: "!cat/old !!<cat/rival-2 cat/needed"},
+		{Category: "cat", Package: "old", Version: "1"},
+		{Category: "cat", Package: "rival", Version: "2"},
+		{Category: "cat", Package: "needed", Version: "1"},
+	})
+	vdb := t.TempDir()
+	rows, err := Search(db, SearchConfig{RequiredBy: "cat/app", VDBPath: vdb})
+	if err != nil || len(rows) != 1 || rows[0].Package != "needed" {
+		t.Errorf("blockers listed as dependencies: %+v %v", rows, err)
+	}
+	rows, err = Search(db, SearchConfig{Query: "app", DependsOn: "cat/old", VDBPath: vdb})
+	if err != nil || len(rows) != 0 {
+		t.Errorf("reverse dependency through blocker: %+v %v", rows, err)
+	}
+	rows, err = Search(db, SearchConfig{Query: "app", VDBPath: vdb})
+	if err != nil || len(rows) != 1 || !reflect.DeepEqual(rows[0].DependsOn, []string{"cat/needed"}) {
+		t.Errorf("bad dependency list: %+v %v", rows, err)
+	}
+}
+
+func TestNotFilterUsesSameNameAndRegexRulesAsQuery(t *testing.T) {
+	db := seedTestDB(t)
+	for _, tc := range []struct {
+		pattern string
+		regex   bool
+		count   int
+	}{
+		{"APP-EDITORS/VIM", false, 0}, {"^app-editors/vim$", true, 0}, {"VIM", true, 1},
+	} {
+		got, err := Search(db, SearchConfig{Query: "vim", Not: tc.pattern, Regex: tc.regex, VDBPath: t.TempDir()})
+		if err != nil || len(got) != tc.count {
+			t.Errorf("pattern=%q regex=%v got %d, want %d: %v", tc.pattern, tc.regex, len(got), tc.count, err)
+		}
+	}
+}

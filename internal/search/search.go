@@ -137,7 +137,7 @@ type SearchConfig struct {
 type rxPair struct {
 	catRx     *regexp.Regexp
 	pkgRx     *regexp.Regexp
-	descRx    *regexp.Regexp
+	queryRx   *regexp.Regexp
 	slotRx    *regexp.Regexp
 	kwRx      *regexp.Regexp
 	licRx     *regexp.Regexp
@@ -166,8 +166,8 @@ func compileRegex(cfg SearchConfig) (*rxPair, error) {
 	if cfg.Name != "" {
 		cf(cfg.Name, &rp.pkgRx)
 	}
-	if cfg.Query != "" && cfg.Description {
-		cf(cfg.Query, &rp.descRx)
+	if cfg.Query != "" && cfg.Regex {
+		cf(cfg.Query, &rp.queryRx)
 	}
 	if cfg.Slot != "" {
 		cf(cfg.Slot, &rp.slotRx)
@@ -211,10 +211,15 @@ func Search(db *badger.DB, cfg SearchConfig) ([]SearchResult, error) {
 	}
 
 	queryLower := strings.ToLower(cfg.Query)
-	queryGlob := hasGlobMeta(cfg.Query)
+	queryGlob := !cfg.Regex && hasGlobMeta(cfg.Query)
 	if queryGlob {
 		if _, err := path.Match(queryLower, ""); err != nil {
 			return nil, fmt.Errorf("invalid search glob %q: %w", cfg.Query, err)
+		}
+	}
+	if cfg.HasVersion != "" {
+		if _, err := path.Match(cfg.HasVersion, ""); err != nil {
+			return nil, fmt.Errorf("invalid version glob %q: %w", cfg.HasVersion, err)
 		}
 	}
 	parsedUse := parseUseFilter(cfg.Use)
@@ -232,7 +237,7 @@ func Search(db *badger.DB, cfg SearchConfig) ([]SearchResult, error) {
 	byName := cfg.Query != "" && !cfg.Description && !cfg.And
 	var candidates []string
 	if byName {
-		candidates, err = matchingNames(db, cfg, queryLower, queryGlob)
+		candidates, err = matchingNames(db, cfg, queryLower, queryGlob, rx.queryRx)
 		if err != nil {
 			return nil, err
 		}
@@ -241,15 +246,32 @@ func Search(db *badger.DB, cfg SearchConfig) ([]SearchResult, error) {
 		}
 	}
 	var installed map[string][]InstalledVersion
-	if !cfg.OnlyNames || cfg.Installed || cfg.JSON {
+	if !(cfg.OnlyNames || cfg.CountOnly) || cfg.Installed || cfg.JSON {
 		installed = loadInstalledIndex(vdbPath, candidates)
 	}
 
 	var results []SearchResult
 	seen := make(map[string]bool)
-	var preferred map[string]*metadata.PackageMetadata
+	var versionFilter func(*metadata.PackageMetadata) bool
+	if cfg.HasVersion != "" || cfg.DependsOn != "" {
+		versionFilter = func(m *metadata.PackageMetadata) bool {
+			return (cfg.HasVersion == "" || matchVersionGlob(m.Version, cfg.HasVersion)) && matchesDependency(m, rx.dependsRx)
+		}
+	}
+	includeDeps := cfg.JSON || !(cfg.OnlyNames || cfg.CountOnly || cfg.Brief)
+	preferred := make(map[string]*metadata.PackageMetadata, len(candidates))
 	collect := func(m *metadata.PackageMetadata) error {
-		res := toSearchResult(m, installed[m.Key()])
+		cp := m.Key()
+		if !byName && versionFilter != nil && !versionFilter(m) {
+			return nil
+		}
+		if includeDeps && (preferred[cp] == nil || ingest.PreferMetadata(m, preferred[cp])) {
+			preferred[cp] = m
+		}
+		if seen[cp] {
+			return nil
+		}
+		res := toSearchResult(m, installed[cp])
 
 		if cfg.Orphaned && !m.MaintainerNeeded {
 			return nil
@@ -271,7 +293,7 @@ func Search(db *badger.DB, cfg SearchConfig) ([]SearchResult, error) {
 				return nil
 			}
 		}
-		if !matchesSearchResult(res, cfg, rx, queryLower, parsedUse) {
+		if !matchesSearchResult(res, cfg, rx, parsedUse) {
 			return nil
 		}
 
@@ -279,15 +301,14 @@ func Search(db *badger.DB, cfg SearchConfig) ([]SearchResult, error) {
 			return nil
 		}
 
-		if cfg.HasVersion != "" && !matchVersionGlob(m.Version, cfg.HasVersion) {
-			return nil
-		}
-
-		if cfg.Query != "" {
+		if !byName && cfg.Query != "" {
 			nameMatch := false
 			descMatch := false
 
-			if queryGlob {
+			if rx.queryRx != nil {
+				nameMatch = regexNameMatch(rx.queryRx, m.Category, m.Package)
+				descMatch = cfg.Description && rx.queryRx.MatchString(m.DESCRIPTION)
+			} else if queryGlob {
 				nameMatch = matchPackageGlob(queryLower, strings.ToLower(m.Category), strings.ToLower(m.Package))
 			} else if cfg.And {
 				nameMatch = matchAllTokens(strings.ToLower(m.Category), strings.ToLower(m.Package), queryTokens, cfg.Exact)
@@ -308,22 +329,15 @@ func Search(db *badger.DB, cfg SearchConfig) ([]SearchResult, error) {
 			}
 		}
 
-		cp := m.Key()
-		if !seen[cp] {
-			seen[cp] = true
-			results = append(results, res)
-			if preferred != nil {
-				preferred[cp] = m
-			}
-		}
+		seen[cp] = true
+		results = append(results, res)
 		return nil
 	}
 
 	if byName {
-		preferred = make(map[string]*metadata.PackageMetadata, len(candidates))
-		err = collectPreferred(db, candidates, collect)
+		err = collectPreferred(db, candidates, versionFilter, collect)
 	} else {
-		err = ingest.QueryRange(db, "pkg:", collect)
+		err = ingest.ScanRangeParallel(db, "pkg:", min(8, runtime.GOMAXPROCS(0)), collect)
 	}
 	if err != nil {
 		return nil, err
@@ -337,12 +351,8 @@ func Search(db *badger.DB, cfg SearchConfig) ([]SearchResult, error) {
 		results = filterByWorldSet(results, ss)
 	}
 
-	if cfg.DependsOn != "" {
-		results = filterByDependsOn(db, results, cfg.DependsOn)
-	}
-
 	if cfg.Not != "" {
-		results = filterByNot(results, rx, queryLower, cfg)
+		results = filterByNot(results, rx.notRx)
 	}
 
 	if cfg.Installed {
@@ -365,27 +375,30 @@ func Search(db *badger.DB, cfg SearchConfig) ([]SearchResult, error) {
 		results = []SearchResult{}
 	}
 
-	populateDepFields(db, results, preferred)
+	if includeDeps {
+		populateDepFields(db, results, preferred)
+	}
 
 	return results, nil
 }
 
-func matchingNames(db *badger.DB, cfg SearchConfig, lower string, glob bool) ([]string, error) {
+func regexNameMatch(rx *regexp.Regexp, category, pkg string) bool {
+	return rx.MatchString(category) || rx.MatchString(pkg) || rx.MatchString(category+"/"+pkg)
+}
+
+func matchingNames(db *badger.DB, cfg SearchConfig, lower string, glob bool, rx *regexp.Regexp) ([]string, error) {
 	// The sidecar belongs to the published read-only snapshot. Mutable databases
 	// can acquire new keys independently, so always scan those directly.
-	if !glob && db.Opts().ReadOnly && db.Opts().Dir != "" {
-		if names, err := nameindex.Search(nameindex.Path(db.Opts().Dir), cfg.Query, cfg.Exact); err == nil {
-			return names, nil
-		}
-	}
 	var names []string
-	err := ingest.QueryKeys(db, "pkg:", func(cp string) error {
+	visit := func(cp string) error {
 		category, pkg, ok := strings.Cut(cp, "/")
 		if !ok {
 			return nil
 		}
 		var match bool
 		switch {
+		case rx != nil:
+			match = regexNameMatch(rx, category, pkg)
 		case glob:
 			match = matchPackageGlob(lower, strings.ToLower(category), strings.ToLower(pkg))
 		case cfg.Exact:
@@ -397,12 +410,26 @@ func matchingNames(db *badger.DB, cfg SearchConfig, lower string, glob bool) ([]
 			names = append(names, cp)
 		}
 		return nil
-	})
+	}
+	if db.Opts().ReadOnly && db.Opts().Dir != "" {
+		file := nameindex.Path(db.Opts().Dir)
+		if !glob && rx == nil {
+			if matches, err := nameindex.Search(file, cfg.Query, cfg.Exact); err == nil {
+				return matches, nil
+			}
+		} else if all, err := nameindex.Search(file, "", false); err == nil {
+			for _, cp := range all {
+				visit(cp)
+			}
+			return names, nil
+		}
+	}
+	err := ingest.QueryKeys(db, "pkg:", visit)
 	return names, err
 }
 
 // Decode independent package records in parallel, then apply stateful filters in index order.
-func collectPreferred(db *badger.DB, names []string, collect func(*metadata.PackageMetadata) error) error {
+func collectPreferred(db *badger.DB, names []string, match func(*metadata.PackageMetadata) bool, collect func(*metadata.PackageMetadata) error) error {
 	type lookup struct {
 		m   *metadata.PackageMetadata
 		err error
@@ -413,7 +440,7 @@ func collectPreferred(db *badger.DB, names []string, collect func(*metadata.Pack
 	for start := range workers {
 		wait.Go(func() {
 			for i := start; i < len(names); i += workers {
-				records[i].m, records[i].err = ingest.Query(db, names[i])
+				records[i].m, records[i].err = ingest.QueryMatching(db, names[i], match)
 			}
 		})
 	}
@@ -447,16 +474,14 @@ func matchPackageGlob(pattern, category, pkg string) bool {
 
 func searchRequiredBy(db *badger.DB, cfg SearchConfig, vdbPath string) ([]SearchResult, error) {
 	filter := SearchConfig{Query: cfg.RequiredBy, Exact: strings.Contains(cfg.RequiredBy, "/")}
-	names, err := matchingNames(db, filter, strings.ToLower(cfg.RequiredBy), false)
+	names, err := matchingNames(db, filter, strings.ToLower(cfg.RequiredBy), false, nil)
 	if err != nil || len(names) == 0 {
 		return nil, err
 	}
-	// Preserve the first record in database order used by the range scan.
-	versions, err := ingest.QueryVersions(db, names[0])
-	if err != nil || len(versions) == 0 {
+	target, err := ingest.Query(db, names[0])
+	if err != nil || target == nil {
 		return nil, err
 	}
-	target := versions[0]
 	seen := make(map[string]bool)
 	var deps []string
 	for _, raw := range append(target.DependAtoms(), target.RDependAtoms()...) {
@@ -471,7 +496,7 @@ func searchRequiredBy(db *badger.DB, cfg SearchConfig, vdbPath string) ([]Search
 	}
 	installed := loadInstalledIndex(vdbPath, deps)
 	var results []SearchResult
-	err = collectPreferred(db, deps, func(m *metadata.PackageMetadata) error {
+	err = collectPreferred(db, deps, nil, func(m *metadata.PackageMetadata) error {
 		results = append(results, toSearchResult(m, installed[m.Key()]))
 		return nil
 	})
@@ -518,7 +543,7 @@ func matchAllTokens(category, pkg string, tokens []string, exact bool) bool {
 	return true
 }
 
-func matchesSearchResult(r SearchResult, cfg SearchConfig, rx *rxPair, queryLower string, parsedUse []useFilter) bool {
+func matchesSearchResult(r SearchResult, cfg SearchConfig, rx *rxPair, parsedUse []useFilter) bool {
 	if cfg.Category != "" {
 		if rx.catRx != nil && !rx.catRx.MatchString(r.Category) {
 			return false
@@ -610,12 +635,8 @@ func hasUseFlag(iuse, flag string) bool {
 }
 
 func matchVersionGlob(version, pattern string) bool {
-	modified := "^" + strings.ReplaceAll(regexp.QuoteMeta(pattern), `\*`, ".*") + "$"
-	rx, err := regexp.Compile(modified)
-	if err != nil {
-		return false
-	}
-	return rx.MatchString(version)
+	matched, err := path.Match(pattern, version)
+	return err == nil && matched
 }
 
 func postFilter(results []SearchResult, cfg SearchConfig) []SearchResult {
@@ -635,58 +656,33 @@ func filterByWorldSet(results []SearchResult, ws *world.WorldSet) []SearchResult
 	if ws == nil || len(ws.Atoms) == 0 {
 		return results
 	}
-	var filtered []SearchResult
-	for _, r := range results {
-		if ws.Contains(r.Category + "/" + r.Package) {
-			filtered = append(filtered, r)
-		} else {
-			matchesAny := false
-			for _, a := range ws.Atoms {
-				if strings.Contains(a, r.Category+"/"+r.Package) {
-					matchesAny = true
-					break
-				}
-			}
-			if matchesAny {
-				filtered = append(filtered, r)
-			}
+	selected := make(map[string]bool, len(ws.Atoms))
+	for _, raw := range ws.Atoms {
+		if cp := extractCP(raw); cp != "" {
+			selected[cp] = true
 		}
 	}
-	return filtered
-}
-
-func filterByDependsOn(db *badger.DB, results []SearchResult, dependsOn string) []SearchResult {
-	matchingCPs := make(map[string]bool)
-
-	_ = ingest.QueryRange(db, "pkg:", func(m *metadata.PackageMetadata) error {
-		depStrs := append(m.DependAtoms(), m.RDependAtoms()...)
-		for _, dep := range depStrs {
-			if atomMatches(dep, dependsOn) {
-				matchingCPs[m.Category+"/"+m.Package] = true
-				return nil
-			}
-		}
-		return nil
-	})
-
 	var filtered []SearchResult
 	for _, r := range results {
-		key := r.Category + "/" + r.Package
-		if matchingCPs[key] {
+		if selected[r.Category+"/"+r.Package] {
 			filtered = append(filtered, r)
 		}
 	}
 	return filtered
 }
 
-func atomMatches(depAtomStr, target string) bool {
-	cp := extractCP(depAtomStr)
-	if cp == "" {
-		return false
+func matchesDependency(m *metadata.PackageMetadata, rx *regexp.Regexp) bool {
+	if rx == nil {
+		return true
 	}
-	targetLower := strings.ToLower(target)
-	return strings.Contains(strings.ToLower(cp), targetLower) ||
-		strings.Contains(strings.ToLower(depAtomStr), targetLower)
+	for _, field := range []string{m.DEPEND, m.RDEPEND} {
+		for raw := range strings.FieldsSeq(field) {
+			if cp := extractCP(raw); cp != "" && (rx.MatchString(cp) || rx.MatchString(raw)) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func extractCP(atomStr string) string {
@@ -700,32 +696,12 @@ func extractCP(atomStr string) string {
 	return parsed.CP()
 }
 
-func filterByNot(results []SearchResult, rx *rxPair, queryLower string, cfg SearchConfig) []SearchResult {
-	if cfg.Not == "" {
-		return results
-	}
+func filterByNot(results []SearchResult, pattern *regexp.Regexp) []SearchResult {
 	var filtered []SearchResult
 	for _, r := range results {
-		if rx.notRx != nil && rx.notRx.MatchString(r.Category) {
-			continue
+		if !regexNameMatch(pattern, r.Category, r.Package) && !pattern.MatchString(r.Description) {
+			filtered = append(filtered, r)
 		}
-		if rx.notRx != nil && rx.notRx.MatchString(r.Package) {
-			continue
-		}
-		if rx.notRx != nil && rx.notRx.MatchString(r.Description) {
-			continue
-		}
-		notLower := strings.ToLower(cfg.Not)
-		if strings.Contains(strings.ToLower(r.Category), notLower) {
-			continue
-		}
-		if strings.Contains(strings.ToLower(r.Package), notLower) {
-			continue
-		}
-		if strings.Contains(strings.ToLower(r.Description), notLower) {
-			continue
-		}
-		filtered = append(filtered, r)
 	}
 	return filtered
 }

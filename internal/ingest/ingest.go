@@ -413,7 +413,8 @@ func ReconcileWithProgress(db *badger.DB, entries <-chan *metadata.PackageMetada
 	return stats, seen, nil
 }
 
-func preferMetadata(candidate, current *metadata.PackageMetadata) bool {
+// PreferMetadata reports which of two records for a package Query would select.
+func PreferMetadata(candidate, current *metadata.PackageMetadata) bool {
 	candidateVersion, _ := atom.ParseVersion(candidate.Version)
 	currentVersion, _ := atom.ParseVersion(current.Version)
 	if candidateVersion == nil {
@@ -505,35 +506,46 @@ func RemoveMissing(db *badger.DB, seen map[string]struct{}) (int, error) {
 // All versions remain stored; this compatibility API selects by repository
 // priority and then Gentoo version ordering.
 func Query(db *badger.DB, cp string) (*metadata.PackageMetadata, error) {
-	var m *metadata.PackageMetadata
+	return QueryMatching(db, cp, nil)
+}
 
+// QueryMatching selects the preferred record among matching versions.
+// With no predicate it considers every repository and version.
+func QueryMatching(db *badger.DB, cp string, match func(*metadata.PackageMetadata) bool) (*metadata.PackageMetadata, error) {
+	var selected *metadata.PackageMetadata
+	consider := func(val []byte) error {
+		candidate, err := decodeValue(val)
+		if err != nil {
+			return err
+		}
+		if (match == nil || match(candidate)) && (selected == nil || PreferMetadata(candidate, selected)) {
+			selected = candidate
+		}
+		return nil
+	}
 	err := db.View(func(txn *badger.Txn) error {
 		prefix := append(encodeKey(cp), 0)
 		opts := badger.DefaultIteratorOptions
 		opts.Prefix = prefix
+		// A CP usually has just a handful of contiguous versions. Avoid
+		// launching asynchronous prefetch jobs for each individual lookup.
+		opts.PrefetchValues = false
 		it := txn.NewIterator(opts)
 		defer it.Close()
-		for it.Seek(prefix); it.ValidForPrefix(prefix); it.Next() {
-			if err := it.Item().Value(func(val []byte) error {
-				candidate, err := decodeValue(val)
-				if err == nil && (m == nil || preferMetadata(candidate, m)) {
-					m = candidate
-				}
-				return err
-			}); err != nil {
+		it.Seek(prefix)
+		if !it.ValidForPrefix(prefix) {
+			// Schema 1 stored a single record directly at pkg:<CP>.
+			item, err := txn.Get(encodeKey(cp))
+			if err == badger.ErrKeyNotFound {
+				return nil
+			}
+			if err != nil {
 				return err
 			}
+			return item.Value(consider)
 		}
-		// Schema-1 databases stored one selected record directly at pkg:<CP>.
-		// Keep queries usable until the next index pass migrates the snapshot.
-		if m == nil {
-			if item, err := txn.Get(encodeKey(cp)); err == nil {
-				return item.Value(func(val []byte) error {
-					var decodeErr error
-					m, decodeErr = decodeValue(val)
-					return decodeErr
-				})
-			} else if err != badger.ErrKeyNotFound {
+		for ; it.ValidForPrefix(prefix); it.Next() {
+			if err := it.Item().Value(consider); err != nil {
 				return err
 			}
 		}
@@ -542,8 +554,7 @@ func Query(db *badger.DB, cp string) (*metadata.PackageMetadata, error) {
 	if err != nil {
 		return nil, fmt.Errorf("ingest: query: %w", err)
 	}
-
-	return m, nil
+	return selected, nil
 }
 
 // QueryVersions returns every repository CPV record for cp. Records are kept
@@ -658,50 +669,14 @@ func QueryRangeParallel(db *badger.DB, prefix string, workers int, fn func(*meta
 	if workers < 2 {
 		return QueryRange(db, prefix, fn)
 	}
-	var encoded [][]byte
-	if err := db.View(func(txn *badger.Txn) error {
-		opts := badger.DefaultIteratorOptions
-		opts.Prefix = []byte(prefix)
-		it := txn.NewIterator(opts)
-		defer it.Close()
-		for it.Seek([]byte(prefix)); it.ValidForPrefix([]byte(prefix)); it.Next() {
-			value, err := it.Item().ValueCopy(nil)
-			if err != nil {
-				return err
-			}
-			encoded = append(encoded, value)
-		}
+	// Publication must reject a corrupt snapshot before exposing any row.
+	var decoded []*metadata.PackageMetadata
+	err := ScanRangeParallel(db, prefix, workers, func(m *metadata.PackageMetadata) error {
+		decoded = append(decoded, m)
 		return nil
-	}); err != nil {
+	})
+	if err != nil {
 		return err
-	}
-
-	decoded := make([]*metadata.PackageMetadata, len(encoded))
-	jobs := make(chan int, workers*2)
-	var wait sync.WaitGroup
-	var firstErr error
-	var errOnce sync.Once
-	for range workers {
-		wait.Add(1)
-		go func() {
-			defer wait.Done()
-			for index := range jobs {
-				value, err := decodeValue(encoded[index])
-				if err != nil {
-					errOnce.Do(func() { firstErr = err })
-					continue
-				}
-				decoded[index] = value
-			}
-		}()
-	}
-	for index := range encoded {
-		jobs <- index
-	}
-	close(jobs)
-	wait.Wait()
-	if firstErr != nil {
-		return firstErr
 	}
 	for _, value := range decoded {
 		if err := fn(value); err != nil {
@@ -712,6 +687,62 @@ func QueryRangeParallel(db *badger.DB, prefix string, workers int, fn func(*meta
 		}
 	}
 	return nil
+}
+
+// ScanRangeParallel decodes bounded batches and visits records in iterator
+// order. Earlier batches may have been visited when a later record fails.
+// Search discards partial results on error. Atomic callers use QueryRangeParallel.
+func ScanRangeParallel(db *badger.DB, prefix string, workers int, fn func(*metadata.PackageMetadata) error) error {
+	if workers < 2 {
+		return QueryRange(db, prefix, fn)
+	}
+	const batchSize = 512
+	type record struct {
+		raw []byte
+		m   *metadata.PackageMetadata
+		err error
+	}
+	batch := make([]record, batchSize)
+	return db.View(func(txn *badger.Txn) error {
+		opts := badger.DefaultIteratorOptions
+		opts.Prefix = []byte(prefix)
+		opts.PrefetchValues = false
+		it := txn.NewIterator(opts)
+		defer it.Close()
+		for it.Seek(opts.Prefix); it.ValidForPrefix(opts.Prefix); {
+			n := 0
+			for n < len(batch) && it.ValidForPrefix(opts.Prefix) {
+				raw, err := it.Item().ValueCopy(batch[n].raw[:0])
+				if err != nil {
+					return err
+				}
+				batch[n].raw = raw
+				n++
+				it.Next()
+			}
+			var wait sync.WaitGroup
+			for start := range min(workers, n) {
+				wait.Go(func() {
+					for i := start; i < n; i += workers {
+						batch[i].m, batch[i].err = decodeValue(batch[i].raw)
+					}
+				})
+			}
+			wait.Wait()
+			for _, record := range batch[:n] {
+				if record.err != nil {
+					return record.err
+				}
+				if err := fn(record.m); err != nil {
+					if err == io.EOF {
+						return nil
+					}
+					return err
+				}
+			}
+		}
+		return nil
+	})
 }
 
 // QueryKeys iterates over package keys without loading or decoding their values.

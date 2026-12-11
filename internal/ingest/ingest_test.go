@@ -812,3 +812,34 @@ func TestDecodeEntry_CorruptBytes(t *testing.T) {
 		t.Error("expected error for corrupt bytes")
 	}
 }
+
+func TestRangeScanBatchBoundaries(t *testing.T) {
+	db := openTestDB(t)
+	var entries []*metadata.PackageMetadata
+	for i := range 1150 {
+		entries = append(entries, &metadata.PackageMetadata{Category: "cat", Package: fmt.Sprintf("pkg%04d", i), Version: "1"})
+	}
+	if _, err := Ingest(db, sendEntries(t, entries...)); err != nil {
+		t.Fatal(err)
+	}
+	for _, stop := range []int{0, 513, 1024} {
+		calls := 0
+		err := ScanRangeParallel(db, keyPrefix, 4, func(m *metadata.PackageMetadata) error {
+			if m.Package != entries[calls].Package {
+				t.Fatalf("record %d = %s", calls, m.Package)
+			}
+			calls++
+			if calls == stop {
+				return io.EOF
+			}
+			return nil
+		})
+		want := stop
+		if want == 0 {
+			want = len(entries)
+		}
+		if err != nil || calls != want {
+			t.Fatalf("stop %d: calls=%d err=%v", stop, calls, err)
+		}
+	}
+}
