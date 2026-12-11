@@ -788,6 +788,39 @@ func Resolve(g *DepGraph, targets []string, config ResolveConfig) (*ResolveResul
 	return ResolveContext(context.Background(), g, targets, config)
 }
 
+// An empty-tree solve can be retried, cancelled or followed by a regular
+// solve on the same graph. Keep installation state private to this request.
+// Metadata and parsed atoms are immutable and can be shared.
+func (g *DepGraph) emptyTree() *DepGraph {
+	view := *g
+	view.Packages = make(map[string]*PkgNode, len(g.Packages))
+	for cp, n := range g.Packages {
+		node := &PkgNode{Atom: n.Atom, Versions: make(map[string]*VersionInfo, len(n.Versions)), Slots: make(map[string][]*VersionInfo, len(n.Slots))}
+		view.Packages[cp] = node
+		for key, v := range n.Versions {
+			version := *v
+			version.Package, version.Installed = node, false
+			node.Versions[key] = &version
+			node.Slots[v.Slot] = append(node.Slots[v.Slot], &version)
+		}
+	}
+	for cp, n := range g.Packages {
+		node := view.Packages[cp]
+		for _, e := range n.Deps {
+			edge := *e
+			edge.From = node
+			if e.To != nil {
+				edge.To = view.Packages[e.To.Atom.CP()]
+				if edge.To != nil {
+					edge.To.RevDeps = append(edge.To.RevDeps, &edge)
+				}
+			}
+			node.Deps = append(node.Deps, &edge)
+		}
+	}
+	return &view
+}
+
 // ResolveContext performs dependency resolution and cooperatively stops when
 // ctx is cancelled. Cancellation returns an incomplete result, not a partial
 // executable plan.
@@ -796,6 +829,9 @@ func ResolveContext(ctx context.Context, g *DepGraph, targets []string, config R
 		ctx = context.Background()
 	}
 	started := time.Now()
+	if config.EmptyTree && ctx.Err() == nil {
+		g = g.emptyTree()
+	}
 	limit := config.Backtrack
 	if limit <= 0 {
 		limit = 10
@@ -1047,15 +1083,6 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 	r.backtrackRemaining = config.Backtrack
 	if err := r.checkContext(); err != nil {
 		return r.incompleteResult(err), nil
-	}
-
-	if config.EmptyTree {
-		for _, pkg := range g.Packages {
-			for _, vi := range pkg.Versions {
-				vi.Installed = false
-			}
-			pkg.Installed = false
-		}
 	}
 
 	// step 1: parse and expand targets
@@ -1544,6 +1571,7 @@ type parsedDependency struct {
 }
 
 type resolver struct {
+	useIndex              *portage.UseIndex
 	parsedDependencies    map[dependencyField][]parsedDependency
 	ctx                   context.Context
 	started               time.Time
@@ -3755,19 +3783,19 @@ func (r *resolver) scheduledReplacement(node *PkgNode, installed *VersionInfo, d
 	if node == nil || node.Atom == nil || installed == nil {
 		return nil, false
 	}
+	// The action map already indexes every selected version by repository
+	// and domain. Looking up this slot avoids scanning unrelated installs and
+	// follows the transaction's undo log without a second mutable index.
 	domain = r.effectiveDomain(domain)
-	for _, action := range r.toInstall {
-		if action == nil || action.Atom == nil || action.Atom.CP() != node.Atom.CP() ||
-			action.Slot != installed.Slot || normalizedActionDomain(action.Domain) != domain {
+	cp := node.Atom.CP()
+	for _, vi := range node.Slots[installed.Slot] {
+		if vi == nil || vi.Version == nil {
 			continue
 		}
-		for _, vi := range node.Versions {
-			if vi != nil && vi.Version != nil && action.Atom.Version != nil &&
-				vi.Version.Raw == action.Atom.Version.Raw && vi.Repository == action.Repository {
-				return vi, true
-			}
+		action := r.toInstall[domainActionKey(versionActionKey(cp, vi), domain)]
+		if action != nil && action.Slot == installed.Slot && normalizedActionDomain(action.Domain) == domain {
+			return vi, true
 		}
-		return nil, true
 	}
 	return nil, false
 }
@@ -6546,7 +6574,8 @@ func (r *resolver) candidateUseFlags(node *PkgNode, vi *VersionInfo) map[string]
 	base, found := r.baseUseByVersion[vi]
 	if !found {
 		base = cloneBoolMap(vi.UseFlags)
-		cpv := node.Atom.CP()
+		cp := node.Atom.CP()
+		cpv := cp
 		if vi.Version != nil {
 			cpv += "-" + vi.Version.Raw
 		}
@@ -6555,30 +6584,17 @@ func (r *resolver) candidateUseFlags(node *PkgNode, vi *VersionInfo) map[string]
 			if arch == "" {
 				arch = gentooRuntimeArch(runtime.GOARCH)
 			}
-			stable := false
-			for _, keyword := range strings.Fields(vi.Keywords) {
-				if keyword == arch {
-					stable = true
-					break
-				}
+			// Project policy onto IUSE directly. ARCH and implicit USE_EXPAND
+			// flags also participate in dependencies. Synthetic versions with
+			// nil IUSE retain the full configuration for compatibility.
+			if r.useIndex == nil {
+				r.useIndex = r.portageConfig.NewUseIndex()
 			}
-			for name, enabled := range r.portageConfig.EffectiveUseForStability(cpv, policySlot(vi), vi.Repository, stable) {
-				// Repository versions carry the declared IUSE as keys. Project
-				// configuration onto that package-local domain instead of leaking
-				// every global USE/USE_EXPAND flag into actions and dependency
-				// evaluation. A nil map is retained for synthetic compatibility
-				// graphs whose conditional flags are not backed by metadata.
-				if vi.UseFlags == nil {
-					base[name] = enabled
-				} else if _, declared := vi.UseFlags[name]; declared || name == arch || r.implicitUseExpandFlag(name) {
-					// ARCH is implicit IUSE too: kernel binary SRC_URI and
-					// dependencies use it without declaring it in the ebuild.
-					// IUSE defaults seed package-local state. Effective profile and
-					// user policy is applied afterward and therefore wins for flags
-					// which it explicitly enables or disables.
+			r.useIndex.Apply(cp, cpv, policySlot(vi), vi.Repository, r.versionStableKeyword(vi), func(name string, enabled bool) {
+				if _, declared := vi.UseFlags[name]; vi.UseFlags == nil || declared || name == arch || r.implicitUseExpandFlag(name) {
 					base[name] = enabled
 				}
-			}
+			})
 		}
 		r.baseUseByVersion[vi] = base
 	}

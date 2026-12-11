@@ -7,6 +7,7 @@ import (
 	"encoding/gob"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 
@@ -95,7 +96,8 @@ func Read(databasePath string) ([]*metadata.PackageMetadata, error) {
 		return nil, err
 	}
 	defer file.Close()
-	decoder := gob.NewDecoder(bufio.NewReaderSize(file, 1<<20))
+	reader := bufio.NewReaderSize(file, 1<<20)
+	decoder := gob.NewDecoder(reader)
 	var hdr header
 	if err := decoder.Decode(&hdr); err != nil {
 		return nil, err
@@ -103,13 +105,22 @@ func Read(databasePath string) ([]*metadata.PackageMetadata, error) {
 	if hdr.Magic != magic || hdr.Schema != schema || hdr.Count < 0 {
 		return nil, fmt.Errorf("%w: header %+v", ErrIncompatible, hdr)
 	}
-	result := make([]*metadata.PackageMetadata, 0, hdr.Count)
+	// Do not allocate from an unchecked count in a truncated sidecar.
+	result := make([]*metadata.PackageMetadata, 0, min(hdr.Count, 65536))
+	var record Record
 	for range hdr.Count {
-		var record Record
+		// Gob omits zero fields and merges into the destination.
+		record = Record{}
 		if err := decoder.Decode(&record); err != nil {
 			return nil, err
 		}
 		result = append(result, record.metadata())
+	}
+	if _, err := reader.Peek(1); err != io.EOF {
+		if err != nil {
+			return nil, err
+		}
+		return nil, fmt.Errorf("%w: extra data after %d records", ErrIncompatible, hdr.Count)
 	}
 	return result, nil
 }

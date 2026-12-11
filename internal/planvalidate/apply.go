@@ -2,6 +2,7 @@ package planvalidate
 
 import (
 	"fmt"
+	"slices"
 )
 
 const (
@@ -11,15 +12,15 @@ const (
 
 // ApplyPlan is a pure transformation. It never mutates installed or plan.
 func ApplyPlan(installed []Package, plan Plan) ApplicationResult {
-	current := make(map[string]Package, len(installed))
+	current := newPlanState(len(installed))
 	var violations []Violation
 	for _, pkg := range installed {
 		identity := packageIdentity(pkg)
-		if _, exists := current[identity]; exists {
+		if _, exists := current.packages[identity]; exists {
 			violations = append(violations, violation("duplicate-installed-package", pkg.CPV, "", "", "installed state contains duplicate "+identity))
 			continue
 		}
-		current[identity] = clonePackage(pkg)
+		current.add(identity, pkg)
 	}
 
 	seenActions := make(map[string]bool, len(plan.Actions))
@@ -33,11 +34,11 @@ func ApplyPlan(installed []Package, plan Plan) ApplicationResult {
 		switch action.Kind {
 		case ActionRemove:
 			identity := packageIdentity(action.Package)
-			if _, exists := current[identity]; !exists {
+			if _, exists := current.packages[identity]; !exists {
 				violations = append(violations, violation("missing-removal-target", action.Package.CPV, "", "", "remove target is not installed"))
 				continue
 			}
-			delete(current, identity)
+			current.remove(identity)
 		case ActionInstall:
 			if issue := applyInstallAction(current, action); issue != nil {
 				violations = append(violations, *issue)
@@ -47,8 +48,8 @@ func ApplyPlan(installed []Package, plan Plan) ApplicationResult {
 		}
 	}
 
-	packages := make([]Package, 0, len(current))
-	for _, pkg := range current {
+	packages := make([]Package, 0, len(current.packages))
+	for _, pkg := range current.packages {
 		packages = append(packages, pkg)
 	}
 	result := ApplicationResult{State: canonicalState(packages), Violations: violations}
@@ -60,59 +61,79 @@ func ApplyPlan(installed []Package, plan Plan) ApplicationResult {
 	return result
 }
 
-func findCPV(packages map[string]Package, cpv string) (string, int) {
-	var identity string
-	count := 0
-	for key, pkg := range packages {
-		if pkg.CPV == cpv {
-			identity = key
-			count++
-		}
-	}
-	return identity, count
+// Keep the identities of all occupants, including ambiguous or conflicting
+// inputs. Each successful action updates both indexes for subsequent actions.
+type planState struct {
+	packages      map[string]Package
+	byCPV, bySlot map[string][]string
 }
 
-func sameSlotIdentity(packages map[string]Package, candidate Package, excluded string) string {
-	candidateAtom, err := parseCPV(candidate.CPV)
+func newPlanState(size int) *planState {
+	return &planState{
+		packages: make(map[string]Package, size),
+		byCPV:    make(map[string][]string, size),
+		bySlot:   make(map[string][]string, size),
+	}
+}
+
+func slotKey(pkg Package) string {
+	a, err := parseCPV(pkg.CPV)
 	if err != nil {
 		return ""
 	}
-	for identity, pkg := range packages {
-		if identity == excluded {
-			continue
-		}
-		existingAtom, err := parseCPV(pkg.CPV)
-		if err == nil && existingAtom.CP() == candidateAtom.CP() && pkg.Slot == candidate.Slot {
-			return packageIdentity(pkg)
-		}
-	}
-	return ""
+	return a.CP() + ":" + pkg.Slot
 }
 
-func applyInstallAction(current map[string]Package, action Action) *Violation {
+func (s *planState) add(id string, pkg Package) {
+	s.packages[id] = clonePackage(pkg)
+	s.byCPV[pkg.CPV] = append(s.byCPV[pkg.CPV], id)
+	if key := slotKey(pkg); key != "" {
+		s.bySlot[key] = append(s.bySlot[key], id)
+	}
+}
+
+func (s *planState) remove(id string) {
+	pkg := s.packages[id]
+	delete(s.packages, id)
+	match := func(key string) bool { return key == id }
+	s.byCPV[pkg.CPV] = slices.DeleteFunc(s.byCPV[pkg.CPV], match)
+	if key := slotKey(pkg); key != "" {
+		s.bySlot[key] = slices.DeleteFunc(s.bySlot[key], match)
+	}
+}
+
+func applyInstallAction(current *planState, action Action) *Violation {
 	var replaced string
 	reject := func(code, atom, cause, message string) *Violation {
 		issue := violation(code, action.Package.CPV, atom, cause, message)
 		return &issue
 	}
 	if action.Replaces != "" {
-		var matches int
-		replaced, matches = findCPV(current, action.Replaces)
-		if matches != 1 {
-			return reject("invalid-replacement-target", action.Replaces, "", fmt.Sprintf("replacement target matched %d installed packages", matches))
+		matches := current.byCPV[action.Replaces]
+		if len(matches) != 1 {
+			return reject("invalid-replacement-target", action.Replaces, "", fmt.Sprintf("replacement target matched %d installed packages", len(matches)))
+		}
+		replaced = matches[0]
+		old, oldErr := parseCPV(action.Replaces)
+		next, nextErr := parseCPV(action.Package.CPV)
+		if oldErr != nil || nextErr != nil || old.CP() != next.CP() {
+			return reject("invalid-replacement-target", action.Replaces, "", "replacement target must be the same package")
 		}
 	}
 	identity := packageIdentity(action.Package)
-	if _, exists := current[identity]; exists && identity != replaced {
+	if _, exists := current.packages[identity]; exists && identity != replaced {
 		return reject("already-installed", "", "", "install target already exists")
 	}
-	if conflict := sameSlotIdentity(current, action.Package, replaced); conflict != "" {
+	for _, conflict := range current.bySlot[slotKey(action.Package)] {
+		if conflict == replaced {
+			continue
+		}
 		return reject("slot-collision", action.Package.Slot, conflict, "plan leaves two package instances in the same slot")
 	}
 	// No state changes occur until every condition for this action has passed.
 	if replaced != "" {
-		delete(current, replaced)
+		current.remove(replaced)
 	}
-	current[identity] = clonePackage(action.Package)
+	current.add(identity, action.Package)
 	return nil
 }

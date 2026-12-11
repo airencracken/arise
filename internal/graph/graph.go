@@ -583,20 +583,15 @@ func (nodes ResolverNodes) ToResolveGraph() *resolve.DepGraph {
 // overrides it.
 func iuseDefaults(iuse string) map[string]bool {
 	flags := make(map[string]bool)
-	explicit := make(map[string]bool)
-	for _, raw := range strings.Fields(iuse) {
-		enabled := strings.HasPrefix(raw, "+")
+	for raw := range strings.FieldsSeq(iuse) {
 		name := strings.TrimLeft(raw, "+-")
-		if name != "" {
-			marked := strings.HasPrefix(raw, "+") || strings.HasPrefix(raw, "-")
-			// md5-cache IUSE may repeat an ebuild's explicit default when
-			// profile-generated implicit flags are appended. A later unmarked
-			// duplicate declares the domain; it must not erase `+flag`.
-			if explicit[name] && !marked {
-				continue
-			}
-			flags[name] = enabled
-			explicit[name] = marked
+		if name == "" {
+			continue
+		}
+		// Repeated unmarked flags declare membership without resetting
+		// an earlier explicit default. The last explicit marker wins.
+		if _, seen := flags[name]; !seen || name != raw {
+			flags[name] = raw[0] == '+'
 		}
 	}
 	return flags

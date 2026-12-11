@@ -9616,3 +9616,23 @@ func TestVerificationParsesOnlyRequiredDependencyClasses(t *testing.T) {
 		})
 	}
 }
+
+func TestEmptyTreeLeavesGraphReusable(t *testing.T) {
+	g := makeGraph()
+	for _, cp := range []string{"app-misc/consumer", "dev-libs/lib"} {
+		pkg(g, cp, "1", "0", "0", false, nil)
+		pkg(g, cp, "1", "0", "0", true, nil)
+	}
+	deps(g, "app-misc/consumer", "dev-libs/lib")
+	cfg := DefaultResolveConfig()
+	cfg.EmptyTree, cfg.Update = true, true
+	result, err := Resolve(g, []string{"app-misc/consumer"}, cfg)
+	if err != nil || len(result.Install) != 2 {
+		t.Fatalf("empty tree preview: %+v %v", result, err)
+	}
+	cfg.EmptyTree = false
+	result, err = Resolve(g, []string{"app-misc/consumer"}, cfg)
+	if err != nil || len(result.Install) != 0 || !g.Packages["dev-libs/lib"].Installed {
+		t.Fatalf("normal update after empty tree lost installed state: %+v %v", result, err)
+	}
+}

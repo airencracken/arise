@@ -1,6 +1,8 @@
 package resolversnapshot
 
 import (
+	"encoding/gob"
+	"os"
 	"testing"
 
 	"github.com/airencracken/arise/internal/ingest"
@@ -36,5 +38,34 @@ func TestRoundTrip(t *testing.T) {
 	}
 	if len(got) != 1 || got[0].CPV() != "cat/pkg-1.2.3" || got[0].RDEPEND != "dev-libs/foo" || got[0].RESTRICT != "mirror strip" || !got[0].EAPIDeprecated {
 		t.Fatalf("snapshot = %+v", got)
+	}
+}
+
+func TestSnapshotRecordCountAndZeroFields(t *testing.T) {
+	directory := t.TempDir()
+	for _, count := range []int{1, 2, 3} {
+		f, err := os.Create(Path(directory))
+		if err != nil {
+			t.Fatal(err)
+		}
+		enc := gob.NewEncoder(f)
+		for _, value := range []any{header{Magic: magic, Schema: schema, Count: count}, Record{Category: "cat", Package: "first", Version: "1", Rdepend: "cat/lib", EAPIBanned: true}, Record{Category: "cat", Package: "last", Version: "1"}} {
+			if err := enc.Encode(value); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := f.Close(); err != nil {
+			t.Fatal(err)
+		}
+		rows, err := Read(directory)
+		if count != 2 {
+			if err == nil {
+				t.Errorf("accepted count %d with two records", count)
+			}
+			continue
+		}
+		if err != nil || len(rows) != 2 || rows[1].RDEPEND != "" || rows[1].EAPIBanned {
+			t.Fatalf("record fields leaked: %+v %v", rows, err)
+		}
 	}
 }

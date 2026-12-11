@@ -2448,3 +2448,39 @@ func TestAppendUseExpandIncludesImplicitPlatformGroups(t *testing.T) {
 		t.Fatalf("implicit USE_EXPAND flags = %v, want %v", got, want)
 	}
 }
+
+func TestUseIndexPreservesOrderedCandidatePolicy(t *testing.T) {
+	cfg := Config{
+		USE: []string{"global", "-debug"}, UseForce: []string{"forced"}, UseMask: []string{"blocked"},
+		UseStableForce: []string{"stable"}, UseStableMask: []string{"-blocked", "hidden"},
+		PackageUse: map[string][]string{"other/pkg": {"ignored"}},
+		PackageUseRules: []PackageUseRule{
+			{Atom: "cat/pkg", Flags: []string{"debug"}},
+			{Atom: ">=cat/pkg-2:0::repo", Flags: []string{"-debug", "new"}},
+		},
+		PackageUseStableMaskRules: []PackageUseRule{{Atom: "=cat/pkg-2", Flags: []string{"-hidden", "debug"}}},
+		PackageUseForceRules:      []PackageUseRule{{Atom: "=cat/pkg-1", Flags: []string{"-forced"}}},
+		PackageUseMaskRules:       []PackageUseRule{{Atom: "cat/pkg:1", Flags: []string{"global"}}},
+	}
+	for _, wild := range []bool{false, true} {
+		if wild {
+			cfg.PackageUseRules = append(cfg.PackageUseRules, PackageUseRule{Atom: "*/*", Flags: []string{"-new", "universal"}})
+		}
+		index := cfg.NewUseIndex()
+		for _, cp := range []string{"cat/pkg", "other/pkg"} {
+			for _, version := range []string{"1", "2"} {
+				for _, slot := range []string{"0", "1"} {
+					for _, stable := range []bool{true, false} {
+						cpv := cp + "-" + version
+						want := cfg.EffectiveUseForStability(cpv, slot, "repo", stable)
+						got := map[string]bool{}
+						index.Apply(cp, cpv, slot, "repo", stable, func(name string, enabled bool) { got[name] = enabled })
+						if !reflect.DeepEqual(got, want) {
+							t.Fatalf("%s:%s stable=%t: got %v want %v", cpv, slot, stable, got, want)
+						}
+					}
+				}
+			}
+		}
+	}
+}

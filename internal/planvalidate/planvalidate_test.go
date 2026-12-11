@@ -887,3 +887,27 @@ func TestApplyPlanRejectedReplacementIsAtomic(t *testing.T) {
 		}
 	}
 }
+
+func TestApplyPlanRejectsUnrelatedReplacement(t *testing.T) {
+	old := pkg("app-misc/foo-1", nil)
+	for _, cpv := range []string{"app-misc/foo-tools-2", "other/foo-1"} {
+		got := ApplyPlan([]Package{old}, Plan{Schema: 1, Actions: []Action{{Kind: ActionInstall, Package: pkg(cpv, nil), Replaces: old.CPV}}})
+		if len(got.Violations) != 1 || got.Violations[0].Kind != "invalid-replacement-target" || len(got.State.Packages) != 1 || got.State.Packages[0].CPV != old.CPV {
+			t.Fatalf("unrelated package replaced %s: %+v", old.CPV, got)
+		}
+	}
+}
+
+func TestApplyPlanIndexesFollowAcceptedActions(t *testing.T) {
+	a, b, c := pkg("cat/lib-1", nil), pkg("cat/lib-2", nil), pkg("cat/lib-3", nil)
+	plan := Plan{Schema: 1, Actions: []Action{
+		{Kind: ActionInstall, Package: b, Replaces: a.CPV},
+		{Kind: ActionInstall, Package: c, Replaces: a.CPV},
+		{Kind: ActionRemove, Package: b},
+		{Kind: ActionInstall, Package: c},
+	}}
+	got := ApplyPlan([]Package{a}, plan)
+	if len(got.Violations) != 1 || got.Violations[0].Kind != "invalid-replacement-target" || len(got.State.Packages) != 1 || got.State.Packages[0].CPV != c.CPV {
+		t.Fatalf("unexpected state: %+v", got)
+	}
+}

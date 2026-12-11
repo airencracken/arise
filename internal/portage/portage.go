@@ -714,6 +714,9 @@ func ParseLicenseGroups(repositoryRoots []string) (map[string][]string, error) {
 }
 
 func applyOrderedChanges(previous, changes []string) []string {
+	if len(changes) == 0 {
+		return previous
+	}
 	result := append([]string(nil), previous...)
 	for _, change := range changes {
 		if change == "-*" {
@@ -1042,11 +1045,21 @@ func (cfg *Config) EffectiveUseForStability(cpv, slot, repo string, stable bool)
 		return make(map[string]bool)
 	}
 	result := make(map[string]bool, len(cfg.USE)+len(cfg.UseForce)+len(cfg.UseMask))
+	cfg.applyUseForStability(cpv, slot, repo, stable, func(name string, enabled bool) { result[name] = enabled })
+	return result
+}
+
+// applyUseForStability emits ordered assignments, including overrides, so a
+// caller can project them directly onto the flags declared by one package.
+func (cfg *Config) applyUseForStability(cpv, slot, repo string, stable bool, assign func(string, bool)) {
+	if cfg == nil {
+		return
+	}
 	applyChanges := func(changes []string) {
 		for _, change := range changes {
 			name := strings.TrimPrefix(change, "-")
 			if name != "" {
-				result[name] = !strings.HasPrefix(change, "-")
+				assign(name, !strings.HasPrefix(change, "-"))
 			}
 		}
 	}
@@ -1054,7 +1067,7 @@ func (cfg *Config) EffectiveUseForStability(cpv, slot, repo string, stable bool)
 		for _, change := range changes {
 			name := strings.TrimPrefix(change, "-")
 			if name != "" {
-				result[name] = enabled
+				assign(name, enabled)
 			}
 		}
 	}
@@ -1062,11 +1075,13 @@ func (cfg *Config) EffectiveUseForStability(cpv, slot, repo string, stable bool)
 	applyChanges(cfg.PackageUseFor(cpv, slot, repo))
 
 	candidateCP := cpv
-	if candidate, err := atom.Parse(cpv); err == nil {
-		candidateCP = candidate.CP()
+	if len(cfg.PackageUseMask)+len(cfg.PackageUseForce) > 0 {
+		if candidate, err := atom.Parse(cpv); err == nil {
+			candidateCP = candidate.CP()
+		}
 	}
-	force := append([]string(nil), cfg.UseForce...)
-	mask := append([]string(nil), cfg.UseMask...)
+	force := cfg.UseForce
+	mask := cfg.UseMask
 	if stable {
 		force = applyOrderedChanges(force, cfg.UseStableForce)
 		mask = applyOrderedChanges(mask, cfg.UseStableMask)
@@ -1087,7 +1102,6 @@ func (cfg *Config) EffectiveUseForStability(cpv, slot, repo string, stable bool)
 	}
 	applyPolicy(force, true)
 	applyPolicy(mask, false)
-	return result
 }
 
 func packagePolicyChangesFor(rules []PackageUseRule, cpv, slot, repo string) []string {
@@ -1349,6 +1363,9 @@ func (cfg *Config) PackageUseFor(cpv, slot, repo string) []string {
 		return nil
 	}
 	if len(cfg.PackageUseRules) == 0 {
+		if len(cfg.PackageUse) == 0 {
+			return nil
+		}
 		candidate, err := atom.Parse(cpv)
 		if err != nil {
 			return append([]string(nil), cfg.PackageUse[cpv]...)

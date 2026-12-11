@@ -1141,3 +1141,10 @@ func TestInstallNodesResolveSelectedVersionDependencies(t *testing.T) {
 		t.Fatalf("accepted unavailable dependency: %+v", result)
 	}
 }
+
+func TestRepeatedIUSEDefaults(t *testing.T) {
+	flags := iuseDefaults("+one one -two two +three -three three -four +four four")
+	if !flags["one"] || flags["two"] || flags["three"] || !flags["four"] || len(flags) != 4 {
+		t.Fatalf("IUSE defaults: %+v", flags)
+	}
+}
