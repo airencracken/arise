@@ -66,14 +66,23 @@ func NewLocalLookup(ctx context.Context, root string) func(string) ([]*BinPkgInf
 }
 
 // Multi-instance archives live in category/package/package-version-buildID.
-// Flat and custom layouts share a fallback bucket. The path only limits I/O,
-// package identity and compatibility still come from the archive.
+// Flat XPAKs use category/package-version. Custom layouts share a fallback
+// bucket. Archive metadata determines package identity and compatibility.
 func archiveGroup(root, path string) string {
 	rel, err := filepath.Rel(root, path)
 	if err != nil {
 		return ""
 	}
 	parts := strings.Split(filepath.ToSlash(rel), "/")
+	if len(parts) == 2 {
+		switch ext := filepath.Ext(rel); ext {
+		case ".tbz2", ".txz":
+			if pkg, err := atom.Parse(strings.TrimSuffix(filepath.ToSlash(rel), ext)); err == nil && pkg.Version != nil {
+				return pkg.CP()
+			}
+		}
+		return ""
+	}
 	if len(parts) != 3 {
 		return ""
 	}

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 )
 
@@ -76,5 +77,57 @@ func TestLocalLookupLazyConcurrentAndPlanScoped(t *testing.T) {
 	cancel()
 	if _, err := lookup("cat/demo"); !errors.Is(err, context.Canceled) {
 		t.Fatalf("cached result ignored cancellation: %v", err)
+	}
+}
+
+// TestLocalLookupParity compares a read-only cache against the exhaustive
+// inventory. Supply a static PKGDIR to exercise actual Portage archive layouts.
+func TestLocalLookupParity(t *testing.T) {
+	root := os.Getenv("ARISE_TEST_PKGDIR")
+	if root == "" {
+		t.Skip("set ARISE_TEST_PKGDIR to check an existing binary cache")
+	}
+	packages, err := ListAvailable(root)
+	if err != nil || len(packages) == 0 {
+		t.Fatalf("exhaustive inventory of %s: %d packages, %v", root, len(packages), err)
+	}
+	want := make(map[string]map[string]*BinPkgInfo)
+	for _, pkg := range packages {
+		if want[pkg.CP()] == nil {
+			want[pkg.CP()] = make(map[string]*BinPkgInfo)
+		}
+		want[pkg.CP()][pkg.Path] = pkg
+	}
+	lookup := NewLocalLookup(t.Context(), root)
+	for cp, paths := range want {
+		got, err := lookup(cp)
+		if err != nil || len(got) != len(paths) {
+			t.Errorf("%s: got %d archives, want %d, error %v", cp, len(got), len(paths), err)
+			continue
+		}
+		for _, pkg := range got {
+			if !reflect.DeepEqual(paths[pkg.Path], pkg) {
+				t.Errorf("%s: metadata differs for %s", cp, pkg.Path)
+			}
+			delete(paths, pkg.Path)
+		}
+	}
+	t.Logf("compared %d archives across %d packages", len(packages), len(want))
+}
+
+func TestArchiveGroupLegacyAndMultiInstancePaths(t *testing.T) {
+	root := t.TempDir()
+	for path, want := range map[string]string{
+		"net-libs/libpsl-0.21.5.tbz2":            "net-libs/libpsl",
+		"net-libs/glib-networking-2.80.1-r1.txz": "net-libs/glib-networking",
+		"cat/my-pkg/my-pkg-1.0-r2-4.gpkg.tar":    "cat/my-pkg",
+		"cat/my-pkg/my-pkg-1.0-r2-4.xpak":        "cat/my-pkg",
+		"cat/backup.tbz2":                        "",
+		"cat/custom/custom-backup.gpkg.tar":      "",
+		"cat/extra/my-pkg-1.tbz2":                "",
+	} {
+		if got := archiveGroup(root, filepath.Join(root, path)); got != want {
+			t.Errorf("group %s = %q, want %q", path, got, want)
+		}
 	}
 }
