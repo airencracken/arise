@@ -21,12 +21,23 @@ func PreferredPolicyTarget(policy Policy) (string, error) {
 	return policy.Targets[0], nil
 }
 
+func NeedsPreference(policy Policy) bool {
+	target, err := PreferredPolicyTarget(policy)
+	return err != nil || len(policy.Preference) == 0 || policy.Preference[0] != target
+}
+
 func PublishPreference(path, target string) error {
 	target = normalizeTarget(target)
 	if target == "" {
 		return fmt.Errorf("python-cleaner: invalid python-exec target")
 	}
 	info, err := os.Lstat(path)
+	if os.IsNotExist(err) {
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			return err
+		}
+		return writePreferenceAtomic(path, []byte(strings.ReplaceAll(target, "_", ".")+"\n"), 0644)
+	}
 	if err != nil {
 		return err
 	}

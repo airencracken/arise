@@ -88,7 +88,7 @@ _arise() {
             COMPREPLY=($(compgen -W "--modules --allmodules --libperl --all --reallyall --resume --pretend --dont-delete-leftovers --skipfirst" -- "$cur"))
             ;;
         python-cleaner)
-            COMPREPLY=($(compgen -W "--check --pretend --fix --resume" -- "$cur"))
+            COMPREPLY=($(compgen -W "--check --pretend --fix --resume --probe --remove-unavailable" -- "$cur"))
             ;;
         maintain)
             if [[ $cword -eq 2 ]]; then

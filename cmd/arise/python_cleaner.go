@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -23,16 +22,22 @@ import (
 )
 
 type pythonCleanerOptions struct {
-	Check   bool
-	Pretend bool
-	Fix     bool
-	Resume  bool
+	Check             bool
+	Probe             bool
+	RemoveUnavailable bool
+	Pretend           bool
+	Fix               bool
+	Resume            bool
 }
 
 func parsePythonCleanerOptions(args []string) (pythonCleanerOptions, error) {
 	var options pythonCleanerOptions
 	for _, arg := range args {
 		switch arg {
+		case "--probe":
+			options.Probe = true
+		case "--remove-unavailable":
+			options.RemoveUnavailable = true
 		case "--check":
 			options.Check = true
 		case "-p", "--pretend", "--dry-run":
@@ -46,6 +51,9 @@ func parsePythonCleanerOptions(args []string) (pythonCleanerOptions, error) {
 		default:
 			return options, fmt.Errorf("unknown option %q", arg)
 		}
+	}
+	if options.RemoveUnavailable && !(options.Fix || options.Resume) {
+		return options, fmt.Errorf("--remove-unavailable requires --fix or --resume")
 	}
 	if countTrue(options.Check, options.Pretend, options.Fix, options.Resume) != 1 {
 		return options, fmt.Errorf("require exactly one of --check, --pretend, --fix, or --resume")
@@ -77,32 +85,37 @@ func runPythonCleaner(args []string) int {
 		return 2
 	}
 	preferencePath := commandRootPath("/etc/python-exec/python-exec.conf")
-	report, plan, err := loadPythonCleanerState(preferencePath)
+	report, plan, err := inspectPythonCleaner(preferencePath, options.Probe)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "python-cleaner: %v\n", err)
 		return 1
 	}
+	complete := len(report.InventoryIssues) == 0
+	needsWork := pythonCleanerNeedsWork(report)
 	if *jsonOutput {
 		document := struct {
-			Schema    int                  `json:"schema"`
-			Operation string               `json:"operation"`
-			Complete  bool                 `json:"complete"`
-			Report    pythoncleaner.Report `json:"report"`
-			Plan      pythoncleaner.Plan   `json:"plan"`
-		}{Schema: 1, Operation: "python-cleaner", Complete: true, Report: report, Plan: plan}
+			NeedsWork         bool                 `json:"needs_work"`
+			ProbeRequested    bool                 `json:"probe_requested"`
+			ResolutionChecked bool                 `json:"resolution_checked"`
+			Schema            int                  `json:"schema"`
+			Operation         string               `json:"operation"`
+			Complete          bool                 `json:"complete"`
+			Report            pythoncleaner.Report `json:"report"`
+			Plan              pythoncleaner.Plan   `json:"plan"`
+		}{Schema: 2, NeedsWork: needsWork, ProbeRequested: options.Probe, Operation: "python-cleaner", Complete: complete, Report: report, Plan: plan}
 		encoder := json.NewEncoder(os.Stdout)
 		encoder.SetIndent("", "  ")
 		if err := encoder.Encode(document); err != nil {
 			fmt.Fprintf(os.Stderr, "python-cleaner: encode report: %v\n", err)
 			return 1
 		}
-		return 0
+	} else {
+		printPythonCleanerReport(os.Stdout, report, plan)
 	}
-	printPythonCleanerReport(os.Stdout, report, plan)
-	if options.Check {
-		if pythonCleanerNeedsWork(report) {
-			return 1
-		}
+	if !complete || options.Check && needsWork {
+		return 1
+	}
+	if options.Check || *jsonOutput {
 		return 0
 	}
 	if options.Fix || options.Resume {
@@ -132,21 +145,37 @@ func runPythonCleaner(args []string) int {
 }
 
 func loadPythonCleanerState(preferencePath string) (pythoncleaner.Report, pythoncleaner.Plan, error) {
+	return inspectPythonCleaner(preferencePath, false)
+}
+
+func inspectPythonCleaner(preferencePath string, probe bool) (pythoncleaner.Report, pythoncleaner.Plan, error) {
 	cfg, err := portage.LoadEffectiveConfig(*portageConfigRoot)
 	if err != nil {
 		return pythoncleaner.Report{}, pythoncleaner.Plan{}, fmt.Errorf("load Portage configuration: %w", err)
 	}
+	if err := validatePreferencePath(preferencePath); err != nil {
+		return pythoncleaner.Report{}, pythoncleaner.Plan{}, err
+	}
 	preference, err := pythoncleaner.ParsePreference(preferencePath)
-	if err != nil {
+	if err != nil && !os.IsNotExist(err) {
 		return pythoncleaner.Report{}, pythoncleaner.Plan{}, fmt.Errorf("read python-exec preference: %w", err)
 	}
 	policy := pythoncleaner.Policy{
 		Targets:      strings.Fields(cfg.MakeConf["PYTHON_TARGETS"]),
 		SingleTarget: cfg.MakeConf["PYTHON_SINGLE_TARGET"], Preference: preference,
 	}
-	report, err := pythoncleaner.Check(*vdbDir, commandEnv("ROOT", "/"), policy)
+	report, err := pythoncleaner.CheckContext(commandContext, *vdbDir, commandEnv("ROOT", "/"), policy)
 	if err != nil {
 		return pythoncleaner.Report{}, pythoncleaner.Plan{}, err
+	}
+	if probe {
+		report.ProbePolicy(commandContext, commandEnv("ROOT", "/"), 30*time.Second)
+		if err := commandContext.Err(); err != nil {
+			return report, pythoncleaner.Plan{}, err
+		}
+	}
+	if len(report.InventoryIssues) > 0 {
+		return report, pythoncleaner.Plan{Stages: []pythoncleaner.Stage{}}, nil
 	}
 	repositories := maintainRepositoryRoots(*repoPath, *portageConfigRoot)
 	plan := pythoncleaner.BuildPlanWithTargets(report, func(consumer pythoncleaner.Consumer) (string, bool) {
@@ -155,14 +184,55 @@ func loadPythonCleanerState(preferencePath string) (pythoncleaner.Report, python
 	return report, plan, nil
 }
 
+// Refuse to read or replace a redirected preference in a rescue tree.
+func validatePreferencePath(path string) error {
+	for _, part := range []string{filepath.Dir(filepath.Dir(path)), filepath.Dir(path), path} {
+		info, err := os.Lstat(part)
+		if os.IsNotExist(err) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if part == path && !info.Mode().IsRegular() || part != path && !info.IsDir() {
+			return fmt.Errorf("unsafe python-exec configuration path %q", part)
+		}
+	}
+	return nil
+}
+
+func repairInventory(path string, probe bool) (pythoncleaner.Report, pythoncleaner.Plan, error) {
+	report, plan, err := inspectPythonCleaner(path, probe)
+	if err == nil && len(report.InventoryIssues) > 0 {
+		err = fmt.Errorf("incomplete VDB, run arise doctor vdb: %s", report.InventoryIssues[0])
+	}
+	return report, plan, err
+}
+
 func runPythonCleanerFix(options pythonCleanerOptions, preferencePath string, report pythoncleaner.Report, plan pythoncleaner.Plan) int {
 	companionPath := *resumeFile + ".python-cleaner"
 	state := pythoncleaner.NewResumeState(report.Policy, pythoncleaner.ResumeStageValidate, nil, nil)
+	root := commandEnv("ROOT", "/")
+	save := func(state pythoncleaner.ResumeState) error {
+		return pythoncleaner.SaveResume(companionPath, state.WithContext(root, *vdbDir, options.Probe))
+	}
 	useExecutorResume := false
+	if !options.Resume {
+		for _, path := range []string{companionPath, *resumeFile} {
+			if _, err := os.Lstat(path); !os.IsNotExist(err) {
+				fmt.Fprintf(os.Stderr, "python-cleaner: cannot start over existing or inaccessible progress %s. Inspect it before resuming.\n", path)
+				return 1
+			}
+		}
+	}
 	if options.Resume {
 		saved, err := pythoncleaner.LoadResume(companionPath)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "python-cleaner: load resume context: %v\n", err)
+			return 1
+		}
+		if saved.Root != "" && (saved.Root != filepath.Clean(root) || saved.VDB != filepath.Clean(*vdbDir) || saved.Probe != options.Probe) {
+			fmt.Fprintln(os.Stderr, "python-cleaner: resume requires the original ROOT, VDB and --probe setting")
 			return 1
 		}
 		if !samePythonRepairPolicy(saved.Policy, report.Policy) {
@@ -198,7 +268,7 @@ func runPythonCleanerFix(options pythonCleanerOptions, preferencePath string, re
 			return 1
 		}
 		state = pythoncleaner.NewResumeState(report.Policy, pythoncleaner.ResumeStageCohort, current, completed)
-		if err := pythoncleaner.SaveResume(companionPath, state); err != nil {
+		if err := save(state); err != nil {
 			fmt.Fprintf(os.Stderr, "python-cleaner: save resume context: %v\n", err)
 			return 1
 		}
@@ -210,7 +280,7 @@ func runPythonCleanerFix(options pythonCleanerOptions, preferencePath string, re
 		completed = append(completed, append([]string(nil), current...))
 		before := strings.Join(current, "\x00")
 		var err error
-		report, plan, err = loadPythonCleanerState(preferencePath)
+		report, plan, err = repairInventory(preferencePath, options.Probe)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "python-cleaner: post-cohort inventory failed: %v\n", err)
 			return 1
@@ -227,32 +297,42 @@ func runPythonCleanerFix(options pythonCleanerOptions, preferencePath string, re
 		current = cohorts[0]
 		if strings.Join(current, "\x00") == before {
 			state = pythoncleaner.NewResumeState(report.Policy, pythoncleaner.ResumeStageCohort, current, completed)
-			_ = pythoncleaner.SaveResume(companionPath, state)
+			if err := save(state); err != nil {
+				fmt.Fprintf(os.Stderr, "python-cleaner: save stalled checkpoint: %v\n", err)
+			}
 			fmt.Fprintln(os.Stderr, "python-cleaner: cohort made no independently observable repair progress")
 			return 1
 		}
 	}
 	state = pythoncleaner.NewResumeState(report.Policy, pythoncleaner.ResumeStageValidate, nil, completed)
-	if err := pythoncleaner.SaveResume(companionPath, state); err != nil {
+	if err := save(state); err != nil {
 		fmt.Fprintf(os.Stderr, "python-cleaner: save validation checkpoint: %v\n", err)
 		return 1
 	}
 	if unavailable := pythonCleanerUnavailable(plan); len(unavailable) != 0 {
+		if !options.RemoveUnavailable {
+			fmt.Fprintf(os.Stderr, "python-cleaner: check configured repositories for %s. To remove confirmed orphans use --resume --remove-unavailable.\n", strings.Join(unavailable, ", "))
+			return 1
+		}
 		removals, err := pythonCleanerUnavailableRemovals(unavailable)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "python-cleaner: unavailable package recovery: %v\n", err)
 			return 1
 		}
 		state = pythoncleaner.NewResumeState(report.Policy, pythoncleaner.ResumeStageUnavailable, removals, completed)
-		if err := pythoncleaner.SaveResume(companionPath, state); err != nil {
+		if err := save(state); err != nil {
 			fmt.Fprintf(os.Stderr, "python-cleaner: save unavailable-removal checkpoint: %v\n", err)
 			return 1
 		}
 		fmt.Fprintf(os.Stdout, "Removing unavailable orphaned Python consumers: %s\n", strings.Join(removals, ", "))
 		runUninstall(removals, *dbPath, *repoPath)
-		report, plan, err = loadPythonCleanerState(preferencePath)
+		report, plan, err = repairInventory(preferencePath, options.Probe)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "python-cleaner: post-removal inventory failed: %v\n", err)
+			return 1
+		}
+		if !samePythonRepairPolicy(state.Policy, report.Policy) || len(pythonCleanerRepairCohorts(plan)) != 0 {
+			fmt.Fprintln(os.Stderr, "python-cleaner: policy or rebuild requirements changed after removal")
 			return 1
 		}
 		if remaining := pythonCleanerUnavailable(plan); len(remaining) != 0 {
@@ -267,7 +347,7 @@ func runPythonCleanerFix(options pythonCleanerOptions, preferencePath string, re
 		return 1
 	}
 	probes = append(pythoncleaner.InterpreterSmokeProbes(commandEnv("ROOT", "/"), report.Policy.Targets), probes...)
-	if failures := pythoncleaner.RunRuntimeProbes(context.Background(), probes, 30*time.Second); len(failures) != 0 {
+	if failures := pythoncleaner.RunRuntimeProbes(commandContext, probes, 30*time.Second); len(failures) != 0 {
 		for _, failure := range failures {
 			fmt.Fprintf(os.Stderr, "python-cleaner: runtime probe failed for %s using %s: %s\n",
 				failure.Probe.Module, failure.Probe.Interpreter, failure.Detail)
@@ -275,7 +355,7 @@ func runPythonCleanerFix(options pythonCleanerOptions, preferencePath string, re
 		return 1
 	}
 	state = pythoncleaner.NewResumeState(report.Policy, pythoncleaner.ResumeStagePreference, nil, completed)
-	if err := pythoncleaner.SaveResume(companionPath, state); err != nil {
+	if err := save(state); err != nil {
 		fmt.Fprintf(os.Stderr, "python-cleaner: save preference checkpoint: %v\n", err)
 		return 1
 	}
@@ -284,16 +364,22 @@ func runPythonCleanerFix(options pythonCleanerOptions, preferencePath string, re
 		fmt.Fprintf(os.Stderr, "python-cleaner: %v\n", err)
 		return 1
 	}
-	if err := pythoncleaner.PublishPreference(preferencePath, target); err != nil {
-		fmt.Fprintf(os.Stderr, "python-cleaner: publish python-exec preference: %v\n", err)
+	if err := validatePreferencePath(preferencePath); err != nil {
+		fmt.Fprintln(os.Stderr, err)
 		return 1
+	}
+	if pythoncleaner.NeedsPreference(report.Policy) {
+		if err := pythoncleaner.PublishPreference(preferencePath, target); err != nil {
+			fmt.Fprintf(os.Stderr, "python-cleaner: publish python-exec preference: %v\n", err)
+			return 1
+		}
 	}
 	preference, err := pythoncleaner.ParsePreference(preferencePath)
 	if err != nil || len(preference) == 0 || preference[0] != target {
 		fmt.Fprintf(os.Stderr, "python-cleaner: verify published python-exec preference: %v\n", err)
 		return 1
 	}
-	finalReport, finalPlan, err := loadPythonCleanerState(preferencePath)
+	finalReport, finalPlan, err := repairInventory(preferencePath, options.Probe)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "python-cleaner: final-state inventory failed: %v\n", err)
 		return 1
@@ -462,7 +548,9 @@ func pythonCleanerRepairCohorts(plan pythoncleaner.Plan) [][]string {
 }
 
 func printPythonCleanerUsage(writer io.Writer) {
-	fmt.Fprintln(writer, "Usage: arise python-cleaner --check|--pretend|--fix|--resume")
+	fmt.Fprintln(writer, "Usage: arise python-cleaner --check|--pretend|--fix|--resume [--probe] [--remove-unavailable]")
+	fmt.Fprintln(writer, "  --probe executes policy interpreters during diagnosis. Use only with a trusted root.")
+	fmt.Fprintln(writer, "  --remove-unavailable allows --fix or --resume to remove unavailable consumers after orphan checks.")
 }
 
 func printPythonCleanerReport(writer io.Writer, report pythoncleaner.Report, plan pythoncleaner.Plan) {
@@ -479,6 +567,16 @@ func printPythonCleanerReport(writer io.Writer, report pythoncleaner.Report, pla
 	fmt.Fprintf(writer, "%s %s; %s %s\n",
 		color.Bold("Installed interpreters:"), color.Green(fmt.Sprintf("%d", len(report.Interpreters))),
 		color.Bold("missing policy targets:"), missing)
+	for _, problem := range report.Broken {
+		fmt.Fprintf(writer, "  broken %s (%s): %s\n", problem.Target, problem.Path, problem.Detail)
+	}
+	for _, issue := range report.InventoryIssues {
+		fmt.Fprintf(writer, "  incomplete VDB: %s\n", issue)
+	}
+	if len(report.InventoryIssues) > 0 {
+		fmt.Fprintln(writer, "Run arise doctor vdb before repair. Orphan scan and plan withheld.")
+		return
+	}
 	for _, consumer := range report.Consumers {
 		fmt.Fprintf(writer, "  %s %s as %s\n", color.Yellow("rebuild"), color.Bold(consumer.CPV), color.Cyan(consumer.Atom))
 		for _, reason := range consumer.Reasons {
@@ -505,6 +603,11 @@ func printPythonCleanerReport(writer io.Writer, report pythoncleaner.Report, pla
 		fmt.Fprintf(writer, " (%d additional omitted)", report.OmittedOrphans)
 	}
 	fmt.Fprintln(writer)
+	if *verbose {
+		for _, orphan := range report.Orphans {
+			fmt.Fprintf(writer, "  %s %q\n", orphan.Target, orphan.Path)
+		}
+	}
 	fmt.Fprintln(writer, color.Bold("Ordered Python repair plan:"))
 	for index, stage := range plan.Stages {
 		fmt.Fprintf(writer, "  %s %s", color.Cyan(fmt.Sprintf("%d.", index+1)), color.Bold(stage.Name))
@@ -516,10 +619,10 @@ func printPythonCleanerReport(writer io.Writer, report pythoncleaner.Report, pla
 }
 
 func pythonCleanerNeedsWork(report pythoncleaner.Report) bool {
-	if len(report.Missing) != 0 || len(report.Consumers) != 0 || len(report.Orphans) != 0 || report.OmittedOrphans != 0 {
+	if len(report.Broken) != 0 || len(report.InventoryIssues) != 0 || len(report.Missing) != 0 || len(report.Consumers) != 0 || len(report.Orphans) != 0 || report.OmittedOrphans != 0 {
 		return true
 	}
-	if len(report.Policy.Preference) == 0 || !containsString(report.Policy.Targets, report.Policy.Preference[0]) {
+	if pythoncleaner.NeedsPreference(report.Policy) {
 		return true
 	}
 	for _, removal := range report.Removals {

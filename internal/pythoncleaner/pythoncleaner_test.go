@@ -350,3 +350,50 @@ func writePythonPackage(t *testing.T, root, cpv, slot, use, iuse, contents, need
 		}
 	}
 }
+
+func TestRepairIncludesEverySlotAndItsDependencies(t *testing.T) {
+	plan := BuildPlan(Report{Consumers: []Consumer{
+		{CPV: "a/foo-1", Atom: "a/foo:1", Dependencies: []string{"a/bar"}},
+		{CPV: "a/foo-2", Atom: "a/foo:2"},
+		{CPV: "a/bar-1", Atom: "a/bar:0"},
+	}})
+	if !reflect.DeepEqual(plan.Stages[0].Targets, []string{"a/bar:0", "a/foo:1", "a/foo:2"}) {
+		t.Fatalf("lost slot or edge: %+v", plan)
+	}
+}
+
+func TestInventoryPreservesSpacesAndFreeThreadedTargets(t *testing.T) {
+	root := t.TempDir()
+	owned := "/usr/lib/python3.13t/site-packages/has space.py"
+	script := "/usr/bin/a tool"
+	for name, body := range map[string]string{owned: "", script: "#!/usr/bin/python3.13t\n"} {
+		path := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rows := "obj " + owned + " digest 1\nobj " + script + " digest 2\n"
+	got, _, err := findOrphans(root, []vdb.Package{{Contents: rows}}, nil, 10)
+	if err != nil || len(got) != 0 {
+		t.Errorf("orphaned owned path: %v %v", got, err)
+	}
+	if versions := pythonVersionsInContents(rows); !reflect.DeepEqual(versions, []string{"3.13t"}) {
+		t.Errorf("versions=%v", versions)
+	}
+	reasons, err := staleShebangs(root, rows, []string{"python3_13"}, nil)
+	if err != nil || len(reasons) != 1 || reasons[0].Target != "python3_13t" || reasons[0].Evidence != script {
+		t.Errorf("shebang=%v %v", reasons, err)
+	}
+}
+
+func TestMixedTargetsBlockRemoval(t *testing.T) {
+	db := pythonFixture(t)
+	writePythonPackage(t, db, "app-misc/Mixed-1", "0", "python_targets_python3_14 python_targets_python3_10", "python_targets_python3_14 python_targets_python3_10", "", "")
+	report, err := Check(db, t.TempDir(), Policy{Targets: []string{"python3_14"}})
+	if err != nil || removalMap(report.Removals)["python3_10"].Safe {
+		t.Fatalf("mixed target marked safe: %v %v", report.Removals, err)
+	}
+}

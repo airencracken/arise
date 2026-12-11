@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/airencracken/arise/blob/master/docs/schemas/python-cleaner-report-v2.schema.json",
+  "title": "Arise Python cleaner report version 2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "operation", "complete", "needs_work", "probe_requested", "resolution_checked", "report", "plan"],
+  "properties": {
+    "schema": {"const": 2},
+    "operation": {"const": "python-cleaner"},
+    "complete": {"type": "boolean"},
+    "needs_work": {"type": "boolean"},
+    "probe_requested": {"type": "boolean"},
+    "resolution_checked": {"const": false},
+    "report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policy",
+        "interpreters",
+        "missing_targets",
+        "consumers",
+        "removals",
+        "orphans",
+        "omitted_orphans"
+      ],
+      "properties": {
+        "policy": {"type": "object"},
+        "interpreters": {"type": "array"},
+        "inventory_issues": {"type":"array","items":{"type":"string"}},
+        "broken_interpreters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["target", "path", "detail"],
+            "properties": {
+              "target": {"type": "string"},
+              "path": {"type": "string"},
+              "detail": {"type": "string"}
+            }
+          }
+        },
+        "missing_targets": {"type": "array", "items": {"type": "string"}},
+        "consumers": {"type": "array"},
+        "removals": {"type": "array"},
+        "orphans": {"type": "array"},
+        "omitted_orphans": {"type": "integer", "minimum": 0}
+      }
+    },
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stages"],
+      "properties": {
+        "stages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "targets", "checks"],
+            "properties": {
+              "name": {
+                "enum": [
+                  "bootstrap-interpreters",
+                  "repair-cohort",
+                  "unavailable-consumers",
+                  "validate-runtime",
+                  "switch-preference",
+                  "remove-obsolete-interpreters"
+                ]
+              },
+              "targets": {"type": "array", "items": {"type": "string"}},
+              "checks": {"type": "array", "items": {"type": "string"}}
+            }
+          }
+        }
+      }
+    }
+  }
+}

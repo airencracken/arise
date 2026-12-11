@@ -1,7 +1,6 @@
 package pythoncleaner
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"fmt"
@@ -15,6 +14,7 @@ import (
 	"time"
 
 	"github.com/airencracken/arise/internal/atom"
+	"github.com/airencracken/arise/internal/contents"
 	"github.com/airencracken/arise/internal/vdb"
 )
 
@@ -38,6 +38,9 @@ var modulePartRE = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 // VDB ownership. Pure Python modules are not imported because package imports
 // may execute arbitrary initialization code.
 func BuildRuntimeProbes(vdbRoot, root string, targets, repairedTargets []string) ([]RuntimeProbe, error) {
+	if len(repairedTargets) == 0 {
+		return nil, nil
+	}
 	packages, err := vdb.Scan(vdbRoot)
 	if err != nil {
 		return nil, err
@@ -60,13 +63,18 @@ func BuildRuntimeProbes(vdbRoot, root string, targets, repairedTargets []string)
 		if !repaired[pkg.CP()] {
 			continue
 		}
-		scanner := bufio.NewScanner(strings.NewReader(pkg.Contents))
-		for scanner.Scan() {
-			fields := strings.Fields(scanner.Text())
-			if len(fields) < 2 || fields[0] != "obj" {
+		for line := range strings.SplitSeq(pkg.Contents, "\n") {
+			if !strings.Contains(line, "/site-packages/") {
 				continue
 			}
-			target, module, ok := nativeModuleFromPath(fields[1])
+			entry, valid := contents.ParseLine(line)
+			if !valid {
+				return nil, fmt.Errorf("invalid ownership for %s", pkg.CPV())
+			}
+			if entry.Type != "obj" {
+				continue
+			}
+			target, module, ok := nativeModuleFromPath(entry.Path)
 			if !ok || !targetSet[target] {
 				continue
 			}
@@ -78,11 +86,8 @@ func BuildRuntimeProbes(vdbRoot, root string, targets, repairedTargets []string)
 			seen[key] = true
 			probes = append(probes, RuntimeProbe{
 				CPV: pkg.CPV(), Target: target, Interpreter: interpreter,
-				Module: module, Evidence: filepath.Clean(fields[1]),
+				Module: module, Evidence: filepath.Clean(entry.Path),
 			})
-		}
-		if err := scanner.Err(); err != nil {
-			return nil, err
 		}
 	}
 	sort.Slice(probes, func(i, j int) bool {
@@ -97,15 +102,47 @@ func BuildRuntimeProbes(vdbRoot, root string, targets, repairedTargets []string)
 	return probes, nil
 }
 
+// ProbePolicy explicitly executes only interpreters that passed static inspection.
+func (r *Report) ProbePolicy(ctx context.Context, root string, timeout time.Duration) {
+	var targets []string
+	skip := append([]string(nil), r.Missing...)
+	for _, problem := range r.Broken {
+		skip = append(skip, problem.Target)
+	}
+	for _, target := range r.Policy.Targets {
+		if !contains(skip, target) {
+			targets = append(targets, target)
+		}
+	}
+	for _, failure := range RunRuntimeProbes(ctx, InterpreterSmokeProbes(root, targets), timeout) {
+		r.Broken = append(r.Broken, InterpreterProblem{failure.Probe.Target, failure.Probe.Interpreter, failure.Detail})
+	}
+}
+
+// Drain both streams while retaining at most one byte beyond the diagnostic limit.
+type probeOutput struct{ data bytes.Buffer }
+
+func (w *probeOutput) Write(p []byte) (int, error) {
+	w.data.Write(p[:min(len(p), 4097-w.data.Len())])
+	return len(p), nil
+}
+
+const smokeScript = `import sys, json, sysconfig
+actual = "python%d_%d" % sys.version_info[:2]
+if sysconfig.get_config_var("Py_GIL_DISABLED"):
+    actual += "t"
+if actual != sys.argv[1]:
+    sys.exit("expected %s, found %s" % (sys.argv[1], actual))`
+
 func RunRuntimeProbes(ctx context.Context, probes []RuntimeProbe, timeout time.Duration) []ProbeFailure {
 	var failures []ProbeFailure
 	for _, probe := range probes {
 		probeCtx, cancel := context.WithTimeout(ctx, timeout)
-		command := exec.CommandContext(
-			probeCtx, probe.Interpreter, "-I", "-c",
-			"import importlib,sys; importlib.import_module(sys.argv[1])",
-			probe.Module,
-		)
+		script, arg := "import importlib,sys; importlib.import_module(sys.argv[1])", probe.Module
+		if probe.Module == "sys" && probe.Target != "" {
+			script, arg = smokeScript, probe.Target
+		}
+		command := exec.CommandContext(probeCtx, probe.Interpreter, "-I", "-B", "-c", script, arg)
 		command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 		command.Cancel = func() error {
 			if command.Process == nil {
@@ -119,14 +156,14 @@ func RunRuntimeProbes(ctx context.Context, probes []RuntimeProbe, timeout time.D
 		}
 		command.WaitDelay = time.Second
 		command.Env = []string{"PATH=/usr/bin:/bin", "LC_ALL=C", "LANG=C"}
-		var output bytes.Buffer
+		var output probeOutput
 		command.Stdout, command.Stderr = &output, &output
 		err := command.Run()
 		cancel()
 		if err == nil {
 			continue
 		}
-		detail := strings.TrimSpace(output.String())
+		detail := strings.TrimSpace(output.data.String())
 		if probeCtx.Err() == context.DeadlineExceeded {
 			detail = "probe timed out"
 		} else if detail == "" {

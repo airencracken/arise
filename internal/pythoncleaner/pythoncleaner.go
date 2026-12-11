@@ -4,7 +4,10 @@ package pythoncleaner
 
 import (
 	"bufio"
+	"context"
 	"fmt"
+	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -12,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/airencracken/arise/internal/atom"
+	"github.com/airencracken/arise/internal/contents"
 	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/vdb"
 )
@@ -55,25 +59,37 @@ type Orphan struct {
 	Target string `json:"target"`
 }
 
+type InterpreterProblem struct {
+	Target string `json:"target"`
+	Path   string `json:"path"`
+	Detail string `json:"detail"`
+}
+
 type Report struct {
-	Policy         Policy        `json:"policy"`
-	Interpreters   []Interpreter `json:"interpreters"`
-	Missing        []string      `json:"missing_targets"`
-	Consumers      []Consumer    `json:"consumers"`
-	Removals       []Removal     `json:"removals"`
-	Orphans        []Orphan      `json:"orphans"`
-	OmittedOrphans int           `json:"omitted_orphans"`
+	Broken          []InterpreterProblem `json:"broken_interpreters,omitempty"`
+	InventoryIssues []string             `json:"inventory_issues,omitempty"`
+	Policy          Policy               `json:"policy"`
+	Interpreters    []Interpreter        `json:"interpreters"`
+	Missing         []string             `json:"missing_targets"`
+	Consumers       []Consumer           `json:"consumers"`
+	Removals        []Removal            `json:"removals"`
+	Orphans         []Orphan             `json:"orphans"`
+	OmittedOrphans  int                  `json:"omitted_orphans"`
 }
 
 var (
-	pythonPathRE    = regexp.MustCompile(`/usr/lib(?:32|64|x32)?/python([0-9]+\.[0-9]+)(?:/|$)`)
-	libPythonRE     = regexp.MustCompile(`^libpython([0-9]+\.[0-9]+)[^,]*`)
-	shebangRE       = regexp.MustCompile(`^#![ \t]*(?:/usr/bin/env(?:[ \t]+-S)?[ \t]+|/usr/bin/)(python[0-9]+\.[0-9]+)(?:[ \t]|$)`)
+	pythonPathRE    = regexp.MustCompile(`/usr/lib(?:32|64|x32)?/python([0-9]+\.[0-9]+t?)(?:/|$)`)
+	libPythonRE     = regexp.MustCompile(`^libpython([0-9]+\.[0-9]+t?)[^,]*`)
+	shebangRE       = regexp.MustCompile(`^#![ \t]*(?:/usr/bin/env(?:[ \t]+-S)?[ \t]+|/usr/bin/)(python[0-9]+\.[0-9]+t?)(?:[ \t]|$)`)
 	targetVersionRE = regexp.MustCompile(`^[0-9]+\.[0-9]+t?$`)
 )
 
 func Check(vdbRoot, root string, policy Policy) (Report, error) {
-	policy.Targets = normalizedTargets(policy.Targets)
+	return CheckContext(context.Background(), vdbRoot, root, policy)
+}
+
+func CheckContext(ctx context.Context, vdbRoot, root string, policy Policy) (Report, error) {
+	policy.Targets = orderedTargets(policy.Targets)
 	policy.Preference = orderedTargets(policy.Preference)
 	if policy.SingleTarget != "" {
 		normalized := normalizeTarget(policy.SingleTarget)
@@ -85,7 +101,7 @@ func Check(vdbRoot, root string, policy Policy) (Report, error) {
 	if len(policy.Targets) == 0 {
 		return Report{}, fmt.Errorf("python-cleaner: effective PYTHON_TARGETS is empty")
 	}
-	packages, err := vdb.Scan(vdbRoot)
+	packages, issues, err := vdb.ScanWithIssues(ctx, vdbRoot, true)
 	if err != nil {
 		return Report{}, err
 	}
@@ -93,6 +109,14 @@ func Check(vdbRoot, root string, policy Policy) (Report, error) {
 		Policy: policy, Interpreters: []Interpreter{}, Missing: []string{},
 		Consumers: []Consumer{}, Removals: []Removal{}, Orphans: []Orphan{},
 	}
+	for _, issue := range issues {
+		report.InventoryIssues = append(report.InventoryIssues, issue.Error())
+	}
+	tree, err := os.OpenRoot(root)
+	if err != nil {
+		return Report{}, err
+	}
+	defer tree.Close()
 	installedTargets := map[string]Interpreter{}
 	for _, pkg := range packages {
 		if pkg.CP() != "dev-lang/python" {
@@ -110,6 +134,15 @@ func Check(vdbRoot, root string, policy Policy) (Report, error) {
 	for _, target := range policy.Targets {
 		if _, exists := installedTargets[target]; !exists {
 			report.Missing = append(report.Missing, target)
+			continue
+		}
+		name := strings.TrimPrefix(confinedInterpreter("/", target), "/")
+		info, err := tree.Stat(name)
+		if err == nil && (!info.Mode().IsRegular() || info.Mode().Perm()&0111 == 0) {
+			err = fmt.Errorf("expected an executable regular file")
+		}
+		if err != nil {
+			report.Broken = append(report.Broken, InterpreterProblem{target, confinedInterpreter(root, target), err.Error()})
 		}
 	}
 
@@ -160,6 +193,9 @@ func Check(vdbRoot, root string, policy Policy) (Report, error) {
 			continue
 		}
 		var blocked []string
+		if len(report.InventoryIssues) != 0 {
+			blocked = append(blocked, "incomplete installed package inventory")
+		}
 		for cp := range blockers[interpreter.Target] {
 			blocked = append(blocked, cp)
 		}
@@ -173,6 +209,9 @@ func Check(vdbRoot, root string, policy Policy) (Report, error) {
 		report.Removals = append(report.Removals, Removal{
 			Interpreter: interpreter, Blockers: blocked, Safe: len(blocked) == 0,
 		})
+	}
+	if len(report.InventoryIssues) != 0 {
+		return report, nil
 	}
 	report.Orphans, report.OmittedOrphans, err = findOrphans(root, packages, policy.Targets, 1000)
 	if err != nil {
@@ -211,24 +250,36 @@ func packageDependencyCPs(pkg vdb.Package) ([]string, error) {
 }
 
 func findOrphans(root string, packages []vdb.Package, desired []string, limit int) ([]Orphan, int, error) {
+	treeRoot, err := os.OpenRoot(root)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer treeRoot.Close()
+	files := treeRoot.FS()
+	// Only site-packages ownership can affect this walk. Avoid retaining
+	// a second index of every installed file on the system.
 	owned := map[string]bool{}
 	for _, pkg := range packages {
-		scanner := bufio.NewScanner(strings.NewReader(pkg.Contents))
-		for scanner.Scan() {
-			fields := strings.Fields(scanner.Text())
-			if len(fields) >= 2 && (fields[0] == "obj" || fields[0] == "sym") && filepath.IsAbs(fields[1]) {
-				owned[filepath.Clean(fields[1])] = true
+		if !strings.Contains(pkg.Contents, "/site-packages/") {
+			continue
+		}
+		for line := range strings.SplitSeq(pkg.Contents, "\n") {
+			if !strings.Contains(line, "/site-packages/") {
+				continue
+			}
+			entry, ok := contents.ParseLine(line)
+			if !ok {
+				return nil, 0, fmt.Errorf("python-cleaner: malformed site-packages ownership in %s", pkg.CPV())
+			}
+			if entry.Type == "obj" || entry.Type == "sym" {
+				owned[filepath.Clean(entry.Path)] = true
 			}
 		}
-		if err := scanner.Err(); err != nil {
-			return nil, 0, err
-		}
 	}
-	var result []Orphan
+	result := []Orphan{}
 	omitted := 0
 	for _, relative := range []string{"usr/lib", "usr/lib32", "usr/lib64", "usr/libx32"} {
-		base := filepath.Join(root, relative)
-		entries, err := os.ReadDir(base)
+		entries, err := fs.ReadDir(files, relative)
 		if os.IsNotExist(err) {
 			continue
 		}
@@ -243,8 +294,8 @@ func findOrphans(root string, packages []vdb.Package, desired []string, limit in
 			if target == "" || contains(desired, target) {
 				continue
 			}
-			tree := filepath.Join(base, entry.Name(), "site-packages")
-			err := filepath.WalkDir(tree, func(path string, item os.DirEntry, walkErr error) error {
+			tree := filepath.Join(relative, entry.Name(), "site-packages")
+			err := fs.WalkDir(files, tree, func(path string, item os.DirEntry, walkErr error) error {
 				if os.IsNotExist(walkErr) {
 					return filepath.SkipDir
 				}
@@ -268,16 +319,11 @@ func findOrphans(root string, packages []vdb.Package, desired []string, limit in
 					strings.Contains(filepath.ToSlash(path), "/__pycache__/") {
 					return nil
 				}
-				relativeToRoot, err := filepath.Rel(root, path)
-				if err != nil || filepath.IsAbs(relativeToRoot) || strings.HasPrefix(relativeToRoot, ".."+string(filepath.Separator)) {
-					return fmt.Errorf("python-cleaner: orphan path escaped root: %s", path)
-				}
-				display := "/" + filepath.ToSlash(relativeToRoot)
-				if owned[filepath.Clean(display)] {
+				if owned["/"+path] {
 					return nil
 				}
 				if limit <= 0 || len(result) < limit {
-					result = append(result, Orphan{Path: path, Target: target})
+					result = append(result, Orphan{Path: filepath.Join(root, path), Target: target})
 				} else {
 					omitted++
 				}
@@ -294,7 +340,7 @@ func findOrphans(root string, packages []vdb.Package, desired []string, limit in
 
 func packageReasons(vdbRoot, root string, pkg vdb.Package, policy Policy, enabled, supported []string) ([]Reason, error) {
 	var reasons []Reason
-	if len(enabled) != 0 && !intersects(enabled, policy.Targets) && intersects(supported, policy.Targets) {
+	if len(enabled) != 0 && intersects(supported, policy.Targets) {
 		for _, target := range enabled {
 			if !contains(policy.Targets, target) {
 				reasons = append(reasons, Reason{
@@ -332,71 +378,68 @@ func packageReasons(vdbRoot, root string, pkg vdb.Package, policy Policy, enable
 	return uniqueReasons(reasons), nil
 }
 
-func staleShebangs(root, contents string, desired []string, elfPaths map[string]bool) ([]Reason, error) {
-	cleanRoot, err := filepath.Abs(root)
+func staleShebangs(root, records string, desired []string, elfPaths map[string]bool) ([]Reason, error) {
+	if !strings.Contains(records, "/usr/bin/") && !strings.Contains(records, "/usr/sbin/") {
+		return nil, nil
+	}
+	tree, err := os.OpenRoot(root)
 	if err != nil {
 		return nil, err
 	}
+	defer tree.Close()
 	var reasons []Reason
-	scanner := bufio.NewScanner(strings.NewReader(contents))
-	for scanner.Scan() {
-		fields := strings.Fields(scanner.Text())
-		if len(fields) < 2 || fields[0] != "obj" {
+	for row := range strings.SplitSeq(records, "\n") {
+		if !strings.Contains(row, "/usr/bin/") && !strings.Contains(row, "/usr/sbin/") {
 			continue
 		}
-		recorded := fields[1]
-		if !strings.HasPrefix(recorded, "/usr/bin/") && !strings.HasPrefix(recorded, "/usr/sbin/") {
+		entry, ok := contents.ParseLine(row)
+		if !ok {
+			return nil, fmt.Errorf("malformed executable ownership: %q", row)
+		}
+		path := entry.Path
+		if entry.Type != "obj" || elfPaths[path] || (!strings.HasPrefix(path, "/usr/bin/") && !strings.HasPrefix(path, "/usr/sbin/")) {
 			continue
 		}
-		if elfPaths[recorded] {
-			continue
+		if filepath.Clean(path) != path {
+			return nil, fmt.Errorf("unclean executable path: %q", path)
 		}
-		path := filepath.Join(cleanRoot, filepath.FromSlash(strings.TrimPrefix(recorded, "/")))
-		relative, err := filepath.Rel(cleanRoot, path)
-		if err != nil || relative == "." || filepath.IsAbs(relative) || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
-			return nil, fmt.Errorf("path escaped root: %q", recorded)
-		}
-		info, err := os.Lstat(path)
-		if os.IsNotExist(err) {
-			continue
-		}
+		target, err := scriptTarget(tree, strings.TrimPrefix(path, "/"))
 		if err != nil {
-			reasons = append(reasons, Reason{Kind: "shebang-probe-unavailable", Evidence: recorded + ": " + err.Error()})
-			continue
+			reasons = append(reasons, Reason{Kind: "shebang-probe-unavailable", Evidence: path + ": " + err.Error()})
+		} else if target != "" && !contains(desired, target) {
+			reasons = append(reasons, Reason{Kind: "stale-shebang", Evidence: path, Target: target})
 		}
-		if !info.Mode().IsRegular() {
-			continue
-		}
-		file, err := os.Open(path)
-		if err != nil {
-			reasons = append(reasons, Reason{Kind: "shebang-probe-unavailable", Evidence: recorded + ": " + err.Error()})
-			continue
-		}
-		reader := bufio.NewReaderSize(file, 4096)
-		line, readErr := reader.ReadString('\n')
-		closeErr := file.Close()
-		if readErr != nil && len(line) == 0 {
-			if closeErr != nil {
-				return nil, closeErr
-			}
-			continue
-		}
-		if closeErr != nil {
-			return nil, closeErr
-		}
-		match := shebangRE.FindStringSubmatch(strings.TrimSpace(line))
-		if len(match) != 2 {
-			continue
-		}
-		target := normalizeTarget(match[1])
-		if !contains(desired, target) {
-			reasons = append(reasons, Reason{Kind: "stale-shebang", Evidence: recorded, Target: target})
-		}
-	}
-	if err := scanner.Err(); err != nil {
-		return nil, err
 	}
 	return reasons, nil
+}
+
+func scriptTarget(tree *os.Root, path string) (string, error) {
+	info, err := tree.Lstat(path)
+	if os.IsNotExist(err) {
+		return "", nil
+	}
+	if err != nil || !info.Mode().IsRegular() {
+		return "", err
+	}
+	file, err := tree.Open(path)
+	if err != nil {
+		return "", err
+	}
+	line, readErr := bufio.NewReaderSize(file, 4096).ReadSlice('\n')
+	if err := file.Close(); err != nil {
+		return "", err
+	}
+	if readErr != nil && readErr != io.EOF && readErr != bufio.ErrBufferFull {
+		return "", readErr
+	}
+	if len(line) < 2 || line[0] != '#' || line[1] != '!' {
+		return "", nil
+	}
+	match := shebangRE.FindStringSubmatch(strings.TrimSpace(string(line)))
+	if len(match) != 2 {
+		return "", nil
+	}
+	return normalizeTarget(match[1]), nil
 }
 
 func ParsePreference(path string) ([]string, error) {
@@ -425,6 +468,9 @@ func ParsePreference(path string) ([]string, error) {
 }
 
 func pythonVersionsInContents(contents string) []string {
+	if !strings.Contains(contents, "/python") {
+		return nil
+	}
 	matches := pythonPathRE.FindAllStringSubmatch(contents, -1)
 	var result []string
 	for _, match := range matches {

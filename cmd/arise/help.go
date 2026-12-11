@@ -29,7 +29,7 @@ var commandHelp = map[string]commandHelpEntry{
 	"history":           {"arise history [list|stats|incomplete] [--log FILE] [--since DATE] [--until DATE] [--kind KIND] [--limit N] [--utc] [--json] [package|glob...]", "Inspect merge, removal, and sync history with readable timings and statistics."},
 	"audit":             {"arise audit <python|perl> [options]", "Audit language package state."},
 	"perl-cleaner":      {"arise perl-cleaner <mode> [options]", "Repair packages affected by Perl transitions."},
-	"python-cleaner":    {"arise python-cleaner <--check|--pretend|--fix|--resume>", "Plan or apply validated Python recovery."},
+	"python-cleaner":    {"arise python-cleaner <--check|--pretend|--fix|--resume> [--probe] [--remove-unavailable]", "Plan or apply validated Python recovery."},
 	"maintain":          {"arise maintain <world|moveinst|merges|resume> ...", "Run installed-state maintenance operations."},
 	"bug-report":        {"arise bug-report [options]", "Create a reviewable local diagnostic bundle."},
 	"plan-diff":         {"arise plan-diff [--json] BEFORE AFTER", "Compare package actions in two saved plans."},

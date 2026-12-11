@@ -22,6 +22,9 @@ const (
 )
 
 type ResumeState struct {
+	Root             string     `json:"root,omitempty"`
+	VDB              string     `json:"vdb,omitempty"`
+	Probe            bool       `json:"probe,omitempty"`
 	Schema           int        `json:"schema"`
 	Operation        string     `json:"operation"`
 	Stage            string     `json:"stage"`
@@ -37,6 +40,12 @@ func NewResumeState(policy Policy, stage string, current []string, completed [][
 		CurrentTargets:   append([]string(nil), current...),
 		CompletedCohorts: cloneCohorts(completed),
 	}
+	state.PlanSHA256 = pythonResumeDigest(state)
+	return state
+}
+
+func (state ResumeState) WithContext(root, vdb string, probe bool) ResumeState {
+	state.Root, state.VDB, state.Probe = filepath.Clean(root), filepath.Clean(vdb), probe
 	state.PlanSHA256 = pythonResumeDigest(state)
 	return state
 }

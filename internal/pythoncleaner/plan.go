@@ -35,16 +35,20 @@ func BuildPlanWithAvailability(report Report, available func(string) bool) Plan 
 // replacement atom when recovery must cross a removed historical version.
 func BuildPlanWithTargets(report Report, resolveTarget func(Consumer) (string, bool)) Plan {
 	plan := Plan{Stages: []Stage{}}
-	if len(report.Missing) != 0 {
+	bootstrap := append([]string(nil), report.Missing...)
+	for _, problem := range report.Broken {
+		bootstrap = append(bootstrap, problem.Target)
+	}
+	if len(bootstrap) != 0 {
 		var targets []string
-		for _, target := range report.Missing {
+		for _, target := range bootstrap {
 			if slot := targetSlot(target); slot != "" {
 				targets = append(targets, "dev-lang/python:"+slot)
 			}
 		}
 		sort.Strings(targets)
 		plan.Stages = append(plan.Stages, Stage{
-			Name: "bootstrap-interpreters", Targets: targets,
+			Name: "bootstrap-interpreters", Targets: uniqueStrings(targets),
 			Checks: []string{"installed interpreter slots satisfy effective PYTHON_TARGETS"},
 		})
 	}
@@ -52,7 +56,7 @@ func BuildPlanWithTargets(report Report, resolveTarget func(Consumer) (string, b
 		var unavailable []string
 		consumers := append([]Consumer(nil), report.Consumers...)
 		sort.Slice(consumers, func(i, j int) bool { return consumers[i].CPV < consumers[j].CPV })
-		targets := map[string]string{}
+		targets := map[string][]string{}
 		availableConsumers := map[string]Consumer{}
 		for _, consumer := range consumers {
 			target, ok := resolveTarget(consumer)
@@ -61,17 +65,18 @@ func BuildPlanWithTargets(report Report, resolveTarget func(Consumer) (string, b
 				continue
 			}
 			cp := consumerCP(consumer)
-			targets[cp] = target
+			targets[cp] = append(targets[cp], target)
+			consumer.Dependencies = append(availableConsumers[cp].Dependencies, consumer.Dependencies...)
 			availableConsumers[cp] = consumer
 		}
 		for _, cohort := range dependencyCohorts(availableConsumers) {
 			var cohortTargets []string
 			for _, cp := range cohort {
-				cohortTargets = append(cohortTargets, targets[cp])
+				cohortTargets = append(cohortTargets, targets[cp]...)
 			}
 			sort.Strings(cohortTargets)
 			plan.Stages = append(plan.Stages, Stage{
-				Name: "repair-cohort", Targets: cohortTargets,
+				Name: "repair-cohort", Targets: uniqueStrings(cohortTargets),
 				Checks: []string{
 					"rebuilt packages own no obsolete Python paths",
 					"rebuilt ELF objects require no obsolete libpython SONAME",
@@ -96,7 +101,7 @@ func BuildPlanWithTargets(report Report, resolveTarget func(Consumer) (string, b
 			"VDB ownership and filesystem orphan scan agree",
 		},
 	})
-	if len(report.Policy.Preference) == 0 || !contains(report.Policy.Targets, report.Policy.Preference[0]) {
+	if NeedsPreference(report.Policy) {
 		plan.Stages = append(plan.Stages, Stage{
 			Name: "switch-preference", Targets: []string{},
 			Checks: []string{"python-exec preference begins with a policy-supported interpreter"},

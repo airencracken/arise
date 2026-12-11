@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -442,5 +443,147 @@ func TestPrintPythonCleanerReportColorizesActionsAndStatusWithoutChangingText(t 
 	ansi := regexp.MustCompile(`\x1b\[[0-9;]*m`)
 	if got := ansi.ReplaceAllString(colored.String(), ""); got != plain.String() {
 		t.Fatalf("color changed cleaner report text:\ncolored: %q\nplain: %q", got, plain.String())
+	}
+}
+
+func TestPythonCleanerCheckBrokenInterpreter(t *testing.T) {
+	root, _, companion := pythonCleanerFixFixture(t, "python3.14\n", "#!/bin/sh\nexit 0\n")
+	path := filepath.Join(root, "usr/bin/python3.14")
+	if err := os.Chmod(path, 0644); err != nil {
+		t.Fatal(err)
+	}
+	for _, mode := range []string{"unexecutable", "missing", "escaped"} {
+		switch mode {
+		case "missing":
+			if err := os.Remove(path); err != nil {
+				t.Fatal(err)
+			}
+		case "escaped":
+			if err := os.Symlink("/bin/sh", path); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for _, jsonMode := range []bool{false, true} {
+			*jsonOutput = jsonMode
+			out, code := captureInfoOutput(t, func() int { return runPythonCleaner([]string{"--check"}) })
+			if code != 1 || !strings.Contains(out, "dev-lang/python:3.14") || (jsonMode && !strings.Contains(out, "\"needs_work\": true")) {
+				t.Errorf("%s JSON=%v exit %d: %s", mode, jsonMode, code, out)
+			}
+		}
+	}
+	if _, err := os.Stat(companion); !os.IsNotExist(err) {
+		t.Fatalf("check wrote checkpoint: %v", err)
+	}
+}
+
+func TestPythonCleanerProbeOptIn(t *testing.T) {
+	root, _, _ := pythonCleanerFixFixture(t, "python3.14\n", "#!/bin/sh\necho 'cannot load encodings' >&2\ntouch \"$0.ran\"\nexit 8\n")
+	if code := runPythonCleaner([]string{"--check"}); code != 0 {
+		t.Fatalf("check exit %d", code)
+	}
+	if _, err := os.Stat(filepath.Join(root, "usr/bin/python3.14.ran")); !os.IsNotExist(err) {
+		t.Fatal("static check executed Python")
+	}
+	out, code := captureInfoOutput(t, func() int { return runPythonCleaner([]string{"--check", "--probe"}) })
+	if code != 1 || !strings.Contains(out, "cannot load encodings") || !strings.Contains(out, "dev-lang/python:3.14") {
+		t.Fatalf("probe exit %d: %s", code, out)
+	}
+}
+
+func TestPythonCleanerRecreatesMissingPreference(t *testing.T) {
+	_, path, _ := pythonCleanerFixFixture(t, "python3.14\n", "#!/bin/sh\nexit 0\n")
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Dir(path)); err != nil {
+		t.Fatal(err)
+	}
+	if code := runPythonCleaner([]string{"--check"}); code != 1 {
+		t.Fatalf("missing exit %d", code)
+	}
+	if _, err := os.Stat(filepath.Dir(path)); !os.IsNotExist(err) {
+		t.Fatal("check created preference directory")
+	}
+	if code := runPythonCleaner([]string{"--fix"}); code != 0 {
+		t.Fatalf("fix exit %d", code)
+	}
+	if data, err := os.ReadFile(path); err != nil || string(data) != "python3.14\n" {
+		t.Fatalf("preference=%q %v", data, err)
+	}
+}
+
+func TestPythonCleanerIncompleteInventoryWithholdsPlan(t *testing.T) {
+	root, _, checkpoint := pythonCleanerFixFixture(t, "python3.13\n", "#!/bin/sh\nexit 0\n")
+	if err := os.Remove(filepath.Join(root, "var/db/pkg/dev-lang/python-3.14.6/CONTENTS")); err != nil {
+		t.Fatal(err)
+	}
+	*jsonOutput = true
+	out, code := captureInfoOutput(t, func() int { return runPythonCleaner([]string{"--check"}) })
+	var doc struct {
+		Schema   int
+		Complete bool
+		Plan     pythoncleaner.Plan
+		Report   pythoncleaner.Report
+	}
+	if err := json.Unmarshal([]byte(out), &doc); err != nil || code != 1 || doc.Schema != 2 || doc.Complete || len(doc.Report.InventoryIssues) == 0 || len(doc.Plan.Stages) != 0 {
+		t.Fatalf("partial inventory %d: %s %v", code, out, err)
+	}
+	*jsonOutput = false
+	if code := runPythonCleaner([]string{"--fix"}); code != 1 {
+		t.Fatalf("fix exit %d", code)
+	}
+	if _, err := os.Stat(checkpoint); !os.IsNotExist(err) {
+		t.Fatal("started repair with incomplete VDB")
+	}
+}
+
+func TestPythonCleanerPreservesForeignCheckpoint(t *testing.T) {
+	_, path, checkpoint := pythonCleanerFixFixture(t, "python3.13\n", "#!/bin/sh\nexit 0\n")
+	report, _, err := loadPythonCleanerState(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	state := pythoncleaner.NewResumeState(report.Policy, pythoncleaner.ResumeStageValidate, nil, nil).WithContext(t.TempDir(), *vdbDir, false)
+	if err := pythoncleaner.SaveResume(checkpoint, state); err != nil {
+		t.Fatal(err)
+	}
+	for _, mode := range []string{"--fix", "--resume"} {
+		if code := runPythonCleaner([]string{mode}); code != 1 {
+			t.Fatalf("%s exit %d", mode, code)
+		}
+		if saved, err := pythoncleaner.LoadResume(checkpoint); err != nil || saved.PlanSHA256 != state.PlanSHA256 {
+			t.Fatalf("lost checkpoint: %v %v", saved, err)
+		}
+		if data, err := os.ReadFile(path); err != nil || string(data) != "python3.13\n" {
+			t.Fatal("changed preference")
+		}
+	}
+}
+
+func TestPythonCleanerUnavailableRequiresExplicitRemoval(t *testing.T) {
+	root, path, checkpoint := pythonCleanerFixFixture(t, "python3.13\n", "#!/bin/sh\nexit 0\n")
+	if _, err := parsePythonCleanerOptions([]string{"--check", "--remove-unavailable"}); err == nil {
+		t.Fatal("accepted removal with check")
+	}
+	pkg := filepath.Join(root, "var/db/pkg/dev-python/missing-1")
+	if err := os.MkdirAll(pkg, 0755); err != nil {
+		t.Fatal(err)
+	}
+	for name, data := range map[string]string{"repository": "gentoo", "SLOT": "0", "EAPI": "8", "CONTENTS": "obj /usr/lib/python3.13/site-packages/old.py digest 1\n"} {
+		if err := os.WriteFile(filepath.Join(pkg, name), []byte(data), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if code := runPythonCleaner([]string{"--fix"}); code != 1 {
+		t.Fatalf("fix exit %d", code)
+	}
+	if state, err := pythoncleaner.LoadResume(checkpoint); err != nil || state.Stage != pythoncleaner.ResumeStageValidate {
+		t.Fatalf("checkpoint %v %v", state, err)
+	}
+	if data, err := os.ReadFile(path); err != nil || string(data) != "python3.13\n" {
+		t.Fatal("changed preference")
+	}
+	if _, err := os.Stat(pkg); err != nil {
+		t.Fatal(err)
 	}
 }
