@@ -125,3 +125,24 @@ func TestCaptureDocumentReducesAvailablePackagesWithoutMutation(t *testing.T) {
 		t.Fatalf("reduced capture changed validation: %#v", validation)
 	}
 }
+
+func TestBlockerRemovalUsesExactInstalledIdentity(t *testing.T) {
+	fixture := captureFixture()
+	fixture.Available = nil
+	arise, err := ParseAriseJSON(`{"schema":1,"actions":[],"uninstall":[{"action":"uninstall","cpv":"dev-libs/library-1","slot":"0","repository":"gentoo"}]}`)
+	if err != nil || len(arise) != 1 {
+		t.Fatalf("omitted Arise removal: %v %v", arise, err)
+	}
+	emerge, err := ParseEmerge("[uninstall     ] dev-libs/library-1::gentoo\n[blocks b      ] dev-libs/library (soft blocker)")
+	if err != nil || len(emerge) != 1 || len(Compare(arise, emerge)) != 0 {
+		t.Fatalf("wrong removal: %v %v", emerge, err)
+	}
+	plan, err := PlanFromActions(fixture, emerge)
+	if err != nil || len(plan.Actions) != 1 || plan.Actions[0].Kind != planvalidate.ActionRemove || len(planvalidate.ApplyPlan(fixture.Installed, plan).State.Packages) != 0 {
+		t.Fatalf("wrong state: %+v %v", plan, err)
+	}
+	emerge[0].Repository = "overlay"
+	if _, err := PlanFromActions(fixture, emerge); err == nil {
+		t.Fatal("removed from the wrong repository")
+	}
+}

@@ -42,10 +42,11 @@ func (pkg StatePackage) CPV() string {
 }
 
 type StateAssessment struct {
-	Validated  bool           `json:"validated"`
-	Valid      bool           `json:"valid"`
-	Violations []string       `json:"violations,omitempty"`
-	Packages   []StatePackage `json:"packages"`
+	PreExisting int            `json:"pre_existing,omitempty"`
+	Validated   bool           `json:"validated"`
+	Valid       bool           `json:"valid"`
+	Violations  []string       `json:"violations,omitempty"`
+	Packages    []StatePackage `json:"packages"`
 }
 
 type ClassificationPolicy struct {

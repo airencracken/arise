@@ -47,6 +47,9 @@ func AssessmentFromExternalActions(fixture planvalidate.Fixture, actions []Actio
 	externalFixture := fixture
 	externalFixture.Available = append([]planvalidate.Package(nil), fixture.Available...)
 	for _, action := range plan.Actions {
+		if action.Kind == planvalidate.ActionRemove {
+			continue
+		}
 		for index, candidate := range externalFixture.Available {
 			if candidate.CPV == action.Package.CPV && candidate.Slot == action.Package.Slot &&
 				candidate.Repository == action.Package.Repository {
@@ -70,7 +73,15 @@ func PlanFromActions(fixture planvalidate.Fixture, actions []Action) (planvalida
 			return planvalidate.Plan{}, fmt.Errorf("external plan contains duplicate action identity %s", identity)
 		}
 		seen[identity] = true
-		candidate, err := matchAvailablePackage(fixture.Available, action)
+		if action.Kind == "uninstall" {
+			installed, err := matchPackage(fixture.Installed, action, "installed")
+			if err != nil {
+				return planvalidate.Plan{}, err
+			}
+			plan.Actions = append(plan.Actions, planvalidate.Action{Kind: planvalidate.ActionRemove, Package: installed})
+			continue
+		}
+		candidate, err := matchPackage(fixture.Available, action, "available")
 		if err != nil {
 			return planvalidate.Plan{}, err
 		}
@@ -92,7 +103,7 @@ func PlanFromActions(fixture planvalidate.Fixture, actions []Action) (planvalida
 	return plan, nil
 }
 
-func matchAvailablePackage(available []planvalidate.Package, action Action) (planvalidate.Package, error) {
+func matchPackage(available []planvalidate.Package, action Action, source string) (planvalidate.Package, error) {
 	var matches []planvalidate.Package
 	for _, candidate := range available {
 		if candidate.CPV != action.CPV() || candidate.Slot != action.Slot {
@@ -108,8 +119,8 @@ func matchAvailablePackage(available []planvalidate.Package, action Action) (pla
 	}
 	if len(matches) != 1 {
 		return planvalidate.Package{}, fmt.Errorf(
-			"external action %s:%s::%s matched %d frozen available packages",
-			action.CPV(), action.Slot, action.Repository, len(matches),
+			"external action %s:%s::%s matched %d frozen %s packages",
+			action.CPV(), action.Slot, action.Repository, len(matches), source,
 		)
 	}
 	return matches[0], nil

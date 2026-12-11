@@ -10,7 +10,7 @@ func AssessmentFromValidation(validation planvalidate.ValidationResult, state pl
 	committed, err := planvalidate.PredictCommittedState(state)
 	if err != nil {
 		return StateAssessment{
-			Validated: true, Valid: false,
+			PreExisting: validation.PreExisting, Validated: true, Valid: false,
 			Violations: append(validationMessages(validation.Violations), "committed-state-prediction: "+err.Error()),
 			Packages:   []StatePackage{},
 		}
@@ -25,7 +25,7 @@ func AssessmentFromValidation(validation planvalidate.ValidationResult, state pl
 		}
 	}
 	return StateAssessment{
-		Validated: true, Valid: validation.Valid,
+		PreExisting: validation.PreExisting, Validated: true, Valid: validation.Valid,
 		Violations: validationMessages(validation.Violations),
 		Packages:   packages,
 	}

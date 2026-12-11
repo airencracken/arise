@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -12,18 +13,19 @@ import (
 )
 
 type captureManifest struct {
-	Schema            int      `json:"schema"`
-	Target            string   `json:"target"`
-	Operation         string   `json:"operation"`
-	ComparisonClass   string   `json:"comparison_class"`
-	Equivalent        bool     `json:"equivalent"`
-	Files             []string `json:"files"`
-	StateDifferences  int      `json:"state_differences"`
-	ActionDiagnostics int      `json:"action_diagnostics"`
-	SemanticFeatures  []string `json:"semantic_features"`
+	SHA256            map[string]string `json:"sha256"`
+	Schema            int               `json:"schema"`
+	Target            string            `json:"target"`
+	Operation         string            `json:"operation"`
+	ComparisonClass   string            `json:"comparison_class"`
+	Equivalent        bool              `json:"equivalent"`
+	Files             []string          `json:"files"`
+	StateDifferences  int               `json:"state_differences"`
+	ActionDiagnostics int               `json:"action_diagnostics"`
+	SemanticFeatures  []string          `json:"semantic_features"`
 }
 
-func writeComparisonCapture(directory, target, operation string, comparison plancompare.ClassifiedComparison, arise, portage plancompare.StateDocument, policy plancompare.ClassificationPolicy) error {
+func writeComparisonCapture(directory, target, operation string, comparison plancompare.ClassifiedComparison, arise, portage plancompare.StateDocument, policy plancompare.ClassificationPolicy, inputs comparisonInputs) error {
 	if _, err := os.Stat(directory); err == nil {
 		return fmt.Errorf("comparison capture directory already exists: %s", directory)
 	} else if !os.IsNotExist(err) {
@@ -47,9 +49,18 @@ func writeComparisonCapture(directory, target, operation string, comparison plan
 	if err != nil {
 		return err
 	}
-	files := []string{"arise-state.json", "portage-state.json", "classification-policy.json"}
+	inputBytes, err := encodeIndented(inputs)
+	if err != nil {
+		return err
+	}
+	files := captureFiles()
+	content := map[string][]byte{files[0]: ariseBytes, files[1]: portageBytes, files[2]: policyBytes, files[3]: inputBytes}
+	digests := make(map[string]string, len(content))
+	for name, data := range content {
+		digests[name] = fmt.Sprintf("%x", sha256.Sum256(data))
+	}
 	manifestBytes, err := encodeIndented(captureManifest{
-		Schema: 1, Target: target, Operation: operation,
+		Schema: 2, SHA256: digests, Target: target, Operation: operation,
 		ComparisonClass: comparison.Class, Equivalent: comparison.Equivalent,
 		Files: files, StateDifferences: len(comparison.Differences),
 		ActionDiagnostics: len(comparison.ActionDiagnostics),
@@ -58,10 +69,7 @@ func writeComparisonCapture(directory, target, operation string, comparison plan
 	if err != nil {
 		return err
 	}
-	content := map[string][]byte{
-		files[0]: ariseBytes, files[1]: portageBytes, files[2]: policyBytes,
-		"capture.json": manifestBytes,
-	}
+	content["capture.json"] = manifestBytes
 	staging, err := os.MkdirTemp(parent, ".capture-*")
 	if err != nil {
 		return fmt.Errorf("create comparison capture staging directory: %w", err)

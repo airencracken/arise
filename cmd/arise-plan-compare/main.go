@@ -16,6 +16,8 @@ import (
 )
 
 type report struct {
+	ArisePreExisting            int                           `json:"arise_pre_existing"`
+	PortagePreExisting          int                           `json:"portage_pre_existing"`
 	AriseCount                  int                           `json:"arise_count"`
 	EmergeCount                 int                           `json:"emerge_count"`
 	AriseVerified               bool                          `json:"arise_verified"`
@@ -56,7 +58,26 @@ func main() {
 	portageStatePath := flag.String("portage-state", "", "versioned frozen Portage fixture and plan for independent final-state validation")
 	policyPath := flag.String("classification-policy", "", "versioned required/optional/policy-equivalent classification policy")
 	captureDir := flag.String("capture-dir", "", "write deterministic frozen comparison documents to this directory")
+	replayDir := flag.String("replay-dir", "", "revalidate a frozen capture without launching either package manager")
 	flag.Parse()
+	if *replayDir != "" {
+		flag.Visit(func(f *flag.Flag) {
+			switch f.Name {
+			case "json", "replay-dir":
+			default:
+				fatal(fmt.Errorf("--%s cannot be used with --replay-dir", f.Name))
+			}
+		})
+		if flag.NArg() != 0 {
+			fatal(fmt.Errorf("unexpected replay arguments"))
+		}
+		result, err := replayCapture(*replayDir)
+		if err != nil {
+			fatal(err)
+		}
+		printReport(result, *jsonOutput)
+		return
+	}
 	if *withBdeps != "auto" && *withBdeps != "y" && *withBdeps != "n" {
 		fatal(fmt.Errorf("--with-bdeps must be auto, y, or n"))
 	}
@@ -115,19 +136,24 @@ func main() {
 	if err != nil {
 		fatal(planCommandError("emerge", emergeResult, err))
 	}
-	if len(arisePlan) == 0 && ariseResult.err != nil {
-		fatal(planCommandError("Arise", ariseResult, fmt.Errorf("no parseable actions")))
-	}
+
 	if len(emergePlan) == 0 && emergeResult.err != nil && !looksLikeEmergePlan(emergeResult.stdout) {
 		fatal(planCommandError("emerge", emergeResult, fmt.Errorf("no parseable actions")))
 	}
 
 	differences := plancompare.Compare(arisePlan, emergePlan)
-	ariseVerified := parseAriseVerified(ariseResult.stdout)
+	ariseVerified := ariseResult.err == nil && parseAriseVerified(ariseResult.stdout)
 	portageResolved := emergeResult.err == nil && !looksUnresolved(emergeResult.stderr)
+	inputs := comparisonInputs{AriseVerified: ariseVerified, PortageResolved: portageResolved, Arise: arisePlan, Portage: emergePlan}
 	fixture, ariseValidationPlan, captured, captureErr := plancompare.ParseAriseValidation(ariseResult.stdout)
 	if captureErr != nil {
 		fatal(captureErr)
+	}
+	if !captured && len(arisePlan) == 0 && ariseResult.err != nil {
+		fatal(planCommandError("Arise", ariseResult, fmt.Errorf("no parseable actions")))
+	}
+	if *captureDir != "" && (!captured || *ariseStatePath != "" || *portageStatePath != "" || *policyPath != "") {
+		fatal(fmt.Errorf("--capture-dir requires live plans with independent validation and no external state or policy overrides"))
 	}
 	var portageValidationPlan planvalidate.Plan
 	var portageValidationFixture planvalidate.Fixture
@@ -138,22 +164,24 @@ func main() {
 			planvalidate.ValidatePlanImpact(fixture, ariseValidationPlan),
 			planvalidate.ApplyPlan(fixture.Installed, ariseValidationPlan).State,
 		)
-		var externalFixture planvalidate.Fixture
-		var externalPlan planvalidate.Plan
-		var externalErr error
-		portageAssessment, externalFixture, externalPlan, externalErr = plancompare.AssessmentFromExternalActions(fixture, emergePlan)
-		if externalErr != nil {
-			fatal(externalErr)
+		if portageResolved {
+			portageAssessment, portageValidationFixture, portageValidationPlan, err = plancompare.AssessmentFromExternalActions(fixture, emergePlan)
+			if err != nil {
+				fatal(err)
+			}
+		} else {
+			// Preserve partial actions in inputs.json, including competing
+			// versions of one slot. No resulting state exists to validate.
+			portageValidationFixture = fixture
+			portageValidationPlan = planvalidate.Plan{Schema: planvalidate.SchemaVersion}
 		}
-		portageValidationPlan = externalPlan
-		portageValidationFixture = externalFixture
 		policy := plancompare.ClassificationPolicyForRequest(fixture.Request, ariseAssessment, portageAssessment)
-		classified, err = plancompare.ClassifyFinalStates(ariseAssessment, portageAssessment, policy, differences)
+		classified, err = classifyCapture(inputs, ariseAssessment, portageAssessment, policy)
 		classified = requireResolvedCommands(classified, ariseVerified, portageResolved)
 		if err == nil && *captureDir != "" {
 			err = writeComparisonCapture(*captureDir, *target, *operation, classified,
 				plancompare.CaptureDocument(fixture, ariseValidationPlan),
-				plancompare.CaptureDocument(portageValidationFixture, portageValidationPlan), policy)
+				plancompare.CaptureDocument(portageValidationFixture, portageValidationPlan), policy, inputs)
 		}
 	} else {
 		classified, err = classifyPlans(ariseVerified, portageResolved, differences, *ariseStatePath, *portageStatePath, *policyPath)
@@ -162,9 +190,14 @@ func main() {
 		fatal(err)
 	}
 	classified = requireResolvedCommands(classified, ariseVerified, portageResolved)
-	r := report{
-		AriseCount: len(arisePlan), EmergeCount: len(emergePlan),
-		AriseVerified: ariseVerified, PortageResolved: portageResolved,
+	printReport(buildReport(inputs, classified, ariseAssessment, portageAssessment), *jsonOutput)
+}
+
+func buildReport(inputs comparisonInputs, classified plancompare.ClassifiedComparison, ariseAssessment, portageAssessment plancompare.StateAssessment) report {
+	return report{
+		ArisePreExisting: ariseAssessment.PreExisting, PortagePreExisting: portageAssessment.PreExisting,
+		AriseCount: len(inputs.Arise), EmergeCount: len(inputs.Portage),
+		AriseVerified: inputs.AriseVerified, PortageResolved: inputs.PortageResolved,
 		ComparisonClass: classified.Class, Equivalent: classified.Equivalent,
 		Accepted:    classificationAccepted(classified.Class),
 		Differences: classified.ActionDiagnostics, StateDifferences: classified.Differences,
@@ -175,7 +208,10 @@ func main() {
 		AriseValidationViolations:   ariseAssessment.Violations,
 		PortageValidationViolations: portageAssessment.Violations,
 	}
-	if *jsonOutput {
+}
+
+func printReport(r report, jsonOutput bool) {
+	if jsonOutput {
 		encoder := json.NewEncoder(os.Stdout)
 		encoder.SetIndent("", "  ")
 		if err := encoder.Encode(r); err != nil {
@@ -185,6 +221,9 @@ func main() {
 		fmt.Printf("Arise actions: %d (verified: %t)\nPortage actions: %d (resolved: %t)\nClass: %s\nAccepted: %t\nAction diagnostics: %d\nFinal-state differences: %d\n",
 			r.AriseCount, r.AriseVerified, r.EmergeCount, r.PortageResolved,
 			r.ComparisonClass, r.Accepted, len(r.Differences), len(r.StateDifferences))
+		if r.ArisePreExisting > 0 || r.PortagePreExisting > 0 {
+			fmt.Printf("Pre-existing validation issues remaining: Arise %d, Portage %d\n", r.ArisePreExisting, r.PortagePreExisting)
+		}
 		for _, difference := range r.Differences {
 			fmt.Printf("  %-12s %s", difference.Kind, difference.Identity)
 			if difference.Arise != nil {

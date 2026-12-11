@@ -13,17 +13,19 @@ import (
 )
 
 type ariseJSONPlan struct {
-	Schema  int `json:"schema"`
-	Actions []struct {
-		Action      string   `json:"action"`
-		CPV         string   `json:"cpv"`
-		Slot        string   `json:"slot"`
-		Subslot     string   `json:"subslot"`
-		Repository  string   `json:"repository"`
-		MergeType   string   `json:"merge_type"`
-		UseEnabled  []string `json:"use_enabled"`
-		UseDisabled []string `json:"use_disabled"`
-	} `json:"actions"`
+	Schema    int               `json:"schema"`
+	Actions   []ariseJSONAction `json:"actions"`
+	Uninstall []ariseJSONAction `json:"uninstall"`
+}
+type ariseJSONAction struct {
+	Action      string   `json:"action"`
+	CPV         string   `json:"cpv"`
+	Slot        string   `json:"slot"`
+	Subslot     string   `json:"subslot"`
+	Repository  string   `json:"repository"`
+	MergeType   string   `json:"merge_type"`
+	UseEnabled  []string `json:"use_enabled"`
+	UseDisabled []string `json:"use_disabled"`
 }
 
 type Action struct {
@@ -38,7 +40,12 @@ type Action struct {
 	EffectiveUse map[string]bool     `json:"effective_use,omitempty"`
 }
 
-func (a Action) Identity() string { return a.CP + ":" + a.Slot }
+func (a Action) Identity() string {
+	if a.Kind == "uninstall" {
+		return "uninstall " + a.CP + ":" + a.Slot
+	}
+	return a.CP + ":" + a.Slot
+}
 func (a Action) CPV() string {
 	if a.Version == "" {
 		return a.CP
@@ -55,7 +62,7 @@ type Difference struct {
 }
 
 var ansiRE = regexp.MustCompile(`\x1b\[[0-9;]*[A-Za-z]`)
-var emergeLineRE = regexp.MustCompile(`^\[(ebuild|binary)([^]]*)\]\s+(\S+)(.*)$`)
+var emergeLineRE = regexp.MustCompile(`^\[(ebuild|binary|uninstall)([^]]*)\]\s+(\S+)(.*)$`)
 var ariseLineRE = regexp.MustCompile(`^\[(install|update|reinstall)\]\s+(\S+)`)
 var useGroupRE = regexp.MustCompile(`([A-Z][A-Z0-9_]*)="([^"]*)"`)
 
@@ -83,8 +90,13 @@ func ParseAriseJSON(output string) ([]Action, error) {
 	if plan.Schema != 1 {
 		return nil, fmt.Errorf("unsupported Arise JSON plan schema %d", plan.Schema)
 	}
-	result := make([]Action, 0, len(plan.Actions))
-	for _, item := range plan.Actions {
+	for _, item := range plan.Uninstall {
+		if item.Action != "uninstall" {
+			return nil, fmt.Errorf("unexpected removal action %q", item.Action)
+		}
+	}
+	result := make([]Action, 0, len(plan.Actions)+len(plan.Uninstall))
+	for _, item := range append(plan.Actions, plan.Uninstall...) {
 		action, err := parseAtom(item.CPV)
 		if err != nil {
 			return nil, err
@@ -124,6 +136,10 @@ func ParseEmerge(output string) ([]Action, error) {
 		action, err := parseAtom(match[3])
 		if err != nil {
 			return Action{}, true, err
+		}
+		if match[1] == "uninstall" {
+			action.Kind = "uninstall"
+			return action, true, nil
 		}
 		action.MergeType = "source"
 		if match[1] == "binary" {
