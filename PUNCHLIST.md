@@ -1,7 +1,8 @@
 # Open work
 
 Updated 2026-12-11. Keep only open work here. See the
-[command audit](docs/audits/COMMAND_AUDIT_2026-12-11.md) and
+[command audit](docs/audits/COMMAND_AUDIT_2026-12-11.md),
+[planning benchmarks](docs/audits/PLANNING_2026-12-11.md) and
 [rescue tests](docs/audits/RESCUE_2026-12-11.md) for measured results.
 
 ## Next fixes and validation
@@ -14,7 +15,8 @@ Updated 2026-12-11. Keep only open work here. See the
   Advertised architecture matches alone do not establish migration safety.
 
 - [ ] **S01 — Expand frozen Portage comparisons.** Add slot rebuild, uninstall,
-  damaged-world and configuration-diversity cases to the existing matrix.
+  damaged-world, provider conflicts with retained consumers and
+  configuration-diversity cases to the existing matrix.
   **Done when:** every difference is explained or reduced to a regression,
   using [the comparator](internal/plancompare) and identical frozen inputs.
 

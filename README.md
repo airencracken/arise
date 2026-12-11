@@ -121,9 +121,29 @@ See the [raw samples and normalized output hashes](docs/evidence/COMMAND_AUDIT_2
 The audit also caught an incorrect result in the old ebuild lookup. It chose
 Nano 9999 while the current policy and `equery which` selected 9.2.
 
+### Resolving conflicts and finding binary builds
+
+With one retry, Arise now solves four regression cases that previously
+stopped. Three change a backend choice while keeping twelve unrelated
+packages at their latest versions. The fourth preserves an installed
+consumer by choosing a different backend. Use `--pretend --verbose` to
+see which choices the resolver reconsidered.
+
+| Controlled Arise benchmark | Earlier build | Changed build | Speedup |
+|---|---:|---:|---:|
+| Resolve a conflict with six unrelated choices | 23.85 ms | 0.95 ms | 25.2× |
+| Plan 12 targets from 24 local GPKGs | 32.79 ms | 2.07 ms | 15.8× |
+| Look up one binary in 10,001 in-memory entries | 6.11 ms | 0.17 ms | 35.6× |
+
+These medians cover five samples per build. The conflict benchmark dropped
+from 64 retries to one. On a Gentoo workstation the new binary lookup
+matched a full inventory of all 1,053 readable archives. See the
+[fixtures and limits](docs/audits/PLANNING_2026-12-11.md) and
+[raw samples](docs/evidence/PLANNING_2026-12-11.json).
+
 ### Diagnosing an interrupted upgrade
 
-With the audit build, start with these read-only commands. They work without
+On master, start with these read-only commands. They work without
 a repository index. Set `ROOT` to the mounted system for an offline check.
 Use explicit directory flags for journals or package storage kept elsewhere.
 
@@ -138,7 +158,7 @@ Preserve the installed database and journals before repairs. Inspect a
 recovery set with `arise recover inspect-set PATH`. **On 0.0.64, do not use
 `--pretend` to preview recovery writes.** That version can apply the operation.
 
-### Python rescue and binary packages on the audit branch
+### Python rescue and binary packages on master
 
 Run `arise python-cleaner --check` to inspect a system even when Python
 cannot start. On a trusted root, add `--probe` to test startup and the

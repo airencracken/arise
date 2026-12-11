@@ -91,6 +91,19 @@ unfinished log entries.
 | `portageq list_preserved_libs` | `arise info --preserved-libs` |
 | `equery which` | `arise query --ebuild ATOM` |
 
+To identify the newest indexed binary built with a required flag, quote
+the atom so the shell leaves its brackets intact.
+
+```sh
+arise query --metadata=CPV,BUILD_ID,repository,USE,CHOST,PATH,SIZE --type=binary 'dev-lang/python[ssl]'
+```
+
+The command prints one value per key in order. Unrecorded fields produce
+blank lines. An unsupported key returns status 2 without partial output.
+Binary queries use recorded flags. Source queries apply IUSE defaults and
+profile and package settings. An index match alone cannot establish that
+the archive is present or installable.
+
 `arise state json` and the JSON forms of search and resolution provide richer
 machine-readable package state while canonical line output remains available
 for pipelines.
