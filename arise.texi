@@ -210,6 +210,10 @@ world-file mutation.
 List durable package journals and their state.
 
 @item recover rollback @var{id}
+Global @option{--pretend} previews rollback, restoration, verification and
+pruning without changing recovery state. All selected active journals
+must match @code{ROOT} before rollback begins.
+
 Roll back one active journal while holding the VDB mutation lock. Use
 @option{--all-active} in place of @var{id} to recover every active journal.
 
@@ -252,7 +256,13 @@ For repository metadata, a versioned atom inspects its matching indexed
 candidate even when mask or keyword policy makes that candidate invisible;
 an unversioned atom selects the best visible candidate.
 
+@item query --ebuild [--include-masked|--local] @var{atom}
+Print the best visible ebuild path. Use @option{--include-masked} for
+masked versions or @option{--local} for raw lookup under @option{--repo}.
+
 @item state @var{subcommand}
+@code{installed} and @code{installed-cpv} work without an index.
+@code{available} and @code{available-cpv} work without the installed database.
 Emit deterministic available or installed package state used by parity,
 snapshot, and differential workflows.
 
@@ -464,6 +474,18 @@ again before embedding it in the private JSON report and archive.
 Compare package actions in two bounded, strictly decoded saved Arise plans.
 Version and USE changes appear as changes to one stable package action rather
 than an artificial removal and addition.
+
+@item doctor storage
+Check available space on the work, root, VDB, downloads, packages and journal
+filesystems. At the default reserve a serial job needs 1 GiB free. Each
+additional job requires 18 GiB plus 1 GiB per running job. Paths may share
+a filesystem and individual packages can require more.
+
+@item doctor vdb
+Check installed records and @file{CONTENTS} syntax without opening a
+repository index or loading a profile. Findings give exit status 1. Old
+phase ABI markers are listed separately. Both storage and VDB diagnostics
+support global @option{--json}.
 
 @item doctor package-use|package-policy|world|all
 Read-only audit of effective ordered @file{package.use} policy. Reports invalid

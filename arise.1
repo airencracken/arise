@@ -378,6 +378,9 @@ state-bound mutation.
 List durable package transaction journals and their states.
 .TP
 \fBrecover rollback\fR \fIid\fR
+The global \fB\-\-pretend\fR option previews rollback, restoration,
+verification and pruning without changing recovery state. Rollback checks
+every selected active journal against ROOT before applying any of them.
 Roll back one active journal while holding the VDB mutation lock. Use
 \fB\-\-all-active\fR instead of an identifier to recover every active journal.
 .TP
@@ -427,7 +430,13 @@ candidate even when mask or keyword policy makes that candidate invisible;
 an unversioned atom selects the best visible candidate.
 
 .TP
+\fBquery \-\-ebuild\fR [\fB\-\-include-masked\fR|\fB\-\-local\fR] \fIatom\fR
+Print the highest visible ebuild path. Include masked versions explicitly
+or use local mode for raw file lookup under the selected repository.
+.TP
 \fBstate\fR \fIsubcommand\fR
+Installed and installed-cpv work without an index. Available and
+available-cpv work without the installed database.
 Emit deterministic available or installed package state for parity, snapshot,
 and differential workflows.
 
@@ -684,6 +693,17 @@ Compare package actions in two saved Arise JSON plans. Version and USE changes
 are reported as changes to one stable package action rather than an artificial
 removal and addition. Inputs are bounded and strictly decoded.
 
+.TP
+\fBdoctor storage\fR
+Check the work directory, root, installed database, downloads, binary packages
+and journals without creating directories. The default work threshold is
+1 GiB for a serial job and 18 GiB plus 1 GiB per running job for additional
+jobs. The first job still needs nonzero free space if the reserve is disabled.
+.TP
+\fBdoctor vdb\fR
+Report missing, interrupted and malformed installed package records without
+an index or profile. Findings return status 1. Old phase ABI markers are
+reported separately. Both diagnostics accept global \fB\-\-json\fR.
 .TP
 \fBdoctor package-use|package-policy|world|all\fR
 Read-only audit of effective ordered package.use policy. Reports invalid and

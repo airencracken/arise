@@ -99,6 +99,45 @@ phases, collision checks, durable journals and serialized filesystem/VDB
 commits. Recovery guarantees and unsupported boundaries are described in the
 [compatibility matrix](docs/compatibility/PORTAGE_COMPATIBILITY_MATRIX.md).
 
+### Command audit after 0.0.64
+
+On one Gentoo workstation, Arise was **8.0× to 37.3× faster** than the
+Python and Perl references on [11 matched queries](docs/audits/COMMAND_AUDIT_2026-12-11.md).
+The medians below include process startup. Results vary with cache state and
+machine load. Native tools still lead on simple listings and filtered history.
+
+| Query | Arise 0.0.64 | Audit build | Python or Perl | Native |
+|---|---:|---:|---:|---:|
+| Firefox names, 7 packages | 43.8 ms | 37.7 ms | emerge 797.7 ms | qsearch 44.6 ms, eix 35.7 ms |
+| Installed Python matches, 5 versions | 7.9 ms | 7.9 ms | equery 294.4 ms |  |
+| Nano 9.2 amd64 keyword | 39.5 ms | 20.6 ms | portageq 261.9 ms | pk 12.7 ms |
+| Nano history, 100 of 10,000 synthetic merges | 68.9 ms | 17.7 ms | genlop 604.5 ms | qlop 8.4 ms, emlop 6.9 ms |
+| Owner of /bin/nano | 662.4 ms | 120.2 ms |  | qfile 209.4 ms |
+| Installed versions, 1,292 entries | 10.6 ms | 11.2 ms |  | qlist 6.0 ms |
+| Installed state, CPVs only | 2,228.2 ms | 69.1 ms |  | qlist 6.8 ms |
+| All best visible, 13,763 CPVs | 7,664.5 ms | 907.8 ms |  |  |
+
+See the [raw samples and normalized output hashes](docs/evidence/COMMAND_AUDIT_2026-12-11.json).
+The audit also caught an incorrect result in the old ebuild lookup. It chose
+Nano 9999 while the current policy and `equery which` selected 9.2.
+
+### Diagnosing an interrupted upgrade
+
+With the audit build, start with these read-only commands. They work without
+a repository index. Set `ROOT` to the mounted system for an offline check.
+Use explicit directory flags for journals or package storage kept elsewhere.
+
+```sh
+arise doctor storage
+arise --json doctor vdb
+arise recover status
+arise state installed-cpv
+```
+
+Preserve the installed database and journals before repairs. Inspect a
+recovery set with `arise recover inspect-set PATH`. **On 0.0.64, do not use
+`--pretend` to preview recovery writes.** That version can apply the operation.
+
 ### Warm-cache benchmarks
 
 On December 11, 2026, Arise `1aced10` previewed a Nano reinstall in
