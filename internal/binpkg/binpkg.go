@@ -1421,14 +1421,15 @@ func FindPackageMatchingUse(pkgDir string, atomStr string, useFlags map[string]b
 }
 
 type CompatibilityPolicy struct {
-	UseFlags   map[string]bool
-	IUse       string
-	RespectUse bool
-	CHOST      string
-	ABI        string
-	Repository string
-	Slot       string
-	Subslot    string
+	RequireSupportedLifecycle bool
+	UseFlags                  map[string]bool
+	IUse                      string
+	RespectUse                bool
+	CHOST                     string
+	ABI                       string
+	Repository                string
+	Slot                      string
+	Subslot                   string
 }
 
 func FindCompatiblePackage(pkgDir string, atomStr string, policy CompatibilityPolicy) (*BinPkgInfo, error) {
@@ -1522,16 +1523,22 @@ func FindCompatibleCandidate(pkgs []*BinPkgInfo, atomStr string, policy Compatib
 		return false
 	})
 
-	if policy.RespectUse {
-		for _, c := range candidates {
-			if c.useOk {
-				return c.pkg, nil
+	var rejected error
+	for _, c := range candidates {
+		if policy.RespectUse && !c.useOk {
+			continue
+		}
+		if policy.RequireSupportedLifecycle {
+			if err := BinaryLifecycleError(c.pkg.DefinedPhases); err != nil {
+				if rejected == nil {
+					rejected = err
+				}
+				continue
 			}
 		}
-		return nil, nil
+		return c.pkg, nil
 	}
-
-	return candidates[0].pkg, nil
+	return nil, rejected
 }
 
 func useFlagsCompatibleInDomain(binary, selected map[string]bool, iuse string) bool {

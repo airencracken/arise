@@ -180,3 +180,23 @@ func TestMissingSlottedDependencyKeepsRequesterWithoutGlobalSearch(t *testing.T)
 		t.Fatalf("detail=%+v metrics=%+v", d, result.Metrics)
 	}
 }
+
+func TestParallelReplaysDoNotEvaluateUnreachableBranches(t *testing.T) {
+	g := makeGraph()
+	client := pkg(g, "app-misc/client", "1", "0", "0", false, nil)
+	client.Rdepend = "|| ( app-misc/first app-misc/second app-misc/third app-misc/fourth )"
+	for i, name := range []string{"first", "second", "third", "fourth"} {
+		candidate := pkg(g, "app-misc/"+name, "1", "0", "0", false, nil)
+		if i < 2 {
+			candidate.Rdepend = "=dev-libs/shared-1"
+		}
+	}
+	pkg(g, "dev-libs/shared", "1", "0", "0", false, nil)
+	pkg(g, "dev-libs/shared", "2", "0", "0", false, nil)
+	cfg := DefaultResolveConfig()
+	cfg.Backtrack, cfg.Jobs = 2, 4
+	result, err := Resolve(g, []string{"app-misc/client", "=dev-libs/shared-2"}, cfg)
+	if err != nil || !result.Verified || result.BacktrackLevel != 2 || len(result.BranchEvaluations) != 2 || !strings.Contains(result.BranchEvaluations[1].Option, "third") {
+		t.Fatalf("budget 2: %v, evaluations %v", err, result.BranchEvaluations)
+	}
+}

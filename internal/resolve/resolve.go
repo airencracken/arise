@@ -962,6 +962,9 @@ func speculateReplayAlternatives(ctx context.Context, g *DepGraph, targets []str
 	if len(alternatives) < 2 || budget <= 1 {
 		return nil, 0, 0, nil, false
 	}
+	// Reaching the Nth sibling costs at least N rewinds. Later siblings
+	// cannot win even when their own resolution is free.
+	alternatives = alternatives[:min(len(alternatives), budget)]
 	workers := config.Jobs
 	if workers > len(alternatives) {
 		workers = len(alternatives)
@@ -3127,29 +3130,29 @@ func (r *resolver) selectMergeType(node *PkgNode, version *VersionInfo) (string,
 		abi = r.config.PortageConfig.MakeConf["ABI"]
 	}
 	policy := binpkg.CompatibilityPolicy{
-		UseFlags: r.candidateUseFlags(node, version), IUse: version.IUse,
+		RequireSupportedLifecycle: true,
+		UseFlags:                  r.candidateUseFlags(node, version), IUse: version.IUse,
 		RespectUse: r.config.BinpkgRespectUse, CHOST: chost, ABI: abi,
 		Repository: version.Repository, Slot: version.Slot, Subslot: version.Subslot,
 	}
 	local, err := r.config.localBinaries(node.Atom.CP())
 	var binary *binpkg.BinPkgInfo
+	remote := false
 	if err == nil {
 		binary, err = binpkg.FindCompatibleCandidate(local, exact, policy)
-	}
-	remote := binary == nil && err == nil && len(r.config.RemoteBinpkgs) != 0
-	if remote {
-		binary, err = binpkg.FindCompatibleCandidate(r.config.RemoteBinpkgs, exact, policy)
+		if binary == nil && len(r.config.RemoteBinpkgs) != 0 {
+			var remoteErr error
+			binary, remoteErr = binpkg.FindCompatibleCandidate(r.config.RemoteBinpkgs, exact, policy)
+			remote = binary != nil
+			if remote || err == nil {
+				err = remoteErr
+			}
+		}
 	}
 	if err != nil && r.config.UsePkgOnly {
 		return "", "", false, fmt.Errorf("binary-only: inspect %s: %w", exact, err)
 	}
 	if binary != nil && (version.Slot == "" || binary.Slot == "" || binary.Slot == version.Slot) {
-		if lifecycleErr := binpkg.BinaryLifecycleError(binary.DefinedPhases); lifecycleErr != nil {
-			if r.config.UsePkgOnly {
-				return "", "", false, lifecycleErr
-			}
-			return "source", "", false, nil
-		}
 		return "binary", binary.Path, remote, nil
 	}
 	if r.config.UsePkgOnly {
