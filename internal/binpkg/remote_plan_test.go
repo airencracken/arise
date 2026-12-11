@@ -2,6 +2,8 @@ package binpkg
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -62,5 +64,53 @@ func TestAdvertisedBinaryRejectsUnusableAcquisitionMetadata(t *testing.T) {
 				t.Fatal("unusable remote entry accepted")
 			}
 		})
+	}
+}
+
+func TestAcquireRejectsIndexDriftBeforeReplacingCache(t *testing.T) {
+	host, cache := t.TempDir(), t.TempDir()
+	path := filepath.Join(host, "demo-1.gpkg.tar")
+	meta := map[string][]byte{"CATEGORY": []byte("app-misc"), "PF": []byte("demo-1"), "SLOT": []byte("0/2"), "EAPI": []byte("8"), "USE": []byte("foo bar"), "BUILD_ID": []byte("42"), "repository": []byte("gentoo")}
+	if err := CreateGPKG(t.Context(), GPKGCreateRequest{Path: path, Basename: "demo-1", ImageRoot: t.TempDir(), Metadata: meta}); err != nil {
+		t.Fatal(err)
+	}
+	info, err := ReadInfo(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	valid, err := NewPackageIndexEntry(path, host, info, meta)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(http.FileServer(http.Dir(host)))
+	defer server.Close()
+	prior := filepath.Join(cache, valid["PATH"])
+	for key, bad := range map[string]string{"CPV": "app-misc/other-1", "SLOT": "0/3", "EAPI": "7", "USE": "bar", "BUILD_ID": "41", "repository": "other", "SHA512": strings.Repeat("1", 128), "SIZE": "3"} {
+		t.Run(key, func(t *testing.T) {
+			if err := os.WriteFile(prior, []byte("previous"), 0644); err != nil {
+				t.Fatal(err)
+			}
+			entry := cloneStringMap(valid)
+			entry[key] = bad
+			if _, err := AcquireIndexedPackage(t.Context(), server.URL, cache, entry, SignaturePolicy(false, "")); err == nil {
+				t.Errorf("accepted inconsistent %s", key)
+			}
+			if data, err := os.ReadFile(prior); err != nil || string(data) != "previous" {
+				t.Error("lost previous cache entry")
+			}
+			if files, err := os.ReadDir(cache); err != nil || len(files) != 1 {
+				t.Fatalf("staging leftovers: %v %v", files, err)
+			}
+		})
+	}
+	if _, err := AcquireIndexedPackage(t.Context(), server.URL, cache, valid, SignaturePolicy(true, "")); err == nil || !strings.Contains(err.Error(), "signature") {
+		t.Errorf("accepted unsigned archive: %v", err)
+	}
+	if data, err := os.ReadFile(prior); err != nil || string(data) != "previous" {
+		t.Error("unsigned archive replaced cache")
+	}
+	valid["USE"] = "bar foo"
+	if _, err := AcquireIndexedPackage(t.Context(), server.URL, cache, valid, SignaturePolicy(false, "")); err != nil {
+		t.Fatal(err)
 	}
 }

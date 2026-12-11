@@ -282,6 +282,7 @@ type PkgAction struct {
 	MaskedUseFlags      map[string]bool
 	MergeType           string // source or binary
 	BinaryPath          string
+	RemoteBinary        bool             `json:",omitempty"`
 	Unsorted            bool             // if true, exclude from topological sort
 	Domain              DependencyDomain // filesystem domain receiving/removing this package
 	// Prerequisites are exact planned-action identities that must commit before
@@ -1130,7 +1131,7 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 				if config.Oneshot {
 					reason = "explicit (oneshot, nodeps)"
 				}
-				mergeType, binaryPath, selectErr := r.selectMergeType(node, vi)
+				mergeType, binaryPath, remoteBinary, selectErr := r.selectMergeType(node, vi)
 				if selectErr != nil {
 					if !config.KeepGoing {
 						return nil, fmt.Errorf("resolve: %w", selectErr)
@@ -1144,7 +1145,7 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 					Reason: reason,
 					Slot:   vi.Slot, Subslot: vi.Subslot, Repository: vi.Repository,
 					IUse:      vi.IUse,
-					MergeType: mergeType, BinaryPath: binaryPath,
+					MergeType: mergeType, BinaryPath: binaryPath, RemoteBinary: remoteBinary,
 				})
 			}
 		}
@@ -2817,7 +2818,7 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 
 	// Exactly one candidate may occupy a CP/slot in the final plan. A later,
 	// tighter constraint replaces an earlier choice after intersection above.
-	mergeType, binaryPath, mergeErr := r.selectMergeType(node, vi)
+	mergeType, binaryPath, remoteBinary, mergeErr := r.selectMergeType(node, vi)
 	if mergeErr != nil {
 		r.conflicts = append(r.conflicts, mergeErr.Error())
 		if !r.config.KeepGoing {
@@ -2866,6 +2867,7 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 			UseFlags:       r.candidateUseFlags(node, vi),
 			MergeType:      mergeType,
 			BinaryPath:     binaryPath,
+			RemoteBinary:   remoteBinary,
 			Domain:         actionDomain,
 		})
 		if vi.EAPIDeprecated {
@@ -3094,12 +3096,12 @@ func (r *resolver) retractSupersededParent(cp, keepOwner string) {
 	}
 }
 
-func (r *resolver) selectMergeType(node *PkgNode, version *VersionInfo) (string, string, error) {
+func (r *resolver) selectMergeType(node *PkgNode, version *VersionInfo) (string, string, bool, error) {
 	if !r.config.UsePkg && !r.config.UsePkgOnly {
-		return "source", "", nil
+		return "source", "", false, nil
 	}
 	if node == nil || node.Atom == nil || version == nil || version.Version == nil {
-		return "source", "", fmt.Errorf("binary package selection lacks a concrete candidate")
+		return "source", "", false, fmt.Errorf("binary package selection lacks a concrete candidate")
 	}
 	directory := r.config.BinpkgDir
 	if directory == "" {
@@ -3117,25 +3119,26 @@ func (r *resolver) selectMergeType(node *PkgNode, version *VersionInfo) (string,
 		Repository: version.Repository, Slot: version.Slot, Subslot: version.Subslot,
 	}
 	binary, err := binpkg.FindCompatiblePackage(directory, exact, policy)
-	if binary == nil && err == nil && len(r.config.RemoteBinpkgs) != 0 {
+	remote := binary == nil && err == nil && len(r.config.RemoteBinpkgs) != 0
+	if remote {
 		binary, err = binpkg.FindCompatibleCandidate(r.config.RemoteBinpkgs, exact, policy)
 	}
 	if err != nil && r.config.UsePkgOnly {
-		return "", "", fmt.Errorf("binary-only: inspect %s: %w", exact, err)
+		return "", "", false, fmt.Errorf("binary-only: inspect %s: %w", exact, err)
 	}
 	if binary != nil && (version.Slot == "" || binary.Slot == "" || binary.Slot == version.Slot) {
 		if lifecycleErr := binpkg.BinaryLifecycleError(binary.DefinedPhases); lifecycleErr != nil {
 			if r.config.UsePkgOnly {
-				return "", "", lifecycleErr
+				return "", "", false, lifecycleErr
 			}
-			return "source", "", nil
+			return "source", "", false, nil
 		}
-		return "binary", binary.Path, nil
+		return "binary", binary.Path, remote, nil
 	}
 	if r.config.UsePkgOnly {
-		return "", "", fmt.Errorf("binary-only: no usable binary package for %s", exact)
+		return "", "", false, fmt.Errorf("binary-only: no usable binary package for %s", exact)
 	}
-	return "source", "", nil
+	return "source", "", false, nil
 }
 
 func (r *resolver) processDeps(node *PkgNode, vi *VersionInfo, parent string, depth int, domain DependencyDomain) error {

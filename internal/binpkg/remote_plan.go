@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -77,12 +78,39 @@ func BinaryLifecycleError(phases string) error {
 
 // AcquireIndexedPackage downloads the exact instance selected during planning.
 // It preserves size, digest, container and atomic publication checks.
-func AcquireIndexedPackage(ctx context.Context, host, destination string, entry PackageIndexEntry) (string, error) {
+func AcquireIndexedPackage(ctx context.Context, host, destination string, entry PackageIndexEntry, policy GPKGPolicy) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
 	if _, err := PackageInfoFromIndex(entry, destination); err != nil {
 		return "", err
 	}
-	return downloadIndexedPackage(ctx, &http.Client{Timeout: 120 * time.Second}, host, destination, entry)
+	return downloadIndexedPackage(ctx, &http.Client{Timeout: 120 * time.Second}, host, destination, entry, policy)
+}
+
+// A digest authenticates bytes against an index entry, but the entry can
+// describe a different build. Check the staged bytes before any cache rename.
+func validateIndexedArchive(info *BinPkgInfo, entry PackageIndexEntry) error {
+	slot, subslot := parseSlot(entry["SLOT"])
+	if subslot == "" {
+		subslot = slot
+	}
+	if info.Subslot == "" {
+		info.Subslot = info.Slot
+	}
+	if info.CPV() != entry["CPV"] || info.Slot != slot || info.Subslot != subslot || info.EAPI != entry["EAPI"] ||
+		info.CHOST != entry["CHOST"] || info.ABI != entry["ABI"] || info.Repository != entry["repository"] ||
+		(entry["BUILD_ID"] != "" && info.BuildID != entry["BUILD_ID"]) ||
+		(entry["ARISE_PHASE_ENV_ABI"] != "" && info.PhaseEnvABI != entry["ARISE_PHASE_ENV_ABI"]) ||
+		!sameFields(info.Use, entry["USE"]) {
+		return fmt.Errorf("binpkg: archive metadata mismatch for advertised %s", entry["CPV"])
+	}
+	return nil
+}
+
+func sameFields(left, right string) bool {
+	a, b := strings.Fields(left), strings.Fields(right)
+	slices.Sort(a)
+	slices.Sort(b)
+	return slices.Equal(a, b)
 }

@@ -893,7 +893,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 		}
 		return
 	}
-	if err := acquirePlannedBinaries(commandContext, remoteArchives, result.Install, cfg.BinpkgDir); err != nil {
+	if err := acquirePlannedBinaries(commandContext, remoteArchives, result.Install, cfg.BinpkgDir, resumeOptions); err != nil {
 		fmt.Fprintf(os.Stderr, "--getbinpkg: acquire approved binary packages: %v\n", err)
 		os.Exit(1)
 	}

@@ -139,8 +139,24 @@ func detectCompression(path string) Compression {
 }
 
 func ReadInfo(path string) (*BinPkgInfo, error) {
-	if IsGPKG(path) {
-		pkg, err := ReadGPKG(context.Background(), path)
+	return ReadInfoWithPolicy(context.Background(), path, SignaturePolicy(false, ""))
+}
+
+func SignaturePolicy(required bool, keyring string) GPKGPolicy {
+	policy := GPKGPolicy{Extraction: DefaultExtractionPolicy, RequireSignature: required}
+	if required {
+		policy.VerifyManifest = GPGVManifestVerifier(keyring)
+	}
+	return policy
+}
+
+func ReadInfoWithPolicy(ctx context.Context, path string, policy GPKGPolicy) (*BinPkgInfo, error) {
+	return readArchiveInfo(ctx, path, IsGPKG(path), policy)
+}
+
+func readArchiveInfo(ctx context.Context, path string, gpkg bool, policy GPKGPolicy) (*BinPkgInfo, error) {
+	if gpkg {
+		pkg, err := ReadGPKGWithPolicy(ctx, path, policy)
 		if err != nil {
 			return nil, err
 		}
@@ -170,6 +186,9 @@ func ReadInfo(path string) (*BinPkgInfo, error) {
 			}
 		}
 		return result, nil
+	}
+	if policy.RequireSignature {
+		return nil, fmt.Errorf("binpkg: signature required, legacy XPAK cannot provide a signed GPKG Manifest")
 	}
 	fi, err := os.Stat(path)
 	if err != nil {
@@ -214,14 +233,9 @@ func ReadInfo(path string) (*BinPkgInfo, error) {
 		return nil, err
 	}
 
-	if info.Version == "" {
-		pf := meta["PF"]
-		if pf != "" {
-			dash := strings.LastIndexByte(pf, '-')
-			if dash >= 0 {
-				info.Package = pf[:dash]
-				info.Version = pf[dash+1:]
-			}
+	if info.Package == "" || info.Version == "" {
+		if parsed, parseErr := atom.Parse(info.Category + "/" + meta["PF"]); parseErr == nil && parsed.Version != nil {
+			info.Package, info.Version = parsed.Package, parsed.Version.Raw
 		}
 	}
 
@@ -371,6 +385,9 @@ func ExtractWithGPKGPolicy(ctx context.Context, pkgPath, destDir string, policy 
 	if IsGPKG(pkgPath) {
 		return ExtractGPKG(ctx, pkgPath, destDir, policy)
 	}
+	if policy.RequireSignature {
+		return fmt.Errorf("binpkg: signature required, legacy XPAK cannot provide a signed GPKG Manifest")
+	}
 	return ExtractWithPolicy(ctx, pkgPath, destDir, policy.Extraction)
 }
 
@@ -414,7 +431,7 @@ func ExtractWithPolicy(ctx context.Context, pkgPath string, destDir string, poli
 		reader = io.LimitReader(f, tarStart)
 		reader = bzip2.NewReader(reader)
 	case CompressionXz:
-		return extractWithXz(ctx, pkgPath, destDir, policy)
+		return extractWithXz(ctx, io.LimitReader(f, tarStart), destDir, policy)
 	case CompressionNone:
 		reader = io.LimitReader(f, tarStart)
 	default:
@@ -425,8 +442,10 @@ func ExtractWithPolicy(ctx context.Context, pkgPath string, destDir string, poli
 	return untar(reader, destDir, policy)
 }
 
-func extractWithXz(ctx context.Context, pkgPath, destDir string, policy ExtractionPolicy) error {
-	cmd := exec.CommandContext(ctx, "xz", "-d", "-c", pkgPath)
+func extractWithXz(ctx context.Context, payload io.Reader, destDir string, policy ExtractionPolicy) error {
+	// The XPAK trailer is outside the compressed stream.
+	cmd := exec.CommandContext(ctx, "xz", "-d", "-c")
+	cmd.Stdin = payload
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		return fmt.Errorf("binpkg: could not open xz output: %w", err)
@@ -435,7 +454,12 @@ func extractWithXz(ctx context.Context, pkgPath, destDir string, policy Extracti
 		return fmt.Errorf("binpkg: could not decompress xz-compressed package: %w", err)
 	}
 	extractErr := untar(stdout, destDir, policy)
-	_, drainErr := io.Copy(io.Discard, io.LimitReader(stdout, policy.MaxTotalBytes+1))
+	var drainErr error
+	if extractErr == nil {
+		_, drainErr = io.Copy(io.Discard, io.LimitReader(stdout, policy.MaxTotalBytes+1))
+	}
+	// An early return or exhausted drain budget must not leave xz blocked on a full pipe.
+	_ = stdout.Close()
 	waitErr := cmd.Wait()
 	if extractErr != nil {
 		return extractErr
@@ -1716,7 +1740,7 @@ func downloadFromBinhost(ctx context.Context, httpClient *http.Client, binhostUR
 	}
 	var downloaded []string
 	for _, entry := range selected {
-		path, err := downloadIndexedPackage(ctx, httpClient, binhostURL, destDir, entry)
+		path, err := downloadIndexedPackage(ctx, httpClient, binhostURL, destDir, entry, SignaturePolicy(false, ""))
 		if err != nil {
 			return downloaded, err
 		}
@@ -1746,7 +1770,7 @@ func atomVersionMatches(requested *atom.Atom, candidate *atom.Version) bool {
 	}
 }
 
-func downloadIndexedPackage(ctx context.Context, client *http.Client, binhostURL, destinationRoot string, entry PackageIndexEntry) (string, error) {
+func downloadIndexedPackage(ctx context.Context, client *http.Client, binhostURL, destinationRoot string, entry PackageIndexEntry, policy GPKGPolicy) (string, error) {
 	relative := filepath.FromSlash(entry["PATH"])
 	destination := filepath.Join(destinationRoot, relative)
 	if err := os.MkdirAll(filepath.Dir(destination), 0755); err != nil {
@@ -1765,7 +1789,7 @@ func downloadIndexedPackage(ctx context.Context, client *http.Client, binhostURL
 		return "", fmt.Errorf("binpkg: package %s returned HTTP %d", entry["PATH"], response.StatusCode)
 	}
 	expectedSize, sizeErr := strconv.ParseInt(entry["SIZE"], 10, 64)
-	if sizeErr != nil || expectedSize <= 0 {
+	if sizeErr != nil || expectedSize <= 0 || expectedSize > maxGPKGContainerMember {
 		return "", fmt.Errorf("binpkg: Packages entry for %s has invalid SIZE", entry["PATH"])
 	}
 	if entry["SHA512"] == "" && entry["BLAKE2B"] == "" {
@@ -1784,7 +1808,7 @@ func downloadIndexedPackage(ctx context.Context, client *http.Client, binhostURL
 	}()
 	shaHash := sha512.New()
 	blakeHash, _ := blake2b.New512(nil)
-	written, copyErr := io.Copy(io.MultiWriter(temporary, shaHash, blakeHash), io.LimitReader(response.Body, maxGPKGContainerMember+1))
+	written, copyErr := io.Copy(io.MultiWriter(temporary, shaHash, blakeHash), io.LimitReader(response.Body, expectedSize+1))
 	if copyErr != nil {
 		_ = temporary.Close()
 		return "", copyErr
@@ -1808,14 +1832,15 @@ func downloadIndexedPackage(ctx context.Context, client *http.Client, binhostURL
 	if err := temporary.Close(); err != nil {
 		return "", err
 	}
-	var validateErr error
-	if IsGPKG(entry["PATH"]) {
-		_, validateErr = ReadGPKG(ctx, temporaryPath)
-	} else {
-		_, validateErr = ReadInfo(temporaryPath)
+	info, err := readArchiveInfo(ctx, temporaryPath, IsGPKG(entry["PATH"]), policy)
+	if err != nil {
+		return "", fmt.Errorf("binpkg: downloaded package validation failed: %w", err)
 	}
-	if validateErr != nil {
-		return "", fmt.Errorf("binpkg: downloaded package validation failed: %w", validateErr)
+	if err := validateIndexedArchive(info, entry); err != nil {
+		return "", err
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err
 	}
 	if err := os.Chmod(temporaryPath, 0644); err != nil {
 		return "", err

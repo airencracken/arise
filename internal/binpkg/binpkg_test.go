@@ -2045,3 +2045,58 @@ func TestCleanup_HandlesErrors(t *testing.T) {
 		t.Error("cleanup should attempt close even if it returns error")
 	}
 }
+
+func TestXPAKRevisionAndXZPayloadBoundary(t *testing.T) {
+	if _, err := exec.LookPath("xz"); err != nil {
+		t.Skip("xz unavailable")
+	}
+	var buf bytes.Buffer
+	w := tar.NewWriter(&buf)
+	if err := w.WriteHeader(&tar.Header{Name: "hello", Mode: 0644, Size: 5}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := io.WriteString(w, "hello"); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command("xz", "-c")
+	cmd.Stdin = &buf
+	data, err := cmd.Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	meta := buildXPAKMetadata(map[string]string{"CATEGORY": "app-misc", "PF": "my-tool-1.2-r3", "SLOT": "0", "EAPI": "8"})
+	path := filepath.Join(t.TempDir(), "my-tool-1.2-r3.txz")
+	if err := os.WriteFile(path, append(data, meta...), 0644); err != nil {
+		t.Fatal(err)
+	}
+	info, err := ReadInfo(path)
+	if err != nil || info.Package != "my-tool" || info.Version != "1.2-r3" {
+		t.Errorf("XPAK identity: %+v %v", info, err)
+	}
+	root := t.TempDir()
+	if err := Extract(context.Background(), path, root); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := os.ReadFile(filepath.Join(root, "hello")); err != nil || string(got) != "hello" {
+		t.Fatalf("payload %q %v", got, err)
+	}
+}
+
+func TestXPAKCannotSatisfyRequiredGPKGSignature(t *testing.T) {
+	db, root := createMockVDB(t, t.TempDir())
+	path, err := Create(t.Context(), db, root, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	dest := t.TempDir()
+	err = ExtractWithGPKGPolicy(t.Context(), path, dest, GPKGPolicy{RequireSignature: true, Extraction: DefaultExtractionPolicy})
+	if err == nil || !strings.Contains(err.Error(), "signature") {
+		t.Errorf("signature policy: %v", err)
+	}
+	if files, err := os.ReadDir(dest); err != nil || len(files) > 0 {
+		t.Fatalf("extracted without verified signature: %v %v", files, err)
+	}
+}

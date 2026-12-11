@@ -4,8 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
-	"strings"
 
 	"github.com/airencracken/arise/internal/binpkg"
 	"github.com/airencracken/arise/internal/resolve"
@@ -53,42 +51,25 @@ func loadRemoteBinaryCandidates(ctx context.Context, cfg *resolve.ResolveConfig)
 	return archives, nil
 }
 
-func acquirePlannedBinaries(ctx context.Context, archives map[string]remoteBinaryArchive, actions []resolve.PkgAction, destination string) error {
+func acquirePlannedBinaries(ctx context.Context, archives map[string]remoteBinaryArchive, actions []resolve.PkgAction, destination string, options *resolve.ResumeOptions) error {
 	for _, action := range actions {
-		if action.MergeType != "binary" {
+		if action.MergeType != "binary" || !action.RemoteBinary {
 			continue
 		}
 		remote, exists := archives[action.BinaryPath]
 		if !exists {
-			continue
+			return fmt.Errorf("missing binhost entry for %s", action.BinaryPath)
 		}
-		if _, err := binpkg.ReadInfo(action.BinaryPath); err == nil {
-			continue
-		}
-		path, err := binpkg.AcquireIndexedPackage(ctx, remote.host, destination, remote.entry)
+		info, err := binpkg.PackageInfoFromIndex(remote.entry, destination)
 		if err != nil {
 			return err
 		}
-		info, err := binpkg.ReadInfo(path)
-		if err != nil {
-			return err
-		}
-		if info.Subslot == "" {
-			info.Subslot = info.Slot
-		}
-		advertised, err := binpkg.PackageInfoFromIndex(remote.entry, destination)
-		if err != nil {
-			return err
-		}
-		actualUse, advertisedUse := strings.Fields(info.Use), strings.Fields(advertised.Use)
-		slices.Sort(actualUse)
-		slices.Sort(advertisedUse)
 		if action.Atom == nil || info.CPV() != action.Atom.CPV() || info.Slot != action.Slot ||
-			(action.Subslot != "" && info.Subslot != action.Subslot) || info.Subslot != advertised.Subslot ||
-			info.EAPI != advertised.EAPI || !slices.Equal(actualUse, advertisedUse) ||
-			info.CHOST != advertised.CHOST || info.ABI != advertised.ABI || info.Repository != advertised.Repository ||
-			(advertised.BuildID != "" && info.BuildID != advertised.BuildID) {
-			return fmt.Errorf("acquired archive metadata differs from selected package %s", action.Atom)
+			(action.Subslot != "" && info.Subslot != action.Subslot) || info.Path != action.BinaryPath {
+			return fmt.Errorf("advertised archive differs from selected package %s", action.Atom)
+		}
+		if _, err := binpkg.AcquireIndexedPackage(ctx, remote.host, destination, remote.entry, binpkg.SignaturePolicy(options.RequireSignature, options.TrustedKeyring)); err != nil {
+			return err
 		}
 	}
 	return nil

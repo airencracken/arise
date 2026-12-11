@@ -197,26 +197,10 @@ func InstallBinaryPackage(ctx context.Context, atomStr string, cfg *RebuildConfi
 		info.Version != requested.Version.Raw {
 		return fmt.Errorf("rebuild: binary package identity %s does not match %s", info.CPV(), atomStr)
 	}
-	if err := binpkg.BinaryLifecycleError(info.DefinedPhases); err != nil {
+	if err := checkBinarySelection(info, cfg.SelectedSlot); err != nil {
 		return err
 	}
-	if err := binpkg.BinaryExecutionABIError(info.PhaseEnvABI); err != nil {
-		return err
-	}
-	if cfg.SelectedSlot != "" {
-		selectedSlot := info.Slot
-		if info.Subslot != "" {
-			selectedSlot += "/" + info.Subslot
-		}
-		if selectedSlot != cfg.SelectedSlot && info.Slot != cfg.SelectedSlot {
-			return fmt.Errorf("rebuild: binary package slot %s does not match selected slot %s", selectedSlot, cfg.SelectedSlot)
-		}
-	}
-	gpkgPolicy := binpkg.GPKGPolicy{Extraction: binpkg.DefaultExtractionPolicy}
-	if cfg.BinaryPackageRequireSignature {
-		gpkgPolicy.RequireSignature = true
-		gpkgPolicy.VerifyManifest = binpkg.GPGVManifestVerifier(cfg.BinaryPackageTrustedKeyring)
-	}
+	gpkgPolicy := binpkg.SignaturePolicy(cfg.BinaryPackageRequireSignature, cfg.BinaryPackageTrustedKeyring)
 	var metadataBytes map[string][]byte
 	if binpkg.IsGPKG(cfg.BinaryPackagePath) {
 		pkg, policyErr := binpkg.ReadGPKGWithPolicy(ctx, cfg.BinaryPackagePath, gpkgPolicy)
@@ -331,6 +315,25 @@ func InstallBinaryPackage(ctx context.Context, atomStr string, cfg *RebuildConfi
 	return mergeErr
 }
 
+func checkBinarySelection(info *binpkg.BinPkgInfo, slot string) error {
+	if err := binpkg.BinaryLifecycleError(info.DefinedPhases); err != nil {
+		return err
+	}
+	if err := binpkg.BinaryExecutionABIError(info.PhaseEnvABI); err != nil {
+		return err
+	}
+	if slot != "" {
+		selectedSlot := info.Slot
+		if info.Subslot != "" {
+			selectedSlot += "/" + info.Subslot
+		}
+		if selectedSlot != slot && info.Slot != slot {
+			return fmt.Errorf("rebuild: binary package slot %s does not match selected slot %s", selectedSlot, slot)
+		}
+	}
+	return nil
+}
+
 func PreflightBinaryPackage(atomStr string, cfg *RebuildConfig) error {
 	if cfg == nil || cfg.BinaryPackagePath == "" || !filepath.IsAbs(cfg.BinaryPackagePath) {
 		return fmt.Errorf("rebuild: preflight binary package path must be absolute")
@@ -346,17 +349,14 @@ func PreflightBinaryPackage(atomStr string, cfg *RebuildConfig) error {
 	if err != nil || requested.Version == nil {
 		return fmt.Errorf("rebuild: preflight binary requires an exact atom")
 	}
-	info, err := binpkg.ReadInfo(cfg.BinaryPackagePath)
+	info, err := binpkg.ReadInfoWithPolicy(context.Background(), cfg.BinaryPackagePath, binpkg.SignaturePolicy(cfg.BinaryPackageRequireSignature, cfg.BinaryPackageTrustedKeyring))
 	if err != nil {
 		return err
 	}
 	if info.CPV() != requested.Category+"/"+requested.Package+"-"+requested.Version.Raw {
 		return fmt.Errorf("rebuild: preflight binary identity mismatch")
 	}
-	if err := binpkg.BinaryLifecycleError(info.DefinedPhases); err != nil {
-		return err
-	}
-	if err := binpkg.BinaryExecutionABIError(info.PhaseEnvABI); err != nil {
+	if err := checkBinarySelection(info, cfg.SelectedSlot); err != nil {
 		return err
 	}
 	if cfg.AllowLiveUpgrade || cfg.AllowLiveReplacement {

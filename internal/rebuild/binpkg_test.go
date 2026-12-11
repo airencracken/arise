@@ -3,6 +3,7 @@ package rebuild
 import (
 	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -268,5 +269,66 @@ func TestInstallBinaryPackageRequiredSignatureFailsBeforeMutation(t *testing.T) 
 	}
 	if _, statErr := os.Stat(root); !os.IsNotExist(statErr) {
 		t.Fatalf("ROOT mutated: %v", statErr)
+	}
+}
+
+func TestInstallPortageGeneratedBinary(t *testing.T) {
+	python, err := exec.LookPath("python3")
+	if err != nil {
+		t.Skip("Python unavailable")
+	}
+	if err := exec.Command(python, "-c", "import importlib.util,sys; sys.exit(importlib.util.find_spec('portage') is None)").Run(); err != nil {
+		t.Skip("Portage Python module unavailable")
+	}
+	base := t.TempDir()
+	image := filepath.Join(base, "image")
+	root := filepath.Join(base, "target")
+	for _, dir := range []string{filepath.Join(image, "usr/share"), filepath.Join(base, "etc/portage"), root} {
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(image, "usr/share/my file"), []byte("from portage"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(base, "my-test-1-r2.gpkg.tar")
+	script := `import portage, sys
+from portage.gpkg import gpkg
+s = portage.config(clone=portage.settings)
+s['BINPKG_COMPRESS'] = 'zstd'
+p = gpkg(s, basename='my-test-1-r2', gpkg_file=sys.argv[1], verify_signature=False)
+p.compress(sys.argv[2], {'CATEGORY':b'app-test\n', 'PF':b'my-test-1-r2\n', 'SLOT':b'0/2\n', 'EAPI':b'8\n', 'repository':b'gentoo\n', 'USE':b'foo\n', 'IUSE':b'foo\n', 'RDEPEND':b'app-misc/example\n'})
+`
+	cmd := exec.CommandContext(t.Context(), python, "-c", script, path, image)
+	cmd.Env = append(os.Environ(), "PORTAGE_CONFIGROOT="+base)
+	if data, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("create GPKG: %v %s", err, data)
+	}
+	cfg := &RebuildConfig{BinaryPackagePath: path, RootDir: root, VdbDir: filepath.Join(root, "var/db/pkg"), WorkDirBase: filepath.Join(base, "work"), JournalDir: filepath.Join(base, "journal"), SelectedSlot: "0/2"}
+	const target = "=app-test/my-test-1-r2"
+	cfg.BinaryPackageRequireSignature = true
+	if err := PreflightBinaryPackage(target, cfg); err == nil || !strings.Contains(err.Error(), "signature") {
+		t.Errorf("unsigned preflight: %v", err)
+	}
+	cfg.BinaryPackageRequireSignature = false
+	cfg.SelectedSlot = "0/3"
+	if err := PreflightBinaryPackage(target, cfg); err == nil || !strings.Contains(err.Error(), "slot") {
+		t.Errorf("wrong subslot preflight: %v", err)
+	}
+	cfg.SelectedSlot = "0/2"
+	if err := PreflightBinaryPackage(target, cfg); err != nil {
+		t.Fatal(err)
+	}
+	if err := InstallBinaryPackage(t.Context(), target, cfg); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(filepath.Join(root, "usr/share/my file")); err != nil || string(data) != "from portage" {
+		t.Fatalf("image %s %v", data, err)
+	}
+	for key, want := range map[string]string{"SLOT": "0/2", "USE": "foo", "RDEPEND": "app-misc/example", "repository": "gentoo", "CONTENTS": "obj /usr/share/my file "} {
+		data, err := os.ReadFile(filepath.Join(cfg.VdbDir, "app-test/my-test-1-r2", key))
+		if err != nil || !strings.Contains(string(data), want) {
+			t.Errorf("%s=%q %v", key, data, err)
+		}
 	}
 }

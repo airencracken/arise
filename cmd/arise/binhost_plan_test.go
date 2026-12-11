@@ -34,7 +34,7 @@ func TestRemoteBinaryPlanningProcess(t *testing.T) {
 }
 
 func TestRemoteBinaryPlanningAcquiresOnlyAfterConfirmation(t *testing.T) {
-	for _, mode := range []string{"pretend", "decline", "execute"} {
+	for _, mode := range []string{"pretend", "decline", "execute", "collision"} {
 		t.Run(mode, func(t *testing.T) {
 			root, hostRoot := t.TempDir(), t.TempDir()
 			for _, dir := range []string{"config", "repo", "var/db/pkg"} {
@@ -72,6 +72,16 @@ func TestRemoteBinaryPlanningAcquiresOnlyAfterConfirmation(t *testing.T) {
 					t.Fatal(err)
 				}
 				index.Packages = append(index.Packages, entry)
+				if mode == "collision" && name == "demo" {
+					meta["PF"] = []byte("other-1")
+					old := filepath.Join(root, "packages", filepath.Base(archive))
+					if err := os.MkdirAll(filepath.Dir(old), 0755); err != nil {
+						t.Fatal(err)
+					}
+					if err := binpkg.CreateGPKG(t.Context(), binpkg.GPKGCreateRequest{Path: old, Basename: "other-1", ImageRoot: t.TempDir(), Metadata: meta}); err != nil {
+						t.Fatal(err)
+					}
+				}
 			}
 			close(entries)
 			if err := binpkg.WritePackagesIndex(filepath.Join(hostRoot, "Packages"), index, time.Unix(1, 0)); err != nil {
@@ -104,7 +114,7 @@ func TestRemoteBinaryPlanningAcquiresOnlyAfterConfirmation(t *testing.T) {
 			command := exec.Command(os.Args[0], "-test.run=^TestRemoteBinaryPlanningProcess$")
 			command.Env = append(os.Environ(), "ARISE_REMOTE_BINARY_TEST_ROOT="+root, "ARISE_REMOTE_BINARY_TEST_MODE="+mode, "ROOT="+root)
 			answer := "no\n"
-			if mode == "execute" {
+			if mode == "execute" || mode == "collision" {
 				answer = "yes\n"
 			}
 			command.Stdin = strings.NewReader(answer)
@@ -115,7 +125,7 @@ func TestRemoteBinaryPlanningAcquiresOnlyAfterConfirmation(t *testing.T) {
 			if indexRequests.Load() != 1 {
 				t.Errorf("Packages fetched %d times, want once", indexRequests.Load())
 			}
-			if mode == "execute" {
+			if mode == "execute" || mode == "collision" {
 				if archiveRequests.Load() != 2 {
 					t.Fatalf("acquired %d archives, want dependency and target", archiveRequests.Load())
 				}
