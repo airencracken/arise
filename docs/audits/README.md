@@ -1,5 +1,7 @@
 # Audit evidence
 
+The [frozen world comparison](FROZEN_WORLD_2026-12-11.md) explains the 24 extra reinstalls, damaged dependencies and the retry budget tests.
+
 The [planning audit](PLANNING_2026-12-11.md) covers conflict recovery, binary cache parity and indexed USE queries.
 
 The [transaction error audit](ACTIONABLE_TRANSACTION_ERRORS_2026-11-18.md) records actionable failures from preflight through resume and the comparison with Portage.

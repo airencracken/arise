@@ -14,9 +14,10 @@ Updated 2026-12-11. Keep only open work here. See the
   candidate-profile plans use isolated configuration with reproducible inputs.
   Advertised architecture matches alone do not establish migration safety.
 
-- [ ] **S01 — Expand frozen Portage comparisons.** Add slot rebuild, uninstall,
-  damaged-world, provider conflicts with retained consumers and
-  configuration-diversity cases to the existing matrix.
+- [ ] **S01 — Expand frozen Portage comparisons.** Extend the [frozen tests](docs/audits/FROZEN_WORLD_2026-12-11.md)
+  to retained consumers with alternative providers, malformed world entries
+  and differing profiles. Check damaged VDB recovery against a known-good
+  backup in a disposable root.
   **Done when:** every difference is explained or reduced to a regression,
   using [the comparator](internal/plancompare) and identical frozen inputs.
 

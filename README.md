@@ -121,6 +121,27 @@ See the [raw samples and normalized output hashes](docs/evidence/COMMAND_AUDIT_2
 The audit also caught an incorrect result in the old ebuild lookup. It chose
 Nano 9999 while the current policy and `equery which` selected 9.2.
 
+### Frozen world updates against Portage
+
+In a test with 20 competing backend choices, Arise used exact world pins to
+select all 41 actions with **zero retries**. Portage 3.0.82.2 exhausted a
+budget of 20. With a larger budget it used 40 retries and matched Arise.
+
+| Equivalent pretend plans | Arise | emerge | Speedup |
+|---|---:|---:|---:|
+| Workstation control, 132 actions | 1.382 s | 19.853 s | 14.37× |
+| Twenty backend choices, 41 actions | 46 ms | 1,647 ms | 35.80× |
+
+The workstation control excluded eight damaged installed records and hid
+24 old Arise build markers in a disposable copy. The markers explained
+all 24 additional reinstalls. On the original snapshot, Portage stopped
+on malformed LLVM metadata. Arise planned 155 actions and reported 88
+pre-existing validation issues. No live packages changed.
+
+See the [frozen inputs, live tests and offline replay](docs/audits/FROZEN_WORLD_2026-12-11.md)
+and [timings and hashes](docs/evidence/FROZEN_WORLD_2026-12-11.json).
+The table shows medians from three and five paired warm runs respectively.
+
 ### Resolving conflicts and finding binary builds
 
 With one retry, Arise now solves four regression cases that previously

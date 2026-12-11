@@ -1,6 +1,6 @@
 # Python rescue and binary packages
 
-This guide describes the audit branch after 0.0.64. Keep a copy of the
+This guide describes master after 0.0.64. Keep a copy of the
 installed database, configuration, resume files and journals before repair.
 On 0.0.64 a recovery preview can apply changes. Use the fixed build for
 recovery previews.
@@ -11,6 +11,7 @@ recovery previews.
 |---|---|---|
 | Interrupted install | `arise recover status` | Inspect the affected journal before starting another transaction. |
 | VDB entry without CONTENTS | `arise doctor vdb` | Restore ownership evidence from a matching backup or package. An empty file loses ownership data. |
+| Invalid installed dependency or literal shell variable | `arise doctor vdb` | Inspect the reported package and field. Restore the exact installed metadata from a trusted backup or rebuild. Never evaluate the damaged text. |
 | Python missing or damaged | `arise python-cleaner --check` | Look for missing slots, unusable executables and consumer rebuilds. |
 | Executable present but Python fails to start | `arise python-cleaner --check --probe` | On a trusted system, check startup, standard library imports, version and free-threaded ABI. |
 | Source build unavailable | `arise --pretend --usepkgonly --binpkg-respect-use dev-lang/python:3.14` | Substitute the policy slot and review the selected local binary and dependencies. |

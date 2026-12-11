@@ -1,0 +1,210 @@
+{
+  "date": "2026-12-11",
+  "cpu": "AMD Ryzen 7 PRO 4750U",
+  "go": "1.27.3-X:nodwarf5 linux/amd64",
+  "portage": "3.0.82.2",
+  "arise": "794329d",
+  "comparator": "3689346",
+  "options": [
+    "--pretend",
+    "--update",
+    "--deep",
+    "--newuse",
+    "--complete-graph",
+    "@world"
+  ],
+  "world_sha256": "04f77a90f186f06328fa9adeba1c563e70f9f91f9ab2ead99bf2d66b0d354ac8",
+  "indexed_entries": 37768,
+  "world_controls": {
+    "as_copied": {
+      "arise_verified": true,
+      "portage_resolved": false,
+      "comparison_class": "inconclusive",
+      "arise_count": 155,
+      "emerge_count": 0,
+      "arise_pre_existing": 88,
+      "installed": 1292,
+      "state_sha256": "86cf264014ba7ff2ac523a8f9a6565f50bb60a9900feb4059c7693bc77a76a20",
+      "plan_sha256": "857bd3034d27e88ae111154ff3634984799c4af56f15bb86bf9b8ea17f8c644c",
+      "capture_manifest_sha256": "bf23cab704e5a88f3c87baaeb5ab6d6ff87abc81fc71d48f19b2cfe38c2acd28"
+    },
+    "eight_records_excluded": {
+      "arise_verified": true,
+      "portage_resolved": true,
+      "comparison_class": "valid-divergence",
+      "arise_count": 156,
+      "emerge_count": 132,
+      "arise_pre_existing": 86,
+      "installed": 1284,
+      "state_sha256": "7b8d3ca4455ab3cc0c0051c7251f3bb764d7c8a75547c2ef2f2d7563cd43d937",
+      "plan_sha256": "eb887aa05648670e1a656235fc02c2c53a8a2f6e09561ca6d35d5f31768802e4",
+      "capture_manifest_sha256": "2f40d87de8f95d797014ed230e8cf950e8b374b6cf8a049fd389c66356f56f30",
+      "additional_reinstalls": 24,
+      "dependency_differences": 23
+    },
+    "also_hide_24_phase_markers": {
+      "arise_verified": true,
+      "portage_resolved": true,
+      "comparison_class": "equivalent-valid",
+      "arise_count": 132,
+      "emerge_count": 132,
+      "arise_pre_existing": 86,
+      "installed": 1284,
+      "state_sha256": "38e081e293339a377a819cb347d54f0fe286c7aeb88fbdf08c5bf18dae22ac2a",
+      "plan_sha256": "42a886b7ae82569f48a1f88fa19333aa98e71ea8a8bc29bf2e182abb93ad2c16",
+      "capture_manifest_sha256": "00278f219e93690e7006c41605a05650821e8298a142f6745c86e40a18be3097"
+    }
+  },
+  "invalid_dependency_fields": 17,
+  "timings": {
+    "world_control": {
+      "backtrack_limit": 20,
+      "actions": 132,
+      "arise_ms": [
+        1382,
+        1381,
+        1388
+      ],
+      "emerge_ms": [
+        19853,
+        19840,
+        20081
+      ],
+      "arise_retries": [
+        0,
+        0,
+        0
+      ],
+      "emerge_retries": [
+        1,
+        1,
+        1
+      ],
+      "order": [
+        "AE",
+        "EA",
+        "AE"
+      ],
+      "capture_manifests": [
+        "00278f219e93690e7006c41605a05650821e8298a142f6745c86e40a18be3097",
+        "00278f219e93690e7006c41605a05650821e8298a142f6745c86e40a18be3097",
+        "00278f219e93690e7006c41605a05650821e8298a142f6745c86e40a18be3097"
+      ],
+      "arise_plan_sha256": "42a886b7ae82569f48a1f88fa19333aa98e71ea8a8bc29bf2e182abb93ad2c16",
+      "median_ratio": 14.37
+    },
+    "twenty_choices": {
+      "backtrack_limit": 100,
+      "actions": 41,
+      "arise_ms": [
+        42,
+        51,
+        47,
+        41,
+        46
+      ],
+      "emerge_ms": [
+        1645,
+        1629,
+        1647,
+        1758,
+        1744
+      ],
+      "arise_retries": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "emerge_retries": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "order": [
+        "AE",
+        "EA",
+        "AE",
+        "EA",
+        "AE"
+      ],
+      "capture_manifests": [
+        "9766e7d72c82c38d254e1333c5eeb567193058950b88a789adf885a0bee98021",
+        "9766e7d72c82c38d254e1333c5eeb567193058950b88a789adf885a0bee98021",
+        "9766e7d72c82c38d254e1333c5eeb567193058950b88a789adf885a0bee98021",
+        "9766e7d72c82c38d254e1333c5eeb567193058950b88a789adf885a0bee98021",
+        "9766e7d72c82c38d254e1333c5eeb567193058950b88a789adf885a0bee98021"
+      ],
+      "arise_plan_sha256": "9cc4c4f1181e6edecdf29250dc712555d6e9fa1866395e9e10366615dbf93826",
+      "median_ratio": 35.8
+    }
+  },
+  "resolver_benchmark": {
+    "name": "BenchmarkPinnedWorld",
+    "iterations_per_sample": 10,
+    "order": "ABBAABBAAB",
+    "before": {
+      "ns/op": [
+        34296740,
+        34357607,
+        33181271,
+        32479355,
+        32963574
+      ],
+      "retries/op": [
+        20,
+        20,
+        20,
+        20,
+        20
+      ],
+      "B/op": [
+        12400169,
+        12399689,
+        12400404,
+        12400741,
+        12399546
+      ],
+      "allocs/op": [
+        151396,
+        151393,
+        151392,
+        151399,
+        151391
+      ]
+    },
+    "after": {
+      "ns/op": [
+        2936522,
+        2843618,
+        2924949,
+        3278097,
+        2577270
+      ],
+      "retries/op": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "B/op": [
+        880120,
+        879548,
+        880091,
+        879921,
+        879229
+      ],
+      "allocs/op": [
+        13654,
+        13654,
+        13654,
+        13653,
+        13651
+      ]
+    }
+  }
+}
