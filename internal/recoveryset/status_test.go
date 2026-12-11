@@ -2,6 +2,7 @@ package recoveryset
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -247,5 +248,40 @@ func TestVerifyAfterRebootRequiresPendingStateAndDifferentBoot(t *testing.T) {
 	}
 	if err := MarkStatus(path, StatusVerified, ""); err == nil {
 		t.Fatal("MarkStatus() bypassed reboot verification")
+	}
+}
+
+func TestRestoringAnOlderSetRequiresAnotherBoot(t *testing.T) {
+	base := t.TempDir()
+	root := filepath.Join(base, "source")
+	entry := createInstalledFixture(t, base, root, "app-misc", "demo", "1", "usr/bin/demo")
+	path, err := Publish(t.Context(), validRequest(base, root, []Package{{VDBEntryPath: entry}}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	status, err := ReadStatus(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	current := status.CaptureBootID
+	status.CaptureBootID = "earlier-boot"
+	data, err := json.Marshal(status)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(path, "status.json"), data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := MarkStatus(path, StatusPendingVerification, ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckAfterReboot(path, current); err == nil {
+		t.Error("preview allowed same-boot verification")
+	}
+	if err := VerifyAfterReboot(path, current); err == nil {
+		t.Fatal("verified on restore boot")
+	}
+	if err := VerifyAfterReboot(path, "subsequent-boot"); err != nil {
+		t.Fatal(err)
 	}
 }

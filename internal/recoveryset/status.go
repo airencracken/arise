@@ -32,6 +32,7 @@ type Status struct {
 	UpdatedAt      time.Time  `json:"updated_at"`
 	FailureReason  string     `json:"failure_reason,omitempty"`
 	CaptureBootID  string     `json:"capture_boot_id,omitempty"`
+	PendingBootID  string     `json:"pending_boot_id,omitempty"`
 	VerifiedBootID string     `json:"verified_boot_id,omitempty"`
 }
 
@@ -45,15 +46,7 @@ func MarkStatus(setPath string, status StatusName, failureReason string) error {
 	if status == StatusVerified {
 		return fmt.Errorf("recovery set: verified status requires post-reboot verification")
 	}
-	return markStatus(setPath, status, failureReason, "", "")
-}
-
-func markStatus(setPath string, status StatusName, failureReason, captureBootID, verifiedBootID string) error {
 	if err := validateStatusName(status); err != nil {
-		return err
-	}
-	manifest, err := Read(setPath)
-	if err != nil {
 		return err
 	}
 	if status == StatusFailed && failureReason == "" {
@@ -67,14 +60,21 @@ func markStatus(setPath string, status StatusName, failureReason, captureBootID,
 		return err
 	}
 	defer lock.close()
-	record := Status{
-		Schema: StatusSchema, SetID: manifest.SetID, Status: status,
-		UpdatedAt: time.Now().UTC(), FailureReason: failureReason,
-		CaptureBootID: captureBootID, VerifiedBootID: verifiedBootID,
+	current, err := ReadStatus(setPath)
+	if err != nil {
+		return err
 	}
-	if current, readErr := readStatusFile(setPath); readErr == nil && record.CaptureBootID == "" {
-		record.CaptureBootID = current.CaptureBootID
+	record := Status{Schema: StatusSchema, SetID: current.SetID, Status: status, UpdatedAt: time.Now().UTC(), FailureReason: failureReason, CaptureBootID: current.CaptureBootID}
+	if status == StatusPendingVerification {
+		record.PendingBootID, err = CurrentBootID()
+		if err != nil {
+			return err
+		}
 	}
+	return writeStatusLocked(setPath, record)
+}
+
+func writeStatusLocked(setPath string, record Status) error {
 	encoded, err := json.Marshal(record)
 	if err != nil {
 		return fmt.Errorf("recovery set: encode status: %w", err)
@@ -134,6 +134,13 @@ func CheckAfterReboot(setPath, currentBootID string) error {
 }
 
 func verifyAfterReboot(setPath, currentBootID string, apply bool) error {
+	if apply {
+		lock, err := acquireStoreLock(filepath.Dir(filepath.Dir(filepath.Clean(setPath))))
+		if err != nil {
+			return err
+		}
+		defer lock.close()
+	}
 	status, err := ReadStatus(setPath)
 	if err != nil {
 		return err
@@ -145,28 +152,27 @@ func verifyAfterReboot(setPath, currentBootID string, apply bool) error {
 		return fmt.Errorf("recovery set: capture boot ID is unavailable")
 	}
 	currentBootID = string(bytes.TrimSpace([]byte(currentBootID)))
-	if currentBootID == "" || currentBootID == status.CaptureBootID {
+	if currentBootID == "" || currentBootID == status.CaptureBootID || currentBootID == status.PendingBootID {
 		return fmt.Errorf("recovery set: verification requires a successful subsequent boot")
 	}
 	if !apply {
 		return nil
 	}
-	return markStatus(setPath, StatusVerified, "", status.CaptureBootID, currentBootID)
-}
-
-func readStatusFile(setPath string) (*Status, error) {
-	data, err := os.ReadFile(filepath.Join(setPath, "status.json"))
-	if err != nil {
-		return nil, err
-	}
-	var status Status
-	if err := json.Unmarshal(data, &status); err != nil {
-		return nil, err
-	}
-	return &status, nil
+	status.Status = StatusVerified
+	status.VerifiedBootID = currentBootID
+	status.UpdatedAt = time.Now().UTC()
+	return writeStatusLocked(setPath, *status)
 }
 
 func ReadStatus(setPath string) (*Status, error) {
+	manifest, err := Read(setPath)
+	if err != nil {
+		return nil, err
+	}
+	return readStatusForManifest(setPath, manifest)
+}
+
+func readStatusForManifest(setPath string, manifest *Manifest) (*Status, error) {
 	data, err := os.ReadFile(filepath.Join(setPath, "status.json"))
 	if err != nil {
 		return nil, fmt.Errorf("recovery set: read status: %w", err)
@@ -193,16 +199,15 @@ func ReadStatus(setPath string) (*Status, error) {
 	if status.Status != StatusFailed && status.FailureReason != "" {
 		return nil, fmt.Errorf("recovery set: non-failed status has a failure reason")
 	}
+	if status.PendingBootID != "" && status.Status != StatusVerified && status.Status != StatusPendingVerification {
+		return nil, fmt.Errorf("recovery set: unexpected pending verification boot evidence")
+	}
 	if status.Status == StatusVerified {
-		if status.CaptureBootID == "" || status.VerifiedBootID == "" || status.CaptureBootID == status.VerifiedBootID {
+		if status.CaptureBootID == "" || status.VerifiedBootID == "" || status.CaptureBootID == status.VerifiedBootID || status.PendingBootID == status.VerifiedBootID {
 			return nil, fmt.Errorf("recovery set: verified status lacks subsequent-boot evidence")
 		}
 	} else if status.VerifiedBootID != "" {
 		return nil, fmt.Errorf("recovery set: non-verified status has verification boot evidence")
-	}
-	manifest, err := Read(setPath)
-	if err != nil {
-		return nil, err
 	}
 	if status.SetID != manifest.SetID {
 		return nil, fmt.Errorf("recovery set: status set ID mismatch")

@@ -281,3 +281,51 @@ func TestRestoreRejectsApprovalWhenThereIsNoDrift(t *testing.T) {
 		t.Fatalf("Restore() unnecessary approval error = %v", err)
 	}
 }
+
+func TestRestorePreflightsEntireSetBeforeFirstMutation(t *testing.T) {
+	base := t.TempDir()
+	source := filepath.Join(base, "source")
+	first := createInstalledFixture(t, base, source, "sys-devel", "first", "1", "usr/bin/first")
+	second := createInstalledFixture(t, base, source, "app-misc", "second", "1", "usr/bin/second")
+	capture := validRequest(base, source, []Package{{VDBEntryPath: first}, {VDBEntryPath: second}})
+	path, err := Publish(t.Context(), capture)
+	if err != nil {
+		t.Fatal(err)
+	}
+	merges := 0
+	request := RestoreRequest{SetPath: path, RootDir: filepath.Join(base, "target"), VDBDir: filepath.Join(base, "target-vdb"), JournalDir: filepath.Join(base, "journal"),
+		CurrentConfiguration: capture.ConfigurationFingerprint, CurrentRepository: capture.RepositoryFingerprint,
+		Merge: func(context.Context, string, merge.MergeConfig) error { merges++; return nil }}
+	for _, version := range []string{"2", "3"} {
+		entry := filepath.Join(request.VDBDir, "sys-devel", "first-"+version)
+		if err := os.MkdirAll(entry, 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(entry, "SLOT"), []byte("0"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := InspectRestore(request); err == nil {
+		t.Error("preview accepted ambiguous last replacement")
+	}
+	if err := Restore(t.Context(), request); err == nil {
+		t.Error("applied ambiguous restore")
+	}
+	if status, err := ReadStatus(path); err != nil || status.Status != StatusActive || merges != 0 {
+		t.Fatalf("merges=%d status=%+v err=%v", merges, status, err)
+	}
+}
+
+func TestRestoreRejectsFallbackOccupiedByAnotherSlot(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "cat/pkg-1")
+	if err := os.MkdirAll(path, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(path, "SLOT"), []byte("1"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := restoreReplacement(root, "cat", "pkg", "0", path); err == nil {
+		t.Fatal("accepted different slot at target path")
+	}
+}

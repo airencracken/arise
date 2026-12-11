@@ -49,7 +49,7 @@ func InspectRestore(request RestoreRequest) (*RestorePlan, error) {
 	if err != nil {
 		return nil, err
 	}
-	_, err = ReadStatus(request.SetPath)
+	_, err = readStatusForManifest(request.SetPath, manifest)
 	if err != nil {
 		return nil, err
 	}
@@ -71,6 +71,11 @@ func InspectRestore(request RestoreRequest) (*RestorePlan, error) {
 	if len(plan.Drift) > 0 {
 		plan.DriftApprovalSHA256, err = restoreApprovalSHA256(*plan)
 		if err != nil {
+			return nil, err
+		}
+	}
+	if request.VDBDir != "" {
+		if err := checkRestoreSlots(request.VDBDir, artifacts); err != nil {
 			return nil, err
 		}
 	}
@@ -101,14 +106,22 @@ func Restore(ctx context.Context, request RestoreRequest) error {
 	if err := os.MkdirAll(workDir, 0755); err != nil {
 		return fmt.Errorf("recovery set: create restore work directory: %w", err)
 	}
-	if err := MarkStatus(request.SetPath, StatusPendingRollback, ""); err != nil {
-		return err
-	}
 	lock, err := oplock.TryAcquireVDB(request.VDBDir)
 	if err != nil {
 		return fmt.Errorf("recovery set: acquire restore VDB lock: %w", err)
 	}
 	defer lock.Release()
+	// The preview may be stale. Check every replacement under the VDB lock
+	// before recording a rollback or merging the first artifact.
+	if err := checkRestoreSlots(request.VDBDir, plan.Artifacts); err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if err := MarkStatus(request.SetPath, StatusPendingRollback, ""); err != nil {
+		return err
+	}
 	mergePackage := request.Merge
 	if mergePackage == nil {
 		mergePackage = merge.Merge
@@ -165,6 +178,19 @@ func Restore(ctx context.Context, request RestoreRequest) error {
 	return nil
 }
 
+func checkRestoreSlots(vdbDir string, artifacts []Artifact) error {
+	for _, artifact := range artifacts {
+		parsed, err := atom.Parse("=" + artifact.CPV)
+		if err != nil || parsed.Version == nil || artifact.Slot == "" {
+			return fmt.Errorf("recovery set: invalid restore identity %s", artifact.CPV)
+		}
+		if _, err := restoreReplacement(vdbDir, parsed.Category, parsed.Package, artifact.Slot, filepath.Join(vdbDir, artifact.CPV)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // Recovery can replace a newer version, or replay an already restored package.
 // Select by installed slot, preserving every parallel slot and refusing an
 // ambiguous database rather than choosing an arbitrary owner.
@@ -192,6 +218,9 @@ func restoreReplacement(vdbDir, category, packageName, slot, fallback string) (s
 			return "", fmt.Errorf("recovery set: read installed slot %s: %w", path, err)
 		}
 		if strings.SplitN(strings.TrimSpace(string(installedSlot)), "/", 2)[0] != strings.SplitN(slot, "/", 2)[0] {
+			if path == fallback {
+				return "", fmt.Errorf("recovery set: target %s belongs to another slot", path)
+			}
 			continue
 		}
 		if replacement != "" {

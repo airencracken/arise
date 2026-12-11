@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -96,7 +95,7 @@ func runRecover(args []string) {
 			}
 			return
 		}
-		if err := recoveryset.Restore(context.Background(), request); err != nil {
+		if err := recoveryset.Restore(commandContext, request); err != nil {
 			fmt.Fprintf(os.Stderr, "recover: restore set: %v\n", err)
 			os.Exit(1)
 		}
