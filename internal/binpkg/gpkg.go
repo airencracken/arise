@@ -249,17 +249,13 @@ func readVerifiedGPKG(ctx context.Context, path string, policy GPKGPolicy, captu
 	if metadataName == "" || imageName == "" {
 		return nil, image, fmt.Errorf("binpkg: GPKG is missing its metadata or image archive")
 	}
-	metadataReader, closeReader, err := decodeGPKGReader(ctx, &metadataBlob, metadataCodec)
+	metadataReader, closeReader, err := decodeArchiveReader(ctx, &metadataBlob, metadataCodec)
 	if err != nil {
 		return nil, image, err
 	}
 	metadata, metadataErr := readGPKGMetadata(metadataReader)
-	closeErr := closeReader()
-	if metadataErr != nil {
-		return nil, image, metadataErr
-	}
-	if closeErr != nil {
-		return nil, image, closeErr
+	if err := finishArchive(metadataReader, closeReader, metadataErr); err != nil {
+		return nil, image, err
 	}
 	return &GPKG{
 		Path: path, Prefix: prefix, Metadata: metadata,
@@ -276,16 +272,12 @@ func ExtractGPKG(ctx context.Context, path, destination string, policy GPKGPolic
 	if _, err := file.Seek(0, io.SeekStart); err != nil {
 		return err
 	}
-	reader, closeReader, err := decodeGPKGReader(ctx, file, pkg.ImageCodec)
+	reader, closeReader, err := decodeArchiveReader(ctx, file, pkg.ImageCodec)
 	if err != nil {
 		return err
 	}
 	extractErr := untarPrefixed(reader, destination, policy.Extraction, "image")
-	closeErr := closeReader()
-	if extractErr != nil {
-		return extractErr
-	}
-	return closeErr
+	return finishArchive(reader, closeReader, extractErr)
 }
 
 func inspectGPKG(ctx context.Context, source io.Reader, policy GPKGPolicy, captureMember func(*tar.Header) (io.Writer, error)) ([]gpkgMember, string, map[string]gpkgManifestRecord, bool, error) {
@@ -487,7 +479,7 @@ func parseGPKGInnerName(name string) (string, string, bool) {
 	return "", "", false
 }
 
-func decodeGPKGReader(ctx context.Context, source io.Reader, codec string) (io.Reader, func() error, error) {
+func decodeArchiveReader(ctx context.Context, source io.Reader, codec string) (io.Reader, func() error, error) {
 	switch codec {
 	case "":
 		return source, func() error { return nil }, nil
@@ -520,7 +512,11 @@ func decodeGPKGReader(ctx context.Context, source io.Reader, codec string) (io.R
 		if err := command.Start(); err != nil {
 			return nil, nil, err
 		}
-		return output, command.Wait, nil
+		return output, func() error {
+			// A rejected archive may have left the child blocked writing output.
+			_ = output.Close()
+			return command.Wait()
+		}, nil
 	default:
 		return nil, nil, fmt.Errorf("binpkg: unsupported GPKG compression %q", codec)
 	}
@@ -564,52 +560,58 @@ func readGPKGMetadata(reader io.Reader) (map[string][]byte, error) {
 	return metadata, nil
 }
 
-func untarPrefixed(reader io.Reader, destination string, policy ExtractionPolicy, prefix string) error {
-	pipeReader, pipeWriter := io.Pipe()
-	go func() {
-		tw := tar.NewWriter(pipeWriter)
-		tr := tar.NewReader(reader)
-		for {
-			hdr, err := tr.Next()
-			if err == io.EOF {
-				err = tw.Close()
-				_ = pipeWriter.CloseWithError(err)
-				return
-			}
-			if err != nil {
-				_ = pipeWriter.CloseWithError(err)
-				return
-			}
-			expected := prefix + "/"
-			if strings.TrimSuffix(hdr.Name, "/") == prefix {
-				continue
-			}
-			if !strings.HasPrefix(hdr.Name, expected) {
-				_ = pipeWriter.CloseWithError(fmt.Errorf("binpkg: GPKG image path %q lacks image prefix", hdr.Name))
-				return
-			}
-			copyHeader := *hdr
-			copyHeader.Name = strings.TrimPrefix(hdr.Name, expected)
-			if copyHeader.Typeflag == tar.TypeLink {
-				if !strings.HasPrefix(copyHeader.Linkname, expected) {
-					_ = pipeWriter.CloseWithError(fmt.Errorf("binpkg: GPKG hardlink %q escapes image prefix", hdr.Name))
-					return
-				}
-				copyHeader.Linkname = strings.TrimPrefix(copyHeader.Linkname, expected)
-			}
-			if err := tw.WriteHeader(&copyHeader); err != nil {
-				_ = pipeWriter.CloseWithError(err)
-				return
-			}
-			if _, err := io.Copy(tw, tr); err != nil {
-				_ = pipeWriter.CloseWithError(err)
-				return
-			}
+// Tar EOF can precede a codec checksum, a truncated trailer, or an external
+// decoder failure. Accept bounded zero padding and finish the stream before
+// treating extraction as successful. Abort promptly on any extraction error.
+func finishArchive(reader io.Reader, closeReader func() error, archiveErr error) error {
+	if archiveErr == nil {
+		archiveErr = checkArchivePadding(reader)
+	}
+	closeErr := closeReader()
+	if archiveErr != nil {
+		return archiveErr
+	}
+	return closeErr
+}
+
+func checkArchivePadding(reader io.Reader) error {
+	const maxPadding = 1 << 20
+	var buf [8192]byte
+	for total := 0; total <= maxPadding; {
+		n, err := reader.Read(buf[:])
+		total += n
+		if total > maxPadding || len(bytes.Trim(buf[:n], "\x00")) != 0 {
+			return fmt.Errorf("binpkg: invalid trailing data after tar archive")
 		}
-	}()
-	err := untar(pipeReader, destination, policy)
-	_ = pipeReader.CloseWithError(err)
-	return err
+		if err == io.EOF {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("binpkg: finish compressed archive: %w", err)
+		}
+		if n == 0 {
+			return io.ErrNoProgress
+		}
+	}
+	return nil
+}
+
+// Rewrite only the names. Preserve the original header and stream the file
+// directly into the regular extractor without repacking a second tar.
+func stripImagePrefix(hdr *tar.Header, prefix string) error {
+	name, ok := strings.CutPrefix(hdr.Name, prefix)
+	if !ok {
+		return fmt.Errorf("binpkg: GPKG image path %q lacks image prefix", hdr.Name)
+	}
+	hdr.Name = name
+	if hdr.Typeflag == tar.TypeLink {
+		target, ok := strings.CutPrefix(hdr.Linkname, prefix)
+		if !ok {
+			return fmt.Errorf("binpkg: GPKG hardlink %q escapes image prefix", hdr.Name)
+		}
+		hdr.Linkname = target
+	}
+	return nil
 }
 
 func CreateGPKG(ctx context.Context, request GPKGCreateRequest) error {

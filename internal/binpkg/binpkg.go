@@ -4,7 +4,6 @@ import (
 	"archive/tar"
 	"bufio"
 	"bytes"
-	"compress/bzip2"
 	"context"
 	"crypto/sha256"
 	"crypto/sha512"
@@ -399,7 +398,6 @@ func ExtractWithPolicy(ctx context.Context, pkgPath string, destDir string, poli
 	if IsGPKG(pkgPath) {
 		return ExtractGPKG(ctx, pkgPath, destDir, GPKGPolicy{Extraction: policy})
 	}
-	comp := detectCompression(pkgPath)
 
 	f, err := os.Open(pkgPath)
 	if err != nil {
@@ -424,53 +422,43 @@ func ExtractWithPolicy(ctx context.Context, pkgPath string, destDir string, poli
 		return fmt.Errorf("binpkg: could not position read cursor in package file: %w", err)
 	}
 
-	var reader io.Reader
-
-	switch comp {
-	case CompressionBzip2:
-		reader = io.LimitReader(f, tarStart)
-		reader = bzip2.NewReader(reader)
-	case CompressionXz:
-		return extractWithXz(ctx, io.LimitReader(f, tarStart), destDir, policy)
-	case CompressionNone:
-		reader = io.LimitReader(f, tarStart)
-	default:
-		reader = io.LimitReader(f, tarStart)
-		reader = bzip2.NewReader(reader)
+	// XPAK has no codec field. Inspect the payload, excluding its metadata
+	// trailer, since the same .tbz2 suffix is used for multiple formats.
+	payload := bufio.NewReader(io.LimitReader(f, tarStart))
+	header, peekErr := payload.Peek(512)
+	if peekErr != nil && peekErr != io.EOF {
+		return peekErr
 	}
-
-	return untar(reader, destDir, policy)
+	codec := payloadCodec(header, pkgPath)
+	reader, closeReader, err := decodeArchiveReader(ctx, payload, codec)
+	if err != nil {
+		return err
+	}
+	return finishArchive(reader, closeReader, untar(reader, destDir, policy))
 }
 
-func extractWithXz(ctx context.Context, payload io.Reader, destDir string, policy ExtractionPolicy) error {
-	// The XPAK trailer is outside the compressed stream.
-	cmd := exec.CommandContext(ctx, "xz", "-d", "-c")
-	cmd.Stdin = payload
-	stdout, err := cmd.StdoutPipe()
-	if err != nil {
-		return fmt.Errorf("binpkg: could not open xz output: %w", err)
+func payloadCodec(header []byte, path string) string {
+	for _, signature := range []struct{ magic, codec string }{
+		{"BZh", "bzip2"}, {"\x1f\x8b", "gzip"}, {"\xfd7zXZ\x00", "xz"},
+		{"\x28\xb5\x2f\xfd", "zstd"}, {"\x04\x22\x4d\x18", "lz4"},
+		{"\x02\x21\x4c\x18", "lz4"}, {"LZIP", "lzip"}, {"\x89LZO\x00\r\n\x1a\n", "lzop"},
+	} {
+		if bytes.HasPrefix(header, []byte(signature.magic)) {
+			return signature.codec
+		}
 	}
-	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("binpkg: could not decompress xz-compressed package: %w", err)
+	if len(header) == 512 && (string(header[257:262]) == "ustar" || bytes.Equal(header, make([]byte, 512))) {
+		return ""
 	}
-	extractErr := untar(stdout, destDir, policy)
-	var drainErr error
-	if extractErr == nil {
-		_, drainErr = io.Copy(io.Discard, io.LimitReader(stdout, policy.MaxTotalBytes+1))
+	// Retain the legacy suffix fallback for archives without a known magic.
+	switch detectCompression(path) {
+	case CompressionNone:
+		return ""
+	case CompressionXz:
+		return "xz"
+	default:
+		return "bzip2"
 	}
-	// An early return or exhausted drain budget must not leave xz blocked on a full pipe.
-	_ = stdout.Close()
-	waitErr := cmd.Wait()
-	if extractErr != nil {
-		return extractErr
-	}
-	if drainErr != nil {
-		return fmt.Errorf("binpkg: could not drain xz output: %w", drainErr)
-	}
-	if waitErr != nil {
-		return fmt.Errorf("binpkg: could not decompress xz-compressed package: %w", waitErr)
-	}
-	return nil
 }
 
 func findXPAKStart(f *os.File, size int64) (int64, error) {
@@ -524,7 +512,12 @@ func findXPAKStart(f *os.File, size int64) (int64, error) {
 }
 
 func untar(r io.Reader, destDir string, policy ExtractionPolicy) error {
+	return untarPrefixed(r, destDir, policy, "")
+}
+
+func untarPrefixed(r io.Reader, destDir string, policy ExtractionPolicy, prefix string) error {
 	tr := tar.NewReader(r)
+	copyBuffer := make([]byte, 32<<10)
 	seen := make(map[string]struct{})
 	entries := 0
 	var totalBytes int64
@@ -540,6 +533,14 @@ func untar(r io.Reader, destDir string, policy ExtractionPolicy) error {
 		}
 		if err != nil {
 			return fmt.Errorf("binpkg: could not read an entry from the package archive: %w", err)
+		}
+		if prefix != "" {
+			if hdr.Typeflag == tar.TypeDir && strings.TrimSuffix(hdr.Name, "/") == prefix {
+				continue
+			}
+			if err := stripImagePrefix(hdr, prefix+"/"); err != nil {
+				return err
+			}
 		}
 		entries++
 		if entries > policy.MaxEntries {
@@ -594,7 +595,7 @@ func untar(r io.Reader, destDir string, policy ExtractionPolicy) error {
 			if err != nil {
 				return fmt.Errorf("binpkg: could not create file %s while extracting: %w", target, err)
 			}
-			if err := copyArchiveFile(f, tr, hdr); err != nil {
+			if err := copyArchiveFile(f, tr, hdr, copyBuffer); err != nil {
 				if cerr := f.Close(); cerr != nil { /* cleanup on error */
 				}
 				return fmt.Errorf("binpkg: failed writing extracted file %s: %w", target, err)
@@ -647,10 +648,11 @@ func untar(r io.Reader, destDir string, policy ExtractionPolicy) error {
 	return nil
 }
 
-func copyArchiveFile(file *os.File, reader io.Reader, hdr *tar.Header) error {
+func copyArchiveFile(file *os.File, reader io.Reader, hdr *tar.Header, buffer []byte) error {
 	encoded := hdr.PAXRecords[sparsePAXKey]
 	if encoded == "" {
-		_, err := io.Copy(file, reader)
+		// Hide File.ReadFrom so io.CopyBuffer uses the archive's shared buffer.
+		_, err := io.CopyBuffer(struct{ io.Writer }{file}, reader, buffer)
 		return err
 	}
 	var extents []SparseExtent

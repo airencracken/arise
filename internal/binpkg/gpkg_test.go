@@ -37,7 +37,7 @@ func TestGPKGCreateReadExtractRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if pkg.Prefix != "fixture-1" || pkg.Signed || string(pkg.Metadata["CATEGORY"]) != "app-test\n" {
+	if pkg.ImageCodec != "zstd" || pkg.Prefix != "fixture-1" || pkg.Signed || string(pkg.Metadata["CATEGORY"]) != "app-test\n" {
 		t.Fatalf("GPKG = %+v", pkg)
 	}
 	info, err := ReadInfo(path)

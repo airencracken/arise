@@ -273,6 +273,19 @@ func TestInstallBinaryPackageRequiredSignatureFailsBeforeMutation(t *testing.T) 
 }
 
 func TestInstallPortageGeneratedBinary(t *testing.T) {
+	for _, codec := range []string{"zstd", "gzip", "bzip2", "xz", "lz4", "lzip", "lzop", "none"} {
+		t.Run(codec, func(t *testing.T) {
+			if codec != "none" {
+				if _, err := exec.LookPath(codec); err != nil {
+					t.Skipf("missing compressor %s", codec)
+				}
+			}
+			installPortageGeneratedBinary(t, codec)
+		})
+	}
+}
+
+func installPortageGeneratedBinary(t *testing.T, codec string) {
 	python, err := exec.LookPath("python3")
 	if err != nil {
 		t.Skip("Python unavailable")
@@ -295,14 +308,23 @@ func TestInstallPortageGeneratedBinary(t *testing.T) {
 	script := `import portage, sys
 from portage.gpkg import gpkg
 s = portage.config(clone=portage.settings)
-s['BINPKG_COMPRESS'] = 'zstd'
+s['BINPKG_COMPRESS'] = sys.argv[3]
+s['MAKEOPTS'] = '-j1'
+s['PORTAGE_BZIP2_COMMAND'] = 'bzip2'
 p = gpkg(s, basename='my-test-1-r2', gpkg_file=sys.argv[1], verify_signature=False)
 p.compress(sys.argv[2], {'CATEGORY':b'app-test\n', 'PF':b'my-test-1-r2\n', 'SLOT':b'0/2\n', 'EAPI':b'8\n', 'repository':b'gentoo\n', 'USE':b'foo\n', 'IUSE':b'foo\n', 'RDEPEND':b'app-misc/example\n'})
 `
-	cmd := exec.CommandContext(t.Context(), python, "-c", script, path, image)
+	cmd := exec.CommandContext(t.Context(), python, "-c", script, path, image, codec)
 	cmd.Env = append(os.Environ(), "PORTAGE_CONFIGROOT="+base)
 	if data, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("create GPKG: %v %s", err, data)
+	}
+	pkg, err := binpkg.ReadGPKG(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pkg.ImageCodec != codec && !(codec == "none" && pkg.ImageCodec == "") {
+		t.Fatalf("Portage produced %q for %q", pkg.ImageCodec, codec)
 	}
 	cfg := &RebuildConfig{BinaryPackagePath: path, RootDir: root, VdbDir: filepath.Join(root, "var/db/pkg"), WorkDirBase: filepath.Join(base, "work"), JournalDir: filepath.Join(base, "journal"), SelectedSlot: "0/2"}
 	const target = "=app-test/my-test-1-r2"
