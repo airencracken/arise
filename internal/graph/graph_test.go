@@ -1106,3 +1106,38 @@ func TestGraph_Adversarial_SelfReferentialDep(t *testing.T) {
 		t.Error("self-referential dep should be in edge list (even if it's the same package)")
 	}
 }
+
+func TestMissingDependencyCannotBecomeAvailableVersion(t *testing.T) {
+	db := openTestDB(t)
+	ingestEntries(t, db, []*metadata.PackageMetadata{makeMeta("cat", "consumer", "1", ">=cat/absent-2", "", "")})
+	nodes, err := LoadResolverNodes(db, t.TempDir(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := nodes.ToResolveGraph()
+	if absent := g.Packages["cat/absent"]; absent == nil || absent.GetBestVersion() != nil {
+		t.Fatalf("dependency constraint became a repository candidate: %+v", absent)
+	}
+}
+
+func TestInstallNodesResolveSelectedVersionDependencies(t *testing.T) {
+	db := openTestDB(t)
+	ingestEntries(t, db, []*metadata.PackageMetadata{
+		makeMeta("cat", "consumer", "2", ">=cat/absent-2", "", ""),
+		makeMeta("cat", "consumer", "1", "", "cat/library", ""),
+		makeMeta("cat", "library", "1", "", "", ""),
+	})
+	nodes, err := LoadInstallNodes(db, t.TempDir(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := nodes.ToResolveGraph()
+	result, err := resolve.Resolve(g, []string{"=cat/consumer-1"}, resolve.DefaultResolveConfig())
+	if err != nil || len(result.Install) != 2 || result.Install[0].Atom.CP() != "cat/library" || result.Install[1].Atom.CP() != "cat/consumer" || !result.Verified {
+		t.Fatalf("expected verified library then consumer: %+v, %v", result, err)
+	}
+	result, err = resolve.Resolve(g, []string{"=cat/consumer-2"}, resolve.DefaultResolveConfig())
+	if err == nil && len(result.Conflicts) == 0 {
+		t.Fatalf("accepted unavailable dependency: %+v", result)
+	}
+}

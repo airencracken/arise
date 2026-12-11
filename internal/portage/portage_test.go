@@ -701,6 +701,9 @@ func TestPackageAtomMatchesCachePreservesRepeatedAndConcurrentResults(t *testing
 		want                  bool
 	}{
 		{"app-editors/vim", "app-editors/vim-9.1", "0", "gentoo", true},
+		{">=app-editors/vim-9", "app-editors/vim-9.1", "0", "gentoo", true},
+		{"=app-editors/vim-9*", "dev-util/vim-9.1", "0", "gentoo", false},
+		{"*/*", "dev-util/vim-9.1", "0", "gentoo", true},
 		{">=app-editors/vim-9", "app-editors/vim-8.2", "0", "gentoo", false},
 		{"app-editors/vim::local", "app-editors/vim-9.1", "0", "gentoo", false},
 		{"not an atom", "app-editors/vim-9.1", "0", "gentoo", false},

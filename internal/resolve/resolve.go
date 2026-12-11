@@ -505,14 +505,7 @@ func (g *DepGraph) AddVersionFromRepository(cp, version, slot, subslot string, i
 		}
 		return existing
 	}
-	v, err := atom.Parse(cp + "-" + version)
-	if err != nil {
-		v, _ = atom.Parse(cp)
-	}
-	var ver *atom.Version
-	if v != nil {
-		ver = v.Version
-	}
+	ver, _ := atom.ParseVersion(version)
 	vi := &VersionInfo{
 		Package:    n,
 		Version:    ver,
@@ -1541,7 +1534,17 @@ func completeRemovalIdentity(g *DepGraph, action *PkgAction) error {
 	return nil
 }
 
+type dependencyField struct {
+	raw, eapi string
+}
+
+type parsedDependency struct {
+	depstring.AtomMeta
+	parsed *atom.Atom
+}
+
 type resolver struct {
+	parsedDependencies    map[dependencyField][]parsedDependency
 	ctx                   context.Context
 	started               time.Time
 	phase                 string
@@ -2275,7 +2278,7 @@ func (r *resolver) refreshCommittedDirectUpdates() error {
 				selected = replacement
 			}
 		}
-		edges, err := r.dependenciesForVersion(entry.node, selected)
+		edges, err := r.planningDependencies(entry.node, selected)
 		if err != nil {
 			return err
 		}
@@ -2318,7 +2321,7 @@ func (r *resolver) refreshPlannedParentNewUseDependencies() error {
 		if parent == nil {
 			continue
 		}
-		edges, err := r.dependenciesForVersion(node, parent)
+		edges, err := r.planningDependencies(node, parent)
 		if err != nil {
 			return err
 		}
@@ -3144,7 +3147,7 @@ func (r *resolver) processDeps(node *PkgNode, vi *VersionInfo, parent string, de
 		r.dependencyPath = r.dependencyPath[:len(r.dependencyPath)-1]
 	}()
 
-	edges, err := r.dependenciesForVersion(node, vi)
+	edges, err := r.planningDependencies(node, vi)
 	if err != nil {
 		return fmt.Errorf("parse dependencies for %s: %w", depKey, err)
 	}
@@ -3165,12 +3168,131 @@ func (r *resolver) processDeps(node *PkgNode, vi *VersionInfo, parent string, de
 	return nil
 }
 
+// Prefer a single slot for simultaneous lower and upper bounds from one
+// dependency field, e.g. GIMP's <gexiv2-0.15 and >=gexiv2-0.14:=. Either
+// bound alone can select a different slot. Disjoint bounds and explicit slots
+// remain independent. Verification always checks the original requirements.
+func (r *resolver) planningDependencies(node *PkgNode, vi *VersionInfo) ([]*DepEdge, error) {
+	edges, err := r.dependenciesForVersion(node, vi)
+	if err != nil || len(edges) < 2 {
+		return edges, err
+	}
+	type group struct {
+		target *PkgNode
+		kind   DepType
+		domain DependencyDomain
+	}
+	groups := make(map[group][]int)
+	for i, edge := range edges {
+		a := edge.DepAtom
+		if edge.To == nil || len(edge.To.Slots) < 2 || edge.Block || a == nil || a.Slot != "" || a.SlotOp == atom.SlotOpStar {
+			continue
+		}
+		switch a.Op {
+		case atom.OpLess, atom.OpLessEq, atom.OpGt, atom.OpGtEq:
+			if edge.UseCond != "" && !conditionsEnabled(edge.UseFlags, edge.UseCond) {
+				continue
+			}
+			key := group{edge.To, edge.Type, edge.Domain}
+			groups[key] = append(groups[key], i)
+		}
+	}
+	copied := false
+	for key, indices := range groups {
+		if len(indices) < 2 {
+			continue
+		}
+		slot := r.commonBoundSlot(key.target, edges, indices)
+		if slot == "" {
+			continue
+		}
+		if !copied {
+			edges = slices.Clone(edges)
+			copied = true
+		}
+		for _, i := range indices {
+			edge := *edges[i]
+			a := *edge.DepAtom
+			a.Slot = slot
+			edge.DepAtom = &a
+			edges[i] = &edge
+		}
+	}
+	return edges, nil
+}
+
+func (r *resolver) commonBoundSlot(target *PkgNode, edges []*DepEdge, indices []int) string {
+	var lower, upper bool
+	var constraints []*atom.Atom
+	for _, i := range indices {
+		edge := edges[i]
+		a := resolveUseDependencies(edge.DepAtom, edge.UseFlags)
+		lower = lower || a.Op == atom.OpGt || a.Op == atom.OpGtEq
+		upper = upper || a.Op == atom.OpLess || a.Op == atom.OpLessEq
+		constraints = append(constraints, a)
+	}
+	if !lower || !upper {
+		return ""
+	}
+	var best *VersionInfo
+	for slot := range target.Slots {
+		candidate := r.findVersionSatisfyingAll(target, slot, constraints)
+		if candidate != nil && betterVersionCandidate(candidate, best) {
+			best = candidate
+		}
+	}
+	if best == nil {
+		return ""
+	}
+	return best.Slot
+}
+
 // dependenciesForVersion constructs edges from the metadata belonging to the
 // selected version. Package-level edges are only a compatibility fallback for
 // synthetic/test graphs; using them for repository packages can accidentally
 // resolve the dependencies of a different (often live) version.
 func (r *resolver) dependenciesForVersion(node *PkgNode, vi *VersionInfo) ([]*DepEdge, error) {
 	return r.dependenciesForVersionMetadata(node, vi, false)
+}
+
+// Cache syntax only within a solve attempt. Selection, flags, domains and
+// dependency-class filtering can change after a transaction rollback.
+func (r *resolver) parseDependencyField(raw, eapi string, node *PkgNode, typ DepType) ([]parsedDependency, error) {
+	key := dependencyField{raw, eapi}
+	if parsed, ok := r.parsedDependencies[key]; ok {
+		return parsed, nil
+	}
+	root, err := depstring.Parse(raw)
+	if err != nil {
+		return nil, err
+	}
+	if err := depstring.ValidatePackageDependenciesEAPI(root, eapi); err != nil {
+		return nil, fmt.Errorf("%s dependency class %d: %w", node.Atom.CP(), typ, err)
+	}
+	var parsed []parsedDependency
+	depstring.VisitMeta(root, func(meta depstring.AtomMeta) {
+		if err != nil {
+			return
+		}
+		var a *atom.Atom
+		a, err = atom.Parse(meta.Atom)
+		if err != nil {
+			return
+		}
+		if validationErr := validateUseDependencyEAPI(a, eapi); validationErr != nil {
+			err = fmt.Errorf("%s dependency %s: %w", node.Atom.CP(), meta.Atom, validationErr)
+			return
+		}
+		parsed = append(parsed, parsedDependency{meta, a})
+	})
+	if err != nil {
+		return nil, err
+	}
+	if r.parsedDependencies == nil {
+		r.parsedDependencies = make(map[dependencyField][]parsedDependency)
+	}
+	r.parsedDependencies[key] = parsed
+	return parsed, nil
 }
 
 func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo, forceInstalledMetadata bool) ([]*DepEdge, error) {
@@ -3208,21 +3330,6 @@ func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo
 		}
 		if vi.InstalledEAPI != "" {
 			chosenEAPI = vi.InstalledEAPI
-		}
-	}
-	validation := &VersionInfo{EAPI: chosenEAPI}
-	for _, dependency := range deps {
-		switch dependency.typ {
-		case DepTypeDepend:
-			validation.Depend = dependency.raw
-		case DepTypeRuntime:
-			validation.Rdepend = dependency.raw
-		case DepTypeBuild:
-			validation.Bdepend = dependency.raw
-		case DepTypeInstall:
-			validation.Idepend = dependency.raw
-		case DepTypePost:
-			validation.Pdepend = dependency.raw
 		}
 	}
 	if eapi, err := strconv.Atoi(chosenEAPI); err == nil {
@@ -3321,23 +3428,14 @@ func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo
 		if d.raw == "" {
 			continue
 		}
-		root, err := depstring.Parse(d.raw)
+		parsed, err := r.parseDependencyField(d.raw, chosenEAPI, node, d.typ)
 		if err != nil {
 			return nil, err
 		}
-		if err := depstring.ValidatePackageDependenciesEAPI(root, chosenEAPI); err != nil {
-			return nil, fmt.Errorf("%s dependency class %d: %w", node.Atom.CP(), d.typ, err)
-		}
 		groups := make(map[int]*DepEdge)
 		groupOptions := make(map[int]map[int][]*DepAtom)
-		for _, meta := range depstring.CollectMeta(root) {
-			a, err := atom.Parse(meta.Atom)
-			if err != nil {
-				return nil, err
-			}
-			if err := validateUseDependencyEAPI(a, chosenEAPI); err != nil {
-				return nil, fmt.Errorf("%s dependency %s: %w", node.Atom.CP(), meta.Atom, err)
-			}
+		for _, meta := range parsed {
+			a := meta.parsed
 			if meta.AnyOfID != 0 {
 				group := groups[meta.AnyOfID]
 				if group == nil {
@@ -3436,9 +3534,9 @@ func (r *resolver) processEdge(edge *DepEdge, depth int) error {
 	}
 	// handle USE conditionals
 	if edge.UseCond != "" {
-		flags := r.effectiveNodeUseFlags(edge.From)
-		if edge.UseFlags != nil {
-			flags = edge.UseFlags
+		flags := edge.UseFlags
+		if flags == nil {
+			flags = r.effectiveNodeUseFlags(edge.From)
 		}
 		if !conditionsEnabled(flags, edge.UseCond) {
 			return nil
@@ -3464,9 +3562,9 @@ func (r *resolver) processEdge(edge *DepEdge, depth int) error {
 	if depAtom == nil {
 		return nil
 	}
-	parentFlags := r.effectiveNodeUseFlags(edge.From)
-	if edge.UseFlags != nil {
-		parentFlags = edge.UseFlags
+	parentFlags := edge.UseFlags
+	if parentFlags == nil {
+		parentFlags = r.effectiveNodeUseFlags(edge.From)
 	}
 	depAtom = resolveUseDependencies(depAtom, parentFlags)
 	r.recordDependencyOrigin(depAtom.CP(), edge.From.Atom.CP(), edge.UseCond)
@@ -3808,9 +3906,9 @@ func (r *resolver) mergeTypeForVersion(node *PkgNode, vi *VersionInfo) string {
 
 func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, edgeIdx int, depth int) error {
 	if edge.UseCond != "" {
-		flags := r.effectiveNodeUseFlags(node)
-		if edge.UseFlags != nil {
-			flags = edge.UseFlags
+		flags := edge.UseFlags
+		if flags == nil {
+			flags = r.effectiveNodeUseFlags(node)
 		}
 		if !conditionsEnabled(flags, edge.UseCond) {
 			return nil
@@ -3843,9 +3941,9 @@ func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, edgeIdx int, depth
 	activeOptions := 0
 
 	for i, option := range options {
-		optionFlags := r.effectiveNodeUseFlags(node)
-		if edge.UseFlags != nil {
-			optionFlags = edge.UseFlags
+		optionFlags := edge.UseFlags
+		if optionFlags == nil {
+			optionFlags = r.effectiveNodeUseFlags(node)
 		}
 		candidate := candidate{idx: i, installed: true}
 		feasible := true
@@ -4464,6 +4562,12 @@ func (r *resolver) installedSlotOperatorDependents(providerCP, providerSlot stri
 			if installed == nil || !installed.Installed {
 				continue
 			}
+			// A recorded binding must spell the provider CP literally. Skip
+			// unrelated fields before constructing any edges, but keep synthetic
+			// graphs that supply only prebuilt edges.
+			if installed.DependencyMetadataKnown && !mentionsProvider(installed, providerCP) {
+				continue
+			}
 			edges, err := r.dependenciesForInstalledVersion(dependent, installed)
 			if err != nil {
 				continue
@@ -4499,6 +4603,19 @@ func (r *resolver) installedSlotOperatorDependents(providerCP, providerSlot stri
 	}
 	sortInstalledSlotOperatorDependents(result)
 	return result
+}
+
+func mentionsProvider(vi *VersionInfo, cp string) bool {
+	fields := [...]string{vi.InstalledDepend, vi.InstalledRdepend, vi.InstalledBdepend, vi.InstalledIdepend, vi.InstalledPdepend}
+	if fields == [5]string{} {
+		fields = [...]string{vi.Depend, vi.Rdepend, vi.Bdepend, vi.Idepend, vi.Pdepend}
+	}
+	for _, raw := range fields {
+		if strings.Contains(raw, cp) {
+			return true
+		}
+	}
+	return false
 }
 
 func sortInstalledSlotOperatorDependents(result []installedSlotOperatorDependent) {
@@ -5205,9 +5322,8 @@ func anyOfRequiresActiveOption(rawEAPI string) bool {
 }
 
 func (r *resolver) effectiveNodeUseFlags(node *PkgNode) map[string]bool {
-	flags := make(map[string]bool)
 	if node == nil {
-		return flags
+		return make(map[string]bool)
 	}
 	cacheKey := node.Atom.CP()
 	if r.effectiveNodeUseCache == nil {
@@ -5216,6 +5332,7 @@ func (r *resolver) effectiveNodeUseFlags(node *PkgNode) map[string]bool {
 	if cached, found := r.effectiveNodeUseCache[cacheKey]; found {
 		return cached
 	}
+	flags := make(map[string]bool)
 	best := node.GetBestVersion()
 	if best != nil {
 		for name, enabled := range best.UseFlags {

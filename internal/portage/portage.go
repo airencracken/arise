@@ -1038,10 +1038,10 @@ func (cfg *Config) EffectiveUseFor(cpv, slot, repo string) map[string]bool {
 }
 
 func (cfg *Config) EffectiveUseForStability(cpv, slot, repo string, stable bool) map[string]bool {
-	result := make(map[string]bool)
 	if cfg == nil {
-		return result
+		return make(map[string]bool)
 	}
+	result := make(map[string]bool, len(cfg.USE)+len(cfg.UseForce)+len(cfg.UseMask))
 	applyChanges := func(changes []string) {
 		for _, change := range changes {
 			name := strings.TrimPrefix(change, "-")
@@ -1364,11 +1364,31 @@ func (cfg *Config) PackageUseFor(cpv, slot, repo string) []string {
 	return result
 }
 
+func policyCategory(raw string) string {
+	for len(raw) > 0 {
+		switch raw[0] {
+		case '<', '>', '=', '~':
+			raw = raw[1:]
+		default:
+			if end := strings.IndexByte(raw, '/'); end >= 0 {
+				return raw[:end]
+			}
+			return ""
+		}
+	}
+	return ""
+}
+
 // PackageAtomMatches reports whether a configuration atom applies to a
 // concrete CPV and its selected slot/repository.
 func PackageAtomMatches(rawRule, cpv, slot, repo string) bool {
 	if rawRule == "*/*" {
 		return true
+	}
+	// Most policy checks are for unrelated categories. Reject those before
+	// either cache lookup, leaving versions, slots and USE to gentooling.
+	if policyCategory(rawRule) != policyCategory(cpv) {
+		return false
 	}
 	rule, valid := cachedGentoolingPolicyAtom(rawRule)
 	if !valid {

@@ -309,6 +309,45 @@ func resolveFlagsToConfig(update, deepParam bool) resolve.ResolveConfig {
 	}
 }
 
+func printResolveTargets(targets []string, cfg resolve.ResolveConfig) {
+	flags := []string{}
+	if cfg.Deep {
+		flags = append(flags, "-D")
+	}
+	if cfg.Update {
+		flags = append(flags, "-u")
+	}
+	if cfg.Oneshot {
+		flags = append(flags, "-1")
+	}
+	if cfg.NoDeps {
+		flags = append(flags, "-O")
+	}
+	if cfg.OnlyDeps {
+		flags = append(flags, "-o")
+	}
+	if cfg.EmptyTree {
+		flags = append(flags, "-e")
+	}
+	if cfg.NewUse {
+		flags = append(flags, "-N")
+	}
+	if cfg.Reinstall {
+		flags = append(flags, "--reinstall")
+	}
+	if cfg.Resume {
+		flags = append(flags, "--resume")
+	}
+	if cfg.KeepGoing {
+		flags = append(flags, "--keep-going")
+	}
+	flagStr := ""
+	if len(flags) > 0 {
+		flagStr = " [" + strings.Join(flags, " ") + "]"
+	}
+	fmt.Printf("Resolving dependencies for: %s%s\n", strings.Join(targets, ", "), flagStr)
+}
+
 func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveConfig) {
 	jsonMode := *jsonOutput
 	rootDir := commandEnv("ROOT", "/")
@@ -435,42 +474,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 	}
 
 	if !cfg.Quiet {
-		flags := []string{}
-		if cfg.Deep {
-			flags = append(flags, "-D")
-		}
-		if cfg.Update {
-			flags = append(flags, "-u")
-		}
-		if cfg.Oneshot {
-			flags = append(flags, "-1")
-		}
-		if cfg.NoDeps {
-			flags = append(flags, "-O")
-		}
-		if cfg.OnlyDeps {
-			flags = append(flags, "-o")
-		}
-		if cfg.EmptyTree {
-			flags = append(flags, "-e")
-		}
-		if cfg.NewUse {
-			flags = append(flags, "-N")
-		}
-		if cfg.Reinstall {
-			flags = append(flags, "--reinstall")
-		}
-		if cfg.Resume {
-			flags = append(flags, "--resume")
-		}
-		if cfg.KeepGoing {
-			flags = append(flags, "--keep-going")
-		}
-		flagStr := ""
-		if len(flags) > 0 {
-			flagStr = " [" + strings.Join(flags, " ") + "]"
-		}
-		fmt.Printf("Resolving dependencies for: %s%s\n", strings.Join(targets, ", "), flagStr)
+		printResolveTargets(targets, cfg)
 	}
 
 	resolutionStarted := time.Now()
@@ -487,7 +491,11 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 
 	stageStarted = time.Now()
 	progress.setStatus("Building installed-state graph...")
-	nodes, err := graph.LoadResolverNodes(db, *vdbDir, 0)
+	loadNodes := graph.LoadInstallNodes
+	if cfg.Tree || cfg.NoDeps || cfg.KeepGoing {
+		loadNodes = graph.LoadResolverNodes
+	}
+	nodes, err := loadNodes(db, *vdbDir, 0)
 	if err != nil {
 		progress.stop()
 		fmt.Fprintf(os.Stderr, "resolve: build graph: %v\n", err)

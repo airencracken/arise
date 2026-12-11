@@ -49,3 +49,23 @@ func BenchmarkInstalledSlotOperatorDependents(b *testing.B) {
 		}
 	}
 }
+
+func TestInstalledDependenciesRespectFlagsAndEAPIOnReuse(t *testing.T) {
+	g := makeGraph()
+	consumer := pkg(g, "app-misc/consumer", "1", "0", "0", true, nil)
+	consumer.DependencyMetadataKnown = true
+	consumer.EAPI = "8"
+	consumer.Rdepend = "feature? ( dev-libs/provider:0/1= ) dev-libs/provider-tools:0/1="
+	r := &resolver{graph: g, config: DefaultResolveConfig()}
+	for _, enabled := range []bool{true, false, true} {
+		consumer.InstalledUseFlags = map[string]bool{"feature": enabled}
+		bindings := r.installedSlotOperatorDependents("dev-libs/provider", "0")
+		if (len(bindings) == 1) != enabled || len(bindings) > 1 {
+			t.Fatalf("feature=%v: got %d bindings", enabled, len(bindings))
+		}
+	}
+	consumer.EAPI = "1"
+	if _, err := r.dependenciesForInstalledVersion(consumer.Package, consumer); err == nil {
+		t.Fatal("reused slot operators from newer EAPI")
+	}
+}

@@ -544,19 +544,10 @@ func (nodes ResolverNodes) ToResolveGraph() *resolve.DepGraph {
 			}
 		}
 
-		if node.Atom != nil {
-			slot := node.Atom.Slot
-			subslot := node.Atom.Subslot
-			verStr := ""
-			if node.Atom.Version != nil {
-				verStr = node.Atom.Version.Raw
-			}
-			installed := len(node.InstalledVersions) > 0
-			if _, exists := rg.Packages[cp]; !exists {
-				rg.AddVersion(cp, verStr, slot, subslot, installed, nil, "")
-			} else if node.Metadata == nil {
-				rg.AddVersion(cp, verStr, slot, subslot, installed, nil, "")
-			}
+		// A placeholder created by an incoming dependency is not evidence
+		// that a matching version exists in any repository.
+		if len(available) == 0 && len(node.InstalledVersions) == 0 {
+			rg.AddPackage(cp)
 		}
 
 		for _, edge := range node.Depends {
@@ -787,6 +778,16 @@ func BuildFromState(db *badger.DB, vdbPath string, workers int) (*DepGraph, erro
 // LoadResolverNodes reads the same package versions and dependency edges as
 // BuildFromState. Only graph query callers need the CPV and reverse-edge indexes.
 func LoadResolverNodes(db *badger.DB, vdbPath string, workers int) (ResolverNodes, error) {
+	return loadNodes(db, vdbPath, workers, true)
+}
+
+// LoadInstallNodes leaves dependency parsing to the solver, which uses the
+// selected version's metadata. Tree display and legacy ordering need static edges.
+func LoadInstallNodes(db *badger.DB, vdbPath string, workers int) (ResolverNodes, error) {
+	return loadNodes(db, vdbPath, workers, false)
+}
+
+func loadNodes(db *badger.DB, vdbPath string, workers int, staticEdges bool) (ResolverNodes, error) {
 	if workers <= 0 {
 		workers = runtime.GOMAXPROCS(0)
 	}
@@ -805,7 +806,8 @@ func LoadResolverNodes(db *badger.DB, vdbPath string, workers int) (ResolverNode
 		records, snapshotErr := resolversnapshot.Read(db.Opts().Dir)
 		if snapshotErr == nil {
 			for _, m := range records {
-				selected[m.Key()] = append(selected[m.Key()], m)
+				cp := m.Key()
+				selected[cp] = append(selected[cp], m)
 			}
 			availableCh <- availableResult{packages: selected}
 			return
@@ -840,6 +842,10 @@ func LoadResolverNodes(db *badger.DB, vdbPath string, workers int) (ResolverNode
 
 	g := &DepGraph{Nodes: make(map[string]*PkgNode, len(available.packages))}
 	for cp, versions := range available.packages {
+		if !staticEdges {
+			g.Nodes[cp] = &PkgNode{AvailableVersions: versions}
+			continue
+		}
 		var selected *metadata.PackageMetadata
 		for _, m := range versions {
 			if selected == nil || versionGreater(m.Version, selected.Version) ||
@@ -853,8 +859,16 @@ func LoadResolverNodes(db *badger.DB, vdbPath string, workers int) (ResolverNode
 	}
 	for _, installedPackage := range installed.packages {
 		cp := installedPackage.CP()
-		installedMetadata := installedPackage.Metadata()
 		node := g.Nodes[cp]
+		if !staticEdges {
+			if node == nil {
+				node = &PkgNode{}
+				g.Nodes[cp] = node
+			}
+			node.InstalledVersions = append(node.InstalledVersions, installedPackage)
+			continue
+		}
+		installedMetadata := installedPackage.Metadata()
 		if node == nil {
 			node = g.getOrCreate(cp, installedMetadata)
 			g.addEdgesFromMeta(node, installedMetadata)

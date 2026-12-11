@@ -9539,3 +9539,41 @@ func TestProcessCompleteGraph_NotInstalledRevDepNoRebuild(t *testing.T) {
 		t.Error("somelib should be in install list (update)")
 	}
 }
+
+func TestDeepUpdateUsesOneSlotForOverlappingBounds(t *testing.T) {
+	for _, tc := range []struct {
+		raw  string
+		want []string
+	}{
+		{"<dev-libs/image-2 >=dev-libs/image-1:=", []string{"1.1"}},
+		{">=dev-libs/image-1:= <dev-libs/image-2", []string{"1.1"}},
+		{"<dev-libs/image-2 >=dev-libs/image-2:=", []string{"1.1", "2.1"}},
+		{"off? ( <dev-libs/image-2 ) >=dev-libs/image-1:=", []string{"2.1"}},
+		{"<dev-libs/image-2 >=dev-libs/image-1:2=", []string{"1.1", "2.1"}},
+	} {
+		t.Run(tc.raw, func(t *testing.T) {
+			g := makeGraph()
+			parent := pkg(g, "app-misc/editor", "1", "0", "0", false, nil)
+			parent.Rdepend, parent.EAPI, parent.DependencyMetadataKnown = tc.raw, "8", true
+			pkg(g, "dev-libs/image", "1", "0", "0", true, nil)
+			pkg(g, "dev-libs/image", "1.1", "0", "0", false, nil)
+			pkg(g, "dev-libs/image", "2.1", "2", "1", false, nil)
+			cfg := DefaultResolveConfig()
+			cfg.Deep, cfg.Update, cfg.NewUse = true, true, true
+			result, err := Resolve(g, []string{"app-misc/editor"}, cfg)
+			if err != nil || !result.Verified {
+				t.Fatalf("result=%+v err=%v", result, err)
+			}
+			var got []string
+			for _, action := range result.Install {
+				if action.Atom.CP() == "dev-libs/image" {
+					got = append(got, action.Atom.Version.Raw)
+				}
+			}
+			sort.Strings(got)
+			if strings.Join(got, ",") != strings.Join(tc.want, ",") {
+				t.Fatalf("image versions %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
