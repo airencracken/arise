@@ -6,6 +6,62 @@ options, tool/source identity, hardware, repeated samples and failed attempts.
 The [benchmark format](../misc/PERFORMANCE.md) records wall, CPU, I/O and
 process-tree memory without shell-wrapper overhead.
 
+## Search and planning audit, December 11, 2026
+
+| Warm workload | Runs per tool | Arise `cdba3bb` | Arise `dea9afe` | Portage 3.0.82.2 |
+|---|---:|---:|---:|---:|
+| Firefox search | 5 | 320.9 ms | 38.5 ms | 795.3 ms |
+| Firefox names only | 7 | 16.7 ms | 14.0 ms | — |
+| dev-python brief search | 5 | 748.2 ms | 144.9 ms | — |
+| dev-python count | 7 | 733.9 ms | 14.5 ms | — |
+| Nano update preview | 5 | 1,107.9 ms | 363.1 ms | 2,142.6 ms |
+| Nano reinstall preview | 5 | 1,165.9 ms | 418.7 ms | 2,244.5 ms |
+| Deep world update preview | 3 | 4,120.3 ms | 1,514.5 ms | 21,107.4 ms |
+
+Each cell reports median elapsed time from process launch through exit. The
+runner excluded one warm-up per command, rotated tool order, captured output
+and disabled color. Both static Arise builds used the same local copy of the
+November 18 index on a Gentoo amd64 workstation with a Ryzen 7 PRO 4750U.
+Portage used the local repositories. All commands read the same host profile,
+configuration and installed database. Portage news bookkeeping was disabled
+after an initial read-only filesystem error. The
+[raw evidence](evidence/PERFORMANCE_AUDIT_2026-12-11.json) includes arguments,
+samples, input revisions, hashes, validation results and excluded probes.
+
+### Equivalent results
+
+Arise `dea9afe` was **5.36× faster** than Portage on the direct Nano
+reinstall preview. The comparator verified equivalent final states
+with one source reinstall each. All three Nano update previews were empty.
+The Firefox searches returned the same seven category/package names.
+Both Arise builds produced byte-identical output for all four search cases.
+The brief and count queries each matched 2,069 packages.
+
+The name index lets Arise narrow the VDB scan and count unfiltered matches
+without decoding package metadata. The solver now parses dependencies for
+selected versions and reuses parsed expressions within a solve attempt.
+In a separate verified JSON world preview, cumulative solver allocations fell
+from 830 MB to 227 MB. These figures measure allocation volume. Peak memory
+and package build and installation times were outside this audit.
+
+### World plan differences
+
+The baseline proposed 156 actions. The candidate removed a redundant second
+slot of `media-libs/gexiv2` by applying GIMP's upper and lower bounds together.
+The other 155 actions retained their order. Only GIMP's prerequisite list
+changed. Arise and Portage agreed on 131 actions, including all 113 upgrades.
+Arise also planned 24 same-version reinstalls for packages carrying phase ABI
+2, 3 or 4. The current worker uses ABI 8. Independent validation accepted
+both plans as `valid-divergence`. The world row reports elapsed times for
+different plans, so it has no equivalent-work speedup ratio.
+
+A separate `xz-utils` preview failed on both measured Arise builds. Two
+retained Python versions had an unexpanded `${RDEPEND}` in their build
+metadata. Commit `c51fa9c` limits verification of retained packages to
+dependencies required in the final state. The fixed preview matched Portage's
+one upgrade and the verified world plan hash stayed unchanged. The table
+identifies the builds actually timed.
+
 ## Search and planning audit, November 17, 2026
 
 | Warm workload | 0.0.55 median | Candidate median |

@@ -99,11 +99,27 @@ phases, collision checks, durable journals and serialized filesystem/VDB
 commits. Recovery guarantees and unsupported boundaries are described in the
 [compatibility matrix](docs/compatibility/PORTAGE_COMPATIBILITY_MATRIX.md).
 
-The 0.0.42 audit fixed a world-update blocker loop that took over four minutes.
-The same host plan then took about five seconds. Separate frozen, equivalent
-single-package comparisons measured a 2.4–3.8x warm-cache lead over Portage.
-These are workload-specific results; see [performance results](docs/performance-results.md)
-for methodology and evidence.
+### Warm-cache benchmarks
+
+In the December 11, 2026 audit, Arise `dea9afe` was **5.36× faster than
+Portage** on a Nano reinstall preview. Both selected the same version, slot,
+repository and USE flags. Independent validation found equivalent final states.
+
+| Workload | Arise `cdba3bb` | Arise `dea9afe` | Portage 3.0.82.2 |
+|---|---:|---:|---:|
+| Firefox search, 7 packages | 321 ms | 38 ms | 795 ms |
+| Nano update, no changes | 1.108 s | 363 ms | 2.143 s |
+| Nano reinstall, 1 action | 1.166 s | 419 ms | 2.245 s |
+| Deep world update | 4.120 s | 1.515 s | 21.107 s |
+
+The world plans differed. Arise `dea9afe` selected all 131 Portage actions
+plus 24 rebuilds of packages built by older Arise workers. Both plans passed
+validation. The table shows median wall times for searches and previews on
+one Gentoo workstation. It excludes compilation and installation.
+
+See [performance results](docs/performance-results.md) for the method,
+[raw samples](docs/evidence/PERFORMANCE_AUDIT_2026-12-11.json) and earlier
+measurements, including the 0.0.42 world-update blocker fix.
 
 ## Build and contribute
 

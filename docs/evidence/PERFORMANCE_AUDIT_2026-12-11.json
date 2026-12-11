@@ -1,0 +1,656 @@
+{
+  "date": "2026-12-11",
+  "source": {
+    "base": "cdba3bb62635b2e9ac4ae600ddb2d7d86b2967da",
+    "fast": "dea9afef645d933e1555fb0fb0592a0739ff4f6e"
+  },
+  "build": "CGO_ENABLED=0 go build -trimpath -o <binary> ./cmd/arise",
+  "cache": "Warm filesystem cache. One excluded warm-up per tool and case, then rotate tool order one position each round.",
+  "snapshot": {
+    "repos": {
+      "arise-overlay": "7b07f05c7b473e63727d626b4d088b1bfacee362",
+      "gentoo": "ffe0e64caa123f868227655d18fa92d30982c79a",
+      "guru": "86e8c88c912ff489ae9fc7d2dc7e486dd645040a",
+      "mndz": "73ca6b13ae3a3a7dcf648f32c9bd398225859a31",
+      "supercoolsoftware": {
+        "x11-misc/herbe/herbe-9999.ebuild": "6bfdd7f4219101dc3bc814e4b2a5a599e9ca28440b74b1248d5d88a638bc6e7f"
+      },
+      "xlibre": "66a5338f3d7509fe13383e0d3cf0e53eeb01d022"
+    },
+    "world_sha256": "00e3de2e065bfa843eec9eea6659233a2986d694cb328710f36ecb764e175d2e",
+    "profile": "/var/db/repos/gentoo/profiles/default/linux/amd64/23.0/split-usr/desktop",
+    "index": "Local copy of the Arise index dated 2026-11-18"
+  },
+  "go": "go version go1.27.3-X:nodwarf5 linux/amd64",
+  "portage": "Portage 3.0.82.2 (python 3.14.10-final-0, default/linux/amd64/23.0/split-usr/desktop, gcc-14, glibc-2.43-r4, 6.0.5-gentoo-x86_64 x86_64)",
+  "cpu": "AMD Ryzen 7 PRO 4750U with Radeon Graphics",
+  "repos_timestamp": "Wed, 18 Nov 2026 18:31:04 +0000",
+  "features": "-news",
+  "sha256": {
+    "base": "568beaea730a8426169497c9b9b5a621a1174e92924805737fa1857697635649",
+    "fast": "ff11a228331f4c1c7bc36138591ae28d003335f5630a5476ec1eb3b1f4bc2118",
+    "data/names.arise": "affc82ff336c2c9ffe5c385a5b403314d00ecf5a5a86bb53b170e6387fa51b74",
+    "data/resolver.arise": "5d58e8680043216d45d078fe391d13fc546eb6b147da6f99dfd39909e096c244"
+  },
+  "note": "Wall time in milliseconds. One excluded warm-up per binary for each workload. Rotated order. CPVs compared without slot, USE, repository or order. Search identifiers compared separately.",
+  "cases": {
+    "firefox": {
+      "commands": {
+        "base": [
+          "arise-base",
+          "--db",
+          "<index>",
+          "--color=n",
+          "search",
+          "firefox"
+        ],
+        "fast": [
+          "arise-fast",
+          "--db",
+          "<index>",
+          "--color=n",
+          "search",
+          "firefox"
+        ],
+        "emerge": [
+          "emerge",
+          "--color=n",
+          "--search",
+          "firefox"
+        ]
+      },
+      "ms": {
+        "base": [
+          314.355,
+          328.723,
+          315.785,
+          320.923,
+          325.375
+        ],
+        "fast": [
+          39.618,
+          38.11,
+          39.85,
+          35.781,
+          38.488
+        ],
+        "emerge": [
+          798.089,
+          795.295,
+          794.54,
+          787.646,
+          795.428
+        ]
+      },
+      "median_ms": {
+        "base": 320.923,
+        "fast": 38.488,
+        "emerge": 795.295
+      },
+      "counts": {
+        "emerge": 7,
+        "base": 7,
+        "fast": 7
+      },
+      "same_arise_stdout": true,
+      "base_only": [],
+      "fast_only_vs_base": [],
+      "emerge_only": [],
+      "fast_only_vs_emerge": [],
+      "arise_stdout_sha256": "61fd41475fc49c7dd56d658a9fa5c7deea0774e27d4262650435e607ccbaf4d1"
+    },
+    "names": {
+      "commands": {
+        "base": [
+          "arise-base",
+          "--db",
+          "<index>",
+          "--color=n",
+          "--search-only-names",
+          "search",
+          "firefox"
+        ],
+        "fast": [
+          "arise-fast",
+          "--db",
+          "<index>",
+          "--color=n",
+          "--search-only-names",
+          "search",
+          "firefox"
+        ]
+      },
+      "ms": {
+        "base": [
+          16.373,
+          16.695,
+          18.096,
+          15.76,
+          17.662,
+          18.278,
+          16.625
+        ],
+        "fast": [
+          15.227,
+          14.008,
+          13.565,
+          13.31,
+          15.452,
+          11.544,
+          15.038
+        ]
+      },
+      "median_ms": {
+        "base": 16.695,
+        "fast": 14.008
+      },
+      "counts": {
+        "fast": 7,
+        "base": 7
+      },
+      "same_arise_stdout": true,
+      "arise_stdout_sha256": "579a1377a0f2fca5d09e2c9db3437b633d22aa9f80a4829dc2c06f82e6a36df1"
+    },
+    "count": {
+      "commands": {
+        "base": [
+          "arise-base",
+          "--db",
+          "<index>",
+          "--color=n",
+          "--search-count-only",
+          "search",
+          "dev-python"
+        ],
+        "fast": [
+          "arise-fast",
+          "--db",
+          "<index>",
+          "--color=n",
+          "--search-count-only",
+          "search",
+          "dev-python"
+        ]
+      },
+      "ms": {
+        "base": [
+          728.32,
+          773.014,
+          701.399,
+          749.359,
+          736.256,
+          707.155,
+          733.905
+        ],
+        "fast": [
+          14.829,
+          14.094,
+          14.672,
+          16.091,
+          14.528,
+          12.881,
+          14.26
+        ]
+      },
+      "median_ms": {
+        "base": 733.905,
+        "fast": 14.528
+      },
+      "counts": {
+        "fast": 2069,
+        "base": 2069
+      },
+      "same_arise_stdout": true,
+      "arise_stdout_sha256": "1620c8a0a17a932482cfca336488ec13f1b2ee15ac5e4cf59d8c1701eed0a9df"
+    },
+    "brief": {
+      "commands": {
+        "base": [
+          "arise-base",
+          "--db",
+          "<index>",
+          "--color=n",
+          "--search-brief",
+          "search",
+          "dev-python"
+        ],
+        "fast": [
+          "arise-fast",
+          "--db",
+          "<index>",
+          "--color=n",
+          "--search-brief",
+          "search",
+          "dev-python"
+        ]
+      },
+      "ms": {
+        "base": [
+          720.981,
+          722.918,
+          778.626,
+          763.394,
+          748.224
+        ],
+        "fast": [
+          144.493,
+          148.466,
+          143.369,
+          152.891,
+          144.854
+        ]
+      },
+      "median_ms": {
+        "base": 748.224,
+        "fast": 144.854
+      },
+      "counts": {
+        "fast": 2069,
+        "base": 2069
+      },
+      "same_arise_stdout": true,
+      "arise_stdout_sha256": "31fb518310e9a006743ee0013a77861d72d319c44dd1b3f29a9da378eb6c34fa"
+    },
+    "nano": {
+      "commands": {
+        "base": [
+          "arise-base",
+          "--db",
+          "<index>",
+          "--color=n",
+          "-pu",
+          "app-editors/nano"
+        ],
+        "fast": [
+          "arise-fast",
+          "--db",
+          "<index>",
+          "--color=n",
+          "-pu",
+          "app-editors/nano"
+        ],
+        "emerge": [
+          "emerge",
+          "--color=n",
+          "-pu",
+          "app-editors/nano"
+        ]
+      },
+      "ms": {
+        "base": [
+          1107.883,
+          1119.426,
+          1081.105,
+          1153.606,
+          1103.533
+        ],
+        "fast": [
+          374.573,
+          362.666,
+          363.129,
+          379.195,
+          358.841
+        ],
+        "emerge": [
+          2140.892,
+          2113.697,
+          2142.557,
+          2196.699,
+          2155.921
+        ]
+      },
+      "median_ms": {
+        "base": 1107.883,
+        "fast": 363.129,
+        "emerge": 2142.557
+      },
+      "counts": {
+        "emerge": 0,
+        "base": 0,
+        "fast": 0
+      },
+      "base_only": [],
+      "fast_only_vs_base": [],
+      "emerge_only": [],
+      "fast_only_vs_emerge": []
+    },
+    "world": {
+      "commands": {
+        "base": [
+          "arise-base",
+          "--db",
+          "<index>",
+          "--color=n",
+          "-pvuDN",
+          "@world"
+        ],
+        "fast": [
+          "arise-fast",
+          "--db",
+          "<index>",
+          "--color=n",
+          "-pvuDN",
+          "@world"
+        ],
+        "emerge": [
+          "emerge",
+          "--color=n",
+          "-pvuDN",
+          "@world"
+        ]
+      },
+      "ms": {
+        "base": [
+          4130.517,
+          4115.605,
+          4120.287
+        ],
+        "fast": [
+          1522.384,
+          1508.01,
+          1514.536
+        ],
+        "emerge": [
+          20967.647,
+          21107.442,
+          21197.653
+        ]
+      },
+      "median_ms": {
+        "base": 4120.287,
+        "fast": 1514.536,
+        "emerge": 21107.442
+      },
+      "counts": {
+        "emerge": 131,
+        "base": 156,
+        "fast": 155
+      },
+      "base_only": [
+        "media-libs/gexiv2-0.16.2-r1"
+      ],
+      "fast_only_vs_base": [],
+      "emerge_only": [],
+      "fast_only_vs_emerge": [
+        "app-admin/eselect-1.4.32",
+        "app-admin/logrotate-3.22.0-r1",
+        "app-eselect/eselect-repository-15",
+        "app-portage/golop-0.2.1-r1",
+        "app-portage/portage-utils-0.97.1",
+        "app-text/zathura-pdf-poppler-0.3.3",
+        "dev-debug/valgrind-3.27.1",
+        "dev-embedded/esptool-5.3.0",
+        "dev-util/scc-3.4.0",
+        "games-engines/minetest-5.11.0",
+        "media-gfx/zbar-0.23.93-r3",
+        "media-plugins/gst-plugins-gtk-1.26.11",
+        "media-radio/svxlink-25.05.1_p20250929-r1",
+        "media-video/mpv-0.41.0-r2",
+        "sys-apps/file-5.48",
+        "sys-apps/yarn-1.22.22",
+        "sys-kernel/genkernel-4.3.17-r4",
+        "sys-power/acpilight-1.2-r5",
+        "sys-process/iotop-0.6_p20230124",
+        "www-client/elinks-0.19.1",
+        "x11-base/xorg-drivers-21.1-r2",
+        "x11-drivers/xf86-video-amdgpu-25.0.0-r1",
+        "x11-drivers/xf86-video-ati-22.0.0",
+        "x11-libs/gtk+-3.24.52"
+      ]
+    },
+    "reinstall": {
+      "commands": {
+        "base": [
+          "arise-base",
+          "--db",
+          "<index>",
+          "--color=n",
+          "-pv",
+          "app-editors/nano"
+        ],
+        "fast": [
+          "arise-fast",
+          "--db",
+          "<index>",
+          "--color=n",
+          "-pv",
+          "app-editors/nano"
+        ],
+        "emerge": [
+          "emerge",
+          "--color=n",
+          "-pv",
+          "app-editors/nano"
+        ]
+      },
+      "ms": {
+        "base": [
+          1160.521,
+          1162.405,
+          1174.611,
+          1194.097,
+          1165.867
+        ],
+        "fast": [
+          393.696,
+          435.938,
+          413.079,
+          418.725,
+          428.246
+        ],
+        "emerge": [
+          2253.476,
+          2225.026,
+          2206.898,
+          2244.527,
+          2262.283
+        ]
+      },
+      "median_ms": {
+        "base": 1165.867,
+        "fast": 418.725,
+        "emerge": 2244.527
+      },
+      "counts": {
+        "emerge": 1,
+        "base": 1,
+        "fast": 1
+      },
+      "base_only": [],
+      "fast_only_vs_base": [],
+      "emerge_only": [],
+      "fast_only_vs_emerge": []
+    }
+  },
+  "separate_json_previews": {
+    "arise_only_rebuilds_by_installed_phase_abi": {
+      "app-admin/eselect-1.4.32": "4",
+      "app-admin/logrotate-3.22.0-r1": "4",
+      "app-eselect/eselect-repository-15": "4",
+      "app-portage/golop-0.2.1-r1": "4",
+      "app-portage/portage-utils-0.97.1": "3",
+      "app-text/zathura-pdf-poppler-0.3.3": "2",
+      "dev-debug/valgrind-3.27.1": "4",
+      "dev-embedded/esptool-5.3.0": "4",
+      "dev-util/scc-3.4.0": "4",
+      "games-engines/minetest-5.11.0": "4",
+      "media-gfx/zbar-0.23.93-r3": "4",
+      "media-plugins/gst-plugins-gtk-1.26.11": "2",
+      "media-radio/svxlink-25.05.1_p20250929-r1": "4",
+      "media-video/mpv-0.41.0-r2": "2",
+      "sys-apps/file-5.48": "4",
+      "sys-apps/yarn-1.22.22": "4",
+      "sys-kernel/genkernel-4.3.17-r4": "4",
+      "sys-power/acpilight-1.2-r5": "2",
+      "sys-process/iotop-0.6_p20230124": "2",
+      "www-client/elinks-0.19.1": "2",
+      "x11-base/xorg-drivers-21.1-r2": "4",
+      "x11-drivers/xf86-video-amdgpu-25.0.0-r1": "4",
+      "x11-drivers/xf86-video-ati-22.0.0": "4",
+      "x11-libs/gtk+-3.24.52": "2"
+    },
+    "nano": {
+      "base": {
+        "plan_sha256": "9e946ab301e522c70858ce630b3a60417f8786614d33f23da1ed870410b382f7",
+        "state_sha256": "1b95068bfd1237b803a95dd53f3f0cd3e83023a4e726de44ae46f107b7efd0e9",
+        "complete": true,
+        "verified": true,
+        "verification": "verified",
+        "allocations": 14143,
+        "allocated_bytes": 2561408,
+        "solver_ns": 7965375,
+        "duration_ns": 989065762,
+        "actions": 0
+      },
+      "fast": {
+        "plan_sha256": "9e946ab301e522c70858ce630b3a60417f8786614d33f23da1ed870410b382f7",
+        "state_sha256": "1b95068bfd1237b803a95dd53f3f0cd3e83023a4e726de44ae46f107b7efd0e9",
+        "complete": true,
+        "verified": true,
+        "verification": "verified",
+        "allocations": 10850,
+        "allocated_bytes": 2298080,
+        "solver_ns": 5672262,
+        "duration_ns": 265271803,
+        "actions": 0
+      }
+    },
+    "world": {
+      "base": {
+        "plan_sha256": "a3d7ba23a5f36d8a172709f803dfd10ce53713c2e7f3ce0cec9ae2bf8446676b",
+        "state_sha256": "d7a41f4c63f5c2a0816169a9b988ff3f49b6bf12c40a26c8dba2bf21e5641bb6",
+        "complete": true,
+        "verified": true,
+        "verification": "verified",
+        "allocations": 10400407,
+        "allocated_bytes": 830385536,
+        "solver_ns": 2814506309,
+        "duration_ns": 3821982342,
+        "actions": 156
+      },
+      "fast": {
+        "plan_sha256": "aad58b083cd3f73a086672012f46a94abaa4330e497ab2a4334c842c1e267d5d",
+        "state_sha256": "d7a41f4c63f5c2a0816169a9b988ff3f49b6bf12c40a26c8dba2bf21e5641bb6",
+        "complete": true,
+        "verified": true,
+        "verification": "verified",
+        "allocations": 1725164,
+        "allocated_bytes": 226633456,
+        "solver_ns": 896071132,
+        "duration_ns": 1168186792,
+        "actions": 155
+      }
+    },
+    "action_comparison": "All Arise action records match in order after removing media-libs/gexiv2-0.16.2-r1 and its prerequisite entry in GIMP."
+  },
+  "plan_comparison": {
+    "tool": "cmd/arise-plan-compare from dea9afe",
+    "world_deep_newuse_complete_graph": {
+      "arise_count": 155,
+      "emerge_count": 131,
+      "comparison_class": "valid-divergence",
+      "accepted": true,
+      "equivalent": false,
+      "differences": {
+        "only-arise": 24
+      },
+      "state_differences": {
+        "dependency": 23
+      }
+    },
+    "nano_install_without_complete_graph": {
+      "arise_count": 1,
+      "emerge_count": 1,
+      "comparison_class": "equivalent-valid",
+      "accepted": true,
+      "equivalent": true,
+      "differences": {},
+      "state_differences": {}
+    }
+  },
+  "excluded_probes": [
+    {
+      "command": "emerge --color=n -pvuDN @world",
+      "exit": 1,
+      "reason": "News bookkeeping failed on the read-only filesystem. Repeated with FEATURES=-news."
+    },
+    {
+      "command": "arise --color=n -pvu app-arch/xz-utils",
+      "reason": "Both measured builds rejected unexpanded build metadata in retained Python installations.",
+      "conflicts": [
+        "post-solve verification: parse dependencies for dev-lang/python: dev-lang/python dependency class 3: parsing atom \"${RDEPEND}\": invalid character '$' in category at position 1"
+      ],
+      "followup_source": "c51fa9ca1d16c29cd6368cbbda55dc3e65b434de",
+      "followup_update_without_complete_graph": {
+        "arise_count": 1,
+        "emerge_count": 1,
+        "comparison_class": "equivalent-valid",
+        "accepted": true,
+        "equivalent": true,
+        "differences": {},
+        "state_differences": {}
+      },
+      "followup_world_plan_sha256": "aad58b083cd3f73a086672012f46a94abaa4330e497ab2a4334c842c1e267d5d"
+    },
+    {
+      "command": "arise-plan-compare -operation install -target app-editors/nano",
+      "reason": "Complete graph enabled. This mode differs from the direct reinstall command timed above.",
+      "comparison": {
+        "arise_count": 5,
+        "emerge_count": 1,
+        "comparison_class": "valid-divergence",
+        "accepted": true,
+        "equivalent": false,
+        "differences": {
+          "only-arise": 4
+        },
+        "state_differences": {
+          "dependency": 3,
+          "version": 1
+        }
+      }
+    }
+  ],
+  "abi_microbenchmark": {
+    "command": "go test ./internal/resolve -run '^$' -bench '^BenchmarkInstalledSlotOperatorDependents$' -benchmem -benchtime=800ms -count=3",
+    "columns": [
+      "ns/op",
+      "B/op",
+      "allocs/op"
+    ],
+    "base": [
+      [
+        644383,
+        223148,
+        3612
+      ],
+      [
+        647508,
+        223145,
+        3612
+      ],
+      [
+        634764,
+        223149,
+        3612
+      ]
+    ],
+    "fast": [
+      [
+        343216,
+        74349,
+        1212
+      ],
+      [
+        337913,
+        74344,
+        1212
+      ],
+      [
+        344654,
+        74344,
+        1212
+      ]
+    ]
+  }
+}
