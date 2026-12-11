@@ -1,6 +1,7 @@
 package repositoryquery
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/airencracken/arise/internal/binpkg"
@@ -133,5 +134,50 @@ func TestBestBinaryNumericBuildID(t *testing.T) {
 	entry, err := BestBinary(index, nil, "cat/pkg")
 	if err != nil || entry["BUILD_ID"] != "10" {
 		t.Fatalf("best=%v err=%v", entry, err)
+	}
+}
+
+func TestQueriesRespectUseConstraints(t *testing.T) {
+	index := &binpkg.PackagesIndex{Packages: []binpkg.PackageIndexEntry{
+		{"CPV": "cat/lib-1", "USE": "ssl -test", "BUILD_ID": "1"},
+		{"CPV": "cat/lib-1", "IUSE_EFFECTIVE": "ssl test", "USE": "test", "BUILD_ID": "2"},
+		{"CPV": "cat/lib-2", "IUSE": "other", "BUILD_ID": "3"},
+		{"CPV": "cat/lib-extra-9", "USE": "ssl", "BUILD_ID": "4"},
+	}}
+	for query, want := range map[string]string{
+		"cat/lib[ssl,-test]": "1", "cat/lib[-ssl]": "2", "cat/lib[ssl(+)]": "3",
+		"cat/lib[absent]": "", "cat/lib[-absent]": "", "cat/lib[ssl,test]": "",
+	} {
+		got, err := BestBinary(index, nil, query)
+		if err != nil || got["BUILD_ID"] != want {
+			t.Errorf("%s: got %v, %v, want build %q", query, got, err, want)
+		}
+	}
+	db := queryTestDB(t,
+		&metadata.PackageMetadata{Category: "cat", Package: "lib", Version: "1", SLOT: "0", IUSE: "+ssl test", KEYWORDS: "amd64"},
+		&metadata.PackageMetadata{Category: "cat", Package: "lib", Version: "2", SLOT: "0", IUSE: "ssl test", KEYWORDS: "amd64"},
+		&metadata.PackageMetadata{Category: "cat", Package: "lib", Version: "3", SLOT: "0", IUSE: "other", KEYWORDS: "amd64"},
+	)
+	cfg := &portage.Config{MakeConf: map[string]string{"ARCH": "amd64"}, USE: []string{"test", "other"}, UseStableMask: []string{"test"}}
+	for query, want := range map[string]string{"cat/lib[ssl,-test]": "1", "cat/lib[-ssl]": "2", "cat/lib[other]": "3", "cat/lib[test]": ""} {
+		got, err := BestVisible(db, cfg, query)
+		if err != nil || want == "" && got != nil || want != "" && (got == nil || got.Version != want) {
+			t.Errorf("%s: got %v, %v, want %q", query, got, err, want)
+		}
+	}
+}
+
+func BenchmarkBestBinaryIndex(b *testing.B) {
+	index := &binpkg.PackagesIndex{}
+	for i := range 10000 {
+		index.Packages = append(index.Packages, binpkg.PackageIndexEntry{"CPV": fmt.Sprintf("cat/other%d-1", i)})
+	}
+	index.Packages = append(index.Packages, binpkg.PackageIndexEntry{"CPV": "cat/demo-1", "SLOT": "0"})
+	b.ReportAllocs()
+	for b.Loop() {
+		entry, err := BestBinary(index, nil, "cat/demo:0")
+		if err != nil || entry["CPV"] != "cat/demo-1" {
+			b.Fatalf("%v %v", entry, err)
+		}
 	}
 }

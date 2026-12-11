@@ -363,17 +363,26 @@ func runBinaryMetadataQuery(keys []string, query string) int {
 	if entry == nil {
 		return 1
 	}
+	values := make([]string, 0, len(keys))
 	for _, key := range keys {
 		key = strings.ToUpper(key)
-		if !repositoryMetadataKeySupported(key) {
-			fmt.Fprintf(os.Stderr, "query --metadata: unsupported key %q\n", key)
-			return 2
-		}
-		if key == "INHERIT" {
+		switch key {
+		case "INHERIT":
 			key = "INHERITED"
+		case "REPOSITORY":
+			if entry["repository"] != "" {
+				key = "repository"
+			}
+		case "CPV", "USE", "IUSE_EFFECTIVE", "BUILD_ID", "BUILD_TIME", "CHOST", "CBUILD", "ARCH", "ABI", "PATH", "SIZE", "SHA512", "BLAKE2B":
+		default:
+			if !repositoryMetadataKeySupported(key) {
+				fmt.Fprintf(os.Stderr, "query --metadata: unsupported key %q\n", key)
+				return 2
+			}
 		}
-		fmt.Println(entry[key])
+		values = append(values, entry[key])
 	}
+	fmt.Println(strings.Join(values, "\n"))
 	return 0
 }
 

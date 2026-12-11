@@ -96,3 +96,24 @@ func TestInfoValuesSupportsBatchAndWildcardInterop(t *testing.T) {
 		t.Fatalf("wildcard values = %q, code %d", output, code)
 	}
 }
+
+func TestBinaryMetadataInspectsSelectedBuildAtomically(t *testing.T) {
+	oldDir, oldRoot := *binpkgDir, *portageConfigRoot
+	*binpkgDir, *portageConfigRoot = t.TempDir(), t.TempDir()
+	t.Cleanup(func() { *binpkgDir, *portageConfigRoot = oldDir, oldRoot })
+	data := "PACKAGES: 2\nCHOST: x86_64-pc-linux-gnu\n\nCPV: cat/lib-1\nPATH: cat/lib-1.gpkg.tar\nrepository: gentoo\nBUILD_ID: 8\nSIZE: 123\nUSE: ssl\n\nCPV: cat/lib-2\nPATH: cat/lib-2.gpkg.tar\nBUILD_ID: 9\nUSE: -ssl\n"
+	if err := os.WriteFile(filepath.Join(*binpkgDir, "Packages"), []byte(data), 0644); err != nil {
+		t.Fatal(err)
+	}
+	run := func(keys string) (string, int) {
+		return captureInfoOutput(t, func() int {
+			return runMetadataQuery([]string{"--metadata=" + keys, "--type=binary", "cat/lib[ssl]"}, "")
+		})
+	}
+	if got, code := run("CPV,BUILD_ID,repository,USE,CHOST,PATH,SIZE"); code != 0 || got != "cat/lib-1\n8\ngentoo\nssl\nx86_64-pc-linux-gnu\ncat/lib-1.gpkg.tar\n123\n" {
+		t.Errorf("unexpected binary metadata %q, code %d", got, code)
+	}
+	if got, code := run("SLOT,BAD_KEY"); code != 2 || got != "" {
+		t.Errorf("partial metadata %q, code %d", got, code)
+	}
+}

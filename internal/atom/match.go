@@ -56,3 +56,42 @@ func normalizeGlobVersion(raw string) string {
 func isASCIIDigit(value byte) bool {
 	return value >= '0' && value <= '9'
 }
+
+// UseDependenciesMatch checks USE constraints against the declared flag domain.
+// Defaults apply only to absent flags. A nil caller has no enabled flags.
+func UseDependenciesMatch(requirements []UseFlag, enabled, declared, caller map[string]bool) bool {
+	for _, requirement := range requirements {
+		required := requirement.Enabled
+		constrained := true
+		if requirement.Conditional {
+			trigger := caller[requirement.Name]
+			if requirement.Negated {
+				trigger = !trigger
+			}
+			constrained = trigger
+			required = true
+		} else if requirement.Equal {
+			required = caller[requirement.Name]
+			if requirement.Negated {
+				required = !required
+			}
+		}
+		if !constrained {
+			continue
+		}
+		actual, exists := enabled[requirement.Name]
+		if !declared[requirement.Name] {
+			if requirement.Default == nil {
+				return false
+			}
+			actual, exists = *requirement.Default, true
+		}
+		if !exists {
+			actual = false
+		}
+		if actual != required {
+			return false
+		}
+	}
+	return true
+}

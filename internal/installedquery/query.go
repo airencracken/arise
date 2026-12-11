@@ -42,7 +42,7 @@ func Matches(vdbDir, query string, callerUse map[string]bool) ([]string, error) 
 	var matches []Package
 	for _, installed := range packages {
 		if portage.PackageAtomMatches(queryWithoutUse(*rule), installed.CPV, installed.Slot, installed.Repository) &&
-			useDependenciesMatch(rule.UseFlags, installed.Use, installed.IUse, callerUse) {
+			atom.UseDependenciesMatch(rule.UseFlags, installed.Use, installed.IUse, callerUse) {
 			matches = append(matches, installed)
 		}
 	}
@@ -130,41 +130,4 @@ func words(value string, stripDefaults bool) map[string]bool {
 func queryWithoutUse(rule atom.Atom) string {
 	rule.UseFlags = nil
 	return rule.String()
-}
-
-func useDependenciesMatch(requirements []atom.UseFlag, enabled, declared, caller map[string]bool) bool {
-	for _, requirement := range requirements {
-		required := requirement.Enabled
-		constrained := true
-		if requirement.Conditional {
-			trigger := caller[requirement.Name]
-			if requirement.Negated {
-				trigger = !trigger
-			}
-			constrained = trigger
-			required = true
-		} else if requirement.Equal {
-			required = caller[requirement.Name]
-			if requirement.Negated {
-				required = !required
-			}
-		}
-		if !constrained {
-			continue
-		}
-		actual, exists := enabled[requirement.Name]
-		if !declared[requirement.Name] {
-			if requirement.Default == nil {
-				return false
-			}
-			actual, exists = *requirement.Default, true
-		}
-		if !exists {
-			actual = false
-		}
-		if actual != required {
-			return false
-		}
-	}
-	return true
 }

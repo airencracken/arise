@@ -6,6 +6,7 @@ package repositoryquery
 import (
 	"fmt"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 
@@ -28,13 +29,14 @@ func BestBinary(index *binpkg.PackagesIndex, cfg *portage.Config, query string) 
 	if cfg != nil && cfg.MakeConf["ARCH"] != "" {
 		arch = cfg.MakeConf["ARCH"]
 	}
-	type candidate struct {
-		entry   binpkg.PackageIndexEntry
-		version *atom.Version
-	}
-	var candidates []candidate
+	var best binpkg.PackageIndexEntry
+	var version *atom.Version
+	prefix, constraint := rule.Key()+"-", queryWithoutUse(*rule)
 	for _, entry := range index.Packages {
 		cpv := entry["CPV"]
+		if !strings.HasPrefix(cpv, prefix) {
+			continue
+		}
 		parsed, parseErr := atom.Parse(cpv)
 		if parseErr != nil || parsed.Version == nil || parsed.Key() != rule.Key() {
 			continue
@@ -43,7 +45,7 @@ func BestBinary(index *binpkg.PackagesIndex, cfg *portage.Config, query string) 
 		if repository == "" {
 			repository = entry["REPOSITORY"]
 		}
-		if !portage.PackageAtomMatches(queryWithoutUse(*rule), cpv, slot, repository) {
+		if !portage.PackageAtomMatches(constraint, cpv, slot, repository) || !binaryUseMatches(rule.UseFlags, entry) {
 			continue
 		}
 		if cfg != nil {
@@ -55,18 +57,59 @@ func BestBinary(index *binpkg.PackagesIndex, cfg *portage.Config, query string) 
 				continue
 			}
 		}
-		candidates = append(candidates, candidate{entry: entry, version: parsed.Version})
-	}
-	sort.Slice(candidates, func(i, j int) bool {
-		if comparison := candidates[i].version.Compare(candidates[j].version); comparison != 0 {
-			return comparison < 0
+		if version != nil {
+			cmp := parsed.Version.Compare(version)
+			if cmp < 0 || cmp == 0 && entry.BuildID() <= best.BuildID() {
+				continue
+			}
 		}
-		return candidates[i].entry.BuildID() < candidates[j].entry.BuildID()
-	})
-	if len(candidates) == 0 {
-		return nil, nil
+		best, version = entry, parsed.Version
 	}
-	return candidates[len(candidates)-1].entry, nil
+	return best, nil
+}
+
+func binaryUseMatches(requirements []atom.UseFlag, entry binpkg.PackageIndexEntry) bool {
+	if len(requirements) == 0 {
+		return true
+	}
+	enabled, declared := make(map[string]bool), make(map[string]bool)
+	for _, flag := range strings.Fields(entry["IUSE"] + " " + entry["IUSE_EFFECTIVE"]) {
+		declared[strings.TrimLeft(flag, "+-")] = true
+	}
+	// Packages may encode disabled flags directly in USE and omit IUSE.
+	for _, flag := range strings.Fields(entry["USE"]) {
+		name := strings.TrimLeft(flag, "+-")
+		declared[name] = true
+		enabled[name] = !strings.HasPrefix(flag, "-")
+	}
+	return atom.UseDependenciesMatch(requirements, enabled, declared, nil)
+}
+
+func sourceUseMatches(requirements []atom.UseFlag, record *metadata.PackageMetadata, cfg *portage.Config, slot, arch string) bool {
+	if len(requirements) == 0 {
+		return true
+	}
+	stable := slices.Contains(strings.Fields(record.KEYWORDS), arch)
+	enabled := cfg.EffectiveUseForStability(record.CPV(), slot, record.Repository, stable)
+	declared := make(map[string]bool)
+	for _, flag := range strings.Fields(record.IUSE) {
+		name := strings.TrimLeft(flag, "+-")
+		declared[name] = true
+		if _, set := enabled[name]; !set {
+			enabled[name] = strings.HasPrefix(flag, "+")
+		}
+	}
+	if cfg != nil {
+		declared[arch] = true
+		for _, requirement := range requirements {
+			for _, variable := range cfg.UseExpandImplicit {
+				if strings.HasPrefix(requirement.Name, strings.ToLower(variable)+"_") {
+					declared[requirement.Name] = true
+				}
+			}
+		}
+	}
+	return atom.UseDependenciesMatch(requirements, enabled, declared, nil)
 }
 
 // Visible returns all visible repository records satisfying query, ordered
@@ -84,13 +127,14 @@ func Visible(db *badger.DB, cfg *portage.Config, query string) ([]*metadata.Pack
 	if cfg != nil && cfg.MakeConf["ARCH"] != "" {
 		arch = cfg.MakeConf["ARCH"]
 	}
+	constraint := queryWithoutUse(*rule)
 	var result []*metadata.PackageMetadata
 	for _, record := range records {
 		slot := record.SLOT
 		if record.Subslot != "" {
 			slot += "/" + record.Subslot
 		}
-		if !portage.PackageAtomMatches(queryWithoutUse(*rule), record.CPV(), slot, record.Repository) {
+		if !portage.PackageAtomMatches(constraint, record.CPV(), slot, record.Repository) {
 			continue
 		}
 		if cfg != nil {
@@ -101,7 +145,9 @@ func Visible(db *badger.DB, cfg *portage.Config, query string) ([]*metadata.Pack
 				continue
 			}
 		}
-		result = append(result, record)
+		if sourceUseMatches(rule.UseFlags, record, cfg, slot, arch) {
+			result = append(result, record)
+		}
 	}
 	sort.Slice(result, func(i, j int) bool { return lessCandidate(result[i], result[j]) })
 	return result, nil
