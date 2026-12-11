@@ -184,7 +184,8 @@ func FuzzHistoryRecordParser(f *testing.F) {
 		f.Add(seed)
 	}
 	f.Fuzz(func(t *testing.T, input string) {
-		record, recognized, err := parseLine(input)
+		scan := logScan{packages: make(map[string]identity)}
+		record, recognized, err := scan.parseLine(input)
 		if recognized && err == nil && !record.terminate && (record.key == "" || record.event.Package == "") {
 			t.Fatal("accepted incomplete identity")
 		}
@@ -201,5 +202,29 @@ func TestLegacyURLOnlySyncStillHasOneTiming(t *testing.T) {
 	report, err := Read(context.Background(), []string{writeLog(t, "100: >>> starting rsync with rsync://mirror.example/gentoo\n160: === Sync completed with rsync://mirror.example/gentoo\n")})
 	if err != nil || len(report.Events) != 1 || report.Events[0].DurationSeconds == nil || *report.Events[0].DurationSeconds != 60 {
 		t.Fatalf("legacy sync=%+v, %v", report, err)
+	}
+}
+
+func TestRepeatedEventsWithinAndAcrossRotations(t *testing.T) {
+	const pair = "100: >>> emerge (1 of 1) cat/app-1 to /\n100: ::: completed emerge (1 of 1) cat/app-1 to /\n"
+	one, two := writeLog(t, pair), writeLog(t, pair+pair)
+	for _, logs := range [][]string{{two}, {one, two}, {two, one, two}} {
+		report, err := Read(context.Background(), logs)
+		if err != nil || len(report.Events) != 2 {
+			t.Fatalf("expected two records, got %+v: %v", report, err)
+		}
+		for _, event := range report.Events {
+			if event.DurationSeconds == nil || *event.DurationSeconds != 0 {
+				t.Errorf("lost completion: %+v", event)
+			}
+		}
+	}
+}
+
+func TestFilteredHistoryRetainsInterruptionAndDamage(t *testing.T) {
+	log := writeLog(t, "100: >>> emerge (1 of 2) cat/app-1 to /\n101: >>> emerge (2 of 2) cat/other-2 to /\n102: *** terminating.\nbad: >>> emerge (1 of 1) cat/app-1 to /\n")
+	report, err := ReadPackages(t.Context(), []string{log}, func(pkg, cpv string) bool { return pkg == "cat/app" })
+	if err != nil || len(report.Events) != 1 || report.Events[0].Status != "interrupted" || report.MalformedLines != 1 {
+		t.Fatalf("%+v %v", report, err)
 	}
 }

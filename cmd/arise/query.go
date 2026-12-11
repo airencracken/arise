@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 
 	"github.com/airencracken/arise/internal/atom"
@@ -20,11 +19,7 @@ import (
 
 func runQuery(cmdArgs []string, dbPath string) int {
 	if len(cmdArgs) > 0 && cmdArgs[0] == "--ebuild" {
-		if len(cmdArgs) != 2 {
-			fmt.Fprintln(os.Stderr, "query --ebuild: require exactly one package atom")
-			return 2
-		}
-		path, err := packagequery.Which(*repoPath, cmdArgs[1])
+		path, err := ebuildPath(cmdArgs[1:], dbPath)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "query --ebuild: %v\n", err)
 			return 1
@@ -80,6 +75,10 @@ func runQuery(cmdArgs []string, dbPath string) int {
 		return 2
 	}
 
+	if len(cmdArgs) != 1 || len(a.UseFlags) != 0 {
+		fmt.Fprintln(os.Stderr, "query: expected one repository atom without USE dependencies")
+		return 2
+	}
 	db, err := ingest.OpenReadOnlyDB(dbPath)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "query: open db: %v\n", err)
@@ -87,36 +86,28 @@ func runQuery(cmdArgs []string, dbPath string) int {
 	}
 	defer db.Close()
 
-	if allVersions {
-		records, err := ingest.QueryVersions(db, a.Key())
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "query: %v\n", err)
-			return 1
-		}
-		sort.Slice(records, func(i, j int) bool {
-			if records[i].Version != records[j].Version {
-				return records[i].Version < records[j].Version
-			}
-			return records[i].Repository < records[j].Repository
-		})
-		for _, m := range records {
-			if a.Version != nil && m.Version != a.Version.Raw {
-				continue
-			}
-			fmt.Printf("%s::%s\n", m.CPV(), m.Repository)
-		}
-		return 0
+	query := cmdArgs[0]
+	if a.Version != nil && a.Op == atom.OpNone {
+		query = "=" + query
 	}
-	m, err := ingest.Query(db, a.Key())
+	records, err := repositoryquery.Visible(db, nil, query)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "query: %v\n", err)
 		return 1
 	}
-	if m == nil {
-		fmt.Printf("package %s not found\n", a.Key())
+	if len(records) == 0 {
+		if !allVersions {
+			fmt.Printf("package %s not found\n", cmdArgs[0])
+		}
 		return 1
 	}
-	_ = metadata.PackageMetadata{}
+	if allVersions {
+		for _, m := range records {
+			fmt.Printf("%s::%s\n", m.CPV(), m.Repository)
+		}
+		return 0
+	}
+	m := records[len(records)-1]
 	fmt.Printf("package: %s/%s-%s\n", m.Category, m.Package, m.Version)
 	fmt.Printf("  description: %s\n", m.DESCRIPTION)
 	fmt.Printf("  homepage:    %s\n", m.HOMEPAGE)
@@ -285,11 +276,6 @@ func runMetadataQuery(args []string, dbPath string) int {
 		return 1
 	}
 	defer db.Close()
-	cfg, err := portage.LoadEffectiveConfig(*portageConfigRoot)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "query --metadata: loading portage config: %v\n", err)
-		return 1
-	}
 	rule, parseErr := atom.ParsePackageAtom(args[0])
 	if parseErr != nil {
 		fmt.Fprintf(os.Stderr, "query --metadata: %v\n", parseErr)
@@ -299,6 +285,12 @@ func runMetadataQuery(args []string, dbPath string) int {
 	if rule.Version != nil {
 		record, err = repositoryquery.BestMatching(db, args[0])
 	} else {
+		var cfg *portage.Config
+		cfg, err = portage.LoadEffectiveConfig(*portageConfigRoot)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "query --metadata: loading portage config: %v\n", err)
+			return 1
+		}
 		record, err = repositoryquery.BestVisible(db, cfg, args[0])
 	}
 	if err != nil {
@@ -406,4 +398,58 @@ func repositoryMetadataValue(record *metadata.PackageMetadata, key string) (stri
 func repositoryMetadataKeySupported(key string) bool {
 	_, ok := repositoryMetadataValue(&metadata.PackageMetadata{}, key)
 	return ok
+}
+
+// ebuildPath uses the same visibility and repository precedence as
+// --best-visible. Offline lookup is explicit so a missing index cannot
+// silently turn a visible query into a lookup of an unkeyworded live build.
+func ebuildPath(args []string, dbPath string) (string, error) {
+	mode := ""
+	if len(args) == 2 && (args[0] == "--local" || args[0] == "--include-masked") {
+		mode, args = args[0], args[1:]
+	}
+	if len(args) != 1 {
+		return "", fmt.Errorf("expected [--local|--include-masked] ATOM")
+	}
+	query := args[0]
+	rule, err := atom.Parse(query)
+	if err != nil {
+		return "", err
+	}
+	if len(rule.UseFlags) != 0 || rule.Category == "" {
+		return "", fmt.Errorf("expected category/package without USE dependencies")
+	}
+	if mode == "--local" {
+		if rule.Repo != "" || rule.Slot != "" || rule.Op != atom.OpNone && rule.Op != atom.OpEq {
+			return "", fmt.Errorf("--local requires a package name or exact version")
+		}
+		return packagequery.Which(*repoPath, query)
+	}
+	if rule.Version != nil && rule.Op == atom.OpNone {
+		query = "=" + query
+	}
+	db, err := ingest.OpenReadOnlyDB(dbPath)
+	if err != nil {
+		return "", fmt.Errorf("open index (use --local for raw lookup under --repo): %w", err)
+	}
+	defer db.Close()
+	var cfg *portage.Config
+	if mode != "--include-masked" {
+		cfg, err = portage.LoadEffectiveConfig(*portageConfigRoot)
+		if err != nil {
+			return "", err
+		}
+	}
+	best, err := repositoryquery.BestVisible(db, cfg, query)
+	if err != nil {
+		return "", err
+	}
+	if best == nil {
+		return "", fmt.Errorf("no matching ebuild for %s", query)
+	}
+	repo := best.RepositoryPath
+	if repo == "" {
+		repo = *repoPath
+	}
+	return packagequery.Which(repo, best.CPV())
 }

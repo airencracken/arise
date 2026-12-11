@@ -105,7 +105,7 @@ func List(base string) ([]Summary, error) {
 		if err != nil {
 			return nil, err
 		}
-		summaries = append(summaries, Summary{ID: entry.Name(), Path: path, Status: operation.Status(), Root: operation.state.Root, Entries: len(operation.state.Entries)})
+		summaries = append(summaries, operation.Summary())
 	}
 	sort.Slice(summaries, func(i, j int) bool { return summaries[i].ID < summaries[j].ID })
 	if summaries == nil {
@@ -114,26 +114,62 @@ func List(base string) ([]Summary, error) {
 	return summaries, nil
 }
 
-// RollbackActive opens and rolls back one named active journal. The identifier
-// must be a direct child of base; paths and traversal are rejected.
-func RollbackActive(base, id string) (Summary, error) {
-	if id == "" || filepath.Base(id) != id || id == "." || id == ".." {
-		return Summary{}, fmt.Errorf("journal: invalid operation identifier %q", id)
+func (j *Journal) Summary() Summary {
+	return Summary{ID: filepath.Base(j.dir), Path: j.dir, Root: j.Root(), Status: j.Status(), Entries: len(j.state.Entries)}
+}
+
+// ActiveForRoot opens the requested journals without modifying them. Check
+// every root before the first write, even when the store is shared.
+func ActiveForRoot(base, id, root string) ([]*Journal, error) {
+	if !filepath.IsAbs(root) {
+		return nil, fmt.Errorf("journal: expected absolute root, got %q", root)
 	}
-	path := filepath.Join(base, id)
-	operation, err := Open(path)
-	if err != nil {
-		return Summary{}, err
+	var dirs []string
+	if id == "--all-active" {
+		entries, err := os.ReadDir(base)
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		if err != nil {
+			return nil, fmt.Errorf("journal: list operations: %w", err)
+		}
+		for _, entry := range entries {
+			if entry.IsDir() {
+				dirs = append(dirs, entry.Name())
+			}
+		}
+	} else {
+		if id == "" || filepath.Base(id) != id || id == "." || id == ".." {
+			return nil, fmt.Errorf("journal: invalid operation identifier %q", id)
+		}
+		dirs = []string{id}
 	}
-	summary := Summary{ID: id, Path: path, Status: operation.Status(), Root: operation.state.Root, Entries: len(operation.state.Entries)}
-	if operation.Status() != "active" {
-		return summary, fmt.Errorf("journal: operation %s is %s, not active", id, operation.Status())
+	var selected []*Journal
+	for _, name := range dirs {
+		path := filepath.Join(base, name)
+		info, err := os.Lstat(path)
+		if err != nil {
+			return nil, err
+		}
+		if !info.IsDir() {
+			return nil, fmt.Errorf("journal: expected directory %q", path)
+		}
+		op, err := Open(path)
+		if err != nil {
+			return nil, err
+		}
+		if op.Status() != "active" {
+			if id != "--all-active" {
+				return nil, fmt.Errorf("journal: operation %s is %s, not active", name, op.Status())
+			}
+			continue
+		}
+		if op.Root() != filepath.Clean(root) {
+			return nil, fmt.Errorf("journal: operation %s belongs to root %q, requested %q", name, op.Root(), root)
+		}
+		selected = append(selected, op)
 	}
-	if err := operation.Rollback(); err != nil {
-		return summary, err
-	}
-	summary.Status = operation.Status()
-	return summary, nil
+	return selected, nil
 }
 
 func Begin(base, root string) (*Journal, error) {
@@ -560,34 +596,17 @@ func (j *Journal) Commit() error {
 }
 
 // RecoverActive rolls back durable operations that did not reach commit.
-func RecoverActive(base string) ([]string, error) {
-	entries, err := os.ReadDir(base)
-	if os.IsNotExist(err) {
-		return nil, nil
-	}
+func RecoverActive(base, root string) ([]string, error) {
+	operations, err := ActiveForRoot(base, "--all-active", root)
 	if err != nil {
-		return nil, fmt.Errorf("journal: list operations: %w", err)
+		return nil, err
 	}
-	var directories []string
-	for _, entry := range entries {
-		if entry.IsDir() {
-			directories = append(directories, filepath.Join(base, entry.Name()))
-		}
-	}
-	sort.Strings(directories)
 	var recovered []string
-	for _, directory := range directories {
-		operation, err := Open(directory)
-		if err != nil {
-			return recovered, err
-		}
-		if operation.Status() != "active" {
-			continue
-		}
+	for _, operation := range operations {
 		if err := operation.Rollback(); err != nil {
-			return recovered, fmt.Errorf("journal: recover %s: %w", directory, err)
+			return recovered, fmt.Errorf("journal: recover %s: %w", operation.Dir(), err)
 		}
-		recovered = append(recovered, directory)
+		recovered = append(recovered, operation.Dir())
 	}
 	return recovered, nil
 }

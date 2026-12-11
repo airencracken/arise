@@ -210,16 +210,20 @@ func runInstalledUses(args []string, dbPath, vdbPath string) int {
 		fmt.Fprintln(os.Stderr, "installed --uses: require exactly one package atom")
 		return 2
 	}
-	db, err := ingest.OpenReadOnlyDB(dbPath)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "installed --uses: open db: %v\n", err)
-		return 1
-	}
-	defer db.Close()
-	iuse, active, err := packagequery.Uses(db, vdbPath, args[0])
+	iuse, active, err := packagequery.Uses(nil, vdbPath, args[0])
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "installed --uses: %v\n", err)
 		return 1
+	}
+	if iuse == "" {
+		if db, openErr := ingest.OpenReadOnlyDB(dbPath); openErr == nil {
+			defer db.Close()
+			iuse, active, err = packagequery.Uses(db, vdbPath, args[0])
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "installed --uses: %v\n", err)
+				return 1
+			}
+		}
 	}
 	if iuse != "" {
 		fmt.Printf("IUSE: %s\n", iuse)
@@ -233,7 +237,7 @@ func runInstalledSize(args []string, vdbPath string) int {
 		fmt.Fprintln(os.Stderr, "installed --size: require exactly one package atom")
 		return 2
 	}
-	size, err := packagequery.Size(vdbPath, args[0])
+	size, err := packagequery.SizeAt(commandRootPath("/"), vdbPath, args[0])
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "installed --size: %v\n", err)
 		return 1
@@ -247,7 +251,7 @@ func runInstalledCheck(args []string, vdbPath string) int {
 		fmt.Fprintln(os.Stderr, "installed --check: require exactly one package atom")
 		return 2
 	}
-	mismatches, err := packagequery.Check(vdbPath, args[0])
+	mismatches, err := packagequery.CheckAt(commandRootPath("/"), vdbPath, args[0])
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "installed --check: %v\n", err)
 		return 1

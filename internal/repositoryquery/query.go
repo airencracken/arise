@@ -61,7 +61,7 @@ func BestBinary(index *binpkg.PackagesIndex, cfg *portage.Config, query string) 
 		if comparison := candidates[i].version.Compare(candidates[j].version); comparison != 0 {
 			return comparison < 0
 		}
-		return candidates[i].entry["BUILD_ID"] < candidates[j].entry["BUILD_ID"]
+		return candidates[i].entry.BuildID() < candidates[j].entry.BuildID()
 	})
 	if len(candidates) == 0 {
 		return nil, nil
@@ -103,22 +103,7 @@ func Visible(db *badger.DB, cfg *portage.Config, query string) ([]*metadata.Pack
 		}
 		result = append(result, record)
 	}
-	sort.Slice(result, func(i, j int) bool {
-		left, leftErr := atom.ParseVersion(result[i].Version)
-		right, rightErr := atom.ParseVersion(result[j].Version)
-		if leftErr == nil && rightErr == nil {
-			if comparison := left.Compare(right); comparison != 0 {
-				return comparison < 0
-			}
-		}
-		if result[i].RepositoryPriority != result[j].RepositoryPriority {
-			return result[i].RepositoryPriority < result[j].RepositoryPriority
-		}
-		if result[i].OverlayIndex != result[j].OverlayIndex {
-			return result[i].OverlayIndex < result[j].OverlayIndex
-		}
-		return result[i].Repository < result[j].Repository
-	})
+	sort.Slice(result, func(i, j int) bool { return lessCandidate(result[i], result[j]) })
 	return result, nil
 }
 
@@ -135,69 +120,60 @@ func BestVisible(db *badger.DB, cfg *portage.Config, query string) (*metadata.Pa
 // without applying mask or keyword policy. Exact diagnostic queries use this
 // to inspect candidates whose invisibility is itself the fact under review.
 func BestMatching(db *badger.DB, query string) (*metadata.PackageMetadata, error) {
-	rule, err := atom.ParsePackageAtom(query)
-	if err != nil {
-		return nil, fmt.Errorf("repository query: parse atom: %w", err)
-	}
-	records, err := ingest.QueryVersions(db, rule.Key())
+	result, err := Visible(db, nil, query)
 	if err != nil {
 		return nil, err
 	}
-	var result []*metadata.PackageMetadata
-	for _, record := range records {
-		slot := record.SLOT
-		if record.Subslot != "" {
-			slot += "/" + record.Subslot
-		}
-		if portage.PackageAtomMatches(queryWithoutUse(*rule), record.CPV(), slot, record.Repository) {
-			result = append(result, record)
-		}
-	}
-	sort.Slice(result, func(i, j int) bool {
-		left, leftErr := atom.ParseVersion(result[i].Version)
-		right, rightErr := atom.ParseVersion(result[j].Version)
-		if leftErr == nil && rightErr == nil {
-			if comparison := left.Compare(right); comparison != 0 {
-				return comparison < 0
-			}
-		}
-		if result[i].RepositoryPriority != result[j].RepositoryPriority {
-			return result[i].RepositoryPriority < result[j].RepositoryPriority
-		}
-		if result[i].OverlayIndex != result[j].OverlayIndex {
-			return result[i].OverlayIndex < result[j].OverlayIndex
-		}
-		return result[i].Repository < result[j].Repository
-	})
 	if len(result) == 0 {
 		return nil, nil
 	}
 	return result[len(result)-1], nil
 }
 
-// AllBestVisible returns one preferred visible record for every indexed CP.
+func lessCandidate(a, b *metadata.PackageMetadata) bool {
+	left, leftErr := atom.ParseVersion(a.Version)
+	right, rightErr := atom.ParseVersion(b.Version)
+	if leftErr == nil && rightErr == nil {
+		if comparison := left.Compare(right); comparison != 0 {
+			return comparison < 0
+		}
+	}
+	if a.RepositoryPriority != b.RepositoryPriority {
+		return a.RepositoryPriority < b.RepositoryPriority
+	}
+	if a.OverlayIndex != b.OverlayIndex {
+		return a.OverlayIndex < b.OverlayIndex
+	}
+	return a.Repository < b.Repository
+}
+
+// AllBestVisible selects one record per CP in a single ordered scan. A second
+// round of per-package lookups would decode every record twice.
 func AllBestVisible(db *badger.DB, cfg *portage.Config) ([]*metadata.PackageMetadata, error) {
-	keys := make(map[string]bool)
-	if err := ingest.QueryAll(db, func(record *metadata.PackageMetadata) error {
-		keys[record.Key()] = true
+	arch := runtimeArch()
+	if cfg != nil && cfg.MakeConf["ARCH"] != "" {
+		arch = cfg.MakeConf["ARCH"]
+	}
+	visible := cfg.VisibilityFilter(arch)
+	var result []*metadata.PackageMetadata
+	err := ingest.ScanRangeParallel(db, "pkg:", min(8, runtime.GOMAXPROCS(0)), func(record *metadata.PackageMetadata) error {
+		slot := record.SLOT
+		if record.Subslot != "" {
+			slot += "/" + record.Subslot
+		}
+		if !visible(record.Key(), record.CPV(), slot, record.Repository, record.KEYWORDS) {
+			return nil
+		}
+		last := len(result) - 1
+		if last < 0 || result[last].Key() != record.Key() {
+			result = append(result, record)
+		} else if lessCandidate(result[last], record) {
+			result[last] = record
+		}
 		return nil
-	}); err != nil {
+	})
+	if err != nil {
 		return nil, err
-	}
-	names := make([]string, 0, len(keys))
-	for key := range keys {
-		names = append(names, key)
-	}
-	sort.Strings(names)
-	result := make([]*metadata.PackageMetadata, 0, len(names))
-	for _, key := range names {
-		best, err := BestVisible(db, cfg, key)
-		if err != nil {
-			return nil, err
-		}
-		if best != nil {
-			result = append(result, best)
-		}
 	}
 	return result, nil
 }

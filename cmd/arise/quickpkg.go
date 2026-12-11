@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"path/filepath"
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/binpkg"
@@ -16,8 +15,8 @@ func runQuickPkg(args []string) {
 		gpkgFormat = true
 		args = args[1:]
 	}
-	if len(args) == 0 {
-		fmt.Fprintf(os.Stderr, "quickpkg: missing package atom argument\n")
+	if len(args) != 1 {
+		fmt.Fprintf(os.Stderr, "quickpkg: require exactly one package atom\n")
 		fmt.Fprintf(os.Stderr, "Usage: arise quickpkg [--gpkg] <atom>\n")
 		os.Exit(1)
 	}
@@ -28,11 +27,15 @@ func runQuickPkg(args []string) {
 		os.Exit(1)
 	}
 
-	vdbPath := filepath.Join(*vdbDir, a.Category, a.Package)
-	if a.Version != nil && a.Version.Raw != "" {
-		vdbPath = vdbPath + "-" + a.Version.Raw
+	vdbPath, err := findInstalledConfigTarget(*vdbDir, a)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "quickpkg: %v\n", err)
+		os.Exit(1)
 	}
-
+	if *pretend {
+		fmt.Printf("Would back up %s into %s.\n", vdbPath, *binpkgDir)
+		return
+	}
 	ctx := context.Background()
 	if gpkgFormat {
 		outPath, err := binpkg.CreateInstalledGPKG(ctx, vdbPath, commandEnv("ROOT", "/"), *binpkgDir)

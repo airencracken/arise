@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"sort"
@@ -177,7 +178,7 @@ func Execute(ctx context.Context, result *resolve.ResolveResult, cfg Config) (re
 		return fmt.Errorf("executor: --jobs-tmpdir-require-free-gb must not be negative")
 	}
 	if cfg.FreeSpace == nil {
-		cfg.FreeSpace = filesystemAvailableBytes
+		cfg.FreeSpace = FilesystemAvailableBytes
 	}
 	if cfg.AcquireMutationLock == nil {
 		cfg.AcquireMutationLock = func(_ context.Context, vdbDir string) (func() error, error) {
@@ -301,7 +302,8 @@ func Execute(ctx context.Context, result *resolve.ResolveResult, cfg Config) (re
 	return nil
 }
 
-func filesystemAvailableBytes(path string) (uint64, error) {
+// FilesystemAvailableBytes probes the closest existing ancestor without creating paths.
+func FilesystemAvailableBytes(path string) (uint64, error) {
 	path = filepath.Clean(path)
 	for {
 		var stat syscall.Statfs_t
@@ -322,17 +324,22 @@ func tmpdirRequiredBytes(gib, running int) uint64 {
 	if gib <= 0 {
 		return 0
 	}
-	base := uint64(gib) << 30
-	required := base
-	for divisor := 2; divisor <= running+1; divisor++ {
-		required += base / uint64(divisor)
+	// Match Portage Scheduler._can_add_job: one GiB per running job
+	// plus the configured reserve for the job being considered.
+	total := uint64(gib) + uint64(running)
+	if total > math.MaxUint64>>30 {
+		return math.MaxUint64
 	}
-	return required
+	return total << 30
 }
 
-const minimumSerialTmpdirBytes = uint64(1 << 30)
+// BuildSpaceThresholds reports the serial safety floor and the reserve for
+// admitting a second job. Even a disabled reserve requires a non-full disk.
+func BuildSpaceThresholds(gib int) (serial, second uint64) {
+	return min(tmpdirRequiredBytes(gib, 0), uint64(1<<30)), tmpdirRequiredBytes(gib, 1)
+}
 
-// admitTmpdirJob follows emerge's decaying reserve calculation. A serial job
+// admitTmpdirJob scales the reserve for parallel jobs. A serial job
 // may start below the full configured reserve for forward progress, but not
 // below a bounded safety floor. Setting the reserve to zero explicitly disables
 // the floor.
@@ -346,15 +353,15 @@ func admitTmpdirJob(cfg Config, running int) (bool, error) {
 		return false, fmt.Errorf("executor: inspect temporary work filesystem for %s: %w", path, err)
 	}
 	if available == 0 {
-		return false, fmt.Errorf("executor: temporary work filesystem for %s has no free space (%s available); free space before retrying", path, humansize.Bytes(available))
+		return false, fmt.Errorf("executor: temporary work filesystem for %s has no free space (%s available). Free space or point --work-dir at a larger filesystem before retrying", path, humansize.Bytes(available))
 	}
 	required := tmpdirRequiredBytes(cfg.TmpdirRequireFreeGB, running)
 	if running == 0 && required > 0 {
-		floor := min(required, minimumSerialTmpdirBytes)
+		floor, _ := BuildSpaceThresholds(cfg.TmpdirRequireFreeGB)
 		if available < floor {
 			return false, fmt.Errorf(
-				"executor: temporary work filesystem for %s has %s available; at least %s is required before starting a serial build",
-				path, humansize.Bytes(available), humansize.Bytes(floor),
+				"executor: temporary work filesystem for %s has %s available; at least %s is required before starting a serial build (%s short). Free space or point --work-dir at a larger filesystem. Check the download cache and installation root separately.",
+				path, humansize.Bytes(available), humansize.Bytes(floor), humansize.Bytes(floor-available),
 			)
 		}
 	}

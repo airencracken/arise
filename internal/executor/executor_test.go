@@ -187,25 +187,38 @@ func TestActionLabelContract(t *testing.T) {
 	}
 }
 
-func TestTmpdirRequiredBytesMatchesEmergeDecay(t *testing.T) {
-	const gib = uint64(1 << 30)
-	if got, want := tmpdirRequiredBytes(18, 2), 18*gib+9*gib+6*gib; got != want {
-		t.Fatalf("required=%d want=%d", got, want)
+func TestTmpdirRequiredBytesMatchesPortageScheduler(t *testing.T) {
+	// Portage 3.0.82.2 Scheduler._can_add_job budgets the requested reserve
+	// for a new job and one GiB for each job already in progress.
+	for _, tt := range []struct{ reserve, running, want int }{
+		{18, 1, 19}, {18, 2, 20}, {18, 8, 26}, {3, 4, 7}, {0, 5, 0},
+	} {
+		if got := tmpdirRequiredBytes(tt.reserve, tt.running); got != uint64(tt.want)<<30 {
+			t.Errorf("%d GiB with %d running: got %d bytes, want %d GiB", tt.reserve, tt.running, got, tt.want)
+		}
 	}
 }
 
 func TestAdmitTmpdirJobReducesParallelism(t *testing.T) {
 	var waited bool
+	available := uint64(19<<30) - 1
 	cfg := Config{
 		Rebuild:             rebuild.RebuildConfig{WorkDirBase: "/work"},
 		TmpdirRequireFreeGB: 18,
-		FreeSpace:           func(string) (uint64, error) { return 20 << 30, nil },
+		FreeSpace:           func(string) (uint64, error) { return available, nil },
 		OnSpaceWait:         func(string, uint64, uint64) { waited = true },
 	}
 	admitted, err := admitTmpdirJob(cfg, 1)
 	if err != nil || admitted || !waited {
 		t.Fatalf("admitted=%v waited=%v err=%v", admitted, waited, err)
 	}
+	for _, available = range []uint64{19 << 30, 20 << 30} {
+		waited = false
+		if ok, err := admitTmpdirJob(cfg, 1); !ok || err != nil || waited {
+			t.Errorf("free=%d admitted=%t wait=%t err=%v", available, ok, waited, err)
+		}
+	}
+	available = 7 << 30
 	admitted, err = admitTmpdirJob(cfg, 0)
 	if err != nil || !admitted {
 		t.Fatalf("serial job with safety floor admitted=%v err=%v", admitted, err)
@@ -225,6 +238,9 @@ func TestAdmitTmpdirJobRejectsSerialBuildBelowSafetyFloor(t *testing.T) {
 	want := "has 789.0 MiB available; at least 1.0 GiB is required"
 	if !strings.Contains(err.Error(), want) {
 		t.Fatalf("err=%q, want fragment %q", err, want)
+	}
+	if !strings.Contains(err.Error(), "235.0 MiB short") || !strings.Contains(err.Error(), "--work-dir") {
+		t.Fatalf("missing storage advice: %v", err)
 	}
 	if strings.Contains(err.Error(), "827367424") || strings.Contains(err.Error(), "1073741824") {
 		t.Fatalf("error leaks raw byte counts: %q", err)
@@ -1264,5 +1280,17 @@ func TestOnlyCanceledPreservesMixedAndCommittedFailures(t *testing.T) {
 	}
 	if !OnlyCanceled(errors.Join(context.Canceled, fmt.Errorf("worker: %w", context.Canceled))) {
 		t.Fatal("stopped workers reported as independent failures")
+	}
+}
+
+func TestTmpdirReserveNeverWraps(t *testing.T) {
+	if ^uint(0)>>32 == 0 {
+		t.Skip("requires 64-bit int")
+	}
+	maximum := int(^uint(0) >> 1)
+	for _, gib := range []int{maximum, maximum >> 29, (maximum >> 29) - 7} {
+		if got := tmpdirRequiredBytes(gib, 8); got != ^uint64(0) {
+			t.Fatalf("reserve %d GiB wrapped to %d", gib, got)
+		}
 	}
 }

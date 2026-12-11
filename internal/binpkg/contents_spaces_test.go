@@ -101,7 +101,24 @@ func TestParseContentsMalformedSpacedPaths(t *testing.T) {
 	if err := os.WriteFile(path, []byte("dir /valid path\nobj /bad path digest invalid\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	if entries, err := parseContents(path); err == nil || !strings.Contains(err.Error(), "line 2:") || entries != nil {
+	if entries, err := parseContents(path, t.TempDir()); err == nil || !strings.Contains(err.Error(), "line 2:") || entries != nil {
 		t.Fatalf("parseContents() = %+v, %v; want line 2 rejection without partial results", entries, err)
+	}
+}
+
+func TestCaptureConfirmsAmbiguousSpacedTarget(t *testing.T) {
+	const record = "sym /usr/bin/tool -> target with spaces 1784921933\n"
+	for _, target := range []string{"target with spaces", "target"} {
+		base := t.TempDir()
+		vdb, root := createCaptureFixture(t, base, record)
+		if err := os.Symlink(target, filepath.Join(root, "usr/bin/tool")); err != nil {
+			t.Fatal(err)
+		}
+		for i, create := range []func(context.Context, string, string, string) (string, error){Create, CreateInstalledGPKG} {
+			_, err := create(t.Context(), vdb, root, filepath.Join(base, "packages"))
+			if (err == nil) != (target == "target with spaces") {
+				t.Errorf("format %d target %q: %v", i, target, err)
+			}
+		}
 	}
 }

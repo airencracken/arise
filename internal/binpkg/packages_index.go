@@ -31,6 +31,13 @@ type PackagesIndex struct {
 
 type PackageIndexEntry map[string]string
 
+// BuildID returns the numeric instance ID validated by ParsePackagesIndex.
+// Older packages without an ID sort before numbered instances.
+func (e PackageIndexEntry) BuildID() uint64 {
+	id, _ := strconv.ParseUint(e["BUILD_ID"], 10, 64)
+	return id
+}
+
 func ParsePackagesIndex(reader io.Reader) (*PackagesIndex, error) {
 	limited := &io.LimitedReader{R: reader, N: maxPackagesIndexBytes + 1}
 	scanner := bufio.NewScanner(limited)
@@ -171,6 +178,9 @@ func (index *PackagesIndex) Encode(timestamp time.Time) ([]byte, error) {
 	sort.Slice(packages, func(i, j int) bool {
 		if packages[i]["CPV"] != packages[j]["CPV"] {
 			return packages[i]["CPV"] < packages[j]["CPV"]
+		}
+		if left, right := packages[i].BuildID(), packages[j].BuildID(); left != right {
+			return left < right
 		}
 		if packages[i]["BUILD_ID"] != packages[j]["BUILD_ID"] {
 			return packages[i]["BUILD_ID"] < packages[j]["BUILD_ID"]

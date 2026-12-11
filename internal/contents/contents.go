@@ -1,0 +1,112 @@
+// Package contents parses Portage VDB CONTENTS records without splitting paths on spaces.
+package contents
+
+import (
+	"crypto/md5"
+	"encoding/hex"
+	"fmt"
+	"path/filepath"
+	"strconv"
+	"strings"
+)
+
+type Entry struct {
+	Type       string // "obj", "dir", "sym"
+	Path       string
+	MD5        string
+	LinkTarget string
+	Mtime      int64
+}
+
+func ParseLine(line string) (Entry, bool) {
+	invalid := func() (Entry, bool) { return Entry{}, false }
+	line = strings.TrimLeft(strings.TrimSuffix(line, "\r"), " \t")
+	if line == "" {
+		return invalid()
+	}
+	typeEnd := strings.IndexByte(line, ' ')
+	if typeEnd < 1 || strings.ContainsRune(line, '\x00') {
+		return invalid()
+	}
+	e := Entry{Type: line[:typeEnd]}
+	body := strings.TrimLeft(line[typeEnd+1:], " \t")
+	switch e.Type {
+	case "obj":
+		body = strings.TrimRight(body, " \t")
+		mtimeAt := strings.LastIndexByte(body, ' ')
+		if mtimeAt < 1 {
+			return invalid()
+		}
+		var err error
+		e.Mtime, err = strconv.ParseInt(strings.TrimSpace(body[mtimeAt+1:]), 10, 64)
+		if err != nil {
+			return invalid()
+		}
+		pathAndMD5 := body[:mtimeAt]
+		md5At := strings.LastIndexByte(pathAndMD5, ' ')
+		if md5At < 1 {
+			return invalid()
+		}
+		e.Path = pathAndMD5[:md5At]
+		e.MD5 = strings.TrimSpace(pathAndMD5[md5At+1:])
+	case "sym":
+		arrow := strings.Index(body, " -> ")
+		if arrow < 1 {
+			return invalid()
+		}
+		e.Path = body[:arrow]
+		tail := strings.TrimRight(body[arrow+4:], " \t")
+		mtimeAt := strings.LastIndexByte(tail, ' ')
+		if mtimeAt < 1 {
+			return invalid()
+		}
+
+		var err error
+		e.Mtime, err = strconv.ParseInt(strings.TrimSpace(tail[mtimeAt+1:]), 10, 64)
+		if err != nil {
+			return invalid()
+		}
+		e.LinkTarget = tail[:mtimeAt]
+		if digestAt := strings.LastIndexByte(e.LinkTarget, ' '); digestAt >= 0 {
+			digest := e.LinkTarget[digestAt+1:]
+			if ValidDigest(digest) {
+				e.LinkTarget = e.LinkTarget[:digestAt]
+			}
+		}
+	case "dir", "fif", "dev":
+		e.Path = body
+	default:
+		return invalid()
+	}
+	if !filepath.IsAbs(e.Path) || e.Type == "obj" && e.MD5 == "" || (e.Type == "sym" && e.LinkTarget == "") {
+		return invalid()
+	}
+
+	return e, true
+}
+
+func Parse(text string) ([]Entry, error) {
+	var entries []Entry
+	n := 0
+	for line := range strings.SplitSeq(text, "\n") {
+		n++
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		e, ok := ParseLine(line)
+		if !ok {
+			return nil, fmt.Errorf("invalid CONTENTS record at line %d: %q", n, line)
+		}
+		entries = append(entries, e)
+	}
+	return entries, nil
+}
+
+func ValidDigest(s string) bool {
+	if len(s) != md5.Size*2 {
+		return false
+	}
+	var digest [md5.Size]byte
+	_, err := hex.Decode(digest[:], []byte(s))
+	return err == nil
+}

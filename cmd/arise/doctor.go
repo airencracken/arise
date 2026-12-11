@@ -14,8 +14,25 @@ import (
 )
 
 func runDoctor(args []string, dbPath string) int {
+	if len(args) == 1 && args[0] == "storage" {
+		return runStorageDoctor()
+	}
+	if len(args) == 1 && args[0] == "vdb" {
+		report, err := diagnoseVDB(commandContext, *vdbDir)
+		if err == nil {
+			err = writeVDBReport(os.Stdout, report, *jsonOutput)
+		}
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "doctor vdb: %v\n", err)
+			return 1
+		}
+		if len(report.Findings) != 0 {
+			return 1
+		}
+		return 0
+	}
 	if len(args) != 1 || (args[0] != "package-use" && args[0] != "package-policy" && args[0] != "world" && args[0] != "all") {
-		fmt.Fprintln(os.Stderr, "doctor: expected package-use, package-policy, world, or all")
+		fmt.Fprintln(os.Stderr, "doctor: expected storage, vdb, package-use, package-policy, world, or all")
 		return 2
 	}
 	config, err := portage.LoadEffectiveConfig(*portageConfigRoot)

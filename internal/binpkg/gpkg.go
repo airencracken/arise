@@ -80,7 +80,7 @@ func CreateInstalledGPKG(ctx context.Context, vdbEntryPath, rootDir, packageDir 
 	if err != nil {
 		return "", err
 	}
-	entries, err := parseContents(filepath.Join(vdbEntryPath, "CONTENTS"))
+	entries, err := parseContents(filepath.Join(vdbEntryPath, "CONTENTS"), rootDir)
 	if err != nil {
 		return "", fmt.Errorf("binpkg: parse installed CONTENTS for GPKG: %w", err)
 	}

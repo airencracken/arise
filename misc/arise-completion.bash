@@ -9,7 +9,7 @@ _arise() {
     local commands="sync index install uninstall unmerge remove select deselect recover query state search installed info inspect profile history audit perl-cleaner python-cleaner maintain bug-report dispatch-conf quickpkg depclean prune env-update ldconfig config news preserved-rebuild revdep-rebuild bench doctor plan-diff"
 
     local audit_sub="python perl"
-    local doctor_sub="package-use package-policy world all"
+    local doctor_sub="storage vdb package-use package-policy world all"
     local news_sub="list read display"
 
     if [[ $cword -eq 1 ]]; then
@@ -31,8 +31,13 @@ _arise() {
                 _arise_pkg_atoms "$cur"
             fi
             ;;
+        state)
+            COMPREPLY=($(compgen -W "json fixture installed installed-cpv available available-cpv" -- "$cur"))
+            ;;
         query)
-            if [[ $cur == -* ]]; then
+            if [[ $prev == --ebuild && $cur == -* ]]; then
+                COMPREPLY=($(compgen -W "--local --include-masked" -- "$cur"))
+            elif [[ $cur == -* ]]; then
                 COMPREPLY=($(compgen -W "--versions --ebuild --best-visible --all-best-visible --metadata= --expand-virtual --type=ebuild --type=binary --type=installed" -- "$cur"))
             else
                 _arise_pkg_atoms "$cur"
@@ -87,8 +92,10 @@ _arise() {
             ;;
         maintain)
             if [[ $cword -eq 2 ]]; then
-                COMPREPLY=($(compgen -W "world" -- "$cur"))
-            elif [[ $cword -eq 3 && ${words[2]} == world ]]; then
+                COMPREPLY=($(compgen -W "world moveinst merges resume" -- "$cur"))
+            elif [[ $cword -eq 3 && ${words[2]} == merges ]]; then
+                COMPREPLY=($(compgen -W "--check --fix --purge" -- "$cur"))
+            elif [[ $cword -eq 3 ]]; then
                 COMPREPLY=($(compgen -W "--check --fix" -- "$cur"))
             fi
             ;;

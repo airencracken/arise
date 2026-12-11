@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -86,6 +87,9 @@ func TestPruneVerifiedPreservesEveryNonCollectibleState(t *testing.T) {
 			}
 			current, err := ReadStatus(path)
 			if err != nil {
+				t.Fatal(err)
+			}
+			if err := CheckAfterReboot(path, current.CaptureBootID+"-next"); err != nil {
 				t.Fatal(err)
 			}
 			if err := VerifyAfterReboot(path, current.CaptureBootID+"-next"); err != nil {
@@ -174,7 +178,17 @@ func TestPruneCollectsOnlyObjectsUnreferencedByEveryRemainingSet(t *testing.T) {
 		t.Fatalf("first prune = %+v", result)
 	}
 	markVerifiedForTest(t, secondPath)
+	preview, err := PreviewPruneVerified(request.Directory, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(secondPath); err != nil {
+		t.Fatal(err)
+	}
 	result, err = PruneVerified(request.Directory, 0)
+	if !reflect.DeepEqual(preview, result) {
+		t.Fatalf("preview=%+v applied=%+v", preview, result)
+	}
 	if err != nil {
 		t.Fatal(err)
 	}

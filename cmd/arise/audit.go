@@ -18,7 +18,7 @@ func runAudit(args []string, repoDir string) {
 	auditArgs := args[1:]
 
 	fix := false
-	pretend := false
+	dryRun := *pretend
 	jobs := 0
 
 	for i := 0; i < len(auditArgs); i++ {
@@ -26,7 +26,7 @@ func runAudit(args []string, repoDir string) {
 		case "--fix":
 			fix = true
 		case "--pretend":
-			pretend = true
+			dryRun = true
 		case "--jobs":
 			if i+1 < len(auditArgs) {
 				fmt.Sscanf(auditArgs[i+1], "%d", &jobs)
@@ -76,7 +76,7 @@ func runAudit(args []string, repoDir string) {
 	if fix {
 		fmt.Printf("\nRebuilding %d packages...\n", len(packages))
 		_ = jobs // retained for CLI compatibility while execution is gated
-		if pretend {
+		if dryRun {
 			fmt.Println("(pretend mode: would rebuild these packages)")
 			return
 		}

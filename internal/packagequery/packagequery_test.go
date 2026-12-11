@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/airencracken/arise/internal/atom"
+	"github.com/airencracken/arise/internal/contents"
 	"github.com/airencracken/arise/internal/metadata"
 	"github.com/dgraph-io/badger/v4"
 )
@@ -731,43 +732,43 @@ func TestVerComparesVersionsCorrectly(t *testing.T) {
 }
 
 func TestParseContentsLine(t *testing.T) {
-	entry, ok := parseContentsLine("obj /usr/bin/test abc123 1680000000")
+	entry, ok := contents.ParseLine("obj /usr/bin/test abc123 1680000000")
 	if !ok {
 		t.Fatal("expected ok")
 	}
-	if entry.typ != "obj" {
-		t.Errorf("expected typ 'obj', got %q", entry.typ)
+	if entry.Type != "obj" {
+		t.Errorf("expected typ 'obj', got %q", entry.Type)
 	}
-	if entry.path != "/usr/bin/test" {
-		t.Errorf("expected path '/usr/bin/test', got %q", entry.path)
+	if entry.Path != "/usr/bin/test" {
+		t.Errorf("expected path '/usr/bin/test', got %q", entry.Path)
 	}
-	if entry.md5 != "abc123" {
-		t.Errorf("expected md5 'abc123', got %q", entry.md5)
+	if entry.MD5 != "abc123" {
+		t.Errorf("expected md5 'abc123', got %q", entry.MD5)
 	}
-	if entry.mtime != 1680000000 {
-		t.Errorf("expected mtime 1680000000, got %d", entry.mtime)
+	if entry.Mtime != 1680000000 {
+		t.Errorf("expected mtime 1680000000, got %d", entry.Mtime)
 	}
 }
 
 func TestParseContentsLine_Dir(t *testing.T) {
-	entry, ok := parseContentsLine("dir /usr/share/foo")
+	entry, ok := contents.ParseLine("dir /usr/share/foo")
 	if !ok {
 		t.Fatal("expected ok")
 	}
-	if entry.typ != "dir" {
-		t.Errorf("expected typ 'dir', got %q", entry.typ)
+	if entry.Type != "dir" {
+		t.Errorf("expected typ 'dir', got %q", entry.Type)
 	}
-	if entry.path != "/usr/share/foo" {
-		t.Errorf("expected path '/usr/share/foo', got %q", entry.path)
+	if entry.Path != "/usr/share/foo" {
+		t.Errorf("expected path '/usr/share/foo', got %q", entry.Path)
 	}
 }
 
 func TestParseContentsLine_Empty(t *testing.T) {
-	_, ok := parseContentsLine("")
+	_, ok := contents.ParseLine("")
 	if ok {
 		t.Error("expected false for empty line")
 	}
-	_, ok = parseContentsLine("   ")
+	_, ok = contents.ParseLine("   ")
 	if ok {
 		t.Error("expected false for whitespace line")
 	}
@@ -781,19 +782,19 @@ func TestFindBestInstalledVersion(t *testing.T) {
 		"app-misc/myapp-1.5": {},
 	})
 
-	best, err := findBestInstalledVersion(vdbDir, "app-misc", "myapp")
+	best, err := selectedCPV(vdbDir, "app-misc/myapp")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if best != "myapp-2.0" {
-		t.Errorf("expected myapp-2.0, got %q", best)
+	if best != "app-misc/myapp-2.0" {
+		t.Errorf("expected app-misc/myapp-2.0, got %q", best)
 	}
 }
 
 func TestFindBestInstalledVersion_NoCandidates(t *testing.T) {
 	vdbDir := t.TempDir()
 
-	_, err := findBestInstalledVersion(vdbDir, "app-misc", "nope")
+	_, err := selectedCPV(vdbDir, "app-misc/nope")
 	if err == nil {
 		t.Fatal("expected error for no candidates")
 	}
@@ -849,5 +850,71 @@ func TestBelongs_SymlinkEntry(t *testing.T) {
 	}
 	if pkg != "app-misc/symowner-1.0" {
 		t.Errorf("expected app-misc/symowner-1.0, got %q", pkg)
+	}
+}
+
+func TestInstalledSelectionAndSpaces(t *testing.T) {
+	d := t.TempDir()
+	makeFlatVDB(t, d, map[string]map[string]string{
+		"cat/my-app-1":        {"SLOT": "0", "CONTENTS": "obj /old path abc 1\n"},
+		"cat/my-app-10":       {"SLOT": "1", "CONTENTS": "sym /new path -> target with spaces 1\n"},
+		"cat/my-app-tools-30": {"CONTENTS": "dir /unrelated\n"},
+	})
+	for query, want := range map[string]string{"cat/my-app": "/new path", "cat/my-app:0": "/old path", "<cat/my-app-5": "/old path", "=cat/my-app-10": "/new path"} {
+		got, err := Contents(d, query)
+		if err != nil || len(got) != 1 || got[0].Path != want {
+			t.Errorf("%s: %v %v", query, got, err)
+		}
+	}
+	got, err := Owners(d, []string{"/new path", "old path", "old path"})
+	if err != nil || len(got) != 2 {
+		t.Errorf("owners: %v %v", got, err)
+	}
+	if _, err := Contents(d, "cat/my-app:3"); err == nil {
+		t.Error("nonexistent slot matched")
+	}
+}
+func TestCheckDamagedRecordAndType(t *testing.T) {
+	d := t.TempDir()
+	link := filepath.Join(d, "link")
+	if err := os.Symlink("wrong", link); err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range []string{"unknown /x", "obj /truncated", "obj " + link + " abc 1", "sym " + link + " -> intended 1", "obj relative abc 1"} {
+		makeFlatVDB(t, d, map[string]map[string]string{"cat/pkg-1": {"CONTENTS": row + "\n"}})
+		if bad, err := Check(d, "cat/pkg"); err == nil && len(bad) == 0 {
+			t.Errorf("reported healthy: %s", row)
+		}
+	}
+}
+
+func TestRootedPayloadQueries(t *testing.T) {
+	root, vdb := t.TempDir(), t.TempDir()
+	body := "owned"
+	createTestFile(t, filepath.Join(root, "data file"), body)
+	makeFlatVDB(t, vdb, map[string]map[string]string{"cat/pkg-1": {"CONTENTS": "obj /data file " + md5sum([]byte(body)) + " 0\n"}})
+	if n, err := SizeAt(root, vdb, "cat/pkg"); err != nil || n != int64(len(body)) {
+		t.Fatalf("size=%d err=%v", n, err)
+	}
+	if got, err := CheckAt(root, vdb, "cat/pkg"); err != nil || len(got) != 0 {
+		t.Fatalf("check=%v err=%v", got, err)
+	}
+	if got, err := CheckAt(t.TempDir(), vdb, "cat/pkg"); err != nil || len(got) != 1 || !strings.Contains(got[0], "missing") {
+		t.Fatalf("missing=%v err=%v", got, err)
+	}
+}
+
+func TestWhichUsesGentooVersionOrderForHyphenatedNames(t *testing.T) {
+	repo := t.TempDir()
+	dir := filepath.Join(repo, "cat", "my-app")
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range []string{"9", "10", "10_rc1", "invalid"} {
+		createTestFile(t, filepath.Join(dir, "my-app-"+v+".ebuild"), "EAPI=8\n")
+	}
+	got, err := Which(repo, "cat/my-app")
+	if err != nil || got != filepath.Join(dir, "my-app-10.ebuild") {
+		t.Fatalf("got=%q: %v", got, err)
 	}
 }

@@ -47,11 +47,22 @@ type entry struct {
 // ordered across rotated files and overlapping copies are deduplicated.
 // Failure returns no partial report, including decompression/scanner failures.
 func Read(ctx context.Context, paths []string) (Report, error) {
+	return ReadPackages(ctx, paths, nil)
+}
+
+// ReadPackages filters package identities before retaining events. Sync and
+// termination records stay in the stream to preserve pairing and interruption.
+// Malformed and recovered lines are counted across the entire input.
+func ReadPackages(ctx context.Context, paths []string, match func(pkg, cpv string) bool) (Report, error) {
 	var entries []entry
 	report := Report{Events: []Event{}}
-	seen := make(map[string]bool)
-	for _, path := range paths {
-		if err := readFile(ctx, path, &entries, seen, &report); err != nil {
+	scan := logScan{packages: make(map[string]identity), match: match}
+	if len(paths) > 1 {
+		scan.seen = make(map[string]occurrences)
+	}
+	for i, path := range paths {
+		scan.file = i + 1
+		if err := scan.readFile(ctx, path, &entries, &report); err != nil {
 			return Report{}, err
 		}
 	}
@@ -62,6 +73,8 @@ func Read(ctx context.Context, paths []string) (Report, error) {
 		return entries[i].stamp.Before(entries[j].stamp)
 	})
 	pending := make(map[string][]int)
+	activeSyncs := 0
+	var syncEnd time.Time
 	for _, record := range entries {
 		if err := ctx.Err(); err != nil {
 			return Report{}, err
@@ -73,12 +86,19 @@ func Read(ctx context.Context, paths []string) (Report, error) {
 				}
 			}
 			clear(pending)
+			activeSyncs = 0
 			continue
 		}
-		if nestedRsync(record, report.Events) {
+		// Portage may log a repository sync and its nested rsync transport.
+		// The input is ordered, so only open syncs and this second's finishes matter.
+		order := syncOrder(record)
+		if order == 2 && (activeSyncs > 0 || record.stamp.Equal(syncEnd)) {
 			continue
 		}
 		if !record.finish {
+			if order == 0 {
+				activeSyncs++
+			}
 			report.Events = append(report.Events, record.event)
 			pending[record.key] = append(pending[record.key], len(report.Events)-1)
 			continue
@@ -92,6 +112,10 @@ func Read(ctx context.Context, paths []string) (Report, error) {
 			event.Status, event.FinishedAt = "completed", &record.stamp
 			report.Events = append(report.Events, event)
 			continue
+		}
+		if order == 0 {
+			activeSyncs--
+			syncEnd = record.stamp
 		}
 		index := queue[len(queue)-1]
 		pending[record.key] = queue[:len(queue)-1]
@@ -113,24 +137,40 @@ func syncOrder(record entry) int {
 	return 0
 }
 
-// Modern Portage reports both a repository sync and its rsync transport. The
-// transport is not a second repository operation; old URL-only logs still work.
-func nestedRsync(record entry, events []Event) bool {
-	if record.event.Kind != "sync" || !strings.Contains(record.event.Package, "://") {
-		return false
-	}
-	for _, event := range events {
-		if event.Kind != "sync" || strings.Contains(event.Package, "://") || event.StartedAt == nil || record.stamp.Before(*event.StartedAt) {
-			continue
-		}
-		if event.Status == "incomplete" || event.FinishedAt != nil && !record.stamp.After(*event.FinishedAt) {
-			return true
-		}
-	}
-	return false
+type identity struct {
+	pkg, cpv, repo string
+	excluded       bool
 }
 
-func readFile(ctx context.Context, path string, entries *[]entry, seen map[string]bool, report *Report) error {
+type occurrences struct{ file, count, max int }
+type logScan struct {
+	packages map[string]identity
+	match    func(pkg, cpv string) bool
+	seen     map[string]occurrences
+	file     int
+}
+
+// Deduplicate copies across rotations, never distinct identical records
+// within a single log. Portage timestamps only have second precision.
+func (s *logScan) duplicate(line string) bool {
+	if s.seen == nil {
+		return false
+	}
+	o := s.seen[line]
+	if o.file != s.file {
+		o.file = s.file
+		o.count = 0
+	}
+	o.count++
+	duplicate := o.count <= o.max
+	if !duplicate {
+		o.max = o.count
+	}
+	s.seen[line] = o
+	return duplicate
+}
+
+func (s *logScan) readFile(ctx context.Context, path string, entries *[]entry, report *Report) error {
 	file, err := os.Open(path)
 	if err != nil {
 		return fmt.Errorf("history: %w", err)
@@ -156,14 +196,13 @@ func readFile(ctx context.Context, path string, entries *[]entry, seen map[strin
 		}
 		original := scanner.Text()
 		line := strings.TrimLeft(original, "\x00")
-		record, recognized, err := parseLine(line)
+		record, recognized, err := s.parseLine(line)
 		if !recognized {
 			continue
 		}
-		if seen[line] {
+		if s.duplicate(line) {
 			continue
 		}
-		seen[line] = true
 		if line != original {
 			report.RecoveredLines++
 		}
@@ -171,7 +210,9 @@ func readFile(ctx context.Context, path string, entries *[]entry, seen map[strin
 			report.MalformedLines++
 			continue
 		}
-		*entries = append(*entries, record)
+		if record.terminate || record.event.Kind != "" {
+			*entries = append(*entries, record)
+		}
 	}
 	if err := scanner.Err(); err != nil {
 		return fmt.Errorf("history: read %s: %w", path, err)
@@ -179,7 +220,7 @@ func readFile(ctx context.Context, path string, entries *[]entry, seen map[strin
 	return nil
 }
 
-func parseLine(line string) (entry, bool, error) {
+func (s *logScan) parseLine(line string) (entry, bool, error) {
 	rawStamp, body, ok := strings.Cut(line, ":")
 	if !ok {
 		return entry{}, false, nil
@@ -200,11 +241,13 @@ func parseLine(line string) (entry, bool, error) {
 		if !found {
 			return entry{}, true, fmt.Errorf("missing package")
 		}
-		fields := strings.Fields(rest)
-		if len(fields) == 0 {
+		for field := range strings.FieldsSeq(rest) {
+			subject = field
+			break
+		}
+		if subject == "" {
 			return entry{}, true, fmt.Errorf("missing package")
 		}
-		subject = fields[0]
 		if _, value, found := strings.Cut(rest, " to "); found {
 			root = strings.TrimSpace(value)
 		}
@@ -217,7 +260,7 @@ func parseLine(line string) (entry, bool, error) {
 		subject, _, _ = strings.Cut(strings.TrimPrefix(body, ">>> Syncing repository '"), "'")
 	case strings.HasPrefix(body, "=== Sync completed for "):
 		kind, subject, finish = "sync", strings.TrimSpace(strings.TrimPrefix(body, "=== Sync completed for ")), true
-	case strings.HasPrefix(strings.ToLower(body), ">>> starting rsync with "):
+	case len(body) >= len(">>> starting rsync with ") && strings.EqualFold(body[:len(">>> starting rsync with ")], ">>> starting rsync with "):
 		kind, subject = "sync", strings.TrimSpace(body[len(">>> starting rsync with "):])
 	case strings.HasPrefix(body, "=== Sync completed with "):
 		kind, subject, finish = "sync", strings.TrimSpace(strings.TrimPrefix(body, "=== Sync completed with ")), true
@@ -228,20 +271,34 @@ func parseLine(line string) (entry, bool, error) {
 	if err != nil || unix < 0 || unix > 253402300799 {
 		return entry{}, true, fmt.Errorf("invalid timestamp")
 	}
-	stamp := time.Unix(unix, 0).UTC()
 	if kind == "terminate" {
-		return entry{stamp: stamp, terminate: true}, true, nil
+		return entry{stamp: time.Unix(unix, 0).UTC(), terminate: true}, true, nil
 	}
-	event := Event{Kind: kind, Package: subject, Root: root, StartedAt: &stamp, Status: "incomplete"}
+	event := Event{Kind: kind, Package: subject, Root: root, Status: "incomplete"}
 	if kind != "sync" {
-		parsed, err := atom.Parse(subject)
-		if err != nil || parsed.Version == nil {
-			return entry{}, true, fmt.Errorf("invalid package")
+		id, ok := s.packages[subject]
+		if !ok {
+			parsed, err := atom.Parse(subject)
+			if err != nil || parsed.Version == nil {
+				return entry{}, true, fmt.Errorf("invalid package")
+			}
+			id = identity{pkg: parsed.CP(), cpv: parsed.CPV(), repo: parsed.Repo}
+			id.excluded = s.match != nil && !s.match(id.pkg, id.cpv)
+			if len(s.packages) < 65536 {
+				s.packages[strings.Clone(subject)] = id
+			}
 		}
-		event.Package, event.CPV, event.Repository = parsed.CP(), parsed.CPV(), parsed.Repo
+		if id.excluded {
+			return entry{}, true, nil
+		}
+		event.Package, event.CPV, event.Repository = id.pkg, id.cpv, id.repo
 	}
 	if subject == "" {
 		return entry{}, true, fmt.Errorf("missing subject")
+	}
+	stamp := time.Unix(unix, 0).UTC()
+	if !finish {
+		event.StartedAt = &stamp
 	}
 	key := strings.Join([]string{kind, event.CPV, event.Package, event.Repository, root}, "\x00")
 	return entry{stamp: stamp, event: event, key: key, finish: finish}, true, nil

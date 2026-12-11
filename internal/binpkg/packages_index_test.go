@@ -117,3 +117,18 @@ func TestPackagesIndexEncodeParseProperty(t *testing.T) {
 		}
 	}
 }
+
+func TestPackagesIndexBuildOrder(t *testing.T) {
+	index := &PackagesIndex{Packages: []PackageIndexEntry{
+		{"CPV": "cat/pkg-1", "PATH": "cat/pkg-1-10.gpkg.tar", "BUILD_ID": "10"},
+		{"CPV": "cat/pkg-1", "PATH": "cat/pkg-1-9.gpkg.tar", "BUILD_ID": "9"},
+	}}
+	data, err := index.Encode(time.Unix(1700000000, 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := ParsePackagesIndex(bytes.NewReader(data))
+	if err != nil || len(got.Packages) != 2 || got.Packages[0]["BUILD_ID"] != "9" {
+		t.Fatalf("index: %s %v", data, err)
+	}
+}

@@ -103,7 +103,9 @@ func runHistoryWithWriters(ctx context.Context, args []string, stdout, stderr io
 	if len(logs) == 0 {
 		logs = historyPaths{*emergeLog}
 	}
-	report, err := mergehistory.Read(ctx, logs)
+	report, err := mergehistory.ReadPackages(ctx, logs, func(pkg, cpv string) bool {
+		return historyMatches(mergehistory.Event{Package: pkg, CPV: cpv}, patterns)
+	})
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
@@ -120,7 +122,7 @@ func runHistoryWithWriters(ctx context.Context, args []string, stdout, stderr io
 		if !from.IsZero() && stamp.Before(from) || !to.IsZero() && !stamp.Before(to) {
 			continue
 		}
-		if !historyMatches(event, patterns) {
+		if event.Kind == "sync" && !historyMatches(event, patterns) {
 			continue
 		}
 		selected = append(selected, event)

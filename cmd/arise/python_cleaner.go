@@ -56,6 +56,9 @@ func parsePythonCleanerOptions(args []string) (pythonCleanerOptions, error) {
 var errPythonCleanerHelp = fmt.Errorf("help requested")
 
 func runPythonCleaner(args []string) int {
+	if *pretend && len(args) == 0 {
+		args = []string{"--pretend"}
+	}
 	options, err := parsePythonCleanerOptions(args)
 	if err != nil {
 		printPythonCleanerUsage(os.Stderr)
@@ -63,6 +66,10 @@ func runPythonCleaner(args []string) int {
 			return 0
 		}
 		fmt.Fprintf(os.Stderr, "python-cleaner: %v\n", err)
+		return 2
+	}
+	if *pretend && (options.Fix || options.Resume) {
+		fmt.Fprintln(os.Stderr, "python-cleaner: --pretend cannot be combined with --fix or --resume")
 		return 2
 	}
 	if (options.Fix || options.Resume) && *jsonOutput {

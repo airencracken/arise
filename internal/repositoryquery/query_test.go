@@ -125,3 +125,13 @@ func TestBestVisibleMutationMaskAndVersionComparisonsAreNotInvertible(t *testing
 		t.Fatalf("masked highest version selected or comparison inverted: %#v, %v", best, err)
 	}
 }
+
+func TestBestBinaryNumericBuildID(t *testing.T) {
+	index := &binpkg.PackagesIndex{Packages: []binpkg.PackageIndexEntry{
+		{"CPV": "cat/pkg-1", "BUILD_ID": "10"}, {"CPV": "cat/pkg-1", "BUILD_ID": "9"},
+	}}
+	entry, err := BestBinary(index, nil, "cat/pkg")
+	if err != nil || entry["BUILD_ID"] != "10" {
+		t.Fatalf("best=%v err=%v", entry, err)
+	}
+}

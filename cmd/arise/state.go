@@ -4,64 +4,97 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"runtime"
+	"sort"
+	"strings"
 
 	"github.com/airencracken/arise/internal/ingest"
+	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/packagestate"
+	"github.com/airencracken/arise/internal/vdb"
 )
 
-func runState(args []string, dbPath, vdbPath string) {
+func runState(args []string, dbPath, vdbPath string) int {
 	mode := "json"
 	if len(args) > 0 {
 		mode = args[0]
 	}
-	if mode != "json" && mode != "fixture" && mode != "available" && mode != "installed" && mode != "available-cpv" && mode != "installed-cpv" {
+	if len(args) > 1 || mode != "json" && mode != "fixture" && mode != "available" && mode != "installed" && mode != "available-cpv" && mode != "installed-cpv" {
 		fmt.Fprintf(os.Stderr, "state: expected json, fixture, available, installed, available-cpv, or installed-cpv\n")
-		return
+		return 2
+	}
+	if strings.HasPrefix(mode, "installed") {
+		pkgs, err := vdb.ScanResolverState(vdbPath)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "state: %v\n", err)
+			return 1
+		}
+		rows := make([]string, 0, len(pkgs))
+		for _, pkg := range pkgs {
+			rows = append(rows, stateRow(mode, pkg.CPV(), pkg.Repository))
+		}
+		return printStateRows(rows)
 	}
 	db, err := ingest.OpenReadOnlyDB(dbPath)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "state: open db: %v\n", err)
-		return
+		return 1
 	}
 	defer db.Close()
+	if strings.HasPrefix(mode, "available") {
+		var rows []string
+		err := ingest.ScanRangeParallel(db, "pkg:", min(8, runtime.GOMAXPROCS(0)), func(m *metadata.PackageMetadata) error {
+			rows = append(rows, stateRow(mode, m.CPV(), m.Repository))
+			return nil
+		})
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "state: %v\n", err)
+			return 1
+		}
+		return printStateRows(rows)
+	}
 	snapshot, err := packagestate.Capture(db, vdbPath)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "state: %v\n", err)
-		return
+		return 1
 	}
-	switch mode {
-	case "fixture":
+	if mode == "fixture" {
 		snapshot, err = snapshot.Portable()
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "state: make portable: %v\n", err)
-			return
-		}
-		encoder := json.NewEncoder(os.Stdout)
-		encoder.SetIndent("", "  ")
-		if err := encoder.Encode(snapshot); err != nil {
-			fmt.Fprintf(os.Stderr, "state: encode: %v\n", err)
-		}
-	case "available":
-		for _, record := range snapshot.Available {
-			fmt.Printf("%s::%s\n", record.CPV, record.Repository)
-		}
-	case "installed":
-		for _, record := range snapshot.Installed {
-			fmt.Printf("%s::%s\n", record.CPV, record.Repository)
-		}
-	case "available-cpv":
-		for _, record := range snapshot.Available {
-			fmt.Println(record.CPV)
-		}
-	case "installed-cpv":
-		for _, record := range snapshot.Installed {
-			fmt.Println(record.CPV)
-		}
-	default:
-		encoder := json.NewEncoder(os.Stdout)
-		encoder.SetIndent("", "  ")
-		if err := encoder.Encode(snapshot); err != nil {
-			fmt.Fprintf(os.Stderr, "state: encode: %v\n", err)
+			return 1
 		}
 	}
+	encoder := json.NewEncoder(os.Stdout)
+	encoder.SetIndent("", "  ")
+	if err := encoder.Encode(snapshot); err != nil {
+		fmt.Fprintf(os.Stderr, "state: encode: %v\n", err)
+		return 1
+	}
+	return 0
+}
+
+func stateRow(mode, cpv, repo string) string {
+	if strings.HasSuffix(mode, "-cpv") {
+		return cpv
+	}
+	return cpv + "::" + repo
+}
+
+func printStateRows(rows []string) int {
+	sort.Slice(rows, func(i, j int) bool {
+		left, _, _ := strings.Cut(rows[i], "::")
+		right, _, _ := strings.Cut(rows[j], "::")
+		if left == right {
+			return rows[i] < rows[j]
+		}
+		return left < right
+	})
+	for _, row := range rows {
+		if _, err := fmt.Println(row); err != nil {
+			fmt.Fprintf(os.Stderr, "state: %v\n", err)
+			return 1
+		}
+	}
+	return 0
 }

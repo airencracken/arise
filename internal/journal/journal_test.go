@@ -309,7 +309,7 @@ func TestAtomicityCorruptJournalIsRejectedBeforeRecoveryMutation(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	recovered, err := RecoverActive(base)
+	recovered, err := RecoverActive(base, root)
 	if err == nil || !strings.Contains(err.Error(), "invalid entry") {
 		t.Fatalf("RecoverActive error = %v", err)
 	}
@@ -702,7 +702,7 @@ func TestProcessDeathAtDurableBoundaries(t *testing.T) {
 			if err := command.Wait(); err == nil {
 				t.Fatal("killed child exited successfully")
 			}
-			recovered, err := RecoverActive(base)
+			recovered, err := RecoverActive(base, root)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1029,7 +1029,7 @@ func TestRecoverActiveRollsBackInterruptedOperation(t *testing.T) {
 	if err := os.WriteFile(target, []byte("interrupted"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	recovered, err := RecoverActive(base)
+	recovered, err := RecoverActive(base, root)
 	if err != nil || len(recovered) != 1 || recovered[0] != j.Dir() {
 		t.Fatalf("recovered=%v err=%v", recovered, err)
 	}
@@ -1066,20 +1066,27 @@ func TestListAndRollbackOneActiveJournal(t *testing.T) {
 	if len(summaries) != 1 || summaries[0].Status != "active" || summaries[0].Entries != 1 {
 		t.Fatalf("journal summaries = %#v", summaries)
 	}
-	rolledBack, err := RollbackActive(base, summaries[0].ID)
+	selected, err := ActiveForRoot(base, summaries[0].ID, root)
 	if err != nil {
 		t.Fatal(err)
 	}
+	if len(selected) != 1 {
+		t.Fatalf("selected %d operations", len(selected))
+	}
+	if err := selected[0].Rollback(); err != nil {
+		t.Fatal(err)
+	}
+	rolledBack := selected[0].Summary()
 	if rolledBack.Status != "rolled-back" {
 		t.Fatalf("rollback summary = %#v", rolledBack)
 	}
 	if data, err := os.ReadFile(target); err != nil || string(data) != "old" {
 		t.Fatalf("recovered payload = %q, error=%v", data, err)
 	}
-	if _, err := RollbackActive(base, summaries[0].ID); err == nil {
+	if _, err := ActiveForRoot(base, summaries[0].ID, root); err == nil {
 		t.Fatal("second rollback of inactive journal succeeded")
 	}
-	if _, err := RollbackActive(base, "../escape"); err == nil {
+	if _, err := ActiveForRoot(base, "../escape", root); err == nil {
 		t.Fatal("path traversal journal identifier accepted")
 	}
 }
@@ -1120,5 +1127,36 @@ func TestRemoveTreeRollbackRestoresDirectory(t *testing.T) {
 	link, err := os.Readlink(filepath.Join(tree, "nested", "link"))
 	if err != nil || link != "CONTENTS" {
 		t.Fatalf("link=%q err=%v", link, err)
+	}
+}
+
+func TestMixedRootRecoveryRefusesBeforeWriting(t *testing.T) {
+	base := t.TempDir()
+	roots := []string{t.TempDir(), t.TempDir()}
+	for _, root := range roots {
+		op, err := Begin(base, root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		target := filepath.Join(root, "new")
+		if err := op.Capture(target); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(target, []byte("changed"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := ActiveForRoot(base, filepath.Base(op.Dir()), t.TempDir()); err == nil {
+			t.Fatal("accepted foreign root")
+		}
+	}
+	for _, root := range roots {
+		if applied, err := RecoverActive(base, root); err == nil || len(applied) != 0 {
+			t.Fatalf("mixed roots: %v %v", applied, err)
+		}
+	}
+	for _, root := range roots {
+		if _, err := os.Stat(filepath.Join(root, "new")); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

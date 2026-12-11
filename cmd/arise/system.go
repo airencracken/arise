@@ -15,11 +15,11 @@ import (
 	"github.com/airencracken/arise/internal/color"
 	"github.com/airencracken/arise/internal/dispatchconf"
 	"github.com/airencracken/arise/internal/env"
+	"github.com/airencracken/arise/internal/installedquery"
 	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/oplock"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/rebuild"
-	"github.com/airencracken/arise/internal/vdb"
 	"github.com/airencracken/arise/internal/world"
 	"golang.org/x/term"
 )
@@ -66,6 +66,18 @@ func runDispatchConf(args []string) int {
 		return 1
 	}
 	opts.ArchiveDir = filepath.Join(root, strings.TrimPrefix(opts.ArchiveDir, "/"))
+	if *pretend {
+		candidates, err := dispatchconf.Discover(opts)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "dispatch-conf: %v\n", err)
+			return 1
+		}
+		fmt.Printf("Would review %d configuration updates.\n", len(candidates))
+		for _, candidate := range candidates {
+			fmt.Println(candidate.New)
+		}
+		return 0
+	}
 	result, err := dispatchconf.Run(commandContext, opts)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "dispatch-conf: %v\n", err)
@@ -78,20 +90,26 @@ func runDispatchConf(args []string) int {
 }
 
 func runEnvUpdate() {
-	envDir := "/etc/env.d"
-	outputDir := "/etc"
-
-	if err := env.UpdateEnv(envDir, outputDir); err != nil {
+	root := commandEnv("ROOT", "/")
+	if *pretend {
+		fmt.Printf("Would regenerate environment under %s.\n", root)
+		return
+	}
+	if _, err := env.UpdateRoot(root, "", false); err != nil {
 		fmt.Fprintf(os.Stderr, "env-update: %v\n", err)
 		os.Exit(1)
 	}
-
-	fmt.Println("env-update: regenerated /etc/profile.env and /etc/csh.env")
+	fmt.Printf("env-update: regenerated environment under %s.\n", root)
 }
 
 func runLdConfig() {
+	root := commandEnv("ROOT", "/")
+	if *pretend {
+		fmt.Printf("Would regenerate linker cache under %s.\n", root)
+		return
+	}
 	fmt.Println("Running ldconfig...")
-	if err := env.RunLdConfig("/"); err != nil {
+	if err := env.RunLdConfig(root); err != nil {
 		fmt.Fprintf(os.Stderr, "ldconfig: %v\n", err)
 		os.Exit(1)
 	}
@@ -102,43 +120,31 @@ func findInstalledConfigTarget(vdbDir string, requested *atom.Atom) (string, err
 	if requested == nil || requested.Category == "" || requested.Package == "" {
 		return "", fmt.Errorf("a complete category/package atom is required")
 	}
-	packages, err := vdb.Scan(vdbDir)
+	query := requested.String()
+	if requested.Version != nil && requested.Op == atom.OpNone {
+		query = "=" + query
+	}
+	matches, err := installedquery.Matches(vdbDir, query, nil)
 	if err != nil {
 		return "", err
 	}
-	var matches []vdb.Package
-	for _, installed := range packages {
-		if installed.Category != requested.Category || installed.Package != requested.Package {
-			continue
-		}
-		if requested.Version != nil && requested.Version.Raw != installed.Version {
-			continue
-		}
-		if requested.Slot != "" && requested.Slot != installed.Slot {
-			continue
-		}
-		if requested.Repo != "" && requested.Repo != installed.Repository {
-			continue
-		}
-		matches = append(matches, installed)
-	}
 	if len(matches) == 0 {
-		return "", fmt.Errorf("no installed package matches %s", requested.String())
+		return "", fmt.Errorf("no installed package matches %s", query)
 	}
-	if len(matches) != 1 {
-		var identities []string
-		for _, installed := range matches {
-			identities = append(identities, installed.CPV()+":"+installed.Slot+"::"+installed.Repository)
-		}
-		return "", fmt.Errorf("%s matches multiple installed packages: %s", requested.String(), strings.Join(identities, ", "))
+	if len(matches) > 1 {
+		return "", fmt.Errorf("%s matches multiple installed packages: %s", query, strings.Join(matches, ", "))
 	}
-	installed := matches[0]
-	return filepath.Join(vdbDir, installed.Category, installed.Package+"-"+installed.Version), nil
+	target := filepath.Join(vdbDir, matches[0])
+	info, err := os.Lstat(filepath.Join(target, "CONTENTS"))
+	if err != nil || !info.Mode().IsRegular() {
+		return "", fmt.Errorf("incomplete installed record for %s: expected regular CONTENTS file", matches[0])
+	}
+	return target, nil
 }
 
 func runConfig(args []string, repoDir string) {
-	if len(args) == 0 {
-		fmt.Fprintf(os.Stderr, "config: missing package atom argument\n")
+	if len(args) != 1 {
+		fmt.Fprintf(os.Stderr, "config: require exactly one package atom\n")
 		os.Exit(1)
 	}
 
@@ -152,6 +158,10 @@ func runConfig(args []string, repoDir string) {
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "config: %v\n", err)
 		os.Exit(1)
+	}
+	if *pretend {
+		fmt.Printf("Would run pkg_config for %s.\n", vdbPath)
+		return
 	}
 	lock, err := oplock.TryAcquireVDB(*vdbDir)
 	if err != nil {

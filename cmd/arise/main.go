@@ -60,19 +60,19 @@ var (
 	// Filesystem path configuration
 	distfilesDir               = flag.String("distfiles-dir", commandEnv("DISTDIR", "/var/cache/distfiles"), "path to distfiles directory")
 	vdbDir                     = flag.String("vdb-dir", commandRootPath("/var/db/pkg"), "path to VDB (var/db/pkg)")
-	workDir                    = flag.String("work-dir", filepath.Join(commandEnv("PORTAGE_TMPDIR", "/var/tmp"), "arise"), "path to working directory")
-	binpkgDir                  = flag.String("binpkg-dir", commandEnv("PKGDIR", "/var/cache/binpkgs"), "path to binary package directory")
+	workDir                    = flag.String("work-dir", filepath.Join(commandEnv("PORTAGE_TMPDIR", commandRootPath("/var/tmp")), "arise"), "path to working directory")
+	binpkgDir                  = flag.String("binpkg-dir", commandEnv("PKGDIR", commandRootPath("/var/cache/binpkgs")), "path to binary package directory")
 	binpkgRequireSignature     = flag.Bool("binpkg-require-signature", false, "require trusted OpenPGP signatures on GPKG binary packages")
 	binpkgTrustedKeyring       = flag.String("binpkg-trusted-keyring", "", "absolute gpgv keyring used to verify signed GPKG manifests")
 	portageConfigRoot          = flag.String("portage-config-root", commandConfigRoot(), "path to portage configuration directory")
 	worldFile                  = flag.String("world-file", commandRootPath("/var/lib/portage/world"), "path to world set file")
-	resumeFile                 = flag.String("resume-file", filepath.Join(commandEnv("PORTAGE_TMPDIR", "/var/tmp"), "arise", "resume"), "path to resume state file")
-	journalDir                 = flag.String("journal-dir", filepath.Join(commandEnv("PORTAGE_TMPDIR", "/var/tmp"), "arise", "journal"), "path to durable operation journals")
+	resumeFile                 = flag.String("resume-file", filepath.Join(commandEnv("PORTAGE_TMPDIR", commandRootPath("/var/tmp")), "arise", "resume"), "path to resume state file")
+	journalDir                 = flag.String("journal-dir", filepath.Join(commandEnv("PORTAGE_TMPDIR", commandRootPath("/var/tmp")), "arise", "journal"), "path to durable operation journals")
 	approvePlanSHA256          = flag.String("approve-plan-sha256", "", "authorize exactly the canonical verified plan with this SHA-256 digest")
 	approveRecoveryDriftSHA256 = flag.String("approve-recovery-drift-sha256", "", "authorize exactly the inspected recovery-set drift digest")
 	approvePlan                = flag.String("approve-plan", "", "authorize from a saved JSON plan path or name")
 	savePlan                   = flag.String("save-plan", "", "save the generated JSON plan to a path or name")
-	planDir                    = flag.String("plan-dir", filepath.Join(commandEnv("PORTAGE_TMPDIR", "/var/tmp"), "arise", "plans"), "directory for named saved plans")
+	planDir                    = flag.String("plan-dir", filepath.Join(commandEnv("PORTAGE_TMPDIR", commandRootPath("/var/tmp")), "arise", "plans"), "directory for named saved plans")
 	emergeLog                  = flag.String("emerge-log", commandRootPath("/var/log/emerge.log"), "Portage-compatible merge timing log")
 	showEstimates              = flag.Bool("show-estimates", false, "show historical per-package and total merge-time estimates")
 	preflightOnly              = flag.Bool("preflight-only", false, "validate every planned package without fetching, building, or mutating")
@@ -101,7 +101,7 @@ var (
 	resolverTimeout          = flag.Duration("resolver-timeout", 5*time.Minute, "wall-clock resolver limit (0 disables)")
 	jobsVal                  = flag.Int("jobs", 0, "-j, parallel jobs")
 	fetchJobs                = flag.Int("fetch-jobs", 8, "number of concurrent source fetch and verification jobs (1 disables parallel work)")
-	jobsTmpdirRequireFreeGB  = flag.Int("jobs-tmpdir-require-free-gb", 18, "remaining PORTAGE_TMPDIR capacity in GiB required before starting parallel jobs (0 disables)")
+	jobsTmpdirRequireFreeGB  = flag.Int("jobs-tmpdir-require-free-gb", 18, "temporary storage reserve in GiB for parallel builds, with a 1 GiB serial floor (0 disables both)")
 	loadAverage              = flag.Float64("load-average", 0, "--load-average=LOAD")
 	pretend                  = flag.Bool("pretend", false, "-p, dry run")
 	ask                      = flag.Bool("ask", false, "-a, prompt before proceeding")
@@ -251,6 +251,10 @@ func main() {
 	}
 
 	if *deselectArg != "" {
+		if len(args) > 0 {
+			fmt.Fprintln(os.Stderr, "--deselect: unexpected additional arguments")
+			os.Exit(2)
+		}
 		runDeselect(*deselectArg)
 		return
 	}
@@ -260,6 +264,12 @@ func main() {
 		if writeCommandHelp(os.Stdout, cmd) {
 			return
 		}
+	}
+	var optionErr error
+	cmdArgs, optionErr = commandPretendArgs(cmd, cmdArgs, pretend)
+	if optionErr != nil {
+		fmt.Fprintln(os.Stderr, optionErr)
+		os.Exit(2)
 	}
 	if *jsonOutput && cmd == "search" {
 		*searchJSON = true
@@ -273,13 +283,19 @@ func main() {
 	case "sync":
 		runSync(cmdArgs, *dbPath, *repoPath, *repoURL)
 	case "index":
+		if *pretend {
+			fmt.Printf("Would index %s into %s.\n", *repoPath, *dbPath)
+			return
+		}
 		runIndex(*dbPath, *repoPath)
 	case "query":
 		if code := runQuery(cmdArgs, *dbPath); code != 0 {
 			os.Exit(code)
 		}
 	case "state":
-		runState(cmdArgs, *dbPath, *vdbDir)
+		if code := runState(cmdArgs, *dbPath, *vdbDir); code != 0 {
+			os.Exit(code)
+		}
 	case "install":
 		runInstall(cmdArgs, *dbPath, *repoPath)
 	case "uninstall", "unmerge", "remove":
@@ -351,8 +367,8 @@ func main() {
 	case "news":
 		runNews(cmdArgs)
 	case "deselect":
-		if len(cmdArgs) == 0 {
-			fmt.Fprintf(os.Stderr, "deselect: missing atom argument\n")
+		if len(cmdArgs) != 1 {
+			fmt.Fprintf(os.Stderr, "deselect: require exactly one atom argument\n")
 			os.Exit(1)
 		}
 		runDeselect(cmdArgs[0])
@@ -713,4 +729,33 @@ func formatSize(size int64) string {
 		return fmt.Sprintf("%d B", size)
 	}
 	return humansize.Bytes(uint64(size))
+}
+
+// These commands parse their own operands after flag.Parse stops at the
+// command name. Never silently treat a trailing dry-run flag as an operand.
+func commandPretendArgs(cmd string, args []string, preview *bool) ([]string, error) {
+	switch cmd {
+	case "install", "uninstall", "unmerge", "remove", "recover", "sync", "index", "env-update", "ldconfig", "config", "dispatch-conf", "quickpkg", "news", "maintain", "select", "deselect", "depclean", "prune", "revdep-rebuild", "preserved-rebuild", "audit":
+	default:
+		return args, nil
+	}
+	operands := make([]string, 0, len(args))
+	for _, arg := range args {
+		switch arg {
+		case "-p", "--pretend", "--dry-run", "--pretend=true":
+			*preview = true
+		default:
+			if strings.HasPrefix(arg, "--pretend=") || strings.HasPrefix(arg, "--dry-run=") {
+				return nil, fmt.Errorf("%s: invalid dry-run option %q", cmd, arg)
+			}
+			operands = append(operands, arg)
+		}
+	}
+	switch cmd {
+	case "index", "env-update", "ldconfig", "depclean", "prune", "revdep-rebuild", "preserved-rebuild":
+		if len(operands) > 0 {
+			return nil, fmt.Errorf("%s: unexpected argument %q", cmd, operands[0])
+		}
+	}
+	return operands, nil
 }

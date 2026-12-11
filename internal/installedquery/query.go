@@ -82,7 +82,7 @@ func candidates(vdbDir string, rule *atom.Atom) ([]Package, error) {
 	}
 	var result []Package
 	for _, entry := range entries {
-		if !entry.IsDir() {
+		if !entry.IsDir() || !strings.HasPrefix(entry.Name(), rule.Package+"-") {
 			continue
 		}
 		cpv := rule.Category + "/" + entry.Name()
@@ -91,13 +91,20 @@ func candidates(vdbDir string, rule *atom.Atom) ([]Package, error) {
 			continue
 		}
 		path := filepath.Join(categoryDir, entry.Name())
-		result = append(result, Package{
+		pkg := Package{
 			CPV: cpv, Version: parsed.Version,
-			Slot:       strings.TrimSpace(read(path, "SLOT")),
-			Repository: strings.TrimSpace(read(path, "repository")),
-			Use:        words(read(path, "USE"), false),
-			IUse:       words(read(path, "IUSE"), true),
-		})
+		}
+		if rule.Slot != "" {
+			pkg.Slot = strings.TrimSpace(read(path, "SLOT"))
+		}
+		if rule.Repo != "" {
+			pkg.Repository = strings.TrimSpace(read(path, "repository"))
+		}
+		if len(rule.UseFlags) != 0 {
+			pkg.Use = words(read(path, "USE"), false)
+			pkg.IUse = words(read(path, "IUSE"), true)
+		}
+		result = append(result, pkg)
 	}
 	return result, nil
 }

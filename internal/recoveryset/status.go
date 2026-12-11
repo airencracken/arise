@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"syscall"
 	"time"
@@ -124,6 +125,15 @@ func CurrentBootID() (string, error) {
 }
 
 func VerifyAfterReboot(setPath, currentBootID string) error {
+	return verifyAfterReboot(setPath, currentBootID, true)
+}
+
+// CheckAfterReboot validates verification eligibility without changing the set.
+func CheckAfterReboot(setPath, currentBootID string) error {
+	return verifyAfterReboot(setPath, currentBootID, false)
+}
+
+func verifyAfterReboot(setPath, currentBootID string, apply bool) error {
 	status, err := ReadStatus(setPath)
 	if err != nil {
 		return err
@@ -137,6 +147,9 @@ func VerifyAfterReboot(setPath, currentBootID string) error {
 	currentBootID = string(bytes.TrimSpace([]byte(currentBootID)))
 	if currentBootID == "" || currentBootID == status.CaptureBootID {
 		return fmt.Errorf("recovery set: verification requires a successful subsequent boot")
+	}
+	if !apply {
+		return nil
 	}
 	return markStatus(setPath, StatusVerified, "", status.CaptureBootID, currentBootID)
 }
@@ -198,14 +211,29 @@ func ReadStatus(setPath string) (*Status, error) {
 }
 
 func PruneVerified(directory string, keep int) (PruneResult, error) {
+	return pruneVerified(directory, keep, true)
+}
+
+// PreviewPruneVerified reports what a prune would collect at the time of the
+// scan. Applying always repeats the scan under the store lock.
+func PreviewPruneVerified(directory string, keep int) (PruneResult, error) {
+	return pruneVerified(directory, keep, false)
+}
+
+func pruneVerified(directory string, keep int, apply bool) (PruneResult, error) {
 	if keep < 0 {
 		return PruneResult{}, fmt.Errorf("recovery set: retained verified count must not be negative")
 	}
-	lock, err := acquireStoreLock(directory)
-	if err != nil {
-		return PruneResult{}, err
+	if directory == "" {
+		return PruneResult{}, fmt.Errorf("recovery set: store directory is required")
 	}
-	defer lock.close()
+	if apply {
+		lock, err := acquireStoreLock(directory)
+		if err != nil {
+			return PruneResult{}, err
+		}
+		defer lock.close()
+	}
 	setsDir := filepath.Join(directory, "sets")
 	entries, err := os.ReadDir(setsDir)
 	if os.IsNotExist(err) {
@@ -244,19 +272,21 @@ func PruneVerified(directory string, keep int) (PruneResult, error) {
 			result.Preserved = append(result.Preserved, item.id)
 			continue
 		}
-		if err := os.RemoveAll(item.path); err != nil {
-			return result, fmt.Errorf("recovery set: prune verified set %s: %w", item.id, err)
+		if apply {
+			if err := os.RemoveAll(item.path); err != nil {
+				return result, fmt.Errorf("recovery set: prune verified set %s: %w", item.id, err)
+			}
 		}
 		result.Removed = append(result.Removed, item.id)
 	}
 	sort.Strings(result.Preserved)
 	sort.Strings(result.Removed)
-	if len(result.Removed) > 0 {
+	if apply && len(result.Removed) > 0 {
 		if err := syncDirectory(setsDir); err != nil {
 			return result, fmt.Errorf("recovery set: sync pruned sets directory: %w", err)
 		}
 	}
-	removedObjects, err := pruneUnreferencedObjects(directory, setsDir)
+	removedObjects, err := pruneUnreferencedObjects(directory, setsDir, result.Removed, apply)
 	if err != nil {
 		return result, err
 	}
@@ -264,7 +294,7 @@ func PruneVerified(directory string, keep int) (PruneResult, error) {
 	return result, nil
 }
 
-func pruneUnreferencedObjects(directory, setsDir string) ([]string, error) {
+func pruneUnreferencedObjects(directory, setsDir string, removedSets []string, apply bool) ([]string, error) {
 	entries, err := os.ReadDir(setsDir)
 	if os.IsNotExist(err) {
 		return nil, nil
@@ -276,6 +306,11 @@ func pruneUnreferencedObjects(directory, setsDir string) ([]string, error) {
 	for _, entry := range entries {
 		if !entry.IsDir() || len(entry.Name()) > 0 && entry.Name()[0] == '.' {
 			continue
+		}
+		if !apply {
+			if _, excluded := slices.BinarySearch(removedSets, entry.Name()); excluded {
+				continue
+			}
 		}
 		manifest, err := Read(filepath.Join(setsDir, entry.Name()))
 		if err != nil {
@@ -303,13 +338,15 @@ func pruneUnreferencedObjects(directory, setsDir string) ([]string, error) {
 		if _, exists := referenced[object.Name()]; exists {
 			continue
 		}
-		if err := os.Remove(filepath.Join(objectsDir, object.Name())); err != nil {
-			return removed, fmt.Errorf("recovery set: remove unreferenced object %s: %w", object.Name(), err)
+		if apply {
+			if err := os.Remove(filepath.Join(objectsDir, object.Name())); err != nil {
+				return removed, fmt.Errorf("recovery set: remove unreferenced object %s: %w", object.Name(), err)
+			}
 		}
 		removed = append(removed, object.Name())
 	}
 	sort.Strings(removed)
-	if len(removed) > 0 {
+	if apply && len(removed) > 0 {
 		if err := syncDirectory(objectsDir); err != nil {
 			return removed, fmt.Errorf("recovery set: sync collected object directory: %w", err)
 		}

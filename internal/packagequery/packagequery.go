@@ -1,93 +1,42 @@
 package packagequery
 
 import (
+	"bytes"
 	"crypto/md5"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
-	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/airencracken/arise/internal/atom"
+	"github.com/airencracken/arise/internal/contents"
 	"github.com/airencracken/arise/internal/ingest"
+	"github.com/airencracken/arise/internal/installedquery"
+	"github.com/airencracken/arise/internal/metadata"
 	"github.com/dgraph-io/badger/v4"
 )
 
-type contentEntry struct {
-	typ   string
-	path  string
-	md5   string
-	mtime int64
-}
-
-func parseContentsLine(line string) (contentEntry, bool) {
-	line = strings.TrimSpace(line)
-	if line == "" {
-		return contentEntry{}, false
-	}
-
-	fields := strings.Fields(line)
-	if len(fields) < 2 {
-		return contentEntry{}, false
-	}
-
-	entry := contentEntry{
-		typ:  fields[0],
-		path: fields[1],
-	}
-
-	if entry.typ == "obj" && len(fields) >= 4 {
-		entry.md5 = fields[2]
-		if ts, err := strconv.ParseInt(fields[3], 10, 64); err == nil {
-			entry.mtime = ts
-		}
-	}
-
-	return entry, true
-}
-
-func findBestInstalledVersion(vdbPath, category, pkg string) (string, error) {
-	catDir := filepath.Join(vdbPath, category)
-	entries, err := os.ReadDir(catDir)
+// An explicit CPV is accepted here as shorthand for an exact installed atom.
+func selectedCPV(vdbPath, query string) (string, error) {
+	a, err := atom.Parse(query)
 	if err != nil {
-		return "", fmt.Errorf("could not read package category directory %s: %w", catDir, err)
+		return "", err
 	}
-
-	prefix := pkg + "-"
-	var candidates []string
-	for _, e := range entries {
-		if !e.IsDir() {
-			continue
-		}
-		name := e.Name()
-		if strings.HasPrefix(name, prefix) {
-			candidates = append(candidates, name)
-		}
+	if a.Version != nil && a.Op == atom.OpNone {
+		query = "=" + query
 	}
-
-	if len(candidates) == 0 {
-		return "", fmt.Errorf("no installed version found for %s/%s -- the package may need to be installed first", category, pkg)
+	cpv, err := installedquery.Best(vdbPath, query, nil)
+	if err != nil {
+		return "", err
 	}
-
-	sort.Slice(candidates, func(i, j int) bool {
-		vi := extractVersion(candidates[i])
-		vj := extractVersion(candidates[j])
-		pi, _ := atom.ParseVersion(vi)
-		pj, _ := atom.ParseVersion(vj)
-		return pi.Compare(pj) < 0
-	})
-
-	return candidates[len(candidates)-1], nil
-}
-
-func extractVersion(name string) string {
-	dashIdx := strings.Index(name, "-")
-	if dashIdx < 0 {
-		return name
+	if cpv == "" {
+		return "", fmt.Errorf("no installed version found for %s", query)
 	}
-	return name[dashIdx+1:]
+	return cpv, nil
 }
 
 func Belongs(vdbPath string, filePath string) (string, error) {
@@ -114,46 +63,69 @@ func Owners(vdbPath string, filePaths []string) ([]Ownership, error) {
 		return nil, fmt.Errorf("could not read installed package database at %s: %w", vdbPath, err)
 	}
 
-	var result []Ownership
-	for _, catEntry := range categories {
-		if !catEntry.IsDir() {
+	var packages []string
+	for _, cat := range categories {
+		if !cat.IsDir() {
 			continue
 		}
-		category := catEntry.Name()
-
-		pkgs, err := os.ReadDir(filepath.Join(vdbPath, category))
+		pkgs, err := os.ReadDir(filepath.Join(vdbPath, cat.Name()))
 		if err != nil {
-			continue
+			return nil, err
 		}
-
-		for _, pkgEntry := range pkgs {
-			if !pkgEntry.IsDir() {
-				continue
+		for _, pkg := range pkgs {
+			if pkg.IsDir() {
+				packages = append(packages, cat.Name()+"/"+pkg.Name())
 			}
-			pv := pkgEntry.Name()
-
-			contentsPath := filepath.Join(vdbPath, category, pv, "CONTENTS")
-			data, err := os.ReadFile(contentsPath)
-			if err != nil {
-				continue
-			}
-
-			for _, line := range strings.Split(string(data), "\n") {
-				entry, ok := parseContentsLine(line)
-				if !ok {
+		}
+	}
+	paths, names := map[string]bool{}, map[string]bool{}
+	for _, path := range filePaths {
+		if filepath.IsAbs(path) {
+			paths[path] = true
+		} else {
+			names[path] = true
+		}
+	}
+	// Most CONTENTS files don't even contain the requested substring. Only
+	// parse potential hits, and always confirm the actual recorded path.
+	var needle []byte
+	if len(filePaths) == 1 {
+		needle = []byte(filePaths[0])
+	}
+	workers := min(8, runtime.GOMAXPROCS(0), len(packages))
+	hits := make([][]Ownership, workers)
+	var wait sync.WaitGroup
+	for worker := range workers {
+		wait.Go(func() {
+			var data bytes.Buffer
+			for i := worker; i < len(packages); i += workers {
+				cpv := packages[i]
+				file, err := os.Open(filepath.Join(vdbPath, cpv, "CONTENTS"))
+				if err != nil {
 					continue
 				}
-				if entry.path == "" {
+				data.Reset()
+				_, err = data.ReadFrom(file)
+				file.Close()
+				if err != nil || !bytes.Contains(data.Bytes(), needle) {
 					continue
 				}
-
-				for _, requested := range filePaths {
-					if entry.path == requested || (!filepath.IsAbs(requested) && filepath.Base(entry.path) == requested) {
-						result = append(result, Ownership{Package: category + "/" + pv, Path: entry.path})
+				for line := range bytes.SplitSeq(data.Bytes(), []byte{'\n'}) {
+					if len(needle) > 0 && !bytes.Contains(line, needle) {
+						continue
+					}
+					e, ok := contents.ParseLine(string(line))
+					if ok && (paths[e.Path] || len(names) > 0 && names[filepath.Base(e.Path)]) {
+						hits[worker] = append(hits[worker], Ownership{Package: cpv, Path: e.Path})
 					}
 				}
 			}
-		}
+		})
+	}
+	wait.Wait()
+	var result []Ownership
+	for _, rows := range hits {
+		result = append(result, rows...)
 	}
 	sort.Slice(result, func(i, j int) bool {
 		if result[i].Package != result[j].Package {
@@ -186,89 +158,73 @@ type Content struct {
 // Contents returns every recorded object, symlink, and directory for the
 // selected installed package.
 func Contents(vdbPath string, atomStr string) ([]Content, error) {
-	a, err := atom.Parse(atomStr)
+	records, err := readContents(vdbPath, atomStr)
 	if err != nil {
-		return nil, fmt.Errorf("could not parse package name %q: %w", atomStr, err)
+		return nil, err
 	}
-
-	category := a.Category
-	pkg := a.Package
-
-	var pvDir string
-	if a.Version != nil && a.Version.Raw != "" {
-		pvDir = pkg + "-" + a.Version.Raw
-	} else {
-		best, err := findBestInstalledVersion(vdbPath, category, pkg)
-		if err != nil {
-			return nil, err
-		}
-		pvDir = best
-	}
-
-	contentsPath := filepath.Join(vdbPath, category, pvDir, "CONTENTS")
-	data, err := os.ReadFile(contentsPath)
-	if err != nil {
-		return nil, fmt.Errorf("could not read file list for %s/%s: %w", category, pvDir, err)
-	}
-
-	var entries []Content
-	for _, line := range strings.Split(string(data), "\n") {
-		entry, ok := parseContentsLine(line)
-		if !ok {
-			continue
-		}
-		if entry.path != "" {
-			entries = append(entries, Content{Type: entry.typ, Path: entry.path})
-		}
+	entries := make([]Content, 0, len(records))
+	for _, e := range records {
+		entries = append(entries, Content{Type: e.Type, Path: e.Path})
 	}
 	return entries, nil
 }
 
-func Uses(db *badger.DB, vdbPath string, atomStr string) (string, string, error) {
-	a, err := atom.Parse(atomStr)
+func readContents(vdbPath, query string) ([]contents.Entry, error) {
+	cpv, err := selectedCPV(vdbPath, query)
 	if err != nil {
-		return "", "", fmt.Errorf("could not parse package name %q: %w", atomStr, err)
+		return nil, err
 	}
+	data, err := os.ReadFile(filepath.Join(vdbPath, cpv, "CONTENTS"))
+	if err != nil {
+		return nil, fmt.Errorf("could not read file list for %s: %w", cpv, err)
+	}
+	records, err := contents.Parse(string(data))
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", cpv, err)
+	}
+	return records, nil
+}
 
-	category := a.Category
-	pkg := a.Package
-
-	var pvDir string
-	if a.Version != nil && a.Version.Raw != "" {
-		pvDir = pkg + "-" + a.Version.Raw
-	} else {
-		best, err := findBestInstalledVersion(vdbPath, category, pkg)
+func Uses(db *badger.DB, vdbPath string, atomStr string) (string, string, error) {
+	cpv, err := selectedCPV(vdbPath, atomStr)
+	if err != nil {
+		return "", "", err
+	}
+	read := func(name string) (string, error) {
+		data, err := os.ReadFile(filepath.Join(vdbPath, cpv, name))
+		if os.IsNotExist(err) {
+			return "", nil
+		}
+		return strings.TrimSpace(string(data)), err
+	}
+	iuse, err := read("IUSE")
+	if err != nil {
+		return "", "", err
+	}
+	if iuse == "" && db != nil {
+		a, _ := atom.Parse(cpv)
+		m, err := ingest.QueryMatching(db, a.CP(), func(m *metadata.PackageMetadata) bool { return m.Version == "" || m.Version == a.Version.Raw })
 		if err != nil {
 			return "", "", err
 		}
-		pvDir = best
-	}
-
-	var iuse string
-	if db != nil {
-		m, err := ingest.Query(db, a.Key())
-		if err == nil && m != nil {
+		if m != nil {
 			iuse = m.IUSE
 		}
 	}
-
-	if iuse == "" {
-		iusePath := filepath.Join(vdbPath, category, pvDir, "IUSE")
-		if data, err := os.ReadFile(iusePath); err == nil {
-			iuse = strings.TrimSpace(string(data))
-		}
-	}
-
-	usePath := filepath.Join(vdbPath, category, pvDir, "USE")
-	var activeUse string
-	if data, err := os.ReadFile(usePath); err == nil {
-		activeUse = strings.TrimSpace(string(data))
-	}
-
-	return iuse, activeUse, nil
+	active, err := read("USE")
+	return iuse, active, err
 }
 
 func Size(vdbPath string, atomStr string) (int64, error) {
+	return SizeAt("/", vdbPath, atomStr)
+}
+
+func SizeAt(rootPath, vdbPath, atomStr string) (int64, error) {
+	root, err := os.OpenRoot(rootPath)
+	if err != nil {
+		return 0, err
+	}
+	defer root.Close()
 	files, err := Files(vdbPath, atomStr)
 	if err != nil {
 		return 0, err
@@ -276,7 +232,7 @@ func Size(vdbPath string, atomStr string) (int64, error) {
 
 	var total int64
 	for _, f := range files {
-		info, err := os.Lstat(f)
+		info, err := root.Lstat(strings.TrimLeft(f, "/"))
 		if err != nil {
 			continue
 		}
@@ -295,62 +251,68 @@ func Size(vdbPath string, atomStr string) (int64, error) {
 }
 
 func Check(vdbPath string, atomStr string) ([]string, error) {
-	a, err := atom.Parse(atomStr)
+	return CheckAt("/", vdbPath, atomStr)
+}
+
+func CheckAt(rootPath, vdbPath, atomStr string) ([]string, error) {
+	records, err := readContents(vdbPath, atomStr)
 	if err != nil {
-		return nil, fmt.Errorf("could not parse package name %q: %w", atomStr, err)
+		return nil, err
 	}
-
-	category := a.Category
-	pkg := a.Package
-
-	var pvDir string
-	if a.Version != nil && a.Version.Raw != "" {
-		pvDir = pkg + "-" + a.Version.Raw
-	} else {
-		best, err := findBestInstalledVersion(vdbPath, category, pkg)
-		if err != nil {
-			return nil, err
-		}
-		pvDir = best
-	}
-
-	contentsPath := filepath.Join(vdbPath, category, pvDir, "CONTENTS")
-	data, err := os.ReadFile(contentsPath)
+	root, err := os.OpenRoot(rootPath)
 	if err != nil {
-		return nil, fmt.Errorf("could not read file list for %s/%s: %w", category, pvDir, err)
+		return nil, err
 	}
-
+	defer root.Close()
 	var mismatches []string
-	for _, line := range strings.Split(string(data), "\n") {
-		entry, ok := parseContentsLine(line)
-		if !ok {
-			continue
+	for _, entry := range records {
+		name := strings.TrimLeft(entry.Path, "/")
+		if name == "" {
+			name = "."
 		}
-		if entry.typ != "obj" || entry.path == "" {
-			continue
-		}
-
-		info, err := os.Lstat(entry.path)
+		info, err := root.Lstat(name)
 		if err != nil {
-			mismatches = append(mismatches, entry.path+": file missing")
+			if os.IsNotExist(err) {
+				mismatches = append(mismatches, entry.Path+": file missing")
+			} else {
+				mismatches = append(mismatches, entry.Path+": "+err.Error())
+			}
 			continue
 		}
-		if info.Mode()&os.ModeSymlink != 0 {
+		switch entry.Type {
+		case "sym":
+			target, err := root.Readlink(name)
+			if err != nil || target != entry.LinkTarget {
+				mismatches = append(mismatches, entry.Path+": symlink target mismatch")
+			}
+			continue
+		case "dir":
+			if !info.IsDir() {
+				mismatches = append(mismatches, entry.Path+": expected directory")
+			}
+			continue
+		case "fif", "dev":
+			if entry.Type == "fif" && info.Mode()&os.ModeNamedPipe == 0 || entry.Type == "dev" && info.Mode()&os.ModeDevice == 0 {
+				mismatches = append(mismatches, entry.Path+": file type mismatch")
+			}
 			continue
 		}
-
-		mtimeOK := entry.mtime <= 0 || info.ModTime().Unix() == entry.mtime
+		if !info.Mode().IsRegular() {
+			mismatches = append(mismatches, entry.Path+": expected regular file")
+			continue
+		}
+		mtimeOK := entry.Mtime <= 0 || info.ModTime().Unix() == entry.Mtime
 
 		if !mtimeOK {
-			mismatches = append(mismatches, entry.path+": mtime mismatch")
+			mismatches = append(mismatches, entry.Path+": mtime mismatch")
 		}
 
-		if entry.md5 != "" {
-			computed, err := computeMD5(entry.path)
+		if entry.MD5 != "" {
+			computed, err := computeMD5(root, name)
 			if err != nil {
-				mismatches = append(mismatches, entry.path+": cannot hash: "+err.Error())
-			} else if computed != entry.md5 {
-				mismatches = append(mismatches, entry.path+": checksum mismatch")
+				mismatches = append(mismatches, entry.Path+": cannot hash: "+err.Error())
+			} else if computed != entry.MD5 {
+				mismatches = append(mismatches, entry.Path+": checksum mismatch")
 			}
 		}
 	}
@@ -358,8 +320,8 @@ func Check(vdbPath string, atomStr string) ([]string, error) {
 	return mismatches, nil
 }
 
-func computeMD5(path string) (string, error) {
-	f, err := os.Open(path)
+func computeMD5(root *os.Root, path string) (string, error) {
+	f, err := root.Open(path)
 	if err != nil {
 		return "", err
 	}
@@ -402,25 +364,19 @@ func Which(repoDir string, atomStr string) (string, error) {
 		return "", fmt.Errorf("no build recipes found for %s", a.CP())
 	}
 
-	sort.Slice(matches, func(i, j int) bool {
-		vi := versionFromEbuildPath(matches[i])
-		vj := versionFromEbuildPath(matches[j])
-		pi, _ := atom.ParseVersion(vi)
-		pj, _ := atom.ParseVersion(vj)
-		return pi.Compare(pj) < 0
-	})
-
-	return matches[len(matches)-1], nil
-}
-
-func versionFromEbuildPath(path string) string {
-	base := filepath.Base(path)
-	base = strings.TrimSuffix(base, ".ebuild")
-	dashIdx := strings.Index(base, "-")
-	if dashIdx < 0 {
-		return base
+	var best *atom.Version
+	var selected string
+	for _, path := range matches {
+		version := strings.TrimSuffix(strings.TrimPrefix(filepath.Base(path), a.Package+"-"), ".ebuild")
+		parsed, err := atom.ParseVersion(version)
+		if err == nil && (best == nil || parsed.Compare(best) > 0) {
+			best, selected = parsed, path
+		}
 	}
-	return base[dashIdx+1:]
+	if selected == "" {
+		return "", fmt.Errorf("no valid build recipes found for %s", a.CP())
+	}
+	return selected, nil
 }
 
 func List(vdbPath string, pattern string) ([]string, error) {

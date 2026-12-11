@@ -16,6 +16,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/airencracken/arise/internal/contents"
 	"github.com/airencracken/arise/internal/journal"
 	"github.com/airencracken/arise/internal/oplock"
 	"github.com/dsnet/compress/bzip2"
@@ -86,7 +87,7 @@ func Merge(ctx context.Context, destDir string, cfg MergeConfig) (returnErr erro
 		}()
 	}
 	if cfg.JournalDir != "" {
-		if _, err := journal.RecoverActive(cfg.JournalDir); err != nil {
+		if _, err := journal.RecoverActive(cfg.JournalDir, cfg.RootDir); err != nil {
 			return fmt.Errorf("merge: recover interrupted journal: %w", err)
 		}
 	}
@@ -1474,7 +1475,7 @@ func UnmergeWithConfig(ctx context.Context, cfg UnmergeConfig) (returnErr error)
 			}
 		}()
 	}
-	if _, err := journal.RecoverActive(journalDir); err != nil {
+	if _, err := journal.RecoverActive(journalDir, rootDir); err != nil {
 		return fmt.Errorf("unmerge: recover interrupted journal: %w", err)
 	}
 	if cfg.ValidateLocked != nil {
@@ -1566,85 +1567,9 @@ func UnmergeWithConfig(ctx context.Context, cfg UnmergeConfig) (returnErr error)
 	return nil
 }
 
-type contentsEntry struct {
-	Type       string // "obj", "dir", "sym"
-	Path       string
-	MD5        string
-	LinkTarget string
-	Mtime      int64
-}
+type contentsEntry = contents.Entry
 
-func parseContents(text string) ([]contentsEntry, error) {
-	var entries []contentsEntry
-	for index, line := range strings.Split(text, "\n") {
-		invalid := func() ([]contentsEntry, error) {
-			return nil, fmt.Errorf("invalid CONTENTS record at line %d: %q", index+1, line)
-		}
-		line = strings.TrimSpace(line)
-		if line == "" {
-			continue
-		}
-		typeEnd := strings.IndexByte(line, ' ')
-		if typeEnd < 1 || strings.ContainsRune(line, '\x00') {
-			return invalid()
-		}
-		e := contentsEntry{Type: line[:typeEnd]}
-		body := strings.TrimSpace(line[typeEnd+1:])
-		switch e.Type {
-		case "obj":
-			mtimeAt := strings.LastIndexByte(body, ' ')
-			if mtimeAt < 1 {
-				return invalid()
-			}
-			var err error
-			e.Mtime, err = strconv.ParseInt(strings.TrimSpace(body[mtimeAt+1:]), 10, 64)
-			if err != nil {
-				return invalid()
-			}
-			pathAndMD5 := strings.TrimSpace(body[:mtimeAt])
-			md5At := strings.LastIndexByte(pathAndMD5, ' ')
-			if md5At < 1 {
-				return invalid()
-			}
-			e.Path = strings.TrimSpace(pathAndMD5[:md5At])
-			e.MD5 = strings.TrimSpace(pathAndMD5[md5At+1:])
-		case "sym":
-			arrow := strings.Index(body, " -> ")
-			if arrow < 1 {
-				return invalid()
-			}
-			e.Path = strings.TrimSpace(body[:arrow])
-			tail := strings.TrimSpace(body[arrow+4:])
-			mtimeAt := strings.LastIndexByte(tail, ' ')
-			if mtimeAt < 1 {
-				return invalid()
-			}
-			if mtimeAt >= 0 {
-				var err error
-				e.Mtime, err = strconv.ParseInt(strings.TrimSpace(tail[mtimeAt+1:]), 10, 64)
-				if err != nil {
-					return invalid()
-				}
-				e.LinkTarget = strings.TrimSpace(tail[:mtimeAt])
-				if digestAt := strings.LastIndexByte(e.LinkTarget, ' '); digestAt >= 0 {
-					digest := e.LinkTarget[digestAt+1:]
-					if decoded, err := hex.DecodeString(digest); err == nil && len(decoded) == md5.Size {
-						e.LinkTarget = strings.TrimSpace(e.LinkTarget[:digestAt])
-					}
-				}
-			}
-		case "dir", "fif", "dev":
-			e.Path = body
-		default:
-			return invalid()
-		}
-		if !filepath.IsAbs(e.Path) || (e.Type == "sym" && e.LinkTarget == "") {
-			return invalid()
-		}
-		entries = append(entries, e)
-	}
-	return entries, nil
-}
+func parseContents(text string) ([]contentsEntry, error) { return contents.Parse(text) }
 
 func formatContentsObj(path, md5sum string, mtime int64) string {
 	return fmt.Sprintf("obj %s %s %d", path, md5sum, mtime)

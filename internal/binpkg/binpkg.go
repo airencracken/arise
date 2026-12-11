@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"github.com/airencracken/arise/internal/atom"
+	"github.com/airencracken/arise/internal/contents"
 	"github.com/airencracken/arise/internal/portage"
 	"golang.org/x/crypto/blake2b"
 )
@@ -787,7 +788,7 @@ func CreateRecoveryArtifact(ctx context.Context, request CaptureRequest) (string
 		return "", fmt.Errorf("binpkg: could not read installed package metadata: %w", err)
 	}
 
-	entries, err := parseContents(filepath.Join(vdbEntryPath, "CONTENTS"))
+	entries, err := parseContents(filepath.Join(vdbEntryPath, "CONTENTS"), rootDir)
 	if err != nil {
 		return "", fmt.Errorf("binpkg: could not parse installed file list: %w", err)
 	}
@@ -1171,7 +1172,7 @@ type contentEntry struct {
 	Mtime  int64
 }
 
-func parseContents(path string) ([]contentEntry, error) {
+func parseContents(path, rootDir string) ([]contentEntry, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
@@ -1187,12 +1188,36 @@ func parseContents(path string) ([]contentEntry, error) {
 			continue
 		}
 		entry, err := parseContentsLine(line)
+		if err != nil && strings.HasPrefix(line, "sym ") {
+			// Spaces in a Portage target can resemble a damaged legacy digest.
+			// Resolve that ambiguity only when the on-disk link confirms the full target.
+			if confirmed := confirmedLink(rootDir, line); confirmed != nil {
+				entry, err = confirmed, nil
+			}
+		}
 		if err != nil {
 			return nil, fmt.Errorf("line %d: %w", lineNumber, err)
 		}
 		entries = append(entries, *entry)
 	}
 	return entries, scanner.Err()
+}
+
+func confirmedLink(rootDir, line string) *contentEntry {
+	record, ok := contents.ParseLine(line)
+	if !ok || record.Type != "sym" || !strings.Contains(record.LinkTarget, " ") {
+		return nil
+	}
+	root, err := os.OpenRoot(rootDir)
+	if err != nil {
+		return nil
+	}
+	defer root.Close()
+	target, err := root.Readlink(strings.TrimPrefix(record.Path, "/"))
+	if err != nil || target != record.LinkTarget {
+		return nil
+	}
+	return &contentEntry{Type: "sym", Path: record.Path, Target: target, Mtime: record.Mtime}
 }
 
 func parseContentsLine(line string) (*contentEntry, error) {

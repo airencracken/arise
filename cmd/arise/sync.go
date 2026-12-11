@@ -19,10 +19,6 @@ import (
 )
 
 func runSync(requested []string, dbPath, repoPath, repoURL string) {
-	if err := syncPrivilegeError(os.Geteuid(), repoPath); err != nil {
-		fmt.Fprintf(os.Stderr, "sync: %v\n", err)
-		os.Exit(1)
-	}
 	repositories, err := portage.ReadEffectiveReposConf(*portageConfigRoot)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "sync: read repositories: %v\n", err)
@@ -36,6 +32,16 @@ func runSync(requested []string, dbPath, repoPath, repoURL string) {
 	}
 	if len(targets) == 0 {
 		fmt.Fprintln(os.Stderr, "sync: no repositories are configured")
+		os.Exit(1)
+	}
+	if *pretend {
+		for _, target := range targets {
+			fmt.Printf("Would sync %s into %s.\n", target.Name, target.Location)
+		}
+		return
+	}
+	if err := syncPrivilegeError(os.Geteuid(), repoPath); err != nil {
+		fmt.Fprintf(os.Stderr, "sync: %v\n", err)
 		os.Exit(1)
 	}
 	started := time.Now()

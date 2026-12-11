@@ -13,7 +13,7 @@ import (
 
 func runNews(args []string) {
 	newsDir := filepath.Join(*repoPath, "metadata", "news")
-	markerDir := "/var/lib/gentoo/news"
+	markerDir := commandRootPath("/var/lib/gentoo/news")
 	subCmd := "list"
 	if len(args) > 0 {
 		subCmd = args[0]
@@ -40,7 +40,7 @@ func runNews(args []string) {
 		}
 		writeNewsList(os.Stdout, items, unread)
 	case "read":
-		if len(args) < 1 {
+		if len(args) != 1 {
 			fmt.Fprintf(os.Stderr, "news read: missing news item specifier\n")
 			os.Exit(1)
 		}
@@ -53,6 +53,10 @@ func runNews(args []string) {
 
 		// "all" marks everything as read
 		if args[0] == "all" {
+			if *pretend {
+				fmt.Printf("Would mark %d news items as read.\n", len(items))
+				return
+			}
 			for _, item := range items {
 				if err := news.MarkRead(markerDir, item); err != nil {
 					fmt.Fprintf(os.Stderr, "news: mark read: %v\n", err)
@@ -68,13 +72,17 @@ func runNews(args []string) {
 			fmt.Fprintf(os.Stderr, "news read: %v\n", err)
 			os.Exit(1)
 		}
+		if *pretend {
+			fmt.Printf("Would mark news item %s as read.\n", args[0])
+			return
+		}
 		if err := news.MarkRead(markerDir, item); err != nil {
 			fmt.Fprintf(os.Stderr, "news: mark read: %v\n", err)
 			os.Exit(1)
 		}
 		fmt.Printf("Marked news item %s as read.\n", color.Bold(args[0]))
 	case "display":
-		if len(args) < 1 {
+		if len(args) != 1 {
 			fmt.Fprintf(os.Stderr, "news display: missing news item number or specifier\n")
 			os.Exit(1)
 		}
@@ -94,6 +102,9 @@ func runNews(args []string) {
 		fmt.Printf("  %s %s\n", color.Bold("Date:"), item.Date)
 		fmt.Printf("  %s %s\n", color.Bold("Format:"), item.NewsItemFormat)
 		fmt.Printf("\n%s\n", item.Body)
+		if *pretend {
+			return
+		}
 		if err := news.MarkRead(markerDir, item); err != nil {
 			fmt.Fprintf(os.Stderr, "news: mark read: %v\n", err)
 		}

@@ -17,7 +17,13 @@ import (
 func runRecover(args []string) {
 	if len(args) == 2 && args[0] == "verify-set" {
 		bootID, err := recoveryset.CurrentBootID()
-		if err == nil {
+		if err == nil && *pretend {
+			err = recoveryset.CheckAfterReboot(args[1], bootID)
+			if err == nil {
+				fmt.Printf("Would mark %s verified.\n", args[1])
+				return
+			}
+		} else if err == nil {
 			err = recoveryset.VerifyAfterReboot(args[1], bootID)
 		}
 		if err != nil {
@@ -33,12 +39,16 @@ func runRecover(args []string) {
 			fmt.Fprintln(os.Stderr, "recover: retained verified count must be a non-negative integer")
 			os.Exit(2)
 		}
-		result, err := recoveryset.PruneVerified(filepath.Join(*binpkgDir, ".arise-recovery"), keep)
+		prune, verb := recoveryset.PruneVerified, "Pruned"
+		if *pretend {
+			prune, verb = recoveryset.PreviewPruneVerified, "Would prune"
+		}
+		result, err := prune(filepath.Join(*binpkgDir, ".arise-recovery"), keep)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "recover: prune sets: %v\n", err)
 			os.Exit(1)
 		}
-		fmt.Printf("Pruned %d verified recovery set(s) and %d unreferenced object(s); preserved %d set(s).\n",
+		fmt.Printf("%s %d verified recovery set(s) and %d unreferenced object(s), keeping %d set(s).\n", verb,
 			len(result.Removed), len(result.RemovedObjects), len(result.Preserved))
 		return
 	}
@@ -56,12 +66,12 @@ func runRecover(args []string) {
 		root := commandEnv("ROOT", "/")
 		request := recoveryset.RestoreRequest{
 			SetPath: args[1], RootDir: root, VDBDir: *vdbDir, JournalDir: *journalDir,
-			WorkDir:              filepath.Join(commandEnv("PORTAGE_TMPDIR", "/var/tmp"), "arise", "restore"),
+			WorkDir:              filepath.Join(*workDir, "restore"),
 			CurrentConfiguration: configurationFingerprint, CurrentRepository: repositoryFingerprint,
 			ApprovedDriftSHA256: *approveRecoveryDriftSHA256,
 			AllowLiveRoot:       filepath.Clean(root) == string(filepath.Separator),
 		}
-		if args[0] == "inspect-set" {
+		if args[0] == "inspect-set" || *pretend {
 			plan, err := recoveryset.InspectRestore(request)
 			if err != nil {
 				fmt.Fprintf(os.Stderr, "recover: inspect set: %v\n", err)
@@ -119,25 +129,39 @@ func runRecover(args []string) {
 		fmt.Fprintln(os.Stderr, "Usage: arise recover status | arise recover rollback <journal-id> | arise recover rollback --all-active | arise recover inspect-set <path> | arise recover restore-set <path> | arise recover verify-set <path> | arise recover prune-sets <keep>")
 		os.Exit(2)
 	}
-	lock, err := oplock.TryAcquireVDB(*vdbDir)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "recover: acquire VDB lock: %v\n", err)
-		os.Exit(1)
-	}
-	defer lock.Release()
-	if args[1] == "--all-active" {
-		recovered, err := journal.RecoverActive(*journalDir)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "recover: %v\n", err)
-			os.Exit(1)
-		}
-		fmt.Printf("Recovered %d active operation journals.\n", len(recovered))
-		return
-	}
-	summary, err := journal.RollbackActive(*journalDir, args[1])
-	if err != nil {
+	if err := recoverJournals(args[1], *pretend); err != nil {
 		fmt.Fprintf(os.Stderr, "recover: %v\n", err)
 		os.Exit(1)
 	}
-	fmt.Printf("Recovered %s (%d entries); status=%s\n", summary.ID, summary.Entries, summary.Status)
+}
+
+func recoverJournals(id string, preview bool) error {
+	if !preview {
+		lock, err := oplock.TryAcquireVDB(*vdbDir)
+		if err != nil {
+			return fmt.Errorf("acquire VDB lock: %w", err)
+		}
+		defer lock.Release()
+	}
+	root := filepath.Clean(commandEnv("ROOT", "/"))
+	selected, err := journal.ActiveForRoot(*journalDir, id, root)
+	if err != nil {
+		return err
+	}
+	for _, op := range selected {
+		operation := op.Summary()
+		if preview {
+			fmt.Printf("Would roll back %s (%d entries) under %s.\n", operation.ID, operation.Entries, root)
+			continue
+		}
+		if err := op.Rollback(); err != nil {
+			return err
+		}
+		summary := op.Summary()
+		fmt.Printf("Recovered %s (%d entries); status=%s\n", summary.ID, summary.Entries, summary.Status)
+	}
+	if len(selected) == 0 {
+		fmt.Println("No active operation journals found.")
+	}
+	return nil
 }
