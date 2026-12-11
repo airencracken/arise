@@ -1,5 +1,7 @@
 # Releases
 
+[0.0.64](0.0.64.md) speeds up search and dependency planning and fixes version selection and plan validation.
+
 [0.0.63](0.0.63.md) fixes staging helper behavior for data files, manuals, documentation, permissions, ownership, and links.
 
 [0.0.62](0.0.62.md) fixes recursive permissions, ownership options, and localized manual page installation.
