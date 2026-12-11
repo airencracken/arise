@@ -42,6 +42,8 @@ var maintainWorldBeforeLock = func() error { return nil }
 func runMaintain(args []string) int {
 	if len(args) != 0 {
 		switch args[0] {
+		case "vdb":
+			return runMaintainVDB(args[1:])
 		case "moveinst":
 			return runMaintainMoveInst(args[1:])
 		case "merges":
@@ -51,7 +53,7 @@ func runMaintain(args []string) int {
 		}
 	}
 	if len(args) == 0 || args[0] != "world" {
-		fmt.Fprintln(os.Stderr, "maintain: expected `world|moveinst|merges|resume --check|--fix`")
+		fmt.Fprintln(os.Stderr, "maintain: expected `world|moveinst|merges|resume|vdb --check|--fix`")
 		return 2
 	}
 	check, fix := false, false

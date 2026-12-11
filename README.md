@@ -179,6 +179,13 @@ Preserve the installed database and journals before repairs. Inspect a
 recovery set with `arise recover inspect-set PATH`. **On 0.0.64, do not use
 `--pretend` to preview recovery writes.** That version can apply the operation.
 
+On a disposable copy, `arise maintain vdb` reconstructed 17 malformed
+dependency fields across eight packages from a trusted repository snapshot.
+All 1,292 installed records remained. Portage could then resolve the world
+update. Arise included all 131 Portage actions plus 24 reinstalls for older
+build markers. See the [repair procedure](docs/rescue.md#repair-installed-dependencies)
+and [comparison](docs/audits/FROZEN_WORLD_2026-12-11.md#repair-with-all-installed-records).
+
 ### Python rescue and binary packages on master
 
 Run `arise python-cleaner --check` to inspect a system even when Python

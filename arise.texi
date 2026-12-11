@@ -459,6 +459,14 @@ Check or apply ordered repository package moves to installed VDB identities,
 slots, and dependency metadata. Fix mode locks and revalidates the VDB and
 commits through a rollback journal.
 
+@item maintain vdb --check|--fix (--from-vdb @var{dir} | --from-repo @var{dir}) [@var{cpv} ...]
+Repair malformed installed dependency fields from a trusted same-build VDB
+backup. Alternatively, reconstruct expressions from matching ebuilds and
+md5-cache entries in a trusted repository snapshot. Rebuild reconstructed
+packages because historical ABI bindings may be missing. Preview with
+@code{--pretend --save-plan} and apply with @code{--approve-plan}.
+Fix mode locks the VDB, rechecks the evidence and journals the changes.
+
 @item maintain merges --check|--fix|--purge
 Audit interrupted @code{-MERGING-} VDB entries and Portage failed-merge
 tracking. Fix mode journals confined cleanup, rebuilds exact atoms through

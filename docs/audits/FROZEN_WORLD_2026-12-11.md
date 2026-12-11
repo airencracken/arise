@@ -42,6 +42,38 @@ test inputs isolate the policy difference. **Keep installed records and
 build markers intact on real systems.** Use a matching backup or rebuild
 from trusted sources to recover damaged metadata.
 
+## Repair with all installed records
+
+A second experiment retained all 1,292 records on a disposable copy. The
+available VDB backups already had the same broken fields. A September 8
+Gentoo repository snapshot had byte-identical ebuilds and matching cache
+fingerprints, SLOT and EAPI for all eight packages. We previewed
+`arise maintain vdb --fix --from-repo DIR` with `--pretend --save-plan`
+and applied that plan with `--approve-plan`. The December repositories,
+profile, world files and index stayed fixed for both solvers.
+
+A checksum comparison found exactly the 17 reported dependency files
+changed. All 145 incompatible build markers remained. A repeat check
+proposed no further edits. A separate control injected a literal
+`${DEPEND}` into Portage's healthy RDEPEND on another copy, restored it
+byte for byte from the original VDB with `--from-vdb`, then repeated the
+reconstruction. Both copies had identical VDB file contents.
+
+| Repaired input | Arise | Portage | Independent comparison |
+|---|---:|---:|---|
+| All markers retained | 155 | 131 | 24 extra reinstalls, 23 dependency metadata differences |
+| Only the same 24 markers hidden | 131 | 131 | Equivalent actions and final state |
+
+The [field list and capture hashes](../evidence/VDB_REPAIR_2026-12-11.json)
+cover separate correctness runs. Both captures replayed byte for byte
+offline with an empty executable search path. The timings still refer to the
+earlier controls. Both repaired plans passed impact validation with 101
+pre-existing violations apiece, up from 88 for Arise on the original
+snapshot. A clean syntax scan cannot verify the historical dependency
+graph. Reconstructed declarations cannot establish the original eclass
+state, USE choices or library bindings. The [rescue procedure](../rescue.md#repair-installed-dependencies)
+calls for rebuilding affected packages. No live VDB was changed.
+
 ## Conflict tests
 
 The synthetic repository has a client with twenty independent any-of

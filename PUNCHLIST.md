@@ -16,8 +16,10 @@ Updated 2026-12-11. Keep only open work here. See the
 
 - [ ] **S01 — Expand frozen Portage comparisons.** Extend the [frozen tests](docs/audits/FROZEN_WORLD_2026-12-11.md)
   to retained consumers with alternative providers, malformed world entries
-  and differing profiles. Check damaged VDB recovery against a known-good
-  backup in a disposable root.
+  and differing profiles. The disposable [VDB repair](docs/audits/FROZEN_WORLD_2026-12-11.md#repair-with-all-installed-records)
+  restored a known-good field and reconstructed 17 others. Investigate the
+  101 pre-existing validation issues on that copy, including historical ABI
+  bindings that repository declarations cannot recover.
   **Done when:** every difference is explained or reduced to a regression,
   using [the comparator](internal/plancompare) and identical frozen inputs.
 

@@ -2515,3 +2515,27 @@ func TestMerge_RecordsMtime(t *testing.T) {
 		}
 	}
 }
+
+func TestMergeRejectsDamagedDependenciesBeforeInstalling(t *testing.T) {
+	for key, value := range map[string]string{
+		"BDEPEND": "$(vala_depend)", "DEPEND": "${RDEPEND}", "PDEPEND": "llvm-core/clang:${LLVM_MAJOR}",
+		"RDEPEND": "|| ( cat/pkg", "IDEPEND": "cat/pkg\x00",
+	} {
+		t.Run(key, func(t *testing.T) {
+			root, image := t.TempDir(), t.TempDir()
+			if err := makeDestDir(image, map[string]string{"payload": "new"}); err != nil {
+				t.Fatal(err)
+			}
+			cfg := MergeConfig{RootDir: root, VdbDir: filepath.Join(root, "var/db/pkg"), Category: "cat", Package: "pkg", Version: "1",
+				VDBMetadata: map[string]string{"EAPI": "8", key: value}}
+			if err := Merge(t.Context(), image, cfg); err == nil || !strings.Contains(err.Error(), key) {
+				t.Fatalf("expected refusal naming %s, got %v", key, err)
+			}
+			for _, path := range []string{cfg.VdbPath(), filepath.Join(root, "payload")} {
+				if _, err := os.Lstat(path); !os.IsNotExist(err) {
+					t.Fatalf("unexpected change to %s: %v", path, err)
+				}
+			}
+		})
+	}
+}

@@ -676,6 +676,16 @@ PDEPEND, and RDEPEND metadata. Fix mode takes the Portage VDB lock, revalidates
 the state-bound plan, and uses a rollback journal.
 
 .TP
+\fBmaintain vdb \-\-check|\-\-fix (\-\-from\-vdb DIR | \-\-from\-repo DIR) [CPV ...]\fR
+Repair malformed installed dependency fields from a trusted VDB backup of
+the same build. Alternatively, reconstruct expressions from a trusted
+repository snapshot with matching ebuilds and md5-cache entries. Rebuild
+reconstructed packages because historical ABI bindings may be missing.
+Fix mode locks the VDB, rechecks the evidence and journals the changes.
+Preview with \fB\-\-pretend \-\-save\-plan\fR and apply with
+\fB\-\-approve\-plan\fR.
+
+.TP
 \fBmaintain merges \-\-check|\-\-fix|\-\-purge\fR
 Audit interrupted \fB\-MERGING\-\fR VDB entries and Portage failed-merge
 tracking. Fix mode journals and removes confined failed entries, then rebuilds

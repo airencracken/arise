@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/airencracken/arise/internal/contents"
+	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/journal"
 	"github.com/airencracken/arise/internal/oplock"
 	"github.com/dsnet/compress/bzip2"
@@ -75,6 +76,11 @@ func (c MergeConfig) vdbPath() string {
 // Merge walks the destDir and installs every entry into the root filesystem
 // under cfg.RootDir, then writes a VDB CONTENTS record and an environment file.
 func Merge(ctx context.Context, destDir string, cfg MergeConfig) (returnErr error) {
+	for _, key := range []string{"BDEPEND", "DEPEND", "IDEPEND", "PDEPEND", "RDEPEND"} {
+		if problem := depstring.DependencyProblem(cfg.VDBMetadata[key], strings.TrimSpace(cfg.VDBMetadata["EAPI"])); problem != "" {
+			return fmt.Errorf("merge: invalid %s for %s/%s-%s: %s", key, cfg.Category, cfg.Package, cfg.Version, problem)
+		}
+	}
 	if !cfg.VDBLockHeld {
 		lock, err := oplock.TryAcquireVDB(cfg.VdbDir)
 		if err != nil {

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/airencracken/arise/internal/atom"
 )
@@ -723,4 +724,27 @@ func checkAtomSat(raw string, installed map[string]*atom.Atom) (bool, []string) 
 	}
 
 	return true, nil
+}
+
+// DependencyProblem inspects metadata as data only. The installed ebuild and saved environment
+// may be incomplete or untrusted, even when CONTENTS looks healthy.
+func DependencyProblem(raw, eapi string) string {
+	if strings.IndexByte(raw, 0) >= 0 || !utf8.ValidString(raw) {
+		return "invalid dependency encoding"
+	}
+	if i := strings.IndexByte(raw, '$'); i >= 0 {
+		token := raw[i:]
+		if end := strings.IndexAny(token, " \t\n\r"); end >= 0 {
+			token = token[:end]
+		}
+		return fmt.Sprintf("unexpanded dependency %q at line %d", token[:min(len(token), 96)], strings.Count(raw[:i], "\n")+1)
+	}
+	node, err := Parse(raw)
+	if err == nil {
+		err = ValidatePackageDependenciesEAPI(node, eapi)
+	}
+	if err != nil {
+		return fmt.Sprintf("invalid package dependency %.200q", err.Error())
+	}
+	return ""
 }

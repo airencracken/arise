@@ -1,4 +1,4 @@
-# Python rescue and binary packages
+# Installed metadata, Python rescue and binary packages
 
 This guide describes master after 0.0.64. Keep a copy of the
 installed database, configuration, resume files and journals before repair.
@@ -28,6 +28,47 @@ A mounted root does not isolate execution. Use a trusted, appropriately
 prepared environment such as a chroot for runtime checks and repairs.
 Check repository, index, world, work and resume paths before mutation.
 See [configuration paths](configuration-layout.md).
+
+## Repair installed dependencies
+
+Run `arise recover status` and `arise doctor vdb` first. Preserve a separate
+copy of the VDB and journals. Resolve interrupted operations before repair.
+Prefer a trusted, healthy VDB backup of **the same installed build**.
+Point the command at the directory containing the category directories.
+
+```sh
+arise maintain vdb --check --from-vdb /backup/var/db/pkg
+arise --pretend --json --save-plan ./repair.json maintain vdb --fix --from-vdb /backup/var/db/pkg
+arise --approve-plan ./repair.json maintain vdb --fix --from-vdb /backup/var/db/pkg
+arise doctor vdb
+arise --pretend --update --deep --newuse --complete-graph @world
+```
+
+Review the JSON replacements before the approval step. Use a fresh plan
+filename. Append exact installed versions such as `llvm-core/llvm-19.1.7`
+to each maintenance command to limit the selection. Check mode returns 1
+for pending repairs or an error and 0 for a clean selection. The preview
+leaves the VDB untouched. Applying rechecks the evidence under Portage's
+lock, refuses active journals and journals the batch. Missing or invalid
+replacement data stops the entire selection.
+
+Only malformed BDEPEND, DEPEND, IDEPEND, PDEPEND and RDEPEND files qualify.
+A backup must match build evidence including COUNTER, BUILD_TIME, USE, IUSE,
+SLOT and CONTENTS. This command cannot recover a missing ownership database.
+Use real directories and regular files, without symlinks.
+
+If no healthy backup exists, substitute `--from-repo /archive/gentoo` in
+all three maintenance commands to reconstruct declarations. Use a trusted
+snapshot with the same repository name, identical saved and repository
+ebuilds and matching md5-cache fingerprint, EAPI and SLOT. The fingerprint
+does not authenticate the cache. Arise never sources ebuilds or expands
+shell text here. A damaged field containing a built slot/subslot binding
+requires a backup.
+
+**Rebuild every reconstructed package** once the system can build again.
+Eclasses may have changed and the cache cannot prove historical USE choices
+or linked library versions. Review dependency and ABI checks even if
+`doctor vdb` reports no remaining syntax errors.
 
 ## Repair Python in stages
 

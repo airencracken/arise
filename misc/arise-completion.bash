@@ -92,7 +92,13 @@ _arise() {
             ;;
         maintain)
             if [[ $cword -eq 2 ]]; then
-                COMPREPLY=($(compgen -W "world moveinst merges resume" -- "$cur"))
+                COMPREPLY=($(compgen -W "world moveinst merges resume vdb" -- "$cur"))
+            elif [[ ${words[2]} == vdb ]]; then
+                if [[ $prev == --from-vdb || $prev == --from-repo ]]; then
+                    _filedir -d
+                else
+                    COMPREPLY=($(compgen -W "--check --fix --from-vdb --from-repo" -- "$cur"))
+                fi
             elif [[ $cword -eq 3 && ${words[2]} == merges ]]; then
                 COMPREPLY=($(compgen -W "--check --fix --purge" -- "$cur"))
             elif [[ $cword -eq 3 ]]; then

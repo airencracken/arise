@@ -30,7 +30,7 @@ var commandHelp = map[string]commandHelpEntry{
 	"audit":             {"arise audit <python|perl> [options]", "Audit language package state."},
 	"perl-cleaner":      {"arise perl-cleaner <mode> [options]", "Repair packages affected by Perl transitions."},
 	"python-cleaner":    {"arise python-cleaner <--check|--pretend|--fix|--resume> [--probe] [--remove-unavailable]", "Plan or apply validated Python recovery."},
-	"maintain":          {"arise maintain <world|moveinst|merges|resume> ...", "Run installed-state maintenance operations."},
+	"maintain":          {"arise maintain <world|moveinst|merges|resume|vdb> ...", "Run installed-state maintenance operations."},
 	"bug-report":        {"arise bug-report [options]", "Create a reviewable local diagnostic bundle."},
 	"plan-diff":         {"arise plan-diff [--json] BEFORE AFTER", "Compare package actions in two saved plans."},
 	"doctor":            {"arise doctor <storage|vdb|package-use|package-policy|world|all>", "Inspect storage, VDB integrity or Portage configuration without modifying it."},

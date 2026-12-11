@@ -1,0 +1,109 @@
+{
+  "date": "2026-12-11",
+  "base": "723b27d",
+  "snapshot": "FROZEN_WORLD_2026-12-11.json",
+  "repository_snapshot": "2026-09-08",
+  "installed": 1292,
+  "old_phase_abi_unchanged": 145,
+  "findings_before": 17,
+  "findings_after": 0,
+  "second_plan_actions": 0,
+  "repairs": [
+    {
+      "cpv": "app-laptop/thinkfan-1.3.1",
+      "cache_sha256": "8669e07ad1c29457f802d834babe2b2fe67e30223ae8c2e4d34d6a8f2a9028f7",
+      "fields": [
+        "RDEPEND"
+      ]
+    },
+    {
+      "cpv": "dev-lang/python-3.10.20",
+      "cache_sha256": "6ea89ffaae08b02d635d288151bdef6c4158d0e7ff1e63575f83c7ad0e145be4",
+      "fields": [
+        "DEPEND"
+      ]
+    },
+    {
+      "cpv": "dev-lang/python-3.9.25",
+      "cache_sha256": "40abe39ec2f9b81efafbb3a1f00daf3a503dff1e318cad1bf21e7e68f36b58a3",
+      "fields": [
+        "DEPEND"
+      ]
+    },
+    {
+      "cpv": "llvm-core/clang-19.1.7-r1",
+      "cache_sha256": "ae4848f071993887061deafd0ac4e14170e99221111a8812191e926f38fea9a0",
+      "fields": [
+        "BDEPEND",
+        "DEPEND",
+        "PDEPEND",
+        "RDEPEND"
+      ]
+    },
+    {
+      "cpv": "llvm-core/llvm-19.1.7",
+      "cache_sha256": "957258d8037296a4f0f56dd80e46bd351998f06c790cf4bdcabf8946b324eaf4",
+      "fields": [
+        "BDEPEND",
+        "DEPEND",
+        "PDEPEND",
+        "RDEPEND"
+      ]
+    },
+    {
+      "cpv": "media-sound/apulse-0.1.14",
+      "cache_sha256": "9952034e42be99279ab01f200d559039d0de010b7c1e69b15f036d03b88f0462",
+      "fields": [
+        "DEPEND",
+        "RDEPEND"
+      ]
+    },
+    {
+      "cpv": "net-libs/libsoup-2.74.3-r1",
+      "cache_sha256": "382d3b459b6cd9d2b2ca39ac4dc97eac1f9d0239a1e2d065e9a61dc3e9eb1825",
+      "fields": [
+        "BDEPEND",
+        "DEPEND",
+        "RDEPEND"
+      ]
+    },
+    {
+      "cpv": "x11-apps/xrandr-1.5.4",
+      "cache_sha256": "a1df0b0383bd43a8773354b610003e6200d82d1426d09cb4ae2e5cd31decc56c",
+      "fields": [
+        "DEPEND"
+      ]
+    }
+  ],
+  "backup_control": {
+    "cpv": "sys-apps/portage-3.0.82.2-r1",
+    "field": "RDEPEND",
+    "restored_sha256": "361f27dfb8cff70fa0aa4587c7af58ab77133951531276c3fd4414ba6f8a7717"
+  },
+  "reconstructed": {
+    "arise_pre_existing": 101,
+    "portage_pre_existing": 101,
+    "arise_count": 155,
+    "emerge_count": 131,
+    "arise_verified": true,
+    "portage_resolved": true,
+    "comparison_class": "valid-divergence",
+    "equivalent": false,
+    "action_differences": 24,
+    "state_differences": 23,
+    "capture_manifest_sha256": "0bdb390be395f0779b758b229084385369899b6467bcddd86f3cd20717332cdc"
+  },
+  "hide_24_old_markers": {
+    "arise_pre_existing": 101,
+    "portage_pre_existing": 101,
+    "arise_count": 131,
+    "emerge_count": 131,
+    "arise_verified": true,
+    "portage_resolved": true,
+    "comparison_class": "equivalent-valid",
+    "equivalent": true,
+    "action_differences": 0,
+    "state_differences": 0,
+    "capture_manifest_sha256": "b71e0241d260edf6ad36a36f03203a98c650dfd25957fa740aef1776c303ba10"
+  }
+}
