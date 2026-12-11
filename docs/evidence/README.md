@@ -8,6 +8,7 @@ certify a later revision.
 - `COVERAGE_BASELINE_*.json`: instrumented coverage snapshots.
 - `HARDENED_STAGE3_WORLD_UPDATE_2026-08-04.json`: observed transaction, with
   explicit unknowns and limits; not the current fresh-stage3 acceptance gate.
+- [Python inventory and GPKG extraction](RESCUE_2026-12-11.json) records the two rescue benchmarks.
 - Other snapshots retain resolver, timing and post-repair observations.
 
 Current methodology is in [performance results](../performance-results.md),

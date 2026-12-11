@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-11",
+  "cpu": "AMD Ryzen 7 PRO 4750U",
+  "go": "1.27.3-X:nodwarf5 linux/amd64",
+  "portage": "3.0.82.2-r1",
+  "python_cleaner": {
+    "command": "arise --json python-cleaner --check",
+    "before": "e13364c",
+    "after": "f864a51",
+    "before_exit": 0,
+    "after_exit": 1,
+    "warmup_per_build": 1,
+    "alternating_order": true,
+    "warm_ms": {
+      "before": [
+        1945.7,
+        1958.1,
+        1945.9,
+        1941.1,
+        1943.6
+      ],
+      "after": [
+        780.7,
+        784.5,
+        784.1,
+        781.3,
+        789.8
+      ]
+    },
+    "report_and_plan_equal": true,
+    "report_and_plan_sha256": "b644088f06c5ef6296e53dee9748ba056467b8497b25a05fa39ea632a88885da",
+    "installed_interpreters": 5,
+    "consumers": 0,
+    "eligible_after_validation": 4,
+    "orphans_reported": 1000,
+    "orphans_omitted": 3373
+  },
+  "image_extraction": {
+    "benchmark": "BenchmarkGPKGImageExtraction",
+    "files": 256,
+    "bytes_per_file": 16384,
+    "iterations_per_sample": 10,
+    "order": "AB BA AB BA AB",
+    "before_revision": "538916b",
+    "after_revision": "704d049",
+    "before": {
+      "ns_per_op": [
+        39560652,
+        40651636,
+        37580068,
+        35395364,
+        36884179
+      ],
+      "bytes_per_op": [
+        17431588,
+        17439962,
+        17426664,
+        17422219,
+        17437496
+      ],
+      "allocs_per_op": [
+        11573,
+        11573,
+        11571,
+        11569,
+        11573
+      ]
+    },
+    "after": {
+      "ns_per_op": [
+        10179936,
+        10378517,
+        10877752,
+        10147949,
+        10764567
+      ],
+      "bytes_per_op": [
+        508063,
+        508881,
+        509701,
+        508055,
+        507895
+      ],
+      "allocs_per_op": [
+        6676,
+        6677,
+        6677,
+        6676,
+        6676
+      ]
+    },
+    "scope": "Decoded tar to temporary filesystem. Excludes codec, manifest, merge and cleanup."
+  },
+  "portage_gpkg_install_and_xpak_extract": [
+    "zstd",
+    "gzip",
+    "bzip2",
+    "xz",
+    "lz4",
+    "lzip",
+    "lzop",
+    "none"
+  ]
+}

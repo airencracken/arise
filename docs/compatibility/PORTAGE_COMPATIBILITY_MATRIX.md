@@ -1,11 +1,10 @@
 # Portage Compatibility Matrix
 
 This is the tracking ledger for Arise's user-visible Portage compatibility.
-The CLI inventory is derived from `emerge(1)`, not only `emerge --help`; help
-output is a smoke check because it omits options and interaction semantics. The
-current reference host uses Portage 3.0.81.2, installed through Arise on
-2026-07-24. Reference changes require an explicit matrix review and fixture
-update.
+The original CLI inventory used the `emerge(1)` manual from Portage 3.0.81.2.
+Help output alone omits options and interaction semantics.
+The [December audit](../audits/RESCUE_2026-12-11.md) used 3.0.82.2-r1
+for binary cross-reading, package creation and version checks.
 
 Status values are `supported`, `partial`, `planned`, and `not-applicable`.
 `Supported` requires a behavior test, not merely successful parsing.
@@ -16,7 +15,7 @@ Status values are `supported`, `partial`, `planned`, and `not-applicable`.
 |---|---|---|---|
 | `-p`, `--pretend` | same | supported | registration and zero-mutation tests |
 | `-a`, `--ask` | same | supported subset | declined source/resume/remote binary and empty-update paths preserve package/world/checkpoint state; supplied empty-update approvals are validated |
-| `--resume`, `--skipfirst` | same | partial | pending explicit CPVs, same-version rebuilds under update mode, original world favorites and read-only skip/decline covered; original build/binary/root/job options must be supplied again; completed resumes reject package-only approval |
+| `--resume`, `--skipfirst` | same | partial | pending explicit CPVs, same-version rebuilds under update mode, original world favorites and read-only skip/decline covered; new checkpoints restore build, binary, signature and job options and require matching root, configuration, world and VDB paths; completed resumes reject package-only approval |
 | `-u`, `--update` | same | supported | resolver config and live pretend matrix |
 | `-D`, `--deep` | same | supported | dependency-depth tests |
 | `-N`, `--newuse` | same | supported | USE transition fixtures |
@@ -42,6 +41,7 @@ Status values are `supported`, `partial`, `planned`, and `not-applicable`.
 | `-G`, `--getbinpkgonly` | same | partial | metadata-only pretend/declined-ask; confirmed dependency-plus-target acquisition and binary execution tested; unsupported required lifecycle hooks reject |
 | `-b`, `--buildpkg` | same | supported | deterministic GPKG publication followed by normal installation |
 | `-B`, `--buildpkgonly` | same | supported subset | source archive production with installed build tools; no payload, VDB, world, or merge-timing update; selected binary install actions are rejected |
+| `--binpkg-require-signature` | Arise extension | supported subset | signed GPKG required at acquisition, preflight and extraction. Rejects legacy XPAK. Production key rotation remains open |
 | `--binpkg-respect-use` | same | supported | IUSE-domain USE matching plus available CHOST, ABI, repository and slot metadata |
 | `-j`, `--jobs=N` | same | supported subset | shared dependency-aware scheduler, full graph preflight, serialized package commits, cancellation and real-worker tests |
 | `-l`, `--load-average=N` | same | supported | context-aware scheduler throttle and configuration tests |
@@ -129,7 +129,7 @@ Important `make.conf` variables are tracked independently from file parsing:
 | `emaint --check/--fix merges`, `--purge` | `arise maintain merges --check/--fix/--purge` | supported subset | strict failed-merge tracking, confined journaled VDB cleanup, exact-atom Arise rebuild, durable recovery across rebuild failure, pretend and idempotence tests |
 | `emaint --check/--fix cleanresume` | `arise maintain resume --check/--fix` (`cleanresume` alias) | supported subset | strict Arise/Portage resume validation, dual locking, unrelated mtimedb-key preservation, atomic cleanup and rollback tests |
 | `perl-cleaner --modules/--allmodules/--libperl/--all/--reallyall` | `arise perl-cleaner` with the same mode; `--resume` | supported | VDB-derived ABI works without Perl/Python runtimes; typed module/libperl evidence, perl-core/virtual preclean, resolver-backed repair, integrity-bound resumable context plus per-package progress, independent final audit, exact known-leftover policy and journaled deletion, unknown-leftover reporting, mode/adversarial/fuzz/rollback tests, live-host modules parity, and bubblewrap-isolated differentials for every mode union, preclean, libperl, and leftovers |
-| no direct Portage equivalent | `arise python-cleaner --check/--pretend/--fix/--resume` | supported recovery subset | effective target/single-target policy, ordered python-exec preference, installed slots, recorded package targets and dependencies, owned paths, strict libpython linkage, confined shebang probes, bounded orphan inventory, removal blockers, versioned JSON, unavailable-ebuild reporting, exact-version-aware dependency-connected recovery cohorts, resolver-backed pretend validation, integrity-bound cohort checkpoints, post-transaction re-inventory, bounded direct-interpreter and native-extension probes, and atomic python-exec publication; unavailable packages block publication, and interpreter/orphan removal remains report-only |
+| no direct Portage equivalent | [`arise python-cleaner`](../rescue.md) | supported recovery subset | static inventory and optional executable probes, JSON v2, slot-aware repair groups, staged resume and validated python-exec publication. Unavailable consumer removal needs explicit permission and an orphan check. Interpreter and unowned file removal remain manual |
 
 ## Maintenance rules
 

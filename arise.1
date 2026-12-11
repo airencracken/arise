@@ -207,6 +207,12 @@ binhosts and fail unless compatible binary packages satisfy it.
 \fB\-\-binpkg-respect-use\fR
 Respect USE flag compatibility when selecting binary packages.
 .TP
+\fB\-\-binpkg-require-signature\fR
+Require a trusted signed GPKG Manifest. This excludes legacy XPAK packages.
+.TP
+\fB\-\-binpkg-trusted-keyring\fR \fIpath\fR
+Use this absolute keyring path with gpgv for signature verification.
+.TP
 \fB\-\-with-bdeps\fR \fIy|n|auto\fR
 How to handle build dependencies (default: n).
 .TP
@@ -395,7 +401,8 @@ digest reported by \fBinspect-set\fR.
 .TP
 \fBrecover verify-set\fR \fIpath\fR
 Mark a pending recovery set verified only after the kernel reports a different
-boot identity from the one recorded when the set was captured.
+boot identity from the capture boot and, for new records, the boot on which
+the set entered pending verification.
 .TP
 \fBrecover prune-sets\fR \fIkeep\fR
 Retain the newest requested number of verified recovery sets. Active, failed,
@@ -632,21 +639,26 @@ continues the executor's per-package progress; \fB\-\-skipfirst\fR is supported
 when saved package progress exists.
 
 .TP
-\fBpython-cleaner \-\-check|\-\-pretend|\-\-fix|\-\-resume\fR
-Inventory Python interpreter transitions without requiring a working Python or
-Portage runtime. The cleaner correlates effective PYTHON_TARGETS policy,
-python-exec preference, installed interpreter slots, package USE metadata,
-owned Python paths, libpython linkage, root-confined shebangs, and unowned
-obsolete site-packages. Pretend mode isolates dependency-connected repair
-cohorts, pins viable installed versions, reports unavailable historical ebuilds,
-and resolves each cohort through Arise before displaying runtime validation,
-preference switch, and removal stages. \fB\-\-fix\fR applies one cohort at a
-time, refreshes the inventory after every transaction, checkpoints progress,
-probes policy interpreters and rebuilt native extension imports, and atomically
-publishes python-exec preference only after validation. \fB\-\-resume\fR
-continues an integrity-bound interrupted repair. Unavailable historical ebuilds
-block preference switching. Obsolete interpreters and orphan files are not
-removed by this workflow.
+\fBpython-cleaner \-\-check|\-\-pretend|\-\-fix|\-\-resume\fR [\fB\-\-probe\fR] [\fB\-\-remove-unavailable\fR]
+Inspect target policy, python-exec preference, installed slots, executables,
+package targets, ownership, linkage and script interpreters.
+The default check runs without Python. It returns 0 for a clean inventory,
+1 for findings or an inspection error and 2 for invalid usage.
+Use \fB\-\-verbose\fR to list up to 1000 unowned obsolete site-packages paths.
+Incomplete VDB evidence blocks repair.
+.PP
+Use \fB\-\-probe\fR only on a trusted root. It runs policy interpreters
+during diagnosis and checks their standard library, version and ABI.
+Text pretend resolves each proposed repair group. JSON version 2 reports
+inventory and proposed stages without dependency resolution.
+.PP
+\fB\-\-fix\fR repairs interpreter slots first, checkpoints each group and
+checks the inventory after transactions. It runs interpreter and native
+extension probes before creating or updating the python-exec preference.
+Use \fB\-\-resume\fR with the original ROOT, VDB, policy and probe setting.
+Check missing repositories before allowing \fB\-\-remove-unavailable\fR
+with fix or resume. Only independently confirmed orphan consumers qualify.
+Old interpreters and unowned files remain for manual review.
 
 .TP
 \fBmaintain world \-\-check|\-\-fix\fR
@@ -778,9 +790,12 @@ Display one numbered news item and mark it read.
 
 .TP
 \fBquickpkg\fR [\fB\-\-gpkg\fR] \fIatom\fR
-Replaces \fBquickpkg\fR(1). The default creates a machine-bound recovery
+The default creates a machine-bound recovery
 artifact. \fB\-\-gpkg\fR writes a zstd-compressed, GLEP 78
 Portage-compatible package with complete installed VDB metadata.
+Binary installation supports zstd, gzip, bzip2 and uncompressed streams
+directly. The xz, lz4, lzip and lzop formats require the matching program
+on PATH.
 
 .SH FILES
 

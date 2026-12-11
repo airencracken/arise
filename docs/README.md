@@ -4,6 +4,7 @@
 
 - [Install and quick start](../README.md)
 - [Command and tool equivalents](tool-equivalents.md)
+- [Python rescue and binary packages](rescue.md)
 - [Configuration and state paths](configuration-layout.md)
 - [Profile inheritance and policy inspection](profile-inspection.md)
 - [Package history and time estimates](history.md)
@@ -28,12 +29,11 @@
 
 The [fresh-stage3 runbook](fresh-stage3.md) and
 [Handbook addendum](handbook-addendum.md) describe experimental installation
-and validation procedures. The full fresh-stage3 acceptance run is deferred
-for 0.0.59; neither procedure is evidence that it passed.
+and validation procedures. The full fresh-stage3 run remains deferred.
 
-The [0.0.42 review](reviews/2026-10-11-stabilization-release.md) records tested
-scope and remaining gaps. [Machine-readable evidence](evidence/README.md)
-retains dated measurement inputs. Superseded prose lives in Git history.
+- [Command comparisons and recovery previews](audits/COMMAND_AUDIT_2026-12-11.md)
+- [Python rescue, binary compatibility and extraction timings](audits/RESCUE_2026-12-11.md)
+- [Machine-readable evidence](evidence/README.md)
 
 Run `./support/check-docs.sh` after documentation changes. It checks local
 links, Bash syntax, whitespace, Info compilation and man-page lint. Optional

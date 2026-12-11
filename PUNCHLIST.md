@@ -1,11 +1,8 @@
 # Open work
 
-Updated 2026-10-22. This is the remaining backlog, not release history.
-Remove completed items; Git retains them. Each item requires observable
-behavior and failure-path evidence before closing.
-
-0.0.43 adds profile inspection and comparison in its [release notes](docs/releases/0.0.43.md).
-The full fresh-stage3 run is explicitly deferred for this release.
+Updated 2026-12-11. Keep only open work here. See the
+[command audit](docs/audits/COMMAND_AUDIT_2026-12-11.md) and
+[rescue tests](docs/audits/RESCUE_2026-12-11.md) for measured results.
 
 ## Next fixes and validation
 
@@ -21,11 +18,11 @@ The full fresh-stage3 run is explicitly deferred for this release.
   **Done when:** every difference is explained or reduced to a regression,
   using [the comparator](internal/plancompare) and identical frozen inputs.
 
-- [ ] **S02 — Complete option and resume semantics.** Persist original build,
-  binary, root and job options; cover skipfirst, nodeps/onlydeps, ask/pretend/JSON,
-  jobs/load/cancellation and alternate roots.
-  **Done when:** [CLI tests](cmd/arise/install_planning_audit_test.go) prove
-  progress, world, exit status and side effects, including hard interruption.
+- [ ] **S02 — Resume after hard interruption.** Exercise skipfirst,
+  nodeps/onlydeps, ask, JSON and load limits across a killed worker.
+  **Done when:** [CLI tests](cmd/arise/install_planning_audit_test.go)
+  verify exact remaining actions, selections, options and exit status on
+  the original root, and reject mismatched executor and cleaner checkpoints.
 
 - [ ] **S03 — Broaden transaction failures.** Extend real source/binary workers
   through config collisions, modified-file retention, unmerge and interruption.
@@ -65,14 +62,22 @@ The full fresh-stage3 run is explicitly deferred for this release.
   **Done when:** the [package corpus](misc/PACKAGE_FIXTURE_CORPUS.md) matches
   declared reference behavior, including lifecycle failures and source fallback.
 
-- [ ] **N06 — Binary interoperability and trust.** Expand binary dependency
-  authority, multiple instances, signatures, corruption, USE/ABI mismatch and
-  concurrent index publication/retention.
-  **Done when:** [binary tests](internal/binpkg) prove cross-reading with Portage
-  and reject invalid inputs without replacing valid state.
+- [ ] **N06 — Binary trust and dependency selection.** Test real signed
+  binhosts, key rotation, interrupted concurrent downloads, index retention
+  and binary dependencies that disagree with current ebuilds.
+  **Done when:** [binary installs](internal/rebuild/binpkg_test.go) select
+  the correct build and dependency closure or fail before changing ROOT,
+  the VDB or a usable cached instance.
+
+- [ ] **N11 — Exercise a full Python rescue.** Use a disposable Gentoo root
+  with broken Python, a native extension, parallel slots and a missing ebuild.
+  Interrupt a real package rebuild and repeat with a missing repository.
+  **Done when:** the [rescue workflow](docs/rescue.md) resumes only its own
+  transaction, validates the final interpreter and modules, and preserves
+  local configuration, world selections and unrelated files.
 
 - [ ] **N07 — Maintenance workflows.** Finish custom sets, depclean/prune,
-  autounmask writes, info, dispatch-conf, rebuilds and Python/Perl cleaners.
+  autounmask writes, info, dispatch-conf, rebuilds and Perl recovery. Track Python under N11.
   **Done when:** each [workflow](docs/tool-equivalents.md) has reference,
   pretend, confirmation and interruption coverage before promotion.
 
@@ -93,7 +98,7 @@ The full fresh-stage3 run is explicitly deferred for this release.
   resume, linkage and reboot checks.
   **Done when:** the [runbook](docs/fresh-stage3.md) reproduces a complete run
   with retained inputs and before/after state. Current single-UID fixtures do
-  not satisfy this gate. No new stage3 run is planned for 0.0.43.
+  not satisfy this gate.
 
 - [ ] **N04 — Filesystem snapshot rollback.** Certify Btrfs, OpenZFS and LVM
   separately, including capacity, topology, partial failure and reboot recovery.
@@ -120,6 +125,11 @@ The full fresh-stage3 run is explicitly deferred for this release.
 - [ ] **L04 — musl certification.** Start after the glibc stabilization gates.
   **Done when:** a musl lane passes the same platform, phase, ELF,
   [preserved-library](internal/preserved) and recovery contracts.
+
+- [ ] **L05 — Evaluate an optional terminal UI.** Compare a read-only
+  Bubble Tea prototype with existing CLI output on long repair plans.
+  **Done when:** the [design review](docs/planning/README.md) records
+  usability, startup, binary size, offline build cost and a go/no-go decision.
 
 ## Closing work
 

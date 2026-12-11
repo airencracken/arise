@@ -138,6 +138,26 @@ Preserve the installed database and journals before repairs. Inspect a
 recovery set with `arise recover inspect-set PATH`. **On 0.0.64, do not use
 `--pretend` to preview recovery writes.** That version can apply the operation.
 
+### Python rescue and binary packages on the audit branch
+
+Run `arise python-cleaner --check` to inspect a system even when Python
+cannot start. On a trusted root, add `--probe` to test startup and the
+interpreter version. Use `--pretend` to resolve the proposed repairs.
+The [rescue guide](docs/rescue.md) covers mounted roots, checkpoints,
+unavailable packages and signed binary installs.
+
+| Operation | Earlier build | Audit build | Speedup |
+|---|---:|---:|---:|
+| Python inventory, warm CLI median | 1.946 s | 784 ms | 2.48× |
+| Extract a decoded 4 MiB GPKG image | 37.58 ms | 10.38 ms | 3.62× |
+
+The Python report and plan matched across five timed runs per build.
+The image benchmark excludes decompression and merge. Arise still writes
+zstd GPKGs. Tests installed Portage-generated GPKGs using zstd, gzip,
+bzip2, xz, lz4, lzip, lzop and uncompressed tar into disposable roots.
+See the [test scope](docs/audits/RESCUE_2026-12-11.md) and
+[raw samples](docs/evidence/RESCUE_2026-12-11.json).
+
 ### Warm-cache benchmarks
 
 On December 11, 2026, Arise `1aced10` previewed a Nano reinstall in

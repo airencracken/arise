@@ -16,6 +16,19 @@ commands and providers are not implemented support claims.
 | Libraries | [Pure-Go solver boundary](SOLVER_LIBRARY_PLAN.md) |
 | Gentoo listing | [Separately authorized listing request](OVERLAY_LISTING_READINESS.md) |
 
+## Optional terminal UI under consideration
+
+A useful first experiment would be an expandable view of a long recovery
+plan. Show the package, evidence, blockers and proposed action together.
+Use the same typed report as text and JSON. Keep execution and approval
+in the existing CLI while evaluating the view.
+
+A proposed `tui` USE flag would enable a Go build tag for the Bubble Tea
+frontend. Keep the default static build usable with a broken terminal or
+missing runtime. Measure the dependency and vendoring cost of both builds.
+Test redirected output, narrow terminals, cancellation, restoration of the
+terminal and behavior without a TTY. Neither a flag nor a UI ships today.
+
 ## Deferred fresh-stage3 harness
 
 Prefer a disposable QEMU/KVM guest over the single-UID namespace used by current

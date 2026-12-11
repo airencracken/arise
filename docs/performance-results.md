@@ -6,6 +6,13 @@ options, tool/source identity, hardware, repeated samples and failed attempts.
 The [benchmark format](../misc/PERFORMANCE.md) records wall, CPU, I/O and
 process-tree memory without shell-wrapper overhead.
 
+## Rescue and extraction, December 11, 2026
+
+The [rescue audit](audits/RESCUE_2026-12-11.md) measured a 2.48× speedup
+for warm Python inventory and 3.62× for extraction of a decoded tar image.
+The [raw samples](evidence/RESCUE_2026-12-11.json) cover separate workloads
+and baselines. Neither measures an entire system repair.
+
 ## Follow-up search and planning audit, December 11, 2026
 
 | Warm workload | Arise `7d54641` | Arise `1aced10` | Portage 3.0.82.2 |

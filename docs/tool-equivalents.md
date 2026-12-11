@@ -21,6 +21,18 @@ The native implementation is held to four additional requirements:
 - batch and JSON output are available where they improve diagnosis; and
 - benchmarks compare equivalent live queries against the reference tools.
 
+## Repair and package exports
+
+| Task | Arise command |
+|---|---|
+| Inspect Python transitions without running Python | `arise python-cleaner --check` |
+| Check interpreter startup on a trusted system | `arise python-cleaner --check --probe` |
+| Review Perl transition repair modes | `arise help perl-cleaner` |
+| Create a Portage-readable installed package | `arise quickpkg --gpkg ATOM` |
+| Diagnose missing installed records | `arise doctor vdb` |
+
+See [Python rescue and binary packages](rescue.md) before applying a repair.
+
 ## Installed state
 
 | Reference operation | Native Arise operation |

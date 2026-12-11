@@ -229,7 +229,8 @@ the VDB lock. Drift requires
 
 @item recover verify-set @var{path}
 Mark a pending recovery set verified only after the kernel reports a different
-boot identity from the one recorded when the set was captured.
+boot identity from the capture boot and, for new records, the boot on which
+the set entered pending verification.
 
 @item recover prune-sets @var{keep}
 Retain the newest requested number of verified recovery sets. Every non-verified
@@ -427,19 +428,25 @@ integrity-bound cleaner mode, ABI evidence, targets, and leftover policy while
 the executor resumes remaining packages. @option{--skipfirst} is supported when
 saved package progress exists.
 
-@item python-cleaner --check|--pretend|--fix|--resume
-Inventory Python transitions from effective target policy, python-exec
-preference, installed slots, package USE metadata, owned paths, libpython
-linkage, root-confined shebangs, and unowned obsolete site-packages. Pretend
-mode isolates dependency-connected repair cohorts, pins viable installed
-versions, reports unavailable historical ebuilds, resolves each cohort, and
-shows the ordered validation, preference-switch, and removal stages.
-@option{--fix} applies checkpointed cohorts with a fresh inventory after each
-transaction, probes policy interpreters and rebuilt native extensions, and
-atomically publishes python-exec preference only after validation.
-@option{--resume} restores integrity-bound recovery state. Unavailable ebuilds
-block preference switching. The workflow does not yet remove interpreters or
-orphan files.
+@item python-cleaner --check|--pretend|--fix|--resume [--probe] [--remove-unavailable]
+Inspect Python policy, installed slots, executables, python-exec preference,
+USE targets, ownership, linkage and shebangs.  The default check needs no
+working Python.  It returns 0 for clean, 1 for findings or a failed check
+and 2 for invalid usage.  Use @option{--verbose} to see up to 1000 unowned
+obsolete site-packages paths.  Incomplete VDB records block repair.
+
+On a trusted root, @option{--probe} executes the policy interpreters and
+checks startup, standard library imports, version and ABI.  Text pretend
+resolves the proposed repair groups.  JSON version 2 reports inventory and
+proposed stages without resolving dependencies.
+
+@option{--fix} repairs interpreters first, records progress and refreshes the
+inventory after each transaction.  Interpreter and rebuilt extension probes
+must succeed before python-exec preference publication.  Use @option{--resume}
+with the original ROOT, VDB, policy and probe setting.  Verify repository
+availability before adding @option{--remove-unavailable} to fix or resume.
+Only independently confirmed orphan consumers qualify.  Old interpreters
+and unowned files remain for manual review.
 
 @item maintain world --check|--fix
 Check the selected world set against installed packages and every configured
@@ -546,6 +553,8 @@ Display one numbered news item and mark it read.
 Create a machine-bound recovery artifact by default. @option{--gpkg} writes a
 zstd-compressed GLEP 78 package readable by current Portage, containing the
 installed paths recorded by CONTENTS and complete VDB metadata.
+Arise reads zstd, gzip, bzip2 and uncompressed streams directly.  The
+xz, lz4, lzip and lzop formats need the matching executable on PATH.
 @end table
 
 @node Search Filters
@@ -742,6 +751,10 @@ binhosts and use compatible binaries with source fallback.
 @item --getbinpkgonly
 Download the resolved dependency closure from configured Packages-indexed
 binhosts and require compatible binaries for the complete plan.
+@item --binpkg-require-signature
+Require a signed GPKG Manifest verified by @command{gpgv}.  This excludes XPAK.
+@item --binpkg-trusted-keyring @var{path}
+Use this absolute path as the trusted keyring for signature verification.
 @item --binpkg-respect-use
 USE-aware binpkg selection.
 @item --with-bdeps y|n|auto
