@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -1158,5 +1159,54 @@ func TestMixedRootRecoveryRefusesBeforeWriting(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(root, "new")); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+func TestRollbackKeepsExistingDirectory(t *testing.T) {
+	for _, changed := range []bool{false, true} {
+		t.Run(fmt.Sprintf("changed=%t", changed), func(t *testing.T) {
+			root := t.TempDir()
+			dir := filepath.Join(root, "share")
+			if err := os.Mkdir(dir, 0700); err != nil {
+				t.Fatal(err)
+			}
+			handle, err := os.Open(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer handle.Close()
+			before, err := handle.Stat()
+			if err != nil {
+				t.Fatal(err)
+			}
+			j, err := Begin(t.TempDir(), root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := j.Capture(dir); err != nil {
+				t.Fatal(err)
+			}
+			if changed {
+				if err := os.Chmod(dir, 0755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Chtimes(dir, time.Unix(1, 0), time.Unix(2, 0)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := j.Rollback(); err != nil {
+				t.Fatal(err)
+			}
+			after, err := os.Stat(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !os.SameFile(before, after) || before.Mode() != after.Mode() || !before.ModTime().Equal(after.ModTime()) {
+				t.Fatal("rollback replaced directory or failed to restore metadata")
+			}
+			if !changed && before.Sys().(*syscall.Stat_t).Ctim != after.Sys().(*syscall.Stat_t).Ctim {
+				t.Fatal("rollback rewrote unchanged directory metadata")
+			}
+		})
 	}
 }

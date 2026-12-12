@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strings"
 	"sync"
@@ -766,6 +767,18 @@ func syncFilesystem(path string) error {
 	return closeErr
 }
 
+// A failed merge can leave a read-only mount point untouched. Replaying
+// ownership or timestamps there would prevent recovery of earlier entries.
+func directoryMatches(target string, info os.FileInfo, entry Entry) bool {
+	stat, ok := info.Sys().(*syscall.Stat_t)
+	if !ok || info.Mode() != entry.Mode || stat.Uid != entry.UID || stat.Gid != entry.GID ||
+		stat.Atim.Nano() != entry.ATime || stat.Mtim.Nano() != entry.MTime {
+		return false
+	}
+	attrs, err := readXattrs(target)
+	return err == nil && reflect.DeepEqual(attrs, entry.Xattrs)
+}
+
 func restore(journalDir, target string, entry Entry) error {
 	if entry.Kind == "absent-tree" {
 		// The transaction lock prevents another package merge from adding an
@@ -780,13 +793,13 @@ func restore(journalDir, target string, entry Entry) error {
 		}
 	}
 	if err == nil {
-		if restoreFileInPlace {
+		if info.IsDir() && entry.Kind == "directory" {
+			if directoryMatches(target, info, entry) {
+				return nil
+			}
+		} else if restoreFileInPlace {
 			// Preserve the original inode so every pre-existing hard-link alias sees
 			// the restored bytes and retains its topology.
-		} else if info.IsDir() {
-			if err := os.Remove(target); err != nil && entry.Kind != "directory" {
-				return err
-			}
 		} else if err := os.Remove(target); err != nil {
 			return err
 		}

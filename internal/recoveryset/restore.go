@@ -65,7 +65,9 @@ func InspectRestore(request RestoreRequest) (*RestorePlan, error) {
 	if manifest.Capture.ConfigurationFingerprint != request.CurrentConfiguration {
 		plan.Drift = append(plan.Drift, "Portage configuration fingerprint differs from capture")
 	}
-	if manifest.Capture.RepositoryFingerprint != request.CurrentRepository {
+	if captured := manifest.Capture.RepositoryFingerprint; captured.Scope != request.CurrentRepository.Scope {
+		plan.Drift = append(plan.Drift, fmt.Sprintf("cannot compare repository fingerprints from different scopes (captured %q, current %q)", captured.Scope, request.CurrentRepository.Scope))
+	} else if captured != request.CurrentRepository {
 		plan.Drift = append(plan.Drift, "repository fingerprint differs from capture")
 	}
 	if len(plan.Drift) > 0 {
@@ -154,15 +156,18 @@ func Restore(ctx context.Context, request RestoreRequest) error {
 				RootDir: request.RootDir, VdbDir: request.VDBDir,
 				Category: recoveryManifest.Package.Category, Package: recoveryManifest.Package.Package,
 				Version: recoveryManifest.Package.Version, JournalDir: request.JournalDir,
-				AllowLiveRoot: request.AllowLiveRoot, AllowLiveReplacement: true,
-				VDBLockHeld: true, ReplacedVDBPath: targetVDB,
-				VDBMetadata: metadata, Environment: environment,
+				AllowLiveRoot: request.AllowLiveRoot,
+				VDBLockHeld:   true,
+				VDBMetadata:   metadata, Environment: environment,
 			}
 			cfg.ReplacedVDBPath, err = restoreReplacement(request.VDBDir, recoveryManifest.Package.Category,
 				recoveryManifest.Package.Package, metadata["SLOT"], targetVDB)
 			if err != nil {
 				return err
 			}
+			// An uninstalled package needs the new-install collision checks.
+			// Only an actual predecessor can supply replacement ownership.
+			cfg.AllowLiveReplacement = cfg.ReplacedVDBPath != ""
 			if err := mergePackage(ctx, image, cfg); err != nil {
 				return fmt.Errorf("recovery set: restore %s: %w", artifact.CPV, err)
 			}
@@ -194,11 +199,11 @@ func checkRestoreSlots(vdbDir string, artifacts []Artifact) error {
 // Recovery can replace a newer version, or replay an already restored package.
 // Select by installed slot, preserving every parallel slot and refusing an
 // ambiguous database rather than choosing an arbitrary owner.
-func restoreReplacement(vdbDir, category, packageName, slot, fallback string) (string, error) {
+func restoreReplacement(vdbDir, category, packageName, slot, target string) (string, error) {
 	directory := filepath.Join(vdbDir, category)
 	entries, err := os.ReadDir(directory)
 	if os.IsNotExist(err) {
-		return fallback, nil
+		return "", nil
 	}
 	if err != nil {
 		return "", fmt.Errorf("recovery set: inspect installed slot: %w", err)
@@ -218,7 +223,7 @@ func restoreReplacement(vdbDir, category, packageName, slot, fallback string) (s
 			return "", fmt.Errorf("recovery set: read installed slot %s: %w", path, err)
 		}
 		if strings.SplitN(strings.TrimSpace(string(installedSlot)), "/", 2)[0] != strings.SplitN(slot, "/", 2)[0] {
-			if path == fallback {
+			if path == target {
 				return "", fmt.Errorf("recovery set: target %s belongs to another slot", path)
 			}
 			continue
@@ -227,9 +232,6 @@ func restoreReplacement(vdbDir, category, packageName, slot, fallback string) (s
 			return "", fmt.Errorf("recovery set: multiple installed versions of %s/%s in slot %s", category, packageName, slot)
 		}
 		replacement = path
-	}
-	if replacement == "" {
-		return fallback, nil
 	}
 	return replacement, nil
 }

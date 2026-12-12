@@ -136,6 +136,15 @@ func TestRestoreRequiresExactDriftApproval(t *testing.T) {
 	if err := Restore(context.Background(), request); err == nil || !strings.Contains(err.Error(), "requires approval") {
 		t.Fatalf("Restore() wrong approval error = %v", err)
 	}
+	request.CurrentConfiguration = publish.ConfigurationFingerprint
+	request.CurrentRepository.Scope = "repository-identity"
+	plan, err = InspectRestore(request)
+	if err != nil || len(plan.Drift) != 1 || !strings.Contains(plan.Drift[0], "selected-repository-source-closure") || !strings.Contains(plan.Drift[0], "repository-identity") || len(plan.DriftApprovalSHA256) != 64 {
+		t.Fatalf("scope mismatch should explain both scopes and require approval: %+v, %v", plan, err)
+	}
+	if err := Restore(t.Context(), request); err == nil || !strings.Contains(err.Error(), "requires approval") {
+		t.Fatalf("scope mismatch: %v", err)
+	}
 }
 
 func TestRestoreMergesCompleteSetAndRebuildsVDB(t *testing.T) {
@@ -154,6 +163,12 @@ func TestRestoreMergesCompleteSetAndRebuildsVDB(t *testing.T) {
 		VDBDir: filepath.Join(restoreRoot, "var/db/pkg"), JournalDir: filepath.Join(base, "journal"),
 		CurrentConfiguration: publish.ConfigurationFingerprint,
 		CurrentRepository:    publish.RepositoryFingerprint,
+	}
+	request.Merge = func(ctx context.Context, image string, cfg merge.MergeConfig) error {
+		if cfg.AllowLiveReplacement || cfg.ReplacedVDBPath != "" {
+			t.Fatalf("absent package incorrectly requires live replacement of %q", cfg.ReplacedVDBPath)
+		}
+		return merge.Merge(ctx, image, cfg)
 	}
 	if err := Restore(context.Background(), request); err != nil {
 		t.Fatal(err)
