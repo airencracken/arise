@@ -6,7 +6,7 @@ _arise() {
     local cur prev words cword
     _init_completion -n = || return
 
-    local commands="sync index install uninstall unmerge remove select deselect recover rescue query state search installed info inspect profile history audit perl-cleaner python-cleaner maintain bug-report dispatch-conf quickpkg depclean prune env-update ldconfig config news preserved-rebuild revdep-rebuild bench doctor plan-diff"
+    local commands="sync index install uninstall unmerge remove select deselect recover rescue query state search installed info inspect profile history audit perl-cleaner python-cleaner maintain bug-report dispatch-conf quickpkg depclean prune env-update ldconfig config news preserved-rebuild revdep-rebuild bench doctor plan-diff why simulate solve"
 
     local audit_sub="python perl"
     local doctor_sub="rescue portage linkage storage vdb deps llvm package-use package-policy world all"
@@ -131,6 +131,15 @@ _arise() {
             else
                 COMPREPLY=($(compgen -W "--json" -- "$cur"))
             fi
+            ;;
+        why)
+            COMPREPLY=($(compgen -W "--installed" -- "$cur"))
+            ;;
+        simulate)
+            COMPREPLY=($(compgen -W "--remove --enable-use --disable-use @world" -- "$cur"))
+            ;;
+        solve)
+            COMPREPLY=($(compgen -W "--keep --no-removals --no-downgrades --minimize-rebuilds --prefer-binary @world" -- "$cur"))
             ;;
         plan-diff)
             COMPREPLY=($(compgen -W "--json" -- "$cur"))

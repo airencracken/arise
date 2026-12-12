@@ -1,0 +1,338 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/airencracken/arise/internal/atom"
+	"github.com/airencracken/arise/internal/graph"
+	"github.com/airencracken/arise/internal/planadapter"
+	"github.com/airencracken/arise/internal/planvalidate"
+	"github.com/airencracken/arise/internal/resolve"
+	"github.com/airencracken/arise/internal/vdb"
+)
+
+type worldSimulation struct {
+	requesters []string
+	Conflicts  []resolve.ConflictDetail `json:"conflicts,omitempty"`
+	Schema     int                      `json:"schema"`
+	Verified   bool                     `json:"verified"`
+	Actions    []jsonAction             `json:"actions"`
+	Before     int                      `json:"runtime_before"`
+	After      int                      `json:"runtime_after"`
+	Added      []planvalidate.Violation `json:"new_runtime"`
+	Bindings   []planvalidate.Violation `json:"changed_build_bindings"`
+	Rejected   []planvalidate.Violation `json:"audit_failures"`
+	Failure    string                   `json:"failure,omitempty"`
+}
+
+func simulateWorld(ctx context.Context) (worldSimulation, error) {
+	w := worldSimulation{Schema: 1}
+	_, err := withRepairScenario(ctx, []string{"@world"}, func(ctx context.Context, s repairScenario) (repairPlan, error) {
+		if _, err := cleanupRoots(*worldFile, s.cfg.PortageConfig); err != nil {
+			return repairPlan{}, err
+		}
+		s.cfg.Deep = *deep
+		w = projectWorld(ctx, s)
+		return repairPlan{}, ctx.Err()
+	})
+	return w, err
+}
+
+func projectWorld(ctx context.Context, s repairScenario) worldSimulation {
+	w := worldSimulation{Schema: 1, Before: len(planvalidate.InstalledFindings(planadapter.InstalledState(s.pkgs)))}
+	w.After = w.Before
+	g := s.nodes.ToResolveGraph()
+	result, err := resolve.ResolveContext(ctx, g, s.targets, s.cfg)
+	if result != nil {
+		w.Conflicts = result.ConflictDetails
+	}
+	if err != nil {
+		w.Failure = err.Error()
+		return w
+	}
+	if result == nil || !result.Verified || len(result.Uninstall) > 0 || len(result.Conflicts) > 0 {
+		w.Failure = "No verified install-only resolution"
+		if result != nil && len(result.Conflicts) > 0 {
+			w.Failure = result.Conflicts[0]
+		}
+		return w
+	}
+	audit, err := prepareIndependentPlanAudit(g, result, s.targets, s.cfg)
+	if err != nil {
+		w.Failure = err.Error()
+		return w
+	}
+	if audit == nil {
+		w.Failure = "Missing independent evidence"
+		return w
+	}
+	w.Actions = jsonActions(result.Install)
+	w.requesters = newSlotConsumers(result.Install, s.pkgs)
+	w.auditProjection(audit)
+	return w
+}
+
+func (w *worldSimulation) auditProjection(audit *independentPlanAudit) {
+	old := audit.fixture.Installed
+	projected := planvalidate.ApplyPlan(old, audit.plan)
+	if len(projected.Violations) > 0 {
+		w.Failure = projected.Violations[0].Message
+		return
+	}
+	final := projected.State.Packages
+	before, after := planvalidate.InstalledFindings(old), planvalidate.InstalledFindings(final)
+	w.Before, w.After = len(before), len(after)
+	w.Added = additionalIssues(before, after)
+	w.Bindings = planvalidate.ChangedBuildBindings(old, final)
+	impact := audit.validate()
+	w.Rejected = impact.Violations
+	if err := planvalidate.ValidateRepairOrder(audit.fixture, audit.plan); err != nil {
+		w.Failure = err.Error()
+	}
+	if !impact.Valid || len(after) > 0 || w.Failure != "" {
+		return
+	}
+	finalCheck := planvalidate.ValidateFinalState(audit.fixture, audit.plan)
+	w.Verified = finalCheck.Valid
+	w.Rejected = finalCheck.Violations
+}
+
+func (w worldSimulation) print() {
+	fmt.Printf("World simulation  |  %d proposed actions  |  fully verified %t\n", len(w.Actions), w.Verified)
+	if w.Actions != nil {
+		fmt.Printf("Runtime findings  %d -> %d  |  %d new\n", w.Before, w.After, len(w.Added))
+		for _, v := range w.Rejected {
+			fmt.Printf("  Audit  %s  %s  %s  %s\n", v.Package, v.DependencyClass, reportText(v.Requirement), reportText(v.Message))
+		}
+		fmt.Printf("Changed historical build bindings  %d\n", len(w.Bindings))
+		if *verbose {
+			for _, v := range w.Bindings {
+				fmt.Printf("  %s  %s  %s\n", v.Package, v.DependencyClass, reportText(v.Requirement))
+			}
+			for _, a := range w.Actions {
+				fmt.Printf("  %s  %s  %s\n", a.Action, a.CPV, reportText(a.Reason))
+			}
+		}
+	}
+	if w.Failure != "" {
+		fmt.Println(reportText(w.Failure))
+	}
+	if !w.Verified {
+		fmt.Println("Review the findings before updating. Try arise solve @world.")
+	}
+}
+
+// Verify repairs separately, then project their installed metadata into a
+// fresh graph for the world update. Never carry assumptions about the old
+// package set into the second resolver pass.
+func (r *solutionReport) world(ctx context.Context, s repairScenario, original graph.ResolverNodes) error {
+	if _, err := cleanupRoots(*worldFile, s.cfg.PortageConfig); err != nil {
+		return err
+	}
+	p := s.baseline
+	p.Attempts++
+	s.cfg.Deep = *deep
+	probe := projectWorld(ctx, s)
+	if !probe.Verified && len(s.needs) > 0 && !r.Options.NoRemovals {
+		preview, removed, targets, err := automaticScope(ctx, original, s.pkgs, s.needs, s.cfg)
+		if err != nil {
+			return err
+		}
+		if len(removed) > 0 {
+			p.Cleanup = &preview
+			s.nodes = withoutCleanup(s.nodes, removed)
+			s.pkgs = slices.DeleteFunc(slices.Clone(s.pkgs), func(pkg vdb.Package) bool { return removed[pkg.CPV()] })
+		}
+		if len(targets) > 0 {
+			p.Attempts++
+			if err := prependRepairs(ctx, &s, &p, targets); err != nil {
+				r.Rejected = append(r.Rejected, "Repair before world update: "+err.Error())
+				return ctx.Err()
+			}
+		}
+		p.Attempts++
+		probe = projectWorld(ctx, s)
+	}
+	if probe.Verified {
+		p.Verified = true
+		p.Stages = append(p.Stages, rescueStage{Targets: s.targets, Actions: probe.Actions})
+		r.add("World update", p, s.pkgs)
+		return nil
+	}
+	return r.worldAlternatives(ctx, s, p, probe)
+}
+
+func (r *solutionReport) worldAlternatives(ctx context.Context, s repairScenario, p repairPlan, probe worldSimulation) error {
+	if probe.Failure != "" {
+		r.Rejected = append(r.Rejected, probe.Failure)
+	}
+	consumers, pins := probe.options(s.pkgs)
+	for _, v := range probe.Rejected {
+		r.Rejected = append(r.Rejected, v.Package+" "+v.Message+" "+v.Requirement)
+	}
+	if len(consumers) > 0 {
+		trial := s
+		trial.targets = append(slices.Clone(s.targets), consumers...)
+		r.worldTrial(ctx, trial, p, "Also request affected consumers "+strings.Join(consumers, ", "), solveOptions{})
+	}
+	if len(pins) > 0 {
+		r.worldTrial(ctx, s, p, "Hold providers", solveOptions{Keep: pins})
+		holds := append(slices.Clone(pins), probe.requesters...)
+		slices.Sort(holds)
+		r.worldTrial(ctx, s, p, "Stay in installed slots", solveOptions{existingSlots: true, Keep: slices.Compact(holds)})
+	}
+	return ctx.Err()
+}
+
+func prependRepairs(ctx context.Context, s *repairScenario, p *repairPlan, targets []string) error {
+	cfg := s.cfg
+	cfg.Update, cfg.ExplicitReinstall, cfg.WorldSet = false, true, nil
+	cfg.Deep = resolve.DefaultResolveConfig().Deep
+	result, audit, err := checkedStage(ctx, s.nodes.ToResolveGraph(), targets, cfg)
+	if err != nil {
+		return err
+	}
+	s.nodes, err = projectRepair(s.nodes, audit)
+	if err != nil {
+		return err
+	}
+	s.pkgs = nil
+	for _, node := range s.nodes {
+		s.pkgs = append(s.pkgs, node.InstalledVersions...)
+	}
+	p.Stages = append(p.Stages, rescueStage{result.Install, targets, jsonActions(result.Install)})
+	p.Limits = append(p.Limits, "Repair dependencies first. Re-resolve after each stage. File damage is outside this world projection.")
+	return nil
+}
+
+func (w worldSimulation) options(pkgs []vdb.Package) ([]string, []string) {
+	var consumers, pins []string
+	for _, v := range w.Rejected {
+		if v.Kind == "unsatisfied-dependency" {
+			for _, pkg := range pkgs {
+				if pkg.CPV() == v.Package {
+					consumers = append(consumers, pkg.CP()+":"+pkg.Slot)
+				}
+			}
+			pins = append(pins, oldProviders(pkgs, v.Requirement)...)
+		}
+		if v.Kind == "unjustified-action" {
+			for _, a := range w.Actions {
+				if a.CPV != v.Package {
+					continue
+				}
+				id, err := atom.Parse(a.CPV)
+				if err != nil {
+					continue
+				}
+				for _, b := range w.Bindings {
+					for _, pkg := range pkgs {
+						if b.Package == pkg.CPV() && pkg.CP() == id.CP() && pkg.Slot == a.Slot {
+							consumers = append(consumers, pkg.CP()+":"+pkg.Slot)
+							pins = append(pins, oldProviders(pkgs, b.Requirement)...)
+						}
+					}
+				}
+			}
+		}
+	}
+	for _, conflict := range w.Conflicts {
+		if conflict.Kind != "slot-conflict" {
+			continue
+		}
+		for _, pkg := range pkgs {
+			if pkg.CP() == conflict.Package && pkg.Slot == conflict.Slot {
+				pins = append(pins, pkg.CPV())
+			}
+		}
+	}
+	slices.Sort(consumers)
+	slices.Sort(pins)
+	return slices.Compact(consumers), slices.Compact(pins)
+}
+
+func oldProviders(pkgs []vdb.Package, requirement string) []string {
+	a, err := atom.ParsePackageAtom(requirement)
+	if err != nil {
+		return nil
+	}
+	var ids []string
+	for _, pkg := range pkgs {
+		if pkg.CP() == a.CP() && a.Slot == pkg.Slot && a.Subslot == atom.EffectiveSubslot(pkg.Slot, pkg.Subslot) {
+			ids = append(ids, pkg.CPV())
+		}
+	}
+	return ids
+}
+
+func (r *solutionReport) worldTrial(ctx context.Context, s repairScenario, p repairPlan, name string, scope solveOptions) {
+	trial := func(o solveOptions) (*resolve.ResolveResult, error) {
+		p.Attempts++
+		result, _, err := checkedStage(ctx, o.restrict(s.nodes).ToResolveGraph(), s.targets, s.cfg)
+		return result, err
+	}
+	result, err := trial(scope)
+	if err != nil {
+		if len(scope.Keep) > 0 {
+			name += " (" + strings.Join(scope.Keep, ", ") + ")"
+		}
+		r.Rejected = append(r.Rejected, name+": "+err.Error())
+		return
+	}
+	// Dependency closure can include upgrades unrelated to the conflict.
+	// Drop at most six holds, validating each less restrictive solution.
+	if scope.existingSlots {
+		for _, id := range scope.Keep[:min(len(scope.Keep), 6)] {
+			if ctx.Err() != nil {
+				return
+			}
+			next := scope
+			next.Keep = slices.DeleteFunc(slices.Clone(scope.Keep), func(x string) bool { return x == id })
+			if candidate, err := trial(next); err == nil {
+				result, scope = candidate, next
+			}
+		}
+	}
+	p.Verified = true
+	p.Limits = append(slices.Clone(p.Limits), "World alternatives are conditional previews. A normal update will not apply these constraints.")
+	p.Stages = append(slices.Clone(p.Stages), rescueStage{result.Install, s.targets, jsonActions(result.Install)})
+	i := len(r.Solutions)
+	r.add(name, p, s.pkgs)
+	if i < len(r.Solutions) {
+		r.Solutions[i].Holds = scope.Keep
+		r.Solutions[i].ExistingSlots = scope.existingSlots
+	}
+}
+
+// Find updates that directly request a new slot of an already installed
+// package. Use exact dependency identities, never human-readable reasons.
+func newSlotConsumers(actions []resolve.PkgAction, installed []vdb.Package) []string {
+	slots := map[string]map[string]string{}
+	for _, pkg := range installed {
+		if slots[pkg.CP()] == nil {
+			slots[pkg.CP()] = map[string]string{}
+		}
+		slots[pkg.CP()][pkg.Slot] = pkg.Version
+	}
+	newSlots := map[string]bool{}
+	for _, a := range actions {
+		if s := slots[a.Atom.CP()]; s != nil && s[a.Slot] == "" {
+			newSlots[resolve.ActionIdentity(a)] = true
+		}
+	}
+	var holds []string
+	for _, a := range actions {
+		old := slots[a.Atom.CP()][a.Slot]
+		if old == "" || a.Atom.Version == nil || a.Atom.Version.Raw == old {
+			continue
+		}
+		if slices.ContainsFunc(a.Prerequisites, func(id string) bool { return newSlots[id] }) {
+			holds = append(holds, a.Atom.CP()+"-"+old)
+		}
+	}
+	slices.Sort(holds)
+	return slices.Compact(holds)
+}

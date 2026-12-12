@@ -107,6 +107,84 @@ Review world and system requirements and preview the exact removals with
 `arise --pretend uninstall` for transaction and ELF checks. Dependency
 metadata alone cannot tell whether a package is still wanted.
 
+## Rehearse a change
+
+These development commands are read-only. Start with the installed database
+even if Python, emerge or the repository index is unavailable.
+
+```sh
+arise why llvm-core/llvm:19
+arise --verbose why --installed dev-lang/rust-bin
+arise simulate --remove llvm-core/llvm:19
+arise simulate --disable-use ssl
+arise simulate --enable-use ssl net-misc/curl
+```
+
+`why` follows active dependencies from world and system selections. It
+prefers an entirely runtime path and shows direct consumers separately.
+An alternative is another currently satisfied choice. The path explains
+current metadata, which cannot tell you who originally installed a package.
+Missing selection history limits the result. A missing path never proves
+that removal is safe.
+
+`simulate` compares runtime and REQUIRED_USE findings before and after
+the proposed change. It reports lost build or install requirements
+separately. Removing a broken owner does not count as repairing it.
+Removal previews also consult protected selections and recorded ELF
+consumers. They require the profile and world files. A USE experiment
+changes the effective flags of installed packages declaring the flag,
+optionally limited to matching atoms. It cannot predict ebuild changes,
+rebuilt files, profile overrides or provider substitutions. Check the
+results even when the command exits successfully.
+
+For a world update or a repair search, use a current index and profile.
+
+```sh
+arise simulate @world
+arise solve @world
+arise solve --keep llvm-core/llvm:19 --no-downgrades
+arise solve --no-removals
+arise solve --minimize-rebuilds --prefer-binary
+arise solve sys-apps/portage dev-lang/python
+```
+
+`simulate @world` projects an update and reports new runtime issues,
+independent audit failures and changes to recorded build bindings.
+Use global `--deep` for a deep update. A historical binding alone cannot
+justify an action. Exit 1 means the complete preview could not be verified.
+
+`solve` with no targets compares automatic repairs, including targeted
+cleanup when necessary. Explicit package targets request installation
+only. The search ranks options by policy edits, then removals, then action
+counts. The summary lists every proposed removal and each stage's targets.
+Use `arise --verbose solve @world` to see individual actions. Review the
+stages in order and replan after each one.
+
+- `--keep ATOM` protects matching installed versions and repositories.
+  Repeat it for multiple selections. A same-version rebuild is allowed.
+- `--no-removals` excludes cleanup. `--no-downgrades` checks versions
+  within installed slots.
+- `--minimize-rebuilds` tries dropping up to twelve explicit automatic
+  repair targets while preserving payload repairs and validating each
+  candidate. It cannot establish a global minimum.
+- `--prefer-binary` compares local builds for repair targets. A mixed
+  preview checks packages selected by the source plan. A source-free
+  fallback can scan the full cache. Use the global binary signature
+  options to require trusted archives. Both preferences favor fewer source
+  builds after policy and removal costs. Neither applies to `@world`.
+
+`solve @world` first checks the direct update. If installed dependencies
+are already broken it can preview targeted cleanup and a repair stage.
+This search handles dependency damage. Use `doctor rescue` for damaged files.
+It can request affected consumers, hold providers or restrict packages
+already installed to their existing slots. It tries relaxing up to six
+version holds and rechecks the resulting plan each time. Review deferred
+updates separately. Ordinary installs do not inherit the constraints.
+
+All searches are bounded. Exit 1 can mean no verified solution was found.
+Dependency validation does not guarantee a successful build or working
+payload. These reports cannot authorize `rescue apply`.
+
 ## Plan a repair without changing the target
 
 These commands require Arise 0.0.66 or later. Keep `ROOT` and

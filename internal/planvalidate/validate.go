@@ -770,7 +770,7 @@ func matches(candidate *atom.Atom, pkg Package, constraint *atom.Atom) bool {
 	case atom.OpTilde:
 		return versionWithoutRevision(candidate.Version.Raw) == versionWithoutRevision(constraint.Version.Raw)
 	case atom.OpEqGlob:
-		return strings.HasPrefix(candidate.Version.Raw, strings.TrimSuffix(constraint.Version.Raw, "*"))
+		return atom.GlobMatch(candidate.Version, constraint.Version)
 	default:
 		return false
 	}

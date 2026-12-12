@@ -744,6 +744,22 @@ an index or profile. Findings return status 1. Old phase ABI markers are
 counted separately. Use \fB\-\-verbose\fR for the list and individual paths.
 Both diagnostics accept global \fB\-\-json\fR.
 .TP
+\fBwhy\fR [\fB\-\-installed\fR] \fIatom\fR
+Trace a path from world or system selections to an installed package.
+Show active USE guards and separate runtime from build requirements.
+.TP
+\fBsimulate\fR \fB\-\-remove\fR \fIatom\fR ... | \fB\-\-enable\-use\fR \fIflag\fR [\fIatom\fR ...] | \fB\-\-disable\-use\fR \fIflag\fR [\fIatom\fR ...] | \fB@world\fR
+Compare installed requirements under hypothetical removal or USE changes.
+An installed simulation can report damage and still exit successfully.
+A world preview uses the index and exits 1 if validation fails.
+.TP
+\fBsolve\fR [\fB\-\-keep\fR \fIatom\fR] [\fB\-\-no\-removals\fR] [\fB\-\-no\-downgrades\fR] [\fB\-\-minimize\-rebuilds\fR] [\fB\-\-prefer\-binary\fR] [\fIatom\fR ... | \fB@world\fR]
+Compare independently checked repair plans. With no targets, inspect
+installed damage. Only automatic repair supports minimizing rebuilds.
+Binary preference applies to repairs. World updates may require a separate
+repair stage and temporary version holds. An empty search exits 1.
+All three commands are read-only and accept global \fB\-\-json\fR.
+.TP
 \fBrescue plan\fR [\fB\-\-binary\fR] [\fIatom\fR ...]
 Preview repairs with ordered prerequisites and independent dependency
 validation. Without atoms, source planning also checks for retired packages

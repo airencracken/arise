@@ -509,6 +509,23 @@ phase ABI markers are counted separately. Use @option{--verbose} for the
 full package list and error paths. Both storage and VDB diagnostics
 support global @option{--json}.
 
+@item why [--installed] @var{atom}
+Explain installed runtime and build dependencies, active USE guards and a
+path from known world or system selections.
+
+@item simulate --remove @var{atom} ... | --enable-use @var{flag} [@var{atom} ...] | --disable-use @var{flag} [@var{atom} ...] | @@world
+Compare installed requirements before and after a hypothetical change.
+An installed simulation can succeed with findings. A world update preview
+uses the index and returns status 1 if verification fails.
+
+@item solve [--keep @var{atom}] [--no-removals] [--no-downgrades] [--minimize-rebuilds] [--prefer-binary] [@var{atom} ... | @@world]
+Search for dependency-valid repairs or a constrained world update.
+With no targets, inspect installed damage. Only automatic repair supports
+minimizing rebuilds. Binary preference applies to repairs. Check cleanup
+and any deferred upgrades before reviewing later stages. An empty search
+returns status 1. All three commands are read-only and accept global
+@option{--json}.
+
 @item rescue plan [--binary] [@var{atom} ...]
 Preview ordered install actions and validate the resulting dependencies.
 With no atoms, inspect installed runtime damage and preview targeted

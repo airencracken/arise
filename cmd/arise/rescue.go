@@ -111,7 +111,29 @@ func printRepairPlan(p repairPlan) {
 	}
 }
 
+type repairScenario struct {
+	nodes     graph.ResolverNodes
+	pkgs      []vdb.Package
+	needs     map[string]bool
+	payload   map[string]bool
+	targets   []string
+	automatic bool
+	cfg       resolve.ResolveConfig
+	baseline  repairPlan
+}
+
+func (s repairScenario) plan(ctx context.Context) (repairPlan, error) {
+	if s.automatic {
+		return planAutomaticRepairs(ctx, s.nodes, s.pkgs, s.needs, s.cfg, s.baseline)
+	}
+	return solveRepairs(ctx, s.nodes, s.targets, s.cfg, s.baseline)
+}
+
 func planRepairs(ctx context.Context, args []string) (repairPlan, error) {
+	return withRepairScenario(ctx, args, func(ctx context.Context, s repairScenario) (repairPlan, error) { return s.plan(ctx) })
+}
+
+func withRepairScenario(ctx context.Context, args []string, plan func(context.Context, repairScenario) (repairPlan, error)) (repairPlan, error) {
 	p := repairPlan{Schema: 1, Source: "repository", Stages: []rescueStage{}}
 	binary := len(args) > 0 && args[0] == "--binary"
 	if binary {
@@ -137,6 +159,7 @@ func planRepairs(ctx context.Context, args []string) (repairPlan, error) {
 	}
 	findings := planvalidate.InstalledFindings(planadapter.InstalledState(pkgs))
 	repair := map[string]bool{}
+	payload := map[string]bool{}
 	for _, f := range findings {
 		repair[f.Package] = true
 		p.Problems = append(p.Problems, f.Package+" "+f.Message)
@@ -162,6 +185,7 @@ func planRepairs(ctx context.Context, args []string) (repairPlan, error) {
 			p.Problems = append(p.Problems, f.Subject+" "+f.Problem)
 			if f.Area != "linkage" && f.Area != "unreadable" {
 				repair[f.Subject] = true
+				payload[f.Subject] = true
 			}
 		}
 		if p.Unresolved > 0 {
@@ -222,10 +246,7 @@ func planRepairs(ctx context.Context, args []string) (repairPlan, error) {
 	if err != nil {
 		return p, err
 	}
-	if automatic {
-		return planAutomaticRepairs(ctx, nodes, pkgs, repair, cfg, p)
-	}
-	return solveRepairs(ctx, nodes, args, cfg, p)
+	return plan(ctx, repairScenario{nodes, pkgs, repair, payload, args, automatic, cfg, p})
 }
 
 // Check the full resulting state, including previously broken packages.

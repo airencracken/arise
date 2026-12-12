@@ -129,6 +129,25 @@ phases, collision checks, durable journals and serialized filesystem/VDB
 commits. Recovery guarantees and unsupported boundaries are described in the
 [compatibility matrix](docs/compatibility/PORTAGE_COMPATIBILITY_MATRIX.md).
 
+### Explain and rehearse a change (development)
+
+```sh
+arise why llvm-core/llvm:19
+arise simulate --remove llvm-core/llvm:19
+arise simulate @world
+arise solve @world
+```
+
+On a Gentoo system with 1,292 installed packages, the 94-action world
+preview exposed **one new runtime failure** beyond 39 existing findings.
+The proposed OpenMP upgrade broke the subslot recorded by llama-cpp.
+The solver found a dependency-valid alternative with 17 targeted removals,
+four Perl repairs and 70 world actions. It kept existing slots for installed
+packages and held Go and Firefox at their installed versions. This was a
+read-only experiment. Version holds can delay important updates.
+See [what the commands check](docs/rescue.md#rehearse-a-change) and
+[the evidence](docs/audits/TARGETED_RESCUE_2026-12-12.md#world-update-experiment).
+
 ### Targeted cleanup and rescue planning (development)
 
 On one Gentoo amd64 system with 1,292 installed records, Arise and emerge

@@ -33,6 +33,9 @@ var commandHelp = map[string]commandHelpEntry{
 	"maintain":          {"arise maintain <world|moveinst|merges|resume|vdb> ...", "Run installed-state maintenance operations."},
 	"bug-report":        {"arise bug-report [options]", "Create a reviewable local diagnostic bundle."},
 	"plan-diff":         {"arise plan-diff [--json] BEFORE AFTER", "Compare package actions in two saved plans."},
+	"why":               {"arise why [--installed] ATOM", "Trace installed dependency paths, active USE conditions and available alternatives."},
+	"simulate":          {"arise simulate <--remove ATOM ...|--enable-use FLAG [ATOM ...]|--disable-use FLAG [ATOM ...]|@world>", "Compare installed dependencies before and after a hypothetical change, or preview a world update."},
+	"solve":             {"arise solve [--keep ATOM] [--no-removals] [--no-downgrades] [--minimize-rebuilds] [--prefer-binary] [ATOM ...|@world]", "Compare independently validated repairs without changing packages or configuration."},
 	"rescue":            {"arise rescue <plan [--binary] [ATOM ...]|apply [ATOM ...]|cache [--fetch] URL ATOM ...|work [--clean]>", "Preview with --pretend rescue apply. Execution requires a reviewed plan and backs up each affected package. With no atoms, source planning also checks for obsolete packages."},
 	"doctor":            {"arise doctor <rescue|portage|linkage|storage|vdb|deps|llvm|package-use|package-policy|world|all>", "Inspect storage, VDB integrity or Portage configuration without modifying it."},
 	"dispatch-conf":     {"arise dispatch-conf [PATH ... | --history FILE | --restore FILE [0-9]]", "Review protected updates. Add or pick new settings, use a visual editor or restore a saved version."},
@@ -52,7 +55,7 @@ var commandHelp = map[string]commandHelpEntry{
 var commandOrder = []string{
 	"sync", "index", "install", "uninstall", "unmerge", "remove", "select", "recover",
 	"query", "state", "search", "installed", "info", "inspect", "profile", "history", "audit", "perl-cleaner",
-	"python-cleaner", "maintain", "bug-report", "plan-diff", "rescue", "doctor", "dispatch-conf", "quickpkg",
+	"python-cleaner", "maintain", "bug-report", "plan-diff", "why", "simulate", "solve", "rescue", "doctor", "dispatch-conf", "quickpkg",
 	"depclean", "prune", "env-update", "ldconfig", "config", "news", "deselect",
 	"preserved-rebuild", "revdep-rebuild", "bench",
 }

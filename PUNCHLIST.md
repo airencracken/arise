@@ -8,6 +8,13 @@ Updated 2026-12-12. Keep only open work here. See the
 
 ## Next fixes and validation
 
+- [ ] **Rehearse the constrained world update on a disposable copy.**
+  Reproduce the [OpenMP and Go transitions](docs/audits/TARGETED_RESCUE_2026-12-12.md#world-update-experiment).
+  Compare the projected stages with fresh plans after each repair. Test
+  whether rebuilding llama-cpp and gopls with compatible recipes allows
+  both holds to be lifted. Keep execution and rollback evidence separate
+  from the read-only dependency checks.
+
 - [ ] **N10 — Profile explanation queries and migration planning.** Expose Gentooling's
   assignment trace through targeted CLI queries and connect profile comparisons
   to dependency resolution and hashed plans.

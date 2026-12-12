@@ -88,6 +88,23 @@ See [applying a reviewed repair](rescue.md#apply-a-reviewed-repair).
 want a read-only operation. Existing commands such as `maintain vdb --fix`
 can still apply an approved repair with JSON enabled.
 
+## Read-only dependency analysis
+
+Development builds emit schema 1 with global `--json`. Select the report
+by the command you invoked. Empty optional collections may be null.
+
+| Command | Fields |
+| --- | --- |
+| `why ATOM` | `.results[]` contains `cpv`, `selections`, `path`, `runtime` and `build`. Check `.limitations` for incomplete selection data. |
+| `simulate --remove ATOM` or a USE change | `.changed`, `.runtime_before`, `.runtime_after`, `.new_runtime`, `.cleared_runtime`, `.findings_on_removed_packages`, `.new_build_requirements`, `.selection_and_linkage_risks` |
+| `simulate @world` | Check `.verified`, `.failure`, `.conflicts` and `.audit_failures` before interpreting `.actions`, runtime counts, `.new_runtime` and `.changed_build_bindings`. |
+| `solve` | `.options`, ranked `.solutions[]` and `.rejected`. Each solution includes `.plan`, counts, `.strategy` and any `.hold_versions` or `.existing_slots_only` restriction. |
+
+A successful installed simulation can still report damage. An unverified
+world preview or an empty solution list returns status 1 with a report.
+Input and loading errors can produce only stderr. See
+[the limits of each preview](rescue.md#rehearse-a-change).
+
 ## Existing formats
 
 Search, doctor, rescue, inspect, history, profile, the language cleaners,

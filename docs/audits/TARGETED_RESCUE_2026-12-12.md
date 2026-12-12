@@ -106,3 +106,37 @@ The report stayed unchanged.
 
 The final development build passed `make test`, `make vet`, race checks for
 the CLI, recovery sets and plan validation, and the documentation checks.
+
+## World update experiment
+
+A development build after 0.0.66 ran these read-only checks on the same
+1,292 installed records. The global options were `--json --resolver-timeout
+40s`. The final `doctor rescue` report matched the saved JSON byte for byte.
+
+| Check | Result |
+| --- | --- |
+| `why llvm-core/llvm:19` | Two runtime references and eight build or install references. The path through pciutils included a choice of lld providers. |
+| `simulate --remove llvm-core/llvm:19` | 39 to 41 runtime findings. lld and llvm-toolchain-symlinks lost providers. Four additional build requirements failed. |
+| `simulate --disable-use ssl` | 38 installed packages changed in memory. Runtime findings rose from 39 to 53. |
+| `solve --keep llvm-core/llvm:19` | No verified automatic repair. Even after targeted cleanup the index lacked an LLVM 19 recipe. |
+| `solve --no-removals` | No verified automatic repair under that constraint. |
+| `simulate @world` | 94 actions, 39 to 40 runtime findings, six historical build bindings affected. Exit 1. |
+| `solve @world` | One dependency-valid projection. 17 removals, four Perl actions and 70 world actions. Exit 0. |
+
+The new runtime failure was `sci-ml/llama-cpp-0.7.0` requiring
+`llvm-runtimes/openmp:0/22.1=`. The audit also rejected the justification
+for the proposed gopls action. Adding the consumers as targets left
+llama-cpp broken. Holding OpenMP alone could not satisfy the Clang 23
+runtime pulled in by Firefox.
+
+The verified projection restricted already installed packages to existing
+slots. After relaxing redundant holds it kept Go 1.27.3 and Firefox
+153.6.0. Go would still rebuild at that version. The 17 cleanup candidates
+were nine LLVM packages and eight virtuals. The world search starts from
+runtime dependency damage, so it omitted the two old kernel source trees
+identified by the separate file scan.
+
+These are metadata projections. No build, removal or configuration change
+was attempted during this experiment. The holds could defer important
+updates. A successful dependency check cannot show whether a build would
+succeed or whether the resulting binaries would work.

@@ -28,6 +28,12 @@ func TestLocalLookupLazyConcurrentAndPlanScoped(t *testing.T) {
 	write("cat/custom/custom-test.gpkg.tar", "custom-1")
 	write("cat/fake/fake-1-1.gpkg.tar", "other-1")
 	write("cat/.hidden/demo-2.gpkg.tar", "demo-2")
+	if err := os.Symlink(path, filepath.Join(root, "cat/demo/demo-1-r2-11.gpkg.tar")); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := NewLocalLookupWithPolicy(t.Context(), root, SignaturePolicy(true, ""))("cat/demo"); err != nil || len(got) != 0 {
+		t.Fatalf("accepted unsigned archive: %v %v", got, err)
+	}
 	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)

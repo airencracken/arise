@@ -107,28 +107,9 @@ func withoutCleanup(nodes graph.ResolverNodes, removed map[string]bool) graph.Re
 }
 
 func planAutomaticRepairs(ctx context.Context, nodes graph.ResolverNodes, pkgs []vdb.Package, repair map[string]bool, cfg resolve.ResolveConfig, p repairPlan) (repairPlan, error) {
-	pool, reasons := retiredCandidates(pkgs, nodes, repair)
-	var preview cleanupPreview
-	if slices.ContainsFunc(pool, func(id string) bool { return repair[id] }) {
-		g, err := planvalidate.NewCleanupGraph(planadapter.InstalledState(pkgs), pool)
-		if err != nil {
-			return p, err
-		}
-		targets := g.Related(pool, repair)
-		preview, err = previewCleanup(ctx, pkgs, g, targets, cfg.PortageConfig, reasons)
-		if err != nil {
-			return p, err
-		}
-	}
-	removed := map[string]bool{}
-	for _, item := range preview.Results {
-		removed[item.CPV] = true
-	}
-	var targets []string
-	for _, pkg := range pkgs {
-		if repair[pkg.CPV()] && !removed[pkg.CPV()] {
-			targets = append(targets, pkg.CP()+":"+pkg.Slot)
-		}
+	preview, removed, targets, err := automaticScope(ctx, nodes, pkgs, repair, cfg)
+	if err != nil {
+		return p, err
 	}
 	if len(removed) == 0 {
 		return solveRepairs(ctx, nodes, targets, cfg, p)
@@ -152,4 +133,31 @@ func planAutomaticRepairs(ctx context.Context, nodes graph.ResolverNodes, pkgs [
 	p.Cleanup = &preview
 	p.Limits = append(p.Limits, "Conditional on reviewed cleanup. Check local uses and backups first. Replan after cleanup and run arise doctor rescue again.")
 	return p, nil
+}
+
+func automaticScope(ctx context.Context, nodes graph.ResolverNodes, pkgs []vdb.Package, repair map[string]bool, cfg resolve.ResolveConfig) (cleanupPreview, map[string]bool, []string, error) {
+	pool, reasons := retiredCandidates(pkgs, nodes, repair)
+	var preview cleanupPreview
+	if slices.ContainsFunc(pool, func(id string) bool { return repair[id] }) {
+		g, err := planvalidate.NewCleanupGraph(planadapter.InstalledState(pkgs), pool)
+		if err != nil {
+			return preview, nil, nil, err
+		}
+		targets := g.Related(pool, repair)
+		preview, err = previewCleanup(ctx, pkgs, g, targets, cfg.PortageConfig, reasons)
+		if err != nil {
+			return preview, nil, nil, err
+		}
+	}
+	removed := map[string]bool{}
+	for _, item := range preview.Results {
+		removed[item.CPV] = true
+	}
+	var targets []string
+	for _, pkg := range pkgs {
+		if repair[pkg.CPV()] && !removed[pkg.CPV()] {
+			targets = append(targets, pkg.CP()+":"+pkg.Slot)
+		}
+	}
+	return preview, removed, targets, nil
 }

@@ -151,6 +151,19 @@ func TestAutomaticRepairCombinesSupersededSlotVirtualAndRebuild(t *testing.T) {
 	if !slices.Equal(ids, []string{"cat/wrapper-1", "cat/tool-1", "virtual/stale-1"}) || len(nodes["cat/tool"].InstalledVersions) != 2 {
 		t.Fatalf("wrong removals or mutated input %v", ids)
 	}
+	scenario := repairScenario{nodes: nodes, pkgs: pkgs, cfg: cfg, automatic: true, needs: map[string]bool{"cat/tool-1": true, "virtual/stale-1": true, "cat/new-1": true}, targets: []string{"cat/tool:1", "cat/new:0", "virtual/stale:0"}}
+	for i, opt := range []solveOptions{{Minimize: true}, {NoRemovals: true}, {Keep: []string{"cat/tool-1"}}} {
+		r := solutionReport{Options: opt}
+		if err := r.search(t.Context(), scenario); err != nil {
+			t.Fatal(err)
+		}
+		if i == 0 && (len(r.Solutions) != 1 || r.Solutions[0].Builds != 1 || r.Solutions[0].Removals != 3) || i != 0 && len(r.Solutions) != 0 {
+			t.Fatalf("%+v", r)
+		}
+	}
+	if len(cfg.PortageConfig.SystemSet) != 1 || len(nodes["cat/tool"].InstalledVersions) != 2 {
+		t.Fatal("solver changed input")
+	}
 	if err := os.WriteFile(*worldFile, []byte("cat/tool:1\n"), 0644); err != nil {
 		t.Fatal(err)
 	}

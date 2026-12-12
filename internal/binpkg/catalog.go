@@ -15,6 +15,12 @@ import (
 // returned candidates are read-only. Start a fresh lookup for each plan and
 // revalidate the selected archive before installation.
 func NewLocalLookup(ctx context.Context, root string) func(string) ([]*BinPkgInfo, error) {
+	return NewLocalLookupWithPolicy(ctx, root, SignaturePolicy(false, ""))
+}
+
+// NewLocalLookupWithPolicy uses the same lazy catalog for signature-aware
+// previews. Never follow a package symlink outside the selected cache.
+func NewLocalLookupWithPolicy(ctx context.Context, root string, policy GPKGPolicy) func(string) ([]*BinPkgInfo, error) {
 	type bucket func() ([]*BinPkgInfo, error)
 	index := sync.OnceValues(func() (map[string]bucket, error) {
 		paths := make(map[string][]string)
@@ -33,7 +39,11 @@ func NewLocalLookup(ctx context.Context, root string) func(string) ([]*BinPkgInf
 					if err := ctx.Err(); err != nil {
 						return nil, err
 					}
-					info, err := ReadInfoWithPolicy(ctx, path, SignaturePolicy(false, ""))
+					st, err := os.Lstat(path)
+					if err != nil || !st.Mode().IsRegular() {
+						continue
+					}
+					info, err := ReadInfoWithPolicy(ctx, path, policy)
 					if err == nil {
 						infos = append(infos, info)
 					}

@@ -232,6 +232,14 @@ func intermediateTargets(g *resolve.DepGraph, targets []string) []string {
 }
 
 func afterRepair(nodes graph.ResolverNodes, audit *independentPlanAudit) (*resolve.DepGraph, error) {
+	next, err := projectRepair(nodes, audit)
+	if err != nil {
+		return nil, err
+	}
+	return next.ToResolveGraph(), nil
+}
+
+func projectRepair(nodes graph.ResolverNodes, audit *independentPlanAudit) (graph.ResolverNodes, error) {
 	applied := planvalidate.ApplyPlan(audit.fixture.Installed, audit.plan)
 	if len(applied.Violations) > 0 {
 		return nil, fmt.Errorf("intermediate state: %s", applied.Violations[0].Message)
@@ -242,6 +250,10 @@ func afterRepair(nodes graph.ResolverNodes, audit *independentPlanAudit) (*resol
 		copy.InstalledVersions = nil
 		copy.Metadata = nil
 		next[cp] = &copy
+	}
+	changed := map[string]bool{}
+	for _, action := range audit.plan.Actions {
+		changed[action.Package.CPV] = true
 	}
 	for _, pkg := range applied.State.Packages {
 		a, err := atom.Parse(pkg.CPV)
@@ -257,8 +269,16 @@ func afterRepair(nodes graph.ResolverNodes, audit *independentPlanAudit) (*resol
 		for name := range pkg.IUse {
 			v.IUse = append(v.IUse, name)
 		}
+		if !changed[pkg.CPV] {
+			for _, original := range nodes[a.CP()].InstalledVersions {
+				if original.CPV() == pkg.CPV {
+					v = original
+					break
+				}
+			}
+		}
 		node := next[a.CP()]
 		node.InstalledVersions = append(node.InstalledVersions, v)
 	}
-	return next.ToResolveGraph(), nil
+	return next, nil
 }
