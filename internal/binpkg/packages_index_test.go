@@ -132,3 +132,25 @@ func TestPackagesIndexBuildOrder(t *testing.T) {
 		t.Fatalf("index: %s %v", data, err)
 	}
 }
+
+func TestPortageCompactIndexDefaults(t *testing.T) {
+	const header = "VERSION: 0\nPACKAGES: 1\nREPO: gentoo\nCHOST: x86_64-pc-linux-gnu\n\n"
+	const record = "CPV: sys-apps/which-2.23\nPATH: sys-apps/which/which-2.23-6.gpkg.tar\nSIZE: 51200\n"
+	for _, extra := range []string{"", "REPO: overlay\nSLOT: 1/2\nEAPI: 8\n", "SLOT: \n", "REPO: a\nrepository: b\n"} {
+		index, err := ParsePackagesIndex(strings.NewReader(header + record + extra))
+		switch extra {
+		case "":
+			if err != nil || index.Packages[0]["SLOT"] != "0" || index.Packages[0]["repository"] != "gentoo" || index.Packages[0]["EAPI"] != "0" {
+				t.Fatalf("defaults: %v %v", index, err)
+			}
+		case "REPO: overlay\nSLOT: 1/2\nEAPI: 8\n":
+			if err != nil || index.Packages[0]["repository"] != "overlay" || index.Packages[0]["SLOT"] != "1/2" {
+				t.Fatalf("override: %v %v", index, err)
+			}
+		default:
+			if err == nil {
+				t.Errorf("accepted %q", extra)
+			}
+		}
+	}
+}

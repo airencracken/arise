@@ -428,6 +428,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 		if len(binhostURLs) > 0 {
 			cfg.BinhostURLs = binhostURLs
 		}
+		cfg.SignedBinaryHooks = resumeOptions != nil && resumeOptions.RequireSignature && resumeOptions.TrustedKeyring != ""
 		cfg.SystemSet = &resolve.WorldSet{Entries: append([]string(nil), portageCfg.SystemSet...)}
 	}
 	for _, target := range targets {

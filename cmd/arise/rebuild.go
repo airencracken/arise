@@ -35,7 +35,7 @@ func runPreservedRebuild() {
 		fmt.Println("Scanning for preserved-rebuild packages...")
 	}
 
-	reasons, err := preserved.RebuildReasons("/", *vdbDir)
+	reasons, err := preserved.RebuildReasons(commandRootPath("/"), *vdbDir)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "preserved-rebuild: %v\n", err)
 		os.Exit(1)
@@ -228,7 +228,7 @@ func runRevdepRebuild() {
 
 	fmt.Println("Scanning for broken reverse dependencies...")
 
-	packages, err := preserved.RevdepRebuild("/", *vdbDir)
+	packages, err := preserved.RevdepRebuild(commandRootPath("/"), *vdbDir)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "revdep-rebuild: %v\n", err)
 		os.Exit(1)

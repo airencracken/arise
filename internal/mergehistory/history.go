@@ -236,15 +236,21 @@ func (s *logScan) excludedMerge(line []byte) bool {
 			return false
 		}
 	}
-	body := bytes.TrimLeft(line[11:], " ")
+	body := line[11:]
+	for len(body) > 0 && body[0] == ' ' {
+		body = body[1:]
+	}
 	if !bytes.HasPrefix(body, []byte(">>> emerge (")) && !bytes.HasPrefix(body, []byte("::: completed emerge (")) {
 		return false
 	}
-	_, rest, ok := bytes.Cut(body, []byte(") "))
-	if !ok {
+	end := bytes.IndexByte(body, ')')
+	if end < 0 || end+2 >= len(body) || body[end+1] != ' ' {
 		return false
 	}
-	subject, _, _ := bytes.Cut(rest, []byte(" "))
+	subject := body[end+2:]
+	if i := bytes.IndexByte(subject, ' '); i >= 0 {
+		subject = subject[:i]
+	}
 	return s.packages[string(subject)].excluded
 }
 

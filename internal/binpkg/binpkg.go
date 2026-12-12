@@ -160,33 +160,7 @@ func readArchiveInfo(ctx context.Context, path string, gpkg bool, policy GPKGPol
 		if err != nil {
 			return nil, err
 		}
-		meta := make(map[string]string, len(pkg.Metadata))
-		for key, value := range pkg.Metadata {
-			meta[key] = strings.TrimSpace(string(value))
-		}
-		info, err := os.Stat(path)
-		if err != nil {
-			return nil, err
-		}
-		result := &BinPkgInfo{Path: path, Size: info.Size()}
-		result.Category = meta["CATEGORY"]
-		result.Package = meta["PACKAGE"]
-		result.Version = meta["VERSION"]
-		result.Slot, result.Subslot = parseSlot(meta["SLOT"])
-		result.Use, result.EAPI = meta["USE"], meta["EAPI"]
-		result.DefinedPhases = meta["DEFINED_PHASES"]
-		result.RuntimeDeps = runtimeDependencies(meta)
-		result.BuildTime, _ = strconv.ParseInt(meta["BUILD_TIME"], 10, 64)
-		result.BuildID, result.Repository = meta["BUILD_ID"], meta["repository"]
-		result.CHOST, result.ABI, result.IUse = meta["CHOST"], meta["ABI"], meta["IUSE"]
-		result.PhaseEnvABI = meta["ARISE_PHASE_ENV_ABI"]
-		if result.Package == "" || result.Version == "" {
-			pf := meta["PF"]
-			if parsed, parseErr := atom.Parse(result.Category + "/" + pf); parseErr == nil && parsed.Version != nil {
-				result.Package, result.Version = parsed.Package, parsed.Version.Raw
-			}
-		}
-		return result, nil
+		return pkg.Info()
 	}
 	if policy.RequireSignature {
 		return nil, fmt.Errorf("binpkg: signature required, legacy XPAK cannot provide a signed GPKG Manifest")
@@ -1425,6 +1399,7 @@ func FindPackageMatchingUse(pkgDir string, atomStr string, useFlags map[string]b
 
 type CompatibilityPolicy struct {
 	RequireSupportedLifecycle bool
+	SignedHooks               bool
 	ExpectedRuntime           *RuntimeDependencies
 	UseFlags                  map[string]bool
 	IUse                      string
@@ -1543,7 +1518,7 @@ func FindCompatibleCandidate(pkgs []*BinPkgInfo, atomStr string, policy Compatib
 			}
 		}
 		if policy.RequireSupportedLifecycle {
-			if err := BinaryLifecycleError(c.pkg.DefinedPhases); err != nil {
+			if err := c.pkg.CheckLifecycle(policy.SignedHooks); err != nil {
 				if rejected == nil {
 					rejected = err
 				}
@@ -1855,4 +1830,55 @@ func (w *brokenWriter) Write(p []byte) (int, error) {
 
 func (w *brokenWriter) Close() error {
 	return w.err
+}
+
+// CheckLifecycle permits install hooks only when execution will require a
+// trusted signature and the current Arise environment format. The executor
+// must also verify the signed snapshot and its declared function table.
+func (b *BinPkgInfo) CheckLifecycle(signed bool) error {
+	if !signed || !IsGPKG(b.Path) || b.PhaseEnvABI != portage.PhaseEnvironmentABI {
+		return BinaryLifecycleError(b.DefinedPhases)
+	}
+	for _, phase := range strings.Fields(b.DefinedPhases) {
+		switch strings.TrimPrefix(phase, "pkg_") {
+		case "preinst", "postinst":
+			continue
+		}
+		if err := BinaryLifecycleError(phase); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Info projects the metadata captured during signature verification.
+func (pkg *GPKG) Info() (*BinPkgInfo, error) {
+	path := pkg.Path
+	meta := make(map[string]string, len(pkg.Metadata))
+	for key, value := range pkg.Metadata {
+		meta[key] = strings.TrimSpace(string(value))
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil, err
+	}
+	result := &BinPkgInfo{Path: path, Size: info.Size()}
+	result.Category = meta["CATEGORY"]
+	result.Package = meta["PACKAGE"]
+	result.Version = meta["VERSION"]
+	result.Slot, result.Subslot = parseSlot(meta["SLOT"])
+	result.Use, result.EAPI = meta["USE"], meta["EAPI"]
+	result.DefinedPhases = meta["DEFINED_PHASES"]
+	result.RuntimeDeps = runtimeDependencies(meta)
+	result.BuildTime, _ = strconv.ParseInt(meta["BUILD_TIME"], 10, 64)
+	result.BuildID, result.Repository = meta["BUILD_ID"], meta["repository"]
+	result.CHOST, result.ABI, result.IUse = meta["CHOST"], meta["ABI"], meta["IUSE"]
+	result.PhaseEnvABI = meta["ARISE_PHASE_ENV_ABI"]
+	if result.Package == "" || result.Version == "" {
+		pf := meta["PF"]
+		if parsed, parseErr := atom.Parse(result.Category + "/" + pf); parseErr == nil && parsed.Version != nil {
+			result.Package, result.Version = parsed.Package, parsed.Version.Raw
+		}
+	}
+	return result, nil
 }

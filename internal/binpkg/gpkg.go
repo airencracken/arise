@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -264,11 +265,20 @@ func readVerifiedGPKG(ctx context.Context, path string, policy GPKGPolicy, captu
 }
 
 func ExtractGPKG(ctx context.Context, path, destination string, policy GPKGPolicy) error {
+	return ExtractMatchingGPKG(ctx, path, destination, policy, nil)
+}
+
+// ExtractMatchingGPKG binds signed hooks and metadata to the same capture as
+// the image. A concurrent cache refresh must not mix two valid packages.
+func ExtractMatchingGPKG(ctx context.Context, path, destination string, policy GPKGPolicy, expected map[string][]byte) error {
 	pkg, file, err := readVerifiedGPKG(ctx, path, policy, true)
 	if err != nil {
 		return err
 	}
 	defer file.Close()
+	if expected != nil && !maps.EqualFunc(expected, pkg.Metadata, bytes.Equal) {
+		return fmt.Errorf("binpkg: GPKG metadata changed before extraction")
+	}
 	if _, err := file.Seek(0, io.SeekStart); err != nil {
 		return err
 	}

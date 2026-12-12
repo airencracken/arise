@@ -302,8 +302,10 @@ func parseCPV(cpv string) (cat, pkg, ver string, err error) {
 	dash := -1
 	for i := 1; i+1 < len(rest); i++ {
 		if rest[i] == '-' && rest[i+1] >= '0' && rest[i+1] <= '9' {
-			if parsed, _ := atom.ParseVersion(rest[i+1:]); parsed == nil {
-				continue
+			if suffix := rest[i+1:]; !plainVersion(suffix) {
+				if parsed, _ := atom.ParseVersion(suffix); parsed == nil {
+					continue
+				}
 			}
 			dash = i
 			break
@@ -324,6 +326,23 @@ func parseCPV(cpv string) (cat, pkg, ver string, err error) {
 	}
 
 	return cat, pkg, ver, nil
+}
+
+// The common numeric case only needs the boundary. Leave letter, suffix
+// and revision grammar to the atom parser.
+func plainVersion(raw string) bool {
+	digit := false
+	for i := 0; i < len(raw); i++ {
+		switch {
+		case raw[i] >= '0' && raw[i] <= '9':
+			digit = true
+		case raw[i] == '.' && digit:
+			digit = false
+		default:
+			return false
+		}
+	}
+	return digit
 }
 
 // ParseCPV splits a canonical category/package-version string without parsing

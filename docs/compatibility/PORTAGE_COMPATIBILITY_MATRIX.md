@@ -35,7 +35,7 @@ Status values are `supported`, `partial`, `planned`, and `not-applicable`.
 | `-O`, `--nodeps` | same | partial | emits an unverified diagnostic plan with `skipped-nodeps`; CLI returns nonzero and refuses uncertified execution; command-level tests preserve world/resume |
 | `-o`, `--onlydeps` | same | supported | root/dependency action tests |
 | `--root-deps=VALUE` | same | partial | domain policy tested; full value matrix open |
-| `-k`, `--usepkg` | same | partial | compatible local XPAK/GPKG selection and transactional install/upgrade; required binary lifecycle hooks trigger source fallback; full binary lifecycle/dependency-authority coverage remains open |
+| `-k`, `--usepkg` | same | partial | compatible local XPAK/GPKG selection and transactional install/upgrade; signed current-ABI Arise GPKGs support verified preinst and postinst with explicit trust. Other required hooks trigger source fallback; full binary lifecycle/dependency-authority coverage remains open |
 | `-K`, `--usepkgonly` | same | partial | compatible local selection rejects absent candidates or unsupported required lifecycle hooks before ROOT mutation |
 | `-g`, `--getbinpkg` | same | partial | one `Packages` index per host supplies planning candidates; source fallback during selection; archives acquired after confirmation; full binary lifecycle support remains open |
 | `-G`, `--getbinpkgonly` | same | partial | metadata-only pretend/declined-ask; confirmed dependency-plus-target acquisition and binary execution tested; unsupported required lifecycle hooks reject |

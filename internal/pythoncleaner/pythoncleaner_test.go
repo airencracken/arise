@@ -1,6 +1,7 @@
 package pythoncleaner
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -397,6 +398,7 @@ func TestMixedTargetsBlockRemoval(t *testing.T) {
 		t.Fatalf("mixed target marked safe: %v %v", report.Removals, err)
 	}
 }
+
 func TestDamagedOwnedRuntimeWithoutProbes(t *testing.T) {
 	root := t.TempDir()
 	db := filepath.Join(root, "var/db/pkg")
@@ -419,5 +421,20 @@ func TestDamagedOwnedRuntimeWithoutProbes(t *testing.T) {
 	got, err := Check(db, root, Policy{Targets: []string{"python3_14"}})
 	if err != nil || len(got.Broken) != 1 || !strings.Contains(got.Broken[0].Detail, "ssl.py") || len(got.Consumers) != 1 || got.Consumers[0].Reasons[0].Kind != "damaged-native-extension" {
 		t.Fatalf("%+v %v", got, err)
+	}
+}
+
+func TestMatchingRowsAndCancelledInventory(t *testing.T) {
+	var rows []string
+	for row := range matchingLines("bin/a bin/b\nskip\n\n/usr/bin/c\nskip\n/usr/sbin/d", "bin/") {
+		rows = append(rows, row)
+	}
+	if !reflect.DeepEqual(rows, []string{"bin/a bin/b", "/usr/bin/c", "/usr/sbin/d"}) {
+		t.Fatal(rows)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if result, err := inspectConsumers(ctx, nil, make([]vdb.Package, 20), "", "", Policy{}); err != context.Canceled || result != nil {
+		t.Fatalf("cancelled inventory: %v %v", result, err)
 	}
 }

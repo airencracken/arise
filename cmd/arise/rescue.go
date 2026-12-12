@@ -1,0 +1,260 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/airencracken/arise/internal/atom"
+	"github.com/airencracken/arise/internal/graph"
+	"github.com/airencracken/arise/internal/ingest"
+	"github.com/airencracken/arise/internal/planadapter"
+	"github.com/airencracken/arise/internal/planvalidate"
+	"github.com/airencracken/arise/internal/portage"
+	"github.com/airencracken/arise/internal/resolve"
+	"github.com/airencracken/arise/internal/vdb"
+	"github.com/airencracken/arise/internal/worklease"
+	"github.com/airencracken/arise/internal/world"
+)
+
+type rescueStage struct {
+	Targets []string     `json:"targets"`
+	Actions []jsonAction `json:"actions"`
+}
+type repairPlan struct {
+	Schema   int           `json:"schema"`
+	Source   string        `json:"source"`
+	Verified bool          `json:"verified"`
+	Attempts int           `json:"attempts"`
+	Problems []string      `json:"problems,omitempty"`
+	Changes  []string      `json:"policy_changes,omitempty"`
+	Stages   []rescueStage `json:"stages"`
+	Limits   []string      `json:"limitations,omitempty"`
+}
+
+func runRescue(args []string) int {
+	if len(args) == 0 {
+		writeCommandHelp(os.Stderr, "rescue")
+		return 2
+	}
+	var err error
+	switch args[0] {
+	case "plan":
+		var p repairPlan
+		p, err = planRepairs(commandContext, args[1:])
+		if err == nil {
+			if *jsonOutput {
+				err = json.NewEncoder(os.Stdout).Encode(p)
+			} else {
+				printRepairPlan(p)
+			}
+			if err == nil && !p.Verified {
+				return 1
+			}
+		}
+	case "cache":
+		err = rescueCache(commandContext, args[1:])
+	case "work":
+		err = rescueWork(args[1:])
+	default:
+		writeCommandHelp(os.Stderr, "rescue")
+		return 2
+	}
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "rescue: %v\n", err)
+		return 1
+	}
+	return 0
+}
+
+func printRepairPlan(p repairPlan) {
+	fmt.Printf("Read-only %s repair plan. Verified: %t (%d attempts)\n", p.Source, p.Verified, p.Attempts)
+	for _, problem := range p.Problems {
+		fmt.Println("  ", problem)
+	}
+	for _, c := range p.Changes {
+		fmt.Println("  Review policy:", c)
+	}
+	for i, s := range p.Stages {
+		fmt.Printf("Stage %d: %s\n", i+1, strings.Join(s.Targets, " "))
+		for _, a := range s.Actions {
+			fmt.Printf("  %s %s:%s  %s\n", a.Action, a.CPV, a.Slot, a.Reason)
+		}
+	}
+	for _, l := range p.Limits {
+		fmt.Println(l)
+	}
+}
+
+func planRepairs(ctx context.Context, args []string) (repairPlan, error) {
+	p := repairPlan{Schema: 1, Source: "repository", Stages: []rescueStage{}}
+	binary := len(args) > 0 && args[0] == "--binary"
+	if binary {
+		args = args[1:]
+		p.Source = "local binary"
+	}
+	if *nodeps || *onlydeps || *resume || *autoUnmaskW || *skipFirst {
+		return p, fmt.Errorf("repair planning requires a fresh, complete dependency graph without policy writes")
+	}
+	for _, target := range args {
+		if target == "@world" && !binary {
+			continue
+		}
+		a, err := atom.ParsePackageAtom(target)
+		if err != nil || a.Category == "" {
+			return p, fmt.Errorf("expected a category-qualified repair target, got %q", target)
+		}
+	}
+	pkgs, issues, err := vdb.ScanWithIssues(ctx, *vdbDir, true)
+	if err != nil {
+		return p, err
+	}
+	if len(issues) != 0 {
+		return p, fmt.Errorf("incomplete installed inventory at %s. Run arise doctor vdb", issues[0].Path)
+	}
+	report, err := validateVDBRecords(ctx, *vdbDir, pkgs)
+	if err != nil {
+		return p, err
+	}
+	if len(report.Findings) > 0 {
+		return p, fmt.Errorf("invalid installed metadata at %s. Run arise doctor vdb before planning", report.Findings[0].Path)
+	}
+	findings := planvalidate.InstalledFindings(planadapter.InstalledState(pkgs))
+	repair := map[string]bool{}
+	for _, f := range findings {
+		repair[f.Package] = true
+		p.Problems = append(p.Problems, f.Package+" "+f.Message)
+	}
+	if len(args) == 0 {
+		root := commandRootPath("/")
+		tree, err := os.OpenRoot(root)
+		if err != nil {
+			return p, err
+		}
+		defer tree.Close()
+		var static rescueReport
+		for _, pkg := range pkgs {
+			static.inspectRuntime(tree, root, pkg)
+		}
+		if err := static.inspectLinkage(ctx, tree, *vdbDir, pkgs); err != nil {
+			return p, err
+		}
+		for _, f := range static.Findings {
+			p.Problems = append(p.Problems, f.Subject+" "+f.Problem)
+			if f.Area != "linkage" && f.Area != "unreadable" {
+				repair[f.Subject] = true
+			}
+		}
+		if len(static.Findings) > 0 {
+			p.Limits = append(p.Limits, "Recheck files and linkage after rebuilding their owners. Dependency validation cannot prove payload repair.")
+		}
+		for _, pkg := range pkgs {
+			if repair[pkg.CPV()] {
+				args = append(args, pkg.CP()+":"+pkg.Slot)
+			}
+		}
+		if len(args) == 0 {
+			if len(pkgs) == 0 || len(p.Problems) != 0 {
+				return p, fmt.Errorf("no reliable installed target found. Check ROOT or supply an atom")
+			}
+			p.Verified = true
+			p.Limits = []string{"No installed runtime dependency findings. Use arise doctor rescue for file and runtime checks."}
+			return p, nil
+		}
+	}
+	cfg := resolve.DefaultResolveConfig()
+	cfg.CompleteGraph = true
+	cfg.ExplicitReinstall = true
+	cfg.Backtrack = *backtrackVal
+	cfg.Pretend = true
+	cfg.Oneshot = true
+	cfg.BinpkgDir = *binpkgDir
+	if *resolverTimeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, *resolverTimeout)
+		defer cancel()
+	}
+	if binary {
+		return binaryRepairPlan(ctx, pkgs, args, cfg, p)
+	}
+	cfg.PortageConfig, err = portage.LoadEffectiveConfig(*portageConfigRoot)
+	if err != nil {
+		return p, fmt.Errorf("load profile: %w. Try rescue plan --binary with trusted local archives", err)
+	}
+	cfg.SystemSet = &resolve.WorldSet{Entries: cfg.PortageConfig.SystemSet}
+	if slices.Contains(args, "@world") {
+		ws, err := world.LoadWorld(*worldFile)
+		if err != nil {
+			return p, err
+		}
+		cfg.WorldSet = &resolve.WorldSet{Entries: ws.Atoms}
+		cfg.Update = true
+		cfg.ExplicitReinstall = false
+	}
+	db, err := ingest.OpenReadOnlyDB(*dbPath)
+	if err != nil {
+		return p, err
+	}
+	defer db.Close()
+	nodes, err := graph.LoadInstallNodes(db, *vdbDir, 0)
+	if err != nil {
+		return p, err
+	}
+	return solveRepairs(ctx, nodes, args, cfg, p)
+}
+
+// Check the full resulting state, including previously broken packages.
+// Refuse removals, partial plans and validation that only waives old errors.
+func checkedStage(ctx context.Context, g *resolve.DepGraph, targets []string, cfg resolve.ResolveConfig) (*resolve.ResolveResult, *independentPlanAudit, error) {
+	result, err := resolve.ResolveContext(ctx, g, targets, cfg)
+	if err != nil {
+		return result, nil, err
+	}
+	if result == nil || !result.Verified || len(result.Conflicts) > 0 || len(result.Uninstall) > 0 {
+		return result, nil, fmt.Errorf("no verified installation-only solution")
+	}
+	audit, err := prepareIndependentPlanAudit(g, result, targets, cfg)
+	if err != nil {
+		return result, nil, err
+	}
+	if audit == nil {
+		return result, nil, fmt.Errorf("no independent validation evidence")
+	}
+	if err := planvalidate.ValidateRepairOrder(audit.fixture, audit.plan); err != nil {
+		return result, nil, err
+	}
+	validation := planvalidate.ValidateFinalState(audit.fixture, audit.plan)
+	if !validation.Valid {
+		if len(validation.Violations) > 0 {
+			v := validation.Violations[0]
+			return result, nil, fmt.Errorf("%s: %s", v.Package, v.Message)
+		}
+		return result, nil, fmt.Errorf("independent validation failed")
+	}
+	return result, audit, nil
+}
+
+func rescueWork(args []string) error {
+	clean := len(args) == 1 && args[0] == "--clean"
+	if len(args) > 0 && !clean {
+		return fmt.Errorf("expected rescue work [--clean]")
+	}
+	rows, err := worklease.Inspect(commandContext, *workDir, clean && !*pretend, time.Now())
+	if err != nil {
+		return err
+	}
+	if *jsonOutput {
+		return json.NewEncoder(os.Stdout).Encode(rows)
+	}
+	for _, row := range rows {
+		fmt.Printf("%s %q %d bytes\n", row.Status, row.Path, row.Bytes)
+	}
+	if len(rows) == 0 {
+		fmt.Println("No tracked work directories.")
+	}
+	return nil
+}

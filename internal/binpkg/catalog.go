@@ -2,6 +2,7 @@ package binpkg
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -101,4 +102,25 @@ func archiveGroup(root, path string) string {
 		return ""
 	}
 	return parts[0] + "/" + parts[1]
+}
+
+// RescueInventory skips unusable archives, but always reports the number
+// rejected. A source-free repair must not silently read outside PKGDIR.
+func RescueInventory(ctx context.Context, root string, policy GPKGPolicy) ([]*BinPkgInfo, int, error) {
+	var items []*BinPkgInfo
+	skipped := 0
+	err := walkPackageFiles(ctx, root, func(path string) {
+		st, err := os.Lstat(path)
+		if err != nil || !st.Mode().IsRegular() {
+			skipped++
+			return
+		}
+		info, err := ReadInfoWithPolicy(ctx, path, policy)
+		if err != nil {
+			skipped++
+			return
+		}
+		items = append(items, info)
+	})
+	return items, skipped, err
 }

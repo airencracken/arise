@@ -678,7 +678,9 @@ the state-bound plan, and uses a rollback journal.
 .TP
 \fBmaintain vdb \-\-check|\-\-fix (\-\-from\-vdb DIR | \-\-from\-repo DIR) [CPV ...]\fR
 Repair malformed dependencies and REQUIRED_USE from a trusted VDB backup of
-the same build. Alternatively, reconstruct expressions from a trusted
+the same build. With exact installed CPVs, the backup can also supply
+missing or empty dependency fields. Review the proposed replacements.
+Alternatively, reconstruct expressions from a trusted
 repository snapshot with matching ebuilds and md5-cache entries. Rebuild
 reconstructed packages because historical ABI bindings may be missing.
 With a repository, exact CPVs and plan approval, \fB\-\-restore\-iuse\fR
@@ -729,9 +731,31 @@ Report missing, interrupted and malformed installed package records without
 an index or profile. Findings return status 1. Old phase ABI markers are
 reported separately. Both diagnostics accept global \fB\-\-json\fR.
 .TP
+\fBrescue plan\fR [\fB\-\-binary\fR] [\fIatom\fR ...]
+Preview an installation-only repair with ordered prerequisites and independent
+final dependency validation. Without atoms, inspect installed runtime damage.
+Source planning needs an index and profile. It may suggest an intermediate
+upgrade or limited policy changes. Binary planning uses local archives.
+Neither mode changes policy or installs packages. An unverified result exits 1.
+.TP
+\fBrescue cache\fR [\fB\-\-fetch\fR] \fIhttps-url atom\fR ...
+Preview a binary dependency closure from a Packages index.
+Fetching requires an absolute trusted keyring and signed packages.
+Global \fB\-\-pretend\fR suppresses downloads.
+.TP
+\fBrescue work\fR [\fB\-\-clean\fR]
+Inspect tracked build directories. Explicit cleanup removes abandoned
+trees older than 24 hours after ownership, lock, mount and identity checks.
+Global \fB\-\-pretend\fR suppresses deletion.
+.TP
+\fBdoctor linkage\fR
+Inspect installed NEEDED.ELF.2 objects, ELF headers and providers in ROOT
+without invoking a target binary. Findings return status 1.
+.TP
 \fBdoctor rescue\fR
 Check installed metadata, Portage entry points and pending queue, Python
-files and LLVM targets without executing installed programs.
+files, GCC and Perl launchers, glibc loaders, ELF linkage and LLVM targets
+without executing installed programs.
 Incomplete metadata prevents a dependency verdict.
 Findings return status 1. Use global \fB\-\-json\fR for all findings.
 .TP

@@ -17,12 +17,12 @@ import (
 // A nil target list includes inactive slots for offline rescue inspection.
 func InspectPayload(tree *os.Root, pkg vdb.Package, targets []string) []Reason {
 	interpreter := pkg.CP() == "dev-lang/python"
-	if !interpreter && !strings.Contains(pkg.Contents, "/site-packages/") {
+	if !interpreter && !strings.Contains(pkg.Contents, "site-packages/") {
 		return nil
 	}
 	var problems []Reason
 	for line := range strings.SplitSeq(pkg.Contents, "\n") {
-		if !strings.HasPrefix(line, "obj /usr/lib") {
+		if !strings.HasPrefix(line, "obj /usr/lib") || !interpreter && !strings.Contains(line, ".so") {
 			continue
 		}
 		entry, ok := contents.ParseLine(line)

@@ -6,10 +6,10 @@ _arise() {
     local cur prev words cword
     _init_completion -n = || return
 
-    local commands="sync index install uninstall unmerge remove select deselect recover query state search installed info inspect profile history audit perl-cleaner python-cleaner maintain bug-report dispatch-conf quickpkg depclean prune env-update ldconfig config news preserved-rebuild revdep-rebuild bench doctor plan-diff"
+    local commands="sync index install uninstall unmerge remove select deselect recover rescue query state search installed info inspect profile history audit perl-cleaner python-cleaner maintain bug-report dispatch-conf quickpkg depclean prune env-update ldconfig config news preserved-rebuild revdep-rebuild bench doctor plan-diff"
 
     local audit_sub="python perl"
-    local doctor_sub="storage vdb deps package-use package-policy world all"
+    local doctor_sub="rescue portage linkage storage vdb deps llvm package-use package-policy world all"
     local news_sub="list read display"
 
     if [[ $cword -eq 1 ]]; then
@@ -110,6 +110,17 @@ _arise() {
                 COMPREPLY=($(compgen -W "$news_sub" -- "$cur"))
             elif [[ $cword -eq 3 && ${words[2]} == read ]]; then
                 COMPREPLY=($(compgen -W "all" -- "$cur"))
+            fi
+            ;;
+        rescue)
+            if [[ $cword -eq 2 ]]; then
+                COMPREPLY=($(compgen -W "plan cache work" -- "$cur"))
+            elif [[ $cword -eq 3 ]]; then
+                case "${words[2]}" in
+                    plan) COMPREPLY=($(compgen -W "--binary @world" -- "$cur")) ;;
+                    cache) COMPREPLY=($(compgen -W "--fetch" -- "$cur")) ;;
+                    work) COMPREPLY=($(compgen -W "--clean" -- "$cur")) ;;
+                esac
             fi
             ;;
         doctor)

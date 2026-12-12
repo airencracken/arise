@@ -19,6 +19,7 @@ import (
 	"github.com/airencracken/arise/internal/binpkg"
 	"github.com/airencracken/arise/internal/llvmtargets"
 	"github.com/airencracken/arise/internal/merge"
+	"github.com/airencracken/arise/internal/worklease"
 	dsbzip2 "github.com/dsnet/compress/bzip2"
 )
 
@@ -202,47 +203,8 @@ func InstallBinaryPackage(ctx context.Context, atomStr string, cfg *RebuildConfi
 		return err
 	}
 	gpkgPolicy := binpkg.SignaturePolicy(cfg.BinaryPackageRequireSignature, cfg.BinaryPackageTrustedKeyring)
-	var metadataBytes map[string][]byte
-	if binpkg.IsGPKG(cfg.BinaryPackagePath) {
-		pkg, policyErr := binpkg.ReadGPKGWithPolicy(ctx, cfg.BinaryPackagePath, gpkgPolicy)
-		if policyErr != nil {
-			return fmt.Errorf("rebuild: verify binary package: %w", policyErr)
-		}
-		metadataBytes = pkg.Metadata
-	} else {
-		metadataBytes, err = binpkg.ReadMetadata(ctx, cfg.BinaryPackagePath)
-	}
+	metadataBytes, metadata, environment, hasHooks, err := checkedBinaryMetadata(ctx, info, cfg)
 	if err != nil {
-		return fmt.Errorf("rebuild: read binary package metadata: %w", err)
-	}
-	metadata := make(map[string]string)
-	var environment []byte
-	for name, value := range metadataBytes {
-		switch name {
-		case "CONTENTS", ".environment":
-			continue
-		case "environment.bz2":
-			reader := bzip2.NewReader(bytes.NewReader(value))
-			environment, err = io.ReadAll(io.LimitReader(reader, maxBinaryEnvironmentBytes+1))
-			if err != nil {
-				return fmt.Errorf("rebuild: decompress binary environment: %w", err)
-			}
-			if len(environment) > maxBinaryEnvironmentBytes {
-				return fmt.Errorf("rebuild: binary environment exceeds limits")
-			}
-			continue
-		}
-		if filepath.Base(name) != name || strings.ContainsAny(name, `/\`+"\x00") {
-			return fmt.Errorf("rebuild: unsafe binary metadata name %q", name)
-		}
-		metadata[name] = strings.TrimSuffix(string(value), "\n")
-	}
-	for _, required := range []string{"CATEGORY", "PF", "SLOT", "EAPI"} {
-		if metadata[required] == "" {
-			return fmt.Errorf("rebuild: binary package metadata omits %s", required)
-		}
-	}
-	if err := binaryEnvironmentLifecycleError(environment); err != nil {
 		return err
 	}
 	if err := ensureWorkDirectory(cfg.WorkDirBase); err != nil {
@@ -252,9 +214,20 @@ func InstallBinaryPackage(ctx context.Context, atomStr string, cfg *RebuildConfi
 	if err != nil {
 		return fmt.Errorf("rebuild: create binary image: %w", err)
 	}
+	imageLease, err := worklease.Track(image)
+	if err != nil {
+		os.RemoveAll(image)
+		return fmt.Errorf("track scratch directory: %w", err)
+	}
+	defer imageLease.Close()
 	defer os.RemoveAll(image)
 	cfg.fireStage("extract")
-	if err := binpkg.ExtractWithGPKGPolicy(ctx, cfg.BinaryPackagePath, image, gpkgPolicy); err != nil {
+	if binpkg.IsGPKG(cfg.BinaryPackagePath) {
+		err = binpkg.ExtractMatchingGPKG(ctx, cfg.BinaryPackagePath, image, gpkgPolicy, metadataBytes)
+	} else {
+		err = binpkg.ExtractWithGPKGPolicy(ctx, cfg.BinaryPackagePath, image, gpkgPolicy)
+	}
+	if err != nil {
 		return fmt.Errorf("rebuild: extract binary package: %w", err)
 	}
 	if err := llvmtargets.ValidateImage(image, info.Category, info.Package, metadata); err != nil {
@@ -302,6 +275,16 @@ func InstallBinaryPackage(ctx context.Context, atomStr string, cfg *RebuildConfi
 			return err
 		}
 	}
+	if hasHooks {
+		hooks, err := prepareBinaryHooks(ctx, cfg, info, image, metadataBytes, &mergeCfg)
+		if err != nil {
+			return err
+		}
+		defer func() { returnErr = errors.Join(returnErr, hooks.Close()) }()
+		if err := llvmtargets.ValidateImage(image, info.Category, info.Package, metadata); err != nil {
+			return err
+		}
+	}
 	mergeErr := merge.Merge(ctx, image, mergeCfg)
 	committed := mergeErr == nil
 	if !committed {
@@ -320,13 +303,13 @@ func checkPlannedBinary(info *binpkg.BinPkgInfo, cfg *RebuildConfig) error {
 	if cfg.BinaryMetadataSHA256 != "" && cfg.BinaryMetadataSHA256 != info.SelectionSHA256() {
 		return fmt.Errorf("rebuild: binary metadata changed after planning %s, review a fresh plan", info.CPV())
 	}
+	if err := info.CheckLifecycle(cfg.BinaryPackageRequireSignature && cfg.BinaryPackageTrustedKeyring != ""); err != nil {
+		return err
+	}
 	return checkBinarySelection(info, cfg.SelectedSlot)
 }
 
 func checkBinarySelection(info *binpkg.BinPkgInfo, slot string) error {
-	if err := binpkg.BinaryLifecycleError(info.DefinedPhases); err != nil {
-		return err
-	}
 	if err := binpkg.BinaryExecutionABIError(info.PhaseEnvABI); err != nil {
 		return err
 	}
@@ -363,6 +346,11 @@ func PreflightBinaryPackage(atomStr string, cfg *RebuildConfig) error {
 	}
 	if err := checkPlannedBinary(info, cfg); err != nil {
 		return err
+	}
+	if binpkg.BinaryLifecycleError(info.DefinedPhases) != nil {
+		if _, _, _, _, err := checkedBinaryMetadata(context.Background(), info, cfg); err != nil {
+			return err
+		}
 	}
 	if cfg.AllowLiveUpgrade || cfg.AllowLiveReplacement {
 		previous, err := findInstalledReplacement(cfg.VdbDir, info.Category, info.Package, info.Version, info.Slot, cfg.AllowLiveReplacement)
@@ -418,4 +406,62 @@ func binaryInstalledLifecycleError(path string) error {
 		return fmt.Errorf("rebuild: installed binary replacement environment exceeds limits")
 	}
 	return binaryEnvironmentLifecycleError(environment)
+}
+
+func checkedBinaryMetadata(ctx context.Context, info *binpkg.BinPkgInfo, cfg *RebuildConfig) (metadataBytes map[string][]byte, metadata map[string]string, environment []byte, hasHooks bool, resultErr error) {
+	gpkgPolicy := binpkg.SignaturePolicy(cfg.BinaryPackageRequireSignature, cfg.BinaryPackageTrustedKeyring)
+	var err error
+	if binpkg.IsGPKG(cfg.BinaryPackagePath) {
+		pkg, policyErr := binpkg.ReadGPKGWithPolicy(ctx, cfg.BinaryPackagePath, gpkgPolicy)
+		if policyErr != nil {
+			return nil, nil, nil, false, fmt.Errorf("rebuild: verify binary package: %w", policyErr)
+		}
+		verified, err := pkg.Info()
+		if err != nil || verified.SelectionSHA256() != info.SelectionSHA256() || verified.PhaseEnvABI != info.PhaseEnvABI || verified.BuildID != info.BuildID {
+			return nil, nil, nil, false, fmt.Errorf("rebuild: GPKG selection changed before installation")
+		}
+		metadataBytes = pkg.Metadata
+	} else {
+		metadataBytes, err = binpkg.ReadMetadata(ctx, cfg.BinaryPackagePath)
+	}
+	if err != nil {
+		return nil, nil, nil, false, fmt.Errorf("rebuild: read binary package metadata: %w", err)
+	}
+	metadata = make(map[string]string)
+
+	for name, value := range metadataBytes {
+		switch name {
+		case "CONTENTS", ".environment":
+			continue
+		case "environment.bz2":
+			reader := bzip2.NewReader(bytes.NewReader(value))
+			environment, err = io.ReadAll(io.LimitReader(reader, maxBinaryEnvironmentBytes+1))
+			if err != nil {
+				return nil, nil, nil, false, fmt.Errorf("rebuild: decompress binary environment: %w", err)
+			}
+			if len(environment) > maxBinaryEnvironmentBytes {
+				return nil, nil, nil, false, fmt.Errorf("rebuild: binary environment exceeds limits")
+			}
+			continue
+		}
+		if filepath.Base(name) != name || strings.ContainsAny(name, `/\`+"\x00") {
+			return nil, nil, nil, false, fmt.Errorf("rebuild: unsafe binary metadata name %q", name)
+		}
+		metadata[name] = strings.TrimSuffix(string(value), "\n")
+	}
+	for _, required := range []string{"CATEGORY", "PF", "SLOT", "EAPI"} {
+		if metadata[required] == "" {
+			return nil, nil, nil, false, fmt.Errorf("rebuild: binary package metadata omits %s", required)
+		}
+	}
+	hasHooks = binpkg.BinaryLifecycleError(info.DefinedPhases) != nil
+	if hasHooks {
+		if err := verifyBinaryHooks(info, metadata, environment, cfg); err != nil {
+			return nil, nil, nil, false, err
+		}
+	} else if err := binaryEnvironmentLifecycleError(environment); err != nil {
+		return nil, nil, nil, false, err
+	}
+
+	return metadataBytes, metadata, environment, hasHooks, nil
 }

@@ -28,6 +28,7 @@ func put(t *testing.T, dir, name, value string) {
 		t.Fatal(err)
 	}
 }
+
 func expect(t *testing.T, dir, key, want string) {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join(dir, key))
@@ -256,5 +257,49 @@ func TestRefuseInvalidRequiredUseReplacement(t *testing.T) {
 	put(t, r.Backup, cpv+"/REQUIRED_USE", "cat/pkg")
 	if _, err := Plan(t.Context(), r); err == nil || !strings.Contains(err.Error(), "REQUIRED_USE") {
 		t.Fatalf("invalid replacement: %v", err)
+	}
+}
+
+func TestRestoreLostDependencyFromMatchingBackup(t *testing.T) {
+	for _, mode := range []string{"absent", "truncated"} {
+		t.Run(mode, func(t *testing.T) {
+			r := fixture(t, false)
+			path := filepath.Join(r.VDB, cpv, "RDEPEND")
+			if mode == "absent" {
+				if err := os.Remove(path); err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				put(t, r.VDB, cpv+"/RDEPEND", "")
+			}
+			scan, err := Plan(t.Context(), r)
+			if err != nil || len(scan.Actions) != 0 {
+				t.Fatalf("untargeted restoration: %+v %v", scan, err)
+			}
+			r.Targets = []string{cpv}
+			doc, err := Plan(t.Context(), r)
+			if err != nil || len(doc.Actions) != 1 || doc.Actions[0].Files["RDEPEND"] != good {
+				t.Fatalf("lost requirement: %+v %v", doc, err)
+			}
+			put(t, r.VDB, cpv+"/RDEPEND", "  \n")
+			if Apply(t.Context(), r, doc.PlanSHA256) == nil {
+				t.Fatal("stale approval permitted")
+			}
+			if mode == "absent" {
+				if err := os.Remove(path); err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				put(t, r.VDB, cpv+"/RDEPEND", "")
+			}
+			if err := Apply(t.Context(), r, doc.PlanSHA256); err != nil {
+				t.Fatal(err)
+			}
+			expect(t, r.VDB, cpv+"/RDEPEND", good)
+			after, err := Plan(t.Context(), r)
+			if err != nil || len(after.Actions) != 0 {
+				t.Fatalf("retry: %+v %v", after, err)
+			}
+		})
 	}
 }

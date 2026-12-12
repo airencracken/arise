@@ -48,6 +48,12 @@ func TestGPKGCreateReadExtractRoundTrip(t *testing.T) {
 		t.Fatalf("ReadInfo() = %+v", info)
 	}
 	destination := filepath.Join(base, "destination")
+	if err := ExtractMatchingGPKG(t.Context(), path, destination, GPKGPolicy{}, map[string][]byte{"PF": []byte("wrong-1")}); err == nil {
+		t.Fatal("extracted mismatched image")
+	}
+	if _, err := os.Stat(filepath.Join(destination, "usr/bin/fixture")); !os.IsNotExist(err) {
+		t.Fatal("payload written before metadata comparison")
+	}
 	if err := Extract(context.Background(), path, destination); err != nil {
 		t.Fatal(err)
 	}

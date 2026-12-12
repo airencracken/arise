@@ -22,9 +22,9 @@ Updated 2026-12-11. Keep only open work here. See the
   **Done when:** every difference is explained or reduced to a regression,
   using [the comparator](internal/plancompare) and identical frozen inputs.
 
-- [ ] **S02 — Resume across multiple commits.** Repeat the single-worker
-  interruption matrix with parallel builds, one committed dependency and
-  a second interrupted resume. Check for abandoned work and log markers.
+- [ ] **S02 — Resume across multiple commits.** Extend the two-interruption
+  [executor test](internal/executor/checkpoint_test.go) to CLI processes with
+  real parallel source workers. Check abandoned work and log markers.
   **Done when:** [CLI tests](cmd/arise/install_planning_audit_test.go)
   verify exact remaining actions, selections, options and exit status on
   the original root, and reject mismatched executor and cleaner checkpoints.
@@ -47,7 +47,10 @@ Updated 2026-12-11. Keep only open work here. See the
 
 - [ ] **S07 — Expand performance budgets.** Extend the paired warm
   state and history checks in `scripts/compare-queries.py --check-rescue`
-  to cold and incremental workloads, memory, CPU, I/O and tail latency.
+  to cold filesystem caches and tail latency. Automate regression checks for
+  [incremental indexing](scripts/bench-index.py), CPU, memory and I/O.
+  The [latest run](docs/audits/RESCUE_SUITE_2026-12-11.md) misses the
+  7 ms versions, 12 ms installed-state and 8 ms filtered history targets.
   **Done when:** [benchmarks](BENCHMARK_MATRIX.md) retain machine-readable
   baselines, noise bands and explicit regression budgets.
 
@@ -64,8 +67,8 @@ Updated 2026-12-11. Keep only open work here. See the
   **Done when:** [resolver fixtures](internal/resolve) independently validate
   repairs or explain the full conflict without trial-and-error subsets.
 
-- [ ] **N03 — Phase, fetch and binary lifecycle parity.** Implement required
-  binary hooks and expand EAPI/environment, fetch integrity and cancellation cases.
+- [ ] **N03 — Phase, fetch and binary lifecycle parity.** Extend signed preinst and postinst to
+  setup and removal hooks with independently built environments and expand EAPI/environment, fetch integrity and cancellation cases.
   **Done when:** the [package corpus](misc/PACKAGE_FIXTURE_CORPUS.md) matches
   declared reference behavior, including lifecycle failures and source fallback.
 

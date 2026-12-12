@@ -128,7 +128,10 @@ func (d *Document) inspect(pkg vdb.Package) error {
 			action.Reasons = append(action.Reasons, field.key+": "+problem)
 		}
 	}
-	if len(action.Files) == 0 && !d.RestoreIUse {
+	// Empty dependency fields are legitimate. Only compare them to an
+	// identical installed build when the user named this exact CPV.
+	compareEmpty := d.Backup != "" && len(d.Targets) > 0
+	if len(action.Files) == 0 && !d.RestoreIUse && !compareEmpty {
 		return nil
 	}
 	record, err := identity(dir, pkg)
@@ -169,12 +172,32 @@ func (d *Document) inspect(pkg vdb.Package) error {
 		old, damaged := action.Files[key]
 		raw, err := read(filepath.Join(dir, key))
 		if os.IsNotExist(err) && !damaged {
+			if !compareEmpty {
+				continue
+			}
+		} else if err != nil {
+			return err
+		} else {
+			record[key] = raw
+		}
+		if compareEmpty && !damaged && strings.TrimSpace(raw) == "" {
+			saved, readErr := read(filepath.Join(d.Backup, cpv, key))
+			if os.IsNotExist(readErr) {
+				continue
+			}
+			if readErr != nil {
+				return readErr
+			}
+			if strings.TrimSpace(saved) == "" {
+				continue
+			}
+			if problem := depstring.MetadataProblem(key, saved, pkg.EAPI); problem != "" {
+				return fmt.Errorf("backup %s: %s", key, problem)
+			}
+			action.Files[key] = saved
+			action.Reasons = append(action.Reasons, key+": missing or empty compared with matching backup")
 			continue
 		}
-		if err != nil {
-			return err
-		}
-		record[key] = raw
 		if !damaged {
 			continue
 		}
@@ -192,6 +215,9 @@ func (d *Document) inspect(pkg vdb.Package) error {
 			return fmt.Errorf("replacement %s: %s", key, issue)
 		}
 		action.Files[key] = value
+	}
+	if len(action.Files) == 0 {
+		return nil
 	}
 	d.Records[cpv] = recordDigest(record)
 	d.Actions = append(d.Actions, action)

@@ -3,16 +3,15 @@ package vdb
 import (
 	"context"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
-	"syscall"
 
 	"github.com/airencracken/gentooling"
+	"golang.org/x/sys/unix"
 )
 
 // InstalledIdentities projects just the four committed fields for read-only
@@ -92,50 +91,68 @@ func categoryIdentities(ctx context.Context, root, category string) ([]Package, 
 // Exclude interrupted records and metadata redirects. Recheck the selected
 // files together so a replacement during the read can't mix two instances.
 func committedIdentity(dir string) (string, bool) {
-	var snapshots [4]os.FileInfo
-	paths := [4]string{dir + "/CONTENTS", dir + "/EAPI", dir + "/SLOT", dir + "/repository"}
+	fd, err := unix.Open(dir, unix.O_PATH|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
+	if err != nil {
+		return "", false
+	}
+	defer unix.Close(fd)
+	fields := [...]string{"CONTENTS", "EAPI", "SLOT", "repository"}
+	var snapshots [len(fields)]unix.Stat_t
 	var repo string
-	for i, path := range paths {
-		info, err := os.Lstat(path)
-		if err != nil || !info.Mode().IsRegular() {
-			return "", false
-		}
-		snapshots[i] = info
+	for i, name := range fields {
 		if i == 0 {
+			if unix.Fstatat(fd, name, &snapshots[i], unix.AT_SYMLINK_NOFOLLOW) != nil || snapshots[i].Mode&unix.S_IFMT != unix.S_IFREG {
+				return "", false
+			}
 			continue
 		}
-		value, ok := readIdentityField(path, info)
+		value, ok := readIdentityField(fd, name, &snapshots[i])
 		if !ok {
 			return "", false
 		}
 		repo = value
 	}
-	for i, path := range paths {
-		now, err := os.Lstat(path)
-		prev := snapshots[i]
-		if err != nil || !os.SameFile(prev, now) || now.Mode() != prev.Mode() || now.Size() != prev.Size() || !now.ModTime().Equal(prev.ModTime()) {
+	for i, name := range fields {
+		prev := &snapshots[i]
+		var now unix.Stat_t
+		if unix.Fstatat(fd, name, &now, unix.AT_SYMLINK_NOFOLLOW) != nil || now.Ino != prev.Ino || now.Dev != prev.Dev || now.Mode != prev.Mode || now.Size != prev.Size || now.Mtim != prev.Mtim || now.Ctim != prev.Ctim {
 			return "", false
 		}
+	}
+	// A rename can leave all fields on the open directory unchanged.
+	// Only publish a record that still names the same directory.
+	var opened, current unix.Stat_t
+	if unix.Fstat(fd, &opened) != nil || unix.Lstat(dir, &current) != nil || opened.Ino != current.Ino || opened.Dev != current.Dev {
+		return "", false
 	}
 	return repo, true
 }
 
-func readIdentityField(path string, info os.FileInfo) (string, bool) {
-	f, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+func readIdentityField(dir int, name string, st *unix.Stat_t) (string, bool) {
+	fd, err := unix.Openat(dir, name, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_CLOEXEC|unix.O_NONBLOCK, 0)
 	if err != nil {
 		return "", false
 	}
-	defer f.Close()
-	var b [256]byte
-	if size := info.Size(); size > 0 && size <= int64(len(b)) {
-		_, err = io.ReadFull(f, b[:size])
-		value := strings.TrimSpace(string(b[:size]))
-		return value, err == nil && value != ""
-	}
-	if info.Size() <= 0 || info.Size() > 65536 {
+	defer unix.Close(fd)
+	if unix.Fstat(fd, st) != nil || st.Mode&unix.S_IFMT != unix.S_IFREG || st.Size <= 0 || st.Size > 65536 {
 		return "", false
 	}
-	data, err := io.ReadAll(io.LimitReader(f, info.Size()))
-	value := strings.TrimSpace(string(data))
-	return value, err == nil && value != ""
+	var small [256]byte
+	buf := small[:]
+	if st.Size > int64(len(buf)) {
+		buf = make([]byte, st.Size)
+	}
+	buf = buf[:st.Size]
+	for off := 0; off < len(buf); {
+		n, err := unix.Read(fd, buf[off:])
+		if err == unix.EINTR {
+			continue
+		}
+		if err != nil || n == 0 {
+			return "", false
+		}
+		off += n
+	}
+	value := strings.TrimSpace(string(buf))
+	return value, value != ""
 }

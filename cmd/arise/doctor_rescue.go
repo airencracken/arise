@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/airencracken/arise/internal/contents"
@@ -69,6 +70,9 @@ func diagnoseRescue(ctx context.Context, root, db string) (rescueReport, error) 
 		}
 		r.inspectRuntime(tree, root, pkg)
 	}
+	if err := r.inspectLinkage(ctx, tree, db, pkgs); err != nil {
+		return r, err
+	}
 	if r.DependenciesChecked {
 		for _, f := range planvalidate.InstalledFindings(planadapter.InstalledState(pkgs)) {
 			r.Findings = append(r.Findings, rescueFinding{"deps", f.Package, f.Message, "arise doctor deps"})
@@ -84,7 +88,7 @@ func (r *rescueReport) inspectRuntime(tree *os.Root, root string, pkg vdb.Packag
 		}
 	}
 	switch pkg.CP() {
-	case "sys-apps/portage", "dev-lang/python-exec":
+	case "sys-apps/portage", "dev-lang/python-exec", "dev-lang/perl", "sys-devel/gcc", "sys-libs/glibc":
 		r.inspectPortageFiles(tree, pkg)
 	}
 	const next = "arise python-cleaner --check"
@@ -110,6 +114,14 @@ func (r *rescueReport) inspectPortageFiles(tree *os.Root, pkg vdb.Package) {
 		path := entry.Path
 		executable := path == "/usr/bin/python3" || path == "/usr/bin/emerge" ||
 			strings.HasPrefix(path, "/usr/lib/python-exec/") && strings.HasSuffix(path, "/emerge")
+		switch pkg.CP() {
+		case "dev-lang/perl":
+			executable = path == "/usr/bin/perl" || strings.HasPrefix(path, "/usr/bin/perl5.")
+		case "sys-devel/gcc":
+			executable = strings.Contains(path, "/gcc-bin/") && (strings.HasSuffix(path, "/gcc") || strings.HasSuffix(path, "/g++"))
+		case "sys-libs/glibc":
+			executable = strings.HasPrefix(filepath.Base(path), "ld-linux") && strings.Contains(path, ".so")
+		}
 		if !executable && !strings.HasSuffix(path, "/site-packages/portage/__init__.py") {
 			continue
 		}
@@ -152,6 +164,7 @@ func runRescueDoctor(w io.Writer, root, db string, machine bool) int {
 	}
 	return 0
 }
+
 func runPortageDoctor(w io.Writer, root string, machine bool) int {
 	tree, err := os.OpenRoot(root)
 	if err != nil {

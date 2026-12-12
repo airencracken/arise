@@ -8,11 +8,14 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"iter"
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/contents"
@@ -157,30 +160,16 @@ func CheckContext(ctx context.Context, vdbRoot, root string, policy Policy) (Rep
 
 	blockers := make(map[string]map[string]bool)
 	unknownBlockers := map[string]bool{}
-	for _, pkg := range packages {
-		if pkg.CP() == "dev-lang/python" || pkg.CP() == "dev-lang/python-exec" || pkg.CP() == "dev-lang/python-exec-conf" {
+	consumers, err := inspectConsumers(ctx, tree, packages, vdbRoot, root, policy)
+	if err != nil {
+		return Report{}, err
+	}
+	for i, consumer := range consumers {
+		if len(consumer.Reasons) == 0 {
 			continue
 		}
-		enabled := flagsWithPrefix(pkg.Use, "python_targets_")
-		single := flagsWithPrefix(pkg.Use, "python_single_target_")
-		enabled = append(enabled, single...)
-		enabled = normalizedTargets(enabled)
-		supported := flagsWithPrefix(pkg.IUse, "python_targets_")
-		supported = append(supported, flagsWithPrefix(pkg.IUse, "python_single_target_")...)
-		supported = normalizedTargets(supported)
-		reasons, err := packageReasons(vdbRoot, root, pkg, policy, enabled, supported)
-		if err != nil {
-			return Report{}, err
-		}
-		reasons = append(reasons, InspectPayload(tree, pkg, policy.Targets)...)
-		if len(reasons) == 0 {
-			continue
-		}
-		dependencies, err := packageDependencyCPs(pkg)
-		if err != nil {
-			return Report{}, fmt.Errorf("python-cleaner: parse dependencies for %s: %w", pkg.CPV(), err)
-		}
-		for _, reason := range reasons {
+		pkg := packages[i]
+		for _, reason := range consumer.Reasons {
 			if reason.Kind == "shebang-probe-unavailable" {
 				unknownBlockers[pkg.CP()] = true
 			}
@@ -191,11 +180,7 @@ func CheckContext(ctx context.Context, vdbRoot, root string, policy Policy) (Rep
 				blockers[reason.Target][pkg.CP()] = true
 			}
 		}
-		report.Consumers = append(report.Consumers, Consumer{
-			CPV: pkg.CPV(), Atom: pkg.CP() + ":" + pkg.Slot,
-			EnabledTargets: enabled, SupportedTargets: supported,
-			Dependencies: dependencies, Reasons: reasons,
-		})
+		report.Consumers = append(report.Consumers, consumer)
 	}
 	sort.Slice(report.Consumers, func(i, j int) bool { return report.Consumers[i].CPV < report.Consumers[j].CPV })
 	for _, interpreter := range report.Interpreters {
@@ -270,13 +255,10 @@ func findOrphans(root string, packages []vdb.Package, desired []string, limit in
 	// a second index of every installed file on the system.
 	owned := map[string]bool{}
 	for _, pkg := range packages {
-		if !strings.Contains(pkg.Contents, "/site-packages/") {
+		if !strings.Contains(pkg.Contents, "site-packages/") {
 			continue
 		}
-		for line := range strings.SplitSeq(pkg.Contents, "\n") {
-			if !strings.Contains(line, "/site-packages/") {
-				continue
-			}
+		for line := range matchingLines(pkg.Contents, "/site-packages/") {
 			entry, ok := contents.ParseLine(line)
 			if !ok {
 				return nil, 0, fmt.Errorf("python-cleaner: malformed site-packages ownership in %s", pkg.CPV())
@@ -388,8 +370,27 @@ func packageReasons(vdbRoot, root string, pkg vdb.Package, policy Policy, enable
 	return uniqueReasons(reasons), nil
 }
 
+// matchingLines visits each matching row once. Skip unrelated portions
+// of large manifests without allocating a slice for every installed file.
+func matchingLines(data, needle string) iter.Seq[string] {
+	return func(yield func(string) bool) {
+		for len(data) > 0 {
+			i := strings.Index(data, needle)
+			if i < 0 {
+				return
+			}
+			start := strings.LastIndexByte(data[:i], '\n') + 1
+			line, rest, _ := strings.Cut(data[start:], "\n")
+			if !yield(line) {
+				return
+			}
+			data = rest
+		}
+	}
+}
+
 func staleShebangs(root, records string, desired []string, elfPaths map[string]bool) ([]Reason, error) {
-	if !strings.Contains(records, "/usr/bin/") && !strings.Contains(records, "/usr/sbin/") {
+	if !strings.Contains(records, "bin/") {
 		return nil, nil
 	}
 	tree, err := os.OpenRoot(root)
@@ -398,7 +399,7 @@ func staleShebangs(root, records string, desired []string, elfPaths map[string]b
 	}
 	defer tree.Close()
 	var reasons []Reason
-	for row := range strings.SplitSeq(records, "\n") {
+	for row := range matchingLines(records, "bin/") {
 		if !strings.Contains(row, "/usr/bin/") && !strings.Contains(row, "/usr/sbin/") {
 			continue
 		}
@@ -478,7 +479,7 @@ func ParsePreference(path string) ([]string, error) {
 }
 
 func pythonVersionsInContents(contents string) []string {
-	if !strings.Contains(contents, "/python") {
+	if !strings.Contains(contents, "python") {
 		return nil
 	}
 	matches := pythonPathRE.FindAllStringSubmatch(contents, -1)
@@ -632,4 +633,67 @@ func intersects(left, right []string) bool {
 		}
 	}
 	return false
+}
+
+// Keep VDB order for deterministic diagnostics even when inspection finishes
+// out of order. Each job owns exactly one result and never mutates policy.
+func inspectConsumers(ctx context.Context, tree *os.Root, pkgs []vdb.Package, db, root string, policy Policy) ([]Consumer, error) {
+	consumers := make([]Consumer, len(pkgs))
+	errs := make([]error, len(pkgs))
+	var workers sync.WaitGroup
+	jobs := make(chan int)
+	for range min(runtime.GOMAXPROCS(0), 8, len(pkgs)) {
+		workers.Go(func() {
+			for i := range jobs {
+				consumers[i], errs[i] = inspectConsumer(tree, pkgs[i], db, root, policy)
+			}
+		})
+	}
+	for i := range pkgs {
+		if ctx.Err() != nil {
+			break
+		}
+		jobs <- i
+	}
+	close(jobs)
+	workers.Wait()
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+	for _, err := range errs {
+		if err != nil {
+			return nil, err
+		}
+	}
+	return consumers, nil
+}
+
+func inspectConsumer(tree *os.Root, pkg vdb.Package, vdbRoot, root string, policy Policy) (Consumer, error) {
+	if pkg.CP() == "dev-lang/python" || pkg.CP() == "dev-lang/python-exec" || pkg.CP() == "dev-lang/python-exec-conf" {
+		return Consumer{}, nil
+	}
+	enabled := flagsWithPrefix(pkg.Use, "python_targets_")
+	single := flagsWithPrefix(pkg.Use, "python_single_target_")
+	enabled = append(enabled, single...)
+	enabled = normalizedTargets(enabled)
+	supported := flagsWithPrefix(pkg.IUse, "python_targets_")
+	supported = append(supported, flagsWithPrefix(pkg.IUse, "python_single_target_")...)
+	supported = normalizedTargets(supported)
+	reasons, err := packageReasons(vdbRoot, root, pkg, policy, enabled, supported)
+	if err != nil {
+		return Consumer{}, err
+	}
+	reasons = append(reasons, InspectPayload(tree, pkg, policy.Targets)...)
+	if len(reasons) == 0 {
+		return Consumer{}, nil
+	}
+	dependencies, err := packageDependencyCPs(pkg)
+	if err != nil {
+		return Consumer{}, fmt.Errorf("python-cleaner: parse dependencies for %s: %w", pkg.CPV(), err)
+	}
+	return Consumer{
+		CPV: pkg.CPV(), Atom: pkg.CP() + ":" + pkg.Slot,
+		EnabledTargets: enabled, SupportedTargets: supported,
+		Dependencies: dependencies, Reasons: reasons,
+	}, nil
 }

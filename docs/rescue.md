@@ -6,7 +6,7 @@ installed database, configuration, resume files and journals before repair.
 
 ## Start when emerge cannot run
 
-**Development builds after 0.0.65** include two read-only checks. Copy the
+**Development builds after 0.0.65** include read-only recovery checks. Copy the
 static Arise binary to a trusted rescue environment. The target can be a
 Portage-only system with no working Python, repository, profile or Arise
 index. For a mounted system with the standard layout, run
@@ -107,6 +107,84 @@ Review world and system requirements and preview the exact removals with
 `arise --pretend uninstall` for transaction and ELF checks. Dependency
 metadata alone cannot tell whether a package is still wanted.
 
+## Plan a repair without changing the target
+
+These commands require a development build after 0.0.65. Keep `ROOT` and
+`PORTAGE_CONFIGROOT` set for a mounted system. For source plans also point
+`--db` at an index built for the target repositories.
+
+```sh
+arise --json doctor linkage
+arise rescue plan sys-apps/portage dev-lang/python
+arise --json rescue plan @world
+```
+
+`doctor linkage` inspects recorded `NEEDED.ELF.2` objects and providers
+inside the target. It checks ELF headers and executable permissions, matches
+recorded ABI and SONAME, and looks in common library directories for
+unrecorded providers. It never runs the loader or a target executable.
+Machine and class checks cover x86 and x86-64. This is a diagnostic scan.
+Private search paths, unrecorded objects, stale records and unreadable files
+can affect the result. Recheck reported files against package ownership.
+`doctor rescue` also checks recorded GCC, Perl and glibc entry points.
+
+With no atom, `rescue plan` looks for installed packages with broken
+dependencies or damaged runtime files. Supply explicit atoms when the
+provider is unknown. Fix invalid VDB records first. For source plans Arise
+tries the current policy, up to six intermediate upgrade candidates, then
+a bounded search for USE, keyword or unmask changes. It tests smaller
+sets first, with up to three entries and 40 total attempts. It never
+edits policy. Review every suggested exception, especially a masked version.
+
+A verified stage satisfies the modeled build prerequisites in order and
+passes a separate final dependency check, including retained packages.
+It cannot prove a build will succeed or restore missing files. Stages
+contain install actions only. Replan after each change and repeat the
+original diagnostic. An exhausted search returns status 1 without an
+executable plan. Its limits can exclude valid solutions.
+
+### Work without a source repository
+
+```sh
+arise --binpkg-dir /mnt/cache rescue plan --binary sys-apps/portage
+arise --json rescue cache "$BINHOST" sys-apps/portage
+arise --binpkg-dir /mnt/cache --binpkg-trusted-keyring /keys/trusted.gpg \
+  rescue cache --fetch "$BINHOST" sys-apps/portage
+```
+
+Set `BINHOST` to an HTTPS repository for the target profile. The local
+preview reads archives. The remote preview reads only the Packages index.
+Both model installed packages and the newest usable build per version and
+repository using recorded USE and runtime and install dependencies.
+Check architecture, ABI, profile, provenance and freshness independently.
+An index alone cannot authenticate an archive. Only `--fetch` downloads
+archives, requires a trusted keyring and verifies signatures. A later
+failure can leave earlier verified downloads in the cache. No rescue
+command installs these packages. Use `--pretend` to suppress downloads.
+
+For a normal binary installation, `--binpkg-require-signature` with
+`--binpkg-trusted-keyring` allows pre-install and post-install hooks
+from a signed Arise GPKG with the current phase ABI, matching declarations,
+stored ebuild and complete saved environment. Only trust signers you would
+allow to run package code. Other required setup, pretend and removal
+hooks still need a source build. A post-install failure can leave the
+package committed. Check the VDB and journal before retrying.
+
+### Reclaim abandoned build space
+
+```sh
+arise rescue work
+arise --pretend rescue work --clean
+arise rescue work --clean
+```
+
+Select a different parent with `--work-dir`. Only the last command deletes
+anything. Arise checks its own tracking record, exclusive lock, directory
+identity, mount and ages of the tracked tree. The parent must be owned by
+the caller and protected from other writers. Active work, files less than
+24 hours old and untracked directories are left alone. This does not
+repair journals or remove failed builds intentionally kept for debugging.
+
 ## Repair installed dependencies
 
 Run `arise recover status` and `arise doctor vdb` first. Preserve a separate
@@ -129,6 +207,11 @@ for pending repairs or an error and 0 for a clean selection. The preview
 leaves the VDB untouched. Applying rechecks the evidence under Portage's
 lock, refuses active journals and journals the batch. Missing or invalid
 replacement data stops the entire selection.
+
+On development builds after 0.0.65, an exact installed CPV with
+`--from-vdb` also compares missing or empty fields with the same build.
+Review these replacements carefully. Empty fields can be intentional.
+The untargeted scan and repository mode leave empty fields alone.
 
 By default, only malformed BDEPEND, DEPEND, IDEPEND, PDEPEND, RDEPEND and
 REQUIRED_USE files qualify. An unsatisfied, syntactically valid USE

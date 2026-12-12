@@ -107,6 +107,26 @@ phases, collision checks, durable journals and serialized filesystem/VDB
 commits. Recovery guarantees and unsupported boundaries are described in the
 [compatibility matrix](docs/compatibility/PORTAGE_COMPATIBILITY_MATRIX.md).
 
+### Recovery and query measurements after 0.0.65
+
+On a 1,292-package workstation, the Python inventory took **377 ms**
+instead of 930 ms with identical JSON across nine paired runs. Committed
+package identities took **19.0 ms** instead of 26.3 ms. Simple listings
+and history still trail native tools. These are local measurements against
+`18fd904`, including process startup.
+
+| Query | Development | Reference |
+|---|---:|---:|
+| Installed versions | 11.0 ms | qlist 6.1 ms |
+| Filtered history, 100 of 10,000 merges | 12.1 ms | genlop 605.6 ms, qlop 7.6 ms, emlop 8.0 ms |
+| Best installed Python | 7.6 ms | portageq 234.7 ms |
+
+Arise read selection metadata for all 18,770 entries in one public Gentoo
+binhost index, up from 4,986. One independently built GPKG matched both
+advertised digests and the planned metadata. See the
+[methods and limits](docs/audits/RESCUE_SUITE_2026-12-11.md) and
+[raw measurements](docs/evidence/RESCUE_SUITE_2026-12-11.json).
+
 ### Command audit after 0.0.64
 
 On one Gentoo workstation, Arise was **8.0× to 37.3× faster** than the
@@ -199,6 +219,12 @@ and [samples and hashes](docs/evidence/PORTAGE_RESCUE_2026-12-11.json).
 On **development builds after 0.0.65**, start with `arise doctor rescue`.
 Use `arise doctor portage` to inspect saved emerge work. Both checks run
 without Python, a profile or an Arise index. They leave the system unchanged.
+
+Use `arise doctor linkage` to check recorded ELF files and
+`arise rescue plan sys-apps/portage` to search for an ordered repair.
+Without a repository, use `arise rescue plan --binary sys-apps/portage`
+with a local binary cache. See the [recovery guide](docs/rescue.md#plan-a-repair-without-changing-the-target)
+for policy suggestions, trust requirements and cleanup after interruption.
 
 Start with these read-only commands. They work without
 a repository index. Set `ROOT` to the mounted system for an offline check.

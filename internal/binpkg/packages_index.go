@@ -72,6 +72,9 @@ func ParsePackagesIndex(reader io.Reader) (*PackagesIndex, error) {
 		if strings.ContainsAny(value, "\x00\r\n") {
 			return nil, fmt.Errorf("binpkg: invalid Packages index value")
 		}
+		if key == "REPO" {
+			key = "repository"
+		}
 		if _, exists := current[key]; exists {
 			return nil, fmt.Errorf("binpkg: duplicate Packages index key %q", key)
 		}
@@ -90,9 +93,17 @@ func ParsePackagesIndex(reader io.Reader) (*PackagesIndex, error) {
 		return nil, fmt.Errorf("binpkg: Packages index is empty")
 	}
 	index := &PackagesIndex{Header: records[0]}
-	inherited := []string{"ARCH", "CHOST", "CBUILD", "CONFIG_PROTECT", "CONFIG_PROTECT_MASK"}
+	inherited := []string{"ARCH", "CHOST", "CBUILD", "CONFIG_PROTECT", "CONFIG_PROTECT_MASK", "repository"}
 	seenInstances := make(map[string]struct{})
 	for _, record := range records[1:] {
+		// Version 0 Portage indexes omit fields equal to their defaults.
+		for _, key := range []string{"SLOT", "EAPI"} {
+			if v, ok := record[key]; !ok {
+				record[key] = "0"
+			} else if strings.TrimSpace(v) == "" {
+				return nil, fmt.Errorf("binpkg: empty Packages %s", key)
+			}
+		}
 		cpv := record["CPV"]
 		path := record["PATH"]
 		if cpv == "" || path == "" {

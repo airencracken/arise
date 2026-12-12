@@ -1,0 +1,644 @@
+{
+  "schema": 1,
+  "date": "2026-12-11",
+  "base": "18fd9040f2e4c130efae2ba6eea17b1483baa38c",
+  "candidate": "unreleased rescue suite",
+  "system": "go version go1.27.3-X:nodwarf5 linux/amd64",
+  "cpu": "AMD Ryzen 7 PRO 4750U",
+  "build": "CGO_ENABLED=0 go build -trimpath ./cmd/arise",
+  "installed": 1292,
+  "queries": {
+    "versions": {
+      "base": {
+        "ms": [
+          11.469,
+          11.335,
+          10.774,
+          10.05,
+          11.934,
+          10.357,
+          10.457,
+          10.543,
+          11.847
+        ],
+        "median_ms": 10.774,
+        "count": 1292,
+        "agrees": true,
+        "sha256": "a50d0f45133340d5f1ef25f03f89afc8b2ced41f2879d9ac6e91d0b9b72798d0"
+      },
+      "arise": {
+        "ms": [
+          11.118,
+          10.283,
+          10.349,
+          9.397,
+          10.59,
+          11.097,
+          11.178,
+          10.999,
+          11.505
+        ],
+        "median_ms": 10.999,
+        "count": 1292,
+        "agrees": true,
+        "sha256": "a50d0f45133340d5f1ef25f03f89afc8b2ced41f2879d9ac6e91d0b9b72798d0"
+      },
+      "qlist": {
+        "ms": [
+          6.63,
+          6.174,
+          4.993,
+          6.987,
+          5.267,
+          6.064,
+          6.818,
+          5.668,
+          6.058
+        ],
+        "median_ms": 6.064,
+        "count": 1292,
+        "agrees": true,
+        "sha256": "a50d0f45133340d5f1ef25f03f89afc8b2ced41f2879d9ac6e91d0b9b72798d0"
+      }
+    },
+    "state": {
+      "base": {
+        "ms": [
+          28.171,
+          25.889,
+          28.695,
+          23.858,
+          27.295,
+          26.269,
+          26.801,
+          25.957,
+          25.902
+        ],
+        "median_ms": 26.269,
+        "count": 1292,
+        "agrees": true,
+        "sha256": "a50d0f45133340d5f1ef25f03f89afc8b2ced41f2879d9ac6e91d0b9b72798d0"
+      },
+      "arise": {
+        "ms": [
+          19.164,
+          18.726,
+          17.505,
+          20.314,
+          19.021,
+          17.714,
+          17.988,
+          19.047,
+          19.066
+        ],
+        "median_ms": 19.021,
+        "count": 1292,
+        "agrees": true,
+        "sha256": "a50d0f45133340d5f1ef25f03f89afc8b2ced41f2879d9ac6e91d0b9b72798d0"
+      },
+      "qlist": {
+        "ms": [
+          6.18,
+          5.668,
+          3.747,
+          7.037,
+          6.572,
+          5.727,
+          5.645,
+          6.097,
+          6.577
+        ],
+        "median_ms": 6.097,
+        "count": 1292,
+        "agrees": true,
+        "sha256": "a50d0f45133340d5f1ef25f03f89afc8b2ced41f2879d9ac6e91d0b9b72798d0"
+      }
+    },
+    "history": {
+      "base": {
+        "ms": [
+          11.276,
+          13.875,
+          10.628,
+          11.494,
+          9.367,
+          10.76,
+          11.397,
+          14.479,
+          11.649
+        ],
+        "median_ms": 11.397,
+        "count": 100,
+        "agrees": true,
+        "sha256": "f692aae24057de2ab9fd94361d7eddd8f91b69774af59b9960fa4269b2896cd6"
+      },
+      "arise": {
+        "ms": [
+          11.336,
+          11.548,
+          12.053,
+          12.981,
+          14.65,
+          14.783,
+          10.819,
+          12.066,
+          11.788
+        ],
+        "median_ms": 12.053,
+        "count": 100,
+        "agrees": true,
+        "sha256": "f692aae24057de2ab9fd94361d7eddd8f91b69774af59b9960fa4269b2896cd6"
+      },
+      "genlop": {
+        "ms": [
+          591.652,
+          600.166,
+          610.985,
+          617.341,
+          595.755,
+          608.019,
+          600.305,
+          605.643,
+          618.272
+        ],
+        "median_ms": 605.643,
+        "count": 100,
+        "agrees": true,
+        "sha256": "f692aae24057de2ab9fd94361d7eddd8f91b69774af59b9960fa4269b2896cd6"
+      },
+      "qlop": {
+        "ms": [
+          8.111,
+          8.288,
+          7.643,
+          7.584,
+          10.84,
+          8.154,
+          7.298,
+          6.851,
+          4.856
+        ],
+        "median_ms": 7.643,
+        "count": 100,
+        "agrees": true,
+        "sha256": "f692aae24057de2ab9fd94361d7eddd8f91b69774af59b9960fa4269b2896cd6"
+      },
+      "emlop": {
+        "ms": [
+          9.481,
+          8.016,
+          6.136,
+          8.198,
+          5.748,
+          8.471,
+          6.458,
+          7.196,
+          9.023
+        ],
+        "median_ms": 8.016,
+        "count": 100,
+        "agrees": true,
+        "sha256": "f692aae24057de2ab9fd94361d7eddd8f91b69774af59b9960fa4269b2896cd6"
+      }
+    },
+    "best": {
+      "base": {
+        "ms": [
+          7.244,
+          7.578,
+          7.485,
+          8.3,
+          9.685,
+          7.633,
+          8.426,
+          7.909,
+          7.074
+        ],
+        "median_ms": 7.633,
+        "count": 1,
+        "agrees": true,
+        "sha256": "559749bf9a9a497db6ea2ecf5c2320207d091e7575f865da0df27d5eeb1becd6"
+      },
+      "arise": {
+        "ms": [
+          8.589,
+          6.811,
+          7.717,
+          8.57,
+          8.709,
+          7.559,
+          5.553,
+          6.916,
+          7.053
+        ],
+        "median_ms": 7.559,
+        "count": 1,
+        "agrees": true,
+        "sha256": "559749bf9a9a497db6ea2ecf5c2320207d091e7575f865da0df27d5eeb1becd6"
+      },
+      "portageq": {
+        "ms": [
+          225.872,
+          236.2,
+          243.271,
+          226.726,
+          233.135,
+          232.62,
+          234.661,
+          236.362,
+          238.819
+        ],
+        "median_ms": 234.661,
+        "count": 1,
+        "agrees": true,
+        "sha256": "559749bf9a9a497db6ea2ecf5c2320207d091e7575f865da0df27d5eeb1becd6"
+      }
+    }
+  },
+  "python_inventory": {
+    "base": {
+      "ms": [
+        921.104,
+        931.921,
+        927.892,
+        951.421,
+        928.413,
+        938.97,
+        939.368,
+        930.469,
+        920.009
+      ],
+      "maxrss_kib": [
+        369032,
+        370556,
+        358264,
+        364216,
+        384576,
+        384840,
+        386344,
+        370928,
+        373196
+      ],
+      "median_ms": 930.469,
+      "sha256": "3fe2cacd6b52afef0f36f56417aec413a43509d5340aa0882f54097390640f2e"
+    },
+    "arise": {
+      "ms": [
+        381.314,
+        393.369,
+        377.228,
+        376.802,
+        373.744,
+        377.216,
+        380.4,
+        364.719,
+        365.486
+      ],
+      "maxrss_kib": [
+        386212,
+        383100,
+        384900,
+        333652,
+        375676,
+        383200,
+        363340,
+        385732,
+        345032
+      ],
+      "median_ms": 377.216,
+      "sha256": "3fe2cacd6b52afef0f36f56417aec413a43509d5340aa0882f54097390640f2e"
+    }
+  },
+  "resolver": [
+    "goos: linux",
+    "goarch: amd64",
+    "pkg: github.com/airencracken/arise/internal/resolve",
+    "cpu: AMD Ryzen 7 PRO 4750U with Radeon Graphics",
+    "BenchmarkPinnedWorld-16     \t      10\t   2844310 ns/op\t         0 retries/op\t  883129 B/op\t   13733 allocs/op",
+    "BenchmarkPinnedWorld-16     \t      10\t   2696644 ns/op\t         0 retries/op\t  880643 B/op\t   13723 allocs/op",
+    "BenchmarkPinnedWorld-16     \t      10\t   2878958 ns/op\t         0 retries/op\t  880232 B/op\t   13723 allocs/op",
+    "BenchmarkPinnedWorld-16     \t      10\t   2695764 ns/op\t         0 retries/op\t  880231 B/op\t   13723 allocs/op",
+    "BenchmarkPinnedWorld-16     \t      10\t   2961190 ns/op\t         0 retries/op\t  880525 B/op\t   13724 allocs/op",
+    "BenchmarkBridgeRepair-16    \t      10\t    788143 ns/op\t         0 retries/op\t  259876 B/op\t    4346 allocs/op",
+    "BenchmarkBridgeRepair-16    \t      10\t    766345 ns/op\t         0 retries/op\t  259736 B/op\t    4345 allocs/op",
+    "BenchmarkBridgeRepair-16    \t      10\t    684064 ns/op\t         0 retries/op\t  259876 B/op\t    4346 allocs/op",
+    "BenchmarkBridgeRepair-16    \t      10\t    572932 ns/op\t         0 retries/op\t  259876 B/op\t    4346 allocs/op",
+    "BenchmarkBridgeRepair-16    \t      10\t    569287 ns/op\t         0 retries/op\t  259876 B/op\t    4346 allocs/op",
+    "PASS",
+    "ok  \tgithub.com/airencracken/arise/internal/resolve\t0.193s"
+  ],
+  "index": {
+    "records": 2000,
+    "base": [
+      {
+        "empty_index": {
+          "ms": 225.452,
+          "cpu_ms": 420.329,
+          "maxrss_kib": 101036,
+          "blocks_in": 0,
+          "blocks_out": 8968,
+          "summary": "Done. Scanned 2000 entries in 184ms (2000 changed, 0 unchanged, 0 removed)"
+        },
+        "unchanged": {
+          "ms": 214.162,
+          "cpu_ms": 387.646,
+          "maxrss_kib": 156100,
+          "blocks_in": 0,
+          "blocks_out": 2936,
+          "summary": "Done. Scanned 2000 entries in 129ms (0 changed, 2000 unchanged, 0 removed)"
+        },
+        "one_changed": {
+          "ms": 191.948,
+          "cpu_ms": 356.531,
+          "maxrss_kib": 71068,
+          "blocks_in": 0,
+          "blocks_out": 2944,
+          "summary": "Done. Scanned 2000 entries in 120ms (1 changed, 1999 unchanged, 0 removed)"
+        }
+      },
+      {
+        "empty_index": {
+          "ms": 230.067,
+          "cpu_ms": 430.266,
+          "maxrss_kib": 101180,
+          "blocks_in": 0,
+          "blocks_out": 8968,
+          "summary": "Done. Scanned 2000 entries in 188ms (2000 changed, 0 unchanged, 0 removed)"
+        },
+        "unchanged": {
+          "ms": 180.245,
+          "cpu_ms": 371.008,
+          "maxrss_kib": 71056,
+          "blocks_in": 0,
+          "blocks_out": 2936,
+          "summary": "Done. Scanned 2000 entries in 119ms (0 changed, 2000 unchanged, 0 removed)"
+        },
+        "one_changed": {
+          "ms": 187.391,
+          "cpu_ms": 360.004,
+          "maxrss_kib": 71112,
+          "blocks_in": 0,
+          "blocks_out": 2944,
+          "summary": "Done. Scanned 2000 entries in 121ms (1 changed, 1999 unchanged, 0 removed)"
+        }
+      },
+      {
+        "empty_index": {
+          "ms": 230.832,
+          "cpu_ms": 431.111,
+          "maxrss_kib": 100588,
+          "blocks_in": 8,
+          "blocks_out": 8968,
+          "summary": "Done. Scanned 2000 entries in 191ms (2000 changed, 0 unchanged, 0 removed)"
+        },
+        "unchanged": {
+          "ms": 178.412,
+          "cpu_ms": 362.759,
+          "maxrss_kib": 71180,
+          "blocks_in": 0,
+          "blocks_out": 2936,
+          "summary": "Done. Scanned 2000 entries in 118ms (0 changed, 2000 unchanged, 0 removed)"
+        },
+        "one_changed": {
+          "ms": 186.229,
+          "cpu_ms": 365.027,
+          "maxrss_kib": 71176,
+          "blocks_in": 0,
+          "blocks_out": 2944,
+          "summary": "Done. Scanned 2000 entries in 120ms (1 changed, 1999 unchanged, 0 removed)"
+        }
+      },
+      {
+        "empty_index": {
+          "ms": 230.288,
+          "cpu_ms": 424.514,
+          "maxrss_kib": 100864,
+          "blocks_in": 0,
+          "blocks_out": 8968,
+          "summary": "Done. Scanned 2000 entries in 189ms (2000 changed, 0 unchanged, 0 removed)"
+        },
+        "unchanged": {
+          "ms": 180.092,
+          "cpu_ms": 353.164,
+          "maxrss_kib": 70996,
+          "blocks_in": 0,
+          "blocks_out": 2936,
+          "summary": "Done. Scanned 2000 entries in 117ms (0 changed, 2000 unchanged, 0 removed)"
+        },
+        "one_changed": {
+          "ms": 192.529,
+          "cpu_ms": 367.111,
+          "maxrss_kib": 71224,
+          "blocks_in": 0,
+          "blocks_out": 2944,
+          "summary": "Done. Scanned 2000 entries in 125ms (1 changed, 1999 unchanged, 0 removed)"
+        }
+      },
+      {
+        "empty_index": {
+          "ms": 228.041,
+          "cpu_ms": 426.885,
+          "maxrss_kib": 100800,
+          "blocks_in": 0,
+          "blocks_out": 8960,
+          "summary": "Done. Scanned 2000 entries in 190ms (2000 changed, 0 unchanged, 0 removed)"
+        },
+        "unchanged": {
+          "ms": 180.968,
+          "cpu_ms": 341.708,
+          "maxrss_kib": 71052,
+          "blocks_in": 0,
+          "blocks_out": 2936,
+          "summary": "Done. Scanned 2000 entries in 117ms (0 changed, 2000 unchanged, 0 removed)"
+        },
+        "one_changed": {
+          "ms": 187.606,
+          "cpu_ms": 346.209,
+          "maxrss_kib": 71116,
+          "blocks_in": 0,
+          "blocks_out": 2944,
+          "summary": "Done. Scanned 2000 entries in 119ms (1 changed, 1999 unchanged, 0 removed)"
+        }
+      }
+    ],
+    "arise": [
+      {
+        "empty_index": {
+          "ms": 220.421,
+          "cpu_ms": 425.014,
+          "maxrss_kib": 100336,
+          "blocks_in": 0,
+          "blocks_out": 8968,
+          "summary": "Done. Scanned 2000 entries in 180ms (2000 changed, 0 unchanged, 0 removed)"
+        },
+        "unchanged": {
+          "ms": 209.529,
+          "cpu_ms": 381.602,
+          "maxrss_kib": 155636,
+          "blocks_in": 0,
+          "blocks_out": 2936,
+          "summary": "Done. Scanned 2000 entries in 117ms (0 changed, 2000 unchanged, 0 removed)"
+        },
+        "one_changed": {
+          "ms": 185.37,
+          "cpu_ms": 351.797,
+          "maxrss_kib": 70652,
+          "blocks_in": 0,
+          "blocks_out": 2944,
+          "summary": "Done. Scanned 2000 entries in 120ms (1 changed, 1999 unchanged, 0 removed)"
+        }
+      },
+      {
+        "empty_index": {
+          "ms": 221.854,
+          "cpu_ms": 429.885,
+          "maxrss_kib": 100180,
+          "blocks_in": 0,
+          "blocks_out": 8968,
+          "summary": "Done. Scanned 2000 entries in 181ms (2000 changed, 0 unchanged, 0 removed)"
+        },
+        "unchanged": {
+          "ms": 191.644,
+          "cpu_ms": 348.635,
+          "maxrss_kib": 70648,
+          "blocks_in": 0,
+          "blocks_out": 2936,
+          "summary": "Done. Scanned 2000 entries in 121ms (0 changed, 2000 unchanged, 0 removed)"
+        },
+        "one_changed": {
+          "ms": 190.831,
+          "cpu_ms": 355.08,
+          "maxrss_kib": 70684,
+          "blocks_in": 0,
+          "blocks_out": 2944,
+          "summary": "Done. Scanned 2000 entries in 120ms (1 changed, 1999 unchanged, 0 removed)"
+        }
+      },
+      {
+        "empty_index": {
+          "ms": 233.993,
+          "cpu_ms": 402.732,
+          "maxrss_kib": 100300,
+          "blocks_in": 0,
+          "blocks_out": 8968,
+          "summary": "Done. Scanned 2000 entries in 174ms (2000 changed, 0 unchanged, 0 removed)"
+        },
+        "unchanged": {
+          "ms": 178.886,
+          "cpu_ms": 344.15,
+          "maxrss_kib": 70528,
+          "blocks_in": 0,
+          "blocks_out": 2936,
+          "summary": "Done. Scanned 2000 entries in 120ms (0 changed, 2000 unchanged, 0 removed)"
+        },
+        "one_changed": {
+          "ms": 214.229,
+          "cpu_ms": 380.137,
+          "maxrss_kib": 156204,
+          "blocks_in": 0,
+          "blocks_out": 2944,
+          "summary": "Done. Scanned 2000 entries in 118ms (1 changed, 1999 unchanged, 0 removed)"
+        }
+      },
+      {
+        "empty_index": {
+          "ms": 229.493,
+          "cpu_ms": 435.802,
+          "maxrss_kib": 100088,
+          "blocks_in": 0,
+          "blocks_out": 8968,
+          "summary": "Done. Scanned 2000 entries in 191ms (2000 changed, 0 unchanged, 0 removed)"
+        },
+        "unchanged": {
+          "ms": 176.637,
+          "cpu_ms": 347.638,
+          "maxrss_kib": 70316,
+          "blocks_in": 0,
+          "blocks_out": 2936,
+          "summary": "Done. Scanned 2000 entries in 117ms (0 changed, 2000 unchanged, 0 removed)"
+        },
+        "one_changed": {
+          "ms": 187.628,
+          "cpu_ms": 360.574,
+          "maxrss_kib": 70600,
+          "blocks_in": 0,
+          "blocks_out": 2944,
+          "summary": "Done. Scanned 2000 entries in 120ms (1 changed, 1999 unchanged, 0 removed)"
+        }
+      },
+      {
+        "empty_index": {
+          "ms": 229.618,
+          "cpu_ms": 425.29,
+          "maxrss_kib": 100456,
+          "blocks_in": 0,
+          "blocks_out": 8960,
+          "summary": "Done. Scanned 2000 entries in 185ms (2000 changed, 0 unchanged, 0 removed)"
+        },
+        "unchanged": {
+          "ms": 207.192,
+          "cpu_ms": 352.906,
+          "maxrss_kib": 70408,
+          "blocks_in": 0,
+          "blocks_out": 2936,
+          "summary": "Done. Scanned 2000 entries in 146ms (0 changed, 2000 unchanged, 0 removed)"
+        },
+        "one_changed": {
+          "ms": 216.79,
+          "cpu_ms": 368.503,
+          "maxrss_kib": 155856,
+          "blocks_in": 0,
+          "blocks_out": 2944,
+          "summary": "Done. Scanned 2000 entries in 122ms (1 changed, 1999 unchanged, 0 removed)"
+        }
+      }
+    ]
+  },
+  "linkage": {
+    "unreadable": 9,
+    "elf": 2
+  },
+  "binhost": {
+    "host": "https://distfiles.gentoo.org/releases/amd64/binpackages/23.0/x86-64",
+    "index_sha256": "e6b577536868e97f73f02bd0d651321b55f56f791fc46150faaef6bb25ce66a3",
+    "entries": 18770,
+    "base_eligible": 4986,
+    "eligible": 18770,
+    "archive": "sys-apps/which/which-2.23-6.gpkg.tar",
+    "archive_sha256": "2162446c3976c3df6775884e7b490fad224f5dfbbf3e3d476220b8d6932e64d8",
+    "metadata_sha256": "000ec3a6d297c3e65e643c10549d06904790202dfe655200775cf3400ecc7a31",
+    "verified_digests": [
+      "BLAKE2B",
+      "SHA512"
+    ],
+    "signature_checked": false
+  },
+  "frozen_world": {
+    "choice": {
+      "verified": true,
+      "stage_sizes": [
+        2
+      ],
+      "sha256": "762d9b6588ccd59a495ecca844f9f3b085e279e618f4608cf3851eddb77b83a7"
+    },
+    "slot": {
+      "verified": true,
+      "stage_sizes": [
+        2
+      ],
+      "sha256": "190a0e4223d70940aba2da07c10d6091fb949260b3297f3103649d3347bf8702"
+    },
+    "multi12": {
+      "verified": true,
+      "stage_sizes": [
+        25
+      ],
+      "sha256": "78eada8bf7b3fc5959914704c7b94d9dcdd0e57cd631372c09de6c0bf83ad505"
+    },
+    "control": {
+      "verified": false,
+      "stage_sizes": [],
+      "sha256": "b98eb5d89eba48dfb4ed4765a604038dca7579aa9f927a3e8f99f082d6df48aa"
+    }
+  }
+}

@@ -690,3 +690,16 @@ func TestParseCacheEntryPreservesFutureEAPIAndFields(t *testing.T) {
 		}
 	}
 }
+
+func FuzzNumericVersionBoundary(f *testing.F) {
+	for _, raw := range []string{"1", "1.0.0", "1..0", "1-r2", "0.01", "1.2.", "1.2_alpha3", "01.000", "99." + strings.Repeat("9", 64)} {
+		f.Add(raw)
+	}
+	f.Fuzz(func(t *testing.T, raw string) {
+		if plainVersion(raw) {
+			if parsed, err := atom.ParseVersion(raw); err != nil || parsed == nil {
+				t.Fatalf("incorrect numeric fast path for %q: %v", raw, err)
+			}
+		}
+	})
+}

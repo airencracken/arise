@@ -31,6 +31,7 @@ import (
 	"github.com/airencracken/arise/internal/phase"
 	"github.com/airencracken/arise/internal/phaseproto"
 	"github.com/airencracken/arise/internal/portage"
+	"github.com/airencracken/arise/internal/worklease"
 	shlex "github.com/anmitsu/go-shlex"
 )
 
@@ -286,6 +287,12 @@ func RebuildPackage(ctx context.Context, atomStr string, cfg *RebuildConfig) (er
 	if err != nil {
 		return fmt.Errorf("rebuild: could not create temporary build directory: %w", err)
 	}
+	workDirLease, err := worklease.Track(workDir)
+	if err != nil {
+		os.RemoveAll(workDir)
+		return fmt.Errorf("track scratch directory: %w", err)
+	}
+	defer workDirLease.Close()
 	defer func() {
 		failClean := cfg.Features != nil && cfg.Features.IsEnabled(features.FeatFailClean)
 		// A signal-driven cancellation is an operator request, not a failed build
@@ -300,6 +307,12 @@ func RebuildPackage(ctx context.Context, atomStr string, cfg *RebuildConfig) (er
 	if err != nil {
 		return fmt.Errorf("rebuild: could not create temporary install directory: %w", err)
 	}
+	destDirLease, err := worklease.Track(destDir)
+	if err != nil {
+		os.RemoveAll(destDir)
+		return fmt.Errorf("track scratch directory: %w", err)
+	}
+	defer destDirLease.Close()
 	defer os.RemoveAll(destDir)
 
 	if srcURI != "" {

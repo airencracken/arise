@@ -82,7 +82,10 @@ type ResolveConfig struct {
 
 	// RemoteBinpkgs holds advertised candidates; acquisition follows planning.
 	RemoteBinpkgs []*binpkg.BinPkgInfo
-	localBinaries func(string) ([]*binpkg.BinPkgInfo, error)
+	// BinaryInventory confines a source-free plan to an already checked snapshot.
+	BinaryInventory   map[string][]*binpkg.BinPkgInfo
+	SignedBinaryHooks bool
+	localBinaries     func(string) ([]*binpkg.BinPkgInfo, error)
 	// WorldSelections is the command's proposed world bookkeeping, bound to approval.
 	WorldSelections []string
 	// InstalledByDomain supplies immutable installed-state views for cross-root
@@ -840,6 +843,9 @@ func ResolveContext(ctx context.Context, g *DepGraph, targets []string, config R
 			directory = "/var/cache/binpkgs"
 		}
 		config.localBinaries = binpkg.NewLocalLookup(ctx, directory)
+		if inventory := config.BinaryInventory; inventory != nil {
+			config.localBinaries = func(cp string) ([]*binpkg.BinPkgInfo, error) { return inventory[cp], ctx.Err() }
+		}
 	}
 	if config.EmptyTree && ctx.Err() == nil {
 		g = g.emptyTree()
@@ -3132,9 +3138,9 @@ func (r *resolver) selectMergeType(node *PkgNode, version *VersionInfo) (mergeSe
 		abi = r.config.PortageConfig.MakeConf["ABI"]
 	}
 	policy := binpkg.CompatibilityPolicy{
-		RequireSupportedLifecycle: true,
-		ExpectedRuntime:           &binpkg.RuntimeDependencies{RDepend: version.Rdepend, PDepend: version.Pdepend, IDepend: version.Idepend},
-		UseFlags:                  r.candidateUseFlags(node, version), IUse: version.IUse,
+		RequireSupportedLifecycle: true, SignedHooks: r.config.SignedBinaryHooks,
+		ExpectedRuntime: &binpkg.RuntimeDependencies{RDepend: version.Rdepend, PDepend: version.Pdepend, IDepend: version.Idepend},
+		UseFlags:        r.candidateUseFlags(node, version), IUse: version.IUse,
 		RespectUse: r.config.BinpkgRespectUse, CHOST: chost, ABI: abi,
 		Repository: version.Repository, Slot: version.Slot, Subslot: version.Subslot,
 	}

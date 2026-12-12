@@ -279,7 +279,10 @@ func writeInstalled(out *bufio.Writer, vdbPath string, withVersions, prefixEqual
 		}
 		packages, readErr := os.ReadDir(filepath.Join(vdbPath, category.Name()))
 		if readErr != nil {
-			continue
+			if os.IsNotExist(readErr) {
+				continue
+			}
+			return readErr
 		}
 		for _, pkg := range packages {
 			if !pkg.IsDir() {
@@ -294,10 +297,10 @@ func writeInstalled(out *bufio.Writer, vdbPath string, withVersions, prefixEqual
 			}
 			_, _ = out.WriteString(cat)
 			_ = out.WriteByte('/')
-			_, _ = out.WriteString(name)
 			if withVersions {
-				_ = out.WriteByte('-')
-				_, _ = out.WriteString(version)
+				_, _ = out.WriteString(pkg.Name())
+			} else {
+				_, _ = out.WriteString(name)
 			}
 			_, _ = out.WriteString(separator)
 		}

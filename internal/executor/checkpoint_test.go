@@ -6,7 +6,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -259,6 +262,7 @@ func TestEmptyResumeCannotFinalizeActiveCheckpoint(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
 func TestCheckpointFollowsFinalBookkeeping(t *testing.T) {
 	for _, mode := range []string{"success", "world-failed", "interrupted", "build-only", "new-alongside-interrupted", "other-cleaner"} {
 		t.Run(mode, func(t *testing.T) {
@@ -313,6 +317,7 @@ func TestCheckpointFollowsFinalBookkeeping(t *testing.T) {
 		})
 	}
 }
+
 func TestCleanerRequiresCompanionPath(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "resume")
 	if err := os.WriteFile(path+".python-cleaner", []byte("companion"), 0600); err != nil {
@@ -336,5 +341,84 @@ func TestCleanerRequiresCompanionPath(t *testing.T) {
 	}
 	if _, err := reserveProgress(path, false, true); err == nil {
 		t.Fatal("accepted an occupied checkpoint")
+	}
+}
+
+// The child dies while a second runner is still in flight. Each new process
+// must use the digest of the checkpoint it actually resumed.
+func TestParallelResumeKilledTwice(t *testing.T) {
+	all := []string{"cat/first-1", "cat/second-1", "cat/third-1"}
+	root := os.Getenv("ARISE_TEST_PARALLEL_ROOT")
+	child := root != ""
+	if !child {
+		root = t.TempDir()
+	}
+	path := filepath.Join(root, "resume")
+	options := resolve.ResumeOptions{Version: 1, Root: root, VDB: root + "/vdb", ConfigRoot: root + "/config", WorldFile: root + "/world", BinpkgDir: root + "/binpkg", Jobs: 2, SpaceReserve: 1}
+	selections := []string{"cat/third"}
+	if !child {
+		for i := 1; i <= 2; i++ {
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestParallelResumeKilledTwice$")
+			cmd.Env = append(os.Environ(), "ARISE_TEST_PARALLEL_ROOT="+root)
+			output, err := cmd.CombinedOutput()
+			cancel()
+			var exit *exec.ExitError
+			if !errors.As(err, &exit) || exit.Sys().(syscall.WaitStatus).Signal() != syscall.SIGKILL || ctx.Err() == context.DeadlineExceeded {
+				t.Fatalf("expected interrupted executor: %v %s", err, output)
+			}
+			pending, world, digest, saved, err := resolve.LoadResumeOptionsSnapshot(path)
+			if err != nil || !slices.Equal(pending, all[i:]) || !slices.Equal(world, selections) || digest == "" || saved == nil || *saved != options {
+				t.Fatalf("after interruption %d: %v %v %+v %v", i, pending, world, saved, err)
+			}
+		}
+	}
+	pending, _, digest, _, err := resolve.LoadResumeOptionsSnapshot(path)
+	if err != nil {
+		if !errors.Is(err, os.ErrNotExist) {
+			t.Fatal(err)
+		}
+		pending = all
+	}
+	if len(pending) == 0 && digest == "" {
+		pending = all
+	}
+	plan := checkpointResult(t, pending[0])
+	for _, cpv := range pending[1:] {
+		plan.Install = append(plan.Install, action(t, cpv))
+	}
+	started := make(chan struct{})
+	var once sync.Once
+	err = Execute(t.Context(), plan, Config{ResumePath: path, Resume: digest != "", ResumeSHA256: digest, ResumeOptions: &options, Jobs: 2, WorldSelections: selections,
+		FinishTransaction: func() error { return os.WriteFile(options.WorldFile, []byte(selections[0]+"\n"), 0600) },
+		Rebuild:           rebuild.RebuildConfig{RootDir: root},
+		Preflight:         func(resolve.PkgAction, *rebuild.RebuildConfig) error { return nil },
+		Runner: func(ctx context.Context, label string, cfg *rebuild.RebuildConfig) error {
+			if !child {
+				return cfg.OnTransactionCommit(nil)
+			}
+			if !strings.Contains(label, pending[0]) {
+				once.Do(func() { close(started) })
+				<-ctx.Done()
+				return ctx.Err()
+			}
+			select {
+			case <-started:
+			case <-time.After(4 * time.Second):
+				return errors.New("second build never started")
+			}
+			if err := cfg.OnTransactionCommit(nil); err != nil {
+				return err
+			}
+			return syscall.Kill(os.Getpid(), syscall.SIGKILL)
+		}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatalf("completed resume left a checkpoint: %v", err)
+	}
+	if world, err := os.ReadFile(options.WorldFile); err != nil || string(world) != "cat/third\n" {
+		t.Fatalf("world after final retry: %q %v", world, err)
 	}
 }

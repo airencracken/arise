@@ -461,7 +461,9 @@ commits through a rollback journal.
 
 @item maintain vdb --check|--fix (--from-vdb @var{dir} | --from-repo @var{dir}) [@var{cpv} ...]
 Repair malformed dependencies and REQUIRED_USE from a trusted same-build VDB
-backup. Alternatively, reconstruct expressions from matching ebuilds and
+backup. With exact installed CPVs, the backup can also supply missing or
+empty dependency fields. Review the replacements before approval.
+Alternatively, reconstruct expressions from matching ebuilds and
 md5-cache entries in a trusted repository snapshot. Rebuild reconstructed
 packages because historical ABI bindings may be missing. Preview with
 @code{--pretend --save-plan} and apply with @code{--approve-plan}.
@@ -504,9 +506,31 @@ repository index or loading a profile. Findings give exit status 1. Old
 phase ABI markers are listed separately. Both storage and VDB diagnostics
 support global @option{--json}.
 
+@item rescue plan [--binary] [@var{atom} ...]
+Preview ordered install actions and validate the resulting dependencies.
+With no atoms, inspect installed runtime damage. Source mode requires an
+index and profile. Suggested intermediate upgrades and policy changes
+are read-only. Binary mode uses local archives without a source repository.
+An unverified plan returns status 1.
+
+@item rescue cache [--fetch] @var{https-url} @var{atom} ...
+Preview a closure from a binhost index. Fetching requires a trusted
+absolute keyring path and signed packages. No packages are installed.
+Global @option{--pretend} suppresses downloads.
+
+@item rescue work [--clean]
+Inspect tracked build space. Explicit cleanup checks ownership, locks,
+mounts, identity and a 24-hour minimum age. Global @option{--pretend}
+suppresses deletion.
+
+@item doctor linkage
+Inspect recorded ELF objects and providers under ROOT without running
+the target loader or executables. Findings give status 1.
+
 @item doctor rescue
 Inspect installed records, the Portage queue and launchers, Python files
-and LLVM targets without executing installed programs. A partial inventory
+and LLVM targets, GCC, Perl, glibc and ELF linkage without executing
+installed programs. A partial inventory
 withholds dependency checks. Findings give status 1. Use global
 @option{--json} for all findings.
 
