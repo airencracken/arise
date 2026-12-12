@@ -199,6 +199,9 @@ func rescueSummary(r rescueReport, detail bool) string {
 			fmt.Fprintf(&out, "  %s\n    %s\n    Try %s\n", reportText(f.Subject), reportText(problem), reportText(f.Next))
 		}
 	}
+	if r.DependenciesChecked && len(groups["portage"]) == 0 && len(groups["deps"])+len(groups["llvm"])+len(groups["elf"])+len(groups["python"])+len(groups["launcher"]) > 0 {
+		out.WriteString("\nPreview repairs with arise rescue plan. No packages will be changed.\n")
+	}
 	if !detail && len(order) < len(r.Findings) {
 		out.WriteString("\nShowing one example per group. Run arise --verbose doctor rescue for all findings.\n")
 	}

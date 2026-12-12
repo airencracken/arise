@@ -26,14 +26,16 @@ type rescueStage struct {
 	Actions []jsonAction `json:"actions"`
 }
 type repairPlan struct {
-	Schema   int           `json:"schema"`
-	Source   string        `json:"source"`
-	Verified bool          `json:"verified"`
-	Attempts int           `json:"attempts"`
-	Problems []string      `json:"problems,omitempty"`
-	Changes  []string      `json:"policy_changes,omitempty"`
-	Stages   []rescueStage `json:"stages"`
-	Limits   []string      `json:"limitations,omitempty"`
+	Schema     int             `json:"schema"`
+	Source     string          `json:"source"`
+	Verified   bool            `json:"verified"`
+	Attempts   int             `json:"attempts"`
+	Problems   []string        `json:"problems,omitempty"`
+	Changes    []string        `json:"policy_changes,omitempty"`
+	Unresolved int             `json:"unresolved_checks,omitempty"`
+	Cleanup    *cleanupPreview `json:"cleanup,omitempty"`
+	Stages     []rescueStage   `json:"stages"`
+	Limits     []string        `json:"limitations,omitempty"`
 }
 
 func runRescue(args []string) int {
@@ -72,15 +74,31 @@ func runRescue(args []string) int {
 }
 
 func printRepairPlan(p repairPlan) {
-	fmt.Printf("Read-only %s repair plan. Verified: %t (%d attempts)\n", p.Source, p.Verified, p.Attempts)
-	for _, problem := range p.Problems {
-		fmt.Println("  ", problem)
+	fmt.Printf("Read-only %s repair plan  |  %d attempts\n", p.Source, p.Attempts)
+	if p.Verified {
+		fmt.Println("Dependency validation passed.")
+	} else {
+		fmt.Println("No verified repair plan.")
+	}
+	if p.Cleanup == nil || *verbose {
+		printRepairProblems(p.Problems)
+	}
+	if p.Cleanup != nil {
+		fmt.Println("\nReview cleanup first. No packages have been changed.")
+		p.Cleanup.print()
+		if p.Verified {
+			fmt.Println("Projected dependency findings after all stages  0")
+		}
+		if !*verbose {
+			fmt.Println("Use --verbose for the original findings and exact cleanup targets.")
+		}
 	}
 	for _, c := range p.Changes {
 		fmt.Println("  Review policy:", c)
 	}
 	for i, s := range p.Stages {
-		fmt.Printf("Stage %d: %s\n", i+1, strings.Join(s.Targets, " "))
+		fmt.Printf("\nRebuild stage %d  |  %d actions\n", i+1, len(s.Actions))
+		fmt.Printf("  Targets  %s\n", strings.Join(s.Targets, " "))
 		for _, a := range s.Actions {
 			fmt.Printf("  %s %s:%s  %s\n", a.Action, a.CPV, a.Slot, a.Reason)
 		}
@@ -109,19 +127,10 @@ func planRepairs(ctx context.Context, args []string) (repairPlan, error) {
 			return p, fmt.Errorf("expected a category-qualified repair target, got %q", target)
 		}
 	}
-	pkgs, issues, err := vdb.ScanWithIssues(ctx, *vdbDir, true)
+	automatic := len(args) == 0 && !binary
+	pkgs, err := checkedRescueInventory(ctx, *vdbDir)
 	if err != nil {
 		return p, err
-	}
-	if len(issues) != 0 {
-		return p, fmt.Errorf("incomplete installed inventory at %s. Run arise doctor vdb", issues[0].Path)
-	}
-	report, err := validateVDBRecords(ctx, *vdbDir, pkgs)
-	if err != nil {
-		return p, err
-	}
-	if len(report.Findings) > 0 {
-		return p, fmt.Errorf("invalid installed metadata at %s. Run arise doctor vdb before planning", report.Findings[0].Path)
 	}
 	findings := planvalidate.InstalledFindings(planadapter.InstalledState(pkgs))
 	repair := map[string]bool{}
@@ -144,10 +153,16 @@ func planRepairs(ctx context.Context, args []string) (repairPlan, error) {
 			return p, err
 		}
 		for _, f := range static.Findings {
+			if f.Area == "unreadable" || f.Area == "linkage" {
+				p.Unresolved++
+			}
 			p.Problems = append(p.Problems, f.Subject+" "+f.Problem)
 			if f.Area != "linkage" && f.Area != "unreadable" {
 				repair[f.Subject] = true
 			}
+		}
+		if p.Unresolved > 0 {
+			p.Limits = append(p.Limits, fmt.Sprintf("%d file or linkage checks need separate review. Use arise --verbose doctor rescue.", p.Unresolved))
 		}
 		if len(static.Findings) > 0 {
 			p.Limits = append(p.Limits, "Recheck files and linkage after rebuilding their owners. Dependency validation cannot prove payload repair.")
@@ -200,9 +215,12 @@ func planRepairs(ctx context.Context, args []string) (repairPlan, error) {
 		return p, err
 	}
 	defer db.Close()
-	nodes, err := graph.LoadInstallNodes(db, *vdbDir, 0)
+	nodes, err := graph.LoadInstallSnapshot(db, pkgs)
 	if err != nil {
 		return p, err
+	}
+	if automatic {
+		return planAutomaticRepairs(ctx, nodes, pkgs, repair, cfg, p)
 	}
 	return solveRepairs(ctx, nodes, args, cfg, p)
 }
@@ -257,4 +275,22 @@ func rescueWork(args []string) error {
 		fmt.Println("No tracked work directories.")
 	}
 	return nil
+}
+
+func checkedRescueInventory(ctx context.Context, path string) ([]vdb.Package, error) {
+	pkgs, issues, err := vdb.ScanWithIssues(ctx, path, true)
+	if err != nil {
+		return nil, err
+	}
+	if len(issues) != 0 {
+		return nil, fmt.Errorf("incomplete installed inventory at %s. Run arise doctor vdb", issues[0].Path)
+	}
+	report, err := validateVDBRecords(ctx, path, pkgs)
+	if err != nil {
+		return nil, err
+	}
+	if len(report.Findings) > 0 {
+		return nil, fmt.Errorf("invalid installed metadata at %s. Run arise doctor vdb before planning", report.Findings[0].Path)
+	}
+	return pkgs, nil
 }

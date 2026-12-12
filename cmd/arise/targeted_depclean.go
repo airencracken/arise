@@ -1,0 +1,199 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/airencracken/arise/internal/planadapter"
+	"github.com/airencracken/arise/internal/planvalidate"
+	"github.com/airencracken/arise/internal/portage"
+	"github.com/airencracken/arise/internal/vdb"
+	"github.com/airencracken/arise/internal/world"
+)
+
+type cleanupItem struct {
+	Atom       string `json:"atom"`
+	CPV        string `json:"cpv"`
+	Slot       string `json:"slot"`
+	Subslot    string `json:"subslot"`
+	Repository string `json:"repository"`
+	Action     string `json:"action"`
+	Reason     string `json:"reason"`
+}
+type cleanupPreview struct {
+	Targets   []string      `json:"targets"`
+	Before    int           `json:"dependency_findings_before"`
+	After     int           `json:"dependency_findings_after"`
+	Results   []cleanupItem `json:"results"`
+	Protected []cleanupItem `json:"protected"`
+}
+
+func cleanupRoots(path string, cfg *portage.Config) ([]string, error) {
+	if cfg == nil || len(cfg.SystemSet) == 0 {
+		return nil, fmt.Errorf("missing profile system set, cannot establish protected packages")
+	}
+	if _, err := os.Stat(path); err != nil {
+		return nil, fmt.Errorf("read world: %w", err)
+	}
+	w, err := world.LoadWorld(path)
+	if err != nil {
+		return nil, err
+	}
+	sets, err := world.LoadWorld(filepath.Join(filepath.Dir(path), "world_sets"))
+	if err != nil {
+		return nil, err
+	}
+	if len(sets.Atoms) > 0 {
+		return nil, fmt.Errorf("cannot establish protected packages for world set %q", sets.Atoms[0])
+	}
+	return w.Atoms, nil
+}
+
+// Older NEEDED.ELF.2 records omit the optional multilib category.
+func linkageKey(abi, name string) string {
+	machine, _, _ := strings.Cut(abi, "/")
+	return machine + " " + name
+}
+
+// Collect recorded reverse consumers in one pass for the entire target set.
+// Conservatively retain duplicate providers, even for private search paths.
+func cleanupELF(ctx context.Context, path string, pkgs []vdb.Package, targets []string) (map[string][]string, error) {
+	db, err := os.OpenRoot(path)
+	if err != nil {
+		return nil, err
+	}
+	defer db.Close()
+	selected := map[string]bool{}
+	for _, id := range targets {
+		selected[id] = true
+	}
+	providers := map[string][]string{}
+	var consumers []linkageRow
+	for _, pkg := range pkgs {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		rows, err := readLinkage(db, pkg.CPV())
+		if err != nil {
+			return nil, err
+		}
+		for _, row := range rows {
+			if selected[row.owner] && row.soname != "" {
+				key := linkageKey(row.abi, row.soname)
+				providers[key] = append(providers[key], row.owner)
+			}
+			if row.needed != "" {
+				consumers = append(consumers, row)
+			}
+		}
+	}
+	users := map[string][]string{}
+	for _, row := range consumers {
+		for name := range strings.SplitSeq(row.needed, ",") {
+			for _, id := range providers[linkageKey(row.abi, strings.TrimSpace(name))] {
+				if id != row.owner {
+					users[id] = append(users[id], row.owner)
+				}
+			}
+		}
+	}
+	for id, list := range users {
+		slices.Sort(list)
+		users[id] = slices.Compact(list)
+	}
+	return users, nil
+}
+
+func previewCleanup(ctx context.Context, pkgs []vdb.Package, g *planvalidate.CleanupGraph, targets []string, cfg *portage.Config, reasons map[string]string) (cleanupPreview, error) {
+	p := cleanupPreview{Targets: []string{}, Results: []cleanupItem{}, Protected: []cleanupItem{}}
+	roots, err := cleanupRoots(*worldFile, cfg)
+	if err != nil {
+		return p, err
+	}
+	elf, err := cleanupELF(ctx, *vdbDir, pkgs, targets)
+	if err != nil {
+		return p, err
+	}
+	result, err := g.Select(targets, roots, cfg.SystemSet, elf)
+	if err != nil {
+		return p, err
+	}
+	p.Before, p.After = result.Before, result.After
+	byID := map[string]vdb.Package{}
+	for _, pkg := range pkgs {
+		byID[pkg.CPV()] = pkg
+	}
+	item := func(id, action, reason string) cleanupItem {
+		pkg := byID[id]
+		return cleanupItem{id + ":" + pkg.Slot, id, pkg.Slot, pkg.Subslot, pkg.Repository, action, reason}
+	}
+	for _, id := range result.Remove {
+		reason := reasons[id]
+		if reason == "" {
+			reason = "not required by retained packages"
+		}
+		p.Targets = append(p.Targets, "="+id)
+		p.Results = append(p.Results, item(id, "uninstall", reason))
+	}
+	for id, why := range result.Kept {
+		p.Protected = append(p.Protected, item(id, "keep", why))
+	}
+	slices.SortFunc(p.Protected, func(a, b cleanupItem) int { return strings.Compare(a.CPV, b.CPV) })
+	return p, nil
+}
+
+func (p cleanupPreview) print() {
+	fmt.Printf("Targeted cleanup preview  |  %d proposed removals  |  %d protected\n", len(p.Results), len(p.Protected))
+	for _, item := range p.Results {
+		fmt.Printf("  Remove  %-48s  %s\n", reportText(item.Atom), reportText(item.Reason))
+	}
+	for _, item := range p.Protected {
+		fmt.Printf("  Keep    %-48s  %s\n", reportText(item.Atom), reportText(item.Reason))
+	}
+	fmt.Printf("Installed dependency findings before %d, after cleanup %d.\n", p.Before, p.After)
+	if *verbose && len(p.Targets) > 0 {
+		fmt.Println("Repeat this preview with exact versions")
+		fmt.Printf("  arise --pretend depclean %s\n", strings.Join(p.Targets, " "))
+	}
+}
+
+func runTargetedDepclean(ctx context.Context, args []string) error {
+	if !*pretend {
+		return fmt.Errorf("targeted cleanup is read-only. Use arise --pretend depclean [atom ...]")
+	}
+	targets, err := resolveUninstallTargets(*vdbDir, args)
+	if err != nil {
+		return err
+	}
+	pkgs, err := checkedRescueInventory(ctx, *vdbDir)
+	if err != nil {
+		return err
+	}
+	cfg, err := portage.LoadEffectiveConfig(*portageConfigRoot)
+	if err != nil {
+		return err
+	}
+	g, err := planvalidate.NewCleanupGraph(planadapter.InstalledState(pkgs), targets)
+	if err != nil {
+		return err
+	}
+	p, err := previewCleanup(ctx, pkgs, g, targets, cfg, nil)
+	if err != nil {
+		return err
+	}
+	if *jsonOutput {
+		return json.NewEncoder(os.Stdout).Encode(struct {
+			Schema  int    `json:"schema"`
+			Command string `json:"command"`
+			Mode    string `json:"mode"`
+			cleanupPreview
+		}{1, "depclean", "preview", p})
+	}
+	p.print()
+	return nil
+}

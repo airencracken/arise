@@ -349,7 +349,12 @@ func main() {
 	case "quickpkg":
 		runQuickPkg(cmdArgs)
 	case "depclean":
-		runDepclean(*dbPath, *repoPath)
+		if len(cmdArgs) == 0 {
+			runDepclean(*dbPath, *repoPath)
+		} else if err := runTargetedDepclean(commandContext, cmdArgs); err != nil {
+			fmt.Fprintf(os.Stderr, "depclean: %v\n", err)
+			os.Exit(1)
+		}
 	case "prune":
 		runPrune(*dbPath, *repoPath)
 	case "search":
@@ -774,7 +779,7 @@ func commandPretendArgs(cmd string, args []string, preview *bool) ([]string, err
 		}
 	}
 	switch cmd {
-	case "index", "env-update", "ldconfig", "depclean", "prune", "revdep-rebuild", "preserved-rebuild":
+	case "index", "env-update", "ldconfig", "prune", "revdep-rebuild", "preserved-rebuild":
 		if len(operands) > 0 {
 			return nil, fmt.Errorf("%s: unexpected argument %q", cmd, operands[0])
 		}

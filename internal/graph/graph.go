@@ -773,16 +773,22 @@ func BuildFromState(db *badger.DB, vdbPath string, workers int) (*DepGraph, erro
 // LoadResolverNodes reads the same package versions and dependency edges as
 // BuildFromState. Only graph query callers need the CPV and reverse-edge indexes.
 func LoadResolverNodes(db *badger.DB, vdbPath string, workers int) (ResolverNodes, error) {
-	return loadNodes(db, vdbPath, workers, true)
+	return loadNodes(db, workers, true, func() ([]vdb.Package, error) { return vdb.ScanResolverState(vdbPath) })
 }
 
 // LoadInstallNodes leaves dependency parsing to the solver, which uses the
 // selected version's metadata. Tree display and legacy ordering need static edges.
 func LoadInstallNodes(db *badger.DB, vdbPath string, workers int) (ResolverNodes, error) {
-	return loadNodes(db, vdbPath, workers, false)
+	return loadNodes(db, workers, false, func() ([]vdb.Package, error) { return vdb.ScanResolverState(vdbPath) })
 }
 
-func loadNodes(db *badger.DB, vdbPath string, workers int, staticEdges bool) (ResolverNodes, error) {
+// LoadInstallSnapshot reuses the validated inventory when the caller already
+// scanned ROOT. Do not mix two different generations of installed metadata.
+func LoadInstallSnapshot(db *badger.DB, pkgs []vdb.Package) (ResolverNodes, error) {
+	return loadNodes(db, 0, false, func() ([]vdb.Package, error) { return pkgs, nil })
+}
+
+func loadNodes(db *badger.DB, workers int, staticEdges bool, scan func() ([]vdb.Package, error)) (ResolverNodes, error) {
 	if workers <= 0 {
 		workers = runtime.GOMAXPROCS(0)
 	}
@@ -822,7 +828,7 @@ func loadNodes(db *badger.DB, vdbPath string, workers int, staticEdges bool) (Re
 		availableCh <- availableResult{packages: selected, err: err}
 	}()
 	go func() {
-		packages, err := vdb.ScanResolverState(vdbPath)
+		packages, err := scan()
 		installedCh <- installedResult{packages: packages, err: err}
 	}()
 

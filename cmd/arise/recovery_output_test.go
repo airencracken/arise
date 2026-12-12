@@ -37,3 +37,17 @@ func TestRepairPreviewPreservesApprovalAndWarning(t *testing.T) {
 		t.Fatal("unexpected mode or detail")
 	}
 }
+func TestRescueSummaryDefersPlanningUntilInventoryReady(t *testing.T) {
+	r := rescueReport{Records: 2, Findings: []rescueFinding{{Area: "deps", Subject: "cat/app-1"}}}
+	if strings.Contains(rescueSummary(r, false), "rescue plan") {
+		t.Fatal("offered plan before dependency checks")
+	}
+	r.DependenciesChecked = true
+	if !strings.Contains(rescueSummary(r, false), "arise rescue plan") {
+		t.Fatal("missing plan preview")
+	}
+	r.Findings = append(r.Findings, rescueFinding{Area: "portage"})
+	if strings.Contains(rescueSummary(r, false), "rescue plan") {
+		t.Fatal("pending Portage work should be inspected first")
+	}
+}
