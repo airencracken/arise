@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -38,7 +39,7 @@ type MergeConfig struct {
 	AllowLiveRoot            bool              // requires the explicit live-root journal entry point
 	AllowLiveReplacement     bool              // exact same-version, lifecycle-free canary only
 	VDBLockHeld              bool              // caller owns the operation-wide VDB lock
-	ReplacedVDBPath          string            // optional old version entry removed in the same transaction
+	ReplacedVDBPath          string            // predecessor, including the same VDB path on reinstall
 	VDBMetadata              map[string]string // validated Portage-readable metadata files
 	BeforeReplacementRemoval func() error
 	AfterReplacementRemoval  func() error
@@ -351,6 +352,14 @@ func validateLiveNewInstallTargets(destDir, rootDir string, configProtect, confi
 func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *journal.Journal) error {
 	mergeTime := time.Now().Unix()
 	vdbDir := cfg.vdbPath()
+	var old *replacementPayload
+	if operation != nil && cfg.ReplacedVDBPath != "" {
+		var err error
+		old, err = readReplacementPayload(cfg)
+		if err != nil {
+			return err
+		}
+	}
 	if operation != nil {
 		vdbExisted := false
 		if _, err := os.Lstat(vdbDir); err == nil {
@@ -748,17 +757,19 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 			return fmt.Errorf("merge: write VDB metadata %s: %w", name, err)
 		}
 	}
-	if operation != nil && cfg.ReplacedVDBPath != "" && filepath.Clean(cfg.ReplacedVDBPath) != filepath.Clean(vdbDir) {
+	if old != nil {
 		if cfg.BeforeReplacementRemoval != nil {
 			if err := cfg.BeforeReplacementRemoval(); err != nil {
 				return fmt.Errorf("merge: replacement pre-removal lifecycle: %w", err)
 			}
 		}
-		if err := removeObsoleteReplacementPayload(operation, destDir, vdbDir, cfg.ReplacedVDBPath, cfg); err != nil {
+		if err := old.removeObsolete(operation, destDir, vdbDir, cfg); err != nil {
 			return err
 		}
-		if err := operation.RemoveTree(cfg.ReplacedVDBPath); err != nil {
-			return fmt.Errorf("merge: remove replaced package database entry: %w", err)
+		if filepath.Clean(cfg.ReplacedVDBPath) != filepath.Clean(vdbDir) {
+			if err := operation.RemoveTree(cfg.ReplacedVDBPath); err != nil {
+				return fmt.Errorf("merge: remove replaced package database entry: %w", err)
+			}
 		}
 		if cfg.AfterReplacementRemoval != nil {
 			if err := cfg.AfterReplacementRemoval(); err != nil {
@@ -956,14 +967,37 @@ func ensureJournaledParent(operation *journal.Journal, root, target string) erro
 	return nil
 }
 
-func removeObsoleteReplacementPayload(operation *journal.Journal, destDir, newVDB, oldVDB string, cfg MergeConfig) error {
+// Keep the predecessor's ownership and SONAME records before a reinstall
+// rewrites the very same VDB directory.
+type replacementPayload struct {
+	entries   []contentsEntry
+	providers map[string]string
+}
+
+func readReplacementPayload(cfg MergeConfig) (*replacementPayload, error) {
+	oldVDB := cfg.ReplacedVDBPath
 	data, err := os.ReadFile(filepath.Join(oldVDB, "CONTENTS"))
 	if err != nil {
-		return fmt.Errorf("merge: read replaced CONTENTS: %w", err)
+		return nil, fmt.Errorf("merge: read replaced CONTENTS: %w", err)
 	}
 	entries, err := parseContents(string(data))
 	if err != nil {
-		return fmt.Errorf("merge: parse replaced CONTENTS: %w", err)
+		return nil, fmt.Errorf("merge: parse replaced CONTENTS: %w", err)
+	}
+	old := &replacementPayload{entries: entries}
+	if cfg.PreserveLibs {
+		old.providers, err = neededProviders(filepath.Join(oldVDB, "NEEDED.ELF.2"))
+		if err != nil {
+			return nil, fmt.Errorf("merge: read replaced providers: %w", err)
+		}
+	}
+	return old, nil
+}
+
+func (old *replacementPayload) removeObsolete(operation *journal.Journal, destDir, newVDB string, cfg MergeConfig) error {
+	entries, oldVDB := old.entries, cfg.ReplacedVDBPath
+	if len(entries) == 0 {
+		return nil
 	}
 	newPaths, err := gatherDestFiles(destDir)
 	if err != nil {
@@ -971,11 +1005,34 @@ func removeObsoleteReplacementPayload(operation *journal.Journal, destDir, newVD
 	}
 	retained := make(map[string]bool, len(newPaths))
 	for _, path := range newPaths {
-		canonical := filepath.Clean(path)
-		if resolved, resolveErr := canonicalLiveOwnershipPath(cfg.RootDir, canonical); resolveErr == nil {
-			canonical = resolved
+		retained[filepath.Clean(path)] = true
+	}
+	// Identical payload layouts are common on rebuilds. Avoid resolving
+	// ancestors and rescanning system ownership when every path is retained.
+	if !slices.ContainsFunc(entries, func(entry contentsEntry) bool {
+		return !retained[filepath.Clean(entry.Path)]
+	}) {
+		return nil
+	}
+
+	// Resolve merged-/usr aliases, but keep the final component. An obsolete
+	// symlink and the still-installed file it points to are separate objects.
+	parents := make(map[string]string)
+	ownershipPath := func(path string) string {
+		dir, name := filepath.Split(path)
+		parent, ok := parents[dir]
+		if !ok {
+			resolved, err := canonicalLiveOwnershipPath(cfg.RootDir, dir)
+			if err != nil {
+				resolved = dir
+			}
+			parent = resolved
+			parents[dir] = parent
 		}
-		retained[canonical] = true
+		return filepath.Join(parent, name)
+	}
+	for _, path := range newPaths {
+		retained[ownershipPath(path)] = true
 	}
 	otherOwners, err := ownershipExcluding(cfg.VdbDir, oldVDB, newVDB)
 	if err != nil {
@@ -983,7 +1040,7 @@ func removeObsoleteReplacementPayload(operation *journal.Journal, destDir, newVD
 	}
 	preservedPaths := make(map[string]bool)
 	if cfg.PreserveLibs {
-		preservedPaths, err = requiredPreservedPaths(cfg.RootDir, cfg.VdbDir, oldVDB, newVDB, entries)
+		preservedPaths, err = requiredPreservedPaths(cfg.RootDir, cfg.VdbDir, oldVDB, newVDB, entries, old.providers)
 		if err != nil {
 			return fmt.Errorf("merge: select preserved libraries: %w", err)
 		}
@@ -996,10 +1053,8 @@ func removeObsoleteReplacementPayload(operation *journal.Journal, destDir, newVD
 		if err != nil {
 			return err
 		}
-		if resolved, resolveErr := canonicalLiveOwnershipPath(cfg.RootDir, canonical); resolveErr == nil {
-			canonical = resolved
-		}
-		if retained[canonical] || otherOwners[canonical] || preservedPaths[canonical] {
+		key := ownershipPath(canonical)
+		if retained[key] || otherOwners[canonical] || otherOwners[key] || preservedPaths[canonical] || preservedPaths[key] {
 			continue
 		}
 		if err := removeRecordedPath(operation, target, entry); err != nil {
@@ -1014,11 +1069,7 @@ func removeObsoleteReplacementPayload(operation *journal.Journal, destDir, newVD
 	return nil
 }
 
-func requiredPreservedPaths(root, vdbRoot, oldVDB, newVDB string, entries []contentsEntry) (map[string]bool, error) {
-	oldProvided, err := neededProviders(filepath.Join(oldVDB, "NEEDED.ELF.2"))
-	if err != nil {
-		return nil, err
-	}
+func requiredPreservedPaths(root, vdbRoot, oldVDB, newVDB string, entries []contentsEntry, oldProvided map[string]string) (map[string]bool, error) {
 	// Installed linkage metadata can be missing or stale (notably for packages
 	// merged by older package managers). Inspect the actual obsolete ELF
 	// objects before deleting them so preserve-libs never depends solely on

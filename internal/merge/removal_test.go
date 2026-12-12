@@ -3,7 +3,7 @@ package merge
 import (
 	"context"
 	"errors"
-	"fmt"
+
 	"os"
 	"path/filepath"
 	"testing"
@@ -11,9 +11,9 @@ import (
 )
 
 func TestRemovalPreservesUserChanges(t *testing.T) {
-	for _, replacement := range []bool{false, true} {
+	for _, action := range []string{"uninstall", "upgrade", "reinstall"} {
 		for _, change := range []string{"unchanged", "content", "mtime", "type", "symlink", "rollback"} {
-			t.Run(fmt.Sprintf("replacement=%t/%s", replacement, change), func(t *testing.T) {
+			t.Run(action+"/"+change, func(t *testing.T) {
 				tmp := t.TempDir()
 				root := filepath.Join(tmp, "root")
 				image := filepath.Join(tmp, "image")
@@ -59,12 +59,14 @@ func TestRemovalPreservesUserChanges(t *testing.T) {
 				}
 				injected := errors.New("injected before commit")
 				fail := func() error { return injected }
-				if replacement {
+				if action != "uninstall" {
 					next := filepath.Join(tmp, "next")
 					if err := makeDestDir(next, map[string]string{"usr/bin/new": "new"}); err != nil {
 						t.Fatal(err)
 					}
-					cfg.Version = "2"
+					if action == "upgrade" {
+						cfg.Version = "2"
+					}
 					cfg.ReplacedVDBPath = filepath.Join(vdb, "cat/pkg-1")
 					if change == "rollback" {
 						cfg.BeforeCommit = fail

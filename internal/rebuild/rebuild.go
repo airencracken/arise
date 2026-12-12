@@ -1258,16 +1258,7 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 			return errors.Join(postinstErr, stateErr, envErr)
 		}
 	}
-	if cfg.Features != nil && cfg.Features.IsEnabled(features.FeatPreserveLibs) {
-		mergeCfg.PreserveLibs = true
-	}
-	if cfg.PortageConfig != nil {
-		mergeCfg.ConfigProtect = strings.Fields(cfg.PortageConfig.MakeConf["CONFIG_PROTECT"])
-		mergeCfg.ConfigProtectMask = strings.Fields(cfg.PortageConfig.MakeConf["CONFIG_PROTECT_MASK"])
-		if features.ParseFeatures(cfg.PortageConfig.MakeConf["FEATURES"]).IsEnabled(features.FeatPreserveLibs) {
-			mergeCfg.PreserveLibs = true
-		}
-	}
+	cfg.applyMergePolicy(&mergeCfg)
 	mergeErr := merge.Merge(ctx, destDir, mergeCfg)
 	committed := mergeErr == nil
 	if !committed {
@@ -1939,6 +1930,19 @@ func preflightBestVersions(rootVDB, brootVDB string) map[string]string {
 		}
 	}
 	return result
+}
+
+func (cfg *RebuildConfig) applyMergePolicy(mergeCfg *merge.MergeConfig) {
+	if cfg.Features != nil && cfg.Features.IsEnabled(features.FeatPreserveLibs) {
+		mergeCfg.PreserveLibs = true
+	}
+	if cfg.PortageConfig != nil {
+		mergeCfg.ConfigProtect = strings.Fields(cfg.PortageConfig.MakeConf["CONFIG_PROTECT"])
+		mergeCfg.ConfigProtectMask = strings.Fields(cfg.PortageConfig.MakeConf["CONFIG_PROTECT_MASK"])
+		if features.ParseFeatures(cfg.PortageConfig.MakeConf["FEATURES"]).IsEnabled(features.FeatPreserveLibs) {
+			mergeCfg.PreserveLibs = true
+		}
+	}
 }
 
 func findInstalledReplacement(vdbDir, category, packageName, newVersion, slot string, allowSameVersion bool) (string, error) {

@@ -366,3 +366,56 @@ func TestBinarySelectionImplicitSubslot(t *testing.T) {
 		t.Error("accepted incompatible subslot")
 	}
 }
+
+func TestBinaryReinstallKeepsNeededLibraryAndDropsObsoleteFiles(t *testing.T) {
+	base := t.TempDir()
+	root := filepath.Join(base, "root")
+	cfg := &RebuildConfig{
+		RootDir: root, VdbDir: filepath.Join(root, "var/db/pkg"),
+		WorkDirBase: filepath.Join(base, "work"), JournalDir: filepath.Join(base, "journal"),
+		PortageConfig: &portage.Config{MakeConf: map[string]string{"FEATURES": "preserve-libs"}},
+	}
+	write := func(path, data string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(data), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	install := func(name string, files []string, needed string) {
+		t.Helper()
+		image := filepath.Join(base, name)
+		for _, file := range files {
+			write(filepath.Join(image, "usr/lib", file), file)
+		}
+		cfg.BinaryPackagePath = filepath.Join(base, name+".gpkg.tar")
+		metadata := map[string][]byte{"CATEGORY": []byte("dev-libs\n"), "PF": []byte("demo-1\n"), "SLOT": []byte("0\n"), "EAPI": []byte("8\n"), "NEEDED.ELF.2": []byte(needed)}
+		if err := binpkg.CreateGPKG(t.Context(), binpkg.GPKGCreateRequest{Path: cfg.BinaryPackagePath, Basename: "demo-1", ImageRoot: image, Metadata: metadata}); err != nil {
+			t.Fatal(err)
+		}
+		if err := InstallBinaryPackage(t.Context(), "=dev-libs/demo-1", cfg); err != nil {
+			t.Fatal(err)
+		}
+	}
+	install("old", []string{"libdemo.so.1", "obsolete"}, "X86_64;/usr/lib/libdemo.so.1;libdemo.so.1;;;x86_64\n")
+	consumer := filepath.Join(cfg.VdbDir, "app-misc/consumer-1")
+	write(filepath.Join(consumer, "CONTENTS"), "")
+	write(filepath.Join(consumer, "NEEDED.ELF.2"), "X86_64;/usr/bin/tool;;;libdemo.so.1;x86_64\n")
+	cfg.AllowLiveReplacement = true
+	install("new", []string{"libdemo.so.2"}, "X86_64;/usr/lib/libdemo.so.2;libdemo.so.2;;;x86_64\n")
+	if _, err := os.Lstat(filepath.Join(root, "usr/lib/obsolete")); !os.IsNotExist(err) {
+		t.Fatalf("obsolete path: %v", err)
+	}
+	contents, err := os.ReadFile(filepath.Join(cfg.VdbDir, "dev-libs/demo-1/CONTENTS"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, lib := range []string{"libdemo.so.1", "libdemo.so.2"} {
+		data, err := os.ReadFile(filepath.Join(root, "usr/lib", lib))
+		if err != nil || string(data) != lib || !strings.Contains(string(contents), "/usr/lib/"+lib+" ") {
+			t.Fatalf("%s: %v, CONTENTS=%s", lib, err, contents)
+		}
+	}
+}

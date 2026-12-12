@@ -287,10 +287,7 @@ func InstallBinaryPackage(ctx context.Context, atomStr string, cfg *RebuildConfi
 		VDBLockHeld:          cfg.VDBLockHeld, VDBMetadata: metadata, Environment: environment,
 		OnStage: cfg.fireStage, OnProgress: cfg.fireProgress,
 	}
-	if cfg.PortageConfig != nil {
-		mergeCfg.ConfigProtect = strings.Fields(cfg.PortageConfig.MakeConf["CONFIG_PROTECT"])
-		mergeCfg.ConfigProtectMask = strings.Fields(cfg.PortageConfig.MakeConf["CONFIG_PROTECT_MASK"])
-	}
+	cfg.applyMergePolicy(&mergeCfg)
 	if cfg.AllowLiveUpgrade || cfg.AllowLiveReplacement {
 		mergeCfg.ReplacedVDBPath, err = findInstalledReplacement(cfg.VdbDir, info.Category, info.Package,
 			info.Version, metadata["SLOT"], cfg.AllowLiveReplacement)

@@ -1099,7 +1099,13 @@ func TestTransactionalMergeRejectsForeignOwnerBeforeMutation(t *testing.T) {
 	}
 }
 
-func TestTransactionalUpgradeRemovesOnlyObsoleteUnsharedPayload(t *testing.T) {
+func TestTransactionalReplacementRemovesOnlyObsoleteUnsharedPayload(t *testing.T) {
+	for _, version := range []string{"1", "2"} {
+		t.Run("to-"+version, func(t *testing.T) { testRemovesOnlyObsoleteUnsharedPayload(t, version) })
+	}
+}
+
+func testRemovesOnlyObsoleteUnsharedPayload(t *testing.T, version string) {
 	tmp := t.TempDir()
 	destDir := filepath.Join(tmp, "dest")
 	rootDir := filepath.Join(tmp, "root")
@@ -1126,6 +1132,15 @@ func TestTransactionalUpgradeRemovesOnlyObsoleteUnsharedPayload(t *testing.T) {
 		t.Fatal(err)
 	}
 	oldContents := formatContentsObj("/usr/bin/obsolete", digest, info.ModTime().Unix()) + "\nobj /usr/bin/shared md5 1\nobj /usr/bin/retained md5 1\ndir /usr/bin\n"
+	alias := filepath.Join(rootDir, "usr/bin/old-alias")
+	if err := os.Symlink("retained", alias); err != nil {
+		t.Fatal(err)
+	}
+	link, err := os.Lstat(alias)
+	if err != nil {
+		t.Fatal(err)
+	}
+	oldContents += fmt.Sprintf("sym /usr/bin/old-alias -> retained %d\n", link.ModTime().Unix())
 	if err := os.WriteFile(filepath.Join(oldEntry, "CONTENTS"), []byte(oldContents), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -1135,12 +1150,15 @@ func TestTransactionalUpgradeRemovesOnlyObsoleteUnsharedPayload(t *testing.T) {
 	if err := makeDestDir(destDir, map[string]string{"usr/bin/retained": "new-retained"}); err != nil {
 		t.Fatal(err)
 	}
-	cfg := MergeConfig{RootDir: rootDir, VdbDir: vdbDir, Category: "cat", Package: "pkg", Version: "2", JournalDir: filepath.Join(tmp, "journals"), ReplacedVDBPath: oldEntry}
+	cfg := MergeConfig{RootDir: rootDir, VdbDir: vdbDir, Category: "cat", Package: "pkg", Version: version, JournalDir: filepath.Join(tmp, "journals"), ReplacedVDBPath: oldEntry}
 	if err := Merge(context.Background(), destDir, cfg); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Lstat(filepath.Join(rootDir, "usr", "bin", "obsolete")); !os.IsNotExist(err) {
 		t.Fatalf("obsolete payload remains: %v", err)
+	}
+	if _, err := os.Lstat(alias); !os.IsNotExist(err) {
+		t.Fatalf("obsolete symlink to retained file remains: %v", err)
 	}
 	for name, want := range map[string]string{"shared": "shared", "retained": "new-retained"} {
 		data, err := os.ReadFile(filepath.Join(rootDir, "usr", "bin", name))
@@ -1233,7 +1251,7 @@ func TestRequiredPreservedPathsInspectsELFWhenProviderMetadataMissing(t *testing
 		t.Fatal(err)
 	}
 	entries := []contentsEntry{{Type: "obj", Path: "/usr/lib/liblegacy-provider.so"}}
-	got, err := requiredPreservedPaths(root, vdb, oldVDB, newVDB, entries)
+	got, err := requiredPreservedPaths(root, vdb, oldVDB, newVDB, entries, make(map[string]string))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1242,7 +1260,13 @@ func TestRequiredPreservedPathsInspectsELFWhenProviderMetadataMissing(t *testing
 	}
 }
 
-func TestTransactionalUpgradePreservesRequiredLibraryAndRegistry(t *testing.T) {
+func TestTransactionalReplacementPreservesRequiredLibraryAndRegistry(t *testing.T) {
+	for _, version := range []string{"1", "2"} {
+		t.Run("to-"+version, func(t *testing.T) { testPreservesRequiredLibraryAndRegistry(t, version) })
+	}
+}
+
+func testPreservesRequiredLibraryAndRegistry(t *testing.T, version string) {
 	tmp := t.TempDir()
 	root, image := filepath.Join(tmp, "root"), filepath.Join(tmp, "image")
 	vdb := filepath.Join(root, "var", "db", "pkg")
@@ -1292,7 +1316,7 @@ func TestTransactionalUpgradePreservesRequiredLibraryAndRegistry(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg := MergeConfig{
-		RootDir: root, VdbDir: vdb, Category: "dev-libs", Package: "provider", Version: "2",
+		RootDir: root, VdbDir: vdb, Category: "dev-libs", Package: "provider", Version: version,
 		JournalDir: filepath.Join(tmp, "journals"), ReplacedVDBPath: oldVDB, PreserveLibs: true,
 		VDBMetadata: map[string]string{"SLOT": "0", "NEEDED.ELF.2": "X86_64;/usr/lib/libarise.so.2.0;libarise.so.2;;;x86_64"},
 	}
@@ -1312,7 +1336,7 @@ func TestTransactionalUpgradePreservesRequiredLibraryAndRegistry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"dev-libs/provider:0", "dev-libs/provider-2", "/usr/lib/libarise.so.1", "/usr/lib/libarise.so.1.0"} {
+	for _, want := range []string{"dev-libs/provider:0", "dev-libs/provider-" + version, "/usr/lib/libarise.so.1", "/usr/lib/libarise.so.1.0"} {
 		if !strings.Contains(string(data), want) {
 			t.Fatalf("preserved registry missing %q: %s", want, data)
 		}
@@ -1336,12 +1360,12 @@ func TestTransactionalUpgradePreservesRequiredLibraryAndRegistry(t *testing.T) {
 	if err := os.WriteFile(registryPath, append(data, '\n'), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Lstat(oldVDB); !os.IsNotExist(err) {
+	if _, err := os.Lstat(oldVDB); version != "1" && !os.IsNotExist(err) {
 		t.Fatalf("old provider VDB retained: %v", err)
 	}
 	// Portage records preserved paths in the current provider's CONTENTS. The
 	// final-consumer cleanup must remove that ownership as well as the files.
-	providerContents := filepath.Join(vdb, "dev-libs", "provider-2", "CONTENTS")
+	providerContents := filepath.Join(vdb, "dev-libs", "provider-"+version, "CONTENTS")
 	currentContents, err := os.ReadFile(providerContents)
 	if err != nil {
 		t.Fatal(err)
@@ -1368,7 +1392,7 @@ func TestTransactionalUpgradePreservesRequiredLibraryAndRegistry(t *testing.T) {
 		t.Fatal(err)
 	}
 	consumerCfg := MergeConfig{
-		RootDir: root, VdbDir: vdb, Category: "app-misc", Package: "consumer", Version: "2",
+		RootDir: root, VdbDir: vdb, Category: "app-misc", Package: "consumer", Version: version,
 		JournalDir: filepath.Join(tmp, "consumer-journals"), ReplacedVDBPath: consumerVDB,
 		PreserveLibs: true, VDBMetadata: map[string]string{
 			"SLOT":         "0",
