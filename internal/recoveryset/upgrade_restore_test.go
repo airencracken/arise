@@ -127,3 +127,33 @@ func TestRestoreReplacementRejectsAmbiguousOrUnreadableSlot(t *testing.T) {
 		t.Fatal("unreadable installed slot accepted")
 	}
 }
+func TestRestorePreservesLocalConfigAcrossRetries(t *testing.T) {
+	base := t.TempDir()
+	root := filepath.Join(base, "root")
+	vdb := createInstalledFixture(t, root, root, "app-misc", "demo", "1", "etc/demo.conf")
+	p := validRequest(base, root, []Package{{VDBEntryPath: vdb}})
+	set, err := Publish(t.Context(), p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	local := filepath.Join(root, "etc/demo.conf")
+	if err := os.WriteFile(local, []byte("local"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	r := RestoreRequest{SetPath: set, RootDir: root, VDBDir: filepath.Join(root, "vdb"), JournalDir: filepath.Join(base, "journals"), CurrentConfiguration: p.ConfigurationFingerprint, CurrentRepository: p.RepositoryFingerprint}
+	for i := 0; i < 2; i++ {
+		if err := Restore(t.Context(), r); err != nil {
+			t.Fatal(err)
+		}
+		if b, err := os.ReadFile(local); err != nil || string(b) != "local" {
+			t.Fatalf("restore %d overwrote local edits: %q %v", i, b, err)
+		}
+		pending, _ := filepath.Glob(filepath.Join(root, "etc/._cfg*_demo.conf"))
+		if len(pending) != 1 || filepath.Base(pending[0]) != "._cfg0000_demo.conf" {
+			t.Fatalf("restore %d pending files: %v", i, pending)
+		}
+		if b, err := os.ReadFile(pending[0]); err != nil || string(b) != "app-misc/demo" {
+			t.Fatalf("missing archived version: %q %v", b, err)
+		}
+	}
+}

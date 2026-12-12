@@ -124,3 +124,28 @@ func BenchmarkBridgeRepair(b *testing.B) {
 		b.ReportMetric(float64(result.BacktrackLevel), "retries/op")
 	}
 }
+func TestMalformedWorldEntryBlocksPartialPlan(t *testing.T) {
+	g, cfg := pinnedWorld(1)
+	cfg.WorldSet.Entries = append(cfg.WorldSet.Entries, "$invalid")
+	result, err := Resolve(g, []string{"@world"}, cfg)
+	if err == nil || !strings.Contains(err.Error(), "arise maintain world --check") || result != nil && (result.Verified || len(result.Install) != 0) {
+		t.Fatalf("unsafe partial plan: %+v, %v", result, err)
+	}
+}
+
+func TestRetainedAlternativeSharedByTwoWorldConsumers(t *testing.T) {
+	g := makeGraph()
+	pkg(g, "dev-libs/shared", "1", "0", "0", false, nil)
+	pkg(g, "dev-libs/shared", "2", "0", "0", true, nil)
+	pkg(g, "app-misc/first", "1", "0", "0", false, nil).Rdepend = "=dev-libs/shared-1"
+	pkg(g, "app-misc/second", "1", "0", "0", true, nil).Rdepend = "=dev-libs/shared-2"
+	pkg(g, "app-misc/client", "1", "0", "0", true, nil).Rdepend = "|| ( app-misc/first app-misc/second )"
+	pkg(g, "app-misc/other", "1", "0", "0", true, nil).Rdepend = "app-misc/second"
+	cfg := DefaultResolveConfig()
+	cfg.Update, cfg.Deep, cfg.CompleteGraph = true, true, true
+	cfg.WorldSet = &WorldSet{Entries: []string{"app-misc/client", "app-misc/other"}}
+	result, err := Resolve(g, []string{"@world"}, cfg)
+	if err != nil || !result.Verified || len(result.Install)+len(result.Uninstall) != 0 {
+		t.Fatalf("unnecessary change: %+v %v", result, err)
+	}
+}

@@ -32,16 +32,17 @@ type RestorePlan struct {
 }
 
 type RestoreRequest struct {
-	SetPath              string
-	RootDir              string
-	VDBDir               string
-	JournalDir           string
-	WorkDir              string
-	CurrentConfiguration binpkg.InputFingerprint
-	CurrentRepository    binpkg.InputFingerprint
-	ApprovedDriftSHA256  string
-	AllowLiveRoot        bool
-	Merge                func(context.Context, string, merge.MergeConfig) error
+	SetPath                          string
+	RootDir                          string
+	VDBDir                           string
+	JournalDir                       string
+	WorkDir                          string
+	CurrentConfiguration             binpkg.InputFingerprint
+	CurrentRepository                binpkg.InputFingerprint
+	ApprovedDriftSHA256              string
+	AllowLiveRoot                    bool
+	ConfigProtect, ConfigProtectMask []string
+	Merge                            func(context.Context, string, merge.MergeConfig) error
 }
 
 func InspectRestore(request RestoreRequest) (*RestorePlan, error) {
@@ -101,6 +102,9 @@ func Restore(ctx context.Context, request RestoreRequest) error {
 	if len(plan.Drift) == 0 && request.ApprovedDriftSHA256 != "" {
 		return fmt.Errorf("recovery set: drift approval was supplied but current inputs match")
 	}
+	if len(request.ConfigProtect) == 0 {
+		request.ConfigProtect = []string{"/etc"}
+	}
 	workDir := request.WorkDir
 	if workDir == "" {
 		workDir = filepath.Join(filepath.Dir(request.SetPath), ".restore-work")
@@ -157,8 +161,10 @@ func Restore(ctx context.Context, request RestoreRequest) error {
 				Category: recoveryManifest.Package.Category, Package: recoveryManifest.Package.Package,
 				Version: recoveryManifest.Package.Version, JournalDir: request.JournalDir,
 				AllowLiveRoot: request.AllowLiveRoot,
-				VDBLockHeld:   true,
-				VDBMetadata:   metadata, Environment: environment,
+				ConfigProtect: request.ConfigProtect, ConfigProtectMask: request.ConfigProtectMask,
+				RestoreUnmodifiedConfig: true,
+				VDBLockHeld:             true,
+				VDBMetadata:             metadata, Environment: environment,
 			}
 			cfg.ReplacedVDBPath, err = restoreReplacement(request.VDBDir, recoveryManifest.Package.Category,
 				recoveryManifest.Package.Package, metadata["SLOT"], targetVDB)

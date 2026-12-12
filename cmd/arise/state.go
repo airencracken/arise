@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"os"
 	"runtime"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/airencracken/arise/internal/ingest"
@@ -83,14 +83,18 @@ func stateRow(mode, cpv, repo string) string {
 }
 
 func printStateRows(mode string, rows []string) int {
-	sort.Slice(rows, func(i, j int) bool {
-		left, _, _ := strings.Cut(rows[i], "::")
-		right, _, _ := strings.Cut(rows[j], "::")
-		if left == right {
-			return rows[i] < rows[j]
-		}
-		return left < right
-	})
+	if strings.HasSuffix(mode, "-cpv") {
+		slices.Sort(rows)
+	} else {
+		slices.SortFunc(rows, func(a, b string) int {
+			left, _, _ := strings.Cut(a, "::")
+			right, _, _ := strings.Cut(b, "::")
+			if left == right {
+				return strings.Compare(a, b)
+			}
+			return strings.Compare(left, right)
+		})
+	}
 	if *jsonOutput {
 		results := make([]packageResult, 0, len(rows))
 		for _, row := range rows {

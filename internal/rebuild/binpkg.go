@@ -41,7 +41,29 @@ func publishBuiltGPKG(ctx context.Context, cfg *RebuildConfig, category, pf, ima
 	}
 	cpv := category + "/" + pf
 	buildID := nextBuildID(index, cpv)
-	buildIDText := strconv.FormatUint(buildID, 10)
+	parsed, err := atom.Parse(cpv)
+	if err != nil || parsed.Version == nil {
+		return "", fmt.Errorf("rebuild: invalid package identity %s", cpv)
+	}
+	// An interrupted publication can leave an archive ahead of the index.
+	// Reserve a fresh name and never replace an unindexed build.
+	var destination, buildIDText string
+	for {
+		if err := ctx.Err(); err != nil {
+			return "", err
+		}
+		if buildID == 0 {
+			return "", fmt.Errorf("rebuild: exhausted build IDs for %s", cpv)
+		}
+		buildIDText = strconv.FormatUint(buildID, 10)
+		destination = filepath.Join(cfg.PackageDir, category, parsed.Package, pf+"-"+buildIDText+".gpkg.tar")
+		if _, err := os.Lstat(destination); os.IsNotExist(err) {
+			break
+		} else if err != nil {
+			return "", err
+		}
+		buildID++
+	}
 	metadata = cloneMetadata(metadata)
 	metadata["BUILD_ID"] = buildIDText
 	encoded := make(map[string][]byte, len(metadata)+1)
@@ -63,11 +85,7 @@ func publishBuiltGPKG(ctx context.Context, cfg *RebuildConfig, category, pf, ima
 		}
 		encoded["environment.bz2"] = compressed.Bytes()
 	}
-	parsed, err := atom.Parse(cpv)
-	if err != nil || parsed.Version == nil {
-		return "", fmt.Errorf("rebuild: invalid package identity %s", cpv)
-	}
-	destination := filepath.Join(cfg.PackageDir, category, parsed.Package, pf+"-"+buildIDText+".gpkg.tar")
+
 	if err := os.MkdirAll(filepath.Dir(destination), 0o755); err != nil {
 		return "", fmt.Errorf("rebuild: create binary package directory: %w", err)
 	}
@@ -81,22 +99,22 @@ func publishBuiltGPKG(ctx context.Context, cfg *RebuildConfig, category, pf, ima
 		return "", err
 	}
 	_ = os.Remove(temporaryPath)
-	published := false
-	defer func() {
-		if !published {
-			_ = os.Remove(temporaryPath)
-		}
-	}()
+	defer os.Remove(temporaryPath)
 	if err := binpkg.CreateGPKG(ctx, binpkg.GPKGCreateRequest{
 		Path: temporaryPath, Basename: pf, ImageRoot: image,
 		Metadata: encoded, ModTime: time.Unix(0, 0).UTC(),
 	}); err != nil {
 		return "", fmt.Errorf("rebuild: create GPKG: %w", err)
 	}
-	if err := os.Rename(temporaryPath, destination); err != nil {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	if err := os.Link(temporaryPath, destination); err != nil {
 		return "", fmt.Errorf("rebuild: publish GPKG: %w", err)
 	}
-	published = true
+	if err := os.Remove(temporaryPath); err != nil {
+		return "", err
+	}
 	directory, err := os.Open(filepath.Dir(destination))
 	if err != nil {
 		return "", fmt.Errorf("rebuild: open binary package directory: %w", err)
@@ -118,7 +136,7 @@ func publishBuiltGPKG(ctx context.Context, cfg *RebuildConfig, category, pf, ima
 		return "", fmt.Errorf("rebuild: index published GPKG: %w", err)
 	}
 	index.Packages = append(index.Packages, entry)
-	if err := binpkg.WritePackagesIndex(indexPath, index, time.Now().UTC()); err != nil {
+	if err := binpkg.WritePackagesIndexContext(ctx, indexPath, index, time.Now().UTC()); err != nil {
 		return "", fmt.Errorf("rebuild: publish Packages index: %w", err)
 	}
 	return destination, nil

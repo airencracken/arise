@@ -340,14 +340,14 @@ func RunBashWorkerWithOptions(ctx context.Context, request Request, options Work
 		}
 		command := exec.CommandContext(ctx, executable, arguments...)
 		command.Dir = workerHostDirectory(request)
-		events, runErr := runWorkerCommandWithEvents(command, request, options.OnEvent)
+		events, runErr := runWorkerCommandWithOptions(ctx, command, request, 2*time.Second, options.OnEvent)
 		return persistWorkerEvents(request, events, runErr, options)
 	case IsolationBubblewrap:
 		command, isolatedRequest, err := isolatedBashCommand(ctx, request, true)
 		if err != nil {
 			return persistWorkerEvents(request, nil, err, options)
 		}
-		events, runErr := runWorkerCommandWithEvents(command, isolatedRequest, options.OnEvent)
+		events, runErr := runWorkerCommandWithOptions(ctx, command, isolatedRequest, 2*time.Second, options.OnEvent)
 		return persistWorkerEvents(request, events, runErr, options)
 	default:
 		return persistWorkerEvents(request, nil, fmt.Errorf("phase isolation: unknown mode %q", options.Isolation), options)
@@ -720,14 +720,14 @@ func runWorkerCommand(command *exec.Cmd, request Request) ([]Event, error) {
 }
 
 func runWorkerCommandWithEvents(command *exec.Cmd, request Request, onEvent func(Event)) ([]Event, error) {
-	return runWorkerCommandWithOptions(command, request, 2*time.Second, onEvent)
+	return runWorkerCommandWithOptions(context.Background(), command, request, 2*time.Second, onEvent)
 }
 
 func runWorkerCommandWithCancelGrace(command *exec.Cmd, request Request, cancelGrace time.Duration) ([]Event, error) {
-	return runWorkerCommandWithOptions(command, request, cancelGrace, nil)
+	return runWorkerCommandWithOptions(context.Background(), command, request, cancelGrace, nil)
 }
 
-func runWorkerCommandWithOptions(command *exec.Cmd, request Request, cancelGrace time.Duration, onEvent func(Event)) ([]Event, error) {
+func runWorkerCommandWithOptions(ctx context.Context, command *exec.Cmd, request Request, cancelGrace time.Duration, onEvent func(Event)) ([]Event, error) {
 	cancelled := configureProcessGroupCancellation(command, cancelGrace)
 	command.Env = []string{
 		"PATH=/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL=C", "___ARISE_ID=" + request.ID,
@@ -912,10 +912,16 @@ func runWorkerCommandWithOptions(command *exec.Cmd, request Request, cancelGrace
 			Protocol: Version, ID: request.ID, Sequence: sequence,
 			Kind: "signal", Stream: "control", Message: "cancellation requested; worker process group terminated",
 		})
-		if runErr == nil {
-			return events, fmt.Errorf("phase worker: cancelled")
+		// Wait reports the signal that killed the child. Preserve the original
+		// cancellation cause so the executor distinguishes it from a build failure.
+		cause := ctx.Err()
+		if cause == nil {
+			cause = context.Canceled
 		}
-		return events, fmt.Errorf("phase worker: cancelled: %w", runErr)
+		if runErr == nil {
+			return events, fmt.Errorf("phase worker: cancelled: %w", cause)
+		}
+		return events, fmt.Errorf("phase worker: cancelled: %v: %w", runErr, cause)
 	}
 	if !decoder.Finished() {
 		if runErr != nil && len(events) == 0 {

@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -199,6 +200,23 @@ func TestMachineNewsPreservesUnreadState(t *testing.T) {
 		rows := machineRows(t, "news", args[0], 0, func() int { runNews(args); return 0 })
 		if len(rows) != 1 || args[0] == "list" && rows[0]["unread"] != true {
 			t.Fatal(rows)
+		}
+	}
+}
+func TestConcurrentInstalledListingKeepsOrder(t *testing.T) {
+	root := t.TempDir()
+	var expected strings.Builder
+	for i := 0; i < 48; i++ {
+		cpv := fmt.Sprintf("category-%02d/demo-1-r1", i)
+		if err := os.MkdirAll(filepath.Join(root, cpv), 0700); err != nil {
+			t.Fatal(err)
+		}
+		expected.WriteString("=" + cpv + "\x00")
+	}
+	for range 3 {
+		out, status := captureInfoOutput(t, func() int { return runInstalled([]string{"-=", "-0"}, "", root) })
+		if out != expected.String() || status != 0 {
+			t.Fatalf("unexpected installed order: %q, %d", out, status)
 		}
 	}
 }

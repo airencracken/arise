@@ -1,6 +1,7 @@
 package rebuild
 
 import (
+	"bytes"
 	"context"
 	"os"
 	"os/exec"
@@ -431,5 +432,42 @@ func TestBinaryReinstallKeepsNeededLibraryAndDropsObsoleteFiles(t *testing.T) {
 		if err != nil || string(data) != lib || !strings.Contains(string(contents), "/usr/lib/"+lib+" ") {
 			t.Fatalf("%s: %v, CONTENTS=%s", lib, err, contents)
 		}
+	}
+}
+
+// A power loss after the archive is synced but before Packages is replaced
+// leaves a valid file whose build ID is absent from the old index.
+func TestPublishBuiltGPKGPreservesUnindexedArchive(t *testing.T) {
+	cfg := &RebuildConfig{PackageDir: t.TempDir()}
+	image := t.TempDir()
+	if err := os.WriteFile(filepath.Join(image, "payload"), []byte("first"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	meta := map[string]string{"CATEGORY": "app-misc", "PF": "demo-1", "SLOT": "0", "EAPI": "8"}
+	build := func() string {
+		path, err := publishBuiltGPKG(t.Context(), cfg, "app-misc", "demo-1", image, meta, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	first := build()
+	prior, err := os.ReadFile(first)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(cfg.PackageDir, "Packages")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(image, "payload"), []byte("second"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	second := build()
+	if data, err := os.ReadFile(first); err != nil || !bytes.Equal(data, prior) || second == first {
+		t.Fatalf("lost previous build %s, published %s, %v", first, second, err)
+	}
+	idx, err := binpkg.ReadPackagesIndex(filepath.Join(cfg.PackageDir, "Packages"))
+	if err != nil || len(idx.Packages) != 1 || idx.Packages[0]["BUILD_ID"] != "2" {
+		t.Fatalf("bad index: %+v %v", idx, err)
 	}
 }

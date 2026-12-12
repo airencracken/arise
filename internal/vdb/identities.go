@@ -1,12 +1,12 @@
 package vdb
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
-	"strings"
 	"sync"
 	"sync/atomic"
 
@@ -153,6 +153,9 @@ func readIdentityField(dir int, name string, st *unix.Stat_t) (string, bool) {
 		}
 		off += n
 	}
-	value := strings.TrimSpace(string(buf))
-	return value, value != ""
+	value := bytes.TrimSpace(buf)
+	if name != "repository" {
+		return "", len(value) != 0
+	}
+	return string(value), len(value) != 0
 }

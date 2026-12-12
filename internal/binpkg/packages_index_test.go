@@ -2,6 +2,9 @@ package binpkg
 
 import (
 	"bytes"
+	"context"
+	"errors"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
@@ -152,5 +155,24 @@ func TestPortageCompactIndexDefaults(t *testing.T) {
 				t.Errorf("accepted %q", extra)
 			}
 		}
+	}
+}
+func TestCancelledPublicationKeepsIndex(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "Packages")
+	idx := &PackagesIndex{Packages: []PackageIndexEntry{{"CPV": "cat/tool-1", "PATH": "cat/tool-1.gpkg.tar"}}}
+	if err := WritePackagesIndex(path, idx, time.Unix(1, 0)); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if err := WritePackagesIndexContext(ctx, path, &PackagesIndex{}, time.Unix(2, 0)); !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
+	}
+	old, err := ReadPackagesIndex(path)
+	if err != nil || len(old.Packages) != 1 || old.Packages[0]["CPV"] != "cat/tool-1" {
+		t.Fatalf("index lost: %v %v", old, err)
+	}
+	if files, err := os.ReadDir(filepath.Dir(path)); err != nil || len(files) != 1 {
+		t.Fatalf("unexpected files %v %v", files, err)
 	}
 }

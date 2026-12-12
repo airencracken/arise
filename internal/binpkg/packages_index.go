@@ -3,6 +3,7 @@ package binpkg
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"crypto/sha512"
 	"encoding/hex"
 	"fmt"
@@ -238,6 +239,15 @@ func writeIndexRecord(output *bytes.Buffer, record map[string]string) {
 }
 
 func WritePackagesIndex(path string, index *PackagesIndex, timestamp time.Time) error {
+	return WritePackagesIndexContext(context.Background(), path, index, timestamp)
+}
+
+// WritePackagesIndexContext commits the new index only if publication is
+// still wanted after flushing the temporary file.
+func WritePackagesIndexContext(ctx context.Context, path string, index *PackagesIndex, timestamp time.Time) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	data, err := index.Encode(timestamp)
 	if err != nil {
 		return err
@@ -269,6 +279,9 @@ func WritePackagesIndex(path string, index *PackagesIndex, timestamp time.Time) 
 		return err
 	}
 	if err := file.Close(); err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
 		return err
 	}
 	if err := os.Rename(temporary, path); err != nil {

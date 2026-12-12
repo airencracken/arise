@@ -5,8 +5,11 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
+	"sync"
+	"sync/atomic"
 
 	"github.com/airencracken/arise/internal/ingest"
 	"github.com/airencracken/arise/internal/installedquery"
@@ -313,18 +316,44 @@ func runInstalledCheck(args []string, vdbPath string) int {
 	return 1
 }
 
-// writeInstalled streams the common unfiltered query directly from the VDB.
-// Avoiding an intermediate record slice matters for this startup-bound command.
+// Read independent categories concurrently on large systems. Filter and
+// write in ReadDir order so a slower category never reorders the output.
 func writeInstalled(out *bufio.Writer, vdbPath string, withVersions, prefixEqual bool, separator string) error {
 	categories, err := os.ReadDir(vdbPath)
 	if err != nil {
 		return err
 	}
-	for _, category := range categories {
+	type listing struct {
+		packages []os.DirEntry
+		err      error
+	}
+	groups := make([]listing, len(categories))
+	var next atomic.Int64
+	var wg sync.WaitGroup
+	scan := func() {
+		for {
+			i := int(next.Add(1) - 1)
+			if i >= len(categories) {
+				return
+			}
+			if categories[i].IsDir() {
+				groups[i].packages, groups[i].err = os.ReadDir(filepath.Join(vdbPath, categories[i].Name()))
+			}
+		}
+	}
+	if len(categories) < 24 {
+		scan()
+	} else {
+		for range min(6, runtime.GOMAXPROCS(0)) {
+			wg.Go(scan)
+		}
+		wg.Wait()
+	}
+	for i, category := range categories {
 		if !category.IsDir() {
 			continue
 		}
-		packages, readErr := os.ReadDir(filepath.Join(vdbPath, category.Name()))
+		packages, readErr := groups[i].packages, groups[i].err
 		if readErr != nil {
 			if os.IsNotExist(readErr) {
 				continue

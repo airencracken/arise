@@ -49,6 +49,7 @@ type MergeConfig struct {
 	AfterCommit              func() error // Portage-compatible lifecycle; failure never rolls back the committed package
 	ConfigProtect            []string
 	ConfigProtectMask        []string
+	RestoreUnmodifiedConfig  bool // recovery can roll back a verified package default
 	PreserveLibs             bool
 	Environment              []byte // normalized package environment snapshot
 	OnStage                  func(stage string)
@@ -451,7 +452,7 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 				if compareErr != nil {
 					return compareErr
 				}
-				if !same {
+				if !same && !old.unmodifiedConfig(cfg, targetPath) {
 					targetPath, err = nextProtectedPath(targetPath)
 					if err != nil {
 						return err
@@ -586,7 +587,23 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 					if compareErr != nil {
 						return compareErr
 					}
-					if !same {
+					if !same && !old.unmodifiedConfig(cfg, targetPath) {
+						if path, err := old.matchPending(cfg.RootDir, targetPath, srcPath); err != nil {
+							return err
+						} else if path != "" {
+							st, err := os.Lstat(path)
+							if err != nil {
+								return err
+							}
+							sum, err := md5File(srcPath)
+							if err != nil {
+								return err
+							}
+							recorded := contentsPathForRoot(cfg.RootDir, path)
+							lines = append(lines, formatContentsObj(recorded, sum, st.ModTime().Unix()))
+							old.reused = append(old.reused, recorded)
+							return nil
+						}
 						targetPath, err = nextProtectedPath(targetPath)
 						if err != nil {
 							return err
@@ -877,6 +894,63 @@ func protectedPath(relative string, protect, mask []string) bool {
 	return matches(protect) && !matches(mask)
 }
 
+// During recovery only, the installed package's recorded digest distinguishes
+// an unchanged default from a configuration edited after the backup.
+func (old *replacementPayload) unmodifiedConfig(cfg MergeConfig, target string) bool {
+	if !cfg.RestoreUnmodifiedConfig || old == nil {
+		return false
+	}
+	recorded := contentsPathForRoot(cfg.RootDir, target)
+	for _, entry := range old.entries {
+		if entry.Type == "obj" && entry.Path == recorded {
+			sum, err := md5File(target)
+			return err == nil && entry.MD5 == sum
+		}
+	}
+	return false
+}
+
+// Only reuse an identical pending update owned by the predecessor. An
+// unrelated package's update must never become ours during a retry.
+func (old *replacementPayload) matchPending(root, target, src string) (string, error) {
+	if old == nil {
+		return "", nil
+	}
+	dir, name := filepath.Split(target)
+	prefix := filepath.Join(dir, "._cfg")
+	suffix := "_" + name
+	for _, entry := range old.entries {
+		if entry.Type != "obj" || !strings.Contains(entry.Path, "/._cfg") {
+			continue
+		}
+		path := filepath.Join(root, entry.Path)
+		if len(path) != len(prefix)+4+len(suffix) || !strings.HasPrefix(path, prefix) || !strings.HasSuffix(path, suffix) {
+			continue
+		}
+		if strings.Trim(path[len(prefix):len(prefix)+4], "0123456789") != "" {
+			continue
+		}
+		st, err := os.Lstat(path)
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			return "", err
+		}
+		if !st.Mode().IsRegular() {
+			continue
+		}
+		same, err := sameRegularFile(src, path)
+		if err != nil {
+			return "", err
+		}
+		if same {
+			return path, nil
+		}
+	}
+	return "", nil
+}
+
 func nextProtectedPath(target string) (string, error) {
 	directory, base := filepath.Dir(target), filepath.Base(target)
 	for index := 0; index <= 9999; index++ {
@@ -971,6 +1045,7 @@ func ensureJournaledParent(operation *journal.Journal, root, target string) erro
 // rewrites the very same VDB directory.
 type replacementPayload struct {
 	entries   []contentsEntry
+	reused    []string
 	providers map[string]string
 }
 
@@ -1003,6 +1078,7 @@ func (old *replacementPayload) removeObsolete(operation *journal.Journal, destDi
 	if err != nil {
 		return err
 	}
+	newPaths = append(newPaths, old.reused...)
 	retained := make(map[string]bool, len(newPaths))
 	for _, path := range newPaths {
 		retained[filepath.Clean(path)] = true

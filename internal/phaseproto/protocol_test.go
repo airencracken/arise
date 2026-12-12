@@ -1930,7 +1930,10 @@ func TestBashWorkerCancellationKillsProcessGroup(t *testing.T) {
 	defer cancel()
 	request := Request{Protocol: Version, ID: "cancel-1", Command: "run_phase", Phase: "src_compile", EAPI: "8", Ebuild: ebuild, Env: map[string]string{"PID_FILE": pidFile}}
 	started := time.Now()
-	events, err := runWorkerCommandWithCancelGrace(exec.CommandContext(ctx, "bash", "--noprofile", "--norc", "-c", bashWorker), request, 100*time.Millisecond)
+	events, err := runWorkerCommandWithOptions(ctx, exec.CommandContext(ctx, "bash", "--noprofile", "--norc", "-c", bashWorker), request, 100*time.Millisecond, nil)
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("lost cancellation cause: %v", err)
+	}
 	if err == nil {
 		t.Fatal("cancelled worker returned success")
 	}

@@ -2,6 +2,7 @@ package recoveryset
 
 import (
 	"bytes"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -9,6 +10,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
+	"strings"
 	"syscall"
 	"time"
 )
@@ -247,6 +249,24 @@ func pruneVerified(directory string, keep int, apply bool) (PruneResult, error) 
 	if err != nil {
 		return PruneResult{}, fmt.Errorf("recovery set: list sets: %w", err)
 	}
+	// Retire whole verified sets before unlinking their members. A crash
+	// during RemoveAll must not leave a partial manifest that prevents all
+	// future object collection. Only resume our reserved tombstones.
+	if apply {
+		// Keep tombstones outside sets/ so an older user-supplied set ID
+		// can never be mistaken for an interrupted prune.
+		storeEntries, err := os.ReadDir(directory)
+		if err != nil {
+			return PruneResult{}, err
+		}
+		for _, entry := range storeEntries {
+			if entry.IsDir() && isPruneTombstone(entry.Name()) {
+				if err := os.RemoveAll(filepath.Join(directory, entry.Name())); err != nil {
+					return PruneResult{}, err
+				}
+			}
+		}
+	}
 	type candidate struct {
 		id      string
 		path    string
@@ -278,7 +298,11 @@ func pruneVerified(directory string, keep int, apply bool) (PruneResult, error) 
 			continue
 		}
 		if apply {
-			if err := os.RemoveAll(item.path); err != nil {
+			retired, err := retireVerifiedSet(item.path)
+			if err != nil {
+				return result, err
+			}
+			if err := os.RemoveAll(retired); err != nil {
 				return result, fmt.Errorf("recovery set: prune verified set %s: %w", item.id, err)
 			}
 		}
@@ -297,6 +321,38 @@ func pruneVerified(directory string, keep int, apply bool) (PruneResult, error) 
 	}
 	result.RemovedObjects = removedObjects
 	return result, nil
+}
+
+const prunePrefix = ".pruned-"
+
+func isPruneTombstone(name string) bool {
+	id, ok := strings.CutPrefix(name, prunePrefix)
+	if !ok || len(id) != 32 {
+		return false
+	}
+	_, err := hex.DecodeString(id)
+	return err == nil
+}
+
+// Called under the store lock after verifying the status and retention policy.
+func retireVerifiedSet(path string) (string, error) {
+	id, err := NewID()
+	if err != nil {
+		return "", err
+	}
+	dir := filepath.Dir(path)
+	store := filepath.Dir(dir)
+	retired := filepath.Join(store, prunePrefix+id)
+	if err := os.Rename(path, retired); err != nil {
+		return "", err
+	}
+	if err := syncDirectory(store); err != nil {
+		return "", err
+	}
+	if err := syncDirectory(dir); err != nil {
+		return "", err
+	}
+	return retired, nil
 }
 
 func pruneUnreferencedObjects(directory, setsDir string, removedSets []string, apply bool) ([]string, error) {

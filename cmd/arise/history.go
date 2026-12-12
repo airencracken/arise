@@ -165,6 +165,12 @@ func historyMatches(event mergehistory.Event, patterns []string) bool {
 		return true
 	}
 	for _, pattern := range patterns {
+		if !strings.ContainsAny(pattern, "*?[\\") {
+			if pattern == event.Package || pattern == event.CPV || pattern == path.Base(event.Package) || pattern == path.Base(event.CPV) {
+				return true
+			}
+			continue
+		}
 		for _, candidate := range []string{event.Package, event.CPV, path.Base(event.Package), path.Base(event.CPV)} {
 			if match, _ := path.Match(pattern, candidate); match {
 				return true

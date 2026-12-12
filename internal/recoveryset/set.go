@@ -211,6 +211,9 @@ func verifyCapturedArtifact(staging, path string, request Request) (Artifact, er
 }
 
 func validateRequest(request Request) error {
+	if strings.HasPrefix(request.SetID, ".") {
+		return fmt.Errorf("recovery set: invalid hidden set ID")
+	}
 	for _, field := range []struct{ name, value string }{
 		{"set ID", request.SetID}, {"operation ID", request.OperationID},
 	} {

@@ -2136,6 +2136,9 @@ func (r *resolver) expandTargets(targets []string) ([]*atom.Atom, error) {
 					r.conflicts = append(r.conflicts, fmt.Sprintf("bad %s entry %q: %v", label, entry, err))
 					continue
 				}
+				if label == "world" {
+					return fmt.Errorf("resolve: could not parse world entry %q: %w. Inspect with arise maintain world --check", entry, err)
+				}
 				return fmt.Errorf("resolve: could not parse %s entry %q: %w", label, entry, err)
 			}
 			atoms = append(atoms, a)

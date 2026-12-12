@@ -285,3 +285,49 @@ func TestRestoringAnOlderSetRequiresAnotherBoot(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+func TestPruneResumesAfterInterruptedRemoval(t *testing.T) {
+	base := t.TempDir()
+	root := filepath.Join(base, "root")
+	vdb := createInstalledFixture(t, base, root, "app-misc", "demo", "1", "usr/bin/demo")
+	req := validRequest(base, root, []Package{{VDBEntryPath: vdb}})
+	old, err := Publish(t.Context(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	markVerifiedForTest(t, old)
+	req.SetID = "set-2"
+	req.OperationID = "op-2"
+	live, err := Publish(t.Context(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tomb, err := retireVerifiedSet(old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(tomb, "status.json")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := PreviewPruneVerified(req.Directory, 0); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(tomb); err != nil {
+		t.Fatalf("preview collected tombstone: %v", err)
+	}
+	for i := 0; i < 2; i++ {
+		result, err := PruneVerified(req.Directory, 0)
+		if err != nil || len(result.RemovedObjects) != 0 {
+			t.Fatalf("shared object lost: %v %v", result, err)
+		}
+		if _, err := os.Stat(tomb); !os.IsNotExist(err) {
+			t.Fatalf("partial set left behind: %v", err)
+		}
+		if _, err := Read(live); err != nil {
+			t.Fatal(err)
+		}
+	}
+	req.SetID = ".pruned-" + strings.Repeat("a", 32)
+	if _, err := Publish(t.Context(), req); err == nil {
+		t.Fatal("accepted reserved ID")
+	}
+}

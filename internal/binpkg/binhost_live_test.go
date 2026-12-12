@@ -57,6 +57,11 @@ func TestExternalBinhost(t *testing.T) {
 				t.Fatalf("%s mismatch: %s", key, info.Path)
 			}
 		}
+		if keyring := os.Getenv("ARISE_TEST_BINHOST_KEYRING"); keyring != "" {
+			if _, err := ReadGPKGWithPolicy(t.Context(), info.Path, SignaturePolicy(true, keyring)); err != nil {
+				t.Fatalf("verify external signature %s: %v", info.Path, err)
+			}
+		}
 		got, err := ReadInfo(info.Path)
 		if err != nil {
 			t.Fatal(err)

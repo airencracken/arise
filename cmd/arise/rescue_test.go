@@ -183,3 +183,27 @@ func TestDamagedToolchainEntryPoints(t *testing.T) {
 		}
 	}
 }
+func TestBinaryOnlyRepairNeedsTransitiveSubslot(t *testing.T) {
+	item := func(name, dep string) *binpkg.BinPkgInfo {
+		return &binpkg.BinPkgInfo{Category: "cat", Package: name, Version: "1", Repository: "gentoo", Slot: "0", EAPI: "8", Path: name + ".gpkg.tar", RuntimeDeps: binpkg.RuntimeDependencies{RDepend: dep}}
+	}
+	app, lib, leaf := item("app", "cat/lib"), item("lib", "cat/leaf:0/2="), item("leaf", "")
+	cfg := resolve.DefaultResolveConfig()
+	cfg.ExplicitReinstall = true
+	for _, abi := range []string{"", "1", "2"} {
+		leaf.Subslot = abi
+		p, err := planBinarySnapshot(t.Context(), nil, []*binpkg.BinPkgInfo{lib, app, leaf}, []string{"cat/app"}, cfg, repairPlan{})
+		if err != nil || p.Verified != (abi == "2") {
+			t.Fatalf("subslot %q: %+v %v", abi, p, err)
+		}
+		if !p.Verified && len(p.Stages) != 0 {
+			t.Fatal("partial closure exposed")
+		}
+		if p.Verified {
+			actions := p.Stages[0].Actions
+			if len(actions) != 3 || actions[0].CPV != "cat/leaf-1" || actions[2].CPV != "cat/app-1" {
+				t.Fatalf("wrong order: %v", actions)
+			}
+		}
+	}
+}

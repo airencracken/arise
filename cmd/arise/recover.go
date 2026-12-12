@@ -103,6 +103,11 @@ func runRecover(args []string) {
 			}
 			return
 		}
+		_, protect, mask, code := configProtectionPolicy()
+		if code != 0 {
+			os.Exit(code)
+		}
+		request.ConfigProtect, request.ConfigProtectMask = protect, mask
 		if err := recoveryset.Restore(commandContext, request); err != nil {
 			fmt.Fprintf(os.Stderr, "recover: restore set: %v\n", err)
 			os.Exit(1)
