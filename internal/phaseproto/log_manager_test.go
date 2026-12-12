@@ -278,3 +278,21 @@ func TestInterruptedPackageLogsPreserveAndClearDurableEvidence(t *testing.T) {
 		t.Fatalf("finalized logs still active: %#v", paths)
 	}
 }
+
+func TestUserprivSetupFailureReachesPackageLog(t *testing.T) {
+	manager, err := NewPackageLog(PackageLogOptions{Root: t.TempDir(), TempDir: t.TempDir(), Category: "cat", PF: "pkg-1", Now: time.Unix(1, 0)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := Request{Protocol: Version, ID: "job-1", Command: "run_phase", Phase: "src_unpack", EAPI: "8", Ebuild: "/cat/pkg/pkg-1.ebuild", WorkDir: filepath.Join(t.TempDir(), "missing")}
+	request.Policy.DropPrivileges = true
+	events, err := RunBashWorkerWithOptions(t.Context(), request, WorkerOptions{DurableLog: manager, FinalizeLog: true})
+	const want = "prepare userpriv workspace"
+	if len(events) != 0 || err == nil || !strings.Contains(err.Error(), want) {
+		t.Fatalf("setup error: %v, events: %v", err, events)
+	}
+	content, readErr := os.ReadFile(manager.Path())
+	if readErr != nil || !strings.Contains(string(content), want) || !strings.Contains(string(content), "terminal-error") {
+		t.Fatalf("log=%q err=%v", content, readErr)
+	}
+}

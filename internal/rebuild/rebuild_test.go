@@ -2377,3 +2377,12 @@ func TestCanceledLoadWaitWithoutThrottleDoesNotAdmitWork(t *testing.T) {
 		t.Fatalf("canceled unthrottled work admitted: %v", err)
 	}
 }
+
+func TestPhaseSetupFailureReportsCauseWithoutWorkerEvents(t *testing.T) {
+	cause := errors.New("phase isolation: prepare userpriv workspace: lchown /work: invalid argument")
+	failure := phaseExecutionError("cat/pkg-1", "src_unpack", nil, "/build.log", cause)
+	got := failure.UserDiagnostic()
+	if len(got.Details) != 1 || got.Details[0] != cause.Error() || got.LogFile != "/build.log" || !errors.Is(failure, cause) {
+		t.Fatalf("lost cause of worker setup failure: %+v", got)
+	}
+}

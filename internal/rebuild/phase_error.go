@@ -10,6 +10,11 @@ import (
 
 func phaseExecutionError(pkg, phase string, events []phaseproto.Event, logFile string, err error) *PhaseError {
 	failure := &PhaseError{Package: pkg, Phase: phase, LogFile: logFile, Err: err}
+	// Setup can fail before a worker emits anything. Let UserDiagnostic
+	// show the underlying error instead of inventing a silent phase exit.
+	if len(events) == 0 && err != nil {
+		return failure
+	}
 	// eerror is explicit package-author guidance. Retain it even when the
 	// compiler output fills the excerpt or the guidance contains no keyword.
 	explicit := make(map[string]bool)

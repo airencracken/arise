@@ -279,12 +279,12 @@ func RunBashWorkerWithOptions(ctx context.Context, request Request, options Work
 	}
 	prepared, err := prepareVerifiedDistfiles(request)
 	if err != nil {
-		return nil, err
+		return persistWorkerEvents(request, nil, err, options)
 	}
 	request = prepared
 	if request.Policy.DropPrivileges {
 		if err := prepareUserprivWorkspace(request); err != nil {
-			return nil, fmt.Errorf("phase isolation: prepare userpriv workspace: %w", err)
+			return persistWorkerEvents(request, nil, fmt.Errorf("phase isolation: prepare userpriv workspace: %w", err), options)
 		}
 	}
 	if request.Policy.Configured {
@@ -300,7 +300,7 @@ func RunBashWorkerWithOptions(ctx context.Context, request Request, options Work
 		if !request.Policy.Configured || request.Policy.Sandbox {
 			sandbox, err := exec.LookPath("sandbox")
 			if err != nil {
-				return nil, fmt.Errorf("phase isolation: Portage sandbox is required: %w", err)
+				return persistWorkerEvents(request, nil, fmt.Errorf("phase isolation: Portage sandbox is required: %w", err), options)
 			}
 			executable = sandbox
 			arguments = append([]string{"/bin/bash"}, arguments...)
@@ -310,7 +310,7 @@ func RunBashWorkerWithOptions(ctx context.Context, request Request, options Work
 		if request.Policy.DropPrivileges {
 			runuser, lookupErr := exec.LookPath("runuser")
 			if lookupErr != nil {
-				return nil, fmt.Errorf("phase isolation: userpriv requires runuser: %w", lookupErr)
+				return persistWorkerEvents(request, nil, fmt.Errorf("phase isolation: userpriv requires runuser: %w", lookupErr), options)
 			}
 			executable, arguments = credentialCommand(runuser, "portage", executable, arguments)
 		}
@@ -345,12 +345,12 @@ func RunBashWorkerWithOptions(ctx context.Context, request Request, options Work
 	case IsolationBubblewrap:
 		command, isolatedRequest, err := isolatedBashCommand(ctx, request, true)
 		if err != nil {
-			return nil, err
+			return persistWorkerEvents(request, nil, err, options)
 		}
 		events, runErr := runWorkerCommandWithEvents(command, isolatedRequest, options.OnEvent)
 		return persistWorkerEvents(request, events, runErr, options)
 	default:
-		return nil, fmt.Errorf("phase isolation: unknown mode %q", options.Isolation)
+		return persistWorkerEvents(request, nil, fmt.Errorf("phase isolation: unknown mode %q", options.Isolation), options)
 	}
 }
 
