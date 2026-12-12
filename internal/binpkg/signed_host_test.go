@@ -6,39 +6,17 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/airencracken/arise/internal/testgpg"
 )
 
 // Real detached trust roots, a clear-signed Manifest and an HTTP Packages
 // index. Never use a developer's keyring or require a public binhost.
 func TestSignedBinhostRotationAndCancelledPeer(t *testing.T) {
-	for _, tool := range []string{"gpg", "gpgv", "gpgconf"} {
-		if _, err := exec.LookPath(tool); err != nil {
-			t.Skip(tool + " unavailable")
-		}
-	}
-	home, err := os.MkdirTemp("", "gpg-")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		_ = exec.Command("gpgconf", "--homedir", home, "--kill", "gpg-agent").Run()
-		os.RemoveAll(home)
-	})
-	gpg := func(input []byte, args ...string) []byte {
-		cmd := exec.CommandContext(t.Context(), "gpg", append([]string{"--homedir", home, "--batch", "--no-options", "--pinentry-mode", "loopback", "--passphrase", ""}, args...)...)
-		cmd.Stdin = bytes.NewReader(input)
-		var stderr bytes.Buffer
-		cmd.Stderr = &stderr
-		out, err := cmd.Output()
-		if err != nil {
-			t.Fatalf("gpg: %s %v", stderr.String(), err)
-		}
-		return out
-	}
+	gpg := testgpg.New(t)
 	host, cache := t.TempDir(), t.TempDir()
 	keyring := filepath.Join(t.TempDir(), "trusted.gpg")
 	path := filepath.Join(host, "demo-1.gpkg.tar")

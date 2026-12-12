@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"testing"
 
@@ -13,34 +12,12 @@ import (
 	"github.com/airencracken/arise/internal/merge"
 	"github.com/airencracken/arise/internal/phaseproto"
 	"github.com/airencracken/arise/internal/portage"
+	"github.com/airencracken/arise/internal/testgpg"
 	"github.com/dsnet/compress/bzip2"
 )
 
 func TestSignedBinaryHooks(t *testing.T) {
-	for _, tool := range []string{"gpg", "gpgv", "gpgconf"} {
-		if _, err := exec.LookPath(tool); err != nil {
-			t.Skip(tool + " unavailable")
-		}
-	}
-	home, err := os.MkdirTemp("", "gpg-")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		_ = exec.Command("gpgconf", "--homedir", home, "--kill", "gpg-agent").Run()
-		os.RemoveAll(home)
-	})
-	gpg := func(input []byte, args ...string) []byte {
-		cmd := exec.CommandContext(t.Context(), "gpg", append([]string{"--homedir", home, "--batch", "--no-options", "--pinentry-mode", "loopback", "--passphrase", ""}, args...)...)
-		cmd.Stdin = bytes.NewReader(input)
-		var stderr bytes.Buffer
-		cmd.Stderr = &stderr
-		out, err := cmd.Output()
-		if err != nil {
-			t.Fatalf("gpg: %s %v", stderr.String(), err)
-		}
-		return out
-	}
+	gpg := testgpg.New(t)
 	name := "fixture@example.invalid"
 	gpg(nil, "--quick-generate-key", name, "ed25519", "sign", "1d")
 	keyring := filepath.Join(t.TempDir(), "trusted.gpg")
