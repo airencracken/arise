@@ -1,0 +1,36 @@
+<section class="wrap hero">
+	<div>
+		<a href="release-$version.html" class="version"><b>v$version</b> Release notes <span aria-hidden="true">↗</span></a>
+		<h1>A faster way to<br>manage <em>Gentoo.</em></h1>
+		<p>Arise is an experimental package manager for Gentoo Linux. Search packages, plan upgrades and recover broken systems with one static Go binary.</p>
+		<div class="start">
+			<a class="button" href="install.html">Install Arise <span aria-hidden="true">→</span></a>
+			<a class="button secondary" href="rescue.html">
+				<svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m5 5 4 4m6 6 4 4m0-14-4 4m-6 6-4 4"/></svg>
+				Recovery guide
+			</a>
+		</div>
+	</div>
+	<img class="range" src="assets/range.svg" alt="" width="620" height="435">
+</section>
+<section class="comparison">
+	<div class="wrap">
+		<div class="heading">
+			<h2>Arise vs. emerge</h2>
+			<a href="benchmarks.html">View benchmarks <span aria-hidden="true">→</span></a>
+		</div>
+		<div class="charts">$charts</div>
+		<p class="note">Median times on one Gentoo workstation for a matching search and two equivalent pretend plans. Build and install time excluded.</p>
+	</div>
+</section>
+<section class="wrap recovery">
+	<div>
+		<h2>Interrupted upgrade?</h2>
+		<p>Check the installed database, unresolved dependencies and recovery journal before you make changes. These read-only checks also work on a mounted system without a repository index.</p>
+		<a href="rescue.html">Troubleshoot an upgrade <span aria-hidden="true">→</span></a>
+	</div>
+	<pre><code>arise doctor vdb
+arise doctor deps
+arise recover status
+</code></pre>
+</section>

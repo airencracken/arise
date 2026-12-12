@@ -104,3 +104,29 @@ command substitutions, or sourced scripts.
 Arise reads `/etc/portage` as shared Gentoo policy, while Arise-specific
 settings belong under `/etc/arise`. See
 [`configuration-layout.md`](configuration-layout.md) for path ownership.
+
+## Project website
+
+[GitHub Pages](https://airencracken.github.io/arise/) publishes the site
+after a successful build on master. Pull requests run the build and checks
+without deploying. To preview with Python 3.13 and Node.js, run these
+commands from the repository root in a virtual environment.
+
+```sh
+python -m pip install -r site/requirements.txt
+python site/build.py
+python site/test_site.py
+node --check site/assets/site.js
+python -m http.server --bind 127.0.0.1 --directory site/_site 8000
+```
+
+The build replaces the generated `site/_site` directory. Edit the README
+for installation steps and benchmark data, the guides in `docs/` for
+recovery and compatibility, and `docs/releases/` for release history.
+The command reference reads `cmd/arise/help.go` and the
+[tool equivalents](tool-equivalents.md) tables. Keep all URLs relative
+to the project directory. The build runs separately from the Go package
+and adds no dependencies to Arise.
+
+The site serves Inter Latin from `@fontsource-variable/inter` 5.3.1
+under the [SIL Open Font License](../site/assets/Inter-LICENSE.txt).

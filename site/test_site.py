@@ -1,0 +1,85 @@
+"""Contract checks for the generated project site, run after build.py."""
+import unittest
+from html.parser import HTMLParser
+from urllib.parse import urlsplit
+
+from build import OUT, REPO, VERSION, render
+
+
+class Page(HTMLParser):
+	def __init__(self, path):
+		super().__init__()
+		self.ids = []
+		self.links = []
+		self.headings = 0
+		self.html = path.read_text()
+		self.feed(self.html)
+		self.close()
+
+	def handle_starttag(self, tag, attrs):
+		if tag == "h1":
+			self.headings += 1
+		for key, value in attrs:
+			if key == "id":
+				self.ids.append(value)
+			if key in ("href", "src"):
+				self.links.append(value)
+
+
+class SiteTests(unittest.TestCase):
+	@classmethod
+	def setUpClass(cls):
+		cls.pages = {p.name: Page(p) for p in OUT.glob("*.html")}
+
+	def test_links_and_fragments_under_project_prefix(self):
+		self.assertIn("index.html", self.pages)
+		for name, page in self.pages.items():
+			with self.subTest(page=name):
+				self.assertEqual(page.headings, 1)
+				self.assertEqual(len(set(page.ids)), len(page.ids))
+				for href in page.links:
+					url = urlsplit(href)
+					if url.scheme:
+						self.assertIn(url.scheme, ("https", "http", "mailto"))
+						continue
+					self.assertFalse(href.startswith(("/", "..")), href)
+					target = "index.html" if url.path == "./" else url.path or name
+					self.assertTrue((OUT / target).is_file(), href)
+					if url.fragment:
+						self.assertIn(url.fragment, self.pages[target].ids, href)
+
+	def test_release_history(self):
+		newest = f"release-{VERSION}.html"
+		self.assertIn(newest, self.pages["index.html"].links)
+		self.assertIn(f"{REPO}/releases/tag/v{VERSION}", self.pages[newest].links)
+		self.assertIn(newest, self.pages["releases.html"].links)
+		for name in self.pages:
+			if name.startswith("release-"):
+				self.assertIn(name, self.pages["releases.html"].links)
+
+	def test_reference(self):
+		page = self.pages["commands.html"]
+		self.assertIn("python-cleaner", page.ids)
+		self.assertIn("doctor", page.ids)
+		self.assertIn("qfile", page.html)
+		self.assertIn("arise installed --owner PATH...", page.html)
+		self.assertIn("genlop", page.html)
+		self.assertIn("&lt;atom|set&gt;", page.html)
+
+	def test_recovery_and_benchmarks(self):
+		self.assertIn("arise doctor llvm", self.pages["rescue.html"].html)
+		self.assertIn("#check-llvm-and-clang-targets", self.pages["rescue.html"].links)
+		self.assertIn("0.0.64", self.pages["rescue.html"].html)
+		self.assertIn("Equivalent pretend plans", self.pages["benchmarks.html"].html)
+		self.assertEqual(self.pages["index.html"].html.count('class="bar"'), 6)
+
+	def test_document_markup_and_links(self):
+		html = render("docs/history.md", '<script>alert(1)</script>\n\n[Guide](rescue.md#verify-a-recovery-set)')
+		self.assertNotIn("<script>", html)
+		self.assertIn('href="rescue.html#verify-a-recovery-set"', html)
+		with self.assertRaises(ValueError):
+			render("README.md", "[missing](docs/absent-file.md)")
+
+
+if __name__ == "__main__":
+	unittest.main()

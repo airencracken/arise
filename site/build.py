@@ -1,0 +1,186 @@
+"""Build static GitHub Pages content using only the checked-in project docs."""
+import json
+import posixpath
+import re
+import shutil
+from html import escape
+from pathlib import Path
+from string import Template
+
+from markdown_it import MarkdownIt
+
+SITE = Path(__file__).resolve().parent
+ROOT = SITE.parent
+OUT = SITE / "_site"
+REPO = "https://github.com/airencracken/arise"
+VERSION = re.search(r"^PROJECT_VERSION := ([\d.]+)$", (ROOT / "Makefile").read_text(), re.M)[1]
+README = (ROOT / "README.md").read_text()
+GUIDES = {
+	"install": ("Installation", "README.md"),
+	"rescue": ("Recovery guide", "docs/rescue.md"),
+	"tools": ("Tool equivalents", "docs/tool-equivalents.md"),
+	"config": ("Configuration", "docs/configuration-layout.md"),
+	"profile": ("Profiles", "docs/profile-inspection.md"),
+	"history": ("Package history", "docs/history.md"),
+	"compatibility": ("Compatibility", "docs/compatibility/PORTAGE_COMPATIBILITY_MATRIX.md"),
+	"bugs": ("Bug reports", "docs/bug-report.md"),
+}
+NAV = {"install": "Docs", "commands": "Commands", "benchmarks": "Benchmarks", "releases": "Releases"}
+ARTICLES = {**GUIDES, "releases": ("Releases", "docs/releases/README.md")}
+for path in (ROOT / "docs/releases").glob("[0-9]*.md"):
+	ARTICLES["release-" + path.stem] = ("Arise " + path.stem, path.relative_to(ROOT).as_posix())
+ROUTES = {path: name + ".html" for name, (_, path) in ARTICLES.items()}
+
+
+def section(start, end):
+	return ("\n" + README).split("\n" + start + "\n", 1)[1].split("\n" + end + "\n", 1)[0]
+
+
+def link(source, href):
+	if href.startswith(("https://", "http://", "mailto:", "#")):
+		return href
+	name, sep, fragment = href.partition("#")
+	path = posixpath.normpath(posixpath.join(posixpath.dirname(source), name))
+	if path == "README.md" and fragment and fragment not in ("install", "use"):
+		return REPO + "/blob/master/" + path + sep + fragment
+	if path in ROUTES:
+		return ROUTES[path] + sep + fragment
+	if not (ROOT / path).resolve().is_relative_to(ROOT) or not (ROOT / path).exists():
+		raise ValueError(f"Unresolved link in {source}: {href}")
+	kind = "tree" if (ROOT / path).is_dir() else "blob"
+	return f"{REPO}/{kind}/master/{path}{sep}{fragment}"
+
+
+def render(source, text, contents=False):
+	md = MarkdownIt("commonmark", {"html": False}).enable("table")
+	tokens = md.parse(text)
+	sections = {}
+	for i, token in enumerate(tokens):
+		if token.type == "heading_open":
+			title = tokens[i + 1].content.lower().replace(" ", "-")
+			anchor = re.sub(r"[^\w-]", "", title)
+			token.attrSet("id", anchor)
+			if token.tag == "h2":
+				sections["#" + anchor] = tokens[i + 1].content
+		for child in token.children or []:
+			if child.type == "link_open":
+				child.attrSet("href", link(source, child.attrGet("href")))
+	html = md.renderer.render(tokens, md.options, {})
+	if contents and sections:
+		jumps = "".join(f'<a href="{key}">{escape(label)}</a>' for key, label in sections.items())
+		nav = f'<nav class="jumps" aria-label="On this page">{jumps}</nav>'
+		html = html.replace("<h2 ", nav + "<h2 ", 1)
+	return html.replace("<table>", '<div class="table" tabindex="0"><table>').replace("</table>", "</table></div>")
+
+
+def chart(label, row, indices):
+	line = next(line for line in README.splitlines() if line.startswith("| " + row + " |"))
+	cells = [s.strip() for s in line.strip("|").split("|")]
+	values = [cells[i].removeprefix("emerge ") for i in indices]
+	times = [float(value.split()[0].replace(",", "")) for value in values]
+	if values[0].split()[1:] != values[1].split()[1:] or not 0 < times[0] < times[1]:
+		raise ValueError(f"Recheck the benchmark units or comparison for {row}")
+	bars = ""
+	for name, time, value in zip(("Arise", "emerge"), times, values):
+		bars += f'<div class="bar"><span>{name}</span><i style="width:{time/times[1]:.3%}"></i><b>{escape(value)}</b></div>'
+	return f'<div><h3>{label}</h3><strong>{times[1]/times[0]:.2f}×</strong> faster{bars}</div>'
+
+
+def home():
+	charts = [
+		chart("Firefox search", "Firefox names, 7 packages", (2, 3)),
+		chart("World update", "Workstation control, 132 actions", (1, 2)),
+		chart("20 backend choices", "Twenty backend choices, 41 actions", (1, 2)),
+	]
+	return Template((SITE / "home.html").read_text()).substitute(version=VERSION, charts="".join(charts))
+
+
+def commands():
+	help_go = (ROOT / "cmd/arise/help.go").read_text()
+	entries = {}
+	for name, fields in re.findall(r'^\s*"([\w-]+)":\s*\{(.+)\},$', help_go, re.M):
+		entries[name] = json.loads("[" + fields + "]")
+	order = help_go.split("var commandOrder = []string{", 1)[1].split("}", 1)[0]
+	if not entries or set(entries) != set(re.findall(r'"([\w-]+)"', order)):
+		raise ValueError("Could not read every command in cmd/arise/help.go")
+	examples = {}
+	for line in (ROOT / GUIDES["tools"][1]).read_text().splitlines():
+		if not line.startswith("| ") or "| `arise " not in line:
+			continue
+		task, usage = line.strip("| ").split(" | ", 1)
+		for name in re.findall(r"\barise ([\w-]+)", usage):
+			if name in entries:
+				examples.setdefault(name, []).append((task.replace("`", ""), usage.replace("`", "").replace(r"\|", "|")))
+	items = []
+	for name, (usage, summary) in sorted(entries.items()):
+		rows = "".join(f'<dt>{escape(task)}</dt><dd><code>{escape(cmd)}</code></dd>' for task, cmd in examples.get(name, []))
+		items.append(f'''<details id="{name}">
+			<summary><b>{name}</b><span>{escape(summary)}</span></summary>
+			<pre><code>{escape(usage)}</code></pre>
+			{f"<dl>{rows}</dl>" if rows else ""}
+			<a href="#{name}">Link to {name}</a>
+		</details>''')
+	return f'''<div class="wrap reference">
+		<h1>Command reference</h1>
+		<p>Browse all {len(entries)} commands from <code>arise help</code>. Brackets show optional arguments. Replace placeholders before running a command.</p>
+		<div id="filter" hidden>
+			<label for="command-filter">Filter by command, option or Gentoo tool</label>
+			<input id="command-filter" type="search" placeholder="Try doctor, --owner or genlop" autocomplete="off">
+			<p role="status"></p>
+		</div>
+		{"".join(items)}
+	</div>'''
+
+
+def links(items, selected):
+	return "".join('<a href="' + key + '.html"' + (' aria-current="page"' if key == selected else '') +
+		'>' + escape(title) + '</a>' for key, title in items.items())
+
+
+def article(name, source):
+	text = (ROOT / source).read_text()
+	if name == "install":
+		text = "# Install Arise\n" + section("# Arise", "## Correctness and performance")
+		text = re.sub(r"\n\[Project site\].*?\n\n", "\n", text, flags=re.S)
+	elif name == "benchmarks":
+		text = "# Benchmarks\n" + section("## Correctness and performance", "### Diagnosing an interrupted upgrade").replace("\n### ", "\n## ")
+	elif name == "releases":
+		earlier = [key[8:] for key in ARTICLES if key.startswith("release-") and f"({key[8:]}.md)" not in text]
+		if earlier:
+			text += "\n## Earlier releases\n\n" + "\n".join(
+				f"- [{v}]({v}.md)" for v in sorted(earlier, key=lambda v: list(map(int, v.split("."))), reverse=True))
+	body = render(source, text, name in {"rescue", "compatibility", "benchmarks", "tools"})
+	if name.startswith("release-"):
+		body = '<a href="releases.html">← All releases</a>' + body
+	if name == "release-" + VERSION:
+		body += f'<p><a href="{REPO}/releases/tag/v{VERSION}">Download Arise {VERSION} on GitHub ↗</a></p>'
+	side = ""
+	if name in GUIDES:
+		side = '<nav class="guides" aria-label="Documentation">' + links({k: v[0] for k, v in GUIDES.items()}, name) + '</nav>'
+	return f'<div class="wrap docs">{side}<article>{body}<a class="source" href="{REPO}/blob/master/{source}">View source on GitHub ↗</a></article></div>'
+
+
+def build():
+	if OUT.exists():
+		shutil.rmtree(OUT)
+	shutil.copytree(SITE / "assets", OUT / "assets")
+	template = Template((SITE / "layout.html").read_text())
+	pages = {
+		"index": ("Arise — Package management for Gentoo Linux", home()),
+		"commands": ("Command reference", commands()),
+		"benchmarks": ("Benchmarks", article("benchmarks", "README.md")),
+	}
+	for name, (title, source) in ARTICLES.items():
+		pages[name] = title, article(name, source)
+	for name, (title, content) in pages.items():
+		nav = "install" if name in GUIDES else "releases" if name.startswith("release-") else name
+		description = "Experimental Gentoo package manager for fast searches, dependency planning and system recovery."
+		page = template.substitute(title=escape(title if name == "index" else title + " · Arise"),
+			description=description if name == "index" else escape(title) + " · Arise documentation for Gentoo Linux.",
+			navigation=links(NAV, nav), repo=REPO, content=content)
+		(OUT / (name + ".html")).write_text(page)
+	print(f"Built {len(pages)} pages in {OUT}")
+
+
+if __name__ == "__main__":
+	build()

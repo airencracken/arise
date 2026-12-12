@@ -50,3 +50,6 @@ dist/
 
 # Linked worktrees kept inside the primary checkout.
 /.worktrees/
+
+/site/_site/
+/site/__pycache__/

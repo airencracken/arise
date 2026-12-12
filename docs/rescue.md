@@ -1,9 +1,8 @@
 # Installed metadata, Python rescue and binary packages
 
-This guide describes master after 0.0.64. Keep a copy of the
+Use Arise 0.0.65 or later for recovery previews. Keep a copy of the
 installed database, configuration, resume files and journals before repair.
-On 0.0.64 a recovery preview can apply changes. Use the fixed build for
-recovery previews.
+**On 0.0.64 a recovery preview can apply changes.**
 
 ## Find the first failing layer
 

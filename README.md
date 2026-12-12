@@ -9,6 +9,10 @@ Releases are testing-keyworded for `~amd64`. Keep Portage installed for referenc
 and recovery. See the [compatibility matrix](docs/compatibility/PORTAGE_COMPATIBILITY_MATRIX.md)
 for supported and incomplete workflows.
 
+[Project site](https://airencracken.github.io/arise/) ·
+[Command reference](https://airencracken.github.io/arise/commands.html) ·
+[Recovery guide](docs/rescue.md) · [Benchmarks](https://airencracken.github.io/arise/benchmarks.html)
+
 ## Install
 
 Add the [overlay](https://github.com/airencracken/arise-overlay):
