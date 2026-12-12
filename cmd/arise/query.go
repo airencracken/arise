@@ -24,6 +24,9 @@ func runQuery(cmdArgs []string, dbPath string) int {
 			fmt.Fprintf(os.Stderr, "query --ebuild: %v\n", err)
 			return 1
 		}
+		if *jsonOutput {
+			return emitResults("query", "ebuild", []resultFields{{"path": path}}, 0)
+		}
 		fmt.Println(path)
 		return 0
 	}
@@ -51,6 +54,13 @@ func runQuery(cmdArgs []string, dbPath string) int {
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "query --expand-virtual: %v\n", err)
 			return 2
+		}
+		if *jsonOutput {
+			var rows []packageResult
+			for _, provider := range providers {
+				rows = append(rows, packageResult{Atom: provider})
+			}
+			return emitResults("query", "expand-virtual", rows, 0)
 		}
 		for _, provider := range providers {
 			fmt.Println(provider)
@@ -95,6 +105,17 @@ func runQuery(cmdArgs []string, dbPath string) int {
 		fmt.Fprintf(os.Stderr, "query: %v\n", err)
 		return 1
 	}
+	if *jsonOutput {
+		if allVersions {
+			return queryVersionsJSON("versions", records, matchStatus(len(records) > 0))
+		}
+		var rows []resultFields
+		if len(records) > 0 {
+			m := records[len(records)-1]
+			rows = append(rows, resultFields{"cpv": m.CPV(), "repository": m.Repository, "description": m.DESCRIPTION, "homepage": m.HOMEPAGE, "license": m.LICENSE})
+		}
+		return emitResults("query", "package", rows, matchStatus(len(rows) > 0))
+	}
 	if len(records) == 0 {
 		if !allVersions {
 			fmt.Printf("package %s not found\n", cmdArgs[0])
@@ -131,22 +152,7 @@ func runBestVisibleQuery(atoms []string, dbPath string) int {
 		return 2
 	}
 	if queryType == "installed" {
-		found := false
-		for _, query := range atoms {
-			best, err := installedquery.Best(*vdbDir, query, nil)
-			if err != nil {
-				fmt.Fprintf(os.Stderr, "query --best-visible: %v\n", err)
-				return 2
-			}
-			if best != "" {
-				fmt.Println(best)
-				found = true
-			}
-		}
-		if !found {
-			return 1
-		}
-		return 0
+		return printBestMatches("query", "best-visible", atoms, func(query string) (string, error) { return installedquery.Best(*vdbDir, query, nil) })
 	}
 	if queryType == "binary" {
 		index, err := binpkg.ReadPackagesIndex(filepath.Join(*binpkgDir, "Packages"))
@@ -159,22 +165,10 @@ func runBestVisibleQuery(atoms []string, dbPath string) int {
 			fmt.Fprintf(os.Stderr, "query --best-visible: loading portage config: %v\n", err)
 			return 1
 		}
-		found := false
-		for _, query := range atoms {
+		return printBestMatches("query", "best-visible", atoms, func(query string) (string, error) {
 			entry, err := repositoryquery.BestBinary(index, cfg, query)
-			if err != nil {
-				fmt.Fprintf(os.Stderr, "query --best-visible: %v\n", err)
-				return 2
-			}
-			if entry != nil {
-				fmt.Println(entry["CPV"])
-				found = true
-			}
-		}
-		if !found {
-			return 1
-		}
-		return 0
+			return entry["CPV"], err
+		})
 	}
 	if queryType != "ebuild" {
 		fmt.Fprintf(os.Stderr, "query --best-visible: unknown type %q; expected ebuild, binary, or installed\n", queryType)
@@ -191,22 +185,21 @@ func runBestVisibleQuery(atoms []string, dbPath string) int {
 		fmt.Fprintf(os.Stderr, "query --best-visible: loading portage config: %v\n", err)
 		return 1
 	}
-	found := false
-	for _, query := range atoms {
+	return printBestMatches("query", "best-visible", atoms, func(query string) (string, error) {
 		best, err := repositoryquery.BestVisible(db, cfg, query)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "query --best-visible: %v\n", err)
-			return 2
+		if best == nil {
+			return "", err
 		}
-		if best != nil {
-			fmt.Println(best.CPV())
-			found = true
-		}
+		return best.CPV(), err
+	})
+}
+
+func queryVersionsJSON(mode string, records []*metadata.PackageMetadata, status int) int {
+	rows := make([]packageResult, 0, len(records))
+	for _, m := range records {
+		rows = append(rows, packageResult{CPV: m.CPV(), Repository: m.Repository})
 	}
-	if !found {
-		return 1
-	}
-	return 0
+	return emitResults("query", mode, rows, status)
 }
 
 func runAllBestVisibleQuery(dbPath string) int {
@@ -225,6 +218,9 @@ func runAllBestVisibleQuery(dbPath string) int {
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "query --all-best-visible: %v\n", err)
 		return 1
+	}
+	if *jsonOutput {
+		return queryVersionsJSON("all-best-visible", records, 0)
 	}
 	for _, record := range records {
 		fmt.Println(record.CPV())
@@ -298,17 +294,21 @@ func runMetadataQuery(args []string, dbPath string) int {
 		return 2
 	}
 	if record == nil {
+		if *jsonOutput {
+			return emitResults("query", "metadata", []namedResult{}, 1)
+		}
 		return 1
 	}
+	var values []string
 	for _, key := range keys {
 		value, ok := repositoryMetadataValue(record, key)
 		if !ok {
 			fmt.Fprintf(os.Stderr, "query --metadata: unsupported key %q\n", key)
 			return 2
 		}
-		fmt.Println(value)
+		values = append(values, value)
 	}
-	return 0
+	return printMetadata(keys, values)
 }
 
 func runInstalledMetadataQuery(keys []string, query string) int {
@@ -318,6 +318,9 @@ func runInstalledMetadataQuery(keys []string, query string) int {
 		return 2
 	}
 	if best == "" {
+		if *jsonOutput {
+			return emitResults("query", "metadata", []namedResult{}, 1)
+		}
 		return 1
 	}
 	parsed, err := atom.Parse(best)
@@ -325,6 +328,7 @@ func runInstalledMetadataQuery(keys []string, query string) int {
 		return 1
 	}
 	directory := filepath.Join(*vdbDir, parsed.Category, parsed.Package+"-"+parsed.Version.Raw)
+	var values []string
 	for _, key := range keys {
 		key = strings.ToUpper(key)
 		if !repositoryMetadataKeySupported(key) {
@@ -339,9 +343,9 @@ func runInstalledMetadataQuery(keys []string, query string) int {
 			fmt.Fprintf(os.Stderr, "query --metadata: read %s: %v\n", key, err)
 			return 1
 		}
-		fmt.Println(strings.TrimSpace(string(value)))
+		values = append(values, strings.TrimSpace(string(value)))
 	}
-	return 0
+	return printMetadata(keys, values)
 }
 
 func runBinaryMetadataQuery(keys []string, query string) int {
@@ -361,6 +365,9 @@ func runBinaryMetadataQuery(keys []string, query string) int {
 		return 2
 	}
 	if entry == nil {
+		if *jsonOutput {
+			return emitResults("query", "metadata", []namedResult{}, 1)
+		}
 		return 1
 	}
 	values := make([]string, 0, len(keys))
@@ -381,6 +388,17 @@ func runBinaryMetadataQuery(keys []string, query string) int {
 			}
 		}
 		values = append(values, entry[key])
+	}
+	return printMetadata(keys, values)
+}
+
+func printMetadata(keys, values []string) int {
+	if *jsonOutput {
+		rows := make([]namedResult, len(keys))
+		for i, key := range keys {
+			rows[i] = namedResult{key, values[i]}
+		}
+		return emitResults("query", "metadata", rows, 0)
 	}
 	fmt.Println(strings.Join(values, "\n"))
 	return 0

@@ -59,6 +59,16 @@ Repository path (default: \fI/var/db/repos/gentoo\fR).
 .TP
 \fB\-\-repo-url\fR \fIurl\fR
 Remote repository URL for sync operations.
+.TP
+\fB\-\-json\fR
+Emit machine-readable results on standard output.
+Place this flag before the command.
+New query reports contain schema, command, mode and a results array.
+Existing plans and reports retain their own formats.
+A missing match or a diagnostic finding can return JSON and exit 1.
+Use \fB\-\-pretend\fR for package plans and configuration previews.
+For example, \fBarise \-\-json \-\-pretend dispatch-conf\fR lists
+pending files without opening a viewer or printing file contents.
 
 .SS Package Flags
 These flags apply to \fBinstall\fR, \fBupdate\fR, and \fBdepclean\fR.
@@ -813,6 +823,10 @@ archives; and configuration-update hooks. Optional path arguments restrict
 the scan to specific protected directories or files. Honors
 \fBCONFIG_PROTECT\fR, \fBCONFIG_PROTECT_MASK\fR, \fBEROOT\fR,
 \fBROOT\fR, and \fI/etc/dispatch-conf.conf\fR.
+Provides a usable replacement workflow. It includes safe three-way premerge,
+confined atomic archives, mixed-file diffs, and interruption-aware processing.
+Session recovery and broader command-level differential parity remain
+under development.
 Press \fBa\fR to stage new key=value options while keeping local values,
 \fBp\fR to pick individual options or \fBv\fR to use Vimdiff.
 Set \fBarise\-merge\-editor\fR in the configuration file or override

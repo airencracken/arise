@@ -56,19 +56,26 @@ func archiveSlot(path string, slot int) string {
 	return path + "." + strconv.Itoa(slot)
 }
 
-// History lists newest first, without reading or printing configuration values.
-func History(opts Options, name string) error {
+// SavedVersion describes an archive slot without exposing file contents.
+type SavedVersion struct {
+	Slot       int       `json:"slot"`
+	Path       string    `json:"path"`
+	Modified   time.Time `json:"modified"`
+	Bytes      int64     `json:"bytes"`
+	ManualOnly bool      `json:"manual_only"`
+}
+
+// Versions lists local backups newest first. Ignore vendor merge inputs.
+func Versions(opts Options, name string) ([]SavedVersion, error) {
 	opts = normalize(opts)
 	_, base, err := historyPaths(opts, name)
 	if errors.Is(err, os.ErrNotExist) {
-		fmt.Fprintln(opts.Output, "No saved versions found.")
-		return nil
+		return nil, nil
 	}
 	if err != nil {
-		return err
+		return nil, err
 	}
-	fmt.Fprintf(opts.Output, "Saved local versions of %q (0 is newest)\n", name)
-	count := 0
+	versions := make([]SavedVersion, 0, 10)
 	for slot := 0; slot <= 9; slot++ {
 		path := archiveSlot(base, slot)
 		st, err := os.Lstat(path)
@@ -76,41 +83,74 @@ func History(opts Options, name string) error {
 			continue
 		}
 		if err != nil {
-			return err
+			return nil, err
 		}
+		versions = append(versions, SavedVersion{slot, path, st.ModTime(), st.Size(), !st.Mode().IsRegular()})
+	}
+	return versions, nil
+}
+
+// History lists newest first, without reading or printing configuration values.
+func History(opts Options, name string) error {
+	opts = normalize(opts)
+	versions, err := Versions(opts, name)
+	if err != nil {
+		return err
+	}
+	if versions != nil {
+		fmt.Fprintf(opts.Output, "Saved local versions of %q (0 is newest)\n", name)
+	}
+	for _, v := range versions {
 		kind := ""
-		if !st.Mode().IsRegular() {
+		if v.ManualOnly {
 			kind = "  (manual recovery only)"
 		}
-		fmt.Fprintf(opts.Output, "  %d  %s  %d bytes  %q%s\n", slot, st.ModTime().Format(time.RFC3339), st.Size(), path, kind)
-		count++
+		fmt.Fprintf(opts.Output, "  %d  %s  %d bytes  %q%s\n", v.Slot, v.Modified.Format(time.RFC3339), v.Bytes, v.Path, kind)
 	}
-	if count == 0 {
+	if len(versions) == 0 {
 		fmt.Fprintln(opts.Output, "No saved versions found.")
 	}
 	return nil
+}
+
+type restoreInputs struct {
+	current, base, source string
+	local, saved          string
+}
+
+func loadRestore(opts Options, name string, slot int) (r restoreInputs, err error) {
+	if slot < 0 || slot > 9 {
+		return r, errors.New("expected a version number from 0 to 9")
+	}
+	r.current, r.base, err = historyPaths(opts, name)
+	if err != nil {
+		return r, err
+	}
+	r.source = archiveSlot(r.base, slot)
+	r.local, err = reviewText(r.current)
+	if err != nil {
+		return r, err
+	}
+	r.saved, err = reviewText(r.source)
+	return r, err
+}
+
+// RestoreChanged validates both files without running a viewer or hooks.
+func RestoreChanged(opts Options, name string, slot int) (bool, error) {
+	r, err := loadRestore(normalize(opts), name, slot)
+	return err == nil && r.local != r.saved, err
 }
 
 // Restore displays the selected content before requesting confirmation.
 // Keep the live file's permissions, and archive it before atomic replacement.
 func Restore(ctx context.Context, opts Options, name string, slot int, preview bool) (resultErr error) {
 	opts = normalize(opts)
-	if slot < 0 || slot > 9 {
-		return errors.New("expected a version number from 0 to 9")
-	}
-	current, base, err := historyPaths(opts, name)
+	r, err := loadRestore(opts, name, slot)
 	if err != nil {
 		return err
 	}
-	source := archiveSlot(base, slot)
-	local, err := reviewText(current)
-	if err != nil {
-		return err
-	}
-	saved, err := reviewText(source)
-	if err != nil {
-		return err
-	}
+	current, base, source := r.current, r.base, r.source
+	local, saved := r.local, r.saved
 	if local == saved {
 		fmt.Fprintln(opts.Output, "The selected version already matches the current file.")
 		return nil

@@ -93,6 +93,9 @@ func runBugReport(args []string) int {
 			return 1
 		}
 	}
+	if *jsonOutput {
+		return emitResults("bug-report", "written", []resultFields{{"directory": *output, "archive": *archive, "uploaded": false}}, 0)
+	}
 	fmt.Printf("Bug report written to %s for review. Nothing was uploaded.\n", *output)
 	return 0
 }

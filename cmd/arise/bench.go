@@ -19,7 +19,7 @@ func runBench() {
 	fs := flag.NewFlagSet("bench", flag.ExitOnError)
 	compare := fs.Bool("compare", false, "Run emerge comparison benchmarks (requires emerge on PATH)")
 	quick := fs.Bool("quick", false, "Fewer iterations for quick check")
-	jsonOut := fs.Bool("json", false, "Output as JSON")
+	jsonOut := fs.Bool("json", *jsonOutput, "Output as JSON")
 	benchName := fs.String("bench", "", "Run specific benchmark by name")
 
 	fs.Parse(flag.Args()[1:])

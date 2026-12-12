@@ -113,6 +113,16 @@ func TestBinaryMetadataInspectsSelectedBuildAtomically(t *testing.T) {
 	if got, code := run("CPV,BUILD_ID,repository,USE,CHOST,PATH,SIZE"); code != 0 || got != "cat/lib-1\n8\ngentoo\nssl\nx86_64-pc-linux-gnu\ncat/lib-1.gpkg.tar\n123\n" {
 		t.Errorf("unexpected binary metadata %q, code %d", got, code)
 	}
+	previous := *jsonOutput
+	defer func() { *jsonOutput = previous }()
+	*jsonOutput = true
+	rows := machineRows(t, "query", "metadata", 0, func() int {
+		return runMetadataQuery([]string{"--metadata=CPV,BUILD_ID", "--type=binary", "cat/lib[ssl]"}, "")
+	})
+	if len(rows) != 2 || rows[1]["name"] != "BUILD_ID" || rows[1]["value"] != "8" {
+		t.Fatal(rows)
+	}
+	*jsonOutput = false
 	if got, code := run("SLOT,BAD_KEY"); code != 2 || got != "" {
 		t.Errorf("partial metadata %q, code %d", got, code)
 	}

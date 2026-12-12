@@ -34,9 +34,16 @@ func runMaintainMerges(args []string) int {
 		fmt.Fprintln(os.Stderr, "maintain merges: require exactly one of --check, --fix, or --purge")
 		return 2
 	}
+	if *jsonOutput && !check && !*pretend {
+		fmt.Fprintln(os.Stderr, "maintain merges: --json requires --check or --pretend")
+		return 2
+	}
 	tracking := failedMergesPath()
 	if purge {
 		if *pretend {
+			if *jsonOutput {
+				return emitResults("maintain", "merges-purge", []resultFields{{"path": tracking, "preview": true}}, 0)
+			}
 			fmt.Fprintf(os.Stdout, "Would purge failed-merge recovery tracking: %s\n", tracking)
 			return 0
 		}
@@ -57,6 +64,12 @@ func runMaintainMerges(args []string) int {
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "maintain merges: %v\n", err)
 		return 1
+	}
+	if *jsonOutput {
+		if check {
+			return emitResults("maintain", "merges", report.Failed, matchStatus(len(report.Failed) == 0))
+		}
+		return emitResults("maintain", "merges-fix", report.Failed, 0)
 	}
 	if check {
 		printFailedMerges(report)

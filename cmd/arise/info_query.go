@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 
@@ -16,6 +17,9 @@ import (
 
 func runInfoQuery(args []string) int {
 	if len(args) == 0 {
+		if *jsonOutput {
+			return infoSystemJSON()
+		}
 		runInfo()
 		return 0
 	}
@@ -50,6 +54,25 @@ func runInfoQuery(args []string) int {
 	}
 }
 
+func infoSystemJSON() int {
+	cfg, code := loadInfoConfig()
+	if code != 0 {
+		return code
+	}
+	profile, _ := os.Readlink(filepath.Join(*portageConfigRoot, "make.profile"))
+	row := resultFields{
+		"version": version, "go_version": runtime.Version(), "os": runtime.GOOS, "arch": runtime.GOARCH,
+		"profile": profile, "profile_stack": nonNilRows(cfg.ProfileParents), "repository": *repoPath,
+		"settings": resultFields{"CFLAGS": cfg.CFLAGS, "CXXFLAGS": cfg.CXXFLAGS, "MAKEOPTS": cfg.MAKEOPTS, "CHOST": cfg.MakeConf["CHOST"], "ACCEPT_KEYWORDS": nonNilRows(cfg.ACCEPT_KEYWORDS), "FEATURES": nonNilRows(cfg.FEATURES), "USE": nonNilRows(cfg.USE)},
+	}
+	st, err := os.Stat(*repoPath)
+	row["repository_present"] = err == nil
+	if err == nil {
+		row["repository_modified"] = st.ModTime()
+	}
+	return emitResults("info", "system", []resultFields{row}, 0)
+}
+
 func runInfoColors(args []string) int {
 	if len(args) != 0 {
 		fmt.Fprintln(os.Stderr, "info --colors: does not accept arguments")
@@ -61,6 +84,13 @@ func runInfoColors(args []string) int {
 		names = append(names, name)
 	}
 	sort.Strings(names)
+	if *jsonOutput {
+		var rows []namedResult
+		for _, name := range names {
+			rows = append(rows, namedResult{name, palette[name]})
+		}
+		return emitResults("info", "colors", rows, 0)
+	}
 	for _, name := range names {
 		fmt.Printf("%s=%q\n", name, palette[name])
 	}
@@ -85,6 +115,7 @@ func runInfoIsProtected(paths []string) int {
 	if code != 0 {
 		return code
 	}
+	var rows []resultFields
 	found := false
 	for _, path := range paths {
 		protected, err := configprotect.Protected(root, path, protect, mask)
@@ -92,15 +123,17 @@ func runInfoIsProtected(paths []string) int {
 			fmt.Fprintf(os.Stderr, "info --is-protected: %v\n", err)
 			return 2
 		}
-		if protected {
+		if *jsonOutput {
+			rows = append(rows, resultFields{"path": path, "protected": protected})
+		} else if protected {
 			fmt.Println(path)
-			found = true
 		}
+		found = found || protected
 	}
-	if !found {
-		return 1
+	if *jsonOutput {
+		return emitResults("info", "is-protected", rows, matchStatus(found))
 	}
-	return 0
+	return matchStatus(found)
 }
 
 func runInfoFilterProtected(args []string) int {
@@ -112,6 +145,7 @@ func runInfoFilterProtected(args []string) int {
 	if code != 0 {
 		return code
 	}
+	var rows []resultFields
 	scanner := bufio.NewScanner(os.Stdin)
 	for scanner.Scan() {
 		path := scanner.Text()
@@ -121,12 +155,19 @@ func runInfoFilterProtected(args []string) int {
 			return 2
 		}
 		if protected {
-			fmt.Println(path)
+			if *jsonOutput {
+				rows = append(rows, resultFields{"path": path})
+			} else {
+				fmt.Println(path)
+			}
 		}
 	}
 	if err := scanner.Err(); err != nil {
 		fmt.Fprintf(os.Stderr, "info --filter-protected: %v\n", err)
 		return 1
+	}
+	if *jsonOutput {
+		return emitResults("info", "filter-protected", rows, 0)
 	}
 	return 0
 }
@@ -169,6 +210,7 @@ func runInfoValues(names []string) int {
 	values["ROOT"] = commandEnv("ROOT", "/")
 	values["EROOT"] = commandEnv("ROOT", "/")
 	values["VDB_PATH"] = *vdbDir
+	var rows []namedResult
 	found := false
 	for _, pattern := range names {
 		if strings.HasSuffix(pattern, "*") {
@@ -181,13 +223,19 @@ func runInfoValues(names []string) int {
 			}
 			sort.Strings(matches)
 			for _, name := range matches {
-				fmt.Printf("%s=%s\n", name, values[name])
+				if *jsonOutput {
+					rows = append(rows, namedResult{name, values[name]})
+				} else {
+					fmt.Printf("%s=%s\n", name, values[name])
+				}
 				found = true
 			}
 			continue
 		}
 		if value, ok := values[pattern]; ok {
-			if len(names) == 1 {
+			if *jsonOutput {
+				rows = append(rows, namedResult{pattern, value})
+			} else if len(names) == 1 {
 				fmt.Println(value)
 			} else {
 				fmt.Printf("%s=%s\n", pattern, value)
@@ -195,10 +243,10 @@ func runInfoValues(names []string) int {
 			found = true
 		}
 	}
-	if !found {
-		return 1
+	if *jsonOutput {
+		return emitResults("info", "value", rows, matchStatus(found))
 	}
-	return 0
+	return matchStatus(found)
 }
 
 func runInfoRepositories(args []string) int {
@@ -209,6 +257,13 @@ func runInfoRepositories(args []string) int {
 	entries, code := loadInfoRepositories()
 	if code != 0 {
 		return code
+	}
+	if *jsonOutput {
+		var rows []resultFields
+		for _, entry := range entries {
+			rows = append(rows, resultFields{"name": entry.Name})
+		}
+		return emitResults("info", "repositories", rows, 0)
 	}
 	for _, entry := range entries {
 		fmt.Println(entry.Name)
@@ -237,13 +292,21 @@ func runInfoRepoPaths(names []string) int {
 	if code != 0 {
 		return code
 	}
+	var rows []resultFields
 	for _, name := range names {
 		entry, ok := repositories[name]
 		if !ok {
 			fmt.Fprintf(os.Stderr, "info --repo-path: unknown repository %q\n", name)
 			return 1
 		}
-		fmt.Println(entry.Location)
+		if *jsonOutput {
+			rows = append(rows, resultFields{"name": name, "path": entry.Location})
+		} else {
+			fmt.Println(entry.Location)
+		}
+	}
+	if *jsonOutput {
+		return emitResults("info", "repo-path", rows, 0)
 	}
 	return 0
 }
@@ -256,6 +319,13 @@ func runInfoRepositoryConfig(args []string) int {
 	entries, code := loadInfoRepositories()
 	if code != 0 {
 		return code
+	}
+	if *jsonOutput {
+		var rows []resultFields
+		for _, entry := range entries {
+			rows = append(rows, resultFields{"name": entry.Name, "location": entry.Location, "sync_type": entry.SyncType, "sync_uri": entry.SyncURI, "masters": nonNilRows(entry.Masters)})
+		}
+		return emitResults("info", "repository-config", rows, 0)
 	}
 	for _, entry := range entries {
 		fmt.Printf("[%s]\nlocation = %s\n", entry.Name, entry.Location)
@@ -281,13 +351,21 @@ func runInfoMasters(names []string) int {
 	if code != 0 {
 		return code
 	}
+	var rows []resultFields
 	for _, name := range names {
 		entry, ok := repositories[name]
 		if !ok {
 			fmt.Fprintf(os.Stderr, "info --masters: unknown repository %q\n", name)
 			return 1
 		}
-		fmt.Println(strings.Join(entry.Masters, " "))
+		if *jsonOutput {
+			rows = append(rows, resultFields{"name": name, "masters": nonNilRows(entry.Masters)})
+		} else {
+			fmt.Println(strings.Join(entry.Masters, " "))
+		}
+	}
+	if *jsonOutput {
+		return emitResults("info", "masters", rows, 0)
 	}
 	return 0
 }
@@ -325,6 +403,13 @@ func runInfoEclasses(names []string) int {
 		result = append(result, name)
 	}
 	sort.Strings(result)
+	if *jsonOutput {
+		var rows []resultFields
+		for _, name := range result {
+			rows = append(rows, resultFields{"name": name})
+		}
+		return emitResults("info", "eclasses", rows, 0)
+	}
 	fmt.Println(strings.Join(result, " "))
 	return 0
 }
@@ -343,6 +428,7 @@ func runInfoAssetPaths(kind string, args []string) int {
 		fmt.Fprintf(os.Stderr, "info --%s-path: unknown repository %q\n", kind, args[0])
 		return 1
 	}
+	var rows []resultFields
 	for _, name := range args[1:] {
 		var candidates []string
 		if kind == "eclass" {
@@ -360,7 +446,11 @@ func runInfoAssetPaths(kind string, args []string) int {
 		found := false
 		for _, candidate := range candidates {
 			if info, err := os.Stat(candidate); err == nil && !info.IsDir() {
-				fmt.Println(candidate)
+				if *jsonOutput {
+					rows = append(rows, resultFields{"name": name, "path": candidate})
+				} else {
+					fmt.Println(candidate)
+				}
 				found = true
 				break
 			}
@@ -368,6 +458,9 @@ func runInfoAssetPaths(kind string, args []string) int {
 		if !found {
 			return 1
 		}
+	}
+	if *jsonOutput {
+		return emitResults("info", kind+"-path", rows, 0)
 	}
 	return 0
 }
@@ -390,6 +483,13 @@ func runInfoPreservedLibs(args []string) int {
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "info --preserved-libs: %v\n", err)
 		return 1
+	}
+	if *jsonOutput {
+		var rows []ownedPath
+		for _, library := range libraries {
+			rows = append(rows, ownedPath{library.OwningPkg, library.Path})
+		}
+		return emitResults("info", "preserved-libs", rows, matchStatus(len(rows) > 0))
 	}
 	for _, library := range libraries {
 		fmt.Printf("%s: %s\n", library.OwningPkg, library.Path)

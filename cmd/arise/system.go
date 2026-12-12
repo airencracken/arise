@@ -32,8 +32,7 @@ func runDispatchConf(args []string) int {
 			writeCommandHelp(os.Stdout, "dispatch-conf")
 			return 0
 		case "--version":
-			fmt.Printf("arise %s\n", version)
-			return 0
+			return printVersion()
 		}
 	}
 	var mode, name string
@@ -54,6 +53,10 @@ func runDispatchConf(args []string) int {
 			slot = n
 		}
 		args = nil
+	}
+	if *jsonOutput && mode != "--history" && !*pretend {
+		fmt.Fprintln(os.Stderr, "dispatch-conf: --json requires --pretend or --history")
+		return 2
 	}
 	root := commandEnv("EROOT", commandEnv("ROOT", "/"))
 	opts := dispatchconf.DefaultOptions()
@@ -86,7 +89,21 @@ func runDispatchConf(args []string) int {
 	}
 	opts.ArchiveDir = filepath.Join(root, strings.TrimPrefix(opts.ArchiveDir, "/"))
 	if mode != "" {
-		if mode == "--history" {
+		if *jsonOutput {
+			if mode == "--history" {
+				versions, historyErr := dispatchconf.Versions(opts, name)
+				if historyErr == nil {
+					return emitResults("dispatch-conf", "history", versions, 0)
+				}
+				err = historyErr
+			} else {
+				changed, restoreErr := dispatchconf.RestoreChanged(opts, name, slot)
+				if restoreErr == nil {
+					return emitResults("dispatch-conf", "restore", []resultFields{{"path": name, "slot": slot, "changed": changed}}, 0)
+				}
+				err = restoreErr
+			}
+		} else if mode == "--history" {
 			err = dispatchconf.History(opts, name)
 		} else {
 			err = dispatchconf.Restore(commandContext, opts, name, slot, *pretend)
@@ -102,6 +119,9 @@ func runDispatchConf(args []string) int {
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "dispatch-conf: %v\n", err)
 			return 1
+		}
+		if *jsonOutput {
+			return emitResults("dispatch-conf", "pending", candidates, 0)
 		}
 		fmt.Printf("Would review %d configuration updates.\n", len(candidates))
 		for _, candidate := range candidates {
@@ -123,6 +143,10 @@ func runDispatchConf(args []string) int {
 func runEnvUpdate() {
 	root := commandEnv("ROOT", "/")
 	if *pretend {
+		if *jsonOutput {
+			mustEmitResults("env-update", "preview", []resultFields{{"root": root}})
+			return
+		}
 		fmt.Printf("Would regenerate environment under %s.\n", root)
 		return
 	}
@@ -136,6 +160,10 @@ func runEnvUpdate() {
 func runLdConfig() {
 	root := commandEnv("ROOT", "/")
 	if *pretend {
+		if *jsonOutput {
+			mustEmitResults("ldconfig", "preview", []resultFields{{"root": root}})
+			return
+		}
 		fmt.Printf("Would regenerate linker cache under %s.\n", root)
 		return
 	}
@@ -191,6 +219,10 @@ func runConfig(args []string, repoDir string) {
 		os.Exit(1)
 	}
 	if *pretend {
+		if *jsonOutput {
+			mustEmitResults("config", "preview", []resultFields{{"vdb_path": vdbPath}})
+			return
+		}
 		fmt.Printf("Would run pkg_config for %s.\n", vdbPath)
 		return
 	}
@@ -236,6 +268,10 @@ func runDeselect(atomStr string) {
 		os.Exit(1)
 	}
 	if !current.Contains(atomStr) {
+		if *jsonOutput {
+			mustEmitResults("deselect", "unchanged", []resultFields{{"atom": atomStr, "selected": false}})
+			return
+		}
 		fmt.Printf("%s: %s is not in the world set\n", color.Yellow("deselect"), atomStr)
 		return
 	}
@@ -315,6 +351,10 @@ func runSelect(atomStr string) {
 		os.Exit(1)
 	}
 	if current.Contains(worldAtom) {
+		if *jsonOutput {
+			mustEmitResults("select", "unchanged", []resultFields{{"atom": worldAtom, "selected": true}})
+			return
+		}
 		fmt.Printf("select: %s is already in the world set\n", worldAtom)
 		return
 	}

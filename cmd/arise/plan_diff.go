@@ -20,7 +20,7 @@ const maxSavedPlanBytes = 16 << 20
 func runPlanDiff(args []string) int {
 	options := flag.NewFlagSet("plan-diff", flag.ContinueOnError)
 	options.SetOutput(os.Stderr)
-	jsonOutput := options.Bool("json", false, "emit the versioned plan-diff document")
+	jsonMode := options.Bool("json", *jsonOutput, "emit the versioned plan-diff document")
 	if err := options.Parse(args); err != nil {
 		return 2
 	}
@@ -33,7 +33,7 @@ func runPlanDiff(args []string) int {
 		fmt.Fprintf(os.Stderr, "plan-diff: %v\n", err)
 		return 1
 	}
-	if *jsonOutput {
+	if *jsonMode {
 		encoder := json.NewEncoder(os.Stdout)
 		encoder.SetIndent("", "  ")
 		if err := encoder.Encode(diff); err != nil {

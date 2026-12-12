@@ -35,6 +35,14 @@ func runSync(requested []string, dbPath, repoPath, repoURL string) {
 		os.Exit(1)
 	}
 	if *pretend {
+		if *jsonOutput {
+			var rows []resultFields
+			for _, target := range targets {
+				rows = append(rows, resultFields{"name": target.Name, "location": target.Location})
+			}
+			mustEmitResults("sync", "preview", rows)
+			return
+		}
 		for _, target := range targets {
 			fmt.Printf("Would sync %s into %s.\n", target.Name, target.Location)
 		}

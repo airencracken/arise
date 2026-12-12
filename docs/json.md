@@ -1,0 +1,80 @@
+# JSON reports and previews
+
+Put `--json` before the command. Human-readable output remains the default
+for normal queries. The examples use `jq` to select fields. Arise itself
+does not require it.
+
+```sh
+arise --json installed --best dev-lang/python sys-apps/arise | jq '.results[]'
+arise --json info --value CHOST CFLAGS | jq '.results | from_entries'
+arise --json --pretend dispatch-conf | jq -r '.results[].new'
+```
+
+## Reading a result
+
+On a system with no matching package, `arise --json installed --has cat/pkg`
+exits 1 and writes one document to stdout.
+
+```json
+{"schema":1,"command":"installed","mode":"has","results":[{"atom":"cat/pkg","installed":false}]}
+```
+
+For these new reports, check the schema, command and mode before consuming
+rows. Ignore unfamiliar fields. An empty result list is `[]`. Repeated
+arguments and metadata keys can produce repeated rows.
+
+- Exit 0 means the command succeeded. A successful inventory can be empty.
+- Exit 1 can indicate a negative answer, a diagnostic finding or a failure.
+  For example, `installed --match` emits an empty array on a miss, and
+  `installed --check` reports each mismatch. An unreadable database can
+  instead produce only an error on stderr.
+- Invalid arguments often exit 2. Keep stderr separate from stdout and
+  check the exit status of Arise itself when using a pipeline.
+
+## New reports
+
+| Command | Result fields and behavior |
+| --- | --- |
+| `--version` | The Arise `version` string. |
+| `installed` | One `cp` per installed version. Add `--versions` for `cpv`. Selectors such as `no-repo` also include versions. `--null` conflicts with JSON. |
+| `installed --match`, `--best`, `--has` | Matches have `cpv`. Best results include the requested `atom` for each hit. Existence queries return an `installed` boolean. |
+| `installed --owner`, `--contents`, `--size`, `--uses`, `--check` | Owners have `package` and `path`. Contents have `type` and `path`. Sizes use integer `bytes`. USE flags are arrays in `iuse` and `active`. Checks return `ok` and `mismatches` with separate `path` and `problem` fields. |
+| `query` | Package description, homepage, license, CPV and repository. Version lists include `cpv` and `repository`. Best matches pair `atom` with `cpv`. Metadata returns ordered `name` and `value` pairs for ebuild, installed and binary queries. Ebuild lookups return a `path`, virtual expansion returns provider atoms. |
+| `state installed`, `state available` | Sorted `cpv` and `repository` rows. The `-cpv` modes omit the repository. |
+| `info` | Platform, build settings including full USE flags, profile and repository details. All inspection modes support JSON. `--value` and `--colors` use `name` and `value` pairs. Only request variables you intend to disclose. |
+| `audit python`, `audit perl` | Package paths, obsolete versions and affected files. Use `--pretend` with `--fix`. |
+| `news list` | Item number, path, title, date, revision and unread status. Use `--pretend` with `display` and `read` to leave read markers alone. |
+| `maintain merges --check`, `maintain resume --check` | Failed merges or saved queue status. JSON cleanup previews require `--pretend`. |
+| `bug-report` | Paths of the written report and optional archive. This still creates the requested files. |
+
+## Configuration and recovery
+
+```sh
+arise --json --pretend dispatch-conf /etc
+arise --json dispatch-conf --history /etc/portage/make.conf
+arise --json --pretend dispatch-conf --restore /etc/portage/make.conf 1
+```
+
+Pending updates include `current`, `new`, `sequence` and `masked`. History
+lists `slot`, `path`, `modified`, `bytes` and `manual_only`. Slot 0 is newest.
+A restore preview reports whether the file would change. These operations
+do not print configuration contents or run viewers and hooks. Interactive
+review and restoration require text mode.
+
+Use `--json --pretend` for package and world changes, removal previews,
+rebuild scans, sync, index, quickpkg, config, env-update, ldconfig and
+recovery changes. For example, `arise --json --pretend depclean` returns
+proposed actions with atoms, slots and reasons. A preview is advisory.
+
+**JSON controls formatting.** Keep using `--check` or `--pretend` when you
+want a read-only operation. Existing commands such as `maintain vdb --fix`
+can still apply an approved repair with JSON enabled.
+
+## Existing formats
+
+Search, doctor, rescue, inspect, history, profile, the language cleaners,
+benchmark comparisons, saved plans, plan diffs, recovery status, state
+snapshots and other existing JSON reports retain their command-specific
+formats. For example, `arise --json doctor rescue` exposes `.findings`,
+while `arise --json --pretend install sys-apps/arise` exposes `.actions`.
+Help, prompts and error diagnostics are human-readable.

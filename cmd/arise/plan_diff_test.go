@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -19,6 +20,13 @@ func TestCompareSavedPlansTreatsVersionAndUseAsChangedAction(t *testing.T) {
 	}
 	write(before, `{"schema":1,"operation":"install","actions":[{"action":"install","cpv":"cat/pkg-1","slot":"0","repository":"gentoo","domain":"ROOT","use_enabled":["old"]}],"targets":[],"options":{},"complete":true,"resolution":{"candidate_decisions":{"records":[]}},"conflicts":[],"warnings":[]}`)
 	write(after, `{"schema":1,"operation":"install","actions":[{"action":"update","cpv":"cat/pkg-2","slot":"0","repository":"gentoo","domain":"ROOT","use_enabled":["new"]}],"targets":[],"options":{},"complete":true,"resolution":{"candidate_decisions":{"records":[]}},"conflicts":[],"warnings":[]}`)
+	previous := *jsonOutput
+	defer func() { *jsonOutput = previous }()
+	*jsonOutput = true
+	out, code := captureInfoOutput(t, func() int { return runPlanDiff([]string{before, after}) })
+	if code != 0 || !json.Valid([]byte(out)) {
+		t.Fatalf("global --json: status %d, output %q", code, out)
+	}
 	diff, err := compareSavedPlanFiles(before, after)
 	if err != nil {
 		t.Fatal(err)

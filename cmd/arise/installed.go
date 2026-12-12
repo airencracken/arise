@@ -65,6 +65,13 @@ func runInstalled(args []string, dbPath, vdbPath string) int {
 			return 2
 		}
 	}
+	if *jsonOutput {
+		if nul {
+			fmt.Fprintln(os.Stderr, "installed: --null cannot be combined with --json")
+			return 2
+		}
+		return installedListJSON(vdbPath, selector, withVersions)
+	}
 	if selector != "" && !quietRequested {
 		quiet = false
 	}
@@ -112,6 +119,26 @@ func runInstalled(args []string, dbPath, vdbPath string) int {
 	return 0
 }
 
+func installedListJSON(vdbPath, selector string, withVersions bool) int {
+	records, err := scanInstalled(vdbPath, selector)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "installed: %v\n", err)
+		return 1
+	}
+	rows := make([]packageResult, 0, len(records))
+	for _, rec := range records {
+		if !installedSelectorMatches(rec, selector) {
+			continue
+		}
+		row := packageResult{CP: rec.CP}
+		if withVersions {
+			row.CPV = rec.CPV
+		}
+		rows = append(rows, row)
+	}
+	return emitResults("installed", "list", rows, 0)
+}
+
 func runInstalledMatch(args []string, vdbPath string) int {
 	if len(args) != 1 {
 		fmt.Fprintln(os.Stderr, "installed --match: require exactly one package atom")
@@ -121,6 +148,13 @@ func runInstalledMatch(args []string, vdbPath string) int {
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "installed --match: %v\n", err)
 		return 2
+	}
+	if *jsonOutput {
+		rows := make([]packageResult, 0, len(matches))
+		for _, cpv := range matches {
+			rows = append(rows, packageResult{CPV: cpv})
+		}
+		return emitResults("installed", "match", rows, matchStatus(len(rows) > 0))
 	}
 	for _, cpv := range matches {
 		fmt.Println(cpv)
@@ -141,10 +175,10 @@ func runInstalledHas(args []string, vdbPath string) int {
 		fmt.Fprintf(os.Stderr, "installed --has: %v\n", err)
 		return 2
 	}
-	if !matched {
-		return 1
+	if *jsonOutput {
+		return emitResults("installed", "has", []resultFields{{"atom": args[0], "installed": matched}}, matchStatus(matched))
 	}
-	return 0
+	return matchStatus(matched)
 }
 
 func runInstalledBest(args []string, vdbPath string) int {
@@ -152,22 +186,7 @@ func runInstalledBest(args []string, vdbPath string) int {
 		fmt.Fprintln(os.Stderr, "installed --best: require at least one package atom")
 		return 2
 	}
-	found := false
-	for _, query := range args {
-		best, err := installedquery.Best(vdbPath, query, nil)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "installed --best: %v\n", err)
-			return 2
-		}
-		if best != "" {
-			fmt.Println(best)
-			found = true
-		}
-	}
-	if !found {
-		return 1
-	}
-	return 0
+	return printBestMatches("installed", "best", args, func(query string) (string, error) { return installedquery.Best(vdbPath, query, nil) })
 }
 
 func runInstalledContents(args []string, vdbPath string) int {
@@ -179,6 +198,17 @@ func runInstalledContents(args []string, vdbPath string) int {
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "installed --contents: %v\n", err)
 		return 1
+	}
+	if *jsonOutput {
+		type fileResult struct {
+			Path string `json:"path"`
+			Type string `json:"type"`
+		}
+		rows := make([]fileResult, 0, len(entries))
+		for _, entry := range entries {
+			rows = append(rows, fileResult{entry.Path, entry.Type})
+		}
+		return emitResults("installed", "contents", rows, 0)
 	}
 	for _, entry := range entries {
 		fmt.Println(entry.Path)
@@ -195,6 +225,13 @@ func runInstalledOwner(args []string, vdbPath string) int {
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "installed --owner: %v\n", err)
 		return 1
+	}
+	if *jsonOutput {
+		rows := make([]ownedPath, 0, len(owners))
+		for _, owner := range owners {
+			rows = append(rows, ownedPath{owner.Package, owner.Path})
+		}
+		return emitResults("installed", "owner", rows, matchStatus(len(rows) > 0))
 	}
 	for _, owner := range owners {
 		fmt.Printf("%s: %s\n", owner.Package, owner.Path)
@@ -225,6 +262,9 @@ func runInstalledUses(args []string, dbPath, vdbPath string) int {
 			}
 		}
 	}
+	if *jsonOutput {
+		return emitResults("installed", "uses", []resultFields{{"atom": args[0], "iuse": strings.Fields(iuse), "active": strings.Fields(active)}}, 0)
+	}
 	if iuse != "" {
 		fmt.Printf("IUSE: %s\n", iuse)
 	}
@@ -242,6 +282,9 @@ func runInstalledSize(args []string, vdbPath string) int {
 		fmt.Fprintf(os.Stderr, "installed --size: %v\n", err)
 		return 1
 	}
+	if *jsonOutput {
+		return emitResults("installed", "size", []resultFields{{"atom": args[0], "bytes": size}}, 0)
+	}
 	fmt.Println(formatSize(size))
 	return 0
 }
@@ -251,10 +294,14 @@ func runInstalledCheck(args []string, vdbPath string) int {
 		fmt.Fprintln(os.Stderr, "installed --check: require exactly one package atom")
 		return 2
 	}
-	mismatches, err := packagequery.CheckAt(commandRootPath("/"), vdbPath, args[0])
+	mismatches, err := packagequery.CheckDetailsAt(commandRootPath("/"), vdbPath, args[0])
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "installed --check: %v\n", err)
 		return 1
+	}
+	if *jsonOutput {
+		ok := len(mismatches) == 0
+		return emitResults("installed", "check", []resultFields{{"atom": args[0], "ok": ok, "mismatches": nonNilRows(mismatches)}}, matchStatus(ok))
 	}
 	if len(mismatches) == 0 {
 		fmt.Println("OK")

@@ -3,6 +3,7 @@
 ## Using Arise
 
 - [Install and quick start](../README.md)
+- [JSON reports and previews](json.md)
 - [Command and tool equivalents](tool-equivalents.md)
 - [Python rescue and binary packages](rescue.md)
 - [Configuration and state paths](configuration-layout.md)

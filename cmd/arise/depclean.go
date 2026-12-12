@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"sort"
 
 	"github.com/airencracken/arise/internal/graph"
 	"github.com/airencracken/arise/internal/ingest"
@@ -10,8 +11,18 @@ import (
 	"github.com/airencracken/arise/internal/world"
 )
 
+func removalsJSON(command string, actions []resolve.PkgAction) {
+	// The resolver walks maps. Keep successive JSON previews comparable.
+	sort.Slice(actions, func(i, j int) bool { return actions[i].Atom.String() < actions[j].Atom.String() })
+	var rows []resultFields
+	for _, a := range actions {
+		rows = append(rows, resultFields{"action": a.Action, "atom": a.Atom.String(), "slot": a.Slot, "subslot": a.Subslot, "reason": a.Reason})
+	}
+	mustEmitResults(command, "preview", rows)
+}
+
 func runDepclean(dbPath, repoDir string) {
-	if *pretend {
+	if *pretend && !*jsonOutput {
 		fmt.Println("(pretend mode: no actions will be performed)")
 	}
 
@@ -44,6 +55,10 @@ func runDepclean(dbPath, repoDir string) {
 		os.Exit(1)
 	}
 
+	if *jsonOutput {
+		removalsJSON("depclean", removals)
+		return
+	}
 	if len(removals) == 0 {
 		fmt.Println("\nNothing to remove.")
 		return
@@ -62,7 +77,7 @@ func runDepclean(dbPath, repoDir string) {
 }
 
 func runPrune(dbPath, repoDir string) {
-	if *pretend {
+	if *pretend && !*jsonOutput {
 		fmt.Println("(pretend mode: no actions will be performed)")
 	}
 
@@ -87,6 +102,10 @@ func runPrune(dbPath, repoDir string) {
 		os.Exit(1)
 	}
 
+	if *jsonOutput {
+		removalsJSON("prune", removals)
+		return
+	}
 	if len(removals) == 0 {
 		fmt.Println("\nNothing to prune.")
 		return

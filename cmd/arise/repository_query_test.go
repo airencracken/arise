@@ -45,6 +45,22 @@ func TestQueryHonorsAtomOnEveryOutput(t *testing.T) {
 	if err := db.Close(); err != nil {
 		t.Fatal(err)
 	}
+	previous := *jsonOutput
+	defer func() { *jsonOutput = previous }()
+	*jsonOutput = true
+	rows := machineRows(t, "query", "versions", 0, func() int { return runQuery([]string{"--versions", "<cat/tool-2"}, path) })
+	if len(rows) != 2 || rows[1]["cpv"] != "cat/tool-1.10" || rows[1]["repository"] != "gentoo" {
+		t.Fatal(rows)
+	}
+	rows = machineRows(t, "query", "best-visible", 0, func() int { return runQuery([]string{"--best-visible", "cat/tool"}, path) })
+	if len(rows) != 1 || rows[0]["cpv"] != "cat/tool-1.10" {
+		t.Fatal(rows)
+	}
+	rows = machineRows(t, "query", "package", 1, func() int { return runQuery([]string{"cat/tool:3"}, path) })
+	if len(rows) != 0 {
+		t.Fatal(rows)
+	}
+	*jsonOutput = false
 	for _, tc := range []struct {
 		query, want string
 		code        int

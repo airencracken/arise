@@ -34,7 +34,7 @@ func runState(args []string, dbPath, vdbPath string) int {
 		for _, pkg := range pkgs {
 			rows = append(rows, stateRow(mode, pkg.CPV(), pkg.Repository))
 		}
-		return printStateRows(rows)
+		return printStateRows(mode, rows)
 	}
 	db, err := ingest.OpenReadOnlyDB(dbPath)
 	if err != nil {
@@ -52,7 +52,7 @@ func runState(args []string, dbPath, vdbPath string) int {
 			fmt.Fprintf(os.Stderr, "state: %v\n", err)
 			return 1
 		}
-		return printStateRows(rows)
+		return printStateRows(mode, rows)
 	}
 	snapshot, err := packagestate.Capture(db, vdbPath)
 	if err != nil {
@@ -82,7 +82,7 @@ func stateRow(mode, cpv, repo string) string {
 	return cpv + "::" + repo
 }
 
-func printStateRows(rows []string) int {
+func printStateRows(mode string, rows []string) int {
 	sort.Slice(rows, func(i, j int) bool {
 		left, _, _ := strings.Cut(rows[i], "::")
 		right, _, _ := strings.Cut(rows[j], "::")
@@ -91,6 +91,14 @@ func printStateRows(rows []string) int {
 		}
 		return left < right
 	})
+	if *jsonOutput {
+		results := make([]packageResult, 0, len(rows))
+		for _, row := range rows {
+			cpv, repo, _ := strings.Cut(row, "::")
+			results = append(results, packageResult{CPV: cpv, Repository: repo})
+		}
+		return emitResults("state", mode, results, 0)
+	}
 	out := bufio.NewWriterSize(os.Stdout, 65536)
 	for _, row := range rows {
 		if _, err := out.WriteString(row + "\n"); err != nil {

@@ -109,7 +109,7 @@ var (
 	verbose                  = flag.Bool("verbose", false, "-v, verbose output")
 	debugOutput              = flag.Bool("debug", false, "show resolver timing stages and decision ledger")
 	explainOutput            = flag.Bool("explain", false, "explain every bounded candidate decision")
-	jsonOutput               = flag.Bool("json", false, "emit a versioned JSON resolution plan")
+	jsonOutput               = flag.Bool("json", false, "emit machine-readable JSON for supported reports and plans")
 	includeValidationFixture = flag.Bool("include-validation-fixture", false, "include the frozen independent-validation fixture and plan in JSON output")
 	saveResolverTrace        = flag.String("save-resolver-trace", "", "save a private, redacted resolver trace without overwriting")
 	tree                     = flag.Bool("tree", false, "-t, display dependency tree")
@@ -230,7 +230,9 @@ func main() {
 	ingest.WriterVersion = version
 
 	if *showVersion {
-		fmt.Printf("arise %s\n", version)
+		if code := printVersion(); code != 0 {
+			os.Exit(code)
+		}
 		return
 	}
 
@@ -258,6 +260,10 @@ func main() {
 			fmt.Fprintln(os.Stderr, "--deselect: unexpected additional arguments")
 			os.Exit(2)
 		}
+		if *jsonOutput && !*pretend {
+			fmt.Fprintln(os.Stderr, "deselect: --json requires --pretend")
+			os.Exit(2)
+		}
 		runDeselect(*deselectArg)
 		return
 	}
@@ -282,11 +288,20 @@ func main() {
 		os.Exit(2)
 	}
 
+	if *jsonOutput && !*pretend && jsonPreviewOnly(cmd, cmdArgs) {
+		fmt.Fprintf(os.Stderr, "%s: --json requires --pretend\n", cmd)
+		os.Exit(2)
+	}
+
 	switch cmd {
 	case "sync":
 		runSync(cmdArgs, *dbPath, *repoPath, *repoURL)
 	case "index":
 		if *pretend {
+			if *jsonOutput {
+				mustEmitResults("index", "preview", []resultFields{{"repository": *repoPath, "database": *dbPath}})
+				return
+			}
 			fmt.Printf("Would index %s into %s.\n", *repoPath, *dbPath)
 			return
 		}

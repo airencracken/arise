@@ -105,6 +105,22 @@ architecture; `arise profile diff REPOSITORY:PROFILE` shows what changes with
 another profile. See [profile inspection](docs/profile-inspection.md) for scope
 and examples.
 
+## Machine-readable output
+
+Put `--json` before the command to use Arise from a script. For example,
+these queries return the installed versions of Python, the dependencies
+recorded for a package, and pending configuration updates.
+
+```sh
+arise --json installed --match dev-lang/python
+arise --json query --metadata=RDEPEND --type=installed app-laptop/thinkfan
+arise --json --pretend dispatch-conf
+```
+
+Check the exit status as well as stdout. A missing package or a diagnostic
+finding can produce valid JSON and exit 1. See the [JSON guide](docs/json.md)
+for fields, examples, and commands that require `--pretend`.
+
 ## Correctness and performance
 
 Arise validates a proposed package plan against an independently constructed

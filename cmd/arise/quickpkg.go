@@ -33,6 +33,10 @@ func runQuickPkg(args []string) {
 		os.Exit(1)
 	}
 	if *pretend {
+		if *jsonOutput {
+			mustEmitResults("quickpkg", "preview", []resultFields{{"vdb_path": vdbPath, "destination": *binpkgDir, "gpkg": gpkgFormat}})
+			return
+		}
 		fmt.Printf("Would back up %s into %s.\n", vdbPath, *binpkgDir)
 		return
 	}

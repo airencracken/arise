@@ -222,11 +222,13 @@ func uniqueRebuildPackages(reasons []preserved.RebuildReason) []string {
 }
 
 func runRevdepRebuild() {
-	if *pretend {
+	if *pretend && !*jsonOutput {
 		fmt.Println("(pretend mode: no actions will be performed)")
 	}
 
-	fmt.Println("Scanning for broken reverse dependencies...")
+	if !*jsonOutput {
+		fmt.Println("Scanning for broken reverse dependencies...")
+	}
 
 	packages, err := preserved.RevdepRebuild(commandRootPath("/"), *vdbDir)
 	if err != nil {
@@ -234,6 +236,14 @@ func runRevdepRebuild() {
 		os.Exit(1)
 	}
 
+	if *jsonOutput {
+		var rows []resultFields
+		for _, pkg := range packages {
+			rows = append(rows, resultFields{"package": pkg})
+		}
+		mustEmitResults("revdep-rebuild", "preview", rows)
+		return
+	}
 	if len(packages) == 0 {
 		fmt.Println("No packages with broken dependencies found.")
 		return

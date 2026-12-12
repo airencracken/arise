@@ -664,7 +664,17 @@ Custom output format with template variables.
 @item --print @var{fields}
 Print specific fields (space-separated).
 @item --json
-JSON output.
+Emit JSON.  This option is also available before the command name for
+queries, diagnostics and previews.  New query reports include @code{schema},
+@code{command}, @code{mode} and a @code{results} array.  Existing reports
+and plans retain their own formats.  A missing match or a diagnostic
+finding can return JSON and exit 1.  Use @option{--pretend} for package
+plans and configuration previews.
+
+@example
+$ arise --json installed --match dev-lang/python
+$ arise --json --pretend dispatch-conf
+@end example
 @item --brief
 Single-line output.
 @item --compact

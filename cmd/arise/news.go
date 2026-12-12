@@ -28,7 +28,7 @@ func runNews(args []string) {
 			os.Exit(1)
 		}
 
-		if len(items) == 0 {
+		if len(items) == 0 && !*jsonOutput {
 			fmt.Println("No news items found.")
 			return
 		}
@@ -37,6 +37,15 @@ func runNews(args []string) {
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "news: unread state: %v\n", err)
 			os.Exit(1)
+		}
+		if *jsonOutput {
+			markers := unreadNewsPaths(unread)
+			var rows []resultFields
+			for i, item := range items {
+				rows = append(rows, resultFields{"number": i + 1, "path": item.Path, "title": item.Title, "date": item.Date, "revision": item.Revision, "unread": markers[item.Path]})
+			}
+			mustEmitResults("news", "list", rows)
+			return
 		}
 		writeNewsList(os.Stdout, items, unread)
 	case "read":
@@ -54,6 +63,10 @@ func runNews(args []string) {
 		// "all" marks everything as read
 		if args[0] == "all" {
 			if *pretend {
+				if *jsonOutput {
+					mustEmitResults("news", "read", []resultFields{{"all": true, "count": len(items), "preview": true}})
+					return
+				}
 				fmt.Printf("Would mark %d news items as read.\n", len(items))
 				return
 			}
@@ -73,6 +86,10 @@ func runNews(args []string) {
 			os.Exit(1)
 		}
 		if *pretend {
+			if *jsonOutput {
+				mustEmitResults("news", "read", []resultFields{{"path": item.Path, "preview": true}})
+				return
+			}
 			fmt.Printf("Would mark news item %s as read.\n", args[0])
 			return
 		}
@@ -97,6 +114,10 @@ func runNews(args []string) {
 			fmt.Fprintf(os.Stderr, "news display: %v\n", err)
 			os.Exit(1)
 		}
+		if *jsonOutput {
+			mustEmitResults("news", "display", []resultFields{{"path": item.Path, "title": item.Title, "date": item.Date, "revision": item.Revision, "author": item.Author, "format": item.NewsItemFormat, "body": item.Body}})
+			return
+		}
 		fmt.Printf("\n  %s %s\n", color.BoldCyan("Title:"), color.Bold(item.Title))
 		fmt.Printf("  %s %s\n", color.Bold("Author:"), item.Author)
 		fmt.Printf("  %s %s\n", color.Bold("Date:"), item.Date)
@@ -115,11 +136,16 @@ func runNews(args []string) {
 	}
 }
 
-func writeNewsList(writer io.Writer, items, unread []news.NewsItem) {
+func unreadNewsPaths(unread []news.NewsItem) map[string]bool {
 	unreadPaths := make(map[string]bool, len(unread))
 	for _, item := range unread {
 		unreadPaths[item.Path] = true
 	}
+	return unreadPaths
+}
+
+func writeNewsList(writer io.Writer, items, unread []news.NewsItem) {
+	unreadPaths := unreadNewsPaths(unread)
 	for index, item := range items {
 		number := color.Cyan(fmt.Sprintf("%3d", index+1))
 		status := "[ ]"

@@ -33,11 +33,24 @@ func runMaintainResume(args []string) int {
 		fmt.Fprintln(os.Stderr, "maintain resume: require exactly one of --check or --fix")
 		return 2
 	}
+	if *jsonOutput && fix && !*pretend {
+		fmt.Fprintln(os.Stderr, "maintain resume: --json requires --check or --pretend")
+		return 2
+	}
 	mtimedb := portageMTimeDBPath()
 	report, err := resumemaint.Check(*resumeFile, mtimedb)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "maintain resume: %v\n", err)
 		return 1
+	}
+	if *jsonOutput {
+		if check {
+			return emitResults("maintain", "resume", []resumemaint.Report{report}, matchStatus(report.Valid() && !report.HasState()))
+		}
+		if !report.Valid() {
+			fmt.Fprintln(os.Stderr, "maintain resume: refusing to remove malformed state")
+		}
+		return emitResults("maintain", "resume-fix", []resumemaint.Report{report}, matchStatus(report.Valid()))
 	}
 	if check {
 		printResumeReport(report)

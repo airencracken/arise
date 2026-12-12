@@ -55,6 +55,22 @@ func runAudit(args []string, repoDir string) {
 		os.Exit(1)
 	}
 
+	if *jsonOutput {
+		if fix && !dryRun {
+			fmt.Fprintln(os.Stderr, "audit --fix: --json requires --pretend")
+			os.Exit(2)
+		}
+		var rows []resultFields
+		for _, r := range results {
+			row := resultFields{"package_path": r.PackagePath, "old_versions": nonNilRows(r.OldVersions), "affected_contents": nonNilRows(r.AffectedContents)}
+			if fix {
+				row["rebuild"] = nonNilRows(vdbPathToAtoms(r.PackagePath))
+			}
+			rows = append(rows, row)
+		}
+		mustEmitResults("audit", auditType, rows)
+		return
+	}
 	if len(results) == 0 {
 		fmt.Printf("No outdated %s paths found.\n", auditType)
 		return

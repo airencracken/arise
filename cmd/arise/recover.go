@@ -19,6 +19,10 @@ func runRecover(args []string) {
 		if err == nil && *pretend {
 			err = recoveryset.CheckAfterReboot(args[1], bootID)
 			if err == nil {
+				if *jsonOutput {
+					mustEmitResults("recover", "verify-set", []resultFields{{"path": args[1], "preview": true}})
+					return
+				}
 				fmt.Printf("Would mark %s verified.\n", args[1])
 				return
 			}
@@ -46,6 +50,10 @@ func runRecover(args []string) {
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "recover: prune sets: %v\n", err)
 			os.Exit(1)
+		}
+		if *jsonOutput {
+			mustEmitResults("recover", "prune-sets", []resultFields{{"preview": true, "remove_sets": nonNilRows(result.Removed), "remove_objects": nonNilRows(result.RemovedObjects), "preserve_sets": nonNilRows(result.Preserved)}})
+			return
 		}
 		fmt.Printf("%s %d verified recovery set(s) and %d unreferenced object(s), keeping %d set(s).\n", verb,
 			len(result.Removed), len(result.RemovedObjects), len(result.Preserved))
@@ -146,6 +154,15 @@ func recoverJournals(id string, preview bool) error {
 	selected, err := journal.ActiveForRoot(*journalDir, id, root)
 	if err != nil {
 		return err
+	}
+	if preview && *jsonOutput {
+		var rows []resultFields
+		for _, op := range selected {
+			summary := op.Summary()
+			rows = append(rows, resultFields{"id": summary.ID, "entries": summary.Entries, "root": root, "preview": true})
+		}
+		mustEmitResults("recover", "rollback", rows)
+		return nil
 	}
 	for _, op := range selected {
 		operation := op.Summary()

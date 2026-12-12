@@ -255,6 +255,27 @@ func Check(vdbPath string, atomStr string) ([]string, error) {
 }
 
 func CheckAt(rootPath, vdbPath, atomStr string) ([]string, error) {
+	issues, err := CheckDetailsAt(rootPath, vdbPath, atomStr)
+	if err != nil {
+		return nil, err
+	}
+	var messages []string
+	for _, issue := range issues {
+		messages = append(messages, issue.String())
+	}
+	return messages, nil
+}
+
+// FileIssue keeps paths unambiguous even when filenames contain colons.
+type FileIssue struct {
+	Path    string `json:"path"`
+	Problem string `json:"problem"`
+}
+
+func (issue FileIssue) String() string { return issue.Path + ": " + issue.Problem }
+
+// CheckDetailsAt checks installed files relative to rootPath.
+func CheckDetailsAt(rootPath, vdbPath, atomStr string) ([]FileIssue, error) {
 	records, err := readContents(vdbPath, atomStr)
 	if err != nil {
 		return nil, err
@@ -264,7 +285,7 @@ func CheckAt(rootPath, vdbPath, atomStr string) ([]string, error) {
 		return nil, err
 	}
 	defer root.Close()
-	var mismatches []string
+	var mismatches []FileIssue
 	for _, entry := range records {
 		name := strings.TrimLeft(entry.Path, "/")
 		if name == "" {
@@ -273,9 +294,9 @@ func CheckAt(rootPath, vdbPath, atomStr string) ([]string, error) {
 		info, err := root.Lstat(name)
 		if err != nil {
 			if os.IsNotExist(err) {
-				mismatches = append(mismatches, entry.Path+": file missing")
+				mismatches = append(mismatches, FileIssue{entry.Path, "file missing"})
 			} else {
-				mismatches = append(mismatches, entry.Path+": "+err.Error())
+				mismatches = append(mismatches, FileIssue{entry.Path, err.Error()})
 			}
 			continue
 		}
@@ -283,36 +304,36 @@ func CheckAt(rootPath, vdbPath, atomStr string) ([]string, error) {
 		case "sym":
 			target, err := root.Readlink(name)
 			if err != nil || target != entry.LinkTarget {
-				mismatches = append(mismatches, entry.Path+": symlink target mismatch")
+				mismatches = append(mismatches, FileIssue{entry.Path, "symlink target mismatch"})
 			}
 			continue
 		case "dir":
 			if !info.IsDir() {
-				mismatches = append(mismatches, entry.Path+": expected directory")
+				mismatches = append(mismatches, FileIssue{entry.Path, "expected directory"})
 			}
 			continue
 		case "fif", "dev":
 			if entry.Type == "fif" && info.Mode()&os.ModeNamedPipe == 0 || entry.Type == "dev" && info.Mode()&os.ModeDevice == 0 {
-				mismatches = append(mismatches, entry.Path+": file type mismatch")
+				mismatches = append(mismatches, FileIssue{entry.Path, "file type mismatch"})
 			}
 			continue
 		}
 		if !info.Mode().IsRegular() {
-			mismatches = append(mismatches, entry.Path+": expected regular file")
+			mismatches = append(mismatches, FileIssue{entry.Path, "expected regular file"})
 			continue
 		}
 		mtimeOK := entry.Mtime <= 0 || info.ModTime().Unix() == entry.Mtime
 
 		if !mtimeOK {
-			mismatches = append(mismatches, entry.Path+": mtime mismatch")
+			mismatches = append(mismatches, FileIssue{entry.Path, "mtime mismatch"})
 		}
 
 		if entry.MD5 != "" {
 			computed, err := computeMD5(root, name)
 			if err != nil {
-				mismatches = append(mismatches, entry.Path+": cannot hash: "+err.Error())
+				mismatches = append(mismatches, FileIssue{entry.Path, "cannot hash: " + err.Error()})
 			} else if computed != entry.MD5 {
-				mismatches = append(mismatches, entry.Path+": checksum mismatch")
+				mismatches = append(mismatches, FileIssue{entry.Path, "checksum mismatch"})
 			}
 		}
 	}
