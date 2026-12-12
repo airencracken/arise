@@ -753,6 +753,15 @@ Source planning needs an index and profile. It may suggest an intermediate
 upgrade or limited policy changes. Binary planning uses local archives.
 Neither mode changes policy or installs packages. An unverified result exits 1.
 .TP
+\fBrescue apply\fR [\fIatom\fR ...]
+Preview source repairs with \fB\-\-pretend\fR.
+Review all removals before using \fB\-\-approve\-plan\-sha256\fR
+or \fB\-\-approve\-plan\fR.
+Arise backs up affected installations before the first change and checks
+each stage. New slots, binary plans and policy edits require separate review.
+A failure can leave earlier changes committed. Check \fBrecover status\fR
+and preview \fBrecover restore\-set\fR with the printed set path.
+.TP
 \fBrescue cache\fR [\fB\-\-fetch\fR] \fIhttps-url atom\fR ...
 Preview a binary dependency closure from a Packages index.
 Fetching requires an absolute trusted keyring and signed packages.

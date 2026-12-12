@@ -518,6 +518,16 @@ index and profile. Suggested intermediate upgrades and policy changes
 are read-only. Binary mode uses local archives without a source repository.
 An unverified plan returns status 1.
 
+@item rescue apply [@var{atom} ...]
+Preview source repairs with @option{--pretend}. Review all removals,
+including local uses, before repeating the command with
+@option{--approve-plan-sha256} or a saved @option{--approve-plan}.
+Arise backs up affected installations before the first change, checks
+each stage and stops on drift. New slots, policy exceptions and binary
+plans require separate attention. Earlier stages may have committed.
+Check @code{recover status} and preview @code{recover restore-set}
+on the printed set before rolling back.
+
 @item rescue cache [--fetch] @var{https-url} @var{atom} ...
 Preview a closure from a binhost index. Fetching requires a trusted
 absolute keyring path and signed packages. No packages are installed.

@@ -143,6 +143,15 @@ from 39 to five after cleanup and to zero after the rebuilds. The system
 was left unchanged. See the [comparison and raw timings](docs/audits/TARGETED_RESCUE_2026-12-12.md)
 and the [read-only workflow](docs/rescue.md#preview-targeted-cleanup).
 
+On a network-isolated copy, the development `rescue apply` command
+performed the 19 removals and four source repairs. **Installed dependency
+findings fell from 39 to five to zero.** The four LLVM and missing-file
+findings cleared when their obsolete owners were removed. Nine unreadable
+files remained. Restoring the 23-package recovery set reproduced the original
+`doctor rescue` report byte for byte. See the
+[execution and rollback checks](docs/audits/TARGETED_RESCUE_2026-12-12.md#execution-and-rollback)
+and [approval workflow](docs/rescue.md#apply-a-reviewed-repair).
+
 ### 0.0.66 query comparison
 
 On Gentoo amd64 with 1,292 installed records, the candidate and all

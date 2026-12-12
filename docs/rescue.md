@@ -184,6 +184,64 @@ Use `arise --verbose rescue plan` to see the original findings and the
 exact depclean preview. Keep a backup and rerun the planner after any
 reviewed change. Do not feed the results directly to an uninstall command.
 
+### Apply a reviewed repair
+
+On development builds after 0.0.66, use the same root, index, profile,
+environment and targets for preview and execution. Check for unfinished
+transactions first. Keep a separate backup of important files. Arise can
+recover packaged files and metadata, but local state changed by a package
+hook may need separate recovery.
+
+```sh
+arise recover status
+arise --pretend --save-plan repair-1 rescue apply
+```
+
+Read the exact removal list, rebuilds and any unresolved checks. Verify
+that local services, scripts and private binaries can do without the old
+slots. Explicit targets such as `rescue apply dev-lang/python:3.13`
+limit planning to rebuilds and their prerequisites. The automatic form
+may also remove retired packages. A saved name must be new.
+
+Only after reviewing that preview, run the following commands.
+
+```sh
+arise --approve-plan repair-1 rescue apply
+arise doctor rescue
+```
+
+Alternatively, supply `--approve-plan-sha256` with the preview digest.
+A plain `rescue plan` cannot authorize execution. The approved plan must
+use source packages, require no policy changes and have an installed
+predecessor in each affected slot. Stop other package managers and avoid
+changing configuration until the run finishes. Arise checks active journals
+and Portage's pending queue. It uses a private checkpoint for each rebuild
+stage and leaves existing resume files alone.
+
+Arise signs a recovery set covering the original packages before starting
+the first stage. Save the **first** set path, which covers the whole repair.
+Individual transactions can publish additional sets. Allow time and space
+for those backups. Arise recalculates each stage against installed state,
+checks the ordered actions and runs the normal journaled transactions.
+It checks the resulting installed records and dependencies after each stage
+and runs the rescue checks again at the end. Unreadable files and unresolved
+linkage still need separate investigation.
+
+**If a stage fails**, earlier packages may already have committed. Check
+`arise recover status` and resolve any active journal first. You can preview
+a fresh plan for the remaining problems or review the original set for
+rollback. Use the same root and directory options as for the repair.
+
+```sh
+arise --pretend recover restore-set "$SET_PATH"
+```
+
+To restore the reviewed set, run `arise recover restore-set "$SET_PATH"`
+and then `arise doctor rescue`. Restoration runs in reverse capture order.
+Files missing at capture remain missing. Restoring a damaged system can
+bring its original findings back. Review configuration drift and protected
+files, and follow the normal recovery verification procedure.
+
 ### Work without a source repository
 
 ```sh

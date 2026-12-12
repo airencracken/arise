@@ -77,6 +77,13 @@ For automatic source repair, read the optional `.cleanup` object **before**
 the proposed cleanup and any listed policy changes. Check `.limitations`
 and `.unresolved_checks` before acting. See [targeted cleanup](rescue.md#preview-targeted-cleanup).
 
+Use `arise --pretend --json rescue apply` for approval evidence. This adds
+`operation` (`rescue`), `complete`, `root`, `options`, `targets`,
+`recovery_packages`, `state_sha256` and `plan_sha256` to the repair plan.
+An empty plan has no approval digest. The preview can disclose local
+paths and package details. Store it privately. Execution uses human output.
+See [applying a reviewed repair](rescue.md#apply-a-reviewed-repair).
+
 **JSON controls formatting.** Keep using `--check` or `--pretend` when you
 want a read-only operation. Existing commands such as `maintain vdb --fix`
 can still apply an approved repair with JSON enabled.

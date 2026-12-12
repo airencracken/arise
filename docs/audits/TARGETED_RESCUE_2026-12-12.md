@@ -62,3 +62,47 @@ The measured binary was built with CGO disabled, trimpath and stripped
 symbols. The [rescue guide](../rescue.md#preview-targeted-cleanup) describes
 how to review a plan. The original package state remains available for future
 read-only comparisons.
+
+## Execution and rollback
+
+A follow-up exercise used an isolated Bubblewrap root with a writable
+copy of the installed records and affected payloads. Repositories and
+the index were mounted read-only, networking was disabled and the Perl
+distfile was cached. The nested environment used a single mapped user
+and disabled userpriv. This tests package state transitions. It cannot
+establish host bootability, service behavior or privileged file access.
+
+| Checkpoint | Installed records | Dependency findings | LLVM | Missing ELF files | Unreadable |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Copy before execution | 1,292 | 39 | 2 | 2 | 9 |
+| After 19 removals | 1,273 | 5 | 0 | 0 | 9 |
+| After four Perl repairs | 1,273 | 0 | 0 | 0 | 9 |
+| After restoring all 23 originals | 1,292 | 39 | 2 | 2 | 9 |
+
+The first run used digest approval. The copy lacked `/etc/sandbox.conf`,
+so the first source unpack failed after cleanup. Arise stopped and marked
+the original set failed. After copying the missing sandbox configuration,
+a new preview and approval applied the remaining four repairs. Individual
+`doctor deps` and `doctor llvm` checks passed. The original resume queue
+and world file matched the host copies.
+
+The original set remained usable. Previewing and running `recover restore-set`
+restored all 23 original versions. The SHA-256 of the complete JSON
+`doctor rescue` output was identical on the original host, on the initial
+copy and after rollback
+(`1044e9535d9d22e9992751cb5679a4f3e1850c6593d60663b49bf1c5b5f0baf9`).
+That comparison covers the report. It does not establish byte identity of
+the filesystem. The absent kernel files stayed absent and their ownership
+records survived rollback.
+
+A second run used `--pretend --save-plan` followed by `--approve-plan`
+on the restored copy. Both stages completed in one invocation and the
+resulting rescue report matched the first repaired report. All 1,273 VDB
+records passed validation. The separate advisory about 140 older Arise
+build markers remained outside the repair scope.
+The second restore reproduced the baseline report again. Reusing the earlier
+approval after rollback with a different job count failed the digest check.
+The report stayed unchanged.
+
+The final development build passed `make test`, `make vet`, race checks for
+the CLI, recovery sets and plan validation, and the documentation checks.
