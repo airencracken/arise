@@ -16,7 +16,6 @@ import (
 // Real detached trust roots, a clear-signed Manifest and an HTTP Packages
 // index. Never use a developer's keyring or require a public binhost.
 func TestSignedBinhostRotationAndCancelledPeer(t *testing.T) {
-	gpg := testgpg.New(t)
 	host, cache := t.TempDir(), t.TempDir()
 	keyring := filepath.Join(t.TempDir(), "trusted.gpg")
 	path := filepath.Join(host, "demo-1.gpkg.tar")
@@ -26,11 +25,8 @@ func TestSignedBinhostRotationAndCancelledPeer(t *testing.T) {
 	policy := SignaturePolicy(true, keyring)
 	var previous []byte
 	for _, name := range []string{"first@example.invalid", "second@example.invalid"} {
-		gpg(nil, "--quick-generate-key", name, "ed25519", "sign", "1d")
-		signer := func(_ context.Context, data []byte) ([]byte, error) {
-			return gpg(data, "--local-user", name, "--armor", "--clearsign"), nil
-		}
-		if err := CreateGPKG(t.Context(), GPKGCreateRequest{Path: path, Basename: "demo-1", ImageRoot: t.TempDir(), Metadata: metadata, SignManifest: signer}); err != nil {
+		key := testgpg.New(t, name)
+		if err := CreateGPKG(t.Context(), GPKGCreateRequest{Path: path, Basename: "demo-1", ImageRoot: t.TempDir(), Metadata: metadata, SignManifest: key.Sign}); err != nil {
 			t.Fatal(err)
 		}
 		info, err := ReadInfo(path)
@@ -58,7 +54,7 @@ func TestSignedBinhostRotationAndCancelledPeer(t *testing.T) {
 				t.Fatal("lost trusted instance")
 			}
 		}
-		if err := os.WriteFile(keyring, gpg(nil, "--export", name), 0600); err != nil {
+		if err := os.WriteFile(keyring, key.Public, 0600); err != nil {
 			t.Fatal(err)
 		}
 		started := make(chan struct{})

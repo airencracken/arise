@@ -1,51 +1,55 @@
-// Package testgpg provides isolated signing keys for binary package tests.
+// Package testgpg creates ephemeral signing keys for binary package tests.
 package testgpg
 
 import (
 	"bytes"
-	"fmt"
-	"os"
+	"context"
 	"os/exec"
-	"runtime"
 	"testing"
+
+	"github.com/ProtonMail/go-crypto/openpgp"
+	"github.com/ProtonMail/go-crypto/openpgp/clearsign"
+	"github.com/ProtonMail/go-crypto/openpgp/packet"
 )
 
-// New returns a GPG command runner with a private keyring and agent.
-func New(t *testing.T) func([]byte, ...string) []byte {
+type Key struct {
+	Public  []byte
+	private *packet.PrivateKey
+}
+
+// New keeps the signing key in memory. Running gpg-agent inside src_test can
+// write outside the build sandbox or exceed the Unix socket path limit.
+// The production verifier still checks every signature with gpgv.
+func New(t *testing.T, email string) Key {
 	t.Helper()
-	for _, tool := range []string{"gpg", "gpgv", "gpgconf"} {
-		if _, err := exec.LookPath(tool); err != nil {
-			t.Skip(tool + " unavailable")
-		}
+	if _, err := exec.LookPath("gpgv"); err != nil {
+		t.Skip("gpgv unavailable")
 	}
-	home := t.TempDir()
-	if err := os.Chmod(home, 0700); err != nil {
+	entity, err := openpgp.NewEntity("Arise test", "", email, &packet.Config{
+		Algorithm: packet.PubKeyAlgoEdDSA,
+		Curve:     packet.Curve25519,
+	})
+	if err != nil {
 		t.Fatal(err)
 	}
-	// Portage's deeply nested TMPDIR can exceed the Linux Unix socket
-	// limit. Keep the keyring in the test directory and give the agent
-	// a short name for it until the agent has been stopped.
-	if runtime.GOOS == "linux" && len(home+"/S.gpg-agent.browser") >= 108 {
-		dir, err := os.Open(home)
-		if err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() { dir.Close() })
-		home = fmt.Sprintf("/proc/%d/fd/%d", os.Getpid(), dir.Fd())
+	var public bytes.Buffer
+	if err := entity.Serialize(&public); err != nil {
+		t.Fatal(err)
 	}
-	t.Cleanup(func() {
-		_ = exec.Command("gpgconf", "--homedir", home, "--kill", "gpg-agent").Run()
-	})
-	return func(input []byte, args ...string) []byte {
-		t.Helper()
-		cmd := exec.CommandContext(t.Context(), "gpg", append([]string{"--homedir", home, "--batch", "--no-options", "--pinentry-mode", "loopback", "--passphrase", ""}, args...)...)
-		cmd.Stdin = bytes.NewReader(input)
-		var stderr bytes.Buffer
-		cmd.Stderr = &stderr
-		out, err := cmd.Output()
-		if err != nil {
-			t.Fatalf("gpg: %s %v", stderr.String(), err)
-		}
-		return out
+	return Key{Public: public.Bytes(), private: entity.PrivateKey}
+}
+
+func (k Key) Sign(_ context.Context, data []byte) ([]byte, error) {
+	var signed bytes.Buffer
+	w, err := clearsign.Encode(&signed, k.private, nil)
+	if err != nil {
+		return nil, err
 	}
+	if _, err := w.Write(data); err != nil {
+		return nil, err
+	}
+	if err := w.Close(); err != nil {
+		return nil, err
+	}
+	return signed.Bytes(), nil
 }

@@ -2,7 +2,6 @@ package rebuild
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -17,11 +16,9 @@ import (
 )
 
 func TestSignedBinaryHooks(t *testing.T) {
-	gpg := testgpg.New(t)
-	name := "fixture@example.invalid"
-	gpg(nil, "--quick-generate-key", name, "ed25519", "sign", "1d")
+	key := testgpg.New(t, "fixture@example.invalid")
 	keyring := filepath.Join(t.TempDir(), "trusted.gpg")
-	if err := os.WriteFile(keyring, gpg(nil, "--export", name), 0600); err != nil {
+	if err := os.WriteFile(keyring, key.Public, 0600); err != nil {
 		t.Fatal(err)
 	}
 	for _, tc := range []string{"success", "preinst", "postinst", "mismatch"} {
@@ -52,10 +49,8 @@ func TestSignedBinaryHooks(t *testing.T) {
 			if tc == "mismatch" {
 				meta["DEFINED_PHASES"] = []byte("preinst")
 			}
-			signer := func(_ context.Context, data []byte) ([]byte, error) {
-				return gpg(data, "--local-user", name, "--armor", "--clearsign"), nil
-			}
-			if err := binpkg.CreateGPKG(t.Context(), binpkg.GPKGCreateRequest{Path: path, Basename: "demo-1", ImageRoot: t.TempDir(), Metadata: meta, SignManifest: signer}); err != nil {
+
+			if err := binpkg.CreateGPKG(t.Context(), binpkg.GPKGCreateRequest{Path: path, Basename: "demo-1", ImageRoot: t.TempDir(), Metadata: meta, SignManifest: key.Sign}); err != nil {
 				t.Fatal(err)
 			}
 			const target = "=app-misc/demo-1"
