@@ -85,7 +85,7 @@ func TestAcquireRejectsIndexDriftBeforeReplacingCache(t *testing.T) {
 	server := httptest.NewServer(http.FileServer(http.Dir(host)))
 	defer server.Close()
 	prior := filepath.Join(cache, valid["PATH"])
-	for key, bad := range map[string]string{"CPV": "app-misc/other-1", "SLOT": "0/3", "EAPI": "7", "USE": "bar", "BUILD_ID": "41", "repository": "other", "SHA512": strings.Repeat("1", 128), "SIZE": "3"} {
+	for key, bad := range map[string]string{"CPV": "app-misc/other-1", "SLOT": "0/3", "EAPI": "7", "USE": "bar", "BUILD_ID": "41", "repository": "other", "SHA512": strings.Repeat("1", 128), "SIZE": "3", "DEFINED_PHASES": "postinst", "IUSE": "foo baz", "RDEPEND": "dev-libs/changed", "PDEPEND": "dev-libs/after", "IDEPEND": "dev-libs/installer"} {
 		t.Run(key, func(t *testing.T) {
 			if err := os.WriteFile(prior, []byte("previous"), 0644); err != nil {
 				t.Fatal(err)
@@ -139,6 +139,29 @@ func TestBinarySelectionRespectsAtomAndDefaultSubslot(t *testing.T) {
 		got, err := FindCompatibleCandidate([]*BinPkgInfo{other, patch, revision}, tc.request, tc.policy)
 		if err != nil || got != tc.want {
 			t.Errorf("%s policy=%+v got=%+v want=%+v err=%v", tc.request, tc.policy, got, tc.want, err)
+		}
+	}
+}
+func TestSelectionDigestAndLifecycle(t *testing.T) {
+	original := BinPkgInfo{IUse: "+ssl test", Use: "test ssl", RuntimeDeps: RuntimeDependencies{RDepend: "|| ( cat/a cat/b )"}}
+	other := original
+	other.IUse = "test   +ssl"
+	other.Use = "ssl test"
+	other.RuntimeDeps.RDepend = "||  ( cat/a\ncat/b )"
+	if original.SelectionSHA256() != other.SelectionSHA256() {
+		t.Fatal("harmless whitespace or flag ordering changed the plan")
+	}
+	other.RuntimeDeps.RDepend = "|| ( cat/b cat/a )"
+	if original.SelectionSHA256() == other.SelectionSHA256() {
+		t.Fatal("provider order change lost")
+	}
+	for _, phase := range []string{"pretend", "setup", "preinst", "postinst", "prerm", "postrm"} {
+		for _, prefix := range []string{"", "pkg_"} {
+			other = original
+			other.DefinedPhases = "compile " + prefix + phase + " install"
+			if BinaryLifecycleError(other.DefinedPhases) == nil || original.SelectionSHA256() == other.SelectionSHA256() {
+				t.Errorf("ignored %s", other.DefinedPhases)
+			}
 		}
 	}
 }

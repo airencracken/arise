@@ -40,6 +40,7 @@ type RebuildConfig struct {
 	DistfilesDir                  string
 	SourceURI                     string // resolved metadata, including eclass-derived SRC_URI
 	BinaryPackagePath             string
+	BinaryMetadataSHA256          string
 	PackageDir                    string
 	BinaryPackageRequireSignature bool
 	BinaryPackageTrustedKeyring   string

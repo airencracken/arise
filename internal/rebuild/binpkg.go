@@ -198,7 +198,7 @@ func InstallBinaryPackage(ctx context.Context, atomStr string, cfg *RebuildConfi
 		info.Version != requested.Version.Raw {
 		return fmt.Errorf("rebuild: binary package identity %s does not match %s", info.CPV(), atomStr)
 	}
-	if err := checkBinarySelection(info, cfg.SelectedSlot); err != nil {
+	if err := checkPlannedBinary(info, cfg); err != nil {
 		return err
 	}
 	gpkgPolicy := binpkg.SignaturePolicy(cfg.BinaryPackageRequireSignature, cfg.BinaryPackageTrustedKeyring)
@@ -316,6 +316,13 @@ func InstallBinaryPackage(ctx context.Context, atomStr string, cfg *RebuildConfi
 	return mergeErr
 }
 
+func checkPlannedBinary(info *binpkg.BinPkgInfo, cfg *RebuildConfig) error {
+	if cfg.BinaryMetadataSHA256 != "" && cfg.BinaryMetadataSHA256 != info.SelectionSHA256() {
+		return fmt.Errorf("rebuild: binary metadata changed after planning %s, review a fresh plan", info.CPV())
+	}
+	return checkBinarySelection(info, cfg.SelectedSlot)
+}
+
 func checkBinarySelection(info *binpkg.BinPkgInfo, slot string) error {
 	if err := binpkg.BinaryLifecycleError(info.DefinedPhases); err != nil {
 		return err
@@ -354,7 +361,7 @@ func PreflightBinaryPackage(atomStr string, cfg *RebuildConfig) error {
 	if info.CPV() != requested.Category+"/"+requested.Package+"-"+requested.Version.Raw {
 		return fmt.Errorf("rebuild: preflight binary identity mismatch")
 	}
-	if err := checkBinarySelection(info, cfg.SelectedSlot); err != nil {
+	if err := checkPlannedBinary(info, cfg); err != nil {
 		return err
 	}
 	if cfg.AllowLiveUpgrade || cfg.AllowLiveReplacement {

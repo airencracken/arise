@@ -99,6 +99,21 @@ func TestCanonicalPlanSHA256IgnoresTimingAndMapOrder(t *testing.T) {
 	}
 }
 
+func TestApprovalBindsBinaryMetadata(t *testing.T) {
+	result := &resolve.ResolveResult{Install: []resolve.PkgAction{{
+		Atom: planTestAtom(t, "app-misc/demo-1"), MergeType: "binary", BinaryPath: "/binpkgs/demo.gpkg.tar",
+		BinaryMetadataSHA256: strings.Repeat("a", 64),
+	}}}
+	digest := func() string {
+		return canonicalPlanSHA256([]string{"app-misc/demo"}, resolve.DefaultResolveConfig(), result, "")
+	}
+	before := digest()
+	result.Install[0].BinaryMetadataSHA256 = strings.Repeat("b", 64)
+	if digest() == before {
+		t.Fatal("changed binary metadata still authorized")
+	}
+}
+
 func TestPlanAuthorizationBindsResumeAndWorldSelections(t *testing.T) {
 	result := &resolve.ResolveResult{Verified: true, Verification: resolve.VerificationVerified}
 	cfg := resolve.DefaultResolveConfig()

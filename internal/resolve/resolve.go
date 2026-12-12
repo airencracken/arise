@@ -284,6 +284,7 @@ type PkgAction struct {
 	MaskedUseFlags       map[string]bool
 	MergeType            string // source or binary
 	BinaryPath           string
+	BinaryMetadataSHA256 string           `json:",omitempty"`
 	RemoteBinary         bool             `json:",omitempty"`
 	Unsorted             bool             // if true, exclude from topological sort
 	Domain               DependencyDomain // filesystem domain receiving/removing this package
@@ -1135,7 +1136,7 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 				if config.Oneshot {
 					reason = "explicit (oneshot, nodeps)"
 				}
-				mergeType, binaryPath, remoteBinary, selectErr := r.selectMergeType(node, vi)
+				selection, selectErr := r.selectMergeType(node, vi)
 				if selectErr != nil {
 					if !config.KeepGoing {
 						return nil, fmt.Errorf("resolve: %w", selectErr)
@@ -1149,7 +1150,8 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 					Reason: reason,
 					Slot:   vi.Slot, Subslot: vi.Subslot, Repository: vi.Repository,
 					IUse:      vi.IUse,
-					MergeType: mergeType, BinaryPath: binaryPath, RemoteBinary: remoteBinary,
+					MergeType: selection.kind, BinaryPath: selection.path, RemoteBinary: selection.remote,
+					BinaryMetadataSHA256: selection.metadata,
 				})
 			}
 		}
@@ -2841,7 +2843,7 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 
 	// Exactly one candidate may occupy a CP/slot in the final plan. A later,
 	// tighter constraint replaces an earlier choice after intersection above.
-	mergeType, binaryPath, remoteBinary, mergeErr := r.selectMergeType(node, vi)
+	selection, mergeErr := r.selectMergeType(node, vi)
 	if mergeErr != nil {
 		r.conflicts = append(r.conflicts, mergeErr.Error())
 		if !r.config.KeepGoing {
@@ -2852,7 +2854,7 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 	// as though it were a repository ebuild. Other update modes retain their
 	// existing installed-state semantics here; their selected replacements are
 	// normally repository candidates.
-	if forceReinstall && mergeType == "source" && !vi.Available {
+	if forceReinstall && selection.kind == "source" && !vi.Available {
 		rebuildErr := fmt.Errorf("no source ebuild is available for %s", bestVersionAtom(node.Atom, vi))
 		r.conflicts = append(r.conflicts, rebuildErr.Error())
 		if !r.config.KeepGoing {
@@ -2888,10 +2890,9 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 			Restrict:       vi.Restrict,
 			IUse:           vi.IUse,
 			UseFlags:       r.candidateUseFlags(node, vi),
-			MergeType:      mergeType,
-			BinaryPath:     binaryPath,
-			RemoteBinary:   remoteBinary,
-			Domain:         actionDomain,
+			MergeType:      selection.kind, BinaryPath: selection.path, RemoteBinary: selection.remote,
+			BinaryMetadataSHA256: selection.metadata,
+			Domain:               actionDomain,
 		})
 		if vi.EAPIDeprecated {
 			warning := fmt.Sprintf("selected %s from %s uses deprecated EAPI %s", resolvedAtom, vi.Repository, vi.EAPI)
@@ -3111,12 +3112,17 @@ func (r *resolver) retractSupersededParent(cp, keepOwner string) {
 	}
 }
 
-func (r *resolver) selectMergeType(node *PkgNode, version *VersionInfo) (string, string, bool, error) {
+type mergeSelection struct {
+	kind, path, metadata string
+	remote               bool
+}
+
+func (r *resolver) selectMergeType(node *PkgNode, version *VersionInfo) (mergeSelection, error) {
 	if !r.config.UsePkg && !r.config.UsePkgOnly {
-		return "source", "", false, nil
+		return mergeSelection{kind: "source"}, nil
 	}
 	if node == nil || node.Atom == nil || version == nil || version.Version == nil {
-		return "source", "", false, fmt.Errorf("binary package selection lacks a concrete candidate")
+		return mergeSelection{kind: "source"}, fmt.Errorf("binary package selection lacks a concrete candidate")
 	}
 	exact := "=" + node.Atom.CP() + "-" + version.Version.Raw
 	chost, abi := "", ""
@@ -3126,6 +3132,7 @@ func (r *resolver) selectMergeType(node *PkgNode, version *VersionInfo) (string,
 	}
 	policy := binpkg.CompatibilityPolicy{
 		RequireSupportedLifecycle: true,
+		ExpectedRuntime:           &binpkg.RuntimeDependencies{RDepend: version.Rdepend, PDepend: version.Pdepend, IDepend: version.Idepend},
 		UseFlags:                  r.candidateUseFlags(node, version), IUse: version.IUse,
 		RespectUse: r.config.BinpkgRespectUse, CHOST: chost, ABI: abi,
 		Repository: version.Repository, Slot: version.Slot, Subslot: version.Subslot,
@@ -3145,15 +3152,15 @@ func (r *resolver) selectMergeType(node *PkgNode, version *VersionInfo) (string,
 		}
 	}
 	if err != nil && r.config.UsePkgOnly {
-		return "", "", false, fmt.Errorf("binary-only: inspect %s: %w", exact, err)
+		return mergeSelection{}, fmt.Errorf("binary-only: inspect %s: %w", exact, err)
 	}
 	if binary != nil && (version.Slot == "" || binary.Slot == "" || binary.Slot == version.Slot) {
-		return "binary", binary.Path, remote, nil
+		return mergeSelection{kind: "binary", path: binary.Path, remote: remote, metadata: binary.SelectionSHA256()}, nil
 	}
 	if r.config.UsePkgOnly {
-		return "", "", false, fmt.Errorf("binary-only: no usable binary package for %s", exact)
+		return mergeSelection{}, fmt.Errorf("binary-only: no usable binary package for %s", exact)
 	}
-	return "source", "", false, nil
+	return mergeSelection{kind: "source"}, nil
 }
 
 func (r *resolver) processDeps(node *PkgNode, vi *VersionInfo, parent string, depth int, domain DependencyDomain) error {

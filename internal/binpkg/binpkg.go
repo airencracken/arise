@@ -101,6 +101,7 @@ type BinPkgInfo struct {
 	PhaseEnvABI   string
 	IUse          string
 	DefinedPhases string
+	RuntimeDeps   RuntimeDependencies
 	Size          int64
 	Path          string
 }
@@ -174,6 +175,7 @@ func readArchiveInfo(ctx context.Context, path string, gpkg bool, policy GPKGPol
 		result.Slot, result.Subslot = parseSlot(meta["SLOT"])
 		result.Use, result.EAPI = meta["USE"], meta["EAPI"]
 		result.DefinedPhases = meta["DEFINED_PHASES"]
+		result.RuntimeDeps = runtimeDependencies(meta)
 		result.BuildTime, _ = strconv.ParseInt(meta["BUILD_TIME"], 10, 64)
 		result.BuildID, result.Repository = meta["BUILD_ID"], meta["repository"]
 		result.CHOST, result.ABI, result.IUse = meta["CHOST"], meta["ABI"], meta["IUSE"]
@@ -222,6 +224,7 @@ func readArchiveInfo(ctx context.Context, path string, gpkg bool, policy GPKGPol
 	info.Use = meta["USE"]
 	info.EAPI = meta["EAPI"]
 	info.DefinedPhases = meta["DEFINED_PHASES"]
+	info.RuntimeDeps = runtimeDependencies(meta)
 	if bt, ok := meta["BUILD_TIME"]; ok {
 		info.BuildTime, _ = strconv.ParseInt(bt, 10, 64)
 	}
@@ -1422,6 +1425,7 @@ func FindPackageMatchingUse(pkgDir string, atomStr string, useFlags map[string]b
 
 type CompatibilityPolicy struct {
 	RequireSupportedLifecycle bool
+	ExpectedRuntime           *RuntimeDependencies
 	UseFlags                  map[string]bool
 	IUse                      string
 	RespectUse                bool
@@ -1527,6 +1531,16 @@ func FindCompatibleCandidate(pkgs []*BinPkgInfo, atomStr string, policy Compatib
 	for _, c := range candidates {
 		if policy.RespectUse && !c.useOk {
 			continue
+		}
+		if policy.ExpectedRuntime != nil {
+			if err := c.pkg.RuntimeDeps.check(*policy.ExpectedRuntime); err != nil {
+				rejected = err
+				continue
+			}
+			if c.pkg.RuntimeDeps.conditional() && !c.useOk {
+				rejected = fmt.Errorf("binary conditional dependencies use different USE flags")
+				continue
+			}
 		}
 		if policy.RequireSupportedLifecycle {
 			if err := BinaryLifecycleError(c.pkg.DefinedPhases); err != nil {

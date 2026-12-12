@@ -81,6 +81,20 @@ func TestInstallBinaryPackageGPKG(t *testing.T) {
 			return nil
 		},
 	}
+	info, err := binpkg.ReadInfo(packagePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expected := info.SelectionSHA256()
+	info.RuntimeDeps.RDepend = "dev-libs/missing"
+	cfg.BinaryMetadataSHA256 = info.SelectionSHA256()
+	if err := PreflightBinaryPackage("=app-misc/demo-1", cfg); err == nil || !strings.Contains(err.Error(), "metadata changed") {
+		t.Fatalf("accepted dependency drift in preflight: %v", err)
+	}
+	if err := InstallBinaryPackage(t.Context(), "=app-misc/demo-1", cfg); err == nil || !strings.Contains(err.Error(), "metadata changed") || len(boundaryEvents) != 0 {
+		t.Fatalf("accepted dependency drift: %v %v", err, boundaryEvents)
+	}
+	cfg.BinaryMetadataSHA256 = expected
 	if err := InstallBinaryPackage(context.Background(), "=app-misc/demo-1", cfg); err != nil {
 		t.Fatalf("InstallBinaryPackage: %v", err)
 	}

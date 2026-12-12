@@ -70,20 +70,21 @@ type jsonResolution struct {
 }
 
 type jsonAction struct {
-	Action        string   `json:"action"`
-	CPV           string   `json:"cpv"`
-	Slot          string   `json:"slot,omitempty"`
-	Subslot       string   `json:"subslot,omitempty"`
-	Repository    string   `json:"repository,omitempty"`
-	MergeType     string   `json:"merge_type,omitempty"`
-	BinaryPath    string   `json:"binary_path,omitempty"`
-	Reason        string   `json:"reason,omitempty"`
-	Domain        string   `json:"domain"`
-	UseEnabled    []string `json:"use_enabled,omitempty"`
-	UseDisabled   []string `json:"use_disabled,omitempty"`
-	Prerequisites []string `json:"prerequisites,omitempty"`
-	RemovalBefore []string `json:"removal_before,omitempty"`
-	Restrict      string   `json:"restrict,omitempty"`
+	Action               string   `json:"action"`
+	CPV                  string   `json:"cpv"`
+	Slot                 string   `json:"slot,omitempty"`
+	Subslot              string   `json:"subslot,omitempty"`
+	Repository           string   `json:"repository,omitempty"`
+	MergeType            string   `json:"merge_type,omitempty"`
+	BinaryPath           string   `json:"binary_path,omitempty"`
+	BinaryMetadataSHA256 string   `json:"binary_metadata_sha256,omitempty"`
+	Reason               string   `json:"reason,omitempty"`
+	Domain               string   `json:"domain"`
+	UseEnabled           []string `json:"use_enabled,omitempty"`
+	UseDisabled          []string `json:"use_disabled,omitempty"`
+	Prerequisites        []string `json:"prerequisites,omitempty"`
+	RemovalBefore        []string `json:"removal_before,omitempty"`
+	Restrict             string   `json:"restrict,omitempty"`
 }
 
 type planTimings struct {
@@ -194,7 +195,7 @@ func jsonActions(actions []resolve.PkgAction) []jsonAction {
 		if domain == "" {
 			domain = resolve.DomainROOT
 		}
-		item := jsonAction{Action: action.Action, CPV: cpv, Slot: action.Slot, Subslot: action.Subslot, Repository: action.Repository, MergeType: action.MergeType, BinaryPath: action.BinaryPath, Reason: displayedActionReason(action), Domain: string(domain), Prerequisites: append([]string(nil), action.Prerequisites...), Restrict: action.Restrict}
+		item := jsonAction{Action: action.Action, CPV: cpv, Slot: action.Slot, Subslot: action.Subslot, Repository: action.Repository, MergeType: action.MergeType, BinaryPath: action.BinaryPath, BinaryMetadataSHA256: action.BinaryMetadataSHA256, Reason: displayedActionReason(action), Domain: string(domain), Prerequisites: append([]string(nil), action.Prerequisites...), Restrict: action.Restrict}
 		item.RemovalBefore = append([]string(nil), action.RemovalBefore...)
 		for flag, enabled := range action.UseFlags {
 			if enabled {

@@ -2,6 +2,8 @@ package binpkg
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"path/filepath"
@@ -60,8 +62,8 @@ func PackageInfoFromIndex(entry PackageIndexEntry, destination string) (*BinPkgI
 		Repository: entry["repository"], CHOST: entry["CHOST"], ABI: entry["ABI"],
 		PhaseEnvABI: entry["ARISE_PHASE_ENV_ABI"],
 		BuildID:     entry["BUILD_ID"], BuildTime: buildTime, Size: size,
-		DefinedPhases: entry["DEFINED_PHASES"],
-		Path:          filepath.Join(destination, filepath.FromSlash(path)),
+		DefinedPhases: entry["DEFINED_PHASES"], RuntimeDeps: runtimeDependencies(entry),
+		Path: filepath.Join(destination, filepath.FromSlash(path)),
 	}, nil
 }
 
@@ -102,10 +104,10 @@ func validateIndexedArchive(info *BinPkgInfo, entry PackageIndexEntry) error {
 		info.CHOST != entry["CHOST"] || info.ABI != entry["ABI"] || info.Repository != entry["repository"] ||
 		(entry["BUILD_ID"] != "" && info.BuildID != entry["BUILD_ID"]) ||
 		(entry["ARISE_PHASE_ENV_ABI"] != "" && info.PhaseEnvABI != entry["ARISE_PHASE_ENV_ABI"]) ||
-		!sameFields(info.Use, entry["USE"]) {
+		!sameFields(info.DefinedPhases, entry["DEFINED_PHASES"]) || !sameFields(info.IUse, entry["IUSE"]) || !sameFields(info.Use, entry["USE"]) {
 		return fmt.Errorf("binpkg: archive metadata mismatch for advertised %s", entry["CPV"])
 	}
-	return nil
+	return info.RuntimeDeps.check(runtimeDependencies(entry))
 }
 
 func sameFields(left, right string) bool {
@@ -113,4 +115,44 @@ func sameFields(left, right string) bool {
 	slices.Sort(a)
 	slices.Sort(b)
 	return slices.Equal(a, b)
+}
+
+// SelectionSHA256 binds the resolver's dependency and compatibility inputs to
+// the approved plan. Archive integrity and provenance are checked separately.
+func (info *BinPkgInfo) SelectionSHA256() string {
+	ordered := func(value string) []string {
+		fields := strings.Fields(value)
+		slices.Sort(fields)
+		return fields
+	}
+	data, _ := json.Marshal([][]string{
+		{info.CPV(), info.Slot, info.EffectiveSubslot(), info.Repository, info.EAPI, info.CHOST, info.ABI},
+		ordered(info.IUse), ordered(info.Use), ordered(info.DefinedPhases),
+		strings.Fields(info.RuntimeDeps.RDepend), strings.Fields(info.RuntimeDeps.PDepend), strings.Fields(info.RuntimeDeps.IDepend),
+	})
+	return fmt.Sprintf("%x", sha256.Sum256(data))
+}
+
+// RuntimeDependencies holds the requirements relevant to binary installation.
+// Do not sort tokens inside a dependency expression: grouping and USE guards
+// determine which providers are needed.
+type RuntimeDependencies struct{ RDepend, PDepend, IDepend string }
+
+func runtimeDependencies(meta map[string]string) RuntimeDependencies {
+	return RuntimeDependencies{meta["RDEPEND"], meta["PDEPEND"], meta["IDEPEND"]}
+}
+
+func (deps RuntimeDependencies) conditional() bool {
+	return strings.Contains(deps.RDepend, "?") || strings.Contains(deps.PDepend, "?") || strings.Contains(deps.IDepend, "?")
+}
+
+func (deps RuntimeDependencies) check(expected RuntimeDependencies) error {
+	for _, field := range []struct{ name, actual, want string }{
+		{"RDEPEND", deps.RDepend, expected.RDepend}, {"PDEPEND", deps.PDepend, expected.PDepend}, {"IDEPEND", deps.IDepend, expected.IDepend},
+	} {
+		if field.actual != field.want && !slices.Equal(strings.Fields(field.actual), strings.Fields(field.want)) {
+			return fmt.Errorf("binpkg: %s differs from planned dependencies", field.name)
+		}
+	}
+	return nil
 }

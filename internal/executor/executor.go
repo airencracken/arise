@@ -583,6 +583,7 @@ func PreflightAction(action resolve.PkgAction, cfg *rebuild.RebuildConfig) error
 	}
 	if action.MergeType == "binary" {
 		cfg.BinaryPackagePath = action.BinaryPath
+		cfg.BinaryMetadataSHA256 = action.BinaryMetadataSHA256
 		return rebuild.PreflightBinaryPackage(actionLabel(action), cfg)
 	}
 	if action.Repository == "" || action.RepositoryPath == "" {
@@ -611,6 +612,7 @@ func actionRebuildConfig(base rebuild.RebuildConfig, action resolve.PkgAction) r
 	}
 	base.SelectedIUSE = action.IUse
 	base.BinaryPackagePath = ""
+	base.BinaryMetadataSHA256 = action.BinaryMetadataSHA256
 	if action.MergeType == "binary" {
 		base.BinaryPackagePath = action.BinaryPath
 	}
