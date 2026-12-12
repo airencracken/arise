@@ -3,7 +3,7 @@
 Updated 2026-12-11. Keep only open work here. See the
 [command audit](docs/audits/COMMAND_AUDIT_2026-12-11.md),
 [planning benchmarks](docs/audits/PLANNING_2026-12-11.md) and
-[rescue tests](docs/audits/RESCUE_2026-12-11.md) for measured results.
+[Portage-only rescue tests](docs/audits/PORTAGE_RESCUE_2026-12-11.md) for measured results.
 
 ## Next fixes and validation
 
@@ -22,8 +22,9 @@ Updated 2026-12-11. Keep only open work here. See the
   **Done when:** every difference is explained or reduced to a regression,
   using [the comparator](internal/plancompare) and identical frozen inputs.
 
-- [ ] **S02 — Resume after hard interruption.** Exercise skipfirst,
-  nodeps/onlydeps, ask, JSON and load limits across a killed worker.
+- [ ] **S02 — Resume across multiple commits.** Repeat the single-worker
+  interruption matrix with parallel builds, one committed dependency and
+  a second interrupted resume. Check for abandoned work and log markers.
   **Done when:** [CLI tests](cmd/arise/install_planning_audit_test.go)
   verify exact remaining actions, selections, options and exit status on
   the original root, and reject mismatched executor and cleaner checkpoints.
@@ -44,8 +45,9 @@ Updated 2026-12-11. Keep only open work here. See the
   **Done when:** the [compatibility matrix](docs/compatibility/PORTAGE_COMPATIBILITY_MATRIX.md)
   matches command-level evidence and unsupported paths fail before mutation.
 
-- [ ] **S07 — Establish performance budgets.** Measure equivalent cold, warm
-  and incremental workloads, including memory, CPU, I/O and tail latency.
+- [ ] **S07 — Expand performance budgets.** Extend the paired warm
+  state and history checks in `scripts/compare-queries.py --check-rescue`
+  to cold and incremental workloads, memory, CPU, I/O and tail latency.
   **Done when:** [benchmarks](BENCHMARK_MATRIX.md) retain machine-readable
   baselines, noise bands and explicit regression budgets.
 
@@ -67,16 +69,16 @@ Updated 2026-12-11. Keep only open work here. See the
   **Done when:** the [package corpus](misc/PACKAGE_FIXTURE_CORPUS.md) matches
   declared reference behavior, including lifecycle failures and source fallback.
 
-- [ ] **N06 — Binary trust and dependency selection.** Test real signed
-  binhosts, key rotation, interrupted concurrent downloads, index retention
-  and binary dependencies that disagree with current ebuilds.
+- [ ] **N06 — Binary trust and dependency selection.** Repeat the signed
+  loopback and key rotation tests against an independently operated binhost.
+  Check interrupted index publication and source-free dependency closure.
   **Done when:** [binary installs](internal/rebuild/binpkg_test.go) select
   the correct build and dependency closure or fail before changing ROOT,
   the VDB or a usable cached instance.
 
-- [ ] **N11 — Exercise a full Python rescue.** Use a disposable Gentoo root
-  with broken Python, a native extension, parallel slots and a missing ebuild.
-  Interrupt a real package rebuild and repeat with a missing repository.
+- [ ] **N11 — Expand Python rescue.** Repeat the Portage-only fixture with
+  a full CPython source build, a missing ebuild for a damaged consumer
+  and an interrupted multi-package rebuild across a target migration.
   **Done when:** the [rescue workflow](docs/rescue.md) resumes only its own
   transaction, validates the final interpreter and modules, and preserves
   local configuration, world selections and unrelated files.

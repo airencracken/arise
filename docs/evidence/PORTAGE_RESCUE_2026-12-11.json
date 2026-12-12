@@ -1,0 +1,403 @@
+{
+  "baseline": "5a018c64494b48db1cd1c89cdd21d481211baacf",
+  "cpu": "AMD Ryzen 7 PRO 4750U",
+  "go": "1.27.3",
+  "portage": "3.0.82.2",
+  "python": "3.14.10",
+  "queries": {
+    "versions": {
+      "base": {
+        "ms": [
+          11.226,
+          12.365,
+          12.397,
+          11.438,
+          11.263,
+          13.051,
+          11.307,
+          11.737,
+          11.471
+        ],
+        "median_ms": 11.471,
+        "count": 1292,
+        "agrees": true,
+        "sha256": "a50d0f45133340d5f1ef25f03f89afc8b2ced41f2879d9ac6e91d0b9b72798d0"
+      },
+      "arise": {
+        "ms": [
+          12.163,
+          10.465,
+          13.136,
+          12.574,
+          10.934,
+          9.586,
+          8.736,
+          9.636,
+          10.054
+        ],
+        "median_ms": 10.465,
+        "count": 1292,
+        "agrees": true,
+        "sha256": "a50d0f45133340d5f1ef25f03f89afc8b2ced41f2879d9ac6e91d0b9b72798d0"
+      },
+      "qlist": {
+        "ms": [
+          6.151,
+          5.347,
+          5.883,
+          7.722,
+          6.143,
+          6.483,
+          5.465,
+          6.475,
+          5.664
+        ],
+        "median_ms": 6.143,
+        "count": 1292,
+        "agrees": true,
+        "sha256": "a50d0f45133340d5f1ef25f03f89afc8b2ced41f2879d9ac6e91d0b9b72798d0"
+      }
+    },
+    "state": {
+      "base": {
+        "ms": [
+          65.382,
+          65.457,
+          71.186,
+          64.955,
+          65.913,
+          72.309,
+          68.826,
+          67.366,
+          73.355
+        ],
+        "median_ms": 67.366,
+        "count": 1292,
+        "agrees": true,
+        "sha256": "a50d0f45133340d5f1ef25f03f89afc8b2ced41f2879d9ac6e91d0b9b72798d0"
+      },
+      "arise": {
+        "ms": [
+          24.331,
+          26.416,
+          26.514,
+          25.9,
+          26.467,
+          22.912,
+          25.304,
+          23.438,
+          24.543
+        ],
+        "median_ms": 25.304,
+        "count": 1292,
+        "agrees": true,
+        "sha256": "a50d0f45133340d5f1ef25f03f89afc8b2ced41f2879d9ac6e91d0b9b72798d0"
+      },
+      "qlist": {
+        "ms": [
+          5.783,
+          6.985,
+          6.583,
+          5.701,
+          5.047,
+          6.829,
+          3.957,
+          5.745,
+          3.65
+        ],
+        "median_ms": 5.745,
+        "count": 1292,
+        "agrees": true,
+        "sha256": "a50d0f45133340d5f1ef25f03f89afc8b2ced41f2879d9ac6e91d0b9b72798d0"
+      }
+    },
+    "history": {
+      "base": {
+        "ms": [
+          16.072,
+          16.952,
+          17.503,
+          20.438,
+          17.216,
+          19.409,
+          16.486,
+          16.474,
+          17.484
+        ],
+        "median_ms": 17.216,
+        "count": 100,
+        "agrees": true,
+        "sha256": "f692aae24057de2ab9fd94361d7eddd8f91b69774af59b9960fa4269b2896cd6"
+      },
+      "arise": {
+        "ms": [
+          13.038,
+          14.122,
+          11.817,
+          12.453,
+          11.976,
+          11.065,
+          12.306,
+          12.61,
+          12.603
+        ],
+        "median_ms": 12.453,
+        "count": 100,
+        "agrees": true,
+        "sha256": "f692aae24057de2ab9fd94361d7eddd8f91b69774af59b9960fa4269b2896cd6"
+      },
+      "genlop": {
+        "ms": [
+          613.12,
+          607.04,
+          605.178,
+          603.325,
+          586.957,
+          605.739,
+          621.223,
+          612.001,
+          606.65
+        ],
+        "median_ms": 606.65,
+        "count": 100,
+        "agrees": true,
+        "sha256": "f692aae24057de2ab9fd94361d7eddd8f91b69774af59b9960fa4269b2896cd6"
+      },
+      "qlop": {
+        "ms": [
+          6.381,
+          7.14,
+          7.143,
+          9.295,
+          7.668,
+          4.937,
+          10.226,
+          7.689,
+          11.1
+        ],
+        "median_ms": 7.668,
+        "count": 100,
+        "agrees": true,
+        "sha256": "f692aae24057de2ab9fd94361d7eddd8f91b69774af59b9960fa4269b2896cd6"
+      },
+      "emlop": {
+        "ms": [
+          8.31,
+          7.261,
+          5.53,
+          6.846,
+          9.288,
+          7.465,
+          7.224,
+          7.278,
+          7.924
+        ],
+        "median_ms": 7.278,
+        "count": 100,
+        "agrees": true,
+        "sha256": "f692aae24057de2ab9fd94361d7eddd8f91b69774af59b9960fa4269b2896cd6"
+      }
+    },
+    "best": {
+      "base": {
+        "ms": [
+          6.894,
+          7.711,
+          6.777,
+          8.714,
+          8.778,
+          8.538,
+          9.406,
+          7.63,
+          8.102
+        ],
+        "median_ms": 8.102,
+        "count": 1,
+        "agrees": true,
+        "sha256": "559749bf9a9a497db6ea2ecf5c2320207d091e7575f865da0df27d5eeb1becd6"
+      },
+      "arise": {
+        "ms": [
+          6.785,
+          6.784,
+          7.982,
+          8.902,
+          6.132,
+          7.874,
+          8.185,
+          8.484,
+          8.298
+        ],
+        "median_ms": 7.982,
+        "count": 1,
+        "agrees": true,
+        "sha256": "559749bf9a9a497db6ea2ecf5c2320207d091e7575f865da0df27d5eeb1becd6"
+      },
+      "portageq": {
+        "ms": [
+          240.772,
+          235.656,
+          231.691,
+          240.165,
+          234.967,
+          238.48,
+          266.467,
+          234.255,
+          226.12
+        ],
+        "median_ms": 235.656,
+        "count": 1,
+        "agrees": true,
+        "sha256": "559749bf9a9a497db6ea2ecf5c2320207d091e7575f865da0df27d5eeb1becd6"
+      }
+    }
+  },
+  "bridge_solver_6": {
+    "base": [
+      {
+        "ns_per_op": 4888150,
+        "retries": 6,
+        "bytes_per_op": 1532971,
+        "allocations_per_op": 20479
+      },
+      {
+        "ns_per_op": 4444041,
+        "retries": 6,
+        "bytes_per_op": 1525982,
+        "allocations_per_op": 20458
+      },
+      {
+        "ns_per_op": 4289230,
+        "retries": 6,
+        "bytes_per_op": 1525662,
+        "allocations_per_op": 20456
+      },
+      {
+        "ns_per_op": 4623576,
+        "retries": 6,
+        "bytes_per_op": 1526120,
+        "allocations_per_op": 20459
+      },
+      {
+        "ns_per_op": 4125814,
+        "retries": 6,
+        "bytes_per_op": 1526012,
+        "allocations_per_op": 20458
+      }
+    ],
+    "arise": [
+      {
+        "ns_per_op": 999993,
+        "retries": 0,
+        "bytes_per_op": 266100,
+        "allocations_per_op": 4367
+      },
+      {
+        "ns_per_op": 620767,
+        "retries": 0,
+        "bytes_per_op": 259968,
+        "allocations_per_op": 4345
+      },
+      {
+        "ns_per_op": 1118459,
+        "retries": 0,
+        "bytes_per_op": 260249,
+        "allocations_per_op": 4347
+      },
+      {
+        "ns_per_op": 966162,
+        "retries": 0,
+        "bytes_per_op": 260249,
+        "allocations_per_op": 4347
+      },
+      {
+        "ns_per_op": 636579,
+        "retries": 0,
+        "bytes_per_op": 260249,
+        "allocations_per_op": 4347
+      }
+    ]
+  },
+  "bridge_cli_10": {
+    "runs": {
+      "bridge-old-1": {
+        "verified": false,
+        "retries": 1,
+        "limit": 1
+      },
+      "bridge-old-20": {
+        "verified": true,
+        "retries": 10,
+        "limit": 20,
+        "cpvs_sha256": "49b61167ad6d44d0e7b966d50b9faad5dd40a136970412ca006cdc8832be20b0"
+      },
+      "bridge-final": {
+        "verified": true,
+        "retries": 0,
+        "limit": 1,
+        "cpvs_sha256": "49b61167ad6d44d0e7b966d50b9faad5dd40a136970412ca006cdc8832be20b0"
+      },
+      "bridge-20": {
+        "verified": true,
+        "retries": 0,
+        "limit": 20,
+        "cpvs_sha256": "49b61167ad6d44d0e7b966d50b9faad5dd40a136970412ca006cdc8832be20b0"
+      },
+      "emerge-1": {
+        "status": 1,
+        "retries": 1,
+        "limit": 1
+      },
+      "emerge-20": {
+        "status": 1,
+        "retries": 14,
+        "limit": 20
+      },
+      "emerge-100": {
+        "status": 0,
+        "retries": 30,
+        "limit": 100,
+        "cpvs_sha256": "49b61167ad6d44d0e7b966d50b9faad5dd40a136970412ca006cdc8832be20b0"
+      },
+      "emerge-control": {
+        "status": 0,
+        "retries": 0,
+        "limit": 1,
+        "cpvs_sha256": "49b61167ad6d44d0e7b966d50b9faad5dd40a136970412ca006cdc8832be20b0"
+      }
+    },
+    "cpvs": [
+      "dev-python/client-1",
+      "dev-python/second0-1",
+      "dev-python/second1-1",
+      "dev-python/second2-1",
+      "dev-python/second3-1",
+      "dev-python/second4-1",
+      "dev-python/second5-1",
+      "dev-python/second6-1",
+      "dev-python/second7-1",
+      "dev-python/second8-1",
+      "dev-python/second9-1",
+      "dev-python/shared0-2",
+      "dev-python/shared1-2",
+      "dev-python/shared2-2",
+      "dev-python/shared3-2",
+      "dev-python/shared4-2",
+      "dev-python/shared5-2",
+      "dev-python/shared6-2",
+      "dev-python/shared7-2",
+      "dev-python/shared8-2",
+      "dev-python/shared9-2"
+    ]
+  },
+  "rescue_preserved_sha256": {
+    "/etc/preserve.conf": "ed519056ddf986ed933011445bff4d24e02084303f39486e78855b99ada5e713",
+    "/root/keep": "301cd2869d2924f75e591bf982a3da45fdac17b62d490b3e2879c75008d646ef",
+    "/var/lib/portage/world": "53e90f54111c17177e18f39f63d5424c573da76b8ffc3eb3b811c11c6fc8b197",
+    "/usr/bin/python3.13": "ca024b5895086365aa17d8aaf261e0ac39333cddc6f27212769564e1300a91ba"
+  },
+  "gpkg_restored_sha256": {
+    "/usr/lib/python3.14/site-packages/leaf.py": "1e6c40f2abc83e89f48c8825a08aa12c77263fc596ede8096c11fa917f41e925",
+    "/var/lib/portage/world": "31ad42fcaaf9479630e8b061277f97297da4b5aa578389bd6f1d78bec39af654"
+  }
+}

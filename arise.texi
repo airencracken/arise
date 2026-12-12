@@ -504,6 +504,17 @@ repository index or loading a profile. Findings give exit status 1. Old
 phase ABI markers are listed separately. Both storage and VDB diagnostics
 support global @option{--json}.
 
+@item doctor rescue
+Inspect installed records, the Portage queue and launchers, Python files
+and LLVM targets without executing installed programs. A partial inventory
+withholds dependency checks. Findings give status 1. Use global
+@option{--json} for all findings.
+
+@item doctor portage
+Read active and backup queues from the target's JSON @file{mtimedb}.
+An active queue or inspection error gives status 1. Arise never executes
+Portage queues. Supports global @option{--json}.
+
 @item doctor llvm
 Check generated LLVM target lists and target registration imports in
 directly linked Clang drivers against installed USE flags. This does not

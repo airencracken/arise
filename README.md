@@ -5,6 +5,10 @@ dependency resolution, repository sync, installed-package inspection, source
 builds and recovery in a statically linked Go binary. It reads your existing
 `/etc/portage` configuration and uses familiar package atoms.
 
+**Make easy things trivial. Make hard things possible.** Arise aims for
+speed, accuracy, safety and utility. If Python breaks, you can start with
+the [recovery guide](docs/rescue.md) even on a system managed entirely by Portage.
+
 Releases are testing-keyworded for `~amd64`. Keep Portage installed for reference
 and recovery. See the [compatibility matrix](docs/compatibility/PORTAGE_COMPATIBILITY_MATRIX.md)
 for supported and incomplete workflows.
@@ -166,7 +170,35 @@ matched a full inventory of all 1,053 readable archives. See the
 [fixtures and limits](docs/audits/PLANNING_2026-12-11.md) and
 [raw samples](docs/evidence/PLANNING_2026-12-11.json).
 
+### Recovering a Portage system and resolving conflicts
+
+On a disposable Gentoo root originally managed by Portage, a development
+build restored Python, resumed a killed native extension rebuild and got
+`emerge --pretend` working again. The test used a known-good interpreter
+payload and a compiled extension. It preserved the other Python slot, world
+file, local configuration and an unrelated file.
+
+In a separate test with ten conflicting provider choices, Arise verified
+the same 21 package versions as Portage. The development build needed zero
+retries, the previous Arise build used ten and Portage used 30 with a limit
+of 100. At a limit of 20, Portage reported a slot conflict.
+
+| Warm query, nine rounds | Arise at 5a018c6 | Development build | Other tools |
+|---|---:|---:|---|
+| Installed state, 1,292 CPVs | 67.37 ms | 25.30 ms | qlist 5.75 ms |
+| Nano history, 100 of 10,000 merges | 17.22 ms | 12.45 ms | genlop 606.65 ms, qlop 7.67 ms, emlop 7.28 ms |
+| Best installed Python | 8.10 ms | 7.98 ms | portageq 235.66 ms |
+
+Medians include startup. The normalized results agreed. Arise checks more
+metadata than a simple directory listing and reports status and duration
+for history. See the [test setup and limits](docs/audits/PORTAGE_RESCUE_2026-12-11.md)
+and [samples and hashes](docs/evidence/PORTAGE_RESCUE_2026-12-11.json).
+
 ### Diagnosing an interrupted upgrade
+
+On **development builds after 0.0.65**, start with `arise doctor rescue`.
+Use `arise doctor portage` to inspect saved emerge work. Both checks run
+without Python, a profile or an Arise index. They leave the system unchanged.
 
 Start with these read-only commands. They work without
 a repository index. Set `ROOT` to the mounted system for an offline check.

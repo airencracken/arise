@@ -4,6 +4,56 @@ Use Arise 0.0.65 or later for recovery previews. Keep a copy of the
 installed database, configuration, resume files and journals before repair.
 **On 0.0.64 a recovery preview can apply changes.**
 
+## Start when emerge cannot run
+
+**Development builds after 0.0.65** include two read-only checks. Copy the
+static Arise binary to a trusted rescue environment. The target can be a
+Portage-only system with no working Python, repository, profile or Arise
+index. For a mounted system with the standard layout, run
+
+```sh
+ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo arise doctor rescue
+ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo arise --json doctor portage
+```
+
+On a running system omit the two environment assignments. On the 0.0.65
+release start with `arise doctor vdb` and the individual checks below.
+
+- `doctor rescue` reads the installed records once. It checks VDB integrity,
+  recorded Portage launchers, Python executables, selected standard library
+  files and native extension headers, and LLVM targets. It withholds the
+  dependency check if installed metadata is incomplete. The text shows one
+  finding per area and a follow-up command. Use `arise --json doctor rescue`
+  for the complete list. A clean static check cannot prove imports work.
+- `doctor portage` reads the active and backup queues from the target's
+  `/var/cache/edb/mtimedb` even when the VDB is unreadable. Compare the CPVs
+  and destinations with installed versions. Saved actions can be stale.
+  Preserve the file. Arise never runs the queue or unpickles legacy data.
+  Exit 1 means an active queue or an inspection error. A backup alone
+  returns 0. An absent file means no queue was found at this location.
+- Restore the profile and trusted repositories before planning. In the
+  intended repair environment run `arise index`, then preview Python repair
+  as described below. For a damaged Portage package check
+  `arise installed --check sys-apps/portage` and review
+  `arise --pretend sys-apps/portage`. After repairs verify imports and
+  repeat the original emerge command in pretend mode.
+
+For an interrupted **Arise** install, inspect `arise recover status` first.
+Use `arise --resume --pretend` to review the remaining actions. On development
+builds, `--resume` restores a saved confirmation prompt. Skipping an action
+with `--skipfirst` drops its corresponding pending world selection. Check
+the dependency plan again before applying a skip. Mutating resumes refuse
+`--nodeps` and `--onlydeps`. Keep Python repair checkpoints together and
+use the cleaner's own resume command.
+
+Development builds preserve an existing checkpoint when starting an
+unrelated install. If Arise prints a separate progress path, record it.
+After an interruption use `arise --resume-file PATH --resume --pretend`
+to inspect that job. A successful install retires its own checkpoint
+after updating world. A failed world update leaves it available for
+retry. On an older system a completed job can still have pending world
+selections. Inspect the file and its selections before finalizing it.
+
 ## Find the first failing layer
 
 | Symptom | First check | What to do with the result |
@@ -134,13 +184,16 @@ or linked library versions. Review dependency and ABI checks even if
    It creates or updates the python-exec preference only after validation.
 4. After interruption use `arise python-cleaner --resume` with the same
    ROOT, VDB, target policy and probe setting. Keep the executor checkpoint
-   and its `.python-cleaner` companion together. Older companions lack the
-   new root binding.
+   and its `.python-cleaner` companion together. Development builds bind
+   both to the same repair group. Preserve older checkpoints and use the
+   original version to inspect them if Arise cannot establish ownership.
 5. If a consumer has no ebuild, check for missing or stale repositories.
    Prefer restoring the repository or selecting a replacement. Only use
    `--resume --remove-unavailable` after reviewing the entire group.
    Arise requires each package to qualify as an orphan in a separate
-   depclean check. The flag also works with `--fix`.
+   depclean check. The flag also works with `--fix`. Development builds
+   check that the installed package's repository and category are readable
+   and look for a restored ebuild before considering removal.
 6. Run the check again. Old interpreters and unowned files remain for
    manual review. A successful repair can still leave findings.
    `arise --verbose python-cleaner --check` shows up to 1,000 paths and
@@ -168,6 +221,14 @@ For a signed-only install, supply both `--binpkg-require-signature` and
 `--binpkg-trusted-keyring=/absolute/path/to/keyring.gpg`. Verification uses
 `gpgv`. Legacy XPAK cannot meet this policy. A remote preview checks index
 metadata only. Payload verification requires the actual archive.
+
+Development builds compare RDEPEND, PDEPEND and IDEPEND with the planned
+source metadata. Whitespace differences are allowed. Different token order,
+including a different provider preference, can cause source fallback or
+a binary-only refusal. A matching older build may be selected. The plan
+includes a digest of dependency and compatibility metadata that Arise
+rechecks at preflight and install. This digest does not authenticate the
+payload. Use signature verification with a trusted keyring.
 
 Arise writes zstd GPKGs. The default `quickpkg` output is a separate
 machine-bound recovery artifact. Keep a compatible decoder available

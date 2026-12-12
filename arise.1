@@ -729,6 +729,17 @@ Report missing, interrupted and malformed installed package records without
 an index or profile. Findings return status 1. Old phase ABI markers are
 reported separately. Both diagnostics accept global \fB\-\-json\fR.
 .TP
+\fBdoctor rescue\fR
+Check installed metadata, Portage entry points and pending queue, Python
+files and LLVM targets without executing installed programs.
+Incomplete metadata prevents a dependency verdict.
+Findings return status 1. Use global \fB\-\-json\fR for all findings.
+.TP
+\fBdoctor portage\fR
+Read the active and backup queues from the target's JSON mtimedb.
+An active queue or inspection error returns status 1.
+Arise never executes these queues. Accepts global \fB\-\-json\fR.
+.TP
 \fBdoctor llvm\fR
 Compare enabled LLVM target flags with generated LLVM target lists and
 the target registration imports of directly linked Clang drivers.
