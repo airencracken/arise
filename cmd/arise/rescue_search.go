@@ -20,7 +20,7 @@ func solveRepairs(ctx context.Context, nodes graph.ResolverNodes, targets []stri
 	result, _, err := checkedStage(ctx, g, targets, cfg)
 	if err == nil {
 		p.Verified = true
-		p.Stages = append(p.Stages, rescueStage{targets, jsonActions(result.Install)})
+		p.Stages = append(p.Stages, rescueStage{result.Install, targets, jsonActions(result.Install)})
 		return p, nil
 	}
 	p.Problems = append(p.Problems, err.Error())
@@ -48,7 +48,7 @@ func solveRepairs(ctx context.Context, nodes graph.ResolverNodes, targets []stri
 			continue
 		}
 		p.Verified = true
-		p.Stages = []rescueStage{{[]string{mid}, jsonActions(first.Install)}, {targets, jsonActions(last.Install)}}
+		p.Stages = []rescueStage{{first.Install, []string{mid}, jsonActions(first.Install)}, {last.Install, targets, jsonActions(last.Install)}}
 		p.Limits = append(p.Limits, "Intermediate upgrade supplies a validated starting state. Replan after the first stage.")
 		return p, nil
 	}
@@ -69,7 +69,7 @@ func solveRepairs(ctx context.Context, nodes graph.ResolverNodes, targets []stri
 			if err == nil {
 				p.Verified = true
 				p.Changes = changes
-				p.Stages = append(p.Stages, rescueStage{targets, jsonActions(candidate.Install)})
+				p.Stages = append(p.Stages, rescueStage{candidate.Install, targets, jsonActions(candidate.Install)})
 				p.Limits = append(p.Limits, "Conditional on the listed policy changes. No files changed. Review and replan before installing.")
 				return p, nil
 			}

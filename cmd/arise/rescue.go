@@ -22,6 +22,7 @@ import (
 )
 
 type rescueStage struct {
+	sources []resolve.PkgAction
 	Targets []string     `json:"targets"`
 	Actions []jsonAction `json:"actions"`
 }
@@ -45,6 +46,8 @@ func runRescue(args []string) int {
 	}
 	var err error
 	switch args[0] {
+	case "apply":
+		err = applyRescue(commandContext, args[1:])
 	case "plan":
 		var p repairPlan
 		p, err = planRepairs(commandContext, args[1:])

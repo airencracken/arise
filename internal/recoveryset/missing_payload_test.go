@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/airencracken/arise/internal/merge"
@@ -56,7 +57,14 @@ func TestUpdateAndRestoreWithRemovedKernelPlaceholders(t *testing.T) {
 	if err := Restore(context.Background(), RestoreRequest{SetPath: setPath, RootDir: root, VDBDir: filepath.Join(root, "vdb"), JournalDir: filepath.Join(base, "restore-journal"), CurrentConfiguration: request.ConfigurationFingerprint, CurrentRepository: request.RepositoryFingerprint}); err != nil {
 		t.Fatal(err)
 	}
+	restored, err := os.ReadFile(filepath.Join(kernel, "CONTENTS"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, path := range []string{kernelPath + "/arch/x86/boot/initrd", kernelPath + "/arch/x86/boot/uki.efi"} {
+		if !strings.Contains(string(restored), "obj /"+path+" digest 1700000000\n") {
+			t.Errorf("lost evidence for absent %s", path)
+		}
 		if _, err := os.Lstat(filepath.Join(root, path)); !os.IsNotExist(err) {
 			t.Fatalf("restore invented originally absent %s: %v", path, err)
 		}
@@ -64,5 +72,49 @@ func TestUpdateAndRestoreWithRemovedKernelPlaceholders(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join(root, kernelPath, "vmlinuz"))
 	if err != nil || string(data) != "sys-kernel/gentoo-kernel-bin" {
 		t.Fatalf("restored kernel = %q, %v", data, err)
+	}
+}
+
+func TestRestoreDoesNotClaimFileCreatedAfterCapture(t *testing.T) {
+	base := t.TempDir()
+	root := filepath.Join(base, "root")
+	dir := createInstalledFixture(t, root, root, "cat", "thing", "1", "usr/bin/thing")
+	path := filepath.Join(dir, "CONTENTS")
+	extra := "obj /usr/bin/local digest 1700000000\n"
+	if err := os.WriteFile(path, []byte("obj /usr/bin/thing digest 1700000000\n"+extra), 0644); err != nil {
+		t.Fatal(err)
+	}
+	req := validRequest(base, root, []Package{{VDBEntryPath: dir}})
+	req.RequireRestorable = true
+	set, err := Publish(t.Context(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	local := filepath.Join(root, "usr/bin/local")
+	if err := os.WriteFile(local, []byte("keep me"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := Restore(t.Context(), RestoreRequest{SetPath: set, RootDir: root, VDBDir: filepath.Join(root, "vdb"), JournalDir: filepath.Join(base, "journal"), CurrentConfiguration: req.ConfigurationFingerprint, CurrentRepository: req.RepositoryFingerprint}); err != nil {
+		t.Fatal(err)
+	}
+	if b, err := os.ReadFile(path); err != nil || strings.Contains(string(b), "/usr/bin/local") {
+		t.Fatalf("claimed unrelated file: %s %v", b, err)
+	}
+	if b, err := os.ReadFile(local); err != nil || string(b) != "keep me" {
+		t.Fatalf("changed unrelated file: %s %v", b, err)
+	}
+}
+
+func TestRequireRestorableRejectsBrokenEnvironment(t *testing.T) {
+	base := t.TempDir()
+	root := filepath.Join(base, "root")
+	dir := createInstalledFixture(t, root, root, "cat", "thing", "1", "usr/bin/thing")
+	if err := os.WriteFile(filepath.Join(dir, "environment.bz2"), []byte("truncated"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	req := validRequest(base, root, []Package{{VDBEntryPath: dir}})
+	req.RequireRestorable = true
+	if path, err := Publish(t.Context(), req); err == nil || path != "" || !strings.Contains(err.Error(), "environment") {
+		t.Fatalf("published unusable backup: %s %v", path, err)
 	}
 }

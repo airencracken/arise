@@ -35,6 +35,7 @@ type Request struct {
 	Packages                 []Package
 	ConfigurationFingerprint binpkg.InputFingerprint
 	RepositoryFingerprint    binpkg.InputFingerprint
+	RequireRestorable        bool // rescue must be able to reconstruct every captured VDB record
 	Capture                  func(context.Context, binpkg.CaptureRequest) (string, error)
 }
 
@@ -190,6 +191,11 @@ func verifyCapturedArtifact(staging, path string, request Request) (Artifact, er
 	}
 	if recoveryManifest.Capture != recoveryObjectProvenance(request) {
 		return Artifact{}, fmt.Errorf("recovery set: artifact provenance does not match its set")
+	}
+	if request.RequireRestorable {
+		if _, _, err := restoreVDBMetadata(recoveryManifest); err != nil {
+			return Artifact{}, fmt.Errorf("cannot restore captured metadata: %w", err)
+		}
 	}
 	artifactDigest, err := fileSHA256(path)
 	if err != nil {

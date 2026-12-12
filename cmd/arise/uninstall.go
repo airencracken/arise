@@ -312,7 +312,7 @@ func validateUninstallVDB(vdbPath string) error {
 		return fmt.Errorf("read stored ebuild: %w", err)
 	}
 	for _, phase := range []string{"pkg_prerm", "pkg_postrm"} {
-		if removalHookDeclared(string(stored), phase) && !lifecycleNoopWithLiveRoot(string(stored), phase) {
+		if removalHookDeclared(string(stored), phase) && !lifecycleNoopWithLiveRoot(string(stored), phase) && !kernelRemovalWarning(vdbPath, string(stored), phase) {
 			return fmt.Errorf("certified lane forbids custom %s", phase)
 		}
 	}

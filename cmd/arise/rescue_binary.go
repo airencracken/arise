@@ -103,7 +103,7 @@ func planBinarySnapshot(ctx context.Context, pkgs []vdb.Package, items []*binpkg
 		}
 	}
 	p.Verified = true
-	p.Stages = append(p.Stages, rescueStage{targets, jsonActions(r.Install)})
+	p.Stages = append(p.Stages, rescueStage{nil, targets, jsonActions(r.Install)})
 	return p, nil
 }
 

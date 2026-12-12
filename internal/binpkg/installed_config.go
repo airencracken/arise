@@ -80,3 +80,19 @@ func configUpdateTarget(path string) (string, bool) {
 	}
 	return filepath.Join(filepath.Dir(path), name[10:]), true
 }
+
+// MissingOwnership lists absent payload paths that should retain their
+// original CONTENTS lines. Dispatch-conf consumes numbered update files.
+// Recording those again would claim the next update with the same number.
+func (manifest *RecoveryManifest) MissingOwnership() map[string]string {
+	absent := map[string]string{}
+	for _, item := range manifest.Payload {
+		if item.Type != "absent" {
+			continue
+		}
+		if _, update := configUpdateTarget(item.Path); !update {
+			absent[item.Path] = item.RecordedType
+		}
+	}
+	return absent
+}

@@ -33,7 +33,7 @@ var commandHelp = map[string]commandHelpEntry{
 	"maintain":          {"arise maintain <world|moveinst|merges|resume|vdb> ...", "Run installed-state maintenance operations."},
 	"bug-report":        {"arise bug-report [options]", "Create a reviewable local diagnostic bundle."},
 	"plan-diff":         {"arise plan-diff [--json] BEFORE AFTER", "Compare package actions in two saved plans."},
-	"rescue":            {"arise rescue <plan [--binary] [ATOM ...]|cache [--fetch] URL ATOM ...|work [--clean]>", "Plan repairs, prepare binary packages or inspect abandoned builds. With no atoms, source planning also checks for obsolete packages."},
+	"rescue":            {"arise rescue <plan [--binary] [ATOM ...]|apply [ATOM ...]|cache [--fetch] URL ATOM ...|work [--clean]>", "Preview with --pretend rescue apply. Execution requires a reviewed plan and backs up each affected package. With no atoms, source planning also checks for obsolete packages."},
 	"doctor":            {"arise doctor <rescue|portage|linkage|storage|vdb|deps|llvm|package-use|package-policy|world|all>", "Inspect storage, VDB integrity or Portage configuration without modifying it."},
 	"dispatch-conf":     {"arise dispatch-conf [PATH ... | --history FILE | --restore FILE [0-9]]", "Review protected updates. Add or pick new settings, use a visual editor or restore a saved version."},
 	"quickpkg":          {"arise quickpkg [--gpkg] <atom>", "Create a binary package from an installed package."},

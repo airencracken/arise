@@ -16,6 +16,7 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/binpkg"
+	"github.com/airencracken/arise/internal/contents"
 	"github.com/airencracken/arise/internal/merge"
 	"github.com/airencracken/arise/internal/oplock"
 )
@@ -174,6 +175,7 @@ func Restore(ctx context.Context, request RestoreRequest) error {
 			// An uninstalled package needs the new-install collision checks.
 			// Only an actual predecessor can supply replacement ownership.
 			cfg.AllowLiveReplacement = cfg.ReplacedVDBPath != ""
+			cfg.BeforeCommit = func() error { return restoreMissingRecords(request.RootDir, targetVDB, recoveryManifest) }
 			if err := mergePackage(ctx, image, cfg); err != nil {
 				return fmt.Errorf("recovery set: restore %s: %w", artifact.CPV, err)
 			}
@@ -297,4 +299,59 @@ func restoreApprovalSHA256(plan RestorePlan) (string, error) {
 	}
 	sum := sha256.Sum256(encoded)
 	return hex.EncodeToString(sum[:]), nil
+}
+
+// The extracted image cannot describe files already missing at capture.
+// Keep their original ownership evidence in the journaled CONTENTS write,
+// but never claim a file that has appeared since capture.
+func restoreMissingRecords(root, target string, manifest *binpkg.RecoveryManifest) error {
+	absent := manifest.MissingOwnership()
+	if len(absent) == 0 {
+		return nil
+	}
+	tree, err := os.OpenRoot(root)
+	if err != nil {
+		return err
+	}
+	defer tree.Close()
+	var extra strings.Builder
+	for _, item := range manifest.SourceVDB {
+		if item.Path != "CONTENTS" {
+			continue
+		}
+		raw, err := base64.StdEncoding.DecodeString(item.ContentBase64)
+		if err != nil {
+			return err
+		}
+		for line := range strings.SplitSeq(string(raw), "\n") {
+			entry, ok := contents.ParseLine(line)
+			if !ok {
+				continue
+			}
+			rel := strings.TrimPrefix(entry.Path, "/")
+			if absent[rel] != entry.Type || !filepath.IsLocal(rel) || filepath.Clean(rel) != rel {
+				continue
+			}
+			if _, err := tree.Lstat(rel); err == nil {
+				continue
+			} else if !os.IsNotExist(err) {
+				return err
+			}
+			extra.WriteString(line)
+			extra.WriteByte('\n')
+			delete(absent, rel)
+		}
+	}
+	if extra.Len() == 0 {
+		return nil
+	}
+	f, err := os.OpenFile(filepath.Join(target, "CONTENTS"), os.O_WRONLY|os.O_APPEND, 0)
+	if err != nil {
+		return err
+	}
+	if _, err := f.WriteString(extra.String()); err != nil {
+		_ = f.Close()
+		return err
+	}
+	return f.Close()
 }
