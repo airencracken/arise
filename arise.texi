@@ -503,7 +503,8 @@ a filesystem and individual packages can require more.
 @item doctor vdb
 Check installed records and @file{CONTENTS} syntax without opening a
 repository index or loading a profile. Findings give exit status 1. Old
-phase ABI markers are listed separately. Both storage and VDB diagnostics
+phase ABI markers are counted separately. Use @option{--verbose} for the
+full package list and error paths. Both storage and VDB diagnostics
 support global @option{--json}.
 
 @item rescue plan [--binary] [@var{atom} ...]
@@ -579,10 +580,17 @@ comparisons use the dedicated performance harness.
 @table @command
 @item dispatch-conf
 Interactively review and merge recursive CONFIG_PROTECT updates with archives
-and conf-update hooks. This is a usable replacement workflow with safe
-three-way premerge, confined atomic archives, mixed-file diffs, and
-interruption-aware processing. Session rollback/recovery and broader
-command-level differential parity remain under development.
+and conf-update hooks. Press @kbd{a} to add new key=value options to a
+local copy or @kbd{p} to pick them. Press @kbd{v} for Vimdiff, or set
+@code{arise-merge-editor} in @file{/etc/dispatch-conf.conf} or
+@env{ARISE_MERGE_EDITOR}. Save the left copy and review the result before
+@kbd{u} installs the selected file.
+
+Use @option{--history @var{file}} to inspect local archive versions.
+Use @option{--restore @var{file} [@var{number}]} to review and recover
+a protected file. Version 0 is the newest. Global @option{--pretend}
+only previews the diff. Confirm with @code{restore} to save the current
+file before replacing its contents. Session-wide rollback is unavailable.
 
 @item env-update
 Regenerate @file{/etc/profile.env} and @file{/etc/csh.env}.

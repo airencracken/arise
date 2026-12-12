@@ -145,7 +145,16 @@ _arise() {
         info)
             COMPREPLY=($(compgen -W "--value --repositories --repo-path --repository-config --masters --eclasses --eclass-path --license-path --preserved-libs --is-protected --filter-protected --colors" -- "$cur"))
             ;;
-        sync|index|state|bug-report|dispatch-conf|depclean|prune|env-update|ldconfig|preserved-rebuild|revdep-rebuild|bench)
+        dispatch-conf)
+            if [[ $cword -eq 2 && $cur == -* ]]; then
+                COMPREPLY=($(compgen -W "--history --restore --help" -- "$cur"))
+            elif [[ $cword -eq 4 && ${words[2]} == --restore ]]; then
+                COMPREPLY=($(compgen -W "0 1 2 3 4 5 6 7 8 9" -- "$cur"))
+            else
+                _filedir
+            fi
+            ;;
+        sync|index|state|bug-report|depclean|prune|env-update|ldconfig|preserved-rebuild|revdep-rebuild|bench)
             _arise_flags
             ;;
         recover)

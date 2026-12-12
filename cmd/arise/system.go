@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/airencracken/arise/internal/atom"
@@ -28,13 +29,31 @@ func runDispatchConf(args []string) int {
 	for _, arg := range args {
 		switch arg {
 		case "-h", "--help":
-			fmt.Println("dispatch-conf: sane configuration file update")
-			fmt.Println("\nUsage: arise dispatch-conf [config dirs]")
+			writeCommandHelp(os.Stdout, "dispatch-conf")
 			return 0
 		case "--version":
 			fmt.Printf("arise %s\n", version)
 			return 0
 		}
+	}
+	var mode, name string
+	slot := 0
+	if len(args) > 0 && strings.HasPrefix(args[0], "-") {
+		mode = args[0]
+		if !(mode == "--history" && len(args) == 2 || mode == "--restore" && (len(args) == 2 || len(args) == 3)) {
+			writeCommandHelp(os.Stderr, "dispatch-conf")
+			return 2
+		}
+		name = args[1]
+		if len(args) == 3 {
+			n, err := strconv.Atoi(args[2])
+			if err != nil || n < 0 || n > 9 {
+				fmt.Fprintln(os.Stderr, "dispatch-conf: expected a version number from 0 to 9")
+				return 2
+			}
+			slot = n
+		}
+		args = nil
 	}
 	root := commandEnv("EROOT", commandEnv("ROOT", "/"))
 	opts := dispatchconf.DefaultOptions()
@@ -66,6 +85,18 @@ func runDispatchConf(args []string) int {
 		return 1
 	}
 	opts.ArchiveDir = filepath.Join(root, strings.TrimPrefix(opts.ArchiveDir, "/"))
+	if mode != "" {
+		if mode == "--history" {
+			err = dispatchconf.History(opts, name)
+		} else {
+			err = dispatchconf.Restore(commandContext, opts, name, slot, *pretend)
+		}
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "dispatch-conf: %v\n", err)
+			return 1
+		}
+		return 0
+	}
 	if *pretend {
 		candidates, err := dispatchconf.Discover(opts)
 		if err != nil {

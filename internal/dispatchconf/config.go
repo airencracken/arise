@@ -47,6 +47,12 @@ func LoadConfig(path, eprefix string, base Options) (Options, error) {
 	}
 	base.ArchiveDir = expand(values["archive-dir"])
 	base.DiffCommand = values["diff"]
+	if editor := values["arise-merge-editor"]; editor != "" {
+		base.MergeEditor = editor
+	}
+	if editor := os.Getenv("ARISE_MERGE_EDITOR"); editor != "" {
+		base.MergeEditor = editor
+	}
 	if merge := values["merge"]; merge != "" {
 		base.MergeCommand = merge
 	}

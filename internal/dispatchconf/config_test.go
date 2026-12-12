@@ -50,3 +50,19 @@ func TestMutationYesDoesNotAcceptNearMiss(t *testing.T) {
 		}
 	}
 }
+
+func TestMergeEditorPreference(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "dispatch-conf.conf")
+	writeFixture(t, path, "archive-dir=/archive\ndiff=diff %s %s\nreplace-cvs=no\nreplace-wscomments=no\narise-merge-editor=\"vim -d\"\n", 0600)
+	for _, value := range []string{"", "nvim -d"} {
+		t.Setenv("ARISE_MERGE_EDITOR", value)
+		opts, err := LoadConfig(path, "", DefaultOptions())
+		want := "vim -d"
+		if value != "" {
+			want = value
+		}
+		if err != nil || opts.MergeEditor != want || opts.DiffCommand != "diff %s %s" {
+			t.Fatalf("editor: %q %v", opts.MergeEditor, err)
+		}
+	}
+}

@@ -22,9 +22,9 @@ release start with `arise doctor vdb` and the individual checks below.
 - `doctor rescue` reads the installed records once. It checks VDB integrity,
   recorded Portage launchers, Python executables, selected standard library
   files and native extension headers, and LLVM targets. It withholds the
-  dependency check if installed metadata is incomplete. The text shows one
-  finding per area and a follow-up command. Use `arise --json doctor rescue`
-  for the complete list. A clean static check cannot prove imports work.
+  dependency check if installed metadata is incomplete. The text shows counts, one
+  example per area and a follow-up command. Use `arise --verbose doctor rescue`
+  for all findings or `--json` for structured output. A clean static check cannot prove imports work.
 - `doctor portage` reads the active and backup queues from the target's
   `/var/cache/edb/mtimedb` even when the VDB is unreadable. Compare the CPVs
   and destinations with installed versions. Saved actions can be stale.
@@ -187,6 +187,12 @@ repair journals or remove failed builds intentionally kept for debugging.
 
 ## Repair installed dependencies
 
+Development builds group damaged fields by package. Older build markers
+appear as a separate rebuild advisory. Run `arise --verbose doctor vdb`
+to see individual paths, errors and every candidate. For a repair preview,
+add `--verbose` before `maintain` for reasons or `--json` for replacement
+values. The preview and the applied plan use the same approval digest.
+
 Run `arise recover status` and `arise doctor vdb` first. Preserve a separate
 copy of the VDB and journals. Resolve interrupted operations before repair.
 Prefer a trusted, healthy VDB backup of **the same installed build**.
@@ -328,6 +334,82 @@ the XPAK trailer out of the decoder. A damaged stream must be reacquired.
 Unsupported lifecycle hooks can still require a source build. See the
 [compatibility matrix](compatibility/PORTAGE_COMPATIBILITY_MATRIX.md)
 and [test evidence](audits/RESCUE_2026-12-11.md).
+
+## Merge and restore protected configuration
+
+On development builds after 0.0.65, use `arise dispatch-conf /etc/example.conf`
+to review one file. Omit the path to scan CONFIG_PROTECT. Existing automatic
+rules in `/etc/dispatch-conf.conf` still apply. Use `arise --pretend dispatch-conf`
+to list pending files without running the session.
+
+For example, your file sets `port=8079` and disables an option with
+`# log_level=debug`. The package ships `port=80`, `log_level=verbose` and
+a new `workers=4`. Pressing `a` stages just `workers=4` on your local copy.
+
+| Key | What happens |
+|---|---|
+| `a` | Add all eligible new settings to a private draft. |
+| `p` | Pick settings with `y` or `n`. Press `a` for all remaining settings or `q` to cancel the selection. |
+| `v` | Edit the local or staged copy alongside a copy of the incoming file. |
+| `m` | Run the configured manual merge command, normally sdiff. |
+| `t` | Switch between incoming and merged versions. |
+| `l` | Compare the incoming file with the merge. |
+| `u` | Apply the version named in the prompt. Check which file is selected first. |
+| `n` or `q` | Skip or quit. Private drafts are discarded and pending updates remain. |
+
+The automatic three-way merge still uses the previous vendor file when
+available. The `a` and `p` paths start with local contents, even if a
+three-way merge is available. They recognize simple single-line
+`key=value` files and INI sections. Names are compared case-insensitively
+within each section. Existing values, commented-out keys and keys in the
+previous vendor file are skipped. Without a vendor baseline, a locally
+deleted key can look new. Use `p` when in doubt. Order-sensitive files,
+shell expressions, repeated keys, multiline settings and other complex
+formats need manual review. Always inspect the resulting diff.
+
+### Choose a merge editor
+
+Press `v` to run Vimdiff. In the left window, use `]c` to move to a
+change and `do` to take it from the right. Save the left side and exit
+with `:wqa`. Use `:cq` to cancel. Arise only stages the left copy.
+Neither original is passed to the visual editor. The next prompt shows
+the diff against the live file before installation.
+
+To use another editor, add the following setting to `/etc/dispatch-conf.conf`.
+
+```ini
+arise-merge-editor="nvim -d"
+```
+
+For a single session, use `ARISE_MERGE_EDITOR='vim -d' arise dispatch-conf`.
+The environment overrides the file. Arise appends two paths in local,
+incoming order and waits for the command to exit. Use a foreground editor.
+The existing `diff` setting controls printed comparisons and `merge`
+controls the manual merge command. These are independent choices.
+
+### Recover a previous file
+
+Arise prints the archive path after an update. With the default archive
+directory, the previous `/etc/example.conf` is stored at
+`/etc/config-archive/etc/example.conf`. Archives may contain secrets.
+Keep the directory private. Version 0 is the latest archived local copy.
+Older copies rotate through 1 to 9. Reviewing a file can rotate the
+archive even if you later skip it. Check the diff before restoring.
+
+```sh
+arise dispatch-conf --history /etc/example.conf
+arise --pretend dispatch-conf --restore /etc/example.conf 0
+arise dispatch-conf --restore /etc/example.conf 0
+```
+
+The final command shows a diff and waits for you to type `restore`.
+It archives the current version before replacing the contents and retains
+the current file's owner and permissions. Rerun `--history` after restoring.
+The previous vendor defaults and pending updates stay separate. Restoration
+requires an existing protected, unmasked file and a regular archive.
+It refuses redirected paths and rechecks the inputs after confirmation.
+The draft and restore operations support UTF-8 text up to 2 MiB.
+Individual replacements are atomic. There is no session-wide rollback.
 
 ## Check the repaired system
 

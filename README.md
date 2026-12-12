@@ -74,6 +74,12 @@ arise news display
 arise recover status
 ```
 
+On development builds, `arise dispatch-conf` can keep your local values
+and bring in new options. Press `p` to pick settings, `a` to add all
+new settings or `v` to use Vimdiff. Review the staged diff before pressing
+`u`. See [configuration merges and recovery](docs/rescue.md#merge-and-restore-protected-configuration)
+for editor preferences and recovering a previous version.
+
 `sync` and `index` evaluate uncached overlay metadata with an isolated Bash
 worker. Run `arise index` after upgrading to refresh existing entries. Git sync
 honors repository `clone-depth` and `sync-depth`; `0` requests full history.

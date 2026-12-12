@@ -46,6 +46,7 @@ type Options struct {
 	HookDir                string
 	DiffCommand            string
 	MergeCommand           string
+	MergeEditor            string
 	Editor                 string
 	FrozenFiles            []string
 	ReplaceCVS             bool
@@ -77,7 +78,7 @@ func DefaultOptions() Options {
 		HookDir:      "/etc/portage/conf-update.d",
 		DiffCommand:  "diff -Nu %s %s",
 		MergeCommand: "sdiff --suppress-common-lines --output=%s %s %s",
-		Editor:       "nano", ReplaceCVS: true,
+		MergeEditor:  "vimdiff -n -i NONE", Editor: "nano", ReplaceCVS: true,
 		Input: os.Stdin, Output: os.Stdout, Error: os.Stderr,
 	}
 }
@@ -187,13 +188,31 @@ func Run(ctx context.Context, opts Options) (result Result, runErr error) {
 			runErr = errors.Join(runErr, hookErr)
 		}
 	}()
+	var saved []string
+	defer func() {
+		if len(saved) > 0 {
+			fmt.Fprintln(opts.Output, "\nPrevious configurations saved for recovery")
+			for _, path := range saved {
+				fmt.Fprintf(opts.Output, "  %q\n", path)
+			}
+			fmt.Fprintln(opts.Output, "List versions with arise dispatch-conf --history /etc/FILE.")
+		}
+	}()
 	reader := bufio.NewReader(opts.Input)
 	for index, candidate := range candidates {
 		if err := ctx.Err(); err != nil {
 			return result, err
 		}
+		_, currentErr := os.Lstat(candidate.Current)
 		if err := archive(candidate, opts); err != nil {
 			return result, err
+		}
+		recordBackup := func() {
+			if currentErr == nil {
+				if path, err := archivePath(candidate, opts); err == nil {
+					saved = append(saved, path)
+				}
+			}
 		}
 		automatic, err := automaticDecision(candidate, opts)
 		if err != nil {
@@ -208,6 +227,7 @@ func Run(ctx context.Context, opts Options) (result Result, runErr error) {
 					return result, err
 				}
 				result.Updated++
+				recordBackup()
 			} else {
 				if err := os.Remove(candidate.New); err != nil {
 					return result, err
@@ -230,91 +250,31 @@ func Run(ctx context.Context, opts Options) (result Result, runErr error) {
 			emit(opts, Event{Kind: "automatic-" + kind, Candidate: candidate})
 			continue
 		}
-		selected := candidate.New
-		merged := mergedPath(candidate.New)
-		if _, err := os.Lstat(merged); err == nil {
-			selected = merged
+		decision, err := reviewUpdate(ctx, reader, opts, candidate, index+1, len(candidates))
+		if err != nil {
+			return result, err
 		}
-		for {
-			clearScreen(opts)
-			if err := showDiff(ctx, opts, candidate.Current, selected); err != nil {
-				return result, fmt.Errorf("show diff: %w", err)
-			}
-			fmt.Fprintf(opts.Output, "\n>> (%d of %d) -- %s\n", index+1, len(candidates), candidate.Current)
-			fmt.Fprint(opts.Output, ">> q quit, h help, n next, e edit-new, z zap-new, u use-new\n   m merge, t toggle-merge, l look-merge: ")
-			decision, readErr := readDecision(reader)
-			if readErr != nil {
-				return result, readErr
-			}
-			fmt.Fprintln(opts.Output)
-			switch decision {
-			case 'q':
-				result.Quit = true
-				emit(opts, Event{Kind: "quit", Candidate: candidate})
-				return result, nil
-			case 'h':
-				printHelp(opts.Output)
-			case 'n':
-				result.Skipped++
-				emit(opts, Event{Kind: "skip", Candidate: candidate})
-				goto next
-			case 'e':
-				if err := runEditor(ctx, opts.Editor, selected); err != nil {
-					fmt.Fprintf(opts.Error, "dispatch-conf: editor: %v\n", err)
-				}
-			case 'm':
-				if err := runMerge(ctx, opts.MergeCommand, merged, candidate.Current, selected); err != nil {
-					fmt.Fprintf(opts.Error, "dispatch-conf: merge: %v\n", err)
-					continue
-				}
-				if err := copyMetadata(candidate.New, merged); err != nil {
-					return result, err
-				}
-				selected = merged
-			case 't':
-				if selected == merged {
-					selected = candidate.New
-				} else if _, err := os.Lstat(merged); err == nil {
-					selected = merged
-				}
-			case 'l':
-				if _, err := os.Lstat(merged); err == nil {
-					if err := showDiff(ctx, opts, candidate.New, merged); err != nil {
-						return result, fmt.Errorf("show merged diff: %w", err)
-					}
-				}
-			case 'z':
-				if err := removeCandidateAndMerge(candidate.New, merged); err != nil {
-					return result, err
-				}
-				if err := removePaths(found.superseded[candidate.Current]); err != nil {
-					return result, err
-				}
-				result.Zapped++
-				emit(opts, Event{Kind: "zap", Candidate: candidate})
-				goto next
-			case 'u':
-				if err := replace(ctx, selected, candidate, opts); err != nil {
-					return result, err
-				}
-				if selected == merged {
-					if err := os.Remove(candidate.New); err != nil && !errors.Is(err, fs.ErrNotExist) {
-						return result, err
-					}
-				}
-				_ = os.Remove(merged)
-				if err := postProcessArchive(candidate, opts); err != nil {
-					return result, err
-				}
-				if err := removePaths(found.superseded[candidate.Current]); err != nil {
-					return result, err
-				}
-				result.Updated++
-				emit(opts, Event{Kind: "update", Candidate: candidate})
-				goto next
-			}
+		switch decision {
+		case 'q':
+			result.Quit = true
+			emit(opts, Event{Kind: "quit", Candidate: candidate})
+			return result, nil
+		case 'n':
+			result.Skipped++
+			emit(opts, Event{Kind: "skip", Candidate: candidate})
+			continue
 		}
-	next:
+		if err := removePaths(found.superseded[candidate.Current]); err != nil {
+			return result, err
+		}
+		if decision == 'z' {
+			result.Zapped++
+			emit(opts, Event{Kind: "zap", Candidate: candidate})
+		} else {
+			result.Updated++
+			recordBackup()
+			emit(opts, Event{Kind: "update", Candidate: candidate})
+		}
 	}
 	return result, runErr
 }
@@ -335,6 +295,9 @@ func normalize(opts Options) Options {
 	}
 	if opts.MergeCommand == "" {
 		opts.MergeCommand = defaults.MergeCommand
+	}
+	if opts.MergeEditor == "" {
+		opts.MergeEditor = defaults.MergeEditor
 	}
 	if opts.Editor == "" {
 		opts.Editor = defaults.Editor
@@ -532,13 +495,17 @@ func archivePath(candidate Candidate, opts Options) (string, error) {
 	if err := validateCandidate(candidate, root); err != nil {
 		return "", err
 	}
-	rel, err := filepath.Rel(root, candidate.Current)
+	return backupPath(root, candidate.Current, opts.ArchiveDir)
+}
+
+func backupPath(root, current, archiveDir string) (string, error) {
+	rel, err := filepath.Rel(root, current)
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
-		return "", fmt.Errorf("candidate current escapes root: %s", candidate.Current)
+		return "", fmt.Errorf("candidate current escapes root: %s", current)
 	}
-	archiveDir := filepath.Clean(opts.ArchiveDir)
+	archiveDir = filepath.Clean(archiveDir)
 	if !filepath.IsAbs(archiveDir) {
-		return "", fmt.Errorf("archive directory must be absolute: %q", opts.ArchiveDir)
+		return "", fmt.Errorf("archive directory must be absolute: %q", archiveDir)
 	}
 	path := filepath.Join(archiveDir, rel)
 	if !pathWithin(archiveDir, path) {
@@ -562,22 +529,8 @@ func archive(candidate Candidate, opts Options) error {
 	if err := ensureArchiveParent(filepath.Dir(path), opts.ArchiveDir); err != nil {
 		return err
 	}
-	if _, err := os.Lstat(path); err == nil {
-		same, compareErr := sameContent(candidate.Current, path)
-		if compareErr != nil || !same {
-			if err := rotate(path); err != nil {
-				return err
-			}
-		}
-	}
-	if currentInfo, statErr := os.Lstat(candidate.Current); statErr == nil {
-		if currentInfo.Mode().IsRegular() || currentInfo.Mode()&os.ModeSymlink != 0 {
-			if err := atomicCopy(candidate.Current, path); err != nil {
-				return fmt.Errorf("archive current %s: %w", candidate.Current, err)
-			}
-		}
-	} else if !errors.Is(statErr, fs.ErrNotExist) {
-		return fmt.Errorf("archive current %s: %w", candidate.Current, statErr)
+	if err := saveCurrent(candidate.Current, path); err != nil {
+		return err
 	}
 	if err := prepareThreeWayMerge(candidate, path); err != nil {
 		return err
@@ -588,9 +541,30 @@ func archive(candidate Candidate, opts Options) error {
 	return nil
 }
 
+func saveCurrent(current, path string) error {
+	if _, err := os.Lstat(path); err == nil {
+		same, compareErr := sameContent(current, path)
+		if compareErr != nil || !same {
+			if err := rotate(path); err != nil {
+				return err
+			}
+		}
+	}
+	if currentInfo, statErr := os.Lstat(current); statErr == nil {
+		if currentInfo.Mode().IsRegular() || currentInfo.Mode()&os.ModeSymlink != 0 {
+			if err := atomicCopy(current, path); err != nil {
+				return fmt.Errorf("archive current %s: %w", current, err)
+			}
+		}
+	} else if !errors.Is(statErr, fs.ErrNotExist) {
+		return fmt.Errorf("archive current %s: %w", current, statErr)
+	}
+	return nil
+}
+
 func prepareThreeWayMerge(candidate Candidate, archive string) error {
 	for _, path := range []string{candidate.Current, candidate.New, archive + ".dist"} {
-		info, err := os.Stat(path)
+		info, err := os.Lstat(path)
 		if errors.Is(err, fs.ErrNotExist) || (err == nil && !info.Mode().IsRegular()) {
 			return nil
 		}
@@ -880,8 +854,20 @@ func postProcessArchive(candidate Candidate, opts Options) error {
 }
 
 func replace(ctx context.Context, source string, candidate Candidate, opts Options) error {
+	return replaceChecked(ctx, source, candidate, opts, nil)
+}
+
+func replaceChecked(ctx context.Context, source string, candidate Candidate, opts Options, validate func() error) error {
 	if err := runHooks(ctx, opts.HookDir, "pre-update", candidate.Current); err != nil {
 		return err
+	}
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	if validate != nil {
+		if err := validate(); err != nil {
+			return err
+		}
 	}
 	if err := os.Rename(source, candidate.Current); err != nil {
 		return fmt.Errorf("rename %s to %s: %w", source, candidate.Current, err)
@@ -928,15 +914,29 @@ func commandParts(command string, replacements ...string) ([]string, error) {
 	if got := strings.Count(command, "%s"); got != len(replacements) {
 		return nil, fmt.Errorf("command has %d %%s placeholders, want %d", got, len(replacements))
 	}
-	for _, replacement := range replacements {
-		command = strings.Replace(command, "%s", replacement, 1)
-	}
 	parts, err := shlex.Split(command, true)
 	if err != nil {
 		return nil, err
 	}
 	if len(parts) == 0 {
 		return nil, errors.New("empty command")
+	}
+	// Tokenize the template first. Paths can contain whitespace, quotes
+	// or literal placeholders and must never become command syntax.
+	index := 0
+	for i, part := range parts {
+		fragments := strings.Split(part, "%s")
+		for j := 1; j < len(fragments); j++ {
+			if index >= len(replacements) {
+				return nil, errors.New("invalid command placeholders")
+			}
+			fragments[j] = replacements[index] + fragments[j]
+			index++
+		}
+		parts[i] = strings.Join(fragments, "")
+	}
+	if index != len(replacements) {
+		return nil, errors.New("invalid command placeholders")
 	}
 	return parts, nil
 }
@@ -1092,19 +1092,23 @@ func runEditor(ctx context.Context, editor, path string) error {
 	return cmd.Run()
 }
 
-func readDecision(reader *bufio.Reader) (byte, error) {
+func readDecision(reader *bufio.Reader) (byte, error) { return readChoice(reader, "qhtnmlezuapv") }
+
+func readChoice(reader *bufio.Reader, choices string) (byte, error) {
 	for {
 		value, err := reader.ReadByte()
 		if err != nil {
 			return 0, err
 		}
-		if strings.ContainsRune("qhtnmlezu", rune(value)) {
+		if strings.ContainsRune(choices, rune(value)) {
 			return value, nil
 		}
 	}
 }
 
-func mergedPath(path string) string { return strings.Replace(path, "._cfg", "._mrg", 1) }
+func mergedPath(path string) string {
+	return filepath.Join(filepath.Dir(path), strings.Replace(filepath.Base(path), "._cfg", "._mrg", 1))
+}
 
 func removeCandidateAndMerge(candidate, merged string) error {
 	if err := os.Remove(candidate); err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -1126,10 +1130,15 @@ func removePaths(paths []string) error {
 }
 
 func printHelp(out io.Writer) {
-	fmt.Fprintln(out, "\n  u -- update current config with new config and continue")
+	fmt.Fprintln(out, "\n  a -- stage new key=value options on the local file")
+	fmt.Fprintln(out, "  p -- pick new options individually")
+	fmt.Fprintln(out, "  v -- edit a private local copy beside the incoming file. Save the left side.")
+	fmt.Fprintln(out, "       Vimdiff: use ]c to jump, do to take a change, :wqa to finish.")
+	fmt.Fprintln(out, "       Configure arise-merge-editor in dispatch-conf.conf or ARISE_MERGE_EDITOR.")
+	fmt.Fprintln(out, "  u -- install the displayed selection and continue")
 	fmt.Fprintln(out, "  z -- zap (delete) new config and continue")
 	fmt.Fprintln(out, "  n -- skip to next config, leave all intact")
-	fmt.Fprintln(out, "  e -- edit new config")
+	fmt.Fprintln(out, "  e -- edit the displayed selection")
 	fmt.Fprintln(out, "  m -- interactively merge current and new configs")
 	fmt.Fprintln(out, "  l -- look at diff between pre-merged and merged configs")
 	fmt.Fprintln(out, "  t -- toggle new config between merged and pre-merged state")

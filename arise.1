@@ -729,7 +729,8 @@ jobs. The first job still needs nonzero free space if the reserve is disabled.
 \fBdoctor vdb\fR
 Report missing, interrupted and malformed installed package records without
 an index or profile. Findings return status 1. Old phase ABI markers are
-reported separately. Both diagnostics accept global \fB\-\-json\fR.
+counted separately. Use \fB\-\-verbose\fR for the list and individual paths.
+Both diagnostics accept global \fB\-\-json\fR.
 .TP
 \fBrescue plan\fR [\fB\-\-binary\fR] [\fIatom\fR ...]
 Preview an installation-only repair with ordered prerequisites and independent
@@ -812,10 +813,20 @@ archives; and configuration-update hooks. Optional path arguments restrict
 the scan to specific protected directories or files. Honors
 \fBCONFIG_PROTECT\fR, \fBCONFIG_PROTECT_MASK\fR, \fBEROOT\fR,
 \fBROOT\fR, and \fI/etc/dispatch-conf.conf\fR.
-Provides a usable replacement workflow. It includes safe three-way premerge,
-confined atomic archives, mixed-file diffs, and interruption-aware processing.
-Session rollback/recovery and broader command-level differential parity remain
-under development.
+Press \fBa\fR to stage new key=value options while keeping local values,
+\fBp\fR to pick individual options or \fBv\fR to use Vimdiff.
+Set \fBarise\-merge\-editor\fR in the configuration file or override
+it with \fBARISE_MERGE_EDITOR\fR. Save the left copy, review the diff
+and press \fBu\fR to install the selected file.
+.TP
+\fBdispatch-conf \-\-history\fR \fIfile\fR
+List archived local versions of a protected file. Version 0 is newest.
+.TP
+\fBdispatch-conf \-\-restore\fR \fIfile\fR [\fI0..9\fR]
+Show a diff of the requested version. Global \fB\-\-pretend\fR stops
+after the preview. Type \fBrestore\fR to archive the current contents
+before replacing an existing regular file. Pending updates and vendor
+defaults are preserved. There is no session-wide rollback.
 
 .TP
 \fBenv-update\fR

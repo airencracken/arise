@@ -35,7 +35,7 @@ var commandHelp = map[string]commandHelpEntry{
 	"plan-diff":         {"arise plan-diff [--json] BEFORE AFTER", "Compare package actions in two saved plans."},
 	"rescue":            {"arise rescue <plan [--binary] [ATOM ...]|cache [--fetch] URL ATOM ...|work [--clean]>", "Plan independently checked repairs, prepare binary packages or inspect abandoned builds."},
 	"doctor":            {"arise doctor <rescue|portage|linkage|storage|vdb|deps|llvm|package-use|package-policy|world|all>", "Inspect storage, VDB integrity or Portage configuration without modifying it."},
-	"dispatch-conf":     {"arise dispatch-conf [options]", "Review protected configuration updates."},
+	"dispatch-conf":     {"arise dispatch-conf [PATH ... | --history FILE | --restore FILE [0-9]]", "Review protected updates. Add or pick new settings, use a visual editor or restore a saved version."},
 	"quickpkg":          {"arise quickpkg [--gpkg] <atom>", "Create a binary package from an installed package."},
 	"depclean":          {"arise depclean", "Plan removal of orphaned dependencies."},
 	"prune":             {"arise prune", "Plan removal of superseded installed package versions."},
