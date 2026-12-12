@@ -1,6 +1,7 @@
 # Open work
 
 Updated 2026-12-11. Keep only open work here. See the
+[0.0.66 validation](docs/audits/STABILIZATION_0.0.66.md),
 [command audit](docs/audits/COMMAND_AUDIT_2026-12-11.md),
 [planning benchmarks](docs/audits/PLANNING_2026-12-11.md) and
 [Portage-only rescue tests](docs/audits/PORTAGE_RESCUE_2026-12-11.md) for measured results.
@@ -15,16 +16,15 @@ Updated 2026-12-11. Keep only open work here. See the
   Advertised architecture matches alone do not establish migration safety.
 
 - [ ] **S01 — Expand frozen Portage comparisons.** Extend the [frozen tests](docs/audits/FROZEN_WORLD_2026-12-11.md)
-  to retained consumers with alternative providers, malformed world entries
-  and differing profiles. Follow up on the [runtime checks](docs/audits/REPAIR_EXECUTION_2026-12-11.md)
+  to real profile migrations and larger retained consumer graphs. Follow up on the [runtime checks](docs/audits/REPAIR_EXECUTION_2026-12-11.md)
   by rebuilding the eight packages with reconstructed metadata from matching
   sources. Confirm LLVM 19 registers the expected targets and compiles C.
   **Done when:** every difference is explained or reduced to a regression,
   using [the comparator](internal/plancompare) and identical frozen inputs.
 
-- [ ] **S02 — Resume across multiple commits.** Extend the two-interruption
-  [executor test](internal/executor/checkpoint_test.go) to CLI processes with
-  real parallel source workers. Check abandoned work and log markers.
+- [ ] **S02 — Resume after abrupt termination.** Extend the two-interruption
+  [CLI test](scripts/check-parallel-resume.py) from SIGTERM to worker loss
+  and process death during a commit. Check abandoned work and log markers.
   **Done when:** [CLI tests](cmd/arise/install_planning_audit_test.go)
   verify exact remaining actions, selections, options and exit status on
   the original root, and reject mismatched executor and cleaner checkpoints.
@@ -36,7 +36,7 @@ Updated 2026-12-11. Keep only open work here. See the
 
 - [ ] **S04 — Complete recovery-set restore coverage.** Extend the
   [12-package restore](docs/audits/REPAIR_EXECUTION_2026-12-11.md) to local
-  configuration changes, interrupted pruning and verification after reboot.
+  configuration changes and interrupted pruning across a real reboot.
   **Done when:** [recovery tests](internal/recoveryset) prove dependency/linkage
   correctness, idempotent retry and retention of every required recovery object.
 
@@ -49,7 +49,7 @@ Updated 2026-12-11. Keep only open work here. See the
   state and history checks in `scripts/compare-queries.py --check-rescue`
   to cold filesystem caches and tail latency. Automate regression checks for
   [incremental indexing](scripts/bench-index.py), CPU, memory and I/O.
-  The [latest run](docs/audits/RESCUE_SUITE_2026-12-11.md) misses the
+  The [latest run](docs/audits/STABILIZATION_0.0.66.md) misses the
   7 ms versions, 12 ms installed-state and 8 ms filtered history targets.
   **Done when:** [benchmarks](BENCHMARK_MATRIX.md) retain machine-readable
   baselines, noise bands and explicit regression budgets.
@@ -72,16 +72,16 @@ Updated 2026-12-11. Keep only open work here. See the
   **Done when:** the [package corpus](misc/PACKAGE_FIXTURE_CORPUS.md) matches
   declared reference behavior, including lifecycle failures and source fallback.
 
-- [ ] **N06 — Binary trust and dependency selection.** Repeat the signed
-  loopback and key rotation tests against an independently operated binhost.
-  Check interrupted index publication and source-free dependency closure.
+- [ ] **N06 — Binary trust and dependency selection.** Extend the single
+  signed Gentoo archive check to multiple builds and a real key rotation.
+  Exercise source-free dependency closure on a fresh stage3.
   **Done when:** [binary installs](internal/rebuild/binpkg_test.go) select
   the correct build and dependency closure or fail before changing ROOT,
   the VDB or a usable cached instance.
 
-- [ ] **N11 — Expand Python rescue.** Repeat the Portage-only fixture with
-  a full CPython source build, a missing ebuild for a damaged consumer
-  and an interrupted multi-package rebuild across a target migration.
+- [ ] **N11 — Expand Python rescue.** Repeat the CPython 3.14.10 rescue with
+  the full Gentoo Python ebuild and real reverse dependencies on a fresh
+  stage3. Interrupt a multi-package rebuild across a target migration.
   **Done when:** the [rescue workflow](docs/rescue.md) resumes only its own
   transaction, validates the final interpreter and modules, and preserves
   local configuration, world selections and unrelated files.

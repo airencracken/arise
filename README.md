@@ -48,7 +48,7 @@ bootstrap the replacement using Portage:
 
 ```sh
 emaint sync -r arise-overlay
-emerge -1 =sys-apps/arise-0.0.65
+emerge -1 =sys-apps/arise-0.0.66
 arise index
 ```
 
@@ -74,7 +74,7 @@ arise news display
 arise recover status
 ```
 
-On development builds, `arise dispatch-conf` can keep your local values
+Since 0.0.66, `arise dispatch-conf` can keep your local values
 and bring in new options. Press `p` to pick settings, `a` to add all
 new settings or `v` to use Vimdiff. Review the staged diff before pressing
 `u`. See [configuration merges and recovery](docs/rescue.md#merge-and-restore-protected-configuration)
@@ -128,6 +128,27 @@ final state before execution. Transactions use verified sources, isolated build
 phases, collision checks, durable journals and serialized filesystem/VDB
 commits. Recovery guarantees and unsupported boundaries are described in the
 [compatibility matrix](docs/compatibility/PORTAGE_COMPATIBILITY_MATRIX.md).
+
+### 0.0.66 query comparison
+
+On Gentoo amd64 with 1,292 installed records, the candidate and all
+reference tools agreed on the normalized results below. These are medians
+in milliseconds from eleven warm runs per command with fresh processes.
+
+| Query | 0.0.65 | 0.0.66 candidate | Other tools |
+| --- | ---: | ---: | --- |
+| Installed versions | 12.0 | 9.3 | qlist 5.5 |
+| Committed installed identities | 68.1 | 19.6 | qlist 6.0 |
+| Filtered merge history | 17.1 | 11.7 | emlop 7.1, qlop 7.7, genlop 606.5 |
+| Best installed Python | 8.0 | 7.6 | portageq 239.6 |
+| Firefox search | 44.7 | 39.1 | eix 38.0, qsearch 44.7, emerge 797.1 |
+| Nano amd64 keywords | 26.0 | 19.3 | pk 13.3, portageq 264.1 |
+
+The committed identity check verifies VDB files and directory stability.
+The qlist comparison measures the same resulting names on this host.
+The 7, 12 and 8 ms targets for versions, state and history remain open.
+See the [release audit](docs/audits/STABILIZATION_0.0.66.md) and
+[raw measurements](docs/evidence/STABILIZATION_0.0.66.json).
 
 ### Recovery and query measurements after 0.0.65
 
@@ -238,7 +259,7 @@ and [samples and hashes](docs/evidence/PORTAGE_RESCUE_2026-12-11.json).
 
 ### Diagnosing an interrupted upgrade
 
-On **development builds after 0.0.65**, start with `arise doctor rescue`.
+On **0.0.66 or later**, start with `arise doctor rescue`.
 Use `arise doctor portage` to inspect saved emerge work. Both checks run
 without Python, a profile or an Arise index. They leave the system unchanged.
 
@@ -377,7 +398,7 @@ make vet
 ```
 
 See the [development guide](docs/development.md), [open work](PUNCHLIST.md) and
-[0.0.65 release notes](docs/releases/0.0.65.md). Arise is maintained by one
+[0.0.66 release notes](docs/releases/0.0.66.md). Arise is maintained by one
 developer with AI assistance. Portage, Gentoo, eix, Gentoolkit, portage-utils and
 pkgcore/pkgcheck provide the reference behavior and comparison tools.
 

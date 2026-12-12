@@ -69,7 +69,7 @@ class SiteTests(unittest.TestCase):
 	def test_recovery_and_benchmarks(self):
 		self.assertIn("arise doctor rescue", self.pages["rescue.html"].html)
 		self.assertIn("doctor portage", self.pages["rescue.html"].html)
-		self.assertIn("Development builds after 0.0.65", self.pages["rescue.html"].html)
+		self.assertIn("Arise 0.0.66 and later", self.pages["rescue.html"].html)
 		self.assertIn("21 package versions", self.pages["benchmarks.html"].html)
 		self.assertIn("arise doctor llvm", self.pages["rescue.html"].html)
 		self.assertIn("#check-llvm-and-clang-targets", self.pages["rescue.html"].links)

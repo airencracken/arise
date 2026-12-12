@@ -6,7 +6,7 @@ installed database, configuration, resume files and journals before repair.
 
 ## Start when emerge cannot run
 
-**Development builds after 0.0.65** include read-only recovery checks. Copy the
+**Arise 0.0.66 and later** include read-only recovery checks. Copy the
 static Arise binary to a trusted rescue environment. The target can be a
 Portage-only system with no working Python, repository, profile or Arise
 index. For a mounted system with the standard layout, run
@@ -109,7 +109,7 @@ metadata alone cannot tell whether a package is still wanted.
 
 ## Plan a repair without changing the target
 
-These commands require a development build after 0.0.65. Keep `ROOT` and
+These commands require Arise 0.0.66 or later. Keep `ROOT` and
 `PORTAGE_CONFIGROOT` set for a mounted system. For source plans also point
 `--db` at an index built for the target repositories.
 
@@ -214,7 +214,7 @@ leaves the VDB untouched. Applying rechecks the evidence under Portage's
 lock, refuses active journals and journals the batch. Missing or invalid
 replacement data stops the entire selection.
 
-On development builds after 0.0.65, an exact installed CPV with
+On 0.0.66 and later, an exact installed CPV with
 `--from-vdb` also compares missing or empty fields with the same build.
 Review these replacements carefully. Empty fields can be intentional.
 The untargeted scan and repository mode leave empty fields alone.
@@ -337,7 +337,7 @@ and [test evidence](audits/RESCUE_2026-12-11.md).
 
 ## Merge and restore protected configuration
 
-On development builds after 0.0.65, use `arise dispatch-conf /etc/example.conf`
+On 0.0.66 and later, use `arise dispatch-conf /etc/example.conf`
 to review one file. Omit the path to scan CONFIG_PROTECT. Existing automatic
 rules in `/etc/dispatch-conf.conf` still apply. Use `arise --pretend dispatch-conf`
 to list pending files without running the session.
