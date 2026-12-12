@@ -171,6 +171,32 @@ files remained. Restoring the 23-package recovery set reproduced the original
 [execution and rollback checks](docs/audits/TARGETED_RESCUE_2026-12-12.md#execution-and-rollback)
 and [approval workflow](docs/rescue.md#apply-a-reviewed-repair).
 
+### Recovery speed and interruption testing (development)
+
+Automatic recovery sets now use built-in zstd. A missing `bzip2` program
+can no longer block that backup. Over three captures per codec, median
+time fell from **204 to 47 ms** for strace and **3,322 to 689 ms** for
+vim-core. The latter archive grew by about 8%. See the
+[capture measurements](docs/audits/TARGETED_RESCUE_2026-12-12.md#recovery-capture-measurements).
+
+In a [disposable world rehearsal](docs/audits/TARGETED_RESCUE_2026-12-12.md#constrained-world-rehearsal),
+the 17 removals and four Perl repairs cleared all 39 installed dependency
+findings. The 70-action world update was interrupted after the first
+commit. Resume retained the other 69 actions and skipped the completed
+package. All 70 eventually committed across the disposable root and
+offline KVM guest. The guest had zero installed dependency or VDB findings
+across 1,275 records. It still had ELF findings and pending configuration
+updates. Allow space for another recovery set when resuming.
+
+[Rollback testing](docs/audits/TARGETED_RESCUE_2026-12-12.md#interruption-and-rollback)
+caught a restore bug that could overwrite a local configuration edit
+on the next restore. With the fix, replaying the 91 restores matched
+all 50,413 original payload paths checked. One of 39,639 VDB files
+differed because GIMP had three stale configuration update records.
+Separately, rolling back the final 60 packages in the guest matched
+910 selected VDB files and both world files. Service startup remains
+untested.
+
 ### 0.0.66 query comparison
 
 On Gentoo amd64 with 1,292 installed records, the candidate and all
@@ -385,6 +411,26 @@ zstd GPKGs. Tests installed Portage-generated GPKGs using zstd, gzip,
 bzip2, xz, lz4, lzip, lzop and uncompressed tar into disposable roots.
 See the [test scope](docs/audits/RESCUE_2026-12-11.md) and
 [raw samples](docs/evidence/RESCUE_2026-12-11.json).
+
+### Tree benchmarks (development)
+
+`arise-perf -discover /var/db/repos/gentoo` generated six searches and
+12 pretend plans. It picked packages with unusually many dependencies,
+alternatives, USE constraints, blockers or slot bindings. **Eight plans
+matched Portage** and three searches returned the same package keys.
+Both tools rejected three plans. Dist-Zilla exposed a stale Perl binding,
+two searches exposed installed packages missing from the repository
+index and an empty search returned different exit codes.
+
+On the eight matching plans the median Arise times were 2.85× to 7.70×
+faster than Portage on this machine. A separate Arise comparison cut
+the median time to print 2,295 `lib` package keys from 376 ms to 27 ms.
+All six searches matched a freshly built eix index, with Arise taking
+13.9–17.5 ms and eix taking 43.3–113.5 ms per query (medians). These exploratory
+measurements ran alongside a VM building or restoring packages.
+See the [results and differences](docs/audits/TREE_BENCHMARKS_2026-12-12.md),
+[raw samples](docs/evidence/TREE_2026-12-12.json) and
+[workload generator](misc/PERFORMANCE.md#find-difficult-packages-in-a-gentoo-tree).
 
 ### Warm-cache benchmarks
 

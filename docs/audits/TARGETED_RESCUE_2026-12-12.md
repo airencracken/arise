@@ -140,3 +140,154 @@ These are metadata projections. No build, removal or configuration change
 was attempted during this experiment. The holds could defer important
 updates. A successful dependency check cannot show whether a build would
 succeed or whether the resulting binaries would work.
+
+## Constrained world rehearsal
+
+A new disposable Bubblewrap root reproduced the 1,292-record report
+above byte for byte. It used a private writable VDB, package files,
+configuration, build directories and caches. The index, repositories and
+kernel sources were read-only. Build workers had no network access.
+The exercise used one mapped user without userpriv. Protected files
+and service data were incompletely represented, and set-id bits were
+stripped. This copy cannot test host privileges, services or bootability.
+
+The initial development binary was built from `d0a3748`. The rehearsal
+also exercised the recovery compression and action classification changes
+described below. All mutation approvals came from fresh install or removal
+previews in the copy. The `solve` report itself did not authorize anything.
+
+| Checkpoint | Observed result |
+| --- | --- |
+| Fresh `solve @world` | Same 17 cleanup targets, two version holds and ordered four and 70 action stages as on the original system |
+| After exact removals | 1,275 records and five runtime findings. Both remaining stages matched the initial projection. |
+| After the four Perl builds | Zero installed dependency findings. The solver still proposed the same 70 actions and two holds. |
+| Ordinary update preview | Matched the projected order, versions, slots, repositories, USE and prerequisites with temporary masks in the copy |
+| Recipe and policy preflight | All 70 passed once the copy had an empty fstab describing its lack of persistent mounts |
+| First update attempt | No world package committed. Recovery capture stopped on an unreadable Redis file. |
+| Retry from the checkpoint | Saved the 70 original packages and committed logrotate. A deliberate SIGTERM produced exit 130. |
+| Resume preview | Only logrotate was marked complete. The remaining 69 matched the pending order, versions and USE. |
+
+The temporary masks held Go 1.27.3 and Firefox 153.6.0 and excluded
+additional slots of already installed packages. Only the copy used those
+masks. The two missing kernel files and nine unreadable files remained
+outside the dependency repair. The copy lacked access to several original
+files. Nine Redis, OpenSSH and HPLIP files were populated from same-version
+local GPKGs after checking their digests against installed CONTENTS.
+
+The interrupted update exposed a disagreement in action labels.
+`dev-libs/libutf8proc` moved from 2.11.3 to 2.12.0. Its old Arise build
+marker caused a shallow dependency traversal to label this a reinstall.
+Resume classified the explicit target as an upgrade. The fixed resolver
+agreed on **45 upgrades and 25 reinstalls** with unchanged package choices.
+
+The resumed operation committed nine more packages, including xz-utils
+and rsyslog, without rebuilding logrotate. Redis needed an ownership
+change that the single mapped user could not perform. The checkpoint
+contained 60 pending packages and all 31 journals were committed.
+
+Budget for additional disk usage on resume. The original 70
+and remaining 69 package plans had different selected-source fingerprints.
+The signed sets each occupied about 2.1 GiB. None of the 69 overlapping
+archive digests matched across the two sets.
+
+### Interruption and rollback
+
+The test continued on two independent copies at ten completed world
+actions. The offline Firecracker guest used KVM, a private ext4 image and
+a Linux 7.3 kernel. It had real UIDs and GIDs, including Redis at 75:75.
+The guest used the same checkpoint and verified the ordered remaining
+actions against the approved plan, excluding explanations and prerequisite
+lists. Redis installed successfully. The guest needed the usual device
+links for Bash process substitution and local XML catalogs for PostgreSQL.
+An unexpected interruption while building PostgreSQL and strace forced
+filesystem journal replay. The old saved plan remained protected from
+overwrite and a fresh preview matched all 59 pending actions.
+
+Chrome exposed two install helper defects. Its ebuild passes a relative
+destination to `dosym`. Arise now anchors it at the image root, as checked
+against Portage for EAPI 7 and 8. After that fix, the final two builds
+(GIMP and Chrome) completed. Inspection found that compressing
+`google-chrome-stable.1` left a broken `google-chrome.1` link. The worker
+now updates aliases and chains whose targets it actually compressed.
+A separate same-version reinstall of Chrome 159.0.8154.58 in the guest
+verified that `gzip -t` succeeded through the new `google-chrome.1.gz`
+link. The old dangling alias was gone.
+
+All 70 world actions committed. The resume checkpoint cleared and all
+91 journals were committed before the extra Chrome test. For the four
+Perl repairs and 70 world actions, the installed versions, repositories,
+slots, subslots and USE flags matched the previews. Both world files
+were unchanged. Across 1,275 records, `doctor deps` and `doctor vdb`
+reported zero findings. Eight protected configuration files still needed
+review. The broader rescue scan reported 119 ELF findings, including 110
+paths from five Rust toolchains absent from the guest, three kernel
+self-test files and six executable or ELF header issues. The guest
+had only a subset of the host files and permissions. These results do
+not establish service health or a clean full-system rescue scan.
+
+The guest restore preview flagged the repository fingerprint scope
+change and a configuration change. Comparing `/etc/portage` with the
+other copy showed the rehearsal masks and new versioned `savedconfig`
+files for BusyBox and Linux firmware. The first check stopped before
+mutation. The next used the reviewed drift digest. Restoration of the
+60 packages to the ten-action checkpoint took 5 minutes 14 seconds.
+
+All 60 original package records were present. Across the two copies, 910
+selected VDB files and both world selection files matched byte for byte.
+The comparison covered identity and USE, recorded dependency fields,
+CONTENTS, ELF metadata, counters, build times and compressed environments
+where available. Both old `savedconfig` files matched, Redis configuration
+had ownership 75:75, all 152 journals were committed and the rescue
+report still showed the same 119 ELF findings with no dependency issues.
+The set remained pending verification. This test used two overlapping
+rollbacks, one from completion and one from the interruption checkpoint.
+It did not test a single restore from completion to the original host state.
+
+On the first copy, the operator saved the interrupted checkpoint outside
+the root and checked for active journals. The test restored the original
+70-package set, removed the temporary masks, then restored the four and
+17 package sets. The two source sets required approval for the difference
+between selected-source and repository-identity fingerprints. The cleanup
+set needed no drift approval. Runtime findings returned to zero, five and
+39 respectively. With the original read restrictions, the final rescue
+report matched the 1,292-record baseline byte for byte. With the three
+substituted executables readable, the corresponding permission errors
+were absent. All three sets remained pending verification. This exercise
+did not reboot the restored root or verify its services.
+
+The first rollback matched the world selections and all 50,413 original
+payload paths checked for presence, file content, regular-file mode and
+symlink target. The comparison did not check ownership, timestamps,
+extended attributes or additional paths outside the original list.
+Of 39,639 non-hidden VDB files, 201 differed. Rebuilding metadata changed
+some ELF ABI labels and recorded the captured HPLIP configuration as a
+package default. A regression test reproduced loss of an edit during a
+second restore. Recovery now keeps the original package checksums for
+matching paths and the captured bytes of metadata such as
+`NEEDED.ELF.2` and `environment.bz2`. The merge still decides which
+paths are owned, including protected updates.
+
+Replaying the same 91 restores on the already rolled-back copy with
+the fix left one VDB file different. GIMP's `CONTENTS` omitted three
+`._cfg0000_` entries absent at capture. No pending files were recreated.
+All 50,413 tracked paths, world selections and the baseline rescue report
+still matched. All 213 journals across the two passes were committed.
+
+### Recovery capture measurements
+
+A missing external bzip2 executable blocked capture before the first
+commit in a regression test. Recovery sets now use the built-in zstd
+encoder. Standalone XPAK creation keeps its existing default.
+The table shows median elapsed time over three calls per codec to
+`CreateRecoveryArtifact` on copied installations, alternating the first
+codec between pairs. The measurements include generating and publishing
+one archive. They exclude set publication, builds and restoration.
+
+| Original installation | bzip2 | zstd | bzip2 bytes | zstd bytes |
+| --- | ---: | ---: | ---: | ---: |
+| dev-debug/strace-7.2 | 204 ms | 47 ms | 1,351,892 | 1,350,183 |
+| app-editors/vim-core-9.2.1125 | 3,322 ms | 689 ms | 11,951,362 | 12,922,391 |
+
+The recovery manifest digest was identical across all six captures of
+each installation. The larger vim-core archive illustrates the size
+tradeoff. These timings are local examples on a working system.

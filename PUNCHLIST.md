@@ -8,12 +8,20 @@ Updated 2026-12-12. Keep only open work here. See the
 
 ## Next fixes and validation
 
-- [ ] **Rehearse the constrained world update on a disposable copy.**
-  Reproduce the [OpenMP and Go transitions](docs/audits/TARGETED_RESCUE_2026-12-12.md#world-update-experiment).
-  Compare the projected stages with fresh plans after each repair. Test
-  whether rebuilding llama-cpp and gopls with compatible recipes allows
-  both holds to be lifted. Keep execution and rollback evidence separate
-  from the read-only dependency checks.
+- [ ] **Lift the two world update holds in a disposable root.**
+  Starting from the [constrained rehearsal](docs/audits/TARGETED_RESCUE_2026-12-12.md#constrained-world-rehearsal),
+  test compatible llama-cpp and gopls recipes before advancing Firefox and
+  Go. Check runtime dependencies and ABI bindings after each transition.
+
+- [ ] **Reduce repeat recovery storage on resume.** Measure object reuse
+  when the remaining plan has a different selected-source fingerprint.
+  Preserve verifiable source provenance and independent restore of each set.
+
+- [ ] **Follow up on the [tree benchmarks](docs/audits/TREE_BENCHMARKS_2026-12-12.md).**
+  Report installed packages absent from the repositories in search results
+  without slowing indexed queries. Check the Dist-Zilla plan on a repaired
+  Perl installation. Revisit LibreOffice's repeated conflict choices and
+  document how the Qt constraints can be resolved.
 
 - [ ] **N10 — Profile explanation queries and migration planning.** Expose Gentooling's
   assignment trace through targeted CLI queries and connect profile comparisons
