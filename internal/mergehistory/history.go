@@ -3,6 +3,7 @@ package mergehistory
 
 import (
 	"bufio"
+	"bytes"
 	"compress/bzip2"
 	"compress/gzip"
 	"context"
@@ -194,6 +195,9 @@ func (s *logScan) readFile(ctx context.Context, path string, entries *[]entry, r
 		if err := ctx.Err(); err != nil {
 			return err
 		}
+		if s.match != nil && s.seen == nil && s.excludedMerge(scanner.Bytes()) {
+			continue
+		}
 		original := scanner.Text()
 		line := strings.TrimLeft(original, "\x00")
 		record, recognized, err := s.parseLine(line)
@@ -218,6 +222,30 @@ func (s *logScan) readFile(ctx context.Context, path string, entries *[]entry, r
 		return fmt.Errorf("history: read %s: %w", path, err)
 	}
 	return nil
+}
+
+// A common filtered query reads thousands of repeated package names. Avoid
+// allocating the whole line for known misses. Recovery, unusual timestamps,
+// rotations and unknown subjects still go through the accounting path.
+func (s *logScan) excludedMerge(line []byte) bool {
+	if len(line) <= 11 || line[10] != ':' {
+		return false
+	}
+	for _, digit := range line[:10] {
+		if digit < '0' || digit > '9' {
+			return false
+		}
+	}
+	body := bytes.TrimLeft(line[11:], " ")
+	if !bytes.HasPrefix(body, []byte(">>> emerge (")) && !bytes.HasPrefix(body, []byte("::: completed emerge (")) {
+		return false
+	}
+	_, rest, ok := bytes.Cut(body, []byte(") "))
+	if !ok {
+		return false
+	}
+	subject, _, _ := bytes.Cut(rest, []byte(" "))
+	return s.packages[string(subject)].excluded
 }
 
 func (s *logScan) parseLine(line string) (entry, bool, error) {

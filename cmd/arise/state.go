@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -24,7 +25,7 @@ func runState(args []string, dbPath, vdbPath string) int {
 		return 2
 	}
 	if strings.HasPrefix(mode, "installed") {
-		pkgs, err := vdb.ScanResolverState(vdbPath)
+		pkgs, err := vdb.InstalledIdentities(commandContext, vdbPath)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "state: %v\n", err)
 			return 1
@@ -90,11 +91,16 @@ func printStateRows(rows []string) int {
 		}
 		return left < right
 	})
+	out := bufio.NewWriterSize(os.Stdout, 65536)
 	for _, row := range rows {
-		if _, err := fmt.Println(row); err != nil {
+		if _, err := out.WriteString(row + "\n"); err != nil {
 			fmt.Fprintf(os.Stderr, "state: %v\n", err)
 			return 1
 		}
+	}
+	if err := out.Flush(); err != nil {
+		fmt.Fprintf(os.Stderr, "state: %v\n", err)
+		return 1
 	}
 	return 0
 }

@@ -260,3 +260,45 @@ func TestScanRejectsStructurallyInvalidCommittedRecords(t *testing.T) {
 		})
 	}
 }
+func TestInstalledIdentitiesRejectIncompleteRecords(t *testing.T) {
+	db := t.TempDir()
+	for _, pf := range []string{"valid-1", "redirect-2", "missing-3", "empty-4", "malformed", "oversize-1", "-MERGING-valid-2"} {
+		dir := filepath.Join(db, "cat", pf)
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			t.Fatal(err)
+		}
+		for k, v := range map[string]string{"EAPI": "8\n", "SLOT": "0/1", "repository": "repo\n", "CONTENTS": ""} {
+			if pf == "missing-3" && k == "CONTENTS" {
+				continue
+			}
+			path := filepath.Join(dir, k)
+			if pf == "redirect-2" && k == "SLOT" {
+				if err := os.Symlink("EAPI", path); err != nil {
+					t.Fatal(err)
+				}
+				continue
+			}
+			if pf == "empty-4" && k == "repository" {
+				v = " \n"
+			}
+			if pf == "oversize-1" && k == "EAPI" {
+				v = string(make([]byte, 65537))
+			}
+			if err := os.WriteFile(path, []byte(v), 0644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	got, err := InstalledIdentities(t.Context(), db)
+	if err != nil || len(got) != 1 || got[0].CPV() != "cat/valid-1" || got[0].Repository != "repo" {
+		for _, p := range got {
+			t.Log(p.CPV())
+		}
+		t.Fatalf("committed records: %d, %v", len(got), err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if got, err = InstalledIdentities(ctx, db); got != nil || !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancellation: %v %v", got, err)
+	}
+}

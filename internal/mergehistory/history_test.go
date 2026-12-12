@@ -228,3 +228,18 @@ func TestFilteredHistoryRetainsInterruptionAndDamage(t *testing.T) {
 		t.Fatalf("%+v %v", report, err)
 	}
 }
+func TestFilteredMissesPreserveDiagnostics(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "log")
+	const miss = ":  >>> emerge (1 of 1) cat/miss-1 to /\n"
+	data := "1700000000" + miss + "1700000001" + miss + "1700bad012" + miss + "\x001700000003" + miss +
+		"1700000004:  >>> emerge (1 of 1) cat/hit-1 to /\n1700000005: *** terminating.\n"
+	if err := os.WriteFile(path, []byte(data), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, paths := range [][]string{{path}, {path, path}} {
+		got, err := ReadPackages(t.Context(), paths, func(cp, cpv string) bool { return cp == "cat/hit" })
+		if err != nil || got.MalformedLines != 1 || got.RecoveredLines != 1 || len(got.Events) != 1 || got.Events[0].CPV != "cat/hit-1" || got.Events[0].Status != "interrupted" {
+			t.Fatalf("filtered report: %+v %v", got, err)
+		}
+	}
+}

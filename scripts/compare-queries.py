@@ -68,6 +68,20 @@ def measure(group, commands, rounds):
             for name, values in times.items()}
 
 
+def check_rescue(report):
+    """Paired warm-run targets against the build at 5a018c6."""
+    failures = []
+    for group, maximum in (("state", 0.5), ("history", 0.9)):
+        rows = report[group]
+        if not all(row["agrees"] for row in rows.values()):
+            failures.append(f"{group}: normalized output differs")
+        ratio = rows["arise"]["median_ms"] / rows["base"]["median_ms"]
+        if ratio > maximum:
+            failures.append(f"{group}: {ratio:.3f} times baseline exceeds {maximum}")
+    if failures:
+        raise SystemExit("\n".join(failures))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("base", "arise", "db"):
@@ -75,7 +89,12 @@ def main():
     parser.add_argument("--rounds", type=int, default=5)
     parser.add_argument("--pkgcraft", action="store_true", help="also run pk on Gentoo Nano 9.2")
     parser.add_argument("--only", help="comma-separated workload names")
+    parser.add_argument("--check-rescue", action="store_true",
+                        help="require matching output and meet the 5a018c6 state and history budgets")
     args = parser.parse_args()
+    if args.check_rescue and (args.rounds < 9 or
+                              (args.only and not {"state", "history"} <= set(args.only.split(",")))):
+        parser.error("--check-rescue requires state,history and at least nine rounds")
     if args.rounds < 1:
         parser.error("need at least one measured round")
     with tempfile.TemporaryDirectory() as folder:
@@ -121,6 +140,8 @@ def main():
                     command[command.index("LOG")] = str(log)
             report[group] = measure(group, commands, args.rounds)
         print(json.dumps(report, indent=2))
+        if args.check_rescue:
+            check_rescue(report)
 
 
 if __name__ == "__main__":
