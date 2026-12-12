@@ -397,3 +397,27 @@ func TestMixedTargetsBlockRemoval(t *testing.T) {
 		t.Fatalf("mixed target marked safe: %v %v", report.Removals, err)
 	}
 }
+func TestDamagedOwnedRuntimeWithoutProbes(t *testing.T) {
+	root := t.TempDir()
+	db := filepath.Join(root, "var/db/pkg")
+	put := func(name, data string) {
+		name = filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(name), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(name, []byte(data), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for cpv, file := range map[string]string{"dev-lang/python-3.14.1": "/usr/lib/python3.14/ssl.py", "dev-python/example-1": "/usr/lib/python3.14/site-packages/native.abi3.so"} {
+		for field, value := range map[string]string{"SLOT": "3.14", "EAPI": "8", "repository": "gentoo", "CONTENTS": "obj " + file + " d41d8cd98f00b204e9800998ecf8427e 0\n"} {
+			put("var/db/pkg/"+cpv+"/"+field, value)
+		}
+	}
+	put("/usr/bin/python3.14", "#!/bin/sh\nexit 88")
+	put("/usr/lib/python3.14/site-packages/native.abi3.so", "bad")
+	got, err := Check(db, root, Policy{Targets: []string{"python3_14"}})
+	if err != nil || len(got.Broken) != 1 || !strings.Contains(got.Broken[0].Detail, "ssl.py") || len(got.Consumers) != 1 || got.Consumers[0].Reasons[0].Kind != "damaged-native-extension" {
+		t.Fatalf("%+v %v", got, err)
+	}
+}

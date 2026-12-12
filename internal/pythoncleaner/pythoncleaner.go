@@ -118,6 +118,7 @@ func CheckContext(ctx context.Context, vdbRoot, root string, policy Policy) (Rep
 	}
 	defer tree.Close()
 	installedTargets := map[string]Interpreter{}
+	stdlib := map[string]string{}
 	for _, pkg := range packages {
 		if pkg.CP() != "dev-lang/python" {
 			continue
@@ -129,6 +130,11 @@ func CheckContext(ctx context.Context, vdbRoot, root string, policy Policy) (Rep
 		interpreter := Interpreter{Target: target, Version: pkg.Version, CPV: pkg.CPV(), Slot: pkg.Slot}
 		report.Interpreters = append(report.Interpreters, interpreter)
 		installedTargets[target] = interpreter
+		for _, reason := range InspectPayload(tree, pkg, policy.Targets) {
+			if stdlib[reason.Target] == "" {
+				stdlib[reason.Target] = reason.Evidence
+			}
+		}
 	}
 	sort.Slice(report.Interpreters, func(i, j int) bool { return report.Interpreters[i].Target < report.Interpreters[j].Target })
 	for _, target := range policy.Targets {
@@ -138,6 +144,9 @@ func CheckContext(ctx context.Context, vdbRoot, root string, policy Policy) (Rep
 		}
 		name := strings.TrimPrefix(confinedInterpreter("/", target), "/")
 		info, err := tree.Stat(name)
+		if err == nil && stdlib[target] != "" {
+			err = fmt.Errorf("damaged standard library: %s", stdlib[target])
+		}
 		if err == nil && (!info.Mode().IsRegular() || info.Mode().Perm()&0111 == 0) {
 			err = fmt.Errorf("expected an executable regular file")
 		}
@@ -163,6 +172,7 @@ func CheckContext(ctx context.Context, vdbRoot, root string, policy Policy) (Rep
 		if err != nil {
 			return Report{}, err
 		}
+		reasons = append(reasons, InspectPayload(tree, pkg, policy.Targets)...)
 		if len(reasons) == 0 {
 			continue
 		}

@@ -57,3 +57,15 @@ func TestResumeOptionsPreserveBuildBinaryAndJobsAndRejectRootDrift(t *testing.T)
 		}
 	}
 }
+func TestResumeBindsCleanerAndRestoresConfirmation(t *testing.T) {
+	var cfg resolve.ResolveConfig
+	saved := &resolve.ResumeOptions{Ask: true, PythonRepair: "cohort-a"}
+	for _, other := range []string{"", "cohort-b"} {
+		if err := restoreResumeOptions(&cfg, &resolve.ResumeOptions{PythonRepair: other}, saved, nil); err == nil {
+			t.Fatal("accepted foreign checkpoint")
+		}
+	}
+	if err := restoreResumeOptions(&cfg, saved, saved, nil); err != nil || !cfg.Ask {
+		t.Fatalf("lost confirmation: %+v %v", cfg, err)
+	}
+}

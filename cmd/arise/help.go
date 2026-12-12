@@ -33,7 +33,7 @@ var commandHelp = map[string]commandHelpEntry{
 	"maintain":          {"arise maintain <world|moveinst|merges|resume|vdb> ...", "Run installed-state maintenance operations."},
 	"bug-report":        {"arise bug-report [options]", "Create a reviewable local diagnostic bundle."},
 	"plan-diff":         {"arise plan-diff [--json] BEFORE AFTER", "Compare package actions in two saved plans."},
-	"doctor":            {"arise doctor <storage|vdb|deps|llvm|package-use|package-policy|world|all>", "Inspect storage, VDB integrity or Portage configuration without modifying it."},
+	"doctor":            {"arise doctor <rescue|portage|storage|vdb|deps|llvm|package-use|package-policy|world|all>", "Inspect storage, VDB integrity or Portage configuration without modifying it."},
 	"dispatch-conf":     {"arise dispatch-conf [options]", "Review protected configuration updates."},
 	"quickpkg":          {"arise quickpkg [--gpkg] <atom>", "Create a binary package from an installed package."},
 	"depclean":          {"arise depclean", "Plan removal of orphaned dependencies."},

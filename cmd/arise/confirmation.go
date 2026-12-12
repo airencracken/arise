@@ -54,6 +54,18 @@ func loadResumeRequestOptions(path string, skipFirst bool) ([]string, []string, 
 		return nil, nil, "", nil, err
 	}
 	if skipFirst && len(remaining) > 0 {
+		skipped, err := atom.Parse(remaining[0])
+		if err != nil {
+			return nil, nil, "", nil, err
+		}
+		kept := selections[:0]
+		for _, favorite := range selections {
+			a, parseErr := atom.Parse(favorite)
+			if parseErr != nil || a.CP() != skipped.CP() || a.Slot != "" && a.Slot != skipped.Slot {
+				kept = append(kept, favorite)
+			}
+		}
+		selections = kept
 		remaining = remaining[1:]
 	}
 	for index, target := range remaining {
@@ -94,6 +106,9 @@ func finishEmptyResumeOwned(path, worldPath string, cfg resolve.ResolveConfig, p
 		if err := updateInstallWorld(worldPath, selections); err != nil {
 			return fmt.Errorf("resume: update world selection: %w", err)
 		}
+	}
+	if cfg.Pretend && *jsonOutput {
+		return writePlanJSON(os.Stdout, nil, cfg, &resolve.ResolveResult{Verified: true, Verification: resolve.VerificationVerified, Warnings: []string{"No package actions remain. World selections are finalized separately."}}, nil, planTimings{})
 	}
 	fmt.Println("Nothing to resume.")
 	removeNoopResume(path, cfg.Pretend, preflight)

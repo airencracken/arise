@@ -698,7 +698,7 @@ func TestExecuteResumeMatrixAdvancesOnlyAfterCommittedRunner(t *testing.T) {
 			if !reflect.DeepEqual(firstRun, []string{"cat/first-1", "cat/failing-1"}) {
 				t.Fatalf("first run = %v", firstRun)
 			}
-			remaining, err := resolve.LoadResume(resume)
+			remaining, _, snapshot, err := resolve.LoadResumeSnapshot(resume)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -710,6 +710,7 @@ func TestExecuteResumeMatrixAdvancesOnlyAfterCommittedRunner(t *testing.T) {
 			var retried []string
 			retry := &resolve.ResolveResult{Verified: true, Verification: resolve.VerificationVerified, Install: actions[1:]}
 			if err := Execute(context.Background(), retry, Config{
+				Resume: true, ResumeSHA256: snapshot,
 				ResumePath: resume, Rebuild: rebuild.RebuildConfig{RootDir: root},
 				Preflight: func(resolve.PkgAction, *rebuild.RebuildConfig) error { return nil },
 				Runner: func(_ context.Context, label string, packageCfg *rebuild.RebuildConfig) error {

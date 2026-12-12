@@ -1,0 +1,187 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"strings"
+
+	"github.com/airencracken/arise/internal/contents"
+	"github.com/airencracken/arise/internal/llvmtargets"
+	"github.com/airencracken/arise/internal/planadapter"
+	"github.com/airencracken/arise/internal/planvalidate"
+	"github.com/airencracken/arise/internal/pythoncleaner"
+	"github.com/airencracken/arise/internal/resumemaint"
+	"github.com/airencracken/arise/internal/vdb"
+)
+
+type rescueFinding struct {
+	Area    string `json:"area"`
+	Subject string `json:"subject"`
+	Problem string `json:"problem"`
+	Next    string `json:"next_check"`
+}
+type rescueReport struct {
+	Schema              int             `json:"schema"`
+	Records             int             `json:"records_read"`
+	DependenciesChecked bool            `json:"dependencies_checked"`
+	Findings            []rescueFinding `json:"findings"`
+}
+
+// A Portage-only system may have no profile, repository or working runtime.
+// Keep every check on the same inventory and never execute target programs.
+func diagnoseRescue(ctx context.Context, root, db string) (rescueReport, error) {
+	r := rescueReport{Schema: 1, Findings: []rescueFinding{}}
+	tree, err := os.OpenRoot(root)
+	if err != nil {
+		return r, err
+	}
+	defer tree.Close()
+	pkgs, issues, err := vdb.ScanWithIssues(ctx, db, true)
+	if err != nil {
+		return r, err
+	}
+	r.Records = len(pkgs)
+	for _, issue := range issues {
+		r.Findings = append(r.Findings, rescueFinding{"vdb", issue.Path, issue.Message, "arise doctor vdb"})
+	}
+	if len(pkgs) == 0 && len(issues) == 0 {
+		r.Findings = append(r.Findings, rescueFinding{"vdb", db, "No installed records. Check the mounted root and VDB path.", "arise doctor vdb"})
+	}
+	records, err := validateVDBRecords(ctx, db, pkgs)
+	if err != nil {
+		return r, err
+	}
+	for _, f := range records.Findings {
+		r.Findings = append(r.Findings, rescueFinding{"vdb", f.Path, f.Message, "arise doctor vdb"})
+	}
+	r.DependenciesChecked = len(r.Findings) == 0
+	if queues, err := resumemaint.InspectPortage(tree); err != nil {
+		r.Findings = append(r.Findings, rescueFinding{"portage", "mtimedb", err.Error(), "arise doctor portage"})
+	} else if len(queues.Active) > 0 {
+		r.Findings = append(r.Findings, rescueFinding{"portage", "resume", fmt.Sprintf("Portage recorded %d pending actions. Preserve its queue.", len(queues.Active)), "arise doctor portage"})
+	}
+	for _, pkg := range pkgs {
+		if err := ctx.Err(); err != nil {
+			return r, err
+		}
+		r.inspectRuntime(tree, root, pkg)
+	}
+	if r.DependenciesChecked {
+		for _, f := range planvalidate.InstalledFindings(planadapter.InstalledState(pkgs)) {
+			r.Findings = append(r.Findings, rescueFinding{"deps", f.Package, f.Message, "arise doctor deps"})
+		}
+	}
+	return r, nil
+}
+
+func (r *rescueReport) inspectRuntime(tree *os.Root, root string, pkg vdb.Package) {
+	if llvmtargets.Applies(pkg.Category, pkg.Package) {
+		if err := llvmtargets.Check(root, pkg.Package, pkg.Slot, pkg.Use); err != nil {
+			r.Findings = append(r.Findings, rescueFinding{"llvm", pkg.CPV(), err.Error(), "arise doctor llvm"})
+		}
+	}
+	switch pkg.CP() {
+	case "sys-apps/portage", "dev-lang/python-exec":
+		r.inspectPortageFiles(tree, pkg)
+	}
+	const next = "arise python-cleaner --check"
+	if pkg.CP() == "dev-lang/python" && !strings.Contains(pkg.Slot, "/") {
+		name := "usr/bin/python" + pkg.Slot
+		if info, err := tree.Stat(name); err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0111 == 0 {
+			r.Findings = append(r.Findings, rescueFinding{"python", pkg.CPV(), "Missing or unusable /" + name, next})
+		}
+	}
+	for _, issue := range pythoncleaner.InspectPayload(tree, pkg, nil) {
+		r.Findings = append(r.Findings, rescueFinding{"python", pkg.CPV(), issue.Evidence, next})
+	}
+}
+
+// Only inspect entry points recorded by the installed build. Minimal systems
+// and older Portage versions need not use the same wrapper layout.
+func (r *rescueReport) inspectPortageFiles(tree *os.Root, pkg vdb.Package) {
+	for line := range strings.SplitSeq(pkg.Contents, "\n") {
+		entry, ok := contents.ParseLine(line)
+		if !ok || entry.Type != "sym" && entry.Type != "obj" {
+			continue
+		}
+		path := entry.Path
+		executable := path == "/usr/bin/python3" || path == "/usr/bin/emerge" ||
+			strings.HasPrefix(path, "/usr/lib/python-exec/") && strings.HasSuffix(path, "/emerge")
+		if !executable && !strings.HasSuffix(path, "/site-packages/portage/__init__.py") {
+			continue
+		}
+		info, err := tree.Stat(strings.TrimPrefix(path, "/"))
+		if err != nil || !info.Mode().IsRegular() || info.Size() == 0 || executable && info.Mode().Perm()&0111 == 0 {
+			r.Findings = append(r.Findings, rescueFinding{"launcher", pkg.CPV(), "Missing or unusable " + path, "arise installed --check " + pkg.CP()})
+		}
+	}
+}
+
+func runRescueDoctor(w io.Writer, root, db string, machine bool) int {
+	r, err := diagnoseRescue(commandContext, root, db)
+	if err == nil && machine {
+		err = json.NewEncoder(w).Encode(r)
+	} else if err == nil {
+		var text strings.Builder
+		fmt.Fprintf(&text, "Read-only rescue check of %d installed records. %d findings.\n", r.Records, len(r.Findings))
+		printed := map[string]bool{}
+		for _, f := range r.Findings {
+			if printed[f.Area] {
+				continue
+			}
+			fmt.Fprintf(&text, "%s %q: %s\n  Next check: %s\n", f.Area, f.Subject, f.Problem, f.Next)
+			printed[f.Area] = true
+		}
+		if !r.DependenciesChecked {
+			fmt.Fprintln(&text, "Dependency checks withheld until the installed database is complete.")
+		}
+		if len(printed) < len(r.Findings) {
+			fmt.Fprintln(&text, "Showing the first finding in each area. Use arise --json doctor rescue for all findings.")
+		}
+		_, err = io.WriteString(w, text.String())
+	}
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "doctor rescue: %v\n", err)
+		return 1
+	}
+	if len(r.Findings) > 0 {
+		return 1
+	}
+	return 0
+}
+func runPortageDoctor(w io.Writer, root string, machine bool) int {
+	tree, err := os.OpenRoot(root)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	defer tree.Close()
+	queues, err := resumemaint.InspectPortage(tree)
+	if err == nil && machine {
+		err = json.NewEncoder(w).Encode(queues)
+	} else if err == nil {
+		var text strings.Builder
+		for _, q := range []struct {
+			name  string
+			items []resumemaint.PortageTask
+		}{{"Active", queues.Active}, {"Backup", queues.Backup}} {
+			fmt.Fprintf(&text, "%s Portage queue (%d)\n", q.name, len(q.items))
+			for _, item := range q.items {
+				fmt.Fprintf(&text, "  %s %s %s in %q\n", item.Action, item.Type, item.CPV, item.Root)
+			}
+		}
+		text.WriteString("Saved Portage actions may be stale. Check installed versions before planning repairs. Arise --resume only accepts Arise checkpoints.\n")
+		_, err = io.WriteString(w, text.String())
+	}
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "doctor portage: %v\n", err)
+		return 1
+	}
+	if len(queues.Active) > 0 {
+		return 1
+	}
+	return 0
+}

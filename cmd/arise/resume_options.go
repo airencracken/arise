@@ -11,7 +11,7 @@ import (
 
 func currentResumeOptions(cfg resolve.ResolveConfig, root string) (*resolve.ResumeOptions, error) {
 	o := &resolve.ResumeOptions{
-		Version: 1, BuildPkg: cfg.BuildPkg, BuildPkgOnly: cfg.BuildPkgOnly,
+		Version: 1, PythonRepair: cfg.PythonRepair, Ask: cfg.Ask, BuildPkg: cfg.BuildPkg, BuildPkgOnly: cfg.BuildPkgOnly,
 		UsePkg: cfg.UsePkg, UsePkgOnly: cfg.UsePkgOnly, GetBinPkg: cfg.GetBinPkg, GetBinPkgOnly: cfg.GetBinPkgOnly,
 		RespectUse: cfg.BinpkgRespectUse, RequireSignature: *binpkgRequireSignature, Jobs: cfg.Jobs,
 		SpaceReserve: *jobsTmpdirRequireFreeGB, LoadAverage: cfg.LoadAverage,
@@ -39,8 +39,14 @@ func currentResumeOptions(cfg resolve.ResolveConfig, root string) (*resolve.Resu
 }
 
 func restoreResumeOptions(cfg *resolve.ResolveConfig, current, saved *resolve.ResumeOptions, explicit map[string]bool) error {
+	if saved == nil && current.PythonRepair != "" {
+		return fmt.Errorf("missing executor ownership for python-cleaner checkpoint")
+	}
 	if saved == nil {
 		return nil
+	}
+	if saved.PythonRepair != current.PythonRepair {
+		return fmt.Errorf("executor checkpoint does not match this Python repair cohort, use the original python-cleaner --resume context")
 	}
 	if saved.Root != current.Root || saved.VDB != current.VDB || saved.ConfigRoot != current.ConfigRoot || saved.WorldFile != current.WorldFile {
 		return fmt.Errorf("saved resume uses a different ROOT, VDB, world file, or Portage configuration")
@@ -62,6 +68,7 @@ func restoreResumeOptions(cfg *resolve.ResolveConfig, current, saved *resolve.Re
 			return fmt.Errorf("--%s conflicts with the saved resume options", setting.name)
 		}
 	}
+	cfg.Ask = cfg.Ask || saved.Ask
 	cfg.BuildPkg, cfg.BuildPkgOnly = saved.BuildPkg, saved.BuildPkgOnly
 	cfg.UsePkg, cfg.UsePkgOnly = saved.UsePkg, saved.UsePkgOnly
 	cfg.GetBinPkg, cfg.GetBinPkgOnly = saved.GetBinPkg, saved.GetBinPkgOnly

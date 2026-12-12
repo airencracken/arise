@@ -30,6 +30,7 @@ import (
 
 // ResolveConfig holds configuration parameters for the dependency resolver.
 type ResolveConfig struct {
+	PythonRepair                string   // digest of the Python repair checkpoint owning a package cohort
 	Backtrack                   int      // max backtrack levels (default 10)
 	Deep                        bool     // -D, consider full dependency tree
 	CompleteGraph               bool     // rebuild reverse deps when packages change

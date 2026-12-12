@@ -83,7 +83,7 @@ type Config struct {
 	ResumeOptions   *resolve.ResumeOptions
 	OnResumePath    func(string)
 	// FinishTransaction commits caller bookkeeping while the checkpoint lease
-	// is still held, preventing a concurrent command from replacing progress.
+	// is still held. Success retires the checkpoint before releasing that lease.
 	FinishTransaction func() error
 	Jobs              int
 	LoadAverage       float64
@@ -246,7 +246,7 @@ func Execute(ctx context.Context, result *resolve.ResolveResult, cfg Config) (re
 		}
 	}
 	if cfg.ResumePath != "" {
-		checkpoint, checkpointErr := reserveResumeCheckpoint(cfg.ResumePath, cfg.Resume)
+		checkpoint, checkpointErr := reserveProgress(cfg.ResumePath, cfg.Resume, cfg.ResumeOptions != nil && cfg.ResumeOptions.PythonRepair != "")
 		if checkpointErr != nil {
 			return checkpointErr
 		}
@@ -268,11 +268,11 @@ func Execute(ctx context.Context, result *resolve.ResolveResult, cfg Config) (re
 			}
 			return fmt.Errorf("executor: initialize resume state: %w", err)
 		}
-		if checkpoint.private {
+		if checkpoint.private || cfg.FinishTransaction != nil {
 			defer func() {
 				if returnErr == nil {
 					returnErr = resolve.RemoveCompletedResume(cfg.ResumePath)
-				} else {
+				} else if checkpoint.private {
 					returnErr = fmt.Errorf("%w (saved progress: %s)", returnErr, cfg.ResumePath)
 				}
 			}()

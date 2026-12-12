@@ -13,6 +13,7 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/color"
+	"github.com/airencracken/arise/internal/executor"
 	"github.com/airencracken/arise/internal/graph"
 	"github.com/airencracken/arise/internal/ingest"
 	"github.com/airencracken/arise/internal/portage"
@@ -151,7 +152,7 @@ func loadPythonCleanerState(preferencePath string) (pythoncleaner.Report, python
 func inspectPythonCleaner(preferencePath string, probe bool) (pythoncleaner.Report, pythoncleaner.Plan, error) {
 	cfg, err := portage.LoadEffectiveConfig(*portageConfigRoot)
 	if err != nil {
-		return pythoncleaner.Report{}, pythoncleaner.Plan{}, fmt.Errorf("load Portage configuration: %w", err)
+		return pythoncleaner.Report{}, pythoncleaner.Plan{}, fmt.Errorf("load Portage configuration: %w. Use 'arise doctor rescue' for checks without a profile", err)
 	}
 	if err := validatePreferencePath(preferencePath); err != nil {
 		return pythoncleaner.Report{}, pythoncleaner.Plan{}, err
@@ -209,6 +210,22 @@ func repairInventory(path string, probe bool) (pythoncleaner.Report, pythonclean
 	return report, plan, err
 }
 
+func checkPythonExecutorProgress(path string, saved pythoncleaner.ResumeState) (bool, error) {
+	_, selections, digest, opts, err := resolve.LoadResumeOptionsSnapshot(path)
+	if err != nil {
+		return false, err
+	}
+	if saved.Stage == pythoncleaner.ResumeStageCohort && opts != nil && opts.PythonRepair == saved.PlanSHA256 && len(selections) == 0 {
+		return true, nil
+	}
+	// Legacy cleaners could leave a completed executor checkpoint between
+	// stages. Never retire pending world bookkeeping or a modern checkpoint.
+	if saved.Stage != pythoncleaner.ResumeStageCohort && saved.Root == "" && opts == nil && len(selections) == 0 {
+		return false, executor.FinalizeResumeCheckpoint(path, digest, func() error { return resolve.RemoveCompletedResume(path) })
+	}
+	return false, fmt.Errorf("executor checkpoint does not belong to the saved repair cohort. Preserve both files and inspect progress before retrying")
+}
+
 func runPythonCleanerFix(options pythonCleanerOptions, preferencePath string, report pythoncleaner.Report, plan pythoncleaner.Plan) int {
 	companionPath := *resumeFile + ".python-cleaner"
 	state := pythoncleaner.NewResumeState(report.Policy, pythoncleaner.ResumeStageValidate, nil, nil)
@@ -241,13 +258,10 @@ func runPythonCleanerFix(options pythonCleanerOptions, preferencePath string, re
 		}
 		state = saved
 		if _, err := os.Stat(*resumeFile); err == nil {
-			if saved.Stage != pythoncleaner.ResumeStageCohort {
-				if err := resolve.RemoveCompletedResume(*resumeFile); err != nil {
-					fmt.Fprintf(os.Stderr, "python-cleaner: executor progress exists outside a package cohort: %v\n", err)
-					return 1
-				}
-			} else {
-				useExecutorResume = true
+			useExecutorResume, err = checkPythonExecutorProgress(*resumeFile, saved)
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "python-cleaner: inspect executor progress: %v\n", err)
+				return 1
 			}
 		} else if !os.IsNotExist(err) {
 			fmt.Fprintf(os.Stderr, "python-cleaner: inspect executor resume state: %v\n", err)
@@ -267,13 +281,17 @@ func runPythonCleanerFix(options pythonCleanerOptions, preferencePath string, re
 			fmt.Fprintln(os.Stderr, "python-cleaner: repair exceeded the bounded cohort limit")
 			return 1
 		}
-		state = pythoncleaner.NewResumeState(report.Policy, pythoncleaner.ResumeStageCohort, current, completed)
-		if err := save(state); err != nil {
-			fmt.Fprintf(os.Stderr, "python-cleaner: save resume context: %v\n", err)
-			return 1
+		// The executor owns the saved digest until this cohort finishes.
+		if !useExecutorResume {
+			state = pythoncleaner.NewResumeState(report.Policy, pythoncleaner.ResumeStageCohort, current, completed)
+			if err := save(state); err != nil {
+				fmt.Fprintf(os.Stderr, "python-cleaner: save resume context: %v\n", err)
+				return 1
+			}
 		}
 		fmt.Fprintf(os.Stdout, "Applying Python repair cohort: %s\n", strings.Join(current, ", "))
 		cfg := pythonCleanerResolveConfig(false)
+		cfg.PythonRepair = state.WithContext(root, *vdbDir, options.Probe).PlanSHA256
 		cfg.Resume = useExecutorResume
 		runResolve(current, *dbPath, *repoPath, cfg)
 		useExecutorResume = false
@@ -399,6 +417,9 @@ func runPythonCleanerFix(options pythonCleanerOptions, preferencePath string, re
 }
 
 func pythonCleanerUnavailableRemovals(unavailable []string) ([]string, error) {
+	if err := requireConsumerOrigins(*vdbDir, maintainRepositoryRoots(*repoPath, *portageConfigRoot), unavailable); err != nil {
+		return nil, err
+	}
 	db, err := ingest.OpenReadOnlyDB(*dbPath)
 	if err != nil {
 		return nil, fmt.Errorf("open metadata: %w", err)
@@ -640,4 +661,51 @@ func containsString(values []string, target string) bool {
 		}
 	}
 	return false
+}
+
+// An offline overlay is not proof that its packages were retired. Require
+// readable repository evidence before even considering automatic removal.
+func requireConsumerOrigins(db string, roots, cpvs []string) error {
+	available := map[string]string{}
+	for _, root := range roots {
+		if root == "" {
+			continue
+		}
+		name, err := os.ReadFile(filepath.Join(root, "profiles/repo_name"))
+		if err == nil {
+			available[strings.TrimSpace(string(name))] = root
+		}
+	}
+	tree, err := os.OpenRoot(db)
+	if err != nil {
+		return err
+	}
+	defer tree.Close()
+	for _, cpv := range cpvs {
+		raw, err := tree.ReadFile(filepath.Join(cpv, "repository"))
+		name := strings.TrimSpace(string(raw))
+		root := available[name]
+		if err != nil || name == "" || root == "" {
+			return fmt.Errorf("cannot confirm retirement of %s. Restore its repository %q and refresh the index before considering removal", cpv, name)
+		}
+		id, err := atom.Parse(cpv)
+		if err != nil || id.Version == nil {
+			return fmt.Errorf("invalid unavailable consumer %q", cpv)
+		}
+		if _, err := os.ReadDir(filepath.Join(root, id.Category)); err != nil {
+			return fmt.Errorf("cannot verify repository category for %s: %w", cpv, err)
+		}
+		// An inaccessible directory, dangling link or restored ebuild is
+		// insufficient evidence to remove an installed package.
+		dir := filepath.Join(root, id.Category, id.Package)
+		if _, err := os.Lstat(dir); !os.IsNotExist(err) {
+			if _, err := os.ReadDir(dir); err != nil {
+				return fmt.Errorf("cannot inspect source directory for %s: %w", cpv, err)
+			}
+		}
+		if pythonConsumerAvailable(id.CP(), roots) {
+			return fmt.Errorf("source for %s is available again. Refresh the index and review a new plan", cpv)
+		}
+	}
+	return nil
 }

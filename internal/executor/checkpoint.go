@@ -90,12 +90,30 @@ func tryResumeLease(path string) (func() error, error) {
 }
 
 func reserveResumeCheckpoint(path string, resuming bool) (resumeCheckpoint, error) {
+	return reserveProgress(path, resuming, false)
+}
+
+// An inactive lease does not mean an earlier transaction finished. Preserve
+// saved progress, including a cleaner between cohorts. A new cleaner must
+// use its companion's exact path so interruption cannot separate the pair.
+func reserveProgress(path string, resuming, cleaner bool) (resumeCheckpoint, error) {
 	release, err := tryResumeLease(path)
 	if err == nil {
-		return resumeCheckpoint{path: path, release: release}, nil
-	}
-	if !errors.Is(err, oplock.ErrBusy) {
+		if resuming {
+			return resumeCheckpoint{path: path, release: release}, nil
+		}
+		occupied, checkErr := savedProgressExists(path, cleaner)
+		if checkErr == nil && !occupied {
+			return resumeCheckpoint{path: path, release: release}, nil
+		}
+		if err := errors.Join(checkErr, release()); err != nil {
+			return resumeCheckpoint{}, err
+		}
+	} else if !errors.Is(err, oplock.ErrBusy) {
 		return resumeCheckpoint{}, fmt.Errorf("executor: reserve resume checkpoint: %w", err)
+	}
+	if cleaner && !resuming {
+		return resumeCheckpoint{}, fmt.Errorf("executor: Python repair checkpoint %s is already in use", path)
 	}
 	if resuming {
 		return resumeCheckpoint{}, fmt.Errorf("executor: resume checkpoint %s is still used by an active transaction; wait for it to finish", path)
@@ -115,4 +133,24 @@ func reserveResumeCheckpoint(path string, resuming bool) (resumeCheckpoint, erro
 		return resumeCheckpoint{}, err
 	}
 	return resumeCheckpoint{path: private, private: true, release: release}, nil
+}
+func savedProgressExists(path string, cleaner bool) (bool, error) {
+	paths := []string{path}
+	if !cleaner {
+		paths = append(paths, path+".python-cleaner")
+	}
+	for _, p := range paths {
+		info, err := os.Lstat(p)
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			return false, err
+		}
+		if !info.Mode().IsRegular() {
+			return false, fmt.Errorf("executor: invalid progress file %s", p)
+		}
+		return true, nil
+	}
+	return false, nil
 }

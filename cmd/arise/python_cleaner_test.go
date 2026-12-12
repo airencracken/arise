@@ -587,3 +587,54 @@ func TestPythonCleanerUnavailableRequiresExplicitRemoval(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+func TestUnavailableRequiresReadableOrigin(t *testing.T) {
+	db, repo := t.TempDir(), t.TempDir()
+	const cpv = "dev-python/retired-1"
+	write := func(path, value string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(value), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(stage string, wantOK bool) {
+		t.Helper()
+		if err := requireConsumerOrigins(db, []string{repo}, []string{cpv}); (err == nil) != wantOK {
+			t.Fatalf("%s: %v", stage, err)
+		}
+	}
+	write(filepath.Join(db, cpv, "repository"), "overlay\n")
+	write(filepath.Join(repo, "profiles/repo_name"), "gentoo\n")
+	check("wrong origin", false)
+	write(filepath.Join(repo, "profiles/repo_name"), "overlay\n")
+	check("missing category", false)
+	write(filepath.Join(repo, "dev-python/other/other-1.ebuild"), "EAPI=8")
+	check("retired", true)
+	write(filepath.Join(repo, "dev-python/retired/retired-2.ebuild"), "EAPI=8")
+	check("source returned during repair", false)
+}
+func TestCleanerCannotRetirePendingWorldSelection(t *testing.T) {
+	_, preference, companion := pythonCleanerFixFixture(t, "# keep\npython3.13\n", "#!/bin/sh\nexit 0\n")
+	report, _, err := loadPythonCleanerState(preference)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := pythoncleaner.SaveResume(companion, pythoncleaner.NewResumeState(report.Policy, pythoncleaner.ResumeStageValidate, nil, nil)); err != nil {
+		t.Fatal(err)
+	}
+	a := planTestAtom(t, "cat/other-1")
+	if err := resolve.SaveResumeWithWorldSelections(*resumeFile, &resolve.ResolveResult{Install: []resolve.PkgAction{{Atom: a}}}, []string{"cat/other"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := resolve.MarkResumeComplete(*resumeFile, a.String()); err != nil {
+		t.Fatal(err)
+	}
+	if code := runPythonCleaner([]string{"--resume"}); code == 0 {
+		t.Fatal("accepted foreign checkpoint")
+	}
+	if _, selections, err := resolve.LoadResumeWithWorldSelections(*resumeFile); err != nil || !reflect.DeepEqual(selections, []string{"cat/other"}) {
+		t.Fatalf("world selection lost: %v %v", selections, err)
+	}
+}

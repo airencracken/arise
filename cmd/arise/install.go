@@ -40,7 +40,7 @@ import (
 )
 
 func runInstall(args []string, dbPath, repoDir string) {
-	if len(args) == 0 {
+	if len(args) == 0 && !*resume {
 		fmt.Fprintf(os.Stderr, "install: missing package atom arguments\n")
 		os.Exit(1)
 	}
@@ -360,12 +360,16 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 	var resumeSelections []string
 	resumeSHA256 := ""
 	if cfg.Resume {
+		if cfg.OnlyDeps || cfg.NoDeps && !cfg.Pretend {
+			fmt.Fprintln(os.Stderr, "resume: cannot drop saved package actions or their dependencies. Use --pretend --resume to inspect the remaining plan.")
+			os.Exit(2)
+		}
 		remaining, selections, digest, savedOptions, err := loadResumeRequestOptions(*resumeFile, cfg.SkipFirst)
 		if err != nil {
 			printResumeLoadError(os.Stderr, *resumeFile, err)
 			os.Exit(1)
 		}
-		if savedOptions != nil {
+		if savedOptions != nil || cfg.PythonRepair != "" {
 			if err := restoreResumeOptions(&cfg, resumeOptions, savedOptions, explicitResumeFlags(flag.CommandLine)); err != nil {
 				printResumeLoadError(os.Stderr, *resumeFile, err)
 				os.Exit(1)
@@ -976,7 +980,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 			ResumeOptions:   resumeOptions,
 			OnResumePath: func(path string) {
 				executionResumePath = path
-				executionProgress.message(fmt.Sprintf(">>> Concurrent transaction progress saved separately: %s (use --resume-file with this path if interrupted)", path))
+				executionProgress.message(fmt.Sprintf(">>> Existing progress preserved. This transaction uses: %s (use --resume-file with this path if interrupted)", path))
 			},
 			FinishTransaction: func() error {
 				if cfg.BuildPkgOnly {
@@ -985,12 +989,6 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 				if err := updateInstallWorld(*worldFile, worldSelections); err != nil {
 					bookkeepingErr = fmt.Errorf("packages committed but world selection failed: %w", err)
 					return bookkeepingErr
-				}
-				if cfg.Resume {
-					if err := resolve.RemoveCompletedResume(executionResumePath); err != nil {
-						bookkeepingErr = fmt.Errorf("retire completed resume: %w", err)
-						return bookkeepingErr
-					}
 				}
 				return nil
 			},

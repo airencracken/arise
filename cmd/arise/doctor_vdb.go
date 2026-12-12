@@ -34,10 +34,19 @@ func diagnoseVDB(ctx context.Context, path string) (vdbReport, error) {
 	if err != nil {
 		return vdbReport{}, err
 	}
-	r := vdbReport{1, len(pkgs), []vdbFinding{}, []string{}}
+	r, err := validateVDBRecords(ctx, path, pkgs)
+	var findings []vdbFinding
 	for _, issue := range issues {
-		r.Findings = append(r.Findings, vdbFinding{string(issue.Code), issue.Path, issue.Message})
+		findings = append(findings, vdbFinding{string(issue.Code), issue.Path, issue.Message})
 	}
+	if len(findings) != 0 {
+		r.Findings = append(findings, r.Findings...)
+	}
+	return r, err
+}
+
+func validateVDBRecords(ctx context.Context, path string, pkgs []vdb.Package) (vdbReport, error) {
+	r := vdbReport{1, len(pkgs), []vdbFinding{}, []string{}}
 	for _, pkg := range pkgs {
 		if err := ctx.Err(); err != nil {
 			return vdbReport{}, err

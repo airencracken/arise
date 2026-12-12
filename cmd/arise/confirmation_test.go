@@ -63,3 +63,16 @@ func TestResumeSkipFirstPlanningPreservesCheckpoint(t *testing.T) {
 		})
 	}
 }
+func TestSkipDoesNotSelectSkippedFavorite(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "resume")
+	first, _ := atom.Parse("cat/first-1:0")
+	second, _ := atom.Parse("cat/other-2:0")
+	err := resolve.SaveResumeWithWorldSelections(path, &resolve.ResolveResult{Install: []resolve.PkgAction{{Atom: first}, {Atom: second}}}, []string{"cat/first", "cat/other"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	left, favorites, err := loadResumeRequest(path, true)
+	if err != nil || len(left) != 1 || len(favorites) != 1 || favorites[0] != "cat/other" {
+		t.Fatalf("%v %v %v", left, favorites, err)
+	}
+}

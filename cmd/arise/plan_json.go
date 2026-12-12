@@ -108,7 +108,7 @@ func writePlanJSON(w io.Writer, targets []string, cfg resolve.ResolveConfig, res
 		operation = timings.Operation
 	}
 	document := jsonPlan{
-		Schema: 1, Operation: operation, Targets: append([]string(nil), targets...),
+		Schema: 1, Operation: operation, Targets: append([]string{}, targets...),
 		Options: optionsForPlan(cfg),
 		Complete: resolveErr == nil && result.Verified && len(result.Conflicts) == 0 &&
 			(timings.ValidationResult == nil || timings.ValidationResult.Valid),

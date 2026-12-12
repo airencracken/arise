@@ -259,3 +259,82 @@ func TestEmptyResumeCannotFinalizeActiveCheckpoint(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+func TestCheckpointFollowsFinalBookkeeping(t *testing.T) {
+	for _, mode := range []string{"success", "world-failed", "interrupted", "build-only", "new-alongside-interrupted", "other-cleaner"} {
+		t.Run(mode, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "resume")
+			previous := path
+			if mode == "other-cleaner" {
+				previous += ".python-cleaner"
+			}
+			occupied := mode == "new-alongside-interrupted" || mode == "other-cleaner"
+			if occupied {
+				if err := os.WriteFile(previous, []byte("preserve"), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			actual := path
+			err := Execute(t.Context(), checkpointResult(t, "cat/demo-1"), Config{
+				ResumePath: path, Rebuild: rebuild.RebuildConfig{RootDir: t.TempDir(), BuildOnly: mode == "build-only"},
+				Preflight:    func(resolve.PkgAction, *rebuild.RebuildConfig) error { return nil },
+				OnResumePath: func(p string) { actual = p },
+				Runner: func(_ context.Context, _ string, cfg *rebuild.RebuildConfig) error {
+					if mode == "interrupted" {
+						return context.Canceled
+					}
+					if cfg.BuildOnly {
+						return nil
+					}
+					return cfg.OnTransactionCommit(nil)
+				},
+				FinishTransaction: func() error {
+					if _, err := os.Stat(actual); err != nil {
+						t.Fatal("checkpoint removed before final bookkeeping", err)
+					}
+					if mode == "world-failed" {
+						return errors.New("failed world write")
+					}
+					return nil
+				},
+			})
+			wantFailure := mode == "interrupted" || mode == "world-failed"
+			if (err != nil) != wantFailure {
+				t.Fatalf("unexpected result: %v", err)
+			}
+			if occupied {
+				if b, err := os.ReadFile(previous); err != nil || string(b) != "preserve" || actual == path {
+					t.Fatalf("lost previous transaction: %q %s %v", b, actual, err)
+				}
+			}
+			_, statErr := os.Stat(actual)
+			if wantFailure && statErr != nil || !wantFailure && !os.IsNotExist(statErr) {
+				t.Fatalf("checkpoint after transaction: %v", statErr)
+			}
+		})
+	}
+}
+func TestCleanerRequiresCompanionPath(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "resume")
+	if err := os.WriteFile(path+".python-cleaner", []byte("companion"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	checkpoint, err := reserveProgress(path, false, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if checkpoint.path != path {
+		t.Fatalf("incorrect path %s", checkpoint.path)
+	}
+	if _, err := reserveProgress(path, false, true); err == nil {
+		t.Fatal("accepted a second cleaner")
+	}
+	if err := checkpoint.release(); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("interrupted"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := reserveProgress(path, false, true); err == nil {
+		t.Fatal("accepted an occupied checkpoint")
+	}
+}

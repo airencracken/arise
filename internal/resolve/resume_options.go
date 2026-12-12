@@ -10,6 +10,8 @@ import (
 // ResumeOptions records the execution context along with package progress.
 // The target root and configuration must match before the command can resume.
 type ResumeOptions struct {
+	PythonRepair     string  `json:"python_repair,omitempty"`
+	Ask              bool    `json:"ask,omitempty"`
 	Version          int     `json:"version"`
 	Root             string  `json:"root"`
 	VDB              string  `json:"vdb"`

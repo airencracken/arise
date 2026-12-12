@@ -245,6 +245,9 @@ func main() {
 	}
 
 	args := flag.Args()
+	if *resume && len(args) == 0 && *deselectArg == "" {
+		args = []string{"install"}
+	}
 	if len(args) == 0 && *deselectArg == "" {
 		writeUsage(os.Stderr, flag.CommandLine)
 		os.Exit(1)
