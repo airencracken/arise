@@ -197,9 +197,20 @@ exact installed versions to simulate a removal.
 On the 1,292-record copy, the median scan took **109 ms**, or **138 ms**
 with source lookup. The [follow-up audit](docs/audits/INSTALLED_DEPS_2026-12-11.md)
 traced 61 of 101 findings to incorrect subslot matching and 21 to
-incomplete Clang and LLVM metadata. Simulating eight virtual removals
-and four package replacements cleared the remaining 19 findings.
-See the [samples and checksums](docs/evidence/INSTALLED_DEPS_2026-12-11.json).
+incomplete Clang and LLVM metadata. See the
+[samples and checksums](docs/evidence/INSTALLED_DEPS_2026-12-11.json).
+
+On a disposable Gentoo copy, eight virtual removals and four source jobs
+cleared the remaining **19 findings**. Restoring both recovery sets brought
+all 19 back. Repeating the repair cleared them again. All 326 dynamic ELF
+files checked resolved their libraries, but Clang 19 had no registered
+targets and could not compile C. The [execution audit](docs/audits/REPAIR_EXECUTION_2026-12-11.md)
+covers the failed build, rollback, runtime checks and world comparison.
+
+With no preservation registry, `arise --pretend --json preserved-rebuild`
+previously selected 577 packages from library filenames. It now selects
+none on that copy. Median time fell from **6.00 s to 69 ms** across
+[three warm runs](docs/evidence/REPAIR_EXECUTION_2026-12-11.json).
 
 ### Python rescue and binary packages on master
 

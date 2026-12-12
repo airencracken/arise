@@ -16,9 +16,9 @@ Updated 2026-12-11. Keep only open work here. See the
 
 - [ ] **S01 — Expand frozen Portage comparisons.** Extend the [frozen tests](docs/audits/FROZEN_WORLD_2026-12-11.md)
   to retained consumers with alternative providers, malformed world entries
-  and differing profiles. Verify the [projected repairs](docs/audits/INSTALLED_DEPS_2026-12-11.md)
-  against actual package builds in an isolated system. Check the resulting
-  ELF linkage and ABI bindings that cached declarations cannot establish.
+  and differing profiles. Follow up on the [runtime checks](docs/audits/REPAIR_EXECUTION_2026-12-11.md)
+  by rebuilding the eight packages with reconstructed metadata from matching
+  sources. Confirm LLVM 19 registers the expected targets and compiles C.
   **Done when:** every difference is explained or reduced to a regression,
   using [the comparator](internal/plancompare) and identical frozen inputs.
 
@@ -33,8 +33,9 @@ Updated 2026-12-11. Keep only open work here. See the
   **Done when:** [executor](internal/executor) and [merge](internal/merge) tests
   verify payload, CONTENTS, VDB, world and journal state at each failure boundary.
 
-- [ ] **S04 — Complete recovery-set restore coverage.** Restore multiple
-  dependent packages with local/configuration changes and interrupted pruning.
+- [ ] **S04 — Complete recovery-set restore coverage.** Extend the
+  [12-package restore](docs/audits/REPAIR_EXECUTION_2026-12-11.md) to local
+  configuration changes, interrupted pruning and verification after reboot.
   **Done when:** [recovery tests](internal/recoveryset) prove dependency/linkage
   correctness, idempotent retry and retention of every required recovery object.
 

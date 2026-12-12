@@ -63,7 +63,8 @@ the capture offline reproduced the comparison byte for byte.
    and prepended the eight exact removals using their installed identities.
    Both `ValidateFinalState` and `ValidatePlanImpact` passed on that
    1,292-record input. This checks the combined projection independently
-   of the filtered copy. It does not establish actual build success.
+   of the filtered copy. The [execution audit](REPAIR_EXECUTION_2026-12-11.md)
+   follows the same targets through installation, restore and a second repair.
 
 ## Warm command timings
 

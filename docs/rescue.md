@@ -186,11 +186,29 @@ Unsupported lifecycle hooks can still require a source build. See the
 [compatibility matrix](compatibility/PORTAGE_COMPATIBILITY_MATRIX.md)
 and [test evidence](audits/RESCUE_2026-12-11.md).
 
+## Check the repaired system
+
+Run `arise doctor vdb`, `arise doctor deps` and
+`arise --pretend revdep-rebuild`. Then run a small workload with the
+affected interpreter, compiler or service. A clean linkage scan can miss
+a missing compiler backend. See the [Clang 19 example](audits/REPAIR_EXECUTION_2026-12-11.md).
+
+`arise info --preserved-libs` and `arise --pretend preserved-rebuild` use
+the preservation registry. A missing registry yields no registered
+libraries. If the registry was lost, check the actual consumers before
+removing any library. A versioned filename alone cannot establish that a
+library was preserved.
+
 ## Verify a recovery set
 
 Inspect a set with `arise recover inspect-set PATH`. Resolve ambiguous
-installed slots before applying a restore. The restore checks the whole
-replacement list again under the VDB lock. After a restore, reboot and
+installed slots before applying a restore. A source update can fingerprint
+selected packages and eclasses while standalone inspection fingerprints
+repository identity markers. These scopes cannot establish a match. Review
+the captured sources and current configuration before approving the exact
+drift digest. The restore checks the whole replacement list again under
+the VDB lock. An absent package uses new-install collision checks.
+After a restore, reboot and
 check the system before running `arise recover verify-set PATH`. New
 records require a boot different from both capture and the transition to
 pending verification. Older records only contain the capture boot ID.

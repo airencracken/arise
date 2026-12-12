@@ -1,0 +1,138 @@
+{
+  "date": "2026-12-11",
+  "base": "f9ce47b",
+  "isolation": "Bubblewrap, network disabled, single UID, userpriv disabled, cached Getopt source, read-only repositories, no preserved library registry",
+  "metadata": {
+    "vdb_records": 1292,
+    "damaged_fields": 18,
+    "reconstructed_packages": 8,
+    "iuse_restorations": 2
+  },
+  "installed_dependency_findings": {
+    "before": 19,
+    "after_removals": 5,
+    "after_builds": 0,
+    "after_restoring_both_sets": 19,
+    "after_second_repair": 0
+  },
+  "removed": [
+    "virtual/perl-CPAN-Meta-YAML-0.18.0-r8",
+    "virtual/perl-ExtUtils-Install-2.200.0-r1",
+    "virtual/perl-ExtUtils-Manifest-1.730.0-r1",
+    "virtual/perl-Parse-CPAN-Meta-2.150.10-r8",
+    "virtual/perl-Perl-OSType-1.10.0-r6",
+    "virtual/perl-Unicode-Collate-1.310.0-r2",
+    "virtual/python-cffi-1",
+    "virtual/rust-1.64.0"
+  ],
+  "builds": {
+    "perl-core/Getopt-Long-2.580.0": "reinstall",
+    "virtual/perl-CPAN-Meta-Requirements-2.145.0": "update",
+    "virtual/perl-Module-Load-0.360.0-r6": "reinstall",
+    "virtual/perl-parent-0.244.0-r1": "reinstall"
+  },
+  "journal": {
+    "interrupted_transaction_entries_recovered": 41,
+    "restored_payload_checksums": 6,
+    "commits_in_second_root_including_restores": 36,
+    "recovery_sets_pending_reboot": 4
+  },
+  "final_vdb_records": 1284,
+  "perl_slot_binding": "0/5.44",
+  "getopt_version": "2.58",
+  "obsolete_getopt_files_removed": 4,
+  "dynamic_loader_checks": {
+    "app-laptop/thinkfan-1.3.1": 1,
+    "dev-lang/python-3.10.20": 77,
+    "dev-lang/python-3.9.25": 76,
+    "llvm-core/clang-19.1.7-r1": 34,
+    "llvm-core/llvm-19.1.7": 81,
+    "media-sound/apulse-0.1.14": 3,
+    "net-libs/libsoup-2.74.3-r1": 1,
+    "x11-apps/xrandr-1.5.4": 1,
+    "dev-lang/perl-5.44.0": 52
+  },
+  "relocatable_objects_excluded": 1,
+  "loader_failures": 0,
+  "clang_libsoup_compile_and_run": {
+    "passed": [
+      14,
+      21,
+      22
+    ],
+    "failed": [
+      19
+    ]
+  },
+  "llvm19": {
+    "declared_enabled_targets": 19,
+    "registered_targets": 0
+  },
+  "world": {
+    "arise": 155,
+    "portage": 131,
+    "only_arise_phase_environment_reinstalls": 24,
+    "only_portage": 0
+  },
+  "absent_registry": {
+    "warm_runs_ms": {
+      "info --preserved-libs": {
+        "before": [
+          494.64,
+          501.035,
+          490.139
+        ],
+        "after": [
+          66.522,
+          72.509,
+          74.418
+        ]
+      },
+      "--pretend --json preserved-rebuild": {
+        "before": [
+          6075.092,
+          5995.034,
+          5964.492
+        ],
+        "after": [
+          69.243,
+          68.939,
+          71.357
+        ]
+      }
+    },
+    "before": {
+      "paths": 1027,
+      "packages": 577,
+      "reasons": 29841
+    },
+    "after": {
+      "paths": 0,
+      "packages": 0,
+      "reasons": 0
+    }
+  },
+  "private_artifact_sha256": {
+    "Getopt-Long-2.58.tar.gz": "1305ed46ea21f794304e97aa3dcd3a38519059785e9db7415daf2c218506c569",
+    "apply.log": "2d63b83cceef29cab5b210422b1a18525178e3c15bf33dba1d766ddaddd07ca8",
+    "rollback.log": "e14dddfd1a9ed52404920e1767ae535d802f3d76d752ca8c456ec9bd86454491",
+    "rollback.md5": "186ecab89c8a849ef09e23c54d6e733e494bb1238afa7a47e077c8a217353325",
+    "replay-deps-before.json": "3a9786822b55042f1ec13016871e04aadc5be3199c7bde8f0a24254d007c31c7",
+    "replay-removals.json": "2cf072bfd5691ce1d16c5e439f7ddb9480e64e892c4dde738aec3e327db410df",
+    "fixed.log": "5db8dec956177a166318f19c6a030325584a57f5f6a1871f3c8d78166b879e2e",
+    "restored-deps.json": "3a9786822b55042f1ec13016871e04aadc5be3199c7bde8f0a24254d007c31c7",
+    "again.json": "ad04f38f40128790baae72bad7765e2ac2360c33fef1155f17e63149c551358c",
+    "again-build.json": "b376dc2b9fb1fa01bc42b1a3b07860972ef36687473ae68383630216f1aa1e9b",
+    "again-build.log": "0106aa86b113a861afdcbd24ce11e76635a75b8d54b752f071b38934136aa66d",
+    "again-status.log": "93f159b1bd208203cfd198cff790ca0d7052a4933963a6e9bef60c6d8fcbdcd5",
+    "again-deps.json": "14469f2dd0179826b8d3263de49e6e6c7d10269b8c60164f2d025cd035adb18e",
+    "again-vdb.json": "40ae830f8eeb20f6be5f5df58133a405749359c1147acba03658f9ad246297da",
+    "again-elf.log": "33e3bc18c7d8df3cca0c511e6b68f30f95a0d05cd7643521d8e872d1f47bdde3",
+    "again-perl.log": "e646fcc2c371cddd67c89cff61f31231d322815f42119e5a988c2a672203504a",
+    "again-probe.log": "d68f77e076ff31c6cf49f0a2ebd54edf6c9c50d9c1d0b7bf1fc343227202deb4",
+    "replay-runtime.log": "a317b6fae54560c1dd780a16e83108dca5b36b6f9518bd4bcde827978186281d",
+    "baseline.log": "a52d2904a637b3fee9148f64fb3c23b272d331f479ecdecc03cfa34da5a49a9d",
+    "newtimes.log": "69a4006c1673d8c5fd8a470c594467dd7f02577b7936ca6567273f6f796d5e70",
+    "compare.json": "f12667549e08cddf979abf2b8dd50a91e1ad88196be0b20b8e9dd21f87712574"
+  }
+}
