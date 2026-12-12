@@ -71,3 +71,56 @@ func BenchmarkPinnedWorld(b *testing.B) {
 		b.ReportMetric(float64(result.BacktrackLevel), "retries/op")
 	}
 }
+
+func bridgePins(n int) (*DepGraph, ResolveConfig) {
+	g, cfg := pinnedWorld(n)
+	for i := range n {
+		bridge := fmt.Sprintf("dev-libs/bridge%d", i)
+		first := g.Packages[fmt.Sprintf("app-misc/first%d", i)].GetVersion("1")
+		pkg(g, bridge, "1", "0", "0", false, nil).Rdepend = first.Rdepend
+		first.Rdepend = bridge
+	}
+	return g, cfg
+}
+
+func TestRepairsRespectDirectAndTransitivePins(t *testing.T) {
+	for _, mode := range []string{"world", "direct", "range", "slot"} {
+		t.Run(mode, func(t *testing.T) {
+			g, cfg := bridgePins(10)
+			targets := []string{"@world"}
+			if mode == "direct" {
+				targets = cfg.WorldSet.Entries
+				cfg.WorldSet = nil
+			}
+			for i := range 10 {
+				if mode == "range" {
+					cfg.WorldSet.Entries[i+1] = ">" + cfg.WorldSet.Entries[i+1]
+				}
+				if mode == "slot" {
+					cp := fmt.Sprintf("dev-libs/shared%d", i)
+					pkg(g, cp, "3", "3", "3", false, nil)
+					cfg.WorldSet.Entries[i+1] += ":0"
+					g.Packages[fmt.Sprintf("dev-libs/bridge%d", i)].GetVersion("1").Rdepend += ":0"
+				}
+			}
+			cfg.Backtrack = 1
+			result, err := Resolve(g, targets, cfg)
+			if err != nil || !result.Verified || len(result.Install) != 21 || len(result.Uninstall) != 0 || result.BacktrackLevel != 0 {
+				t.Fatalf("verified=%t retries=%d install=%d err=%v", result.Verified, result.BacktrackLevel, len(result.Install), err)
+			}
+		})
+	}
+}
+
+func BenchmarkBridgeRepair(b *testing.B) {
+	g, cfg := bridgePins(6)
+	cfg.Backtrack = 128
+	b.ReportAllocs()
+	for b.Loop() {
+		result, err := Resolve(g, []string{"@world"}, cfg)
+		if err != nil || !result.Verified || len(result.Install) != 13 {
+			b.Fatalf("bad result %v retries=%d", err, result.BacktrackLevel)
+		}
+		b.ReportMetric(float64(result.BacktrackLevel), "retries/op")
+	}
+}
