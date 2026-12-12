@@ -1,6 +1,6 @@
 # Open work
 
-Updated 2026-12-11. Keep only open work here. See the
+Updated 2026-12-12. Keep only open work here. See the
 [0.0.66 validation](docs/audits/STABILIZATION_0.0.66.md),
 [command audit](docs/audits/COMMAND_AUDIT_2026-12-11.md),
 [planning benchmarks](docs/audits/PLANNING_2026-12-11.md) and
@@ -86,7 +86,8 @@ Updated 2026-12-11. Keep only open work here. See the
   transaction, validates the final interpreter and modules, and preserves
   local configuration, world selections and unrelated files.
 
-- [ ] **N07 — Maintenance workflows.** Finish custom sets, depclean/prune,
+- [ ] **N07 — Maintenance workflows.** Extend [targeted cleanup](docs/audits/TARGETED_RESCUE_2026-12-12.md)
+  to custom sets and test unrestricted depclean, prune,
   autounmask writes, info, dispatch-conf, rebuilds and Perl recovery. Track Python under N11.
   **Done when:** each [workflow](docs/tool-equivalents.md) has reference,
   pretend, confirmation and interruption coverage before promotion.

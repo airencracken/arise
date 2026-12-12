@@ -66,6 +66,17 @@ rebuild scans, sync, index, quickpkg, config, env-update, ldconfig and
 recovery changes. For example, `arise --json --pretend depclean` returns
 proposed actions with atoms, slots and reasons. A preview is advisory.
 
+On development builds after 0.0.66, targeted depclean also returns
+`.protected` with reasons, `.targets` with exact proposed versions, and
+`.dependency_findings_before` and `.dependency_findings_after`. The latter
+counts remaining installed runtime dependency findings after the simulated
+cleanup. No package outside the requested list is removed.
+
+For automatic source repair, read the optional `.cleanup` object **before**
+`.stages`. It contains the same cleanup fields. A verified repair assumes
+the proposed cleanup and any listed policy changes. Check `.limitations`
+and `.unresolved_checks` before acting. See [targeted cleanup](rescue.md#preview-targeted-cleanup).
+
 **JSON controls formatting.** Keep using `--check` or `--pretend` when you
 want a read-only operation. Existing commands such as `maintain vdb --fix`
 can still apply an approved repair with JSON enabled.

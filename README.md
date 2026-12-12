@@ -129,6 +129,20 @@ phases, collision checks, durable journals and serialized filesystem/VDB
 commits. Recovery guarantees and unsupported boundaries are described in the
 [compatibility matrix](docs/compatibility/PORTAGE_COMPATIBILITY_MATRIX.md).
 
+### Targeted cleanup and rescue planning (development)
+
+On one Gentoo amd64 system with 1,292 installed records, Arise and emerge
+selected the same 19 exact versions for removal in every preview. Median
+elapsed time was **604 ms for Arise and 7.05 s for emerge** over five
+warm runs. The comparison covers this target list and says nothing about
+unrestricted depclean or removal speed.
+
+With no targets, `arise rescue plan` found those 19 candidates and four
+Perl repairs in **1.19 s**. The projected runtime dependency findings fell
+from 39 to five after cleanup and to zero after the rebuilds. The system
+was left unchanged. See the [comparison and raw timings](docs/audits/TARGETED_RESCUE_2026-12-12.md)
+and the [read-only workflow](docs/rescue.md#preview-targeted-cleanup).
+
 ### 0.0.66 query comparison
 
 On Gentoo amd64 with 1,292 installed records, the candidate and all

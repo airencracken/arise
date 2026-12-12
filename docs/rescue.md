@@ -143,6 +143,47 @@ contain install actions only. Replan after each change and repeat the
 original diagnostic. An exhausted search returns status 1 without an
 executable plan. Its limits can exclude valid solutions.
 
+### Preview targeted cleanup
+
+**Development builds after 0.0.66** can check a specific group of installed
+packages together. Both commands below are read-only.
+
+```sh
+arise --pretend depclean llvm-core/llvm:19 llvm-core/clang:19
+arise --json rescue plan
+```
+
+Targeted depclean uses the installed database, Portage profile and world
+selections. It does not need a repository index. Specify a slot, a version
+such as `=category/name-1.2`, a repository qualifier or an unambiguous
+installed name. A broad name selects all matching installed versions for
+consideration. Unmatched or ambiguous targets stop the entire preview.
+Omitting all targets runs the older, unrestricted orphan preview.
+
+Arise keeps everything outside your list. It protects the newest installed
+match for each world and system selection, follows enabled dependency
+branches and checks recorded shared-library consumers. It considers installed
+build dependencies conservatively. A missing world file, an unresolved
+world set or invalid installed metadata can prevent a preview. Check local
+scripts, services and private binaries separately. The VDB cannot describe
+all local uses. The JSON report separates `results` from `protected` and
+gives the reason for each decision.
+
+With a current index, `arise rescue plan` can also identify retired packages
+before it tries rebuilds. Automatic cleanup is limited to empty virtuals
+with findings and older slots with a newer installed sibling. Related old
+slots must be connected to a finding. A missing recipe alone is insufficient.
+Explicit repair targets and binary plans never request cleanup.
+
+The optional JSON `cleanup` object describes a separate preview **before**
+the install-only `stages`. Inspect `cleanup.targets` for exact versions and
+`cleanup.dependency_findings_after` for the intermediate count. An unverified
+repair withholds removal suggestions. `verified` applies to modeled dependencies.
+Unreadable files and unresolved linkage checks still need inspection.
+Use `arise --verbose rescue plan` to see the original findings and the
+exact depclean preview. Keep a backup and rerun the planner after any
+reviewed change. Do not feed the results directly to an uninstall command.
+
 ### Work without a source repository
 
 ```sh

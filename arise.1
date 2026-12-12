@@ -375,8 +375,10 @@ restricted by version, slot, or repository. All matching installed versions
 are selected. \fBunmerge\fR and \fBremove\fR are aliases.
 
 .TP
-\fBdepclean\fR [\fIflags\fR]
-Propose orphan removal without mutation.
+\fBdepclean \-\-pretend\fR [\fIatom\fR ...]
+Preview orphan removal. With targets, retain all other installed versions
+and explain which matches are protected by selections or consumers.
+This command never removes packages.
 
 .TP
 \fBprune\fR [\fIflags\fR]
@@ -743,8 +745,10 @@ counted separately. Use \fB\-\-verbose\fR for the list and individual paths.
 Both diagnostics accept global \fB\-\-json\fR.
 .TP
 \fBrescue plan\fR [\fB\-\-binary\fR] [\fIatom\fR ...]
-Preview an installation-only repair with ordered prerequisites and independent
-final dependency validation. Without atoms, inspect installed runtime damage.
+Preview repairs with ordered prerequisites and independent dependency
+validation. Without atoms, source planning also checks for retired packages
+and may propose targeted cleanup before rebuilds. Explicit targets and
+binary plans only propose installs.
 Source planning needs an index and profile. It may suggest an intermediate
 upgrade or limited policy changes. Binary planning uses local archives.
 Neither mode changes policy or installs packages. An unverified result exits 1.

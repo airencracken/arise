@@ -193,8 +193,10 @@ Accepts unambiguous package names or category/package atoms, optionally
 restricted by version, slot, or repository. All matching installed versions
 are selected. @code{unmerge} and @code{remove} are aliases.
 
-@item depclean [flags]
-Propose orphan removal without mutation.
+@item depclean --pretend [@var{atom} ...]
+Preview orphan removal. With targets, retain all other installed versions
+and explain protected matches. Review recorded dependencies, local uses
+and world selections before removing anything.
 
 @item prune [flags]
 Propose old-version removal without mutation.
@@ -509,7 +511,9 @@ support global @option{--json}.
 
 @item rescue plan [--binary] [@var{atom} ...]
 Preview ordered install actions and validate the resulting dependencies.
-With no atoms, inspect installed runtime damage. Source mode requires an
+With no atoms, inspect installed runtime damage and preview targeted
+cleanup of retired packages before planning source rebuilds. Explicit
+targets and binary plans remain install-only. Source mode requires an
 index and profile. Suggested intermediate upgrades and policy changes
 are read-only. Binary mode uses local archives without a source repository.
 An unverified plan returns status 1.
