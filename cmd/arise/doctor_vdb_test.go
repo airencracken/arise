@@ -77,3 +77,44 @@ func TestDoctorVDBReportsUnexpandedAndBrokenDependencies(t *testing.T) {
 		t.Fatalf("missing context %+v", r.Findings)
 	}
 }
+
+func TestVDBReportSeparatesDamageAndRebuilds(t *testing.T) {
+	old := *verbose
+	t.Cleanup(func() { *verbose = old })
+	r := vdbReport{Schema: 1, Records: 1292, Findings: []vdbFinding{
+		{"invalid_dependency", "/mnt/db/cat/one-1/DEPEND", "unexpanded dependency at line 1"},
+		{"invalid_dependency", "/mnt/db/cat/two-1/PDEPEND", "bad alternative"},
+		{"invalid_dependency", "/mnt/db/cat/one-1/RDEPEND", "unexpanded dependency at line 2"},
+	}, Rebuilds: []string{"cat/old-1", "cat/other-1"}}
+	render := func(detail, machine bool) string {
+		*verbose = detail
+		var out bytes.Buffer
+		if err := writeVDBReport(&out, r, machine); err != nil {
+			t.Fatal(err)
+		}
+		return out.String()
+	}
+	summary := render(false, false)
+	for _, want := range []string{"1,292 records", "3 invalid dependency fields in 2 packages", "DEPEND, RDEPEND", "2 rebuild candidates", "--verbose doctor vdb", "--from-repo"} {
+		if !strings.Contains(summary, want) {
+			t.Fatalf("missing %q in %s", want, summary)
+		}
+	}
+	if strings.Count(summary, "cat/one-1") != 1 || strings.Contains(summary, "cat/old-1") {
+		t.Fatalf("noisy report: %s", summary)
+	}
+	detail := render(true, false)
+	for _, want := range []string{"/mnt/db/cat/one-1/RDEPEND", "line 2", "cat/other-1"} {
+		if !strings.Contains(detail, want) {
+			t.Fatalf("missing %q in %s", want, detail)
+		}
+	}
+	want, err := json.Marshal(r)
+	if err != nil || render(false, true) != string(want)+"\n" || render(true, true) != string(want)+"\n" {
+		t.Fatal("machine report changed", err)
+	}
+	r.Findings = nil
+	if got := render(false, false); !strings.Contains(got, "No invalid records") || strings.Contains(got, "--from-repo") {
+		t.Fatalf("misleading rebuild-only report: %s", got)
+	}
+}

@@ -82,22 +82,6 @@ func writeVDBReport(w io.Writer, r vdbReport, machine bool) error {
 	if machine {
 		return json.NewEncoder(w).Encode(r)
 	}
-	var text strings.Builder
-	fmt.Fprintf(&text, "VDB records read: %d. Findings: %d. Incompatible Arise build markers: %d.\n", r.Records, len(r.Findings), len(r.Rebuilds))
-	hasBrokenDeps := false
-	for _, f := range r.Findings {
-		hasBrokenDeps = hasBrokenDeps || f.Code == "invalid_dependency"
-		fmt.Fprintf(&text, "%s %q: %s\n", f.Code, f.Path, f.Message)
-	}
-	if len(r.Findings) > 0 {
-		text.WriteString("Preserve the VDB and inspect 'arise recover status' and 'arise maintain merges --check' before repairs. Restore damaged records from a matching backup.\n")
-	}
-	if hasBrokenDeps {
-		text.WriteString("Preview dependency repairs with arise maintain vdb --check --from-vdb DIR.\n")
-	}
-	for _, cpv := range r.Rebuilds {
-		fmt.Fprintf(&text, "Rebuild candidate: %s\n", cpv)
-	}
-	_, err := io.WriteString(w, text.String())
+	_, err := io.WriteString(w, vdbSummary(r, *verbose))
 	return err
 }

@@ -69,15 +69,7 @@ func maintainVDB(ctx context.Context, r vdbrepair.Request, check bool) (int, err
 		return 1, err
 	}
 	if !*jsonOutput {
-		fmt.Printf("Dependency repair plan %s (%d packages)\n", doc.PlanSHA256, len(doc.Actions))
-		for _, action := range doc.Actions {
-			for _, reason := range action.Reasons {
-				fmt.Printf("  %s %s\n", action.CPV, reason)
-			}
-		}
-		if doc.Warning != "" {
-			fmt.Println(doc.Warning)
-		}
+		fmt.Print(vdbRepairSummary(doc, check, *pretend, *verbose))
 	}
 	if len(doc.Actions) == 0 {
 		return 0, nil
@@ -92,7 +84,7 @@ func maintainVDB(ctx context.Context, r vdbrepair.Request, check bool) (int, err
 		return 1, err
 	}
 	if !*jsonOutput {
-		fmt.Printf("Repaired installed dependencies for %d packages. Run arise doctor vdb to verify.\n", len(doc.Actions))
+		fmt.Printf("\nRepaired metadata for %s. Verify with arise doctor vdb.\n", reportCount(len(doc.Actions), "package"))
 	}
 	return 0, nil
 }

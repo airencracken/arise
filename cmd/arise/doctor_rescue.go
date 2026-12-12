@@ -137,23 +137,7 @@ func runRescueDoctor(w io.Writer, root, db string, machine bool) int {
 	if err == nil && machine {
 		err = json.NewEncoder(w).Encode(r)
 	} else if err == nil {
-		var text strings.Builder
-		fmt.Fprintf(&text, "Read-only rescue check of %d installed records. %d findings.\n", r.Records, len(r.Findings))
-		printed := map[string]bool{}
-		for _, f := range r.Findings {
-			if printed[f.Area] {
-				continue
-			}
-			fmt.Fprintf(&text, "%s %q: %s\n  Next check: %s\n", f.Area, f.Subject, f.Problem, f.Next)
-			printed[f.Area] = true
-		}
-		if !r.DependenciesChecked {
-			fmt.Fprintln(&text, "Dependency checks withheld until the installed database is complete.")
-		}
-		if len(printed) < len(r.Findings) {
-			fmt.Fprintln(&text, "Showing the first finding in each area. Use arise --json doctor rescue for all findings.")
-		}
-		_, err = io.WriteString(w, text.String())
+		_, err = io.WriteString(w, rescueSummary(r, *verbose))
 	}
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "doctor rescue: %v\n", err)
