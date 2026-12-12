@@ -729,6 +729,12 @@ Report missing, interrupted and malformed installed package records without
 an index or profile. Findings return status 1. Old phase ABI markers are
 reported separately. Both diagnostics accept global \fB\-\-json\fR.
 .TP
+\fBdoctor llvm\fR
+Compare enabled LLVM target flags with generated LLVM target lists and
+the target registration imports of directly linked Clang drivers.
+Does not run installed programs. Missing targets and unverifiable drivers
+return status 1. Accepts global \fB\-\-json\fR.
+.TP
 \fBdoctor deps [\-\-suggest | \-\-without CPV ...]\fR
 Report installed RDEPEND, PDEPEND and REQUIRED_USE findings. Use
 \fB\-\-suggest\fR to look up visible sources for each affected slot.

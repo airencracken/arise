@@ -17,6 +17,7 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/binpkg"
+	"github.com/airencracken/arise/internal/llvmtargets"
 	"github.com/airencracken/arise/internal/merge"
 	dsbzip2 "github.com/dsnet/compress/bzip2"
 )
@@ -255,6 +256,9 @@ func InstallBinaryPackage(ctx context.Context, atomStr string, cfg *RebuildConfi
 	cfg.fireStage("extract")
 	if err := binpkg.ExtractWithGPKGPolicy(ctx, cfg.BinaryPackagePath, image, gpkgPolicy); err != nil {
 		return fmt.Errorf("rebuild: extract binary package: %w", err)
+	}
+	if err := llvmtargets.ValidateImage(image, info.Category, info.Package, metadata); err != nil {
+		return err
 	}
 	if cfg.CommitLock != nil {
 		cfg.CommitLock.Lock()

@@ -17,6 +17,9 @@ func runDoctor(args []string, dbPath string) int {
 	if len(args) > 0 && args[0] == "deps" {
 		return runDoctorDeps(args[1:], dbPath)
 	}
+	if len(args) == 1 && args[0] == "llvm" {
+		return runLLVMDoctor(os.Stdout, commandEnv("ROOT", "/"), *vdbDir, *jsonOutput)
+	}
 	if len(args) == 1 && args[0] == "storage" {
 		return runStorageDoctor()
 	}
@@ -35,7 +38,7 @@ func runDoctor(args []string, dbPath string) int {
 		return 0
 	}
 	if len(args) != 1 || (args[0] != "package-use" && args[0] != "package-policy" && args[0] != "world" && args[0] != "all") {
-		fmt.Fprintln(os.Stderr, "doctor: expected storage, vdb, deps, package-use, package-policy, world, or all")
+		fmt.Fprintln(os.Stderr, "doctor: expected storage, vdb, deps, llvm, package-use, package-policy, world, or all")
 		return 2
 	}
 	config, err := portage.LoadEffectiveConfig(*portageConfigRoot)

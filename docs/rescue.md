@@ -199,6 +199,41 @@ libraries. If the registry was lost, check the actual consumers before
 removing any library. A versioned filename alone cannot establish that a
 library was preserved.
 
+## Check LLVM and Clang targets
+
+Run `arise doctor llvm` or `arise --json doctor llvm`. The check reads
+the installed database, LLVM's generated `Targets.def` and the dynamic
+symbols imported by versioned Clang drivers. It works with a mounted
+`ROOT` and requires no index. It never runs binaries from that root.
+Status 1 means the inspection failed or found a problem. Static drivers
+and drivers that delegate registration can require manual verification.
+
+On the [disposable Gentoo system](audits/REPAIR_EXECUTION_2026-12-11.md),
+LLVM and Clang 19.1.7 each recorded 19 enabled targets but had none.
+The scanner flagged those two packages and passed the six in slots 14,
+21 and 22. Replaying all 19 flags through Arise's split phase worker
+against the Manifest-verified LLVM 19.1.7 sources produced all 19 entries
+and the default triple `x86_64-pc-linux-gnu` during CMake configuration.
+
+Updating Arise cannot change an installed compiler. On a trusted system,
+check for a matching source first. For example, preview the affected
+slot with `arise -p1 llvm-core/llvm:19 llvm-core/clang:19`. Check the
+selected versions, target flags and dependencies. If that slot has been
+retired, resolve its consumers before migrating or removing it. A current
+repository may have no 19.x ebuilds. Editing USE or IUSE in the VDB does
+not enable a compiler backend.
+
+After a reviewed source rebuild, repeat the doctor check and compile
+a small program with the slot-specific compiler. For example, in an empty
+temporary directory on a trusted host, run
+
+```sh
+/usr/lib/llvm/19/bin/llvm-config --targets-built
+/usr/lib/llvm/19/bin/clang --print-targets
+printf 'int main(void) { return 0; }\n' > check.c
+/usr/lib/llvm/19/bin/clang check.c -o check && ./check
+```
+
 ## Verify a recovery set
 
 Inspect a set with `arise recover inspect-set PATH`. Resolve ambiguous

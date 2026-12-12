@@ -340,3 +340,20 @@ func TestCredentialCommandRunsInsideNamespaceLauncher(t *testing.T) {
 		t.Fatalf("launcher = %s %q, want /usr/bin/unshare %q", executable, arguments, want)
 	}
 }
+
+func TestLLVMTargetSelectionReachesBuildPhases(t *testing.T) {
+	for _, cfg := range []*portage.Config{
+		nil,
+		{UseExpand: []string{"LLVM_TARGETS"}, MakeConf: map[string]string{"USE": "llvm_targets_ARM unrelated"}},
+	} {
+		request := Request{Protocol: Version, ID: "llvm", Command: "run_phase", Phase: "src_configure", EAPI: "8", Ebuild: filepath.Join(t.TempDir(), "llvm-19.1.7.ebuild"), Env: map[string]string{"USE": "amd64 llvm_targets_AArch64 llvm_targets_X86"}}
+		policy := PackagePolicy{Configuration: cfg, Repositories: []portage.RepoEntry{{Name: "gentoo", Location: t.TempDir()}}, Repository: "gentoo", CPV: "llvm-core/llvm-19.1.7", Slot: "19/19.1", Use: map[string]bool{"llvm_targets_X86": true, "llvm_targets_ARM": false, "llvm_targets_AArch64": true}}
+		got, err := ApplyPackagePolicy(request, policy)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Env["LLVM_TARGETS"] != "AArch64 X86" || strings.Contains(got.Env["USE"], "llvm_targets_ARM") {
+			t.Errorf("package target selection lost: USE=%q LLVM_TARGETS=%q", got.Env["USE"], got.Env["LLVM_TARGETS"])
+		}
+	}
+}

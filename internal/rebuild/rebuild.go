@@ -26,6 +26,7 @@ import (
 	"github.com/airencracken/arise/internal/features"
 	"github.com/airencracken/arise/internal/fetch"
 	"github.com/airencracken/arise/internal/installedquery"
+	"github.com/airencracken/arise/internal/llvmtargets"
 	"github.com/airencracken/arise/internal/merge"
 	"github.com/airencracken/arise/internal/phase"
 	"github.com/airencracken/arise/internal/phaseproto"
@@ -1154,6 +1155,9 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 		}
 	}
 	vdbMetadata := protocolVDBMetadata(eb, ebuildFile, cat, pf, cfg.SelectedIUSE, cfg.UseFlags, base, packageEvents)
+	if err := llvmtargets.ValidateImage(destDir, cat, pn, vdbMetadata); err != nil {
+		return err
+	}
 	if err := expandBuiltSlotOperators(vdbMetadata, cfg); err != nil {
 		return fmt.Errorf("rebuild: expand built slot operators: %w", err)
 	}

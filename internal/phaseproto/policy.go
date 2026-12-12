@@ -9,6 +9,7 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/depstring"
+	"github.com/airencracken/arise/internal/llvmtargets"
 	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/portage"
 )
@@ -322,6 +323,14 @@ func ApplyPackagePolicy(request Request, policy PackagePolicy) (Request, error) 
 		request.Env, envErr = mergePackageEnvironment(packageEnvironment, nil)
 		if envErr != nil {
 			return request, envErr
+		}
+	}
+	if llvmtargets.Applies(request.Package.Category, request.Package.PN) {
+		if request.Env == nil {
+			request.Env = make(map[string]string)
+		}
+		if err := llvmtargets.ApplySelection(request.Env, policy.Use); err != nil {
+			return request, fmt.Errorf("phase policy: %w", err)
 		}
 	}
 	// Portage always authorizes its package-owned scratch paths in sandbox,
