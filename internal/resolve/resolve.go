@@ -2776,7 +2776,7 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 			}
 
 			// already installed and satisfies constraint: decide if we need to update
-			needInstall := false
+			needInstall := depth > 0 && r.repairReachedBinding(node, installed, r.pendingDomain)
 			if allowUpdate && vi != nil && vi.Version != nil && installed.Version != nil && vi.Version.Compare(installed.Version) > 0 {
 				needInstall = true
 			}
@@ -2829,12 +2829,13 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 		}
 	}
 
-	// mark for install
+	// Selection is complete. A newer version is an upgrade even when a
+	// rebuild trigger selected it during a shallow dependency traversal.
 	action := "install"
 	if installed != nil {
 		if vi.Version != nil && installed.Version != nil && vi.Version.Compare(installed.Version) == 0 {
 			action = "reinstall"
-		} else if allowUpdate && vi.Version != nil && installed.Version != nil && vi.Version.Compare(installed.Version) > 0 {
+		} else if vi.Version != nil && installed.Version != nil && vi.Version.Compare(installed.Version) > 0 {
 			action = "update"
 		} else if r.config.NewUse && r.newUseChanged(node, installed, vi, r.candidateUseFlags(node, vi)) {
 			action = "reinstall"
@@ -2846,8 +2847,6 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 			action = "reinstall"
 		} else if environmentABIChanged {
 			action = "reinstall"
-		} else if vi.Version != nil && installed.Version != nil && vi.Version.Compare(installed.Version) > 0 {
-			action = "update"
 		}
 	}
 
@@ -3707,6 +3706,16 @@ func (r *resolver) processEdge(edge *DepEdge, depth int) error {
 				}
 				reason := fmt.Sprintf("slot operator rebuild of %s (dep of %s)", toNode.Atom.CP(), edge.From.Atom.CP())
 				return r.planDependencyInDomain(bestVersionAtom(toNode.Atom, best), depAtom, reason, depth, edge.Domain)
+			}
+		}
+		if r.repairReachedBinding(toNode, installed, edge.Domain) {
+			// Rebuild in the installed slot. A newer compatible recipe may
+			// be needed if the old one requires the previous provider ABI.
+			constraint := *depAtom
+			constraint.Slot = installed.Slot
+			if candidate := r.findMatchingVersion(toNode, &constraint); candidate != nil && candidate.Available && candidate.Version.Compare(installed.Version) >= 0 {
+				selected := versionedDependencyAtom(toNode, &constraint, candidate)
+				return r.planDependencyInDomain(selected, &constraint, "stale slot binding required by "+edge.From.Atom.CP(), depth, edge.Domain)
 			}
 		}
 		if r.config.Deep {
@@ -4927,6 +4936,7 @@ func (r *resolver) verifyPlannedStatePass() (bool, []string) {
 		packageCPs = append(packageCPs, cp)
 	}
 	sort.Strings(packageCPs)
+	names := indexTransactionNames(changed)
 	for _, cp := range packageCPs {
 		if r.checkContext() != nil {
 			return false, repairs
@@ -4956,7 +4966,7 @@ func (r *resolver) verifyPlannedStatePass() (bool, []string) {
 					continue
 				}
 			}
-			if !parentChanging && !versionDependenciesMentionTransaction(vi, changed, r.toUninstall) {
+			if !parentChanging && !versionDependenciesMentionTransaction(vi, names, r.toUninstall) {
 				continue
 			}
 			purpose := planDependencies
@@ -5159,19 +5169,25 @@ func versionDependenciesMention(vi *VersionInfo, names map[string]bool) bool {
 	return false
 }
 
-func versionDependenciesMentionTransaction(vi *VersionInfo, changed map[string]bool, removals map[string]*PkgAction) bool {
+func versionDependenciesMentionTransaction(vi *VersionInfo, changed *transactionNames, removals map[string]*PkgAction) bool {
 	if vi == nil {
 		return false
 	}
-	raw := strings.Join([]string{
+	fields := [...]string{
 		vi.InstalledDepend, vi.InstalledRdepend, vi.InstalledBdepend, vi.InstalledIdepend, vi.InstalledPdepend,
 		vi.Depend, vi.Rdepend, vi.Bdepend, vi.Idepend, vi.Pdepend,
-	}, " ")
-	for cp := range changed {
-		if strings.Contains(raw, cp) {
-			return true
+	}
+	if changed != nil {
+		for _, field := range fields {
+			if changed.matches(field) {
+				return true
+			}
 		}
 	}
+	if len(removals) == 0 {
+		return false
+	}
+	raw := strings.Join(fields[:], " ")
 	for _, action := range removals {
 		if action == nil || action.Atom == nil {
 			continue

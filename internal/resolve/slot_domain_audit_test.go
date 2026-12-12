@@ -34,3 +34,28 @@ func TestSlotOperatorProviderUpdateKeepsDependencyDomain(t *testing.T) {
 		}
 	}
 }
+
+func TestShallowUpdateReportsProviderUpgradeDespiteOldBuildMarker(t *testing.T) {
+	g := makeGraph()
+	old := pkg(g, "dev-libs/provider", "1", "0", "1", true, nil)
+	old.InstalledPhaseEnvABI = "4"
+	pkg(g, "dev-libs/provider", "2", "0", "2", false, nil)
+	pkg(g, "app-misc/consumer", "1", "0", "0", true, nil)
+	consumer := pkg(g, "app-misc/consumer", "2", "0", "0", false, nil)
+	consumer.EAPI, consumer.Rdepend, consumer.DependencyMetadataKnown = "8", "dev-libs/provider:=", true
+	cfg := DefaultResolveConfig()
+	cfg.Update, cfg.Deep = true, false
+	result, err := Resolve(g, []string{"app-misc/consumer"}, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, action := range result.Install {
+		if action.Atom.CPV() == "dev-libs/provider-2" {
+			if action.Action != "update" || action.InstalledVersion != "1" {
+				t.Fatalf("provider 1 -> 2 reported as %s (previous %q)", action.Action, action.InstalledVersion)
+			}
+			return
+		}
+	}
+	t.Fatalf("missing provider upgrade: %+v", result.Install)
+}

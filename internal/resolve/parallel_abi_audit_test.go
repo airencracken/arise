@@ -103,3 +103,65 @@ func TestCompleteGraphUpdatesEachProviderAndConsumerSlot(t *testing.T) {
 		})
 	}
 }
+
+func TestShallowInstallChecksReachedStaleRuntimeBinding(t *testing.T) {
+	for _, tc := range []struct {
+		name, binding  string
+		ignore, repair bool
+	}{
+		{"stale", "dev-lang/perl:0/5.42=", false, true},
+		{"ignored", "dev-lang/perl:0/5.42=", true, false},
+		{"inactive", "feature? ( dev-lang/perl:0/5.42= )", false, false},
+		{"current", "dev-lang/perl:0/5.44=", false, false},
+		{"other slot", "dev-lang/perl:1/5.42=", false, false},
+		{"conditional choice", "|| ( dev-lang/perl:0/5.42= dev-lang/perl:0/5.44= )", false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			g := makeGraph()
+			pkg(g, "dev-lang/perl", "5.44", "0", "5.44", true, nil)
+			for _, name := range []string{"virtual/perl-parent", "virtual/perl-other"} {
+				v := pkg(g, name, "1", "0", "0", true, nil)
+				v.Available, v.DependencyMetadataKnown = true, true
+				v.EAPI, v.InstalledEAPI = "8", "8"
+				v.Rdepend, v.InstalledRdepend = "dev-lang/perl:=", tc.binding
+			}
+			client := pkg(g, "dev-perl/client", "1", "0", "0", false, nil)
+			client.EAPI, client.DependencyMetadataKnown, client.Rdepend = "8", true, "virtual/perl-parent"
+			cfg := DefaultResolveConfig()
+			cfg.Update, cfg.Deep, cfg.CompleteGraph = false, false, false
+			if tc.ignore {
+				cfg.IgnoreBuiltSlotOperatorDeps = "y"
+			}
+			result, err := Resolve(g, []string{"dev-perl/client"}, cfg)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !result.Verified || hasAction(result.Install, "virtual/perl-parent-1", "reinstall") != tc.repair || hasAction(result.Install, "virtual/perl-other-1", "reinstall") || hasAction(result.Install, "virtual/perl-parent-2", "update") {
+				t.Fatalf("actions %v conflicts %v", collectCPV(result.Install), result.Conflicts)
+			}
+		})
+	}
+}
+
+func TestShallowBindingRepairCanReplaceObsoleteRecipeInSameSlot(t *testing.T) {
+	g := makeGraph()
+	pkg(g, "dev-lang/perl", "5.44", "0", "5.44", true, nil)
+	old := pkg(g, "virtual/perl-compat", "1", "0", "0", true, nil)
+	old.Available, old.DependencyMetadataKnown = true, true
+	old.EAPI, old.InstalledEAPI = "8", "8"
+	old.Rdepend, old.InstalledRdepend = "=dev-lang/perl-5.42* dev-lang/perl:=", "dev-lang/perl:0/5.42="
+	next := pkg(g, "virtual/perl-compat", "2", "0", "0", false, nil)
+	next.EAPI, next.DependencyMetadataKnown, next.Rdepend = "8", true, "dev-lang/perl:="
+	pkg(g, "virtual/perl-compat", "3", "1", "1", false, nil)
+	client := pkg(g, "dev-perl/client", "1", "0", "0", false, nil)
+	client.EAPI, client.DependencyMetadataKnown, client.Rdepend = "8", true, "virtual/perl-compat"
+	cfg := DefaultResolveConfig()
+	cfg.Update, cfg.Deep, cfg.CompleteGraph = false, false, false
+	result, err := Resolve(g, []string{"dev-perl/client"}, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !result.Verified || len(result.Install) != 2 || !hasAction(result.Install, "virtual/perl-compat-2", "update") {
+		t.Fatalf("actions %v conflicts %v", collectCPV(result.Install), result.Conflicts)
+	}
+}
