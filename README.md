@@ -40,7 +40,7 @@ bootstrap the replacement using Portage:
 
 ```sh
 emaint sync -r arise-overlay
-emerge -1 =sys-apps/arise-0.0.64
+emerge -1 =sys-apps/arise-0.0.65
 arise index
 ```
 
@@ -164,7 +164,7 @@ matched a full inventory of all 1,053 readable archives. See the
 
 ### Diagnosing an interrupted upgrade
 
-On master, start with these read-only commands. They work without
+Start with these read-only commands. They work without
 a repository index. Set `ROOT` to the mounted system for an offline check.
 Use explicit directory flags for journals or package storage kept elsewhere.
 
@@ -172,6 +172,7 @@ Use explicit directory flags for journals or package storage kept elsewhere.
 arise doctor storage
 arise --json doctor vdb
 arise doctor deps
+arise doctor llvm
 arise recover status
 arise state installed-cpv
 ```
@@ -207,12 +208,18 @@ files checked resolved their libraries, but Clang 19 had no registered
 targets and could not compile C. The [execution audit](docs/audits/REPAIR_EXECUTION_2026-12-11.md)
 covers the failed build, rollback, runtime checks and world comparison.
 
+In 0.0.65, `arise doctor llvm` checks generated LLVM target lists and
+Clang driver imports without executing either tool. It identified both
+broken slot 19 packages on that system. Arise now passes the selected
+targets to both builds and checks staged images before installation.
+See [how to check and rebuild an affected slot](docs/rescue.md#check-llvm-and-clang-targets).
+
 With no preservation registry, `arise --pretend --json preserved-rebuild`
 previously selected 577 packages from library filenames. It now selects
 none on that copy. Median time fell from **6.00 s to 69 ms** across
 [three warm runs](docs/evidence/REPAIR_EXECUTION_2026-12-11.json).
 
-### Python rescue and binary packages on master
+### Python rescue and binary packages
 
 Run `arise python-cleaner --check` to inspect a system even when Python
 cannot start. On a trusted root, add `--probe` to test startup and the
@@ -286,7 +293,7 @@ make vet
 ```
 
 See the [development guide](docs/development.md), [open work](PUNCHLIST.md) and
-[0.0.64 release notes](docs/releases/0.0.64.md). Arise is maintained by one
+[0.0.65 release notes](docs/releases/0.0.65.md). Arise is maintained by one
 developer with AI assistance. Portage, Gentoo, eix, Gentoolkit, portage-utils and
 pkgcore/pkgcheck provide the reference behavior and comparison tools.
 
