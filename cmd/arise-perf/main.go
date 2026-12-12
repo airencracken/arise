@@ -16,7 +16,26 @@ func main() {
 	snapshot := flag.String("snapshot", "", "identity of the shared repository/profile/VDB snapshot")
 	output := flag.String("output", "", "report path (stdout when empty)")
 	timeout := flag.Duration("timeout", 30*time.Minute, "total benchmark timeout")
+	tree := flag.String("discover", "", "generate a read-only workload from this repository's metadata/md5-cache")
+	keyword := flag.String("keyword", "amd64", "exact KEYWORDS token for discovery")
+	count := flag.Int("per-metric", 2, "distinct targets per stress metric")
+	arise := flag.String("arise", "./arise", "Arise executable for generated workloads")
 	flag.Parse()
+	if *tree != "" {
+		if *workloadPath != "" || *snapshot != "" || *output != "" {
+			fail(fmt.Errorf("-discover writes a workload to stdout and cannot run it"))
+		}
+		w, err := perf.TreeWorkload(*tree, *keyword, *arise, *count)
+		if err != nil {
+			fail(err)
+		}
+		encoder := json.NewEncoder(os.Stdout)
+		encoder.SetIndent("", "  ")
+		if err := encoder.Encode(w); err != nil {
+			fail(err)
+		}
+		return
+	}
 	if *workloadPath == "" || *snapshot == "" {
 		fmt.Fprintln(os.Stderr, "arise-perf: -workload and -snapshot are required")
 		os.Exit(2)

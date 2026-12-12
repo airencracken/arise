@@ -59,7 +59,7 @@
     },
     {
       "name": "no-result-category-name",
-      "normalize": "package-names",
+      "normalize": "search-miss",
       "arise": {
         "tool": "arise",
         "path": "./arise",

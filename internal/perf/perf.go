@@ -55,6 +55,7 @@ type Workload struct {
 }
 
 type Sample struct {
+	ExitCode            int   `json:"exit_code,omitempty"`
 	WallNS              int64 `json:"wall_ns"`
 	UserNS              int64 `json:"user_ns"`
 	SystemNS            int64 `json:"system_ns"`
@@ -72,6 +73,7 @@ type Sample struct {
 }
 
 type Result struct {
+	WarmupFailed          bool     `json:"warmup_failed,omitempty"`
 	Name                  string   `json:"name"`
 	Normalize             string   `json:"normalize"`
 	Equivalent            bool     `json:"equivalent"`
@@ -113,9 +115,10 @@ type ToolInfo struct {
 }
 
 type commandResult struct {
-	sample Sample
-	stdout []byte
-	exit   int
+	sample    Sample
+	stdout    []byte
+	hasStderr bool
+	exit      int
 }
 
 func LoadWorkload(path string) (Workload, error) {
@@ -141,7 +144,7 @@ func LoadWorkload(path string) (Workload, error) {
 			return Workload{}, fmt.Errorf("case %q must provide both validation commands", c.Name)
 		}
 		switch c.Normalize {
-		case "exact", "sorted-lines", "package-names", "search-package-names", "package-plan", "exit-code":
+		case "exact", "sorted-lines", "package-names", "search-package-names", "search-package-keys", "search-miss", "package-plan", "exit-code":
 		default:
 			return Workload{}, fmt.Errorf("case %q has unsupported normalization %q", c.Name, c.Normalize)
 		}
@@ -177,30 +180,68 @@ func Run(ctx context.Context, workload Workload, snapshot string) (Report, error
 	return report, nil
 }
 
-func runCase(ctx context.Context, c Case, warmups, runs int) (Result, error) {
+// Arise and eix both signal an empty name search with a silent exit 1.
+// Require the workload to opt in so two command errors never count by default.
+func (r commandResult) successful(mode string) bool {
+	if mode == "search-miss" {
+		return r.exit == 1 && len(r.stdout) == 0 && !r.hasStderr
+	}
+	return r.exit == 0
+}
+
+func warmupCase(ctx context.Context, c Case, warmups int) (bool, error) {
+	warmupFailed := false
 	for i := 0; i < warmups; i++ {
-		if _, err := executePrepared(ctx, c.Arise, c.ColdCache); err != nil {
-			return Result{}, err
+		for _, command := range []Command{c.Arise, c.Reference} {
+			run, err := executePrepared(ctx, command, c.ColdCache)
+			if err != nil {
+				return false, err
+			}
+			warmupFailed = warmupFailed || !run.successful(c.Normalize)
 		}
-		if _, err := executePrepared(ctx, c.Reference, c.ColdCache); err != nil {
-			return Result{}, err
+	}
+	return warmupFailed, nil
+}
+
+func measurePair(ctx context.Context, c Case, referenceFirst bool) (commandResult, commandResult, error) {
+	first, second := c.Arise, c.Reference
+	if referenceFirst {
+		first, second = second, first
+	}
+	a, err := executePrepared(ctx, first, c.ColdCache)
+	if err != nil {
+		return commandResult{}, commandResult{}, err
+	}
+	b, err := executePrepared(ctx, second, c.ColdCache)
+	if referenceFirst {
+		return b, a, err
+	}
+	return a, b, err
+}
+
+// Validation commands can establish semantic equivalence separately. A
+// failed timed command must still prevent a performance claim.
+func collectSamples(runs []commandResult, mode string, want []byte, checkOutput bool) ([]Sample, bool) {
+	ok := true
+	samples := make([]Sample, 0, len(runs))
+	for _, run := range runs {
+		if !run.successful(mode) || checkOutput && !bytes.Equal(normalize(run.stdout, mode), want) {
+			ok = false
 		}
+		run.sample.ExitCode = run.exit
+		samples = append(samples, run.sample)
+	}
+	return samples, ok
+}
+
+func runCase(ctx context.Context, c Case, warmups, runs int) (Result, error) {
+	warmupFailed, err := warmupCase(ctx, c, warmups)
+	if err != nil {
+		return Result{}, err
 	}
 	var ariseRuns, referenceRuns []commandResult
 	for i := 0; i < runs; i++ {
-		var a, p commandResult
-		var err error
-		if i%2 == 0 {
-			a, err = executePrepared(ctx, c.Arise, c.ColdCache)
-			if err == nil {
-				p, err = executePrepared(ctx, c.Reference, c.ColdCache)
-			}
-		} else {
-			p, err = executePrepared(ctx, c.Reference, c.ColdCache)
-			if err == nil {
-				a, err = executePrepared(ctx, c.Arise, c.ColdCache)
-			}
-		}
+		a, p, err := measurePair(ctx, c, i%2 != 0)
 		if err != nil {
 			return Result{}, err
 		}
@@ -210,7 +251,7 @@ func runCase(ctx context.Context, c Case, warmups, runs int) (Result, error) {
 	aRaw, pRaw := ariseRuns[0].stdout, referenceRuns[0].stdout
 	aOut := normalize(aRaw, c.Normalize)
 	pOut := normalize(pRaw, c.Normalize)
-	aExit, pExit := ariseRuns[0].exit, referenceRuns[0].exit
+	validationOK := true
 	if c.AriseValidate != nil {
 		aValidation, err := execute(ctx, *c.AriseValidate)
 		if err != nil {
@@ -223,7 +264,7 @@ func runCase(ctx context.Context, c Case, warmups, runs int) (Result, error) {
 		aOut = normalize(aValidation.stdout, c.Normalize)
 		pOut = normalize(pValidation.stdout, c.Normalize)
 		aRaw, pRaw = aValidation.stdout, pValidation.stdout
-		aExit, pExit = aValidation.exit, pValidation.exit
+		validationOK = aValidation.successful(c.Normalize) && pValidation.successful(c.Normalize)
 	}
 	r := Result{Name: c.Name, Normalize: c.Normalize, ColdCache: c.ColdCache, AriseExitCode: ariseRuns[0].exit, ReferenceTool: c.Reference.Tool, ReferenceExitCode: referenceRuns[0].exit}
 	var sizeErr error
@@ -235,36 +276,22 @@ func runCase(ctx context.Context, c Case, warmups, runs int) (Result, error) {
 	}
 	r.AriseOutputSHA256 = digest(aOut)
 	r.ReferenceOutputSHA256 = digest(pOut)
-	exitEquivalent := aExit == pExit || c.Normalize == "package-plan"
-	r.Equivalent = exitEquivalent && outputsEquivalent(aRaw, pRaw, aOut, pOut, c.Normalize)
-	if c.AriseValidate == nil {
-		for i := range ariseRuns {
-			if ariseRuns[i].exit != r.AriseExitCode || !bytes.Equal(normalize(ariseRuns[i].stdout, c.Normalize), aOut) {
-				r.Equivalent = false
-			}
-		}
-		for i := range referenceRuns {
-			if referenceRuns[i].exit != r.ReferenceExitCode || !bytes.Equal(normalize(referenceRuns[i].stdout, c.Normalize), pOut) {
-				r.Equivalent = false
-			}
-		}
-	}
-	for _, run := range ariseRuns {
-		r.Arise = append(r.Arise, run.sample)
-	}
-	for _, run := range referenceRuns {
-		r.Reference = append(r.Reference, run.sample)
-	}
+	r.WarmupFailed = warmupFailed
+	r.Equivalent = !warmupFailed && validationOK && outputsEquivalent(aRaw, pRaw, aOut, pOut, c.Normalize)
+	var aOK, pOK bool
+	r.Arise, aOK = collectSamples(ariseRuns, c.Normalize, aOut, c.AriseValidate == nil)
+	r.Reference, pOK = collectSamples(referenceRuns, c.Normalize, pOut, c.ReferenceValidate == nil)
+	r.Equivalent = r.Equivalent && aOK && pOK
 	r.AriseMedianNS, r.AriseP95NS = stats(r.Arise)
 	r.ReferenceMedianNS, r.ReferenceP95NS = stats(r.Reference)
-	if r.AriseMedianNS > 0 {
+	if r.Equivalent && r.AriseMedianNS > 0 {
 		r.Speedup = float64(r.ReferenceMedianNS) / float64(r.AriseMedianNS)
 	}
 	r.MinSpeedup = 1.0
 	if c.MinSpeedup != nil {
 		r.MinSpeedup = *c.MinSpeedup
 	}
-	r.PerformancePass = r.Speedup >= r.MinSpeedup
+	r.PerformancePass = r.Equivalent && r.Speedup > 0 && r.Speedup >= r.MinSpeedup
 	r.PerformanceEnforced = !c.ReportOnly
 	return r, nil
 }
@@ -286,12 +313,40 @@ func outputsEquivalent(ariseRaw, referenceRaw, ariseNormalized, referenceNormali
 	if mode != "package-plan" {
 		return bytes.Equal(ariseNormalized, referenceNormalized)
 	}
+	if !completePlan(ariseRaw) {
+		return false
+	}
 	arisePlan, err := plancompare.ParseAriseJSON(string(ariseRaw))
 	if err != nil {
 		return false
 	}
 	referencePlan, err := plancompare.ParseEmerge(string(referenceRaw))
-	return err == nil && len(plancompare.Compare(arisePlan, referencePlan)) == 0
+	if err != nil || len(arisePlan) != len(referencePlan) {
+		return false
+	}
+	if len(referencePlan) == 0 && !bytes.Contains(referenceRaw, []byte("Total: 0 packages")) {
+		return false
+	}
+	return len(plancompare.Compare(arisePlan, referencePlan)) == 0
+}
+
+// Older schema 1 plans omitted complete. Require an actual plan in that case.
+func completePlan(data []byte) bool {
+	var plan struct {
+		Complete   *bool `json:"complete"`
+		Resolution struct {
+			Verified *bool `json:"verified"`
+		} `json:"resolution"`
+		Actions   json.RawMessage `json:"actions"`
+		Uninstall json.RawMessage `json:"uninstall"`
+	}
+	if json.Unmarshal(data, &plan) != nil {
+		return false
+	}
+	if plan.Complete != nil && !*plan.Complete || plan.Resolution.Verified != nil && !*plan.Resolution.Verified {
+		return false
+	}
+	return plan.Complete != nil || len(plan.Actions) > 0 || len(plan.Uninstall) > 0
 }
 
 func cacheSize(paths []string) (int64, error) {
@@ -360,7 +415,7 @@ func execute(ctx context.Context, spec Command) (commandResult, error) {
 	err := cmd.Wait()
 	close(stopMemory)
 	memory := <-memoryDone
-	result := commandResult{stdout: stdout.Bytes(), sample: Sample{WallNS: time.Since(started).Nanoseconds()}}
+	result := commandResult{stdout: stdout.Bytes(), hasStderr: stderr.Len() != 0, sample: Sample{WallNS: time.Since(started).Nanoseconds()}}
 	result.sample.PeakTreeRSSBytes = memory.RSSBytes
 	result.sample.PeakTreePSSBytes = memory.PSSBytes
 	result.sample.PeakTreeUSSBytes = memory.USSBytes
@@ -508,6 +563,57 @@ func parseSmapsRollup(data []byte) processTreeMemory {
 	return result
 }
 
+func normalizeSearch(s, mode string) []byte {
+	var names []string
+	for _, raw := range strings.Split(s, "\n") {
+		line := strings.TrimSpace(strings.ReplaceAll(raw, "\b", ""))
+		fields := strings.Fields(line)
+		candidate := ""
+		switch {
+		case len(fields) >= 2 && fields[0] == "*" && strings.Contains(fields[1], "/"):
+			candidate = fields[1]
+		case len(fields) == 1:
+			candidate = fields[0]
+		}
+		if candidate == "" || candidate == "Searching..." || strings.HasPrefix(candidate, "[") {
+			continue
+		}
+		if mode == "search-package-keys" {
+			if strings.Contains(candidate, "/") {
+				names = append(names, candidate)
+			}
+			continue
+		}
+		if slash := strings.LastIndexByte(candidate, '/'); slash >= 0 {
+			candidate = candidate[slash+1:]
+		}
+		names = append(names, candidate)
+	}
+	sort.Strings(names)
+	return []byte(strings.Join(names, "\n"))
+}
+
+func normalizePlan(s string) []byte {
+	var actions []plancompare.Action
+	var err error
+	if strings.HasPrefix(s, "{") {
+		if !completePlan([]byte(s)) {
+			return []byte("incomplete Arise plan")
+		}
+		actions, err = plancompare.ParseAriseJSON(s)
+	} else {
+		actions, err = plancompare.ParseEmerge(s)
+	}
+	if err != nil {
+		return []byte("package-plan parse error: " + err.Error())
+	}
+	normalized, err := json.Marshal(actions)
+	if err != nil {
+		return []byte("package-plan encode error: " + err.Error())
+	}
+	return normalized
+}
+
 func normalize(data []byte, mode string) []byte {
 	s := strings.TrimSpace(string(data))
 	if mode == "exit-code" {
@@ -533,45 +639,11 @@ func normalize(data []byte, mode string) []byte {
 		sort.Strings(lines)
 		s = strings.Join(lines, "\n")
 	}
-	if mode == "search-package-names" {
-		var names []string
-		for _, raw := range strings.Split(s, "\n") {
-			line := strings.TrimSpace(strings.ReplaceAll(raw, "\b", ""))
-			fields := strings.Fields(line)
-			candidate := ""
-			switch {
-			case len(fields) >= 2 && fields[0] == "*" && strings.Contains(fields[1], "/"):
-				candidate = fields[1]
-			case len(fields) == 1:
-				candidate = fields[0]
-			}
-			if candidate == "" || candidate == "Searching..." || strings.HasPrefix(candidate, "[") {
-				continue
-			}
-			if slash := strings.LastIndexByte(candidate, '/'); slash >= 0 {
-				candidate = candidate[slash+1:]
-			}
-			names = append(names, candidate)
-		}
-		sort.Strings(names)
-		s = strings.Join(names, "\n")
+	if mode == "search-package-names" || mode == "search-package-keys" {
+		return normalizeSearch(s, mode)
 	}
 	if mode == "package-plan" {
-		var actions []plancompare.Action
-		var err error
-		if strings.HasPrefix(s, "{") {
-			actions, err = plancompare.ParseAriseJSON(s)
-		} else {
-			actions, err = plancompare.ParseEmerge(s)
-		}
-		if err != nil {
-			return []byte("package-plan parse error: " + err.Error())
-		}
-		normalized, err := json.Marshal(actions)
-		if err != nil {
-			return []byte("package-plan encode error: " + err.Error())
-		}
-		return normalized
+		return normalizePlan(s)
 	}
 	return []byte(s)
 }

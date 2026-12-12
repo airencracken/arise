@@ -291,6 +291,8 @@ func Compare(arise, emerge []Action) []Difference {
 			differences = append(differences, Difference{Identity: key, Kind: "only-arise", Arise: &av})
 		case av.Version != ev.Version:
 			differences = append(differences, Difference{Identity: key, Kind: "version", Arise: &av, Emerge: &ev})
+		case atom.EffectiveSubslot(av.Slot, av.Subslot) != atom.EffectiveSubslot(ev.Slot, ev.Subslot):
+			differences = append(differences, Difference{Identity: key, Kind: "subslot", Arise: &av, Emerge: &ev})
 		case av.Repository != ev.Repository:
 			differences = append(differences, Difference{Identity: key, Kind: "location", Arise: &av, Emerge: &ev})
 		case av.Kind != ev.Kind:

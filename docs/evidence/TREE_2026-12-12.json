@@ -1,0 +1,1482 @@
+{
+  "schema": 1,
+  "date": "2026-12-12",
+  "cpu": "AMD Ryzen 7 PRO 4750U",
+  "workload": "gentoo-amd64-0928a2977a6f4f57c71ee8c7b2c4fce430185ebd886b407dd7a03531ce0f6b32",
+  "binary_sha256": {
+    "wide": "f1a557e8642ca73d28c44923d31661dd8b42fc44c87bd14b4e56698dc0ce3533",
+    "perf-final": "677c05bf5cc11c5550ab2bfd64995cb8e45303d6ffb4275375b31fa975a0c827"
+  },
+  "warmups": 1,
+  "runs": 3,
+  "key_format_comparison": {
+    "binaries": {
+      "rollback-arise": "5356bc8562badccd15f4d06f629bbeef51c52c947673db3673af8f3b4d22c4e0",
+      "optimized": "583acf89e43995be86bd8837fa308b6fa17417b597e03882b0c362b37bc12f86"
+    },
+    "samples": {
+      "firefox": {
+        "wall_ns": {
+          "rollback-arise": [
+            42582176,
+            42522881,
+            39187174,
+            44519235,
+            44569801
+          ],
+          "optimized": [
+            22514714,
+            20625987,
+            18916961,
+            19166296,
+            17568180
+          ]
+        },
+        "sha256": "9c9c4d7bb6bbfea641d3a8bcd7e77001f8fda103aa8580038f83f6681e65dad1",
+        "keys": 7
+      },
+      "qt": {
+        "wall_ns": {
+          "rollback-arise": [
+            79643650,
+            78317776,
+            70325726,
+            73360416,
+            64684267
+          ],
+          "optimized": [
+            20852413,
+            21877269,
+            20531979,
+            19543859,
+            21044896
+          ]
+        },
+        "sha256": "516387c1275b271ce65a5dffd1edc91206a22c4340cf40d405877e32e2787097",
+        "keys": 142
+      },
+      "rust": {
+        "wall_ns": {
+          "rollback-arise": [
+            58612931,
+            56404329,
+            55569930,
+            55585226,
+            58319736
+          ],
+          "optimized": [
+            19941607,
+            20628641,
+            20717129,
+            20476874,
+            19547003
+          ]
+        },
+        "sha256": "771a626810fc15d0867fcaed35b4210ebd223f543f27ecdb767fd077ef45b51f",
+        "keys": 27
+      },
+      "python": {
+        "wall_ns": {
+          "rollback-arise": [
+            335917470,
+            322225433,
+            302960172,
+            310004052,
+            302445020
+          ],
+          "optimized": [
+            24091739,
+            35273876,
+            27381839,
+            18350335,
+            20096796
+          ]
+        },
+        "sha256": "348f2fd088fba2e21aa9cb01070103ff5d3d5764708c992a92ffa0d546370a72",
+        "keys": 2090
+      },
+      "lib": {
+        "wall_ns": {
+          "rollback-arise": [
+            375697181,
+            363224788,
+            351061376,
+            525799326,
+            406471508
+          ],
+          "optimized": [
+            22173748,
+            27175527,
+            25554363,
+            27336303,
+            35960280
+          ]
+        },
+        "sha256": "f3fd09aec9e6ca417ca43ea21edefc85367de57994152987dc099d67ea918e80",
+        "keys": 2295
+      }
+    }
+  },
+  "retained_dependency_check": {
+    "before": {
+      "1": {
+        "ns_per_op": [
+          3143.0,
+          2796.0,
+          2716.0
+        ],
+        "bytes_per_op": 1408,
+        "allocs_per_op": 1
+      },
+      "70": {
+        "ns_per_op": [
+          87180.0,
+          84513.0,
+          83441.0
+        ],
+        "bytes_per_op": 1408,
+        "allocs_per_op": 1
+      },
+      "500": {
+        "ns_per_op": [
+          595782.0,
+          591478.0,
+          595649.0
+        ],
+        "bytes_per_op": 1408,
+        "allocs_per_op": 1
+      }
+    },
+    "optimized": {
+      "1": {
+        "ns_per_op": [
+          1052.0,
+          943.1,
+          924.3
+        ],
+        "bytes_per_op": 0,
+        "allocs_per_op": 0
+      },
+      "70": {
+        "ns_per_op": [
+          956.9,
+          930.5,
+          976.6
+        ],
+        "bytes_per_op": 0,
+        "allocs_per_op": 0
+      },
+      "500": {
+        "ns_per_op": [
+          1007.0,
+          1010.0,
+          938.7
+        ],
+        "bytes_per_op": 0,
+        "allocs_per_op": 0
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "search-firefox",
+      "created": "2026-12-12T22:58:31.607538542Z",
+      "equivalent": true,
+      "warmup_failed": false,
+      "arise": {
+        "args": [
+          "--color=n",
+          "--search-format=<category>/<name>",
+          "search",
+          "firefox"
+        ],
+        "wall_ns": [
+          15169813,
+          13288559,
+          13571627
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "cdc8244a2b9e20d13000a75b6da1366de1c0801fcc37a3d1afe5e09fa20bc114"
+      },
+      "reference": {
+        "args": [
+          "--color=n",
+          "--search",
+          "--quiet",
+          "%@firefox"
+        ],
+        "wall_ns": [
+          881141935,
+          873056089,
+          848554805
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "cdc8244a2b9e20d13000a75b6da1366de1c0801fcc37a3d1afe5e09fa20bc114"
+      }
+    },
+    {
+      "name": "search-qt",
+      "created": "2026-12-12T22:58:36.740980061Z",
+      "equivalent": true,
+      "warmup_failed": false,
+      "arise": {
+        "args": [
+          "--color=n",
+          "--search-format=<category>/<name>",
+          "search",
+          "qt"
+        ],
+        "wall_ns": [
+          15168346,
+          19535824,
+          17808221
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "c3542d94725306d22f420d74e1f72b5268b38036318d88cc63e9d07c678225af"
+      },
+      "reference": {
+        "args": [
+          "--color=n",
+          "--search",
+          "--quiet",
+          "%@qt"
+        ],
+        "wall_ns": [
+          2176878358,
+          2431688798,
+          3730101133
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "c3542d94725306d22f420d74e1f72b5268b38036318d88cc63e9d07c678225af"
+      }
+    },
+    {
+      "name": "search-rust",
+      "created": "2026-12-12T22:58:48.908555286Z",
+      "equivalent": false,
+      "warmup_failed": false,
+      "arise": {
+        "args": [
+          "--color=n",
+          "--search-format=<category>/<name>",
+          "search",
+          "rust"
+        ],
+        "wall_ns": [
+          24045917,
+          21442081,
+          21585186
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "7ceed81c5b21406ee4fd7716c43524cee85beec8102cb7d01ffe9756fbd75d23"
+      },
+      "reference": {
+        "args": [
+          "--color=n",
+          "--search",
+          "--quiet",
+          "%@rust"
+        ],
+        "wall_ns": [
+          2377910039,
+          1868897060,
+          1982774339
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "d7a2ed9cdffdee3c6d253abe6939f3e375cb3db4212d7323c32e5b4ab961d6a3"
+      }
+    },
+    {
+      "name": "search-python",
+      "created": "2026-12-12T22:58:59.823918418Z",
+      "equivalent": false,
+      "warmup_failed": false,
+      "arise": {
+        "args": [
+          "--color=n",
+          "--search-format=<category>/<name>",
+          "search",
+          "python"
+        ],
+        "wall_ns": [
+          17002597,
+          24581533,
+          17942457
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "cbeb055795d506c6286a9484c1d133e8494999eff21132c1fa7c7d866be49eab"
+      },
+      "reference": {
+        "args": [
+          "--color=n",
+          "--search",
+          "--quiet",
+          "%@python"
+        ],
+        "wall_ns": [
+          15563262025,
+          16805692168,
+          18925370224
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "da48030d403e1c625bfeae2e923a7a59828c7e72b1eccac19cdfd76da6b5d2c0"
+      }
+    },
+    {
+      "name": "search-lib",
+      "created": "2026-12-12T23:00:24.63598476Z",
+      "equivalent": true,
+      "warmup_failed": false,
+      "arise": {
+        "args": [
+          "--color=n",
+          "--search-format=<category>/<name>",
+          "search",
+          "lib"
+        ],
+        "wall_ns": [
+          16078802,
+          14696636,
+          15697257
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "92ae9f13071e73c9c6a8b8e18c717442c41bb17f8757767699ca733e8b6b140d"
+      },
+      "reference": {
+        "args": [
+          "--color=n",
+          "--search",
+          "--quiet",
+          "%@lib"
+        ],
+        "wall_ns": [
+          18035640561,
+          18455405705,
+          22140377477
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "92ae9f13071e73c9c6a8b8e18c717442c41bb17f8757767699ca733e8b6b140d"
+      }
+    },
+    {
+      "name": "search-arise-no-such-package-87654321",
+      "created": "2026-12-12T23:01:43.625143972Z",
+      "equivalent": false,
+      "warmup_failed": true,
+      "arise": {
+        "args": [
+          "--color=n",
+          "--search-format=<category>/<name>",
+          "search",
+          "arise-no-such-package-87654321"
+        ],
+        "wall_ns": [
+          14258659,
+          16922279,
+          13929426
+        ],
+        "exit": [
+          1,
+          1,
+          1
+        ],
+        "normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "reference": {
+        "args": [
+          "--color=n",
+          "--search",
+          "--quiet",
+          "%@arise-no-such-package-87654321"
+        ],
+        "wall_ns": [
+          774113955,
+          783033570,
+          756093416
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "dependency-names-132-app-office/libreoffice-25.2.7.2-r1",
+      "created": "2026-12-12T23:01:48.381546109Z",
+      "equivalent": false,
+      "warmup_failed": true,
+      "arise": {
+        "args": [
+          "--color=n",
+          "--json",
+          "--resolver-timeout=25s",
+          "--pretend",
+          "install",
+          "=app-office/libreoffice-25.2.7.2-r1"
+        ],
+        "wall_ns": [
+          25087649047,
+          25132985418,
+          25191753315
+        ],
+        "exit": [
+          1,
+          1,
+          1
+        ],
+        "normalized_sha256": "117271a902634976b73e21adbbbc00e1a8c0c685868c8b7c930f2db9ca148e6e"
+      },
+      "reference": {
+        "args": [
+          "--color=n",
+          "--pretend",
+          "--verbose",
+          "=app-office/libreoffice-25.2.7.2-r1"
+        ],
+        "wall_ns": [
+          7832674145,
+          7151453968,
+          16168299364
+        ],
+        "exit": [
+          1,
+          1,
+          1
+        ],
+        "normalized_sha256": "f2d47fb2dda83b99e6867f62fe55c6d27b5a5e75154c844af1ad98f5329e137a"
+      }
+    },
+    {
+      "name": "dependency-names-129-media-video/vlc-4.0.0_pre20260625",
+      "created": "2026-12-12T23:04:14.399821219Z",
+      "equivalent": true,
+      "warmup_failed": false,
+      "arise": {
+        "args": [
+          "--color=n",
+          "--json",
+          "--resolver-timeout=25s",
+          "--pretend",
+          "install",
+          "=media-video/vlc-4.0.0_pre20260625"
+        ],
+        "wall_ns": [
+          1050094723,
+          972390733,
+          1001675122
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "673631ab77168fffd6831db7393b1c804df26cfd5d0222d9839f7f00d403c91f"
+      },
+      "reference": {
+        "args": [
+          "--color=n",
+          "--pretend",
+          "--verbose",
+          "=media-video/vlc-4.0.0_pre20260625"
+        ],
+        "wall_ns": [
+          3180624424,
+          3155606032,
+          3162490392
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "d4f52a0d3b9924abfc72ec49f44fea7a5ef62eb833a1ae4e31e65105be5c767f"
+      }
+    },
+    {
+      "name": "any-of-16-dev-ruby/selenium-webdriver-4.40.0",
+      "created": "2026-12-12T23:04:39.582920108Z",
+      "equivalent": true,
+      "warmup_failed": false,
+      "arise": {
+        "args": [
+          "--color=n",
+          "--json",
+          "--resolver-timeout=25s",
+          "--pretend",
+          "install",
+          "=dev-ruby/selenium-webdriver-4.40.0"
+        ],
+        "wall_ns": [
+          4190683266,
+          1063649029,
+          1140645315
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "b0b476f9a756877761f8b4adf247658c7f3d2eb106acfd188258fcb863c7adba"
+      },
+      "reference": {
+        "args": [
+          "--color=n",
+          "--pretend",
+          "--verbose",
+          "=dev-ruby/selenium-webdriver-4.40.0"
+        ],
+        "wall_ns": [
+          3736012599,
+          3431882788,
+          4978960128
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "49920a77c5e47728fe1c3f9196b5eec00404c348d0428f870cddf09cc3a73e7e"
+      }
+    },
+    {
+      "name": "any-of-13-app-emulation/qemu-10.2.3-r4",
+      "created": "2026-12-12T23:05:04.426813947Z",
+      "equivalent": true,
+      "warmup_failed": false,
+      "arise": {
+        "args": [
+          "--color=n",
+          "--json",
+          "--resolver-timeout=25s",
+          "--pretend",
+          "install",
+          "=app-emulation/qemu-10.2.3-r4"
+        ],
+        "wall_ns": [
+          1594890855,
+          1576401958,
+          1731884389
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "3c7326909f98dbd1e59d7db6806aaec9a2427174b25e3e064b0cfb625299483c"
+      },
+      "reference": {
+        "args": [
+          "--color=n",
+          "--pretend",
+          "--verbose",
+          "=app-emulation/qemu-10.2.3-r4"
+        ],
+        "wall_ns": [
+          6108122080,
+          6592796296,
+          6692049434
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "0607977ac463370a8384adf51d4b432a05c1eeeb56c0f0f053e3eb89da4360ad"
+      }
+    },
+    {
+      "name": "required-use-tokens-214-dev-python/pyside-6.11.3",
+      "created": "2026-12-12T23:05:38.672059195Z",
+      "equivalent": false,
+      "warmup_failed": true,
+      "arise": {
+        "args": [
+          "--color=n",
+          "--json",
+          "--resolver-timeout=25s",
+          "--pretend",
+          "install",
+          "=dev-python/pyside-6.11.3"
+        ],
+        "wall_ns": [
+          645991566,
+          362678335,
+          394306400
+        ],
+        "exit": [
+          1,
+          1,
+          1
+        ],
+        "normalized_sha256": "117271a902634976b73e21adbbbc00e1a8c0c685868c8b7c930f2db9ca148e6e"
+      },
+      "reference": {
+        "args": [
+          "--color=n",
+          "--pretend",
+          "--verbose",
+          "=dev-python/pyside-6.11.3"
+        ],
+        "wall_ns": [
+          18900798120,
+          17574952060,
+          9509956342
+        ],
+        "exit": [
+          1,
+          1,
+          1
+        ],
+        "normalized_sha256": "971c6532f648e636582eb09e0c750ec057923ab4d4fd8ad90b9442d141baeba0"
+      }
+    },
+    {
+      "name": "required-use-tokens-199-www-servers/apache-2.4.71",
+      "created": "2026-12-12T23:06:50.257372335Z",
+      "equivalent": true,
+      "warmup_failed": false,
+      "arise": {
+        "args": [
+          "--color=n",
+          "--json",
+          "--resolver-timeout=25s",
+          "--pretend",
+          "install",
+          "=www-servers/apache-2.4.71"
+        ],
+        "wall_ns": [
+          876830401,
+          950165867,
+          862065739
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "7bf169a103857f83ef40fac0f8f67a248949588590e1f3c829bd17de0900978a"
+      },
+      "reference": {
+        "args": [
+          "--color=n",
+          "--pretend",
+          "--verbose",
+          "=www-servers/apache-2.4.71"
+        ],
+        "wall_ns": [
+          2522413853,
+          2482845492,
+          2500981619
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "3a871fc4dffb13bb51f9a503b0a0c57dd34e50eea1ddbd63dcd160d5e161d73f"
+      }
+    },
+    {
+      "name": "iuse-163-app-metrics/collectd-5.12.0-r12",
+      "created": "2026-12-12T23:07:04.942811021Z",
+      "equivalent": true,
+      "warmup_failed": false,
+      "arise": {
+        "args": [
+          "--color=n",
+          "--json",
+          "--resolver-timeout=25s",
+          "--pretend",
+          "install",
+          "=app-metrics/collectd-5.12.0-r12"
+        ],
+        "wall_ns": [
+          835806470,
+          873818341,
+          863864860
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "38db70555fb820fb6ffa8bf68f766105b248afff842b2e87534a50eeaae80846"
+      },
+      "reference": {
+        "args": [
+          "--color=n",
+          "--pretend",
+          "--verbose",
+          "=app-metrics/collectd-5.12.0-r12"
+        ],
+        "wall_ns": [
+          2547268257,
+          2617604304,
+          2543997993
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "49823194c5f020c312dda153cb98e6b307045fa6c4b799bca00ec5940e45a452"
+      }
+    },
+    {
+      "name": "iuse-122-app-office/libreoffice-bin-25.8.4-r1",
+      "created": "2026-12-12T23:07:19.759123507Z",
+      "equivalent": true,
+      "warmup_failed": false,
+      "arise": {
+        "args": [
+          "--color=n",
+          "--json",
+          "--resolver-timeout=25s",
+          "--pretend",
+          "install",
+          "=app-office/libreoffice-bin-25.8.4-r1"
+        ],
+        "wall_ns": [
+          912268258,
+          916521404,
+          913835713
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "d61d6b660415f6c04880923a0befcdef5dbc5a81b374bac6c2f61e462f253465"
+      },
+      "reference": {
+        "args": [
+          "--color=n",
+          "--pretend",
+          "--verbose",
+          "=app-office/libreoffice-bin-25.8.4-r1"
+        ],
+        "wall_ns": [
+          3001617234,
+          3072843272,
+          3136026417
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "663f9e7a6e4173c58ea5390a19ef9daf7519d04e4592cd1efeda874f83b69ff5"
+      }
+    },
+    {
+      "name": "blockers-46-perl-core/Test-Simple-1.302.196",
+      "created": "2026-12-12T23:07:36.738074269Z",
+      "equivalent": true,
+      "warmup_failed": false,
+      "arise": {
+        "args": [
+          "--color=n",
+          "--json",
+          "--resolver-timeout=25s",
+          "--pretend",
+          "install",
+          "=perl-core/Test-Simple-1.302.196"
+        ],
+        "wall_ns": [
+          889906991,
+          963139510,
+          878565127
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "9673e77b3d7ae69a0932c469bdbc6b1f394969a6f2da361f75ba9edb479a4246"
+      },
+      "reference": {
+        "args": [
+          "--color=n",
+          "--pretend",
+          "--verbose",
+          "=perl-core/Test-Simple-1.302.196"
+        ],
+        "wall_ns": [
+          2430732457,
+          2613927421,
+          2777000311
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "1110eebeffc3130fa64e0e3c7e9cd464706cf7614741fb7cbf5f290640c631ab"
+      }
+    },
+    {
+      "name": "blockers-34-dev-perl/Dist-Zilla-6.32.0-r2",
+      "created": "2026-12-12T23:07:51.910963865Z",
+      "equivalent": false,
+      "warmup_failed": false,
+      "arise": {
+        "args": [
+          "--color=n",
+          "--json",
+          "--resolver-timeout=25s",
+          "--pretend",
+          "install",
+          "=dev-perl/Dist-Zilla-6.32.0-r2"
+        ],
+        "wall_ns": [
+          1167406325,
+          2616591879,
+          1794651628
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "7c09348db39a7c734899f7bbd9ad6cbe4f8dd7c463e0cec40cf0bc0638807802"
+      },
+      "reference": {
+        "args": [
+          "--color=n",
+          "--pretend",
+          "--verbose",
+          "=dev-perl/Dist-Zilla-6.32.0-r2"
+        ],
+        "wall_ns": [
+          18600070575,
+          23490602320,
+          24694215737
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "a06324c8dd81a025d2bc956f3739e0086fa00d981d1c9dcb987e6fcf0da24cda"
+      }
+    },
+    {
+      "name": "slot-bindings-108-sys-cluster/ceph-20.1.1-r1",
+      "created": "2026-12-12T23:09:20.671849857Z",
+      "equivalent": false,
+      "warmup_failed": true,
+      "arise": {
+        "args": [
+          "--color=n",
+          "--json",
+          "--resolver-timeout=25s",
+          "--pretend",
+          "install",
+          "=sys-cluster/ceph-20.1.1-r1"
+        ],
+        "wall_ns": [
+          566815455,
+          630972123,
+          637012167
+        ],
+        "exit": [
+          1,
+          1,
+          1
+        ],
+        "normalized_sha256": "117271a902634976b73e21adbbbc00e1a8c0c685868c8b7c930f2db9ca148e6e"
+      },
+      "reference": {
+        "args": [
+          "--color=n",
+          "--pretend",
+          "--verbose",
+          "=sys-cluster/ceph-20.1.1-r1"
+        ],
+        "wall_ns": [
+          4196746149,
+          4089370498,
+          4879855612
+        ],
+        "exit": [
+          1,
+          1,
+          1
+        ],
+        "normalized_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+      }
+    },
+    {
+      "name": "slot-bindings-94-media-video/ffmpeg-8.1.3-r1",
+      "created": "2026-12-12T23:09:43.227500053Z",
+      "equivalent": true,
+      "warmup_failed": false,
+      "arise": {
+        "args": [
+          "--color=n",
+          "--json",
+          "--resolver-timeout=25s",
+          "--pretend",
+          "install",
+          "=media-video/ffmpeg-8.1.3-r1"
+        ],
+        "wall_ns": [
+          1605773579,
+          914819433,
+          944996188
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "6ea898d627eb2fbc8b0532f5e3465f9868f26c4fff8831ba8b6eefcd42018b05"
+      },
+      "reference": {
+        "args": [
+          "--color=n",
+          "--pretend",
+          "--verbose",
+          "=media-video/ffmpeg-8.1.3-r1"
+        ],
+        "wall_ns": [
+          10103991876,
+          7277215710,
+          4920064770
+        ],
+        "exit": [
+          0,
+          0,
+          0
+        ],
+        "normalized_sha256": "fb5aeeda42b1c3e0aa8715cb5c279cf446c559293c90c7f4f341ad1aa48e3f0d"
+      }
+    }
+  ],
+  "snapshot": "Gentoo amd64 23.0 split-usr desktop, 1292 installed. Rescue report SHA256 1044e9535d9d22e9992751cb5679a4f3e1850c6593d60663b49bf1c5b5f0baf9. Repository cache digest in workload name. VM active.",
+  "host": {
+    "go_version": "go1.27.3-X:nodwarf5",
+    "goarch": "amd64",
+    "goos": "linux"
+  },
+  "tools": {
+    "arise": {
+      "path": "./wide",
+      "version": "arise 0.0.66-dev.wide"
+    },
+    "emerge": {
+      "path": "/usr/bin/emerge",
+      "version": "Portage 3.0.82.2 (python 3.14.10-final-0, default/linux/amd64/23.0/split-usr/desktop, gcc-14, glibc-2.43-r4, 6.0.5-gentoo-x86_64 x86_64)"
+    }
+  },
+  "eix_search": {
+    "created": "2026-12-12T23:27:50.414658682Z",
+    "workload": "gentoo-amd64-0928a2977a6f4f57c71ee8c7b2c4fce430185ebd886b407dd7a03531ce0f6b32-eix",
+    "tools": {
+      "arise": {
+        "path": "../validated",
+        "version": "arise 0.0.66-dev.validated"
+      },
+      "eix": {
+        "path": "/usr/bin/eix",
+        "version": "0.36.9"
+      }
+    },
+    "snapshot": "live-local-20261212-privately-refreshed-eix",
+    "warmups": 2,
+    "runs": 11,
+    "sha256": {
+      "../validated": "51d71df72e9ad484b62225c41071274d318265861b443589e4a9c69ec39ef000",
+      "../perf-checked": "52b13779e2d2ff21a8b0cd9244e1898ea64937ab08391bef0db147068fdd548c",
+      "private.eix": "7655b75c806fb401e6e1e2c9bc0dda86430768b8cc20d048a744207d6f391d6e"
+    },
+    "cases": [
+      {
+        "name": "search-firefox",
+        "normalize": "search-package-keys",
+        "normalized_sha256": "cdc8244a2b9e20d13000a75b6da1366de1c0801fcc37a3d1afe5e09fa20bc114",
+        "arise": {
+          "args": [
+            "--color=n",
+            "--search-format=<category>/<name>",
+            "search",
+            "firefox"
+          ],
+          "wall_ns": [
+            11362327,
+            16655554,
+            14205370,
+            14615410,
+            15678121,
+            13990746,
+            15378430,
+            11525965,
+            15361319,
+            14892961,
+            14071554
+          ],
+          "exit": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "reference": {
+          "args": [
+            "--cache-file",
+            "./private.eix",
+            "--only-names",
+            "--category-name",
+            "firefox"
+          ],
+          "wall_ns": [
+            48703158,
+            44568114,
+            40080440,
+            54977173,
+            41186102,
+            39844794,
+            38042460,
+            45124752,
+            38666425,
+            43663525,
+            43327237
+          ],
+          "exit": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "name": "search-qt",
+        "normalize": "search-package-keys",
+        "normalized_sha256": "c3542d94725306d22f420d74e1f72b5268b38036318d88cc63e9d07c678225af",
+        "arise": {
+          "args": [
+            "--color=n",
+            "--search-format=<category>/<name>",
+            "search",
+            "qt"
+          ],
+          "wall_ns": [
+            13197276,
+            14605563,
+            13377816,
+            13349950,
+            13851133,
+            14750694,
+            14057167,
+            13129530,
+            15849722,
+            14687556,
+            10505160
+          ],
+          "exit": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "reference": {
+          "args": [
+            "--cache-file",
+            "./private.eix",
+            "--only-names",
+            "--category-name",
+            "qt"
+          ],
+          "wall_ns": [
+            39730882,
+            45373458,
+            47707146,
+            54199485,
+            53725959,
+            43886180,
+            41197626,
+            62131330,
+            55759259,
+            47882868,
+            49069338
+          ],
+          "exit": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "name": "search-rust",
+        "normalize": "search-package-keys",
+        "normalized_sha256": "7ceed81c5b21406ee4fd7716c43524cee85beec8102cb7d01ffe9756fbd75d23",
+        "arise": {
+          "args": [
+            "--color=n",
+            "--search-format=<category>/<name>",
+            "search",
+            "rust"
+          ],
+          "wall_ns": [
+            14787850,
+            17051975,
+            16759130,
+            16107926,
+            14997444,
+            15312220,
+            17461108,
+            13417975,
+            12790449,
+            17861300,
+            17120281
+          ],
+          "exit": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "reference": {
+          "args": [
+            "--cache-file",
+            "./private.eix",
+            "--only-names",
+            "--category-name",
+            "rust"
+          ],
+          "wall_ns": [
+            47270915,
+            45766317,
+            50931176,
+            59303372,
+            49405625,
+            44497643,
+            57454385,
+            51747135,
+            55179363,
+            64473819,
+            54492960
+          ],
+          "exit": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "name": "search-python",
+        "normalize": "search-package-keys",
+        "normalized_sha256": "cbeb055795d506c6286a9484c1d133e8494999eff21132c1fa7c7d866be49eab",
+        "arise": {
+          "args": [
+            "--color=n",
+            "--search-format=<category>/<name>",
+            "search",
+            "python"
+          ],
+          "wall_ns": [
+            19636535,
+            18825604,
+            17073697,
+            19494407,
+            18084724,
+            17461876,
+            17002318,
+            15861595,
+            18210648,
+            15906922,
+            16747815
+          ],
+          "exit": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "reference": {
+          "args": [
+            "--cache-file",
+            "./private.eix",
+            "--only-names",
+            "--category-name",
+            "python"
+          ],
+          "wall_ns": [
+            123645191,
+            121140740,
+            110683072,
+            132130460,
+            113527303,
+            120316259,
+            92223159,
+            95725368,
+            129950284,
+            109137197,
+            105381184
+          ],
+          "exit": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "name": "search-lib",
+        "normalize": "search-package-keys",
+        "normalized_sha256": "92ae9f13071e73c9c6a8b8e18c717442c41bb17f8757767699ca733e8b6b140d",
+        "arise": {
+          "args": [
+            "--color=n",
+            "--search-format=<category>/<name>",
+            "search",
+            "lib"
+          ],
+          "wall_ns": [
+            16195018,
+            19021231,
+            17528016,
+            19082900,
+            16369553,
+            18761559,
+            16818355,
+            16071539,
+            16389527,
+            17064547,
+            17586264
+          ],
+          "exit": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "reference": {
+          "args": [
+            "--cache-file",
+            "./private.eix",
+            "--only-names",
+            "--category-name",
+            "lib"
+          ],
+          "wall_ns": [
+            91466355,
+            94976595,
+            101547367,
+            106546910,
+            91148994,
+            90313339,
+            96828656,
+            105629121,
+            118353639,
+            98603332,
+            93140529
+          ],
+          "exit": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "name": "search-arise-no-such-package-87654321",
+        "normalize": "search-miss",
+        "normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "arise": {
+          "args": [
+            "--color=n",
+            "--search-format=<category>/<name>",
+            "search",
+            "arise-no-such-package-87654321"
+          ],
+          "wall_ns": [
+            15166949,
+            14498774,
+            15345465,
+            13754821,
+            17953003,
+            14992625,
+            17995117,
+            17463273,
+            12919376,
+            13662701,
+            16210314
+          ],
+          "exit": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "reference": {
+          "args": [
+            "--cache-file",
+            "./private.eix",
+            "--only-names",
+            "--category-name",
+            "arise-no-such-package-87654321"
+          ],
+          "wall_ns": [
+            53273524,
+            56752756,
+            48044760,
+            56726845,
+            59445430,
+            55277142,
+            60828155,
+            50936903,
+            48754491,
+            51792045,
+            55461943
+          ],
+          "exit": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    ]
+  }
+}

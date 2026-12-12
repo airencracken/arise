@@ -192,3 +192,45 @@ func TestLoadWorkloadValidation(t *testing.T) {
 		t.Fatal("invalid normalizer accepted")
 	}
 }
+
+func TestRejectedComparisonsCannotClaimSpeedups(t *testing.T) {
+	plan := Command{Path: "printf", Args: []string{`{"schema":1,"complete":false,"actions":[]}`}}
+	empty := Command{Path: "printf", Args: []string{"Total: 0 packages"}}
+	failure := Command{Path: "false"}
+	unverified := Command{Path: "printf", Args: []string{`{"schema":1,"complete":true,"resolution":{"verified":false},"actions":[]}`}}
+	for _, c := range []Case{
+		{Name: "unverified", Normalize: "package-plan", Arise: unverified, Reference: empty},
+		{Name: "incomplete", Normalize: "package-plan", Arise: plan, Reference: empty},
+		{Name: "failed pair", Normalize: "search-package-names", Arise: failure, Reference: failure},
+		{Name: "failed timed command", Normalize: "exact", Arise: failure, Reference: empty, AriseValidate: &empty, ReferenceValidate: &empty},
+		{Name: "mismatch", Normalize: "exact", Arise: empty, Reference: plan},
+	} {
+		r, err := runCase(t.Context(), c, 0, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.Equivalent || r.Speedup != 0 || r.PerformancePass {
+			t.Errorf("%s: equivalent=%t speedup=%v pass=%t", c.Name, r.Equivalent, r.Speedup, r.PerformancePass)
+		}
+	}
+}
+
+func TestExplicitSearchMissRequiresSilentStatusOne(t *testing.T) {
+	miss := Command{Path: "sh", Args: []string{"-c", "exit 1"}}
+	for _, tc := range []struct {
+		script string
+		want   bool
+	}{
+		{"exit 1", true},
+		{"exit 0", false},
+		{"exit 2", false},
+		{"echo cat/pkg; exit 1", false},
+		{"echo error >&2; exit 1", false},
+	} {
+		c := Case{Normalize: "search-miss", Arise: miss, Reference: Command{Path: "sh", Args: []string{"-c", tc.script}}}
+		r, err := runCase(t.Context(), c, 1, 2)
+		if err != nil || r.Equivalent != tc.want || r.WarmupFailed == tc.want || !tc.want && r.Speedup != 0 {
+			t.Errorf("reference %q: equivalent=%v warmupFailed=%v err=%v", tc.script, r.Equivalent, r.WarmupFailed, err)
+		}
+	}
+}

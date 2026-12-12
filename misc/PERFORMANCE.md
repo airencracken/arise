@@ -50,6 +50,70 @@ Current measured claims and their evidence links live in `README.md` and
 `docs/evidence/`; this methodology document intentionally does not promote one
 old host snapshot as the current performance state.
 
+## Find difficult packages in a Gentoo tree
+
+Generate a workload once and review it before running either build. The
+generator reads the repository's md5-cache without sourcing ebuilds. It
+does not change the active profile, repositories, VDB or Arise index.
+
+```sh
+./arise-perf -discover /var/db/repos/gentoo -keyword amd64 -per-metric 2 \
+  -arise ./arise > tree-workload.json
+./arise-perf -workload tree-workload.json -snapshot "$snapshot" \
+  -timeout 1h -output tree-results.json
+```
+
+Set `snapshot` to the identity of the shared inputs first. Discovery adds
+a digest of the cache paths and bytes to the workload name. The digest
+does not cover the installed system, overlays, configuration or indexes.
+The discovery directory selects the test cases. Both tools still use
+their configured repositories and indexes at run time. Verify those
+inputs before using a report for a performance claim.
+
+The default suite searches for Firefox, Qt, Rust, Python, lib and a
+deliberate miss. It compares full category/package keys, including
+duplicates. Portage's `%@` prefix selects regular expression search
+across the full key without fuzzy matching. Package sets are excluded.
+Packages known only to the VDB can produce real differences. A search
+miss also currently returns different exit codes.
+
+For planning, the generator selects up to two distinct packages per
+metric, with an exact KEYWORDS token match. Use `-keyword '~amd64'` for
+testing candidates. It ranks distinct parseable dependency names,
+any-of groups, REQUIRED_USE tokens, IUSE entries, blockers and slot
+bindings, in that order. Ties use lexical CPV order. Each package gets
+at most one case. Dependency counts span all five dependency fields,
+including inactive branches. The scores describe metadata size and
+shape. They do not measure the number of choices actually explored.
+
+Each plan requests the exact version in pretend mode. Arise has a
+25-second resolver budget in this exploratory suite. Both commands
+disable news bookkeeping. There is one warmup and three timed pairs,
+alternating the first command. Review rejected cases even when the
+harness exits 1. A mask, conflict, timeout or differing plan is useful
+evidence when looking for bugs. It cannot establish a speedup.
+
+## Compare the same searches with eix
+
+A stale index can return the right count with the wrong keys. Use a fresh
+private cache and the same repositories as Arise. In this example the
+legacy `/usr/portage` path is excluded. Adapt that exclusion to your
+repository layout. Run in a scratch directory alongside the binaries
+and the generated `tree-workload.json`.
+
+```sh
+eix-update -o ./private.eix -x /usr/portage || exit 1
+jq --arg cache ./private.eix '
+  .name += "-eix" | .runs = 11 | .warmups = 2 |
+  .cases |= map(select(.normalize == "search-package-keys") |
+    .arise.args[-1] as $q |
+    .reference = {tool:"eix", path:"eix", version_args:["--version"],
+      args:["--cache-file",$cache,"--only-names","--category-name",$q]} |
+    if $q == "arise-no-such-package-87654321" then .normalize = "search-miss" else . end)
+' tree-workload.json > eix-workload.json || exit 1
+./arise-perf -workload eix-workload.json -snapshot "$snapshot" -output eix-results.json
+```
+
 ## Workload format
 
 ```json
@@ -86,14 +150,21 @@ Normalization modes:
   prints `category/package` to be compared with one that prints only `package`.
 - `search-package-names` extracts package names from Arise, eix, or emerge
   search output while ignoring headings and descriptive fields.
+- `search-package-keys` compares sorted category/package keys from Arise
+  and emerge. It excludes sets and preserves category distinctions.
+- `search-miss` requires status 1 and empty stdout and stderr on both
+  sides, including warmups. Use it only for known Arise and eix misses.
 - `package-plan` parses Arise's versioned JSON plan or emerge's verbose pretend
-  output into the same deterministic action records, including CPV, slot,
+  output into the same deterministic action records, including CPV, slot, subslot,
   repository, action, merge type and effective USE. Use it for resolver timing;
-  exit-code equality is not sufficient evidence of plan equivalence. Parseable
-  plans are compared semantically even when Portage exits nonzero because the
-  surrounding installed world is broken; both raw exit codes remain recorded.
+  exit-code equality is not sufficient evidence of plan equivalence. Incomplete
+  and explicitly unverified plans fail the comparison.
 - `exit-code` compares exit behavior only. It is suitable for harness smoke
   tests, not feature-parity or release-performance claims.
+
+All modes except `search-miss` require status zero in warmups, timed
+commands and validation before reporting a speedup. The report keeps failed samples, marks the comparison
+unsuccessful and sets speedup to zero.
 
 Each command may name its `tool` and provide `version_args`; the resolved path
 and first version-output line are stored in the report. Environment entries can

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/airencracken/arise/internal/color"
+	"github.com/airencracken/arise/internal/nameindex"
 	"github.com/airencracken/arise/internal/search"
 )
 
@@ -178,5 +179,44 @@ func TestSearchUpgradeMarkerUsesHostPolicy(t *testing.T) {
 				t.Errorf("upgrade marker = %t, want %t", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestSearchPackageKeyFormatUsesNameIndex(t *testing.T) {
+	db := t.TempDir()
+	if err := nameindex.Write(nameindex.Path(db), []string{"dev-python/demo", "app-dev/demo", "virtual/demo", "misc/other"}); err != nil {
+		t.Fatal(err)
+	}
+	oldFormat, oldExact, oldInstalled := *searchFormat, *searchExact, *searchInstalled
+	t.Cleanup(func() { *searchFormat, *searchExact, *searchInstalled = oldFormat, oldExact, oldInstalled })
+	*searchFormat = "<category>/<name>"
+	for _, tt := range []struct {
+		term   string
+		exact  bool
+		want   string
+		status int
+	}{
+		{"DEMO", false, "app-dev/demo\ndev-python/demo\nvirtual/demo\n", 0},
+		{"python", false, "dev-python/demo\n", 0},
+		{"virtual/demo", true, "virtual/demo\n", 0},
+		{"python", true, "", 1},
+	} {
+		*searchExact = tt.exact
+		if !canUseNameIndex(tt.term) {
+			t.Fatal("plain key format missed index")
+		}
+		got, status := captureInfoOutput(t, func() int { return runSearch([]string{tt.term}, db) })
+		if got != tt.want || status != tt.status {
+			t.Errorf("%s exact=%t: output %q exit %d", tt.term, tt.exact, got, status)
+		}
+	}
+	*searchInstalled = true
+	if canUseNameIndex("demo") {
+		t.Fatal("ignored installed filter")
+	}
+	*searchInstalled = false
+	*searchFormat += ":<slot>"
+	if canUseNameIndex("demo") {
+		t.Fatal("used name index for slot format")
 	}
 }

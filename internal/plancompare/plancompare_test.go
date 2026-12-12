@@ -84,3 +84,16 @@ func TestParseAriseJSONRejectsUnknownSchema(t *testing.T) {
 		t.Fatal("expected unsupported schema error")
 	}
 }
+
+func TestCompareDistinguishesExplicitSubslotChange(t *testing.T) {
+	base := Action{CP: "dev-libs/provider", Version: "1", Slot: "2", Kind: "update"}
+	other := base
+	other.Subslot = "2"
+	if diff := Compare([]Action{base}, []Action{other}); len(diff) != 0 {
+		t.Fatalf("implicit subslot: %v", diff)
+	}
+	other.Subslot = "9"
+	if diff := Compare([]Action{base}, []Action{other}); len(diff) != 1 || diff[0].Kind != "subslot" {
+		t.Fatalf("missed subslot change: %v", diff)
+	}
+}
