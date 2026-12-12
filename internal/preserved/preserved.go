@@ -307,7 +307,16 @@ func parseLDDMissing(output string) []string {
 // ScanPreservedLibs
 // ---------------------------------------------------------------------------
 
-// ScanPreservedLibs scans /usr/lib and /usr/lib64 for preserved libraries.
+// RegisteredLibraries returns the libraries Portage or Arise preserved.
+// A missing registry is normal on fresh installations. Inferring preservation
+// from a versioned filename would select ordinary packages for reinstall.
+func RegisteredLibraries(root string) ([]PreservedLib, error) {
+	libs, _, err := scanPreservedRegistry(root, filepath.Join(root, "var/lib/portage/preserved_libs_registry"))
+	return libs, err
+}
+
+// ScanPreservedLibs includes heuristic candidates when the registry is
+// missing. Only RegisteredLibraries is suitable for reporting or rebuilding.
 func ScanPreservedLibs(root string) ([]PreservedLib, error) {
 	registryPath := filepath.Join(root, "var/lib/portage/preserved_libs_registry")
 	if registered, found, err := scanPreservedRegistry(root, registryPath); found || err != nil {
@@ -802,11 +811,16 @@ func RebuildNeeded(root, vdbRoot string) ([]string, error) {
 // RebuildReasons returns deterministic, actionable evidence for every package
 // selected by RebuildNeeded.
 func RebuildReasons(root, vdbRoot string) ([]RebuildReason, error) {
-	preserved, err := ScanPreservedLibs(root)
+	preserved, err := RegisteredLibraries(root)
 	if err != nil {
 		return nil, fmt.Errorf("could not scan for preserved libraries: %w", err)
 	}
 
+	return RebuildReasonsFor(root, vdbRoot, preserved)
+}
+
+// RebuildReasonsFor uses the same registry snapshot as the caller's report.
+func RebuildReasonsFor(root, vdbRoot string, preserved []PreservedLib) ([]RebuildReason, error) {
 	seen := make(map[string]bool)
 	var reasons []RebuildReason
 	add := func(reason RebuildReason) {
@@ -832,10 +846,10 @@ func RebuildReasons(root, vdbRoot string) ([]RebuildReason, error) {
 		}
 		// Walk ELF binaries in VDB and check their NEEDED libs
 		for filePath, pkgKey := range contentsMap {
-			if _, ok := preservedPaths[filePath]; ok {
+			fullPath := filepath.Join(root, filePath)
+			if preservedPaths[fullPath] {
 				continue
 			}
-			fullPath := filepath.Join(root, filePath)
 			if !isELF(fullPath) {
 				continue
 			}

@@ -56,3 +56,19 @@ func TestPendingConfigUpdatesRecursesDeduplicatesAndHonorsMask(t *testing.T) {
 		t.Fatalf("pending=%v want %v", got, want)
 	}
 }
+
+func TestSummaryIgnoresOrdinaryVersionedLibraryWithoutRegistry(t *testing.T) {
+	root := t.TempDir()
+	lib := filepath.Join(root, "usr/lib/libdemo.so.1.0")
+	if err := os.MkdirAll(filepath.Dir(lib), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(lib, []byte("ordinary"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	printPreservedLibrarySummary(&out, root, filepath.Join(root, "var/db/pkg"))
+	if out.Len() != 0 {
+		t.Fatalf("unexpected preserved-rebuild advice: %s", out.String())
+	}
+}

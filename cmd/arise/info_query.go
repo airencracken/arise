@@ -386,7 +386,7 @@ func runInfoPreservedLibs(args []string) int {
 		fmt.Fprintln(os.Stderr, "info --preserved-libs: does not accept arguments")
 		return 2
 	}
-	libraries, err := preserved.ScanPreservedLibs(commandEnv("ROOT", "/"))
+	libraries, err := preserved.RegisteredLibraries(commandEnv("ROOT", "/"))
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "info --preserved-libs: %v\n", err)
 		return 1

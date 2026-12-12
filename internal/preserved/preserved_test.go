@@ -1765,3 +1765,44 @@ func TestLddMissing_RealLddIfAvailable(t *testing.T) {
 
 // Test helper to exercise io.Reader without using blank identifier for that import
 var _ = bufio.NewScanner
+
+func TestRebuildRequiresRegisteredLibrary(t *testing.T) {
+	root := t.TempDir()
+	vdb := filepath.Join(root, "var/db/pkg")
+	needed, err := elfNeededLibraries("/bin/sh")
+	if err != nil || len(needed) == 0 {
+		t.Skip("requires dynamically linked /bin/sh")
+	}
+	soname := needed[0]
+	lib := "/usr/lib/compat/" + soname
+	binary, err := os.ReadFile("/bin/sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	write := func(path string, data []byte) {
+		t.Helper()
+		target := filepath.Join(root, path)
+		if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(target, data, 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(lib, []byte("fixture"))
+	write("/bin/tool", binary)
+	makeVDB(t, vdb, map[string]map[string]string{"cat": {"consumer-1": "obj /bin/tool abc 1\n"}})
+	if got, err := RebuildNeeded(root, vdb); err != nil || len(got) != 0 {
+		t.Fatalf("unregistered candidates caused rebuild: %v, %v", got, err)
+	}
+	registry := "/var/lib/portage/preserved_libs_registry"
+	write(registry, []byte(fmt.Sprintf(`{"dev-libs/example:0":["dev-libs/example-1","7",[%q]]}`, lib)))
+	reasons, err := RebuildReasons(root, vdb)
+	if err != nil || len(reasons) != 1 || reasons[0].Package != "cat/consumer-1" || reasons[0].Needed != soname || reasons[0].PreservedOwner != "dev-libs/example-1" {
+		t.Fatalf("registered consumer: %+v %v", reasons, err)
+	}
+	write(registry, []byte("{"))
+	if _, err := RebuildNeeded(root, vdb); err == nil {
+		t.Fatal("malformed registry silently accepted")
+	}
+}

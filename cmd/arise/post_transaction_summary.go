@@ -46,7 +46,7 @@ func printSavedPackageMessagesSummary(w io.Writer, root string, cfg *portage.Con
 }
 
 func printPreservedLibrarySummary(w io.Writer, root, vdbRoot string) {
-	libs, err := preserved.ScanPreservedLibs(root)
+	libs, err := preserved.RegisteredLibraries(root)
 	if err != nil {
 		fmt.Fprintf(w, " * warning: could not inspect preserved libraries: %v\n", err)
 		return
@@ -54,7 +54,7 @@ func printPreservedLibrarySummary(w io.Writer, root, vdbRoot string) {
 	if len(libs) == 0 {
 		return
 	}
-	reasons, reasonErr := preserved.RebuildReasons(root, vdbRoot)
+	reasons, reasonErr := preserved.RebuildReasonsFor(root, vdbRoot, libs)
 	consumers := make(map[string][]string)
 	if reasonErr == nil {
 		for _, reason := range reasons {
