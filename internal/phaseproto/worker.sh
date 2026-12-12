@@ -815,22 +815,26 @@ ___arise_change_attributes() {
 dosym() { ___arise_dosym "$@" || ___arise_helper_failure; }
 ___arise_dosym() {
 	[[ ${ED-} ]] || { printf 'dosym requires ED\n'; return 1; }
-	local relative= target destination image_destination
+	local relative= target destination image_destination image_root parent
 	if [[ ${1-} == -r ]]; then
 		[[ ${EAPI-0} != [0-7] ]] || { printf 'dosym -r requires EAPI 8 or newer\n'; return 1; }
 		relative=1
 		shift
 	fi
 	[[ $# == 2 ]] || { printf 'dosym requires target and destination\n'; return 1; }
-	target=$1 destination=$2
-	[[ $target && $destination == /* ]] || { printf 'dosym requires target and absolute destination\n'; return 1; }
+	# Both destination forms are rooted at ED, independent of the ebuild cwd.
+	target=$1 destination=/${2#/}
+	[[ $target && $destination != */ ]] || { printf 'dosym requires a target and destination basename\n'; return 1; }
 	if [[ $relative ]]; then
 		[[ $target == /* ]] || { printf 'dosym -r requires an absolute target\n'; return 1; }
 		target=$(realpath -ms --relative-to="${destination%/*}/" -- "$target") || return
 	fi
 	image_destination=$(___arise_image_path "$destination") || return
+	image_root=$(realpath -m -- "$ED") || return
+	parent=$(realpath -m -- "${image_destination%/*}") || return
+	[[ $parent == "$image_root" || $parent == "$image_root"/* ]] || { printf 'dosym destination escapes image\n'; return 1; }
 	___arise_install_dir "${image_destination%/*}" || return
-	ln -snf -- "$target" "$image_destination"
+	ln -snfT -- "$target" "$image_destination"
 }
 dohard() { die "dohard is banned for EAPI ${EAPI-unknown}"; }
 fowners() { ___arise_fowners "$@" || ___arise_helper_failure; }
@@ -1049,10 +1053,39 @@ default() {
   declare -F "$implementation" >/dev/null || { printf 'default phase unavailable: %s\n' "${EBUILD_PHASE-}"; return 1; }
   "$implementation" "$@"
 }
+# Follow only names changed by this compression pass. Resolve link text
+# lexically in the target namespace, never against the build host.
+___arise_compress_links() {
+	local relative target key path changed=1
+	local -A targets=() keys=()
+	for relative in "${links[@]}"; do
+		IFS= read -r -d '' target < <(readlink -z -- "${ED%/}$relative") || return
+		key=$target
+		[[ $key == /* ]] || key=${relative%/*}/$key
+		IFS= read -r -d '' key < <(realpath -zms -- "$key") || return
+		targets[$relative]=$target
+		keys[$relative]=$key
+	done
+	# Resolve chains in any traversal order. Cycles never match.
+	while (( changed )); do
+		changed=0
+		for relative in "${!targets[@]}"; do
+			key=${keys[$relative]}
+			[[ ${compressed[$key]-} && ! ${compressed[$relative]-} ]] || continue
+			path=${ED%/}$relative
+			ln -sT -- "${targets[$relative]}$suffix" "$path$suffix" || return
+			rm -- "$path" || return
+			compressed[$relative]=1
+			changed=1
+		done
+	done
+	return 0
+}
 ___arise_finalize_install_image() {
   [[ ${ED-} ]] || return 0
   local relative path queued skip excluded file_kind compressor=${PORTAGE_COMPRESS:-gzip} suffix
-  local -a compress_flags=()
+  local -a compress_flags=() links=()
+  local -A compressed=()
 	# Portage regenerates the canonical GNU Info directory index on the live
 	# system. It must never escape the build image or become package-owned.
 	if [[ -d ${ED%/}/usr/share/info ]]; then
@@ -1070,14 +1103,24 @@ ___arise_finalize_install_image() {
       done
       (( excluded )) && continue
 		[[ $path == *.gz || $path == *.bz2 || $path == *.xz || $path == *.zst ]] && continue
+		if [[ -L $path ]]; then
+			links+=("$relative")
+			continue
+		fi
+		if [[ -e $path$suffix || -L $path$suffix ]]; then
+			printf 'docompress destination already exists: %s\n' "$relative$suffix" >&2
+			return 1
+		fi
 		case $compressor in
 		  gzip) gzip -9nf "${compress_flags[@]}" -- "$path" || return ;;
 		  bzip2) bzip2 -9f "${compress_flags[@]}" -- "$path" || return ;;
 		  xz) xz -9f "${compress_flags[@]}" -- "$path" || return ;;
 		  zstd) zstd -q -19 -f --rm "${compress_flags[@]}" -- "$path" || return ;;
 		esac
-    done < <(find "$path" -type f -size +128c -print0)
+		[[ -e $path$suffix && ! -e $path ]] && compressed[$relative]=1
+    done < <(find "$path" \( -type l -o -type f -size +128c \) -print0)
   done
+  ___arise_compress_links || return
   if [[ ${___ARISE_STRIP-0} == 1 ]]; then
     for queued in "${___ARISE_DOSTRIP[@]}"; do
       path=$(___arise_image_path "$queued") || return

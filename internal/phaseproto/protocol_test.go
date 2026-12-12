@@ -143,6 +143,8 @@ src_install() {
   doins payload/program changes
   fperms +x /opt/example/program
   dosym ../../opt/example/program /usr/bin/example
+  dosym browser-stable.1 usr/share/man/man1/browser.1
+  dosym -r /usr/bin/example opt/bin/example
   dosym -r /usr/lib/python-exec/python-exec2 /usr/bin/meson-format-array
   exeinto /usr/lib/python-exec/python3.14
   newexe - gpep517 <<-EOF
@@ -179,6 +181,14 @@ src_install() {
 	target, err := os.Readlink(filepath.Join(image, "usr", "bin", "example"))
 	if err != nil || target != "../../opt/example/program" {
 		t.Fatalf("installed symlink = %q, error=%v", target, err)
+	}
+	for path, want := range map[string]string{
+		"usr/share/man/man1/browser.1": "browser-stable.1",
+		"opt/bin/example":              "../../usr/bin/example",
+	} {
+		if link, err := os.Readlink(filepath.Join(image, path)); err != nil || link != want {
+			t.Errorf("dosym %s = %q, want %q, error %v", path, link, want, err)
+		}
 	}
 	pythonWrapper, err := os.Readlink(filepath.Join(image, "usr", "bin", "meson-format-array"))
 	if err != nil || pythonWrapper != "../lib/python-exec/python-exec2" {
@@ -397,11 +407,16 @@ func TestBashWorkerInstallHelperFailureCannotBeMaskedByLaterCommand(t *testing.T
 
 func TestBashWorkerInstallHelpersRejectImageEscape(t *testing.T) {
 	for name, command := range map[string]string{
-		"directory":   "dodir /safe/../../../escaped",
-		"permissions": "fperms 0644 /safe/../../../escaped",
-		"symlink":     "dosym target /safe/../../../escaped",
-		"hardlink":    "dohard /safe/source /safe/escaped",
-		"documents":   "docinto ../../escaped",
+		"directory":          "dodir /safe/../../../escaped",
+		"permissions":        "fperms 0644 /safe/../../../escaped",
+		"symlink":            "dosym target /safe/../../../escaped",
+		"symlink-parent":     `ln -s .. "$ED/link" && dosym target link/escaped`,
+		"relative-symlink":   "dosym target safe/../../escaped",
+		"empty-destination":  `dosym target ""`,
+		"missing-basename":   "dosym target /safe/",
+		"existing-directory": "dodir /safe && dosym target /safe",
+		"hardlink":           "dohard /safe/source /safe/escaped",
+		"documents":          "docinto ../../escaped",
 	} {
 		t.Run(name, func(t *testing.T) {
 			directory := t.TempDir()
@@ -504,6 +519,35 @@ func TestBashWorkerEAPI8PrunesOnlyUnclaimedEmptyImageDirectories(t *testing.T) {
 	}
 }
 
+func TestBashWorkerCompressionPreservesExistingDestinations(t *testing.T) {
+	for _, name := range []string{"probe", "alias"} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			image := filepath.Join(dir, "image")
+			ebuild := filepath.Join(dir, "pkg-1.ebuild")
+			body := `EAPI=8
+src_install() {
+  dodir /usr/share/man/man1
+  local man=$ED/usr/share/man/man1
+  printf '%0256d' 0 > "$man/probe.1"
+  dosym probe.1 usr/share/man/man1/alias.1
+  printf existing > "$man/` + name + `.1.gz"
+}`
+			if err := os.WriteFile(ebuild, []byte(body), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			request := Request{Protocol: Version, ID: "compression-collision", Command: "run_phase", Phase: "src_install", EAPI: "8", Ebuild: ebuild, WorkDir: dir, SourceDir: dir, ImageDir: image}
+			if _, err := runWorkerCommand(exec.CommandContext(context.Background(), "bash", "--noprofile", "--norc", "-c", bashWorker), request); err == nil {
+				t.Fatal("expected compression collision to fail installation")
+			}
+			data, err := os.ReadFile(filepath.Join(image, "usr/share/man/man1", name+".1.gz"))
+			if err != nil || string(data) != "existing" {
+				t.Fatalf("compressed destination changed: %q, %v", data, err)
+			}
+		})
+	}
+}
+
 func TestBashWorkerTranslationAndCompressionHelpers(t *testing.T) {
 	directory := t.TempDir()
 	source, image := filepath.Join(directory, "source"), filepath.Join(directory, "image")
@@ -524,6 +568,11 @@ src_install() {
   docinto html
   newdoc html/index.html index.html
   doman probe.1
+  dosym probe.1 usr/share/man/man1/alias.1
+  dosym ../man1/alias.1 usr/share/man/man1/chain.1
+  dosym /usr/share/man/man1/probe.1 usr/share/man/man1/absolute.1
+  dosym missing.1 usr/share/man/man1/dangling.1
+  dosym /usr/share/info/manual.info usr/share/man/man1/info.1
   doinfo manual.info
   domo fr.mo
   docompress -x /usr/share/info
@@ -534,6 +583,21 @@ src_install() {
 	request := Request{Protocol: Version, ID: "translation-compression", Command: "run_phase", Phase: "src_install", EAPI: "8", Ebuild: ebuild, WorkDir: source, SourceDir: source, ImageDir: image, Package: PackageIdentity{Category: "app-misc", PN: "pkg", PV: "1", PR: "r0", P: "pkg-1", PVR: "1", PF: "pkg-1", Slot: "0", Repository: "test"}}
 	if events, err := runWorkerCommand(exec.CommandContext(context.Background(), "bash", "--noprofile", "--norc", "-c", bashWorker), request); err != nil {
 		t.Fatalf("translation/compression helpers: %v; events=%#v", err, events)
+	}
+	for name, want := range map[string]string{
+		"alias.1.gz":    "probe.1.gz",
+		"chain.1.gz":    "../man1/alias.1.gz",
+		"absolute.1.gz": "/usr/share/man/man1/probe.1.gz",
+		"dangling.1":    "missing.1",
+		"info.1":        "/usr/share/info/manual.info",
+	} {
+		got, err := os.Readlink(filepath.Join(image, "usr/share/man/man1", name))
+		if err != nil || got != want {
+			t.Fatalf("%s points to %q, want %q: %v", name, got, want, err)
+		}
+	}
+	if _, err := os.Lstat(filepath.Join(image, "usr/share/man/man1/alias.1")); !os.IsNotExist(err) {
+		t.Fatalf("old man page alias still present: %v", err)
 	}
 	for _, relative := range []string{"usr/share/doc/pkg-1/guide.txt.gz", "usr/share/man/man1/probe.1.gz"} {
 		file, err := os.Open(filepath.Join(image, relative))

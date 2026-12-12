@@ -298,6 +298,7 @@ src_install() {
   fi
   docompress -x /usr/share/info
   dosym ../../opt/probe/bin/tool /usr/bin/probe-link
+  dosym probe-link usr/bin/relative-destination
   fperms 0550 /opt/probe/bin/renamed
   fperms -R u+w /
   fowners -Rc "$(id -u):$(id -g)" /opt/probe
