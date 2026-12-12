@@ -2,6 +2,7 @@ package recoveryset
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"os"
 	"path/filepath"
@@ -154,6 +155,97 @@ func TestRestorePreservesLocalConfigAcrossRetries(t *testing.T) {
 		}
 		if b, err := os.ReadFile(pending[0]); err != nil || string(b) != "app-misc/demo" {
 			t.Fatalf("missing archived version: %q %v", b, err)
+		}
+	}
+}
+
+func TestRestoreDoesNotPromoteLocalEditsToPackageDefaults(t *testing.T) {
+	base := t.TempDir()
+	root := filepath.Join(base, "root")
+	vdb := createInstalledFixture(t, root, root, "app-misc", "demo", "1", "etc/demo.conf")
+	local := filepath.Join(root, "etc/demo.conf")
+	contents := filepath.Join(vdb, "CONTENTS")
+	original := "dir /etc\nobj /etc/demo.conf d41d8cd98f00b204e9800998ecf8427e 1700000000\n"
+	if err := os.WriteFile(contents, []byte(original), 0644); err != nil {
+		t.Fatal(err)
+	}
+	p := validRequest(base, root, []Package{{VDBEntryPath: vdb}})
+	capture := func(id, text string) string {
+		t.Helper()
+		if err := os.WriteFile(local, []byte(text), 0644); err != nil {
+			t.Fatal(err)
+		}
+		p.SetID = id
+		set, err := Publish(t.Context(), p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return set
+	}
+	factory := capture("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "")
+	edited := capture("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "local edit")
+	r := RestoreRequest{SetPath: edited, RootDir: root, VDBDir: filepath.Join(root, "vdb"), JournalDir: filepath.Join(base, "journals"), CurrentConfiguration: p.ConfigurationFingerprint, CurrentRepository: p.RepositoryFingerprint}
+	if err := Restore(t.Context(), r); err != nil {
+		t.Fatal(err)
+	}
+	if b, err := os.ReadFile(contents); err != nil || string(b) != original {
+		t.Errorf("lost original package digest: %q %v", b, err)
+	}
+	r.SetPath = factory
+	if err := Restore(t.Context(), r); err != nil {
+		t.Fatal(err)
+	}
+	if b, err := os.ReadFile(local); err != nil || string(b) != "local edit" {
+		t.Fatalf("second restore overwrote local edits: %q %v", b, err)
+	}
+	if b, err := os.ReadFile(filepath.Join(root, "etc/._cfg0000_demo.conf")); err != nil || len(b) != 0 {
+		t.Fatalf("missing pending factory default: %q %v", b, err)
+	}
+}
+
+func TestRestorePreservesCapturedVDBBytes(t *testing.T) {
+	base := t.TempDir()
+	root := filepath.Join(base, "root")
+	vdb := createInstalledFixture(t, root, root, "app-misc", "demo", "1", "usr/lib/demo.o")
+	// A 32-bit i386 relocatable object with no dynamic section.
+	object := make([]byte, 52)
+	copy(object, "\x7fELF\x01\x01\x01")
+	object[16], object[18], object[20], object[40] = 1, 3, 1, 52
+	if err := os.WriteFile(filepath.Join(root, "usr/lib/demo.o"), object, 0644); err != nil {
+		t.Fatal(err)
+	}
+	// bzip2 -1 of "export ARCH=amd64\n". Recompression changes the bytes.
+	env, err := base64.StdEncoding.DecodeString("QlpoMTFBWSZTWYbS93YAAAXfgAAQQAAFAihAEAAmAtRAIAAxTTIxMTEKNDQ9I02iRhuKAB5u/MEyLuSKcKEhDaXu7A==")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{
+		"NEEDED":          "/usr/lib/demo.o \n",
+		"NEEDED.ELF.2":    "386;/usr/lib/demo.o;;;;x86_32\n",
+		"environment.bz2": string(env),
+		"COUNTER":         "5219",
+		"DEBUGBUILD":      "",
+		"SLOT":            "0\n",
+	}
+	for name, data := range want {
+		if err := os.WriteFile(filepath.Join(vdb, name), []byte(data), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p := validRequest(base, root, []Package{{VDBEntryPath: vdb}})
+	set, err := Publish(t.Context(), p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dest := filepath.Join(base, "restore")
+	r := RestoreRequest{SetPath: set, RootDir: dest, VDBDir: filepath.Join(dest, "vdb"), JournalDir: filepath.Join(base, "journals"), CurrentConfiguration: p.ConfigurationFingerprint, CurrentRepository: p.RepositoryFingerprint}
+	if err := Restore(t.Context(), r); err != nil {
+		t.Fatal(err)
+	}
+	for name, data := range want {
+		got, err := os.ReadFile(filepath.Join(r.VDBDir, "app-misc/demo-1", name))
+		if err != nil || string(got) != data {
+			t.Errorf("restored %s = %q, want %q, error %v", name, got, data, err)
 		}
 	}
 }

@@ -19,6 +19,7 @@ type CaptureRequest struct {
 	RootDir      string
 	PackageDir   string
 	Provenance   CaptureProvenance
+	Zstd         bool // Recovery sets use native compression even on a damaged root.
 }
 
 type CaptureProvenance struct {

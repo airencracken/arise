@@ -1,6 +1,7 @@
 package recoveryset
 
 import (
+	"bytes"
 	"compress/bzip2"
 	"context"
 	"crypto/sha256"
@@ -151,7 +152,7 @@ func Restore(ctx context.Context, request RestoreRequest) error {
 			if err := binpkg.Extract(ctx, artifactPath, image); err != nil {
 				return fmt.Errorf("recovery set: extract %s: %w", artifact.CPV, err)
 			}
-			metadata, environment, err := restoreVDBMetadata(recoveryManifest)
+			metadata, original, err := restoreVDBMetadata(recoveryManifest)
 			if err != nil {
 				return err
 			}
@@ -163,19 +164,21 @@ func Restore(ctx context.Context, request RestoreRequest) error {
 				Version: recoveryManifest.Package.Version, JournalDir: request.JournalDir,
 				AllowLiveRoot: request.AllowLiveRoot,
 				ConfigProtect: request.ConfigProtect, ConfigProtectMask: request.ConfigProtectMask,
-				RestoreUnmodifiedConfig: true,
-				VDBLockHeld:             true,
-				VDBMetadata:             metadata, Environment: environment,
+				RestoreVDB:  true,
+				VDBLockHeld: true,
+				VDBMetadata: metadata,
 			}
 			cfg.ReplacedVDBPath, err = restoreReplacement(request.VDBDir, recoveryManifest.Package.Category,
-				recoveryManifest.Package.Package, metadata["SLOT"], targetVDB)
+				recoveryManifest.Package.Package, strings.TrimSpace(metadata["SLOT"]), targetVDB)
 			if err != nil {
 				return err
 			}
 			// An uninstalled package needs the new-install collision checks.
 			// Only an actual predecessor can supply replacement ownership.
 			cfg.AllowLiveReplacement = cfg.ReplacedVDBPath != ""
-			cfg.BeforeCommit = func() error { return restoreMissingRecords(request.RootDir, targetVDB, recoveryManifest) }
+			cfg.BeforeCommit = func() error {
+				return restoreContents(request.RootDir, targetVDB, original, recoveryManifest.MissingOwnership())
+			}
 			if err := mergePackage(ctx, image, cfg); err != nil {
 				return fmt.Errorf("recovery set: restore %s: %w", artifact.CPV, err)
 			}
@@ -246,7 +249,7 @@ func restoreReplacement(vdbDir, category, packageName, slot, target string) (str
 
 func restoreVDBMetadata(manifest *binpkg.RecoveryManifest) (map[string]string, []byte, error) {
 	metadata := make(map[string]string)
-	var environment []byte
+	var original []byte
 	for _, item := range manifest.SourceVDB {
 		if item.Type != "file" {
 			continue
@@ -256,27 +259,29 @@ func restoreVDBMetadata(manifest *binpkg.RecoveryManifest) (map[string]string, [
 			return nil, nil, fmt.Errorf("recovery set: decode VDB file %s: %w", item.Path, err)
 		}
 		switch item.Path {
-		case "CONTENTS", ".environment":
+		case "CONTENTS":
+			original = content
+			continue
+		case ".environment":
 			continue
 		case "environment.bz2":
-			reader := bzip2.NewReader(strings.NewReader(string(content)))
-			environment, err = io.ReadAll(reader)
+			reader := bzip2.NewReader(bytes.NewReader(content))
+			_, err = io.Copy(io.Discard, reader)
 			if err != nil {
 				return nil, nil, fmt.Errorf("recovery set: decompress saved environment: %w", err)
 			}
-			continue
 		}
 		if filepath.Base(item.Path) != item.Path || strings.ContainsAny(item.Path, `/\`+"\x00") {
 			return nil, nil, fmt.Errorf("recovery set: nested VDB file %q cannot be restored transactionally", item.Path)
 		}
-		metadata[item.Path] = strings.TrimSuffix(string(content), "\n")
+		metadata[item.Path] = string(content)
 	}
 	for _, required := range []string{"CATEGORY", "PF", "SLOT", "EAPI"} {
-		if metadata[required] == "" {
+		if strings.TrimSpace(metadata[required]) == "" {
 			return nil, nil, fmt.Errorf("recovery set: saved VDB omits required %s", required)
 		}
 	}
-	return metadata, environment, nil
+	return metadata, original, nil
 }
 
 func restoreApprovalSHA256(plan RestorePlan) (string, error) {
@@ -301,33 +306,42 @@ func restoreApprovalSHA256(plan RestorePlan) (string, error) {
 	return hex.EncodeToString(sum[:]), nil
 }
 
-// The extracted image cannot describe files already missing at capture.
-// Keep their original ownership evidence in the journaled CONTENTS write,
-// but never claim a file that has appeared since capture.
-func restoreMissingRecords(root, target string, manifest *binpkg.RecoveryManifest) error {
-	absent := manifest.MissingOwnership()
-	if len(absent) == 0 {
-		return nil
+// The merge decides which paths we own. For matching paths retain the
+// package's original digest, even when the captured file was locally edited.
+// Otherwise a later restore could mistake the edit for a package default.
+func restoreContents(root, target string, original []byte, absent map[string]string) error {
+	path := filepath.Join(target, "CONTENTS")
+	merged, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	lines := strings.Split(strings.TrimSuffix(string(merged), "\n"), "\n")
+	byPath := make(map[string]int, len(lines))
+	for i, line := range lines {
+		if entry, ok := contents.ParseLine(line); ok {
+			byPath[entry.Path] = i
+		}
 	}
 	tree, err := os.OpenRoot(root)
 	if err != nil {
 		return err
 	}
 	defer tree.Close()
-	var extra strings.Builder
-	for _, item := range manifest.SourceVDB {
-		if item.Path != "CONTENTS" {
+	var out strings.Builder
+	for line := range strings.SplitSeq(string(original), "\n") {
+		entry, ok := contents.ParseLine(line)
+		if !ok {
 			continue
 		}
-		raw, err := base64.StdEncoding.DecodeString(item.ContentBase64)
-		if err != nil {
-			return err
-		}
-		for line := range strings.SplitSeq(string(raw), "\n") {
-			entry, ok := contents.ParseLine(line)
-			if !ok {
+		if i, exists := byPath[entry.Path]; exists {
+			current, _ := contents.ParseLine(lines[i])
+			if current.Type != entry.Type || current.LinkTarget != entry.LinkTarget || (entry.Type == "obj" && !contents.ValidDigest(entry.MD5)) {
 				continue
 			}
+			lines[i] = ""
+			delete(byPath, entry.Path)
+		} else {
+			// Keep evidence for missing files only while they remain absent.
 			rel := strings.TrimPrefix(entry.Path, "/")
 			if absent[rel] != entry.Type || !filepath.IsLocal(rel) || filepath.Clean(rel) != rel {
 				continue
@@ -337,21 +351,17 @@ func restoreMissingRecords(root, target string, manifest *binpkg.RecoveryManifes
 			} else if !os.IsNotExist(err) {
 				return err
 			}
-			extra.WriteString(line)
-			extra.WriteByte('\n')
 			delete(absent, rel)
 		}
+		out.WriteString(line)
+		out.WriteByte('\n')
 	}
-	if extra.Len() == 0 {
-		return nil
+	// Keep actual destinations of protected updates and consumed ._cfg files.
+	for _, line := range lines {
+		if line != "" {
+			out.WriteString(line)
+			out.WriteByte('\n')
+		}
 	}
-	f, err := os.OpenFile(filepath.Join(target, "CONTENTS"), os.O_WRONLY|os.O_APPEND, 0)
-	if err != nil {
-		return err
-	}
-	if _, err := f.WriteString(extra.String()); err != nil {
-		_ = f.Close()
-		return err
-	}
-	return f.Close()
+	return os.WriteFile(path, []byte(out.String()), 0644)
 }

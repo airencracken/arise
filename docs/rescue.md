@@ -638,6 +638,18 @@ printf 'int main(void) { return 0; }\n' > check.c
 
 ## Verify a recovery set
 
+Development builds use built-in zstd for the payloads of automatic
+recovery sets. Older bzip2 sets remain readable. The XPAK filename
+can still end in `.tbz2`. Inspect the set through Arise. Capturing
+original files requires read access even when recipe preflight passes.
+Allow space for another set on resume if the plan changes.
+
+Restoring a set preserves the original package checksum for an edited
+file. A later restore can still recognize that edit. If a protected file
+differs from both the backup and the installed default, look for a
+pending update with `arise dispatch-conf`. Review it before accepting
+the recovered version.
+
 Inspect a set with `arise recover inspect-set PATH`. Resolve ambiguous
 installed slots before applying a restore. A source update can fingerprint
 selected packages and eclasses while standalone inspection fingerprints

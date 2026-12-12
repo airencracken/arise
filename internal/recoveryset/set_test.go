@@ -416,3 +416,36 @@ func createInstalledFixture(t *testing.T, base, root, category, packageName, ver
 	}
 	return vdb
 }
+
+func TestRecoveryCaptureWithoutExternalCompressor(t *testing.T) {
+	base := t.TempDir()
+	root := filepath.Join(base, "root")
+	vdb := createInstalledFixture(t, base, root, "cat", "pkg", "1", "usr/bin/pkg")
+	original, err := os.ReadFile(filepath.Join(root, "usr/bin/pkg"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", t.TempDir())
+	req := validRequest(base, root, []Package{{VDBEntryPath: vdb}})
+	path, err := Publish(t.Context(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := Read(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	archive := filepath.Join(path, m.Artifacts[0].Path)
+	data, err := os.ReadFile(archive)
+	if err != nil || !strings.HasPrefix(string(data), "\x28\xb5\x2f\xfd") {
+		t.Fatalf("expected zstd payload: %v", err)
+	}
+	dest := t.TempDir()
+	if err := binpkg.Extract(t.Context(), archive, dest); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(filepath.Join(dest, "usr/bin/pkg"))
+	if err != nil || string(got) != string(original) {
+		t.Fatalf("recovered payload %q: %v", got, err)
+	}
+}

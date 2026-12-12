@@ -49,7 +49,7 @@ type MergeConfig struct {
 	AfterCommit              func() error // Portage-compatible lifecycle; failure never rolls back the committed package
 	ConfigProtect            []string
 	ConfigProtectMask        []string
-	RestoreUnmodifiedConfig  bool // recovery can roll back a verified package default
+	RestoreVDB               bool // recovery preserves saved metadata and can replace verified defaults
 	PreserveLibs             bool
 	Environment              []byte // normalized package environment snapshot
 	OnStage                  func(stage string)
@@ -552,7 +552,7 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 			if err != nil {
 				return fmt.Errorf("merge: could not read symlink %s: %w", srcPath, err)
 			}
-			if cfg.VDBMetadata["EAPI"] != "9" && filepath.IsAbs(linkTarget) {
+			if strings.TrimSpace(cfg.VDBMetadata["EAPI"]) != "9" && filepath.IsAbs(linkTarget) {
 				cleanImage := filepath.Clean(destDir)
 				cleanTarget := filepath.Clean(linkTarget)
 				if relative, relErr := filepath.Rel(cleanImage, cleanTarget); relErr == nil && relative != "." && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
@@ -733,13 +733,15 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 	for name, value := range cfg.VDBMetadata {
 		metadata[name] = value
 	}
-	needed, neededELF2, err := nativeNeededMetadata(destDir)
-	if err != nil {
-		return fmt.Errorf("merge: generate native ELF dependency metadata: %w", err)
-	}
-	if needed != "" {
-		metadata["NEEDED"] = needed
-		metadata["NEEDED.ELF.2"] = neededELF2
+	if !cfg.RestoreVDB {
+		needed, neededELF2, err := nativeNeededMetadata(destDir)
+		if err != nil {
+			return fmt.Errorf("merge: generate native ELF dependency metadata: %w", err)
+		}
+		if needed != "" {
+			metadata["NEEDED"] = needed
+			metadata["NEEDED.ELF.2"] = neededELF2
+		}
 	}
 	if _, exists := metadata["BUILD_TIME"]; !exists {
 		metadata["BUILD_TIME"] = strconv.FormatInt(mergeTime, 10)
@@ -767,7 +769,7 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 			}
 		}
 		value := metadata[name]
-		if !strings.HasSuffix(value, "\n") {
+		if _, saved := cfg.VDBMetadata[name]; (!cfg.RestoreVDB || !saved) && !strings.HasSuffix(value, "\n") {
 			value += "\n"
 		}
 		if err := os.WriteFile(path, []byte(value), 0o644); err != nil {
@@ -897,7 +899,7 @@ func protectedPath(relative string, protect, mask []string) bool {
 // During recovery only, the installed package's recorded digest distinguishes
 // an unchanged default from a configuration edited after the backup.
 func (old *replacementPayload) unmodifiedConfig(cfg MergeConfig, target string) bool {
-	if !cfg.RestoreUnmodifiedConfig || old == nil {
+	if !cfg.RestoreVDB || old == nil {
 		return false
 	}
 	recorded := contentsPathForRoot(cfg.RootDir, target)

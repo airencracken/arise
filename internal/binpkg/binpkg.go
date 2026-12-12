@@ -26,6 +26,7 @@ import (
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/contents"
 	"github.com/airencracken/arise/internal/portage"
+	"github.com/klauspost/compress/zstd"
 	"golang.org/x/crypto/blake2b"
 )
 
@@ -842,8 +843,17 @@ func CreateRecoveryArtifact(ctx context.Context, request CaptureRequest) (string
 		}
 	}()
 
-	bzWriter := newBzip2Writer(tmpF)
-	tw := tar.NewWriter(bzWriter)
+	var compressor io.WriteCloser
+	if request.Zstd {
+		compressor, err = zstd.NewWriter(tmpF, zstd.WithEncoderConcurrency(1), zstd.WithEncoderLevel(zstd.SpeedDefault))
+		if err != nil {
+			tmpF.Close()
+			return "", fmt.Errorf("binpkg: initialize recovery compression: %w", err)
+		}
+	} else {
+		compressor = newBzip2Writer(tmpF)
+	}
+	tw := tar.NewWriter(compressor)
 	type inodeKey struct {
 		dev uint64
 		ino uint64
@@ -852,39 +862,39 @@ func CreateRecoveryArtifact(ctx context.Context, request CaptureRequest) (string
 
 	for _, entry := range entries {
 		if err := ctx.Err(); err != nil {
-			cleanup(tw, bzWriter, tmpF)
+			cleanup(tw, compressor, tmpF)
 			return "", fmt.Errorf("binpkg: package capture cancelled: %w", err)
 		}
 		archivePath, srcPath, err := installedContentPath(rootDir, entry.Path)
 		if err != nil {
-			cleanup(tw, bzWriter, tmpF)
+			cleanup(tw, compressor, tmpF)
 			return "", fmt.Errorf("binpkg: invalid installed path %q: %w", entry.Path, err)
 		}
 		if payloadEvidence[archivePath].Type == "absent" {
 			if err := verifyAbsentCapturePath(rootDir, entry.Path); err != nil {
-				cleanup(tw, bzWriter, tmpF)
+				cleanup(tw, compressor, tmpF)
 				return "", err
 			}
 			continue
 		}
 		fi, err := os.Lstat(srcPath)
 		if err != nil {
-			cleanup(tw, bzWriter, tmpF)
+			cleanup(tw, compressor, tmpF)
 			return "", fmt.Errorf("binpkg: cannot capture installed path %s: %w", entry.Path, err)
 		}
 		if err := rejectSymlinkParents(rootDir, srcPath); err != nil {
-			cleanup(tw, bzWriter, tmpF)
+			cleanup(tw, compressor, tmpF)
 			return "", fmt.Errorf("binpkg: cannot capture installed path %s: %w", entry.Path, err)
 		}
 		switch entry.Type {
 		case "dir":
 			if !fi.IsDir() {
-				cleanup(tw, bzWriter, tmpF)
+				cleanup(tw, compressor, tmpF)
 				return "", fmt.Errorf("binpkg: installed path %s changed type: CONTENTS records a directory, found %s", entry.Path, fi.Mode().Type())
 			}
 			hdr, err := tar.FileInfoHeader(fi, "")
 			if err != nil {
-				cleanup(tw, bzWriter, tmpF)
+				cleanup(tw, compressor, tmpF)
 				return "", fmt.Errorf("binpkg: cannot describe directory %s: %w", entry.Path, err)
 			}
 			hdr.Name = archivePath
@@ -892,21 +902,21 @@ func CreateRecoveryArtifact(ctx context.Context, request CaptureRequest) (string
 			// outside the identity of an otherwise unchanged recovery object.
 			hdr.AccessTime, hdr.ChangeTime = time.Time{}, time.Time{}
 			if err := addFilesystemMetadata(hdr, srcPath, false); err != nil {
-				cleanup(tw, bzWriter, tmpF)
+				cleanup(tw, compressor, tmpF)
 				return "", fmt.Errorf("binpkg: capture directory metadata for %s: %w", entry.Path, err)
 			}
 			if err := tw.WriteHeader(hdr); err != nil {
-				cleanup(tw, bzWriter, tmpF)
+				cleanup(tw, compressor, tmpF)
 				return "", fmt.Errorf("binpkg: failed to write directory entry for %s in package: %w", entry.Path, err)
 			}
 		case "obj":
 			if !fi.Mode().IsRegular() {
-				cleanup(tw, bzWriter, tmpF)
+				cleanup(tw, compressor, tmpF)
 				return "", fmt.Errorf("binpkg: installed path %s changed type: CONTENTS records a regular file, found %s", entry.Path, fi.Mode().Type())
 			}
 			hdr, err := tar.FileInfoHeader(fi, "")
 			if err != nil {
-				cleanup(tw, bzWriter, tmpF)
+				cleanup(tw, compressor, tmpF)
 				return "", fmt.Errorf("binpkg: cannot describe file %s: %w", entry.Path, err)
 			}
 			hdr.Name = archivePath
@@ -922,11 +932,11 @@ func CreateRecoveryArtifact(ctx context.Context, request CaptureRequest) (string
 				}
 			}
 			if err := addFilesystemMetadata(hdr, srcPath, false); err != nil {
-				cleanup(tw, bzWriter, tmpF)
+				cleanup(tw, compressor, tmpF)
 				return "", fmt.Errorf("binpkg: capture file metadata for %s: %w", entry.Path, err)
 			}
 			if err := tw.WriteHeader(hdr); err != nil {
-				cleanup(tw, bzWriter, tmpF)
+				cleanup(tw, compressor, tmpF)
 				return "", fmt.Errorf("binpkg: failed to write file entry for %s in package: %w", entry.Path, err)
 			}
 			if hdr.Typeflag == tar.TypeLink {
@@ -934,65 +944,65 @@ func CreateRecoveryArtifact(ctx context.Context, request CaptureRequest) (string
 			}
 			srcF, err := os.Open(srcPath)
 			if err != nil {
-				cleanup(tw, bzWriter, tmpF)
+				cleanup(tw, compressor, tmpF)
 				return "", fmt.Errorf("binpkg: cannot open file %s to include in package: %w", srcPath, err)
 			}
 			hash := sha256.New()
 			if _, err := io.Copy(io.MultiWriter(tw, hash), srcF); err != nil {
 				srcF.Close()
-				cleanup(tw, bzWriter, tmpF)
+				cleanup(tw, compressor, tmpF)
 				return "", fmt.Errorf("binpkg: failed copying file %s into package: %w", srcPath, err)
 			}
 			if err := srcF.Close(); err != nil {
-				cleanup(tw, bzWriter, tmpF)
+				cleanup(tw, compressor, tmpF)
 				return "", fmt.Errorf("binpkg: failed closing file %s after packaging: %w", srcPath, err)
 			}
 			captured := hex.EncodeToString(hash.Sum(nil))
 			if captured != payloadEvidence[archivePath].SHA256 {
-				cleanup(tw, bzWriter, tmpF)
+				cleanup(tw, compressor, tmpF)
 				return "", fmt.Errorf("binpkg: installed file %s changed while it was being captured: %w", entry.Path, ErrCaptureChanged)
 			}
 		case "sym":
 			if fi.Mode()&os.ModeSymlink == 0 {
-				cleanup(tw, bzWriter, tmpF)
+				cleanup(tw, compressor, tmpF)
 				return "", fmt.Errorf("binpkg: installed path %s changed type: CONTENTS records a symlink, found %s", entry.Path, fi.Mode().Type())
 			}
 			link, err := os.Readlink(srcPath)
 			if err != nil {
-				cleanup(tw, bzWriter, tmpF)
+				cleanup(tw, compressor, tmpF)
 				return "", fmt.Errorf("binpkg: cannot read symlink target at %s: %w", srcPath, err)
 			}
 			if link != entry.Target {
-				cleanup(tw, bzWriter, tmpF)
+				cleanup(tw, compressor, tmpF)
 				return "", fmt.Errorf("binpkg: installed symlink %s changed target: CONTENTS records %q, found %q", entry.Path, entry.Target, link)
 			}
 			hdr, err := tar.FileInfoHeader(fi, link)
 			if err != nil {
-				cleanup(tw, bzWriter, tmpF)
+				cleanup(tw, compressor, tmpF)
 				return "", fmt.Errorf("binpkg: cannot describe symlink %s: %w", entry.Path, err)
 			}
 			hdr.Name = archivePath
 			hdr.AccessTime, hdr.ChangeTime = time.Time{}, time.Time{}
 			if err := addFilesystemMetadata(hdr, srcPath, true); err != nil {
-				cleanup(tw, bzWriter, tmpF)
+				cleanup(tw, compressor, tmpF)
 				return "", fmt.Errorf("binpkg: capture symlink metadata for %s: %w", entry.Path, err)
 			}
 			if err := tw.WriteHeader(hdr); err != nil {
-				cleanup(tw, bzWriter, tmpF)
+				cleanup(tw, compressor, tmpF)
 				return "", fmt.Errorf("binpkg: could not write symlink header to package: %w", err)
 			}
 		default:
-			cleanup(tw, bzWriter, tmpF)
+			cleanup(tw, compressor, tmpF)
 			return "", fmt.Errorf("binpkg: unsupported CONTENTS entry type %q for %s", entry.Type, entry.Path)
 		}
 	}
 
 	if err := tw.Close(); err != nil {
-		bzWriter.Close()
+		compressor.Close()
 		tmpF.Close()
 		return "", fmt.Errorf("binpkg: could not finalize the package archive: %w", err)
 	}
-	if err := bzWriter.Close(); err != nil {
+	if err := compressor.Close(); err != nil {
 		tmpF.Close()
 		return "", fmt.Errorf("binpkg: could not finalize the compressed package: %w", err)
 	}

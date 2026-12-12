@@ -117,6 +117,7 @@ func Publish(ctx context.Context, request Request) (string, error) {
 			RootDir:      request.RootDir,
 			PackageDir:   filepath.Join(staging, "artifacts"),
 			Provenance:   objectProvenance,
+			Zstd:         true,
 		})
 		if err != nil {
 			return "", &CaptureError{VDBEntryPath: pkg.VDBEntryPath, Directory: request.Directory, Err: err}

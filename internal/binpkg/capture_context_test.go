@@ -132,6 +132,27 @@ func TestCreateRecoveryArtifactRoundTripsOperationProvenance(t *testing.T) {
 	if manifest.Capture != request.Provenance {
 		t.Fatalf("capture provenance = %+v, want %+v", manifest.Capture, request.Provenance)
 	}
+	legacy, err := os.ReadFile(path)
+	if err != nil || !strings.HasPrefix(string(legacy), "BZh") {
+		t.Fatalf("legacy capture lost bzip2 format: %v", err)
+	}
+	request.Zstd = true
+	request.PackageDir = filepath.Join(base, "zstd")
+	compressed, err := CreateRecoveryArtifact(t.Context(), request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := ReadRecoveryManifest(compressed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantDigest, err := manifest.SHA256()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if digest, err := got.SHA256(); err != nil || digest != wantDigest {
+		t.Fatalf("compression changed recovery evidence: %q, want %q, error %v", digest, wantDigest, err)
+	}
 }
 
 func TestCaptureProvenanceSchemaValidation(t *testing.T) {
