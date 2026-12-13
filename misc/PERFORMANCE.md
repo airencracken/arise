@@ -74,7 +74,7 @@ The default suite searches for Firefox, Qt, Rust, Python, lib and a
 deliberate miss. It compares full category/package keys, including
 duplicates. Portage's `%@` prefix selects regular expression search
 across the full key without fuzzy matching. Package sets are excluded.
-Packages known only to the VDB can produce real differences. A search
+The default search includes keys known only to the installed database. A search
 miss also currently returns different exit codes.
 
 For planning, the generator selects up to two distinct packages per
@@ -107,6 +107,7 @@ jq --arg cache ./private.eix '
   .name += "-eix" | .runs = 11 | .warmups = 2 |
   .cases |= map(select(.normalize == "search-package-keys") |
     .arise.args[-1] as $q |
+    .arise.args |= ["--search-repo-only"] + . |
     .reference = {tool:"eix", path:"eix", version_args:["--version"],
       args:["--cache-file",$cache,"--only-names","--category-name",$q]} |
     if $q == "arise-no-such-package-87654321" then .normalize = "search-miss" else . end)

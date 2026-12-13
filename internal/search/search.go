@@ -21,21 +21,22 @@ import (
 )
 
 type SearchResult struct {
-	Category    string
-	Package     string
-	Version     string
-	Slot        string
-	Subslot     string
-	Description string
-	Homepage    string
-	Keywords    string
-	IUSE        string
-	License     string
-	Maintainers []string
-	Orphaned    bool
-	Installed   bool
-	Stable      bool
-	Testing     bool
+	InstalledOnly bool `json:",omitempty"`
+	Category      string
+	Package       string
+	Version       string
+	Slot          string
+	Subslot       string
+	Description   string
+	Homepage      string
+	Keywords      string
+	IUSE          string
+	License       string
+	Maintainers   []string
+	Orphaned      bool
+	Installed     bool
+	Stable        bool
+	Testing       bool
 
 	AllVersions        []string           `json:",omitempty"`
 	IsMasked           bool               `json:",omitempty"`
@@ -85,27 +86,28 @@ const (
 )
 
 type SearchConfig struct {
-	Query       string
-	Regex       bool
-	Category    string
-	Name        string
-	Description bool
-	Slot        string
-	Use         string
-	Keywords    string
-	License     string
-	Maintainer  string
-	Orphaned    bool
-	Installed   bool
-	Stable      bool
-	Testing     bool
-	Exact       bool
-	Limit       int
-	Sort        SortField
-	Compact     bool
-	Versions    bool
-	VDBPath     string
-	RepoPath    string
+	IncludeInstalledOnly bool
+	Query                string
+	Regex                bool
+	Category             string
+	Name                 string
+	Description          bool
+	Slot                 string
+	Use                  string
+	Keywords             string
+	License              string
+	Maintainer           string
+	Orphaned             bool
+	Installed            bool
+	Stable               bool
+	Testing              bool
+	Exact                bool
+	Limit                int
+	Sort                 SortField
+	Compact              bool
+	Versions             bool
+	VDBPath              string
+	RepoPath             string
 
 	Format    string
 	Print     []string
@@ -241,12 +243,17 @@ func Search(db *badger.DB, cfg SearchConfig) ([]SearchResult, error) {
 		if err != nil {
 			return nil, err
 		}
-		if len(candidates) == 0 {
+		if len(candidates) == 0 && !cfg.IncludeInstalledOnly {
 			return []SearchResult{}, nil
 		}
 	}
 	var installed map[string][]InstalledVersion
-	if !(cfg.OnlyNames || cfg.CountOnly) || cfg.Installed || cfg.JSON {
+	var missing map[string][]installedRecord
+	if cfg.IncludeInstalledOnly {
+		installed, missing = installedIndex(vdbPath, candidates, func(cp string) bool {
+			return !byName || nameMatches(cp, cfg, queryLower, queryGlob, rx.queryRx)
+		})
+	} else if !(cfg.OnlyNames || cfg.CountOnly) || cfg.Installed || cfg.JSON {
 		installed = loadInstalledIndex(vdbPath, candidates)
 	}
 
@@ -260,8 +267,12 @@ func Search(db *badger.DB, cfg SearchConfig) ([]SearchResult, error) {
 	}
 	includeDeps := cfg.JSON || !(cfg.OnlyNames || cfg.CountOnly || cfg.Brief)
 	preferred := make(map[string]*metadata.PackageMetadata, len(candidates))
+	fromVDB := false
 	collect := func(m *metadata.PackageMetadata) error {
 		cp := m.Key()
+		if !fromVDB {
+			delete(missing, cp)
+		}
 		if !byName && versionFilter != nil && !versionFilter(m) {
 			return nil
 		}
@@ -272,6 +283,11 @@ func Search(db *badger.DB, cfg SearchConfig) ([]SearchResult, error) {
 			return nil
 		}
 		res := toSearchResult(m, installed[cp])
+		if fromVDB {
+			res.InstalledOnly = true
+			res.IsMasked = false
+			res.BestVersion = ""
+		}
 
 		if cfg.Orphaned && !m.MaintainerNeeded {
 			return nil
@@ -343,6 +359,11 @@ func Search(db *badger.DB, cfg SearchConfig) ([]SearchResult, error) {
 		return nil, err
 	}
 
+	fromVDB = true
+	if err := collectInstalledOnly(missing, versionFilter, collect); err != nil {
+		return nil, err
+	}
+
 	if cfg.World && ws != nil {
 		results = filterByWorldSet(results, ws)
 	}
@@ -391,22 +412,7 @@ func matchingNames(db *badger.DB, cfg SearchConfig, lower string, glob bool, rx 
 	// can acquire new keys independently, so always scan those directly.
 	var names []string
 	visit := func(cp string) error {
-		category, pkg, ok := strings.Cut(cp, "/")
-		if !ok {
-			return nil
-		}
-		var match bool
-		switch {
-		case rx != nil:
-			match = regexNameMatch(rx, category, pkg)
-		case glob:
-			match = matchPackageGlob(lower, strings.ToLower(category), strings.ToLower(pkg))
-		case cfg.Exact:
-			match = strings.EqualFold(category, cfg.Query) || strings.EqualFold(pkg, cfg.Query) || strings.EqualFold(cp, cfg.Query)
-		default:
-			match = strings.Contains(strings.ToLower(cp), lower)
-		}
-		if match {
+		if nameMatches(cp, cfg, lower, glob, rx) {
 			names = append(names, cp)
 		}
 		return nil
@@ -735,6 +741,10 @@ func expandAllVersions(results []SearchResult, cfg SearchConfig, installed map[s
 
 	var expanded []SearchResult
 	for _, r := range results {
+		if r.InstalledOnly {
+			expanded = append(expanded, r)
+			continue
+		}
 		repoRoot := r.RepoPath
 		if repoRoot == "" {
 			repoRoot = cfg.RepoPath
@@ -975,86 +985,7 @@ func loadInstalledVersions(vdbPath, category, pkg string) []InstalledVersion {
 }
 
 func loadInstalledIndex(vdbPath string, candidates []string) map[string][]InstalledVersion {
-	wanted := make(map[string]bool, len(candidates))
-	categoriesWanted := make(map[string]bool)
-	for _, cp := range candidates {
-		category, _, _ := strings.Cut(cp, "/")
-		categoriesWanted[category] = true
-		wanted[cp] = true
-	}
-	installed := make(map[string][]InstalledVersion)
-	categories, err := os.ReadDir(vdbPath)
-	if err != nil {
-		return installed
-	}
-
-	for _, category := range categories {
-		if !category.IsDir() || candidates != nil && !categoriesWanted[category.Name()] {
-			continue
-		}
-		categoryPath := filepath.Join(vdbPath, category.Name())
-		entries, err := os.ReadDir(categoryPath)
-		if err != nil {
-			continue
-		}
-		for _, entry := range entries {
-			if !entry.IsDir() {
-				continue
-			}
-
-			cpv, err := atom.Parse(category.Name() + "/" + entry.Name())
-			if err == nil && cpv.Version != nil {
-				key := cpv.CP()
-				if candidates != nil && !wanted[key] {
-					continue
-				}
-				if version, ok := readInstalledVersion(filepath.Join(categoryPath, entry.Name()), cpv.Version.Raw); ok {
-					installed[key] = append(installed[key], version)
-				}
-				continue
-			}
-
-			// Retain support for the older category/package/package-version
-			// layout used by fixtures and some external VDB producers.
-			if candidates != nil && !wanted[category.Name()+"/"+entry.Name()] {
-				continue
-			}
-			legacyDir := filepath.Join(categoryPath, entry.Name())
-			legacyVersions, err := os.ReadDir(legacyDir)
-			if err != nil {
-				continue
-			}
-			foundLegacyVersion := false
-			for _, legacyVersion := range legacyVersions {
-				if !legacyVersion.IsDir() {
-					continue
-				}
-				cpv, err := atom.Parse(category.Name() + "/" + legacyVersion.Name())
-				if err != nil || cpv.Version == nil || cpv.Package != entry.Name() {
-					continue
-				}
-				key := cpv.CP()
-				if candidates != nil && !wanted[key] {
-					continue
-				}
-				if version, ok := readInstalledVersion(filepath.Join(legacyDir, legacyVersion.Name()), cpv.Version.Raw); ok {
-					installed[key] = append(installed[key], version)
-					foundLegacyVersion = true
-				}
-			}
-			if !foundLegacyVersion {
-				installed[category.Name()+"/"+entry.Name()] = []InstalledVersion{{}}
-			}
-		}
-	}
-
-	for key := range installed {
-		versions := installed[key]
-		sort.Slice(versions, func(i, j int) bool {
-			return compareVersionStrings(versions[i].Version, versions[j].Version) < 0
-		})
-		installed[key] = versions
-	}
+	installed, _ := installedIndex(vdbPath, candidates, nil)
 	return installed
 }
 

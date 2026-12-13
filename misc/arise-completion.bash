@@ -195,7 +195,7 @@ _arise_flags() {
         --search-format --search-has-use --search-has-version --search-installed
         --search-json --search-keywords --search-license --search-masked
         --search-maintainer --search-orphaned
-        --search-name --search-not --search-only-names --search-overflow
+        --search-name --search-not --search-only-names --search-overflow --search-repo-only
         --search-print --search-required-by --search-slot --search-sort
         --search-stable --search-system --search-testing --search-use
         --search-versions --search-world --skipfirst --tree

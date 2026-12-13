@@ -183,6 +183,9 @@ func TestSearchUpgradeMarkerUsesHostPolicy(t *testing.T) {
 }
 
 func TestSearchPackageKeyFormatUsesNameIndex(t *testing.T) {
+	oldVDB := *vdbDir
+	t.Cleanup(func() { *vdbDir = oldVDB })
+	*vdbDir = t.TempDir()
 	db := t.TempDir()
 	if err := nameindex.Write(nameindex.Path(db), []string{"dev-python/demo", "app-dev/demo", "virtual/demo", "misc/other"}); err != nil {
 		t.Fatal(err)
@@ -218,5 +221,37 @@ func TestSearchPackageKeyFormatUsesNameIndex(t *testing.T) {
 	*searchFormat += ":<slot>"
 	if canUseNameIndex("demo") {
 		t.Fatal("used name index for slot format")
+	}
+}
+
+func TestSearchInstalledOutsideIndex(t *testing.T) {
+	db, vdb := t.TempDir(), t.TempDir()
+	if err := nameindex.Write(nameindex.Path(db), []string{"dev-lang/python", "virtual/python-tools"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, cpv := range []string{"dev-lang/python-3", "virtual/python-2", "virtual/python-3", "virtual/.merging-python-1", "virtual/python"} {
+		if err := os.MkdirAll(filepath.Join(vdb, cpv), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	oldFormat, oldVDB, oldExact := *searchFormat, *vdbDir, *searchExact
+	t.Cleanup(func() { *searchFormat, *vdbDir, *searchExact = oldFormat, oldVDB, oldExact })
+	*searchFormat, *vdbDir, *searchExact = "<category>/<name>", vdb, true
+	got, status := captureInfoOutput(t, func() int { return runSearch([]string{"PYTHON"}, db) })
+	if status != 0 || got != "dev-lang/python\nvirtual/python\n" {
+		t.Fatalf("exact output %q status %d", got, status)
+	}
+	*searchExact = false
+	got, status = captureInfoOutput(t, func() int { return runSearch([]string{"python"}, db) })
+	if status != 0 || got != "dev-lang/python\nvirtual/python\nvirtual/python-tools\n" {
+		t.Fatalf("output %q status %d", got, status)
+	}
+
+	oldRepoOnly := *searchRepoOnly
+	t.Cleanup(func() { *searchRepoOnly = oldRepoOnly })
+	*searchRepoOnly = true
+	got, status = captureInfoOutput(t, func() int { return runSearch([]string{"python"}, db) })
+	if status != 0 || got != "dev-lang/python\nvirtual/python-tools\n" {
+		t.Fatalf("repo-only: %q %d", got, status)
 	}
 }

@@ -1478,3 +1478,55 @@ func TestNotFilterUsesSameNameAndRegexRulesAsQuery(t *testing.T) {
 		}
 	}
 }
+
+func TestSearchInstalledOnlyMetadata(t *testing.T) {
+	db := seedTestDB(t)
+	root := t.TempDir()
+	for _, name := range []string{"virtual/python-9", "virtual/python-10", "dev-lang/python-3.10", "misc/legacy/legacy-1", "misc/empty"} {
+		dir := filepath.Join(root, name)
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			t.Fatal(err)
+		}
+		for k, v := range map[string]string{"SLOT": "3/4", "DESCRIPTION": "Retired interpreter", "repository": "old", "IUSE": "ssl", "RDEPEND": "dev-lang/python"} {
+			if err := os.WriteFile(filepath.Join(dir, k), []byte(v+"\n"), 0644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	run := func(cfg SearchConfig) []SearchResult {
+		t.Helper()
+		cfg.VDBPath, cfg.IncludeInstalledOnly = root, true
+		got, err := Search(db, cfg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	for _, cfg := range []SearchConfig{
+		{Query: "virtual/python", Exact: true, JSON: true},
+		{Query: "^virtual/pyt", Regex: true, Installed: true},
+		{Query: "virtual/py*", HasUse: "ssl", Versions: true, RepoPath: t.TempDir()},
+		{Query: "Retired", Description: true, Category: "virtual"},
+		{Query: "python", Exact: true, Category: "virtual", Slot: "3"},
+	} {
+		got := run(cfg)
+		if len(got) != 1 {
+			t.Fatalf("%+v: %+v", cfg, got)
+		}
+		r := got[0]
+		if !r.InstalledOnly || !r.Installed || r.Version != "10" || r.BestVersion != "" || len(r.InstalledVersions) != 2 || r.Subslot != "4" || r.Repository != "old" || r.Description != "Retired interpreter" || r.IsMasked || r.Stable || r.Testing {
+			t.Fatalf("unexpected installed-only result %+v", r)
+		}
+	}
+	if got := run(SearchConfig{Query: "python", Exact: true, Installed: true}); len(got) != 2 || got[0].InstalledOnly || got[0].Version != "3.12.0" {
+		t.Fatalf("index precedence: %+v", got)
+	}
+	if got := run(SearchConfig{Query: "misc"}); len(got) != 1 || got[0].Package != "legacy" {
+		t.Fatalf("legacy layout: %+v", got)
+	}
+	for _, cfg := range []SearchConfig{{Query: "virtual/python", Stable: true}, {Query: "virtual/python", HasVersion: "1"}, {Query: "Retired", Description: true, Category: "dev-lang"}, {Query: "dev-lang/python", Slot: "3$", Regex: true}} {
+		if got := run(cfg); len(got) != 0 {
+			t.Fatalf("%+v admitted %+v", cfg, got)
+		}
+	}
+}

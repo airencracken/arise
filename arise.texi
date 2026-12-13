@@ -678,6 +678,9 @@ Filter by LICENSE.
 Search in descriptions.
 @item --installed
 Only show installed packages.
+@item --repo-only
+Limit results to the repository index. By default search also shows
+installed packages for which the index has no available version.
 @item --exact
 Exact match instead of substring.
 @item --regex

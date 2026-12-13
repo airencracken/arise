@@ -12,7 +12,6 @@ import (
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/color"
 	"github.com/airencracken/arise/internal/ingest"
-	"github.com/airencracken/arise/internal/nameindex"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/search"
 	"github.com/airencracken/gentooling"
@@ -24,7 +23,7 @@ func runSearch(args []string, dbPath string) int {
 		query = args[0]
 	}
 	if canUseNameIndex(query) {
-		if names, err := nameindex.Search(nameindex.Path(dbPath), query, *searchExact); err == nil {
+		if names, err := search.IndexedNames(dbPath, *vdbDir, query, *searchExact, *searchRepoOnly); err == nil {
 			if *searchCountOnly {
 				fmt.Println(len(names))
 				return searchExitCode(len(names))
@@ -52,23 +51,24 @@ func runSearch(args []string, dbPath string) int {
 	}
 
 	cfg := search.SearchConfig{
-		Query:       query,
-		Regex:       *searchRegex,
-		Category:    *searchCategory,
-		Name:        *searchName,
-		Description: *searchDesc,
-		Slot:        *searchSlot,
-		Use:         *searchUse,
-		Keywords:    *searchKeywords,
-		License:     *searchLicense,
-		Maintainer:  *searchMaintainer,
-		Orphaned:    *searchOrphaned,
-		Installed:   *searchInstalled,
-		Stable:      *searchStable,
-		Testing:     *searchTesting,
-		Exact:       *searchExact,
-		Sort:        parseSortField(*searchSort),
-		Compact:     *searchCompact,
+		IncludeInstalledOnly: !*searchRepoOnly,
+		Query:                query,
+		Regex:                *searchRegex,
+		Category:             *searchCategory,
+		Name:                 *searchName,
+		Description:          *searchDesc,
+		Slot:                 *searchSlot,
+		Use:                  *searchUse,
+		Keywords:             *searchKeywords,
+		License:              *searchLicense,
+		Maintainer:           *searchMaintainer,
+		Orphaned:             *searchOrphaned,
+		Installed:            *searchInstalled,
+		Stable:               *searchStable,
+		Testing:              *searchTesting,
+		Exact:                *searchExact,
+		Sort:                 parseSortField(*searchSort),
+		Compact:              *searchCompact,
 
 		Versions:  *searchVersions,
 		Format:    *searchFormat,
@@ -191,7 +191,9 @@ func runSearch(args []string, dbPath string) int {
 			overlays[r.OverlayIndex] = r
 		}
 		fmt.Println()
-		if len(r.VersionInfo) > 0 {
+		if r.InstalledOnly {
+			fmt.Printf("     %s  none in the repository index\n", color.Green("Available versions:"))
+		} else if len(r.VersionInfo) > 0 {
 			fmt.Printf("     %s ", color.Green("Available versions:"))
 			lastSlot := ""
 			for _, v := range r.VersionInfo {

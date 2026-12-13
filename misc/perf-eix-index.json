@@ -24,7 +24,7 @@
       },
       "arise_validate": {
         "path": "./arise",
-        "args": ["--search-only-names", "--db", "/tmp/arise-index-bench", "search"]
+        "args": ["--search-repo-only", "--search-only-names", "--db", "/tmp/arise-index-bench", "search"]
       },
       "reference_validate": {
         "path": "eix",

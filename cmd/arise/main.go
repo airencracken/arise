@@ -133,6 +133,7 @@ var (
 
 	searchNameOnly   = flag.Bool("name-only", false, "--name-only, search only package/category names")
 	searchDesc       = flag.Bool("desc", false, "--desc, search descriptions")
+	searchRepoOnly   = flag.Bool("search-repo-only", false, "exclude installed packages absent from the index")
 	searchInstalled  = flag.Bool("search-installed", false, "--installed, only show installed packages")
 	searchExact      = flag.Bool("exact", false, "--exact, exact match instead of substring")
 	searchRegex      = flag.Bool("regex", false, "--regex, use regex patterns")

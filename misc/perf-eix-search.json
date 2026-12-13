@@ -9,7 +9,7 @@
       "arise": {
         "tool": "arise",
         "path": "./arise",
-        "args": ["--search-only-names", "--db", "/tmp/arise-perf-data", "--repo", "/var/db/repos/gentoo", "search", "firefox"],
+        "args": ["--search-repo-only", "--search-only-names", "--db", "/tmp/arise-perf-data", "--repo", "/var/db/repos/gentoo", "search", "firefox"],
         "version_args": ["--version"],
         "cache_paths": ["/tmp/arise-perf-data"]
       },
@@ -27,7 +27,7 @@
       "arise": {
         "tool": "arise",
         "path": "./arise",
-        "args": ["--search-only-names", "--exact", "--db", "/tmp/arise-perf-data", "search", "firefox"],
+        "args": ["--search-repo-only", "--search-only-names", "--exact", "--db", "/tmp/arise-perf-data", "search", "firefox"],
         "version_args": ["--version"],
         "cache_paths": ["/tmp/arise-perf-data"]
       },
@@ -45,7 +45,7 @@
       "arise": {
         "tool": "arise",
         "path": "./arise",
-        "args": ["--search-only-names", "--db", "/tmp/arise-perf-data", "search", "python"],
+        "args": ["--search-repo-only", "--search-only-names", "--db", "/tmp/arise-perf-data", "search", "python"],
         "version_args": ["--version"],
         "cache_paths": ["/tmp/arise-perf-data"]
       },
@@ -63,7 +63,7 @@
       "arise": {
         "tool": "arise",
         "path": "./arise",
-        "args": ["--search-only-names", "--db", "/tmp/arise-perf-data", "search", "zzz_arise_no_match"],
+        "args": ["--search-repo-only", "--search-only-names", "--db", "/tmp/arise-perf-data", "search", "zzz_arise_no_match"],
         "version_args": ["--version"],
         "cache_paths": ["/tmp/arise-perf-data"]
       },
