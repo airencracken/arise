@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"compress/bzip2"
 	"io"
 	"os"
@@ -9,55 +10,79 @@ import (
 	"strings"
 
 	"github.com/airencracken/arise/internal/atom"
+	"github.com/airencracken/arise/internal/phaseproto"
 	"github.com/airencracken/arise/internal/portage"
 )
 
-// The Gentoo sources hook delegates to an informational warning about
-// locally modified files. Certify both the wrapper and the implementation.
-// Run it through the normal installed lifecycle, including for old Arise
-// variable-only snapshots which must source the eclass again.
-func kernelRemovalWarning(dir, stored, phase string) bool {
-	if phase != "pkg_postrm" || !kernelWarningWrapper(stored) {
+// Keep the installed lifecycle responsible for running the hook. Check
+// both the stored ebuild and the implementation in the saved environment.
+func knownGentooRemoval(dir, stored, phase string) bool {
+	if phase != "pkg_postrm" || removalHookCount(stored, phase) != 1 {
 		return false
 	}
 	a, err := atom.Parse(filepath.Base(filepath.Dir(dir)) + "/" + filepath.Base(dir))
-	if err != nil || a.Version == nil || a.CP() != "sys-kernel/gentoo-sources" {
+	if err != nil || a.Version == nil || (a.CP() != "sys-kernel/gentoo-sources" && a.CP() != "dev-lang/rust-bin") {
 		return false
 	}
 	repo, err := os.ReadFile(filepath.Join(dir, "repository"))
 	if err != nil || strings.TrimSpace(string(repo)) != "gentoo" {
 		return false
 	}
-	return installedKernelWarning(dir)
+	env, framed, ok := removalSnapshot(dir)
+	if !ok {
+		return false
+	}
+	if a.CP() == "dev-lang/rust-bin" {
+		return framed && rustCleanupOnly(stored, env)
+	}
+	if !kernelWarningWrapper(stored) {
+		return false
+	}
+	if strings.Contains(env, "pkg_postrm") {
+		return strings.Count(env, "pkg_postrm") == 3 && strings.Contains(env, "\npkg_postrm () \n{ \n    kernel-2_pkg_postrm\n}\n") && warningOnlyKernelHook(env)
+	}
+	return !framed && legacyKernelWarning()
+}
+
+func rustCleanupOnly(stored, env string) bool {
+	return strings.Contains(stored, "\nEAPI=8\n") &&
+		strings.HasSuffix(strings.TrimSpace(stored), "\npkg_postrm() {\n\teselect rust cleanup\n}") &&
+		strings.Count(env, "pkg_postrm") == 1 &&
+		strings.Contains(env, "\npkg_postrm () \n{ \n    eselect rust cleanup\n}\n") &&
+		!strings.Contains(env, "\neselect ()") && !strings.Contains(env, "\nfunction eselect")
 }
 
 func kernelWarningWrapper(stored string) bool {
-	return removalHookCount(stored, "pkg_postrm") == 1 &&
-		strings.Contains(stored, "\nEAPI=\"8\"\nETYPE=\"sources\"\n") &&
-		strings.Contains(stored, "\ninherit kernel-2\n") &&
+	return (strings.Contains(stored, "\nEAPI=\"8\"\nETYPE=\"sources\"\n") ||
+		strings.Contains(stored, "\nEAPI=\"8\"\n\nETYPE=\"sources\"\n")) &&
+		(strings.Contains(stored, "\ninherit kernel-2\n") || strings.Contains(stored, "\ninherit check-reqs kernel-2\n")) &&
 		strings.HasSuffix(strings.TrimSpace(stored), "\npkg_postrm() {\n\tkernel-2_pkg_postrm\n}") &&
 		strings.Count(stored, "kernel-2_pkg_postrm") == 1
 }
 
-func installedKernelWarning(dir string) bool {
+// Phase names in V3 headers and DEFINED_PHASES are metadata, not extra
+// function definitions. Only discount complete, literal declaration lines.
+var removalMetadata = regexp.MustCompile(`(?m)^(# ARISE_LIFECYCLE_PHASES [a-z_ ]+|declare -- DEFINED_PHASES="[a-z_ ]+")$`)
+
+func removalSnapshot(dir string) (string, bool, bool) {
 	f, err := os.Open(filepath.Join(dir, "environment.bz2"))
 	if err != nil {
-		return false
+		return "", false, false
 	}
 	defer f.Close()
 	const limit = 16 << 20
 	data, err := io.ReadAll(io.LimitReader(bzip2.NewReader(f), limit+1))
-	if err != nil || len(data) > limit {
-		return false
+	if err != nil || len(data) > limit || bytes.Contains(data, []byte("pkg_prerm")) {
+		return "", false, false
 	}
-	env := string(data)
-	if strings.Contains(env, "pkg_prerm") {
-		return false
+	_, phases, err := phaseproto.ParseSavedEnvironmentHeader(data)
+	if err != nil || (phases != nil && !phases["pkg_postrm"]) {
+		return "", false, false
 	}
-	if strings.Contains(env, "pkg_postrm") {
-		return strings.Count(env, "pkg_postrm") == 3 && strings.Contains(env, "\npkg_postrm () \n{ \n    kernel-2_pkg_postrm\n}") && warningOnlyKernelHook(env)
+	if phases != nil {
+		return removalMetadata.ReplaceAllString(string(data), ""), true, true
 	}
-	return legacyKernelWarning()
+	return string(data), false, true
 }
 
 func legacyKernelWarning() bool {

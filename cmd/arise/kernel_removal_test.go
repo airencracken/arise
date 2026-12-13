@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
@@ -80,5 +81,67 @@ func TestKernelRemovalOnlyAllowsInformationalDelegate(t *testing.T) {
 	write(filepath.Join(dir, "repository"), "unrelated\n")
 	if validateUninstallVDB(dir) == nil {
 		t.Fatal("approved different repository")
+	}
+}
+
+func TestSavedGentooRemovalHooks(t *testing.T) {
+	for _, tc := range []struct{ cpv, preamble, hook, body string }{
+		{"sys-kernel/gentoo-sources-7.3.8", "# test\nEAPI=\"8\"\n\nETYPE=\"sources\"\ninherit check-reqs kernel-2\n", "kernel-2_pkg_postrm", "kernel-2_pkg_postrm () \n{ \n    [[ ${ETYPE} == headers ]] && return 0;\n    [[ -e ${EROOT}/usr/src/linux-${KV_FULL} ]] || return 0;\n    ewarn \"Locally modified files remain.\"\n}\n"},
+		{"dev-lang/rust-bin-1.99.1", "# test\nEAPI=8\n", "eselect rust cleanup", ""},
+	} {
+		t.Run(tc.cpv, func(t *testing.T) {
+			dir := filepath.Join(t.TempDir(), tc.cpv)
+			if err := os.MkdirAll(dir, 0755); err != nil {
+				t.Fatal(err)
+			}
+			write := func(file, text string) {
+				t.Helper()
+				if err := os.WriteFile(filepath.Join(dir, file), []byte(text), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			snapshot := func(text string) {
+				t.Helper()
+				var buf bytes.Buffer
+				w, err := bzip2.NewWriter(&buf, nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, err = w.Write([]byte(text)); err != nil {
+					t.Fatal(err)
+				}
+				if err = w.Close(); err != nil {
+					t.Fatal(err)
+				}
+				write("environment.bz2", buf.String())
+			}
+			write("CONTENTS", "")
+			write("repository", "gentoo\n")
+			file := filepath.Base(dir) + ".ebuild"
+			stored := tc.preamble + "pkg_postrm() {\n\t" + tc.hook + "\n}\n"
+			write(file, stored)
+			header := "# ARISE_PHASE_STATE_V3\n# ARISE_LIFECYCLE_PHASES pkg_postinst pkg_postrm\n"
+			saved := header + header + "declare -- DEFINED_PHASES=\"src_install pkg_postinst pkg_postrm\"\n" + tc.body + "pkg_postrm () \n{ \n    " + tc.hook + "\n}\n"
+			snapshot(saved)
+			if err := validateUninstallVDB(dir); err != nil {
+				t.Fatal(err)
+			}
+			for _, bad := range []string{saved + saved, saved + "pkg_prerm () { true; }\n", strings.ReplaceAll(saved, tc.hook, tc.hook+"; unexpected"), strings.Replace(saved, "pkg_postinst pkg_postrm", "pkg_postinst", 1)} {
+				snapshot(bad)
+				if validateUninstallVDB(dir) == nil {
+					t.Fatal("accepted an altered lifecycle")
+				}
+			}
+			snapshot(saved)
+			write(file, strings.Replace(stored, tc.hook, tc.hook+"; unexpected", 1))
+			if validateUninstallVDB(dir) == nil {
+				t.Fatal("accepted custom wrapper")
+			}
+			write(file, stored)
+			write("repository", "other")
+			if validateUninstallVDB(dir) == nil {
+				t.Fatal("accepted unrelated repository")
+			}
+		})
 	}
 }
