@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/airencracken/arise/internal/diagnostic"
+	"github.com/airencracken/arise/internal/phaseproto"
 	"github.com/airencracken/arise/internal/portage"
 )
 
@@ -72,5 +73,39 @@ func TestPreflightSpaceAdviceUsesOnlyRecognizedBuildFilesystemFailures(t *testin
 	got := preflightSpaceAdvice([]string{"There is NOT at least 2 GiB disk space at \"" + tmp + "\""}, tmp, "/work")
 	if !strings.Contains(got, "2048 MiB") || !strings.Contains(got, "/work") || !strings.Contains(got, "--work-dir") || strings.Contains(got, "MiB available") {
 		t.Errorf("unavailable filesystem: %s", got)
+	}
+}
+
+func TestCompilerKillDiagnosticSurvivesNoisyParallelBuild(t *testing.T) {
+	for _, cause := range []string{
+		"x86_64-pc-linux-gnu-g++: fatal error: Killed signal terminated program cc1plus",
+		"clang++: error: unable to execute command: Killed",
+	} {
+		events := []phaseproto.Event{{Kind: "elog", Class: "ERROR", Message: "Keep the failing source file"}}
+		for i := 0; i < 30; i++ {
+			events = append(events, phaseproto.Event{Kind: "log", Message: fmt.Sprintf("[%d/4039] g++ -I/build/failed-attempt -I%s -c source.cpp", i, strings.Repeat("x", 1500))})
+		}
+		events = append(events, phaseproto.Event{Kind: "log", Message: cause}, phaseproto.Event{Kind: "log", Message: "ninja: build stopped: subcommand failed."})
+		failure := phaseExecutionError("llvm-core/llvm-23.1.6", "src_compile", events, "build.log", errors.New("exit 1"))
+		msg := failure.UserDiagnostic()
+		details := strings.Join(msg.Details, "\n")
+		steps := strings.Join(msg.NextSteps, " ")
+		if strings.Count(details, cause) != 1 {
+			t.Fatalf("lost or repeated kill report for %s", cause)
+		}
+		if !strings.Contains(msg.Summary, "killed") || !strings.Contains(msg.Summary, "llvm-core/llvm") ||
+			!strings.Contains(details, "Keep the failing source file") || len(details) > 1000 ||
+			!strings.Contains(steps, "kernel log") || !strings.Contains(steps, "MAKEOPTS") || msg.LogFile != "build.log" {
+			t.Fatalf("unexpected compiler diagnostic: %s, %.180s, %s", msg.Summary, details, steps)
+		}
+	}
+}
+
+func TestCompilerKillDiagnosticAvoidsUnrelatedFailures(t *testing.T) {
+	for _, line := range []string{"Killed", "make: *** Error 137", "cc1plus: error: variable 'Killed' is unused", "clang: error: unable to execute command: no such file"} {
+		err := &PhaseError{Phase: "src_compile", Package: "app-misc/test-1", Output: []string{line}}
+		if msg := err.UserDiagnostic(); strings.Contains(msg.Summary, "killed") || strings.Contains(strings.Join(msg.NextSteps, " "), "MAKEOPTS") {
+			t.Fatalf("unexpected memory advice for %q: %+v", line, msg)
+		}
 	}
 }

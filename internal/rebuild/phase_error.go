@@ -18,13 +18,26 @@ func phaseExecutionError(pkg, phase string, events []phaseproto.Event, logFile s
 	// eerror is explicit package-author guidance. Retain it even when the
 	// compiler output fills the excerpt or the guidance contains no keyword.
 	explicit := make(map[string]bool)
+	killed := ""
 	for _, event := range events {
+		if phase == "src_compile" && event.Kind == "log" && compilerKilled(event.Message) {
+			killed = event.Message
+		}
 		if event.Kind == "elog" && event.Class == "ERROR" && strings.TrimSpace(event.Message) != "" {
 			explicit[event.Message] = true
 			failure.Output = append(failure.Output, event.Message)
 		}
 	}
+	// A parallel build can exhaust the excerpt before the actual failure.
+	// Keep eerror guidance and the kill report ahead of verbose build commands.
+	if killed != "" && !explicit[killed] {
+		explicit[killed] = true
+		failure.Output = append(failure.Output, killed)
+	}
 	for _, line := range phaseFailureDiagnostics(events, 20) {
+		if killed != "" && logFile != "" && len(line) > 512 && strings.Contains(line, " -c ") {
+			continue
+		}
 		if !explicit[line] {
 			failure.Output = append(failure.Output, line)
 		}
@@ -109,9 +122,22 @@ func (e *PhaseError) UserDiagnostic() diagnostic.Message {
 		message.NextSteps = []string{"Free space or quota in the build storage shown in the error, then rerun the original command."}
 		return message
 	}
+	if e.Phase == "src_compile" && compilerKilled(output) {
+		message.Summary = "A compiler process was killed while building " + e.Package + "."
+		message.NextSteps = []string{
+			"Check the kernel log for an out-of-memory kill or a memory limit.",
+			"If memory ran out, reduce parallel builds with --jobs and compiler jobs with MAKEOPTS, or provide more memory or swap.",
+		}
+		return message
+	}
 	if e.Phase == "src_configure" && strings.Contains(output, "C compiler cannot create executables") {
 		message.Summary = "The C compiler could not link a test program while configuring " + e.Package + "."
 		message.NextSteps = []string{"Read config.log in the build directory shown in the output; it contains the compiler command and linker error."}
 	}
 	return message
+}
+
+func compilerKilled(line string) bool {
+	return strings.Contains(line, "fatal error: Killed signal terminated program ") ||
+		strings.Contains(line, "error: unable to execute command: Killed")
 }
