@@ -18,63 +18,89 @@ func validateConflictAlternatives(ctx context.Context, graph *resolve.DepGraph, 
 	if graph == nil || result == nil {
 		return
 	}
+	preview := combinedPreview(ctx, graph, targets, cfg, result)
+	checked := make(map[string]string)
 	for detailIndex := range result.ConflictDetails {
 		detail := &result.ConflictDetails[detailIndex]
 		validated := make([]resolve.ConflictAlternative, 0, len(detail.Alternatives))
 		for _, alternative := range detail.Alternatives {
-			var candidate *resolve.ResolveResult
-			var candidateTargets []string
-			candidateCfg := cfg
-			switch alternative.Kind {
-			case "package-use", "requester-use":
-				candidateCfg.PortageConfig = configWithPackageUse(cfg.PortageConfig, alternative.Package, alternative.UseChanges)
-				candidateTargets = append([]string(nil), targets...)
-				resolved, err := resolve.ResolveContext(ctx, graph, candidateTargets, candidateCfg)
-				if err != nil || resolved == nil || !resolved.Verified || len(resolved.Conflicts) != 0 {
-					continue
-				}
-				candidate = resolved
-				alternative.Command = fmt.Sprintf("%s %s", alternative.Package, strings.Join(alternative.UseChanges, " "))
-			case "remove-requester":
-				if !explicitRemovalCandidate(targets, cfg.WorldSet, alternative.Package) {
-					continue
-				}
-				removal, ok := exactInstalledRemoval(graph, alternative.Package)
-				if !ok {
-					continue
-				}
-				removal.Reason = "validated conflict alternative"
-				candidateTargets = targetsWithoutPackage(targets, alternative.Package)
-				if len(candidateTargets) == 0 {
-					continue
-				}
-				verified, err := resolve.ResolveContext(ctx, graph, candidateTargets, candidateCfg)
-				if err != nil || verified == nil || !verified.Verified || len(verified.Conflicts) != 0 {
-					continue
-				}
-				transaction, verifyErr := resolve.VerifyTransaction(graph, verified.Install, []resolve.PkgAction{removal}, candidateCfg)
-				if verifyErr != nil || transaction == nil {
-					continue
-				}
-				// The independent validator classifies unchanged baseline
-				// breakage separately; it remains the authority for whether
-				// this alternative introduces any new invalid state.
-				transaction.Verified = true
-				transaction.Verification = resolve.VerificationVerified
-				candidate = transaction
-				alternative.Command = fmt.Sprintf("arise deselect %s && arise uninstall %s", alternative.Package, removal.Atom.String())
-			default:
+			// For a large coordinated transition, present the verified
+			// group once instead of solving every single line separately.
+			if ctx.Err() != nil || (preview != nil && len(preview.PackageUse) > 8 && alternative.Kind == "package-use") {
 				continue
 			}
-			audit, err := prepareIndependentPlanAudit(graph, candidate, candidateTargets, candidateCfg)
-			if err != nil || audit == nil || !audit.validate().Valid {
+			key := alternative.Kind + "\x00" + alternative.Package + "\x00" + strings.Join(alternative.UseChanges, "\x00")
+			command, known := checked[key]
+			if !known {
+				command = validatedCommand(ctx, graph, targets, cfg, alternative)
+				checked[key] = command
+			}
+			if command == "" {
 				continue
 			}
+			alternative.Command = command
 			alternative.Validated = true
 			validated = append(validated, alternative)
 		}
 		detail.Alternatives = validated
 	}
+	if preview != nil && ctx.Err() == nil {
+		first := &result.ConflictDetails[0]
+		first.Alternatives = append(first.Alternatives, *preview)
+	}
+}
+
+func validatedCommand(ctx context.Context, graph *resolve.DepGraph, targets []string, cfg resolve.ResolveConfig, alternative resolve.ConflictAlternative) string {
+	var command string
+	var candidate *resolve.ResolveResult
+	var candidateTargets []string
+	candidateCfg := cfg
+	switch alternative.Kind {
+	case "package-use", "requester-use":
+		candidateCfg.PortageConfig = configWithPackageUse(cfg.PortageConfig, alternative.Package, alternative.UseChanges)
+		candidateTargets = append([]string(nil), targets...)
+		resolved, err := resolve.ResolveContext(ctx, graph, candidateTargets, candidateCfg)
+		if err != nil || resolved == nil || !resolved.Verified || len(resolved.Conflicts) != 0 {
+			return ""
+		}
+		candidate = resolved
+		command = fmt.Sprintf("%s %s", alternative.Package, strings.Join(alternative.UseChanges, " "))
+	case "remove-requester":
+		if !explicitRemovalCandidate(targets, cfg.WorldSet, alternative.Package) {
+			return ""
+		}
+		removal, ok := exactInstalledRemoval(graph, alternative.Package)
+		if !ok {
+			return ""
+		}
+		removal.Reason = "validated conflict alternative"
+		candidateTargets = targetsWithoutPackage(targets, alternative.Package)
+		if len(candidateTargets) == 0 {
+			return ""
+		}
+		verified, err := resolve.ResolveContext(ctx, graph, candidateTargets, candidateCfg)
+		if err != nil || verified == nil || !verified.Verified || len(verified.Conflicts) != 0 {
+			return ""
+		}
+		transaction, verifyErr := resolve.VerifyTransaction(graph, verified.Install, []resolve.PkgAction{removal}, candidateCfg)
+		if verifyErr != nil || transaction == nil {
+			return ""
+		}
+		// The independent validator classifies unchanged baseline
+		// breakage separately; it remains the authority for whether
+		// this alternative introduces any new invalid state.
+		transaction.Verified = true
+		transaction.Verification = resolve.VerificationVerified
+		candidate = transaction
+		command = fmt.Sprintf("arise deselect %s && arise uninstall %s", alternative.Package, removal.Atom.String())
+	default:
+		return ""
+	}
+	audit, err := prepareIndependentPlanAudit(graph, candidate, candidateTargets, candidateCfg)
+	if err != nil || audit == nil || !audit.validate().Valid || ctx.Err() != nil {
+		return ""
+	}
+	return command
 }
 
 func exactInstalledRemoval(graph *resolve.DepGraph, cp string) (resolve.PkgAction, bool) {
@@ -162,6 +188,9 @@ func printResolutionChoices(w io.Writer, result *resolve.ResolveResult, cfg reso
 	}
 	if len(result.Conflicts) > 0 {
 		fmt.Fprintln(w, "\nConflicts:")
+		if !cfg.Verbose && printGroupedUseConflicts(w, result) {
+			return
+		}
 		for _, c := range result.Conflicts {
 			fmt.Fprintf(w, "  %s\n", c)
 			if cfg.Verbose {
@@ -197,6 +226,8 @@ func printResolutionChoices(w io.Writer, result *resolve.ResolveResult, cfg reso
 					}
 					fmt.Fprintf(w, "    validated alternative: %s\n", alternative.Summary)
 					switch alternative.Kind {
+					case "combined-preview":
+						printPreviewRules(w, alternative.PackageUse, cfg.Verbose)
 					case "package-use", "requester-use":
 						fmt.Fprintf(w, "      add to package.use: %s\n", alternative.Command)
 					case "remove-requester":
@@ -206,4 +237,52 @@ func printResolutionChoices(w io.Writer, result *resolve.ResolveResult, cfg reso
 			}
 		}
 	}
+}
+
+func printPreviewRules(w io.Writer, entries []string, verbose bool) {
+	if len(entries) == 0 {
+		return
+	}
+	fmt.Fprintln(w, "      Review these package.use entries together before retrying")
+	limit := len(entries)
+	if !verbose {
+		limit = min(6, limit)
+	}
+	for _, line := range entries[:limit] {
+		fmt.Fprintf(w, "        %s\n", line)
+	}
+	if limit < len(entries) {
+		fmt.Fprintf(w, "        %d more entries. Use --verbose or --json for the complete proposal.\n", len(entries)-limit)
+	}
+}
+
+// Summarize only when each diagnostic belongs to the group and doing so
+// won't bury an independent option. Keep the full list in verbose and JSON.
+func printGroupedUseConflicts(w io.Writer, result *resolve.ResolveResult) bool {
+	if len(result.Conflicts) <= 6 || len(result.Conflicts) != len(result.ConflictDetails) {
+		return false
+	}
+	var preview *resolve.ConflictAlternative
+	for i, d := range result.ConflictDetails {
+		if d.Kind != "use-change" || result.Conflicts[i] != d.Message {
+			return false
+		}
+		for j := range d.Alternatives {
+			a := &d.Alternatives[j]
+			if !a.Validated {
+				continue
+			}
+			if preview != nil || a.Kind != "combined-preview" {
+				return false
+			}
+			preview = a
+		}
+	}
+	if preview == nil {
+		return false
+	}
+	fmt.Fprintf(w, "  %d USE conflicts. Run with --verbose to inspect each requirement.\n", len(result.Conflicts))
+	fmt.Fprintf(w, "    validated alternative: %s\n", preview.Summary)
+	printPreviewRules(w, preview.PackageUse, false)
+	return true
 }

@@ -119,3 +119,123 @@ func TestResolutionChoicesShowRequesterAndOnlyVerifiedAdvice(t *testing.T) {
 		t.Fatal("offered unverified advice")
 	}
 }
+
+func TestJointUsePreview(t *testing.T) {
+	g := resolve.NewDepGraph()
+	client := g.AddVersion("app/client", "1", "0", "0", false, nil, "amd64")
+	client.Rdepend = "dev/a[ssl] dev/b[ssl]"
+	for _, cp := range []string{"dev/a", "dev/b"} {
+		lib := g.AddVersion(cp, "1", "0", "0", false, map[string]bool{"ssl": false}, "amd64")
+		lib.IUse = "ssl"
+	}
+	for _, node := range g.Packages {
+		for _, v := range node.Versions {
+			v.EAPI = "8"
+			v.Repository = "gentoo"
+			v.DependencyMetadataKnown = true
+		}
+	}
+	cfg := resolve.DefaultResolveConfig()
+	cfg.PortageConfig = &portage.Config{MakeConf: map[string]string{"ARCH": "amd64"}, ACCEPT_KEYWORDS: []string{"amd64"}}
+	targets := []string{"app/client"}
+	result, err := resolve.Resolve(g, targets, cfg)
+	if err != nil || len(result.ConflictDetails) != 2 {
+		t.Fatalf("%v %+v", err, result)
+	}
+	validateConflictAlternatives(t.Context(), g, targets, cfg, result)
+	if result.Verified || len(cfg.PortageConfig.PackageUseRules) != 0 {
+		t.Fatal("preview altered policy or approved blocked plan")
+	}
+	var out strings.Builder
+	printResolutionChoices(&out, result, cfg)
+	if !strings.Contains(out.String(), "dev/a ssl\n") || !strings.Contains(out.String(), "dev/b ssl\n") || strings.Count(out.String(), "validated alternative") != 1 {
+		t.Errorf("missing combined alternative: %s", out.String())
+	}
+	canceled, stop := context.WithCancel(t.Context())
+	stop()
+	validateConflictAlternatives(canceled, g, targets, cfg, result)
+	for _, d := range result.ConflictDetails {
+		if len(d.Alternatives) != 0 {
+			t.Fatal("published advice after cancellation")
+		}
+	}
+}
+
+func TestCombinedPreviewRejectsContradictionsAndUnsafeRules(t *testing.T) {
+	rules := previewPolicy{flags: map[string]string{}}
+	cfg := resolve.DefaultResolveConfig()
+	add := func(cp, flag string) bool {
+		return rules.extend(&cfg, []resolve.ConflictDetail{{Alternatives: []resolve.ConflictAlternative{{Kind: "package-use", Package: cp, UseChanges: []string{flag}}}}})
+	}
+	if !add("dev/lib", "ssl") || !add("dev/lib", "ssl") || len(rules.lines) != 1 {
+		t.Fatal("duplicate rule not merged")
+	}
+	if add("dev/lib", "-ssl") || add("dev/lib", "ssl bad") || add("dev/lib\nother/pkg", "ssl") {
+		t.Fatal("accepted invalid edits")
+	}
+}
+
+func TestCombinedPreviewIncludesRequiredUseWithoutChangingOriginalRequest(t *testing.T) {
+	g := resolve.NewDepGraph()
+	v := g.AddVersion("app/client", "1", "0", "0", false, map[string]bool{"ssl": false}, "amd64")
+	v.RequiredUse, v.IUse, v.EAPI, v.Repository, v.DependencyMetadataKnown = "ssl", "ssl", "8", "gentoo", true
+	cfg := resolve.DefaultResolveConfig()
+	cfg.PortageConfig = &portage.Config{MakeConf: map[string]string{"ARCH": "amd64"}, ACCEPT_KEYWORDS: []string{"amd64"}}
+	targets := []string{"app/client"}
+	result, err := resolve.Resolve(g, targets, cfg)
+	if err == nil || result == nil || len(result.ConflictDetails) != 1 {
+		t.Fatal("missing REQUIRED_USE conflict")
+	}
+	a := combinedPreview(t.Context(), g, targets, cfg, result)
+	if a == nil || !a.Validated || !slices.Equal(a.PackageUse, []string{"app/client ssl"}) || a.ActionCount != 1 || !slices.Equal(a.PreviewOptions, []string{"--pretend", "--update", "--complete-graph"}) {
+		t.Fatalf("missing policy preview: %+v", a)
+	}
+	if cfg.Update || cfg.CompleteGraph || result.Verified || len(cfg.PortageConfig.PackageUseRules) > 0 {
+		t.Fatal("diagnostic changed the original request")
+	}
+	cfg.Resume = true
+	if a := combinedPreview(t.Context(), g, targets, cfg, result); a != nil {
+		t.Fatalf("resume accepted: %+v", a)
+	}
+	cfg.Resume = false
+	v.Rdepend = "dev/missing"
+	if a := combinedPreview(t.Context(), g, targets, cfg, result); a != nil {
+		t.Fatalf("proposed invalid install: %+v", a)
+	}
+}
+
+func TestPreviewRuleDisplay(t *testing.T) {
+	rules := []string{"dev/a ssl", "dev/b ssl", "dev/c ssl", "dev/d ssl", "dev/e ssl", "dev/f ssl", "dev/g ssl"}
+	for _, verbose := range []bool{false, true} {
+		var out strings.Builder
+		printPreviewRules(&out, rules, verbose)
+		if strings.Contains(out.String(), "dev/g ssl") != verbose || strings.Contains(out.String(), "--verbose") == verbose {
+			t.Fatal(out.String())
+		}
+	}
+}
+
+func TestGroupedUseConflictsRetainOtherDiagnostics(t *testing.T) {
+	r := &resolve.ResolveResult{}
+	for _, cp := range []string{"dev/a", "dev/b", "dev/c", "dev/d", "dev/e", "dev/f", "dev/g"} {
+		r.Conflicts = append(r.Conflicts, cp)
+		r.ConflictDetails = append(r.ConflictDetails, resolve.ConflictDetail{Kind: "use-change", Message: cp})
+	}
+	r.ConflictDetails[0].Alternatives = []resolve.ConflictAlternative{*previewAdvice("dev/a", 7, nil)}
+	var out strings.Builder
+	printResolutionChoices(&out, r, resolve.ResolveConfig{})
+	if !strings.Contains(out.String(), "7 USE conflicts") || strings.Contains(out.String(), "dev/g") {
+		t.Fatal(out.String())
+	}
+	out.Reset()
+	printResolutionChoices(&out, r, resolve.ResolveConfig{Verbose: true})
+	if !strings.Contains(out.String(), "dev/g") {
+		t.Fatal(out.String())
+	}
+	r.ConflictDetails[6].Kind = "slot-conflict"
+	out.Reset()
+	printResolutionChoices(&out, r, resolve.ResolveConfig{})
+	if !strings.Contains(out.String(), "dev/g") {
+		t.Fatal("lost slot conflict")
+	}
+}

@@ -200,3 +200,32 @@ func TestParallelReplaysDoNotEvaluateUnreachableBranches(t *testing.T) {
 		t.Fatalf("budget 2: %v, evaluations %v", err, result.BranchEvaluations)
 	}
 }
+
+func TestDirectUseConflictSkipsUnrelatedReplays(t *testing.T) {
+	for _, fallback := range []bool{false, true} {
+		g := makeGraph()
+		app := pkg(g, "app-misc/client", "2", "0", "0", false, map[string]bool{"gui": true})
+		app.Rdepend = "gui? ( dev-libs/display[wayland] ) || ( app-misc/noise-a app-misc/noise-b )"
+		pkg(g, "dev-libs/display", "1", "0", "0", false, map[string]bool{"wayland": false})
+		for _, name := range []string{"a", "b"} {
+			pkg(g, "app-misc/noise-"+name, "1", "0", "0", false, nil)
+		}
+		target := "app-misc/client"
+		if fallback {
+			target = "app-misc/root"
+			pkg(g, target, "1", "0", "0", false, nil).Rdepend = "app-misc/client"
+			pkg(g, "app-misc/client", "1", "0", "0", false, nil)
+		}
+		result, err := Resolve(g, []string{target}, DefaultResolveConfig())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if fallback {
+			if !result.Verified || len(result.Install) != 2 || !strings.Contains(fmt.Sprint(collectCPV(result.Install)), "app-misc/client-1") {
+				t.Fatalf("lost valid target version: %+v %v", result.DecisionHistory, result.Conflicts)
+			}
+		} else if result.Verified || len(result.DecisionHistory) != 0 || len(result.ConflictDetails) == 0 || result.ConflictDetails[0].Kind != "use-change" {
+			t.Errorf("unrelated replay or missing diagnosis: %+v %v", result.DecisionHistory, result.Conflicts)
+		}
+	}
+}

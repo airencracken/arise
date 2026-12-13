@@ -15,7 +15,15 @@ func (r *resolver) replayForConflicts() []replayDecision {
 			queue = append(queue, cp)
 		}
 	}
+	directPolicyConflict := false
 	for _, detail := range r.conflictDetails {
+		if detail.Kind == "use-change" {
+			for _, origin := range r.dependencyProvenance[detail.Package] {
+				if r.directTargets[origin.parent] {
+					directPolicyConflict = true
+				}
+			}
+		}
 		add(detail.Package)
 	}
 	for _, cp := range r.verificationSubjects {
@@ -35,6 +43,13 @@ func (r *resolver) replayForConflicts() []replayDecision {
 				choices[i].related = true
 				break
 			}
+		}
+		// A direct target still requires a USE change after all linked
+		// alternatives have been tried. An unrelated version or provider
+		// cannot change that requirement. Preserve its chosen index in
+		// replay prefixes, but skip branching on it during fallback.
+		if directPolicyConflict && !choices[i].related {
+			choices[i].order = nil
 		}
 	}
 	return choices

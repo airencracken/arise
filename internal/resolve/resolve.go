@@ -215,13 +215,16 @@ type ConflictDetail struct {
 // resolver records provenance-backed candidates; callers must re-resolve and
 // independently validate them before setting Validated.
 type ConflictAlternative struct {
-	Kind       string   `json:"kind"`
-	Package    string   `json:"package"`
-	UseChanges []string `json:"use_changes,omitempty"`
-	Requester  string   `json:"requester,omitempty"`
-	Validated  bool     `json:"validated"`
-	Command    string   `json:"command,omitempty"`
-	Summary    string   `json:"summary,omitempty"`
+	PreviewOptions []string `json:"preview_options,omitempty"`
+	PackageUse     []string `json:"package_use,omitempty"`
+	ActionCount    int      `json:"action_count,omitempty"`
+	Kind           string   `json:"kind"`
+	Package        string   `json:"package"`
+	UseChanges     []string `json:"use_changes,omitempty"`
+	Requester      string   `json:"requester,omitempty"`
+	Validated      bool     `json:"validated"`
+	Command        string   `json:"command,omitempty"`
+	Summary        string   `json:"summary,omitempty"`
 }
 
 type ConflictRequirement struct {
@@ -246,6 +249,8 @@ func cloneConflictDetails(src []ConflictDetail) []ConflictDetail {
 		dst[i].Candidates = append([]ConflictCandidate(nil), src[i].Candidates...)
 		dst[i].Alternatives = append([]ConflictAlternative(nil), src[i].Alternatives...)
 		for j := range dst[i].Alternatives {
+			dst[i].Alternatives[j].PreviewOptions = slices.Clone(src[i].Alternatives[j].PreviewOptions)
+			dst[i].Alternatives[j].PackageUse = slices.Clone(src[i].Alternatives[j].PackageUse)
 			dst[i].Alternatives[j].UseChanges = append([]string(nil), src[i].Alternatives[j].UseChanges...)
 		}
 	}
@@ -2686,6 +2691,9 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 			msg := fmt.Sprintf("REQUIRED_USE constraint not satisfied for %s: %v", cp, err)
 			if changes := r.requiredUseChanges(node, vi); len(changes) > 0 {
 				msg += "\n" + portageAppendHint("USE settings", "package.use", cp, versionedCP(cp, vi), changes)
+				r.conflictDetails = append(r.conflictDetails, ConflictDetail{Kind: "required-use", Package: cp, Message: msg,
+					Alternatives: []ConflictAlternative{{Kind: "package-use", Package: cp, UseChanges: changes, Summary: "satisfy REQUIRED_USE for " + cp}},
+				})
 			}
 			r.conflicts = append(r.conflicts, msg)
 			if r.config.KeepGoing {
