@@ -8,20 +8,20 @@ Updated 2026-12-12. Keep only open work here. See the
 
 ## Next fixes and validation
 
-- [ ] **Lift the two world update holds in a disposable root.**
-  Starting from the [constrained rehearsal](docs/audits/TARGETED_RESCUE_2026-12-12.md#constrained-world-rehearsal),
-  test compatible llama-cpp and gopls recipes before advancing Firefox and
-  Go. Check runtime dependencies and ABI bindings after each transition.
+- [ ] **Rehearse the [95-action world plan](docs/audits/TREE_FOLLOWUP_2026-12-12.md#world-alternatives).**
+  Apply the pending llama-cpp keyword move only in a disposable copy.
+  Recheck the explicit gopls target after cleanup and the Perl repairs.
+  Build the no-hold plan, check runtime and ABI bindings, test services
+  and verify rollback from the completed update.
 
 - [ ] **Reduce repeat recovery storage on resume.** Measure object reuse
   when the remaining plan has a different selected-source fingerprint.
   Preserve verifiable source provenance and independent restore of each set.
 
-- [ ] **Follow up on the [tree benchmarks](docs/audits/TREE_BENCHMARKS_2026-12-12.md).**
-  Report installed packages absent from the repositories in search results
-  without slowing indexed queries. Check the Dist-Zilla plan on a repaired
-  Perl installation. Revisit LibreOffice's repeated conflict choices and
-  document how the Qt constraints can be resolved.
+- [ ] **Minimize [coordinated USE proposals](docs/audits/TREE_FOLLOWUP_2026-12-12.md#three-blocked-installs).**
+  Compare Python target alternatives for Ceph and reduce unnecessary policy
+  entries. Build and check the three verified previews on disposable roots.
+  Preserve the explicit search-miss exit difference in comparisons.
 
 - [ ] **N10 — Profile explanation queries and migration planning.** Expose Gentooling's
   assignment trace through targeted CLI queries and connect profile comparisons

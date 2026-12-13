@@ -1,0 +1,891 @@
+{
+  "schema": 1,
+  "host": "AMD Ryzen 7 PRO 4750U, amd64 split-usr desktop",
+  "binary_sha256": {
+    "arise": "46b8b2c59a9661fd4d5f67c00cbf993a40623ec38c06211d215dcc2246f6881b",
+    "fast": "e330293e9bc7524a49c36020c34af6fac95b78a3382a329d5802b3f221211bce"
+  },
+  "emerge_search": {
+    "snapshot": "live-20261212-after-vdb",
+    "workload": "gentoo-amd64-0928a2977a6f4f57c71ee8c7b2c4fce430185ebd886b407dd7a03531ce0f6b32",
+    "time": "2026-12-13T01:33:56.527919568Z",
+    "reference": "Portage 3.0.82.2 (python 3.14.10-final-0, default/linux/amd64/23.0/split-usr/desktop, gcc-14, glibc-2.43-r4, 6.0.5-gentoo-x86_64 x86_64)",
+    "cases": [
+      {
+        "case": "search-firefox",
+        "normalizer": "search-package-keys",
+        "equivalent": true,
+        "arise_wall_ns": [
+          12812728,
+          15911252,
+          18129911
+        ],
+        "reference_wall_ns": [
+          727074774,
+          722875127,
+          705509214
+        ],
+        "arise_exit": [
+          0,
+          0,
+          0
+        ],
+        "reference_exit": [
+          0,
+          0,
+          0
+        ],
+        "arise_hash": "cdc8244a2b9e20d13000a75b6da1366de1c0801fcc37a3d1afe5e09fa20bc114",
+        "reference_hash": "cdc8244a2b9e20d13000a75b6da1366de1c0801fcc37a3d1afe5e09fa20bc114"
+      },
+      {
+        "case": "search-qt",
+        "normalizer": "search-package-keys",
+        "equivalent": true,
+        "arise_wall_ns": [
+          14060519,
+          12920144,
+          14912656
+        ],
+        "reference_wall_ns": [
+          1659718282,
+          1620431523,
+          1670930520
+        ],
+        "arise_exit": [
+          0,
+          0,
+          0
+        ],
+        "reference_exit": [
+          0,
+          0,
+          0
+        ],
+        "arise_hash": "c3542d94725306d22f420d74e1f72b5268b38036318d88cc63e9d07c678225af",
+        "reference_hash": "c3542d94725306d22f420d74e1f72b5268b38036318d88cc63e9d07c678225af"
+      },
+      {
+        "case": "search-rust",
+        "normalizer": "search-package-keys",
+        "equivalent": true,
+        "arise_wall_ns": [
+          15551916,
+          14985432,
+          13342407
+        ],
+        "reference_wall_ns": [
+          905953595,
+          894763149,
+          931908564
+        ],
+        "arise_exit": [
+          0,
+          0,
+          0
+        ],
+        "reference_exit": [
+          0,
+          0,
+          0
+        ],
+        "arise_hash": "d7a2ed9cdffdee3c6d253abe6939f3e375cb3db4212d7323c32e5b4ab961d6a3",
+        "reference_hash": "d7a2ed9cdffdee3c6d253abe6939f3e375cb3db4212d7323c32e5b4ab961d6a3"
+      },
+      {
+        "case": "search-python",
+        "normalizer": "search-package-keys",
+        "equivalent": true,
+        "arise_wall_ns": [
+          15704032,
+          17025296,
+          15701797
+        ],
+        "reference_wall_ns": [
+          11612063290,
+          12115883753,
+          11894037797
+        ],
+        "arise_exit": [
+          0,
+          0,
+          0
+        ],
+        "reference_exit": [
+          0,
+          0,
+          0
+        ],
+        "arise_hash": "da48030d403e1c625bfeae2e923a7a59828c7e72b1eccac19cdfd76da6b5d2c0",
+        "reference_hash": "da48030d403e1c625bfeae2e923a7a59828c7e72b1eccac19cdfd76da6b5d2c0"
+      },
+      {
+        "case": "search-lib",
+        "normalizer": "search-package-keys",
+        "equivalent": true,
+        "arise_wall_ns": [
+          16896089,
+          22365387,
+          18301303
+        ],
+        "reference_wall_ns": [
+          13735244673,
+          13368996592,
+          13765315270
+        ],
+        "arise_exit": [
+          0,
+          0,
+          0
+        ],
+        "reference_exit": [
+          0,
+          0,
+          0
+        ],
+        "arise_hash": "92ae9f13071e73c9c6a8b8e18c717442c41bb17f8757767699ca733e8b6b140d",
+        "reference_hash": "92ae9f13071e73c9c6a8b8e18c717442c41bb17f8757767699ca733e8b6b140d"
+      },
+      {
+        "case": "search-arise-no-such-package-87654321",
+        "normalizer": "search-package-keys",
+        "equivalent": false,
+        "arise_wall_ns": [
+          14634338,
+          13830460,
+          15997507
+        ],
+        "reference_wall_ns": [
+          672599764,
+          684478221,
+          665695708
+        ],
+        "arise_exit": [
+          1,
+          1,
+          1
+        ],
+        "reference_exit": [
+          0,
+          0,
+          0
+        ],
+        "arise_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "reference_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ]
+  },
+  "eix_search": {
+    "snapshot": "live-tree-followup-refreshed-eix",
+    "workload": "gentoo-amd64-0928a2977a6f4f57c71ee8c7b2c4fce430185ebd886b407dd7a03531ce0f6b32-eix",
+    "time": "2026-12-13T01:41:29.4632195Z",
+    "reference": "0.36.9",
+    "cases": [
+      {
+        "case": "search-firefox",
+        "normalizer": "search-package-keys",
+        "equivalent": true,
+        "arise_wall_ns": [
+          11721801,
+          11036027,
+          11797999,
+          11997885,
+          13744136,
+          12558225,
+          11773903,
+          12566326,
+          12443056,
+          11348009,
+          11251487
+        ],
+        "reference_wall_ns": [
+          36353201,
+          34981791,
+          36841324,
+          34129792,
+          41428733,
+          36439735,
+          36191447,
+          38358284,
+          35133976,
+          36100025,
+          36951465
+        ],
+        "arise_exit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "reference_exit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "arise_hash": "cdc8244a2b9e20d13000a75b6da1366de1c0801fcc37a3d1afe5e09fa20bc114",
+        "reference_hash": "cdc8244a2b9e20d13000a75b6da1366de1c0801fcc37a3d1afe5e09fa20bc114"
+      },
+      {
+        "case": "search-qt",
+        "normalizer": "search-package-keys",
+        "equivalent": true,
+        "arise_wall_ns": [
+          13734289,
+          15950922,
+          11682830,
+          11376644,
+          11814342,
+          12540555,
+          13522529,
+          11024223,
+          10715593,
+          12241074,
+          14418387
+        ],
+        "reference_wall_ns": [
+          39335648,
+          38729143,
+          37051548,
+          37827628,
+          38449079,
+          36411658,
+          37270851,
+          39108943,
+          39390195,
+          37764072,
+          39852895
+        ],
+        "arise_exit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "reference_exit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "arise_hash": "c3542d94725306d22f420d74e1f72b5268b38036318d88cc63e9d07c678225af",
+        "reference_hash": "c3542d94725306d22f420d74e1f72b5268b38036318d88cc63e9d07c678225af"
+      },
+      {
+        "case": "search-rust",
+        "normalizer": "search-package-keys",
+        "equivalent": true,
+        "arise_wall_ns": [
+          13623519,
+          13458134,
+          14171008,
+          10930356,
+          12549774,
+          13278222,
+          11811129,
+          11688627,
+          14456730,
+          14396596,
+          12301417
+        ],
+        "reference_wall_ns": [
+          43054437,
+          37618452,
+          37230342,
+          36181949,
+          39123400,
+          44651715,
+          38667055,
+          41301970,
+          46895308,
+          42679108,
+          49992784
+        ],
+        "arise_exit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "reference_exit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "arise_hash": "7ceed81c5b21406ee4fd7716c43524cee85beec8102cb7d01ffe9756fbd75d23",
+        "reference_hash": "7ceed81c5b21406ee4fd7716c43524cee85beec8102cb7d01ffe9756fbd75d23"
+      },
+      {
+        "case": "search-python",
+        "normalizer": "search-package-keys",
+        "equivalent": true,
+        "arise_wall_ns": [
+          15574476,
+          16846152,
+          12836893,
+          13555843,
+          17364237,
+          13673456,
+          11981263,
+          16293774,
+          14554997,
+          14182462,
+          15856287
+        ],
+        "reference_wall_ns": [
+          69477762,
+          66996918,
+          69174720,
+          69624011,
+          68511084,
+          69109698,
+          73193617,
+          69804971,
+          69018344,
+          68508571,
+          69887733
+        ],
+        "arise_exit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "reference_exit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "arise_hash": "cbeb055795d506c6286a9484c1d133e8494999eff21132c1fa7c7d866be49eab",
+        "reference_hash": "cbeb055795d506c6286a9484c1d133e8494999eff21132c1fa7c7d866be49eab"
+      },
+      {
+        "case": "search-lib",
+        "normalizer": "search-package-keys",
+        "equivalent": true,
+        "arise_wall_ns": [
+          11335088,
+          12991941,
+          15796223,
+          11520239,
+          12684079,
+          12335919,
+          14906789,
+          17338535,
+          14243294,
+          15902522,
+          14345193
+        ],
+        "reference_wall_ns": [
+          71400363,
+          86203089,
+          70942342,
+          70930469,
+          70024064,
+          68394589,
+          72114774,
+          69728773,
+          69708659,
+          73718966,
+          73232938
+        ],
+        "arise_exit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "reference_exit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "arise_hash": "92ae9f13071e73c9c6a8b8e18c717442c41bb17f8757767699ca733e8b6b140d",
+        "reference_hash": "92ae9f13071e73c9c6a8b8e18c717442c41bb17f8757767699ca733e8b6b140d"
+      },
+      {
+        "case": "search-arise-no-such-package-87654321",
+        "normalizer": "search-miss",
+        "equivalent": true,
+        "arise_wall_ns": [
+          11384955,
+          15361040,
+          15920332,
+          14106614,
+          12277950,
+          13461277,
+          12574219,
+          12164178,
+          13745323,
+          12245404,
+          14265504
+        ],
+        "reference_wall_ns": [
+          38326925,
+          36599043,
+          63418023,
+          45113019,
+          36818696,
+          42849381,
+          37460750,
+          39062637,
+          37022144,
+          38843614,
+          43391143
+        ],
+        "arise_exit": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "reference_exit": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "arise_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "reference_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ]
+  },
+  "dist_zilla": {
+    "arise_pre_existing": 34,
+    "portage_pre_existing": 34,
+    "arise_count": 119,
+    "emerge_count": 119,
+    "arise_verified": true,
+    "portage_resolved": true,
+    "comparison_class": "equivalent-valid",
+    "accepted": true,
+    "equivalent": true,
+    "action_diagnostics_truncated": false,
+    "omitted_action_diagnostics": 0,
+    "state_comparison_truncated": false,
+    "omitted_state_differences": 0
+  },
+  "dist_zilla_benchmark": {
+    "snapshot": "20261212-4-perl-repairs",
+    "workload": "gentoo-amd64-0928a2977a6f4f57c71ee8c7b2c4fce430185ebd886b407dd7a03531ce0f6b32",
+    "time": "2026-12-13T01:46:26.315603458Z",
+    "reference": "Portage 3.0.82.2 (python 3.14.10-final-0, default/linux/amd64/23.0/split-usr/desktop, gcc-14, glibc-2.43-r4, 6.0.5-gentoo-x86_64 x86_64)",
+    "cases": [
+      {
+        "case": "blockers-34-dev-perl/Dist-Zilla-6.32.0-r2",
+        "normalizer": "package-plan",
+        "equivalent": true,
+        "arise_wall_ns": [
+          941687650,
+          924912457,
+          921367785
+        ],
+        "reference_wall_ns": [
+          3220089698,
+          3190277097,
+          3184762821
+        ],
+        "arise_exit": [
+          0,
+          0,
+          0
+        ],
+        "reference_exit": [
+          0,
+          0,
+          0
+        ],
+        "arise_hash": "27b1d206e9c392c16340765f1f7e5fc5769555011e2d626942f167998ae54635",
+        "reference_hash": "23634ee842ef00d614c8eb3203d81a218a49d4ae0697029e43bba2022e83f88d"
+      }
+    ]
+  },
+  "previews": [
+    {
+      "target": "=app-office/libreoffice-25.2.7.2-r1",
+      "original_complete": false,
+      "original_rewinds": 3,
+      "original_duration_ns": 4410580779,
+      "conflicts": 12,
+      "proposal": {
+        "preview_options": [
+          "--pretend",
+          "--update",
+          "--complete-graph"
+        ],
+        "package_use": [
+          "x11-libs/gtk+ wayland",
+          "media-libs/mesa wayland",
+          "sys-libs/minizip-ng compat"
+        ],
+        "action_count": 85,
+        "kind": "combined-preview",
+        "package": "=app-office/libreoffice-25.2.7.2-r1",
+        "validated": true,
+        "summary": "Preview the same targets with --pretend --update --complete-graph (85 actions, 3 package.use entries)"
+      },
+      "rechecked_actions": 85,
+      "rechecked_verified": true,
+      "rechecked_complete": true,
+      "rechecked_duration_ns": 619006574,
+      "warning": "34 pre-existing validation issues remain. Run arise doctor deps to inspect installed requirements.",
+      "previous_duration_ns": 21258888009,
+      "previous_rewinds": 20,
+      "previous_complete": false
+    },
+    {
+      "target": "=dev-python/pyside-6.11.3",
+      "original_complete": false,
+      "original_rewinds": 0,
+      "original_duration_ns": 606694122,
+      "conflicts": 8,
+      "proposal": {
+        "preview_options": [
+          "--pretend",
+          "--update",
+          "--complete-graph"
+        ],
+        "action_count": 27,
+        "kind": "combined-preview",
+        "package": "=dev-python/pyside-6.11.3",
+        "validated": true,
+        "summary": "Preview the same targets with --pretend --update --complete-graph (27 actions, 0 package.use entries)"
+      },
+      "rechecked_actions": 27,
+      "rechecked_verified": true,
+      "rechecked_complete": true,
+      "rechecked_duration_ns": 461547345,
+      "warning": "34 pre-existing validation issues remain. Run arise doctor deps to inspect installed requirements."
+    },
+    {
+      "target": "=sys-cluster/ceph-20.1.1-r1",
+      "original_complete": false,
+      "original_rewinds": 0,
+      "original_duration_ns": 1091730466,
+      "conflicts": 1,
+      "proposal": {
+        "preview_options": [
+          "--pretend",
+          "--update",
+          "--complete-graph"
+        ],
+        "package_use": [
+          "sys-cluster/ceph python_targets_python3_12",
+          "dev-python/natsort python_targets_python3_12",
+          "dev-python/gpep517 python_targets_python3_12",
+          "dev-python/installer python_targets_python3_12",
+          "dev-python/packaging python_targets_python3_12",
+          "dev-python/flit-core python_targets_python3_12",
+          "dev-python/setuptools python_targets_python3_12",
+          "dev-python/jaraco-functools python_targets_python3_12",
+          "dev-python/more-itertools python_targets_python3_12",
+          "dev-python/jaraco-text python_targets_python3_12",
+          "dev-python/jaraco-context python_targets_python3_12",
+          "dev-python/platformdirs python_targets_python3_12",
+          "dev-python/wheel python_targets_python3_12",
+          "dev-python/setuptools-scm python_targets_python3_12",
+          "dev-python/vcs-versioning python_targets_python3_12",
+          "dev-python/trove-classifiers python_targets_python3_12",
+          "dev-python/pyyaml python_targets_python3_12",
+          "dev-python/cython python_targets_python3_12",
+          "dev-libs/boost python python_targets_python3_12",
+          "dev-python/bcrypt python_targets_python3_12",
+          "dev-python/setuptools-rust python_targets_python3_12",
+          "dev-python/semantic-version python_targets_python3_12",
+          "dev-python/cherrypy python_targets_python3_12",
+          "dev-python/cheroot python_targets_python3_12",
+          "dev-python/portend python_targets_python3_12",
+          "dev-python/tempora python_targets_python3_12",
+          "dev-python/jaraco-collections python_targets_python3_12",
+          "dev-python/python-dateutil python_targets_python3_12",
+          "dev-python/six python_targets_python3_12",
+          "dev-python/tzdata python_targets_python3_12",
+          "dev-python/zc-lockfile python_targets_python3_12",
+          "dev-python/pyopenssl python_targets_python3_12",
+          "dev-python/cryptography python_targets_python3_12",
+          "dev-python/cffi python_targets_python3_12",
+          "dev-python/pycparser python_targets_python3_12",
+          "dev-python/ply python_targets_python3_12",
+          "dev-util/maturin python_targets_python3_12",
+          "dev-python/typing-extensions python_targets_python3_12",
+          "dev-python/flask python_targets_python3_12",
+          "dev-python/blinker python_targets_python3_12",
+          "dev-python/click python_targets_python3_12",
+          "dev-python/itsdangerous python_targets_python3_12",
+          "dev-python/jinja2 python_targets_python3_12",
+          "dev-python/markupsafe python_targets_python3_12",
+          "dev-python/werkzeug python_targets_python3_12",
+          "dev-python/pecan python_targets_python3_12",
+          "dev-python/webob python_targets_python3_12",
+          "dev-python/mako python_targets_python3_12",
+          "dev-python/prettytable python_targets_python3_12",
+          "dev-python/wcwidth python_targets_python3_12",
+          "dev-python/hatch-vcs python_targets_python3_12",
+          "dev-python/hatchling python_targets_python3_12",
+          "dev-python/editables python_targets_python3_12",
+          "dev-python/pathspec python_targets_python3_12",
+          "dev-python/pluggy python_targets_python3_12",
+          "dev-python/tomlkit python_targets_python3_12",
+          "dev-python/requests python_targets_python3_12",
+          "dev-python/certifi python_targets_python3_12",
+          "dev-python/charset-normalizer python_targets_python3_12",
+          "dev-python/idna python_targets_python3_12",
+          "dev-python/urllib3 python_targets_python3_12",
+          "dev-python/pysocks python_targets_python3_12",
+          "dev-python/jsonpatch python_targets_python3_12",
+          "dev-python/jsonpointer python_targets_python3_12",
+          "dev-python/numpy python_targets_python3_12",
+          "dev-python/meson-python python_targets_python3_12",
+          "dev-python/pyproject-metadata python_targets_python3_12",
+          "dev-python/pyjwt python_targets_python3_12",
+          "dev-python/routes python_targets_python3_12",
+          "dev-python/repoze-lru python_targets_python3_12",
+          "dev-python/scikit-learn python_targets_python3_12",
+          "dev-python/joblib python_targets_python3_12",
+          "dev-python/cloudpickle python_targets_python3_12",
+          "dev-python/loky python_targets_python3_12",
+          "dev-python/psutil python_targets_python3_12",
+          "dev-python/narwhals python_targets_python3_12",
+          "dev-python/uv-build python_targets_python3_12",
+          "dev-python/scipy python_targets_python3_12",
+          "dev-python/pythran python_targets_python3_12",
+          "dev-python/beniget python_targets_python3_12",
+          "dev-python/gast python_targets_python3_12",
+          "dev-python/pillow python_targets_python3_12",
+          "dev-python/olefile python_targets_python3_12",
+          "dev-python/pybind11 python_targets_python3_12",
+          "dev-python/scikit-build-core python_targets_python3_12",
+          "dev-python/pytest python_targets_python3_12",
+          "dev-python/iniconfig python_targets_python3_12",
+          "dev-python/pygments python_targets_python3_12",
+          "dev-python/pooch python_targets_python3_12",
+          "dev-python/threadpoolctl python_targets_python3_12"
+        ],
+        "action_count": 129,
+        "kind": "combined-preview",
+        "package": "=sys-cluster/ceph-20.1.1-r1",
+        "validated": true,
+        "summary": "Preview the same targets with --pretend --update --complete-graph (129 actions, 90 package.use entries)"
+      },
+      "rechecked_actions": 129,
+      "rechecked_verified": true,
+      "rechecked_complete": true,
+      "rechecked_duration_ns": 549212568,
+      "warning": "34 pre-existing validation issues remain. Run arise doctor deps to inspect installed requirements."
+    }
+  ],
+  "world": {
+    "cfg": [
+      {
+        "strategy": "Stay in installed slots and request dev-go/gopls:0",
+        "holds": [
+          "www-client/firefox-153.6.0"
+        ],
+        "existing_slots_only": true,
+        "verified": true,
+        "removals": 17,
+        "repairs": [
+          "perl-core/Getopt-Long-2.580.0",
+          "virtual/perl-CPAN-Meta-Requirements-2.145.0",
+          "virtual/perl-Module-Load-0.360.0-r6",
+          "virtual/perl-parent-0.244.0-r1"
+        ],
+        "targets": [
+          "@world",
+          "dev-go/gopls:0"
+        ],
+        "world_actions": 73,
+        "key_actions": [
+          "dev-lang/go-1.27.5",
+          "dev-go/gopls-0.24.0"
+        ]
+      },
+      {
+        "strategy": "Stay in installed slots",
+        "holds": [
+          "dev-lang/go-1.27.3",
+          "www-client/firefox-153.6.0"
+        ],
+        "existing_slots_only": true,
+        "verified": true,
+        "removals": 17,
+        "repairs": [
+          "perl-core/Getopt-Long-2.580.0",
+          "virtual/perl-CPAN-Meta-Requirements-2.145.0",
+          "virtual/perl-Module-Load-0.360.0-r6",
+          "virtual/perl-parent-0.244.0-r1"
+        ],
+        "targets": [
+          "@world"
+        ],
+        "world_actions": 70,
+        "key_actions": [
+          "dev-lang/go-1.27.3"
+        ]
+      }
+    ],
+    "cfg-moved": [
+      {
+        "strategy": "Also request affected consumers dev-go/gopls:0",
+        "holds": [],
+        "existing_slots_only": false,
+        "verified": true,
+        "removals": 17,
+        "repairs": [
+          "perl-core/Getopt-Long-2.580.0",
+          "virtual/perl-CPAN-Meta-Requirements-2.145.0",
+          "virtual/perl-Module-Load-0.360.0-r6",
+          "virtual/perl-parent-0.244.0-r1"
+        ],
+        "targets": [
+          "@world",
+          "dev-go/gopls:0"
+        ],
+        "world_actions": 95,
+        "key_actions": [
+          "dev-lang/go-1.27.5",
+          "dev-go/gopls-0.24.0",
+          "llvm-runtimes/openmp-23.1.6",
+          "sci-ml/llama-cpp-1.1.1",
+          "www-client/firefox-153.9.0"
+        ]
+      },
+      {
+        "strategy": "Hold providers",
+        "holds": [
+          "dev-lang/go-1.27.3"
+        ],
+        "existing_slots_only": false,
+        "verified": true,
+        "removals": 17,
+        "repairs": [
+          "perl-core/Getopt-Long-2.580.0",
+          "virtual/perl-CPAN-Meta-Requirements-2.145.0",
+          "virtual/perl-Module-Load-0.360.0-r6",
+          "virtual/perl-parent-0.244.0-r1"
+        ],
+        "targets": [
+          "@world"
+        ],
+        "world_actions": 92,
+        "key_actions": [
+          "dev-lang/go-1.27.3",
+          "llvm-runtimes/openmp-23.1.6",
+          "sci-ml/llama-cpp-1.1.1",
+          "www-client/firefox-153.9.0"
+        ]
+      },
+      {
+        "strategy": "Stay in installed slots",
+        "holds": [
+          "dev-lang/go-1.27.3",
+          "www-client/firefox-153.6.0"
+        ],
+        "existing_slots_only": true,
+        "verified": true,
+        "removals": 17,
+        "repairs": [
+          "perl-core/Getopt-Long-2.580.0",
+          "virtual/perl-CPAN-Meta-Requirements-2.145.0",
+          "virtual/perl-Module-Load-0.360.0-r6",
+          "virtual/perl-parent-0.244.0-r1"
+        ],
+        "targets": [
+          "@world"
+        ],
+        "world_actions": 71,
+        "key_actions": [
+          "dev-lang/go-1.27.3",
+          "sci-ml/llama-cpp-1.1.1"
+        ]
+      }
+    ]
+  }
+}

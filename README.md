@@ -412,7 +412,25 @@ bzip2, xz, lz4, lzip, lzop and uncompressed tar into disposable roots.
 See the [test scope](docs/audits/RESCUE_2026-12-11.md) and
 [raw samples](docs/evidence/RESCUE_2026-12-11.json).
 
-### Tree benchmarks (development)
+### Tree benchmark follow-up
+
+The [follow-up tests](docs/audits/TREE_FOLLOWUP_2026-12-12.md) found
+verified alternatives for all three blocked installs. PySide needed
+`--update --complete-graph`. LibreOffice and Ceph also needed coordinated
+USE changes. The original requests still fail until the operator reviews
+the alternatives. All three previews passed when replayed in private
+configurations.
+
+After four Perl repairs in a disposable root, **Arise and Portage agreed
+on all 119 Dist-Zilla actions**. Median planning times were 925 ms and
+3,190 ms respectively over three timed pairs. The default search now
+finds installed packages absent from the index. All five nonempty key
+lists matched emerge. Use `arise search --repo-only python` for the
+repository view used by eix. All six eix comparisons matched.
+See the [samples](docs/evidence/TREE_FOLLOWUP_2026-12-12.json) for the
+test inputs, timing scope and unresolved search miss status difference.
+
+### Original tree benchmarks (development)
 
 `arise-perf -discover /var/db/repos/gentoo` generated six searches and
 12 pretend plans. It picked packages with unusually many dependencies,
