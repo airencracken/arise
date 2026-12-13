@@ -730,7 +730,7 @@ func runWorkerCommandWithCancelGrace(command *exec.Cmd, request Request, cancelG
 func runWorkerCommandWithOptions(ctx context.Context, command *exec.Cmd, request Request, cancelGrace time.Duration, onEvent func(Event)) ([]Event, error) {
 	cancelled := configureProcessGroupCancellation(command, cancelGrace)
 	command.Env = []string{
-		"PATH=/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL=C", "___ARISE_ID=" + request.ID,
+		"PATH=" + workerPath(request), "LC_ALL=C", "___ARISE_ID=" + request.ID,
 		"___ARISE_COMMAND=" + request.Command, "___ARISE_PHASE=" + request.Phase, "___ARISE_EAPI=" + request.EAPI, "___ARISE_EBUILD=" + request.Ebuild,
 	}
 	if request.Environment != "" {
