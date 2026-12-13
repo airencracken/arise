@@ -95,6 +95,7 @@ func runRecover(args []string) {
 			for _, artifact := range plan.Artifacts {
 				fmt.Printf("  %s\n", artifact.Identity)
 			}
+			fmt.Println("Restoring these packages leaves new installations in place.")
 			for _, drift := range plan.Drift {
 				fmt.Printf("Drift: %s\n", drift)
 			}

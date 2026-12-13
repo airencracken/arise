@@ -93,6 +93,24 @@ func recoveryPackagesForActions(vdbRoot string, actions []resolve.PkgAction) []r
 	return packages
 }
 
+func reportRecoverySet(progress *terminalProgress, path string, installs []resolve.PkgAction) {
+	var lines []string
+	for _, action := range installs {
+		if action.Atom == nil || action.InstalledVersion != "" {
+			continue
+		}
+		name := action.Atom.CPV()
+		if action.Slot != "" {
+			name += ":" + action.Slot
+		}
+		lines = append(lines, "    "+name)
+	}
+	progress.message(">>> Published pre-update recovery set " + path)
+	if len(lines) > 0 {
+		progress.message(" * restore-set leaves new installations in place. Review these packages after rollback:\n" + strings.Join(lines, "\n"))
+	}
+}
+
 func installWorldSelections(targets []string, cfg resolve.ResolveConfig, result *resolve.ResolveResult) []string {
 	if cfg.Oneshot || cfg.OnlyDeps || cfg.BuildPkgOnly || cfg.Resume {
 		return nil
@@ -963,7 +981,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 						return err
 					}
 					publishedRecoverySet = path
-					executionProgress.message(fmt.Sprintf(">>> Published complete pre-update recovery set %s", path))
+					reportRecoverySet(executionProgress, path, result.Install)
 					return nil
 				}
 			}

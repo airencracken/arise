@@ -339,6 +339,10 @@ and then `arise doctor rescue`. Restoration runs in reverse capture order.
 Files missing at capture remain missing. Restoring a damaged system can
 bring its original findings back. Review configuration drift and protected
 files, and follow the normal recovery verification procedure.
+A recovery set covers packages replaced or removed by that operation.
+New installations, including new slots, remain installed after restoration.
+Review them against the saved plan and check dependencies before considering
+any removals.
 
 ### Work without a source repository
 

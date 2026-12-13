@@ -211,3 +211,29 @@ func TestRecoveryPackagesForActionsIncludesBlockerRemovals(t *testing.T) {
 		t.Fatalf("blocker recovery packages = %#v", packages)
 	}
 }
+
+func TestRecoverySetNoticeSeparatesNewSlots(t *testing.T) {
+	fresh, err := atom.Parse("=llvm-core/llvm-23.1.6:23::gentoo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	prior, err := atom.Parse("=dev-lang/go-1.27.5")
+	if err != nil {
+		t.Fatal(err)
+	}
+	update := resolve.PkgAction{Atom: prior, Action: "update", InstalledVersion: "1.27.3"}
+	add := resolve.PkgAction{Atom: fresh, Action: "install", Slot: "23"}
+	var output bytes.Buffer
+	progress := &terminalProgress{output: true, writer: &output}
+	reportRecoverySet(progress, "/test/set", []resolve.PkgAction{update, add})
+	got := output.String()
+	if !strings.Contains(got, "/test/set") || !strings.Contains(got, "restore-set leaves new installations in place") ||
+		!strings.Contains(got, "llvm-core/llvm-23.1.6:23") || strings.Contains(got, "dev-lang/go") {
+		t.Fatalf("mixed recovery notice = %q", got)
+	}
+	output.Reset()
+	reportRecoverySet(progress, "/test/set", []resolve.PkgAction{update})
+	if got := output.String(); !strings.Contains(got, "/test/set") || strings.Contains(got, "new installations") {
+		t.Fatalf("upgrade-only notice = %q", got)
+	}
+}

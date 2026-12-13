@@ -228,6 +228,10 @@ Restore every verified artifact through journaled package merges while holding
 the VDB lock. Drift requires
 @option{--approve-recovery-drift-sha256} with the digest reported by
 @code{inspect-set}.
+A recovery set covers packages replaced or removed by that operation.
+New installations, including new slots, remain installed after restoration.
+Review them against the saved plan and check dependencies before considering
+any removals.
 
 @item recover verify-set @var{path}
 Mark a pending recovery set verified only after the kernel reports a different
