@@ -7509,6 +7509,11 @@ func TestResolve_CompleteGraphRepairsAffectedRetainedPackage(t *testing.T) {
 	if !result.Verified || result.Verification != VerificationVerified {
 		t.Fatalf("repaired overlay verification = %t/%q", result.Verified, result.Verification)
 	}
+	for _, action := range result.Install {
+		if action.MergeType != "source" {
+			t.Errorf("implicit %s merge type = %q, want source", action.Atom.CPV(), action.MergeType)
+		}
+	}
 }
 
 func TestResolve_CompleteGraphRepairsPerlVirtualTransition(t *testing.T) {
@@ -9319,6 +9324,11 @@ func TestProcessCompleteGraph_WorldProviderRebuildsInstalledConsumerOutsideTrave
 	}
 	if !hasAction(result.Install, "dev-go/gopls-0.21.1", "reinstall") {
 		t.Fatalf("complete graph omitted installed consumer outside world traversal: %v", result.Install)
+	}
+	for _, action := range result.Install {
+		if action.MergeType != "source" {
+			t.Errorf("implicit %s merge type = %q, want source", action.Atom.CPV(), action.MergeType)
+		}
 	}
 }
 

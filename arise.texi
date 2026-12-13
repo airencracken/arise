@@ -791,6 +791,9 @@ Parallel jobs.
 Use binary packages.
 @item -K, --usepkgonly
 Only binary packages.
+This also covers implicit dependency repairs. A same-version rebuild
+triggered by a subslot change needs a source build when the archive cannot
+prove the new build-time binding.
 @item -b, --buildpkg
 Build deterministic GPKG binary packages in PKGDIR and install them normally.
 @item -B, --buildpkgonly

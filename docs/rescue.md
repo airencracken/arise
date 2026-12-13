@@ -520,6 +520,12 @@ includes a digest of dependency and compatibility metadata that Arise
 rechecks at preflight and install. This digest does not authenticate the
 payload. Use signature verification with a trusted keyring.
 
+Complete-graph repairs follow the same binary policy. If a provider changes
+subslot, a matching version of the old consumer can still carry its old
+build-time binding. Arise rebuilds that version from source and blocks
+this implicit rebuild under `--usepkgonly`. Review the consumer in the
+pretend plan before allowing a source build.
+
 Arise writes zstd GPKGs. The default `quickpkg` output is a separate
 machine-bound recovery artifact. Keep a compatible decoder available
 when preparing a rescue environment.

@@ -4482,8 +4482,8 @@ func (r *resolver) processCompleteGraph() {
 			if candidate == nil || !candidate.Available || r.versionExcluded(dependent, candidate) {
 				continue
 			}
-			r.setInstall(versionActionKey(dependent.Atom.CP(), candidate),
-				staleSlotRepairAction(dependent, installed, candidate, r.candidateUseFlags(dependent, candidate)))
+			rebuild := staleSlotRepairAction(dependent, installed, candidate, r.candidateUseFlags(dependent, candidate))
+			r.scheduleSlotRebuild(dependent, candidate, rebuild)
 		}
 	}
 
@@ -4551,14 +4551,43 @@ func (r *resolver) processCompleteGraph() {
 				}
 				rebuild := staleSlotRepairAction(dependent, installedDependent, dVI, r.candidateUseFlags(dependent, dVI))
 				rebuild.Reason, rebuild.RebuildAfterCP = reason, cp
-				r.setInstall(versionActionKey(dependent.Atom.CP(), dVI), rebuild)
-				found = true
+				if r.scheduleSlotRebuild(dependent, dVI, rebuild) {
+					found = true
+				}
 			}
 		}
 		if !found {
 			break
 		}
 	}
+}
+
+func (r *resolver) scheduleSlotRebuild(node *PkgNode, candidate *VersionInfo, action *PkgAction) bool {
+	// A runtime-compatible archive of the same version can still carry the
+	// old build-time binding. Recompile it against the selected provider.
+	if action.Action == "reinstall" {
+		if r.config.UsePkgOnly {
+			r.conflicts = append(r.conflicts, fmt.Sprintf("binary-only: cannot verify rebuilt subslot binding for %s", action.Atom.CPV()))
+			return false
+		}
+	} else {
+		if err := r.selectRepairMerge(node, candidate, action); err != nil {
+			r.conflicts = append(r.conflicts, err.Error())
+			return false
+		}
+	}
+	r.setInstall(versionActionKey(node.Atom.CP(), candidate), action)
+	return true
+}
+
+func (r *resolver) selectRepairMerge(node *PkgNode, candidate *VersionInfo, action *PkgAction) error {
+	selection, err := r.selectMergeType(node, candidate)
+	if err != nil {
+		return err
+	}
+	action.MergeType, action.BinaryPath = selection.kind, selection.path
+	action.RemoteBinary, action.BinaryMetadataSHA256 = selection.remote, selection.metadata
+	return nil
 }
 
 func staleSlotRepairAction(dependent *PkgNode, installed, candidate *VersionInfo, useFlags map[string]bool) *PkgAction {
@@ -4568,7 +4597,7 @@ func staleSlotRepairAction(dependent *PkgNode, installed, candidate *VersionInfo
 		action = "update"
 	}
 	return &PkgAction{
-		Atom: bestVersionAtom(dependent.Atom, candidate), Action: action,
+		Atom: bestVersionAtom(dependent.Atom, candidate), Action: action, MergeType: "source",
 		Reason: "slot operator rebuild (stale installed subslot binding)",
 		Slot:   candidate.Slot, Subslot: candidate.Subslot, Repository: candidate.Repository,
 		RepositoryPath: candidate.RepositoryPath, SrcURI: candidate.SrcURI, Restrict: candidate.Restrict,
@@ -5147,14 +5176,18 @@ func (r *resolver) scheduleVerificationRebuild(node *PkgNode, installed *Version
 		action = "update"
 	}
 	resolved := bestVersionAtom(node.Atom, best)
-	r.setInstall(actionKey, &PkgAction{
+	repair := &PkgAction{
 		Atom: resolved, Action: action,
 		Reason: "complete-graph repair: " + strings.TrimPrefix(cause, "post-solve verification: "),
 		Slot:   best.Slot, Subslot: best.Subslot, Repository: best.Repository,
 		RepositoryPath: best.RepositoryPath, SrcURI: best.SrcURI, Restrict: best.Restrict,
 		IUse:     best.IUse,
 		UseFlags: r.candidateUseFlags(node, best),
-	})
+	}
+	if err := r.selectRepairMerge(node, best, repair); err != nil {
+		return false, err
+	}
+	r.setInstall(actionKey, repair)
 	if err := r.processDeps(node, best, resolved.String(), 1, DomainROOT); err != nil {
 		return true, err
 	}

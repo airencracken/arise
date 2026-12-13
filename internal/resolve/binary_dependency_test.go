@@ -45,3 +45,54 @@ func TestBinaryDependencyDrift(t *testing.T) {
 		})
 	}
 }
+
+func TestBinaryOnlyCompleteGraphRepairs(t *testing.T) {
+	for _, tc := range []struct {
+		name, binding, version string
+	}{
+		{"retained", "<dev-libs/provider-2", "2"},
+		{"slot upgrade", "dev-libs/provider:0/1=", "2"},
+		{"slot rebuild", "dev-libs/provider:0/1=", "1"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			build := func() *DepGraph {
+				g := makeGraph()
+				pkg(g, "dev-libs/provider", "1", "0", "1", true, nil)
+				pkg(g, "dev-libs/provider", "2", "0", "2", false, nil)
+				consumer := pkg(g, "app-misc/consumer", "1", "0", "0", true, nil)
+				consumer.InstalledRdepend, consumer.DependencyMetadataKnown, consumer.InstalledEAPI = tc.binding, true, "8"
+				pkg(g, "app-misc/consumer", tc.version, "0", "0", false, nil).Rdepend = ">=dev-libs/provider-2"
+				return g
+			}
+			cfg := DefaultResolveConfig()
+			cfg.Update, cfg.CompleteGraph, cfg.UsePkgOnly, cfg.BinpkgDir = true, true, true, t.TempDir()
+			cfg.RemoteBinpkgs = []*binpkg.BinPkgInfo{
+				{Category: "dev-libs", Package: "provider", Version: "2", Slot: "0", Subslot: "2", Path: "provider"},
+			}
+			targets := []string{"dev-libs/provider"}
+			result, err := Resolve(build(), targets, cfg)
+			if err != nil || result.Verified || !strings.Contains(strings.Join(result.Conflicts, " "), "binary-only") {
+				t.Fatalf("expected missing consumer binary to block the plan: %v %+v", err, result)
+			}
+			replacement := &binpkg.BinPkgInfo{
+				Category: "app-misc", Package: "consumer", Version: tc.version, Slot: "0", Path: "remote",
+				RuntimeDeps: binpkg.RuntimeDependencies{RDepend: ">=dev-libs/provider-2"},
+			}
+			cfg.RemoteBinpkgs = append(cfg.RemoteBinpkgs, replacement)
+			result, err = Resolve(build(), targets, cfg)
+			if tc.version == "1" {
+				if err != nil || result.Verified || !strings.Contains(strings.Join(result.Conflicts, " "), "subslot binding") {
+					t.Fatalf("same-version archive does not establish a fresh build: %v %+v", err, result)
+				}
+				return
+			}
+			if err != nil || !result.Verified || len(result.Install) != 2 {
+				t.Fatalf("complete graph with binaries: %v %+v", err, result)
+			}
+			got := result.Install[1]
+			if got.MergeType != "binary" || !got.RemoteBinary || got.BinaryPath != "remote" || got.BinaryMetadataSHA256 != replacement.SelectionSHA256() {
+				t.Fatalf("repair lost binary identity: %+v", got)
+			}
+		})
+	}
+}

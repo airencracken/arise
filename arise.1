@@ -125,6 +125,9 @@ Use binary packages when available, falling back to source.
 .TP
 \fB\-K\fR, \fB\-\-usepkgonly\fR
 Only use binary packages. Fail if a binary package is unavailable.
+This also covers implicit dependency repairs. A same-version rebuild
+triggered by a subslot change needs a source build when the archive cannot
+prove the new build-time binding.
 .TP
 \fB\-b\fR, \fB\-\-buildpkg\fR
 Build deterministic GPKG binary packages in PKGDIR during installation.
