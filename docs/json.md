@@ -112,4 +112,16 @@ benchmark comparisons, saved plans, plan diffs, recovery status, state
 snapshots and other existing JSON reports retain their command-specific
 formats. For example, `arise --json doctor rescue` exposes `.findings`,
 while `arise --json --pretend install sys-apps/arise` exposes `.actions`.
+Search results set `InstalledOnly` to true when the installed record is
+absent from the repository index. In that case `Version` comes from the VDB
+and there is no available `BestVersion`. Use `arise search --repo-only`
+to exclude those results.
+
+A blocked install can include a validated `combined-preview` in
+`.conflict_details[].alternatives[]`. Its `preview_options` apply to the
+same targets, `package_use` contains any jointly tested policy lines and
+`action_count` is the size of the alternative. The original plan still
+has `complete: false` and exits unsuccessfully. These fields are for
+review. They do not authorize configuration edits or a transaction.
+
 Help, prompts and error diagnostics are human-readable.

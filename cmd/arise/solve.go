@@ -111,6 +111,10 @@ func (o solveOptions) rank(a, b solution) int {
 	if c := cmp.Compare(a.Removals, b.Removals); c != 0 {
 		return c
 	}
+	// A smaller world update can just be deferring requested upgrades.
+	if c := cmp.Compare(len(a.Holds), len(b.Holds)); c != 0 {
+		return c
+	}
 	if o.Minimize || o.Binary {
 		if c := cmp.Compare(a.Builds, b.Builds); c != 0 {
 			return c

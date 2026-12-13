@@ -137,6 +137,24 @@ optionally limited to matching atoms. It cannot predict ebuild changes,
 rebuilt files, profile overrides or provider substitutions. Check the
 results even when the command exits successfully.
 
+### When a single package update would break its consumers
+
+The original command can fail while Arise finds a verified alternative.
+Look for a preview with `--update --complete-graph`. This includes affected
+installed consumers. If the preview also lists package.use entries,
+review them together. Run with `--verbose` or `--json` to see the full
+proposal. The rules can affect future versions and may enable additional
+features. Check the action list again with the proposed configuration
+before installing. These diagnostics never approve the failed request.
+
+Arise checks up to four rounds of changes and 128 package.use lines.
+It only advertises the combined preview after the resolver and independent
+plan audit agree. The audit can still warn about unrelated installed damage.
+The proposal can be larger than necessary. Review outstanding
+`dispatch-conf` entries, especially after package moves.
+
+### Comparing world updates
+
 For a world update or a repair search, use a current index and profile.
 
 ```sh
@@ -155,8 +173,10 @@ justify an action. Exit 1 means the complete preview could not be verified.
 
 `solve` with no targets compares automatic repairs, including targeted
 cleanup when necessary. Explicit package targets request installation
-only. The search ranks options by policy edits, then removals, then action
-counts. The summary lists every proposed removal and each stage's targets.
+only. The search ranks options by policy edits, removals, version holds
+and then action counts. When an update breaks a runtime dependency
+and changes a separate build binding, Arise can try an explicit build
+consumer alongside a narrower set of holds. The summary lists every proposed removal and each stage's targets.
 Use `arise --verbose solve @world` to see individual actions. Review the
 stages in order and replan after each one.
 

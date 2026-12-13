@@ -169,7 +169,7 @@ func (r *solutionReport) worldAlternatives(ctx context.Context, s repairScenario
 	if probe.Failure != "" {
 		r.Rejected = append(r.Rejected, probe.Failure)
 	}
-	consumers, pins := probe.options(s.pkgs)
+	consumers, pins, buildConsumers := probe.options(s.pkgs)
 	for _, v := range probe.Rejected {
 		r.Rejected = append(r.Rejected, v.Package+" "+v.Message+" "+v.Requirement)
 	}
@@ -182,9 +182,28 @@ func (r *solutionReport) worldAlternatives(ctx context.Context, s repairScenario
 		r.worldTrial(ctx, s, p, "Hold providers", solveOptions{Keep: pins})
 		holds := append(slices.Clone(pins), probe.requesters...)
 		slices.Sort(holds)
+		before := len(r.Solutions)
 		r.worldTrial(ctx, s, p, "Stay in installed slots", solveOptions{existingSlots: true, Keep: slices.Compact(holds)})
+		if len(r.Solutions) > before && len(buildConsumers) > 0 && len(buildConsumers) < len(consumers) {
+			r.retryBuildConsumers(ctx, s, p, buildConsumers, r.Solutions[before].Holds)
+		}
 	}
 	return ctx.Err()
+}
+
+// Runtime and historical build bindings can require different remedies.
+// Preserve the conservative solution, then try the affected build consumers
+// explicitly and keep a second result only if it lifts a hold.
+func (r *solutionReport) retryBuildConsumers(ctx context.Context, s repairScenario, p repairPlan, consumers, holds []string) {
+	if len(holds) == 0 || ctx.Err() != nil {
+		return
+	}
+	s.targets = append(slices.Clone(s.targets), consumers...)
+	before := len(r.Solutions)
+	r.worldTrial(ctx, s, p, "Stay in installed slots and request "+strings.Join(consumers, ", "), solveOptions{existingSlots: true, Keep: holds})
+	if len(r.Solutions) > before && len(r.Solutions[before].Holds) >= len(holds) {
+		r.Solutions = r.Solutions[:before]
+	}
 }
 
 func prependRepairs(ctx context.Context, s *repairScenario, p *repairPlan, targets []string) error {
@@ -208,8 +227,8 @@ func prependRepairs(ctx context.Context, s *repairScenario, p *repairPlan, targe
 	return nil
 }
 
-func (w worldSimulation) options(pkgs []vdb.Package) ([]string, []string) {
-	var consumers, pins []string
+func (w worldSimulation) options(pkgs []vdb.Package) ([]string, []string, []string) {
+	var consumers, pins, buildConsumers []string
 	for _, v := range w.Rejected {
 		if v.Kind == "unsatisfied-dependency" {
 			for _, pkg := range pkgs {
@@ -231,7 +250,7 @@ func (w worldSimulation) options(pkgs []vdb.Package) ([]string, []string) {
 				for _, b := range w.Bindings {
 					for _, pkg := range pkgs {
 						if b.Package == pkg.CPV() && pkg.CP() == id.CP() && pkg.Slot == a.Slot {
-							consumers = append(consumers, pkg.CP()+":"+pkg.Slot)
+							buildConsumers = append(buildConsumers, pkg.CP()+":"+pkg.Slot)
 							pins = append(pins, oldProviders(pkgs, b.Requirement)...)
 						}
 					}
@@ -249,9 +268,11 @@ func (w worldSimulation) options(pkgs []vdb.Package) ([]string, []string) {
 			}
 		}
 	}
+	slices.Sort(buildConsumers)
+	consumers = append(consumers, buildConsumers...)
 	slices.Sort(consumers)
 	slices.Sort(pins)
-	return slices.Compact(consumers), slices.Compact(pins)
+	return slices.Compact(consumers), slices.Compact(pins), slices.Compact(buildConsumers)
 }
 
 func oldProviders(pkgs []vdb.Package, requirement string) []string {

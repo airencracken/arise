@@ -167,3 +167,37 @@ func TestSolutionSummaryPreservesConditions(t *testing.T) {
 		}
 	}
 }
+
+func TestWorldRankingPrefersFewerHoldsAfterSafety(t *testing.T) {
+	full := solution{Builds: 99}
+	held := solution{Builds: 75, Holds: []string{"dev-lang/go-1", "www-client/firefox-1"}}
+	opt := solveOptions{}
+	if opt.rank(full, held) >= 0 || opt.rank(held, full) <= 0 {
+		t.Error("smaller plan deferred upgrades ahead of unconstrained solution")
+	}
+	full.Removals = 1
+	if opt.rank(full, held) <= 0 {
+		t.Error("lifting holds outweighed avoiding removals")
+	}
+}
+
+func TestWorldSeparatesBuildConsumersFromBrokenRuntimeConsumers(t *testing.T) {
+	pkgs := []vdb.Package{
+		{Category: "dev", Package: "tool", Version: "1", Slot: "0"},
+		{Category: "dev", Package: "compiler", Version: "1", Slot: "0", Subslot: "1"},
+		{Category: "app", Package: "runtime", Version: "1", Slot: "0"},
+		{Category: "dev", Package: "lib", Version: "1", Slot: "0", Subslot: "2"},
+	}
+	probe := worldSimulation{
+		Rejected: []planvalidate.Violation{
+			{Kind: "unjustified-action", Package: "dev/tool-2"},
+			{Kind: "unsatisfied-dependency", Package: "app/runtime-1", Requirement: "dev/lib:0/2="},
+		},
+		Actions:  []jsonAction{{CPV: "dev/tool-2", Slot: "0"}},
+		Bindings: []planvalidate.Violation{{Package: "dev/tool-1", Requirement: "dev/compiler:0/1="}},
+	}
+	all, pins, build := probe.options(pkgs)
+	if !slices.Equal(all, []string{"app/runtime:0", "dev/tool:0"}) || !slices.Equal(pins, []string{"dev/compiler-1", "dev/lib-1"}) || !slices.Equal(build, []string{"dev/tool:0"}) {
+		t.Fatalf("consumers=%v pins=%v build=%v", all, pins, build)
+	}
+}
