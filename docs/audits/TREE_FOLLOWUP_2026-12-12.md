@@ -108,6 +108,7 @@ eligible. The first solution then had **95 world actions with no version
 holds**, including OpenMP 23.1.6 and Firefox 153.9.0. Both solutions
 explicitly request `dev-go/gopls:0` with `@world` and assume the earlier
 17 removals and four Perl repairs. Those stages require separate review.
-These are dependency projections. The new world stages have not been
-built, booted or rolled back. The host rescue report matched the earlier
+The [follow-up rehearsal](WORLD_REHEARSAL_2026-12-13.md) built, booted
+and rolled back the 95-action plan. The 73-action plan remains a
+projection. The host rescue report matched the earlier
 baseline byte for byte.

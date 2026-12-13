@@ -1,6 +1,6 @@
 # Open work
 
-Updated 2026-12-12. Keep only open work here. See the
+Updated 2026-12-13. Keep only open work here. See the
 [0.0.66 validation](docs/audits/STABILIZATION_0.0.66.md),
 [command audit](docs/audits/COMMAND_AUDIT_2026-12-11.md),
 [planning benchmarks](docs/audits/PLANNING_2026-12-11.md) and
@@ -8,14 +8,17 @@ Updated 2026-12-12. Keep only open work here. See the
 
 ## Next fixes and validation
 
-- [ ] **Rehearse the [95-action world plan](docs/audits/TREE_FOLLOWUP_2026-12-12.md#world-alternatives).**
-  Apply the pending llama-cpp keyword move only in a disposable copy.
-  Recheck the explicit gopls target after cleanup and the Perl repairs.
-  Build the no-hold plan, check runtime and ABI bindings, test services
-  and verify rollback from the completed update.
+- [ ] **Preview a complete rollback.** In the [world rehearsal](docs/audits/WORLD_REHEARSAL_2026-12-13.md#rollback),
+  restoring 80 predecessors left 15 additions and three broken dependencies.
+  Identify exact additions from committed actions, check retained consumers
+  and require separate review before removing anything.
 
-- [ ] **Reduce repeat recovery storage on resume.** Measure object reuse
-  when the remaining plan has a different selected-source fingerprint.
+- [ ] **Repeat the world update with one release candidate.** Exercise
+  normal OpenRC startup and service checks after upgrade and restore.
+
+- [ ] **Reduce repeat recovery storage on resume.** Three retries captured
+  93 repeated packages with zero matching archive digests and 3.28 GB of
+  [additional archives](docs/audits/WORLD_REHEARSAL_2026-12-13.md#recovery-storage).
   Preserve verifiable source provenance and independent restore of each set.
 
 - [ ] **Minimize [coordinated USE proposals](docs/audits/TREE_FOLLOWUP_2026-12-12.md#three-blocked-installs).**

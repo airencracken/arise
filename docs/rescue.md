@@ -341,8 +341,11 @@ bring its original findings back. Review configuration drift and protected
 files, and follow the normal recovery verification procedure.
 A recovery set covers packages replaced or removed by that operation.
 New installations, including new slots, remain installed after restoration.
-Review them against the saved plan and check dependencies before considering
-any removals.
+Compare them with the committed actions and run `arise doctor deps`.
+Check which installed packages still need each addition before reviewing
+a separate removal plan. In the [world rehearsal](audits/WORLD_REHEARSAL_2026-12-13.md#rollback),
+restoring 80 predecessors left 15 additions installed. Three LLVM packages
+then had unsatisfied dependencies until the additions were removed.
 
 ### Work without a source repository
 

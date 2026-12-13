@@ -179,14 +179,18 @@ time fell from **204 to 47 ms** for strace and **3,322 to 689 ms** for
 vim-core. The latter archive grew by about 8%. See the
 [capture measurements](docs/audits/TARGETED_RESCUE_2026-12-12.md#recovery-capture-measurements).
 
-In a [disposable world rehearsal](docs/audits/TARGETED_RESCUE_2026-12-12.md#constrained-world-rehearsal),
-the 17 removals and four Perl repairs cleared all 39 installed dependency
-findings. The 70-action world update was interrupted after the first
-commit. Resume retained the other 69 actions and skipped the completed
-package. All 70 eventually committed across the disposable root and
-offline KVM guest. The guest had zero installed dependency or VDB findings
-across 1,275 records. It still had ELF findings and pending configuration
-updates. Allow space for another recovery set when resuming.
+**All 95 world actions completed without version holds** in an offline
+[Gentoo guest](docs/audits/WORLD_REHEARSAL_2026-12-13.md). After 17 removals,
+four Perl repairs and the update, installed dependency findings fell from
+39 to zero. The guest passed dependency, VDB and LLVM checks after reboot.
+Eight existing ELF findings and eight protected configuration updates
+remained. The run used several development builds across three interruptions.
+
+Rollback restored 80 predecessors. The 15 new installs required a separate
+removal review. PostgreSQL and Redis read their original test data after
+both upgrade and restore in a separate trial. See the
+[action list and results](docs/evidence/WORLD_REHEARSAL_2026-12-13.json).
+Allow space for another recovery set on resume.
 
 [Rollback testing](docs/audits/TARGETED_RESCUE_2026-12-12.md#interruption-and-rollback)
 caught a restore bug that could overwrite a local configuration edit

@@ -1,0 +1,1035 @@
+{
+  "schema": 1,
+  "date": "2026-12-13",
+  "guest": {
+    "kernel": "7.3.0-gentoo",
+    "vcpus": 10,
+    "ram_mib": 12288,
+    "swap_gib_after_compiler_kill": 24,
+    "package_jobs": 2,
+    "make_jobs": 8,
+    "network": false
+  },
+  "checks": {
+    "before": {
+      "records": 1292,
+      "findings": {
+        "deps": 39,
+        "elf": 8,
+        "llvm": 2
+      }
+    },
+    "post-rescue": {
+      "records": 1290,
+      "findings": {
+        "elf": 8
+      }
+    },
+    "boot-rescue": {
+      "records": 1290,
+      "findings": {
+        "elf": 8
+      }
+    },
+    "after-back": {
+      "records": 1290,
+      "findings": {
+        "deps": 3,
+        "elf": 8
+      }
+    },
+    "restored": {
+      "records": 1292,
+      "findings": {
+        "deps": 39,
+        "elf": 8,
+        "llvm": 2
+      }
+    },
+    "after_cleanup": {
+      "records": 1275,
+      "findings": {
+        "deps": 5,
+        "elf": 8
+      }
+    },
+    "after_added_slots_removed": {
+      "records": 1275,
+      "findings": {
+        "elf": 8
+      }
+    }
+  },
+  "host_rescue_sha256": "1044e9535d9d22e9992751cb5679a4f3e1850c6593d60663b49bf1c5b5f0baf9",
+  "first_resume_missing_merge_type": [
+    "dev-util/github-cli-2.102.0",
+    "sys-apps/arise-0.0.66"
+  ],
+  "fixed_first_resume_actions_matched": 94,
+  "world_actions": [
+    {
+      "cpv": "app-admin/logrotate-3.22.0-r1",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "reinstall",
+      "enabled_use_sha256": "90c41b3b23ed023854eb39f856c1b5722100d9917040062eb220261b1f975ba5"
+    },
+    {
+      "cpv": "app-admin/rsyslog-8.2610.0",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "420e38e232219b56acb7231b991e7d548f3124df65d57a5b63dd74e38e728f43"
+    },
+    {
+      "cpv": "app-arch/xz-utils-5.8.4",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "a967cb81c45e7f7d6fbdef83acf41762419d931b4ac834bb48a7856120c9cb0e"
+    },
+    {
+      "cpv": "app-arch/upx-5.1.0",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "383f9a56ae949049e4a8cdca9b4fba176a648834402fe79c0878cee6e55bdad9"
+    },
+    {
+      "cpv": "app-editors/nano-9.3",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "b9441c5cb47753fc8a1d5e7bbfccebd447fbeef5005bf4a6826112a1d5598007"
+    },
+    {
+      "cpv": "app-editors/vim-core-9.2.1275",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "924e0766fb2c6dd29eec956e579bb10f5292dca45fa240b8a14c99d02e874a59"
+    },
+    {
+      "cpv": "app-editors/vim-9.2.1275",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "5a25b9bbf5311dd7b2c4af25878e71dfaf3d79ed324f697fb031f906fd55aa16"
+    },
+    {
+      "cpv": "app-shells/bash-5.3_p20-r1",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "f5149f06c1b2a465d895e859a3a44cce723d8ba86f5162b127fcd9ca46548865"
+    },
+    {
+      "cpv": "app-text/zathura-pdf-poppler-0.3.3",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "reinstall",
+      "enabled_use_sha256": "383f9a56ae949049e4a8cdca9b4fba176a648834402fe79c0878cee6e55bdad9"
+    },
+    {
+      "cpv": "dev-db/postgresql-18.7",
+      "slot": "18",
+      "subslot": "18",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "424b74a46642de7feee6dc7c02f61a593751227d514cd862d9ddfcf390c5cbe6"
+    },
+    {
+      "cpv": "dev-db/redis-8.10.2",
+      "slot": "0",
+      "subslot": "8.10",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "4e4b821d2168bdc45aa57f61fcde03b5fd2f7d0bf00d51c341dc44186aedeecb"
+    },
+    {
+      "cpv": "dev-debug/strace-7.3",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "9a19b0686bd63da0c0e7281db816af77c10cab1d9e24dd2f777ef113cf499fe5"
+    },
+    {
+      "cpv": "dev-debug/valgrind-3.27.1",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "reinstall",
+      "enabled_use_sha256": "383f9a56ae949049e4a8cdca9b4fba176a648834402fe79c0878cee6e55bdad9"
+    },
+    {
+      "cpv": "dev-lang/go-1.27.5",
+      "slot": "0",
+      "subslot": "1.27.5",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "300a768c8d239768b22cbf103eae5afcaa3630e0c3c4f3d79ba33c2c0c4ff8e1"
+    },
+    {
+      "cpv": "app-crypt/age-1.3.1-r1",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "reinstall",
+      "enabled_use_sha256": "383f9a56ae949049e4a8cdca9b4fba176a648834402fe79c0878cee6e55bdad9"
+    },
+    {
+      "cpv": "app-portage/golop-0.2.1-r1",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "reinstall",
+      "enabled_use_sha256": "383f9a56ae949049e4a8cdca9b4fba176a648834402fe79c0878cee6e55bdad9"
+    },
+    {
+      "cpv": "dev-go/gopls-0.24.0",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "383f9a56ae949049e4a8cdca9b4fba176a648834402fe79c0878cee6e55bdad9"
+    },
+    {
+      "cpv": "dev-lang/python-3.14.10_p1",
+      "slot": "3.14",
+      "subslot": "3.14",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "c5ead8edc983d336e7d6fd6d69057d24ac9b542e711269e4edaf42ede9b7297e"
+    },
+    {
+      "cpv": "app-portage/gentoolkit-0.8.2",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "976acb703609ce98746d6820442b9ab2148d15cc3747f0028d0ee42d6b868988"
+    },
+    {
+      "cpv": "dev-debug/gdb-18.1-r1",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "6466b3b2c7b61acd5df7aea353304313cd6698ece7f9fc39a74a7b4a013471f2"
+    },
+    {
+      "cpv": "dev-embedded/esptool-5.3.0",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "reinstall",
+      "enabled_use_sha256": "ee2510c970040d224dd9ebe96e83c54f5fe9d3f41edc0de1c53cde0afcb09921"
+    },
+    {
+      "cpv": "dev-lang/rust-bin-1.99.1",
+      "slot": "1.99.1",
+      "subslot": "1.99.1",
+      "repository": "gentoo",
+      "action": "install",
+      "enabled_use_sha256": "726af0dd0e98ab2f6c6763b81f92bc6e5897154d15b6cffc4a995a81cefea0e1"
+    },
+    {
+      "cpv": "dev-libs/libutf8proc-2.12.0",
+      "slot": "0",
+      "subslot": "2.12.0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "383f9a56ae949049e4a8cdca9b4fba176a648834402fe79c0878cee6e55bdad9"
+    },
+    {
+      "cpv": "dev-libs/nss-3.125.1",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "cc3d9fdae33dc166439498d1eaca9767152009e47bebdff5de41c6b0d775167e"
+    },
+    {
+      "cpv": "dev-python/tree-sitter-0.26.1-r1",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "976acb703609ce98746d6820442b9ab2148d15cc3747f0028d0ee42d6b868988"
+    },
+    {
+      "cpv": "dev-python/yt-dlp-ejs-0.9.0",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "976acb703609ce98746d6820442b9ab2148d15cc3747f0028d0ee42d6b868988"
+    },
+    {
+      "cpv": "dev-util/claude-code-2.1.341",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "5222f22f2eb9bbb0dbf3f92f5e9366c9a391f3d76976e661b3b37306b1626f8a"
+    },
+    {
+      "cpv": "dev-util/opencode-bin-2.5.0",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "guru",
+      "action": "update",
+      "enabled_use_sha256": "383f9a56ae949049e4a8cdca9b4fba176a648834402fe79c0878cee6e55bdad9"
+    },
+    {
+      "cpv": "dev-util/perf-6.19.12",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "reinstall",
+      "enabled_use_sha256": "e8f0c8b83cdaa4a2741f4964c97d04bf88b95e43b1455124d8fb4ac539d621b6"
+    },
+    {
+      "cpv": "dev-util/scc-3.4.0",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "guru",
+      "action": "reinstall",
+      "enabled_use_sha256": "383f9a56ae949049e4a8cdca9b4fba176a648834402fe79c0878cee6e55bdad9"
+    },
+    {
+      "cpv": "dev-vcs/git-2.56.1",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "6318d79589f8a0a00682289e0739e1ab4f7b240c16f50bfd3d3b13c748df01a2"
+    },
+    {
+      "cpv": "dev-util/github-cli-2.102.0",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "reinstall",
+      "enabled_use_sha256": "383f9a56ae949049e4a8cdca9b4fba176a648834402fe79c0878cee6e55bdad9"
+    },
+    {
+      "cpv": "games-engines/minetest-5.11.0",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "reinstall",
+      "enabled_use_sha256": "f94812c5fa4c10a1888932a30ef7b3a6df0ac5b6cd68225f103086042c61a744"
+    },
+    {
+      "cpv": "llvm-core/clang-common-23.1.6",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "7a57ff31c2f01f6060237e50f718a1604a1c3e60aa8cbcd2ee83e76bcb1676fe"
+    },
+    {
+      "cpv": "llvm-core/clang-linker-config-23",
+      "slot": "23",
+      "subslot": "23",
+      "repository": "gentoo",
+      "action": "install",
+      "enabled_use_sha256": "383f9a56ae949049e4a8cdca9b4fba176a648834402fe79c0878cee6e55bdad9"
+    },
+    {
+      "cpv": "llvm-core/llvm-23.1.6",
+      "slot": "23",
+      "subslot": "23.1",
+      "repository": "gentoo",
+      "action": "install",
+      "enabled_use_sha256": "3a7ffc6a7799f1fef56387fa2b6f3716669c83dcac078e33c1038d10ea7f4c0a"
+    },
+    {
+      "cpv": "llvm-core/clang-23.1.6-r1",
+      "slot": "23",
+      "subslot": "23.1",
+      "repository": "gentoo",
+      "action": "install",
+      "enabled_use_sha256": "7bd276574644f8e7dcdc10c551b76e21ca2c1b4bd605dbc022d45f89b1f66d08"
+    },
+    {
+      "cpv": "llvm-core/clang-toolchain-symlinks-23",
+      "slot": "23",
+      "subslot": "23",
+      "repository": "gentoo",
+      "action": "install",
+      "enabled_use_sha256": "383f9a56ae949049e4a8cdca9b4fba176a648834402fe79c0878cee6e55bdad9"
+    },
+    {
+      "cpv": "llvm-core/lld-23.1.6",
+      "slot": "23",
+      "subslot": "23.1",
+      "repository": "gentoo",
+      "action": "install",
+      "enabled_use_sha256": "3aab2dda686f415d700ceeb8ba97b2630d46ec2c76165e75a8bf079a9a2ecf7a"
+    },
+    {
+      "cpv": "llvm-core/lld-toolchain-symlinks-23",
+      "slot": "23",
+      "subslot": "23",
+      "repository": "gentoo",
+      "action": "install",
+      "enabled_use_sha256": "383f9a56ae949049e4a8cdca9b4fba176a648834402fe79c0878cee6e55bdad9"
+    },
+    {
+      "cpv": "llvm-core/llvm-toolchain-symlinks-23",
+      "slot": "23",
+      "subslot": "23",
+      "repository": "gentoo",
+      "action": "install",
+      "enabled_use_sha256": "383f9a56ae949049e4a8cdca9b4fba176a648834402fe79c0878cee6e55bdad9"
+    },
+    {
+      "cpv": "llvm-core/llvmgold-23",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "383f9a56ae949049e4a8cdca9b4fba176a648834402fe79c0878cee6e55bdad9"
+    },
+    {
+      "cpv": "llvm-runtimes/clang-rtlib-config-23",
+      "slot": "23",
+      "subslot": "23",
+      "repository": "gentoo",
+      "action": "install",
+      "enabled_use_sha256": "54209d7744f8a031d5633209a0c26c6a0d9d422cae5a203c21a14b5a79990b01"
+    },
+    {
+      "cpv": "llvm-runtimes/clang-stdlib-config-23",
+      "slot": "23",
+      "subslot": "23",
+      "repository": "gentoo",
+      "action": "install",
+      "enabled_use_sha256": "383f9a56ae949049e4a8cdca9b4fba176a648834402fe79c0878cee6e55bdad9"
+    },
+    {
+      "cpv": "llvm-runtimes/clang-unwindlib-config-23",
+      "slot": "23",
+      "subslot": "23",
+      "repository": "gentoo",
+      "action": "install",
+      "enabled_use_sha256": "383f9a56ae949049e4a8cdca9b4fba176a648834402fe79c0878cee6e55bdad9"
+    },
+    {
+      "cpv": "llvm-runtimes/compiler-rt-23.1.6",
+      "slot": "23",
+      "subslot": "23",
+      "repository": "gentoo",
+      "action": "install",
+      "enabled_use_sha256": "8c30751a2ca04c240b6dc0fc8b0136f24497c72c320e433f14d6dcd87ddcb95d"
+    },
+    {
+      "cpv": "llvm-runtimes/compiler-rt-sanitizers-23.1.6",
+      "slot": "23",
+      "subslot": "23",
+      "repository": "gentoo",
+      "action": "install",
+      "enabled_use_sha256": "3af57f1075356dbfae456087e824035c8dec314c4a35ca45625700c58c756495"
+    },
+    {
+      "cpv": "llvm-runtimes/openmp-23.1.6",
+      "slot": "0",
+      "subslot": "23.1",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "7e34d43527f9b33a8789ce5972555de982469b51f58b81f8b64d29791054d060"
+    },
+    {
+      "cpv": "app-portage/portage-utils-0.97.1",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "reinstall",
+      "enabled_use_sha256": "c1fcf3db11218e5838af22ba1ae9b3a34b3501fb47ab1dcd21f6588db7d185ac"
+    },
+    {
+      "cpv": "llvm-runtimes/clang-runtime-23-r2",
+      "slot": "23",
+      "subslot": "23",
+      "repository": "gentoo",
+      "action": "install",
+      "enabled_use_sha256": "1aaff14655e58fb5a8bcf2ef3fcf86e562b3e25522baf5860e9bda3eeef5d866"
+    },
+    {
+      "cpv": "media-fonts/noto-20261101",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "52bbbda4260819c2125b7c17fd48371117ae356605f36218624b3642a85853dd"
+    },
+    {
+      "cpv": "media-fonts/noto-emoji-20260924",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "fcea7c1dcfcb147c7e16a716c6fffb622e85644b89bff478661991213a8af188"
+    },
+    {
+      "cpv": "media-gfx/imagemagick-7.1.2.36",
+      "slot": "0",
+      "subslot": "7.1.2-18",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "9682d5f57dc6567a041a61fc0f55475639079d23001116d9f1815bc51dbe274a"
+    },
+    {
+      "cpv": "media-gfx/scrot-2.0.0",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "383f9a56ae949049e4a8cdca9b4fba176a648834402fe79c0878cee6e55bdad9"
+    },
+    {
+      "cpv": "media-libs/libdvdread-7.1.1",
+      "slot": "0",
+      "subslot": "8",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "7c781a851a4e85191e54f40b9f648e73f341c4f450c8d3a46587a1e444733a30"
+    },
+    {
+      "cpv": "media-libs/libplacebo-7.387.0",
+      "slot": "0",
+      "subslot": "387",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "92dcb4e3839699e91afe0a7a89d4ea657596f724b698a28197da0f12bf5f1863"
+    },
+    {
+      "cpv": "media-radio/svxlink-26.05.2-r1",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "232d185e048066da679fb81b1fa4ad0c18ca926fa24d84e84a000818cf84eb99"
+    },
+    {
+      "cpv": "media-video/ffmpeg-8.1.3-r1",
+      "slot": "0",
+      "subslot": "60.62.62",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "51efd44a096814bbe4b6b086f64bc7e34cfd28885f212c2113ab589e998faebc"
+    },
+    {
+      "cpv": "media-video/mpv-0.42.0",
+      "slot": "0",
+      "subslot": "2",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "81c23fecac64da2acf7038b56f4311ac7bb292bc6750f6e25b72392be3207ee1"
+    },
+    {
+      "cpv": "net-misc/openssh-10.6_p2-r1",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "7845d21d13dca8fe29b0ca107ece6e729bd4546b39975b6c2bdb6174e523e09a"
+    },
+    {
+      "cpv": "net-misc/rsync-3.5.2-r1",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "54807f53ca49fbd67e81b5ba4af0307ff415e2a95d131c3f96ed9713e02fe830"
+    },
+    {
+      "cpv": "net-misc/yt-dlp-2026.12.06",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "899eba3f4a6e7aabd68f3c406747c43e12cb9d5ab284352539423f8c20911189"
+    },
+    {
+      "cpv": "net-print/hplip-3.26.6-r1",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "c36e74ec244ebeeb0a2aa635e30548260d8b7e8eedf159f8cc9be3aeea78b9ac"
+    },
+    {
+      "cpv": "sci-ml/llama-cpp-1.1.1",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "guru",
+      "action": "update",
+      "enabled_use_sha256": "90af3507422d749ebe2d9608b689a0235024d166c5dd6e37bec97ccfd6a8c50f"
+    },
+    {
+      "cpv": "sys-apps/bubblewrap-0.13.0",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "383f9a56ae949049e4a8cdca9b4fba176a648834402fe79c0878cee6e55bdad9"
+    },
+    {
+      "cpv": "sys-apps/busybox-1.36.1-r5",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "9891533573c9e5c24030992bf618e765f3c3b89c2753d917a20c79fa6fe420b1"
+    },
+    {
+      "cpv": "sys-apps/coreutils-9.12",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "c0ddbd7a89dce8b363241e02bae9a58e7d25cc416baa05d2bc547c0c724b311b"
+    },
+    {
+      "cpv": "sys-apps/file-5.48",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "reinstall",
+      "enabled_use_sha256": "3281542e3a092f105844a6d782329e2824ab78304742ce54094b7cb82d4d62ac"
+    },
+    {
+      "cpv": "app-admin/eselect-1.4.32-r1",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "383f9a56ae949049e4a8cdca9b4fba176a648834402fe79c0878cee6e55bdad9"
+    },
+    {
+      "cpv": "app-eselect/eselect-repository-15",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "reinstall",
+      "enabled_use_sha256": "bd4c552eec2fc71cdbbf61847257c47f3d0f804a6d0193bf8976d7dfcd60c140"
+    },
+    {
+      "cpv": "dev-vcs/subversion-1.14.5-r3",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "reinstall",
+      "enabled_use_sha256": "c112f7689d2b871a95792be491cac7354e2a6724af9bd2992d6f56b7272d5e6b"
+    },
+    {
+      "cpv": "sys-apps/arise-0.0.66",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "arise-overlay",
+      "action": "reinstall",
+      "enabled_use_sha256": "383f9a56ae949049e4a8cdca9b4fba176a648834402fe79c0878cee6e55bdad9"
+    },
+    {
+      "cpv": "sys-apps/iproute2-7.2.0",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "fa216301ef42225f8bb52d76af716be5ce328d5452bea751fdf60e1982a15c9d"
+    },
+    {
+      "cpv": "sys-apps/pkgcore-0.12.51",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "976acb703609ce98746d6820442b9ab2148d15cc3747f0028d0ee42d6b868988"
+    },
+    {
+      "cpv": "dev-util/pkgcheck-0.10.50",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "976acb703609ce98746d6820442b9ab2148d15cc3747f0028d0ee42d6b868988"
+    },
+    {
+      "cpv": "sys-apps/yarn-1.22.22",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "reinstall",
+      "enabled_use_sha256": "383f9a56ae949049e4a8cdca9b4fba176a648834402fe79c0878cee6e55bdad9"
+    },
+    {
+      "cpv": "sys-devel/patch-2.8.1",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "86c34ef4a5e0ccdbe82fb9a2b20bc68ef7015c6887f5f7e9e59f656e8c39b89a"
+    },
+    {
+      "cpv": "sys-kernel/gentoo-sources-7.3.8",
+      "slot": "7.3.8",
+      "subslot": "7.3.8",
+      "repository": "gentoo",
+      "action": "install",
+      "enabled_use_sha256": "383f9a56ae949049e4a8cdca9b4fba176a648834402fe79c0878cee6e55bdad9"
+    },
+    {
+      "cpv": "sys-kernel/linux-firmware-20261019",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "73e44a2e2a044d8b1779c5add00a0462542aa260125ba47121060b971c246131"
+    },
+    {
+      "cpv": "sys-kernel/genkernel-4.3.17-r4",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "reinstall",
+      "enabled_use_sha256": "7186270f09c4e711a2f3c84dc2f9fbb78a7d9c911404efe582c7b628629aef89"
+    },
+    {
+      "cpv": "sys-power/acpilight-1.2-r5",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "reinstall",
+      "enabled_use_sha256": "ee2510c970040d224dd9ebe96e83c54f5fe9d3f41edc0de1c53cde0afcb09921"
+    },
+    {
+      "cpv": "sys-process/iotop-0.6_p20230124",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "reinstall",
+      "enabled_use_sha256": "ee2510c970040d224dd9ebe96e83c54f5fe9d3f41edc0de1c53cde0afcb09921"
+    },
+    {
+      "cpv": "www-client/elinks-0.19.1",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "reinstall",
+      "enabled_use_sha256": "644c2827450b3a5caf895f34310e87ff39931f2d5ab20c2fb12ace4a278996fa"
+    },
+    {
+      "cpv": "www-client/firefox-l10n-153.9.0",
+      "slot": "0",
+      "subslot": "esr",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "383f9a56ae949049e4a8cdca9b4fba176a648834402fe79c0878cee6e55bdad9"
+    },
+    {
+      "cpv": "x11-base/xorg-drivers-21.1-r2",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "reinstall",
+      "enabled_use_sha256": "9821526f5c25f0cf3a7e9d66fc8f681c3eb46be7c1f1db8517f033b0e4daa594"
+    },
+    {
+      "cpv": "x11-base/xorg-server-21.1.26",
+      "slot": "0",
+      "subslot": "21.1.26",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "8e6274436cfe43871a26f594e990b7741af8fce9e8e07b1ac4db164762a890fc"
+    },
+    {
+      "cpv": "x11-drivers/xf86-video-amdgpu-25.0.0-r1",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "reinstall",
+      "enabled_use_sha256": "73baca52bc66b8591ef92d8cd6253b5c4101fd0ed40550638bbb9f6b8087cece"
+    },
+    {
+      "cpv": "x11-drivers/xf86-video-ati-22.0.0",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "reinstall",
+      "enabled_use_sha256": "73baca52bc66b8591ef92d8cd6253b5c4101fd0ed40550638bbb9f6b8087cece"
+    },
+    {
+      "cpv": "x11-libs/gtk+-3.24.52",
+      "slot": "3",
+      "subslot": "3",
+      "repository": "gentoo",
+      "action": "reinstall",
+      "enabled_use_sha256": "ec386481c3537b5da26bd76cf95a31a4001f745194350dc6535ab7918b2dbe47"
+    },
+    {
+      "cpv": "media-gfx/gimp-3.2.6",
+      "slot": "0",
+      "subslot": "3",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "70c88df2470d90c94179e6145ee69ed05135e6d9ec541231531de24ce31ff93d"
+    },
+    {
+      "cpv": "media-gfx/zbar-0.23.93-r3",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "reinstall",
+      "enabled_use_sha256": "2aa0ba22a0ff38901fe97a1b3ff0bb19f5b47fc1629c87208566526a58bd177b"
+    },
+    {
+      "cpv": "media-plugins/gst-plugins-gtk-1.26.11",
+      "slot": "1.0",
+      "subslot": "1.0",
+      "repository": "gentoo",
+      "action": "reinstall",
+      "enabled_use_sha256": "0ee0670fe41566ae7a040a294ee21d44ac154b87c529187c1f56c260b7a9ae0f"
+    },
+    {
+      "cpv": "net-im/signal-desktop-bin-8.36.0",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "383f9a56ae949049e4a8cdca9b4fba176a648834402fe79c0878cee6e55bdad9"
+    },
+    {
+      "cpv": "www-client/firefox-153.9.0",
+      "slot": "esr",
+      "subslot": "esr",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "861cdc0a99844a0801ccb28d1f59794b66346e9a5473523edf0a10d11d6a8ff8"
+    },
+    {
+      "cpv": "www-client/google-chrome-159.0.8154.58",
+      "slot": "0",
+      "subslot": "0",
+      "repository": "gentoo",
+      "action": "update",
+      "enabled_use_sha256": "6d63fe1c9730ce6d1239283e3ca4d0410e3ffa400b446913be22c5717bba8b4b"
+    }
+  ],
+  "execution": [
+    {
+      "end": "SIGTERM",
+      "completed_in_order": [
+        "app-admin/logrotate-3.22.0-r1"
+      ]
+    },
+    {
+      "end": "guest OOM",
+      "completed_in_order": [
+        "app-arch/xz-utils-5.8.4",
+        "app-admin/rsyslog-8.2610.0",
+        "app-arch/upx-5.1.0",
+        "app-editors/nano-9.3",
+        "app-editors/vim-core-9.2.1275",
+        "app-shells/bash-5.3_p20-r1",
+        "app-text/zathura-pdf-poppler-0.3.3",
+        "app-editors/vim-9.2.1275",
+        "dev-db/redis-8.10.2",
+        "dev-debug/strace-7.3",
+        "dev-db/postgresql-18.7",
+        "dev-debug/valgrind-3.27.1",
+        "dev-lang/go-1.27.5",
+        "dev-lang/python-3.14.10_p1",
+        "app-portage/golop-0.2.1-r1",
+        "app-crypt/age-1.3.1-r1",
+        "app-portage/gentoolkit-0.8.2",
+        "dev-go/gopls-0.24.0",
+        "dev-embedded/esptool-5.3.0",
+        "dev-lang/rust-bin-1.99.1",
+        "dev-libs/libutf8proc-2.12.0",
+        "dev-libs/nss-3.125.1",
+        "dev-python/tree-sitter-0.26.1-r1",
+        "dev-python/yt-dlp-ejs-0.9.0",
+        "dev-util/claude-code-2.1.341",
+        "dev-util/opencode-bin-2.5.0",
+        "dev-debug/gdb-18.1-r1",
+        "dev-util/scc-3.4.0",
+        "dev-util/perf-6.19.12",
+        "dev-vcs/git-2.56.1",
+        "games-engines/minetest-5.11.0",
+        "llvm-core/clang-common-23.1.6",
+        "llvm-core/clang-linker-config-23",
+        "dev-util/github-cli-2.102.0",
+        "llvm-runtimes/clang-rtlib-config-23",
+        "llvm-runtimes/clang-stdlib-config-23",
+        "llvm-runtimes/clang-unwindlib-config-23",
+        "media-fonts/noto-20261101",
+        "media-fonts/noto-emoji-20260924",
+        "media-gfx/imagemagick-7.1.2.36",
+        "media-gfx/scrot-2.0.0",
+        "media-libs/libdvdread-7.1.1",
+        "media-libs/libplacebo-7.387.0",
+        "media-radio/svxlink-26.05.2-r1",
+        "media-video/ffmpeg-8.1.3-r1",
+        "media-video/mpv-0.42.0",
+        "net-misc/openssh-10.6_p2-r1",
+        "net-misc/rsync-3.5.2-r1",
+        "net-misc/yt-dlp-2026.12.06",
+        "net-print/hplip-3.26.6-r1",
+        "sci-ml/llama-cpp-1.1.1",
+        "sys-apps/bubblewrap-0.13.0",
+        "sys-apps/busybox-1.36.1-r5",
+        "sys-apps/coreutils-9.12",
+        "sys-apps/file-5.48",
+        "app-admin/eselect-1.4.32-r1",
+        "app-eselect/eselect-repository-15",
+        "dev-vcs/subversion-1.14.5-r3",
+        "sys-apps/arise-0.0.66",
+        "sys-apps/iproute2-7.2.0",
+        "sys-apps/pkgcore-0.12.51",
+        "dev-util/pkgcheck-0.10.50",
+        "sys-apps/yarn-1.22.22",
+        "sys-devel/patch-2.8.1",
+        "sys-kernel/gentoo-sources-7.3.8",
+        "sys-kernel/linux-firmware-20261019",
+        "sys-power/acpilight-1.2-r5",
+        "sys-process/iotop-0.6_p20230124",
+        "www-client/elinks-0.19.1",
+        "www-client/firefox-l10n-153.9.0",
+        "x11-base/xorg-drivers-21.1-r2",
+        "x11-base/xorg-server-21.1.26",
+        "x11-drivers/xf86-video-amdgpu-25.0.0-r1",
+        "x11-drivers/xf86-video-ati-22.0.0",
+        "x11-libs/gtk+-3.24.52"
+      ]
+    },
+    {
+      "end": "missing compiler path",
+      "completed_in_order": [
+        "media-gfx/gimp-3.2.6",
+        "media-gfx/zbar-0.23.93-r3",
+        "media-plugins/gst-plugins-gtk-1.26.11",
+        "net-im/signal-desktop-bin-8.36.0",
+        "www-client/google-chrome-159.0.8154.58",
+        "llvm-core/llvm-23.1.6",
+        "llvm-core/lld-23.1.6",
+        "llvm-core/lld-toolchain-symlinks-23",
+        "llvm-core/llvm-toolchain-symlinks-23",
+        "llvm-core/llvmgold-23",
+        "llvm-core/clang-23.1.6-r1",
+        "llvm-core/clang-toolchain-symlinks-23"
+      ]
+    },
+    {
+      "end": "success",
+      "completed_in_order": [
+        "llvm-runtimes/compiler-rt-23.1.6",
+        "llvm-runtimes/openmp-23.1.6",
+        "app-portage/portage-utils-0.97.1",
+        "sys-kernel/genkernel-4.3.17-r4",
+        "llvm-runtimes/compiler-rt-sanitizers-23.1.6",
+        "llvm-runtimes/clang-runtime-23-r2",
+        "www-client/firefox-153.9.0"
+      ]
+    }
+  ],
+  "upgraded": {
+    "journal_commits": 116,
+    "plan_identity_and_use_matches": 99,
+    "world_files_identical": true,
+    "pending_configs": 8,
+    "boot_checks": [
+      "doctor deps",
+      "doctor vdb",
+      "doctor llvm",
+      "C execution",
+      "i386 object",
+      "OpenMP execution",
+      "Go version",
+      "gopls version",
+      "Python ssl import",
+      "Firefox version",
+      "Arise version"
+    ]
+  },
+  "restored_predecessors": 80,
+  "restoration": {
+    "db": {
+      "before": 39639,
+      "after": 39639,
+      "missing": 0,
+      "extra": 0,
+      "changed": 1,
+      "data_changed": 1
+    },
+    "payload": {
+      "before": 51153,
+      "after": 51153,
+      "missing": 0,
+      "extra": 0,
+      "changed": 0,
+      "data_changed": 0
+    },
+    "world": true,
+    "sets": true,
+    "omitted_gimp_entries": [
+      "etc/gimp/3.0/._cfg0000_gimprc",
+      "etc/gimp/3.0/._cfg0000_sessionrc",
+      "etc/gimp/3.0/._cfg0000_toolrc"
+    ],
+    "rescue_report_identical": true,
+    "journal_commits": 236
+  },
+  "world_recovery_sets": [
+    {
+      "covered": 80,
+      "logical_bytes": 2317200674,
+      "same_cpv_as_first": 80,
+      "same_digest_as_first": 80
+    },
+    {
+      "covered": 79,
+      "logical_bytes": 2317139133,
+      "same_cpv_as_first": 79,
+      "same_digest_as_first": 0
+    },
+    {
+      "covered": 10,
+      "logical_bytes": 676053501,
+      "same_cpv_as_first": 10,
+      "same_digest_as_first": 0
+    },
+    {
+      "covered": 4,
+      "logical_bytes": 289234347,
+      "same_cpv_as_first": 4,
+      "same_digest_as_first": 0
+    }
+  ],
+  "separate_service_trial": {
+    "PostgreSQL": {
+      "seed": "18.6",
+      "upgrade": "18.7",
+      "restored": "18.6",
+      "original_value_read_at_each_stage": true
+    },
+    "Redis": {
+      "seed": "8.6.7",
+      "upgrade": "8.10.2",
+      "restored": "8.6.7",
+      "original_value_read_at_each_stage": true
+    }
+  }
+}
