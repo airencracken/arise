@@ -9676,3 +9676,34 @@ func TestCompleteGraphImplicitSubslotTransitions(t *testing.T) {
 		}
 	}
 }
+
+func TestRequiredUseAlternativesRespectProfileAndBound(t *testing.T) {
+	for _, tc := range []struct {
+		name, required string
+		want           [][]string
+	}{
+		{"bounded", "|| ( a b c d e f )", [][]string{{"b"}, {"c"}, {"d"}, {"e"}}},
+		{"forced", "?? ( forced enabled )", [][]string{{"-enabled"}}},
+		{"multiple flips", "b c", [][]string{{"b", "c"}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			graph := NewDepGraph()
+			v := graph.AddVersion("app/client", "1", "0", "0", false, map[string]bool{"forced": true, "enabled": true}, "amd64")
+			v.IUse, v.RequiredUse = "a b c d e f +forced +enabled", tc.required
+			cfg := DefaultResolveConfig()
+			cfg.PortageConfig = &portage.Config{UseMask: []string{"a"}, UseForce: []string{"forced"}}
+			blocked, err := Resolve(graph, []string{"app/client"}, cfg)
+			if err == nil || blocked == nil || len(blocked.ConflictDetails) != 1 {
+				t.Fatalf("expected REQUIRED_USE error: %v", err)
+			}
+			d := blocked.ConflictDetails[0]
+			var got [][]string
+			for _, choice := range d.Alternatives {
+				got = append(got, choice.UseChanges)
+			}
+			if !reflect.DeepEqual(got, tc.want) || (len(got) > 1 && strings.Contains(d.Message, "package.use")) {
+				t.Fatalf("unexpected policy choices: %+v", d)
+			}
+		})
+	}
+}

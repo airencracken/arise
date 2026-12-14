@@ -170,6 +170,9 @@ func TestCombinedPreviewRejectsContradictionsAndUnsafeRules(t *testing.T) {
 	if !add("dev/lib", "ssl") || !add("dev/lib", "ssl") || len(rules.lines) != 1 {
 		t.Fatal("duplicate rule not merged")
 	}
+	if !add("dev/lib", "foo") || !slices.Equal(rules.lines, []string{"dev/lib ssl foo"}) {
+		t.Fatal("additional change not coalesced")
+	}
 	if add("dev/lib", "-ssl") || add("dev/lib", "ssl bad") || add("dev/lib\nother/pkg", "ssl") {
 		t.Fatal("accepted invalid edits")
 	}
@@ -186,7 +189,7 @@ func TestCombinedPreviewIncludesRequiredUseWithoutChangingOriginalRequest(t *tes
 	if err == nil || result == nil || len(result.ConflictDetails) != 1 {
 		t.Fatal("missing REQUIRED_USE conflict")
 	}
-	a := combinedPreview(t.Context(), g, targets, cfg, result)
+	a, _ := combinedPreviews(t.Context(), g, targets, cfg, result)
 	if a == nil || !a.Validated || !slices.Equal(a.PackageUse, []string{"app/client ssl"}) || a.ActionCount != 1 || !slices.Equal(a.PreviewOptions, []string{"--pretend", "--update", "--complete-graph"}) {
 		t.Fatalf("missing policy preview: %+v", a)
 	}
@@ -194,12 +197,12 @@ func TestCombinedPreviewIncludesRequiredUseWithoutChangingOriginalRequest(t *tes
 		t.Fatal("diagnostic changed the original request")
 	}
 	cfg.Resume = true
-	if a := combinedPreview(t.Context(), g, targets, cfg, result); a != nil {
+	if a, _ := combinedPreviews(t.Context(), g, targets, cfg, result); a != nil {
 		t.Fatalf("resume accepted: %+v", a)
 	}
 	cfg.Resume = false
 	v.Rdepend = "dev/missing"
-	if a := combinedPreview(t.Context(), g, targets, cfg, result); a != nil {
+	if a, _ := combinedPreviews(t.Context(), g, targets, cfg, result); a != nil {
 		t.Fatalf("proposed invalid install: %+v", a)
 	}
 }
@@ -237,5 +240,138 @@ func TestGroupedUseConflictsRetainOtherDiagnostics(t *testing.T) {
 	printResolutionChoices(&out, r, resolve.ResolveConfig{})
 	if !strings.Contains(out.String(), "dev/g") {
 		t.Fatal("lost slot conflict")
+	}
+}
+
+func TestRequiredUseAlternativesCompareCompletePolicies(t *testing.T) {
+	for _, tc := range []struct {
+		name, deps, want string
+		count            int
+	}{
+		{"fewer edits", "py12? ( dev/a[ssl] dev/b[ssl] ) py13? ( dev/a )", "py13", 2},
+		{"fewer actions", "py12? ( dev/a dev/b ) py13? ( dev/a )", "py13", 2},
+		{"first impossible", "py12? ( dev/not-found ) py13? ( dev/a )", "py13", 2},
+		{"stable tie", "py12? ( dev/a ) py13? ( dev/b )", "py12", 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			g, cfg := previewChoiceGraph(tc.deps)
+			targets := []string{"app/client"}
+			blocked, err := resolve.Resolve(g, targets, cfg)
+			if err == nil || blocked == nil {
+				t.Fatal("expected REQUIRED_USE conflict")
+			}
+			got, _ := combinedPreviews(t.Context(), g, targets, cfg, blocked)
+			if got == nil || !got.Validated || !slices.Equal(got.PackageUse, []string{"app/client " + tc.want}) || got.ActionCount != tc.count {
+				t.Fatalf("wrong choice: %+v", got)
+			}
+			if blocked.Verified || len(cfg.PortageConfig.PackageUseRules) > 0 {
+				t.Fatal("preview escaped into actual plan")
+			}
+		})
+	}
+}
+
+func previewChoiceGraph(deps string) (*resolve.DepGraph, resolve.ResolveConfig) {
+	g := resolve.NewDepGraph()
+	client := g.AddVersion("app/client", "1", "0", "0", false, map[string]bool{"py12": false, "py13": false, "mgr": true}, "amd64")
+	client.RequiredUse, client.IUse, client.Rdepend = "^^ ( py12 py13 )", "py12 py13 +mgr", deps
+	for _, cp := range []string{"dev/a", "dev/b"} {
+		lib := g.AddVersion(cp, "1", "0", "0", false, map[string]bool{"ssl": false}, "amd64")
+		lib.IUse = "ssl"
+	}
+	for _, node := range g.Packages {
+		for _, v := range node.Versions {
+			v.EAPI, v.Repository, v.DependencyMetadataKnown = "8", "gentoo", true
+		}
+	}
+	cfg := resolve.DefaultResolveConfig()
+	cfg.PortageConfig = &portage.Config{MakeConf: map[string]string{"ARCH": "amd64"}, ACCEPT_KEYWORDS: []string{"amd64"}}
+	return g, cfg
+}
+
+func TestPreviewOptionalFeatureTradeoff(t *testing.T) {
+	g, cfg := previewChoiceGraph("mgr? ( dev/a[ssl] dev/b[ssl] )")
+	targets := []string{"app/client"}
+	blocked, err := resolve.Resolve(g, targets, cfg)
+	if err == nil || blocked == nil {
+		t.Fatal("expected a blocked install")
+	}
+	validateConflictAlternatives(t.Context(), g, targets, cfg, blocked)
+	choices := blocked.ConflictDetails[0].Alternatives
+	if len(choices) != 2 || choices[0].Kind != "combined-preview" || len(choices[0].PackageUse) != 3 || choices[0].ActionCount != 3 {
+		t.Fatalf("wrong primary proposal: %+v", choices)
+	}
+	alt := choices[1]
+	if alt.Kind != "reduced-feature-preview" || !alt.Validated || !slices.Equal(alt.UseChanges, []string{"-mgr"}) || !slices.Equal(alt.PackageUse, []string{"app/client py12 -mgr"}) || alt.ActionCount != 1 {
+		t.Fatalf("wrong optional proposal: %+v", alt)
+	}
+	var out strings.Builder
+	printResolutionChoices(&out, blocked, cfg)
+	if !strings.Contains(out.String(), "Disable mgr on app/client") || !strings.Contains(out.String(), "app/client py12 -mgr") || blocked.Verified || len(cfg.PortageConfig.PackageUseRules) != 0 {
+		t.Fatal(out.String())
+	}
+	if singlePreviewTarget([]string{"app/client[mgr]"}, "app/client") || singlePreviewTarget([]string{"app/client", "dev/a"}, "app/client") {
+		t.Fatal("offered feature change for constrained or multiple targets")
+	}
+}
+
+func TestPreviewDropsAvoidableVersionDependencies(t *testing.T) {
+	g, cfg := previewChoiceGraph("dev/lib")
+	for _, version := range []string{"1", "2"} {
+		v := g.AddVersion("dev/lib", version, "0", "0", false, nil, "amd64")
+		v.EAPI, v.Repository, v.DependencyMetadataKnown = "8", "gentoo", true
+		v.Rdepend = "dev/a[ssl]"
+		if version == "2" {
+			v.Rdepend += " dev/b[ssl]"
+		}
+	}
+	targets := []string{"app/client"}
+	blocked, err := resolve.Resolve(g, targets, cfg)
+	if err == nil || blocked == nil {
+		t.Fatal("expected a blocked install")
+	}
+	primary, _ := combinedPreviews(t.Context(), g, targets, cfg, blocked)
+	if primary == nil || !primary.Validated || !slices.Equal(primary.PackageUse, []string{"app/client py12", "dev/a ssl"}) || primary.ActionCount != 3 {
+		t.Fatalf("expected verified smaller policy: %+v", primary)
+	}
+}
+
+func TestTrimRestoresRequiredRulesAndDropsOrphans(t *testing.T) {
+	g, cfg := previewChoiceGraph("dev/a[ssl]")
+	cfg.Pretend, cfg.Update, cfg.CompleteGraph = true, true, true
+	search := previewSearch{g, []string{"app/client"}, cfg}
+	lines := []string{"app/client py12", "dev/a ssl", "dev/b ssl", "dev/c ssl"}
+	_, full := search.without(lines, nil)
+	best, err := resolve.Resolve(g, search.targets, full)
+	if err != nil || !best.Verified {
+		t.Fatalf("expected a verified starting plan: %v", err)
+	}
+	got := search.trim(t.Context(), lines, map[string]bool{"dev/a": true, "dev/b": true}, best)
+	if !slices.Equal(got.PackageUse, lines[:2]) || got.ActionCount != 2 || len(cfg.PortageConfig.PackageUseRules) != 0 {
+		t.Fatalf("expected to keep the required edit: %+v", got)
+	}
+}
+
+func TestPreviewDisclosesDowngradeAndPrefersAvoidingIt(t *testing.T) {
+	g, cfg := previewChoiceGraph("<dev/a-2")
+	v := g.AddVersion("dev/a", "2", "0", "2", true, nil, "amd64")
+	v.Repository, v.EAPI, v.DependencyMetadataKnown = "gentoo", "8", true
+	targets := []string{"app/client"}
+	blocked, err := resolve.Resolve(g, targets, cfg)
+	if err == nil || blocked == nil {
+		t.Fatal("expected a blocked install")
+	}
+	primary, _ := combinedPreviews(t.Context(), g, targets, cfg, blocked)
+	if primary == nil || !slices.Equal(primary.Downgrades, []string{"dev/a:0 2 -> 1"}) {
+		t.Fatalf("missing downgrade: %+v", primary)
+	}
+	var out strings.Builder
+	printPreview(&out, primary, false)
+	if !strings.Contains(out.String(), "Downgrade dev/a:0 2 -> 1") {
+		t.Fatal(out.String())
+	}
+	safe := previewAdvice("app/client", 4, []string{"app/client py13", "dev/b ssl"})
+	if !betterPreview(safe, primary) || betterPreview(primary, safe) || noNewDowngrades(primary.Downgrades, safe.Downgrades) {
+		t.Fatal("preferred downgrade to an extra edit")
 	}
 }

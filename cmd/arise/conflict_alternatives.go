@@ -18,7 +18,7 @@ func validateConflictAlternatives(ctx context.Context, graph *resolve.DepGraph, 
 	if graph == nil || result == nil {
 		return
 	}
-	preview := combinedPreview(ctx, graph, targets, cfg, result)
+	preview, reduced := combinedPreviews(ctx, graph, targets, cfg, result)
 	checked := make(map[string]string)
 	for detailIndex := range result.ConflictDetails {
 		detail := &result.ConflictDetails[detailIndex]
@@ -47,6 +47,9 @@ func validateConflictAlternatives(ctx context.Context, graph *resolve.DepGraph, 
 	if preview != nil && ctx.Err() == nil {
 		first := &result.ConflictDetails[0]
 		first.Alternatives = append(first.Alternatives, *preview)
+		if reduced != nil {
+			first.Alternatives = append(first.Alternatives, *reduced)
+		}
 	}
 }
 
@@ -226,8 +229,8 @@ func printResolutionChoices(w io.Writer, result *resolve.ResolveResult, cfg reso
 					}
 					fmt.Fprintf(w, "    validated alternative: %s\n", alternative.Summary)
 					switch alternative.Kind {
-					case "combined-preview":
-						printPreviewRules(w, alternative.PackageUse, cfg.Verbose)
+					case "combined-preview", "reduced-feature-preview":
+						printPreview(w, &alternative, cfg.Verbose)
 					case "package-use", "requester-use":
 						fmt.Fprintf(w, "      add to package.use: %s\n", alternative.Command)
 					case "remove-requester":
@@ -237,6 +240,13 @@ func printResolutionChoices(w io.Writer, result *resolve.ResolveResult, cfg reso
 			}
 		}
 	}
+}
+
+func printPreview(w io.Writer, alternative *resolve.ConflictAlternative, verbose bool) {
+	for _, change := range alternative.Downgrades {
+		fmt.Fprintf(w, "      Downgrade %s\n", change)
+	}
+	printPreviewRules(w, alternative.PackageUse, verbose)
 }
 
 func printPreviewRules(w io.Writer, entries []string, verbose bool) {
@@ -283,6 +293,6 @@ func printGroupedUseConflicts(w io.Writer, result *resolve.ResolveResult) bool {
 	}
 	fmt.Fprintf(w, "  %d USE conflicts. Run with --verbose to inspect each requirement.\n", len(result.Conflicts))
 	fmt.Fprintf(w, "    validated alternative: %s\n", preview.Summary)
-	printPreviewRules(w, preview.PackageUse, false)
+	printPreview(w, preview, false)
 	return true
 }

@@ -215,6 +215,7 @@ type ConflictDetail struct {
 // resolver records provenance-backed candidates; callers must re-resolve and
 // independently validate them before setting Validated.
 type ConflictAlternative struct {
+	Downgrades     []string `json:"downgrades,omitempty"`
 	PreviewOptions []string `json:"preview_options,omitempty"`
 	PackageUse     []string `json:"package_use,omitempty"`
 	ActionCount    int      `json:"action_count,omitempty"`
@@ -2688,13 +2689,7 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 	// Check REQUIRED_USE
 	if vi.RequiredUse != "" {
 		if err := CheckRequiredUse(vi.RequiredUse, r.candidateUseFlags(node, vi)); err != nil {
-			msg := fmt.Sprintf("REQUIRED_USE constraint not satisfied for %s: %v", cp, err)
-			if changes := r.requiredUseChanges(node, vi); len(changes) > 0 {
-				msg += "\n" + portageAppendHint("USE settings", "package.use", cp, versionedCP(cp, vi), changes)
-				r.conflictDetails = append(r.conflictDetails, ConflictDetail{Kind: "required-use", Package: cp, Message: msg,
-					Alternatives: []ConflictAlternative{{Kind: "package-use", Package: cp, UseChanges: changes, Summary: "satisfy REQUIRED_USE for " + cp}},
-				})
-			}
+			msg := r.requiredUseConflict(cp, node, vi, err)
 			r.conflicts = append(r.conflicts, msg)
 			if r.config.KeepGoing {
 				return nil
@@ -6790,7 +6785,7 @@ func (r *resolver) findMatchingVersionWithUseChanges(node *PkgNode, constraint *
 		message += "\n" + portageAppendHint("USE settings", "package.use", node.Atom.CP(), versionedCP(node.Atom.CP(), best), rendered)
 		r.conflicts = append(r.conflicts, message)
 		alternatives := []ConflictAlternative{{
-			Kind: "package-use", Package: node.Atom.CP(),
+			Kind: "package-use", Package: node.Atom.CP(), Requester: requester,
 			UseChanges: append([]string(nil), rendered...),
 			Summary:    fmt.Sprintf("change USE for %s", node.Atom.CP()),
 		}}
@@ -7034,11 +7029,28 @@ func shellSingleQuote(value string) string {
 	return "'" + strings.ReplaceAll(value, "'", `'"'"'`) + "'"
 }
 
-func (r *resolver) requiredUseChanges(node *PkgNode, version *VersionInfo) []string {
+func (r *resolver) requiredUseConflict(cp string, node *PkgNode, vi *VersionInfo, err error) string {
+	msg := fmt.Sprintf("REQUIRED_USE constraint not satisfied for %s: %v", cp, err)
+	if choices := r.requiredUseChoices(node, vi); len(choices) > 0 {
+		if len(choices) == 1 {
+			msg += "\n" + portageAppendHint("USE settings", "package.use", cp, versionedCP(cp, vi), choices[0])
+		}
+		detail := ConflictDetail{Kind: "required-use", Package: cp, Message: msg}
+		for _, changes := range choices {
+			detail.Alternatives = append(detail.Alternatives, ConflictAlternative{Kind: "package-use", Package: cp, UseChanges: changes, Summary: "satisfy REQUIRED_USE for " + cp})
+		}
+		r.conflictDetails = append(r.conflictDetails, detail)
+	}
+	return msg
+}
+
+// Keep several equally small one-flag fixes for the caller to compare
+// against the whole graph. Do not multiply the combinatorial fallback.
+func (r *resolver) requiredUseChoices(node *PkgNode, version *VersionInfo) [][]string {
 	if node == nil || node.Atom == nil || version == nil || strings.TrimSpace(version.RequiredUse) == "" {
 		return nil
 	}
-	parsed, err := depstring.Parse(version.RequiredUse)
+	parsed, err := depstring.ParseRequiredUse(version.RequiredUse)
 	if err != nil {
 		return nil
 	}
@@ -7050,43 +7062,56 @@ func (r *resolver) requiredUseChanges(node *PkgNode, version *VersionInfo) []str
 	current := r.candidateUseFlags(node, version)
 	cpv := versionedCP(node.Atom.CP(), version)
 	stable := slices.Contains(strings.Fields(version.Keywords), r.resolverArch())
+	if r.portageConfig != nil {
+		flags = slices.DeleteFunc(flags, func(flag string) bool {
+			if current[flag] {
+				return r.portageConfig.UseForcedFor(cpv, policySlot(version), version.Repository, flag, stable)
+			}
+			return r.portageConfig.UseMaskedFor(cpv, policySlot(version), version.Repository, flag, stable)
+		})
+	}
+	return minimalUseChoices(parsed, flags, current)
+}
+
+func toggleUseFlags(current map[string]bool, flags []string, selected []int) (map[string]bool, []string) {
+	candidate := cloneBoolMap(current)
+	var rendered []string
+	for _, index := range selected {
+		flag := flags[index]
+		candidate[flag] = !current[flag]
+		if current[flag] {
+			flag = "-" + flag
+		}
+		rendered = append(rendered, flag)
+	}
+	return candidate, rendered
+}
+
+func minimalUseChoices(parsed depstring.DepNode, flags []string, current map[string]bool) [][]string {
 	for changeCount := 1; changeCount <= len(flags); changeCount++ {
 		var selected []int
-		var search func(int) []string
-		search = func(start int) []string {
+		var choices [][]string
+		var search func(int)
+		search = func(start int) {
 			if len(selected) == changeCount {
-				candidate := cloneBoolMap(current)
-				var rendered []string
-				for _, index := range selected {
-					flag := flags[index]
-					enabled := !current[flag]
-					if r.portageConfig != nil && ((enabled && r.portageConfig.UseMaskedFor(cpv, policySlot(version), version.Repository, flag, stable)) ||
-						(!enabled && r.portageConfig.UseForcedFor(cpv, policySlot(version), version.Repository, flag, stable))) {
-						return nil
-					}
-					candidate[flag] = enabled
-					if enabled {
-						rendered = append(rendered, flag)
-					} else {
-						rendered = append(rendered, "-"+flag)
-					}
+				candidate, rendered := toggleUseFlags(current, flags, selected)
+				if checkRequiredUseNode(parsed, candidate) == nil {
+					choices = append(choices, rendered)
 				}
-				if CheckRequiredUse(version.RequiredUse, candidate) == nil {
-					return rendered
-				}
-				return nil
+				return
 			}
 			for index := start; index <= len(flags)-(changeCount-len(selected)); index++ {
 				selected = append(selected, index)
-				if result := search(index + 1); len(result) > 0 {
-					return result
-				}
+				search(index + 1)
 				selected = selected[:len(selected)-1]
+				if len(choices) == 4 || changeCount > 1 && len(choices) > 0 {
+					return
+				}
 			}
-			return nil
 		}
-		if changes := search(0); len(changes) > 0 {
-			return changes
+		search(0)
+		if len(choices) > 0 {
+			return choices
 		}
 	}
 	return nil
