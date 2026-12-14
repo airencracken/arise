@@ -264,6 +264,32 @@ func withRepairScenario(ctx context.Context, args []string, plan func(context.Co
 	return plan(ctx, repairScenario{nodes, pkgs, repair, payload, args, automatic, cfg, p})
 }
 
+// A normal update may include blocker removals. Rescue install stages
+// cannot perform them. Identify the affected packages for manual review.
+func installStageError(result *resolve.ResolveResult) error {
+	if result == nil {
+		return fmt.Errorf("no installation plan returned")
+	}
+	if len(result.Conflicts) > 0 {
+		return fmt.Errorf("unresolved conflict: %s", result.Conflicts[0])
+	}
+	if len(result.Uninstall) > 0 {
+		var removals []string
+		for _, a := range result.Uninstall {
+			if a.Atom == nil {
+				return fmt.Errorf("repair requires a removal with no package identity")
+			}
+			removals = append(removals, fmt.Sprintf("%s (%s)", a.Atom.CPV(), a.Reason))
+		}
+		slices.Sort(removals)
+		return fmt.Errorf("repair requires removals outside the install stage: %s. Inspect the blockers before considering any removal", strings.Join(removals, ", "))
+	}
+	if !result.Verified {
+		return fmt.Errorf("no verified installation-only solution")
+	}
+	return nil
+}
+
 // Check the full resulting state, including previously broken packages.
 // Refuse removals, partial plans and validation that only waives old errors.
 func checkedStage(ctx context.Context, g *resolve.DepGraph, targets []string, cfg resolve.ResolveConfig) (*resolve.ResolveResult, *independentPlanAudit, error) {
@@ -271,8 +297,8 @@ func checkedStage(ctx context.Context, g *resolve.DepGraph, targets []string, cf
 	if err != nil {
 		return result, nil, err
 	}
-	if result == nil || !result.Verified || len(result.Conflicts) > 0 || len(result.Uninstall) > 0 {
-		return result, nil, fmt.Errorf("no verified installation-only solution")
+	if err := installStageError(result); err != nil {
+		return result, nil, err
 	}
 	audit, err := prepareIndependentPlanAudit(g, result, targets, cfg)
 	if err != nil {

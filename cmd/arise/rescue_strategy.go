@@ -21,15 +21,16 @@ type repairStrategy struct {
 }
 
 type repairSearchReport struct {
-	Adaptive     bool             `json:"adaptive,omitempty"`
-	Effort       string           `json:"effort"`
-	Escalated    bool             `json:"escalated,omitempty"`
-	AttemptLimit int              `json:"attempt_limit"`
-	Stopped      string           `json:"stopped,omitempty"`
-	Strategy     string           `json:"strategy,omitempty"`
-	Downgrades   []string         `json:"downgrades,omitempty"`
-	Reason       string           `json:"reason,omitempty"`
-	Alternatives []repairStrategy `json:"alternatives,omitempty"`
+	InstalledDependencies bool             `json:"installed_dependencies,omitempty"`
+	Adaptive              bool             `json:"adaptive,omitempty"`
+	Effort                string           `json:"effort"`
+	Escalated             bool             `json:"escalated,omitempty"`
+	AttemptLimit          int              `json:"attempt_limit"`
+	Stopped               string           `json:"stopped,omitempty"`
+	Strategy              string           `json:"strategy,omitempty"`
+	Downgrades            []string         `json:"downgrades,omitempty"`
+	Reason                string           `json:"reason,omitempty"`
+	Alternatives          []repairStrategy `json:"alternatives,omitempty"`
 }
 
 type repairSearch struct {
@@ -66,6 +67,15 @@ func searchRepairs(ctx context.Context, nodes graph.ResolverNodes, targets []str
 		return s.finish(p)
 	}
 	p.Problems = append(p.Problems, err.Error())
+	if s.tryInstalledDependencies(g, &p) {
+		p, err = s.finish(p)
+		p.Search.InstalledDependencies = true
+		p.Limits = append(p.Limits, "Uses recorded dependencies for retained packages and current recipes for rebuilds. Preview these targets with --pretend --deep --complete-graph --dynamic-deps=false --oneshot install.")
+		if slices.ContainsFunc(p.Stages[0].sources, func(a resolve.PkgAction) bool { return a.InstalledVersion == "" }) {
+			p.Limits = append(p.Limits, "New slots need separate installation. Rescue apply requires a recoverable installed package for each action.")
+		}
+		return p, err
+	}
 	if err := s.explore(nodes, g, result); err != nil {
 		return p, err
 	}
@@ -77,6 +87,27 @@ func searchRepairs(ctx context.Context, nodes graph.ResolverNodes, targets []str
 		}
 	}
 	return s.finish(p)
+}
+
+// An unchanged version in an old VDB can have very different dependencies
+// from today's recipe. Try the actual retained state before proposing policy
+// changes. Keep the current recipe for every build and audit the entire plan.
+func (s *repairSearch) tryInstalledDependencies(g *resolve.DepGraph, p *repairPlan) bool {
+	cfg := s.cfg
+	if s.done() || !cfg.DynamicDeps || !cfg.Deep || !cfg.CompleteGraph || !cfg.ExplicitReinstall || cfg.Update || cfg.UsePkg || slices.Contains(s.targets, "@world") {
+		return false
+	}
+	s.progress("Checking dependencies recorded at installation")
+	cfg.DynamicDeps = false
+	result, _, err := s.try(g, s.targets, cfg)
+	if err != nil || len(result.Install) == 0 {
+		if err != nil && result != nil && len(result.Uninstall) > 0 && !slices.Contains(p.Problems, err.Error()) {
+			p.Problems = append(p.Problems, "With installed dependencies, "+err.Error())
+		}
+		return false
+	}
+	s.accept("Retain installed dependencies", nil, []rescueStage{stageFor(s.targets, result)})
+	return true
 }
 
 // A dependency upgrade can repair a retained consumer without rebuilding
@@ -124,7 +155,7 @@ func (s *repairSearch) try(g *resolve.DepGraph, targets []string, cfg resolve.Re
 		s.progress("Checking another repair")
 	}
 	result, audit, err := checkedStage(s.ctx, g, targets, cfg)
-	if err != nil && result != nil && result.Verified && len(result.Conflicts) == 0 && s.rejected == "" && s.ctx.Err() == nil {
+	if err != nil && result != nil && result.Verified && len(result.Uninstall) == 0 && len(result.Conflicts) == 0 && s.rejected == "" && s.ctx.Err() == nil {
 		s.rejected = err.Error()
 	}
 	return result, audit, err

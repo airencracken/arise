@@ -53,11 +53,8 @@ func projectWorld(ctx context.Context, s repairScenario) worldSimulation {
 		w.Failure = err.Error()
 		return w
 	}
-	if result == nil || !result.Verified || len(result.Uninstall) > 0 || len(result.Conflicts) > 0 {
-		w.Failure = "No verified install-only resolution"
-		if result != nil && len(result.Conflicts) > 0 {
-			w.Failure = result.Conflicts[0]
-		}
+	if err := installStageError(result); err != nil {
+		w.Failure = err.Error()
 		return w
 	}
 	audit, err := prepareIndependentPlanAudit(g, result, s.targets, s.cfg)

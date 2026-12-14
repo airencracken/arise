@@ -48,6 +48,9 @@ func (p rescueApproval) command(ctx context.Context, s rescueStep, flags ...stri
 	args := slices.Clone(p.Options)
 	if s.operation == "install" {
 		args = append(args, "--complete-graph", "--oneshot")
+		if p.Search != nil && p.Search.InstalledDependencies {
+			args = append(args, "--deep", "--dynamic-deps=false")
+		}
 	}
 	args = append(args, flags...)
 	args = append(args, s.operation)
