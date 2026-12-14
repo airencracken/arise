@@ -107,6 +107,8 @@ by the command you invoked. Empty optional collections may be null.
 
 | Command | Fields |
 | --- | --- |
+| `doctor rescue`, `doctor linkage` | Inspect `.findings[]` for `area`, `subject`, `problem` and `next_check`. Development builds after 0.0.67 use `kernel-source` for missing standalone kernel self-test objects. |
+| `rescue plan` | When only manual checks remain, development builds return status 1 with `.verified` false, `.unresolved_checks` positive, no stages and zero attempts. See `.problems` and `.limitations`. |
 | `why ATOM` | `.results[]` contains `cpv`, `selections`, `path`, `runtime` and `build`. Check `.limitations` for incomplete selection data. |
 | `simulate --remove ATOM` or a USE change | `.changed`, `.runtime_before`, `.runtime_after`, `.new_runtime`, `.cleared_runtime`, `.findings_on_removed_packages`, `.new_build_requirements`, `.selection_and_linkage_risks` |
 | `simulate @world` | Check `.verified`, `.failure`, `.conflicts` and `.audit_failures` before interpreting `.actions`, runtime counts, `.new_runtime` and `.changed_build_bindings`. |

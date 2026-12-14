@@ -88,6 +88,12 @@ carrying the existing testing preference over to the new name made
 version hold. Only carry a rule forward if you still want that package
 on the testing keyword.
 
+In a [later guided repair test](audits/GUIDED_RESCUE_2026-12-14.md#world-previews),
+the dependency repairs alone left a 70-action world preview with Firefox
+held. Moving just that keyword entry in a separate configuration copy
+produced a 92-action preview without holds. After a repair, rerun
+`arise solve @world` to see which update constraints remain.
+
 ## Preview the smallest repair
 
 After correcting a rule, try the original emerge preview again. If the

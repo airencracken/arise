@@ -24,6 +24,10 @@ these findings even if the profile or repository index is missing.
 
 - **No findings** means no repair was indicated by these checks. If
   emerge still cannot update world, [trace the update conflict](stuck-updates.md).
+- **Only manual checks remain** means Arise has no automatic package
+  repair to propose. It exits with status 1 before asking to build an
+  index. Run `arise --verbose doctor rescue` and follow each suggested
+  check. A verified package repair can still leave these findings.
 - **Missing index** prompts you to build one from the configured local
   repositories. Only agree if you trust them. This can evaluate ebuilds.
   Existing indexes are reused. Run `arise index` after external syncs.
@@ -314,6 +318,13 @@ before it tries rebuilds. Automatic cleanup is limited to empty virtuals
 with findings and older slots with a newer installed sibling. Related old
 slots must be connected to a finding. A missing recipe alone is insufficient.
 Explicit repair targets and binary plans never request cleanup.
+
+In development builds after 0.0.67, automatic rescue cleanup preserves
+`sys-kernel/*-sources` packages. A missing standalone ELF object in a
+kernel self-test directory is reported for manual review. Check the
+tree with, for example, `arise installed --check sys-kernel/gentoo-sources`.
+Confirm which trees you need for kernel and external module builds before
+removing an old slot. See the [guided repair and rollback test](audits/GUIDED_RESCUE_2026-12-14.md).
 
 The optional JSON `cleanup` object describes a separate preview **before**
 the install-only `stages`. Inspect `cleanup.targets` for exact versions and

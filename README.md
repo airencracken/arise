@@ -150,7 +150,22 @@ read-only experiment. Version holds can delay important updates.
 See [what the commands check](docs/rescue.md#rehearse-a-change) and
 [the evidence](docs/audits/TARGETED_RESCUE_2026-12-12.md#world-update-experiment).
 
-### Targeted cleanup and rescue planning (development)
+### Guided repair and rollback (development)
+
+On December 14, `arise rescue` ran on a network-isolated copy of 1,292
+installed records. It backed up 21 packages, removed 17 retired packages
+and repaired four Perl packages. **Installed dependency findings fell
+from 39 to five to zero.** Both older kernel source trees stayed installed.
+Two missing self-test objects and nine unreadable files remained visible
+for review. Rollback reproduced the original rescue report byte for byte.
+
+The revised resolver avoided unrelated Go rebuilds during the Perl repair.
+In a separate seven-action comparison, median complete-graph time fell
+from 28.73 to 26.73 ms. End-to-end time stayed near 813 ms. See the
+[repair, world previews, rollback and timings](docs/audits/GUIDED_RESCUE_2026-12-14.md)
+and [how to run guided repair](docs/rescue.md#guided-repair).
+
+### Earlier targeted cleanup comparison (December 12)
 
 On one Gentoo amd64 system with 1,292 installed records, Arise and emerge
 selected the same 19 exact versions for removal in every preview. Median
