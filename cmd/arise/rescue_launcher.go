@@ -107,6 +107,9 @@ func printLauncherPlan(w io.Writer, p launchers.Plan) {
 	for _, msg := range p.Blocked {
 		fmt.Fprintln(w, "  "+reportText(msg))
 	}
+	if len(p.Blocked) > 0 {
+		fmt.Fprintln(w, "Without a matching backup, try arise rescue bootstrap for temporary entry points.")
+	}
 	if p.Digest != "" {
 		fmt.Fprintln(w, "Review the paths and verify the backup source before restoring. No files changed.")
 		fmt.Fprintf(w, "Use --approve-plan-sha256 %s before rescue launchers and add --fix.\n", p.Digest)

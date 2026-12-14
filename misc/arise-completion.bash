@@ -114,10 +114,11 @@ _arise() {
             ;;
         rescue)
             if [[ $cword -eq 2 ]]; then
-                COMPREPLY=($(compgen -W "plan apply launchers cache work" -- "$cur"))
+                COMPREPLY=($(compgen -W "plan apply bootstrap launchers cache work" -- "$cur"))
             elif [[ $cword -eq 3 ]]; then
                 case "${words[2]}" in
                     plan) COMPREPLY=($(compgen -W "--binary @world" -- "$cur")) ;;
+                    bootstrap) COMPREPLY=($(compgen -W "--create --python" -- "$cur")) ;;
                     launchers) COMPREPLY=($(compgen -W "--from-root --fix" -- "$cur")) ;;
                     cache) COMPREPLY=($(compgen -W "--fetch" -- "$cur")) ;;
                     work) COMPREPLY=($(compgen -W "--clean" -- "$cur")) ;;
