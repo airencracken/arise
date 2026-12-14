@@ -669,13 +669,57 @@ printf 'int main(void) { return 0; }\n' > check.c
 /usr/lib/llvm/19/bin/clang check.c -o check && ./check
 ```
 
+## Preview a rollback
+
+Development builds can project a restore and a separate cleanup. Use the
+original pre-update set printed by the install or resume command. Keep the
+same root, VDB, world file, repository and configuration options.
+
+```sh
+arise recover plan-rollback "$SET"
+arise --json recover plan-rollback "$SET"
+```
+
+The preview verifies the signed set, substitutes the saved installed
+records by package and slot, then compares runtime dependencies before
+and after excluding matched additions. It never writes the VDB, restores
+files or removes packages.
+
+| Status | Meaning |
+| --- | --- |
+| `matched` | A signed commit receipt matches the current VDB record. |
+| `unconfirmed` | The plan named the package but no commit receipt was found. |
+| `changed` | The same version now has a different VDB record. |
+| `absent` | The recorded version is gone. |
+
+Only matched additions can appear in the suggested `--pretend uninstall`
+command. The preview withholds it for new runtime failures, direct world
+selections or unsafe current ELF removal order. It conservatively keeps
+selected slots across USE and subslot changes. Check system and custom sets
+separately. A receipt checks package metadata and cannot detect every local
+payload edit. Back up local data and review protected files before removal.
+
+After restoring, repeat the preview to check the actual ELF consumers.
+Review the exact uninstall targets separately. Drift approval only covers
+restoration. Older sets have no addition receipts. An interrupted commit
+can also leave a missing receipt. Never infer ownership from a matching
+version alone. Each set covers its own plan. Check later sets if a retry
+introduced new targets.
+
 ## Verify a recovery set
 
 Development builds use built-in zstd for the payloads of automatic
 recovery sets. Older bzip2 sets remain readable. The XPAK filename
 can still end in `.tbz2`. Inspect the set through Arise. Capturing
 original files requires read access even when recipe preflight passes.
-Allow space for another set on resume if the plan changes.
+On resume, Arise checks the original signed set named in the checkpoint.
+Each package gets a fresh comparison of installed files and VDB evidence.
+Matching archives are hard-linked after checking their original provenance
+and verified before publication. The new set signs both the original
+capture inputs and the new plan's fingerprints. It remains restorable if
+the first set is pruned. A changed or missing file, changed directory
+metadata or a changed VDB record can require a fresh archive. Allow space
+for those captures. A damaged matching archive stops publication.
 
 Restoring a set preserves the original package checksum for an edited
 file. A later restore can still recognize that edit. If a protected file

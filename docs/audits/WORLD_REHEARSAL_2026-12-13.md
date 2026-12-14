@@ -157,3 +157,44 @@ state also restores its problems.
 - The comparison did not search for extra payload paths or compare
   timestamps, extended attributes or ownership across the filesystem.
   A separate check confirmed Redis configuration ownership of `75:75`.
+
+## Replaying recovery capture
+
+A follow-up on December 13 tested publication on the host using the
+development archive reuse code at `a8b4086`. An unprivileged Go test read
+76 of the 80 original installed package trees into a private temporary
+recovery store. Redis, OpenSSH, HPLIP and Minetest had inaccessible paths
+and were excluded. The initial capture took 70.194 seconds. Omitting
+logrotate, the first completed package, left 75 packages for each retry.
+
+The [package list and raw timings](../evidence/RECOVERY_REUSE_2026-12-13.json)
+include the initial capture and all six attempts. Each publication changed
+the plan digest and selected-source fingerprint
+using synthetic values. Fresh captures ran without a previous set ID.
+Reuse runs referenced the first signed set. Timing included reading the
+installed files, checking their evidence, archiving or linking, verifying
+the staged artifacts, signing and publishing. A separate read verified
+each published set outside the timed region.
+
+| Attempt | Mode | Seconds | Archive bytes shared with initial set |
+| ---: | --- | ---: | ---: |
+| 1 | Fresh | 44.404 | 0 |
+| 2 | Reuse | 7.864 | 2,278,770,017 |
+| 3 | Reuse | 7.820 | 2,278,770,017 |
+| 4 | Fresh | 52.546 | 0 |
+| 5 | Fresh | 59.384 | 0 |
+| 6 | Reuse | 37.947 | 2,278,770,017 |
+
+Median publication time fell from 52.546 to 7.864 seconds, a factor of
+6.68. The final pair overlapped repository checks. System load and cache
+state varied. Each reused file shared the original inode. The manifests
+and status files still take space. This replay kept installed records and
+payloads unchanged between attempts. It measures the capture step only.
+Real merges can change directory metadata and reduce reuse.
+
+A separate fixture restored a retry set after removing the original set.
+Changes to file contents, presence, mode and installed metadata forced
+fresh capture. Archive corruption and invalid signatures stopped publication.
+The new rollback preview was tested with parallel slots, a retained
+consumer, missing and replayed receipts, direct world selections and ELF
+consumers. The original guest run predates receipt tracking.

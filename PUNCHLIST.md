@@ -8,18 +8,11 @@ Updated 2026-12-13. Keep only open work here. See the
 
 ## Next fixes and validation
 
-- [ ] **Preview a complete rollback.** In the [world rehearsal](docs/audits/WORLD_REHEARSAL_2026-12-13.md#rollback),
-  restoring 80 predecessors left 15 additions and three broken dependencies.
-  Identify exact additions from committed actions, check retained consumers
-  and require separate review before removing anything.
-
-- [ ] **Repeat the world update with one release candidate.** Exercise
-  normal OpenRC startup and service checks after upgrade and restore.
-
-- [ ] **Reduce repeat recovery storage on resume.** Three retries captured
-  93 repeated packages with zero matching archive digests and 3.28 GB of
-  [additional archives](docs/audits/WORLD_REHEARSAL_2026-12-13.md#recovery-storage).
-  Preserve verifiable source provenance and independent restore of each set.
+- [ ] **Repeat the [world update](docs/audits/WORLD_REHEARSAL_2026-12-13.md)
+  with one release candidate.** Exercise normal OpenRC startup and service
+  checks after upgrade and restore. Interrupt the update, measure archive
+  reuse after real directory and configuration changes, and compare
+  `recover plan-rollback` with committed additions before and after restore.
 
 - [ ] **Minimize [coordinated USE proposals](docs/audits/TREE_FOLLOWUP_2026-12-12.md#three-blocked-installs).**
   Compare Python target alternatives for Ceph and reduce unnecessary policy

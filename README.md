@@ -190,7 +190,15 @@ Rollback restored 80 predecessors. The 15 new installs required a separate
 removal review. PostgreSQL and Redis read their original test data after
 both upgrade and restore in a separate trial. See the
 [action list and results](docs/evidence/WORLD_REHEARSAL_2026-12-13.json).
-Allow space for another recovery set on resume.
+Use `arise recover plan-rollback PATH` to see which new installations
+committed, how restoring the old slots affects dependencies and which
+removals need separate review.
+
+**Recovery capture on resume was 6.7 times faster** in a
+[75-package replay](docs/audits/WORLD_REHEARSAL_2026-12-13.md#replaying-recovery-capture).
+Median publication time fell from 52.546 to 7.864 seconds. All 75 unchanged
+archives shared 2.28 GB with the original set. Changed files and metadata
+still require space for fresh archives.
 
 [Rollback testing](docs/audits/TARGETED_RESCUE_2026-12-12.md#interruption-and-rollback)
 caught a restore bug that could overwrite a local configuration edit
