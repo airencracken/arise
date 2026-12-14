@@ -3,7 +3,7 @@ import unittest
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
-from build import OUT, REPO, VERSION, render
+from build import OUT, REPO, VERSION, benchmark_values, render
 
 
 class Page(HTMLParser):
@@ -78,6 +78,29 @@ class SiteTests(unittest.TestCase):
 		self.assertIn("0.0.64", self.pages["rescue.html"].html)
 		self.assertIn("Equivalent pretend plans", self.pages["benchmarks.html"].html)
 		self.assertEqual(self.pages["index.html"].html.count('class="bar"'), 6)
+
+	def test_home_goals_and_rescue_shortcuts(self):
+		home = self.pages["index.html"]
+		_, values = benchmark_values("Workstation control, 132 actions", (1, 2))
+		for value in values:
+			self.assertEqual(home.html.count(value), 2)
+		for key in ("speed", "safety", "rescue"):
+			self.assertIn("#" + key, home.links)
+		self.assertIn("rescue.html#get-arise-without-emerge", home.links)
+		self.assertIn("rescue.html#apply-a-reviewed-repair", home.links)
+		self.assertIn("rescue.html#preview-a-rollback", home.links)
+		self.assertIn("rescue.html", self.pages["commands.html"].links)
+		guide = self.pages["rescue.html"]
+		self.assertIn("sha256sum -c - &amp;&amp;", guide.html)
+		self.assertIn(f"{REPO}/releases/download/v0.0.67/arise-bin-0.0.67-linux-amd64.tar.xz", guide.links)
+		# Every copy button on the landing page must be safe for diagnosis.
+		commands = {line for block in home.html.split("<pre><code>")[1:]
+			for line in block.split("</code>")[0].splitlines()}
+		self.assertEqual(commands, {
+			"arise doctor rescue", "arise doctor portage", "arise doctor vdb",
+			"arise doctor deps", "arise recover status",
+			"ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo arise doctor rescue",
+		})
 
 	def test_stuck_update_walkthrough(self):
 		for source in ("index.html", "install.html", "rescue.html"):

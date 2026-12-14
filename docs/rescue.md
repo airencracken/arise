@@ -7,6 +7,26 @@ installed database, configuration, resume files and journals before repair.
 If emerge starts but cannot resolve a world update, follow the
 [stuck update walkthrough](stuck-updates.md) to trace the blocker.
 
+## Get Arise without emerge
+
+On amd64, you can run Arise directly from a trusted live environment.
+Download the [static 0.0.67 archive for Linux amd64](https://github.com/airencracken/arise/releases/download/v0.0.67/arise-bin-0.0.67-linux-amd64.tar.xz)
+from the [GitHub release](https://github.com/airencracken/arise/releases/tag/v0.0.67)
+on a working machine. Transfer it to a fresh directory on the rescue
+system. In that directory, verify the archive before extracting it.
+
+```sh
+printf '%s  %s\n' ceadaa7dc6e02b36787e98f9490eba562a667782dfed0c8c2f2caaa7a6c5d1aa arise-bin-0.0.67-linux-amd64.tar.xz | sha256sum -c - &&
+tar -xJf arise-bin-0.0.67-linux-amd64.tar.xz arise-bin-0.0.67-linux-amd64/arise &&
+./arise-bin-0.0.67-linux-amd64/arise --version
+```
+
+Stop if verification or extraction fails. After a successful check, use
+`./arise-bin-0.0.67-linux-amd64/arise` in place of `arise` in the
+[read-only checks](#start-when-emerge-cannot-run). On a live USB, mount
+the target filesystems first and set both roots to the mount point.
+No overlay, Python installation or working chroot is needed for those checks.
+
 ## Guided repair
 
 **Development builds after 0.0.67** support one command on a running
@@ -321,6 +341,20 @@ consumer **after** the update. If it finds a rename, review
 the move. A zero runtime count cannot validate a build or a removal.
 Never remove the listed packages in advance. Recheck dependencies and
 linkage on the updated system before considering cleanup.
+
+A **blocker rehearsal** follows the listed order. Arise checks what the
+requester needs to build, then looks for new runtime dependency failures
+after each removal and again after the requester merges. A failure can
+matter even if it clears on merge. An interruption could leave the old
+package gone and its replacement missing. Use `--verbose` for the affected
+requirements.
+
+If an installed virtual still needs the removed package, Arise can test
+its planned upgrade immediately after the replacement. This local trial
+checks prerequisites, build dependencies and new runtime failures. It
+assumes the earlier steps succeeded. It does not reorder the installation
+or validate later builds, parallel jobs, services or file ownership.
+See the [udev and tmpfiles replay](audits/BOOTSTRAP_2026-12-14.md#blocker-replacement-rehearsal).
 
 `solve` with no targets compares automatic repairs, including targeted
 cleanup when necessary. Explicit package targets request installation

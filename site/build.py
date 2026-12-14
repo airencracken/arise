@@ -26,7 +26,7 @@ GUIDES = {
 	"compatibility": ("Compatibility", "docs/compatibility/PORTAGE_COMPATIBILITY_MATRIX.md"),
 	"bugs": ("Bug reports", "docs/bug-report.md"),
 }
-NAV = {"install": "Docs", "commands": "Commands", "benchmarks": "Benchmarks", "releases": "Releases"}
+NAV = {"install": "Docs", "commands": "Commands", "rescue": "Rescue", "benchmarks": "Benchmarks", "releases": "Releases"}
 ARTICLES = {**GUIDES, "releases": ("Releases", "docs/releases/README.md")}
 for path in (ROOT / "docs/releases").glob("[0-9]*.md"):
 	ARTICLES["release-" + path.stem] = ("Arise " + path.stem, path.relative_to(ROOT).as_posix())
@@ -74,13 +74,18 @@ def render(source, text, contents=False):
 	return html.replace("<table>", '<div class="table" tabindex="0"><table>').replace("</table>", "</table></div>")
 
 
-def chart(label, row, indices):
+def benchmark_values(row, indices):
 	line = next(line for line in README.splitlines() if line.startswith("| " + row + " |"))
 	cells = [s.strip() for s in line.strip("|").split("|")]
 	values = [cells[i].removeprefix("emerge ") for i in indices]
 	times = [float(value.split()[0].replace(",", "")) for value in values]
 	if values[0].split()[1:] != values[1].split()[1:] or not 0 < times[0] < times[1]:
 		raise ValueError(f"Recheck the benchmark units or comparison for {row}")
+	return times, values
+
+
+def chart(label, row, indices):
+	times, values = benchmark_values(row, indices)
 	bars = ""
 	for name, time, value in zip(("Arise", "emerge"), times, values):
 		bars += f'<div class="bar"><span>{name}</span><i style="width:{time/times[1]:.3%}"></i><b>{escape(value)}</b></div>'
@@ -88,12 +93,15 @@ def chart(label, row, indices):
 
 
 def home():
+	world = "Workstation control, 132 actions"
+	_, values = benchmark_values(world, (1, 2))
 	charts = [
 		chart("Firefox search", "Firefox names, 7 packages", (2, 3)),
-		chart("World update", "Workstation control, 132 actions", (1, 2)),
+		chart("World update plan", world, (1, 2)),
 		chart("20 backend choices", "Twenty backend choices, 41 actions", (1, 2)),
 	]
-	return Template((SITE / "home.html").read_text()).substitute(version=VERSION, charts="".join(charts))
+	return Template((SITE / "home.html").read_text()).substitute(
+		version=VERSION, world_time=escape(values[0]), emerge_time=escape(values[1]), charts="".join(charts))
 
 
 def commands():
@@ -174,8 +182,14 @@ def build():
 	for name, (title, source) in ARTICLES.items():
 		pages[name] = title, article(name, source)
 	for name, (title, content) in pages.items():
-		nav = "install" if name in GUIDES else "releases" if name.startswith("release-") else name
-		description = "Experimental Gentoo package manager for fast searches, dependency planning and system recovery."
+		nav = name
+		if name in {"rescue", "stuck-updates"}:
+			nav = "rescue"
+		elif name in GUIDES:
+			nav = "install"
+		elif name.startswith("release-"):
+			nav = "releases"
+		description = "Arise is an experimental Gentoo package manager for fast searches, reviewed repairs and system rescue even when Python or emerge cannot start."
 		page = template.substitute(title=escape(title if name == "index" else title + " · Arise"),
 			description=description if name == "index" else escape(title) + " · Arise documentation for Gentoo Linux.",
 			navigation=links(NAV, nav), repo=REPO, content=content)
