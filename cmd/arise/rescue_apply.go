@@ -161,6 +161,9 @@ func prepareRescue(ctx context.Context, args, opts []string) (rescueApproval, re
 	if err != nil {
 		return p, before, err
 	}
+	if p.Unresolved > 0 && p.Unresolved == len(p.Problems) {
+		return p, before, errManualRescueReview
+	}
 	if !p.Verified || len(p.Changes) > 0 {
 		return p, before, fmt.Errorf("a verified plan without policy changes is required. Review arise rescue plan")
 	}

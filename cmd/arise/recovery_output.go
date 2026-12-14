@@ -159,7 +159,7 @@ func vdbRepairSummary(doc vdbrepair.Document, check, preview, detail bool) strin
 
 var rescueAreas = map[string]string{
 	"vdb": "Installed database", "portage": "Portage queue", "llvm": "LLVM targets", "python": "Python runtime", "launcher": "Runtime files",
-	"elf": "ELF files", "unreadable": "Unreadable files", "linkage": "Library providers", "deps": "Installed dependencies",
+	"kernel-source": "Kernel self-tests (manual review)", "elf": "ELF files", "unreadable": "Unreadable files", "linkage": "Library providers", "deps": "Installed dependencies",
 }
 
 func rescueSummary(r rescueReport, detail bool) string {
@@ -192,7 +192,7 @@ func (r rescueReport) summary(detail, suggestPlan bool) string {
 		}
 		for _, f := range items {
 			problem := f.Problem
-			if !detail && (key == "elf" || key == "unreadable") {
+			if !detail && (key == "elf" || key == "unreadable" || key == "kernel-source") {
 				// os.PathError repeats the path and includes the syscall name.
 				if path, raw, ok := strings.Cut(problem, " (openat "); ok {
 					if reason, ok := strings.CutPrefix(raw, strings.TrimPrefix(path, "/")+": "); ok {

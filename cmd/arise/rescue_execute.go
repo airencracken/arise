@@ -149,7 +149,8 @@ func (p rescueApproval) verifyResult(ctx context.Context) error {
 	if len(report.Findings) == 0 {
 		fmt.Println("Rescue verified. The installed system checks found no remaining issues.")
 	} else {
-		fmt.Printf("Rescue verified. Separate findings remaining  %d. Run arise doctor rescue for details.\n", len(report.Findings))
+		fmt.Println("Package repair verified. Review the remaining findings separately.")
+		fmt.Print(report.summary(*verbose, false))
 	}
 	return nil
 }
@@ -158,9 +159,8 @@ func (p rescueApproval) separateFinding(f rescueFinding) bool {
 	switch f.Area {
 	case "deps", "portage", "vdb":
 		return false
-	case "unreadable", "linkage":
 	default:
-		if len(p.Targets) == 0 {
+		if len(p.Targets) == 0 && !f.manualReview() {
 			return false
 		}
 	}

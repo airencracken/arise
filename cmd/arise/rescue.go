@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"slices"
@@ -26,6 +27,9 @@ type rescueStage struct {
 	Targets []string     `json:"targets"`
 	Actions []jsonAction `json:"actions"`
 }
+
+var errManualRescueReview = errors.New("only manual checks remain. No package changes proposed. Run arise --verbose doctor rescue for details.")
+
 type repairPlan struct {
 	Schema     int             `json:"schema"`
 	Source     string          `json:"source"`
@@ -184,19 +188,22 @@ func withRepairScenario(ctx context.Context, args []string, plan func(context.Co
 			return p, err
 		}
 		for _, f := range static.Findings {
-			if f.Area == "unreadable" || f.Area == "linkage" {
-				p.Unresolved++
-			}
 			p.Problems = append(p.Problems, f.Subject+" "+f.Problem)
-			if f.Area != "linkage" && f.Area != "unreadable" {
-				repair[f.Subject] = true
-				payload[f.Subject] = true
+			if f.manualReview() {
+				p.Unresolved++
+				continue
 			}
+			repair[f.Subject] = true
+			payload[f.Subject] = true
+		}
+		if len(findings) == 0 && static.manualOnly() {
+			p.Limits = []string{errManualRescueReview.Error()}
+			return p, nil
 		}
 		if p.Unresolved > 0 {
-			p.Limits = append(p.Limits, fmt.Sprintf("%d file or linkage checks need separate review. Use arise --verbose doctor rescue.", p.Unresolved))
+			p.Limits = append(p.Limits, fmt.Sprintf("For manual review  %s. Use arise --verbose doctor rescue.", reportCount(p.Unresolved, "finding")))
 		}
-		if len(static.Findings) > 0 {
+		if len(payload) > 0 {
 			p.Limits = append(p.Limits, "Recheck files and linkage after rebuilding their owners. Dependency validation cannot prove payload repair.")
 		}
 		for _, pkg := range pkgs {

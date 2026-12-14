@@ -42,6 +42,9 @@ func guideRescue(ctx context.Context) error {
 		fmt.Println("No repairs indicated. If an update is blocked, try arise solve @world with a current index.")
 		return nil
 	}
+	if report.manualOnly() {
+		return errManualRescueReview
+	}
 	if err := ensureRescueIndex(ctx); err != nil {
 		return err
 	}

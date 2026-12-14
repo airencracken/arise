@@ -52,7 +52,9 @@ func retiredCandidates(pkgs []vdb.Package, nodes graph.ResolverNodes, repair map
 	for _, pkg := range pkgs {
 		id := pkg.CPV()
 		node := nodes[pkg.CP()]
-		if hasSlotRecipe(node, pkg.Slot) {
+		// An older kernel tree can still be the selected build tree or
+		// support an installed kernel. A newer slot cannot prove it is unused.
+		if kernelSources(pkg) || hasSlotRecipe(node, pkg.Slot) {
 			continue
 		}
 		if repair[id] && pkg.Category == "virtual" && strings.TrimSpace(pkg.Contents) == "" {

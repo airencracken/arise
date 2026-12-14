@@ -207,3 +207,70 @@ func TestBinaryOnlyRepairNeedsTransitiveSubslot(t *testing.T) {
 		}
 	}
 }
+
+func TestKernelSelftestNeedsManualReview(t *testing.T) {
+	root := t.TempDir()
+	tree, err := os.OpenRoot(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tree.Close()
+	pkg := vdb.Package{Category: "sys-kernel", Package: "gentoo-sources", Version: "7.1.3", Slot: "7.1.3"}
+	dir := filepath.Join(root, "db", pkg.CPV())
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	const path = "/usr/src/linux-7.1.3-gentoo/tools/testing/selftests/tc-testing/action-ebpf"
+	records := "EM_BPF;" + path + ";;;;em_bpf\n" +
+		"X86_64;" + path + ".so;libtest.so;;;x86_64\n" +
+		"X86_64;/usr/bin/missing;;;;x86_64\n"
+	if err := os.WriteFile(filepath.Join(dir, "NEEDED.ELF.2"), []byte(records), 0644); err != nil {
+		t.Fatal(err)
+	}
+	var report rescueReport
+	if err := report.inspectLinkage(t.Context(), tree, filepath.Join(root, "db"), []vdb.Package{pkg}); err != nil {
+		t.Fatal(err)
+	}
+	if len(report.Findings) != 3 || report.Findings[0].Area != "kernel-source" || report.Findings[1].Area != "elf" || report.Findings[2].Area != "elf" {
+		t.Fatalf("misclassified missing ELF files: %+v", report.Findings)
+	}
+	first := report.Findings[0]
+	p := rescueApproval{repairPlan: repairPlan{Problems: []string{first.Subject + " " + first.Problem}}}
+	if !p.separateFinding(first) {
+		t.Fatal("existing kernel test finding blocked unrelated repairs")
+	}
+	first.Problem += " changed"
+	if p.separateFinding(first) {
+		t.Fatal("ignored new damage after repair")
+	}
+	newer := vdb.Package{Category: pkg.Category, Package: pkg.Package, Version: "7.2", Slot: "7.2"}
+	pkgs := []vdb.Package{pkg, newer}
+	nodes := graph.ResolverNodes{pkg.CP(): {AvailableVersions: []*metadata.PackageMetadata{{SLOT: "7.2"}}, InstalledVersions: pkgs}}
+	if pool, _ := retiredCandidates(pkgs, nodes, map[string]bool{pkg.CPV(): true}); len(pool) != 0 {
+		t.Fatalf("offered to remove kernel sources without manual review: %v", pool)
+	}
+}
+
+func TestRescueManualChecksWithoutIndex(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("ROOT", root)
+	oldDB, oldIndex := *vdbDir, *dbPath
+	t.Cleanup(func() { *vdbDir, *dbPath = oldDB, oldIndex })
+	*vdbDir, *dbPath = filepath.Join(root, "db"), filepath.Join(root, "absent")
+	dir := filepath.Join(*vdbDir, "sys-kernel/gentoo-sources-7.1.3")
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	for name, value := range map[string]string{
+		"SLOT": "7.1.3", "EAPI": "8", "repository": "gentoo", "CONTENTS": "",
+		"NEEDED.ELF.2": "EM_BPF;/usr/src/linux-7.1.3/tools/testing/selftests/demo;;;;em_bpf\n",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(value), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p, err := planRepairs(t.Context(), nil)
+	if err != nil || p.Verified || p.Unresolved != 1 || len(p.Problems) != 1 || p.Attempts != 0 || len(p.Stages) != 0 || !strings.Contains(strings.Join(p.Limits, " "), "manual checks") {
+		t.Fatalf("manual checks should be reported without a plan: %+v, %v", p, err)
+	}
+}

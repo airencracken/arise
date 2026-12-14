@@ -88,6 +88,24 @@ func elfEvidence(root *os.Root, path, abi string) error {
 	return nil
 }
 
+func kernelSources(pkg vdb.Package) bool {
+	return pkg.Category == "sys-kernel" && strings.HasSuffix(pkg.Package, "-sources")
+}
+
+// Standalone test objects in kernel trees are not runtime providers. Report
+// their absence for manual review even when the original recipe is retired.
+func kernelTestObject(pkg vdb.Package, row linkageRow) bool {
+	if !kernelSources(pkg) || row.soname != "" || row.needed != "" {
+		return false
+	}
+	path, ok := strings.CutPrefix(row.path, "/usr/src/linux-")
+	if !ok {
+		return false
+	}
+	version, rest, ok := strings.Cut(path, "/")
+	return ok && version != "" && strings.HasPrefix(rest, "tools/testing/selftests/")
+}
+
 func (r *rescueReport) inspectLinkage(ctx context.Context, tree *os.Root, db string, pkgs []vdb.Package) error {
 	records, err := os.OpenRoot(db)
 	if err != nil {
@@ -115,6 +133,8 @@ func (r *rescueReport) inspectLinkage(ctx context.Context, tree *os.Root, db str
 				area := "elf"
 				if os.IsPermission(err) {
 					area = "unreadable"
+				} else if os.IsNotExist(err) && kernelTestObject(pkg, row) {
+					area = "kernel-source"
 				}
 				r.Findings = append(r.Findings, rescueFinding{area, pkg.CPV(), fmt.Sprintf("%s (%v)", row.path, err), "arise installed --check " + pkg.CP()})
 				continue

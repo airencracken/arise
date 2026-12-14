@@ -24,11 +24,25 @@ type rescueFinding struct {
 	Problem string `json:"problem"`
 	Next    string `json:"next_check"`
 }
+
+func (f rescueFinding) manualReview() bool {
+	return f.Area == "linkage" || f.Area == "unreadable" || f.Area == "kernel-source"
+}
+
 type rescueReport struct {
 	Schema              int             `json:"schema"`
 	Records             int             `json:"records_read"`
 	DependenciesChecked bool            `json:"dependencies_checked"`
 	Findings            []rescueFinding `json:"findings"`
+}
+
+func (r rescueReport) manualOnly() bool {
+	for _, f := range r.Findings {
+		if !f.manualReview() {
+			return false
+		}
+	}
+	return len(r.Findings) != 0
 }
 
 // A Portage-only system may have no profile, repository or working runtime.

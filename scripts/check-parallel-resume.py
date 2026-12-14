@@ -168,6 +168,19 @@ def check_guided_rescue(root, run):
     assert "Rescue verified" in out and "reinstall  app-misc/alpha-2" in out, out
     run(["/arise", "doctor", "rescue"], 0)
     assert world.read_bytes() == selections
+    # An old kernel self-test is missing. Even without a repository index
+    # the user should get the check to run, never a prompt to start a repair.
+    kernel = root / "var/db/pkg/sys-kernel/gentoo-sources-7.1.3"
+    for name, value in {"SLOT": "7.1.3", "EAPI": "8", "repository": "gentoo", "CONTENTS": ""}.items():
+        write(kernel / name, value)
+    write(kernel / "NEEDED.ELF.2", "EM_BPF;/usr/src/linux-7.1.3/tools/testing/selftests/example;;;;em_bpf\n")
+    index.rename(index.with_name("repaired-index"))
+    out = run(terminal, 1, "yes\n")
+    assert "only manual checks remain" in out and "installed --check sys-kernel/gentoo-sources" in out, out
+    assert "[y/N]" not in out and not index.exists() and world.read_bytes() == selections, out
+    plan = json.loads(run(["/arise", "--json", "rescue", "plan"], 1))
+    assert plan["unresolved_checks"] == 1 and not plan["verified"] and not plan["stages"], plan
+    print("Verified manual review without index creation or package changes")
     print("Verified guided diagnosis, index setup, refusal, backup, upgrade and same-version repair")
 
 
