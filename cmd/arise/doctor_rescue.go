@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/airencracken/arise/internal/contents"
+	"github.com/airencracken/arise/internal/launchers"
 	"github.com/airencracken/arise/internal/llvmtargets"
 	"github.com/airencracken/arise/internal/planadapter"
 	"github.com/airencracken/arise/internal/planvalidate"
@@ -78,6 +79,7 @@ func diagnoseRescue(ctx context.Context, root, db string) (rescueReport, error) 
 	} else if len(queues.Active) > 0 {
 		r.Findings = append(r.Findings, rescueFinding{"portage", "resume", fmt.Sprintf("Portage recorded %d pending actions. Preserve its queue.", len(queues.Active)), "arise doctor portage"})
 	}
+	r.inspectLaunchers(tree, pkgs)
 	for _, pkg := range pkgs {
 		if err := ctx.Err(); err != nil {
 			return r, err
@@ -95,6 +97,16 @@ func diagnoseRescue(ctx context.Context, root, db string) (rescueReport, error) 
 	return r, nil
 }
 
+func (r *rescueReport) inspectLaunchers(tree *os.Root, pkgs []vdb.Package) {
+	for _, issue := range launchers.Inspect(tree, pkgs) {
+		area := "launcher"
+		if strings.HasPrefix(issue.Package, "dev-lang/python-3.") {
+			area = "python"
+		}
+		r.Findings = append(r.Findings, rescueFinding{area, issue.Package, issue.Problem, "arise rescue launchers"})
+	}
+}
+
 func (r *rescueReport) inspectRuntime(tree *os.Root, root string, pkg vdb.Package) {
 	if llvmtargets.Applies(pkg.Category, pkg.Package) {
 		if err := llvmtargets.Check(root, pkg.Package, pkg.Slot, pkg.Use); err != nil {
@@ -102,11 +114,11 @@ func (r *rescueReport) inspectRuntime(tree *os.Root, root string, pkg vdb.Packag
 		}
 	}
 	switch pkg.CP() {
-	case "sys-apps/portage", "dev-lang/python-exec", "dev-lang/perl", "sys-devel/gcc", "sys-libs/glibc":
+	case "sys-apps/portage", "dev-lang/perl", "sys-devel/gcc", "sys-libs/glibc":
 		r.inspectPortageFiles(tree, pkg)
 	}
 	const next = "arise python-cleaner --check"
-	if pkg.CP() == "dev-lang/python" && !strings.Contains(pkg.Slot, "/") {
+	if pkg.CP() == "dev-lang/python" && !strings.Contains(pkg.Slot, "/") && !strings.Contains(pkg.Contents, " /usr/bin/python"+pkg.Slot+" ") {
 		name := "usr/bin/python" + pkg.Slot
 		if info, err := tree.Stat(name); err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0111 == 0 {
 			r.Findings = append(r.Findings, rescueFinding{"python", pkg.CPV(), "Missing or unusable /" + name, next})
@@ -126,8 +138,7 @@ func (r *rescueReport) inspectPortageFiles(tree *os.Root, pkg vdb.Package) {
 			continue
 		}
 		path := entry.Path
-		executable := path == "/usr/bin/python3" || path == "/usr/bin/emerge" ||
-			strings.HasPrefix(path, "/usr/lib/python-exec/") && strings.HasSuffix(path, "/emerge")
+		executable := strings.HasPrefix(path, "/usr/lib/python-exec/") && strings.HasSuffix(path, "/emerge") && !launchers.Covers(pkg, path)
 		switch pkg.CP() {
 		case "dev-lang/perl":
 			executable = path == "/usr/bin/perl" || strings.HasPrefix(path, "/usr/bin/perl5.")

@@ -56,6 +56,8 @@ func runRescue(args []string) int {
 		default:
 			err = applyRescue(commandContext, nil)
 		}
+	case args[0] == "launchers":
+		err = rescueLaunchers(commandContext, args[1:])
 	case args[0] == "apply":
 		err = applyRescue(commandContext, args[1:])
 	case args[0] == "plan":
@@ -184,6 +186,10 @@ func withRepairScenario(ctx context.Context, args []string, plan func(context.Co
 		}
 		defer tree.Close()
 		var static rescueReport
+		static.inspectLaunchers(tree, pkgs)
+		if len(static.Findings) > 0 {
+			p.Limits = append(p.Limits, "Preview missing Python and Portage launchers with arise rescue launchers. A matching backup can restore files without changing installed packages.")
+		}
 		for _, pkg := range pkgs {
 			static.inspectRuntime(tree, root, pkg)
 		}

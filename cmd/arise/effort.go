@@ -101,7 +101,7 @@ func unsupportedEffort(args []string) bool {
 	if len(args) == 0 {
 		return false
 	}
-	return args[0] == "work" || args[0] == "cache" || args[0] == "plan" && len(args) > 1 && args[1] == "--binary"
+	return args[0] == "launchers" || args[0] == "work" || args[0] == "cache" || args[0] == "plan" && len(args) > 1 && args[1] == "--binary"
 }
 
 // Keep normal failed-install diagnostics unchanged. Effort never alters
