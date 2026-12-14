@@ -1,0 +1,148 @@
+{
+  "2022": {
+    "verified": false,
+    "build_order_failure": "dev-libs/openssl-3.5.10 needs !<net-misc/openssh-9.2_p1-r3 before installation (DEPEND): blocked package remains in final state",
+    "blocker_transitions": [
+      {
+        "install_step": 47,
+        "requester": "virtual/perl-Encode-3.240.0",
+        "removed": "perl-core/Encode-3.120.0",
+        "new_during_removal": [
+          {
+            "dependency_class": "RDEPEND",
+            "kind": "unsatisfied-dependency",
+            "package": "virtual/perl-Encode-3.120.0",
+            "requirement": "~perl-core/Encode-3.120.0",
+            "required_by": "virtual/perl-Encode-3.120.0",
+            "message": "final state does not satisfy dependency"
+          }
+        ]
+      },
+      {
+        "install_step": 57,
+        "requester": "virtual/perl-Scalar-List-Utils-1.700.0",
+        "removed": "perl-core/Scalar-List-Utils-1.560.0",
+        "new_during_removal": [
+          {
+            "dependency_class": "RDEPEND",
+            "kind": "unsatisfied-dependency",
+            "package": "virtual/perl-Scalar-List-Utils-1.560.0",
+            "requirement": "~perl-core/Scalar-List-Utils-1.560.0",
+            "required_by": "virtual/perl-Scalar-List-Utils-1.560.0",
+            "message": "final state does not satisfy dependency"
+          }
+        ]
+      },
+      {
+        "install_step": 207,
+        "requester": "sys-fs/e2fsprogs-1.47.4",
+        "removed": "sys-libs/e2fsprogs-libs-1.46.4-r1",
+        "new_during_removal": [
+          {
+            "dependency_class": "RDEPEND",
+            "kind": "unsatisfied-dependency",
+            "package": "sys-fs/e2fsprogs-1.46.4",
+            "requirement": "~sys-libs/e2fsprogs-libs-1.46.4",
+            "required_by": "sys-fs/e2fsprogs-1.46.4",
+            "message": "final state does not satisfy dependency"
+          }
+        ]
+      },
+      {
+        "earlier_virtual_update": {
+          "package": "virtual/tmpfiles-0-r7",
+          "from_step": 277,
+          "trial_step": 262
+        },
+        "install_step": 261,
+        "requester": "sys-apps/systemd-utils-260.1-r1",
+        "removed": "sys-apps/systemd-tmpfiles-249.9",
+        "new_during_removal": [
+          {
+            "dependency_class": "RDEPEND",
+            "kind": "unsatisfied-any-of",
+            "package": "virtual/tmpfiles-0-r1",
+            "requirement": "|| ( sys-apps/systemd-tmpfiles sys-apps/opentmpfiles sys-apps/systemd )",
+            "required_by": "virtual/tmpfiles-0-r1",
+            "message": "no dependency alternative is satisfied"
+          }
+        ],
+        "still_broken_after_merge": [
+          {
+            "dependency_class": "RDEPEND",
+            "kind": "unsatisfied-any-of",
+            "package": "virtual/tmpfiles-0-r1",
+            "requirement": "|| ( sys-apps/systemd-tmpfiles sys-apps/opentmpfiles sys-apps/systemd )",
+            "required_by": "virtual/tmpfiles-0-r1",
+            "message": "no dependency alternative is satisfied"
+          }
+        ]
+      },
+      {
+        "earlier_virtual_update": {
+          "package": "virtual/udev-217-r7",
+          "from_step": 281,
+          "trial_step": 263
+        },
+        "install_step": 261,
+        "requester": "sys-apps/systemd-utils-260.1-r1",
+        "removed": "sys-fs/udev-249.6-r2",
+        "new_during_removal": [
+          {
+            "dependency_class": "RDEPEND",
+            "kind": "unsatisfied-any-of",
+            "package": "virtual/udev-217-r3",
+            "requirement": "|| ( >=sys-fs/udev-217 >=sys-fs/eudev-2.1.1 >=sys-apps/systemd-217 )",
+            "required_by": "virtual/udev-217-r3",
+            "message": "no dependency alternative is satisfied"
+          }
+        ],
+        "still_broken_after_merge": [
+          {
+            "dependency_class": "RDEPEND",
+            "kind": "unsatisfied-any-of",
+            "package": "virtual/udev-217-r3",
+            "requirement": "|| ( >=sys-fs/udev-217 >=sys-fs/eudev-2.1.1 >=sys-apps/systemd-217 )",
+            "required_by": "virtual/udev-217-r3",
+            "message": "no dependency alternative is satisfied"
+          }
+        ]
+      },
+      {
+        "install_step": 270,
+        "requester": "virtual/perl-CPAN-2.380.0-r1",
+        "removed": "perl-core/CPAN-2.290.0-r1",
+        "new_during_removal": [
+          {
+            "dependency_class": "RDEPEND",
+            "kind": "unsatisfied-dependency",
+            "package": "virtual/perl-CPAN-2.290.0",
+            "requirement": "~perl-core/CPAN-2.290.0",
+            "required_by": "virtual/perl-CPAN-2.290.0",
+            "message": "final state does not satisfy dependency"
+          }
+        ]
+      }
+    ]
+  },
+  "2024": {
+    "verified": false,
+    "blocker_transitions": [
+      {
+        "install_step": 252,
+        "requester": "virtual/perl-Math-BigInt-2.5.3",
+        "removed": "perl-core/Math-BigInt-1.999.842",
+        "new_during_removal": [
+          {
+            "dependency_class": "RDEPEND",
+            "kind": "unsatisfied-dependency",
+            "package": "virtual/perl-Math-BigInt-1.999.842",
+            "requirement": "~perl-core/Math-BigInt-1.999.842",
+            "required_by": "virtual/perl-Math-BigInt-1.999.842",
+            "message": "final state does not satisfy dependency"
+          }
+        ]
+      }
+    ]
+  }
+}

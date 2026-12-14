@@ -13,16 +13,17 @@ import (
 )
 
 type worldMigration struct {
-	Moves        map[string]string `json:"pending_moves,omitempty"`
-	OrderFailure string            `json:"build_order_failure,omitempty"`
-	Extra        []string          `json:"extra_targets,omitempty"`
-	Installs     int               `json:"install_count"`
-	Blockers     []string          `json:"blocker_removals,omitempty"`
-	Before       int               `json:"runtime_before_cleanup"`
-	After        int               `json:"runtime_after_cleanup"`
-	Review       []retiredConsumer `json:"review_after_update,omitempty"`
-	Protected    map[string]string `json:"protected,omitempty"`
-	Failure      string            `json:"failure,omitempty"`
+	Transitions  []blockerTransition `json:"blocker_transitions,omitempty"`
+	Moves        map[string]string   `json:"pending_moves,omitempty"`
+	OrderFailure string              `json:"build_order_failure,omitempty"`
+	Extra        []string            `json:"extra_targets,omitempty"`
+	Installs     int                 `json:"install_count"`
+	Blockers     []string            `json:"blocker_removals,omitempty"`
+	Before       int                 `json:"runtime_before_cleanup"`
+	After        int                 `json:"runtime_after_cleanup"`
+	Review       []retiredConsumer   `json:"review_after_update,omitempty"`
+	Protected    map[string]string   `json:"protected,omitempty"`
+	Failure      string              `json:"failure,omitempty"`
 }
 
 type retiredConsumer struct {
@@ -49,7 +50,7 @@ func inspectMigration(ctx context.Context, s repairScenario, w worldSimulation, 
 	if len(pool) == 0 && len(extra) == 0 {
 		return nil
 	}
-	m := &worldMigration{Extra: extra, Installs: len(w.Actions), Blockers: w.Blockers, Before: w.After, After: w.After, OrderFailure: w.OrderFailure}
+	m := &worldMigration{Transitions: w.Transitions, Extra: extra, Installs: len(w.Actions), Blockers: w.Blockers, Before: w.After, After: w.After, OrderFailure: w.OrderFailure}
 	if len(pool) == 0 {
 		return m
 	}
@@ -78,6 +79,14 @@ func improvesMigration(original, trial worldSimulation) bool {
 	}
 	for _, id := range trial.Blockers {
 		if !slices.Contains(original.Blockers, id) {
+			return false
+		}
+	}
+	// An improved final count cannot justify new interruption risks.
+	for _, next := range trial.Transitions {
+		i := slices.IndexFunc(original.Transitions, func(t blockerTransition) bool { return t.Removed == next.Removed })
+		if i < 0 || len(additionalIssues(original.Transitions[i].Gap, next.Gap)) > 0 ||
+			len(additionalIssues(original.Transitions[i].Remaining, next.Remaining)) > 0 {
 			return false
 		}
 	}
@@ -161,6 +170,7 @@ func (m *worldMigration) print() {
 	fmt.Printf("\nWorld migration rehearsal  |  %d installs  |  %d blocker removals\n", m.Installs, len(m.Blockers))
 	if len(m.Extra) > 0 {
 		fmt.Println("  Also request", reportText(strings.Join(m.Extra, " ")))
+		printTransitions(m.Transitions)
 	}
 	for _, id := range slices.Sorted(maps.Keys(m.Moves)) {
 		fmt.Printf("  Renamed  %s -> %s\n", reportText(id), reportText(m.Moves[id]))

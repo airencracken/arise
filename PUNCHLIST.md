@@ -93,8 +93,9 @@ Updated 2026-12-14. Keep only open work here. See the
   the full Gentoo Python ebuild and real reverse dependencies on a fresh
   stage3. Interrupt a multi-package rebuild across a target migration.
   Follow the [temporary launcher trials](docs/audits/BOOTSTRAP_2026-12-14.md)
-  with permanent package repairs. Verify blocker replacement ordering
-  for OpenSSH and OpenSSL, udev and the Perl virtuals. Validate a full
+  with permanent package repairs. Resolve the OpenSSH and OpenSSL build
+  conflict and test the [blocker rehearsal](docs/audits/BOOTSTRAP_2026-12-14.md#blocker-replacement-rehearsal)
+  in an isolated guest, including an interruption before merge. Validate a full
   update and rerun linkage and dependency checks before cleanup.
   **Done when:** the [rescue workflow](docs/rescue.md) resumes only its own
   transaction, validates the final interpreter and modules, and preserves

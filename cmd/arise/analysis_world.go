@@ -15,9 +15,10 @@ import (
 )
 
 type worldSimulation struct {
-	OrderFailure string          `json:"build_order_failure,omitempty"`
-	Migration    *worldMigration `json:"migration,omitempty"`
-	Blockers     []string        `json:"blocker_removals,omitempty"`
+	Transitions  []blockerTransition `json:"blocker_transitions,omitempty"`
+	OrderFailure string              `json:"build_order_failure,omitempty"`
+	Migration    *worldMigration     `json:"migration,omitempty"`
+	Blockers     []string            `json:"blocker_removals,omitempty"`
 	requesters   []string
 	Conflicts    []resolve.ConflictDetail `json:"conflicts,omitempty"`
 	Schema       int                      `json:"schema"`
@@ -103,7 +104,7 @@ func worldProjection(ctx context.Context, s repairScenario, inspect bool) (world
 		return w, nil
 	}
 	final := projected.State.Packages
-	w.auditProjection(audit, final)
+	w.auditProjection(audit, final, result)
 	if stageErr != nil {
 		w.Verified = false
 		if w.Failure == "" {
@@ -113,7 +114,7 @@ func worldProjection(ctx context.Context, s repairScenario, inspect bool) (world
 	return w, &worldInventory{before: audit.fixture.Installed, after: final}
 }
 
-func (w *worldSimulation) auditProjection(audit *independentPlanAudit, final []planvalidate.Package) {
+func (w *worldSimulation) auditProjection(audit *independentPlanAudit, final []planvalidate.Package, result *resolve.ResolveResult) {
 	old := audit.fixture.Installed
 	before, after := planvalidate.InstalledFindings(old), planvalidate.InstalledFindings(final)
 	w.Before, w.After = len(before), len(after)
@@ -121,23 +122,17 @@ func (w *worldSimulation) auditProjection(audit *independentPlanAudit, final []p
 	w.Bindings = planvalidate.ChangedBuildBindings(old, final)
 	impact := audit.validate()
 	w.Rejected = impact.Violations
-	// The adapter places all removals after the install prefix. Inspect
-	// bootstrap prerequisites up to that boundary, but a blocker removal
-	// always prevents verification of a repair stage.
-	install := audit.plan
 	if len(w.Blockers) > 0 {
-		if i := slices.IndexFunc(install.Actions, func(a planvalidate.Action) bool { return a.Kind == planvalidate.ActionRemove }); i >= 0 {
-			install.Actions = install.Actions[:i]
+		var err error
+		w.Transitions, err = rehearseBlockers(audit, result)
+		if err != nil {
+			w.OrderFailure = err.Error()
 		}
-	}
-	if err := planvalidate.ValidateRepairOrder(audit.fixture, install); err != nil {
-		w.OrderFailure = err.Error()
-		if len(w.Blockers) == 0 {
-			w.Failure = w.OrderFailure
-		}
-	}
-	if len(w.Blockers) > 0 {
 		return
+	}
+	if err := planvalidate.ValidateRepairOrder(audit.fixture, audit.plan); err != nil {
+		w.OrderFailure = err.Error()
+		w.Failure = w.OrderFailure
 	}
 	if !impact.Valid || len(after) > 0 || w.Failure != "" {
 		return
@@ -164,6 +159,7 @@ func (w worldSimulation) print() {
 			}
 		}
 	}
+	printTransitions(w.Transitions)
 	if w.OrderFailure != "" && w.Failure != w.OrderFailure {
 		fmt.Println("  Build order  " + reportText(w.OrderFailure))
 	}

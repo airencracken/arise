@@ -70,3 +70,30 @@ removals including udev. OpenSSL 3.5.10 also needed the old OpenSSH
 out of the way before installation. The 2024 update required a
 perl-core/Math-BigInt removal. No rehearsal proved safe sequencing of
 those replacements, successful builds or the linkage of future binaries.
+
+## Blocker replacement rehearsal
+
+We repeated both original inventory simulations against the same index,
+using copies of the installed metadata, profile settings and world files.
+The [recorded transitions](../evidence/BLOCKER_TRANSITIONS_2026-12-14.json)
+follow the listed install order. The executor builds the requester before
+unmerging its blockers. For each unmerge we compared the runtime findings
+immediately before and after it and checked again after the merge.
+
+| Image | Step | Removed package | New findings | Still present after merge |
+|---|---:|---|---:|---:|
+| 2022 | 47 | perl-core/Encode | 1 | 0 |
+| 2022 | 57 | perl-core/Scalar-List-Utils | 1 | 0 |
+| 2022 | 207 | sys-libs/e2fsprogs-libs | 1 | 0 |
+| 2022 | 261 | sys-apps/systemd-tmpfiles | 1 | 1 |
+| 2022 | 261 | sys-fs/udev | 1 | 1 |
+| 2022 | 270 | perl-core/CPAN | 1 | 0 |
+| 2024 | 252 | perl-core/Math-BigInt | 1 | 0 |
+
+The old virtuals for tmpfiles and udev could not use systemd-utils.
+A local trial advanced their planned replacements from steps 277 and 281
+to 262 and 263. Both met their prerequisites, passed the build dependency
+check and eliminated a finding without introducing another. This trial
+assumes success at all prior steps, including the unresolved OpenSSH
+blocker before OpenSSL at step 86. Both previews still exited 1.
+No builds, removals, service tests or changes to the actual order took place.

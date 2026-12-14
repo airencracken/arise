@@ -110,6 +110,16 @@ before comparing `runtime_before_cleanup` with `runtime_after_cleanup`.
 Entries in `review_after_update` can include a `protected_now` reason.
 Neither these entries nor the counts authorize removals.
 
+In either projection, `blocker_transitions` lists the proposed `removed`
+package, `requester` and one-based `install_step`. A shared blocker appears
+once, with its earliest listed requester. `new_during_removal` lists
+only findings introduced at that boundary.
+`still_broken_after_merge` is the subset persisting after the requester
+merges. Missing arrays indicate no such findings within that transition.
+An optional `earlier_virtual_update` reports `package`, `from_step` and
+`trial_step` for a local trial. Always inspect `build_order_failure` and
+`verified` before interpreting these hypothetical results.
+
 In development builds, `arise --json rescue launchers` returns schema 1
 with operation `rescue-launchers`. The preview includes `root`, optional
 `from_root` and `actions`. Each action includes `package`, `path`, recorded
