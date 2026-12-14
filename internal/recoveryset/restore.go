@@ -52,7 +52,11 @@ func InspectRestore(request RestoreRequest) (*RestorePlan, error) {
 	if err != nil {
 		return nil, err
 	}
-	_, err = readStatusForManifest(request.SetPath, manifest)
+	return inspectRestore(request, manifest)
+}
+
+func inspectRestore(request RestoreRequest, manifest *Manifest) (*RestorePlan, error) {
+	_, err := readStatusForManifest(request.SetPath, manifest)
 	if err != nil {
 		return nil, err
 	}

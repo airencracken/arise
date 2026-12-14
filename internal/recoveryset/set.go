@@ -27,6 +27,8 @@ type Package struct {
 }
 
 type Request struct {
+	Additions                []Addition
+	VDBDir                   string
 	ReuseSetID               string
 	Directory                string
 	SetID                    string
@@ -41,6 +43,7 @@ type Request struct {
 }
 
 type Manifest struct {
+	Additions          []Addition               `json:"additions,omitempty"`
 	Schema             int                      `json:"schema"`
 	State              string                   `json:"state"`
 	SetID              string                   `json:"set_id"`
@@ -111,7 +114,7 @@ func Publish(ctx context.Context, request Request) (string, error) {
 	provenance := requestProvenance(request)
 	objectProvenance := recoveryObjectProvenance(request)
 	manifest := Manifest{
-		Schema: Schema, State: "complete", SetID: request.SetID,
+		Additions: request.Additions, Schema: Schema, State: "complete", SetID: request.SetID,
 		OperationID: request.OperationID, PlanSHA256: request.PlanSHA256, Capture: provenance,
 	}
 	for captureOrder, pkg := range request.Packages {
@@ -255,6 +258,14 @@ func validateRequest(request Request) error {
 	if request.Directory == "" || request.RootDir == "" {
 		return fmt.Errorf("recovery set: directory and ROOT are required")
 	}
+	if len(request.Additions) > 0 {
+		if request.VDBDir == "" {
+			return fmt.Errorf("recovery set: planned additions require VDB")
+		}
+		if err := validateAdditions(request.Additions, request.VDBDir); err != nil {
+			return err
+		}
+	}
 	if len(request.Packages) == 0 {
 		return fmt.Errorf("recovery set: at least one package is required")
 	}
@@ -321,6 +332,9 @@ func validateManifest(manifest Manifest, expected int) error {
 	if err := binpkg.ValidateCaptureProvenance(manifest.Capture); err != nil {
 		return fmt.Errorf("recovery set: invalid manifest capture provenance: %w", err)
 	}
+	if err := validateAdditions(manifest.Additions, ""); err != nil {
+		return err
+	}
 	previous := ""
 	orders := make(map[int]struct{}, len(manifest.Artifacts))
 	for _, artifact := range manifest.Artifacts {
@@ -370,7 +384,12 @@ func readSignedManifest(path string) (*Manifest, error) {
 	}
 	return &manifest, nil
 }
+
 func Read(path string) (*Manifest, error) {
+	return readVerified(path, nil)
+}
+
+func readVerified(path string, visit func(Artifact, *binpkg.RecoveryManifest) error) (*Manifest, error) {
 	manifest, err := readSignedManifest(path)
 	if err != nil {
 		return nil, err
@@ -389,8 +408,15 @@ func Read(path string) (*Manifest, error) {
 		if err != nil || manifestDigest != artifact.ManifestSHA256 {
 			return nil, fmt.Errorf("recovery set: artifact %s manifest digest mismatch", artifact.CPV)
 		}
-		if recoveryManifest.Capture != objectCapture(manifest, artifact) || recoveryManifest.Capture.OperationKind != "recovery-object" || recoveryManifest.Capture.OperationID != "" || recoveryManifest.Capture.RecoverySetID != "" || recoveryManifest.Capture.PlanSHA256 != "" {
+		capture := recoveryManifest.Capture
+		if capture != objectCapture(manifest, artifact) || capture.OperationKind != "recovery-object" ||
+			capture.OperationID != "" || capture.RecoverySetID != "" || capture.PlanSHA256 != "" {
 			return nil, fmt.Errorf("recovery set: artifact %s provenance mismatch", artifact.CPV)
+		}
+		if visit != nil {
+			if err := visit(artifact, recoveryManifest); err != nil {
+				return nil, err
+			}
 		}
 	}
 	return manifest, nil

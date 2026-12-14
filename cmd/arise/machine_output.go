@@ -103,7 +103,7 @@ func jsonPreviewOnly(command string, args []string) bool {
 	case "rescue":
 		return len(args) > 0 && args[0] == "apply"
 	case "recover":
-		return len(args) > 0 && args[0] != "status" && args[0] != "inspect-set"
+		return len(args) > 0 && args[0] != "status" && args[0] != "inspect-set" && args[0] != "plan-rollback"
 	case "news":
 		return len(args) > 0 && (args[0] == "display" || args[0] == "read")
 	}

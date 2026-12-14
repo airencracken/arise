@@ -815,12 +815,6 @@ func CreateRecoveryArtifact(ctx context.Context, request CaptureRequest) (string
 	if err != nil {
 		return "", err
 	}
-	embedRecoveryManifest(meta, recoveryJSON)
-	payloadEvidence := make(map[string]FileEvidence, len(recoveryManifest.Payload))
-	for _, evidence := range recoveryManifest.Payload {
-		payloadEvidence[evidence.Path] = evidence
-	}
-
 	outDir := filepath.Join(pkgDir, cat)
 	if err := os.MkdirAll(outDir, 0755); err != nil {
 		return "", fmt.Errorf("binpkg: failed to create binary package directory %s: %w", outDir, err)
@@ -843,6 +837,12 @@ func CreateRecoveryArtifact(ctx context.Context, request CaptureRequest) (string
 			return outPath, nil
 		}
 	}
+	embedRecoveryManifest(meta, recoveryJSON)
+	payloadEvidence := make(map[string]FileEvidence, len(recoveryManifest.Payload))
+	for _, evidence := range recoveryManifest.Payload {
+		payloadEvidence[evidence.Path] = evidence
+	}
+
 	tmpF, err := os.CreateTemp(outDir, "."+filepath.Base(outPath)+".tmp-*")
 	if err != nil {
 		return "", fmt.Errorf("binpkg: failed to create temporary package file: %w", err)

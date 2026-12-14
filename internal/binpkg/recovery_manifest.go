@@ -493,3 +493,13 @@ func validateEvidencePaths(evidence []FileEvidence, requireFileContent bool) err
 	}
 	return nil
 }
+
+// InstalledRecordSHA256 fingerprints a committed VDB entry using the same
+// file contents and metadata as a recovery archive.
+func InstalledRecordSHA256(path string) (string, error) {
+	evidence, err := captureVDBEvidence(path)
+	if err != nil {
+		return "", err
+	}
+	return evidenceSHA256(evidence)
+}

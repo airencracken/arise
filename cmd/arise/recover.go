@@ -59,7 +59,7 @@ func runRecover(args []string) {
 			len(result.Removed), len(result.RemovedObjects), len(result.Preserved))
 		return
 	}
-	if len(args) == 2 && (args[0] == "inspect-set" || args[0] == "restore-set") {
+	if len(args) == 2 && (args[0] == "inspect-set" || args[0] == "restore-set" || args[0] == "plan-rollback") {
 		configurationFingerprint, err := binpkg.FingerprintConfiguration(*portageConfigRoot)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "recover: fingerprint Portage configuration: %v\n", err)
@@ -77,6 +77,20 @@ func runRecover(args []string) {
 			CurrentConfiguration: configurationFingerprint, CurrentRepository: repositoryFingerprint,
 			ApprovedDriftSHA256: *approveRecoveryDriftSHA256,
 			AllowLiveRoot:       filepath.Clean(root) == string(filepath.Separator),
+		}
+		if args[0] == "plan-rollback" {
+			plan, err := recoveryset.PlanRollback(commandContext, request)
+			if err == nil {
+				err = checkRollbackRemoval(plan, *vdbDir, *worldFile)
+			}
+			if err == nil {
+				err = writeRollbackPlan(os.Stdout, plan, *jsonOutput)
+			}
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "recover: rollback preview: %v\n", err)
+				os.Exit(1)
+			}
+			return
 		}
 		if args[0] == "inspect-set" || *pretend {
 			plan, err := recoveryset.InspectRestore(request)
@@ -139,7 +153,7 @@ func runRecover(args []string) {
 		return
 	}
 	if args[0] != "rollback" || len(args) != 2 {
-		fmt.Fprintln(os.Stderr, "Usage: arise recover status | arise recover rollback <journal-id> | arise recover rollback --all-active | arise recover inspect-set <path> | arise recover restore-set <path> | arise recover verify-set <path> | arise recover prune-sets <keep>")
+		fmt.Fprintln(os.Stderr, "Usage: arise recover status | arise recover rollback <journal-id> | arise recover rollback --all-active | arise recover inspect-set <path> | arise recover plan-rollback <path> | arise recover restore-set <path> | arise recover verify-set <path> | arise recover prune-sets <keep>")
 		os.Exit(2)
 	}
 	if err := recoverJournals(args[1], *pretend); err != nil {

@@ -18,7 +18,7 @@ var commandHelp = map[string]commandHelpEntry{
 	"unmerge":           {"arise unmerge [options] <name|atom>...", "Alias for uninstall."},
 	"remove":            {"arise remove [options] <name|atom>...", "Alias for uninstall."},
 	"select":            {"arise select <installed-atom>", "Add an installed package to the world set."},
-	"recover":           {"arise recover <status|rollback|inspect-set|restore-set|verify-set|prune-sets> ...", "Inspect or apply journal and recovery-set operations."},
+	"recover":           {"arise recover <status|rollback|inspect-set|plan-rollback|restore-set|verify-set|prune-sets> ...", "Inspect or apply journal and recovery-set operations."},
 	"query":             {"arise query [--versions|--ebuild [--local|--include-masked]|--best-visible [--type=...]|--all-best-visible|--metadata=KEY,... [--type=ebuild|binary|installed]|--expand-virtual] [atom...]", "Query indexed repository metadata."},
 	"state":             {"arise state [json|fixture|installed|installed-cpv|available|available-cpv]", "Inspect installed and repository state."},
 	"search":            {"arise search [options] <term>...", "Search indexed packages."},

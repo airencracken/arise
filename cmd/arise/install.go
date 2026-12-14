@@ -93,6 +93,38 @@ func recoveryPackagesForActions(vdbRoot string, actions []resolve.PkgAction) []r
 	return packages
 }
 
+func plannedAddition(action resolve.PkgAction) (recoveryset.Addition, bool) {
+	if action.Atom == nil || action.InstalledVersion != "" || action.Action == "uninstall" {
+		return recoveryset.Addition{}, false
+	}
+	return recoveryset.Addition{CPV: action.Atom.CPV(), Slot: action.Slot, Repository: action.Repository}, true
+}
+
+func plannedAdditions(installs []resolve.PkgAction) []recoveryset.Addition {
+	var list []recoveryset.Addition
+	for _, action := range installs {
+		if a, ok := plannedAddition(action); ok {
+			list = append(list, a)
+		}
+	}
+	return list
+}
+
+func recordCommittedAddition(progress *terminalProgress, action resolve.PkgAction, paths ...string) {
+	a, ok := plannedAddition(action)
+	if !ok {
+		return
+	}
+	for _, path := range paths {
+		if path == "" {
+			continue
+		}
+		if err := recoveryset.RecordAddition(path, *vdbDir, a); err != nil {
+			progress.message(fmt.Sprintf(" * warning: committed %s but could not record rollback evidence in %s: %v", a.CPV, path, err))
+		}
+	}
+}
+
 func reportRecoverySet(progress *terminalProgress, path string, installs []resolve.PkgAction) {
 	var lines []string
 	for _, action := range installs {
@@ -988,6 +1020,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 					}
 					path, err := recoveryset.Publish(ctx, recoveryset.Request{
 						Directory: store, ReuseSetID: previousID,
+						VDBDir: *vdbDir, Additions: plannedAdditions(result.Install),
 						SetID: recoverySetID, OperationID: recoverySetID, PlanSHA256: planSHA256,
 						RootDir: rebuildCfg.RootDir, Packages: recoveryPackages,
 						ConfigurationFingerprint: configurationFingerprint,
@@ -1084,6 +1117,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 			},
 			OnActionComplete: func(index, total int, action resolve.PkgAction) {
 				mutationGuard.complete(action)
+				recordCommittedAddition(executionProgress, action, firstSet, publishedRecoverySet)
 				liveEstimate.complete(action)
 				completed := completedActions.Add(1)
 				status := fmt.Sprintf("%s %d of %d complete", colorExecutionStage("Jobs:"), completed, total)
