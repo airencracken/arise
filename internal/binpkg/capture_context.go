@@ -19,7 +19,9 @@ type CaptureRequest struct {
 	RootDir      string
 	PackageDir   string
 	Provenance   CaptureProvenance
-	Zstd         bool // Recovery sets use native compression even on a damaged root.
+	// Reuse may link a verified archive after fresh evidence has been collected.
+	Reuse func(RecoveryManifest, string) (bool, error)
+	Zstd  bool // Recovery sets use native compression even on a damaged root.
 }
 
 type CaptureProvenance struct {

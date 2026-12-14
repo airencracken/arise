@@ -831,6 +831,18 @@ func CreateRecoveryArtifact(ctx context.Context, request CaptureRequest) (string
 		return "", fmt.Errorf("binpkg: unsafe binary package destination: %w", err)
 	}
 
+	if request.Reuse != nil {
+		if err := ctx.Err(); err != nil {
+			return "", err
+		}
+		reused, err := request.Reuse(*recoveryManifest, outPath)
+		if err != nil {
+			return "", err
+		}
+		if reused {
+			return outPath, nil
+		}
+	}
 	tmpF, err := os.CreateTemp(outDir, "."+filepath.Base(outPath)+".tmp-*")
 	if err != nil {
 		return "", fmt.Errorf("binpkg: failed to create temporary package file: %w", err)

@@ -1,6 +1,7 @@
 package resolve
 
 import (
+	"encoding/hex"
 	"fmt"
 	"math"
 	"path/filepath"
@@ -10,6 +11,7 @@ import (
 // ResumeOptions records the execution context along with package progress.
 // The target root and configuration must match before the command can resume.
 type ResumeOptions struct {
+	RecoverySetID    string  `json:"recovery_set_id,omitempty"`
 	PythonRepair     string  `json:"python_repair,omitempty"`
 	Ask              bool    `json:"ask,omitempty"`
 	Version          int     `json:"version"`
@@ -35,6 +37,11 @@ type ResumeOptions struct {
 func validateResumeOptions(o *ResumeOptions) error {
 	if o == nil {
 		return nil
+	}
+	if o.RecoverySetID != "" {
+		if id, err := hex.DecodeString(o.RecoverySetID); err != nil || len(id) != 16 {
+			return fmt.Errorf("invalid recovery set ID in saved resume options")
+		}
 	}
 	if o.Version != 1 || o.Jobs < 0 || o.SpaceReserve < 0 || o.LoadAverage < 0 ||
 		math.IsNaN(o.LoadAverage) || math.IsInf(o.LoadAverage, 0) {

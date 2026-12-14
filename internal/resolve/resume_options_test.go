@@ -9,7 +9,7 @@ import (
 func TestResumeOptionsRoundTripAndInvalidWriteIsAtomic(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "resume")
 	options := &ResumeOptions{
-		Version: 1, Root: "/alternate", VDB: "/alternate/var/db/pkg",
+		RecoverySetID: "00112233445566778899aabbccddeeff", Version: 1, Root: "/alternate", VDB: "/alternate/var/db/pkg",
 		ConfigRoot: "/alternate/etc/portage", BinpkgDir: "/alternate/binpkgs",
 		WorldFile:    "/alternate/world",
 		BuildPkgOnly: true, UsePkgOnly: true, RequireSignature: true, Jobs: 3,
@@ -29,6 +29,7 @@ func TestResumeOptionsRoundTripAndInvalidWriteIsAtomic(t *testing.T) {
 	for _, mutate := range []func(*ResumeOptions){
 		func(o *ResumeOptions) { o.Root = "relative" },
 		func(o *ResumeOptions) { o.Version++ },
+		func(o *ResumeOptions) { o.RecoverySetID = "../sets/unrelated" },
 		func(o *ResumeOptions) { o.Jobs = -1 },
 		func(o *ResumeOptions) { o.TrustedKeyring = "/keys\ninvalid" },
 	} {

@@ -27,6 +27,7 @@ type Package struct {
 }
 
 type Request struct {
+	ReuseSetID               string
 	Directory                string
 	SetID                    string
 	OperationID              string
@@ -53,16 +54,17 @@ type Manifest struct {
 }
 
 type Artifact struct {
-	Identity       string `json:"identity"`
-	CaptureOrder   int    `json:"capture_order"`
-	CPV            string `json:"cpv"`
-	Slot           string `json:"slot"`
-	Subslot        string `json:"subslot,omitempty"`
-	Repository     string `json:"repository"`
-	BuildID        string `json:"build_id,omitempty"`
-	Path           string `json:"path"`
-	SHA256         string `json:"sha256"`
-	ManifestSHA256 string `json:"manifest_sha256"`
+	OriginalCapture *binpkg.CaptureProvenance `json:"original_capture,omitempty"`
+	Identity        string                    `json:"identity"`
+	CaptureOrder    int                       `json:"capture_order"`
+	CPV             string                    `json:"cpv"`
+	Slot            string                    `json:"slot"`
+	Subslot         string                    `json:"subslot,omitempty"`
+	Repository      string                    `json:"repository"`
+	BuildID         string                    `json:"build_id,omitempty"`
+	Path            string                    `json:"path"`
+	SHA256          string                    `json:"sha256"`
+	ManifestSHA256  string                    `json:"manifest_sha256"`
 }
 
 func NewID() (string, error) {
@@ -102,6 +104,10 @@ func Publish(ctx context.Context, request Request) (string, error) {
 		}
 	}()
 
+	previous, err := reuseCandidates(request)
+	if err != nil {
+		return "", err
+	}
 	provenance := requestProvenance(request)
 	objectProvenance := recoveryObjectProvenance(request)
 	manifest := Manifest{
@@ -112,7 +118,9 @@ func Publish(ctx context.Context, request Request) (string, error) {
 		if err := ctx.Err(); err != nil {
 			return "", fmt.Errorf("recovery set: capture cancelled: %w", err)
 		}
+		var reused *Artifact
 		path, err := capture(ctx, binpkg.CaptureRequest{
+			Reuse:        previous.link(&reused),
 			VDBEntryPath: pkg.VDBEntryPath,
 			RootDir:      request.RootDir,
 			PackageDir:   filepath.Join(staging, "artifacts"),
@@ -122,12 +130,14 @@ func Publish(ctx context.Context, request Request) (string, error) {
 		if err != nil {
 			return "", &CaptureError{VDBEntryPath: pkg.VDBEntryPath, Directory: request.Directory, Err: err}
 		}
-		artifact, err := verifyCapturedArtifact(staging, path, request)
+		artifact, err := verifyCapturedArtifact(staging, path, request, reused)
 		if err != nil {
 			return "", err
 		}
-		if err := materializeObject(request.Directory, path, artifact.SHA256); err != nil {
-			return "", err
+		if reused == nil {
+			if err := materializeObject(request.Directory, path, artifact.SHA256); err != nil {
+				return "", err
+			}
 		}
 		artifact.CaptureOrder = captureOrder
 		manifest.Artifacts = append(manifest.Artifacts, artifact)
@@ -181,7 +191,7 @@ func Publish(ctx context.Context, request Request) (string, error) {
 	return finalPath, nil
 }
 
-func verifyCapturedArtifact(staging, path string, request Request) (Artifact, error) {
+func verifyCapturedArtifact(staging, path string, request Request, reused *Artifact) (Artifact, error) {
 	relative, err := filepath.Rel(staging, path)
 	if err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) || filepath.IsAbs(relative) {
 		return Artifact{}, fmt.Errorf("recovery set: capture returned an artifact outside staging")
@@ -190,7 +200,11 @@ func verifyCapturedArtifact(staging, path string, request Request) (Artifact, er
 	if err != nil {
 		return Artifact{}, fmt.Errorf("recovery set: verify artifact manifest: %w", err)
 	}
-	if recoveryManifest.Capture != recoveryObjectProvenance(request) {
+	expected := recoveryObjectProvenance(request)
+	if reused != nil {
+		expected = *reused.OriginalCapture
+	}
+	if recoveryManifest.Capture != expected {
 		return Artifact{}, fmt.Errorf("recovery set: artifact provenance does not match its set")
 	}
 	if request.RequireRestorable {
@@ -209,6 +223,12 @@ func verifyCapturedArtifact(staging, path string, request Request) (Artifact, er
 	cpv := recoveryManifest.Package.Category + "/" + recoveryManifest.Package.Package + "-" + recoveryManifest.Package.Version
 	identity := cpv + ":" + recoveryManifest.Package.Slot + "/" + recoveryManifest.Package.Subslot +
 		"::" + recoveryManifest.Package.Repository + "#" + recoveryManifest.Package.BuildID
+	if reused != nil {
+		if reused.SHA256 != artifactDigest || reused.ManifestSHA256 != manifestDigest || reused.Identity != identity || reused.Path != filepath.ToSlash(relative) {
+			return Artifact{}, fmt.Errorf("recovery set: reused artifact %s mismatch", cpv)
+		}
+		return *reused, nil
+	}
 	return Artifact{
 		Identity: identity, CPV: cpv, Slot: recoveryManifest.Package.Slot,
 		Subslot: recoveryManifest.Package.Subslot, Repository: recoveryManifest.Package.Repository,
@@ -327,7 +347,7 @@ func validateManifest(manifest Manifest, expected int) error {
 	return nil
 }
 
-func Read(path string) (*Manifest, error) {
+func readSignedManifest(path string) (*Manifest, error) {
 	data, err := os.ReadFile(filepath.Join(path, "manifest.json"))
 	if err != nil {
 		return nil, fmt.Errorf("recovery set: read manifest: %w", err)
@@ -348,6 +368,13 @@ func Read(path string) (*Manifest, error) {
 	if err := verifyStoreSignature(path, manifest); err != nil {
 		return nil, err
 	}
+	return &manifest, nil
+}
+func Read(path string) (*Manifest, error) {
+	manifest, err := readSignedManifest(path)
+	if err != nil {
+		return nil, err
+	}
 	for _, artifact := range manifest.Artifacts {
 		artifactPath := filepath.Join(path, filepath.FromSlash(artifact.Path))
 		digest, err := fileSHA256(artifactPath)
@@ -362,15 +389,11 @@ func Read(path string) (*Manifest, error) {
 		if err != nil || manifestDigest != artifact.ManifestSHA256 {
 			return nil, fmt.Errorf("recovery set: artifact %s manifest digest mismatch", artifact.CPV)
 		}
-		if recoveryManifest.Capture.OperationKind != "recovery-object" ||
-			recoveryManifest.Capture.ConfigurationFingerprint != manifest.Capture.ConfigurationFingerprint ||
-			recoveryManifest.Capture.RepositoryFingerprint != manifest.Capture.RepositoryFingerprint ||
-			recoveryManifest.Capture.OperationID != "" || recoveryManifest.Capture.RecoverySetID != "" ||
-			recoveryManifest.Capture.PlanSHA256 != "" {
+		if recoveryManifest.Capture != objectCapture(manifest, artifact) || recoveryManifest.Capture.OperationKind != "recovery-object" || recoveryManifest.Capture.OperationID != "" || recoveryManifest.Capture.RecoverySetID != "" || recoveryManifest.Capture.PlanSHA256 != "" {
 			return nil, fmt.Errorf("recovery set: artifact %s provenance mismatch", artifact.CPV)
 		}
 	}
-	return &manifest, nil
+	return manifest, nil
 }
 
 func manifestSigningBytes(manifest Manifest) ([]byte, error) {

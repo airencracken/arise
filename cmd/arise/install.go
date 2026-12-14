@@ -933,7 +933,20 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 		}
 		var prepareMutation func(context.Context) error
 		var publishedRecoverySet string
+		var firstSet string
 		if filepath.Clean(rebuildCfg.RootDir) == string(filepath.Separator) {
+			store := filepath.Join(rebuildCfg.PackageDir, ".arise-recovery")
+			previousID := resumeOptions.RecoverySetID
+			if previousID != "" {
+				// A checkpoint can precede the first mutation and its capture.
+				path := filepath.Join(store, "sets", previousID)
+				if _, err := os.Lstat(path); os.IsNotExist(err) {
+					previousID = ""
+					resumeOptions.RecoverySetID = ""
+				} else {
+					firstSet = path
+				}
+			}
 			recoveryActions := append(append([]resolve.PkgAction(nil), result.Install...), result.Uninstall...)
 			recoveryPackages := recoveryPackagesForActions(*vdbDir, recoveryActions)
 			if len(recoveryPackages) > 0 {
@@ -943,6 +956,9 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 					executionProgress.stopAndClear()
 					fmt.Fprintf(os.Stderr, "arise: initialize recovery set: %v\n", idErr)
 					os.Exit(1)
+				}
+				if previousID == "" {
+					resumeOptions.RecoverySetID = recoverySetID
 				}
 				planSHA256 := canonicalPlanSHA256(targets, cfg, result, stateSHA256)
 				prepareMutation = func(ctx context.Context) error {
@@ -971,8 +987,8 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 						return fmt.Errorf("fingerprint selected repository sources: %w", err)
 					}
 					path, err := recoveryset.Publish(ctx, recoveryset.Request{
-						Directory: filepath.Join(rebuildCfg.PackageDir, ".arise-recovery"),
-						SetID:     recoverySetID, OperationID: recoverySetID, PlanSHA256: planSHA256,
+						Directory: store, ReuseSetID: previousID,
+						SetID: recoverySetID, OperationID: recoverySetID, PlanSHA256: planSHA256,
 						RootDir: rebuildCfg.RootDir, Packages: recoveryPackages,
 						ConfigurationFingerprint: configurationFingerprint,
 						RepositoryFingerprint:    repositoryFingerprint,
@@ -985,6 +1001,9 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 					return nil
 				}
 			}
+		}
+		if firstSet != "" {
+			executionProgress.message(">>> Original recovery set for this resume: " + firstSet)
 		}
 		var processesBefore map[int]restartneeded.Process
 		if filepath.Clean(rebuildCfg.RootDir) == string(filepath.Separator) {
