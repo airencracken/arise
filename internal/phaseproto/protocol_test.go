@@ -2714,6 +2714,11 @@ src_compile() {
 		Env:      map[string]string{"EXPLICIT_VALUE": "present"},
 	}
 	command := exec.CommandContext(context.Background(), "bash", "--noprofile", "--norc", "-c", bashWorker)
+	// Source builds can pick up trusted toolchains from /etc/profile.env.
+	// Neither the caller's search paths nor its other variables may leak in.
+	wantPath := workerPath(request)
+	t.Setenv("PATH", filepath.Join(directory, "caller-bin"))
+	t.Setenv("ROOTPATH", "/usr/share")
 	command.Env = append(os.Environ(), "HOST_ENV_LEAK=poison")
 	events, err := runWorkerCommand(command, request)
 	if err != nil {
@@ -2722,7 +2727,7 @@ src_compile() {
 	if len(events) != 3 {
 		t.Fatalf("events = %#v, want phase, log, result", events)
 	}
-	want := "leak=unset custom=present path=/usr/sbin:/usr/bin:/sbin:/bin locale=C id=environment-1 phase=src_compile"
+	want := "leak=unset custom=present path=" + wantPath + " locale=C id=environment-1 phase=src_compile"
 	if events[1].Kind != "log" || events[1].Message != want {
 		t.Fatalf("environment log = %#v, want %q", events[1], want)
 	}
