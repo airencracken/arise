@@ -150,6 +150,17 @@ read-only experiment. Version holds can delay important updates.
 See [what the commands check](docs/rescue.md#rehearse-a-change) and
 [the evidence](docs/audits/TARGETED_RESCUE_2026-12-12.md#world-update-experiment).
 
+### Rescue search effort (development)
+
+`arise rescue plan` starts at normal effort and continues at deep if
+needed. Set [an explicit effort](docs/rescue.md#choose-how-far-to-search)
+to limit the search or investigate harder cases. On six solvable
+[repair fixtures](docs/audits/RESCUE_EFFORT_2026-12-14.md), quick found
+two solutions, normal three, deep five and exhaustive all six. All four
+levels rejected a seventh case that required a profile-masked flag.
+These are small regression tests. On a separate 1,292-record host,
+all four levels proposed the same cleanup and four package actions.
+
 ### Smaller USE proposals and a reboot test (development)
 
 For Ceph 20.1.1-r1, Arise found a verified Python 3.13 preview with

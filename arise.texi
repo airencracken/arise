@@ -554,6 +554,14 @@ kernel self-test objects require manual review. If only manual checks
 remain, rescue exits 1 without requesting an index.
 Use @option{--pretend} to preview with an existing index.
 
+For source repairs, @option{--effort} after the command selects
+@code{quick}, @code{normal}, @code{deep} or @code{exhaustive}.
+The default escalates from normal to deep when needed. Explicit levels
+allow at most 5, 40, 120 or 400 attempts. A stopped search may show
+a verified choice for review only. Repeat the effort setting when
+approving. Solve and install default to normal. Install uses effort
+only for conflict advice.
+
 @item rescue plan [--binary] [@var{atom} ...]
 Preview ordered install actions and validate the resulting dependencies.
 With no atoms, inspect installed runtime damage and preview targeted

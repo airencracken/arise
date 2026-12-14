@@ -96,6 +96,16 @@ In development builds after 0.0.67, `arise --pretend --json rescue` on
 the running system gives the same preview as the untargeted
 `arise --pretend --json rescue apply`. Both commands require an existing index and run without prompts.
 
+Development source repair plans can include `.search`. Its `effort` and
+`attempt_limit` describe the final level. `adaptive` and `escalated` are
+omitted when false. The top-level `attempts` includes earlier levels.
+`strategy`, `downgrades` and `reason` explain the recommended stages.
+Each item in `alternatives` has separate stages, an action count in
+`actions` and any policy changes and downgrades. Cleanup is shared.
+A nonempty `.search.stopped` indicates an interrupted search. Even if
+`.verified` is true, the displayed result is for review only and the
+command exits 1. Elapsed progress stays out of JSON and approval hashes.
+
 Use `arise --pretend --json rescue apply` for approval evidence. This adds
 `operation` (`rescue`), `complete`, `root`, `options`, `targets`,
 `recovery_packages`, `state_sha256` and `plan_sha256` to the repair plan.

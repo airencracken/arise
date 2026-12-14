@@ -60,6 +60,20 @@ Look for an additional consumer rebuild, a version held back, or repairs
 needed before the world stage. A hold only applies to that proposal.
 Neither command changes packages or passes its choices to emerge.
 
+## Spend more time on a difficult conflict
+
+In a development build after 0.0.67, give the solver more room to try
+lifting version holds or search for a staged repair.
+
+```sh
+arise solve --effort deep --no-removals --no-downgrades @world
+arise --resolver-timeout=15m rescue plan --effort exhaustive dev-lang/python
+```
+
+The second command checks the whole installed dependency state. If a
+different package blocks it, inspect `arise doctor deps` and try
+`arise rescue plan` without a target. See [effort levels and limits](rescue.md#choose-how-far-to-search).
+
 ## Review coordinated USE changes
 
 With a development build after 0.0.67, try a blocked package on its own.

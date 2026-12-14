@@ -275,10 +275,9 @@ can affect the result. Recheck reported files against package ownership.
 With no atom, `rescue plan` looks for installed packages with broken
 dependencies or damaged runtime files. Supply explicit atoms when the
 provider is unknown. Fix invalid VDB records first. For source plans Arise
-tries the current policy, up to six intermediate upgrade candidates, then
-a bounded search for USE, keyword or unmask changes. It tests smaller
-sets first, with up to three entries and 40 total attempts. It never
-edits policy. Review every suggested exception, especially a masked version.
+tries the current policy, intermediate upgrades and then possible USE,
+keyword or unmask changes. It never edits policy. Review every suggested
+exception, especially a masked version.
 
 A verified stage satisfies the modeled build prerequisites in order and
 passes a separate final dependency check, including retained packages.
@@ -286,6 +285,59 @@ It cannot prove a build will succeed or restore missing files. Stages
 contain install actions only. Replan after each change and repeat the
 original diagnostic. An exhausted search returns status 1 without an
 executable plan. Its limits can exclude valid solutions.
+
+### Choose how far to search
+
+**Development builds after 0.0.67** start source rescue at normal effort.
+If no repair verifies, Arise continues at deep effort within the original
+deadline. Specifying a level disables automatic escalation. Try
+
+```sh
+arise rescue --effort quick
+arise rescue plan --effort normal
+arise --json rescue plan --effort deep @world
+arise --resolver-timeout=15m rescue plan --effort exhaustive dev-lang/python
+```
+
+The first command is interactive and can apply a repair after confirmation.
+The other three only plan. Put `--effort` after the command. The level
+applies to guided rescue, source plans and `rescue apply`. Binary plans,
+cache and work commands do not take it.
+
+| Effort | Attempts | Install stages | Independent policy entries | Coordinated USE entries |
+| --- | ---: | ---: | ---: | ---: |
+| quick | 5 | 1 | 1 | 0 |
+| normal | 40 | 2 | 3 | 0 |
+| deep | 120 | 3 | 5 | 128 |
+| exhaustive | 400 | 5 | 8 | 256 |
+
+These are ceilings. A search can finish much earlier. The first 40
+attempts count toward the 120 on escalation. An attempt can validate an
+entire graph. `--backtrack` controls the solver inside each attempt.
+`--resolver-timeout` limits the planning search, with a default of five
+minutes. Even exhaustive search can miss solutions.
+
+Deep and exhaustive compare up to three verified choices in the report.
+Arise prefers a plan under existing policy. Within a search it ranks fewer
+same-slot downgrades, fewer edits, fewer package actions and fewer stages,
+in that order. The cleanup scope stays fixed. Automatic planning can drop
+a rebuild only if the remaining actions pass the full repair check. It
+keeps explicit requests and packages with damaged files. Review the
+alternatives separately. They are not extra steps in the recommendation.
+
+Terminal progress shows elapsed time, attempts and improvements. Use
+`--verbose` for progress when redirecting output and for the full lists.
+During planning, Ctrl+C or the deadline can leave a verified candidate
+for review. A stopped search exits 1 and cannot authorize execution.
+Repeat the search before applying. Use the same effort for preview and
+approval. A plan requiring policy edits cannot be applied directly.
+
+`arise solve --effort deep @world` spends more attempts checking whether
+version holds can be lifted. On repair targets, solve uses the source
+search budgets above. On install, effort changes conflict advice only.
+For example, `arise --pretend install --effort quick sys-cluster/ceph`
+limits the alternatives checked after a failure. Solve and install default
+to normal. See the [effort trials](audits/RESCUE_EFFORT_2026-12-14.md).
 
 ### Preview targeted cleanup
 

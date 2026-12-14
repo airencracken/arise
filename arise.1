@@ -794,6 +794,15 @@ kernel self-test objects require manual review. If only manual checks
 remain, rescue exits 1 without requesting an index.
 Use \fB\-\-pretend\fR to preview with an existing index.
 .TP
+\fBrescue \-\-effort\fR \fILEVEL\fR
+For source repairs choose quick, normal, deep or exhaustive.
+The attempt limits are 5, 40, 120 and 400 respectively.
+Omitting the option allows escalation from normal to deep.
+Use the same level for preview and approval.
+An interrupted search may show a verified repair for review only.
+The solve and install commands also accept this option after the command
+name and default to normal. Install uses it only for conflict advice.
+.TP
 \fBrescue plan\fR [\fB\-\-binary\fR] [\fIatom\fR ...]
 Preview repairs with ordered prerequisites and independent dependency
 validation. Without atoms, source planning also checks for retired packages
