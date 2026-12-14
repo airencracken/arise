@@ -79,6 +79,19 @@ class SiteTests(unittest.TestCase):
 		self.assertIn("Equivalent pretend plans", self.pages["benchmarks.html"].html)
 		self.assertEqual(self.pages["index.html"].html.count('class="bar"'), 6)
 
+	def test_stuck_update_walkthrough(self):
+		for source in ("index.html", "install.html", "rescue.html"):
+			self.assertIn("stuck-updates.html", self.pages[source].links)
+		guide = self.pages["stuck-updates.html"]
+		self.assertIn("rescue.html#apply-a-reviewed-repair", guide.links)
+		self.assertIn("rescue.html#start-when-emerge-cannot-run", guide.links)
+		self.assertIn("arise solve --no-removals --no-downgrades @world", guide.html)
+		self.assertIn("arise doctor package-policy", guide.html)
+		self.assertIn("emerge --pretend", guide.html)
+		# Every preformatted block gets a one-click copy button.
+		for block in guide.html.split("<pre>")[1:]:
+			self.assertNotIn("--approve-plan", block.split("</pre>")[0])
+
 	def test_document_markup_and_links(self):
 		html = render("docs/history.md", '<script>alert(1)</script>\n\n[Guide](rescue.md#verify-a-recovery-set)')
 		self.assertNotIn("<script>", html)

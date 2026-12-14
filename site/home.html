@@ -23,14 +23,23 @@
 		<p class="note">Median times on one Gentoo workstation for a matching search and two equivalent pretend plans. Build and install time excluded.</p>
 	</div>
 </section>
-<section class="wrap recovery">
-	<div>
-		<h2>Interrupted upgrade?</h2>
-		<p>Check the installed database, unresolved dependencies and recovery journal before you make changes. These read-only checks also work on a mounted system without a repository index.</p>
-		<a href="rescue.html">Troubleshoot an upgrade <span aria-hidden="true">→</span></a>
-	</div>
-	<pre><code>arise doctor vdb
-arise doctor deps
-arise recover status
+<div class="wrap recovery">
+	<section id="stuck-updates">
+		<h2>Portage can’t update world?</h2>
+		<p>Trace a slot conflict or a masked package to the rule that blocks the update. Start with these read-only checks, even on a system managed entirely by Portage.</p>
+		<pre><code>arise doctor portage
+arise doctor rescue
+arise doctor vdb
 </code></pre>
-</section>
+		<a href="stuck-updates.html">Work through a stuck update <span aria-hidden="true">→</span></a>
+	</section>
+	<section>
+		<h2>Interrupted upgrade?</h2>
+		<p>Check the Arise journal, installed database and unresolved dependencies before you make changes. These read-only checks also work on a mounted system without a repository index.</p>
+		<pre><code>arise recover status
+arise doctor vdb
+arise doctor deps
+</code></pre>
+		<a href="rescue.html">Troubleshoot an interruption <span aria-hidden="true">→</span></a>
+	</section>
+</div>

@@ -17,6 +17,7 @@ VERSION = re.search(r"^PROJECT_VERSION := ([\d.]+)$", (ROOT / "Makefile").read_t
 README = (ROOT / "README.md").read_text()
 GUIDES = {
 	"install": ("Installation", "README.md"),
+	"stuck-updates": ("Stuck updates", "docs/stuck-updates.md"),
 	"rescue": ("Recovery guide", "docs/rescue.md"),
 	"tools": ("Tool equivalents", "docs/tool-equivalents.md"),
 	"config": ("Configuration", "docs/configuration-layout.md"),
@@ -149,7 +150,7 @@ def article(name, source):
 		if earlier:
 			text += "\n## Earlier releases\n\n" + "\n".join(
 				f"- [{v}]({v}.md)" for v in sorted(earlier, key=lambda v: list(map(int, v.split("."))), reverse=True))
-	body = render(source, text, name in {"rescue", "compatibility", "benchmarks", "tools"})
+	body = render(source, text, name in {"stuck-updates", "rescue", "compatibility", "benchmarks", "tools"})
 	if name.startswith("release-"):
 		body = '<a href="releases.html">← All releases</a>' + body
 	if name == "release-" + VERSION:

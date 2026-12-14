@@ -4,6 +4,9 @@ Use Arise 0.0.65 or later for recovery previews. Keep a copy of the
 installed database, configuration, resume files and journals before repair.
 **On 0.0.64 a recovery preview can apply changes.**
 
+If emerge starts but cannot resolve a world update, follow the
+[stuck update walkthrough](stuck-updates.md) to trace the blocker.
+
 ## Start when emerge cannot run
 
 **Arise 0.0.66 and later** include read-only recovery checks. Copy the
