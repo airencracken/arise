@@ -815,6 +815,13 @@ for retained packages. Rebuilds still use current recipes.
 This retry excludes world updates and binary plans.
 Neither mode changes policy or installs packages. An unverified result exits 1.
 .TP
+\fBrescue launchers\fR [\fB\-\-from\-root\fR \fIDIR\fR] [\fB\-\-fix\fR]
+Preview missing Python and Portage entry points.
+Recognized links can be restored from the installed database.
+Missing executables require a trusted backup matching installed checksums.
+Repeat with \fB\-\-fix\fR and the global \fB\-\-approve\-plan\-sha256\fR digest.
+Existing files are never replaced. After interruption, preview again.
+.TP
 \fBrescue apply\fR [\fIatom\fR ...]
 Preview source repairs with \fB\-\-pretend\fR.
 Review all removals before using \fB\-\-approve\-plan\-sha256\fR

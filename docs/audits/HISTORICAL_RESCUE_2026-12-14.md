@@ -3,9 +3,9 @@
 With just the Python 3.11 executable missing from a January 2024
 stage3, every [effort level](../rescue.md#choose-how-far-to-search)
 found the same nine-action plan in two attempts. A separate install
-preview reproduced all nine actions in order. The test stopped at
-planning. It did not run the old binaries, build packages, install
-anything or verify that a repaired system could boot.
+preview reproduced all nine actions in order. The first trial stopped at
+planning. The [launcher recovery follow-up](#launcher-recovery-and-runtime-checks)
+tested file restoration and Portage startup in isolated roots.
 
 ## Results
 
@@ -111,3 +111,50 @@ with only Python missing, compare the stage actions to this preview.
 ```sh
 preview --pretend --deep --complete-graph --dynamic-deps=false --oneshot install dev-lang/python:3.11
 ```
+
+## Launcher recovery and runtime checks
+
+A follow-up tested [launcher restoration](../rescue.md#restore-missing-python-and-portage-launchers)
+on new disposable copies of the two images. The older source plans still
+fail. In 2022 setuptools 59.8.0 needs setuptools_scm 6.3.2 in PDEPEND.
+In 2024 setuptools 69.0.3 needs nspektr 0.5.0 in RDEPEND. Both would be
+unsafe to remove first. Arise now reports those installed requirements.
+
+| Missing paths | Image | Paths restored | Source |
+| --- | --- | ---: | --- |
+| Python 3.9 | 20220131 | 1 | matching image |
+| Python 3.9 and its emerge script | 20220131 | 2 | matching image |
+| Python 3.11 and its emerge script | 20240129 | 2 | matching image |
+| Both python-exec dispatchers | 20220131 | 2 | matching image |
+| Both python-exec dispatchers | 20240129 | 2 | matching image |
+| Python and emerge links | 20220131 | 5 | VDB only |
+| Python and emerge links | 20240129 | 5 | VDB only |
+
+Each dispatcher test removed `/usr/bin/python-exec2c` and
+`/usr/lib/python-exec/python-exec2`. Each link test removed
+`/usr/bin/python`, `/usr/bin/python3`, `/usr/bin/emerge` and the
+`python` and `python3` links in the preferred interpreter's
+`/usr/lib/python-exec/python3.X/` directory.
+
+Every case received a fresh preview and digest approval. The 19 restored
+paths matched the reference bytes or link targets. Checksums of regular
+files in the VDB, world file and Python preferences stayed unchanged.
+Each repeat preview was empty, `doctor deps` and `doctor rescue` were
+clean, and quick planning proposed no changes.
+
+For the runtime tests Bubblewrap mounted each disposable root read-only
+in a separate namespace with networking isolated, capabilities dropped
+and private temporary directories. The tests ran these commands inside
+the isolated environment.
+
+```sh
+/usr/bin/python3 -c 'import sys, portage; print(sys.version.split()[0], portage.VERSION)'
+/usr/bin/emerge --version
+```
+
+[All 14 checks](../evidence/LAUNCHER_RESCUE_2026-12-14.json) failed before
+restoration and succeeded afterwards. The 2022 results reported Python 3.9.9 and Portage 3.0.30.
+The 2024 results reported Python 3.11.7 and Portage 3.0.61.
+Portage warned about the missing repository in the isolated roots.
+These checks establish startup and imports only. They do not exercise
+a world upgrade, package builds, kernel boot or a mismatched backup.

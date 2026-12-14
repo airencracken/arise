@@ -92,8 +92,8 @@ Updated 2026-12-14. Keep only open work here. See the
 - [ ] **N11 — Expand Python rescue.** Repeat the CPython 3.14.10 rescue with
   the full Gentoo Python ebuild and real reverse dependencies on a fresh
   stage3. Interrupt a multi-package rebuild across a target migration.
-  Cover the [historical stage3 failures](docs/audits/HISTORICAL_RESCUE_2026-12-14.md)
-  with missing Python 3.9 and with both Python and emerge missing.
+  Exercise a source migration of the [retired Python consumers](docs/audits/HISTORICAL_RESCUE_2026-12-14.md#launcher-recovery-and-runtime-checks)
+  without a matching backup. Validate a full update after launcher recovery.
   **Done when:** the [rescue workflow](docs/rescue.md) resumes only its own
   transaction, validates the final interpreter and modules, and preserves
   local configuration, world selections and unrelated files.

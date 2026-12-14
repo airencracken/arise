@@ -96,6 +96,14 @@ In development builds after 0.0.67, `arise --pretend --json rescue` on
 the running system gives the same preview as the untargeted
 `arise --pretend --json rescue apply`. Both commands require an existing index and run without prompts.
 
+In development builds, `arise --json rescue launchers` returns schema 1
+with operation `rescue-launchers`. The preview includes `root`, optional
+`from_root` and `actions`. Each action includes `package`, `path`, recorded
+`mtime` and either `link_target` or the executable's `sha256`. A nonempty
+`blocked` list prevents approval and returns status 1. Only a complete
+nonempty preview has a `plan_sha256`. Successful execution also reports
+the `restored` count. See [launcher recovery](rescue.md#restore-missing-python-and-portage-launchers).
+
 Development source repair plans can include `.search`. Its `effort` and
 `attempt_limit` describe the final level. `adaptive` and `escalated` are
 omitted when false. The top-level `attempts` includes earlier levels.

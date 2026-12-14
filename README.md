@@ -165,7 +165,16 @@ On a [January 2024 Gentoo stage3](docs/audits/HISTORICAL_RESCUE_2026-12-14.md)
 with Python 3.11 missing, all four levels found the same **nine-action
 repair plan in under a second**. A separate install preview matched every
 action. Four actions need new slots, so the plan requires manual review.
-Removing the matching `emerge` script too left the repair blocked.
+Removing the matching `emerge` script too blocked the source repair.
+
+### Getting Python and emerge running again (development)
+
+With [`arise rescue launchers`](docs/rescue.md#restore-missing-python-and-portage-launchers),
+all **seven damaged stage3 copies** could import Portage and run
+`emerge --version` again. Two needed only the installed link records.
+Five needed a trusted matching backup for missing executables. No
+packages were removed or upgraded. See the
+[isolated runtime checks](docs/audits/HISTORICAL_RESCUE_2026-12-14.md#launcher-recovery-and-runtime-checks).
 
 ### Smaller USE proposals and a reboot test (development)
 

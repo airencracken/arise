@@ -100,6 +100,60 @@ after updating world. A failed world update leaves it available for
 retry. On an older system a completed job can still have pending world
 selections. Inspect the file and its selections before finalizing it.
 
+## Restore missing Python and Portage launchers
+
+**Development builds after 0.0.67.** If both `python3` and `emerge`
+fail, start with the shared dispatchers. A missing `python-exec2` can
+leave a perfectly good `emerge` link pointing nowhere. On older systems
+a source rebuild can also require changing Python targets while installed
+packages still depend on the old ones.
+
+```sh
+arise doctor rescue
+arise rescue launchers
+```
+
+The second command previews a file repair without running Python or
+opening a repository index. It checks the recorded Python 3 interpreters,
+python-exec dispatchers, emerge scripts and their entry links. Arise can
+recreate recognized missing links from the VDB alone. For a missing
+executable, mount a **trusted matching backup** and preview again.
+Point at the backup root containing `usr/`, not its bin directory.
+
+```sh
+arise rescue launchers --from-root /mnt/backup
+```
+
+Check each package, path, link target and executable SHA-256. Arise
+compares the backup bytes with the MD5 in the installed CONTENTS.
+That check cannot establish the origin or trustworthiness of a backup.
+If any path is blocked, there is no approval digest. Existing files and
+redirected links are never overwritten. Preserve them and investigate
+the owner with `arise installed --check dev-lang/python-exec` or the
+corresponding package.
+
+To restore, substitute the reviewed digest and repeat the same options.
+Omit `--from-root` for a link-only preview and restore. For a mounted
+target, use the same absolute `ROOT` on every Arise invocation.
+
+```sh
+arise --approve-plan-sha256 DIGEST rescue launchers --fix --from-root /mnt/backup
+arise doctor rescue
+arise doctor deps
+```
+
+Arise checks for pending package operations and rebuilds the plan under
+the VDB lock. It stages all files first, then publishes each missing
+path without replacing an existing one. A crash can leave a subset
+restored. Repeat the checks and review a fresh preview. The command
+leaves the VDB, world and Python preferences alone. It cannot reconstruct
+lost modules or migrate retired consumers. If you have no matching
+backup, review `arise rescue plan` and local binary packages.
+
+On the running system or inside a trusted target environment, check
+`python3 -c 'import portage'` and `emerge --version`. See the
+[historical runtime checks](audits/HISTORICAL_RESCUE_2026-12-14.md#launcher-recovery-and-runtime-checks).
+
 ## Find the first failing layer
 
 | Symptom | First check | What to do with the result |

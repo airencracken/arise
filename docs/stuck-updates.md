@@ -14,6 +14,11 @@ in a terminal to diagnose the installed system and review a repair in one
 session. It asks before making package changes. If the installed system
 checks pass, [investigate the proposed update](#find-the-first-blocker).
 
+If Python or emerge cannot start, development builds can also
+[restore missing launchers](rescue.md#restore-missing-python-and-portage-launchers)
+before you attempt an upgrade. Check which installed packages still
+require old Python modules before considering cleanup.
+
 ## Check the starting state
 
 Save the original emerge command and the full conflict output. Wait for

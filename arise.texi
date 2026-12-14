@@ -571,6 +571,14 @@ index and profile. Suggested intermediate upgrades and policy changes
 are read-only. Binary mode uses local archives without a source repository.
 An unverified plan returns status 1.
 
+@item rescue launchers [--from-root @var{directory}] [--fix]
+Preview missing Python and Portage entry points. Arise can restore
+recognized links from installed records alone. Missing programs require
+a trusted backup whose bytes match the installed checksums. Repeat with
+@option{--fix} and the global @option{--approve-plan-sha256} digest.
+Existing paths are never overwritten. After an interruption, check
+@code{doctor rescue} and preview again.
+
 @item rescue apply [@var{atom} ...]
 Preview source repairs with @option{--pretend}. Review all removals,
 including local uses, before repeating the command with
