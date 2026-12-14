@@ -161,6 +161,12 @@ levels rejected a seventh case that required a profile-masked flag.
 These are small regression tests. On a separate 1,292-record host,
 all four levels proposed the same cleanup and four package actions.
 
+On a [January 2024 Gentoo stage3](docs/audits/HISTORICAL_RESCUE_2026-12-14.md)
+with Python 3.11 missing, all four levels found the same **nine-action
+repair plan in under a second**. A separate install preview matched every
+action. Four actions need new slots, so the plan requires manual review.
+Removing the matching `emerge` script too left the repair blocked.
+
 ### Smaller USE proposals and a reboot test (development)
 
 For Ceph 20.1.1-r1, Arise found a verified Python 3.13 preview with

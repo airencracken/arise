@@ -810,6 +810,9 @@ and may propose targeted cleanup before rebuilds. Explicit targets and
 binary plans only propose installs.
 Source planning needs an index and profile. It may suggest an intermediate
 upgrade or limited policy changes. Binary planning uses local archives.
+If a source repair fails, Arise may retry with recorded dependencies
+for retained packages. Rebuilds still use current recipes.
+This retry excludes world updates and binary plans.
 Neither mode changes policy or installs packages. An unverified result exits 1.
 .TP
 \fBrescue apply\fR [\fIatom\fR ...]

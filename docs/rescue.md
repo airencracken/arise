@@ -317,6 +317,20 @@ entire graph. `--backtrack` controls the solver inside each attempt.
 `--resolver-timeout` limits the planning search, with a default of five
 minutes. Even exhaustive search can miss solutions.
 
+An old installation can have different dependencies from today's
+recipe for the same version. If a direct source repair fails, even
+quick can spend an attempt checking the dependencies recorded for
+packages that stay installed. Every rebuild still uses the current
+recipe. This retry keeps the full dependency and build-order checks.
+It does not apply to `@world` updates or binary plans.
+
+When the selected strategy is **Retain installed dependencies**, use
+the stage targets with `arise --pretend --deep --complete-graph --dynamic-deps=false --oneshot install`
+to reproduce the preview. If the plan needs new slots, review those
+separately and replan. Arise needs an installed package to back up for
+each action before it can apply the repair. See the
+[historical stage3 trials](audits/HISTORICAL_RESCUE_2026-12-14.md).
+
 Deep and exhaustive compare up to three verified choices in the report.
 Arise prefers a plan under existing policy. Within a search it ranks fewer
 same-slot downgrades, fewer edits, fewer package actions and fewer stages,

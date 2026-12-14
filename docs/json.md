@@ -100,6 +100,9 @@ Development source repair plans can include `.search`. Its `effort` and
 `attempt_limit` describe the final level. `adaptive` and `escalated` are
 omitted when false. The top-level `attempts` includes earlier levels.
 `strategy`, `downgrades` and `reason` explain the recommended stages.
+When `.search.installed_dependencies` is true, the plan uses recorded
+dependencies for retained packages and current recipes for builds.
+The field is omitted otherwise. This choice enters the approval digest.
 Each item in `alternatives` has separate stages, an action count in
 `actions` and any policy changes and downgrades. Cleanup is shared.
 A nonempty `.search.stopped` indicates an interrupted search. Even if
