@@ -5,8 +5,10 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -319,5 +321,66 @@ func TestDescribeApprovedPlanDifferenceNamesOneshot(t *testing.T) {
 	detail := describeApprovedPlanDifference("option-test", directory, resolve.ResolveConfig{Backtrack: 20, Oneshot: true})
 	if !strings.Contains(detail, "oneshot (saved=false, current=true)") {
 		t.Fatalf("difference = %q", detail)
+	}
+}
+
+func TestParallelStateFingerprintMatchesSerial(t *testing.T) {
+	root := t.TempDir()
+	// Cross the prefetch threshold and wrap the batch window twice.
+	for i := range 1220 {
+		path := filepath.Join(root, fmt.Sprintf("%04d", i))
+		size := i % 63
+		if i%101 == 0 {
+			size = 300 << 10
+		}
+		if err := os.WriteFile(path, bytes.Repeat([]byte{byte(i)}, size), 0640); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink("missing", filepath.Join(root, "link")); err != nil {
+		t.Fatal(err)
+	}
+	hash := func(workers int) (string, map[string]string) {
+		t.Helper()
+		old := runtime.GOMAXPROCS(workers)
+		defer runtime.GOMAXPROCS(old)
+		h := sha256.New()
+		entries := make(map[string]string)
+		if err := hashStatePathEntries(h, "vdb", root, entries); err != nil {
+			t.Fatal(err)
+		}
+		return hex.EncodeToString(h.Sum(nil)), entries
+	}
+	want, records := hash(1)
+	for _, workers := range []int{2, 6} {
+		got, entries := hash(workers)
+		if got != want || !maps.Equal(entries, records) {
+			t.Fatalf("different stream or entry digests with %d workers", workers)
+		}
+	}
+	path := filepath.Join(root, "0577")
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, bytes.Repeat([]byte{'x'}, int(info.Size())), 0640); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chtimes(path, info.ModTime(), info.ModTime()); err != nil {
+		t.Fatal(err)
+	}
+	if got, entries := hash(4); got == want || entries["0577"] == records["0577"] {
+		t.Fatal("same-size edit with restored timestamp escaped detection")
+	}
+	if err := hashStatePath(failingFingerprintWriter{}, "vdb", root); err == nil || !strings.Contains(err.Error(), "injected") {
+		t.Fatalf("lost writer error: %v", err)
+	}
+	paths := make([]string, 650)
+	for i := range paths {
+		paths[i] = path
+	}
+	paths[501] = filepath.Join(root, "gone")
+	if err := visitStatePaths(paths, func(string, stateEntry) error { return nil }); !os.IsNotExist(err) {
+		t.Fatalf("lost read error: %v", err)
 	}
 }

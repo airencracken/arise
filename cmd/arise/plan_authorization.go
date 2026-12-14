@@ -238,7 +238,8 @@ func hashStatePathEntries(dst io.Writer, label, path string, entries map[string]
 	if err != nil {
 		return fmt.Errorf("fingerprint %s: %w", label, err)
 	}
-	writeEntry := func(relative, current string, info os.FileInfo) error {
+	writeEntry := func(relative, current string, entry stateEntry) error {
+		info := entry.info
 		writer := dst
 		if entries != nil {
 			digest := sha256.New()
@@ -249,6 +250,12 @@ func hashStatePathEntries(dst io.Writer, label, path string, entries map[string]
 			return err
 		}
 		switch {
+		case entry.data != nil:
+			n, err := writer.Write(entry.data)
+			if n != len(entry.data) && err == nil {
+				return io.ErrShortWrite
+			}
+			return err
 		case info.Mode().IsRegular():
 			if buffer == nil {
 				buffer = make([]byte, 128*1024)
@@ -275,7 +282,7 @@ func hashStatePathEntries(dst io.Writer, label, path string, entries map[string]
 		}
 	}
 	if !info.IsDir() {
-		return writeEntry(".", root, info)
+		return writeEntry(".", root, stateEntry{info: info})
 	}
 	var paths []string
 	if err := filepath.WalkDir(root, func(current string, entry os.DirEntry, walkErr error) error {
@@ -291,20 +298,16 @@ func hashStatePathEntries(dst io.Writer, label, path string, entries map[string]
 		return fmt.Errorf("fingerprint %s: %w", label, err)
 	}
 	sort.Strings(paths)
-	for _, current := range paths {
-		entryInfo, err := os.Lstat(current)
-		if err != nil {
-			return err
-		}
+	return visitStatePaths(paths, func(current string, entry stateEntry) error {
 		relative, err := filepath.Rel(root, current)
 		if err != nil {
 			return err
 		}
-		if err := writeEntry(relative, current, entryInfo); err != nil {
+		if err := writeEntry(relative, current, entry); err != nil {
 			return fmt.Errorf("fingerprint %s entry %s: %w", label, relative, err)
 		}
-	}
-	return nil
+		return nil
+	})
 }
 
 func validatePlanAuthorization(approved, actual string) error {
