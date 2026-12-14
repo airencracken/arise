@@ -33,6 +33,7 @@ The [fresh-stage3 runbook](fresh-stage3.md) and
 [Handbook addendum](handbook-addendum.md) describe experimental installation
 and validation procedures. The full fresh-stage3 run remains deferred.
 
+- [Resume archive reuse and plan fingerprint timings](audits/RESUME_REUSE_2026-12-14.md)
 - [Guided repair, rollback and world previews](audits/GUIDED_RESCUE_2026-12-14.md)
 - [Command comparisons and recovery previews](audits/COMMAND_AUDIT_2026-12-11.md)
 - [Python rescue, binary compatibility and extraction timings](audits/RESCUE_2026-12-11.md)

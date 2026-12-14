@@ -8,10 +8,10 @@ Updated 2026-12-14. Keep only open work here. See the
 
 ## Next fixes and validation
 
-- [ ] **Explain recovery archive reuse misses.** The [0.0.67 guest](docs/audits/STABILIZATION_0.0.67.md)
-  reused only two of 79 archives after a real merge. Identify which file
-  or metadata changes force new captures, report the reason per package
-  and measure bytes saved under real updates. Preserve drift checks.
+- [ ] **Verify schema 2 recovery across a reboot.** The [merge replay](docs/audits/RESUME_REUSE_2026-12-14.md)
+  restored 73 packages in a disposable root. Repeat the interrupted
+  [world update](docs/audits/STABILIZATION_0.0.67.md) in a bootable guest.
+  Check archive reuse, rollback and service health after reboot.
 
 - [ ] **Minimize [coordinated USE proposals](docs/audits/TREE_FOLLOWUP_2026-12-12.md#three-blocked-installs).**
   Compare Python target alternatives for Ceph and reduce unnecessary policy

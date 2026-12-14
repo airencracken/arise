@@ -150,6 +150,21 @@ read-only experiment. Version holds can delay important updates.
 See [what the commands check](docs/rescue.md#rehearse-a-change) and
 [the evidence](docs/audits/TARGETED_RESCUE_2026-12-12.md#world-update-experiment).
 
+### Recovery after a merge and faster plan previews (development)
+
+After a logrotate merge changed shared directories in a disposable root,
+Arise reused **73 of 73 recovery archives**, up from two. Median
+publication time fell from **43.21 to 7.64 seconds** across three pairs.
+The resumed set linked 2.20 GB of archives. Restoring into an empty root
+reproduced all 33,404 checked payload paths and the 13 updated directory
+timestamps. Keep a [schema 2 reader](docs/rescue.md#verify-a-recovery-set)
+with backups that use this feature.
+
+On 1,292 installed records, reading small files concurrently cut median
+fingerprint time by 38–43%. End-to-end JSON preview time fell by 18–21%
+for xz-utils, Arise and a seven-action complete graph. All 24 pairs had
+identical state and plan digests. See the [measurements and test limits](docs/audits/RESUME_REUSE_2026-12-14.md).
+
 ### Guided repair and rollback (development)
 
 On December 14, `arise rescue` ran on a network-isolated copy of 1,292

@@ -80,6 +80,13 @@ On 0.0.67 and later, targeted depclean also returns
 counts remaining installed runtime dependency findings after the simulated
 cleanup. No package outside the requested list is removed.
 
+In development builds after 0.0.67, `arise --json recover inspect-set PATH`
+shows `.artifacts[].original_capture` for linked archives. When a recovery
+set carries updated directory evidence, the affected artifacts also include
+`directory_refresh.payload_sha256` and `directory_refresh.entries[]`.
+Each entry has a relative `path`, `size` and `mtime_unix_nano`. The outer
+report version is independent of the [signed set format](rescue.md#verify-a-recovery-set).
+
 For automatic source repair, read the optional `.cleanup` object **before**
 `.stages`. It contains the same cleanup fields. A verified repair assumes
 the proposed cleanup and any listed policy changes. Check `.limitations`

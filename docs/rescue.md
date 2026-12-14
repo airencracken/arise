@@ -775,9 +775,29 @@ Each package gets a fresh comparison of installed files and VDB evidence.
 Matching archives are hard-linked after checking their original provenance
 and verified before publication. The new set signs both the original
 capture inputs and the new plan's fingerprints. It remains restorable if
-the first set is pruned. A changed or missing file, changed directory
-metadata or a changed VDB record can require a fresh archive. Allow space
-for those captures. A damaged matching archive stops publication.
+the first set is pruned. A changed or missing file, changed permissions
+or a changed VDB record can require a fresh archive. Allow space for
+those captures. A damaged matching archive stops publication.
+
+**Development builds after 0.0.67** report the number and size of
+archives linked on resume. Use `arise --verbose --resume` for each
+decision and the first difference found. This runs the pending job.
+Use `arise --json recover inspect-set PATH` for read-only inspection
+of an already published set.
+
+An unrelated merge can change the timestamp of a shared directory such
+as `/usr/bin`. When only directory timestamps or sizes differ, Arise signs
+the current values and the new payload digest in the set manifest and
+links the original archive. During restore it checks the evidence and
+applies the timestamps in staging before merging. The filesystem determines
+directory sizes. File data, ownership, permissions, extended attributes
+and VDB records still have to match.
+
+**Keep a compatible static binary with your backups.** Sets that use this
+feature require a schema 2 reader. Arise 0.0.67 cannot restore them.
+Unchanged and freshly captured packages alone still produce schema 1 sets.
+Keep the whole set and its trusted public key. An individual archive
+lacks the updated directory records. See the [merge and restore rehearsal](audits/RESUME_REUSE_2026-12-14.md).
 
 Restoring a set preserves the original package checksum for an edited
 file. A later restore can still recognize that edit. If a protected file

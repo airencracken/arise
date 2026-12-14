@@ -412,6 +412,10 @@ Roll back one active journal while holding the VDB mutation lock. Use
 \fBrecover inspect-set\fR \fIpath\fR
 Verify a complete recovery set, display reverse capture order, and report the
 exact approval digest required when configuration or repository state drifted.
+On resume, verbose output explains archive reuse per package. Sets that
+reuse archives with updated directory timestamps or sizes require a
+schema 2 reader. Keep the current binary with your backups. Arise 0.0.67
+cannot restore these sets.
 .TP
 \fBrecover plan-rollback\fR \fIpath\fR
 Preview restoration and review committed additions without changing the
