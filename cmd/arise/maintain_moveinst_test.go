@@ -148,3 +148,17 @@ func setMoveInstGlobals(t *testing.T, root, vdbRoot, repoRoot, configRoot string
 		*pretend, *jsonOutput, *savePlan, *approvePlan, *approvePlanSHA256 = oldPretend, oldJSON, oldSave, oldApprove, oldDigest
 	}
 }
+
+func TestMoveInstJSONFixIsOneDocument(t *testing.T) {
+	root, db, repo, config := writeMoveInstCommandFixture(t)
+	t.Cleanup(setMoveInstGlobals(t, root, db, repo, config))
+	*jsonOutput = true
+	text, code := captureInfoOutput(t, func() int { return runMaintain([]string{"moveinst", "--fix"}) })
+	var doc maintainMoveInstDocument
+	if err := json.Unmarshal([]byte(text), &doc); err != nil || code != 0 || len(doc.Actions) == 0 {
+		t.Fatalf("exit %d, JSON error %v, output %q", code, err, text)
+	}
+	if _, err := os.Stat(filepath.Join(db, "new", "pkg-1")); err != nil {
+		t.Fatal(err)
+	}
+}

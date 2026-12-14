@@ -129,7 +129,9 @@ func runMaintainMoveInst(args []string) int {
 		fmt.Fprintf(os.Stderr, "maintain moveinst: commit repair: %v\n", err)
 		return 1
 	}
-	fmt.Fprintf(os.Stdout, "Updated installed package metadata: %d package action(s) applied.\n", len(report.Actions))
+	if !*jsonOutput {
+		fmt.Fprintf(os.Stdout, "Updated installed package metadata: %d package action(s) applied.\n", len(report.Actions))
+	}
 	return 0
 }
 
