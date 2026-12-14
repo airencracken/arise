@@ -36,7 +36,11 @@ func (search previewSearch) choose(ctx context.Context, conflict resolve.Conflic
 	var best *resolve.ConflictAlternative
 	var seed resolve.ConflictDetail
 	var feature string
-	for _, choice := range conflict.Alternatives {
+	quick := effortFor(ctx).budget == quickSearch
+	for i, choice := range conflict.Alternatives {
+		if quick && i > 0 {
+			break
+		}
 		d := conflict
 		d.Alternatives = []resolve.ConflictAlternative{choice}
 		p, optional := search.try(ctx, []resolve.ConflictDetail{d}, d.Package)
@@ -47,7 +51,7 @@ func (search previewSearch) choose(ctx context.Context, conflict resolve.Conflic
 	if ctx.Err() != nil {
 		return nil, nil
 	}
-	if feature == "" || !singlePreviewTarget(search.targets, seed.Package) {
+	if quick || feature == "" || !singlePreviewTarget(search.targets, seed.Package) {
 		return best, nil
 	}
 	// A feature tradeoff must be an explicit second option. Recompute
@@ -104,8 +108,10 @@ func (s previewSearch) try(ctx context.Context, details []resolve.ConflictDetail
 	rules := previewPolicy{flags: map[string]string{}}
 	var optional string
 	flexible := map[string]bool{}
-	for pass := 0; pass < 4 && ctx.Err() == nil; pass++ {
-		s.collectFlexible(details, flexible)
+	for pass := 0; pass < effortFor(ctx).budget.previewPasses() && ctx.Err() == nil; pass++ {
+		if effortFor(ctx).budget != quickSearch {
+			s.collectFlexible(details, flexible)
+		}
 		before := len(rules.flags)
 		if !rules.extend(&cfg, details) || pass > 0 && before == len(rules.flags) {
 			return nil, ""
@@ -175,6 +181,7 @@ func previewAdvice(target string, count int, lines []string) *resolve.ConflictAl
 }
 
 type previewPolicy struct {
+	limit int
 	lines []string
 	flags map[string]string
 }
@@ -252,7 +259,7 @@ func (p *previewPolicy) addLine(cp string, changes []string) bool {
 			return true
 		}
 	}
-	if len(p.lines) >= 128 {
+	if len(p.lines) >= max(128, p.limit) {
 		return false
 	}
 	p.lines = append(p.lines, cp+suffix)

@@ -304,9 +304,9 @@ func (r *solutionReport) worldTrial(ctx context.Context, s repairScenario, p rep
 		return
 	}
 	// Dependency closure can include upgrades unrelated to the conflict.
-	// Drop at most six holds, validating each less restrictive solution.
+	// Try dropping holds within the effort budget, validating each less restrictive solution.
 	if scope.existingSlots {
-		for _, id := range scope.Keep[:min(len(scope.Keep), 6)] {
+		for _, id := range scope.Keep[:min(len(scope.Keep), effortFor(ctx).budget.holdTrials())] {
 			if ctx.Err() != nil {
 				return
 			}

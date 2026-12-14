@@ -31,16 +31,17 @@ type rescueStage struct {
 var errManualRescueReview = errors.New("only manual checks remain. No package changes proposed. Run arise --verbose doctor rescue for details.")
 
 type repairPlan struct {
-	Schema     int             `json:"schema"`
-	Source     string          `json:"source"`
-	Verified   bool            `json:"verified"`
-	Attempts   int             `json:"attempts"`
-	Problems   []string        `json:"problems,omitempty"`
-	Changes    []string        `json:"policy_changes,omitempty"`
-	Unresolved int             `json:"unresolved_checks,omitempty"`
-	Cleanup    *cleanupPreview `json:"cleanup,omitempty"`
-	Stages     []rescueStage   `json:"stages"`
-	Limits     []string        `json:"limitations,omitempty"`
+	Search     *repairSearchReport `json:"search,omitempty"`
+	Schema     int                 `json:"schema"`
+	Source     string              `json:"source"`
+	Verified   bool                `json:"verified"`
+	Attempts   int                 `json:"attempts"`
+	Problems   []string            `json:"problems,omitempty"`
+	Changes    []string            `json:"policy_changes,omitempty"`
+	Unresolved int                 `json:"unresolved_checks,omitempty"`
+	Cleanup    *cleanupPreview     `json:"cleanup,omitempty"`
+	Stages     []rescueStage       `json:"stages"`
+	Limits     []string            `json:"limitations,omitempty"`
 }
 
 func runRescue(args []string) int {
@@ -66,7 +67,7 @@ func runRescue(args []string) int {
 			} else {
 				printRepairPlan(p)
 			}
-			if err == nil && !p.Verified {
+			if err == nil && (!p.Verified || p.interrupted()) {
 				return 1
 			}
 		}
@@ -87,6 +88,7 @@ func runRescue(args []string) int {
 
 func printRepairPlan(p repairPlan) {
 	fmt.Printf("Read-only %s repair plan  |  %d attempts\n", p.Source, p.Attempts)
+	p.printSearch(os.Stdout)
 	if p.Verified {
 		fmt.Println("Dependency validation passed.")
 	} else {
@@ -105,8 +107,9 @@ func printRepairPlan(p repairPlan) {
 			fmt.Println("Use --verbose for the original findings and exact cleanup targets.")
 		}
 	}
-	for _, c := range p.Changes {
-		fmt.Println("  Review policy:", c)
+	if len(p.Changes) > 0 {
+		fmt.Println("  Recommended policy edits")
+		printPolicyReview(os.Stdout, p.Changes)
 	}
 	for i, s := range p.Stages {
 		fmt.Printf("\nRebuild stage %d  |  %d actions\n", i+1, len(s.Actions))
@@ -116,7 +119,7 @@ func printRepairPlan(p repairPlan) {
 		}
 	}
 	for _, l := range p.Limits {
-		fmt.Println(l)
+		fmt.Println(reportText(l))
 	}
 }
 
@@ -133,7 +136,7 @@ type repairScenario struct {
 
 func (s repairScenario) plan(ctx context.Context) (repairPlan, error) {
 	if s.automatic {
-		return planAutomaticRepairs(ctx, s.nodes, s.pkgs, s.needs, s.cfg, s.baseline)
+		return s.planAutomatic(ctx)
 	}
 	return solveRepairs(ctx, s.nodes, s.targets, s.cfg, s.baseline)
 }

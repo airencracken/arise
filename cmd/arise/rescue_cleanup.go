@@ -108,22 +108,28 @@ func withoutCleanup(nodes graph.ResolverNodes, removed map[string]bool) graph.Re
 	return next
 }
 
-func planAutomaticRepairs(ctx context.Context, nodes graph.ResolverNodes, pkgs []vdb.Package, repair map[string]bool, cfg resolve.ResolveConfig, p repairPlan) (repairPlan, error) {
-	preview, removed, targets, err := automaticScope(ctx, nodes, pkgs, repair, cfg)
+func (s repairScenario) planAutomatic(ctx context.Context) (repairPlan, error) {
+	p := s.baseline
+	preview, removed, targets, err := automaticScope(ctx, s.nodes, s.pkgs, s.needs, s.cfg)
 	if err != nil {
 		return p, err
 	}
 	if len(removed) == 0 {
-		return solveRepairs(ctx, nodes, targets, cfg, p)
+		return searchRepairs(ctx, s.nodes, targets, s.cfg, p, s.reducible())
 	}
 
 	p.Attempts++
 	if len(targets) == 0 {
 		p.Verified = preview.After == 0
+		e := effortFor(ctx)
+		p.Search = &repairSearchReport{Adaptive: e.adaptive, Effort: e.budget.name, AttemptLimit: e.budget.attempts}
+		if p.Verified {
+			p.Search.Strategy = "Targeted cleanup"
+		}
 	} else {
-		next := withoutCleanup(nodes, removed)
+		next := withoutCleanup(s.nodes, removed)
 		var err error
-		p, err = solveRepairs(ctx, next, targets, cfg, p)
+		p, err = searchRepairs(ctx, next, targets, s.cfg, p, s.reducible())
 		if err != nil {
 			return p, err
 		}

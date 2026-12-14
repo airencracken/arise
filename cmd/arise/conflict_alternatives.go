@@ -26,7 +26,7 @@ func validateConflictAlternatives(ctx context.Context, graph *resolve.DepGraph, 
 		for _, alternative := range detail.Alternatives {
 			// For a large coordinated transition, present the verified
 			// group once instead of solving every single line separately.
-			if ctx.Err() != nil || (preview != nil && len(preview.PackageUse) > 8 && alternative.Kind == "package-use") {
+			if ctx.Err() != nil || (effortFor(ctx).budget == quickSearch && (preview != nil || len(checked) >= 2)) || (preview != nil && len(preview.PackageUse) > 8 && alternative.Kind == "package-use") {
 				continue
 			}
 			key := alternative.Kind + "\x00" + alternative.Package + "\x00" + strings.Join(alternative.UseChanges, "\x00")

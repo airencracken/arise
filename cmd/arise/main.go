@@ -277,6 +277,9 @@ func main() {
 	}
 	var optionErr error
 	cmdArgs, optionErr = commandPretendArgs(cmd, cmdArgs, pretend)
+	if optionErr == nil {
+		commandContext, cmdArgs, optionErr = commandEffort(commandContext, cmd, cmdArgs)
+	}
 	if optionErr != nil {
 		fmt.Fprintln(os.Stderr, optionErr)
 		os.Exit(2)

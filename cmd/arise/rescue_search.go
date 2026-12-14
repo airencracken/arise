@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"slices"
 	"strings"
@@ -13,89 +12,6 @@ import (
 	"github.com/airencracken/arise/internal/resolve"
 	"github.com/airencracken/arise/internal/vdb"
 )
-
-func solveRepairs(ctx context.Context, nodes graph.ResolverNodes, targets []string, cfg resolve.ResolveConfig, p repairPlan) (repairPlan, error) {
-	g := nodes.ToResolveGraph()
-	p.Attempts++
-	result, _, err := checkedStage(ctx, g, targets, cfg)
-	if err == nil {
-		p.Verified = true
-		p.Stages = append(p.Stages, rescueStage{result.Install, targets, jsonActions(result.Install)})
-		return p, nil
-	}
-	p.Problems = append(p.Problems, err.Error())
-	if ctx.Err() != nil {
-		return p, ctx.Err()
-	}
-	// An intermediate version can supply the build dependency of an upgrade.
-	// Re-solve against its simulated installed state before showing either step.
-	for _, mid := range intermediateTargets(g, targets) {
-		if ctx.Err() != nil {
-			return p, ctx.Err()
-		}
-		p.Attempts++
-		first, audit, err := checkedStage(ctx, g, []string{mid}, cfg)
-		if err != nil || len(first.Install) == 0 {
-			continue
-		}
-		next, err := afterRepair(nodes, audit)
-		if err != nil {
-			return p, err
-		}
-		p.Attempts++
-		last, _, err := checkedStage(ctx, next, targets, cfg)
-		if err != nil {
-			continue
-		}
-		p.Verified = true
-		p.Stages = []rescueStage{{first.Install, []string{mid}, jsonActions(first.Install)}, {last.Install, targets, jsonActions(last.Install)}}
-		p.Limits = append(p.Limits, "Intermediate upgrade supplies a validated starting state. Replan after the first stage.")
-		return p, nil
-	}
-	// Breadth first by number of policy entries, bounded on very old systems.
-	queue := [][]string{{}}
-	seen := map[string]bool{"": true}
-	for len(queue) > 0 && p.Attempts < 40 {
-		changes := queue[0]
-		queue = queue[1:]
-		current := cfg
-		candidate := result
-		if len(changes) > 0 {
-			for _, entry := range changes {
-				current.PortageConfig = repairPolicy(current.PortageConfig, entry)
-			}
-			p.Attempts++
-			candidate, _, err = checkedStage(ctx, g, targets, current)
-			if err == nil {
-				p.Verified = true
-				p.Changes = changes
-				p.Stages = append(p.Stages, rescueStage{candidate.Install, targets, jsonActions(candidate.Install)})
-				p.Limits = append(p.Limits, "Conditional on the listed policy changes. No files changed. Review and replan before installing.")
-				return p, nil
-			}
-		}
-		if ctx.Err() != nil {
-			return p, ctx.Err()
-		}
-		if len(changes) >= 3 {
-			continue
-		}
-		for _, edit := range repairEdits(g, targets, current, candidate) {
-			if slices.Contains(changes, edit) {
-				continue
-			}
-			proposal := append(slices.Clone(changes), edit)
-			slices.Sort(proposal)
-			key := strings.Join(proposal, "\n")
-			if !seen[key] && len(seen) < 80 {
-				seen[key] = true
-				queue = append(queue, proposal)
-			}
-		}
-	}
-	p.Limits = append(p.Limits, "No validated repair within the search limits. No actions proposed.")
-	return p, nil
-}
 
 func repairPolicy(cfg *portage.Config, entry string) *portage.Config {
 	fields := strings.Fields(entry)
@@ -117,7 +33,7 @@ func repairPolicy(cfg *portage.Config, entry string) *portage.Config {
 	return &clone
 }
 
-func repairEdits(g *resolve.DepGraph, targets []string, cfg resolve.ResolveConfig, result *resolve.ResolveResult) []string {
+func repairEdits(g *resolve.DepGraph, targets []string, cfg resolve.ResolveConfig, result *resolve.ResolveResult, versionsPerPackage int) []string {
 	pc := cfg.PortageConfig
 	if pc == nil {
 		return nil
@@ -129,11 +45,17 @@ func repairEdits(g *resolve.DepGraph, targets []string, cfg resolve.ResolveConfi
 		for _, d := range result.ConflictDetails {
 			candidates = append(candidates, d.Package)
 			for _, alt := range d.Alternatives {
-				if (alt.Kind == "package-use" || alt.Kind == "requester-use") && len(alt.UseChanges) > 0 {
+				if (alt.Kind == "package-use" || alt.Kind == "requester-use") && validPreviewRule(alt) {
 					proposals = append(proposals, "package.use "+alt.Package+" "+strings.Join(alt.UseChanges, " "))
 				}
 			}
 		}
+	}
+	// Use structured diagnostics first for USE and REQUIRED_USE on a selected
+	// package. Avoid spending the budget on unrelated keyword edits.
+	if len(proposals) > 0 {
+		slices.Sort(proposals)
+		return slices.Compact(proposals)
 	}
 	// Inspect direct requirements even if a masked dependency failed before
 	// the resolver could produce a structured slot conflict.
@@ -154,7 +76,7 @@ func repairEdits(g *resolve.DepGraph, targets []string, cfg resolve.ResolveConfi
 			}
 		}
 		slices.SortFunc(versions, compareRepairVersion)
-		for _, v := range versions[:min(len(versions), 4)] {
+		for _, v := range versions[:min(len(versions), versionsPerPackage)] {
 			cpv := a.CP() + "-" + v.Version.Raw
 			exact := "=" + cpv
 			if v.Repository != "" {
@@ -192,7 +114,10 @@ func compareRepairVersion(a, b *resolve.VersionInfo) int {
 	return strings.Compare(a.Repository, b.Repository)
 }
 
-func intermediateTargets(g *resolve.DepGraph, targets []string) []string {
+func intermediateTargets(g *resolve.DepGraph, targets []string, limit int) []string {
+	if limit == 0 {
+		return nil
+	}
 	var result []string
 	for _, t := range targets {
 		a, err := atom.ParsePackageAtom(t)
@@ -223,20 +148,12 @@ func intermediateTargets(g *resolve.DepGraph, targets []string) []string {
 				target += "::" + v.Repository
 			}
 			result = append(result, target)
-			if len(result) == 6 {
+			if len(result) == limit {
 				return result
 			}
 		}
 	}
 	return result
-}
-
-func afterRepair(nodes graph.ResolverNodes, audit *independentPlanAudit) (*resolve.DepGraph, error) {
-	next, err := projectRepair(nodes, audit)
-	if err != nil {
-		return nil, err
-	}
-	return next.ToResolveGraph(), nil
 }
 
 func projectRepair(nodes graph.ResolverNodes, audit *independentPlanAudit) (graph.ResolverNodes, error) {

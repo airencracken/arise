@@ -51,7 +51,7 @@ func guideRescue(ctx context.Context) error {
 	fmt.Println("\nChecking for a repair without changing packages or policy...")
 	p, before, err := prepareRescue(ctx, nil, opts)
 	if err != nil {
-		if p.Attempts > 0 && !p.Verified {
+		if p.Attempts > 0 && (!p.Verified || len(p.Changes) > 0 || p.interrupted()) {
 			printRepairPlan(p.repairPlan)
 		}
 		return fmt.Errorf("no package changes made. %w", err)
@@ -112,6 +112,7 @@ func (p rescueApproval) confirmRescue(in, out *os.File) error {
 func (p rescueApproval) reviewSummary() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "\nProposed repair for %q\n", p.Root)
+	p.printSearch(&b)
 	for i, step := range p.steps() {
 		fmt.Fprintf(&b, "\nStage %d  |  %s  |  %s\n", i+1, step.operation, reportCount(len(step.Actions), "package"))
 		for j, a := range step.Actions {

@@ -90,6 +90,9 @@ func applyRescue(ctx context.Context, args []string) error {
 	}
 	p, before, err := prepareRescue(ctx, args, opts)
 	if err != nil {
+		if *pretend && p.interrupted() && *savePlan == "" {
+			return errors.Join(err, p.preview())
+		}
 		return err
 	}
 	if *pretend {
@@ -163,6 +166,9 @@ func prepareRescue(ctx context.Context, args, opts []string) (rescueApproval, re
 	}
 	if p.Unresolved > 0 && p.Unresolved == len(p.Problems) {
 		return p, before, errManualRescueReview
+	}
+	if p.interrupted() {
+		return p, before, fmt.Errorf("search stopped before completion. Review with rescue plan and repeat before applying")
 	}
 	if !p.Verified || len(p.Changes) > 0 {
 		return p, before, fmt.Errorf("a verified plan without policy changes is required. Review arise rescue plan")
@@ -362,7 +368,7 @@ func reviewedRescueDigest(hash, ref, dir string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if saved.Operation != "rescue" || !saved.Verified || actual != approved || saved.Digest != approved {
+	if saved.Operation != "rescue" || !saved.Complete || saved.interrupted() || len(saved.Changes) > 0 || !saved.Verified || actual != approved || saved.Digest != approved {
 		return "", fmt.Errorf("saved rescue plan is incomplete or changed")
 	}
 	return approved, nil

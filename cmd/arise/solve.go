@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"os"
 	"slices"
 	"strings"
 
@@ -211,15 +212,20 @@ func (s repairScenario) unavailable() []string {
 	return missing
 }
 
-// Try dropping explicit rebuilds whose runtime dependency failures may be
-// fixed by other actions. Never skip a package flagged by a payload scan.
-func (r *solutionReport) reduce(ctx context.Context, s repairScenario, base, best repairPlan) error {
+func (s repairScenario) reducible() map[string]bool {
 	allowed := map[string]bool{}
 	for _, p := range s.pkgs {
 		if s.needs[p.CPV()] && !s.payload[p.CPV()] {
 			allowed[p.CP()+":"+p.Slot] = true
 		}
 	}
+	return allowed
+}
+
+// Try dropping explicit rebuilds whose runtime dependency failures may be
+// fixed by other actions. Never skip a package flagged by a payload scan.
+func (r *solutionReport) reduce(ctx context.Context, s repairScenario, base, best repairPlan) error {
+	allowed := s.reducible()
 	g := s.nodes.ToResolveGraph()
 	targets := slices.Clone(s.targets)
 	count := len(best.Stages[0].Actions)
@@ -328,6 +334,9 @@ func (r solutionReport) print() {
 	fmt.Printf("Read-only search  |  Verified options  %d\n", len(r.Solutions))
 	for i, x := range r.Solutions {
 		fmt.Printf("\n%d. %s\n   Removals  %d  |  Source builds  %d  |  Binaries  %d  |  Policy edits  %d\n", i+1, x.Strategy, x.Removals, x.Builds, x.Binaries, len(x.Plan.Changes))
+		if !*verbose {
+			x.Plan.printSearch(os.Stdout)
+		}
 		if len(x.Holds) > 0 {
 			fmt.Println("  Hold versions ", strings.Join(x.Holds, ", "))
 		}

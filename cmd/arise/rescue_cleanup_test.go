@@ -134,7 +134,7 @@ func TestAutomaticRepairCombinesSupersededSlotVirtualAndRebuild(t *testing.T) {
 	cfg.PortageConfig = &portage.Config{SystemSet: []string{"cat/base"}, MakeConf: map[string]string{"ARCH": "amd64"}, ACCEPT_KEYWORDS: []string{"amd64"}, ACCEPT_LICENSE: []string{"*"}}
 	plan := func() repairPlan {
 		t.Helper()
-		p, err := planAutomaticRepairs(t.Context(), nodes, pkgs, map[string]bool{"cat/tool-1": true, "virtual/stale-1": true, "cat/new-1": true}, cfg, repairPlan{})
+		p, err := (repairScenario{nodes: nodes, pkgs: pkgs, needs: map[string]bool{"cat/tool-1": true, "virtual/stale-1": true, "cat/new-1": true}, cfg: cfg}).planAutomatic(t.Context())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -206,7 +206,7 @@ func TestCleanupOnlyAndIrreplaceableInstallations(t *testing.T) {
 	cfg.PortageConfig = &portage.Config{SystemSet: []string{"cat/base"}}
 	stale := vdb.Package{Category: "virtual", Package: "retired", Version: "1", Slot: "0", RDepend: "cat/gone"}
 	dirty := map[string]bool{stale.CPV(): true}
-	p, err := planAutomaticRepairs(t.Context(), graph.ResolverNodes{}, []vdb.Package{stale}, dirty, cfg, repairPlan{})
+	p, err := (repairScenario{nodes: graph.ResolverNodes{}, pkgs: []vdb.Package{stale}, needs: dirty, cfg: cfg}).planAutomatic(t.Context())
 	if err != nil || !p.Verified || len(p.Stages) != 0 || p.Cleanup == nil || !slices.Equal(p.Cleanup.Targets, []string{"=virtual/retired-1"}) {
 		t.Fatalf("cleanup-only: %+v %v", p, err)
 	}
