@@ -70,6 +70,8 @@ class SiteTests(unittest.TestCase):
 		self.assertIn("arise doctor rescue", self.pages["rescue.html"].html)
 		self.assertIn("doctor portage", self.pages["rescue.html"].html)
 		self.assertIn("Arise 0.0.66 and later", self.pages["rescue.html"].html)
+		self.assertIn("recover plan-rollback", self.pages["rescue.html"].html)
+		self.assertIn("original_capture", self.pages["rescue.html"].html)
 		self.assertIn("21 package versions", self.pages["benchmarks.html"].html)
 		self.assertIn("arise doctor llvm", self.pages["rescue.html"].html)
 		self.assertIn("#check-llvm-and-clang-targets", self.pages["rescue.html"].links)

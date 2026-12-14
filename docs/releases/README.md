@@ -1,5 +1,7 @@
 # Releases
 
+[0.0.67](0.0.67.md) adds rollback previews, verified recovery archive reuse and targeted rescue execution.
+
 [0.0.66](0.0.66.md) adds system rescue plans, protected configuration recovery and wider JSON support.
 
 [0.0.65](0.0.65.md) adds LLVM target checks, safer recovery and faster conflict and binary planning.

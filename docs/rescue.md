@@ -39,14 +39,14 @@ release start with `arise doctor vdb` and the individual checks below.
   repeat the original emerge command in pretend mode.
 
 For an interrupted **Arise** install, inspect `arise recover status` first.
-Use `arise --resume --pretend` to review the remaining actions. On development
-builds, `--resume` restores a saved confirmation prompt. Skipping an action
+Use `arise --resume --pretend` to review the remaining actions. On 0.0.67
+and later, `--resume` restores a saved confirmation prompt. Skipping an action
 with `--skipfirst` drops its corresponding pending world selection. Check
 the dependency plan again before applying a skip. Mutating resumes refuse
 `--nodeps` and `--onlydeps`. Keep Python repair checkpoints together and
 use the cleaner's own resume command.
 
-Development builds preserve an existing checkpoint when starting an
+Arise 0.0.67 and later preserve an existing checkpoint when starting an
 unrelated install. If Arise prints a separate progress path, record it.
 After an interruption use `arise --resume-file PATH --resume --pretend`
 to inspect that job. A successful install retires its own checkpoint
@@ -109,7 +109,7 @@ metadata alone cannot tell whether a package is still wanted.
 
 ## Rehearse a change
 
-These development commands are read-only. Start with the installed database
+These commands in 0.0.67 are read-only. Start with the installed database
 even if Python, emerge or the repository index is unavailable.
 
 ```sh
@@ -243,7 +243,7 @@ executable plan. Its limits can exclude valid solutions.
 
 ### Preview targeted cleanup
 
-**Development builds after 0.0.66** can check a specific group of installed
+**Arise 0.0.67 and later** can check a specific group of installed
 packages together. Both commands below are read-only.
 
 ```sh
@@ -284,7 +284,7 @@ reviewed change. Do not feed the results directly to an uninstall command.
 
 ### Apply a reviewed repair
 
-On development builds after 0.0.66, use the same root, index, profile,
+On 0.0.67 and later, use the same root, index, profile,
 environment and targets for preview and execution. Check for unfinished
 transactions first. Keep a separate backup of important files. Arise can
 recover packaged files and metadata, but local state changed by a package
@@ -391,7 +391,7 @@ repair journals or remove failed builds intentionally kept for debugging.
 
 ## Repair installed dependencies
 
-Development builds group damaged fields by package. Older build markers
+Arise 0.0.67 and later group damaged fields by package. Older build markers
 appear as a separate rebuild advisory. Run `arise --verbose doctor vdb`
 to see individual paths, errors and every candidate. For a repair preview,
 add `--verbose` before `maintain` for reasons or `--json` for replacement
@@ -477,14 +477,14 @@ or linked library versions. Review dependency and ABI checks even if
    It creates or updates the python-exec preference only after validation.
 4. After interruption use `arise python-cleaner --resume` with the same
    ROOT, VDB, target policy and probe setting. Keep the executor checkpoint
-   and its `.python-cleaner` companion together. Development builds bind
+   and its `.python-cleaner` companion together. Arise 0.0.67 and later bind
    both to the same repair group. Preserve older checkpoints and use the
    original version to inspect them if Arise cannot establish ownership.
 5. If a consumer has no ebuild, check for missing or stale repositories.
    Prefer restoring the repository or selecting a replacement. Only use
    `--resume --remove-unavailable` after reviewing the entire group.
    Arise requires each package to qualify as an orphan in a separate
-   depclean check. The flag also works with `--fix`. Development builds
+   depclean check. The flag also works with `--fix`. Arise 0.0.67 and later
    check that the installed package's repository and category are readable
    and look for a restored ebuild before considering removal.
 6. Run the check again. Old interpreters and unowned files remain for
@@ -515,7 +515,7 @@ For a signed-only install, supply both `--binpkg-require-signature` and
 `gpgv`. Legacy XPAK cannot meet this policy. A remote preview checks index
 metadata only. Payload verification requires the actual archive.
 
-Development builds compare RDEPEND, PDEPEND and IDEPEND with the planned
+Arise 0.0.67 and later compare RDEPEND, PDEPEND and IDEPEND with the planned
 source metadata. Whitespace differences are allowed. Different token order,
 including a different provider preference, can cause source fallback or
 a binary-only refusal. A matching older build may be selected. The plan
@@ -671,7 +671,12 @@ printf 'int main(void) { return 0; }\n' > check.c
 
 ## Preview a rollback
 
-Development builds can project a restore and a separate cleanup. Use the
+**Keep the 0.0.67 binary with your rescue tools before downgrading.**
+Version 0.0.67 can restore sets from 0.0.66. The older reader rejects
+manifests containing `additions` or `original_capture`. Preserve the entire
+recovery store and its trust files. Editing a signed manifest invalidates it.
+
+Arise 0.0.67 and later can project a restore and a separate cleanup. Use the
 original pre-update set printed by the install or resume command. Keep the
 same root, VDB, world file, repository and configuration options.
 
@@ -708,7 +713,7 @@ introduced new targets.
 
 ## Verify a recovery set
 
-Development builds use built-in zstd for the payloads of automatic
+Arise 0.0.67 and later use built-in zstd for the payloads of automatic
 recovery sets. Older bzip2 sets remain readable. The XPAK filename
 can still end in `.tbz2`. Inspect the set through Arise. Capturing
 original files requires read access even when recipe preflight passes.

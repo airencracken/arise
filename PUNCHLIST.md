@@ -1,18 +1,17 @@
 # Open work
 
-Updated 2026-12-13. Keep only open work here. See the
-[0.0.66 validation](docs/audits/STABILIZATION_0.0.66.md),
+Updated 2026-12-14. Keep only open work here. See the
+[0.0.67 validation](docs/audits/STABILIZATION_0.0.67.md),
 [command audit](docs/audits/COMMAND_AUDIT_2026-12-11.md),
 [planning benchmarks](docs/audits/PLANNING_2026-12-11.md) and
 [Portage-only rescue tests](docs/audits/PORTAGE_RESCUE_2026-12-11.md) for measured results.
 
 ## Next fixes and validation
 
-- [ ] **Repeat the [world update](docs/audits/WORLD_REHEARSAL_2026-12-13.md)
-  with one release candidate.** Exercise normal OpenRC startup and service
-  checks after upgrade and restore. Interrupt the update, measure archive
-  reuse after real directory and configuration changes, and compare
-  `recover plan-rollback` with committed additions before and after restore.
+- [ ] **Explain recovery archive reuse misses.** The [0.0.67 guest](docs/audits/STABILIZATION_0.0.67.md)
+  reused only two of 79 archives after a real merge. Identify which file
+  or metadata changes force new captures, report the reason per package
+  and measure bytes saved under real updates. Preserve drift checks.
 
 - [ ] **Minimize [coordinated USE proposals](docs/audits/TREE_FOLLOWUP_2026-12-12.md#three-blocked-installs).**
   Compare Python target alternatives for Ceph and reduce unnecessary policy

@@ -49,6 +49,14 @@ arguments and metadata keys can produce repeated rows.
 
 ## Configuration and recovery
 
+In 0.0.67, `arise --json recover plan-rollback PATH` is read-only.
+`restore` contains the verified restore plan. `additions` lists the status
+of each planned addition in reverse order. Compare `after_restore_findings`
+and `after_removal_findings` to see projected runtime failures. Review
+`blockers` before considering the optional `uninstall_preview_targets`.
+Those exact atoms are for a separate pretend command. An empty list of
+additions on an older set does not establish that nothing was installed.
+
 ```sh
 arise --json --pretend dispatch-conf /etc
 arise --json dispatch-conf --history /etc/portage/make.conf
@@ -66,7 +74,7 @@ rebuild scans, sync, index, quickpkg, config, env-update, ldconfig and
 recovery changes. For example, `arise --json --pretend depclean` returns
 proposed actions with atoms, slots and reasons. A preview is advisory.
 
-On development builds after 0.0.66, targeted depclean also returns
+On 0.0.67 and later, targeted depclean also returns
 `.protected` with reasons, `.targets` with exact proposed versions, and
 `.dependency_findings_before` and `.dependency_findings_after`. The latter
 counts remaining installed runtime dependency findings after the simulated
@@ -90,7 +98,7 @@ can still apply an approved repair with JSON enabled.
 
 ## Read-only dependency analysis
 
-Development builds emit schema 1 with global `--json`. Select the report
+Arise 0.0.67 and later emit schema 1 with global `--json`. Select the report
 by the command you invoked. Empty optional collections may be null.
 
 | Command | Fields |

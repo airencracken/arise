@@ -48,7 +48,7 @@ bootstrap the replacement using Portage:
 
 ```sh
 emaint sync -r arise-overlay
-emerge -1 =sys-apps/arise-0.0.66
+emerge -1 =sys-apps/arise-0.0.67
 arise index
 ```
 
@@ -171,7 +171,7 @@ files remained. Restoring the 23-package recovery set reproduced the original
 [execution and rollback checks](docs/audits/TARGETED_RESCUE_2026-12-12.md#execution-and-rollback)
 and [approval workflow](docs/rescue.md#apply-a-reviewed-repair).
 
-### Recovery speed and interruption testing (development)
+### Recovery speed and interruption testing in 0.0.67
 
 Automatic recovery sets now use built-in zstd. A missing `bzip2` program
 can no longer block that backup. Over three captures per codec, median
@@ -179,17 +179,22 @@ time fell from **204 to 47 ms** for strace and **3,322 to 689 ms** for
 vim-core. The latter archive grew by about 8%. See the
 [capture measurements](docs/audits/TARGETED_RESCUE_2026-12-12.md#recovery-capture-measurements).
 
-**All 95 world actions completed without version holds** in an offline
-[Gentoo guest](docs/audits/WORLD_REHEARSAL_2026-12-13.md). After 17 removals,
-four Perl repairs and the update, installed dependency findings fell from
-39 to zero. The guest passed dependency, VDB and LLVM checks after reboot.
-Eight existing ELF findings and eight protected configuration updates
-remained. The run used several development builds across three interruptions.
+**One 0.0.67 candidate completed all 95 world actions without version
+holds** in an [offline Gentoo guest](docs/audits/STABILIZATION_0.0.67.md).
+After 17 removals and four Perl repairs, dependency findings fell from 39
+to zero. We interrupted the update after its first commit and rebooted.
+All 94 pending actions matched the preview. After the update and another
+OpenRC boot, dependency, VDB and LLVM checks passed. Eight existing ELF
+findings and eight protected configuration updates remained.
 
-Rollback restored 80 predecessors. The 15 new installs required a separate
-removal review. PostgreSQL and Redis read their original test data after
-both upgrade and restore in a separate trial. See the
-[action list and results](docs/evidence/WORLD_REHEARSAL_2026-12-13.json).
+Rollback restored 80 predecessors. PostgreSQL and Redis read the original
+test data both after the update and after restore. All 15 new installations
+matched signed receipts. Arise withheld uninstall targets because the new
+kernel sources matched a world selection. A separate review confirmed
+the exact 15 removals in the guest. See the
+[earlier rehearsal](docs/audits/WORLD_REHEARSAL_2026-12-13.md) for the
+original action list and interruption tests.
+
 Use `arise recover plan-rollback PATH` to see which new installations
 committed, how restoring the old slots affects dependencies and which
 removals need separate review.
@@ -197,8 +202,9 @@ removals need separate review.
 **Recovery capture on resume was 6.7 times faster** in a
 [75-package replay](docs/audits/WORLD_REHEARSAL_2026-12-13.md#replaying-recovery-capture).
 Median publication time fell from 52.546 to 7.864 seconds. All 75 unchanged
-archives shared 2.28 GB with the original set. Changed files and metadata
-still require space for fresh archives.
+archives shared 2.28 GB with the original set. In the guest, only two of
+79 archives could be shared after an actual merge and reboot. Plan for
+a fresh capture when files or metadata change.
 
 [Rollback testing](docs/audits/TARGETED_RESCUE_2026-12-12.md#interruption-and-rollback)
 caught a restore bug that could overwrite a local configuration edit
@@ -206,8 +212,7 @@ on the next restore. With the fix, replaying the 91 restores matched
 all 50,413 original payload paths checked. One of 39,639 VDB files
 differed because GIMP had three stale configuration update records.
 Separately, rolling back the final 60 packages in the guest matched
-910 selected VDB files and both world files. Service startup remains
-untested.
+910 selected VDB files and both world files.
 
 ### 0.0.66 query comparison
 
@@ -516,7 +521,7 @@ make vet
 ```
 
 See the [development guide](docs/development.md), [open work](PUNCHLIST.md) and
-[0.0.66 release notes](docs/releases/0.0.66.md). Arise is maintained by one
+[0.0.67 release notes](docs/releases/0.0.67.md). Arise is maintained by one
 developer with AI assistance. Portage, Gentoo, eix, Gentoolkit, portage-utils and
 pkgcore/pkgcheck provide the reference behavior and comparison tools.
 
