@@ -55,6 +55,37 @@ type ApplyConfig struct {
 	RootDir, VDBRoot, JournalDir string
 }
 
+// PendingMoves identifies installed names covered by repository moves.
+// A destination is a hint only. Check must still validate collisions and
+// dependency rewrites before any repair.
+func PendingMoves(packages []vdb.Package, repositories []Repository) (map[string]string, error) {
+	commands, master, err := loadCommands(repositories)
+	if err != nil {
+		return nil, err
+	}
+	moves := map[string]string{}
+	for _, pkg := range packages {
+		rules, ok := commands[pkg.Repository]
+		if !ok {
+			rules = commands[master]
+		}
+		cp := pkg.CP()
+		for _, rule := range rules {
+			if rule.Kind == "move" && rule.Package == cp {
+				target, err := atom.ParsePackageAtom(rule.Destination)
+				if err != nil {
+					return nil, fmt.Errorf("moveinst: invalid move target %q: %w", rule.Destination, err)
+				}
+				cp = target.CP()
+			}
+		}
+		if cp != pkg.CP() {
+			moves[pkg.CPV()] = cp
+		}
+	}
+	return moves, nil
+}
+
 func Check(vdbRoot string, repositories []Repository) (Report, error) {
 	commands, master, err := loadCommands(repositories)
 	if err != nil {

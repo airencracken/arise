@@ -15,33 +15,52 @@ import (
 )
 
 type worldSimulation struct {
-	requesters []string
-	Conflicts  []resolve.ConflictDetail `json:"conflicts,omitempty"`
-	Schema     int                      `json:"schema"`
-	Verified   bool                     `json:"verified"`
-	Actions    []jsonAction             `json:"actions"`
-	Before     int                      `json:"runtime_before"`
-	After      int                      `json:"runtime_after"`
-	Added      []planvalidate.Violation `json:"new_runtime"`
-	Bindings   []planvalidate.Violation `json:"changed_build_bindings"`
-	Rejected   []planvalidate.Violation `json:"audit_failures"`
-	Failure    string                   `json:"failure,omitempty"`
+	OrderFailure string          `json:"build_order_failure,omitempty"`
+	Migration    *worldMigration `json:"migration,omitempty"`
+	Blockers     []string        `json:"blocker_removals,omitempty"`
+	requesters   []string
+	Conflicts    []resolve.ConflictDetail `json:"conflicts,omitempty"`
+	Schema       int                      `json:"schema"`
+	Verified     bool                     `json:"verified"`
+	Actions      []jsonAction             `json:"actions"`
+	Before       int                      `json:"runtime_before"`
+	After        int                      `json:"runtime_after"`
+	Added        []planvalidate.Violation `json:"new_runtime"`
+	Bindings     []planvalidate.Violation `json:"changed_build_bindings"`
+	Rejected     []planvalidate.Violation `json:"audit_failures"`
+	Failure      string                   `json:"failure,omitempty"`
 }
 
 func simulateWorld(ctx context.Context) (worldSimulation, error) {
 	w := worldSimulation{Schema: 1}
 	_, err := withRepairScenario(ctx, []string{"@world"}, func(ctx context.Context, s repairScenario) (repairPlan, error) {
-		if _, err := cleanupRoots(*worldFile, s.cfg.PortageConfig); err != nil {
+		roots, err := cleanupRoots(*worldFile, s.cfg.PortageConfig)
+		if err != nil {
 			return repairPlan{}, err
 		}
 		s.cfg.Deep = *deep
-		w = projectWorld(ctx, s)
+		var inventory *worldInventory
+		w, inventory = worldProjection(ctx, s, s.cfg.Deep)
+		if s.cfg.Deep && inventory != nil && len(w.Added) > 0 && ctx.Err() == nil {
+			w.Migration = inspectMigration(ctx, s, w, inventory, roots)
+		}
 		return repairPlan{}, ctx.Err()
 	})
 	return w, err
 }
 
 func projectWorld(ctx context.Context, s repairScenario) worldSimulation {
+	w, _ := worldProjection(ctx, s, false)
+	return w
+}
+
+type worldInventory struct {
+	before, after []planvalidate.Package
+}
+
+// Only the read-only deep simulation may inspect a plan that requires
+// blocker removals. The solver still requires install-only repair stages.
+func worldProjection(ctx context.Context, s repairScenario, inspect bool) (worldSimulation, *worldInventory) {
 	w := worldSimulation{Schema: 1, Before: len(planvalidate.InstalledFindings(planadapter.InstalledState(s.pkgs)))}
 	w.After = w.Before
 	g := s.nodes.ToResolveGraph()
@@ -51,43 +70,74 @@ func projectWorld(ctx context.Context, s repairScenario) worldSimulation {
 	}
 	if err != nil {
 		w.Failure = err.Error()
-		return w
+		return w, nil
 	}
-	if err := installStageError(result); err != nil {
-		w.Failure = err.Error()
-		return w
+	stageErr := installStageError(result)
+	if stageErr != nil {
+		w.Failure = stageErr.Error()
+		if !inspect || result == nil || !result.Verified || len(result.Conflicts) != 0 || len(result.Uninstall) == 0 {
+			return w, nil
+		}
+		for _, a := range result.Uninstall {
+			if a.Atom == nil {
+				return w, nil
+			}
+			w.Blockers = append(w.Blockers, a.Atom.CPV())
+		}
 	}
 	audit, err := prepareIndependentPlanAudit(g, result, s.targets, s.cfg)
 	if err != nil {
 		w.Failure = err.Error()
-		return w
+		return w, nil
 	}
 	if audit == nil {
 		w.Failure = "Missing independent evidence"
-		return w
+		return w, nil
 	}
 	w.Actions = jsonActions(result.Install)
 	w.requesters = newSlotConsumers(result.Install, s.pkgs)
-	w.auditProjection(audit)
-	return w
-}
-
-func (w *worldSimulation) auditProjection(audit *independentPlanAudit) {
-	old := audit.fixture.Installed
-	projected := planvalidate.ApplyPlan(old, audit.plan)
+	w.Failure = ""
+	projected := planvalidate.ApplyPlan(audit.fixture.Installed, audit.plan)
 	if len(projected.Violations) > 0 {
 		w.Failure = projected.Violations[0].Message
-		return
+		return w, nil
 	}
 	final := projected.State.Packages
+	w.auditProjection(audit, final)
+	if stageErr != nil {
+		w.Verified = false
+		if w.Failure == "" {
+			w.Failure = stageErr.Error()
+		}
+	}
+	return w, &worldInventory{before: audit.fixture.Installed, after: final}
+}
+
+func (w *worldSimulation) auditProjection(audit *independentPlanAudit, final []planvalidate.Package) {
+	old := audit.fixture.Installed
 	before, after := planvalidate.InstalledFindings(old), planvalidate.InstalledFindings(final)
 	w.Before, w.After = len(before), len(after)
 	w.Added = additionalIssues(before, after)
 	w.Bindings = planvalidate.ChangedBuildBindings(old, final)
 	impact := audit.validate()
 	w.Rejected = impact.Violations
-	if err := planvalidate.ValidateRepairOrder(audit.fixture, audit.plan); err != nil {
-		w.Failure = err.Error()
+	// The adapter places all removals after the install prefix. Inspect
+	// bootstrap prerequisites up to that boundary, but a blocker removal
+	// always prevents verification of a repair stage.
+	install := audit.plan
+	if len(w.Blockers) > 0 {
+		if i := slices.IndexFunc(install.Actions, func(a planvalidate.Action) bool { return a.Kind == planvalidate.ActionRemove }); i >= 0 {
+			install.Actions = install.Actions[:i]
+		}
+	}
+	if err := planvalidate.ValidateRepairOrder(audit.fixture, install); err != nil {
+		w.OrderFailure = err.Error()
+		if len(w.Blockers) == 0 {
+			w.Failure = w.OrderFailure
+		}
+	}
+	if len(w.Blockers) > 0 {
+		return
 	}
 	if !impact.Valid || len(after) > 0 || w.Failure != "" {
 		return
@@ -113,6 +163,12 @@ func (w worldSimulation) print() {
 				fmt.Printf("  %s  %s  %s\n", a.Action, a.CPV, reportText(a.Reason))
 			}
 		}
+	}
+	if w.OrderFailure != "" && w.Failure != w.OrderFailure {
+		fmt.Println("  Build order  " + reportText(w.OrderFailure))
+	}
+	if w.Migration != nil {
+		w.Migration.print()
 	}
 	if w.Failure != "" {
 		fmt.Println(reportText(w.Failure))
