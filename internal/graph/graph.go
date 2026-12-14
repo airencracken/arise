@@ -537,8 +537,10 @@ func (nodes ResolverNodes) ToResolveGraph() *resolve.DepGraph {
 			vi.InstalledDepend, vi.InstalledRdepend = installed.Depend, installed.RDepend
 			vi.InstalledBdepend, vi.InstalledIdepend, vi.InstalledPdepend = installed.BDepend, installed.IDepend, installed.PDepend
 			vi.InstalledRequiredUse = installed.RequiredUse
-			vi.DependencyMetadataKnown = true
-			if vi.Depend == "" && vi.Rdepend == "" && vi.Bdepend == "" && vi.Idepend == "" && vi.Pdepend == "" {
+			// A matching recipe can legitimately declare no dependencies.
+			// Use the VDB as the fallback only when there is no recipe.
+			if !vi.DependencyMetadataKnown {
+				vi.DependencyMetadataKnown = true
 				vi.Depend, vi.Rdepend = installed.Depend, installed.RDepend
 				vi.Bdepend, vi.Idepend, vi.Pdepend = installed.BDepend, installed.IDepend, installed.PDepend
 			}

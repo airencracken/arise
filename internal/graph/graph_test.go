@@ -1148,3 +1148,29 @@ func TestRepeatedIUSEDefaults(t *testing.T) {
 		t.Fatalf("IUSE defaults: %+v", flags)
 	}
 }
+
+func TestEmptyRecipeDependenciesDoNotInheritInstalledRequirements(t *testing.T) {
+	installed := vdb.Package{
+		Category: "app-misc", Package: "alpha", Version: "1", Slot: "0", Repository: "gentoo", EAPI: "8",
+		Depend: "cat/build", RDepend: "cat/missing", BDepend: "cat/tool", IDepend: "cat/install", PDepend: "cat/post",
+	}
+	recipe := installed.Metadata()
+	recipe.DEPEND, recipe.RDEPEND, recipe.BDEPEND, recipe.IDEPEND, recipe.PDEPEND = "", "", "", "", ""
+	nodes := ResolverNodes{installed.CP(): {AvailableVersions: []*metadata.PackageMetadata{recipe}, InstalledVersions: []vdb.Package{installed}}}
+	graph := nodes.ToResolveGraph()
+	vi := graph.Packages[installed.CP()].GetInstalledVersion()
+	if vi == nil || !vi.Available {
+		t.Fatal("expected the installed version to have a matching ebuild")
+	}
+	if vi.Depend != "" || vi.Rdepend != "" || vi.Bdepend != "" || vi.Idepend != "" || vi.Pdepend != "" {
+		t.Fatalf("rebuild pulled in stale dependencies: %q", []string{vi.Depend, vi.Rdepend, vi.Bdepend, vi.Idepend, vi.Pdepend})
+	}
+	if vi.InstalledDepend != installed.Depend || vi.InstalledRdepend != installed.RDepend || vi.InstalledBdepend != installed.BDepend || vi.InstalledIdepend != installed.IDepend || vi.InstalledPdepend != installed.PDepend {
+		t.Fatal("lost the installed requirements needed for diagnosis")
+	}
+	nodes[installed.CP()].AvailableVersions = nil
+	only := nodes.ToResolveGraph().Packages[installed.CP()].GetInstalledVersion()
+	if only == nil || only.Available || only.Rdepend != installed.RDepend {
+		t.Fatal("lost installed-only dependency evidence")
+	}
+}
