@@ -145,4 +145,11 @@ same targets, `package_use` contains any jointly tested policy lines and
 has `complete: false` and exits unsuccessfully. These fields are for
 review. They do not authorize configuration edits or a transaction.
 
+Development builds can also return a separate `reduced-feature-preview`.
+Its `use_changes` names the feature disabled on the requested package.
+Each preview contains its own full `package_use` list. Never concatenate
+the two lists. Both kinds can include `downgrades`, an array of display
+strings such as `dev-libs/libfmt:0 12.1.0 -> 11.1.4`. Replan with the
+chosen policy to inspect the actual actions.
+
 Help, prompts and error diagnostics are human-readable.

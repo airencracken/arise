@@ -8,14 +8,14 @@ Updated 2026-12-14. Keep only open work here. See the
 
 ## Next fixes and validation
 
-- [ ] **Verify schema 2 recovery across a reboot.** The [merge replay](docs/audits/RESUME_REUSE_2026-12-14.md)
-  restored 73 packages in a disposable root. Repeat the interrupted
-  [world update](docs/audits/STABILIZATION_0.0.67.md) in a bootable guest.
-  Check archive reuse, rollback and service health after reboot.
+- [ ] **Expand the [schema 2 guest rehearsal](docs/audits/USE_AND_REBOOT_2026-12-14.md#reboot-and-rollback).**
+  Repeat the [95-action workload](docs/audits/STABILIZATION_0.0.67.md)
+  with the new format, including service package changes. Check archive
+  reuse, rollback and service health across reboots.
 
-- [ ] **Minimize [coordinated USE proposals](docs/audits/TREE_FOLLOWUP_2026-12-12.md#three-blocked-installs).**
-  Compare Python target alternatives for Ceph and reduce unnecessary policy
-  entries. Build and check the three verified previews on disposable roots.
+- [ ] **Build the [verified install previews](docs/audits/USE_AND_REBOOT_2026-12-14.md).**
+  Check PySide, LibreOffice and Ceph on disposable roots. Measure the
+  extra search time on large conflicts and test retained libfmt consumers.
   Preserve the explicit search-miss exit difference in comparisons.
 
 - [ ] **N10 — Profile explanation queries and migration planning.** Expose Gentooling's

@@ -797,7 +797,10 @@ and VDB records still have to match.
 feature require a schema 2 reader. Arise 0.0.67 cannot restore them.
 Unchanged and freshly captured packages alone still produce schema 1 sets.
 Keep the whole set and its trusted public key. An individual archive
-lacks the updated directory records. See the [merge and restore rehearsal](audits/RESUME_REUSE_2026-12-14.md).
+lacks the updated directory records. See the [merge and restore rehearsal](audits/RESUME_REUSE_2026-12-14.md)
+and the [interrupted guest update](audits/USE_AND_REBOOT_2026-12-14.md#reboot-and-rollback).
+The guest needed separate drift reviews for the original and resumed sets.
+Check each preview before restoring.
 
 Restoring a set preserves the original package checksum for an edited
 file. A later restore can still recognize that edit. If a protected file

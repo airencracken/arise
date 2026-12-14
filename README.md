@@ -150,6 +150,20 @@ read-only experiment. Version holds can delay important updates.
 See [what the commands check](docs/rescue.md#rehearse-a-change) and
 [the evidence](docs/audits/TARGETED_RESCUE_2026-12-12.md#world-update-experiment).
 
+### Smaller USE proposals and a reboot test (development)
+
+For Ceph 20.1.1-r1, Arise found a verified Python 3.13 preview with
+**87 package.use entries and 124 actions**, down from 90 and 129.
+A separate option disables the Ceph manager and needs 61 entries and
+96 actions. Both would downgrade libfmt from 12.1.0 to 11.1.4 on the test
+host. Arise shows that cost before you decide. The extra search takes
+longer on this blocked request. See the [replay results](docs/audits/USE_AND_REBOOT_2026-12-14.md).
+
+In a four-package guest, an interrupted world update resumed after reboot
+and reused **all three remaining archives**. After rollback and another
+boot, both recovery sets verified and PostgreSQL and Redis returned the
+original data. The service binaries stayed at the same versions.
+
 ### Recovery after a merge and faster plan previews (development)
 
 After a logrotate merge changed shared directories in a disposable root,

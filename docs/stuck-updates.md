@@ -60,6 +60,34 @@ Look for an additional consumer rebuild, a version held back, or repairs
 needed before the world stage. A hold only applies to that proposal.
 Neither command changes packages or passes its choices to emerge.
 
+## Review coordinated USE changes
+
+With a development build after 0.0.67, try a blocked package on its own.
+Use the same version and slot constraints that failed.
+
+```sh
+arise --pretend --verbose install '=sys-cluster/ceph-20.1.1-r1'
+```
+
+The command still exits with an error for a blocked request. Look for a
+validated preview. Review its entire list of `package.use` edits together
+and check each downgrade. If a second option disables a feature, decide
+whether you can live without it. **Pick one proposal.** Combining their
+edits gives you a different policy that Arise has not checked.
+
+In the [Ceph test](audits/USE_AND_REBOOT_2026-12-14.md), the smaller
+option disabled `mgr`. If you run a Ceph manager, keep the first proposal
+for review. Both options would downgrade libfmt on that host. Check other
+consumers with `arise why dev-libs/libfmt:0` before proceeding.
+
+Arise leaves your configuration alone. To test edited policy in a copy
+of your Portage configuration, make sure its profile link points to the
+intended profile. Use the same target in the next preview.
+
+```sh
+arise --portage-config-root /path/to/portage-copy --pretend --update --complete-graph install '=sys-cluster/ceph-20.1.1-r1'
+```
+
 ## Example — an OpenMP conflict
 
 One update needed OpenMP 23, but the installed llama-cpp still required
