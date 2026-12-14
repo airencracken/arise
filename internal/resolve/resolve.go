@@ -354,6 +354,7 @@ type VersionInfo struct {
 	InstalledPdepend        string
 	InstalledRequiredUse    string
 	DependencyMetadataKnown bool // empty dependency strings are authoritative, not a package-edge fallback
+	InstalledDepsKnown      bool // VDB supplied all five fields, including an empty set
 	InstalledEAPI           string
 	InstalledPhaseEnvABI    string
 	Keywords                string // ebuild keywords (e.g. "amd64 ~x86")
@@ -3369,41 +3370,32 @@ const (
 )
 
 func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo, purpose dependencyPurpose) ([]*DepEdge, error) {
-	if vi == nil || (!vi.DependencyMetadataKnown && vi.Depend == "" && vi.Rdepend == "" && vi.Bdepend == "" && vi.Idepend == "" && vi.Pdepend == "" &&
+	if vi == nil || (!vi.DependencyMetadataKnown && !vi.InstalledDepsKnown && vi.Depend == "" && vi.Rdepend == "" && vi.Bdepend == "" && vi.Idepend == "" && vi.Pdepend == "" &&
 		vi.InstalledDepend == "" && vi.InstalledRdepend == "" && vi.InstalledBdepend == "" && vi.InstalledIdepend == "" && vi.InstalledPdepend == "") {
 		return node.Deps, nil
 	}
 	chosenEAPI := vi.EAPI
-	deps := []struct {
-		raw string
-		typ DepType
-	}{
-		{vi.Depend, DepTypeDepend}, {vi.Rdepend, DepTypeRuntime},
-		{vi.Bdepend, DepTypeBuild}, {vi.Idepend, DepTypeInstall},
-		{vi.Pdepend, DepTypePost},
-	}
+	fields := vi.recipeDependencyFields()
 	scheduledVersion := r.packageVersionScheduled(node, vi)
 	scheduledMergeType := r.mergeTypeForVersion(node, vi)
 	useInstalledMetadata := purpose == inspectInstalledBindings || vi.Installed && !scheduledVersion && (!r.config.DynamicDeps || !vi.Available)
 	var flags map[string]bool
 	if useInstalledMetadata {
 		flags = installedFlags(vi)
-	} else {
-		flags = r.candidateUseFlags(node, vi)
-	}
-	if useInstalledMetadata &&
-		(vi.InstalledDepend != "" || vi.InstalledRdepend != "" || vi.InstalledBdepend != "" || vi.InstalledIdepend != "" || vi.InstalledPdepend != "") {
-		deps = []struct {
-			raw string
-			typ DepType
-		}{
-			{vi.InstalledDepend, DepTypeDepend}, {vi.InstalledRdepend, DepTypeRuntime},
-			{vi.InstalledBdepend, DepTypeBuild}, {vi.InstalledIdepend, DepTypeInstall},
-			{vi.InstalledPdepend, DepTypePost},
-		}
+		fields = vi.installedDependencyFields()
 		if vi.InstalledEAPI != "" {
 			chosenEAPI = vi.InstalledEAPI
 		}
+	} else {
+		flags = r.candidateUseFlags(node, vi)
+	}
+	deps := []struct {
+		raw string
+		typ DepType
+	}{
+		{fields[0], DepTypeDepend}, {fields[1], DepTypeRuntime},
+		{fields[2], DepTypeBuild}, {fields[3], DepTypeInstall},
+		{fields[4], DepTypePost},
 	}
 	if eapi, err := strconv.Atoi(chosenEAPI); err == nil {
 		filtered := deps[:0]
@@ -4751,12 +4743,23 @@ func (r *resolver) installedSlotOperatorDependents(providerCP, providerSlot stri
 	return result
 }
 
-func installedDependenciesContain(vi *VersionInfo, text string) bool {
-	fields := [...]string{vi.InstalledDepend, vi.InstalledRdepend, vi.InstalledBdepend, vi.InstalledIdepend, vi.InstalledPdepend}
-	if fields == [5]string{} {
-		fields = [...]string{vi.Depend, vi.Rdepend, vi.Bdepend, vi.Idepend, vi.Pdepend}
+func (vi *VersionInfo) recipeDependencyFields() [5]string {
+	return [5]string{vi.Depend, vi.Rdepend, vi.Bdepend, vi.Idepend, vi.Pdepend}
+}
+
+// An authoritative VDB record can have no dependencies even when the
+// current recipe of the same version adds new ones. Only legacy graphs
+// without separate installed metadata need the recipe fallback.
+func (vi *VersionInfo) installedDependencyFields() [5]string {
+	fields := [5]string{vi.InstalledDepend, vi.InstalledRdepend, vi.InstalledBdepend, vi.InstalledIdepend, vi.InstalledPdepend}
+	if !vi.InstalledDepsKnown && fields == [5]string{} {
+		return vi.recipeDependencyFields()
 	}
-	for _, raw := range fields {
+	return fields
+}
+
+func installedDependenciesContain(vi *VersionInfo, text string) bool {
+	for _, raw := range vi.installedDependencyFields() {
 		if strings.Contains(raw, text) {
 			return true
 		}
@@ -8057,15 +8060,7 @@ func depsChanged(installedVer *VersionInfo, availableVer *VersionInfo) bool {
 	if installedVer == nil || availableVer == nil {
 		return false
 	}
-	installed := []string{
-		installedVer.InstalledDepend, installedVer.InstalledRdepend,
-		installedVer.InstalledBdepend, installedVer.InstalledIdepend, installedVer.InstalledPdepend,
-	}
-	if installed[0] == "" && installed[1] == "" && installed[2] == "" && installed[3] == "" && installed[4] == "" {
-		installed = []string{installedVer.Depend, installedVer.Rdepend, installedVer.Bdepend, installedVer.Idepend, installedVer.Pdepend}
-	}
-	available := []string{availableVer.Depend, availableVer.Rdepend, availableVer.Bdepend, availableVer.Idepend, availableVer.Pdepend}
-	return !slices.Equal(installed, available)
+	return installedVer.installedDependencyFields() != availableVer.recipeDependencyFields()
 }
 
 // ---------------------------------------------------------------------------

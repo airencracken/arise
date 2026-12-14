@@ -9731,3 +9731,14 @@ func TestConflictOnlyOffersConditionsOwnedByDirectTarget(t *testing.T) {
 		t.Fatalf("root feature switches: %q", changes)
 	}
 }
+
+func TestEmptyInstalledDependenciesRemainEmptyAfterRecipeChange(t *testing.T) {
+	v := &VersionInfo{Installed: true, Available: true, DependencyMetadataKnown: true, InstalledDepsKnown: true, Rdepend: "dev/lib:0/1="}
+	if installedDependenciesContain(v, "dev/lib") || !depsChanged(v, v) {
+		t.Fatal("new recipe dependency leaked into empty installed metadata")
+	}
+	v.InstalledDepsKnown = false
+	if !installedDependenciesContain(v, "dev/lib") || depsChanged(v, v) {
+		t.Fatal("legacy graph without separate installed metadata lost its fallback")
+	}
+}

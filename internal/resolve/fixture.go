@@ -48,6 +48,7 @@ type FixtureVersion struct {
 	InstalledPdepend, EAPI, InstalledEAPI       string          `json:",omitempty"`
 	Keywords, RequiredUse, InstalledRequiredUse string          `json:",omitempty"`
 	DependencyMetadataKnown                     bool            `json:"dependency_metadata_known,omitempty"`
+	InstalledDepsKnown                          bool            `json:"installed_deps_known,omitempty"`
 	RepositoryPriority                          int             `json:"repository_priority,omitempty"`
 }
 
@@ -83,6 +84,7 @@ func (f *ResolverFixture) Graph() (*DepGraph, error) {
 		version.RequiredUse = record.RequiredUse
 		version.InstalledRequiredUse = record.InstalledRequiredUse
 		version.DependencyMetadataKnown = record.DependencyMetadataKnown
+		version.InstalledDepsKnown = record.InstalledDepsKnown
 		version.RepositoryPriority = record.RepositoryPriority
 	}
 	for virtual, providers := range f.Providers {
