@@ -9707,3 +9707,27 @@ func TestRequiredUseAlternativesRespectProfileAndBound(t *testing.T) {
 		})
 	}
 }
+
+func TestConflictOnlyOffersConditionsOwnedByDirectTarget(t *testing.T) {
+	g := makeGraph()
+	root := pkg(g, "app/cluster", "1", "0", "0", false, map[string]bool{"mgr": true})
+	root.Rdepend = "mgr? ( dev/stack )"
+	stack := pkg(g, "dev/stack", "1", "0", "0", false, map[string]bool{"fortran": true})
+	stack.Rdepend = "fortran? ( dev/math )"
+	math := pkg(g, "dev/math", "1", "0", "0", false, nil)
+	math.Rdepend = "dev/lib[ssl]"
+	pkg(g, "dev/lib", "1", "0", "0", false, map[string]bool{"ssl": false})
+	result, err := Resolve(g, []string{"app/cluster"}, DefaultResolveConfig())
+	if err != nil || len(result.ConflictDetails) != 1 {
+		t.Fatalf("expected one use conflict: %v", err)
+	}
+	var changes []string
+	for _, a := range result.ConflictDetails[0].Alternatives {
+		if a.Kind == "requester-use" && a.Package == "app/cluster" {
+			changes = append(changes, a.UseChanges...)
+		}
+	}
+	if !slices.Equal(changes, []string{"-mgr"}) {
+		t.Fatalf("root feature switches: %q", changes)
+	}
+}

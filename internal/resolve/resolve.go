@@ -3799,32 +3799,29 @@ func (r *resolver) recordDependencyOrigin(child, parent, condition string) {
 	r.dependencyProvenance[child] = append(r.dependencyProvenance[child], origin)
 }
 
-func (r *resolver) directTargetPath(requester string) (string, []string, bool) {
-	type step struct {
-		cp         string
-		conditions []string
+// A condition belongs to the parent that declares the edge. Only the
+// final edge of this reverse walk is controlled by the direct target.
+func (r *resolver) directTargetPath(requester string) (string, string, bool) {
+	if r.directTargets[requester] {
+		return requester, "", true
 	}
-	queue := []step{{cp: requester}}
+	queue := []string{requester}
 	seen := map[string]bool{requester: true}
 	for len(queue) != 0 {
 		current := queue[0]
 		queue = queue[1:]
-		if r.directTargets[current.cp] {
-			return current.cp, current.conditions, true
-		}
-		for _, origin := range r.dependencyProvenance[current.cp] {
+		for _, origin := range r.dependencyProvenance[current] {
 			if seen[origin.parent] {
 				continue
 			}
-			seen[origin.parent] = true
-			conditions := append([]string(nil), current.conditions...)
-			if strings.TrimSpace(origin.condition) != "" {
-				conditions = append(conditions, origin.condition)
+			if r.directTargets[origin.parent] {
+				return origin.parent, origin.condition, true
 			}
-			queue = append(queue, step{cp: origin.parent, conditions: conditions})
+			seen[origin.parent] = true
+			queue = append(queue, origin.parent)
 		}
 	}
-	return "", nil, false
+	return "", "", false
 }
 
 func (r *resolver) scheduledReplacement(node *PkgNode, installed *VersionInfo, domain DependencyDomain) (*VersionInfo, bool) {
@@ -6801,14 +6798,12 @@ func (r *resolver) findMatchingVersionWithUseChanges(node *PkgNode, constraint *
 				Summary: fmt.Sprintf("remove %s instead", requester),
 			})
 		}
-		if root, conditions, ok := r.directTargetPath(requester); ok && root != requester {
-			for _, condition := range conditions {
-				if changes, valid := deactivateSimpleUseCondition(condition); valid {
-					alternatives = append(alternatives, ConflictAlternative{
-						Kind: "requester-use", Package: root, Requester: root,
-						UseChanges: changes, Summary: fmt.Sprintf("disable the dependency path in %s", root),
-					})
-				}
+		if root, condition, ok := r.directTargetPath(requester); ok && root != requester {
+			if changes, valid := deactivateSimpleUseCondition(condition); valid {
+				alternatives = append(alternatives, ConflictAlternative{
+					Kind: "requester-use", Package: root, Requester: root,
+					UseChanges: changes, Summary: fmt.Sprintf("disable the dependency path in %s", root),
+				})
 			}
 			alternatives = append(alternatives, ConflictAlternative{
 				Kind: "remove-requester", Package: root, Requester: root,
