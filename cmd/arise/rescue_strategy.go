@@ -67,7 +67,7 @@ func searchRepairs(ctx context.Context, nodes graph.ResolverNodes, targets []str
 		return s.finish(p)
 	}
 	p.Problems = append(p.Problems, err.Error())
-	if s.tryInstalledDependencies(g, &p) {
+	if s.tryInstalledDependencies(nodes, g, &p) {
 		p, err = s.finish(p)
 		p.Search.InstalledDependencies = true
 		p.Limits = append(p.Limits, "Uses recorded dependencies for retained packages and current recipes for rebuilds. Preview these targets with --pretend --deep --complete-graph --dynamic-deps=false --oneshot install.")
@@ -92,7 +92,7 @@ func searchRepairs(ctx context.Context, nodes graph.ResolverNodes, targets []str
 // An unchanged version in an old VDB can have very different dependencies
 // from today's recipe. Try the actual retained state before proposing policy
 // changes. Keep the current recipe for every build and audit the entire plan.
-func (s *repairSearch) tryInstalledDependencies(g *resolve.DepGraph, p *repairPlan) bool {
+func (s *repairSearch) tryInstalledDependencies(nodes graph.ResolverNodes, g *resolve.DepGraph, p *repairPlan) bool {
 	cfg := s.cfg
 	if s.done() || !cfg.DynamicDeps || !cfg.Deep || !cfg.CompleteGraph || !cfg.ExplicitReinstall || cfg.Update || cfg.UsePkg || slices.Contains(s.targets, "@world") {
 		return false
@@ -101,8 +101,11 @@ func (s *repairSearch) tryInstalledDependencies(g *resolve.DepGraph, p *repairPl
 	cfg.DynamicDeps = false
 	result, _, err := s.try(g, s.targets, cfg)
 	if err != nil || len(result.Install) == 0 {
-		if err != nil && result != nil && len(result.Uninstall) > 0 && !slices.Contains(p.Problems, err.Error()) {
+		if err != nil && result != nil && (len(result.Uninstall) > 0 || len(result.Conflicts) > 0) && !slices.Contains(p.Problems, err.Error()) {
 			p.Problems = append(p.Problems, "With installed dependencies, "+err.Error())
+			if s.ctx.Err() == nil {
+				p.Problems = append(p.Problems, retainedBlockers(nodes, result.ConflictDetails)...)
+			}
 		}
 		return false
 	}

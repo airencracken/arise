@@ -169,3 +169,46 @@ func automaticScope(ctx context.Context, nodes graph.ResolverNodes, pkgs []vdb.P
 	}
 	return preview, removed, targets, nil
 }
+
+// An update can strand an installed-only consumer that is still required
+// today. Show the installed edge that prevents removing it before the update.
+// This diagnostic never proposes a removal or changes the search graph.
+func retainedBlockers(nodes graph.ResolverNodes, details []resolve.ConflictDetail) []string {
+	var targets []string
+	for _, d := range details {
+		node := nodes[d.Package]
+		if d.Kind != "post-solve-verification" || node == nil || len(node.AvailableVersions) > 0 {
+			continue
+		}
+		for _, pkg := range node.InstalledVersions {
+			if d.Slot == "" || d.Slot == pkg.Slot {
+				targets = append(targets, pkg.CPV())
+			}
+		}
+	}
+	if len(targets) == 0 {
+		return nil
+	}
+	slices.Sort(targets)
+	targets = slices.Compact(targets)
+	var pkgs []vdb.Package
+	for _, n := range nodes {
+		pkgs = append(pkgs, n.InstalledVersions...)
+	}
+	slices.SortFunc(pkgs, func(a, b vdb.Package) int { return strings.Compare(a.CPV(), b.CPV()) })
+	g, err := planvalidate.NewCleanupGraph(planadapter.InstalledState(pkgs), targets)
+	if err != nil {
+		return nil
+	}
+	result, err := g.Select(targets, nil, nil, nil)
+	if err != nil {
+		return nil
+	}
+	var reasons []string
+	for _, id := range targets {
+		if reason := result.Kept[id]; reason != "" {
+			reasons = append(reasons, "Keep "+id+" for now. It is "+reason+" on the installed system.")
+		}
+	}
+	return reasons
+}

@@ -7402,6 +7402,9 @@ func TestResolve_VerifierBlocksSelectedInstalledOnlyPackageFailure(t *testing.T)
 	if !strings.Contains(strings.Join(result.Conflicts, "\n"), "installed-only package app-misc/removed") {
 		t.Fatalf("selected broken installed-only package did not block plan: conflicts=%v warnings=%v", result.Conflicts, result.Warnings)
 	}
+	if message := strings.Join(result.Conflicts, " "); strings.Contains(message, "depclean candidate") || !strings.Contains(message, "Still selected") {
+		t.Fatalf("unsafe removal advice for a selected package: %s", message)
+	}
 }
 
 func TestResolve_WorldCompleteGraphDoesNotRebuildUnselectedAvailableOrphan(t *testing.T) {

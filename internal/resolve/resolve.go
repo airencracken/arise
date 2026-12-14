@@ -4904,7 +4904,7 @@ func (r *resolver) verifyPlannedStatePass() (bool, []string) {
 		}
 		if !r.strictWholeState && !parentChanging && node != nil && node.Atom != nil && node.GetBestVersion() == nil {
 			cp := node.Atom.CP()
-			diagnostic := fmt.Sprintf("installed-only package %s has no available ebuild and cannot retain a valid dependency graph (%s); it is a depclean candidate", cp, strings.TrimPrefix(message, "post-solve verification: "))
+			diagnostic := fmt.Sprintf("installed-only package %s has no available ebuild and cannot retain a valid dependency graph (%s)", cp, strings.TrimPrefix(message, "post-solve verification: "))
 			depKey := cp
 			if vi != nil && vi.Version != nil {
 				depKey += "-" + vi.Version.Raw + ":" + vi.Slot + "::" + vi.Repository
@@ -4918,13 +4918,13 @@ func (r *resolver) verifyPlannedStatePass() (bool, []string) {
 					found = found || strings.HasPrefix(warning, warningPrefix)
 				}
 				if !found {
-					r.warnings = append(r.warnings, diagnostic)
+					r.warnings = append(r.warnings, diagnostic+"; it is a depclean candidate")
 				}
 				return
 			}
-			message := "post-solve verification: " + diagnostic
-			if addConflictKey("installed-only:"+cp, message) {
-				r.conflictDetails = append(r.conflictDetails, ConflictDetail{Kind: "post-solve-verification", Package: cp, Message: message})
+			detail := r.installedOnlyConflict(cp, vi, diagnostic)
+			if addConflictKey("installed-only:"+cp, detail.Message) {
+				r.conflictDetails = append(r.conflictDetails, detail)
 			}
 			return
 		}
@@ -5207,6 +5207,24 @@ func (r *resolver) scheduleVerificationRebuild(node *PkgNode, installed *Version
 		return true, err
 	}
 	return true, nil
+}
+
+// A package reached by this solve is not an orphan just because its recipe
+// disappeared. Preserve the requirements for the administrator reviewing it.
+func (r *resolver) installedOnlyConflict(cp string, vi *VersionInfo, diagnostic string) ConflictDetail {
+	detail := ConflictDetail{Kind: "post-solve-verification", Package: cp, Message: "post-solve verification: " + diagnostic + ". Still selected by the dependency graph"}
+	if vi != nil {
+		detail.Slot = vi.Slot
+		detail.Requirements = slices.Clone(r.constraintCauses[cp+"|"+vi.Slot])
+		for _, req := range detail.Requirements {
+			if parent, ok := strings.CutPrefix(req.Reason, "dependency of "); ok {
+				detail.Message += " as a dependency of " + parent
+				break
+			}
+		}
+	}
+	detail.Message += ". Check reverse dependencies before removal"
+	return detail
 }
 
 func versionDependenciesMention(vi *VersionInfo, names map[string]bool) bool {
