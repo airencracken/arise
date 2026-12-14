@@ -1,0 +1,219 @@
+{
+  "2022": {
+    "verified": false,
+    "install_count": 284,
+    "runtime_before": 0,
+    "runtime_after": 13,
+    "migration": {
+      "pending_moves": {
+        "dev-python/jinja-3.0.3": "dev-python/jinja2",
+        "dev-python/setuptools_scm-6.3.2": "dev-python/setuptools-scm"
+      },
+      "build_order_failure": "dev-libs/openssl-3.5.10 needs !<net-misc/openssh-9.2_p1-r3 before installation (DEPEND): blocked package remains in final state",
+      "install_count": 284,
+      "blocker_removals": [
+        "perl-core/CPAN-2.290.0-r1",
+        "perl-core/Encode-3.120.0",
+        "perl-core/Scalar-List-Utils-1.560.0",
+        "sys-apps/systemd-tmpfiles-249.9",
+        "sys-fs/udev-249.6-r2",
+        "sys-libs/e2fsprogs-libs-1.46.4-r1"
+      ],
+      "runtime_before_cleanup": 13,
+      "runtime_after_cleanup": 3,
+      "review_after_update": [
+        {
+          "cpv": "virtual/perl-CPAN-Meta-YAML-0.18.0-r7",
+          "protected_now": "required by virtual/perl-CPAN-Meta-2.150.10-r5"
+        },
+        {
+          "cpv": "virtual/perl-ExtUtils-Install-2.200.0",
+          "protected_now": "required by dev-perl/Module-Build-0.423.100"
+        },
+        {
+          "cpv": "virtual/perl-ExtUtils-Manifest-1.730.0",
+          "protected_now": "required by dev-perl/Module-Build-0.423.100"
+        },
+        {
+          "cpv": "virtual/perl-Parse-CPAN-Meta-2.150.10-r5",
+          "protected_now": "required by virtual/perl-CPAN-Meta-2.150.10-r5"
+        },
+        {
+          "cpv": "virtual/perl-Perl-OSType-1.10.0-r5",
+          "protected_now": "required by dev-perl/Module-Build-0.423.100"
+        }
+      ]
+    }
+  },
+  "moved2022": {
+    "verified": false,
+    "install_count": 284,
+    "runtime_before": 0,
+    "runtime_after": 10,
+    "migration": {
+      "build_order_failure": "dev-libs/openssl-3.5.10 needs !<net-misc/openssh-9.2_p1-r3 before installation (DEPEND): blocked package remains in final state",
+      "install_count": 284,
+      "blocker_removals": [
+        "perl-core/CPAN-2.290.0-r1",
+        "perl-core/Encode-3.120.0",
+        "perl-core/Scalar-List-Utils-1.560.0",
+        "sys-apps/systemd-tmpfiles-249.9",
+        "sys-fs/udev-249.6-r2",
+        "sys-libs/e2fsprogs-libs-1.46.4-r1"
+      ],
+      "runtime_before_cleanup": 10,
+      "runtime_after_cleanup": 0,
+      "review_after_update": [
+        {
+          "cpv": "virtual/perl-CPAN-Meta-YAML-0.18.0-r7",
+          "protected_now": "required by virtual/perl-CPAN-Meta-2.150.10-r5"
+        },
+        {
+          "cpv": "virtual/perl-ExtUtils-Install-2.200.0",
+          "protected_now": "required by dev-perl/Module-Build-0.423.100"
+        },
+        {
+          "cpv": "virtual/perl-ExtUtils-Manifest-1.730.0",
+          "protected_now": "required by dev-perl/Module-Build-0.423.100"
+        },
+        {
+          "cpv": "virtual/perl-Parse-CPAN-Meta-2.150.10-r5",
+          "protected_now": "required by virtual/perl-CPAN-Meta-2.150.10-r5"
+        },
+        {
+          "cpv": "virtual/perl-Perl-OSType-1.10.0-r5",
+          "protected_now": "required by dev-perl/Module-Build-0.423.100"
+        }
+      ]
+    }
+  },
+  "2024": {
+    "verified": false,
+    "install_count": 257,
+    "runtime_before": 0,
+    "runtime_after": 26,
+    "migration": {
+      "pending_moves": {
+        "dev-python/jinja-3.1.3": "dev-python/jinja2"
+      },
+      "extra_targets": [
+        "dev-lang/python:3.11"
+      ],
+      "install_count": 258,
+      "blocker_removals": [
+        "perl-core/Math-BigInt-1.999.842"
+      ],
+      "runtime_before_cleanup": 25,
+      "runtime_after_cleanup": 1,
+      "review_after_update": [
+        {
+          "cpv": "dev-python/nspektr-0.5.0",
+          "protected_now": "required by dev-python/setuptools-69.0.3"
+        },
+        {
+          "cpv": "virtual/perl-CPAN-Meta-YAML-0.18.0-r9",
+          "protected_now": "required by virtual/perl-CPAN-Meta-2.150.10-r7"
+        },
+        {
+          "cpv": "virtual/perl-ExtUtils-Install-2.220.0",
+          "protected_now": "required by dev-perl/Module-Build-0.423.400"
+        },
+        {
+          "cpv": "virtual/perl-ExtUtils-Manifest-1.730.0-r2",
+          "protected_now": "required by dev-perl/Module-Build-0.423.400"
+        },
+        {
+          "cpv": "virtual/perl-Math-BigInt-FastCalc-0.501.300",
+          "protected_now": "required by perl-core/Math-BigInt-1.999.842"
+        },
+        {
+          "cpv": "virtual/perl-Math-BigRat-0.262.400",
+          "protected_now": "required by perl-core/Math-BigInt-1.999.842"
+        },
+        {
+          "cpv": "virtual/perl-Math-Complex-1.620.0",
+          "protected_now": "required by perl-core/Math-BigInt-1.999.842"
+        },
+        {
+          "cpv": "virtual/perl-Parse-CPAN-Meta-2.150.10-r7",
+          "protected_now": "required by virtual/perl-CPAN-Meta-2.150.10-r7"
+        },
+        {
+          "cpv": "virtual/perl-Perl-OSType-1.10.0-r7",
+          "protected_now": "required by dev-perl/Module-Build-0.423.400"
+        },
+        {
+          "cpv": "virtual/perl-Unicode-Collate-1.310.0-r1",
+          "protected_now": "required by sys-apps/texinfo-7.1-r1"
+        },
+        {
+          "cpv": "virtual/perl-bignum-0.660.0",
+          "protected_now": "required by perl-core/Math-BigInt-1.999.842"
+        }
+      ]
+    }
+  },
+  "moved2024": {
+    "verified": false,
+    "install_count": 257,
+    "runtime_before": 0,
+    "runtime_after": 25,
+    "migration": {
+      "extra_targets": [
+        "dev-lang/python:3.11"
+      ],
+      "install_count": 258,
+      "blocker_removals": [
+        "perl-core/Math-BigInt-1.999.842"
+      ],
+      "runtime_before_cleanup": 24,
+      "runtime_after_cleanup": 0,
+      "review_after_update": [
+        {
+          "cpv": "dev-python/nspektr-0.5.0",
+          "protected_now": "required by dev-python/setuptools-69.0.3"
+        },
+        {
+          "cpv": "virtual/perl-CPAN-Meta-YAML-0.18.0-r9",
+          "protected_now": "required by virtual/perl-CPAN-Meta-2.150.10-r7"
+        },
+        {
+          "cpv": "virtual/perl-ExtUtils-Install-2.220.0",
+          "protected_now": "required by dev-perl/Module-Build-0.423.400"
+        },
+        {
+          "cpv": "virtual/perl-ExtUtils-Manifest-1.730.0-r2",
+          "protected_now": "required by dev-perl/Module-Build-0.423.400"
+        },
+        {
+          "cpv": "virtual/perl-Math-BigInt-FastCalc-0.501.300",
+          "protected_now": "required by perl-core/Math-BigInt-1.999.842"
+        },
+        {
+          "cpv": "virtual/perl-Math-BigRat-0.262.400",
+          "protected_now": "required by perl-core/Math-BigInt-1.999.842"
+        },
+        {
+          "cpv": "virtual/perl-Math-Complex-1.620.0",
+          "protected_now": "required by perl-core/Math-BigInt-1.999.842"
+        },
+        {
+          "cpv": "virtual/perl-Parse-CPAN-Meta-2.150.10-r7",
+          "protected_now": "required by virtual/perl-CPAN-Meta-2.150.10-r7"
+        },
+        {
+          "cpv": "virtual/perl-Perl-OSType-1.10.0-r7",
+          "protected_now": "required by dev-perl/Module-Build-0.423.400"
+        },
+        {
+          "cpv": "virtual/perl-Unicode-Collate-1.310.0-r1",
+          "protected_now": "required by sys-apps/texinfo-7.1-r1"
+        },
+        {
+          "cpv": "virtual/perl-bignum-0.660.0",
+          "protected_now": "required by perl-core/Math-BigInt-1.999.842"
+        }
+      ]
+    }
+  }
+}

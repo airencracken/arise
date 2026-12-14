@@ -16,8 +16,15 @@ checks pass, [investigate the proposed update](#find-the-first-blocker).
 
 If Python or emerge cannot start, development builds can also
 [restore missing launchers](rescue.md#restore-missing-python-and-portage-launchers)
-before you attempt an upgrade. Check which installed packages still
-require old Python modules before considering cleanup.
+before you attempt an upgrade. Without a backup, run
+[`arise rescue bootstrap`](rescue.md#start-portage-without-a-backup)
+to check for a usable Python interpreter or shared library.
+
+For an old installation, try [`arise --deep simulate @world`](rescue.md#comparing-world-updates).
+Check package moves before treating a missing recipe as retired. The
+migration preview shows which packages still need those modules today.
+Leave them installed until you can verify the update and recheck the
+system. See the [two historical examples](audits/BOOTSTRAP_2026-12-14.md).
 
 ## Check the starting state
 

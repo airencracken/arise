@@ -92,8 +92,10 @@ Updated 2026-12-14. Keep only open work here. See the
 - [ ] **N11 — Expand Python rescue.** Repeat the CPython 3.14.10 rescue with
   the full Gentoo Python ebuild and real reverse dependencies on a fresh
   stage3. Interrupt a multi-package rebuild across a target migration.
-  Exercise a source migration of the [retired Python consumers](docs/audits/HISTORICAL_RESCUE_2026-12-14.md#launcher-recovery-and-runtime-checks)
-  without a matching backup. Validate a full update after launcher recovery.
+  Follow the [temporary launcher trials](docs/audits/BOOTSTRAP_2026-12-14.md)
+  with permanent package repairs. Verify blocker replacement ordering
+  for OpenSSH and OpenSSL, udev and the Perl virtuals. Validate a full
+  update and rerun linkage and dependency checks before cleanup.
   **Done when:** the [rescue workflow](docs/rescue.md) resumes only its own
   transaction, validates the final interpreter and modules, and preserves
   local configuration, world selections and unrelated files.

@@ -176,6 +176,13 @@ Five needed a trusted matching backup for missing executables. No
 packages were removed or upgraded. See the
 [isolated runtime checks](docs/audits/HISTORICAL_RESCUE_2026-12-14.md#launcher-recovery-and-runtime-checks).
 
+Without a backup, [`arise rescue bootstrap`](docs/rescue.md#start-portage-without-a-backup)
+started Python and emerge in **six of six isolated tests**. Four had
+lost the versioned Python executable. Two had lost both python-exec
+dispatchers. The temporary launchers left package files alone.
+Both old systems still had blockers in `arise --deep simulate @world`.
+See the [startup and upgrade results](docs/audits/BOOTSTRAP_2026-12-14.md).
+
 ### Smaller USE proposals and a reboot test (development)
 
 For Ceph 20.1.1-r1, Arise found a verified Python 3.13 preview with

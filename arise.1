@@ -774,6 +774,8 @@ Show active USE guards and separate runtime from build requirements.
 Compare installed requirements under hypothetical removal or USE changes.
 An installed simulation can report damage and still exit successfully.
 A world preview uses the index and exits 1 if validation fails.
+With \fB\-\-deep\fR it can show pending moves, build order failures
+and consumers to recheck after updating. Do not remove them in advance.
 .TP
 \fBsolve\fR [\fB\-\-keep\fR \fIatom\fR] [\fB\-\-no\-removals\fR] [\fB\-\-no\-downgrades\fR] [\fB\-\-minimize\-rebuilds\fR] [\fB\-\-prefer\-binary\fR] [\fIatom\fR ... | \fB@world\fR]
 Compare independently checked repair plans. With no targets, inspect
@@ -814,6 +816,13 @@ If a source repair fails, Arise may retry with recorded dependencies
 for retained packages. Rebuilds still use current recipes.
 This retry excludes world updates and binary plans.
 Neither mode changes policy or installs packages. An unverified result exits 1.
+.TP
+\fBrescue bootstrap\fR [\fB\-\-python\fR \fI3.X\fR] [\fB\-\-create\fR]
+Preview temporary Python and emerge entry points without a backup.
+Use \fB\-\-create\fR on a trusted target or in its prepared chroot.
+Arise uses a matching interpreter or builds a driver with /usr/bin/cc
+and the installed shared library. Test the printed commands and remove
+the private directory under /var/tmp after repairing the installed packages.
 .TP
 \fBrescue launchers\fR [\fB\-\-from\-root\fR \fIDIR\fR] [\fB\-\-fix\fR]
 Preview missing Python and Portage entry points.

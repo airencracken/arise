@@ -96,6 +96,20 @@ In development builds after 0.0.67, `arise --pretend --json rescue` on
 the running system gives the same preview as the untargeted
 `arise --pretend --json rescue apply`. Both commands require an existing index and run without prompts.
 
+Development builds support `arise --json rescue bootstrap` with schema 1
+and operation `rescue-bootstrap`. A successful preview includes `python`
+(the minor), `portage` (the installed CPV) and either `interpreter` or
+`library`. Only successful creation adds `directory`. Startup still needs
+a separate check inside the target.
+
+With `--deep simulate @world`, optional `blocker_removals` and
+`build_order_failure` explain why a projection is unsafe. The optional
+`migration` object describes a separate rehearsal. Check its `failure`,
+`pending_moves`, `extra_targets`, `blocker_removals` and `build_order_failure`
+before comparing `runtime_before_cleanup` with `runtime_after_cleanup`.
+Entries in `review_after_update` can include a `protected_now` reason.
+Neither these entries nor the counts authorize removals.
+
 In development builds, `arise --json rescue launchers` returns schema 1
 with operation `rescue-launchers`. The preview includes `root`, optional
 `from_root` and `actions`. Each action includes `package`, `path`, recorded

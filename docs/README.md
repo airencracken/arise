@@ -34,6 +34,7 @@ The [fresh-stage3 runbook](fresh-stage3.md) and
 and validation procedures. The full fresh-stage3 run remains deferred.
 
 - [Rescue effort benchmarks and checks](audits/RESCUE_EFFORT_2026-12-14.md)
+- [Temporary Python launchers and world rehearsals](audits/BOOTSTRAP_2026-12-14.md)
 - [Historical stage3 rescue trials](audits/HISTORICAL_RESCUE_2026-12-14.md)
 - [Coordinated USE changes and recovery across reboots](audits/USE_AND_REBOOT_2026-12-14.md)
 - [Resume archive reuse and plan fingerprint timings](audits/RESUME_REUSE_2026-12-14.md)

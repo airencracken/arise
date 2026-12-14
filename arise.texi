@@ -533,6 +533,9 @@ path from known world or system selections.
 Compare installed requirements before and after a hypothetical change.
 An installed simulation can succeed with findings. A world update preview
 uses the index and returns status 1 if verification fails.
+With @option{--deep}, a migration rehearsal can report pending moves,
+build order failures and consumers to recheck after the update.
+Do not remove those consumers in advance.
 
 @item solve [--keep @var{atom}] [--no-removals] [--no-downgrades] [--minimize-rebuilds] [--prefer-binary] [@var{atom} ... | @@world]
 Search for dependency-valid repairs or a constrained world update.
@@ -570,6 +573,14 @@ targets and binary plans remain install-only. Source mode requires an
 index and profile. Suggested intermediate upgrades and policy changes
 are read-only. Binary mode uses local archives without a source repository.
 An unverified plan returns status 1.
+
+@item rescue bootstrap [--python @var{minor}] [--create]
+Preview temporary Python and emerge entry points without a backup.
+Use @option{--create} inside a trusted target or prepared chroot to
+create a private directory under @file{/var/tmp}. Arise uses a matching
+interpreter or calls @file{/usr/bin/cc} to link a small driver against
+the installed shared library. Test the printed paths and remove the
+directory after repairing the installed packages.
 
 @item rescue launchers [--from-root @var{directory}] [--fix]
 Preview missing Python and Portage entry points. Arise can restore

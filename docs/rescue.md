@@ -147,12 +147,52 @@ the VDB lock. It stages all files first, then publishes each missing
 path without replacing an existing one. A crash can leave a subset
 restored. Repeat the checks and review a fresh preview. The command
 leaves the VDB, world and Python preferences alone. It cannot reconstruct
-lost modules or migrate retired consumers. If you have no matching
-backup, review `arise rescue plan` and local binary packages.
+lost modules or migrate retired consumers. For missing modules, review
+`arise rescue plan` and local binary packages.
 
 On the running system or inside a trusted target environment, check
 `python3 -c 'import portage'` and `emerge --version`. See the
 [historical runtime checks](audits/HISTORICAL_RESCUE_2026-12-14.md#launcher-recovery-and-runtime-checks).
+
+### Start Portage without a backup
+
+If python-exec is broken or you lost the Python executable or emerge
+script, check whether enough of the installation survives. This feature
+requires a development build.
+
+```sh
+arise rescue bootstrap
+```
+
+The preview reads installed checksums and files without starting Python.
+It looks for a CPython 3.8 or newer slot with matching Portage modules
+and a standard library marker. It prefers an intact versioned interpreter.
+If only the corresponding shared library survives, Arise can compile
+a small temporary interpreter with `/usr/bin/cc`. Select a specific
+minor with `--python 3.11` if needed.
+
+Only proceed on a trusted system with a trusted installed database,
+toolchain and libraries. These checks cover selected files. They cannot
+authenticate the installation or guarantee that every import works.
+Run the following inside the target system or its prepared chroot.
+A mounted target supports preview only.
+
+```sh
+arise rescue bootstrap --create
+```
+
+Arise rechecks the files, creates a private directory under `/var/tmp`
+and prints two commands to test Portage imports and `emerge --version`.
+The directory must permit execution. Use those exact paths to avoid
+the damaged dispatchers. Arise never runs the generated commands.
+`--pretend` keeps creation in preview mode.
+
+The temporary commands leave installed entry points unchanged. Build
+phases may still use the broken paths, and even a Portage preview can
+process repository moves. Preserve the VDB first. Repair the installed
+packages, rerun `arise doctor rescue`, check the normal commands and
+delete the private directory when finished. See the
+[isolated startup tests](audits/BOOTSTRAP_2026-12-14.md).
 
 ## Find the first failing layer
 
@@ -270,6 +310,17 @@ arise solve sys-apps/portage dev-lang/python
 independent audit failures and changes to recorded build bindings.
 Use global `--deep` for a deep update. A historical binding alone cannot
 justify an action. Exit 1 means the complete preview could not be verified.
+
+In development builds, `arise --deep simulate @world` can also rehearse
+a migration when the projected update breaks installed consumers.
+It shows blocker removals separately from build order failures.
+Arise can try one additional request for consumers with a matching slot
+and check which old Python packages or empty virtuals lose their last
+consumer **after** the update. If it finds a rename, review
+`arise maintain moveinst --check` and repeat the simulation after resolving
+the move. A zero runtime count cannot validate a build or a removal.
+Never remove the listed packages in advance. Recheck dependencies and
+linkage on the updated system before considering cleanup.
 
 `solve` with no targets compares automatic repairs, including targeted
 cleanup when necessary. Explicit package targets request installation
