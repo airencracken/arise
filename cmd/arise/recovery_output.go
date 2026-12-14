@@ -163,6 +163,10 @@ var rescueAreas = map[string]string{
 }
 
 func rescueSummary(r rescueReport, detail bool) string {
+	return r.summary(detail, true)
+}
+
+func (r rescueReport) summary(detail, suggestPlan bool) string {
 	var out strings.Builder
 	fmt.Fprintf(&out, "Rescue check  |  %s  |  %s\n", reportCount(r.Records, "installed record"), reportCount(len(r.Findings), "finding"))
 	if !r.DependenciesChecked {
@@ -199,7 +203,7 @@ func rescueSummary(r rescueReport, detail bool) string {
 			fmt.Fprintf(&out, "  %s\n    %s\n    Try %s\n", reportText(f.Subject), reportText(problem), reportText(f.Next))
 		}
 	}
-	if r.DependenciesChecked && len(groups["portage"]) == 0 && len(groups["deps"])+len(groups["llvm"])+len(groups["elf"])+len(groups["python"])+len(groups["launcher"]) > 0 {
+	if suggestPlan && r.DependenciesChecked && len(groups["portage"]) == 0 && len(groups["deps"])+len(groups["llvm"])+len(groups["elf"])+len(groups["python"])+len(groups["launcher"]) > 0 {
 		out.WriteString("\nPreview repairs with arise rescue plan. No packages will be changed.\n")
 	}
 	if !detail && len(order) < len(r.Findings) {

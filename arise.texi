@@ -538,6 +538,15 @@ and any deferred upgrades before reviewing later stages. An empty search
 returns status 1. All three commands are read-only and accept global
 @option{--json}.
 
+@item rescue
+Diagnose the installed system and offer a verified source repair.
+Run in a terminal on the running system or in a prepared chroot.
+A missing index requires separate permission to evaluate trusted local
+repositories. Review each removal and rebuild before confirming.
+Press Enter to decline. Arise backs up affected packages and checks the
+result. Rollback is manual. Alternate roots receive diagnosis only.
+Use @option{--pretend} to preview with an existing index.
+
 @item rescue plan [--binary] [@var{atom} ...]
 Preview ordered install actions and validate the resulting dependencies.
 With no atoms, inspect installed runtime damage and preview targeted

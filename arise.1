@@ -778,6 +778,15 @@ Binary preference applies to repairs. World updates may require a separate
 repair stage and temporary version holds. An empty search exits 1.
 All three commands are read-only and accept global \fB\-\-json\fR.
 .TP
+\fBrescue\fR
+Diagnose the installed system and offer a verified source repair.
+Run in a terminal on the running system or in a prepared chroot.
+A missing index requires separate permission to evaluate trusted local
+repositories. Review each removal and rebuild before confirming.
+Press Enter to decline. Arise backs up affected packages and checks the
+result. Rollback is manual. Alternate roots receive diagnosis only.
+Use \fB\-\-pretend\fR to preview with an existing index.
+.TP
 \fBrescue plan\fR [\fB\-\-binary\fR] [\fIatom\fR ...]
 Preview repairs with ordered prerequisites and independent dependency
 validation. Without atoms, source planning also checks for retired packages

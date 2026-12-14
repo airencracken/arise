@@ -9,6 +9,11 @@ These commands use Arise 0.0.67 or later on the running system. If emerge
 cannot start, use the [static binary and recovery checks](rescue.md#start-when-emerge-cannot-run).
 You can get the amd64 binary from [GitHub releases](https://github.com/airencracken/arise/releases/latest).
 
+**Using a development build after 0.0.67?** Run [`arise rescue`](rescue.md#guided-repair)
+in a terminal to diagnose the installed system and review a repair in one
+session. It asks before making package changes. If the installed system
+checks pass, [investigate the proposed update](#find-the-first-blocker).
+
 ## Check the starting state
 
 Save the original emerge command and the full conflict output. Wait for

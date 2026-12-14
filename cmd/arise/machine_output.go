@@ -101,7 +101,7 @@ func jsonPreviewOnly(command string, args []string) bool {
 	case "sync", "index", "env-update", "ldconfig", "config", "quickpkg", "depclean", "prune", "revdep-rebuild", "select", "deselect", "uninstall", "unmerge", "remove":
 		return true
 	case "rescue":
-		return len(args) > 0 && args[0] == "apply"
+		return len(args) == 0 || args[0] == "apply"
 	case "recover":
 		return len(args) > 0 && args[0] != "status" && args[0] != "inspect-set" && args[0] != "plan-rollback"
 	case "news":

@@ -40,15 +40,20 @@ type repairPlan struct {
 }
 
 func runRescue(args []string) int {
-	if len(args) == 0 {
-		writeCommandHelp(os.Stderr, "rescue")
-		return 2
-	}
 	var err error
-	switch args[0] {
-	case "apply":
+	switch {
+	case len(args) == 0:
+		switch {
+		case !*pretend:
+			err = guideRescue(commandContext)
+		case !localRescueRoot():
+			err = fmt.Errorf("use doctor rescue to inspect an alternate root or database")
+		default:
+			err = applyRescue(commandContext, nil)
+		}
+	case args[0] == "apply":
 		err = applyRescue(commandContext, args[1:])
-	case "plan":
+	case args[0] == "plan":
 		var p repairPlan
 		p, err = planRepairs(commandContext, args[1:])
 		if err == nil {
@@ -61,9 +66,9 @@ func runRescue(args []string) int {
 				return 1
 			}
 		}
-	case "cache":
+	case args[0] == "cache":
 		err = rescueCache(commandContext, args[1:])
-	case "work":
+	case args[0] == "work":
 		err = rescueWork(args[1:])
 	default:
 		writeCommandHelp(os.Stderr, "rescue")

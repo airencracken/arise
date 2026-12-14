@@ -83,6 +83,8 @@ class SiteTests(unittest.TestCase):
 		for source in ("index.html", "install.html", "rescue.html"):
 			self.assertIn("stuck-updates.html", self.pages[source].links)
 		guide = self.pages["stuck-updates.html"]
+		self.assertIn("rescue.html#guided-repair", guide.links)
+		self.assertIn("Development builds after 0.0.67", self.pages["rescue.html"].html)
 		self.assertIn("rescue.html#apply-a-reviewed-repair", guide.links)
 		self.assertIn("rescue.html#start-when-emerge-cannot-run", guide.links)
 		self.assertIn("arise solve --no-removals --no-downgrades @world", guide.html)

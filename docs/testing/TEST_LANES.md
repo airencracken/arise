@@ -48,6 +48,14 @@ An install/upgrade/unmerge smoke cycle must verify payloads, VDB, world,
 configuration, and journal outcomes. Interruption tests must demonstrate retry
 or rollback, not merely return an error.
 
+Run `make static` and `python3 scripts/check-parallel-resume.py ./arise`
+on Gentoo with Bubblewrap, GCC and util-linux `script`. The test interrupts
+six source builds twice, resumes them and checks world selections. It then
+introduces a broken dependency in the disposable root. Guided rescue must
+refuse an unverified plan, respect declined prompts, reject piped approval
+and back up packages before repair. Both an upgrade and a same-version
+rebuild must clear the finding while preserving world.
+
 ## Privileged and fresh-system gates
 
 Read-only reference capture requiring privilege is documented in

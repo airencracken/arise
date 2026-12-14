@@ -163,7 +163,22 @@ func TestRescueLockedAuthorization(t *testing.T) {
 	if _, err := p.backup(t.Context()); err == nil || !strings.Contains(err.Error(), "changed after review") {
 		t.Fatalf("failed to reject stale world sets: %v", err)
 	}
-	if !jsonPreviewOnly("rescue", []string{"apply"}) || jsonPreviewOnly("rescue", []string{"plan"}) {
+	if !jsonPreviewOnly("rescue", nil) || !jsonPreviewOnly("rescue", []string{"apply"}) || jsonPreviewOnly("rescue", []string{"plan"}) {
 		t.Fatal("JSON mutation guard")
+	}
+}
+
+func TestGuidedRescueReview(t *testing.T) {
+	p := rescueFixture()
+	p.Cleanup.Results[0].Reason = "retired slot"
+	p.Stages[0].Actions[0].Reason = "test\nforged confirmation\x1b[2J"
+	out := p.reviewSummary()
+	for _, want := range []string{`"/test"`, "uninstall  cat/old-1:0::gentoo", "retired slot", "upgrade  cat/pkg-2:0::gentoo", "2 installed packages", "Rollback is manual"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in %s", want, out)
+		}
+	}
+	if strings.Index(out, "cat/old-1") > strings.Index(out, "cat/pkg-2") || strings.Contains(out, "\nforged") || strings.Contains(out, "\x1b") {
+		t.Fatalf("misleading review: %q", out)
 	}
 }

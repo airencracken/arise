@@ -85,6 +85,10 @@ For automatic source repair, read the optional `.cleanup` object **before**
 the proposed cleanup and any listed policy changes. Check `.limitations`
 and `.unresolved_checks` before acting. See [targeted cleanup](rescue.md#preview-targeted-cleanup).
 
+In development builds after 0.0.67, `arise --pretend --json rescue` on
+the running system gives the same preview as the untargeted
+`arise --pretend --json rescue apply`. Both commands require an existing index and run without prompts.
+
 Use `arise --pretend --json rescue apply` for approval evidence. This adds
 `operation` (`rescue`), `complete`, `root`, `options`, `targets`,
 `recovery_packages`, `state_sha256` and `plan_sha256` to the repair plan.

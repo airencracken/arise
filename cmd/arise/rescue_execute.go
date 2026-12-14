@@ -106,7 +106,7 @@ func (p rescueApproval) review(ctx context.Context, s rescueStep, before rescueS
 func (p rescueApproval) execute(ctx context.Context, before rescueState, path string) error {
 	steps := p.steps()
 	for i, s := range steps {
-		fmt.Printf("\nStage %d of %d  |  %s  |  %d packages\n", i+1, len(steps), s.operation, len(s.Actions))
+		fmt.Printf("\nStage %d of %d  |  %s  |  %s\n", i+1, len(steps), s.operation, reportCount(len(s.Actions), "package"))
 		if err := checkRescueQueues(p.Root); err != nil {
 			return err
 		}
@@ -146,7 +146,11 @@ func (p rescueApproval) verifyResult(ctx context.Context) error {
 			return fmt.Errorf("after rescue: %s %s. Run arise doctor rescue", reportText(f.Subject), reportText(f.Problem))
 		}
 	}
-	fmt.Printf("Rescue verified. %d separate file or linkage findings remain. Run arise doctor rescue for details.\n", len(report.Findings))
+	if len(report.Findings) == 0 {
+		fmt.Println("Rescue verified. The installed system checks found no remaining issues.")
+	} else {
+		fmt.Printf("Rescue verified. Separate findings remaining  %d. Run arise doctor rescue for details.\n", len(report.Findings))
+	}
 	return nil
 }
 

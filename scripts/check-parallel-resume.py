@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise actual CLI checkpoints on a disposable Gentoo root. Requires bwrap."""
+"""Exercise CLI checkpoints and guided repair in a disposable Gentoo root. Requires bwrap and script."""
 import json
 from pathlib import Path
 import shutil
@@ -85,9 +85,9 @@ def check(root, binary):
                            HOME="/root", USER="root", LOGNAME="root", LANG="C", NOCOLOR="true").items():
         base.extend(["--setenv", key, value])
 
-    def run(args, expected):
+    def run(args, expected, answer=None):
         result = subprocess.run(base + args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                text=True, timeout=120)
+                                text=True, input=answer, timeout=120)
         if result.returncode != expected:
             raise RuntimeError(f"expected exit {expected}, got {result.returncode}\n{result.stdout}")
         return result.stdout
@@ -123,6 +123,52 @@ def check(root, binary):
             if record.exists():
                 assert payload.read_bytes().startswith(b"\x7fELF"), atom
     print("Verified all six source builds and final world selections")
+    check_guided_rescue(root, run)
+
+
+def check_guided_rescue(root, run):
+    world = root / "var/lib/portage/world"
+    selections = world.read_bytes()
+    old = root / "var/db/pkg/app-misc/alpha-1"
+    bad = old / "RDEPEND"
+    write(bad, "app-misc/missing\n")
+    assert "doctor deps" in run(["/arise", "doctor", "rescue"], 1)
+    # A missing dependency with no usable replacement must never prompt.
+    recipe = root / "var/db/repos/gentoo/app-misc/alpha/alpha-1.ebuild"
+    write(recipe, EBUILD + 'RDEPEND="app-misc/missing"\n')
+    run(["/arise", "index"], 0)
+    terminal = ["/usr/bin/script", "-qefc", "/arise rescue", "/dev/null"]
+    out = run(terminal, 1, "yes\n")
+    assert "No verified repair plan" in out and "[y/N]" not in out, out
+
+    # Simulate a Portage-only machine with an available upgrade but no index.
+    write(root / "var/db/repos/gentoo/app-misc/alpha/alpha-2.ebuild", EBUILD)
+    index = root / "var/lib/arise/data"
+    index.rename(index.with_name("prior-index"))
+    assert "index declined" in run(terminal, 1, "n\n") and not index.exists()
+    out = run(terminal, 1, "yes\nn\n")
+    assert "app-misc/alpha-2" in out and "repair declined" in out, out
+    assert "terminal" in run(["/arise", "rescue"], 1, "yes\n")
+    preview = json.loads(run(["/arise", "--pretend", "--json", "rescue"], 0))
+    assert preview["complete"] and preview["recovery_packages"] == ["app-misc/alpha-1"], preview
+    sets = root / "var/cache/binpkgs/.arise-recovery/sets"
+    assert bad.read_text() == "app-misc/missing\n" and not sets.exists()
+
+    out = run(terminal, 0, "yes\n")
+    assert "Rescue verified" in out and "Back up and apply" in out, out
+    assert not old.exists() and (old.parent / "alpha-2/CONTENTS").is_file()
+    assert list(sets.glob("*/manifest.json")) and selections == world.read_bytes()
+    run(["/arise", "doctor", "rescue"], 0)
+    assert "No repairs indicated" in run(terminal, 0, "")
+    # The current recipe has no dependencies. A stale installed requirement
+    # must remain diagnosable without blocking a rebuild of that same version.
+    write(old.parent / "alpha-2/RDEPEND", "app-misc/missing\n")
+    assert "doctor deps" in run(["/arise", "doctor", "rescue"], 1)
+    out = run(terminal, 0, "yes\n")
+    assert "Rescue verified" in out and "reinstall  app-misc/alpha-2" in out, out
+    run(["/arise", "doctor", "rescue"], 0)
+    assert world.read_bytes() == selections
+    print("Verified guided diagnosis, index setup, refusal, backup, upgrade and same-version repair")
 
 
 if __name__ == "__main__":

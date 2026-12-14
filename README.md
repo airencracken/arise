@@ -8,6 +8,8 @@ builds and recovery in a statically linked Go binary. It reads your existing
 **Make easy things trivial. Make hard things possible.** Arise aims for
 speed, accuracy, safety and utility. If Python breaks, you can start with
 the [recovery guide](docs/rescue.md) even on a system managed entirely by Portage.
+If emerge runs but cannot resolve a world update, follow the
+[stuck update walkthrough](docs/stuck-updates.md).
 
 Releases are testing-keyworded for `~amd64`. Keep Portage installed for reference
 and recovery. See the [compatibility matrix](docs/compatibility/PORTAGE_COMPATIBILITY_MATRIX.md)
@@ -90,7 +92,7 @@ and Portage configuration. Arise resolves the remaining packages again.
 
 Create a local diagnostic bundle with `arise bug-report --output arise-bug-report`.
 The [bug-report guide](docs/bug-report.md) explains collection and redaction.
-Use `arise help`, `man arise` or the [documentation index](docs/README.md) for
+Use `arise --help`, `man arise` or the [documentation index](docs/README.md) for
 command details.
 
 `arise history` reads merge, removal, and sync history from Portage-compatible

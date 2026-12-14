@@ -7,6 +7,45 @@ installed database, configuration, resume files and journals before repair.
 If emerge starts but cannot resolve a world update, follow the
 [stuck update walkthrough](stuck-updates.md) to trace the blocker.
 
+## Guided repair
+
+**Development builds after 0.0.67** support one command on a running
+system or inside a prepared chroot. Check `arise rescue --help` for the
+guided mode. With 0.0.67 use the [separate preview and approval](#apply-a-reviewed-repair).
+
+```sh
+arise rescue
+```
+
+Run this in a terminal as root. Stop other package managers first and
+back up important files and application data. Arise starts with installed
+records, Python, Portage, LLVM, ELF and dependency checks. You can see
+these findings even if the profile or repository index is missing.
+
+- **No findings** means no repair was indicated by these checks. If
+  emerge still cannot update world, [trace the update conflict](stuck-updates.md).
+- **Missing index** prompts you to build one from the configured local
+  repositories. Only agree if you trust them. This can evaluate ebuilds.
+  Existing indexes are reused. Run `arise index` after external syncs.
+- **Proposed repair** lists the packages in each stage. It can include
+  removals. Check for local consumers and ensure there is room for
+  backups. Press Enter to decline. Accepting the index prompt alone
+  never authorizes a package change.
+- **After confirmation** Arise rechecks the reviewed state, captures a
+  recovery set, applies the verified source plan and checks the result.
+  Keep the first set path. Earlier changes can remain if a stage fails.
+  Check `arise recover status` before [reviewing rollback](#preview-a-rollback).
+
+An active transaction, incomplete installed records or an unverified
+repair stops the process. Alternate roots, installed databases and
+configuration roots get diagnosis only. Arise does not change policy
+or perform a world upgrade. It cannot prove that every service starts.
+Check any remaining findings and test the affected programs.
+
+Use `arise --pretend rescue` for a preview with an existing index.
+Piped answers cannot approve a repair. For automation, use the
+[explicit approval workflow](#apply-a-reviewed-repair).
+
 ## Start when emerge cannot run
 
 **Arise 0.0.66 and later** include read-only recovery checks. Copy the

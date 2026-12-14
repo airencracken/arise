@@ -57,6 +57,15 @@ func TestRescueWithoutAriseState(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	if out := run("rescue"); !strings.Contains(out, "diagnosis only") || !strings.Contains(out, "doctor deps") || !strings.Contains(out, "python3.13") || strings.Contains(out, "[y/N]") {
+		t.Fatalf("guided diagnosis without a repository: %s", out)
+	}
+	if out := run("--pretend", "rescue"); !strings.Contains(out, "alternate root") {
+		t.Fatalf("preview used a host index for a mounted root: %s", out)
+	}
+	if out := run("--approve-plan-sha256", strings.Repeat("a", 64), "rescue"); !strings.Contains(out, "use rescue apply") {
+		t.Fatalf("guided rescue accepted digest approval: %s", out)
+	}
 	out := run("--json", "doctor", "rescue")
 	if !json.Valid([]byte(out)) || !strings.Contains(out, "python3.13") || !strings.Contains(out, "doctor deps") {
 		t.Fatalf("rescue: %s", out)
@@ -81,6 +90,9 @@ func TestRescueWithoutAriseState(t *testing.T) {
 	if got := run("--json", "doctor", "portage"); !json.Valid([]byte(got)) || !strings.Contains(got, "dev-lang/python-3.13.1") {
 		t.Fatal(got)
 	}
+	if out := run("rescue"); !strings.Contains(out, "doctor portage") || strings.Contains(out, "[y/N]") {
+		t.Fatalf("guided rescue with pending Portage actions: %s", out)
+	}
 	out = run("--json", "doctor", "rescue")
 	for _, want := range []string{"doctor portage", "installed --check sys-apps/portage", "/usr/bin/emerge", "portage/__init__.py"} {
 		if !strings.Contains(out, want) {
@@ -89,6 +101,9 @@ func TestRescueWithoutAriseState(t *testing.T) {
 	}
 	if err := os.Rename(filepath.Join(pkg, "CONTENTS"), filepath.Join(pkg, "saved")); err != nil {
 		t.Fatal(err)
+	}
+	if out := run("rescue"); !strings.Contains(out, "doctor vdb") || strings.Contains(out, "[y/N]") {
+		t.Fatalf("guided rescue with incomplete inventory: %s", out)
 	}
 	if out := run("doctor", "rescue"); !strings.Contains(out, "doctor vdb") || strings.Contains(out, "doctor deps") {
 		t.Fatalf("incomplete inventory: %s", out)
