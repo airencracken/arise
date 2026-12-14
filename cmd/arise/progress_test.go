@@ -12,6 +12,7 @@ import (
 
 	"github.com/airencracken/arise/internal/color"
 	"github.com/airencracken/arise/internal/fetch"
+	"github.com/airencracken/arise/internal/recoveryset"
 )
 
 func TestConcurrentFetchProgressUsesCompleteLines(t *testing.T) {
@@ -392,6 +393,30 @@ func TestTransactionStageAndNoticeRecords(t *testing.T) {
 		}
 		if len(output.frames) < 5 || output.frames[2] != stage || output.frames[3] != notice || output.frames[len(output.frames)-1] != "after transaction\n" {
 			t.Errorf("terminal=%t, transaction writes = %q", terminal, output.frames)
+		}
+	}
+}
+
+func TestArchiveReuseProgress(t *testing.T) {
+	var out bytes.Buffer
+	p := &terminalProgress{writer: &out, output: true}
+	reportArchiveReuse(p, nil, true)
+	if out.Len() != 0 {
+		t.Fatal("unexpected report on initial capture")
+	}
+	items := []recoveryset.ReuseDecision{
+		{CPV: "cat/pkg-1", Reused: true, Bytes: 1234, DirectoryCount: 2, Reason: "updated directory evidence"},
+		{CPV: "cat/other-2", Reason: "payload changed"},
+	}
+	reportArchiveReuse(p, items, false)
+	if !strings.Contains(out.String(), "Reused 1 of 2 recovery archives ("+formatSize(1234)+" linked)") || strings.Contains(out.String(), "cat/") {
+		t.Fatalf("unexpected summary %q", out.String())
+	}
+	out.Reset()
+	reportArchiveReuse(p, items, true)
+	for _, want := range []string{"Reused cat/pkg-1", "updated directory evidence", "2 directory records", "schema 2", "Captured cat/other-2", "payload changed"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("missing %s in %s", want, out.String())
 		}
 	}
 }

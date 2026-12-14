@@ -156,6 +156,9 @@ func Restore(ctx context.Context, request RestoreRequest) error {
 			if err := binpkg.Extract(ctx, artifactPath, image); err != nil {
 				return fmt.Errorf("recovery set: extract %s: %w", artifact.CPV, err)
 			}
+			if err := artifact.Directories.restore(image); err != nil {
+				return fmt.Errorf("recovery set: restore directories for %s: %w", artifact.CPV, err)
+			}
 			metadata, original, err := restoreVDBMetadata(recoveryManifest)
 			if err != nil {
 				return err

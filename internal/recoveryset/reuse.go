@@ -18,6 +18,14 @@ func objectCapture(m *Manifest, a Artifact) binpkg.CaptureProvenance {
 	return binpkg.CaptureProvenance{Schema: binpkg.CaptureContextSchema, OperationKind: "recovery-object", ConfigurationFingerprint: m.Capture.ConfigurationFingerprint, RepositoryFingerprint: m.Capture.RepositoryFingerprint}
 }
 
+// ReuseDecision describes one verified capture. Bytes counts linked archive bytes.
+type ReuseDecision struct {
+	DirectoryCount int
+	CPV, Reason    string
+	Reused         bool
+	Bytes          int64
+}
+
 type reuseIndex struct {
 	path      string
 	artifacts map[string]Artifact
@@ -51,7 +59,7 @@ func reuseCandidates(req Request) (*reuseIndex, error) {
 // Compare the complete current evidence, including absent paths, hardlinks,
 // xattrs and VDB bytes. verifyCapturedArtifact hashes the staged link before
 // signing it, so a corrupt object can never enter the new set.
-func (idx *reuseIndex) link(used **Artifact) func(binpkg.RecoveryManifest, string) (bool, error) {
+func (idx *reuseIndex) link(used **Artifact, decision *ReuseDecision) func(binpkg.RecoveryManifest, string) (bool, error) {
 	if idx == nil {
 		return nil
 	}
@@ -60,17 +68,40 @@ func (idx *reuseIndex) link(used **Artifact) func(binpkg.RecoveryManifest, strin
 		cpv := p.Category + "/" + p.Package + "-" + p.Version
 		old, ok := idx.artifacts[cpv]
 		if !ok {
+			decision.Reason = "no previous archive"
 			return false, nil
-		}
-		fresh.Capture = *old.OriginalCapture
-		digest, err := fresh.SHA256()
-		if err != nil || digest != old.ManifestSHA256 {
-			return false, err
 		}
 		if old.Path != "artifacts/"+cpv+".tbz2" {
 			return false, fmt.Errorf("recovery set: unexpected previous path for %s", cpv)
 		}
 		src := filepath.Join(idx.path, old.Path)
+		fresh.Capture = *old.OriginalCapture
+		digest, err := fresh.SHA256()
+		if err != nil {
+			return false, err
+		}
+		// Recompute against the immutable archive, even on a second resume.
+		old.Directories = nil
+		decision.Reason = "unchanged"
+		if digest != old.ManifestSHA256 {
+			info, err := os.Lstat(src)
+			if err != nil || !info.Mode().IsRegular() {
+				return false, fmt.Errorf("recovery set: missing or invalid previous archive for %s", cpv)
+			}
+			prior, err := binpkg.ReadRecoveryManifest(src)
+			if err != nil {
+				return false, err
+			}
+			priorDigest, err := prior.SHA256()
+			if err != nil || priorDigest != old.ManifestSHA256 {
+				return false, fmt.Errorf("recovery set: previous manifest mismatch for %s", cpv)
+			}
+			old.Directories, decision.Reason = reuseChanges(prior, &fresh)
+			if old.Directories == nil {
+				return false, nil
+			}
+			decision.DirectoryCount = len(old.Directories.Entries)
+		}
 		if err := os.Link(src, out); err != nil {
 			return false, fmt.Errorf("recovery set: link previous %s: %w", cpv, err)
 		}

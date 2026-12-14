@@ -125,6 +125,30 @@ func recordCommittedAddition(progress *terminalProgress, action resolve.PkgActio
 	}
 }
 
+func reportArchiveReuse(progress *terminalProgress, decisions []recoveryset.ReuseDecision, detail bool) {
+	if len(decisions) == 0 {
+		return
+	}
+	count, refreshed := 0, 0
+	var bytes int64
+	for _, item := range decisions {
+		refreshed += item.DirectoryCount
+		action := "Captured"
+		if item.Reused {
+			count++
+			bytes += item.Bytes
+			action = "Reused"
+		}
+		if detail {
+			progress.message(fmt.Sprintf("    %s %s  |  %s", action, reportText(item.CPV), reportText(item.Reason)))
+		}
+	}
+	progress.message(fmt.Sprintf(">>> Reused %d of %d recovery archives (%s linked)", count, len(decisions), formatSize(bytes)))
+	if refreshed > 0 {
+		progress.message(fmt.Sprintf(" * Updated %s in the signed set. Keep this Arise binary or a newer one for schema 2 restores.", reportCount(refreshed, "directory record")))
+	}
+}
+
 func reportRecoverySet(progress *terminalProgress, path string, installs []resolve.PkgAction) {
 	var lines []string
 	for _, action := range installs {
@@ -1018,8 +1042,10 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 					if err != nil {
 						return fmt.Errorf("fingerprint selected repository sources: %w", err)
 					}
+					var decisions []recoveryset.ReuseDecision
 					path, err := recoveryset.Publish(ctx, recoveryset.Request{
-						Directory: store, ReuseSetID: previousID,
+						ReportReuse: func(d recoveryset.ReuseDecision) { decisions = append(decisions, d) },
+						Directory:   store, ReuseSetID: previousID,
 						VDBDir: *vdbDir, Additions: plannedAdditions(result.Install),
 						SetID: recoverySetID, OperationID: recoverySetID, PlanSHA256: planSHA256,
 						RootDir: rebuildCfg.RootDir, Packages: recoveryPackages,
@@ -1031,6 +1057,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 					}
 					publishedRecoverySet = path
 					reportRecoverySet(executionProgress, path, result.Install)
+					reportArchiveReuse(executionProgress, decisions, *verbose)
 					return nil
 				}
 			}

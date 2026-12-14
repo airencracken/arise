@@ -31,7 +31,7 @@ shift
 /arise "$@" &
 worker=$!
 for ((n=0;n<600;n++)); do
-	if [[ -e "/var/db/pkg/$first-1/CONTENTS" ]]; then
+	if [[ -e "/var/db/pkg/$first/CONTENTS" ]]; then
 		sleep 0.3
 		kill -TERM "$worker" || exit 2
 		break
@@ -104,7 +104,7 @@ def check(root, binary):
                 hold.unlink(missing_ok=True)
         if i < 2:
             args = ["--jobs=2", "install", *ATOMS] if i == 0 else ["--resume"]
-            output = run(["/bin/bash", "-c", SIGNAL, "interrupt", ATOMS[i], *args], 130)
+            output = run(["/bin/bash", "-c", SIGNAL, "interrupt", ATOMS[i] + "-1", *args], 130)
             data = json.loads(resume.read_text())
             remaining = [p["cpv"] for p in data["packages"] if not p["completed"]]
             assert remaining == [cp + "-1" for cp in ATOMS[i + 1:]], data
@@ -168,6 +168,7 @@ def check_guided_rescue(root, run):
     assert "Rescue verified" in out and "reinstall  app-misc/alpha-2" in out, out
     run(["/arise", "doctor", "rescue"], 0)
     assert world.read_bytes() == selections
+    check_recovery_reuse(root, run)
     # An old kernel self-test is missing. Even without a repository index
     # the user should get the check to run, never a prompt to start a repair.
     kernel = root / "var/db/pkg/sys-kernel/gentoo-sources-7.1.3"
@@ -182,6 +183,37 @@ def check_guided_rescue(root, run):
     assert plan["unresolved_checks"] == 1 and not plan["verified"] and not plan["stages"], plan
     print("Verified manual review without index creation or package changes")
     print("Verified guided diagnosis, index setup, refusal, backup, upgrade and same-version repair")
+
+
+def check_recovery_reuse(root, run):
+    # Upgrade three packages that share a directory. Pause after the first
+    # merge, then edit one of the two remaining predecessors before resuming.
+    targets = ATOMS[1:4]
+    repo = root / "var/db/repos/gentoo"
+    for atom in targets:
+        write(repo / atom / (Path(atom).name + "-2.ebuild"), EBUILD)
+    run(["/arise", "index"], 0)
+    holds = [root / ("hold-" + Path(atom).name) for atom in targets[1:]]
+    for hold in holds:
+        hold.touch()
+    run(["/bin/bash", "-c", SIGNAL, "interrupt", targets[0] + "-2",
+         "--jobs=2", "--update", "install", *targets], 130)
+    for hold in holds:
+        hold.unlink()
+    write(root / "opt/arise-test/delta.o", "locally edited")
+    out = run(["/arise", "--verbose", "--resume"], 0)
+    assert "Reused 1 of 2 recovery archives" in out and "schema 2" in out, out
+    assert "Reused app-misc/charlie-1" in out and "updated directory evidence" in out, out
+    assert "Captured app-misc/delta-1" in out and "delta.o" in out, out
+    sets = root / "var/cache/binpkgs/.arise-recovery/sets"
+    retries = [p for p in sets.glob("*/manifest.json") if json.loads(p.read_text())["schema"] == 2]
+    assert len(retries) == 1, retries
+    path = "/" + str(retries[0].parent.relative_to(root))
+    plan = json.loads(run(["/arise", "--json", "recover", "inspect-set", path], 0))
+    artifacts = {item["cpv"]: item for item in plan["artifacts"]}
+    assert artifacts["app-misc/charlie-1"]["directory_refresh"]["entries"]
+    assert "original_capture" not in artifacts["app-misc/delta-1"]
+    print("Verified directory reuse and recapture of edited payload on resume")
 
 
 if __name__ == "__main__":

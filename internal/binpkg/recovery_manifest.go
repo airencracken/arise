@@ -384,6 +384,16 @@ func ensureJSONEOF(decoder *json.Decoder) error {
 	return nil
 }
 
+// ValidatePayloadDigest checks the full evidence after a recovery set
+// supplies updated directory timestamps and sizes for a reused object.
+func (manifest *RecoveryManifest) ValidatePayloadDigest() error {
+	rootDigest, err := evidenceSHA256(manifest.Payload)
+	if err != nil || rootDigest != manifest.SourceRootSHA256 {
+		return fmt.Errorf("binpkg: recovery manifest payload evidence digest mismatch")
+	}
+	return nil
+}
+
 func validateRecoveryManifest(manifest *RecoveryManifest) error {
 	if manifest.Schema != 1 && manifest.Schema != RecoveryManifestSchema {
 		return &UnsupportedRecoverySchemaError{Schema: manifest.Schema}
@@ -407,9 +417,8 @@ func validateRecoveryManifest(manifest *RecoveryManifest) error {
 	if err != nil || vdbDigest != manifest.SourceVDBSHA256 {
 		return fmt.Errorf("binpkg: recovery manifest VDB evidence digest mismatch")
 	}
-	rootDigest, err := evidenceSHA256(manifest.Payload)
-	if err != nil || rootDigest != manifest.SourceRootSHA256 {
-		return fmt.Errorf("binpkg: recovery manifest payload evidence digest mismatch")
+	if err := manifest.ValidatePayloadDigest(); err != nil {
+		return err
 	}
 	if err := validateEvidencePaths(manifest.SourceVDB, true); err != nil {
 		return fmt.Errorf("binpkg: invalid recovery manifest VDB evidence: %w", err)

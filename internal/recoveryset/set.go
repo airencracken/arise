@@ -30,6 +30,7 @@ type Request struct {
 	Additions                []Addition
 	VDBDir                   string
 	ReuseSetID               string
+	ReportReuse              func(ReuseDecision)
 	Directory                string
 	SetID                    string
 	OperationID              string
@@ -57,6 +58,7 @@ type Manifest struct {
 }
 
 type Artifact struct {
+	Directories     *DirectoryRefresh         `json:"directory_refresh,omitempty"`
 	OriginalCapture *binpkg.CaptureProvenance `json:"original_capture,omitempty"`
 	Identity        string                    `json:"identity"`
 	CaptureOrder    int                       `json:"capture_order"`
@@ -122,8 +124,9 @@ func Publish(ctx context.Context, request Request) (string, error) {
 			return "", fmt.Errorf("recovery set: capture cancelled: %w", err)
 		}
 		var reused *Artifact
+		var decision ReuseDecision
 		path, err := capture(ctx, binpkg.CaptureRequest{
-			Reuse:        previous.link(&reused),
+			Reuse:        previous.link(&reused, &decision),
 			VDBEntryPath: pkg.VDBEntryPath,
 			RootDir:      request.RootDir,
 			PackageDir:   filepath.Join(staging, "artifacts"),
@@ -141,6 +144,20 @@ func Publish(ctx context.Context, request Request) (string, error) {
 			if err := materializeObject(request.Directory, path, artifact.SHA256); err != nil {
 				return "", err
 			}
+		}
+		if artifact.Directories != nil {
+			manifest.Schema = directorySchema
+		}
+		if previous != nil && request.ReportReuse != nil {
+			decision.CPV = artifact.CPV
+			if reused != nil {
+				st, err := os.Stat(path)
+				if err != nil {
+					return "", err
+				}
+				decision.Reused, decision.Bytes = true, st.Size()
+			}
+			request.ReportReuse(decision)
 		}
 		artifact.CaptureOrder = captureOrder
 		manifest.Artifacts = append(manifest.Artifacts, artifact)
@@ -230,6 +247,9 @@ func verifyCapturedArtifact(staging, path string, request Request, reused *Artif
 		if reused.SHA256 != artifactDigest || reused.ManifestSHA256 != manifestDigest || reused.Identity != identity || reused.Path != filepath.ToSlash(relative) {
 			return Artifact{}, fmt.Errorf("recovery set: reused artifact %s mismatch", cpv)
 		}
+		if err := reused.Directories.apply(recoveryManifest); err != nil {
+			return Artifact{}, err
+		}
 		return *reused, nil
 	}
 	return Artifact{
@@ -312,7 +332,7 @@ func recoveryObjectProvenance(request Request) binpkg.CaptureProvenance {
 
 func validateManifest(manifest Manifest, expected int) error {
 	planDigest, planErr := hex.DecodeString(manifest.PlanSHA256)
-	if manifest.Schema != Schema || manifest.State != "complete" || manifest.SetID == "" ||
+	if (manifest.Schema != Schema && manifest.Schema != directorySchema) || manifest.State != "complete" || manifest.SetID == "" ||
 		manifest.OperationID == "" || len(manifest.Artifacts) == 0 || len(manifest.Artifacts) != expected ||
 		planErr != nil || len(planDigest) != sha256.Size {
 		return fmt.Errorf("recovery set: incomplete set manifest")
@@ -336,12 +356,19 @@ func validateManifest(manifest Manifest, expected int) error {
 		return err
 	}
 	previous := ""
+	hasRefresh := false
 	orders := make(map[int]struct{}, len(manifest.Artifacts))
 	for _, artifact := range manifest.Artifacts {
 		if artifact.Identity == "" || artifact.CPV == "" || artifact.Path == "" || filepath.IsAbs(artifact.Path) ||
 			filepath.ToSlash(filepath.Clean(filepath.FromSlash(artifact.Path))) != artifact.Path ||
 			artifact.Identity <= previous {
 			return fmt.Errorf("recovery set: invalid or duplicate artifact entry")
+		}
+		if artifact.Directories != nil {
+			if manifest.Schema != directorySchema || artifact.OriginalCapture == nil || len(artifact.Directories.Entries) == 0 {
+				return fmt.Errorf("recovery set: invalid directory refresh on %s", artifact.CPV)
+			}
+			hasRefresh = true
 		}
 		if artifact.CaptureOrder < 0 || artifact.CaptureOrder >= expected {
 			return fmt.Errorf("recovery set: invalid artifact capture order")
@@ -357,6 +384,9 @@ func validateManifest(manifest Manifest, expected int) error {
 			}
 		}
 		previous = artifact.Identity
+	}
+	if manifest.Schema == directorySchema && !hasRefresh {
+		return fmt.Errorf("recovery set: schema 2 requires directory updates")
 	}
 	return nil
 }
@@ -412,6 +442,9 @@ func readVerified(path string, visit func(Artifact, *binpkg.RecoveryManifest) er
 		if capture != objectCapture(manifest, artifact) || capture.OperationKind != "recovery-object" ||
 			capture.OperationID != "" || capture.RecoverySetID != "" || capture.PlanSHA256 != "" {
 			return nil, fmt.Errorf("recovery set: artifact %s provenance mismatch", artifact.CPV)
+		}
+		if err := artifact.Directories.apply(recoveryManifest); err != nil {
+			return nil, err
 		}
 		if visit != nil {
 			if err := visit(artifact, recoveryManifest); err != nil {
