@@ -5670,8 +5670,15 @@ func (r *resolver) sortPlannedActions(actions []PkgAction) []PkgAction {
 		}
 	}
 	componentKey := make([]int, len(components))
+	var builds *buildOrder
 	for component := range components {
-		components[component] = r.orderPlanCycleByBuildDependencies(actions, components[component])
+		if len(components[component]) > 1 {
+			if builds == nil {
+				builds = &buildOrder{required: make(map[[2]int]bool)}
+				builds.out = r.plannedOrderGraphFiltered(actions, builds)
+			}
+			components[component] = builds.order(components[component])
+		}
 		componentKey[component] = components[component][0]
 	}
 	queue := make([]int, 0, len(components))
@@ -5698,66 +5705,6 @@ func (r *resolver) sortPlannedActions(actions []PkgAction) []PkgAction {
 	}
 	r.attachPlanPrerequisites(result)
 	return result
-}
-
-// orderPlanCycleByBuildDependencies breaks otherwise-unavoidable dependency
-// cycles without discarding the ordering needed to build their members.  A
-// runtime dependency commonly closes Python/Portage cycles, but BDEPEND and
-// DEPEND providers still have to be merged before a consumer can execute its
-// build phases.  Portage treats those build edges as the useful ordering hints
-// when selecting a cycle break.
-func (r *resolver) orderPlanCycleByBuildDependencies(actions []PkgAction, component []int) []int {
-	sort.Ints(component)
-	if len(component) < 2 {
-		return component
-	}
-	members := make(map[int]bool, len(component))
-	for _, member := range component {
-		members[member] = true
-	}
-	buildOut := r.plannedOrderGraphFiltered(actions, func(depType DepType) bool {
-		return depType == DepTypeBuild || depType == DepTypeDepend
-	})
-	inDegree := make(map[int]int, len(component))
-	for _, before := range component {
-		for _, after := range buildOut[before] {
-			if members[after] {
-				inDegree[after]++
-			}
-		}
-	}
-	remaining := make(map[int]bool, len(component))
-	for _, member := range component {
-		remaining[member] = true
-	}
-	ordered := make([]int, 0, len(component))
-	for len(remaining) != 0 {
-		chosen := -1
-		for _, member := range component {
-			if remaining[member] && inDegree[member] == 0 {
-				chosen = member
-				break
-			}
-		}
-		if chosen == -1 {
-			// A build-only cycle cannot be satisfied. Keep its break stable while
-			// continuing to honor every build edge outside that smaller cycle.
-			for _, member := range component {
-				if remaining[member] {
-					chosen = member
-					break
-				}
-			}
-		}
-		delete(remaining, chosen)
-		ordered = append(ordered, chosen)
-		for _, after := range buildOut[chosen] {
-			if remaining[after] {
-				inDegree[after]--
-			}
-		}
-	}
-	return ordered
 }
 
 func (r *resolver) attachPlanPrerequisites(actions []PkgAction) {
@@ -5808,7 +5755,7 @@ func (r *resolver) plannedOrderGraph(actions []PkgAction) map[int][]int {
 	return r.plannedOrderGraphFiltered(actions, nil)
 }
 
-func (r *resolver) plannedOrderGraphFiltered(actions []PkgAction, includeType func(DepType) bool) map[int][]int {
+func (r *resolver) plannedOrderGraphFiltered(actions []PkgAction, builds *buildOrder) map[int][]int {
 	index := make(map[string][]int, len(actions))
 	for i := range actions {
 		if actions[i].Atom != nil {
@@ -5836,7 +5783,7 @@ func (r *resolver) plannedOrderGraphFiltered(actions []PkgAction, includeType fu
 			continue
 		}
 		for _, edge := range edges {
-			if includeType != nil && !includeType(edge.Type) {
+			if builds != nil && edge.Type != DepTypeBuild && edge.Type != DepTypeDepend && edge.Type != DepTypeInstall {
 				continue
 			}
 			parentFlags := edge.UseFlags
@@ -5859,6 +5806,9 @@ func (r *resolver) plannedOrderGraphFiltered(actions []PkgAction, includeType fu
 			for _, dependency := range dependencies {
 				dependency = resolveUseDependencies(dependency, parentFlags)
 				for _, depIndex := range plannedDependencyIndices(actions, index, dependency, r.effectiveDomain(edge.Domain)) {
+					if builds != nil && !r.installedBuildProvider(actions[depIndex], dependency) {
+						builds.required[[2]int{depIndex, parentIndex}] = true
+					}
 					if edge.Type == DepTypePost {
 						add(parentIndex, depIndex)
 					} else {
@@ -5869,7 +5819,7 @@ func (r *resolver) plannedOrderGraphFiltered(actions []PkgAction, includeType fu
 		}
 	}
 	for dependentIndex := range actions {
-		if includeType != nil {
+		if builds != nil {
 			continue
 		}
 		providerCP := actions[dependentIndex].RebuildAfterCP
