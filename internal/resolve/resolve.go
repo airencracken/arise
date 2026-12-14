@@ -4466,7 +4466,9 @@ func (r *resolver) processCompleteGraph() {
 		// no provider action for the loop below to inspect, but the installed
 		// consumer metadata still records the old := binding explicitly as
 		// slot/subslot=.  Portage reports these as rR actions on the next plan.
-		// Reconcile those stale bindings on every complete-graph pass.
+		// Repair stale runtime bindings across the graph. Historical build
+		// tools only trigger repairs for requested consumers. Provider changes
+		// in this transaction still check all reverse bindings below.
 		for _, binding := range r.staleInstalledSlotOperatorDependents() {
 			dependent, installed := binding.node, binding.installed
 			if _, scheduled := r.scheduledReplacement(dependent, installed, DomainROOT); scheduled {
@@ -4635,20 +4637,37 @@ func (r *resolver) staleInstalledSlotOperatorDependents() []installedSlotOperato
 	return result
 }
 
+func (r *resolver) requestedInstalledConsumer(node *PkgNode, installed *VersionInfo) bool {
+	for _, target := range r.targetAtoms {
+		if target.CP() == node.Atom.CP() && matchingInstalledVersion(node, target) == installed {
+			return true
+		}
+	}
+	return false
+}
+
 func (r *resolver) installedVersionHasStaleBinding(dependent *PkgNode, installed *VersionInfo) bool {
+	// Only concrete slot/subslot= atoms can be stale. Avoid parsing the
+	// dependency tree for every unrelated installed package.
+	if installed.DependencyMetadataKnown && !installedDependenciesContain(installed, "=") {
+		return false
+	}
 	edges, err := r.dependenciesForInstalledVersion(dependent, installed)
 	if err != nil {
 		return false
 	}
 	flags := installedFlags(installed)
 	for _, edge := range edges {
+		if edge.Block {
+			continue
+		}
 		if edge.UseCond != "" && !conditionsEnabled(flags, edge.UseCond) {
 			continue
 		}
 		atoms := []*atom.Atom{edge.DepAtom}
 		for _, group := range edgeAnyOfGroups(edge) {
 			for _, member := range group {
-				if member.UseCond == "" || conditionsEnabled(flags, member.UseCond) {
+				if !member.Block && (member.UseCond == "" || conditionsEnabled(flags, member.UseCond)) {
 					atoms = append(atoms, member.Atom)
 				}
 			}
@@ -4665,7 +4684,8 @@ func (r *resolver) installedVersionHasStaleBinding(dependent *PkgNode, installed
 				if version == nil || !version.Installed || dep.Slot != "" && version.Slot != dep.Slot {
 					continue
 				}
-				if atom.EffectiveSubslot(version.Slot, version.Subslot) != dep.Subslot {
+				if atom.EffectiveSubslot(version.Slot, version.Subslot) != dep.Subslot &&
+					(edge.Type == DepTypeRuntime || edge.Type == DepTypePost || r.requestedInstalledConsumer(dependent, installed)) {
 					return true
 				}
 				break
@@ -4699,7 +4719,7 @@ func (r *resolver) installedSlotOperatorDependents(providerCP, providerSlot stri
 			// A recorded binding must spell the provider CP literally. Skip
 			// unrelated fields before constructing any edges, but keep synthetic
 			// graphs that supply only prebuilt edges.
-			if installed.DependencyMetadataKnown && !mentionsProvider(installed, providerCP) {
+			if installed.DependencyMetadataKnown && !installedDependenciesContain(installed, providerCP) {
 				continue
 			}
 			edges, err := r.dependenciesForInstalledVersion(dependent, installed)
@@ -4739,13 +4759,13 @@ func (r *resolver) installedSlotOperatorDependents(providerCP, providerSlot stri
 	return result
 }
 
-func mentionsProvider(vi *VersionInfo, cp string) bool {
+func installedDependenciesContain(vi *VersionInfo, text string) bool {
 	fields := [...]string{vi.InstalledDepend, vi.InstalledRdepend, vi.InstalledBdepend, vi.InstalledIdepend, vi.InstalledPdepend}
 	if fields == [5]string{} {
 		fields = [...]string{vi.Depend, vi.Rdepend, vi.Bdepend, vi.Idepend, vi.Pdepend}
 	}
 	for _, raw := range fields {
-		if strings.Contains(raw, cp) {
+		if strings.Contains(raw, text) {
 			return true
 		}
 	}
