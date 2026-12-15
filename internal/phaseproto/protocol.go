@@ -884,7 +884,7 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 	for _, name := range names {
 		value := request.Env[name]
 		switch name {
-		case "GZIP", "BZIP", "BZIP2", "CDPATH", "GREP_OPTIONS", "GREP_COLOR", "GLOBIGNORE":
+		case "IUSE_EFFECTIVE", "IUSE_REFERENCEABLE", "GZIP", "BZIP", "BZIP2", "CDPATH", "GREP_OPTIONS", "GREP_COLOR", "GLOBIGNORE":
 			continue
 		}
 		if !safeToken.MatchString(name) || strings.HasPrefix(name, "___ARISE_") || packageEnvironmentReserved[name] {

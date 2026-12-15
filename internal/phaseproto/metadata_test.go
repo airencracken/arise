@@ -185,20 +185,29 @@ func TestPMSMetadataInheritance(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
+			dependencies := func(name string) string {
+				body := "REQUIRED_USE=" + name + "\n"
+				for _, key := range []string{"BDEPEND", "DEPEND", "PDEPEND", "RDEPEND", "IDEPEND"} {
+					if key != "IDEPEND" || level != "7" {
+						body += key + "=cat/" + name + "\n"
+					}
+				}
+				return body
+			}
 			write("_inner-1.eclass", `[[ $ECLASS == _inner-1 ]] || die inner
 IUSE=inner
 RESTRICT=mirror
 PROPERTIES=live
-`)
+`+dependencies("inner"))
 			write("outer.eclass", `inherit _inner-1
 [[ $ECLASS == outer ]] || die outer
 IUSE=outer
 RESTRICT=strip
 PROPERTIES=test_network
-`)
+`+dependencies("outer"))
 			const name = "pkg-1.ebuild"
 			header := "EAPI=" + level + "\nSLOT=0\n"
-			write(name, header+"inherit outer\nIUSE=local\nRESTRICT=fetch\nPROPERTIES=interactive\n")
+			write(name, header+dependencies("local")+"inherit outer\nIUSE=local\nRESTRICT=fetch\nPROPERTIES=interactive\n")
 			req := Request{Protocol: Version, ID: "inherit", Command: "evaluate_metadata", EAPI: level, Ebuild: filepath.Join(dir, name), EclassDirs: []string{dir}}
 			run := func() ([]Event, error) {
 				return runWorkerCommand(exec.CommandContext(t.Context(), "bash", "--noprofile", "--norc", "-c", bashWorker), req)
@@ -218,6 +227,18 @@ PROPERTIES=test_network
 			}
 			if m.IUSE != "local inner outer" || m.INHERITED != "_inner-1 outer" || m.RESTRICT != restrict || m.PROPERTIES != props {
 				t.Fatalf("unexpected accumulation: %+v", m)
+			}
+			if m.DEFINED_PHASES != "-" || m.REQUIRED_USE != "local inner outer" {
+				t.Fatalf("empty phases %q, REQUIRED_USE %q", m.DEFINED_PHASES, m.REQUIRED_USE)
+			}
+			for key, got := range map[string]string{"DEPEND": m.DEPEND, "RDEPEND": m.RDEPEND, "BDEPEND": m.BDEPEND, "PDEPEND": m.PDEPEND, "IDEPEND": m.IDEPEND} {
+				want := "cat/local cat/inner cat/outer"
+				if level == "7" && key == "IDEPEND" {
+					want = ""
+				}
+				if got != want {
+					t.Errorf("%s = %q, want %q", key, got, want)
+				}
 			}
 			write("default.eclass", "IUSE=bad\n")
 			write("9bad.eclass", "IUSE=bad\n")

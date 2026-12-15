@@ -104,6 +104,17 @@ func (cfg *Config) expandUse() {
 // The resolver supplies the final USE selection. Project it back into the
 // profile variables rather than leaking global settings into a single build.
 func (cfg *Config) ProjectPackageUse(env map[string]string) {
+	// Keep the list of groups paired with its projected values. A caller
+	// using an already resolved configuration need not have profile files.
+	if len(cfg.UseExpand) > 0 {
+		env["USE_EXPAND"] = strings.Join(cfg.UseExpand, " ")
+	}
+	if len(cfg.UseExpandImplicit) > 0 {
+		env["USE_EXPAND_IMPLICIT"] = strings.Join(cfg.UseExpandImplicit, " ")
+	}
+	if groups, ok := cfg.MakeConf["USE_EXPAND_UNPREFIXED"]; ok {
+		env["USE_EXPAND_UNPREFIXED"] = groups
+	}
 	materializeUseExpandEnvironment(env, cfg.UseExpand)
 	for _, group := range strings.Fields(cfg.MakeConf["USE_EXPAND_UNPREFIXED"]) {
 		if group == "ARCH" {
@@ -124,7 +135,7 @@ func (cfg *Config) ProjectPackageUse(env map[string]string) {
 	for _, key := range strings.Fields(cfg.MakeConf["ENV_UNSET"]) {
 		delete(env, key)
 	}
-	for _, key := range []string{"GZIP", "BZIP", "BZIP2", "CDPATH", "GREP_OPTIONS", "GREP_COLOR", "GLOBIGNORE"} {
+	for _, key := range []string{"IUSE_EFFECTIVE", "IUSE_REFERENCEABLE", "GZIP", "BZIP", "BZIP2", "CDPATH", "GREP_OPTIONS", "GREP_COLOR", "GLOBIGNORE"} {
 		delete(env, key)
 	}
 }
@@ -137,11 +148,11 @@ func (stack profileStack) environment(values map[string]string) map[string]strin
 	for _, layer := range stack.Layers {
 		for _, assignment := range layer.defaults {
 			key := assignment.key
-			if isPackageExecutionEnvironmentVariable(key) || strings.HasPrefix(key, "USE_EXPAND_VALUES_") {
+			if isPackageExecutionEnvironmentVariable(key) {
 				continue
 			}
 			switch key {
-			case "ENV_UNSET", "IUSE_EFFECTIVE", "IUSE_REFERENCEABLE", "PROFILE_ONLY_VARIABLES":
+			case "IUSE_EFFECTIVE", "IUSE_REFERENCEABLE":
 				continue
 			case "IFS", "SHELLOPTS", "BASHOPTS", "BASH_ENV", "ENV", "GCONV_PATH", "LC_ALL", "POSIXLY_CORRECT":
 				continue

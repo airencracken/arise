@@ -617,7 +617,7 @@ func materializeUseExpandEnvironment(environment map[string]string, groups []str
 		prefix := strings.ToLower(group) + "_"
 		var values []string
 		for _, flag := range use {
-			if strings.HasPrefix(flag, "-") || !strings.HasPrefix(strings.ToLower(flag), prefix) {
+			if !strings.HasPrefix(flag, prefix) {
 				continue
 			}
 			if value := flag[len(prefix):]; value != "" {

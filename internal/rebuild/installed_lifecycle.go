@@ -141,12 +141,14 @@ func prepareInstalledLifecycle(vdbPath string, cfg *RebuildConfig) (*InstalledLi
 	request.BestVersion = preflightBestVersions(cfg.queryVDBs(eb.EAPI))
 	definedPhases := strings.Fields(readInstalledValue(vdbPath, "DEFINED_PHASES"))
 	phases := make(map[string]bool, len(definedPhases))
-	for _, phase := range definedPhases {
-		phases[phase] = true
+	for _, name := range definedPhases {
+		if phase := ebuild.PhaseFunction(name); phase != "" {
+			phases[phase] = true
+		}
 	}
 	// Old or synthetic VDB records may predate DEFINED_PHASES. Direct
 	// definitions in the stored ebuild remain a safe compatibility fallback.
-	if len(phases) == 0 {
+	if len(definedPhases) == 0 {
 		for phase := range eb.RawPhases {
 			phases[phase] = true
 		}

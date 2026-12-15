@@ -612,7 +612,8 @@ ___arise_source_eclass() {
 	return "$___arise_source_status"
 }
 inherit() {
-  local ___arise_name ___arise_directory ___arise_path ___arise_old_eclass=${ECLASS-}
+	# Bash dynamic scope restores the outer eclass, including its absence.
+	local ___arise_name ___arise_directory ___arise_path ECLASS
   for ___arise_name in "$@"; do
     [[ $___arise_name != default && $___arise_name =~ ^[A-Za-z_][A-Za-z0-9_.-]*$ ]] || die "unsafe eclass name $___arise_name"
     [[ ${___ARISE_INHERITED[$___arise_name]-} ]] && continue
@@ -627,7 +628,7 @@ inherit() {
     ___arise_source_eclass "$___arise_path" || die "could not source eclass $___arise_name"
     unset '___ARISE_INHERITING[$___arise_name]'
     ___ARISE_INHERITED[$___arise_name]=1
-    ECLASS=$___arise_old_eclass
+    INHERITED+="${INHERITED:+ }${___arise_name}"
   done
 }
 EXPORT_FUNCTIONS() {
@@ -1358,11 +1359,16 @@ ___arise_write_declaration() {
 	printf 'declare -%s %s\n' "${___ARISE_DECLARATION_FLAGS:--}" "${1#declare -* }"
 }
 ___arise_refresh_defined_phases() {
-  DEFINED_PHASES=
+	# Keep full function names for the protocol and saved hook headers.
+	# PMS 7.4 exposes short names or a single dash to the ebuild.
+	___ARISE_DEFINED_FUNCTIONS=
+	DEFINED_PHASES=
   for ___ARISE_METADATA_PHASE in pkg_pretend pkg_setup src_unpack src_prepare src_configure src_compile src_test src_install pkg_preinst pkg_postinst pkg_prerm pkg_postrm pkg_config pkg_info pkg_nofetch; do
-    declare -F "$___ARISE_METADATA_PHASE" >/dev/null && DEFINED_PHASES+="${DEFINED_PHASES:+ }${___ARISE_METADATA_PHASE}"
-  done
-  return 0
+		declare -F "$___ARISE_METADATA_PHASE" >/dev/null || continue
+		___ARISE_DEFINED_FUNCTIONS+="${___ARISE_DEFINED_FUNCTIONS:+ }${___ARISE_METADATA_PHASE}"
+		DEFINED_PHASES+="${DEFINED_PHASES:+ }${___ARISE_METADATA_PHASE#*_}"
+	done
+	[[ $DEFINED_PHASES ]] || DEFINED_PHASES=-
 }
 ___arise_write_phase_environment() {
 	local ___ARISE_SAVE_NAME ___ARISE_SAVE_DECLARATION
@@ -1370,7 +1376,7 @@ ___arise_write_phase_environment() {
 	___arise_refresh_defined_phases
 	printf '# ARISE_PHASE_STATE_V3\n' || return
 	printf '# ARISE_LIFECYCLE_PHASES' || return
-	for ___ARISE_SAVE_NAME in $DEFINED_PHASES; do
+	for ___ARISE_SAVE_NAME in $___ARISE_DEFINED_FUNCTIONS; do
 		[[ $___ARISE_SAVE_NAME != pkg_* ]] || printf ' %s' "$___ARISE_SAVE_NAME" || return
 	done
 	printf '\n' || return
@@ -1513,6 +1519,8 @@ if builtin shopt -q extglob; then
 else
 	readonly ___ARISE_SNAPSHOT_EXTGLOB=-u
 fi
+unset -v ECLASS INHERITED DEFINED_PHASES
+INHERITED=
 export -n ___ARISE_IMPLICIT_IUSE
 readonly ___ARISE_SAVED_CATEGORY=${CATEGORY-} ___ARISE_SAVED_P=${P-} ___ARISE_SAVED_PF=${PF-} ___ARISE_SAVED_PN=${PN-}
 readonly ___ARISE_SAVED_PV=${PV-} ___ARISE_SAVED_PR=${PR-} ___ARISE_SAVED_PVR=${PVR-} ___ARISE_SAVED_SLOT=${SLOT-}
@@ -1566,6 +1574,33 @@ ___arise_restore_sandbox_environment() {
   done
 	return 0
 }
+# PMS 5.3.2 and 11.1. EAPI 9 keeps profile control variables in the
+# ebuild shell. Only value lists for implicit groups are special.
+___arise_check_group_name() {
+	[[ $1 =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]] && return 0
+	printf 'invalid USE_EXPAND group %q\n' "$1" >&2
+	return 125
+}
+___arise_profile_visibility() {
+	[[ $___ARISE_EAPI == 9 ]] || return 0
+	local ___ARISE_GROUP ___ARISE_LIST
+	local -a ___ARISE_GROUPS
+	export -n ARCH CONFIG_PROTECT CONFIG_PROTECT_MASK USE_EXPAND USE_EXPAND_UNPREFIXED USE_EXPAND_HIDDEN USE_EXPAND_IMPLICIT IUSE_IMPLICIT ENV_UNSET || return 125
+	___ARISE_LIST="${USE_EXPAND-} ${USE_EXPAND_UNPREFIXED-}"
+	IFS=$' \t\n' read -r -a ___ARISE_GROUPS <<< "${___ARISE_LIST//$'\n'/ }"
+	for ___ARISE_GROUP in "${___ARISE_GROUPS[@]}"; do
+		___arise_check_group_name "$___ARISE_GROUP" || return 125
+		case $___ARISE_GROUP in SYSROOT|ESYSROOT|BROOT|HOME|TMPDIR) continue ;; esac
+		export -n "${___ARISE_GROUP?}" || return 125
+	done
+	___ARISE_LIST=${USE_EXPAND_IMPLICIT-}
+	IFS=$' \t\n' read -r -a ___ARISE_GROUPS <<< "${___ARISE_LIST//$'\n'/ }"
+	for ___ARISE_GROUP in "${___ARISE_GROUPS[@]}"; do
+		___arise_check_group_name "$___ARISE_GROUP" || return 125
+		export -n "USE_EXPAND_VALUES_${___ARISE_GROUP}" || return 125
+	done
+	return 0
+}
 ___arise_restore_managed_environment() {
 	local ___ARISE_RUNTIME_NAME
 	[[ -z $___ARISE_SAVED_CATEGORY ]] || CATEGORY=$___ARISE_SAVED_CATEGORY
@@ -1600,6 +1635,13 @@ ___arise_restore_managed_environment() {
     export CATEGORY P PF PN PV PR PVR SLOT EPREFIX ROOT EROOT WORKDIR S D ED T FILESDIR DISTDIR USE
   fi
   export SYSROOT ESYSROOT BROOT
+	# A saved environment can carry old export attributes and internal
+	# IUSE variables from a different package manager (PMS 11.1.1).
+	unset -v IUSE_EFFECTIVE IUSE_REFERENCEABLE ECLASS || return 125
+	if [[ $___ARISE_EAPI == 9 ]]; then
+		export -n INHERITED DEFINED_PHASES A || return 125
+	fi
+	___arise_profile_visibility
 }
 # PMS 6, table 6.1. Keep the compatibility level local to this shell.
 case $___ARISE_EAPI in
@@ -1619,7 +1661,8 @@ else
 	fi
 fi
 if [[ $___ARISE_EAPI == 9 ]]; then
-  export -n CATEGORY P PF PN PV PR PVR A FILESDIR DISTDIR WORKDIR S ROOT EROOT T EPREFIX D ED USE EBUILD_PHASE EBUILD_PHASE_FUNC MERGE_TYPE REPLACING_VERSIONS REPLACED_BY_VERSION ECLASS INHERITED DEFINED_PHASES ARCH CONFIG_PROTECT CONFIG_PROTECT_MASK USE_EXPAND USE_EXPAND_UNPREFIXED USE_EXPAND_HIDDEN USE_EXPAND_IMPLICIT IUSE_IMPLICIT 2>/dev/null || :
+  export -n CATEGORY P PF PN PV PR PVR A FILESDIR DISTDIR WORKDIR S ROOT EROOT T EPREFIX D ED USE EBUILD_PHASE EBUILD_PHASE_FUNC MERGE_TYPE REPLACING_VERSIONS REPLACED_BY_VERSION ECLASS INHERITED DEFINED_PHASES 2>/dev/null || :
+	___arise_profile_visibility >>"$___ARISE_LOG_FILE" 2>&1 || ___ARISE_STATUS=$?
 fi
 if [[ $___ARISE_EAPI != 9 ]]; then unset -f ver_replacing; fi
 if [[ $___ARISE_COMMAND == evaluate_metadata ]]; then
@@ -1700,15 +1743,12 @@ if (( ___ARISE_STATUS == 0 )) && [[ ${EAPI-} != "$___ARISE_EAPI" ]]; then
   ___ARISE_STATUS=126
 fi
 ___arise_emit_metadata() {
-  # Portage persists these two values as derived metadata.  Ebuilds normally do
-  # not assign either variable themselves, so derive them after the complete
-  # eclass/ebuild source pass rather than overwriting useful cache metadata with
-  # an empty string.
-  INHERITED=
-  if (( ${#___ARISE_INHERITED[@]} )); then
-    INHERITED=$(printf '%s\n' "${!___ARISE_INHERITED[@]}" | LC_ALL=C sort | tr '\n' ' ')
-    INHERITED=${INHERITED% }
-  fi
+	# A foreign snapshot may have INHERITED but no private worker array.
+	# Preserve that list. Only older Arise snapshots need reconstruction.
+	if [[ ! ${INHERITED-} ]] && (( ${#___ARISE_INHERITED[@]} )); then
+		local IFS=' '
+		INHERITED=${!___ARISE_INHERITED[*]}
+	fi
   ___arise_refresh_defined_phases
   ___ARISE_METADATA_KEYS=( DEPEND RDEPEND BDEPEND IDEPEND PDEPEND IUSE REQUIRED_USE LICENSE PROPERTIES RESTRICT DEFINED_PHASES INHERITED KEYWORDS DESCRIPTION HOMEPAGE SRC_URI )
   if [[ $___ARISE_COMMAND == evaluate_metadata ]]; then
@@ -1716,6 +1756,7 @@ ___arise_emit_metadata() {
   fi
   for ___ARISE_METADATA_NAME in "${___ARISE_METADATA_KEYS[@]}"; do
     ___ARISE_METADATA_VALUE=${!___ARISE_METADATA_NAME-}
+    [[ $___ARISE_METADATA_NAME != DEFINED_PHASES ]] || ___ARISE_METADATA_VALUE=$___ARISE_DEFINED_FUNCTIONS
     ___arise_escape_json "$___ARISE_METADATA_VALUE" || exit 1
     ___arise_emit '"kind":"metadata","class":"'"$___ARISE_METADATA_NAME"'","message":"'"$___ARISE_ESCAPED"'"'
   done

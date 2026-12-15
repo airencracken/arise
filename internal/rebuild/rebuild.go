@@ -2168,6 +2168,9 @@ func protocolVDBMetadata(eb *ebuild.Ebuild, ebuildFile, category, pf, selectedIU
 	for _, event := range events {
 		if event.Kind == "metadata" {
 			metadata[event.Class] = event.Message
+			if event.Class == "DEFINED_PHASES" {
+				metadata[event.Class] = phaseproto.DefinedPhases(event.Message)
+			}
 		}
 	}
 	if strings.TrimSpace(selectedIUSE) != "" {

@@ -36,6 +36,11 @@ src_install() {
 	in_iuse unrelated && die "unrelated in domain"
 	[[ " $USE " == *" unrelated "* ]] && die "unrelated flag leaked"
 	[[ $CPU == a ]] || die "bad CPU: $CPU"
+	if [[ $EAPI == 9 ]]; then
+		[[ ${CPU@a} != *x* ]] || die "CPU escaped into child environment"
+	else
+		[[ ${CPU@a} == *x* ]] || die "CPU unexported"
+	fi
 	use prefix || die "lost prefix"
 	:
 }
@@ -44,6 +49,12 @@ pkg_prerm() {
 	in_iuse unrelated && die "unrelated in domain"
 	[[ " $USE " == *" unrelated "* ]] && die "new USE leaked into removal"
 	use cpu_a || die "lost installed USE"
+	[[ $CPU == a ]] || die "lost installed group"
+	if [[ $EAPI == 9 ]]; then
+		[[ ${CPU@a} != *x* ]] || die "removal exported CPU"
+	else
+		[[ ${CPU@a} == *x* ]] || die "removal failed to export CPU"
+	fi
 	[[ $OLD_SETTING == previous ]] || die "lost ebuild variable"
 	bash -c '[[ $OLD_SETTING == previous ]]' || die "lost export attribute"
 	in_iuse cpu_b || die "lost installed implicit flag"
@@ -58,7 +69,7 @@ pkg_prerm() {
 				t.Fatal(err)
 			}
 			db := filepath.Join(cfg.VdbDir, "app-misc/probe-1")
-			for file, want := range map[string]string{"IUSE_EFFECTIVE": "amd64 arm64 cpu_a cpu_b declared off prefix", "IUSE": "+declared -off", "USE": "amd64 cpu_a declared prefix"} {
+			for file, want := range map[string]string{"DEFINED_PHASES": "install prerm", "IUSE_EFFECTIVE": "amd64 arm64 cpu_a cpu_b declared off prefix", "IUSE": "+declared -off", "USE": "amd64 cpu_a declared prefix"} {
 				got, err := os.ReadFile(filepath.Join(db, file))
 				if err != nil || strings.TrimSpace(string(got)) != want {
 					t.Errorf("%s=%q %v, want %q", file, got, err, want)

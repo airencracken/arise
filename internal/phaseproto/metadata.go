@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -51,22 +52,36 @@ func EvaluateMetadata(ctx context.Context, source *metadata.PackageMetadata, rep
 	return evaluatedMetadata(source, events)
 }
 
+// DefinedPhases converts the worker's function names to PMS 7.4 metadata.
+// Keep the same spelling for cached metadata, installed packages and GPKG.
+func DefinedPhases(functions string) string {
+	phases := strings.Fields(functions)
+	if len(phases) == 0 {
+		return "-"
+	}
+	for i, phase := range phases {
+		phases[i] = strings.TrimPrefix(strings.TrimPrefix(phase, "src_"), "pkg_")
+	}
+	return strings.Join(phases, " ")
+}
+
 func evaluatedMetadata(source *metadata.PackageMetadata, events []Event) (*metadata.PackageMetadata, error) {
 	var cache strings.Builder
 	for _, event := range events {
 		if event.Kind != "metadata" {
 			continue
 		}
-		fields := strings.Fields(event.Message)
+		var value string
 		if event.Class == "DEFINED_PHASES" {
-			for i, phase := range fields {
-				fields[i] = strings.TrimPrefix(strings.TrimPrefix(phase, "src_"), "pkg_")
+			value = DefinedPhases(event.Message)
+		} else {
+			fields := strings.Fields(event.Message)
+			if event.Class == "INHERITED" {
+				slices.Sort(fields)
 			}
-			if len(fields) == 0 {
-				fields = []string{"-"}
-			}
+			value = strings.Join(fields, " ")
 		}
-		fmt.Fprintf(&cache, "%s=%s\n", event.Class, strings.Join(fields, " "))
+		fmt.Fprintf(&cache, "%s=%s\n", event.Class, value)
 	}
 	result, err := metadata.ParseCacheEntry(source.CPV(), []byte(cache.String()))
 	if err != nil {

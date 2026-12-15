@@ -37,6 +37,21 @@ var knownPhases = map[string]bool{
 	"pkg_nofetch": true,
 }
 
+// PhaseFunction accepts PMS DEFINED_PHASES names and full function
+// names recorded by older Arise installations.
+func PhaseFunction(name string) string {
+	if knownPhases[name] {
+		return name
+	}
+	if knownPhases["pkg_"+name] {
+		return "pkg_" + name
+	}
+	if knownPhases["src_"+name] {
+		return "src_" + name
+	}
+	return ""
+}
+
 func ParseEbuild(path string) (*Ebuild, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
