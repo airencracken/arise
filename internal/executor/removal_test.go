@@ -21,6 +21,11 @@ import (
 
 func blockerRemovalFixture(t *testing.T, blocker string) (*resolve.ResolveResult, Config, string) {
 	t.Helper()
+	return blockerPhaseFixture(t, blocker, "RDEPEND", "8", false)
+}
+
+func blockerPhaseFixture(t *testing.T, blocker, field, eapi string, otherSlot bool) (*resolve.ResolveResult, Config, string) {
+	t.Helper()
 	base := t.TempDir()
 	root, repo := filepath.Join(base, "root"), filepath.Join(base, "repo")
 	cfg := Config{ResumePath: filepath.Join(base, "resume"), Rebuild: rebuild.RebuildConfig{
@@ -69,8 +74,24 @@ func blockerRemovalFixture(t *testing.T, blocker string) (*resolve.ResolveResult
 	old := graph.AddVersionFromRepository("perl-core/Test-Harness", "3.500.0", "0", "0", true, nil, "amd64", "test")
 	old.InstalledEAPI, old.DependencyMetadataKnown = "8", true
 	parent := graph.AddVersionFromRepository("virtual/perl-Test-Harness", "3.520.0", "0", "0", false, nil, "amd64", "test")
-	parent.Available, parent.DependencyMetadataKnown, parent.EAPI = true, true, "8"
-	parent.Rdepend = blocker + "<perl-core/Test-Harness-3.520.0"
+	parent.Available, parent.DependencyMetadataKnown, parent.EAPI = true, true, eapi
+	fields := map[string]*string{"DEPEND": &parent.Depend, "BDEPEND": &parent.Bdepend, "IDEPEND": &parent.Idepend, "RDEPEND": &parent.Rdepend}
+	*fields[field] = blocker + "<perl-core/Test-Harness-3.520.0"
+	if otherSlot {
+		// Both phase queries must observe the surviving slot after removal.
+		*fields[field] += ":0"
+		extra := graph.AddVersionFromRepository("perl-core/Test-Harness", "2", "1", "1", true, nil, "amd64", "test")
+		extra.InstalledEAPI, extra.InstalledDepsKnown = "8", true
+		other := filepath.Join(filepath.Dir(oldPath), "Test-Harness-2")
+		if err := os.MkdirAll(other, 0755); err != nil {
+			t.Fatal(err)
+		}
+		for name, data := range map[string]string{"SLOT": "1", "EAPI": "8", "CONTENTS": "", "repository": "test"} {
+			if err := os.WriteFile(filepath.Join(other, name), []byte(data), 0644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
 	plan, err := resolve.Resolve(graph, []string{"virtual/perl-Test-Harness"}, resolve.DefaultResolveConfig())
 	if err != nil || plan == nil || !plan.Verified || len(plan.Install) != 1 || len(plan.Uninstall) != 1 {
 		t.Fatalf("mixed plan: %#v, %v", plan, err)
@@ -338,5 +359,114 @@ func TestSharedBlockerRemovedOnceBeforeConcurrentRequesters(t *testing.T) {
 	}
 	if removals != 1 {
 		t.Fatalf("removal count = %d", removals)
+	}
+}
+
+func TestPMSBlockPhases(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			fields := []string{"DEPEND", "BDEPEND", "RDEPEND"}
+			if eapi != "7" {
+				fields = append(fields, "IDEPEND")
+			}
+			for _, field := range fields {
+				plan, cfg, old := blockerPhaseFixture(t, "!!", field, eapi, true)
+				a := &plan.Install[0]
+				a.MergeType, a.BinaryPath = "source", ""
+				dir := filepath.Join(a.RepositoryPath, "virtual/perl-Test-Harness")
+				if err := os.MkdirAll(dir, 0755); err != nil {
+					t.Fatal(err)
+				}
+				probe := "absent"
+				if field == "RDEPEND" || field == "IDEPEND" {
+					probe = "present"
+				}
+				recipe := `EAPI=` + eapi + `
+SLOT=0
+` + field + `="!!<perl-core/Test-Harness-3.520.0:0"
+check_old() {
+	local state=absent
+	[[ ! -d "${ROOT}/var/db/pkg/perl-core/Test-Harness-3.500.0" ]] || state=present
+	[[ $state == "$1" ]] || die "VDB $state, expected $1"
+	state=absent
+	has_version '=perl-core/Test-Harness-3.500.0' && state=present
+	[[ $state == "$1" ]] || die "has_version $state, expected $1"
+	local expected=2
+	[[ $1 == absent ]] || expected=3.500.0
+	[[ $(best_version perl-core/Test-Harness) == perl-core/Test-Harness-$expected ]] || die "stale best_version"
+}
+pkg_setup() { check_old ` + probe + `; }
+src_unpack() { mkdir -p "${S}"; }
+src_install() { check_old ` + probe + `; dodir /usr/share/harness; }
+pkg_preinst() { check_old absent; }
+`
+				if err := os.WriteFile(filepath.Join(dir, "perl-Test-Harness-3.520.0.ebuild"), []byte(recipe), 0644); err != nil {
+					t.Fatal(err)
+				}
+				cfg.Jobs = 2
+				if err := Execute(t.Context(), plan, cfg); err != nil {
+					t.Errorf("%s: %v", field, err)
+					continue
+				}
+				if _, err := os.Stat(old); !os.IsNotExist(err) {
+					t.Errorf("%s: retained blocker: %v", field, err)
+				}
+				if hooks, err := os.ReadFile(filepath.Join(cfg.Rebuild.RootDir, "hooks")); err != nil || string(hooks) != "prerm\npostrm\n" {
+					t.Errorf("%s hooks %q: %v", field, hooks, err)
+				}
+			}
+		})
+	}
+}
+
+func TestPreBuildBlockerFailure(t *testing.T) {
+	for _, failure := range []string{"bad-id", "preflight", "recovery", "build"} {
+		t.Run(failure, func(t *testing.T) {
+			plan, cfg, old := blockerPhaseFixture(t, "!!", "DEPEND", "9", false)
+			a := &plan.Install[0]
+			a.MergeType, a.BinaryPath = "source", ""
+			if len(a.BeforeBuildRemovals) != 1 {
+				t.Fatal("missing pre-build removal")
+			}
+			dir := filepath.Join(a.RepositoryPath, "virtual/perl-Test-Harness")
+			if err := os.MkdirAll(dir, 0755); err != nil {
+				t.Fatal(err)
+			}
+			recipe := "EAPI=9\nSLOT=0\nDEPEND=\"!!<perl-core/Test-Harness-3.520.0\"\npkg_setup() { die 'intentional failure'; }\n"
+			if err := os.WriteFile(filepath.Join(dir, "perl-Test-Harness-3.520.0.ebuild"), []byte(recipe), 0644); err != nil {
+				t.Fatal(err)
+			}
+			cause := errors.New("injected fault")
+			switch failure {
+			case "bad-id":
+				a.BeforeBuildRemovals[0] += "x"
+			case "preflight":
+				cfg.Preflight = func(resolve.PkgAction, *rebuild.RebuildConfig) error { return cause }
+			case "recovery":
+				cfg.PrepareMutation = func(context.Context) error { return cause }
+			}
+			err := Execute(t.Context(), plan, cfg)
+			if err == nil {
+				t.Fatal("expected failure")
+			}
+			_, stat := os.Stat(old)
+			switch failure {
+			case "bad-id":
+				if !strings.Contains(err.Error(), "invalid pre-build") || stat != nil {
+					t.Errorf("bad removal accepted: %v, %v", err, stat)
+				}
+			case "build":
+				if !strings.Contains(err.Error(), "intentional failure") || !os.IsNotExist(stat) {
+					t.Errorf("wrong boundary: %v, %v", err, stat)
+				}
+				if pending, err := resolve.LoadResume(cfg.ResumePath); err != nil || len(pending) != 1 {
+					t.Errorf("missing pending requester: %v, %v", pending, err)
+				}
+			default:
+				if !errors.Is(err, cause) || stat != nil {
+					t.Errorf("pre-mutation failure: %v, %v", err, stat)
+				}
+			}
+		})
 	}
 }

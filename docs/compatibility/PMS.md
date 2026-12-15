@@ -37,6 +37,7 @@ rollback and switching back to Portage need separate testing.
 | 7.3.4, REQUIRED_USE | Reject undeclared flags and skip masked versions | Same | Same |
 | 8.2, groups | Nested alternatives, conditional LICENSE and REQUIRED_USE choices | Same | Same |
 | 8.3.1–2, operators and blockers | Version ranges, weak self-blocks and blocked alternatives | Same | Same |
+| 8.1 and 8.3.2, strong blockers | Build and merge timing, replacement prerequisites | Also IDEPEND | Same as 8 |
 | 8.3.3, slot operators | Source restrictions and active bindings | Also IDEPEND | Also IDEPEND |
 | 8.3.4, USE dependencies | Shared matcher | Shared matcher | Shared matcher |
 | 8 and 11, Prefix dependency roots | SYSROOT plus EPREFIX | Three SYSROOT cases | Three SYSROOT cases |
@@ -95,7 +96,7 @@ on a bootstrapped Gentoo Prefix is still open.
 | 2–3 | [EAPI checks](../../internal/phaseproto/protocol_test.go) and [names and versions](../../internal/atom/) | Unsupported dependencies, invalid names, ordering boundaries and version equality |
 | 4–5 | [Repository configuration](../../internal/portage/) and [profiles](../../internal/profile/) | Repository precedence, profile migrations and package visibility |
 | 6–7 and 14 | [Ebuilds](../../internal/ebuild/) and [cache reader](../../internal/metadata/) | Variable defaults, live repository changes during indexing and wider uncached evaluation |
-| 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | Undeclared conditional flags, strong blocker ordering, cross-root dependency graphs and binary upgrades |
+| 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | Undeclared conditional flags, simultaneous removals and replacements, cross-root execution and binary upgrades |
 | 9–12 | [Worker](../../internal/phaseproto/) | Phase order and defaults, hooks, inherited functions, environment and command failures |
 | 13 | [Merge tests](../../internal/merge/) | SELinux labels, ownership on shared directories and multi-slot replacement |
 
@@ -145,6 +146,31 @@ On the 2026-12-14 snapshot below, all 32,262 results agreed across 10,754
 package versions (122 EAPI 7, 10,580 EAPI 8 and 52 EAPI 9). This checks
 evaluation given the same flags. Profile selection, undeclared flags
 and other combinations need separate tests.
+
+## Check a blocked upgrade
+
+Use `arise --pretend --verbose category/package` to inspect an upgrade.
+If a replacement clears a strong blocker, it must commit before its
+requester starts. If an installed package needs to leave before compilation,
+Arise warns in the plan. The requester's `before_build_removals` in
+`arise --json --pretend category/package` lists the exact removal IDs.
+
+A strong build blocker leaves after fetch verification and before
+`pkg_setup`. If compilation fails, the removal remains committed. Check
+`arise recover status` and inspect `arise --pretend --resume` before retrying.
+Runtime and install blockers can wait until the new image is ready.
+
+A same-slot upgrade keeps the old version installed through the new
+version's `pkg_preinst`. Arise reports a conflict if a strong blocker makes
+that overlap illegal. It does not silently remove the installed version.
+
+The [phase tests](../../internal/executor/removal_test.go) compare the VDB,
+`has_version` and `best_version` through setup, installation and pre-merge
+with a second slot still installed. The [resolver tests](../../internal/resolve/blocker_order_test.go)
+check ordered replacements, impossible cycles and separate build roots.
+The [independent validator](../../internal/planvalidate/block_order.go)
+checks the timing of incoming strong blockers against the frozen plan.
+The executor still rejects writes to separate BROOT and SYSROOT domains.
 
 ## Check installed files
 

@@ -1,0 +1,296 @@
+package resolve
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/airencracken/arise/internal/atom"
+)
+
+// A replacement that clears !! must commit before its requester runs.
+// An explicit unmerge instead runs at the boundary for the dependency
+// class (PMS 8.1, 8.3.2). Final-state verification alone proves neither.
+func (r *resolver) prepareBlockOrder(actions []PkgAction, supplied bool) {
+	removed := make(map[string]bool, len(r.toUninstall))
+	for key := range r.toUninstall {
+		removed[key] = true
+	}
+	for i := range actions {
+		a := &actions[i]
+		vi, node := r.versionForAction(a)
+		if vi == nil {
+			continue
+		}
+		r.orderDepartingBlocks(a, removed)
+		if !hasStrongBlock(vi, node) && len(a.BeforeBuildRemovals) == 0 {
+			continue
+		}
+		var early []string
+		edges, err := r.dependenciesForVersion(node, vi)
+		if err != nil {
+			// Metadata errors are reported during verification.
+			continue
+		}
+		for _, edge := range edges {
+			if !edge.StrongBlock && !slices.ContainsFunc(edge.AnyOf, func(d *DepAtom) bool { return d != nil && d.StrongBlock }) {
+				continue
+			}
+			flags := edge.UseFlags
+			if flags == nil {
+				flags = a.UseFlags
+			}
+			if edge.UseCond != "" && !conditionsEnabled(flags, edge.UseCond) {
+				continue
+			}
+			var blocks []*atom.Atom
+			if edge.StrongBlock && edge.DepAtom != nil {
+				blocks = []*atom.Atom{resolveUseDependencies(edge.DepAtom, flags)}
+			} else {
+				blocks = r.choiceBlocks(edgeAnyOfGroups(edge), flags, removed, edge)
+			}
+			for _, dep := range blocks {
+				r.orderBlockedInstances(*a, edge, dep, &early)
+			}
+		}
+		slices.Sort(early)
+		early = slices.Compact(early)
+		if supplied {
+			if !slices.Equal(early, a.BeforeBuildRemovals) {
+				r.conflicts = append(r.conflicts, fmt.Sprintf("strong blocker: invalid pre-build removals for %s", a.Atom.CPV()))
+			}
+		} else {
+			a.BeforeBuildRemovals = early
+		}
+	}
+}
+
+func hasStrongBlock(vi *VersionInfo, node *PkgNode) bool {
+	for _, raw := range vi.recipeDependencyFields() {
+		if strings.Contains(raw, "!!") {
+			return true
+		}
+	}
+	return !vi.DependencyMetadataKnown && slices.ContainsFunc(node.Deps, func(edge *DepEdge) bool { return edge.StrongBlock || len(edge.AnyOf) > 0 })
+}
+
+// A satisfied alternative without an active strong blocker needs no
+// removal barrier. Keep nested choices grouped while finding that witness.
+func (r *resolver) choiceBlocks(choices [][]*DepAtom, flags, removed map[string]bool, edge *DepEdge) []*atom.Atom {
+	var best []*atom.Atom
+	for _, option := range choices {
+		if !r.finalChoiceSatisfied([][]*DepAtom{option}, flags, removed, edge) {
+			continue
+		}
+		var blocks []*atom.Atom
+		active := false
+		for _, member := range option {
+			if member.UseCond != "" && !conditionsEnabled(flags, member.UseCond) {
+				continue
+			}
+			active = true
+			if len(member.choices) > 0 {
+				blocks = append(blocks, r.choiceBlocks(member.choices, flags, removed, edge)...)
+			} else if member.StrongBlock {
+				dep := resolveUseDependencies(member.Atom, flags)
+				if r.matchingInstalledVersionInDomain(r.graph.Packages[dep.CP()], dep, edge.Domain) != nil {
+					blocks = append(blocks, dep)
+				}
+			}
+		}
+		if !active {
+			continue
+		}
+		if len(blocks) == 0 {
+			return nil
+		}
+		if best == nil || len(blocks) < len(best) {
+			best = blocks
+		}
+	}
+	return best
+}
+
+func (r *resolver) orderBlockedInstances(parent PkgAction, edge *DepEdge, dep *atom.Atom, early *[]string) {
+	domain := r.effectiveDomain(edge.Domain)
+	graph := r.config.InstalledByDomain[domain]
+	if graph == nil {
+		graph = r.graph
+	}
+	node := graph.Packages[dep.CP()]
+	if node == nil {
+		return
+	}
+	for _, old := range node.Versions {
+		if !old.Installed || !versionAtomMatches(node.Atom, dep, old, installedFlags(old)) {
+			continue
+		}
+		key := domainActionKey(versionActionKey(dep.CP(), old), domain)
+		if removal := r.toUninstall[key]; removal != nil {
+			if !slices.Contains(removal.RemovalBefore, parent.Atom.CP()) {
+				r.conflicts = append(r.conflicts, fmt.Sprintf("strong blocker: %s must be removed before %s", dep, parent.Atom.CPV()))
+			}
+			if parent.MergeType != "binary" && (edge.Type == DepTypeDepend || edge.Type == DepTypeBuild) {
+				*early = append(*early, ActionIdentity(*removal))
+			}
+			continue
+		}
+		replacement, ok := r.scheduledReplacement(r.graph.Packages[dep.CP()], old, domain)
+		if !ok {
+			// An uncleared blocker fails the final-state check.
+			continue
+		}
+		target := r.toInstall[domainActionKey(versionActionKey(dep.CP(), replacement), domain)]
+		r.requireReplacement(*target, parent, old)
+	}
+}
+
+func (r *resolver) requireReplacement(first, second PkgAction, old *VersionInfo) {
+	if ActionIdentity(first) == ActionIdentity(second) {
+		// PMS 9.2 puts the old prerm after the incoming preinst. Do not
+		// silently turn a same-slot update into a standalone removal.
+		message := fmt.Sprintf("strong blocker: cannot replace %s-%s with %s in place because the installed version remains through pkg_preinst", first.Atom.CP(), old.Version.Raw, first.Atom.CPV())
+		if !slices.Contains(r.conflicts, message) {
+			r.conflicts = append(r.conflicts, message)
+		}
+		return
+	}
+	if r.blockOrder == nil {
+		r.blockOrder = make(map[string][]string)
+	}
+	id := ActionIdentity(second)
+	before := ActionIdentity(first)
+	if !slices.Contains(r.blockOrder[id], before) {
+		r.blockOrder[id] = append(r.blockOrder[id], before)
+	}
+}
+
+// An installed version's runtime blockers are still in force until it
+// leaves. Use its recorded USE and dependencies even if the new recipe
+// drops that blocker or changes the default flags.
+func (r *resolver) orderDepartingBlocks(a *PkgAction, removed map[string]bool) {
+	domain := normalizedActionDomain(a.Domain)
+	graph := r.config.InstalledByDomain[domain]
+	if graph == nil {
+		graph = r.graph
+	}
+	node := graph.Packages[a.Atom.CP()]
+	if node == nil {
+		return
+	}
+	for _, old := range node.Slots[a.Slot] {
+		if !old.Installed || !installedDependenciesContain(old, "!!") {
+			continue
+		}
+		fields := old.installedDependencyFields()
+		eapi := old.InstalledEAPI
+		if eapi == "" {
+			eapi = old.EAPI
+		}
+		for _, field := range []struct {
+			raw  string
+			kind DepType
+		}{{fields[1], DepTypeRuntime}, {fields[4], DepTypePost}} {
+			if !strings.Contains(field.raw, "!!") {
+				continue
+			}
+			deps, err := r.parseDependencyField(field.raw, eapi, node, field.kind, false)
+			if err != nil {
+				r.conflicts = append(r.conflicts, fmt.Sprintf("strong blocker: checking %s: %v", versionActionKey(node.Atom.CP(), old), err))
+				continue
+			}
+			edge := &DepEdge{From: node, owner: old, EAPI: eapi, Domain: domain, UseFlags: installedFlags(old)}
+			for _, dep := range deps {
+				r.departingConflicts(dep, edge, removed, func(block *atom.Atom) {
+					target := r.graph.Packages[block.CP()]
+					if target == nil {
+						return
+					}
+					for _, v := range target.Versions {
+						k := domainActionKey(versionActionKey(block.CP(), v), domain)
+						if next := r.toInstall[k]; next != nil && versionAtomMatches(target.Atom, block, v, next.UseFlags) {
+							r.requireReplacement(*a, *next, old)
+						}
+					}
+				})
+			}
+		}
+	}
+}
+
+func (r *resolver) departingConflicts(dep *DepAtom, edge *DepEdge, removed map[string]bool, visit func(*atom.Atom)) {
+	if dep.UseCond != "" && !conditionsEnabled(edge.UseFlags, dep.UseCond) {
+		return
+	}
+	if dep.StrongBlock {
+		visit(resolveUseDependencies(dep.Atom, edge.UseFlags))
+		return
+	}
+	if len(dep.choices) == 0 || r.finalChoiceSatisfied(dep.choices, edge.UseFlags, removed, edge) {
+		return
+	}
+	for _, option := range dep.choices {
+		for _, child := range option {
+			r.departingConflicts(child, edge, removed, visit)
+		}
+	}
+}
+
+func (r *resolver) validateBlockOrder(actions []PkgAction) {
+	if len(r.blockOrder) == 0 {
+		return
+	}
+	pos := map[string]int{}
+	for i, a := range actions {
+		pos[ActionIdentity(a)] = i
+	}
+	// A cycle cannot be resolved by violating a required build prerequisite
+	// instead of the blocker. Check both regardless of lexical action order.
+	builds := &buildOrder{required: make(map[[2]int]bool)}
+	r.plannedOrderGraphFiltered(actions, builds)
+	hard := make(map[int][]int)
+	for pair := range builds.required {
+		hard[pair[0]] = append(hard[pair[0]], pair[1])
+	}
+	component, _ := stronglyConnectedPlanComponents(hard, len(actions))
+	for i, a := range actions {
+		for _, before := range r.blockOrder[ActionIdentity(a)] {
+			j, found := pos[before]
+			if !found {
+				r.conflicts = append(r.conflicts, fmt.Sprintf("strong blocker: missing replacement for %s", a.Atom.CPV()))
+			} else if component[i] == component[j] {
+				r.conflicts = append(r.conflicts, fmt.Sprintf("strong blocker: unsatisfiable ordering cycle between %s and %s", actions[j].Atom.CPV(), a.Atom.CPV()))
+			} else if j >= i || !dependsOnAction(actions, pos, i, j) {
+				r.conflicts = append(r.conflicts, fmt.Sprintf("strong blocker: %s must commit before %s", actions[j].Atom.CPV(), a.Atom.CPV()))
+			}
+		}
+	}
+}
+
+// SCCs are serialized with a chain of prerequisites. Accept a transitive
+// path but never infer a parallel scheduler barrier from display order.
+func dependsOnAction(actions []PkgAction, pos map[string]int, after, before int) bool {
+	stack := []int{after}
+	seen := map[int]bool{}
+	for len(stack) > 0 {
+		i := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if seen[i] {
+			continue
+		}
+		seen[i] = true
+		for _, id := range actions[i].Prerequisites {
+			j, ok := pos[id]
+			if !ok || j >= i {
+				continue
+			}
+			if j == before {
+				return true
+			}
+			if j > before {
+				stack = append(stack, j)
+			}
+		}
+	}
+	return false
+}

@@ -103,11 +103,13 @@ type DecisionRecord struct {
 }
 
 type Action struct {
-	ID            string   `json:"id,omitempty"`
-	Kind          string   `json:"kind"`
-	Package       Package  `json:"package"`
-	Replaces      string   `json:"replaces,omitempty"`
-	Prerequisites []string `json:"prerequisites,omitempty"`
+	ID                  string   `json:"id,omitempty"`
+	Kind                string   `json:"kind"`
+	Package             Package  `json:"package"`
+	Replaces            string   `json:"replaces,omitempty"`
+	Prerequisites       []string `json:"prerequisites,omitempty"`
+	RemovalBefore       []string `json:"removal_before,omitempty"`
+	BeforeBuildRemovals []string `json:"before_build_removals,omitempty"`
 }
 
 type State struct {

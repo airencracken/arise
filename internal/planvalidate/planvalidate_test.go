@@ -958,3 +958,52 @@ func TestWeakSelfBlockInIndependentRoot(t *testing.T) {
 		}
 	}
 }
+
+func TestPMSStrongBlockTransition(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			for _, mode := range []string{"parallel", "ordered", "late", "early", "weak", "inactive", "binary", "or"} {
+				f, p := validUpgradeFixture()
+				f.DomainsAliasToRoot = true
+				old := f.Installed[0]
+				expr := "!!<dev-libs/library-2"
+				if mode == "weak" {
+					expr = "!<dev-libs/library-2"
+				}
+				if mode == "inactive" {
+					expr = "feature? ( !!<dev-libs/library-2 )"
+				}
+				if mode == "or" {
+					expr = "|| ( !!<dev-libs/library-2 dev-libs/library )"
+				}
+				dep := &p.Actions[0]
+				client := &p.Actions[1]
+				dep.ID, client.ID = "upgrade", "consumer"
+				client.Package.Dependencies = map[string]string{"BDEPEND": expr}
+				client.Package.EAPI = eapi
+				if mode == "binary" {
+					client.Package.MergeType = "binary"
+				}
+				if mode == "ordered" {
+					client.Prerequisites = []string{dep.ID}
+				}
+				if mode == "late" || mode == "early" {
+					*dep = Action{Kind: ActionRemove, ID: "remove", Package: old, RemovalBefore: []string{"app-misc/client"}}
+					if mode == "early" {
+						client.BeforeBuildRemovals = []string{dep.ID}
+					}
+				}
+				f.Available[1] = client.Package
+				if dep.Kind == ActionInstall {
+					f.Request.Targets = append(f.Request.Targets, "dev-libs/library")
+				}
+				p.Decisions = testDecisionLedger(t, p.Actions)
+				got := ValidateFinalState(f, p)
+				bad := slices.ContainsFunc(got.Violations, func(v Violation) bool { return v.Kind == "strong-block-order" })
+				if bad != (mode == "parallel" || mode == "late") || !bad && !got.Valid {
+					t.Errorf("%s: wrong timing result: %v", mode, got.Violations)
+				}
+			}
+		})
+	}
+}

@@ -16,10 +16,9 @@ import (
 	"github.com/airencracken/arise/internal/resolve"
 )
 
-// Blocker removals run after the requesting package has built, under the same
-// mutation lock as its merge. Its install checkpoint remains pending until both
-// operations finish. On resume, resolution re-creates any still-needed removals
-// from the pending requester's dependencies; a committed removal is not repeated.
+// Strong DEPEND/BDEPEND blockers leave before the source phases. Other
+// removals wait for the prepared image. Both use the mutation lock and leave
+// the requester pending in the resume checkpoint until its merge commits.
 type blockerRemovals struct {
 	mu        sync.Mutex
 	actions   []resolve.PkgAction
@@ -29,7 +28,7 @@ type blockerRemovals struct {
 func (removals *blockerRemovals) wrapMutation(action resolve.PkgAction, packageCfg *rebuild.RebuildConfig, cfg Config, installs int) {
 	beginMutation := packageCfg.BeginMutation
 	packageCfg.VDBLockHeld = true
-	packageCfg.BeginMutation = func(ctx context.Context) (func() error, error) {
+	enter := func(ctx context.Context, early bool) (func() error, error) {
 		var release func() error
 		var err error
 		if beginMutation != nil {
@@ -47,7 +46,7 @@ func (removals *blockerRemovals) wrapMutation(action resolve.PkgAction, packageC
 			err = fmt.Errorf("mutation boundary returned a nil release function")
 		}
 		if err == nil {
-			err = removals.beforeMerge(ctx, action, packageCfg, cfg, installs)
+			err = removals.remove(ctx, action, packageCfg, cfg, installs, early)
 		}
 		if err != nil {
 			if release != nil {
@@ -57,6 +56,19 @@ func (removals *blockerRemovals) wrapMutation(action resolve.PkgAction, packageC
 		}
 		return release, nil
 	}
+	if len(action.BeforeBuildRemovals) > 0 {
+		packageCfg.BeforeSourceBuild = func(ctx context.Context) error {
+			release, err := enter(ctx, true)
+			if err != nil {
+				return err
+			}
+			return release()
+		}
+	}
+	packageCfg.RefreshMergeQueries = slices.ContainsFunc(removals.actions, func(removal resolve.PkgAction) bool {
+		return slices.Contains(removal.RemovalBefore, action.Atom.CP())
+	})
+	packageCfg.BeginMutation = func(ctx context.Context) (func() error, error) { return enter(ctx, false) }
 }
 
 func planBlockerRemovals(result *resolve.ResolveResult, base rebuild.RebuildConfig) (*blockerRemovals, error) {
@@ -86,6 +98,15 @@ func planBlockerRemovals(result *resolve.ResolveResult, base rebuild.RebuildConf
 			}
 			if !found {
 				return nil, fmt.Errorf("executor: removal %s references missing blocker requester %s", actionLabel(removal), requester)
+			}
+		}
+	}
+	for _, a := range result.Install {
+		for _, id := range a.BeforeBuildRemovals {
+			if a.MergeType == "binary" || a.Atom == nil || !slices.ContainsFunc(result.Uninstall, func(old resolve.PkgAction) bool {
+				return resolve.ActionIdentity(old) == id && slices.Contains(old.RemovalBefore, a.Atom.CP())
+			}) {
+				return nil, fmt.Errorf("executor: invalid pre-build blocker removal %q", id)
 			}
 		}
 	}
@@ -146,11 +167,14 @@ func preflightRemoval(action resolve.PkgAction, cfg *rebuild.RebuildConfig) erro
 	return err
 }
 
-func (removals *blockerRemovals) beforeMerge(ctx context.Context, requester resolve.PkgAction, packageCfg *rebuild.RebuildConfig, cfg Config, installs int) error {
+func (removals *blockerRemovals) remove(ctx context.Context, requester resolve.PkgAction, packageCfg *rebuild.RebuildConfig, cfg Config, installs int, early bool) error {
 	removals.mu.Lock()
 	defer removals.mu.Unlock()
 	for index, action := range removals.actions {
 		if removals.completed[index] || !slices.Contains(action.RemovalBefore, requester.Atom.CP()) {
+			continue
+		}
+		if early && !slices.Contains(requester.BeforeBuildRemovals, resolve.ActionIdentity(action)) {
 			continue
 		}
 		if err := ctx.Err(); err != nil {

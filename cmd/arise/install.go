@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -808,6 +809,11 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 			}
 			for _, a := range result.Uninstall {
 				fmt.Printf("  [%s] %s\n", color.Red(a.Action), a.Atom)
+				for _, requester := range result.Install {
+					if slices.Contains(requester.BeforeBuildRemovals, resolve.ActionIdentity(a)) {
+						fmt.Printf("           Removed before building %s. A failed build leaves this package uninstalled.\n", requester.Atom.CPV())
+					}
+				}
 			}
 		}
 		printActionTotals(result.Install, downloadSizes, cfg.FetchOnly)

@@ -96,3 +96,26 @@ func TestBlockerRehearsalDistinguishesTemporaryDamage(t *testing.T) {
 		t.Fatal("accepted new unresolved damage during a replacement")
 	}
 }
+
+func TestRehearseBeforeBuildRemoval(t *testing.T) {
+	a, r := blockerFixture(t)
+	old := resolve.ActionIdentity(r.Uninstall[0])
+	planHash := func() string { return canonicalPlanSHA256(nil, resolve.DefaultResolveConfig(), r, "") }
+	baseline := planHash()
+	r.Install[0].BeforeBuildRemovals = []string{old}
+	a.plan.Actions[0].BeforeBuildRemovals = []string{old}
+	pending := pendingMutationAudit(a, map[string]bool{old: true})
+	if len(pending.plan.Actions[0].BeforeBuildRemovals) != 0 || len(a.plan.Actions[0].BeforeBuildRemovals) != 1 {
+		t.Fatal("completed removal must leave the pending plan without changing the original evidence")
+	}
+	if planHash() == baseline {
+		t.Fatal("changing the removal boundary did not invalidate approval")
+	}
+	if _, err := rehearseBlockers(a, r); err == nil || !strings.Contains(err.Error(), "cat/tools-1 needs cat/old") {
+		t.Errorf("lost build dependency after early removal: %v", err)
+	}
+	a.plan.Actions[0].Package.Dependencies["BDEPEND"] = "!!cat/old"
+	if report, err := rehearseBlockers(a, r); err != nil || len(report) != 1 || !report[0].BeforeBuild {
+		t.Errorf("valid build blocker failed: %+v %v", report, err)
+	}
+}

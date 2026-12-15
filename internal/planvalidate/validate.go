@@ -3,6 +3,7 @@ package planvalidate
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -22,6 +23,7 @@ func ValidateFinalState(fixture Fixture, plan Plan) ValidationResult {
 	}
 	applied := ApplyPlan(fixture.Installed, plan)
 	finalRoot := newPackageState(applied.State.Packages)
+	finalRoot.transitions = indexBlockerTransitions(plan.Actions)
 	violations := append([]Violation(nil), applied.Violations...)
 	if fixture.Schema != SchemaVersion {
 		violations = append(violations, violation("unsupported-fixture-schema", "", fmt.Sprint(fixture.Schema), "", "fixture schema is unsupported"))
@@ -107,6 +109,10 @@ func validatePackageDependencies(fixture Fixture, pkg Package, installing bool, 
 			if err := depstring.ValidatePackageDependenciesEAPI(node, pkg.EAPI); err != nil {
 				*violations = append(*violations, violation("invalid-dependency-expression", pkg.CPV, expression, pkg.CPV, err.Error()))
 				continue
+			}
+			if installing && domainPackages.transitions != nil && strings.Contains(expression, "!!") {
+				previous := domainPackages.transitions.pending(fixture.Installed, pkg, class)
+				domainPackages.before = &previous
 			}
 			start := len(*violations)
 			validateNode(node, pkg, domainPackages, violations)
@@ -257,6 +263,12 @@ func validateActionOrder(actions []Action, violations *[]Violation) {
 		positions[action.ID] = index
 	}
 	for index, action := range actions {
+		for _, id := range action.BeforeBuildRemovals {
+			position, ok := positions[id]
+			if !ok || id == "" || action.Kind != ActionInstall || action.Package.MergeType == "binary" || actions[position].Kind != ActionRemove || !slices.Contains(actions[position].RemovalBefore, cpFromPackage(action.Package.CPV)) {
+				*violations = append(*violations, violation("invalid-build-removal", action.Package.CPV, id, action.ID, "invalid blocker removal before build"))
+			}
+		}
 		for _, prerequisite := range action.Prerequisites {
 			position, exists := positions[prerequisite]
 			switch {
@@ -596,6 +608,10 @@ func validateBlock(raw string, owner Package, packages packageState, violations 
 		return false
 	}
 	weak := !strings.HasPrefix(raw, "!!")
+	if !weak && packages.before != nil && packages.before.matches(constraint, &owner) {
+		*violations = append(*violations, violation("strong-block-order", owner.CPV, raw, owner.CPV, "blocked package can still be installed when the phase starts"))
+		return false
+	}
 	if !packages.matchesExceptSelf(constraint, &owner, weak) {
 		return true
 	}
@@ -612,6 +628,8 @@ func stateMatches(packages []Package, constraint *atom.Atom, owner *Package) boo
 }
 
 type packageState struct {
+	transitions  *blockerTransitions
+	before       *packageState
 	separateRoot bool
 	byCP         map[string][]Package
 }

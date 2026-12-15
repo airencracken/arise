@@ -9165,15 +9165,19 @@ func TestReplayStateKeyIsMapOrderIndependent(t *testing.T) {
 	}
 }
 
-func TestDomainRemovalsRetainsRepositoryQualifiedRootKey(t *testing.T) {
-	rootKey := "perl-core/Compress-Raw-Zlib-2.213.0\x00gentoo"
-	brootKey := string(DomainBROOT) + "\x00dev-lang/perl-5.42.2\x00gentoo"
-	filtered := domainRemovals(map[string]bool{rootKey: true, brootKey: true}, DomainROOT)
-	if !filtered[rootKey] {
-		t.Fatalf("repository-qualified ROOT removal was discarded: %#v", filtered)
-	}
-	if filtered[brootKey] {
-		t.Fatalf("BROOT removal leaked into ROOT: %#v", filtered)
+func TestRepositoryQualifiedDomainRemovals(t *testing.T) {
+	g := makeGraph()
+	old := g.AddVersionFromRepository("dev-lang/perl", "5.42.2", "0", "0", true, nil, "amd64", "gentoo")
+	r := &resolver{graph: g, config: DefaultResolveConfig()}
+	r.config.InstalledByDomain = map[DependencyDomain]*DepGraph{DomainBROOT: g}
+	dep := mustParse("dev-lang/perl")
+	for _, removedDomain := range []DependencyDomain{DomainROOT, DomainBROOT} {
+		removed := map[string]bool{domainActionKey(versionActionKey(dep.CP(), old), removedDomain): true}
+		for _, query := range []DependencyDomain{DomainROOT, DomainBROOT} {
+			if r.finalAtomSatisfiedInDomain(dep, removed, query) != (query != removedDomain) {
+				t.Fatalf("wrong installed status for %s after %s removal", query, removedDomain)
+			}
+		}
 	}
 }
 

@@ -67,7 +67,8 @@ func Freeze(graph *resolve.DepGraph, result *resolve.ResolveResult, opts Options
 		plan.Actions = append(plan.Actions, planvalidate.Action{
 			ID: resolve.ActionIdentity(action), Kind: planvalidate.ActionInstall,
 			Package: pkg, Replaces: replacedCPV(graph, action),
-			Prerequisites: append([]string(nil), action.Prerequisites...),
+			Prerequisites:       append([]string(nil), action.Prerequisites...),
+			BeforeBuildRemovals: append([]string(nil), action.BeforeBuildRemovals...),
 		})
 	}
 	for _, action := range result.Uninstall {

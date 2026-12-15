@@ -104,6 +104,8 @@ func changedFields(before, after planvalidate.Action) []string {
 		left, right any
 	}{
 		{"kind", before.Kind, after.Kind}, {"package", before.Package, after.Package},
+		{"removal_before", before.RemovalBefore, after.RemovalBefore},
+		{"before_build_removals", before.BeforeBuildRemovals, after.BeforeBuildRemovals},
 		{"replaces", before.Replaces, after.Replaces}, {"prerequisites", before.Prerequisites, after.Prerequisites},
 	}
 	for _, check := range checks {

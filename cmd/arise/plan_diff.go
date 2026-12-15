@@ -160,7 +160,9 @@ func validationPlanForDiff(document jsonPlan) (planvalidate.Plan, error) {
 		}
 		plan.Actions = append(plan.Actions, planvalidate.Action{
 			ID: identity, Kind: item.Action, Prerequisites: append([]string(nil), item.Prerequisites...),
-			Package: planvalidate.Package{CPV: item.CPV, Slot: item.Slot, Subslot: item.Subslot, Repository: item.Repository, Authority: planvalidate.AuthorityEvaluated, Use: use},
+			BeforeBuildRemovals: append([]string(nil), item.BeforeBuildRemovals...),
+			RemovalBefore:       append([]string(nil), item.RemovalBefore...),
+			Package:             planvalidate.Package{CPV: item.CPV, Slot: item.Slot, Subslot: item.Subslot, Repository: item.Repository, Authority: planvalidate.AuthorityEvaluated, Use: use},
 		})
 		return nil
 	}

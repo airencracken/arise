@@ -98,3 +98,20 @@ func TestCompareSavedPlansReportsStateAndRequestContextChanges(t *testing.T) {
 		t.Fatalf("unexpected action changes: %#v", diff.Changes)
 	}
 }
+
+func TestCompareSavedPlanRemovalTiming(t *testing.T) {
+	dir := t.TempDir()
+	write := func(file, change string) string {
+		t.Helper()
+		path := filepath.Join(dir, file)
+		doc := `{"schema":1,"operation":"install","actions":[{"action":"install","cpv":"cat/pkg-1","slot":"0","repository":"gentoo","domain":"ROOT"` + change + `}],"targets":[],"options":{},"complete":true,"resolution":{"candidate_decisions":{"records":[]}},"conflicts":[],"warnings":[]}`
+		if err := os.WriteFile(path, []byte(doc), 0600); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	diff, err := compareSavedPlanFiles(write("merge", ""), write("build", `,"before_build_removals":["ROOT|cat/old-1|0|0|gentoo"]`))
+	if err != nil || len(diff.Changes) != 1 || !reflect.DeepEqual(diff.Changes[0].Fields, []string{"before_build_removals"}) {
+		t.Fatalf("missing change in removal timing: %+v %v", diff, err)
+	}
+}

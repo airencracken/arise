@@ -87,6 +87,10 @@ type RebuildConfig struct {
 	VDBLockHeld          bool // serial executor owns the operation-wide VDB lock
 	CommitLock           sync.Locker
 	CallbackLock         sync.Locker
+	// BeforeSourceBuild clears strong build blockers after fetch verification
+	// and before taking the source phases' installed-package query snapshot.
+	BeforeSourceBuild   func(context.Context) error
+	RefreshMergeQueries bool // a blocker removal may change the VDB before pkg_preinst
 	// BeginMutation enters the externally coordinated live-state transaction
 	// boundary after the package image is fully prepared. The returned release
 	// function remains active through lifecycle hooks, payload/VDB commit, and
@@ -1060,12 +1064,31 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 	if err != nil {
 		return fmt.Errorf("rebuild: install QA checks: %w", err)
 	}
-	db := cfg.queryVDBs(eb.EAPI)
-	base.HasVersion, err = preflightHasVersionQueries(ebuildFile, eb, repositories, repository, db, cfg.HasVersion, base.InstallQAChecks...)
-	if err != nil {
-		return fmt.Errorf("rebuild: preflight has_version queries: %w", err)
+	if cfg.BeforeSourceBuild != nil {
+		if cfg.CommitLock != nil {
+			cfg.CommitLock.Lock()
+		}
+		err = cfg.BeforeSourceBuild(ctx)
+		if cfg.CommitLock != nil {
+			cfg.CommitLock.Unlock()
+		}
+		if err != nil {
+			return fmt.Errorf("rebuild: remove build blockers: %w", err)
+		}
 	}
-	base.BestVersion = preflightBestVersions(db)
+	db := cfg.queryVDBs(eb.EAPI)
+	refreshQueries := func() error {
+		answers, err := preflightHasVersionQueries(ebuildFile, eb, repositories, repository, db, cfg.HasVersion, base.InstallQAChecks...)
+		if err != nil {
+			return fmt.Errorf("rebuild: preflight has_version queries: %w", err)
+		}
+		base.HasVersion = answers
+		base.BestVersion = preflightBestVersions(db)
+		return nil
+	}
+	if err := refreshQueries(); err != nil {
+		return err
+	}
 	if len(verified.Artifacts) != 0 {
 		base.Distfiles = &verified
 	}
@@ -1254,6 +1277,11 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 				}
 			}
 		}()
+	}
+	if cfg.RefreshMergeQueries {
+		if err := refreshQueries(); err != nil {
+			return err
+		}
 	}
 	// Portage runs pkg_preinst unsandboxed with host IPC/network/PID access
 	// after src_install has produced the image and before any payload is copied

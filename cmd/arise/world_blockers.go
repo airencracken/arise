@@ -9,16 +9,16 @@ import (
 	"github.com/airencracken/arise/internal/resolve"
 )
 
-// The executor builds a requester, unmerges blockers one by one under
-// the mutation lock, then merges that requester. Show the dependency
-// exposure if execution stops at any of those boundaries.
+// Show dependency exposure if execution stops between an unmerge and
+// the requester's commit, including removals needed before compilation.
 type blockerTransition struct {
-	FollowUp  *virtualUpdate           `json:"earlier_virtual_update,omitempty"`
-	Step      int                      `json:"install_step"`
-	Requester string                   `json:"requester"`
-	Removed   string                   `json:"removed"`
-	Gap       []planvalidate.Violation `json:"new_during_removal,omitempty"`
-	Remaining []planvalidate.Violation `json:"still_broken_after_merge,omitempty"`
+	BeforeBuild bool                     `json:"before_build,omitempty"`
+	FollowUp    *virtualUpdate           `json:"earlier_virtual_update,omitempty"`
+	Step        int                      `json:"install_step"`
+	Requester   string                   `json:"requester"`
+	Removed     string                   `json:"removed"`
+	Gap         []planvalidate.Violation `json:"new_during_removal,omitempty"`
+	Remaining   []planvalidate.Violation `json:"still_broken_after_merge,omitempty"`
 }
 
 func blockerSchedule(result *resolve.ResolveResult, plan planvalidate.Plan) (map[int][]planvalidate.Action, error) {
@@ -86,16 +86,30 @@ func rehearseBlockers(audit *independentPlanAudit, result *resolve.ResolveResult
 			continue
 		}
 		if orderErr == nil {
-			orderErr = planvalidate.ValidateRepairOrder(fixture, planvalidate.Plan{Actions: steps[start : i+1]})
+			orderErr = planvalidate.ValidateRepairOrder(fixture, planvalidate.Plan{Actions: steps[start:i]})
 		}
 		state, err := projectSteps(fixture.Installed, steps[start:i])
 		if err != nil {
 			return nil, err
 		}
+		var early, late []planvalidate.Action
+		for _, removal := range schedule[i] {
+			if slices.Contains(result.Install[i].BeforeBuildRemovals, removal.ID) {
+				early = append(early, removal)
+			} else {
+				late = append(late, removal)
+			}
+		}
+		if orderErr == nil {
+			orderErr = validateBlockerPhases(fixture, state, step, early, late)
+		}
 		var group []blockerTransition
-		fixture.Installed, group, err = projectReplacement(state, i+1, step, schedule[i])
+		fixture.Installed, group, err = projectReplacement(state, i+1, step, append(early, late...))
 		if err != nil {
 			return nil, err
+		}
+		for j := range early {
+			group[j].BeforeBuild = true
 		}
 		checkVirtualUpdates(fixture, steps, result, i, group)
 		transitions = append(transitions, group...)
@@ -105,6 +119,31 @@ func rehearseBlockers(audit *independentPlanAudit, result *resolve.ResolveResult
 		orderErr = planvalidate.ValidateRepairOrder(fixture, planvalidate.Plan{Actions: steps[start:]})
 	}
 	return transitions, orderErr
+}
+
+func validateBlockerPhases(f planvalidate.Fixture, state []planvalidate.Package, step planvalidate.Action, early, late []planvalidate.Action) error {
+	deps := step.Package.Dependencies
+	for _, phase := range []struct {
+		remove  []planvalidate.Action
+		classes []string
+	}{
+		{early, []string{"DEPEND", "BDEPEND"}},
+		{late, []string{"IDEPEND"}},
+	} {
+		next, err := projectSteps(state, phase.remove)
+		if err != nil {
+			return err
+		}
+		state, f.Installed = next, next
+		step.Package.Dependencies = map[string]string{}
+		for _, class := range phase.classes {
+			step.Package.Dependencies[class] = deps[class]
+		}
+		if err := planvalidate.ValidateRepairOrder(f, planvalidate.Plan{Actions: []planvalidate.Action{step}}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func projectReplacement(state []planvalidate.Package, index int, step planvalidate.Action, removals []planvalidate.Action) ([]planvalidate.Package, []blockerTransition, error) {
@@ -196,7 +235,11 @@ func printTransitions(transitions []blockerTransition) {
 	}
 	fmt.Println("\nBlocker rehearsal in listed order. Do not remove packages by hand.")
 	for _, t := range transitions {
-		fmt.Printf("  Step %d  %s would replace blocker %s before merge\n", t.Step, reportText(t.Requester), reportText(t.Removed))
+		when := "merge"
+		if t.BeforeBuild {
+			when = "build"
+		}
+		fmt.Printf("  Step %d  %s would replace blocker %s before %s\n", t.Step, reportText(t.Requester), reportText(t.Removed), when)
 		fmt.Printf("    New runtime findings during removal  %d, still present after merge  %d\n", len(t.Gap), len(t.Remaining))
 		if u := t.FollowUp; u != nil {
 			fmt.Printf("    Local trial  %s at step %d instead of %d clears a dependency gap\n", reportText(u.Package), u.To, u.From)

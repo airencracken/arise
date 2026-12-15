@@ -153,6 +153,13 @@ func pendingMutationAudit(original *independentPlanAudit, completed map[string]b
 				action.Prerequisites = append(action.Prerequisites, prerequisite)
 			}
 		}
+		early := action.BeforeBuildRemovals
+		action.BeforeBuildRemovals = nil
+		for _, id := range early {
+			if !completed[id] {
+				action.BeforeBuildRemovals = append(action.BeforeBuildRemovals, id)
+			}
+		}
 		pending.plan.Actions = append(pending.plan.Actions, action)
 	}
 	pending.plan.Decisions.Records = nil

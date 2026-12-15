@@ -312,6 +312,8 @@ type PkgAction struct {
 	// RemovalBefore lists package CPs whose blockers require this
 	// installed package to be removed before their payloads are committed.
 	RemovalBefore []string
+	// BeforeBuildRemovals identifies exact unmerges required before source phases.
+	BeforeBuildRemovals []string `json:",omitempty"`
 }
 
 // ActionIdentity is stable across process boundaries and distinguishes slots,
@@ -1258,7 +1260,9 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 	r.phase = "plan-ordering"
 	install := mapToSlice(r.toInstall)
 	r.enrichInstalledActionContext(install)
+	r.prepareBlockOrder(install, false)
 	install = r.sortPlannedActions(install)
+	r.validateBlockOrder(install)
 	r.decorateActionsForDisplay(install)
 	r.validatePlanOrder(install)
 	r.metrics.Sort = time.Since(phaseStarted)
@@ -1512,6 +1516,8 @@ func VerifyTransaction(g *DepGraph, installs, removals []PkgAction, config Resol
 	}
 	started := time.Now()
 	r.verifyPlannedState()
+	r.prepareBlockOrder(installs, true)
+	r.validateBlockOrder(installs)
 	r.metrics.Verification = time.Since(started)
 	return &ResolveResult{
 		Install: installs, Uninstall: removals,
@@ -1596,6 +1602,7 @@ type dependencyField struct {
 }
 
 type resolver struct {
+	blockOrder            map[string][]string
 	pinnedWorld           map[string]*VersionInfo
 	useIndex              *portage.UseIndex
 	parsedDependencies    map[dependencyField][]*DepAtom
@@ -4346,7 +4353,7 @@ func (r *resolver) processBlock(edge *DepEdge) error {
 		if best != nil && best.Version != nil && installed.Version != nil && best.Version.Compare(installed.Version) > 0 &&
 			!versionAtomMatches(toNode.Atom, edge.DepAtom, best, r.candidateUseFlags(toNode, best)) {
 			reason := fmt.Sprintf("blocker replacement required by %s", edge.From.Atom.CP())
-			return r.planPackage(bestVersionAtom(toNode.Atom, best), reason, 0)
+			return r.planDependencyInDomain(bestVersionAtom(toNode.Atom, best), packageConstraint, reason, 0, blockDomain)
 		}
 	}
 
@@ -5308,128 +5315,57 @@ func (r *resolver) finalAtomExcept(dep *atom.Atom, removed map[string]bool, doma
 		return false
 	}
 	domain = r.effectiveDomain(domain)
-	// Planned candidates live in the merged repository graph even when the
-	// caller supplies a separate VDB-only InstalledByDomain graph. Verify the
-	// transaction overlay first; otherwise a valid replacement vanishes from
-	// the final state and only its incompatible installed predecessor is tested.
-	if node := r.graph.Packages[dep.CP()]; node != nil {
-		for _, vi := range node.Versions {
-			if vi != nil && !sameBlockedVersion(vi, except) && r.packageVersionScheduledInDomain(node, vi, domain) &&
-				versionAtomMatches(node.Atom, dep, vi, r.candidateUseFlags(node, vi)) {
+	installed := r.config.InstalledByDomain[domain]
+	if installed == nil {
+		installed = r.graph
+	}
+	if r.finalPackageMatches(dep, removed, domain, installed, except) {
+		return true
+	}
+	for _, graph := range []*DepGraph{r.graph, installed} {
+		for _, cp := range graph.ProvidersOf[dep.CP()] {
+			provider := graph.Packages[cp]
+			if provider != nil && r.finalPackageMatches(providerConstraint(dep, provider), removed, domain, installed, nil) {
 				return true
 			}
 		}
-	}
-	for _, providerCP := range r.graph.ProvidersOf[dep.CP()] {
-		provider := r.graph.Packages[providerCP]
-		if provider == nil {
-			continue
-		}
-		providerDep := providerConstraint(dep, provider)
-		for _, vi := range provider.Versions {
-			if vi != nil && r.packageVersionScheduledInDomain(provider, vi, domain) &&
-				versionAtomMatches(provider.Atom, providerDep, vi, r.candidateUseFlags(provider, vi)) {
-				return true
-			}
-		}
-	}
-	installedGraph := r.graph
-	if configured := r.config.InstalledByDomain[domain]; configured != nil {
-		installedGraph = configured
-	}
-	node := installedGraph.Packages[dep.CP()]
-	if node != nil {
-		for _, vi := range r.finalVersionsInDomain(node, domainRemovals(removed, domain), installedGraph == r.graph, domain) {
-			flags := installedFlags(vi)
-			if installedGraph == r.graph && r.packageVersionScheduled(node, vi) {
-				flags = r.candidateUseFlags(node, vi)
-			}
-			if !sameBlockedVersion(vi, except) && versionAtomMatches(node.Atom, dep, vi, flags) {
-				return true
-			}
-		}
-	}
-	for _, providerCP := range installedGraph.ProvidersOf[dep.CP()] {
-		provider := installedGraph.Packages[providerCP]
-		providerDep := providerConstraint(dep, provider)
-		for _, vi := range r.finalVersionsInDomain(provider, domainRemovals(removed, domain), installedGraph == r.graph, domain) {
-			flags := installedFlags(vi)
-			if installedGraph == r.graph && r.packageVersionScheduled(provider, vi) {
-				flags = r.candidateUseFlags(provider, vi)
-			}
-			if versionAtomMatches(provider.Atom, providerDep, vi, flags) {
-				return true
-			}
-		}
-	}
-	// Planned actions are stored independently by domain and overlay only the
-	// corresponding immutable installed view.
-	if installedGraph != r.graph {
-		transactionNode := r.graph.Packages[dep.CP()]
-		if transactionNode == nil {
-			return false
-		}
-		for _, vi := range transactionNode.Versions {
-			if sameBlockedVersion(vi, except) || !r.packageVersionScheduledInDomain(transactionNode, vi, domain) {
-				continue
-			}
-			if versionAtomMatches(transactionNode.Atom, dep, vi, r.candidateUseFlags(transactionNode, vi)) {
-				return true
-			}
+		if installed == r.graph {
+			break
 		}
 	}
 	return false
 }
 
-func domainRemovals(removed map[string]bool, domain DependencyDomain) map[string]bool {
-	domain = normalizedActionDomain(domain)
-	result := make(map[string]bool)
-	prefix := string(domain) + "\x00"
-	for key := range removed {
-		if domain == DomainROOT {
-			// ROOT action keys may contain the version/repository separator. Only
-			// explicit non-ROOT domain prefixes exclude an action from ROOT.
-			if !strings.HasPrefix(key, string(DomainBROOT)+"\x00") &&
-				!strings.HasPrefix(key, string(DomainSYSROOT)+"\x00") {
-				result[key] = true
+// A planned version replaces exactly its own slot in its own dependency
+// root. The repository and installed nodes may come from separate graphs.
+// Probe the transaction index directly instead of rebuilding the final
+// package list and copying every removal for each dependency.
+func (r *resolver) finalPackageMatches(dep *atom.Atom, removed map[string]bool, domain DependencyDomain, installed *DepGraph, except *VersionInfo) bool {
+	cp := dep.CP()
+	recipe := r.graph.Packages[cp]
+	if recipe != nil {
+		for _, vi := range recipe.Versions {
+			if !sameBlockedVersion(vi, except) && r.packageVersionScheduledInDomain(recipe, vi, domain) && versionAtomMatches(recipe.Atom, dep, vi, r.candidateUseFlags(recipe, vi)) {
+				return true
 			}
+		}
+	}
+	node := installed.Packages[cp]
+	if node == nil {
+		return false
+	}
+	for _, old := range node.Versions {
+		if old == nil || !old.Installed || sameBlockedVersion(old, except) || removed[domainActionKey(versionActionKey(cp, old), domain)] {
 			continue
 		}
-		if strings.HasPrefix(key, prefix) {
-			result[strings.TrimPrefix(key, prefix)] = true
+		if _, replaced := r.scheduledReplacement(recipe, old, domain); replaced {
+			continue
+		}
+		if versionAtomMatches(node.Atom, dep, old, installedFlags(old)) {
+			return true
 		}
 	}
-	return result
-}
-
-func (r *resolver) finalVersionsInDomain(node *PkgNode, removed map[string]bool, overlayPlanned bool, domain DependencyDomain) []*VersionInfo {
-	if node == nil {
-		return nil
-	}
-	bySlot := make(map[string]*VersionInfo)
-	for _, vi := range node.Versions {
-		if vi != nil && vi.Installed && !removed[versionActionKey(node.Atom.CP(), vi)] {
-			bySlot[vi.Slot] = vi
-		}
-	}
-	if overlayPlanned {
-		for _, vi := range node.Versions {
-			if vi != nil && r.packageVersionScheduledInDomain(node, vi, domain) {
-				bySlot[vi.Slot] = vi
-			}
-		}
-	}
-	result := make([]*VersionInfo, 0, len(bySlot))
-	for _, vi := range bySlot {
-		result = append(result, vi)
-	}
-	sort.Slice(result, func(i, j int) bool {
-		if result[i].Slot != result[j].Slot {
-			return result[i].Slot < result[j].Slot
-		}
-		return result[i].Version.Compare(result[j].Version) < 0
-	})
-	return result
+	return false
 }
 
 // providerConstraint applies a virtual's version, slot and USE requirements to
@@ -5747,6 +5683,26 @@ func (r *resolver) plannedOrderGraphFiltered(actions []PkgAction, builds *buildO
 		}
 		seen[pair] = true
 		out[before] = append(out[before], after)
+	}
+	if len(r.blockOrder) > 0 {
+		pos := map[string]int{}
+		for i, a := range actions {
+			pos[ActionIdentity(a)] = i
+		}
+		for requester, requires := range r.blockOrder {
+			after, ok := pos[requester]
+			if !ok {
+				continue
+			}
+			for _, pre := range requires {
+				if before, found := pos[pre]; found {
+					add(before, after)
+					if builds != nil {
+						builds.required[[2]int{before, after}] = true
+					}
+				}
+			}
+		}
 	}
 	for parentIndex := range actions {
 		action := &actions[parentIndex]
