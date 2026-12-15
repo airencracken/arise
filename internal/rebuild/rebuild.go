@@ -19,6 +19,7 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/binpkg"
+	"github.com/airencracken/arise/internal/buildusage"
 	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/distfiles"
 	"github.com/airencracken/arise/internal/ebuild"
@@ -102,6 +103,7 @@ type RebuildConfig struct {
 	ElogOutput          io.Writer
 	HasVersion          map[string]bool
 
+	OnUsage      func(buildusage.Cost)
 	OnPhaseStart func(phase string)
 	OnPhaseEnd   func(phase string, err error)
 	OnStage      func(stage string)
@@ -175,6 +177,7 @@ func runPhaseWorker(ctx context.Context, request phaseproto.Request, cfg *Rebuil
 	request.QueryHelper = helper
 	request.QueryRootVDB = rootVDB
 	request.QueryBrootVDB = brootVDB
+	options.OnUsage = cfg.OnUsage
 	return phaseproto.RunBashWorkerWithOptions(ctx, request, options)
 }
 

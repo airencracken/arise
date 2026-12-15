@@ -22,6 +22,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/airencracken/arise/internal/buildusage"
 	"github.com/airencracken/arise/internal/distfiles"
 )
 
@@ -57,6 +58,7 @@ type WorkerOptions struct {
 	FinalizeLog bool
 	CompressLog bool
 	OnEvent     func(Event)
+	OnUsage     func(buildusage.Cost)
 }
 
 // NamespaceOptions mirrors the independent namespace controls used by
@@ -340,14 +342,14 @@ func RunBashWorkerWithOptions(ctx context.Context, request Request, options Work
 		}
 		command := exec.CommandContext(ctx, executable, arguments...)
 		command.Dir = workerHostDirectory(request)
-		events, runErr := runWorkerCommandWithOptions(ctx, command, request, 2*time.Second, options.OnEvent)
+		events, runErr := runMeasuredWorker(ctx, command, request, 2*time.Second, options.OnEvent, options.OnUsage)
 		return persistWorkerEvents(request, events, runErr, options)
 	case IsolationBubblewrap:
 		command, isolatedRequest, err := isolatedBashCommand(ctx, request, true)
 		if err != nil {
 			return persistWorkerEvents(request, nil, err, options)
 		}
-		events, runErr := runWorkerCommandWithOptions(ctx, command, isolatedRequest, 2*time.Second, options.OnEvent)
+		events, runErr := runMeasuredWorker(ctx, command, isolatedRequest, 2*time.Second, options.OnEvent, options.OnUsage)
 		return persistWorkerEvents(request, events, runErr, options)
 	default:
 		return persistWorkerEvents(request, nil, fmt.Errorf("phase isolation: unknown mode %q", options.Isolation), options)
@@ -728,6 +730,10 @@ func runWorkerCommandWithCancelGrace(command *exec.Cmd, request Request, cancelG
 }
 
 func runWorkerCommandWithOptions(ctx context.Context, command *exec.Cmd, request Request, cancelGrace time.Duration, onEvent func(Event)) ([]Event, error) {
+	return runMeasuredWorker(ctx, command, request, cancelGrace, onEvent, nil)
+}
+
+func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, cancelGrace time.Duration, onEvent func(Event), onUsage func(buildusage.Cost)) ([]Event, error) {
 	cancelled := configureProcessGroupCancellation(command, cancelGrace)
 	command.Env = []string{
 		"PATH=" + workerPath(request), "LC_ALL=C", "___ARISE_ID=" + request.ID,
@@ -869,6 +875,7 @@ func runWorkerCommandWithOptions(ctx context.Context, command *exec.Cmd, request
 	if startErr := command.Start(); startErr != nil {
 		return nil, startErr
 	}
+	finishUsage := buildusage.Monitor(command.Process.Pid, onUsage)
 	decoder := &Decoder{id: request.ID}
 	reader := bufio.NewReader(stdout)
 	var events []Event
@@ -900,6 +907,9 @@ func runWorkerCommandWithOptions(ctx context.Context, command *exec.Cmd, request
 		}
 	}
 	runErr := command.Wait()
+	if finishUsage != nil {
+		finishUsage(command.ProcessState)
+	}
 	if decodeErr != nil {
 		return nil, fmt.Errorf("phase worker protocol: %w; stderr: %s", decodeErr, strings.TrimSpace(stderr.String()))
 	}
