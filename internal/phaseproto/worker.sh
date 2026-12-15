@@ -306,11 +306,21 @@ __arise_ver_split() {
 }
 __arise_ver_range() {
   local range=${1-} max=${2-}
-  [[ $range == [0-9]* ]] || return 2
+  [[ $range =~ ^[0-9]+(-[0-9]*)?$ ]] || return 2
   ___ARISE_VER_START=${range%-*}
   [[ $range == *-* ]] && ___ARISE_VER_END=${range#*-} || ___ARISE_VER_END=$___ARISE_VER_START
   [[ $___ARISE_VER_END ]] || ___ARISE_VER_END=$max
-  [[ $___ARISE_VER_START -le $___ARISE_VER_END ]] || return 2
+  # Treat indices as decimal and cap them before doing arithmetic.
+  local name index
+  for name in ___ARISE_VER_START ___ARISE_VER_END; do
+    index=${!name}
+    index=${index#"${index%%[!0]*}"}
+    index=${index:-0}
+    if (( ${#index} > ${#max} )) || (( index > max )); then index=$((max+1)); fi
+    printf -v "$name" '%s' "$index"
+  done
+  (( ___ARISE_VER_START > max )) && return 0
+  (( ___ARISE_VER_START <= ___ARISE_VER_END )) || return 2
   (( ___ARISE_VER_END > max )) && ___ARISE_VER_END=$max
   return 0
 }
@@ -321,18 +331,20 @@ ver_cut() {
   max=$((${#___ARISE_VER_COMPONENTS[@]}/2))
   __arise_ver_range "$range" "$max" || return
   start=$___ARISE_VER_START end=$___ARISE_VER_END
+  if (( start > max )); then printf '\n'; return 0; fi
   (( start > 0 )) && start=$((start*2-1))
   printf '%s\n' "${___ARISE_VER_COMPONENTS[*]:start:end*2-start}"
 }
 ver_rs() {
   local v start end i max IFS=
-  (( $# & 1 )) && v=${@: -1} || v=${PV-}
+  if (( $# & 1 )); then v=${!#}; else v=${PV-}; fi
   [[ $v ]] || return 2
   __arise_ver_split "$v"
   max=$((${#___ARISE_VER_COMPONENTS[@]}/2-1))
   while (( $# >= 2 )); do
     __arise_ver_range "$1" "$max" || return
     start=$___ARISE_VER_START end=$___ARISE_VER_END
+    if (( start > max )); then shift 2; continue; fi
     for ((i=start*2; i<=end*2; i+=2)); do
       [[ $i -eq 0 && -z ${___ARISE_VER_COMPONENTS[i]} ]] && continue
       ___ARISE_VER_COMPONENTS[i]=$2
@@ -341,20 +353,83 @@ ver_rs() {
   done
   printf '%s\n' "${___ARISE_VER_COMPONENTS[*]}"
 }
+# PMS 3.3. Keep decimal components as text, including numbers larger
+# than a shell integer. The caller supplies LC_ALL=C for byte ordering.
+___arise_compare_digits() {
+	local a=$1 b=$2
+	if [[ $3 == fraction && ( $a == 0* || $b == 0* ) ]]; then
+		a=${a%"${a##*[!0]}"}
+		b=${b%"${b##*[!0]}"}
+	else
+		a=${a#"${a%%[!0]*}"}
+		b=${b#"${b%%[!0]*}"}
+		if (( ${#a} != ${#b} )); then
+			___arise_cmp=$(( ${#a} > ${#b} ? 1 : -1 ))
+			return 0
+		fi
+	fi
+	if [[ $a < $b ]]; then ___arise_cmp=-1
+	elif [[ $a > $b ]]; then ___arise_cmp=1
+	else ___arise_cmp=0
+	fi
+}
+
+___arise_compare_versions() {
+	local pattern='^([0-9]+(\.[0-9]+)*)([a-z]?)((_(alpha|beta|pre|rc|p)[0-9]*)*)(-r([0-9]+))?$'
+	local -a a b
+	local la lb sa sb ra rb i kind=integer ta tb na nb
+	local -A order=([alpha]=0 [beta]=1 [pre]=2 [rc]=3 [none]=4 [p]=5)
+	[[ $1 =~ $pattern ]] || return 2
+	IFS=. read -r -a a <<< "${BASH_REMATCH[1]}"
+	la=${BASH_REMATCH[3]} sa=${BASH_REMATCH[4]} ra=${BASH_REMATCH[8]}
+	[[ $2 =~ $pattern ]] || return 2
+	IFS=. read -r -a b <<< "${BASH_REMATCH[1]}"
+	lb=${BASH_REMATCH[3]} sb=${BASH_REMATCH[4]} rb=${BASH_REMATCH[8]}
+	for ((i=0; i<${#a[@]} && i<${#b[@]}; i++)); do
+		___arise_compare_digits "${a[i]}" "${b[i]}" "$kind"
+		(( ___arise_cmp == 0 )) || return 0
+		kind=fraction
+	done
+	if (( ${#a[@]} != ${#b[@]} )); then
+		___arise_cmp=$(( ${#a[@]} > ${#b[@]} ? 1 : -1 ))
+		return 0
+	fi
+	if [[ $la != "$lb" ]]; then
+		[[ $la < $lb ]] && ___arise_cmp=-1 || ___arise_cmp=1
+		return 0
+	fi
+	while [[ $sa || $sb ]]; do
+		ta=none tb=none na='' nb=''
+		if [[ $sa =~ ^_([a-z]+)([0-9]*) ]]; then
+			ta=${BASH_REMATCH[1]} na=${BASH_REMATCH[2]} sa=${sa#"${BASH_REMATCH[0]}"}
+		fi
+		if [[ $sb =~ ^_([a-z]+)([0-9]*) ]]; then
+			tb=${BASH_REMATCH[1]} nb=${BASH_REMATCH[2]} sb=${sb#"${BASH_REMATCH[0]}"}
+		fi
+		if [[ $ta != "$tb" ]]; then
+			___arise_cmp=$(( order[$ta] > order[$tb] ? 1 : -1 ))
+			return 0
+		fi
+		___arise_compare_digits "$na" "$nb" integer
+		(( ___arise_cmp == 0 )) || return 0
+	done
+	___arise_compare_digits "$ra" "$rb" integer
+}
+
 ver_test() {
-  local left=${1-} op=${2-} right=${3-}
-  [[ $left && $op && $right ]] || return 2
-  local first
-  first=$(printf '%s\n%s\n' "$left" "$right" | sort -V | head -n1) || return
-  case $op in
-    -eq) [[ $left == "$right" ]] ;;
-    -ne) [[ $left != "$right" ]] ;;
-    -lt) [[ $left != "$right" && $first == "$left" ]] ;;
-    -le) [[ $left == "$right" || $first == "$left" ]] ;;
-    -gt) [[ $left != "$right" && $first == "$right" ]] ;;
-    -ge) [[ $left == "$right" || $first == "$right" ]] ;;
-    *) return 2 ;;
-  esac
+	local LC_ALL=C ___arise_cmp
+	(( $# == 2 )) && set -- "${PVR-}" "$@"
+	(( $# == 3 )) || return 2
+	___arise_compare_versions "$1" "$3" || return 2
+	case $2 in
+		-eq) (( ___arise_cmp == 0 )) ;;
+		-ne) (( ___arise_cmp != 0 )) ;;
+		-lt) (( ___arise_cmp < 0 )) ;;
+		-le) (( ___arise_cmp <= 0 )) ;;
+		-gt) (( ___arise_cmp > 0 )) ;;
+		-ge) (( ___arise_cmp >= 0 )) ;;
+		*) return 2 ;;
+	esac
 }
 ver_replacing() {
   local op=${1-} right=${2-} replacing
@@ -1468,6 +1543,7 @@ if [[ $___ARISE_EAPI == 9 ]]; then
   }
   export -n CATEGORY P PF PN PV PR PVR A FILESDIR DISTDIR WORKDIR S ROOT EROOT T EPREFIX D ED USE EBUILD_PHASE EBUILD_PHASE_FUNC MERGE_TYPE REPLACING_VERSIONS REPLACED_BY_VERSION ECLASS INHERITED DEFINED_PHASES ARCH CONFIG_PROTECT CONFIG_PROTECT_MASK USE_EXPAND USE_EXPAND_UNPREFIXED USE_EXPAND_HIDDEN USE_EXPAND_IMPLICIT IUSE_IMPLICIT 2>/dev/null || :
 fi
+if [[ $___ARISE_EAPI != 9 ]]; then unset -f ver_replacing; fi
 if [[ $___ARISE_COMMAND == evaluate_metadata ]]; then
 	unset SLOT
 	EBUILD_PHASE=depend

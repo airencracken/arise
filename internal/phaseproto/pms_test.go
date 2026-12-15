@@ -108,3 +108,35 @@ src_compile() {
 		})
 	}
 }
+
+func TestPMSVersionHelpers(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			runPMSWorker(t, eapi, `
+src_compile() {
+	local PVR=1.2-r3 PV=1.2
+	ver_test -gt 1.2-r2 && ver_test -lt 1.2_p || die PVR
+	ver_test 1_rc -lt 1 && ver_test 1_alpha -lt 1_beta || die suffix
+	ver_test 1_alpha0_pre -eq 1_alpha_pre0 || die chained
+	ver_test 1_alpha_p -gt 1_alpha0 || die patch
+	ver_test 1.01 -eq 1.010 && ver_test 1.01 -lt 1.1 || die precision
+	ver_test 1.0 -lt 1.0.0 && ver_test 1a -gt 1 || die components
+	ver_test 01 -eq 1-r0 && ver_test 1-r10 -ge 1-r2 || die revisions
+	ver_test 1.99999999999999999999 -lt 1.100000000000000000000 || die overflow
+	! ver_test 1_rc -ge 1 && ! ver_test 1.010 -ne 1.01 || die reversed
+	[[ $(ver_cut 0-2 +A10.foo!) == +A10 && $(ver_cut 2- +A10.foo!) == 10.foo! ]] || die separators
+	[[ $(ver_cut 9- 1.2) == '' && $(ver_cut 3 1.2) == '' ]] || die past
+	[[ $(ver_rs 0-3 / +A10.foo!) == /A/10/foo/ && $(ver_rs 0- / A10.foo) == A/10/foo ]] || die substitutions
+	[[ $(ver_rs 9- / 1.2) == 1.2 && $(ver_cut 01-02) == 1.2 ]] || die range
+	if [[ $EAPI == 9 ]]; then
+		local REPLACING_VERSIONS='1_alpha 2.0-r2'
+		ver_replacing -lt 1 && ver_replacing -gt 2.0 || die replacing
+		REPLACING_VERSIONS=
+		! ver_replacing -ge 0 || die empty
+	else
+		! declare -F ver_replacing >/dev/null || die availability
+	fi
+}`, "")
+		})
+	}
+}

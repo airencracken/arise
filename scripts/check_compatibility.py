@@ -19,12 +19,14 @@ def worker_cases(eapi):
 		f"TestBashWorkerElogInCommandSubstitution/EAPI-{eapi}",
 		f"TestPMSUseAndListHelpers/{eapi}",
 		f"TestPMSQueryDomains/{eapi}",
+		f"TestPMSVersionHelpers/{eapi}",
 		*[f"TestPMSBannedCommands/{eapi}/{name}" for name in banned + ["global-substitution"]],
 	]
 
 
 CHECKS = {
 	"pms": {
+		"internal/atom": ["TestPMSVersionSyntaxAndSuffixOrder"],
 		"internal/phaseproto": [case for eapi in EAPIS for case in worker_cases(eapi)],
 		"internal/rebuild": ["TestPMSPreflightQueryDomains", "TestBuiltSlotOperatorBindings"],
 		"internal/resolve": ["TestCompleteGraphSlotOperatorConsumers", "TestCompleteGraphImplicitSubslotTransitions"],

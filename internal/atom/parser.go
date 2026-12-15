@@ -241,13 +241,16 @@ func parseVersionString(raw string) (*Version, error) {
 		remain = remain[end:]
 
 		if len(remain) > 0 && remain[0] == '.' {
+			if len(remain) < 2 || remain[1] < '0' || remain[1] > '9' {
+				return nil, fmt.Errorf("missing numeric component in version %q", raw)
+			}
 			remain = remain[1:]
 		} else {
 			break
 		}
 	}
 
-	if len(v.Numbers) == 0 && len(remain) > 0 && remain[0] != '_' && remain[0] != '-' {
+	if len(v.Numbers) == 0 {
 		return nil, fmt.Errorf("no numeric components in version %q", raw)
 	}
 
@@ -320,7 +323,7 @@ func parseVersionString(raw string) (*Version, error) {
 					}
 					v.Revision = rev
 					remain = remain[2+revEnd:]
-					continue
+					break
 				}
 			}
 			return nil, fmt.Errorf("unexpected '%c' in version %q", remain[0], raw)

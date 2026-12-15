@@ -1,6 +1,7 @@
 package atom
 
 import (
+	"cmp"
 	"reflect"
 	"strings"
 	"testing"
@@ -889,5 +890,45 @@ func TestProperty_AtomStringIdempotency(t *testing.T) {
 				t.Errorf("String() not idempotent: %q != %q", s1, s2)
 			}
 		})
+	}
+}
+
+func TestPMSVersionSyntaxAndSuffixOrder(t *testing.T) {
+	for _, bad := range []string{"1.", "1.a", "1._rc", "-r2", "_beta", "1-r1-r2", "1-r0_p1", "1*", "1.2.*"} {
+		if _, err := ParseVersion(bad); err == nil {
+			t.Errorf("accepted version %q", bad)
+		}
+	}
+	if _, err := ParsePackageAtom("=dev-libs/example-1.2*"); err != nil {
+		t.Fatal(err)
+	}
+	// Each group is a single equivalence class. Compare all pairs to
+	// catch non-transitive ordering across optional suffix numbers.
+	classes := [][]string{
+		{"1_alpha_pre", "1_alpha0_pre0", "01_alpha00_pre"},
+		{"1_alpha", "1_alpha0-r0"},
+		{"1_alpha_p", "1_alpha00_p0"},
+		{"1_alpha1_rc"}, {"1_beta"}, {"1_pre"}, {"1_rc"},
+		{"1", "01-r0"}, {"1-r1"}, {"1_p"}, {"1a"}, {"1.0"},
+		{"1.01", "1.0100"}, {"1.1"}, {"1.10000000000000000000000"},
+	}
+	for i, ls := range classes {
+		for _, a := range ls {
+			l, err := ParseVersion(a)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for j, rs := range classes {
+				for _, b := range rs {
+					r, err := ParseVersion(b)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if got := l.Compare(r); got != cmp.Compare(i, j) {
+						t.Errorf("%q compared to %q = %d, want %d", a, b, got, cmp.Compare(i, j))
+					}
+				}
+			}
+		}
 	}
 }
