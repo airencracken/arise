@@ -68,6 +68,17 @@ Run from a working system. Mount the target filesystems, including /usr and
 .nf
 ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo arise doctor rescue
 .fi
+.SS Inspect a Gentoo Prefix
+Set EPREFIX to the path inside ROOT. For a prefix mounted at
+/mnt/opt/gentoo, the database should be /mnt/opt/gentoo/var/db/pkg.
+.PP
+.nf
+ROOT=/mnt EPREFIX=/opt/gentoo arise info \-\-value EROOT VDB_PATH
+ROOT=/mnt EPREFIX=/opt/gentoo arise doctor vdb
+.fi
+.PP
+Source previews and \fB\-\-buildpkgonly\fR are supported.
+Use the Prefix installation's Portage for merges, removal and repairs.
 .SS Share compiler jobs
 Preview two concurrent packages sharing eight compiler slots. Check support
 for \-\-compiler\-jobs in your installed version.

@@ -12,8 +12,38 @@ one row says nothing about the others.
 Run the checks separately from a source checkout with Go and Python 3.
 The interoperability fixtures also use Python 3.14 with Portage. Each target
 fails on a missing or skipped required case. The [case list](scripts/check_compatibility.py)
-defines the scope. The static Arise binary can diagnose a system without
+defines the scope. The Portage comparison tests 2,052 combinations of
+USE requirements, defaults and parent settings across EAPIs 7, 8 and 9.
+The static Arise binary can diagnose a system without
 Python. See the [recovery guide](docs/rescue.md).
+
+## Gentoo Prefix
+
+Set `EPREFIX` to the installation path **inside** the target root.
+For a system mounted at `/mnt` with Gentoo in `/mnt/opt/gentoo`, use
+`ROOT=/mnt` and `EPREFIX=/opt/gentoo`. Omit `ROOT` on the running system.
+
+```bash
+ROOT=/mnt EPREFIX=/opt/gentoo arise info --value EROOT VDB_PATH
+ROOT=/mnt EPREFIX=/opt/gentoo arise installed --check sys-apps/portage
+ROOT=/mnt EPREFIX=/opt/gentoo arise doctor vdb
+```
+
+Expect `/mnt/opt/gentoo/var/db/pkg` for the database. Configuration
+defaults to `/mnt/opt/gentoo/etc/portage`. Explicit paths such as
+`PORTAGE_CONFIGROOT`, `PORTDIR`, `PKGDIR` and `--vdb-dir` still apply.
+Check them before building. Use only trusted repositories and configuration.
+
+```bash
+EPREFIX=/opt/gentoo arise index
+EPREFIX=/opt/gentoo arise --pretend app-editors/vim
+EPREFIX=/opt/gentoo arise --buildpkgonly app-editors/vim
+```
+
+The CLI supports inspection, source previews and building GPKGs.
+Use the Prefix installation’s Portage for merges, removal and repairs.
+Arise refuses those operations with a nonempty prefix. It also refuses
+to install a package marked for a prefix into a native root.
 
 ## What recovered in a Gentoo guest
 

@@ -116,6 +116,28 @@ Run from a working system. Mount the target filesystems, including /usr and /var
 ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo arise doctor rescue
 @end example
 
+@section Inspect a Gentoo Prefix
+@cindex Gentoo Prefix
+Set @env{EPREFIX} to the path inside @env{ROOT}.  For a prefix mounted
+at @file{/mnt/opt/gentoo}, check that the database path is
+@file{/mnt/opt/gentoo/var/db/pkg}.
+
+@example
+ROOT=/mnt EPREFIX=/opt/gentoo arise info --value EROOT VDB_PATH
+ROOT=/mnt EPREFIX=/opt/gentoo arise doctor vdb
+@end example
+
+On the running system, omit @env{ROOT}.  To build a binary package
+without installing it, use a trusted repository and configuration.
+
+@example
+EPREFIX=/opt/gentoo arise index
+EPREFIX=/opt/gentoo arise --pretend app-editors/vim
+EPREFIX=/opt/gentoo arise --buildpkgonly app-editors/vim
+@end example
+
+Use the Prefix installation's Portage for merges, removal and repairs.
+
 @section Share compiler jobs
 @cindex Share compiler jobs
 Preview two concurrent packages sharing eight compiler slots. Check support for @option{--compiler-jobs} in your installed version.

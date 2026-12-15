@@ -59,6 +59,7 @@ subset of the man-page inventory, not a claim of full emerge CLI parity.
 | Variable | Meaning | Status | Enforcement |
 |---|---|---|---|
 | `ROOT` | target filesystem root | supported | path/config and resolver domain tests |
+| `EPREFIX` | [Gentoo Prefix](../../COMPATIBILITY.md#gentoo-prefix) | partial | Installed queries, selected diagnostics, source previews and GPKG creation. Merges and repairs remain open. |
 | `PORTAGE_CONFIGROOT` | configuration root | supported | config loading tests |
 | `PORTDIR` | primary repository | supported | CLI default tests |
 | `DISTDIR` | distfile cache | supported | CLI/fetch tests |

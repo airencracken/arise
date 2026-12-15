@@ -29,6 +29,10 @@ rollback and switching back to Portage need separate testing.
 
 | PMS section | EAPI 7 | EAPI 8 | EAPI 9 |
 | --- | --- | --- | --- |
+| 8.3.3, slot operators | Source restrictions and active bindings | Also IDEPEND | Also IDEPEND |
+| 8.3.4, USE dependencies | Shared matcher | Shared matcher | Shared matcher |
+| 8 and 11, Prefix dependency roots | SYSROOT plus EPREFIX | Three SYSROOT cases | Three SYSROOT cases |
+| 11.1.3–4 and 12, installation paths | Staging and hooks | Also relative dosym | Also relative dosym |
 | 9 and 11, default phases and lifecycle | Fixture | Fixture | Fixture |
 | 12.3.2, banned commands | Six banned | Also useq, hasq, hasv | Also assert, domo |
 | 12.3.4, package queries | Three roots | Three roots | Three roots |
@@ -37,12 +41,18 @@ rollback and switching back to Portage need separate testing.
 | 3.3 and 12.3.14, versions | Comparison and ranges | Comparison and ranges | Also ver_replacing |
 | Complete requirements audit | Open | Open | Open |
 
-These entries describe the [worker cases](../../internal/phaseproto/pms_test.go)
-and [phase fixtures](../../internal/phaseproto/protocol_test.go). A fixture
-covers the behavior named in the table. Review the rest of each section
+The [worker cases](../../internal/phaseproto/pms_test.go)
+and [phase fixtures](../../internal/phaseproto/protocol_test.go) cover
+the behaviors named in the table. Review the rest of each section
 independently. For example, the query fixture asks about the same package
 in ROOT, SYSROOT and BROOT. The output fixture checks that diagnostics
 cannot become build arguments inside a command substitution.
+
+The [Prefix cases](../../internal/rebuild/prefix_test.go) check a disposable
+root, including configure arguments, staged files, installed paths and a
+removal hook. The live comparison checks the native cross-prefix case
+against Portage. A full installation on a bootstrapped Gentoo Prefix is
+still open. See [Prefix usage](../../COMPATIBILITY.md#gentoo-prefix).
 
 ## Audit checklist
 
@@ -81,12 +91,19 @@ applicable EAPI.
 
 Run `make audit-repo PORTAGE_REPO=/var/db/repos/gentoo` for a static
 scan. Inspect `/tmp/arise-repository-compatibility.json` for parse
-errors and differences between literal `inherit` calls and the parser.
+errors, invalid cached dependencies and differences between literal
+`inherit` calls and the parser. The dependency check uses records whose
+ebuild digest and EAPI match the source. Review skipped records separately.
 Conditional calls can give different lists. Check the evaluated result
 in an isolated test root before treating a difference as a bug.
 
 The Gentoo snapshot from 2026-12-14 at 17:02:21 UTC had 33,472 ebuilds
-and 213 eclasses. All parsed. The static scans disagreed on 4,821 ebuilds.
+(including the `skel.ebuild` template) and 213 eclasses. All parsed.
+The audit checked 86,181 dependency fields in all 33,471 package cache
+records with no syntax failures. It does not check satisfiability or
+whether inherited eclasses have changed since the cache was written.
+
+The static inheritance scans disagreed on 4,821 ebuilds.
 In a separate offline run, Arise evaluated each of those ebuilds with
 `phaseproto.EvaluateMetadata`. All 4,821 sorted `INHERITED` lists matched
 the names in Gentoo’s `_eclasses_` cache entries, including indirect imports.
