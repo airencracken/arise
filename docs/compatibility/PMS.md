@@ -30,11 +30,16 @@ rollback and switching back to Portage need separate testing.
 | PMS section | EAPI 7 | EAPI 8 | EAPI 9 |
 | --- | --- | --- | --- |
 | 5.2, parent order and USE | Repeated parents, stable masks and forces | Same | Also stable defaults and top-level EAPI fallback |
+| 5.2.5, profile directories | Ordered fragments and exclusions | Same | Also stable defaults |
+| 5.3, profile variables | Shared expansion and environment checks | Same | Same |
+| 6, shell setup | Bash 4.2 compatibility, failglob and umask | Bash 5.0 compatibility, same checks | Bash 5.3 compatibility, same checks |
 | 8.3.3, slot operators | Source restrictions and active bindings | Also IDEPEND | Also IDEPEND |
 | 8.3.4, USE dependencies | Shared matcher | Shared matcher | Shared matcher |
 | 8 and 11, Prefix dependency roots | SYSROOT plus EPREFIX | Three SYSROOT cases | Three SYSROOT cases |
 | 11.1.3–4 and 12, installation paths | Staging and hooks | Also relative dosym | Also relative dosym |
 | 9 and 11, default phases and lifecycle | Fixture | Fixture | Fixture |
+| 9.1.5, default patching | Options in PATCHES | Leading dash in filename | Leading dash in filename |
+| 11.1.1 and 11.2, installed state | Implicit flags and removal hooks | Same | Same |
 | 12.3.2, banned commands | Six banned | Also useq, hasq, hasv | Also assert, domo |
 | 12.3.4, package queries | Three roots | Three roots | Three roots |
 | 12.3.5, output | Substitution | Substitution | Substitution |
@@ -48,6 +53,18 @@ whether a stable keyword is needed. For example, when you accept
 `~amd64` for a package keyworded `amd64`, its stable-only USE
 restrictions no longer apply. EAPI 9 profiles can set defaults in
 `use.stable` and `package.use.stable`.
+
+The [profile directory tests](../../internal/portage/profile_files_test.go)
+check filename ordering, hidden entries and subdirectories. The resolver,
+profile inspector and profile comparison read the same fragments.
+The [installed state tests](../../internal/rebuild/pms_iuse_test.go)
+change the profile after a Prefix build. Removal hooks must still see the
+original enabled flags, disabled implicit flags and saved package variables.
+
+The [shell tests](../../internal/phaseproto/pms_shell_test.go) check
+unmatched globs in global scope, reset the file creation mask between
+phases and apply real patches. Bash compatibility levels on the host
+shell do not establish that each minimum Bash version works.
 
 The [worker cases](../../internal/phaseproto/pms_test.go)
 and [phase fixtures](../../internal/phaseproto/protocol_test.go) cover
@@ -67,7 +84,7 @@ on a bootstrapped Gentoo Prefix is still open.
 | Chapters | Start with | Remaining checks |
 | --- | --- | --- |
 | 2–3 | [EAPI checks](../../internal/phaseproto/protocol_test.go) and [names and versions](../../internal/atom/) | Unsupported dependencies, invalid names, ordering boundaries and version equality |
-| 4–5 | [Repository configuration](../../internal/portage/) and [profiles](../../internal/profile/) | Directory support for older USE policy files, repository precedence and profile migrations |
+| 4–5 | [Repository configuration](../../internal/portage/) and [profiles](../../internal/profile/) | Repository precedence, profile migrations and package visibility |
 | 6–7 and 14 | [Ebuilds](../../internal/ebuild/) and [cache reader](../../internal/metadata/) | Uncached evaluation, variable defaults, stale eclass data and cache invalidation |
 | 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | Inactive USE branches, blockers, cross-root dependencies and binary upgrades |
 | 9–12 | [Worker](../../internal/phaseproto/) | Phase order and defaults, hooks, inherited functions, environment and command failures |
@@ -80,8 +97,8 @@ shared library for an existing ELF consumer is a separate operation.
 
 ## Check a change
 
-Run `make test-pms` to exercise the listed worker cases and shared
-slot and query checks. Shared tests count once. Run
+Run `make test-pms` to exercise the listed profile, worker, slot and
+query checks. Shared tests count once. Run
 `make test-live-phase-contract` on a Gentoo test machine with Portage and
 a multilib toolchain to compare reference behavior. The
 [version comparison](../../internal/phaseproto/version_live_test.go)

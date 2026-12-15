@@ -5,12 +5,12 @@ one row says nothing about the others.
 
 | Question | Evidence in this tree | Open work |
 | --- | --- | --- |
-| **PMS conformance** — Will an ebuild behave as specified? | `make test-pms` checks selected profile rules, helpers and phase behavior separately for EAPIs 7, 8 and 9, plus shared slot and database tests. | [Audit each specification](docs/compatibility/PMS.md). All three audits are open. |
+| **PMS conformance** — Will an ebuild behave as specified? | `make test-pms` checks profile rules, shell settings, implicit USE flags and phase behavior separately for EAPIs 7, 8 and 9, plus shared slot and database tests. | [Audit each specification](docs/compatibility/PMS.md). All three audits are open. |
 | **Portage interoperability** — Can both managers use the same system? | `make test-interop` exercises both directions for GPKG, XPAK and the Packages index, and installs a Portage package with Arise. [Portage behavior](docs/compatibility/PORTAGE_COMPATIBILITY_MATRIX.md) lists support by command and file. | Alternate managers through upgrades and removals. Check VDB fields, world, protected configuration, preserved libraries and signatures after each change. |
 | **Arise guarantees** — Can I trust a reviewed repair after an interruption? | `make test-recovery` checks plan drift, journal faults, pinned replacements, repeatable recovery, local edits and missing runtime files. | Interrupt parallel builds at different commit points. Verify reboot, resume, rollback and service data on each affected filesystem. |
 
 Run the checks separately from a source checkout with Go and Python 3.
-The interoperability fixtures also use Python 3.14 with Portage. Each target
+The interoperability fixtures also use Python 3.14 with Portage and GnuPG. Each target
 fails on a missing or skipped required case. The [case list](scripts/check_compatibility.py)
 defines the scope. The Portage comparison tests 2,052 combinations of
 USE requirements, defaults and parent settings across EAPIs 7, 8 and 9.
@@ -74,6 +74,7 @@ These results cover that installation.
 | No backup used | [Bootstrap](docs/rescue.md#start-portage-without-a-backup) ran Portage first through the versioned interpreter and then, with that executable missing too, through a temporary driver built against the surviving Python library. Both imported Portage and SSL and ran `emerge --version`. |
 | Switching managers | Arise installed the Ceph and LibreOffice accounts with the expected ownership. Portage and then Arise replaced `acct-group/ceph`. All 1,296 installed records validated. World and the dependency report were unchanged. |
 | Local edits before and after a logrotate rebuild | After [rollback](docs/rescue.md#preview-a-rollback) and reboot, both edits remained live. The saved file was staged under `._cfg`. All other ownership entries matched, and the recovery set passed verification. |
+| Interrupted world update | Arise planned 92 actions after dependency repairs. After a checkpoint, termination and reboot, Arise resumed the remaining 91. All 1,290 installed records passed the VDB check. PostgreSQL and Redis retained their test data on the next boot. |
 
 ## Test a rescue
 
