@@ -9775,3 +9775,41 @@ func TestCompleteGraphSlotOperatorConsumers(t *testing.T) {
 		})
 	}
 }
+
+func TestResumePinnedBlockerReplacement(t *testing.T) {
+	for _, tc := range []struct {
+		name, target    string
+		reverse, reject bool
+	}{
+		{"later target", "=dev-qt/qt5compat-2:6/2", false, false},
+		{"earlier target", "=dev-qt/qt5compat-2:6/2", true, false},
+		{"still blocked", "=dev-qt/qt5compat-1:6/1", false, true},
+		{"parallel slot", "=dev-qt/qt5compat-4:7/4", false, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			g := makeGraph()
+			base := pkg(g, "dev-qt/qtbase", "2", "6", "2", false, nil)
+			base.Rdepend = "!<dev-qt/qt5compat-2:6"
+			pkg(g, "dev-qt/qt5compat", "1", "6", "1", true, nil)
+			pkg(g, "dev-qt/qt5compat", "2", "6", "2", false, nil)
+			pkg(g, "dev-qt/qt5compat", "3", "6", "3", false, nil)
+			pkg(g, "dev-qt/qt5compat", "4", "7", "4", false, nil)
+			cfg := DefaultResolveConfig()
+			cfg.Resume = true
+			targets := []string{"=dev-qt/qtbase-2:6/2", tc.target}
+			if tc.reverse {
+				targets[0], targets[1] = targets[1], targets[0]
+			}
+			result, err := Resolve(g, targets, cfg)
+			if tc.reject {
+				if err == nil && len(result.Conflicts) == 0 {
+					t.Fatal("blocker incorrectly cleared")
+				}
+				return
+			}
+			if err != nil || len(result.Conflicts) != 0 || len(result.Uninstall) != 0 || len(result.Install) != 2 || !hasAction(result.Install, "dev-qt/qt5compat-2", "update") {
+				t.Fatalf("pinned replacement lost: %v, %#v", err, result)
+			}
+		})
+	}
+}

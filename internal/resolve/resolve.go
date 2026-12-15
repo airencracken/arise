@@ -4305,6 +4305,25 @@ func (r *resolver) planDependencyInDomain(selected, constraint *atom.Atom, reaso
 	return err
 }
 
+// A resume enumerates exact targets in checkpoint order. A later target
+// can replace a weakly blocked version without --update. Only the pinned
+// version in the installed slot can do so, even if newer recipes exist.
+func (r *resolver) pinnedBlockerReplacement(node *PkgNode, installed *VersionInfo, blocker *atom.Atom) *atom.Atom {
+	for _, target := range r.targetAtoms {
+		if target.CP() != node.Atom.CP() || target.Op != atom.OpEq || target.Version == nil {
+			continue
+		}
+		candidate := r.findMatchingVersion(node, target)
+		if candidate == nil || !candidate.Available || candidate.Slot != installed.Slot || candidate.Version == nil || installed.Version == nil || candidate.Version.Compare(installed.Version) <= 0 {
+			continue
+		}
+		if !versionAtomMatches(node.Atom, blocker, candidate, r.candidateUseFlags(node, candidate)) {
+			return target
+		}
+	}
+	return nil
+}
+
 func (r *resolver) processBlock(edge *DepEdge) error {
 	toNode := edge.To
 	if toNode == nil && edge.DepAtom != nil {
@@ -4344,6 +4363,11 @@ func (r *resolver) processBlock(edge *DepEdge) error {
 	})
 	if len(blocked) == 0 {
 		return nil
+	}
+	if r.config.Resume && !edge.StrongBlock && blockDomain == DomainROOT && edge.DepAtom != nil && len(blocked) == 1 {
+		if target := r.pinnedBlockerReplacement(toNode, blocked[0], edge.DepAtom); target != nil {
+			return r.planPackage(target, "explicit target", 0)
+		}
 	}
 	// A blocker against the installed version can be resolved by a coordinated
 	// upgrade when the selected replacement no longer matches the blocker.
