@@ -2386,3 +2386,29 @@ func TestPhaseSetupFailureReportsCauseWithoutWorkerEvents(t *testing.T) {
 		t.Fatalf("lost cause of worker setup failure: %+v", got)
 	}
 }
+
+func TestBuiltSlotOperatorBindings(t *testing.T) {
+	vdb := t.TempDir()
+	for version, slot := range map[string]string{"1": "0/1", "2": "0/2", "3": "3"} {
+		path := filepath.Join(vdb, "dev-libs", "lib-"+version)
+		if err := os.MkdirAll(path, 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(path, "SLOT"), []byte(slot+"\n"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for in, want := range map[string]string{
+		"dev-libs/lib:=":    "dev-libs/lib:3/3=",
+		"dev-libs/lib:0=":   "dev-libs/lib:0/2=",
+		"<dev-libs/lib-2:=": "<dev-libs/lib-2:0/1=",
+		"dev-libs/lib:*":    "dev-libs/lib:*",
+		"dev-libs/lib:0":    "dev-libs/lib:0",
+		"dev-libs/lib:0/1=": "dev-libs/lib:0/1=",
+	} {
+		got, err := expandBuiltSlotOperatorsInDependency(in, vdb, nil)
+		if err != nil || got != want {
+			t.Errorf("expand %q = %q, %v, want %q", in, got, err, want)
+		}
+	}
+}

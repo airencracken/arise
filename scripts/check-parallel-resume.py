@@ -324,6 +324,45 @@ END
             assert (max(a[0], b[0]) < min(a[1], b[1])) == (memory == 512), output
 
 
+def check_worker_loss(root, binary):
+    """Lose a compile worker while it holds a jobserver, then resume."""
+    prepare(root)
+    run = isolated_runner(root, binary)
+    atoms = ATOMS[:2]
+    crash = root / "lose-worker"
+    crash.touch()
+    src = EBUILD.replace("src_compile() {", """src_compile() {
+    [[ $MAKEFLAGS == *--jobserver-auth=fifo:* ]] || die "no compiler pool"
+    if [[ -f /lose-worker ]]; then
+        echo "terminating fixture worker"
+        kill -KILL "$BASHPID"
+    fi""")
+    write(root / "var/db/repos/gentoo/app-misc/alpha/alpha-1.ebuild", src)
+    run(["/arise", "index"], 0)
+    args = ["--jobs=2", "--compiler-jobs=3", "--jobs-tmpdir-require-free-gb=0", "install", *atoms]
+    output = run(["/arise", *args], 1)
+    resume = root / "var/tmp/arise/resume"
+    world = root / "var/lib/portage/world"
+    assert resume.is_file(), output
+    data = json.loads(resume.read_text())
+    assert data["options"]["compiler_jobs"] == 3 and data["world_selections"] == atoms, data
+    assert [p["cpv"] for p in data["packages"] if not p["completed"]] == [a + "-1" for a in atoms], data
+    assert not world.read_text().strip()
+    assert not list((root / "var/db/pkg").glob("*/*/CONTENTS"))
+    assert not list(root.rglob(".arise-jobs-*"))
+    assert not list((root / "var/log/portage").glob("*.active"))
+    crash.unlink()
+    plan = json.loads(run(["/arise", "--json", "--pretend", "--resume"], 0))
+    assert plan["options"]["compiler_jobs"] == 3 and plan["complete"], plan
+    run(["/arise", "--resume"], 0)
+    assert set(world.read_text().splitlines()) == set(atoms)
+    for atom in atoms:
+        assert (root / "var/db/pkg" / (atom + "-1") / "CONTENTS").is_file()
+        assert (root / "opt/arise-test" / (Path(atom).name + ".o")).read_bytes().startswith(b"\x7fELF")
+    assert not resume.exists() and not list(root.rglob(".arise-jobs-*"))
+    print("Recovered both builds and their world selections after worker loss")
+
+
 def check_compilers(root, binary):
     """Measure actual recipe overlap in two independent package workers."""
     prepare(root)
@@ -399,8 +438,11 @@ if __name__ == "__main__":
     elif sys.argv[2:] == ["--compilers"]:
         with tempfile.TemporaryDirectory(prefix="arise-compilers-") as tmp:
             check_compilers(Path(tmp), binary)
+    elif sys.argv[2:] == ["--worker-loss"]:
+        with tempfile.TemporaryDirectory(prefix="arise-worker-") as tmp:
+            check_worker_loss(Path(tmp), binary)
     elif sys.argv[2:]:
-        sys.exit("Usage: check-parallel-resume.py BINARY [--schedule|--resources|--compilers]")
+        sys.exit("Usage: check-parallel-resume.py BINARY [--schedule|--resources|--compilers|--worker-loss]")
     else:
         with tempfile.TemporaryDirectory(prefix="arise-parallel-") as tmp:
             check(Path(tmp), binary)

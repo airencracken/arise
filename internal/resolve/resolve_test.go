@@ -9745,3 +9745,33 @@ func TestEmptyInstalledDependenciesRemainEmptyAfterRecipeChange(t *testing.T) {
 		t.Fatal("legacy graph without separate installed metadata lost its fallback")
 	}
 }
+
+func TestCompleteGraphSlotOperatorConsumers(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run("EAPI"+eapi, func(t *testing.T) {
+			g := makeGraph()
+			pkg(g, "dev-libs/lib", "1", "0", "1", true, nil)
+			pkg(g, "dev-libs/lib", "2", "0", "2", false, nil)
+			pkg(g, "dev-libs/lib", "3", "3", "1", true, nil)
+			for name, binding := range map[string]string{
+				"bound": ":0/1=", "wildcard": ":*", "fixed": ":0", "other": ":3/1=",
+			} {
+				cp := "app-misc/" + name
+				client := pkg(g, cp, "1", "0", "", true, nil)
+				pkg(g, cp, "1", "0", "", false, nil)
+				client.InstalledEAPI, client.DependencyMetadataKnown = eapi, true
+				client.InstalledRdepend = "dev-libs/lib" + binding
+			}
+			cfg := DefaultResolveConfig()
+			cfg.Update, cfg.CompleteGraph = true, true
+			result, err := Resolve(g, []string{"dev-libs/lib:0"}, cfg)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(result.Install) != 2 || !hasAction(result.Install, "dev-libs/lib-2", "update") ||
+				!hasAction(result.Install, "app-misc/bound-1", "reinstall") {
+				t.Fatalf("expected provider and only the ABI-bound consumer, got %v", result.Install)
+			}
+		})
+	}
+}

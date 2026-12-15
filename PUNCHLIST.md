@@ -66,6 +66,11 @@ Updated 2026-12-14. Keep only open work here. See the
 
 ## Compatibility and operations
 
+- [ ] **Track [PMS conformance](docs/compatibility/PMS.md) per supported EAPI.**
+  Map each normative rule to positive and negative fixtures. Start with
+  dependency bindings, phase defaults and profile precedence. Record any
+  divergence from Portage separately.
+
 - [ ] **N01 — Metadata and policy diversity.** Cover uncached overlays,
   repository/profile precedence, USE/keywords/licenses, environment and
   ROOT/SYSROOT/BROOT separation.
