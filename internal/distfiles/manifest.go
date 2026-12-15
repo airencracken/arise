@@ -10,7 +10,6 @@ import (
 	"io"
 	"net/url"
 	"os"
-	"path"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -29,13 +28,7 @@ func Plan(reader io.Reader, srcURI string, use map[string]bool) ([]Artifact, err
 	}
 	var ordered []string
 	byName := make(map[string]*Artifact)
-	err = depstring.VisitSources(srcURI, use, func(uri, name string) error {
-		if name == "" {
-			name = sourceFilename(uri)
-			if name == "" || name == "/" || name == "." || name == ".." {
-				return fmt.Errorf("invalid source filename in %.120q", uri)
-			}
-		}
+	err = visitNamedSources(srcURI, use, func(uri, name string) error {
 		artifact, exists := manifest[name]
 		if !exists {
 			return fmt.Errorf("manifest: selected distfile %s has no DIST record", name)
@@ -59,12 +52,45 @@ func Plan(reader io.Reader, srcURI string, use map[string]bool) ([]Artifact, err
 	return result, nil
 }
 
-func sourceFilename(raw string) string {
-	parsed, err := url.Parse(raw)
+// SourceNames computes A even when a restricted package is missing files.
+// An ordered list of names conveys no authorization to consume the files.
+func SourceNames(raw string, use map[string]bool) ([]string, error) {
+	var names []string
+	seen := make(map[string]bool)
+	err := visitNamedSources(raw, use, func(_, name string) error {
+		if !seen[name] {
+			names = append(names, name)
+			seen[name] = true
+		}
+		return nil
+	})
 	if err != nil {
-		return ""
+		return nil, err
 	}
-	return path.Base(parsed.Path)
+	return names, nil
+}
+
+func visitNamedSources(raw string, use map[string]bool, visit func(string, string) error) error {
+	return depstring.VisitSources(raw, use, func(uri, name string) error {
+		if name == "" {
+			name = sourceFilename(uri)
+			if name == "" || name == "/" || name == "." || name == ".." {
+				return fmt.Errorf("invalid source filename in %.120q", uri)
+			}
+		}
+		return visit(uri, name)
+	})
+}
+
+func sourceFilename(raw string) string {
+	// PMS 11.1 uses the basename of the SRC_URI element. A query
+	// can end in "/archive.tar", and escapes are literal DIST names.
+	if strings.Contains(raw, "://") {
+		if _, err := url.Parse(raw); err != nil {
+			return ""
+		}
+	}
+	return raw[strings.LastIndexByte(raw, '/')+1:]
 }
 
 // Artifact is the immutable identity of one distfile. Sources are ordered

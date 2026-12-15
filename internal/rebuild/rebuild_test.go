@@ -2465,3 +2465,66 @@ src_compile() {
 		}
 	}
 }
+
+func TestPMSRestrictedSourcePhase(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			cfg, eb := prefixFixture(t)
+			cfg.SourceEAPI = eapi
+			cfg.SourceRestrict = "manual? ( fetch )"
+			cfg.UseFlags = map[string]bool{"manual": true, "off": false}
+			cfg.SourceURI = "https://blocked.invalid/original -> second off? ( skip ) first https://blocked.invalid/other -> second"
+			if eapi != "7" {
+				cfg.SourceURI += " fetch+https://allowed.invalid/asset -> automatic"
+			}
+			body := "EAPI=" + eapi + "\nSLOT=0\nIUSE=\"manual off\"\ninherit terms\n" + `
+pkg_nofetch() { eerror "selected files [$A]"; }
+src_unpack() { die "must not build"; }
+`
+			for name, content := range map[string]string{eb: body, filepath.Join(cfg.RepoDir, "eclass/terms.eclass"): "RESTRICT=\"manual? ( fetch )\"\n", filepath.Join(filepath.Dir(eb), "Manifest"): fmt.Sprintf("DIST second 2 SHA512 %[1]x\nDIST first 2 SHA512 %[1]x\nDIST automatic 2 SHA512 %[1]x\n", sha512.Sum512([]byte("ok")))} {
+				if err := os.WriteFile(name, []byte(content), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			var requests, phases, notices []string
+			cfg.Fetcher = &fetch.Fetcher{Client: &http.Client{Transport: rebuildRoundTripFunc(func(r *http.Request) (*http.Response, error) {
+				requests = append(requests, r.URL.String())
+				if r.URL.Host != "allowed.invalid" {
+					return nil, fmt.Errorf("unexpected network access")
+				}
+				return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader("ok"))}, nil
+			})}}
+			cfg.OnPhaseStart = func(name string) { phases = append(phases, name) }
+			cfg.OnNotice = func(_, msg string) { notices = append(notices, msg) }
+			err := RebuildPackage(t.Context(), "app-misc/probe-1", &cfg)
+			var required *fetch.ManualFetchRequiredError
+			want := "second first"
+			var urls []string
+			if eapi != "7" {
+				want += " automatic"
+				urls = append(urls, "https://allowed.invalid/asset")
+			}
+			if !errors.As(err, &required) || !slices.Equal(requests, urls) || !slices.Equal(phases, []string{"pkg_nofetch"}) || !strings.Contains(strings.Join(notices, " "), "selected files ["+want+"]") {
+				t.Fatalf("requests %v phases %v notices %v error %v", requests, phases, notices, err)
+			}
+		})
+	}
+}
+
+func TestFetchPolicyEAPIChange(t *testing.T) {
+	cfg, eb := prefixFixture(t)
+	cfg.SourceEAPI = "8"
+	cfg.SourceURI = "fetch+https://invalid.example/file"
+	cfg.SourceRestrict = "fetch"
+	if err := os.WriteFile(eb, []byte("EAPI=7\nSLOT=0\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	cfg.OnPhaseStart = func(name string) { t.Errorf("unexpected phase %s", name) }
+	cfg.Fetcher = &fetch.Fetcher{Client: &http.Client{Transport: rebuildRoundTripFunc(func(*http.Request) (*http.Response, error) {
+		t.Fatal("fetched a source after recipe EAPI changed")
+		return nil, nil
+	})}}
+	if err := RebuildPackage(t.Context(), "app-misc/probe-1", &cfg); err == nil || !strings.Contains(err.Error(), "selected EAPI 8 changed to 7") {
+		t.Fatal(err)
+	}
+}

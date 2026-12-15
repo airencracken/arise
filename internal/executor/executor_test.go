@@ -115,6 +115,7 @@ func TestActionRebuildConfigCopiesEveryFrozenActionFieldWithoutAliasing(t *testi
 	item.Repository = "overlay"
 	item.UseFlags = map[string]bool{"enabled": true, "disabled": false}
 	item.SrcURI = "https://example.invalid/source.tar.xz"
+	item.EAPI, item.Restrict, item.Properties = "8", "fetch", "interactive"
 	item.Slot = "3"
 	item.Subslot = "7"
 	item.IUse = "+enabled disabled"
@@ -123,6 +124,7 @@ func TestActionRebuildConfigCopiesEveryFrozenActionFieldWithoutAliasing(t *testi
 	got := actionRebuildConfig(base, item)
 	if got.RepoDir != item.RepositoryPath || got.Repository != item.Repository ||
 		got.SourceURI != item.SrcURI || got.SelectedSlot != "3/7" ||
+		got.SourceEAPI != item.EAPI || got.SourceRestrict != item.Restrict || got.SourceProperties != item.Properties ||
 		got.SelectedIUSE != item.IUse || got.AllowLiveReplacement || got.AllowLiveUpgrade ||
 		!reflect.DeepEqual(got.UseFlags, item.UseFlags) {
 		t.Fatalf("actionRebuildConfig() = %#v", got)

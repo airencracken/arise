@@ -12,6 +12,7 @@ import (
 
 	"github.com/airencracken/arise/internal/ebuild"
 	"github.com/airencracken/arise/internal/metadata"
+	"github.com/airencracken/arise/internal/portage"
 )
 
 type packageMetadataXML struct {
@@ -140,6 +141,10 @@ func WalkUncachedEbuildRootsWithPortageCache(cacheRoots []string, portageCacheRo
 		defer close(errs)
 		for priority, cacheRoot := range cacheRoots {
 			repo := filepath.Dir(filepath.Dir(cacheRoot))
+			if err := portage.ValidateRepositoryProfiles(repo); err != nil {
+				errs <- err
+				continue
+			}
 			repoName := filepath.Base(repo)
 			banned, deprecated := readRepositoryEAPIPolicy(repo)
 			if data, err := os.ReadFile(filepath.Join(repo, "profiles", "repo_name")); err == nil && strings.TrimSpace(string(data)) != "" {
@@ -331,6 +336,14 @@ func walkCacheDir(root string, workers int, repository, repositoryPath string, o
 
 	results := make(chan *metadata.PackageMetadata)
 	errs := make(chan error, errBufSize)
+	if filepath.Base(root) == "md5-cache" && filepath.Base(filepath.Dir(root)) == "metadata" {
+		if err := portage.ValidateRepositoryProfiles(filepath.Dir(filepath.Dir(root))); err != nil {
+			errs <- err
+			close(errs)
+			close(results)
+			return results, errs
+		}
+	}
 	paths := make(chan string)
 
 	var wg sync.WaitGroup

@@ -8,10 +8,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/airencracken/arise/internal/depstring"
+	"github.com/airencracken/arise/internal/distfiles"
 	"github.com/airencracken/arise/internal/ebuild"
 	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/portage"
@@ -25,7 +27,7 @@ func TestLiveDependencyFlags(t *testing.T) {
 	implicit := cfg.ImplicitIUSE()
 	refs, fields := 0, 0
 	count := map[string]int{}
-	visitLiveCache(t, func(cpv string, m *metadata.PackageMetadata) {
+	visitLiveCache(t, func(cpv, _ string, m *metadata.PackageMetadata) {
 		count[m.EAPI]++
 		domain := map[string]bool{}
 		for _, u := range implicit {
@@ -34,7 +36,7 @@ func TestLiveDependencyFlags(t *testing.T) {
 		for _, u := range strings.Fields(m.IUSE) {
 			domain[strings.TrimLeft(u, "+-")] = true
 		}
-		if err := depstring.ValidateMetadata(domain, m.LICENSE, m.RESTRICT, m.PROPERTIES, m.SRC_URI); err != nil {
+		if err := depstring.ValidateMetadata(domain, m.EAPI, m.LICENSE, m.RESTRICT, m.PROPERTIES, m.SRC_URI); err != nil {
 			t.Fatalf("%s: %v", cpv, err)
 		}
 		for class, expr := range map[string]string{
@@ -66,7 +68,7 @@ func TestLiveDependencyFlags(t *testing.T) {
 	}
 }
 
-func visitLiveCache(t *testing.T, visit func(string, *metadata.PackageMetadata)) {
+func visitLiveCache(t *testing.T, visit func(string, string, *metadata.PackageMetadata)) {
 	t.Helper()
 	repo := os.Getenv("PORTAGE_REPO")
 	if repo == "" {
@@ -98,7 +100,7 @@ func visitLiveCache(t *testing.T, visit func(string, *metadata.PackageMetadata))
 		if !digests.ReadMD5Cache(path, source, &m) {
 			t.Fatalf("%s: stale or invalid md5-cache", cpv)
 		}
-		visit(cpv, &m)
+		visit(cpv, filepath.Join(repo, cat, pn), &m)
 	}
 }
 
@@ -108,9 +110,15 @@ func TestLiveSourceGroups(t *testing.T) {
 	var input bytes.Buffer
 	enc := json.NewEncoder(&input)
 	count := map[string]int{}
-	visitLiveCache(t, func(cpv string, m *metadata.PackageMetadata) {
-		if !strings.Contains(m.SRC_URI, "(") {
+	versions, grouped := 0, 0
+	visitLiveCache(t, func(cpv, dir string, m *metadata.PackageMetadata) {
+		if strings.TrimSpace(m.SRC_URI) == "" {
 			return
+		}
+		versions++
+		manifest, err := os.ReadFile(filepath.Join(dir, "Manifest"))
+		if err != nil {
+			t.Fatal(err)
 		}
 		var all, defaults []string
 		for _, raw := range strings.Fields(m.IUSE) {
@@ -120,7 +128,12 @@ func TestLiveSourceGroups(t *testing.T) {
 				defaults = append(defaults, name)
 			}
 		}
-		for _, flags := range [][]string{nil, defaults, all} {
+		selections := [][]string{nil}
+		if strings.Contains(m.SRC_URI, "(") {
+			selections = append(selections, defaults, all)
+			grouped++
+		}
+		for _, flags := range selections {
 			use := map[string]bool{}
 			for _, name := range flags {
 				use[name] = true
@@ -136,7 +149,18 @@ func TestLiveSourceGroups(t *testing.T) {
 			if err != nil {
 				t.Fatalf("%s: %v", cpv, err)
 			}
-			if err := enc.Encode([]any{cpv, m.EAPI, m.SRC_URI, flags, tokens}); err != nil {
+			plan, err := distfiles.Plan(bytes.NewReader(manifest), m.SRC_URI, use)
+			if err != nil {
+				t.Fatalf("%s: %v", cpv, err)
+			}
+			names := make([]string, len(plan))
+			for i, file := range plan {
+				names[i] = file.Name
+			}
+			if a, err := distfiles.SourceNames(m.SRC_URI, use); err != nil || !slices.Equal(a, names) {
+				t.Fatalf("%s: pkg_nofetch A=%q, plan=%q, error=%v", cpv, a, names, err)
+			}
+			if err := enc.Encode([]any{cpv, m.EAPI, m.SRC_URI, flags, tokens, names}); err != nil {
 				t.Fatal(err)
 			}
 			count[m.EAPI]++
@@ -150,21 +174,23 @@ func TestLiveSourceGroups(t *testing.T) {
 	const reference = `
 import json, sys
 from portage.dep import use_reduce
+from portage.dbapi.porttree import _parse_uri_map
 failed = 0
 for line in sys.stdin:
-    cpv, eapi, raw, flags, actual = json.loads(line)
+    cpv, eapi, raw, flags, actual, names = json.loads(line)
     expected = use_reduce(raw, uselist=set(flags or ()), is_src_uri=True, flat=True, eapi=eapi)
-    if expected != actual:
+    files = list(_parse_uri_map(cpv, {"EAPI":eapi, "SRC_URI":raw}, set(flags or ())))
+    if expected != actual or names != files:
         failed += 1
         if failed <= 10:
-            print(cpv, flags, expected[:5], actual[:5])
+            print(cpv, flags, expected[:5], actual[:5], files[:5], names[:5])
 print(f"{failed} differences")
 sys.exit(int(failed > 0))
 `
 	cmd := exec.CommandContext(t.Context(), "python3.14", "-I", "-B", "-c", reference)
 	cmd.Stdin = &input
 	out, err := cmd.CombinedOutput()
-	t.Logf("SRC_URI comparisons by EAPI %v, %.2000s", count, out)
+	t.Logf("%d versions, %d with groups, SRC_URI and Manifest comparisons by EAPI %v, %.2000s", versions, grouped, count, out)
 	if err != nil {
 		t.Fatal(err)
 	}

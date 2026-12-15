@@ -626,11 +626,22 @@ func PreflightAction(action resolve.PkgAction, cfg *rebuild.RebuildConfig) error
 	return rebuild.PreflightPackage(actionLabel(action), cfg)
 }
 
+// PackageNofetch runs just the manual download instructions for a
+// fetch-only source action, with the same frozen policy as a build.
+func PackageNofetch(ctx context.Context, action resolve.PkgAction, base rebuild.RebuildConfig) error {
+	if action.Atom == nil || action.Atom.Version == nil || action.MergeType == "binary" || action.RepositoryPath == "" {
+		return fmt.Errorf("pkg_nofetch requires an exact source action")
+	}
+	cfg := actionRebuildConfig(base, action)
+	return rebuild.PackageNofetch(ctx, actionLabel(action), &cfg)
+}
+
 func actionRebuildConfig(base rebuild.RebuildConfig, action resolve.PkgAction) rebuild.RebuildConfig {
 	base.RepoDir = action.RepositoryPath
 	base.Repository = action.Repository
 	base.UseFlags = cloneUse(action.UseFlags)
 	base.SourceURI = action.SrcURI
+	base.SourceEAPI, base.SourceRestrict, base.SourceProperties = action.EAPI, action.Restrict, action.Properties
 	base.SelectedSlot = action.Slot
 	if action.Subslot != "" {
 		base.SelectedSlot += "/" + action.Subslot

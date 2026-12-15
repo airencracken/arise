@@ -2,31 +2,18 @@ package fetch
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
-	"sort"
-	"strconv"
-	"strings"
 	"sync"
-	"syscall"
 
+	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/distfiles"
 )
-
-type acquireCall struct {
-	done chan struct{}
-	err  error
-}
-
-type verifiedFile struct {
-	size    int64
-	modTime int64
-	inode   uint64
-	device  uint64
-}
 
 // ManualFetchRequiredError reports a Manifest artifact which is unavailable
 // while RESTRICT=fetch forbids automatic acquisition.
@@ -48,8 +35,7 @@ type Fetcher struct {
 	Client *http.Client
 
 	mu       sync.Mutex
-	inflight map[string]*acquireCall
-	verified map[string]verifiedFile
+	inflight map[string]chan struct{}
 }
 
 // AcquireManifest is the shared preparation entry point for fetch-only and
@@ -82,87 +68,67 @@ func (f *Fetcher) Acquire(ctx context.Context, artifacts []distfiles.Artifact, c
 	if err := os.MkdirAll(directory, 0o755); err != nil {
 		return distfiles.VerifiedSet{}, fmt.Errorf("fetch: create DISTDIR: %w", err)
 	}
+	// Reject invalid prefixes before the first download, even on cache hits.
+	for _, artifact := range artifacts {
+		if artifact.Name == "" || artifact.Name == "." || artifact.Name == ".." || filepath.Base(artifact.Name) != artifact.Name || filepath.IsAbs(artifact.Name) || artifact.Size < 0 {
+			return distfiles.VerifiedSet{}, fmt.Errorf("fetch: invalid artifact %q", artifact.Name)
+		}
+		for _, uri := range artifact.Sources {
+			if _, _, err := depstring.SourceLocation(uri, cfg.EAPI); err != nil {
+				return distfiles.VerifiedSet{}, err
+			}
+		}
+	}
+	var pending []error
 	for _, artifact := range artifacts {
 		if err := f.acquireOne(ctx, directory, artifact, cfg); err != nil {
-			return distfiles.VerifiedSet{}, err
+			var required *ManualFetchRequiredError
+			if !errors.As(err, &required) {
+				return distfiles.VerifiedSet{}, errors.Join(append(pending, err)...)
+			}
+			// A missing manual file does not prevent a later fetch+ source.
+			pending = append(pending, err)
 		}
+	}
+	if len(pending) != 0 {
+		return distfiles.VerifiedSet{}, errors.Join(pending...)
 	}
 	return distfiles.VerifiedSet{Directory: directory, Artifacts: append([]distfiles.Artifact(nil), artifacts...)}, nil
 }
 
 func (f *Fetcher) acquireOne(ctx context.Context, directory string, artifact distfiles.Artifact, cfg FetchConfig) error {
-	key := artifactKey(directory, artifact)
-	f.mu.Lock()
-	if stamp, ok := f.verified[key]; ok {
-		f.mu.Unlock()
-		if current, err := verifiedFileStamp(filepath.Join(directory, artifact.Name)); err == nil && current == stamp {
-			reportProgress(cfg, Progress{Stage: ProgressCached, Artifact: artifact.Name, Downloaded: artifact.Size, Total: artifact.Size})
-			return nil
+	// Only share the wait for a destination. A completed attempt may
+	// have different restrictions or hashes, and timestamps cannot prove
+	// the contents are unchanged between calls.
+	key := filepath.Join(directory, artifact.Name)
+	for {
+		if err := ctx.Err(); err != nil {
+			return err
 		}
 		f.mu.Lock()
-		delete(f.verified, key)
-	}
-	if f.inflight == nil {
-		f.inflight = make(map[string]*acquireCall)
-	}
-	if running := f.inflight[key]; running != nil {
-		f.mu.Unlock()
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-running.done:
-			return running.err
-		}
-	}
-	call := &acquireCall{done: make(chan struct{})}
-	f.inflight[key] = call
-	f.mu.Unlock()
-
-	call.err = f.acquireLeader(ctx, directory, artifact, cfg)
-	f.mu.Lock()
-	if call.err == nil {
-		if stamp, stampErr := verifiedFileStamp(filepath.Join(directory, artifact.Name)); stampErr == nil {
-			if f.verified == nil {
-				f.verified = make(map[string]verifiedFile)
+		if running := f.inflight[key]; running != nil {
+			f.mu.Unlock()
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-running:
+				continue
 			}
-			f.verified[key] = stamp
 		}
-	}
-	delete(f.inflight, key)
-	close(call.done)
-	f.mu.Unlock()
-	return call.err
-}
+		if f.inflight == nil {
+			f.inflight = make(map[string]chan struct{})
+		}
+		done := make(chan struct{})
+		f.inflight[key] = done
+		f.mu.Unlock()
 
-func verifiedFileStamp(path string) (verifiedFile, error) {
-	info, err := os.Stat(path)
-	if err != nil {
-		return verifiedFile{}, err
+		err := f.acquireLeader(ctx, directory, artifact, cfg)
+		f.mu.Lock()
+		delete(f.inflight, key)
+		close(done)
+		f.mu.Unlock()
+		return err
 	}
-	stamp := verifiedFile{size: info.Size(), modTime: info.ModTime().UnixNano()}
-	if stat, ok := info.Sys().(*syscall.Stat_t); ok {
-		stamp.inode, stamp.device = stat.Ino, uint64(stat.Dev)
-	}
-	return stamp, nil
-}
-
-func artifactKey(directory string, artifact distfiles.Artifact) string {
-	algorithms := make([]string, 0, len(artifact.Digests))
-	for algorithm := range artifact.Digests {
-		algorithms = append(algorithms, algorithm)
-	}
-	sort.Strings(algorithms)
-	var key strings.Builder
-	key.WriteString(filepath.Join(directory, artifact.Name))
-	key.WriteByte(0)
-	key.WriteString(strconv.FormatInt(artifact.Size, 10))
-	for _, algorithm := range algorithms {
-		key.WriteByte(0)
-		key.WriteString(algorithm)
-		key.WriteByte('=')
-		key.WriteString(artifact.Digests[algorithm])
-	}
-	return key.String()
 }
 
 func (f *Fetcher) acquireLeader(ctx context.Context, directory string, artifact distfiles.Artifact, cfg FetchConfig) error {
@@ -172,12 +138,12 @@ func (f *Fetcher) acquireLeader(ctx context.Context, directory string, artifact 
 	}
 	defer unlock()
 	destination := filepath.Join(directory, artifact.Name)
-	reportProgress(cfg, Progress{Stage: ProgressChecking, Artifact: artifact.Name, Total: artifact.Size})
 	verifyErr := distfiles.Verify(destination, artifact)
 	if verifyErr == nil {
 		reportProgress(cfg, Progress{Stage: ProgressCached, Artifact: artifact.Name, Downloaded: artifact.Size, Total: artifact.Size})
 		return nil
 	}
+	reportProgress(cfg, Progress{Stage: ProgressChecking, Artifact: artifact.Name, Total: artifact.Size})
 	if cfg.ManualOnly {
 		return &ManualFetchRequiredError{Artifact: artifact.Name, Destination: destination, Cause: verifyErr}
 	}
@@ -185,15 +151,32 @@ func (f *Fetcher) acquireLeader(ctx context.Context, directory string, artifact 
 		return fmt.Errorf("fetch: %s is not verified and has no source URI", artifact.Name)
 	}
 	var failures []error
-	automaticMirrors := automaticGentooSources(artifact.Name, cfg)
-	if cfg.RestrictMirrors {
-		automaticMirrors = nil
+	var sources, automaticMirrors []string
+	allowMirrors := !cfg.restrictFetch && !cfg.restrictMirror
+	for _, raw := range artifact.Sources {
+		uri, override, err := depstring.SourceLocation(raw, cfg.EAPI)
+		if err != nil {
+			return err
+		}
+		if cfg.restrictFetch && override == "" {
+			continue
+		}
+		if override == "mirror" {
+			allowMirrors = true
+		}
+		sources = append(sources, uri)
+	}
+	if cfg.restrictFetch && len(sources) == 0 {
+		return &ManualFetchRequiredError{Artifact: artifact.Name, Destination: destination, Cause: verifyErr}
+	}
+	if allowMirrors && !cfg.RestrictMirrors {
+		automaticMirrors = automaticGentooSources(artifact.Name, cfg)
 	}
 	var endpoints []string
 	if !cfg.PrimaryURI {
 		endpoints = append(endpoints, automaticMirrors...)
 	}
-	for _, source := range artifact.Sources {
+	for _, source := range sources {
 		expanded, err := expandMirrorSource(source, cfg)
 		if err != nil {
 			failures = append(failures, err)
@@ -222,7 +205,16 @@ func (f *Fetcher) acquireLeader(ctx context.Context, directory string, artifact 
 	return &sourcesFailedError{artifact: artifact.Name, destination: destination, failures: failures}
 }
 
-func (f *Fetcher) downloadVerified(ctx context.Context, source, destination string, artifact distfiles.Artifact, cfg FetchConfig) error {
+func (f *Fetcher) transfer(ctx context.Context, source string, cfg FetchConfig, receive func(io.Reader) error) error {
+	u, err := url.Parse(source)
+	if err != nil || !downloadURL(u) {
+		return fmt.Errorf("unsupported download URL")
+	}
+	ctx, cancel := context.WithTimeout(ctx, cfg.Timeout)
+	defer cancel()
+	if u.Scheme == "ftp" {
+		return transferFTP(ctx, u, receive)
+	}
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, source, nil)
 	if err != nil {
 		return fmt.Errorf("prepare %s: %w", source, err)
@@ -233,12 +225,16 @@ func (f *Fetcher) downloadVerified(ctx context.Context, source, destination stri
 	}
 	response, err := client.Do(request)
 	if err != nil {
-		return fmt.Errorf("download %s: %w", source, err)
+		return err
 	}
 	defer response.Body.Close()
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return fmt.Errorf("download %s: HTTP %d", source, response.StatusCode)
+		return fmt.Errorf("HTTP %d", response.StatusCode)
 	}
+	return receive(response.Body)
+}
+
+func (f *Fetcher) downloadVerified(ctx context.Context, source, destination string, artifact distfiles.Artifact, cfg FetchConfig) error {
 	reportProgress(cfg, Progress{Stage: ProgressDownload, Artifact: artifact.Name, Source: source, Total: artifact.Size})
 	temporary, err := os.CreateTemp(filepath.Dir(destination), "."+artifact.Name+".part-*")
 	if err != nil {
@@ -252,8 +248,22 @@ func (f *Fetcher) downloadVerified(ctx context.Context, source, destination stri
 			os.Remove(temporaryPath)
 		}
 	}()
-	reader := &progressReader{reader: response.Body, artifact: artifact, source: source, progress: cfg.Progress}
-	if _, err := io.Copy(temporary, reader); err != nil {
+	reader := &progressReader{artifact: artifact, source: source, progress: cfg.Progress}
+	err = f.transfer(ctx, source, cfg, func(body io.Reader) error {
+		reader.reader = body
+		if _, err := io.Copy(temporary, io.LimitReader(reader, artifact.Size)); err != nil {
+			return err
+		}
+		// Probe one more byte without ever writing excess data to DISTDIR.
+		var extra [1]byte
+		if n, err := io.ReadFull(reader, extra[:]); n != 0 {
+			return fmt.Errorf("distfile exceeds Manifest size %d", artifact.Size)
+		} else if err != io.EOF {
+			return err
+		}
+		return nil
+	})
+	if err != nil {
 		return fmt.Errorf("download %s: %w", source, err)
 	}
 	if err := temporary.Sync(); err != nil {

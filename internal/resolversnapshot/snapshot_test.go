@@ -2,6 +2,7 @@ package resolversnapshot
 
 import (
 	"encoding/gob"
+	"errors"
 	"os"
 	"testing"
 
@@ -17,7 +18,7 @@ func TestRoundTrip(t *testing.T) {
 	}
 	record := &metadata.PackageMetadata{
 		Repository: "gentoo", RepositoryPath: "/repo", Category: "cat", Package: "pkg", Version: "1.2.3",
-		SLOT: "0", KEYWORDS: "amd64", IUSE: "+ssl", RDEPEND: "dev-libs/foo", EAPI: "7", SRC_URI: "https://example/pkg.tar", RESTRICT: "mirror strip",
+		SLOT: "0", KEYWORDS: "amd64", IUSE: "+ssl", RDEPEND: "dev-libs/foo", EAPI: "7", SRC_URI: "https://example/pkg.tar", RESTRICT: "mirror strip", PROPERTIES: "interactive",
 		EAPIDeprecated: true,
 	}
 	entries := make(chan *metadata.PackageMetadata, 1)
@@ -36,7 +37,7 @@ func TestRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 1 || got[0].CPV() != "cat/pkg-1.2.3" || got[0].RDEPEND != "dev-libs/foo" || got[0].RESTRICT != "mirror strip" || !got[0].EAPIDeprecated {
+	if len(got) != 1 || got[0].CPV() != "cat/pkg-1.2.3" || got[0].RDEPEND != "dev-libs/foo" || got[0].RESTRICT != "mirror strip" || got[0].PROPERTIES != "interactive" || !got[0].EAPIDeprecated {
 		t.Fatalf("snapshot = %+v", got)
 	}
 }
@@ -67,5 +68,22 @@ func TestSnapshotRecordCountAndZeroFields(t *testing.T) {
 		if err != nil || len(rows) != 2 || rows[1].RDEPEND != "" || rows[1].EAPIBanned {
 			t.Fatalf("record fields leaked: %+v %v", rows, err)
 		}
+	}
+}
+
+func TestSnapshotRejectsMissingPropertiesSchema(t *testing.T) {
+	dir := t.TempDir()
+	file, err := os.Create(Path(dir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := gob.NewEncoder(file).Encode(header{Magic: magic, Schema: 2}); err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Read(dir); !errors.Is(err, ErrIncompatible) {
+		t.Fatalf("pre-PROPERTIES snapshot was not invalidated: %v", err)
 	}
 }

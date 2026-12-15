@@ -126,7 +126,7 @@ var (
 	buildPkgOnly             = flag.Bool("buildpkgonly", false, "-B, only build binary packages")
 	usePkg                   = flag.Bool("usepkg", false, "-k, use binary packages")
 	usePkgOnly               = flag.Bool("usepkgonly", false, "-K, only use binary packages")
-	fetchOnly                = flag.Bool("fetchonly", false, "-f, only fetch sources")
+	fetchOnly                = flag.Bool("fetchonly", false, "-f, verify source downloads without building. Run pkg_nofetch for missing restricted files")
 	noreplace                = flag.Bool("noreplace", false, "--noreplace, skip packages with exact same version installed")
 	colors                   = flag.String("color", "auto", "--color=auto|y|n, control color output")
 	deselectArg              = flag.String("deselect", "", "--deselect, remove atom from world set")

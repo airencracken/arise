@@ -8,6 +8,13 @@ import (
 	"strings"
 )
 
+// ValidateRepositoryProfiles enforces PMS 4.4 even when the selected
+// profile has its own EAPI or metadata comes entirely from a cache.
+func ValidateRepositoryProfiles(root string) error {
+	_, err := profileEAPI(filepath.Join(root, "profiles"))
+	return err
+}
+
 func profileEAPI(dir string) (int, error) {
 	read := func(path string) (int, error) {
 		fi, err := os.Lstat(path)
@@ -33,6 +40,9 @@ func profileEAPI(dir string) (int, error) {
 	value, err := read(filepath.Join(dir, "eapi"))
 	if err != nil || value >= 0 {
 		return value, err
+	}
+	if filepath.Base(dir) == "profiles" {
+		return 0, nil
 	}
 	for dir != filepath.Dir(dir) {
 		if filepath.Base(dir) == "profiles" {

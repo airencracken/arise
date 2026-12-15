@@ -43,6 +43,9 @@ type RebuildConfig struct {
 	CompilerPool                  *jobserver.Pool
 	RepoDir                       string
 	DistfilesDir                  string
+	SourceEAPI                    string
+	SourceRestrict                string
+	SourceProperties              string
 	SourceURI                     string // resolved metadata, including eclass-derived SRC_URI
 	BinaryPackagePath             string
 	BinaryMetadataSHA256          string
@@ -310,10 +313,13 @@ func RebuildPackage(ctx context.Context, atomStr string, cfg *RebuildConfig) (er
 		return fmt.Errorf("rebuild: could not read build recipe %s: %w", ebuildFile, err)
 	}
 
+	if err := cfg.applySourcePolicy(eb); err != nil {
+		return err
+	}
 	vars := eb.Vars()
 	srcURI := strings.TrimSpace(cfg.SourceURI)
-	if srcURI == "" {
-		srcURI = strings.Trim(strings.TrimSpace(vars["SRC_URI"]), "\"'")
+	if cfg.SourceEAPI == "" && srcURI == "" {
+		srcURI = cleanEbuildValue(vars["SRC_URI"])
 	}
 	var verified distfiles.VerifiedSet
 
@@ -353,11 +359,11 @@ func RebuildPackage(ctx context.Context, atomStr string, cfg *RebuildConfig) (er
 	defer os.RemoveAll(destDir)
 
 	if srcURI != "" {
-		mirrorGroups, mirrorErr := fetch.LoadMirrorGroups(filepath.Join(cfg.RepoDir, "profiles", "thirdpartymirrors"))
+		mirrorGroups, mirrorErr := fetch.RepositoryMirrors(cfg.RepoDir, cfg.Repository, cfg.Repositories)
 		if mirrorErr != nil {
 			return fmt.Errorf("rebuild: load mirror policy: %w", mirrorErr)
 		}
-		fetchCfg := fetch.FetchConfig{DistfilesDir: cfg.DistfilesDir, GentooMirrors: cfg.GentooMirrors, MirrorGroups: mirrorGroups, Progress: cfg.FetchProgress}
+		fetchCfg := fetch.FetchConfig{EAPI: eb.EAPI, DistfilesDir: cfg.DistfilesDir, GentooMirrors: cfg.GentooMirrors, MirrorGroups: mirrorGroups, Progress: cfg.FetchProgress}
 		fetchUse := useFlagsWithArch(cfg.UseFlags, cfg.Arch)
 		restrict, policyErr := phaseproto.EvaluatePolicyExpression(cleanEbuildValue(eb.Vars()["RESTRICT"]), fetchUse)
 		if policyErr != nil {
@@ -370,7 +376,7 @@ func RebuildPackage(ctx context.Context, atomStr string, cfg *RebuildConfig) (er
 			var manual *fetch.ManualFetchRequiredError
 			_, customNofetch := eb.RawPhases["pkg_nofetch"]
 			if cfg.PhaseProtocol && (errors.As(err, &manual) || customNofetch) {
-				if nofetchErr := runPackageNofetch(ctx, atomStr, eb, ebuildFile, workDir, destDir, cfg); nofetchErr != nil {
+				if nofetchErr := runPackageNofetch(ctx, atomStr, eb, ebuildFile, workDir, destDir, srcURI, cfg); nofetchErr != nil {
 					err = errors.Join(err, fmt.Errorf("pkg_nofetch: %w", nofetchErr))
 				}
 			}
@@ -512,6 +518,9 @@ func PreflightPackage(atomStr string, cfg *RebuildConfig) error {
 	eb, err := ebuild.ParseEbuild(ebuildFile)
 	if err != nil {
 		return fmt.Errorf("rebuild: preflight parse ebuild: %w", err)
+	}
+	if err := cfg.applySourcePolicy(eb); err != nil {
+		return err
 	}
 	if _, err := phaseproto.DefaultPhases(eb.EAPI); err != nil {
 		return err
@@ -921,10 +930,42 @@ func phaseRequestEnvironment(cfg *RebuildConfig, use, artifacts string) map[stri
 	return result
 }
 
+// PackageNofetch prepares a disposable phase workspace for a fetch-only
+// action. It cannot start a build, take the merge lock or commit an image.
+func PackageNofetch(ctx context.Context, cpv string, cfg *RebuildConfig) error {
+	if cfg == nil || !cfg.PhaseProtocol {
+		return fmt.Errorf("pkg_nofetch requires the phase protocol")
+	}
+	a, err := atom.Parse(cpv)
+	if err != nil || a.Version == nil {
+		return fmt.Errorf("invalid package %q", cpv)
+	}
+	file, err := findEbuild(cfg.RepoDir, a.Category, a.Package, a.Version.Raw)
+	if err != nil {
+		return err
+	}
+	eb, err := ebuild.ParseEbuild(file)
+	if err != nil {
+		return err
+	}
+	if err := cfg.applySourcePolicy(eb); err != nil {
+		return err
+	}
+	if err := ensureWorkDirectory(cfg.WorkDirBase); err != nil {
+		return err
+	}
+	dir, err := os.MkdirTemp(cfg.WorkDirBase, "nofetch-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	return runPackageNofetch(ctx, cpv, eb, file, filepath.Join(dir, "work"), filepath.Join(dir, "image"), cfg.SourceURI, cfg)
+}
+
 // runPackageNofetch emits the package's manual acquisition instructions after
 // a RESTRICT=fetch cache miss. It deliberately runs before every build and ROOT
 // mutation, with the same package policy used by the normal phase protocol.
-func runPackageNofetch(ctx context.Context, atomStr string, eb *ebuild.Ebuild, ebuildFile, workDir, destDir string, cfg *RebuildConfig) error {
+func runPackageNofetch(ctx context.Context, atomStr string, eb *ebuild.Ebuild, ebuildFile, workDir, destDir, srcURI string, cfg *RebuildConfig) error {
 	a, err := atom.Parse(atomStr)
 	if err != nil || a.Version == nil {
 		return fmt.Errorf("package identity: %w", err)
@@ -950,10 +991,14 @@ func runPackageNofetch(ctx context.Context, atomStr string, eb *ebuild.Ebuild, e
 			return fmt.Errorf("create directory %s: %w", directory, err)
 		}
 	}
+	names, err := distfiles.SourceNames(srcURI, useFlagsWithArch(cfg.UseFlags, cfg.Arch))
+	if err != nil {
+		return fmt.Errorf("pkg_nofetch source names: %w", err)
+	}
 	request := phaseproto.Request{
 		Protocol: phaseproto.Version, ID: strings.NewReplacer("/", "-", ".", "-").Replace(cat + "-" + pf + "-pkg_nofetch"),
 		Command: "run_phase", Phase: "pkg_nofetch", EAPI: eb.EAPI, Ebuild: ebuildFile,
-		Env: phaseRequestEnvironment(cfg, enabledUse(cfg.UseFlags), ""),
+		Env: phaseRequestEnvironment(cfg, enabledUse(cfg.UseFlags), strings.Join(names, " ")),
 	}
 	sysroot, broot := cfg.dependencyRoots()
 	request, err = phaseproto.ApplyPackagePolicy(request, phaseproto.PackagePolicy{
@@ -2181,7 +2226,7 @@ func expandBuiltSlotOperators(metadata map[string]string, cfg *RebuildConfig) er
 		domain[flag] = true
 	}
 	if eapi == "7" || eapi == "8" || eapi == "9" {
-		if err := depstring.ValidateMetadata(domain, metadata["LICENSE"], metadata["RESTRICT"], metadata["PROPERTIES"], metadata["SRC_URI"]); err != nil {
+		if err := depstring.ValidateMetadata(domain, eapi, metadata["LICENSE"], metadata["RESTRICT"], metadata["PROPERTIES"], metadata["SRC_URI"]); err != nil {
 			return err
 		}
 	}
@@ -2278,6 +2323,21 @@ func bindSourceSlots(raw, vdbDir string, callerUse, domain map[string]bool, eapi
 		return "", err
 	}
 	return tree.String(), nil
+}
+
+// The selected metadata includes conditional assignments and eclass
+// contributions that a static scan of the ebuild cannot reconstruct.
+func (cfg *RebuildConfig) applySourcePolicy(eb *ebuild.Ebuild) error {
+	if cfg.SourceEAPI == "" {
+		return nil
+	}
+	if cfg.SourceEAPI != eb.EAPI {
+		return fmt.Errorf("rebuild: selected EAPI %s changed to %s, refresh metadata and replan", cfg.SourceEAPI, eb.EAPI)
+	}
+	eb.Variables["RESTRICT"] = cfg.SourceRestrict
+	eb.Variables["PROPERTIES"] = cfg.SourceProperties
+	eb.Variables["SRC_URI"] = cfg.SourceURI
+	return nil
 }
 
 func cleanEbuildValue(value string) string {

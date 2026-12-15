@@ -969,7 +969,11 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 	if cfg.FetchOnly {
 		progress := newFetchProgress(!cfg.Quiet, cfg.Verbose, os.Stdout)
 		progress.setConcurrent(normalizedFetchJobs(*fetchJobs, len(result.Install)) > 1)
-		if err := fetchPlanActions(commandContext, result.Install, fetch.FetchConfig{DistfilesDir: *distfilesDir, GentooMirrors: strings.Fields(portageCfg.MakeConf["GENTOO_MIRRORS"]), Progress: progress.Report}, &fetch.Fetcher{}, *fetchJobs); err != nil {
+		fetchCfg := buildRebuildConfig(repoDir, cfg.Jobs, nil, nil)
+		fetchCfg.Fetcher = &fetch.Fetcher{}
+		fetchCfg.FetchProgress = progress.Report
+		fetchCfg.OnNotice = func(class, message string) { fmt.Fprintf(os.Stderr, "%s: %s\n", class, message) }
+		if err := fetchPlanActions(commandContext, result.Install, fetchCfg, *fetchJobs); err != nil {
 			printCommandError(os.Stderr, "arise: fetch-only failed", err, *verbose)
 			os.Exit(1)
 		}
@@ -1800,8 +1804,8 @@ func planExecutionVerificationError(result *resolve.ResolveResult) error {
 	return nil
 }
 
-func fetchPlanActions(ctx context.Context, actions []resolve.PkgAction, baseConfig fetch.FetchConfig, fetcher *fetch.Fetcher, jobs int) error {
-	if fetcher == nil {
+func fetchPlanActions(ctx context.Context, actions []resolve.PkgAction, cfg *rebuild.RebuildConfig, jobs int) error {
+	if cfg == nil || cfg.Fetcher == nil {
 		return fmt.Errorf("fetch-only: nil fetcher")
 	}
 	jobs = normalizedFetchJobs(jobs, len(actions))
@@ -1813,7 +1817,7 @@ func fetchPlanActions(ctx context.Context, actions []resolve.PkgAction, baseConf
 		go func() {
 			defer workers.Done()
 			for index := range indices {
-				errs[index] = fetchPlanAction(ctx, actions[index], baseConfig, fetcher)
+				errs[index] = fetchPlanAction(ctx, actions[index], cfg)
 			}
 		}()
 	}
@@ -1828,6 +1832,16 @@ func fetchPlanActions(ctx context.Context, actions []resolve.PkgAction, baseConf
 	}
 	close(indices)
 	workers.Wait()
+	// Run one diagnostic phase per restricted package in plan order,
+	// after all permitted files have been fetched.
+	for i, err := range errs {
+		var manual *fetch.ManualFetchRequiredError
+		if cfg.PhaseProtocol && errors.As(err, &manual) && ctx.Err() == nil {
+			if phaseErr := executor.PackageNofetch(ctx, actions[i], *cfg); phaseErr != nil {
+				errs[i] = errors.Join(err, fmt.Errorf("%s pkg_nofetch: %w", executionActionLabel(actions[i]), phaseErr))
+			}
+		}
+	}
 	return errors.Join(errs...)
 }
 
@@ -1841,7 +1855,7 @@ func normalizedFetchJobs(jobs, actions int) int {
 	return jobs
 }
 
-func fetchPlanAction(ctx context.Context, action resolve.PkgAction, baseConfig fetch.FetchConfig, fetcher *fetch.Fetcher) error {
+func fetchPlanAction(ctx context.Context, action resolve.PkgAction, cfg *rebuild.RebuildConfig) error {
 	if action.Atom == nil || action.RepositoryPath == "" {
 		return fmt.Errorf("fetch-only: source action lacks package or repository identity")
 	}
@@ -1852,18 +1866,17 @@ func fetchPlanAction(ctx context.Context, action resolve.PkgAction, baseConfig f
 		return nil
 	}
 	manifest := filepath.Join(action.RepositoryPath, action.Atom.Category, action.Atom.Package, "Manifest")
-	mirrorGroups, err := fetch.LoadMirrorGroups(filepath.Join(action.RepositoryPath, "profiles", "thirdpartymirrors"))
+	mirrorGroups, err := fetch.RepositoryMirrors(action.RepositoryPath, action.Repository, cfg.Repositories)
 	if err != nil {
 		return fmt.Errorf("%s: %w", action.Atom, err)
 	}
-	config := baseConfig
-	config.MirrorGroups = mirrorGroups
+	config := fetch.FetchConfig{EAPI: action.EAPI, DistfilesDir: cfg.DistfilesDir, GentooMirrors: cfg.GentooMirrors, MirrorGroups: mirrorGroups, Progress: cfg.FetchProgress}
 	restrict, err := phaseproto.EvaluatePolicyExpression(action.Restrict, action.UseFlags)
 	if err != nil {
 		return fmt.Errorf("%s: evaluate RESTRICT for fetch: %w", action.Atom, err)
 	}
 	config.ApplyRestrictions(restrict)
-	if _, err := fetcher.AcquireManifest(ctx, manifest, action.SrcURI, action.UseFlags, config); err != nil {
+	if _, err := cfg.Fetcher.AcquireManifest(ctx, manifest, action.SrcURI, action.UseFlags, config); err != nil {
 		return &executor.ActionError{Package: executionActionLabel(action), Err: err}
 	}
 	return nil

@@ -6,10 +6,17 @@ import (
 	"io"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
+
+	"github.com/airencracken/arise/internal/portage"
 
 	"golang.org/x/crypto/blake2b"
 )
+
+func downloadURL(u *url.URL) bool {
+	return u.Hostname() != "" && (u.Scheme == "http" || u.Scheme == "https" || u.Scheme == "ftp")
+}
 
 func automaticGentooSources(name string, cfg FetchConfig) []string {
 	seen := make(map[string]bool)
@@ -23,7 +30,7 @@ func automaticGentooSources(name string, cfg FetchConfig) []string {
 			base += "/distfiles"
 		}
 		parsed, err := url.Parse(base)
-		if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || seen[base] {
+		if err != nil || !downloadURL(parsed) || seen[base] {
 			continue
 		}
 		seen[base] = true
@@ -34,6 +41,7 @@ func automaticGentooSources(name string, cfg FetchConfig) []string {
 	// directory component. Keep the historical flat path as a fallback for
 	// independently operated mirrors that have not adopted this layout.
 	digest := blake2b.Sum512([]byte(name))
+	name = url.PathEscape(name)
 	result := make([]string, 0, len(bases)*2)
 	for _, base := range bases {
 		result = append(result, fmt.Sprintf("%s/%02x/%s", base, digest[0], name))
@@ -42,6 +50,47 @@ func automaticGentooSources(name string, cfg FetchConfig) []string {
 		result = append(result, base+"/"+name)
 	}
 	return result
+}
+
+// RepositoryMirrors merges profiles/thirdpartymirrors by group, keeping
+// the nearest declaration and inheriting missing groups from masters.
+func RepositoryMirrors(root, name string, entries []portage.RepoEntry) (map[string][]string, error) {
+	if name == "" || len(entries) == 0 {
+		if err := portage.ValidateRepositoryProfiles(root); err != nil {
+			return nil, err
+		}
+		return LoadMirrorGroups(filepath.Join(root, "profiles", "thirdpartymirrors"))
+	}
+	dirs, err := portage.RepositoryLookupDirectories(entries, name)
+	if err != nil {
+		return nil, err
+	}
+	if filepath.Clean(dirs[0]) != filepath.Clean(root) {
+		selected, err := os.Stat(root)
+		if err != nil {
+			return nil, err
+		}
+		configured, err := os.Stat(dirs[0])
+		if err != nil {
+			return nil, err
+		}
+		if !os.SameFile(selected, configured) {
+			return nil, fmt.Errorf("fetch: repository %s changed location, refresh metadata and replan", name)
+		}
+	}
+	groups := map[string][]string{}
+	for _, dir := range dirs {
+		list, err := LoadMirrorGroups(filepath.Join(dir, "profiles", "thirdpartymirrors"))
+		if err != nil {
+			return nil, err
+		}
+		for key, urls := range list {
+			if _, ok := groups[key]; !ok {
+				groups[key] = urls
+			}
+		}
+	}
+	return groups, nil
 }
 
 func LoadMirrorGroups(path string) (map[string][]string, error) {
@@ -117,8 +166,11 @@ func expandMirrorSource(source string, cfg FetchConfig) ([]string, error) {
 			continue
 		}
 		candidate := strings.TrimRight(base, "/") + "/" + relative
+		if parsed.RawQuery != "" || parsed.ForceQuery {
+			candidate += "?" + parsed.RawQuery
+		}
 		endpoint, err := url.Parse(candidate)
-		if err != nil || (endpoint.Scheme != "http" && endpoint.Scheme != "https") {
+		if err != nil || !downloadURL(endpoint) {
 			return nil, fmt.Errorf("fetch: mirror group %q has unsupported endpoint %q", group, base)
 		}
 		result = append(result, candidate)

@@ -124,3 +124,30 @@ func TestPMSSourceGroups(t *testing.T) {
 		}
 	}
 }
+
+func TestPMSDistfileNames(t *testing.T) {
+	for _, tc := range []struct{ src, name string }{
+		{"https://example.org/download.php?file=releases/client.tar.xz", "client.tar.xz"},
+		{"http://example.org/?p=code/file.tar", "file.tar"},
+		{"https://example.org/x%20y.tar", "x%20y.tar"},
+		{"https://example.org/a%40b.gpg", "a%40b.gpg"},
+		{"https://example.org/source.zip?key=2", "source.zip?key=2"},
+		{"mirror://group/original?file=archive/path -> target.tar", "target.tar"},
+	} {
+		manifest := "DIST " + tc.name + " 1 SHA512 00\n"
+		src := tc.src + " off? ( missing ) " + tc.src
+		names, err := SourceNames(src, nil)
+		if err != nil || len(names) != 1 || names[0] != tc.name {
+			t.Errorf("%s: A=%v, %v", src, names, err)
+		}
+		plan, err := Plan(strings.NewReader(manifest), src, nil)
+		if err != nil || len(plan) != 1 || plan[0].Name != tc.name {
+			t.Errorf("%s: Manifest plan %+v, %v", src, plan, err)
+		}
+	}
+	for _, src := range []string{"https://host/", "https://host/directory/", "https://host/..", "https://host/%zz"} {
+		if _, err := SourceNames(src, nil); err == nil {
+			t.Errorf("accepted invalid filename in %s", src)
+		}
+	}
+}

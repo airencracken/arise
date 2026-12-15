@@ -21,6 +21,7 @@ type Progress struct {
 }
 
 type FetchConfig struct {
+	EAPI            string
 	Destination     string
 	DistfilesDir    string
 	Timeout         time.Duration
@@ -28,6 +29,8 @@ type FetchConfig struct {
 	MirrorGroups    map[string][]string
 	RestrictMirrors bool
 	PrimaryURI      bool
+	restrictFetch   bool
+	restrictMirror  bool
 	// ManualOnly verifies existing DISTDIR entries but forbids every network
 	// source. Callers use the typed ManualFetchRequiredError to decide whether
 	// pkg_nofetch diagnostics are appropriate.
@@ -49,9 +52,9 @@ func (c *FetchConfig) ApplyRestrictions(restrict []string) {
 	for _, name := range restrict {
 		switch name {
 		case "fetch":
-			c.ManualOnly = true
+			c.restrictFetch = true
 		case "mirror":
-			c.RestrictMirrors = true
+			c.restrictMirror = true
 		case "primaryuri":
 			c.PrimaryURI = true
 		}

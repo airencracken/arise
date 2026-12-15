@@ -8,14 +8,14 @@ import (
 // ValidateMetadata checks the remaining PMS 8.2 specification fields.
 // REQUIRED_USE and package atoms have their own grammars. License choices
 // are validated here and evaluated separately by license policy.
-func ValidateMetadata(domain map[string]bool, license, restrict, properties, srcURI string) error {
+func ValidateMetadata(domain map[string]bool, eapi, license, restrict, properties, srcURI string) error {
 	for _, item := range [...]struct{ field, raw string }{
 		{"LICENSE", license}, {"RESTRICT", restrict}, {"PROPERTIES", properties}, {"SRC_URI", srcURI},
 	} {
 		if item.raw == "" {
 			continue
 		}
-		if err := walkMetadata(item.field, item.raw, domain, nil, nil); err != nil {
+		if err := walkMetadata(item.field, item.raw, eapi, domain, nil, nil); err != nil {
 			return fmt.Errorf("%s: %w", item.field, err)
 		}
 	}
@@ -25,13 +25,13 @@ func ValidateMetadata(domain map[string]bool, license, restrict, properties, src
 // VisitSources emits enabled URI and optional rename pairs in declaration
 // order. The caller must discard any results if validation fails.
 func VisitSources(raw string, use map[string]bool, visit func(uri, rename string) error) error {
-	return walkMetadata("SRC_URI", raw, nil, use, visit)
+	return walkMetadata("SRC_URI", raw, "", nil, use, visit)
 }
 
 // Whitespace separates elements. In particular, parentheses and question
 // marks within a URL are data. Track each group's enabled state separately
 // so a nested closing parenthesis cannot end its parent.
-func walkMetadata(field, raw string, domain, use map[string]bool, visit func(string, string) error) error {
+func walkMetadata(field, raw, eapi string, domain, use map[string]bool, visit func(string, string) error) error {
 	sources := field == "SRC_URI"
 	if !sources {
 		if err := checkGroupSpacing(raw, false); err != nil {
@@ -73,6 +73,11 @@ func walkMetadata(field, raw string, domain, use map[string]bool, visit func(str
 		case token == "->":
 			return fmt.Errorf("unexpected rename at token %d", i+1)
 		case sources:
+			if eapi != "" {
+				if _, _, err := SourceLocation(token, eapi); err != nil {
+					return err
+				}
+			}
 			rename := ""
 			if i+1 < len(tokens) && tokens[i+1] == "->" {
 				if i+2 >= len(tokens) || !simpleRename(tokens[i+2]) {
@@ -100,4 +105,21 @@ func simpleRename(name string) bool {
 		return false
 	}
 	return !strings.ContainsAny(name, "/\x00")
+}
+
+// SourceLocation separates a PMS 7.3.2 exception from the protocol. A
+// plus sign in a local filename or URL path has no policy meaning.
+func SourceLocation(raw, eapi string) (location, override string, err error) {
+	if (!strings.HasPrefix(raw, "fetch+") && !strings.HasPrefix(raw, "mirror+")) || !strings.Contains(raw, "://") {
+		return raw, "", nil
+	}
+	if eapi != "8" && eapi != "9" {
+		return "", "", fmt.Errorf("selective source URI requires EAPI 8 or 9, got %q", eapi)
+	}
+	override, location, _ = strings.Cut(raw, "+")
+	scheme, rest, _ := strings.Cut(location, "://")
+	if rest == "" || (scheme != "https" && scheme != "http" && scheme != "mirror" && scheme != "ftp") {
+		return "", "", fmt.Errorf("invalid selective source URI %.96q", raw)
+	}
+	return location, override, nil
 }

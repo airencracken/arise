@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/airencracken/arise/internal/metadata"
@@ -104,5 +105,51 @@ func TestRefreshMaintainerCache(t *testing.T) {
 		if record == nil || len(record.Maintainers) != 1 || record.Maintainers[0] != email {
 			t.Fatalf("wanted %s, got %+v", email, record)
 		}
+	}
+}
+
+func TestPMSRepositoryProfileEAPI(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			dir := t.TempDir()
+			write := func(name, text string) {
+				file := filepath.Join(dir, name)
+				if err := os.MkdirAll(filepath.Dir(file), 0755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(file, []byte(text), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			source := "EAPI=" + eapi + "\nSLOT=0\n"
+			write("child/metadata/layout.conf", "masters = base\n")
+			write("child/profiles/repo_name", "child\n")
+			write("base/profiles/repo_name", "base\n")
+			write("child/cat/pkg/pkg-1.ebuild", source)
+			write("child/metadata/md5-cache/cat/pkg-1", fmt.Sprintf("EAPI=%s\nSLOT=0\n_md5_=%x\n", eapi, md5.Sum([]byte(source))))
+			roots := []string{filepath.Join(dir, "base/metadata/md5-cache"), filepath.Join(dir, "child/metadata/md5-cache")}
+			repos := RepositoryEntries(roots, nil)
+			for _, tc := range []struct {
+				child, base string
+				valid       bool
+			}{
+				{eapi, "0", true}, {"98", eapi, false}, {eapi, "future", false}, {"8\n9", "0", false}, {eapi, "9", true},
+			} {
+				write("child/profiles/eapi", tc.child+"\n")
+				write("base/profiles/eapi", tc.base+"\n")
+				results, errs := WalkEvaluatedEbuildRoots(t.Context(), roots[1:], repos)
+				count := 0
+				for range results {
+					count++
+				}
+				var failure error
+				for err := range errs {
+					failure = err
+				}
+				if tc.valid && (failure != nil || count != 1) || !tc.valid && (failure == nil || !strings.Contains(failure.Error(), "EAPI") || count != 0) {
+					t.Errorf("child=%q master=%q indexed=%d err=%v", tc.child, tc.base, count, failure)
+				}
+			}
+		})
 	}
 }

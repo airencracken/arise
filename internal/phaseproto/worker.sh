@@ -1195,7 +1195,16 @@ default_pkg_preinst() { :; }
 default_pkg_postinst() { :; }
 default_pkg_prerm() { :; }
 default_pkg_postrm() { :; }
-default_pkg_nofetch() { :; }
+default_pkg_nofetch() {
+	[[ -n ${A-} ]] || return 0
+	elog "Obtain the following files for ${PN} and place them in DISTDIR:"
+	local -a files
+	local file
+	IFS=' ' read -r -a files <<< "$A" || return 1
+	for file in "${files[@]}"; do
+		elog "  $file"
+	done
+}
 default() {
   local implementation=default_${EBUILD_PHASE_FUNC-}
   declare -F "$implementation" >/dev/null || { printf 'default phase unavailable: %s\n' "${EBUILD_PHASE-}"; return 1; }

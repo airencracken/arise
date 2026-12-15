@@ -30,12 +30,16 @@ rollback and switching back to Portage need separate testing.
 | PMS section | EAPI 7 | EAPI 8 | EAPI 9 |
 | --- | --- | --- | --- |
 | 2 and 7.3.1, EAPI | Header recognition and sourced value | Same | Same |
+| 4.4, repository profiles | Reject unsupported profile EAPIs, inherit named mirrors | Same | Same |
 | 5.2, parent order and USE | Repeated parents, stable masks and forces | Same | Also stable defaults and top-level EAPI fallback |
 | 5.2.5, profile directories | Ordered fragments and exclusions | Same | Also stable defaults |
 | 5.3, profile variables | Shared expansion and environment checks | Same | Same |
 | 6, shell setup | Bash 4.2 compatibility, failglob and umask | Bash 5.0 compatibility, same checks | Bash 5.3 compatibility, same checks |
 | 7.3.4, REQUIRED_USE | Reject undeclared flags and skip masked versions | Same | Same |
 | 7.3.2 and 8.2, SRC_URI | Nested groups, disabled groups, renames and ordered fallback URLs | Same | Same |
+| 7.3.2 and 7.3.6, fetch restrictions | Reject selective prefixes | Allow `fetch+` and `mirror+` per URI | Same as 8 |
+| 7.3.2, transfers | HTTP and anonymous passive FTP via loopback, HTTPS via test transport | Same | Same |
+| 9.1.16 and 11, manual downloads | Default and custom `pkg_nofetch`, ordered `A` | Same | Same |
 | 8.2, groups | Spacing, conditional LICENSE, RESTRICT, PROPERTIES and REQUIRED_USE | Same | Same |
 | 8.3.1–2, operators and blockers | Version ranges, weak self-blocks and blocked alternatives | Same | Same |
 | 8.1 and 8.3.2, strong blockers | Build and merge timing, replacement prerequisites | Also IDEPEND | Same as 8 |
@@ -108,7 +112,7 @@ shared library for an existing ELF consumer is a separate operation.
 
 ## Check a change
 
-Run `make test-pms` for the fixtures above. Install gzip, bzip2, xz and
+Run `make test-pms` with loopback available for the transfer fixtures. Install gzip, bzip2, xz and
 zstd for the compression checks. Shared tests count once. Run
 `make test-live-phase-contract` on a Gentoo test machine with Portage and
 a multilib toolchain to compare reference behavior. The
@@ -144,13 +148,6 @@ the five package dependency fields accounted for 551,453 flag references
 across 86,181 nonempty fields in 33,471 package versions on one profile.
 Repeat the check for profiles with different implicit flags.
 
-Run `make test-live-source-groups` with Portage available to Python 3.14.
-It compares the ordered sources and renames from cached `SRC_URI` values
-containing parentheses. On the same tree, all 9,933 comparisons agreed
-with Portage 3.0.82.2 across 3,311 versions. Both tools received the
-same three USE selections described below. This checks which files to
-fetch. Mirror selection and network failures need separate tests.
-
 For `|| ( ( cat/a || ( cat/b cat/c ) ) cat/d )`, installing only
 `cat/a` leaves a dependency unsatisfied. The [choice tests](../../internal/resolve/alternatives_test.go)
 exercise both planning and verification of a supplied transaction.
@@ -167,6 +164,29 @@ On the 2026-12-14 snapshot below, all 32,262 results agreed across 10,754
 package versions (122 EAPI 7, 10,580 EAPI 8 and 52 EAPI 9). This checks
 evaluation given the same flags. Profile selection, undeclared flags
 and other combinations need separate tests.
+
+## Check a restricted download
+
+Run `arise --fetchonly category/package` to fill `DISTDIR` without
+building. If a manual download is required, Arise runs the ebuild's
+`pkg_nofetch` instructions. Check `arise info --value DISTDIR`, put
+the requested files there using the exact filenames and repeat the
+fetch. Arise verifies the files against the Manifest.
+
+`RESTRICT=fetch` also disables automatic mirrors. In EAPIs 8 and 9,
+`fetch+` allows the named source and `mirror+` also allows mirrors.
+Neither prefix unlocks another URL for the same file. An explicit
+`mirror://group/path` uses the original path. An automatic mirror uses
+the name after `->`. For an overlay, check its `profiles/thirdpartymirrors`
+and then its masters for a missing group.
+
+Run `make test-live-source-groups` with Portage available to Python 3.14.
+It compares source order, renames and filenames and checks the selected
+files against each package's Manifest without downloading them. On
+2026-12-15, all 36,947 selections across 30,325 versions agreed with
+Portage 3.0.82.2. The 3,311 versions with parentheses in `SRC_URI` used
+three flag sets. Other versions used one. The [transfer tests](../../internal/fetch/ftp_test.go)
+use local servers. They do not measure public mirror availability.
 
 ## Check a blocked upgrade
 

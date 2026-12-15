@@ -2036,6 +2036,19 @@ type RepoEntry struct {
 // EclassLookupDirectories returns the selected repository followed by its
 // declared masters. Lookup precedence is intentionally child-first.
 func EclassLookupDirectories(entries []RepoEntry, selected string) ([]string, error) {
+	repos, err := RepositoryLookupDirectories(entries, selected)
+	if err != nil {
+		return nil, err
+	}
+	for i, dir := range repos {
+		repos[i] = filepath.Join(dir, "eclass")
+	}
+	return repos, nil
+}
+
+// RepositoryLookupDirectories walks the selected repository before its
+// declared masters. A repository's profiles/eapi is never inherited.
+func RepositoryLookupDirectories(entries []RepoEntry, selected string) ([]string, error) {
 	byName := make(map[string]RepoEntry, len(entries))
 	for _, entry := range entries {
 		byName[entry.Name] = entry
@@ -2055,7 +2068,10 @@ func EclassLookupDirectories(entries []RepoEntry, selected string) ([]string, er
 			return fmt.Errorf("portage: repository %s has no configured location", name)
 		}
 		state[name] = 1
-		directories = append(directories, filepath.Join(entry.Location, "eclass"))
+		if err := ValidateRepositoryProfiles(entry.Location); err != nil {
+			return err
+		}
+		directories = append(directories, entry.Location)
 		for _, master := range entry.Masters {
 			if err := visit(master); err != nil {
 				return err
@@ -2261,6 +2277,11 @@ func repositoryPolicyOrder(entries []RepoEntry, err error) ([]RepoEntry, error) 
 			fallback := filepath.Join("/var/db/repos", entry.Name)
 			if pathIsDirectory(fallback) {
 				entry.Location = fallback
+			}
+		}
+		if entry.Location != "" {
+			if err := ValidateRepositoryProfiles(entry.Location); err != nil {
+				return nil, err
 			}
 		}
 		entry.Masters = readRepositoryMasters(entry.Location)

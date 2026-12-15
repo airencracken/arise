@@ -283,6 +283,8 @@ type PkgAction struct {
 	Repository           string     // selected repository
 	RepositoryPath       string
 	SrcURI               string
+	EAPI                 string `json:",omitempty"`
+	Properties           string `json:",omitempty"`
 	Restrict             string
 	IUse                 string // resolver-selected repository IUSE domain for VDB serialization
 	UseFlags             map[string]bool
@@ -2921,6 +2923,8 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 			Subslot:        vi.Subslot,
 			Repository:     vi.Repository,
 			RepositoryPath: vi.RepositoryPath,
+			EAPI:           vi.EAPI,
+			Properties:     vi.Properties,
 			SrcURI:         vi.SrcURI,
 			Restrict:       vi.Restrict,
 			IUse:           vi.IUse,
@@ -3405,7 +3409,7 @@ func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo
 	} else {
 		flags = r.candidateUseFlags(node, vi)
 		if scheduledMergeType != "binary" && (chosenEAPI == "7" || chosenEAPI == "8" || chosenEAPI == "9") {
-			if err := depstring.ValidateMetadata(r.baseUseByVersion[vi], vi.License, vi.Restrict, vi.Properties, vi.SrcURI); err != nil {
+			if err := depstring.ValidateMetadata(r.baseUseByVersion[vi], chosenEAPI, vi.License, vi.Restrict, vi.Properties, vi.SrcURI); err != nil {
 				return nil, fmt.Errorf("%s: %w", node.Atom.CP(), err)
 			}
 		}
@@ -4620,7 +4624,7 @@ func staleSlotRepairAction(dependent *PkgNode, installed, candidate *VersionInfo
 		Atom: bestVersionAtom(dependent.Atom, candidate), Action: action, MergeType: "source",
 		Reason: "slot operator rebuild (stale installed subslot binding)",
 		Slot:   candidate.Slot, Subslot: candidate.Subslot, Repository: candidate.Repository,
-		RepositoryPath: candidate.RepositoryPath, SrcURI: candidate.SrcURI, Restrict: candidate.Restrict,
+		RepositoryPath: candidate.RepositoryPath, SrcURI: candidate.SrcURI, Restrict: candidate.Restrict, EAPI: candidate.EAPI, Properties: candidate.Properties,
 		InstalledVersion: installed.Version.Raw, InstalledSlot: installed.Slot,
 		InstalledSubslot: installed.Subslot, InstalledRepository: installed.Repository,
 		IUse: candidate.IUse, UseFlags: useFlags,
@@ -5205,7 +5209,7 @@ func (r *resolver) scheduleVerificationRebuild(node *PkgNode, installed *Version
 		Atom: resolved, Action: action,
 		Reason: "complete-graph repair: " + strings.TrimPrefix(cause, "post-solve verification: "),
 		Slot:   best.Slot, Subslot: best.Subslot, Repository: best.Repository,
-		RepositoryPath: best.RepositoryPath, SrcURI: best.SrcURI, Restrict: best.Restrict,
+		RepositoryPath: best.RepositoryPath, SrcURI: best.SrcURI, Restrict: best.Restrict, EAPI: best.EAPI, Properties: best.Properties,
 		IUse:     best.IUse,
 		UseFlags: r.candidateUseFlags(node, best),
 	}

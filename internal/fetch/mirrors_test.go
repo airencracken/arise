@@ -34,7 +34,7 @@ func TestExpandMirrorSourceRejectsUnknownAndUnsupportedGroups(t *testing.T) {
 	if _, err := expandMirrorSource("mirror://unknown/source.tar", FetchConfig{}); err == nil {
 		t.Fatal("unknown mirror group accepted")
 	}
-	if _, err := expandMirrorSource("mirror://gnu/source.tar", FetchConfig{MirrorGroups: map[string][]string{"gnu": {"ftp://gnu"}}}); err == nil {
+	if _, err := expandMirrorSource("mirror://gnu/source.tar", FetchConfig{MirrorGroups: map[string][]string{"gnu": {"sftp://gnu"}}}); err == nil {
 		t.Fatal("unsupported endpoint accepted")
 	}
 }

@@ -21,7 +21,7 @@ var ErrIncompatible = errors.New("resolver snapshot: incompatible schema")
 const (
 	filename = "resolver.arise"
 	magic    = "ARISE-RESOLVER"
-	schema   = uint32(2)
+	schema   = uint32(3)
 )
 
 type header struct {
@@ -31,13 +31,13 @@ type header struct {
 }
 
 type Record struct {
-	Repository, RepositoryPath                 string
-	RepositoryPriority, OverlayIndex           int
-	EAPIBanned, EAPIDeprecated                 bool
-	Category, Package, Version                 string
-	Depend, Rdepend, Bdepend, Idepend, Pdepend string
-	SrcURI, Slot, Subslot, Keywords, Iuse      string
-	License, RequiredUse, Restrict, EAPI       string
+	Repository, RepositoryPath                       string
+	RepositoryPriority, OverlayIndex                 int
+	EAPIBanned, EAPIDeprecated                       bool
+	Category, Package, Version                       string
+	Depend, Rdepend, Bdepend, Idepend, Pdepend       string
+	SrcURI, Slot, Subslot, Keywords, Iuse            string
+	License, RequiredUse, Restrict, Properties, EAPI string
 }
 
 func Path(databasePath string) string { return filepath.Join(databasePath, filename) }
@@ -133,7 +133,7 @@ func fromMetadata(m *metadata.PackageMetadata) Record {
 		Category: m.Category, Package: m.Package, Version: m.Version,
 		Depend: m.DEPEND, Rdepend: m.RDEPEND, Bdepend: m.BDEPEND, Idepend: m.IDEPEND, Pdepend: m.PDEPEND,
 		SrcURI: m.SRC_URI, Slot: m.SLOT, Subslot: m.Subslot, Keywords: m.KEYWORDS, Iuse: m.IUSE,
-		License: m.LICENSE, RequiredUse: m.REQUIRED_USE, Restrict: m.RESTRICT, EAPI: m.EAPI,
+		License: m.LICENSE, RequiredUse: m.REQUIRED_USE, Restrict: m.RESTRICT, Properties: m.PROPERTIES, EAPI: m.EAPI,
 	}
 }
 
@@ -145,6 +145,6 @@ func (r Record) metadata() *metadata.PackageMetadata {
 		Category: r.Category, Package: r.Package, Version: r.Version,
 		DEPEND: r.Depend, RDEPEND: r.Rdepend, BDEPEND: r.Bdepend, IDEPEND: r.Idepend, PDEPEND: r.Pdepend,
 		SRC_URI: r.SrcURI, SLOT: r.Slot, Subslot: r.Subslot, KEYWORDS: r.Keywords, IUSE: r.Iuse,
-		LICENSE: r.License, REQUIRED_USE: r.RequiredUse, RESTRICT: r.Restrict, EAPI: r.EAPI,
+		LICENSE: r.License, REQUIRED_USE: r.RequiredUse, RESTRICT: r.Restrict, PROPERTIES: r.Properties, EAPI: r.EAPI,
 	}
 }

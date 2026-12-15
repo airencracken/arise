@@ -178,7 +178,17 @@ Build dependencies must already be installed. Building a dependency archive
 does not install that dependency. Selected binary install actions are rejected.
 .TP
 \fB\-f\fR, \fB\-\-fetchonly\fR
-Only fetch source files, do not build.
+Fetch source files and verify them against the Manifest
+without building or installing.
+If a restricted file is missing, Arise runs the ebuild's
+.B pkg_nofetch
+phase to show download instructions.
+For example, run
+.B arise \\-\\-fetchonly app\\-shells/bash
+to prepare the sources for Bash.
+Use
+.B arise info \\-\\-value DISTDIR
+to find the directory for manual downloads, then repeat the fetch.
 .TP
 \fB\-\-backtrack\fR \fIN\fR
 Maximum backtracking decisions for dependency resolution (default: 20).

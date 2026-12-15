@@ -185,7 +185,8 @@ Resolve, build, install, and select one or more packages. Use
 @option{--oneshot} to suppress world selection. @option{--pretend} displays the
 verified plan without mutation; @option{--preflight-only} additionally validates
 each planned recipe and execution policy without running build tools.
-Manifest-verified @option{--fetchonly} is a bounded non-mutation operation.
+Use @option{--fetchonly} to download and verify sources. A missing restricted
+file can trigger the ebuild's @code{pkg_nofetch} phase.
 
 @item --update @var{atom-or-set@dots{}}
 Update the selected targets. Use @code{--update --deep @@world} to include dependencies.
@@ -869,7 +870,16 @@ Build deterministic GPKG binary packages in PKGDIR without modifying ROOT.
 Build dependencies must already be installed. Building a dependency archive
 does not install that dependency. Selected binary install actions are rejected.
 @item -f, --fetchonly
-Only fetch sources.
+Fetch and verify sources without building or installing.
+
+@example
+$ arise --fetchonly app-shells/bash
+$ arise info --value DISTDIR
+@end example
+
+For a restricted download, follow the @code{pkg_nofetch} instructions.
+Place the requested files in @code{DISTDIR} under the exact names shown
+and repeat the fetch to verify them against the Manifest.
 @item --backtrack @var{N}
 Maximum backtracking decisions (default 20).
 @item --resolver-timeout @var{duration}
