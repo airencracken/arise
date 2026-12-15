@@ -77,6 +77,22 @@ section. If Portage differs from the specification, record both outcomes.
 Keep each requirement open until positive and negative cases pass on each
 applicable EAPI.
 
+## Repository scan
+
+Run `make audit-repo PORTAGE_REPO=/var/db/repos/gentoo` for a static
+scan. Inspect `/tmp/arise-repository-compatibility.json` for parse
+errors and differences between literal `inherit` calls and the parser.
+Conditional calls can give different lists. Check the evaluated result
+in an isolated test root before treating a difference as a bug.
+
+The Gentoo snapshot from 2026-12-14 at 17:02:21 UTC had 33,472 ebuilds
+and 213 eclasses. All parsed. The static scans disagreed on 4,821 ebuilds.
+In a separate offline run, Arise evaluated each of those ebuilds with
+`phaseproto.EvaluateMetadata`. All 4,821 sorted `INHERITED` lists matched
+the names in Gentoo’s `_eclasses_` cache entries, including indirect imports.
+The 121 differences in eclass files have no standalone package cache
+entry and remain open. This comparison covers inheritance only.
+
 ## Switching package managers
 
 Before relying on a rollback, keep a working static Arise binary and the

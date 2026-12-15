@@ -15,6 +15,19 @@ fails on a missing or skipped required case. The [case list](scripts/check_compa
 defines the scope. The static Arise binary can diagnose a system without
 Python. See the [recovery guide](docs/rescue.md).
 
+## What recovered in a Gentoo guest
+
+A development build after 0.0.67 ran in an offline amd64 guest with
+Portage 3.0.82.2, Python 3.14.10 and the split-usr desktop profile.
+These results cover that installation.
+
+| Failure or change | Verified result |
+| --- | --- |
+| Both python-exec dispatchers missing | `python3` and `emerge` failed. [Launcher recovery](docs/rescue.md#start-when-emerge-cannot-run) restored both from a matching backup. The hashes, world file and package ownership records matched. An emerge preview worked after reboot. |
+| No backup used | [Bootstrap](docs/rescue.md#start-portage-without-a-backup) ran Portage first through the versioned interpreter and then, with that executable missing too, through a temporary driver built against the surviving Python library. Both imported Portage and SSL and ran `emerge --version`. |
+| Switching managers | Arise installed the Ceph and LibreOffice accounts with the expected ownership. Portage and then Arise replaced `acct-group/ceph`. All 1,296 installed records validated. World and the dependency report were unchanged. |
+| Local edits before and after a logrotate rebuild | After [rollback](docs/rescue.md#preview-a-rollback) and reboot, both edits remained live. The saved file was staged under `._cfg`. All other ownership entries matched, and the recovery set passed verification. |
+
 ## Test a rescue
 
 Use disposable copies of the same failing system for each tool. Save the
