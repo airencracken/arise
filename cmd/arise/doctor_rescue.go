@@ -55,6 +55,14 @@ func diagnoseRescue(ctx context.Context, root, db string) (rescueReport, error) 
 		return r, err
 	}
 	defer tree.Close()
+	if err := ctx.Err(); err != nil {
+		return r, err
+	}
+	if issue := rescueDatabaseIssue(tree, root, db); issue != "" {
+		r.Findings = append(r.Findings, rescueFinding{"vdb", db, issue, "arise doctor vdb"})
+		r.inspectPortageQueue(tree)
+		return r, nil
+	}
 	pkgs, issues, err := vdb.ScanWithIssues(ctx, db, true)
 	if err != nil {
 		return r, err
@@ -74,11 +82,7 @@ func diagnoseRescue(ctx context.Context, root, db string) (rescueReport, error) 
 		r.Findings = append(r.Findings, rescueFinding{"vdb", f.Path, f.Message, "arise doctor vdb"})
 	}
 	r.DependenciesChecked = len(r.Findings) == 0
-	if queues, err := resumemaint.InspectPortage(tree); err != nil {
-		r.Findings = append(r.Findings, rescueFinding{"portage", "mtimedb", err.Error(), "arise doctor portage"})
-	} else if len(queues.Active) > 0 {
-		r.Findings = append(r.Findings, rescueFinding{"portage", "resume", fmt.Sprintf("Portage recorded %d pending actions. Preserve its queue.", len(queues.Active)), "arise doctor portage"})
-	}
+	r.inspectPortageQueue(tree)
 	r.inspectLaunchers(tree, pkgs)
 	for _, pkg := range pkgs {
 		if err := ctx.Err(); err != nil {
@@ -95,6 +99,36 @@ func diagnoseRescue(ctx context.Context, root, db string) (rescueReport, error) 
 		}
 	}
 	return r, nil
+}
+
+// A mounted system can be missing a separate /var. Never follow an
+// absolute link in the standard layout into the live system's database.
+func rescueDatabaseIssue(tree *os.Root, root, db string) string {
+	var info os.FileInfo
+	var err error
+	if filepath.Clean(db) == filepath.Join(root, "var/db/pkg") {
+		info, err = tree.Lstat("var/db/pkg")
+	} else {
+		// An explicit --vdb-dir can name an independent backup.
+		info, err = os.Lstat(db)
+	}
+	switch {
+	case os.IsNotExist(err):
+		return "Installed database missing. Check ROOT and mount the target's /var if separate. Preserve any backups."
+	case err != nil:
+		return fmt.Sprintf("Cannot inspect installed database. Check the mount and directory permissions (%v).", err)
+	case !info.IsDir():
+		return "Expected an installed database directory. Verify the mount and VDB path before repair."
+	}
+	return ""
+}
+
+func (r *rescueReport) inspectPortageQueue(tree *os.Root) {
+	if queues, err := resumemaint.InspectPortage(tree); err != nil {
+		r.Findings = append(r.Findings, rescueFinding{"portage", "mtimedb", err.Error(), "arise doctor portage"})
+	} else if len(queues.Active) > 0 {
+		r.Findings = append(r.Findings, rescueFinding{"portage", "resume", fmt.Sprintf("Portage recorded %d pending actions. Preserve its queue.", len(queues.Active)), "arise doctor portage"})
+	}
 }
 
 func (r *rescueReport) inspectLaunchers(tree *os.Root, pkgs []vdb.Package) {

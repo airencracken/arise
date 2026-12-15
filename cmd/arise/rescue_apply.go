@@ -339,6 +339,9 @@ func (p *rescueApproval) includeExistingFindings(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	if !report.DependenciesChecked {
+		return fmt.Errorf("incomplete installed database. Run arise doctor vdb before repair")
+	}
 	for _, f := range report.Findings {
 		if f.Area != "deps" {
 			p.Problems = append(p.Problems, f.Subject+" "+f.Problem)
