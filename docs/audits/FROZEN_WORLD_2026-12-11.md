@@ -64,7 +64,7 @@ reconstruction. Both copies had identical VDB file contents.
 | All markers retained | 155 | 131 | 24 extra reinstalls, 23 dependency metadata differences |
 | Only the same 24 markers hidden | 131 | 131 | Equivalent actions and final state |
 
-The [field list and capture hashes](../evidence/VDB_REPAIR_2026-12-11.json)
+The [field list and capture hashes](../archive/evidence/VDB_REPAIR_2026-12-11.json)
 cover separate correctness runs. Both captures replayed byte for byte
 offline with an empty executable search path. The timings still refer to the
 earlier controls. Both repaired plans passed impact validation with 101
@@ -74,7 +74,7 @@ graph. Reconstructed declarations cannot establish the original eclass
 state, USE choices or library bindings. The [rescue procedure](../rescue.md#repair-installed-dependencies)
 calls for rebuilding affected packages. No live VDB was changed.
 
-The [follow-up audit](INSTALLED_DEPS_2026-12-11.md) accounts for all 101
+The [follow-up audit](../archive/audits/INSTALLED_DEPS_2026-12-11.md) accounts for all 101
 findings. The original measurements above describe the earlier validator.
 
 ## Conflict tests

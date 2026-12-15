@@ -1,4 +1,13 @@
-# Installed metadata, Python rescue and binary packages
+# Recover a Gentoo installation
+
+| What failed? | Start here |
+| --- | --- |
+| Python or emerge | [Check the runtime](#start-when-emerge-cannot-run) |
+| The shell on a mounted system | [Check files against a detached stage3](#restore-missing-build-tools-from-a-detached-stage3-development) |
+| An interrupted upgrade | [Check queues and journals](#find-the-first-failing-layer) |
+| Installed metadata | [Review dependency repairs](#repair-installed-dependencies) |
+| A completed update | [Preview a rollback](#preview-a-rollback) |
+| Local configuration | [Recover a previous file](#recover-a-previous-file) |
 
 Use Arise 0.0.65 or later for recovery previews. Keep a copy of the
 installed database, configuration, resume files and journals before repair.
@@ -210,8 +219,7 @@ lost modules or migrate retired consumers. For missing modules, review
 `arise rescue plan` and local binary packages.
 
 On the running system or inside a trusted target environment, check
-`python3 -c 'import portage'` and `emerge --version`. See the
-[historical runtime checks](audits/HISTORICAL_RESCUE_2026-12-14.md#launcher-recovery-and-runtime-checks).
+`python3 -c 'import portage'` and `emerge --version`.
 
 ### Start Portage without a backup
 
@@ -250,8 +258,7 @@ The temporary commands leave installed entry points unchanged. Build
 phases may still use the broken paths, and even a Portage preview can
 process repository moves. Preserve the VDB first. Repair the installed
 packages, rerun `arise doctor rescue`, check the normal commands and
-delete the private directory when finished. See the
-[isolated startup tests](audits/BOOTSTRAP_2026-12-14.md).
+delete the private directory when finished.
 
 ## Find the first failing layer
 
@@ -393,7 +400,6 @@ its planned upgrade immediately after the replacement. This local trial
 checks prerequisites, build dependencies and new runtime failures. It
 assumes the earlier steps succeeded. It does not reorder the installation
 or validate later builds, parallel jobs, services or file ownership.
-See the [udev and tmpfiles replay](audits/BOOTSTRAP_2026-12-14.md#blocker-replacement-rehearsal).
 
 `solve` with no targets compares automatic repairs, including targeted
 cleanup when necessary. Explicit package targets request installation
@@ -506,8 +512,7 @@ When the selected strategy is **Retain installed dependencies**, use
 the stage targets with `arise --pretend --deep --complete-graph --dynamic-deps=false --oneshot install`
 to reproduce the preview. If the plan needs new slots, review those
 separately and replan. Arise needs an installed package to back up for
-each action before it can apply the repair. See the
-[historical stage3 trials](audits/HISTORICAL_RESCUE_2026-12-14.md).
+each action before it can apply the repair.
 
 Deep and exhaustive compare up to three verified choices in the report.
 Arise prefers a plan under existing policy. Within a search it ranks fewer
@@ -529,7 +534,7 @@ version holds can be lifted. On repair targets, solve uses the source
 search budgets above. On install, effort changes conflict advice only.
 For example, `arise --pretend install --effort quick sys-cluster/ceph`
 limits the alternatives checked after a failure. Solve and install default
-to normal. See the [effort trials](audits/RESCUE_EFFORT_2026-12-14.md).
+to normal.
 
 ### Preview targeted cleanup
 
@@ -568,7 +573,7 @@ In development builds after 0.0.67, automatic rescue cleanup preserves
 kernel self-test directory is reported for manual review. Check the
 tree with, for example, `arise installed --check sys-kernel/gentoo-sources`.
 Confirm which trees you need for kernel and external module builds before
-removing an old slot. See the [guided repair and rollback test](audits/GUIDED_RESCUE_2026-12-14.md).
+removing an old slot.
 
 The optional JSON `cleanup` object describes a separate preview **before**
 the install-only `stages`. Inspect `cleanup.targets` for exact versions and
@@ -640,9 +645,8 @@ A recovery set covers packages replaced or removed by that operation.
 New installations, including new slots, remain installed after restoration.
 Compare them with the committed actions and run `arise doctor deps`.
 Check which installed packages still need each addition before reviewing
-a separate removal plan. In the [world rehearsal](audits/WORLD_REHEARSAL_2026-12-13.md#rollback),
-restoring 80 predecessors left 15 additions installed. Three LLVM packages
-then had unsatisfied dependencies until the additions were removed.
+a separate removal plan. Recheck installed dependencies
+after restoring older versions.
 
 ### Work without a source repository
 
@@ -839,8 +843,7 @@ GPKG names its inner archives. A legacy XPAK file can have a `.tbz2`
 suffix with another compressor. Arise checks the payload bytes and keeps
 the XPAK trailer out of the decoder. A damaged stream must be reacquired.
 Unsupported lifecycle hooks can still require a source build. See the
-[compatibility matrix](compatibility/PORTAGE_COMPATIBILITY_MATRIX.md)
-and [test evidence](audits/RESCUE_2026-12-11.md).
+[compatibility matrix](compatibility/PORTAGE_COMPATIBILITY_MATRIX.md).
 
 ## Merge and restore protected configuration
 
@@ -923,7 +926,7 @@ Individual replacements are atomic. There is no session-wide rollback.
 Run `arise doctor vdb`, `arise doctor deps` and
 `arise --pretend revdep-rebuild`. Then run a small workload with the
 affected interpreter, compiler or service. A clean linkage scan can miss
-a missing compiler backend. See the [Clang 19 example](audits/REPAIR_EXECUTION_2026-12-11.md).
+a missing compiler backend.
 
 `arise info --preserved-libs` and `arise --pretend preserved-rebuild` use
 the preservation registry. A missing registry yields no registered
@@ -939,13 +942,6 @@ symbols imported by versioned Clang drivers. It works with a mounted
 `ROOT` and requires no index. It never runs binaries from that root.
 Status 1 means the inspection failed or found a problem. Static drivers
 and drivers that delegate registration can require manual verification.
-
-On the [disposable Gentoo system](audits/REPAIR_EXECUTION_2026-12-11.md),
-LLVM and Clang 19.1.7 each recorded 19 enabled targets but had none.
-The scanner flagged those two packages and passed the six in slots 14,
-21 and 22. Replaying all 19 flags through Arise's split phase worker
-against the Manifest-verified LLVM 19.1.7 sources produced all 19 entries
-and the default triple `x86_64-pc-linux-gnu` during CMake configuration.
 
 Updating Arise cannot change an installed compiler. On a trusted system,
 check for a matching source first. For example, preview the affected
@@ -1041,10 +1037,8 @@ and VDB records still have to match.
 feature require a schema 2 reader. Arise 0.0.67 cannot restore them.
 Unchanged and freshly captured packages alone still produce schema 1 sets.
 Keep the whole set and its trusted public key. An individual archive
-lacks the updated directory records. See the [merge and restore rehearsal](audits/RESUME_REUSE_2026-12-14.md)
-and the [interrupted guest update](audits/USE_AND_REBOOT_2026-12-14.md#reboot-and-rollback).
-The guest needed separate drift reviews for the original and resumed sets.
-Check each preview before restoring.
+lacks the updated directory records. Review drift separately for
+each recovery set, including sets captured on resume.
 
 Restoring a set preserves the original package checksum for an edited
 file. A later restore can still recognize that edit. If a protected file

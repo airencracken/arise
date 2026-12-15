@@ -1,49 +1,31 @@
-# Documentation
+# Arise documentation
 
-## Using Arise
+Start with `arise --version`. For the options in that installation, use
+`arise --help` or `arise COMMAND --help`. Both `man arise` and `info arise`
+include examples you can use offline.
 
-- [Install and quick start](../README.md)
-- [JSON reports and previews](json.md)
-- [Command and tool equivalents](tool-equivalents.md)
-- [When Portage cannot update world](stuck-updates.md)
-- [Guided repair, Python rescue and binary packages](rescue.md)
-- [Configuration and state paths](configuration-layout.md)
-- [Profile inheritance and policy inspection](profile-inspection.md)
-- [Package history and time estimates](history.md)
-- [Supported behavior](compatibility/PORTAGE_COMPATIBILITY_MATRIX.md)
-- [Bug reports](bug-report.md)
-- [Man page](../arise.1) and [Info manual](../arise.texi)
-- [Release notes](releases/README.md)
+## Everyday tasks
 
-## Development
+| I want to… | Start here |
+| --- | --- |
+| Install Arise or preview a world update | [Installation and first commands](../README.md#install) |
+| Translate a familiar Gentoo command | [Tool equivalents](tool-equivalents.md) |
+| Understand a USE flag or profile | [Configuration](configuration-layout.md) and [profiles](profile-inspection.md) |
+| Estimate an update or share compiler jobs | [History and scheduling](history.md) |
+| Automate queries | [JSON output and exit status](json.md) |
+| Review a configuration change | [Merge settings and restore backups](rescue.md#merge-and-restore-protected-configuration) |
 
-- [Build, architecture and conventions](development.md)
-- [Test lanes](testing/TEST_LANES.md) and [coverage](testing/COVERAGE.md)
-- [Compatibility contract](../COMPATIBILITY.md)
-- [Search parity](eix-search-parity.md)
-- [Performance methodology and results](performance-results.md)
-- [Release workflow](../misc/RELEASE.md)
-- [Architecture decisions](adr/README.md)
-- [Open work](../PUNCHLIST.md) and [design constraints](planning/README.md)
-- [Shared library boundary](library-roadmap.md)
+## When something breaks
 
-## Acceptance procedures and evidence
+| Symptom | First check |
+| --- | --- |
+| Portage rejects an update | [Trace the conflict](stuck-updates.md) |
+| Python or emerge cannot start | [Run the static binary](rescue.md#get-arise-without-emerge) |
+| A mounted root has no working shell | [Check missing build tools](rescue.md#restore-missing-build-tools-from-a-detached-stage3-development) |
+| An upgrade stopped midway | [Identify the interrupted operation](rescue.md#find-the-first-failing-layer) |
+| A completed upgrade broke a package | [Review recovery options](rescue.md#preview-a-rollback) |
+| Arise itself failed | [Collect a local bug report](bug-report.md) |
 
-The [fresh-stage3 runbook](fresh-stage3.md) and
-[Handbook addendum](handbook-addendum.md) describe experimental installation
-and validation procedures. The full fresh-stage3 run remains deferred.
-
-- [Rescue effort benchmarks and checks](audits/RESCUE_EFFORT_2026-12-14.md)
-- [Temporary Python launchers and world rehearsals](audits/BOOTSTRAP_2026-12-14.md)
-- [Historical stage3 rescue trials](audits/HISTORICAL_RESCUE_2026-12-14.md)
-- [Coordinated USE changes and recovery across reboots](audits/USE_AND_REBOOT_2026-12-14.md)
-- [Resume archive reuse and plan fingerprint timings](audits/RESUME_REUSE_2026-12-14.md)
-- [Guided repair, rollback and world previews](audits/GUIDED_RESCUE_2026-12-14.md)
-- [Command comparisons and recovery previews](audits/COMMAND_AUDIT_2026-12-11.md)
-- [Python rescue, binary compatibility and extraction timings](audits/RESCUE_2026-12-11.md)
-- [Machine-readable evidence](evidence/README.md)
-
-Run `./support/check-docs.sh` after documentation changes. It checks local
-links, Bash syntax, whitespace, Info compilation and man-page lint. Optional
-tools report skips; external URLs are not checked. The Go suite also checks
-CLI examples, versions, schemas and compatibility contracts.
+Check [supported behavior](compatibility/PORTAGE_COMPATIBILITY_MATRIX.md),
+[measurements](performance-results.md) and [release notes](releases/README.md).
+For project setup, tests and design notes see the [development guide](development.md).

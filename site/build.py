@@ -15,7 +15,10 @@ OUT = SITE / "_site"
 REPO = "https://github.com/airencracken/arise"
 VERSION = re.search(r"^PROJECT_VERSION := ([\d.]+)$", (ROOT / "Makefile").read_text(), re.M)[1]
 README = (ROOT / "README.md").read_text()
+BENCHMARKS = (ROOT / "docs/performance-results.md").read_text()
 GUIDES = {
+	"docs": ("Start here", "docs/README.md"),
+	"json": ("JSON output", "docs/json.md"),
 	"install": ("Installation", "README.md"),
 	"stuck-updates": ("Stuck updates", "docs/stuck-updates.md"),
 	"rescue": ("Recovery guide", "docs/rescue.md"),
@@ -26,8 +29,8 @@ GUIDES = {
 	"compatibility": ("Compatibility", "docs/compatibility/PORTAGE_COMPATIBILITY_MATRIX.md"),
 	"bugs": ("Bug reports", "docs/bug-report.md"),
 }
-NAV = {"install": "Docs", "commands": "Commands", "rescue": "Rescue", "benchmarks": "Benchmarks", "releases": "Releases"}
-ARTICLES = {**GUIDES, "releases": ("Releases", "docs/releases/README.md")}
+NAV = {"docs": "Docs", "commands": "Commands", "rescue": "Rescue", "benchmarks": "Benchmarks", "releases": "Releases"}
+ARTICLES = {**GUIDES, "benchmarks": ("Benchmarks", "docs/performance-results.md"), "releases": ("Releases", "docs/releases/README.md")}
 for path in (ROOT / "docs/releases").glob("[0-9]*.md"):
 	ARTICLES["release-" + path.stem] = ("Arise " + path.stem, path.relative_to(ROOT).as_posix())
 ROUTES = {path: name + ".html" for name, (_, path) in ARTICLES.items()}
@@ -75,7 +78,7 @@ def render(source, text, contents=False):
 
 
 def benchmark_values(row, indices):
-	line = next(line for line in README.splitlines() if line.startswith("| " + row + " |"))
+	line = next(line for line in BENCHMARKS.splitlines() if line.startswith("| " + row + " |"))
 	cells = [s.strip() for s in line.strip("|").split("|")]
 	values = [cells[i].removeprefix("emerge ") for i in indices]
 	times = [float(value.split()[0].replace(",", "")) for value in values]
@@ -96,7 +99,7 @@ def home():
 	world = "Workstation control, 132 actions"
 	_, values = benchmark_values(world, (1, 2))
 	charts = [
-		chart("Firefox search", "Firefox names, 7 packages", (2, 3)),
+		chart("Firefox search", "Firefox names, 7 packages", (1, 2)),
 		chart("World update plan", world, (1, 2)),
 		chart("20 backend choices", "Twenty backend choices, 41 actions", (1, 2)),
 	]
@@ -112,14 +115,21 @@ def commands():
 	order = help_go.split("var commandOrder = []string{", 1)[1].split("}", 1)[0]
 	if not entries or set(entries) != set(re.findall(r'"([\w-]+)"', order)):
 		raise ValueError("Could not read every command in cmd/arise/help.go")
+	example_go = (ROOT / "cmd/arise/examples.go").read_text()
 	examples = {}
+	for name, fields in re.findall(r'^\s*"([\w-]+)":\s*\{(.+)\},$', example_go, re.M):
+		examples[name] = [("Example", cmd) for cmd in json.loads("[" + fields + "]")]
+	if set(examples) != set(entries):
+		raise ValueError("Missing command examples")
 	for line in (ROOT / GUIDES["tools"][1]).read_text().splitlines():
 		if not line.startswith("| ") or "| `arise " not in line:
 			continue
 		task, usage = line.strip("| ").split(" | ", 1)
 		for name in re.findall(r"\barise ([\w-]+)", usage):
 			if name in entries:
-				examples.setdefault(name, []).append((task.replace("`", ""), usage.replace("`", "").replace(r"\|", "|")))
+				item = (task.replace("`", ""), usage.replace("`", "").replace(r"\|", "|"))
+				if item not in examples[name]:
+					examples[name].append(item)
 	items = []
 	for name, (usage, summary) in sorted(entries.items()):
 		rows = "".join(f'<dt>{escape(task)}</dt><dd><code>{escape(cmd)}</code></dd>' for task, cmd in examples.get(name, []))
@@ -151,14 +161,12 @@ def article(name, source):
 	if name == "install":
 		text = "# Install Arise\n" + section("# Arise", "## Correctness and performance")
 		text = re.sub(r"\n\[Project site\].*?\n\n", "\n", text, flags=re.S)
-	elif name == "benchmarks":
-		text = "# Benchmarks\n" + section("## Correctness and performance", "### Diagnosing an interrupted upgrade").replace("\n### ", "\n## ")
 	elif name == "releases":
 		earlier = [key[8:] for key in ARTICLES if key.startswith("release-") and f"({key[8:]}.md)" not in text]
 		if earlier:
 			text += "\n## Earlier releases\n\n" + "\n".join(
 				f"- [{v}]({v}.md)" for v in sorted(earlier, key=lambda v: list(map(int, v.split("."))), reverse=True))
-	body = render(source, text, name in {"stuck-updates", "rescue", "compatibility", "benchmarks", "tools"})
+	body = render(source, text, name in {"stuck-updates", "rescue", "compatibility", "benchmarks", "tools", "json"})
 	if name.startswith("release-"):
 		body = '<a href="releases.html">← All releases</a>' + body
 	if name == "release-" + VERSION:
@@ -177,7 +185,6 @@ def build():
 	pages = {
 		"index": ("Arise — Package management for Gentoo Linux", home()),
 		"commands": ("Command reference", commands()),
-		"benchmarks": ("Benchmarks", article("benchmarks", "README.md")),
 	}
 	for name, (title, source) in ARTICLES.items():
 		pages[name] = title, article(name, source)
@@ -186,7 +193,7 @@ def build():
 		if name in {"rescue", "stuck-updates"}:
 			nav = "rescue"
 		elif name in GUIDES:
-			nav = "install"
+			nav = "docs"
 		elif name.startswith("release-"):
 			nav = "releases"
 		description = "Arise is an experimental Gentoo package manager for fast searches, reviewed repairs and system rescue even when Python or emerge cannot start."

@@ -4,6 +4,7 @@
 
 ```sh
 make build
+make static
 make test
 make test-race
 make test-coverage
@@ -39,7 +40,7 @@ recovery. Concurrent failures must retain every package's cause and log.
 Test default and verbose CLI output, cause preservation, and the real producer
 of the error. A formatter test alone does not establish that build or install
 failures actually reach it. See the
-[recovery and diagnostics audit](audits/RECOVERY_CAPTURE_AND_DIAGNOSTICS_2026-11-09.md).
+[recovery and diagnostics audit](archive/audits/RECOVERY_CAPTURE_AND_DIAGNOSTICS_2026-11-09.md).
 
 ## Architecture
 
@@ -130,3 +131,15 @@ and adds no dependencies to Arise.
 
 The site serves Inter Latin from `@fontsource-variable/inter` 5.3.1
 under the [SIL Open Font License](../site/assets/Inter-LICENSE.txt).
+
+## Further reading
+
+- [Test lanes](testing/TEST_LANES.md), [coverage](testing/COVERAGE.md) and [release process](../misc/RELEASE.md)
+- [Architecture decisions](adr/README.md), [library boundary](library-roadmap.md) and [design notes](planning/README.md)
+- [Compatibility](../COMPATIBILITY.md), [search parity](eix-search-parity.md) and [open work](../PUNCHLIST.md)
+- [Fresh stage3 procedure](fresh-stage3.md) and [Handbook addendum](handbook-addendum.md)
+- [Current measurements](performance-results.md), [audit reports](audits/README.md) and [historical records](archive/README.md)
+
+Run `./support/check-docs.sh` after editing documentation. Check the
+published guides locally with `python3 site/build.py` and
+`python3 site/test_site.py`.

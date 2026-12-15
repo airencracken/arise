@@ -19,7 +19,7 @@ the release's final source revision; the earlier candidate remains private evide
 
 Remote-binary and hook regressions failed against exported pre-fix `efb57bb`.
 Replacement, restore, instance/subslot and checkpoint failures were observed
-before their fixes. The [world audit](../audits/WORLD_UPDATE_AUDIT_2026-10-11.md)
+before their fixes. The [world audit](../archive/audits/WORLD_UPDATE_AUDIT_2026-10-11.md)
 retains separate blocker, ABI, policy and independent validation evidence.
 
 ## Reference and artifact checks

@@ -9,7 +9,7 @@ the version in the frozen overlay.
 
 ## Update and restart
 
-The guest repeated the [95-action plan](WORLD_REHEARSAL_2026-12-13.md)
+The guest repeated the [95-action plan](../archive/audits/WORLD_REHEARSAL_2026-12-13.md)
 on a fresh private copy. It used Firecracker with KVM, ten vCPUs, 12 GiB
 of memory, a Linux 7.3.0 kernel and an ext4 disk. The guest had no network.
 The repositories and index were read-only. Source builds ran as root with
@@ -45,7 +45,7 @@ not exercise a desktop or the host's physical devices and ownership.
 The first recovery set captured 80 predecessors in 2,317,209,060 archive
 bytes. The resume set covered 79 in 2,317,137,584 bytes. Only firefox-l10n
 and xorg-drivers shared the original inodes and digests. The other 77
-archives were fresh. These are logical sizes. The [75-package replay](WORLD_REHEARSAL_2026-12-13.md#replaying-recovery-capture)
+archives were fresh. These are logical sizes. The [75-package replay](../archive/audits/WORLD_REHEARSAL_2026-12-13.md#replaying-recovery-capture)
 kept the installed trees unchanged and measured a 6.68-fold median speedup.
 Allow room for a full new capture after actual package changes.
 

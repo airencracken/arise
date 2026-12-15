@@ -59,7 +59,7 @@ and withholding incomplete plans. No live removal, rebuild, reboot, fresh
 stage3 installation or release validation was attempted.
 
 The measured binary was built with CGO disabled, trimpath and stripped
-symbols. The [rescue guide](../rescue.md#preview-targeted-cleanup) describes
+symbols. The [rescue guide](../../rescue.md#preview-targeted-cleanup) describes
 how to review a plan. The original package state remains available for future
 read-only comparisons.
 

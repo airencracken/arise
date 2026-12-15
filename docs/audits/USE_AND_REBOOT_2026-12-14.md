@@ -2,7 +2,7 @@
 
 ## Replaying blocked installs
 
-These December 14 development tests repeated the [three blocked installs](TREE_FOLLOWUP_2026-12-12.md#three-blocked-installs)
+These December 14 development tests repeated the [three blocked installs](../archive/audits/TREE_FOLLOWUP_2026-12-12.md#three-blocked-installs)
 on the same host. Each original request used an exact version, exited 1
 and reported an incomplete plan. Arise left the host policy unchanged.
 

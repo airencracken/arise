@@ -1,7 +1,7 @@
 # Gentoo tree benchmarks, December 12, 2026
 
 A Firefox query returned seven package keys on this machine. A query for
-`lib` returned 2,295. The [workload generator](../../misc/PERFORMANCE.md#find-difficult-packages-in-a-gentoo-tree)
+`lib` returned 2,295. The [workload generator](../../../misc/PERFORMANCE.md#find-difficult-packages-in-a-gentoo-tree)
 also picked 12 exact versions using metadata from Gentoo's md5-cache.
 It selected the two highest scores per metric with no repeated packages.
 Scores include inactive USE branches and repeated occurrences across
@@ -61,7 +61,7 @@ deliberate miss. The harness requires this behavior explicitly for
 This separate run used the later `validated` build, two warmups and
 11 alternating timed pairs. It measured new processes with warm caches,
 excluding index construction. The guest was restoring packages. See the
-[reproduction steps](../../misc/PERFORMANCE.md#compare-the-same-searches-with-eix)
+[reproduction steps](../../../misc/PERFORMANCE.md#compare-the-same-searches-with-eix)
 and the `eix_search` section of the [samples](../evidence/TREE_2026-12-12.json).
 
 ## Pretend plans

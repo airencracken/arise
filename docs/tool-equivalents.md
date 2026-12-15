@@ -1,25 +1,8 @@
-# Native Arise equivalents for Gentoo query tools
+# Find an Arise command
 
-Arise is a self-contained alternative with capabilities that overlap
-`emerge`, `eix`, `equery`, `portageq`, and the `q` tools. It neither replaces
-those tools nor clones their command names. They remain useful ecosystem peers
-and differential references, but requiring one to diagnose package state or a
-failed Arise operation is an Arise coverage bug.
-
-Interoperability is a contract, not merely a migration convenience. Arise uses
-the same Portage configuration, repositories, installed-package database,
-world set, binary-package indexes, protected-configuration conventions, and
-package atoms. Native line-oriented output and exit statuses are designed for
-shell pipelines with the existing Gentoo tooling ecosystem. Arise-specific
-formats may carry richer state, but they must retain an explicit import,
-export, or canonical line-oriented interoperability path.
-
-The native implementation is held to four additional requirements:
-
-- it remains part of the portable static Arise binary;
-- common queries avoid interpreter and Portage module startup;
-- batch and JSON output are available where they improve diagnosis; and
-- benchmarks compare equivalent live queries against the reference tools.
+Use these commands with your existing Portage configuration and installed
+database. Replace `ATOM` with a package such as `app-editors/vim`.
+Check `arise COMMAND --help` for variants.
 
 ## Repair and package exports
 

@@ -1,6 +1,6 @@
 # Accounting for 101 installed dependency findings
 
-The [earlier experiment](FROZEN_WORLD_2026-12-11.md#repair-with-all-installed-records)
+The [earlier experiment](../../audits/FROZEN_WORLD_2026-12-11.md#repair-with-all-installed-records)
 reconstructed 17 dependency fields on a copy of a Gentoo workstation.
 It retained 1,292 installed records. Replaying its captured world plan
 and auditing that copy identified three causes.
@@ -75,4 +75,4 @@ inputs mounted read-only and networking disabled. Timing includes sandbox
 and process startup, VDB scanning and JSON output. It excludes index
 construction. Each run exited 1 for the same 19 findings and reproduced
 its mode's reference output byte for byte. See the
-[rescue guide](../rescue.md#trace-installed-dependency-failures) for usage.
+[rescue guide](../../rescue.md#trace-installed-dependency-failures) for usage.

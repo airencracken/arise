@@ -67,5 +67,5 @@ The [samples](../evidence/STABILIZATION_0.0.66.json) compare the published
 query ran in 11 fresh processes per tool after warm-up. Normalized answers
 matched. Median installed-state time fell from 68.1 to 19.6 ms, filtered
 history from 17.1 to 11.7 ms and versions from 12.0 to 9.3 ms. See the
-[README](../../README.md) for reference tools. These measurements cover
+[README](../../../README.md) for reference tools. These measurements cover
 warm filesystem caches on one host. All three stretch targets remain open.

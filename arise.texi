@@ -10,7 +10,7 @@ arise is an experimental recovery-oriented package manager for Gentoo Linux.
 
 Copyright @copyright{} 2026
 
-This manual is for arise version @value{VERSION}.
+Check @command{arise --version} and @command{arise --help} for available options.
 @end copying
 
 @titlepage
@@ -31,11 +31,11 @@ This manual is for arise version @value{VERSION}.
 @end ifnottex
 
 @menu
-* Overview::                    What arise is and why it exists
-* Quick Start::                 Getting started
+* Overview::                    What you can do with Arise
+* Quick Start::                 Examples for everyday use and recovery
 * Invocation::                  Command-line syntax
 * Commands::                    All subcommands
-** Package Management::         install, update, uninstall, depclean, prune
+** Package Management::         install, uninstall, depclean, prune
 ** Query and Information::      search, query, info, installed inspection
 ** System Maintenance::         sync, index, audit, preserved-rebuild
 ** Configuration::              dispatch-conf, env-update, ldconfig, news
@@ -43,103 +43,85 @@ This manual is for arise version @value{VERSION}.
 * Search Filters::              eix-style search options
 * Package Flags::               emerge-style resolution flags
 * Configuration Files::         /etc/portage layout
-* Extending arise::                Architecture and internals
 * Index::
 @end menu
 
 @node Overview
 @chapter Overview
 
-arise (@emph{Gentoo Manager}) is an experimental statically-linked Go control
-plane that aims to provide compatible workflows for
-@command{emerge}, @command{eix}, @command{equery}, @command{quickpkg},
-@command{perl-cleaner}, @command{python-updater}, @command{dispatch-conf},
-@command{env-update}, @command{revdep-rebuild}, and @command{eselect news}.
+Arise uses your Gentoo repository, Portage configuration and installed
+package database. You can diagnose a broken installation even when
+Python or emerge cannot start. Keep Portage installed for recovery.
 
-It stores package metadata in a BadgerDB key-value store and operates directly
-against the Gentoo repository tree and VDB, without depending on Python or
-Bash for core operations. Build phases that require shell scripts execute via
-@code{os/exec} to the appropriate build tools.
-
-The project priorities are correctness, usefulness, performance, and
-reliability. Repair planning is intended to derive and verify the complete
-ordered closure needed to recover an old or damaged installation, rather than
-requiring the administrator to widen hand-selected @option{--oneshot
---nodeps} batches by trial and error. Indexed immutable state and Go
-concurrency reduce control-plane latency without weakening deterministic
-results or whole-state verification. Unusual but valid Gentoo configurations,
-including split-usr systems, remain compatibility inputs.
-
-@table @emph
-@item Pure Go and static linking
-@code{CGO_ENABLED=0}. The Arise control plane has no runtime dependency on
-Python or shared libraries. Package execution still invokes the native Bash
-and build tools required by Gentoo ebuild semantics.
-
-@item Optional integrations
-Enhancements that introduce an additional Arise runtime dependency require a
-functional baseline fallback and an explicit Gentoo USE flag. Bubblewrap and
-filesystem snapshot providers are optional strengthening layers, not gates for
-ordinary control-plane or Portage-compatible behavior.
-
-@item Filesystem is sovereign
-The database is an acceleration layer. The filesystem (ebuild tree, VDB) is
-the authoritative source of truth.
-
-@item Pragmatic fallback
-Build phases (configure, make, install) shell out to the native tools.
-Core logic (resolution, metadata, auditing) is pure Go.
-
-@item Self-healing
-Remains operational even when system Python or portage libraries are broken.
-@end table
-
-Live-root install, update, reinstall, and uninstall execute directly after a
-verified plan. Explicit install targets are selected into world unless
-@option{--oneshot} is set. Saved plans remain available for optional
-state-bound review and deferred execution. Source transactions use isolated
-phase workers, durable logs, operation locking, package journals, and resumable
-dependency-aware scheduling. Arise is not yet a general Portage replacement.
-Live package management remains experimental and the overlay release is
-testing-keyworded for @code{~amd64}; keep Portage installed as the reference and
-recovery implementation. Depclean and broader maintenance mutation remain
-unavailable until their complete transaction and recovery contracts pass.
+Use @command{arise help} to list commands and @command{arise help install}
+for examples. Put global options before the command. A bare package atom
+or set implies @command{install}. Without @option{--pretend} or
+@option{--ask}, a verified install or removal can proceed immediately.
 
 @node Quick Start
 @chapter Quick Start
 
+@section Find a package or its owner
+@cindex Find a package or its owner
+Search the repository, check the installed version or find which package owns a file.
+
 @example
-# Build from source
-$ CGO_ENABLED=0 go build -ldflags="-s -w" -o arise ./cmd/arise/
+arise search firefox
+arise installed --best dev-lang/python
+arise installed --owner /usr/bin/python3
+@end example
 
-# Sync the Gentoo repository
-$ arise --repo-url https://anongit.gentoo.org/git/repo/gentoo.git sync
+@section Preview an install or update
+@cindex Preview an install or update
+Use @option{--pretend} to review the changes. Check removals, downgrades and USE changes before continuing.
 
-# Index metadata for fast queries
-$ arise index
+@example
+arise --pretend install app-editors/vim
+arise --pretend --update --deep --newuse @@world
+arise --json --pretend install app-editors/vim
+@end example
 
-# Search packages
-$ arise search gcc
-$ arise search --installed --category dev-lang
-$ arise search --versions --json python
+@section Install after review
+@cindex Install after review
+This command prompts for confirmation and adds Vim to the world set. Include @option{--oneshot} to leave world unchanged.
 
-# Installed package inspection
-$ arise installed --owner /usr/bin/gcc
-$ arise installed --contents sys-devel/gcc
-$ arise installed --size sys-devel/gcc
-$ arise installed --uses sys-devel/gcc
-$ arise installed --check sys-devel/gcc
-$ arise query --ebuild sys-devel/gcc
+@example
+arise --ask install app-editors/vim
+@end example
 
-# Resolve an install without mutation
-$ arise --pretend install app-editors/vim
+@section Investigate a blocked update
+@cindex Investigate a blocked update
+Check installed dependencies first. Then ask for a solution that keeps installed packages and avoids downgrades.
 
-# Resolve a world update without mutation
-$ arise --pretend update
+@example
+arise doctor deps
+arise solve --no-removals --no-downgrades @@world
+@end example
 
-# Audit for outdated packages
-$ arise audit python
-$ arise audit perl
+@section Resume an interrupted operation
+@cindex Resume an interrupted operation
+Check which package manager was running. Only resume an Arise checkpoint. Keep the same root and configuration and review the remaining plan first.
+
+@example
+arise recover status
+arise doctor portage
+arise --pretend --resume
+@end example
+
+@section Check a mounted installation
+@cindex Check a mounted installation
+Run from a working system. Mount the target filesystems, including /usr and /var. Point both variables at the installed root.
+
+@example
+ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo arise doctor rescue
+@end example
+
+@section Share compiler jobs
+@cindex Share compiler jobs
+Preview two concurrent packages sharing eight compiler slots. Check support for @option{--compiler-jobs} in your installed version.
+
+@example
+arise --pretend --jobs=2 --compiler-jobs=8 --update @@world
 @end example
 
 @node Invocation
@@ -153,11 +135,11 @@ Global flags must precede the command name. Package and search flags
 follow the command.
 
 @table @asis
-@item @option{-db @var{path}}
+@item @option{--db @var{path}}
 Database path. Default: @file{/var/lib/arise/data}.
-@item @option{-repo @var{path}}
+@item @option{--repo @var{path}}
 Repository path. Default: @file{/var/db/repos/gentoo}.
-@item @option{-repo-url @var{url}}
+@item @option{--repo-url @var{url}}
 Remote repository URL for sync.
 @end table
 
@@ -176,15 +158,15 @@ Remote repository URL for sync.
 @section Package Management
 
 @table @command
-@item install [flags] @var{atoms@dots{}}
+@item [flags] install @var{atoms@dots{}}
 Resolve, build, install, and select one or more packages. Use
 @option{--oneshot} to suppress world selection. @option{--pretend} displays the
 verified plan without mutation; @option{--preflight-only} additionally validates
 each planned recipe and execution policy without running build tools.
 Manifest-verified @option{--fetchonly} is a bounded non-mutation operation.
 
-@item update [flags] [@var{atoms@dots{}}]
-Resolve and execute updates, defaulting to @code{@@world}.
+@item --update @var{atom-or-set@dots{}}
+Update the selected targets. Use @code{--update --deep @@world} to include dependencies.
 
 @item uninstall @var{atoms@dots{}}
 Verify and execute journaled package removal. Use @option{--pretend} for a
@@ -810,7 +792,7 @@ Dump in eix-compatible format.
 @node Package Flags
 @chapter Package Flags
 
-Flags available for @command{install}, @command{update}, and @command{depclean}:
+Flags available for @command{install} and related package operations:
 
 @table @option
 @item -1, --oneshot
@@ -892,6 +874,19 @@ Concurrent source fetch and verification jobs.
 @item --show-estimates
 Show historical per-package and serial-total merge-time estimates. Estimates
 are advisory and do not affect plan authorization or scheduling.
+@item --compiler-jobs @var{N}
+@cindex compiler slots
+Share 1 to 4096 slots among cooperating @code{src_compile} phases.
+Zero disables sharing. GNU Make 4.4 and Ninja 1.13 or newer can use the
+jobserver FIFO. A smaller job count in @env{MAKEOPTS} caps that package.
+Running jobs finish normally. A tool may immediately reuse a slot, delaying
+a waiting phase. Explicit job options and tools that ignore the FIFO can
+exceed the requested count.
+
+@example
+arise --pretend --jobs=2 --compiler-jobs=8 --smart-jobs --update @@world
+@end example
+
 @item --smart-jobs
 Use merge history to rank ready parallel builds. Prefer the shortest
 predicted queue, then earlier average completion. Use with @option{--jobs}
@@ -1003,60 +998,6 @@ Temporary build directory.
 @item /var/tmp/arise/resume
 Resume state for interrupted operations.
 @end table
-
-@node Extending arise
-@chapter Extending arise
-
-arise's internal packages are organized by concern:
-
-@table @file
-@item internal/atom
-Gentoo atom parser. Handles @code{>=cat/pkg-1.0:slot=[use]} syntax.
-
-@item internal/depstring
-DEPEND/RDEPEND string parser. Handles @code{||}, @code{use?}, @code{!},
-@code{^^}, nested groups, slot constraints.
-
-@item internal/ebuild
-Ebuild file parser. Extracts EAPI, inherit, variables, phase functions.
-
-@item internal/eclass
-Eclass loader. Resolves inherit chains, merges variables and exported functions.
-
-@item internal/metadata
-md5-cache parser. PackageMetadata struct with EAPI 8+ fields.
-
-@item internal/graph
-Dependency graph builder. Queries BadgerDB and walks the ebuild tree.
-
-@item internal/resolve
-Backtracking dependency solver. USE, keyword, license, mask awareness.
-
-@item internal/rebuild
-Source build pipeline: verified fetch -> isolated phase execution -> image
-validation -> journaled payload/VDB transaction -> lifecycle finalization.
-Saved-plan approval is optional; every mutation still uses state verification,
-operation locking, journaling, rollback, and lifecycle finalization.
-
-@item internal/portage
-Configuration parser. make.conf, package.use, package.accept_keywords, etc.
-
-@item internal/profile
-Profile inheritance chain parser. load parent chains, merge settings.
-
-@item internal/binpkg
-XPAK binary package read/write with USE compatibility checking.
-
-@item internal/search
-eix-style package search with 30+ filter options.
-
-@item internal/packagequery
-Package query: belongs, files, uses, size, check, which, list.
-@end table
-
-Coverage varies by subsystem. The maintained test lanes include unit,
-adversarial, fuzz, race, differential and disposable-root integration tests;
-the punch list records the remaining acceptance gates.
 
 @node Index
 @unnumbered Index

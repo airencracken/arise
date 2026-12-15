@@ -1,51 +1,80 @@
-.\" arise(1) - Gentoo Package Manager
-.\" Maintained for the development command surface
-.TH ARISE 1 "2026-07-24" "arise development" "Gentoo Package Manager"
-
+.TH ARISE 1 "2026-12-14" "Arise" "Gentoo Package Manager"
 .SH NAME
-arise \- an experimental recovery-oriented package manager for Gentoo Linux
-
+arise \- manage packages and recover Gentoo systems
 .SH SYNOPSIS
 .B arise
-[\fIglobal-flags\fR] \fIcommand\fR [\fIargs...\fR]
-
-.SH DESCRIPTION
+[\fIglobal-options\fR] \fIcommand\fR [\fIarguments\fR]
+.br
 .B arise
-is an experimental statically-linked Go control plane that aims to provide
-compatible workflows for
-.BR emerge (1),
-.BR eix (1),
-.BR equery (1),
-.BR quickpkg (1),
-.BR perl-cleaner (1),
-.BR python-updater (1),
-.BR dispatch-conf (1),
-.BR env-update (1),
-.BR revdep-rebuild (1),
-and
-.BR eselect-news (1).
-
-It stores package metadata in a BadgerDB key-value store and operates directly
-against the Gentoo repository tree and VDB, without depending on Python or Bash
-for core operations. Build phases that require shell scripts execute via
-\fBos/exec\fR to the appropriate build tools (make, bash, patch, etc.).
-Live-root install, update, reinstall, and uninstall execute directly after a
-verified plan. Explicit install targets are selected into world unless
-\fB\-\-oneshot\fR is set. Saved plans remain available for optional
-state-bound review and deferred execution. Source transactions use isolated
-phase workers, durable logs, operation locking, package journals, and resumable
-dependency-aware scheduling. Depclean and broader maintenance mutation remain
-unavailable. Live package management remains experimental and the overlay
-release is testing-keyworded for \fB~amd64\fR; keep Portage installed as the
-reference and recovery implementation.
-
-The design priorities are correctness, usefulness, performance, and
-reliability.  Repair planning is intended to derive and verify a complete
-ordered closure instead of requiring administrators to widen manual
-\fB\-\-oneshot \-\-nodeps\fR batches by trial and error.  Indexed immutable
-state and Go concurrency are used to reduce control-plane latency without
-weakening determinism or final-state verification.
-
+[\fIglobal-options\fR] \fIatom-or-set ...\fR
+.br
+.B arise help
+[\fIcommand\fR]
+.SH DESCRIPTION
+Arise reads the Gentoo repository, Portage configuration and installed
+package database. You can inspect or diagnose a system without Python.
+Keep Portage installed for recovery.
+.PP
+Put global options before the command. A bare atom or set implies install.
+Use \fB\-\-pretend\fR for a preview or \fB\-\-ask\fR for confirmation.
+Without either option, a verified install or removal can proceed immediately.
+.SH EXAMPLES
+.SS Find a package or its owner
+Search the repository, check the installed version or find which package
+owns a file.
+.PP
+.nf
+arise search firefox
+arise installed \-\-best dev\-lang/python
+arise installed \-\-owner /usr/bin/python3
+.fi
+.SS Preview an install or update
+Use \-\-pretend to review the changes. Check removals, downgrades and USE
+changes before continuing.
+.PP
+.nf
+arise \-\-pretend install app\-editors/vim
+arise \-\-pretend \-\-update \-\-deep \-\-newuse @world
+arise \-\-json \-\-pretend install app\-editors/vim
+.fi
+.SS Install after review
+This command prompts for confirmation and adds Vim to the world set. Include
+\-\-oneshot to leave world unchanged.
+.PP
+.nf
+arise \-\-ask install app\-editors/vim
+.fi
+.SS Investigate a blocked update
+Check installed dependencies first. Then ask for a solution that keeps
+installed packages and avoids downgrades.
+.PP
+.nf
+arise doctor deps
+arise solve \-\-no\-removals \-\-no\-downgrades @world
+.fi
+.SS Resume an interrupted operation
+Check which package manager was running. Only resume an Arise checkpoint.
+Keep the same root and configuration and review the remaining plan first.
+.PP
+.nf
+arise recover status
+arise doctor portage
+arise \-\-pretend \-\-resume
+.fi
+.SS Check a mounted installation
+Run from a working system. Mount the target filesystems, including /usr and
+/var. Point both variables at the installed root.
+.PP
+.nf
+ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo arise doctor rescue
+.fi
+.SS Share compiler jobs
+Preview two concurrent packages sharing eight compiler slots. Check support
+for \-\-compiler\-jobs in your installed version.
+.PP
+.nf
+arise \-\-pretend \-\-jobs=2 \-\-compiler\-jobs=8 \-\-update @world
+.fi
 .SH OPTIONS
 
 .SS Global Flags
@@ -71,7 +100,7 @@ For example, \fBarise \-\-json \-\-pretend dispatch-conf\fR lists
 pending files without opening a viewer or printing file contents.
 
 .SS Package Flags
-These flags apply to \fBinstall\fR, \fBupdate\fR, and \fBdepclean\fR.
+Place package options before \fBinstall\fR or a target.
 .TP
 \fB\-1\fR, \fB\-\-oneshot\fR
 Install without adding to the world set.
@@ -247,6 +276,13 @@ Concurrent source fetch and verification jobs.
 \fB\-\-show-estimates\fR
 Show advisory historical per-package and serial-total merge-time estimates.
 .TP
+\fB\-\-compiler\-jobs\fR \fIN\fR
+Share 1 to 4096 slots among cooperating source compile phases.
+Zero disables sharing. GNU Make 4.4 and Ninja 1.13 or newer can use the
+jobserver FIFO. Smaller configured MAKEOPTS job counts still apply.
+A tool can reuse a slot before another phase gets it. Explicit job options
+and tools that ignore the FIFO can exceed the requested count.
+.TP
 \fB\-\-smart\-jobs\fR
 Use merge history to rank parallel builds whose prerequisites are ready.
 Favor the shortest predicted queue, then earlier average completion.
@@ -379,18 +415,19 @@ Dump output in eix-compatible format.
 .SS Package Management
 
 .TP
-\fBinstall\fR [\fIflags\fR] \fIatoms...\fR
+[\fIflags\fR] \fBinstall\fR \fIatoms...\fR
 Resolve, build, install, and select one or more packages. Use
 \fB\-\-oneshot\fR to suppress world selection. \fB\-\-pretend\fR displays the
 verified plan without mutation; \fB\-\-preflight-only\fR additionally validates
 recipe and execution policy without running build tools.
 
 .TP
-\fBupdate\fR [\fIflags\fR] [\fIatoms...\fR]
-Resolve and execute updates. If no atoms are specified, resolve @world.
+\fB\-\-update\fR \fIatom-or-set ...\fR
+Update the selected targets. Use \fB\-\-update \-\-deep @world\fR to include
+dependencies.
 
 .TP
-\fBuninstall\fR [\fIflags\fR] \fIatoms...\fR
+[\fIflags\fR] \fBuninstall\fR \fIatoms...\fR
 Verify and execute journaled removal. Use \fB\-\-pretend\fR for a read-only
 proposal.
 Accepts unambiguous package names or category/package atoms, optionally

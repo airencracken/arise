@@ -41,7 +41,7 @@ go test ./internal/resolve -run '^$' -bench 'Benchmark(BridgeRepair|PinnedWorld)
 
 ## Regression cases
 
-- A [reduced public Gentoo index](../../cmd/arise/testdata/rescue/Packages)
+- A [reduced public Gentoo index](../../../cmd/arise/testdata/rescue/Packages)
   preserves the entry for which 2.23 build 6 and the relevant header fields.
   Portage's compact records omit default SLOT or EAPI and use REPO for the
   repository. The parser now produces candidate metadata for 18,770 of
@@ -78,7 +78,7 @@ virtual/perl-CPAN-Meta-Requirements, so strict validation returned status
 planning. A separate partially repaired copy still had an invalid Clang
 REQUIRED_USE. Neither inventory was modified.
 
-See the [frozen world comparison](FROZEN_WORLD_2026-12-11.md) for a separate
+See the [frozen world comparison](../../audits/FROZEN_WORLD_2026-12-11.md) for a separate
 installed-system case. The current tests do not establish full loader
 equivalence, recovery across arbitrary historical profiles or end-to-end
 reboot recovery on a damaged live host.

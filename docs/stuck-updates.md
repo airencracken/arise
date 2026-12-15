@@ -24,7 +24,7 @@ For an old installation, try [`arise --deep simulate @world`](rescue.md#comparin
 Check package moves before treating a missing recipe as retired. The
 migration preview shows which packages still need those modules today.
 Leave them installed until you can verify the update and recheck the
-system. See the [two historical examples](audits/BOOTSTRAP_2026-12-14.md).
+system.
 
 ## Check the starting state
 
@@ -101,10 +101,9 @@ and check each downgrade. If a second option disables a feature, decide
 whether you can live without it. **Pick one proposal.** Combining their
 edits gives you a different policy that Arise has not checked.
 
-In the [Ceph test](audits/USE_AND_REBOOT_2026-12-14.md), the smaller
-option disabled `mgr`. If you run a Ceph manager, keep the first proposal
-for review. Both options would downgrade libfmt on that host. Check other
-consumers with `arise why dev-libs/libfmt:0` before proceeding.
+For example, disabling `mgr` can drop a feature needed by a Ceph manager.
+Before accepting a libfmt downgrade, check its consumers with
+`arise why dev-libs/libfmt:0`.
 
 Arise leaves your configuration alone. To test edited policy in a copy
 of your Portage configuration, make sure its profile link points to the
@@ -135,18 +134,9 @@ arise doctor package-policy
    entry for `sci-misc/llama-cpp`. The package had moved to `sci-ml`.
 
 Check pending [configuration updates](rescue.md#merge-and-restore-protected-configuration)
-against the repository move. In our [test copy](audits/TREE_FOLLOWUP_2026-12-12.md#world-alternatives),
-carrying the existing testing preference over to the new name made
-1.1.1 eligible. After separate dependency repairs, the
-[95-action upgrade](audits/STABILIZATION_0.0.67.md) completed without a
-version hold. Only carry a rule forward if you still want that package
-on the testing keyword.
-
-In a [later guided repair test](audits/GUIDED_RESCUE_2026-12-14.md#world-previews),
-the dependency repairs alone left a 70-action world preview with Firefox
-held. Moving just that keyword entry in a separate configuration copy
-produced a 92-action preview without holds. After a repair, rerun
-`arise solve @world` to see which update constraints remain.
+against the repository move. Only carry a rule forward if you still
+want that package on the testing keyword. Rerun `arise solve @world`
+to see which constraints remain.
 
 ## Preview the smallest repair
 

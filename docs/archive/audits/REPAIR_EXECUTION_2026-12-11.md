@@ -18,7 +18,7 @@ exact versions, ELF counts, timing samples and hashes of private logs.
 ## Inputs and limits
 
 Bubblewrap isolated the network, processes and writable Gentoo filesystem.
-Both copies used the [frozen repositories](FROZEN_WORLD_2026-12-11.md)
+Both copies used the [frozen repositories](../../audits/FROZEN_WORLD_2026-12-11.md)
 read-only, the copied world and VDB, installed build tools and the cached
 Getopt-Long 2.58 tarball. The copies omitted 13 unreadable helpers and
 documentation files. They had no copy of the private preservation registry.

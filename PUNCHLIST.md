@@ -3,7 +3,7 @@
 Updated 2026-12-14. Keep only open work here. See the
 [0.0.67 validation](docs/audits/STABILIZATION_0.0.67.md),
 [command audit](docs/audits/COMMAND_AUDIT_2026-12-11.md),
-[planning benchmarks](docs/audits/PLANNING_2026-12-11.md) and
+[planning benchmarks](docs/archive/audits/PLANNING_2026-12-11.md) and
 [Portage-only rescue tests](docs/audits/PORTAGE_RESCUE_2026-12-11.md) for measured results.
 
 ## Next fixes and validation
@@ -26,7 +26,7 @@ Updated 2026-12-14. Keep only open work here. See the
   Advertised architecture matches alone do not establish migration safety.
 
 - [ ] **S01 — Expand frozen Portage comparisons.** Extend the [frozen tests](docs/audits/FROZEN_WORLD_2026-12-11.md)
-  to real profile migrations and larger retained consumer graphs. Follow up on the [runtime checks](docs/audits/REPAIR_EXECUTION_2026-12-11.md)
+  to real profile migrations and larger retained consumer graphs. Follow up on the [runtime checks](docs/archive/audits/REPAIR_EXECUTION_2026-12-11.md)
   by rebuilding the eight packages with reconstructed metadata from matching
   sources. Confirm LLVM 19 registers the expected targets and compiles C.
   **Done when:** every difference is explained or reduced to a regression,
@@ -45,7 +45,7 @@ Updated 2026-12-14. Keep only open work here. See the
   verify payload, CONTENTS, VDB, world and journal state at each failure boundary.
 
 - [ ] **S04 — Complete recovery-set restore coverage.** Extend the
-  [12-package restore](docs/audits/REPAIR_EXECUTION_2026-12-11.md) to local
+  [12-package restore](docs/archive/audits/REPAIR_EXECUTION_2026-12-11.md) to local
   configuration changes and interrupted pruning across a real reboot.
   **Done when:** [recovery tests](internal/recoveryset) prove dependency/linkage
   correctness, idempotent retry and retention of every required recovery object.
@@ -59,7 +59,7 @@ Updated 2026-12-14. Keep only open work here. See the
   state and history checks in `scripts/compare-queries.py --check-rescue`
   to cold filesystem caches and tail latency. Automate regression checks for
   [incremental indexing](scripts/bench-index.py), CPU, memory and I/O.
-  The [latest run](docs/audits/STABILIZATION_0.0.66.md) misses the
+  The [latest run](docs/archive/audits/STABILIZATION_0.0.66.md) misses the
   7 ms versions, 12 ms installed-state and 8 ms filtered history targets.
   **Done when:** [benchmarks](BENCHMARK_MATRIX.md) retain machine-readable
   baselines, noise bands and explicit regression budgets.
@@ -101,7 +101,7 @@ Updated 2026-12-14. Keep only open work here. See the
   transaction, validates the final interpreter and modules, and preserves
   local configuration, world selections and unrelated files.
 
-- [ ] **N07 — Maintenance workflows.** Extend [targeted cleanup](docs/audits/TARGETED_RESCUE_2026-12-12.md)
+- [ ] **N07 — Maintenance workflows.** Extend [targeted cleanup](docs/archive/audits/TARGETED_RESCUE_2026-12-12.md)
   to custom sets and test unrestricted depclean, prune,
   autounmask writes, info, dispatch-conf, rebuilds and Perl recovery. Track Python under N11.
   **Done when:** each [workflow](docs/tool-equivalents.md) has reference,

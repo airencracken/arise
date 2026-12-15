@@ -1,0 +1,34 @@
+package support
+
+import (
+	"os"
+	"strings"
+	"testing"
+)
+
+func TestManualExamplesUseCurrentCLI(t *testing.T) {
+	for _, file := range []string{"../arise.1", "../arise.texi"} {
+		raw, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := strings.NewReplacer(`\-`, "-", "@@", "@").Replace(string(raw))
+		for _, line := range []string{
+			"arise installed --owner /usr/bin/python3",
+			"arise --pretend --update --deep --newuse @world",
+			"arise --ask install app-editors/vim",
+			"arise --pretend --resume",
+			"ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo arise doctor rescue",
+			"arise --pretend --jobs=2 --compiler-jobs=8 --update @world",
+		} {
+			if !strings.Contains(text, line) {
+				t.Errorf("%s missing %q", file, line)
+			}
+		}
+		for _, stale := range []string{"arise --pretend update", "arise update @world", "go build -ldflags"} {
+			if strings.Contains(text, stale) {
+				t.Errorf("%s still contains %q", file, stale)
+			}
+		}
+	}
+}

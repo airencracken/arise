@@ -60,6 +60,22 @@ and build instructions as above. [Recorded intervals and estimates](../evidence/
 python3 scripts/check-parallel-resume.py /tmp/arise-schedule --resources
 ```
 
+## Compiler slots
+
+Run `python3 scripts/check-parallel-resume.py /tmp/arise-schedule --compilers`
+with GNU Make 4.4 and Ninja 1.13 or later. Two packages build 40 and eight
+objects. Make runs five waves of eight recipes separated by dependency
+barriers. Ninja starts later. Each recipe waits 450 ms and compiles C.
+The fixture checks every ELF object, compares recipe start and finish times,
+and checks that the next phase has no stale jobserver.
+
+In [three trials](../evidence/COMPILER_JOBS_2026-12-14.json), the four-slot
+pool reached four Make jobs, then two Make and two Ninja jobs, then four
+Make jobs again. A separate run without barriers let Make reuse tokens so
+quickly that Ninja got its share only near the end. A slot may be delayed
+until a dependency barrier or phase exit. This is a concurrency check,
+not a compiler throughput comparison.
+
 ## Forecast cost
 
 For 2,000 independent actions and four workers on a Ryzen 7 PRO 4750U,

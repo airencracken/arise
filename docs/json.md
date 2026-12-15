@@ -140,6 +140,9 @@ is present no comparison was made. Ignore zero timings in that case.
 Approval includes `options.smart_jobs` and, if reordered, `options.ready_rank`
 (one zero-based priority per install action, lowest first).
 
+When enabled, `options.compiler_jobs` records the shared compiler slot count.
+It is part of plan approval and resume state.
+
 For parallel smart jobs without blocker removals, `options.resources.budget`
 contains `memory_mib` and `millicpu` (1,000 per CPU). The `costs` array in
 `options.resources` follows install action order. Each entry has the same

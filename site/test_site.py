@@ -48,6 +48,16 @@ class SiteTests(unittest.TestCase):
 					if url.fragment:
 						self.assertIn(url.fragment, self.pages[target].ids, href)
 
+	def test_task_guides_and_examples(self):
+		self.assertIn("docs.html", self.pages["index.html"].links)
+		self.assertIn("json.html", self.pages["docs.html"].links)
+		self.assertIn("history.html", self.pages["docs.html"].links)
+		self.assertIn("arise --pretend install app-editors/vim", self.pages["commands.html"].html)
+		self.assertIn("--compiler-jobs=8", self.pages["history.html"].html)
+		self.assertIn("Share compiler jobs", self.pages["history.html"].html)
+		self.assertIn("docs/performance-results.md", self.pages["benchmarks.html"].html)
+		self.assertNotIn("make static", self.pages["install.html"].html)
+
 	def test_release_history(self):
 		newest = f"release-{VERSION}.html"
 		self.assertIn(newest, self.pages["index.html"].links)

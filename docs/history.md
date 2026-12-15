@@ -78,10 +78,7 @@ remaining time becomes unknown rather than reporting a negative value or an
 unjustified zero. Interactive terminals refresh every five seconds; redirected
 logs update on actual package events and do not receive timer spam.
 
-Estimates are advisory. They do not change package selection, approval,
-scheduling, journals or resume state. Native configuration-aware timing history
-and richer uncertainty modeling remain in the
-[estimation plan](planning/BUILD_TIME_ESTIMATION_PLAN.md).
+Use `--show-estimates` alone to see timings without changing job order.
 
 ## Parallel build order (development)
 
@@ -146,6 +143,26 @@ The approval digest includes priorities, budget and per-action estimates.
 Preview again if they change. Resume retains the chosen flags and evaluates
 the remaining actions with current measurements.
 
-The feature takes workflow inspiration from the
-[genlop manual](https://github.com/gentoo-perl/genlop/blob/master/genlop.1) and
-[qlop](https://github.com/gentoo/portage-utils/blob/master/qlop.c).
+## Share compiler jobs
+
+Check `arise --help` for `--compiler-jobs`. With that option available,
+preview two concurrent package builds with up to eight shared recipe slots.
+
+```sh
+arise --pretend --jobs=2 --compiler-jobs=8 --update --deep @world
+```
+
+`--jobs` controls packages. `--compiler-jobs` controls cooperating tools
+during `src_compile`. Add `--smart-jobs` to use measurements to decide
+which packages start together. Its CPU and memory budgets are estimates.
+
+One compile phase can borrow all eight slots. When a second starts,
+Arise requests four slots back. Existing recipes finish normally. A busy
+tool can reuse tokens before Arise gets them, delaying redistribution.
+The remaining phase gets the spare slots back when the other finishes.
+
+Use [GNU Make 4.4](https://www.gnu.org/s/make/manual/make.pdf#page=166) or later through `emake`, or [Ninja 1.13](https://ninja-build.org/manual.html) or later without
+an explicit job count. A smaller configured `MAKEOPTS` job count caps a
+phase. Explicit ebuild overrides, multiple independent build tools in one
+phase and tools that ignore the FIFO can exceed the pool. Use a work
+directory without whitespace. Omit the option or use zero to disable it.
