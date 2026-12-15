@@ -42,7 +42,7 @@ func commandEnv(name, fallback string) string {
 }
 
 func commandConfigRoot() string {
-	root := commandEnv("PORTAGE_CONFIGROOT", "/")
+	root := commandEnv("PORTAGE_CONFIGROOT", prefixDefault("/"))
 	return filepath.Join(root, "etc", "portage")
 }
 
@@ -53,27 +53,27 @@ func commandRootPath(path string) string {
 var (
 	finalizeRuntimeProfiles = func() {}
 	showVersion             = flag.Bool("version", false, "print version and exit")
-	dbPath                  = flag.String("db", "/var/lib/arise/data", "database path")
-	repoPath                = flag.String("repo", commandEnv("PORTDIR", "/var/db/repos/gentoo"), "repository path")
+	dbPath                  = flag.String("db", prefixDefault("/var/lib/arise/data"), "database path")
+	repoPath                = flag.String("repo", commandEnv("PORTDIR", prefixDefault("/var/db/repos/gentoo")), "repository path")
 	repoURL                 = flag.String("repo-url", "", "remote repository URL for sync")
 
 	// Filesystem path configuration
-	distfilesDir               = flag.String("distfiles-dir", commandEnv("DISTDIR", "/var/cache/distfiles"), "path to distfiles directory")
-	vdbDir                     = flag.String("vdb-dir", commandRootPath("/var/db/pkg"), "path to VDB (var/db/pkg)")
-	workDir                    = flag.String("work-dir", filepath.Join(commandEnv("PORTAGE_TMPDIR", commandRootPath("/var/tmp")), "arise"), "path to working directory")
-	binpkgDir                  = flag.String("binpkg-dir", commandEnv("PKGDIR", commandRootPath("/var/cache/binpkgs")), "path to binary package directory")
+	distfilesDir               = flag.String("distfiles-dir", commandEnv("DISTDIR", prefixDefault("/var/cache/distfiles")), "path to distfiles directory")
+	vdbDir                     = flag.String("vdb-dir", commandStatePath("/var/db/pkg"), "path to VDB (var/db/pkg)")
+	workDir                    = flag.String("work-dir", filepath.Join(commandEnv("PORTAGE_TMPDIR", commandStatePath("/var/tmp")), "arise"), "path to working directory")
+	binpkgDir                  = flag.String("binpkg-dir", commandEnv("PKGDIR", commandStatePath("/var/cache/binpkgs")), "path to binary package directory")
 	binpkgRequireSignature     = flag.Bool("binpkg-require-signature", false, "require trusted OpenPGP signatures on GPKG binary packages")
 	binpkgTrustedKeyring       = flag.String("binpkg-trusted-keyring", "", "absolute gpgv keyring used to verify signed GPKG manifests")
 	portageConfigRoot          = flag.String("portage-config-root", commandConfigRoot(), "path to portage configuration directory")
-	worldFile                  = flag.String("world-file", commandRootPath("/var/lib/portage/world"), "path to world set file")
-	resumeFile                 = flag.String("resume-file", filepath.Join(commandEnv("PORTAGE_TMPDIR", commandRootPath("/var/tmp")), "arise", "resume"), "path to resume state file")
-	journalDir                 = flag.String("journal-dir", filepath.Join(commandEnv("PORTAGE_TMPDIR", commandRootPath("/var/tmp")), "arise", "journal"), "path to durable operation journals")
+	worldFile                  = flag.String("world-file", commandStatePath("/var/lib/portage/world"), "path to world set file")
+	resumeFile                 = flag.String("resume-file", filepath.Join(commandEnv("PORTAGE_TMPDIR", commandStatePath("/var/tmp")), "arise", "resume"), "path to resume state file")
+	journalDir                 = flag.String("journal-dir", filepath.Join(commandEnv("PORTAGE_TMPDIR", commandStatePath("/var/tmp")), "arise", "journal"), "path to durable operation journals")
 	approvePlanSHA256          = flag.String("approve-plan-sha256", "", "authorize exactly the canonical verified plan with this SHA-256 digest")
 	approveRecoveryDriftSHA256 = flag.String("approve-recovery-drift-sha256", "", "authorize exactly the inspected recovery-set drift digest")
 	approvePlan                = flag.String("approve-plan", "", "authorize from a saved JSON plan path or name")
 	savePlan                   = flag.String("save-plan", "", "save the generated JSON plan to a path or name")
-	planDir                    = flag.String("plan-dir", filepath.Join(commandEnv("PORTAGE_TMPDIR", commandRootPath("/var/tmp")), "arise", "plans"), "directory for named saved plans")
-	emergeLog                  = flag.String("emerge-log", commandRootPath("/var/log/emerge.log"), "Portage-compatible merge timing log")
+	planDir                    = flag.String("plan-dir", filepath.Join(commandEnv("PORTAGE_TMPDIR", commandStatePath("/var/tmp")), "arise", "plans"), "directory for named saved plans")
+	emergeLog                  = flag.String("emerge-log", commandStatePath("/var/log/emerge.log"), "Portage-compatible merge timing log")
 	compilerJobs               = flag.Int("compiler-jobs", 0, "share compiler jobs across source builds via GNU jobserver FIFOs (0 disables)")
 	jobsMemoryMiB              = flag.Int64("jobs-memory-mib", 0, "estimated parallel memory budget for --smart-jobs in MiB (0 uses 75% of capacity)")
 	jobsCPUs                   = flag.Int64("jobs-cpus", 0, "estimated parallel CPU budget for --smart-jobs (0 uses GOMAXPROCS)")
@@ -260,7 +260,15 @@ func main() {
 		os.Exit(1)
 	}
 
+	if err := validatePrefixTarget(); err != nil {
+		fmt.Fprintf(os.Stderr, "arise: %v\n", err)
+		os.Exit(2)
+	}
 	if *deselectArg != "" {
+		if err := checkPrefixCommand("deselect", nil); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(2)
+		}
 		if len(args) > 0 {
 			fmt.Fprintln(os.Stderr, "--deselect: unexpected additional arguments")
 			os.Exit(2)
@@ -297,6 +305,10 @@ func main() {
 	}
 	if optionErr != nil {
 		fmt.Fprintln(os.Stderr, optionErr)
+		os.Exit(2)
+	}
+	if err := checkPrefixCommand(cmd, cmdArgs); err != nil {
+		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
 	if *jsonOutput && cmd == "search" {

@@ -1,0 +1,120 @@
+package main
+
+import (
+	"flag"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/airencracken/arise/internal/binpkg"
+)
+
+func TestPrefixProcess(t *testing.T) {
+	if os.Getenv("ARISE_TEST_PREFIX_PROCESS") != "1" {
+		return
+	}
+	os.Args = append([]string{"arise"}, flag.Args()...)
+	main()
+	os.Exit(0)
+}
+
+func TestPrefixCLI(t *testing.T) {
+	root := t.TempDir()
+	const prefix = "/opt/gentoo"
+	target := filepath.Join(root, prefix)
+	write := func(path, value string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(value), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, rec := range []string{filepath.Join(root, "var/db/pkg/app-misc/example-9"), filepath.Join(target, "var/db/pkg/app-misc/example-2")} {
+		write(filepath.Join(rec, "SLOT"), "0\n")
+		write(filepath.Join(rec, "EAPI"), "8\n")
+		write(filepath.Join(rec, "repository"), "gentoo\n")
+	}
+	write(filepath.Join(target, "usr/share/example"), "hi")
+	write(filepath.Join(target, "var/db/pkg/app-misc/example-2/CONTENTS"), "obj /opt/gentoo/usr/share/example 49f68a5c8493ec2c0bf489821c21fc3b 0\n")
+	world := filepath.Join(target, "var/lib/portage/world")
+	write(world, "app-misc/example\n")
+	write(filepath.Join(target, "etc/portage/make.conf"), "ARCH=amd64\nACCEPT_KEYWORDS=amd64\nACCEPT_LICENSE=\"*\"\nFEATURES=\"-userpriv -network-sandbox\"\n")
+	repo := filepath.Join(target, "var/db/repos/gentoo")
+	for _, path := range []string{filepath.Join(repo, "eclass"), filepath.Join(target, "var/tmp"), filepath.Join(target, "var/cache/distfiles")} {
+		if err := os.MkdirAll(path, 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(filepath.Join(repo, "profiles/repo_name"), "gentoo\n")
+	write(filepath.Join(repo, "profiles/categories"), "app-misc\n")
+	write(filepath.Join(repo, "metadata/layout.conf"), "masters =\n")
+	const metadata = "EAPI=8\nSLOT=0\nKEYWORDS=amd64\nDESCRIPTION=Probe\nLICENSE=MIT\n"
+	write(filepath.Join(repo, "metadata/md5-cache/app-misc/probe-1"), metadata+"DEFINED_PHASES=install\n")
+	write(filepath.Join(repo, "app-misc/probe/probe-1.ebuild"), metadata+`
+S="${WORKDIR}"
+src_install() {
+	[[ $EPREFIX == /opt/gentoo && $ED == "$D/opt/gentoo" ]] || die prefix
+	echo hi > hello
+	insinto /usr/share
+	doins hello
+}
+`)
+	run := func(offset string, code int, args ...string) string {
+		t.Helper()
+		command := exec.CommandContext(t.Context(), os.Args[0], append([]string{"-test.run=^TestPrefixProcess$", "--"}, args...)...)
+		command.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + root, "ROOT=" + root, "EPREFIX=" + offset, "ARISE_TEST_PREFIX_PROCESS=1", "NO_COLOR=1"}
+		data, err := command.CombinedOutput()
+		if command.ProcessState == nil || command.ProcessState.ExitCode() != code {
+			t.Fatalf("%q: %v\n%s", args, err, data)
+		}
+		return strings.TrimSpace(string(data))
+	}
+	for name, value := range map[string]string{"ROOT": root, "EROOT": target, "EPREFIX": prefix, "PORTAGE_CONFIGROOT": target, "VDB_PATH": filepath.Join(target, "var/db/pkg")} {
+		if got := run(prefix+"/", 0, "info", "--value", name); got != value {
+			t.Fatalf("%s: got %q want %q", name, got, value)
+		}
+	}
+	if got := run(prefix, 0, "installed", "--best", "app-misc/example"); got != "app-misc/example-2" {
+		t.Fatal(got)
+	}
+	run(prefix, 0, "installed", "--check", "app-misc/example")
+	for _, bad := range []string{"relative", "/../bad", "/opt/../"} {
+		run(bad, 2, "installed", "--best", "app-misc/example")
+	}
+	if err := os.Symlink(t.TempDir(), filepath.Join(root, "link")); err != nil {
+		t.Fatal(err)
+	}
+	run("/link", 2, "installed", "--best", "app-misc/example")
+	for _, args := range [][]string{{"app-misc/probe"}, {"--resume"}, {"deselect", "app-misc/example"}, {"--deselect", "app-misc/example"}, {"-K", "app-misc/probe"}} {
+		if !strings.Contains(run(prefix, 2, args...), "EPREFIX") {
+			t.Errorf("missing refusal for %v", args)
+		}
+	}
+	run(prefix, 0, "index")
+	run(prefix, 0, "-p", "app-misc/probe")
+	run(prefix, 0, "-B", "app-misc/probe")
+	archive := filepath.Join(target, "var/cache/binpkgs/app-misc/probe/probe-1-1.gpkg.tar")
+	fields, err := binpkg.ReadMetadata(t.Context(), archive)
+	if err != nil || string(fields["EPREFIX"]) != prefix+"\n" {
+		t.Fatalf("GPKG EPREFIX %q, %v", fields["EPREFIX"], err)
+	}
+	image := t.TempDir()
+	if err := binpkg.ExtractGPKG(t.Context(), archive, image, binpkg.GPKGPolicy{Extraction: binpkg.DefaultExtractionPolicy}); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(filepath.Join(image, "opt/gentoo/usr/share/hello")); err != nil || string(data) != "hi\n" {
+		t.Fatalf("image: %q, %v", data, err)
+	}
+	if data, err := os.ReadFile(world); err != nil || string(data) != "app-misc/example\n" {
+		t.Fatalf("world changed: %q, %v", data, err)
+	}
+	for _, path := range []string{"usr", "var/lib/arise", "opt/gentoo/usr/share/hello", "opt/gentoo/var/db/pkg/app-misc/probe-1"} {
+		if _, err := os.Stat(filepath.Join(root, path)); !os.IsNotExist(err) {
+			t.Errorf("unexpected write to %s", path)
+		}
+	}
+}

@@ -208,7 +208,8 @@ func runInfoValues(names []string) int {
 	values["PORTDIR"] = *repoPath
 	values["PORTAGE_CONFIGROOT"] = filepath.Dir(filepath.Dir(*portageConfigRoot))
 	values["ROOT"] = commandEnv("ROOT", "/")
-	values["EROOT"] = commandEnv("ROOT", "/")
+	values["EPREFIX"] = targetPrefix()
+	values["EROOT"] = commandStatePath("/")
 	values["VDB_PATH"] = *vdbDir
 	var rows []namedResult
 	found := false

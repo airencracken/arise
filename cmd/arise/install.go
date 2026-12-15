@@ -284,6 +284,7 @@ func buildRebuildConfig(repoDir string, jobs int, phaseStart func(string), phase
 		RepoDir:                       repoDir,
 		DistfilesDir:                  *distfilesDir,
 		RootDir:                       commandEnv("ROOT", "/"),
+		EPrefix:                       targetPrefix(),
 		VdbDir:                        *vdbDir,
 		WorkDirBase:                   *workDir,
 		CFLAGS:                        portageCfg.CFLAGS,
@@ -305,13 +306,17 @@ func buildRebuildConfig(repoDir string, jobs int, phaseStart func(string), phase
 		BuildPackage:                  *buildPkg || *buildPkgOnly,
 		BuildOnly:                     *buildPkgOnly,
 	}
+	if cfg.EPrefix != "" {
+		cfg.BrootDir = filepath.Join("/", builtInPrefix)
+		cfg.SysrootDir = commandEnv("SYSROOT", cfg.RootDir)
+	}
 	if repositories, err := portage.EffectiveRepositoryPolicyOrder(*portageConfigRoot); err == nil {
 		cfg.Repositories = repositories
 	}
 	if portageCfg != nil {
 		cfg.PhaseLogDir = portageCfg.MakeConf["PORTAGE_LOGDIR"]
 		if cfg.PhaseLogDir == "" {
-			cfg.PhaseLogDir = commandRootPath("/var/log/portage")
+			cfg.PhaseLogDir = commandStatePath("/var/log/portage")
 		} else if commandEnv("ROOT", "/") != "/" && filepath.IsAbs(cfg.PhaseLogDir) {
 			cfg.PhaseLogDir = commandRootPath(cfg.PhaseLogDir)
 		}
