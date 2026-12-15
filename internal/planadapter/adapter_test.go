@@ -3,6 +3,7 @@ package planadapter
 import (
 	"encoding/json"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/airencracken/arise/internal/atom"
@@ -272,5 +273,21 @@ func TestFreezePreservesMergeTypeInAuthoritativeEvidence(t *testing.T) {
 				t.Fatalf("round-trip plan invalid: %#v", validation)
 			}
 		})
+	}
+}
+
+func TestPMSExternalMutation(t *testing.T) {
+	for _, domain := range []resolve.DependencyDomain{resolve.DomainBROOT, resolve.DomainSYSROOT, resolve.DomainSYSROOT7} {
+		for _, remove := range []bool{false, true} {
+			graph, result := upgradeGraph(t)
+			result.Install[0].Domain = domain
+			if remove {
+				result.Uninstall = result.Install
+				result.Install = nil
+			}
+			if _, _, err := Freeze(graph, result, Options{}); err == nil || !strings.Contains(err.Error(), string(domain)) {
+				t.Errorf("external %s removal=%v: %v", domain, remove, err)
+			}
+		}
 	}
 }

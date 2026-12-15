@@ -63,6 +63,7 @@ the overlay. Installing Arise does not refresh that index automatically.
 | Goal | Command |
 | --- | --- |
 | Refresh repositories and index | `arise sync` |
+| Preview a build against a [separate SDK](COMPATIBILITY.md#gentoo-prefix) | `ROOT=/mnt SYSROOT=/opt/sdk arise --pretend app-editors/vim` |
 | Check a [Gentoo Prefix](COMPATIBILITY.md#gentoo-prefix) | `EPREFIX=/opt/gentoo arise info --value EROOT VDB_PATH` |
 | Search available packages | `arise search firefox` |
 | Find the owner of a file | `arise installed --owner /usr/bin/python3` |

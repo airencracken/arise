@@ -54,10 +54,8 @@ func prepareIndependentPlanEvidence(graph *resolve.DepGraph, result *resolve.Res
 		Operation: operation, Targets: expandedTargets, OriginalTargets: targets,
 		PartialMode: partialMode,
 		Policy:      policy, PackagePolicy: packagePolicy,
-		// Current production scheduling uses the host root for all three
-		// domains. Cross-root execution must provide independent snapshots
-		// instead of enabling this alias.
-		DomainsAliasToRoot: true,
+		// A mounted target may share just one domain with the build host.
+		DomainsAliasToRoot: true, InstalledByDomain: cfg.InstalledByDomain,
 	})
 	if err != nil {
 		return nil, err

@@ -28,6 +28,7 @@ type canonicalPlanAuthorization struct {
 }
 
 type planOptions struct {
+	BuildRootsSHA256  string           `json:"build_roots_sha256,omitempty"`
 	Update            bool             `json:"update"`
 	Deep              bool             `json:"deep"`
 	CompleteGraph     bool             `json:"complete_graph"`
@@ -58,7 +59,7 @@ type planOptions struct {
 func optionsForPlan(cfg resolve.ResolveConfig) planOptions {
 	selections := append([]string(nil), cfg.WorldSelections...)
 	sort.Strings(selections)
-	return planOptions{Update: cfg.Update, Deep: cfg.Deep, CompleteGraph: cfg.CompleteGraph, NewUse: cfg.NewUse,
+	return planOptions{BuildRootsSHA256: cfg.BuildRootsSHA256, Update: cfg.Update, Deep: cfg.Deep, CompleteGraph: cfg.CompleteGraph, NewUse: cfg.NewUse,
 		ChangedUse: cfg.ChangedUse, ChangedDeps: cfg.ChangedDeps, EmptyTree: cfg.EmptyTree, Reinstall: cfg.Reinstall,
 		ExplicitReinstall: cfg.ExplicitReinstall,
 		WorldSelections:   selections,

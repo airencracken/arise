@@ -285,12 +285,12 @@ func buildRebuildConfigWithPolicy(repoDir string, jobs int, phaseStart func(stri
 		}
 	}
 
+	roots := commandBuildRoots()
 	cfg := &rebuild.RebuildConfig{
-		RepoDir:                       repoDir,
-		DistfilesDir:                  *distfilesDir,
-		RootDir:                       commandEnv("ROOT", "/"),
-		EPrefix:                       targetPrefix(),
-		VdbDir:                        *vdbDir,
+		RepoDir:      repoDir,
+		DistfilesDir: *distfilesDir,
+		RootDir:      roots.RootDir, EPrefix: roots.EPrefix, VdbDir: roots.VdbDir,
+		BrootDir: roots.BrootDir, SysrootDir: roots.SysrootDir,
 		WorkDirBase:                   *workDir,
 		CFLAGS:                        portageCfg.CFLAGS,
 		CXXFLAGS:                      portageCfg.CXXFLAGS,
@@ -310,10 +310,6 @@ func buildRebuildConfigWithPolicy(repoDir string, jobs int, phaseStart func(stri
 		BinaryPackageTrustedKeyring:   *binpkgTrustedKeyring,
 		BuildPackage:                  *buildPkg || *buildPkgOnly,
 		BuildOnly:                     *buildPkgOnly,
-	}
-	if cfg.EPrefix != "" {
-		cfg.BrootDir = filepath.Join("/", builtInPrefix)
-		cfg.SysrootDir = commandEnv("SYSROOT", cfg.RootDir)
 	}
 	if repositories, err := portage.EffectiveRepositoryPolicyOrder(*portageConfigRoot); err == nil {
 		cfg.Repositories = repositories
@@ -602,6 +598,13 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 	loadNodes := graph.LoadInstallNodes
 	if cfg.Tree || cfg.NoDeps || cfg.KeepGoing {
 		loadNodes = graph.LoadResolverNodes
+	}
+	validateBuildRoots, err := prepareBuildDatabases(commandBuildRoots(), &cfg)
+	if err != nil {
+		progress.stop()
+		_ = db.Close()
+		fmt.Fprintf(os.Stderr, "resolve: build dependencies: %v\n", err)
+		exitAfterRuntimeProfiles(1)
 	}
 	nodes, err := loadNodes(db, *vdbDir, 0)
 	if err != nil {
@@ -928,6 +931,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 			}
 		}
 		rebuildCfg := buildRebuildConfig(repoDir, cfg.Jobs, nil, nil)
+		rebuildCfg.ValidateBuildRoots = validateBuildRoots
 		applyResumeBuildOptions(rebuildCfg, resumeOptions)
 		if filepath.Clean(rebuildCfg.RootDir) == string(filepath.Separator) {
 			rebuildCfg.AllowLiveRoot = true
@@ -998,6 +1002,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 		executionProgress := startTerminalProgressMode("Executing package transaction...", !cfg.Quiet && !jsonMode, cfg.Jobs <= 1)
 		executionProgress.setConcurrent(cfg.Jobs > 1)
 		rebuildCfg := buildRebuildConfig(repoDir, cfg.Jobs, nil, nil)
+		rebuildCfg.ValidateBuildRoots = validateBuildRoots
 		applyResumeBuildOptions(rebuildCfg, resumeOptions)
 		rebuildCfg.CompilerPool = compilerPool
 		rebuildCfg.Fetcher = &fetch.Fetcher{}
@@ -1015,7 +1020,8 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 		mutationGuard := &packageMutationGuard{
 			vdbDir: *vdbDir, worldPath: *worldFile, configRoot: *portageConfigRoot,
 			actions: result.Install, snapshot: executionState, audit: planAudit, output: &mutationDiagnostics,
-			onRevalidate: func() { executionProgress.message(">>> Installed state changed; remaining package plan revalidated") },
+			validateBuildRoots: validateBuildRoots,
+			onRevalidate:       func() { executionProgress.message(">>> Installed state changed; remaining package plan revalidated") },
 		}
 		compatLog, logErr := openPackageExecutionLog(*emergeLog, cfg.BuildPkgOnly)
 		if logErr != nil {

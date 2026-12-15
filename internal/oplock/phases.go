@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"time"
 
@@ -29,17 +30,25 @@ const (
 // Reading a directory requires no writable VDB or extra lock file.
 type phaseGuard struct {
 	mutation sync.Mutex
-	dir      *os.File
 	vdb      string
 	mode     PhaseMode
+	parents  []phaseParent
+}
+
+type phaseParent struct {
+	path   string
+	opened string
+	info   os.FileInfo
+	dir    *os.File // nil for another path to an already locked inode
 }
 
 type guardKey struct{}
 
-// EnterPhases returns the context to use for the package's own commits.
+// EnterPhases protects the target VDB and the databases used by the
+// package's build and lifecycle queries. Only the target may be mutated.
 // Acquire this before any commit mutex or Portage record lock.
-func EnterPhases(ctx context.Context, vdb string, mode PhaseMode) (context.Context, func() error, error) {
-	g, err := lockPhases(ctx, vdb, mode, true)
+func EnterPhases(ctx context.Context, vdb string, mode PhaseMode, dependencies ...string) (context.Context, func() error, error) {
+	g, err := lockPhases(ctx, vdb, mode, true, dependencies)
 	if err != nil {
 		return ctx, nil, err
 	}
@@ -51,53 +60,105 @@ func (g *phaseGuard) release() error {
 		return ErrBusy
 	}
 	defer g.mutation.Unlock()
-	return g.dir.Close()
+	var err error
+	for _, p := range g.parents {
+		if p.dir != nil {
+			err = errors.Join(err, p.dir.Close())
+		}
+	}
+	g.parents = nil
+	return err
 }
 
-func lockPhases(ctx context.Context, vdb string, mode PhaseMode, wait bool) (*phaseGuard, error) {
-	parent := filepath.Dir(PortageLockPath(vdb))
-	op := unix.LOCK_EX
-	if mode == SharedBuild {
-		op = unix.LOCK_SH
+func lockPhases(ctx context.Context, vdb string, mode PhaseMode, wait bool, dependencies []string) (*phaseGuard, error) {
+	target := filepath.Dir(PortageLockPath(vdb))
+	paths := []string{target}
+	for _, dep := range dependencies {
+		paths = append(paths, filepath.Dir(PortageLockPath(dep)))
 	}
+	slices.Sort(paths)
+	paths = slices.Compact(paths)
 	for {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		dir, err := lockParent(parent, op)
-		if errors.Is(err, unix.EWOULDBLOCK) || errors.Is(err, unix.EINTR) {
-			if !wait {
-				return nil, fmt.Errorf("operation lock: Portage VDB is busy (%s): %w", parent, ErrBusy)
-			}
-			if err := waitForLock(ctx); err != nil {
-				return nil, err
-			}
+		g := &phaseGuard{vdb: filepath.Clean(vdb), mode: mode}
+		retry, err := g.tryParents(paths, target)
+		if err == nil && !retry {
+			return g, nil
+		}
+		// Never wait with a partial set, even with aliases or two packages
+		// that use each other's target as their build host.
+		if closeErr := g.release(); closeErr != nil {
+			return nil, errors.Join(err, closeErr)
+		}
+		if retry {
 			continue
 		}
-		if err != nil {
-			return nil, fmt.Errorf("phase lock %s: %w", parent, err)
+		if !wait || !errors.Is(err, ErrBusy) {
+			return nil, err
 		}
-		// If another installer created the parent while we waited, switch
-		// to the same inode as new arrivals before starting any phase.
-		if dir.Name() != parent {
-			_, err = os.Stat(parent)
-			if os.IsNotExist(err) && mode == Install {
-				err = os.MkdirAll(parent, 0755)
-			}
-			if !os.IsNotExist(err) {
-				if closeErr := dir.Close(); err != nil || closeErr != nil {
-					return nil, errors.Join(err, closeErr)
-				}
-				continue
-			}
+		if err := waitForLock(ctx); err != nil {
+			return nil, err
 		}
-		return &phaseGuard{dir: dir, vdb: filepath.Clean(vdb), mode: mode}, nil
 	}
 }
 
-// Even a read-only hook on an empty root must coordinate with the first
-// install. Use the closest existing ancestor until the parent is created.
-func lockParent(path string, op int) (*os.File, error) {
+func (g *phaseGuard) tryParents(paths []string, target string) (bool, error) {
+	op := unix.LOCK_EX
+	if g.mode == SharedBuild {
+		op = unix.LOCK_SH
+	}
+	createTarget := false
+	for _, path := range paths {
+		dir, err := openParent(path)
+		if err != nil {
+			return false, fmt.Errorf("phase lock %s: %w", path, err)
+		}
+		if path == target && g.mode == Install && dir.Name() != target {
+			createTarget = true
+		}
+		if err := g.addParent(path, dir, op); err != nil {
+			return false, err
+		}
+	}
+	if err := g.checkParents(true); err != nil {
+		return false, err
+	}
+	if createTarget {
+		// A first install on an empty target switches to the new parent
+		// before any phases start. Never create a host or SDK directory.
+		if err := os.MkdirAll(target, 0755); err != nil {
+			return false, fmt.Errorf("phase lock %s: %w", target, err)
+		}
+		return true, nil
+	}
+	return false, nil
+}
+
+func (g *phaseGuard) addParent(path string, dir *os.File, op int) error {
+	info, err := dir.Stat()
+	if err != nil {
+		return errors.Join(err, dir.Close())
+	}
+	for _, p := range g.parents {
+		if os.SameFile(info, p.info) {
+			g.parents = append(g.parents, phaseParent{path: path, opened: dir.Name(), info: info})
+			return dir.Close()
+		}
+	}
+	if err := unix.Flock(int(dir.Fd()), op|unix.LOCK_NB); err != nil {
+		if errors.Is(err, unix.EWOULDBLOCK) || errors.Is(err, unix.EINTR) {
+			err = fmt.Errorf("operation lock: Portage VDB is busy (%s): %w", path, ErrBusy)
+		}
+		return errors.Join(err, dir.Close())
+	}
+	g.parents = append(g.parents, phaseParent{path: path, opened: dir.Name(), info: info, dir: dir})
+	return nil
+}
+
+// A read-only hook on an empty root still has to exclude its first installer.
+func openParent(path string) (*os.File, error) {
 	for {
 		fd, err := unix.Open(path, unix.O_DIRECTORY|unix.O_CLOEXEC|unix.O_RDONLY, 0)
 		if errors.Is(err, unix.ENOENT) && filepath.Dir(path) != path {
@@ -107,13 +168,40 @@ func lockParent(path string, op int) (*os.File, error) {
 		if err != nil {
 			return nil, err
 		}
-		dir := os.NewFile(uintptr(fd), path)
-		if err := unix.Flock(fd, op|unix.LOCK_NB); err != nil {
-			dir.Close()
-			return nil, err
-		}
-		return dir, nil
+		return os.NewFile(uintptr(fd), path), nil
 	}
+}
+
+func (g *phaseGuard) checkParents(acquiring bool) error {
+	if len(g.parents) == 0 {
+		return fmt.Errorf("operation lock: expired phase guard")
+	}
+	for _, p := range g.parents {
+		path := p.path
+		for {
+			current, err := os.Stat(path)
+			if os.IsNotExist(err) && filepath.Dir(path) != path {
+				path = filepath.Dir(path)
+				continue
+			}
+			if err != nil {
+				return err
+			}
+			if !os.SameFile(p.info, current) {
+				// Another first installer can create the missing directory
+				// between openParent and flock. Drop the partial set and
+				// retry only before exposing a guard, never at commit.
+				if acquiring && path != p.opened && p.opened != p.path {
+					if ancestor, err := os.Stat(p.opened); err == nil && os.SameFile(p.info, ancestor) {
+						return ErrBusy
+					}
+				}
+				return fmt.Errorf("operation lock: VDB parent changed for %q", p.path)
+			}
+			break
+		}
+	}
+	return nil
 }
 
 // TryAcquireVDBContext is the nonblocking mutation boundary for a guarded merge.
@@ -126,7 +214,7 @@ func AcquireVDBContext(ctx context.Context, vdb string) (*Lock, error) {
 	return acquireVDB(ctx, vdb, true)
 }
 
-func acquireVDB(ctx context.Context, vdb string, wait bool) (*Lock, error) {
+func acquireVDB(ctx context.Context, vdb string, wait bool, dependencies ...string) (*Lock, error) {
 	path := PortageLockPath(vdb)
 	g, _ := ctx.Value(guardKey{}).(*phaseGuard)
 	if g != nil {
@@ -147,31 +235,31 @@ func acquireVDB(ctx context.Context, vdb string, wait bool) (*Lock, error) {
 		return lock, nil
 	}
 	// Standalone operations (including unmerge, config and repair) own both.
-	g, err := lockPhases(ctx, vdb, Install, wait)
+	g, err := lockPhases(ctx, vdb, Install, wait, dependencies)
 	if err != nil {
 		return nil, err
 	}
-	lock, err := waitForVDB(ctx, path, wait)
+	lock, err := g.acquire(ctx, path, wait)
 	if err != nil {
-		return nil, errors.Join(err, g.dir.Close())
+		return nil, errors.Join(err, g.release())
 	}
-	lock.phases = g.dir
+	lock.phases = g
 	return lock, nil
 }
 
 func (g *phaseGuard) acquire(ctx context.Context, path string, wait bool) (*Lock, error) {
-	held, err := g.dir.Stat()
-	if err != nil {
-		return nil, fmt.Errorf("operation lock: expired phase guard: %w", err)
+	if err := g.checkParents(false); err != nil {
+		return nil, err
 	}
-	current, err := os.Stat(filepath.Dir(path))
+	lock, err := waitForVDB(ctx, path, wait)
 	if err != nil {
 		return nil, err
 	}
-	if !os.SameFile(held, current) {
-		return nil, fmt.Errorf("operation lock: VDB parent changed for %q", g.vdb)
+	// A competing Portage process may have kept us waiting.
+	if err := g.checkParents(false); err != nil {
+		return nil, errors.Join(err, lock.Release())
 	}
-	return waitForVDB(ctx, path, wait)
+	return lock, nil
 }
 
 func waitForVDB(ctx context.Context, path string, wait bool) (*Lock, error) {

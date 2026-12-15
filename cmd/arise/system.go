@@ -214,7 +214,7 @@ func runConfig(args []string, repoDir string) {
 	}
 
 	if !*pretend {
-		lock, err := oplock.TryAcquireVDB(*vdbDir)
+		lock, err := oplock.TryAcquireVDB(*vdbDir, commandBuildRoots().PhaseDependencies()...)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "config: acquire operation VDB lock: %v\n", err)
 			os.Exit(1)

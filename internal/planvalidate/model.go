@@ -22,16 +22,19 @@ type Fixture struct {
 	Installed []Package            `json:"installed"`
 	Available []Package            `json:"available"`
 	Domains   map[string][]Package `json:"domains,omitempty"`
-	// DomainsAliasToRoot compactly proves that SYSROOT and BROOT use the same
-	// frozen final package state as ROOT.
+	// RootAliases identifies individual domains using the final ROOT state
+	// when the other domain has a separate installed snapshot.
+	RootAliases []string `json:"root_aliases,omitempty"`
+	// DomainsAliasToRoot denotes the native case where both domains use ROOT.
 	DomainsAliasToRoot bool   `json:"domains_alias_to_root,omitempty"`
 	Policy             Policy `json:"policy,omitempty"`
 }
 
 const (
-	DomainRoot    = "root"
-	DomainSysroot = "sysroot"
-	DomainBroot   = "broot"
+	DomainRoot     = "root"
+	DomainSysroot  = "sysroot"
+	DomainSysroot7 = "sysroot7"
+	DomainBroot    = "broot"
 )
 
 type Policy struct {

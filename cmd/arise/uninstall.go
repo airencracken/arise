@@ -127,7 +127,7 @@ func runUninstall(args []string, dbPath, repoDir string) {
 		fmt.Println("Aborted.")
 		return
 	}
-	lock, err := oplock.TryAcquireVDB(*vdbDir)
+	lock, err := oplock.TryAcquireVDB(*vdbDir, commandBuildRoots().PhaseDependencies()...)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "uninstall: acquire operation VDB lock: %v\n", err)
 		os.Exit(1)

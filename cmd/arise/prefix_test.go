@@ -63,10 +63,30 @@ src_install() {
 	doins hello
 }
 `)
+	// Require a package installed only in an SDK with no ebuild on the
+	// target. The planner, independent audit and real worker must agree.
+	sdk := t.TempDir()
+	installBuildRecord(t, sdk, "dev-libs/sdk-only-1", "")
+	const sdkMetadata = metadata + "DEPEND==dev-libs/sdk-only-1\n"
+	write(filepath.Join(repo, "metadata/md5-cache/app-misc/sdk-1"), sdkMetadata+"DEFINED_PHASES=install\n")
+	write(filepath.Join(repo, "app-misc/sdk/sdk-1.ebuild"), sdkMetadata+`
+S="${WORKDIR}"
+src_install() {
+	has_version -d "=dev-libs/sdk-only-1" || die "missing SDK library"
+	if has_version -r "=dev-libs/sdk-only-1"; then die "SDK library leaked into target"; fi
+	echo sdk > sdk
+	insinto /usr/share
+	doins sdk
+}
+`)
+	var sysroot string
 	run := func(offset string, code int, args ...string) string {
 		t.Helper()
 		command := exec.CommandContext(t.Context(), os.Args[0], append([]string{"-test.run=^TestPrefixProcess$", "--"}, args...)...)
 		command.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + root, "ROOT=" + root, "EPREFIX=" + offset, "ARISE_TEST_PREFIX_PROCESS=1", "NO_COLOR=1"}
+		if sysroot != "" {
+			command.Env = append(command.Env, "SYSROOT="+sysroot)
+		}
 		data, err := command.CombinedOutput()
 		if command.ProcessState == nil || command.ProcessState.ExitCode() != code {
 			t.Fatalf("%q: %v\n%s", args, err, data)
@@ -97,6 +117,9 @@ src_install() {
 	run(prefix, 0, "index")
 	run(prefix, 0, "-p", "app-misc/probe")
 	run(prefix, 0, "-B", "app-misc/probe")
+	sysroot = sdk
+	run(prefix, 0, "-p", "app-misc/sdk")
+	run(prefix, 0, "-B", "app-misc/sdk")
 	archive := filepath.Join(target, "var/cache/binpkgs/app-misc/probe/probe-1-1.gpkg.tar")
 	fields, err := binpkg.ReadMetadata(t.Context(), archive)
 	if err != nil || string(fields["EPREFIX"]) != prefix+"\n" {

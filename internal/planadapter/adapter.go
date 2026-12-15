@@ -22,6 +22,7 @@ type Options struct {
 	Policy             planvalidate.Policy
 	PackagePolicy      func(cpv, slot, repository string) planvalidate.PackagePolicy
 	DomainsAliasToRoot bool
+	InstalledByDomain  map[resolve.DependencyDomain]*resolve.DepGraph
 }
 
 func Freeze(graph *resolve.DepGraph, result *resolve.ResolveResult, opts Options) (planvalidate.Fixture, planvalidate.Plan, error) {
@@ -30,6 +31,15 @@ func Freeze(graph *resolve.DepGraph, result *resolve.ResolveResult, opts Options
 	}
 	if opts.Operation == "" {
 		opts.Operation = "install"
+	}
+	// The executor and frozen action schema can mutate only ROOT.
+	// Never reinterpret a host install or blocker removal as a target action.
+	for _, actions := range [][]resolve.PkgAction{result.Install, result.Uninstall} {
+		for _, action := range actions {
+			if action.Domain != "" && action.Domain != resolve.DomainROOT {
+				return planvalidate.Fixture{}, planvalidate.Plan{}, fmt.Errorf("plan requires %s of %s in %s. Resolve that dependency in its own root first, then replan", action.Action, action.Atom, action.Domain)
+			}
+		}
 	}
 	selected := make(map[string]resolve.PkgAction)
 	for _, action := range result.Install {
@@ -100,10 +110,37 @@ func Freeze(graph *resolve.DepGraph, result *resolve.ResolveResult, opts Options
 		Available: available,
 		Policy:    opts.Policy,
 	}
-	if opts.DomainsAliasToRoot {
-		fixture.DomainsAliasToRoot = true
-	}
+	freezeDomains(&fixture, opts)
 	return fixture, plan, nil
+}
+
+// Only omitted domains can alias ROOT. An explicitly empty snapshot is
+// evidence of an empty host and must survive serialization as such.
+func freezeDomains(fixture *planvalidate.Fixture, opts Options) {
+	if opts.InstalledByDomain[resolve.DomainSYSROOT] == nil && opts.InstalledByDomain[resolve.DomainBROOT] == nil && opts.InstalledByDomain[resolve.DomainSYSROOT7] == nil {
+		fixture.DomainsAliasToRoot = opts.DomainsAliasToRoot
+		return
+	}
+	fixture.Domains = make(map[string][]planvalidate.Package)
+	for _, key := range []resolve.DependencyDomain{resolve.DomainBROOT, resolve.DomainSYSROOT, resolve.DomainSYSROOT7} {
+		name := strings.ToLower(string(key))
+		graph := opts.InstalledByDomain[key]
+		if graph == nil {
+			if opts.DomainsAliasToRoot && key != resolve.DomainSYSROOT7 {
+				fixture.RootAliases = append(fixture.RootAliases, name)
+			}
+			continue
+		}
+		packages := []planvalidate.Package{}
+		for _, cp := range sortedPackageKeys(graph) {
+			for _, version := range sortedVersions(cp, graph.Packages[cp]) {
+				if version.Installed {
+					packages = append(packages, packageFromVersion(cp, version, true, nil, nil))
+				}
+			}
+		}
+		fixture.Domains[name] = packages
+	}
 }
 
 func selectedActionLedger(actions []planvalidate.Action, result *resolve.ResolveResult) planvalidate.DecisionLedger {

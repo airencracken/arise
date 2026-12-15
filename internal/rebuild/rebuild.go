@@ -42,6 +42,8 @@ import (
 
 // RebuildConfig holds the configuration for rebuilding packages.
 type RebuildConfig struct {
+	// ValidateBuildRoots rechecks the reviewed host and SDK under the phase locks.
+	ValidateBuildRoots func() error
 	// StageForInstall allows independent fresh installs to build private
 	// GPKGs concurrently when preflight proves there are no package hooks.
 	StageForInstall bool
@@ -195,6 +197,38 @@ func (cfg *RebuildConfig) queryVDBs(eapi string) queryVDBs {
 		return filepath.Join("/", root, "var/db/pkg")
 	}
 	return queryVDBs{cfg.VdbDir, path(paths["ESYSROOT"]), path(paths["BROOT"])}
+}
+
+// DependencyVDBs returns the effective SYSROOT and BROOT databases
+// in the same order as the dependency roots used by the phase worker.
+func (cfg *RebuildConfig) DependencyVDBs(eapi string) (string, string) {
+	db := cfg.queryVDBs(eapi)
+	return db.sysroot, db.broot
+}
+
+// PhaseDependencies returns every additional database visible to the
+// phase worker. A replacement may run a predecessor with a different EAPI
+// before returning to the new package, so cover both SYSROOT rules.
+func (cfg *RebuildConfig) PhaseDependencies() []string {
+	db := cfg.queryVDBs("9")
+	paths := []string{db.broot, db.sysroot}
+	if cfg.EPrefix != "" {
+		paths = append(paths, cfg.queryVDBs("7").sysroot)
+	}
+	return paths
+}
+
+func (cfg *RebuildConfig) enterPhases(ctx context.Context, mode oplock.PhaseMode) (context.Context, func() error, error) {
+	guard, release, err := oplock.EnterPhases(ctx, cfg.VdbDir, mode, cfg.PhaseDependencies()...)
+	if err != nil {
+		return ctx, nil, err
+	}
+	if cfg.ValidateBuildRoots != nil {
+		if err := cfg.ValidateBuildRoots(); err != nil {
+			return ctx, nil, errors.Join(err, release())
+		}
+	}
+	return guard, release, nil
 }
 
 func runPhaseWorker(ctx context.Context, request phaseproto.Request, cfg *RebuildConfig, options phaseproto.WorkerOptions) ([]phaseproto.Event, error) {
@@ -408,7 +442,7 @@ func rebuildPackage(ctx context.Context, atomStr string, cfg *RebuildConfig) (er
 		return nil
 	}
 
-	ctx, release, err := oplock.EnterPhases(ctx, cfg.VdbDir, oplock.Install)
+	ctx, release, err := cfg.enterPhases(ctx, oplock.Install)
 	if err != nil {
 		return err
 	}
@@ -568,7 +602,7 @@ func PreflightPackageContext(ctx context.Context, atomStr string, cfg *RebuildCo
 	if err != nil {
 		return fmt.Errorf("rebuild: preflight install QA checks: %w", err)
 	}
-	ctx, release, err := oplock.EnterPhases(ctx, cfg.VdbDir, oplock.ExclusiveHook)
+	ctx, release, err := cfg.enterPhases(ctx, oplock.ExclusiveHook)
 	if err != nil {
 		return err
 	}
@@ -1051,7 +1085,7 @@ func runPackageNofetch(ctx context.Context, atomStr string, eb *ebuild.Ebuild, e
 	if err != nil {
 		return fmt.Errorf("phase policy: %w", err)
 	}
-	ctx, release, err := oplock.EnterPhases(ctx, cfg.VdbDir, oplock.ExclusiveHook)
+	ctx, release, err := cfg.enterPhases(ctx, oplock.ExclusiveHook)
 	if err != nil {
 		return err
 	}
@@ -1157,7 +1191,7 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 			mode = oplock.SharedBuild
 		}
 	}
-	ctx, releasePhases, err := oplock.EnterPhases(ctx, cfg.VdbDir, mode)
+	ctx, releasePhases, err := cfg.enterPhases(ctx, mode)
 	if err != nil {
 		return err
 	}

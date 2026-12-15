@@ -100,6 +100,7 @@ type ResolveConfig struct {
 	// Planned actions are overlaid from the transaction graph in every domain;
 	// action placement becomes explicit when the cross-root scheduler lands.
 	InstalledByDomain map[DependencyDomain]*DepGraph
+	BuildRootsSHA256  string
 	// exactBacktrackBudget is set by ResolveContext for replay attempts. It
 	// distinguishes an exhausted zero budget from the public zero value, which
 	// retains the historical default of ten backtracks.
@@ -407,7 +408,9 @@ type DependencyDomain string
 const (
 	DomainBROOT   DependencyDomain = "BROOT"
 	DomainSYSROOT DependencyDomain = "SYSROOT"
-	DomainROOT    DependencyDomain = "ROOT"
+	// EAPI 7 always appends EPREFIX to SYSROOT (PMS table 8.3).
+	DomainSYSROOT7 DependencyDomain = "SYSROOT7"
+	DomainROOT     DependencyDomain = "ROOT"
 )
 
 // DepType classifies a dependency.
@@ -712,6 +715,18 @@ func matchingInstalledVersion(node *PkgNode, constraint *atom.Atom) *VersionInfo
 		}
 	}
 	return best
+}
+
+// An installed dependency in a separate root may have no ebuild or
+// package record on the target. Keep recipes separate from installed state.
+func (r *resolver) dependencyNode(cp string, domain DependencyDomain) *PkgNode {
+	if node := r.graph.Packages[cp]; node != nil {
+		return node
+	}
+	if installed := r.config.InstalledByDomain[domain]; installed != nil {
+		return installed.Packages[cp]
+	}
+	return nil
 }
 
 func (r *resolver) matchingInstalledVersionInDomain(node *PkgNode, constraint *atom.Atom, domain DependencyDomain) *VersionInfo {
@@ -3222,6 +3237,8 @@ func (r *resolver) processDeps(node *PkgNode, vi *VersionInfo, parent string, de
 	if vi != nil && vi.Version != nil {
 		depKey += "-" + vi.Version.Raw + ":" + vi.Slot + "::" + vi.Repository
 	}
+	domain = r.effectiveDomain(domain)
+	depKey = domainActionKey(depKey, domain)
 	if _, active := r.activeDeps[depKey]; active {
 		// Cycles are normal in a Portage dependency graph and are handled by
 		// stopping expansion at the active node.  The traversal path is an
@@ -3246,9 +3263,16 @@ func (r *resolver) processDeps(node *PkgNode, vi *VersionInfo, parent string, de
 		return fmt.Errorf("parse dependencies for %s: %w", depKey, err)
 	}
 	for i, edge := range edges {
+		// Runtime dependencies of an installed host tool belong to the
+		// host. Edges are cached and can also be used for a target build.
+		if domain != DomainROOT && (domain == DomainBROOT || edge.Domain != DomainBROOT) {
+			local := *edge
+			local.Domain = domain
+			edge = &local
+		}
 		// handle any-of groups
 		if len(edge.AnyOf) > 0 {
-			if err := r.processAnyOf(node, edge, fmt.Sprintf("%s->%d", node.Atom.CP(), i), depth); err != nil {
+			if err := r.processAnyOf(node, edge, domainActionKey(fmt.Sprintf("%s->%d", node.Atom.CP(), i), domain), depth); err != nil {
 				return err
 			}
 			continue
@@ -3551,9 +3575,13 @@ func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo
 				return nil, fmt.Errorf("%s %s: %w", node.Atom.CP(), d.typ.fieldName(), err)
 			}
 		}
+		domain := dependencyDomainForEAPI(d.typ, chosenEAPI)
+		if domain == DomainSYSROOT && chosenEAPI == "7" && r.config.InstalledByDomain[DomainSYSROOT7] != nil {
+			domain = DomainSYSROOT7
+		}
 		for _, dep := range parsed.deps {
 			edge := &DepEdge{
-				From: node, owner: vi, Type: d.typ, Domain: dependencyDomainForEAPI(d.typ, chosenEAPI),
+				From: node, owner: vi, Type: d.typ, Domain: domain,
 				EAPI: chosenEAPI, DepAtom: dep.Atom, UseCond: dep.UseCond,
 				Block: dep.Block, StrongBlock: dep.StrongBlock, UseFlags: flags,
 			}
@@ -3654,7 +3682,7 @@ func (r *resolver) processEdge(edge *DepEdge, depth int) error {
 	toNode := edge.To
 	if toNode == nil {
 		cp := depAtom.CP()
-		toNode = r.graph.Packages[cp]
+		toNode = r.dependencyNode(cp, edge.Domain)
 	}
 	if toNode == nil {
 		if len(r.graph.ProvidersOf[depAtom.CP()]) > 0 {
@@ -3967,7 +3995,7 @@ func (r *resolver) packageScheduled(node *PkgNode) bool {
 }
 
 func (r *resolver) packageVersionScheduled(node *PkgNode, vi *VersionInfo) bool {
-	for _, domain := range []DependencyDomain{DomainROOT, DomainSYSROOT, DomainBROOT} {
+	for _, domain := range []DependencyDomain{DomainROOT, DomainSYSROOT, DomainSYSROOT7, DomainBROOT} {
 		if r.packageVersionScheduledInDomain(node, vi, domain) {
 			return true
 		}
@@ -4054,7 +4082,7 @@ func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, decisionKey string
 				}
 				continue
 			}
-			toNode := r.graph.Packages[resolvedOpt.Atom.CP()]
+			toNode := r.dependencyNode(resolvedOpt.Atom.CP(), edge.Domain)
 			if toNode == nil {
 				feasible = false
 				break
@@ -4207,7 +4235,7 @@ func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, decisionKey string
 				}
 				continue
 			}
-			toNode := r.graph.Packages[chosenMember.depAtom.Atom.CP()]
+			toNode := r.dependencyNode(chosenMember.depAtom.Atom.CP(), edge.Domain)
 			if chosenMember.installedVI != nil {
 				if r.config.Deep {
 					best := chosenMember.best
@@ -4372,7 +4400,7 @@ func (r *resolver) blockedVersions(edge *DepEdge, toNode, installedNode *PkgNode
 func (r *resolver) processBlock(edge *DepEdge) error {
 	toNode := edge.To
 	if toNode == nil && edge.DepAtom != nil {
-		toNode = r.graph.Packages[edge.DepAtom.CP()]
+		toNode = r.dependencyNode(edge.DepAtom.CP(), edge.Domain)
 	}
 	if toNode == nil {
 		return nil // nothing to block

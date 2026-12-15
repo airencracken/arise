@@ -42,6 +42,20 @@ EPREFIX=/opt/gentoo arise --pretend app-editors/vim
 EPREFIX=/opt/gentoo arise --buildpkgonly app-editors/vim
 ```
 
+If you use a separate SDK, set `SYSROOT` to its absolute path.
+For example, preview a build against an SDK at `/opt/sdk`.
+
+```bash
+ROOT=/mnt EPREFIX=/opt/gentoo SYSROOT=/opt/sdk arise --pretend app-editors/vim
+```
+
+Arise checks build tools on the running host (`BROOT`). In this example
+it checks libraries in `/opt/sdk/opt/gentoo` for EAPI 7 and `/opt/sdk`
+for EAPIs 8 and 9. If the plan needs a change in the host or SDK, make
+it there separately, then preview again. Changes to either database
+invalidate the reviewed plan. Avoid running emerge in any of these
+roots during the build.
+
 On the running system, `EPREFIX=/opt/gentoo arise config cat/pkg` runs
 the installed package’s `pkg_config` hook. Only use this with trusted
 packages. Arise requires the Prefix’s own configuration, VDB and matching

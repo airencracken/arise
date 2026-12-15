@@ -136,12 +136,19 @@ independently. For example, the query fixture asks about the same package
 in ROOT, SYSROOT and BROOT. The output fixture checks that diagnostics
 cannot become build arguments inside a command substitution.
 
+The [build root tests](../../cmd/arise/build_roots_test.go) resolve a
+host tool and a separate SDK library for each EAPI, then replay the
+independent audit from JSON. They check that installing the tool only on
+the target cannot satisfy a host requirement. Changing the host database
+invalidates plan approval.
+
 The [phase lock tests](../../internal/oplock/phases_test.go) cover Arise
-workers and processes sharing the same VDB parent directory. A source
-install holds the lock from before `pkg_setup` through `pkg_postinst`.
-Build-only jobs with default setup can share it. Arise still acquires
-Portage’s VDB lock at the point of mutation. Avoid running emerge during
-an Arise build because it does not take the Arise phase lock.
+workers and processes sharing any target, host or SDK database, including
+aliased paths and missing directories. A [source install](../../internal/rebuild/exclusivity_test.go)
+holds these locks from before `pkg_setup` through `pkg_postinst`.
+Build-only jobs with default setup can share them. Arise takes Portage’s
+VDB lock on the target at mutation time. Avoid running emerge in any of
+these roots during an Arise build. It does not take Arise’s phase locks.
 
 The [Prefix cases](../../internal/rebuild/prefix_test.go) check a disposable
 root, including configure arguments, staged files, installed paths and a
@@ -158,7 +165,7 @@ on a bootstrapped Gentoo Prefix is still open.
 | 4–5 | [Repository configuration](../../internal/portage/) and [profiles](../../internal/profile/) | Repository precedence, profile migration, mixed-EAPI visibility and profile overrides in package environments |
 | 6–7 and 14 | [Ebuilds](../../internal/ebuild/) and [cache reader](../../internal/metadata/) | Variable defaults, live repository changes during indexing and wider uncached evaluation |
 | 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | Profile combinations, simultaneous removals and replacements, cross-root execution and binary upgrades |
-| 9–12 | [Worker](../../internal/phaseproto/) | Phase order and defaults, cross-root interference and phase counts during replacements (§11.3), environment and command failures |
+| 9–12 | [Worker](../../internal/phaseproto/) | Phase order and defaults, interference from other package managers and phase counts during replacements (§11.3), environment and command failures |
 | 13 | [Merge tests](../../internal/merge/) | SELinux labels, ownership on shared directories and multi-slot replacement |
 
 For example, when a provider changes from slot `0/1` to `0/2`, a consumer
@@ -354,7 +361,8 @@ with a second slot still installed. The [resolver tests](../../internal/resolve/
 check ordered replacements, impossible cycles and separate build roots.
 The [independent validator](../../internal/planvalidate/block_order.go)
 checks the timing of incoming strong blockers against the frozen plan.
-The executor still rejects writes to separate BROOT and SYSROOT domains.
+Both the independent audit and the executor reject plans that would write
+to a separate BROOT or SYSROOT.
 
 ## Check installed files
 

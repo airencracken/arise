@@ -6,7 +6,7 @@ import "fmt"
 // installation. A final graph alone can incorrectly satisfy a build-only
 // cycle with the very package that still needs to be compiled.
 func ValidateRepairOrder(f Fixture, p Plan) error {
-	state := newPackageState(f.Installed)
+	state := newValidationState(f, f.Installed)
 	for _, step := range p.Actions {
 		if step.Kind != ActionInstall {
 			return fmt.Errorf("unexpected repair action %s", step.Kind)

@@ -14,7 +14,7 @@ import (
 
 type Lock struct {
 	borrowed *phaseGuard
-	phases   *os.File
+	phases   *phaseGuard
 	file     *os.File
 	path     string
 }
@@ -28,8 +28,9 @@ func PortageLockPath(directory string) string {
 }
 
 // TryAcquireVDB acquires Portage's VDB mutation lock without waiting.
-func TryAcquireVDB(vdbDirectory string) (*Lock, error) {
-	return TryAcquireVDBContext(context.Background(), vdbDirectory)
+// Additional databases are protected against phase interference only.
+func TryAcquireVDB(vdbDirectory string, dependencies ...string) (*Lock, error) {
+	return acquireVDB(context.Background(), vdbDirectory, false, dependencies...)
 }
 
 // AcquireVDB waits for Portage's VDB mutation lock. Live package transactions
@@ -102,7 +103,7 @@ func (l *Lock) Release() error {
 	err := unix.FcntlFlock(l.file.Fd(), unix.F_SETLK, &flock)
 	closeErr := l.file.Close()
 	if l.phases != nil {
-		closeErr = errors.Join(closeErr, l.phases.Close())
+		closeErr = errors.Join(closeErr, l.phases.release())
 		l.phases = nil
 	}
 	if l.borrowed != nil {

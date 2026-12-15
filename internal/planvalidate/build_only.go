@@ -16,7 +16,7 @@ func validateBuildOnly(fixture Fixture, plan Plan) ValidationResult {
 	validateActionPolicy(fixture.Policy, plan.Actions, &violations)
 	validateActionOrder(plan.Actions, &violations)
 	validateDecisionLedger(plan, &violations)
-	installed := newPackageState(fixture.Installed)
+	installed := newValidationState(fixture, fixture.Installed)
 	outputs := append([]Package(nil), fixture.Installed...)
 	for _, action := range plan.Actions {
 		if action.Kind != ActionInstall || action.Package.MergeType == "binary" {

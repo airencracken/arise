@@ -21,6 +21,7 @@ import (
 // packageMutationGuard is called only while the executor holds the operation
 // VDB lock. The mutex also protects progress callbacks from parallel workers.
 type packageMutationGuard struct {
+	validateBuildRoots            func() error
 	mu                            sync.Mutex
 	vdbDir, worldPath, configRoot string
 	actions                       []resolve.PkgAction
@@ -39,6 +40,11 @@ func (guard *packageMutationGuard) validate() error {
 	current, err := captureMutationState(guard.vdbDir, guard.worldPath, guard.configRoot, guard.actions)
 	if err != nil {
 		return err
+	}
+	if guard.validateBuildRoots != nil {
+		if err := guard.validateBuildRoots(); err != nil {
+			return err
+		}
 	}
 	if current.policy != guard.snapshot.policy {
 		return &planChangeError{reason: "Package settings or selected sources changed while this package was building."}

@@ -334,7 +334,7 @@ func InstallBinaryPackage(ctx context.Context, atomStr string, cfg *RebuildConfi
 	}
 	// Extraction is private. From here use the same lock order as a source
 	// install (phase guard, commit mutex, Portage VDB lock).
-	ctx, releasePhases, err := oplock.EnterPhases(ctx, cfg.VdbDir, oplock.Install)
+	ctx, releasePhases, err := cfg.enterPhases(ctx, oplock.Install)
 	if err != nil {
 		return err
 	}

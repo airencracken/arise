@@ -80,6 +80,16 @@ ROOT=/mnt EPREFIX=/opt/gentoo arise doctor vdb
 .fi
 .PP
 Source previews and \fB\-\-buildpkgonly\fR are supported.
+To preview against a separate SDK, use an absolute SYSROOT.
+.PP
+.nf
+ROOT=/mnt SYSROOT=/opt/sdk arise \-\-pretend app-editors/vim
+.fi
+.PP
+Arise checks build tools on the running host (BROOT).
+If a dependency needs a change on the host or in the SDK, make the
+change there and preview the plan again.
+.PP
 On the running system, EPREFIX=/opt/gentoo arise config cat/pkg
 runs a trusted installed package's pkg_config hook. This requires the
 Prefix's own database, configuration and a matching installed EPREFIX.

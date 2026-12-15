@@ -169,3 +169,79 @@ src_install() { echo hello > probe && insinto /usr/share && doins probe || die; 
 	}
 	checkPhaseRelease(t, cfg.VdbDir)
 }
+
+// Check all three installed package queries in a real, split-root Prefix
+// build. The build host and SDK must stay stable while the target is built.
+func TestPMSCrossRootExclusion(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			t.Parallel()
+			cfg, eb := prefixFixture(t)
+			cfg.SysrootDir = t.TempDir()
+			sdk := cfg.SysrootDir
+			if eapi == "7" {
+				sdk = filepath.Join(sdk, cfg.EPrefix)
+			}
+			sdkVDB := filepath.Join(sdk, "var/db/pkg")
+			hostVDB := filepath.Join(cfg.BrootDir, "var/db/pkg")
+			if err := os.MkdirAll(sdkVDB, 0755); err != nil {
+				t.Fatal(err)
+			}
+			body := "EAPI=" + eapi + `
+SLOT=0
+S=$WORKDIR
+pkg_pretend() { :; }
+pkg_setup() { :; }
+src_install() { echo ready > probe && insinto /usr/share && doins probe || die; }
+pkg_postinst() { :; }
+`
+			if err := os.WriteFile(eb, []byte(body), 0644); err != nil {
+				t.Fatal(err)
+			}
+			seen := map[string]int{}
+			cfg.OnPhaseStart = func(phase string) {
+				seen[phase]++
+				checkCompetingWriter(t, hostVDB, phase+" BROOT")
+				checkCompetingWriter(t, sdkVDB, phase+" ESYSROOT")
+				checkCompetingWriter(t, cfg.VdbDir, phase+" EROOT")
+			}
+			if err := PreflightPackageContext(t.Context(), "app-misc/probe-1", &cfg); err != nil {
+				t.Fatal(err)
+			}
+			if err := RebuildPackage(t.Context(), "app-misc/probe-1", &cfg); err != nil {
+				t.Fatal(err)
+			}
+			for _, phase := range []string{"pkg_pretend", "pkg_setup", "src_install", "pkg_preinst", "pkg_postinst"} {
+				if seen[phase] != 1 {
+					t.Errorf("%s: ran %d times", phase, seen[phase])
+				}
+			}
+			for _, path := range []string{hostVDB, sdkVDB} {
+				if _, err := os.Stat(oplock.PortageLockPath(path)); !os.IsNotExist(err) {
+					t.Errorf("unexpected mutation lock %q: %v", path, err)
+				}
+				checkPhaseRelease(t, path)
+			}
+			checkPhaseRelease(t, cfg.VdbDir)
+		})
+	}
+}
+
+func TestPMSBuildRootRecheck(t *testing.T) {
+	cfg, eb := prefixFixture(t)
+	if err := os.WriteFile(eb, []byte("EAPI=9\nSLOT=0\nS=$WORKDIR\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	host := filepath.Join(cfg.BrootDir, "var/db/pkg")
+	drift := errors.New("host changed")
+	cfg.ValidateBuildRoots = func() error {
+		checkCompetingWriter(t, host, "recheck")
+		return drift
+	}
+	cfg.OnPhaseStart = func(phase string) { t.Errorf("phase ran after drift: %s", phase) }
+	if err := RebuildPackage(t.Context(), "app-misc/probe-1", &cfg); !errors.Is(err, drift) {
+		t.Fatalf("drift result: %v", err)
+	}
+	checkPhaseRelease(t, host)
+	checkPhaseRelease(t, cfg.VdbDir)
+}

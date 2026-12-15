@@ -22,7 +22,7 @@ func ValidateFinalState(fixture Fixture, plan Plan) ValidationResult {
 		return validateBuildOnly(fixture, plan)
 	}
 	applied := ApplyPlan(fixture.Installed, plan)
-	finalRoot := newPackageState(applied.State.Packages)
+	finalRoot := newValidationState(fixture, applied.State.Packages)
 	finalRoot.transitions = indexBlockerTransitions(plan.Actions)
 	violations := append([]Violation(nil), applied.Violations...)
 	if fixture.Schema != SchemaVersion {
@@ -404,32 +404,36 @@ func nonWaivableViolation(kind string) bool {
 }
 
 func dependencyDomainState(fixture Fixture, class, rawEAPI string, finalRoot packageState) (packageState, bool) {
+	var domain string
 	switch class {
 	case "RDEPEND", "PDEPEND":
 		return finalRoot, true
 	case "DEPEND":
-		if fixture.DomainsAliasToRoot {
-			return finalRoot, true
+		domain = DomainSysroot
+		if _, override := fixture.Domains[DomainSysroot7]; rawEAPI == "7" && override {
+			domain = DomainSysroot7
 		}
-		domain := DomainSysroot
 		if f := eapis.Lookup(rawEAPI); f.Known && !f.BDepend {
 			domain = DomainBroot
 		}
-		packages, ok := fixture.Domains[domain]
-		state := newPackageState(packages)
-		state.separateRoot = true
-		return state, ok
 	case "BDEPEND", "IDEPEND":
-		if fixture.DomainsAliasToRoot {
-			return finalRoot, true
-		}
-		packages, ok := fixture.Domains[DomainBroot]
-		state := newPackageState(packages)
-		state.separateRoot = true
-		return state, ok
+		domain = DomainBroot
 	default:
 		return packageState{}, false
 	}
+	packages, separate := fixture.Domains[domain]
+	if fixture.DomainsAliasToRoot || slices.Contains(fixture.RootAliases, domain) {
+		return finalRoot, !separate
+	}
+	if state, found := finalRoot.domains[domain]; found {
+		return state, true
+	}
+	state := newPackageState(packages)
+	state.separateRoot = true
+	if separate && finalRoot.domains != nil {
+		finalRoot.domains[domain] = state
+	}
+	return state, separate
 }
 
 func validateActionAuthority(available []Package, actions []Action, violations *[]Violation) {
@@ -642,7 +646,18 @@ func stateMatches(packages []Package, constraint *atom.Atom, owner *Package) boo
 	return newPackageState(packages).matches(constraint, owner)
 }
 
+// Keep a lazy index per external root for the lifetime of this validation.
+// Rebuilding it per dependency field scales with plan size times host size.
+func newValidationState(fixture Fixture, packages []Package) packageState {
+	root := newPackageState(packages)
+	if len(fixture.Domains) != 0 {
+		root.domains = make(map[string]packageState)
+	}
+	return root
+}
+
 type packageState struct {
+	domains      map[string]packageState
 	transitions  *blockerTransitions
 	before       *packageState
 	separateRoot bool
