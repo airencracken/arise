@@ -1474,7 +1474,7 @@ func FindCompatibleCandidate(pkgs []*BinPkgInfo, atomStr string, policy Compatib
 			continue
 		}
 
-		if !atomVersionMatches(a, cv) || !matchesBinaryOrigin(a, p.Slot, p.Subslot, p.Repository) {
+		if !a.MatchesVersion(cv) || !matchesBinaryOrigin(a, p.Slot, p.Subslot, p.Repository) {
 			continue
 		}
 		if (p.EPrefix != "" && p.EPrefix != "/") || BinaryExecutionABIError(p.PhaseEnvABI) != nil {
@@ -1653,7 +1653,7 @@ func downloadFromBinhost(ctx context.Context, httpClient *http.Client, binhostUR
 		for _, entry := range index.Packages {
 			candidate, err := atom.Parse(entry["CPV"])
 			if err != nil || candidate.Version == nil || candidate.Category != requested.Category ||
-				candidate.Package != requested.Package || !atomVersionMatches(requested, candidate.Version) {
+				candidate.Package != requested.Package || !requested.MatchesVersion(candidate.Version) {
 				continue
 			}
 			slot, subslot := parseSlot(entry["SLOT"])
@@ -1692,29 +1692,6 @@ func downloadFromBinhost(ctx context.Context, httpClient *http.Client, binhostUR
 		downloaded = append(downloaded, path)
 	}
 	return downloaded, nil
-}
-
-func atomVersionMatches(requested *atom.Atom, candidate *atom.Version) bool {
-	if requested.Version == nil {
-		return true
-	}
-	comparison := candidate.Compare(requested.Version)
-	switch requested.Op {
-	case atom.OpGt:
-		return comparison > 0
-	case atom.OpGtEq:
-		return comparison >= 0
-	case atom.OpLess:
-		return comparison < 0
-	case atom.OpLessEq:
-		return comparison <= 0
-	case atom.OpTilde:
-		return atom.TildeMatch(candidate, requested.Version)
-	case atom.OpEqGlob:
-		return atom.GlobMatch(candidate, requested.Version)
-	default:
-		return comparison == 0
-	}
 }
 
 func downloadIndexedPackage(ctx context.Context, client *http.Client, binhostURL, destinationRoot string, entry PackageIndexEntry, policy GPKGPolicy) (string, error) {

@@ -971,11 +971,7 @@ func runPackageNofetch(ctx context.Context, atomStr string, eb *ebuild.Ebuild, e
 		return fmt.Errorf("package identity: %w", err)
 	}
 	cat, pn, pvr := a.Category, a.Package, a.Version.Raw
-	pv, pr := pvr, "r0"
-	if a.Version.Revision >= 0 {
-		pr = fmt.Sprintf("r%d", a.Version.Revision)
-		pv = strings.TrimSuffix(pvr, "-"+pr)
-	}
+	pv, pr := atom.SplitRevision(pvr)
 	p, pf := pn+"-"+pv, pn+"-"+pvr
 	repository := cfg.Repository
 	if repository == "" {
@@ -1035,12 +1031,7 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 		return fmt.Errorf("rebuild: protocol package identity: %w", err)
 	}
 	cat, pn, pvr := a.Category, a.Package, a.Version.Raw
-	pv := pvr
-	pr := "r0"
-	if a.Version.Revision >= 0 {
-		pr = fmt.Sprintf("r%d", a.Version.Revision)
-		pv = strings.TrimSuffix(pvr, "-"+pr)
-	}
+	pv, pr := atom.SplitRevision(pvr)
 	p := pn + "-" + pv
 	pf := pn + "-" + pvr
 	repository := cfg.Repository
@@ -1826,35 +1817,18 @@ func setHasVersionAnswer(result map[string]bool, domain, query string, answer bo
 func derivedEbuildIdentityVariables(ebuildFile string) map[string]string {
 	stem := strings.TrimSuffix(filepath.Base(ebuildFile), ".ebuild")
 	category := filepath.Base(filepath.Dir(filepath.Dir(ebuildFile)))
-	parsed, err := atom.Parse(category + "/" + stem)
+	_, pn, pvr, err := atom.SplitCPV(category + "/" + stem)
 	if err != nil {
 		return nil
 	}
-	pn, pv, pvr, pr := parsed.Package, "", "", "r0"
-	if parsed.Version != nil {
-		pv = parsed.Version.Raw
-		pvr = pv
-		if index := strings.LastIndex(pv, "-r"); index >= 0 {
-			if _, err := strconv.Atoi(pv[index+2:]); err == nil {
-				pr = pv[index+1:]
-				pv = pv[:index]
-			}
-		}
-		if pr != "r0" {
-			pvr = pv + "-" + pr
-		}
-	}
+	pv, pr := atom.SplitRevision(pvr)
 	p := pn
 	if pv != "" {
 		p += "-" + pv
 	}
-	pf := p
-	if pr != "r0" {
-		pf += "-" + pr
-	}
 	return map[string]string{
 		"CATEGORY": category, "PN": pn, "PV": pv, "PR": pr,
-		"P": p, "PVR": pvr, "PF": pf,
+		"P": p, "PVR": pvr, "PF": stem,
 	}
 }
 
@@ -2226,6 +2200,14 @@ func expandBuiltSlotOperators(metadata map[string]string, cfg *RebuildConfig) er
 		domain[flag] = true
 	}
 	if eapi == "7" || eapi == "8" || eapi == "9" {
+		if err := depstring.ValidateDeclarations(metadata["IUSE"], metadata["KEYWORDS"]); err != nil {
+			return err
+		}
+		if slot, ok := metadata["SLOT"]; ok {
+			if err := atom.ValidateSlot(slot); err != nil {
+				return err
+			}
+		}
 		if err := depstring.ValidateMetadata(domain, eapi, metadata["LICENSE"], metadata["RESTRICT"], metadata["PROPERTIES"], metadata["SRC_URI"]); err != nil {
 			return err
 		}

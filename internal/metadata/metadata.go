@@ -139,7 +139,7 @@ func ParseCacheEntry(cpv string, data []byte) (*PackageMetadata, error) {
 		return nil, fmt.Errorf("metadata: empty cpv")
 	}
 
-	cat, pkg, ver, err := parseCPV(cpv)
+	cat, pkg, ver, err := ParseCPV(cpv)
 	if err != nil {
 		return nil, err
 	}
@@ -186,6 +186,12 @@ func ParseCacheEntry(cpv string, data []byte) (*PackageMetadata, error) {
 		m.Unknown[key] = value
 	}
 
+	// Keep diagnostic reads of legacy and unknown EAPIs permissive.
+	if raw, present := m.Unknown["SLOT"]; present && (m.EAPI == "7" || m.EAPI == "8" || m.EAPI == "9") {
+		if err := atom.ValidateSlot(raw); err != nil {
+			return nil, fmt.Errorf("%s: %w", cpv, err)
+		}
+	}
 	return m, nil
 }
 
@@ -282,73 +288,10 @@ func parseSlot(raw string) (slot, subslot string) {
 	return slot, subslot
 }
 
-func parseCPV(cpv string) (cat, pkg, ver string, err error) {
-	slash := strings.IndexByte(cpv, '/')
-	if slash <= 0 {
-		return "", "", "", fmt.Errorf("metadata: invalid cpv %q: missing category/package separator", cpv)
-	}
-	cat = cpv[:slash]
-	rest := cpv[slash+1:]
-	if rest == "" {
-		return "", "", "", fmt.Errorf("metadata: invalid cpv %q: empty package name", cpv)
-	}
-	if rest[0] == '-' {
-		return "", "", "", fmt.Errorf("metadata: invalid cpv %q: dash after slash", cpv)
-	}
-
-	// A package-name component may itself begin with digits (font-100dpi), so
-	// the boundary is the first hyphen whose complete suffix is a valid Gentoo
-	// version, not merely the first hyphen followed by a digit.
-	dash := -1
-	for i := 1; i+1 < len(rest); i++ {
-		if rest[i] == '-' && rest[i+1] >= '0' && rest[i+1] <= '9' {
-			if suffix := rest[i+1:]; !plainVersion(suffix) {
-				if parsed, _ := atom.ParseVersion(suffix); parsed == nil {
-					continue
-				}
-			}
-			dash = i
-			break
-		}
-	}
-	if dash < 0 {
-		pkg = rest
-		ver = ""
-	} else if dash == 0 {
-		return "", "", "", fmt.Errorf("metadata: invalid cpv %q: dash after slash", cpv)
-	} else {
-		pkg = rest[:dash]
-		ver = rest[dash+1:]
-	}
-
-	if cat == "" || pkg == "" {
-		return "", "", "", fmt.Errorf("metadata: invalid cpv %q", cpv)
-	}
-
-	return cat, pkg, ver, nil
-}
-
-// The common numeric case only needs the boundary. Leave letter, suffix
-// and revision grammar to the atom parser.
-func plainVersion(raw string) bool {
-	digit := false
-	for i := 0; i < len(raw); i++ {
-		switch {
-		case raw[i] >= '0' && raw[i] <= '9':
-			digit = true
-		case raw[i] == '.' && digit:
-			digit = false
-		default:
-			return false
-		}
-	}
-	return digit
-}
-
 // ParseCPV splits a canonical category/package-version string without parsing
 // any metadata payload.
 func ParseCPV(cpv string) (category, pkg, version string, err error) {
-	return parseCPV(cpv)
+	return atom.SplitCPV(cpv)
 }
 
 func splitLines(data []byte) []string {

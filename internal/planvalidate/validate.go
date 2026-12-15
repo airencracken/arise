@@ -739,44 +739,7 @@ func matches(candidate *atom.Atom, pkg Package, constraint *atom.Atom) bool {
 	if constraint.Subslot != "" && atom.EffectiveSubslot(pkg.Slot, pkg.Subslot) != constraint.Subslot {
 		return false
 	}
-	if constraint.Version == nil {
-		return true
-	}
-	if candidate.Version == nil {
-		return false
-	}
-	compared := candidate.Version.Compare(constraint.Version)
-	switch constraint.Op {
-	case atom.OpEq:
-		return compared == 0
-	case atom.OpLess:
-		return compared < 0
-	case atom.OpLessEq:
-		return compared <= 0
-	case atom.OpGt:
-		return compared > 0
-	case atom.OpGtEq:
-		return compared >= 0
-	case atom.OpTilde:
-		return versionWithoutRevision(candidate.Version.Raw) == versionWithoutRevision(constraint.Version.Raw)
-	case atom.OpEqGlob:
-		return atom.GlobMatch(candidate.Version, constraint.Version)
-	default:
-		return false
-	}
-}
-
-func versionWithoutRevision(raw string) string {
-	index := strings.LastIndex(raw, "-r")
-	if index < 0 {
-		return raw
-	}
-	for _, character := range raw[index+2:] {
-		if character < '0' || character > '9' {
-			return raw
-		}
-	}
-	return raw[:index]
+	return constraint.MatchesVersion(candidate.Version)
 }
 
 func parseCPV(cpv string) (*atom.Atom, error) {

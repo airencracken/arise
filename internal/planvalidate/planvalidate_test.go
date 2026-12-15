@@ -1032,3 +1032,20 @@ func TestPMSDependencyFlagDomain(t *testing.T) {
 		})
 	}
 }
+
+func TestPMSRevisionConstraint(t *testing.T) {
+	for _, tc := range []struct {
+		dependency string
+		valid      bool
+	}{
+		{"=cat/lib-1.01_rc*", true}, {"=cat/lib-1.01_rc1*", false},
+		{"~cat/lib-1.01_rc", true}, {"~cat/lib-1.010_rc0-r2", true},
+		{"~cat/lib-1.1_rc", false}, {"=cat/lib-1.01_rc", false}, {">cat/lib-1.01_rc-r5", true},
+	} {
+		f := Fixture{Schema: SchemaVersion, Request: Request{Operation: "install", Targets: []string{"cat/client"}},
+			Installed: []Package{pkg("cat/client-1", map[string]string{"RDEPEND": tc.dependency}), pkg("cat/lib-01.010_rc0-r"+strings.Repeat("9", 60), nil)}}
+		if result := ValidateFinalState(f, Plan{Schema: SchemaVersion}); result.Valid != tc.valid {
+			t.Errorf("%s: valid %v, violations %v", tc.dependency, result.Valid, result.Violations)
+		}
+	}
+}

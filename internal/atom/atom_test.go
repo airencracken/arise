@@ -163,9 +163,9 @@ func TestParse_VersionSuffixes(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.input, func(t *testing.T) {
-			v, err := parseVersionString(tt.input)
+			v, err := ParseVersion(tt.input)
 			if err != nil {
-				t.Fatalf("parseVersionString(%q) error: %v", tt.input, err)
+				t.Fatalf("ParseVersion(%q) error: %v", tt.input, err)
 			}
 			if !reflect.DeepEqual(v.Numbers, tt.numbers) {
 				t.Errorf("numbers: got %v, want %v", v.Numbers, tt.numbers)
@@ -181,11 +181,11 @@ func TestParse_VersionSuffixes(t *testing.T) {
 }
 
 func TestComparePreservesTrailingNumericComponents(t *testing.T) {
-	short, err := parseVersionString("1.0")
+	short, err := ParseVersion("1.0")
 	if err != nil {
 		t.Fatal(err)
 	}
-	long, err := parseVersionString("1.0.0")
+	long, err := ParseVersion("1.0.0")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -287,13 +287,13 @@ func TestParse_VersionComparison(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.a+"_vs_"+tt.b, func(t *testing.T) {
-			va, err := parseVersionString(tt.a)
+			va, err := ParseVersion(tt.a)
 			if err != nil {
-				t.Fatalf("parseVersionString(%q): %v", tt.a, err)
+				t.Fatalf("ParseVersion(%q): %v", tt.a, err)
 			}
-			vb, err := parseVersionString(tt.b)
+			vb, err := ParseVersion(tt.b)
 			if err != nil {
-				t.Fatalf("parseVersionString(%q): %v", tt.b, err)
+				t.Fatalf("ParseVersion(%q): %v", tt.b, err)
 			}
 			got := va.Compare(vb)
 			if got != tt.cmp {
@@ -377,7 +377,6 @@ func TestParse_Errors(t *testing.T) {
 		"gcc",
 		"/gcc",
 		"sys-devel/",
-		"sys-devel/gcc-",
 		"sys-devel/gcc-!invalid",
 		"!sys-devel/gcc",
 		"!!sys-devel/gcc",
@@ -969,6 +968,88 @@ func TestPMSUseDependencyRequirements(t *testing.T) {
 		}
 		if got := UseDependenciesMatch(a.UseFlags, map[string]bool{"x": tc.target}, map[string]bool{"x": tc.declared}, map[string]bool{"x": tc.parent}); got != tc.want {
 			t.Errorf("%+v got %v", tc, got)
+		}
+	}
+}
+
+// PMS 3.1–2 and 8.3. A final hyphen is legal in PN. Only a complete
+// version after a hyphen is forbidden at the end of a package name.
+func TestPMSNameBoundaries(t *testing.T) {
+	for _, raw := range []string{"cat/pkg-:0", "=cat/pkg--1-r0", "_a+./_b:_.+/x=::_local",
+		"cat/" + strings.Repeat("x-1-", 4096) + "end", "=cat/100dpi-1-r0001",
+	} {
+		if a, err := ParsePackageAtom(raw); err != nil || a.String() != raw {
+			t.Errorf("round trip of %.80s: %.120v", raw, err)
+		}
+	}
+	for _, raw := range []string{
+		">=cat/pkg:0", "=cat/pkg[doc]", "~cat/pkg::repo", "cat/pkg::one::two",
+		"cat/pkg::repo-1", "cat/pkg::repo-1_alpha-r4", "cat/pkg:0=/1", "cat/pkg:0=/1=",
+		"=cat/pkg-1-2", "=cat/pkg-1_rc-r2-2", "cat/pkg-1", ".cat/pkg", "cat/+pkg",
+	} {
+		if a, err := ParsePackageAtom(raw); err == nil {
+			t.Errorf("accepted %q as %s", raw, a)
+		}
+	}
+}
+
+func TestPMSUnboundedVersions(t *testing.T) {
+	huge := strings.Repeat("9", 5000)
+	for _, prefix := range []string{"", "1.", "1_alpha", "1-r", "1" + strings.Repeat(".0", 4096) + ".", "1" + strings.Repeat("_rc", 4096)} {
+		left, err := ParseVersion(prefix + huge)
+		if err != nil {
+			t.Fatal(err)
+		}
+		right, err := ParseVersion(prefix + "1" + strings.Repeat("0", len(huge)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if left.Compare(right) != -1 || right.Compare(left) != 1 || TildeMatch(left, right) != (prefix == "1-r") {
+			t.Errorf("unexpected comparison after %.12q", prefix)
+		}
+	}
+}
+
+func BenchmarkPMSVersion(b *testing.B) {
+	b.Run("compare", func(b *testing.B) {
+		v, _ := ParseVersion("1.010_rc3-r02")
+		w, _ := ParseVersion("1.01_rc3-r12")
+		for b.Loop() {
+			v.Compare(w)
+		}
+	})
+	b.Run("parse", func(b *testing.B) {
+		for b.Loop() {
+			Parse(">=media-fonts/font-adobe-100dpi-1.0.4-r1:0")
+		}
+	})
+}
+
+// PMS 8.3.1 and appendix C require comparison of complete components.
+// The keyword of a suffix and its optional number are separate components.
+func TestPMSVersionWildcards(t *testing.T) {
+	for _, tc := range []struct {
+		prefix, candidate string
+		want              bool
+	}{
+		{"5.2", "5.22.0", false}, {"5.2", "5.2.0", true}, {"5.2", "5", false},
+		{"01.010", "1.01.2", true}, {"1.01", "1.010_rc", true}, {"1.10", "1.1", false},
+		{"1.2", "1.02", false}, {"1a", "1.0a", false}, {"1a", "1a_beta", true},
+		{"1_p", "1_pre1", false}, {"1_p", "1_p12", true}, {"1_p01", "1_p1_rc", true},
+		{"1_p01", "1_p10", false}, {"1_rc", "1_rc1_p", true}, {"1_rc", "1a_rc", false},
+		{"1_rc_p", "1_rc0_p22-r3", true}, {"1_rc_p", "1_rc1_p22", false},
+		{"1-r01", "1-r1", true}, {"1-r1", "1-r10", false}, {"1-r0", "1", true}, {"1-r0", "1_p", false},
+	} {
+		prefix, err := ParsePackageAtom("=cat/pkg-" + tc.prefix + "*:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		candidate, err := ParseVersion(tc.candidate)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := prefix.MatchesVersion(candidate); got != tc.want {
+			t.Errorf("%s* matching %s: %v", tc.prefix, tc.candidate, got)
 		}
 	}
 }

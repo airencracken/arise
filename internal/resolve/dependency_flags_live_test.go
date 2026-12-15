@@ -29,6 +29,9 @@ func TestLiveDependencyFlags(t *testing.T) {
 	count := map[string]int{}
 	visitLiveCache(t, func(cpv, _ string, m *metadata.PackageMetadata) {
 		count[m.EAPI]++
+		if err := depstring.ValidateDeclarations(m.IUSE, m.KEYWORDS); err != nil {
+			t.Fatalf("%s: %v", cpv, err)
+		}
 		domain := map[string]bool{}
 		for _, u := range implicit {
 			domain[u] = true

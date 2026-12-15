@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"unicode/utf8"
+
+	"github.com/airencracken/arise/internal/atom"
 )
 
 // PMS 14.3 checksums detect stale metadata. They do not authenticate it.
@@ -116,7 +118,7 @@ func (e *EclassDigests) ReadMD5Cache(path string, source []byte, record *Package
 		return false
 	}
 	fields, err := ParseMD5Dict(string(raw))
-	if err != nil || fields["EAPI"] != record.EAPI || strings.TrimSpace(fields["SLOT"]) == "" || fields["_md5_"] != SourceDigest(source) || e.Verify(fields) != nil {
+	if err != nil || fields["EAPI"] != record.EAPI || atom.ValidateSlot(fields["SLOT"]) != nil || fields["_md5_"] != SourceDigest(source) || e.Verify(fields) != nil {
 		return false
 	}
 	record.Unknown = fields

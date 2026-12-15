@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	"unicode"
 )
 
 type parser struct {
@@ -41,79 +40,45 @@ func (p *parser) parse() (*Atom, error) {
 		return nil, fmt.Errorf("blocker prefix belongs to a dependency expression, not an atom")
 	}
 
-	cp, err := p.parseCP()
+	end := strings.IndexAny(p.input[p.pos:], ":[")
+	if end == -1 {
+		end = len(p.input) - p.pos
+	}
+	raw, glob := strings.CutSuffix(p.input[p.pos:p.pos+end], "*")
+	p.pos += end
+	var version Version
+	cat, pn, pvr, err := splitCPV(raw, &version)
 	if err != nil {
 		return nil, err
 	}
-	a.Category = cp.cat
-	a.Package = cp.pkg
-
-	if p.peek() == 0 {
-		if a.Op != OpNone {
-			return nil, fmt.Errorf("operator %q requires a version", a.Op)
+	a.Category, a.Package = cat, pn
+	if glob {
+		if a.Op != OpEq || pvr == "" {
+			return nil, fmt.Errorf("version wildcard requires the = operator and a version")
 		}
-		if strings.HasSuffix(a.Package, "-") {
-			return nil, fmt.Errorf("package name must not end with '-' without a version")
-		}
-		return a, nil
+		a.Op = OpEqGlob
+		version.Raw = p.input[p.pos-len(pvr)-1 : p.pos]
+	}
+	if pvr != "" {
+		a.Version = &version
+	} else if a.Op != OpNone {
+		return nil, fmt.Errorf("operator %q requires a version", a.Op)
 	}
 
-	// 4. optional version (prefixed by '-')
-	if p.peek() == '-' {
+	if p.peek() == ':' && !strings.HasPrefix(p.input[p.pos:], "::") {
 		p.advance()
-		ver, err := p.parseVersion()
-		if err != nil {
-			return nil, fmt.Errorf("version: %w", err)
-		}
-		a.Version = ver
-		if a.Op == OpEq && strings.HasSuffix(ver.Raw, "*") {
-			a.Op = OpEqGlob
-		} else if strings.HasSuffix(ver.Raw, "*") {
-			return nil, fmt.Errorf("version wildcard requires the = operator")
+		if err := p.parseSlot(a); err != nil {
+			return nil, fmt.Errorf("slot: %w", err)
 		}
 	}
-
-	if p.peek() == 0 {
-		return a, nil
-	}
-
-	// 5. optional slot or repo
-	if p.peek() == ':' {
-		if p.pos+1 < len(p.input) && p.input[p.pos+1] == ':' {
-			// ::repo
-			p.pos += 2
-			a.Repo = p.parseRepo()
-			if a.Repo == "" {
-				return nil, fmt.Errorf("empty repository")
-			}
-		} else {
-			p.advance()
-			if err := p.parseSlot(a); err != nil {
-				return nil, fmt.Errorf("slot: %w", err)
-			}
+	if strings.HasPrefix(p.input[p.pos:], "::") {
+		p.pos += 2
+		a.Repo = p.parseRepo()
+		if a.Repo == "" {
+			return nil, fmt.Errorf("invalid or empty repository")
 		}
 	}
 
-	if p.peek() == 0 {
-		return a, nil
-	}
-
-	// 6. optional repo (::repo) — reached if slot consumed the first :
-	if p.peek() == ':' {
-		if p.pos+1 < len(p.input) && p.input[p.pos+1] == ':' {
-			p.pos += 2
-			a.Repo = p.parseRepo()
-			if a.Repo == "" {
-				return nil, fmt.Errorf("empty repository")
-			}
-		}
-	}
-
-	if p.peek() == 0 {
-		return a, nil
-	}
-
-	// 7. optional USE flags [flag,flag]
 	if p.peek() == '[' {
 		p.advance()
 		flags, err := p.parseUseFlags()
@@ -129,213 +94,135 @@ func (p *parser) parse() (*Atom, error) {
 	return a, nil
 }
 
-type cp struct {
-	cat string
-	pkg string
+// SplitCPV validates a bare category/package or category/package-version.
+// Repository metadata must never interpret dependency operators as names.
+func SplitCPV(raw string) (category, pn, pvr string, err error) {
+	return splitCPV(raw, nil)
 }
 
-func (p *parser) parseCP() (*cp, error) {
-	start := p.pos
-
-	catStart := p.pos
-	for p.pos < len(p.input) {
-		b := p.input[p.pos]
-		if b == '/' {
-			break
-		}
-		if !isCategoryChar(b) {
-			return nil, fmt.Errorf("invalid character %q in category at position %d", b, p.pos+1)
-		}
-		p.pos++
+func splitCPV(raw string, v *Version) (category, pn, pvr string, err error) {
+	cat, pf, ok := strings.Cut(raw, "/")
+	if !ok || cat == "" || !isAtomChar(cat[0]) {
+		return "", "", "", fmt.Errorf("expected category/package form with a valid category")
 	}
-	if p.pos == start || p.pos >= len(p.input) || p.input[p.pos] != '/' {
-		return nil, fmt.Errorf("expected category/package form")
-	}
-	cat := p.input[catStart:p.pos]
-	if cat == "" {
-		return nil, fmt.Errorf("empty category")
-	}
-	if !isAtomChar(cat[0]) {
-		return nil, fmt.Errorf("category must begin with an ASCII letter, digit, or underscore")
-	}
-
-	p.pos++ // skip '/'
-
-	pkgStart := p.pos
-	for p.pos < len(p.input) {
-		b := p.input[p.pos]
-		if b == ':' || b == '[' || b == 0 {
-			break
-		}
-		if b == '-' && p.pos+1 < len(p.input) && p.input[p.pos+1] >= '0' && p.input[p.pos+1] <= '9' {
-			end := p.pos + 1
-			for end < len(p.input) && p.input[end] != ':' && p.input[end] != '[' {
-				end++
-			}
-			if _, err := parseVersionString(p.input[p.pos+1 : end]); err == nil {
-				break
-			}
-		}
-		if !isAtomChar(b) && b != '-' && b != '+' {
-			return nil, fmt.Errorf("invalid character %q in package name at position %d", b, p.pos+1)
-		}
-		p.pos++
-	}
-	pkg := p.input[pkgStart:p.pos]
-	if pkg == "" {
-		return nil, fmt.Errorf("empty package name")
-	}
-	if !isAtomChar(pkg[0]) {
-		return nil, fmt.Errorf("package name must begin with an ASCII letter, digit, or underscore")
-	}
-	// A package component may contain (and, in a CPV, even end with) hyphens,
-	// but no hyphen-delimited suffix may itself be a valid version. Otherwise
-	// the package/version boundary is ambiguous (for example bar-123-1).
-	for i := 0; i < len(pkg); i++ {
-		if pkg[i] != '-' || i+1 == len(pkg) {
-			continue
-		}
-		if _, err := parseVersionString(pkg[i+1:]); err == nil {
-			return nil, fmt.Errorf("package name has version-like suffix %q", pkg[i+1:])
+	for i := 1; i < len(cat); i++ {
+		if !isCategoryChar(cat[i]) {
+			return "", "", "", fmt.Errorf("invalid character %q in category at position %d", cat[i], i+1)
 		}
 	}
-
-	return &cp{cat: cat, pkg: pkg}, nil
+	pn, pvr, err = splitPF(pf, v)
+	if err != nil {
+		return "", "", "", err
+	}
+	return cat, pn, pvr, nil
 }
 
-func (p *parser) parseVersion() (*Version, error) {
-	start := p.pos
-	for p.pos < len(p.input) {
-		b := p.input[p.pos]
-		if b == ':' || b == '[' || b == 0 {
-			break
-		}
-		p.pos++
-	}
-	raw := p.input[start:p.pos]
-	if raw == "" {
-		return nil, fmt.Errorf("empty version after '-'")
-	}
-
-	return parseVersionString(raw)
+// SplitPF separates a package name and optional version in an ebuild stem.
+func SplitPF(pf string) (pn, pvr string, err error) {
+	return splitPF(pf, nil)
 }
 
-func parseVersionString(raw string) (*Version, error) {
-	v := &Version{Raw: raw, Revision: -1}
-
-	remain := raw
-
-	for len(remain) > 0 && unicode.IsDigit(rune(remain[0])) {
-		end := 0
-		for end < len(remain) && unicode.IsDigit(rune(remain[end])) {
-			end++
+func splitPF(pf string, v *Version) (pn, pvr string, err error) {
+	pn = pf
+	if dash := versionBoundary(pf, v); dash >= 0 {
+		pn, pvr = pf[:dash], pf[dash+1:]
+		if versionBoundary(pn, nil) >= 0 {
+			return "", "", fmt.Errorf("package name %q has a version-like suffix", pn)
 		}
-		n, err := strconv.Atoi(remain[:end])
-		if err != nil {
-			if !isDigitString(remain[:end]) {
-				return nil, fmt.Errorf("invalid number %q: %w", remain[:end], err)
-			}
-			n = int(^uint(0) >> 1)
+	}
+	if pn == "" || !isAtomChar(pn[0]) {
+		return "", "", fmt.Errorf("package name must begin with an ASCII letter, digit, or underscore")
+	}
+	for i := 1; i < len(pn); i++ {
+		if b := pn[i]; !isAtomChar(b) && b != '-' && b != '+' {
+			return "", "", fmt.Errorf("invalid character %q in package name at position %d", b, i+1)
 		}
-		v.Numbers = append(v.Numbers, n)
-		remain = remain[end:]
+	}
+	return pn, pvr, nil
+}
 
-		if len(remain) > 0 && remain[0] == '.' {
-			if len(remain) < 2 || remain[1] < '0' || remain[1] > '9' {
-				return nil, fmt.Errorf("missing numeric component in version %q", raw)
-			}
-			remain = remain[1:]
-		} else {
+// Only the optional revision can contain a hyphen (PMS 3.2). Looking
+// backwards avoids reparsing every suffix of names such as font-100dpi.
+func versionBoundary(pf string, v *Version) int {
+	dash := strings.LastIndexByte(pf, '-')
+	if dash >= 0 && strings.HasPrefix(pf[dash:], "-r") {
+		dash = strings.LastIndexByte(pf[:dash], '-')
+	}
+	if dash < 0 || !scanVersion(pf[dash+1:], v) {
+		return -1
+	}
+	return dash
+}
+
+func takeDigits(s string) (digits, rest string) {
+	i := 0
+	for i < len(s) && isASCIIDigit(s[i]) {
+		i++
+	}
+	return s[:i], s[i:]
+}
+
+// A nil destination validates the syntax without allocating components.
+// Numbers and Revision are bounded convenience values. Compare and the
+// ebuild environment always use the original, unbounded decimal strings.
+func scanVersion(raw string, v *Version) bool {
+	rest := raw
+	for {
+		digits, tail := takeDigits(rest)
+		if digits == "" {
+			return false
+		}
+		if v != nil {
+			n, _ := strconv.ParseUint(digits, 10, strconv.IntSize-1)
+			v.Numbers = append(v.Numbers, int(n))
+		}
+		rest = tail
+		if len(rest) == 0 || rest[0] != '.' {
 			break
 		}
+		rest = rest[1:]
 	}
-
-	if len(v.Numbers) == 0 {
-		return nil, fmt.Errorf("no numeric components in version %q", raw)
+	if len(rest) > 0 && rest[0] >= 'a' && rest[0] <= 'z' {
+		if v != nil {
+			v.Letter = rest[:1]
+		}
+		rest = rest[1:]
 	}
-
-	if len(remain) > 0 && remain[0] >= 'a' && remain[0] <= 'z' {
-		v.Letter = remain[:1]
-		remain = remain[1:]
+	for strings.HasPrefix(rest, "_") {
+		i := 1
+		for i < len(rest) && rest[i] >= 'a' && rest[i] <= 'z' {
+			i++
+		}
+		kind := rest[:i]
+		switch kind {
+		case "_alpha", "_beta", "_pre", "_rc", "_p":
+		default:
+			return false
+		}
+		number, tail := takeDigits(rest[i:])
+		if v != nil {
+			v.Suffixes = append(v.Suffixes, kind)
+			if number != "" {
+				v.Suffixes = append(v.Suffixes, number)
+			}
+		}
+		rest = tail
 	}
-
-	for len(remain) > 0 {
-		if remain[0] == '_' {
-			end := 1
-			for end < len(remain) && (unicode.IsLetter(rune(remain[end])) || unicode.IsDigit(rune(remain[end]))) {
-				end++
-			}
-			token := remain[:end]
-
-			// check for known suffix types: _alpha, _beta, _pre, _rc, _p
-			suffixType := ""
-			numStart := -1
-			if strings.HasPrefix(token, "_alpha") {
-				suffixType = "_alpha"
-			} else if strings.HasPrefix(token, "_beta") {
-				suffixType = "_beta"
-			} else if strings.HasPrefix(token, "_pre") {
-				suffixType = "_pre"
-			} else if strings.HasPrefix(token, "_rc") {
-				suffixType = "_rc"
-			} else if strings.HasPrefix(token, "_p") {
-				suffixType = "_p"
-			}
-
-			if suffixType != "" {
-				numStart = len(suffixType)
-			}
-
-			if suffixType != "" && numStart > 0 && numStart < len(token) {
-				// has a numeric suffix
-				numStr := token[numStart:]
-				if isDigitString(numStr) {
-					v.Suffixes = append(v.Suffixes, suffixType)
-					v.Suffixes = append(v.Suffixes, numStr)
-					remain = remain[end:]
-					continue
-				}
-			}
-
-			// no numeric part, just the suffix keyword
-			if suffixType != "" {
-				v.Suffixes = append(v.Suffixes, suffixType)
-				remain = remain[len(suffixType):]
-				continue
-			}
-
-			return nil, fmt.Errorf("unknown version suffix %q in version %q", token, raw)
-		} else if remain[0] == '-' {
-			if len(remain) > 2 && remain[1] == 'r' {
-				rest := remain[2:]
-				revEnd := 0
-				for revEnd < len(rest) && unicode.IsDigit(rune(rest[revEnd])) {
-					revEnd++
-				}
-				if revEnd > 0 {
-					rev, err := strconv.Atoi(rest[:revEnd])
-					if err != nil {
-						if !isDigitString(rest[:revEnd]) {
-							return nil, fmt.Errorf("invalid revision: %w", err)
-						}
-						rev = int(^uint(0) >> 1)
-						v.revisionRaw = rest[:revEnd]
-					}
-					v.Revision = rev
-					remain = remain[2+revEnd:]
-					break
-				}
-			}
-			return nil, fmt.Errorf("unexpected '%c' in version %q", remain[0], raw)
-		} else {
-			break
+	rev := -1
+	if rest != "" {
+		digits, ok := strings.CutPrefix(rest, "-r")
+		if !ok || !isDigitString(digits) {
+			return false
+		}
+		if v != nil {
+			n, _ := strconv.ParseUint(digits, 10, strconv.IntSize-1)
+			rev = int(n)
 		}
 	}
-	if remain != "" && remain != "*" {
-		return nil, fmt.Errorf("unexpected %q in version %q", remain, raw)
+	if v != nil {
+		v.Raw, v.Revision = raw, rev
 	}
-
-	return v, nil
+	return true
 }
 
 func (p *parser) parseSlot(a *Atom) error {
@@ -393,7 +280,7 @@ func (p *parser) parseSlot(a *Atom) error {
 	}
 
 	// Parse subslot
-	if p.peek() == '/' {
+	if p.peek() == '/' && a.SlotOp == SlotOpNone {
 		p.advance() // skip '/'
 		start = p.pos
 		for p.pos < len(p.input) {
@@ -439,7 +326,7 @@ func (p *parser) parseRepo() string {
 		p.pos++
 	}
 	repository := p.input[start:p.pos]
-	if repository != "" && !isAtomChar(repository[0]) {
+	if !ValidRepositoryName(repository) {
 		return ""
 	}
 	return repository
@@ -575,6 +462,32 @@ func isSlotChar(b byte) bool {
 
 func isRepositoryChar(b byte) bool {
 	return isAtomChar(b) || b == '-'
+}
+
+// ValidRepositoryName implements PMS 3.1.5, including its package-name rule.
+func ValidRepositoryName(name string) bool {
+	if name == "" || !isAtomChar(name[0]) || versionBoundary(name, nil) >= 0 {
+		return false
+	}
+	for i := 1; i < len(name); i++ {
+		if !isRepositoryChar(name[i]) {
+			return false
+		}
+	}
+	return true
+}
+
+// ValidateSlot checks an ebuild SLOT declaration. Operator syntax is
+// allowed only in a dependency, never in the declaration itself.
+func ValidateSlot(raw string) error {
+	slot, subslot, explicit := strings.Cut(raw, "/")
+	if err := validateSlotPart("SLOT", slot); err != nil {
+		return err
+	}
+	if explicit {
+		return validateSlotPart("subslot", subslot)
+	}
+	return nil
 }
 
 func validateSlotPart(label, value string) error {

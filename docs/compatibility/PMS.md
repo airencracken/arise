@@ -30,6 +30,8 @@ rollback and switching back to Portage need separate testing.
 | PMS section | EAPI 7 | EAPI 8 | EAPI 9 |
 | --- | --- | --- | --- |
 | 2 and 7.3.1, EAPI | Header recognition and sourced value | Same | Same |
+| 3.1 and 7, names | Package and repository names, SLOT, IUSE, KEYWORDS and LICENSE tokens | Same | Same |
+| 3.2–4, versions | Long components, chained suffixes and duplicate versions within a repository | Same | Same |
 | 4.4, repository profiles | Reject unsupported profile EAPIs, inherit named mirrors | Same | Same |
 | 5.2, parent order and USE | Repeated parents, stable masks and forces | Same | Also stable defaults and top-level EAPI fallback |
 | 5.2.5, profile directories | Ordered fragments and exclusions | Same | Also stable defaults |
@@ -41,11 +43,12 @@ rollback and switching back to Portage need separate testing.
 | 7.3.2, transfers | HTTP and anonymous passive FTP via loopback, HTTPS via test transport | Same | Same |
 | 9.1.16 and 11, manual downloads | Default and custom `pkg_nofetch`, ordered `A` | Same | Same |
 | 8.2, groups | Spacing, conditional LICENSE, RESTRICT, PROPERTIES and REQUIRED_USE | Same | Same |
-| 8.3.1–2, operators and blockers | Version ranges, weak self-blocks and blocked alternatives | Same | Same |
+| 8.3.1–2, operators and blockers | Version ranges, wildcards, weak self-blocks and blocked alternatives | Same | Same |
 | 8.1 and 8.3.2, strong blockers | Build and merge timing, replacement prerequisites | Also IDEPEND | Same as 8 |
 | 8.3.3, slot operators | Source restrictions and active bindings | Also IDEPEND | Also IDEPEND |
 | 8.2.2 and 8.3.4, USE dependencies | Flag declarations in source dependencies, conditional and equality matching | Same | Same |
 | 8 and 11, Prefix dependency roots | SYSROOT plus EPREFIX | Three SYSROOT cases | Three SYSROOT cases |
+| 11, package identity | Prefix builds with explicit, zero-padded and 36-digit revisions | Same | Same |
 | 11.1.2, replacements | First install, removal, old USE and revision, hook order | Same | Same |
 | 11.1.3–4 and 12, installation paths | Staging and hooks | Also relative dosym | Also relative dosym |
 | 9 and 11, default phases and lifecycle | Fixture | Fixture | Fixture |
@@ -98,7 +101,7 @@ on a bootstrapped Gentoo Prefix is still open.
 
 | Chapters | Start with | Remaining checks |
 | --- | --- | --- |
-| 2–3 | [EAPI checks](../../internal/phaseproto/protocol_test.go) and [names and versions](../../internal/atom/) | Unsupported dependencies, invalid names, ordering boundaries and version equality |
+| 2–3 | [EAPI checks](../../internal/phaseproto/protocol_test.go) and [names and versions](../../internal/atom/) | Unsupported EAPIs, name checks on alternate input paths and wildcard edge cases |
 | 4–5 | [Repository configuration](../../internal/portage/) and [profiles](../../internal/profile/) | Repository precedence, profile migrations and package visibility |
 | 6–7 and 14 | [Ebuilds](../../internal/ebuild/) and [cache reader](../../internal/metadata/) | Variable defaults, live repository changes during indexing and wider uncached evaluation |
 | 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | Profile combinations, simultaneous removals and replacements, cross-root execution and binary upgrades |
@@ -126,6 +129,34 @@ flags, expected PMS behavior and actual result. Include the relevant PMS
 section. If Portage differs from the specification, record both outcomes.
 Keep each requirement open until positive and negative cases pass on each
 applicable EAPI.
+
+## Check names and versions
+
+Run `make test-live-versions PORTAGE_REPO=/var/db/repos/gentoo` with
+Python 3.14 and Portage. The [comparison](../../internal/resolve/version_live_test.go)
+checks how each cached package name splits into category, name, version and
+revision. It compares every pair of versions of the same package. Portage
+3.0.82.2 agreed on 33,471 identities, 34,805 repository pairs and 31,626
+synthetic pairs on the snapshot below.
+
+* **3.1–2**. [Atom tests](../../internal/atom/atom_test.go) cover long names,
+  5,000-digit components and 4,096 repeated components. [Recipe tests](../../internal/resolve/dependency_flags_test.go)
+  include invalid names in disabled groups. Checking license names does
+  not establish that each license file exists.
+* **3.3–4**. If `arise index` reports equivalent versions such as `1.0`
+  and `1.000-r0`, correct the duplicate in the named repository and rerun
+  the command. The [index test](../../internal/ingest/ingest_test.go)
+  preserves the previous records and allows equal versions in different repositories.
+* **8.3.1 and appendix C**. Arise matches both `~cat/pkg-1.01` and
+  `=cat/pkg-1.01*` against `cat/pkg-1.010-r1`. The numeric components
+  compare equal. The tilde ignores revisions and the wildcard allows
+  additional components. Portage 3.0.82.2 rejects both matches.
+  [Resolution](../../internal/resolve/dependency_flags_test.go) and the
+  [final plan check](../../internal/planvalidate/planvalidate_test.go)
+  use the same comparison.
+* **11**. [Prefix tests](../../internal/rebuild/prefix_test.go) check that
+  `probe-1_rc-r01` supplies `PV=1_rc`, `PR=r01` and `PF=probe-1_rc-r01`
+  to the build.
 
 ## Check dependency choices
 

@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/airencracken/arise/internal/atom"
 )
 
 type Ebuild struct {
@@ -573,50 +575,37 @@ func firstWord(s string) string {
 	return s
 }
 
+// Match the entire shell identifier so that $P cannot consume the start of
+// $PN or an unrelated variable such as $PATCHES. Leave shell expressions
+// and unknown variables for the evaluation worker.
+var identityReference = regexp.MustCompile(`\$(?:\{P[A-Za-z0-9_]*\}|P[A-Za-z0-9_]*)`)
+
 func (e *Ebuild) Vars() map[string]string {
-	base := filepath.Base(e.FilePath)
-	name := strings.TrimSuffix(base, ".ebuild")
-	pn, pv, pvr := parseFileName(name)
+	pf := strings.TrimSuffix(filepath.Base(e.FilePath), ".ebuild")
+	pn, pvr, err := atom.SplitPF(pf)
+	if err != nil {
+		pn = pf
+	}
+	pv, pr := atom.SplitRevision(pvr)
 	p := pn
 	if pv != "" {
-		p = pn + "-" + pv
+		p += "-" + pv
 	}
-
+	identity := map[string]string{"P": p, "PN": pn, "PV": pv, "PR": pr, "PVR": pvr, "PF": pf}
+	expand := func(raw string) string {
+		if val, ok := identity[strings.Trim(raw, "${}")]; ok {
+			return val
+		}
+		return raw
+	}
 	out := make(map[string]string, len(e.Variables))
-	for k, v := range e.Variables {
-		val := v
-		val = strings.ReplaceAll(val, "${P}", p)
-		val = strings.ReplaceAll(val, "${PN}", pn)
-		val = strings.ReplaceAll(val, "${PV}", pv)
-		val = strings.ReplaceAll(val, "${PVR}", pvr)
-		val = strings.ReplaceAll(val, "$P", p)
-		val = strings.ReplaceAll(val, "$PN", pn)
-		val = strings.ReplaceAll(val, "$PV", pv)
-		val = strings.ReplaceAll(val, "$PVR", pvr)
+	for k, val := range e.Variables {
+		if strings.Contains(val, "$") {
+			val = identityReference.ReplaceAllStringFunc(val, expand)
+		}
 		out[k] = val
 	}
 	return out
-}
-
-func parseFileName(name string) (pn, pv, pvr string) {
-	for i := len(name) - 1; i > 0; i-- {
-		if name[i] == '-' && i+1 < len(name) && isDigit(name[i+1]) {
-			pn = name[:i]
-			pvr = name[i+1:]
-			pv = pvr
-			if idx := strings.LastIndex(pvr, "-r"); idx >= 0 {
-				if rest := pvr[idx+2:]; rest != "" && isDigit(rest[0]) {
-					pv = pvr[:idx]
-				}
-			}
-			return
-		}
-	}
-	return name, "", name
-}
-
-func isDigit(b byte) bool {
-	return b >= '0' && b <= '9'
 }
 
 func (e *Ebuild) SourceURIList() []string {

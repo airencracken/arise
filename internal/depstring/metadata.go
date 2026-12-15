@@ -2,8 +2,34 @@ package depstring
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 )
+
+var (
+	licenseName = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9+_.-]*$`)
+	keywordName = regexp.MustCompile(`^[~-]?[A-Za-z0-9_][A-Za-z0-9_-]*$`)
+)
+
+// ValidateDeclarations checks ebuild tokens before any default or
+// architecture prefixes are stripped (PMS 3.1 and 7.3).
+func ValidateDeclarations(iuse, keywords string) error {
+	for flag := range strings.FieldsSeq(iuse) {
+		name := flag
+		if flag[0] == '+' || flag[0] == '-' {
+			name = flag[1:]
+		}
+		if !ValidUseName(name) {
+			return fmt.Errorf("invalid IUSE declaration %.96q", flag)
+		}
+	}
+	for keyword := range strings.FieldsSeq(keywords) {
+		if keyword != "-*" && !keywordName.MatchString(keyword) {
+			return fmt.Errorf("invalid KEYWORDS entry %.96q", keyword)
+		}
+	}
+	return nil
+}
 
 // ValidateMetadata checks the remaining PMS 8.2 specification fields.
 // REQUIRED_USE and package atoms have their own grammars. License choices
@@ -72,6 +98,10 @@ func walkMetadata(field, raw, eapi string, domain, use map[string]bool, visit fu
 			}
 		case token == "->":
 			return fmt.Errorf("unexpected rename at token %d", i+1)
+		case field == "LICENSE":
+			if !licenseName.MatchString(token) {
+				return fmt.Errorf("invalid license name %.96q", token)
+			}
 		case sources:
 			if eapi != "" {
 				if _, _, err := SourceLocation(token, eapi); err != nil {

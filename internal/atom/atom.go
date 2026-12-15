@@ -3,7 +3,6 @@ package atom
 import (
 	"cmp"
 	"fmt"
-	"strconv"
 	"strings"
 )
 
@@ -29,12 +28,11 @@ const (
 )
 
 type Version struct {
-	Raw         string
-	Numbers     []int
-	Letter      string
-	Suffixes    []string
-	Revision    int // -1 means no revision suffix
-	revisionRaw string
+	Raw      string
+	Numbers  []int
+	Letter   string
+	Suffixes []string
+	Revision int // -1 means no revision suffix
 }
 
 type Atom struct {
@@ -176,84 +174,71 @@ func (v *Version) Compare(other *Version) int {
 		return 1
 	}
 
-	vRawNumbers := rawNumberComponents(v.Raw)
-	oRawNumbers := rawNumberComponents(other.Raw)
-	maxN := len(v.Numbers)
-	if len(other.Numbers) > maxN {
-		maxN = len(other.Numbers)
+	if order := v.compareBase(other, false); order != 0 {
+		return order
 	}
-	for i := 0; i < maxN; i++ {
-		vRaw, oRaw := "0", "0"
-		if i < len(vRawNumbers) {
-			vRaw = vRawNumbers[i]
-		}
-		if i < len(oRawNumbers) {
-			oRaw = oRawNumbers[i]
-		}
-		// After the first component, PMS treats a component with a leading
-		// zero as a decimal fraction. Preserve its textual precision: 1.01 is
-		// older than 1.1, and 1.001 is older than 1.01.
-		if i > 0 && i < len(vRawNumbers) && i < len(oRawNumbers) &&
-			(strings.HasPrefix(vRawNumbers[i], "0") || strings.HasPrefix(oRawNumbers[i], "0")) {
-			width := len(vRawNumbers[i])
-			if len(oRawNumbers[i]) > width {
-				width = len(oRawNumbers[i])
-			}
-			left := vRaw + strings.Repeat("0", width-len(vRaw))
-			right := oRaw + strings.Repeat("0", width-len(oRaw))
-			if left < right {
-				return -1
-			}
-			if left > right {
-				return 1
-			}
-			continue
-		}
-		if compared := compareDigitStrings(vRaw, oRaw); compared != 0 {
-			return compared
-		}
-	}
-	// PMS version components are significant even when an omitted component
-	// would have the numeric value zero. Portage therefore orders 1.0 before
-	// 1.0.0 instead of applying semver-style trailing-zero normalization.
-	if len(v.Numbers) < len(other.Numbers) {
-		return -1
-	}
-	if len(v.Numbers) > len(other.Numbers) {
-		return 1
-	}
+	_, a := SplitRevision(strings.TrimSuffix(v.Raw, "*"))
+	_, b := SplitRevision(strings.TrimSuffix(other.Raw, "*"))
+	return compareDigitStrings(strings.TrimPrefix(a, "r"), strings.TrimPrefix(b, "r"))
+}
 
-	if v.Letter < other.Letter {
-		return -1
+// SplitRevision returns PV and PR for a parsed PVR, preserving the
+// spelling of explicit revisions in the ebuild environment (PMS 11).
+func SplitRevision(pvr string) (pv, pr string) {
+	if base, rev, ok := strings.Cut(pvr, "-"); ok {
+		return base, rev
 	}
-	if v.Letter > other.Letter {
-		return 1
+	return pvr, "r0"
+}
+
+// In prefix mode stop as soon as all components specified by other
+// have matched. A following letter or suffix still anchors the preceding
+// components, so 1a* cannot match 1.0a.
+func (v *Version) compareBase(other *Version, prefix bool) int {
+	a, b := v.Raw, other.Raw
+	for i := 0; i < min(len(v.Numbers), len(other.Numbers)); i++ {
+		left, tailA := takeDigits(a)
+		right, tailB := takeDigits(b)
+		// PMS 3.3, algorithm 3.3 uses a fractional comparison if
+		// either non-initial component has a leading zero.
+		if i > 0 && (strings.HasPrefix(left, "0") || strings.HasPrefix(right, "0")) {
+			if c := strings.Compare(strings.TrimRight(left, "0"), strings.TrimRight(right, "0")); c != 0 {
+				return c
+			}
+		} else if c := compareDigitStrings(left, right); c != 0 {
+			return c
+		}
+		a = strings.TrimPrefix(tailA, ".")
+		b = strings.TrimPrefix(tailB, ".")
+	}
+	if prefix && len(v.Numbers) >= len(other.Numbers) && other.Letter == "" && len(other.Suffixes) == 0 {
+		return 0
+	}
+	if c := cmp.Compare(len(v.Numbers), len(other.Numbers)); c != 0 {
+		return c
+	}
+	if c := strings.Compare(v.Letter, other.Letter); c != 0 {
+		return c
 	}
 
 	// PMS 3.3 compares each suffix together with its optional number.
 	// Omitting the number is equivalent to zero even before another suffix.
 	for a, b := v.Suffixes, other.Suffixes; len(a) != 0 || len(b) != 0; {
+		if prefix && len(b) == 0 {
+			return 0
+		}
 		left, ln, restA := nextSuffix(a)
 		right, rn, restB := nextSuffix(b)
 		if order := cmp.Compare(suffixOrder(left), suffixOrder(right)); order != 0 {
 			return order
 		}
+		if prefix && len(restB) == 0 && rn == "" {
+			return 0
+		}
 		if order := compareDigitStrings(ln, rn); order != 0 {
 			return order
 		}
 		a, b = restA, restB
-	}
-
-	vRevision := v.revisionRaw
-	if vRevision == "" && v.Revision > 0 {
-		vRevision = strconv.Itoa(v.Revision)
-	}
-	oRevision := other.revisionRaw
-	if oRevision == "" && other.Revision > 0 {
-		oRevision = strconv.Itoa(other.Revision)
-	}
-	if compared := compareDigitStrings(vRevision, oRevision); compared != 0 {
-		return compared
 	}
 
 	return 0
@@ -267,17 +252,6 @@ func nextSuffix(parts []string) (kind, number string, rest []string) {
 		return parts[0], parts[1], parts[2:]
 	}
 	return parts[0], "", parts[1:]
-}
-
-func rawNumberComponents(raw string) []string {
-	end := 0
-	for end < len(raw) && (raw[end] == '.' || raw[end] >= '0' && raw[end] <= '9') {
-		end++
-	}
-	if end == 0 {
-		return nil
-	}
-	return strings.Split(raw[:end], ".")
 }
 
 func isDigitString(value string) bool {
@@ -374,7 +348,11 @@ func ParseVersion(raw string) (*Version, error) {
 			return nil, fmt.Errorf("invalid version byte 0x%02x at position %d", raw[i], i+1)
 		}
 	}
-	return parseVersionString(raw)
+	var v Version
+	if !scanVersion(raw, &v) {
+		return nil, fmt.Errorf("invalid version %q", raw)
+	}
+	return &v, nil
 }
 
 // EffectiveSubslot returns the ABI subslot of a provider. An omitted subslot

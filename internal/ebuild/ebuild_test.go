@@ -1086,3 +1086,12 @@ func TestPMSEAPIHeader(t *testing.T) {
 		}
 	}
 }
+
+func TestPMSIdentityExpansion(t *testing.T) {
+	eb := Ebuild{FilePath: "cat/tool/tool-2_rc-r01.ebuild", Variables: map[string]string{
+		"SRC_URI": "$PN/$P/$PV/$PR/$PVR/$PF/${PR}/${PF}/$PATCHES/$PVR_SUFFIX",
+	}}
+	if got := eb.Vars()["SRC_URI"]; got != "tool/tool-2_rc/2_rc/r01/2_rc-r01/tool-2_rc-r01/r01/tool-2_rc-r01/$PATCHES/$PVR_SUFFIX" {
+		t.Fatal(got)
+	}
+}

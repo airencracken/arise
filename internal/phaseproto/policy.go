@@ -10,7 +10,6 @@ import (
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/llvmtargets"
-	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/portage"
 )
 
@@ -226,20 +225,11 @@ func init() {
 }
 
 func packageIdentity(cpv, slot, repository string) (PackageIdentity, error) {
-	category, pn, pvr, err := metadata.ParseCPV(cpv)
+	category, pn, pvr, err := atom.SplitCPV(cpv)
 	if err != nil || pvr == "" {
 		return PackageIdentity{}, fmt.Errorf("invalid package identity CPV %q", cpv)
 	}
-	version, err := atom.ParseVersion(pvr)
-	if err != nil {
-		return PackageIdentity{}, fmt.Errorf("invalid package identity version %q: %w", pvr, err)
-	}
-	pv, pr := pvr, "r0"
-	if version.Revision >= 0 {
-		suffix := fmt.Sprintf("-r%d", version.Revision)
-		pv = strings.TrimSuffix(pvr, suffix)
-		pr = strings.TrimPrefix(suffix, "-")
-	}
+	pv, pr := atom.SplitRevision(pvr)
 	p := pn + "-" + pv
 	pf := pn + "-" + pvr
 	slot = strings.TrimSpace(slot)

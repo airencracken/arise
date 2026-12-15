@@ -6,13 +6,29 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/airencracken/arise/internal/atom"
 )
 
 // ValidateRepositoryProfiles enforces PMS 4.4 even when the selected
 // profile has its own EAPI or metadata comes entirely from a cache.
 func ValidateRepositoryProfiles(root string) error {
-	_, err := profileEAPI(filepath.Join(root, "profiles"))
-	return err
+	profiles := filepath.Join(root, "profiles")
+	if _, err := profileEAPI(profiles); err != nil {
+		return err
+	}
+	path := filepath.Join(profiles, "repo_name")
+	data, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if !atom.ValidRepositoryName(strings.TrimSuffix(string(data), "\n")) {
+		return fmt.Errorf("invalid repository name in %s", path)
+	}
+	return nil
 }
 
 func profileEAPI(dir string) (int, error) {

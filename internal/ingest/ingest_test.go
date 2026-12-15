@@ -843,3 +843,26 @@ func TestRangeScanBatchBoundaries(t *testing.T) {
 		}
 	}
 }
+
+// PMS 3.4 applies within one repository, regardless of SLOT or EAPI.
+// A failed refresh must leave both package data and lookup indexes intact.
+func TestPMSUniqueVersions(t *testing.T) {
+	db := openTestDB(t)
+	entry := func(repo, version string) *metadata.PackageMetadata {
+		return &metadata.PackageMetadata{Repository: repo, Category: "cat", Package: "pkg", Version: version, EAPI: "8", SLOT: "0"}
+	}
+	original := entry("base", "1.0")
+	if _, _, err := ReconcileWithProgress(db, sendEntries(t, original, entry("other", "01.000-r00"), entry("base", "1.0.0"), original), nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, pair := range [][2]string{{"1.0", "1.000-r0"}, {"01_rc", "1_rc00"}, {"1.010", "1.01"}, {"2-r001", "2-r1"}} {
+		a, b := entry("base", pair[0]), entry("base", pair[1])
+		b.SLOT, b.EAPI = "2", "9"
+		if _, _, err := ReconcileWithProgress(db, sendEntries(t, a, b, entry("base", "3")), nil); err == nil || !strings.Contains(err.Error(), a.CPV()) || !strings.Contains(err.Error(), b.CPV()) {
+			t.Errorf("expected conflicting versions %v, got %v", pair, err)
+		}
+		if got, err := QueryVersions(db, "cat/pkg"); err != nil || len(got) != 3 {
+			t.Fatalf("index changed after conflict: %v %v", got, err)
+		}
+	}
+}

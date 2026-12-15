@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -344,6 +345,9 @@ func ReconcileWithProgress(db *badger.DB, entries <-chan *metadata.PackageMetada
 		if progress != nil {
 			progress(stats.Seen)
 		}
+	}
+	if err := checkUniqueVersions(selected); err != nil {
+		return stats, seen, err
 	}
 	existingFingerprints, err := loadFingerprints(db)
 	if err != nil {
@@ -942,4 +946,33 @@ func decodeValue(val []byte) (*metadata.PackageMetadata, error) {
 
 func DecodeEntry(val []byte) (*metadata.PackageMetadata, error) {
 	return decodeValue(val)
+}
+
+// A raw CPV key distinguishes 1 and 1-r0, but PMS 3.4 forbids both
+// spellings in one repository. Check the complete snapshot before any
+// write batch can be flushed. Identical records have already coalesced.
+func checkUniqueVersions(selected map[string]*metadata.PackageMetadata) error {
+	type packageKey struct{ repo, path, cat, pn string }
+	packages := make(map[packageKey][]*atom.Version)
+	for _, entry := range selected {
+		key := packageKey{entry.Repository, entry.RepositoryPath, entry.Category, entry.Package}
+		v, err := atom.ParseVersion(entry.Version)
+		if err != nil {
+			return fmt.Errorf("%s: %w", entry.CPV(), err)
+		}
+		packages[key] = append(packages[key], v)
+	}
+	for key, versions := range packages {
+		if len(versions) < 2 {
+			continue
+		}
+		slices.SortFunc(versions, (*atom.Version).Compare)
+		for i, v := range versions[1:] {
+			if versions[i].Compare(v) == 0 {
+				cp := key.cat + "/" + key.pn
+				return fmt.Errorf("repository %q has equivalent versions %s-%s and %s-%s", key.repo, cp, versions[i], cp, v)
+			}
+		}
+	}
+	return nil
 }

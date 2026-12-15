@@ -277,3 +277,38 @@ pkg_postrm() { echo "postrm $PVR ${REPLACED_BY_VERSION-unset}" >> "$EROOT/order"
 		})
 	}
 }
+
+func TestPMSRevisionIdentity(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			t.Parallel()
+			for _, pr := range []string{"r01", "r0", "r" + strings.Repeat("8", 36)} {
+				cfg, eb := prefixFixture(t)
+				pf := "probe-1_rc-" + pr
+				eb = filepath.Join(filepath.Dir(eb), pf+".ebuild")
+				source := "EAPI=" + eapi + "\nSLOT=0\nS=$WORKDIR\n" + `
+src_install() {
+	[[ $PV == 1_rc && $P == probe-1_rc && $PR == ` + pr + ` && $PVR == 1_rc-$PR && $PF == probe-$PVR ]] ||
+		die "bad identity [$P $PV $PR $PVR $PF]"
+	echo "$PF" > "$ED/identity" || die
+}
+`
+				if err := os.WriteFile(eb, []byte(source), 0644); err != nil {
+					t.Fatal(err)
+				}
+				vars := derivedEbuildIdentityVariables(eb)
+				if vars["PV"] != "1_rc" || vars["PR"] != pr || vars["PF"] != pf || vars["PVR"] != "1_rc-"+pr {
+					t.Errorf("preflight %s: %v", pf, vars)
+				}
+				if err := RebuildPackage(t.Context(), "app-misc/"+pf, &cfg); err != nil {
+					t.Errorf("%s: %v", pf, err)
+					continue
+				}
+				data, err := os.ReadFile(filepath.Join(cfg.RootDir, cfg.EPrefix, "identity"))
+				if err != nil || string(data) != pf+"\n" {
+					t.Errorf("installed %q: %v", data, err)
+				}
+			}
+		})
+	}
+}

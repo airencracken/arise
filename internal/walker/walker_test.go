@@ -2,6 +2,7 @@ package walker
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -381,7 +382,7 @@ func TestWalkCacheDir_ConcurrentResultsNonDeterministic(t *testing.T) {
 	const n = 100
 	for i := 0; i < n; i++ {
 		cat := "cat-" + string(rune('a'+i%10)) + string(rune('a'+i/10%10))
-		pkg := "pkg-" + string(rune('0'+i%10)) + string(rune('0'+i/10%10)) + "-1.0"
+		pkg := fmt.Sprintf("pkg%02d-1.0", i)
 		writeCacheEntry(t, root, cat, pkg, cachePayload("8", "0", "desc"))
 	}
 
@@ -415,7 +416,7 @@ func TestWalkCacheDir_Atomicity(t *testing.T) {
 	const nFiles = 50
 	for i := 0; i < nFiles; i++ {
 		cat := "cat-" + string(rune('a'+i%5))
-		pkg := "pkg-" + string(rune('a'+i)) + "-1.0"
+		pkg := fmt.Sprintf("pkg%02d-1.0", i)
 		writeCacheEntry(t, root, cat, pkg, cachePayload("8", "0", "desc"))
 	}
 
@@ -1447,5 +1448,17 @@ func TestAttachPackageMaintainersParsesAndCachesMetadataXML(t *testing.T) {
 	maintainers.attach(second)
 	if !reflect.DeepEqual(second.Maintainers, record.Maintainers) {
 		t.Fatalf("cached maintainers = %v, want %v", second.Maintainers, record.Maintainers)
+	}
+}
+
+func TestCacheWalkRejectsInvalidNames(t *testing.T) {
+	root := t.TempDir()
+	for _, pf := range []string{"pkg-00-1.0", "pkg-\x7f-1.0", "pkg-ä-1.0", "pkg00-1.0"} {
+		writeCacheEntry(t, root, "cat", pf, cachePayload("8", "0", "desc"))
+	}
+	results, failures := WalkCacheDir(root, 3)
+	got, errs := drainChannels(t, results, failures)
+	if len(errs) != 3 || len(got) != 1 || got[0].CPV() != "cat/pkg00-1.0" {
+		t.Fatalf("packages %v, errors %v", got, errs)
 	}
 }

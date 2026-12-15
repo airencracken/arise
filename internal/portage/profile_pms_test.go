@@ -232,3 +232,17 @@ func TestInvalidStableProfileRule(t *testing.T) {
 		}
 	}
 }
+
+func TestPMSRepoNames(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, "profiles"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"_test-2026-local", "gentoo", "base-", "-repo", "repo-1_rc-r2", "one\ntwo", "", "foo.bar", "repo+", " repo"} {
+		writeProfileFixture(t, filepath.Join(root, "profiles", "repo_name"), name+"\n")
+		valid := name == "_test-2026-local" || name == "gentoo" || name == "base-"
+		if err := ValidateRepositoryProfiles(root); (err == nil) != valid {
+			t.Errorf("repo_name %q: %v", name, err)
+		}
+	}
+}

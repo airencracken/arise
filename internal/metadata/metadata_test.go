@@ -696,10 +696,26 @@ func FuzzNumericVersionBoundary(f *testing.F) {
 		f.Add(raw)
 	}
 	f.Fuzz(func(t *testing.T, raw string) {
-		if plainVersion(raw) {
-			if parsed, err := atom.ParseVersion(raw); err != nil || parsed == nil {
-				t.Fatalf("incorrect numeric fast path for %q: %v", raw, err)
-			}
+		_, pn, pvr, err := ParseCPV("cat/pkg-" + raw)
+		_, verErr := atom.ParseVersion(raw)
+		if (err == nil && pn == "pkg" && pvr == raw) != (verErr == nil) {
+			t.Fatalf("version boundary for %q: PN=%q PVR=%q errors %v / %v", raw, pn, pvr, err, verErr)
 		}
 	})
+}
+
+func TestPMSCacheNames(t *testing.T) {
+	for _, cpv := range []string{"cat/pkg-1-2", "cat/pkg-1_rc-r2-2", "+cat/pkg-1", "cat/+pkg-1", "cat/pkg-1:0", "cat/pkg-1*", "cat/pkg-1.0junk", "cat/pkg/sub-1"} {
+		if m, err := ParseCacheEntry(cpv, []byte("EAPI=8\n")); err == nil {
+			t.Errorf("accepted %q as %s", cpv, m.CPV())
+		}
+	}
+}
+
+func TestPMSSlotNames(t *testing.T) {
+	for _, slot := range []string{"0/", "/0", "0/1/2", "+slot", "0/.sub", "0/1=", "0 1", "0/1:2"} {
+		if _, err := ParseCacheEntry("cat/pkg-1", []byte("EAPI=8\nSLOT="+slot+"\n")); err == nil {
+			t.Errorf("accepted SLOT %q", slot)
+		}
+	}
 }

@@ -3409,6 +3409,18 @@ func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo
 	} else {
 		flags = r.candidateUseFlags(node, vi)
 		if scheduledMergeType != "binary" && (chosenEAPI == "7" || chosenEAPI == "8" || chosenEAPI == "9") {
+			if err := depstring.ValidateDeclarations(vi.IUse, vi.Keywords); err != nil {
+				return nil, fmt.Errorf("%s: %w", node.Atom.CP(), err)
+			}
+			slot := vi.Slot
+			if vi.Subslot != "" {
+				slot += "/" + vi.Subslot
+			}
+			if slot != "" {
+				if err := atom.ValidateSlot(slot); err != nil {
+					return nil, fmt.Errorf("%s: %w", node.Atom.CP(), err)
+				}
+			}
 			if err := depstring.ValidateMetadata(r.baseUseByVersion[vi], chosenEAPI, vi.License, vi.Restrict, vi.Properties, vi.SrcURI); err != nil {
 				return nil, fmt.Errorf("%s: %w", node.Atom.CP(), err)
 			}
@@ -5963,44 +5975,10 @@ func atomMatches(installed *atom.Atom, constraint *atom.Atom, slot, subslot stri
 		return false
 	}
 
-	// version constraint check
-	if constraint.Version != nil && constraint.Version.Raw != "" {
-		if pkgVersion == nil {
-			return false
-		}
-		cmp := pkgVersion.Compare(constraint.Version)
-		switch constraint.Op {
-		case atom.OpNone:
-			// no operator means any version is acceptable in a dependency context
-		case atom.OpEq:
-			if cmp != 0 {
-				return false
-			}
-		case atom.OpGtEq:
-			if cmp < 0 {
-				return false
-			}
-		case atom.OpGt:
-			if cmp <= 0 {
-				return false
-			}
-		case atom.OpLessEq:
-			if cmp > 0 {
-				return false
-			}
-		case atom.OpLess:
-			if cmp >= 0 {
-				return false
-			}
-		case atom.OpTilde:
-			if !atom.TildeMatch(pkgVersion, constraint.Version) {
-				return false
-			}
-		case atom.OpEqGlob:
-			if !atom.GlobMatch(pkgVersion, constraint.Version) {
-				return false
-			}
-		}
+	// A graph node can carry a representative version from another
+	// slot. Only an explicit dependency operator constrains that version.
+	if constraint.Op != atom.OpNone && !constraint.MatchesVersion(pkgVersion) {
+		return false
 	}
 
 	// slot constraint

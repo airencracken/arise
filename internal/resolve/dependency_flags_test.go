@@ -128,3 +128,59 @@ func TestPMSSelectiveSources(t *testing.T) {
 		})
 	}
 }
+
+func TestPMSRecipeNames(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			for _, tc := range []struct{ field, value string }{
+				{"SLOT", "+bad"}, {"subslot", "bad/name"}, {"KEYWORDS", "amd64 ~-x86"}, {"KEYWORDS", "*"}, {"KEYWORDS", "-~alpha"}, {"KEYWORDS", "amd64.linux"},
+				{"IUSE", "++foo"}, {"IUSE", "-_bad"}, {"IUSE", "name.path"}, {"IUSE", "-"}, {"LICENSE", "|| ( MIT ../bad )"}, {"LICENSE", "off? ( +bad )"}, {"LICENSE", "@group"},
+				{"", ""},
+			} {
+				g := makeGraph()
+				node := g.AddPackage("cat/lib")
+				r := &resolver{graph: g}
+				v := &VersionInfo{Package: node, Available: true, EAPI: eapi, DependencyMetadataKnown: true,
+					Slot: "_a+-.1", Subslot: "2b", Keywords: "-* amd64 ~arm64 -x86 amd64-linux _test", IUse: "off +a@b -n+x", License: "|| ( GPL-2+ off? ( _A.B ) )"}
+				switch tc.field {
+				case "SLOT":
+					v.Slot = tc.value
+				case "subslot":
+					v.Subslot = tc.value
+				case "KEYWORDS":
+					v.Keywords = tc.value
+				case "IUSE":
+					v.IUse = tc.value
+				case "LICENSE":
+					v.License = tc.value
+				}
+				if _, err := r.dependenciesForVersion(node, v); (err == nil) != (tc.field == "") || err != nil && !strings.Contains(err.Error(), tc.field) {
+					t.Errorf("%s %q: %v", tc.field, tc.value, err)
+				}
+			}
+		})
+	}
+}
+
+func TestPMSVersionSelection(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			for _, dep := range []string{"~cat/lib-1.01_rc", "=cat/lib-1.01_rc0*", "=cat/lib-1.01*"} {
+				g := makeGraph()
+				client := pkg(g, "cat/client", "1", "0", "", false, nil)
+				client.EAPI, client.DependencyMetadataKnown, client.Rdepend = eapi, true, dep
+				for _, version := range []string{"1.010_rc0-r1", "1.010_rc0-r2", "1.011_rc", "1.1_rc", "10.01_rc"} {
+					lib := pkg(g, "cat/lib", version, "0", "", false, nil)
+					lib.EAPI, lib.DependencyMetadataKnown = eapi, true
+				}
+				result, err := Resolve(g, []string{"cat/client"}, DefaultResolveConfig())
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !result.Verified || len(result.Install) != 2 || !hasAction(result.Install, "cat/lib-1.010_rc0-r2", "install") {
+					t.Fatalf("%s: %v conflicts %v", dep, collectCPV(result.Install), result.Conflicts)
+				}
+			}
+		})
+	}
+}

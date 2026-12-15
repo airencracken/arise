@@ -752,30 +752,7 @@ func installedMatch(inst, dep *atom.Atom) bool {
 		dep.Repo != "" && dep.Repo != inst.Repo {
 		return false
 	}
-	if dep.Version == nil {
-		return dep.Op == atom.OpNone
-	}
-	if inst.Version == nil {
-		return false
-	}
-	switch dep.Op {
-	case atom.OpNone, atom.OpEq:
-		return inst.Version.Compare(dep.Version) == 0
-	case atom.OpGt:
-		return inst.Version.Compare(dep.Version) > 0
-	case atom.OpGtEq:
-		return inst.Version.Compare(dep.Version) >= 0
-	case atom.OpLess:
-		return inst.Version.Compare(dep.Version) < 0
-	case atom.OpLessEq:
-		return inst.Version.Compare(dep.Version) <= 0
-	case atom.OpEqGlob:
-		return atom.GlobMatch(inst.Version, dep.Version)
-	case atom.OpTilde:
-		return atom.TildeMatch(inst.Version, dep.Version)
-	default:
-		return false
-	}
+	return dep.MatchesVersion(inst.Version)
 }
 
 // DependencyProblem inspects metadata as data only. The installed ebuild and saved environment

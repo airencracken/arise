@@ -1,6 +1,33 @@
 package atom
 
-import "strings"
+// MatchesVersion evaluates the version part of a dependency or package
+// identity. A bare CPV names a specific version, a bare CP accepts any.
+func (a *Atom) MatchesVersion(candidate *Version) bool {
+	if a.Version == nil {
+		return a.Op == OpNone
+	}
+	if candidate == nil {
+		return false
+	}
+	switch a.Op {
+	case OpNone, OpEq:
+		return candidate.Compare(a.Version) == 0
+	case OpLess:
+		return candidate.Compare(a.Version) < 0
+	case OpLessEq:
+		return candidate.Compare(a.Version) <= 0
+	case OpGt:
+		return candidate.Compare(a.Version) > 0
+	case OpGtEq:
+		return candidate.Compare(a.Version) >= 0
+	case OpTilde:
+		return TildeMatch(candidate, a.Version)
+	case OpEqGlob:
+		return GlobMatch(candidate, a.Version)
+	default:
+		return false
+	}
+}
 
 // TildeMatch checks if version v satisfies the ~ operator constraint c.
 // Gentoo's ~ operator ignores only the package revision: ~pkg-1.2 matches
@@ -9,48 +36,19 @@ func TildeMatch(v, c *Version) bool {
 	if v == nil || c == nil {
 		return false
 	}
-	vBase := *v
-	cBase := *c
-	vBase.Revision = -1
-	cBase.Revision = -1
-	return vBase.Compare(&cBase) == 0
+	return v.compareBase(c, false) == 0
 }
 
-// GlobMatch implements Portage's =* normalized literal-prefix rule. Matching
-// stops on a version-part boundary, so 1* matches 1.0 but not 10, and textual
-// component distinctions such as 1.2 versus 1.02 remain significant.
+// GlobMatch uses normal version comparison up to the specified component
+// (PMS 8.3.1 and appendix C). A revision is the last possible component.
 func GlobMatch(v, c *Version) bool {
 	if v == nil || c == nil {
 		return false
 	}
-	candidate := normalizeGlobVersion(v.Raw)
-	prefix := strings.TrimSuffix(normalizeGlobVersion(c.Raw), "*")
-	if prefix == "" || !strings.HasPrefix(candidate, prefix) {
-		return false
+	if c.Revision >= 0 {
+		return v.Compare(c) == 0
 	}
-	if len(candidate) == len(prefix) {
-		return true
-	}
-	next := candidate[len(prefix)]
-	last := prefix[len(prefix)-1]
-	return next == '.' || next == '_' || next == '-' || isASCIIDigit(last) != isASCIIDigit(next)
-}
-
-func normalizeGlobVersion(raw string) string {
-	star := strings.HasSuffix(raw, "*")
-	base := strings.TrimSuffix(raw, "*")
-	i := 0
-	for i < len(base) && base[i] == '0' {
-		i++
-	}
-	base = base[i:]
-	if base == "" || !isASCIIDigit(base[0]) {
-		base = "0" + base
-	}
-	if star {
-		base += "*"
-	}
-	return base
+	return v.compareBase(c, true) == 0
 }
 
 func isASCIIDigit(value byte) bool {
