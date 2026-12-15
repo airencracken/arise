@@ -32,6 +32,34 @@ CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags="-s -w" -o /tmp/arise-
 python3 scripts/check-parallel-resume.py /tmp/arise-schedule --schedule
 ```
 
+## Memory budgets and overlapping builds
+
+The resource replay compiled a small helper for each of three independent
+packages. Two helpers touched 96 MiB each and the third touched 1 MiB.
+Each held its allocation for two seconds and installed the recorded start
+and finish times from the monotonic clock. One serial build populated the
+resource cache. Reinstalls reused it with three workers and a CPU budget of
+four. We cleared the disposable timing log before each run so elapsed-time
+ranking could not change the result.
+
+| Run | Wall time | Observed allocation overlap |
+| --- | ---: | --- |
+| Serial training | 12.370 s | None |
+| 512 MiB | 6.749 s | All three |
+| 160 MiB | 10.359 s | The small helper and the first large helper |
+
+The first constrained preview estimated 98, 98 and 32 MiB. A repeat
+with the final binary in a fresh root reproduced the same overlap pattern
+in 12.383 s, 6.697 s and 10.318 s respectively. Worker estimates include
+compilation and other phase costs. The intervals measure the helpers alone.
+These replays demonstrate queue behavior, without establishing a
+speedup or a bound on total host RSS. It uses the same Bubblewrap fixture
+and build instructions as above. [Recorded intervals and estimates](../evidence/BUILD_RESOURCES_2026-12-14.json)
+
+```sh
+python3 scripts/check-parallel-resume.py /tmp/arise-schedule --resources
+```
+
 ## Forecast cost
 
 For 2,000 independent actions and four workers on a Ryzen 7 PRO 4750U,

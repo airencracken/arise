@@ -896,6 +896,16 @@ are advisory and do not affect plan authorization or scheduling.
 Use merge history to rank ready parallel builds. Prefer the shortest
 predicted queue, then earlier average completion. Use with @option{--jobs}
 greater than one. The default follows plan order.
+Learn resource use from successful source builds. Try a smaller ready
+package when a larger one must wait. A single oversized job runs alone.
+These estimates do not enforce process limits.
+@item --jobs-memory-mib @var{N}
+Estimated parallel memory budget for @option{--smart-jobs} in MiB.
+Zero uses 75 percent of physical memory or the smaller visible cgroup
+v2 memory limit.
+@item --jobs-cpus @var{N}
+Estimated CPU budget for @option{--smart-jobs}. Zero uses the Go runtime's
+@env{GOMAXPROCS} value. Compiler settings remain unchanged.
 @item --complete-graph
 Rebuild reverse deps.
 @item --keep-going

@@ -140,6 +140,15 @@ is present no comparison was made. Ignore zero timings in that case.
 Approval includes `options.smart_jobs` and, if reordered, `options.ready_rank`
 (one zero-based priority per install action, lowest first).
 
+For parallel smart jobs without blocker removals, `options.resources.budget`
+contains `memory_mib` and `millicpu` (1,000 per CPU). The `costs` array in
+`options.resources` follows install action order. Each entry has the same
+units. A zero pair means unknown and uses a reservation of 256 MiB and one
+CPU. Nonzero user overrides appear as `options.jobs_memory_mib` and
+`options.jobs_cpus`. Resource inputs are part of plan approval. The
+`schedule` timings compare orders under the same budget. A `plan` priority
+can still let smaller jobs ahead of a job waiting for resources.
+
 Development source repair plans can include `.search`. Its `effort` and
 `attempt_limit` describe the final level. `adaptive` and `escalated` are
 omitted when false. The top-level `attempts` includes earlier levels.

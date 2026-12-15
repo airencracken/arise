@@ -102,11 +102,49 @@ comparison alone, missing times use the median of measured actions in the
 plan. The ETA still shows partial coverage. Check the history count before
 relying on a prediction. This model cannot predict compiler contention.
 
-The default stays in plan order. So do plans with blocker removals, no usable
-history, one worker or enough workers for every action. The flag only ranks
-ready builds. It leaves prerequisites, load and disk checks, serialized
-commits and compiler parallelism intact. The chosen priorities enter the
-approval digest. Resume retains the setting and reevaluates remaining work.
+The default stays in plan order. Smart jobs keeps plan priority if timing
+history is unavailable. Blocker removals and single-worker plans keep the
+original queue. Prerequisites, load and disk checks, serialized commits and
+compiler settings still apply.
+
+## Memory and CPU budgets
+
+```sh
+arise --pretend --verbose --smart-jobs --jobs=4 --jobs-memory-mib=8192 --jobs-cpus=6 --update --deep @world
+```
+
+This example allows up to four packages at once and budgets 8 GiB and six
+CPUs across them. Omit either budget or use zero for automatic sizing. The
+memory default is 75% of the smaller of physical RAM and any visible cgroup
+v2 memory limit. CPU capacity defaults to the Go runtime's GOMAXPROCS.
+Leave extra room for other workloads on a busy machine.
+
+Read **Build budget** for the effective limits and sample count. With
+`--verbose`, each measured package shows its last build's memory and CPU
+estimates. In a parallel plan without blocker removals, the scheduler starts
+the highest-priority ready build that fits beside the running builds. It
+tries smaller packages while a larger one waits. If a single build exceeds
+a budget, it can run alone. These estimates cannot prevent an out-of-memory
+failure. They never change MAKEOPTS, kill jobs or enforce process limits.
+
+Only actual source builds with `--smart-jobs` train the estimates, including
+serial builds. The first run and binary installs reserve 256 MiB and one
+CPU per unknown action. The latest successful sample for each package and
+repository lives under the target root in `/var/cache/arise/build-usage-v1/`.
+A preview never creates the cache. Missing or unreadable records fall back
+to the unknown cost. Rebuilding a package refreshes its sample, including
+after version, USE or toolchain changes.
+
+Arise samples the worker process tree every half second and also checks
+the largest individual resident set reported at exit. Adding resident sets
+can double-count shared pages. Brief peaks and inaccessible descendants may
+be missed. CPU estimates use the highest phase average of user and system
+CPU time divided by wall time, with a one-second minimum denominator and
+a 0.1 CPU minimum estimate. Averages can hide bursts.
+
+The approval digest includes priorities, budget and per-action estimates.
+Preview again if they change. Resume retains the chosen flags and evaluates
+the remaining actions with current measurements.
 
 The feature takes workflow inspiration from the
 [genlop manual](https://github.com/gentoo-perl/genlop/blob/master/genlop.1) and

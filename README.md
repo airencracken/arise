@@ -149,6 +149,14 @@ compiled C after a controlled delay. This isolates queue order. It says
 little about a CPU-saturated desktop rebuild or how Portage would perform.
 [Method and raw results](docs/audits/SMART_JOBS_2026-12-14.md)
 
+Smart jobs also learns memory and CPU use from successful source builds.
+If two large builds would exceed the estimated budget, Arise can start
+a smaller ready package alongside the first. In an isolated three-package
+test, a 160 MiB budget kept two 96 MiB allocations apart while letting the
+small one overlap. It took 10.36 s versus 12.37 s serial and 6.75 s with
+a roomy 512 MiB budget. The budget guides admission without enforcing a hard limit.
+[Budget options and measurement limits](docs/history.md#memory-and-cpu-budgets)
+
 ### Explain and rehearse a change (development)
 
 ```sh

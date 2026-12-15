@@ -1,0 +1,188 @@
+{
+  "schema": 1,
+  "date": "2026-12-14",
+  "fixture": "scripts/check-parallel-resume.py --resources",
+  "allocation_mib": [
+    96,
+    96,
+    1
+  ],
+  "cpu_budget": 4,
+  "interval_unit": "seconds relative to first allocation",
+  "runs": [
+    {
+      "jobs": 1,
+      "memory_mib": 512,
+      "seconds": 12.37,
+      "costs": [],
+      "intervals": [
+        [
+          0.0,
+          2.0
+        ],
+        [
+          4.11,
+          6.11
+        ],
+        [
+          8.121,
+          10.121
+        ]
+      ]
+    },
+    {
+      "jobs": 3,
+      "memory_mib": 512,
+      "seconds": 6.749,
+      "costs": [
+        {
+          "memory_mib": 98,
+          "millicpu": 478
+        },
+        {
+          "memory_mib": 98,
+          "millicpu": 485
+        },
+        {
+          "memory_mib": 32,
+          "millicpu": 484
+        }
+      ],
+      "intervals": [
+        [
+          0.029,
+          2.029
+        ],
+        [
+          0.038,
+          2.039
+        ],
+        [
+          0.0,
+          2.0
+        ]
+      ]
+    },
+    {
+      "jobs": 3,
+      "memory_mib": 160,
+      "seconds": 10.359,
+      "costs": [
+        {
+          "memory_mib": 98,
+          "millicpu": 446
+        },
+        {
+          "memory_mib": 98,
+          "millicpu": 431
+        },
+        {
+          "memory_mib": 32,
+          "millicpu": 435
+        }
+      ],
+      "intervals": [
+        [
+          0.031,
+          2.031
+        ],
+        [
+          5.505,
+          7.505
+        ],
+        [
+          0.0,
+          2.0
+        ]
+      ]
+    }
+  ],
+  "repeat": [
+    {
+      "jobs": 1,
+      "memory_mib": 512,
+      "seconds": 12.383,
+      "costs": [],
+      "intervals": [
+        [
+          0.0,
+          2.0
+        ],
+        [
+          4.123,
+          6.123
+        ],
+        [
+          8.105,
+          10.105
+        ]
+      ]
+    },
+    {
+      "jobs": 3,
+      "memory_mib": 512,
+      "seconds": 6.697,
+      "costs": [
+        {
+          "memory_mib": 99,
+          "millicpu": 454
+        },
+        {
+          "memory_mib": 98,
+          "millicpu": 449
+        },
+        {
+          "memory_mib": 32,
+          "millicpu": 451
+        }
+      ],
+      "intervals": [
+        [
+          0.024,
+          2.024
+        ],
+        [
+          0.028,
+          2.028
+        ],
+        [
+          0.0,
+          2.0
+        ]
+      ]
+    },
+    {
+      "jobs": 3,
+      "memory_mib": 160,
+      "seconds": 10.318,
+      "costs": [
+        {
+          "memory_mib": 99,
+          "millicpu": 435
+        },
+        {
+          "memory_mib": 98,
+          "millicpu": 444
+        },
+        {
+          "memory_mib": 32,
+          "millicpu": 438
+        }
+      ],
+      "intervals": [
+        [
+          0.015,
+          2.015
+        ],
+        [
+          5.496,
+          7.496
+        ],
+        [
+          0.0,
+          2.0
+        ]
+      ]
+    }
+  ]
+}

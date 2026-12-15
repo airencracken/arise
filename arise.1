@@ -251,6 +251,17 @@ Show advisory historical per-package and serial-total merge-time estimates.
 Use merge history to rank parallel builds whose prerequisites are ready.
 Favor the shortest predicted queue, then earlier average completion.
 Use with \fB\-\-jobs\fR greater than one. The default follows plan order.
+Learn resource use from successful source builds. With multiple workers,
+try a smaller ready package when a larger one must wait. A single
+oversized job runs alone. These estimates do not enforce process limits.
+.TP
+\fB\-\-jobs\-memory\-mib\fR \fIN\fR
+Estimated memory budget for smart jobs in MiB. Zero uses 75 percent of
+physical memory or the smaller visible cgroup v2 memory limit.
+.TP
+\fB\-\-jobs\-cpus\fR \fIN\fR
+Estimated CPU budget for smart jobs. Zero uses the Go runtime's
+GOMAXPROCS value. Compiler settings remain unchanged.
 
 .SS Search Flags
 Search includes installed packages absent from the repository index.
