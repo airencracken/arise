@@ -11,6 +11,7 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/portage"
+	"github.com/airencracken/arise/internal/vdb"
 )
 
 type Package struct {
@@ -102,7 +103,18 @@ func candidates(vdbDir string, rule *atom.Atom) ([]Package, error) {
 		}
 		if len(rule.UseFlags) != 0 {
 			pkg.Use = words(read(path, "USE"), false)
-			pkg.IUse = words(read(path, "IUSE"), true)
+			effective, err := vdb.ReadEffectiveIUSE(path)
+			if err != nil {
+				return nil, err
+			}
+			if effective == nil {
+				pkg.IUse = words(read(path, "IUSE"), true)
+			} else {
+				pkg.IUse = make(map[string]bool, len(effective))
+				for _, flag := range effective {
+					pkg.IUse[flag] = true
+				}
+			}
 		}
 		result = append(result, pkg)
 	}

@@ -67,6 +67,12 @@ func prepareBinaryHooks(ctx context.Context, cfg *RebuildConfig, info *binpkg.Bi
 			return nil, err
 		}
 	}
+	// Older packages omit the domain. Preserve an explicitly empty one.
+	if domain, ok := files["IUSE_EFFECTIVE"]; ok {
+		if err := os.WriteFile(filepath.Join(dir, "IUSE_EFFECTIVE"), domain, 0600); err != nil {
+			return nil, err
+		}
+	}
 	l, err := OpenInstalledLifecycle(dir, cfg)
 	if err != nil {
 		return nil, err

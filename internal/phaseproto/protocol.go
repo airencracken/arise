@@ -82,6 +82,7 @@ var safePackageIdentity = regexp.MustCompile(`^[A-Za-z0-9_.:+/-]+$`)
 
 type Request struct {
 	// Internal source worker setting. Never import it from an external request.
+	ImplicitIUSE       []string               `json:"-"`
 	CompilerFIFO       string                 `json:"-"`
 	Protocol           int                    `json:"protocol"`
 	ID                 string                 `json:"id"`
@@ -764,6 +765,9 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 		"PATH=" + workerPath(request), "LC_ALL=C", "___ARISE_ID=" + request.ID,
 		"___ARISE_COMMAND=" + request.Command, "___ARISE_PHASE=" + request.Phase, "___ARISE_EAPI=" + request.EAPI, "___ARISE_EBUILD=" + request.Ebuild,
 	}
+	if len(request.ImplicitIUSE) > 0 {
+		command.Env = append(command.Env, "___ARISE_IMPLICIT_IUSE="+strings.Join(request.ImplicitIUSE, " "))
+	}
 	if request.Environment != "" {
 		command.Env = append(command.Env, "___ARISE_ENVIRONMENT="+request.Environment)
 	}
@@ -886,6 +890,10 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 	sort.Strings(names)
 	for _, name := range names {
 		value := request.Env[name]
+		switch name {
+		case "GZIP", "BZIP", "BZIP2", "CDPATH", "GREP_OPTIONS", "GREP_COLOR", "GLOBIGNORE":
+			continue
+		}
 		if !safeToken.MatchString(name) || strings.HasPrefix(name, "___ARISE_") || packageEnvironmentReserved[name] {
 			return nil, fmt.Errorf("phase protocol: unsafe environment key %q", name)
 		}

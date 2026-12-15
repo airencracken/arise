@@ -15,6 +15,7 @@ func TestPrefixBinaryVisibility(t *testing.T) {
 	cfg.PackageDir = filepath.Join(t.TempDir(), "binpkgs")
 	source := `EAPI=8
 SLOT=0
+IUSE="+ssl -other"
 DESCRIPTION="Prefix package"
 arch=amd64
 KEYWORDS="${arch}
@@ -42,7 +43,7 @@ src_install() {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for key, want := range map[string]string{"EPREFIX": "/opt/test prefix", "KEYWORDS": "amd64 ~arm64", "LICENSE": "MIT", "DESCRIPTION": "Prefix package"} {
+	for key, want := range map[string]string{"IUSE_EFFECTIVE": "other ssl", "EPREFIX": "/opt/test prefix", "KEYWORDS": "amd64 ~arm64", "LICENSE": "MIT", "DESCRIPTION": "Prefix package"} {
 		if got := strings.Join(strings.Fields(string(meta[key])), " "); got != want || entry[key] != want {
 			t.Errorf("%s: GPKG %q index %q, want %q", key, got, entry[key], want)
 		}

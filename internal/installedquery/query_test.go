@@ -64,3 +64,21 @@ func TestConditionalUseDependenciesUseCallerState(t *testing.T) {
 		t.Fatalf("disabled equality = %t, %v", got, err)
 	}
 }
+
+func TestPMSInstalledImplicitFlags(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "cat/pkg-1")
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	for file, value := range map[string]string{"IUSE": "+ssl", "USE": "ssl prefix", "IUSE_EFFECTIVE": "arm64 prefix ssl"} {
+		if err := os.WriteFile(filepath.Join(dir, file), []byte(value+"\n"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for query, want := range map[string]bool{"cat/pkg[prefix]": true, "cat/pkg[-arm64]": true, "cat/pkg[-other]": false, "cat/pkg[arm64(+)]": false} {
+		if got, err := Match(root, query, nil); err != nil || got != want {
+			t.Errorf("%s=%v %v", query, got, err)
+		}
+	}
+}

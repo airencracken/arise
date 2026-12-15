@@ -5,6 +5,8 @@ readonly ___ARISE_WORKER_PID=$BASHPID
 ___ARISE_SEQUENCE_FILE=
 ___ARISE_LOG_FILE=
 ___ARISE_DIE_FILE=
+# Invoked by the EXIT trap.
+# shellcheck disable=SC2329
 ___arise_cleanup_worker_temporaries() {
 	if [[ $BASHPID == "$___ARISE_WORKER_PID" && ${___ARISE_RESULT_EMITTED-} != 1 && -f $___ARISE_SEQUENCE_FILE ]]; then
 		if [[ -f $___ARISE_LOG_FILE ]]; then
@@ -27,13 +29,13 @@ declare -A ___ARISE_INHERITING=()
 declare -A ___ARISE_INHERITED=()
 declare -A ___ARISE_ECLASS_METADATA=()
 ___arise_escape_json() {
-  local s=$1 out= ch escaped
+  local s=$1 out='' ch escaped
   local i code
   for ((i=0; i<${#s}; i++)); do
     ch=${s:i:1}
     case $ch in
       '"') out+='\"' ;;
-      \\) out+='\\' ;;
+      \\) out+=$'\\\\' ;;
       $'\b') out+='\b' ;;
       $'\f') out+='\f' ;;
       $'\n') out+='\n' ;;
@@ -58,6 +60,10 @@ ___arise_emit() {
   printf '{"protocol":1,"id":"%s","sequence":%d,%s}\n' "$___ARISE_ID" "$sequence" "$1" >&3
   printf '%d\n' "$((sequence+1))" > "$___ARISE_SEQUENCE_FILE"
 }
+# Ebuilds and eclasses call these helpers by name. Default phase functions
+# are dispatched dynamically using EBUILD_PHASE_FUNC.
+# shellcheck disable=SC2329
+{
 die() {
 	local status=$?
 	(( status )) || status=1
@@ -117,7 +123,7 @@ ___arise_add_sandbox_path() {
 			printf -v "$variable" '%s' "$path"
 		fi
 	done
-	export "$variable"
+	export "${variable?}" || return 125
 }
 addread() { ___arise_add_sandbox_path SANDBOX_READ "$@"; }
 addwrite() { ___arise_add_sandbox_path SANDBOX_WRITE "$@"; }
@@ -199,6 +205,7 @@ usex() {
 in_iuse() {
   local needle=${1-} flag
   [[ $needle ]] || return 1
+  [[ " ${___ARISE_IMPLICIT_IUSE-} " == *" $needle "* ]] && return 0
   for flag in ${IUSE-}; do
     flag=${flag#+}; flag=${flag#-}
     [[ $flag == "$needle" ]] && return 0
@@ -586,6 +593,7 @@ ___arise_source_eclass() {
 		[[ -v $___arise_metadata_name ]] && ___arise_metadata_saved[$___arise_metadata_name]=${!___arise_metadata_name}
 		unset "$___arise_metadata_name"
 	done
+	# shellcheck source=/dev/null
 	source "$1"
 	___arise_source_status=$?
 	for ___arise_metadata_name in "${___arise_metadata_keys[@]}"; do
@@ -627,7 +635,7 @@ EXPORT_FUNCTIONS() {
     eval "$phase() { ${ECLASS}_${phase} \"\$@\"; }"
   done
 }
-eapply_user() { ___arise_eapply_user "$@" || ___arise_helper_failure; }
+eapply_user() { ___arise_eapply_user || ___arise_helper_failure; }
 ___arise_eapply_user() {
   local basename directory patch_file tagfile
   local -A patch_by=()
@@ -881,7 +889,7 @@ fperms() { ___arise_fperms "$@" || ___arise_helper_failure; }
 
 ___arise_fperms() { ___arise_change_attributes chmod "$@"; }
 ___arise_change_attributes() {
-	local command=$1 option_end=0 operand= arg path
+	local command=$1 option_end=0 operand='' arg path
 	local -a options=() paths=()
 	shift
 	for arg in "$@"; do
@@ -919,7 +927,7 @@ ___arise_change_attributes() {
 dosym() { ___arise_dosym "$@" || ___arise_helper_failure; }
 ___arise_dosym() {
 	[[ ${ED-} ]] || { printf 'dosym requires ED\n'; return 1; }
-	local relative= target destination image_destination image_root parent
+	local relative='' target destination image_destination image_root parent
 	if [[ ${1-} == -r ]]; then
 		[[ ${EAPI-0} != [0-7] ]] || { printf 'dosym -r requires EAPI 8 or newer\n'; return 1; }
 		relative=1
@@ -945,7 +953,7 @@ fowners() { ___arise_fowners "$@" || ___arise_helper_failure; }
 
 ___arise_fowners() { ___arise_change_attributes chown "$@"; }
 ___arise_resolve_owner() {
-	local owner=$1 root=${ROOT:-/} eroot=${EROOT:-${ROOT:-/}} user group= uid gid primary ids
+	local owner=$1 root=${ROOT:-/} eroot=${EROOT:-${ROOT:-/}} user group='' uid gid primary ids
 	if [[ ${EBUILD_PHASE-} == install ]]; then
 		root=${SYSROOT:-$root}
 		eroot=${ESYSROOT:-$root}
@@ -985,8 +993,12 @@ emake() {
     done
     makeopts=("${filtered[@]}")
   fi
+  # EXTRA_EMAKE is a list of additional make arguments.
+  # shellcheck disable=SC2086
   "${MAKE:-make}" "${makeopts[@]}" ${EXTRA_EMAKE-} "$@" || ___arise_helper_failure
 }
+# Ebuilds may supply options. The default phase calls econf without them.
+# shellcheck disable=SC2120
 econf() {
   local source=${ECONF_SOURCE:-.} prefix=${EPREFIX-}/usr conf_prefix=${EPREFIX-}/usr build=${CBUILD:-${CHOST-}} argument
   local explicit_libdir=
@@ -1118,34 +1130,48 @@ ___arise_domo() {
   done
 }
 
+# Bash 4.2 lacks the attribute expansion introduced in Bash 4.4.
+___arise_is_array() {
+	[[ $(declare -p "$1" 2>/dev/null) =~ ^declare\ -[[:alpha:]]*a ]]
+}
 einstalldocs() {
-	local ___ARISE_DOCDESTTREE= candidate
+	local ___ARISE_DOCDESTTREE='' candidate
 	if ! declare -p DOCS >/dev/null 2>&1; then
 		for candidate in README* ChangeLog AUTHORS NEWS TODO CHANGES THANKS BUGS FAQ CREDITS CHANGELOG; do
 			if [[ -f $candidate && -s $candidate ]]; then dodoc "$candidate" || return; fi
 		done
-	elif [[ ${DOCS@a} == *a* ]]; then
+	elif ___arise_is_array DOCS; then
 		(( ${#DOCS[@]} == 0 )) || dodoc -r "${DOCS[@]}" || return
 	elif [[ ${DOCS-} ]]; then
 		# Scalar DOCS and HTML_DOCS use shell word splitting and glob expansion.
+		# shellcheck disable=SC2086
 		dodoc -r $DOCS || return
 	fi
 	___ARISE_DOCDESTTREE=html
-	if [[ ${HTML_DOCS@a} == *a* ]]; then
+	if ___arise_is_array HTML_DOCS; then
 		(( ${#HTML_DOCS[@]} == 0 )) || dodoc -r "${HTML_DOCS[@]}"
 	elif [[ ${HTML_DOCS-} ]]; then
+		# shellcheck disable=SC2086
 		dodoc -r $HTML_DOCS
 	fi
 }
 default_src_prepare() {
-  if declare -p PATCHES >/dev/null 2>&1; then
-    if [[ $(declare -p PATCHES) == "declare -a"* ]]; then
-      (( ${#PATCHES[@]} == 0 )) || eapply -- "${PATCHES[@]}" || return
-    elif [[ ${PATCHES-} ]]; then eapply -- $PATCHES || return; fi
-  fi
-  eapply_user
+	# PMS 9.1.5, listings 9.2 and 9.3. EAPI 7 accepts patch options.
+	local -a separator=()
+	[[ $EAPI == 7 ]] || separator=( -- )
+	if ___arise_is_array PATCHES; then
+		[[ -z ${PATCHES[*]} ]] || eapply "${separator[@]}" "${PATCHES[@]}" || return
+	elif [[ ${PATCHES-} ]]; then
+		# Scalar PATCHES is subject to splitting and filename expansion.
+		# shellcheck disable=SC2086
+		eapply "${separator[@]}" $PATCHES || return
+	fi
+	eapply_user
 }
+# A is a whitespace-delimited distfile list.
+# shellcheck disable=SC2086
 default_src_unpack() { [[ -z ${A-} ]] || unpack $A; }
+# shellcheck disable=SC2119
 default_src_configure() { [[ ! -x ${ECONF_SOURCE:-.}/configure ]] || econf; }
 default_src_compile() { [[ ! -f Makefile && ! -f GNUmakefile && ! -f makefile ]] || emake; }
 default_src_test() {
@@ -1171,6 +1197,7 @@ default() {
   local implementation=default_${EBUILD_PHASE_FUNC-}
   declare -F "$implementation" >/dev/null || { printf 'default phase unavailable: %s\n' "${EBUILD_PHASE-}"; return 1; }
   "$implementation" "$@"
+}
 }
 # Follow only names changed by this compression pass. Resolve link text
 # lexically in the target namespace, never against the build host.
@@ -1273,13 +1300,17 @@ ___arise_run_install_qa_checks() (
 	: "${PORTAGE_TMPDIR:=${WORKDIR%/*}}" "${PORTAGE_PYTHON:=python3}"
 	# Install QA scripts use these Portage logging helpers. Define them only
 	# inside the QA subshell so they cannot enter the package environment.
+	# Both names are called by the sourced QA scripts.
+	# shellcheck disable=SC2329
 	__quiet_mode() { [[ ${PORTAGE_QUIET:-0} -eq 1 ]]; }
+	# shellcheck disable=SC2329
 	__vecho() { __quiet_mode || echo "$@" >&2; }
 	while IFS= read -r check; do
 		[[ $check ]] || continue
 		# Portage treats each QA check as an external script while passing the
 		# package environment through. Keep its image edits and diagnostics,
 		# but discard functions, options, variables, traps, and directory changes.
+		# shellcheck source=/dev/null
 		if ! ( source "$check" ); then
 			eerror "Install QA check ${check##*/} failed to run"
 		fi
@@ -1295,7 +1326,7 @@ ___arise_persist_variable() {
 		BASH_COMPAT|BASH_ENV|BASH_REMATCH|BASH_TRAPSIG|BASH_XTRACEFD|COMP_CWORD|COMP_POINT|COMP_WORDS|CHILD_MAX|COMPREPLY|COMP_LINE|COMP_TYPE|COMP_KEY|COLUMNS|CDPATH|COPROC|EXECIGNORE|ENV|FUNCNEST|FIGNORE|FCEDIT|GLOBIGNORE|GLOBSORT|HISTTIMEFORMAT|HISTFILESIZE|HISTCONTROL|HISTIGNORE|HISTFILE|HISTSIZE|HOSTFILE|INSIDE_EMACS|IGNOREEOF|INPUTRC|LINES|MAILCHECK|MAILPATH|MAPFILE|MAIL|OPTARG|POSIXLY_CORRECT|PROMPT_COMMAND|PROMPT_DIRTRIM|PS0|PS1|PS2|PS3|READLINE_ARGUMENT|READLINE_POINT|READLINE_LINE|READLINE_MARK|REPLY|TIMEFORMAT|TMOUT|auto_resume|histchars) return 1 ;;
 		# Portage excludes ambient session/tool configuration when saving state.
 		BLOCK_SIZE|COLORTERM|DF_BLOCK_SIZE|DU_BLOCK_SIZE|LS_BLOCK_SIZE|LS_COLORS|QUOTING_STYLE|TABSIZE|TERM|TIME_STYLE|DISPLAY|EDITOR|LESS|LESSOPEN|LOGNAME|PAGER|TERMCAP|USER|ftp_proxy|http_proxy|https_proxy|no_proxy|SSH_*|XDG_CONFIG_*|XDG_CURRENT_*|XDG_DATA_*|XDG_MENU_*|XDG_RUNTIME_*|XDG_SEAT_*|XDG_SESSION_*|XDG_VTNR|CVS_RSH|ECHANGELOG_USER|GPG_AGENT_INFO|SHELL_SETS_TITLE|STY|WINDOW|XAUTHORITY|CCACHE_*|DISTCC_*) return 1 ;;
-		ACCEPT_LICENSE|BUILD_PREFIX|DOC_SYMLINKS_DIR|EBUILD_FORCE_TEST|FAKEROOTKEY|NOCOLOR|NO_COLOR|PKGDIR|PKGUSE|PKG_LOGDIR|PKG_TMPDIR|PORTAGE_BASHRC_FILES|PORTAGE_COMPRESS|PORTAGE_COMPRESS_EXCLUDE_SUFFIXES|PORTAGE_DOHTML_UNWARNED_SKIPPED_EXTENSIONS|PORTAGE_DOHTML_UNWARNED_SKIPPED_FILES|PORTAGE_DOHTML_WARN_ON_SKIPPED_FILES|PORTAGE_QUIET|PORTAGE_SANDBOX_DENY|PORTAGE_SANDBOX_PREDICT|PORTAGE_SANDBOX_READ|PORTAGE_SANDBOX_WRITE|PORTAGE_SOCKS5_PROXY|PREROOTPATH|ROOTPATH|RPMDIR|USE_EXPAND|COLS|EBUILD_MASTER_PID|ECLASS_DEPTH|ENDCOL|HOME|LAST_E_CMD|LAST_E_LEN|MISC_FUNCTIONS_ARGS|MOPREFIX|PORTAGE_BASHRCS_SOURCED|PORTAGE_COLOR_*|PORTAGE_NONFATAL|QA_INTERCEPTORS|RC_ENDCOL|XARGS|_RC_GET_KV_CACHE|INSTALL_MASK|PKG_INSTALL_MASK) return 1 ;;
+		ACCEPT_LICENSE|BUILD_PREFIX|DOC_SYMLINKS_DIR|EBUILD_FORCE_TEST|FAKEROOTKEY|NOCOLOR|NO_COLOR|PKGDIR|PKGUSE|PKG_LOGDIR|PKG_TMPDIR|PORTAGE_BASHRC_FILES|PORTAGE_COMPRESS|PORTAGE_COMPRESS_EXCLUDE_SUFFIXES|PORTAGE_DOHTML_UNWARNED_SKIPPED_EXTENSIONS|PORTAGE_DOHTML_UNWARNED_SKIPPED_FILES|PORTAGE_DOHTML_WARN_ON_SKIPPED_FILES|PORTAGE_QUIET|PORTAGE_SANDBOX_DENY|PORTAGE_SANDBOX_PREDICT|PORTAGE_SANDBOX_READ|PORTAGE_SANDBOX_WRITE|PORTAGE_SOCKS5_PROXY|PREROOTPATH|ROOTPATH|RPMDIR|USE_EXPAND|COLS|EBUILD_MASTER_PID|ECLASS_DEPTH|ENDCOL|LAST_E_CMD|LAST_E_LEN|MISC_FUNCTIONS_ARGS|MOPREFIX|PORTAGE_BASHRCS_SOURCED|PORTAGE_COLOR_*|PORTAGE_NONFATAL|QA_INTERCEPTORS|RC_ENDCOL|XARGS|_RC_GET_KV_CACHE|INSTALL_MASK|PKG_INSTALL_MASK) return 1 ;;
 		CATEGORY|PN|PV|PR|P|PVR|PF|SLOT|EPREFIX|ROOT|EROOT|SYSROOT|ESYSROOT|BROOT|WORKDIR|D|ED|T|FILESDIR|DISTDIR|HOME|TMPDIR|TMP|TEMP|EBUILD_PHASE|EBUILD_PHASE_FUNC|PORTAGE_LOG_FILE|PORTAGE_BUILDDIR|PORTAGE_CONFIGROOT) return 1 ;;
 	esac
 	[[ $1 =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]
@@ -1338,7 +1369,7 @@ ___arise_write_phase_environment() {
 		___arise_write_declaration "$___ARISE_SAVE_DECLARATION" || return
 	done < <(declare -p | /usr/bin/env LC_ALL=C PATH=/usr/bin:/bin sort)
 	while IFS= read -r ___ARISE_SAVE_NAME; do
-		case $___ARISE_SAVE_NAME in ___arise_*|___arise_run_one_phase) continue ;; esac
+		case $___ARISE_SAVE_NAME in ___arise_*) continue ;; esac
 		[[ ! ${___ARISE_WORKER_FUNCTIONS[$___ARISE_SAVE_NAME]-} ]] || continue
 		___ARISE_SAVE_FUNCTIONS+=("$___ARISE_SAVE_NAME")
 	done < <(compgen -A function | /usr/bin/env LC_ALL=C PATH=/usr/bin:/bin sort -u)
@@ -1375,6 +1406,8 @@ ___arise_source_package_state() {
 	# declare statements sourced inside a function would otherwise be local.
 	local ___ARISE_MARKER_LINE ___ARISE_NORMALIZE_STATUS
 	[[ $___ARISE_SNAPSHOT_INPUT ]] || return 0
+	# The child sources this same input read-only. Its output goes to mktemp.
+	# shellcheck disable=SC2094
 	while IFS= read -r ___ARISE_MARKER_LINE; do
 		if [[ $___ARISE_MARKER_LINE == '# ARISE_PHASE_STATE_V3' ]]; then
 			IFS= read -r ___ARISE_MARKER_LINE || return 2
@@ -1390,6 +1423,7 @@ ___arise_source_package_state() {
 		# V3 there removes readonly without rewriting quoted data or function
 		# here-documents as text, and without changing the original snapshot.
 		if (
+			# shellcheck source=/dev/null
 			source "$___ARISE_SNAPSHOT_INPUT" >>"$___ARISE_LOG_FILE" 2>&1 || exit $?
 			___arise_load_legacy_helpers || exit $?
 			___arise_write_phase_environment
@@ -1454,7 +1488,13 @@ ___ARISE_TRACK_DIE=1
 ___ARISE_STATUS=0
 ___ARISE_DECLARED_S=
 readonly ___ARISE_SNAPSHOT_INPUT=${___ARISE_ENVIRONMENT_OVERLAY:-${___ARISE_ENVIRONMENT:-}}
-readonly ___ARISE_SNAPSHOT_EXTGLOB=$(shopt -p extglob)
+# A disabled option is a valid state, not an error.
+if builtin shopt -q extglob; then
+	readonly ___ARISE_SNAPSHOT_EXTGLOB=-s
+else
+	readonly ___ARISE_SNAPSHOT_EXTGLOB=-u
+fi
+export -n ___ARISE_IMPLICIT_IUSE
 readonly ___ARISE_SAVED_CATEGORY=${CATEGORY-} ___ARISE_SAVED_P=${P-} ___ARISE_SAVED_PF=${PF-} ___ARISE_SAVED_PN=${PN-}
 readonly ___ARISE_SAVED_PV=${PV-} ___ARISE_SAVED_PR=${PR-} ___ARISE_SAVED_PVR=${PVR-} ___ARISE_SAVED_SLOT=${SLOT-}
 readonly ___ARISE_SAVED_EPREFIX=${EPREFIX-} ___ARISE_SAVED_ROOT=${ROOT-} ___ARISE_SAVED_EROOT=${EROOT-} ___ARISE_SAVED_SYSROOT=${SYSROOT-} ___ARISE_SAVED_ESYSROOT=${ESYSROOT-} ___ARISE_SAVED_BROOT=${BROOT-}
@@ -1497,7 +1537,9 @@ ___arise_restore_sandbox_environment() {
 	___ARISE_CONTROL_FLAGS=${___ARISE_CONTROL_FLAGS%% *}
 	[[ $___ARISE_CONTROL_FLAGS != *r* ]] || continue
     printf -v "$___ARISE_CONTROL_NAME" '%s' "${___ARISE_SAVED_SANDBOX_VALUES[$___ARISE_CONTROL_NAME]}"
-    [[ ${___ARISE_SAVED_SANDBOX_EXPORTED[$___ARISE_CONTROL_NAME]-} ]] && export "$___ARISE_CONTROL_NAME"
+	if [[ ${___ARISE_SAVED_SANDBOX_EXPORTED[$___ARISE_CONTROL_NAME]-} ]]; then
+		export "${___ARISE_CONTROL_NAME?}" || return 125
+	fi
   done
 	return 0
 }
@@ -1523,7 +1565,7 @@ ___arise_restore_managed_environment() {
 		for ___ARISE_RUNTIME_NAME in "${___ARISE_RUNTIME_VARIABLES[@]}"; do
 			if [[ ${___ARISE_SAVED_RUNTIME_SETTINGS[$___ARISE_RUNTIME_NAME]+present} ]]; then
 				printf -v "$___ARISE_RUNTIME_NAME" '%s' "${___ARISE_SAVED_RUNTIME_SETTINGS[$___ARISE_RUNTIME_NAME]}" || return 125
-				export "$___ARISE_RUNTIME_NAME"
+				export "${___ARISE_RUNTIME_NAME?}" || return 125
 			else
 				unset -v "$___ARISE_RUNTIME_NAME" || return 125
 			fi
@@ -1536,11 +1578,24 @@ ___arise_restore_managed_environment() {
   fi
   export SYSROOT ESYSROOT BROOT
 }
+# PMS 6, table 6.1. Keep the compatibility level local to this shell.
+case $___ARISE_EAPI in
+	7) ___ARISE_BASH_LEVEL=4.2 ;;
+	8) ___ARISE_BASH_LEVEL=5.0 ;;
+	9) ___ARISE_BASH_LEVEL=5.3 ;;
+esac
+if (( BASH_VERSINFO[0] * 10 + BASH_VERSINFO[1] < ${___ARISE_BASH_LEVEL/./} )); then
+	printf 'EAPI %s requires Bash %s or newer\n' "$___ARISE_EAPI" "$___ARISE_BASH_LEVEL" >"$___ARISE_LOG_FILE"
+	___ARISE_STATUS=126
+else
+	BASH_COMPAT=$___ARISE_BASH_LEVEL
+	export -n BASH_COMPAT
+	# Bash 5.2 introduced two defaults unaffected by BASH_COMPAT.
+	if (( BASH_VERSINFO[0] * 10 + BASH_VERSINFO[1] >= 52 )); then
+		builtin shopt -u globskipdots patsub_replacement
+	fi
+fi
 if [[ $___ARISE_EAPI == 9 ]]; then
-  (( BASH_VERSINFO[0] > 5 || (BASH_VERSINFO[0] == 5 && BASH_VERSINFO[1] >= 3) )) || {
-    printf 'EAPI 9 requires Bash 5.3 or newer\n' >"$___ARISE_LOG_FILE"
-    ___ARISE_STATUS=126
-  }
   export -n CATEGORY P PF PN PV PR PVR A FILESDIR DISTDIR WORKDIR S ROOT EROOT T EPREFIX D ED USE EBUILD_PHASE EBUILD_PHASE_FUNC MERGE_TYPE REPLACING_VERSIONS REPLACED_BY_VERSION ECLASS INHERITED DEFINED_PHASES ARCH CONFIG_PROTECT CONFIG_PROTECT_MASK USE_EXPAND USE_EXPAND_UNPREFIXED USE_EXPAND_HIDDEN USE_EXPAND_IMPLICIT IUSE_IMPLICIT 2>/dev/null || :
 fi
 if [[ $___ARISE_EAPI != 9 ]]; then unset -f ver_replacing; fi
@@ -1565,9 +1620,15 @@ if (( ___ARISE_STATUS == 0 )); then
 	# declare -f can contain extended case patterns even when the original
 	# function restored extglob after its definition. Enable it only for parsing
 	# saved state, then restore the worker's option before executing any hook.
-	[[ ! $___ARISE_SNAPSHOT_INPUT ]] || builtin shopt -s extglob
+	builtin umask 022 || exit 1
+	if [[ $___ARISE_SNAPSHOT_INPUT ]]; then
+		builtin shopt -s extglob
+	else
+		builtin shopt -s failglob
+	fi
 	___ARISE_NORMALIZED_SNAPSHOT=
 	if ___arise_source_package_state >>"$___ARISE_LOG_FILE" 2>&1; then
+		# shellcheck source=/dev/null
 		source "${___ARISE_NORMALIZED_SNAPSHOT:-${___ARISE_ENVIRONMENT_OVERLAY:-${___ARISE_ENVIRONMENT:-$___ARISE_EBUILD}}}" >>"$___ARISE_LOG_FILE" 2>&1
 		___ARISE_STATUS=$?
 	else
@@ -1575,7 +1636,18 @@ if (( ___ARISE_STATUS == 0 )); then
 	fi
 	[[ ! -s $___ARISE_DIE_FILE ]] || ___ARISE_STATUS=1
 	[[ ! $___ARISE_NORMALIZED_SNAPSHOT ]] || rm -f -- "$___ARISE_NORMALIZED_SNAPSHOT"
-	[[ ! $___ARISE_SNAPSHOT_INPUT ]] || builtin eval "$___ARISE_SNAPSHOT_EXTGLOB"
+	builtin shopt -u failglob
+	# Bash can continue sourcing after an expansion error and return the
+	# status of a later successful command. Check only the global-scope log.
+	if [[ ! $___ARISE_SNAPSHOT_INPUT && $___ARISE_STATUS == 0 ]]; then
+		while IFS= read -r ___ARISE_DIAGNOSTIC; do
+			if [[ $___ARISE_DIAGNOSTIC =~ :\ line\ [0-9]+:\ no\ match:\  ]]; then
+				___ARISE_STATUS=1
+				break
+			fi
+		done < "$___ARISE_LOG_FILE"
+	fi
+	[[ ! $___ARISE_SNAPSHOT_INPUT ]] || builtin shopt "$___ARISE_SNAPSHOT_EXTGLOB" extglob || ___ARISE_STATUS=$?
 	if (( ___ARISE_STATUS == 0 )); then
 		___arise_load_legacy_helpers >>"$___ARISE_LOG_FILE" 2>&1 || ___ARISE_STATUS=$?
 	fi
@@ -1628,6 +1700,7 @@ if (( ___ARISE_STATUS == 0 )) && [[ ${___ARISE_EMIT_METADATA-} == 1 || $___ARISE
   ___arise_emit_metadata
 fi
 ___arise_run_one_phase() {
+	builtin umask 022 || return
   local ___ARISE_RUNNING_PHASE=$1 ___ARISE_PHASE_DIRECTORY ___ARISE_OLD_DIRECTORY=$PWD ___ARISE_PHASE_STATUS=0 ___ARISE_EMPTY_DIRECTORY=
   ___arise_emit '"kind":"phase","message":"'"$___ARISE_RUNNING_PHASE"'"'
   local -r EBUILD_PHASE_FUNC=$___ARISE_RUNNING_PHASE

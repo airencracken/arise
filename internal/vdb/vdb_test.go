@@ -302,3 +302,24 @@ func TestInstalledIdentitiesRejectIncompleteRecords(t *testing.T) {
 		t.Fatalf("cancellation: %v %v", got, err)
 	}
 }
+
+func TestEffectiveIUSEMetadata(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "IUSE_EFFECTIVE")
+	if flags, err := ReadEffectiveIUSE(dir); err != nil || flags != nil {
+		t.Fatalf("legacy record returned %#v, %v", flags, err)
+	}
+	if err := os.WriteFile(path, []byte("\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if flags, err := ReadEffectiveIUSE(dir); err != nil || flags == nil || len(flags) != 0 {
+		t.Fatalf("empty domain returned %#v, %v", flags, err)
+	}
+	other := t.TempDir()
+	if err := os.Symlink(path, filepath.Join(other, "IUSE_EFFECTIVE")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ReadEffectiveIUSE(other); err == nil {
+		t.Fatal("accepted symlink as installed metadata")
+	}
+}

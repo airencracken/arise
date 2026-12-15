@@ -1174,3 +1174,25 @@ func TestEmptyRecipeDependenciesDoNotInheritInstalledRequirements(t *testing.T) 
 		t.Fatal("lost installed-only dependency evidence")
 	}
 }
+
+func TestPMSInstalledEffectiveIUSE(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "cat/pkg-1")
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	for file, value := range map[string]string{"EAPI": "9", "SLOT": "0", "repository": "gentoo", "IUSE": "+ssl", "USE": "ssl prefix", "IUSE_EFFECTIVE": "ssl prefix arm64", "CONTENTS": ""} {
+		if err := os.WriteFile(filepath.Join(dir, file), []byte(value+"\n"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	packages, err := vdb.ScanResolverState(root)
+	if err != nil || len(packages) != 1 {
+		t.Fatalf("installed records: %v %v", packages, err)
+	}
+	nodes := ResolverNodes{"cat/pkg": {InstalledVersions: packages}}
+	version := nodes.ToResolveGraph().Packages["cat/pkg"].GetInstalledVersion()
+	if enabled, ok := version.InstalledUseFlags["arm64"]; !ok || enabled || !version.InstalledUseFlags["prefix"] || version.InstalledIUseFlags["arm64"] {
+		t.Fatalf("installed flags %+v, explicit %v", version.InstalledUseFlags, version.InstalledIUseFlags)
+	}
+}

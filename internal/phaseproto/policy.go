@@ -206,7 +206,7 @@ var packageEnvironmentReserved = map[string]bool{
 	"___ARISE_ID": true, "___ARISE_COMMAND": true, "___ARISE_PHASE": true,
 	"___ARISE_EAPI": true, "___ARISE_EBUILD": true, "___ARISE_ECLASS_DIRS": true,
 	"___ARISE_USER_PATCH_DIRS": true, "BASH_ENV": true, "ENV": true,
-	"SHELLOPTS": true, "PATH": true, "WORKDIR": true, "T": true,
+	"BASH_COMPAT": true, "BASHOPTS": true, "SHELLOPTS": true, "PATH": true, "WORKDIR": true, "T": true,
 	"EPREFIX": true, "EROOT": true, "ESYSROOT": true,
 	"S": true, "D": true, "ED": true, "ROOT": true, "SYSROOT": true,
 	"BROOT": true, "HOME": true, "TMPDIR": true, "TMP": true, "TEMP": true,
@@ -322,6 +322,13 @@ func ApplyPackagePolicy(request Request, policy PackagePolicy) (Request, error) 
 		packageEnvironment, envErr := policy.Configuration.PackageExecutionEnvironmentFor(cpv, policy.Slot, policy.Repository, request.Env)
 		if envErr != nil {
 			return request, fmt.Errorf("phase policy: package environment: %w", envErr)
+		}
+		request.ImplicitIUSE = policy.Configuration.ImplicitIUSE()
+		if use, ok := request.Env["USE"]; ok && policy.Use != nil {
+			// Resolution has already applied package defaults and masks.
+			// Merging global USE a second time can re-enable disabled flags.
+			packageEnvironment["USE"] = use
+			policy.Configuration.ProjectPackageUse(packageEnvironment)
 		}
 		request.Env, envErr = mergePackageEnvironment(packageEnvironment, nil)
 		if envErr != nil {

@@ -27,6 +27,10 @@ func TestSignedBinaryHooks(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "demo-1.gpkg.tar")
 			cfg := &RebuildConfig{RootDir: root, RepoDir: t.TempDir(), VdbDir: filepath.Join(root, "var/db/pkg"), ConfigRoot: root, WorkDirBase: t.TempDir(), JournalDir: t.TempDir(), PhaseLogDir: t.TempDir(), PhaseProtocol: true, BinaryPackagePath: path, BinaryPackageTrustedKeyring: keyring}
 			pre, post := "printf prepared > \"$D/witness\"", "cat \"$ROOT/witness\" > \"$ROOT/observed\""
+			if tc == "success" {
+				pre = "in_iuse cpu_disabled || die missing-domain\n " + pre
+				post = "in_iuse cpu_disabled || die missing-domain\n " + post
+			}
 			if tc == "preinst" {
 				pre = "die preinst"
 			}
@@ -46,6 +50,9 @@ func TestSignedBinaryHooks(t *testing.T) {
 				t.Fatal(err)
 			}
 			meta := map[string][]byte{"CATEGORY": []byte("app-misc"), "PF": []byte("demo-1"), "SLOT": []byte("0"), "EAPI": []byte("8"), "repository": []byte("test"), "ARISE_PHASE_ENV_ABI": []byte(portage.PhaseEnvironmentABI), "DEFINED_PHASES": []byte("preinst postinst"), "demo-1.ebuild": []byte("EAPI=8\nSLOT=0\n"), "environment.bz2": b.Bytes()}
+			if tc == "success" {
+				meta["IUSE_EFFECTIVE"] = []byte("cpu_disabled")
+			}
 			if tc == "mismatch" {
 				meta["DEFINED_PHASES"] = []byte("preinst")
 			}
@@ -80,6 +87,9 @@ func TestSignedBinaryHooks(t *testing.T) {
 				}
 			}
 			if tc == "success" {
+				if data, err := os.ReadFile(filepath.Join(cfg.VdbDir, "app-misc/demo-1/IUSE_EFFECTIVE")); err != nil || string(bytes.TrimSpace(data)) != "cpu_disabled" {
+					t.Fatalf("installed IUSE_EFFECTIVE %q %v", data, err)
+				}
 				if data, err := os.ReadFile(filepath.Join(root, "observed")); err != nil || string(data) != "prepared" {
 					t.Fatalf("postinst read %q %v", data, err)
 				}

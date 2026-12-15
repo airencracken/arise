@@ -2120,6 +2120,14 @@ func protocolVDBMetadata(eb *ebuild.Ebuild, ebuildFile, category, pf, selectedIU
 	if strings.TrimSpace(selectedIUSE) != "" {
 		metadata["IUSE"] = selectedIUSE
 	}
+	// PMS 11.1.1 requires the installation-time domain, including disabled
+	// implicit flags, to survive subsequent profile changes.
+	domain := slices.Clone(request.ImplicitIUSE)
+	for _, flag := range strings.Fields(metadata["IUSE"]) {
+		domain = append(domain, strings.TrimLeft(flag, "+-"))
+	}
+	slices.Sort(domain)
+	metadata["IUSE_EFFECTIVE"] = strings.Join(slices.Compact(domain), " ")
 	if data, err := os.ReadFile(ebuildFile); err == nil {
 		metadata[pf+".ebuild"] = string(data)
 	}

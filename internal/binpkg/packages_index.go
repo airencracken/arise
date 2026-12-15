@@ -333,7 +333,7 @@ func NewPackageIndexEntry(packagePath, root string, info *BinPkgInfo, metadata m
 		}
 	}
 	// Portage stores each field on one line, even for multiline ebuild values.
-	for _, key := range []string{"IUSE", "KEYWORDS", "LICENSE", "DESCRIPTION", "PROPERTIES", "RESTRICT",
+	for _, key := range []string{"IUSE", "IUSE_EFFECTIVE", "KEYWORDS", "LICENSE", "DESCRIPTION", "PROPERTIES", "RESTRICT",
 		"BDEPEND", "DEPEND", "RDEPEND", "PDEPEND", "IDEPEND"} {
 		if value := strings.Join(strings.Fields(string(metadata[key])), " "); value != "" {
 			entry[key] = value

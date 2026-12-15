@@ -13,6 +13,7 @@ import (
 	"github.com/airencracken/arise/internal/ebuild"
 	"github.com/airencracken/arise/internal/phaseproto"
 	"github.com/airencracken/arise/internal/portage"
+	"github.com/airencracken/arise/internal/vdb"
 )
 
 // InstalledLifecycle executes package hooks from the environment persisted in
@@ -95,11 +96,24 @@ func OpenInstalledLifecycle(vdbPath string, cfg *RebuildConfig) (*InstalledLifec
 	request := phaseproto.Request{Protocol: phaseproto.Version, ID: "installed-lifecycle", Command: "run_phase", Phase: "pkg_prerm", EAPI: eb.EAPI, Ebuild: storedEbuilds[0], Environment: environment,
 		Env: map[string]string{"USE": strings.TrimSpace(readInstalledValue(vdbPath, "USE"))}, WorkDir: filepath.Join(workDir, "work"), BuildDir: filepath.Join(workDir, "work"),
 		EPrefix: cfg.EPrefix, RootDir: cfg.RootDir, SysrootDir: sysroot, BrootDir: phaseBroot(broot), TempDir: filepath.Join(workDir, "temp"), HomeDir: filepath.Join(workDir, "home")}
-	request, err = phaseproto.ApplyPackagePolicy(request, phaseproto.PackagePolicy{Configuration: cfg.PortageConfig, Repositories: repositories, Repository: repository,
+	// Removal hooks must see the recorded USE, including a deliberately
+	// empty selection, even if the user has changed profiles since the build.
+	installedUse := map[string]bool{}
+	for _, flag := range strings.Fields(request.Env["USE"]) {
+		installedUse[flag] = true
+	}
+	request, err = phaseproto.ApplyPackagePolicy(request, phaseproto.PackagePolicy{Use: installedUse, Configuration: cfg.PortageConfig, Repositories: repositories, Repository: repository,
 		ConfigRoot: cfg.ConfigRoot, CPV: category + "/" + pf, Category: category, PN: a.Package, P: pf, PR: "r0", Slot: slot,
 		WorkDir: request.WorkDir, BuildDir: request.BuildDir, EPrefix: cfg.EPrefix, RootDir: cfg.RootDir, SysrootDir: sysroot, BrootDir: phaseBroot(broot), TempDir: request.TempDir, HomeDir: request.HomeDir})
 	if err != nil {
 		return fail(fmt.Errorf("installed lifecycle: policy: %w", err))
+	}
+	effective, err := vdb.ReadEffectiveIUSE(vdbPath)
+	if err != nil {
+		return fail(fmt.Errorf("installed effective IUSE: %w", err))
+	}
+	if effective != nil {
+		request.ImplicitIUSE = effective
 	}
 	request.HasVersion, err = preflightHasVersionQueries(environment, eb, repositories, repository, cfg.queryVDBs(eb.EAPI), cfg.HasVersion)
 	if err != nil {

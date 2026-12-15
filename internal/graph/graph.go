@@ -524,6 +524,9 @@ func (nodes ResolverNodes) ToResolveGraph() *resolve.DepGraph {
 				use[name] = false
 				iuse[name] = true
 			}
+			for _, flag := range installed.EffectiveIUse {
+				use[flag] = false
+			}
 			for _, flag := range installed.Use {
 				use[flag] = true
 			}

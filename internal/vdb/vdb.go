@@ -4,6 +4,7 @@ package vdb
 
 import (
 	"context"
+	"path/filepath"
 	"strings"
 
 	"github.com/airencracken/arise/internal/metadata"
@@ -12,26 +13,27 @@ import (
 
 // Package is the package-manager state retained for one installed CPV.
 type Package struct {
-	Category    string
-	Package     string
-	Version     string
-	Slot        string
-	Subslot     string
-	Repository  string
-	Use         []string
-	IUse        []string
-	Depend      string
-	RDepend     string
-	BDepend     string
-	IDepend     string
-	PDepend     string
-	RequiredUse string
-	BuildTime   int64
-	BuildID     string
-	PhaseEnvABI string
-	Counter     int64
-	EAPI        string
-	Contents    string
+	Category      string
+	Package       string
+	Version       string
+	Slot          string
+	Subslot       string
+	Repository    string
+	Use           []string
+	IUse          []string
+	EffectiveIUse []string
+	Depend        string
+	RDepend       string
+	BDepend       string
+	IDepend       string
+	PDepend       string
+	RequiredUse   string
+	BuildTime     int64
+	BuildID       string
+	PhaseEnvABI   string
+	Counter       int64
+	EAPI          string
+	Contents      string
 }
 
 func (p Package) CP() string  { return p.Category + "/" + p.Package }
@@ -75,7 +77,12 @@ func ScanWithIssues(ctx context.Context, root string, includeContents bool) ([]P
 	}
 	packages := make([]Package, 0, len(inventory.Packages))
 	for _, installed := range inventory.Packages {
-		packages = append(packages, Package{
+		dir := filepath.Join(root, installed.ID.CPV())
+		effective, readErr := ReadEffectiveIUSE(dir)
+		if readErr != nil {
+			inventory.Issues = append(inventory.Issues, gentooling.Issue{Code: gentooling.IssueInvalidMetadata, Path: filepath.Join(dir, "IUSE_EFFECTIVE"), Package: &installed.ID, Message: readErr.Error(), Cause: readErr})
+		}
+		packages = append(packages, Package{EffectiveIUse: effective,
 			Category: installed.ID.Category, Package: installed.ID.Name, Version: installed.ID.Version,
 			Slot: installed.ID.Slot, Subslot: installed.ID.Subslot, Repository: installed.ID.Repository,
 			Use: append([]string(nil), installed.EnabledUse...), IUse: renderUseDeclarations(installed.DeclaredUse),
