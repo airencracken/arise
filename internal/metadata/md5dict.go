@@ -55,7 +55,7 @@ func (e *EclassDigests) digest(name string) string {
 		fn, _ = e.sums.LoadOrStore(name, sync.OnceValue(func() string {
 			for _, dir := range e.dirs {
 				path := filepath.Join(dir, name+".eclass")
-				info, err := os.Lstat(path)
+				info, err := os.Stat(path)
 				if os.IsNotExist(err) {
 					continue
 				}
@@ -109,7 +109,7 @@ func VerifyEclasses(fields map[string]string, digest func(string) string) error 
 // ReadMD5Cache returns a miss for unavailable or unverifiable entries.
 // The caller must obtain authoritative metadata from the current source.
 func (e *EclassDigests) ReadMD5Cache(path string, source []byte, record *PackageMetadata) bool {
-	info, err := os.Lstat(path)
+	info, err := os.Stat(path)
 	if err != nil || !info.Mode().IsRegular() || info.Size() > 4<<20 {
 		return false
 	}

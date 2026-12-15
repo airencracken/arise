@@ -90,9 +90,9 @@ func (roots profileRoots) target(link, selector string) (string, error) {
 	return match, nil
 }
 
-// Only the active profile link may redirect selection. Never follow an
-// ancestor symlink into a different tree while looking up a parent.
-func (roots profileRoots) validate(path string) error {
+// Resolve aliases before looking up relative parents or checking cycles.
+// Keep the configured profiles root as the boundary, even when it is a link.
+func (roots profileRoots) resolve(path string) (string, error) {
 	root := ""
 	for _, dir := range roots {
 		if (path == dir || strings.HasPrefix(path, dir+string(filepath.Separator))) && len(dir) > len(root) {
@@ -100,20 +100,21 @@ func (roots profileRoots) validate(path string) error {
 		}
 	}
 	if root == "" || !filepath.IsAbs(path) {
-		return fmt.Errorf("profile %q escapes configured repositories", path)
+		return "", fmt.Errorf("profile %q escapes configured repositories", path)
 	}
-	current := root
-	for _, component := range strings.Split(strings.TrimPrefix(path, root), string(filepath.Separator)) {
-		current = filepath.Join(current, component)
-		fi, err := os.Lstat(current)
-		if err != nil {
-			return err
-		}
-		if !fi.IsDir() {
-			return fmt.Errorf("invalid profile directory %q", current)
-		}
+	base, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return "", err
 	}
-	return nil
+	target, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return "", err
+	}
+	rel, err := filepath.Rel(base, target)
+	if err != nil || !filepath.IsLocal(rel) {
+		return "", fmt.Errorf("profile %q escapes configured repositories", path)
+	}
+	return filepath.Join(root, rel), nil
 }
 
 func (roots profileRoots) parent(path, ref string) (string, error) {
@@ -154,6 +155,10 @@ func readProfileStack(ctx context.Context, paths gentooling.SystemPaths, selecto
 		if err := ctx.Err(); err != nil {
 			return err
 		}
+		path, err := roots.resolve(path)
+		if err != nil {
+			return err
+		}
 		if stack[path] {
 			return fmt.Errorf("%w: %s", gentooling.ErrProfileCycle, path)
 		}
@@ -163,9 +168,6 @@ func readProfileStack(ctx context.Context, paths gentooling.SystemPaths, selecto
 		remaining--
 		layer := layers[path]
 		if layer == nil {
-			if err := roots.validate(path); err != nil {
-				return err
-			}
 			l, err := readProfileLayer(path)
 			if err != nil {
 				return err
@@ -214,7 +216,11 @@ func readProfileLayer(path string) (*profileLayer, error) {
 		case "eapi", "deprecated":
 			continue
 		case "parent", "make.defaults":
-			if !entry.Type().IsRegular() {
+			info, err := os.Stat(file)
+			if err != nil {
+				return nil, err
+			}
+			if !info.Mode().IsRegular() {
 				return nil, fmt.Errorf("invalid profile file %q", file)
 			}
 			if name == "parent" {
@@ -238,7 +244,7 @@ func readProfileLayer(path string) (*profileLayer, error) {
 				}
 				continue
 			}
-			if err := l.readPolicy(file, name, eapi, entry.IsDir()); err != nil {
+			if err := l.readPolicy(file, name, eapi); err != nil {
 				return nil, err
 			}
 		}
@@ -246,7 +252,7 @@ func readProfileLayer(path string) (*profileLayer, error) {
 	return l, nil
 }
 
-func (l *profileLayer) readPolicy(file, name string, eapi int, dir bool) error {
+func (l *profileLayer) readPolicy(file, name string, eapi int) error {
 	switch name {
 	case "package.provided":
 		if eapi >= 7 {
@@ -261,10 +267,14 @@ func (l *profileLayer) readPolicy(file, name string, eapi int, dir bool) error {
 			return nil
 		}
 	}
+	files, dir, err := configInputFiles(file)
+	if err != nil {
+		return err
+	}
 	if dir && (eapi < 7 || name == "packages" || name == "package.provided") {
 		return fmt.Errorf("profile EAPI %d does not support a directory at %q", eapi, file)
 	}
-	lines, err := profileContributions(file)
+	lines, err := profileContributions(files)
 	if err != nil {
 		return err
 	}

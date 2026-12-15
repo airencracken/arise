@@ -29,7 +29,7 @@ test: test-worker
 	$(GO) test ./... -count=1 -timeout 120s
 
 # Focused evidence only. A skipped fixture or missing test fails its track.
-.PHONY: test-pms test-interop test-recovery test-live-metadata test-live-required-use test-live-dependency-flags test-live-source-groups test-live-versions
+.PHONY: test-pms test-interop test-recovery test-live-metadata test-live-required-use test-live-dependency-flags test-live-source-groups test-live-versions test-live-layout
 test-pms test-interop test-recovery:
 	python3 -B scripts/check_compatibility.py --go "$(GO)" $(@:test-%=%)
 
@@ -81,6 +81,9 @@ test-live-self-host:
 
 test-live-phase-contract:
 	ARISE_REQUIRE_PHASE_CONTRACT=1 $(GO) test -tags=live_portage ./internal/phaseproto -run '^(TestLivePrefixEnvironment|TestLiveVersionHelpersMatchPortage|TestLivePhaseStateMatchesPortage|TestLiveBashCompletionQADoesNotLeakIntoPreinst|TestLiveInstallStripMatchesPortage|TestLiveExecutableQASupportsVerboseHelper|TestLiveProfileLibraryLayoutsMatchPortage|TestLiveMultilibProfileLayout|TestLiveProfileLibraryLayoutLinks32BitConsumer)$$' -count=1 -v -timeout 5m
+
+test-live-layout:
+	$(GO) test -tags=live_portage ./internal/walker -run '^TestLiveRepositoryLayout$$' -count=1 -v -timeout 5m
 
 test-live-versions:
 	PORTAGE_REPO="$(PORTAGE_REPO)" $(GO) test -tags=live_portage ./internal/resolve -run '^TestLiveVersions$$' -count=1 -v -timeout 5m

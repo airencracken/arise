@@ -172,7 +172,7 @@ func TestPMSProfileEAPI(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := LoadEffectiveConfig(config); err == nil {
-		t.Fatal("accepted symlink in policy directory")
+		t.Fatal("accepted malformed stable rule via symlink")
 	}
 	writeProfileFixture(t, filepath.Join(leaf, "eapi"), "8\n")
 	writeProfileFixture(t, filepath.Join(base, "eapi"), "10\n")

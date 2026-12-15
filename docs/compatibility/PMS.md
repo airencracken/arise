@@ -32,9 +32,11 @@ rollback and switching back to Portage need separate testing.
 | 2 and 7.3.1, EAPI | Header recognition and sourced value | Same | Same |
 | 3.1 and 7, names | Package and repository names, SLOT, IUSE, KEYWORDS and LICENSE tokens | Same | Same |
 | 3.2–4, versions | Long components, chained suffixes and duplicate versions within a repository | Same | Same |
+| 4.1–3, layout | Linked categories, packages, ebuilds and caches, ignored support files | Same | Same |
 | 4.4, repository profiles | Reject unsupported profile EAPIs, inherit named mirrors | Same | Same |
+| 4.4.4, package updates | Quarterly files, ordered moves and versioned slot changes | All visible regular files | Same as 8 |
 | 5.2, parent order and USE | Repeated parents, stable masks and forces | Same | Also stable defaults and top-level EAPI fallback |
-| 5.2.5, profile directories | Ordered fragments and exclusions | Same | Also stable defaults |
+| 5.2.5, profile directories | Linked files, ordered fragments and exclusions | Same | Also stable defaults |
 | 5.3, profile variables | Shared expansion and environment checks | Same | Same |
 | 6, shell setup | Bash 4.2 compatibility, failglob and umask | Bash 5.0 compatibility, same checks | Bash 5.3 compatibility, same checks |
 | 7.3.4, REQUIRED_USE | Reject undeclared flags and skip masked versions | Same | Same |
@@ -157,6 +159,26 @@ synthetic pairs on the snapshot below.
 * **11**. [Prefix tests](../../internal/rebuild/prefix_test.go) check that
   `probe-1_rc-r01` supplies `PV=1_rc`, `PR=r01` and `PF=probe-1_rc-r01`
   to the build.
+
+## Check repository layout and moves
+
+Run `make test-live-layout` with Python 3.14 and Portage. The
+[comparison](../../internal/walker/layout_live_test.go) reads each configured
+repository separately. On the same snapshot Arise and Portage agreed on
+37,636 versions and 650 update commands across six repositories. The check
+compares line order within each file. PMS leaves file order unspecified.
+
+Use `arise maintain moveinst --check` to find pending changes, then
+`arise --pretend maintain moveinst --fix` to review the plan. A package
+rename includes its saved ebuild if present. A versioned slot move only
+changes matching installed packages. Arise leaves broad dependencies alone
+when it cannot establish which versions they refer to. Review those with
+`arise doctor deps` after the repair.
+
+The [source scan](../../internal/walker/layout.go) uses the categories of
+the repository and its masters when declared. If no list exists it discovers
+categories from the tree. Profile parents must still resolve inside a
+configured profile root.
 
 ## Check dependency choices
 

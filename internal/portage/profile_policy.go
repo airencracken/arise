@@ -18,10 +18,17 @@ func ValidateRepositoryProfiles(root string) error {
 		return err
 	}
 	path := filepath.Join(profiles, "repo_name")
-	data, err := os.ReadFile(path)
+	fi, err := configInputStat(path)
 	if os.IsNotExist(err) {
 		return nil
 	}
+	if err != nil {
+		return err
+	}
+	if !fi.Mode().IsRegular() {
+		return fmt.Errorf("invalid repository name file %q", path)
+	}
+	data, err := os.ReadFile(path)
 	if err != nil {
 		return err
 	}
@@ -33,7 +40,7 @@ func ValidateRepositoryProfiles(root string) error {
 
 func profileEAPI(dir string) (int, error) {
 	read := func(path string) (int, error) {
-		fi, err := os.Lstat(path)
+		fi, err := configInputStat(path)
 		if os.IsNotExist(err) {
 			return -1, nil
 		}
@@ -224,33 +231,9 @@ func validStableRule(line string, perPackage bool) bool {
 	return true
 }
 
-func profileContributions(path string) ([]ProfileContribution, error) {
-	fi, err := os.Lstat(path)
-	if os.IsNotExist(err) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	if fi.Mode().IsRegular() {
-		return profileLines(path)
-	}
-	if !fi.IsDir() {
-		return nil, fmt.Errorf("invalid profile file %q", path)
-	}
-	entries, err := os.ReadDir(path)
-	if err != nil {
-		return nil, err
-	}
+func profileContributions(files []string) ([]ProfileContribution, error) {
 	var lines []ProfileContribution
-	for _, e := range entries {
-		if strings.HasPrefix(e.Name(), ".") || e.IsDir() {
-			continue
-		}
-		name := filepath.Join(path, e.Name())
-		if !e.Type().IsRegular() {
-			return nil, fmt.Errorf("invalid profile file %q", name)
-		}
+	for _, name := range files {
 		part, err := profileLines(name)
 		if err != nil {
 			return nil, err

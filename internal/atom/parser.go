@@ -102,13 +102,8 @@ func SplitCPV(raw string) (category, pn, pvr string, err error) {
 
 func splitCPV(raw string, v *Version) (category, pn, pvr string, err error) {
 	cat, pf, ok := strings.Cut(raw, "/")
-	if !ok || cat == "" || !isAtomChar(cat[0]) {
+	if !ok || !ValidCategoryName(cat) {
 		return "", "", "", fmt.Errorf("expected category/package form with a valid category")
-	}
-	for i := 1; i < len(cat); i++ {
-		if !isCategoryChar(cat[i]) {
-			return "", "", "", fmt.Errorf("invalid character %q in category at position %d", cat[i], i+1)
-		}
 	}
 	pn, pvr, err = splitPF(pf, v)
 	if err != nil {
@@ -450,6 +445,19 @@ func isASCIIAlnum(b byte) bool {
 
 func isAtomChar(b byte) bool {
 	return isASCIIAlnum(b) || b == '_'
+}
+
+// ValidCategoryName implements PMS 3.1.1 for both atoms and repository paths.
+func ValidCategoryName(name string) bool {
+	if name == "" || !isAtomChar(name[0]) {
+		return false
+	}
+	for i := 1; i < len(name); i++ {
+		if !isCategoryChar(name[i]) {
+			return false
+		}
+	}
+	return true
 }
 
 func isCategoryChar(b byte) bool {

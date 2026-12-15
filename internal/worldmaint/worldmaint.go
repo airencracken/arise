@@ -306,39 +306,23 @@ func readCandidates(repoRoot string) ([]candidate, error) {
 }
 
 func readMoves(repoRoot string) (map[string]string, error) {
-	result := make(map[string]string)
-	root := filepath.Join(repoRoot, "profiles", "updates")
-	entries, err := os.ReadDir(root)
-	if os.IsNotExist(err) {
-		return result, nil
-	}
+	commands, err := portage.ReadRepositoryUpdates(repoRoot)
 	if err != nil {
 		return nil, err
 	}
-	sort.Slice(entries, func(i, j int) bool { return entries[i].Name() < entries[j].Name() })
-	for _, entry := range entries {
-		if entry.IsDir() {
+	// Compose only subsequent renames. A -> B followed by B -> C
+	// takes A directly to C, but the reverse order leaves A at B.
+	result := make(map[string]string)
+	for i := len(commands) - 1; i >= 0; i-- {
+		cmd := commands[i]
+		if cmd.Kind != "move" {
 			continue
 		}
-		file, err := os.Open(filepath.Join(root, entry.Name()))
-		if err != nil {
-			return nil, err
+		to := cmd.Destination
+		if next := result[to]; next != "" {
+			to = next
 		}
-		scanner := bufio.NewScanner(file)
-		for scanner.Scan() {
-			fields := strings.Fields(scanner.Text())
-			if len(fields) == 3 && fields[0] == "move" {
-				result[fields[1]] = fields[2]
-			}
-		}
-		scanErr := scanner.Err()
-		closeErr := file.Close()
-		if scanErr != nil {
-			return nil, scanErr
-		}
-		if closeErr != nil {
-			return nil, closeErr
-		}
+		result[cmd.Package] = to
 	}
 	return result, nil
 }

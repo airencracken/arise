@@ -195,7 +195,7 @@ func TestInspectProfileCrossRepositoryDiamond(t *testing.T) {
 }
 
 func TestInspectProfileRejectsInvalidEvidence(t *testing.T) {
-	for _, scenario := range []string{"missing", "cycle", "escape", "unknown-repository", "symlink-policy", "symlink-mask", "malformed-rule"} {
+	for _, scenario := range []string{"missing", "cycle", "escape", "unknown-repository", "symlink-policy", "mask-loop", "malformed-rule"} {
 		t.Run(scenario, func(t *testing.T) {
 			config, base, leaf := profileInspectionFixture(t)
 			switch scenario {
@@ -213,9 +213,8 @@ func TestInspectProfileRejectsInvalidEvidence(t *testing.T) {
 				if err := os.Symlink(filepath.Join(base, "packages"), filepath.Join(leaf, "packages")); err != nil {
 					t.Fatal(err)
 				}
-			case "symlink-mask":
-				writeProfileFixture(t, filepath.Join(base, "package.mask"), "cat/pkg\n")
-				if err := os.Symlink(filepath.Join(base, "package.mask"), filepath.Join(leaf, "package.mask")); err != nil {
+			case "mask-loop":
+				if err := os.Symlink("package.mask", filepath.Join(leaf, "package.mask")); err != nil {
 					t.Fatal(err)
 				}
 			case "malformed-rule":

@@ -116,7 +116,7 @@ func TestApplyIsJournaledAndIdempotent(t *testing.T) {
 	root := t.TempDir()
 	vdbRoot, repoRoot := filepath.Join(root, "var", "db", "pkg"), filepath.Join(root, "repo")
 	writeUpdate(t, repoRoot, "move cat/old new/pkg\n")
-	writeInstalled(t, vdbRoot, "cat/old-1", "0", "gentoo", map[string]string{"RDEPEND": "cat/old"})
+	writeInstalled(t, vdbRoot, "cat/old-1", "0", "gentoo", map[string]string{"RDEPEND": "cat/old", "old-1.ebuild": "EAPI=8"})
 	if err := os.Chmod(filepath.Join(vdbRoot, "cat", "old-1", "RDEPEND"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -148,6 +148,9 @@ func TestApplyIsJournaledAndIdempotent(t *testing.T) {
 	if len(second.Actions) != 0 || len(second.Issues) != 0 {
 		t.Fatalf("second check=%#v", second)
 	}
+	if saved, err := os.ReadFile(filepath.Join(vdbRoot, "new", "pkg-1", "pkg-1.ebuild")); err != nil || string(saved) != "EAPI=8\n" {
+		t.Fatalf("saved recipe %q: %v", saved, err)
+	}
 }
 
 func TestApplyRejectsTraversalAndUnknownMetadataBeforeMutation(t *testing.T) {
@@ -175,7 +178,7 @@ func TestApplyRollsBackRenameAndMetadataOnFailure(t *testing.T) {
 	root := t.TempDir()
 	vdbRoot, repoRoot := filepath.Join(root, "var", "db", "pkg"), filepath.Join(root, "repo")
 	writeUpdate(t, repoRoot, "move cat/old new/pkg\n")
-	writeInstalled(t, vdbRoot, "cat/old-1", "0", "gentoo", map[string]string{"RDEPEND": "cat/old"})
+	writeInstalled(t, vdbRoot, "cat/old-1", "0", "gentoo", map[string]string{"RDEPEND": "cat/old", "old-1.ebuild": "EAPI=8"})
 	report, err := Check(vdbRoot, []Repository{{Name: "gentoo", Root: repoRoot, Master: true}})
 	if err != nil {
 		t.Fatal(err)
@@ -192,6 +195,9 @@ func TestApplyRollsBackRenameAndMetadataOnFailure(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(vdbRoot, "new", "pkg-1")); !os.IsNotExist(err) {
 		t.Fatalf("new VDB survived rollback: %v", err)
+	}
+	if saved, err := os.ReadFile(filepath.Join(vdbRoot, "cat", "old-1", "old-1.ebuild")); err != nil || string(saved) != "EAPI=8\n" {
+		t.Fatalf("saved recipe %q: %v", saved, err)
 	}
 }
 

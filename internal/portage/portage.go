@@ -1656,27 +1656,9 @@ func ParsePackageMask(path string) ([]string, error) {
 }
 
 func ParsePackageMaskRules(path string) ([]PackageMaskRule, error) {
-	info, err := os.Stat(path)
-	if os.IsNotExist(err) {
-		return nil, nil
-	}
+	files, _, err := configInputFiles(path)
 	if err != nil {
 		return nil, err
-	}
-	var files []string
-	if info.IsDir() {
-		entries, err := os.ReadDir(path)
-		if err != nil {
-			return nil, err
-		}
-		for _, entry := range entries {
-			if !entry.IsDir() && !strings.HasPrefix(entry.Name(), ".") {
-				files = append(files, filepath.Join(path, entry.Name()))
-			}
-		}
-		sort.Strings(files)
-	} else {
-		files = []string{path}
 	}
 	var rules []PackageMaskRule
 	for _, file := range files {
@@ -1889,31 +1871,10 @@ func ResolveMakeConfRefs(m map[string]string) {
 }
 
 func ReadConfigFile(path string) ([]string, error) {
-	info, err := os.Stat(path)
-	if os.IsNotExist(err) {
-		return nil, nil
-	}
+	files, _, err := configInputFiles(path)
 	if err != nil {
 		return nil, err
 	}
-
-	var files []string
-	if info.IsDir() {
-		entries, err := os.ReadDir(path)
-		if err != nil {
-			return nil, err
-		}
-		for _, e := range entries {
-			if e.IsDir() || strings.HasPrefix(e.Name(), ".") {
-				continue
-			}
-			files = append(files, filepath.Join(path, e.Name()))
-		}
-		sort.Strings(files)
-	} else {
-		files = []string{path}
-	}
-
 	var allLines []string
 	for _, f := range files {
 		lines, err := readFileLines(f)

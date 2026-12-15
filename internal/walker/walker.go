@@ -1,6 +1,7 @@
 package walker
 
 import (
+	"context"
 	"encoding/xml"
 	"io/fs"
 	"os"
@@ -139,41 +140,26 @@ func WalkUncachedEbuildRootsWithPortageCache(cacheRoots []string, portageCacheRo
 	go func() {
 		defer close(results)
 		defer close(errs)
+		repositories := RepositoryEntries(cacheRoots, nil)
 		for priority, cacheRoot := range cacheRoots {
 			repo := filepath.Dir(filepath.Dir(cacheRoot))
-			if err := portage.ValidateRepositoryProfiles(repo); err != nil {
+			repoName := repositoryName(repo)
+			dirs, err := portage.RepositoryLookupDirectories(repositories, repoName)
+			if err != nil {
 				errs <- err
 				continue
 			}
-			repoName := filepath.Base(repo)
 			banned, deprecated := readRepositoryEAPIPolicy(repo)
-			if data, err := os.ReadFile(filepath.Join(repo, "profiles", "repo_name")); err == nil && strings.TrimSpace(string(data)) != "" {
-				repoName = strings.TrimSpace(string(data))
-			}
-			var paths []string
-			_ = filepath.WalkDir(repo, func(path string, d fs.DirEntry, err error) error {
-				if err != nil {
-					return nil
-				}
-				if d.IsDir() {
-					if path != repo && (d.Name() == "metadata" || d.Name() == "profiles" || d.Name() == "eclass" || strings.HasPrefix(d.Name(), ".")) {
-						return filepath.SkipDir
-					}
-					return nil
-				}
-				if strings.HasSuffix(d.Name(), ".ebuild") {
-					rel, relErr := filepath.Rel(repo, path)
-					parts := strings.Split(filepath.ToSlash(rel), "/")
-					if relErr == nil && len(parts) == 3 && parts[1] != "files" && strings.HasPrefix(parts[2], parts[1]+"-") {
-						paths = append(paths, path)
-					}
-				}
+			var files []sourceFile
+			if err := walkSources(context.Background(), repo, dirs, func(f sourceFile) error {
+				files = append(files, f)
 				return nil
-			})
-			sort.Strings(paths)
-			for _, path := range paths {
-				category := filepath.Base(filepath.Dir(filepath.Dir(path)))
-				pf := strings.TrimSuffix(filepath.Base(path), ".ebuild")
+			}); err != nil {
+				errs <- err
+				continue
+			}
+			for _, file := range files {
+				path, category, pf := file.path, file.category, file.pn+"-"+file.version
 				if _, err := os.Stat(filepath.Join(cacheRoot, category, pf)); err == nil {
 					continue
 				}

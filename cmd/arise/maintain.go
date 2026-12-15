@@ -214,6 +214,9 @@ func maintainWorldStateSHA256(worldPath, vdbRoot, configRoot string, repoRoots [
 		}
 	}
 	for _, repoRoot := range repoRoots {
+		if err := hashRepositoryUpdates(hash, repoRoot); err != nil {
+			return "", err
+		}
 		var ebuilds []string
 		err := filepath.WalkDir(repoRoot, func(path string, entry os.DirEntry, walkErr error) error {
 			if walkErr != nil {

@@ -3,7 +3,6 @@
 package moveinst
 
 import (
-	"bufio"
 	"errors"
 	"fmt"
 	"os"
@@ -15,7 +14,9 @@ import (
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/journal"
+	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/vdb"
+	"golang.org/x/sys/unix"
 )
 
 var dependencyKeys = []string{"BDEPEND", "DEPEND", "IDEPEND", "PDEPEND", "RDEPEND"}
@@ -27,9 +28,7 @@ type Repository struct {
 	Master bool
 }
 
-type Command struct {
-	Kind, Package, Destination, OldSlot, NewSlot, Repository, Source string
-}
+type Command = portage.RepositoryUpdate
 
 type Issue struct {
 	CPV     string `json:"cpv"`
@@ -38,12 +37,13 @@ type Issue struct {
 }
 
 type Action struct {
-	CPV       string            `json:"cpv"`
-	ResultCPV string            `json:"result_cpv"`
-	From      string            `json:"from"`
-	To        string            `json:"to"`
-	Files     map[string]string `json:"files"`
-	Reasons   []string          `json:"reasons"`
+	RenameEbuild bool              `json:"rename_ebuild,omitempty"`
+	CPV          string            `json:"cpv"`
+	ResultCPV    string            `json:"result_cpv"`
+	From         string            `json:"from"`
+	To           string            `json:"to"`
+	Files        map[string]string `json:"files"`
+	Reasons      []string          `json:"reasons"`
 }
 
 type Report struct {
@@ -72,11 +72,7 @@ func PendingMoves(packages []vdb.Package, repositories []Repository) (map[string
 		cp := pkg.CP()
 		for _, rule := range rules {
 			if rule.Kind == "move" && rule.Package == cp {
-				target, err := atom.ParsePackageAtom(rule.Destination)
-				if err != nil {
-					return nil, fmt.Errorf("moveinst: invalid move target %q: %w", rule.Destination, err)
-				}
-				cp = target.CP()
+				cp = rule.Destination
 			}
 		}
 		if cp != pkg.CP() {
@@ -128,6 +124,10 @@ func Check(vdbRoot string, repositories []Repository) (Report, error) {
 				return Report{}, statErr
 			}
 		}
+		action.RenameEbuild, err = savedRecipeRename(action)
+		if err != nil {
+			return Report{}, err
+		}
 		report.Actions = append(report.Actions, action)
 		for _, reason := range action.Reasons {
 			report.Issues = append(report.Issues, Issue{CPV: pkg.CPV(), Kind: reasonKind(reason), Message: reason})
@@ -141,6 +141,34 @@ func Check(vdbRoot string, repositories []Repository) (Report, error) {
 		return report.Issues[i].CPV < report.Issues[j].CPV
 	})
 	return report, nil
+}
+
+// Some old VDB entries have no saved ebuild. If present, its filename
+// follows PF even when the package directory changes category as well.
+func savedRecipeRename(action Action) (bool, error) {
+	oldPF, newPF := filepath.Base(action.From), filepath.Base(action.To)
+	if oldPF == newPF {
+		return false, nil
+	}
+	src := filepath.Join(action.From, oldPF+".ebuild")
+	fi, err := os.Lstat(src)
+	if os.IsNotExist(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if !fi.Mode().IsRegular() {
+		return false, fmt.Errorf("moveinst: saved ebuild is not a regular file: %s", src)
+	}
+	dst := filepath.Join(action.From, newPF+".ebuild")
+	if _, err := os.Lstat(dst); !os.IsNotExist(err) {
+		if err == nil {
+			return false, fmt.Errorf("moveinst: saved ebuild already exists: %s", dst)
+		}
+		return false, err
+	}
+	return true, nil
 }
 
 func metadataReasons(action Action) []string {
@@ -160,57 +188,50 @@ func metadataReasons(action Action) []string {
 }
 
 func checkPackage(vdbRoot string, pkg vdb.Package, commands []Command) (Action, bool, error) {
-	category, packageName, slot := pkg.Category, pkg.Package, pkg.Slot
-	metadata := map[string]string{
-		"BDEPEND": pkg.BDepend, "DEPEND": pkg.Depend, "IDEPEND": pkg.IDepend,
-		"PDEPEND": pkg.PDepend, "RDEPEND": pkg.RDepend,
-	}
+	cp, slot, subslot := pkg.CP(), pkg.Slot, pkg.Subslot
 	var reasons []string
 	for _, command := range commands {
 		switch command.Kind {
 		case "move":
-			if category+"/"+packageName == command.Package {
-				target, err := atom.ParsePackageAtom(command.Destination)
-				if err != nil {
-					return Action{}, false, fmt.Errorf("moveinst: invalid move target %q: %w", command.Destination, err)
-				}
-				category, packageName = target.Category, target.Package
-				reasons = append(reasons, fmt.Sprintf("'%s' moved to '%s'", pkg.CPV(), command.Destination))
+			if cp == command.Package {
+				cp = command.Destination
+				reasons = append(reasons, fmt.Sprintf("'%s' moved to '%s'", pkg.CPV(), cp))
 			}
 		case "slotmove":
-			if category+"/"+packageName == command.Package && slot == command.OldSlot {
-				slot = command.NewSlot
-				reasons = append(reasons, fmt.Sprintf("'%s' slot moved from '%s' to '%s'", pkg.CPV(), command.OldSlot, command.NewSlot))
+			if slot != command.OldSlot || !slotMoveMatches(command, cp, slot, subslot, pkg) {
+				continue
 			}
-		}
-		for _, key := range dependencyKeys {
-			updated, err := updateDependency(metadata[key], command)
-			if err != nil {
-				return Action{}, false, fmt.Errorf("moveinst: update %s for %s: %w", key, pkg.CPV(), err)
+			if subslot == slot || subslot == command.NewSlot {
+				subslot = ""
 			}
-			metadata[key] = updated
+			slot = command.NewSlot
+			reasons = append(reasons, fmt.Sprintf("'%s' slot moved from '%s' to '%s'", pkg.CPV(), command.OldSlot, command.NewSlot))
 		}
 	}
 	files := map[string]string{}
-	metadataChanged := false
 	original := map[string]string{
 		"BDEPEND": pkg.BDepend, "DEPEND": pkg.Depend, "IDEPEND": pkg.IDepend,
 		"PDEPEND": pkg.PDepend, "RDEPEND": pkg.RDepend,
 	}
 	for _, key := range dependencyKeys {
-		if metadata[key] != original[key] {
-			files[key] = metadata[key] + "\n"
-			metadataChanged = true
+		updated, err := updateDependency(original[key], commands...)
+		if err != nil {
+			return Action{}, false, fmt.Errorf("moveinst: update %s for %s: %w", key, pkg.CPV(), err)
+		}
+		if updated != original[key] {
+			files[key] = updated + "\n"
 		}
 	}
+	metadataChanged := len(files) != 0
 	if slot != pkg.Slot {
 		slotValue := slot
-		if pkg.Subslot != "" {
-			slotValue += "/" + pkg.Subslot
+		if subslot != "" {
+			slotValue += "/" + subslot
 		}
 		files["SLOT"] = slotValue + "\n"
 	}
-	resultCPV := category + "/" + packageName + "-" + pkg.Version
+	category, packageName, _ := strings.Cut(cp, "/")
+	resultCPV := cp + "-" + pkg.Version
 	from := filepath.Join(vdbRoot, pkg.Category, pkg.Package+"-"+pkg.Version)
 	to := filepath.Join(vdbRoot, category, packageName+"-"+pkg.Version)
 	if from != to {
@@ -228,42 +249,84 @@ func checkPackage(vdbRoot string, pkg vdb.Package, commands []Command) (Action, 
 	return Action{CPV: pkg.CPV(), ResultCPV: resultCPV, From: from, To: to, Files: files, Reasons: reasons}, true, nil
 }
 
-func updateDependency(value string, command Command) (string, error) {
-	if strings.TrimSpace(value) == "" {
+// Match against the identity produced by previous lines in this file.
+// A version-restricted slotmove applies to an installed package. It cannot
+// safely retarget every dependency that mentions the old slot.
+func slotMoveMatches(cmd Command, cp, slot, subslot string, pkg vdb.Package) bool {
+	spec := cmd.Constraint
+	if spec == nil {
+		return cmd.Package == cp
+	}
+	if spec.CP() != cp || spec.Slot != "" && spec.Slot != slot || spec.Subslot != "" && spec.Subslot != atom.EffectiveSubslot(slot, subslot) {
+		return false
+	}
+	if spec.Version != nil {
+		v, err := atom.ParseVersion(pkg.Version)
+		if err != nil || !spec.MatchesVersion(v) {
+			return false
+		}
+	}
+	if len(spec.UseFlags) == 0 {
+		return true
+	}
+	enabled, declared := map[string]bool{}, map[string]bool{}
+	for _, flag := range pkg.Use {
+		enabled[flag] = true
+	}
+	for _, list := range [][]string{pkg.IUse, pkg.EffectiveIUse} {
+		for _, flag := range list {
+			declared[strings.TrimLeft(flag, "+-")] = true
+		}
+	}
+	return atom.UseDependenciesMatch(spec.UseFlags, enabled, declared, nil)
+}
+
+// Parse each field once. A repository can have hundreds of updates.
+func updateDependency(value string, commands ...Command) (string, error) {
+	if len(commands) == 0 || strings.TrimSpace(value) == "" {
 		return value, nil
 	}
 	tree, err := depstring.Parse(value)
 	if err != nil {
 		return "", err
 	}
-	if !updateNode(tree, command) {
+	if !updateNode(tree, commands) {
 		return value, nil
 	}
 	return tree.String(), nil
 }
 
-func updateNode(node depstring.DepNode, command Command) bool {
+func updateNode(node depstring.DepNode, commands []Command) bool {
 	updateAtom := func(raw string) (string, bool) {
 		parsed, err := atom.Parse(raw)
 		if err != nil {
 			return raw, false
 		}
-		original := parsed.String()
-		switch command.Kind {
-		case "move":
-			if parsed.CP() == command.Package {
-				target, targetErr := atom.ParsePackageAtom(command.Destination)
-				if targetErr == nil {
-					parsed.Category, parsed.Package = target.Category, target.Package
+		cp := parsed.CP()
+		changed := false
+		for _, command := range commands {
+			if cp != command.Package {
+				continue
+			}
+			switch command.Kind {
+			case "move":
+				cp = command.Destination
+				parsed.Category, parsed.Package, _ = strings.Cut(cp, "/")
+				changed = true
+			case "slotmove":
+				if parsed.Slot == command.OldSlot {
+					if parsed.Subslot == command.OldSlot {
+						parsed.Subslot = command.NewSlot
+					}
+					parsed.Slot = command.NewSlot
+					changed = true
 				}
 			}
-		case "slotmove":
-			if parsed.CP() == command.Package && parsed.Slot == command.OldSlot {
-				parsed.Slot = command.NewSlot
-			}
 		}
-		updated := parsed.String()
-		return updated, updated != original
+		if !changed {
+			return raw, false
+		}
+		return parsed.String(), true
 	}
 	changed := false
 	switch value := node.(type) {
@@ -275,23 +338,23 @@ func updateNode(node depstring.DepNode, command Command) bool {
 		value.Atom, changed = updateAtom(value.Atom)
 	case *depstring.AllOfGroup:
 		for _, child := range value.Children {
-			changed = updateNode(child, command) || changed
+			changed = updateNode(child, commands) || changed
 		}
 	case *depstring.AnyOfGroup:
 		for _, child := range value.Children {
-			changed = updateNode(child, command) || changed
+			changed = updateNode(child, commands) || changed
 		}
 	case *depstring.XorOfGroup:
 		for _, child := range value.Children {
-			changed = updateNode(child, command) || changed
+			changed = updateNode(child, commands) || changed
 		}
 	case *depstring.AtMostOneOfGroup:
 		for _, child := range value.Children {
-			changed = updateNode(child, command) || changed
+			changed = updateNode(child, commands) || changed
 		}
 	case *depstring.UseConditional:
 		for _, child := range value.Children {
-			changed = updateNode(child, command) || changed
+			changed = updateNode(child, commands) || changed
 		}
 	}
 	return changed
@@ -304,59 +367,11 @@ func loadCommands(repositories []Repository) (map[string][]Command, string, erro
 		if repository.Master {
 			master = repository.Name
 		}
-		updatesRoot := filepath.Join(repository.Root, "profiles", "updates")
-		entries, err := os.ReadDir(updatesRoot)
-		if os.IsNotExist(err) {
-			result[repository.Name] = nil
-			continue
-		}
+		commands, err := portage.ReadRepositoryUpdates(repository.Root)
 		if err != nil {
-			return nil, "", err
+			return nil, "", fmt.Errorf("moveinst: %w", err)
 		}
-		var names []string
-		for _, entry := range entries {
-			if !entry.IsDir() && !strings.HasPrefix(entry.Name(), ".") {
-				names = append(names, entry.Name())
-			}
-		}
-		sort.Strings(names)
-		for _, name := range names {
-			file, err := os.Open(filepath.Join(updatesRoot, name))
-			if err != nil {
-				return nil, "", err
-			}
-			scanner := bufio.NewScanner(file)
-			for scanner.Scan() {
-				line := strings.TrimSpace(strings.SplitN(scanner.Text(), "#", 2)[0])
-				if line == "" {
-					continue
-				}
-				fields := strings.Fields(line)
-				command := Command{Repository: repository.Name, Source: name}
-				switch {
-				case len(fields) == 3 && fields[0] == "move":
-					command.Kind, command.Package, command.Destination = fields[0], fields[1], fields[2]
-				case len(fields) == 4 && fields[0] == "slotmove":
-					command.Kind, command.Package, command.OldSlot, command.NewSlot = fields[0], fields[1], fields[2], fields[3]
-				default:
-					_ = file.Close()
-					return nil, "", fmt.Errorf("moveinst: invalid update command %q in %s", line, name)
-				}
-				if _, err := atom.ParsePackageAtom(command.Package); err != nil {
-					_ = file.Close()
-					return nil, "", fmt.Errorf("moveinst: invalid package %q in %s", command.Package, name)
-				}
-				result[repository.Name] = append(result[repository.Name], command)
-			}
-			scanErr := scanner.Err()
-			closeErr := file.Close()
-			if scanErr != nil {
-				return nil, "", scanErr
-			}
-			if closeErr != nil {
-				return nil, "", closeErr
-			}
-		}
+		result[repository.Name] = commands
 	}
 	return result, master, nil
 }
@@ -421,10 +436,17 @@ func Apply(actions []Action, config ApplyConfig) (returnErr error) {
 			if err := os.MkdirAll(filepath.Dir(action.To), 0o755); err != nil {
 				return err
 			}
-			if err := os.Rename(action.From, action.To); err != nil {
+			if err := unix.Renameat2(unix.AT_FDCWD, action.From, unix.AT_FDCWD, action.To, unix.RENAME_NOREPLACE); err != nil {
 				return err
 			}
 			target = action.To
+			if action.RenameEbuild {
+				src := filepath.Join(target, filepath.Base(action.From)+".ebuild")
+				dst := filepath.Join(target, filepath.Base(action.To)+".ebuild")
+				if err := unix.Renameat2(unix.AT_FDCWD, src, unix.AT_FDCWD, dst, unix.RENAME_NOREPLACE); err != nil {
+					return fmt.Errorf("moveinst: rename saved ebuild %s: %w", src, err)
+				}
+			}
 		}
 		names := make([]string, 0, len(action.Files))
 		for name := range action.Files {
@@ -456,6 +478,13 @@ func validateAction(vdbRoot string, action Action) error {
 	}
 	if !validPackagePath(action.From) || !validPackagePath(action.To) {
 		return fmt.Errorf("moveinst: action %s has path outside direct VDB package entries", action.CPV)
+	}
+	rename, err := savedRecipeRename(action)
+	if err != nil {
+		return err
+	}
+	if rename != action.RenameEbuild {
+		return fmt.Errorf("moveinst: saved ebuild changed for %s", action.CPV)
 	}
 	allowed := map[string]bool{
 		"BDEPEND": true, "DEPEND": true, "IDEPEND": true, "PDEPEND": true, "RDEPEND": true,

@@ -164,3 +164,14 @@ func writeFixture(t *testing.T, path, value string) {
 		t.Fatal(err)
 	}
 }
+
+func TestPMSOrderedWorldMoves(t *testing.T) {
+	root := t.TempDir()
+	writeFixture(t, filepath.Join(root, "profiles/updates/1Q-2026"), "move cat/old cat/step\nmove cat/step cat/new\n")
+	writeFixture(t, filepath.Join(root, "profiles/updates/ignored"), "move cat/new cat/bad\n")
+	writeFixture(t, filepath.Join(root, "profiles/updates/.hidden"), "move cat/unrelated cat/bad\n")
+	moves, err := readMoves(root)
+	if err != nil || moves["cat/old"] != "cat/new" || moves["cat/step"] != "cat/new" || len(moves) != 2 {
+		t.Fatalf("moves %v %v", moves, err)
+	}
+}

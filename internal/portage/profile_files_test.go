@@ -192,3 +192,52 @@ BASE="last"
 		t.Fatalf("wrong environment %v", env)
 	}
 }
+
+func TestPMSProfileLinks(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			config, base, leaf := profileInspectionFixture(t)
+			profiles := filepath.Dir(base)
+			shared := filepath.Join(profiles, "shared")
+			if err := os.MkdirAll(filepath.Join(shared, "fragments", "nested"), 0755); err != nil {
+				t.Fatal(err)
+			}
+			writeProfileFixture(t, filepath.Join(shared, "level"), eapi+"\n")
+			writeProfileFixture(t, filepath.Join(shared, "defaults"), "USE=\"enabled\"\n")
+			writeProfileFixture(t, filepath.Join(shared, "mask"), "masked\n")
+			writeProfileFixture(t, filepath.Join(base, "package.mask"), "cat/pkg\n")
+			for path, target := range map[string]string{
+				"eapi": "shared/level", "base/eapi": "../shared/level", "leaf/eapi": "../shared/level",
+				"base/make.defaults": "../shared/defaults", "leaf/use.mask": "../shared/fragments",
+				"shared/fragments/01": "../mask", "shared/fragments/02": "nested",
+				"leaf/package.mask": filepath.Join(base, "package.mask"),
+				"alias":             "leaf",
+			} {
+				if err := os.Symlink(target, filepath.Join(profiles, path)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := ValidateRepositoryProfiles(filepath.Dir(profiles)); err != nil {
+				t.Fatal(err)
+			}
+			cfg, err := LoadEffectiveConfigWithEnvironment(config, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !cfg.EffectiveUseForStability("cat/pkg-1", "0", "gentoo", false)["enabled"] || !cfg.UseMaskedFor("cat/pkg-1", "0", "gentoo", "masked", false) {
+				t.Fatalf("linked defaults or policy missing in %s", leaf)
+			}
+			report, err := InspectProfile(t.Context(), config)
+			if err != nil {
+				t.Fatal(err)
+			}
+			mask := reportPolicy(t, report, "package.mask")
+			if !cfg.PackageMaskStatus("cat/pkg-1", "0", "gentoo").Masked || len(mask.Contributions) != 2 || mask.Contributions[1].Source.Path != filepath.Join(leaf, "package.mask") {
+				t.Fatalf("linked mask lost its effect or logical source: %+v", mask)
+			}
+			if _, err := CompareProfiles(t.Context(), config, "gentoo:alias", "active"); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}

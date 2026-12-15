@@ -125,6 +125,7 @@ func writeMoveInstCommandFixture(t *testing.T) (string, string, string, string) 
 		filepath.Join(vdbRoot, "cat", "old-1", "BUILD_TIME"): "100\n",
 		filepath.Join(vdbRoot, "cat", "old-1", "RDEPEND"):    "cat/old\n",
 		filepath.Join(repoRoot, "profiles", "repo_name"):     "gentoo\n",
+		filepath.Join(repoRoot, "profiles", "eapi"):          "8\n",
 		filepath.Join(repoRoot, "profiles", "updates", "1Q"): "move cat/old new/pkg\n",
 	}
 	for path, value := range files {
@@ -160,5 +161,42 @@ func TestMoveInstJSONFixIsOneDocument(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(db, "new", "pkg-1")); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestMoveInstRepositoryDrift(t *testing.T) {
+	for _, scenario := range []string{"profile-eapi", "linked-update"} {
+		t.Run(scenario, func(t *testing.T) {
+			root, db, repo, config := writeMoveInstCommandFixture(t)
+			defer setMoveInstGlobals(t, root, db, repo, config)()
+			file, change := filepath.Join(repo, "profiles/eapi"), "7\n"
+			if scenario == "linked-update" {
+				file = filepath.Join(root, "source")
+				updates := filepath.Join(repo, "profiles/updates/1Q")
+				if err := os.Rename(updates, file); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Symlink(file, updates); err != nil {
+					t.Fatal(err)
+				}
+				change = "move cat/old new/different\n"
+			}
+			original := maintainMoveInstBeforeLock
+			defer func() { maintainMoveInstBeforeLock = original }()
+			called := false
+			maintainMoveInstBeforeLock = func() error {
+				called = true
+				if err := os.WriteFile(file, []byte(change), 0644); err != nil {
+					t.Fatal(err)
+				}
+				return nil
+			}
+			if code := runMaintain([]string{"moveinst", "--fix"}); code == 0 || !called {
+				t.Fatalf("repair status %d, reached lock %t", code, called)
+			}
+			if _, err := os.Stat(filepath.Join(db, "cat/old-1")); err != nil {
+				t.Fatal(err)
+			}
+		})
 	}
 }

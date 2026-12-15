@@ -3,7 +3,6 @@ package walker
 import (
 	"context"
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -59,15 +58,26 @@ func WalkEvaluatedEbuildRoots(ctx context.Context, cacheRoots []string, reposito
 			}
 			repo := filepath.Dir(filepath.Dir(root))
 			name := repositoryName(repo)
-			dirs, err := portage.EclassLookupDirectories(repositories, name)
+			dirs, err := portage.RepositoryLookupDirectories(repositories, name)
 			if err == nil {
+				eclasses := make([]string, len(dirs))
+				for i, dir := range dirs {
+					eclasses[i] = filepath.Join(dir, "eclass")
+				}
 				banned, deprecated := readRepositoryEAPIPolicy(repo)
 				r := &sourceRepository{
 					cache: root, dir: repo, name: name, priority: priority,
 					masters: readRepositoryMasters(repo), banned: banned, deprecated: deprecated,
-					digests: metadata.NewEclassDigests(dirs...),
+					digests: metadata.NewEclassDigests(eclasses...),
 				}
-				err = r.queue(ctx, jobs)
+				err = walkSources(ctx, repo, dirs, func(file sourceFile) error {
+					select {
+					case jobs <- sourceJob{r, file}:
+						return nil
+					case <-ctx.Done():
+						return ctx.Err()
+					}
+				})
 			}
 			if err != nil && ctx.Err() == nil {
 				errs <- fmt.Errorf("repository %s: %w", repo, err)
@@ -93,52 +103,7 @@ type sourceRepository struct {
 
 type sourceJob struct {
 	*sourceRepository
-	path, category, pf string
-}
-
-func (r *sourceRepository) queue(ctx context.Context, jobs chan<- sourceJob) error {
-	return filepath.WalkDir(r.dir, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		if path == r.dir {
-			if !d.IsDir() {
-				return fmt.Errorf("invalid repository directory")
-			}
-			return nil
-		}
-		if d.IsDir() {
-			rel, err := filepath.Rel(r.dir, path)
-			if err != nil {
-				return err
-			}
-			if strings.HasPrefix(d.Name(), ".") || strings.Count(rel, string(filepath.Separator)) >= 2 {
-				return filepath.SkipDir
-			}
-			switch rel {
-			case "metadata", "profiles", "eclass", "licenses", "scripts":
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if !strings.HasSuffix(d.Name(), ".ebuild") || !d.Type().IsRegular() {
-			return nil
-		}
-		pkgDir := filepath.Dir(path)
-		catDir := filepath.Dir(pkgDir)
-		if filepath.Dir(catDir) != r.dir || !strings.HasPrefix(d.Name(), filepath.Base(pkgDir)+"-") {
-			return nil
-		}
-		select {
-		case jobs <- sourceJob{r, path, filepath.Base(catDir), strings.TrimSuffix(d.Name(), ".ebuild")}:
-			return nil
-		case <-ctx.Done():
-			return ctx.Err()
-		}
-	})
+	sourceFile
 }
 
 func (job sourceJob) load(ctx context.Context, repositories []portage.RepoEntry, shells chan struct{}) (*metadata.PackageMetadata, error) {
@@ -154,17 +119,10 @@ func (job sourceJob) load(ctx context.Context, repositories []portage.RepoEntry,
 		// unsupported ebuild. Never source it to discover its EAPI.
 		return nil, nil
 	}
-	_, pn, version, err := metadata.ParseCPV(job.category + "/" + job.pf)
-	if err != nil {
-		return nil, err
-	}
-	if pn != filepath.Base(filepath.Dir(job.path)) {
-		return nil, fmt.Errorf("package directory mismatch")
-	}
-	record := &metadata.PackageMetadata{Category: job.category, Package: pn, Version: version, EAPI: level,
+	record := &metadata.PackageMetadata{Category: job.category, Package: job.pn, Version: job.version, EAPI: level,
 		Repository: job.name, RepositoryPath: job.dir, RepositoryPriority: job.priority, OverlayIndex: job.priority,
 		RepositoryMasters: job.masters, EAPIBanned: job.banned[level], EAPIDeprecated: job.deprecated[level]}
-	if !job.digests.ReadMD5Cache(filepath.Join(job.cache, job.category, job.pf), source, record) {
+	if !job.digests.ReadMD5Cache(filepath.Join(job.cache, job.category, job.pn+"-"+job.version), source, record) {
 		select {
 		case shells <- struct{}{}:
 		case <-ctx.Done():

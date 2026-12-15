@@ -100,7 +100,10 @@ func (m *worldMigration) excludeMoves(pkgs []vdb.Package, pool []string) ([]stri
 			candidates = append(candidates, p)
 		}
 	}
-	repos := maintainMoveInstRepositories(*repoPath, *portageConfigRoot)
+	repos, err := maintainMoveInstRepositories(*repoPath, *portageConfigRoot)
+	if err != nil {
+		return nil, err
+	}
 	moves, err := moveinst.PendingMoves(candidates, repos)
 	if err != nil {
 		return nil, err

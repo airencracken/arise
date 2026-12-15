@@ -49,18 +49,11 @@ func runMaintainMoveInst(args []string) int {
 		fmt.Fprintln(os.Stderr, "maintain moveinst: require exactly one of --check or --fix")
 		return 2
 	}
-	repositories := maintainMoveInstRepositories(*repoPath, *portageConfigRoot)
-	report, err := moveinst.Check(*vdbDir, repositories)
+	document, err := planMaintainMoveInst()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "maintain moveinst: %v\n", err)
 		return 1
 	}
-	state, err := maintainMoveInstStateSHA256(*vdbDir, *portageConfigRoot, repositories)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "maintain moveinst: fingerprint state: %v\n", err)
-		return 1
-	}
-	document := newMaintainMoveInstDocument(report, state)
 	if check {
 		if *jsonOutput {
 			if err := writeMaintainMoveInstJSON(os.Stdout, document); err != nil {
@@ -68,9 +61,9 @@ func runMaintainMoveInst(args []string) int {
 				return 1
 			}
 		} else {
-			printMaintainMoveInstReport(os.Stdout, report)
+			printMaintainMoveInstReport(os.Stdout, document)
 		}
-		if len(report.Issues) != 0 {
+		if len(document.Issues) != 0 {
 			return 1
 		}
 		return 0
@@ -87,7 +80,7 @@ func runMaintainMoveInst(args []string) int {
 			return 0
 		}
 	}
-	if len(report.Actions) == 0 {
+	if len(document.Actions) == 0 {
 		if !*jsonOutput {
 			fmt.Fprintln(os.Stdout, "Installed package metadata is current.")
 		}
@@ -114,25 +107,41 @@ func runMaintainMoveInst(args []string) int {
 		return 1
 	}
 	defer lock.Release()
-	lockedState, err := maintainMoveInstStateSHA256(*vdbDir, *portageConfigRoot, repositories)
+	locked, err := planMaintainMoveInst()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "maintain moveinst: revalidate state: %v\n", err)
 		return 1
 	}
-	if lockedState != document.StateSHA256 {
+	if locked.PlanSHA256 != document.PlanSHA256 {
 		fmt.Fprintln(os.Stderr, "maintain moveinst: state changed after planning; generate a new repair plan")
 		return 1
 	}
-	if err := moveinst.Apply(report.Actions, moveinst.ApplyConfig{
+	if err := moveinst.Apply(locked.Actions, moveinst.ApplyConfig{
 		RootDir: commandEnv("ROOT", "/"), VDBRoot: *vdbDir, JournalDir: *journalDir,
 	}); err != nil {
 		fmt.Fprintf(os.Stderr, "maintain moveinst: commit repair: %v\n", err)
 		return 1
 	}
 	if !*jsonOutput {
-		fmt.Fprintf(os.Stdout, "Updated installed package metadata: %d package action(s) applied.\n", len(report.Actions))
+		fmt.Fprintf(os.Stdout, "Updated installed package metadata: %d package action(s) applied.\n", len(document.Actions))
 	}
 	return 0
+}
+
+func planMaintainMoveInst() (maintainMoveInstDocument, error) {
+	repositories, err := maintainMoveInstRepositories(*repoPath, *portageConfigRoot)
+	if err != nil {
+		return maintainMoveInstDocument{}, err
+	}
+	report, err := moveinst.Check(*vdbDir, repositories)
+	if err != nil {
+		return maintainMoveInstDocument{}, err
+	}
+	state, err := maintainMoveInstStateSHA256(*vdbDir, *portageConfigRoot, repositories)
+	if err != nil {
+		return maintainMoveInstDocument{}, fmt.Errorf("fingerprint state: %w", err)
+	}
+	return newMaintainMoveInstDocument(report, state), nil
 }
 
 func newMaintainMoveInstDocument(report moveinst.Report, state string) maintainMoveInstDocument {
@@ -163,27 +172,43 @@ func maintainMoveInstStateSHA256(vdbRoot, configRoot string, repositories []move
 		return "", err
 	}
 	for _, repository := range repositories {
-		if err := hashStatePath(hash, "updates:"+repository.Name, filepath.Join(repository.Root, "profiles", "updates")); err != nil {
+		for _, name := range []string{"eapi", "repo_name", "updates"} {
+			if err := hashStatePath(hash, name+":"+repository.Name, filepath.Join(repository.Root, "profiles", name)); err != nil {
+				return "", err
+			}
+		}
+		if err := hashRepositoryUpdates(hash, repository.Root); err != nil {
 			return "", err
 		}
 	}
 	return hex.EncodeToString(hash.Sum(nil)), nil
 }
 
-func maintainMoveInstRepositories(primary, configRoot string) []moveinst.Repository {
+// hashStatePath records link text. Include the commands actually read
+// through those links as well, for both world and installed package moves.
+func hashRepositoryUpdates(dst io.Writer, root string) error {
+	commands, err := portage.ReadRepositoryUpdates(root)
+	if err != nil {
+		return err
+	}
+	return json.NewEncoder(dst).Encode(commands)
+}
+
+func maintainMoveInstRepositories(primary, configRoot string) ([]moveinst.Repository, error) {
 	var result []moveinst.Repository
 	seen := map[string]bool{}
 	entries, err := portage.EffectiveRepositoryPolicyOrder(configRoot)
-	if err == nil {
-		for _, entry := range entries {
-			if entry.Location == "" || seen[entry.Location] {
-				continue
-			}
-			seen[entry.Location] = true
-			result = append(result, moveinst.Repository{
-				Name: entry.Name, Root: entry.Location, Master: filepath.Clean(entry.Location) == filepath.Clean(primary),
-			})
+	if err != nil {
+		return nil, err
+	}
+	for _, entry := range entries {
+		if entry.Location == "" || seen[entry.Location] {
+			continue
 		}
+		seen[entry.Location] = true
+		result = append(result, moveinst.Repository{
+			Name: entry.Name, Root: entry.Location, Master: filepath.Clean(entry.Location) == filepath.Clean(primary),
+		})
 	}
 	if !seen[primary] {
 		name := filepath.Base(primary)
@@ -205,7 +230,7 @@ func maintainMoveInstRepositories(primary, configRoot string) []moveinst.Reposit
 		}
 		return result[i].Name < result[j].Name
 	})
-	return result
+	return result, nil
 }
 
 func writeMaintainMoveInstJSON(writer io.Writer, document maintainMoveInstDocument) error {
@@ -214,13 +239,13 @@ func writeMaintainMoveInstJSON(writer io.Writer, document maintainMoveInstDocume
 	return encoder.Encode(document)
 }
 
-func printMaintainMoveInstReport(writer io.Writer, report moveinst.Report) {
-	if len(report.Issues) == 0 {
+func printMaintainMoveInstReport(writer io.Writer, document maintainMoveInstDocument) {
+	if len(document.Issues) == 0 {
 		fmt.Fprintln(writer, "Installed package metadata is current.")
 		return
 	}
-	fmt.Fprintf(writer, "Installed package metadata has %d issue(s):\n", len(report.Issues))
-	for _, issue := range report.Issues {
+	fmt.Fprintf(writer, "Installed package metadata has %d issue(s):\n", len(document.Issues))
+	for _, issue := range document.Issues {
 		fmt.Fprintf(writer, "  [%s] %s\n", issue.Kind, issue.Message)
 	}
 }
@@ -229,6 +254,9 @@ func printMaintainMoveInstPlan(writer io.Writer, document maintainMoveInstDocume
 	fmt.Fprintf(writer, "Installed package move plan (%d package action(s)):\n", len(document.Actions))
 	for _, action := range document.Actions {
 		fmt.Fprintf(writer, "  %s -> %s\n", action.CPV, action.ResultCPV)
+		if action.RenameEbuild {
+			fmt.Fprintf(writer, "    Rename %s.ebuild to %s.ebuild\n", filepath.Base(action.From), filepath.Base(action.To))
+		}
 		for _, reason := range action.Reasons {
 			fmt.Fprintf(writer, "    %s\n", reason)
 		}
