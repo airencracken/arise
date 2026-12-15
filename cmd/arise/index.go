@@ -57,9 +57,7 @@ func runIndex(dbPath, repoPath string) {
 		cacheRoots = append(cacheRoots, cacheRoot)
 		seenRoots[cacheRoot] = true
 	}
-	cacheResults, cacheErrs := walker.WalkCacheRoots(cacheRoots)
-	fallbackResults, fallbackErrs := walker.WalkEvaluatedEbuildRoots(commandContext, cacheRoots, walker.RepositoryEntries(cacheRoots, repos))
-	results, errs := walker.MergeWalks(cacheResults, fallbackResults, cacheErrs, fallbackErrs)
+	results, errs := walker.WalkEvaluatedEbuildRoots(commandContext, cacheRoots, walker.RepositoryEntries(cacheRoots, repos))
 	db, err := ingest.OpenDB(writePath)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "index: open db: %v\n", err)

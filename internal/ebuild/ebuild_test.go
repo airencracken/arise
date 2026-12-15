@@ -938,7 +938,7 @@ src_install() {
 	}
 }
 
-func TestEapiLowerCaseExtracted(t *testing.T) {
+func TestLowercaseEapiIsAnOrdinaryVariable(t *testing.T) {
 	content := `eapi=7
 DESCRIPTION="test"
 `
@@ -949,8 +949,8 @@ DESCRIPTION="test"
 		t.Fatalf("ParseEbuild: %v", err)
 	}
 
-	if eb.EAPI != "7" {
-		t.Errorf("EAPI: got %q, want 7", eb.EAPI)
+	if eb.EAPI != "" || eb.Variables["eapi"] != "7" {
+		t.Errorf("unexpected EAPI %q or variables %v", eb.EAPI, eb.Variables)
 	}
 }
 
@@ -1064,5 +1064,25 @@ func TestInheritSeparatorsAndComments(t *testing.T) {
 	}
 	if got := strings.Join(eb.Inherit, ","); got != "line-one,two,three" {
 		t.Fatalf("inherited %q", got)
+	}
+}
+
+func TestPMSEAPIHeader(t *testing.T) {
+	for _, tt := range []struct{ source, want string }{
+		{" # EAPI=4\n\t\n EAPI='8' # ok\n", "8"},
+		{"EAPI=\"9\"\t# OK\n", "9"},
+		{"EAPI=7\nEAPI=9\n", "7"},
+		{"EAPI=9+custom.1_rc-2", "9+custom.1_rc-2"},
+		{"DESCRIPTION=x\nEAPI=8", ""},
+		{"EAPI=8#suffix", ""},
+		{"EAPI='8\"", ""},
+		{"EAPI=8; echo bad", ""},
+		{"EAPI=\\\n8", ""},
+		{"EAPI=8 KEYWORDS=x", ""},
+	} {
+		eb, err := ParseSource("pkg-1.ebuild", tt.source)
+		if err != nil || eb.EAPI != tt.want {
+			t.Errorf("%q: got %+v, %v, want EAPI %q", tt.source, eb, err, tt.want)
+		}
 	}
 }

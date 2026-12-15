@@ -25,15 +25,17 @@ type maintainerRecord struct {
 	needed bool
 }
 
-var maintainerCache sync.Map
+// A walk may contain multiple versions of one package. Never share
+// metadata.xml results with a later refresh, including negative lookups.
+type maintainerCache struct{ records sync.Map }
 
-func attachPackageMaintainers(record *metadata.PackageMetadata) {
+func (cache *maintainerCache) attach(record *metadata.PackageMetadata) {
 	if record == nil || record.RepositoryPath == "" {
 		return
 	}
 	path := filepath.Join(record.RepositoryPath, record.Category, record.Package, "metadata.xml")
 	var maintainers maintainerRecord
-	if cached, ok := maintainerCache.Load(path); ok {
+	if cached, ok := cache.records.Load(path); ok {
 		maintainers = cached.(maintainerRecord)
 	} else {
 		if data, err := os.ReadFile(path); err == nil {
@@ -54,7 +56,7 @@ func attachPackageMaintainers(record *metadata.PackageMetadata) {
 				sort.Strings(maintainers.emails)
 			}
 		}
-		actual, _ := maintainerCache.LoadOrStore(path, maintainers)
+		actual, _ := cache.records.LoadOrStore(path, maintainers)
 		maintainers = actual.(maintainerRecord)
 	}
 	record.Maintainers = append([]string(nil), maintainers.emails...)
@@ -74,6 +76,7 @@ func WalkCache(root string) (<-chan *metadata.PackageMetadata, <-chan error) {
 
 // WalkCacheRoots combines metadata-cache walks from multiple repositories.
 func WalkCacheRoots(roots []string) (<-chan *metadata.PackageMetadata, <-chan error) {
+	var maintainers maintainerCache
 	results := make(chan *metadata.PackageMetadata)
 	errs := make(chan error, errBufSize)
 	var wg sync.WaitGroup
@@ -99,7 +102,7 @@ func WalkCacheRoots(roots []string) (<-chan *metadata.PackageMetadata, <-chan er
 				result.RepositoryPriority = overlayIndex
 				result.EAPIBanned = banned[result.EAPI]
 				result.EAPIDeprecated = deprecated[result.EAPI]
-				attachPackageMaintainers(result)
+				maintainers.attach(result)
 				results <- result
 			}
 		}()
@@ -129,6 +132,7 @@ func WalkUncachedEbuildRoots(cacheRoots []string) (<-chan *metadata.PackageMetad
 // repository md5-cache and prefers Portage's evaluated metadata cache when it
 // is available. Static parsing remains a discovery-only fallback.
 func WalkUncachedEbuildRootsWithPortageCache(cacheRoots []string, portageCacheRoot string) (<-chan *metadata.PackageMetadata, <-chan error) {
+	var maintainers maintainerCache
 	results := make(chan *metadata.PackageMetadata)
 	errs := make(chan error, errBufSize)
 	go func() {
@@ -180,7 +184,7 @@ func WalkUncachedEbuildRootsWithPortageCache(cacheRoots []string, portageCacheRo
 					m.RepositoryMasters = readRepositoryMasters(repo)
 					m.EAPIBanned = banned[m.EAPI]
 					m.EAPIDeprecated = deprecated[m.EAPI]
-					attachPackageMaintainers(m)
+					maintainers.attach(m)
 					results <- m
 					continue
 				}
@@ -211,7 +215,7 @@ func WalkUncachedEbuildRootsWithPortageCache(cacheRoots []string, portageCacheRo
 				m.RepositoryMasters = readRepositoryMasters(repo)
 				m.EAPIBanned = banned[m.EAPI]
 				m.EAPIDeprecated = deprecated[m.EAPI]
-				attachPackageMaintainers(m)
+				maintainers.attach(m)
 				if m.Unknown == nil {
 					m.Unknown = map[string]string{}
 				}

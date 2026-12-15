@@ -1435,7 +1435,8 @@ func TestAttachPackageMaintainersParsesAndCachesMetadataXML(t *testing.T) {
 		t.Fatal(err)
 	}
 	record := &metadata.PackageMetadata{RepositoryPath: repository, Category: "cat", Package: "pkg"}
-	attachPackageMaintainers(record)
+	var maintainers maintainerCache
+	maintainers.attach(record)
 	if !reflect.DeepEqual(record.Maintainers, []string{"dev@gentoo.org", "maintainer-needed@gentoo.org"}) || !record.MaintainerNeeded {
 		t.Fatalf("maintainers = %v, needed=%t", record.Maintainers, record.MaintainerNeeded)
 	}
@@ -1443,7 +1444,7 @@ func TestAttachPackageMaintainersParsesAndCachesMetadataXML(t *testing.T) {
 		t.Fatal(err)
 	}
 	second := &metadata.PackageMetadata{RepositoryPath: repository, Category: "cat", Package: "pkg"}
-	attachPackageMaintainers(second)
+	maintainers.attach(second)
 	if !reflect.DeepEqual(second.Maintainers, record.Maintainers) {
 		t.Fatalf("cached maintainers = %v, want %v", second.Maintainers, record.Maintainers)
 	}

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/md5"
 	"fmt"
 	"os"
 	"os/exec"
@@ -48,18 +49,22 @@ func TestIndexEvaluatesUncachedOverlayAndPreservesPreviousOnFailure(t *testing.T
 	write("overlay/metadata/layout.conf", "masters = gentoo\n")
 	write("etc/portage/repos.conf/test.conf", fmt.Sprintf("[gentoo]\nlocation = %s/gentoo\n[comfyware]\nlocation = %s/overlay\n", root, root))
 	for _, name := range []string{"first", "second"} {
-		write("gentoo/metadata/md5-cache/dev-libs/"+name+"-1", "EAPI=8\nSLOT=0\nKEYWORDS=amd64\n")
+		const body = "EAPI=8\nSLOT=0\nKEYWORDS=amd64\n"
+		write("gentoo/dev-libs/"+name+"/"+name+"-1.ebuild", body)
+		write("gentoo/metadata/md5-cache/dev-libs/"+name+"-1", body+fmt.Sprintf("_md5_=%x\n", md5.Sum([]byte(body))))
 	}
 	eclass := "gentoo/eclass/dependencies.eclass"
-	write(eclass, "SLOT=0\nKEYWORDS=amd64\nRDEPEND=dev-libs/first\n")
+	const initial = "SLOT=0\nKEYWORDS=amd64\nRDEPEND=dev-libs/first\n"
+	write(eclass, initial)
 	write("overlay/acct-group/imvault/imvault-0.ebuild", "EAPI=8\nSLOT=0\nKEYWORDS=amd64\n")
 	write("overlay/acct-user/imvault/imvault-0.ebuild", "EAPI=8\nSLOT=0\nKEYWORDS=amd64\nRDEPEND=acct-group/imvault\n")
-	write("overlay/www-apps/imvault/imvault-1.ebuild", `EAPI=8
+	const source = `EAPI=8
 inherit dependencies
 RDEPEND="acct-user/imvault"
 DESCRIPTION="an uncached overlay package"
 src_install() { die "index must not execute src_install"; }
-`)
+`
+	write("overlay/www-apps/imvault/imvault-1.ebuild", source)
 	refresh := func() (string, error) {
 		t.Helper()
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
@@ -99,6 +104,8 @@ src_install() { die "index must not execute src_install"; }
 		t.Fatalf("index uncached overlay: %v\n%s", err, output)
 	}
 	assertPlan("dev-libs/first")
+	// Install a previously correct cache before changing a master eclass.
+	write("overlay/metadata/md5-cache/www-apps/imvault-1", fmt.Sprintf("EAPI=8\nSLOT=0\nKEYWORDS=amd64\nRDEPEND=acct-user/imvault dev-libs/first\n_eclasses_=dependencies\t%x\n_md5_=%x\n", md5.Sum([]byte(initial)), md5.Sum([]byte(source))))
 	// A changed inherited eclass must be evaluated again, even when the ebuild
 	// itself and the previous database generation are unchanged.
 	write(eclass, "SLOT=0\nKEYWORDS=amd64\nRDEPEND=dev-libs/second\n")

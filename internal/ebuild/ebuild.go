@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
 
@@ -57,7 +58,11 @@ func ParseSource(path, source string) (eb *Ebuild, err error) {
 	}
 
 	logical := mergeContinuations(source)
-	return parse(logical, path)
+	eb, err = parse(logical, path)
+	if err == nil {
+		eb.EAPI = HeaderEAPI(source)
+	}
+	return eb, err
 }
 
 func mergeContinuations(raw string) []string {
@@ -132,21 +137,26 @@ func parse(lines []string, path string) (*Ebuild, error) {
 		return nil, fmt.Errorf("ebuild: %s: unclosed phase function %q", path, p.funcName)
 	}
 
-	if v, ok := e.Variables["EAPI"]; ok {
-		e.EAPI = normalizeEAPI(v)
-	} else if v, ok := e.Variables["eapi"]; ok {
-		e.EAPI = normalizeEAPI(v)
-	}
-
 	return e, nil
 }
 
-func normalizeEAPI(value string) string {
-	value = strings.TrimSpace(value)
-	if len(value) >= 2 && ((value[0] == '"' && value[len(value)-1] == '"') || (value[0] == '\'' && value[len(value)-1] == '\'')) {
-		value = value[1 : len(value)-1]
+var eapiHeader = regexp.MustCompile(`^[ \t]*EAPI=(?:'([A-Za-z0-9+_.-]*)'|"([A-Za-z0-9+_.-]*)"|([A-Za-z0-9+_.-]*))[ \t]*(?:[ \t]#.*)?$`)
+
+// HeaderEAPI reads the first physical statement before any shell processing
+// (PMS 7.3.1). An absent, empty or malformed header denotes EAPI 0, which
+// the static parser represents as the empty string.
+func HeaderEAPI(source string) string {
+	for line := range strings.SplitSeq(source, "\n") {
+		line = strings.TrimLeft(line, " \t")
+		if line == "" || line[0] == '#' {
+			continue
+		}
+		if match := eapiHeader.FindStringSubmatch(line); match != nil {
+			return match[1] + match[2] + match[3]
+		}
+		break
 	}
-	return value
+	return ""
 }
 
 func (p *parser) processLine() {
