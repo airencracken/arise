@@ -22,6 +22,24 @@ In a separate ten-choice case, both tools selected the same 21 package versions.
 Arise needed no retries. Portage needed 30 and stopped at the default limit
 of 20. [Conflict test](audits/PORTAGE_RESCUE_2026-12-11.md)
 
+## Refreshing the metadata index
+
+Across six repositories with 37,636 versions, a warm `arise index` refresh
+fell from **22.34 s to 7.02 s** (3.18×). These are the medians of three
+unchanged refreshes per development build on a Ryzen 7 PRO 4750U, with
+`GOMAXPROCS=8`, separate indexes and the same local repositories.
+
+| Build | Three refreshes in seconds |
+| --- | --- |
+| `eb3eeaa` | 22.119, 22.335, 22.629 |
+| `2021343` | 7.024, 6.730, 7.059 |
+
+The package identities matched. The 21 records with changed metadata
+all referenced stale eclasses. Fresh Portage output matched Arise on
+[18 fields](compatibility/PMS.md#check-cached-metadata) for each one.
+For example, the old cache for `dev-util/biodiff-1.2.1-r1` required Rust
+1.74.1 or newer. Both managers found a minimum of 1.90.0 on reevaluation.
+
 ## Finding packages
 
 | Warm query | Arise | Reference | Other tools |

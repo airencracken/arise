@@ -95,6 +95,10 @@ at a time and use a journal for recovery.
 
 In a frozen 132-action world update, Arise produced the same verified plan
 as emerge in **1.38 s versus 19.85 s**. This measures planning only.
+
+On a separate six-repository test, a warm index refresh fell from
+22.34 s to 7.02 s across 37,636 entries. The new index caught 21 stale
+records and matched Portage’s fresh evaluation of all 21.
 See the [performance results](docs/performance-results.md) for test conditions,
 search comparisons, compiler scheduling and recovery checks.
 
