@@ -2104,7 +2104,12 @@ func protocolVDBMetadata(eb *ebuild.Ebuild, ebuildFile, category, pf, selectedIU
 	if prefix := request.PathVariables()["EPREFIX"]; prefix != "" {
 		metadata["EPREFIX"] = prefix
 	}
-	for _, name := range []string{"DEPEND", "RDEPEND", "BDEPEND", "IDEPEND", "PDEPEND", "IUSE", "REQUIRED_USE", "LICENSE", "PROPERTIES", "RESTRICT", "DEFINED_PHASES", "INHERITED"} {
+	for _, name := range []string{"CHOST", "CBUILD", "CTARGET", "ABI"} {
+		if value := request.Env[name]; value != "" {
+			metadata[name] = value
+		}
+	}
+	for _, name := range []string{"DESCRIPTION", "KEYWORDS", "HOMEPAGE", "SRC_URI", "DEPEND", "RDEPEND", "BDEPEND", "IDEPEND", "PDEPEND", "IUSE", "REQUIRED_USE", "LICENSE", "PROPERTIES", "RESTRICT", "DEFINED_PHASES", "INHERITED"} {
 		metadata[name] = strings.Trim(vars[name], "\"'")
 	}
 	for _, event := range events {

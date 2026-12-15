@@ -1,0 +1,112 @@
+"""Exercise Arise and a Prefix build of Portage in a temporary directory."""
+import argparse
+import grp
+import os
+from pathlib import Path
+import pwd
+import subprocess
+import tempfile
+
+EBUILD = '''EAPI=@EAPI@
+SLOT=0
+KEYWORDS="amd64"
+DESCRIPTION="Prefix handoff"
+LICENSE="MIT"
+S="${WORKDIR}"
+src_install() {
+	[[ -n $EPREFIX && $EROOT == "$EPREFIX" && $ED == "$D$EPREFIX" ]] || die "bad image"
+	echo "$PV" > probe
+	insinto /usr/share/arise
+	doins probe
+}
+pkg_preinst() {
+	[[ -n $EPREFIX && $(<"$ED/usr/share/arise/probe") == "$PV" ]] || die "bad staging"
+	echo "PRE_OK_$PV"
+}
+pkg_postinst() {
+	[[ -n $EPREFIX && $(<"$EROOT/usr/share/arise/probe") == "$PV" ]] || die "bad install"
+	echo "POST_OK_$PV"
+}
+'''
+
+
+def fixture(prefix):
+	repo = prefix / "var/db/repos/gentoo"
+	config = prefix / "etc/portage"
+	profile = repo / "profiles/probe"
+	for path in (config, profile, repo / "app-misc/probe", repo / "metadata", repo / "eclass",
+			repo / "licenses", prefix / "var/db/pkg", prefix / "var/tmp", prefix / "var/lib/portage",
+			prefix / "var/cache/distfiles", prefix / "var/cache/binpkgs"):
+		path.mkdir(parents=True, exist_ok=True)
+	(config / "make.profile").symlink_to(profile)
+	(config / "repos.conf").write_text(f"[gentoo]\nlocation = {repo}\n")
+	(config / "make.conf").write_text('ACCEPT_LICENSE="*"\nFEATURES="-userpriv -usersandbox -sandbox '
+		'-network-sandbox -pid-sandbox -ipc-sandbox -mount-sandbox -xattr -news -binpkg-request-signature"\n')
+	(profile / "make.defaults").write_text('ARCH="amd64"\nCHOST="x86_64-pc-linux-gnu"\nACCEPT_KEYWORDS="amd64"\n')
+	(profile / "eapi").write_text("8\n")
+	(repo / "profiles/profiles.desc").write_text("amd64 probe stable\n")
+	(repo / "profiles/repo_name").write_text("gentoo\n")
+	(repo / "profiles/categories").write_text("app-misc\n")
+	(repo / "profiles/arch.list").write_text("amd64\n")
+	(repo / "metadata/layout.conf").write_text("masters =\nthin-manifests = true\n")
+	(repo / "licenses/MIT").write_text("MIT\n")
+	for version in ("1", "7", "8", "9"):
+		ebuild = repo / f"app-misc/probe/probe-{version}.ebuild"
+		ebuild.write_text(EBUILD.replace("@EAPI@", "8" if version == "1" else version))
+
+
+def exercise(root, arise, portage):
+	prefix = root / "target"
+	bin_dir = prefix / "usr/bin"
+	env = dict(PATH="/usr/bin:/bin", HOME=str(root), TMPDIR=str(root), LC_ALL="C.UTF-8",
+		PORTAGE_USERNAME=pwd.getpwuid(os.getuid()).pw_name, PORTAGE_GRPNAME=grp.getgrgid(os.getgid()).gr_name)
+
+	def run(*cmd):
+		result = subprocess.run(cmd, cwd=root, env=env, stdout=subprocess.PIPE, text=True)
+		if result.returncode:
+			print(result.stdout)
+			result.check_returncode()
+		return result.stdout
+
+	run("meson", "setup", "build", portage, "--prefix", prefix / "usr", "--sysconfdir", prefix / "etc",
+		f"-Deprefix={prefix}", f"-Dportage-datadir={prefix}/usr/share/portage")
+	run("meson", "install", "-C", "build", "--destdir", root / "stage")
+	(root / "stage" / prefix.relative_to("/")).rename(prefix)
+	(prefix / "bin").mkdir(exist_ok=True)
+	for shell in ("bash", "sh"):
+		(prefix / "bin" / shell).symlink_to("/bin/" + shell)
+	[site] = (prefix / "usr").glob("lib*/python*/site-packages/portage")
+	env.update(PATH=f"{bin_dir}:/usr/bin:/bin", EPREFIX=str(prefix), PYTHONPATH=str(site.parent))
+	fixture(prefix)
+	paths = run(bin_dir / "portageq", "envvar", "EPREFIX", "EROOT", "PORTAGE_CONFIGROOT", "PKGDIR", "PORTAGE_TMPDIR")
+	if list(map(Path, paths.splitlines())) != [prefix, prefix, prefix, prefix / "var/cache/binpkgs", prefix / "var/tmp"]:
+		raise RuntimeError(f"unexpected Portage paths {paths!r}")
+	if Path(run(arise, "info", "--value", "VDB_PATH").strip()) != prefix / "var/db/pkg":
+		raise RuntimeError("unexpected Arise VDB")
+	run(bin_dir / "egencache", "--repo=gentoo", "--update")
+	run(arise, "index")
+	for version in ("1", "7", "8", "9"):
+		atom = "=app-misc/probe-" + version
+		if version != "1":
+			run(arise, "-B", atom)
+		output = run(bin_dir / "emerge", "-1" if version == "1" else "-K1", atom)
+		for phase in ("PRE", "POST"):
+			if f"{phase}_OK_{version}" not in output.splitlines():
+				raise RuntimeError(f"missing {phase} hook for {atom}\n{output}")
+		if (prefix / "usr/share/arise/probe").read_text() != version + "\n":
+			raise RuntimeError(f"wrong installed payload for {atom}")
+		run(arise, "installed", "--check", "app-misc/probe")
+		print("Verified", atom)
+	for check in ("vdb", "deps", "linkage"):
+		print(run(arise, "doctor", check).strip())
+
+
+if __name__ == "__main__":
+	parser = argparse.ArgumentParser(description=__doc__)
+	parser.add_argument("arise", type=Path, help="Arise executable")
+	parser.add_argument("portage", type=Path, help="trusted, unpacked Portage source tree")
+	args = parser.parse_args()
+	if os.geteuid() == 0:
+		parser.error("run as a regular user")
+	with tempfile.TemporaryDirectory(prefix="arise-prefix-") as directory:
+		exercise(Path(directory).resolve(), args.arise.resolve(strict=True), args.portage.resolve(strict=True))

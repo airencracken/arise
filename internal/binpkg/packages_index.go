@@ -327,8 +327,15 @@ func NewPackageIndexEntry(packagePath, root string, info *BinPkgInfo, metadata m
 	if info.Subslot != "" && info.Subslot != info.Slot {
 		entry["SLOT"] += "/" + info.Subslot
 	}
-	for _, key := range []string{"BUILD_ID", "BUILD_TIME", "repository", "CHOST", "CBUILD", "ABI", "IUSE", "RDEPEND", "PDEPEND", "IDEPEND", "DEFINED_PHASES", "ARISE_PHASE_ENV_ABI", "EPREFIX"} {
+	for _, key := range []string{"BUILD_ID", "BUILD_TIME", "repository", "CHOST", "CBUILD", "ABI", "DEFINED_PHASES", "ARISE_PHASE_ENV_ABI", "EPREFIX"} {
 		if value := strings.TrimSpace(string(metadata[key])); value != "" {
+			entry[key] = value
+		}
+	}
+	// Portage stores each field on one line, even for multiline ebuild values.
+	for _, key := range []string{"IUSE", "KEYWORDS", "LICENSE", "DESCRIPTION", "PROPERTIES", "RESTRICT",
+		"BDEPEND", "DEPEND", "RDEPEND", "PDEPEND", "IDEPEND"} {
+		if value := strings.Join(strings.Fields(string(metadata[key])), " "); value != "" {
 			entry[key] = value
 		}
 	}
