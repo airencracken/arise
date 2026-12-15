@@ -221,8 +221,8 @@ func TestInstalledGPKGImageIgnoresAccessTime(t *testing.T) {
 	if err := os.WriteFile(payload, []byte("data"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	first, err := buildInstalledGPKGImageArchive(context.Background(), root, []contentEntry{{Type: "obj", Path: "/payload"}})
-	if err != nil {
+	var first bytes.Buffer
+	if err := writeInstalledGPKGImage(t.Context(), &first, root, []contentEntry{{Type: "obj", Path: "/payload"}}); err != nil {
 		t.Fatal(err)
 	}
 	info, err := os.Stat(payload)
@@ -232,11 +232,11 @@ func TestInstalledGPKGImageIgnoresAccessTime(t *testing.T) {
 	if err := os.Chtimes(payload, time.Unix(1_800_000_000, 0), info.ModTime()); err != nil {
 		t.Fatal(err)
 	}
-	second, err := buildInstalledGPKGImageArchive(context.Background(), root, []contentEntry{{Type: "obj", Path: "/payload"}})
-	if err != nil {
+	var second bytes.Buffer
+	if err := writeInstalledGPKGImage(t.Context(), &second, root, []contentEntry{{Type: "obj", Path: "/payload"}}); err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal(first, second) {
+	if !bytes.Equal(first.Bytes(), second.Bytes()) {
 		t.Fatal("installed GPKG image changed with access time")
 	}
 }

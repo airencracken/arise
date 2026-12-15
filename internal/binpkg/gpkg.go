@@ -60,6 +60,7 @@ func GPGVManifestVerifier(keyring string) GPKGSignatureVerifier {
 }
 
 type GPKG struct {
+	size       int64
 	Path       string
 	Prefix     string
 	Metadata   map[string][]byte
@@ -120,10 +121,6 @@ func CreateInstalledGPKG(ctx context.Context, vdbEntryPath, rootDir, packageDir 
 		}
 		metadata[entry.Name()] = data
 	}
-	image, err := buildInstalledGPKGImageArchive(ctx, rootDir, entries)
-	if err != nil {
-		return "", err
-	}
 	outDir := filepath.Join(packageDir, category, packageName)
 	if err := os.MkdirAll(outDir, 0755); err != nil {
 		return "", err
@@ -135,7 +132,9 @@ func CreateInstalledGPKG(ctx context.Context, vdbEntryPath, rootDir, packageDir 
 	outPath := filepath.Join(outDir, basename+".gpkg.tar")
 	return outPath, createGPKGFromImageArchive(ctx, GPKGCreateRequest{
 		Path: outPath, Basename: basename, Metadata: metadata, ModTime: time.Unix(0, 0).UTC(),
-	}, image)
+	}, func(w io.Writer, _ os.FileInfo) error {
+		return writeInstalledGPKGImage(ctx, w, rootDir, entries)
+	})
 }
 
 type gpkgManifestRecord struct {
@@ -190,13 +189,13 @@ func ReadMetadata(ctx context.Context, path string) (map[string][]byte, error) {
 }
 
 func ReadGPKGWithPolicy(ctx context.Context, path string, policy GPKGPolicy) (*GPKG, error) {
-	pkg, _, err := readVerifiedGPKG(ctx, path, policy, false)
+	pkg, _, err := readVerifiedGPKG(ctx, path, policy, false, "")
 	return pkg, err
 }
 
 // Capture metadata and, for extraction, the compressed image while hashing the
 // container. Nothing consumes these bytes until the manifest has been verified.
-func readVerifiedGPKG(ctx context.Context, path string, policy GPKGPolicy, captureImage bool) (pkg *GPKG, image *os.File, returnErr error) {
+func readVerifiedGPKG(ctx context.Context, path string, policy GPKGPolicy, captureImage bool, scratch string) (pkg *GPKG, image *os.File, returnErr error) {
 	if policy.Extraction.MaxEntries == 0 {
 		policy.Extraction = DefaultExtractionPolicy
 	}
@@ -205,6 +204,10 @@ func readVerifiedGPKG(ctx context.Context, path string, policy GPKGPolicy, captu
 		return nil, nil, err
 	}
 	defer file.Close()
+	stat, err := file.Stat()
+	if err != nil {
+		return nil, nil, err
+	}
 	defer func() {
 		if returnErr != nil && image != nil {
 			image.Close()
@@ -233,7 +236,7 @@ func readVerifiedGPKG(ctx context.Context, path string, policy GPKGPolicy, captu
 			}
 			imageName, imageCodec = header.Name, codec
 			if captureImage {
-				image, err = os.CreateTemp("", "arise-gpkg-image-*")
+				image, err = os.CreateTemp(scratch, "arise-gpkg-image-*")
 				if err != nil {
 					return nil, err
 				}
@@ -261,8 +264,11 @@ func readVerifiedGPKG(ctx context.Context, path string, policy GPKGPolicy, captu
 	if err := finishArchive(metadataReader, closeReader, metadataErr); err != nil {
 		return nil, image, err
 	}
+	if _, err := gpkgEAPI(metadata); err != nil {
+		return nil, image, err
+	}
 	return &GPKG{
-		Path: path, Prefix: prefix, Metadata: metadata,
+		Path: path, size: stat.Size(), Prefix: prefix, Metadata: metadata,
 		ImageName: imageName, ImageCodec: imageCodec, Signed: signed,
 	}, image, nil
 }
@@ -274,22 +280,52 @@ func ExtractGPKG(ctx context.Context, path, destination string, policy GPKGPolic
 // ExtractMatchingGPKG binds signed hooks and metadata to the same capture as
 // the image. A concurrent cache refresh must not mix two valid packages.
 func ExtractMatchingGPKG(ctx context.Context, path, destination string, policy GPKGPolicy, expected map[string][]byte) error {
-	pkg, file, err := readVerifiedGPKG(ctx, path, policy, true)
+	capture, err := CaptureGPKG(ctx, path, "", policy)
 	if err != nil {
 		return err
 	}
-	defer file.Close()
-	if expected != nil && !maps.EqualFunc(expected, pkg.Metadata, bytes.Equal) {
+	defer capture.Close()
+	if expected != nil && !maps.EqualFunc(expected, capture.Metadata, bytes.Equal) {
 		return fmt.Errorf("binpkg: GPKG metadata changed before extraction")
 	}
-	if _, err := file.Seek(0, io.SeekStart); err != nil {
+	return capture.Extract(ctx, destination)
+}
+
+// CapturedGPKG pins the metadata and compressed image from one verification.
+// It owns an unlinked scratch file. Call Close even if selection fails.
+type CapturedGPKG struct {
+	*GPKG
+	image      *os.File
+	extraction ExtractionPolicy
+}
+
+func CaptureGPKG(ctx context.Context, path, scratch string, policy GPKGPolicy) (*CapturedGPKG, error) {
+	if policy.Extraction.MaxEntries == 0 {
+		policy.Extraction = DefaultExtractionPolicy
+	}
+	pkg, file, err := readVerifiedGPKG(ctx, path, policy, true, scratch)
+	if err != nil {
+		return nil, err
+	}
+	return &CapturedGPKG{GPKG: pkg, image: file, extraction: policy.Extraction}, nil
+}
+
+func (c *CapturedGPKG) Close() error {
+	return c.image.Close()
+}
+
+func (c *CapturedGPKG) Extract(ctx context.Context, destination string) error {
+	if err := ctx.Err(); err != nil {
 		return err
 	}
-	reader, closeReader, err := decodeArchiveReader(ctx, file, pkg.ImageCodec)
+	if _, err := c.image.Seek(0, io.SeekStart); err != nil {
+		return err
+	}
+	reader, closeReader, err := decodeArchiveReader(ctx, gpkgReader{ctx, c.image}, c.ImageCodec)
 	if err != nil {
 		return err
 	}
-	extractErr := untarPrefixed(reader, destination, policy.Extraction, "image")
+	extractErr := untarPrefixed(reader, destination, c.extraction, "image")
 	return finishArchive(reader, closeReader, extractErr)
 }
 
@@ -348,7 +384,7 @@ func inspectGPKG(ctx context.Context, source io.Reader, policy GPKGPolicy, captu
 			}
 			writer = io.MultiWriter(shaHash, blakeHash, &capture)
 		}
-		if _, err := io.CopyN(writer, tr, hdr.Size); err != nil {
+		if _, err := io.CopyN(writer, gpkgReader{ctx, tr}, hdr.Size); err != nil {
 			return nil, "", nil, false, fmt.Errorf("binpkg: read GPKG member %q: %w", hdr.Name, err)
 		}
 		if parts[1] == GPKGVersion {
@@ -632,20 +668,27 @@ func CreateGPKG(ctx context.Context, request GPKGCreateRequest) error {
 		filepath.Base(request.Basename) != request.Basename || strings.ContainsAny(request.Basename, `/\`+"\x00") {
 		return fmt.Errorf("binpkg: invalid GPKG creation request")
 	}
+	if _, err := gpkgEAPI(request.Metadata); err != nil {
+		return err
+	}
 	if request.ModTime.IsZero() {
 		request.ModTime = time.Unix(0, 0).UTC()
 	}
-	image, err := buildGPKGImageArchive(ctx, request)
-	if err != nil {
-		return err
-	}
-	return createGPKGFromImageArchive(ctx, request, image)
+	return createGPKGFromImageArchive(ctx, request, func(w io.Writer, output os.FileInfo) error {
+		return writeGPKGImage(ctx, w, request, output)
+	})
 }
 
-func createGPKGFromImageArchive(ctx context.Context, request GPKGCreateRequest, image []byte) error {
+func createGPKGFromImageArchive(ctx context.Context, request GPKGCreateRequest, writeImage func(io.Writer, os.FileInfo) error) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if request.Path == "" || request.Basename == "" || filepath.Base(request.Basename) != request.Basename ||
 		strings.ContainsAny(request.Basename, `/\`+"\x00") {
 		return fmt.Errorf("binpkg: invalid GPKG creation request")
+	}
+	if _, err := gpkgEAPI(request.Metadata); err != nil {
+		return err
 	}
 	if request.ModTime.IsZero() {
 		request.ModTime = time.Unix(0, 0).UTC()
@@ -658,33 +701,6 @@ func createGPKGFromImageArchive(ctx context.Context, request GPKGCreateRequest, 
 	if err != nil {
 		return err
 	}
-	image, err = compressGPKGZstd(image)
-	if err != nil {
-		return err
-	}
-	type member struct {
-		name string
-		data []byte
-	}
-	members := []member{
-		{GPKGVersion, nil},
-		{"metadata.tar.zst", metadata},
-		{"image.tar.zst", image},
-	}
-	var manifest bytes.Buffer
-	for _, item := range members {
-		shaSum := sha512.Sum512(item.data)
-		blakeSum := blake2b.Sum512(item.data)
-		fmt.Fprintf(&manifest, "DATA %s %d SHA512 %x BLAKE2B %x\n", item.name, len(item.data), shaSum, blakeSum)
-	}
-	manifestData := manifest.Bytes()
-	if request.SignManifest != nil {
-		manifestData, err = request.SignManifest(ctx, manifestData)
-		if err != nil {
-			return fmt.Errorf("binpkg: sign GPKG Manifest: %w", err)
-		}
-	}
-	members = append(members, member{"Manifest", manifestData})
 	if err := os.MkdirAll(filepath.Dir(request.Path), 0755); err != nil {
 		return err
 	}
@@ -696,25 +712,48 @@ func createGPKGFromImageArchive(ctx context.Context, request GPKGCreateRequest, 
 	published := false
 	defer func() {
 		if !published {
+			_ = temporary.Close()
 			_ = os.Remove(temporaryPath)
 		}
 	}()
 	tw := tar.NewWriter(temporary)
-	for _, item := range members {
-		format := tar.FormatUSTAR
-		if len(request.Basename+"/"+item.name) > 100 {
-			format = tar.FormatGNU
-		}
-		hdr := &tar.Header{
-			Name: request.Basename + "/" + item.name, Typeflag: tar.TypeReg,
-			Mode: 0644, Size: int64(len(item.data)), ModTime: request.ModTime, Format: format,
-		}
-		if err := tw.WriteHeader(hdr); err != nil {
+	var manifest bytes.Buffer
+	writeMember := func(name string, data []byte) error {
+		if err := tw.WriteHeader(gpkgHeader(request, name, int64(len(data)))); err != nil {
 			return err
 		}
-		if _, err := tw.Write(item.data); err != nil {
+		if _, err := tw.Write(data); err != nil {
 			return err
 		}
+		if name != "Manifest" {
+			fmt.Fprintf(&manifest, "DATA %s %d SHA512 %x BLAKE2B %x\n", name, len(data), sha512.Sum512(data), blake2b.Sum512(data))
+		}
+		return nil
+	}
+	if err := writeMember(GPKGVersion, nil); err != nil {
+		return err
+	}
+	if err := writeMember("metadata.tar.zst", metadata); err != nil {
+		return err
+	}
+	if err := tw.Flush(); err != nil {
+		return err
+	}
+	if err := streamGPKGImage(ctx, temporary, request, writeImage, &manifest); err != nil {
+		return err
+	}
+	manifestData := manifest.Bytes()
+	if request.SignManifest != nil {
+		manifestData, err = request.SignManifest(ctx, manifestData)
+		if err != nil {
+			return fmt.Errorf("binpkg: sign GPKG Manifest: %w", err)
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if err := writeMember("Manifest", manifestData); err != nil {
+		return err
 	}
 	if err := tw.Close(); err != nil {
 		return err
@@ -725,11 +764,87 @@ func createGPKGFromImageArchive(ctx context.Context, request GPKGCreateRequest, 
 	if err := temporary.Close(); err != nil {
 		return err
 	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if err := os.Rename(temporaryPath, request.Path); err != nil {
 		return err
 	}
 	published = true
 	return syncBinpkgDirectory(filepath.Dir(request.Path))
+}
+
+func gpkgHeader(req GPKGCreateRequest, name string, size int64) *tar.Header {
+	path := req.Basename + "/" + name
+	format := tar.FormatUSTAR
+	if len(path) > 100 || size >= 1<<33 {
+		format = tar.FormatGNU
+	}
+	return &tar.Header{Name: path, Typeflag: tar.TypeReg, Mode: 0644, Size: size, ModTime: req.ModTime, Format: format}
+}
+
+// The outer tar needs a size before the first compressed byte. Reserve just
+// its header in the unpublished file, stream and hash the compressed image,
+// then replace the header in place. The caller flushes before this member
+// and resumes at the next 512-byte boundary.
+func streamGPKGImage(ctx context.Context, file *os.File, req GPKGCreateRequest, writeImage func(io.Writer, os.FileInfo) error, manifest io.Writer) error {
+	const name = "image.tar.zst"
+	output, err := file.Stat()
+	if err != nil {
+		return err
+	}
+	offset, err := file.Seek(0, io.SeekCurrent)
+	if err != nil {
+		return err
+	}
+	if err := tar.NewWriter(file).WriteHeader(gpkgHeader(req, name, 0)); err != nil {
+		return err
+	}
+	start, err := file.Seek(0, io.SeekCurrent)
+	if err != nil {
+		return err
+	}
+	sha := sha512.New()
+	blake, _ := blake2b.New512(nil)
+	encoder, err := zstd.NewWriter(io.MultiWriter(file, sha, blake), zstd.WithEncoderConcurrency(1), zstd.WithEncoderLevel(zstd.SpeedDefault))
+	if err != nil {
+		return err
+	}
+	if err := writeImage(encoder, output); err != nil {
+		_ = encoder.Close()
+		return err
+	}
+	if err := encoder.Close(); err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	end, err := file.Seek(0, io.SeekCurrent)
+	if err != nil {
+		return err
+	}
+	size := end - start
+	if size <= 0 || size > maxGPKGContainerMember {
+		return fmt.Errorf("binpkg: invalid compressed image size %d", size)
+	}
+	var header bytes.Buffer
+	if err := tar.NewWriter(&header).WriteHeader(gpkgHeader(req, name, size)); err != nil {
+		return err
+	}
+	if int64(header.Len()) != start-offset {
+		return fmt.Errorf("binpkg: image header length changed during compression")
+	}
+	if _, err := file.WriteAt(header.Bytes(), offset); err != nil {
+		return err
+	}
+	if pad := (512 - size%512) % 512; pad != 0 {
+		if _, err := file.Write(make([]byte, pad)); err != nil {
+			return err
+		}
+	}
+	_, err = fmt.Fprintf(manifest, "DATA %s %d SHA512 %x BLAKE2B %x\n", name, size, sha.Sum(nil), blake.Sum(nil))
+	return err
 }
 
 func compressGPKGZstd(data []byte) ([]byte, error) {
@@ -790,11 +905,10 @@ func buildGPKGMetadataArchive(metadata map[string][]byte, modTime time.Time) ([]
 	return result.Bytes(), nil
 }
 
-func buildGPKGImageArchive(ctx context.Context, request GPKGCreateRequest) ([]byte, error) {
+func writeGPKGImage(ctx context.Context, w io.Writer, request GPKGCreateRequest, output os.FileInfo) error {
 	root := request.ImageRoot
-	eapi := strings.TrimSpace(string(request.Metadata["EAPI"]))
-	var result bytes.Buffer
-	tw := tar.NewWriter(&result)
+	eapi := strings.TrimSuffix(string(request.Metadata["EAPI"]), "\n")
+	tw := tar.NewWriter(w)
 	type inodeKey struct {
 		dev uint64
 		ino uint64
@@ -806,6 +920,11 @@ func buildGPKGImageArchive(ctx context.Context, request GPKGCreateRequest) ([]by
 		}
 		if err := ctx.Err(); err != nil {
 			return err
+		}
+		// The unpublished archive can live below ImageRoot. Skip it even
+		// when the output directory was reached via a symlink.
+		if os.SameFile(info, output) {
+			return nil
 		}
 		relative, err := filepath.Rel(root, path)
 		if err != nil {
@@ -872,7 +991,7 @@ func buildGPKGImageArchive(ctx context.Context, request GPKGCreateRequest) ([]by
 			if err != nil {
 				return err
 			}
-			_, copyErr := io.Copy(tw, file)
+			_, copyErr := io.Copy(tw, gpkgReader{ctx, file})
 			closeErr := file.Close()
 			if copyErr != nil {
 				return copyErr
@@ -882,21 +1001,17 @@ func buildGPKGImageArchive(ctx context.Context, request GPKGCreateRequest) ([]by
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := tw.Close(); err != nil {
-		return nil, err
-	}
-	return result.Bytes(), nil
+	return tw.Close()
 }
 
-func buildInstalledGPKGImageArchive(ctx context.Context, root string, entries []contentEntry) ([]byte, error) {
-	var result bytes.Buffer
-	tw := tar.NewWriter(&result)
+func writeInstalledGPKGImage(ctx context.Context, w io.Writer, root string, entries []contentEntry) error {
+	tw := tar.NewWriter(w)
 	if err := tw.WriteHeader(&tar.Header{
 		Name: "image", Typeflag: tar.TypeDir, Mode: 0755, ModTime: time.Unix(0, 0), Format: tar.FormatUSTAR,
 	}); err != nil {
-		return nil, err
+		return err
 	}
 	type inodeKey struct {
 		dev uint64
@@ -905,35 +1020,35 @@ func buildInstalledGPKGImageArchive(ctx context.Context, root string, entries []
 	hardlinks := make(map[inodeKey]string)
 	for _, entry := range entries {
 		if err := ctx.Err(); err != nil {
-			return nil, err
+			return err
 		}
 		archivePath, sourcePath, err := installedContentPath(root, entry.Path)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		if err := rejectSymlinkParents(root, sourcePath); err != nil {
-			return nil, err
+			return err
 		}
 		info, err := os.Lstat(sourcePath)
 		if err != nil {
 			if os.IsNotExist(err) {
 				continue
 			}
-			return nil, err
+			return err
 		}
 		link := ""
 		if info.Mode()&os.ModeSymlink != 0 {
 			link, err = os.Readlink(sourcePath)
 			if err != nil {
-				return nil, err
+				return err
 			}
 			if entry.Type != "sym" || link != entry.Target {
-				return nil, fmt.Errorf("binpkg: installed symlink %s changed", entry.Path)
+				return fmt.Errorf("binpkg: installed symlink %s changed", entry.Path)
 			}
 		}
 		hdr, err := tar.FileInfoHeader(info, link)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		hdr.Name, hdr.Format = "image/"+archivePath, tar.FormatPAX
 		// Access and change timestamps are host observations, not package
@@ -942,7 +1057,7 @@ func buildInstalledGPKGImageArchive(ctx context.Context, root string, entries []
 		hdr.AccessTime, hdr.ChangeTime = time.Time{}, time.Time{}
 		if info.Mode().IsRegular() {
 			if entry.Type != "obj" {
-				return nil, fmt.Errorf("binpkg: installed path %s changed type", entry.Path)
+				return fmt.Errorf("binpkg: installed path %s changed type", entry.Path)
 			}
 			if stat, ok := info.Sys().(*syscall.Stat_t); ok && stat.Nlink > 1 {
 				key := inodeKey{dev: uint64(stat.Dev), ino: stat.Ino}
@@ -953,33 +1068,43 @@ func buildInstalledGPKGImageArchive(ctx context.Context, root string, entries []
 				}
 			}
 		} else if info.IsDir() && entry.Type != "dir" {
-			return nil, fmt.Errorf("binpkg: installed path %s changed type", entry.Path)
+			return fmt.Errorf("binpkg: installed path %s changed type", entry.Path)
 		} else if info.Mode()&os.ModeSymlink != 0 && entry.Type != "sym" {
-			return nil, fmt.Errorf("binpkg: installed path %s changed type", entry.Path)
+			return fmt.Errorf("binpkg: installed path %s changed type", entry.Path)
 		}
 		if err := addFilesystemMetadata(hdr, sourcePath, info.Mode()&os.ModeSymlink != 0); err != nil {
-			return nil, err
+			return err
 		}
 		if err := tw.WriteHeader(hdr); err != nil {
-			return nil, err
+			return err
 		}
 		if info.Mode().IsRegular() && hdr.Typeflag != tar.TypeLink {
 			file, err := os.Open(sourcePath)
 			if err != nil {
-				return nil, err
+				return err
 			}
-			_, copyErr := io.Copy(tw, file)
+			_, copyErr := io.Copy(tw, gpkgReader{ctx, file})
 			closeErr := file.Close()
 			if copyErr != nil {
-				return nil, copyErr
+				return copyErr
 			}
 			if closeErr != nil {
-				return nil, closeErr
+				return closeErr
 			}
 		}
 	}
-	if err := tw.Close(); err != nil {
-		return nil, err
+	return tw.Close()
+}
+
+// Check cancellation even during a single large payload file.
+type gpkgReader struct {
+	ctx    context.Context
+	source io.Reader
+}
+
+func (r gpkgReader) Read(b []byte) (int, error) {
+	if err := r.ctx.Err(); err != nil {
+		return 0, err
 	}
-	return result.Bytes(), nil
+	return r.source.Read(b)
 }

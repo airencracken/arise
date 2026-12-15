@@ -27,6 +27,7 @@ import (
 	"github.com/airencracken/arise/internal/contents"
 	eapis "github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/arise/internal/portage"
+	"github.com/airencracken/arise/internal/vdb"
 	"github.com/klauspost/compress/zstd"
 	"golang.org/x/crypto/blake2b"
 )
@@ -187,6 +188,9 @@ func readArchiveInfo(ctx context.Context, path string, gpkg bool, policy GPKGPol
 		return nil, fmt.Errorf("binpkg: could not read package metadata from %s: %w", path, err)
 	}
 
+	if level, present := meta["EAPI"]; present && !eapis.Lookup(level).Known {
+		return nil, fmt.Errorf("binpkg: unsupported EAPI %q", level)
+	}
 	info := &BinPkgInfo{
 		Path: path,
 		Size: fi.Size(),
@@ -1162,9 +1166,13 @@ func buildXPAKMetadata(meta map[string]string) []byte {
 }
 
 func readVDBMetadata(vdbPath string) (map[string]string, error) {
-	meta := make(map[string]string)
+	level, err := vdb.ReadKnownEAPI(vdbPath)
+	if err != nil {
+		return nil, err
+	}
+	meta := map[string]string{"EAPI": level}
 	files := []string{
-		"CATEGORY", "PF", "SLOT", "USE", "EAPI", "BUILD_TIME", "BUILD_ID",
+		"CATEGORY", "PF", "SLOT", "USE", "BUILD_TIME", "BUILD_ID",
 		"ABI", "CBUILD", "CHOST", "CTARGET", "repository", "ARISE_PHASE_ENV_ABI",
 	}
 
@@ -1856,23 +1864,34 @@ func (b *BinPkgInfo) CheckLifecycle(signed bool) error {
 	return nil
 }
 
+// Remove just the record terminator, as for VDB and XPAK. Extra
+// whitespace is part of the identifier and cannot select a worker.
+func gpkgEAPI(metadata map[string][]byte) (string, error) {
+	raw, present := metadata["EAPI"]
+	level := strings.TrimSuffix(string(raw), "\n")
+	if present && !eapis.Lookup(level).Known {
+		return "", fmt.Errorf("binpkg: unsupported EAPI %q", level)
+	}
+	return level, nil
+}
+
 // Info projects the metadata captured during signature verification.
 func (pkg *GPKG) Info() (*BinPkgInfo, error) {
+	level, err := gpkgEAPI(pkg.Metadata)
+	if err != nil {
+		return nil, err
+	}
 	path := pkg.Path
 	meta := make(map[string]string, len(pkg.Metadata))
 	for key, value := range pkg.Metadata {
 		meta[key] = strings.TrimSpace(string(value))
 	}
-	info, err := os.Stat(path)
-	if err != nil {
-		return nil, err
-	}
-	result := &BinPkgInfo{Path: path, Size: info.Size()}
+	result := &BinPkgInfo{Path: path, Size: pkg.size}
 	result.Category = meta["CATEGORY"]
 	result.Package = meta["PACKAGE"]
 	result.Version = meta["VERSION"]
 	result.Slot, result.Subslot = parseSlot(meta["SLOT"])
-	result.Use, result.EAPI = meta["USE"], meta["EAPI"]
+	result.Use, result.EAPI = meta["USE"], level
 	result.EPrefix = meta["EPREFIX"]
 	result.DefinedPhases = meta["DEFINED_PHASES"]
 	result.RuntimeDeps = runtimeDependencies(meta)

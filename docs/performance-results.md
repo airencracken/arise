@@ -53,6 +53,20 @@ The same workstation produced matching normalized results. Arise was
 faster than emerge for this search. Both eix and qlist beat Arise on their
 respective tasks. [Query timings and output hashes](evidence/COMMAND_AUDIT_2026-12-11.json)
 
+## Creating a binary package
+
+Streaming the image into a zstd GPKG reduced allocations for a 64 MiB
+sparse file from **188 MB to 20.4 MB** per archive. Creation took 82.3 ms
+before and 52.8 ms after. These are medians of three runs with three
+iterations each on a Ryzen 7 PRO 4750U, with `GOMAXPROCS=6`. The baseline
+was `69e6ad7` with the benchmark added. The file compresses unusually well.
+This measures total Go allocations and archive creation time. Peak memory,
+compilation and installation are outside the measurement.
+
+```sh
+GOMAXPROCS=6 go test ./internal/binpkg -run '^$' -bench '^BenchmarkGPKGCreation$' -benchtime=3x -count=3
+```
+
 ## Scheduling source builds
 
 In three pairs of six-package installs, starting the dependency chain
