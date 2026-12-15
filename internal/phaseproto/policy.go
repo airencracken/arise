@@ -29,6 +29,7 @@ type PackagePolicy struct {
 	BuildDir      string
 	SourceDir     string
 	ImageDir      string
+	EPrefix       string
 	RootDir       string
 	SysrootDir    string
 	BrootDir      string
@@ -206,6 +207,7 @@ var packageEnvironmentReserved = map[string]bool{
 	"___ARISE_EAPI": true, "___ARISE_EBUILD": true, "___ARISE_ECLASS_DIRS": true,
 	"___ARISE_USER_PATCH_DIRS": true, "BASH_ENV": true, "ENV": true,
 	"SHELLOPTS": true, "PATH": true, "WORKDIR": true, "T": true,
+	"EPREFIX": true, "EROOT": true, "ESYSROOT": true,
 	"S": true, "D": true, "ED": true, "ROOT": true, "SYSROOT": true,
 	"BROOT": true, "HOME": true, "TMPDIR": true, "TMP": true, "TEMP": true,
 	"PORTAGE_LOG_FILE": true, "PORTAGE_BUILDDIR": true,
@@ -298,6 +300,7 @@ func ApplyPackagePolicy(request Request, policy PackagePolicy) (Request, error) 
 	request.ConfigRoot = policy.ConfigRoot
 	request.SourceDir = policy.SourceDir
 	request.ImageDir = policy.ImageDir
+	request.EPrefix = policy.EPrefix
 	request.RootDir = policy.RootDir
 	request.SysrootDir = policy.SysrootDir
 	request.BrootDir = policy.BrootDir

@@ -102,6 +102,7 @@ type Request struct {
 	ConfigRoot         string                 `json:"config_root,omitempty"`
 	SourceDir          string                 `json:"source_dir,omitempty"`
 	ImageDir           string                 `json:"image_dir,omitempty"`
+	EPrefix            string                 `json:"eprefix,omitempty"`
 	RootDir            string                 `json:"root_dir,omitempty"`
 	SysrootDir         string                 `json:"sysroot_dir,omitempty"`
 	BrootDir           string                 `json:"broot_dir,omitempty"`
@@ -218,6 +219,9 @@ func requireAbsolute(paths []requestPath) error {
 }
 
 func (r Request) validatePaths() error {
+	if _, err := NormalizePrefix(r.EPrefix); err != nil {
+		return err
+	}
 	paths := []requestPath{
 		{"ebuild path", r.Ebuild}, {"installed environment path", r.Environment},
 		{"environment overlay path", r.EnvironmentOverlay}, {"saved environment path", r.SaveEnvironment},
@@ -282,6 +286,9 @@ func RunBashWorkerWithOptions(ctx context.Context, request Request, options Work
 	}
 	if err := request.Validate(); err != nil {
 		return nil, err
+	}
+	if err := request.preparePrefixImage(); err != nil {
+		return nil, fmt.Errorf("prepare ED: %w", err)
 	}
 	prepared, err := prepareVerifiedDistfiles(request)
 	if err != nil {
@@ -649,10 +656,24 @@ func isolatedBashCommand(ctx context.Context, request Request, isolateNetwork bo
 		source *string
 		target string
 	}{{&request.RootDir, "/run/arise/root"}, {&request.SysrootDir, "/run/arise/sysroot"}, {&request.BrootDir, "/run/arise/broot"}}
+	// Preserve aliases so that DEPEND resolves against the same effective
+	// tree when ROOT and SYSROOT refer to the same directory.
+	mapped := make(map[string]string)
 	for _, binding := range rootBindings {
 		if *binding.source == "" {
 			continue
 		}
+		key := filepath.Clean(*binding.source)
+		if path, ok := mapped[key]; ok {
+			*binding.source = path
+			continue
+		}
+		if key == "/" {
+			// The sandbox's native root is already the build system. Never
+			// expose the host's entire filesystem via another mount point.
+			continue
+		}
+		mapped[key] = binding.target
 		bind("--ro-bind", *binding.source, binding.target)
 		*binding.source = binding.target
 	}
@@ -820,11 +841,11 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 			"___ARISE_QUERY_BROOT_VDB="+request.QueryBrootVDB,
 		)
 	}
-	ebuildRoot := EbuildPathVariable(request.EAPI, request.RootDir)
-	command.Env = append(command.Env,
-		"FILESDIR="+filepath.Join(filepath.Dir(request.Ebuild), "files"),
-		"EPREFIX=", "EROOT="+ebuildRoot, "ESYSROOT="+request.SysrootDir,
-	)
+	command.Env = append(command.Env, "FILESDIR="+filepath.Join(filepath.Dir(request.Ebuild), "files"))
+	paths := request.PathVariables()
+	for _, name := range []string{"EPREFIX", "ROOT", "EROOT", "SYSROOT", "ESYSROOT", "BROOT", "D", "ED"} {
+		command.Env = append(command.Env, name+"="+paths[name])
+	}
 	if request.CompilerFIFO != "" {
 		command.Env = append(command.Env, "___ARISE_COMPILER_FIFO="+request.CompilerFIFO, "___ARISE_COMPILER_OPTS="+request.Env["MAKEOPTS"])
 	}
@@ -839,18 +860,6 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 	}
 	if request.SourceDir != "" {
 		command.Env = append(command.Env, "S="+request.SourceDir)
-	}
-	if request.ImageDir != "" {
-		command.Env = append(command.Env, "D="+request.ImageDir, "ED="+request.ImageDir)
-	}
-	if request.RootDir != "" {
-		command.Env = append(command.Env, "ROOT="+ebuildRoot)
-	}
-	if request.SysrootDir != "" {
-		command.Env = append(command.Env, "SYSROOT="+request.SysrootDir)
-	}
-	if request.BrootDir != "" {
-		command.Env = append(command.Env, "BROOT="+request.BrootDir)
 	}
 	if request.TempDir != "" {
 		command.Env = append(command.Env, "T="+request.TempDir, "TMPDIR="+request.TempDir, "TMP="+request.TempDir, "TEMP="+request.TempDir)
@@ -877,7 +886,7 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 	sort.Strings(names)
 	for _, name := range names {
 		value := request.Env[name]
-		if !safeToken.MatchString(name) || strings.HasPrefix(name, "___ARISE_") || packageIdentityEnvironment[name] || name == "PORTAGE_LOG_FILE" || name == "PORTAGE_BUILDDIR" || name == "PORTAGE_CONFIGROOT" || name == "EBUILD_PHASE" || name == "EBUILD_PHASE_FUNC" || name == "BASH_ENV" || name == "ENV" || name == "SHELLOPTS" || name == "PATH" || name == "WORKDIR" || name == "T" || name == "S" || name == "D" || name == "ED" || name == "ROOT" || name == "SYSROOT" || name == "BROOT" || name == "HOME" || name == "TMPDIR" || name == "TMP" || name == "TEMP" {
+		if !safeToken.MatchString(name) || strings.HasPrefix(name, "___ARISE_") || packageEnvironmentReserved[name] {
 			return nil, fmt.Errorf("phase protocol: unsafe environment key %q", name)
 		}
 		command.Env = append(command.Env, name+"="+value)
@@ -971,8 +980,8 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 // trailing-slash contract. Since EAPI 7, the native system root is empty.
 func EbuildPathVariable(eapi, path string) string {
 	major, err := strconv.Atoi(eapi)
-	if err == nil && major >= 7 && filepath.Clean(path) == string(filepath.Separator) {
-		return ""
+	if err == nil && major >= 7 && path != "" {
+		return strings.TrimSuffix(filepath.Clean(path), "/")
 	}
 	return path
 }

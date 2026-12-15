@@ -109,12 +109,24 @@ func TestLivePortageEnvironmentSnapshot(t *testing.T) {
 	}
 	for _, eapi := range []string{"7", "8"} {
 		t.Run("EAPI-"+eapi, func(t *testing.T) {
-			compareLivePortageEnvironment(t, ebuildCommand, eapi)
+			compareLivePortageEnvironment(t, ebuildCommand, eapi, "")
 		})
 	}
 }
 
-func compareLivePortageEnvironment(t *testing.T, ebuildCommand, eapi string) {
+func TestLivePrefixEnvironment(t *testing.T) {
+	ebuildCommand, err := exec.LookPath("ebuild")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			compareLivePortageEnvironment(t, ebuildCommand, eapi, t.TempDir())
+		})
+	}
+}
+
+func compareLivePortageEnvironment(t *testing.T, ebuildCommand, eapi, prefix string) {
 	t.Helper()
 	directory := t.TempDir()
 	repository := filepath.Join(directory, "repo")
@@ -131,7 +143,7 @@ func compareLivePortageEnvironment(t *testing.T, ebuildCommand, eapi string) {
 		t.Fatal(err)
 	}
 	ebuild := filepath.Join(packageDir, "arise-env-probe-1.ebuild")
-	names := []string{"EAPI", "CATEGORY", "PN", "PV", "PR", "P", "PVR", "PF", "SLOT", "PORTAGE_REPO_NAME", "EBUILD_PHASE", "EBUILD_PHASE_FUNC", "PORTAGE_BUILDDIR", "WORKDIR", "S", "T", "HOME", "D", "ED", "ROOT", "EROOT", "SYSROOT", "ESYSROOT", "BROOT", "PORTAGE_CONFIGROOT"}
+	names := []string{"EAPI", "EPREFIX", "CATEGORY", "PN", "PV", "PR", "P", "PVR", "PF", "SLOT", "PORTAGE_REPO_NAME", "EBUILD_PHASE", "EBUILD_PHASE_FUNC", "PORTAGE_BUILDDIR", "WORKDIR", "S", "T", "HOME", "D", "ED", "ROOT", "EROOT", "SYSROOT", "ESYSROOT", "BROOT", "PORTAGE_CONFIGROOT"}
 	sort.Strings(names)
 	var body strings.Builder
 	fmt.Fprintf(&body, "EAPI=%s\nSLOT=0\nS=${WORKDIR}\nsrc_compile() {\n", eapi)
@@ -156,7 +168,7 @@ func compareLivePortageEnvironment(t *testing.T, ebuildCommand, eapi string) {
 		t.Fatal(err)
 	}
 	command.Env = append(os.Environ(),
-		"PORTAGE_TMPDIR="+portageTmp, "DISTDIR="+filepath.Join(directory, "distfiles"), "PKGDIR="+filepath.Join(directory, "packages"),
+		"EPREFIX="+prefix, "ROOT=/", "SYSROOT=/", "PORTAGE_TMPDIR="+portageTmp, "DISTDIR="+filepath.Join(directory, "distfiles"), "PKGDIR="+filepath.Join(directory, "packages"),
 		"PORTAGE_USERNAME="+currentUser.Username, "PORTAGE_GRPNAME="+currentGroup.Name,
 		"FEATURES=-sandbox -usersandbox -userpriv -network-sandbox -pid-sandbox -ipc-sandbox -mount-sandbox",
 	)
@@ -179,7 +191,7 @@ func compareLivePortageEnvironment(t *testing.T, ebuildCommand, eapi string) {
 		}
 	}
 	request := Request{
-		Protocol: Version, ID: "environment-differential", Command: "run_phase", Phase: "src_compile", EAPI: eapi, Ebuild: ebuild,
+		Protocol: Version, EPrefix: prefix, RootDir: "/", SysrootDir: "/", BrootDir: "/", ID: "environment-differential", Command: "run_phase", Phase: "src_compile", EAPI: eapi, Ebuild: ebuild,
 		WorkDir: ariseBuild, BuildDir: ariseBuild, SourceDir: ariseBuild, ImageDir: filepath.Join(ariseBuild, "image"),
 		TempDir: filepath.Join(ariseBuild, "temp"), HomeDir: filepath.Join(ariseBuild, "home"), ConfigRoot: "/",
 		Package: PackageIdentity{Category: "app-misc", PN: "arise-env-probe", PV: "1", PR: "r0", P: "arise-env-probe-1", PVR: "1", PF: "arise-env-probe-1", Slot: "0", Repository: "arise-env-probe"},
@@ -191,6 +203,13 @@ func compareLivePortageEnvironment(t *testing.T, ebuildCommand, eapi string) {
 	ariseEnvironment, err := readEnvironmentSnapshot(filepath.Join(ariseBuild, "environment.snapshot"))
 	if err != nil {
 		t.Fatal(err)
+	}
+	if prefix != "" {
+		for name, env := range map[string]map[string]string{"Arise": ariseEnvironment, "Portage": portageEnvironment} {
+			if env["EPREFIX"] != prefix || env["ED"] != env["D"]+prefix || env["EROOT"] != prefix || env["ESYSROOT"] != prefix {
+				t.Fatalf("%s incorrect target paths: %#v", name, env)
+			}
+		}
 	}
 	if got, want := normalizedExecutionEnvironment(ariseEnvironment), normalizedExecutionEnvironment(portageEnvironment); !reflect.DeepEqual(got, want) {
 		t.Fatalf("normalized environment differs\nArise:  %#v\nPortage: %#v", got, want)
