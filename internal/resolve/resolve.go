@@ -368,6 +368,7 @@ type VersionInfo struct {
 	Keywords                string // ebuild keywords (e.g. "amd64 ~x86")
 	RequiredUse             string // REQUIRED_USE constraint
 	License                 string // LICENSE value
+	Properties              string
 	Repository              string // repository selected for this version
 	RepositoryPriority      int
 	RepositoryPath          string
@@ -3354,14 +3355,12 @@ func (r *resolver) parseDependencyField(raw, eapi string, node *PkgNode, typ Dep
 	if parsed, ok := r.parsedDependencies[key]; ok {
 		return parsed, nil
 	}
-	root, err := depstring.Parse(raw)
-	if err != nil {
-		return compiledField{}, err
-	}
 	var parsed compiledField
+	var root depstring.DepNode
+	var err error
 	if source {
-		parsed.refs, err = depstring.DependencyFlags(root, eapi, true, key.post)
-	} else {
+		root, parsed.refs, err = depstring.ParseSourceDependencies(raw, eapi, key.post)
+	} else if root, err = depstring.Parse(raw); err == nil {
 		err = depstring.ValidatePackageDependenciesEAPI(root, eapi)
 	}
 	if err != nil {
@@ -3405,6 +3404,11 @@ func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo
 		}
 	} else {
 		flags = r.candidateUseFlags(node, vi)
+		if scheduledMergeType != "binary" && (chosenEAPI == "7" || chosenEAPI == "8" || chosenEAPI == "9") {
+			if err := depstring.ValidateMetadata(r.baseUseByVersion[vi], vi.License, vi.Restrict, vi.Properties, vi.SrcURI); err != nil {
+				return nil, fmt.Errorf("%s: %w", node.Atom.CP(), err)
+			}
+		}
 	}
 	deps := []struct {
 		raw string

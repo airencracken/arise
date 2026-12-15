@@ -102,3 +102,25 @@ func TestPlanRejectsSelectedFileMissingFromManifest(t *testing.T) {
 		t.Fatal("selected source without Manifest identity accepted")
 	}
 }
+
+func TestPMSSourceGroups(t *testing.T) {
+	const manifest = "DIST payload 1 SHA512 00\nDIST tail.tar 2 SHA512 00\n"
+	for _, tc := range []struct {
+		raw   string
+		count int
+	}{
+		{"( https://one/(v1)?source=1 -> payload ) tail.tar", 2},
+		{"off? ( ( missing.tar ) also-missing.tar ) tail.tar", 1},
+		{"!off? ( ( payload ) off? ( missing ) tail.tar )", 2},
+	} {
+		got, err := Plan(strings.NewReader(manifest), tc.raw, nil)
+		if err != nil || len(got) != tc.count || got[len(got)-1].Name != "tail.tar" {
+			t.Errorf("plan for %q: %+v, %v", tc.raw, got, err)
+		}
+	}
+	for _, raw := range []string{"payload ) missing", "off? ( missing", "off? ( )", "|| ( payload tail.tar )", "off? ( || ( missing ) )", "off? ( https://one/file -> )", "off? ( https://one/file -> ../bad )", "off? ( ( ) )", "payload -> ( tail.tar )", "https://one/%zz"} {
+		if got, err := Plan(strings.NewReader(manifest), raw, nil); err == nil || got != nil {
+			t.Errorf("accepted malformed source %q: %+v, %v", raw, got, err)
+		}
+	}
+}

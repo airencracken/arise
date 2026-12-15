@@ -35,7 +35,8 @@ rollback and switching back to Portage need separate testing.
 | 5.3, profile variables | Shared expansion and environment checks | Same | Same |
 | 6, shell setup | Bash 4.2 compatibility, failglob and umask | Bash 5.0 compatibility, same checks | Bash 5.3 compatibility, same checks |
 | 7.3.4, REQUIRED_USE | Reject undeclared flags and skip masked versions | Same | Same |
-| 8.2, groups | Nested alternatives, conditional LICENSE and REQUIRED_USE choices | Same | Same |
+| 7.3.2 and 8.2, SRC_URI | Nested groups, disabled groups, renames and ordered fallback URLs | Same | Same |
+| 8.2, groups | Spacing, conditional LICENSE, RESTRICT, PROPERTIES and REQUIRED_USE | Same | Same |
 | 8.3.1–2, operators and blockers | Version ranges, weak self-blocks and blocked alternatives | Same | Same |
 | 8.1 and 8.3.2, strong blockers | Build and merge timing, replacement prerequisites | Also IDEPEND | Same as 8 |
 | 8.3.3, slot operators | Source restrictions and active bindings | Also IDEPEND | Also IDEPEND |
@@ -96,7 +97,7 @@ on a bootstrapped Gentoo Prefix is still open.
 | 2–3 | [EAPI checks](../../internal/phaseproto/protocol_test.go) and [names and versions](../../internal/atom/) | Unsupported dependencies, invalid names, ordering boundaries and version equality |
 | 4–5 | [Repository configuration](../../internal/portage/) and [profiles](../../internal/profile/) | Repository precedence, profile migrations and package visibility |
 | 6–7 and 14 | [Ebuilds](../../internal/ebuild/) and [cache reader](../../internal/metadata/) | Variable defaults, live repository changes during indexing and wider uncached evaluation |
-| 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | Undeclared conditional flags, simultaneous removals and replacements, cross-root execution and binary upgrades |
+| 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | Profile combinations, simultaneous removals and replacements, cross-root execution and binary upgrades |
 | 9–12 | [Worker](../../internal/phaseproto/) | Phase order and defaults, hooks, inherited functions, environment and command failures |
 | 13 | [Merge tests](../../internal/merge/) | SELinux labels, ownership on shared directories and multi-slot replacement |
 
@@ -136,11 +137,19 @@ inside a disabled group. The `(+)` default only affects `cat/lib`.
 A plain `cat/lib[foo]` only requires the flag on the library.
 
 Run `make test-live-dependency-flags PORTAGE_REPO=/var/db/repos/gentoo`
-to check all five package dependency fields against the active profile
-and each ebuild’s IUSE. The check verifies cache digests and never
-sources ebuilds. On 2026-12-15, it checked 551,453 references across
-86,181 nonempty fields in 33,471 package versions on one profile.
-Repeat it for other profiles with different implicit flags.
+to check the five package dependency fields, `LICENSE`, `PROPERTIES`,
+`RESTRICT` and `SRC_URI` against the active profile and each ebuild's
+IUSE. This verifies cache digests without sourcing ebuilds. On 2026-12-15,
+the five package dependency fields accounted for 551,453 flag references
+across 86,181 nonempty fields in 33,471 package versions on one profile.
+Repeat the check for profiles with different implicit flags.
+
+Run `make test-live-source-groups` with Portage available to Python 3.14.
+It compares the ordered sources and renames from cached `SRC_URI` values
+containing parentheses. On the same tree, all 9,933 comparisons agreed
+with Portage 3.0.82.2 across 3,311 versions. Both tools received the
+same three USE selections described below. This checks which files to
+fetch. Mirror selection and network failures need separate tests.
 
 For `|| ( ( cat/a || ( cat/b cat/c ) ) cat/d )`, installing only
 `cat/a` leaves a dependency unsatisfied. The [choice tests](../../internal/resolve/alternatives_test.go)

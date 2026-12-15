@@ -295,10 +295,7 @@ func (r *Report) checkDependencies(path, eapi string, cache sourceCache) {
 			continue
 		}
 		r.DependencyFields++
-		tree, err := depstring.Parse(raw)
-		if err == nil {
-			err = depstring.ValidateSourceDependencies(tree, eapi, field == "PDEPEND")
-		}
+		_, _, err := depstring.ParseSourceDependencies(raw, eapi, field == "PDEPEND")
 		if err != nil {
 			r.DependencyFailures = append(r.DependencyFailures, DependencyFailure{Path: path, Field: field, Error: err.Error()})
 		}

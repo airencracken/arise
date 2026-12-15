@@ -106,7 +106,7 @@ func validatePackageDependencies(fixture Fixture, pkg Package, installing bool, 
 				*violations = append(*violations, violation("invalid-dependency-expression", pkg.CPV, expression, pkg.CPV, err.Error()))
 				continue
 			}
-			if err := validateDependencyField(node, pkg, installing); err != nil {
+			if err := validateDependencyField(node, expression, pkg, installing); err != nil {
 				*violations = append(*violations, violation("invalid-dependency-expression", pkg.CPV, expression, pkg.CPV, err.Error()))
 				continue
 			}
@@ -123,7 +123,7 @@ func validatePackageDependencies(fixture Fixture, pkg Package, installing bool, 
 	}
 }
 
-func validateDependencyField(node depstring.DepNode, pkg Package, installing bool) error {
+func validateDependencyField(node depstring.DepNode, raw string, pkg Package, installing bool) error {
 	// Frozen plans may already include recorded subslots. Check the owner's
 	// declarations only on source actions, since installed and binary
 	// records can omit disabled implicit flags.
@@ -131,7 +131,7 @@ func validateDependencyField(node depstring.DepNode, pkg Package, installing boo
 	if !source || (pkg.EAPI != "7" && pkg.EAPI != "8" && pkg.EAPI != "9") {
 		return depstring.ValidatePackageDependenciesEAPI(node, pkg.EAPI)
 	}
-	refs, err := depstring.DependencyFlags(node, pkg.EAPI, false, false)
+	refs, err := depstring.PlanDependencyFlags(node, raw, pkg.EAPI)
 	if err != nil {
 		return err
 	}

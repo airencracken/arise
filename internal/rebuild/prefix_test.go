@@ -205,7 +205,7 @@ func TestPMSPrefixSlotBindings(t *testing.T) {
 				}
 			}
 			raw := "dev-libs/example:="
-			meta := map[string]string{"EAPI": eapi, "BDEPEND": raw, "DEPEND": raw, "RDEPEND": "ssl? ( dev-libs/example:= ) !ssl? ( dev-libs/example:= )"}
+			meta := map[string]string{"EAPI": eapi, "IUSE_EFFECTIVE": "ssl", "BDEPEND": raw, "DEPEND": raw, "RDEPEND": "ssl? ( dev-libs/example:= ) !ssl? ( dev-libs/example:= )"}
 			if eapi != "7" {
 				meta["IDEPEND"] = raw
 			}

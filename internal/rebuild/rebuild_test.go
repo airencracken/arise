@@ -1640,7 +1640,7 @@ func TestExpandBuiltSlotOperatorsRecordsInstalledSubslot(t *testing.T) {
 		}
 	}
 	got, err := bindSourceSlots(
-		"ssl? ( >=dev-libs/jsoncpp-1.9:= ) dev-libs/other:=", vdb, map[string]bool{"ssl": true}, "8", false,
+		"ssl? ( >=dev-libs/jsoncpp-1.9:= ) dev-libs/other:=", vdb, map[string]bool{"ssl": true}, map[string]bool{"ssl": true}, "8", false,
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -2409,7 +2409,7 @@ func TestBuiltSlotOperatorBindings(t *testing.T) {
 		"dev-libs/lib:0":    "dev-libs/lib:0",
 		"dev-libs/lib:0/1=": "dev-libs/lib:0/1=",
 	} {
-		got, err := bindSourceSlots(in, vdb, nil, "", false)
+		got, err := bindSourceSlots(in, vdb, nil, nil, "", false)
 		if err != nil || got != want {
 			t.Errorf("expand %q = %q, %v, want %q", in, got, err, want)
 		}

@@ -201,18 +201,53 @@ func ValidatePackageDependenciesEAPI(node DepNode, rawEAPI string) error {
 	return validateDependencies(node, rawEAPI, false, false, nil)
 }
 
-// ValidateSourceDependencies additionally checks PMS 8.3.3 restrictions on
-// ebuilds. Installed metadata may legitimately include recorded subslots.
-func ValidateSourceDependencies(node DepNode, rawEAPI string, post bool) error {
-	return validateDependencies(node, rawEAPI, true, post, nil)
+// Check the original spelling before the parser normalizes it. Legacy
+// installed metadata can still be read with Parse. In package dependencies,
+// parentheses inside USE defaults belong to the atom, not to a group.
+func checkGroupSpacing(raw string, packageAtoms bool) error {
+	inAtom := false
+	for i := 0; i < len(raw); i++ {
+		switch raw[i] {
+		case '[':
+			inAtom = packageAtoms
+		case ']':
+			inAtom = false
+		case '(', ')':
+			if !inAtom && (i > 0 && !isSpace(raw[i-1]) || i+1 < len(raw) && !isSpace(raw[i+1])) {
+				return fmt.Errorf("missing whitespace around %q at position %d", raw[i], i)
+			}
+		}
+	}
+	return nil
 }
 
-// DependencyFlags collects the declaring package's references while
-// validating syntax. A default in [flag(+)?] only applies to the target.
-// Keep references in disabled branches and unselected alternatives.
-func DependencyFlags(node DepNode, rawEAPI string, source, post bool) ([]string, error) {
+// ParseSourceDependencies enforces PMS 8.2 and 8.3.3 before a recipe is
+// selected or its slot operators are bound. The returned references are
+// independent of profile and USE selection.
+func ParseSourceDependencies(raw, eapi string, post bool) (DepNode, []string, error) {
+	node, err := Parse(raw)
+	if err != nil {
+		return nil, nil, err
+	}
+	refs, err := dependencyFlags(node, raw, eapi, true, post)
+	return node, refs, err
+}
+
+// PlanDependencyFlags accepts subslots already recorded in a frozen plan.
+func PlanDependencyFlags(node DepNode, raw, eapi string) ([]string, error) {
+	return dependencyFlags(node, raw, eapi, false, false)
+}
+
+// A default in [flag(+)?] applies only to the target. Keep references
+// in disabled branches and unselected alternatives.
+func dependencyFlags(node DepNode, raw, eapi string, source, post bool) ([]string, error) {
+	if eapi == "7" || eapi == "8" || eapi == "9" {
+		if err := checkGroupSpacing(raw, true); err != nil {
+			return nil, err
+		}
+	}
 	var refs []string
-	err := validateDependencies(node, rawEAPI, source, post, func(flag string) { refs = append(refs, flag) })
+	err := validateDependencies(node, eapi, source, post, func(flag string) { refs = append(refs, flag) })
 	return refs, err
 }
 

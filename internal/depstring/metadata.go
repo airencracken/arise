@@ -1,0 +1,103 @@
+package depstring
+
+import (
+	"fmt"
+	"strings"
+)
+
+// ValidateMetadata checks the remaining PMS 8.2 specification fields.
+// REQUIRED_USE and package atoms have their own grammars. License choices
+// are validated here and evaluated separately by license policy.
+func ValidateMetadata(domain map[string]bool, license, restrict, properties, srcURI string) error {
+	for _, item := range [...]struct{ field, raw string }{
+		{"LICENSE", license}, {"RESTRICT", restrict}, {"PROPERTIES", properties}, {"SRC_URI", srcURI},
+	} {
+		if item.raw == "" {
+			continue
+		}
+		if err := walkMetadata(item.field, item.raw, domain, nil, nil); err != nil {
+			return fmt.Errorf("%s: %w", item.field, err)
+		}
+	}
+	return nil
+}
+
+// VisitSources emits enabled URI and optional rename pairs in declaration
+// order. The caller must discard any results if validation fails.
+func VisitSources(raw string, use map[string]bool, visit func(uri, rename string) error) error {
+	return walkMetadata("SRC_URI", raw, nil, use, visit)
+}
+
+// Whitespace separates elements. In particular, parentheses and question
+// marks within a URL are data. Track each group's enabled state separately
+// so a nested closing parenthesis cannot end its parent.
+func walkMetadata(field, raw string, domain, use map[string]bool, visit func(string, string) error) error {
+	sources := field == "SRC_URI"
+	if !sources {
+		if err := checkGroupSpacing(raw, false); err != nil {
+			return err
+		}
+	}
+	tokens := strings.Fields(raw)
+	enabled := true
+	var stack []bool
+	for i := 0; i < len(tokens); i++ {
+		token := tokens[i]
+		switch {
+		case token == ")":
+			if len(stack) == 0 || tokens[i-1] == "(" {
+				return fmt.Errorf("unexpected or empty group at token %d", i+1)
+			}
+			enabled = stack[len(stack)-1]
+			stack = stack[:len(stack)-1]
+		case token == "(":
+			stack = append(stack, enabled)
+		case token == "^^" || token == "??" || token == "||" && field != "LICENSE":
+			return fmt.Errorf("unsupported group %q", token)
+		case token == "||" || strings.HasSuffix(token, "?") && !strings.Contains(token, "://"):
+			if i+1 == len(tokens) || tokens[i+1] != "(" {
+				return fmt.Errorf("expected '(' after %.96q", token)
+			}
+			stack = append(stack, enabled)
+			i++
+			if token != "||" {
+				flag, negated := strings.CutPrefix(strings.TrimSuffix(token, "?"), "!")
+				if !ValidUseName(flag) {
+					return fmt.Errorf("invalid condition %.96q", token)
+				}
+				if _, declared := domain[flag]; domain != nil && !declared {
+					return fmt.Errorf("flag %.96q is not in IUSE_EFFECTIVE", flag)
+				}
+				enabled = enabled && use[flag] != negated
+			}
+		case token == "->":
+			return fmt.Errorf("unexpected rename at token %d", i+1)
+		case sources:
+			rename := ""
+			if i+1 < len(tokens) && tokens[i+1] == "->" {
+				if i+2 >= len(tokens) || !simpleRename(tokens[i+2]) {
+					return fmt.Errorf("expected a simple filename after -> at token %d", i+2)
+				}
+				rename = tokens[i+2]
+				i += 2
+			}
+			if enabled && visit != nil {
+				if err := visit(token, rename); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	if len(stack) != 0 {
+		return fmt.Errorf("unterminated group")
+	}
+	return nil
+}
+
+func simpleRename(name string) bool {
+	switch name {
+	case ".", "..", "->", "(", ")", "||", "^^", "??":
+		return false
+	}
+	return !strings.ContainsAny(name, "/\x00")
+}

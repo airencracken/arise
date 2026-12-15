@@ -21,13 +21,8 @@ func ParseRequiredUse(raw string) (DepNode, error) {
 // ParseRequiredUseFor checks all references, including inactive branches.
 // A nil domain requests only syntax validation, as for a raw cache record.
 func ParseRequiredUseFor(raw string, domain map[string]bool) (DepNode, error) {
-	// The general parser tolerates adjacent tokens in legacy metadata.
-	// REQUIRED_USE has no atom defaults such as (+) or (-).
-	for i := 0; i < len(raw); i++ {
-		if (raw[i] == '(' || raw[i] == ')') &&
-			(i > 0 && !isSpace(raw[i-1]) || i+1 < len(raw) && !isSpace(raw[i+1])) {
-			return nil, fmt.Errorf("missing whitespace around %q at position %d", raw[i], i)
-		}
+	if err := checkGroupSpacing(raw, false); err != nil {
+		return nil, err
 	}
 	node, err := Parse(raw)
 	if err != nil || node == nil {

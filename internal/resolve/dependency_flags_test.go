@@ -54,3 +54,54 @@ func TestPMSDependencyFlagDomain(t *testing.T) {
 		})
 	}
 }
+
+func TestPMSDependencySpacing(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			g := makeGraph()
+			node := g.AddPackage("cat/client")
+			r := &resolver{graph: g}
+			v := &VersionInfo{Package: node, Available: true, DependencyMetadataKnown: true, EAPI: eapi, IUse: "opt"}
+			for _, expr := range []string{"opt?( cat/lib )", "opt? (cat/lib )", "opt? ( cat/lib)", "||( cat/a cat/b )", "|| ( ( cat/a cat/b )cat/c )", "( cat/a )( cat/b )"} {
+				v.Rdepend = expr
+				if _, err := r.dependenciesForVersion(node, v); err == nil {
+					t.Errorf("accepted %q", expr)
+				}
+			}
+			v.Rdepend = "opt?\t(\n|| ( cat/lib[opt(+)?] cat/other[!opt(-)=] )\n)"
+			if _, err := r.dependenciesForVersion(node, v); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestPMSMetadataFlagDomain(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			for _, field := range []string{"LICENSE", "RESTRICT", "SRC_URI", "PROPERTIES"} {
+				g := makeGraph()
+				v := pkg(g, "cat/client", "1", "0", "0", false, map[string]bool{"off": false})
+				v.EAPI, v.DependencyMetadataKnown = eapi, true
+				expr := "off? ( !bad? ( token ) )"
+				switch field {
+				case "LICENSE":
+					v.License = expr
+				case "RESTRICT":
+					v.Restrict = expr
+				case "SRC_URI":
+					v.SrcURI = expr
+				case "PROPERTIES":
+					v.Properties = expr
+				}
+				if p, err := Resolve(g, []string{"cat/client"}, DefaultResolveConfig()); err == nil && p.Verified {
+					t.Errorf("accepted undeclared flag in %s", field)
+				}
+				v.IUse = "off bad"
+				if p, err := Resolve(g, []string{"cat/client"}, DefaultResolveConfig()); err != nil || !p.Verified {
+					t.Errorf("declared flags in %s: %v", field, err)
+				}
+			}
+		})
+	}
+}

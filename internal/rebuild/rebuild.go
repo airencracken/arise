@@ -2172,7 +2172,20 @@ func expandBuiltSlotOperators(metadata map[string]string, cfg *RebuildConfig) er
 	if cfg == nil {
 		return fmt.Errorf("missing rebuild configuration")
 	}
-	db := cfg.queryVDBs(metadata["EAPI"])
+	eapi := metadata["EAPI"]
+	if eapi == "7" {
+		delete(metadata, "IDEPEND")
+	}
+	domain := make(map[string]bool)
+	for flag := range strings.FieldsSeq(metadata["IUSE_EFFECTIVE"]) {
+		domain[flag] = true
+	}
+	if eapi == "7" || eapi == "8" || eapi == "9" {
+		if err := depstring.ValidateMetadata(domain, metadata["LICENSE"], metadata["RESTRICT"], metadata["PROPERTIES"], metadata["SRC_URI"]); err != nil {
+			return err
+		}
+	}
+	db := cfg.queryVDBs(eapi)
 	for _, field := range []string{"DEPEND", "RDEPEND", "BDEPEND", "IDEPEND", "PDEPEND"} {
 		raw := strings.TrimSpace(metadata[field])
 		if raw == "" {
@@ -2184,7 +2197,7 @@ func expandBuiltSlotOperators(metadata map[string]string, cfg *RebuildConfig) er
 		if field == "BDEPEND" || field == "IDEPEND" {
 			vdbDir = db.broot
 		}
-		expanded, err := bindSourceSlots(raw, vdbDir, cfg.UseFlags, metadata["EAPI"], field == "PDEPEND")
+		expanded, err := bindSourceSlots(raw, vdbDir, cfg.UseFlags, domain, eapi, field == "PDEPEND")
 		if err != nil {
 			return fmt.Errorf("%s: %w", field, err)
 		}
@@ -2193,13 +2206,13 @@ func expandBuiltSlotOperators(metadata map[string]string, cfg *RebuildConfig) er
 	return nil
 }
 
-func bindSourceSlots(raw, vdbDir string, callerUse map[string]bool, eapi string, post bool) (string, error) {
-	tree, err := depstring.Parse(raw)
+func bindSourceSlots(raw, vdbDir string, callerUse, domain map[string]bool, eapi string, post bool) (string, error) {
+	tree, refs, err := depstring.ParseSourceDependencies(raw, eapi, post)
 	if err != nil {
 		return "", err
 	}
-	if eapi != "" {
-		if err := depstring.ValidateSourceDependencies(tree, eapi, post); err != nil {
+	if eapi == "7" || eapi == "8" || eapi == "9" {
+		if err := depstring.CheckDependencyFlags(refs, domain, nil); err != nil {
 			return "", err
 		}
 	}

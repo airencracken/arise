@@ -16,6 +16,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/airencracken/arise/internal/depstring"
 	"golang.org/x/crypto/blake2b"
 )
 
@@ -26,69 +27,36 @@ func Plan(reader io.Reader, srcURI string, use map[string]bool) ([]Artifact, err
 	if err != nil {
 		return nil, err
 	}
-	sources := selectedSourceList(strings.Fields(srcURI), use)
-	ordered := make([]string, 0, len(sources))
+	var ordered []string
 	byName := make(map[string]*Artifact)
-	for _, source := range sources {
-		artifact, exists := manifest[source.name]
+	err = depstring.VisitSources(srcURI, use, func(uri, name string) error {
+		if name == "" {
+			name = sourceFilename(uri)
+			if name == "" || name == "/" || name == "." || name == ".." {
+				return fmt.Errorf("invalid source filename in %.120q", uri)
+			}
+		}
+		artifact, exists := manifest[name]
 		if !exists {
-			return nil, fmt.Errorf("manifest: selected distfile %s has no DIST record", source.name)
+			return fmt.Errorf("manifest: selected distfile %s has no DIST record", name)
 		}
-		planned := byName[source.name]
+		planned := byName[name]
 		if planned == nil {
-			copy := artifact
-			byName[source.name] = &copy
-			planned = &copy
-			ordered = append(ordered, source.name)
+			planned = &artifact
+			byName[name] = planned
+			ordered = append(ordered, name)
 		}
-		planned.Sources = append(planned.Sources, source.uri)
-		byName[source.name] = planned
+		planned.Sources = append(planned.Sources, uri)
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("SRC_URI: %w", err)
 	}
 	result := make([]Artifact, 0, len(ordered))
 	for _, name := range ordered {
 		result = append(result, *byName[name])
 	}
 	return result, nil
-}
-
-type selectedSource struct{ uri, name string }
-
-func selectedSourceList(tokens []string, use map[string]bool) []selectedSource {
-	result, _ := parseSourceTokens(tokens, 0, true, use)
-	return result
-}
-
-func parseSourceTokens(tokens []string, index int, enabled bool, use map[string]bool) ([]selectedSource, int) {
-	var result []selectedSource
-	for index < len(tokens) {
-		token := tokens[index]
-		if token == ")" {
-			return result, index + 1
-		}
-		if strings.HasSuffix(token, "?") && index+1 < len(tokens) && tokens[index+1] == "(" {
-			flag := strings.TrimSuffix(token, "?")
-			condition := use[strings.TrimPrefix(flag, "!")]
-			if strings.HasPrefix(flag, "!") {
-				condition = !condition
-			}
-			child, next := parseSourceTokens(tokens, index+2, enabled && condition, use)
-			result = append(result, child...)
-			index = next
-			continue
-		}
-		if enabled && token != "(" && token != "||" && token != "->" {
-			name := sourceFilename(token)
-			if index+2 < len(tokens) && tokens[index+1] == "->" {
-				name = tokens[index+2]
-				index += 2
-			}
-			if name != "" {
-				result = append(result, selectedSource{uri: token, name: name})
-			}
-		}
-		index++
-	}
-	return result, index
 }
 
 func sourceFilename(raw string) string {
