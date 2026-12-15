@@ -20,24 +20,32 @@ def worker_cases(eapi):
 		f"TestPMSUseAndListHelpers/{eapi}",
 		f"TestPMSQueryDomains/{eapi}",
 		f"TestPMSVersionHelpers/{eapi}",
+		f"TestPMSRootNormalization/{eapi}",
 		*[f"TestPMSBannedCommands/{eapi}/{name}" for name in banned + ["global-substitution"]],
 	]
 
 
 CHECKS = {
 	"pms": {
-		"internal/atom": ["TestPMSVersionSyntaxAndSuffixOrder"],
+		"internal/atom": ["TestPMSVersionSyntaxAndSuffixOrder", "TestPMSUseDependencyRequirements"],
+		"internal/planvalidate": ["TestUseDependencyConditionalsDefaultsAndEquality", "TestPMSInactiveSlotBinding"],
 		"internal/phaseproto": [case for eapi in EAPIS for case in worker_cases(eapi)],
-		"internal/rebuild": ["TestPMSPreflightQueryDomains", "TestBuiltSlotOperatorBindings"],
-		"internal/resolve": ["TestCompleteGraphSlotOperatorConsumers", "TestCompleteGraphImplicitSubslotTransitions"],
+		"internal/rebuild": ["TestPMSPreflightQueryDomains", "TestBuiltSlotOperatorBindings",
+			*[f"TestPMSPrefixLifecycle/{eapi}" for eapi in EAPIS],
+			*[f"TestPMSPrefixQueryDomains/{eapi}" for eapi in EAPIS],
+			*[f"TestPMSPrefixSlotBindings/{eapi}" for eapi in EAPIS]],
+		"internal/resolve": ["TestCompleteGraphSlotOperatorConsumers", "TestCompleteGraphImplicitSubslotTransitions",
+			*[f"TestPMSSourceSlotRestrictions/{eapi}" for eapi in EAPIS]],
 	},
 	"interop": {
+		"internal/resolve": ["TestPortageUseDependencyAgreement"],
 		"internal/binpkg": [
-			"TestPackagesIndexCrossReadsWithInstalledPortage",
+			"TestPackagesIndexCrossReadsWithInstalledPortage", "TestPrefixIndexAndSelection",
 			"TestAriseGPKGIsReadableByInstalledPortage", "TestPortageGPKGIsReadableByArise",
 			"TestAriseXPAKIsReadableByInstalledPortage", "TestPortageRewrittenXPAKIsReadableByArise",
 		],
-		"internal/rebuild": ["TestInstallPortageGeneratedBinary"],
+		"internal/rebuild": ["TestInstallPortageGeneratedBinary", "TestPrefixBinaryTargetMismatch"],
+		"cmd/arise": ["TestPrefixCLI"],
 	},
 	"recovery": {
 		"internal/journal": ["TestCommitFaultsLeaveARecoverableDurableState", "TestOpenIgnoresTornFinalCaptureRecord"],

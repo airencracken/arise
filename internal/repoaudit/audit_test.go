@@ -71,8 +71,42 @@ func TestInheritCacheEvidence(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(dir, "pkg-1"), []byte(tc.body), 0644); err != nil {
 			t.Fatal(err)
 		}
-		if got := cacheMatch(repo, file, []string{"base"}); got != tc.want {
+		if got := readSourceCache(repo, file).match(file.static, []string{"base"}); got != tc.want {
 			t.Errorf("got %s, want %s", got, tc.want)
 		}
+	}
+}
+
+func TestAuditDependencyCache(t *testing.T) {
+	repo := t.TempDir()
+	for _, dir := range []string{"metadata/md5-cache/cat", "cat/pkg", "eclass"} {
+		if err := os.MkdirAll(filepath.Join(repo, dir), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const source = "EAPI=8\nSLOT=0\n"
+	hash := fmt.Sprintf("_md5_=%x\n", md5.Sum([]byte(source)))
+	for i, cache := range []string{
+		hash + "EAPI=8\nBDEPEND=app-arch/rpm[lzma(+),lzma(+)]\n",
+		hash + "EAPI=8\nPDEPEND=dev/lib:=\n",
+		hash + "EAPI=8\nRDEPEND=|| (\n",
+		"_md5_=stale\nEAPI=8\nPDEPEND=dev/lib:=\n",
+		hash + "EAPI=7\nDEPEND=dev/lib\n",
+		hash + "EAPI=8\nRDEPEND=dev/lib\nRDEPEND=dev/other\n",
+	} {
+		name := fmt.Sprintf("pkg-%d", i)
+		if err := os.WriteFile(filepath.Join(repo, "cat/pkg", name+".ebuild"), []byte(source), 0644); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(repo, "metadata/md5-cache/cat", name), []byte(cache), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r, err := Run(repo, "../phaseproto/worker.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.DependencyRecords != 3 || r.DependencySkipped != 3 || r.DependencyFields != 3 || len(r.DependencyFailures) != 2 || r.DependencyFailures[0].Field != "PDEPEND" || r.DependencyFailures[1].Path != "cat/pkg/pkg-2.ebuild" {
+		t.Fatalf("cache coverage: %d %d %d %+v", r.DependencyRecords, r.DependencySkipped, r.DependencyFields, r.DependencyFailures)
 	}
 }

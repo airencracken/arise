@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/ebuild"
 )
 
@@ -52,7 +53,17 @@ type HelperCoverage struct {
 	IntentionallyBans bool   `json:"intentionally_banned,omitempty"`
 }
 
+type DependencyFailure struct {
+	Path  string `json:"path"`
+	Field string `json:"field"`
+	Error string `json:"error"`
+}
+
 type Report struct {
+	DependencyRecords   int                 `json:"dependency_records"`
+	DependencyFields    int                 `json:"dependency_fields"`
+	DependencySkipped   int                 `json:"dependency_skipped"`
+	DependencyFailures  []DependencyFailure `json:"dependency_failures,omitempty"`
 	Repository          string              `json:"repository"`
 	Ebuilds             int                 `json:"ebuilds"`
 	Eclasses            int                 `json:"eclasses"`
@@ -182,11 +193,16 @@ func Run(repository, workerPath string) (*Report, error) {
 				}
 				report.EAPIs[eapi]++
 			}
+			var cache sourceCache
+			if file.kind == "ebuild" && strings.Count(file.relative, "/") == 2 {
+				cache = readSourceCache(repository, file)
+				report.checkDependencies(file.relative, parsed.EAPI, cache)
+			}
 			parserOnly, staticOnly := difference(parsed.Inherit, file.static)
 			if len(parserOnly) != 0 || len(staticOnly) != 0 {
 				var match string
 				if file.kind == "ebuild" {
-					match = cacheMatch(repository, file, parsed.Inherit)
+					match = cache.match(file.static, parsed.Inherit)
 					report.InheritCacheMatches[match]++
 				}
 				report.InheritDifferences = append(report.InheritDifferences, InheritDifference{
@@ -235,53 +251,83 @@ func Run(repository, workerPath string) (*Report, error) {
 	return report, nil
 }
 
-// Compare direct inherits only when the ebuild digest matches. This is
-// diagnostic evidence. It cannot establish trust or eclass freshness.
-func cacheMatch(repository string, file sourceFile, parsed []string) string {
+// Digest matching links the cached expressions to the ebuild. It cannot
+// establish trust or freshness of the inherited eclasses.
+type sourceCache struct {
+	fields map[string]string
+	status string
+}
+
+func readSourceCache(repository string, file sourceFile) sourceCache {
+	unavailable := sourceCache{status: "unavailable"}
 	parts := strings.Split(file.relative, "/")
 	if len(parts) != 3 {
-		return "unavailable"
+		return unavailable
 	}
 	path := filepath.Join(repository, "metadata", "md5-cache", parts[0], strings.TrimSuffix(parts[2], ".ebuild"))
 	info, err := os.Lstat(path)
 	if err != nil || !info.Mode().IsRegular() || info.Size() > 4<<20 {
-		return "unavailable"
+		return unavailable
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return "unavailable"
+		return unavailable
 	}
-	var digest, direct string
-	var found bool
+	fields := make(map[string]string)
 	for line := range strings.SplitSeq(string(data), "\n") {
 		key, value, ok := strings.Cut(line, "=")
 		if !ok {
 			continue
 		}
-		switch key {
-		case "_md5_":
-			if digest != "" {
-				return "unavailable"
-			}
-			digest = value
-		case "INHERIT":
-			if found {
-				return "unavailable"
-			}
-			direct, found = value, true
+		if _, duplicate := fields[key]; duplicate {
+			return unavailable
+		}
+		fields[key] = value
+	}
+	if fields["_md5_"] == "" {
+		return unavailable
+	}
+	if fields["_md5_"] != fmt.Sprintf("%x", md5.Sum([]byte(file.data))) {
+		return sourceCache{status: "stale"}
+	}
+	return sourceCache{fields: fields}
+}
+
+func (r *Report) checkDependencies(path, eapi string, cache sourceCache) {
+	if cache.fields["EAPI"] != eapi || (eapi != "7" && eapi != "8" && eapi != "9") {
+		r.DependencySkipped++
+		return
+	}
+	r.DependencyRecords++
+	for _, field := range []string{"BDEPEND", "DEPEND", "IDEPEND", "RDEPEND", "PDEPEND"} {
+		raw := strings.TrimSpace(cache.fields[field])
+		if raw == "" || field == "IDEPEND" && eapi == "7" {
+			continue
+		}
+		r.DependencyFields++
+		tree, err := depstring.Parse(raw)
+		if err == nil {
+			err = depstring.ValidateSourceDependencies(tree, eapi, field == "PDEPEND")
+		}
+		if err != nil {
+			r.DependencyFailures = append(r.DependencyFailures, DependencyFailure{Path: path, Field: field, Error: err.Error()})
 		}
 	}
-	if !found || digest == "" {
-		return "unavailable"
+}
+
+func (c sourceCache) match(static, parsed []string) string {
+	if c.status != "" {
+		return c.status
 	}
-	if digest != fmt.Sprintf("%x", md5.Sum([]byte(file.data))) {
-		return "stale"
+	direct, ok := c.fields["INHERIT"]
+	if !ok {
+		return "unavailable"
 	}
 	names := strings.Fields(direct)
 	if a, b := difference(parsed, names); len(a)+len(b) == 0 {
 		return "parser"
 	}
-	if a, b := difference(file.static, names); len(a)+len(b) == 0 {
+	if a, b := difference(static, names); len(a)+len(b) == 0 {
 		return "static"
 	}
 	return "neither"

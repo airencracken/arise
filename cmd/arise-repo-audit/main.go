@@ -43,6 +43,7 @@ func main() {
 	fmt.Printf("Repository: %s\n", report.Repository)
 	fmt.Printf("Scanned: %d ebuilds, %d eclasses\n", report.Ebuilds, report.Eclasses)
 	fmt.Printf("Parse failures: %d\n", len(report.ParseFailures))
+	fmt.Printf("Dependency syntax: %d fields in %d cached records, %d failures, %d skipped records\n", report.DependencyFields, report.DependencyRecords, len(report.DependencyFailures), report.DependencySkipped)
 	fmt.Printf("Missing static inherits: %d\n", len(report.MissingInherits))
 	fmt.Printf("Parser/static inherit differences: %d\n", len(report.InheritDifferences))
 	if counts := report.InheritCacheMatches; len(counts) > 0 {
