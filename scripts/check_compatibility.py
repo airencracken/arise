@@ -1,0 +1,84 @@
+"""Run focused compatibility checks and require positive evidence for each case."""
+import argparse
+import json
+import re
+import subprocess
+import sys
+
+EAPIS = ("7", "8", "9")
+
+
+def worker_cases(eapi):
+	banned = ["dohard", "dosed", "einstall", "dohtml", "dolib", "libopts"]
+	if eapi != "7":
+		banned.extend(["useq", "hasv", "hasq"])
+	if eapi == "9":
+		banned.extend(["assert", "domo"])
+	return [
+		f"TestSupportedEAPIDefaultAndLifecycleMatrix/EAPI-{eapi}",
+		f"TestBashWorkerElogInCommandSubstitution/EAPI-{eapi}",
+		f"TestPMSUseAndListHelpers/{eapi}",
+		f"TestPMSQueryDomains/{eapi}",
+		*[f"TestPMSBannedCommands/{eapi}/{name}" for name in banned + ["global-substitution"]],
+	]
+
+
+CHECKS = {
+	"pms": {
+		"internal/phaseproto": [case for eapi in EAPIS for case in worker_cases(eapi)],
+		"internal/rebuild": ["TestPMSPreflightQueryDomains", "TestBuiltSlotOperatorBindings"],
+		"internal/resolve": ["TestCompleteGraphSlotOperatorConsumers", "TestCompleteGraphImplicitSubslotTransitions"],
+	},
+	"interop": {
+		"internal/binpkg": [
+			"TestPackagesIndexCrossReadsWithInstalledPortage",
+			"TestAriseGPKGIsReadableByInstalledPortage", "TestPortageGPKGIsReadableByArise",
+			"TestAriseXPAKIsReadableByInstalledPortage", "TestPortageRewrittenXPAKIsReadableByArise",
+		],
+		"internal/rebuild": ["TestInstallPortageGeneratedBinary"],
+	},
+	"recovery": {
+		"internal/journal": ["TestCommitFaultsLeaveARecoverableDurableState", "TestOpenIgnoresTornFinalCaptureRecord"],
+		"internal/recoveryset": ["TestRestorePreservesCapturedVDBBytes", "TestRestorePreservesLocalConfigAcrossRetries"],
+		"internal/resolve": ["TestResumePinnedBlockerReplacement"],
+		"internal/launchers": ["TestBootstrapSurvivingInterpreter", "TestToolsRefuseChangedSourceAndExistingDestination"],
+		"cmd/arise": ["TestRescueSavedApprovalAndDrift", "TestRescueUnavailableDatabaseKeepsPortageEvidence"],
+	},
+}
+
+
+def discrepancies(events, required):
+	passed, failed = set(), set()
+	for event in events:
+		name = event.get("Test", "(package)")
+		if event["Action"] == "pass":
+			passed.add(name)
+		elif event["Action"] in ("skip", "fail"):
+			failed.add(name)
+	return sorted((set(required) - passed) | failed)
+
+
+def check(go, package, required):
+	names = sorted({re.escape(case.split("/")[0]) for case in required})
+	pattern = "^(" + "|".join(names) + ")$"
+	result = subprocess.run([go, "test", "-count=1", "-json", "-run", pattern, "./" + package],
+		stdout=subprocess.PIPE, text=True)
+	events = [json.loads(line) for line in result.stdout.splitlines()]
+	missing = discrepancies(events, required)
+	if result.returncode or missing:
+		for event in events:
+			if event["Action"] == "output":
+				sys.stderr.write(event["Output"])
+		print(f"{package} failed, skipped or absent cases: {', '.join(missing)}", file=sys.stderr)
+		return False
+	print(f"{package} passed {len(required)} required cases")
+	return True
+
+
+if __name__ == "__main__":
+	parser = argparse.ArgumentParser(description=__doc__)
+	parser.add_argument("track", choices=CHECKS)
+	parser.add_argument("--go", default="go")
+	args = parser.parse_args()
+	results = [check(args.go, pkg, cases) for pkg, cases in CHECKS[args.track].items()]
+	sys.exit(0 if all(results) else 1)

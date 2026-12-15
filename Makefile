@@ -28,6 +28,11 @@ static: build
 test: test-worker
 	$(GO) test ./... -count=1 -timeout 120s
 
+# Focused evidence only. A skipped fixture or missing test fails its track.
+.PHONY: test-pms test-interop test-recovery
+test-pms test-interop test-recovery:
+	python3 -B scripts/check_compatibility.py --go "$(GO)" $(@:test-%=%)
+
 test-v: test-worker
 	$(GO) test ./... -v -count=1 -timeout 120s
 
