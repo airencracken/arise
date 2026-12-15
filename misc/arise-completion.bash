@@ -114,12 +114,12 @@ _arise() {
             ;;
         rescue)
             if [[ $cword -eq 2 ]]; then
-                COMPREPLY=($(compgen -W "plan apply bootstrap launchers cache work" -- "$cur"))
+                COMPREPLY=($(compgen -W "plan apply bootstrap launchers tools cache work" -- "$cur"))
             elif [[ $cword -eq 3 ]]; then
                 case "${words[2]}" in
                     plan) COMPREPLY=($(compgen -W "--binary @world" -- "$cur")) ;;
                     bootstrap) COMPREPLY=($(compgen -W "--create --python" -- "$cur")) ;;
-                    launchers) COMPREPLY=($(compgen -W "--from-root --fix" -- "$cur")) ;;
+                    launchers|tools) COMPREPLY=($(compgen -W "--from-root --fix" -- "$cur")) ;;
                     cache) COMPREPLY=($(compgen -W "--fetch" -- "$cur")) ;;
                     work) COMPREPLY=($(compgen -W "--clean" -- "$cur")) ;;
                 esac
@@ -191,7 +191,7 @@ _arise_flags() {
         --quiet --regex --reinstall --repo --repo-url --resolver-timeout --resume
         --approve-plan --approve-plan-sha256
         --save-plan --preflight-only --plan-dir --journal-dir --resume-file
-        --work-dir --jobs-tmpdir-require-free-gb --fetch-jobs --show-estimates
+        --work-dir --jobs-tmpdir-require-free-gb --fetch-jobs --smart-jobs --show-estimates
         --search-and --search-brief --search-care --search-category
         --search-count-only --search-depends-on --search-dump --search-duplicates
         --search-format --search-has-use --search-has-version --search-installed

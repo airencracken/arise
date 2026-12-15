@@ -246,6 +246,11 @@ Concurrent source fetch and verification jobs.
 .TP
 \fB\-\-show-estimates\fR
 Show advisory historical per-package and serial-total merge-time estimates.
+.TP
+\fB\-\-smart\-jobs\fR
+Use merge history to rank parallel builds whose prerequisites are ready.
+Favor the shortest predicted queue, then earlier average completion.
+Use with \fB\-\-jobs\fR greater than one. The default follows plan order.
 
 .SS Search Flags
 Search includes installed packages absent from the repository index.
@@ -823,6 +828,13 @@ Use \fB\-\-create\fR on a trusted target or in its prepared chroot.
 Arise uses a matching interpreter or builds a driver with /usr/bin/cc
 and the installed shared library. Test the printed commands and remove
 the private directory under /var/tmp after repairing the installed packages.
+.TP
+\fBrescue tools\fR [\fB\-\-from\-root\fR \fIDIR\fR] [\fB\-\-fix\fR] [\fINAME\fR ...]
+Preview missing build tools on ROOT, for example sh, make, tar and zstd.
+Executable files require a trusted extracted stage3 or backup matching
+the installed checksums. Review the plan and repeat with
+\fB\-\-fix\fR and the global \fB\-\-approve\-plan\-sha256\fR digest.
+Existing files are never replaced.
 .TP
 \fBrescue launchers\fR [\fB\-\-from\-root\fR \fIDIR\fR] [\fB\-\-fix\fR]
 Preview missing Python and Portage entry points.

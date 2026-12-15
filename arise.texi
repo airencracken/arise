@@ -582,6 +582,13 @@ interpreter or calls @file{/usr/bin/cc} to link a small driver against
 the installed shared library. Test the printed paths and remove the
 directory after repairing the installed packages.
 
+@item rescue tools [--from-root @var{directory}] [--fix] [@var{name} ...]
+Preview missing build tools on @env{ROOT}, for example sh, make, tar
+and zstd. Programs require a trusted extracted stage3 or backup matching
+the installed checksums. Review the plan and repeat with @option{--fix}
+and the global @option{--approve-plan-sha256} digest. Existing files
+are never replaced.
+
 @item rescue launchers [--from-root @var{directory}] [--fix]
 Preview missing Python and Portage entry points. Arise can restore
 recognized links from installed records alone. Missing programs require
@@ -885,6 +892,10 @@ Concurrent source fetch and verification jobs.
 @item --show-estimates
 Show historical per-package and serial-total merge-time estimates. Estimates
 are advisory and do not affect plan authorization or scheduling.
+@item --smart-jobs
+Use merge history to rank ready parallel builds. Prefer the shortest
+predicted queue, then earlier average completion. Use with @option{--jobs}
+greater than one. The default follows plan order.
 @item --complete-graph
 Rebuild reverse deps.
 @item --keep-going

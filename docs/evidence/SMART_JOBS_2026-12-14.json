@@ -1,0 +1,134 @@
+{
+  "schema": 1,
+  "date": "2026-12-14",
+  "base": "95dfa9350d78c3c74fea9515d60eb2b5a855b936",
+  "workers": 2,
+  "fixture": "scripts/check-parallel-resume.py --schedule",
+  "runs": [
+    {
+      "smart": false,
+      "seconds": 16.718,
+      "launches": [
+        "alpha-1",
+        "bravo-1",
+        "charlie-1",
+        "delta-1",
+        "echo-1",
+        "foxtrot-1"
+      ],
+      "schedule": null
+    },
+    {
+      "smart": true,
+      "seconds": 12.193,
+      "launches": [
+        "charlie-1",
+        "alpha-1",
+        "delta-1",
+        "bravo-1",
+        "echo-1",
+        "foxtrot-1"
+      ],
+      "schedule": {
+        "mode": "critical-path",
+        "known": 6,
+        "total": 6,
+        "plan_elapsed_ns": 6000000000,
+        "elapsed_ns": 4000000000,
+        "plan_mean_finish_ns": 3666666666,
+        "mean_finish_ns": 2666666666
+      }
+    },
+    {
+      "smart": true,
+      "seconds": 12.131,
+      "launches": [
+        "charlie-1",
+        "alpha-1",
+        "delta-1",
+        "bravo-1",
+        "echo-1",
+        "foxtrot-1"
+      ],
+      "schedule": {
+        "mode": "critical-path",
+        "known": 6,
+        "total": 6,
+        "plan_elapsed_ns": 6000000000,
+        "elapsed_ns": 4000000000,
+        "plan_mean_finish_ns": 3666666666,
+        "mean_finish_ns": 2666666666
+      }
+    },
+    {
+      "smart": false,
+      "seconds": 16.334,
+      "launches": [
+        "alpha-1",
+        "bravo-1",
+        "charlie-1",
+        "delta-1",
+        "echo-1",
+        "foxtrot-1"
+      ],
+      "schedule": null
+    },
+    {
+      "smart": false,
+      "seconds": 16.044,
+      "launches": [
+        "alpha-1",
+        "bravo-1",
+        "charlie-1",
+        "delta-1",
+        "echo-1",
+        "foxtrot-1"
+      ],
+      "schedule": null
+    },
+    {
+      "smart": true,
+      "seconds": 12.169,
+      "launches": [
+        "charlie-1",
+        "alpha-1",
+        "delta-1",
+        "bravo-1",
+        "echo-1",
+        "foxtrot-1"
+      ],
+      "schedule": {
+        "mode": "critical-path",
+        "known": 6,
+        "total": 6,
+        "plan_elapsed_ns": 6000000000,
+        "elapsed_ns": 4000000000,
+        "plan_mean_finish_ns": 3666666666,
+        "mean_finish_ns": 2666666666
+      }
+    }
+  ],
+  "forecast": {
+    "before": [
+      "goos: linux",
+      "goarch: amd64",
+      "cpu: AMD Ryzen 7 PRO 4750U with Radeon Graphics",
+      "BenchmarkForecastLargePlan-16    \t      79\t   7502108 ns/op\t  602326 B/op\t    3041 allocs/op",
+      "BenchmarkForecastLargePlan-16    \t      67\t   7524737 ns/op\t  602274 B/op\t    3041 allocs/op",
+      "BenchmarkForecastLargePlan-16    \t      68\t   7483053 ns/op\t  602257 B/op\t    3041 allocs/op",
+      "PASS",
+      "ok  \tcommand-line-arguments\t1.613s"
+    ],
+    "after": [
+      "goos: linux",
+      "goarch: amd64",
+      "pkg: github.com/airencracken/arise/internal/mergehistory",
+      "cpu: AMD Ryzen 7 PRO 4750U with Radeon Graphics",
+      "BenchmarkForecastLargePlan-16    \t     643\t    838140 ns/op\t  569179 B/op\t    8049 allocs/op",
+      "BenchmarkForecastLargePlan-16    \t     628\t    811023 ns/op\t  569160 B/op\t    8049 allocs/op",
+      "BenchmarkForecastLargePlan-16    \t     675\t    884994 ns/op\t  569161 B/op\t    8049 allocs/op",
+      "PASS",
+      "ok  \tgithub.com/airencracken/arise/internal/mergehistory\t1.653s"
+    ]
+  }
+}

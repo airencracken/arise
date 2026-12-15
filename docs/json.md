@@ -128,6 +128,18 @@ with operation `rescue-launchers`. The preview includes `root`, optional
 nonempty preview has a `plan_sha256`. Successful execution also reports
 the `restored` count. See [launcher recovery](rescue.md#restore-missing-python-and-portage-launchers).
 
+Development builds use the same schema for `arise --json rescue tools`,
+with operation `rescue-tools`. The paths identify physical destinations,
+including on [merged-usr systems](rescue.md#restore-missing-build-tools-from-a-detached-stage3-development).
+
+With `--json --pretend --smart-jobs`, a verified install plan can include
+`schedule`. Its `mode` is `plan`, `critical-path` or `shortest-first`.
+`known` and `total` report timing coverage. Compare `plan_elapsed_ns` with
+`elapsed_ns` and `plan_mean_finish_ns` with `mean_finish_ns`. When `reason`
+is present no comparison was made. Ignore zero timings in that case.
+Approval includes `options.smart_jobs` and, if reordered, `options.ready_rank`
+(one zero-based priority per install action, lowest first).
+
 Development source repair plans can include `.search`. Its `effort` and
 `attempt_limit` describe the final level. `adaptive` and `escalated` are
 omitted when false. The top-level `attempts` includes earlier levels.

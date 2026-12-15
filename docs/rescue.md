@@ -120,6 +120,45 @@ after updating world. A failed world update leaves it available for
 retry. On an older system a completed job can still have pending world
 selections. Inspect the file and its selections before finalizing it.
 
+## Restore missing build tools from a detached stage3 (development)
+
+If the mounted system cannot start a shell, run a development build of Arise
+from the live environment. Mount the damaged installation at `/mnt/gentoo`
+including its own `/usr` and `/var`. Keep a verified, extracted stage3 or
+matching backup separate at `/mnt/stage3`, preferably read-only. Back up
+the target first and stop package operations on it.
+
+```sh
+ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo \
+  arise rescue tools --from-root /mnt/stage3 sh make tar zstd
+```
+
+This preview checks the target's installed package records. Omit the names to
+check all supported tools. Selecting `sh` also checks the Bash executable
+when the recorded link points to Bash. The preview reports physical paths
+on systems with `/bin -> usr/bin`. It runs no programs from either root.
+
+Review every path and the donor's provenance. A matching package version
+alone is insufficient. Each executable must match the target's recorded
+checksum. A different stage3 build may fail this check. Use a matching
+backup in that case. A missing supported link can be recreated without
+a donor if its program is intact. Existing paths are never overwritten.
+
+When the preview has no blockers, replace `DIGEST` with its SHA-256 value.
+
+```sh
+ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo \
+  arise --approve-plan-sha256 DIGEST rescue tools --from-root /mnt/stage3 --fix sh make tar zstd
+ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo arise rescue tools sh make tar zstd
+ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo arise doctor rescue
+```
+
+Arise rechecks the plan under the installed database lock, stages the files
+and publishes programs before their links. An interruption can leave some
+files restored. Preview again before retrying. The checks cover selected
+files only. Missing libraries, a damaged loader or broken installed records
+need separate repair before the shell can be trusted to run.
+
 ## Restore missing Python and Portage launchers
 
 **Development builds after 0.0.67.** If both `python3` and `emerge`

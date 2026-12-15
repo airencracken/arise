@@ -131,6 +131,24 @@ phases, collision checks, durable journals and serialized filesystem/VDB
 commits. Recovery guarantees and unsupported boundaries are described in the
 [compatibility matrix](docs/compatibility/PORTAGE_COMPATIBILITY_MATRIX.md).
 
+### Finish more builds sooner (development)
+
+```sh
+arise --pretend --jobs=2 --smart-jobs --show-estimates --update --deep @world
+```
+
+With two workers, starting a long dependency chain early can keep the second
+worker busy while the first builds prerequisites. Arise compares three orders
+using local history and gives shorter builds priority when that improves mean
+completion time without increasing the predicted total. Only ready packages
+compete for a slot. [How scheduling works](docs/history.md#parallel-build-order-development)
+
+In three paired runs with six small ebuilds, median install time fell from
+**16.33 s to 12.17 s** (25.5%) against Arise's default order. Each ebuild
+compiled C after a controlled delay. This isolates queue order. It says
+little about a CPU-saturated desktop rebuild or how Portage would perform.
+[Method and raw results](docs/audits/SMART_JOBS_2026-12-14.md)
+
 ### Explain and rehearse a change (development)
 
 ```sh

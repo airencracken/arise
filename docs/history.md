@@ -83,6 +83,31 @@ scheduling, journals or resume state. Native configuration-aware timing history
 and richer uncertainty modeling remain in the
 [estimation plan](planning/BUILD_TIME_ESTIMATION_PLAN.md).
 
+## Parallel build order (development)
+
+```sh
+arise --pretend --jobs=2 --smart-jobs --show-estimates --update --deep @world
+```
+
+Read the **Build queue** line. Elapsed time is when the last package finishes.
+Mean finish time averages the time from starting the queue until each package
+finishes. For example, if two workers can finish four packages in nine minutes
+either way, starting the two one-minute packages first makes them available
+seven minutes sooner than starting both eight-minute packages first.
+
+With `--smart-jobs`, Arise simulates plan order, longest remaining dependency
+chain first and shortest build first. It minimizes modeled elapsed time,
+then mean finish time. A tie with plan order keeps that order. For this
+comparison alone, missing times use the median of measured actions in the
+plan. The ETA still shows partial coverage. Check the history count before
+relying on a prediction. This model cannot predict compiler contention.
+
+The default stays in plan order. So do plans with blocker removals, no usable
+history, one worker or enough workers for every action. The flag only ranks
+ready builds. It leaves prerequisites, load and disk checks, serialized
+commits and compiler parallelism intact. The chosen priorities enter the
+approval digest. Resume retains the setting and reevaluates remaining work.
+
 The feature takes workflow inspiration from the
 [genlop manual](https://github.com/gentoo-perl/genlop/blob/master/genlop.1) and
 [qlop](https://github.com/gentoo/portage-utils/blob/master/qlop.c).
