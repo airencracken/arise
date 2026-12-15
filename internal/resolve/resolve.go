@@ -2456,10 +2456,6 @@ func (r *resolver) decorateActionsForDisplay(actions []PkgAction) {
 			cpv += "-" + action.Atom.Version.Raw
 		}
 		stable := false
-		arch := r.portageConfig.MakeConf["ARCH"]
-		if arch == "" {
-			arch = gentooRuntimeArch(runtime.GOARCH)
-		}
 		node := r.graph.Packages[action.Atom.CP()]
 		if node != nil {
 			for _, candidate := range node.Versions {
@@ -2468,9 +2464,7 @@ func (r *resolver) decorateActionsForDisplay(actions []PkgAction) {
 					(action.Repository != "" && candidate.Repository != action.Repository) {
 					continue
 				}
-				for _, keyword := range strings.Fields(candidate.Keywords) {
-					stable = stable || keyword == arch
-				}
+				stable = r.versionStableKeyword(cpv, candidate)
 				break
 			}
 		}
@@ -5568,12 +5562,13 @@ func (r *resolver) effectiveNodeUseFlags(node *PkgNode) map[string]bool {
 	if r.portageConfig != nil {
 		cpv, slot, repository := node.Atom.CP(), "", ""
 		if best != nil {
-			slot, repository = best.Slot, best.Repository
+			slot, repository = policySlot(best), best.Repository
 			if best.Version != nil {
 				cpv += "-" + best.Version.Raw
 			}
 		}
-		for name, enabled := range r.getUseFlagsFor(cpv, slot, repository) {
+		stable := r.versionStableKeyword(cpv, best)
+		for name, enabled := range r.portageConfig.EffectiveUseForStability(cpv, slot, repository, stable) {
 			flags[name] = enabled
 		}
 	}
@@ -6265,7 +6260,7 @@ func (r *resolver) newUseChanged(node *PkgNode, installed, candidate *VersionInf
 	if candidate.Version != nil {
 		cpv += "-" + candidate.Version.Raw
 	}
-	stable := r.versionStableKeyword(candidate)
+	stable := r.versionStableKeyword(cpv, candidate)
 	oldFlags := installedFlags(installed)
 	fixedFlag := func(flag string) bool {
 		return r.portageConfig.UseMaskedFor(cpv, policySlot(candidate), candidate.Repository, flag, stable) ||
@@ -6300,15 +6295,11 @@ func (r *resolver) newUseChanged(node *PkgNode, installed, candidate *VersionInf
 	return false
 }
 
-func (r *resolver) versionStableKeyword(vi *VersionInfo) bool {
+func (r *resolver) versionStableKeyword(cpv string, vi *VersionInfo) bool {
 	if r.portageConfig == nil || vi == nil {
 		return false
 	}
-	arch := r.portageConfig.MakeConf["ARCH"]
-	if arch == "" {
-		arch = gentooRuntimeArch(runtime.GOARCH)
-	}
-	return slices.Contains(strings.Fields(vi.Keywords), arch)
+	return r.portageConfig.StableKeywordFor(cpv, policySlot(vi), vi.Repository, vi.Keywords, r.resolverArch())
 }
 
 func effectiveUseChanged(old, new map[string]bool) bool {
@@ -6661,7 +6652,7 @@ func (r *resolver) candidateUseFlags(node *PkgNode, vi *VersionInfo) map[string]
 			if r.useIndex == nil {
 				r.useIndex = r.portageConfig.NewUseIndex()
 			}
-			r.useIndex.Apply(cp, cpv, policySlot(vi), vi.Repository, r.versionStableKeyword(vi), func(name string, enabled bool) {
+			r.useIndex.Apply(cp, cpv, policySlot(vi), vi.Repository, r.versionStableKeyword(cpv, vi), func(name string, enabled bool) {
 				if _, declared := vi.UseFlags[name]; vi.UseFlags == nil || declared || name == arch || r.implicitUseExpandFlag(name) {
 					base[name] = enabled
 				}
@@ -7063,7 +7054,7 @@ func (r *resolver) requiredUseChoices(node *PkgNode, version *VersionInfo) [][]s
 	sort.Strings(flags)
 	current := r.candidateUseFlags(node, version)
 	cpv := versionedCP(node.Atom.CP(), version)
-	stable := slices.Contains(strings.Fields(version.Keywords), r.resolverArch())
+	stable := r.versionStableKeyword(cpv, version)
 	if r.portageConfig != nil {
 		flags = slices.DeleteFunc(flags, func(flag string) bool {
 			if current[flag] {

@@ -24,6 +24,10 @@ func indexUseRules(rules []PackageUseRule) map[string][]PackageUseRule {
 }
 
 func (cfg *Config) NewUseIndex() *UseIndex {
+	if cfg.profile != nil {
+		// Loaded profiles already have ordered indexes for both variants.
+		return &UseIndex{normal: *cfg, stable: *cfg, use: indexUseRules(cfg.PackageUseRules)}
+	}
 	idx := &UseIndex{
 		normal: *cfg, stable: *cfg,
 		use:         indexUseRules(cfg.PackageUseRules),
@@ -62,5 +66,5 @@ func (idx *UseIndex) Apply(cp, cpv, slot, repo string, stable bool, assign func(
 	if idx.stableForce != nil {
 		cfg.PackageUseStableForceRules = idx.stableForce[cp]
 	}
-	cfg.applyUseForStability(cpv, slot, repo, stable, assign)
+	cfg.applyUseForStability(cp, cpv, slot, repo, stable, assign)
 }

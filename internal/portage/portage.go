@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -85,7 +86,9 @@ func cachedGentoolingCPV(raw string) (gentooling.Atom, bool) {
 }
 
 type Config struct {
-	MakeConf map[string]string
+	profile            *profilePolicy
+	beforeRestrictions []string
+	MakeConf           map[string]string
 
 	USE []string
 	// UserUSE and CommandUSE retain the layers which outrank package-internal
@@ -234,6 +237,13 @@ func loadEffectiveConfig(portageConfigRoot string) (*Config, error) {
 	if err != nil {
 		return nil, fmt.Errorf("portage: load active profile: %w", err)
 	}
+	if err := replayProfile(&info, repositoryPaths); err != nil {
+		return nil, err
+	}
+	cfg.profile, err = compileProfilePolicy(info.Layers)
+	if err != nil {
+		return nil, fmt.Errorf("portage: load profile USE policy: %w", err)
+	}
 	merged := make(map[string]string)
 	removals := make(map[string]map[string]bool)
 	globalLayer, err := parseSelectedAssignments("/usr/share/portage/config/make.globals", effectiveGlobalVariables)
@@ -304,8 +314,7 @@ func loadEffectiveConfig(portageConfigRoot string) (*Config, error) {
 	cfg.PackageUseMaskRules = profilePackageRules(info.PackageUseMask)
 	cfg.PackageUseStableForceRules = profilePackageRules(info.PackageUseStableForce)
 	cfg.PackageUseStableMaskRules = profilePackageRules(info.PackageUseStableMask)
-	profileUseRules := profilePackageRules(info.PackageUse)
-	cfg.PackageUseRules = append(profileUseRules, cfg.PackageUseRules...)
+
 	var repositoryRoots []string
 	for _, repository := range repositories {
 		if repository.Location != "" {
@@ -348,6 +357,7 @@ func loadEffectiveConfig(portageConfigRoot string) (*Config, error) {
 	cfg.USE = appendUseExpand(cfg.USE, cfg.UseExpand, merged)
 	// USE_EXPAND_IMPLICIT declares flags implicitly for IUSE validation, but
 	// unlike USE_EXPAND it does not add the variable's values to effective USE.
+	cfg.beforeRestrictions = cfg.USE
 	cfg.USE = applyEffectiveGlobalUse(cfg.USE, cfg.UseForce, cfg.UseMask)
 	return cfg, nil
 }
@@ -412,6 +422,11 @@ func (cfg *Config) ApplyCommandEnvironment(environ []string) {
 	cfg.commandEnvironment = append(cfg.commandEnvironment[:0], assignments...)
 	mergeConfigAssignments(cfg.MakeConf, assignments)
 	ResolveMakeConfRefs(cfg.MakeConf)
+	if cfg.profile != nil {
+		// populateAccessors leaves USE alone if the variable is absent.
+		// Do not feed global masks back into the unmasked baseline.
+		cfg.USE = cfg.beforeRestrictions
+	}
 	cfg.populateAccessors()
 	cfg.UseOrder = splitShWords(cfg.MakeConf["USE_ORDER"])
 	cfg.UseExpand = splitShWords(cfg.MakeConf["USE_EXPAND"])
@@ -421,6 +436,7 @@ func (cfg *Config) ApplyCommandEnvironment(environ []string) {
 		cfg.USE = removeUseExpandFlags(cfg.USE, cfg.UseExpand)
 	}
 	cfg.USE = appendUseExpand(cfg.USE, cfg.UseExpand, cfg.MakeConf)
+	cfg.beforeRestrictions = cfg.USE
 	cfg.USE = applyEffectiveGlobalUse(cfg.USE, cfg.UseForce, cfg.UseMask)
 }
 
@@ -481,6 +497,12 @@ func (cfg *Config) ExplicitUseOverride(cpv, slot, repo, flag string, stable bool
 		}
 		return false
 	}
+	if cfg.profile != nil {
+		v := cfg.profile.variant(stable)
+		return mentions(cfg.UserUSE) || mentions(cfg.CommandUSE) || mentions(cfg.PackageUseFor(cpv, slot, repo)) ||
+			mentions(v.defaults.global) || mentions(v.defaults.changes("", cpv, slot, repo)) ||
+			cfg.UseMaskedFor(cpv, slot, repo, flag, stable) || cfg.UseForcedFor(cpv, slot, repo, flag, stable)
+	}
 	if mentions(cfg.UserUSE) || mentions(cfg.CommandUSE) || mentions(cfg.PackageUseFor(cpv, slot, repo)) ||
 		mentions(cfg.UseForce) || mentions(cfg.UseMask) {
 		return true
@@ -496,6 +518,9 @@ func (cfg *Config) ExplicitUseOverride(cpv, slot, repo, flag string, stable bool
 
 // UseMaskedFor reports the final profile/package mask state for one flag.
 func (cfg *Config) UseMaskedFor(cpv, slot, repo, flag string, stable bool) bool {
+	if cfg.profile != nil {
+		return slices.Contains(cfg.profile.variant(stable).mask.restrictions("", cpv, slot, repo), flag)
+	}
 	masked := false
 	apply := func(changes []string) {
 		for _, change := range changes {
@@ -517,6 +542,9 @@ func (cfg *Config) UseMaskedFor(cpv, slot, repo, flag string, stable bool) bool 
 
 // UseForcedFor reports the final profile/package force state for one flag.
 func (cfg *Config) UseForcedFor(cpv, slot, repo, flag string, stable bool) bool {
+	if cfg.profile != nil {
+		return slices.Contains(cfg.profile.variant(stable).force.restrictions("", cpv, slot, repo), flag)
+	}
 	forced := false
 	apply := func(changes []string) {
 		for _, change := range changes {
@@ -1045,13 +1073,13 @@ func (cfg *Config) EffectiveUseForStability(cpv, slot, repo string, stable bool)
 		return make(map[string]bool)
 	}
 	result := make(map[string]bool, len(cfg.USE)+len(cfg.UseForce)+len(cfg.UseMask))
-	cfg.applyUseForStability(cpv, slot, repo, stable, func(name string, enabled bool) { result[name] = enabled })
+	cfg.applyUseForStability("", cpv, slot, repo, stable, func(name string, enabled bool) { result[name] = enabled })
 	return result
 }
 
 // applyUseForStability emits ordered assignments, including overrides, so a
 // caller can project them directly onto the flags declared by one package.
-func (cfg *Config) applyUseForStability(cpv, slot, repo string, stable bool, assign func(string, bool)) {
+func (cfg *Config) applyUseForStability(cp, cpv, slot, repo string, stable bool, assign func(string, bool)) {
 	if cfg == nil {
 		return
 	}
@@ -1070,6 +1098,18 @@ func (cfg *Config) applyUseForStability(cpv, slot, repo string, stable bool, ass
 				assign(name, enabled)
 			}
 		}
+	}
+	if cfg.profile != nil {
+		v := cfg.profile.variant(stable)
+		applyChanges(cfg.beforeRestrictions)
+		applyChanges(v.defaults.global)
+		applyChanges(v.defaults.changes(cp, cpv, slot, repo))
+		applyChanges(cfg.UserUSE)
+		applyChanges(cfg.PackageUseFor(cpv, slot, repo))
+		applyChanges(cfg.CommandUSE)
+		applyPolicy(v.force.restrictions(cp, cpv, slot, repo), true)
+		applyPolicy(v.mask.restrictions(cp, cpv, slot, repo), false)
+		return
 	}
 	applyChanges(cfg.USE)
 	applyChanges(cfg.PackageUseFor(cpv, slot, repo))

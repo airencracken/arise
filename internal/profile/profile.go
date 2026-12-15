@@ -95,9 +95,8 @@ func ResolveParent(profilePath string, parentLine string, profilesRoot string) (
 
 func MergeParents(profilePath string, profilesRoot string) (*ProfileInfo, error) {
 	var order []string
-	seen := make(map[string]bool)
 	stack := make(map[string]bool)
-	if err := collectProfileOrder(filepath.Clean(profilePath), profilesRoot, seen, stack, &order); err != nil {
+	if err := collectProfileOrder(filepath.Clean(profilePath), profilesRoot, stack, &order); err != nil {
 		return nil, err
 	}
 	var merged *ProfileInfo
@@ -125,13 +124,13 @@ func MergeParents(profilePath string, profilesRoot string) (*ProfileInfo, error)
 	return merged, nil
 }
 
-func collectProfileOrder(path, profilesRoot string, seen, stack map[string]bool, order *[]string) error {
+func collectProfileOrder(path, profilesRoot string, stack map[string]bool, order *[]string) error {
 	path = filepath.Clean(path)
 	if stack[path] {
 		return fmt.Errorf("profile: circular parent reference at %s", path)
 	}
-	if seen[path] {
-		return nil
+	if len(*order)+len(stack) >= 4096 {
+		return fmt.Errorf("profile inheritance exceeds 4096 layers at %q", path)
 	}
 	if _, err := statProfileDir(path); err != nil {
 		return err
@@ -148,7 +147,7 @@ func collectProfileOrder(path, profilesRoot string, seen, stack map[string]bool,
 			if err != nil {
 				return err
 			}
-			if err := collectProfileOrder(parent, profilesRoot, seen, stack, order); err != nil {
+			if err := collectProfileOrder(parent, profilesRoot, stack, order); err != nil {
 				return err
 			}
 		}
@@ -156,7 +155,6 @@ func collectProfileOrder(path, profilesRoot string, seen, stack map[string]bool,
 		return fmt.Errorf("profile: read parent %s: %w", path, err)
 	}
 	delete(stack, path)
-	seen[path] = true
 	*order = append(*order, path)
 	return nil
 }

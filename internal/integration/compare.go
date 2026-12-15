@@ -906,10 +906,7 @@ print(json.dumps(records, sort_keys=True))
 		for _, raw := range strings.Fields(record.IUSE) {
 			base[strings.TrimLeft(raw, "+-")] = strings.HasPrefix(raw, "+")
 		}
-		stable := false
-		for _, keyword := range strings.Fields(record.Keywords) {
-			stable = stable || keyword == arch
-		}
+		stable := cfg.StableKeywordFor(record.CPV, record.Slot, record.Repo, record.Keywords, arch)
 		for flag, enabled := range cfg.EffectiveUseForStability(record.CPV, record.Slot, record.Repo, stable) {
 			if _, declared := base[flag]; declared {
 				base[flag] = enabled

@@ -6,7 +6,6 @@ package repositoryquery
 import (
 	"fmt"
 	"runtime"
-	"slices"
 	"sort"
 	"strings"
 
@@ -89,7 +88,7 @@ func sourceUseMatches(requirements []atom.UseFlag, record *metadata.PackageMetad
 	if len(requirements) == 0 {
 		return true
 	}
-	stable := slices.Contains(strings.Fields(record.KEYWORDS), arch)
+	stable := cfg.StableKeywordFor(record.CPV(), slot, record.Repository, record.KEYWORDS, arch)
 	enabled := cfg.EffectiveUseForStability(record.CPV(), slot, record.Repository, stable)
 	declared := make(map[string]bool)
 	for _, flag := range strings.Fields(record.IUSE) {

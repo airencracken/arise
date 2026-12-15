@@ -283,6 +283,9 @@ func TestMergeParentsDiamondIsDeterministic(t *testing.T) {
 		if err != nil {
 			t.Fatalf("MergeParents: %v", err)
 		}
+		if !slices.Equal(info.Directories, []string{root, left, root, right, leaf}) {
+			t.Fatalf("profile order = %v", info.Directories)
+		}
 		if got, want := info.UseForce, []string{"root", "left", "right", "leaf"}; !slices.Equal(got, want) {
 			t.Fatalf("UseForce = %v, want %v", got, want)
 		}

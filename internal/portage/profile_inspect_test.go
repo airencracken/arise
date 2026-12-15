@@ -185,10 +185,10 @@ func TestInspectProfileCrossRepositoryDiamond(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(report.Layers) != 3 || report.Layers[0].Path != base || report.Layers[1].Path != right || report.Layers[2].Path != leaf {
+	if len(report.Layers) != 4 || report.Layers[0].Path != base || report.Layers[1].Path != base || report.Layers[2].Path != right || report.Layers[3].Path != leaf {
 		t.Fatalf("diamond order = %+v", report.Layers)
 	}
-	if got := reportDefault(t, report, "USE"); got.Value != "base right leaf" || len(got.Contributions) != 3 {
+	if got := reportDefault(t, report, "USE"); got.Value != "base right leaf" || len(got.Contributions) != 4 || got.Contributions[0] != got.Contributions[1] {
 		t.Fatalf("diamond contributions = %+v", got)
 	}
 }

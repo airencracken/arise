@@ -4326,6 +4326,18 @@ func TestCandidateUseFlagsApplyStablePolicyOnlyToStableVersion(t *testing.T) {
 	if unstableFlags["ssl"] || !unstableFlags["test"] || unstableFlags["ensurepip"] {
 		t.Fatalf("unstable flags = %#v", unstableFlags)
 	}
+	// Conditional dependencies may be evaluated before candidate selection.
+	parent := &PkgNode{Atom: g.Packages["dev-lang/python"].Atom, Versions: map[string]*VersionInfo{"3.12": stable}}
+	if flags := r.effectiveNodeUseFlags(parent); !flags["ssl"] || flags["test"] || !flags["ensurepip"] {
+		t.Fatalf("stable dependency conditions = %#v", flags)
+	}
+	// Accepting ~amd64 makes the stable keyword unnecessary even on 3.12.
+	cfg.PackageAcceptKeywordRules = []portage.PackageUseRule{{Atom: "=dev-lang/python-3.12"}}
+	withTesting := &resolver{portageConfig: cfg}
+	flags := withTesting.candidateUseFlags(g.Packages["dev-lang/python"], stable)
+	if flags["ssl"] || !flags["test"] || flags["ensurepip"] {
+		t.Fatalf("stable candidate with testing accepted = %#v", flags)
+	}
 }
 
 // ---------------------------------------------------------------------------

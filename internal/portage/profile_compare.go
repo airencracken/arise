@@ -2,6 +2,10 @@ package portage
 
 import (
 	"context"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
 
 	"github.com/airencracken/gentooling"
 )
@@ -84,39 +88,82 @@ func CompareProfiles(ctx context.Context, configRoot, before, after string) (Pro
 	if err != nil {
 		return ProfileDiff{}, err
 	}
-	comparison, err := gentooling.CompareProfiles(ctx, paths, before, after)
+	left, err := inspectProfile(ctx, paths, before)
 	if err != nil {
-		return ProfileDiff{}, err
+		return ProfileDiff{}, fmt.Errorf("before profile %q: %w", before, err)
 	}
-	result := ProfileDiff{
-		Schema: "arise.profile-diff.v1", Scope: "profile",
-		Before: profileDiffSideDocument(comparison.Before), After: profileDiffSideDocument(comparison.After),
-		Defaults: []ProfileDefaultChange{}, Policies: []ProfilePolicyChange{},
+	right, err := inspectProfile(ctx, paths, after)
+	if err != nil {
+		return ProfileDiff{}, fmt.Errorf("after profile %q: %w", after, err)
 	}
-	for _, change := range comparison.Defaults {
-		document := ProfileDefaultChange{Name: change.Name, Kind: change.Kind}
-		if change.Before != nil {
-			value := profileDefaultDocument(*change.Before)
-			document.Before = &value
+	result := ProfileDiff{Schema: "arise.profile-diff.v1", Scope: "profile", Before: left.side(), After: right.side(),
+		Defaults: []ProfileDefaultChange{}, Policies: []ProfilePolicyChange{}}
+	changes := make(map[string]ProfileDefaultChange)
+	for i := range left.Defaults {
+		d := &left.Defaults[i]
+		changes[d.Name] = ProfileDefaultChange{Name: d.Name, Before: d}
+	}
+	for i := range right.Defaults {
+		d := &right.Defaults[i]
+		change := changes[d.Name]
+		change.Name, change.After = d.Name, d
+		changes[d.Name] = change
+	}
+	for _, name := range slices.Sorted(maps.Keys(changes)) {
+		change := changes[name]
+		change.Kind = "value"
+		if incrementalVariables[name] && name != "ACCEPT_LICENSE" {
+			change.Kind = "tokens"
 		}
-		if change.After != nil {
-			value := profileDefaultDocument(*change.After)
-			document.After = &value
+		if change.Before == nil || change.After == nil || !change.equal() {
+			result.Defaults = append(result.Defaults, change)
 		}
-		result.Defaults = append(result.Defaults, document)
 	}
-	for _, change := range comparison.Policies {
-		result.Policies = append(result.Policies, ProfilePolicyChange{
-			Name: change.Name, Kind: change.Kind, Before: append([]string{}, change.Before...), After: append([]string{}, change.After...),
-			BeforeSources: profileContributionDocuments(change.BeforeSources), AfterSources: profileContributionDocuments(change.AfterSources),
-		})
+	// Both sides expose the same ordered policy sections, even when empty.
+	for i, old := range left.Policies {
+		current := right.Policies[i]
+		a, b := old.normalized(), current.normalized()
+		if !slices.Equal(a, b) {
+			result.Policies = append(result.Policies, ProfilePolicyChange{
+				Name: old.Name, Kind: old.Kind, Before: a, After: b,
+				BeforeSources: old.Contributions, AfterSources: current.Contributions,
+			})
+		}
 	}
 	return result, nil
 }
 
-func profileDiffSideDocument(side gentooling.ProfileComparisonSide) ProfileDiffSide {
-	return ProfileDiffSide{
-		Path: side.Path, Arch: side.Architecture, Layers: append([]string{}, side.Layers...),
-		Unsupported: append([]string{}, side.Unsupported...),
+func (r *ProfileReport) side() ProfileDiffSide {
+	side := ProfileDiffSide{Path: r.ActivePath, Unsupported: r.Unsupported}
+	for _, l := range r.Layers {
+		side.Layers = append(side.Layers, l.Path)
 	}
+	for _, d := range r.Defaults {
+		if d.Name == "ARCH" {
+			side.Arch = d.Value
+		}
+	}
+	return side
+}
+
+func (c ProfileDefaultChange) equal() bool {
+	if c.Kind != "tokens" {
+		return c.Before.Value == c.After.Value
+	}
+	a, b := strings.Fields(c.Before.Value), strings.Fields(c.After.Value)
+	slices.Sort(a)
+	slices.Sort(b)
+	return slices.Equal(a, b)
+}
+
+func (p ProfilePolicy) normalized() []string {
+	values := append([]string{}, p.Values...)
+	if p.Kind == "ordered_rules" {
+		for i, v := range values {
+			values[i] = strings.Join(strings.Fields(v), " ")
+		}
+		return values
+	}
+	slices.Sort(values)
+	return slices.Compact(values)
 }
