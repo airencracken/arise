@@ -28,13 +28,15 @@ def worker_cases(eapi):
 CHECKS = {
 	"pms": {
 		"internal/atom": ["TestPMSVersionSyntaxAndSuffixOrder", "TestPMSUseDependencyRequirements"],
+		"internal/portage": ["TestPMSProfileOrder", "TestPMSProfileExpansionBound", "TestPMSStableKeywords", "TestPMSProfileEAPI", "TestPMSProfilePrecedence",
+			*[f"TestPMSProfileUSE/{eapi}" for eapi in EAPIS]],
 		"internal/planvalidate": ["TestUseDependencyConditionalsDefaultsAndEquality", "TestPMSInactiveSlotBinding"],
 		"internal/phaseproto": [case for eapi in EAPIS for case in worker_cases(eapi)],
 		"internal/rebuild": ["TestPMSPreflightQueryDomains", "TestBuiltSlotOperatorBindings",
 			*[f"TestPMSPrefixLifecycle/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSPrefixQueryDomains/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSPrefixSlotBindings/{eapi}" for eapi in EAPIS]],
-		"internal/resolve": ["TestCompleteGraphSlotOperatorConsumers", "TestCompleteGraphImplicitSubslotTransitions",
+		"internal/resolve": ["TestCandidateUseFlagsApplyStablePolicyOnlyToStableVersion", "TestCompleteGraphSlotOperatorConsumers", "TestCompleteGraphImplicitSubslotTransitions",
 			*[f"TestPMSSourceSlotRestrictions/{eapi}" for eapi in EAPIS]],
 	},
 	"interop": {
@@ -44,7 +46,7 @@ CHECKS = {
 			"TestAriseGPKGIsReadableByInstalledPortage", "TestPortageGPKGIsReadableByArise",
 			"TestAriseXPAKIsReadableByInstalledPortage", "TestPortageRewrittenXPAKIsReadableByArise",
 		],
-		"internal/rebuild": ["TestInstallPortageGeneratedBinary", "TestPrefixBinaryTargetMismatch"],
+		"internal/rebuild": ["TestInstallPortageGeneratedBinary", "TestPrefixBinaryTargetMismatch", "TestPrefixBinaryVisibility"],
 		"cmd/arise": ["TestPrefixCLI"],
 	},
 	"recovery": {

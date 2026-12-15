@@ -5,7 +5,7 @@ one row says nothing about the others.
 
 | Question | Evidence in this tree | Open work |
 | --- | --- | --- |
-| **PMS conformance** — Will an ebuild behave as specified? | `make test-pms` checks selected helpers and phase behavior separately for EAPIs 7, 8 and 9, plus shared slot and database tests. | [Audit each specification](docs/compatibility/PMS.md). All three audits are open. |
+| **PMS conformance** — Will an ebuild behave as specified? | `make test-pms` checks selected profile rules, helpers and phase behavior separately for EAPIs 7, 8 and 9, plus shared slot and database tests. | [Audit each specification](docs/compatibility/PMS.md). All three audits are open. |
 | **Portage interoperability** — Can both managers use the same system? | `make test-interop` exercises both directions for GPKG, XPAK and the Packages index, and installs a Portage package with Arise. [Portage behavior](docs/compatibility/PORTAGE_COMPATIBILITY_MATRIX.md) lists support by command and file. | Alternate managers through upgrades and removals. Check VDB fields, world, protected configuration, preserved libraries and signatures after each change. |
 | **Arise guarantees** — Can I trust a reviewed repair after an interruption? | `make test-recovery` checks plan drift, journal faults, pinned replacements, repeatable recovery, local edits and missing runtime files. | Interrupt parallel builds at different commit points. Verify reboot, resume, rollback and service data on each affected filesystem. |
 
@@ -44,6 +44,23 @@ The CLI supports inspection, source previews and building GPKGs.
 Use the Prefix installation’s Portage for merges, removal and repairs.
 Arise refuses those operations with a nonempty prefix. It also refuses
 to install a package marked for a prefix into a native root.
+
+### Test a Prefix upgrade
+
+On amd64, run the [handoff test](scripts/test_prefix_handoff.py) as a
+regular user with Meson, Ninja, Python 3 and trusted unpacked Portage
+sources. The test builds Portage in a temporary Prefix and uses the
+host shell, Python and compiler.
+
+```bash
+make static
+python3 scripts/test_prefix_handoff.py ./arise /path/to/portage-3.0.82.2
+```
+
+Portage installs a source package. Arise checks it and builds upgrades
+for EAPIs 7, 8 and 9. Portage installs each GPKG with `emerge -K1`.
+The test verifies both install hooks, the payload and the final database.
+It leaves your installed packages and configuration alone.
 
 ## What recovered in a Gentoo guest
 

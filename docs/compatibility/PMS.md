@@ -29,6 +29,7 @@ rollback and switching back to Portage need separate testing.
 
 | PMS section | EAPI 7 | EAPI 8 | EAPI 9 |
 | --- | --- | --- | --- |
+| 5.2, parent order and USE | Repeated parents, stable masks and forces | Same | Also stable defaults and top-level EAPI fallback |
 | 8.3.3, slot operators | Source restrictions and active bindings | Also IDEPEND | Also IDEPEND |
 | 8.3.4, USE dependencies | Shared matcher | Shared matcher | Shared matcher |
 | 8 and 11, Prefix dependency roots | SYSROOT plus EPREFIX | Three SYSROOT cases | Three SYSROOT cases |
@@ -41,6 +42,13 @@ rollback and switching back to Portage need separate testing.
 | 3.3 and 12.3.14, versions | Comparison and ranges | Comparison and ranges | Also ver_replacing |
 | Complete requirements audit | Open | Open | Open |
 
+The [profile cases](../../internal/portage/profile_pms_test.go) check
+which rules apply when the same parent appears twice. They also check
+whether a stable keyword is needed. For example, when you accept
+`~amd64` for a package keyworded `amd64`, its stable-only USE
+restrictions no longer apply. EAPI 9 profiles can set defaults in
+`use.stable` and `package.use.stable`.
+
 The [worker cases](../../internal/phaseproto/pms_test.go)
 and [phase fixtures](../../internal/phaseproto/protocol_test.go) cover
 the behaviors named in the table. Review the rest of each section
@@ -50,16 +58,16 @@ cannot become build arguments inside a command substitution.
 
 The [Prefix cases](../../internal/rebuild/prefix_test.go) check a disposable
 root, including configure arguments, staged files, installed paths and a
-removal hook. The live comparison checks the native cross-prefix case
-against Portage. A full installation on a bootstrapped Gentoo Prefix is
-still open. See [Prefix usage](../../COMPATIBILITY.md#gentoo-prefix).
+removal hook. The [handoff test](../../COMPATIBILITY.md#test-a-prefix-upgrade)
+checks GPKG upgrades with a Prefix build of Portage. A full installation
+on a bootstrapped Gentoo Prefix is still open.
 
 ## Audit checklist
 
 | Chapters | Start with | Remaining checks |
 | --- | --- | --- |
 | 2–3 | [EAPI checks](../../internal/phaseproto/protocol_test.go) and [names and versions](../../internal/atom/) | Unsupported dependencies, invalid names, ordering boundaries and version equality |
-| 4–5 | [Repository configuration](../../internal/portage/) and [profiles](../../internal/profile/) | Conflicting parents, stable masks, repository precedence and migrations |
+| 4–5 | [Repository configuration](../../internal/portage/) and [profiles](../../internal/profile/) | Directory support for older USE policy files, repository precedence and profile migrations |
 | 6–7 and 14 | [Ebuilds](../../internal/ebuild/) and [cache reader](../../internal/metadata/) | Uncached evaluation, variable defaults, stale eclass data and cache invalidation |
 | 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | Inactive USE branches, blockers, cross-root dependencies and binary upgrades |
 | 9–12 | [Worker](../../internal/phaseproto/) | Phase order and defaults, hooks, inherited functions, environment and command failures |
