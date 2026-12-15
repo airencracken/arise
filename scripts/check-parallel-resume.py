@@ -324,6 +324,67 @@ END
             assert (max(a[0], b[0]) < min(a[1], b[1])) == (memory == 512), output
 
 
+def check_compilers(root, binary):
+    """Measure actual recipe overlap in two independent package workers."""
+    prepare(root)
+    run = isolated_runner(root, binary)
+    atoms = ATOMS[:2]
+    helper = r"""
+    cat > task <<'END'
+echo "$EPOCHREALTIME" > "$1.start"
+sleep 0.45 || exit 1
+gcc -c demo.c -o "$1.o" || exit 1
+echo "$EPOCHREALTIME" > "$1.end"
+END
+    [[ $MAKEFLAGS == *--jobserver-auth=fifo:* ]] || die "missing jobserver"
+"""
+    for atom, tool, count in zip(atoms, ["make", "ninja"], [40, 8]):
+        targets = " ".join(f"job{i}" for i in range(count))
+        if tool == "make":
+            # A normal build has dependency barriers. Make may reuse a slot
+            # immediately within a wave. At each barrier it returns all extras.
+            waves = [" ".join(f"job{i}" for i in range(j, j + 8)) for j in range(0, count, 8)]
+            targets = " .WAIT ".join(waves)
+            recipe = "printf 'all: " + targets + "\\njob%%:\\n\\tbash task $@\\n' > Makefile\n    emake || die"
+        else:
+            recipe = ("printf 'rule cc\\n  command = bash task $out\\n' > build.ninja\n"
+                      "    for t in " + targets + "; do echo \"build $t: cc\" >> build.ninja; done\n"
+                      "    ninja || die")
+        src = EBUILD.replace('gcc -c demo.c -o "${PN}.o" || die', helper + recipe)
+        if tool == "ninja":
+            src += "src_configure() { sleep 1.2 || die; }\n"
+        src = src.replace('insinto /opt/arise-test', '''[[ ${MAKEFLAGS-} != *jobserver* ]] || die "stale jobserver"
+    insinto "/opt/arise-test/${PN}"''').replace('doins "${PN}.o"', 'doins job*.start job*.end job*.o')
+        write(root / "var/db/repos/gentoo" / atom / (Path(atom).name + "-1.ebuild"), src)
+    with (root / "etc/portage/make.conf").open("a") as conf:
+        conf.write('MAKEOPTS="-j8 --no-print-directory"\n')
+    run(["/arise", "index"], 0)
+    args = ["--jobs=2", "--compiler-jobs=4", "--jobs-tmpdir-require-free-gb=0", "install", *atoms]
+    plan = json.loads(run(["/arise", "--pretend", "--json", *args], 0))
+    assert plan["options"]["compiler_jobs"] == 4 and plan["complete"]
+    run(["/arise", "--approve-plan-sha256", plan["plan_sha256"], *args], 0)
+    events = []
+    for i, count in enumerate([40, 8]):
+        for j in range(count):
+            path = root / "opt/arise-test" / Path(atoms[i]).name / f"job{j}"
+            assert path.with_suffix(".o").read_bytes().startswith(b"\x7fELF")
+            for kind, step in [(".start", 1), (".end", -1)]:
+                events.append((float(path.with_suffix(kind).read_text()), step, i))
+    active = [0, 0]
+    states = []
+    for stamp, delta, index in sorted(events):
+        active[index] += delta
+        states.append(tuple(active))
+    first = next(i for i, (_, n) in enumerate(states) if n)
+    last = max(i for i, (_, n) in enumerate(states) if n)
+    print(json.dumps(dict(objects=len(events)//2, peak=max(map(sum, states)),
+                          before=max(states[:first], default=None), during=sorted(set(states[first:last+1])),
+                          after=max(states[last+1:], default=None))), flush=True)
+    assert max(map(sum, states)) == 4 and (2, 2) in states
+    assert (4, 0) in states[:first] and (4, 0) in states[last+1:]
+    assert not list(root.rglob(".arise-jobs-*"))
+
+
 if __name__ == "__main__":
     if not __debug__:
         sys.exit("Run without Python optimization so assertions are enabled")
@@ -335,8 +396,11 @@ if __name__ == "__main__":
     elif sys.argv[2:] == ["--resources"]:
         with tempfile.TemporaryDirectory(prefix="arise-resources-") as tmp:
             check_resources(Path(tmp), binary)
+    elif sys.argv[2:] == ["--compilers"]:
+        with tempfile.TemporaryDirectory(prefix="arise-compilers-") as tmp:
+            check_compilers(Path(tmp), binary)
     elif sys.argv[2:]:
-        sys.exit("Usage: check-parallel-resume.py BINARY [--schedule|--resources]")
+        sys.exit("Usage: check-parallel-resume.py BINARY [--schedule|--resources|--compilers]")
     else:
         with tempfile.TemporaryDirectory(prefix="arise-parallel-") as tmp:
             check(Path(tmp), binary)

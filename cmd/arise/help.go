@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"io"
+	"strings"
 )
 
 type commandHelpEntry struct {
@@ -24,20 +25,20 @@ var commandHelp = map[string]commandHelpEntry{
 	"search":            {"arise search [options] <term>...", "Search indexed packages."},
 	"installed":         {"arise installed [--versions|--match|--has|--best|--contents|--owner|--uses|--size|--check] [argument...]", "Inspect installed packages."},
 	"info":              {"arise info [--value|--repositories|--repo-path|--repository-config|--masters|--eclasses|--eclass-path|--license-path|--preserved-libs|--is-protected|--filter-protected|--colors] [argument...]", "Show system, repository, and Arise configuration information."},
-	"inspect":           {"arise inspect [--json] [--strict] [--locked] [--target-kernel=RELEASE] <atom>", "Explain installed and prospective package state from one consistent snapshot."},
-	"profile":           {"arise profile <show|list|diff> [--explain] [--json] [profile...]", "Inspect, list, or compare repository profiles and inherited policy."},
-	"history":           {"arise history [list|stats|incomplete] [--log FILE] [--since DATE] [--until DATE] [--kind KIND] [--limit N] [--utc] [--json] [package|glob...]", "Inspect merge, removal, and sync history with readable timings and statistics."},
+	"inspect":           {"arise inspect [--json] [--strict] [--locked] [--target-kernel=RELEASE] <atom>", "Compare installed and available package versions."},
+	"profile":           {"arise profile <show|list|diff> [--explain] [--json] [profile...]", "Compare repository profiles and inherited settings."},
+	"history":           {"arise history [list|stats|incomplete] [--log FILE] [--since DATE] [--until DATE] [--kind KIND] [--limit N] [--utc] [--json] [package|glob...]", "Review merge, removal and sync history."},
 	"audit":             {"arise audit <python|perl> [options]", "Audit language package state."},
 	"perl-cleaner":      {"arise perl-cleaner <mode> [options]", "Repair packages affected by Perl transitions."},
 	"python-cleaner":    {"arise python-cleaner <--check|--pretend|--fix|--resume> [--probe] [--remove-unavailable]", "Plan or apply validated Python recovery."},
 	"maintain":          {"arise maintain <world|moveinst|merges|resume|vdb> ...", "Run installed-state maintenance operations."},
 	"bug-report":        {"arise bug-report [options]", "Create a reviewable local diagnostic bundle."},
 	"plan-diff":         {"arise plan-diff [--json] BEFORE AFTER", "Compare package actions in two saved plans."},
-	"why":               {"arise why [--installed] ATOM", "Trace installed dependency paths, active USE conditions and available alternatives."},
-	"simulate":          {"arise simulate <--remove ATOM ...|--enable-use FLAG [ATOM ...]|--disable-use FLAG [ATOM ...]|@world>", "Compare installed dependencies before and after a hypothetical change, or preview a world update."},
-	"solve":             {"arise solve [--effort LEVEL] [--keep ATOM] [--no-removals] [--no-downgrades] [--minimize-rebuilds] [--prefer-binary] [ATOM ...|@world]", "Compare independently validated repairs without changing packages or configuration."},
-	"rescue":            {"arise rescue [--effort LEVEL] [plan [--binary] [ATOM ...]|apply [ATOM ...]|bootstrap [--python 3.X] [--create]|launchers [--from-root DIR] [--fix]|tools [--from-root DIR] [--fix] [NAME ...]|cache [--fetch] URL ATOM ...|work [--clean]]", "Run arise rescue to diagnose installed packages and review a repair in your terminal. It can remove obsolete packages. Use --pretend to preview only. Scripted package changes require a reviewed rescue apply plan. Check missing build tools against a trusted stage3 with rescue tools --from-root DIR. Preview missing Python and Portage entry points with rescue launchers. Restoring files requires --fix and --approve-plan-sha256. Use rescue bootstrap to check for temporary entry points without a backup. Add --create to create them in a private directory. Source repair effort can be quick, normal, deep or exhaustive. Omit --effort to escalate from normal to deep if needed."},
-	"doctor":            {"arise doctor <rescue|portage|linkage|storage|vdb|deps|llvm|package-use|package-policy|world|all>", "Inspect storage, VDB integrity or Portage configuration without modifying it."},
+	"why":               {"arise why [--installed] ATOM", "Trace dependencies and their active USE conditions."},
+	"simulate":          {"arise simulate <--remove ATOM ...|--enable-use FLAG [ATOM ...]|--disable-use FLAG [ATOM ...]|@world>", "Preview a change and check affected packages."},
+	"solve":             {"arise solve [--effort LEVEL] [--keep ATOM] [--no-removals] [--no-downgrades] [--minimize-rebuilds] [--prefer-binary] [ATOM ...|@world]", "Compare repair plans without changing the system."},
+	"rescue":            {"arise rescue [--effort LEVEL] [plan [--binary] [ATOM ...]|apply [ATOM ...]|bootstrap [--python 3.X] [--create]|launchers [--from-root DIR] [--fix]|tools [--from-root DIR] [--fix] [NAME ...]|cache [--fetch] URL ATOM ...|work [--clean]]", "Diagnose installed packages and review a repair. It can remove obsolete packages. Use --pretend to preview only. Scripted package changes require a reviewed rescue apply plan. Check missing build tools against a trusted stage3 with rescue tools --from-root DIR. Preview missing Python and Portage entry points with rescue launchers. Restoring files requires --fix and --approve-plan-sha256. Use rescue bootstrap to check for temporary entry points without a backup. Add --create to create them in a private directory. Source repair effort can be quick, normal, deep or exhaustive. Omit --effort to escalate from normal to deep if needed."},
+	"doctor":            {"arise doctor <rescue|portage|linkage|storage|vdb|deps|llvm|package-use|package-policy|world|all>", "Check storage, installed packages and configuration."},
 	"dispatch-conf":     {"arise dispatch-conf [PATH ... | --history FILE | --restore FILE [0-9]]", "Review protected updates. Add or pick new settings, use a visual editor or restore a saved version."},
 	"quickpkg":          {"arise quickpkg [--gpkg] <atom>", "Create a binary package from an installed package."},
 	"depclean":          {"arise depclean --pretend [atom ...]", "Preview orphan removal. With targets, keep all packages outside the requested set."},
@@ -74,6 +75,41 @@ func writeCommandHelp(writer io.Writer, command string) bool {
 	if !ok {
 		return false
 	}
-	fmt.Fprintf(writer, "Usage: %s\n\n%s\n", entry.Usage, entry.Summary)
+	fmt.Fprintf(writer, "Usage: %s\n\n", helpSynopsis(entry.Usage))
+	for _, sentence := range strings.SplitAfter(entry.Summary, ". ") {
+		fmt.Fprintln(writer, strings.TrimSpace(sentence))
+	}
+	fmt.Fprintln(writer, "\nExamples")
+	for _, example := range commandExamples[command] {
+		fmt.Fprintf(writer, "  %s\n", example)
+	}
+	if command == "install" {
+		fmt.Fprintln(writer, "\nPut global flags before install. Use --ask to confirm changes.")
+		fmt.Fprintln(writer, "  --jobs=N           Build up to N ready packages at a time.")
+		fmt.Fprintln(writer, "  --compiler-jobs=N  Share N slots across cooperating Make and Ninja builds.")
+		fmt.Fprintln(writer, "  --smart-jobs       Use past timings, memory and CPU to choose ready builds.")
+		fmt.Fprintln(writer, "  --show-estimates   Show timing coverage and estimated completion.")
+	}
 	return true
+}
+
+// Break long option lists only at alternatives, keeping each flag with
+// its operand. This also keeps short command synopses on one line.
+func helpSynopsis(usage string) string {
+	var out strings.Builder
+	width := len("Usage: ")
+	for i, item := range strings.Split(usage, "|") {
+		if i != 0 {
+			if width+1+len(item) > 78 {
+				out.WriteString("\n       |")
+				width = 8
+			} else {
+				out.WriteByte('|')
+				width++
+			}
+		}
+		out.WriteString(item)
+		width += len(item)
+	}
+	return out.String()
 }

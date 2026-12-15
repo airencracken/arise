@@ -866,6 +866,21 @@ ___arise_resolve_owner() {
 emake() {
   local -a makeopts=()
   [[ ${MAKEOPTS-} ]] && read -r -a makeopts <<< "$MAKEOPTS"
+  # A command-line -j would detach GNU Make from the shared jobserver.
+  # Keep explicit ebuild overrides, load limits and unrelated make options.
+  if [[ ${___ARISE_SHARED_MAKE-} && ${MAKEOPTS-} == "$___ARISE_COMPILER_OPTS" ]]; then
+    local -a filtered=()
+    local i
+    for ((i=0; i<${#makeopts[@]}; i++)); do
+      case ${makeopts[i]} in
+        --) filtered+=("${makeopts[@]:i}"); break ;;
+        -j|--jobs)
+          if [[ ${makeopts[i+1]-} =~ ^[0-9]+$ ]]; then ((++i)); fi ;;
+        *) [[ ${makeopts[i]} =~ ^(-j|--jobs=)[0-9]+$ ]] || filtered+=("${makeopts[i]}") ;;
+      esac
+    done
+    makeopts=("${filtered[@]}")
+  fi
   "${MAKE:-make}" "${makeopts[@]}" ${EXTRA_EMAKE-} "$@" || ___arise_helper_failure
 }
 econf() {
@@ -1506,6 +1521,15 @@ ___arise_run_one_phase() {
   local ___ARISE_RUNNING_PHASE=$1 ___ARISE_PHASE_DIRECTORY ___ARISE_OLD_DIRECTORY=$PWD ___ARISE_PHASE_STATUS=0 ___ARISE_EMPTY_DIRECTORY=
   ___arise_emit '"kind":"phase","message":"'"$___ARISE_RUNNING_PHASE"'"'
   local -r EBUILD_PHASE_FUNC=$___ARISE_RUNNING_PHASE
+  # Function-local flags disappear before phase state is saved. Respect
+  # existing jobservers and flags selected by an ebuild or its eclasses.
+  if [[ $___ARISE_RUNNING_PHASE == src_compile && ${___ARISE_COMPILER_FIFO-} &&
+        ${MAKEOPTS-} == "$___ARISE_COMPILER_OPTS" &&
+        ${MAKEFLAGS-}${GNUMAKEFLAGS-}${MAKEOPTS-} != *--jobserver-* ]]; then
+    local ___ARISE_SHARED_MAKE=1
+    local -x MAKEFLAGS="${MAKEFLAGS-} --jobserver-auth=fifo:$___ARISE_COMPILER_FIFO"
+    addwrite "$___ARISE_COMPILER_FIFO" || return
+  fi
   local EBUILD_PHASE=${___ARISE_RUNNING_PHASE#src_}
   EBUILD_PHASE=${EBUILD_PHASE#pkg_}
   if [[ $___ARISE_EAPI == 9 ]]; then

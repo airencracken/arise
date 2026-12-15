@@ -65,6 +65,7 @@ type ResolveConfig struct {
 	Jobs                        int      // -j, parallel jobs
 	SmartJobs                   bool
 	JobsMemoryMiB, JobsCPUs     int64
+	CompilerJobs                int
 	Resources                   *buildusage.Plan
 	ReadyRank                   []int    // Execution only, set after resolution.
 	LoadAverage                 float64  // --load-average

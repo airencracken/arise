@@ -64,6 +64,10 @@ func runHistoryWithWriters(ctx context.Context, args []string, stdout, stderr io
 	flags.Usage = func() {
 		fmt.Fprintln(stderr, "Usage: arise history [list|stats|incomplete] [options] [package|glob...]")
 		flags.PrintDefaults()
+		fmt.Fprintln(stderr, "Examples")
+		for _, example := range commandExamples["history"] {
+			fmt.Fprintln(stderr, "  "+example)
+		}
 	}
 	if err := flags.Parse(args); err != nil {
 		if err == flag.ErrHelp {

@@ -27,6 +27,7 @@ import (
 	"github.com/airencracken/arise/internal/features"
 	"github.com/airencracken/arise/internal/fetch"
 	"github.com/airencracken/arise/internal/installedquery"
+	"github.com/airencracken/arise/internal/jobserver"
 	"github.com/airencracken/arise/internal/llvmtargets"
 	"github.com/airencracken/arise/internal/merge"
 	"github.com/airencracken/arise/internal/phase"
@@ -38,6 +39,7 @@ import (
 
 // RebuildConfig holds the configuration for rebuilding packages.
 type RebuildConfig struct {
+	CompilerPool                  *jobserver.Pool
 	RepoDir                       string
 	DistfilesDir                  string
 	SourceURI                     string // resolved metadata, including eclass-derived SRC_URI
@@ -178,7 +180,16 @@ func runPhaseWorker(ctx context.Context, request phaseproto.Request, cfg *Rebuil
 	request.QueryRootVDB = rootVDB
 	request.QueryBrootVDB = brootVDB
 	options.OnUsage = cfg.OnUsage
-	return phaseproto.RunBashWorkerWithOptions(ctx, request, options)
+	if cfg.CompilerPool == nil || request.Phase != "src_compile" {
+		return phaseproto.RunBashWorkerWithOptions(ctx, request, options)
+	}
+	lease, err := cfg.CompilerPool.Acquire(ctx, cfg.WorkDirBase, request.Env["MAKEOPTS"], request.Policy.DropPrivileges)
+	if err != nil {
+		return nil, fmt.Errorf("compiler jobserver: %w", err)
+	}
+	request.CompilerFIFO = lease.Path()
+	events, phaseErr := phaseproto.RunBashWorkerWithOptions(ctx, request, options)
+	return events, errors.Join(phaseErr, lease.Close())
 }
 
 func (c *RebuildConfig) firePhaseStart(phase string) {

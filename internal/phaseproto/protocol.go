@@ -81,6 +81,8 @@ var safeToken = regexp.MustCompile(`^[A-Za-z0-9_.:+-]+$`)
 var safePackageIdentity = regexp.MustCompile(`^[A-Za-z0-9_.:+/-]+$`)
 
 type Request struct {
+	// Internal source worker setting. Never import it from an external request.
+	CompilerFIFO       string                 `json:"-"`
 	Protocol           int                    `json:"protocol"`
 	ID                 string                 `json:"id"`
 	Command            string                 `json:"command"`
@@ -812,6 +814,9 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 		"FILESDIR="+filepath.Join(filepath.Dir(request.Ebuild), "files"),
 		"EPREFIX=", "EROOT="+ebuildRoot, "ESYSROOT="+request.SysrootDir,
 	)
+	if request.CompilerFIFO != "" {
+		command.Env = append(command.Env, "___ARISE_COMPILER_FIFO="+request.CompilerFIFO, "___ARISE_COMPILER_OPTS="+request.Env["MAKEOPTS"])
+	}
 	if request.BuildDir != "" {
 		command.Env = append(command.Env, "PORTAGE_BUILDDIR="+request.BuildDir)
 	}

@@ -128,3 +128,20 @@ func TestBuildBudgetResumeAndApproval(t *testing.T) {
 		t.Fatal("costs missing from approval")
 	}
 }
+
+func TestCompilerJobsBoundToReviewAndResume(t *testing.T) {
+	saved := &resolve.ResumeOptions{CompilerJobs: 4}
+	var cfg resolve.ResolveConfig
+	if err := restoreResumeOptions(&cfg, &resolve.ResumeOptions{}, saved, map[string]bool{"compiler-jobs": true}); err == nil {
+		t.Fatal("ignored pool size change")
+	}
+	if err := restoreResumeOptions(&cfg, &resolve.ResumeOptions{}, saved, nil); err != nil || cfg.CompilerJobs != 4 {
+		t.Fatal(cfg, err)
+	}
+	result := &resolve.ResolveResult{Verified: true}
+	before := canonicalPlanSHA256(nil, cfg, result, "state")
+	cfg.CompilerJobs = 3
+	if before == canonicalPlanSHA256(nil, cfg, result, "state") {
+		t.Fatal("compiler budget not bound to approval")
+	}
+}

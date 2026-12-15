@@ -28,6 +28,7 @@ import (
 	"github.com/airencracken/arise/internal/fetch"
 	"github.com/airencracken/arise/internal/graph"
 	"github.com/airencracken/arise/internal/ingest"
+	"github.com/airencracken/arise/internal/jobserver"
 	"github.com/airencracken/arise/internal/merge"
 	"github.com/airencracken/arise/internal/phaseproto"
 	"github.com/airencracken/arise/internal/planvalidate"
@@ -373,6 +374,7 @@ func resolveFlagsToConfig(update, deepParam bool) resolve.ResolveConfig {
 		AutoUnmaskWrite:             *autoUnmaskW,
 		Jobs:                        *jobsVal,
 		SmartJobs:                   *smartJobs,
+		CompilerJobs:                *compilerJobs,
 		JobsMemoryMiB:               *jobsMemoryMiB,
 		JobsCPUs:                    *jobsCPUs,
 		LoadAverage:                 *loadAverage,
@@ -459,6 +461,15 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 		}
 		resumeSHA256 = digest
 		targets = remaining
+	}
+	var compilerPool *jobserver.Pool
+	if cfg.CompilerJobs != 0 {
+		var err error
+		compilerPool, err = jobserver.New(cfg.CompilerJobs)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(2)
+		}
 	}
 	if err := buildusage.CheckLimits(cfg.SmartJobs, cfg.JobsMemoryMiB, cfg.JobsCPUs); err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -795,6 +806,9 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 			}
 		}
 		printActionTotals(result.Install, downloadSizes, cfg.FetchOnly)
+		if compilerPool != nil && !cfg.FetchOnly {
+			fmt.Printf("Compiler pool  %d shared slots for cooperating src_compile tools\n", cfg.CompilerJobs)
+		}
 		for _, line := range renderDebugDecisionLedger(*debugOutput && !*explainOutput, result.DecisionLedger, 10, warningBlockers(result.WarningDiagnostics)...) {
 			fmt.Println(line)
 		}
@@ -966,6 +980,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 		executionProgress.setConcurrent(cfg.Jobs > 1)
 		rebuildCfg := buildRebuildConfig(repoDir, cfg.Jobs, nil, nil)
 		applyResumeBuildOptions(rebuildCfg, resumeOptions)
+		rebuildCfg.CompilerPool = compilerPool
 		rebuildCfg.Fetcher = &fetch.Fetcher{}
 		fetchProgress := newFetchProgress(!cfg.Quiet, cfg.Verbose, os.Stdout)
 		// Fetch and package events share one terminal owner. Even a serial

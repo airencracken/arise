@@ -69,3 +69,17 @@ func TestUpdateIsNotASubcommand(t *testing.T) {
 		t.Fatalf("removed update subcommand remains advertised:\n%s", output.String())
 	}
 }
+
+func TestHelpExamplesCoverCommands(t *testing.T) {
+	for _, name := range commandOrder {
+		var out bytes.Buffer
+		if !writeCommandHelp(&out, name) || len(commandExamples[name]) == 0 {
+			t.Fatal("missing examples", name)
+		}
+		for _, line := range commandExamples[name] {
+			if !strings.Contains(out.String(), line) || strings.ContainsAny(line, "\n\r") || !strings.Contains(" "+line+" ", " "+name+" ") {
+				t.Fatalf("%s example %q", name, line)
+			}
+		}
+	}
+}

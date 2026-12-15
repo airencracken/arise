@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/airencracken/arise/internal/buildusage"
+	"github.com/airencracken/arise/internal/jobserver"
 )
 
 // ResumeOptions records the execution context along with package progress.
@@ -33,6 +34,7 @@ type ResumeOptions struct {
 	TrustedKeyring   string  `json:"binpkg_trusted_keyring"`
 	Jobs             int     `json:"jobs"`
 	SmartJobs        bool    `json:"smart_jobs,omitempty"`
+	CompilerJobs     int     `json:"compiler_jobs,omitempty"`
 	JobsMemoryMiB    int64   `json:"jobs_memory_mib,omitempty"`
 	JobsCPUs         int64   `json:"jobs_cpus,omitempty"`
 	SpaceReserve     int     `json:"jobs_tmpdir_require_free_gb"`
@@ -51,7 +53,7 @@ func validateResumeOptions(o *ResumeOptions) error {
 	if err := buildusage.CheckLimits(o.SmartJobs, o.JobsMemoryMiB, o.JobsCPUs); err != nil {
 		return err
 	}
-	if o.Version != 1 || o.Jobs < 0 || o.SpaceReserve < 0 || o.LoadAverage < 0 ||
+	if o.CompilerJobs < 0 || o.CompilerJobs > jobserver.MaxJobs || o.Version != 1 || o.Jobs < 0 || o.SpaceReserve < 0 || o.LoadAverage < 0 ||
 		math.IsNaN(o.LoadAverage) || math.IsInf(o.LoadAverage, 0) {
 		return fmt.Errorf("invalid saved resume options")
 	}

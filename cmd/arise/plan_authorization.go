@@ -46,6 +46,7 @@ type planOptions struct {
 	Jobs              int              `json:"jobs"`
 	LoadAverage       float64          `json:"load_average"`
 	SmartJobs         bool             `json:"smart_jobs,omitempty"`
+	CompilerJobs      int              `json:"compiler_jobs,omitempty"`
 	JobsMemoryMiB     int64            `json:"jobs_memory_mib,omitempty"`
 	JobsCPUs          int64            `json:"jobs_cpus,omitempty"`
 	Resources         *buildusage.Plan `json:"resources,omitempty"`
@@ -64,7 +65,7 @@ func optionsForPlan(cfg resolve.ResolveConfig) planOptions {
 		Resume:            cfg.Resume,
 		OnlyDeps:          cfg.OnlyDeps, NoDeps: cfg.NoDeps, Oneshot: cfg.Oneshot, WithBdeps: cfg.WithBdeps,
 		RootDeps: cfg.RootDeps, Backtrack: cfg.Backtrack, Jobs: cfg.Jobs, LoadAverage: cfg.LoadAverage,
-		Resources: cfg.Resources, JobsMemoryMiB: cfg.JobsMemoryMiB, JobsCPUs: cfg.JobsCPUs,
+		Resources: cfg.Resources, CompilerJobs: cfg.CompilerJobs, JobsMemoryMiB: cfg.JobsMemoryMiB, JobsCPUs: cfg.JobsCPUs,
 		SmartJobs: cfg.SmartJobs, ReadyRank: cfg.ReadyRank,
 	}
 }

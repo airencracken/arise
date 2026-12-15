@@ -74,6 +74,7 @@ var (
 	savePlan                   = flag.String("save-plan", "", "save the generated JSON plan to a path or name")
 	planDir                    = flag.String("plan-dir", filepath.Join(commandEnv("PORTAGE_TMPDIR", commandRootPath("/var/tmp")), "arise", "plans"), "directory for named saved plans")
 	emergeLog                  = flag.String("emerge-log", commandRootPath("/var/log/emerge.log"), "Portage-compatible merge timing log")
+	compilerJobs               = flag.Int("compiler-jobs", 0, "share compiler jobs across source builds via GNU jobserver FIFOs (0 disables)")
 	jobsMemoryMiB              = flag.Int64("jobs-memory-mib", 0, "estimated parallel memory budget for --smart-jobs in MiB (0 uses 75% of capacity)")
 	jobsCPUs                   = flag.Int64("jobs-cpus", 0, "estimated parallel CPU budget for --smart-jobs (0 uses GOMAXPROCS)")
 	smartJobs                  = flag.Bool("smart-jobs", false, "use merge history to prioritize ready parallel builds")
@@ -272,6 +273,17 @@ func main() {
 		return
 	}
 
+	if args[0] == "help" {
+		if len(args) == 1 {
+			writeUsage(os.Stdout, flag.CommandLine)
+			return
+		}
+		if len(args) == 2 && writeCommandHelp(os.Stdout, args[1]) {
+			return
+		}
+		fmt.Fprintln(os.Stderr, "Use arise help followed by one command name. Run arise help to list commands.")
+		os.Exit(2)
+	}
 	cmd, cmdArgs := selectCommand(args)
 	if isHelpRequest(cmdArgs) && cmd != "history" {
 		if writeCommandHelp(os.Stdout, cmd) {
@@ -463,9 +475,15 @@ func restoreSignalDefaultsAfterCancellation(ctx context.Context, stop func()) {
 
 func writeUsage(w io.Writer, fs *flag.FlagSet) {
 	fmt.Fprintln(w, "Usage: arise [options] <command> [args...]")
-	fmt.Fprintln(w, "Commands:")
+	fmt.Fprintln(w, "Put global options before the command. Use arise help COMMAND for examples.")
+	fmt.Fprintln(w, "\nCommon tasks")
+	fmt.Fprintln(w, "  Find a package        arise search firefox")
+	fmt.Fprintln(w, "  Preview an update     arise --pretend --update --deep @world")
+	fmt.Fprintln(w, "  Check system health   arise doctor rescue")
+	fmt.Fprintln(w, "  Check an interruption arise recover status")
+	fmt.Fprintln(w, "\nCommands:")
 	for _, command := range commandOrder {
-		fmt.Fprintf(w, "  %-19s %s\n", command, commandHelp[command].Summary)
+		fmt.Fprintf(w, "  %-19s %s\n", command, strings.TrimSpace(strings.SplitAfterN(commandHelp[command].Summary, ". ", 2)[0]))
 	}
 	fmt.Fprintln(w, "Options:")
 	var rendered bytes.Buffer
