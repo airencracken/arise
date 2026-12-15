@@ -462,7 +462,7 @@ func installedVDBForCP(vdbDir, category, packageName string) ([]string, error) {
 	return matches, nil
 }
 
-func runInfo() {
+func runInfo(packages []string) {
 	fmt.Println(versionLine())
 	fmt.Printf("Go version: %s\n", runtime.Version())
 	fmt.Printf("OS: %s\n", runtime.GOOS)
@@ -516,10 +516,11 @@ func runInfo() {
 		fmt.Printf("Profile: %s (unable to read link: %v)\n", profilePath, err)
 	}
 
-	repoPath := "/var/db/repos/gentoo"
-	if info, err := os.Stat(repoPath); err == nil {
-		fmt.Printf("Repository: %s (present, last modified: %s)\n", repoPath, info.ModTime().Format("Mon Jan 2 15:04:05 MST 2006"))
+	repository := *repoPath
+	if info, err := os.Stat(repository); err == nil {
+		fmt.Printf("Repository: %s (present, last modified: %s)\n", repository, info.ModTime().Format("Mon Jan 2 15:04:05 MST 2006"))
 	} else {
-		fmt.Printf("Repository: %s (not present)\n", repoPath)
+		fmt.Printf("Repository: %s (not present)\n", repository)
 	}
+	printInfoPackages(os.Stdout, packages)
 }

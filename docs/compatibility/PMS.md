@@ -34,6 +34,7 @@ rollback and switching back to Portage need separate testing.
 | 3.2–4, versions | Long components, chained suffixes and duplicate versions within a repository | Same | Same |
 | 4.1–3, layout | Linked categories, packages, ebuilds and caches, ignored support files | Same | Same |
 | 4.4, repository profiles | Reject unsupported profile EAPIs, inherit named mirrors | Same | Same |
+| 4.4, system information | Installed versions selected by profiles/info_pkgs, including slots | Same | Same |
 | 4.4.4, package updates | Quarterly files, ordered moves and versioned slot changes | All visible regular files | Same as 8 |
 | 5.2, parent order and USE | Repeated parents, stable masks and forces | Same | Also stable defaults and top-level EAPI fallback |
 | 5.2.5, profile directories | Linked files, ordered fragments and exclusions | Same | Also stable defaults |
@@ -179,6 +180,19 @@ The [source scan](../../internal/walker/layout.go) uses the categories of
 the repository and its masters when declared. If no list exists it discovers
 categories from the tree. Profile parents must still resolve inside a
 configured profile root.
+
+## Check system information
+
+Use `arise info` to see the installed versions requested by
+`profiles/info_pkgs`. For scripts, `arise --json info` returns the full
+names and versions in `results[0].installed_packages`. A repository cannot
+make Arise print arbitrary environment variables through `info_vars`.
+
+Run `make test-live-info` to compare the list with Portage's installed
+database and look up every distinct license from the configured md5 caches.
+The [test](../../cmd/arise/info_live_test.go) includes inactive LICENSE
+branches. It checks file lookup through the declared masters. It does
+not verify license text or cover packages without cache entries.
 
 ## Check dependency choices
 

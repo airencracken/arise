@@ -11,16 +11,28 @@ import (
 
 	"github.com/airencracken/arise/internal/color"
 	"github.com/airencracken/arise/internal/configprotect"
+	"github.com/airencracken/arise/internal/depstring"
+	"github.com/airencracken/arise/internal/eclass"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/preserved"
 )
 
 func runInfoQuery(args []string) int {
 	if len(args) == 0 {
-		if *jsonOutput {
-			return infoSystemJSON()
+		packages, err := infoInstalledPackages()
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "info: %v\n", err)
+			if *jsonOutput {
+				return 1
+			}
 		}
-		runInfo()
+		if *jsonOutput {
+			return infoSystemJSON(packages)
+		}
+		runInfo(packages)
+		if err != nil {
+			return 1
+		}
 		return 0
 	}
 	switch args[0] {
@@ -54,7 +66,7 @@ func runInfoQuery(args []string) int {
 	}
 }
 
-func infoSystemJSON() int {
+func infoSystemJSON(packages []string) int {
 	cfg, code := loadInfoConfig()
 	if code != 0 {
 		return code
@@ -62,7 +74,8 @@ func infoSystemJSON() int {
 	profile, _ := os.Readlink(filepath.Join(*portageConfigRoot, "make.profile"))
 	row := resultFields{
 		"version": version, "go_version": runtime.Version(), "os": runtime.GOOS, "arch": runtime.GOARCH,
-		"profile": profile, "profile_stack": nonNilRows(cfg.ProfileParents), "repository": *repoPath,
+		"installed_packages": nonNilRows(packages),
+		"profile":            profile, "profile_stack": nonNilRows(cfg.ProfileParents), "repository": *repoPath,
 		"settings": resultFields{"CFLAGS": cfg.CFLAGS, "CXXFLAGS": cfg.CXXFLAGS, "MAKEOPTS": cfg.MAKEOPTS, "CHOST": cfg.MakeConf["CHOST"], "ACCEPT_KEYWORDS": nonNilRows(cfg.ACCEPT_KEYWORDS), "FEATURES": nonNilRows(cfg.FEATURES), "USE": nonNilRows(cfg.USE)},
 	}
 	st, err := os.Stat(*repoPath)
@@ -389,12 +402,32 @@ func runInfoEclasses(names []string) int {
 		}
 		for _, directory := range directories {
 			files, err := os.ReadDir(directory)
-			if err != nil {
+			if os.IsNotExist(err) {
 				continue
 			}
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "info --eclasses: %v\n", err)
+				return 1
+			}
 			for _, file := range files {
-				if !file.IsDir() && strings.HasSuffix(file.Name(), ".eclass") {
-					seen[strings.TrimSuffix(file.Name(), ".eclass")] = true
+				stem, ok := strings.CutSuffix(file.Name(), ".eclass")
+				if !ok || !eclass.ValidName(stem) {
+					continue
+				}
+				mode := file.Type()
+				if mode&os.ModeSymlink != 0 {
+					info, err := os.Stat(filepath.Join(directory, file.Name()))
+					if os.IsNotExist(err) {
+						continue
+					}
+					if err != nil {
+						fmt.Fprintf(os.Stderr, "info --eclasses: %v\n", err)
+						return 1
+					}
+					mode = info.Mode()
+				}
+				if mode.IsRegular() {
+					seen[stem] = true
 				}
 			}
 		}
@@ -429,24 +462,33 @@ func runInfoAssetPaths(kind string, args []string) int {
 		fmt.Fprintf(os.Stderr, "info --%s-path: unknown repository %q\n", kind, args[0])
 		return 1
 	}
+	directories, err := portage.RepositoryLookupDirectories(mapRepositoryValues(repositories), entry.Name)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "info --%s-path: %v\n", kind, err)
+		return 1
+	}
+	subdir, ext, valid := "licenses", "", depstring.ValidLicenseName
+	if kind == "eclass" {
+		subdir, ext, valid = "eclass", ".eclass", eclass.ValidName
+	}
 	var rows []resultFields
 	for _, name := range args[1:] {
-		var candidates []string
-		if kind == "eclass" {
-			directories, err := portage.EclassLookupDirectories(mapRepositoryValues(repositories), entry.Name)
-			if err != nil {
-				fmt.Fprintf(os.Stderr, "info --eclass-path: %v\n", err)
-				return 1
-			}
-			for _, directory := range directories {
-				candidates = append(candidates, filepath.Join(directory, name+".eclass"))
-			}
-		} else {
-			candidates = []string{filepath.Join(entry.Location, "licenses", name)}
+		if !valid(name) {
+			fmt.Fprintf(os.Stderr, "info --%s-path: invalid name %q\n", kind, name)
+			return 1
 		}
 		found := false
-		for _, candidate := range candidates {
-			if info, err := os.Stat(candidate); err == nil && !info.IsDir() {
+		for _, directory := range directories {
+			candidate := filepath.Join(directory, subdir, name+ext)
+			info, err := os.Stat(candidate)
+			if os.IsNotExist(err) {
+				continue
+			}
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "info --%s-path: %v\n", kind, err)
+				return 1
+			}
+			if info.Mode().IsRegular() {
 				if *jsonOutput {
 					rows = append(rows, resultFields{"name": name, "path": candidate})
 				} else {

@@ -708,3 +708,26 @@ self_src_compile() {
 		t.Error("expected error for self-referential inherit")
 	}
 }
+
+func TestPMSEclassNames(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "eclass")
+	if err := os.Mkdir(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"default", "../escaped", "1bad", "tool+", "_valid-1.0"} {
+		if err := os.WriteFile(filepath.Join(dir, name+".eclass"), []byte("# fixture\n"), 0644); err != nil {
+			t.Fatal(err)
+		}
+		valid := name == "_valid-1.0"
+		if _, err := LoadEclassByName(name, root); (err == nil) != valid {
+			t.Errorf("load %q: %v", name, err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "outer.eclass"), []byte("inherit "+name+"\n"), 0644); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := ResolveInherit([]string{"outer"}, root); (err == nil) != valid {
+			t.Errorf("inherit %q: %v", name, err)
+		}
+	}
+}

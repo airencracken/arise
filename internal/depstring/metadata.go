@@ -11,6 +11,9 @@ var (
 	keywordName = regexp.MustCompile(`^[~-]?[A-Za-z0-9_][A-Za-z0-9_-]*$`)
 )
 
+// ValidLicenseName checks a single LICENSE token (PMS 3.1.7).
+func ValidLicenseName(name string) bool { return licenseName.MatchString(name) }
+
 // ValidateDeclarations checks ebuild tokens before any default or
 // architecture prefixes are stripped (PMS 3.1 and 7.3).
 func ValidateDeclarations(iuse, keywords string) error {
@@ -99,7 +102,7 @@ func walkMetadata(field, raw, eapi string, domain, use map[string]bool, visit fu
 		case token == "->":
 			return fmt.Errorf("unexpected rename at token %d", i+1)
 		case field == "LICENSE":
-			if !licenseName.MatchString(token) {
+			if !ValidLicenseName(token) {
 				return fmt.Errorf("invalid license name %.96q", token)
 			}
 		case sources:

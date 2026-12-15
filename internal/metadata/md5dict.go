@@ -6,12 +6,13 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
+
 	"strings"
 	"sync"
 	"unicode/utf8"
 
 	"github.com/airencracken/arise/internal/atom"
+	"github.com/airencracken/arise/internal/eclass"
 )
 
 // PMS 14.3 checksums detect stale metadata. They do not authenticate it.
@@ -46,8 +47,6 @@ type EclassDigests struct {
 func NewEclassDigests(dirs ...string) *EclassDigests {
 	return &EclassDigests{dirs: dirs}
 }
-
-var eclassName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.-]*$`)
 
 func (e *EclassDigests) digest(name string) string {
 	fn, ok := e.sums.Load(name)
@@ -90,7 +89,7 @@ func VerifyEclasses(fields map[string]string, digest func(string) string) error 
 		}
 		for i := 0; i < len(parts); i += 2 {
 			name, sum := parts[i], parts[i+1]
-			if name == "default" || !eclassName.MatchString(name) || seen[name] || len(sum) != md5.Size*2 || digest(name) != sum {
+			if !eclass.ValidName(name) || seen[name] || len(sum) != md5.Size*2 || digest(name) != sum {
 				return fmt.Errorf("invalid or stale cached eclass %q", name)
 			}
 			seen[name] = true

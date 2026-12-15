@@ -557,9 +557,11 @@ and differential workflows.
 
 .TP
 \fBinfo\fR
-Display system information: arise version, Go runtime, portage configuration
-(CFLAGS, USE, MAKEOPTS, CHOST, FEATURES), active profile, and repository status.
-Equivalent to \fBemerge \-\-info\fR.
+Show the Arise version, Go runtime, build settings, active profile and
+repository status. List installed versions requested by
+\fBprofiles/info_pkgs\fR across configured repositories.
+Use \fBarise \-\-json info\fR for the full package names and versions in
+\fBinstalled_packages\fR.
 
 .TP
 \fBinspect\fR [\fB\-\-json\fR] [\fB\-\-strict\fR] [\fB\-\-locked\fR]
@@ -691,6 +693,8 @@ arise inspect \-\-json dev-python/sphinx
 .PP
 Portage configuration and repository paths:
 .EX
+arise info
+arise \-\-json info
 arise info \-\-value DISTDIR PKGDIR
 arise info \-\-repositories
 arise info \-\-repo-path gentoo

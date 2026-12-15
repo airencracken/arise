@@ -32,6 +32,7 @@ def worker_cases(eapi):
 
 CHECKS = {
 	"pms": {
+		"internal/eclass": ["TestPMSEclassNames"],
 		"internal/ebuild": ["TestPMSIdentityExpansion", "TestPMSEAPIHeader", "TestLowercaseEapiIsAnOrdinaryVariable"],
 		"internal/metadata": ["TestPMSMD5Dict", "TestPMSCacheNames", "TestPMSSlotNames"],
 		"internal/ingest": ["TestPMSUniqueVersions"],
@@ -45,7 +46,8 @@ CHECKS = {
 		"internal/fetch": ["TestSelectiveFetchDoesNotLeakPermission", "TestFailedOverrideDoesNotTryRestrictedFallback",
 			*[f"TestPMSFetchRestrictions/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSFTP/{eapi}/{mode}" for eapi in EAPIS for mode in ("epsv", "pasv", "abort")]],
-		"cmd/arise": ["TestPMSInheritedMirrors", *[f"TestPMSFetchOnlyPolicy/{eapi}" for eapi in EAPIS],
+		"cmd/arise": ["TestPMSInfoAssets", "TestPMSInfoInvalidList", *[f"TestPMSInfoPackages/{eapi}" for eapi in EAPIS],
+			"TestPMSInheritedMirrors", *[f"TestPMSFetchOnlyPolicy/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSFetchOnlyNofetch/{eapi}" for eapi in EAPIS]],
 		"internal/depstring": ["TestRequiredUseData", "TestInactiveDependencyChoice", "TestPMSVersionedChoices"],
 		"internal/atom": ["TestPMSNameBoundaries", "TestPMSUnboundedVersions", "TestPMSVersionWildcards", "TestPMSVersionSyntaxAndSuffixOrder", "TestPMSUseDependencyRequirements"],

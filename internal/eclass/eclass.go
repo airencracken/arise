@@ -4,8 +4,16 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
+
+var eclassName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.-]*$`)
+
+// ValidName checks the file stem before an eclass lookup (PMS 3.1.6).
+func ValidName(name string) bool {
+	return name != "default" && eclassName.MatchString(name)
+}
 
 type EclassInfo struct {
 	Name      string            // eclass name (e.g., "flag-o-matic")
@@ -40,6 +48,9 @@ func LoadEclass(path string) (*EclassInfo, error) {
 }
 
 func LoadEclassByName(name string, repoDir string) (*EclassInfo, error) {
+	if !ValidName(name) {
+		return nil, fmt.Errorf("eclass: invalid name %.96q", name)
+	}
 	eclassDir := filepath.Join(repoDir, "eclass")
 	path := filepath.Join(eclassDir, name+".eclass")
 	return LoadEclass(path)
@@ -100,6 +111,9 @@ func ResolveInheritWithVariables(inheritList []string, repoDir string, variables
 
 func resolveEclassOrder(names []string, eclassDir string, variables map[string]string, states map[string]uint8, order *[]string) error {
 	for _, name := range names {
+		if !ValidName(name) {
+			return fmt.Errorf("eclass: invalid name %.96q", name)
+		}
 		switch states[name] {
 		case 1:
 			return fmt.Errorf("eclass: circular inherit detected at %s", name)

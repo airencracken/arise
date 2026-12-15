@@ -398,6 +398,10 @@ $ arise inspect llvm-core/clang
 $ arise inspect --target-kernel="$(uname -r)" sys-fs/zfs-kmod
 $ arise inspect --json dev-python/sphinx
 
+# Installed versions requested by profiles/info_pkgs
+$ arise info
+$ arise --json info
+
 # Portage configuration and repository paths
 $ arise info --value DISTDIR PKGDIR
 $ arise info --repositories
