@@ -38,11 +38,15 @@ type Plan struct {
 }
 
 func Build(tree *os.Root, source string, pkgs []vdb.Package) (Plan, error) {
-	p := Plan{Schema: 1, Operation: "rescue-launchers", Root: tree.Name(), Source: source, Actions: []Action{}}
 	entries := inventory(pkgs)
 	if len(entries) == 0 {
-		return p, fmt.Errorf("no Python or Portage launchers recorded in the installed database")
+		return Plan{}, fmt.Errorf("no Python or Portage launchers recorded in the installed database")
 	}
+	return buildPlan(tree, source, "rescue-launchers", entries)
+}
+
+func buildPlan(tree *os.Root, source, operation string, entries map[string]record) (Plan, error) {
+	p := Plan{Schema: 1, Operation: operation, Root: tree.Name(), Source: source, Actions: []Action{}}
 	var donor *os.Root
 	if source != "" {
 		var err error
@@ -147,6 +151,10 @@ func Restore(ctx context.Context, tree *os.Root, source string, pkgs []vdb.Packa
 	if err != nil {
 		return p, err
 	}
+	return restorePlan(ctx, tree, p, inventory(pkgs), approved)
+}
+
+func restorePlan(ctx context.Context, tree *os.Root, p Plan, entries map[string]record, approved string) (_ Plan, err error) {
 	if p.Digest == "" || approved != p.Digest {
 		return p, fmt.Errorf("launcher plan changed or incomplete. Preview again before approving")
 	}
@@ -186,7 +194,7 @@ func Restore(ctx context.Context, tree *os.Root, source string, pkgs []vdb.Packa
 			return p, err
 		}
 	}
-	if issues := Inspect(tree, pkgs); len(issues) > 0 {
+	if issues := inspect(tree, entries); len(issues) > 0 {
 		return p, fmt.Errorf("launcher verification failed: %s", issues[0].Problem)
 	}
 	return p, nil

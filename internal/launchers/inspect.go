@@ -1,4 +1,4 @@
-// Package launchers checks the Python entry points needed to start Portage.
+// Package launchers checks Python entry points and essential build tools.
 // It never runs target programs or interprets python-exec policy.
 package launchers
 
@@ -138,6 +138,9 @@ func linkDestination(r record) (string, bool) {
 		return "", false
 	}
 	path := filepath.Join(filepath.Dir(r.Path), r.LinkTarget)
+	if name := filepath.Base(r.Path); toolAliases[name] != "" && r.LinkTarget == toolAliases[name] {
+		return path, true
+	}
 	switch r.Path {
 	case "/usr/bin/python", "/usr/bin/python3":
 		return path, r.LinkTarget == "python-exec2c"

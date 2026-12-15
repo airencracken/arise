@@ -58,6 +58,8 @@ func runRescue(args []string) int {
 		}
 	case args[0] == "bootstrap":
 		err = rescueBootstrap(commandContext, args[1:])
+	case args[0] == "tools":
+		err = rescuePrograms(commandContext, "tools", args[1:])
 	case args[0] == "launchers":
 		err = rescueLaunchers(commandContext, args[1:])
 	case args[0] == "apply":

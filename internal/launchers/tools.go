@@ -1,0 +1,129 @@
+package launchers
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/airencracken/arise/internal/contents"
+	"github.com/airencracken/arise/internal/vdb"
+)
+
+// Limit recovery to ordinary public executables and their known relative
+// aliases. Never derive a destination from a donor inventory or user path.
+var toolOwners = map[string]string{
+	"bash": "app-shells/bash", "gmake": "dev-build/make",
+	"gtar": "app-arch/tar", "gzip-reference": "app-arch/gzip",
+	"bzip2-reference": "app-arch/bzip2", "xz": "app-arch/xz-utils", "zstd": "app-arch/zstd",
+	"gpatch": "sys-devel/patch", "gsed": "sys-apps/sed", "grep": "sys-apps/grep",
+	"gawk": "sys-apps/gawk", "gfind": "sys-apps/findutils", "gxargs": "sys-apps/findutils",
+	"env": "sys-apps/coreutils", "cat": "sys-apps/coreutils", "cp": "sys-apps/coreutils",
+	"mkdir": "sys-apps/coreutils", "rm": "sys-apps/coreutils", "mv": "sys-apps/coreutils",
+	"install": "sys-apps/coreutils", "chmod": "sys-apps/coreutils", "ln": "sys-apps/coreutils",
+}
+var toolAliases = map[string]string{
+	"sh": "bash", "make": "gmake", "tar": "gtar", "gzip": "gzip-reference",
+	"bzip2": "bzip2-reference", "patch": "gpatch", "sed": "gsed", "awk": "gawk",
+	"find": "gfind", "xargs": "gxargs",
+}
+
+func toolMatches(cp string, e contents.Entry) bool {
+	name := filepath.Base(e.Path)
+	if impl, ok := toolAliases[name]; ok {
+		if e.Type == "sym" {
+			return e.LinkTarget == impl && (cp == toolOwners[impl] || cp == "app-alternatives/"+name)
+		}
+		// Older systems installed the program directly.
+		return name != "sh" && cp == toolOwners[impl] && e.Type == "obj"
+	}
+	return cp == toolOwners[name] && e.Type == "obj"
+}
+
+func toolInventory(mergedUsr bool, pkgs []vdb.Package, names []string) (map[string]record, error) {
+	wanted := map[string]bool{}
+	for _, name := range names {
+		if toolOwners[name] == "" && toolAliases[name] == "" {
+			return nil, fmt.Errorf("unsupported rescue tool %q", name)
+		}
+		wanted[name] = true
+	}
+	all := map[string]record{}
+	seen := map[string]bool{}
+	found := map[string]bool{}
+	for _, pkg := range pkgs {
+		for line := range strings.SplitSeq(pkg.Contents, "\n") {
+			if !strings.Contains(line, "/bin/") {
+				continue
+			}
+			e, ok := contents.ParseLine(line)
+			if !ok {
+				continue
+			}
+			name := filepath.Base(e.Path)
+			if e.Path != "/bin/"+name && e.Path != "/usr/bin/"+name || toolOwners[name] == "" && toolAliases[name] == "" {
+				continue
+			}
+			// Merged-usr installations can record both /bin and /usr/bin.
+			// Approve and stage only the physical path, and detect aliases
+			// of the same file before checking ownership.
+			if mergedUsr && strings.HasPrefix(e.Path, "/bin/") {
+				e.Path = "/usr" + e.Path
+			}
+			if seen[e.Path] {
+				return nil, fmt.Errorf("ambiguous tool ownership at %s", e.Path)
+			}
+			seen[e.Path] = true
+			if !toolMatches(pkg.CP(), e) {
+				continue
+			}
+			all[e.Path] = record{Entry: e, owner: pkg.CPV()}
+			found[name] = true
+		}
+	}
+	for _, name := range names {
+		if !found[name] {
+			return nil, fmt.Errorf("no supported installed record for %s", name)
+		}
+	}
+	selected := map[string]record{}
+	for path, r := range all {
+		if len(wanted) > 0 && !wanted[filepath.Base(path)] {
+			continue
+		}
+		selected[path] = r
+		if r.Type == "sym" {
+			dest := filepath.Join(filepath.Dir(path), r.LinkTarget)
+			target, ok := all[dest]
+			if !ok || target.Type != "obj" {
+				return nil, fmt.Errorf("missing installed tool record for %s", dest)
+			}
+			selected[dest] = target
+		}
+	}
+	if len(selected) == 0 {
+		return nil, fmt.Errorf("no supported build tools in the installed database")
+	}
+	for _, r := range selected {
+		if r.Type == "obj" && !contents.ValidDigest(r.MD5) {
+			return nil, fmt.Errorf("invalid installed checksum for %s", r.Path)
+		}
+	}
+	return selected, nil
+}
+
+// Tools checks a mounted installation against its own CONTENTS. With a
+// reviewed digest the caller must hold the VDB lock for the entire call.
+func Tools(ctx context.Context, tree *os.Root, source string, pkgs []vdb.Package, names []string, approved string) (Plan, error) {
+	bin, linkErr := tree.Readlink("bin")
+	entries, err := toolInventory(linkErr == nil && bin == "usr/bin", pkgs, names)
+	if err != nil {
+		return Plan{}, err
+	}
+	p, err := buildPlan(tree, source, "rescue-tools", entries)
+	if err != nil || approved == "" {
+		return p, err
+	}
+	return restorePlan(ctx, tree, p, entries, approved)
+}
