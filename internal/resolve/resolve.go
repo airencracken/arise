@@ -377,6 +377,7 @@ type VersionInfo struct {
 
 // DepEdge represents a dependency relationship between packages.
 type DepEdge struct {
+	owner       *VersionInfo // selected parent for PMS 8.3.2 weak self-blocks
 	From        *PkgNode
 	To          *PkgNode
 	Type        DepType
@@ -446,6 +447,7 @@ type DepAtom struct {
 	Block       bool
 	StrongBlock bool
 	AnyOf       []*DepAtom
+	choices     [][]*DepAtom
 }
 
 // WorldSet represents the set of explicitly requested packages.
@@ -637,7 +639,7 @@ func (g *DepGraph) AddAnyOfDep(fromCP string, depType DepType, options []*DepAto
 	}
 	from.Deps = append(from.Deps, edge)
 	for _, opt := range options {
-		if opt.Atom != nil {
+		if !opt.Block && opt.Atom != nil {
 			to := g.AddPackage(opt.Atom.CP())
 			to.RevDeps = append(to.RevDeps, edge)
 		}
@@ -1593,15 +1595,10 @@ type dependencyField struct {
 	source, post bool
 }
 
-type parsedDependency struct {
-	depstring.AtomMeta
-	parsed *atom.Atom
-}
-
 type resolver struct {
 	pinnedWorld           map[string]*VersionInfo
 	useIndex              *portage.UseIndex
-	parsedDependencies    map[dependencyField][]parsedDependency
+	parsedDependencies    map[dependencyField][]*DepAtom
 	ctx                   context.Context
 	started               time.Time
 	phase                 string
@@ -3222,7 +3219,7 @@ func (r *resolver) processDeps(node *PkgNode, vi *VersionInfo, parent string, de
 	for i, edge := range edges {
 		// handle any-of groups
 		if len(edge.AnyOf) > 0 {
-			if err := r.processAnyOf(node, edge, i, depth); err != nil {
+			if err := r.processAnyOf(node, edge, fmt.Sprintf("%s->%d", node.Atom.CP(), i), depth); err != nil {
 				return err
 			}
 			continue
@@ -3325,7 +3322,7 @@ func (r *resolver) dependenciesForVersion(node *PkgNode, vi *VersionInfo) ([]*De
 
 // Cache syntax only within a solve attempt. Selection, flags, domains and
 // dependency-class filtering can change after a transaction rollback.
-func (r *resolver) parseDependencyField(raw, eapi string, node *PkgNode, typ DepType, source bool) ([]parsedDependency, error) {
+func (r *resolver) parseDependencyField(raw, eapi string, node *PkgNode, typ DepType, source bool) ([]*DepAtom, error) {
 	key := dependencyField{raw, eapi, source, source && typ == DepTypePost}
 	if parsed, ok := r.parsedDependencies[key]; ok {
 		return parsed, nil
@@ -3342,27 +3339,12 @@ func (r *resolver) parseDependencyField(raw, eapi string, node *PkgNode, typ Dep
 	if err != nil {
 		return nil, fmt.Errorf("%s dependency class %d: %w", node.Atom.CP(), typ, err)
 	}
-	var parsed []parsedDependency
-	depstring.VisitMeta(root, func(meta depstring.AtomMeta) {
-		if err != nil {
-			return
-		}
-		var a *atom.Atom
-		a, err = atom.Parse(meta.Atom)
-		if err != nil {
-			return
-		}
-		if validationErr := validateUseDependencyEAPI(a, eapi); validationErr != nil {
-			err = fmt.Errorf("%s dependency %s: %w", node.Atom.CP(), meta.Atom, validationErr)
-			return
-		}
-		parsed = append(parsed, parsedDependency{meta, a})
-	})
+	parsed, err := compileDependencies(root, node.Atom.CP(), eapi)
 	if err != nil {
 		return nil, err
 	}
 	if r.parsedDependencies == nil {
-		r.parsedDependencies = make(map[dependencyField][]parsedDependency)
+		r.parsedDependencies = make(map[dependencyField][]*DepAtom)
 	}
 	r.parsedDependencies[key] = parsed
 	return parsed, nil
@@ -3510,41 +3492,19 @@ func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo
 		if err != nil {
 			return nil, err
 		}
-		groups := make(map[int]*DepEdge)
-		groupOptions := make(map[int]map[int][]*DepAtom)
-		for _, meta := range parsed {
-			a := meta.parsed
-			if meta.AnyOfID != 0 {
-				group := groups[meta.AnyOfID]
-				if group == nil {
-					group = &DepEdge{From: node, Type: d.typ, Domain: dependencyDomainForEAPI(d.typ, chosenEAPI), EAPI: chosenEAPI, UseCond: meta.AnyOfCondition, UseFlags: flags}
-					groups[meta.AnyOfID] = group
-					edges = append(edges, group)
-				}
-				optionCondition := strings.TrimPrefix(strings.TrimPrefix(meta.Condition, meta.AnyOfCondition), ",")
-				group.AnyOf = append(group.AnyOf, &DepAtom{Atom: a, UseCond: optionCondition, Block: meta.Block || meta.WeakBlock, StrongBlock: meta.WeakBlock})
-				if groupOptions[meta.AnyOfID] == nil {
-					groupOptions[meta.AnyOfID] = make(map[int][]*DepAtom)
-				}
-				option := &DepAtom{Atom: a, UseCond: optionCondition, Block: meta.Block || meta.WeakBlock, StrongBlock: meta.WeakBlock}
-				groupOptions[meta.AnyOfID][meta.AnyOfOption] = append(groupOptions[meta.AnyOfID][meta.AnyOfOption], option)
-				continue
+		for _, dep := range parsed {
+			edge := &DepEdge{
+				From: node, owner: vi, Type: d.typ, Domain: dependencyDomainForEAPI(d.typ, chosenEAPI),
+				EAPI: chosenEAPI, DepAtom: dep.Atom, UseCond: dep.UseCond,
+				Block: dep.Block, StrongBlock: dep.StrongBlock, UseFlags: flags,
 			}
-			edges = append(edges, &DepEdge{
-				From: node, To: r.graph.Packages[a.CP()], Type: d.typ, Domain: dependencyDomainForEAPI(d.typ, chosenEAPI),
-				EAPI: chosenEAPI, DepAtom: a, UseCond: meta.Condition,
-				Block: meta.Block || meta.WeakBlock, StrongBlock: meta.WeakBlock, UseFlags: flags,
-			})
-		}
-		for groupID, group := range groups {
-			indices := make([]int, 0, len(groupOptions[groupID]))
-			for option := range groupOptions[groupID] {
-				indices = append(indices, option)
+			if len(dep.choices) != 0 {
+				edge.AnyOfGroups = dep.choices
+				edge.AnyOf = appendChoiceLeaves(nil, dep.choices, "")
+			} else {
+				edge.To = r.graph.Packages[dep.Atom.CP()]
 			}
-			sort.Ints(indices)
-			for _, option := range indices {
-				group.AnyOfGroups = append(group.AnyOfGroups, groupOptions[groupID][option])
-			}
+			edges = append(edges, edge)
 		}
 	}
 	return edges, nil
@@ -3610,41 +3570,26 @@ func (r *resolver) processEdge(edge *DepEdge, depth int) error {
 	if err := r.checkContext(); err != nil {
 		return err
 	}
-	// handle USE conditionals
-	if edge.UseCond != "" {
-		flags := edge.UseFlags
-		if flags == nil {
-			flags = r.effectiveNodeUseFlags(edge.From)
-		}
-		if !conditionsEnabled(flags, edge.UseCond) {
-			return nil
-		}
-	}
-
-	// handle BDEPEND auto-detection
-	if edge.Type == DepTypeBuild {
-		buildingParent := r.packageScheduled(edge.From)
-		bdepsMode := r.effectiveBdepsMode()
-		if !buildingParent && bdepsMode == "n" {
-			return nil
-		}
-	}
-
-	// handle blockers
-	if edge.Block {
-		return r.processBlock(edge)
-	}
-
-	// normal dependency
-	depAtom := edge.DepAtom
-	if depAtom == nil {
-		return nil
-	}
 	parentFlags := edge.UseFlags
 	if parentFlags == nil {
 		parentFlags = r.effectiveNodeUseFlags(edge.From)
 	}
-	depAtom = resolveUseDependencies(depAtom, parentFlags)
+	if edge.UseCond != "" && !conditionsEnabled(parentFlags, edge.UseCond) {
+		return nil
+	}
+	if edge.Type == DepTypeBuild && !r.packageScheduled(edge.From) && r.effectiveBdepsMode() == "n" {
+		return nil
+	}
+
+	depAtom := resolveUseDependencies(edge.DepAtom, parentFlags)
+	if edge.Block {
+		resolved := *edge
+		resolved.DepAtom = depAtom
+		return r.processBlock(&resolved)
+	}
+	if depAtom == nil {
+		return nil
+	}
 	r.recordDependencyOrigin(depAtom.CP(), edge.From.Atom.CP(), edge.UseCond)
 
 	toNode := edge.To
@@ -3991,7 +3936,7 @@ func (r *resolver) mergeTypeForVersion(node *PkgNode, vi *VersionInfo) string {
 	return action.MergeType
 }
 
-func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, edgeIdx int, depth int) error {
+func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, decisionKey string, depth int) error {
 	if edge.UseCond != "" {
 		flags := edge.UseFlags
 		if flags == nil {
@@ -4001,14 +3946,7 @@ func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, edgeIdx int, depth
 			return nil
 		}
 	}
-	options := edge.AnyOfGroups
-	if len(options) == 0 {
-		for _, option := range edge.AnyOf {
-			options = append(options, []*DepAtom{option})
-		}
-	}
-	decisionKey := fmt.Sprintf("%s->%d", node.Atom.CP(), edgeIdx)
-
+	options := edgeAnyOfGroups(edge)
 	type member struct {
 		depAtom        *DepAtom
 		installedVI    *VersionInfo
@@ -4036,14 +3974,27 @@ func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, edgeIdx int, depth
 		candidate := candidate{idx: i, installed: true}
 		feasible := true
 		for _, opt := range option {
-			if opt == nil || opt.Atom == nil || opt.Block {
+			if opt == nil || opt.Atom == nil && len(opt.choices) == 0 {
 				continue
 			}
-			if opt.UseCond != "" && opt.UseCond != edge.UseCond && !conditionsEnabled(optionFlags, opt.UseCond) {
+			if opt.UseCond != "" && !conditionsEnabled(optionFlags, opt.UseCond) {
+				continue
+			}
+			if len(opt.choices) > 0 {
+				candidate.members = append(candidate.members, member{depAtom: opt})
+				candidate.installed = false
 				continue
 			}
 			resolvedOpt := *opt
 			resolvedOpt.Atom = resolveUseDependencies(opt.Atom, optionFlags)
+			if opt.Block {
+				candidate.members = append(candidate.members, member{depAtom: &resolvedOpt})
+				if !r.blockerMatched(&resolvedOpt, edge) {
+					feasible = false
+					break
+				}
+				continue
+			}
 			toNode := r.graph.Packages[resolvedOpt.Atom.CP()]
 			if toNode == nil {
 				feasible = false
@@ -4085,7 +4036,7 @@ func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, edgeIdx int, depth
 			candidate.scheduled = candidate.scheduled || r.packageScheduled(toNode)
 			candidate.members = append(candidate.members, member{depAtom: &resolvedOpt, installedVI: inst, best: best, needsUseChange: needsUseChange})
 		}
-		if len(candidate.members) == 0 {
+		if feasible && len(candidate.members) == 0 {
 			continue
 		}
 		activeOptions++
@@ -4098,17 +4049,7 @@ func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, edgeIdx int, depth
 		if activeOptions == 0 && !anyOfRequiresActiveOption(edge.EAPI) {
 			return nil
 		}
-		var opts []string
-		for _, option := range options {
-			var members []string
-			for _, o := range option {
-				if o.Atom != nil {
-					members = append(members, o.Atom.String())
-				}
-			}
-			opts = append(opts, "("+strings.Join(members, " ")+")")
-		}
-		msg := fmt.Sprintf("none of the alternative dependencies required by %s could be satisfied: %s", node.Atom.CP(), strings.Join(opts, ", "))
+		msg := fmt.Sprintf("none of the alternative dependencies required by %s could be satisfied: %s", node.Atom.CP(), choiceLabels(options))
 		r.conflicts = append(r.conflicts, msg)
 		if r.config.KeepGoing {
 			return nil
@@ -4151,7 +4092,7 @@ func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, edgeIdx int, depth
 		order = append(order, candidate.idx)
 		var atoms []string
 		for _, member := range candidate.members {
-			atoms = append(atoms, member.depAtom.Atom.String())
+			atoms = append(atoms, member.depAtom.choiceLabel())
 		}
 		labels[candidate.idx] = strings.Join(atoms, " + ")
 	}
@@ -4174,6 +4115,12 @@ func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, edgeIdx int, depth
 		tx := r.beginTransaction()
 		subjects := make([]string, 0, len(chosen.members))
 		for _, member := range chosen.members {
+			if len(member.depAtom.choices) > 0 {
+				for _, leaf := range appendChoiceLeaves(nil, member.depAtom.choices, "") {
+					subjects = append(subjects, leaf.Atom.CP())
+				}
+				continue
+			}
 			cp := member.depAtom.Atom.CP()
 			subjects = append(subjects, cp)
 			r.recordDependencyOrigin(cp, node.Atom.CP(), member.depAtom.UseCond)
@@ -4187,7 +4134,20 @@ func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, edgeIdx int, depth
 		})
 
 		var err error
-		for _, chosenMember := range chosen.members {
+		for index, chosenMember := range chosen.members {
+			if chosenMember.depAtom.Block {
+				continue
+			}
+			if len(chosenMember.depAtom.choices) > 0 {
+				nested := *edge
+				nested.UseCond = ""
+				nested.AnyOfGroups = chosenMember.depAtom.choices
+				key := fmt.Sprintf("%s/%d/%d", decisionKey, chosen.idx, index)
+				if err = r.processAnyOf(node, &nested, key, depth); err != nil {
+					break
+				}
+				continue
+			}
 			toNode := r.graph.Packages[chosenMember.depAtom.Atom.CP()]
 			if chosenMember.installedVI != nil {
 				if r.config.Deep {
@@ -4325,6 +4285,31 @@ func (r *resolver) pinnedBlockerReplacement(node *PkgNode, installed *VersionInf
 	return nil
 }
 
+func (r *resolver) blockedVersions(edge *DepEdge, toNode, installedNode *PkgNode) []*VersionInfo {
+	except := r.weakBlockException(edge.DepAtom, edge.StrongBlock, edge)
+	var blocked []*VersionInfo
+	for _, installed := range installedNode.Versions {
+		if installed == nil || !installed.Installed || sameBlockedVersion(installed, except) {
+			continue
+		}
+		if replacement, replaces := r.scheduledReplacement(toNode, installed, edge.Domain); replaces && replacement != nil {
+			if sameBlockedVersion(replacement, except) || edge.DepAtom == nil || !versionAtomMatches(toNode.Atom, edge.DepAtom, replacement, r.candidateUseFlags(toNode, replacement)) {
+				continue
+			}
+		}
+		if edge.DepAtom == nil || versionAtomMatches(installedNode.Atom, edge.DepAtom, installed, installedFlags(installed)) {
+			blocked = append(blocked, installed)
+		}
+	}
+	sort.Slice(blocked, func(i, j int) bool {
+		if blocked[i].Slot != blocked[j].Slot {
+			return blocked[i].Slot < blocked[j].Slot
+		}
+		return blocked[i].Version.Compare(blocked[j].Version) < 0
+	})
+	return blocked
+}
+
 func (r *resolver) processBlock(edge *DepEdge) error {
 	toNode := edge.To
 	if toNode == nil && edge.DepAtom != nil {
@@ -4342,26 +4327,7 @@ func (r *resolver) processBlock(edge *DepEdge) error {
 		}
 	}
 
-	var blocked []*VersionInfo
-	for _, installed := range installedNode.Versions {
-		if installed == nil || !installed.Installed {
-			continue
-		}
-		if replacement, replaces := r.scheduledReplacement(toNode, installed, edge.Domain); replaces && replacement != nil {
-			if edge.DepAtom == nil || !versionAtomMatches(toNode.Atom, edge.DepAtom, replacement, r.candidateUseFlags(toNode, replacement)) {
-				continue
-			}
-		}
-		if edge.DepAtom == nil || versionAtomMatches(installedNode.Atom, edge.DepAtom, installed, installedFlags(installed)) {
-			blocked = append(blocked, installed)
-		}
-	}
-	sort.Slice(blocked, func(i, j int) bool {
-		if blocked[i].Slot != blocked[j].Slot {
-			return blocked[i].Slot < blocked[j].Slot
-		}
-		return blocked[i].Version.Compare(blocked[j].Version) < 0
-	})
+	blocked := r.blockedVersions(edge, toNode, installedNode)
 	if len(blocked) == 0 {
 		return nil
 	}
@@ -4680,11 +4646,9 @@ func (r *resolver) installedVersionHasStaleBinding(dependent *PkgNode, installed
 			continue
 		}
 		atoms := []*atom.Atom{edge.DepAtom}
-		for _, group := range edgeAnyOfGroups(edge) {
-			for _, member := range group {
-				if !member.Block && (member.UseCond == "" || conditionsEnabled(flags, member.UseCond)) {
-					atoms = append(atoms, member.Atom)
-				}
+		for _, member := range edge.AnyOf {
+			if !member.Block && (member.UseCond == "" || conditionsEnabled(flags, member.UseCond)) {
+				atoms = append(atoms, member.Atom)
 			}
 		}
 		for _, dep := range atoms {
@@ -4748,11 +4712,9 @@ func (r *resolver) installedSlotOperatorDependents(providerCP, providerSlot stri
 					continue
 				}
 				atoms := []*atom.Atom{edge.DepAtom}
-				for _, group := range edgeAnyOfGroups(edge) {
-					for _, member := range group {
-						if member.UseCond == "" || conditionsEnabled(flags, member.UseCond) {
-							atoms = append(atoms, member.Atom)
-						}
+				for _, member := range edge.AnyOf {
+					if !member.Block && (member.UseCond == "" || conditionsEnabled(flags, member.UseCond)) {
+						atoms = append(atoms, member.Atom)
 					}
 				}
 				for _, dep := range atoms {
@@ -5082,27 +5044,7 @@ func (r *resolver) verifyPlannedStatePass() (bool, []string) {
 					continue
 				}
 				if len(edge.AnyOf) > 0 {
-					active, satisfied := 0, false
-					for _, option := range edgeAnyOfGroups(edge) {
-						optionActive, optionSatisfied := false, true
-						for _, member := range option {
-							if member.UseCond != "" && !conditionsEnabled(flags, member.UseCond) {
-								continue
-							}
-							optionActive = true
-							if !r.finalAtomSatisfiedInDomain(resolveUseDependencies(member.Atom, flags), removed, edge.Domain) {
-								optionSatisfied = false
-							}
-						}
-						if optionActive {
-							active++
-						}
-						if optionActive && optionSatisfied {
-							satisfied = true
-							break
-						}
-					}
-					if (active > 0 || anyOfRequiresActiveOption(edge.EAPI)) && !satisfied && (parentChanging || r.anyOptionChanged(edge.AnyOf, changed)) {
+					if !r.finalChoiceSatisfied(edgeAnyOfGroups(edge), flags, removed, edge) && (parentChanging || r.anyOptionChanged(edge.AnyOf, affectedNames)) {
 						for _, member := range edge.AnyOf {
 							if member != nil && member.Atom != nil {
 								r.verificationSubjects = append(r.verificationSubjects, member.Atom.CP())
@@ -5120,7 +5062,7 @@ func (r *resolver) verifyPlannedStatePass() (bool, []string) {
 					continue
 				}
 				if edge.Block {
-					if r.finalAtomSatisfiedInDomain(dep, removed, edge.Domain) {
+					if !r.finalBlockSatisfied(dep, edge.StrongBlock, edge, removed) {
 						r.verificationSubjects = append(r.verificationSubjects, dep.CP())
 						addIssue(node, vi, parentChanging, fmt.Sprintf("post-solve verification: %s remains blocked by %s", dep.CP(), cp))
 					}
@@ -5360,6 +5302,10 @@ func (r *resolver) finalAtomSatisfied(dep *atom.Atom, removed map[string]bool) b
 }
 
 func (r *resolver) finalAtomSatisfiedInDomain(dep *atom.Atom, removed map[string]bool, domain DependencyDomain) bool {
+	return r.finalAtomExcept(dep, removed, domain, nil)
+}
+
+func (r *resolver) finalAtomExcept(dep *atom.Atom, removed map[string]bool, domain DependencyDomain, except *VersionInfo) bool {
 	if dep == nil {
 		return false
 	}
@@ -5370,7 +5316,7 @@ func (r *resolver) finalAtomSatisfiedInDomain(dep *atom.Atom, removed map[string
 	// the final state and only its incompatible installed predecessor is tested.
 	if node := r.graph.Packages[dep.CP()]; node != nil {
 		for _, vi := range node.Versions {
-			if vi != nil && r.packageVersionScheduledInDomain(node, vi, domain) &&
+			if vi != nil && !sameBlockedVersion(vi, except) && r.packageVersionScheduledInDomain(node, vi, domain) &&
 				versionAtomMatches(node.Atom, dep, vi, r.candidateUseFlags(node, vi)) {
 				return true
 			}
@@ -5400,7 +5346,7 @@ func (r *resolver) finalAtomSatisfiedInDomain(dep *atom.Atom, removed map[string
 			if installedGraph == r.graph && r.packageVersionScheduled(node, vi) {
 				flags = r.candidateUseFlags(node, vi)
 			}
-			if versionAtomMatches(node.Atom, dep, vi, flags) {
+			if !sameBlockedVersion(vi, except) && versionAtomMatches(node.Atom, dep, vi, flags) {
 				return true
 			}
 		}
@@ -5426,7 +5372,7 @@ func (r *resolver) finalAtomSatisfiedInDomain(dep *atom.Atom, removed map[string
 			return false
 		}
 		for _, vi := range transactionNode.Versions {
-			if !r.packageVersionScheduledInDomain(transactionNode, vi, domain) {
+			if sameBlockedVersion(vi, except) || !r.packageVersionScheduledInDomain(transactionNode, vi, domain) {
 				continue
 			}
 			if versionAtomMatches(transactionNode.Atom, dep, vi, r.candidateUseFlags(transactionNode, vi)) {
@@ -5618,7 +5564,7 @@ func SortByDeps(actions []PkgAction, g *DepGraph) []PkgAction {
 			// handle any-of
 			if len(edge.AnyOf) > 0 {
 				for _, opt := range edge.AnyOf {
-					if opt.Atom != nil {
+					if !opt.Block && opt.Atom != nil {
 						if depIdx, ok := planMap[opt.Atom.CP()]; ok {
 							depMap[depIdx] = append(depMap[depIdx], i)
 							inDegree[i]++
@@ -5828,7 +5774,7 @@ func (r *resolver) plannedOrderGraphFiltered(actions []PkgAction, builds *buildO
 			var dependencies []*atom.Atom
 			if len(edge.AnyOf) > 0 {
 				for _, option := range edge.AnyOf {
-					if option != nil && option.Atom != nil && (option.UseCond == "" || conditionsEnabled(parentFlags, option.UseCond)) {
+					if option != nil && !option.Block && option.Atom != nil && (option.UseCond == "" || conditionsEnabled(parentFlags, option.UseCond)) {
 						dependencies = append(dependencies, option.Atom)
 					}
 				}
@@ -5989,7 +5935,7 @@ func (r *resolver) validatePlanOrder(actions []PkgAction) {
 			var dependencies []*atom.Atom
 			if len(edge.AnyOf) > 0 {
 				for _, option := range edge.AnyOf {
-					if option != nil && option.Atom != nil && (option.UseCond == "" || conditionsEnabled(parentFlags, option.UseCond)) {
+					if option != nil && !option.Block && option.Atom != nil && (option.UseCond == "" || conditionsEnabled(parentFlags, option.UseCond)) {
 						dependencies = append(dependencies, option.Atom)
 					}
 				}
@@ -7200,6 +7146,9 @@ func missingLicenseChoices(expression string, accepted []string, useFlags map[st
 			var best []string
 			found := false
 			for _, child := range n.Children {
+				if depstring.InactiveChoice(child, useFlags) {
+					continue
+				}
 				choice, ok := missing(child)
 				if !ok {
 					continue
@@ -7211,12 +7160,7 @@ func missingLicenseChoices(expression string, accepted []string, useFlags map[st
 			}
 			return best, found
 		case *depstring.UseConditional:
-			flag := strings.TrimPrefix(n.Flag, "!")
-			enabled := useFlags[flag]
-			if strings.HasPrefix(n.Flag, "!") {
-				enabled = !enabled
-			}
-			if !enabled {
+			if depstring.InactiveChoice(n, useFlags) {
 				return nil, true
 			}
 			var result []string
@@ -7394,7 +7338,7 @@ func Depclean(g *DepGraph, worldSet *WorldSet) ([]PkgAction, error) {
 
 			if len(edge.AnyOf) > 0 {
 				for _, opt := range edge.AnyOf {
-					if opt.Atom != nil {
+					if !opt.Block && opt.Atom != nil {
 						depCP := opt.Atom.CP()
 						if !keepers[depCP] {
 							keepers[depCP] = true
@@ -7586,18 +7530,16 @@ func LicenseExpressionAccepted(expression string, acceptLicenses []string, useFl
 			return true
 		case *depstring.AnyOfGroup:
 			for _, child := range n.Children {
+				if depstring.InactiveChoice(child, useFlags) {
+					continue
+				}
 				if accepted(child) {
 					return true
 				}
 			}
 			return false
 		case *depstring.UseConditional:
-			flag := strings.TrimPrefix(n.Flag, "!")
-			enabled := useFlags[flag]
-			if strings.HasPrefix(n.Flag, "!") {
-				enabled = !enabled
-			}
-			if !enabled {
+			if depstring.InactiveChoice(n, useFlags) {
 				return true
 			}
 			for _, child := range n.Children {
@@ -8030,7 +7972,7 @@ func findRoots(actions []PkgAction, graph *DepGraph) []*PkgNode {
 				isDep[edge.To.Atom.CP()] = true
 			}
 			for _, opt := range edge.AnyOf {
-				if opt.Atom != nil && inPlan[opt.Atom.CP()] {
+				if !opt.Block && opt.Atom != nil && inPlan[opt.Atom.CP()] {
 					isDep[opt.Atom.CP()] = true
 				}
 			}
@@ -8087,7 +8029,7 @@ func formatTreeRecurse(buf *strings.Builder, node *PkgNode, graph *DepGraph, pla
 		}
 		if len(edge.AnyOf) > 0 {
 			for _, opt := range edge.AnyOf {
-				if opt.Atom != nil {
+				if !opt.Block && opt.Atom != nil {
 					depNode := graph.Packages[opt.Atom.CP()]
 					if depNode != nil {
 						formatTreeRecurse(buf, depNode, graph, plan, depth+1, seen)

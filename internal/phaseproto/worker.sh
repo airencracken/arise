@@ -1254,7 +1254,14 @@ ___arise_finalize_install_image() {
 		fi
 		case $compressor in
 		  gzip) gzip -9nf "${compress_flags[@]}" -- "$path" || return ;;
-		  bzip2) bzip2 -9f "${compress_flags[@]}" -- "$path" || return ;;
+		  bzip2)
+			# bzip2 rounds mtimes to whole seconds, potentially reversing
+			# the order of files installed in the same second (PMS 13.3.2).
+			bzip2 -9fk "${compress_flags[@]}" -- "$path" || return
+			[[ -f $path$suffix && ! -L $path$suffix ]] || return 1
+			touch -mr "$path" -- "$path$suffix" || return
+			rm -- "$path" || return
+			;;
 		  xz) xz -9f "${compress_flags[@]}" -- "$path" || return ;;
 		  zstd) zstd -q -19 -f --rm "${compress_flags[@]}" -- "$path" || return ;;
 		esac

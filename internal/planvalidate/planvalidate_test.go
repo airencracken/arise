@@ -917,3 +917,44 @@ func TestApplyPlanIndexesFollowAcceptedActions(t *testing.T) {
 		t.Fatalf("unexpected state: %+v", got)
 	}
 }
+
+func TestPMSWeakSelfBlock(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			for _, tc := range []struct {
+				expr         string
+				other, valid bool
+			}{
+				{"!cat/pkg", false, true},
+				{"!!cat/pkg", false, false},
+				{"|| ( !cat/pkg cat/missing )", false, true},
+				{"!cat/pkg", true, false},
+				{"!=cat/pkg-1", true, true},
+			} {
+				owner := pkg("cat/pkg-1", map[string]string{"RDEPEND": tc.expr})
+				owner.EAPI = eapi
+				list := []Package{owner}
+				if tc.other {
+					other := pkg("cat/pkg-2", nil)
+					other.Slot = "2"
+					list = append(list, other)
+				}
+				result := ValidateFinalState(Fixture{Schema: SchemaVersion, Request: Request{Operation: "install", Targets: []string{"cat/pkg"}}, Installed: list}, Plan{Schema: SchemaVersion})
+				if result.Valid != tc.valid {
+					t.Errorf("%+v: %v", tc, result.Violations)
+				}
+			}
+		})
+	}
+}
+
+func TestWeakSelfBlockInIndependentRoot(t *testing.T) {
+	owner := pkg("cat/pkg-1", nil)
+	for _, class := range []string{"DEPEND", "BDEPEND", "IDEPEND"} {
+		state, ok := dependencyDomainState(Fixture{Domains: map[string][]Package{DomainBroot: {owner}, DomainSysroot: {owner}}}, class, "8", newPackageState([]Package{owner}))
+		var violations []Violation
+		if !ok || validateBlock("!cat/pkg", owner, state, &violations) || len(violations) != 1 {
+			t.Errorf("%s: ignored matching package in separate root", class)
+		}
+	}
+}

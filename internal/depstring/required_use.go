@@ -80,9 +80,9 @@ func MetadataProblem(key, raw, eapi string) string {
 	return DependencyProblem(raw, eapi)
 }
 
-// PMS 8.2.3–5 excludes disabled immediate conditionals from the count.
+// InactiveChoice reports whether PMS 8.2.3–5 excludes this immediate child.
 // An enabled conditional counts as one choice even if it has multiple leaves.
-func inactiveChoice(node DepNode, use map[string]bool) bool {
+func InactiveChoice(node DepNode, use map[string]bool) bool {
 	c, ok := node.(*UseConditional)
 	if !ok {
 		return false
@@ -132,7 +132,7 @@ func requiredUseFailure(node DepNode, use map[string]bool) (DepNode, int) {
 	case *AllOfGroup:
 		all = n.Children
 	case *UseConditional:
-		if !inactiveChoice(n, use) {
+		if !InactiveChoice(n, use) {
 			all = n.Children
 		}
 	case *AnyOfGroup:
@@ -161,7 +161,7 @@ func requiredUseFailure(node DepNode, use map[string]bool) (DepNode, int) {
 func matchingChoices(children []DepNode, use map[string]bool, firstOnly bool) int {
 	count := 0
 	for _, child := range children {
-		if !inactiveChoice(child, use) && RequiredUseSatisfied(child, use) {
+		if !InactiveChoice(child, use) && RequiredUseSatisfied(child, use) {
 			count++
 			if firstOnly {
 				break

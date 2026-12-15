@@ -389,13 +389,17 @@ func dependencyDomainState(fixture Fixture, class, rawEAPI string, finalRoot pac
 			domain = DomainBroot
 		}
 		packages, ok := fixture.Domains[domain]
-		return newPackageState(packages), ok
+		state := newPackageState(packages)
+		state.separateRoot = true
+		return state, ok
 	case "BDEPEND", "IDEPEND":
 		if fixture.DomainsAliasToRoot {
 			return finalRoot, true
 		}
 		packages, ok := fixture.Domains[DomainBroot]
-		return newPackageState(packages), ok
+		state := newPackageState(packages)
+		state.separateRoot = true
+		return state, ok
 	default:
 		return packageState{}, false
 	}
@@ -591,7 +595,8 @@ func validateBlock(raw string, owner Package, packages packageState, violations 
 		*violations = append(*violations, violation("unsupported-atom-semantics", owner.CPV, raw, owner.CPV, unsupported))
 		return false
 	}
-	if !packages.matches(constraint, &owner) {
+	weak := !strings.HasPrefix(raw, "!!")
+	if !packages.matchesExceptSelf(constraint, &owner, weak) {
 		return true
 	}
 	*violations = append(*violations, violation("blocker-violation", owner.CPV, raw, owner.CPV, "blocked package remains in final state"))
@@ -607,7 +612,8 @@ func stateMatches(packages []Package, constraint *atom.Atom, owner *Package) boo
 }
 
 type packageState struct {
-	byCP map[string][]Package
+	separateRoot bool
+	byCP         map[string][]Package
 }
 
 func newPackageState(packages []Package) packageState {
@@ -622,7 +628,14 @@ func newPackageState(packages []Package) packageState {
 }
 
 func (state packageState) matches(constraint *atom.Atom, owner *Package) bool {
+	return state.matchesExceptSelf(constraint, owner, false)
+}
+
+func (state packageState) matchesExceptSelf(constraint *atom.Atom, owner *Package, weakBlock bool) bool {
 	for _, pkg := range state.byCP[constraint.CP()] {
+		if weakBlock && !state.separateRoot && owner != nil && pkg.CPV == owner.CPV && pkg.Slot == owner.Slot {
+			continue
+		}
 		candidate, err := parseCPV(pkg.CPV)
 		if err == nil && matches(candidate, pkg, constraint) && useDependenciesMatch(pkg, constraint.UseFlags, owner) {
 			return true

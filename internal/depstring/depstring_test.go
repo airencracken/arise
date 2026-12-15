@@ -1111,7 +1111,7 @@ func TestSatisfyNegativeUseConditional(t *testing.T) {
 	}
 }
 
-func TestSatisfyHardBlocker(t *testing.T) {
+func TestSatisfyWeakBlocker(t *testing.T) {
 	installed := map[string]*atom.Atom{
 		"dev-lang/rust": {Category: "dev-lang", Package: "rust"},
 	}
@@ -1127,14 +1127,14 @@ func TestSatisfyHardBlocker(t *testing.T) {
 	}
 }
 
-func TestSatisfyWeakBlocker(t *testing.T) {
+func TestSatisfyStrongBlocker(t *testing.T) {
 	installed := map[string]*atom.Atom{
 		"dev-lang/rust": {Category: "dev-lang", Package: "rust"},
 	}
 
 	sat, _ := Satisfy(mustParse(t, "!!dev-lang/rust"), installed, nil)
-	if !sat {
-		t.Error("weak blocker should always be satisfied")
+	if sat {
+		t.Error("strong blocker was satisfied with the blocked package installed")
 	}
 }
 
@@ -1616,5 +1616,24 @@ func renderTreeInner(b *strings.Builder, node DepNode, indent int) {
 	}
 	if indent > 0 {
 		b.WriteByte('\n')
+	}
+}
+
+func TestPMSVersionedChoices(t *testing.T) {
+	installed, err := atom.Parse("cat/pkg-1.2-r3:0/4")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		expr    string
+		matches bool
+	}{
+		{"!<cat/pkg-1", true}, {"!!>=cat/pkg-1", false}, {"|| ( !!cat/pkg cat/missing )", false},
+		{"~cat/pkg-1.2", true}, {"~cat/pkg-2", false}, {"=cat/pkg-1*", true}, {"=cat/pkg-2*", false},
+		{"cat/pkg:0/5", false}, {"!cat/pkg:0/4", false},
+	} {
+		if ok, _ := Satisfy(mustParse(t, tc.expr), map[string]*atom.Atom{"cat/pkg": installed}, nil); ok != tc.matches {
+			t.Errorf("%q: matched %t, want %t", tc.expr, ok, tc.matches)
+		}
 	}
 }

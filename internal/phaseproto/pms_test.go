@@ -140,3 +140,50 @@ src_compile() {
 		})
 	}
 }
+
+// PMS 13.3.2 requires preservation of ordering even for files compressed
+// between src_install and merge. Compare against an earlier, uncompressed file.
+func TestPMSCompressedMtime(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			for _, tc := range []struct{ tool, suffix string }{{"gzip", ".gz"}, {"xz", ".xz"}, {"bzip2", ".bz2"}, {"zstd", ".zst"}} {
+				t.Run(tc.tool, func(t *testing.T) {
+					if _, err := exec.LookPath(tc.tool); err != nil {
+						t.Skip(err)
+					}
+					dir := t.TempDir()
+					image := filepath.Join(dir, "image")
+					eb := filepath.Join(dir, "pkg-1.ebuild")
+					src := "EAPI=" + eapi + `
+src_install() {
+	local doc=$ED/usr/share/doc/pkg-1
+	mkdir -p "$doc" || die
+	printf '%300s' x > "$doc/guide" || die
+	touch -d @1555555555.123456789 "$doc/earlier" || die
+	touch -d @1555555555.456789123 "$doc/guide" || die
+}
+`
+					if err := os.WriteFile(eb, []byte(src), 0644); err != nil {
+						t.Fatal(err)
+					}
+					req := Request{Protocol: Version, ID: "mtime", Command: "run_phase", Phase: "src_install", EAPI: eapi, Ebuild: eb, WorkDir: dir, SourceDir: dir, ImageDir: image, Package: PackageIdentity{Category: "cat", PN: "pkg", PV: "1", PR: "r0", P: "pkg-1", PVR: "1", PF: "pkg-1", Slot: "0", Repository: "test"}, Env: map[string]string{"PORTAGE_COMPRESS": tc.tool}}
+					if events, err := runWorkerCommand(exec.CommandContext(t.Context(), "bash", "--noprofile", "--norc", "-c", bashWorker), req); err != nil {
+						t.Fatalf("%v: %v", err, events)
+					}
+					stat := func(name string) os.FileInfo {
+						t.Helper()
+						st, err := os.Stat(filepath.Join(image, "usr/share/doc/pkg-1", name))
+						if err != nil {
+							t.Fatal(err)
+						}
+						return st
+					}
+					before, after := stat("earlier").ModTime(), stat("guide"+tc.suffix).ModTime()
+					if after.Unix() != 1555555555 || after.Before(before) || after.Nanosecond() != 0 && after.Nanosecond() != 456789123 {
+						t.Fatalf("mtime after compression %v, earlier file %v", after, before)
+					}
+				})
+			}
+		})
+	}
+}

@@ -9848,3 +9848,34 @@ func TestRequiredUseRepairNegatedFlag(t *testing.T) {
 		t.Fatalf("missing flag removal suggestion: %v", err)
 	}
 }
+
+func TestPMSLicenseAlternatives(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			for _, tc := range []struct {
+				expr, wantHint string
+				valid          bool
+			}{
+				{"|| ( off? ( MIT ) Vendor )", "Vendor", false},
+				{"|| ( !on? ( Vendor ) MIT )", "", true},
+				{"|| ( off? ( MIT ) !on? ( MIT ) )", "", false},
+				{"|| ( on? ( MIT Vendor ) off? ( MIT ) )", "Vendor", false},
+				{"|| ( on? ( MIT ) Vendor )", "", true},
+			} {
+				g := makeGraph()
+				vi := pkgWithMeta(g, "cat/pkg", "1", "0", "0", false, map[string]bool{"on": true, "off": false}, "", tc.expr)
+				vi.EAPI = eapi
+				cfg := DefaultResolveConfig()
+				cfg.PortageConfig = &portage.Config{ACCEPT_LICENSE: []string{"-*", "MIT"}}
+				_, err := Resolve(g, []string{"cat/pkg"}, cfg)
+				if (err == nil) != tc.valid {
+					t.Errorf("%s: expected valid=%v, got %v", tc.expr, tc.valid, err)
+					continue
+				}
+				if err != nil && (tc.wantHint != "" && !strings.Contains(err.Error(), "=cat/pkg-1 "+tc.wantHint) || tc.wantHint == "" && strings.Contains(err.Error(), "package.license")) {
+					t.Errorf("%s: wrong license suggestion: %v", tc.expr, err)
+				}
+			}
+		})
+	}
+}

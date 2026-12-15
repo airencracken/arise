@@ -62,8 +62,8 @@ func (r *resolver) runtimePinConflict(node *PkgNode, vi *VersionInfo, follow boo
 		return false
 	}
 	for _, dep := range deps {
-		a := dep.parsed
-		if dep.Block || dep.WeakBlock || dep.AnyOfGroup || dep.Condition != "" || a == nil || len(a.UseFlags) > 0 || a.Repo != "" {
+		a := dep.Atom
+		if dep.Block || dep.UseCond != "" || a == nil || len(a.UseFlags) > 0 || a.Repo != "" {
 			continue
 		}
 		child := r.graph.Packages[a.CP()]

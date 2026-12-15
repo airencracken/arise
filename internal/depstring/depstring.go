@@ -573,7 +573,7 @@ func Satisfy(node DepNode, installed map[string]*atom.Atom, useFlags map[string]
 	case *AnyOfGroup:
 		var allMissing [][]string
 		for _, child := range n.Children {
-			if inactiveChoice(child, useFlags) {
+			if InactiveChoice(child, useFlags) {
 				continue
 			}
 			sat, miss := Satisfy(child, installed, useFlags)
@@ -591,7 +591,7 @@ func Satisfy(node DepNode, installed map[string]*atom.Atom, useFlags map[string]
 		satisfiedCount := 0
 		var allMissing [][]string
 		for _, child := range n.Children {
-			if inactiveChoice(child, useFlags) {
+			if InactiveChoice(child, useFlags) {
 				continue
 			}
 			sat, miss := Satisfy(child, installed, useFlags)
@@ -611,7 +611,7 @@ func Satisfy(node DepNode, installed map[string]*atom.Atom, useFlags map[string]
 	case *AtMostOneOfGroup:
 		satisfiedCount := 0
 		for _, child := range n.Children {
-			if inactiveChoice(child, useFlags) {
+			if InactiveChoice(child, useFlags) {
 				continue
 			}
 			sat, _ := Satisfy(child, installed, useFlags)
@@ -648,111 +648,62 @@ func Satisfy(node DepNode, installed map[string]*atom.Atom, useFlags map[string]
 		}
 		return true, nil
 	case *Block:
-		parsed, err := atom.Parse(n.Atom)
-		if err != nil {
-			return false, []string{n.Atom}
-		}
-		if _, exists := installed[parsed.CP()]; exists {
-			return false, nil
-		}
-		return true, nil
+		return checkBlock(n.Atom, installed)
 	case *WeakBlock:
-		return true, nil
+		return checkBlock(n.Atom, installed)
 	default:
 		return false, nil
 	}
 }
 
-func checkAtomSat(raw string, installed map[string]*atom.Atom) (bool, []string) {
-	parsed, err := atom.Parse(raw)
+// Both blocker strengths require absence in the final installed state.
+// Only their ordering requirements during a merge differ.
+func checkBlock(raw string, installed map[string]*atom.Atom) (bool, []string) {
+	dep, err := atom.Parse(raw)
 	if err != nil {
 		return false, []string{raw}
 	}
+	return !installedMatch(installed[dep.CP()], dep), nil
+}
 
-	cp := parsed.CP()
-	inst, ok := installed[cp]
-	if !ok {
+func checkAtomSat(raw string, installed map[string]*atom.Atom) (bool, []string) {
+	dep, err := atom.Parse(raw)
+	if err != nil || !installedMatch(installed[dep.CP()], dep) {
 		return false, []string{raw}
 	}
-
-	if parsed.Version != nil && parsed.Version.Raw != "" {
-		if inst.Version == nil {
-			return false, []string{raw}
-		}
-		cmp := inst.Version.Compare(parsed.Version)
-
-		switch parsed.Op {
-		case atom.OpNone:
-			// Bare atom with version means exact match
-			if cmp != 0 {
-				return false, []string{raw}
-			}
-		case atom.OpGt:
-			if cmp <= 0 {
-				return false, []string{raw}
-			}
-		case atom.OpGtEq:
-			if cmp < 0 {
-				return false, []string{raw}
-			}
-		case atom.OpLess:
-			if cmp >= 0 {
-				return false, []string{raw}
-			}
-		case atom.OpLessEq:
-			if cmp > 0 {
-				return false, []string{raw}
-			}
-		case atom.OpEq:
-			if cmp != 0 {
-				return false, []string{raw}
-			}
-		case atom.OpEqGlob:
-			if cmp > 0 {
-				return false, []string{raw}
-			}
-		case atom.OpTilde:
-			if cmp > 0 {
-				return false, []string{raw}
-			}
-		}
-	} else {
-		// No version constraint
-		if parsed.Op != atom.OpNone {
-			if inst.Version == nil {
-				return false, []string{raw}
-			}
-			cmp := inst.Version.Compare(parsed.Version)
-			switch parsed.Op {
-			case atom.OpGt:
-				if cmp <= 0 {
-					return false, []string{raw}
-				}
-			case atom.OpGtEq:
-				if cmp < 0 {
-					return false, []string{raw}
-				}
-			case atom.OpLess:
-				if cmp >= 0 {
-					return false, []string{raw}
-				}
-			case atom.OpLessEq:
-				if cmp > 0 {
-					return false, []string{raw}
-				}
-			case atom.OpEq:
-				if cmp != 0 {
-					return false, []string{raw}
-				}
-			}
-		}
-	}
-
-	if parsed.Slot != "" && inst.Slot != "" && parsed.Slot != inst.Slot {
-		return false, []string{raw}
-	}
-
 	return true, nil
+}
+
+func installedMatch(inst, dep *atom.Atom) bool {
+	if inst == nil || dep.Slot != "" && dep.Slot != inst.Slot ||
+		dep.Subslot != "" && dep.Subslot != atom.EffectiveSubslot(inst.Slot, inst.Subslot) ||
+		dep.Repo != "" && dep.Repo != inst.Repo {
+		return false
+	}
+	if dep.Version == nil {
+		return dep.Op == atom.OpNone
+	}
+	if inst.Version == nil {
+		return false
+	}
+	switch dep.Op {
+	case atom.OpNone, atom.OpEq:
+		return inst.Version.Compare(dep.Version) == 0
+	case atom.OpGt:
+		return inst.Version.Compare(dep.Version) > 0
+	case atom.OpGtEq:
+		return inst.Version.Compare(dep.Version) >= 0
+	case atom.OpLess:
+		return inst.Version.Compare(dep.Version) < 0
+	case atom.OpLessEq:
+		return inst.Version.Compare(dep.Version) <= 0
+	case atom.OpEqGlob:
+		return atom.GlobMatch(inst.Version, dep.Version)
+	case atom.OpTilde:
+		return atom.TildeMatch(inst.Version, dep.Version)
+	default:
+		return false
+	}
 }
 
 // DependencyProblem inspects metadata as data only. The installed ebuild and saved environment
