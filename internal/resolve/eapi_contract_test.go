@@ -177,3 +177,30 @@ func TestPMSSourceSlotRestrictions(t *testing.T) {
 		})
 	}
 }
+
+func TestPMSRequiredUse(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			for _, tc := range []struct {
+				expr  string
+				valid bool
+			}{
+				{"|| ( off? ( on ) off )", false},
+				{"^^ ( off? ( on ) on )", true},
+				{"?? ( !on? ( off ) on )", true},
+				{"^^ ( off? ( off ) !on? ( on ) )", false},
+				{"|| ( on? ( on off ) off )", false},
+				{"^^ ( on? ( on !off ) off )", true},
+				{"^^ ( on? ( off? ( on ) ) on )", false},
+			} {
+				g := makeGraph()
+				vi := pkgWithMeta(g, "cat/pkg", "1", "0", "0", false, map[string]bool{"on": true, "off": false}, tc.expr, "")
+				vi.EAPI = eapi
+				_, err := Resolve(g, []string{"cat/pkg"}, DefaultResolveConfig())
+				if (err == nil) != tc.valid {
+					t.Errorf("%q: want valid %v, got %v", tc.expr, tc.valid, err)
+				}
+			}
+		})
+	}
+}

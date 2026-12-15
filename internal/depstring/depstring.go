@@ -573,6 +573,9 @@ func Satisfy(node DepNode, installed map[string]*atom.Atom, useFlags map[string]
 	case *AnyOfGroup:
 		var allMissing [][]string
 		for _, child := range n.Children {
+			if inactiveChoice(child, useFlags) {
+				continue
+			}
 			sat, miss := Satisfy(child, installed, useFlags)
 			if sat {
 				return true, nil
@@ -588,6 +591,9 @@ func Satisfy(node DepNode, installed map[string]*atom.Atom, useFlags map[string]
 		satisfiedCount := 0
 		var allMissing [][]string
 		for _, child := range n.Children {
+			if inactiveChoice(child, useFlags) {
+				continue
+			}
 			sat, miss := Satisfy(child, installed, useFlags)
 			if sat {
 				satisfiedCount++
@@ -605,6 +611,9 @@ func Satisfy(node DepNode, installed map[string]*atom.Atom, useFlags map[string]
 	case *AtMostOneOfGroup:
 		satisfiedCount := 0
 		for _, child := range n.Children {
+			if inactiveChoice(child, useFlags) {
+				continue
+			}
 			sat, _ := Satisfy(child, installed, useFlags)
 			if sat {
 				satisfiedCount++

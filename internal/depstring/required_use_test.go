@@ -8,9 +8,21 @@ func TestRequiredUseData(t *testing.T) {
 			t.Errorf("%q: %v", s, err)
 		}
 	}
-	for _, s := range []string{"${PYTHON_REQUIRED_USE}", "cat/pkg", "!!bad", "!bad/name? ( x )", "flag? ( !bad$ )", "^^ ( a", "a\x00b"} {
+	for _, s := range []string{"${PYTHON_REQUIRED_USE}", "cat/pkg", "!!bad", "!bad/name? ( x )", "flag? ( !bad$ )", "^^ ( a", "a\x00b", "( )", "|| ( )", "^^ ( )", "?? ( )", "off? ( )", "a? (b )", "||( a b )", "a? ( b)"} {
 		if _, err := ParseRequiredUse(s); err == nil {
 			t.Errorf("accepted %q", s)
+		}
+	}
+}
+
+func TestInactiveDependencyChoice(t *testing.T) {
+	for _, raw := range []string{"|| ( off? ( cat/a ) )", "|| ( off? ( cat/a ) cat/b )", "|| ( !on? ( cat/a ) cat/b )"} {
+		node, err := Parse(raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if sat, _ := Satisfy(node, nil, map[string]bool{"on": true}); sat {
+			t.Errorf("%q was satisfied without any installed package", raw)
 		}
 	}
 }

@@ -71,3 +71,54 @@ for line in sys.stdin:
 	}
 	t.Logf("%d USE dependency comparisons", len(answers))
 }
+
+func TestPortageRequiredUseAgreement(t *testing.T) {
+	python, err := exec.LookPath("python3.14")
+	if err != nil || exec.CommandContext(t.Context(), python, "-I", "-B", "-c", "import portage.dep").Run() != nil {
+		t.Skip("installed Portage Python unavailable")
+	}
+	var input strings.Builder
+	var answers []bool
+	for _, eapi := range []string{"7", "8", "9"} {
+		for _, op := range []string{"||", "^^", "??"} {
+			for _, body := range []string{"x? ( a ) b", "!x? ( !a ) b", "x? ( a b ) y? ( !a )", "x? ( a ) !y? ( b ) !b", "x? ( y? ( a ) ) b", "x? ( || ( a b ) ) !y? ( a )"} {
+				expr := op + " ( " + body + " )"
+				for mask := 0; mask < 16; mask++ {
+					use := make(map[string]bool)
+					var flags string
+					for i, f := range []string{"a", "b", "x", "y"} {
+						if mask&(1<<i) != 0 {
+							flags += f
+							use[f] = true
+						}
+					}
+					fmt.Fprintf(&input, "%s:%s:%s\n", eapi, flags, expr)
+					answers = append(answers, CheckRequiredUse(expr, use) == nil)
+				}
+			}
+		}
+	}
+	const reference = `
+import sys
+from portage.dep import check_required_use
+for line in sys.stdin:
+    eapi, flags, expr = line.rstrip().split(":")
+    print(int(bool(check_required_use(expr, set(flags), "abxy".__contains__, eapi=eapi))))
+`
+	cmd := exec.CommandContext(t.Context(), python, "-I", "-B", "-c", reference)
+	cmd.Stdin = strings.NewReader(input.String())
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("Portage: %v: %.500s", err, out)
+	}
+	expected := strings.Fields(string(out))
+	if len(expected) != len(answers) {
+		t.Fatalf("Portage returned %d answers for %d queries", len(expected), len(answers))
+	}
+	for i, want := range expected {
+		if want != "0" && want != "1" || answers[i] != (want == "1") {
+			t.Fatalf("%s: got %t, Portage returned %q", strings.Split(input.String(), "\n")[i], answers[i], want)
+		}
+	}
+	t.Logf("%d REQUIRED_USE comparisons", len(answers))
+}

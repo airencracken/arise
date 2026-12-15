@@ -683,62 +683,6 @@ func useDependenciesMatch(target Package, requirements []atom.UseFlag, owner *Pa
 	return true
 }
 
-func requiredUseSatisfied(node depstring.DepNode, use map[string]bool) bool {
-	switch item := node.(type) {
-	case *depstring.AtomDep:
-		return use[item.Atom]
-	case *depstring.Block:
-		return !use[item.Atom]
-	case *depstring.AllOfGroup:
-		for _, child := range item.Children {
-			if !requiredUseSatisfied(child, use) {
-				return false
-			}
-		}
-		return true
-	case *depstring.AnyOfGroup:
-		for _, child := range item.Children {
-			if requiredUseSatisfied(child, use) {
-				return true
-			}
-		}
-		return false
-	case *depstring.XorOfGroup:
-		count := 0
-		for _, child := range item.Children {
-			if requiredUseSatisfied(child, use) {
-				count++
-			}
-		}
-		return count == 1
-	case *depstring.AtMostOneOfGroup:
-		count := 0
-		for _, child := range item.Children {
-			if requiredUseSatisfied(child, use) {
-				count++
-			}
-		}
-		return count <= 1
-	case *depstring.UseConditional:
-		flag := strings.TrimPrefix(item.Flag, "!")
-		active := use[flag]
-		if strings.HasPrefix(item.Flag, "!") {
-			active = !active
-		}
-		if !active {
-			return true
-		}
-		for _, child := range item.Children {
-			if !requiredUseSatisfied(child, use) {
-				return false
-			}
-		}
-		return true
-	default:
-		return false
-	}
-}
-
 func matches(candidate *atom.Atom, pkg Package, constraint *atom.Atom) bool {
 	if candidate.CP() != constraint.CP() || constraint.Repo != "" && pkg.Repository != constraint.Repo {
 		return false
@@ -817,7 +761,7 @@ func validatePackageRequiredUse(pkg Package, violations *[]Violation) {
 		node, err := depstring.ParseRequiredUse(pkg.RequiredUse)
 		if err != nil {
 			*violations = append(*violations, violation("invalid-required-use", pkg.CPV, pkg.RequiredUse, pkg.CPV, err.Error()))
-		} else if !requiredUseSatisfied(node, pkg.Use) {
+		} else if !depstring.RequiredUseSatisfied(node, pkg.Use) {
 			*violations = append(*violations, violation("required-use-violation", pkg.CPV, pkg.RequiredUse, pkg.CPV, "selected USE state does not satisfy REQUIRED_USE"))
 		}
 	}

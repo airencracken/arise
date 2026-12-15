@@ -15,6 +15,14 @@ func ValidUseName(name string) bool { return useName.MatchString(name) }
 // The ordinary dependency parser also accepts package atoms and shell text
 // as leaves, which are never valid USE flag names.
 func ParseRequiredUse(raw string) (DepNode, error) {
+	// The general parser tolerates adjacent tokens in legacy metadata.
+	// REQUIRED_USE has no atom defaults such as (+) or (-).
+	for i := 0; i < len(raw); i++ {
+		if (raw[i] == '(' || raw[i] == ')') &&
+			(i > 0 && !isSpace(raw[i-1]) || i+1 < len(raw) && !isSpace(raw[i+1])) {
+			return nil, fmt.Errorf("missing whitespace around %q at position %d", raw[i], i)
+		}
+	}
 	node, err := Parse(raw)
 	if err != nil || node == nil {
 		return node, err
@@ -31,7 +39,7 @@ func checkUseSyntax(node DepNode) error {
 	case *Block:
 		name = n.Atom
 	case *UseConditional:
-		name = strings.TrimPrefix(n.Flag, "!")
+		name := strings.TrimPrefix(n.Flag, "!")
 		if !ValidUseName(name) {
 			return fmt.Errorf("invalid conditional flag %.96q", n.Flag)
 		}
@@ -46,6 +54,9 @@ func checkUseSyntax(node DepNode) error {
 		children = n.Children
 	default:
 		return fmt.Errorf("invalid REQUIRED_USE node %.96q", node.String())
+	}
+	if name == "" && len(children) == 0 {
+		return fmt.Errorf("empty REQUIRED_USE group")
 	}
 	if name != "" && !ValidUseName(name) {
 		return fmt.Errorf("invalid USE flag %.96q", name)
@@ -67,4 +78,95 @@ func MetadataProblem(key, raw, eapi string) string {
 		return ""
 	}
 	return DependencyProblem(raw, eapi)
+}
+
+// PMS 8.2.3–5 excludes disabled immediate conditionals from the count.
+// An enabled conditional counts as one choice even if it has multiple leaves.
+func inactiveChoice(node DepNode, use map[string]bool) bool {
+	c, ok := node.(*UseConditional)
+	if !ok {
+		return false
+	}
+	flag, negated := strings.CutPrefix(c.Flag, "!")
+	return use[flag] == negated
+}
+
+// RequiredUseSatisfied avoids formatting errors while searching for flag changes.
+func RequiredUseSatisfied(node DepNode, use map[string]bool) bool {
+	failed, _ := requiredUseFailure(node, use)
+	return failed == nil
+}
+
+// CheckRequiredUse explains the first failed constraint in a parsed REQUIRED_USE.
+func CheckRequiredUse(node DepNode, use map[string]bool) error {
+	failed, count := requiredUseFailure(node, use)
+	switch n := failed.(type) {
+	case nil:
+		return nil
+	case *AtomDep:
+		return fmt.Errorf("this package requires the USE flag %q to be enabled", n.Atom)
+	case *Block:
+		return fmt.Errorf("this package requires the USE flag %q to be disabled", n.Atom)
+	case *AnyOfGroup:
+		return fmt.Errorf("at least one alternative USE requirement must be satisfied")
+	case *XorOfGroup:
+		return fmt.Errorf("exactly one alternative USE requirement must be satisfied, but %d were found", count)
+	case *AtMostOneOfGroup:
+		return fmt.Errorf("at most one alternative USE requirement may be satisfied, but %d were found", count)
+	default:
+		return fmt.Errorf("invalid REQUIRED_USE node %T", n)
+	}
+}
+
+func requiredUseFailure(node DepNode, use map[string]bool) (DepNode, int) {
+	var all []DepNode
+	switch n := node.(type) {
+	case *AtomDep:
+		if !use[n.Atom] {
+			return n, 0
+		}
+	case *Block:
+		if use[n.Atom] {
+			return n, 0
+		}
+	case *AllOfGroup:
+		all = n.Children
+	case *UseConditional:
+		if !inactiveChoice(n, use) {
+			all = n.Children
+		}
+	case *AnyOfGroup:
+		if matchingChoices(n.Children, use, true) == 0 {
+			return n, 0
+		}
+	case *XorOfGroup:
+		if count := matchingChoices(n.Children, use, false); count != 1 {
+			return n, count
+		}
+	case *AtMostOneOfGroup:
+		if count := matchingChoices(n.Children, use, false); count > 1 {
+			return n, count
+		}
+	default:
+		return node, 0
+	}
+	for _, child := range all {
+		if failed, count := requiredUseFailure(child, use); failed != nil {
+			return failed, count
+		}
+	}
+	return nil, 0
+}
+
+func matchingChoices(children []DepNode, use map[string]bool, firstOnly bool) int {
+	count := 0
+	for _, child := range children {
+		if !inactiveChoice(child, use) && RequiredUseSatisfied(child, use) {
+			count++
+			if firstOnly {
+				break
+			}
+		}
+	}
+	return count
 }

@@ -34,6 +34,7 @@ rollback and switching back to Portage need separate testing.
 | 5.2.5, profile directories | Ordered fragments and exclusions | Same | Also stable defaults |
 | 5.3, profile variables | Shared expansion and environment checks | Same | Same |
 | 6, shell setup | Bash 4.2 compatibility, failglob and umask | Bash 5.0 compatibility, same checks | Bash 5.3 compatibility, same checks |
+| 8.2, REQUIRED_USE | Conditional choices, negation, grouping and empty groups | Same | Same |
 | 8.3.3, slot operators | Source restrictions and active bindings | Also IDEPEND | Also IDEPEND |
 | 8.3.4, USE dependencies | Shared matcher | Shared matcher | Shared matcher |
 | 8 and 11, Prefix dependency roots | SYSROOT plus EPREFIX | Three SYSROOT cases | Three SYSROOT cases |

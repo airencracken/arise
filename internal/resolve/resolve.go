@@ -7099,7 +7099,7 @@ func minimalUseChoices(parsed depstring.DepNode, flags []string, current map[str
 		search = func(start int) {
 			if len(selected) == changeCount {
 				candidate, rendered := toggleUseFlags(current, flags, selected)
-				if checkRequiredUseNode(parsed, candidate) == nil {
+				if depstring.RequiredUseSatisfied(parsed, candidate) {
 					choices = append(choices, rendered)
 				}
 				return
@@ -7133,6 +7133,8 @@ func requiredUseFlags(node depstring.DepNode) []string {
 	var visit func(depstring.DepNode)
 	visit = func(current depstring.DepNode) {
 		switch n := current.(type) {
+		case *depstring.Block:
+			seen[n.Atom] = true
 		case *depstring.AtomDep:
 			flag := strings.TrimPrefix(n.Atom, "!")
 			if flag != "" {
@@ -7504,98 +7506,7 @@ func CheckRequiredUse(requiredUse string, useFlags map[string]bool) error {
 		return nil
 	}
 
-	return checkRequiredUseNode(node, useFlags)
-}
-
-func checkRequiredUseNode(node depstring.DepNode, useFlags map[string]bool) error {
-	switch n := node.(type) {
-	case *depstring.AtomDep:
-		flag := n.Atom
-		enabled, ok := useFlags[flag]
-		if !ok {
-			return fmt.Errorf("resolve: this package requires the USE flag %q to be enabled", flag)
-		}
-		if !enabled {
-			return fmt.Errorf("resolve: this package requires the USE flag %q to be enabled, but it is currently disabled", flag)
-		}
-		return nil
-
-	case *depstring.Block:
-		if useFlags[n.Atom] {
-			return fmt.Errorf("resolve: this package requires the USE flag %q to be disabled, but it is currently enabled", n.Atom)
-		}
-		return nil
-
-	case *depstring.AllOfGroup:
-		for _, child := range n.Children {
-			if err := checkRequiredUseNode(child, useFlags); err != nil {
-				return err
-			}
-		}
-		return nil
-
-	case *depstring.AnyOfGroup:
-		for _, child := range n.Children {
-			if checkRequiredUseNode(child, useFlags) == nil {
-				return nil
-			}
-		}
-		return fmt.Errorf("resolve: none of the alternative dependencies could be satisfied — at least one must be installed")
-
-	case *depstring.XorOfGroup:
-		satisfied := 0
-		for _, child := range n.Children {
-			if checkRequiredUseNode(child, useFlags) == nil {
-				satisfied++
-			}
-		}
-		if satisfied != 1 {
-			return fmt.Errorf("resolve: exactly one of the alternative dependencies must be selected, but %d were found", satisfied)
-		}
-		return nil
-
-	case *depstring.AtMostOneOfGroup:
-		satisfied := 0
-		for _, child := range n.Children {
-			if checkRequiredUseNode(child, useFlags) == nil {
-				satisfied++
-			}
-		}
-		if satisfied > 1 {
-			return fmt.Errorf("resolve: at most one of the alternative USE requirements may be selected, but %d were found", satisfied)
-		}
-		return nil
-
-	case *depstring.UseConditional:
-		flag := n.Flag
-		negate := false
-		if strings.HasPrefix(flag, "!") {
-			negate = true
-			flag = flag[1:]
-		}
-		enabled, ok := useFlags[flag]
-		if !ok {
-			enabled = false
-		}
-		if negate {
-			enabled = !enabled
-		}
-		if !enabled {
-			return nil
-		}
-		for _, child := range n.Children {
-			if err := checkRequiredUseNode(child, useFlags); err != nil {
-				return err
-			}
-		}
-		return nil
-
-	case *depstring.WeakBlock:
-		return nil
-
-	default:
-		return nil
-	}
+	return depstring.CheckRequiredUse(node, useFlags)
 }
 
 // LicenseAccepted checks if the given license string is accepted according to

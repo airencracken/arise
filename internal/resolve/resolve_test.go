@@ -9839,3 +9839,12 @@ func TestPMSImplicitCandidateFlags(t *testing.T) {
 		t.Fatal("disabled unprefixed flag missing")
 	}
 }
+
+func TestRequiredUseRepairNegatedFlag(t *testing.T) {
+	g := makeGraph()
+	pkgWithMeta(g, "cat/pkg", "1", "0", "0", false, map[string]bool{"feature": true}, "!feature", "")
+	_, err := Resolve(g, []string{"cat/pkg"}, DefaultResolveConfig())
+	if err == nil || !strings.Contains(err.Error(), "=cat/pkg-1 -feature") {
+		t.Fatalf("missing flag removal suggestion: %v", err)
+	}
+}

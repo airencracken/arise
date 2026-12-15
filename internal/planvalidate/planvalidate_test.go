@@ -323,6 +323,9 @@ func TestRequiredUseCardinalityAndConditionals(t *testing.T) {
 		{"feature? ( child )", map[string]bool{"feature": false}, true},
 		{"feature? ( child )", map[string]bool{"feature": true, "child": false}, false},
 		{"enabled !disabled", map[string]bool{"enabled": true, "disabled": false}, true},
+		{"|| ( off? ( a ) b )", nil, false},
+		{"^^ ( off? ( a ) b )", map[string]bool{"b": true}, true},
+		{"?? ( !b? ( a ) b )", map[string]bool{"b": true}, true},
 		{"enabled !disabled", map[string]bool{"enabled": true, "disabled": true}, false},
 		{
 			"ech? ( || ( openssl rustls ) ) httpsrr? ( adns ) quic? ( ^^ ( openssl gnutls ) !mbedtls !rustls http3 ssl ) ssl? ( ^^ ( curl_ssl_gnutls curl_ssl_mbedtls curl_ssl_openssl curl_ssl_rustls ) ) curl_ssl_openssl? ( openssl ) http3? ( alt-svc httpsrr quic )",
