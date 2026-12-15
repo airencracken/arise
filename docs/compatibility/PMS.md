@@ -78,7 +78,7 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 12.3.5, output | Substitution | Substitution | Substitution |
 | 12.3.12, USE helpers | Undeclared flags, argument counts and single argument usev | Also alternate output | Same as 8 |
 | 3.3 and 12.3.14, versions | Comparison and ranges | Comparison and ranges | Also ver_replacing |
-| 13.2–3, files and directories | Modes, CONFIG_PROTECT, mtimes with gzip, bzip2, xz and zstd | Same | Same |
+| 13.2–3, files and directories | [Directory links, modes, ownership and SELinux](#check-installed-files), CONFIG_PROTECT, mtimes with gzip, bzip2, xz and zstd | Same | Same |
 | 13.4.1, symlinks | Strip only the literal image prefix | Same | Targets unchanged |
 | 14, repository cache | Deleted source, changed ebuild and indirect eclasses | Same | Same |
 | Complete requirements audit | Open | Open | Open |
@@ -166,7 +166,7 @@ on a bootstrapped Gentoo Prefix is still open.
 | 6–7 and 14 | [Ebuilds](../../internal/ebuild/) and [cache reader](../../internal/metadata/) | Variable defaults, live repository changes during indexing and wider uncached evaluation |
 | 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | Profile combinations, simultaneous removals and replacements, cross-root execution and binary upgrades |
 | 9–12 | [Worker](../../internal/phaseproto/) | Phase order and defaults, interference from other package managers and phase counts during replacements (§11.3), environment and command failures |
-| 13 | [Merge tests](../../internal/merge/) | SELinux labels, ownership on shared directories and cross-slot library preservation |
+| 13 | [Merge tests](../../internal/merge/) | Full ebuild installs under Gentoo SELinux policy, shared directory ownership across upgrades and cross-slot library preservation |
 
 For example, when a provider changes from slot `0/1` to `0/2`, a consumer
 built with `:=` and recorded as `:0/1=` needs attention. A dependency on
@@ -394,6 +394,11 @@ A normal upgrade takes the next available `._cfg` name even when an older
 pending file has the same text. This keeps the incoming mode and mtime.
 Repeating a recovery can reuse its own pending update.
 
+The [directory tests](../../internal/merge/directory_alias_test.go) install
+through an existing `lib -> usr/lib` link. The link survives rollback and
+unmerge. Both spellings participate in ownership and configuration checks.
+A mounted root rejects absolute links to avoid following them into the host.
+
 The [binary fixtures](../../internal/binpkg/gpkg_test.go) check regular file
 and hard link mtimes after a GPKG round trip. For EAPIs 7 and 8 the archive
 writer removes the build image prefix from absolute symlink targets.
@@ -409,7 +414,24 @@ The [ownership test](../../internal/merge/ownership_guest_test.go) passed
 on ext4 in a Firecracker guest for both direct and GPKG installs on all
 three EAPIs. It checks the build user's UID and primary GID independently,
 service ownership, special mode bits and regular file mtimes. It uses
-staged files and does not test an entire privileged ebuild build or SELinux.
+staged files.
+
+For the [label test](../../internal/merge/selinux_guest_test.go), use a
+disposable enforcing guest. Put `TMPDIR` on ext4 with extended attributes and
+support for dates beyond 2262. Set `ARISE_TEST_LABEL` to a file context that
+the guest policy allows on both files and directories. It must differ from
+the default label for new directories.
+
+```bash
+go test -tags=pms_guest,pms_selinux ./internal/merge -run '^TestPMSGuest' -count=1 -v
+```
+
+Both install paths preserved the test context and a regular file mtime in
+2300 down to the nanosecond on EAPIs 7, 8 and 9. An injected failure
+restored the shared directory's original context, attributes and mtime.
+This run used a minimal enforcing policy. A full ebuild build under a
+Gentoo SELinux policy remains open. The guest tests run separately from
+`make test-pms`.
 
 ## Check cached metadata
 

@@ -26,6 +26,7 @@ import (
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/contents"
 	eapis "github.com/airencracken/arise/internal/eapi"
+	"github.com/airencracken/arise/internal/filemeta"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/vdb"
 	"github.com/klauspost/compress/zstd"
@@ -701,10 +702,7 @@ func applyArchiveMetadata(path string, hdr *tar.Header, symlink, preserveOwnersh
 	if atime.IsZero() {
 		atime = hdr.ModTime
 	}
-	if symlink {
-		return setSymlinkTimes(path, atime, hdr.ModTime)
-	}
-	return os.Chtimes(path, atime, hdr.ModTime)
+	return filemeta.SetTimes(path, atime, hdr.ModTime)
 }
 
 func rejectExistingNonDirectory(path string) error {

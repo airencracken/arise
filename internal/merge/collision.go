@@ -12,17 +12,26 @@ import (
 
 // Exclusions name exact VDB directories replaced by this transaction.
 func CheckCollisions(destDir, vdbRoot string, replacedVDBPaths []string) ([]string, error) {
+	return checkCollisions(destDir, vdbRoot, replacedVDBPaths, "", nil)
+}
+
+func checkCollisions(destDir, vdbRoot string, replacedVDBPaths []string, root string, aliases directoryAliases) ([]string, error) {
 	exclude := make(map[string]bool, len(replacedVDBPaths))
 	for _, path := range replacedVDBPaths {
 		exclude[filepath.Clean(path)] = true
 	}
 
-	destFiles, err := gatherDestFiles(destDir)
+	dirs := make(map[string]bool)
+	destFiles, err := scanDestFiles(destDir, root, aliases, dirs)
 	if err != nil {
 		return nil, fmt.Errorf("collision: could not scan %s for file conflicts: %w", destDir, err)
 	}
 
-	vdbOwners, err := buildVDBOwners(vdbRoot)
+	destFiles, err = aliases.collisionPaths(destFiles, dirs)
+	if err != nil {
+		return nil, err
+	}
+	vdbOwners, err := readVDBOwners(vdbRoot, ownershipFilter(root, destFiles))
 	if err != nil {
 		return nil, fmt.Errorf("collision: could not read installed package database: %w", err)
 	}
@@ -60,6 +69,10 @@ func DetectFileCollision(targetPath, vdbRoot, owner string) (string, bool) {
 }
 
 func gatherDestFiles(destDir string) ([]string, error) {
+	return scanDestFiles(destDir, "", nil, nil)
+}
+
+func scanDestFiles(destDir, root string, aliases directoryAliases, dirs map[string]bool) ([]string, error) {
 	var files []string
 	err := filepath.WalkDir(destDir, func(srcPath string, d os.DirEntry, walkErr error) error {
 		if walkErr != nil {
@@ -72,6 +85,14 @@ func gatherDestFiles(destDir string) ([]string, error) {
 		if rel == "." {
 			return nil
 		}
+		if aliases != nil {
+			if d.IsDir() {
+				dirs[rel] = true
+			}
+			if err := aliases.inspect(root, rel, d.IsDir()); err != nil {
+				return err
+			}
+		}
 		files = append(files, filepath.Join("/", rel))
 		return nil
 	})
@@ -79,6 +100,12 @@ func gatherDestFiles(destDir string) ([]string, error) {
 }
 
 func buildVDBOwners(vdbRoot string) (map[string][]string, error) {
+	return readVDBOwners(vdbRoot, nil)
+}
+
+// Always parse the entire database so a broken record still blocks mutation.
+// Collision preflight only retains owners that can affect the image.
+func readVDBOwners(vdbRoot string, filter func(string) string) (map[string][]string, error) {
 	owners := make(map[string][]string)
 
 	categories, err := os.ReadDir(vdbRoot)
@@ -117,6 +144,12 @@ func buildVDBOwners(vdbRoot string) (map[string][]string, error) {
 					continue
 				}
 				path := filepath.Clean(e.Path)
+				if filter != nil {
+					path = filter(path)
+					if path == "" {
+						continue
+					}
+				}
 				owners[path] = append(owners[path], pkgDir)
 			}
 		}

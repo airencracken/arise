@@ -13,11 +13,12 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+	"unicode/utf8"
 
 	"golang.org/x/sys/unix"
 )
 
-const Version = 5
+const Version = 6
 
 const entriesLogName = "entries.jsonl"
 
@@ -37,9 +38,13 @@ type Entry struct {
 	Dev    uint64      `json:"dev,omitempty"`
 	Ino    uint64      `json:"ino,omitempty"`
 	Nlink  uint64      `json:"nlink,omitempty"`
-	ATime  int64       `json:"atime_ns,omitempty"`
-	MTime  int64       `json:"mtime_ns,omitempty"`
-	Xattrs []Xattr     `json:"xattrs,omitempty"`
+	// Versions 1–5 encoded nanoseconds in one int64. Version 6 stores
+	// seconds and nanoseconds separately, including the Unix epoch.
+	Times          []unix.Timespec `json:"times,omitempty"`
+	ATime          int64           `json:"atime_ns,omitempty"`
+	MTime          int64           `json:"mtime_ns,omitempty"`
+	Xattrs         []Xattr         `json:"xattrs,omitempty"`
+	XattrsComplete bool            `json:"xattrs_complete,omitempty"`
 }
 
 type State struct {
@@ -266,6 +271,19 @@ func validateStateEntries(state State) error {
 			return fmt.Errorf("journal: duplicate entry path %q", entry.Path)
 		}
 		seen[entry.Path] = true
+		if state.Version < 6 && (entry.Times != nil || entry.XattrsComplete) {
+			return fmt.Errorf("journal: unexpected version 6 metadata for entry %d", index+1)
+		}
+		if entry.Times != nil {
+			if len(entry.Times) != 2 || entry.ATime != 0 || entry.MTime != 0 {
+				return fmt.Errorf("journal: invalid timestamp pair for entry %d", index+1)
+			}
+			for _, ts := range entry.Times {
+				if ts.Nsec < 0 || ts.Nsec >= 1e9 {
+					return fmt.Errorf("journal: invalid nanoseconds for entry %d", index+1)
+				}
+			}
+		}
 		switch entry.Kind {
 		case "absent", "absent-tree", "directory", "symlink":
 			if entry.Backup != "" {
@@ -399,9 +417,9 @@ func (j *Journal) prepareEntry(resolved, relative string, index int) (Entry, boo
 		if stat, ok := info.Sys().(*syscall.Stat_t); ok {
 			entry.UID, entry.GID = stat.Uid, stat.Gid
 			entry.Dev, entry.Ino, entry.Nlink = uint64(stat.Dev), stat.Ino, uint64(stat.Nlink)
-			entry.ATime, entry.MTime = stat.Atim.Sec*1e9+stat.Atim.Nsec, stat.Mtim.Sec*1e9+stat.Mtim.Nsec
+			entry.Times = []unix.Timespec{unix.Timespec(stat.Atim), unix.Timespec(stat.Mtim)}
 		}
-		entry.Xattrs, err = readXattrs(resolved)
+		entry.Xattrs, entry.XattrsComplete, err = readXattrs(resolved)
 		if err != nil {
 			return Entry{}, false, fmt.Errorf("journal: capture xattrs %s: %w", resolved, err)
 		}
@@ -464,6 +482,9 @@ func (j *Journal) CaptureAbsentTree(path string) error {
 // complete transaction state. The caller has already synced regular-file
 // backups, and no filesystem mutation may occur until this batch is synced.
 func (j *Journal) appendEntries(entries []Entry) error {
+	if j.state.Version != Version {
+		return fmt.Errorf("journal: recover version %d before starting another transaction", j.state.Version)
+	}
 	path := filepath.Join(j.dir, entriesLogName)
 	file, err := j.io.openFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	if err != nil {
@@ -767,15 +788,26 @@ func syncFilesystem(path string) error {
 	return closeErr
 }
 
+func (entry Entry) fileTimes() []unix.Timespec {
+	if entry.Times != nil {
+		return entry.Times
+	}
+	if entry.ATime == 0 && entry.MTime == 0 {
+		return nil
+	}
+	return []unix.Timespec{unix.NsecToTimespec(entry.ATime), unix.NsecToTimespec(entry.MTime)}
+}
+
 // A failed merge can leave a read-only mount point untouched. Replaying
 // ownership or timestamps there would prevent recovery of earlier entries.
 func directoryMatches(target string, info os.FileInfo, entry Entry) bool {
 	stat, ok := info.Sys().(*syscall.Stat_t)
+	times := entry.fileTimes()
 	if !ok || info.Mode() != entry.Mode || stat.Uid != entry.UID || stat.Gid != entry.GID ||
-		stat.Atim.Nano() != entry.ATime || stat.Mtim.Nano() != entry.MTime {
+		times == nil || unix.Timespec(stat.Atim) != times[0] || unix.Timespec(stat.Mtim) != times[1] {
 		return false
 	}
-	attrs, err := readXattrs(target)
+	attrs, _, err := readXattrs(target)
 	return err == nil && reflect.DeepEqual(attrs, entry.Xattrs)
 }
 
@@ -836,7 +868,7 @@ func restore(journalDir, target string, entry Entry) error {
 			return err
 		}
 	}
-	if err := writeXattrs(target, entry.Xattrs); err != nil {
+	if err := writeXattrs(target, entry.Xattrs, entry.XattrsComplete); err != nil {
 		return err
 	}
 	// Chown and security xattr updates may clear set-ID bits, so mode is the
@@ -846,8 +878,7 @@ func restore(journalDir, target string, entry Entry) error {
 			return err
 		}
 	}
-	if entry.ATime != 0 || entry.MTime != 0 {
-		times := []unix.Timespec{unix.NsecToTimespec(entry.ATime), unix.NsecToTimespec(entry.MTime)}
+	if times := entry.fileTimes(); times != nil {
 		flags := 0
 		if entry.Kind == "symlink" {
 			flags = unix.AT_SYMLINK_NOFOLLOW
@@ -859,41 +890,78 @@ func restore(journalDir, target string, entry Entry) error {
 	return nil
 }
 
-func readXattrs(path string) ([]Xattr, error) {
+func listXattrs(path string) ([]string, bool, error) {
 	size, err := unix.Llistxattr(path, nil)
 	if err == unix.ENOTSUP {
-		return nil, nil
+		return nil, false, nil
 	}
 	if err != nil || size == 0 {
-		return nil, err
+		return nil, err == nil, err
 	}
 	buffer := make([]byte, size)
 	size, err = unix.Llistxattr(path, buffer)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	var result []Xattr
-	for _, raw := range strings.Split(string(buffer[:size]), "\x00") {
-		if raw == "" {
-			continue
+	var names []string
+	for _, name := range strings.Split(string(buffer[:size]), "\x00") {
+		if name != "" {
+			names = append(names, name)
 		}
-		valueSize, err := unix.Lgetxattr(path, raw, nil)
-		if err != nil {
-			return nil, err
-		}
-		value := make([]byte, valueSize)
-		if valueSize != 0 {
-			if _, err := unix.Lgetxattr(path, raw, value); err != nil {
-				return nil, err
-			}
-		}
-		result = append(result, Xattr{Name: raw, Value: value})
 	}
-	sort.Slice(result, func(i, j int) bool { return result[i].Name < result[j].Name })
-	return result, nil
+	sort.Strings(names)
+	return names, true, nil
 }
 
-func writeXattrs(path string, attributes []Xattr) error {
+func readXattrs(path string) ([]Xattr, bool, error) {
+	names, supported, err := listXattrs(path)
+	if err != nil || !supported {
+		return nil, false, err
+	}
+	var result []Xattr
+	for _, name := range names {
+		// JSON replaces invalid UTF-8, which would rename the attribute on recovery.
+		if !utf8.ValidString(name) {
+			return nil, false, fmt.Errorf("unrepresentable attribute name %q", name)
+		}
+		size, err := unix.Lgetxattr(path, name, nil)
+		if err != nil {
+			return nil, false, err
+		}
+		value := make([]byte, size)
+		if size != 0 {
+			n, err := unix.Lgetxattr(path, name, value)
+			if err != nil {
+				return nil, false, err
+			}
+			value = value[:n]
+		}
+		result = append(result, Xattr{Name: name, Value: value})
+	}
+	return result, true, nil
+}
+
+// Reused directories and hard-linked files can retain attributes
+// introduced by the failed operation. Only a complete snapshot authorizes
+// removal. Legacy records are replayed with their original additive rules.
+func writeXattrs(path string, attributes []Xattr, complete bool) error {
+	if complete {
+		current, _, err := listXattrs(path)
+		if err != nil {
+			return fmt.Errorf("inspect xattrs on %s: %w", path, err)
+		}
+		saved := make(map[string]bool, len(attributes))
+		for _, attr := range attributes {
+			saved[attr.Name] = true
+		}
+		for _, name := range current {
+			if !saved[name] {
+				if err := unix.Lremovexattr(path, name); err != nil && err != unix.ENODATA {
+					return fmt.Errorf("remove added xattr %s on %s: %w", name, path, err)
+				}
+			}
+		}
+	}
 	for _, attribute := range attributes {
 		if err := unix.Lsetxattr(path, attribute.Name, attribute.Value, 0); err != nil {
 			return fmt.Errorf("restore xattr %s on %s: %w", attribute.Name, path, err)

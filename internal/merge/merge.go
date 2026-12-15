@@ -21,6 +21,7 @@ import (
 	"github.com/airencracken/arise/internal/contents"
 	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/eapi"
+	"github.com/airencracken/arise/internal/filemeta"
 	"github.com/airencracken/arise/internal/imagepolicy"
 	"github.com/airencracken/arise/internal/journal"
 	"github.com/airencracken/arise/internal/oplock"
@@ -216,7 +217,8 @@ func Merge(ctx context.Context, destDir string, cfg MergeConfig) (returnErr erro
 	if cfg.ReplacedVDBPath != "" {
 		replaced = append(replaced, cfg.ReplacedVDBPath)
 	}
-	collisions, err := CheckCollisions(destDir, cfg.VdbDir, replaced)
+	aliases := make(directoryAliases)
+	collisions, err := checkCollisions(destDir, cfg.VdbDir, replaced, cfg.RootDir, aliases)
 	if err != nil {
 		return fmt.Errorf("merge: ownership preflight: %w", err)
 	}
@@ -227,7 +229,7 @@ func Merge(ctx context.Context, destDir string, cfg MergeConfig) (returnErr erro
 		cfg.OnStage("merge")
 	}
 	if cfg.JournalDir == "" && cfg.Journal == nil {
-		if err := merge(ctx, destDir, cfg, nil); err != nil {
+		if err := merge(ctx, destDir, cfg, nil, aliases); err != nil {
 			return err
 		}
 		if cfg.OnStage != nil {
@@ -261,7 +263,7 @@ func Merge(ctx context.Context, destDir string, cfg MergeConfig) (returnErr erro
 			return fmt.Errorf("merge: supplied journal does not match active target root")
 		}
 	}
-	if err := merge(ctx, destDir, cfg, j); err != nil {
+	if err := merge(ctx, destDir, cfg, j, aliases); err != nil {
 		if rollbackErr := j.Rollback(); rollbackErr != nil {
 			return &journal.RollbackError{Operation: "merge", Directory: j.Dir(), Cause: err, Err: rollbackErr}
 		}
@@ -328,6 +330,10 @@ func validateLiveReplacementTargetsWithConfig(destDir, rootDir, vdbPath string, 
 		if err != nil {
 			return fmt.Errorf("merge: inspect live replacement target %s: %w", target, err)
 		}
+		if entry.IsDir() && info.Mode()&os.ModeSymlink != 0 {
+			_, err := resolveDirectoryLink(rootDir, target)
+			return err
+		}
 		if entry.IsDir() && info.IsDir() {
 			return nil
 		}
@@ -336,7 +342,7 @@ func validateLiveReplacementTargetsWithConfig(destDir, rootDir, vdbPath string, 
 			canonical = resolved
 		}
 		if !owned[filepath.Clean(canonical)] {
-			if protectedPath(relative, configProtect, configProtectMask) && ownsPendingConfigUpdate(owned, canonical) {
+			if protectedLivePath(rootDir, relative, configProtect, configProtectMask) && ownsPendingConfigUpdate(owned, canonical) {
 				return nil
 			}
 			if generatedInfoDirectoryIndex(destDir, relative, entry, info) {
@@ -418,13 +424,17 @@ func validateLiveNewInstallTargets(destDir, rootDir string, configProtect, confi
 		if err != nil {
 			return fmt.Errorf("merge: inspect live canary target %s: %w", target, err)
 		}
+		if entry.IsDir() && info.Mode()&os.ModeSymlink != 0 {
+			_, err := resolveDirectoryLink(rootDir, target)
+			return err
+		}
 		if entry.IsDir() && info.IsDir() {
 			return nil
 		}
 		// Match the merge path's regular-file protection exactly. Local
 		// configuration remains in place; differing defaults go to ._cfg files.
 		// A masked path or a file-type change must not bypass collision checks.
-		if entry.Type().IsRegular() && info.Mode().IsRegular() && protectedPath(relative, configProtect, configProtectMask) {
+		if entry.Type().IsRegular() && info.Mode().IsRegular() && protectedLivePath(rootDir, relative, configProtect, configProtectMask) {
 			return nil
 		}
 		if entry.Type()&os.ModeSymlink != 0 && info.Mode()&os.ModeSymlink != 0 {
@@ -444,7 +454,7 @@ func validateLiveNewInstallTargets(destDir, rootDir string, configProtect, confi
 	})
 }
 
-func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *journal.Journal) error {
+func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *journal.Journal, aliases directoryAliases) error {
 	mergeTime := time.Now().Unix()
 	vdbDir := cfg.vdbPath()
 	// Snapshot both inventories before the new VDB overwrites the exact
@@ -503,8 +513,8 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 	}
 	hardlinks := make(map[[2]uint64]installedHardlink)
 	type createdDirectory struct {
-		path string
-		info os.FileInfo
+		path, source string
+		info         os.FileInfo
 	}
 	var createdDirectories []createdDirectory
 	var absentSubtreeRoots []string
@@ -535,7 +545,7 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 				return err
 			}
 			totalPaths++
-			targetPath := filepath.Join(cfg.RootDir, rel)
+			targetPath := filepath.Join(cfg.RootDir, aliases.target(rel))
 			if insideAbsentSubtree(targetPath) {
 				return nil
 			}
@@ -560,7 +570,7 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 				}
 				return fmt.Errorf("merge: inspect preimage %s: %w", targetPath, statErr)
 			}
-			if d.Type().IsRegular() && protectedPath(rel, cfg.ConfigProtect, cfg.ConfigProtectMask) && info != nil && info.Mode().IsRegular() {
+			if d.Type().IsRegular() && aliases.protected(rel, cfg.ConfigProtect, cfg.ConfigProtectMask) && info != nil && info.Mode().IsRegular() {
 				same, compareErr := sameRegularFile(srcPath, targetPath)
 				if compareErr != nil {
 					return compareErr
@@ -615,7 +625,7 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 			}
 		}()
 
-		targetPath := filepath.Join(cfg.RootDir, rel)
+		targetPath := filepath.Join(cfg.RootDir, aliases.target(rel))
 		info, err := d.Info()
 		if err != nil {
 			return err
@@ -649,8 +659,8 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 			// Portage applies the image directory's metadata even when the live
 			// directory already exists. Service packages commonly rely on this
 			// to repair account-created state directories during installation.
-			createdDirectories = append(createdDirectories, createdDirectory{path: targetPath, info: info})
-			lines = append(lines, formatContentsDir(contentsPathForRoot(cfg.RootDir, targetPath)))
+			createdDirectories = append(createdDirectories, createdDirectory{path: targetPath, source: srcPath, info: info})
+			lines = append(lines, formatContentsDir(filepath.Join("/", rel)))
 			return nil
 
 		case d.Type()&os.ModeSymlink != 0:
@@ -685,15 +695,14 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 			if err := copyXattrs(srcPath, targetPath, true); err != nil {
 				return fmt.Errorf("merge: preserve symlink xattrs %s: %w", targetPath, err)
 			}
-			times := []unix.Timespec{unix.NsecToTimespec(info.ModTime().UnixNano()), unix.NsecToTimespec(info.ModTime().UnixNano())}
-			if err := unix.UtimesNanoAt(unix.AT_FDCWD, targetPath, times, unix.AT_SYMLINK_NOFOLLOW); err != nil {
+			if err := filemeta.SetTimes(targetPath, info.ModTime(), info.ModTime()); err != nil {
 				return fmt.Errorf("merge: preserve symlink timestamp %s: %w", targetPath, err)
 			}
 			lines = append(lines, formatContentsSym(contentsPathForRoot(cfg.RootDir, targetPath), linkTarget, info.ModTime().Unix()))
 			return nil
 
 		default:
-			if protectedPath(rel, cfg.ConfigProtect, cfg.ConfigProtectMask) {
+			if aliases.protected(rel, cfg.ConfigProtect, cfg.ConfigProtectMask) {
 				if targetInfo, statErr := os.Lstat(targetPath); statErr == nil && targetInfo.Mode().IsRegular() {
 					same, compareErr := sameRegularFile(srcPath, targetPath)
 					if compareErr != nil {
@@ -776,11 +785,10 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 		if err := os.Chmod(directory.path, mode.Perm()|mode&os.ModeSetuid|mode&os.ModeSetgid|mode&os.ModeSticky); err != nil {
 			return fmt.Errorf("merge: preserve directory mode %s: %w", directory.path, err)
 		}
-		sourceDirectory := filepath.Join(destDir, strings.TrimPrefix(contentsPathForRoot(cfg.RootDir, directory.path), string(filepath.Separator)))
-		if err := copyXattrs(sourceDirectory, directory.path, false); err != nil {
+		if err := copyXattrs(directory.source, directory.path, false); err != nil {
 			return fmt.Errorf("merge: preserve directory xattrs %s: %w", directory.path, err)
 		}
-		if err := os.Chtimes(directory.path, directory.info.ModTime(), directory.info.ModTime()); err != nil {
+		if err := filemeta.SetTimes(directory.path, directory.info.ModTime(), directory.info.ModTime()); err != nil {
 			return fmt.Errorf("merge: preserve directory timestamp %s: %w", directory.path, err)
 		}
 	}
@@ -1230,6 +1238,7 @@ func (old *replacementPayload) removeObsolete(operation *journal.Journal, destDi
 	for _, path := range newPaths {
 		retained[ownershipPath(path)] = true
 	}
+	retainLinkedDirectories(cfg.RootDir, entries, retained)
 	otherOwners, err := ownershipExcluding(cfg.VdbDir, oldVDB, newVDB)
 	if err != nil {
 		return fmt.Errorf("merge: scan replacement ownership: %w", err)
@@ -1776,6 +1785,8 @@ func UnmergeWithConfig(ctx context.Context, cfg UnmergeConfig) (returnErr error)
 			return rollback(fmt.Errorf("unmerge: pre-removal lifecycle: %w", err))
 		}
 	}
+	linkedDirs := make(map[string]bool)
+	retainLinkedDirectories(rootDir, entries, linkedDirs)
 	sort.SliceStable(entries, func(i, k int) bool {
 		return strings.Count(filepath.Clean(entries[i].Path), string(filepath.Separator)) > strings.Count(filepath.Clean(entries[k].Path), string(filepath.Separator))
 	})
@@ -1789,7 +1800,7 @@ func UnmergeWithConfig(ctx context.Context, cfg UnmergeConfig) (returnErr error)
 		if pathErr != nil {
 			return rollback(fmt.Errorf("unmerge: %w", pathErr))
 		}
-		if entry.Type != "dir" && otherOwners[canonical] {
+		if entry.Type == "dir" && linkedDirs[canonical] || entry.Type != "dir" && otherOwners[canonical] {
 			continue
 		}
 		if err := removeRecordedPath(operation, path, entry); err != nil {
@@ -1874,7 +1885,7 @@ func copyFile(src, dst string, mode os.FileMode, modTime time.Time, stat *syscal
 	if err := copyXattrs(src, dst, false); err != nil {
 		return "", err
 	}
-	if err := os.Chtimes(dst, modTime, modTime); err != nil {
+	if err := filemeta.SetTimes(dst, modTime, modTime); err != nil {
 		return "", err
 	}
 

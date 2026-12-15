@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"os"
 	"sort"
-	"time"
 
 	"golang.org/x/sys/unix"
 )
@@ -148,9 +147,4 @@ func sparseMap(path string, size int64) ([]SparseExtent, error) {
 func encodeSparseMap(extents []SparseExtent) (string, error) {
 	data, err := json.Marshal(extents)
 	return string(data), err
-}
-
-func setSymlinkTimes(path string, atime, mtime time.Time) error {
-	times := []unix.Timespec{unix.NsecToTimespec(atime.UnixNano()), unix.NsecToTimespec(mtime.UnixNano())}
-	return unix.UtimesNanoAt(unix.AT_FDCWD, path, times, unix.AT_SYMLINK_NOFOLLOW)
 }

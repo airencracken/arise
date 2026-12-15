@@ -972,6 +972,14 @@ printf 'int main(void) { return 0; }\n' > check.c
 
 ## Preview a rollback
 
+**Keep the binary that wrote your transaction journals.** Development
+builds using journal format 6 can recover older journals. Older readers
+reject format 6, even for completed transactions. Before downgrading, run
+`arise recover status` with the newer binary and resolve any unfinished
+transaction. Keep the journal store intact. Format 6 preserves timestamps
+outside the range of a single nanosecond counter and records whether the
+extended attribute list was complete.
+
 **Keep the 0.0.67 binary with your rescue tools before downgrading.**
 Version 0.0.67 can restore sets from 0.0.66. The older reader rejects
 manifests containing `additions` or `original_capture`. Preserve the entire
