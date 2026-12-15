@@ -14,6 +14,7 @@ import (
 	"sync/atomic"
 	"syscall"
 
+	"github.com/airencracken/arise/internal/buildusage"
 	"github.com/airencracken/arise/internal/fetch"
 	"github.com/airencracken/arise/internal/humansize"
 	"github.com/airencracken/arise/internal/merge"
@@ -86,6 +87,8 @@ type Config struct {
 	// is still held. Success retires the checkpoint before releasing that lease.
 	FinishTransaction func() error
 	Jobs              int
+	Resources         *buildusage.Plan
+	OnBuildUsage      func(resolve.PkgAction, buildusage.Cost)
 	ReadyRank         []int // Optional priority per resolved action. Never bypass prerequisites.
 	LoadAverage       float64
 	// TmpdirRequireFreeGB mirrors emerge's --jobs-tmpdir-require-free-gb:
@@ -148,6 +151,12 @@ func Execute(ctx context.Context, result *resolve.ResolveResult, cfg Config) (re
 		return err
 	}
 	cfg.removalCount = len(result.Uninstall)
+	if err := cfg.Resources.Validate(len(result.Install)); err != nil {
+		return fmt.Errorf("executor: %w", err)
+	}
+	if cfg.Resources != nil && len(result.Uninstall) > 0 {
+		return fmt.Errorf("executor: resource scheduling cannot reorder blocker removals")
+	}
 	if len(cfg.ReadyRank) > 0 && (len(cfg.ReadyRank) != len(result.Install) || cfg.Jobs < 2 || len(result.Uninstall) > 0) {
 		return fmt.Errorf("executor: ready priorities require one rank per install and a parallel plan without removals")
 	}
@@ -383,6 +392,35 @@ type concurrentResult struct {
 	err   error
 }
 
+func (cfg *Config) bindActionProgress(actionCfg *rebuild.RebuildConfig, number, totalActions int, action resolve.PkgAction) {
+	actionCfg.OnStage = func(stage string) {
+		if cfg.OnActionStage != nil {
+			cfg.OnActionStage(number, totalActions, action, stage)
+		}
+	}
+	actionCfg.OnProgress = func(stage string, current, stageTotal int) {
+		if cfg.OnActionProgress != nil {
+			cfg.OnActionProgress(number, totalActions, action, stage, current, stageTotal)
+		}
+	}
+	actionCfg.OnNotice = func(class, message string) {
+		if cfg.OnActionNotice != nil {
+			cfg.OnActionNotice(number, totalActions, action, class, message)
+		}
+	}
+	installReported := false
+	phaseStart := actionCfg.OnPhaseStart
+	actionCfg.OnPhaseStart = func(phase string) {
+		if phaseStart != nil {
+			phaseStart(phase)
+		}
+		if phase == "src_install" && !installReported && cfg.OnActionInstall != nil {
+			installReported = true
+			cfg.OnActionInstall(number, totalActions, action)
+		}
+	}
+}
+
 func executeConcurrent(ctx context.Context, actions []resolve.PkgAction, actionConfigs []rebuild.RebuildConfig, cfg Config) error {
 	totalActions := len(actions) + cfg.removalCount
 	outerCtx := ctx
@@ -400,7 +438,7 @@ func executeConcurrent(ctx context.Context, actions []resolve.PkgAction, actionC
 	if err != nil {
 		return err
 	}
-	ready := mergehistory.NewReadyQueue(cfg.ReadyRank)
+	ready := mergehistory.NewAdmissionQueue(cfg.ReadyRank, cfg.Resources)
 	for index, count := range remaining {
 		if count == 0 {
 			ready.Add(index)
@@ -428,32 +466,7 @@ func executeConcurrent(ctx context.Context, actions []resolve.PkgAction, actionC
 			}
 			actionCfg := actionConfigs[index]
 			actionCfg.PostCommitContext = outerCtx
-			actionCfg.OnStage = func(stage string) {
-				if cfg.OnActionStage != nil {
-					cfg.OnActionStage(index+1, totalActions, action, stage)
-				}
-			}
-			actionCfg.OnProgress = func(stage string, current, stageTotal int) {
-				if cfg.OnActionProgress != nil {
-					cfg.OnActionProgress(index+1, totalActions, action, stage, current, stageTotal)
-				}
-			}
-			actionCfg.OnNotice = func(class, message string) {
-				if cfg.OnActionNotice != nil {
-					cfg.OnActionNotice(index+1, totalActions, action, class, message)
-				}
-			}
-			installReported := false
-			phaseStart := actionCfg.OnPhaseStart
-			actionCfg.OnPhaseStart = func(phase string) {
-				if phaseStart != nil {
-					phaseStart(phase)
-				}
-				if phase == "src_install" && !installReported && cfg.OnActionInstall != nil {
-					installReported = true
-					cfg.OnActionInstall(index+1, totalActions, action)
-				}
-			}
+			cfg.bindActionProgress(&actionCfg, index+1, totalActions, action)
 			if actionCfg.CommitLock == nil {
 				actionCfg.CommitLock = commitLock
 			}
@@ -501,6 +514,10 @@ func executeConcurrent(ctx context.Context, actions []resolve.PkgAction, actionC
 					return completionFailure
 				}
 			}
+			var peak buildusage.Cost
+			if cfg.OnBuildUsage != nil && action.MergeType != "binary" {
+				actionCfg.OnUsage = peak.Observe
+			}
 			err := cfg.Runner(ctx, actionLabel(action), &actionCfg)
 			if actionCfg.BuildOnly && err == nil {
 				err = complete(nil)
@@ -509,6 +526,9 @@ func executeConcurrent(ctx context.Context, actions []resolve.PkgAction, actionC
 			callbackErr := completionFailure
 			completionLock.Unlock()
 			err = errors.Join(err, callbackErr)
+			if err == nil && transactionCommitted.Load() && cfg.OnBuildUsage != nil && peak.MemoryMiB > 0 {
+				cfg.OnBuildUsage(action, peak)
+			}
 			var postCommit *merge.PostCommitError
 			if errors.As(err, &postCommit) && transactionCommitted.Load() && callbackErr == nil {
 				if cfg.OnActionFollowUpError != nil {
@@ -538,12 +558,17 @@ func executeConcurrent(ctx context.Context, actions []resolve.PkgAction, actionC
 			if !admitted {
 				break
 			}
-			launch(ready.Next())
+			index, ok := ready.Take()
+			if !ok {
+				break
+			}
+			launch(index)
 		}
 		if running == 0 {
 			return fmt.Errorf("executor: planned prerequisite graph stalled after %d of %d actions", completed, len(actions))
 		}
 		outcome := <-results
+		ready.Release(outcome.index)
 		running--
 		if outcome.err != nil {
 			cancel()

@@ -14,6 +14,7 @@ func TestResumeOptionsRoundTripAndInvalidWriteIsAtomic(t *testing.T) {
 		WorldFile:    "/alternate/world",
 		BuildPkgOnly: true, UsePkgOnly: true, RequireSignature: true, Jobs: 3,
 		SpaceReserve: 18, LoadAverage: 2,
+		SmartJobs: true, JobsMemoryMiB: 5120, JobsCPUs: 6,
 	}
 	if err := SaveResumeWithOptions(path, &ResolveResult{}, []string{"app-editors/vim"}, options); err != nil {
 		t.Fatal(err)
@@ -31,6 +32,9 @@ func TestResumeOptionsRoundTripAndInvalidWriteIsAtomic(t *testing.T) {
 		func(o *ResumeOptions) { o.Version++ },
 		func(o *ResumeOptions) { o.RecoverySetID = "../sets/unrelated" },
 		func(o *ResumeOptions) { o.Jobs = -1 },
+		func(o *ResumeOptions) { o.JobsMemoryMiB = -1 },
+		func(o *ResumeOptions) { o.JobsCPUs = 1 << 40 },
+		func(o *ResumeOptions) { o.SmartJobs = false },
 		func(o *ResumeOptions) { o.TrustedKeyring = "/keys\ninvalid" },
 	} {
 		invalid := *options

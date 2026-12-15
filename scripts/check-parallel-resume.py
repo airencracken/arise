@@ -260,6 +260,70 @@ def check_schedule(root, binary, smart):
                           schedule=plan.get("schedule"))), flush=True)
 
 
+def check_resources(root, binary):
+    """Learn from real workers, then compare roomy and constrained replays."""
+    prepare(root)
+    run = isolated_runner(root, binary)
+    atoms = ATOMS[:3]
+    helper = r"""
+    cat > resident.c <<'END'
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+#include <unistd.h>
+static double now(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts.tv_sec + ts.tv_nsec * 1e-9;
+}
+int main(int argc, char **argv) {
+    size_t n = (size_t)atoi(argv[1]) << 20;
+    volatile char *buf = malloc(n);
+    if (!buf) return 1;
+    for (size_t i = 0; i < n; i += 4096) buf[i] = 1;
+    double start = now();
+    sleep(2);
+    printf("%.6f %.6f\n", start, now());
+    return 0;
+}
+END
+    gcc resident.c -o resident || die
+    ./resident MEMORY > "${PN}.time" || die
+"""
+    for i, atom in enumerate(atoms):
+        recipe = EBUILD.replace('gcc -c', helper.replace('MEMORY', '96' if i < 2 else '1') + '    gcc -c')
+        recipe = recipe.replace('doins "${PN}.o"', 'doins "${PN}.o" "${PN}.time"')
+        write(root / "var/db/repos/gentoo" / atom / (Path(atom).name + "-1.ebuild"), recipe)
+    run(["/arise", "index"], 0)
+    for jobs, memory in [(1, 512), (3, 512), (3, 160)]:
+        # Keep timing history empty to isolate admission from ready ranking.
+        write(root / "var/log/emerge.log", "")
+        args = [f"--jobs={jobs}", "--jobs-tmpdir-require-free-gb=0", "--smart-jobs",
+                f"--jobs-memory-mib={memory}", "--jobs-cpus=4", "install", *atoms]
+        plan = json.loads(run(["/arise", "--pretend", "--json", *args], 0))
+        assert plan["complete"] and len(plan["actions"]) == len(atoms), plan
+        costs = plan["options"].get("resources", {}).get("costs", [])
+        if jobs > 1:
+            assert len(costs) == 3 and min(c["memory_mib"] for c in costs[:2]) >= 90, costs
+            assert costs[2]["memory_mib"] < 50 and all(c["millicpu"] > 0 for c in costs), costs
+        start = time.monotonic()
+        output = run(["/arise", "--approve-plan-sha256", plan["plan_sha256"], *args], 0)
+        elapsed = time.monotonic() - start
+        intervals = []
+        for atom in atoms:
+            base = root / "opt/arise-test" / Path(atom).name
+            assert base.with_suffix(".o").read_bytes().startswith(b"\x7fELF")
+            intervals.append(list(map(float, base.with_suffix(".time").read_text().split())))
+        origin = min(a for a, b in intervals)
+        relative = [[round(t - origin, 3) for t in pair] for pair in intervals]
+        print(json.dumps(dict(jobs=jobs, memory_mib=memory, seconds=round(elapsed, 3),
+                              costs=costs, intervals=relative)), flush=True)
+        if jobs > 1:
+            a, b, c = intervals
+            assert max(a[0], c[0]) < min(a[1], c[1]), output
+            assert (max(a[0], b[0]) < min(a[1], b[1])) == (memory == 512), output
+
+
 if __name__ == "__main__":
     if not __debug__:
         sys.exit("Run without Python optimization so assertions are enabled")
@@ -268,8 +332,11 @@ if __name__ == "__main__":
         for smart in (False, True, True, False, False, True):
             with tempfile.TemporaryDirectory(prefix="arise-schedule-") as tmp:
                 check_schedule(Path(tmp), binary, smart)
+    elif sys.argv[2:] == ["--resources"]:
+        with tempfile.TemporaryDirectory(prefix="arise-resources-") as tmp:
+            check_resources(Path(tmp), binary)
     elif sys.argv[2:]:
-        sys.exit("Usage: check-parallel-resume.py BINARY [--schedule]")
+        sys.exit("Usage: check-parallel-resume.py BINARY [--schedule|--resources]")
     else:
         with tempfile.TemporaryDirectory(prefix="arise-parallel-") as tmp:
             check(Path(tmp), binary)

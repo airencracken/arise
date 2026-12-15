@@ -19,6 +19,7 @@ import (
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/binpkg"
 	"github.com/airencracken/arise/internal/bugreport"
+	"github.com/airencracken/arise/internal/buildusage"
 	"github.com/airencracken/arise/internal/color"
 	"github.com/airencracken/arise/internal/diagnostic"
 	"github.com/airencracken/arise/internal/distfiles"
@@ -372,6 +373,8 @@ func resolveFlagsToConfig(update, deepParam bool) resolve.ResolveConfig {
 		AutoUnmaskWrite:             *autoUnmaskW,
 		Jobs:                        *jobsVal,
 		SmartJobs:                   *smartJobs,
+		JobsMemoryMiB:               *jobsMemoryMiB,
+		JobsCPUs:                    *jobsCPUs,
 		LoadAverage:                 *loadAverage,
 		WithBdeps:                   *withBdeps,
 		WithBdepsAuto:               *withBdeps == "auto",
@@ -456,6 +459,10 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 		}
 		resumeSHA256 = digest
 		targets = remaining
+	}
+	if err := buildusage.CheckLimits(cfg.SmartJobs, cfg.JobsMemoryMiB, cfg.JobsCPUs); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
 	}
 	cfg.PackageSetExpander = func(setName string) ([]string, error) {
 		return world.ExpandSet(setName, rootDir, *vdbDir)
@@ -667,6 +674,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 	if schedule != nil {
 		estimates.rank = schedule.Rank
 		cfg.ReadyRank = schedule.Rank
+		cfg.Resources, estimates.resources = schedule.Resources, schedule.Resources
 	}
 	if jsonMode || *savePlan != "" {
 		var encoded bytes.Buffer
@@ -753,13 +761,19 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 		if cfg.Tree && !cfg.FetchOnly {
 			fmt.Print(resolve.FormatTree(result.Install, rg))
 		} else {
-			for _, a := range result.Install {
+			for i, a := range result.Install {
 				fmt.Printf("  %s %s", portageActionHeader(a, cfg.FetchOnly), colorActionAtom(a))
 				if previous := portagePreviousIdentity(a); previous != "" {
 					fmt.Printf(" [%s]", previous)
 				}
 				if estimate, ok := estimates.forAction(a); *showEstimates && ok {
 					fmt.Printf("  (estimated %s)", formatEstimate(estimate))
+				}
+				if cfg.Verbose && cfg.Resources != nil {
+					c := cfg.Resources.Costs[i]
+					if c.MemoryMiB > 0 {
+						fmt.Printf("  (last build %d MiB, %.2f CPUs)", c.MemoryMiB, float64(c.MilliCPU)/1000)
+					}
 				}
 				if use := portageUseDisplayForVerbosity(a, cfg.Verbose); use != "" {
 					fmt.Printf(" %s", use)
@@ -1095,8 +1109,10 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 				}
 				return nil
 			},
-			ReadyRank: cfg.ReadyRank,
-			Rebuild:   *rebuildCfg, ResumePath: *resumeFile,
+			ReadyRank:    cfg.ReadyRank,
+			Resources:    cfg.Resources,
+			OnBuildUsage: usageRecorder(cfg.SmartJobs, rootDir, executionProgress),
+			Rebuild:      *rebuildCfg, ResumePath: *resumeFile,
 			Jobs: cfg.Jobs, LoadAverage: cfg.LoadAverage, TmpdirRequireFreeGB: resumeOptions.SpaceReserve,
 			ValidateLocked: mutationGuard.validate, RecordLockedMutation: mutationGuard.record, PrepareMutation: prepareMutation,
 			OnSpaceWait: func(path string, available, required uint64) {

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/airencracken/arise/internal/buildusage"
 	"github.com/airencracken/arise/internal/rebuild"
 	"github.com/airencracken/arise/internal/resolve"
 )
@@ -90,5 +91,40 @@ func TestSmartJobsApprovalAndResume(t *testing.T) {
 	result.Uninstall = []resolve.PkgAction{{Atom: planTestAtom(t, "cat/old-1")}}
 	if s := planSchedule(result, cfg, mergeEstimates{}); s == nil || s.Rank != nil || !strings.Contains(s.Reason, "blocker") {
 		t.Fatalf("unexpected removal schedule: %+v", s)
+	}
+}
+
+func TestBuildBudgetResumeAndApproval(t *testing.T) {
+	current := &resolve.ResumeOptions{SmartJobs: true, Jobs: 3}
+	saved := *current
+	saved.JobsCPUs, saved.JobsMemoryMiB = 4, 2048
+	var cfg resolve.ResolveConfig
+	for _, name := range []string{"jobs-cpus", "jobs-memory-mib"} {
+		if err := restoreResumeOptions(&cfg, current, &saved, map[string]bool{name: true}); err == nil {
+			t.Fatal("overrode saved budget", name)
+		}
+	}
+	if err := restoreResumeOptions(&cfg, current, &saved, nil); err != nil || cfg.JobsCPUs != 4 || cfg.JobsMemoryMiB != 2048 {
+		t.Fatal(cfg, err)
+	}
+	root := t.TempDir()
+	t.Setenv("ROOT", root)
+	a := resolve.PkgAction{Atom: planTestAtom(t, "cat/a-1"), Repository: "test"}
+	b := a
+	b.MergeType = "binary"
+	sample := buildusage.Sample{Package: "cat/a", Repository: "test", CPV: "cat/a-0", Peak: buildusage.Cost{MemoryMiB: 300, MilliCPU: 1500}}
+	if err := buildusage.Save(root, sample); err != nil {
+		t.Fatal(err)
+	}
+	result := &resolve.ResolveResult{Verified: true, Install: []resolve.PkgAction{a, b}}
+	s := planSchedule(result, cfg, mergeEstimates{err: flag.ErrHelp})
+	if s.Resources == nil || s.Resources.Costs[0] != sample.Peak || s.Resources.Costs[1] != (buildusage.Cost{}) || s.Resources.Budget.MemoryMiB != 2048 {
+		t.Fatal(s)
+	}
+	cfg.Resources = s.Resources
+	digest := canonicalPlanSHA256(nil, cfg, result, "state")
+	cfg.Resources.Costs[0].MemoryMiB++
+	if canonicalPlanSHA256(nil, cfg, result, "state") == digest {
+		t.Fatal("costs missing from approval")
 	}
 }

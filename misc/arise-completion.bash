@@ -191,7 +191,7 @@ _arise_flags() {
         --quiet --regex --reinstall --repo --repo-url --resolver-timeout --resume
         --approve-plan --approve-plan-sha256
         --save-plan --preflight-only --plan-dir --journal-dir --resume-file
-        --work-dir --jobs-tmpdir-require-free-gb --fetch-jobs --smart-jobs --show-estimates
+        --work-dir --jobs-tmpdir-require-free-gb --fetch-jobs --smart-jobs --jobs-memory-mib --jobs-cpus --show-estimates
         --search-and --search-brief --search-care --search-category
         --search-count-only --search-depends-on --search-dump --search-duplicates
         --search-format --search-has-use --search-has-version --search-installed

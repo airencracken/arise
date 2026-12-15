@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/airencracken/arise/internal/buildusage"
 	"github.com/airencracken/arise/internal/durablefile"
 	"github.com/airencracken/arise/internal/resolve"
 )
@@ -27,27 +28,30 @@ type canonicalPlanAuthorization struct {
 }
 
 type planOptions struct {
-	Update            bool     `json:"update"`
-	Deep              bool     `json:"deep"`
-	CompleteGraph     bool     `json:"complete_graph"`
-	NewUse            bool     `json:"newuse"`
-	ChangedUse        bool     `json:"changed_use"`
-	ChangedDeps       bool     `json:"changed_deps"`
-	EmptyTree         bool     `json:"empty_tree"`
-	Reinstall         bool     `json:"reinstall"`
-	ExplicitReinstall bool     `json:"explicit_reinstall"`
-	OnlyDeps          bool     `json:"only_deps"`
-	NoDeps            bool     `json:"no_deps"`
-	Oneshot           bool     `json:"oneshot"`
-	WithBdeps         string   `json:"with_bdeps"`
-	RootDeps          string   `json:"root_deps"`
-	Backtrack         int      `json:"backtrack"`
-	Jobs              int      `json:"jobs"`
-	LoadAverage       float64  `json:"load_average"`
-	SmartJobs         bool     `json:"smart_jobs,omitempty"`
-	ReadyRank         []int    `json:"ready_rank,omitempty"`
-	WorldSelections   []string `json:"world_selections,omitempty"`
-	Resume            bool     `json:"resume,omitempty"`
+	Update            bool             `json:"update"`
+	Deep              bool             `json:"deep"`
+	CompleteGraph     bool             `json:"complete_graph"`
+	NewUse            bool             `json:"newuse"`
+	ChangedUse        bool             `json:"changed_use"`
+	ChangedDeps       bool             `json:"changed_deps"`
+	EmptyTree         bool             `json:"empty_tree"`
+	Reinstall         bool             `json:"reinstall"`
+	ExplicitReinstall bool             `json:"explicit_reinstall"`
+	OnlyDeps          bool             `json:"only_deps"`
+	NoDeps            bool             `json:"no_deps"`
+	Oneshot           bool             `json:"oneshot"`
+	WithBdeps         string           `json:"with_bdeps"`
+	RootDeps          string           `json:"root_deps"`
+	Backtrack         int              `json:"backtrack"`
+	Jobs              int              `json:"jobs"`
+	LoadAverage       float64          `json:"load_average"`
+	SmartJobs         bool             `json:"smart_jobs,omitempty"`
+	JobsMemoryMiB     int64            `json:"jobs_memory_mib,omitempty"`
+	JobsCPUs          int64            `json:"jobs_cpus,omitempty"`
+	Resources         *buildusage.Plan `json:"resources,omitempty"`
+	ReadyRank         []int            `json:"ready_rank,omitempty"`
+	WorldSelections   []string         `json:"world_selections,omitempty"`
+	Resume            bool             `json:"resume,omitempty"`
 }
 
 func optionsForPlan(cfg resolve.ResolveConfig) planOptions {
@@ -60,6 +64,7 @@ func optionsForPlan(cfg resolve.ResolveConfig) planOptions {
 		Resume:            cfg.Resume,
 		OnlyDeps:          cfg.OnlyDeps, NoDeps: cfg.NoDeps, Oneshot: cfg.Oneshot, WithBdeps: cfg.WithBdeps,
 		RootDeps: cfg.RootDeps, Backtrack: cfg.Backtrack, Jobs: cfg.Jobs, LoadAverage: cfg.LoadAverage,
+		Resources: cfg.Resources, JobsMemoryMiB: cfg.JobsMemoryMiB, JobsCPUs: cfg.JobsCPUs,
 		SmartJobs: cfg.SmartJobs, ReadyRank: cfg.ReadyRank,
 	}
 }

@@ -10,15 +10,17 @@ import (
 	"sync"
 	"time"
 
+	"github.com/airencracken/arise/internal/buildusage"
 	"github.com/airencracken/arise/internal/executor"
 	"github.com/airencracken/arise/internal/mergehistory"
 	"github.com/airencracken/arise/internal/resolve"
 )
 
 type mergeEstimates struct {
-	events map[string][]mergehistory.Event
-	rank   []int
-	err    error
+	events    map[string][]mergehistory.Event
+	rank      []int
+	resources *buildusage.Plan
+	err       error
 }
 
 func loadMergeEstimates(path string) mergeEstimates {

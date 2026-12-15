@@ -50,12 +50,13 @@ func TestScheduleTieBreakAndFallback(t *testing.T) {
 
 func TestReadyQueueOnlyRanksAdmittedTasks(t *testing.T) {
 	for _, rank := range [][]int{nil, {2, 0, 1}} {
-		q := NewReadyQueue(rank)
+		q := NewAdmissionQueue(rank, nil)
 		q.Add(2)
 		q.Add(0)
-		first := q.Next()
+		first, ok := q.Take()
 		q.Add(1)
-		if rank == nil && first != 0 || rank != nil && first != 2 || q.Next() != 1 {
+		second, next := q.Take()
+		if !ok || !next || rank == nil && first != 0 || rank != nil && first != 2 || second != 1 {
 			t.Fatal(rank, first)
 		}
 	}

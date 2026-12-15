@@ -23,6 +23,7 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/binpkg"
+	"github.com/airencracken/arise/internal/buildusage"
 	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/oplock"
 	"github.com/airencracken/arise/internal/portage"
@@ -63,6 +64,8 @@ type ResolveConfig struct {
 	UnsortedDisplay             bool     // --unordered-display, don't sort results
 	Jobs                        int      // -j, parallel jobs
 	SmartJobs                   bool
+	JobsMemoryMiB, JobsCPUs     int64
+	Resources                   *buildusage.Plan
 	ReadyRank                   []int    // Execution only, set after resolution.
 	LoadAverage                 float64  // --load-average
 	IgnoreBuiltSlotOperatorDeps string   // --ignore-built-slot-operator-deps
