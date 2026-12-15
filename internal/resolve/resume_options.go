@@ -30,6 +30,7 @@ type ResumeOptions struct {
 	RequireSignature bool    `json:"binpkg_require_signature"`
 	TrustedKeyring   string  `json:"binpkg_trusted_keyring"`
 	Jobs             int     `json:"jobs"`
+	SmartJobs        bool    `json:"smart_jobs,omitempty"`
 	SpaceReserve     int     `json:"jobs_tmpdir_require_free_gb"`
 	LoadAverage      float64 `json:"load_average"`
 }

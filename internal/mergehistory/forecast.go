@@ -3,7 +3,6 @@ package mergehistory
 import (
 	"fmt"
 	"math"
-	"sort"
 	"time"
 )
 
@@ -27,20 +26,20 @@ type Forecast struct {
 // Unknown tasks contribute no invented duration; callers must label coverage as
 // partial. Active tasks retain their slots and use nonnegative remaining work.
 func ForecastPlan(tasks []Task, jobs int, active map[string]time.Duration, completed map[string]bool) (Forecast, error) {
-	if jobs < 1 {
-		jobs = 1
-	}
-	jobs = min(jobs, max(len(tasks), 1))
+	return ForecastWithRank(tasks, jobs, active, completed, nil)
+}
+
+func prepareForecast(tasks []Task, active map[string]time.Duration, completed map[string]bool) (*forecastGraph, error) {
 	indexes := make(map[string]int, len(tasks))
 	for i, task := range tasks {
 		if task.ID == "" {
-			return Forecast{}, fmt.Errorf("estimate: empty task identity")
+			return nil, fmt.Errorf("estimate: empty task identity")
 		}
 		if _, exists := indexes[task.ID]; exists {
-			return Forecast{}, fmt.Errorf("estimate: duplicate task %s", task.ID)
+			return nil, fmt.Errorf("estimate: duplicate task %s", task.ID)
 		}
 		if task.Expected < 0 {
-			return Forecast{}, fmt.Errorf("estimate: negative duration for %s", task.ID)
+			return nil, fmt.Errorf("estimate: negative duration for %s", task.ID)
 		}
 		indexes[task.ID] = i
 	}
@@ -56,7 +55,7 @@ func ForecastPlan(tasks []Task, jobs int, active map[string]time.Duration, compl
 				durations[i] = task.Expected
 				if elapsed, running := active[task.ID]; running {
 					if elapsed < 0 {
-						return Forecast{}, fmt.Errorf("estimate: negative elapsed time")
+						return nil, fmt.Errorf("estimate: negative elapsed time")
 					}
 					if elapsed >= task.Expected {
 						result.Overdue++
@@ -72,7 +71,7 @@ func ForecastPlan(tasks []Task, jobs int, active map[string]time.Duration, compl
 		for _, id := range task.Prerequisites {
 			before, ok := indexes[id]
 			if !ok || seen[id] {
-				return Forecast{}, fmt.Errorf("estimate: invalid prerequisite %s", id)
+				return nil, fmt.Errorf("estimate: invalid prerequisite %s", id)
 			}
 			seen[id] = true
 			remaining[i]++
@@ -103,61 +102,24 @@ func ForecastPlan(tasks []Task, jobs int, active map[string]time.Duration, compl
 		}
 	}
 	if len(order) != len(tasks) {
-		return Forecast{}, fmt.Errorf("estimate: cyclic task graph")
+		return nil, fmt.Errorf("estimate: cyclic task graph")
 	}
-	type runningTask struct {
-		index int
-		end   time.Duration
-	}
-	running := make([]runningTask, 0, jobs)
-	done := make(map[string]bool, len(tasks))
-	for id, value := range completed {
-		done[id] = value
-	}
-	for i, task := range tasks {
-		if _, ok := active[task.ID]; ok && !done[task.ID] {
-			running = append(running, runningTask{i, durations[i]})
-		}
-	}
-	jobs = max(jobs, len(running))
-	started := make(map[string]bool, len(tasks))
-	for _, item := range running {
-		started[tasks[item.index].ID] = true
-	}
-	clock := time.Duration(0)
-	for finished := 0; finished < result.Total; {
-		for i, task := range tasks {
-			if len(running) >= jobs {
-				break
-			}
-			if done[task.ID] || started[task.ID] {
-				continue
-			}
-			canStart := true
-			for _, id := range task.Prerequisites {
-				if !done[id] {
-					canStart = false
-					break
-				}
-			}
-			if canStart {
-				running = append(running, runningTask{i, addDuration(clock, durations[i])})
-				started[task.ID] = true
+	g := &forecastGraph{Forecast: result, remaining: remaining, dependents: dependents, duration: durations, tail: make([]time.Duration, len(tasks)), active: make([]bool, len(tasks)), done: make([]bool, len(tasks))}
+	// The topological pass leaves all counters at zero. Rebuild only
+	// outstanding edges, and score each task by its longest remaining chain.
+	for j := len(order) - 1; j >= 0; j-- {
+		i := order[j]
+		g.done[i] = completed[tasks[i].ID]
+		_, g.active[i] = active[tasks[i].ID]
+		for _, child := range dependents[i] {
+			g.tail[i] = max(g.tail[i], g.tail[child])
+			if !g.done[i] {
+				remaining[child]++
 			}
 		}
-		if len(running) == 0 {
-			return Forecast{}, fmt.Errorf("estimate: no ready task")
-		}
-		sort.SliceStable(running, func(i, j int) bool { return running[i].end < running[j].end })
-		clock = running[0].end
-		for len(running) > 0 && running[0].end == clock {
-			done[tasks[running[0].index].ID] = true
-			running = running[1:]
-			finished++
-		}
+		g.tail[i] = addDuration(g.tail[i], durations[i])
 	}
-	result.Elapsed = clock
-	return result, nil
+	return g, nil
 }
 
 func addDuration(left, right time.Duration) time.Duration {

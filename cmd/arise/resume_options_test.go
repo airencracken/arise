@@ -69,3 +69,26 @@ func TestResumeBindsCleanerAndRestoresConfirmation(t *testing.T) {
 		t.Fatalf("lost confirmation: %+v %v", cfg, err)
 	}
 }
+
+func TestSmartJobsApprovalAndResume(t *testing.T) {
+	current := &resolve.ResumeOptions{Jobs: 2}
+	saved := *current
+	saved.SmartJobs = true
+	cfg := resolve.ResolveConfig{}
+	if err := restoreResumeOptions(&cfg, current, &saved, map[string]bool{"smart-jobs": true}); err == nil {
+		t.Fatal("ignored conflicting scheduling mode")
+	}
+	if err := restoreResumeOptions(&cfg, current, &saved, nil); err != nil || !cfg.SmartJobs {
+		t.Fatal(cfg, err)
+	}
+	result := &resolve.ResolveResult{Verified: true, Install: []resolve.PkgAction{{Atom: planTestAtom(t, "cat/a-1")}, {Atom: planTestAtom(t, "cat/b-1")}, {Atom: planTestAtom(t, "cat/c-1")}}}
+	original := canonicalPlanSHA256(nil, cfg, result, "state")
+	cfg.ReadyRank = []int{1, 0, 2}
+	if original == canonicalPlanSHA256(nil, cfg, result, "state") {
+		t.Fatal("approval did not bind queue ranks")
+	}
+	result.Uninstall = []resolve.PkgAction{{Atom: planTestAtom(t, "cat/old-1")}}
+	if s := planSchedule(result, cfg, mergeEstimates{}); s == nil || s.Rank != nil || !strings.Contains(s.Reason, "blocker") {
+		t.Fatalf("unexpected removal schedule: %+v", s)
+	}
+}

@@ -21,7 +21,7 @@ func estimateTasks(actions []resolve.PkgAction, estimates mergeEstimates) []merg
 }
 
 func writePlanEstimates(writer io.Writer, actions []resolve.PkgAction, jobs int, estimates mergeEstimates) {
-	forecast, err := mergehistory.ForecastPlan(estimateTasks(actions, estimates), jobs, nil, nil)
+	forecast, err := mergehistory.ForecastWithRank(estimateTasks(actions, estimates), jobs, nil, nil, estimates.rank)
 	if err != nil {
 		fmt.Fprintf(writer, "Time estimate unavailable: %v\n", err)
 		return
@@ -46,6 +46,7 @@ func writePlanEstimates(writer io.Writer, actions []resolve.PkgAction, jobs int,
 type executionEstimate struct {
 	mu          sync.Mutex
 	tasks       []mergehistory.Task
+	rank        []int
 	jobs, total int
 	started     time.Time
 	active      map[string]time.Time
@@ -53,7 +54,7 @@ type executionEstimate struct {
 }
 
 func newExecutionEstimate(actions []resolve.PkgAction, total, jobs int, estimates mergeEstimates, now time.Time) *executionEstimate {
-	return &executionEstimate{tasks: estimateTasks(actions, estimates), jobs: jobs, total: total, started: now, active: make(map[string]time.Time), completed: make(map[string]bool)}
+	return &executionEstimate{rank: estimates.rank, tasks: estimateTasks(actions, estimates), jobs: jobs, total: total, started: now, active: make(map[string]time.Time), completed: make(map[string]bool)}
 }
 
 func (estimate *executionEstimate) start(action resolve.PkgAction, now time.Time) {
@@ -83,7 +84,7 @@ func (estimate *executionEstimate) status(now time.Time) string {
 	for id, started := range estimate.active {
 		active[id] = max(now.Sub(started), 0)
 	}
-	forecast, err := mergehistory.ForecastPlan(estimate.tasks, estimate.jobs, active, estimate.completed)
+	forecast, err := mergehistory.ForecastWithRank(estimate.tasks, estimate.jobs, active, estimate.completed, estimate.rank)
 	parts := []string{fmt.Sprintf("Jobs: %d/%d complete", len(estimate.completed), estimate.total), fmt.Sprintf("%d running", len(estimate.active)), "elapsed " + formatEstimate(now.Sub(estimate.started))}
 	switch {
 	case err != nil || forecast.Known == 0 && forecast.Total > 0:
@@ -127,4 +128,35 @@ func watchExecutionEstimate(progress *terminalProgress, estimate *executionEstim
 	}()
 	var once sync.Once
 	return func() { once.Do(func() { close(stop) }); <-done }
+}
+
+func planSchedule(result *resolve.ResolveResult, cfg resolve.ResolveConfig, estimates mergeEstimates) *mergehistory.Schedule {
+	if !cfg.SmartJobs || cfg.FetchOnly || result == nil || !result.Verified || len(result.Conflicts) > 0 {
+		return nil
+	}
+	fallback := &mergehistory.Schedule{Mode: "plan", Total: len(result.Install)}
+	switch {
+	case len(result.Uninstall) > 0:
+		fallback.Reason = "blocker removals require the original queue"
+	case estimates.err != nil:
+		fallback.Reason = "merge history unavailable"
+	default:
+		s, err := mergehistory.ChooseSchedule(estimateTasks(result.Install, estimates), cfg.Jobs)
+		if err == nil {
+			return &s
+		}
+		fallback.Reason = err.Error()
+	}
+	return fallback
+}
+
+func writeSchedule(w io.Writer, s mergehistory.Schedule) {
+	if s.Reason != "" {
+		fmt.Fprintf(w, "Build queue  plan order (%s)\n", reportText(s.Reason))
+		return
+	}
+	fmt.Fprintf(w, "Build queue  %s  |  history %d/%d  |  modeled elapsed %s -> %s  |  mean finish %s -> %s\n", s.Mode, s.Known, s.Total, formatEstimate(s.Baseline), formatEstimate(s.Elapsed), formatEstimate(s.BaselineMean), formatEstimate(s.Mean))
+	if s.Known < s.Total {
+		fmt.Fprintln(w, "  Comparison uses the median for missing timings. Actual build times can differ.")
+	}
 }

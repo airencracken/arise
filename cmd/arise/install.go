@@ -371,6 +371,7 @@ func resolveFlagsToConfig(update, deepParam bool) resolve.ResolveConfig {
 		UnsortedDisplay:             *unorderedDisp,
 		AutoUnmaskWrite:             *autoUnmaskW,
 		Jobs:                        *jobsVal,
+		SmartJobs:                   *smartJobs,
 		LoadAverage:                 *loadAverage,
 		WithBdeps:                   *withBdeps,
 		WithBdepsAuto:               *withBdeps == "auto",
@@ -658,10 +659,19 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 			planAuditResult = &validation
 		}
 	}
+	estimates := mergeEstimates{}
+	if !cfg.FetchOnly && (cfg.SmartJobs || *showEstimates && !cfg.Quiet) {
+		estimates = loadMergeEstimates(*emergeLog)
+	}
+	schedule := planSchedule(result, cfg, estimates)
+	if schedule != nil {
+		estimates.rank = schedule.Rank
+		cfg.ReadyRank = schedule.Rank
+	}
 	if jsonMode || *savePlan != "" {
 		var encoded bytes.Buffer
 		if jsonErr := writePlanJSON(&encoded, targets, cfg, result, err, planTimings{
-			Total: resolutionDuration, Index: openDuration, State: stateDuration, Graph: graphDuration, Solver: solverDuration,
+			Schedule: schedule, Total: resolutionDuration, Index: openDuration, State: stateDuration, Graph: graphDuration, Solver: solverDuration,
 			StateFingerprint: stateFingerprintDuration, StateSHA256: stateSHA256,
 			Validation: func() *independentPlanAudit {
 				if *includeValidationFixture {
@@ -737,10 +747,6 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 		}
 	}
 	if !cfg.Quiet {
-		estimates := mergeEstimates{}
-		if *showEstimates && !cfg.FetchOnly {
-			estimates = loadMergeEstimates(*emergeLog)
-		}
 		fmt.Printf("\n%s\n", planHeading(result, cfg.FetchOnly))
 		downloadSizes := planActionDownloadSizes(result.Install, *distfilesDir, cfg.Verbose)
 
@@ -752,7 +758,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 				if previous := portagePreviousIdentity(a); previous != "" {
 					fmt.Printf(" [%s]", previous)
 				}
-				if estimate, ok := estimates.forAction(a); ok {
+				if estimate, ok := estimates.forAction(a); *showEstimates && ok {
 					fmt.Printf("  (estimated %s)", formatEstimate(estimate))
 				}
 				if use := portageUseDisplayForVerbosity(a, cfg.Verbose); use != "" {
@@ -780,6 +786,9 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 		}
 		if *showEstimates && !cfg.FetchOnly {
 			writePlanEstimates(os.Stdout, result.Install, cfg.Jobs, estimates)
+		}
+		if schedule != nil {
+			writeSchedule(os.Stdout, *schedule)
 		}
 		if warning := existingIssueWarning(planAuditResult); warning != "" {
 			fmt.Fprintln(os.Stdout, warning)
@@ -968,13 +977,9 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 		}
 		execCtx, cancelExecution := context.WithCancel(commandContext)
 		defer cancelExecution()
-		executionEstimates := mergeEstimates{}
-		if *showEstimates {
-			executionEstimates = loadMergeEstimates(*emergeLog)
-		}
 		var liveEstimate *executionEstimate
 		if *showEstimates && !cfg.Quiet {
-			liveEstimate = newExecutionEstimate(result.Install, len(result.Install)+len(result.Uninstall), cfg.Jobs, executionEstimates, time.Now())
+			liveEstimate = newExecutionEstimate(result.Install, len(result.Install)+len(result.Uninstall), cfg.Jobs, estimates, time.Now())
 		}
 		stopEstimate := watchExecutionEstimate(executionProgress, liveEstimate)
 		defer stopEstimate()
@@ -1090,7 +1095,10 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 				}
 				return nil
 			},
-			Rebuild: *rebuildCfg, ResumePath: *resumeFile, Jobs: cfg.Jobs, LoadAverage: cfg.LoadAverage, TmpdirRequireFreeGB: resumeOptions.SpaceReserve, ValidateLocked: mutationGuard.validate, RecordLockedMutation: mutationGuard.record, PrepareMutation: prepareMutation,
+			ReadyRank: cfg.ReadyRank,
+			Rebuild:   *rebuildCfg, ResumePath: *resumeFile,
+			Jobs: cfg.Jobs, LoadAverage: cfg.LoadAverage, TmpdirRequireFreeGB: resumeOptions.SpaceReserve,
+			ValidateLocked: mutationGuard.validate, RecordLockedMutation: mutationGuard.record, PrepareMutation: prepareMutation,
 			OnSpaceWait: func(path string, available, required uint64) {
 				executionProgress.message(fmt.Sprintf("%s %s has insufficient free space; package parallelism reduced (free: %s, required: %s)", colorExecutionStage("Warning:"), path, formatSize(int64(available)), formatSize(int64(required))))
 			},
@@ -1105,7 +1113,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 				}
 				message := fmt.Sprintf("%s (%d of %d) %s", label, index, total, colorActionAtom(action))
 				if *showEstimates && action.Action != "uninstall" {
-					if estimate, ok := executionEstimates.forAction(action); ok {
+					if estimate, ok := estimates.forAction(action); ok {
 						message += " (estimated " + formatEstimate(estimate) + ")"
 					}
 				}

@@ -74,6 +74,7 @@ var (
 	savePlan                   = flag.String("save-plan", "", "save the generated JSON plan to a path or name")
 	planDir                    = flag.String("plan-dir", filepath.Join(commandEnv("PORTAGE_TMPDIR", commandRootPath("/var/tmp")), "arise", "plans"), "directory for named saved plans")
 	emergeLog                  = flag.String("emerge-log", commandRootPath("/var/log/emerge.log"), "Portage-compatible merge timing log")
+	smartJobs                  = flag.Bool("smart-jobs", false, "use merge history to prioritize ready parallel builds")
 	showEstimates              = flag.Bool("show-estimates", false, "show historical per-package and total merge-time estimates")
 	preflightOnly              = flag.Bool("preflight-only", false, "validate every planned package without fetching, building, or mutating")
 

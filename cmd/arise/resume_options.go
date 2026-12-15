@@ -13,7 +13,7 @@ func currentResumeOptions(cfg resolve.ResolveConfig, root string) (*resolve.Resu
 	o := &resolve.ResumeOptions{
 		Version: 1, PythonRepair: cfg.PythonRepair, Ask: cfg.Ask, BuildPkg: cfg.BuildPkg, BuildPkgOnly: cfg.BuildPkgOnly,
 		UsePkg: cfg.UsePkg, UsePkgOnly: cfg.UsePkgOnly, GetBinPkg: cfg.GetBinPkg, GetBinPkgOnly: cfg.GetBinPkgOnly,
-		RespectUse: cfg.BinpkgRespectUse, RequireSignature: *binpkgRequireSignature, Jobs: cfg.Jobs,
+		RespectUse: cfg.BinpkgRespectUse, RequireSignature: *binpkgRequireSignature, Jobs: cfg.Jobs, SmartJobs: cfg.SmartJobs,
 		SpaceReserve: *jobsTmpdirRequireFreeGB, LoadAverage: cfg.LoadAverage,
 	}
 	for _, path := range []struct {
@@ -61,7 +61,7 @@ func restoreResumeOptions(cfg *resolve.ResolveConfig, current, saved *resolve.Re
 		{"binpkg-dir", current.BinpkgDir != saved.BinpkgDir}, {"binpkg-respect-use", current.RespectUse != saved.RespectUse},
 		{"binpkg-require-signature", current.RequireSignature != saved.RequireSignature},
 		{"binpkg-trusted-keyring", current.TrustedKeyring != saved.TrustedKeyring},
-		{"jobs", current.Jobs != saved.Jobs}, {"load-average", current.LoadAverage != saved.LoadAverage},
+		{"smart-jobs", current.SmartJobs != saved.SmartJobs}, {"jobs", current.Jobs != saved.Jobs}, {"load-average", current.LoadAverage != saved.LoadAverage},
 		{"jobs-tmpdir-require-free-gb", current.SpaceReserve != saved.SpaceReserve},
 	} {
 		if explicit[setting.name] && setting.changed {
@@ -73,7 +73,7 @@ func restoreResumeOptions(cfg *resolve.ResolveConfig, current, saved *resolve.Re
 	cfg.UsePkg, cfg.UsePkgOnly = saved.UsePkg, saved.UsePkgOnly
 	cfg.GetBinPkg, cfg.GetBinPkgOnly = saved.GetBinPkg, saved.GetBinPkgOnly
 	cfg.BinpkgDir, cfg.BinpkgRespectUse = saved.BinpkgDir, saved.RespectUse
-	cfg.Jobs, cfg.LoadAverage = saved.Jobs, saved.LoadAverage
+	cfg.Jobs, cfg.LoadAverage, cfg.SmartJobs = saved.Jobs, saved.LoadAverage, saved.SmartJobs
 	return nil
 }
 

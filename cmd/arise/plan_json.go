@@ -6,11 +6,13 @@ import (
 	"sort"
 	"time"
 
+	"github.com/airencracken/arise/internal/mergehistory"
 	"github.com/airencracken/arise/internal/planvalidate"
 	"github.com/airencracken/arise/internal/resolve"
 )
 
 type jsonPlan struct {
+	Schedule              *mergehistory.Schedule      `json:"schedule,omitempty"`
 	Schema                int                         `json:"schema"`
 	Operation             string                      `json:"operation"`
 	Targets               []string                    `json:"targets"`
@@ -88,6 +90,7 @@ type jsonAction struct {
 }
 
 type planTimings struct {
+	Schedule                           *mergehistory.Schedule
 	Total, Index, State, Graph, Solver time.Duration
 	StateFingerprint                   time.Duration
 	StateSHA256                        string
@@ -107,7 +110,7 @@ func writePlanJSON(w io.Writer, targets []string, cfg resolve.ResolveConfig, res
 	if timings.Operation != "" {
 		operation = timings.Operation
 	}
-	document := jsonPlan{
+	document := jsonPlan{Schedule: timings.Schedule,
 		Schema: 1, Operation: operation, Targets: append([]string{}, targets...),
 		Options: optionsForPlan(cfg),
 		Complete: resolveErr == nil && result.Verified && len(result.Conflicts) == 0 &&

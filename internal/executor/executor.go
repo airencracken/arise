@@ -10,7 +10,6 @@ import (
 	"math"
 	"os"
 	"path/filepath"
-	"sort"
 	"sync"
 	"sync/atomic"
 	"syscall"
@@ -18,6 +17,7 @@ import (
 	"github.com/airencracken/arise/internal/fetch"
 	"github.com/airencracken/arise/internal/humansize"
 	"github.com/airencracken/arise/internal/merge"
+	"github.com/airencracken/arise/internal/mergehistory"
 	"github.com/airencracken/arise/internal/oplock"
 	"github.com/airencracken/arise/internal/rebuild"
 	"github.com/airencracken/arise/internal/resolve"
@@ -86,6 +86,7 @@ type Config struct {
 	// is still held. Success retires the checkpoint before releasing that lease.
 	FinishTransaction func() error
 	Jobs              int
+	ReadyRank         []int // Optional priority per resolved action. Never bypass prerequisites.
 	LoadAverage       float64
 	// TmpdirRequireFreeGB mirrors emerge's --jobs-tmpdir-require-free-gb:
 	// parallel job admission is reduced when the scaled reserve is unavailable.
@@ -147,6 +148,9 @@ func Execute(ctx context.Context, result *resolve.ResolveResult, cfg Config) (re
 		return err
 	}
 	cfg.removalCount = len(result.Uninstall)
+	if len(cfg.ReadyRank) > 0 && (len(cfg.ReadyRank) != len(result.Install) || cfg.Jobs < 2 || len(result.Uninstall) > 0) {
+		return fmt.Errorf("executor: ready priorities require one rank per install and a parallel plan without removals")
+	}
 	if err := validateActionGraph(result.Install); err != nil {
 		return err
 	}
@@ -396,16 +400,15 @@ func executeConcurrent(ctx context.Context, actions []resolve.PkgAction, actionC
 	if err != nil {
 		return err
 	}
-	ready := make([]int, 0, len(actions))
+	ready := mergehistory.NewReadyQueue(cfg.ReadyRank)
 	for index, count := range remaining {
 		if count == 0 {
-			ready = append(ready, index)
+			ready.Add(index)
 		}
 	}
-	if len(ready) == 0 {
+	if ready.Len() == 0 {
 		return fmt.Errorf("executor: planned prerequisite graph has no ready action")
 	}
-	sort.Ints(ready)
 	results := make(chan concurrentResult, len(actions))
 	commitLock := &sync.Mutex{}
 	running, completed := 0, 0
@@ -522,7 +525,7 @@ func executeConcurrent(ctx context.Context, actions []resolve.PkgAction, actionC
 		}()
 	}
 	for completed < len(actions) {
-		for len(ready) > 0 && running < cfg.Jobs {
+		for ready.Len() > 0 && running < cfg.Jobs {
 			admitted, err := admitTmpdirJob(cfg, running)
 			if err != nil {
 				cancel()
@@ -535,9 +538,7 @@ func executeConcurrent(ctx context.Context, actions []resolve.PkgAction, actionC
 			if !admitted {
 				break
 			}
-			index := ready[0]
-			ready = ready[1:]
-			launch(index)
+			launch(ready.Next())
 		}
 		if running == 0 {
 			return fmt.Errorf("executor: planned prerequisite graph stalled after %d of %d actions", completed, len(actions))
@@ -563,10 +564,9 @@ func executeConcurrent(ctx context.Context, actions []resolve.PkgAction, actionC
 		for _, dependent := range dependents[outcome.index] {
 			remaining[dependent]--
 			if remaining[dependent] == 0 {
-				ready = append(ready, dependent)
+				ready.Add(dependent)
 			}
 		}
-		sort.Ints(ready)
 	}
 	return nil
 }

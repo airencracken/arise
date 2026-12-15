@@ -62,6 +62,8 @@ type ResolveConfig struct {
 	AutoUnmaskWrite             bool     // --autounmask-write, write package.unmask entries
 	UnsortedDisplay             bool     // --unordered-display, don't sort results
 	Jobs                        int      // -j, parallel jobs
+	SmartJobs                   bool
+	ReadyRank                   []int    // Execution only, set after resolution.
 	LoadAverage                 float64  // --load-average
 	IgnoreBuiltSlotOperatorDeps string   // --ignore-built-slot-operator-deps
 	WithBdeps                   string   // --with-bdeps (y/n)

@@ -44,6 +44,8 @@ type planOptions struct {
 	Backtrack         int      `json:"backtrack"`
 	Jobs              int      `json:"jobs"`
 	LoadAverage       float64  `json:"load_average"`
+	SmartJobs         bool     `json:"smart_jobs,omitempty"`
+	ReadyRank         []int    `json:"ready_rank,omitempty"`
 	WorldSelections   []string `json:"world_selections,omitempty"`
 	Resume            bool     `json:"resume,omitempty"`
 }
@@ -57,7 +59,9 @@ func optionsForPlan(cfg resolve.ResolveConfig) planOptions {
 		WorldSelections:   selections,
 		Resume:            cfg.Resume,
 		OnlyDeps:          cfg.OnlyDeps, NoDeps: cfg.NoDeps, Oneshot: cfg.Oneshot, WithBdeps: cfg.WithBdeps,
-		RootDeps: cfg.RootDeps, Backtrack: cfg.Backtrack, Jobs: cfg.Jobs, LoadAverage: cfg.LoadAverage}
+		RootDeps: cfg.RootDeps, Backtrack: cfg.Backtrack, Jobs: cfg.Jobs, LoadAverage: cfg.LoadAverage,
+		SmartJobs: cfg.SmartJobs, ReadyRank: cfg.ReadyRank,
+	}
 }
 
 func authorizeInstallExecution(targets []string, cfg resolve.ResolveConfig, result *resolve.ResolveResult, stateSHA256 string) (string, error) {

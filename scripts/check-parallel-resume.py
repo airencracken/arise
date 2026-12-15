@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 ATOMS = ["app-misc/" + name for name in ("alpha", "bravo", "charlie", "delta", "echo", "foxtrot")]
 EBUILD = r'''EAPI=8
@@ -73,8 +74,7 @@ def prepare(root):
         write(repo / atom / (Path(atom).name + "-1.ebuild"), EBUILD)
 
 
-def check(root, binary):
-    prepare(root)
+def isolated_runner(root, binary):
     base = ["bwrap", "--unshare-all", "--uid", "0", "--gid", "0", "--die-with-parent",
             "--new-session", "--clearenv", "--bind", str(root), "/", "--dev", "/dev",
             "--proc", "/proc", "--tmpfs", "/dev/shm", "--ro-bind", str(binary), "/arise",
@@ -92,6 +92,12 @@ def check(root, binary):
             raise RuntimeError(f"expected exit {expected}, got {result.returncode}\n{result.stdout}")
         return result.stdout
 
+    return run
+
+
+def check(root, binary):
+    prepare(root)
+    run = isolated_runner(root, binary)
     run(["/arise", "index"], 0)
     resume = root / "var/tmp/arise/resume"
     world = root / "var/lib/portage/world"
@@ -216,8 +222,54 @@ def check_recovery_reuse(root, run):
     print("Verified directory reuse and recapture of edited payload on resume")
 
 
+def check_schedule(root, binary, smart):
+    """Two independent tasks compete with a chain of four for two workers."""
+    prepare(root)
+    run = isolated_runner(root, binary)
+    log = []
+    for i, atom in enumerate(ATOMS):
+        delay = 2 if i < 2 else 1
+        recipe = EBUILD.replace('gcc -c', f'sleep {delay} || die\n    gcc -c')
+        if i > 2:
+            recipe += f'BDEPEND="{ATOMS[i - 1]}"\n'
+        write(root / "var/db/repos/gentoo" / atom / (Path(atom).name + "-1.ebuild"), recipe)
+        log.append(f"100:  >>> emerge ({i+1} of 6) {atom}-1::gentoo to /\n")
+        log.append(f"{100+delay}:  ::: completed emerge ({i+1} of 6) {atom}-1::gentoo to /\n")
+    write(root / "var/log/emerge.log", "".join(log))
+    run(["/arise", "index"], 0)
+    args = ["--jobs=2", "--jobs-tmpdir-require-free-gb=0"]
+    if smart:
+        args.append("--smart-jobs")
+    args.extend(["install", *ATOMS])
+    plan = json.loads(run(["/arise", "--pretend", "--json", *args], 0))
+    assert plan["complete"] and len(plan["actions"]) == len(ATOMS), plan
+    if smart:
+        assert plan["schedule"]["mode"] == "critical-path", plan.get("schedule")
+    start = time.monotonic()
+    output = run(["/arise", "--approve-plan-sha256", plan["plan_sha256"], *args], 0)
+    elapsed = time.monotonic() - start
+    assert set((root / "var/lib/portage/world").read_text().split()) == set(ATOMS)
+    for atom in ATOMS:
+        assert (root / "var/db/pkg" / (atom + "-1") / "CONTENTS").exists()
+        assert (root / "opt/arise-test" / (Path(atom).name + ".o")).read_bytes().startswith(b"\x7fELF")
+    launches = [line.split("app-misc/")[-1].split(":")[0] for line in output.splitlines()
+                if "Building package (" in line]
+    if smart:
+        assert "charlie-1" in launches[:2], output
+    print(json.dumps(dict(smart=smart, seconds=round(elapsed, 3), launches=launches,
+                          schedule=plan.get("schedule"))), flush=True)
+
+
 if __name__ == "__main__":
     if not __debug__:
         sys.exit("Run without Python optimization so assertions are enabled")
-    with tempfile.TemporaryDirectory(prefix="arise-parallel-") as tmp:
-        check(Path(tmp), Path(sys.argv[1]).resolve(strict=True))
+    binary = Path(sys.argv[1]).resolve(strict=True)
+    if sys.argv[2:] == ["--schedule"]:
+        for smart in (False, True, True, False, False, True):
+            with tempfile.TemporaryDirectory(prefix="arise-schedule-") as tmp:
+                check_schedule(Path(tmp), binary, smart)
+    elif sys.argv[2:]:
+        sys.exit("Usage: check-parallel-resume.py BINARY [--schedule]")
+    else:
+        with tempfile.TemporaryDirectory(prefix="arise-parallel-") as tmp:
+            check(Path(tmp), binary)

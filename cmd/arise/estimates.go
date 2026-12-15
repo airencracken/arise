@@ -16,13 +16,20 @@ import (
 )
 
 type mergeEstimates struct {
-	events []mergehistory.Event
+	events map[string][]mergehistory.Event
+	rank   []int
 	err    error
 }
 
 func loadMergeEstimates(path string) mergeEstimates {
 	report, err := mergehistory.Read(context.Background(), []string{path})
-	return mergeEstimates{events: report.Events, err: err}
+	events := map[string][]mergehistory.Event{}
+	for _, event := range report.Events {
+		if event.Kind == "merge" && event.Status == "completed" && event.DurationSeconds != nil {
+			events[event.Package] = append(events[event.Package], event)
+		}
+	}
+	return mergeEstimates{events: events, err: err}
 }
 
 func (e mergeEstimates) forAction(action resolve.PkgAction) (time.Duration, bool) {
@@ -34,7 +41,7 @@ func (e mergeEstimates) prediction(action resolve.PkgAction) (mergehistory.Predi
 	if action.Atom == nil || action.MergeType == "binary" || action.Action == "uninstall" {
 		return mergehistory.Prediction{}, false
 	}
-	return mergehistory.Predict(e.events, action.Atom.CP(), action.Atom.CPV(), action.Repository, commandEnv("ROOT", "/"))
+	return mergehistory.Predict(e.events[action.Atom.CP()], action.Atom.CP(), action.Atom.CPV(), action.Repository, commandEnv("ROOT", "/"))
 }
 
 func formatEstimate(d time.Duration) string {
