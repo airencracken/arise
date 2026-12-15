@@ -16,7 +16,7 @@ import (
 	"github.com/airencracken/arise/internal/ingest"
 	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/nameindex"
-	"github.com/airencracken/arise/internal/world"
+
 	"github.com/dgraph-io/badger/v4"
 )
 
@@ -106,6 +106,8 @@ type SearchConfig struct {
 	Sort                 SortField
 	Compact              bool
 	Versions             bool
+	ConfigRoot           string
+	WorldFile            string
 	VDBPath              string
 	RepoPath             string
 
@@ -195,8 +197,15 @@ func Search(db *badger.DB, cfg SearchConfig) ([]SearchResult, error) {
 	if vdbPath == "" {
 		vdbPath = "/var/db/pkg"
 	}
+	set, err := loadSelection(cfg)
+	if err != nil {
+		return nil, err
+	}
+	if set != nil && len(set.rules) == 0 {
+		return []SearchResult{}, nil
+	}
 	if cfg.RequiredBy != "" {
-		return searchRequiredBy(db, cfg, vdbPath)
+		return searchRequiredBy(db, cfg, vdbPath, set)
 	}
 
 	rx, err := compileRegex(cfg)
@@ -227,18 +236,18 @@ func Search(db *badger.DB, cfg SearchConfig) ([]SearchResult, error) {
 	parsedUse := parseUseFilter(cfg.Use)
 	queryTokens := parseQueryTokens(cfg.Query, cfg.And)
 
-	var ws *world.WorldSet
-	var ss *world.WorldSet
-	if cfg.World {
-		ws = loadWorldSet()
-	}
-	if cfg.System {
-		ss = loadSystemSet(cfg)
-	}
-
 	byName := cfg.Query != "" && !cfg.Description && !cfg.And
 	var candidates []string
-	if byName {
+	if set != nil {
+		for cp := range set.rules {
+			if !byName || nameMatches(cp, cfg, queryLower, queryGlob, rx.queryRx) {
+				candidates = append(candidates, cp)
+			}
+		}
+		if len(candidates) == 0 {
+			return []SearchResult{}, nil
+		}
+	} else if byName {
 		candidates, err = matchingNames(db, cfg, queryLower, queryGlob, rx.queryRx)
 		if err != nil {
 			return nil, err
@@ -250,19 +259,28 @@ func Search(db *badger.DB, cfg SearchConfig) ([]SearchResult, error) {
 	var installed map[string][]InstalledVersion
 	var missing map[string][]installedRecord
 	if cfg.IncludeInstalledOnly {
-		installed, missing = installedIndex(vdbPath, candidates, func(cp string) bool {
+		indexed := candidates
+		if set != nil {
+			indexed = nil
+		}
+		installed, missing, err = installedIndex(vdbPath, indexed, func(cp string) bool {
+			if set != nil && len(set.rules[cp]) == 0 {
+				return false
+			}
 			return !byName || nameMatches(cp, cfg, queryLower, queryGlob, rx.queryRx)
-		})
+		}, set)
 	} else if !(cfg.OnlyNames || cfg.CountOnly) || cfg.Installed || cfg.JSON {
-		installed = loadInstalledIndex(vdbPath, candidates)
+		installed, _, err = installedIndex(vdbPath, candidates, nil, set)
 	}
-
+	if err != nil {
+		return nil, err
+	}
 	var results []SearchResult
 	seen := make(map[string]bool)
 	var versionFilter func(*metadata.PackageMetadata) bool
-	if cfg.HasVersion != "" || cfg.DependsOn != "" {
+	if cfg.HasVersion != "" || cfg.DependsOn != "" || set != nil && cfg.Slot != "" {
 		versionFilter = func(m *metadata.PackageMetadata) bool {
-			return (cfg.HasVersion == "" || matchVersionGlob(m.Version, cfg.HasVersion)) && matchesDependency(m, rx.dependsRx)
+			return (set == nil || rx.slotRx == nil || rx.slotRx.MatchString(m.SLOT)) && (cfg.HasVersion == "" || matchVersionGlob(m.Version, cfg.HasVersion)) && matchesDependency(m, rx.dependsRx)
 		}
 	}
 	includeDeps := cfg.JSON || !(cfg.OnlyNames || cfg.CountOnly || cfg.Brief)
@@ -350,7 +368,9 @@ func Search(db *badger.DB, cfg SearchConfig) ([]SearchResult, error) {
 		return nil
 	}
 
-	if byName {
+	if set != nil {
+		err = set.collect(db, candidates, versionFilter, collect)
+	} else if byName {
 		err = collectPreferred(db, candidates, versionFilter, collect)
 	} else {
 		err = ingest.ScanRangeParallel(db, "pkg:", min(8, runtime.GOMAXPROCS(0)), collect)
@@ -364,14 +384,6 @@ func Search(db *badger.DB, cfg SearchConfig) ([]SearchResult, error) {
 		return nil, err
 	}
 
-	if cfg.World && ws != nil {
-		results = filterByWorldSet(results, ws)
-	}
-
-	if cfg.System && ss != nil {
-		results = filterByWorldSet(results, ss)
-	}
-
 	if cfg.Not != "" {
 		results = filterByNot(results, rx.notRx)
 	}
@@ -383,7 +395,11 @@ func Search(db *badger.DB, cfg SearchConfig) ([]SearchResult, error) {
 	results = applyStatusFilters(results, cfg)
 
 	if cfg.Versions || cfg.Duplicates {
-		results = expandAllVersions(results, cfg, installed)
+		if set != nil {
+			results = set.expand(results, cfg.Duplicates)
+		} else {
+			results = expandAllVersions(results, cfg, installed)
+		}
 	}
 
 	sortResults(results, cfg.Sort)
@@ -478,7 +494,7 @@ func matchPackageGlob(pattern, category, pkg string) bool {
 	return categoryMatch || packageMatch
 }
 
-func searchRequiredBy(db *badger.DB, cfg SearchConfig, vdbPath string) ([]SearchResult, error) {
+func searchRequiredBy(db *badger.DB, cfg SearchConfig, vdbPath string, set *selection) ([]SearchResult, error) {
 	filter := SearchConfig{Query: cfg.RequiredBy, Exact: strings.Contains(cfg.RequiredBy, "/")}
 	names, err := matchingNames(db, filter, strings.ToLower(cfg.RequiredBy), false, nil)
 	if err != nil || len(names) == 0 {
@@ -500,9 +516,16 @@ func searchRequiredBy(db *badger.DB, cfg SearchConfig, vdbPath string) ([]Search
 	if len(deps) == 0 {
 		return []SearchResult{}, nil
 	}
-	installed := loadInstalledIndex(vdbPath, deps)
+	installed, _, err := installedIndex(vdbPath, deps, nil, set)
+	if err != nil {
+		return nil, err
+	}
 	var results []SearchResult
-	err = collectPreferred(db, deps, nil, func(m *metadata.PackageMetadata) error {
+	var match func(*metadata.PackageMetadata) bool
+	if set != nil {
+		match = set.matches
+	}
+	err = collectPreferred(db, deps, match, func(m *metadata.PackageMetadata) error {
 		results = append(results, toSearchResult(m, installed[m.Key()]))
 		return nil
 	})
@@ -656,25 +679,6 @@ func postFilter(results []SearchResult, cfg SearchConfig) []SearchResult {
 		return filtered
 	}
 	return results
-}
-
-func filterByWorldSet(results []SearchResult, ws *world.WorldSet) []SearchResult {
-	if ws == nil || len(ws.Atoms) == 0 {
-		return results
-	}
-	selected := make(map[string]bool, len(ws.Atoms))
-	for _, raw := range ws.Atoms {
-		if cp := extractCP(raw); cp != "" {
-			selected[cp] = true
-		}
-	}
-	var filtered []SearchResult
-	for _, r := range results {
-		if selected[r.Category+"/"+r.Package] {
-			filtered = append(filtered, r)
-		}
-	}
-	return filtered
 }
 
 func matchesDependency(m *metadata.PackageMetadata, rx *regexp.Regexp) bool {
@@ -985,7 +989,7 @@ func loadInstalledVersions(vdbPath, category, pkg string) []InstalledVersion {
 }
 
 func loadInstalledIndex(vdbPath string, candidates []string) map[string][]InstalledVersion {
-	installed, _ := installedIndex(vdbPath, candidates, nil)
+	installed, _, _ := installedIndex(vdbPath, candidates, nil, nil)
 	return installed
 }
 
@@ -1079,25 +1083,6 @@ func matchField(field, query, queryLower string, exact bool) bool {
 		return strings.EqualFold(field, query)
 	}
 	return strings.Contains(strings.ToLower(field), queryLower)
-}
-
-func loadWorldSet() *world.WorldSet {
-	ws, err := world.LoadWorld("/var/lib/portage/world")
-	if err != nil {
-		return nil
-	}
-	return ws
-}
-
-func loadSystemSet(cfg SearchConfig) *world.WorldSet {
-	ws, err := world.LoadSystem("/etc/portage/profile/packages")
-	if err != nil {
-		ws, err = world.LoadSystem("/var/lib/portage/world_sets")
-		if err != nil {
-			return nil
-		}
-	}
-	return ws
 }
 
 func uniqueStrings(in []string) []string {

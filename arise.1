@@ -25,6 +25,8 @@ owns a file.
 .PP
 .nf
 arise search firefox
+arise search \-\-system \-\-versions
+arise search \-\-world \-\-installed
 arise installed \-\-best dev\-lang/python
 arise installed \-\-owner /usr/bin/python3
 .fi
@@ -322,6 +324,15 @@ GOMAXPROCS value. Compiler settings remain unchanged.
 
 .SS Search Flags
 Search includes installed packages absent from the repository index.
+.TP
+\fB\-\-system\fR
+Show the active profile's system packages. Version and slot limits
+apply to the displayed versions.
+.TP
+\fB\-\-world\fR
+Include system packages and the packages selected in the world file.
+This excludes dependencies unless also selected. Combining both filters
+shows only system packages.
 .TP
 \fB\-\-repo\-only\fR
 Limit results to packages in the repository index.

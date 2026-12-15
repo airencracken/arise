@@ -121,7 +121,8 @@ func walkLegacy(cp, cat, dir string, visit func(string, string, string)) {
 	}
 }
 
-func installedIndex(vdb string, candidates []string, match func(string) bool) (map[string][]InstalledVersion, map[string][]installedRecord) {
+func installedIndex(vdb string, candidates []string, match func(string) bool, set *selection) (map[string][]InstalledVersion, map[string][]installedRecord, error) {
+	var matchErr error
 	var categories map[string]bool
 	wanted := make(map[string]bool, len(candidates))
 	if candidates != nil && match == nil {
@@ -137,14 +138,24 @@ func installedIndex(vdb string, candidates []string, match func(string) bool) (m
 	installed := map[string][]InstalledVersion{}
 	records := map[string][]installedRecord{}
 	walkInstalled(vdb, categories, "", func(cp, version, dir string) {
-		if match != nil && !match(cp) || match == nil && candidates != nil && !wanted[cp] {
+		if matchErr != nil || match != nil && !match(cp) || match == nil && candidates != nil && !wanted[cp] {
 			return
 		}
 		if version == "" {
+			if set != nil {
+				return
+			}
 			installed[cp] = []InstalledVersion{{}}
 			return
 		}
 		if v, ok := readInstalledVersion(dir, version); ok {
+			if set != nil {
+				selected, err := set.matchesInstalled(cp, dir, v)
+				if err != nil || !selected {
+					matchErr = err
+					return
+				}
+			}
 			installed[cp] = append(installed[cp], v)
 			if match != nil && !wanted[cp] {
 				records[cp] = append(records[cp], installedRecord{version, dir})
@@ -154,7 +165,7 @@ func installedIndex(vdb string, candidates []string, match func(string) bool) (m
 	for _, versions := range installed {
 		slices.SortFunc(versions, func(a, b InstalledVersion) int { return compareVersionStrings(a.Version, b.Version) })
 	}
-	return installed, records
+	return installed, records, matchErr
 }
 
 func installedMetadata(cp string, r installedRecord) *metadata.PackageMetadata {

@@ -29,7 +29,7 @@ test: test-worker
 	$(GO) test ./... -count=1 -timeout 120s
 
 # Focused evidence only. A skipped fixture or missing test fails its track.
-.PHONY: test-pms test-interop test-recovery test-live-metadata test-live-required-use test-live-dependency-flags test-live-source-groups test-live-versions test-live-layout test-live-info
+.PHONY: test-pms test-interop test-recovery test-live-metadata test-live-required-use test-live-dependency-flags test-live-source-groups test-live-versions test-live-layout test-live-info test-live-sets
 test-pms test-interop test-recovery:
 	python3 -B scripts/check_compatibility.py --go "$(GO)" $(@:test-%=%)
 
@@ -81,6 +81,9 @@ test-live-self-host:
 
 test-live-phase-contract:
 	ARISE_REQUIRE_PHASE_CONTRACT=1 $(GO) test -tags=live_portage ./internal/phaseproto -run '^(TestLivePrefixEnvironment|TestLiveVersionHelpersMatchPortage|TestLivePhaseStateMatchesPortage|TestLiveBashCompletionQADoesNotLeakIntoPreinst|TestLiveInstallStripMatchesPortage|TestLiveExecutableQASupportsVerboseHelper|TestLiveProfileLibraryLayoutsMatchPortage|TestLiveMultilibProfileLayout|TestLiveProfileLibraryLayoutLinks32BitConsumer)$$' -count=1 -v -timeout 5m
+
+test-live-sets: build
+	python3.14 -I -B scripts/test_live_sets.py ./$(BINARY)
 
 test-live-info:
 	$(GO) test -tags=live_portage ./cmd/arise -run '^TestLiveSystemInfo$$' -count=1 -v -timeout 5m

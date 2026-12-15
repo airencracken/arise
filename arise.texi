@@ -67,6 +67,8 @@ Search the repository, check the installed version or find which package owns a 
 
 @example
 arise search firefox
+arise search --system --versions
+arise search --world --installed
 arise installed --best dev-lang/python
 arise installed --owner /usr/bin/python3
 @end example
@@ -755,6 +757,12 @@ Filter by LICENSE.
 Search in descriptions.
 @item --installed
 Only show installed packages.
+@item --system
+Show the active profile's @@system packages. Version and slot limits
+apply to the displayed versions.
+@item --world
+Show @@system plus packages selected in the world file. Dependencies
+appear only if selected. Combining both filters shows only @@system.
 @item --repo-only
 Limit results to the repository index. By default search also shows
 installed packages for which the index has no available version.

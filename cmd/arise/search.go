@@ -41,7 +41,7 @@ func runSearch(args []string, dbPath string) int {
 	db, err := ingest.OpenReadOnlyDB(dbPath)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "search: open db: %v\n", err)
-		os.Exit(1)
+		return 1
 	}
 	defer db.Close()
 
@@ -81,8 +81,10 @@ func runSearch(args []string, dbPath string) int {
 		And: *searchAnd,
 		Not: *searchNot,
 
-		World:  *searchWorld,
-		System: *searchSystem,
+		WorldFile:  *worldFile,
+		ConfigRoot: *portageConfigRoot,
+		World:      *searchWorld,
+		System:     *searchSystem,
 
 		DependsOn:  *searchDependsOn,
 		RequiredBy: *searchRequiredBy,
@@ -107,14 +109,14 @@ func runSearch(args []string, dbPath string) int {
 	results, err := search.Search(db, cfg)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "search: %v\n", err)
-		os.Exit(1)
+		return 1
 	}
 
 	if cfg.JSON {
 		out, jErr := search.JSONOutput(results)
 		if jErr != nil {
 			fmt.Fprintf(os.Stderr, "search: json: %v\n", jErr)
-			os.Exit(1)
+			return 1
 		}
 		fmt.Print(out)
 		return searchExitCode(len(results))

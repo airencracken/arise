@@ -14,7 +14,7 @@ var commandExamples = map[string][]string{
 	"recover":           {"arise recover status", "arise recover plan-rollback /path/to/recovery-set"},
 	"query":             {"arise query --versions www-client/firefox", "arise query --ebuild app-editors/vim"},
 	"state":             {"arise state installed-cpv"},
-	"search":            {"arise search firefox", "arise search --installed --category dev-lang"},
+	"search":            {"arise search firefox", "arise search --installed --category dev-lang", "arise search --system --versions", "arise search --world --installed"},
 	"installed":         {"arise installed --owner /usr/bin/python3", "arise installed --check dev-lang/python"},
 	"info":              {"arise info --repo-path gentoo", "arise info --preserved-libs", "EPREFIX=/opt/gentoo arise info --value EROOT VDB_PATH"},
 	"inspect":           {"arise inspect sys-devel/gcc"},

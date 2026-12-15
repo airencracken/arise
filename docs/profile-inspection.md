@@ -15,6 +15,15 @@ each layer's parent references relative to that layer. The selected layer is
 marked `[selected]`. Paths below the displayed `Root` use relative names;
 cross-repository paths outside that root remain absolute.
 
+If the selected profile is deprecated, review the suggested replacement
+and migration notes before switching. The optional JSON field
+`deprecation` contains `replacement` and `message`. A deprecated parent
+does not mark its children deprecated.
+
+Use `arise search --system --versions` to see the versions covered by
+the profile and `arise search --world --installed` to include installed
+packages you explicitly selected.
+
 Text output aligns variable names and values, package atoms and flags, and
 sources and contributions in separate columns. Long values wrap under the
 value column at the terminal width, or 100 columns for redirected output.

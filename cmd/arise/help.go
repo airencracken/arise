@@ -22,7 +22,7 @@ var commandHelp = map[string]commandHelpEntry{
 	"recover":           {"arise recover <status|rollback|inspect-set|plan-rollback|restore-set|verify-set|prune-sets> ...", "Inspect or apply journal and recovery-set operations."},
 	"query":             {"arise query [--versions|--ebuild [--local|--include-masked]|--best-visible [--type=...]|--all-best-visible|--metadata=KEY,... [--type=ebuild|binary|installed]|--expand-virtual] [atom...]", "Query indexed repository metadata."},
 	"state":             {"arise state [json|fixture|installed|installed-cpv|available|available-cpv]", "Inspect installed and repository state."},
-	"search":            {"arise search [options] <term>...", "Search indexed packages."},
+	"search":            {"arise search [--system|--world] [options] [term]", "Search the index and installed packages. Use --system for profile roots or --world to include your selections."},
 	"installed":         {"arise installed [--versions|--match|--has|--best|--contents|--owner|--uses|--size|--check] [argument...]", "Inspect installed packages."},
 	"info":              {"arise info [--value|--repositories|--repo-path|--repository-config|--masters|--eclasses|--eclass-path|--license-path|--preserved-libs|--is-protected|--filter-protected|--colors] [argument...]", "Show system settings and installed versions named by profiles/info_pkgs. Use arise --json info for the complete package list. For Gentoo Prefix, set EPREFIX and check EROOT and VDB_PATH with --value. Prefix supports inspection, source previews and --buildpkgonly. Live merges are disabled."},
 	"inspect":           {"arise inspect [--json] [--strict] [--locked] [--target-kernel=RELEASE] <atom>", "Compare installed and available package versions."},

@@ -12,7 +12,7 @@ import (
 	"github.com/airencracken/arise/internal/ingest"
 	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/nameindex"
-	"github.com/airencracken/arise/internal/world"
+
 	"github.com/dgraph-io/badger/v4"
 )
 
@@ -697,14 +697,18 @@ func TestSearch_World(t *testing.T) {
 	db := seedTestDB(t)
 
 	worldPath := filepath.Join(t.TempDir(), "world")
-	os.WriteFile(worldPath, []byte("sys-devel/gcc\ndev-lang/python\n"), 0644)
+	if err := os.WriteFile(worldPath, []byte("sys-devel/gcc\ndev-lang/python\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
 
-	// Override the world path by setting up a test with installed packages only
+	// Both packages are installed. Only the selected roots belong in the result.
 	vdbPath := t.TempDir()
-	os.MkdirAll(filepath.Join(vdbPath, "sys-devel", "gcc"), 0755)
-	os.MkdirAll(filepath.Join(vdbPath, "dev-lang", "python"), 0755)
-
-	results, err := Search(db, SearchConfig{Installed: true, VDBPath: vdbPath})
+	for _, cpv := range []string{"sys-devel/gcc-1", "dev-lang/python-1", "app-editors/vim-1"} {
+		if err := os.MkdirAll(filepath.Join(vdbPath, cpv), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	results, err := Search(db, SearchConfig{Installed: true, World: true, ConfigRoot: t.TempDir(), WorldFile: worldPath, VDBPath: vdbPath})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -724,22 +728,23 @@ func TestSearch_World(t *testing.T) {
 func TestSearch_System(t *testing.T) {
 	db := seedTestDB(t)
 
-	systemPath := filepath.Join(t.TempDir(), "packages")
-	os.WriteFile(systemPath, []byte("sys-devel/gcc\n"), 0644)
-
 	vdbPath := t.TempDir()
 	os.MkdirAll(filepath.Join(vdbPath, "sys-devel", "gcc"), 0755)
 	os.MkdirAll(filepath.Join(vdbPath, "dev-lang", "python"), 0755)
 
 	results, err := Search(db, SearchConfig{Installed: true, VDBPath: vdbPath})
-	if err != nil {
+	if err != nil || len(results) != 2 {
+		t.Fatalf("expected two installed before filtering, got %d, %v", len(results), err)
+	}
+	cfg := setFixture(t, "9")
+	cfg.VDBPath = vdbPath
+	if err := os.WriteFile(filepath.Join(cfg.RepoPath, "profiles/active/packages"), []byte("*sys-devel/gcc\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	if len(results) != 2 {
-		t.Fatalf("expected 2 installed, got %d", len(results))
+	results, err = Search(db, cfg)
+	if err != nil || len(results) != 1 || results[0].Package != "gcc" {
+		t.Fatalf("system set: %v, %v", results, err)
 	}
-
-	_ = systemPath
 }
 
 func TestSearch_DependsOn(t *testing.T) {
@@ -1232,50 +1237,34 @@ func TestMatchField(t *testing.T) {
 }
 
 func TestFilterByWorldSet_WithWorldSet(t *testing.T) {
-	results := []SearchResult{
+	db := openTestDB(t)
+	ingestTestData(t, db, []*metadata.PackageMetadata{
 		{Category: "sys-apps", Package: "portage", Version: "1.0"},
 		{Category: "dev-lang", Package: "python", Version: "3.12"},
 		{Category: "app-editors", Package: "vim", Version: "9.0"},
+	})
+	cfg := SearchConfig{World: true, ConfigRoot: t.TempDir(), WorldFile: filepath.Join(t.TempDir(), "world"), VDBPath: t.TempDir()}
+	if err := os.WriteFile(cfg.WorldFile, []byte("sys-apps/portage\ndev-lang/python\n"), 0644); err != nil {
+		t.Fatal(err)
 	}
-
-	ws := &world.WorldSet{Atoms: []string{"sys-apps/portage", "dev-lang/python"}}
-
-	filtered := filterByWorldSet(results, ws)
-	if len(filtered) != 2 {
-		t.Fatalf("expected 2 results, got %d", len(filtered))
-	}
-
-	cps := make(map[string]bool)
-	for _, r := range filtered {
-		cps[r.Category+"/"+r.Package] = true
-	}
-	if !cps["sys-apps/portage"] {
-		t.Error("missing sys-apps/portage")
-	}
-	if !cps["dev-lang/python"] {
-		t.Error("missing dev-lang/python")
-	}
-	if cps["app-editors/vim"] {
-		t.Error("vim should not be in filtered results")
+	got, err := Search(db, cfg)
+	if err != nil || len(got) != 2 || got[0].Package != "python" || got[1].Package != "portage" {
+		t.Fatalf("filtered=%v err=%v", got, err)
 	}
 }
 
 func TestFilterByWorldSet_EmptyWorldSet(t *testing.T) {
-	results := []SearchResult{
-		{Category: "sys-apps", Package: "portage", Version: "1.0"},
-		{Category: "dev-lang", Package: "python", Version: "3.12"},
+	db := seedTestDB(t)
+	cfg := SearchConfig{World: true, ConfigRoot: t.TempDir(), WorldFile: filepath.Join(t.TempDir(), "world"), VDBPath: t.TempDir()}
+	if err := os.WriteFile(cfg.WorldFile, nil, 0644); err != nil {
+		t.Fatal(err)
 	}
-
-	ws := &world.WorldSet{}
-
-	filtered := filterByWorldSet(results, ws)
-	if len(filtered) != 2 {
-		t.Fatalf("expected all 2 results to survive, got %d", len(filtered))
+	if got, err := Search(db, cfg); err != nil || len(got) != 0 {
+		t.Fatalf("empty set returned %d packages, %v", len(got), err)
 	}
-
-	filtered2 := filterByWorldSet(results, nil)
-	if len(filtered2) != 2 {
-		t.Fatalf("expected all 2 results to survive with nil world set, got %d", len(filtered2))
+	cfg.World = false
+	if got, err := Search(db, cfg); err != nil || len(got) != 4 {
+		t.Fatalf("no filter returned %d packages, %v", len(got), err)
 	}
 }
 
@@ -1433,9 +1422,21 @@ func TestQueryPatternsAndVersionSelection(t *testing.T) {
 }
 
 func TestWorldFilterRespectsPackageBoundaries(t *testing.T) {
-	rows := []SearchResult{{Category: "dev-libs", Package: "foo"}, {Category: "dev-libs", Package: "foo-tools"}}
-	got := filterByWorldSet(rows, &world.WorldSet{Atoms: []string{">=dev-libs/foo-tools-2:0::gentoo"}})
-	if len(got) != 1 || got[0].Package != "foo-tools" {
+	db := openTestDB(t)
+	ingestTestData(t, db, []*metadata.PackageMetadata{
+		{Category: "dev-libs", Package: "foo", Version: "10"},
+		{Category: "dev-libs", Package: "foo-tools", Version: "2", SLOT: "0", Repository: "gentoo"},
+		{Category: "dev-libs", Package: "foo-tools", Version: "3", SLOT: "0", Repository: "overlay"},
+	})
+	cfg := SearchConfig{World: true, ConfigRoot: t.TempDir(), WorldFile: filepath.Join(t.TempDir(), "world"), VDBPath: t.TempDir()}
+	if err := os.WriteFile(cfg.WorldFile, []byte(">=dev-libs/foo-tools-2:0::gentoo\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Search(db, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].Package != "foo-tools" || got[0].Version != "2" {
 		t.Fatalf("world membership leaked to prefix: %+v", got)
 	}
 }

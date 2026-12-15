@@ -37,9 +37,14 @@ rollback and switching back to Portage need separate testing.
 | 4.4, repository profiles | Reject unsupported profile EAPIs, inherit named mirrors | Same | Same |
 | 4.4, system information | Installed versions selected by profiles/info_pkgs, including slots | Same | Same |
 | 4.4.4, package updates | Quarterly files, ordered moves and versioned slot changes | All visible regular files | Same as 8 |
-| 5.2, parent order and USE | Repeated parents, stable masks and forces | Same | Also stable defaults and top-level EAPI fallback |
-| 5.2.5, profile directories | Linked files, ordered fragments and exclusions | Same | Also stable defaults |
-| 5.3, profile variables | Shared expansion and environment checks | Same | Same |
+| 5.2.1–2, [parents](../../internal/portage/profile_pms_test.go) | Depth first, repeated parents, unsupported EAPI refusal and fallback to 0 | Same | Top-level EAPI 9 changes fallback to 9 |
+| 5.2.3, [deprecation](../../cmd/arise/profile_test.go) | Selected profile only, including empty notices | Same | Same |
+| 5.2.4–5, [profile files](../../internal/portage/profile_files_test.go) | Quoted newlines, continuations, ordered fragments and exclusions | Same | Also stable defaults |
+| 5.2.6–7, [system set](../../internal/search/sets_test.go) | Inherited entries and removals, version and slot limits, ignore legacy entries and Catalyst’s `packages.build` | Same | Same |
+| 5.2.8–9, [package policy](../../internal/portage/profile_files_test.go) | Mask removal and ignoring `package.provided` in this layer | Same | Same |
+| 5.2.10, [USE defaults](../../internal/portage/profile_pms_test.go) | Per-package defaults | Same | Also §5.2.11, `use.stable` and `package.use.stable` |
+| [USE masks and forces](../../internal/portage/profile_pms_test.go) | §5.2.11, positive flag wins within a global file or package rule, later rules override earlier ones | Same | §5.2.12, same behavior |
+| 5.3, [variables](../../internal/portage/profile_files_test.go) | Group changes, CONFIG_PROTECT removals and environment expansion | Same | Same |
 | 6, shell setup | Bash 4.2 compatibility, failglob and umask | Bash 5.0 compatibility, same checks | Bash 5.3 compatibility, same checks |
 | 7.3.4, REQUIRED_USE | Reject undeclared flags and skip masked versions | Same | Same |
 | 7.3.2 and 8.2, SRC_URI | Nested groups, disabled groups, renames and ordered fallback URLs | Same | Same |
@@ -50,6 +55,7 @@ rollback and switching back to Portage need separate testing.
 | 8.3.1–2, operators and blockers | Version ranges, wildcards, weak self-blocks and blocked alternatives | Same | Same |
 | 8.1 and 8.3.2, strong blockers | Build and merge timing, replacement prerequisites | Also IDEPEND | Same as 8 |
 | 8.3.3, slot operators | Source restrictions and active bindings | Also IDEPEND | Also IDEPEND |
+| 8.3.1, version operators | Equivalent numeric components across masks, keywords, installed and binary queries | Same | Same |
 | 8.2.2 and 8.3.4, USE dependencies | Flag declarations in source dependencies, conditional and equality matching | Same | Same |
 | 8 and 11, Prefix dependency roots | SYSROOT plus EPREFIX | Three SYSROOT cases | Three SYSROOT cases |
 | 11, package identity | Prefix builds with explicit, zero-padded and 36-digit revisions | Same | Same |
@@ -69,9 +75,16 @@ rollback and switching back to Portage need separate testing.
 | 14, repository cache | Deleted source, changed ebuild and indirect eclasses | Same | Same |
 | Complete requirements audit | Open | Open | Open |
 
-The [profile cases](../../internal/portage/profile_pms_test.go) check
-which rules apply when the same parent appears twice. They also check
-whether a stable keyword is needed. For example, when you accept
+Run `make test-live-sets` on a trusted Gentoo host with Python 3.14
+and Portage. It builds a temporary index and compares all repository
+versions returned by `arise search --system --versions --repo-only`
+and `arise search --world --versions --repo-only` with Portage.
+It also compares `--installed` versions with Portage’s VDB matches.
+Arise uses the active system set and selected world file. Additional
+Portage sets can produce differences. This check measures membership,
+not upgrade choices.
+
+For example, when you accept
 `~amd64` for a package keyworded `amd64`, its stable-only USE
 restrictions no longer apply. EAPI 9 profiles can set defaults in
 `use.stable` and `package.use.stable`.
@@ -106,7 +119,7 @@ on a bootstrapped Gentoo Prefix is still open.
 | Chapters | Start with | Remaining checks |
 | --- | --- | --- |
 | 2–3 | [EAPI checks](../../internal/phaseproto/protocol_test.go) and [names and versions](../../internal/atom/) | Alternate metadata inputs, saved environments and wildcard edge cases |
-| 4–5 | [Repository configuration](../../internal/portage/) and [profiles](../../internal/profile/) | Repository precedence, profile migrations and package visibility |
+| 4–5 | [Repository configuration](../../internal/portage/) and [profiles](../../internal/profile/) | Repository precedence, profile migration, mixed-EAPI visibility and propagation of profile variables into all phases |
 | 6–7 and 14 | [Ebuilds](../../internal/ebuild/) and [cache reader](../../internal/metadata/) | Variable defaults, live repository changes during indexing and wider uncached evaluation |
 | 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | Profile combinations, simultaneous removals and replacements, cross-root execution and binary upgrades |
 | 9–12 | [Worker](../../internal/phaseproto/) | Phase order and defaults, hooks, inherited functions, environment and command failures |
