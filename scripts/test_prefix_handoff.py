@@ -21,11 +21,17 @@ src_install() {
 }
 pkg_preinst() {
 	[[ -n $EPREFIX && $(<"$ED/usr/share/arise/probe") == "$PV" ]] || die "bad staging"
-	echo "PRE_OK_$PV"
+	echo "PRE_OK_$PV $MERGE_TYPE [${REPLACING_VERSIONS-unset}]"
 }
 pkg_postinst() {
 	[[ -n $EPREFIX && $(<"$EROOT/usr/share/arise/probe") == "$PV" ]] || die "bad install"
-	echo "POST_OK_$PV"
+	echo "POST_OK_$PV $MERGE_TYPE [${REPLACING_VERSIONS-unset}]"
+}
+pkg_prerm() {
+	echo "PRERM_OK_$PV [${REPLACED_BY_VERSION-unset}]"
+}
+pkg_postrm() {
+	echo "POSTRM_OK_$PV [${REPLACED_BY_VERSION-unset}]"
 }
 '''
 
@@ -85,20 +91,42 @@ def exercise(root, arise, portage):
 		raise RuntimeError("unexpected Arise VDB")
 	run(bin_dir / "egencache", "--repo=gentoo", "--update")
 	run(arise, "index")
+	previous = ""
 	for version in ("1", "7", "8", "9"):
 		atom = "=app-misc/probe-" + version
 		if version != "1":
 			run(arise, "-B", atom)
 		output = run(bin_dir / "emerge", "-1" if version == "1" else "-K1", atom)
-		for phase in ("PRE", "POST"):
-			if f"{phase}_OK_{version}" not in output.splitlines():
-				raise RuntimeError(f"missing {phase} hook for {atom}\n{output}")
+		mode = "binary" if previous else "source"
+		expected = [f"PRE_OK_{version} {mode} [{previous}]"]
+		if previous:
+			expected.extend([f"PRERM_OK_{previous} [{version}]", f"POSTRM_OK_{previous} [{version}]"])
+		expected.append(f"POST_OK_{version} {mode} [{previous}]")
+		actual = [line for line in output.splitlines() if "_OK_" in line]
+		if actual != expected:
+			raise RuntimeError(f"wrong hook order or versions for {atom}, expected {expected!r}\n{output}")
+		previous = version
 		if (prefix / "usr/share/arise/probe").read_text() != version + "\n":
 			raise RuntimeError(f"wrong installed payload for {atom}")
 		run(arise, "installed", "--check", "app-misc/probe")
 		print("Verified", atom)
 	for check in ("vdb", "deps", "linkage"):
 		print(run(arise, "doctor", check).strip())
+	output = run(bin_dir / "emerge", "--unmerge", "=app-misc/probe-" + previous)
+	actual = [line for line in output.splitlines() if "_OK_" in line]
+	portage_version = run("python3", "-c", "import portage; print(portage.VERSION)").strip()
+	expected = [f"PRERM_OK_{previous} []", f"POSTRM_OK_{previous} []"]
+	# Record a reference-manager divergence from PMS 11.1.2 explicitly.
+	# TestPMSPrefixLifecycle requires a defined, empty value from Arise.
+	if portage_version == "3.0.82.2" and actual == ["PRERM_OK_9 [unset]", "POSTRM_OK_9 [unset]"]:
+		print(f"Portage {portage_version} differs from PMS 11.1.2, observed {actual!r}, expected {expected!r}")
+	elif actual != expected:
+		raise RuntimeError(f"wrong removal hook versions with Portage {portage_version}\n{output}")
+	for path in ("usr/share/arise/probe", f"var/db/pkg/app-misc/probe-{previous}"):
+		if (prefix / path).exists():
+			raise RuntimeError(f"unmerge left {path}")
+	print("Verified standalone unmerge")
+	print(run(arise, "doctor", "vdb").strip())
 
 
 if __name__ == "__main__":

@@ -13,7 +13,9 @@ Run the checks separately from a source checkout with Go and Python 3.
 The interoperability fixtures also use Python 3.14 with Portage and GnuPG. Each target
 fails on a missing or skipped required case. The [case list](scripts/check_compatibility.py)
 defines the scope. The Portage comparison tests 2,052 combinations of
-USE requirements, defaults and parent settings across EAPIs 7, 8 and 9.
+USE requirements, defaults and parent settings plus 864 `REQUIRED_USE`
+cases across EAPIs 7, 8 and 9. The [repository comparison](docs/compatibility/PMS.md#check-dependency-choices)
+checks real ebuild expressions separately.
 The static Arise binary can diagnose a system without
 Python. See the [recovery guide](docs/rescue.md).
 
@@ -59,8 +61,16 @@ python3 scripts/test_prefix_handoff.py ./arise /path/to/portage-3.0.82.2
 
 Portage installs a source package. Arise checks it and builds upgrades
 for EAPIs 7, 8 and 9. Portage installs each GPKG with `emerge -K1`.
-The test verifies both install hooks, the payload and the final database.
-It leaves your installed packages and configuration alone.
+The test checks the merge type, hook order and version values during
+each upgrade. Portage then removes the final package. The test checks
+that both the payload and VDB entry disappeared. Only the temporary
+Prefix is modified.
+
+On standalone removal of the EAPI 9 fixture, Portage 3.0.82.2 left
+`REPLACED_BY_VERSION` unset in both removal hooks. The handoff reports
+that exact result separately. [PMS 11.1.2](https://projects.gentoo.org/pms/9/pms.html#replacingversions-and-replacedbyversion)
+requires a defined value. Arise's [removal tests](internal/rebuild/prefix_test.go)
+require an empty string in both hooks on EAPIs 7, 8 and 9.
 
 ## What recovered in a Gentoo guest
 

@@ -34,7 +34,8 @@ rollback and switching back to Portage need separate testing.
 | 5.2.5, profile directories | Ordered fragments and exclusions | Same | Also stable defaults |
 | 5.3, profile variables | Shared expansion and environment checks | Same | Same |
 | 6, shell setup | Bash 4.2 compatibility, failglob and umask | Bash 5.0 compatibility, same checks | Bash 5.3 compatibility, same checks |
-| 8.2, REQUIRED_USE | Conditional choices, negation, grouping and empty groups | Same | Same |
+| 8.2, groups | Nested alternatives, conditional LICENSE and REQUIRED_USE choices | Same | Same |
+| 8.3.1–2, operators and blockers | Version ranges, weak self-blocks and blocked alternatives | Same | Same |
 | 8.3.3, slot operators | Source restrictions and active bindings | Also IDEPEND | Also IDEPEND |
 | 8.3.4, USE dependencies | Shared matcher | Shared matcher | Shared matcher |
 | 8 and 11, Prefix dependency roots | SYSROOT plus EPREFIX | Three SYSROOT cases | Three SYSROOT cases |
@@ -49,7 +50,8 @@ rollback and switching back to Portage need separate testing.
 | 12.3.5, output | Substitution | Substitution | Substitution |
 | 12.3.12, USE helpers | Single argument usev | Alternate output | Alternate output |
 | 3.3 and 12.3.14, versions | Comparison and ranges | Comparison and ranges | Also ver_replacing |
-| 13, merges | Modes, file mtimes, CONFIG_PROTECT and literal image prefix removal | Same | Symlink targets unchanged |
+| 13.2–3, files and directories | Modes, CONFIG_PROTECT, mtimes with gzip, bzip2, xz and zstd | Same | Same |
+| 13.4.1, symlinks | Strip only the literal image prefix | Same | Targets unchanged |
 | 14, repository cache | Deleted source, changed ebuild and indirect eclasses | Same | Same |
 | Complete requirements audit | Open | Open | Open |
 
@@ -92,9 +94,9 @@ on a bootstrapped Gentoo Prefix is still open.
 | 2–3 | [EAPI checks](../../internal/phaseproto/protocol_test.go) and [names and versions](../../internal/atom/) | Unsupported dependencies, invalid names, ordering boundaries and version equality |
 | 4–5 | [Repository configuration](../../internal/portage/) and [profiles](../../internal/profile/) | Repository precedence, profile migrations and package visibility |
 | 6–7 and 14 | [Ebuilds](../../internal/ebuild/) and [cache reader](../../internal/metadata/) | Variable defaults, live repository changes during indexing and wider uncached evaluation |
-| 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | Inactive USE branches, blockers, cross-root dependencies and binary upgrades |
+| 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | Undeclared conditional flags, strong blocker ordering, cross-root dependency graphs and binary upgrades |
 | 9–12 | [Worker](../../internal/phaseproto/) | Phase order and defaults, hooks, inherited functions, environment and command failures |
-| 13 | [Merge tests](../../internal/merge/) | Build-user ownership, SELinux, compressed mtimes and multi-slot replacement |
+| 13 | [Merge tests](../../internal/merge/) | Build-user ownership, SELinux, pending configuration updates and multi-slot replacement |
 
 For example, when a provider changes from slot `0/1` to `0/2`, a consumer
 built with `:=` and recorded as `:0/1=` needs attention. A dependency on
@@ -103,8 +105,8 @@ shared library for an existing ELF consumer is a separate operation.
 
 ## Check a change
 
-Run `make test-pms` to exercise the listed profile, worker, slot and
-query checks. Shared tests count once. Run
+Run `make test-pms` for the fixtures above. Install gzip, bzip2, xz and
+zstd for the compression checks. Shared tests count once. Run
 `make test-live-phase-contract` on a Gentoo test machine with Portage and
 a multilib toolchain to compare reference behavior. The
 [version comparison](../../internal/phaseproto/version_live_test.go)
@@ -117,6 +119,25 @@ flags, expected PMS behavior and actual result. Include the relevant PMS
 section. If Portage differs from the specification, record both outcomes.
 Keep each requirement open until positive and negative cases pass on each
 applicable EAPI.
+
+## Check dependency choices
+
+For `|| ( ( cat/a || ( cat/b cat/c ) ) cat/d )`, installing only
+`cat/a` leaves a dependency unsatisfied. The [choice tests](../../internal/resolve/alternatives_test.go)
+exercise both planning and verification of a supplied transaction.
+The [independent validator](../../internal/planvalidate/planvalidate_test.go)
+also checks that a weak self-block still applies to other installed versions.
+
+Run `make test-live-required-use PORTAGE_REPO=/var/db/repos/gentoo` with
+Portage available to Python 3.14. It compares each nonempty cached
+`REQUIRED_USE` expression with Portage using three flag sets. It tests
+no flags, the ebuild's declared defaults and all declared flags. It checks
+the source and eclass digests and fails on stale records.
+
+On the 2026-12-14 snapshot below, all 32,262 results agreed across 10,754
+package versions (122 EAPI 7, 10,580 EAPI 8 and 52 EAPI 9). This checks
+evaluation given the same flags. Profile selection, undeclared flags
+and other combinations need separate tests.
 
 ## Check cached metadata
 

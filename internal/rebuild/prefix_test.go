@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/airencracken/arise/internal/merge"
 )
 
 func TestPMSPrefixLifecycle(t *testing.T) {
@@ -50,6 +52,11 @@ pkg_prerm() {
 	[[ -z $ED && -z $D && $EPREFIX == "/opt/test prefix" && $EROOT == "$ROOT$EPREFIX" ]] || die "bad saved roots"
 	cat "$EROOT/usr/bin/probe" > "$T/removed" || die "missing payload"
 }
+pkg_postrm() {
+	[[ ${REPLACED_BY_VERSION-unset} == "" ]] || die "bad postrm state"
+	[[ ! -e $EROOT/usr/share/probe/payload && ! -L $EROOT/usr/bin/probe ]] || die "payload still present"
+	echo done > "$T/postrm" || die
+}
 `
 			if err := os.WriteFile(eb, []byte(source), 0644); err != nil {
 				t.Fatal(err)
@@ -67,11 +74,21 @@ pkg_prerm() {
 				t.Fatal(err)
 			}
 			defer life.Close()
-			if err := life.Run(t.Context(), "pkg_prerm"); err != nil {
+			if err := merge.UnmergeWithConfig(t.Context(), merge.UnmergeConfig{
+				RootDir: cfg.RootDir, VDBDir: cfg.VdbDir, PackagePath: db, JournalDir: cfg.JournalDir,
+				BeforeRemoval: func() error { return life.Run(t.Context(), "pkg_prerm") },
+				AfterRemoval:  func() error { return life.Run(t.Context(), "pkg_postrm") },
+			}); err != nil {
 				t.Fatal(err)
 			}
 			if _, err := os.Stat(filepath.Join(life.request.TempDir, "removed")); err != nil {
 				t.Fatal(err)
+			}
+			if _, err := os.Stat(filepath.Join(life.request.TempDir, "postrm")); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := os.Stat(db); !os.IsNotExist(err) {
+				t.Fatalf("VDB entry survived removal: %v", err)
 			}
 			for _, path := range []string{"usr", "var/db/pkg"} {
 				if _, err := os.Stat(filepath.Join(cfg.RootDir, path)); !os.IsNotExist(err) {
