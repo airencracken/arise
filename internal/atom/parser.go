@@ -447,7 +447,7 @@ func (p *parser) parseRepo() string {
 
 func (p *parser) parseUseFlags() ([]UseFlag, error) {
 	var flags []UseFlag
-	seen := make(map[string]bool)
+	defaults := make(map[string]*bool)
 	expectFlag := true
 	for p.pos < len(p.input) {
 		b := p.input[p.pos]
@@ -470,10 +470,13 @@ func (p *parser) parseUseFlags() ([]UseFlag, error) {
 		if err != nil {
 			return nil, err
 		}
-		if seen[flag.Name] {
-			return nil, fmt.Errorf("duplicate USE dependency %q", flag.Name)
+		// PMS 8.3.4 requires all constraints to match, even when a
+		// flag occurs more than once with different conditions. Portage
+		// requires a consistent default for each repeated flag.
+		if prev, ok := defaults[flag.Name]; ok && prev != flag.Default && (prev == nil || flag.Default == nil || *prev != *flag.Default) {
+			return nil, fmt.Errorf("inconsistent defaults for USE dependency %q", flag.Name)
 		}
-		seen[flag.Name] = true
+		defaults[flag.Name] = flag.Default
 		flags = append(flags, flag)
 		expectFlag = false
 	}
@@ -517,7 +520,7 @@ func (p *parser) parseUseFlag() (UseFlag, error) {
 		return UseFlag{}, fmt.Errorf("empty use flag")
 	}
 	for i := 0; i < len(raw); i++ {
-		if !isAtomChar(raw[i]) && raw[i] != '-' && raw[i] != '_' && raw[i] != '@' {
+		if !isASCIIAlnum(raw[i]) && (i == 0 || !strings.ContainsRune("+_@-", rune(raw[i]))) {
 			return UseFlag{}, fmt.Errorf("invalid character %q in use flag at position %d", raw[i], start+i+1)
 		}
 	}
@@ -554,8 +557,12 @@ func parseOp(input string) (Op, int) {
 	return OpNone, 0
 }
 
+func isASCIIAlnum(b byte) bool {
+	return b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9'
+}
+
 func isAtomChar(b byte) bool {
-	return b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9' || b == '_'
+	return isASCIIAlnum(b) || b == '_'
 }
 
 func isCategoryChar(b byte) bool {

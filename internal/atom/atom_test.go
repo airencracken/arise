@@ -411,7 +411,6 @@ func TestParse_Errors(t *testing.T) {
 		"sys/+pkg",
 		"sys-devel/gcc[-doc?]",
 		"sys-devel/gcc[-doc=]",
-		"sys-devel/gcc[doc,doc]",
 		"sys-devel/gcc[doc(+),-doc]",
 	}
 	for _, input := range tests {
@@ -450,6 +449,7 @@ func TestAtomPortageBoundaryCharacters(t *testing.T) {
 // repository and VDB identity parsing, where those CPVs are valid inputs.
 func TestParsePortageAtomCorpus(t *testing.T) {
 	valid := []string{
+		"sys-devel/gcc[doc,doc]", "app-arch/rpm[bzip2(+),lzma(+),lzma(+),zstd(+)]",
 		"sys-apps/portage", "=sys-apps/portage-2.1", "=sys-apps/portage-2.1*",
 		">=sys-apps/portage-2.1", "<=sys-apps/portage-2.1", ">sys-apps/portage-2.1",
 		"<sys-apps/portage-2.1", "~sys-apps/portage-2.1", "sys-apps/portage:foo",
@@ -929,6 +929,46 @@ func TestPMSVersionSyntaxAndSuffixOrder(t *testing.T) {
 					}
 				}
 			}
+		}
+	}
+}
+
+// PMS 3.1.4 and 8.3.4. A conjunction is evaluated in full, including repeats.
+func TestPMSUseDependencyRequirements(t *testing.T) {
+	for _, raw := range []string{"dev/lib[_bad]", "dev/lib[+bad]", "dev/lib[@bad]", "dev/lib[--bad]", "dev/lib[ok,]"} {
+		if _, err := ParsePackageAtom(raw); err == nil {
+			t.Errorf("accepted %s", raw)
+		}
+	}
+	for _, raw := range []string{"dev/lib[c++]", "dev/lib[foo@bar]", "dev/lib[3d]", "dev/lib[foo_bar]", "dev/lib[gtk+]"} {
+		if a, err := ParsePackageAtom(raw); err != nil || a.String() != raw {
+			t.Errorf("%s did not round trip: %v", raw, err)
+		}
+	}
+	for _, tc := range []struct {
+		expr                           string
+		parent, target, declared, want bool
+	}{
+		{"!x?", false, false, true, true},
+		{"!x?", false, true, true, false},
+		{"!x?", true, true, true, true},
+		{"!x?", true, false, true, true},
+		{"x?", true, false, true, false},
+		{"x?", false, false, true, true},
+		{"!x(-)?", false, false, false, true},
+		{"!x(+)?", false, false, false, false},
+		{"x,x", false, true, true, true},
+		{"x,-x", false, true, true, false},
+		{"x,-x", false, false, true, false},
+		{"x(+),x(+)", false, false, false, true},
+	} {
+		a, err := ParsePackageAtom("dev/lib[" + tc.expr + "]")
+		if err != nil {
+			t.Error(err)
+			continue
+		}
+		if got := UseDependenciesMatch(a.UseFlags, map[string]bool{"x": tc.target}, map[string]bool{"x": tc.declared}, map[string]bool{"x": tc.parent}); got != tc.want {
+			t.Errorf("%+v got %v", tc, got)
 		}
 	}
 }

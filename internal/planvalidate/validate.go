@@ -671,7 +671,7 @@ func useDependenciesMatch(target Package, requirements []atom.UseFlag, owner *Pa
 			continue
 		}
 		if requirement.Conditional {
-			if !targetEnabled {
+			if targetEnabled == requirement.Negated {
 				return false
 			}
 			continue

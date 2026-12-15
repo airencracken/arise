@@ -22,20 +22,20 @@ func validUpgradeFixture() (Fixture, Plan) {
 	newLibrary.Authority = AuthorityEvaluated
 	client.Authority = AuthorityEvaluated
 	return Fixture{
-			Schema:  SchemaVersion,
-			Request: Request{Operation: "update", Targets: []string{"app-misc/client"}},
-			Installed: []Package{
-				oldLibrary,
-				pkg("app-misc/client-1.0", map[string]string{"RDEPEND": ">=dev-libs/library-1"}),
-			},
-			Available: []Package{newLibrary, client},
-		}, Plan{
-			Schema: SchemaVersion,
-			Actions: []Action{
-				{Kind: ActionInstall, Package: newLibrary, Replaces: oldLibrary.CPV},
-				{Kind: ActionInstall, Package: client, Replaces: "app-misc/client-1.0"},
-			},
-		}
+		Schema:  SchemaVersion,
+		Request: Request{Operation: "update", Targets: []string{"app-misc/client"}},
+		Installed: []Package{
+			oldLibrary,
+			pkg("app-misc/client-1.0", map[string]string{"RDEPEND": ">=dev-libs/library-1"}),
+		},
+		Available: []Package{newLibrary, client},
+	}, Plan{
+		Schema: SchemaVersion,
+		Actions: []Action{
+			{Kind: ActionInstall, Package: newLibrary, Replaces: oldLibrary.CPV},
+			{Kind: ActionInstall, Package: client, Replaces: "app-misc/client-1.0"},
+		},
+	}
 }
 
 func TestApplyPlanUnitUpgrade(t *testing.T) {
@@ -282,6 +282,9 @@ func TestUseDependencyConditionalsDefaultsAndEquality(t *testing.T) {
 	}{
 		{"positive", "dev-libs/library[ssl]", nil, true},
 		{"negative", "dev-libs/library[-debug]", nil, true},
+		{"negated conditional needs disabled flag", "dev-libs/library[!debug?]", map[string]bool{"debug": false}, true},
+		{"negated conditional rejects enabled flag", "dev-libs/library[!ssl?]", map[string]bool{"ssl": false}, false},
+		{"negated conditional inactive", "dev-libs/library[!debug?]", map[string]bool{"debug": true}, true},
 		{"conditional active", "dev-libs/library[ssl?]", map[string]bool{"ssl": true}, true},
 		{"conditional inactive", "dev-libs/library[debug?]", map[string]bool{"debug": false}, true},
 		{"conditional inactive missing target flag", "dev-libs/library[missing?]", map[string]bool{"missing": false}, true},

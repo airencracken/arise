@@ -69,7 +69,7 @@ func UseDependenciesMatch(requirements []UseFlag, enabled, declared, caller map[
 				trigger = !trigger
 			}
 			constrained = trigger
-			required = true
+			required = !requirement.Negated
 		} else if requirement.Equal {
 			required = caller[requirement.Name]
 			if requirement.Negated {
