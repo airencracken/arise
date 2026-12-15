@@ -39,7 +39,7 @@ rollback and switching back to Portage need separate testing.
 | 8.3.1–2, operators and blockers | Version ranges, weak self-blocks and blocked alternatives | Same | Same |
 | 8.1 and 8.3.2, strong blockers | Build and merge timing, replacement prerequisites | Also IDEPEND | Same as 8 |
 | 8.3.3, slot operators | Source restrictions and active bindings | Also IDEPEND | Also IDEPEND |
-| 8.3.4, USE dependencies | Shared matcher | Shared matcher | Shared matcher |
+| 8.2.2 and 8.3.4, USE dependencies | Flag declarations in source dependencies, conditional and equality matching | Same | Same |
 | 8 and 11, Prefix dependency roots | SYSROOT plus EPREFIX | Three SYSROOT cases | Three SYSROOT cases |
 | 11.1.2, replacements | First install, removal, old USE and revision, hook order | Same | Same |
 | 11.1.3–4 and 12, installation paths | Staging and hooks | Also relative dosym | Also relative dosym |
@@ -129,6 +129,18 @@ with `arise --pretend '=category/package-2'` to see why it was rejected.
 An unsatisfied `REQUIRED_USE` may have a valid USE change. A reference to
 an undeclared flag needs a recipe or profile correction. Check the flag
 with `in_iuse` before calling `use` in a phase if it can be absent.
+
+For `foo? ( cat/lib )` or `cat/lib[foo(+)?]`, the requesting package
+must declare `foo` or inherit it from the profile. This also applies
+inside a disabled group. The `(+)` default only affects `cat/lib`.
+A plain `cat/lib[foo]` only requires the flag on the library.
+
+Run `make test-live-dependency-flags PORTAGE_REPO=/var/db/repos/gentoo`
+to check all five package dependency fields against the active profile
+and each ebuild’s IUSE. The check verifies cache digests and never
+sources ebuilds. On 2026-12-15, it checked 551,453 references across
+86,181 nonempty fields in 33,471 package versions on one profile.
+Repeat it for other profiles with different implicit flags.
 
 For `|| ( ( cat/a || ( cat/b cat/c ) ) cat/d )`, installing only
 `cat/a` leaves a dependency unsatisfied. The [choice tests](../../internal/resolve/alternatives_test.go)

@@ -9583,6 +9583,7 @@ func TestDeepUpdateUsesOneSlotForOverlappingBounds(t *testing.T) {
 		t.Run(tc.raw, func(t *testing.T) {
 			g := makeGraph()
 			parent := pkg(g, "app-misc/editor", "1", "0", "0", false, nil)
+			parent.IUse = "off"
 			parent.Rdepend, parent.EAPI, parent.DependencyMetadataKnown = tc.raw, "8", true
 			pkg(g, "dev-libs/image", "1", "0", "0", true, nil)
 			pkg(g, "dev-libs/image", "1.1", "0", "0", false, nil)

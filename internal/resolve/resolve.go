@@ -418,6 +418,23 @@ const (
 	DepTypeInstall         // IDEPEND
 )
 
+func (d DepType) fieldName() string {
+	switch d {
+	case DepTypeDepend:
+		return "DEPEND"
+	case DepTypeBuild:
+		return "BDEPEND"
+	case DepTypeInstall:
+		return "IDEPEND"
+	case DepTypeRuntime:
+		return "RDEPEND"
+	case DepTypePost:
+		return "PDEPEND"
+	default:
+		return "dependency"
+	}
+}
+
 func dependencyDomain(depType DepType) DependencyDomain {
 	switch depType {
 	case DepTypeBuild, DepTypeInstall:
@@ -1605,7 +1622,7 @@ type resolver struct {
 	blockOrder            map[string][]string
 	pinnedWorld           map[string]*VersionInfo
 	useIndex              *portage.UseIndex
-	parsedDependencies    map[dependencyField][]*DepAtom
+	parsedDependencies    map[dependencyField]compiledField
 	ctx                   context.Context
 	started               time.Time
 	phase                 string
@@ -3325,31 +3342,37 @@ func (r *resolver) dependenciesForVersion(node *PkgNode, vi *VersionInfo) ([]*De
 	return r.dependenciesForVersionMetadata(node, vi, planDependencies)
 }
 
+type compiledField struct {
+	deps []*DepAtom
+	refs []string
+}
+
 // Cache syntax only within a solve attempt. Selection, flags, domains and
 // dependency-class filtering can change after a transaction rollback.
-func (r *resolver) parseDependencyField(raw, eapi string, node *PkgNode, typ DepType, source bool) ([]*DepAtom, error) {
+func (r *resolver) parseDependencyField(raw, eapi string, node *PkgNode, typ DepType, source bool) (compiledField, error) {
 	key := dependencyField{raw, eapi, source, source && typ == DepTypePost}
 	if parsed, ok := r.parsedDependencies[key]; ok {
 		return parsed, nil
 	}
 	root, err := depstring.Parse(raw)
 	if err != nil {
-		return nil, err
+		return compiledField{}, err
 	}
+	var parsed compiledField
 	if source {
-		err = depstring.ValidateSourceDependencies(root, eapi, key.post)
+		parsed.refs, err = depstring.DependencyFlags(root, eapi, true, key.post)
 	} else {
 		err = depstring.ValidatePackageDependenciesEAPI(root, eapi)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("%s dependency class %d: %w", node.Atom.CP(), typ, err)
+		return compiledField{}, fmt.Errorf("%s dependency class %d: %w", node.Atom.CP(), typ, err)
 	}
-	parsed, err := compileDependencies(root, node.Atom.CP(), eapi)
+	parsed.deps, err = compileDependencies(root, node.Atom.CP(), eapi)
 	if err != nil {
-		return nil, err
+		return compiledField{}, err
 	}
 	if r.parsedDependencies == nil {
-		r.parsedDependencies = make(map[dependencyField][]*DepAtom)
+		r.parsedDependencies = make(map[dependencyField]compiledField)
 	}
 	r.parsedDependencies[key] = parsed
 	return parsed, nil
@@ -3497,7 +3520,12 @@ func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo
 		if err != nil {
 			return nil, err
 		}
-		for _, dep := range parsed {
+		if len(parsed.refs) != 0 && (chosenEAPI == "7" || chosenEAPI == "8" || chosenEAPI == "9") {
+			if err := depstring.CheckDependencyFlags(parsed.refs, r.baseUseByVersion[vi], nil); err != nil {
+				return nil, fmt.Errorf("%s %s: %w", node.Atom.CP(), d.typ.fieldName(), err)
+			}
+		}
+		for _, dep := range parsed.deps {
 			edge := &DepEdge{
 				From: node, owner: vi, Type: d.typ, Domain: dependencyDomainForEAPI(d.typ, chosenEAPI),
 				EAPI: chosenEAPI, DepAtom: dep.Atom, UseCond: dep.UseCond,
@@ -6552,8 +6580,8 @@ func (r *resolver) candidateUseFlags(node *PkgNode, vi *VersionInfo) map[string]
 	if !found {
 		base = cloneBoolMap(vi.UseFlags)
 		// Some graph producers supply only enabled flags. Disabled
-		// declarations are still valid references in REQUIRED_USE.
-		if vi.RequiredUse != "" {
+		// declarations are still valid references in dependency expressions.
+		if vi.IUse != "" {
 			for raw := range strings.FieldsSeq(vi.IUse) {
 				flag := strings.TrimLeft(raw, "+-")
 				if _, known := base[flag]; !known && flag != "" {
@@ -6572,8 +6600,8 @@ func (r *resolver) candidateUseFlags(node *PkgNode, vi *VersionInfo) map[string]
 				arch = gentooRuntimeArch(runtime.GOARCH)
 			}
 			// Project policy onto IUSE directly. ARCH and implicit USE_EXPAND
-			// flags also participate in dependencies. Synthetic versions with
-			// nil IUSE retain the full configuration for compatibility.
+			// flags also participate in dependencies. Synthetic versions without
+			// metadata retain the full configuration for compatibility.
 			if r.useIndex == nil {
 				r.useIndex = r.portageConfig.NewUseIndex()
 				r.implicitIUSE = r.portageConfig.ImplicitIUSE()
@@ -6584,7 +6612,7 @@ func (r *resolver) candidateUseFlags(node *PkgNode, vi *VersionInfo) map[string]
 				}
 			}
 			r.useIndex.Apply(cp, cpv, policySlot(vi), vi.Repository, r.versionStableKeyword(cpv, vi), func(name string, enabled bool) {
-				if _, declared := base[name]; vi.UseFlags == nil || declared || name == arch || r.implicitUseExpandFlag(name) {
+				if _, declared := base[name]; declared || (vi.UseFlags == nil && !vi.DependencyMetadataKnown) || name == arch || r.implicitUseExpandFlag(name) {
 					base[name] = enabled
 				}
 			})

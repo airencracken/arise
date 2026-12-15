@@ -194,13 +194,13 @@ func (r *resolver) orderDepartingBlocks(a *PkgAction, removed map[string]bool) {
 			if !strings.Contains(field.raw, "!!") {
 				continue
 			}
-			deps, err := r.parseDependencyField(field.raw, eapi, node, field.kind, false)
+			compiled, err := r.parseDependencyField(field.raw, eapi, node, field.kind, false)
 			if err != nil {
 				r.conflicts = append(r.conflicts, fmt.Sprintf("strong blocker: checking %s: %v", versionActionKey(node.Atom.CP(), old), err))
 				continue
 			}
 			edge := &DepEdge{From: node, owner: old, EAPI: eapi, Domain: domain, UseFlags: installedFlags(old)}
-			for _, dep := range deps {
+			for _, dep := range compiled.deps {
 				r.departingConflicts(dep, edge, removed, func(block *atom.Atom) {
 					target := r.graph.Packages[block.CP()]
 					if target == nil {

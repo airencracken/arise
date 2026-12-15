@@ -198,16 +198,39 @@ func ValidatePackageDependencies(node DepNode) error {
 }
 
 func ValidatePackageDependenciesEAPI(node DepNode, rawEAPI string) error {
-	return validateDependencies(node, rawEAPI, false, false)
+	return validateDependencies(node, rawEAPI, false, false, nil)
 }
 
 // ValidateSourceDependencies additionally checks PMS 8.3.3 restrictions on
 // ebuilds. Installed metadata may legitimately include recorded subslots.
 func ValidateSourceDependencies(node DepNode, rawEAPI string, post bool) error {
-	return validateDependencies(node, rawEAPI, true, post)
+	return validateDependencies(node, rawEAPI, true, post, nil)
 }
 
-func validateDependencies(node DepNode, rawEAPI string, source, post bool) error {
+// DependencyFlags collects the declaring package's references while
+// validating syntax. A default in [flag(+)?] only applies to the target.
+// Keep references in disabled branches and unselected alternatives.
+func DependencyFlags(node DepNode, rawEAPI string, source, post bool) ([]string, error) {
+	var refs []string
+	err := validateDependencies(node, rawEAPI, source, post, func(flag string) { refs = append(refs, flag) })
+	return refs, err
+}
+
+// CheckDependencyFlags accepts disabled declarations and implicit flags.
+// Membership, rather than the current selection, controls validity.
+func CheckDependencyFlags(refs []string, domain, declared map[string]bool) error {
+	for _, flag := range refs {
+		if _, ok := domain[flag]; ok {
+			continue
+		}
+		if _, ok := declared[flag]; !ok {
+			return fmt.Errorf("dependency flag %.96q is not in IUSE_EFFECTIVE", flag)
+		}
+	}
+	return nil
+}
+
+func validateDependencies(node DepNode, rawEAPI string, source, post bool, reference func(string)) error {
 	if node == nil {
 		return nil
 	}
@@ -216,6 +239,13 @@ func validateDependencies(node DepNode, rawEAPI string, source, post bool) error
 		parsed, err := atom.ParsePackageAtom(raw)
 		if err != nil {
 			return err
+		}
+		if reference != nil {
+			for _, u := range parsed.UseFlags {
+				if u.Conditional || u.Equal {
+					reference(u.Name)
+				}
+			}
 		}
 		if eapiErr == nil {
 			if source && eapi >= 7 && eapi <= 9 && parsed.SlotOp == atom.SlotOpEq {
@@ -273,6 +303,13 @@ func validateDependencies(node DepNode, rawEAPI string, source, post bool) error
 			}
 			return nil
 		case *UseConditional:
+			flag := strings.TrimPrefix(n.Flag, "!")
+			if !ValidUseName(flag) {
+				return fmt.Errorf("invalid USE condition %.96q", n.Flag)
+			}
+			if reference != nil {
+				reference(flag)
+			}
 			if len(n.Children) == 0 {
 				return fmt.Errorf("empty USE-conditional package dependency group")
 			}

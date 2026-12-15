@@ -57,11 +57,11 @@ func (r *resolver) runtimePinConflict(node *PkgNode, vi *VersionInfo, follow boo
 	if vi == nil || vi.Installed || vi.Rdepend == "" {
 		return false
 	}
-	deps, err := r.parseDependencyField(vi.Rdepend, vi.EAPI, node, DepTypeRuntime, true)
+	compiled, err := r.parseDependencyField(vi.Rdepend, vi.EAPI, node, DepTypeRuntime, true)
 	if err != nil {
 		return false
 	}
-	for _, dep := range deps {
+	for _, dep := range compiled.deps {
 		a := dep.Atom
 		if dep.Block || dep.UseCond != "" || a == nil || len(a.UseFlags) > 0 || a.Repo != "" {
 			continue

@@ -3,6 +3,7 @@ package planvalidate
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"math/rand"
 	"reflect"
 	"slices"
@@ -981,6 +982,7 @@ func TestPMSStrongBlockTransition(t *testing.T) {
 				dep.ID, client.ID = "upgrade", "consumer"
 				client.Package.Dependencies = map[string]string{"BDEPEND": expr}
 				client.Package.EAPI = eapi
+				client.Package.IUse = map[string]bool{"feature": true}
 				if mode == "binary" {
 					client.Package.MergeType = "binary"
 				}
@@ -1002,6 +1004,29 @@ func TestPMSStrongBlockTransition(t *testing.T) {
 				bad := slices.ContainsFunc(got.Violations, func(v Violation) bool { return v.Kind == "strong-block-order" })
 				if bad != (mode == "parallel" || mode == "late") || !bad && !got.Valid {
 					t.Errorf("%s: wrong timing result: %v", mode, got.Violations)
+				}
+			}
+		})
+	}
+}
+
+func TestPMSDependencyFlagDomain(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			for _, expr := range []string{"off? ( bad? ( cat/pkg ) )", "off? ( cat/pkg[bad(+)?] )", "off? ( cat/pkg[!bad=] )"} {
+				f, p := validUpgradeFixture()
+				client := &p.Actions[1].Package
+				client.EAPI = eapi
+				client.IUse = map[string]bool{"off": true}
+				client.Use = map[string]bool{"implicit": false}
+				client.Dependencies["RDEPEND"] = ">=dev-libs/library-2 implicit? ( cat/pkg[target(+)] ) " + expr
+				f.Available[1] = *client
+				if result := ValidateFinalState(f, p); result.Valid || !strings.Contains(fmt.Sprint(result.Violations), "IUSE_EFFECTIVE") {
+					t.Errorf("missing declaration in %s: %+v", expr, result.Violations)
+				}
+				client.IUse["bad"] = true
+				if result := ValidateFinalState(f, p); !result.Valid {
+					t.Errorf("declared %s: %+v", expr, result.Violations)
 				}
 			}
 		})
