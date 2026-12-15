@@ -359,7 +359,7 @@ func runBinaryMetadataQuery(keys []string, query string) int {
 		fmt.Fprintf(os.Stderr, "query --metadata: loading portage config: %v\n", err)
 		return 1
 	}
-	entry, err := repositoryquery.BestBinary(index, cfg, query)
+	entry, err := repositoryquery.BestBinaryMetadata(index, cfg, query)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "query --metadata: %v\n", err)
 		return 2

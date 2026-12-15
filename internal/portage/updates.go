@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/airencracken/arise/internal/atom"
+	eapis "github.com/airencracken/arise/internal/eapi"
 )
 
 // RepositoryUpdate is a validated command from profiles/updates. The raw
@@ -28,6 +29,7 @@ func ReadRepositoryUpdates(root string) ([]RepositoryUpdate, error) {
 	if err != nil {
 		return nil, err
 	}
+	allNames := eapis.Lookup(level).ArbitraryUpdateNames
 	dir := filepath.Join(profiles, "updates")
 	entries, err := os.ReadDir(dir)
 	if os.IsNotExist(err) {
@@ -39,7 +41,7 @@ func ReadRepositoryUpdates(root string) ([]RepositoryUpdate, error) {
 	var names []string
 	for _, entry := range entries {
 		name := entry.Name()
-		if strings.HasPrefix(name, ".") || level < 8 && !updateQuarter.MatchString(name) {
+		if strings.HasPrefix(name, ".") || !allNames && !updateQuarter.MatchString(name) {
 			continue
 		}
 		info, err := os.Stat(filepath.Join(dir, name))
@@ -52,7 +54,7 @@ func ReadRepositoryUpdates(root string) ([]RepositoryUpdate, error) {
 	}
 	// Files are already in byte order. Use chronology for quarterly trees
 	// so a move across the year boundary can follow an earlier rename.
-	if level < 8 {
+	if !allNames {
 		slices.SortStableFunc(names, func(a, b string) int { return strings.Compare(a[3:], b[3:]) })
 	}
 	var result []RepositoryUpdate

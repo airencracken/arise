@@ -1196,3 +1196,27 @@ func TestPMSInstalledEffectiveIUSE(t *testing.T) {
 		t.Fatalf("installed flags %+v, explicit %v", version.InstalledUseFlags, version.InstalledIUseFlags)
 	}
 }
+
+func TestPMSUnknownGraphEAPI(t *testing.T) {
+	db := openTestDB(t)
+	known := makeMeta("cat", "tool", "1", "", "", "")
+	known.EAPI = "8"
+	unknown := makeMeta("cat", "tool", "2", "cat/poison", "", "")
+	unknown.EAPI = "10"
+	ingestEntries(t, db, []*metadata.PackageMetadata{known, unknown})
+	for _, withEdges := range []bool{true, false} {
+		nodes, err := loadNodes(db, 1, withEdges, func() ([]vdb.Package, error) { return nil, nil })
+		if err != nil {
+			t.Fatal(err)
+		}
+		n := nodes["cat/tool"]
+		if n == nil || len(n.AvailableVersions) != 1 || n.AvailableVersions[0].Version != "1" || nodes["cat/poison"] != nil {
+			t.Errorf("edges=%t: future metadata in graph", withEdges)
+		}
+	}
+	// Treating an installed version as absent could allow overwriting it.
+	_, err := LoadInstallSnapshot(db, []vdb.Package{{Category: "cat", Package: "tool", Version: "2", EAPI: "next"}})
+	if err == nil {
+		t.Fatal("treated unsupported installed metadata as usable")
+	}
+}

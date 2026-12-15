@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/airencracken/arise/internal/atom"
+	eapis "github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/vdb"
 )
@@ -92,6 +93,13 @@ func candidates(vdbDir string, rule *atom.Atom) ([]Package, error) {
 			continue
 		}
 		path := filepath.Join(categoryDir, entry.Name())
+		level, err := vdb.ReadEAPI(path)
+		if err != nil {
+			return nil, err
+		}
+		if !eapis.Lookup(level).Known {
+			continue
+		}
 		pkg := Package{
 			CPV: cpv, Version: parsed.Version,
 		}

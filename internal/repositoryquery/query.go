@@ -11,6 +11,7 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/binpkg"
+	eapis "github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/arise/internal/ingest"
 	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/portage"
@@ -20,6 +21,16 @@ import (
 // BestBinary returns the highest binary-package index entry satisfying query
 // and current package mask and keyword policy.
 func BestBinary(index *binpkg.PackagesIndex, cfg *portage.Config, query string) (binpkg.PackageIndexEntry, error) {
+	return bestBinary(index, cfg, query, false)
+}
+
+// BestBinaryMetadata also inspects legacy dialects that Arise can read
+// but cannot install. Version 0 Packages indexes may omit EAPI entirely.
+func BestBinaryMetadata(index *binpkg.PackagesIndex, cfg *portage.Config, query string) (binpkg.PackageIndexEntry, error) {
+	return bestBinary(index, cfg, query, true)
+}
+
+func bestBinary(index *binpkg.PackagesIndex, cfg *portage.Config, query string, diagnostic bool) (binpkg.PackageIndexEntry, error) {
 	rule, err := atom.ParsePackageAtom(query)
 	if err != nil {
 		return nil, fmt.Errorf("repository query: parse atom: %w", err)
@@ -32,6 +43,12 @@ func BestBinary(index *binpkg.PackagesIndex, cfg *portage.Config, query string) 
 	var version *atom.Version
 	prefix, constraint := rule.Key()+"-", queryWithoutUse(*rule)
 	for _, entry := range index.Packages {
+		if level := entry["EAPI"]; level != "" {
+			f := eapis.Lookup(level)
+			if !f.Known || !diagnostic && !f.Executable {
+				continue
+			}
+		}
 		cpv := entry["CPV"]
 		if !strings.HasPrefix(cpv, prefix) {
 			continue
@@ -110,6 +127,10 @@ func sourceUseMatches(requirements []atom.UseFlag, record *metadata.PackageMetad
 // Visible returns all visible repository records satisfying query, ordered
 // from lowest to highest Gentoo version and then repository priority.
 func Visible(db *badger.DB, cfg *portage.Config, query string) ([]*metadata.PackageMetadata, error) {
+	return matchingRecords(db, cfg, query, false)
+}
+
+func matchingRecords(db *badger.DB, cfg *portage.Config, query string, diagnostic bool) ([]*metadata.PackageMetadata, error) {
 	rule, err := atom.ParsePackageAtom(query)
 	if err != nil {
 		return nil, fmt.Errorf("repository query: parse atom: %w", err)
@@ -125,6 +146,9 @@ func Visible(db *badger.DB, cfg *portage.Config, query string) ([]*metadata.Pack
 	constraint := queryWithoutUse(*rule)
 	var result []*metadata.PackageMetadata
 	for _, record := range records {
+		if !diagnostic && (record.EAPIBanned || !record.Complete()) {
+			continue
+		}
 		slot := record.SLOT
 		if record.Subslot != "" {
 			slot += "/" + record.Subslot
@@ -161,7 +185,7 @@ func BestVisible(db *badger.DB, cfg *portage.Config, query string) (*metadata.Pa
 // without applying mask or keyword policy. Exact diagnostic queries use this
 // to inspect candidates whose invisibility is itself the fact under review.
 func BestMatching(db *badger.DB, query string) (*metadata.PackageMetadata, error) {
-	result, err := Visible(db, nil, query)
+	result, err := matchingRecords(db, nil, query, true)
 	if err != nil {
 		return nil, err
 	}
@@ -198,6 +222,9 @@ func AllBestVisible(db *badger.DB, cfg *portage.Config) ([]*metadata.PackageMeta
 	visible := cfg.VisibilityFilter(arch)
 	var result []*metadata.PackageMetadata
 	err := ingest.ScanRangeParallel(db, "pkg:", min(8, runtime.GOMAXPROCS(0)), func(record *metadata.PackageMetadata) error {
+		if record.EAPIBanned || !record.Complete() {
+			return nil
+		}
 		slot := record.SLOT
 		if record.Subslot != "" {
 			slot += "/" + record.Subslot

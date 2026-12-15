@@ -15,7 +15,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
-	"strconv"
 	"strings"
 	"sync/atomic"
 	"syscall"
@@ -23,6 +22,7 @@ import (
 
 	"github.com/airencracken/arise/internal/buildusage"
 	"github.com/airencracken/arise/internal/distfiles"
+	eapis "github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/arise/internal/imagepolicy"
 )
 
@@ -199,7 +199,7 @@ func (r Request) validateTokens() error {
 			return fmt.Errorf("phase protocol: unsafe phase token")
 		}
 	}
-	if r.EAPI != "7" && r.EAPI != "8" && r.EAPI != "9" {
+	if !eapis.Lookup(r.EAPI).Executable {
 		return fmt.Errorf("phase protocol: unsupported EAPI %q (supported: 7, 8, 9)", r.EAPI)
 	}
 	return nil
@@ -265,7 +265,7 @@ func (r Request) validatePackageIdentity() error {
 }
 
 func DefaultPhases(eapi string) ([]string, error) {
-	if eapi != "7" && eapi != "8" && eapi != "9" {
+	if !eapis.Lookup(eapi).Executable {
 		return nil, fmt.Errorf("phase protocol: unsupported EAPI %q (supported: 7, 8, 9)", eapi)
 	}
 	return []string{"pkg_setup", "src_unpack", "src_prepare", "src_configure", "src_compile", "src_test", "src_install", "pkg_preinst", "pkg_postinst", "pkg_prerm", "pkg_postrm"}, nil
@@ -980,8 +980,7 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 // EbuildPathVariable renders ROOT-family path variables according to the EAPI
 // trailing-slash contract. Since EAPI 7, the native system root is empty.
 func EbuildPathVariable(eapi, path string) string {
-	major, err := strconv.Atoi(eapi)
-	if err == nil && major >= 7 && path != "" {
+	if eapis.Lookup(eapi).Executable && path != "" {
 		return strings.TrimSuffix(filepath.Clean(path), "/")
 	}
 	return path

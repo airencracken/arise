@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/airencracken/arise/internal/atom"
+	eapis "github.com/airencracken/arise/internal/eapi"
 )
 
 // ValidateRepositoryProfiles enforces PMS 4.4 even when the selected
@@ -38,46 +39,46 @@ func ValidateRepositoryProfiles(root string) error {
 	return nil
 }
 
-func profileEAPI(dir string) (int, error) {
-	read := func(path string) (int, error) {
+func profileEAPI(dir string) (string, error) {
+	read := func(path string) (string, error) {
 		fi, err := configInputStat(path)
 		if os.IsNotExist(err) {
-			return -1, nil
+			return "", nil
 		}
 		if err != nil {
-			return 0, err
+			return "", err
 		}
 		if !fi.Mode().IsRegular() {
-			return 0, fmt.Errorf("invalid profile EAPI file %q", path)
+			return "", fmt.Errorf("invalid profile EAPI file %q", path)
 		}
 		data, err := os.ReadFile(path)
 		if err != nil {
-			return 0, err
+			return "", err
 		}
 		value := strings.TrimSuffix(string(data), "\n")
-		if len(value) != 1 || value[0] < '0' || value[0] > '9' {
-			return 0, fmt.Errorf("unsupported profile EAPI %q in %s", value, path)
+		if !eapis.Lookup(value).Known {
+			return "", fmt.Errorf("unsupported profile EAPI %q in %s", value, path)
 		}
-		return int(value[0] - '0'), nil
+		return value, nil
 	}
 	value, err := read(filepath.Join(dir, "eapi"))
-	if err != nil || value >= 0 {
+	if err != nil || value != "" {
 		return value, err
 	}
 	if filepath.Base(dir) == "profiles" {
-		return 0, nil
+		return "0", nil
 	}
 	for dir != filepath.Dir(dir) {
 		if filepath.Base(dir) == "profiles" {
 			top, err := read(filepath.Join(dir, "eapi"))
-			if err != nil || top == 9 {
+			if err != nil || eapis.Lookup(top).InheritProfileEAPI {
 				return top, err
 			}
 			break
 		}
 		dir = filepath.Dir(dir)
 	}
-	return 0, nil
+	return "0", nil
 }
 
 // A policy is a sequence of global and package changes. Keep only the last

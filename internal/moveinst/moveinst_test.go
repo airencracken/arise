@@ -245,3 +245,28 @@ func writeInstalled(t *testing.T, vdbRoot, cpv, slot, repository string, extra m
 		}
 	}
 }
+
+func TestPMSUnknownMoveEAPI(t *testing.T) {
+	root := t.TempDir()
+	db, repo := filepath.Join(root, "var/db/pkg"), filepath.Join(root, "repo")
+	writeUpdate(t, repo, "move cat/old new/pkg\n")
+	writeInstalled(t, db, "cat/old-1", "0", "gentoo", nil)
+	repos := []Repository{{Name: "gentoo", Root: repo, Master: true}}
+	plan, err := Check(db, repos)
+	if err != nil || len(plan.Actions) != 1 {
+		t.Fatal(plan, err)
+	}
+	entry := filepath.Join(db, "cat/old-1")
+	if err := os.WriteFile(filepath.Join(entry, "EAPI"), []byte("10\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if report, err := Check(db, repos); err == nil || len(report.Actions) != 0 {
+		t.Error("planned a move for an unknown EAPI")
+	}
+	if err := Apply(plan.Actions, ApplyConfig{RootDir: root, VDBRoot: db, JournalDir: filepath.Join(root, "journals")}); err == nil {
+		t.Error("applied a move after the EAPI became unknown")
+	}
+	if _, err := os.Stat(entry); err != nil {
+		t.Fatal(err)
+	}
+}

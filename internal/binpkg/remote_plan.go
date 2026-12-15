@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/airencracken/arise/internal/atom"
+	eapis "github.com/airencracken/arise/internal/eapi"
 )
 
 // FetchBinhostIndex reads remote planning metadata without downloading package
@@ -50,6 +51,9 @@ func PackageInfoFromIndex(entry PackageIndexEntry, destination string) (*BinPkgI
 	}
 	if entry["SLOT"] == "" || entry["EAPI"] == "" {
 		return nil, fmt.Errorf("binpkg: advertised %s lacks SLOT or EAPI", entry["CPV"])
+	}
+	if !eapis.Lookup(entry["EAPI"]).Executable {
+		return nil, fmt.Errorf("binpkg: advertised %s has unsupported EAPI %q", entry["CPV"], entry["EAPI"])
 	}
 	slot, subslot := parseSlot(entry["SLOT"])
 	if subslot == "" {
@@ -93,6 +97,9 @@ func AcquireIndexedPackage(ctx context.Context, host, destination string, entry 
 // A digest authenticates bytes against an index entry, but the entry can
 // describe a different build. Check the staged bytes before any cache rename.
 func validateIndexedArchive(info *BinPkgInfo, entry PackageIndexEntry) error {
+	if !eapis.Lookup(entry["EAPI"]).Executable {
+		return fmt.Errorf("binpkg: advertised %s has unsupported EAPI %q", entry["CPV"], entry["EAPI"])
+	}
 	slot, subslot := parseSlot(entry["SLOT"])
 	if subslot == "" {
 		subslot = slot

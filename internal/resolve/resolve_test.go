@@ -1991,7 +1991,7 @@ func TestDependenciesForVersionEnforcesUseDependencyEAPI(t *testing.T) {
 		{"conditional use dependency in EAPI 2", "2", "dev-libs/child[feature?]", false},
 		{"default before EAPI 4", "3", "dev-libs/child[feature(+)]", true},
 		{"default in EAPI 4", "4", "dev-libs/child[feature(-)]", false},
-		{"future EAPI remains forward compatible", "9999", "dev-libs/child[feature(+)]", false},
+		{"unknown EAPI cannot supply dependencies", "9999", "dev-libs/child[feature(+)]", true},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -2014,7 +2014,7 @@ func TestDependenciesForVersionIgnoresDependencyClassesUnavailableToEAPI(t *test
 		{"BDEPEND in EAPI 7", &VersionInfo{EAPI: "7", Bdepend: "dev-build/tool"}, map[DepType]bool{DepTypeBuild: true}},
 		{"IDEPEND before EAPI 8", &VersionInfo{EAPI: "7", Idepend: "not valid syntax ("}, map[DepType]bool{}},
 		{"IDEPEND in EAPI 8", &VersionInfo{EAPI: "8", Idepend: "app-admin/tool"}, map[DepType]bool{DepTypeInstall: true}},
-		{"future EAPI", &VersionInfo{EAPI: "9999", Bdepend: "dev-build/tool", Idepend: "app-admin/tool"}, map[DepType]bool{DepTypeBuild: true, DepTypeInstall: true}},
+		{"EAPI 9", &VersionInfo{EAPI: "9", Bdepend: "dev-build/tool", Idepend: "app-admin/tool"}, map[DepType]bool{DepTypeBuild: true, DepTypeInstall: true}},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -2060,7 +2060,7 @@ func TestDependDomainFollowsEAPIRootSplit(t *testing.T) {
 		{eapi: "6", want: DomainBROOT},
 		{eapi: "7", want: DomainSYSROOT},
 		{eapi: "8", want: DomainSYSROOT},
-		{eapi: "9999", want: DomainSYSROOT},
+		{eapi: "9", want: DomainSYSROOT},
 	} {
 		if got := dependencyDomainForEAPI(DepTypeDepend, test.eapi); got != test.want {
 			t.Errorf("EAPI %s DEPEND domain = %s, want %s", test.eapi, got, test.want)

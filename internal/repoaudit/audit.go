@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/airencracken/arise/internal/depstring"
+	eapis "github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/arise/internal/ebuild"
 	"github.com/airencracken/arise/internal/metadata"
 )
@@ -284,7 +285,7 @@ func readSourceCache(repository string, file sourceFile, digests *metadata.Eclas
 }
 
 func (r *Report) checkDependencies(path, eapi string, cache sourceCache) {
-	if cache.fields["EAPI"] != eapi || (eapi != "7" && eapi != "8" && eapi != "9") {
+	if cache.fields["EAPI"] != eapi || !eapis.Lookup(eapi).Executable {
 		r.DependencySkipped++
 		return
 	}

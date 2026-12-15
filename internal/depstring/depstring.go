@@ -4,11 +4,11 @@ package depstring
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/airencracken/arise/internal/atom"
+	eapis "github.com/airencracken/arise/internal/eapi"
 )
 
 // DepNode is the interface implemented by all dependency tree node types.
@@ -269,7 +269,10 @@ func validateDependencies(node DepNode, rawEAPI string, source, post bool, refer
 	if node == nil {
 		return nil
 	}
-	eapi, eapiErr := strconv.Atoi(rawEAPI)
+	features := eapis.Lookup(rawEAPI)
+	if rawEAPI != "" && !features.Known {
+		return fmt.Errorf("unsupported EAPI %q", rawEAPI)
+	}
 	validateAtom := func(raw string, anyOf bool) error {
 		parsed, err := atom.ParsePackageAtom(raw)
 		if err != nil {
@@ -282,8 +285,8 @@ func validateDependencies(node DepNode, rawEAPI string, source, post bool, refer
 				}
 			}
 		}
-		if eapiErr == nil {
-			if source && eapi >= 7 && eapi <= 9 && parsed.SlotOp == atom.SlotOpEq {
+		if features.Known {
+			if source && features.Executable && parsed.SlotOp == atom.SlotOpEq {
 				switch {
 				case post:
 					return fmt.Errorf("equals slot operator in PDEPEND: %s", raw)
@@ -293,14 +296,14 @@ func validateDependencies(node DepNode, rawEAPI string, source, post bool, refer
 					return fmt.Errorf("recorded subslot in source dependency: %s", raw)
 				}
 			}
-			if eapi < 1 && parsed.Slot != "" {
+			if !features.SlotDependencies && parsed.Slot != "" {
 				return fmt.Errorf("slot dependencies require EAPI 1 or newer")
 			}
-			if eapi < 5 && parsed.SlotOp != atom.SlotOpNone {
+			if !features.SlotOperators && parsed.SlotOp != atom.SlotOpNone {
 				return fmt.Errorf("slot operators require EAPI 5 or newer")
 			}
-			if eapi <= 9 && parsed.Repo != "" {
-				return fmt.Errorf("repository-qualified atoms are not valid in EAPI %d package dependencies", eapi)
+			if parsed.Repo != "" {
+				return fmt.Errorf("repository-qualified atoms are not valid in EAPI %s package dependencies", rawEAPI)
 			}
 		}
 		return nil
@@ -313,7 +316,7 @@ func validateDependencies(node DepNode, rawEAPI string, source, post bool, refer
 		case *Block:
 			return validateAtom(n.Atom, anyOf)
 		case *WeakBlock:
-			if eapiErr == nil && eapi < 2 {
+			if features.Known && !features.StrongBlockers {
 				return fmt.Errorf("strong blockers require EAPI 2 or newer")
 			}
 			return validateAtom(n.Atom, anyOf)

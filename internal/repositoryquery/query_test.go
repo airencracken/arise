@@ -192,3 +192,41 @@ func TestPMSVisibleImplicitFlags(t *testing.T) {
 		}
 	}
 }
+
+func TestPMSUnknownRepositoryEAPI(t *testing.T) {
+	var records []*metadata.PackageMetadata
+	var index binpkg.PackagesIndex
+	for i, level := range []string{"8", "09", "10", "future", "9"} {
+		v := string(rune('1' + i))
+		records = append(records, &metadata.PackageMetadata{Category: "cat", Package: "pkg", Version: v, EAPI: level, KEYWORDS: "amd64", EAPIBanned: level == "9"})
+		if level != "9" {
+			index.Packages = append(index.Packages, binpkg.PackageIndexEntry{"CPV": "cat/pkg-" + v, "EAPI": level, "KEYWORDS": "amd64"})
+		}
+	}
+	db := queryTestDB(t, records...)
+	cfg := &portage.Config{MakeConf: map[string]string{"ARCH": "amd64"}}
+	if result, err := Visible(db, cfg, "cat/pkg"); err != nil || len(result) != 1 || result[0].Version != "1" {
+		t.Errorf("visible %v: %v", result, err)
+	}
+	if result, err := AllBestVisible(db, cfg); err != nil || len(result) != 1 || result[0].Version != "1" {
+		t.Errorf("bulk %v: %v", result, err)
+	}
+	if result, err := BestBinary(&index, cfg, "cat/pkg"); err != nil || result["CPV"] != "cat/pkg-1" {
+		t.Errorf("binary %v: %v", result, err)
+	}
+	if result, err := BestMatching(db, "=cat/pkg-4"); err != nil || result == nil || result.EAPI != "future" {
+		t.Errorf("missing raw evidence: %v %v", result, err)
+	}
+}
+
+func TestPMSLegacyBinaryMetadata(t *testing.T) {
+	index := &binpkg.PackagesIndex{Packages: []binpkg.PackageIndexEntry{
+		{"CPV": "cat/pkg-1", "EAPI": "0"}, {"CPV": "cat/pkg-2", "EAPI": "09"},
+	}}
+	if raw, err := BestBinaryMetadata(index, nil, "cat/pkg"); err != nil || raw["CPV"] != "cat/pkg-1" {
+		t.Fatalf("unsupported or missing legacy metadata: %v %v", raw, err)
+	}
+	if candidate, err := BestBinary(index, nil, "cat/pkg"); err != nil || candidate != nil {
+		t.Fatalf("legacy binary offered for installation: %v %v", candidate, err)
+	}
+}

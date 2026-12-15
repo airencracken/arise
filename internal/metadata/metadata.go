@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/airencracken/arise/internal/atom"
+	eapis "github.com/airencracken/arise/internal/eapi"
 )
 
 // PackageMetadata holds the parsed metadata for a single Gentoo package.
@@ -187,7 +188,7 @@ func ParseCacheEntry(cpv string, data []byte) (*PackageMetadata, error) {
 	}
 
 	// Keep diagnostic reads of legacy and unknown EAPIs permissive.
-	if raw, present := m.Unknown["SLOT"]; present && (m.EAPI == "7" || m.EAPI == "8" || m.EAPI == "9") {
+	if raw, present := m.Unknown["SLOT"]; present && eapis.Lookup(m.EAPI).Executable {
 		if err := atom.ValidateSlot(raw); err != nil {
 			return nil, fmt.Errorf("%s: %w", cpv, err)
 		}
@@ -195,10 +196,10 @@ func ParseCacheEntry(cpv string, data []byte) (*PackageMetadata, error) {
 	return m, nil
 }
 
-// Complete reports whether metadata came from an authoritative evaluated
-// cache rather than static discovery of an uncached ebuild.
+// Complete reports whether the resolver may consume this record. Preserve
+// raw metadata from unknown EAPIs for inspection only (PMS 2.1).
 func (m *PackageMetadata) Complete() bool {
-	return m != nil && m.Unknown["_arise_incomplete_metadata_"] != "true"
+	return m != nil && (m.EAPI == "" || eapis.Lookup(m.EAPI).Known) && m.Unknown["_arise_incomplete_metadata_"] != "true"
 }
 
 func (m *PackageMetadata) setField(key, value string) {

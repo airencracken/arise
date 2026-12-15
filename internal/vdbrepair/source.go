@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 
+	eapis "github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/vdb"
 )
@@ -95,7 +96,7 @@ func identity(dir string, pkg vdb.Package) (map[string]string, error) {
 		}
 		record[key] = raw
 	}
-	if len(pkg.EAPI) != 1 || pkg.EAPI[0] < '0' || pkg.EAPI[0] > '9' {
+	if !eapis.Lookup(pkg.EAPI).Known {
 		return nil, fmt.Errorf("unrecognized installed EAPI %q", pkg.EAPI)
 	}
 	if strings.TrimSpace(record["CATEGORY"]) != pkg.Category || strings.TrimSpace(record["PF"]) != pf || strings.TrimSpace(record["EAPI"]) != pkg.EAPI ||

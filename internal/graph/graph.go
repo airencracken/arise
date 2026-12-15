@@ -11,6 +11,7 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/depstring"
+	eapis "github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/arise/internal/ingest"
 	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/resolve"
@@ -102,6 +103,9 @@ func Build(db *badger.DB, repoDir string) (*DepGraph, error) {
 
 	installed := make(map[string]*metadata.PackageMetadata)
 	err := ingest.QueryRange(db, "pkg:", func(m *metadata.PackageMetadata) error {
+		if !m.Complete() {
+			return nil
+		}
 		cp := m.Key()
 		installed[cp] = m
 		a, err := atom.Parse(cp + "-" + m.Version)
@@ -128,7 +132,7 @@ func Build(db *badger.DB, repoDir string) (*DepGraph, error) {
 					checkResults = false
 					break
 				}
-				if m != nil {
+				if m.Complete() {
 					cp := m.Key()
 					if existing, exists := available[cp]; !exists || versionGreater(m.Version, existing.Version) {
 						available[cp] = m
@@ -506,6 +510,9 @@ func (nodes ResolverNodes) ToResolveGraph() *resolve.DepGraph {
 			available = []*metadata.PackageMetadata{node.Metadata}
 		}
 		for _, m := range available {
+			if !m.Complete() {
+				continue
+			}
 			vi := rg.AddVersionFromRepository(cp, m.Version, m.SLOT, m.Subslot, false, iuseDefaults(m.IUSE), m.KEYWORDS, m.Repository)
 			vi.RepositoryPriority = repositoryPriority(m)
 			vi.Available = !m.EAPIBanned
@@ -635,7 +642,7 @@ func BuildParallel(db *badger.DB, repoDir string, workers int) (*DepGraph, error
 				continue
 			}
 			m, err := ingest.DecodeEntry(val)
-			if err != nil {
+			if err != nil || !m.Complete() {
 				continue
 			}
 			installed = append(installed, m)
@@ -711,7 +718,7 @@ func BuildParallel(db *badger.DB, repoDir string, workers int) (*DepGraph, error
 				case m, ok := <-results:
 					if !ok {
 						results = nil
-					} else if m != nil {
+					} else if m.Complete() {
 						cp := m.Key()
 						mu.Lock()
 						if existing, exists := available[cp]; !exists || versionGreater(m.Version, existing.Version) {
@@ -814,6 +821,9 @@ func loadNodes(db *badger.DB, workers int, staticEdges bool, scan func() ([]vdb.
 		records, snapshotErr := resolversnapshot.Read(db.Opts().Dir)
 		if snapshotErr == nil {
 			for _, m := range records {
+				if !m.Complete() {
+					continue
+				}
 				cp := m.Key()
 				selected[cp] = append(selected[cp], m)
 			}
@@ -866,6 +876,11 @@ func loadNodes(db *badger.DB, workers int, staticEdges bool, scan func() ([]vdb.
 		g.addEdgesFromMeta(node, selected)
 	}
 	for _, installedPackage := range installed.packages {
+		// Silently dropping an installed record could authorize a
+		// replacement without accounting for its files or removal hooks.
+		if installedPackage.EAPI != "" && !eapis.Lookup(installedPackage.EAPI).Known {
+			return nil, fmt.Errorf("graph: installed %s has unsupported EAPI %q", installedPackage.CPV(), installedPackage.EAPI)
+		}
 		cp := installedPackage.CP()
 		node := g.Nodes[cp]
 		if !staticEdges {

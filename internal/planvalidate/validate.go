@@ -5,11 +5,11 @@ import (
 	"reflect"
 	"slices"
 	"sort"
-	"strconv"
 	"strings"
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/depstring"
+	eapis "github.com/airencracken/arise/internal/eapi"
 )
 
 var supportedDependencyClasses = map[string]bool{
@@ -128,7 +128,7 @@ func validateDependencyField(node depstring.DepNode, raw string, pkg Package, in
 	// declarations only on source actions, since installed and binary
 	// records can omit disabled implicit flags.
 	source := installing && pkg.MergeType != "binary" && (pkg.Authority == AuthorityEvaluated || pkg.Authority == AuthorityMD5Cache)
-	if !source || (pkg.EAPI != "7" && pkg.EAPI != "8" && pkg.EAPI != "9") {
+	if !source || !eapis.Lookup(pkg.EAPI).Executable {
 		return depstring.ValidatePackageDependenciesEAPI(node, pkg.EAPI)
 	}
 	refs, err := depstring.PlanDependencyFlags(node, raw, pkg.EAPI)
@@ -412,7 +412,7 @@ func dependencyDomainState(fixture Fixture, class, rawEAPI string, finalRoot pac
 			return finalRoot, true
 		}
 		domain := DomainSysroot
-		if eapi, err := strconv.Atoi(rawEAPI); err == nil && eapi < 7 {
+		if f := eapis.Lookup(rawEAPI); f.Known && !f.BDepend {
 			domain = DomainBroot
 		}
 		packages, ok := fixture.Domains[domain]
@@ -584,7 +584,7 @@ func validateNode(node depstring.DepNode, owner Package, packages packageState, 
 			}
 		}
 		if !active && len(item.Children) > 0 {
-			if eapi, err := strconv.Atoi(owner.EAPI); err == nil && eapi < 7 {
+			if f := eapis.Lookup(owner.EAPI); f.Known && !f.BDepend {
 				return true
 			}
 		}

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 
+	eapis "github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/arise/internal/ebuild"
 	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/phaseproto"
@@ -112,9 +113,7 @@ func (job sourceJob) load(ctx context.Context, repositories []portage.RepoEntry,
 		return nil, err
 	}
 	level := ebuild.HeaderEAPI(string(source))
-	switch level {
-	case "7", "8", "9":
-	default:
+	if !eapis.Lookup(level).Executable {
 		// PMS 2.1: even a seemingly valid cache cannot authorize an
 		// unsupported ebuild. Never source it to discover its EAPI.
 		return nil, nil

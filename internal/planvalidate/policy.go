@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/airencracken/arise/internal/depstring"
+	eapis "github.com/airencracken/arise/internal/eapi"
 )
 
 func validateActionPolicy(policy Policy, actions []Action, violations *[]Violation) {
@@ -12,6 +13,10 @@ func validateActionPolicy(policy Policy, actions []Action, violations *[]Violati
 			continue
 		}
 		pkg := action.Package
+		if pkg.EAPI != "" && !eapis.Lookup(pkg.EAPI).Known {
+			*violations = append(*violations, violation("unsupported-eapi", pkg.CPV, pkg.EAPI, "", "install target has an unrecognized EAPI"))
+			continue
+		}
 		if pkg.Masked {
 			*violations = append(*violations, violation(
 				"masked-package", pkg.CPV, "", "", "install target is masked by frozen policy",

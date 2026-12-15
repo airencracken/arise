@@ -220,7 +220,8 @@ func TestValidatePackageDependenciesEnforcesEAPIAtomFeatures(t *testing.T) {
 		{eapi: "4", expression: "app-a/a:="},
 		{eapi: "5", expression: "app-a/a:=", valid: true},
 		{eapi: "8", expression: "app-a/a::gentoo"},
-		{eapi: "9999", expression: "app-a/a::future", valid: true},
+		{eapi: "9999", expression: "app-a/a::future"},
+		{eapi: "09", expression: "app-a/a"},
 	} {
 		t.Run("EAPI_"+test.eapi+"_"+test.expression, func(t *testing.T) {
 			node, err := Parse(test.expression)

@@ -88,8 +88,8 @@ func TestEAPIMetadataContract(t *testing.T) {
 			}
 		})
 	}
-	if err := validateVersionMetadataEAPI(&VersionInfo{EAPI: "9999", IUse: "+feature", RequiredUse: "feature"}); err != nil {
-		t.Fatalf("future EAPI lost forward compatibility: %v", err)
+	if err := validateVersionMetadataEAPI(&VersionInfo{EAPI: "9999", IUse: "+feature", RequiredUse: "feature"}); err == nil {
+		t.Fatal("PMS 2.1: accepted metadata from unknown EAPI")
 	}
 }
 

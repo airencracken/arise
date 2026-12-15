@@ -82,3 +82,19 @@ func TestPMSInstalledImplicitFlags(t *testing.T) {
 		}
 	}
 }
+
+func TestPMSUnknownInstalledEAPI(t *testing.T) {
+	root := t.TempDir()
+	for ver, level := range map[string]string{"1": "8", "2": "09", "3": "10"} {
+		dir := filepath.Join(root, "cat", "tool-"+ver)
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "EAPI"), []byte(level+"\n"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if best, err := Best(root, "cat/tool", nil); err != nil || best != "cat/tool-1" {
+		t.Fatalf("best=%q: %v", best, err)
+	}
+}

@@ -29,7 +29,8 @@ rollback and switching back to Portage need separate testing.
 
 | PMS section | EAPI 7 | EAPI 8 | EAPI 9 |
 | --- | --- | --- | --- |
-| 2 and 7.3.1, EAPI | Header recognition and sourced value | Same | Same |
+| 2.1, unknown EAPI | Candidate fallback, installed queries, binary selection, move refusal and final plan | Same | Same |
+| 7.3.1, EAPI | Header recognition and sourced value | Same | Same |
 | 3.1 and 7, names | Package and repository names, SLOT, IUSE, KEYWORDS and LICENSE tokens | Same | Same |
 | 3.2–4, versions | Long components, chained suffixes and duplicate versions within a repository | Same | Same |
 | 4.1–3, layout | Linked categories, packages, ebuilds and caches, ignored support files | Same | Same |
@@ -104,7 +105,7 @@ on a bootstrapped Gentoo Prefix is still open.
 
 | Chapters | Start with | Remaining checks |
 | --- | --- | --- |
-| 2–3 | [EAPI checks](../../internal/phaseproto/protocol_test.go) and [names and versions](../../internal/atom/) | Unsupported EAPIs, name checks on alternate input paths and wildcard edge cases |
+| 2–3 | [EAPI checks](../../internal/phaseproto/protocol_test.go) and [names and versions](../../internal/atom/) | Alternate metadata inputs, saved environments and wildcard edge cases |
 | 4–5 | [Repository configuration](../../internal/portage/) and [profiles](../../internal/profile/) | Repository precedence, profile migrations and package visibility |
 | 6–7 and 14 | [Ebuilds](../../internal/ebuild/) and [cache reader](../../internal/metadata/) | Variable defaults, live repository changes during indexing and wider uncached evaluation |
 | 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | Profile combinations, simultaneous removals and replacements, cross-root execution and binary upgrades |
@@ -132,6 +133,32 @@ flags, expected PMS behavior and actual result. Include the relevant PMS
 section. If Portage differs from the specification, record both outcomes.
 Keep each requirement open until positive and negative cases pass on each
 applicable EAPI.
+
+## Diagnose an unsupported EAPI
+
+An EAPI is an exact identifier. For example, `09` is unknown. Changing
+`package.unmask` cannot add support for it. Use
+`arise query --best-visible cat/pkg` to check for another version. To inspect a record still present
+in an older index, request it explicitly.
+
+```sh
+arise query --metadata=EAPI,SLOT '=cat/pkg-2'
+arise query --metadata=EAPI,SLOT --type=binary cat/pkg
+```
+
+* **2.1–2.2**. The [capability table](../../internal/eapi/eapi.go) recognizes
+  EAPIs 0 through 9 for historical metadata and profiles. Arise executes
+  EAPIs 7, 8 and 9. The [resolver](../../internal/resolve/unknown_eapi_test.go)
+  can fall back to a recognized version. An unknown installed EAPI stops
+  [graph construction](../../internal/graph/graph.go) and
+  [package moves](../../internal/moveinst/moveinst_test.go). Preserve the
+  VDB and check the entry against its original build before any repair.
+* **2.3**. Reserved names grant no capabilities. The
+  [identity tests](../../internal/eapi/eapi_test.go) include a reserved
+  experimental name and an unknown integer.
+* **Legacy binary indexes**. A missing EAPI in a version 0 Packages index
+  defaults to `0`. The [metadata query](../../internal/repositoryquery/query_test.go)
+  can read this record. It is ineligible for installation.
 
 ## Check names and versions
 

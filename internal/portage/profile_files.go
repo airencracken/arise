@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	eapis "github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/gentooling"
 )
 
@@ -252,18 +253,19 @@ func readProfileLayer(path string) (*profileLayer, error) {
 	return l, nil
 }
 
-func (l *profileLayer) readPolicy(file, name string, eapi int) error {
+func (l *profileLayer) readPolicy(file, name string, eapi string) error {
+	features := eapis.Lookup(eapi)
 	switch name {
 	case "package.provided":
-		if eapi >= 7 {
+		if !features.PackageProvided {
 			return nil
 		}
 	case "use.stable", "package.use.stable":
-		if eapi < 9 {
+		if !features.StableDefaults {
 			return nil
 		}
 	case "use.stable.force", "use.stable.mask", "package.use.stable.force", "package.use.stable.mask":
-		if eapi < 5 {
+		if !features.StableMasks {
 			return nil
 		}
 	}
@@ -271,8 +273,8 @@ func (l *profileLayer) readPolicy(file, name string, eapi int) error {
 	if err != nil {
 		return err
 	}
-	if dir && (eapi < 7 || name == "packages" || name == "package.provided") {
-		return fmt.Errorf("profile EAPI %d does not support a directory at %q", eapi, file)
+	if dir && (!features.ProfileDirectories || name == "packages" || name == "package.provided") {
+		return fmt.Errorf("profile EAPI %s does not support a directory at %q", eapi, file)
 	}
 	lines, err := profileContributions(files)
 	if err != nil {

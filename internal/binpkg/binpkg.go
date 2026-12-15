@@ -25,6 +25,7 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/contents"
+	eapis "github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/klauspost/compress/zstd"
 	"golang.org/x/crypto/blake2b"
@@ -1462,7 +1463,7 @@ func FindCompatibleCandidate(pkgs []*BinPkgInfo, atomStr string, policy Compatib
 
 	var candidates []candidate
 	for _, p := range pkgs {
-		if p == nil {
+		if p == nil || p.EAPI != "" && !eapis.Lookup(p.EAPI).Executable {
 			continue
 		}
 		if p.Category != a.Category || p.Package != a.Package {
@@ -1837,6 +1838,9 @@ func (w *brokenWriter) Close() error {
 // trusted signature and the current Arise environment format. The executor
 // must also verify the signed snapshot and its declared function table.
 func (b *BinPkgInfo) CheckLifecycle(signed bool) error {
+	if b.EAPI != "" && !eapis.Lookup(b.EAPI).Executable {
+		return fmt.Errorf("binpkg: unsupported EAPI %q", b.EAPI)
+	}
 	if !signed || !IsGPKG(b.Path) || b.PhaseEnvABI != portage.PhaseEnvironmentABI {
 		return BinaryLifecycleError(b.DefinedPhases)
 	}

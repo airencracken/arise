@@ -13,6 +13,7 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/depstring"
+	eapis "github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/arise/internal/journal"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/vdb"
@@ -65,6 +66,9 @@ func PendingMoves(packages []vdb.Package, repositories []Repository) (map[string
 	}
 	moves := map[string]string{}
 	for _, pkg := range packages {
+		if pkg.EAPI != "" && !eapis.Lookup(pkg.EAPI).Known {
+			return nil, fmt.Errorf("moveinst: %s has unsupported EAPI %q", pkg.CPV(), pkg.EAPI)
+		}
 		rules, ok := commands[pkg.Repository]
 		if !ok {
 			rules = commands[master]
@@ -93,6 +97,9 @@ func Check(vdbRoot string, repositories []Repository) (Report, error) {
 	}
 	var report Report
 	for _, pkg := range packages {
+		if pkg.EAPI != "" && !eapis.Lookup(pkg.EAPI).Known {
+			return Report{}, fmt.Errorf("moveinst: %s has unsupported EAPI %q", pkg.CPV(), pkg.EAPI)
+		}
 		rules := commands[pkg.Repository]
 		if _, configured := commands[pkg.Repository]; !configured {
 			rules = commands[master]
@@ -478,6 +485,13 @@ func validateAction(vdbRoot string, action Action) error {
 	}
 	if !validPackagePath(action.From) || !validPackagePath(action.To) {
 		return fmt.Errorf("moveinst: action %s has path outside direct VDB package entries", action.CPV)
+	}
+	level, err := vdb.ReadEAPI(action.From)
+	if err != nil {
+		return err
+	}
+	if !eapis.Lookup(level).Known {
+		return fmt.Errorf("moveinst: %s has unsupported EAPI %q", action.CPV, level)
 	}
 	rename, err := savedRecipeRename(action)
 	if err != nil {

@@ -25,6 +25,7 @@ import (
 	"github.com/airencracken/arise/internal/binpkg"
 	"github.com/airencracken/arise/internal/buildusage"
 	"github.com/airencracken/arise/internal/depstring"
+	eapis "github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/arise/internal/oplock"
 	"github.com/airencracken/arise/internal/portage"
 )
@@ -453,8 +454,7 @@ func dependencyDomainForEAPI(depType DepType, rawEAPI string) DependencyDomain {
 	if depType != DepTypeDepend {
 		return dependencyDomain(depType)
 	}
-	eapi, err := strconv.Atoi(rawEAPI)
-	if err == nil && eapi < 7 {
+	if f := eapis.Lookup(rawEAPI); f.Known && !f.BDepend {
 		// Before EAPI 7 there is no BDEPEND/SYSROOT split. DEPEND is
 		// satisfied in Portage's running build root (our BROOT domain).
 		return DomainBROOT
@@ -704,7 +704,7 @@ func matchingInstalledVersion(node *PkgNode, constraint *atom.Atom) *VersionInfo
 	}
 	var best *VersionInfo
 	for _, vi := range node.Versions {
-		if vi == nil || !vi.Installed || !versionAtomMatches(node.Atom, constraint, vi, installedFlags(vi)) {
+		if vi == nil || !vi.Installed || vi.InstalledEAPI != "" && !eapis.Lookup(vi.InstalledEAPI).Known || !versionAtomMatches(node.Atom, constraint, vi, installedFlags(vi)) {
 			continue
 		}
 		if best == nil || (vi.Version != nil && (best.Version == nil || vi.Version.Compare(best.Version) > 0)) {
@@ -2595,7 +2595,9 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 			}
 		}
 		msg := fmt.Sprintf("no installable version of %s satisfies the version constraint %s (%s)", cp, target.String(), reason)
-		if masked := r.matchingMaskStatuses(node, matchTarget); len(masked) > 0 && r.allMatchingVersionsMasked(node, matchTarget) {
+		if unknown := unsupportedCandidates(node, matchTarget); len(unknown) > 0 {
+			msg = fmt.Sprintf("unsupported EAPI for %s (%s)", target.String(), strings.Join(unknown, ", "))
+		} else if masked := r.matchingMaskStatuses(node, matchTarget); len(masked) > 0 && r.allMatchingVersionsMasked(node, matchTarget) {
 			msg = fmt.Sprintf("package masked: all matching versions of %s are masked (%s)", cp, strings.Join(masked, "; "))
 			if hint := r.packageUnmaskHint(node, matchTarget); hint != "" {
 				msg += "\n" + hint
@@ -3399,16 +3401,20 @@ func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo
 	scheduledVersion := r.packageVersionScheduled(node, vi)
 	scheduledMergeType := r.mergeTypeForVersion(node, vi)
 	useInstalledMetadata := purpose == inspectInstalledBindings || vi.Installed && !scheduledVersion && (!r.config.DynamicDeps || !vi.Available)
+	if useInstalledMetadata && vi.InstalledEAPI != "" {
+		chosenEAPI = vi.InstalledEAPI
+	}
+	features := eapis.Lookup(chosenEAPI)
+	if chosenEAPI != "" && !features.Known {
+		return nil, fmt.Errorf("unsupported EAPI %q", chosenEAPI)
+	}
 	var flags map[string]bool
 	if useInstalledMetadata {
 		flags = installedFlags(vi)
 		fields = vi.installedDependencyFields()
-		if vi.InstalledEAPI != "" {
-			chosenEAPI = vi.InstalledEAPI
-		}
 	} else {
 		flags = r.candidateUseFlags(node, vi)
-		if scheduledMergeType != "binary" && (chosenEAPI == "7" || chosenEAPI == "8" || chosenEAPI == "9") {
+		if scheduledMergeType != "binary" && features.Executable {
 			if err := depstring.ValidateDeclarations(vi.IUse, vi.Keywords); err != nil {
 				return nil, fmt.Errorf("%s: %w", node.Atom.CP(), err)
 			}
@@ -3434,13 +3440,13 @@ func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo
 		{fields[2], DepTypeBuild}, {fields[3], DepTypeInstall},
 		{fields[4], DepTypePost},
 	}
-	if eapi, err := strconv.Atoi(chosenEAPI); err == nil {
+	if features.Known {
 		filtered := deps[:0]
 		for _, dependency := range deps {
 			// Metadata variables introduced by a later EAPI are not part of the
 			// package's dependency contract. Portage ignores them rather than
 			// interpreting or rejecting their contents.
-			if dependency.typ == DepTypeBuild && eapi < 7 || dependency.typ == DepTypeInstall && eapi < 8 {
+			if dependency.typ == DepTypeBuild && !features.BDepend || dependency.typ == DepTypeInstall && !features.IDepend {
 				continue
 			}
 			filtered = append(filtered, dependency)
@@ -3472,7 +3478,7 @@ func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo
 		// Before EAPI 7, DEPEND belongs to the build host. Portage's rdeps
 		// mode deliberately omits it for an alternate ROOT. EAPI 7 split
 		// host tools into BDEPEND, making DEPEND a target-root requirement.
-		if eapi, err := strconv.Atoi(chosenEAPI); err == nil && eapi < 7 {
+		if features.Known && !features.BDepend {
 			filtered := deps[:0]
 			for _, dependency := range deps {
 				if dependency.typ != DepTypeDepend {
@@ -3540,7 +3546,7 @@ func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo
 		if err != nil {
 			return nil, err
 		}
-		if len(parsed.refs) != 0 && (chosenEAPI == "7" || chosenEAPI == "8" || chosenEAPI == "9") {
+		if len(parsed.refs) != 0 && features.Executable {
 			if err := depstring.CheckDependencyFlags(parsed.refs, r.baseUseByVersion[vi], nil); err != nil {
 				return nil, fmt.Errorf("%s %s: %w", node.Atom.CP(), d.typ.fieldName(), err)
 			}
@@ -3581,17 +3587,17 @@ func validateUseDependencyEAPI(dependency *atom.Atom, rawEAPI string) error {
 	if dependency == nil || len(dependency.UseFlags) == 0 || rawEAPI == "" {
 		return nil
 	}
-	eapi, err := strconv.Atoi(rawEAPI)
-	if err != nil {
-		return nil
+	f := eapis.Lookup(rawEAPI)
+	if !f.Known {
+		return fmt.Errorf("unsupported EAPI %q", rawEAPI)
 	}
-	if eapi < 2 {
-		return fmt.Errorf("USE dependencies require EAPI 2 or newer (package uses EAPI %d)", eapi)
+	if !f.UseDependencies {
+		return fmt.Errorf("USE dependencies require EAPI 2 or newer (package uses EAPI %s)", rawEAPI)
 	}
-	if eapi < 4 {
+	if !f.UseDefaults {
 		for _, flag := range dependency.UseFlags {
 			if flag.Default != nil {
-				return fmt.Errorf("USE dependency defaults require EAPI 4 or newer (package uses EAPI %d)", eapi)
+				return fmt.Errorf("USE dependency defaults require EAPI 4 or newer (package uses EAPI %s)", rawEAPI)
 			}
 		}
 	}
@@ -3602,18 +3608,18 @@ func validateVersionMetadataEAPI(version *VersionInfo) error {
 	if version == nil || version.EAPI == "" {
 		return nil
 	}
-	eapi, err := strconv.Atoi(version.EAPI)
-	if err != nil {
-		return nil
+	f := eapis.Lookup(version.EAPI)
+	if !f.Known {
+		return fmt.Errorf("unsupported EAPI %q", version.EAPI)
 	}
-	if eapi < 1 {
+	if !f.IUSEDefaults {
 		for _, flag := range strings.Fields(version.IUse) {
 			if strings.HasPrefix(flag, "+") || strings.HasPrefix(flag, "-") {
 				return fmt.Errorf("IUSE defaults require EAPI 1 or newer")
 			}
 		}
 	}
-	if eapi < 4 && strings.TrimSpace(version.RequiredUse) != "" {
+	if !f.RequiredUse && strings.TrimSpace(version.RequiredUse) != "" {
 		return fmt.Errorf("REQUIRED_USE requires EAPI 4 or newer")
 	}
 	return nil
@@ -5466,8 +5472,7 @@ func conditionsEnabled(flags map[string]bool, condition string) bool {
 }
 
 func anyOfRequiresActiveOption(rawEAPI string) bool {
-	eapi, err := strconv.Atoi(rawEAPI)
-	return err == nil && eapi >= 7
+	return eapis.Lookup(rawEAPI).ActiveAnyOf
 }
 
 func (r *resolver) effectiveNodeUseFlags(node *PkgNode) map[string]bool {
@@ -6415,7 +6420,7 @@ func (r *resolver) matchingCandidate(node *PkgNode, constraint *atom.Atom) candi
 		if r.checkContext() != nil {
 			return candidateCacheEntry{}
 		}
-		if vi == nil || !vi.Installed && r.versionExcluded(node, vi) {
+		if vi == nil || vi.EAPI != "" && !eapis.Lookup(vi.EAPI).Known || !vi.Installed && r.versionExcluded(node, vi) {
 			continue
 		}
 		if !versionAtomMatches(node.Atom, constraint, vi, r.candidateUseFlags(node, vi)) {
@@ -6852,7 +6857,27 @@ func (r *resolver) matchingVersionUseChanges(node *PkgNode, constraint *atom.Ato
 	return best, bestChanges
 }
 
+// An unsupported dialect cannot be fixed with package.unmask. Use
+// only the version from the package identity when explaining this case.
+func unsupportedCandidates(node *PkgNode, target *atom.Atom) []string {
+	var unknown []string
+	for _, v := range node.Versions {
+		if v == nil || v.Version == nil || !target.MatchesVersion(v.Version) {
+			continue
+		}
+		if v.EAPI == "" || eapis.Lookup(v.EAPI).Known {
+			return nil
+		}
+		unknown = append(unknown, fmt.Sprintf("%s uses %q", v.Version.Raw, v.EAPI))
+	}
+	sort.Strings(unknown)
+	return unknown
+}
+
 func (r *resolver) versionMaskStatus(node *PkgNode, vi *VersionInfo) portage.MaskStatus {
+	if node != nil && node.Atom != nil && vi != nil && vi.EAPI != "" && !eapis.Lookup(vi.EAPI).Known {
+		return portage.MaskStatus{Masked: true, Source: fmt.Sprintf("unsupported EAPI %q", vi.EAPI), Atom: node.Atom.CP()}
+	}
 	if r.portageConfig == nil || node == nil || vi == nil || vi.Version == nil {
 		return portage.MaskStatus{}
 	}
@@ -6940,6 +6965,7 @@ func (r *resolver) packageUnmaskHint(node *PkgNode, constraint *atom.Atom) strin
 	var best *VersionInfo
 	for _, candidate := range node.Versions {
 		if candidate == nil || candidate.Version == nil || !candidate.Available || candidate.Installed ||
+			candidate.EAPI != "" && !eapis.Lookup(candidate.EAPI).Known ||
 			!versionAtomMatches(node.Atom, constraint, candidate, r.candidateUseFlags(node, candidate)) ||
 			!r.versionMaskStatus(node, candidate).Masked || !r.versionKeywordAccepted(node, candidate) {
 			continue
