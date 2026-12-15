@@ -373,13 +373,13 @@ func InstallBinaryPackage(ctx context.Context, atomStr string, cfg *RebuildConfi
 	}
 	cfg.applyMergePolicy(&mergeCfg)
 	if cfg.AllowLiveUpgrade || cfg.AllowLiveReplacement {
-		mergeCfg.ReplacedVDBPath, err = findInstalledReplacement(cfg.VdbDir, info.Category, info.Package,
-			info.Version, metadata["SLOT"], cfg.AllowLiveReplacement)
+		paths, err := cfg.binaryReplacements(info.Category, info.Package, info.Version, metadata["SLOT"])
 		if err != nil {
-			return fmt.Errorf("rebuild: select installed binary replacement: %w", err)
-		}
-		if err := binaryInstalledLifecycleError(mergeCfg.ReplacedVDBPath); err != nil {
 			return err
+		}
+		mergeCfg.ReplacedVDBPath = paths[len(paths)-1]
+		if len(paths) == 2 {
+			mergeCfg.SameCPV = &merge.SlotReplacement{Slot: cfg.AlsoReplacesSlot}
 		}
 	}
 	if cfg.stagedPath != "" {
@@ -494,15 +494,24 @@ func PreflightBinaryPackageContext(ctx context.Context, atomStr string, cfg *Reb
 		}
 	}
 	if cfg.AllowLiveUpgrade || cfg.AllowLiveReplacement {
-		previous, err := findInstalledReplacement(cfg.VdbDir, info.Category, info.Package, info.Version, info.Slot, cfg.AllowLiveReplacement)
-		if err != nil {
-			return err
-		}
-		if err := binaryInstalledLifecycleError(previous); err != nil {
+		if _, err := cfg.binaryReplacements(info.Category, info.Package, info.Version, info.Slot); err != nil {
 			return err
 		}
 	}
 	return ensureWorkDirectory(cfg.WorkDirBase)
+}
+
+func (cfg *RebuildConfig) binaryReplacements(category, pn, version, slot string) ([]string, error) {
+	paths, err := cfg.installedReplacements(category, pn, version, slot)
+	if err != nil {
+		return nil, fmt.Errorf("rebuild: select installed binary replacement: %w", err)
+	}
+	for _, path := range paths {
+		if err := binaryInstalledLifecycleError(path); err != nil {
+			return nil, err
+		}
+	}
+	return paths, nil
 }
 
 func binaryEnvironmentLifecycleError(environment []byte) error {

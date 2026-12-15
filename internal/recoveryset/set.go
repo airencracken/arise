@@ -24,6 +24,7 @@ const Schema = 1
 
 type Package struct {
 	VDBEntryPath string
+	MovedToSlot  string // approved destination of an exact-CPV slot move
 }
 
 type Request struct {
@@ -58,6 +59,7 @@ type Manifest struct {
 }
 
 type Artifact struct {
+	MovedToSlot     string                    `json:"moved_to_slot,omitempty"`
 	Directories     *DirectoryRefresh         `json:"directory_refresh,omitempty"`
 	OriginalCapture *binpkg.CaptureProvenance `json:"original_capture,omitempty"`
 	Identity        string                    `json:"identity"`
@@ -160,6 +162,7 @@ func Publish(ctx context.Context, request Request) (string, error) {
 			request.ReportReuse(decision)
 		}
 		artifact.CaptureOrder = captureOrder
+		artifact.MovedToSlot = pkg.MovedToSlot
 		manifest.Artifacts = append(manifest.Artifacts, artifact)
 	}
 	sort.Slice(manifest.Artifacts, func(i, j int) bool { return manifest.Artifacts[i].Identity < manifest.Artifacts[j].Identity })

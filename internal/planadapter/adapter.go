@@ -76,7 +76,7 @@ func Freeze(graph *resolve.DepGraph, result *resolve.ResolveResult, opts Options
 		pkg := packageFromVersion(action.Atom.CP(), version, false, &action, opts.PackagePolicy)
 		plan.Actions = append(plan.Actions, planvalidate.Action{
 			ID: resolve.ActionIdentity(action), Kind: planvalidate.ActionInstall,
-			Package: pkg, Replaces: replacedCPV(graph, action),
+			Package: pkg, Replaces: replacedCPV(graph, action), AlsoReplacesSlot: action.AlsoReplacesSlot,
 			Prerequisites:       append([]string(nil), action.Prerequisites...),
 			BeforeBuildRemovals: append([]string(nil), action.BeforeBuildRemovals...),
 		})

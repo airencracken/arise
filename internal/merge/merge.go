@@ -17,6 +17,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/contents"
 	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/eapi"
@@ -29,6 +30,13 @@ import (
 )
 
 const envSuffix = ".environment"
+
+// SlotReplacement describes a second predecessor at the incoming CPV.
+// Its VDB path is always derived from the incoming package, never supplied.
+type SlotReplacement struct {
+	Slot                        string
+	BeforeRemoval, AfterRemoval func() error
+}
 
 // MergeConfig holds the target paths for a merge operation.
 type MergeConfig struct {
@@ -45,6 +53,7 @@ type MergeConfig struct {
 	VDBLockHeld              bool              // caller owns the operation-wide VDB lock
 	ReplacedVDBPath          string            // predecessor, including the same VDB path on reinstall
 	VDBMetadata              map[string]string // validated Portage-readable metadata files
+	SameCPV                  *SlotReplacement
 	BeforeReplacementRemoval func() error
 	AfterReplacementRemoval  func() error
 	BeforeCommit             func() error
@@ -96,6 +105,72 @@ func (cfg MergeConfig) validateMetadata() error {
 	return nil
 }
 
+// Verify the two distinct identities under the mutation lock. A same-CPV
+// record in another slot cannot be silently overwritten during an upgrade.
+func (cfg MergeConfig) checkSlotReplacement() error {
+	path := cfg.vdbPath()
+	if cfg.SameCPV == nil {
+		if cfg.ReplacedVDBPath != "" && filepath.Clean(cfg.ReplacedVDBPath) != filepath.Clean(path) {
+			if _, err := os.Lstat(path); err == nil {
+				return fmt.Errorf("merge: unreviewed additional predecessor %s", path)
+			} else if !os.IsNotExist(err) {
+				return err
+			}
+		}
+		return nil
+	}
+	if cfg.Journal == nil && cfg.JournalDir == "" {
+		return fmt.Errorf("merge: slot replacement requires a journal")
+	}
+	mainSlot := func(s string) string { slot, _, _ := strings.Cut(strings.TrimSpace(s), "/"); return slot }
+	targetSlot := mainSlot(cfg.VDBMetadata["SLOT"])
+	if targetSlot == "" || cfg.SameCPV.Slot == "" || cfg.SameCPV.Slot == targetSlot || cfg.ReplacedVDBPath == "" || filepath.Clean(cfg.ReplacedVDBPath) == filepath.Clean(path) {
+		return fmt.Errorf("merge: invalid additional slot replacement")
+	}
+	primary, err := atom.Parse(cfg.Category + "/" + filepath.Base(cfg.ReplacedVDBPath))
+	if err != nil || primary.Version == nil || primary.Package != cfg.Package || filepath.Dir(cfg.ReplacedVDBPath) != filepath.Dir(path) {
+		return fmt.Errorf("merge: additional replacement requires a predecessor of the same package")
+	}
+	for _, item := range []struct{ path, slot string }{{path, cfg.SameCPV.Slot}, {cfg.ReplacedVDBPath, targetSlot}} {
+		data, err := os.ReadFile(filepath.Join(item.path, "SLOT"))
+		if err != nil {
+			return fmt.Errorf("merge: read predecessor slot: %w", err)
+		}
+		if mainSlot(string(data)) != item.slot {
+			return fmt.Errorf("merge: predecessor slot changed for %s", item.path)
+		}
+	}
+	return nil
+}
+
+func (cfg MergeConfig) validateLiveTargets(destDir string) error {
+	if filepath.Clean(cfg.RootDir) == string(filepath.Separator) && cfg.AllowLiveRoot {
+		if _, err := os.Lstat(cfg.vdbPath()); err == nil && !cfg.AllowLiveReplacement {
+			return fmt.Errorf("merge: live new-install canary refuses existing VDB entry %s", cfg.vdbPath())
+		} else if !os.IsNotExist(err) {
+			if err != nil {
+				return fmt.Errorf("merge: inspect live canary VDB entry: %w", err)
+			}
+		}
+		if cfg.AllowLiveReplacement {
+			replacedVDB := cfg.ReplacedVDBPath
+			if replacedVDB == "" {
+				replacedVDB = cfg.vdbPath()
+			}
+			var additional []string
+			if cfg.SameCPV != nil {
+				additional = []string{cfg.vdbPath()}
+			}
+			if err := validateLiveReplacementTargetsWithConfig(destDir, cfg.RootDir, replacedVDB, cfg.ConfigProtect, cfg.ConfigProtectMask, additional...); err != nil {
+				return err
+			}
+		} else if err := validateLiveNewInstallTargets(destDir, cfg.RootDir, cfg.ConfigProtect, cfg.ConfigProtectMask, cfg.VDBMetadata["EAPI"]); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // Merge walks the destDir and installs every entry into the root filesystem
 // under cfg.RootDir, then writes a VDB CONTENTS record and an environment file.
 func Merge(ctx context.Context, destDir string, cfg MergeConfig) (returnErr error) {
@@ -128,28 +203,14 @@ func Merge(ctx context.Context, destDir string, cfg MergeConfig) (returnErr erro
 			return fmt.Errorf("merge: %w", err)
 		}
 	}
+	if err := cfg.checkSlotReplacement(); err != nil {
+		return err
+	}
 	if cfg.OnStage != nil {
 		cfg.OnStage("validate")
 	}
-	if filepath.Clean(cfg.RootDir) == string(filepath.Separator) && cfg.AllowLiveRoot {
-		if _, err := os.Lstat(cfg.vdbPath()); err == nil && !cfg.AllowLiveReplacement {
-			return fmt.Errorf("merge: live new-install canary refuses existing VDB entry %s", cfg.vdbPath())
-		} else if !os.IsNotExist(err) {
-			if err != nil {
-				return fmt.Errorf("merge: inspect live canary VDB entry: %w", err)
-			}
-		}
-		if cfg.AllowLiveReplacement {
-			replacedVDB := cfg.ReplacedVDBPath
-			if replacedVDB == "" {
-				replacedVDB = cfg.vdbPath()
-			}
-			if err := validateLiveReplacementTargetsWithConfig(destDir, cfg.RootDir, replacedVDB, cfg.ConfigProtect, cfg.ConfigProtectMask); err != nil {
-				return err
-			}
-		} else if err := validateLiveNewInstallTargets(destDir, cfg.RootDir, cfg.ConfigProtect, cfg.ConfigProtectMask, cfg.VDBMetadata["EAPI"]); err != nil {
-			return err
-		}
+	if err := cfg.validateLiveTargets(destDir); err != nil {
+		return err
 	}
 	replaced := []string{cfg.vdbPath()}
 	if cfg.ReplacedVDBPath != "" {
@@ -230,14 +291,18 @@ func validateLiveReplacementTargets(destDir, rootDir, vdbPath string) error {
 	return validateLiveReplacementTargetsWithConfig(destDir, rootDir, vdbPath, nil, nil)
 }
 
-func validateLiveReplacementTargetsWithConfig(destDir, rootDir, vdbPath string, configProtect, configProtectMask []string) error {
-	data, err := os.ReadFile(filepath.Join(vdbPath, "CONTENTS"))
-	if err != nil {
-		return fmt.Errorf("merge: read live replacement ownership: %w", err)
-	}
-	entries, err := parseContents(string(data))
-	if err != nil {
-		return fmt.Errorf("merge: parse live replacement ownership: %w", err)
+func validateLiveReplacementTargetsWithConfig(destDir, rootDir, vdbPath string, configProtect, configProtectMask []string, additional ...string) error {
+	var entries []contentsEntry
+	for _, path := range append([]string{vdbPath}, additional...) {
+		data, err := os.ReadFile(filepath.Join(path, "CONTENTS"))
+		if err != nil {
+			return fmt.Errorf("merge: read live replacement ownership: %w", err)
+		}
+		records, err := parseContents(string(data))
+		if err != nil {
+			return fmt.Errorf("merge: parse live replacement ownership: %w", err)
+		}
+		entries = append(entries, records...)
 	}
 	owned := make(map[string]bool, len(entries))
 	for _, entry := range entries {
@@ -382,12 +447,31 @@ func validateLiveNewInstallTargets(destDir, rootDir string, configProtect, confi
 func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *journal.Journal) error {
 	mergeTime := time.Now().Unix()
 	vdbDir := cfg.vdbPath()
+	// Snapshot both inventories before the new VDB overwrites the exact
+	// CPV. Retire it first so the other predecessor still protects shared
+	// files until its own removal.
 	var old *replacementPayload
+	type predecessor struct {
+		config  MergeConfig
+		payload *replacementPayload
+	}
+	var departures []predecessor
 	if operation != nil && cfg.ReplacedVDBPath != "" {
-		var err error
-		old, err = readReplacementPayload(cfg)
-		if err != nil {
-			return err
+		configs := []MergeConfig{cfg}
+		if extra := cfg.SameCPV; extra != nil {
+			exact := cfg
+			exact.ReplacedVDBPath = vdbDir
+			exact.BeforeReplacementRemoval = extra.BeforeRemoval
+			exact.AfterReplacementRemoval = extra.AfterRemoval
+			configs = []MergeConfig{exact, cfg}
+		}
+		for _, previous := range configs {
+			var err error
+			old, err = readReplacementPayload(previous)
+			if err != nil {
+				return err
+			}
+			departures = append(departures, predecessor{previous, old})
 		}
 	}
 	if operation != nil {
@@ -805,7 +889,8 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 			return fmt.Errorf("merge: write VDB metadata %s: %w", name, err)
 		}
 	}
-	if old != nil {
+	for _, departure := range departures {
+		cfg, old := departure.config, departure.payload
 		if cfg.BeforeReplacementRemoval != nil {
 			if err := cfg.BeforeReplacementRemoval(); err != nil {
 				return fmt.Errorf("merge: replacement pre-removal lifecycle: %w", err)

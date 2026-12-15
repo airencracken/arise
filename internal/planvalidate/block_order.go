@@ -42,6 +42,9 @@ func indexBlockerTransitions(actions []Action) *blockerTransitions {
 			transitions.departures[a.Package.CPV] = a
 		case a.Kind == ActionInstall && a.Replaces != "":
 			transitions.departures[a.Replaces] = a
+			if a.AlsoReplacesSlot != "" {
+				transitions.departures[a.Package.CPV] = a
+			}
 		}
 	}
 	return transitions

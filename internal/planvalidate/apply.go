@@ -116,9 +116,26 @@ func applyInstallAction(current *planState, action Action) *Violation {
 		replaced = matches[0]
 		old, oldErr := parseCPV(action.Replaces)
 		next, nextErr := parseCPV(action.Package.CPV)
+		if action.Replaces != action.Package.CPV && current.packages[replaced].Slot != action.Package.Slot {
+			return reject("invalid-replacement-target", action.Replaces, "", "replacement must occupy the destination slot or the exact incoming CPV")
+		}
 		if oldErr != nil || nextErr != nil || old.CP() != next.CP() {
 			return reject("invalid-replacement-target", action.Replaces, "", "replacement target must be the same package")
 		}
+	}
+	// Replacing the destination slot may also overwrite this CPV's
+	// VDB directory. Both departures must be reviewed before either
+	// old instance is removed.
+	var extra string
+	exact := current.byCPV[action.Package.CPV]
+	if action.AlsoReplacesSlot != "" {
+		if replaced == "" || action.Replaces == action.Package.CPV || current.packages[replaced].Slot != action.Package.Slot ||
+			action.AlsoReplacesSlot == action.Package.Slot || len(exact) != 1 || current.packages[exact[0]].Slot != action.AlsoReplacesSlot {
+			return reject("invalid-replacement-target", action.Package.CPV, "", "additional slot does not identify the installed incoming version")
+		}
+		extra = exact[0]
+	} else if len(exact) > 0 && action.Replaces != action.Package.CPV && current.packages[exact[0]].Slot != action.Package.Slot {
+		return reject("invalid-replacement-target", action.Package.CPV, "", "install would overwrite another slot without a reviewed replacement")
 	}
 	identity := packageIdentity(action.Package)
 	if _, exists := current.packages[identity]; exists && identity != replaced {
@@ -133,6 +150,9 @@ func applyInstallAction(current *planState, action Action) *Violation {
 	// No state changes occur until every condition for this action has passed.
 	if replaced != "" {
 		current.remove(replaced)
+	}
+	if extra != "" {
+		current.remove(extra)
 	}
 	current.add(identity, action.Package)
 	return nil

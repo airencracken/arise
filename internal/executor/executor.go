@@ -673,6 +673,7 @@ func actionRebuildConfig(base rebuild.RebuildConfig, action resolve.PkgAction) r
 	}
 	// Replacement selection is needed for disposable ROOTs as well as the live
 	// lane. Build-only archives never replace installed state.
+	base.AlsoReplacesSlot = action.AlsoReplacesSlot
 	base.AllowLiveReplacement = !base.BuildOnly && action.Action == "reinstall"
 	base.AllowLiveUpgrade = !base.BuildOnly && action.Action == "update"
 	if base.AllowLiveUpgrade {

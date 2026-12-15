@@ -895,6 +895,16 @@ func TestApplyPlanRejectedReplacementIsAtomic(t *testing.T) {
 	}
 }
 
+func TestApplyPlanRejectsUnrelatedSlot(t *testing.T) {
+	old := pkg("app-misc/foo-1", nil)
+	newPkg := pkg("app-misc/foo-2", nil)
+	newPkg.Slot = "2"
+	got := ApplyPlan([]Package{old}, Plan{Schema: 1, Actions: []Action{{Kind: ActionInstall, Package: newPkg, Replaces: old.CPV}}})
+	if len(got.Violations) != 1 || got.Violations[0].Kind != "invalid-replacement-target" || got.State.Packages[0].CPV != old.CPV {
+		t.Fatalf("parallel slot replaced: %+v", got)
+	}
+}
+
 func TestApplyPlanRejectsUnrelatedReplacement(t *testing.T) {
 	old := pkg("app-misc/foo-1", nil)
 	for _, cpv := range []string{"app-misc/foo-tools-2", "other/foo-1"} {

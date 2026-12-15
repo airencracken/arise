@@ -16,7 +16,7 @@ func TestResumeReusesOnlyIdenticalInstalledEvidence(t *testing.T) {
 	root := filepath.Join(base, "root")
 	var packages []Package
 	for _, name := range []string{"same", "edited", "missing", "metadata", "mode"} {
-		packages = append(packages, Package{createInstalledFixture(t, root, root, "cat", name, "1", "usr/bin/"+name)})
+		packages = append(packages, Package{VDBEntryPath: createInstalledFixture(t, root, root, "cat", name, "1", "usr/bin/"+name)})
 	}
 	req := validRequest(base, root, packages)
 	first, err := Publish(t.Context(), req)
@@ -88,7 +88,7 @@ func TestResumeRejectsUntrustedOrCorruptReuse(t *testing.T) {
 		t.Run(what, func(t *testing.T) {
 			base := t.TempDir()
 			root := filepath.Join(base, "root")
-			req := validRequest(base, root, []Package{{createInstalledFixture(t, root, root, "cat", "same", "1", "usr/bin/same")}})
+			req := validRequest(base, root, []Package{{VDBEntryPath: createInstalledFixture(t, root, root, "cat", "same", "1", "usr/bin/same")}})
 			first, err := Publish(t.Context(), req)
 			if err != nil {
 				t.Fatal(err)
@@ -133,7 +133,7 @@ func TestResumeSharedDirectoryTimestamps(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(vdb, "CONTENTS"), []byte("dir /usr\ndir /usr/bin\nobj /usr/bin/tool digest 1700000000\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	req := validRequest(base, root, []Package{{vdb}})
+	req := validRequest(base, root, []Package{{VDBEntryPath: vdb}})
 	first, err := Publish(t.Context(), req)
 	if err != nil {
 		t.Fatal(err)
@@ -203,7 +203,7 @@ func TestDirectoryRefreshDoesNotHideOtherChanges(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(vdb, "CONTENTS"), []byte("dir /usr\ndir /usr/bin\nobj /usr/bin/tool digest 1700000000\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	req := validRequest(base, root, []Package{{vdb}})
+	req := validRequest(base, root, []Package{{VDBEntryPath: vdb}})
 	first, err := Publish(t.Context(), req)
 	if err != nil {
 		t.Fatal(err)

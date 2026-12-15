@@ -109,6 +109,7 @@ type Action struct {
 	ID                  string   `json:"id,omitempty"`
 	Kind                string   `json:"kind"`
 	Package             Package  `json:"package"`
+	AlsoReplacesSlot    string   `json:"also_replaces_slot,omitempty"`
 	Replaces            string   `json:"replaces,omitempty"`
 	Prerequisites       []string `json:"prerequisites,omitempty"`
 	RemovalBefore       []string `json:"removal_before,omitempty"`

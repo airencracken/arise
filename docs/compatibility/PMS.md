@@ -66,7 +66,7 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 8 and 11, Prefix dependency roots | SYSROOT plus EPREFIX | Three SYSROOT cases | Three SYSROOT cases |
 | 11, package identity | Prefix builds with explicit, zero-padded and 36-digit revisions | Same | Same |
 | 5.3.2 and 11.1, [profile environment](../../internal/phaseproto/profile_environment_test.go) | Profile controls exported, ENV_UNSET filtering, case-sensitive USE projection | Same | Controls stay in the shell, ordinary defaults reach child processes |
-| 11.1.2, replacements | First install, removal, old USE and revision, hook order | Same | Same |
+| 11.1.2, replacements | Old USE, revision, [two predecessors](#check-a-slot-change) and hook order | Same | Same |
 | 11.1.3–4 and 12, installation paths | Staging and hooks | Also relative dosym | Also relative dosym |
 | 9 and 11, default phases and lifecycle | Fixture | Fixture | Fixture |
 | 9.1.5, default patching | Options in PATCHES | Leading dash in filename | Leading dash in filename |
@@ -166,7 +166,7 @@ on a bootstrapped Gentoo Prefix is still open.
 | 6–7 and 14 | [Ebuilds](../../internal/ebuild/) and [cache reader](../../internal/metadata/) | Variable defaults, live repository changes during indexing and wider uncached evaluation |
 | 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | Profile combinations, simultaneous removals and replacements, cross-root execution and binary upgrades |
 | 9–12 | [Worker](../../internal/phaseproto/) | Phase order and defaults, interference from other package managers and phase counts during replacements (§11.3), environment and command failures |
-| 13 | [Merge tests](../../internal/merge/) | SELinux labels, ownership on shared directories and multi-slot replacement |
+| 13 | [Merge tests](../../internal/merge/) | SELinux labels, ownership on shared directories and cross-slot library preservation |
 
 For example, when a provider changes from slot `0/1` to `0/2`, a consumer
 built with `:=` and recorded as `:0/1=` needs attention. A dependency on
@@ -363,6 +363,28 @@ The [independent validator](../../internal/planvalidate/block_order.go)
 checks the timing of incoming strong blockers against the frozen plan.
 Both the independent audit and the executor reject plans that would write
 to a separate BROOT or SYSROOT.
+
+## Check a slot change
+
+When a recipe changes slot, one install can replace two installed packages.
+For example, `probe-2-r1:2` takes the installed database path of
+`probe-2-r1:1` and the slot of `probe-3:2`. Review both versions in
+`arise --pretend category/package`. The JSON action includes
+`"also_replaces_slot": "1"` for the additional removal.
+
+The [planner](../../internal/planadapter/slot_move_test.go) checks both
+installation records against the [worker test](../../internal/rebuild/slot_move_test.go)
+scenario. The incoming hooks receive both versions in `REPLACING_VERSIONS`.
+Each departing package runs its own removal hooks with
+`REPLACED_BY_VERSION=2-r1`. A [signed binary test](../../internal/rebuild/binary_hooks_test.go)
+checks the list on incoming binary hooks. If an installed package has hooks
+that binary replacement cannot run, use a source build.
+
+The [journal test](../../internal/merge/slot_move_test.go) forces a failure
+after the second removal. The [restore test](../../internal/recoveryset/slot_move_test.go)
+checks both records and an unrelated slot after two restores. Keep the
+Arise version used to create a signed recovery set. An older reader may
+reject the new `moved_to_slot` field.
 
 ## Check installed files
 

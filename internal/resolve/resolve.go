@@ -291,6 +291,9 @@ type PkgAction struct {
 	IUse                 string // resolver-selected repository IUSE domain for VDB serialization
 	UseFlags             map[string]bool
 	InstalledPhaseEnvABI string `json:",omitempty"`
+	// AlsoReplacesSlot names the old slot at this exact CPV when a
+	// distinct version already occupies the destination slot (PMS 11.1.2).
+	AlsoReplacesSlot     string
 	InstalledVersion     string
 	InstalledSlot        string
 	InstalledSubslot     string
@@ -534,6 +537,19 @@ func (g *DepGraph) AddVersionFromRepository(cp, version, slot, subslot string, i
 	}
 	n := g.AddPackage(cp)
 	key := versionRepositoryKey(version, repository)
+	// A repository can change SLOT without changing the CPV. Keep the
+	// recipe at the ordinary key and the old installed instance separate.
+	if existing := n.Versions[key]; existing != nil && existing.Slot != slot && existing.Installed != installed {
+		// A version cannot start with NUL. A suffix could collide with
+		// a real repository name when the VDB omitted its repository.
+		installedKey := "\x00" + key
+		if installed {
+			key = installedKey
+		} else {
+			n.Versions[installedKey] = existing
+			delete(n.Versions, key)
+		}
+	}
 	if existing, ok := n.Versions[key]; ok {
 		if !installed {
 			existing.Available = true
@@ -3873,6 +3889,17 @@ func (r *resolver) scheduledReplacement(node *PkgNode, installed *VersionInfo, d
 			return vi, true
 		}
 	}
+	if installed.Version != nil && len(node.Slots) > 1 {
+		for _, candidate := range node.Versions {
+			if candidate == nil || candidate.Version == nil || candidate.Slot == installed.Slot || candidate.Version.Raw != installed.Version.Raw {
+				continue
+			}
+			action := r.toInstall[domainActionKey(versionActionKey(cp, candidate), domain)]
+			if action != nil && action.Slot == candidate.Slot && normalizedActionDomain(action.Domain) == domain {
+				return candidate, true
+			}
+		}
+	}
 	return nil, false
 }
 
@@ -4925,6 +4952,33 @@ func persistentRepairConflict(conflict string) bool {
 		strings.HasPrefix(conflict, "license ")
 }
 
+// A slot move removes an entire installed instance. An unsatisfied
+// consumer of that slot cannot be dismissed as an unrelated orphan just
+// because its ebuild has disappeared from the repository.
+func (r *resolver) displacedSlot(edge *DepEdge, flags map[string]bool) bool {
+	moved := func(a *atom.Atom) bool {
+		if a == nil || a.Slot == "" {
+			return false
+		}
+		node := r.dependencyNode(a.CP(), edge.Domain)
+		old := r.matchingInstalledVersionInDomain(node, resolveUseDependencies(a, flags), edge.Domain)
+		if old == nil {
+			return false
+		}
+		next, ok := r.scheduledReplacement(node, old, edge.Domain)
+		return ok && next.Slot != old.Slot
+	}
+	if !edge.Block && moved(edge.DepAtom) {
+		return true
+	}
+	for _, member := range edge.AnyOf {
+		if member != nil && moved(member.Atom) {
+			return true
+		}
+	}
+	return false
+}
+
 func (r *resolver) verifyPlannedStatePass() (bool, []string) {
 	changed := make(map[string]bool)
 	removed := make(map[string]bool)
@@ -4969,7 +5023,7 @@ func (r *resolver) verifyPlannedStatePass() (bool, []string) {
 			r.conflictDetails = append(r.conflictDetails, ConflictDetail{Kind: "post-solve-verification", Message: message})
 		}
 	}
-	addIssue := func(node *PkgNode, vi *VersionInfo, parentChanging bool, message string) {
+	addIssue := func(node *PkgNode, vi *VersionInfo, parentChanging, displaced bool, message string) {
 		if r.config.CompleteGraph && !parentChanging {
 			added, err := r.scheduleVerificationRebuild(node, vi, message)
 			if err != nil {
@@ -4982,7 +5036,7 @@ func (r *resolver) verifyPlannedStatePass() (bool, []string) {
 				return
 			}
 		}
-		if !r.strictWholeState && !parentChanging && node != nil && node.Atom != nil && node.GetBestVersion() == nil {
+		if !displaced && !r.strictWholeState && !parentChanging && node != nil && node.Atom != nil && node.GetBestVersion() == nil {
 			cp := node.Atom.CP()
 			diagnostic := fmt.Sprintf("installed-only package %s has no available ebuild and cannot retain a valid dependency graph (%s)", cp, strings.TrimPrefix(message, "post-solve verification: "))
 			depKey := cp
@@ -5137,7 +5191,7 @@ func (r *resolver) verifyPlannedStatePass() (bool, []string) {
 								r.verificationSubjects = append(r.verificationSubjects, member.Atom.CP())
 							}
 						}
-						addIssue(node, vi, parentChanging, fmt.Sprintf("post-solve verification: no alternative dependency of %s is satisfied", cp))
+						addIssue(node, vi, parentChanging, r.displacedSlot(edge, flags), fmt.Sprintf("post-solve verification: no alternative dependency of %s is satisfied", cp))
 					}
 					continue
 				}
@@ -5151,7 +5205,7 @@ func (r *resolver) verifyPlannedStatePass() (bool, []string) {
 				if edge.Block {
 					if !r.finalBlockSatisfied(dep, edge.StrongBlock, edge, removed) {
 						r.verificationSubjects = append(r.verificationSubjects, dep.CP())
-						addIssue(node, vi, parentChanging, fmt.Sprintf("post-solve verification: %s remains blocked by %s", dep.CP(), cp))
+						addIssue(node, vi, parentChanging, r.displacedSlot(edge, flags), fmt.Sprintf("post-solve verification: %s remains blocked by %s", dep.CP(), cp))
 					}
 					continue
 				}
@@ -5160,7 +5214,7 @@ func (r *resolver) verifyPlannedStatePass() (bool, []string) {
 						continue
 					}
 					r.verificationSubjects = append(r.verificationSubjects, dep.CP())
-					addIssue(node, vi, parentChanging, fmt.Sprintf("post-solve verification: %s required by %s is not satisfied", dep.String(), cp))
+					addIssue(node, vi, parentChanging, r.displacedSlot(edge, flags), fmt.Sprintf("post-solve verification: %s required by %s is not satisfied", dep.String(), cp))
 				}
 			}
 		}
@@ -5369,6 +5423,11 @@ func (r *resolver) finalVersions(node *PkgNode, removed map[string]bool) []*Vers
 		}
 		action := r.toInstall[versionActionKey(node.Atom.CP(), vi)]
 		if action != nil && (action.Slot == "" || vi.Slot == action.Slot) {
+			for slot, old := range bySlot {
+				if old.Version != nil && old.Version.Raw == vi.Version.Raw && slot != vi.Slot {
+					delete(bySlot, slot)
+				}
+			}
 			bySlot[vi.Slot] = vi
 		}
 	}
@@ -7306,16 +7365,28 @@ func (r *resolver) enrichInstalledActionContext(actions []PkgAction) {
 		if node == nil {
 			continue
 		}
-		var selected *VersionInfo
+		var selected, sameCPV *VersionInfo
 		for _, candidate := range node.Versions {
 			if candidate == nil || !candidate.Installed || candidate.Version == nil {
 				continue
 			}
 			if action.Slot != "" && candidate.Slot != action.Slot {
+				if action.Atom.Version != nil && candidate.Version.Raw == action.Atom.Version.Raw {
+					sameCPV = candidate
+				}
 				continue
 			}
 			if selected == nil || candidate.Version.Compare(selected.Version) > 0 {
 				selected = candidate
+			}
+		}
+		if sameCPV != nil && action.Action != "uninstall" {
+			if selected == nil {
+				selected = sameCPV
+				action.Action = "reinstall"
+			} else {
+				action.AlsoReplacesSlot = sameCPV.Slot
+				action.Action = "update"
 			}
 		}
 		if selected == nil {

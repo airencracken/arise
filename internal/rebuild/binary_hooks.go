@@ -102,6 +102,9 @@ func prepareBinaryHooks(ctx context.Context, cfg *RebuildConfig, info *binpkg.Bi
 			return nil, fmt.Errorf("invalid replaced binary package identity %q", m.ReplacedVDBPath)
 		}
 		l.request.Env["REPLACING_VERSIONS"] = old.Version.Raw
+		if m.SameCPV != nil {
+			l.request.Env["REPLACING_VERSIONS"] = info.Version + " " + old.Version.Raw
+		}
 	}
 	if l.HasPhase("pkg_preinst") {
 		if err := l.Run(ctx, "pkg_preinst"); err != nil {

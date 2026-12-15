@@ -85,6 +85,7 @@ type jsonAction struct {
 	UseEnabled           []string `json:"use_enabled,omitempty"`
 	UseDisabled          []string `json:"use_disabled,omitempty"`
 	Prerequisites        []string `json:"prerequisites,omitempty"`
+	AlsoReplacesSlot     string   `json:"also_replaces_slot,omitempty"`
 	BeforeBuildRemovals  []string `json:"before_build_removals,omitempty"`
 	RemovalBefore        []string `json:"removal_before,omitempty"`
 	Restrict             string   `json:"restrict,omitempty"`
@@ -200,6 +201,7 @@ func jsonActions(actions []resolve.PkgAction) []jsonAction {
 			domain = resolve.DomainROOT
 		}
 		item := jsonAction{Action: action.Action, CPV: cpv, Slot: action.Slot, Subslot: action.Subslot, Repository: action.Repository, MergeType: action.MergeType, BinaryPath: action.BinaryPath, BinaryMetadataSHA256: action.BinaryMetadataSHA256, Reason: displayedActionReason(action), Domain: string(domain), Prerequisites: append([]string(nil), action.Prerequisites...), Restrict: action.Restrict}
+		item.AlsoReplacesSlot = action.AlsoReplacesSlot
 		item.BeforeBuildRemovals = append([]string(nil), action.BeforeBuildRemovals...)
 		item.RemovalBefore = append([]string(nil), action.RemovalBefore...)
 		for flag, enabled := range action.UseFlags {

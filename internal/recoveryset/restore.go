@@ -175,8 +175,8 @@ func Restore(ctx context.Context, request RestoreRequest) error {
 				VDBLockHeld: true,
 				VDBMetadata: metadata,
 			}
-			cfg.ReplacedVDBPath, err = restoreReplacement(request.VDBDir, recoveryManifest.Package.Category,
-				recoveryManifest.Package.Package, strings.TrimSpace(metadata["SLOT"]), targetVDB)
+			cfg.ReplacedVDBPath, err = restoreReplacementForMove(request.VDBDir, recoveryManifest.Package.Category,
+				recoveryManifest.Package.Package, strings.TrimSpace(metadata["SLOT"]), targetVDB, artifact.MovedToSlot)
 			if err != nil {
 				return err
 			}
@@ -207,7 +207,7 @@ func checkRestoreSlots(vdbDir string, artifacts []Artifact) error {
 		if err != nil || parsed.Version == nil || artifact.Slot == "" {
 			return fmt.Errorf("recovery set: invalid restore identity %s", artifact.CPV)
 		}
-		if _, err := restoreReplacement(vdbDir, parsed.Category, parsed.Package, artifact.Slot, filepath.Join(vdbDir, artifact.CPV)); err != nil {
+		if _, err := restoreReplacementForMove(vdbDir, parsed.Category, parsed.Package, artifact.Slot, filepath.Join(vdbDir, artifact.CPV), artifact.MovedToSlot); err != nil {
 			return err
 		}
 	}
@@ -218,6 +218,12 @@ func checkRestoreSlots(vdbDir string, artifacts []Artifact) error {
 // Select by installed slot, preserving every parallel slot and refusing an
 // ambiguous database rather than choosing an arbitrary owner.
 func restoreReplacement(vdbDir, category, packageName, slot, target string) (string, error) {
+	return restoreReplacementForMove(vdbDir, category, packageName, slot, target, "")
+}
+
+// The signed set may identify the precise slot to which this CPV moved.
+// Never infer permission to replace a parallel slot from its version alone.
+func restoreReplacementForMove(vdbDir, category, packageName, slot, target, movedTo string) (string, error) {
 	directory := filepath.Join(vdbDir, category)
 	entries, err := os.ReadDir(directory)
 	if os.IsNotExist(err) {
@@ -240,11 +246,14 @@ func restoreReplacement(vdbDir, category, packageName, slot, target string) (str
 		if err != nil {
 			return "", fmt.Errorf("recovery set: read installed slot %s: %w", path, err)
 		}
-		if strings.SplitN(strings.TrimSpace(string(installedSlot)), "/", 2)[0] != strings.SplitN(slot, "/", 2)[0] {
-			if path == target {
+		current, _, _ := strings.Cut(strings.TrimSpace(string(installedSlot)), "/")
+		if current != strings.SplitN(slot, "/", 2)[0] {
+			if path != target {
+				continue
+			}
+			if movedTo == "" || current != movedTo {
 				return "", fmt.Errorf("recovery set: target %s belongs to another slot", path)
 			}
-			continue
 		}
 		if replacement != "" {
 			return "", fmt.Errorf("recovery set: multiple installed versions of %s/%s in slot %s", category, packageName, slot)

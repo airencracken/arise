@@ -21,7 +21,7 @@ func TestSignedBinaryHooks(t *testing.T) {
 	if err := os.WriteFile(keyring, key.Public, 0600); err != nil {
 		t.Fatal(err)
 	}
-	for _, tc := range []string{"success", "preinst", "postinst", "mismatch"} {
+	for _, tc := range []string{"success", "preinst", "postinst", "mismatch", "slot-move"} {
 		t.Run(tc, func(t *testing.T) {
 			root := t.TempDir()
 			path := filepath.Join(t.TempDir(), "demo-1.gpkg.tar")
@@ -32,6 +32,24 @@ func TestSignedBinaryHooks(t *testing.T) {
  `
 				pre = check + "in_iuse cpu_disabled || die missing-domain\n " + pre
 				post = check + "in_iuse cpu_disabled || die missing-domain\n " + post
+			}
+			if tc == "slot-move" {
+				cfg.AllowLiveReplacement = true
+				cfg.AlsoReplacesSlot = "1"
+				for pf, slot := range map[string]string{"demo-1": "1", "demo-2": "0"} {
+					dir := filepath.Join(cfg.VdbDir, "app-misc", pf)
+					if err := os.MkdirAll(dir, 0755); err != nil {
+						t.Fatal(err)
+					}
+					for name, data := range map[string]string{"SLOT": slot, "EAPI": "8", "CONTENTS": "", "DEFINED_PHASES": "-"} {
+						if err := os.WriteFile(filepath.Join(dir, name), []byte(data), 0644); err != nil {
+							t.Fatal(err)
+						}
+					}
+				}
+				const check = `[[ $MERGE_TYPE == binary && $REPLACING_VERSIONS == "1 2" ]] || die "wrong predecessors $REPLACING_VERSIONS"
+ `
+				pre, post = check+pre, check+post
 			}
 			if tc == "preinst" {
 				pre = "die preinst"
@@ -81,13 +99,21 @@ func TestSignedBinaryHooks(t *testing.T) {
 			err = InstallBinaryPackage(t.Context(), target, cfg)
 			checkPhaseRelease(t, cfg.VdbDir)
 			var committed *merge.PostCommitError
-			if (err == nil) != (tc == "success") || errors.As(err, &committed) != (tc == "postinst") {
+			if (err == nil) != (tc == "success" || tc == "slot-move") || errors.As(err, &committed) != (tc == "postinst") {
 				t.Fatalf("install result %v", err)
 			}
 			for _, p := range []string{"witness", "var/db/pkg/app-misc/demo-1/CONTENTS"} {
 				_, err = os.Stat(filepath.Join(root, p))
 				if tc == "preinst" && !os.IsNotExist(err) || tc != "preinst" && err != nil {
 					t.Fatalf("%s: %v", p, err)
+				}
+			}
+			if tc == "slot-move" {
+				if _, err := os.Stat(filepath.Join(cfg.VdbDir, "app-misc/demo-2")); !os.IsNotExist(err) {
+					t.Errorf("obsolete record: %v", err)
+				}
+				if data, err := os.ReadFile(filepath.Join(root, "observed")); err != nil || string(data) != "prepared" {
+					t.Errorf("postinst %q %v", data, err)
 				}
 			}
 			if tc == "success" {

@@ -97,8 +97,9 @@ type RebuildConfig struct {
 	JournalDir           string
 	AllowLiveRoot        bool // set only by the state-bound production mutation gate
 	AllowLiveReplacement bool // exact same-version canary replacement
-	AllowLiveUpgrade     bool // one exact old-version replacement canary
-	VDBLockHeld          bool // serial executor owns the operation-wide VDB lock
+	AllowLiveUpgrade     bool
+	AlsoReplacesSlot     string // approved additional predecessor at the incoming CPV
+	VDBLockHeld          bool   // serial executor owns the operation-wide VDB lock
 	CommitLock           sync.Locker
 	CallbackLock         sync.Locker
 	// BeforeSourceBuild clears strong build blockers after fetch verification
@@ -666,54 +667,60 @@ func PreflightPackageContext(ctx context.Context, atomStr string, cfg *RebuildCo
 		// lifecycle capture is an optional, USE-gated strengthening feature and
 		// must never be a prerequisite for Portage-compatible execution.
 		if cfg.AllowLiveUpgrade || cfg.AllowLiveReplacement {
-			replaced, err := findInstalledReplacement(cfg.VdbDir, a.Category, a.Package, a.Version.Raw, selectedEbuildSlot(cfg, eb), cfg.AllowLiveReplacement)
+			predecessors, err := cfg.installedReplacements(a.Category, a.Package, a.Version.Raw, selectedEbuildSlot(cfg, eb))
 			if err != nil {
 				return fmt.Errorf("rebuild: preflight installed replacement: %w", err)
 			}
-			oldEbuilds, err := filepath.Glob(filepath.Join(replaced, "*.ebuild"))
-			if err != nil || len(oldEbuilds) != 1 {
-				return fmt.Errorf("rebuild: preflight old ebuild: expected one stored ebuild, found %d", len(oldEbuilds))
-			}
-			old, err := ebuild.ParseEbuild(oldEbuilds[0])
-			if err != nil {
-				return fmt.Errorf("rebuild: preflight old ebuild: %w", err)
-			}
-			oldRequest := request
-			oldRequest.Ebuild, oldRequest.EAPI = oldEbuilds[0], old.EAPI
-			oldRequest.Environment, err = materializeInstalledEnvironment(replaced, preflightDir)
-			if err != nil {
-				return fmt.Errorf("rebuild: preflight old environment: %w", err)
-			}
-			oldRequest = installedLifecycleDiscoveryRequest(oldRequest)
-			allowed := make(map[string]bool)
-			// Replacement removal hooks follow Portage's committed-state
-			// compatibility semantics; failures are reported after commit.
-			allowed["pkg_prerm"], allowed["pkg_postrm"] = true, true
-			if inheritsEclass(old, "python-any-r1") || inheritsEclass(old, "python-single-r1") || inheritsEclass(old, "python-r1") {
-				allowed["pkg_setup"] = true
-			}
-			for _, phaseName := range []string{"pkg_preinst", "pkg_postinst", "pkg_prerm", "pkg_postrm"} {
-				if advisoryLifecycleOnly(oldEbuilds[0], phaseName) || lifecycleSafeWithExplicitROOT(oldEbuilds[0], phaseName) {
-					allowed[phaseName] = true
+			for _, replaced := range predecessors {
+				oldDir, err := os.MkdirTemp(preflightDir, "predecessor-")
+				if err != nil {
+					return err
 				}
-			}
-			for _, phaseName := range []string{"pkg_pretend", "pkg_setup", "pkg_preinst", "pkg_postinst", "pkg_prerm", "pkg_postrm"} {
-				if lifecycleOnlyDisabledUseGuards(oldEbuilds[0], phaseName, cfg.UseFlags) {
-					allowed[phaseName] = true
+				oldEbuilds, err := filepath.Glob(filepath.Join(replaced, "*.ebuild"))
+				if err != nil || len(oldEbuilds) != 1 {
+					return fmt.Errorf("rebuild: preflight old ebuild: expected one stored ebuild, found %d", len(oldEbuilds))
 				}
-			}
-			if inheritsEclass(old, "xdg") && !hasXDGPayloadInContents(filepath.Join(replaced, "CONTENTS")) {
-				allowed["pkg_preinst"], allowed["pkg_postinst"], allowed["pkg_postrm"] = true, true, true
-			}
-			if inheritsEclass(old, "xorg-3") && cleanEbuildValue(old.Vars()["FONT"]) == "" {
-				// xorg-3 exports these hooks for every consumer, but their bodies
-				// perform live writes only for ebuilds that set FONT. The selected
-				// ebuild and eclass sources are covered by the approved state hash.
-				allowed["pkg_postinst"], allowed["pkg_postrm"] = true, true
-			}
-			oldRelevant := map[string]bool{"pkg_prerm": true, "pkg_postrm": true}
-			if err := rejectLifecycle("old", oldRequest, oldRelevant, allowed); err != nil {
-				return err
+				old, err := ebuild.ParseEbuild(oldEbuilds[0])
+				if err != nil {
+					return fmt.Errorf("rebuild: preflight old ebuild: %w", err)
+				}
+				oldRequest := request
+				oldRequest.Ebuild, oldRequest.EAPI = oldEbuilds[0], old.EAPI
+				oldRequest.Environment, err = materializeInstalledEnvironment(replaced, oldDir)
+				if err != nil {
+					return fmt.Errorf("rebuild: preflight old environment: %w", err)
+				}
+				oldRequest = installedLifecycleDiscoveryRequest(oldRequest)
+				allowed := make(map[string]bool)
+				// Replacement removal hooks follow Portage's committed-state
+				// compatibility semantics; failures are reported after commit.
+				allowed["pkg_prerm"], allowed["pkg_postrm"] = true, true
+				if inheritsEclass(old, "python-any-r1") || inheritsEclass(old, "python-single-r1") || inheritsEclass(old, "python-r1") {
+					allowed["pkg_setup"] = true
+				}
+				for _, phaseName := range []string{"pkg_preinst", "pkg_postinst", "pkg_prerm", "pkg_postrm"} {
+					if advisoryLifecycleOnly(oldEbuilds[0], phaseName) || lifecycleSafeWithExplicitROOT(oldEbuilds[0], phaseName) {
+						allowed[phaseName] = true
+					}
+				}
+				for _, phaseName := range []string{"pkg_pretend", "pkg_setup", "pkg_preinst", "pkg_postinst", "pkg_prerm", "pkg_postrm"} {
+					if lifecycleOnlyDisabledUseGuards(oldEbuilds[0], phaseName, cfg.UseFlags) {
+						allowed[phaseName] = true
+					}
+				}
+				if inheritsEclass(old, "xdg") && !hasXDGPayloadInContents(filepath.Join(replaced, "CONTENTS")) {
+					allowed["pkg_preinst"], allowed["pkg_postinst"], allowed["pkg_postrm"] = true, true, true
+				}
+				if inheritsEclass(old, "xorg-3") && cleanEbuildValue(old.Vars()["FONT"]) == "" {
+					// xorg-3 exports these hooks for every consumer, but their bodies
+					// perform live writes only for ebuilds that set FONT. The selected
+					// ebuild and eclass sources are covered by the approved state hash.
+					allowed["pkg_postinst"], allowed["pkg_postrm"] = true, true
+				}
+				oldRelevant := map[string]bool{"pkg_prerm": true, "pkg_postrm": true}
+				if err := rejectLifecycle("old", oldRequest, oldRelevant, allowed); err != nil {
+					return err
+				}
 			}
 		}
 	}
@@ -1276,46 +1283,52 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 	runPostCommit := func(phaseName string) error { return runWithContext(postCommitCtx, phaseName) }
 	buildPhases := protocolBuildPhases(base.Policy)
 	var replacedVDB string
-	var runOld func(string) error
+	var removals []func(string) error
 	if cfg.AllowLiveUpgrade || cfg.AllowLiveReplacement {
-		replacedVDB, err = findInstalledReplacement(cfg.VdbDir, cat, pn, pvr, selectedEbuildSlot(cfg, eb), cfg.AllowLiveReplacement)
+		predecessors, err := cfg.installedReplacements(cat, pn, pvr, selectedEbuildSlot(cfg, eb))
 		if err != nil {
 			return fmt.Errorf("rebuild: select installed replacement lifecycle: %w", err)
 		}
-		// The departing package owns its identity, recorded USE, slot and
-		// saved hooks. Cloning the incoming request leaks the new PVR.
-		installed, openErr := prepareInstalledLifecycle(replacedVDB, cfg)
-		if openErr != nil {
-			return fmt.Errorf("rebuild: installed replacement lifecycle: %w", openErr)
-		}
-		defer installed.Close()
-		oldBase := installed.request
-		base, oldBase = replacementLifecycleRequests(base, oldBase, oldBase.Package.PVR, pvr)
-		oldBase.LogFile = base.LogFile
-		runOld = func(phaseName string) error {
-			request := oldBase
-			request.ID = strings.NewReplacer("/", "-", ".", "-").Replace(cat + "-" + pf + "-old-" + phaseName)
-			request.Command, request.Phase = "run_phase", phaseName
-			request.SaveEnvironment = filepath.Join(installed.workDir, "old-phase.environment")
-			request = applyPortageLifecyclePolicy(request, phaseName)
-			cfg.firePhaseStart(phaseName)
-			phaseCtx := ctx
-			if phaseName == "pkg_postrm" {
-				phaseCtx = postCommitCtx
+		replacedVDB = predecessors[len(predecessors)-1]
+		var versions []string
+		for _, path := range predecessors {
+			// The departing package owns its identity, recorded USE, slot and
+			// saved hooks. Cloning the incoming request leaks the new PVR.
+			installed, openErr := prepareInstalledLifecycle(path, cfg)
+			if openErr != nil {
+				return fmt.Errorf("rebuild: installed replacement lifecycle: %w", openErr)
 			}
-			events, phaseErr := runPhaseWorker(phaseCtx, request, cfg, phaseproto.WorkerOptions{Isolation: phaseproto.IsolationPortage, DurableLog: packageLog})
-			packageEvents = append(packageEvents, events...)
-			for _, event := range events {
-				if event.Kind == "elog" && strings.TrimSpace(event.Message) != "" {
-					cfg.fireNotice(event.Class, strings.TrimSpace(event.Message))
+			defer installed.Close()
+			oldBase := installed.request
+			versions = append(versions, oldBase.Package.PVR)
+			base, oldBase = replacementLifecycleRequests(base, oldBase, strings.Join(versions, " "), pvr)
+			oldBase.LogFile = base.LogFile
+			runOld := func(phaseName string) error {
+				request := oldBase
+				request.ID = strings.NewReplacer("/", "-", ".", "-").Replace(cat + "-" + pf + "-old-" + phaseName)
+				request.Command, request.Phase = "run_phase", phaseName
+				request.SaveEnvironment = filepath.Join(installed.workDir, "old-phase.environment")
+				request = applyPortageLifecyclePolicy(request, phaseName)
+				cfg.firePhaseStart(phaseName)
+				phaseCtx := ctx
+				if phaseName == "pkg_postrm" {
+					phaseCtx = postCommitCtx
 				}
+				events, phaseErr := runPhaseWorker(phaseCtx, request, cfg, phaseproto.WorkerOptions{Isolation: phaseproto.IsolationPortage, DurableLog: packageLog})
+				packageEvents = append(packageEvents, events...)
+				for _, event := range events {
+					if event.Kind == "elog" && strings.TrimSpace(event.Message) != "" {
+						cfg.fireNotice(event.Class, strings.TrimSpace(event.Message))
+					}
+				}
+				cfg.firePhaseEnd(phaseName, phaseErr)
+				if phaseErr != nil {
+					return phaseExecutionError(cat+"/"+filepath.Base(path), phaseName, events, base.LogFile, phaseErr)
+				}
+				oldBase.EnvironmentOverlay = request.SaveEnvironment
+				return nil
 			}
-			cfg.firePhaseEnd(phaseName, phaseErr)
-			if phaseErr != nil {
-				return phaseExecutionError(cat+"/"+filepath.Base(replacedVDB), phaseName, events, base.LogFile, phaseErr)
-			}
-			oldBase.EnvironmentOverlay = request.SaveEnvironment
-			return nil
+			removals = append(removals, runOld)
 		}
 	}
 	var builder *imagepolicy.Builder
@@ -1460,28 +1473,12 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 			return errors.Join(postinstErr, stateErr, envErr)
 		},
 	}
-	if runOld != nil {
-		mergeCfg.BeforeReplacementRemoval = func() error {
-			if hookErr := runOld("pkg_prerm"); hookErr != nil {
-				// Portage reports removal-hook failures but continues safely
-				// unmerging the replaced instance. They do not make the newly
-				// committed replacement a failed package job.
-				cfg.fireNotice("WARN", hookErr.Error())
-			}
-			return nil
-		}
-		mergeCfg.AfterReplacementRemoval = func() error {
-			if hookErr := runOld("pkg_postrm"); hookErr != nil {
-				cfg.fireNotice("WARN", hookErr.Error())
-			}
-			return nil
-		}
-		mergeCfg.AfterCommit = func() error {
-			postinstErr := runPostCommit("pkg_postinst")
-			stateErr := saveInstalledProtocolEnvironment(filepath.Join(cfg.VdbDir, cat, pf), base)
-			refreshLiveInfoIndex(cfg, destDir, "/usr/bin/install-info")
-			envErr := refreshLiveEnvironment(cfg)
-			return errors.Join(postinstErr, stateErr, envErr)
+	if len(removals) > 0 {
+		before, after := cfg.removalHooks(removals[len(removals)-1])
+		mergeCfg.BeforeReplacementRemoval, mergeCfg.AfterReplacementRemoval = before, after
+		if len(removals) == 2 {
+			before, after = cfg.removalHooks(removals[0])
+			mergeCfg.SameCPV = &merge.SlotReplacement{Slot: cfg.AlsoReplacesSlot, BeforeRemoval: before, AfterRemoval: after}
 		}
 	}
 	cfg.applyMergePolicy(&mergeCfg)
@@ -2168,6 +2165,47 @@ func (cfg *RebuildConfig) applyMergePolicy(mergeCfg *merge.MergeConfig) {
 	}
 }
 
+// Removal hook failures are reported but do not undo an otherwise
+// successful upgrade. Each predecessor has its own saved environment.
+func (cfg *RebuildConfig) removalHooks(run func(string) error) (func() error, func() error) {
+	hook := func(phase string) func() error {
+		return func() error {
+			if err := run(phase); err != nil {
+				cfg.fireNotice("WARN", err.Error())
+			}
+			return nil
+		}
+	}
+	return hook("pkg_prerm"), hook("pkg_postrm")
+}
+
+// PMS 11.1.2. Retire the exact CPV first and the regular slot
+// predecessor last. A newly observed second removal requires a new plan.
+func (cfg *RebuildConfig) installedReplacements(category, pn, version, slot string) ([]string, error) {
+	primary, err := findInstalledReplacement(cfg.VdbDir, category, pn, version, slot, cfg.AllowLiveReplacement)
+	if err != nil {
+		return nil, err
+	}
+	exact := filepath.Join(cfg.VdbDir, category, pn+"-"+version)
+	if exact != primary {
+		data, err := os.ReadFile(filepath.Join(exact, "SLOT"))
+		if err == nil {
+			current, _, _ := strings.Cut(strings.TrimSpace(string(data)), "/")
+			if cfg.AlsoReplacesSlot == "" || current != cfg.AlsoReplacesSlot {
+				return nil, fmt.Errorf("additional predecessor %s:%s was not approved", exact, current)
+			}
+			return []string{exact, primary}, nil
+		}
+		if !os.IsNotExist(err) {
+			return nil, err
+		}
+	}
+	if cfg.AlsoReplacesSlot != "" {
+		return nil, fmt.Errorf("additional predecessor in slot %s changed", cfg.AlsoReplacesSlot)
+	}
+	return []string{primary}, nil
+}
+
 func findInstalledReplacement(vdbDir, category, packageName, newVersion, slot string, allowSameVersion bool) (string, error) {
 	directory := filepath.Join(vdbDir, category)
 	entries, err := os.ReadDir(directory)
@@ -2175,6 +2213,7 @@ func findInstalledReplacement(vdbDir, category, packageName, newVersion, slot st
 		return "", err
 	}
 	var matches []string
+	var sameCPV string
 	for _, entry := range entries {
 		if !entry.IsDir() {
 			continue
@@ -2193,9 +2232,13 @@ func findInstalledReplacement(vdbDir, category, packageName, newVersion, slot st
 		}
 		if strings.SplitN(strings.TrimSpace(string(installedSlot)), "/", 2)[0] == strings.SplitN(slot, "/", 2)[0] {
 			matches = append(matches, path)
+		} else if installedAtom.Version.Raw == newVersion {
+			sameCPV = path
 		}
 	}
-	sort.Strings(matches)
+	if len(matches) == 0 && sameCPV != "" {
+		return sameCPV, nil
+	}
 	if len(matches) != 1 {
 		return "", fmt.Errorf("expected exactly one installed same-slot predecessor, found %d", len(matches))
 	}

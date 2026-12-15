@@ -86,12 +86,25 @@ func recoveryPackagesForActions(vdbRoot string, actions []resolve.PkgAction) []r
 		if installedVersion == "" {
 			continue
 		}
-		path := filepath.Join(vdbRoot, action.Atom.Category, action.Atom.Package+"-"+installedVersion)
-		if _, exists := seen[path]; exists {
-			continue
+		// Restoration reverses capture order. Restore the occupant of
+		// the destination slot before restoring the displaced exact CPV.
+		capture := func(version, movedTo string) {
+			path := filepath.Join(vdbRoot, action.Atom.Category, action.Atom.Package+"-"+version)
+			if _, exists := seen[path]; exists {
+				return
+			}
+			seen[path] = struct{}{}
+			packages = append(packages, recoveryset.Package{VDBEntryPath: path, MovedToSlot: movedTo})
 		}
-		seen[path] = struct{}{}
-		packages = append(packages, recoveryset.Package{VDBEntryPath: path})
+		movedTo := ""
+		if action.Action != "uninstall" && action.Atom.Version != nil {
+			if action.AlsoReplacesSlot != "" {
+				capture(action.Atom.Version.Raw, action.Slot)
+			} else if action.InstalledSlot != "" && action.InstalledSlot != action.Slot && installedVersion == action.Atom.Version.Raw {
+				movedTo = action.Slot
+			}
+		}
+		capture(installedVersion, movedTo)
 	}
 	return packages
 }
@@ -1502,6 +1515,9 @@ func portagePreviousIdentity(action resolve.PkgAction) string {
 	}
 	if action.InstalledRepository != "" {
 		identity += "::" + action.InstalledRepository
+	}
+	if action.AlsoReplacesSlot != "" && action.Atom != nil && action.Atom.Version != nil {
+		identity += " " + action.Atom.Version.Raw + ":" + action.AlsoReplacesSlot
 	}
 	return identity
 }

@@ -23,7 +23,7 @@ func TestPlanRollbackTracksCommittedAdditionsAcrossRetries(t *testing.T) {
 	}
 	old := install("app", "1", "0", "cat/tool:0")
 	install("tool", "1", "0", "")
-	publish := validRequest(base, root, []Package{{old}})
+	publish := validRequest(base, root, []Package{{VDBEntryPath: old}})
 	publish.VDBDir = db
 	tool := Addition{"cat/tool-2", "1", "gentoo"}
 	consumer := Addition{"cat/helper-1", "0", "gentoo"}
@@ -100,7 +100,7 @@ func TestRejectInvalidPlannedAdditions(t *testing.T) {
 	base := t.TempDir()
 	root := filepath.Join(base, "root")
 	old := createInstalledFixture(t, root, root, "cat", "app", "1", "usr/bin/app")
-	p := validRequest(base, root, []Package{{old}})
+	p := validRequest(base, root, []Package{{VDBEntryPath: old}})
 	p.VDBDir = filepath.Join(root, "vdb")
 	for _, a := range []Addition{{"cat/app-2", "0", "gentoo"}, {"../pkg-1", "0", "gentoo"}, {"cat/pkg-1", "0/1", "gentoo"}, {"cat/pkg", "1", "gentoo"}} {
 		p.Additions = []Addition{a}
