@@ -3,6 +3,7 @@ package repoaudit
 
 import (
 	"bufio"
+	"crypto/md5"
 	"fmt"
 	"io/fs"
 	"os"
@@ -31,6 +32,7 @@ type MissingInherit struct {
 }
 
 type InheritDifference struct {
+	CacheMatch string   `json:"cache_match,omitempty"`
 	Path       string   `json:"path"`
 	ParserOnly []string `json:"parser_only,omitempty"`
 	StaticOnly []string `json:"static_only,omitempty"`
@@ -51,17 +53,18 @@ type HelperCoverage struct {
 }
 
 type Report struct {
-	Repository         string              `json:"repository"`
-	Ebuilds            int                 `json:"ebuilds"`
-	Eclasses           int                 `json:"eclasses"`
-	EAPIs              map[string]int      `json:"eapis"`
-	ParseFailures      []ParseFailure      `json:"parse_failures,omitempty"`
-	MissingInherits    []MissingInherit    `json:"missing_inherits,omitempty"`
-	InheritDifferences []InheritDifference `json:"inherit_differences,omitempty"`
-	InheritCycles      [][]string          `json:"inherit_cycles,omitempty"`
-	Queries            []QueryUse          `json:"queries,omitempty"`
-	QueryClasses       map[string]int      `json:"query_classes"`
-	HelperCoverage     []HelperCoverage    `json:"helper_coverage"`
+	Repository          string              `json:"repository"`
+	Ebuilds             int                 `json:"ebuilds"`
+	Eclasses            int                 `json:"eclasses"`
+	EAPIs               map[string]int      `json:"eapis"`
+	ParseFailures       []ParseFailure      `json:"parse_failures,omitempty"`
+	MissingInherits     []MissingInherit    `json:"missing_inherits,omitempty"`
+	InheritCacheMatches map[string]int      `json:"inherit_cache_matches,omitempty"`
+	InheritDifferences  []InheritDifference `json:"inherit_differences,omitempty"`
+	InheritCycles       [][]string          `json:"inherit_cycles,omitempty"`
+	Queries             []QueryUse          `json:"queries,omitempty"`
+	QueryClasses        map[string]int      `json:"query_classes"`
+	HelperCoverage      []HelperCoverage    `json:"helper_coverage"`
 }
 
 var (
@@ -135,10 +138,11 @@ func Run(repository, workerPath string) (*Report, error) {
 			return readErr
 		}
 		relative, _ := filepath.Rel(repository, path)
+		source := string(data)
 		files = append(files, sourceFile{
 			path: path, relative: filepath.ToSlash(relative),
-			kind: strings.TrimPrefix(ext, "."), data: string(data),
-			static: staticInherits(string(data)),
+			kind: strings.TrimPrefix(ext, "."), data: source,
+			static: staticInherits(source),
 		})
 		return nil
 	})
@@ -148,9 +152,10 @@ func Run(repository, workerPath string) (*Report, error) {
 	sort.Slice(files, func(i, j int) bool { return files[i].relative < files[j].relative })
 
 	report := &Report{
-		Repository:   repository,
-		EAPIs:        make(map[string]int),
-		QueryClasses: make(map[string]int),
+		Repository:          repository,
+		InheritCacheMatches: make(map[string]int),
+		EAPIs:               make(map[string]int),
+		QueryClasses:        make(map[string]int),
 	}
 	graph := make(map[string][]string)
 	helperUses := make(map[string]int)
@@ -166,7 +171,7 @@ func Run(repository, workerPath string) (*Report, error) {
 			report.Eclasses++
 			graph[strings.TrimSuffix(filepath.Base(file.path), ".eclass")] = file.static
 		}
-		parsed, parseErr := ebuild.ParseEbuild(file.path)
+		parsed, parseErr := ebuild.ParseSource(file.path, file.data)
 		if parseErr != nil {
 			report.ParseFailures = append(report.ParseFailures, ParseFailure{Path: file.relative, Error: parseErr.Error()})
 		} else {
@@ -179,8 +184,14 @@ func Run(repository, workerPath string) (*Report, error) {
 			}
 			parserOnly, staticOnly := difference(parsed.Inherit, file.static)
 			if len(parserOnly) != 0 || len(staticOnly) != 0 {
+				var match string
+				if file.kind == "ebuild" {
+					match = cacheMatch(repository, file, parsed.Inherit)
+					report.InheritCacheMatches[match]++
+				}
 				report.InheritDifferences = append(report.InheritDifferences, InheritDifference{
-					Path: file.relative, ParserOnly: parserOnly, StaticOnly: staticOnly,
+					CacheMatch: match,
+					Path:       file.relative, ParserOnly: parserOnly, StaticOnly: staticOnly,
 				})
 			}
 		}
@@ -222,6 +233,58 @@ func Run(repository, workerPath string) (*Report, error) {
 		})
 	}
 	return report, nil
+}
+
+// Compare direct inherits only when the ebuild digest matches. This is
+// diagnostic evidence. It cannot establish trust or eclass freshness.
+func cacheMatch(repository string, file sourceFile, parsed []string) string {
+	parts := strings.Split(file.relative, "/")
+	if len(parts) != 3 {
+		return "unavailable"
+	}
+	path := filepath.Join(repository, "metadata", "md5-cache", parts[0], strings.TrimSuffix(parts[2], ".ebuild"))
+	info, err := os.Lstat(path)
+	if err != nil || !info.Mode().IsRegular() || info.Size() > 4<<20 {
+		return "unavailable"
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return "unavailable"
+	}
+	var digest, direct string
+	var found bool
+	for line := range strings.SplitSeq(string(data), "\n") {
+		key, value, ok := strings.Cut(line, "=")
+		if !ok {
+			continue
+		}
+		switch key {
+		case "_md5_":
+			if digest != "" {
+				return "unavailable"
+			}
+			digest = value
+		case "INHERIT":
+			if found {
+				return "unavailable"
+			}
+			direct, found = value, true
+		}
+	}
+	if !found || digest == "" {
+		return "unavailable"
+	}
+	if digest != fmt.Sprintf("%x", md5.Sum([]byte(file.data))) {
+		return "stale"
+	}
+	names := strings.Fields(direct)
+	if a, b := difference(parsed, names); len(a)+len(b) == 0 {
+		return "parser"
+	}
+	if a, b := difference(file.static, names); len(a)+len(b) == 0 {
+		return "static"
+	}
+	return "neither"
 }
 
 func staticInherits(source string) []string {

@@ -45,6 +45,10 @@ func main() {
 	fmt.Printf("Parse failures: %d\n", len(report.ParseFailures))
 	fmt.Printf("Missing static inherits: %d\n", len(report.MissingInherits))
 	fmt.Printf("Parser/static inherit differences: %d\n", len(report.InheritDifferences))
+	if counts := report.InheritCacheMatches; len(counts) > 0 {
+		fmt.Printf("Direct INHERIT matches among differing ebuilds: parser=%d static=%d neither=%d stale=%d unavailable=%d\n",
+			counts["parser"], counts["static"], counts["neither"], counts["stale"], counts["unavailable"])
+	}
 	fmt.Printf("Eclass cycles: %d\n", len(report.InheritCycles))
 	fmt.Printf("Version queries: %d", len(report.Queries))
 	var classes []string

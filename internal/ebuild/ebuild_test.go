@@ -1035,3 +1035,34 @@ src_test() {
 		t.Fatalf("ParseEbuild: %v", err)
 	}
 }
+
+func TestPMSHeredocDelimiterAndFollowingPhase(t *testing.T) {
+	for _, tc := range []struct{ start, close string }{
+		{"<<- MODULE-INFO > file || die", "\tMODULE-INFO"},
+		{"<<-'MODULE-INFO'", "\tMODULE-INFO"},
+		{"<<\"MODULE INFO\"", "MODULE INFO"},
+		{"<<\\MODULE-INFO", "MODULE-INFO"},
+		{"<<MODULE-INFO", "MODULE-INFO"},
+	} {
+		t.Run(tc.start, func(t *testing.T) {
+			content := "EAPI=8\nsrc_prepare() {\n\tcat " + tc.start + "\n MODULE-INFO\n}\n{\n{\n" + tc.close + "\n}\nsrc_install() { :; }\n"
+			eb, err := ParseEbuild(writeTemp(t, "pkg-1.ebuild", content))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(eb.RawPhases["src_prepare"], tc.close+"\n}") || eb.RawPhases["src_install"] == "" {
+				t.Fatal(eb.RawPhases)
+			}
+		})
+	}
+}
+
+func TestInheritSeparatorsAndComments(t *testing.T) {
+	eb, err := ParseEbuild(writeTemp(t, "pkg-1.ebuild", "EAPI=8\ninherit\tline-one\ninherit two  three # no extras\ninherit # empty list\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(eb.Inherit, ","); got != "line-one,two,three" {
+		t.Fatalf("inherited %q", got)
+	}
+}

@@ -1,7 +1,6 @@
 package ebuild
 
 import (
-	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -35,7 +34,17 @@ var knownPhases = map[string]bool{
 	"pkg_nofetch": true,
 }
 
-func ParseEbuild(path string) (eb *Ebuild, err error) {
+func ParseEbuild(path string) (*Ebuild, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("ebuild: read %s: %w", path, err)
+	}
+
+	return ParseSource(path, string(data))
+}
+
+// ParseSource lets callers audit exactly the bytes they already read.
+func ParseSource(path, source string) (eb *Ebuild, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			eb = nil
@@ -43,16 +52,11 @@ func ParseEbuild(path string) (eb *Ebuild, err error) {
 		}
 	}()
 
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, fmt.Errorf("ebuild: read %s: %w", path, err)
-	}
-
-	if bytes.Contains(data, []byte{0}) {
+	if strings.IndexByte(source, 0) >= 0 {
 		return nil, fmt.Errorf("ebuild: %s contains null bytes", path)
 	}
 
-	logical := mergeContinuations(string(data))
+	logical := mergeContinuations(source)
 	return parse(logical, path)
 }
 
@@ -96,6 +100,7 @@ type parser struct {
 	funcName       string
 	funcLines      []string
 	heredocEnd     string
+	heredocTabs    bool
 	pendingFunc    string
 	pendingVarName string
 	pendingVarBuf  []string
@@ -192,8 +197,8 @@ func (p *parser) processLine() {
 		return
 	}
 
-	if strings.HasPrefix(trimmed, "inherit ") {
-		parts := strings.Fields(trimmed[len("inherit "):])
+	if strings.HasPrefix(trimmed, "inherit ") || strings.HasPrefix(trimmed, "inherit\t") {
+		parts := strings.Fields(stripShellComment(trimmed[len("inherit "):]))
 		p.ebuild.Inherit = append(p.ebuild.Inherit, parts...)
 		return
 	}
@@ -273,15 +278,16 @@ func (p *parser) startFunction(name, line string) {
 func (p *parser) processFuncLine(line string) {
 	p.funcLines = append(p.funcLines, line)
 	if p.heredocEnd != "" {
-		if strings.TrimSpace(line) == p.heredocEnd {
+		if p.heredocTabs {
+			line = strings.TrimLeft(line, "\t")
+		}
+		if line == p.heredocEnd {
 			p.heredocEnd = ""
 		}
 		return
 	}
 	p.braceDepth += countBracesNoComment(line)
-	if delimiter := shellHeredocDelimiter(line); delimiter != "" {
-		p.heredocEnd = delimiter
-	}
+	p.heredocEnd, p.heredocTabs = shellHeredocDelimiter(line)
 	if p.braceDepth <= 0 {
 		p.finishFunction()
 	}
@@ -306,7 +312,7 @@ func (p *parser) finishFunction() {
 	p.heredocEnd = ""
 }
 
-func shellHeredocDelimiter(line string) string {
+func shellHeredocDelimiter(line string) (string, bool) {
 	var quote byte
 	escaped := false
 	for i := 0; i+1 < len(line); i++ {
@@ -330,7 +336,7 @@ func shellHeredocDelimiter(line string) string {
 			continue
 		}
 		if ch == '#' && (i == 0 || isShellCommentBoundary(line[i-1])) {
-			return ""
+			return "", false
 		}
 		if ch != '<' || line[i+1] != '<' || i > 0 && line[i-1] == '<' {
 			continue
@@ -339,27 +345,37 @@ func shellHeredocDelimiter(line string) string {
 		if cursor < len(line) && line[cursor] == '<' {
 			continue
 		}
-		if cursor < len(line) && line[cursor] == '-' {
+		tabs := cursor < len(line) && line[cursor] == '-'
+		if tabs {
 			cursor++
 		}
-		for cursor < len(line) && (line[cursor] == ' ' || line[cursor] == '\t') {
-			cursor++
-		}
-		if cursor < len(line) && (line[cursor] == '\'' || line[cursor] == '"') {
-			cursor++
-		}
-		start := cursor
-		for cursor < len(line) && (line[cursor] == '_' ||
-			line[cursor] >= 'a' && line[cursor] <= 'z' ||
-			line[cursor] >= 'A' && line[cursor] <= 'Z' ||
-			line[cursor] >= '0' && line[cursor] <= '9') {
-			cursor++
-		}
-		if cursor > start {
-			return line[start:cursor]
+		return heredocWord(strings.TrimLeft(line[cursor:], " \t")), tabs
+	}
+	return "", false
+}
+
+// A here-document delimiter can include punctuation and quoted spaces.
+// Perform quote removal without interpreting or executing the word.
+func heredocWord(text string) string {
+	var word strings.Builder
+	var quote byte
+	for i := 0; i < len(text); i++ {
+		ch := text[i]
+		switch {
+		case quote == 0 && strings.IndexByte(" \t;|&()<>", ch) >= 0:
+			return word.String()
+		case quote == 0 && (ch == '\'' || ch == '"'):
+			quote = ch
+		case ch == quote:
+			quote = 0
+		case ch == '\\' && quote != '\'' && i+1 < len(text) && (quote == 0 || strings.IndexByte("\\\"$`", text[i+1]) >= 0):
+			i++
+			word.WriteByte(text[i])
+		default:
+			word.WriteByte(ch)
 		}
 	}
-	return ""
+	return word.String()
 }
 
 func countBracesNoComment(line string) int {

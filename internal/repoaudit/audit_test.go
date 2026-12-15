@@ -1,6 +1,8 @@
 package repoaudit
 
 import (
+	"crypto/md5"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -47,5 +49,30 @@ func TestFindCycles(t *testing.T) {
 	cycles := findCycles(map[string][]string{"a": {"b"}, "b": {"a"}})
 	if len(cycles) != 1 || len(cycles[0]) != 3 {
 		t.Fatalf("cycles = %#v", cycles)
+	}
+}
+
+func TestInheritCacheEvidence(t *testing.T) {
+	repo := t.TempDir()
+	dir := filepath.Join(repo, "metadata/md5-cache/cat")
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	file := sourceFile{relative: "cat/pkg/pkg-1.ebuild", data: "EAPI=9\n", static: []string{"base", "live"}}
+	hash := fmt.Sprintf("_md5_=%x\n", md5.Sum([]byte(file.data)))
+	for _, tc := range []struct{ body, want string }{
+		{hash + "INHERIT=base\n_eclasses_=base hash live hash\n", "parser"},
+		{hash + "INHERIT=live base\n", "static"},
+		{hash + "INHERIT=third\n", "neither"},
+		{"_md5_=different\nINHERIT=base\n", "stale"},
+		{hash + "INHERITED=base\n", "unavailable"},
+		{hash + "INHERIT=base\nINHERIT=live\n", "unavailable"},
+	} {
+		if err := os.WriteFile(filepath.Join(dir, "pkg-1"), []byte(tc.body), 0644); err != nil {
+			t.Fatal(err)
+		}
+		if got := cacheMatch(repo, file, []string{"base"}); got != tc.want {
+			t.Errorf("got %s, want %s", got, tc.want)
+		}
 	}
 }
