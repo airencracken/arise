@@ -100,6 +100,7 @@ type BinPkgInfo struct {
 	CHOST         string
 	ABI           string
 	PhaseEnvABI   string
+	EPrefix       string
 	IUse          string
 	DefinedPhases string
 	RuntimeDeps   RuntimeDependencies
@@ -198,6 +199,7 @@ func readArchiveInfo(ctx context.Context, path string, gpkg bool, policy GPKGPol
 	}
 	info.Use = meta["USE"]
 	info.EAPI = meta["EAPI"]
+	info.EPrefix = meta["EPREFIX"]
 	info.DefinedPhases = meta["DEFINED_PHASES"]
 	info.RuntimeDeps = runtimeDependencies(meta)
 	if bt, ok := meta["BUILD_TIME"]; ok {
@@ -1475,7 +1477,7 @@ func FindCompatibleCandidate(pkgs []*BinPkgInfo, atomStr string, policy Compatib
 		if !atomVersionMatches(a, cv) || !matchesBinaryOrigin(a, p.Slot, p.Subslot, p.Repository) {
 			continue
 		}
-		if BinaryExecutionABIError(p.PhaseEnvABI) != nil {
+		if (p.EPrefix != "" && p.EPrefix != "/") || BinaryExecutionABIError(p.PhaseEnvABI) != nil {
 			continue
 		}
 		if policy.CHOST != "" && p.CHOST != "" && policy.CHOST != p.CHOST {
@@ -1890,6 +1892,7 @@ func (pkg *GPKG) Info() (*BinPkgInfo, error) {
 	result.Version = meta["VERSION"]
 	result.Slot, result.Subslot = parseSlot(meta["SLOT"])
 	result.Use, result.EAPI = meta["USE"], meta["EAPI"]
+	result.EPrefix = meta["EPREFIX"]
 	result.DefinedPhases = meta["DEFINED_PHASES"]
 	result.RuntimeDeps = runtimeDependencies(meta)
 	result.BuildTime, _ = strconv.ParseInt(meta["BUILD_TIME"], 10, 64)

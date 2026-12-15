@@ -50,6 +50,7 @@ type RebuildConfig struct {
 	BinaryPackageTrustedKeyring   string
 	BuildPackage                  bool
 	BuildOnly                     bool
+	EPrefix                       string
 	RootDir                       string
 	// SysrootDir supplies target build dependencies. It defaults to RootDir.
 	// BrootDir supplies build-host dependencies. It defaults to RootDir.
@@ -145,6 +146,9 @@ func (c *RebuildConfig) dependencyRoots() (string, string) {
 	}
 	if broot == "" {
 		broot = c.RootDir
+		if c.EPrefix != "" && filepath.Clean(c.EPrefix) != "/" {
+			broot = "/"
+		}
 	}
 	return sysroot, broot
 }
@@ -164,15 +168,16 @@ func phaseBroot(broot string) string {
 // Use the configured VDB even for native builds with a nonstandard path.
 type queryVDBs struct{ root, sysroot, broot string }
 
-func (cfg *RebuildConfig) queryVDBs() queryVDBs {
+func (cfg *RebuildConfig) queryVDBs(eapi string) queryVDBs {
+	sysroot, broot := cfg.dependencyRoots()
+	paths := (phaseproto.Request{EAPI: eapi, EPrefix: cfg.EPrefix, RootDir: cfg.RootDir, SysrootDir: sysroot, BrootDir: broot}).PathVariables()
 	path := func(root string) string {
-		if filepath.Clean(root) == filepath.Clean(cfg.RootDir) {
+		if root == paths["EROOT"] {
 			return cfg.VdbDir
 		}
-		return filepath.Join(root, "var", "db", "pkg")
+		return filepath.Join("/", root, "var/db/pkg")
 	}
-	sysroot, broot := cfg.dependencyRoots()
-	return queryVDBs{cfg.VdbDir, path(sysroot), path(broot)}
+	return queryVDBs{cfg.VdbDir, path(paths["ESYSROOT"]), path(paths["BROOT"])}
 }
 
 func runPhaseWorker(ctx context.Context, request phaseproto.Request, cfg *RebuildConfig, options phaseproto.WorkerOptions) ([]phaseproto.Event, error) {
@@ -184,7 +189,7 @@ func runPhaseWorker(ctx context.Context, request phaseproto.Request, cfg *Rebuil
 	if err != nil {
 		return nil, fmt.Errorf("phase runtime query helper path: %w", err)
 	}
-	db := cfg.queryVDBs()
+	db := cfg.queryVDBs(request.EAPI)
 	request.QueryHelper = helper
 	request.QueryRootVDB = db.root
 	request.QuerySysrootVDB = db.sysroot
@@ -266,6 +271,9 @@ func (c *RebuildConfig) fireError(pkg string, err error) {
 func RebuildPackage(ctx context.Context, atomStr string, cfg *RebuildConfig) (err error) {
 	if cfg == nil {
 		return fmt.Errorf("rebuild: configuration is required")
+	}
+	if err := cfg.validatePrefix(); err != nil {
+		return err
 	}
 	root, rootErr := filepath.Abs(cfg.RootDir)
 	if rootErr != nil {
@@ -458,6 +466,9 @@ func PreflightPackage(atomStr string, cfg *RebuildConfig) error {
 	if cfg == nil {
 		return fmt.Errorf("rebuild: configuration is required")
 	}
+	if err := cfg.validatePrefix(); err != nil {
+		return err
+	}
 	a, err := atom.Parse(atomStr)
 	if err != nil || a.Version == nil || a.Version.Raw == "" {
 		return fmt.Errorf("rebuild: preflight requires an exact package version: %w", err)
@@ -516,7 +527,7 @@ func PreflightPackage(atomStr string, cfg *RebuildConfig) error {
 	if err != nil {
 		return fmt.Errorf("rebuild: preflight install QA checks: %w", err)
 	}
-	db := cfg.queryVDBs()
+	db := cfg.queryVDBs(eb.EAPI)
 	request.HasVersion, err = preflightHasVersionQueries(ebuildFile, eb, repositories, repository, db, cfg.HasVersion, request.InstallQAChecks...)
 	if err != nil {
 		return fmt.Errorf("rebuild: preflight has_version queries: %w", err)
@@ -527,7 +538,7 @@ func PreflightPackage(atomStr string, cfg *RebuildConfig) error {
 		Configuration: cfg.PortageConfig, Repositories: repositories, Repository: repository,
 		ConfigRoot: cfg.ConfigRoot, CPV: a.Category + "/" + p, Category: a.Category, PN: a.Package, P: p, PR: "r0", Slot: selectedEbuildSlot(cfg, eb),
 		WorkDir: preflightWork, SourceDir: preflightSource, ImageDir: preflightImage,
-		RootDir: cfg.RootDir, SysrootDir: sysroot, BrootDir: phaseBroot(broot), TempDir: preflightTemp, HomeDir: preflightHome,
+		EPrefix: cfg.EPrefix, RootDir: cfg.RootDir, SysrootDir: sysroot, BrootDir: phaseBroot(broot), TempDir: preflightTemp, HomeDir: preflightHome,
 		Restrict: cleanEbuildValue(eb.Vars()["RESTRICT"]), Properties: cleanEbuildValue(eb.Vars()["PROPERTIES"]), Use: cfg.UseFlags,
 	})
 	if err != nil {
@@ -943,7 +954,7 @@ func runPackageNofetch(ctx context.Context, atomStr string, eb *ebuild.Ebuild, e
 		Configuration: cfg.PortageConfig, Repositories: repositories, Repository: repository,
 		ConfigRoot: cfg.ConfigRoot, CPV: cat + "/" + pf, Category: cat, PN: pn, P: p, PR: pr,
 		Slot: selectedEbuildSlot(cfg, eb), WorkDir: workDir, BuildDir: workDir,
-		SourceDir: filepath.Join(workDir, p), ImageDir: destDir, RootDir: cfg.RootDir,
+		SourceDir: filepath.Join(workDir, p), ImageDir: destDir, EPrefix: cfg.EPrefix, RootDir: cfg.RootDir,
 		SysrootDir: sysroot, BrootDir: phaseBroot(broot), TempDir: tempDir, HomeDir: homeDir,
 		Restrict: cleanEbuildValue(eb.Vars()["RESTRICT"]), Properties: cleanEbuildValue(eb.Vars()["PROPERTIES"]), Use: cfg.UseFlags,
 	})
@@ -1047,7 +1058,7 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 	if err != nil {
 		return fmt.Errorf("rebuild: install QA checks: %w", err)
 	}
-	db := cfg.queryVDBs()
+	db := cfg.queryVDBs(eb.EAPI)
 	base.HasVersion, err = preflightHasVersionQueries(ebuildFile, eb, repositories, repository, db, cfg.HasVersion, base.InstallQAChecks...)
 	if err != nil {
 		return fmt.Errorf("rebuild: preflight has_version queries: %w", err)
@@ -1061,7 +1072,7 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 		Configuration: cfg.PortageConfig, Repositories: repositories, Repository: repository,
 		ConfigRoot: cfg.ConfigRoot, CPV: cat + "/" + pf, Category: cat, PN: pn, P: p, PR: pr,
 		Slot: selectedEbuildSlot(cfg, eb), WorkDir: workDir, BuildDir: workDir, SourceDir: sourceDir, ImageDir: destDir,
-		RootDir: cfg.RootDir, SysrootDir: sysroot, BrootDir: phaseBroot(broot),
+		EPrefix: cfg.EPrefix, RootDir: cfg.RootDir, SysrootDir: sysroot, BrootDir: phaseBroot(broot),
 		TempDir: filepath.Join(workDir, "temp"), HomeDir: filepath.Join(workDir, "home"),
 		Restrict: cleanEbuildValue(eb.Vars()["RESTRICT"]), Properties: cleanEbuildValue(eb.Vars()["PROPERTIES"]), Use: cfg.UseFlags,
 	})
@@ -1180,6 +1191,9 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 		}
 	}
 	base.EnvironmentOverlay = phaseEnvironment
+	if err := checkPrefixImage(destDir, cfg.EPrefix); err != nil {
+		return err
+	}
 	if executionFeatureEnabled(base.Policy.Features, "fixlafiles") {
 		fixed, warnings, fixErr := fixLaFiles(destDir)
 		if fixErr != nil {
@@ -1241,6 +1255,9 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 	// after src_install has produced the image and before any payload is copied
 	// into ROOT. It cannot share the build worker's isolation policy.
 	if err := run("pkg_preinst"); err != nil {
+		return err
+	}
+	if err := checkPrefixImage(destDir, cfg.EPrefix); err != nil {
 		return err
 	}
 	if err := checkWorkDirSymlinks(destDir, workDir); err != nil {
@@ -2040,14 +2057,14 @@ func protocolEnvironmentSnapshot(request phaseproto.Request) []byte {
 		}
 		values[name] = value
 	}
-	ebuildRoot := phaseproto.EbuildPathVariable(request.EAPI, request.RootDir)
+	for name, value := range request.PathVariables() {
+		values[name] = value
+	}
 	identity := map[string]string{
 		"CATEGORY": request.Package.Category, "PN": request.Package.PN, "PV": request.Package.PV,
 		"PR": request.Package.PR, "P": request.Package.P, "PVR": request.Package.PVR,
 		"PF": request.Package.PF, "SLOT": request.Package.Slot, "PORTAGE_REPO_NAME": request.Package.Repository,
-		"EAPI": request.EAPI, "ROOT": ebuildRoot, "SYSROOT": request.SysrootDir, "BROOT": request.BrootDir,
-		"EPREFIX": "", "EROOT": ebuildRoot, "ESYSROOT": request.SysrootDir,
-		"WORKDIR": request.WorkDir, "S": request.SourceDir, "D": request.ImageDir, "ED": request.ImageDir,
+		"EAPI": request.EAPI, "WORKDIR": request.WorkDir, "S": request.SourceDir,
 		"T": request.TempDir, "TMPDIR": request.TempDir, "TMP": request.TempDir, "TEMP": request.TempDir,
 		"HOME": request.HomeDir, "PORTAGE_BUILDDIR": request.BuildDir,
 		"PORTAGE_CONFIGROOT": request.ConfigRoot, "PORTAGE_LOG_FILE": request.LogFile,
@@ -2084,6 +2101,9 @@ func protocolVDBMetadata(eb *ebuild.Ebuild, ebuildFile, category, pf, selectedIU
 		// never be serialized wholesale into the installed VDB USE record.
 		"USE": enabledUse(selectedUse),
 	}
+	if prefix := request.PathVariables()["EPREFIX"]; prefix != "" {
+		metadata["EPREFIX"] = prefix
+	}
 	for _, name := range []string{"DEPEND", "RDEPEND", "BDEPEND", "IDEPEND", "PDEPEND", "IUSE", "REQUIRED_USE", "LICENSE", "PROPERTIES", "RESTRICT", "DEFINED_PHASES", "INHERITED"} {
 		metadata[name] = strings.Trim(vars[name], "\"'")
 	}
@@ -2105,29 +2125,19 @@ func expandBuiltSlotOperators(metadata map[string]string, cfg *RebuildConfig) er
 	if cfg == nil {
 		return fmt.Errorf("missing rebuild configuration")
 	}
-	sysroot, broot := cfg.dependencyRoots()
-	rootVDB := cfg.VdbDir
-	brootVDB := rootVDB
-	if filepath.Clean(broot) != filepath.Clean(cfg.RootDir) {
-		brootVDB = filepath.Join(broot, "var", "db", "pkg")
-	}
-	sysrootVDB := rootVDB
-	if filepath.Clean(sysroot) != filepath.Clean(cfg.RootDir) {
-		sysrootVDB = filepath.Join(sysroot, "var", "db", "pkg")
-	}
+	db := cfg.queryVDBs(metadata["EAPI"])
 	for _, field := range []string{"DEPEND", "RDEPEND", "BDEPEND", "IDEPEND", "PDEPEND"} {
 		raw := strings.TrimSpace(metadata[field])
 		if raw == "" {
 			continue
 		}
-		vdbDir := rootVDB
-		switch field {
-		case "DEPEND":
-			vdbDir = sysrootVDB
-		case "BDEPEND":
-			vdbDir = brootVDB
+		// PMS 8.3.3 binds runtime := to the provider used at build time.
+		// BDEPEND and IDEPEND tools belong to the build host.
+		vdbDir := db.sysroot
+		if field == "BDEPEND" || field == "IDEPEND" {
+			vdbDir = db.broot
 		}
-		expanded, err := expandBuiltSlotOperatorsInDependency(raw, vdbDir, cfg.UseFlags)
+		expanded, err := bindSourceSlots(raw, vdbDir, cfg.UseFlags, metadata["EAPI"], field == "PDEPEND")
 		if err != nil {
 			return fmt.Errorf("%s: %w", field, err)
 		}
@@ -2136,10 +2146,15 @@ func expandBuiltSlotOperators(metadata map[string]string, cfg *RebuildConfig) er
 	return nil
 }
 
-func expandBuiltSlotOperatorsInDependency(raw, vdbDir string, callerUse map[string]bool) (string, error) {
+func bindSourceSlots(raw, vdbDir string, callerUse map[string]bool, eapi string, post bool) (string, error) {
 	tree, err := depstring.Parse(raw)
 	if err != nil {
 		return "", err
+	}
+	if eapi != "" {
+		if err := depstring.ValidateSourceDependencies(tree, eapi, post); err != nil {
+			return "", err
+		}
 	}
 	var walk func(depstring.DepNode) error
 	walk = func(current depstring.DepNode) error {
@@ -2187,6 +2202,10 @@ func expandBuiltSlotOperatorsInDependency(raw, vdbDir string, callerUse map[stri
 				}
 			}
 		case *depstring.UseConditional:
+			flag, negated := strings.CutPrefix(node.Flag, "!")
+			if callerUse[flag] == negated {
+				return nil
+			}
 			for _, child := range node.Children {
 				if err := walk(child); err != nil {
 					return err

@@ -57,7 +57,7 @@ func (r *resolver) runtimePinConflict(node *PkgNode, vi *VersionInfo, follow boo
 	if vi == nil || vi.Installed || vi.Rdepend == "" {
 		return false
 	}
-	deps, err := r.parseDependencyField(vi.Rdepend, vi.EAPI, node, DepTypeRuntime)
+	deps, err := r.parseDependencyField(vi.Rdepend, vi.EAPI, node, DepTypeRuntime, true)
 	if err != nil {
 		return false
 	}

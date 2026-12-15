@@ -1513,7 +1513,7 @@ src_install() { :; }
 `
 	writeEbuild("dev-libs/provider/provider-1.ebuild", "EAPI=8\nSLOT=\"0/1\"\n"+body)
 	writeEbuild("dev-libs/provider/provider-2.ebuild", "EAPI=8\nSLOT=\"0/2\"\n"+body)
-	writeEbuild("app-misc/consumer/consumer-1.ebuild", "EAPI=8\nSLOT=\"0\"\nRDEPEND=\"dev-libs/provider:0/1=\"\n"+body)
+	writeEbuild("app-misc/consumer/consumer-1.ebuild", "EAPI=8\nSLOT=\"0\"\nRDEPEND=\"dev-libs/provider:=\"\n"+body)
 	writeEbuild("app-misc/consumer/consumer-2.ebuild", "EAPI=8\nSLOT=\"0\"\nRDEPEND=\"dev-libs/provider:=\"\n"+body)
 
 	cfg := &RebuildConfig{
@@ -1526,6 +1526,9 @@ src_install() { :; }
 		if err := RebuildPackage(context.Background(), cpv, cfg); err != nil {
 			t.Fatalf("prepare stale disposable state with %s: %v", cpv, err)
 		}
+	}
+	if data, err := os.ReadFile(filepath.Join(vdbDir, "app-misc/consumer-1/RDEPEND")); err != nil || strings.TrimSpace(string(data)) != "dev-libs/provider:0/1=" {
+		t.Fatalf("initial consumer binding = %q, %v", data, err)
 	}
 	cfg.AllowLiveUpgrade = true
 	if err := RebuildPackage(context.Background(), "dev-libs/provider-2", cfg); err != nil {
@@ -1636,8 +1639,8 @@ func TestExpandBuiltSlotOperatorsRecordsInstalledSubslot(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	got, err := expandBuiltSlotOperatorsInDependency(
-		"ssl? ( >=dev-libs/jsoncpp-1.9:= ) dev-libs/other:=", vdb, map[string]bool{"ssl": true},
+	got, err := bindSourceSlots(
+		"ssl? ( >=dev-libs/jsoncpp-1.9:= ) dev-libs/other:=", vdb, map[string]bool{"ssl": true}, "8", false,
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -2406,7 +2409,7 @@ func TestBuiltSlotOperatorBindings(t *testing.T) {
 		"dev-libs/lib:0":    "dev-libs/lib:0",
 		"dev-libs/lib:0/1=": "dev-libs/lib:0/1=",
 	} {
-		got, err := expandBuiltSlotOperatorsInDependency(in, vdb, nil)
+		got, err := bindSourceSlots(in, vdb, nil, "", false)
 		if err != nil || got != want {
 			t.Errorf("expand %q = %q, %v, want %q", in, got, err, want)
 		}
@@ -2416,11 +2419,11 @@ func TestBuiltSlotOperatorBindings(t *testing.T) {
 func TestPMSPreflightQueryDomains(t *testing.T) {
 	root := t.TempDir()
 	cfg := RebuildConfig{RootDir: root, VdbDir: filepath.Join(root, "custom")}
-	if native := cfg.queryVDBs(); native.root != cfg.VdbDir || native.broot != cfg.VdbDir || native.sysroot != cfg.VdbDir {
+	if native := cfg.queryVDBs("8"); native.root != cfg.VdbDir || native.broot != cfg.VdbDir || native.sysroot != cfg.VdbDir {
 		t.Fatal(native)
 	}
 	cfg.SysrootDir, cfg.BrootDir = t.TempDir(), t.TempDir()
-	db := cfg.queryVDBs()
+	db := cfg.queryVDBs("8")
 	for dir, pf := range map[string]string{cfg.VdbDir: "example-1", filepath.Join(cfg.SysrootDir, "var/db/pkg"): "example-2", filepath.Join(cfg.BrootDir, "var/db/pkg"): "example-3"} {
 		path := filepath.Join(dir, "dev-libs", pf)
 		if err := os.MkdirAll(path, 0755); err != nil {

@@ -122,3 +122,18 @@ func TestCommittedImplicitSubslot(t *testing.T) {
 		}
 	}
 }
+
+func TestPMSInactiveSlotBinding(t *testing.T) {
+	provider := pkg("dev-libs/provider-1", nil)
+	provider.Slot, provider.Subslot = "0", "1"
+	consumer := pkg("app-misc/consumer-1", map[string]string{"RDEPEND": "ssl? ( dev-libs/provider:= ) !ssl? ( dev-libs/provider:= )"})
+	consumer.Authority = AuthorityEvaluated
+	consumer.Use = map[string]bool{"ssl": true}
+	predicted, err := PredictCommittedState(State{Packages: []Package{consumer, provider}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := predicted.Packages[0].Dependencies["RDEPEND"]; got != "ssl? ( dev-libs/provider:0/1= ) !ssl? ( dev-libs/provider:= )" {
+		t.Fatalf("binding: %s", got)
+	}
+}

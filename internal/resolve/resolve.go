@@ -1589,7 +1589,8 @@ func completeRemovalIdentity(g *DepGraph, action *PkgAction) error {
 }
 
 type dependencyField struct {
-	raw, eapi string
+	raw, eapi    string
+	source, post bool
 }
 
 type parsedDependency struct {
@@ -3329,8 +3330,8 @@ func (r *resolver) dependenciesForVersion(node *PkgNode, vi *VersionInfo) ([]*De
 
 // Cache syntax only within a solve attempt. Selection, flags, domains and
 // dependency-class filtering can change after a transaction rollback.
-func (r *resolver) parseDependencyField(raw, eapi string, node *PkgNode, typ DepType) ([]parsedDependency, error) {
-	key := dependencyField{raw, eapi}
+func (r *resolver) parseDependencyField(raw, eapi string, node *PkgNode, typ DepType, source bool) ([]parsedDependency, error) {
+	key := dependencyField{raw, eapi, source, source && typ == DepTypePost}
 	if parsed, ok := r.parsedDependencies[key]; ok {
 		return parsed, nil
 	}
@@ -3338,7 +3339,12 @@ func (r *resolver) parseDependencyField(raw, eapi string, node *PkgNode, typ Dep
 	if err != nil {
 		return nil, err
 	}
-	if err := depstring.ValidatePackageDependenciesEAPI(root, eapi); err != nil {
+	if source {
+		err = depstring.ValidateSourceDependencies(root, eapi, key.post)
+	} else {
+		err = depstring.ValidatePackageDependenciesEAPI(root, eapi)
+	}
+	if err != nil {
 		return nil, fmt.Errorf("%s dependency class %d: %w", node.Atom.CP(), typ, err)
 	}
 	var parsed []parsedDependency
@@ -3505,7 +3511,7 @@ func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo
 		if purpose == verifyRetainedPackage && d.typ != DepTypeRuntime && d.typ != DepTypePost {
 			continue
 		}
-		parsed, err := r.parseDependencyField(d.raw, chosenEAPI, node, d.typ)
+		parsed, err := r.parseDependencyField(d.raw, chosenEAPI, node, d.typ, !useInstalledMetadata && scheduledMergeType != "binary")
 		if err != nil {
 			return nil, err
 		}

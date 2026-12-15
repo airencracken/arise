@@ -317,7 +317,17 @@ func InstallBinaryPackage(ctx context.Context, atomStr string, cfg *RebuildConfi
 	return mergeErr
 }
 
+func checkBinaryPrefix(prefix, target string) error {
+	if (prefix != "" && prefix != "/") || (target != "" && target != "/") {
+		return fmt.Errorf("rebuild: binary installation with EPREFIX is not supported (package %q, target %q)", prefix, target)
+	}
+	return nil
+}
+
 func checkPlannedBinary(info *binpkg.BinPkgInfo, cfg *RebuildConfig) error {
+	if err := checkBinaryPrefix(info.EPrefix, cfg.EPrefix); err != nil {
+		return err
+	}
 	if cfg.BinaryMetadataSHA256 != "" && cfg.BinaryMetadataSHA256 != info.SelectionSHA256() {
 		return fmt.Errorf("rebuild: binary metadata changed after planning %s, review a fresh plan", info.CPV())
 	}
@@ -471,6 +481,9 @@ func checkedBinaryMetadata(ctx context.Context, info *binpkg.BinPkgInfo, cfg *Re
 		if metadata[required] == "" {
 			return nil, nil, nil, false, fmt.Errorf("rebuild: binary package metadata omits %s", required)
 		}
+	}
+	if err := checkBinaryPrefix(metadata["EPREFIX"], cfg.EPrefix); err != nil {
+		return nil, nil, nil, false, err
 	}
 	hasHooks = binpkg.BinaryLifecycleError(info.DefinedPhases) != nil
 	if hasHooks {

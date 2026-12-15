@@ -137,3 +137,43 @@ func TestEAPIDependencyClassContract(t *testing.T) {
 		})
 	}
 }
+
+func TestPMSSourceSlotRestrictions(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			r := new(resolver)
+			n := &PkgNode{Atom: mustParse("app-misc/consumer")}
+			// Reuse the same resolver. A valid installed record or RDEPEND
+			// cache hit must never bypass source-only or PDEPEND restrictions.
+			for _, tc := range []struct {
+				raw           string
+				class         DepType
+				source, valid bool
+			}{
+				{"dev/lib:0/1=", DepTypeRuntime, false, true},
+				{"dev/lib:0/1=", DepTypeRuntime, true, false},
+				{"dev/lib:0/1", DepTypeRuntime, true, true},
+				{"dev/lib:=", DepTypeRuntime, true, true},
+				{"dev/lib:=", DepTypePost, true, false},
+				{"dev/lib:0=", DepTypePost, true, false},
+				{"dev/lib:*", DepTypePost, true, true},
+				{"|| ( dev/lib:0= dev/other )", DepTypeDepend, true, false},
+				{"|| ( disabled? ( dev/lib:= ) dev/other )", DepTypeRuntime, true, false},
+				{"|| ( dev/lib:* dev/other ) dev/lib:0=", DepTypeRuntime, true, true},
+			} {
+				if _, err := r.parseDependencyField(tc.raw, eapi, n, tc.class, tc.source); (err == nil) != tc.valid {
+					t.Errorf("%+v: %v", tc, err)
+				}
+			}
+
+			g := makeGraph()
+			pkg(g, "dev-lang/compiler", "2", "0", "2", true, nil)
+			c := pkg(g, "app-misc/consumer", "1", "0", "", false, nil)
+			c.EAPI, c.DependencyMetadataKnown, c.Pdepend = eapi, true, "dev-lang/compiler:="
+			result, err := Resolve(g, []string{"app-misc/consumer"}, DefaultResolveConfig())
+			if err == nil && result.Verified {
+				t.Fatal("verified source package with := in PDEPEND")
+			}
+		})
+	}
+}

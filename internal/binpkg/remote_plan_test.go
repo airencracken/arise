@@ -165,3 +165,41 @@ func TestSelectionDigestAndLifecycle(t *testing.T) {
 		}
 	}
 }
+
+func TestPrefixIndexAndSelection(t *testing.T) {
+	base := t.TempDir()
+	archive := filepath.Join(base, "probe-1.gpkg.tar")
+	meta := map[string][]byte{"CATEGORY": []byte("app-misc"), "PF": []byte("probe-1"), "SLOT": []byte("0"), "EAPI": []byte("8"), "EPREFIX": []byte("/opt/gentoo\n")}
+	if err := CreateGPKG(t.Context(), GPKGCreateRequest{Path: archive, Basename: "probe-1", ImageRoot: t.TempDir(), Metadata: meta}); err != nil {
+		t.Fatal(err)
+	}
+	info, err := ReadInfo(archive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry, err := NewPackageIndexEntry(archive, base, info, meta)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ad, err := PackageInfoFromIndex(entry, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.EPrefix != "/opt/gentoo" || ad.EPrefix != info.EPrefix {
+		t.Fatalf("prefix lost in index: %q, %q", info.EPrefix, ad.EPrefix)
+	}
+	if err := validateIndexedArchive(info, entry); err != nil {
+		t.Fatal(err)
+	}
+	delete(entry, "EPREFIX")
+	if err := validateIndexedArchive(info, entry); err == nil {
+		t.Fatal("unadvertised prefix accepted")
+	}
+	native := *info
+	native.EPrefix = ""
+	native.Path = "native"
+	got, err := FindCompatibleCandidate([]*BinPkgInfo{ad, info, &native}, "=app-misc/probe-1", CompatibilityPolicy{})
+	if err != nil || got != &native {
+		t.Fatalf("selected %+v for native install: %v", got, err)
+	}
+}

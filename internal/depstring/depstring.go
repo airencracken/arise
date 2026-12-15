@@ -198,16 +198,36 @@ func ValidatePackageDependencies(node DepNode) error {
 }
 
 func ValidatePackageDependenciesEAPI(node DepNode, rawEAPI string) error {
+	return validateDependencies(node, rawEAPI, false, false)
+}
+
+// ValidateSourceDependencies additionally checks PMS 8.3.3 restrictions on
+// ebuilds. Installed metadata may legitimately include recorded subslots.
+func ValidateSourceDependencies(node DepNode, rawEAPI string, post bool) error {
+	return validateDependencies(node, rawEAPI, true, post)
+}
+
+func validateDependencies(node DepNode, rawEAPI string, source, post bool) error {
 	if node == nil {
 		return nil
 	}
 	eapi, eapiErr := strconv.Atoi(rawEAPI)
-	validateAtom := func(raw string) error {
+	validateAtom := func(raw string, anyOf bool) error {
 		parsed, err := atom.ParsePackageAtom(raw)
 		if err != nil {
 			return err
 		}
 		if eapiErr == nil {
+			if source && eapi >= 7 && eapi <= 9 && parsed.SlotOp == atom.SlotOpEq {
+				switch {
+				case post:
+					return fmt.Errorf("equals slot operator in PDEPEND: %s", raw)
+				case anyOf:
+					return fmt.Errorf("equals slot operator in any-of group: %s", raw)
+				case parsed.Subslot != "":
+					return fmt.Errorf("recorded subslot in source dependency: %s", raw)
+				}
+			}
 			if eapi < 1 && parsed.Slot != "" {
 				return fmt.Errorf("slot dependencies require EAPI 1 or newer")
 			}
@@ -220,24 +240,24 @@ func ValidatePackageDependenciesEAPI(node DepNode, rawEAPI string) error {
 		}
 		return nil
 	}
-	var validate func(DepNode) error
-	validate = func(current DepNode) error {
+	var validate func(DepNode, bool) error
+	validate = func(current DepNode, anyOf bool) error {
 		switch n := current.(type) {
 		case *AtomDep:
-			return validateAtom(n.Atom)
+			return validateAtom(n.Atom, anyOf)
 		case *Block:
-			return validateAtom(n.Atom)
+			return validateAtom(n.Atom, anyOf)
 		case *WeakBlock:
 			if eapiErr == nil && eapi < 2 {
 				return fmt.Errorf("strong blockers require EAPI 2 or newer")
 			}
-			return validateAtom(n.Atom)
+			return validateAtom(n.Atom, anyOf)
 		case *AllOfGroup:
 			if !n.Implicit && len(n.Children) == 0 {
 				return fmt.Errorf("empty package dependency group")
 			}
 			for _, child := range n.Children {
-				if err := validate(child); err != nil {
+				if err := validate(child, anyOf); err != nil {
 					return err
 				}
 			}
@@ -247,7 +267,7 @@ func ValidatePackageDependenciesEAPI(node DepNode, rawEAPI string) error {
 				return fmt.Errorf("empty any-of package dependency group")
 			}
 			for _, child := range n.Children {
-				if err := validate(child); err != nil {
+				if err := validate(child, true); err != nil {
 					return err
 				}
 			}
@@ -257,7 +277,7 @@ func ValidatePackageDependenciesEAPI(node DepNode, rawEAPI string) error {
 				return fmt.Errorf("empty USE-conditional package dependency group")
 			}
 			for _, child := range n.Children {
-				if err := validate(child); err != nil {
+				if err := validate(child, anyOf); err != nil {
 					return err
 				}
 			}
@@ -270,7 +290,7 @@ func ValidatePackageDependenciesEAPI(node DepNode, rawEAPI string) error {
 			return fmt.Errorf("unsupported package dependency node %T", current)
 		}
 	}
-	return validate(node)
+	return validate(node, false)
 }
 
 func visitMeta(node DepNode, condition string, anyOf bool, anyOfID, anyOfOption int, anyOfCondition string, nextID *int, nextOption map[int]int, visit func(AtomMeta)) {

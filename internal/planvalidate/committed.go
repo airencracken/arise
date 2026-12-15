@@ -101,6 +101,10 @@ func bindBuiltSlotOperators(node depstring.DepNode, owner Package, packages []Pa
 			}
 		}
 	case *depstring.UseConditional:
+		flag, negated := strings.CutPrefix(item.Flag, "!")
+		if owner.Use[flag] == negated {
+			return nil
+		}
 		for _, child := range item.Children {
 			if err := bindBuiltSlotOperators(child, owner, packages); err != nil {
 				return err

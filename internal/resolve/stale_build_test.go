@@ -24,7 +24,9 @@ func TestCompleteGraphUnrelatedStaleBuildBinding(t *testing.T) {
 			case "RDEPEND":
 				c.InstalledRdepend, c.Rdepend = old, current
 			case "PDEPEND":
-				c.InstalledPdepend, c.Pdepend = old, current
+				// Preserve the stale historical record. The replacement
+				// ebuild must use a legal post dependency (PMS 8.3.3).
+				c.InstalledPdepend, c.Pdepend = old, "dev-lang/compiler:0"
 			}
 			cfg := DefaultResolveConfig()
 			cfg.CompleteGraph = true

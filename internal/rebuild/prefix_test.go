@@ -1,0 +1,217 @@
+package rebuild
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestPMSPrefixLifecycle(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			cfg, eb := prefixFixture(t)
+			source := "EAPI=" + eapi + `
+SLOT=0
+src_unpack() { mkdir -p "$S"; }
+src_configure() {
+	cat > configure <<'CONFIG'
+#!/bin/bash
+if [[ $1 == --help ]]; then echo '--with-sysroot --docdir'; exit; fi
+printf '%s\n' "$@" > flags
+CONFIG
+	chmod +x configure
+	econf
+	grep -Fx -- "--prefix=$EPREFIX/usr" flags || die "prefix"
+	grep -Fx -- "--with-sysroot=$EROOT" flags || die "sysroot"
+	grep -Fx -- "--sysconfdir=$EPREFIX/etc" flags || die "sysconfdir"
+}
+src_install() {
+	[[ $EPREFIX == "/opt/test prefix" && $EROOT == "$ROOT$EPREFIX" && $ED == "$D$EPREFIX" && -d $ED ]] || die "incorrect prefix"
+	echo hello > payload
+	insinto /usr/share/probe
+	doins payload
+	if [[ $EAPI == 7 ]]; then
+		dosym ../share/probe/payload /usr/bin/probe
+	else
+		dosym -r /usr/share/probe/payload /usr/bin/probe
+	fi
+}
+pkg_preinst() { [[ $(<"$ED/usr/share/probe/payload") == hello ]] || die "bad image"; }
+pkg_postinst() { [[ $(<"$EROOT/usr/bin/probe") == hello ]] || die "bad target"; }
+pkg_prerm() {
+	[[ -z $ED && -z $D && $EPREFIX == "/opt/test prefix" && $EROOT == "$ROOT$EPREFIX" ]] || die "bad saved roots"
+	cat "$EROOT/usr/bin/probe" > "$T/removed" || die "missing payload"
+}
+`
+			if err := os.WriteFile(eb, []byte(source), 0644); err != nil {
+				t.Fatal(err)
+			}
+			if err := RebuildPackage(t.Context(), "app-misc/probe-1", &cfg); err != nil {
+				t.Fatal(err)
+			}
+			db := filepath.Join(cfg.VdbDir, "app-misc/probe-1")
+			contents, err := os.ReadFile(filepath.Join(db, "CONTENTS"))
+			if err != nil || !strings.Contains(string(contents), "obj /opt/test prefix/usr/share/probe/payload ") {
+				t.Fatalf("bad CONTENTS: %s %v", contents, err)
+			}
+			life, err := OpenInstalledLifecycle(db, &cfg)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer life.Close()
+			if err := life.Run(t.Context(), "pkg_prerm"); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := os.Stat(filepath.Join(life.request.TempDir, "removed")); err != nil {
+				t.Fatal(err)
+			}
+			for _, path := range []string{"usr", "var/db/pkg"} {
+				if _, err := os.Stat(filepath.Join(cfg.RootDir, path)); !os.IsNotExist(err) {
+					t.Fatalf("unprefixed %s: %v", path, err)
+				}
+			}
+		})
+	}
+}
+
+func prefixFixture(t *testing.T) (RebuildConfig, string) {
+	t.Helper()
+	base := t.TempDir()
+	root := filepath.Join(base, "root")
+	cfg := RebuildConfig{
+		RootDir: root, EPrefix: "/opt/test prefix/", VdbDir: filepath.Join(root, "opt/test prefix/var/db/pkg"),
+		RepoDir: filepath.Join(base, "repo"), WorkDirBase: filepath.Join(base, "work"), DistfilesDir: filepath.Join(base, "distfiles"),
+		PhaseLogDir: filepath.Join(base, "logs"), JournalDir: filepath.Join(base, "journals"),
+		BrootDir: filepath.Join(base, "build"), PhaseProtocol: true, Repository: "test",
+	}
+	pkg := filepath.Join(cfg.RepoDir, "app-misc/probe")
+	for _, dir := range []string{pkg, filepath.Join(cfg.RepoDir, "eclass"), cfg.VdbDir, cfg.WorkDirBase, cfg.DistfilesDir, filepath.Join(cfg.BrootDir, "var/db/pkg")} {
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return cfg, filepath.Join(pkg, "probe-1.ebuild")
+}
+
+func TestPrefixImageBoundaries(t *testing.T) {
+	for _, phase := range []string{"src_install", "pkg_preinst"} {
+		t.Run(phase, func(t *testing.T) {
+			cfg, eb := prefixFixture(t)
+			source := "EAPI=8\nSLOT=0\nS=$WORKDIR\n" + phase + "() { echo escape > \"$D/unprefixed\"; }\n"
+			if err := os.WriteFile(eb, []byte(source), 0644); err != nil {
+				t.Fatal(err)
+			}
+			if err := RebuildPackage(t.Context(), "app-misc/probe-1", &cfg); err == nil || !strings.Contains(err.Error(), "outside EPREFIX") {
+				t.Fatalf("unexpected result: %v", err)
+			}
+			if _, err := os.Stat(filepath.Join(cfg.RootDir, "unprefixed")); !os.IsNotExist(err) {
+				t.Fatal("unprefixed file committed")
+			}
+		})
+	}
+}
+
+func TestPMSPrefixQueryDomains(t *testing.T) {
+	cfg, _ := prefixFixture(t)
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			cfg := cfg
+			bdb := filepath.Join(cfg.BrootDir, "var/db/pkg")
+			if db := cfg.queryVDBs(eapi); db.root != cfg.VdbDir || db.sysroot != cfg.VdbDir || db.broot != bdb {
+				t.Fatal(db)
+			}
+			cfg.SysrootDir = "/"
+			want := bdb
+			if eapi == "7" {
+				want = "/opt/test prefix/var/db/pkg"
+			}
+			if db := cfg.queryVDBs(eapi); db.sysroot != want {
+				t.Fatal(db)
+			}
+			cfg.SysrootDir = "/sdk"
+			want = "/sdk/var/db/pkg"
+			if eapi == "7" {
+				want = "/sdk/opt/test prefix/var/db/pkg"
+			}
+			if db := cfg.queryVDBs(eapi); db.sysroot != want {
+				t.Fatal(db)
+			}
+		})
+	}
+}
+
+func TestPrefixBinaryTargetMismatch(t *testing.T) {
+	cfg, _ := prefixFixture(t)
+	cfg.PackageDir = t.TempDir()
+	path, err := publishBuiltGPKG(t.Context(), &cfg, "app-misc", "probe-1", t.TempDir(), map[string]string{
+		"CATEGORY": "app-misc", "PF": "probe-1", "EAPI": "8", "SLOT": "0", "EPREFIX": "/opt/gentoo",
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.EPrefix = ""
+	cfg.VdbDir = filepath.Join(cfg.RootDir, "var/db/pkg")
+	cfg.BinaryPackagePath = path
+	for _, err := range []error{PreflightBinaryPackage("app-misc/probe-1", &cfg), InstallBinaryPackage(t.Context(), "app-misc/probe-1", &cfg)} {
+		if err == nil || !strings.Contains(err.Error(), "EPREFIX") {
+			t.Fatalf("expected prefix refusal, got %v", err)
+		}
+	}
+	if _, err := os.Stat(cfg.VdbDir); !os.IsNotExist(err) {
+		t.Fatal("binary modified native VDB")
+	}
+}
+
+func TestPMSPrefixSlotBindings(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			cfg, _ := prefixFixture(t)
+			cfg.SysrootDir = cfg.RootDir
+			cfg.UseFlags = map[string]bool{"ssl": true}
+			for db, slot := range map[string]string{
+				cfg.VdbDir: "0/1", filepath.Join(cfg.BrootDir, "var/db/pkg"): "0/2",
+			} {
+				dir := filepath.Join(db, "dev-libs/example-1")
+				if err := os.MkdirAll(dir, 0755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(dir, "SLOT"), []byte(slot), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			raw := "dev-libs/example:="
+			meta := map[string]string{"EAPI": eapi, "BDEPEND": raw, "DEPEND": raw, "RDEPEND": "ssl? ( dev-libs/example:= ) !ssl? ( dev-libs/example:= )"}
+			if eapi != "7" {
+				meta["IDEPEND"] = raw
+			}
+			if err := expandBuiltSlotOperators(meta, &cfg); err != nil {
+				t.Fatal(err)
+			}
+			if meta["RDEPEND"] != "ssl? ( dev-libs/example:0/1= ) !ssl? ( dev-libs/example:= )" || meta["DEPEND"] != "dev-libs/example:0/1=" || meta["BDEPEND"] != "dev-libs/example:0/2=" || eapi != "7" && meta["IDEPEND"] != "dev-libs/example:0/2=" {
+				t.Errorf("wrong effective bindings: %v", meta)
+			}
+			cfg.SysrootDir = "/"
+			if eapi == "7" {
+				cfg.SysrootDir = t.TempDir()
+			}
+			db := cfg.queryVDBs(eapi)
+			provider := filepath.Join(db.sysroot, "dev-libs/example-1")
+			if eapi == "7" {
+				if err := os.MkdirAll(provider, 0755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(provider, "SLOT"), []byte("0/2"), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			meta = map[string]string{"EAPI": eapi, "DEPEND": raw, "RDEPEND": raw}
+			if err := expandBuiltSlotOperators(meta, &cfg); err != nil {
+				t.Fatal(err)
+			}
+			if meta["DEPEND"] != "dev-libs/example:0/2=" || meta["RDEPEND"] != meta["DEPEND"] {
+				t.Errorf("runtime binding differs from build provider: %v", meta)
+			}
+		})
+	}
+}

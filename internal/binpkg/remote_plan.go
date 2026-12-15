@@ -60,8 +60,8 @@ func PackageInfoFromIndex(entry PackageIndexEntry, destination string) (*BinPkgI
 		Category: parsed.Category, Package: parsed.Package, Version: parsed.Version.Raw,
 		Slot: slot, Subslot: subslot, EAPI: entry["EAPI"], Use: entry["USE"], IUse: entry["IUSE"],
 		Repository: entry["repository"], CHOST: entry["CHOST"], ABI: entry["ABI"],
-		PhaseEnvABI: entry["ARISE_PHASE_ENV_ABI"],
-		BuildID:     entry["BUILD_ID"], BuildTime: buildTime, Size: size,
+		PhaseEnvABI: entry["ARISE_PHASE_ENV_ABI"], EPrefix: entry["EPREFIX"],
+		BuildID: entry["BUILD_ID"], BuildTime: buildTime, Size: size,
 		DefinedPhases: entry["DEFINED_PHASES"], RuntimeDeps: runtimeDependencies(entry),
 		Path: filepath.Join(destination, filepath.FromSlash(path)),
 	}, nil
@@ -103,6 +103,7 @@ func validateIndexedArchive(info *BinPkgInfo, entry PackageIndexEntry) error {
 	if info.CPV() != entry["CPV"] || info.Slot != slot || info.Subslot != subslot || info.EAPI != entry["EAPI"] ||
 		info.CHOST != entry["CHOST"] || info.ABI != entry["ABI"] || info.Repository != entry["repository"] ||
 		(entry["BUILD_ID"] != "" && info.BuildID != entry["BUILD_ID"]) ||
+		info.EPrefix != entry["EPREFIX"] ||
 		(entry["ARISE_PHASE_ENV_ABI"] != "" && info.PhaseEnvABI != entry["ARISE_PHASE_ENV_ABI"]) ||
 		!sameFields(info.DefinedPhases, entry["DEFINED_PHASES"]) || !sameFields(info.IUse, entry["IUSE"]) || !sameFields(info.Use, entry["USE"]) {
 		return fmt.Errorf("binpkg: archive metadata mismatch for advertised %s", entry["CPV"])
