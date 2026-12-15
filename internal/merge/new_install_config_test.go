@@ -22,7 +22,9 @@ func TestLiveNewInstallConfigProtection(t *testing.T) {
 		{"masked configuration", "etc/conf.d/imvault", "file", "file", []string{"/etc"}, []string{"/etc/conf.d"}, true},
 		{"unprotected executable", "usr/bin/imvault", "file", "file", []string{"/etc"}, nil, true},
 		{"prefix sibling", "etc-backup/imvault", "file", "file", []string{"/etc"}, nil, true},
-		{"installed symlink", "etc/conf.d/imvault", "file", "symlink", []string{"/etc"}, nil, true},
+		{"installed symlink", "etc/conf.d/imvault", "file", "symlink", []string{"/etc"}, nil, false},
+		{"masked symlink", "etc/conf.d/imvault", "file", "symlink", []string{"/etc"}, []string{"/etc/conf.d"}, true},
+		{"unprotected symlink", "etc/conf.d/imvault", "file", "symlink", nil, nil, true},
 		{"staged symlink", "etc/conf.d/imvault", "symlink", "file", []string{"/etc"}, nil, true},
 		{"installed directory", "etc/conf.d/imvault", "file", "directory", []string{"/etc"}, nil, true},
 		{"staged directory", "etc/conf.d/imvault", "directory", "file", []string{"/etc"}, nil, true},
@@ -51,6 +53,20 @@ func TestLiveNewInstallConfigProtection(t *testing.T) {
 			err := validateLiveNewInstallTargets(image, root, test.protect, test.mask, "8")
 			if (err != nil) != test.wantErr {
 				t.Fatalf("preflight error = %v, want error %v", err, test.wantErr)
+			}
+			if test.installed == "symlink" && !test.wantErr {
+				cfg := MergeConfig{RootDir: root, VdbDir: filepath.Join(root, "var/db/pkg"), Category: "www-apps", Package: "imvault", Version: "1", JournalDir: filepath.Join(base, "journal"), ConfigProtect: test.protect, VDBMetadata: map[string]string{"EAPI": "8"}}
+				if err := Merge(t.Context(), image, cfg); err != nil {
+					t.Fatal(err)
+				}
+				path := filepath.Join(root, test.path)
+				if target, err := os.Readlink(path); err != nil || target != "missing" {
+					t.Fatalf("local link changed: %q %v", target, err)
+				}
+				update := filepath.Join(filepath.Dir(path), "._cfg0000_"+filepath.Base(path))
+				if data, err := os.ReadFile(update); err != nil || string(data) != image {
+					t.Fatalf("new configuration = %q, %v", data, err)
+				}
 			}
 		})
 	}

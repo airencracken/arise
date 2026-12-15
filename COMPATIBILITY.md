@@ -86,6 +86,14 @@ Portage then removes the final package. The test checks
 that both the payload and VDB entry disappeared. Only the temporary
 Prefix is modified.
 
+Run the same command with `--protected-link` to test a local configuration
+symlink. Portage 3.0.82.2 leaves it in place and writes each update to the
+next `._cfg` file. It records the digest at the intended filename, while
+Arise records the pending filename on its own installs. For the Portage
+fixture, `arise installed --check` reports the symlink as a type mismatch.
+The test checks that exact finding and verifies the pending file against
+the recorded digest. Inspect both paths before attempting a repair.
+
 On standalone removal of the EAPI 9 fixture, Portage 3.0.82.2 left
 `REPLACED_BY_VERSION` unset in both removal hooks. The handoff reports
 that exact result separately. [PMS 11.1.2](https://projects.gentoo.org/pms/9/pms.html#replacingversions-and-replacedbyversion)

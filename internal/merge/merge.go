@@ -310,7 +310,7 @@ func validateLiveReplacementTargetsWithConfig(destDir, rootDir, vdbPath string, 
 	for _, entry := range entries {
 		lexical := filepath.Clean(entry.Path)
 		owned[lexical] = true
-		if canonical, err := canonicalLiveOwnershipPath(rootDir, lexical); err == nil {
+		if canonical, err := canonicalLiveEntry(rootDir, lexical); err == nil {
 			owned[canonical] = true
 		}
 	}
@@ -338,7 +338,7 @@ func validateLiveReplacementTargetsWithConfig(destDir, rootDir, vdbPath string, 
 			return nil
 		}
 		canonical := string(filepath.Separator) + filepath.ToSlash(relative)
-		if resolved, err := canonicalLiveOwnershipPath(rootDir, canonical); err == nil {
+		if resolved, err := canonicalLiveEntry(rootDir, canonical); err == nil {
 			canonical = resolved
 		}
 		if !owned[filepath.Clean(canonical)] {
@@ -352,6 +352,16 @@ func validateLiveReplacementTargetsWithConfig(destDir, rootDir, vdbPath string, 
 		}
 		return nil
 	})
+}
+
+// Resolving a parent accounts for merged-/usr. The last component
+// belongs to the entry itself, even if it links to another package's file.
+func canonicalLiveEntry(root, path string) (string, error) {
+	parent, err := canonicalLiveOwnershipPath(root, filepath.Dir(path))
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(parent, filepath.Base(path)), nil
 }
 
 func canonicalLiveOwnershipPath(rootDir, recorded string) (string, error) {
@@ -433,8 +443,8 @@ func validateLiveNewInstallTargets(destDir, rootDir string, configProtect, confi
 		}
 		// Match the merge path's regular-file protection exactly. Local
 		// configuration remains in place; differing defaults go to ._cfg files.
-		// A masked path or a file-type change must not bypass collision checks.
-		if entry.Type().IsRegular() && info.Mode().IsRegular() && protectedLivePath(rootDir, relative, configProtect, configProtectMask) {
+		// A protected symlink remains in place, including a dangling link.
+		if entry.Type().IsRegular() && (info.Mode().IsRegular() || info.Mode()&os.ModeSymlink != 0) && protectedLivePath(rootDir, relative, configProtect, configProtectMask) {
 			return nil
 		}
 		if entry.Type()&os.ModeSymlink != 0 && info.Mode()&os.ModeSymlink != 0 {
@@ -570,12 +580,12 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 				}
 				return fmt.Errorf("merge: inspect preimage %s: %w", targetPath, statErr)
 			}
-			if d.Type().IsRegular() && aliases.protected(rel, cfg.ConfigProtect, cfg.ConfigProtectMask) && info != nil && info.Mode().IsRegular() {
-				same, compareErr := sameRegularFile(srcPath, targetPath)
+			if d.Type().IsRegular() && aliases.protected(rel, cfg.ConfigProtect, cfg.ConfigProtectMask) {
+				pending, compareErr := old.pendingConfig(cfg, srcPath, targetPath, info)
 				if compareErr != nil {
 					return compareErr
 				}
-				if !same && !old.unmodifiedConfig(cfg, targetPath) {
+				if pending {
 					targetPath, err = nextProtectedPath(targetPath)
 					if err != nil {
 						return err
@@ -703,12 +713,12 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 
 		default:
 			if aliases.protected(rel, cfg.ConfigProtect, cfg.ConfigProtectMask) {
-				if targetInfo, statErr := os.Lstat(targetPath); statErr == nil && targetInfo.Mode().IsRegular() {
-					same, compareErr := sameRegularFile(srcPath, targetPath)
+				if targetInfo, statErr := os.Lstat(targetPath); statErr == nil {
+					pending, compareErr := old.pendingConfig(cfg, srcPath, targetPath, targetInfo)
 					if compareErr != nil {
 						return compareErr
 					}
-					if !same && !old.unmodifiedConfig(cfg, targetPath) {
+					if pending {
 						if path, err := old.matchRecoveryUpdate(cfg, targetPath, srcPath); err != nil {
 							return err
 						} else if path != "" {
@@ -1020,6 +1030,22 @@ func protectedPath(relative string, protect, mask []string) bool {
 		return false
 	}
 	return matches(protect) && !matches(mask)
+}
+
+// The journal and the merge must choose the same object. Never read
+// through a local symlink to compare it with an incoming regular file.
+func (old *replacementPayload) pendingConfig(cfg MergeConfig, source, target string, info os.FileInfo) (bool, error) {
+	if info.Mode()&os.ModeSymlink != 0 {
+		return true, nil
+	}
+	if !info.Mode().IsRegular() {
+		return false, nil
+	}
+	same, err := sameRegularFile(source, target)
+	if err != nil || same {
+		return false, err
+	}
+	return !old.unmodifiedConfig(cfg, target), nil
 }
 
 // During recovery only, the installed package's recorded digest distinguishes

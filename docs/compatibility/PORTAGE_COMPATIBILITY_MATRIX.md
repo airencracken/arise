@@ -104,7 +104,7 @@ Important `make.conf` variables are tracked independently from file parsing:
 
 | Variable | Status | Enforcement/notes |
 |---|---|---|
-| `CONFIG_PROTECT`, `CONFIG_PROTECT_MASK` | partial | regular-file protection, mask precedence and cfg counters covered; type/symlink differentials open |
+| `CONFIG_PROTECT`, `CONFIG_PROTECT_MASK` | partial | regular files, mask precedence, counters and protected local symlinks covered. [Pending filenames differ in CONTENTS](../../COMPATIBILITY.md#test-a-prefix-upgrade). Incoming symlink comparisons remain open |
 | `FEATURES` | partial | typed execution/logging policy; full Portage precedence matrix open |
 | `PORTAGE_LOGDIR` | partial | durable ordinary/split/compressed package logs; directory differential open |
 | `PKGDIR`, `DISTDIR`, `PORTAGE_TMPDIR` | partial | paths consumed; full lifecycle differential open |

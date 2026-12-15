@@ -392,6 +392,9 @@ The [merge fixtures](../../internal/merge/pms_test.go) check regular file
 mtimes, special permission bits, protected updates and symlink targets.
 A normal upgrade takes the next available `._cfg` name even when an older
 pending file has the same text. This keeps the incoming mode and mtime.
+If a protected file such as `/etc/resolv.conf` is a local symlink, an
+incoming regular file also gets a [pending name](../../internal/merge/config_link_test.go).
+Arise leaves the link and its target alone, even when the link is dangling.
 Repeating a recovery can reuse its own pending update.
 
 The [directory tests](../../internal/merge/directory_alias_test.go) install

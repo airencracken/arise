@@ -90,6 +90,7 @@ CHECKS = {
 			"TestTransactionalMergeConfigProtectUsesNextCounter", "TestLiveSymlinkCollisionUsesInstalledTarget",
 			*[f"TestPMSPendingConfiguration/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSDirectoryAlias/{eapi}" for eapi in EAPIS],
+			*[f"TestPMSProtectedConfigLink/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSMerge/{eapi}" for eapi in EAPIS]],
 		"internal/phaseproto": ["TestRequestRejectsUnsupportedEAPIAndRelativeEclassDirectory", "TestBashWorkerRejectsEAPIMismatchAfterSource",
 			*[f"TestPMSInvalidProfileGroup/{group}" for group in ("USE_EXPAND", "USE_EXPAND_IMPLICIT", "USE_EXPAND_UNPREFIXED")],

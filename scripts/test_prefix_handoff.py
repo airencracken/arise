@@ -1,6 +1,7 @@
 """Exercise Arise and a Prefix build of Portage in a temporary directory."""
 import argparse
 import grp
+import hashlib
 import os
 from pathlib import Path
 import pwd
@@ -19,6 +20,7 @@ src_install() {
 	echo "$PV" > probe
 	insinto /usr/share/arise
 	doins probe
+@CONFIG@
 }
 pkg_preinst() {
 	[[ -n $EPREFIX && $(<"$ED/usr/share/arise/probe") == "$PV" ]] || die "bad staging"
@@ -41,7 +43,7 @@ pkg_postrm() {
 '''
 
 
-def fixture(prefix):
+def fixture(prefix, protected_link):
 	repo = prefix / "var/db/repos/gentoo"
 	config = prefix / "etc/portage"
 	profile = repo / "profiles/probe"
@@ -61,12 +63,32 @@ def fixture(prefix):
 	(repo / "profiles/arch.list").write_text("amd64\n")
 	(repo / "metadata/layout.conf").write_text("masters =\nthin-manifests = true\n")
 	(repo / "licenses/MIT").write_text("MIT\n")
+	config_install = "\tinsinto /etc\n\tnewins probe arise-test.conf" if protected_link else ""
 	for version in ("1", "7", "8", "9"):
 		ebuild = repo / f"app-misc/probe/probe-{version}.ebuild"
-		ebuild.write_text(EBUILD.replace("@EAPI@", "8" if version == "1" else version))
+		ebuild.write_text(EBUILD.replace("@CONFIG@", config_install).replace("@EAPI@", "8" if version == "1" else version))
 
 
-def exercise(root, arise, portage):
+def check_protected_link(prefix, version, counter, result):
+	etc = prefix / "etc"
+	link = etc / "arise-test.conf"
+	if not link.is_symlink() or link.readlink() != Path("arise-managed") or link.read_bytes() != b"local\n":
+		raise RuntimeError(f"protected link changed during version {version}")
+	pending = etc / f"._cfg{counter:04d}_arise-test.conf"
+	if pending.is_symlink() or pending.read_bytes() != (version + "\n").encode():
+		raise RuntimeError(f"incorrect pending config {pending}")
+	digest = hashlib.md5(pending.read_bytes(), usedforsecurity=False).hexdigest()
+	contents = (prefix / f"var/db/pkg/app-misc/probe-{version}/CONTENTS").read_text()
+	if not any(line.startswith(f"obj {link} {digest} ") for line in contents.splitlines()):
+		raise RuntimeError(f"expected Portage to record {pending.name} at {link}\n{contents}")
+	# Portage records the intended path. A strict file check must report
+	# precisely that local type change and no other differences.
+	if result.returncode != 1 or result.stdout.splitlines() != [f"{link}: expected regular file"]:
+		raise RuntimeError(f"unexpected installed check {result.returncode}: {result.stdout}")
+	print("Verified protected link and Portage digest for", pending.name)
+
+
+def exercise(root, arise, portage, protected_link=False):
 	prefix = root / "target"
 	bin_dir = prefix / "usr/bin"
 	env = dict(PATH="/usr/bin:/bin", HOME=str(root), TMPDIR=str(root), LC_ALL="C.UTF-8",
@@ -88,7 +110,13 @@ def exercise(root, arise, portage):
 		(prefix / "bin" / shell).symlink_to("/bin/" + shell)
 	[site] = (prefix / "usr").glob("lib*/python*/site-packages/portage")
 	env.update(PATH=f"{bin_dir}:/usr/bin:/bin", EPREFIX=str(prefix), PYTHONPATH=str(site.parent))
-	fixture(prefix)
+	fixture(prefix, protected_link)
+	if protected_link:
+		etc = prefix / "etc"
+		(etc / "arise-managed").write_text("local\n")
+		(etc / "arise-test.conf").symlink_to("arise-managed")
+		with (etc / "portage/make.conf").open("a") as config:
+			config.write('CONFIG_PROTECT="/etc"\n')
 	paths = run(bin_dir / "portageq", "envvar", "EPREFIX", "EROOT", "PORTAGE_CONFIGROOT", "PKGDIR", "PORTAGE_TMPDIR")
 	if list(map(Path, paths.splitlines())) != [prefix, prefix, prefix, prefix / "var/cache/binpkgs", prefix / "var/tmp"]:
 		raise RuntimeError(f"unexpected Portage paths {paths!r}")
@@ -97,7 +125,7 @@ def exercise(root, arise, portage):
 	run(bin_dir / "egencache", "--repo=gentoo", "--update")
 	run(arise, "index")
 	previous = ""
-	for version in ("1", "7", "8", "9"):
+	for counter, version in enumerate(("1", "7", "8", "9")):
 		atom = "=app-misc/probe-" + version
 		if version != "1":
 			run(arise, "-B", atom)
@@ -113,7 +141,12 @@ def exercise(root, arise, portage):
 		previous = version
 		if (prefix / "usr/share/arise/probe").read_text() != version + "\n":
 			raise RuntimeError(f"wrong installed payload for {atom}")
-		run(arise, "installed", "--check", "app-misc/probe")
+		check = (arise, "installed", "--check", "app-misc/probe")
+		if protected_link:
+			result = subprocess.run(check, cwd=root, env=env, stdout=subprocess.PIPE, text=True)
+			check_protected_link(prefix, version, counter, result)
+		else:
+			run(*check)
 		phases = (prefix / f"var/db/pkg/app-misc/probe-{version}/DEFINED_PHASES").read_text().split()
 		if set(phases) != {"install", "config", "preinst", "postinst", "prerm", "postrm"}:
 			raise RuntimeError(f"unexpected installed phases for {atom} {phases!r}")
@@ -137,6 +170,9 @@ def exercise(root, arise, portage):
 	for path in ("usr/share/arise/probe", f"var/db/pkg/app-misc/probe-{previous}"):
 		if (prefix / path).exists():
 			raise RuntimeError(f"unmerge left {path}")
+	if protected_link and ((etc / "arise-test.conf").readlink() != Path("arise-managed")
+			or (etc / "arise-managed").read_text() != "local\n"):
+		raise RuntimeError("unmerge changed the local link or its target")
 	print("Verified standalone unmerge")
 	print(run(arise, "doctor", "vdb").strip())
 
@@ -145,8 +181,9 @@ if __name__ == "__main__":
 	parser = argparse.ArgumentParser(description=__doc__)
 	parser.add_argument("arise", type=Path, help="Arise executable")
 	parser.add_argument("portage", type=Path, help="trusted, unpacked Portage source tree")
+	parser.add_argument("--protected-link", action="store_true", help="check Portage 3.0.82.2 protected symlink records")
 	args = parser.parse_args()
 	if os.geteuid() == 0:
 		parser.error("run as a regular user")
 	with tempfile.TemporaryDirectory(prefix="arise-prefix-") as directory:
-		exercise(Path(directory).resolve(), args.arise.resolve(strict=True), args.portage.resolve(strict=True))
+		exercise(Path(directory).resolve(), args.arise.resolve(strict=True), args.portage.resolve(strict=True), args.protected_link)
