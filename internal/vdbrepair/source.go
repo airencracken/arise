@@ -1,7 +1,6 @@
 package vdbrepair
 
 import (
-	"crypto/md5"
 	"crypto/sha256"
 	"errors"
 	"fmt"
@@ -11,7 +10,6 @@ import (
 	"regexp"
 	"sort"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/vdb"
@@ -127,29 +125,28 @@ func repositoryCache(repo string, pkg vdb.Package, record map[string]string) (ma
 	if err != nil {
 		return nil, err
 	}
-	cache, err := parseCache(raw)
+	if err := metadata.ValidateBytes([]byte(raw)); err != nil {
+		return nil, err
+	}
+	cache, err := metadata.ParseMD5Dict(raw)
 	if err != nil {
 		return nil, err
 	}
 	// _md5_ identifies the cached ebuild, it does not authenticate the repository.
-	if cache["_md5_"] != fmt.Sprintf("%x", md5.Sum([]byte(ebuild))) || cache["EAPI"] != pkg.EAPI || cache["SLOT"] != strings.TrimSpace(record["SLOT"]) {
+	if cache["_md5_"] != metadata.SourceDigest([]byte(ebuild)) || cache["EAPI"] != pkg.EAPI || cache["SLOT"] != strings.TrimSpace(record["SLOT"]) {
 		return nil, fmt.Errorf("cache fingerprint, EAPI or SLOT mismatch")
 	}
-	return cache, nil
-}
-
-func parseCache(raw string) (map[string]string, error) {
-	if err := metadata.ValidateBytes([]byte(raw)); err != nil {
-		return nil, err
-	}
-	cache := map[string]string{}
-	for line := range strings.SplitSeq(strings.TrimSuffix(raw, "\n"), "\n") {
-		key, v, ok := strings.Cut(line, "=")
-		_, dup := cache[key]
-		if !ok || key == "" || strings.TrimSpace(key) != key || dup || key == "_arise_incomplete_metadata_" || !utf8.ValidString(line) {
-			return nil, fmt.Errorf("invalid, duplicate or incomplete cache entry %q", key)
+	// Repairs can only use the supplied snapshot. Never borrow an
+	// eclass from an unrelated host repository or execute shell code.
+	err = metadata.VerifyEclasses(cache, func(name string) string {
+		data, err := read(filepath.Join(repo, "eclass", name+".eclass"))
+		if err != nil {
+			return ""
 		}
-		cache[key] = v
+		return metadata.SourceDigest([]byte(data))
+	})
+	if err != nil {
+		return nil, err
 	}
 	return cache, nil
 }

@@ -19,6 +19,7 @@ def worker_cases(eapi):
 		f"TestBashWorkerElogInCommandSubstitution/EAPI-{eapi}",
 		*[f"TestPMSShell/{eapi}/{case}" for case in ("compat", "glob", "umask")],
 		f"TestPMSDefaultPrepare/{eapi}",
+		f"TestPMSMetadataInheritance/{eapi}",
 		f"TestPMSUseAndListHelpers/{eapi}",
 		f"TestPMSQueryDomains/{eapi}",
 		f"TestPMSVersionHelpers/{eapi}",
@@ -29,6 +30,9 @@ def worker_cases(eapi):
 
 CHECKS = {
 	"pms": {
+		"internal/ebuild": ["TestPMSEAPIHeader", "TestLowercaseEapiIsAnOrdinaryVariable"],
+		"internal/metadata": ["TestPMSMD5Dict"],
+		"internal/walker": [f"TestPMSRepositoryCache/{eapi}" for eapi in EAPIS],
 		"internal/atom": ["TestPMSVersionSyntaxAndSuffixOrder", "TestPMSUseDependencyRequirements"],
 		"internal/portage": ["TestPMSProfileOrder", "TestPMSProfileExpansionBound", "TestPMSStableKeywords", "TestPMSProfileEAPI", "TestPMSProfilePrecedence",
 			"TestPMSProfileVariables", "TestProfileFilesRejectUnsafeInputs",
@@ -59,11 +63,12 @@ CHECKS = {
 		"cmd/arise": ["TestPrefixCLI"],
 	},
 	"recovery": {
+		"internal/vdbrepair": ["TestRejectStaleEclassRepair"],
+		"cmd/arise": ["TestIndexEvaluatesUncachedOverlayAndPreservesPreviousOnFailure", "TestRescueSavedApprovalAndDrift", "TestRescueUnavailableDatabaseKeepsPortageEvidence"],
 		"internal/journal": ["TestCommitFaultsLeaveARecoverableDurableState", "TestOpenIgnoresTornFinalCaptureRecord"],
 		"internal/recoveryset": ["TestRestorePreservesCapturedVDBBytes", "TestRestorePreservesLocalConfigAcrossRetries"],
 		"internal/resolve": ["TestResumePinnedBlockerReplacement"],
 		"internal/launchers": ["TestBootstrapSurvivingInterpreter", "TestToolsRefuseChangedSourceAndExistingDestination"],
-		"cmd/arise": ["TestRescueSavedApprovalAndDrift", "TestRescueUnavailableDatabaseKeepsPortageEvidence"],
 	},
 }
 

@@ -3,7 +3,6 @@ package repoaudit
 
 import (
 	"bufio"
-	"crypto/md5"
 	"fmt"
 	"io/fs"
 	"os"
@@ -14,6 +13,7 @@ import (
 
 	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/ebuild"
+	"github.com/airencracken/arise/internal/metadata"
 )
 
 type Location struct {
@@ -118,6 +118,7 @@ func Run(repository, workerPath string) (*Report, error) {
 		return nil, err
 	}
 	eclassDir := filepath.Join(repository, "eclass")
+	digests := metadata.NewEclassDigests(eclassDir)
 	eclassEntries, err := os.ReadDir(eclassDir)
 	if err != nil {
 		return nil, fmt.Errorf("repo audit: read eclass directory: %w", err)
@@ -195,7 +196,7 @@ func Run(repository, workerPath string) (*Report, error) {
 			}
 			var cache sourceCache
 			if file.kind == "ebuild" && strings.Count(file.relative, "/") == 2 {
-				cache = readSourceCache(repository, file)
+				cache = readSourceCache(repository, file, digests)
 				report.checkDependencies(file.relative, parsed.EAPI, cache)
 			}
 			parserOnly, staticOnly := difference(parsed.Inherit, file.static)
@@ -251,14 +252,13 @@ func Run(repository, workerPath string) (*Report, error) {
 	return report, nil
 }
 
-// Digest matching links the cached expressions to the ebuild. It cannot
-// establish trust or freshness of the inherited eclasses.
+// Accept only the ebuild and eclass digests of the audited tree.
 type sourceCache struct {
 	fields map[string]string
 	status string
 }
 
-func readSourceCache(repository string, file sourceFile) sourceCache {
+func readSourceCache(repository string, file sourceFile, digests *metadata.EclassDigests) sourceCache {
 	unavailable := sourceCache{status: "unavailable"}
 	parts := strings.Split(file.relative, "/")
 	if len(parts) != 3 {
@@ -273,21 +273,11 @@ func readSourceCache(repository string, file sourceFile) sourceCache {
 	if err != nil {
 		return unavailable
 	}
-	fields := make(map[string]string)
-	for line := range strings.SplitSeq(string(data), "\n") {
-		key, value, ok := strings.Cut(line, "=")
-		if !ok {
-			continue
-		}
-		if _, duplicate := fields[key]; duplicate {
-			return unavailable
-		}
-		fields[key] = value
-	}
-	if fields["_md5_"] == "" {
+	fields, err := metadata.ParseMD5Dict(string(data))
+	if err != nil || fields["_md5_"] == "" {
 		return unavailable
 	}
-	if fields["_md5_"] != fmt.Sprintf("%x", md5.Sum([]byte(file.data))) {
+	if fields["_md5_"] != metadata.SourceDigest([]byte(file.data)) || digests.Verify(fields) != nil {
 		return sourceCache{status: "stale"}
 	}
 	return sourceCache{fields: fields}

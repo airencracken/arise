@@ -303,3 +303,22 @@ func TestRestoreLostDependencyFromMatchingBackup(t *testing.T) {
 		})
 	}
 }
+
+func TestRejectStaleEclassRepair(t *testing.T) {
+	r := fixture(t, true)
+	const original = "RDEPEND=cat/lib:2=\n"
+	put(t, r.Repo, "eclass/common.eclass", original)
+	put(t, r.Repo, "metadata/md5-cache/"+cpv, cacheText()+fmt.Sprintf("_eclasses_=common\t%x\n", md5.Sum([]byte(original))))
+	doc, err := Plan(t.Context(), r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, r.Repo, "eclass/common.eclass", "RDEPEND=cat/other\n")
+	if _, err := Plan(t.Context(), r); err == nil {
+		t.Error("planned repair from stale eclass metadata")
+	}
+	if err := Apply(t.Context(), r, doc.PlanSHA256); err == nil {
+		t.Error("applied repair after eclass change")
+	}
+	expect(t, r.VDB, cpv+"/RDEPEND", broken)
+}

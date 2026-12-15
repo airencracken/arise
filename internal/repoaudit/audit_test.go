@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/airencracken/arise/internal/metadata"
 )
 
 func TestRunReportsRepositoryCompatibilitySurfaces(t *testing.T) {
@@ -60,18 +62,29 @@ func TestInheritCacheEvidence(t *testing.T) {
 	}
 	file := sourceFile{relative: "cat/pkg/pkg-1.ebuild", data: "EAPI=9\n", static: []string{"base", "live"}}
 	hash := fmt.Sprintf("_md5_=%x\n", md5.Sum([]byte(file.data)))
+	dirClasses := filepath.Join(repo, "eclass")
+	if err := os.MkdirAll(dirClasses, 0755); err != nil {
+		t.Fatal(err)
+	}
+	digests := metadata.NewEclassDigests(dirClasses)
+	for _, name := range []string{"base", "live", "third"} {
+		if err := os.WriteFile(filepath.Join(dirClasses, name+".eclass"), []byte(name), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	closure := fmt.Sprintf("_eclasses_=base\t%x\tlive\t%x\tthird\t%x\n", md5.Sum([]byte("base")), md5.Sum([]byte("live")), md5.Sum([]byte("third")))
 	for _, tc := range []struct{ body, want string }{
-		{hash + "INHERIT=base\n_eclasses_=base hash live hash\n", "parser"},
-		{hash + "INHERIT=live base\n", "static"},
-		{hash + "INHERIT=third\n", "neither"},
+		{hash + closure + "INHERIT=base\n", "parser"},
+		{hash + closure + "INHERIT=live base\n", "static"},
+		{hash + closure + "INHERIT=third\n", "neither"},
 		{"_md5_=different\nINHERIT=base\n", "stale"},
-		{hash + "INHERITED=base\n", "unavailable"},
+		{hash + closure + "INHERITED=base\n", "unavailable"},
 		{hash + "INHERIT=base\nINHERIT=live\n", "unavailable"},
 	} {
 		if err := os.WriteFile(filepath.Join(dir, "pkg-1"), []byte(tc.body), 0644); err != nil {
 			t.Fatal(err)
 		}
-		if got := readSourceCache(repo, file).match(file.static, []string{"base"}); got != tc.want {
+		if got := readSourceCache(repo, file, digests).match(file.static, []string{"base"}); got != tc.want {
 			t.Errorf("got %s, want %s", got, tc.want)
 		}
 	}
@@ -92,6 +105,7 @@ func TestAuditDependencyCache(t *testing.T) {
 		hash + "EAPI=8\nRDEPEND=|| (\n",
 		"_md5_=stale\nEAPI=8\nPDEPEND=dev/lib:=\n",
 		hash + "EAPI=7\nDEPEND=dev/lib\n",
+		hash + "EAPI=8\n_eclasses_=missing\t0123456789abcdef0123456789abcdef\nDEPEND=dev/missing\n",
 		hash + "EAPI=8\nRDEPEND=dev/lib\nRDEPEND=dev/other\n",
 	} {
 		name := fmt.Sprintf("pkg-%d", i)
@@ -106,7 +120,7 @@ func TestAuditDependencyCache(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.DependencyRecords != 3 || r.DependencySkipped != 3 || r.DependencyFields != 3 || len(r.DependencyFailures) != 2 || r.DependencyFailures[0].Field != "PDEPEND" || r.DependencyFailures[1].Path != "cat/pkg/pkg-2.ebuild" {
+	if r.DependencyRecords != 3 || r.DependencySkipped != 4 || r.DependencyFields != 3 || len(r.DependencyFailures) != 2 || r.DependencyFailures[0].Field != "PDEPEND" || r.DependencyFailures[1].Path != "cat/pkg/pkg-2.ebuild" {
 		t.Fatalf("cache coverage: %d %d %d %+v", r.DependencyRecords, r.DependencySkipped, r.DependencyFields, r.DependencyFailures)
 	}
 }
