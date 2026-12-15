@@ -275,7 +275,8 @@ func InstallBinaryPackage(ctx context.Context, atomStr string, cfg *RebuildConfi
 	}
 	cfg.fireStage("merge")
 	mergeCfg := merge.MergeConfig{
-		RootDir: cfg.RootDir, VdbDir: cfg.VdbDir,
+		OnNotice: cfg.fireNotice,
+		RootDir:  cfg.RootDir, VdbDir: cfg.VdbDir,
 		Category: info.Category, Package: info.Package, Version: info.Version,
 		JournalDir: cfg.JournalDir, AllowLiveRoot: cfg.AllowLiveRoot,
 		AllowLiveReplacement: cfg.AllowLiveReplacement,

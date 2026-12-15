@@ -219,13 +219,13 @@ func TestValidateLiveNewInstallTargetsIsStrictlyAdditive(t *testing.T) {
 	if err := os.WriteFile(imageFile, []byte("new"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := validateLiveNewInstallTargets(image, root, nil, nil); err != nil {
+	if err := validateLiveNewInstallTargets(image, root, nil, nil, "8"); err != nil {
 		t.Fatalf("additive image rejected: %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(root, "usr", "bin", "canary"), []byte("local"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := validateLiveNewInstallTargets(image, root, nil, nil); err == nil {
+	if err := validateLiveNewInstallTargets(image, root, nil, nil, "8"); err == nil {
 		t.Fatal("existing live target accepted")
 	}
 }
@@ -244,7 +244,7 @@ func TestValidateLiveNewInstallTargetsAllowsIdenticalAlternativesSymlink(t *test
 			t.Fatal(err)
 		}
 	}
-	if err := validateLiveNewInstallTargets(image, root, nil, nil); err != nil {
+	if err := validateLiveNewInstallTargets(image, root, nil, nil, "8"); err != nil {
 		t.Fatalf("identical alternatives symlink was rejected: %v", err)
 	}
 }
@@ -264,7 +264,7 @@ func TestValidateLiveNewInstallTargetsRejectsDifferentSymlink(t *testing.T) {
 	if err := os.Symlink("../usr/bin/bsd-cpio", filepath.Join(root, "bin", "cpio")); err != nil {
 		t.Fatal(err)
 	}
-	if err := validateLiveNewInstallTargets(image, root, nil, nil); err == nil || !strings.Contains(err.Error(), "refuses existing target") {
+	if err := validateLiveNewInstallTargets(image, root, nil, nil, "8"); err == nil || !strings.Contains(err.Error(), "refuses existing target") {
 		t.Fatalf("different symlink error = %v", err)
 	}
 }
@@ -1691,6 +1691,9 @@ func TestPropertyConfigProtectNormalizesEntriesAndRequiresPathBoundaries(t *test
 		{name: "exact", relative: "etc", protect: []string{"/etc"}, want: true},
 		{name: "descendant", relative: "etc/ssh/sshd_config", protect: []string{" /etc/./ "}, want: true},
 		{name: "relative policy", relative: "etc/app.conf", protect: []string{"etc"}, want: true},
+		{name: "root protect", relative: "etc/app.conf", protect: []string{"/"}, want: true},
+		{name: "root mask", relative: "etc/app.conf", protect: []string{"/etc"}, mask: []string{"/"}, want: false},
+		{name: "blank entry", relative: "etc/app.conf", protect: []string{" "}, want: false},
 		{name: "prefix sibling", relative: "etc-backup/app.conf", protect: []string{"/etc"}, want: false},
 		{name: "exact mask", relative: "etc/masked", protect: []string{"/etc"}, mask: []string{"/etc/masked"}, want: false},
 		{name: "masked descendant", relative: "etc/masked/value", protect: []string{"/etc"}, mask: []string{"/etc/masked"}, want: false},

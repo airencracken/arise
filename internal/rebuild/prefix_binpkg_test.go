@@ -22,6 +22,7 @@ KEYWORDS="${arch}
 	~arm64"
 LICENSE="MIT"
 S="${WORKDIR}"
+pkg_setup() { [[ $MERGE_TYPE == buildonly ]] || die "wrong build mode"; }
 src_install() {
 	echo payload > payload
 	insinto /usr/share/probe

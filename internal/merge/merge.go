@@ -52,6 +52,7 @@ type MergeConfig struct {
 	RestoreVDB               bool // recovery preserves saved metadata and can replace verified defaults
 	PreserveLibs             bool
 	Environment              []byte // normalized package environment snapshot
+	OnNotice                 func(class, message string)
 	OnStage                  func(stage string)
 	OnProgress               func(stage string, current, total int)
 }
@@ -118,7 +119,7 @@ func Merge(ctx context.Context, destDir string, cfg MergeConfig) (returnErr erro
 			if err := validateLiveReplacementTargetsWithConfig(destDir, cfg.RootDir, replacedVDB, cfg.ConfigProtect, cfg.ConfigProtectMask); err != nil {
 				return err
 			}
-		} else if err := validateLiveNewInstallTargets(destDir, cfg.RootDir, cfg.ConfigProtect, cfg.ConfigProtectMask); err != nil {
+		} else if err := validateLiveNewInstallTargets(destDir, cfg.RootDir, cfg.ConfigProtect, cfg.ConfigProtectMask, cfg.VDBMetadata["EAPI"]); err != nil {
 			return err
 		}
 	}
@@ -300,6 +301,22 @@ func generatedInfoDirectoryIndex(destDir, relative string, staged os.DirEntry, i
 	return err == nil && marker.Mode().IsRegular()
 }
 
+// PMS 13.4.1 removes only the literal image prefix. Cleaning the rest
+// can change the destination when a symlink precedes "..".
+func installedSymlinkTarget(image, target, eapi string) string {
+	if strings.TrimSpace(eapi) == "9" || !filepath.IsAbs(target) {
+		return target
+	}
+	image = strings.TrimRight(image, "/")
+	if image != "" && target == image {
+		return "/"
+	}
+	if strings.HasPrefix(target, image+"/") {
+		return target[len(image):]
+	}
+	return target
+}
+
 // validateLiveNewInstallTargets limits new installs to additive package state,
 // including regular files handled by CONFIG_PROTECT. Existing directories may
 // be shared. An identical symlink may be adopted because alternatives packages
@@ -307,7 +324,7 @@ func generatedInfoDirectoryIndex(destDir, relative string, staged os.DirEntry, i
 // provider's post-install lifecycle; no filesystem object is changed in that
 // case. Other existing files, differing symlinks and special objects are
 // refused, whether VDB-owned or local/unowned.
-func validateLiveNewInstallTargets(destDir, rootDir string, configProtect, configProtectMask []string) error {
+func validateLiveNewInstallTargets(destDir, rootDir string, configProtect, configProtectMask []string, eapi string) error {
 	return filepath.WalkDir(destDir, func(source string, entry os.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
@@ -342,7 +359,7 @@ func validateLiveNewInstallTargets(destDir, rootDir string, configProtect, confi
 			if installedErr != nil {
 				return fmt.Errorf("merge: read installed live canary symlink %s: %w", target, installedErr)
 			}
-			if stagedLink == installedLink {
+			if installedSymlinkTarget(destDir, stagedLink, eapi) == installedLink {
 				return nil
 			}
 		}
@@ -552,12 +569,11 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 			if err != nil {
 				return fmt.Errorf("merge: could not read symlink %s: %w", srcPath, err)
 			}
-			if strings.TrimSpace(cfg.VDBMetadata["EAPI"]) != "9" && filepath.IsAbs(linkTarget) {
-				cleanImage := filepath.Clean(destDir)
-				cleanTarget := filepath.Clean(linkTarget)
-				if relative, relErr := filepath.Rel(cleanImage, cleanTarget); relErr == nil && relative != "." && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
-					linkTarget = filepath.Join(string(filepath.Separator), relative)
+			if rewritten := installedSymlinkTarget(destDir, linkTarget, cfg.VDBMetadata["EAPI"]); rewritten != linkTarget {
+				if cfg.OnNotice != nil {
+					cfg.OnNotice("QA", fmt.Sprintf("Rewriting symlink %q from %q to %q", rel, linkTarget, rewritten))
 				}
+				linkTarget = rewritten
 			}
 			if err := os.MkdirAll(filepath.Dir(targetPath), 0755); err != nil {
 				return fmt.Errorf("merge: could not create parent directory for symlink %s: %w", targetPath, err)
@@ -660,7 +676,7 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 			}
 		}
 		mode := directory.info.Mode()
-		if err := os.Chmod(directory.path, mode.Perm()|mode&os.ModeSetgid|mode&os.ModeSticky); err != nil {
+		if err := os.Chmod(directory.path, mode.Perm()|mode&os.ModeSetuid|mode&os.ModeSetgid|mode&os.ModeSticky); err != nil {
 			return fmt.Errorf("merge: preserve directory mode %s: %w", directory.path, err)
 		}
 		sourceDirectory := filepath.Join(destDir, strings.TrimPrefix(contentsPathForRoot(cfg.RootDir, directory.path), string(filepath.Separator)))
@@ -886,8 +902,12 @@ func protectedPath(relative string, protect, mask []string) bool {
 	path := filepath.Join(string(filepath.Separator), relative)
 	matches := func(entries []string) bool {
 		for _, entry := range entries {
-			entry = filepath.Clean(filepath.Join(string(filepath.Separator), strings.TrimSpace(entry)))
-			if path == entry || strings.HasPrefix(path, entry+string(filepath.Separator)) {
+			entry = strings.TrimSpace(entry)
+			if entry == "" {
+				continue
+			}
+			entry = filepath.Join(string(filepath.Separator), entry)
+			if entry == string(filepath.Separator) || path == entry || strings.HasPrefix(path, entry+string(filepath.Separator)) {
 				return true
 			}
 		}

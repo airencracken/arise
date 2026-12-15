@@ -31,6 +31,25 @@ func OpenInstalledLifecycle(vdbPath string, cfg *RebuildConfig) (*InstalledLifec
 	if cfg == nil || !filepath.IsAbs(vdbPath) || cfg.WorkDirBase == "" || cfg.PhaseLogDir == "" {
 		return nil, fmt.Errorf("installed lifecycle: absolute VDB, work and log paths are required")
 	}
+	life, err := prepareInstalledLifecycle(vdbPath, cfg)
+	if err != nil {
+		return nil, err
+	}
+	life.log, err = phaseproto.NewPackageLog(phaseproto.PackageLogOptions{
+		Root: cfg.PhaseLogDir, TempDir: life.request.TempDir, Category: life.request.Package.Category,
+		PF: life.request.Package.PF, Split: cfg.SplitLogs, Invocation: phaseLogInvocation("installed", life.workDir),
+	})
+	if err != nil {
+		_ = life.Close()
+		return nil, fmt.Errorf("installed lifecycle: log: %w", err)
+	}
+	life.request.LogFile = life.log.Path()
+	return life, nil
+}
+
+// Replacement hooks share the install transaction's log. Standalone
+// lifecycle commands open a dedicated log in OpenInstalledLifecycle.
+func prepareInstalledLifecycle(vdbPath string, cfg *RebuildConfig) (*InstalledLifecycle, error) {
 	storedEbuilds, err := filepath.Glob(filepath.Join(vdbPath, "*.ebuild"))
 	if err != nil || len(storedEbuilds) != 1 {
 		return nil, fmt.Errorf("installed lifecycle: expected one stored ebuild, found %d", len(storedEbuilds))
@@ -120,14 +139,6 @@ func OpenInstalledLifecycle(vdbPath string, cfg *RebuildConfig) (*InstalledLifec
 		return fail(fmt.Errorf("installed lifecycle: has_version queries: %w", err))
 	}
 	request.BestVersion = preflightBestVersions(cfg.queryVDBs(eb.EAPI))
-	log, err := phaseproto.NewPackageLog(phaseproto.PackageLogOptions{
-		Root: cfg.PhaseLogDir, TempDir: request.TempDir, Category: category, PF: pf, Split: cfg.SplitLogs,
-		Invocation: phaseLogInvocation("installed", workDir),
-	})
-	if err != nil {
-		return fail(fmt.Errorf("installed lifecycle: log: %w", err))
-	}
-	request.LogFile = log.Path()
 	definedPhases := strings.Fields(readInstalledValue(vdbPath, "DEFINED_PHASES"))
 	phases := make(map[string]bool, len(definedPhases))
 	for _, phase := range definedPhases {
@@ -146,7 +157,7 @@ func OpenInstalledLifecycle(vdbPath string, cfg *RebuildConfig) (*InstalledLifec
 		phases = environmentPhases
 	}
 	return &InstalledLifecycle{
-		request: request, log: log, workDir: workDir, cfg: cfg, phases: phases,
+		request: request, workDir: workDir, cfg: cfg, phases: phases,
 		environmentPhases: environmentPhases,
 	}, nil
 }
@@ -226,7 +237,10 @@ func lifecycleDetails(lines []string) string {
 }
 
 func (l *InstalledLifecycle) Close() error {
-	logErr := l.log.Finalize(l.cfg.CompressLogs)
+	var logErr error
+	if l.log != nil {
+		logErr = l.log.Finalize(l.cfg.CompressLogs)
+	}
 	removeErr := os.RemoveAll(l.workDir)
 	if logErr != nil {
 		return logErr

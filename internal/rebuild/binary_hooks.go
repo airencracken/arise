@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/binpkg"
 	"github.com/airencracken/arise/internal/merge"
 	"github.com/airencracken/arise/internal/phaseproto"
@@ -93,6 +94,15 @@ func prepareBinaryHooks(ctx context.Context, cfg *RebuildConfig, info *binpkg.Bi
 		return nil, err
 	}
 	l.request.ImageDir = image
+	l.request.Env["MERGE_TYPE"] = "binary"
+	l.request.Env["REPLACING_VERSIONS"] = ""
+	if m.ReplacedVDBPath != "" {
+		old, err := atom.Parse(info.Category + "/" + filepath.Base(m.ReplacedVDBPath))
+		if err != nil || old.Version == nil || old.Package != info.Package {
+			return nil, fmt.Errorf("invalid replaced binary package identity %q", m.ReplacedVDBPath)
+		}
+		l.request.Env["REPLACING_VERSIONS"] = old.Version.Raw
+	}
 	if l.HasPhase("pkg_preinst") {
 		if err := l.Run(ctx, "pkg_preinst"); err != nil {
 			return nil, err

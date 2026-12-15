@@ -435,6 +435,7 @@ func RebuildPackage(ctx context.Context, atomStr string, cfg *RebuildConfig) (er
 		return err
 	}
 	mergeCfg := merge.MergeConfig{
+		OnNotice: cfg.fireNotice,
 		RootDir:  cfg.RootDir,
 		VdbDir:   cfg.VdbDir,
 		Category: cat,
@@ -1082,6 +1083,11 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 	if err != nil {
 		return fmt.Errorf("rebuild: phase protocol policy: %w", err)
 	}
+	base.Env["MERGE_TYPE"] = "source"
+	if cfg.BuildOnly {
+		base.Env["MERGE_TYPE"] = "buildonly"
+	}
+	base.Env["REPLACING_VERSIONS"] = ""
 	if base.Env["DEFAULT_ABI"] == "" && cfg.Arch == "amd64" {
 		base.Env["DEFAULT_ABI"] = "amd64"
 	}
@@ -1120,31 +1126,21 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 		if err != nil {
 			return fmt.Errorf("rebuild: select installed replacement lifecycle: %w", err)
 		}
-		oldEbuilds, globErr := filepath.Glob(filepath.Join(replacedVDB, "*.ebuild"))
-		if globErr != nil || len(oldEbuilds) != 1 {
-			return fmt.Errorf("rebuild: installed replacement lifecycle ebuild: expected one, found %d", len(oldEbuilds))
+		// The departing package owns its identity, recorded USE, slot and
+		// saved hooks. Cloning the incoming request leaks the new PVR.
+		installed, openErr := prepareInstalledLifecycle(replacedVDB, cfg)
+		if openErr != nil {
+			return fmt.Errorf("rebuild: installed replacement lifecycle: %w", openErr)
 		}
-		old, parseErr := ebuild.ParseEbuild(oldEbuilds[0])
-		if parseErr != nil {
-			return fmt.Errorf("rebuild: installed replacement lifecycle ebuild: %w", parseErr)
-		}
-		oldAtom, parseOldErr := atom.Parse(cat + "/" + filepath.Base(replacedVDB))
-		if parseOldErr != nil || oldAtom.Version == nil {
-			return fmt.Errorf("rebuild: installed replacement identity: %w", parseOldErr)
-		}
-		environment, environmentErr := materializeInstalledEnvironment(replacedVDB, workDir)
-		if environmentErr != nil {
-			return fmt.Errorf("rebuild: installed replacement lifecycle environment: %w", environmentErr)
-		}
-		oldBase := base
-		base, oldBase = replacementLifecycleRequests(base, oldBase, oldAtom.Version.Raw, pvr)
-		oldBase.Ebuild, oldBase.EAPI, oldBase.Environment = oldEbuilds[0], old.EAPI, environment
-		oldBase.ImageDir = ""
+		defer installed.Close()
+		oldBase := installed.request
+		base, oldBase = replacementLifecycleRequests(base, oldBase, oldBase.Package.PVR, pvr)
+		oldBase.LogFile = base.LogFile
 		runOld = func(phaseName string) error {
 			request := oldBase
 			request.ID = strings.NewReplacer("/", "-", ".", "-").Replace(cat + "-" + pf + "-old-" + phaseName)
 			request.Command, request.Phase = "run_phase", phaseName
-			request.SaveEnvironment = filepath.Join(workDir, "old-phase.environment")
+			request.SaveEnvironment = filepath.Join(installed.workDir, "old-phase.environment")
 			request = applyPortageLifecyclePolicy(request, phaseName)
 			cfg.firePhaseStart(phaseName)
 			phaseCtx := ctx
@@ -1272,7 +1268,8 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 		journalDir = filepath.Join(workDir, "journal")
 	}
 	mergeCfg := merge.MergeConfig{
-		RootDir: cfg.RootDir, VdbDir: cfg.VdbDir, Category: cat, Package: pn, Version: pvr,
+		OnNotice: cfg.fireNotice,
+		RootDir:  cfg.RootDir, VdbDir: cfg.VdbDir, Category: cat, Package: pn, Version: pvr,
 		JournalDir:           journalDir,
 		ReplacedVDBPath:      replacedVDB,
 		AllowLiveRoot:        cfg.AllowLiveRoot,

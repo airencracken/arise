@@ -37,9 +37,16 @@ src_install() {
 		dosym -r /usr/share/probe/payload /usr/bin/probe
 	fi
 }
-pkg_preinst() { [[ $(<"$ED/usr/share/probe/payload") == hello ]] || die "bad image"; }
-pkg_postinst() { [[ $(<"$EROOT/usr/bin/probe") == hello ]] || die "bad target"; }
+pkg_preinst() {
+	[[ $MERGE_TYPE == source && ${REPLACING_VERSIONS-unset} == "" ]] || die "bad preinst state"
+	[[ $(<"$ED/usr/share/probe/payload") == hello ]] || die "bad image"
+}
+pkg_postinst() {
+	[[ $MERGE_TYPE == source && ${REPLACING_VERSIONS-unset} == "" ]] || die "bad postinst state"
+	[[ $(<"$EROOT/usr/bin/probe") == hello ]] || die "bad target"
+}
 pkg_prerm() {
+	[[ ${REPLACED_BY_VERSION-unset} == "" ]] || die "bad prerm state"
 	[[ -z $ED && -z $D && $EPREFIX == "/opt/test prefix" && $EROOT == "$ROOT$EPREFIX" ]] || die "bad saved roots"
 	cat "$EROOT/usr/bin/probe" > "$T/removed" || die "missing payload"
 }
@@ -211,6 +218,44 @@ func TestPMSPrefixSlotBindings(t *testing.T) {
 			}
 			if meta["DEPEND"] != "dev-libs/example:0/2=" || meta["RDEPEND"] != meta["DEPEND"] {
 				t.Errorf("runtime binding differs from build provider: %v", meta)
+			}
+		})
+	}
+}
+
+func TestPMSReplacementPhases(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			cfg, eb := prefixFixture(t)
+			source := "EAPI=" + eapi + `
+SLOT=0
+IUSE="feature"
+S=$WORKDIR
+src_install() {
+	echo "$PVR" > payload
+	insinto /usr/share
+	doins payload
+}
+pkg_preinst() { echo "preinst $PVR $MERGE_TYPE ${REPLACING_VERSIONS-unset}" >> "$EROOT/order"; }
+pkg_postinst() { echo "postinst $PVR $MERGE_TYPE ${REPLACING_VERSIONS-unset}" >> "$EROOT/order"; }
+pkg_prerm() { use feature || die "lost installed USE"; echo "prerm $PVR ${REPLACED_BY_VERSION-unset} $(<"$EROOT/usr/share/payload")" >> "$EROOT/order"; }
+pkg_postrm() { echo "postrm $PVR ${REPLACED_BY_VERSION-unset}" >> "$EROOT/order"; }
+`
+			for _, v := range []string{"1-r2", "2"} {
+				path := filepath.Join(filepath.Dir(eb), "probe-"+v+".ebuild")
+				if err := os.WriteFile(path, []byte(source), 0644); err != nil {
+					t.Fatal(err)
+				}
+				cfg.AllowLiveUpgrade = v == "2"
+				cfg.UseFlags = map[string]bool{"feature": v == "1-r2"}
+				if err := RebuildPackage(t.Context(), "app-misc/probe-"+v, &cfg); err != nil {
+					t.Fatal(err)
+				}
+			}
+			data, err := os.ReadFile(filepath.Join(cfg.RootDir, cfg.EPrefix, "order"))
+			const want = "preinst 1-r2 source \npostinst 1-r2 source \npreinst 2 source 1-r2\nprerm 1-r2 2 2\npostrm 1-r2 2\npostinst 2 source 1-r2\n"
+			if err != nil || string(data) != want {
+				t.Fatalf("phase log %q, want %q: %v", data, want, err)
 			}
 		})
 	}

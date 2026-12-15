@@ -38,17 +38,19 @@ rollback and switching back to Portage need separate testing.
 | 8.3.3, slot operators | Source restrictions and active bindings | Also IDEPEND | Also IDEPEND |
 | 8.3.4, USE dependencies | Shared matcher | Shared matcher | Shared matcher |
 | 8 and 11, Prefix dependency roots | SYSROOT plus EPREFIX | Three SYSROOT cases | Three SYSROOT cases |
+| 11.1.2, replacements | First install, removal, old USE and revision, hook order | Same | Same |
 | 11.1.3–4 and 12, installation paths | Staging and hooks | Also relative dosym | Also relative dosym |
 | 9 and 11, default phases and lifecycle | Fixture | Fixture | Fixture |
 | 9.1.5, default patching | Options in PATCHES | Leading dash in filename | Leading dash in filename |
 | 10, nested eclasses | IUSE accumulation | Also RESTRICT and PROPERTIES | Same as 8 |
-| 14, repository cache | Deleted source, changed ebuild and indirect eclasses | Same | Same |
 | 11.1.1 and 11.2, installed state | Implicit flags and removal hooks | Same | Same |
 | 12.3.2, banned commands | Six banned | Also useq, hasq, hasv | Also assert, domo |
 | 12.3.4, package queries | Three roots | Three roots | Three roots |
 | 12.3.5, output | Substitution | Substitution | Substitution |
 | 12.3.12, USE helpers | Single argument usev | Alternate output | Alternate output |
 | 3.3 and 12.3.14, versions | Comparison and ranges | Comparison and ranges | Also ver_replacing |
+| 13, merges | Modes, file mtimes, CONFIG_PROTECT and literal image prefix removal | Same | Symlink targets unchanged |
+| 14, repository cache | Deleted source, changed ebuild and indirect eclasses | Same | Same |
 | Complete requirements audit | Open | Open | Open |
 
 The [profile cases](../../internal/portage/profile_pms_test.go) check
@@ -92,7 +94,7 @@ on a bootstrapped Gentoo Prefix is still open.
 | 6–7 and 14 | [Ebuilds](../../internal/ebuild/) and [cache reader](../../internal/metadata/) | Variable defaults, live repository changes during indexing and wider uncached evaluation |
 | 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | Inactive USE branches, blockers, cross-root dependencies and binary upgrades |
 | 9–12 | [Worker](../../internal/phaseproto/) | Phase order and defaults, hooks, inherited functions, environment and command failures |
-| 13 | [Merge tests](../../internal/merge/) | Replacement ordering, collisions, ownership and unmerge hooks |
+| 13 | [Merge tests](../../internal/merge/) | Build-user ownership, SELinux, compressed mtimes and multi-slot replacement |
 
 For example, when a provider changes from slot `0/1` to `0/2`, a consumer
 built with `:=` and recorded as `:0/1=` needs attention. A dependency on

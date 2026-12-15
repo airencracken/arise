@@ -28,8 +28,10 @@ func TestSignedBinaryHooks(t *testing.T) {
 			cfg := &RebuildConfig{RootDir: root, RepoDir: t.TempDir(), VdbDir: filepath.Join(root, "var/db/pkg"), ConfigRoot: root, WorkDirBase: t.TempDir(), JournalDir: t.TempDir(), PhaseLogDir: t.TempDir(), PhaseProtocol: true, BinaryPackagePath: path, BinaryPackageTrustedKeyring: keyring}
 			pre, post := "printf prepared > \"$D/witness\"", "cat \"$ROOT/witness\" > \"$ROOT/observed\""
 			if tc == "success" {
-				pre = "in_iuse cpu_disabled || die missing-domain\n " + pre
-				post = "in_iuse cpu_disabled || die missing-domain\n " + post
+				const check = `[[ $MERGE_TYPE == binary && ${REPLACING_VERSIONS-unset} == "" ]] || die wrong-mode
+ `
+				pre = check + "in_iuse cpu_disabled || die missing-domain\n " + pre
+				post = check + "in_iuse cpu_disabled || die missing-domain\n " + post
 			}
 			if tc == "preinst" {
 				pre = "die preinst"
@@ -37,7 +39,7 @@ func TestSignedBinaryHooks(t *testing.T) {
 			if tc == "postinst" {
 				post = "die postinst"
 			}
-			state := phaseproto.SavedEnvironmentMarker + "\n" + phaseproto.SavedLifecyclePrefix + " pkg_preinst pkg_postinst\nEAPI=8\npkg_preinst ()\n{\n " + pre + "\n}\npkg_postinst ()\n{\n " + post + "\n}\n"
+			state := phaseproto.SavedEnvironmentMarker + "\n" + phaseproto.SavedLifecyclePrefix + " pkg_preinst pkg_postinst\nEAPI=8\nMERGE_TYPE=buildonly\nREPLACING_VERSIONS=stale\npkg_preinst ()\n{\n " + pre + "\n}\npkg_postinst ()\n{\n " + post + "\n}\n"
 			var b bytes.Buffer
 			w, err := bzip2.NewWriter(&b, nil)
 			if err != nil {

@@ -48,7 +48,7 @@ func TestLiveNewInstallConfigProtection(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			err := validateLiveNewInstallTargets(image, root, test.protect, test.mask)
+			err := validateLiveNewInstallTargets(image, root, test.protect, test.mask, "8")
 			if (err != nil) != test.wantErr {
 				t.Fatalf("preflight error = %v, want error %v", err, test.wantErr)
 			}
@@ -83,7 +83,7 @@ func TestNewInstallPreservesManualConfigurationAndLogrotate(t *testing.T) {
 			cfg := MergeConfig{RootDir: root, VdbDir: filepath.Join(root, "var/db/pkg"), Category: "www-apps", Package: "imvault", Version: "0.6.0", JournalDir: filepath.Join(base, "journal"), ConfigProtect: []string{"/etc"}}
 			// Exercise the live preflight against a disposable root, then the
 			// same transactional merge used after that gate on the running host.
-			if err := validateLiveNewInstallTargets(image, root, cfg.ConfigProtect, cfg.ConfigProtectMask); err != nil {
+			if err := validateLiveNewInstallTargets(image, root, cfg.ConfigProtect, cfg.ConfigProtectMask, "8"); err != nil {
 				t.Fatal(err)
 			}
 			injected := errors.New("injected failure after payload sync")
