@@ -91,7 +91,7 @@ func Check(vdbRoot string, repositories []Repository) (Report, error) {
 	if err != nil {
 		return Report{}, err
 	}
-	packages, err := vdb.Scan(vdbRoot)
+	packages, err := vdb.ScanResolverState(vdbRoot)
 	if err != nil {
 		return Report{}, err
 	}

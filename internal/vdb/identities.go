@@ -10,6 +10,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/gentooling"
 	"golang.org/x/sys/unix"
 )
@@ -152,6 +153,9 @@ func readIdentityField(dir int, name string, st *unix.Stat_t) (string, bool) {
 			return "", false
 		}
 		off += n
+	}
+	if name == "EAPI" {
+		return "", eapi.Lookup(string(bytes.TrimSuffix(buf, []byte("\n")))).Known
 	}
 	value := bytes.TrimSpace(buf)
 	if name != "repository" {

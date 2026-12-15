@@ -4,6 +4,7 @@ package vdb
 
 import (
 	"context"
+	"fmt"
 	"path/filepath"
 	"strings"
 
@@ -51,16 +52,32 @@ func (p Package) Metadata() *metadata.PackageMetadata {
 
 // Scan returns every valid installed CPV in deterministic CPV order.
 func Scan(root string) ([]Package, error) {
-	packages, _, err := ScanWithIssues(context.Background(), root, true)
-	return packages, err
+	return scanPackages(root, true)
 }
 
 // ScanResolverState returns installed package identity and dependency policy
 // without retaining CONTENTS payloads. It still requires a regular CONTENTS
 // file as part of the minimum committed VDB record.
 func ScanResolverState(root string) ([]Package, error) {
-	packages, _, err := ScanWithIssues(context.Background(), root, false)
-	return packages, err
+	return scanPackages(root, false)
+}
+
+func scanPackages(root string, includeContents bool) ([]Package, error) {
+	packages, issues, err := ScanWithIssues(context.Background(), root, includeContents)
+	if err != nil {
+		return nil, err
+	}
+	for _, issue := range issues {
+		// Treating a committed package as absent could permit an unsafe
+		// replacement. Incomplete transactions are still ignored.
+		if filepath.Base(issue.Path) != "EAPI" || issue.Code == gentooling.IssueInterruptedRecord {
+			continue
+		}
+		if !includeContents || issue.Code == gentooling.IssueInvalidMetadata {
+			return nil, fmt.Errorf("installed state: %w", issue)
+		}
+	}
+	return packages, nil
 }
 
 // ScanWithIssues retains Gentooling's typed evidence diagnostics for callers
@@ -78,6 +95,16 @@ func ScanWithIssues(ctx context.Context, root string, includeContents bool) ([]P
 	packages := make([]Package, 0, len(inventory.Packages))
 	for _, installed := range inventory.Packages {
 		dir := filepath.Join(root, installed.ID.CPV())
+		// The inventory reader trims whitespace in all fields. An EAPI
+		// must match exactly, including any extra record terminators.
+		level, levelErr := ReadKnownEAPI(dir)
+		if levelErr == nil && level != installed.EAPI {
+			levelErr = fmt.Errorf("EAPI changed during installed package scan")
+		}
+		if levelErr != nil {
+			inventory.Issues = append(inventory.Issues, gentooling.Issue{Code: gentooling.IssueInvalidMetadata, Path: filepath.Join(dir, "EAPI"), Package: &installed.ID, Message: levelErr.Error(), Cause: levelErr})
+			continue
+		}
 		effective, readErr := ReadEffectiveIUSE(dir)
 		if readErr != nil {
 			inventory.Issues = append(inventory.Issues, gentooling.Issue{Code: gentooling.IssueInvalidMetadata, Path: filepath.Join(dir, "IUSE_EFFECTIVE"), Package: &installed.ID, Message: readErr.Error(), Cause: readErr})
