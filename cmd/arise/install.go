@@ -936,7 +936,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 			fmt.Fprintf(os.Stderr, "Preflight could not prepare work directory %s: %v\n", rebuildCfg.WorkDirBase, err)
 			exitAfterRuntimeProfiles(1)
 		}
-		failures := executor.PreflightAll(result, *rebuildCfg)
+		failures := executor.PreflightAllContext(commandContext, result, *rebuildCfg)
 		if len(failures) > 0 {
 			fmt.Fprintf(os.Stderr, "Preflight found %d issue(s) across %d installs and %d blocker removals:\n\n", len(failures), len(result.Install), len(result.Uninstall))
 			for _, failure := range failures {

@@ -34,7 +34,7 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 
 | PMS section | EAPI 7 | EAPI 8 | EAPI 9 |
 | --- | --- | --- | --- |
-| 2.1, unknown EAPI | Candidate fallback, installed queries, binary selection, move refusal and final plan | Same | Same |
+| 2.1, unknown EAPI | Candidate fallback, installed inventory, binary selection, moves, merge and unmerge | Same | Same |
 | 7.3.1, EAPI | Header recognition and sourced value | Same | Same |
 | 3.1 and 7, names | Package and repository names, SLOT, IUSE, KEYWORDS and LICENSE tokens | Same | Same |
 | 3.2–4, versions | Long components, chained suffixes and duplicate versions within a repository | Same | Same |
@@ -72,6 +72,7 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 9.1.5, default patching | Options in PATCHES | Leading dash in filename | Leading dash in filename |
 | 10, nested eclasses | Dependency fields, IUSE, REQUIRED_USE and overridable phase aliases | Also RESTRICT and PROPERTIES | Same as 8 |
 | 11.1.1 and 11.2, installed state | Implicit flags and removal hooks | Same | Same |
+| 11.3, stable package state | [Phase exclusion](../../internal/rebuild/exclusivity_test.go) and [parallel installs](../../internal/executor/exclusivity_test.go) | Same | Same |
 | 12.3.2, banned commands | Six banned | Also useq, hasq, hasv | Also assert, domo |
 | 12.3.4, package queries | Three roots | Three roots | Three roots |
 | 12.3.5, output | Substitution | Substitution | Substitution |
@@ -81,6 +82,26 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 13.4.1, symlinks | Strip only the literal image prefix | Same | Targets unchanged |
 | 14, repository cache | Deleted source, changed ebuild and indirect eclasses | Same | Same |
 | Complete requirements audit | Open | Open | Open |
+
+### Unknown EAPIs
+
+[EAPI names](../../internal/eapi/eapi_test.go) match exactly. For example,
+`09` does not select the EAPI 9 worker. Arise can read legacy dialects
+0 through 6 for inspection. It runs phases for 7, 8 and 9.
+
+* [Repository tests](../../internal/resolve/unknown_eapi_test.go) check
+  that an unknown version cannot supply dependencies or displace a usable one.
+* [Inventory tests](../../internal/vdb/eapi_test.go) check the original
+  identifier before accepting installed metadata. Listings omit unknown
+  records. Diagnostics report the path and resolution stops to avoid
+  treating an installed package as absent.
+* [Archive tests](../../internal/binpkg/unknown_eapi_test.go) cover GPKG
+  and XPAK. [Predecessor](../../internal/rebuild/unknown_eapi_test.go)
+  and [transaction tests](../../internal/merge/unknown_eapi_test.go)
+  check that malformed identifiers cannot authorize removal hooks or
+  replacement of installed files.
+
+### Live comparisons
 
 Run `make test-live-sets` on a trusted Gentoo host with Python 3.14
 and Portage. It builds a temporary index and compares all repository
@@ -115,6 +136,13 @@ independently. For example, the query fixture asks about the same package
 in ROOT, SYSROOT and BROOT. The output fixture checks that diagnostics
 cannot become build arguments inside a command substitution.
 
+The [phase lock tests](../../internal/oplock/phases_test.go) cover Arise
+workers and processes sharing the same VDB parent directory. A source
+install holds the lock from before `pkg_setup` through `pkg_postinst`.
+Build-only jobs with default setup can share it. Arise still acquires
+Portage’s VDB lock at the point of mutation. Avoid running emerge during
+an Arise build because it does not take the Arise phase lock.
+
 The [Prefix cases](../../internal/rebuild/prefix_test.go) check a disposable
 root, including configure arguments, staged files, installed paths and a
 removal hook. The [handoff test](../../COMPATIBILITY.md#test-a-prefix-upgrade)
@@ -130,7 +158,7 @@ on a bootstrapped Gentoo Prefix is still open.
 | 4–5 | [Repository configuration](../../internal/portage/) and [profiles](../../internal/profile/) | Repository precedence, profile migration, mixed-EAPI visibility and profile overrides in package environments |
 | 6–7 and 14 | [Ebuilds](../../internal/ebuild/) and [cache reader](../../internal/metadata/) | Variable defaults, live repository changes during indexing and wider uncached evaluation |
 | 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | Profile combinations, simultaneous removals and replacements, cross-root execution and binary upgrades |
-| 9–12 | [Worker](../../internal/phaseproto/) | Phase order and defaults, exclusive package hooks and stable roots during parallel builds (§11.3), environment and command failures |
+| 9–12 | [Worker](../../internal/phaseproto/) | Phase order and defaults, cross-root interference and phase counts during replacements (§11.3), environment and command failures |
 | 13 | [Merge tests](../../internal/merge/) | SELinux labels, ownership on shared directories and multi-slot replacement |
 
 For example, when a provider changes from slot `0/1` to `0/2`, a consumer

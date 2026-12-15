@@ -31,15 +31,24 @@ import (
 	"github.com/airencracken/arise/internal/jobserver"
 	"github.com/airencracken/arise/internal/llvmtargets"
 	"github.com/airencracken/arise/internal/merge"
+	"github.com/airencracken/arise/internal/oplock"
 	"github.com/airencracken/arise/internal/phase"
 	"github.com/airencracken/arise/internal/phaseproto"
 	"github.com/airencracken/arise/internal/portage"
+	"github.com/airencracken/arise/internal/vdb"
 	"github.com/airencracken/arise/internal/worklease"
 	shlex "github.com/anmitsu/go-shlex"
 )
 
 // RebuildConfig holds the configuration for rebuilding packages.
 type RebuildConfig struct {
+	// StageForInstall allows independent fresh installs to build private
+	// GPKGs concurrently when preflight proves there are no package hooks.
+	StageForInstall bool
+	defaultSetup    bool
+	hookFree        bool
+	stagedPath      string
+
 	CompilerPool                  *jobserver.Pool
 	RepoDir                       string
 	DistfilesDir                  string
@@ -276,7 +285,14 @@ func (c *RebuildConfig) fireError(pkg string, err error) {
 }
 
 // RebuildPackage rebuilds a single package from its atom string.
-func RebuildPackage(ctx context.Context, atomStr string, cfg *RebuildConfig) (err error) {
+func RebuildPackage(ctx context.Context, atomStr string, cfg *RebuildConfig) error {
+	if cfg != nil && cfg.canStageForInstall() {
+		return stageAndInstall(ctx, atomStr, *cfg)
+	}
+	return rebuildPackage(ctx, atomStr, cfg)
+}
+
+func rebuildPackage(ctx context.Context, atomStr string, cfg *RebuildConfig) (err error) {
 	if cfg == nil {
 		return fmt.Errorf("rebuild: configuration is required")
 	}
@@ -392,6 +408,12 @@ func RebuildPackage(ctx context.Context, atomStr string, cfg *RebuildConfig) (er
 		return nil
 	}
 
+	ctx, release, err := oplock.EnterPhases(ctx, cfg.VdbDir, oplock.Install)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, release()) }()
+
 	phaseCfg := phase.PhaseConfig{
 		DESTDIR:     destDir,
 		WorkDir:     workDir,
@@ -473,8 +495,12 @@ func RebuildPackage(ctx context.Context, atomStr string, cfg *RebuildConfig) (er
 }
 
 // PreflightPackage validates the immutable recipe, execution policy and
-// controlled directory contract without starting a worker or mutating ROOT.
+// controlled directory contract and runs pkg_pretend before any builds.
 func PreflightPackage(atomStr string, cfg *RebuildConfig) error {
+	return PreflightPackageContext(context.Background(), atomStr, cfg)
+}
+
+func PreflightPackageContext(ctx context.Context, atomStr string, cfg *RebuildConfig) (returnErr error) {
 	if cfg == nil {
 		return fmt.Errorf("rebuild: configuration is required")
 	}
@@ -542,6 +568,11 @@ func PreflightPackage(atomStr string, cfg *RebuildConfig) error {
 	if err != nil {
 		return fmt.Errorf("rebuild: preflight install QA checks: %w", err)
 	}
+	ctx, release, err := oplock.EnterPhases(ctx, cfg.VdbDir, oplock.ExclusiveHook)
+	if err != nil {
+		return err
+	}
+	defer func() { returnErr = errors.Join(returnErr, release()) }()
 	db := cfg.queryVDBs(eb.EAPI)
 	request.HasVersion, err = preflightHasVersionQueries(ebuildFile, eb, repositories, repository, db, cfg.HasVersion, request.InstallQAChecks...)
 	if err != nil {
@@ -572,7 +603,7 @@ func PreflightPackage(atomStr string, cfg *RebuildConfig) error {
 		rejectLifecycle := func(label string, discovery phaseproto.Request, relevant, allowed map[string]bool) error {
 			discovery.ID = "live-lifecycle-preflight"
 			discovery.Command, discovery.Phase = "discover_phases", ""
-			events, err := runPhaseWorker(context.Background(), discovery, cfg, phaseproto.WorkerOptions{Isolation: phaseproto.IsolationPortage})
+			events, err := runPhaseWorker(ctx, discovery, cfg, phaseproto.WorkerOptions{Isolation: phaseproto.IsolationPortage})
 			if err != nil {
 				var detail []string
 				for _, event := range events {
@@ -659,14 +690,26 @@ func PreflightPackage(atomStr string, cfg *RebuildConfig) error {
 	pretend.ID = "preflight-pkg-pretend"
 	pretend.Command, pretend.Phase = "run_phase", "pkg_pretend"
 	pretend = applyPortageLifecyclePolicy(pretend, "pkg_pretend")
+	pretend.EmitMetadata = cfg.BuildOnly || cfg.StageForInstall
+	cfg.defaultSetup, cfg.hookFree = false, false
 	cfg.firePhaseStart("pkg_pretend")
-	events, pretendErr := runPhaseWorker(context.Background(), pretend, cfg, phaseproto.WorkerOptions{Isolation: phaseproto.IsolationPortage})
+	events, pretendErr := runPhaseWorker(ctx, pretend, cfg, phaseproto.WorkerOptions{Isolation: phaseproto.IsolationPortage})
 	for _, event := range events {
 		if event.Kind == "elog" && strings.TrimSpace(event.Message) != "" {
 			cfg.fireNotice(event.Class, strings.TrimSpace(event.Message))
 		}
 	}
 	cfg.firePhaseEnd("pkg_pretend", pretendErr)
+	if pretend.EmitMetadata && pretendErr == nil {
+		for _, event := range events {
+			if event.Kind == "metadata" && event.Class == "DEFINED_PHASES" {
+				phases := strings.Fields(event.Message)
+				cfg.defaultSetup = !slices.Contains(phases, "pkg_setup")
+				cfg.hookFree = !slices.ContainsFunc(phases, func(name string) bool { return strings.HasPrefix(name, "pkg_") })
+				break
+			}
+		}
+	}
 	if pretendErr != nil {
 		return preflightPhaseError(atomStr, events, pretendErr, preflightTemp, cfg.WorkDirBase)
 	}
@@ -965,7 +1008,7 @@ func PackageNofetch(ctx context.Context, cpv string, cfg *RebuildConfig) error {
 // runPackageNofetch emits the package's manual acquisition instructions after
 // a RESTRICT=fetch cache miss. It deliberately runs before every build and ROOT
 // mutation, with the same package policy used by the normal phase protocol.
-func runPackageNofetch(ctx context.Context, atomStr string, eb *ebuild.Ebuild, ebuildFile, workDir, destDir, srcURI string, cfg *RebuildConfig) error {
+func runPackageNofetch(ctx context.Context, atomStr string, eb *ebuild.Ebuild, ebuildFile, workDir, destDir, srcURI string, cfg *RebuildConfig) (returnErr error) {
 	a, err := atom.Parse(atomStr)
 	if err != nil || a.Version == nil {
 		return fmt.Errorf("package identity: %w", err)
@@ -1008,6 +1051,11 @@ func runPackageNofetch(ctx context.Context, atomStr string, eb *ebuild.Ebuild, e
 	if err != nil {
 		return fmt.Errorf("phase policy: %w", err)
 	}
+	ctx, release, err := oplock.EnterPhases(ctx, cfg.VdbDir, oplock.ExclusiveHook)
+	if err != nil {
+		return err
+	}
+	defer func() { returnErr = errors.Join(returnErr, release()) }()
 	cfg.firePhaseStart("pkg_nofetch")
 	events, phaseErr := runPhaseWorker(ctx, request, cfg, phaseproto.WorkerOptions{Isolation: phaseproto.IsolationPortage})
 	for _, event := range events {
@@ -1100,6 +1148,20 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 	if err != nil {
 		return fmt.Errorf("rebuild: install QA checks: %w", err)
 	}
+	// PMS 11.3. Acquire before blocker removal and installed queries. Keep
+	// the Portage lock and locked plan validation at the mutation boundary.
+	mode := oplock.Install
+	if cfg.BuildOnly {
+		mode = oplock.ExclusiveHook
+		if cfg.defaultSetup && cfg.BeforeSourceBuild == nil {
+			mode = oplock.SharedBuild
+		}
+	}
+	ctx, releasePhases, err := oplock.EnterPhases(ctx, cfg.VdbDir, mode)
+	if err != nil {
+		return err
+	}
+	defer func() { returnErr = errors.Join(returnErr, releasePhases()) }()
 	if cfg.BeforeSourceBuild != nil {
 		if cfg.CommitLock != nil {
 			cfg.CommitLock.Lock()
@@ -1228,6 +1290,7 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 		request := base
 		request.ID = strings.NewReplacer("/", "-", ".", "-").Replace(cat + "-" + pf + "-" + phaseName)
 		request.Command, request.Phase = "run_phase", phaseName
+		request.RequireDefaultSetup = mode == oplock.SharedBuild && phaseName == "pkg_setup"
 		request.EmitMetadata = true
 		if _, statErr := os.Stat(phaseEnvironment); statErr == nil {
 			request.EnvironmentOverlay = phaseEnvironment
@@ -2087,6 +2150,9 @@ func findInstalledReplacement(vdbDir, category, packageName, newVersion, slot st
 			continue
 		}
 		path := filepath.Join(directory, entry.Name())
+		if err := vdb.RequireKnownEAPI(path); err != nil {
+			return "", err
+		}
 		installedSlot, err := os.ReadFile(filepath.Join(path, "SLOT"))
 		if err != nil {
 			return "", err

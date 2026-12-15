@@ -90,8 +90,17 @@ or the [documentation index](docs/README.md).
 ## Correctness and performance
 
 Arise validates a proposed package plan against an independently constructed
-final state before execution. Package builds can overlap. Commits run one
-at a time and use a journal for recovery.
+final state before execution. Commits run one at a time and use a journal
+for recovery.
+
+With `--jobs=2`, independent new installs without package hooks can build
+in parallel. Arise stages them as temporary zstd-compressed binary packages
+and installs each in turn. Use `--jobs=1` (the default) to avoid the extra
+disk space. Let Arise finish before starting emerge on the same system.
+
+Streaming a 64 MiB sparse image into a binary package cut total Go
+allocations from 188 MB to 20.4 MB per archive in the
+[package creation benchmark](docs/performance-results.md#creating-a-binary-package).
 
 In a frozen 132-action world update, Arise produced the same verified plan
 as emerge in **1.38 s versus 19.85 s**. This measures planning only.

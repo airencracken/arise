@@ -59,14 +59,21 @@ func (f PreflightFailure) ErrorHeading() string {
 // merge, VDB/world, journal, resume or operation-lock mutation and returns the
 // complete failure set for large-plan compatibility audits.
 func PreflightAll(result *resolve.ResolveResult, base rebuild.RebuildConfig) []PreflightFailure {
+	return PreflightAllContext(context.Background(), result, base)
+}
+
+func PreflightAllContext(ctx context.Context, result *resolve.ResolveResult, base rebuild.RebuildConfig) []PreflightFailure {
 	if result == nil || !result.Verified || result.Verification != resolve.VerificationVerified || len(result.Conflicts) != 0 {
 		return []PreflightFailure{{Err: fmt.Errorf("refusing non-verified plan")}}
 	}
 	var failures []PreflightFailure
 	for _, action := range result.Install {
 		actionCfg := actionRebuildConfig(base, action)
-		if err := PreflightAction(action, &actionCfg); err != nil {
+		if err := preflightAction(ctx, action, &actionCfg); err != nil {
 			failures = append(failures, PreflightFailure{Action: action, Err: err})
+			if ctx.Err() != nil {
+				return failures
+			}
 		}
 	}
 	if _, err := planBlockerRemovals(result, base); err != nil {
@@ -185,7 +192,9 @@ func Execute(ctx context.Context, result *resolve.ResolveResult, cfg Config) (re
 		cfg.Rebuild.CallbackLock = &sync.Mutex{}
 	}
 	if cfg.Preflight == nil {
-		cfg.Preflight = PreflightAction
+		cfg.Preflight = func(action resolve.PkgAction, cfg *rebuild.RebuildConfig) error {
+			return preflightAction(ctx, action, cfg)
+		}
 	}
 	if cfg.TmpdirRequireFreeGB < 0 {
 		return fmt.Errorf("executor: --jobs-tmpdir-require-free-gb must not be negative")
@@ -194,8 +203,8 @@ func Execute(ctx context.Context, result *resolve.ResolveResult, cfg Config) (re
 		cfg.FreeSpace = FilesystemAvailableBytes
 	}
 	if cfg.AcquireMutationLock == nil {
-		cfg.AcquireMutationLock = func(_ context.Context, vdbDir string) (func() error, error) {
-			lock, err := oplock.AcquireVDB(vdbDir)
+		cfg.AcquireMutationLock = func(ctx context.Context, vdbDir string) (func() error, error) {
+			lock, err := oplock.AcquireVDBContext(ctx, vdbDir)
 			if err != nil {
 				return nil, err
 			}
@@ -207,6 +216,7 @@ func Execute(ctx context.Context, result *resolve.ResolveResult, cfg Config) (re
 	actionConfigs := make([]rebuild.RebuildConfig, len(result.Install))
 	for index, action := range result.Install {
 		actionCfg := actionRebuildConfig(cfg.Rebuild, action)
+		actionCfg.StageForInstall = !actionCfg.BuildOnly && !actionCfg.BuildPackage && cfg.Jobs > 1 && len(result.Install) > 1 && len(result.Uninstall) == 0 && action.Action == "install" && action.MergeType != "binary"
 		if err := cfg.Preflight(action, &actionCfg); err != nil {
 			return fmt.Errorf("executor: %w", PreflightFailure{Action: action, Err: err})
 		}
@@ -421,19 +431,21 @@ func (cfg *Config) bindActionProgress(actionCfg *rebuild.RebuildConfig, number, 
 	}
 }
 
+func (cfg *Config) reportSpaceWaitOnce() {
+	if report := cfg.OnSpaceWait; report != nil {
+		var once sync.Once
+		cfg.OnSpaceWait = func(path string, available, required uint64) {
+			once.Do(func() { report(path, available, required) })
+		}
+	}
+}
+
 func executeConcurrent(ctx context.Context, actions []resolve.PkgAction, actionConfigs []rebuild.RebuildConfig, cfg Config) error {
 	totalActions := len(actions) + cfg.removalCount
 	outerCtx := ctx
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	spaceWaitCallback := cfg.OnSpaceWait
-	spaceWarningReported := false
-	cfg.OnSpaceWait = func(path string, available, required uint64) {
-		if !spaceWarningReported && spaceWaitCallback != nil {
-			spaceWaitCallback(path, available, required)
-		}
-		spaceWarningReported = true
-	}
+	cfg.reportSpaceWaitOnce()
 	remaining, dependents, err := actionPrerequisites(actions)
 	if err != nil {
 		return err
@@ -451,6 +463,8 @@ func executeConcurrent(ctx context.Context, actions []resolve.PkgAction, actionC
 	commitLock := &sync.Mutex{}
 	running, completed := 0, 0
 	launch := func(index int) {
+		// Avoid a binary round trip for a serial dependency chain.
+		hasPeer := running > 0 || ready.Len() > 0
 		running++
 		action := actions[index]
 		// Admission is ordered by the ready queue. Report it here rather than
@@ -465,6 +479,7 @@ func executeConcurrent(ctx context.Context, actions []resolve.PkgAction, actionC
 				return
 			}
 			actionCfg := actionConfigs[index]
+			actionCfg.StageForInstall = actionCfg.StageForInstall && hasPeer
 			actionCfg.PostCommitContext = outerCtx
 			cfg.bindActionProgress(&actionCfg, index+1, totalActions, action)
 			if actionCfg.CommitLock == nil {
@@ -597,6 +612,10 @@ func executeConcurrent(ctx context.Context, actions []resolve.PkgAction, actionC
 }
 
 func PreflightAction(action resolve.PkgAction, cfg *rebuild.RebuildConfig) error {
+	return preflightAction(context.Background(), action, cfg)
+}
+
+func preflightAction(ctx context.Context, action resolve.PkgAction, cfg *rebuild.RebuildConfig) error {
 	if action.Atom == nil || action.Atom.Version == nil || action.Atom.Version.Raw == "" {
 		return fmt.Errorf("action lacks exact package version")
 	}
@@ -609,7 +628,7 @@ func PreflightAction(action resolve.PkgAction, cfg *rebuild.RebuildConfig) error
 	if action.MergeType == "binary" {
 		cfg.BinaryPackagePath = action.BinaryPath
 		cfg.BinaryMetadataSHA256 = action.BinaryMetadataSHA256
-		return rebuild.PreflightBinaryPackage(actionLabel(action), cfg)
+		return rebuild.PreflightBinaryPackageContext(ctx, actionLabel(action), cfg)
 	}
 	if action.Repository == "" || action.RepositoryPath == "" {
 		return fmt.Errorf("action lacks repository identity")
@@ -623,7 +642,7 @@ func PreflightAction(action resolve.PkgAction, cfg *rebuild.RebuildConfig) error
 	if cfg.JournalDir == "" {
 		return fmt.Errorf("durable journal directory is required")
 	}
-	return rebuild.PreflightPackage(actionLabel(action), cfg)
+	return rebuild.PreflightPackageContext(ctx, actionLabel(action), cfg)
 }
 
 // PackageNofetch runs just the manual download instructions for a

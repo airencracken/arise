@@ -50,6 +50,9 @@ func OpenInstalledLifecycle(vdbPath string, cfg *RebuildConfig) (*InstalledLifec
 // Replacement hooks share the install transaction's log. Standalone
 // lifecycle commands open a dedicated log in OpenInstalledLifecycle.
 func prepareInstalledLifecycle(vdbPath string, cfg *RebuildConfig) (*InstalledLifecycle, error) {
+	if err := vdb.RequireKnownEAPI(vdbPath); err != nil {
+		return nil, err
+	}
 	storedEbuilds, err := filepath.Glob(filepath.Join(vdbPath, "*.ebuild"))
 	if err != nil || len(storedEbuilds) != 1 {
 		return nil, fmt.Errorf("installed lifecycle: expected one stored ebuild, found %d", len(storedEbuilds))

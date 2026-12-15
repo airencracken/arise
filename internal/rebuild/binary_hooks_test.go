@@ -77,7 +77,9 @@ func TestSignedBinaryHooks(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			cfg.OnPhaseStart = func(name string) { checkCompetingWriter(t, cfg.VdbDir, name) }
 			err = InstallBinaryPackage(t.Context(), target, cfg)
+			checkPhaseRelease(t, cfg.VdbDir)
 			var committed *merge.PostCommitError
 			if (err == nil) != (tc == "success") || errors.As(err, &committed) != (tc == "postinst") {
 				t.Fatalf("install result %v", err)

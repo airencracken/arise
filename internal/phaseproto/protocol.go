@@ -82,6 +82,8 @@ var safePackageIdentity = regexp.MustCompile(`^[A-Za-z0-9_.:+/-]+$`)
 
 type Request struct {
 	// Internal source worker setting. Never import it from an external request.
+	RequireDefaultSetup bool `json:"-"`
+
 	ImplicitIUSE       []string               `json:"-"`
 	CompilerFIFO       string                 `json:"-"`
 	Protocol           int                    `json:"protocol"`
@@ -769,6 +771,9 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 	}
 	if request.SaveEnvironment != "" {
 		command.Env = append(command.Env, "___ARISE_SAVE_ENVIRONMENT="+request.SaveEnvironment)
+	}
+	if request.RequireDefaultSetup {
+		command.Env = append(command.Env, "___ARISE_DEFAULT_SETUP=1")
 	}
 	if request.EmitMetadata {
 		command.Env = append(command.Env, "___ARISE_EMIT_METADATA=1")

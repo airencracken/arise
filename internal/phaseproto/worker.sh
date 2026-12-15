@@ -1768,6 +1768,10 @@ ___arise_run_one_phase() {
 	builtin umask 022 || return
   local ___ARISE_RUNNING_PHASE=$1 ___ARISE_PHASE_DIRECTORY ___ARISE_OLD_DIRECTORY=$PWD ___ARISE_PHASE_STATUS=0 ___ARISE_EMPTY_DIRECTORY=
   ___arise_emit '"kind":"phase","message":"'"$___ARISE_RUNNING_PHASE"'"'
+	if [[ $___ARISE_RUNNING_PHASE == pkg_setup && ${___ARISE_DEFAULT_SETUP-} == 1 ]] && declare -F pkg_setup >/dev/null; then
+		printf 'pkg_setup changed since preflight, refusing concurrent setup\n' >&2
+		return 1
+	fi
   local -r EBUILD_PHASE_FUNC=$___ARISE_RUNNING_PHASE
   local MERGE_TYPE=$___ARISE_MERGE_TYPE REPLACING_VERSIONS=$___ARISE_REPLACING REPLACED_BY_VERSION=$___ARISE_REPLACED_BY
   if [[ $___ARISE_EAPI == 9 ]]; then

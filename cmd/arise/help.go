@@ -85,7 +85,7 @@ func writeCommandHelp(writer io.Writer, command string) bool {
 	}
 	if command == "install" {
 		fmt.Fprintln(writer, "\nPut global flags before install. Use --ask to confirm changes.")
-		fmt.Fprintln(writer, "  --jobs=N           Build up to N ready packages at a time.")
+		fmt.Fprintln(writer, "  --jobs=N           Build up to N ready packages at a time. Parallel builds can use temporary GPKGs.")
 		fmt.Fprintln(writer, "  --compiler-jobs=N  Share N slots across cooperating Make and Ninja builds.")
 		fmt.Fprintln(writer, "  --smart-jobs       Use past timings, memory and CPU to choose ready builds.")
 		fmt.Fprintln(writer, "  --show-estimates   Show timing coverage and estimated completion.")

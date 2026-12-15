@@ -2,6 +2,7 @@
 package oplock
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -12,8 +13,10 @@ import (
 )
 
 type Lock struct {
-	file *os.File
-	path string
+	borrowed *phaseGuard
+	phases   *os.File
+	file     *os.File
+	path     string
 }
 
 var ErrBusy = errors.New("operation lock is busy")
@@ -26,14 +29,14 @@ func PortageLockPath(directory string) string {
 
 // TryAcquireVDB acquires Portage's VDB mutation lock without waiting.
 func TryAcquireVDB(vdbDirectory string) (*Lock, error) {
-	return tryAcquire(PortageLockPath(vdbDirectory))
+	return TryAcquireVDBContext(context.Background(), vdbDirectory)
 }
 
 // AcquireVDB waits for Portage's VDB mutation lock. Live package transactions
 // use this so independent package-manager processes queue instead of failing
 // merely because another transaction is currently committing package state.
 func AcquireVDB(vdbDirectory string) (*Lock, error) {
-	return acquire(PortageLockPath(vdbDirectory))
+	return AcquireVDBContext(context.Background(), vdbDirectory)
 }
 
 // TryAcquirePath acquires Portage's sibling lock for a mutable state path,
@@ -98,6 +101,14 @@ func (l *Lock) Release() error {
 	flock := unix.Flock_t{Type: unix.F_UNLCK, Whence: 0, Start: 0, Len: 0}
 	err := unix.FcntlFlock(l.file.Fd(), unix.F_SETLK, &flock)
 	closeErr := l.file.Close()
+	if l.phases != nil {
+		closeErr = errors.Join(closeErr, l.phases.Close())
+		l.phases = nil
+	}
+	if l.borrowed != nil {
+		l.borrowed.mutation.Unlock()
+		l.borrowed = nil
+	}
 	l.file = nil
 	if err != nil {
 		return fmt.Errorf("operation lock: unlock %s: %w", l.path, err)

@@ -20,13 +20,51 @@ import (
 	"github.com/airencracken/arise/internal/imagepolicy"
 	"github.com/airencracken/arise/internal/llvmtargets"
 	"github.com/airencracken/arise/internal/merge"
+	"github.com/airencracken/arise/internal/oplock"
+	"github.com/airencracken/arise/internal/vdb"
 	"github.com/airencracken/arise/internal/worklease"
 	dsbzip2 "github.com/dsnet/compress/bzip2"
 )
 
 const maxBinaryEnvironmentBytes = 64 << 20
 
+func encodeBinaryMetadata(metadata map[string]string, environment []byte) (map[string][]byte, error) {
+	encoded := make(map[string][]byte, len(metadata)+1)
+	for name, value := range metadata {
+		encoded[name] = []byte(strings.TrimSuffix(value, "\n") + "\n")
+	}
+	if len(environment) != 0 {
+		var compressed bytes.Buffer
+		writer, err := dsbzip2.NewWriter(&compressed, nil)
+		if err != nil {
+			return nil, fmt.Errorf("rebuild: create binary environment compressor: %w", err)
+		}
+		if _, err := writer.Write(environment); err != nil {
+			_ = writer.Close()
+			return nil, fmt.Errorf("rebuild: compress binary environment: %w", err)
+		}
+		if err := writer.Close(); err != nil {
+			return nil, fmt.Errorf("rebuild: finish binary environment: %w", err)
+		}
+		encoded["environment.bz2"] = compressed.Bytes()
+	}
+
+	return encoded, nil
+}
+
 func publishBuiltGPKG(ctx context.Context, cfg *RebuildConfig, builder *imagepolicy.Builder, category, pf, image string, metadata map[string]string, environment []byte) (string, error) {
+	// A private build needs neither a public build ID nor a Packages index.
+	if cfg.stagedPath != "" {
+		encoded, err := encodeBinaryMetadata(metadata, environment)
+		if err != nil {
+			return "", err
+		}
+		err = binpkg.CreateGPKG(ctx, binpkg.GPKGCreateRequest{
+			Path: cfg.stagedPath, Basename: pf, ImageRoot: image, Builder: builder,
+			OnNotice: cfg.fireNotice, Metadata: encoded,
+		})
+		return cfg.stagedPath, err
+	}
 	if cfg.PackageDir == "" {
 		return "", fmt.Errorf("rebuild: PKGDIR is required when building a binary package")
 	}
@@ -67,24 +105,9 @@ func publishBuiltGPKG(ctx context.Context, cfg *RebuildConfig, builder *imagepol
 	}
 	metadata = cloneMetadata(metadata)
 	metadata["BUILD_ID"] = buildIDText
-	encoded := make(map[string][]byte, len(metadata)+1)
-	for name, value := range metadata {
-		encoded[name] = []byte(strings.TrimSuffix(value, "\n") + "\n")
-	}
-	if len(environment) != 0 {
-		var compressed bytes.Buffer
-		writer, err := dsbzip2.NewWriter(&compressed, nil)
-		if err != nil {
-			return "", fmt.Errorf("rebuild: create binary environment compressor: %w", err)
-		}
-		if _, err := writer.Write(environment); err != nil {
-			_ = writer.Close()
-			return "", fmt.Errorf("rebuild: compress binary environment: %w", err)
-		}
-		if err := writer.Close(); err != nil {
-			return "", fmt.Errorf("rebuild: finish binary environment: %w", err)
-		}
-		encoded["environment.bz2"] = compressed.Bytes()
+	encoded, err := encodeBinaryMetadata(metadata, environment)
+	if err != nil {
+		return "", err
 	}
 
 	if err := os.MkdirAll(filepath.Dir(destination), 0o755); err != nil {
@@ -196,6 +219,42 @@ func cloneMetadata(source map[string]string) map[string]string {
 	return result
 }
 
+func (cfg *RebuildConfig) canStageForInstall() bool {
+	return cfg.StageForInstall && cfg.PhaseProtocol && cfg.hookFree && cfg.defaultSetup &&
+		!cfg.BuildOnly && !cfg.BuildPackage && !cfg.AllowLiveUpgrade && !cfg.AllowLiveReplacement &&
+		cfg.EPrefix == "" && cfg.BeforeSourceBuild == nil && !cfg.RefreshMergeQueries &&
+		!cfg.BinaryPackageRequireSignature && cfg.BinaryPackagePath == "" && cfg.BinaryMetadataSHA256 == ""
+}
+
+// PMS 9.2 and 11.3. Two installs on one root cannot both start pkg_setup
+// and then merge independently. Finish each build-only job in a private
+// directory, then pass its GPKG through normal binary verification and
+// installation. No source workspace or worker survives the handoff.
+func stageAndInstall(ctx context.Context, target string, cfg RebuildConfig) (resultErr error) {
+	dir, err := os.MkdirTemp(cfg.WorkDirBase, "local-gpkg-*")
+	if err != nil {
+		return fmt.Errorf("rebuild: stage private GPKG: %w", err)
+	}
+	lease, err := worklease.Track(dir)
+	if err != nil {
+		return errors.Join(err, os.RemoveAll(dir))
+	}
+	defer lease.Close()
+	defer func() {
+		if err := os.RemoveAll(dir); err != nil {
+			resultErr = errors.Join(resultErr, err)
+		}
+	}()
+	cfg.stagedPath = filepath.Join(dir, "staged.gpkg.tar")
+	cfg.BuildPackage, cfg.BuildOnly = true, true
+	if err := rebuildPackage(ctx, target, &cfg); err != nil {
+		return err
+	}
+	cfg.BuildPackage, cfg.BuildOnly = false, false
+	cfg.BinaryPackagePath = cfg.stagedPath
+	return InstallBinaryPackage(ctx, target, &cfg)
+}
+
 func InstallBinaryPackage(ctx context.Context, atomStr string, cfg *RebuildConfig) (returnErr error) {
 	if cfg == nil || cfg.BinaryPackagePath == "" {
 		return fmt.Errorf("rebuild: binary package path is required")
@@ -211,7 +270,28 @@ func InstallBinaryPackage(ctx context.Context, atomStr string, cfg *RebuildConfi
 	if err != nil || requested.Version == nil {
 		return fmt.Errorf("rebuild: binary merge requires an exact atom")
 	}
-	info, err := binpkg.ReadInfo(cfg.BinaryPackagePath)
+	gpkgPolicy := binpkg.SignaturePolicy(cfg.BinaryPackageRequireSignature, cfg.BinaryPackageTrustedKeyring)
+	var info *binpkg.BinPkgInfo
+	var raw map[string][]byte
+	var capture *binpkg.CapturedGPKG
+	if binpkg.IsGPKG(cfg.BinaryPackagePath) {
+		// Prefer the build filesystem. Direct callers can arrive without a
+		// prepared work directory. Reject incompatible packages before
+		// creating any persistent paths in that case.
+		scratch := ""
+		if dir, statErr := os.Stat(cfg.WorkDirBase); statErr == nil && dir.IsDir() && filepath.IsAbs(cfg.WorkDirBase) {
+			scratch = cfg.WorkDirBase
+		}
+		capture, err = binpkg.CaptureGPKG(ctx, cfg.BinaryPackagePath, scratch, gpkgPolicy)
+		if err != nil {
+			return fmt.Errorf("rebuild: verify binary package: %w", err)
+		}
+		defer capture.Close()
+		info, err = capture.Info()
+		raw = capture.Metadata
+	} else {
+		info, err = binpkg.ReadInfoWithPolicy(ctx, cfg.BinaryPackagePath, gpkgPolicy)
+	}
 	if err != nil {
 		return fmt.Errorf("rebuild: inspect binary package: %w", err)
 	}
@@ -222,8 +302,7 @@ func InstallBinaryPackage(ctx context.Context, atomStr string, cfg *RebuildConfi
 	if err := checkPlannedBinary(info, cfg); err != nil {
 		return err
 	}
-	gpkgPolicy := binpkg.SignaturePolicy(cfg.BinaryPackageRequireSignature, cfg.BinaryPackageTrustedKeyring)
-	metadataBytes, metadata, environment, hasHooks, err := checkedBinaryMetadata(ctx, info, cfg)
+	metadata, environment, hasHooks, err := checkedBinaryMetadata(ctx, info, cfg, raw)
 	if err != nil {
 		return err
 	}
@@ -242,8 +321,8 @@ func InstallBinaryPackage(ctx context.Context, atomStr string, cfg *RebuildConfi
 	defer imageLease.Close()
 	defer os.RemoveAll(image)
 	cfg.fireStage("extract")
-	if binpkg.IsGPKG(cfg.BinaryPackagePath) {
-		err = binpkg.ExtractMatchingGPKG(ctx, cfg.BinaryPackagePath, image, gpkgPolicy, metadataBytes)
+	if capture != nil {
+		err = capture.Extract(ctx, image)
 	} else {
 		err = binpkg.ExtractWithGPKGPolicy(ctx, cfg.BinaryPackagePath, image, gpkgPolicy)
 	}
@@ -253,6 +332,13 @@ func InstallBinaryPackage(ctx context.Context, atomStr string, cfg *RebuildConfi
 	if err := llvmtargets.ValidateImage(image, info.Category, info.Package, metadata); err != nil {
 		return err
 	}
+	// Extraction is private. From here use the same lock order as a source
+	// install (phase guard, commit mutex, Portage VDB lock).
+	ctx, releasePhases, err := oplock.EnterPhases(ctx, cfg.VdbDir, oplock.Install)
+	if err != nil {
+		return err
+	}
+	defer func() { returnErr = errors.Join(returnErr, releasePhases()) }()
 	if cfg.CommitLock != nil {
 		cfg.CommitLock.Lock()
 		defer cfg.CommitLock.Unlock()
@@ -296,8 +382,15 @@ func InstallBinaryPackage(ctx context.Context, atomStr string, cfg *RebuildConfi
 			return err
 		}
 	}
+	if cfg.stagedPath != "" {
+		// An ordinary local source install also refreshes these indexes.
+		mergeCfg.AfterCommit = func() error {
+			refreshLiveInfoIndex(cfg, image, "/usr/bin/install-info")
+			return refreshLiveEnvironment(cfg)
+		}
+	}
 	if hasHooks {
-		hooks, err := prepareBinaryHooks(ctx, cfg, info, image, metadataBytes, &mergeCfg)
+		hooks, err := prepareBinaryHooks(ctx, cfg, info, image, raw, &mergeCfg)
 		if err != nil {
 			return err
 		}
@@ -354,6 +447,10 @@ func checkBinarySelection(info *binpkg.BinPkgInfo, slot string) error {
 }
 
 func PreflightBinaryPackage(atomStr string, cfg *RebuildConfig) error {
+	return PreflightBinaryPackageContext(context.Background(), atomStr, cfg)
+}
+
+func PreflightBinaryPackageContext(ctx context.Context, atomStr string, cfg *RebuildConfig) error {
 	if cfg == nil || cfg.BinaryPackagePath == "" || !filepath.IsAbs(cfg.BinaryPackagePath) {
 		return fmt.Errorf("rebuild: preflight binary package path must be absolute")
 	}
@@ -368,7 +465,20 @@ func PreflightBinaryPackage(atomStr string, cfg *RebuildConfig) error {
 	if err != nil || requested.Version == nil {
 		return fmt.Errorf("rebuild: preflight binary requires an exact atom")
 	}
-	info, err := binpkg.ReadInfoWithPolicy(context.Background(), cfg.BinaryPackagePath, binpkg.SignaturePolicy(cfg.BinaryPackageRequireSignature, cfg.BinaryPackageTrustedKeyring))
+	policy := binpkg.SignaturePolicy(cfg.BinaryPackageRequireSignature, cfg.BinaryPackageTrustedKeyring)
+	var info *binpkg.BinPkgInfo
+	var raw map[string][]byte
+	if binpkg.IsGPKG(cfg.BinaryPackagePath) {
+		var pkg *binpkg.GPKG
+		pkg, err = binpkg.ReadGPKGWithPolicy(ctx, cfg.BinaryPackagePath, policy)
+		if err != nil {
+			return err
+		}
+		raw = pkg.Metadata
+		info, err = pkg.Info()
+	} else {
+		info, err = binpkg.ReadInfoWithPolicy(ctx, cfg.BinaryPackagePath, policy)
+	}
 	if err != nil {
 		return err
 	}
@@ -379,7 +489,7 @@ func PreflightBinaryPackage(atomStr string, cfg *RebuildConfig) error {
 		return err
 	}
 	if binpkg.BinaryLifecycleError(info.DefinedPhases) != nil {
-		if _, _, _, _, err := checkedBinaryMetadata(context.Background(), info, cfg); err != nil {
+		if _, _, _, err := checkedBinaryMetadata(ctx, info, cfg, raw); err != nil {
 			return err
 		}
 	}
@@ -414,6 +524,9 @@ func binaryEnvironmentLifecycleError(environment []byte) error {
 }
 
 func binaryInstalledLifecycleError(path string) error {
+	if err := vdb.RequireKnownEAPI(path); err != nil {
+		return err
+	}
 	phases, err := os.ReadFile(filepath.Join(path, "DEFINED_PHASES"))
 	if err != nil && !os.IsNotExist(err) {
 		return err
@@ -439,24 +552,13 @@ func binaryInstalledLifecycleError(path string) error {
 	return binaryEnvironmentLifecycleError(environment)
 }
 
-func checkedBinaryMetadata(ctx context.Context, info *binpkg.BinPkgInfo, cfg *RebuildConfig) (metadataBytes map[string][]byte, metadata map[string]string, environment []byte, hasHooks bool, resultErr error) {
-	gpkgPolicy := binpkg.SignaturePolicy(cfg.BinaryPackageRequireSignature, cfg.BinaryPackageTrustedKeyring)
+func checkedBinaryMetadata(ctx context.Context, info *binpkg.BinPkgInfo, cfg *RebuildConfig, metadataBytes map[string][]byte) (metadata map[string]string, environment []byte, hasHooks bool, resultErr error) {
 	var err error
-	if binpkg.IsGPKG(cfg.BinaryPackagePath) {
-		pkg, policyErr := binpkg.ReadGPKGWithPolicy(ctx, cfg.BinaryPackagePath, gpkgPolicy)
-		if policyErr != nil {
-			return nil, nil, nil, false, fmt.Errorf("rebuild: verify binary package: %w", policyErr)
-		}
-		verified, err := pkg.Info()
-		if err != nil || verified.SelectionSHA256() != info.SelectionSHA256() || verified.PhaseEnvABI != info.PhaseEnvABI || verified.BuildID != info.BuildID {
-			return nil, nil, nil, false, fmt.Errorf("rebuild: GPKG selection changed before installation")
-		}
-		metadataBytes = pkg.Metadata
-	} else {
+	if metadataBytes == nil {
 		metadataBytes, err = binpkg.ReadMetadata(ctx, cfg.BinaryPackagePath)
 	}
 	if err != nil {
-		return nil, nil, nil, false, fmt.Errorf("rebuild: read binary package metadata: %w", err)
+		return nil, nil, false, fmt.Errorf("rebuild: read binary package metadata: %w", err)
 	}
 	metadata = make(map[string]string)
 
@@ -468,34 +570,34 @@ func checkedBinaryMetadata(ctx context.Context, info *binpkg.BinPkgInfo, cfg *Re
 			reader := bzip2.NewReader(bytes.NewReader(value))
 			environment, err = io.ReadAll(io.LimitReader(reader, maxBinaryEnvironmentBytes+1))
 			if err != nil {
-				return nil, nil, nil, false, fmt.Errorf("rebuild: decompress binary environment: %w", err)
+				return nil, nil, false, fmt.Errorf("rebuild: decompress binary environment: %w", err)
 			}
 			if len(environment) > maxBinaryEnvironmentBytes {
-				return nil, nil, nil, false, fmt.Errorf("rebuild: binary environment exceeds limits")
+				return nil, nil, false, fmt.Errorf("rebuild: binary environment exceeds limits")
 			}
 			continue
 		}
 		if filepath.Base(name) != name || strings.ContainsAny(name, `/\`+"\x00") {
-			return nil, nil, nil, false, fmt.Errorf("rebuild: unsafe binary metadata name %q", name)
+			return nil, nil, false, fmt.Errorf("rebuild: unsafe binary metadata name %q", name)
 		}
 		metadata[name] = strings.TrimSuffix(string(value), "\n")
 	}
 	for _, required := range []string{"CATEGORY", "PF", "SLOT", "EAPI"} {
 		if metadata[required] == "" {
-			return nil, nil, nil, false, fmt.Errorf("rebuild: binary package metadata omits %s", required)
+			return nil, nil, false, fmt.Errorf("rebuild: binary package metadata omits %s", required)
 		}
 	}
 	if err := checkBinaryPrefix(metadata["EPREFIX"], cfg.EPrefix); err != nil {
-		return nil, nil, nil, false, err
+		return nil, nil, false, err
 	}
 	hasHooks = binpkg.BinaryLifecycleError(info.DefinedPhases) != nil
 	if hasHooks {
 		if err := verifyBinaryHooks(info, metadata, environment, cfg); err != nil {
-			return nil, nil, nil, false, err
+			return nil, nil, false, err
 		}
 	} else if err := binaryEnvironmentLifecycleError(environment); err != nil {
-		return nil, nil, nil, false, err
+		return nil, nil, false, err
 	}
 
-	return metadataBytes, metadata, environment, hasHooks, nil
+	return metadata, environment, hasHooks, nil
 }

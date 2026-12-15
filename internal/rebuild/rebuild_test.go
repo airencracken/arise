@@ -2494,7 +2494,10 @@ src_unpack() { die "must not build"; }
 				}
 				return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader("ok"))}, nil
 			})}}
-			cfg.OnPhaseStart = func(name string) { phases = append(phases, name) }
+			cfg.OnPhaseStart = func(name string) {
+				checkCompetingWriter(t, cfg.VdbDir, name)
+				phases = append(phases, name)
+			}
 			cfg.OnNotice = func(_, msg string) { notices = append(notices, msg) }
 			err := RebuildPackage(t.Context(), "app-misc/probe-1", &cfg)
 			var required *fetch.ManualFetchRequiredError

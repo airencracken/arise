@@ -19,9 +19,11 @@ import (
 
 	"github.com/airencracken/arise/internal/contents"
 	"github.com/airencracken/arise/internal/depstring"
+	"github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/arise/internal/imagepolicy"
 	"github.com/airencracken/arise/internal/journal"
 	"github.com/airencracken/arise/internal/oplock"
+	"github.com/airencracken/arise/internal/vdb"
 	"github.com/dsnet/compress/bzip2"
 	"golang.org/x/sys/unix"
 )
@@ -78,16 +80,30 @@ func (c MergeConfig) vdbPath() string {
 	return c.VdbPath()
 }
 
-// Merge walks the destDir and installs every entry into the root filesystem
-// under cfg.RootDir, then writes a VDB CONTENTS record and an environment file.
-func Merge(ctx context.Context, destDir string, cfg MergeConfig) (returnErr error) {
+func (cfg MergeConfig) validateMetadata() error {
+	level, present := cfg.VDBMetadata["EAPI"]
+	if present {
+		level = strings.TrimSuffix(level, "\n")
+		if !eapi.Lookup(level).Known {
+			return fmt.Errorf("merge: unsupported EAPI %q", level)
+		}
+	}
 	for _, key := range []string{"BDEPEND", "DEPEND", "IDEPEND", "PDEPEND", "RDEPEND", "REQUIRED_USE"} {
-		if problem := depstring.MetadataProblem(key, cfg.VDBMetadata[key], strings.TrimSpace(cfg.VDBMetadata["EAPI"])); problem != "" {
+		if problem := depstring.MetadataProblem(key, cfg.VDBMetadata[key], level); problem != "" {
 			return fmt.Errorf("merge: invalid %s for %s/%s-%s: %s", key, cfg.Category, cfg.Package, cfg.Version, problem)
 		}
 	}
+	return nil
+}
+
+// Merge walks the destDir and installs every entry into the root filesystem
+// under cfg.RootDir, then writes a VDB CONTENTS record and an environment file.
+func Merge(ctx context.Context, destDir string, cfg MergeConfig) (returnErr error) {
+	if err := cfg.validateMetadata(); err != nil {
+		return err
+	}
 	if !cfg.VDBLockHeld {
-		lock, err := oplock.TryAcquireVDB(cfg.VdbDir)
+		lock, err := oplock.TryAcquireVDBContext(ctx, cfg.VdbDir)
 		if err != nil {
 			return fmt.Errorf("merge: %w", err)
 		}
@@ -100,6 +116,16 @@ func Merge(ctx context.Context, destDir string, cfg MergeConfig) (returnErr erro
 	if cfg.JournalDir != "" {
 		if _, err := journal.RecoverActive(cfg.JournalDir, cfg.RootDir); err != nil {
 			return fmt.Errorf("merge: recover interrupted journal: %w", err)
+		}
+	}
+	// Recheck under the mutation lock after journal replay. A reinstall
+	// can replace the destination even without a separate predecessor.
+	if err := vdb.RequireKnownEAPI(cfg.vdbPath()); err != nil {
+		return fmt.Errorf("merge: %w", err)
+	}
+	if cfg.ReplacedVDBPath != "" && cfg.ReplacedVDBPath != cfg.vdbPath() {
+		if err := vdb.RequireKnownEAPI(cfg.ReplacedVDBPath); err != nil {
+			return fmt.Errorf("merge: %w", err)
 		}
 	}
 	if cfg.OnStage != nil {
@@ -1624,6 +1650,9 @@ func UnmergeWithConfig(ctx context.Context, cfg UnmergeConfig) (returnErr error)
 		if err := cfg.ValidateLocked(); err != nil {
 			return fmt.Errorf("unmerge: locked state validation: %w", err)
 		}
+	}
+	if err := vdb.RequireKnownEAPI(pkgPath); err != nil {
+		return fmt.Errorf("unmerge: %w", err)
 	}
 	contentsPath := filepath.Join(pkgPath, "CONTENTS")
 	data, err := os.ReadFile(contentsPath)

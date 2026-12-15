@@ -471,3 +471,43 @@ func TestPublishBuiltGPKGPreservesUnindexedArchive(t *testing.T) {
 		t.Fatalf("bad index: %+v %v", idx, err)
 	}
 }
+
+// A cache update can replace the same build with identical metadata and a
+// different payload. The installation must use the bytes it already checked.
+func TestInstallBinaryPackageSnapshot(t *testing.T) {
+	base := t.TempDir()
+	root := filepath.Join(base, "root")
+	path := filepath.Join(base, "demo.gpkg.tar")
+	cfg := &RebuildConfig{
+		RootDir: root, VdbDir: filepath.Join(root, "var/db/pkg"), BinaryPackagePath: path,
+		WorkDirBase: filepath.Join(base, "work"), JournalDir: filepath.Join(base, "journal"),
+	}
+	image := t.TempDir()
+	publish := func(content string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(image, "payload"), []byte(content), 0644); err != nil {
+			t.Fatal(err)
+		}
+		if err := binpkg.CreateGPKG(t.Context(), binpkg.GPKGCreateRequest{
+			Path: path, Basename: "demo-1", ImageRoot: image,
+			Metadata: map[string][]byte{"CATEGORY": []byte("app-misc"), "PF": []byte("demo-1"), "SLOT": []byte("0"), "EAPI": []byte("9")},
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	publish("verified")
+	replaced := false
+	cfg.OnStage = func(stage string) {
+		if stage == "extract" {
+			publish("refreshed")
+			replaced = true
+		}
+	}
+	if err := InstallBinaryPackage(t.Context(), "=app-misc/demo-1", cfg); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(filepath.Join(root, "payload"))
+	if !replaced || err != nil || string(got) != "verified" {
+		t.Fatalf("replaced=%t installed=%q err=%v", replaced, got, err)
+	}
+}

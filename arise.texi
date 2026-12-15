@@ -875,7 +875,11 @@ rejected and skipped outcomes, reasons and committed requirements.
 @item -t, --tree
 Dependency tree display.
 @item -j @var{N}, --jobs @var{N}
-Parallel jobs.
+Build up to this many ready packages at once. For example, @option{--jobs=2}
+lets two independent new packages without package hooks build in parallel.
+Arise installs each in turn and removes the temporary binary packages
+after use. Use @option{--jobs=1} (the default) to avoid the extra disk
+space. Wait for Arise to finish before running emerge on the same system.
 @item -k, --usepkg
 Use binary packages.
 @item -K, --usepkgonly

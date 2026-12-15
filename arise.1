@@ -163,7 +163,12 @@ rejected, and skipped outcomes, reasons, and committed requirements.
 Display the dependency tree instead of a flat list.
 .TP
 \fB\-j\fR \fIN\fR, \fB\-\-jobs\fR \fIN\fR
-Number of parallel build jobs (default: 1).
+Build up to this many ready packages at once (default 1).
+For example, \fB\-\-jobs=2\fR lets two independent new packages without
+package hooks build in parallel.
+Arise removes the temporary binary packages after use.
+Use \fB\-\-jobs=1\fR to avoid this extra disk space.
+Wait for Arise to finish before running emerge on the same system.
 .TP
 \fB\-k\fR, \fB\-\-usepkg\fR
 Use binary packages when available, falling back to source.
