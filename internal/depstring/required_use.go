@@ -15,6 +15,12 @@ func ValidUseName(name string) bool { return useName.MatchString(name) }
 // The ordinary dependency parser also accepts package atoms and shell text
 // as leaves, which are never valid USE flag names.
 func ParseRequiredUse(raw string) (DepNode, error) {
+	return ParseRequiredUseFor(raw, nil)
+}
+
+// ParseRequiredUseFor checks all references, including inactive branches.
+// A nil domain requests only syntax validation, as for a raw cache record.
+func ParseRequiredUseFor(raw string, domain map[string]bool) (DepNode, error) {
 	// The general parser tolerates adjacent tokens in legacy metadata.
 	// REQUIRED_USE has no atom defaults such as (+) or (-).
 	for i := 0; i < len(raw); i++ {
@@ -27,10 +33,10 @@ func ParseRequiredUse(raw string) (DepNode, error) {
 	if err != nil || node == nil {
 		return node, err
 	}
-	return node, checkUseSyntax(node)
+	return node, checkUseSyntax(node, domain)
 }
 
-func checkUseSyntax(node DepNode) error {
+func checkUseSyntax(node DepNode, domain map[string]bool) error {
 	var children []DepNode
 	var name string
 	switch n := node.(type) {
@@ -39,9 +45,9 @@ func checkUseSyntax(node DepNode) error {
 	case *Block:
 		name = n.Atom
 	case *UseConditional:
-		name := strings.TrimPrefix(n.Flag, "!")
-		if !ValidUseName(name) {
-			return fmt.Errorf("invalid conditional flag %.96q", n.Flag)
+		name = strings.TrimPrefix(n.Flag, "!")
+		if name == "" {
+			return fmt.Errorf("empty conditional flag")
 		}
 		children = n.Children
 	case *AllOfGroup:
@@ -55,14 +61,20 @@ func checkUseSyntax(node DepNode) error {
 	default:
 		return fmt.Errorf("invalid REQUIRED_USE node %.96q", node.String())
 	}
-	if name == "" && len(children) == 0 {
+	_, conditional := node.(*UseConditional)
+	if len(children) == 0 && (name == "" || conditional) {
 		return fmt.Errorf("empty REQUIRED_USE group")
 	}
 	if name != "" && !ValidUseName(name) {
 		return fmt.Errorf("invalid USE flag %.96q", name)
 	}
+	if name != "" && domain != nil {
+		if _, declared := domain[name]; !declared {
+			return fmt.Errorf("flag %.96q is not in IUSE_EFFECTIVE", name)
+		}
+	}
 	for _, child := range children {
-		if err := checkUseSyntax(child); err != nil {
+		if err := checkUseSyntax(child, domain); err != nil {
 			return err
 		}
 	}

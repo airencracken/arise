@@ -33,14 +33,16 @@ src_install() {
 	done
 	in_iuse cpu_other && die "unknown flag"
 	use cpu_b && die "disabled flag enabled"
-	use unrelated && die "unrelated flag leaked"
+	in_iuse unrelated && die "unrelated in domain"
+	[[ " $USE " == *" unrelated "* ]] && die "unrelated flag leaked"
 	[[ $CPU == a ]] || die "bad CPU: $CPU"
 	use prefix || die "lost prefix"
 	:
 }
 pkg_prerm() {
 	use cpu_b && die "new profile enabled a disabled flag"
-	use unrelated && die "new USE leaked into removal"
+	in_iuse unrelated && die "unrelated in domain"
+	[[ " $USE " == *" unrelated "* ]] && die "new USE leaked into removal"
 	use cpu_a || die "lost installed USE"
 	[[ $OLD_SETTING == previous ]] || die "lost ebuild variable"
 	bash -c '[[ $OLD_SETTING == previous ]]' || die "lost export attribute"

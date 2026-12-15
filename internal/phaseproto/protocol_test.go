@@ -895,6 +895,7 @@ func TestBashWorkerAcceptsDisabledUseGuardAtPhaseTail(t *testing.T) {
 	}
 	ebuild := filepath.Join(directory, "pkg-1.ebuild")
 	source := `EAPI=8
+IUSE=verify-sig
 src_unpack() {
 	if false; then
 		return 42
@@ -1956,7 +1957,7 @@ func TestEveryDeclaredPhaseFailurePreservesDurableLog(t *testing.T) {
 func TestBashWorkerAcceptsNestedTrailingConditionalGuard(t *testing.T) {
 	directory := t.TempDir()
 	ebuild := filepath.Join(directory, "pkg-1.ebuild")
-	content := "EAPI=8\noptional_docs() { use doc && printf docs; }\nsrc_install() { optional_docs; }\n"
+	content := "EAPI=8\nIUSE=doc\noptional_docs() { use doc && printf docs; }\nsrc_install() { optional_docs; }\n"
 	if err := os.WriteFile(ebuild, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -1974,7 +1975,7 @@ func TestBashWorkerAcceptsNestedTrailingConditionalGuard(t *testing.T) {
 func TestBashWorkerAcceptsNestedDisabledUseEarlyReturn(t *testing.T) {
 	directory := t.TempDir()
 	ebuild := filepath.Join(directory, "pkg-1.ebuild")
-	content := "EAPI=8\nrestore_config() { use savedconfig || return; printf restored; }\nsrc_prepare() { printf prepared; restore_config config; }\n"
+	content := "EAPI=8\nIUSE=savedconfig\nrestore_config() { use savedconfig || return; printf restored; }\nsrc_prepare() { printf prepared; restore_config config; }\n"
 	if err := os.WriteFile(ebuild, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}

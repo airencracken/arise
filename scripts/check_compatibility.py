@@ -21,6 +21,7 @@ def worker_cases(eapi):
 		f"TestPMSDefaultPrepare/{eapi}",
 		f"TestPMSMetadataInheritance/{eapi}",
 		f"TestPMSUseAndListHelpers/{eapi}",
+		f"TestPMSUseQueryDomain/{eapi}",
 		f"TestPMSQueryDomains/{eapi}",
 		*[f"TestPMSCompressedMtime/{eapi}/{tool}" for tool in ("gzip", "xz", "bzip2", "zstd")],
 		f"TestPMSVersionHelpers/{eapi}",
@@ -64,6 +65,7 @@ CHECKS = {
 			*[f"TestPMSVerifyDependencyChoices/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSLicenseAlternatives/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSRequiredUse/{eapi}" for eapi in EAPIS],
+			*[f"TestPMSRequiredUseMask/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSSourceSlotRestrictions/{eapi}" for eapi in EAPIS]],
 	},
 	"interop": {

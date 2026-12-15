@@ -34,6 +34,7 @@ rollback and switching back to Portage need separate testing.
 | 5.2.5, profile directories | Ordered fragments and exclusions | Same | Also stable defaults |
 | 5.3, profile variables | Shared expansion and environment checks | Same | Same |
 | 6, shell setup | Bash 4.2 compatibility, failglob and umask | Bash 5.0 compatibility, same checks | Bash 5.3 compatibility, same checks |
+| 7.3.4, REQUIRED_USE | Reject undeclared flags and skip masked versions | Same | Same |
 | 8.2, groups | Nested alternatives, conditional LICENSE and REQUIRED_USE choices | Same | Same |
 | 8.3.1–2, operators and blockers | Version ranges, weak self-blocks and blocked alternatives | Same | Same |
 | 8.3.3, slot operators | Source restrictions and active bindings | Also IDEPEND | Also IDEPEND |
@@ -48,7 +49,7 @@ rollback and switching back to Portage need separate testing.
 | 12.3.2, banned commands | Six banned | Also useq, hasq, hasv | Also assert, domo |
 | 12.3.4, package queries | Three roots | Three roots | Three roots |
 | 12.3.5, output | Substitution | Substitution | Substitution |
-| 12.3.12, USE helpers | Single argument usev | Alternate output | Alternate output |
+| 12.3.12, USE helpers | Undeclared flags, argument counts and single argument usev | Also alternate output | Same as 8 |
 | 3.3 and 12.3.14, versions | Comparison and ranges | Comparison and ranges | Also ver_replacing |
 | 13.2–3, files and directories | Modes, CONFIG_PROTECT, mtimes with gzip, bzip2, xz and zstd | Same | Same |
 | 13.4.1, symlinks | Strip only the literal image prefix | Same | Targets unchanged |
@@ -121,6 +122,12 @@ Keep each requirement open until positive and negative cases pass on each
 applicable EAPI.
 
 ## Check dependency choices
+
+If Arise selects an older version, request the newer version explicitly
+with `arise --pretend '=category/package-2'` to see why it was rejected.
+An unsatisfied `REQUIRED_USE` may have a valid USE change. A reference to
+an undeclared flag needs a recipe or profile correction. Check the flag
+with `in_iuse` before calling `use` in a phase if it can be absent.
 
 For `|| ( ( cat/a || ( cat/b cat/c ) ) cat/d )`, installing only
 `cat/a` leaves a dependency unsatisfied. The [choice tests](../../internal/resolve/alternatives_test.go)

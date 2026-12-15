@@ -5225,7 +5225,7 @@ func TestResolve_RequiredUseViolation(t *testing.T) {
 func TestResolve_RequiredUseSatisfied(t *testing.T) {
 	g := makeGraph()
 	pkgWithMeta(g, "dev-lang/python", "3.11", "0", "0", false,
-		map[string]bool{"python_targets_python3_11": true},
+		map[string]bool{"python_targets_python3_11": true, "python_targets_python3_12": false},
 		"|| ( python_targets_python3_11 python_targets_python3_12 )",
 		"",
 	)
@@ -9877,5 +9877,45 @@ func TestPMSLicenseAlternatives(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// PMS 7.3.4. A masked version cannot displace a usable older recipe.
+func TestPMSRequiredUseMask(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			for _, expr := range []string{"ssl", "!unknown", "ssl? ( unknown )", "unknown? ( ssl )", "|| ( !ssl unknown )"} {
+				g := makeGraph()
+				pkg(g, "cat/pkg", "1", "0", "0", false, nil).EAPI = eapi
+				vi := pkgWithMeta(g, "cat/pkg", "2", "0", "0", false, map[string]bool{"ssl": false}, expr, "")
+				vi.EAPI, vi.IUse, vi.DependencyMetadataKnown = eapi, "ssl", true
+				plan, err := Resolve(g, []string{"cat/pkg"}, DefaultResolveConfig())
+				if err != nil || len(plan.Install) != 1 || plan.Install[0].Atom.Version.Raw != "1" {
+					t.Errorf("REQUIRED_USE %q: expected version 1, got %v, %v", expr, plan, err)
+				}
+				_, err = Resolve(g, []string{"=cat/pkg-2"}, DefaultResolveConfig())
+				if err == nil || !strings.Contains(err.Error(), "REQUIRED_USE") {
+					t.Errorf("exact match %q: missing rejection: %v", expr, err)
+				} else if strings.Contains(expr, "unknown") && (!strings.Contains(err.Error(), "unknown") || strings.Contains(err.Error(), "package.use")) {
+					t.Errorf("undeclared flag should report a recipe error: %v", err)
+				}
+			}
+		})
+	}
+}
+
+func TestRequiredUseRepairChoosesCompatibleVersion(t *testing.T) {
+	g := makeGraph()
+	for version, expr := range map[string]string{"1": "ssl", "2": "!ssl"} {
+		vi := pkgWithMeta(g, "cat/pkg", version, "0", "0", false, map[string]bool{"ssl": false}, expr, "")
+		vi.EAPI, vi.IUse = "9", "ssl"
+	}
+	r := &resolver{graph: g}
+	v, change := r.matchingVersionUseChanges(g.Packages["cat/pkg"], mustParse("cat/pkg[ssl]"))
+	if v == nil || v.Version.Raw != "1" || !change["ssl"] {
+		t.Fatalf("expected enabling ssl on version 1, got %v, %v", v, change)
+	}
+	if v, _ := r.matchingVersionUseChanges(g.Packages["cat/pkg"], mustParse("=cat/pkg-2[ssl]")); v != nil {
+		t.Fatal("offered a change incompatible with REQUIRED_USE")
 	}
 }

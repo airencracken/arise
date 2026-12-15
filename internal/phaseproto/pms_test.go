@@ -187,3 +187,26 @@ src_install() {
 		})
 	}
 }
+
+// PMS 12.3.12. Only in_iuse can probe an undeclared flag without an error.
+func TestPMSUseQueryDomain(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			runPMSWorker(t, eapi, `
+IUSE="+ssl
+	-off"
+src_compile() {
+	in_iuse off && in_iuse ssl || die declared
+	in_iuse other && die unknown
+	use '!off' || die disabled
+	[[ $(use_with '!off' tls) == --with-tls ]] || die inverted
+}`, "")
+			for _, query := range []string{"use other", "use '!other'", "usex other", "usev other", "use_enable other", "use_with other"} {
+				runPMSWorker(t, eapi, "IUSE=ssl\nsrc_compile() { ignored=$("+query+") || :; }", "other is not in IUSE_EFFECTIVE")
+			}
+			for _, query := range []string{"use_with '!ssl'", "use_enable '!ssl'", "usex ssl a b c d e", "use_with ssl a b c", "use_enable ssl a b c"} {
+				runPMSWorker(t, eapi, "IUSE=ssl\nsrc_compile() { "+query+" || :; }", "invalid arguments")
+			}
+		})
+	}
+}

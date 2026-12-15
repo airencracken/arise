@@ -25,6 +25,7 @@ ___ARISE_SEQUENCE_FILE=$(mktemp) || {
   exit 1
 }
 printf '0\n' > "$___ARISE_SEQUENCE_FILE"
+declare -A ___ARISE_IUSE_DOMAIN=()
 declare -A ___ARISE_INHERITING=()
 declare -A ___ARISE_INHERITED=()
 declare -A ___ARISE_ECLASS_METADATA=()
@@ -183,29 +184,34 @@ hasv() {
 debug-print() { :; }
 debug-print-function() { :; }
 use() {
-  local flag=${1-} negate=0 enabled=1
-	[[ $flag ]] || return 1
+	local flag=${1-} negate=0 enabled=1
+	[[ $flag ]] || die "use: missing flag"
 	[[ $flag == !* ]] && { negate=1; flag=${flag#!}; }
+	in_iuse "$flag" || die "use: $flag is not in IUSE_EFFECTIVE"
 	[[ " ${USE-} " == *" $flag "* ]] || enabled=0
 	(( negate )) && enabled=$((1-enabled))
 	(( enabled ))
 }
 usex() {
+	(( $# >= 1 && $# <= 5 )) || die "usex: invalid arguments"
 	if use "$1"; then
 		printf '%s%s\n' "${2-yes}" "${4-}"
 	else
 		printf '%s%s\n' "${3-no}" "${5-}"
 	fi
 }
+# Capture the domain after all eclass contributions, before running phases.
+___arise_index_iuse() {
+	local flag
+	local -a flags
+	IFS=$' \t\n' read -r -a flags <<< "${IUSE//$'\n'/ } ${___ARISE_IMPLICIT_IUSE-}"
+	for flag in "${flags[@]}"; do
+		flag=${flag#[+-]}
+		[[ ! $flag ]] || ___ARISE_IUSE_DOMAIN["$flag"]=1
+	done
+}
 in_iuse() {
-  local needle=${1-} flag
-  [[ $needle ]] || return 1
-  [[ " ${___ARISE_IMPLICIT_IUSE-} " == *" $needle "* ]] && return 0
-  for flag in ${IUSE-}; do
-    flag=${flag#+}; flag=${flag#-}
-    [[ $flag == "$needle" ]] && return 0
-  done
-  return 1
+	[[ ${1-} && ${___ARISE_IUSE_DOMAIN[$1]-} ]]
 }
 usev() {
 	local max=2
@@ -215,6 +221,7 @@ usev() {
 	printf '%s\n' "${2-${1#!}}"
 }
 use_with() {
+	(( $# >= 1 && $# <= 3 )) && [[ $# != 1 || $1 != !* ]] || die "use_with: invalid arguments"
 	local name=${2:-$1}
 	if use "$1"; then
 		printf '%s\n' "--with-$name${3+=$3}"
@@ -223,6 +230,7 @@ use_with() {
 	fi
 }
 use_enable() {
+	(( $# >= 1 && $# <= 3 )) && [[ $# != 1 || $1 != !* ]] || die "use_enable: invalid arguments"
 	local name=${2:-$1}
 	if use "$1"; then
 		printf '%s\n' "--enable-$name${3+=$3}"
@@ -1674,6 +1682,7 @@ if (( ___ARISE_STATUS == 0 )); then
 	S=$___ARISE_DECLARED_S
 	[[ $___ARISE_EAPI == 9 ]] || export S
 	if [[ $___ARISE_COMMAND != evaluate_metadata ]]; then
+		___arise_index_iuse
 		___arise_validate_source_directory >>"$___ARISE_LOG_FILE" 2>&1 || ___ARISE_STATUS=$?
 	fi
 fi

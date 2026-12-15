@@ -2537,7 +2537,17 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 	if resolvedFromProvider {
 		matchTarget = node.Atom
 	}
-	vi = r.findMatchingVersion(node, matchTarget)
+	match := r.matchingCandidate(node, matchTarget)
+	vi = match.version
+	if vi == nil && match.requiredUseRejected != nil {
+		rejected := match.requiredUseRejected
+		msg := r.requiredUseConflict(cp, node, rejected, r.requiredUseError(node, rejected))
+		r.conflicts = append(r.conflicts, msg)
+		if r.config.KeepGoing {
+			return nil
+		}
+		return fmt.Errorf("%s", msg)
+	}
 	if vi == nil {
 		installed := matchingInstalledVersion(node, matchTarget)
 		if installed != nil && versionAtomMatches(node.Atom, matchTarget, installed, installedFlags(installed)) {
@@ -2684,18 +2694,6 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 			return nil
 		}
 		return fmt.Errorf("%s", msg)
-	}
-
-	// Check REQUIRED_USE
-	if vi.RequiredUse != "" {
-		if err := CheckRequiredUse(vi.RequiredUse, r.candidateUseFlags(node, vi)); err != nil {
-			msg := r.requiredUseConflict(cp, node, vi, err)
-			r.conflicts = append(r.conflicts, msg)
-			if r.config.KeepGoing {
-				return nil
-			}
-			return fmt.Errorf("%s", msg)
-		}
 	}
 
 	// Check license
@@ -6418,13 +6416,20 @@ func gentooRuntimeArch(goarch string) string {
 }
 
 type candidateCacheEntry struct {
-	version  *VersionInfo
-	versions []*VersionInfo
+	version             *VersionInfo
+	requiredUseRejected *VersionInfo
+	versions            []*VersionInfo
 }
 
 func (r *resolver) findMatchingVersion(node *PkgNode, constraint *atom.Atom) *VersionInfo {
+	return r.matchingCandidate(node, constraint).version
+}
+
+// Retain the best rejected candidate for exact requests and actionable
+// diagnostics without allowing a masked version into a dependency choice.
+func (r *resolver) matchingCandidate(node *PkgNode, constraint *atom.Atom) candidateCacheEntry {
 	if node == nil || constraint == nil {
-		return nil
+		return candidateCacheEntry{}
 	}
 	cacheKey := "one\x00" + node.Atom.CP() + "\x00" + constraint.String() + "\x00" + strconv.FormatUint(r.useOverrideGeneration, 10)
 	if r.candidateCache == nil {
@@ -6432,13 +6437,13 @@ func (r *resolver) findMatchingVersion(node *PkgNode, constraint *atom.Atom) *Ve
 	}
 	if cached, found := r.candidateCache[cacheKey]; found {
 		r.metrics.CandidateCacheHits++
-		return cached.version
+		return cached
 	}
 	r.metrics.CandidateCacheMisses++
-	var best *VersionInfo
+	var entry candidateCacheEntry
 	for _, vi := range node.Versions {
 		if r.checkContext() != nil {
-			return nil
+			return candidateCacheEntry{}
 		}
 		if vi == nil || !vi.Installed && r.versionExcluded(node, vi) {
 			continue
@@ -6452,12 +6457,19 @@ func (r *resolver) findMatchingVersion(node *PkgNode, constraint *atom.Atom) *Ve
 		if !vi.Installed && !r.versionKeywordAccepted(node, vi) {
 			continue
 		}
-		if betterVersionCandidate(vi, best) {
-			best = vi
+		if !betterVersionCandidate(vi, entry.version) {
+			continue
+		}
+		if r.requiredUseError(node, vi) != nil {
+			if betterVersionCandidate(vi, entry.requiredUseRejected) {
+				entry.requiredUseRejected = vi
+			}
+		} else {
+			entry.version = vi
 		}
 	}
-	r.candidateCache[cacheKey] = candidateCacheEntry{version: best}
-	return best
+	r.candidateCache[cacheKey] = entry
+	return entry
 }
 
 func (r *resolver) findVersionSatisfyingAll(node *PkgNode, slot string, constraints []*atom.Atom) *VersionInfo {
@@ -6503,7 +6515,7 @@ func (r *resolver) versionsSatisfyingAll(node *PkgNode, slot string, constraints
 				break
 			}
 		}
-		if matches {
+		if matches && r.requiredUseError(node, vi) == nil {
 			result = append(result, vi)
 		}
 	}
@@ -6583,6 +6595,16 @@ func (r *resolver) candidateUseFlags(node *PkgNode, vi *VersionInfo) map[string]
 	base, found := r.baseUseByVersion[vi]
 	if !found {
 		base = cloneBoolMap(vi.UseFlags)
+		// Some graph producers supply only enabled flags. Disabled
+		// declarations are still valid references in REQUIRED_USE.
+		if vi.RequiredUse != "" {
+			for raw := range strings.FieldsSeq(vi.IUse) {
+				flag := strings.TrimLeft(raw, "+-")
+				if _, known := base[flag]; !known && flag != "" {
+					base[flag] = raw[0] == '+'
+				}
+			}
+		}
 		cp := node.Atom.CP()
 		cpv := cp
 		if vi.Version != nil {
@@ -6840,9 +6862,19 @@ func (r *resolver) matchingVersionUseChanges(node *PkgNode, constraint *atom.Ato
 		if !mutable || len(changes) == 0 {
 			continue
 		}
-		if betterVersionCandidate(vi, best) {
-			best, bestChanges = vi, changes
+		if !betterVersionCandidate(vi, best) {
+			continue
 		}
+		if vi.RequiredUse != "" {
+			proposed := cloneBoolMap(current)
+			for flag, enabled := range changes {
+				proposed[flag] = enabled
+			}
+			if r.checkCandidateRequiredUse(vi, proposed) != nil {
+				continue
+			}
+		}
+		best, bestChanges = vi, changes
 	}
 	if best == nil {
 		return nil, nil
@@ -6979,6 +7011,26 @@ func shellSingleQuote(value string) string {
 	return "'" + strings.ReplaceAll(value, "'", `'"'"'`) + "'"
 }
 
+// PMS 7.3.4 masks the version before ranking. Use the flag domain
+// before overrides so an attempted repair cannot declare a new flag.
+func (r *resolver) requiredUseError(node *PkgNode, vi *VersionInfo) error {
+	if vi.RequiredUse == "" {
+		return nil
+	}
+	return r.checkCandidateRequiredUse(vi, r.candidateUseFlags(node, vi))
+}
+
+func (r *resolver) checkCandidateRequiredUse(vi *VersionInfo, use map[string]bool) error {
+	parsed, err := depstring.ParseRequiredUseFor(vi.RequiredUse, r.baseUseByVersion[vi])
+	if err != nil {
+		return fmt.Errorf("invalid REQUIRED_USE: %w", err)
+	}
+	if parsed == nil {
+		return nil
+	}
+	return depstring.CheckRequiredUse(parsed, use)
+}
+
 func (r *resolver) requiredUseConflict(cp string, node *PkgNode, vi *VersionInfo, err error) string {
 	msg := fmt.Sprintf("REQUIRED_USE constraint not satisfied for %s: %v", cp, err)
 	if choices := r.requiredUseChoices(node, vi); len(choices) > 0 {
@@ -7000,7 +7052,8 @@ func (r *resolver) requiredUseChoices(node *PkgNode, version *VersionInfo) [][]s
 	if node == nil || node.Atom == nil || version == nil || strings.TrimSpace(version.RequiredUse) == "" {
 		return nil
 	}
-	parsed, err := depstring.ParseRequiredUse(version.RequiredUse)
+	current := r.candidateUseFlags(node, version)
+	parsed, err := depstring.ParseRequiredUseFor(version.RequiredUse, r.baseUseByVersion[version])
 	if err != nil {
 		return nil
 	}
@@ -7009,7 +7062,6 @@ func (r *resolver) requiredUseChoices(node *PkgNode, version *VersionInfo) [][]s
 		return nil
 	}
 	sort.Strings(flags)
-	current := r.candidateUseFlags(node, version)
 	cpv := versionedCP(node.Atom.CP(), version)
 	stable := r.versionStableKeyword(cpv, version)
 	if r.portageConfig != nil {
