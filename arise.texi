@@ -433,7 +433,13 @@ reports retain configured order. Per-repository @option{clone-depth} and
 and 0 requests full history. Success means both stages completed.
 
 @item index
-Rebuild the BadgerDB metadata database from the ebuild tree.
+Refresh metadata for supported ebuilds in configured repositories.
+Arise checks ebuild and inherited eclass digests before using md5-cache
+entries. It evaluates missing or stale entries in a sandbox.
+If evaluation fails, the previous index stays active.
+@example
+arise --verbose index
+@end example
 
 @item audit @var{python|perl} [--fix]
 Audit installed packages for outdated Python or Perl site-packages paths.
@@ -485,7 +491,7 @@ commits through a rollback journal.
 Repair malformed dependencies and REQUIRED_USE from a trusted same-build VDB
 backup. With exact installed CPVs, the backup can also supply missing or
 empty dependency fields. Review the replacements before approval.
-Alternatively, reconstruct expressions from matching ebuilds and
+Alternatively, reconstruct expressions from matching ebuilds, eclasses and
 md5-cache entries in a trusted repository snapshot. Rebuild reconstructed
 packages because historical ABI bindings may be missing. Preview with
 @code{--pretend --save-plan} and apply with @code{--approve-plan}.

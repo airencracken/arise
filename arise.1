@@ -714,8 +714,10 @@ and 0 requests full history. Success means both stages completed.
 
 .TP
 \fBindex\fR
-Rebuild the metadata database from the ebuild tree. Walks the md5-cache
-directory in parallel and ingests all package metadata into BadgerDB.
+Refresh metadata for supported ebuilds in configured repositories.
+Arise checks ebuild and inherited eclass digests before using md5-cache
+entries. It evaluates missing or stale entries in a sandbox.
+If evaluation fails, the previous index stays active.
 
 .TP
 \fBaudit\fR \fIpython|perl\fR [\fIflags\fR]
@@ -779,8 +781,8 @@ Repair malformed dependencies and REQUIRED_USE from a trusted VDB backup of
 the same build. With exact installed CPVs, the backup can also supply
 missing or empty dependency fields. Review the proposed replacements.
 Alternatively, reconstruct expressions from a trusted
-repository snapshot with matching ebuilds and md5-cache entries. Rebuild
-reconstructed packages because historical ABI bindings may be missing.
+repository snapshot with matching ebuilds, eclasses and md5-cache entries.
+Rebuild reconstructed packages because ABI bindings may be missing.
 With a repository, exact CPVs and plan approval, \fB\-\-restore\-iuse\fR
 can add missing declarations without changing USE or existing defaults.
 Fix mode locks the VDB, rechecks the evidence and journals the changes.

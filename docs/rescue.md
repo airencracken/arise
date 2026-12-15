@@ -740,8 +740,10 @@ Use real directories and regular files, without symlinks.
 If no healthy backup exists, substitute `--from-repo /archive/gentoo` in
 all three maintenance commands to reconstruct declarations. Use a trusted
 snapshot with the same repository name, identical saved and repository
-ebuilds and matching md5-cache fingerprint, EAPI and SLOT. The fingerprint
-does not authenticate the cache. Arise never sources ebuilds or expands
+ebuilds and matching md5-cache fingerprint, EAPI and SLOT. The snapshot
+must contain all recorded eclasses with matching checksums. If an overlay
+needs a missing master eclass, use a matching VDB backup. Checksums cannot
+authenticate the snapshot. Arise never sources ebuilds or expands
 shell text here. A damaged field containing a built slot/subslot binding
 requires a backup.
 

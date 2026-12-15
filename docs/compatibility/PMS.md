@@ -29,6 +29,7 @@ rollback and switching back to Portage need separate testing.
 
 | PMS section | EAPI 7 | EAPI 8 | EAPI 9 |
 | --- | --- | --- | --- |
+| 2 and 7.3.1, EAPI | Header recognition and sourced value | Same | Same |
 | 5.2, parent order and USE | Repeated parents, stable masks and forces | Same | Also stable defaults and top-level EAPI fallback |
 | 5.2.5, profile directories | Ordered fragments and exclusions | Same | Also stable defaults |
 | 5.3, profile variables | Shared expansion and environment checks | Same | Same |
@@ -39,6 +40,8 @@ rollback and switching back to Portage need separate testing.
 | 11.1.3–4 and 12, installation paths | Staging and hooks | Also relative dosym | Also relative dosym |
 | 9 and 11, default phases and lifecycle | Fixture | Fixture | Fixture |
 | 9.1.5, default patching | Options in PATCHES | Leading dash in filename | Leading dash in filename |
+| 10, nested eclasses | IUSE accumulation | Also RESTRICT and PROPERTIES | Same as 8 |
+| 14, repository cache | Deleted source, changed ebuild and indirect eclasses | Same | Same |
 | 11.1.1 and 11.2, installed state | Implicit flags and removal hooks | Same | Same |
 | 12.3.2, banned commands | Six banned | Also useq, hasq, hasv | Also assert, domo |
 | 12.3.4, package queries | Three roots | Three roots | Three roots |
@@ -85,7 +88,7 @@ on a bootstrapped Gentoo Prefix is still open.
 | --- | --- | --- |
 | 2–3 | [EAPI checks](../../internal/phaseproto/protocol_test.go) and [names and versions](../../internal/atom/) | Unsupported dependencies, invalid names, ordering boundaries and version equality |
 | 4–5 | [Repository configuration](../../internal/portage/) and [profiles](../../internal/profile/) | Repository precedence, profile migrations and package visibility |
-| 6–7 and 14 | [Ebuilds](../../internal/ebuild/) and [cache reader](../../internal/metadata/) | Uncached evaluation, variable defaults, stale eclass data and cache invalidation |
+| 6–7 and 14 | [Ebuilds](../../internal/ebuild/) and [cache reader](../../internal/metadata/) | Variable defaults, live repository changes during indexing and wider uncached evaluation |
 | 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | Inactive USE branches, blockers, cross-root dependencies and binary upgrades |
 | 9–12 | [Worker](../../internal/phaseproto/) | Phase order and defaults, hooks, inherited functions, environment and command failures |
 | 13 | [Merge tests](../../internal/merge/) | Replacement ordering, collisions, ownership and unmerge hooks |
@@ -112,21 +115,39 @@ section. If Portage differs from the specification, record both outcomes.
 Keep each requirement open until positive and negative cases pass on each
 applicable EAPI.
 
+## Check cached metadata
+
+`arise index` starts with the ebuilds in each repository. It reads the
+EAPI from the first statement and skips unsupported versions without
+sourcing them. A cache record needs a matching EAPI, an ebuild digest,
+a slot and matching digests for the listed eclasses. Arise looks up
+eclasses in the same order as the build worker. On a miss, the sandboxed
+worker evaluates global scope. If evaluation fails, the previous index stays
+active. [Regression cases](../../internal/walker/verified_test.go) cover
+a changed master eclass and a new overlay override.
+
+Run `make test-live-metadata` on a trusted Gentoo checkout with Portage,
+`egencache` and `sandbox`. The [sample](../../internal/phaseproto/md5dict_live_test.go)
+compares 18 fields in 24 packages per EAPI, including each EAPI’s largest
+cache record. It normalizes whitespace and ignores ordering for IUSE,
+INHERITED and DEFINED_PHASES. Four additional overlay fixtures compare
+directly with fresh Portage output.
+
 ## Repository scan
 
 Run `make audit-repo PORTAGE_REPO=/var/db/repos/gentoo` for a static
 scan. Inspect `/tmp/arise-repository-compatibility.json` for parse
 errors, invalid cached dependencies and differences between literal
 `inherit` calls and the parser. The dependency check uses records whose
-ebuild digest and EAPI match the source. Review skipped records separately.
+EAPI, ebuild digest and recorded eclass digests match the tree. Review skipped records separately.
 Conditional calls can give different lists. Check the evaluated result
 in an isolated test root before treating a difference as a bug.
 
 The Gentoo snapshot from 2026-12-14 at 17:02:21 UTC had 33,472 ebuilds
 (including the `skel.ebuild` template) and 213 eclasses. All parsed.
 The audit checked 86,181 dependency fields in all 33,471 package cache
-records with no syntax failures. It does not check satisfiability or
-whether inherited eclasses have changed since the cache was written.
+records with no syntax failures or skips. All 72 sampled ebuilds matched
+the reference fields. The static scan does not check dependency satisfiability.
 
 The static inheritance scans disagreed on 4,821 ebuilds.
 In a separate offline run, Arise evaluated each of those ebuilds with
