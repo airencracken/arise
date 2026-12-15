@@ -65,6 +65,11 @@ func checkPrefixCommand(cmd string, args []string) error {
 		return nil
 	}
 	switch cmd {
+	case "config":
+		if commandEnv("ROOT", "/") == "/" && *vdbDir == commandStatePath("/var/db/pkg") && *portageConfigRoot == commandStatePath("/etc/portage") {
+			return nil
+		}
+		return fmt.Errorf("config: EPREFIX requires ROOT=/ and the Prefix's own VDB and configuration")
 	case "installed", "search", "history", "query", "index":
 		return nil
 	case "info":
@@ -81,4 +86,35 @@ func checkPrefixCommand(cmd string, args []string) error {
 		}
 	}
 	return fmt.Errorf("%s: unsupported operation with EPREFIX. Use installed, info --value, doctor vdb, or a source-only --pretend or --buildpkgonly plan", cmd)
+}
+
+// pkg_config executes code from the installed record on the running system.
+// Reject redirected records and packages installed for a different Prefix.
+func validatePrefixConfigRecord(prefix, record string) error {
+	for _, path := range []string{record, filepath.Join(prefix, "etc/portage")} {
+		resolved, err := filepath.EvalSymlinks(path)
+		if err != nil {
+			return err
+		}
+		if resolved != path {
+			return fmt.Errorf("EPREFIX requires an unredirected path, %q resolves to %q", path, resolved)
+		}
+	}
+	for _, name := range []string{"EPREFIX", "environment.bz2", filepath.Base(record) + ".ebuild"} {
+		info, err := os.Lstat(filepath.Join(record, name))
+		if err != nil {
+			return err
+		}
+		if !info.Mode().IsRegular() {
+			return fmt.Errorf("expected a regular %s in %q", name, record)
+		}
+	}
+	data, err := os.ReadFile(filepath.Join(record, "EPREFIX"))
+	if err != nil {
+		return err
+	}
+	if strings.TrimSuffix(string(data), "\n") != prefix {
+		return fmt.Errorf("installed EPREFIX in %q does not match %q", record, prefix)
+	}
+	return nil
 }

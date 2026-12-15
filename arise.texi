@@ -138,6 +138,14 @@ EPREFIX=/opt/gentoo arise --pretend app-editors/vim
 EPREFIX=/opt/gentoo arise --buildpkgonly app-editors/vim
 @end example
 
+To run a trusted installed package's @code{pkg_config} hook on the
+running system, use the Prefix's own database and configuration.
+Arise checks the installed @env{EPREFIX} before running the hook.
+
+@example
+EPREFIX=/opt/gentoo arise config cat/pkg
+@end example
+
 Use the Prefix installation's Portage for merges, removal and repairs.
 
 @section Share compiler jobs

@@ -42,7 +42,11 @@ EPREFIX=/opt/gentoo arise --pretend app-editors/vim
 EPREFIX=/opt/gentoo arise --buildpkgonly app-editors/vim
 ```
 
-The CLI supports inspection, source previews and building GPKGs.
+On the running system, `EPREFIX=/opt/gentoo arise config cat/pkg` runs
+the installed package’s `pkg_config` hook. Only use this with trusted
+packages. Arise requires the Prefix’s own configuration, VDB and matching
+installed `EPREFIX`. It refuses this command on a mounted Prefix.
+
 Use the Prefix installation’s Portage for merges, removal and repairs.
 Arise refuses those operations with a nonempty prefix. It also refuses
 to install a package marked for a prefix into a native root.
@@ -62,7 +66,9 @@ python3 scripts/test_prefix_handoff.py ./arise /path/to/portage-3.0.82.2
 Portage installs a source package. Arise checks it and builds upgrades
 for EAPIs 7, 8 and 9. Portage installs each GPKG with `emerge -K1`.
 The test checks the merge type, hook order and version values during
-each upgrade. Portage then removes the final package. The test checks
+each upgrade. After every install, Arise checks the installed phase names
+and runs `pkg_config` with the version saved by `src_install`.
+Portage then removes the final package. The test checks
 that both the payload and VDB entry disappeared. Only the temporary
 Prefix is modified.
 

@@ -89,7 +89,7 @@ src_install() {
 		t.Fatal(err)
 	}
 	run("/link", 2, "installed", "--best", "app-misc/example")
-	for _, args := range [][]string{{"app-misc/probe"}, {"--resume"}, {"deselect", "app-misc/example"}, {"--deselect", "app-misc/example"}, {"-K", "app-misc/probe"}} {
+	for _, args := range [][]string{{"app-misc/probe"}, {"--resume"}, {"config", "app-misc/example"}, {"deselect", "app-misc/example"}, {"--deselect", "app-misc/example"}, {"-K", "app-misc/probe"}} {
 		if !strings.Contains(run(prefix, 2, args...), "EPREFIX") {
 			t.Errorf("missing refusal for %v", args)
 		}
@@ -116,5 +116,59 @@ src_install() {
 		if _, err := os.Stat(filepath.Join(root, path)); !os.IsNotExist(err) {
 			t.Errorf("unexpected write to %s", path)
 		}
+	}
+}
+
+func TestPrefixConfig(t *testing.T) {
+	prefix := t.TempDir()
+	record := filepath.Join(prefix, "var/db/pkg/app-misc/example-2")
+	for _, path := range []string{record, filepath.Join(prefix, "etc/portage")} {
+		if err := os.MkdirAll(path, 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write := func(name, data string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(record, name), []byte(data), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, value := range map[string]string{"SLOT": "0", "EAPI": "9", "repository": "gentoo", "CONTENTS": "", "example-2.ebuild": "", "environment.bz2": "never source this"} {
+		write(name, value)
+	}
+	check := func(code int, want string, flags ...string) {
+		t.Helper()
+		args := append([]string{"-test.run=^TestPrefixProcess$", "--", "--pretend"}, flags...)
+		cmd := exec.CommandContext(t.Context(), os.Args[0], append(args, "config", "app-misc/example")...)
+		cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + prefix, "ROOT=/", "EPREFIX=" + prefix, "ARISE_TEST_PREFIX_PROCESS=1", "NO_COLOR=1"}
+		data, err := cmd.CombinedOutput()
+		if cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != code || !strings.Contains(string(data), want) {
+			t.Fatalf("%v expected %d and %q: %v\n%s", flags, code, want, err, data)
+		}
+	}
+	check(1, "EPREFIX")
+	write("EPREFIX", "/other\n")
+	check(1, "does not match")
+	write("EPREFIX", prefix+"\n")
+	check(0, "Would run pkg_config")
+	check(2, "EPREFIX", "--vdb-dir", t.TempDir())
+	check(2, "EPREFIX", "--portage-config-root", t.TempDir())
+	env := filepath.Join(record, "environment.bz2")
+	if err := os.Rename(env, env+".old"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(env+".old", env); err != nil {
+		t.Fatal(err)
+	}
+	check(1, "regular environment.bz2")
+	other := t.TempDir()
+	if err := os.Rename(record, filepath.Join(other, "saved")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(other, "saved"), record); err != nil {
+		t.Fatal(err)
+	}
+	if err := validatePrefixConfigRecord(prefix, record); err == nil || !strings.Contains(err.Error(), "resolves to") {
+		t.Fatalf("redirected record: %v", err)
 	}
 }

@@ -271,6 +271,10 @@ func runResolveAndRebuild(targets []string, dbPath, repoDir string, update bool,
 
 func buildRebuildConfig(repoDir string, jobs int, phaseStart func(string), phaseEnd func(string, error)) *rebuild.RebuildConfig {
 	portageCfg, _ := portage.LoadEffectiveConfig(*portageConfigRoot)
+	return buildRebuildConfigWithPolicy(repoDir, jobs, phaseStart, phaseEnd, portageCfg)
+}
+
+func buildRebuildConfigWithPolicy(repoDir string, jobs int, phaseStart func(string), phaseEnd func(string, error), portageCfg *portage.Config) *rebuild.RebuildConfig {
 	if portageCfg == nil {
 		portageCfg = &portage.Config{MakeConf: make(map[string]string)}
 	}

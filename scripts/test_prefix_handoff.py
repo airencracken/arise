@@ -15,6 +15,7 @@ LICENSE="MIT"
 S="${WORKDIR}"
 src_install() {
 	[[ -n $EPREFIX && $EROOT == "$EPREFIX" && $ED == "$D$EPREFIX" ]] || die "bad image"
+	export PROBE_CONFIG_VERSION=$PV
 	echo "$PV" > probe
 	insinto /usr/share/arise
 	doins probe
@@ -26,6 +27,10 @@ pkg_preinst() {
 pkg_postinst() {
 	[[ -n $EPREFIX && $(<"$EROOT/usr/share/arise/probe") == "$PV" ]] || die "bad install"
 	echo "POST_OK_$PV $MERGE_TYPE [${REPLACING_VERSIONS-unset}]"
+}
+pkg_config() {
+	[[ -n $EPREFIX && $EROOT == "$EPREFIX" && $PV == "$PROBE_CONFIG_VERSION" ]] || die "wrong saved state"
+	printf '%s' "$PROBE_CONFIG_VERSION" > "$EROOT/var/tmp/config-result" || die
 }
 pkg_prerm() {
 	echo "PRERM_OK_$PV [${REPLACED_BY_VERSION-unset}]"
@@ -109,7 +114,14 @@ def exercise(root, arise, portage):
 		if (prefix / "usr/share/arise/probe").read_text() != version + "\n":
 			raise RuntimeError(f"wrong installed payload for {atom}")
 		run(arise, "installed", "--check", "app-misc/probe")
-		print("Verified", atom)
+		phases = (prefix / f"var/db/pkg/app-misc/probe-{version}/DEFINED_PHASES").read_text().split()
+		if set(phases) != {"install", "config", "preinst", "postinst", "prerm", "postrm"}:
+			raise RuntimeError(f"unexpected installed phases for {atom} {phases!r}")
+		output = run(arise, "config", "app-misc/probe")
+		result = prefix / "var/tmp/config-result"
+		if not result.exists() or result.read_text() != version:
+			raise RuntimeError(f"wrong configuration hook result for {atom}\n{output}")
+		print("Verified", atom, "and saved pkg_config")
 	for check in ("vdb", "deps", "linkage"):
 		print(run(arise, "doctor", check).strip())
 	output = run(bin_dir / "emerge", "--unmerge", "=app-misc/probe-" + previous)

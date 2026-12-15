@@ -213,10 +213,24 @@ func runConfig(args []string, repoDir string) {
 		os.Exit(1)
 	}
 
+	if !*pretend {
+		lock, err := oplock.TryAcquireVDB(*vdbDir)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "config: acquire operation VDB lock: %v\n", err)
+			os.Exit(1)
+		}
+		defer lock.Release()
+	}
 	vdbPath, err := findInstalledConfigTarget(*vdbDir, a)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "config: %v\n", err)
 		os.Exit(1)
+	}
+	if prefix := targetPrefix(); prefix != "" {
+		if err := validatePrefixConfigRecord(prefix, vdbPath); err != nil {
+			fmt.Fprintf(os.Stderr, "config: %v\n", err)
+			os.Exit(1)
+		}
 	}
 	if *pretend {
 		if *jsonOutput {
@@ -226,13 +240,12 @@ func runConfig(args []string, repoDir string) {
 		fmt.Printf("Would run pkg_config for %s.\n", vdbPath)
 		return
 	}
-	lock, err := oplock.TryAcquireVDB(*vdbDir)
+	policy, err := portage.LoadEffectiveConfig(*portageConfigRoot)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "config: acquire operation VDB lock: %v\n", err)
+		fmt.Fprintf(os.Stderr, "config: load Portage policy: %v\n", err)
 		os.Exit(1)
 	}
-	defer lock.Release()
-	cfg := buildRebuildConfig(repoDir, 0, nil, nil)
+	cfg := buildRebuildConfigWithPolicy(repoDir, 0, nil, nil, policy)
 	cfg.AllowLiveRoot = commandEnv("ROOT", "/") == "/"
 	lifecycle, err := rebuild.OpenInstalledLifecycle(vdbPath, cfg)
 	if err != nil {

@@ -27,6 +27,11 @@ rollback and switching back to Portage need separate testing.
 
 ## Coverage by EAPI
 
+Section numbers follow PMS 9 unless marked otherwise. In PMS 7, look up
+`SRC_URI` in §8.2.10, `RESTRICT` in §8.2.8 and `REQUIRED_USE` in §8.2.7.
+The operators, blockers, slot and USE rules in §§8.3.1–4 correspond to
+PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
+
 | PMS section | EAPI 7 | EAPI 8 | EAPI 9 |
 | --- | --- | --- | --- |
 | 2.1, unknown EAPI | Candidate fallback, installed queries, binary selection, move refusal and final plan | Same | Same |
@@ -46,6 +51,7 @@ rollback and switching back to Portage need separate testing.
 | [USE masks and forces](../../internal/portage/profile_pms_test.go) | §5.2.11, positive flag wins within a global file or package rule, later rules override earlier ones | Same | §5.2.12, same behavior |
 | 5.3, [variables](../../internal/portage/profile_files_test.go) | Group changes, CONFIG_PROTECT removals and environment expansion | Same | Same |
 | 6, shell setup | Bash 4.2 compatibility, failglob and umask | Bash 5.0 compatibility, same checks | Bash 5.3 compatibility, same checks |
+| 7.4 and 10, [eclass variables](../../internal/phaseproto/profile_environment_test.go) | Nested ECLASS scope, INHERITED during sourcing and short phase names | Same | Also check export attributes |
 | 7.3.4, REQUIRED_USE | Reject undeclared flags and skip masked versions | Same | Same |
 | 7.3.2 and 8.2, SRC_URI | Nested groups, disabled groups, renames and ordered fallback URLs | Same | Same |
 | 7.3.2 and 7.3.6, fetch restrictions | Reject selective prefixes | Allow `fetch+` and `mirror+` per URI | Same as 8 |
@@ -59,11 +65,12 @@ rollback and switching back to Portage need separate testing.
 | 8.2.2 and 8.3.4, USE dependencies | Flag declarations in source dependencies, conditional and equality matching | Same | Same |
 | 8 and 11, Prefix dependency roots | SYSROOT plus EPREFIX | Three SYSROOT cases | Three SYSROOT cases |
 | 11, package identity | Prefix builds with explicit, zero-padded and 36-digit revisions | Same | Same |
+| 5.3.2 and 11.1, [profile environment](../../internal/phaseproto/profile_environment_test.go) | Profile controls exported, ENV_UNSET filtering, case-sensitive USE projection | Same | Controls stay in the shell, ordinary defaults reach child processes |
 | 11.1.2, replacements | First install, removal, old USE and revision, hook order | Same | Same |
 | 11.1.3–4 and 12, installation paths | Staging and hooks | Also relative dosym | Also relative dosym |
 | 9 and 11, default phases and lifecycle | Fixture | Fixture | Fixture |
 | 9.1.5, default patching | Options in PATCHES | Leading dash in filename | Leading dash in filename |
-| 10, nested eclasses | IUSE accumulation | Also RESTRICT and PROPERTIES | Same as 8 |
+| 10, nested eclasses | Dependency fields, IUSE, REQUIRED_USE and overridable phase aliases | Also RESTRICT and PROPERTIES | Same as 8 |
 | 11.1.1 and 11.2, installed state | Implicit flags and removal hooks | Same | Same |
 | 12.3.2, banned commands | Six banned | Also useq, hasq, hasv | Also assert, domo |
 | 12.3.4, package queries | Three roots | Three roots | Three roots |
@@ -111,7 +118,8 @@ cannot become build arguments inside a command substitution.
 The [Prefix cases](../../internal/rebuild/prefix_test.go) check a disposable
 root, including configure arguments, staged files, installed paths and a
 removal hook. The [handoff test](../../COMPATIBILITY.md#test-a-prefix-upgrade)
-checks GPKG upgrades with a Prefix build of Portage. A full installation
+checks GPKG upgrades and saved `pkg_config` hooks with a Prefix build
+of Portage. A full installation
 on a bootstrapped Gentoo Prefix is still open.
 
 ## Audit checklist
@@ -119,10 +127,10 @@ on a bootstrapped Gentoo Prefix is still open.
 | Chapters | Start with | Remaining checks |
 | --- | --- | --- |
 | 2–3 | [EAPI checks](../../internal/phaseproto/protocol_test.go) and [names and versions](../../internal/atom/) | Alternate metadata inputs, saved environments and wildcard edge cases |
-| 4–5 | [Repository configuration](../../internal/portage/) and [profiles](../../internal/profile/) | Repository precedence, profile migration, mixed-EAPI visibility and propagation of profile variables into all phases |
+| 4–5 | [Repository configuration](../../internal/portage/) and [profiles](../../internal/profile/) | Repository precedence, profile migration, mixed-EAPI visibility and profile overrides in package environments |
 | 6–7 and 14 | [Ebuilds](../../internal/ebuild/) and [cache reader](../../internal/metadata/) | Variable defaults, live repository changes during indexing and wider uncached evaluation |
 | 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | Profile combinations, simultaneous removals and replacements, cross-root execution and binary upgrades |
-| 9–12 | [Worker](../../internal/phaseproto/) | Phase order and defaults, hooks, inherited functions, environment and command failures |
+| 9–12 | [Worker](../../internal/phaseproto/) | Phase order and defaults, exclusive package hooks and stable roots during parallel builds (§11.3), environment and command failures |
 | 13 | [Merge tests](../../internal/merge/) | SELinux labels, ownership on shared directories and multi-slot replacement |
 
 For example, when a provider changes from slot `0/1` to `0/2`, a consumer

@@ -80,6 +80,9 @@ ROOT=/mnt EPREFIX=/opt/gentoo arise doctor vdb
 .fi
 .PP
 Source previews and \fB\-\-buildpkgonly\fR are supported.
+On the running system, EPREFIX=/opt/gentoo arise config cat/pkg
+runs a trusted installed package's pkg_config hook. This requires the
+Prefix's own database, configuration and a matching installed EPREFIX.
 Use the Prefix installation's Portage for merges, removal and repairs.
 .SS Share compiler jobs
 Preview two concurrent packages sharing eight compiler slots. Check support
