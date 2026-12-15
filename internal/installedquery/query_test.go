@@ -98,3 +98,19 @@ func TestPMSUnknownInstalledEAPI(t *testing.T) {
 		t.Fatalf("best=%q: %v", best, err)
 	}
 }
+
+func TestPMSInstalledVersionComponents(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "cat", "tool-1.2-r3")
+	if err := os.MkdirAll(path, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(path, "SLOT"), []byte("1\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	for q, want := range map[string]bool{"~cat/tool-01.2:1/1": true, "=cat/tool-01.2*": true, "=cat/tool-1.20*": false, "cat/tool:1/2": false} {
+		if got, err := Match(root, q, nil); err != nil || got != want {
+			t.Errorf("%s: got %v %v, want %v", q, got, err, want)
+		}
+	}
+}

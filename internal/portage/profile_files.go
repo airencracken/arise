@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/airencracken/arise/internal/atom"
 	eapis "github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/gentooling"
 )
@@ -282,6 +283,13 @@ func (l *profileLayer) readPolicy(file, name string, eapi string) error {
 	}
 	l.files[name] = lines
 	for _, line := range lines {
+		if name == "packages" {
+			if raw, ok := strings.CutPrefix(strings.TrimPrefix(line.Value, "-"), "*"); ok {
+				if _, err := atom.ParsePackageAtom(raw); err != nil {
+					return fmt.Errorf("invalid system entry at %s:%d: %q: %w", line.Source.Path, line.Source.Line, line.Value, err)
+				}
+			}
+		}
 		if name == "use.stable" || name == "package.use.stable" {
 			if !validStableRule(line.Value, name == "package.use.stable") {
 				return fmt.Errorf("invalid stable USE rule at %s:%d: %q", line.Source.Path, line.Source.Line, line.Value)
@@ -292,7 +300,11 @@ func (l *profileLayer) readPolicy(file, name string, eapi string) error {
 			if len(fields) < 2 {
 				return fmt.Errorf("malformed package flag rule at %s:%d", line.Source.Path, line.Source.Line)
 			}
-			l.rules[name] = append(l.rules[name], PackageUseRule{Atom: fields[0], Flags: fields[1:]})
+			flags := fields[1:]
+			if isRestriction(name) {
+				flags = restrictionFlags(flags)
+			}
+			l.rules[name] = append(l.rules[name], PackageUseRule{Atom: fields[0], Flags: flags})
 		}
 	}
 	return nil
@@ -310,7 +322,36 @@ func (l *profileLayer) values(name string) []string {
 		}
 		result = append(result, value)
 	}
+	if isRestriction(name) && !strings.HasPrefix(name, "package.") {
+		return restrictionFlags(result)
+	}
 	return result
+}
+
+func isRestriction(name string) bool {
+	return strings.Contains(name, "use.") && (strings.HasSuffix(name, ".mask") || strings.HasSuffix(name, ".force"))
+}
+
+// Algorithm 5.1 checks for flag before checking for -flag in one global
+// file or one package rule. Preserve order between rules and profiles.
+func restrictionFlags(flags []string) []string {
+	if len(flags) < 2 {
+		return flags
+	}
+	positive := make(map[string]bool, len(flags))
+	for _, f := range flags {
+		if !strings.HasPrefix(f, "-") {
+			positive[f] = true
+		}
+	}
+	out := flags[:0]
+	for _, f := range flags {
+		if name, negative := strings.CutPrefix(f, "-"); negative && positive[name] {
+			continue
+		}
+		out = append(out, f)
+	}
+	return out
 }
 
 func readProfileDefaults(path string) ([]profileAssignment, error) {
@@ -321,7 +362,8 @@ func readProfileDefaults(path string) ([]profileAssignment, error) {
 	lines := strings.Split(string(data), "\n")
 	var result []profileAssignment
 	for i := 0; i < len(lines); i++ {
-		line := strings.TrimSpace(lines[i])
+		// Spaces before an unescaped newline are data inside an open quote.
+		line := strings.TrimLeft(lines[i], " \t")
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}

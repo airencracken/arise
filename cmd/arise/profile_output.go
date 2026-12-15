@@ -55,6 +55,17 @@ func writeProfileReportWidth(writer io.Writer, report portage.ProfileReport, exp
 		measureSources(policy.Contributions)
 	}
 	output.row("Profile", report.ActivePath, 2, 7, color.BoldCyan, color.Bold)
+	if d := report.Deprecation; d != nil {
+		output.row("Status", "Deprecated", 2, 7, color.Bold, color.Yellow)
+		if d.Replacement != "" {
+			output.row("Next", strconv.Quote(d.Replacement), 2, 7, color.Bold, nil)
+		}
+		if d.Message != "" {
+			for _, line := range strings.Split(d.Message, "\n") {
+				output.row("", strconv.Quote(line), 2, 7, nil, nil)
+			}
+		}
+	}
 	output.row("Scope", "profile defaults and policy", 2, 7, color.Bold, nil)
 	if root != "" {
 		output.row("Root", root, 2, 7, color.Bold, color.Blue)

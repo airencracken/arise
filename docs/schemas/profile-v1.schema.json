@@ -9,6 +9,15 @@
     "schema": { "const": "arise.profile.v1" },
     "scope": { "const": "profile" },
     "active_path": { "type": "string", "minLength": 1 },
+    "deprecation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["replacement", "message"],
+      "properties": {
+        "replacement": { "type": "string" },
+        "message": { "type": "string" }
+      }
+    },
     "layers": {
       "type": "array",
       "minItems": 1,

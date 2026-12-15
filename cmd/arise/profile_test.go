@@ -313,3 +313,57 @@ func TestProfileShowGlobalOptionsAndWriteFailure(t *testing.T) {
 		t.Fatalf("write failure: code %d, stderr %q", code, &stderr)
 	}
 }
+
+func TestPMSProfileDeprecation(t *testing.T) {
+	for _, level := range []string{"7", "8", "9"} {
+		t.Run(level, func(t *testing.T) {
+			root := profileCommandFixture(t)
+			leaf, err := filepath.EvalSymlinks(filepath.Join(root, "make.profile"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			base := filepath.Join(filepath.Dir(leaf), "base")
+			if err := os.Mkdir(base, 0755); err != nil {
+				t.Fatal(err)
+			}
+			write := func(path, value string) {
+				t.Helper()
+				if err := os.WriteFile(path, []byte(value), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			for _, p := range []string{base, leaf} {
+				write(filepath.Join(p, "eapi"), level+"\n")
+			}
+			write(filepath.Join(leaf, "parent"), "../base\n")
+			write(filepath.Join(base, "deprecated"), "test\nOld parent.\n")
+			show := func(args ...string) string {
+				t.Helper()
+				var output, errors bytes.Buffer
+				if code := runProfileWithWriters(append([]string{"show"}, args...), &output, &errors); code != 0 {
+					t.Fatalf("show: %d %s", code, &errors)
+				}
+				return output.String()
+			}
+			if strings.Contains(show("--json"), "deprecation") || strings.Contains(show(), "Deprecated") {
+				t.Fatal("inherited parent deprecation")
+			}
+			marker := filepath.Join(leaf, "deprecated")
+			write(marker, "default/new\nRead the migration guide.\n\x1b[31mTest\n")
+			text := show()
+			if !strings.Contains(text, "Deprecated") || !strings.Contains(text, "default/new") || !strings.Contains(text, "Read the migration guide.") || strings.Contains(text, "\x1b[31mTest") {
+				t.Fatalf("unsafe or missing notice: %q", text)
+			}
+			var report struct {
+				Deprecation *struct{ Replacement, Message string }
+			}
+			if err := json.Unmarshal([]byte(show("--json")), &report); err != nil || report.Deprecation == nil || report.Deprecation.Replacement != "default/new" || report.Deprecation.Message != "Read the migration guide.\n\x1b[31mTest" {
+				t.Fatalf("json: %+v %v", report.Deprecation, err)
+			}
+			write(marker, "")
+			if !strings.Contains(show(), "Deprecated") {
+				t.Error("empty marker ignored")
+			}
+		})
+	}
+}

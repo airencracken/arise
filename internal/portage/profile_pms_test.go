@@ -246,3 +246,66 @@ func TestPMSRepoNames(t *testing.T) {
 		}
 	}
 }
+
+func TestPMSProfileRestrictionConflicts(t *testing.T) {
+	for _, level := range []string{"7", "8", "9"} {
+		t.Run(level, func(t *testing.T) {
+			config, base, leaf := profileInspectionFixture(t)
+			for _, p := range []string{base, leaf} {
+				writeProfileFixture(t, filepath.Join(p, "eapi"), level+"\n")
+			}
+			for _, kind := range []string{"mask", "force"} {
+				for _, stable := range []string{"", "stable."} {
+					f := "use." + stable + kind
+					prefix := strings.ReplaceAll(f, ".", "_") + "_"
+					writeProfileFixture(t, filepath.Join(base, f), prefix+"global\n-"+prefix+"global\n"+prefix+"inherited\n")
+					writeProfileFixture(t, filepath.Join(leaf, f), "-"+prefix+"inherited\n")
+					writeProfileFixture(t, filepath.Join(leaf, "package."+f), "cat/pkg "+prefix+"line -"+prefix+"line "+prefix+"ordered\ncat/pkg -"+prefix+"ordered\n")
+				}
+			}
+			cfg, err := LoadEffectiveConfig(config)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, stable := range []bool{true, false} {
+				got := cfg.EffectiveUseForStability("cat/pkg-1", "0", "gentoo", stable)
+				for _, extra := range []string{"", "stable_"} {
+					for _, suffix := range []string{"global", "inherited", "line", "ordered"} {
+						want := (stable || extra == "") && (suffix == "global" || suffix == "line")
+						m := "use_" + extra + "mask_" + suffix
+						f := "use_" + extra + "force_" + suffix
+						if cfg.UseMaskedFor("cat/pkg-1", "0", "gentoo", m, stable) != want || got[f] != want {
+							t.Errorf("stable=%t: %s and %s should apply=%t", stable, m, f, want)
+						}
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestPMSPolicyVersionComponents(t *testing.T) {
+	for q, want := range map[string]bool{"~cat/tool-01.2:1/1": true, "=cat/tool-01.2*": true, "=cat/tool-1.20*": false, "cat/tool:1/2": false} {
+		if got := PackageAtomMatches(q, "cat/tool-1.2-r3", "1", "gentoo"); got != want {
+			t.Errorf("%s: got %v, want %v", q, got, want)
+		}
+	}
+}
+
+func TestPMSKeywordVersionComponents(t *testing.T) {
+	for _, q := range []string{"~cat/tool-01.2:1/1", "=cat/tool-01.2*"} {
+		cfg := Config{PackageAcceptKeywordRules: []PackageUseRule{{Atom: q, Flags: []string{"~amd64"}}}}
+		visible := cfg.VisibilityFilter("amd64")
+		for cpv, want := range map[string]bool{"cat/tool-1.2-r3": true, "cat/tool-1.20": false} {
+			if got := cfg.KeywordAcceptedFor(cpv, "1", "gentoo", "~amd64", "amd64"); got != want {
+				t.Errorf("direct %s %s=%t", q, cpv, got)
+			}
+			if got := visible("cat/tool", cpv, "1", "gentoo", "~amd64"); got != want {
+				t.Errorf("indexed %s %s=%t", q, cpv, got)
+			}
+			if got := cfg.StableKeywordFor(cpv, "1", "gentoo", "amd64", "amd64"); got == want {
+				t.Errorf("stable restrictions %s %s=%t", q, cpv, got)
+			}
+		}
+	}
+}

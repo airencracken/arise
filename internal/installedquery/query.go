@@ -11,7 +11,7 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	eapis "github.com/airencracken/arise/internal/eapi"
-	"github.com/airencracken/arise/internal/portage"
+
 	"github.com/airencracken/arise/internal/vdb"
 )
 
@@ -37,16 +37,9 @@ func Matches(vdbDir, query string, callerUse map[string]bool) ([]string, error) 
 	if err != nil {
 		return nil, err
 	}
-	packages, err := candidates(vdbDir, rule)
+	matches, err := matchingCandidates(vdbDir, rule, callerUse)
 	if err != nil {
 		return nil, err
-	}
-	var matches []Package
-	for _, installed := range packages {
-		if portage.PackageAtomMatches(queryWithoutUse(*rule), installed.CPV, installed.Slot, installed.Repository) &&
-			atom.UseDependenciesMatch(rule.UseFlags, installed.Use, installed.IUse, callerUse) {
-			matches = append(matches, installed)
-		}
 	}
 	sort.Slice(matches, func(i, j int) bool {
 		cmp := matches[i].Version.Compare(matches[j].Version)
@@ -73,7 +66,7 @@ func Best(vdbDir, query string, callerUse map[string]bool) (string, error) {
 	return matches[len(matches)-1], nil
 }
 
-func candidates(vdbDir string, rule *atom.Atom) ([]Package, error) {
+func matchingCandidates(vdbDir string, rule *atom.Atom, callerUse map[string]bool) ([]Package, error) {
 	categoryDir := filepath.Join(vdbDir, rule.Category)
 	entries, err := os.ReadDir(categoryDir)
 	if os.IsNotExist(err) {
@@ -93,13 +86,6 @@ func candidates(vdbDir string, rule *atom.Atom) ([]Package, error) {
 			continue
 		}
 		path := filepath.Join(categoryDir, entry.Name())
-		level, err := vdb.ReadEAPI(path)
-		if err != nil {
-			return nil, err
-		}
-		if !eapis.Lookup(level).Known {
-			continue
-		}
 		pkg := Package{
 			CPV: cpv, Version: parsed.Version,
 		}
@@ -109,24 +95,47 @@ func candidates(vdbDir string, rule *atom.Atom) ([]Package, error) {
 		if rule.Repo != "" {
 			pkg.Repository = strings.TrimSpace(read(path, "repository"))
 		}
-		if len(rule.UseFlags) != 0 {
-			pkg.Use = words(read(path, "USE"), false)
-			effective, err := vdb.ReadEffectiveIUSE(path)
-			if err != nil {
-				return nil, err
-			}
-			if effective == nil {
-				pkg.IUse = words(read(path, "IUSE"), true)
-			} else {
-				pkg.IUse = make(map[string]bool, len(effective))
-				for _, flag := range effective {
-					pkg.IUse[flag] = true
-				}
-			}
+		ok, err := pkg.Matches(path, rule, callerUse)
+		if err != nil {
+			return nil, err
 		}
-		result = append(result, pkg)
+		if ok {
+			result = append(result, pkg)
+		}
 	}
 	return result, nil
+}
+
+// Matches checks an already located VDB entry without listing its category
+// again. The caller supplies the slot and repository when constrained.
+func (pkg Package) Matches(path string, rule *atom.Atom, callerUse map[string]bool) (bool, error) {
+	if pkg.Version == nil || pkg.CPV != rule.CP()+"-"+pkg.Version.Raw {
+		return false, nil
+	}
+	level, err := vdb.ReadEAPI(path)
+	if err != nil || !eapis.Lookup(level).Known {
+		return false, err
+	}
+	slot, subslot, _ := strings.Cut(pkg.Slot, "/")
+	if !rule.MatchesProvider(pkg.Version, slot, subslot, pkg.Repository) {
+		return false, nil
+	}
+	if len(rule.UseFlags) != 0 {
+		pkg.Use = words(read(path, "USE"), false)
+		effective, err := vdb.ReadEffectiveIUSE(path)
+		if err != nil {
+			return false, err
+		}
+		if effective == nil {
+			pkg.IUse = words(read(path, "IUSE"), true)
+		} else {
+			pkg.IUse = make(map[string]bool, len(effective))
+			for _, flag := range effective {
+				pkg.IUse[flag] = true
+			}
+		}
+	}
+	return atom.UseDependenciesMatch(rule.UseFlags, pkg.Use, pkg.IUse, callerUse), nil
 }
 
 func read(directory, name string) string {
@@ -145,9 +154,4 @@ func words(value string, stripDefaults bool) map[string]bool {
 		}
 	}
 	return result
-}
-
-func queryWithoutUse(rule atom.Atom) string {
-	rule.UseFlags = nil
-	return rule.String()
 }

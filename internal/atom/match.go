@@ -93,3 +93,12 @@ func UseDependenciesMatch(requirements []UseFlag, enabled, declared, caller map[
 	}
 	return true
 }
+
+// MatchesProvider tests the version, slot and origin of a candidate whose
+// package name already matched. USE depends on the provider's flag state.
+func (a *Atom) MatchesProvider(version *Version, slot, subslot, repository string) bool {
+	return (a.Repo == "" || a.Repo == repository) &&
+		(a.Slot == "" || a.Slot == slot) &&
+		(a.Subslot == "" || a.Subslot == EffectiveSubslot(slot, subslot)) &&
+		a.MatchesVersion(version)
+}

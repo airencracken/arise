@@ -241,3 +241,99 @@ func TestPMSProfileLinks(t *testing.T) {
 		})
 	}
 }
+
+func TestPMSProfileLogicalLines(t *testing.T) {
+	for _, level := range []string{"7", "8", "9"} {
+		t.Run(level, func(t *testing.T) {
+			config, base, leaf := profileInspectionFixture(t)
+			for _, dir := range []string{base, leaf} {
+				writeProfileFixture(t, filepath.Join(dir, "eapi"), level+"\n")
+			}
+			writeProfileFixture(t, filepath.Join(base, "make.defaults"), "BASE=\"a\"\n")
+			writeProfileFixture(t, filepath.Join(leaf, "make.defaults"), "LABEL=\"$BASE  \n  # part of the value\n\nb\"\nJOIN=\"before \\\nafter\"\nSPLIT_\\\nKEY=\"a\\\nb\"\nCOPY=\"${LABEL}:$JOIN\"\n")
+			cfg, err := LoadEffectiveConfigWithEnvironment(config, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			label := "a  \n  # part of the value\n\nb"
+			for key, want := range map[string]string{"LABEL": label, "JOIN": "before after", "SPLIT_KEY": "ab", "COPY": label + ":before after"} {
+				if got := cfg.MakeConf[key]; got != want {
+					t.Errorf("%s=%q want %q", key, got, want)
+				}
+			}
+			report, err := InspectProfile(t.Context(), config)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := reportDefault(t, report, "COPY"); got.Value != label+":before after" || got.Contributions[0].Source.Line != 10 {
+				t.Errorf("inspection: %+v", got)
+			}
+		})
+	}
+}
+
+func TestPMSInvalidSystemEntries(t *testing.T) {
+	config, _, leaf := profileInspectionFixture(t)
+	for _, bad := range []string{"*", "*cat/pkg-1", "-*../pkg", "*cat/pkg cat/second", "*!!cat/pkg"} {
+		writeProfileFixture(t, filepath.Join(leaf, "packages"), "# bad entry\n"+bad+"\n")
+		if _, err := LoadEffectiveConfig(config); err == nil || !strings.Contains(err.Error(), "packages:2") {
+			t.Errorf("%q: %v", bad, err)
+		}
+		if _, err := InspectProfile(t.Context(), config); err == nil || !strings.Contains(err.Error(), "packages:2") {
+			t.Errorf("inspect %q: %v", bad, err)
+		}
+	}
+}
+
+func TestPMSProfileIncrementalGroups(t *testing.T) {
+	for _, level := range []string{"7", "8", "9"} {
+		t.Run(level, func(t *testing.T) {
+			config, base, leaf := profileInspectionFixture(t)
+			for _, dir := range []string{base, leaf} {
+				writeProfileFixture(t, filepath.Join(dir, "eapi"), level+"\n")
+			}
+			writeProfileFixture(t, filepath.Join(base, "make.defaults"), `USE_EXPAND="OLD BOTH"
+USE_EXPAND_UNPREFIXED="ARCH PLAIN"
+OLD="a b"
+BOTH="a b"
+PLAIN="first second"
+LATE="a b"
+CONFIG_PROTECT="-* /etc /usr/local"
+CONFIG_PROTECT_MASK="-* /etc/keep /etc/skip"
+USE="a b"
+ENV_UNSET="X Y"
+`)
+			writeProfileFixture(t, filepath.Join(leaf, "make.defaults"), `USE_EXPAND="-OLD -BOTH LATE"
+USE_EXPAND_UNPREFIXED="-PLAIN BOTH"
+OLD="replacement"
+BOTH="-b c"
+PLAIN="new"
+LATE="-a d"
+CONFIG_PROTECT="-/usr/local /opt/etc"
+CONFIG_PROTECT_MASK="-/etc/keep"
+ENV_UNSET="-X Z"
+SNAPSHOT="$OLD $PLAIN $BOTH $LATE"
+PATHS="$CONFIG_PROTECT $CONFIG_PROTECT_MASK"
+USE="-a c"
+REMOVED="$ENV_UNSET"
+ENABLED="$USE"
+`)
+			cfg, err := LoadEffectiveConfigWithEnvironment(config, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			report, err := InspectProfile(t.Context(), config)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for k, want := range map[string]string{"ENABLED": "b c", "CONFIG_PROTECT": "/etc /opt/etc", "CONFIG_PROTECT_MASK": "/etc/skip", "PATHS": "/etc /opt/etc /etc/skip", "REMOVED": "Y Z", "OLD": "replacement", "PLAIN": "new", "BOTH": "a c", "LATE": "b d", "SNAPSHOT": "replacement new a c b d"} {
+				if got := cfg.MakeConf[k]; got != want {
+					t.Errorf("%s got %q want %q", k, got, want)
+				}
+				if got := reportDefault(t, report, k).Value; got != want {
+					t.Errorf("inspection %s got %q want %q", k, got, want)
+				}
+			}
+		})
+	}
+}

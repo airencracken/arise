@@ -41,7 +41,7 @@ func bestBinary(index *binpkg.PackagesIndex, cfg *portage.Config, query string, 
 	}
 	var best binpkg.PackageIndexEntry
 	var version *atom.Version
-	prefix, constraint := rule.Key()+"-", queryWithoutUse(*rule)
+	prefix := rule.Key() + "-"
 	for _, entry := range index.Packages {
 		if level := entry["EAPI"]; level != "" {
 			f := eapis.Lookup(level)
@@ -61,7 +61,8 @@ func bestBinary(index *binpkg.PackagesIndex, cfg *portage.Config, query string, 
 		if repository == "" {
 			repository = entry["REPOSITORY"]
 		}
-		if !portage.PackageAtomMatches(constraint, cpv, slot, repository) || !binaryUseMatches(rule.UseFlags, entry) {
+		mainSlot, subslot, _ := strings.Cut(slot, "/")
+		if !rule.MatchesProvider(parsed.Version, mainSlot, subslot, repository) || !binaryUseMatches(rule.UseFlags, entry) {
 			continue
 		}
 		if cfg != nil {
@@ -124,6 +125,37 @@ func sourceUseMatches(requirements []atom.UseFlag, record *metadata.PackageMetad
 	return atom.UseDependenciesMatch(requirements, enabled, declared, nil)
 }
 
+// MatchesSource checks package set constraints independently of keyword
+// visibility. The same USE defaults apply to selected and visible queries.
+func MatchesSource(rule *atom.Atom, m *metadata.PackageMetadata, cfg *portage.Config) bool {
+	if rule.CP() != m.Key() {
+		return false
+	}
+	var version *atom.Version
+	if rule.Version != nil {
+		v, err := atom.ParseVersion(m.Version)
+		if err != nil {
+			return false
+		}
+		version = v
+	}
+	if !rule.MatchesProvider(version, m.SLOT, m.Subslot, m.Repository) {
+		return false
+	}
+	if len(rule.UseFlags) == 0 {
+		return true
+	}
+	slot := m.SLOT
+	if m.Subslot != "" {
+		slot += "/" + m.Subslot
+	}
+	arch := runtimeArch()
+	if cfg != nil && cfg.MakeConf["ARCH"] != "" {
+		arch = cfg.MakeConf["ARCH"]
+	}
+	return sourceUseMatches(rule.UseFlags, m, cfg, slot, arch)
+}
+
 // Visible returns all visible repository records satisfying query, ordered
 // from lowest to highest Gentoo version and then repository priority.
 func Visible(db *badger.DB, cfg *portage.Config, query string) ([]*metadata.PackageMetadata, error) {
@@ -143,7 +175,7 @@ func matchingRecords(db *badger.DB, cfg *portage.Config, query string, diagnosti
 	if cfg != nil && cfg.MakeConf["ARCH"] != "" {
 		arch = cfg.MakeConf["ARCH"]
 	}
-	constraint := queryWithoutUse(*rule)
+
 	var result []*metadata.PackageMetadata
 	for _, record := range records {
 		if !diagnostic && (record.EAPIBanned || !record.Complete()) {
@@ -153,7 +185,7 @@ func matchingRecords(db *badger.DB, cfg *portage.Config, query string, diagnosti
 		if record.Subslot != "" {
 			slot += "/" + record.Subslot
 		}
-		if !portage.PackageAtomMatches(constraint, record.CPV(), slot, record.Repository) {
+		if !MatchesSource(rule, record, cfg) {
 			continue
 		}
 		if cfg != nil {
@@ -164,9 +196,7 @@ func matchingRecords(db *badger.DB, cfg *portage.Config, query string, diagnosti
 				continue
 			}
 		}
-		if sourceUseMatches(rule.UseFlags, record, cfg, slot, arch) {
-			result = append(result, record)
-		}
+		result = append(result, record)
 	}
 	sort.Slice(result, func(i, j int) bool { return lessCandidate(result[i], result[j]) })
 	return result, nil
@@ -244,11 +274,6 @@ func AllBestVisible(db *badger.DB, cfg *portage.Config) ([]*metadata.PackageMeta
 		return nil, err
 	}
 	return result, nil
-}
-
-func queryWithoutUse(rule atom.Atom) string {
-	rule.UseFlags = nil
-	return rule.String()
 }
 
 func runtimeArch() string {

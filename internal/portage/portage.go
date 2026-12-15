@@ -873,6 +873,7 @@ var incrementalVariables = map[string]bool{
 }
 
 var removalOnlyIncrementalVariables = map[string]bool{
+	"CONFIG_PROTECT": true, "CONFIG_PROTECT_MASK": true,
 	"USE_EXPAND_UNPREFIXED": true, "IUSE_IMPLICIT": true, "ENV_UNSET": true,
 	"USE_EXPAND": true, "USE_EXPAND_HIDDEN": true, "USE_EXPAND_IMPLICIT": true,
 	"FEATURES": true,
@@ -1410,9 +1411,18 @@ func PackageAtomMatches(rawRule, cpv, slot, repo string) bool {
 		return true
 	}
 	// Most policy checks are for unrelated categories. Reject those before
-	// either cache lookup, leaving versions, slots and USE to gentooling.
+	// either cache lookup.
 	if policyCategory(rawRule) != policyCategory(cpv) {
 		return false
+	}
+	// Use the same component comparisons as source and installed queries.
+	// Keep the extension parser for non-PMS rules and USE state.
+	if rule, ok := cachedPolicyAtom(rawRule); ok && (rule.Version == nil || rule.Op != atom.OpNone) && len(rule.UseFlags) == 0 {
+		if candidate, ok := cachedPolicyAtom(cpv); ok && candidate.Op == atom.OpNone && candidate.Version != nil {
+			mainSlot, subslot, _ := strings.Cut(slot, "/")
+			return rule.Category == candidate.Category && rule.Package == candidate.Package &&
+				rule.MatchesProvider(candidate.Version, mainSlot, subslot, repo)
+		}
 	}
 	rule, valid := cachedGentoolingPolicyAtom(rawRule)
 	if !valid {
@@ -1511,7 +1521,13 @@ func (cfg *Config) PackageAcceptKeywordsFor(cpv, slot, repo, arch string) []stri
 	}
 	var result []string
 	if len(cfg.PackageAcceptKeywordRules) == 0 {
-		for rule, keywords := range cfg.PackageAcceptKeywords {
+		names := make([]string, 0, len(cfg.PackageAcceptKeywords))
+		for name := range cfg.PackageAcceptKeywords {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		for _, rule := range names {
+			keywords := cfg.PackageAcceptKeywords[rule]
 			if PackageAtomMatches(rule, cpv, slot, repo) {
 				values := splitShWords(keywords)
 				if len(values) == 0 {
@@ -1568,22 +1584,12 @@ func (cfg *Config) KeywordAcceptedFor(cpv, slot, repo, keywords, arch string) bo
 			Layer: "arise",
 		})
 	}
-	for _, rule := range cfg.PackageAcceptKeywordRules {
-		effective.PackageKeywords = append(effective.PackageKeywords, gentooling.PackageKeywordRule{
-			Atom: rule.Atom, Changes: append([]string(nil), rule.Flags...),
+	// Resolve the atom once using the same matching semantics as stable
+	// USE policy. Gentooling still evaluates the ordered keyword changes.
+	for _, raw := range cfg.PackageAcceptKeywordsFor(cpv, slot, repo, arch) {
+		effective.AcceptKeywords = append(effective.AcceptKeywords, gentooling.KeywordChange{
+			Keyword: strings.TrimPrefix(raw, "-"), Enabled: !strings.HasPrefix(raw, "-"), Layer: "package.accept_keywords",
 		})
-	}
-	if len(effective.PackageKeywords) == 0 {
-		names := make([]string, 0, len(cfg.PackageAcceptKeywords))
-		for name := range cfg.PackageAcceptKeywords {
-			names = append(names, name)
-		}
-		sort.Strings(names)
-		for _, name := range names {
-			effective.PackageKeywords = append(effective.PackageKeywords, gentooling.PackageKeywordRule{
-				Atom: name, Changes: splitShWords(cfg.PackageAcceptKeywords[name]),
-			})
-		}
 	}
 	result, err := effective.EvaluateVisibility(context.Background(), gentooling.PackageVisibilityContext{
 		ID: gentooling.PackageID{

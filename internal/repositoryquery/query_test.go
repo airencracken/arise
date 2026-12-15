@@ -230,3 +230,21 @@ func TestPMSLegacyBinaryMetadata(t *testing.T) {
 		t.Fatalf("legacy binary offered for installation: %v %v", candidate, err)
 	}
 }
+
+func TestPMSBinaryVersionComponents(t *testing.T) {
+	idx := &binpkg.PackagesIndex{Packages: []binpkg.PackageIndexEntry{{"CPV": "cat/tool-1.2-r3", "SLOT": "1", "EAPI": "8"}}}
+	for q, want := range map[string]bool{"~cat/tool-01.2:1/1": true, "=cat/tool-01.2*": true, "=cat/tool-1.20*": false, "cat/tool:1/2": false} {
+		if got, err := BestBinary(idx, nil, q); err != nil || (got != nil) != want {
+			t.Errorf("%s: got %v %v, want %v", q, got, err, want)
+		}
+	}
+}
+
+func TestPMSSourceVersionComponents(t *testing.T) {
+	db := queryTestDB(t, &metadata.PackageMetadata{Category: "cat", Package: "tool", Version: "1.2-r3", EAPI: "9", SLOT: "1", Repository: "gentoo"})
+	for q, want := range map[string]bool{"~cat/tool-01.2:1/1": true, "=cat/tool-01.2*": true, "=cat/tool-1.20*": false, "cat/tool:1/2": false} {
+		if got, err := BestMatching(db, q); err != nil || (got != nil) != want {
+			t.Errorf("%s: got %v %v, want %v", q, got, err, want)
+		}
+	}
+}
