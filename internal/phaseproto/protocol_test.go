@@ -2818,3 +2818,51 @@ func TestWorkerAcceptsOnlyVerifiedDistfileSet(t *testing.T) {
 		t.Fatalf("corrupt verified set error = %v", err)
 	}
 }
+
+// ninja-utils runs its jobserver probe in the command substitution that
+// supplies Ninja arguments. Diagnostics must survive without becoming argv.
+func TestBashWorkerElogInCommandSubstitution(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run("EAPI-"+eapi, func(t *testing.T) {
+			ebuild := filepath.Join(t.TempDir(), "pkg-1.ebuild")
+			content := "EAPI=" + eapi + "\n" + `
+get_options() {
+	einfon 'probe\t'
+	einfo "jobserver"
+	einfo 'first\nsecond'
+	ebegin work
+	eend 0 ignored || die
+	eend 17 not ready
+	[[ $? == 17 ]] || die "eend status"
+	ewarn "overridden"
+	eqawarn "qa"
+	elog "note"
+	eerror "error"
+	echo "-l0"
+}
+src_compile() {
+	local options
+	options=$(get_options) || die
+	[[ $options == -l0 ]] || die "diagnostics leaked into options: $options"
+}`
+			if err := os.WriteFile(ebuild, []byte(content), 0644); err != nil {
+				t.Fatal(err)
+			}
+			req := Request{Protocol: Version, ID: "options", Command: "run_phase", Phase: "src_compile", EAPI: eapi, Ebuild: ebuild}
+			events, err := runWorkerCommand(exec.CommandContext(t.Context(), "bash", "--noprofile", "--norc", "-c", bashWorker), req)
+			if err != nil {
+				t.Fatalf("%v: %v", err, events)
+			}
+			var messages []string
+			for _, event := range events {
+				if event.Kind == "elog" {
+					messages = append(messages, event.Class+":"+event.Message)
+				}
+			}
+			want := []string{"INFO:probe\tjobserver", "INFO:first", "INFO:second", "INFO:work ...", "INFO:ok", "ERROR:not ready [failed]", "WARN:overridden", "QA:qa", "LOG:note", "ERROR:error"}
+			if !reflect.DeepEqual(messages, want) {
+				t.Fatalf("got %v, want %v", messages, want)
+			}
+		})
+	}
+}

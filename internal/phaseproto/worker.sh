@@ -83,7 +83,17 @@ ___arise_helper_failure() {
 	fi
 	die "${FUNCNAME[1]} failed (status $status)"
 }
-___arise_elog() { local class=$1; shift; printf '\036ARISE_ELOG|%s|%s\n' "$class" "$*"; }
+# Keep diagnostics out of command substitutions such as get_NINJAOPTS.
+___arise_elog() {
+	local class=$1 message part
+	shift
+	printf -v message '%b' "$*"
+	# Keep the class on every line of an escaped or multiline message.
+	while IFS= read -r part; do
+		printf '\036ARISE_ELOG|%s|%s\n' "$class" "$part" >&2
+	done <<< "$message"
+}
+einfon() { printf '%b' "$*" >&2; }
 einfo() { ___arise_elog INFO "$@"; }
 elog() { ___arise_elog LOG "$@"; }
 ewarn() { ___arise_elog WARN "$@"; }
@@ -136,14 +146,15 @@ ___parallel() (
 )
 ebegin() { ___arise_elog INFO "$* ..."; }
 eend() {
-  local status=${1-} message=${2-}
-  [[ $status =~ ^[0-9]+$ ]] || return 2
-  if (( status == 0 )); then
-    ___arise_elog INFO "${message:-ok}"
-  else
-    ___arise_elog ERROR "${message:-failed}"
-  fi
-  return "$status"
+	local status=${1-}
+	[[ $status =~ ^[0-9]+$ ]] || return 2
+	shift
+	if (( status == 0 )); then
+		___arise_elog INFO ok
+	else
+		___arise_elog ERROR "${*:+$* }[failed]"
+	fi
+	return "$status"
 }
 has() {
   local needle=${1-} candidate
@@ -151,6 +162,22 @@ has() {
   shift
   for candidate in "$@"; do [[ $candidate == "$needle" ]] && return 0; done
   return 1
+}
+# PMS 12.3.2. An ignored command-not-found status must not let a
+# banned helper through. These three older helpers still work in EAPI 7.
+einstall() { die "einstall is banned in EAPI $EAPI"; }
+useq() {
+	[[ $EAPI == 7 ]] || die "useq is banned in EAPI $EAPI"
+	use "$@"
+}
+hasq() {
+	[[ $EAPI == 7 ]] || die "hasq is banned in EAPI $EAPI"
+	has "$@"
+}
+hasv() {
+	[[ $EAPI == 7 ]] || die "hasv is banned in EAPI $EAPI"
+	has "$@" || return 1
+	printf '%s\n' "$1"
 }
 debug-print() { :; }
 debug-print-function() { :; }
@@ -163,8 +190,11 @@ use() {
 	(( enabled ))
 }
 usex() {
-  local flag=${1-} yes=${2-yes} no=${3-no}
-  use "$flag" && printf '%s' "$yes" || printf '%s' "$no"
+	if use "$1"; then
+		printf '%s%s\n' "${2-yes}" "${4-}"
+	else
+		printf '%s%s\n' "${3-no}" "${5-}"
+	fi
 }
 in_iuse() {
   local needle=${1-} flag
@@ -176,30 +206,27 @@ in_iuse() {
   return 1
 }
 usev() {
-  local flag=${1-} value
-  value=${2-$flag}
-  use "$flag" || return 1
-  printf '%s' "$value"
+	local max=2
+	[[ $EAPI != 7 ]] || max=1
+	(( $# <= max )) || die "usev takes at most $max arguments"
+	use "$1" || return 1
+	printf '%s\n' "${2-${1#!}}"
 }
 use_with() {
-  local flag=${1-} name value=${3-}
-  name=${2-$flag}
-  [[ $flag && $name ]] || return 2
-  if use "$flag"; then
-    printf '%s' "--with-$name${value:+=$value}"
-  else
-    printf '%s' "--without-$name"
-  fi
+	local name=${2:-$1}
+	if use "$1"; then
+		printf '%s\n' "--with-$name${3+=$3}"
+	else
+		printf '%s\n' "--without-$name"
+	fi
 }
 use_enable() {
-  local flag=${1-} name value=${3-}
-  name=${2-$flag}
-  [[ $flag && $name ]] || return 2
-  if use "$flag"; then
-    printf '%s' "--enable-$name${value:+=$value}"
-  else
-    printf '%s' "--disable-$name"
-  fi
+	local name=${2:-$1}
+	if use "$1"; then
+		printf '%s\n' "--enable-$name${3+=$3}"
+	else
+		printf '%s\n' "--disable-$name"
+	fi
 }
 nonfatal() {
   (( $# > 0 )) || { printf 'nonfatal requires a command\n'; return 1; }
@@ -1343,6 +1370,10 @@ ___ARISE_LOG_FILE=$(mktemp) || {
   printf 'phase worker: cannot create log file\n' >&2
   exit 1
 }
+# A command substitution can swallow a fatal error while sourcing the
+# ebuild, before any phase runs. Track failures for metadata queries too.
+___ARISE_DIE_FILE=$(mktemp) || exit 1
+___ARISE_TRACK_DIE=1
 ___ARISE_STATUS=0
 ___ARISE_DECLARED_S=
 readonly ___ARISE_SNAPSHOT_INPUT=${___ARISE_ENVIRONMENT_OVERLAY:-${___ARISE_ENVIRONMENT:-}}
@@ -1464,6 +1495,7 @@ if (( ___ARISE_STATUS == 0 )); then
 	else
 		___ARISE_STATUS=$?
 	fi
+	[[ ! -s $___ARISE_DIE_FILE ]] || ___ARISE_STATUS=1
 	[[ ! $___ARISE_NORMALIZED_SNAPSHOT ]] || rm -f -- "$___ARISE_NORMALIZED_SNAPSHOT"
 	[[ ! $___ARISE_SNAPSHOT_INPUT ]] || builtin eval "$___ARISE_SNAPSHOT_EXTGLOB"
 	if (( ___ARISE_STATUS == 0 )); then
@@ -1607,9 +1639,6 @@ ___arise_save_phase_environment() {
 	return 1
 }
 
-if [[ $___ARISE_COMMAND == run_phase || $___ARISE_COMMAND == run_phases ]]; then
-	___ARISE_DIE_FILE=$(mktemp) || exit 1
-fi
 if (( ___ARISE_STATUS == 0 )) && [[ $___ARISE_COMMAND == discover_phases ]]; then
   for phase in pkg_pretend pkg_setup src_unpack src_prepare src_configure src_compile src_test src_install pkg_preinst pkg_postinst pkg_prerm pkg_postrm pkg_config pkg_info pkg_nofetch; do
     declare -F "$phase" >/dev/null && ___arise_emit '"kind":"phase","message":"'"$phase"'"'
@@ -1630,14 +1659,19 @@ elif (( ___ARISE_STATUS == 0 )) && [[ $___ARISE_COMMAND == run_phases ]]; then
 		___arise_save_phase_environment
 	  ) >>"$___ARISE_LOG_FILE" 2>&1 || ___ARISE_STATUS=$?
 fi
-while IFS= read -r line; do
-  if [[ $line == $'\036ARISE_ELOG|'* ]]; then
-    payload=${line#$'\036ARISE_ELOG|'}
+# einfon deliberately leaves a partial line. Join it to the next message
+# and also flush a final unterminated line when the phase exits.
+marker=$'\036ARISE_ELOG|'
+while IFS= read -r line || [[ -n $line ]]; do
+  if [[ $line == *"$marker"* ]]; then
+    payload=${line#*"$marker"}
     class=${payload%%|*}
-    message=${payload#*|}
-    escaped=$(___arise_escape_json "$message")
-    ___arise_emit '"kind":"elog","class":"'"$class"'","message":"'"$escaped"'"'
-    continue
+    if [[ $payload == *'|'* && $class =~ ^(INFO|LOG|WARN|ERROR|QA)$ ]]; then
+      message=${line%%"$marker"*}${payload#*|}
+      escaped=$(___arise_escape_json "$message")
+      ___arise_emit '"kind":"elog","class":"'"$class"'","message":"'"$escaped"'"'
+      continue
+    fi
   fi
   escaped=$(___arise_escape_json "$line")
   ___arise_emit '"kind":"log","stream":"stdout","message":"'"$escaped"'"'

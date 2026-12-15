@@ -80,7 +80,7 @@ var portageHelpers = []string{
 	"dodir", "dodoc", "doenvd", "doexe", "dohard", "doheader", "dohtml",
 	"doinfo", "doinitd", "doins", "dolib", "dolib.a", "dolib.so", "doman",
 	"domo", "dosbin", "dosed", "dosym", "dostrip", "eapply", "eapply_user",
-	"ebegin", "econf", "eend", "eerror", "einfo", "einstalldocs", "elog",
+	"ebegin", "econf", "eend", "eerror", "einfo", "einfon", "einstalldocs", "elog",
 	"emake", "eqatag", "eqawarn", "ewarn", "exeinto", "exeopts", "find0",
 	"fowners", "fperms", "get_libdir", "has", "has_version", "inherit",
 	"in_iuse", "insinto", "insopts", "into", "keepdir", "newbin", "newconfd",
