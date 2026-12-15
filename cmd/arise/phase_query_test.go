@@ -38,10 +38,14 @@ func TestRunPhaseQueryAcceptsOlderParentButPrefersReservedControls(t *testing.T)
 		}
 		t.Setenv("ARISE_"+name, t.TempDir())
 	}
-	for _, domain := range []string{"r", "b"} {
+	for _, domain := range []string{"r", "b", "d"} {
 		if code := runPhaseQuery([]string{"has-version", domain, "dev-libs/absent", ""}); code != 0 {
 			t.Fatalf("older parent's %s query failed: %d", domain, code)
 		}
+	}
+	t.Setenv("___ARISE_QUERY_SYSROOT_VDB", "")
+	if code := runPhaseQuery([]string{"has-version", "d", "dev-libs/absent", ""}); code != 2 {
+		t.Fatal("empty SYSROOT fell back to ROOT")
 	}
 	t.Setenv("___ARISE_QUERY_ROOT_VDB", "")
 	if code := runPhaseQuery([]string{"has-version", "r", "dev-libs/absent", ""}); code != 2 {

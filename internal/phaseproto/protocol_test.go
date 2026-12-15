@@ -1378,6 +1378,7 @@ func TestBashWorkerFallsBackToConstrainedRuntimeVersionHelper(t *testing.T) {
 pkg_setup() {
 	local query=dev-libs/dynamic
 	has_version "$query" || die "dynamic has_version failed"
+	[[ $(best_version -d "$query") == dev-libs/dynamic-3 ]] || die "dynamic sysroot failed"
 	[[ $(best_version -b "$query") == dev-libs/dynamic-2 ]] || die "dynamic best_version failed"
 }`
 	if err := os.WriteFile(ebuild, []byte(source), 0o644); err != nil {
@@ -1388,7 +1389,12 @@ pkg_setup() {
 test "$1" = __phase-query || exit 2
 case "$2" in
   has-version) printf '1\n' ;;
-  best-version) printf 'dev-libs/dynamic-2\n' ;;
+  best-version)
+    if [ "$3" = d ] && [ "$___ARISE_QUERY_SYSROOT_VDB" = "$___ARISE_QUERY_ROOT_VDB/sys" ]; then
+      echo dev-libs/dynamic-3
+    else
+      echo dev-libs/dynamic-2
+    fi ;;
   *) exit 2 ;;
 esac
 `
@@ -1398,7 +1404,8 @@ esac
 	request := Request{
 		Protocol: Version, ID: "dynamic-query", Command: "run_phase", Phase: "pkg_setup",
 		EAPI: "8", Ebuild: ebuild, Env: map[string]string{},
-		QueryHelper: helper, QueryRootVDB: tmp, QueryBrootVDB: tmp,
+		QueryHelper: helper, QueryRootVDB: tmp, QueryBrootVDB: tmp, QuerySysrootVDB: filepath.Join(tmp, "sys"),
+		BestVersion: map[string]string{"r\tdev-libs/large": strings.Repeat("z", 140*1024)},
 	}
 	events, err := RunBashWorker(context.Background(), request)
 	if err != nil {

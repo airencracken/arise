@@ -483,12 +483,12 @@ func TestPreflightHasVersionQueriesUsesInstalledVDB(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	answers, err := preflightHasVersionQueries(ebuildPath, eb, []portage.RepoEntry{{Name: "gentoo", Location: repo}}, "gentoo", t.TempDir(), vdb, nil)
+	answers, err := preflightHasVersionQueries(ebuildPath, eb, []portage.RepoEntry{{Name: "gentoo", Location: repo}}, "gentoo", queryVDBs{t.TempDir(), t.TempDir(), vdb}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, query := range []string{"<dev-build/cmake-4.2.1", ">=dev-build/cmake-4"} {
-		if !answers[query] {
+		if !answers["b\t"+query] {
 			t.Fatalf("has_version %s = false, answers=%v", query, answers)
 		}
 	}
@@ -505,7 +505,7 @@ func TestPreflightBestVersionsSelectsHighestInstalledCPVByDomain(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	got := preflightBestVersions(rootVDB, brootVDB)
+	got := preflightBestVersions(queryVDBs{rootVDB, rootVDB, brootVDB})
 	if got["r\tdev-python/gpep517"] != "dev-python/gpep517-18" {
 		t.Fatalf("root best version = %q", got["r\tdev-python/gpep517"])
 	}
@@ -535,14 +535,14 @@ func TestPreflightHasVersionQueriesExpandsEbuildVariables(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	answers, err := preflightHasVersionQueries(ebuildPath, eb, []portage.RepoEntry{{Name: "gentoo", Location: repo}}, "gentoo", t.TempDir(), vdb, nil)
+	answers, err := preflightHasVersionQueries(ebuildPath, eb, []portage.RepoEntry{{Name: "gentoo", Location: repo}}, "gentoo", queryVDBs{t.TempDir(), t.TempDir(), vdb}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !answers[">=dev-lang/go-1.24.6"] {
+	if !answers["b\t>=dev-lang/go-1.24.6"] {
 		t.Fatalf("expanded Go query not satisfied: %v", answers)
 	}
-	if answer, exists := answers[">=dev-lang/go-bootstrap-1.24.6"]; !exists || answer {
+	if answer, exists := answers["b\t>=dev-lang/go-bootstrap-1.24.6"]; !exists || answer {
 		t.Fatalf("expanded bootstrap query = %t, exists=%t; answers=%v", answer, exists, answers)
 	}
 }
@@ -576,11 +576,11 @@ func TestPreflightHasVersionQueriesExpandsDerivedPVInEclass(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	answers, err := preflightHasVersionQueries(ebuildPath, eb, []portage.RepoEntry{{Name: "gentoo", Location: repo}}, "gentoo", vdb, t.TempDir(), nil)
+	answers, err := preflightHasVersionQueries(ebuildPath, eb, []portage.RepoEntry{{Name: "gentoo", Location: repo}}, "gentoo", queryVDBs{vdb, vdb, t.TempDir()}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !answers["~dev-qt/qtdeclarative-6.11.1"] {
+	if !answers["d\t~dev-qt/qtdeclarative-6.11.1"] {
 		t.Fatalf("derived PV query not satisfied: %v", answers)
 	}
 }
@@ -638,15 +638,15 @@ inherit rust
 	if len(eb.Inherit) != 0 {
 		t.Fatalf("test requires a conditional inherit omitted by the metadata parser: %v", eb.Inherit)
 	}
-	answers, err := preflightHasVersionQueries(ebuildPath, eb, []portage.RepoEntry{{Name: "gentoo", Location: repo}}, "gentoo", t.TempDir(), brootVDB, nil)
+	answers, err := preflightHasVersionQueries(ebuildPath, eb, []portage.RepoEntry{{Name: "gentoo", Location: repo}}, "gentoo", queryVDBs{t.TempDir(), t.TempDir(), brootVDB}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !answers["dev-lang/rust-bin:1.94.1"] {
+	if !answers["b\tdev-lang/rust-bin:1.94.1"] {
 		t.Fatalf("installed Rust slot missing from snapshot: %v", answers)
 	}
 	for _, query := range []string{"dev-lang/rust:9999", "dev-lang/rust-bin:1.95.0"} {
-		if answer, exists := answers[query]; !exists || answer {
+		if answer, exists := answers["b\t"+query]; !exists || answer {
 			t.Fatalf("query %q answer=%t exists=%t, snapshot=%v", query, answer, exists, answers)
 		}
 	}
@@ -678,25 +678,25 @@ func TestPreflightHasVersionQueriesIncludesAbsentPythonCompatSlots(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
-	answers, err := preflightHasVersionQueries(ebuildPath, eb, []portage.RepoEntry{{Name: "gentoo", Location: repo}}, "gentoo", t.TempDir(), vdb, nil)
+	answers, err := preflightHasVersionQueries(ebuildPath, eb, []portage.RepoEntry{{Name: "gentoo", Location: repo}}, "gentoo", queryVDBs{t.TempDir(), t.TempDir(), vdb}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !answers["dev-lang/python:3.14"] {
+	if !answers["b\tdev-lang/python:3.14"] {
 		t.Fatalf("installed Python slot missing from snapshot: %v", answers)
 	}
-	if answer, exists := answers["dev-lang/python:3.15"]; !exists || answer {
+	if answer, exists := answers["b\tdev-lang/python:3.15"]; !exists || answer {
 		t.Fatalf("absent Python slot answer=%t exists=%t, snapshot=%v", answer, exists, answers)
 	}
-	if !answers["dev-lang/python:3.14[threads(+)]"] {
+	if !answers["b\tdev-lang/python:3.14[threads(+)]"] {
 		t.Fatalf("installed qualified Python slot missing from snapshot: %v", answers)
 	}
-	if answer, exists := answers["dev-lang/python:3.15[threads(+)]"]; !exists || answer {
+	if answer, exists := answers["b\tdev-lang/python:3.15[threads(+)]"]; !exists || answer {
 		t.Fatalf("absent qualified Python slot answer=%t exists=%t, snapshot=%v", answer, exists, answers)
 	}
 	for _, minor := range []string{"12", "13", "14", "15"} {
 		query := "dev-python/setuptools[python_targets_python3_" + minor + "(-)]"
-		if _, exists := answers[query]; !exists {
+		if _, exists := answers["b\t"+query]; !exists {
 			t.Fatalf("dynamic python_check_deps query %q missing from snapshot: %v", query, answers)
 		}
 	}
@@ -734,12 +734,12 @@ func TestPreflightHasVersionQueriesFollowsTransitivePythonEclass(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	answers, err := preflightHasVersionQueries(ebuildPath, eb, []portage.RepoEntry{{Name: "gentoo", Location: repo}}, "gentoo", t.TempDir(), vdb, nil)
+	answers, err := preflightHasVersionQueries(ebuildPath, eb, []portage.RepoEntry{{Name: "gentoo", Location: repo}}, "gentoo", queryVDBs{t.TempDir(), t.TempDir(), vdb}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, query := range []string{"dev-lang/python:3.12", "dev-lang/python:3.13", "dev-lang/python:3.14"} {
-		if _, exists := answers[query]; !exists {
+		if _, exists := answers["b\t"+query]; !exists {
 			t.Fatalf("transitive Python query %q missing from snapshot: %v", query, answers)
 		}
 	}
@@ -2409,6 +2409,56 @@ func TestBuiltSlotOperatorBindings(t *testing.T) {
 		got, err := expandBuiltSlotOperatorsInDependency(in, vdb, nil)
 		if err != nil || got != want {
 			t.Errorf("expand %q = %q, %v, want %q", in, got, err, want)
+		}
+	}
+}
+
+func TestPMSPreflightQueryDomains(t *testing.T) {
+	root := t.TempDir()
+	cfg := RebuildConfig{RootDir: root, VdbDir: filepath.Join(root, "custom")}
+	if native := cfg.queryVDBs(); native.root != cfg.VdbDir || native.broot != cfg.VdbDir || native.sysroot != cfg.VdbDir {
+		t.Fatal(native)
+	}
+	cfg.SysrootDir, cfg.BrootDir = t.TempDir(), t.TempDir()
+	db := cfg.queryVDBs()
+	for dir, pf := range map[string]string{cfg.VdbDir: "example-1", filepath.Join(cfg.SysrootDir, "var/db/pkg"): "example-2", filepath.Join(cfg.BrootDir, "var/db/pkg"): "example-3"} {
+		path := filepath.Join(dir, "dev-libs", pf)
+		if err := os.MkdirAll(path, 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(path, "SLOT"), []byte("0"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	path := filepath.Join(root, "example-1.ebuild")
+	const source = `EAPI=8
+src_compile() {
+	has_version -d "=dev-libs/example-2"
+	has_version -b "=dev-libs/example-2"
+	has_version "=dev-libs/example-2"
+	has_version "dev-libs/example[ssl=]"
+}`
+	if err := os.WriteFile(path, []byte(source), 0644); err != nil {
+		t.Fatal(err)
+	}
+	eb, err := ebuild.ParseEbuild(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	answers, err := preflightHasVersionQueries(path, eb, []portage.RepoEntry{{Name: "repo", Location: root}}, "repo", db, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(answers) != 3 {
+		t.Fatalf("unexpected query snapshot (conditional USE must be evaluated at runtime): %v", answers)
+	}
+	best := preflightBestVersions(db)
+	for domain, version := range map[string]string{"r": "1", "d": "2", "b": "3"} {
+		if got, ok := answers[domain+"\t=dev-libs/example-2"]; !ok || got != (domain == "d") {
+			t.Errorf("%s: %v", domain, answers)
+		}
+		if best[domain+"\tdev-libs/example"] != "dev-libs/example-"+version {
+			t.Errorf("%s: %v", domain, best)
 		}
 	}
 }

@@ -115,6 +115,7 @@ type Request struct {
 	BestVersion        map[string]string      `json:"-"` // domain + tab + atom -> installed CPV
 	QueryHelper        string                 `json:"-"` // constrained Arise subprocess, never an ebuild-selected command
 	QueryRootVDB       string                 `json:"-"`
+	QuerySysrootVDB    string                 `json:"-"`
 	QueryBrootVDB      string                 `json:"-"`
 	EmitMetadata       bool                   `json:"emit_metadata,omitempty"`
 }
@@ -226,6 +227,7 @@ func (r Request) validatePaths() error {
 		{"SYSROOT directory", r.SysrootDir}, {"BROOT directory", r.BrootDir},
 		{"temporary directory", r.TempDir}, {"home directory", r.HomeDir},
 		{"PORTAGE_LOG_FILE", r.LogFile}, {"query helper path", r.QueryHelper},
+		{"runtime SYSROOT VDB path", r.QuerySysrootVDB},
 		{"runtime ROOT VDB path", r.QueryRootVDB}, {"runtime BROOT VDB path", r.QueryBrootVDB},
 	}
 	for _, directory := range r.EclassDirs {
@@ -800,12 +802,21 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 			encoded.WriteString(request.BestVersion[query])
 			encoded.WriteByte('\n')
 		}
-		command.Env = append(command.Env, "___ARISE_BEST_VERSION="+encoded.String())
+		// Keep the snapshot below Linux's per-string exec limit. Large
+		// installed trees can use the same read-only helper as dynamic atoms.
+		if encoded.Len() < 120*1024 || request.QueryHelper == "" {
+			command.Env = append(command.Env, "___ARISE_BEST_VERSION="+encoded.String())
+		}
 	}
 	if request.QueryHelper != "" {
+		sysroot := request.QuerySysrootVDB
+		if sysroot == "" {
+			sysroot = request.QueryRootVDB
+		}
 		command.Env = append(command.Env,
 			"___ARISE_QUERY_HELPER="+request.QueryHelper,
 			"___ARISE_QUERY_ROOT_VDB="+request.QueryRootVDB,
+			"___ARISE_QUERY_SYSROOT_VDB="+sysroot,
 			"___ARISE_QUERY_BROOT_VDB="+request.QueryBrootVDB,
 		)
 	}

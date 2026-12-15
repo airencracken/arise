@@ -237,7 +237,8 @@ has_version() {
   while [[ ${1-} == -* ]]; do
     case ${1} in
       -b) domain=b ;;
-      -d|-r) domain=r ;;
+      -d) domain=d ;;
+      -r) domain=r ;;
     esac
     shift
   done
@@ -271,7 +272,8 @@ best_version() {
   while [[ ${1-} == -* ]]; do
     case ${1} in
       -b) domain=b ;;
-      -d|-r) domain=r ;;
+      -d) domain=d ;;
+      -r) domain=r ;;
     esac
     shift
   done

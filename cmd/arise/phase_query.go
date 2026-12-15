@@ -32,7 +32,14 @@ func runPhaseQuery(args []string) int {
 	switch domain {
 	case "b":
 		vdb = phaseQueryEnvironment("QUERY_BROOT_VDB")
-	case "d", "r":
+	case "d":
+		var present bool
+		vdb, present = os.LookupEnv("___ARISE_QUERY_SYSROOT_VDB")
+		if !present {
+			// Previous workers had no separate SYSROOT control.
+			vdb = phaseQueryEnvironment("QUERY_ROOT_VDB")
+		}
+	case "r":
 		vdb = phaseQueryEnvironment("QUERY_ROOT_VDB")
 	default:
 		fmt.Fprintln(os.Stderr, "phase query: invalid dependency domain")

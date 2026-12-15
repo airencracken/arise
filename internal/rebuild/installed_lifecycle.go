@@ -100,11 +100,11 @@ func OpenInstalledLifecycle(vdbPath string, cfg *RebuildConfig) (*InstalledLifec
 	if err != nil {
 		return fail(fmt.Errorf("installed lifecycle: policy: %w", err))
 	}
-	request.HasVersion, err = preflightHasVersionQueries(environment, eb, repositories, repository, cfg.VdbDir, cfg.VdbDir, cfg.HasVersion)
+	request.HasVersion, err = preflightHasVersionQueries(environment, eb, repositories, repository, cfg.queryVDBs(), cfg.HasVersion)
 	if err != nil {
 		return fail(fmt.Errorf("installed lifecycle: has_version queries: %w", err))
 	}
-	request.BestVersion = preflightBestVersions(cfg.VdbDir, cfg.VdbDir)
+	request.BestVersion = preflightBestVersions(cfg.queryVDBs())
 	log, err := phaseproto.NewPackageLog(phaseproto.PackageLogOptions{
 		Root: cfg.PhaseLogDir, TempDir: request.TempDir, Category: category, PF: pf, Split: cfg.SplitLogs,
 		Invocation: phaseLogInvocation("installed", workDir),

@@ -161,6 +161,20 @@ func phaseBroot(broot string) string {
 	return broot
 }
 
+// Use the configured VDB even for native builds with a nonstandard path.
+type queryVDBs struct{ root, sysroot, broot string }
+
+func (cfg *RebuildConfig) queryVDBs() queryVDBs {
+	path := func(root string) string {
+		if filepath.Clean(root) == filepath.Clean(cfg.RootDir) {
+			return cfg.VdbDir
+		}
+		return filepath.Join(root, "var", "db", "pkg")
+	}
+	sysroot, broot := cfg.dependencyRoots()
+	return queryVDBs{cfg.VdbDir, path(sysroot), path(broot)}
+}
+
 func runPhaseWorker(ctx context.Context, request phaseproto.Request, cfg *RebuildConfig, options phaseproto.WorkerOptions) ([]phaseproto.Event, error) {
 	helper, err := os.Executable()
 	if err != nil {
@@ -170,15 +184,11 @@ func runPhaseWorker(ctx context.Context, request phaseproto.Request, cfg *Rebuil
 	if err != nil {
 		return nil, fmt.Errorf("phase runtime query helper path: %w", err)
 	}
-	rootVDB := cfg.VdbDir
-	_, broot := cfg.dependencyRoots()
-	brootVDB := rootVDB
-	if filepath.Clean(broot) != filepath.Clean(cfg.RootDir) {
-		brootVDB = filepath.Join(broot, "var", "db", "pkg")
-	}
+	db := cfg.queryVDBs()
 	request.QueryHelper = helper
-	request.QueryRootVDB = rootVDB
-	request.QueryBrootVDB = brootVDB
+	request.QueryRootVDB = db.root
+	request.QuerySysrootVDB = db.sysroot
+	request.QueryBrootVDB = db.broot
 	options.OnUsage = cfg.OnUsage
 	if cfg.CompilerPool == nil || request.Phase != "src_compile" {
 		return phaseproto.RunBashWorkerWithOptions(ctx, request, options)
@@ -506,12 +516,12 @@ func PreflightPackage(atomStr string, cfg *RebuildConfig) error {
 	if err != nil {
 		return fmt.Errorf("rebuild: preflight install QA checks: %w", err)
 	}
-	_, preflightBroot := cfg.dependencyRoots()
-	request.HasVersion, err = preflightHasVersionQueries(ebuildFile, eb, repositories, repository, cfg.VdbDir, filepath.Join(preflightBroot, "var", "db", "pkg"), cfg.HasVersion, request.InstallQAChecks...)
+	db := cfg.queryVDBs()
+	request.HasVersion, err = preflightHasVersionQueries(ebuildFile, eb, repositories, repository, db, cfg.HasVersion, request.InstallQAChecks...)
 	if err != nil {
 		return fmt.Errorf("rebuild: preflight has_version queries: %w", err)
 	}
-	request.BestVersion = preflightBestVersions(cfg.VdbDir, filepath.Join(preflightBroot, "var", "db", "pkg"))
+	request.BestVersion = preflightBestVersions(db)
 	sysroot, broot := cfg.dependencyRoots()
 	request, err = phaseproto.ApplyPackagePolicy(request, phaseproto.PackagePolicy{
 		Configuration: cfg.PortageConfig, Repositories: repositories, Repository: repository,
@@ -1037,12 +1047,12 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 	if err != nil {
 		return fmt.Errorf("rebuild: install QA checks: %w", err)
 	}
-	_, queryBroot := cfg.dependencyRoots()
-	base.HasVersion, err = preflightHasVersionQueries(ebuildFile, eb, repositories, repository, cfg.VdbDir, filepath.Join(queryBroot, "var", "db", "pkg"), cfg.HasVersion, base.InstallQAChecks...)
+	db := cfg.queryVDBs()
+	base.HasVersion, err = preflightHasVersionQueries(ebuildFile, eb, repositories, repository, db, cfg.HasVersion, base.InstallQAChecks...)
 	if err != nil {
 		return fmt.Errorf("rebuild: preflight has_version queries: %w", err)
 	}
-	base.BestVersion = preflightBestVersions(cfg.VdbDir, filepath.Join(queryBroot, "var", "db", "pkg"))
+	base.BestVersion = preflightBestVersions(db)
 	if len(verified.Artifacts) != 0 {
 		base.Distfiles = &verified
 	}
@@ -1473,7 +1483,7 @@ func regenerateLiveInfoIndexReport(rootDir, imageDir string, live bool, installI
 var staticHasVersionQuery = regexp.MustCompile(`\bhas_version[[:space:]]+(?:-([bdr])[[:space:]]+)?(?:"([^"$[:space:]]+)"|'([^'$[:space:]]+)'|([^"'$[:space:];]+))`)
 var expandedHasVersionQuery = regexp.MustCompile(`\bhas_version[[:space:]]+(?:-([bdr])[[:space:]]+)?"([^"]*\$[^"]*)"`)
 
-func preflightHasVersionQueries(ebuildFile string, eb *ebuild.Ebuild, repositories []portage.RepoEntry, repository, rootVDB, brootVDB string, configured map[string]bool, additionalFiles ...string) (map[string]bool, error) {
+func preflightHasVersionQueries(ebuildFile string, eb *ebuild.Ebuild, repositories []portage.RepoEntry, repository string, db queryVDBs, configured map[string]bool, additionalFiles ...string) (map[string]bool, error) {
 	result := make(map[string]bool, len(configured))
 	for query, answer := range configured {
 		result[query] = answer
@@ -1504,7 +1514,9 @@ func preflightHasVersionQueries(ebuildFile string, eb *ebuild.Ebuild, repositori
 	for _, path := range eclassFiles {
 		inheritedEclasses[strings.TrimSuffix(filepath.Base(path), ".eclass")] = true
 	}
-	queries := make(map[string]string)
+	type probe struct{ domain, atom string }
+	queries := make(map[probe]bool)
+	brootVDB := db.broot
 	derived := derivedEbuildIdentityVariables(ebuildFile)
 	for _, path := range files {
 		data, err := os.ReadFile(path)
@@ -1519,7 +1531,7 @@ func preflightHasVersionQueries(ebuildFile string, eb *ebuild.Ebuild, repositori
 			if query == "" {
 				query = match[4]
 			}
-			queries[query] = match[1]
+			queries[probe{match[1], query}] = true
 		}
 		for _, match := range expandedHasVersionQuery.FindAllStringSubmatch(string(data), -1) {
 			complete := true
@@ -1535,19 +1547,27 @@ func preflightHasVersionQueries(ebuildFile string, eb *ebuild.Ebuild, repositori
 				return cleanEbuildValue(value)
 			})
 			if complete && query != "" && !strings.ContainsAny(query, "$ \t\r\n") {
-				queries[query] = match[1]
+				queries[probe{match[1], query}] = true
 			}
 		}
 	}
-	for query, domain := range queries {
-		if _, exists := result[query]; exists {
+	for q := range queries {
+		if _, exists := configured[q.atom]; exists {
 			continue
 		}
-		vdb := rootVDB
-		if domain == "b" {
-			vdb = brootVDB
+		// Conditional USE depends on the calling phase. Only the runtime
+		// helper receives its actual USE, including profile adjustments.
+		if _, flags, ok := strings.Cut(q.atom, "["); ok && strings.ContainsAny(flags, "?=") {
+			continue
 		}
-		setHasVersionAnswer(result, domain, query, installedAtomMatch(vdb, query))
+		vdb := db.root
+		switch q.domain {
+		case "b":
+			vdb = db.broot
+		case "d":
+			vdb = db.sysroot
+		}
+		setHasVersionAnswer(result, q.domain, q.atom, installedAtomMatch(vdb, q.atom))
 	}
 	// vala.eclass constructs its build-host probe from the installed API slot
 	// and VALA_USE_DEPEND inside a loop, so it cannot appear as a static quoted
@@ -1701,13 +1721,10 @@ func preflightHasVersionQueries(ebuildFile string, eb *ebuild.Ebuild, repositori
 }
 
 func setHasVersionAnswer(result map[string]bool, domain, query string, answer bool) {
-	if domain == "" || domain == "d" {
+	if domain == "" {
 		domain = "r"
 	}
 	result[domain+"\t"+query] = answer
-	// Retain the old key for API compatibility. The worker always prefers the
-	// domain-qualified entry, which prevents ROOT/BROOT collisions.
-	result[query] = answer
 }
 
 func derivedEbuildIdentityVariables(ebuildFile string) map[string]string {
@@ -1933,9 +1950,14 @@ func installedAtomMatch(vdbDir, query string) bool {
 	return err == nil && matched
 }
 
-func preflightBestVersions(rootVDB, brootVDB string) map[string]string {
+func preflightBestVersions(db queryVDBs) map[string]string {
 	result := make(map[string]string)
-	for domain, vdbDir := range map[string]string{"r": rootVDB, "b": brootVDB} {
+	// Scan each distinct VDB once. Native builds share all three roots.
+	domains := make(map[string][]string)
+	for key, dir := range map[string]string{"r": db.root, "b": db.broot, "d": db.sysroot} {
+		domains[dir] = append(domains[dir], key)
+	}
+	for vdbDir, keys := range domains {
 		categories, err := os.ReadDir(vdbDir)
 		if err != nil {
 			continue
@@ -1953,10 +1975,12 @@ func preflightBestVersions(rootVDB, brootVDB string) map[string]string {
 				if err != nil || candidate.Version == nil {
 					continue
 				}
-				key := domain + "\t" + candidate.CP()
+				key := keys[0] + "\t" + candidate.CP()
 				current, _ := atom.Parse(result[key])
 				if current == nil || current.Version == nil || candidate.Version.Compare(current.Version) > 0 {
-					result[key] = category.Name() + "/" + pkg.Name()
+					for _, domain := range keys {
+						result[domain+"\t"+candidate.CP()] = category.Name() + "/" + pkg.Name()
+					}
 				}
 			}
 		}

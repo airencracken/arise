@@ -77,3 +77,34 @@ src_compile() {
 	}
 	runPMSWorker(t, "7", "IUSE=ssl\nsrc_compile() { USE=ssl; usev ssl alt; }", "usev")
 }
+
+// PMS 12.3.4. Using the same atom in every domain catches cache aliasing.
+func TestPMSQueryDomains(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			dir := t.TempDir()
+			eb := filepath.Join(dir, "pkg-1.ebuild")
+			source := "EAPI=" + eapi + `
+src_compile() {
+	local atom=dev-libs/example
+	has_version -d "$atom" || die sysroot
+	! has_version -r "$atom" || die root
+	! has_version "$atom" || die default
+	has_version -b "$atom" || die broot
+	[[ $(best_version -d "$atom") == dev-libs/example-2 ]] || die depend
+	[[ $(best_version -b "$atom") == dev-libs/example-3 ]] || die bdepend
+	[[ -z $(best_version "$atom") ]] || die rdepend
+}`
+			if err := os.WriteFile(eb, []byte(source), 0644); err != nil {
+				t.Fatal(err)
+			}
+			req := Request{Protocol: Version, ID: "domains", Command: "run_phase", Phase: "src_compile", EAPI: eapi, Ebuild: eb,
+				HasVersion:  map[string]bool{"d\tdev-libs/example": true, "r\tdev-libs/example": false, "b\tdev-libs/example": true},
+				BestVersion: map[string]string{"d\tdev-libs/example": "dev-libs/example-2", "b\tdev-libs/example": "dev-libs/example-3"}}
+			events, err := RunBashWorker(t.Context(), req)
+			if err != nil {
+				t.Fatalf("%v: %v", err, events)
+			}
+		})
+	}
+}
