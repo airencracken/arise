@@ -58,6 +58,15 @@ class SiteTests(unittest.TestCase):
 		self.assertIn("docs/performance-results.md", self.pages["benchmarks.html"].html)
 		self.assertNotIn("make static", self.pages["install.html"].html)
 
+	def test_compatibility_tracks(self):
+		self.assertIn("evidence.html", self.pages["docs.html"].links)
+		matrix = self.pages["evidence.html"]
+		for track in ("pms", "interop", "recovery"):
+			self.assertIn("make test-" + track, matrix.html)
+		for page in ("pms.html", "compatibility.html", "rescue.html"):
+			self.assertIn(page, matrix.links)
+		self.assertIn("Complete requirements audit", self.pages["pms.html"].html)
+
 	def test_release_history(self):
 		newest = f"release-{VERSION}.html"
 		self.assertIn(newest, self.pages["index.html"].links)

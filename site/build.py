@@ -26,7 +26,9 @@ GUIDES = {
 	"config": ("Configuration", "docs/configuration-layout.md"),
 	"profile": ("Profiles", "docs/profile-inspection.md"),
 	"history": ("Package history", "docs/history.md"),
-	"compatibility": ("Compatibility", "docs/compatibility/PORTAGE_COMPATIBILITY_MATRIX.md"),
+	"evidence": ("Compatibility and recovery", "COMPATIBILITY.md"),
+	"pms": ("PMS conformance", "docs/compatibility/PMS.md"),
+	"compatibility": ("Portage compatibility", "docs/compatibility/PORTAGE_COMPATIBILITY_MATRIX.md"),
 	"bugs": ("Bug reports", "docs/bug-report.md"),
 }
 NAV = {"docs": "Docs", "commands": "Commands", "rescue": "Rescue", "benchmarks": "Benchmarks", "releases": "Releases"}

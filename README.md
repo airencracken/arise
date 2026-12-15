@@ -12,7 +12,7 @@ If emerge runs but cannot resolve a world update, follow the
 [stuck update walkthrough](docs/stuck-updates.md).
 
 Releases are testing-keyworded for `~amd64`. Keep Portage installed for reference
-and recovery. See the [compatibility matrix](docs/compatibility/PORTAGE_COMPATIBILITY_MATRIX.md)
+and recovery. See the [compatibility matrix](COMPATIBILITY.md)
 for supported and incomplete workflows.
 
 [Project site](https://airencracken.github.io/arise/) ·

@@ -1,31 +1,47 @@
-# Compatibility contract
+# Compatibility and recovery
 
-Arise treats Portage, the Package Manager Specification, repository metadata,
-and supported EAPIs as moving compatibility targets. Passing today's fixtures
-is not sufficient evidence of parity.
+Pick the question you need answered. Each row has its own tests. A pass in
+one row says nothing about the others.
 
-## Test layers
+| Question | Evidence in this tree | Open work |
+| --- | --- | --- |
+| **PMS conformance** — Will an ebuild behave as specified? | `make test-pms` checks selected helpers and phase behavior separately for EAPIs 7, 8 and 9, plus shared slot and database tests. | [Audit each specification](docs/compatibility/PMS.md). All three audits are open. |
+| **Portage interoperability** — Can both managers use the same system? | `make test-interop` exercises both directions for GPKG, XPAK and the Packages index, and installs a Portage package with Arise. [Portage behavior](docs/compatibility/PORTAGE_COMPATIBILITY_MATRIX.md) lists support by command and file. | Alternate managers through upgrades and removals. Check VDB fields, world, protected configuration, preserved libraries and signatures after each change. |
+| **Arise guarantees** — Can I trust a reviewed repair after an interruption? | `make test-recovery` checks plan drift, journal faults, pinned replacements, repeatable recovery, local edits and missing runtime files. | Interrupt parallel builds at different commit points. Verify reboot, resume, rollback and service data on each affected filesystem. |
 
-| Layer | Purpose | Required behavior |
-|---|---|---|
-| Parser fixtures | Historical and synthetic future EAPIs | Preserve unknown EAPIs and metadata keys without data loss |
-| Property and fuzz tests | Atoms, versions, dependency expressions, ordering | Deterministic results and round-trip invariants |
-| Repository snapshot tests | Current Gentoo and selected overlays | Preserve every repository CPV and repository identity |
-| VDB snapshot tests | Installed package state | Match every installed CPV, slot, repository, USE value, and dependency field |
-| Portage differential tests | Current stable Portage | Match visibility, effective USE, dependency plans, and actions |
-| Upgrade tests | New Go, Portage, EAPI, and repository revisions | Detect changed behavior before release |
+Run the checks separately from a source checkout with Go and Python 3.
+The interoperability fixtures also use Python 3.14 with Portage. Each target
+fails on a missing or skipped required case. The [case list](scripts/check_compatibility.py)
+defines the scope. The static Arise binary can diagnose a system without
+Python. See the [recovery guide](docs/rescue.md).
 
-Indexing is intentionally forward-compatible: an unknown EAPI remains visible
-and lossless in the database. Execution is intentionally fail-closed: Arise
-must reject an EAPI it has not explicitly declared executable before fetch,
-build, or filesystem mutation.
+## Test a rescue
 
-Every compatibility failure should become a minimized permanent regression
-fixture. Differential tests record the Portage version, repository commit,
-profile, configuration digest, VDB digest, architecture, and EAPI corpus so a
-change in the reference can be distinguished from an Arise regression.
+Use disposable copies of the same failing system for each tool. Save the
+initial world file, package database, local configuration, queues and a
+service data sample outside the test root.
 
-The release gate will eventually run against both the oldest declared Portage
-reference and current stable Portage. A scheduled current-Gentoo run should
-warn when the repository introduces a previously unseen EAPI or metadata key,
-even if lossless indexing continues to work.
+| Starting fault | What counts as success |
+| --- | --- |
+| Broken python-exec or emerge | Identify the broken link without executing the target. Restore a verified launcher. Check interpreter startup and an emerge preview after reboot. |
+| Missing or damaged installed database | Identify the affected root, keep Portage's queue visible and withhold dependency repairs. A fabricated empty database is a failure. |
+| Blocked world update | Produce a reviewable sequence. Apply it in the guest and verify installed dependencies, preserved favorites and working services. |
+| Interrupted parallel upgrade | Resume only the outstanding work. Verify the original recovery set, restore it and check local edits and service data again. |
+
+Report successful recoveries, manual steps, elapsed time and unexpected
+changes separately. Use the same package set, profile, architecture, policy,
+repository revision and tool versions for a comparison. An accurate refusal
+is useful evidence of safety. Count a recovery only after verifying the
+result. There is no head-to-head rescue ranking yet.
+
+## Report a difference
+
+Include the smallest reproducer, EAPI, profile, architecture, tool versions,
+repository revision and configuration and VDB digests. Keep sensitive files
+local. Record expected and observed behavior separately. Add the reproducer
+to the affected test track.
+
+Indexing should preserve unknown EAPIs and metadata. Execution must reject
+unsupported EAPIs before fetching, building or changing the target. Compare
+the oldest supported Portage reference and current stable Portage when
+updating fixtures.

@@ -66,7 +66,7 @@ Updated 2026-12-14. Keep only open work here. See the
 
 ## Compatibility and operations
 
-- [ ] **Track [PMS conformance](docs/compatibility/PMS.md) per supported EAPI.**
+- [ ] **Block 0.0.68 until [PMS conformance](docs/compatibility/PMS.md) is reviewed for EAPIs 7–9.**
   Map each normative rule to positive and negative fixtures. Start with
   dependency bindings, phase defaults and profile precedence. Record any
   divergence from Portage separately.

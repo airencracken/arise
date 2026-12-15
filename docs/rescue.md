@@ -276,9 +276,15 @@ For a mounted system, set both roots for a static check. The examples assume
 the standard directory layout.
 
 ```sh
+ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo arise doctor rescue
 ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo arise doctor vdb
 ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo arise python-cleaner --check
 ```
+
+If the database is missing, verify that the target's separate `/var` is
+mounted and check `/mnt/gentoo/var/db/pkg`. Keep any saved Portage queue.
+Do not initialize an empty database. If the records are gone, restore a
+matching backup before planning package repairs.
 
 A mounted root does not isolate execution. Use a trusted, appropriately
 prepared environment such as a chroot for runtime checks and repairs.

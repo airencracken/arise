@@ -9,6 +9,7 @@ for binary cross-reading, package creation and version checks.
 Status values are `supported`, `partial`, `planned`, and `not-applicable`.
 `Supported` requires a behavior test, not merely successful parsing.
 
+For the three test tracks, see [compatibility and recovery](../../COMPATIBILITY.md).
 For ebuild semantics, see [PMS conformance and remaining checks](PMS.md).
 
 ## Resolver CLI (P3)

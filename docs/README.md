@@ -26,6 +26,6 @@ include examples you can use offline.
 | A completed upgrade broke a package | [Review recovery options](rescue.md#preview-a-rollback) |
 | Arise itself failed | [Collect a local bug report](bug-report.md) |
 
-Check [supported behavior](compatibility/PORTAGE_COMPATIBILITY_MATRIX.md),
+Compare [compatibility and recovery checks](../COMPATIBILITY.md), [supported behavior](compatibility/PORTAGE_COMPATIBILITY_MATRIX.md),
 [measurements](performance-results.md) and [release notes](releases/README.md).
 For project setup, tests and design notes see the [development guide](development.md).

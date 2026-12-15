@@ -8,8 +8,8 @@ behavior and known limitations.
 
 ## Release criteria
 
-0.0.69 is reserved for fixes and conformance work. Publication of 0.0.70
-and later is on hold pending review of all three specifications.
+**0.0.68 and later are on hold.** The next release requires a reviewed
+audit against all three specifications.
 [7](https://projects.gentoo.org/pms/7/pms.html),
 [8](https://projects.gentoo.org/pms/8/pms.html) and
 [9](https://projects.gentoo.org/pms/9/pms.html) each cover EAPIs, names,
@@ -25,14 +25,35 @@ place. Replace the publication hold in `arise-release` with the reviewed
 suite once those conditions are met. Command parity, binhost trust,
 rollback and switching back to Portage need separate testing.
 
-## What the tests establish
+## Coverage by EAPI
 
-| Requirement | Coverage | Still to check |
+| PMS section | EAPI 7 | EAPI 8 | EAPI 9 |
+| --- | --- | --- | --- |
+| 9 and 11, default phases and lifecycle | Fixture | Fixture | Fixture |
+| 12.3.2, banned commands | Six banned | Also useq, hasq, hasv | Also assert, domo |
+| 12.3.4, package queries | Three roots | Three roots | Three roots |
+| 12.3.5, output | Substitution | Substitution | Substitution |
+| 12.3.12, USE helpers | Single argument usev | Alternate output | Alternate output |
+| 3.3 and 12.3.14, versions | Comparison and ranges | Comparison and ranges | Also ver_replacing |
+| Complete requirements audit | Open | Open | Open |
+
+These entries describe the [worker cases](../../internal/phaseproto/pms_test.go)
+and [phase fixtures](../../internal/phaseproto/protocol_test.go). A fixture
+covers the behavior named in the table. Review the rest of each section
+independently. For example, the query fixture asks about the same package
+in ROOT, SYSROOT and BROOT. The output fixture checks that diagnostics
+cannot become build arguments inside a command substitution.
+
+## Audit checklist
+
+| Chapters | Start with | Remaining checks |
 | --- | --- | --- |
-| EAPI selection | [Worker tests](../../internal/phaseproto/protocol_test.go) reject unsupported EAPIs and a mismatch after sourcing the ebuild. | Check unsupported dependencies and repository metadata before execution. |
-| Default phases and environment | The [phase suite](../../internal/phaseproto/phase_state_live_test.go) compares saved state with Portage. The release check covers helpers, image QA and multilib layouts. | Compare all phase defaults, hooks, helper options and failure paths for each EAPI. |
-| [Slot dependencies, section 8.3.3](https://projects.gentoo.org/pms/9/pms.html) | [Installed bindings](../../internal/rebuild/rebuild_test.go) and [complete graph resolution](../../internal/resolve/resolve_test.go) cover named slots, implicit subslots and providers in several slots. | Check cross-root build dependencies, inactive USE branches and binary upgrades against Portage. |
-| Profile and repository selection | [Configuration tests](../../internal/portage/) exercise local policy and repository precedence. | Run a wider profile migration corpus with overlapping repositories. |
+| 2–3 | [EAPI checks](../../internal/phaseproto/protocol_test.go) and [names and versions](../../internal/atom/) | Unsupported dependencies, invalid names, ordering boundaries and version equality |
+| 4–5 | [Repository configuration](../../internal/portage/) and [profiles](../../internal/profile/) | Conflicting parents, stable masks, repository precedence and migrations |
+| 6–7 and 14 | [Ebuilds](../../internal/ebuild/) and [cache reader](../../internal/metadata/) | Uncached evaluation, variable defaults, stale eclass data and cache invalidation |
+| 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | Inactive USE branches, blockers, cross-root dependencies and binary upgrades |
+| 9–12 | [Worker](../../internal/phaseproto/) | Phase order and defaults, hooks, inherited functions, environment and command failures |
+| 13 | [Merge tests](../../internal/merge/) | Replacement ordering, collisions, ownership and unmerge hooks |
 
 For example, when a provider changes from slot `0/1` to `0/2`, a consumer
 built with `:=` and recorded as `:0/1=` needs attention. A dependency on
@@ -41,15 +62,14 @@ shared library for an existing ELF consumer is a separate operation.
 
 ## Check a change
 
-Run the focused checks on a Gentoo test machine with Portage and a multilib
-toolchain. The live comparisons require their reference tools.
-
-```sh
-go test ./internal/rebuild ./internal/resolve ./internal/planvalidate \
-  -run 'SlotOperator|Subslot'
-go test ./internal/phaseproto -run 'EAPI|LifecycleMatrix'
-make test-live-phase-contract
-```
+Run `make test-pms` to exercise the listed worker cases and shared
+slot and query checks. Shared tests count once. Run
+`make test-live-phase-contract` on a Gentoo test machine with Portage and
+a multilib toolchain to compare reference behavior. The
+[version comparison](../../internal/phaseproto/version_live_test.go)
+checks 5,400 operator results and 198 component and separator results
+per EAPI against the installed Portage helpers. See the
+[three test tracks](../../COMPATIBILITY.md) for the other checks.
 
 Report a discrepancy with the EAPI, profile, minimal ebuild, selected USE
 flags, expected PMS behavior and actual result. Include the relevant PMS
