@@ -9,8 +9,8 @@ ___ARISE_DIE_FILE=
 # shellcheck disable=SC2329
 ___arise_cleanup_worker_temporaries() {
 	if [[ $BASHPID == "$___ARISE_WORKER_PID" && ${___ARISE_RESULT_EMITTED-} != 1 && -f $___ARISE_SEQUENCE_FILE ]]; then
-		if [[ -f $___ARISE_LOG_FILE ]]; then
-			___arise_emit '"kind":"log","stream":"stdout","message":"'"$(___arise_escape_json "$(<"$___ARISE_LOG_FILE")")"'"'
+		if [[ -f $___ARISE_LOG_FILE ]] && ___arise_escape_json "$(<"$___ARISE_LOG_FILE")"; then
+			___arise_emit '"kind":"log","stream":"stdout","message":"'"$___ARISE_ESCAPED"'"'
 		fi
 		___arise_emit '"kind":"result","exit_code":1'
 	fi
@@ -28,31 +28,26 @@ printf '0\n' > "$___ARISE_SEQUENCE_FILE"
 declare -A ___ARISE_INHERITING=()
 declare -A ___ARISE_INHERITED=()
 declare -A ___ARISE_ECLASS_METADATA=()
+# Replace whole spans in Bash. Indexing every byte separately is quadratic
+# for generated metadata such as the large TeX Live SRC_URI lists. The result
+# stays in the worker so emitting a field does not need a subshell.
 ___arise_escape_json() {
-  local s=$1 out='' ch escaped
-  local i code
-  for ((i=0; i<${#s}; i++)); do
-    ch=${s:i:1}
-    case $ch in
-      '"') out+='\"' ;;
-      \\) out+=$'\\\\' ;;
-      $'\b') out+='\b' ;;
-      $'\f') out+='\f' ;;
-      $'\n') out+='\n' ;;
-      $'\r') out+='\r' ;;
-      $'\t') out+='\t' ;;
-      *)
-        printf -v code '%d' "'$ch"
-        if (( code < 32 )); then
-          printf -v escaped '\\u%04x' "$code"
-          out+=$escaped
-        else
-          out+=$ch
-        fi
-        ;;
-    esac
-  done
-  printf '%s' "$out"
+	local LC_ALL=C s=$1 code ch escaped
+	s=${s//\\/\\\\}
+	s=${s//\"/\\\"}
+	s=${s//$'\n'/\\n}
+	s=${s//$'\r'/\\r}
+	s=${s//$'\t'/\\t}
+	if [[ $s == *[$'\001'-$'\037']* ]]; then
+		for ((code=1;code<32;code++)); do
+			printf -v ch '\\%03o' "$code" || return
+			printf -v ch '%b' "$ch" || return
+			[[ $s == *"$ch"* ]] || continue
+			printf -v escaped '\\u%04x' "$code" || return
+			s=${s//"$ch"/"$escaped"}
+		done
+	fi
+	___ARISE_ESCAPED=$s
 }
 ___arise_emit() {
   local sequence
@@ -611,7 +606,7 @@ ___arise_source_eclass() {
 inherit() {
   local ___arise_name ___arise_directory ___arise_path ___arise_old_eclass=${ECLASS-}
   for ___arise_name in "$@"; do
-    [[ $___arise_name =~ ^[A-Za-z0-9+_.-]+$ ]] || die "unsafe eclass name $___arise_name"
+    [[ $___arise_name != default && $___arise_name =~ ^[A-Za-z_][A-Za-z0-9_.-]*$ ]] || die "unsafe eclass name $___arise_name"
     [[ ${___ARISE_INHERITED[$___arise_name]-} ]] && continue
     [[ ${___ARISE_INHERITING[$___arise_name]-} ]] && die "circular eclass inherit: $___arise_name"
     ___arise_path=
@@ -1692,8 +1687,8 @@ ___arise_emit_metadata() {
   fi
   for ___ARISE_METADATA_NAME in "${___ARISE_METADATA_KEYS[@]}"; do
     ___ARISE_METADATA_VALUE=${!___ARISE_METADATA_NAME-}
-    ___ARISE_METADATA_ESCAPED=$(___arise_escape_json "$___ARISE_METADATA_VALUE")
-    ___arise_emit '"kind":"metadata","class":"'"$___ARISE_METADATA_NAME"'","message":"'"$___ARISE_METADATA_ESCAPED"'"'
+    ___arise_escape_json "$___ARISE_METADATA_VALUE" || exit 1
+    ___arise_emit '"kind":"metadata","class":"'"$___ARISE_METADATA_NAME"'","message":"'"$___ARISE_ESCAPED"'"'
   done
 }
 if (( ___ARISE_STATUS == 0 )) && [[ ${___ARISE_EMIT_METADATA-} == 1 || $___ARISE_COMMAND == evaluate_metadata ]]; then
@@ -1819,13 +1814,13 @@ while IFS= read -r line || [[ -n $line ]]; do
     class=${payload%%|*}
     if [[ $payload == *'|'* && $class =~ ^(INFO|LOG|WARN|ERROR|QA)$ ]]; then
       message=${line%%"$marker"*}${payload#*|}
-      escaped=$(___arise_escape_json "$message")
-      ___arise_emit '"kind":"elog","class":"'"$class"'","message":"'"$escaped"'"'
+      ___arise_escape_json "$message" || exit 1
+      ___arise_emit '"kind":"elog","class":"'"$class"'","message":"'"$___ARISE_ESCAPED"'"'
       continue
     fi
   fi
-  escaped=$(___arise_escape_json "$line")
-  ___arise_emit '"kind":"log","stream":"stdout","message":"'"$escaped"'"'
+  ___arise_escape_json "$line" || exit 1
+  ___arise_emit '"kind":"log","stream":"stdout","message":"'"$___ARISE_ESCAPED"'"'
 done <"$___ARISE_LOG_FILE"
 rm -f -- "$___ARISE_LOG_FILE"
 ___ARISE_LOG_FILE=

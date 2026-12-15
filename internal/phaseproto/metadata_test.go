@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/airencracken/arise/internal/metadata"
 )
@@ -138,5 +139,101 @@ func TestEvaluateMetadataHonorsCancellationBeforeWorkerLaunch(t *testing.T) {
 	cancel()
 	if _, err := EvaluateMetadata(ctx, nil, nil); !errors.Is(err, context.Canceled) {
 		t.Fatalf("cancelled evaluation: %v", err)
+	}
+}
+
+// TeX Live has generated SRC_URI lists over 600 KiB. A line of this size
+// must survive the worker protocol without quadratic shell processing.
+func TestMetadataLongField(t *testing.T) {
+	dir := t.TempDir()
+	eb := filepath.Join(dir, "pkg-1.ebuild")
+	uri := strings.Repeat("https://example.invalid/x.tar.xz\n\t", 20000)
+	special := "quote \" slash \\ dollars $ & café\n\r\t\b\f"
+	for i := 1; i < 32; i++ {
+		special += string(rune(i))
+	}
+	if err := os.WriteFile(eb, []byte("EAPI=8\nSLOT=0\nSRC_URI='"+uri+"'\nDESCRIPTION='"+special+"'\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 8*time.Second)
+	defer cancel()
+	req := Request{Protocol: Version, ID: "large", Command: "evaluate_metadata", EAPI: "8", Ebuild: eb}
+	events, err := runWorkerCommand(exec.CommandContext(ctx, "bash", "--noprofile", "--norc", "-c", bashWorker), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, event := range events {
+		if event.Kind == "metadata" {
+			got[event.Class] = event.Message
+		}
+	}
+	if got["SRC_URI"] != uri || got["DESCRIPTION"] != special {
+		t.Fatalf("got %d URI bytes and %q", len(got["SRC_URI"]), got["DESCRIPTION"])
+	}
+}
+
+// PMS 7.3.1 and 10.2. Eclass variables accumulate after ebuild values.
+// Starting with EAPI 8 this includes PROPERTIES and RESTRICT.
+func TestPMSMetadataInheritance(t *testing.T) {
+	for _, level := range []string{"7", "8", "9"} {
+		t.Run(level, func(t *testing.T) {
+			dir := t.TempDir()
+			write := func(name, body string) {
+				t.Helper()
+				if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			write("_inner-1.eclass", `[[ $ECLASS == _inner-1 ]] || die inner
+IUSE=inner
+RESTRICT=mirror
+PROPERTIES=live
+`)
+			write("outer.eclass", `inherit _inner-1
+[[ $ECLASS == outer ]] || die outer
+IUSE=outer
+RESTRICT=strip
+PROPERTIES=test_network
+`)
+			const name = "pkg-1.ebuild"
+			header := "EAPI=" + level + "\nSLOT=0\n"
+			write(name, header+"inherit outer\nIUSE=local\nRESTRICT=fetch\nPROPERTIES=interactive\n")
+			req := Request{Protocol: Version, ID: "inherit", Command: "evaluate_metadata", EAPI: level, Ebuild: filepath.Join(dir, name), EclassDirs: []string{dir}}
+			run := func() ([]Event, error) {
+				return runWorkerCommand(exec.CommandContext(t.Context(), "bash", "--noprofile", "--norc", "-c", bashWorker), req)
+			}
+			events, err := run()
+			if err != nil {
+				t.Fatalf("%v: %v", err, events)
+			}
+			m, err := evaluatedMetadata(&metadata.PackageMetadata{EAPI: level, Category: "cat", Package: "pkg", Version: "1"}, events)
+			if err != nil {
+				t.Fatal(err)
+			}
+			restrict, props := "fetch", "interactive"
+			if level != "7" {
+				restrict += " mirror strip"
+				props += " live test_network"
+			}
+			if m.IUSE != "local inner outer" || m.INHERITED != "_inner-1 outer" || m.RESTRICT != restrict || m.PROPERTIES != props {
+				t.Fatalf("unexpected accumulation: %+v", m)
+			}
+			write("default.eclass", "IUSE=bad\n")
+			write("9bad.eclass", "IUSE=bad\n")
+			for _, bad := range []string{"EAPI=999", "inherit default", "inherit 9bad", "inherit ../escape"} {
+				write(name, header+bad+"\n")
+				events, err = run()
+				if err == nil {
+					t.Errorf("accepted %q", bad)
+				}
+				for _, event := range events {
+					if event.Kind == "metadata" {
+						t.Errorf("published metadata for %q", bad)
+						break
+					}
+				}
+			}
+		})
 	}
 }

@@ -22,10 +22,19 @@ import (
 // evaluates metadata in a disposable repository; no package phases are run.
 func TestLiveNativeMetadataMatchesPortage(t *testing.T) {
 	if _, err := exec.LookPath("egencache"); err != nil {
+		if os.Getenv("ARISE_REQUIRE_METADATA") == "1" {
+			t.Fatal(err)
+		}
 		t.Skip("egencache is unavailable")
 	}
-	gentoo := "/var/db/repos/gentoo"
+	gentoo := os.Getenv("PORTAGE_REPO")
+	if gentoo == "" {
+		gentoo = "/var/db/repos/gentoo"
+	}
 	if _, err := os.Stat(filepath.Join(gentoo, "eclass", "go-module.eclass")); err != nil {
+		if os.Getenv("ARISE_REQUIRE_METADATA") == "1" {
+			t.Fatal(err)
+		}
 		t.Skip("Gentoo eclasses are unavailable")
 	}
 	root := t.TempDir()
