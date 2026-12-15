@@ -153,7 +153,7 @@ func TestInstallBinaryPackageRejectsIdentityMismatchAtomically(t *testing.T) {
 }
 
 func TestPublishBuiltGPKGRequiresPackageDirectory(t *testing.T) {
-	_, err := publishBuiltGPKG(context.Background(), &RebuildConfig{}, "app-misc", "demo-1", t.TempDir(), nil, nil)
+	_, err := publishBuiltGPKG(context.Background(), &RebuildConfig{}, nil, "app-misc", "demo-1", t.TempDir(), nil, nil)
 	if err == nil || !strings.Contains(err.Error(), "PKGDIR") {
 		t.Fatalf("publish error = %v", err)
 	}
@@ -169,7 +169,7 @@ func TestPublishBuiltGPKGRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg := &RebuildConfig{PackageDir: filepath.Join(base, "packages")}
-	path, err := publishBuiltGPKG(context.Background(), cfg, "app-misc", "demo-1", image, map[string]string{
+	path, err := publishBuiltGPKG(context.Background(), cfg, nil, "app-misc", "demo-1", image, map[string]string{
 		"CATEGORY": "app-misc", "PF": "demo-1", "SLOT": "0", "EAPI": "8",
 	}, []byte("export USE='feature'\n"))
 	if err != nil {
@@ -215,7 +215,7 @@ func TestPublishBuiltGPKGSerializesBuildIDsAndIndex(t *testing.T) {
 		group.Add(1)
 		go func() {
 			defer group.Done()
-			path, err := publishBuiltGPKG(context.Background(), cfg, "app-misc", "demo-1", image, metadata, nil)
+			path, err := publishBuiltGPKG(context.Background(), cfg, nil, "app-misc", "demo-1", image, metadata, nil)
 			paths <- path
 			errors <- err
 		}()
@@ -258,7 +258,7 @@ func TestPublishBuiltGPKGRejectsCorruptIndexBeforeArtifact(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(pkgdir, "Packages"), []byte("not an index\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	_, err := publishBuiltGPKG(context.Background(), &RebuildConfig{PackageDir: pkgdir}, "app-misc", "demo-1", filepath.Join(base, "image"), map[string]string{}, nil)
+	_, err := publishBuiltGPKG(context.Background(), &RebuildConfig{PackageDir: pkgdir}, nil, "app-misc", "demo-1", filepath.Join(base, "image"), map[string]string{}, nil)
 	if err == nil {
 		t.Fatal("corrupt Packages index accepted")
 	}
@@ -445,7 +445,7 @@ func TestPublishBuiltGPKGPreservesUnindexedArchive(t *testing.T) {
 	}
 	meta := map[string]string{"CATEGORY": "app-misc", "PF": "demo-1", "SLOT": "0", "EAPI": "8"}
 	build := func() string {
-		path, err := publishBuiltGPKG(t.Context(), cfg, "app-misc", "demo-1", image, meta, nil)
+		path, err := publishBuiltGPKG(t.Context(), cfg, nil, "app-misc", "demo-1", image, meta, nil)
 		if err != nil {
 			t.Fatal(err)
 		}

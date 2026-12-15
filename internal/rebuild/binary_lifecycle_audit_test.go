@@ -25,7 +25,7 @@ func TestBinaryRequiredLifecycleRejectsBeforeRootMutation(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(image, "usr/bin/demo"), []byte("payload"), 0755); err != nil {
 				t.Fatal(err)
 			}
-			archive, err := publishBuiltGPKG(context.Background(), &RebuildConfig{PackageDir: filepath.Join(base, "packages")}, "app-misc", "demo-1", image,
+			archive, err := publishBuiltGPKG(context.Background(), &RebuildConfig{PackageDir: filepath.Join(base, "packages")}, nil, "app-misc", "demo-1", image,
 				map[string]string{"CATEGORY": "app-misc", "PF": "demo-1", "SLOT": "0", "EAPI": "8", "DEFINED_PHASES": fixture.declared}, []byte(fixture.environment))
 			if err != nil {
 				t.Fatal(err)

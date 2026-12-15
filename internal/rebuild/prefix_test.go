@@ -168,7 +168,7 @@ func TestPMSPrefixQueryDomains(t *testing.T) {
 func TestPrefixBinaryTargetMismatch(t *testing.T) {
 	cfg, _ := prefixFixture(t)
 	cfg.PackageDir = t.TempDir()
-	path, err := publishBuiltGPKG(t.Context(), &cfg, "app-misc", "probe-1", t.TempDir(), map[string]string{
+	path, err := publishBuiltGPKG(t.Context(), &cfg, nil, "app-misc", "probe-1", t.TempDir(), map[string]string{
 		"CATEGORY": "app-misc", "PF": "probe-1", "EAPI": "8", "SLOT": "0", "EPREFIX": "/opt/gentoo",
 	}, nil)
 	if err != nil {

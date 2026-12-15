@@ -12,7 +12,6 @@ import (
 	"io"
 	"os"
 	"os/exec"
-	"os/user"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -24,6 +23,7 @@ import (
 
 	"github.com/airencracken/arise/internal/buildusage"
 	"github.com/airencracken/arise/internal/distfiles"
+	"github.com/airencracken/arise/internal/imagepolicy"
 )
 
 const Version = 1
@@ -420,18 +420,11 @@ func prepareUserprivWorkspace(request Request) error {
 	if os.Geteuid() != 0 {
 		return fmt.Errorf("userpriv requires Arise to run as root")
 	}
-	account, err := user.Lookup("portage")
+	builder, err := imagepolicy.PortageBuilder()
 	if err != nil {
-		return fmt.Errorf("look up portage account: %w", err)
+		return err
 	}
-	uid, err := strconv.Atoi(account.Uid)
-	if err != nil {
-		return fmt.Errorf("parse portage uid %q: %w", account.Uid, err)
-	}
-	gid, err := strconv.Atoi(account.Gid)
-	if err != nil {
-		return fmt.Errorf("parse portage gid %q: %w", account.Gid, err)
-	}
+	uid, gid := builder.UID, builder.GID
 	if request.WorkDir == "" {
 		return fmt.Errorf("userpriv requires a work directory")
 	}

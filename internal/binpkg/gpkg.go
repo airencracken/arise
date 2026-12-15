@@ -21,6 +21,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/airencracken/arise/internal/imagepolicy"
 	"github.com/klauspost/compress/zstd"
 	"golang.org/x/crypto/blake2b"
 )
@@ -68,6 +69,8 @@ type GPKG struct {
 }
 
 type GPKGCreateRequest struct {
+	Builder      *imagepolicy.Builder
+	OnNotice     func(class, message string)
 	Path         string
 	Basename     string
 	ImageRoot    string
@@ -632,7 +635,7 @@ func CreateGPKG(ctx context.Context, request GPKGCreateRequest) error {
 	if request.ModTime.IsZero() {
 		request.ModTime = time.Unix(0, 0).UTC()
 	}
-	image, err := buildGPKGImageArchive(ctx, request.ImageRoot, request.ModTime)
+	image, err := buildGPKGImageArchive(ctx, request)
 	if err != nil {
 		return err
 	}
@@ -787,7 +790,9 @@ func buildGPKGMetadataArchive(metadata map[string][]byte, modTime time.Time) ([]
 	return result.Bytes(), nil
 }
 
-func buildGPKGImageArchive(ctx context.Context, root string, modTime time.Time) ([]byte, error) {
+func buildGPKGImageArchive(ctx context.Context, request GPKGCreateRequest) ([]byte, error) {
+	root := request.ImageRoot
+	eapi := strings.TrimSpace(string(request.Metadata["EAPI"]))
 	var result bytes.Buffer
 	tw := tar.NewWriter(&result)
 	type inodeKey struct {
@@ -821,7 +826,27 @@ func buildGPKGImageArchive(ctx context.Context, root string, modTime time.Time) 
 		if err != nil {
 			return err
 		}
-		hdr.Name, hdr.ModTime, hdr.Format = name, modTime, tar.FormatPAX
+		hdr.Name, hdr.Format = name, tar.FormatPAX
+		// The archive timestamp applies to generated headers. Regular files
+		// must retain their image mtimes, including fractional seconds.
+		if !info.Mode().IsRegular() {
+			hdr.ModTime = request.ModTime
+		}
+		if info.IsDir() || info.Mode().IsRegular() {
+			uid, gid := request.Builder.Ownership(hdr.Uid, hdr.Gid)
+			if uid != hdr.Uid {
+				hdr.Uid, hdr.Uname = uid, "root"
+			}
+			if gid != hdr.Gid {
+				hdr.Gid, hdr.Gname = gid, "root"
+			}
+		}
+		if info.Mode()&os.ModeSymlink != 0 {
+			hdr.Linkname = imagepolicy.SymlinkTarget(root, link, eapi)
+			if hdr.Linkname != link && request.OnNotice != nil {
+				request.OnNotice("QA", fmt.Sprintf("Rewriting symlink %q from %q to %q", relative, link, hdr.Linkname))
+			}
+		}
 		// FileInfoHeader imports host atime/ctime on Unix. Reading the image can
 		// update atime between otherwise identical builds, and ctime is not a
 		// reproducible input. Neither timestamp describes package payload state.

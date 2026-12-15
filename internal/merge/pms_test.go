@@ -102,3 +102,52 @@ func TestLiveSymlinkCollisionUsesInstalledTarget(t *testing.T) {
 		}
 	}
 }
+
+// A previous pending update may contain the same bytes and still have
+// different permissions or timestamps. An ordinary upgrade must use the
+// next free name. Recovery retries have their own idempotency contract.
+func TestPMSPendingConfiguration(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			root, image := t.TempDir(), t.TempDir()
+			check := func(err error) {
+				t.Helper()
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			for _, dir := range []string{root, image} {
+				check(os.Mkdir(filepath.Join(dir, "etc"), 0755))
+			}
+			local, staged := filepath.Join(root, "etc/app"), filepath.Join(image, "etc/app")
+			check(os.WriteFile(local, []byte("edited"), 0600))
+			check(os.WriteFile(staged, []byte("default"), 0644))
+			cfg := MergeConfig{Category: "cat", Package: "probe", Version: "1", RootDir: root, VdbDir: filepath.Join(root, "var/db/pkg"), JournalDir: t.TempDir(), ConfigProtect: []string{"/etc"}, VDBMetadata: map[string]string{"EAPI": eapi}}
+			check(Merge(t.Context(), image, cfg))
+			first := filepath.Join(root, "etc/._cfg0000_app")
+			if got, err := os.ReadFile(first); err != nil || string(got) != "default" {
+				t.Fatalf("first update %q %v", got, err)
+			}
+			cfg.ReplacedVDBPath = cfg.VdbPath()
+			cfg.Version = "2"
+			stamp := time.Unix(1700000000, 123456789)
+			check(os.Chmod(staged, 0600))
+			check(os.Chtimes(staged, stamp, stamp))
+			check(Merge(t.Context(), image, cfg))
+			if got, err := os.ReadFile(local); err != nil || string(got) != "edited" {
+				t.Fatalf("local config %q %v", got, err)
+			}
+			next := filepath.Join(root, "etc/._cfg0001_app")
+			st, err := os.Stat(next)
+			check(err)
+			if st.Mode().Perm() != 0600 || !st.ModTime().Equal(stamp) {
+				t.Errorf("update inherited stale metadata: %v", st)
+			}
+			contents, err := os.ReadFile(filepath.Join(cfg.VdbPath(), "CONTENTS"))
+			check(err)
+			if !strings.Contains(string(contents), "obj /etc/._cfg0001_app ") || strings.Contains(string(contents), "obj /etc/._cfg0000_app ") {
+				t.Errorf("incorrect pending ownership: %s", contents)
+			}
+		})
+	}
+}

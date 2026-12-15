@@ -372,3 +372,60 @@ func isolatedPortageConfigRoot(t *testing.T) string {
 	}
 	return root
 }
+
+func TestPMSBinaryImage(t *testing.T) {
+	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi, func(t *testing.T) {
+			base := t.TempDir()
+			image := filepath.Join(base, "image")
+			if err := os.MkdirAll(filepath.Join(image, "opt/prefix"), 0755); err != nil {
+				t.Fatal(err)
+			}
+			file := filepath.Join(image, "opt/prefix/file")
+			if err := os.WriteFile(file, []byte("hello"), 0644); err != nil {
+				t.Fatal(err)
+			}
+			stamp := time.Unix(1555555555, 987654321)
+			if err := os.Chtimes(file, stamp, stamp); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Link(file, file+"2"); err != nil {
+				t.Fatal(err)
+			}
+			link := image + "/opt/prefix/alias/../file"
+			if err := os.Symlink(link, filepath.Join(image, "link")); err != nil {
+				t.Fatal(err)
+			}
+			path := filepath.Join(base, "fixture-1.gpkg.tar")
+			if err := CreateGPKG(t.Context(), GPKGCreateRequest{
+				Path: path, Basename: "fixture-1", ImageRoot: image,
+				Metadata: map[string][]byte{"CATEGORY": []byte("cat\n"), "PF": []byte("fixture-1\n"), "SLOT": []byte("0\n"), "EAPI": []byte(eapi + "\n")},
+			}); err != nil {
+				t.Fatal(err)
+			}
+			root := filepath.Join(base, "extracted")
+			if err := Extract(t.Context(), path, root); err != nil {
+				t.Fatal(err)
+			}
+			for _, name := range []string{"file", "file2"} {
+				st, err := os.Stat(filepath.Join(root, "opt/prefix", name))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !st.ModTime().Equal(stamp) {
+					t.Errorf("%s mtime %v want %v", name, st.ModTime(), stamp)
+				}
+			}
+			want := link
+			if eapi != "9" {
+				want = "/opt/prefix/alias/../file"
+			}
+			if got, err := os.Readlink(filepath.Join(root, "link")); err != nil || got != want {
+				t.Errorf("link %q want %q: %v", got, want, err)
+			}
+			if got, err := os.Readlink(filepath.Join(image, "link")); err != nil || got != link {
+				t.Errorf("staged link changed to %q: %v", got, err)
+			}
+		})
+	}
+}

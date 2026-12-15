@@ -26,6 +26,7 @@ import (
 	envupdate "github.com/airencracken/arise/internal/env"
 	"github.com/airencracken/arise/internal/features"
 	"github.com/airencracken/arise/internal/fetch"
+	"github.com/airencracken/arise/internal/imagepolicy"
 	"github.com/airencracken/arise/internal/installedquery"
 	"github.com/airencracken/arise/internal/jobserver"
 	"github.com/airencracken/arise/internal/llvmtargets"
@@ -1162,6 +1163,7 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 			return nil
 		}
 	}
+	var builder *imagepolicy.Builder
 	phaseEnvironment := filepath.Join(workDir, "phase.environment")
 	for _, phaseName := range buildPhases {
 		request := base
@@ -1175,6 +1177,12 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 		}
 		request.SaveEnvironment = phaseEnvironment
 		request = applyPortageLifecyclePolicy(request, phaseName)
+		if request.Policy.DropPrivileges && builder == nil {
+			builder, err = imagepolicy.PortageBuilder()
+			if err != nil {
+				return err
+			}
+		}
 		cfg.firePhaseStart(phaseName)
 		// Live package execution uses Portage's sandbox model. Each phase owns a
 		// worker so phase-specific policy and userpriv credentials cannot leak
@@ -1218,7 +1226,7 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 		if err := checkWorkDirSymlinks(destDir, workDir); err != nil {
 			return err
 		}
-		if _, err := publishBuiltGPKG(ctx, cfg, cat, pf, destDir, vdbMetadata, environment); err != nil {
+		if _, err := publishBuiltGPKG(ctx, cfg, builder, cat, pf, destDir, vdbMetadata, environment); err != nil {
 			return err
 		}
 	}
@@ -1276,6 +1284,7 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 		AllowLiveReplacement: cfg.AllowLiveReplacement,
 		VDBLockHeld:          cfg.VDBLockHeld,
 		VDBMetadata:          vdbMetadata,
+		Builder:              builder,
 		Environment:          environment,
 		OnStage:              cfg.fireStage,
 		OnProgress:           cfg.fireProgress,

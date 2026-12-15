@@ -19,6 +19,7 @@ import (
 
 	"github.com/airencracken/arise/internal/contents"
 	"github.com/airencracken/arise/internal/depstring"
+	"github.com/airencracken/arise/internal/imagepolicy"
 	"github.com/airencracken/arise/internal/journal"
 	"github.com/airencracken/arise/internal/oplock"
 	"github.com/dsnet/compress/bzip2"
@@ -29,6 +30,7 @@ const envSuffix = ".environment"
 
 // MergeConfig holds the target paths for a merge operation.
 type MergeConfig struct {
+	Builder                  *imagepolicy.Builder
 	RootDir                  string
 	VdbDir                   string
 	Category                 string
@@ -301,22 +303,6 @@ func generatedInfoDirectoryIndex(destDir, relative string, staged os.DirEntry, i
 	return err == nil && marker.Mode().IsRegular()
 }
 
-// PMS 13.4.1 removes only the literal image prefix. Cleaning the rest
-// can change the destination when a symlink precedes "..".
-func installedSymlinkTarget(image, target, eapi string) string {
-	if strings.TrimSpace(eapi) == "9" || !filepath.IsAbs(target) {
-		return target
-	}
-	image = strings.TrimRight(image, "/")
-	if image != "" && target == image {
-		return "/"
-	}
-	if strings.HasPrefix(target, image+"/") {
-		return target[len(image):]
-	}
-	return target
-}
-
 // validateLiveNewInstallTargets limits new installs to additive package state,
 // including regular files handled by CONFIG_PROTECT. Existing directories may
 // be shared. An identical symlink may be adopted because alternatives packages
@@ -359,7 +345,7 @@ func validateLiveNewInstallTargets(destDir, rootDir string, configProtect, confi
 			if installedErr != nil {
 				return fmt.Errorf("merge: read installed live canary symlink %s: %w", target, installedErr)
 			}
-			if installedSymlinkTarget(destDir, stagedLink, eapi) == installedLink {
+			if imagepolicy.SymlinkTarget(destDir, stagedLink, eapi) == installedLink {
 				return nil
 			}
 		}
@@ -569,7 +555,7 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 			if err != nil {
 				return fmt.Errorf("merge: could not read symlink %s: %w", srcPath, err)
 			}
-			if rewritten := installedSymlinkTarget(destDir, linkTarget, cfg.VDBMetadata["EAPI"]); rewritten != linkTarget {
+			if rewritten := imagepolicy.SymlinkTarget(destDir, linkTarget, cfg.VDBMetadata["EAPI"]); rewritten != linkTarget {
 				if cfg.OnNotice != nil {
 					cfg.OnNotice("QA", fmt.Sprintf("Rewriting symlink %q from %q to %q", rel, linkTarget, rewritten))
 				}
@@ -604,7 +590,7 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 						return compareErr
 					}
 					if !same && !old.unmodifiedConfig(cfg, targetPath) {
-						if path, err := old.matchPending(cfg.RootDir, targetPath, srcPath); err != nil {
+						if path, err := old.matchRecoveryUpdate(cfg, targetPath, srcPath); err != nil {
 							return err
 						} else if path != "" {
 							st, err := os.Lstat(path)
@@ -648,14 +634,14 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 					}
 					md5sum = installed.md5
 				} else {
-					md5sum, err = copyFile(srcPath, targetPath, info.Mode(), info.ModTime(), stat)
+					md5sum, err = copyFile(srcPath, targetPath, info.Mode(), info.ModTime(), stat, cfg.Builder)
 					if err == nil {
 						hardlinks[key] = installedHardlink{path: targetPath, md5: md5sum}
 					}
 				}
 			} else {
 				stat, _ := info.Sys().(*syscall.Stat_t)
-				md5sum, err = copyFile(srcPath, targetPath, info.Mode(), info.ModTime(), stat)
+				md5sum, err = copyFile(srcPath, targetPath, info.Mode(), info.ModTime(), stat, cfg.Builder)
 			}
 			if err != nil {
 				return fmt.Errorf("merge: could not copy %s into the filesystem: %w", srcPath, err)
@@ -671,7 +657,8 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 	for index := len(createdDirectories) - 1; index >= 0; index-- {
 		directory := createdDirectories[index]
 		if stat, ok := directory.info.Sys().(*syscall.Stat_t); ok {
-			if err := os.Chown(directory.path, int(stat.Uid), int(stat.Gid)); err != nil {
+			uid, gid := cfg.Builder.Ownership(int(stat.Uid), int(stat.Gid))
+			if err := os.Chown(directory.path, uid, gid); err != nil {
 				return fmt.Errorf("merge: preserve directory ownership %s: %w", directory.path, err)
 			}
 		}
@@ -932,10 +919,10 @@ func (old *replacementPayload) unmodifiedConfig(cfg MergeConfig, target string) 
 	return false
 }
 
-// Only reuse an identical pending update owned by the predecessor. An
-// unrelated package's update must never become ours during a retry.
-func (old *replacementPayload) matchPending(root, target, src string) (string, error) {
-	if old == nil {
+// Repeating recovery may reuse its own pending update. For a normal
+// merge PMS 13.3.3 requires the next free name even for identical bytes.
+func (old *replacementPayload) matchRecoveryUpdate(cfg MergeConfig, target, src string) (string, error) {
+	if !cfg.RestoreVDB || old == nil {
 		return "", nil
 	}
 	dir, name := filepath.Split(target)
@@ -945,7 +932,7 @@ func (old *replacementPayload) matchPending(root, target, src string) (string, e
 		if entry.Type != "obj" || !strings.Contains(entry.Path, "/._cfg") {
 			continue
 		}
-		path := filepath.Join(root, entry.Path)
+		path := filepath.Join(cfg.RootDir, entry.Path)
 		if len(path) != len(prefix)+4+len(suffix) || !strings.HasPrefix(path, prefix) || !strings.HasSuffix(path, suffix) {
 			continue
 		}
@@ -1738,7 +1725,7 @@ func formatContentsSym(path, target string, mtime int64) string {
 	return fmt.Sprintf("sym %s -> %s %d", path, target, mtime)
 }
 
-func copyFile(src, dst string, mode os.FileMode, modTime time.Time, stat *syscall.Stat_t) (string, error) {
+func copyFile(src, dst string, mode os.FileMode, modTime time.Time, stat *syscall.Stat_t, builder *imagepolicy.Builder) (string, error) {
 	in, err := os.Open(src)
 	if err != nil {
 		return "", err
@@ -1762,7 +1749,8 @@ func copyFile(src, dst string, mode os.FileMode, modTime time.Time, stat *syscal
 		return "", err
 	}
 	if stat != nil {
-		if err := os.Chown(dst, int(stat.Uid), int(stat.Gid)); err != nil {
+		uid, gid := builder.Ownership(int(stat.Uid), int(stat.Gid))
+		if err := os.Chown(dst, uid, gid); err != nil {
 			return "", err
 		}
 	}

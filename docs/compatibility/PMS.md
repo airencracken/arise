@@ -96,7 +96,7 @@ on a bootstrapped Gentoo Prefix is still open.
 | 6–7 and 14 | [Ebuilds](../../internal/ebuild/) and [cache reader](../../internal/metadata/) | Variable defaults, live repository changes during indexing and wider uncached evaluation |
 | 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | Undeclared conditional flags, strong blocker ordering, cross-root dependency graphs and binary upgrades |
 | 9–12 | [Worker](../../internal/phaseproto/) | Phase order and defaults, hooks, inherited functions, environment and command failures |
-| 13 | [Merge tests](../../internal/merge/) | Build-user ownership, SELinux, pending configuration updates and multi-slot replacement |
+| 13 | [Merge tests](../../internal/merge/) | SELinux labels, ownership on shared directories and multi-slot replacement |
 
 For example, when a provider changes from slot `0/1` to `0/2`, a consumer
 built with `:=` and recorded as `:0/1=` needs attention. A dependency on
@@ -138,6 +138,31 @@ On the 2026-12-14 snapshot below, all 32,262 results agreed across 10,754
 package versions (122 EAPI 7, 10,580 EAPI 8 and 52 EAPI 9). This checks
 evaluation given the same flags. Profile selection, undeclared flags
 and other combinations need separate tests.
+
+## Check installed files
+
+The [merge fixtures](../../internal/merge/pms_test.go) check regular file
+mtimes, special permission bits, protected updates and symlink targets.
+A normal upgrade takes the next available `._cfg` name even when an older
+pending file has the same text. This keeps the incoming mode and mtime.
+Repeating a recovery can reuse its own pending update.
+
+The [binary fixtures](../../internal/binpkg/gpkg_test.go) check regular file
+and hard link mtimes after a GPKG round trip. For EAPIs 7 and 8 the archive
+writer removes the build image prefix from absolute symlink targets.
+EAPI 9 keeps the original target.
+
+In a disposable Linux guest with a non-root `portage` account, run as root
+
+```bash
+go test -tags=pms_guest ./internal/merge -run '^TestPMSGuestOwnership$' -count=1 -v
+```
+
+The [ownership test](../../internal/merge/ownership_guest_test.go) passed
+on ext4 in a Firecracker guest for both direct and GPKG installs on all
+three EAPIs. It checks the build user's UID and primary GID independently,
+service ownership, special mode bits and regular file mtimes. It uses
+staged files and does not test an entire privileged ebuild build or SELinux.
 
 ## Check cached metadata
 

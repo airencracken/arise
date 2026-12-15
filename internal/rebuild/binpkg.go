@@ -17,6 +17,7 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/binpkg"
+	"github.com/airencracken/arise/internal/imagepolicy"
 	"github.com/airencracken/arise/internal/llvmtargets"
 	"github.com/airencracken/arise/internal/merge"
 	"github.com/airencracken/arise/internal/worklease"
@@ -25,7 +26,7 @@ import (
 
 const maxBinaryEnvironmentBytes = 64 << 20
 
-func publishBuiltGPKG(ctx context.Context, cfg *RebuildConfig, category, pf, image string, metadata map[string]string, environment []byte) (string, error) {
+func publishBuiltGPKG(ctx context.Context, cfg *RebuildConfig, builder *imagepolicy.Builder, category, pf, image string, metadata map[string]string, environment []byte) (string, error) {
 	if cfg.PackageDir == "" {
 		return "", fmt.Errorf("rebuild: PKGDIR is required when building a binary package")
 	}
@@ -102,6 +103,7 @@ func publishBuiltGPKG(ctx context.Context, cfg *RebuildConfig, category, pf, ima
 	defer os.Remove(temporaryPath)
 	if err := binpkg.CreateGPKG(ctx, binpkg.GPKGCreateRequest{
 		Path: temporaryPath, Basename: pf, ImageRoot: image,
+		Builder: builder, OnNotice: cfg.fireNotice,
 		Metadata: encoded, ModTime: time.Unix(0, 0).UTC(),
 	}); err != nil {
 		return "", fmt.Errorf("rebuild: create GPKG: %w", err)
