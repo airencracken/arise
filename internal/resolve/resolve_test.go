@@ -9825,3 +9825,17 @@ func TestResumePinnedBlockerReplacement(t *testing.T) {
 		})
 	}
 }
+
+func TestPMSImplicitCandidateFlags(t *testing.T) {
+	g := makeGraph()
+	vi := pkg(g, "cat/pkg", "1", "0", "0", false, map[string]bool{"ssl": true})
+	cfg := &portage.Config{MakeConf: map[string]string{"ARCH": "amd64", "USE_EXPAND_UNPREFIXED": "ARCH", "IUSE_IMPLICIT": "prefix", "USE_EXPAND_VALUES_CPU": "a b", "USE_EXPAND_VALUES_ARCH": "amd64 arm64"}, UseExpand: []string{"CPU"}, UseExpandImplicit: []string{"CPU", "ARCH"}, USE: []string{"cpu_a", "prefix", "cpu_unknown"}}
+	r := &resolver{portageConfig: cfg}
+	flags := r.candidateUseFlags(g.Packages["cat/pkg"], vi)
+	if enabled, ok := flags["cpu_b"]; !ok || enabled || !flags["prefix"] || flags["cpu_unknown"] {
+		t.Fatal(flags)
+	}
+	if _, ok := flags["arm64"]; !ok {
+		t.Fatal("disabled unprefixed flag missing")
+	}
+}

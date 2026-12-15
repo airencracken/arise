@@ -33,18 +33,23 @@ func ListProfiles(ctx context.Context, configRoot string, all bool) (ProfileCata
 	if err != nil {
 		return ProfileCatalog{}, err
 	}
-	catalog, err := gentooling.ListProfiles(ctx, paths, gentooling.ProfileListOptions{AllArchitectures: all})
+	active, err := inspectProfile(ctx, paths, "active")
+	if err != nil {
+		return ProfileCatalog{}, err
+	}
+	paths.ActiveProfile = ""
+	catalog, err := gentooling.ListProfiles(ctx, paths, gentooling.ProfileListOptions{AllArchitectures: all, Architecture: active.side().Arch})
 	if err != nil {
 		return ProfileCatalog{}, err
 	}
 	result := ProfileCatalog{
-		Schema: "arise.profile-catalog.v1", ActivePath: catalog.ActivePath, Arch: catalog.Architecture,
+		Schema: "arise.profile-catalog.v1", ActivePath: active.ActivePath, Arch: catalog.Architecture,
 		All: catalog.AllArchitectures, Profiles: []ProfileCandidate{},
 	}
 	for _, candidate := range catalog.Profiles {
 		result.Profiles = append(result.Profiles, ProfileCandidate{
 			Selector: candidate.Selector, Path: candidate.Path, Arch: candidate.Architecture, Status: candidate.Status,
-			Deprecated: candidate.Deprecated, Selected: candidate.Selected,
+			Deprecated: candidate.Deprecated, Selected: candidate.Path == active.ActivePath,
 			Source: ProfileSource{Path: candidate.Source.Path, Line: candidate.Source.Line},
 		})
 	}

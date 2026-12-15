@@ -6,86 +6,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-
-	"github.com/airencracken/gentooling"
 )
-
-// gentooling validates and reads each directory once. PMS 5.2.1 requires
-// replaying its contributions at every occurrence in the parent tree.
-func expandedProfileOrder(active string, parents map[string][]string, repos []gentooling.RepositoryPath) ([]string, error) {
-	roots := map[string]string{}
-	for _, repo := range repos {
-		roots[repo.Name] = filepath.Join(repo.Path, "profiles")
-	}
-	if len(roots) == 0 {
-		for _, root := range profileRepositories([]string{active}) {
-			roots[filepath.Base(root)] = filepath.Join(root, "profiles")
-		}
-	}
-	var order []string
-	remaining := 4096
-	var visit func(string) error
-	visit = func(path string) error {
-		// Bound the expanded tree, including deep chains of single parents.
-		if remaining == 0 {
-			return fmt.Errorf("profile inheritance exceeds 4096 layers at %q", path)
-		}
-		remaining--
-		refs, ok := parents[path]
-		if !ok {
-			return fmt.Errorf("unresolved profile parent %q", path)
-		}
-		for _, parent := range refs {
-			target := filepath.Join(path, parent)
-			if repo, sub, ok := strings.Cut(parent, ":"); ok {
-				target = filepath.Join(roots[repo], sub)
-			}
-			if err := visit(target); err != nil {
-				return err
-			}
-		}
-		order = append(order, path)
-		return nil
-	}
-	err := visit(active)
-	return order, err
-}
-
-func replayProfile(info *gentooling.Profile, repos []gentooling.RepositoryPath) error {
-	parents := make(map[string][]string, len(info.Layers))
-	layers := make(map[string]gentooling.ProfileLayer, len(info.Layers))
-	for _, l := range info.Layers {
-		parents[l.Path] = l.Parents
-		layers[l.Path] = l
-	}
-	order, err := expandedProfileOrder(info.ActivePath, parents, repos)
-	if err != nil {
-		return err
-	}
-	if len(order) == len(info.Layers) {
-		return nil
-	}
-	*info = gentooling.Profile{ActivePath: info.ActivePath, Directories: order, MakeDefaults: make(map[string]string)}
-	for _, path := range order {
-		l := layers[path]
-		info.Layers = append(info.Layers, l)
-		for k, v := range l.MakeDefaults {
-			info.MakeDefaults[k] = v
-		}
-		info.System = applyOrderedChanges(info.System, l.System)
-		info.PackageProvided = applyOrderedChanges(info.PackageProvided, l.PackageProvided)
-		info.UseMask = applyOrderedChanges(info.UseMask, l.UseMask)
-		info.UseForce = applyOrderedChanges(info.UseForce, l.UseForce)
-		info.UseStableMask = applyOrderedChanges(info.UseStableMask, l.UseStableMask)
-		info.UseStableForce = applyOrderedChanges(info.UseStableForce, l.UseStableForce)
-		info.PackageUse = append(info.PackageUse, l.PackageUse...)
-		info.PackageUseForce = append(info.PackageUseForce, l.PackageUseForce...)
-		info.PackageUseMask = append(info.PackageUseMask, l.PackageUseMask...)
-		info.PackageUseStableForce = append(info.PackageUseStableForce, l.PackageUseStableForce...)
-		info.PackageUseStableMask = append(info.PackageUseStableMask, l.PackageUseStableMask...)
-	}
-	return nil
-}
 
 func profileEAPI(dir string) (int, error) {
 	read := func(path string) (int, error) {
@@ -135,11 +56,11 @@ type profileRules struct {
 	index    map[string][]PackageUseRule
 }
 
-func (r *profileRules) add(flags []string, rules []gentooling.PackageFlagRule) {
+func (r *profileRules) add(flags []string, rules []PackageUseRule) {
 	if len(flags) > 0 {
 		r.packages = append(r.packages, PackageUseRule{Atom: "*/*", Flags: flags})
 	}
-	r.packages = append(r.packages, profilePackageRules(rules)...)
+	r.packages = append(r.packages, rules...)
 }
 
 func (r *profileRules) compile(restriction bool) {
@@ -212,69 +133,47 @@ func (p *profilePolicy) variant(stable bool) *profileVariant {
 	return &p.normal
 }
 
-func compileProfilePolicy(layers []gentooling.ProfileLayer) (*profilePolicy, error) {
+func (cfg *Config) applyProfilePolicy(layers []*profileLayer) {
 	p := new(profilePolicy)
+	var provided []string
 	for _, l := range layers {
-		eapi, err := profileEAPI(l.Path)
-		if err != nil {
-			return nil, err
-		}
-		if eapi == 9 {
-			flags, err := readStableDefaults(filepath.Join(l.Path, "use.stable"))
-			if err != nil {
-				return nil, err
-			}
-			var values []string
-			for _, flag := range flags {
-				values = append(values, flag.Value)
-			}
-			p.stable.defaults.add(values, nil)
-		}
+		cfg.SystemSet = applyOrderedChanges(cfg.SystemSet, l.values("packages"))
+		provided = applyOrderedChanges(provided, l.values("package.provided"))
+		cfg.UseStableMask = applyOrderedChanges(cfg.UseStableMask, l.values("use.stable.mask"))
+		cfg.UseStableForce = applyOrderedChanges(cfg.UseStableForce, l.values("use.stable.force"))
+		cfg.PackageUseForceRules = append(cfg.PackageUseForceRules, l.rules["package.use.force"]...)
+		cfg.PackageUseMaskRules = append(cfg.PackageUseMaskRules, l.rules["package.use.mask"]...)
+		cfg.PackageUseStableForceRules = append(cfg.PackageUseStableForceRules, l.rules["package.use.stable.force"]...)
+		cfg.PackageUseStableMaskRules = append(cfg.PackageUseStableMaskRules, l.rules["package.use.stable.mask"]...)
+		// PMS 5.2.10–12. Apply global then package restrictions within
+		// each layer, including stable variants only when applicable.
+		p.stable.defaults.add(l.values("use.stable"), nil)
 		for _, v := range []*profileVariant{&p.normal, &p.stable} {
-			v.defaults.add(nil, l.PackageUse)
-			v.mask.add(l.UseMask, nil)
-			v.force.add(l.UseForce, nil)
-			if v == &p.stable && eapi >= 5 {
-				v.mask.add(l.UseStableMask, nil)
-				v.force.add(l.UseStableForce, nil)
+			v.defaults.add(nil, l.rules["package.use"])
+			v.mask.add(l.values("use.mask"), nil)
+			v.force.add(l.values("use.force"), nil)
+			if v == &p.stable {
+				v.mask.add(l.values("use.stable.mask"), nil)
+				v.force.add(l.values("use.stable.force"), nil)
 			}
-			v.mask.add(nil, l.PackageUseMask)
-			v.force.add(nil, l.PackageUseForce)
+			v.mask.add(nil, l.rules["package.use.mask"])
+			v.force.add(nil, l.rules["package.use.force"])
 		}
-		if eapi >= 5 {
-			p.stable.mask.add(nil, l.PackageUseStableMask)
-			p.stable.force.add(nil, l.PackageUseStableForce)
-		}
-		if eapi == 9 {
-			lines, err := readStableDefaults(filepath.Join(l.Path, "package.use.stable"))
-			if err != nil {
-				return nil, err
-			}
-			for _, line := range lines {
-				fields := strings.Fields(line.Value)
-				p.stable.defaults.packages = append(p.stable.defaults.packages, PackageUseRule{Atom: fields[0], Flags: fields[1:]})
-			}
-		}
+		p.stable.defaults.add(nil, l.rules["package.use.stable"])
+		p.stable.mask.add(nil, l.rules["package.use.stable.mask"])
+		p.stable.force.add(nil, l.rules["package.use.stable.force"])
 	}
 	for _, v := range []*profileVariant{&p.normal, &p.stable} {
 		v.defaults.compile(false)
 		v.force.compile(true)
 		v.mask.compile(true)
 	}
-	return p, nil
-}
-
-func readStableDefaults(path string) ([]ProfileContribution, error) {
-	lines, err := stableContributions(path)
-	if err != nil {
-		return nil, err
-	}
-	for _, line := range lines {
-		if !validStableRule(line.Value, filepath.Base(path) == "package.use.stable") {
-			return nil, fmt.Errorf("invalid stable USE rule at %s:%d: %q", line.Source.Path, line.Source.Line, line.Value)
-		}
-	}
-	return lines, nil
+	cfg.profile = p
+	cfg.UseForce = p.normal.force.global
+	cfg.UseMask = p.normal.mask.global
+	cfg.PackageProvided = applyAtomChanges(provided, cfg.PackageProvided)
+	cfg.PackageUseForce = profileRuleMap(cfg.PackageUseForceRules)
+	cfg.PackageUseMask = profileRuleMap(cfg.PackageUseMaskRules)
 }
 
 // PMS 3.1.4 allows a leading minus here only as an instruction to disable.
@@ -299,7 +198,7 @@ func validStableRule(line string, perPackage bool) bool {
 	return true
 }
 
-func stableContributions(path string) ([]ProfileContribution, error) {
+func profileContributions(path string) ([]ProfileContribution, error) {
 	fi, err := os.Lstat(path)
 	if os.IsNotExist(err) {
 		return nil, nil

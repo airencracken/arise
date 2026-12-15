@@ -117,6 +117,7 @@ func TestInspectProfileDefaultsAndProvenance(t *testing.T) {
 
 func TestInspectProfilePolicyRemovalsStableRulesAndUnsupportedFiles(t *testing.T) {
 	config, base, leaf := profileInspectionFixture(t)
+	writeProfileFixture(t, filepath.Join(base, "eapi"), "5\n")
 	for file, data := range map[string]string{
 		"packages":         "# system\n*sys-apps/base\n*sys-apps/removed\napp-misc/non-system\n",
 		"package.provided": "sys-libs/provided-1\n",
@@ -233,6 +234,7 @@ func TestInspectProfileRejectsInvalidEvidence(t *testing.T) {
 
 func TestInspectProfileMaskDirectoryOrderAndSources(t *testing.T) {
 	config, base, leaf := profileInspectionFixture(t)
+	writeProfileFixture(t, filepath.Join(base, "eapi"), "7\n")
 	directory := filepath.Join(base, "package.mask")
 	if err := os.Mkdir(directory, 0o755); err != nil {
 		t.Fatal(err)

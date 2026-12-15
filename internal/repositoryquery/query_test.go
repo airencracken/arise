@@ -181,3 +181,14 @@ func BenchmarkBestBinaryIndex(b *testing.B) {
 		}
 	}
 }
+
+func TestPMSVisibleImplicitFlags(t *testing.T) {
+	db := queryTestDB(t, &metadata.PackageMetadata{Category: "cat", Package: "pkg", Version: "1", SLOT: "0", Repository: "gentoo", KEYWORDS: "amd64", IUSE: "ssl"})
+	cfg := &portage.Config{MakeConf: map[string]string{"ARCH": "amd64", "USE_EXPAND_UNPREFIXED": "ARCH", "IUSE_IMPLICIT": "prefix", "USE_EXPAND_VALUES_CPU": "a b", "USE_EXPAND_VALUES_ARCH": "amd64 arm64"}, UseExpand: []string{"CPU"}, UseExpandImplicit: []string{"CPU", "ARCH"}, USE: []string{"cpu_a", "prefix", "cpu_unknown"}}
+	for query, want := range map[string]bool{"cat/pkg[-cpu_b]": true, "cat/pkg[cpu_unknown]": false, "cat/pkg[-arm64]": true, "cat/pkg[prefix]": true} {
+		result, err := BestVisible(db, cfg, query)
+		if err != nil || (result != nil) != want {
+			t.Errorf("%s=%v %v", query, result, err)
+		}
+	}
+}

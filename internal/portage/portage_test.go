@@ -190,7 +190,7 @@ func TestLoadProfileMaskStackIncludesRepositoryOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []string{"dev-libs/child", "dev-libs/profile"}
-	if !reflect.DeepEqual(masks, want) {
+	if !reflect.DeepEqual(maskAtoms(masks), want) {
 		t.Fatalf("repository/profile masks = %v, want %v", masks, want)
 	}
 }

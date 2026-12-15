@@ -65,6 +65,10 @@ func TestPMSProfileOrder(t *testing.T) {
 		}
 		writeProfileFixture(t, filepath.Join(p, "parent"), "gentoo:base\n")
 	}
+	for _, policy := range []string{"package.mask", "package.unmask"} {
+		writeProfileFixture(t, filepath.Join(base, policy), "# shared parent\ncat/pkg\n")
+		writeProfileFixture(t, filepath.Join(left, policy), "-cat/pkg\n")
+	}
 	writeProfileFixture(t, filepath.Join(base, "packages"), "*cat/pkg\n")
 	writeProfileFixture(t, filepath.Join(left, "packages"), "-*cat/pkg\n")
 	writeProfileFixture(t, filepath.Join(base, "use.force"), "example\n")
@@ -75,6 +79,9 @@ func TestPMSProfileOrder(t *testing.T) {
 	cfg, err := LoadEffectiveConfig(config)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if !slices.Equal(cfg.PackageMask, []string{"cat/pkg"}) || !slices.Equal(cfg.PackageUnmask, []string{"cat/pkg"}) || len(cfg.PackageMaskRules) != 1 || cfg.PackageMaskRules[0].Atom != "cat/pkg" {
+		t.Errorf("repeated parent masks=%v unmasks=%v rules=%v", cfg.PackageMask, cfg.PackageUnmask, cfg.PackageMaskRules)
 	}
 	if !slices.Equal(cfg.ProfileParents, []string{base, left, base, right}) || !slices.Contains(cfg.SystemSet, "cat/pkg") || !cfg.EffectiveUseFor("cat/pkg-1", "0", "gentoo")["example"] {
 		t.Fatalf("parents=%v system=%v forced=%v", cfg.ProfileParents, cfg.SystemSet, cfg.UseForce)

@@ -87,6 +87,7 @@ func cachedGentoolingCPV(raw string) (gentooling.Atom, bool) {
 
 type Config struct {
 	profile            *profilePolicy
+	profileEnvironment map[string]string
 	beforeRestrictions []string
 	MakeConf           map[string]string
 
@@ -230,20 +231,14 @@ func loadEffectiveConfig(portageConfigRoot string) (*Config, error) {
 			repositoryPaths = append(repositoryPaths, gentooling.RepositoryPath{Name: repository.Name, Path: repository.Location})
 		}
 	}
-	info, err := gentooling.ReadProfile(context.Background(), gentooling.SystemPaths{
+	info, err := readProfileStack(context.Background(), gentooling.SystemPaths{
 		ActiveProfile: profileLink,
 		Repositories:  repositoryPaths,
-	})
+	}, "active")
 	if err != nil {
 		return nil, fmt.Errorf("portage: load active profile: %w", err)
 	}
-	if err := replayProfile(&info, repositoryPaths); err != nil {
-		return nil, err
-	}
-	cfg.profile, err = compileProfilePolicy(info.Layers)
-	if err != nil {
-		return nil, fmt.Errorf("portage: load profile USE policy: %w", err)
-	}
+	cfg.applyProfilePolicy(info.Layers)
 	merged := make(map[string]string)
 	removals := make(map[string]map[string]bool)
 	globalLayer, err := parseSelectedAssignments("/usr/share/portage/config/make.globals", effectiveGlobalVariables)
@@ -252,22 +247,8 @@ func loadEffectiveConfig(portageConfigRoot string) (*Config, error) {
 	}
 	trackIncrementalRemovals(removals, globalLayer)
 	mergeConfigAssignments(merged, globalLayer)
-	for _, directory := range info.Directories {
-		layer, err := parseMakeConfAssignments(filepath.Join(directory, "make.defaults"))
-		if err != nil {
-			return nil, fmt.Errorf("portage: parse profile defaults %s: %w", directory, err)
-		}
-		trackIncrementalRemovals(removals, layer)
-		mergeConfigAssignments(merged, layer)
-	}
-	// ProfileInfo retains the leaf-effective assignment for each variable. Use
-	// it as the authoritative tombstone source when intervening self-references
-	// repeat values across a diamond profile graph.
-	var profileEffective []configAssignment
-	for key, value := range info.MakeDefaults {
-		profileEffective = append(profileEffective, configAssignment{key: key, value: value})
-	}
-	trackIncrementalRemovals(removals, profileEffective)
+	info.applyDefaults(merged)
+	cfg.profileEnvironment = info.environment(merged)
 	userLayer, err := parseMakeConfAssignments(filepath.Join(portageConfigRoot, "make.conf"))
 	if err != nil {
 		return nil, fmt.Errorf("portage: parse user make.conf: %w", err)
@@ -302,19 +283,6 @@ func loadEffectiveConfig(portageConfigRoot string) (*Config, error) {
 	if len(info.Directories) > 1 {
 		cfg.ProfileParents = append([]string(nil), info.Directories[:len(info.Directories)-1]...)
 	}
-	cfg.SystemSet = append([]string(nil), info.System...)
-	cfg.PackageProvided = applyAtomChanges(info.PackageProvided, cfg.PackageProvided)
-	cfg.UseForce = append([]string(nil), info.UseForce...)
-	cfg.UseMask = append([]string(nil), info.UseMask...)
-	cfg.UseStableForce = append([]string(nil), info.UseStableForce...)
-	cfg.UseStableMask = append([]string(nil), info.UseStableMask...)
-	cfg.PackageUseForce = profileRuleMap(info.PackageUseForce)
-	cfg.PackageUseMask = profileRuleMap(info.PackageUseMask)
-	cfg.PackageUseForceRules = profilePackageRules(info.PackageUseForce)
-	cfg.PackageUseMaskRules = profilePackageRules(info.PackageUseMask)
-	cfg.PackageUseStableForceRules = profilePackageRules(info.PackageUseStableForce)
-	cfg.PackageUseStableMaskRules = profilePackageRules(info.PackageUseStableMask)
-
 	var repositoryRoots []string
 	for _, repository := range repositories {
 		if repository.Location != "" {
@@ -328,33 +296,20 @@ func loadEffectiveConfig(portageConfigRoot string) (*Config, error) {
 	if err != nil {
 		return nil, fmt.Errorf("portage: load license groups: %w", err)
 	}
-	profileMasks, profileUnmasks, err := loadProfileMaskStack(repositoryRoots, info.Directories)
+	policyRules, profileUnmasks, err := loadProfileMaskStack(repositoryRoots, info.Directories)
 	if err != nil {
 		return nil, err
 	}
-	cfg.PackageMask = applyAtomChanges(profileMasks, cfg.PackageMask)
-	var policyRules []PackageMaskRule
-	for _, root := range repositoryRoots {
-		rules, rulesErr := ParsePackageMaskRules(filepath.Join(root, "profiles", "package.mask"))
-		if rulesErr != nil {
-			return nil, rulesErr
-		}
-		policyRules = applyPackageMaskRuleChanges(policyRules, rules)
-	}
-	for _, directory := range info.Directories {
-		rules, rulesErr := ParsePackageMaskRules(filepath.Join(directory, "package.mask"))
-		if rulesErr != nil {
-			return nil, rulesErr
-		}
-		policyRules = applyPackageMaskRuleChanges(policyRules, rules)
-	}
+	// The visibility decision and the explanation must agree, even if
+	// an intermediate parent removes a mask and a later parent restores it.
+	cfg.PackageMask = applyAtomChanges(maskAtoms(policyRules), cfg.PackageMask)
 	cfg.PackageMaskRules = applyPackageMaskRuleChanges(policyRules, cfg.PackageMaskRules)
 	cfg.PackageUnmask = applyAtomChanges(profileUnmasks, cfg.PackageUnmask)
 	cfg.UseOrder = splitShWords(merged["USE_ORDER"])
 	cfg.UseExpand = splitShWords(merged["USE_EXPAND"])
 	cfg.UseExpandHidden = splitShWords(merged["USE_EXPAND_HIDDEN"])
 	cfg.UseExpandImplicit = splitShWords(merged["USE_EXPAND_IMPLICIT"])
-	cfg.USE = appendUseExpand(cfg.USE, cfg.UseExpand, merged)
+	cfg.expandUse()
 	// USE_EXPAND_IMPLICIT declares flags implicitly for IUSE validation, but
 	// unlike USE_EXPAND it does not add the variable's values to effective USE.
 	cfg.beforeRestrictions = cfg.USE
@@ -435,7 +390,7 @@ func (cfg *Config) ApplyCommandEnvironment(environ []string) {
 	if useExpandOverride {
 		cfg.USE = removeUseExpandFlags(cfg.USE, cfg.UseExpand)
 	}
-	cfg.USE = appendUseExpand(cfg.USE, cfg.UseExpand, cfg.MakeConf)
+	cfg.expandUse()
 	cfg.beforeRestrictions = cfg.USE
 	cfg.USE = applyEffectiveGlobalUse(cfg.USE, cfg.UseForce, cfg.UseMask)
 }
@@ -611,6 +566,9 @@ func (cfg *Config) PackageExecutionEnvironmentFor(cpv, slot, repo string, reques
 		}
 		return result, nil
 	}
+	for name, value := range cfg.profileEnvironment {
+		result[name] = value
+	}
 	for name, value := range cfg.MakeConf {
 		if isPackageExecutionEnvironmentVariable(name) {
 			result[name] = value
@@ -640,7 +598,7 @@ func (cfg *Config) PackageExecutionEnvironmentFor(cpv, slot, repo string, reques
 	mergeConfigAssignments(result, command)
 	mergeEnvironmentMap(result, request)
 	ResolveMakeConfRefs(result)
-	materializeUseExpandEnvironment(result, cfg.UseExpand)
+	cfg.ProjectPackageUse(result)
 	return result, nil
 }
 
@@ -797,8 +755,9 @@ func ExpandLicenseGroups(values []string, groups map[string][]string) []string {
 	return result
 }
 
-func loadProfileMaskStack(repositoryRoots, directories []string) ([]string, []string, error) {
-	var masks, unmasks []string
+func loadProfileMaskStack(repositoryRoots, directories []string) ([]PackageMaskRule, []string, error) {
+	var masks []PackageMaskRule
+	var unmasks []string
 	if len(directories) == 0 {
 		return nil, nil, nil
 	}
@@ -817,25 +776,39 @@ func loadProfileMaskStack(repositoryRoots, directories []string) ([]string, []st
 	if profilesRoot != "" && len(repositoryRoots) == 0 {
 		layers = append([]string{profilesRoot}, layers...)
 	}
-	seen := make(map[string]bool)
+	// Cache the input, never the fact that it has already been applied.
+	type maskLayer struct {
+		masks   []PackageMaskRule
+		unmasks []string
+	}
+	cache := make(map[string]maskLayer)
 	for _, directory := range layers {
 		directory = filepath.Clean(directory)
-		if seen[directory] {
-			continue
+		layer, found := cache[directory]
+		if !found {
+			var err error
+			layer.masks, err = ParsePackageMaskRules(filepath.Join(directory, "package.mask"))
+			if err != nil {
+				return nil, nil, fmt.Errorf("portage: parse profile package.mask %s: %w", directory, err)
+			}
+			layer.unmasks, err = ParsePackageUnmask(filepath.Join(directory, "package.unmask"))
+			if err != nil {
+				return nil, nil, fmt.Errorf("portage: parse profile package.unmask %s: %w", directory, err)
+			}
+			cache[directory] = layer
 		}
-		seen[directory] = true
-		layerMasks, err := ParsePackageMask(filepath.Join(directory, "package.mask"))
-		if err != nil {
-			return nil, nil, fmt.Errorf("portage: parse profile package.mask %s: %w", directory, err)
-		}
-		layerUnmasks, err := ParsePackageUnmask(filepath.Join(directory, "package.unmask"))
-		if err != nil {
-			return nil, nil, fmt.Errorf("portage: parse profile package.unmask %s: %w", directory, err)
-		}
-		masks = applyAtomChanges(masks, layerMasks)
-		unmasks = applyAtomChanges(unmasks, layerUnmasks)
+		masks = applyPackageMaskRuleChanges(masks, layer.masks)
+		unmasks = applyAtomChanges(unmasks, layer.unmasks)
 	}
 	return masks, unmasks, nil
+}
+
+func maskAtoms(rules []PackageMaskRule) []string {
+	var atoms []string
+	for _, rule := range rules {
+		atoms = append(atoms, rule.Atom)
+	}
+	return atoms
 }
 
 func applyAtomChanges(previous, changes []string) []string {
@@ -893,12 +866,14 @@ func applyEffectiveGlobalUse(use, force, mask []string) []string {
 }
 
 var incrementalVariables = map[string]bool{
+	"USE_EXPAND_UNPREFIXED": true, "IUSE_IMPLICIT": true, "ENV_UNSET": true,
 	"USE": true, "USE_EXPAND": true, "USE_EXPAND_HIDDEN": true,
 	"USE_EXPAND_IMPLICIT": true, "FEATURES": true, "ACCEPT_LICENSE": true,
 	"CONFIG_PROTECT": true, "CONFIG_PROTECT_MASK": true,
 }
 
 var removalOnlyIncrementalVariables = map[string]bool{
+	"USE_EXPAND_UNPREFIXED": true, "IUSE_IMPLICIT": true, "ENV_UNSET": true,
 	"USE_EXPAND": true, "USE_EXPAND_HIDDEN": true, "USE_EXPAND_IMPLICIT": true,
 	"FEATURES": true,
 }
@@ -1038,15 +1013,7 @@ func cloneFlagMap(input map[string][]string) map[string][]string {
 	return result
 }
 
-func profilePackageRules(input []gentooling.PackageFlagRule) []PackageUseRule {
-	result := make([]PackageUseRule, 0, len(input))
-	for _, rule := range input {
-		result = append(result, PackageUseRule{Atom: rule.Atom, Flags: append([]string(nil), rule.Flags...)})
-	}
-	return result
-}
-
-func profileRuleMap(input []gentooling.PackageFlagRule) map[string][]string {
+func profileRuleMap(input []PackageUseRule) map[string][]string {
 	result := make(map[string][]string)
 	for _, rule := range input {
 		result[rule.Atom] = applyOrderedChanges(result[rule.Atom], rule.Flags)

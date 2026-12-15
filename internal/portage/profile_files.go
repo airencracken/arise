@@ -1,0 +1,336 @@
+package portage
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/airencracken/gentooling"
+)
+
+// Both inspection and resolution consume the same ordered profile inputs.
+// A directory is read once, but its contributions apply at each occurrence.
+type profileStack struct {
+	ActivePath  string
+	Directories []string
+	Layers      []*profileLayer
+}
+
+type profileLayer struct {
+	path        string
+	parents     []string
+	defaults    []profileAssignment
+	files       map[string][]ProfileContribution
+	rules       map[string][]PackageUseRule
+	unsupported []string
+}
+
+type profileAssignment struct {
+	configAssignment
+	source ProfileSource
+}
+
+var policyNames = []string{
+	"packages", "package.provided", "use.force", "use.mask", "use.stable.force", "use.stable.mask",
+	"package.mask", "package.unmask", "package.use", "package.use.force", "package.use.mask",
+	"package.use.stable.force", "package.use.stable.mask", "use.stable", "package.use.stable",
+}
+
+type profileRoots map[string]string
+
+func (roots profileRoots) target(link, selector string) (string, error) {
+	if selector == "" || selector == "active" {
+		target, err := os.Readlink(link)
+		if err != nil {
+			return "", fmt.Errorf("read active profile: %w", err)
+		}
+		if !filepath.IsAbs(target) {
+			target = filepath.Join(filepath.Dir(link), target)
+		}
+		target = filepath.Clean(target)
+		if len(roots) == 0 {
+			for _, repo := range profileRepositories([]string{target}) {
+				roots[filepath.Base(repo)] = filepath.Join(repo, "profiles")
+			}
+		}
+		return target, nil
+	}
+	if filepath.IsAbs(selector) {
+		return filepath.Clean(selector), nil
+	}
+	repo, name, qualified := strings.Cut(selector, ":")
+	if !qualified {
+		name = selector
+	}
+	if !filepath.IsLocal(name) || strings.Contains("/"+name+"/", "/../") {
+		return "", fmt.Errorf("invalid profile selector %q", selector)
+	}
+	match := ""
+	for key, root := range roots {
+		if qualified && key != repo {
+			continue
+		}
+		path := filepath.Join(root, name)
+		if _, err := os.Lstat(path); os.IsNotExist(err) {
+			continue
+		} else if err != nil {
+			return "", err
+		}
+		if match != "" {
+			return "", fmt.Errorf("ambiguous profile %q", selector)
+		}
+		match = path
+	}
+	if match == "" {
+		return "", fmt.Errorf("unknown profile %q", selector)
+	}
+	return match, nil
+}
+
+// Only the active profile link may redirect selection. Never follow an
+// ancestor symlink into a different tree while looking up a parent.
+func (roots profileRoots) validate(path string) error {
+	root := ""
+	for _, dir := range roots {
+		if (path == dir || strings.HasPrefix(path, dir+string(filepath.Separator))) && len(dir) > len(root) {
+			root = dir
+		}
+	}
+	if root == "" || !filepath.IsAbs(path) {
+		return fmt.Errorf("profile %q escapes configured repositories", path)
+	}
+	current := root
+	for _, component := range strings.Split(strings.TrimPrefix(path, root), string(filepath.Separator)) {
+		current = filepath.Join(current, component)
+		fi, err := os.Lstat(current)
+		if err != nil {
+			return err
+		}
+		if !fi.IsDir() {
+			return fmt.Errorf("invalid profile directory %q", current)
+		}
+	}
+	return nil
+}
+
+func (roots profileRoots) parent(path, ref string) (string, error) {
+	if repo, sub, qualified := strings.Cut(ref, ":"); qualified {
+		root := roots[repo]
+		if root == "" || !filepath.IsLocal(sub) {
+			return "", fmt.Errorf("invalid profile parent %q in %s", ref, path)
+		}
+		return filepath.Join(root, sub), nil
+	}
+	if filepath.IsAbs(ref) {
+		return "", fmt.Errorf("absolute profile parent %q in %s", ref, path)
+	}
+	return filepath.Join(path, ref), nil
+}
+
+func readProfileStack(ctx context.Context, paths gentooling.SystemPaths, selector string) (profileStack, error) {
+	if err := ctx.Err(); err != nil {
+		return profileStack{}, err
+	}
+	roots := profileRoots{}
+	for _, repo := range paths.Repositories {
+		if roots[repo.Name] != "" {
+			return profileStack{}, fmt.Errorf("duplicate profile repository %q", repo.Name)
+		}
+		roots[repo.Name] = filepath.Join(repo.Path, "profiles")
+	}
+	active, err := roots.target(paths.ActiveProfile, selector)
+	if err != nil {
+		return profileStack{}, err
+	}
+	result := profileStack{ActivePath: active}
+	layers := map[string]*profileLayer{}
+	stack := map[string]bool{}
+	remaining := 4096
+	var visit func(string) error
+	visit = func(path string) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if stack[path] {
+			return fmt.Errorf("%w: %s", gentooling.ErrProfileCycle, path)
+		}
+		if remaining == 0 {
+			return fmt.Errorf("profile inheritance exceeds 4096 layers at %q", path)
+		}
+		remaining--
+		layer := layers[path]
+		if layer == nil {
+			if err := roots.validate(path); err != nil {
+				return err
+			}
+			l, err := readProfileLayer(path)
+			if err != nil {
+				return err
+			}
+			layer = l
+			layers[path] = l
+		}
+		stack[path] = true
+		for _, ref := range layer.parents {
+			parent, err := roots.parent(path, ref)
+			if err != nil {
+				return err
+			}
+			if err := visit(parent); err != nil {
+				return err
+			}
+		}
+		delete(stack, path)
+		result.Layers = append(result.Layers, layer)
+		result.Directories = append(result.Directories, path)
+		return nil
+	}
+	if err := visit(active); err != nil {
+		return profileStack{}, err
+	}
+	return result, nil
+}
+
+func readProfileLayer(path string) (*profileLayer, error) {
+	eapi, err := profileEAPI(path)
+	if err != nil {
+		return nil, err
+	}
+	entries, err := os.ReadDir(path)
+	if err != nil {
+		return nil, err
+	}
+	l := &profileLayer{path: path, files: make(map[string][]ProfileContribution), rules: make(map[string][]PackageUseRule)}
+	for _, entry := range entries {
+		name := entry.Name()
+		if strings.HasPrefix(name, ".") {
+			continue
+		}
+		file := filepath.Join(path, name)
+		switch name {
+		case "eapi", "deprecated":
+			continue
+		case "parent", "make.defaults":
+			if !entry.Type().IsRegular() {
+				return nil, fmt.Errorf("invalid profile file %q", file)
+			}
+			if name == "parent" {
+				lines, err := profileLines(file)
+				if err != nil {
+					return nil, err
+				}
+				for _, line := range lines {
+					l.parents = append(l.parents, line.Value)
+				}
+			} else {
+				l.defaults, err = readProfileDefaults(file)
+				if err != nil {
+					return nil, err
+				}
+			}
+		default:
+			if !slices.Contains(policyNames, name) {
+				if !entry.IsDir() {
+					l.unsupported = append(l.unsupported, file)
+				}
+				continue
+			}
+			if err := l.readPolicy(file, name, eapi, entry.IsDir()); err != nil {
+				return nil, err
+			}
+		}
+	}
+	return l, nil
+}
+
+func (l *profileLayer) readPolicy(file, name string, eapi int, dir bool) error {
+	switch name {
+	case "package.provided":
+		if eapi >= 7 {
+			return nil
+		}
+	case "use.stable", "package.use.stable":
+		if eapi < 9 {
+			return nil
+		}
+	case "use.stable.force", "use.stable.mask", "package.use.stable.force", "package.use.stable.mask":
+		if eapi < 5 {
+			return nil
+		}
+	}
+	if dir && (eapi < 7 || name == "packages" || name == "package.provided") {
+		return fmt.Errorf("profile EAPI %d does not support a directory at %q", eapi, file)
+	}
+	lines, err := profileContributions(file)
+	if err != nil {
+		return err
+	}
+	l.files[name] = lines
+	for _, line := range lines {
+		if name == "use.stable" || name == "package.use.stable" {
+			if !validStableRule(line.Value, name == "package.use.stable") {
+				return fmt.Errorf("invalid stable USE rule at %s:%d: %q", line.Source.Path, line.Source.Line, line.Value)
+			}
+		}
+		if strings.HasPrefix(name, "package.use") {
+			fields := strings.Fields(line.Value)
+			if len(fields) < 2 {
+				return fmt.Errorf("malformed package flag rule at %s:%d", line.Source.Path, line.Source.Line)
+			}
+			l.rules[name] = append(l.rules[name], PackageUseRule{Atom: fields[0], Flags: fields[1:]})
+		}
+	}
+	return nil
+}
+
+func (l *profileLayer) values(name string) []string {
+	var result []string
+	for _, c := range l.files[name] {
+		value := c.Value
+		if name == "packages" {
+			if !strings.HasPrefix(strings.TrimPrefix(value, "-"), "*") {
+				continue
+			}
+			value = strings.Replace(value, "*", "", 1)
+		}
+		result = append(result, value)
+	}
+	return result
+}
+
+func readProfileDefaults(path string) ([]profileAssignment, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	lines := strings.Split(string(data), "\n")
+	var result []profileAssignment
+	for i := 0; i < len(lines); i++ {
+		line := strings.TrimSpace(lines[i])
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		start := i + 1
+		for strings.HasSuffix(line, "\\") || hasUnclosedShellQuote(line) {
+			i++
+			if i >= len(lines) {
+				return nil, fmt.Errorf("unterminated assignment at %s:%d", path, start)
+			}
+			if strings.HasSuffix(line, "\\") {
+				line = strings.TrimSuffix(line, "\\")
+			} else {
+				line += "\n"
+			}
+			line += lines[i]
+		}
+		key, raw, ok := strings.Cut(line, "=")
+		if !ok || strings.TrimSpace(key) == "" {
+			return nil, fmt.Errorf("invalid profile assignment at %s:%d", path, start)
+		}
+		result = append(result, profileAssignment{configAssignment{strings.TrimSpace(key), unquote(strings.TrimSpace(raw))}, ProfileSource{path, start}})
+	}
+	return result, nil
+}

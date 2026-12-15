@@ -100,12 +100,8 @@ func sourceUseMatches(requirements []atom.UseFlag, record *metadata.PackageMetad
 	}
 	if cfg != nil {
 		declared[arch] = true
-		for _, requirement := range requirements {
-			for _, variable := range cfg.UseExpandImplicit {
-				if strings.HasPrefix(requirement.Name, strings.ToLower(variable)+"_") {
-					declared[requirement.Name] = true
-				}
-			}
+		for _, name := range cfg.ImplicitIUSE() {
+			declared[name] = true
 		}
 	}
 	return atom.UseDependenciesMatch(requirements, enabled, declared, nil)

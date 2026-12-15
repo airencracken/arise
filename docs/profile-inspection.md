@@ -9,7 +9,8 @@ arise --portage-config-root /path/to/etc/portage profile show --explain
 
 `show` reads the selected `make.profile` and follows its parents, including
 cross-repository parents resolved through the configured repositories. It prints
-each inherited layer once, in evaluation order. With `--explain`, it also prints
+layers in evaluation order. A shared parent appears once for each path that
+reaches it. With `--explain`, the report also shows
 each layer's parent references relative to that layer. The selected layer is
 marked `[selected]`. Paths below the displayed `Root` use relative names;
 cross-repository paths outside that root remain absolute.
@@ -33,10 +34,10 @@ arise --color=n profile show --explain
 Redirected output is uncolored in automatic mode. JSON output is always
 uncolored, including with `--color=y`.
 
-The report contains:
+The report covers these profile settings.
 
-- Merged `make.defaults` assignments, using Gentooling's configuration evaluator.
-- The profile's `@system` entries from `packages` and `package.provided` entries.
+- Merged `make.defaults` assignments, including references to earlier values.
+- `@system` entries from `packages` and legacy `package.provided` entries for profile EAPIs below 7.
 - Global USE masks and forces, including stable-only policy.
 - Profile `package.mask` and `package.unmask` entries.
 - Ordered package USE defaults, masks, and forces, including stable-only rules.
@@ -66,9 +67,12 @@ separately from `package.mask`; they are applied when visibility is evaluated.
 
 Arise supports declarative assignments and does not execute shell hooks or
 scripts. Files outside the supported report, including `profile.bashrc`, are
-listed under `unsupported_files`; their effects are not included. The report
-does not evaluate `eapi` or `deprecated` metadata. Unsupported directory-based
-profile policy rejected by the shared graph loader produces an error.
+listed under `unsupported_files`. Use `arise profile list` to check deprecation.
+
+Each layer uses its own profile EAPI. In EAPIs 7–9, `package.mask` and USE
+policy files may be directories. Arise reads their files in bytewise filename
+order, ignoring hidden names and subdirectories. EAPI 9 also supports
+`use.stable` and `package.use.stable`.
 
 JSON output always includes provenance, with or without `--explain`. It uses
 the [`arise.profile.v1` schema](schemas/profile-v1.schema.json), with defaults

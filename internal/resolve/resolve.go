@@ -1648,6 +1648,7 @@ type resolver struct {
 	keywordCache          map[string]bool
 	candidateCache        map[string]candidateCacheEntry
 	implicitUsePrefixes   []string
+	implicitIUSE          []string
 	useOverrideGeneration uint64
 	pendingConstraint     *atom.Atom // unpinned dependency behind an internally pinned candidate
 	pendingReason         string
@@ -6283,7 +6284,7 @@ func (r *resolver) newUseChanged(node *PkgNode, installed, candidate *VersionInf
 		// installed VDB IUSE normally contains only the ebuild-declared domain.
 		// Those implicit values belong in effective USE, not in --newuse's
 		// added/removed-IUSE comparison.
-		if r.implicitUseExpandFlag(flag) {
+		if _, implicit := slices.BinarySearch(r.implicitIUSE, flag); implicit || r.implicitUseExpandFlag(flag) {
 			continue
 		}
 		// Mask/force policy excludes IUSE additions and removals from --newuse
@@ -6651,9 +6652,15 @@ func (r *resolver) candidateUseFlags(node *PkgNode, vi *VersionInfo) map[string]
 			// nil IUSE retain the full configuration for compatibility.
 			if r.useIndex == nil {
 				r.useIndex = r.portageConfig.NewUseIndex()
+				r.implicitIUSE = r.portageConfig.ImplicitIUSE()
+			}
+			for _, name := range r.implicitIUSE {
+				if _, declared := base[name]; !declared {
+					base[name] = false
+				}
 			}
 			r.useIndex.Apply(cp, cpv, policySlot(vi), vi.Repository, r.versionStableKeyword(cpv, vi), func(name string, enabled bool) {
-				if _, declared := vi.UseFlags[name]; vi.UseFlags == nil || declared || name == arch || r.implicitUseExpandFlag(name) {
+				if _, declared := base[name]; vi.UseFlags == nil || declared || name == arch || r.implicitUseExpandFlag(name) {
 					base[name] = enabled
 				}
 			})
@@ -6681,6 +6688,10 @@ func normalizedImplicitUsePrefixes(config *portage.Config) []string {
 	}
 	prefixes := make([]string, 0, len(config.UseExpandImplicit))
 	for _, variable := range config.UseExpandImplicit {
+		// Retain legacy prefix matching only for partial in-memory configs.
+		if config.ProfilePath != "" || config.MakeConf["USE_EXPAND_VALUES_"+variable] != "" {
+			continue
+		}
 		prefix := strings.ToLower(strings.TrimSpace(variable)) + "_"
 		if prefix != "_" {
 			prefixes = append(prefixes, prefix)
