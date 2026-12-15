@@ -79,6 +79,10 @@ class SiteTests(unittest.TestCase):
 		self.assertIn("Equivalent pretend plans", self.pages["benchmarks.html"].html)
 		self.assertEqual(self.pages["index.html"].html.count('class="bar"'), 6)
 
+	def test_home_tagline(self):
+		intro = self.pages["index.html"].html.split("</h1>", 1)[1].split("</section>", 1)[0]
+		self.assertIn("Make easy things trivial. Make hard things possible.", intro)
+
 	def test_home_goals_and_rescue_shortcuts(self):
 		home = self.pages["index.html"]
 		_, values = benchmark_values("Workstation control, 132 actions", (1, 2))

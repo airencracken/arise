@@ -70,6 +70,7 @@ p { color: var(--text); }
 .version b { padding: 3px 9px; border-radius: 5px; color: var(--link); font: bold 13px/1.45 var(--mono); background: var(--tint); }
 .version span { margin-left: -5px; }
 .hero h1 { margin: 23px 0 21px; font-size: clamp(44px, 5.39vw, 73px); letter-spacing: -.067em; line-height: 1.065; font-weight: 715; }
+.hero strong { display: block; margin-bottom: .5em; color: var(--ink); font-weight: 650; text-wrap: balance; }
 .hero em { font-style: normal; color: var(--accent); }
 .hero p { font-size: clamp(17px, 1.42vw, 19px); line-height: 1.62; letter-spacing: -.012em; max-width: 500px; margin: 0 5% 32px 0; }
 .range { width: 106%; height: auto; margin-left: -2%; }
