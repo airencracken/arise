@@ -99,6 +99,10 @@ in parallel. Arise stages them as temporary zstd-compressed binary packages
 and installs each in turn. Use `--jobs=1` (the default) to avoid the extra
 disk space. Let Arise finish before starting emerge on the same system.
 
+Arise checks that workers wait for dependencies before starting a package.
+Reusing the dependency graph cut median ordering and validation time from
+5.74 ms to 3.42 ms in a [synthetic 512-action plan](docs/performance-results.md#ordering-package-actions).
+
 Streaming a 64 MiB sparse image into a binary package cut total Go
 allocations from 188 MB to 20.4 MB per archive in the
 [package creation benchmark](docs/performance-results.md#creating-a-binary-package).

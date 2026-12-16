@@ -85,7 +85,12 @@ CASE_SECTIONS = {
 	"internal/planadapter": {
 		"TestPMSSlotMove": ("7.2", "11.1.2"),
 	},
+	"internal/integration": {
+		"TestPMSPhaseExecution": ("8.1",),
+	},
 	"internal/planvalidate": {
+		"TestPMSPhaseAvailability": ("8.1",),
+		"TestPMSPhaseAlternatives": ("8.1", "8.2.3", "8.3.4"),
 		"TestPMSDependencyFlagDomain": ("8.2.2", "8.3.4", "11.1.1"),
 		"TestPMSStrongBlockTransition": ("8.3.2",),
 		"TestPMSWeakSelfBlock": ("8.3.2",),
@@ -103,6 +108,9 @@ CASE_SECTIONS = {
 		"TestPMSVisibleRequiredUse": ("7.3.4", "11.1.1"),
 	},
 	"internal/resolve": {
+		"TestPMSPhaseOrder": ("8.1",),
+		"TestPMSDependencyCycle": ("8.1",),
+		"TestPMSFalseCycle": ("8.1", "8.2.3"),
 		"TestPMSDependencyChoices": ("8.2.2", "8.2.3"),
 		"TestPMSDependencyFlagDomain": ("8.2.2", "8.3.4", "11.1.1"),
 		"TestPMSDependencySpacing": ("8.2",),

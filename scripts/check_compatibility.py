@@ -93,8 +93,12 @@ CHECKS = {
 		"internal/repositoryquery": [*[f"TestPMSVisibleRequiredUse/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSMixedProfiles/{eapi}" for eapi in EAPIS],
 			"TestPMSVisibleImplicitFlags", "TestPMSUnknownRepositoryEAPI", "TestPMSLegacyBinaryMetadata", "TestPMSBinaryVersionComponents", "TestPMSSourceVersionComponents"],
+		"internal/integration": [f"TestPMSPhaseExecution/{eapi}" for eapi in EAPIS],
 		"internal/planvalidate": ["TestPMSUnknownPlanEAPI", "TestPMSRevisionConstraint", "TestUseDependencyConditionalsDefaultsAndEquality", "TestPMSInactiveSlotBinding", "TestRequiredUseCardinalityAndConditionals", "TestWeakSelfBlockInIndependentRoot",
 			*[f"TestPMSDependencyFlagDomain/{eapi}" for eapi in EAPIS],
+			*[f"TestPMSPhaseAvailability/{eapi}/{field}" for eapi in EAPIS
+				for field in ("DEPEND", "BDEPEND", "IDEPEND", "RDEPEND", "PDEPEND") if eapi != "7" or field != "IDEPEND"],
+			*[f"TestPMSPhaseAlternatives/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSStrongBlockTransition/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSWeakSelfBlock/{eapi}" for eapi in EAPIS]],
 		"internal/imagepolicy": ["TestPMSBuildOwnership"],
@@ -143,6 +147,11 @@ CHECKS = {
 			"TestPMSImplicitCandidateFlags", "TestStrongBlockCycleAndInactiveChoice",
 			"TestStrongBlockCannotBreakBuildDependency", "TestDepartingStrongBlock",
 			"TestStrongBlockIndependentRoot", "TestRepositoryQualifiedDomainRemovals", "TestStrongBlockSameSlotPredecessor",
+			*[f"TestPMSPhaseOrder/{eapi}/{field}" for eapi in EAPIS
+				for field in ("DEPEND", "BDEPEND", "IDEPEND", "RDEPEND") if eapi != "7" or field != "IDEPEND"],
+			*[f"TestPMSDependencyCycle/{eapi}/{case}" for eapi in EAPIS
+				for case in ("runtime", "build", "mixed", "old", "alternative", "partial-alternative")],
+			*[f"TestPMSFalseCycle/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSStrongReplacementOrder/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSDependencyFlagDomain/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSSelectiveSources/{eapi}" for eapi in EAPIS],

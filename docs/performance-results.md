@@ -22,6 +22,31 @@ In a separate ten-choice case, both tools selected the same 21 package versions.
 Arise needed no retries. Portage needed 30 and stopped at the default limit
 of 20. [Conflict test](audits/PORTAGE_RESCUE_2026-12-11.md)
 
+## Ordering package actions
+
+The resolver now uses the same dependency graph to order actions and tell
+parallel workers which commits to wait for. It checks whether providers will
+be available when a package needs them.
+
+| Actions | Previous median | New median | Go allocations per operation |
+|---:|---:|---:|---:|
+| 32 | 304 µs | 179 µs | 2,041 → 1,128 |
+| 512 | 5.74 ms | 3.42 ms | 31,971 → 17,554 |
+
+[BenchmarkPhaseSchedule](../internal/resolve/phase_order_bench_test.go)
+orders and checks synthetic EAPI 8 actions with a runtime dependency chain
+and a tree of build dependencies. It excludes repository loading, package
+selection, saved plan validation and all build work. Run it with one Go
+execution thread and take the median of five samples.
+
+```sh
+go test ./internal/resolve -run '^$' -bench '^BenchmarkPhaseSchedule$' -benchtime=500ms -count=5 -cpu=1
+```
+
+Measured on a Ryzen 7 PRO 4750U with Go 1.27.5 on Linux amd64. The same
+benchmark ran against `e1b30d1` and `e916c7c` using a Go source overlay
+for the earlier resolver.
+
 ## Refreshing the metadata index
 
 Across six repositories with 37,636 versions, a warm `arise index` refresh

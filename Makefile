@@ -106,6 +106,10 @@ test-live-dependency-flags:
 test-live-profile:
 	$(GO) test -tags=live_portage ./internal/repositoryquery -run '^TestLiveProfileVisibility$$' -count=1 -v -timeout 6m
 
+.PHONY: compare-phase-order
+compare-phase-order: build
+	python3 -B scripts/compare_phase_order.py ./$(BINARY)
+
 compare-profiles:
 	ARISE_COMPARE_PKGCORE=1 $(MAKE) test-live-profile
 

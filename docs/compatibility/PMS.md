@@ -61,6 +61,7 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 7.3.2 and 7.3.6, fetch restrictions | Reject selective prefixes | Allow `fetch+` and `mirror+` per URI | Same as 8 |
 | 7.3.2, transfers | HTTP and anonymous passive FTP via loopback, HTTPS via test transport | Same | Same |
 | 9.1.16 and 11, manual downloads | Default and custom `pkg_nofetch`, ordered `A` | Same | Same |
+| 8.1, [dependency timing](../../internal/integration/phase_order_test.go) | Source build prerequisites, runtime prerequisites with a circular exception, post dependencies by batch end | Add IDEPEND and require runtime dependencies before pkg_preinst even in cycles | Same as 8 |
 | 8.2, groups | Spacing, conditional LICENSE, RESTRICT, PROPERTIES and REQUIRED_USE | Same | Same |
 | 8.3.1–2, operators and blockers | Version ranges, wildcards, weak self-blocks and blocked alternatives | Same | Same |
 | 8.1 and 8.3.2, strong blockers | Build and merge timing, replacement prerequisites | Also IDEPEND | Same as 8 |
@@ -218,6 +219,23 @@ GPKGs in eight compression modes. The [handoff test](../../COMPATIBILITY.md#test
 checks GPKG upgrades and saved `pkg_config` hooks with a Prefix build
 of Portage. A full installation
 on a bootstrapped Gentoo Prefix is still open.
+
+### When a provider must be ready
+
+If a package lists a tool in both `RDEPEND` and `PDEPEND`, the tool must
+be ready for `pkg_preinst`. The [resolver](../../internal/resolve/phase_order_test.go)
+orders the provider first. The [saved plan check](../../internal/planvalidate/phase_order_test.go)
+also requires a direct or transitive wait so parallel workers respect that order.
+An installed version can satisfy the dependency during an upgrade when its
+version, slot and USE flags match. An impossible branch of `|| ( ... )`
+cannot justify the EAPI 7 circular runtime exception.
+
+Run `make compare-phase-order` with Portage and pkgcore installed to compare
+pretend plans in an empty temporary root. Arise, emerge 3.0.82.2 and
+pmerge 0.12.47 placed the tool first on EAPIs 7, 8 and 9. This reproduces
+the dependency pattern in `dev-perl/Template-Toolkit-3.102.0`, which lists
+`dev-perl/Text-Autoformat` in both fields. The test uses a two-package
+fixture. Run `make test-pms` to check the actual merge phases with Arise.
 
 ## Audit checklist
 
