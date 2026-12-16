@@ -1,4 +1,5 @@
 """Contract checks for the generated project site, run after build.py."""
+import json
 import unittest
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
@@ -70,6 +71,53 @@ class SiteTests(unittest.TestCase):
 		self.assertIn("pms.html#compare-use-constraints", matrix.links)
 		for text in ("make compare-required-use", "make compare-pipestatus", "make test-live-profile", "make compare-profiles", "pkgcore", "identical USE"):
 			self.assertIn(text, self.pages["pms.html"].html)
+
+	def test_disagreement_matrix(self):
+		from differences import SNAPSHOT, validate
+		page = self.pages["differences.html"]
+		for origin in ("pms.html", "evidence.html"):
+			self.assertIn("differences.html", self.pages[origin].links)
+		self.assertIn("differences.json", page.links)
+		data = json.loads((OUT / "differences.json").read_text())
+		self.assertEqual(data, json.loads(SNAPSHOT.read_text()))
+		validate(data)
+		anchors = [i for i in page.ids if i.startswith("diff-") and len(i) == 17]
+		self.assertEqual(len(anchors), len(data["rows"]))
+		for anchor in anchors:
+			self.assertIn("#" + anchor, page.links)
+		self.assertIn(REPO + "/commit/" + data["arise"], page.links)
+		for tool in ("portage", "pkgcore"):
+			self.assertIn(data[tool], page.html)
+		for row in data["rows"]:
+			for api in row["counts"]:
+				self.assertIn(f'title="PMS {api} §', page.html)
+
+	def test_difference_refresh(self):
+		from differences import collect, summarize, validate
+		log = """Portage 1 64 selections, 2 differences from Arise
+pkgcore 2 64 selections, 2 differences from Arise
+witness {"eapi":"7","required_use":"^^ ( a b )","use":"","arise":true,"portage":false,"pkgcore":false,"selections":1}
+witness {"eapi":"8","required_use":"^^ ( a b )","use":"","arise":true,"portage":false,"pkgcore":false,"selections":1}
+Portage 1 pkgcore 2
+EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
+54 checks, differences from Arise: Portage 1, pkgcore 0"""
+		data = collect(log, "a" * 40, [])
+		rows = data["rows"]
+		self.assertEqual(len(rows), 2)
+		self.assertEqual(rows[0]["counts"], {"7": 1, "8": 1})
+		self.assertEqual(summarize(rows, "use")["distinct"], 2)
+		self.assertEqual(summarize(rows, "version")["pkgcore"], 0)
+		rows[0]["status"] = "Reviewed"
+		with self.assertRaises(ValueError):
+			validate(data)
+		rows[0]["reason"] = "Reviewed against the expression fixture"
+		self.assertEqual(collect(log, "b" * 40, rows)["rows"], rows)
+		changed = collect(log.replace("^^", "||"), "b" * 40, rows)
+		self.assertEqual(changed["rows"][0]["status"], "Open")
+		for invalid in (log.split("54 checks")[0], log.replace("EAPI 9", "missing"),
+				log.replace('"8"', '"7"'), log.replace("Portage 1 pkgcore", "Portage 3 pkgcore")):
+			with self.assertRaises(ValueError):
+				collect(invalid, "a" * 40, [])
 
 	def test_required_case_index(self):
 		from runpy import run_path

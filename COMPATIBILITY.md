@@ -31,6 +31,9 @@ in Arise, emerge and pmerge using a temporary root.
 The static Arise binary can diagnose a system without
 Python. See the [recovery guide](docs/rescue.md).
 
+Browse [where Arise, Portage and pkgcore disagree](docs/compatibility/DIFFERENCES.md)
+on identical USE and version inputs.
+
 ## Check the shared lock
 
 Run `make test-interop` with Python 3.14, Portage and a mounted `/proc`.

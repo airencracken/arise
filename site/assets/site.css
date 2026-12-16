@@ -209,13 +209,41 @@ dd { margin: 0 0 12px; }
 	article, .reference { font-size: 16px; }
 }
 
-#case-filter { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; font-size: 15px; }
-#case-filter label { font-weight: 600; }
-#case-filter label:last-of-type { flex: 1 1 210px; min-width: 0; }
-#case-filter :is(input, select) { display: block; font: inherit; font-weight: 400; color: var(--ink); background: var(--panel); border: 1px solid var(--bar); padding: 8px; border-radius: 6px; margin-top: 5px; width: 100%; }
-#case-count { flex-basis: 100%; color: var(--muted); }
+.matrix-filter:not([hidden]) { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; font-size: 15px; }
+.matrix-filter label { font-weight: 600; }
+.matrix-filter label:last-of-type { flex: 1 1 210px; min-width: 0; }
+.matrix-filter :is(input, select) { display: block; font: inherit; font-weight: 400; color: var(--ink); background: var(--panel); border: 1px solid var(--bar); padding: 8px; border-radius: 6px; margin-top: 5px; width: 100%; }
+.matrix-filter output { flex-basis: 100%; color: var(--muted); }
 #case-list { max-height: 65vh; margin-top: 10px; }
 #case-list th { position: sticky; top: 0; }
 #case-list :is(th, td) { min-width: 0; }
 #case-list small { display: block; color: var(--muted); }
 #case-list td:last-child { overflow-wrap: anywhere; min-width: 220px; }
+
+.diff-meta, .diff-stats small, #diff-list small { font-size: 14px; color: var(--muted); }
+.diff-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(275px, 100%), 1fr)); gap: 14px; }
+.diff-stats div { background: var(--shade); padding: 12px 18px; border-radius: 9px; }
+.diff-stats strong { color: var(--ink); font-size: 20px; margin-right: 6px; }
+.diff-stats small, #diff-list small { display: block; margin-top: 4px; font-weight: normal; }
+#diff-list { margin-top: 10px; max-height: 68vh; }
+#diff-list :is(td, th) { padding: 10px; min-width: 0; vertical-align: middle; }
+#diff-list thead th { position: sticky; top: 0; }
+#diff-list tbody th { background: var(--panel); min-width: 210px; font-weight: 500; }
+#diff-list th a code { color: var(--link); background: transparent; padding: 0; }
+#diff-list tr:target > * { background-color: var(--tint); }
+#diff-list tr { scroll-margin-top: 50px; }
+#diff-list td:nth-child(2), #diff-list .answer { white-space: nowrap; }
+#diff-list [data-tools~="portage"] td:nth-child(4),
+#diff-list [data-tools~="pkgcore"] td:nth-child(5) { font-weight: 700; color: var(--ink); }
+#diff-list td span { display: none; }
+#diff-list thead th { white-space: nowrap; }
+@media (max-width: 740px) {
+	#diff-list thead { position: absolute; clip-path: inset(50%); }
+	#diff-list :is(table, tbody) { display: block; }
+	#diff-list tbody tr { display: grid; grid-template-columns: repeat(3, 1fr); }
+	#diff-list tbody th { grid-column: 1 / -1; background: var(--shade); }
+	#diff-list td:nth-child(2) { grid-area: 3 / 1 / 4 / 3; }
+	#diff-list td span { display: inline; font-size: 13px; font-weight: normal; color: var(--muted); }
+	#diff-list .answer span { display: block; }
+	#diff-list td { padding: 7px; }
+}

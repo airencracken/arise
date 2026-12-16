@@ -25,8 +25,8 @@ place. Replace the publication hold in `arise-release` with the reviewed
 suite once those conditions are met. Command parity, binhost trust,
 rollback and switching back to Portage need separate testing.
 
-See the [review plan](PMS_REVIEW.md) for open work and reproducible
-differences with Portage and pkgcore.
+Browse [where the tools disagree](DIFFERENCES.md) and the
+[review plan](PMS_REVIEW.md).
 
 ## Coverage by EAPI
 

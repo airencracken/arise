@@ -10,6 +10,7 @@ from string import Template
 
 from markdown_it import MarkdownIt
 
+from differences import difference_matrix
 from pms import case_references, detailed_sections
 
 SITE = Path(__file__).resolve().parent
@@ -31,6 +32,7 @@ GUIDES = {
 	"history": ("Package history", "docs/history.md"),
 	"evidence": ("Compatibility and recovery", "COMPATIBILITY.md"),
 	"pms": ("PMS conformance", "docs/compatibility/PMS.md"),
+	"differences": ("Tool disagreements", "docs/compatibility/DIFFERENCES.md"),
 	"compatibility": ("Portage compatibility", "docs/compatibility/PORTAGE_COMPATIBILITY_MATRIX.md"),
 	"bugs": ("Bug reports", "docs/bug-report.md"),
 }
@@ -216,7 +218,7 @@ protection, or <code>11.1.3</code> for Prefix paths.</p>
 <p>For chapters 2–14 we count the lowest-level sections that have at least
 one linked case in each edition. {section_summary(manifest)}. A single case can cover just one rule
 in a section. The full conformance audit is still open.</p>
-<div id="case-filter" hidden>
+<div id="case-filter" class="matrix-filter" hidden>
 <label>Suite<select id="case-track"><option value="">All suites</option>{options}</select></label>
 <label>EAPI<select id="case-eapi"><option value="">All</option>
 <option>7</option><option>8</option><option>9</option><option>Other</option></select></label>
@@ -239,6 +241,9 @@ def article(name, source):
 			text += "\n## Earlier releases\n\n" + "\n".join(
 				f"- [{v}]({v}.md)" for v in sorted(earlier, key=lambda v: list(map(int, v.split("."))), reverse=True))
 	body = render(source, text, name in {"stuck-updates", "rescue", "compatibility", "benchmarks", "tools", "json"})
+	if name == "differences":
+		before, after = body.split("<h2 ", 1)
+		body = before + difference_matrix(REPO, OUT) + "<h2 " + after
 	if name == "evidence":
 		body = body.replace("</h1>", '</h1><a href="#test-matrix">Browse the test matrix</a>', 1)
 		body += case_matrix()

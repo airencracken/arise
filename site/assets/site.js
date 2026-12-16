@@ -118,3 +118,41 @@ if (caseFilter) {
 	caseFilter.oninput = showCases;
 	showCases();
 }
+
+const diffFilter = document.querySelector("#diff-filter");
+if (diffFilter) {
+	const list = document.querySelector("#diff-list");
+	const rows = Array.from(list.querySelectorAll("tbody tr"));
+	function showDifferences() {
+		const kind = document.querySelector("#diff-kind").value;
+		const tool = document.querySelector("#diff-tool").value;
+		const api = document.querySelector("#diff-api").value;
+		const terms = document.querySelector("#diff-query").value.toLowerCase().trim().split(/\s+/);
+		let count = 0;
+		for (const row of rows) {
+			const text = row.textContent.toLowerCase();
+			row.hidden = !!((kind && row.dataset.kind !== kind) ||
+				(api && !row.dataset.apis.split(" ").includes(api)) ||
+				!row.dataset.tools.includes(tool) || !terms.every(term => text.includes(term)));
+			if (!row.hidden) count++;
+		}
+		document.querySelector("#diff-count").textContent = count
+			? count + " of " + rows.length + " examples"
+			: "No matching examples. Try a different filter or search.";
+		list.scrollTop = 0;
+	}
+	function openDifference() {
+		const target = rows.find(row => row.id === location.hash.slice(1));
+		if (!target) return;
+		if (target.hidden) {
+			for (const field of diffFilter.querySelectorAll("select, input")) field.value = "";
+			showDifferences();
+		}
+		target.scrollIntoView({block: "center"});
+	}
+	window.addEventListener("hashchange", openDifference);
+	window.addEventListener("pageshow", openDifference);
+	diffFilter.hidden = false;
+	diffFilter.oninput = showDifferences;
+	showDifferences();
+}
