@@ -295,3 +295,80 @@ func dependsOnAction(actions []PkgAction, pos map[string]int, after, before int)
 	}
 	return false
 }
+
+// A newer version in a parallel slot leaves the blocked instance installed.
+// Search the blocked slot in preference order, keeping existing constraints,
+// visibility, USE and REQUIRED_USE checks.
+func (r *resolver) blockUpgrade(node *PkgNode, dep *atom.Atom, blocked []*VersionInfo, domain DependencyDomain) *VersionInfo {
+	if !r.config.Update || dep == nil || len(blocked) != 1 || blocked[0].Version == nil {
+		return nil
+	}
+	old := blocked[0]
+	if r.versionExcluded(node, old) {
+		return nil
+	}
+	constraints := slices.Clone(r.constraints[dep.CP()+"|"+old.Slot])
+	constraints = append(constraints, r.blockSelections(node, old, domain)...)
+	for _, vi := range r.versionsSatisfyingAll(node, old.Slot, constraints) {
+		if vi.Available && vi.Version != nil && vi.Version.Compare(old.Version) > 0 && !versionAtomMatches(node.Atom, dep, vi, r.candidateUseFlags(node, vi)) {
+			return vi
+		}
+	}
+	return nil
+}
+
+// A blocked alternative can become viable through an upgrade. Never
+// speculate about an explicit removal to satisfy a choice.
+func (r *resolver) choiceBlockUpgrade(edge *DepEdge, member *DepAtom) *VersionInfo {
+	if !r.config.Update || (r.effectiveDomain(edge.Domain) == DomainROOT && r.worldSet != nil && r.worldSet.LoadError != nil) {
+		return nil
+	}
+	cp := member.Atom.CP()
+	node := r.graph.Packages[cp]
+	installed := r.installedNode(cp, r.effectiveDomain(edge.Domain))
+	if node == nil || installed == nil {
+		return nil
+	}
+	block := *edge
+	block.DepAtom, block.StrongBlock = member.Atom, member.StrongBlock
+	return r.blockUpgrade(node, member.Atom, r.blockedVersions(&block, node, installed), edge.Domain)
+}
+
+func (r *resolver) planBlockUpgrade(edge *DepEdge, dep *atom.Atom, next *VersionInfo, depth int) error {
+	constraint := &atom.Atom{Category: dep.Category, Package: dep.Package, Slot: next.Slot}
+	reason := "blocker replacement required by " + edge.From.Atom.CP()
+	selected := versionedConstraintAtom(constraint, next)
+	// The solver normally widens a dependency to its original constraint.
+	// A newer version in this slot may itself be blocked or outside a pin.
+	if r.findMatchingVersion(r.graph.Packages[dep.CP()], constraint) != next {
+		selected.Repo = next.Repository
+		constraint = selected
+	}
+	return r.planDependencyInDomain(selected, constraint, reason, depth, edge.Domain)
+}
+
+// Match the installed instance, not just its package name. A selection for
+// another slot does not protect this one, nor does ROOT govern a separate
+// BROOT or SYSROOT.
+func (r *resolver) blockSelections(node *PkgNode, old *VersionInfo, domain DependencyDomain) []*atom.Atom {
+	if r.effectiveDomain(domain) != DomainROOT {
+		return nil
+	}
+	var selections []*atom.Atom
+	cp := node.Atom.CP()
+	for _, set := range []*WorldSet{r.worldSet, r.systemSet} {
+		if set == nil {
+			continue
+		}
+		for _, entry := range set.Entries {
+			if !strings.Contains(entry, cp) {
+				continue
+			}
+			a, err := atom.ParsePackageAtom(strings.TrimSpace(entry))
+			if err == nil && a.CP() == cp && versionAtomMatches(node.Atom, a, old, installedFlags(old)) {
+				selections = append(selections, a)
+			}
+		}
+	}
+	return selections
+}

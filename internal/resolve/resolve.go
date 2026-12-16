@@ -489,6 +489,9 @@ type DepAtom struct {
 // WorldSet represents the set of explicitly requested packages.
 type WorldSet struct {
 	Entries []string
+	// Defer read errors until set expansion or an automatic blocker
+	// departure needs the selection. Unrelated rescue plans can proceed.
+	LoadError error
 }
 
 // DepGraph is the dependency graph used by the resolver.
@@ -2250,6 +2253,9 @@ func (r *resolver) expandTargets(targets []string) ([]*atom.Atom, error) {
 	appendSet := func(set *WorldSet, label string) error {
 		if set == nil {
 			return nil
+		}
+		if set.LoadError != nil {
+			return fmt.Errorf("load %s set: %w", label, set.LoadError)
 		}
 		for _, entry := range set.Entries {
 			a, err := atom.ParsePackageAtom(entry)
@@ -4179,6 +4185,7 @@ func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, decisionKey string
 		scheduled         bool
 		providerInstalled bool
 		pinConflict       bool
+		blockerUpgrade    bool
 	}
 	var candidates []candidate
 	activeOptions := 0
@@ -4205,11 +4212,17 @@ func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, decisionKey string
 			resolvedOpt := *opt
 			resolvedOpt.Atom = resolveUseDependencies(opt.Atom, optionFlags)
 			if opt.Block {
-				candidate.members = append(candidate.members, member{depAtom: &resolvedOpt})
+				m := member{depAtom: &resolvedOpt}
 				if !r.blockerMatched(&resolvedOpt, edge) {
-					feasible = false
-					break
+					m.best = r.choiceBlockUpgrade(edge, &resolvedOpt)
+					if m.best == nil {
+						feasible = false
+						break
+					}
+					candidate.installed = false
+					candidate.blockerUpgrade = true
 				}
+				candidate.members = append(candidate.members, m)
 				continue
 			}
 			toNode := r.dependencyNode(resolvedOpt.Atom.CP(), edge.Domain)
@@ -4280,6 +4293,11 @@ func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, decisionKey string
 	// Prefer a singleton alternative already selected elsewhere in the plan.
 	// Otherwise retain the installed-first and declared-order rules below.
 	sort.Slice(candidates, func(i, j int) bool {
+		// Keep existing viable choices ahead of upgrades introduced solely
+		// to clear a blocker.
+		if candidates[i].blockerUpgrade != candidates[j].blockerUpgrade {
+			return !candidates[i].blockerUpgrade
+		}
 		if candidates[i].pinConflict != candidates[j].pinConflict {
 			return !candidates[i].pinConflict
 		}
@@ -4356,6 +4374,12 @@ func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, decisionKey string
 		var err error
 		for index, chosenMember := range chosen.members {
 			if chosenMember.depAtom.Block {
+				if chosenMember.best != nil {
+					err = r.planBlockUpgrade(edge, chosenMember.depAtom.Atom, chosenMember.best, depth)
+					if err != nil {
+						break
+					}
+				}
 				continue
 			}
 			if len(chosenMember.depAtom.choices) > 0 {
@@ -4556,35 +4580,22 @@ func (r *resolver) processBlock(edge *DepEdge) error {
 			return r.planPackage(target, "explicit target", 0)
 		}
 	}
-	// A blocker against the installed version can be resolved by a coordinated
-	// upgrade when the selected replacement no longer matches the blocker.
-	if r.config.Update && edge.DepAtom != nil && len(blocked) == 1 {
-		installed := blocked[0]
-		// PkgNode.Atom may carry the installed identity for legacy graph
-		// consumers. Replacement selection needs an unconstrained CP atom;
-		// otherwise the old slot/subslot accidentally excludes its successor.
-		packageConstraint := &atom.Atom{Category: toNode.Atom.Category, Package: toNode.Atom.Package}
-		best := r.findMatchingVersion(toNode, packageConstraint)
-		if best != nil && best.Version != nil && installed.Version != nil && best.Version.Compare(installed.Version) > 0 &&
-			!versionAtomMatches(toNode.Atom, edge.DepAtom, best, r.candidateUseFlags(toNode, best)) {
-			reason := fmt.Sprintf("blocker replacement required by %s", edge.From.Atom.CP())
-			return r.planDependencyInDomain(bestVersionAtom(toNode.Atom, best), packageConstraint, reason, 0, blockDomain)
-		}
+	if blockDomain == DomainROOT && r.worldSet != nil && r.worldSet.LoadError != nil {
+		return fmt.Errorf("cannot clear blocker %s: load world set: %w", edge.DepAtom, r.worldSet.LoadError)
+	}
+	if next := r.blockUpgrade(toNode, edge.DepAtom, blocked, blockDomain); next != nil {
+		return r.planBlockUpgrade(edge, edge.DepAtom, next, 0)
 	}
 
 	cp := toNode.Atom.CP()
 
-	// check if the blocked package is a world/target package
+	// Never choose an explicit removal for a selected instance.
 	isWorldPkg := false
-	if blockDomain != DomainROOT {
-		isWorldPkg = false
-	} else {
-		if r.worldSet != nil {
-			for _, e := range r.worldSet.Entries {
-				if strings.TrimSpace(e) == cp {
-					isWorldPkg = true
-					break
-				}
+	if blockDomain == DomainROOT {
+		for _, old := range blocked {
+			if len(r.blockSelections(installedNode, old, blockDomain)) != 0 {
+				isWorldPkg = true
+				break
 			}
 		}
 		for _, t := range r.targetAtoms {
@@ -4605,7 +4616,7 @@ func (r *resolver) processBlock(edge *DepEdge) error {
 	blocker := edge.From.Atom.CP()
 
 	if isWorldPkg {
-		msg := fmt.Sprintf("%s (%s) prevents %s from being installed, but %s is in the world set", blocker, edge.DepAtom.String(), cp, cp)
+		msg := fmt.Sprintf("%s (%s) prevents %s from being installed, but %s is selected by world, the system set or the transaction", blocker, edge.DepAtom.String(), cp, cp)
 		r.conflicts = append(r.conflicts, msg)
 		if r.config.KeepGoing {
 			return nil

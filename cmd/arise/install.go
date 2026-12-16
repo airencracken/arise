@@ -544,17 +544,12 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 		cfg.SignedBinaryHooks = resumeOptions != nil && resumeOptions.RequireSignature && resumeOptions.TrustedKeyring != ""
 		cfg.SystemSet = &resolve.WorldSet{Entries: append([]string(nil), portageCfg.SystemSet...)}
 	}
-	for _, target := range targets {
-		if target != "@world" {
-			continue
-		}
-		worldState, err := world.LoadWorld(*worldFile)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "resolve: load world set: %v\n", err)
-			os.Exit(1)
-		}
-		cfg.WorldSet = &resolve.WorldSet{Entries: worldState.Atoms}
-		break
+	// Blockers can propose removing a selected package even for a single
+	// explicit target. Only @world expands these entries into new targets.
+	worldState, err := world.LoadWorld(*worldFile)
+	cfg.WorldSet = &resolve.WorldSet{LoadError: err}
+	if err == nil {
+		cfg.WorldSet.Entries = worldState.Atoms
 	}
 
 	// Remote planning reads advertised metadata, never archive payloads.

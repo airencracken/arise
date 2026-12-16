@@ -53,6 +53,9 @@ func TestPrefixCLI(t *testing.T) {
 	write(filepath.Join(repo, "profiles/categories"), "app-misc\n")
 	write(filepath.Join(repo, "metadata/layout.conf"), "masters =\n")
 	const metadata = "EAPI=8\nSLOT=0\nKEYWORDS=amd64\nDESCRIPTION=Probe\nLICENSE=MIT\n"
+	const blocker = metadata + "RDEPEND=!!app-misc/example:0\n"
+	write(filepath.Join(repo, "metadata/md5-cache/app-misc/blocker-1"), blocker)
+	write(filepath.Join(repo, "app-misc/blocker/blocker-1.ebuild"), blocker)
 	write(filepath.Join(repo, "metadata/md5-cache/app-misc/probe-1"), metadata+"DEFINED_PHASES=install\n")
 	write(filepath.Join(repo, "app-misc/probe/probe-1.ebuild"), metadata+`
 S="${WORKDIR}"
@@ -120,6 +123,30 @@ src_install() {
 		}
 	}
 	run(prefix, 0, "index")
+	// An explicit target must respect the installed slot selected in
+	// the Prefix world file, even without @world on the command line.
+	write(world, "app-misc/example:0\n")
+	if out := run(prefix, 1, "-p", "app-misc/blocker"); !strings.Contains(out, "selected by world") {
+		t.Fatalf("unprotected Prefix selection: %s", out)
+	}
+	// An unreadable world file must prevent automatic removal, while
+	// unrelated rescue previews should still be possible.
+	if err := os.Remove(world); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(world, 0755); err != nil {
+		t.Fatal(err)
+	}
+	run(prefix, 0, "-p", "app-misc/probe")
+	for _, name := range []string{"@world", "app-misc/blocker"} {
+		if out := run(prefix, 1, "-p", name); !strings.Contains(out, "load world set") {
+			t.Fatalf("missing world read error for %s: %s", name, out)
+		}
+	}
+	if err := os.Remove(world); err != nil {
+		t.Fatal(err)
+	}
+	write(world, "app-misc/example\n")
 	run(prefix, 0, "-p", "app-misc/probe")
 	// A native tree cannot supply a missing Prefix license, even with
 	// ACCEPT_LICENSE="*". Restoring the file should not require reindexing.

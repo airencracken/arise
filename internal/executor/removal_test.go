@@ -24,7 +24,7 @@ func blockerRemovalFixture(t *testing.T, blocker string) (*resolve.ResolveResult
 	return blockerPhaseFixture(t, blocker, "RDEPEND", "8", false)
 }
 
-func blockerPhaseFixture(t *testing.T, blocker, field, eapi string, otherSlot bool) (*resolve.ResolveResult, Config, string) {
+func installedBlockerFixture(t *testing.T, eapi string) (*resolve.DepGraph, Config, string) {
 	t.Helper()
 	base := t.TempDir()
 	root, repo := filepath.Join(base, "root"), filepath.Join(base, "repo")
@@ -49,8 +49,8 @@ func blockerPhaseFixture(t *testing.T, blocker, field, eapi string, otherSlot bo
 	}
 	contents := fmt.Sprintf("obj /usr/share/harness/current %x %d\n", md5.Sum([]byte("old\n")), info.ModTime().Unix())
 	for name, data := range map[string]string{
-		"CONTENTS": contents, "SLOT": "0\n", "repository": "test\n", "EAPI": "8\n",
-		"Test-Harness-3.500.0.ebuild": "EAPI=8\nSLOT=0\n",
+		"CONTENTS": contents, "SLOT": "0\n", "repository": "test\n", "EAPI": eapi + "\n",
+		"Test-Harness-3.500.0.ebuild": "EAPI=" + eapi + "\nSLOT=0\n",
 	} {
 		if err := os.WriteFile(filepath.Join(oldPath, name), []byte(data), 0644); err != nil {
 			t.Fatal(err)
@@ -58,7 +58,7 @@ func blockerPhaseFixture(t *testing.T, blocker, field, eapi string, otherSlot bo
 	}
 	// The saved environment is authoritative even when current eclasses or
 	// the stored ebuild no longer define these hooks.
-	environment := "EAPI=8\n" +
+	environment := "EAPI=" + eapi + "\n" +
 		"pkg_prerm ()\n{\n echo prerm >> \"${ROOT}/hooks\";\n}\n" +
 		"pkg_postrm ()\n{\n echo postrm >> \"${ROOT}/hooks\";\n}\n"
 	compress := exec.Command("bzip2", "-c")
@@ -72,7 +72,14 @@ func blockerPhaseFixture(t *testing.T, blocker, field, eapi string, otherSlot bo
 	}
 	graph := resolve.NewDepGraph()
 	old := graph.AddVersionFromRepository("perl-core/Test-Harness", "3.500.0", "0", "0", true, nil, "amd64", "test")
-	old.InstalledEAPI, old.DependencyMetadataKnown = "8", true
+	old.InstalledEAPI, old.DependencyMetadataKnown, old.InstalledDepsKnown = eapi, true, true
+	return graph, cfg, oldPath
+}
+
+func blockerPhaseFixture(t *testing.T, blocker, field, eapi string, otherSlot bool) (*resolve.ResolveResult, Config, string) {
+	t.Helper()
+	graph, cfg, oldPath := installedBlockerFixture(t, eapi)
+	base, repo := t.TempDir(), cfg.Rebuild.Repositories[0].Location
 	parent := graph.AddVersionFromRepository("virtual/perl-Test-Harness", "3.520.0", "0", "0", false, nil, "amd64", "test")
 	parent.Available, parent.DependencyMetadataKnown, parent.EAPI = true, true, eapi
 	fields := map[string]*string{"DEPEND": &parent.Depend, "BDEPEND": &parent.Bdepend, "IDEPEND": &parent.Idepend, "RDEPEND": &parent.Rdepend}

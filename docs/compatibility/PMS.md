@@ -1228,7 +1228,11 @@ use local servers. They do not measure public mirror availability.
 
 ## Check a blocked upgrade
 
-Use `arise --pretend --verbose category/package` to inspect an upgrade.
+Use `arise --pretend --verbose --update category/package` to inspect an upgrade.
+Arise can replace a blocked version in its own slot even when another slot
+has a newer release. Check the [block operator audit](PMS_BLOCK.md) for
+examples of weak and strong blockers and how to replay a failed upgrade.
+
 If a replacement clears a strong blocker, it must commit before its
 requester starts. If an installed package needs to leave before compilation,
 Arise warns in the plan. The requester's `before_build_removals` in

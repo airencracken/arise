@@ -65,6 +65,35 @@ link loop and returned no versions. `emerge --pretend --nodeps` hit
 See the [repository audit](PMS_TREE.md) and
 [comparison fixture](../../internal/walker/tree_compare_live_test.go).
 
+## Runtime blockers
+
+We ran `-p -u -D cat/app` in disposable roots with `cat/lib-1:0` installed
+and empty world and system sets. Each tool gave the same answers across
+EAPIs 7, 8 and 9. The 90 previews cover ten RDEPEND scenarios per edition.
+These are solver decisions. They do not show the order of real package hooks.
+
+| Blocker or choice | Arise | Portage 3.0.82.2 | pkgcore 0.12.47 |
+| --- | --- | --- | --- |
+| Weak self-block `!cat/app` | Keep | Keep | Reject |
+| Strong self-block `!!cat/app` | Reject | Reject | Reject |
+| Other slot `!!cat/lib:1` | Keep | Keep | Keep |
+| `!<cat/lib-2` or `!!<cat/lib-2` with a successor | Upgrade | Remove | Reject |
+| Strong version block or an unavailable alternative | Upgrade | Remove | Reject |
+| Strong version block or `=cat/lib-1` | Keep | Remove | Keep |
+| `!!<cat/lib-2` with only a newer parallel slot | Remove | Remove | Reject |
+| `!cat/lib` or `!!cat/lib` | Remove | Remove | Reject |
+
+**Keep**, **upgrade** and **remove** describe the installed library.
+**Reject** means the solver reported a blocker conflict. The successor is
+`cat/lib-2:0`. The two direct upgrade cases and the missing alternative
+also offer `cat/lib-3:1`. Installing that parallel slot alone would leave
+the blocked version in place.
+
+The [weak self-block exception](PMS_BLOCK.md) lets the declaring version
+coexist with itself. For the two choices, Arise preserves a usable library
+by taking the upgrade when necessary or retaining the installed match.
+The PMS does not prescribe one preferred solution.
+
 ## Source phase directories
 
 If an ebuild defines `src_test` and `S` is missing, **stop before
@@ -178,7 +207,7 @@ python3 -B scripts/compare_use_commands.py > use-commands.jsonl
 make compare-version-operators
 python3 -B scripts/compare_profile_stacking.py > profile-results.json
 python3 -I -B scripts/compare_profile_policy.py > policy-results.json
-python3 -B scripts/compare_working_directories.py --local-group > cwd-results.json
+make static\npython3 -B scripts/compare_blockers.py ./arise > blocker-results.jsonl\npython3 -B scripts/compare_working_directories.py --local-group > cwd-results.json
 python3 -I -B scripts/compare_phase_environment.py --local-group > environment-results.json
 ```
 

@@ -135,6 +135,8 @@ class SiteTests(unittest.TestCase):
 		from differences import SNAPSHOT
 		page = self.pages["differences.html"]
 		self.assertIn("working-directories.json", page.links)
+		self.assertIn("block-operators.html", self.pages["pms.html"].links)
+		self.assertIn("differences.html#runtime-blockers", self.pages["block-operators.html"].links)
 		self.assertIn("differences.html#source-phase-directories", self.pages["pms.html"].links)
 		data = json.loads((OUT / "working-directories.json").read_text())
 		self.assertEqual(data, json.loads(SNAPSHOT.with_name("working-directories.json").read_text()))
@@ -536,6 +538,9 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 			row = page.html.split(f">TestPMSVersionSelection/{api}</a>", 1)[1].split("</tr>", 1)[0]
 			self.assertIn(f">§{section}</a>", row)
 		for api, section in (("7", "8.2.6.2"), ("8", "8.3.2"), ("9", "8.3.2")):
+			for test, case in (("BlockCorpus", "weak-self"), ("BlockExecution", "failed-upgrade")):
+				row = page.html.split(f">TestPMS{test}/{api}/{case}</a>", 1)[1].split("</tr>", 1)[0]
+				self.assertIn(f">§{section}</a>", row)
 			row = page.html.split(f">TestPMSStrongBlockTransition/{api}</a>", 1)[1].split("</tr>", 1)[0]
 			self.assertIn(f">§{section}</a>", row)
 			row = page.html.split(f">TestPMSRepositoryCache/{api}</a>", 1)[1].split("</tr>", 1)[0]

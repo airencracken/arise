@@ -5,7 +5,7 @@ The [queue](pms-review.tsv) preserves the 175 open references at Arise
 `ed86349`. Repeated wording across editions counts several times. One
 experiment can answer several questions.
 
-[EAPI](PMS_EAPI.md), [TREE](PMS_TREE.md), [STACK](PMS_STACK.md), [USE](PMS_USE.md), [PROFILE](PMS_PROFILE.md), [ENV](PMS_ENV.md) and [STATE](PMS_STATE.md) are checked for all three editions. The EAPI 7 [CWD question](DIFFERENCES.md#source-phase-directories) is resolved. The separate
+[EAPI](PMS_EAPI.md), [TREE](PMS_TREE.md), [STACK](PMS_STACK.md), [USE](PMS_USE.md), [PROFILE](PMS_PROFILE.md), [ENV](PMS_ENV.md), [STATE](PMS_STATE.md) and [BLOCK](PMS_BLOCK.md) are checked for all three editions. The EAPI 7 [CWD question](DIFFERENCES.md#source-phase-directories) is resolved. The separate
 [child substitution question](DIFFERENCES.md#profile-substitutions) remains open.
 
 ## First session
@@ -14,12 +14,13 @@ Run these from the repository root.
 
 ```sh
 python3 -B scripts/pms_review.py
-python3 -B scripts/pms_review.py BLOCK --eapi 7
-go test -count=1 ./internal/planadapter ./internal/executor -run 'TestPMS(FreezeBlocker|BlockPhases)'
+python3 -B scripts/pms_review.py REMOVE --eapi 8
+go test -count=1 ./internal/planvalidate ./internal/integration -run 'TestPMSRemoval(Availability|Execution)'
 ```
 
-Start with **BLOCK**. Compare the order of build, removal and merge for
-weak and strong blockers. Include a replacement that fails.
+Start with **REMOVE**. Check standalone removal in a disposable guest
+after taking away a package's install-time dependency. Record which
+hooks run and compare the result with §8.1 and table 8.1.
 
 ## Work order
 

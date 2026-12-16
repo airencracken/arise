@@ -176,6 +176,7 @@ CASE_SECTIONS = {
 	"internal/executor": {
 		"TestPMSLicenseFiles": ("4.5", "7.3"),
 		"TestPMSFrozenDeclarations": ("7.1",),
+		"TestPMSBlockExecution": ("8.1", "8.3.2", "9.2"),
 		"TestPMSBlockPhases": ("8.1", "8.3.2", "9.2"),
 		"TestPMSConcurrentInstalls": ("11.3",),
 	},
@@ -231,6 +232,7 @@ CASE_SECTIONS = {
 		"TestPMSUseReplay": ("7.3.4", "8.2.4", "11.1.1"),
 		"TestPMSUseChoices": ("7.3.4", "8.2.1", "8.2.2"),
 		"TestPMSConditionalAlternative": ("8.2.1", "8.2.2", "8.2.3"),
+		"TestPMSBlockCorpus": ("8.3.2",),
 		"TestPMSFreezeBlocker": ("8.1", "8.3.2"),
 		"TestPMSJointRemoval": ("8.1", "8.2.1", "8.2.3", "8.3.3"),
 		"TestPMSInheritedRemoval": ("8.1", "8.3.2"),

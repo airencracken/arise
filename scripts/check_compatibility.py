@@ -263,6 +263,10 @@ CHECKS = {
 			*[f"TestPMSUsableProvider/{api}" for api in EAPIS],
 			*[f"TestPMSSlotBarrier/{api}" for api in EAPIS],
 			*[f"TestPMSProviderFlags/{api}" for api in EAPIS],
+			*[f"TestPMSBlockCorpus/{eapi}/{case}" for eapi in EAPIS for case in (
+				"weak-self", "strong-self", "other-slot", "weak-upgrade", "strong-upgrade", "no-successor",
+				"choice", "nested-choice", "satisfied", "weak-build", "strong-build", "strong-host",
+				"weak-runtime", "strong-runtime", "strong-install") if case != "strong-install" or eapi != "7"],
 			*[f"TestPMSFreezeBlocker/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSJointRemoval/{eapi}/{kind}" for eapi in EAPIS for kind in ("explicit", "merge", "build", "split", "chain")],
 			*[f"TestPMSInheritedRemoval/{eapi}" for eapi in EAPIS],
@@ -282,6 +286,8 @@ CHECKS = {
 				"LICENSE", "IUSE", "KEYWORDS", "SRC_URI", "IDEPEND", "build", "valid") if api != "7" or field != "IDEPEND"],
 			*[f"TestExecuteRealSourceAndBinaryUpgradeIntoDisposableRoot/{kind}/jobs={jobs}" for kind in ("source", "binary") for jobs in (1, 2)],
 			*[f"TestPMSConcurrentInstalls/{eapi}" for eapi in EAPIS],
+			*[f"TestPMSBlockExecution/{eapi}/{case}" for eapi in EAPIS
+				for case in ("weak", "strong", "failed-upgrade", "upgrade")],
 			*[f"TestPMSBlockPhases/{eapi}" for eapi in EAPIS]],
 		"internal/vdbrepair": [*[f"TestPMSRepairAtomGrammar/{api}" for api in EAPIS],
 			*[f"TestPMSRepairHeader/{api}" for api in EAPIS]],
