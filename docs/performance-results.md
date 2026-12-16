@@ -22,6 +22,42 @@ In a separate ten-choice case, both tools selected the same 21 package versions.
 Arise needed no retries. Portage needed 30 and stopped at the default limit
 of 20. [Conflict test](audits/PORTAGE_RESCUE_2026-12-11.md)
 
+## Inspecting a package
+
+`arise --json inspect` reads installed dependencies to find reverse
+dependencies. It now opens file lists and repository cache entries only
+for the requested package name. A qualified atom also limits the category.
+Use `--strict` for a full inventory check.
+
+| Package | Previous median | New median | Previous peak RSS | New peak RSS |
+|---|---:|---:|---:|---:|
+| sys-libs/zlib | 2,271 ms | 169 ms | 1,033 MiB | 43.7 MiB |
+| sys-apps/portage | 2,277 ms | 182 ms | 1,047 MiB | 45.8 MiB |
+| sys-fs/zfs-kmod | 2,347 ms | 167 ms | 1,039 MiB | 43.5 MiB |
+
+These December 16, 2026 measurements compare the full scan with the
+selected scan using Gentooling `98b31ef` on the same amd64 host.
+Its 1,293 installed packages had 173 MiB of file lists. Both binaries
+were static Go builds with `GOMAXPROCS=6`. Each query used one warmup
+and eight measured runs per binary, alternating which ran first.
+The table reports median wall time and median peak resident memory.
+Every pair returned identical JSON. Other jobs could run during the test.
+
+To repeat with two builds, alternate their order on each round, record
+the elapsed seconds and peak KiB from GNU time and compare stdout.
+
+```sh
+pkg=sys-libs/zlib
+/usr/bin/time -f '%e %M' ./before --json inspect "$pkg" > before.json || exit 1
+/usr/bin/time -f '%e %M' ./after --json inspect "$pkg" > after.json || exit 1
+cmp before.json after.json
+```
+
+An unqualified `clang` query exposed repeated IUSE declarations.
+The previous evaluator rejected the package, so this query has no
+comparable timing. The new report included 4 installed versions and
+16 repository candidates.
+
 ## Explaining USE flags
 
 Warm wall-clock medians on one Gentoo host with Gentoolkit 0.8.1,

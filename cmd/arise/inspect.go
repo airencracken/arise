@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/airencracken/arise/internal/color"
+	"github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/arise/internal/packageinspect"
 	"github.com/airencracken/gentooling"
 )
@@ -22,18 +23,27 @@ type inspectOptions struct {
 	TargetKernel string
 }
 
+func inspectionPaths(root, configRoot string) gentooling.SystemPaths {
+	paths := gentooling.DefaultSystemPaths(root)
+	// A custom configuration must not inherit the host's shipped tree.
+	if filepath.Clean(configRoot) != paths.ConfigRoot {
+		paths.ShippedReposConf = ""
+	}
+	paths.ConfigRoot = configRoot
+	paths.ReposConf = filepath.Join(configRoot, "repos.conf")
+	paths.ActiveProfile = filepath.Join(configRoot, "make.profile")
+	return paths
+}
+
 func runInspect(args []string) int {
 	options, query, err := parseInspectOptions(args)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "inspect: %v\n", err)
 		return 2
 	}
-	paths := gentooling.DefaultSystemPaths(commandEnv("ROOT", "/"))
-	paths.ConfigRoot = *portageConfigRoot
+	paths := inspectionPaths(commandEnv("ROOT", "/"), *portageConfigRoot)
 	paths.VDB = *vdbDir
 	paths.World = *worldFile
-	paths.ReposConf = filepath.Join(*portageConfigRoot, "repos.conf")
-	paths.ActiveProfile = filepath.Join(*portageConfigRoot, "make.profile")
 	if _, statErr := os.Lstat(paths.ActiveProfile); errors.Is(statErr, os.ErrNotExist) {
 		paths.ActiveProfile = ""
 	} else if statErr != nil {
@@ -44,14 +54,25 @@ func runInspect(args []string) int {
 	if options.Strict {
 		integrity = gentooling.RequireComplete
 	}
+	candidates, err := packageinspect.CandidateOptions(query, integrity)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 2
+	}
 	consistency := gentooling.StabilizedLockless
 	if options.Locked {
 		consistency = gentooling.LockedAndStabilized
 	}
+	installed := gentooling.InstalledOptions{Integrity: integrity, IncludeContents: true, AcceptEAPI: eapi.Known}
+	if !options.Strict {
+		installed.ContentsFor = func(id gentooling.PackageID) bool {
+			return (candidates.Category == "" || id.Category == candidates.Category) && id.Name == candidates.Package
+		}
+	}
 	snapshot, err := gentooling.ReadSystemSnapshot(commandContext, paths, gentooling.SnapshotOptions{
-		Installed:         gentooling.InstalledOptions{Integrity: integrity, IncludeContents: true},
+		Installed:         installed,
 		Config:            gentooling.ConfigOptions{Environment: os.Environ()},
-		Candidates:        gentooling.CandidateOptions{Integrity: integrity},
+		Candidates:        candidates,
 		IncludeCandidates: true, Consistency: consistency,
 	})
 	if err != nil {

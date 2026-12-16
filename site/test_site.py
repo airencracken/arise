@@ -236,6 +236,8 @@ class SiteTests(unittest.TestCase):
 			self.assertEqual(set(refs), {"2.1"})
 			refs = dict(case_references("internal/packageinspect", f"TestPMSInspectCache/{api}", api))
 			self.assertEqual(set(refs), {"2.1", "7.3.1", "14.1"} | ({"14.3"} if api == "9" else set()))
+			refs = dict(case_references("internal/vdb", f"TestPMSInstalledNames/{api}", api))
+			self.assertEqual(set(refs), {"3.1.1", "3.1.2"})
 			for form in ("legacy", "standard"):
 				refs = dict(case_references("internal/binpkg", f"TestPMSExtractionEAPI/{api}/{form}", api))
 				self.assertEqual(set(refs), {"2.1"})

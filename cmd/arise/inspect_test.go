@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -73,5 +75,26 @@ func TestWriteInspectReportUsesSemanticColor(t *testing.T) {
 		if !strings.Contains(output.String(), sequence) {
 			t.Fatalf("color sequence %q missing from %q", sequence, output.String())
 		}
+	}
+}
+
+func TestInspectRepositoryRoots(t *testing.T) {
+	root := t.TempDir()
+	paths := inspectionPaths(root, filepath.Join(root, "etc", "portage"))
+	shipped := filepath.Join(root, "usr/share/portage/config/repos.conf")
+	if err := os.MkdirAll(filepath.Dir(shipped), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(shipped, []byte("[gentoo]\nlocation = /var/db/repos/gentoo\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	repos, err := gentooling.ReadRepositories(t.Context(), paths)
+	if err != nil || len(repos) != 1 || repos[0].Location != filepath.Join(root, "var/db/repos/gentoo") {
+		t.Fatalf("shipped repositories: %v %v", repos, err)
+	}
+	custom := inspectionPaths(root, filepath.Join(root, "custom"))
+	repos, err = gentooling.ReadRepositories(t.Context(), custom)
+	if err != nil || len(repos) != 0 {
+		t.Fatalf("custom config inherited repositories: %v %v", repos, err)
 	}
 }

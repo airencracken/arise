@@ -128,6 +128,18 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 14, repository cache | Deleted source, changed ebuild and indirect eclasses | Same | Same |
 | Complete requirements audit | Open | Open | Open |
 
+### Installed and cached package names
+
+[Installed inventory](../../internal/vdb/eapi_test.go) accepts a package
+name ending in a hyphen, such as `cat/pkg--1`, and rejects dotted names
+and names ending in a version. The full inventory reports malformed
+records. Read-only listings skip them.
+
+For [inspection](../../internal/packageinspect/eapi_test.go), the same
+flag can appear in both eclass and ebuild IUSE. The report gives one
+decision per flag. Arise keeps the last explicit default and applies
+user overrides. Bare declarations preserve any earlier default.
+
 ### Unknown EAPIs
 
 [EAPI names](../../internal/eapi/eapi_test.go) match exactly. For example,

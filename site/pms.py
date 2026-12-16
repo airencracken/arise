@@ -160,11 +160,14 @@ CASE_SECTIONS = {
 	},
 	"internal/packageinspect": {
 		"TestPMSInspectEAPI": ("2.1",),
-		"TestPMSInspectCache": ("2.1","7.3.1","14.1"),
+		"TestPMSInspectCache": ("2.1", "7.3.1", "14.1"),
+		"TestPMSInspectIUSE": ("7.3",),
 	},
 	"internal/vdb": {
 		"TestPMSRemovalMetadata": ("7.4",),
 		"TestPMSInventoryEAPIDamagedFields": ("2.1",),
+		"TestPMSInventoryNames": ("3.1.3", "3.1.5"),
+		"TestPMSInstalledNames": ("3.1.1", "3.1.2"),
 	},
 	"internal/planadapter": {
 		"TestPMSRecordedDeclarations": ("11.1.1",),

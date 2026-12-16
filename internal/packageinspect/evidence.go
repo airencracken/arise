@@ -167,3 +167,22 @@ func sameEvidence(c gentooling.RepositoryCandidate, m metadata.PackageMetadata) 
 	}
 	return true
 }
+
+// CandidateOptions scopes an ordinary inspection to the requested package.
+// Strict inspection retains full repository integrity checks. The installed
+// inventory stays complete in both modes for reverse dependency analysis.
+func CandidateOptions(query string, integrity gentooling.IntegrityMode) (gentooling.CandidateOptions, error) {
+	opts := gentooling.CandidateOptions{Integrity: integrity, AcceptEAPI: eapi.Known}
+	sel, err := newSelector(query)
+	if err != nil {
+		return opts, err
+	}
+	if integrity == gentooling.AllowPartial {
+		if sel.atom == nil {
+			opts.Package = sel.name
+		} else {
+			opts.Category, opts.Package = sel.atom.Category, sel.atom.Package
+		}
+	}
+	return opts, nil
+}

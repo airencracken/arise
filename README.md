@@ -109,6 +109,11 @@ Arise also keeps runtime providers available during removal hooks.
 Ordering a [synthetic chain of 2,048 removals](docs/performance-results.md#ordering-removals)
 took a median of 9.24 ms with the installed graph in memory.
 
+[Inspecting a package](docs/performance-results.md#inspecting-a-package)
+took 167–182 ms on a system with 1,293 installed records, down from
+2.27–2.35 seconds. Three queries returned byte-identical JSON, with
+median peak memory below 46 MiB each.
+
 [Looking up installed USE flags](docs/performance-results.md#explaining-use-flags)
 took 12 ms with Arise and 330 ms with equery. All 14 declared flags agreed
 on installed state and description. Equery also calculates proposed settings.

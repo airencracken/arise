@@ -17,6 +17,7 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/depstring"
+	"github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/arise/internal/ebuild"
 	"github.com/airencracken/arise/internal/eclass"
 	"github.com/airencracken/arise/internal/metadata"
@@ -954,7 +955,7 @@ func AnalyzeBrokenState(t *testing.T) []BrokenState {
 	t.Log("loaded effective package configuration")
 	inventory, err := gentooling.ReadRepositoryCandidates(t.Context(), []gentooling.Repository{{
 		Name: "gentoo", Location: "/var/db/repos/gentoo",
-	}}, gentooling.CandidateOptions{Integrity: gentooling.AllowPartial})
+	}}, gentooling.CandidateOptions{Integrity: gentooling.AllowPartial, AcceptEAPI: eapi.Known})
 	if err != nil {
 		t.Fatalf("read Gentoo repository candidates: %v", err)
 	}

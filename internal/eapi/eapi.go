@@ -46,3 +46,7 @@ func Lookup(name string) (f Features) {
 	}
 	return f
 }
+
+// Known is the exact identifier predicate for metadata readers. Execution
+// additionally requires Lookup(name).Executable.
+func Known(name string) bool { return Lookup(name).Known }

@@ -197,6 +197,22 @@ world preview or an empty solution list returns status 1 with a report.
 Input and loading errors can produce only stderr. See
 [the limits of each preview](rescue.md#rehearse-a-change).
 
+## Package inspection
+
+```sh
+arise --json inspect sys-libs/zlib
+arise --json inspect --strict llvm-core/clang
+```
+
+The [v2 report](schemas/package-inspect-v2.schema.json) lists installed
+versions, candidates and reverse dependencies. Check `diagnostics` before
+acting on a partial report. An unsupported EAPI or stale metadata can
+exclude a version. Use `--strict` to fail on incomplete inventory data.
+
+For each candidate, check `kernel_requirements.complete`. When it is
+false, read `unresolved` and any diagnostics before deciding which
+kernel settings to change. Empty requirement lists can be `null`.
+
 ## Existing formats
 
 Search, doctor, rescue, inspect, history, profile, the language cleaners,

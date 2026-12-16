@@ -133,3 +133,73 @@ func TestPMSInventoryEAPIDamagedFields(t *testing.T) {
 		})
 	}
 }
+
+func TestPMSInstalledNames(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			root := t.TempDir()
+			want := []string{"cat/pkg---1", "category/last--1"}
+			bad := []string{"+name/package-1", "-name/package-1", ".name/package-1", "cat/pkg-1-2", "cat/pkg-1a_alpha2-r4-3", "category/+name-1", "category/m.id-1", "last\n/package-1", "category/last\n-1"}
+			for _, cpv := range append(bad, want...) {
+				dir := filepath.Join(root, cpv)
+				if err := os.MkdirAll(dir, 0755); err != nil {
+					t.Fatal(err)
+				}
+				for k, v := range map[string]string{"EAPI": api, "SLOT": "0", "repository": "test", "CONTENTS": ""} {
+					if err := os.WriteFile(filepath.Join(dir, k), []byte(v), 0644); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+			records, issues, err := ScanWithIssues(t.Context(), root, false)
+			if err != nil || len(records) != len(want) || len(issues) != len(bad) {
+				t.Fatalf("inventory %v, issues %v: %v", records, issues, err)
+			}
+			identities, err := InstalledIdentities(t.Context(), root)
+			if err != nil || len(identities) != len(want) {
+				t.Fatalf("identities %v: %v", identities, err)
+			}
+			for i, cpv := range want {
+				if records[i].CPV() != cpv || identities[i].CPV() != cpv {
+					t.Errorf("expected %s, inventory %s, identity %s", cpv, records[i].CPV(), identities[i].CPV())
+				}
+			}
+		})
+	}
+}
+
+func TestPMSInventoryNames(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			for field, invalid := range map[string][]string{"SLOT": {"0/", "0/-bad", "0/one/two", "+bad"}, "repository": {"-bad", "repo-1", "bad.name"}} {
+				for _, value := range invalid {
+					root := t.TempDir()
+					dir := filepath.Join(root, "cat/pkg-1")
+					if err := os.MkdirAll(dir, 0755); err != nil {
+						t.Fatal(err)
+					}
+					fields := map[string]string{"EAPI": api, "SLOT": "1/abi", "repository": "gentoo", "CONTENTS": ""}
+					fields[field] = value
+					for k, v := range fields {
+						if err := os.WriteFile(filepath.Join(dir, k), []byte(v), 0644); err != nil {
+							t.Fatal(err)
+						}
+					}
+					records, issues, err := ScanWithIssues(t.Context(), root, false)
+					if err != nil || len(records) != 0 || len(issues) != 1 || issues[0].Path != filepath.Join(dir, field) {
+						t.Errorf("%s %q: %v %v %v", field, value, records, issues, err)
+					}
+					for _, contents := range []bool{false, true} {
+						if _, err := scanPackages(root, contents); err == nil {
+							t.Errorf("accepted incomplete inventory for %s %q", field, value)
+						}
+					}
+					got, err := InstalledIdentities(t.Context(), root)
+					if err != nil || len(got) != 0 {
+						t.Errorf("invalid %s %q listed: %v %v", field, value, got, err)
+					}
+				}
+			}
+		})
+	}
+}

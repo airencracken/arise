@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/arise/internal/ebuild"
 	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/gentooling"
@@ -72,7 +73,12 @@ func scanPackages(root string, includeContents bool) ([]Package, error) {
 	for _, issue := range issues {
 		// Treating a committed package as absent could permit an unsafe
 		// replacement. Incomplete transactions are still ignored.
-		if filepath.Base(issue.Path) != "EAPI" || issue.Code == gentooling.IssueInterruptedRecord {
+		if issue.Code == gentooling.IssueInterruptedRecord {
+			continue
+		}
+		switch filepath.Base(issue.Path) {
+		case "EAPI", "SLOT", "repository":
+		default:
 			continue
 		}
 		if !includeContents || issue.Code == gentooling.IssueInvalidMetadata {
@@ -90,28 +96,15 @@ func ScanWithIssues(ctx context.Context, root string, includeContents bool) ([]P
 	inventory, err := gentooling.ReadInstalled(ctx, gentooling.SystemPaths{VDB: root}, gentooling.InstalledOptions{
 		Integrity:       gentooling.AllowPartial,
 		IncludeContents: includeContents,
+		AcceptEAPI:      eapi.Known,
 	})
 	if err != nil {
 		return nil, nil, err
 	}
-	issues, rejected := checkIssueEAPIs(root, inventory.Issues)
+	issues := inventory.Issues
 	packages := make([]Package, 0, len(inventory.Packages))
 	for _, installed := range inventory.Packages {
-		cpv := installed.ID.CPV()
-		if rejected[cpv] {
-			continue
-		}
-		dir := filepath.Join(root, cpv)
-		// The inventory reader trims whitespace in all fields. An EAPI
-		// must match exactly, including any extra record terminators.
-		level, levelErr := ReadKnownEAPI(dir)
-		if levelErr == nil && level != installed.EAPI {
-			levelErr = fmt.Errorf("EAPI changed during installed package scan")
-		}
-		if levelErr != nil {
-			issues = append(issues, invalidEAPI(dir, installed.ID, levelErr))
-			continue
-		}
+		dir := filepath.Join(root, installed.ID.CPV())
 		effective, readErr := ReadEffectiveIUSE(dir)
 		if readErr != nil {
 			issues = append(issues, gentooling.Issue{Code: gentooling.IssueInvalidMetadata, Path: filepath.Join(dir, "IUSE_EFFECTIVE"), Package: &installed.ID, Message: readErr.Error(), Cause: readErr})
@@ -157,38 +150,4 @@ func noRemovalHooks(dir string) bool {
 		}
 	}
 	return true
-}
-
-// The inventory reader can reject a record before returning its EAPI, or
-// report optional field errors alongside it. Never let a broken SLOT hide
-// an unknown EAPI, or use diagnostics derived from that package's metadata.
-func checkIssueEAPIs(root string, issues []gentooling.Issue) ([]gentooling.Issue, map[string]bool) {
-	if len(issues) == 0 {
-		return nil, nil
-	}
-	rejected := make(map[string]bool)
-	out := issues[:0]
-	for _, issue := range issues {
-		field := filepath.Base(issue.Path)
-		if issue.Package == nil || field == "EAPI" || (issue.Code == gentooling.IssueInterruptedRecord && field == "CONTENTS") {
-			out = append(out, issue)
-			continue
-		}
-		cpv := issue.Package.CPV()
-		if rejected[cpv] {
-			continue
-		}
-		dir := filepath.Join(root, cpv)
-		if err := RequireKnownEAPI(dir); err != nil {
-			rejected[cpv] = true
-			issue = invalidEAPI(dir, *issue.Package, err)
-		}
-		out = append(out, issue)
-	}
-	return out, rejected
-}
-
-func invalidEAPI(dir string, id gentooling.PackageID, err error) gentooling.Issue {
-	id.Slot, id.Subslot, id.Repository = "", "", ""
-	return gentooling.Issue{Code: gentooling.IssueInvalidMetadata, Path: filepath.Join(dir, "EAPI"), Package: &id, Message: err.Error(), Cause: err}
 }
