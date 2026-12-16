@@ -2887,7 +2887,7 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 			}
 			// --noreplace: skip if exact same version already installed
 			if r.config.NoReplace && vi != nil && installed.Version != nil && vi.Version != nil &&
-				vi.Version.Raw == installed.Version.Raw {
+				vi.Version.Compare(installed.Version) == 0 {
 				if r.config.Deep {
 					return r.processDeps(node, installed, target.String(), depth+1, DomainROOT)
 				}

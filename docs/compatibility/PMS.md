@@ -39,6 +39,8 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 2.1, unknown EAPI | Candidate fallback, installed inventory, binary selection, moves, merge and unmerge | Same | Same |
 | 2.2–3 and 7.3.1, EAPI | Check the header before using the cache. Ignore unsupported EAPIs even with a matching digest | Same | Same |
 | 3.1 and 7, [names](../../internal/walker/names_test.go) | Check category, package and repository names. Re-evaluate the ebuild if cached SLOT, IUSE, KEYWORDS or LICENSE is malformed | Same | Same |
+| 3.1–2, [index limits](../../internal/ingest/long_names_test.go) | Preserve full names and versions across refreshes, prefix searches and removal when a database key exceeds 65,000 bytes | Same | Same |
+| 3.3, [version equality](../../internal/resolve/dependency_flags_test.go) | `--noreplace` skips `1.0` → `01.000-r00` and still allows an update to `1.0-r1` | Same | Same |
 | 3.2–4, [versions](../../internal/ingest/ingest_test.go) | Long components and chained suffixes. Reject equivalent versions within one tree without changing the index | Same | Same |
 | 4.1–3, layout | Linked categories, packages, ebuilds and caches, ignored support files | Same | Same |
 | 4.1 and 4.6, [repository lookup](../../internal/walker/names_test.go) | Keep categories and eclasses local to each checkout. If two trees claim a requested master name, report both paths | Same | Same |

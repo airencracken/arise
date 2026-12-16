@@ -286,10 +286,6 @@ func IngestWithProgress(db *badger.DB, entries <-chan *metadata.PackageMetadata,
 		key := encodeRecordKey(entry)
 		val := buf.Bytes()
 
-		if len(val) > 64<<20 {
-			continue
-		}
-
 		if err := wb.Set(key, val); err != nil {
 			return count, fmt.Errorf("ingest: write batch set %s (%d bytes): %w", entry.Key(), len(val), err)
 		}
@@ -375,7 +371,7 @@ func ReconcileWithProgress(db *badger.DB, entries <-chan *metadata.PackageMetada
 		if err != nil {
 			return stats, seen, fmt.Errorf("fingerprint %s: %w", key, err)
 		}
-		existingFingerprint := existingFingerprints[key]
+		existingFingerprint := existingFingerprints[storageIdentity(key)]
 		if existingFingerprint == fingerprint {
 			stats.Unchanged++
 		} else {
@@ -386,9 +382,6 @@ func ReconcileWithProgress(db *badger.DB, entries <-chan *metadata.PackageMetada
 			var buf bytes.Buffer
 			if err := gob.NewEncoder(&buf).Encode(entry); err != nil {
 				return stats, seen, fmt.Errorf("encode %s: %w", key, err)
-			}
-			if buf.Len() > 64<<20 {
-				continue
 			}
 			if err := wb.Set(encodeIdentityKey(key), buf.Bytes()); err != nil {
 				return stats, seen, fmt.Errorf("write batch set %s: %w", key, err)
@@ -477,6 +470,10 @@ func RemoveMissing(db *badger.DB, seen map[string]struct{}) (int, error) {
 				}); err != nil {
 					return err
 				}
+				// The walk returns full logical identities even for compact keys.
+				if _, active := seen[m.RepositoryCPVKey()]; active {
+					continue
+				}
 				stale = append(stale, staleRecord{key: key, identity: identity, metadata: m})
 			}
 		}
@@ -562,13 +559,14 @@ func UnknownIdentity(db *badger.DB, cp, version, repo string) (*metadata.Package
 func visitVersions(db *badger.DB, cp string, visit func(*metadata.PackageMetadata)) error {
 	consider := func(val []byte) error {
 		m, err := decodeValue(val)
-		if err == nil {
+		// A shortened seek prefix can also match neighboring names.
+		if err == nil && (len(keyPrefix)+len(cp)+1 <= retainedBytes || m.Key() == cp) {
 			visit(m)
 		}
 		return err
 	}
 	return db.View(func(txn *badger.Txn) error {
-		prefix := append(encodeKey(cp), 0)
+		prefix := scanPrefix(keyPrefix + cp + "\x00")
 		opts := badger.DefaultIteratorOptions
 		opts.Prefix = prefix
 		// A CP usually has just a handful of contiguous versions. Avoid
@@ -625,16 +623,16 @@ func QueryEAPI(db *badger.DB, eapi string) ([]*metadata.PackageMetadata, error) 
 func QueryRange(db *badger.DB, prefix string, fn func(*metadata.PackageMetadata) error) error {
 	return db.View(func(txn *badger.Txn) error {
 		opts := badger.DefaultIteratorOptions
-		opts.Prefix = []byte(prefix)
+		opts.Prefix = scanPrefix(prefix)
 
 		it := txn.NewIterator(opts)
 		defer it.Close()
 
-		for it.Seek([]byte(prefix)); it.ValidForPrefix([]byte(prefix)); it.Next() {
+		for it.Seek(opts.Prefix); it.ValidForPrefix(opts.Prefix); it.Next() {
 			item := it.Item()
 			err := item.Value(func(val []byte) error {
 				m, decodeErr := decodeValue(val)
-				if decodeErr != nil || !m.KnownEAPI() {
+				if decodeErr != nil || !m.KnownEAPI() || !matchesPrefix(m, prefix) {
 					return decodeErr
 				}
 				return fn(m)
@@ -702,7 +700,7 @@ func ScanRangeParallel(db *badger.DB, prefix string, workers int, fn func(*metad
 	batch := make([]record, batchSize)
 	return db.View(func(txn *badger.Txn) error {
 		opts := badger.DefaultIteratorOptions
-		opts.Prefix = []byte(prefix)
+		opts.Prefix = scanPrefix(prefix)
 		opts.PrefetchValues = false
 		it := txn.NewIterator(opts)
 		defer it.Close()
@@ -730,7 +728,7 @@ func ScanRangeParallel(db *badger.DB, prefix string, workers int, fn func(*metad
 				if record.err != nil {
 					return record.err
 				}
-				if !record.m.KnownEAPI() {
+				if !record.m.KnownEAPI() || !matchesPrefix(record.m, prefix) {
 					continue
 				}
 				if err := fn(record.m); err != nil {
@@ -745,22 +743,36 @@ func ScanRangeParallel(db *badger.DB, prefix string, workers int, fn func(*metad
 	})
 }
 
-// QueryKeys iterates over package keys without loading or decoding their values.
+// QueryKeys reads names from keys unless the requested prefix or the
+// name itself extends beyond the stored prefix of an oversized key.
 // The callback receives canonical category/package strings.
 func QueryKeys(db *badger.DB, prefix string, fn func(string) error) error {
 	return db.View(func(txn *badger.Txn) error {
 		opts := badger.DefaultIteratorOptions
-		opts.Prefix = []byte(prefix)
+		opts.Prefix = scanPrefix(prefix)
 		opts.PrefetchValues = false
 
 		it := txn.NewIterator(opts)
 		defer it.Close()
 		last := ""
-		for it.Seek([]byte(prefix)); it.ValidForPrefix([]byte(prefix)); it.Next() {
-			identity := strings.TrimPrefix(string(it.Item().Key()), keyPrefix)
-			cp := strings.SplitN(identity, "\x00", 2)[0]
-			if cp == last {
+		var longNames map[string]bool
+		for it.Seek(opts.Prefix); it.ValidForPrefix(opts.Prefix); it.Next() {
+			cp, err := indexedName(it.Item(), prefix)
+			if err != nil {
+				return err
+			}
+			if cp == "" || cp == last {
 				continue
+			}
+			// Version digests can interleave names sharing the same prefix.
+			if len(keyPrefix)+len(cp) >= retainedBytes {
+				if longNames == nil {
+					longNames = make(map[string]bool)
+				}
+				if longNames[cp] {
+					continue
+				}
+				longNames[cp] = true
 			}
 			last = cp
 			if err := fn(cp); err != nil {
@@ -793,6 +805,53 @@ func CountRecords(db *badger.DB) (int, error) {
 	return count, err
 }
 
+// PMS 3.1 and 3.2 do not bound name or version lengths. Badger limits
+// keys to 65,000 bytes. Keep existing keys unchanged and retain a searchable
+// prefix for oversized ones. Five NULs cannot occur in a logical key (even a
+// secondary index has only four separators). Values keep the original text.
+const (
+	maxIndexKeyBytes = 65000
+	retainedBytes    = 4096
+)
+
+func compactKey(key string, limit int) string {
+	if len(key) <= limit {
+		return key
+	}
+	sum := sha256.Sum256([]byte(key))
+	return key[:retainedBytes] + "\x00\x00\x00\x00\x00" + string(sum[:])
+}
+
+func storageIdentity(identity string) string {
+	// Primary and fingerprint indexes must agree on the physical identity.
+	return compactKey(identity, maxIndexKeyBytes-len(keyPrefix))
+}
+
+func scanPrefix(prefix string) []byte {
+	return []byte(prefix[:min(len(prefix), retainedBytes)])
+}
+
+func matchesPrefix(m *metadata.PackageMetadata, prefix string) bool {
+	return len(prefix) <= retainedBytes || strings.HasPrefix(keyPrefix+m.RepositoryCPVKey(), prefix)
+}
+
+func indexedName(item *badger.Item, prefix string) (string, error) {
+	key := item.Key()
+	cp, _, _ := bytes.Cut(bytes.TrimPrefix(key, []byte(keyPrefix)), []byte{0})
+	if len(prefix) <= retainedBytes && len(keyPrefix)+len(cp) < retainedBytes {
+		return string(cp), nil
+	}
+	var name string
+	err := item.Value(func(raw []byte) error {
+		m, err := decodeValue(raw)
+		if err == nil && matchesPrefix(m, prefix) {
+			name = m.Key()
+		}
+		return err
+	})
+	return name, err
+}
+
 func encodeKey(cp string) []byte {
 	return []byte(keyPrefix + cp)
 }
@@ -802,31 +861,34 @@ func encodeRecordKey(m *metadata.PackageMetadata) []byte {
 }
 
 func encodeIdentityKey(identity string) []byte {
-	return []byte(keyPrefix + identity)
+	return []byte(keyPrefix + storageIdentity(identity))
 }
 
-func encodeFingerprintKey(cp string) []byte {
-	return []byte(fingerprintPrefix + cp)
+func encodeFingerprintKey(identity string) []byte {
+	return []byte(fingerprintPrefix + storageIdentity(identity))
+}
+
+func secondaryKey(prefix, value, identity string) []byte {
+	return []byte(compactKey(prefix+value+"\x00"+identity, maxIndexKeyBytes))
 }
 
 func secondaryKeys(m *metadata.PackageMetadata) [][]byte {
 	identity := m.RepositoryCPVKey()
-	keys := [][]byte{[]byte(cpIndexPrefix + m.Key() + "\x00" + identity)}
-	if m.SLOT != "" {
-		keys = append(keys, []byte(slotIndexPrefix+m.SLOT+"\x00"+identity))
+	keys := [][]byte{secondaryKey(cpIndexPrefix, m.Key(), identity)}
+	add := func(prefix, value string) {
+		if value != "" {
+			keys = append(keys, secondaryKey(prefix, value, identity))
+		}
 	}
-	if m.Repository != "" {
-		keys = append(keys, []byte(repoIndexPrefix+m.Repository+"\x00"+identity))
-	}
+	add(slotIndexPrefix, m.SLOT)
+	add(repoIndexPrefix, m.Repository)
 	for _, keyword := range strings.Fields(m.KEYWORDS) {
-		keys = append(keys, []byte(keywordIndexPrefix+keyword+"\x00"+identity))
+		add(keywordIndexPrefix, keyword)
 	}
 	for _, license := range strings.Fields(m.LICENSE) {
-		keys = append(keys, []byte(licenseIndexPrefix+license+"\x00"+identity))
+		add(licenseIndexPrefix, license)
 	}
-	if m.EAPI != "" {
-		keys = append(keys, []byte(eapiIndexPrefix+m.EAPI+"\x00"+identity))
-	}
+	add(eapiIndexPrefix, m.EAPI)
 	return keys
 }
 
@@ -858,7 +920,8 @@ func deleteSecondaryIndexes(wb *badger.WriteBatch, m *metadata.PackageMetadata) 
 func querySecondary(db *badger.DB, indexPrefix, value string) ([]*metadata.PackageMetadata, error) {
 	var records []*metadata.PackageMetadata
 	err := db.View(func(txn *badger.Txn) error {
-		prefix := []byte(indexPrefix + value + "\x00")
+		logical := indexPrefix + value + "\x00"
+		prefix := scanPrefix(logical)
 		opts := badger.DefaultIteratorOptions
 		opts.Prefix = prefix
 		it := txn.NewIterator(opts)
@@ -872,6 +935,9 @@ func querySecondary(db *badger.DB, indexPrefix, value string) ([]*metadata.Packa
 				return item.Value(func(encoded []byte) error {
 					m, err := decodeValue(encoded)
 					if err == nil && m.KnownEAPI() {
+						if len(logical) > retainedBytes && !bytes.Equal(it.Item().Key(), secondaryKey(indexPrefix, value, m.RepositoryCPVKey())) {
+							return nil
+						}
 						records = append(records, m)
 					}
 					return err

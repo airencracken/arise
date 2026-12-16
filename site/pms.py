@@ -130,6 +130,7 @@ CASE_SECTIONS = {
 	"internal/recoveryset": {"TestPMSRecoveryEAPI": ("2.1",)},
 	"internal/rebuild": REBUILD_SECTIONS,
 	"cmd/arise": {
+		"TestPMSIndexSnapshotNames": ("3.1.3", "3.1.4"),
 		"TestPMSInstalledListEAPI": ("2.1",),
 		"TestPMSPreservedSlotEAPI": ("2.1", "7.3.1"),
 		"TestPMSPlanEffectiveUse": ("8.3.4", "11.1.1"),
@@ -264,6 +265,7 @@ CASE_SECTIONS = {
 		"TestPMSVerifyDependencyChoices": ("8.2.2", "8.2.3"),
 		"TestPMSProviderQueries": ("8.3.3", "8.3.4"),
 		"TestPMSProviderRepair": ("8.3.4",),
+		"TestPMSNoReplaceVersions": ("3.3",),
 		"TestPMSVersionSelection": ("3.2", "3.3", "8.3.1"),
 	},
 	"internal/worldmaint": {
@@ -277,6 +279,7 @@ CASE_SECTIONS = {
 	},
 	"internal/ingest": {
 		"TestPMSIndexEAPI": ("2.1",),
+		"TestPMSIndexLengths": ("3.2",),
 		"TestPMSVersionIdentity": ("3.3", "3.4"),
 	},
 	"internal/packagequery": {
@@ -470,6 +473,11 @@ def case_references(package, case, eapi):
 		sections = ("13.1", "13.2.2")
 	elif name == "TestPMSHeaderIdentity":
 		sections += ({"defined": "2.2", "reserved": "2.3", "names": "3.1.9"}[mode],)
+	elif name == "TestPMSIndexLengths":
+		sections = ({
+			"name": "3.1.2", "version": "3.2", "repository": "3.1.5", "combined": "3.1.5",
+			"slot": "3.1.3", "keyword": "3.1.8", "license": "3.1.7",
+		}[mode],)
 	elif name == "TestPMSTreeNames":
 		sections += {
 			"category": ("3.1.1", "4.2"), "package": ("3.1.2", "4.3"),

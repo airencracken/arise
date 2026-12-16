@@ -249,6 +249,8 @@ class SiteTests(unittest.TestCase):
 			base = f"https://projects.gentoo.org/pms/{api}/pms.html#x1-"
 			keyword = ("3.1.8", base + "240003.1.8") if api == "9" else ("3.1.7", base + "230003.1.7")
 			license_ref = ("3.1.7", base + "230003.1.7") if api == "9" else ("3.1.6", base + "220003.1.6")
+			self.assertEqual(list(case_references("internal/ingest", f"TestPMSIndexLengths/{api}/keyword", api)), [keyword])
+			self.assertEqual(list(case_references("internal/ingest", f"TestPMSIndexLengths/{api}/license", api)), [license_ref])
 			self.assertIn(keyword, case_references("internal/resolve", f"TestPMSKeywordSelection/{api}", api))
 			self.assertIn(license_ref, case_references("internal/walker", f"TestPMSCacheDeclarations/{api}/license", api))
 			inherit = dict(case_references("internal/phaseproto", f"TestPMSMetadataInheritance/{api}", api))

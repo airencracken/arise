@@ -335,3 +335,26 @@ func TestPMSProviderRepair(t *testing.T) {
 		})
 	}
 }
+
+func TestPMSNoReplaceVersions(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			for _, version := range []string{"1.0", "01.000-r00", "1.0-r1"} {
+				g := makeGraph()
+				old := pkg(g, "cat/lib", "1.0", "0", "", true, nil)
+				next := pkg(g, "cat/lib", version, "0", "", false, map[string]bool{"new": false})
+				old.EAPI, next.EAPI = api, api
+				next.RepositoryPriority = 1
+				cfg := DefaultResolveConfig()
+				cfg.NoReplace, cfg.NewUse, cfg.Update = true, true, true
+				result, err := Resolve(g, []string{"cat/lib"}, cfg)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if (len(result.Install) > 0) != (version == "1.0-r1") {
+					t.Errorf("--noreplace 1.0 -> %s planned %v", version, collectCPV(result.Install))
+				}
+			}
+		})
+	}
+}
