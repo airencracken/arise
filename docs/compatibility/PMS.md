@@ -522,7 +522,7 @@ The global list includes expanded and forced flags and excludes masked
 ones. Individual packages can have different USE selections.
 
 On 2026-12-16 the same Gentoo tree produced these results. Each root
-passed 544 worker cases across EAPIs 7–9. The USE counts are exact set
+passed 559 worker cases across EAPIs 7–9. The USE counts are exact set
 matches against that root’s Portage. All three installed databases
 passed `doctor vdb`.
 
@@ -532,8 +532,8 @@ passed `doctor vdb`.
 | Base profile, merged OpenRC stage3 of 2026-12-06 | 3.0.83-r1 | 153 | 292 |
 | `systemd`, merged stage3 of 2026-12-13 | 3.0.83-r2 | 155 | 317 |
 
-Each passing cell covers 178 worker cases for EAPI 7, 181 for EAPI 8
-or 185 for EAPI 9. Each refusal reported the required version before
+Each passing cell covers 183 worker cases for EAPI 7, 186 for EAPI 8
+or 190 for EAPI 9. Each refusal reported the required version before
 sourcing the ebuild.
 
 | Bash | EAPI 7 | EAPI 8 | EAPI 9 |
@@ -1179,6 +1179,17 @@ scenario. The incoming hooks receive both versions in `REPLACING_VERSIONS`.
 Each departing package runs its own removal hooks with
 `REPLACED_BY_VERSION=2-r1`. The [binary replacement tests](../../internal/rebuild/binary_order_test.go)
 check both removals and the incoming version list for signed packages.
+
+For an ordinary uninstall, both removal hooks get an empty
+`REPLACED_BY_VERSION`. The [phase tests](../../internal/phaseproto/profile_environment_test.go)
+check that profile defaults, `package.env`, `ENV_UNSET` and saved build
+settings cannot change which packages the current transaction replaces.
+They also check the child process environment for each EAPI.
+
+The [installed USE test](../../internal/rebuild/pms_iuse_test.go) changes
+the profile after installation. It checks eclass flags, prefixed and
+unprefixed groups, and disabled flags against the installed `IUSE_EFFECTIVE`
+and the values seen by `pkg_prerm`.
 
 The [journal test](../../internal/merge/slot_move_test.go) forces a failure
 after the second removal. The [restore test](../../internal/recoveryset/slot_move_test.go)

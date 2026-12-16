@@ -159,6 +159,7 @@ func TestPMSBinarySlotMoveOrder(t *testing.T) {
 		t.Run(api, func(t *testing.T) {
 			t.Parallel()
 			cfg := signedLifecycleConfig(t, key)
+			setLifecycleProfile(t, cfg, api, unsetLifecycle)
 			for i, pair := range [][2]string{{"2-r1", "1"}, {"3", "2"}, {"2-r1", "2"}} {
 				v, slot := pair[0], pair[1]
 				cfg.BinaryPackagePath = signedLifecyclePackage(t, key, api, v, slot, binaryOrderState, "pretend", "setup", "preinst", "postinst", "prerm", "postrm")

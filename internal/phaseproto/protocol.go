@@ -22,6 +22,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/buildusage"
 	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/distfiles"
@@ -165,7 +166,7 @@ func (r Request) Validate() error {
 	if r.ID == "" || r.EAPI == "" || r.Ebuild == "" {
 		return fmt.Errorf("phase protocol: incomplete request")
 	}
-	for _, validate := range []func() error{r.validateCommand, r.validateTokens, r.validatePaths, r.validatePackageIdentity} {
+	for _, validate := range []func() error{r.validateCommand, r.validateTokens, r.validatePaths, r.validatePackageIdentity, r.validateLifecycle} {
 		if err := validate(); err != nil {
 			return err
 		}
@@ -255,6 +256,29 @@ func (r Request) validatePaths() error {
 		paths = append(paths, requestPath{"user patch directory", directory})
 	}
 	return requireAbsolute(paths)
+}
+
+func (r Request) validateLifecycle() error {
+	switch kind := r.Env["MERGE_TYPE"]; kind {
+	case "", "source", "binary", "buildonly":
+	default:
+		return fmt.Errorf("phase protocol: invalid MERGE_TYPE %q", kind)
+	}
+	if version := r.Env["REPLACED_BY_VERSION"]; version != "" {
+		if _, err := atom.ParseVersion(version); err != nil {
+			return fmt.Errorf("phase protocol: invalid REPLACED_BY_VERSION: %w", err)
+		}
+	}
+	versions := r.Env["REPLACING_VERSIONS"]
+	if strings.TrimSpace(versions) != versions {
+		return fmt.Errorf("phase protocol: leading or trailing whitespace in REPLACING_VERSIONS")
+	}
+	for _, version := range strings.Fields(versions) {
+		if _, err := atom.ParseVersion(version); err != nil {
+			return fmt.Errorf("phase protocol: invalid REPLACING_VERSIONS: %w", err)
+		}
+	}
+	return nil
 }
 
 func (r Request) validatePackageIdentity() error {
@@ -960,6 +984,10 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 	command.Env = appendWorkerLocale(command.Env, request.Env, unset)
 	for _, name := range names {
 		value := request.Env[name]
+		if private, ok := lifecycleVariables[name]; ok {
+			command.Env = append(command.Env, private+"="+value)
+			continue
+		}
 		switch name {
 		case "LC_ALL", "LC_CTYPE", "LC_COLLATE", "LANG":
 			continue // handled by appendWorkerLocale

@@ -98,6 +98,7 @@ def worker_cases(eapi):
 		)],
 		f"TestPMSMultilineState/{eapi}",
 		f"TestPMSProfileRestoredEnvironment/{eapi}",
+		*[f"TestPMSLifecycleEnvironment/{eapi}/{mode}" for mode in ("source", "binary", "buildonly", "unmerge", "replaced")],
 		*[f"TestPMSProfilePhaseEnvironment/{eapi}/{mode}" for mode in ("batch", "split")],
 		*[f"TestPMSListSemantics/{eapi}/{case}" for case in (
 			"global", "literal", "case", "use-case", "use-space", "use-change",

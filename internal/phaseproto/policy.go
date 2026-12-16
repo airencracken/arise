@@ -225,6 +225,24 @@ var packageEnvironmentReserved = map[string]bool{
 	"PORTAGE_CONFIGROOT": true, "EBUILD_PHASE": true, "EBUILD_PHASE_FUNC": true,
 }
 
+// These are transaction inputs. Keep them out of the ebuild's initial
+// environment and publish them at phase entry, after any saved state.
+var lifecycleVariables = map[string]string{
+	"MERGE_TYPE":          "___ARISE_MERGE_TYPE",
+	"REPLACING_VERSIONS":  "___ARISE_REPLACING",
+	"REPLACED_BY_VERSION": "___ARISE_REPLACED_BY",
+}
+
+func preserveLifecycleInputs(projected, request map[string]string) {
+	for name := range lifecycleVariables {
+		if value, ok := request[name]; ok {
+			projected[name] = value
+		} else {
+			delete(projected, name)
+		}
+	}
+}
+
 var packageIdentityEnvironment = map[string]bool{
 	"CATEGORY": true, "PN": true, "PV": true, "PR": true, "P": true,
 	"PVR": true, "PF": true, "SLOT": true, "PORTAGE_REPO_NAME": true,
@@ -334,6 +352,9 @@ func ApplyPackagePolicy(request Request, policy PackagePolicy) (Request, error) 
 			packageEnvironment["USE"] = use
 			policy.Configuration.ProjectPackageUse(packageEnvironment)
 		}
+		// A profile or package.env can neither supply a replacement
+		// nor remove the transaction's values via ENV_UNSET.
+		preserveLifecycleInputs(packageEnvironment, request.Env)
 		request.Env, envErr = mergePackageEnvironment(packageEnvironment, nil)
 		if envErr != nil {
 			return request, envErr

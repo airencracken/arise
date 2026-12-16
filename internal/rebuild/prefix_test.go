@@ -79,6 +79,7 @@ pkg_postrm() {
 			if err != nil || strings.Contains(string(contents), "dir /opt\n") || !strings.Contains(string(contents), "obj /opt/test prefix/usr/share/probe/payload ") {
 				t.Fatalf("bad CONTENTS: %s %v", contents, err)
 			}
+			setLifecycleProfile(t, &cfg, eapi, `REPLACED_BY_VERSION="17 18"`)
 			life, err := OpenInstalledLifecycle(db, &cfg)
 			if err != nil {
 				t.Fatal(err)

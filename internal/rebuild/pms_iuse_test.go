@@ -16,19 +16,37 @@ func TestPMSImplicitIUSE(t *testing.T) {
 			t.Parallel()
 			cfg, eb := prefixFixture(t)
 			cfg.PortageConfig = &portage.Config{
-				UseExpand: []string{"CPU"}, UseExpandImplicit: []string{"CPU", "ARCH"},
-				MakeConf: map[string]string{"ARCH": "amd64", "IUSE_IMPLICIT": "prefix", "USE_EXPAND_UNPREFIXED": "ARCH", "USE_EXPAND_VALUES_ARCH": "amd64 arm64", "USE_EXPAND_VALUES_CPU": "a b", "USE": "unrelated cpu_b"},
+				UseExpand: []string{"CPU", "VIDEO_CARDS"}, UseExpandImplicit: []string{"CPU", "ARCH", "KERNEL"},
+				MakeConf: map[string]string{
+					"ARCH": "amd64", "IUSE_IMPLICIT": "prefix", "USE_EXPAND_UNPREFIXED": "ARCH KERNEL",
+					"USE_EXPAND_VALUES_ARCH": "amd64 arm64", "USE_EXPAND_VALUES_CPU": "a b",
+					"USE_EXPAND_VALUES_KERNEL": "linux bsd", "KERNEL": "bsd", "VIDEO_CARDS": "absent off",
+					"USE": "unrelated cpu_b",
+				},
 			}
 			cfg.PortageConfig.MakeConf["CFLAGS"] = "inherited"
 			cfg.PortageConfig.MakeConf["ENV_UNSET"] = "CFLAGS"
 			cfg.Arch = "amd64"
-			cfg.UseFlags = map[string]bool{"prefix": true, "cpu_a": true, "amd64": true, "declared": true}
-			cfg.SelectedIUSE = "+declared -off"
+			cfg.UseFlags = map[string]bool{"prefix": true, "cpu_a": true, "amd64": true, "declared": true, "linux": true, "video_cards_test": true, "off": false, "video_cards_off": false}
+			cfg.SelectedIUSE = "+declared -off video_cards_test video_cards_off"
+			if err := os.WriteFile(filepath.Join(cfg.RepoDir, "eclass", "display.eclass"), []byte("IUSE=\"video_cards_test video_cards_off\"\n"), 0644); err != nil {
+				t.Fatal(err)
+			}
 			source := "EAPI=" + eapi + "\n" + `SLOT=0
 IUSE="+declared -off"
+inherit display
 REQUIRED_USE="declared !off amd64 !arm64 cpu_a !cpu_b prefix"
 S="${WORKDIR}"
+check_groups() {
+	[[ $KERNEL == linux && $VIDEO_CARDS == test ]] || die "unexpected group values $KERNEL/$VIDEO_CARDS"
+	use linux && use video_cards_test || die "missing selected flag"
+	use bsd && die "disabled unprefixed flag"
+	use video_cards_off && die "disabled eclass flag"
+	in_iuse video_cards_absent && die "undeclared expansion"
+	[[ ! ${IUSE_EFFECTIVE+x} && ! ${IUSE_REFERENCEABLE+x} ]] || die "conceptual variable exposed"
+}
 src_install() {
+	check_groups
 	[[ ! ${GZIP+x} && ! ${CFLAGS+x} ]] || die "inherited forbidden setting"
 	export OLD_SETTING=previous
 	for flag in declared off amd64 arm64 cpu_a cpu_b prefix;do
@@ -48,6 +66,7 @@ src_install() {
 	:
 }
 pkg_prerm() {
+	check_groups
 	use cpu_b && die "new profile enabled a disabled flag"
 	in_iuse unrelated && die "unrelated in domain"
 	[[ " $USE " == *" unrelated "* ]] && die "new USE leaked into removal"
@@ -72,13 +91,19 @@ pkg_prerm() {
 				t.Fatal(err)
 			}
 			db := filepath.Join(cfg.VdbDir, "app-misc/probe-1")
-			for file, want := range map[string]string{"DEFINED_PHASES": "install prerm", "IUSE_EFFECTIVE": "amd64 arm64 cpu_a cpu_b declared off prefix", "IUSE": "+declared -off", "USE": "amd64 cpu_a declared prefix"} {
+			for file, want := range map[string]string{
+				"DEFINED_PHASES": "install prerm",
+				"IUSE_EFFECTIVE": "amd64 arm64 bsd cpu_a cpu_b declared linux off prefix video_cards_off video_cards_test",
+				"IUSE":           "+declared -off video_cards_test video_cards_off",
+				"USE":            "amd64 cpu_a declared linux prefix video_cards_test",
+			} {
 				got, err := os.ReadFile(filepath.Join(db, file))
 				if err != nil || strings.TrimSpace(string(got)) != want {
 					t.Errorf("%s=%q %v, want %q", file, got, err, want)
 				}
 			}
 			cfg.PortageConfig.MakeConf["USE_EXPAND_VALUES_CPU"] = "a new"
+			cfg.PortageConfig.MakeConf["USE_EXPAND_VALUES_KERNEL"] = "bsd"
 			// PMS 11.2 preserves package state across install and uninstall.
 			cfg.PortageConfig.MakeConf["ENV_UNSET"] = "CFLAGS OLD_SETTING"
 			life, err := OpenInstalledLifecycle(db, &cfg)

@@ -73,6 +73,7 @@ WORKER_SECTIONS = {
 	"TestPMSMagicEclassVariables": ("7.4", "10.1"),
 	"TestPMSProfileRestoredEnvironment": ("11.1", "11.2"),
 	"TestPMSProfilePhaseEnvironment": ("11.1",),
+	"TestPMSLifecycleEnvironment": ("11.1", "11.1.2"),
 	"TestPMSUseAndListHelpers": ("12.3.12", "12.3.13"),
 	"TestPMSUseQueryDomain": ("12.3.12",),
 	"TestPMSQueryDomains": ("12.3.4",),

@@ -3,6 +3,7 @@ package phaseproto
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/airencracken/arise/internal/portage"
@@ -12,12 +13,19 @@ import (
 // variables reach children of the shell that sources the ebuild.
 func profilePhaseRequest(t *testing.T, eapi, body string) Request {
 	t.Helper()
+	return configuredPhaseRequest(t, eapi, body, "", nil)
+}
+
+func configuredPhaseRequest(t *testing.T, eapi, body, defaults string, env map[string]string) Request {
+	t.Helper()
 	level := map[string]string{"7": "9", "8": "7", "9": "8"}[eapi]
 	root := t.TempDir()
 	config := filepath.Join(root, "etc/portage")
 	repo := filepath.Join(root, "repo")
 	for file, data := range map[string]string{
 		"etc/portage/repos.conf":    "[test]\nlocation = " + repo + "\n",
+		"etc/portage/package.env":   "app-misc/state-probe lifecycle\n",
+		"etc/portage/env/lifecycle": "PROBE_PACKAGE_ENV=yes\nREPLACING_VERSIONS=\"29 30\"\n",
 		"repo/profiles/repo_name":   "test\n",
 		"repo/profiles/base/eapi":   level + "\n",
 		"repo/profiles/leaf/eapi":   level + "\n",
@@ -44,7 +52,7 @@ ac_cv_probe="parent value"
 `,
 		"repo/profiles/leaf/make.defaults": `ENV_UNSET="-PROBE_KEEP"
 ac_cv_probe="$ac_cv_probe with spaces"
-`,
+` + defaults,
 	} {
 		path := filepath.Join(root, file)
 		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
@@ -64,6 +72,9 @@ ac_cv_probe="$ac_cv_probe with spaces"
 	request := phaseStateRequestForEAPI(t, eapi, body)
 	request.ID, request.Command, request.Phase = "profile", "run_phase", "pkg_setup"
 	request.Env = map[string]string{"IUSE_EFFECTIVE": "bogus", "IUSE_REFERENCEABLE": "bogus", "USE": "amd64 probe_cpu_beta unix special PROBE_CPU_extra", "PROBE_REMOVE": "request", "GZIP": "unsafe", "A": "probe.tar"}
+	for name, value := range env {
+		request.Env[name] = value
+	}
 	request, err = ApplyPackagePolicy(request, PackagePolicy{
 		Configuration: cfg, ConfigRoot: config, Repositories: []portage.RepoEntry{{Name: "test", Location: repo}}, Repository: "test",
 		CPV: "app-misc/state-probe-1", Slot: "0", WorkDir: request.WorkDir, BuildDir: request.BuildDir, TempDir: request.TempDir, HomeDir: filepath.Join(root, "home"), ImageDir: request.ImageDir, SourceDir: request.SourceDir,
@@ -224,5 +235,88 @@ func TestPMSInvalidProfileGroup(t *testing.T) {
 		t.Run(key, func(t *testing.T) {
 			runPMSWorker(t, "9", key+"='bad[index]'\nsrc_compile() { die 'ran phase'; }", "invalid USE_EXPAND group")
 		})
+	}
+}
+
+func TestPMSLifecycleEnvironment(t *testing.T) {
+	// PMS 11.1 and 11.1.2. An unmerge must see a defined empty
+	// value. For a slot move the incoming list and outgoing version differ.
+	const hooks = `
+check_transaction() {
+	local name=$1 expected=$2
+	[[ $PROBE_PACKAGE_ENV == yes ]] || die "missing ordinary package.env variable"
+	if printenv ___ARISE_MERGE_TYPE ___ARISE_REPLACING ___ARISE_REPLACED_BY | grep -q .; then
+		die "transaction internals exported"
+	fi
+	[[ -v $name && ${!name} == "$expected" ]] || die "wrong $name: ${!name}"
+	if [[ $EAPI == 9 ]]; then
+		! printenv "$name" >/dev/null || die "exported $name"
+	else
+		printenv "$name" >/dev/null && [[ $(printenv "$name") == "$expected" ]] || die "missing child value $name"
+	fi
+}
+pkg_setup() { check_transaction MERGE_TYPE "$want_type"; }
+pkg_preinst() { check_transaction REPLACING_VERSIONS "$want_list"; }
+pkg_postinst() { check_transaction REPLACING_VERSIONS "$want_list"; }
+pkg_prerm() { check_transaction REPLACED_BY_VERSION "$want_new"; }
+pkg_postrm() { check_transaction REPLACED_BY_VERSION "$want_new"; }
+`
+	const stale = `MERGE_TYPE=buildonly
+REPLACING_VERSIONS="17 18"
+REPLACED_BY_VERSION="19 20"
+`
+	for _, api := range []string{"7", "8", "9"} {
+		for _, tc := range []struct {
+			name, merge, list, newVersion string
+			removal                       bool
+		}{
+			{"source", "source", "", "", false},
+			{"binary", "binary", "2-r1 3", "", false},
+			{"buildonly", "buildonly", "", "", false},
+			{"unmerge", "source", "", "", true},
+			{"replaced", "source", "", "2-r1", true},
+		} {
+			t.Run(api+"/"+tc.name, func(t *testing.T) {
+				env := map[string]string{"want_type": tc.merge, "want_list": tc.list, "want_new": tc.newVersion}
+				defaults := stale
+				if tc.merge != "source" || tc.newVersion != "" {
+					defaults += `ENV_UNSET="MERGE_TYPE REPLACING_VERSIONS REPLACED_BY_VERSION"` + "\n"
+					env["MERGE_TYPE"] = tc.merge
+					env["REPLACING_VERSIONS"] = tc.list
+					env["REPLACED_BY_VERSION"] = tc.newVersion
+				}
+				r := configuredPhaseRequest(t, api, hooks, defaults, env)
+				if tc.removal || tc.merge == "binary" {
+					r.Environment = filepath.Join(r.TempDir, "installed")
+					writeBuildFile(t, r.Environment, "EAPI="+api+"\n"+stale+hooks, 0600)
+				}
+				switch {
+				case tc.removal:
+					runPhaseStateSequence(t, r, true, "pkg_prerm", "pkg_postrm")
+				case tc.merge == "buildonly":
+					runPhaseStateSequence(t, r, false, "pkg_setup")
+				default:
+					runPhaseStateSequence(t, r, true, "pkg_setup", "pkg_preinst", "pkg_postinst")
+				}
+			})
+		}
+	}
+}
+
+func TestRejectInvalidLifecycleRequest(t *testing.T) {
+	for _, tc := range [][2]string{
+		{"MERGE_TYPE", "profile"},
+		{"REPLACED_BY_VERSION", "1 2"},
+		{"REPLACED_BY_VERSION", "1*"},
+		{"REPLACING_VERSIONS", "1 2 "},
+		{"REPLACING_VERSIONS", " 1"},
+		{"REPLACING_VERSIONS", "1 >=2"},
+	} {
+		r := phaseStateRequest(t, "")
+		r.ID, r.Command, r.Phase = "invalid", "run_phase", "pkg_preinst"
+		r.Env = map[string]string{tc[0]: tc[1]}
+		if err := r.Validate(); err == nil || !strings.Contains(err.Error(), tc[0]) {
+			t.Errorf("%s=%q: %v", tc[0], tc[1], err)
+		}
 	}
 }

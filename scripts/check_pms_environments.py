@@ -15,7 +15,7 @@ LEVEL = {"7": "4.2", "8": "5.0", "9": "5.3"}
 TESTS = {
 	"TestPMS" + name for name in (
 		"Shell", "WorkerStartup", "MultilineState", "MetadataInheritance", "EclassExports",
-		"MagicEclassVariables", "ProfilePhaseEnvironment", "ProfileRestoredEnvironment",
+		"MagicEclassVariables", "ProfilePhaseEnvironment", "ProfileRestoredEnvironment", "LifecycleEnvironment",
 		"ListSemantics", "UseAndListHelpers", "UseQueryDomain", "VersionSemantics", "VersionNamespace",
 		"DefaultPrepare", "VersionHelpers", "BuildEnvironment", "SystemCommands", "Unpack", "UnpackBehavior",
 		"InstallDocs", "DebugCommands", "DebugOutput", "Edo", "Output", "NonfatalInvocation",

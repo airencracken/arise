@@ -5,7 +5,41 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/airencracken/arise/internal/portage"
 )
+
+// Profile settings can change between installation and removal. Neither
+// stale values nor filters should determine which packages are replaced.
+func setLifecycleProfile(t *testing.T, cfg *RebuildConfig, eapi, defaults string) {
+	t.Helper()
+	config := t.TempDir()
+	profile := filepath.Join(cfg.RepoDir, "profiles", "active")
+	for path, data := range map[string]string{
+		filepath.Join(config, "repos.conf"):                 "[test]\nlocation = " + cfg.RepoDir + "\n",
+		filepath.Join(config, "make.conf"):                  "FEATURES=\"-*\"\n",
+		filepath.Join(cfg.RepoDir, "profiles", "repo_name"): "test\n",
+		filepath.Join(profile, "eapi"):                      eapi + "\n",
+		filepath.Join(profile, "make.defaults"):             "ARCH=amd64\n" + defaults + "\n",
+	} {
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(data), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink(profile, filepath.Join(config, "make.profile")); err != nil {
+		t.Fatal(err)
+	}
+	pc, err := portage.LoadEffectiveConfigWithEnvironment(config, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.PortageConfig = pc
+}
+
+const unsetLifecycle = `ENV_UNSET="MERGE_TYPE REPLACING_VERSIONS REPLACED_BY_VERSION"`
 
 // PMS 11.1.2 permits a single installation to displace two records.
 func TestPMSMultipleReplacements(t *testing.T) {
@@ -14,6 +48,7 @@ func TestPMSMultipleReplacements(t *testing.T) {
 		t.Run(api, func(t *testing.T) {
 			t.Parallel()
 			cfg, eb := prefixFixture(t)
+			setLifecycleProfile(t, &cfg, api, unsetLifecycle)
 			root := filepath.Join(cfg.RootDir, cfg.EPrefix)
 			for i, pair := range [][2]string{{"2-r1", "1"}, {"3", "2"}, {"2-r1", "2"}} {
 				v, slot := pair[0], pair[1]
