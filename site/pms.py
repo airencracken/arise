@@ -124,13 +124,17 @@ REBUILD_SECTIONS = {
 
 CASE_SECTIONS = {
 	"internal/phaseproto": WORKER_SECTIONS,
-	"internal/vdbrepair": {"TestPMSRepairHeader": ("2.1", "7.3.1", "14.1")},
+	"internal/vdbrepair": {
+		"TestPMSRepairAtomGrammar": ("8.3", "8.3.1", "8.3.3"),
+		"TestPMSRepairHeader": ("2.1", "7.3.1", "14.1"),
+	},
 	"internal/audit": {"TestPMSCleanerEAPI": ("2.1",)},
 	"internal/installedquery": {"TestPMSQueryReadOrder": ("2.1", "12.3.4")},
 	"internal/preserved": {"TestPMSLinkageEAPI": ("2.1",)},
 	"internal/recoveryset": {"TestPMSRecoveryEAPI": ("2.1",)},
 	"internal/rebuild": REBUILD_SECTIONS,
 	"cmd/arise": {
+		"TestPMSDoctorAtomGrammar": ("8.2", "8.3", "8.3.1", "8.3.3"),
 		"TestPMSIndexSnapshotNames": ("3.1.3", "3.1.4"),
 		"TestPMSInstalledListEAPI": ("2.1",),
 		"TestPMSPreservedSlotEAPI": ("2.1", "7.3.1"),
@@ -172,6 +176,7 @@ CASE_SECTIONS = {
 		"TestPMSHardlink": ("13.3.1", "13.3.2", "13.5"),
 		"TestPMSDirectoryAlias": ("13.2", "13.2.1"),
 		"TestPMSMerge": ("13.2.1", "13.3.1", "13.3.2", "13.4", "13.4.1"),
+		"TestPMSMergeAtomGrammar": ("8.3", "8.3.1", "8.3.3"),
 		"TestPMSMergeRequiredUse": ("7.3.4",),
 		"TestPMSProtection": ("13.3.2", "13.3.3"),
 		"TestPMSPendingConfiguration": ("13.3.3",),
@@ -182,6 +187,7 @@ CASE_SECTIONS = {
 		"TestPMSVersionedSlotMoves": ("4.4.4", "8.3.3"),
 	},
 	"internal/packageinspect": {
+		"TestPMSInspectAtomGrammar": ("8.3", "8.3.1", "8.3.3"),
 		"TestPMSInspectEAPI": ("2.1",),
 		"TestPMSInspectCache": ("2.1", "7.3.1", "14.1"),
 		"TestPMSInspectIUSE": ("7.3",),
@@ -194,6 +200,7 @@ CASE_SECTIONS = {
 		"TestPMSInstalledNames": ("3.1.1", "3.1.2"),
 	},
 	"internal/depstring": {
+		"TestPMSAtomGrammar": ("8.2", "8.3", "8.3.1"),
 		"TestPMSGroupSyntax": ("8.2",),
 	},
 	"internal/planadapter": {
@@ -219,6 +226,8 @@ CASE_SECTIONS = {
 		"TestPMSPhaseExecution": ("8.1", "12.2"),
 	},
 	"internal/planvalidate": {
+		"TestPMSPlanAtomGrammar": ("8.3", "8.3.1", "8.3.3"),
+		"TestPMSArchiveGrammar": ("8.3", "8.3.1", "11.1.1"),
 		"TestPMSBindingRoots": ("8.1", "8.3.3", "11.1.3"),
 		"TestPMSPredictedSlotBinding": ("8.3.3",),
 		"TestPMSRemovalAvailability": ("8.1", "8.2.3", "8.3.2"),
@@ -269,6 +278,8 @@ CASE_SECTIONS = {
 		"TestPMSRequiredUse": ("7.3.4",),
 		"TestPMSRequiredUseMask": ("7.3.4",),
 		"TestPMSSelectiveSources": ("7.3.2", "7.3.6"),
+		"TestPMSBinaryAtomGrammar": ("8.3", "8.3.1", "8.3.3"),
+		"TestPMSArchiveDependencies": ("8.3", "8.3.1", "8.3.3", "11.1.3"),
 		"TestPMSSourceSlotRestrictions": ("8.3.3",),
 		"TestPMSStrongReplacementOrder": ("8.3.2", "9.2"),
 		"TestPMSUnknownEAPI": ("2.1",),
@@ -313,7 +324,7 @@ CASE_SECTIONS = {
 PMS78_NUMBERS = {"3.1.7": "3.1.6", "3.1.8": "3.1.7", "3.1.9": "3.1.8"}
 PMS7_NUMBERS = {
 	"7.3.2": "8.2.10", "7.3.3": "7.3.2", "7.3.4": "8.2.7", "7.3.5": "8.2.9", "7.3.6": "8.2.8", "7.3.7": "7.3.3",
-	"8.3.1": "8.2.6.1", "8.3.2": "8.2.6.2", "8.3.3": "8.2.6.3", "8.3.4": "8.2.6.4",
+	"8.3": "8.2.6", "8.3.1": "8.2.6.1", "8.3.2": "8.2.6.2", "8.3.3": "8.2.6.3", "8.3.4": "8.2.6.4",
 }
 
 # The numeric anchors in the official HTML differ by edition. Column order
@@ -380,6 +391,7 @@ ANCHORS = {
 	"8.2.3": (72, 76, 78),
 	"8.2.4": (73, 77, 79),
 	"8.2.5": (74, 78, 80),
+	"8.3": (75, 79, 81),
 	"8.3.1": (76, 80, 82),
 	"8.3.2": (77, 81, 83),
 	"8.3.3": (78, 82, 84),

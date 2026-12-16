@@ -118,3 +118,35 @@ func TestVDBReportSeparatesDamageAndRebuilds(t *testing.T) {
 		t.Fatalf("misleading rebuild-only report: %s", got)
 	}
 }
+
+func TestPMSDoctorAtomGrammar(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			db := t.TempDir()
+			dir := filepath.Join(db, "cat", "probe-1")
+			if err := os.MkdirAll(dir, 0755); err != nil {
+				t.Fatal(err)
+			}
+			files := map[string]string{"SLOT": "0", "EAPI": api, "repository": "gentoo", "CONTENTS": "dir /usr\n",
+				"DEPEND": "cat/lib:0/1=", "RDEPEND": "off?( cat/lib )", "PDEPEND": "cat/lib:0=", "BDEPEND": "=cat/lib-1.*"}
+			for key, data := range files {
+				if err := os.WriteFile(filepath.Join(dir, key), []byte(data), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			report, err := diagnoseVDB(t.Context(), db)
+			if err != nil || report.Records != 1 || len(report.Findings) != 3 {
+				t.Fatalf("diagnose: %+v, %v", report, err)
+			}
+			for i, key := range []string{"BDEPEND", "RDEPEND", "PDEPEND"} {
+				got := report.Findings[i]
+				if got.Code != "invalid_dependency" || got.Path != filepath.Join(dir, key) {
+					t.Errorf("want %s, got %+v", key, got)
+				}
+				if data, err := os.ReadFile(got.Path); err != nil || string(data) != files[key] {
+					t.Errorf("changed %s: %s, %v", key, data, err)
+				}
+			}
+		})
+	}
+}

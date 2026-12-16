@@ -1,9 +1,6 @@
 package planvalidate
 
-import (
-	"github.com/airencracken/arise/internal/depstring"
-	"github.com/airencracken/arise/internal/eapi"
-)
+import "github.com/airencracken/arise/internal/eapi"
 
 // Build-only actions produce archives, not installed providers. Validate build
 // requirements against the existing dependency roots and leave runtime state
@@ -39,18 +36,23 @@ func validateBuildOnly(fixture Fixture, plan Plan) ValidationResult {
 		for class, expression := range owner.Dependencies {
 			if class == "DEPEND" || class == "BDEPEND" || !supportedDependencyClasses[class] {
 				dependencies[class] = expression
-			} else if features.Executable && (class != "IDEPEND" || features.IDepend) && mayBindSlot(expression) {
-				// Ordinary runtime dependencies can wait until installation.
-				// ABI bindings must be recorded in the archive itself.
-				node, _, err := depstring.ParseSourceDependencies(expression, owner.EAPI, class == "PDEPEND")
-				if err == nil {
-					err = bindField(fixture, installed, class, node, owner)
-				}
-				if err != nil {
-					issue := violation("unresolved-slot-binding", owner.CPV, expression, owner.CPV, err.Error())
-					issue.DependencyClass = class
-					violations = append(violations, issue)
-				}
+				continue
+			}
+			if !features.Executable || features.IgnoresDependency(class) || expression == "" {
+				continue
+			}
+			// Ordinary runtime dependencies can wait until installation.
+			// Syntax and ABI bindings must be valid in the archive itself.
+			node, err := parseDependencyField(expression, class, owner, true)
+			kind := "invalid-dependency-expression"
+			if err == nil && mayBindSlot(expression) {
+				err = bindField(fixture, installed, class, node, owner)
+				kind = "unresolved-slot-binding"
+			}
+			if err != nil {
+				issue := violation(kind, owner.CPV, expression, owner.CPV, err.Error())
+				issue.DependencyClass = class
+				violations = append(violations, issue)
 			}
 		}
 		owner.Dependencies = dependencies

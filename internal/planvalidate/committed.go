@@ -8,6 +8,7 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/depstring"
+	eapis "github.com/airencracken/arise/internal/eapi"
 )
 
 // PredictCommittedState applies deterministic merge-time metadata
@@ -29,10 +30,10 @@ func PredictCommittedStateFor(f Fixture, planned State) (State, error) {
 		}
 		for _, class := range []string{"DEPEND", "RDEPEND", "BDEPEND", "IDEPEND", "PDEPEND"} {
 			raw := strings.TrimSpace(pkg.Dependencies[class])
-			if raw == "" {
+			if raw == "" || eapis.Lookup(pkg.EAPI).IgnoresDependency(class) {
 				continue
 			}
-			tree, err := depstring.Parse(raw)
+			tree, err := parseDependencyField(raw, class, *pkg, true)
 			if err != nil {
 				return State{}, fmt.Errorf("%s %s: %w", pkg.CPV, class, err)
 			}

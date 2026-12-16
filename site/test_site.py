@@ -327,6 +327,11 @@ class SiteTests(unittest.TestCase):
 			self.assertIn(">§4.4</a>", row)
 			self.assertIn(">§5.1</a>", row)
 		for api, prefix in (("7", "8.2.6"), ("8", "8.3"), ("9", "8.3")):
+			for test in ("TestPMSAtomGrammar", "TestPMSBinaryAtomGrammar", "TestPMSArchiveDependencies", "TestPMSArchiveGrammar",
+					"TestPMSPlanAtomGrammar", "TestPMSMergeAtomGrammar", "TestPMSDoctorAtomGrammar", "TestPMSInspectAtomGrammar", "TestPMSRepairAtomGrammar"):
+				row = page.html.split(f">{test}/{api}</a>", 1)[1].split("</tr>", 1)[0]
+				self.assertIn(f">§{prefix}</a>", row)
+				self.assertIn(f">§{prefix}.1</a>", row)
 			for test in ("TestPMSProviderQueries", "TestPMSProviderRepair"):
 				row = page.html.split(f">{test}/{api}</a>", 1)[1].split("</tr>", 1)[0]
 				self.assertIn(f">§{prefix}.4</a>", row)

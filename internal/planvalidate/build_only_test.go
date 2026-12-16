@@ -61,3 +61,22 @@ func TestBuildOnlyDoesNotWaiveBrokenRequiredUseOnRebuild(t *testing.T) {
 		t.Fatalf("invalid build waived as historical defect: %#v", result)
 	}
 }
+
+func TestPMSArchiveGrammar(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			for _, class := range []string{"RDEPEND", "IDEPEND", "PDEPEND"} {
+				for _, expr := range []string{"off? ( cat/lib[ssl]:2 )", "unknown? ( cat/lib )", ">cat/lib-1*", "|| ( )", "cat/lib-1"} {
+					app := pkg("cat/app-1", map[string]string{class: expr})
+					app.EAPI, app.IUse, app.Authority = api, map[string]bool{"off": true}, AuthorityEvaluated
+					f := Fixture{Schema: SchemaVersion, Request: Request{Operation: "install", Targets: []string{"cat/app"}, BuildOnly: true}, Available: []Package{app}, DomainsAliasToRoot: true}
+					got := ValidatePlanImpact(f, Plan{Schema: SchemaVersion, Actions: []Action{{Kind: ActionInstall, Package: app}}})
+					want := class == "IDEPEND" && api == "7"
+					if got.Valid != want || !want && !hasViolation(got, "invalid-dependency-expression") {
+						t.Errorf("%s %q: want valid %v, got %+v", class, expr, want, got)
+					}
+				}
+			}
+		})
+	}
+}

@@ -98,3 +98,40 @@ func TestBinaryOnlyCompleteGraphRepairs(t *testing.T) {
 		})
 	}
 }
+
+// A prebuilt package does not need its original build tools installed.
+// Their recorded requirements must still be valid dependency data.
+func TestPMSBinaryAtomGrammar(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			g := makeGraph()
+			node := g.AddPackage("app/client")
+			r := &resolver{graph: g, toInstall: make(map[string]*PkgAction), baseUseCache: make(map[string]map[string]bool), useOverrides: make(map[string]map[string]bool)}
+			for _, tc := range []struct {
+				expr  string
+				valid bool
+			}{
+				{"cat/uninstalled", true},
+				{"cat/lib:0/1=", true},
+				{"foo?( cat/lib )", false},
+				{"off? ( cat/lib[x]:0 )", false},
+				{"=cat/lib-1.*", false},
+				{"|| ( cat/lib:0/1= cat/other )", false},
+			} {
+				for _, class := range []string{"DEPEND", "BDEPEND"} {
+					v := &VersionInfo{Package: node, Version: mustParse("app/client-1").Version, Available: true, EAPI: api}
+					if class == "DEPEND" {
+						v.Depend = tc.expr
+					} else {
+						v.Bdepend = tc.expr
+					}
+					r.toInstall[versionActionKey(node.Atom.CP(), v)] = &PkgAction{Atom: bestVersionAtom(node.Atom, v), MergeType: "binary"}
+					edges, err := r.dependenciesForVersion(node, v)
+					if (err == nil) != tc.valid || len(edges) != 0 {
+						t.Errorf("%s %q: want valid %v without build edges, got %v, %v", class, tc.expr, tc.valid, edges, err)
+					}
+				}
+			}
+		})
+	}
+}

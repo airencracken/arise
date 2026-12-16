@@ -1,7 +1,6 @@
 package resolve
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/airencracken/arise/internal/atom"
@@ -11,7 +10,7 @@ import (
 // Compile the validated syntax once. A conjunction can contain several
 // independent choices. Keep them nested instead of enumerating the Cartesian
 // product or letting a single leaf stand in for its entire conjunction.
-func compileDependencies(root depstring.DepNode, cp, eapi string) ([]*DepAtom, error) {
+func compileDependencies(root depstring.DepNode) ([]*DepAtom, error) {
 	var collect func(depstring.DepNode, string, *[]*DepAtom) error
 	collect = func(node depstring.DepNode, cond string, out *[]*DepAtom) error {
 		var children []depstring.DepNode
@@ -50,9 +49,6 @@ func compileDependencies(root depstring.DepNode, cp, eapi string) ([]*DepAtom, e
 			a, err := atom.Parse(strings.TrimLeft(raw, "!"))
 			if err != nil {
 				return err
-			}
-			if err := validateUseDependencyEAPI(a, eapi); err != nil {
-				return fmt.Errorf("%s dependency %s: %w", cp, raw, err)
 			}
 			leaf.Atom = a
 			*out = append(*out, leaf)

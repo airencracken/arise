@@ -20,6 +20,9 @@ func TestPlanImpactGoUpgradeDoesNotRevalidateAgeBuildDependencies(t *testing.T) 
 				plan := Plan{Schema: 1, Actions: []Action{{Kind: ActionInstall, Package: nextGo, Replaces: oldGo.CPV}}}
 				if rebuild {
 					age.Authority = AuthorityEvaluated
+					// An ebuild may require this sub-slot explicitly. Only the
+					// installed package may carry the recorded equals operator.
+					age.Dependencies = map[string]string{class: ">=dev-lang/go-1.24.11:0/1.26.5"}
 					fixture.Available = append(fixture.Available, age)
 					fixture.Request.Targets = append(fixture.Request.Targets, "app-crypt/age")
 					plan.Actions = append(plan.Actions, Action{Kind: ActionInstall, Package: age, Replaces: age.CPV})

@@ -198,7 +198,7 @@ func ValidatePackageDependencies(node DepNode) error {
 }
 
 func ValidatePackageDependenciesEAPI(node DepNode, rawEAPI string) error {
-	return validateDependencies(node, rawEAPI, false, false, nil)
+	return validateDependencies(node, rawEAPI, InstalledDependencies, false, nil)
 }
 
 // Check the original spelling before the parser normalizes it. Legacy
@@ -221,34 +221,38 @@ func checkGroupSpacing(raw string, packageAtoms bool) error {
 	return nil
 }
 
-// ParseSourceDependencies enforces PMS 8.2 and 8.3.3 before a recipe is
-// selected or its slot operators are bound. The returned references are
-// independent of profile and USE selection.
+// DependencyOrigin distinguishes an ebuild's unbound operators from a
+// package manager's recorded ABI bindings. Keep historical VDB records
+// readable during removal even when they would fail a new merge.
+type DependencyOrigin uint8
+
+const (
+	InstalledDependencies DependencyOrigin = iota
+	SourceDependencies
+	BinaryDependencies
+)
+
+// ParseSourceDependencies enforces PMS 8.2 and 8.3 before selection or binding.
 func ParseSourceDependencies(raw, eapi string, post bool) (DepNode, []string, error) {
+	return ParseDependencies(raw, eapi, SourceDependencies, post)
+}
+
+// ParseDependencies validates the original text before parsing normalizes
+// group spacing. References include guards and conditional USE requirements
+// in every branch, independent of the owner's profile and USE selection.
+func ParseDependencies(raw, eapi string, origin DependencyOrigin, post bool) (DepNode, []string, error) {
+	if eapis.Lookup(eapi).Executable {
+		if err := checkGroupSpacing(raw, true); err != nil {
+			return nil, nil, err
+		}
+	}
 	node, err := Parse(raw)
 	if err != nil {
 		return nil, nil, err
 	}
-	refs, err := dependencyFlags(node, raw, eapi, true, post)
-	return node, refs, err
-}
-
-// PlanDependencyFlags accepts subslots already recorded in a frozen plan.
-func PlanDependencyFlags(node DepNode, raw, eapi string) ([]string, error) {
-	return dependencyFlags(node, raw, eapi, false, false)
-}
-
-// A default in [flag(+)?] applies only to the target. Keep references
-// in disabled branches and unselected alternatives.
-func dependencyFlags(node DepNode, raw, eapi string, source, post bool) ([]string, error) {
-	if eapi == "7" || eapi == "8" || eapi == "9" {
-		if err := checkGroupSpacing(raw, true); err != nil {
-			return nil, err
-		}
-	}
 	var refs []string
-	err := validateDependencies(node, eapi, source, post, func(flag string) { refs = append(refs, flag) })
-	return refs, err
+	err = validateDependencies(node, eapi, origin, post, func(flag string) { refs = append(refs, flag) })
+	return node, refs, err
 }
 
 // CheckDependencyFlags accepts disabled declarations and implicit flags.
@@ -265,7 +269,30 @@ func CheckDependencyFlags(refs []string, domain, declared map[string]bool) error
 	return nil
 }
 
-func validateDependencies(node DepNode, rawEAPI string, source, post bool, reference func(string)) error {
+func validateSlotDependency(parsed *atom.Atom, raw string, features eapis.Features, origin DependencyOrigin, post, anyOf bool) error {
+	if origin != InstalledDependencies && features.Executable && parsed.SlotOp == atom.SlotOpEq {
+		switch {
+		case post:
+			return fmt.Errorf("equals slot operator in PDEPEND: %s", raw)
+		case anyOf:
+			return fmt.Errorf("equals slot operator in any-of group: %s", raw)
+		case origin == SourceDependencies && parsed.Subslot != "":
+			return fmt.Errorf("recorded subslot in source dependency: %s", raw)
+		}
+	}
+	if !features.SlotDependencies && parsed.Slot != "" {
+		return fmt.Errorf("slot dependencies require EAPI 1 or newer")
+	}
+	if !features.SlotOperators && parsed.Subslot != "" {
+		return fmt.Errorf("sub-slots require EAPI 5 or newer")
+	}
+	if !features.SlotOperators && parsed.SlotOp != atom.SlotOpNone {
+		return fmt.Errorf("slot operators require EAPI 5 or newer")
+	}
+	return nil
+}
+
+func validateDependencies(node DepNode, rawEAPI string, origin DependencyOrigin, post bool, reference func(string)) error {
 	if node == nil {
 		return nil
 	}
@@ -278,29 +305,20 @@ func validateDependencies(node DepNode, rawEAPI string, source, post bool, refer
 		if err != nil {
 			return err
 		}
-		if reference != nil {
-			for _, u := range parsed.UseFlags {
-				if u.Conditional || u.Equal {
-					reference(u.Name)
-				}
+		if features.Known && !features.UseDependencies && len(parsed.UseFlags) > 0 {
+			return fmt.Errorf("USE dependencies require EAPI 2 or newer (package uses EAPI %s)", rawEAPI)
+		}
+		for _, u := range parsed.UseFlags {
+			if features.Known && !features.UseDefaults && u.Default != nil {
+				return fmt.Errorf("USE dependency defaults require EAPI 4 or newer (package uses EAPI %s)", rawEAPI)
+			}
+			if reference != nil && (u.Conditional || u.Equal) {
+				reference(u.Name)
 			}
 		}
 		if features.Known {
-			if source && features.Executable && parsed.SlotOp == atom.SlotOpEq {
-				switch {
-				case post:
-					return fmt.Errorf("equals slot operator in PDEPEND: %s", raw)
-				case anyOf:
-					return fmt.Errorf("equals slot operator in any-of group: %s", raw)
-				case parsed.Subslot != "":
-					return fmt.Errorf("recorded subslot in source dependency: %s", raw)
-				}
-			}
-			if !features.SlotDependencies && parsed.Slot != "" {
-				return fmt.Errorf("slot dependencies require EAPI 1 or newer")
-			}
-			if !features.SlotOperators && parsed.SlotOp != atom.SlotOpNone {
-				return fmt.Errorf("slot operators require EAPI 5 or newer")
+			if err := validateSlotDependency(parsed, raw, features, origin, post, anyOf); err != nil {
+				return err
 			}
 			if parsed.Repo != "" {
 				return fmt.Errorf("repository-qualified atoms are not valid in EAPI %s package dependencies", rawEAPI)
@@ -758,9 +776,9 @@ func installedMatch(inst, dep *atom.Atom) bool {
 	return dep.MatchesVersion(inst.Version)
 }
 
-// DependencyProblem inspects metadata as data only. The installed ebuild and saved environment
+// dependencyProblem inspects metadata as data only. The installed ebuild and saved environment
 // may be incomplete or untrusted, even when CONTENTS looks healthy.
-func DependencyProblem(raw, eapi string) string {
+func dependencyProblem(raw, eapi string, post bool) string {
 	if strings.IndexByte(raw, 0) >= 0 || !utf8.ValidString(raw) {
 		return "invalid dependency encoding"
 	}
@@ -771,10 +789,7 @@ func DependencyProblem(raw, eapi string) string {
 		}
 		return fmt.Sprintf("unexpanded dependency %q at line %d", token[:min(len(token), 96)], strings.Count(raw[:i], "\n")+1)
 	}
-	node, err := Parse(raw)
-	if err == nil {
-		err = ValidatePackageDependenciesEAPI(node, eapi)
-	}
+	_, _, err := ParseDependencies(raw, eapi, BinaryDependencies, post)
 	if err != nil {
 		return fmt.Sprintf("invalid package dependency %.200q", err.Error())
 	}

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/airencracken/arise/internal/atom"
+	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/eapi"
 )
 
@@ -132,7 +133,7 @@ func exactDeparture(node *PkgNode, a PkgAction) *VersionInfo {
 func (d *departureCheck) check(p departingPackage) {
 	r, positions := d.r, d.position
 	d.current, d.owner, d.flags = p.old, p.index, installedFlags(p.old)
-	field, err := r.parseDependencyField(p.old.InstalledRdepend, p.old.InstalledEAPI, p.node, DepTypeRuntime, false)
+	field, err := r.parseDependencyField(p.old.InstalledRdepend, p.old.InstalledEAPI, p.node, DepTypeRuntime, depstring.InstalledDependencies)
 	if err != nil {
 		if positions != nil {
 			r.conflicts = append(r.conflicts, fmt.Sprintf("removal RDEPEND: %v", err))

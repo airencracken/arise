@@ -151,3 +151,31 @@ func TestPMSPendingConfiguration(t *testing.T) {
 		})
 	}
 }
+
+func TestPMSMergeAtomGrammar(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			for _, tc := range []struct{ key, expr string }{
+				{"DEPEND", "off? ( cat/lib[x]:0 )"},
+				{"BDEPEND", "!cat/lib-1"},
+				{"RDEPEND", "|| ( cat/other =cat/lib-1.* )"},
+				{"RDEPEND", "off?( cat/lib )"},
+				{"PDEPEND", "cat/lib:0/1="},
+			} {
+				root, image := t.TempDir(), t.TempDir()
+				if err := makeDestDir(image, map[string]string{"payload": "new"}); err != nil {
+					t.Fatal(err)
+				}
+				cfg := MergeConfig{RootDir: root, VdbDir: filepath.Join(root, "var/db/pkg"), Category: "cat", Package: "probe", Version: "1", VDBMetadata: map[string]string{"SLOT": "0", "EAPI": api, tc.key: tc.expr}}
+				if err := Merge(t.Context(), image, cfg); err == nil || !strings.Contains(err.Error(), tc.key) {
+					t.Errorf("%s %q: %v", tc.key, tc.expr, err)
+				}
+				for _, path := range []string{cfg.VdbPath(), filepath.Join(root, "payload")} {
+					if _, err := os.Lstat(path); !os.IsNotExist(err) {
+						t.Fatalf("unexpected change to %s: %v", path, err)
+					}
+				}
+			}
+		})
+	}
+}

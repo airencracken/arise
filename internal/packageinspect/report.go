@@ -13,6 +13,7 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/depstring"
+	eapis "github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/gentooling"
 )
 
@@ -121,7 +122,7 @@ func Build(ctx context.Context, snapshot gentooling.SystemSnapshot, options Opti
 			report.Installed = append(report.Installed, Installed{
 				Package: installed.ID, EAPI: installed.EAPI,
 				EnabledUse: clone(installed.EnabledUse), DeclaredUse: append([]gentooling.UseDeclaration(nil), installed.DeclaredUse...),
-				Dependencies: installed.Dependencies, DependencyAtoms: dependencyAtoms(installed.Dependencies, &report.Diagnostics, installed.ID.CPV()),
+				Dependencies: installed.Dependencies, DependencyAtoms: dependencyAtoms(installed.Dependencies, installed.EAPI, depstring.BinaryDependencies, &report.Diagnostics, installed.ID.CPV()),
 			})
 		}
 	}
@@ -152,7 +153,7 @@ func Build(ctx context.Context, snapshot gentooling.SystemSnapshot, options Opti
 		report.Candidates = append(report.Candidates, Candidate{
 			Package: candidate.ID, EAPI: candidate.EAPI, Keywords: clone(candidate.Keywords),
 			RequiredUse: candidate.RequiredUse, Dependencies: candidate.Dependencies,
-			DependencyAtoms: dependencyAtoms(candidate.Dependencies, &report.Diagnostics, candidate.ID.CPV()),
+			DependencyAtoms: dependencyAtoms(candidate.Dependencies, candidate.EAPI, depstring.SourceDependencies, &report.Diagnostics, candidate.ID.CPV()),
 			Visibility:      evaluation.Visibility, Use: evaluation.Use, KernelRequirements: requirements,
 		})
 	}
@@ -195,7 +196,7 @@ func installedUseState(pkg gentooling.InstalledPackage) gentooling.UseState {
 	return state
 }
 
-func dependencyAtoms(metadata gentooling.DependencyMetadata, issues *[]Diagnostic, owner string) []string {
+func dependencyAtoms(metadata gentooling.DependencyMetadata, eapi string, origin depstring.DependencyOrigin, issues *[]Diagnostic, owner string) []string {
 	var result []string
 	for _, field := range []struct {
 		name, value string
@@ -203,10 +204,10 @@ func dependencyAtoms(metadata gentooling.DependencyMetadata, issues *[]Diagnosti
 		{"DEPEND", metadata.Depend}, {"RDEPEND", metadata.RDepend}, {"BDEPEND", metadata.BDepend},
 		{"IDEPEND", metadata.IDepend}, {"PDEPEND", metadata.PDepend},
 	} {
-		if strings.TrimSpace(field.value) == "" {
+		if strings.TrimSpace(field.value) == "" || eapis.Lookup(eapi).IgnoresDependency(field.name) {
 			continue
 		}
-		node, err := depstring.Parse(field.value)
+		node, _, err := depstring.ParseDependencies(field.value, eapi, origin, field.name == "PDEPEND")
 		if err != nil {
 			*issues = append(*issues, Diagnostic{Code: "dependency_parse", Package: owner, Message: field.name + ": " + err.Error()})
 			continue
@@ -237,7 +238,7 @@ func reverseDependencies(packages []gentooling.InstalledPackage, installed []Ins
 			continue
 		}
 		var ignored []Diagnostic
-		atoms := dependencyAtoms(pkg.Dependencies, &ignored, pkg.ID.CPV())
+		atoms := dependencyAtoms(pkg.Dependencies, pkg.EAPI, depstring.BinaryDependencies, &ignored, pkg.ID.CPV())
 		found := false
 		for _, raw := range atoms {
 			parsed, err := gentooling.ParseAtom(strings.TrimLeft(raw, "!"))

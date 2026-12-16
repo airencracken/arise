@@ -234,3 +234,34 @@ func TestInspectPackageNames(t *testing.T) {
 		}
 	}
 }
+
+func TestPMSInspectAtomGrammar(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			snapshot, _ := inspectFixture(t)
+			c := &snapshot.Candidates.Candidates[0]
+			p := &snapshot.Installed.Packages[1]
+			c.EAPI, p.EAPI = api, api
+			const recorded = "cat/lib:0/1="
+			c.Dependencies = gentooling.DependencyMetadata{Depend: "=cat/good-1*", RDepend: recorded, BDepend: "off? ( cat/lib[x]:0 )"}
+			p.Dependencies = gentooling.DependencyMetadata{Depend: recorded, RDepend: "off?( cat/lib )", PDepend: ">cat/lib-1*"}
+			report, err := Build(t.Context(), snapshot, Options{Query: c.ID.Name})
+			if err != nil || len(report.Installed) != 1 || len(report.Candidates) != 1 {
+				t.Fatalf("lost package during inspection: %+v, %v", report, err)
+			}
+			got, installed := report.Candidates[0], report.Installed[0]
+			if got.Dependencies != c.Dependencies || installed.Dependencies != p.Dependencies || !reflect.DeepEqual(got.DependencyAtoms, []string{"=cat/good-1*"}) || !reflect.DeepEqual(installed.DependencyAtoms, []string{recorded}) {
+				t.Errorf("candidate %+v, installed %+v", got.DependencyAtoms, installed.DependencyAtoms)
+			}
+			count := 0
+			for _, issue := range report.Diagnostics {
+				if issue.Code == "dependency_parse" && issue.Package == c.ID.CPV() {
+					count++
+				}
+			}
+			if count != 4 {
+				t.Errorf("lost malformed fields: %+v", report.Diagnostics)
+			}
+		})
+	}
+}

@@ -1,6 +1,10 @@
 package resolve
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/airencracken/arise/internal/depstring"
+)
 
 type eapiContract struct {
 	name                 string
@@ -161,7 +165,11 @@ func TestPMSSourceSlotRestrictions(t *testing.T) {
 				{"|| ( disabled? ( dev/lib:= ) dev/other )", DepTypeRuntime, true, false},
 				{"|| ( dev/lib:* dev/other ) dev/lib:0=", DepTypeRuntime, true, true},
 			} {
-				if _, err := r.parseDependencyField(tc.raw, eapi, n, tc.class, tc.source); (err == nil) != tc.valid {
+				origin := depstring.InstalledDependencies
+				if tc.source {
+					origin = depstring.SourceDependencies
+				}
+				if _, err := r.parseDependencyField(tc.raw, eapi, n, tc.class, origin); (err == nil) != tc.valid {
 					t.Errorf("%+v: %v", tc, err)
 				}
 			}

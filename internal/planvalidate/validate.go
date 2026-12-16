@@ -80,19 +80,31 @@ func validatePackageDependencies(fixture Fixture, pkg Package, installing bool, 
 			classes = append(classes, class)
 		}
 		sort.Strings(classes)
+		features := eapis.Lookup(pkg.EAPI)
 		for _, class := range classes {
 			if !installing && mergeTimeDependency(class) {
 				continue
 			}
-			if pkg.MergeType == "binary" && (class == "DEPEND" || class == "BDEPEND") {
-				continue
-			}
 			expression := strings.TrimSpace(pkg.Dependencies[class])
-			if expression == "" {
+			if expression == "" || features.IgnoresDependency(class) {
 				continue
 			}
 			if !supportedDependencyClasses[class] {
 				*violations = append(*violations, violation("unsupported-dependency-class", pkg.CPV, class, pkg.CPV, "validator does not yet implement this dependency class"))
+				continue
+			}
+			// Incoming binaries must carry valid dependency text even
+			// when their build providers and build root are absent.
+			binaryBuild := pkg.MergeType == "binary" && (class == "DEPEND" || class == "BDEPEND")
+			if binaryBuild && !features.Executable {
+				continue
+			}
+			node, err := parseDependencyField(expression, class, pkg, installing)
+			if err != nil {
+				*violations = append(*violations, violation("invalid-dependency-expression", pkg.CPV, expression, pkg.CPV, err.Error()))
+				continue
+			}
+			if binaryBuild {
 				continue
 			}
 			domainPackages, ok := dependencyDomainState(fixture, class, pkg.EAPI, finalRoot)
@@ -103,18 +115,9 @@ func validatePackageDependencies(fixture Fixture, pkg Package, installing bool, 
 				))
 				continue
 			}
-			node, err := depstring.Parse(expression)
-			if err != nil {
-				*violations = append(*violations, violation("invalid-dependency-expression", pkg.CPV, expression, pkg.CPV, err.Error()))
-				continue
-			}
-			if err := validateDependencyField(node, expression, pkg, installing); err != nil {
-				*violations = append(*violations, violation("invalid-dependency-expression", pkg.CPV, expression, pkg.CPV, err.Error()))
-				continue
-			}
 			// A prebuilt archive already carries its recorded bindings. For
 			// source RDEPEND, require the build ABI in the runtime root.
-			if installing && pkg.MergeType != "binary" && class == "RDEPEND" && eapis.Lookup(pkg.EAPI).Executable && mayBindSlot(expression) {
+			if installing && pkg.MergeType != "binary" && class == "RDEPEND" && features.Executable && mayBindSlot(expression) {
 				if err := bindField(fixture, finalRoot, class, node, pkg); err != nil {
 					issue := violation("unresolved-slot-binding", pkg.CPV, expression, pkg.CPV, err.Error())
 					issue.DependencyClass = class
@@ -126,7 +129,7 @@ func validatePackageDependencies(fixture Fixture, pkg Package, installing bool, 
 				previous := domainPackages.transitions.pending(fixture.Installed, pkg, class)
 				domainPackages.before = &previous
 			}
-			if installing && class != "PDEPEND" && eapis.Lookup(pkg.EAPI).Executable {
+			if installing && class != "PDEPEND" && features.Executable {
 				domainPackages.phaseClass = class
 			}
 			start := len(*violations)
@@ -138,21 +141,28 @@ func validatePackageDependencies(fixture Fixture, pkg Package, installing bool, 
 	}
 }
 
-func validateDependencyField(node depstring.DepNode, raw string, pkg Package, installing bool) error {
+func parseDependencyField(raw, class string, pkg Package, installing bool) (depstring.DepNode, error) {
+	origin := depstring.InstalledDependencies
+	if installing {
+		if pkg.MergeType == "binary" {
+			origin = depstring.BinaryDependencies
+		} else if pkg.Authority == AuthorityEvaluated || pkg.Authority == AuthorityMD5Cache {
+			origin = depstring.SourceDependencies
+		}
+	}
+	node, refs, err := depstring.ParseDependencies(raw, pkg.EAPI, origin, class == "PDEPEND")
+	if err != nil || len(refs) == 0 || !eapis.Lookup(pkg.EAPI).Executable {
+		return node, err
+	}
 	// Older VDB and binary records can omit disabled implicit flags.
 	// Never let a selected flag extend a known set of declarations.
-	source := installing && pkg.MergeType != "binary" && (pkg.Authority == AuthorityEvaluated || pkg.Authority == AuthorityMD5Cache)
-	if (!source && !pkg.IUseEffectiveKnown) || !eapis.Lookup(pkg.EAPI).Executable {
-		return depstring.ValidatePackageDependenciesEAPI(node, pkg.EAPI)
-	}
-	refs, err := depstring.PlanDependencyFlags(node, raw, pkg.EAPI)
-	if err != nil {
-		return err
-	}
 	if pkg.IUseEffectiveKnown {
-		return depstring.CheckDependencyFlags(refs, nil, pkg.IUse)
+		return node, depstring.CheckDependencyFlags(refs, nil, pkg.IUse)
 	}
-	return depstring.CheckDependencyFlags(refs, pkg.Use, pkg.IUse)
+	if origin == depstring.SourceDependencies {
+		return node, depstring.CheckDependencyFlags(refs, pkg.Use, pkg.IUse)
+	}
+	return node, nil
 }
 
 // Build and merge tools are required when a package is installed, not for
@@ -236,11 +246,8 @@ func runtimeDependenciesSatisfied(pkg Package, root []Package) bool {
 		if expression == "" {
 			continue
 		}
-		node, err := depstring.Parse(expression)
+		node, err := parseDependencyField(expression, class, pkg, false)
 		if err != nil {
-			return false
-		}
-		if err := depstring.ValidatePackageDependenciesEAPI(node, pkg.EAPI); err != nil {
 			return false
 		}
 		var violations []Violation

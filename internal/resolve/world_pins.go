@@ -1,6 +1,9 @@
 package resolve
 
-import "github.com/airencracken/arise/internal/atom"
+import (
+	"github.com/airencracken/arise/internal/atom"
+	"github.com/airencracken/arise/internal/depstring"
+)
 
 // An exact target or a range with one matching version can constrain a
 // backend chosen much earlier in the plan. Never exclude a candidate on this
@@ -57,7 +60,7 @@ func (r *resolver) runtimePinConflict(node *PkgNode, vi *VersionInfo, follow boo
 	if vi == nil || vi.Installed || vi.Rdepend == "" {
 		return false
 	}
-	compiled, err := r.parseDependencyField(vi.Rdepend, vi.EAPI, node, DepTypeRuntime, true)
+	compiled, err := r.parseDependencyField(vi.Rdepend, vi.EAPI, node, DepTypeRuntime, depstring.SourceDependencies)
 	if err != nil {
 		return false
 	}

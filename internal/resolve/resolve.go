@@ -1691,8 +1691,9 @@ func completeRemovalIdentity(g *DepGraph, action *PkgAction) error {
 }
 
 type dependencyField struct {
-	raw, eapi    string
-	source, post bool
+	raw, eapi string
+	origin    depstring.DependencyOrigin
+	post      bool
 }
 
 type resolver struct {
@@ -3437,23 +3438,20 @@ type compiledField struct {
 
 // Cache syntax only within a solve attempt. Selection, flags, domains and
 // dependency-class filtering can change after a transaction rollback.
-func (r *resolver) parseDependencyField(raw, eapi string, node *PkgNode, typ DepType, source bool) (compiledField, error) {
-	key := dependencyField{raw, eapi, source, source && typ == DepTypePost}
+func (r *resolver) parseDependencyField(raw, eapi string, node *PkgNode, typ DepType, origin depstring.DependencyOrigin) (compiledField, error) {
+	key := dependencyField{raw, eapi, origin, typ == DepTypePost}
 	if parsed, ok := r.parsedDependencies[key]; ok {
 		return parsed, nil
 	}
+	root, refs, err := depstring.ParseDependencies(raw, eapi, origin, key.post)
 	var parsed compiledField
-	var root depstring.DepNode
-	var err error
-	if source {
-		root, parsed.refs, err = depstring.ParseSourceDependencies(raw, eapi, key.post)
-	} else if root, err = depstring.Parse(raw); err == nil {
-		err = depstring.ValidatePackageDependenciesEAPI(root, eapi)
+	if origin == depstring.SourceDependencies {
+		parsed.refs = refs
 	}
 	if err != nil {
 		return compiledField{}, fmt.Errorf("%s dependency class %d: %w", node.Atom.CP(), typ, err)
 	}
-	parsed.deps, err = compileDependencies(root, node.Atom.CP(), eapi)
+	parsed.deps, err = compileDependencies(root)
 	if err != nil {
 		return compiledField{}, err
 	}
@@ -3462,6 +3460,35 @@ func (r *resolver) parseDependencyField(raw, eapi string, node *PkgNode, typ Dep
 	}
 	r.parsedDependencies[key] = parsed
 	return parsed, nil
+}
+
+func (r *resolver) checkArchiveField(node *PkgNode, vi *VersionInfo, raw string, typ DepType, flags map[string]bool) error {
+	field, err := r.parseDependencyField(raw, vi.EAPI, node, typ, depstring.SourceDependencies)
+	if err != nil {
+		return err
+	}
+	if err := depstring.CheckDependencyFlags(field.refs, r.baseUseByVersion[vi], nil); err != nil {
+		return err
+	}
+	// PMS 8.3.3 forbids := inside any-of and PDEPEND. Only direct
+	// positive requirements in an enabled group can need a binding.
+	domain := DomainBROOT
+	if typ == DepTypeRuntime {
+		domain = DomainSYSROOT
+		if vi.EAPI == "7" && r.config.InstalledByDomain[DomainSYSROOT7] != nil {
+			domain = DomainSYSROOT7
+		}
+	}
+	for _, dep := range field.deps {
+		if dep.Block || dep.Atom == nil || dep.Atom.SlotOp != atom.SlotOpEq || dep.UseCond != "" && !conditionsEnabled(flags, dep.UseCond) {
+			continue
+		}
+		need := resolveUseDependencies(dep.Atom, flags)
+		if matchingInstalledVersion(r.installedNode(need.CP(), domain), need) == nil {
+			return fmt.Errorf("cannot bind %s: no matching build provider installed in %s", need, domain)
+		}
+	}
+	return nil
 }
 
 type dependencyPurpose uint8
@@ -3527,12 +3554,24 @@ func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo
 			// Metadata variables introduced by a later EAPI are not part of the
 			// package's dependency contract. Portage ignores them rather than
 			// interpreting or rejecting their contents.
-			if dependency.typ == DepTypeBuild && !features.BDepend || dependency.typ == DepTypeInstall && !features.IDepend {
+			if features.IgnoresDependency(dependency.typ.fieldName()) {
 				continue
 			}
 			filtered = append(filtered, dependency)
 		}
 		deps = filtered
+	}
+	// An archive can defer installing runtime dependencies, but it must
+	// still publish valid metadata and record its build-time ABI.
+	if r.config.BuildPkgOnly && scheduledVersion && !useInstalledMetadata && scheduledMergeType != "binary" && features.Executable {
+		for _, d := range deps {
+			if d.raw == "" || d.typ == DepTypeDepend || d.typ == DepTypeBuild {
+				continue
+			}
+			if err := r.checkArchiveField(node, vi, d.raw, d.typ, flags); err != nil {
+				return nil, fmt.Errorf("%s %s: %w", node.Atom.CP(), d.typ.fieldName(), err)
+			}
+		}
 	}
 	if r.config.BuildPkgOnly && !r.config.Deep && scheduledMergeType != "binary" {
 		filtered := deps[:0]
@@ -3608,9 +3647,23 @@ func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo
 		for _, dependency := range deps {
 			if dependency.typ != DepTypeDepend && dependency.typ != DepTypeBuild {
 				filtered = append(filtered, dependency)
+				continue
+			}
+			// The binary no longer needs these providers. Check the
+			// recorded expressions before publishing them to the VDB.
+			if features.Executable && dependency.raw != "" {
+				if _, err := r.parseDependencyField(dependency.raw, chosenEAPI, node, dependency.typ, depstring.BinaryDependencies); err != nil {
+					return nil, err
+				}
 			}
 		}
 		deps = filtered
+	}
+	origin := depstring.SourceDependencies
+	if useInstalledMetadata {
+		origin = depstring.InstalledDependencies
+	} else if scheduledMergeType == "binary" {
+		origin = depstring.BinaryDependencies
 	}
 	var edges []*DepEdge
 	for _, d := range deps {
@@ -3623,7 +3676,7 @@ func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo
 		if purpose == verifyRetainedPackage && d.typ != DepTypeRuntime && d.typ != DepTypePost {
 			continue
 		}
-		parsed, err := r.parseDependencyField(d.raw, chosenEAPI, node, d.typ, !useInstalledMetadata && scheduledMergeType != "binary")
+		parsed, err := r.parseDependencyField(d.raw, chosenEAPI, node, d.typ, origin)
 		if err != nil {
 			return nil, err
 		}
@@ -3666,27 +3719,6 @@ func (r *resolver) effectiveBdepsMode() string {
 		return "y"
 	}
 	return mode
-}
-
-func validateUseDependencyEAPI(dependency *atom.Atom, rawEAPI string) error {
-	if dependency == nil || len(dependency.UseFlags) == 0 || rawEAPI == "" {
-		return nil
-	}
-	f := eapis.Lookup(rawEAPI)
-	if !f.Known {
-		return fmt.Errorf("unsupported EAPI %q", rawEAPI)
-	}
-	if !f.UseDependencies {
-		return fmt.Errorf("USE dependencies require EAPI 2 or newer (package uses EAPI %s)", rawEAPI)
-	}
-	if !f.UseDefaults {
-		for _, flag := range dependency.UseFlags {
-			if flag.Default != nil {
-				return fmt.Errorf("USE dependency defaults require EAPI 4 or newer (package uses EAPI %s)", rawEAPI)
-			}
-		}
-	}
-	return nil
 }
 
 func validateVersionMetadataEAPI(version *VersionInfo) error {

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/airencracken/arise/internal/atom"
+	"github.com/airencracken/arise/internal/depstring"
 )
 
 // A replacement that clears !! must commit before its requester runs.
@@ -188,7 +189,7 @@ func (r *resolver) orderDepartingBlocks(a *PkgAction, removed map[string]bool) {
 			if !strings.Contains(field.raw, "!!") {
 				continue
 			}
-			compiled, err := r.parseDependencyField(field.raw, eapi, node, field.kind, false)
+			compiled, err := r.parseDependencyField(field.raw, eapi, node, field.kind, depstring.InstalledDependencies)
 			if err != nil {
 				r.conflicts = append(r.conflicts, fmt.Sprintf("strong blocker: checking %s: %v", versionActionKey(node.Atom.CP(), old), err))
 				continue

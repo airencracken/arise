@@ -50,3 +50,10 @@ func Lookup(name string) (f Features) {
 // Known is the exact identifier predicate for metadata readers. Execution
 // additionally requires Lookup(name).Executable.
 func Known(name string) bool { return Lookup(name).Known }
+
+// IgnoresDependency identifies later metadata fields that have no
+// dependency semantics in this dialect. Unknown fields and EAPIs still
+// need the caller's usual validation.
+func (f Features) IgnoresDependency(class string) bool {
+	return f.Known && (class == "BDEPEND" && !f.BDepend || class == "IDEPEND" && !f.IDepend)
+}

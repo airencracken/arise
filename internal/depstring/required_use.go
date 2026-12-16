@@ -85,7 +85,7 @@ func MetadataProblem(key, raw, eapi string) string {
 		}
 		return ""
 	}
-	return DependencyProblem(raw, eapi)
+	return dependencyProblem(raw, eapi, key == "PDEPEND")
 }
 
 // InactiveChoice reports whether PMS 8.2.3–5 excludes this immediate child.

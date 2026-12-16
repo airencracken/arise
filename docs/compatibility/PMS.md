@@ -85,6 +85,7 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 8.1 and 9.2, [removal hooks](../../internal/integration/departure_test.go) | Run both hooks with the old provider or a committed alternative on native and Prefix roots. Check that strongly blocked arrivals wait for removal | Same | Same |
 | 8.2, groups | All 16 provider subsets for six package expressions, spacing, [frozen LICENSE choices](../../internal/planvalidate/license_audit_test.go), RESTRICT and PROPERTIES. [All three REQUIRED_USE choice operators](../../internal/planadapter/use_choices_test.go) across 32 flag selections and eight expressions each | Same | Same |
 | 8.3.4 and 11.1.1, USE dependencies | [Source and installed plans](../../cmd/arise/effective_iuse_test.go), disabled implicit flags, defaults and [empty or absent declarations](../../internal/planadapter/effective_iuse_test.go) | Same | Same |
+| 8.3, package atoms | [Slot and USE order, wildcard operands](../../internal/depstring/atom_grammar_test.go) and [source versus binary plans](../../internal/planvalidate/atom_grammar_test.go), including disabled branches | Same | Same |
 | 8.3.1–2, operators and blockers | [Inclusive and exclusive bounds, equality, revisions and wildcards](../../internal/resolve/dependency_flags_test.go), weak self-blocks and blocked alternatives | Same | Same |
 | 8.1 and 8.2, simultaneous removals | [All six orders for 125 three-package graphs](../../internal/planadapter/departure_test.go), [alternative providers and cycles](../../internal/resolve/departure_test.go), [native and Prefix hooks](../../internal/integration/departure_test.go) | Same | Same |
 | 8.1 and 8.3.2, strong blockers | Build and merge timing, in-place conflicts and [four parallel jobs](../../internal/planadapter/departure_test.go) with all 24 display orders, 64 sets of waits and four dependency expressions | Also IDEPEND | Same as 8 |
@@ -408,7 +409,16 @@ the replacement. A build against `SLOT=0/1` records `cat/lib:0/1=`,
 which `SLOT=0/2` cannot satisfy. With [separate roots](../../internal/planvalidate/committed_test.go),
 the runtime ABI comes from `SYSROOT` and must also be available in
 `ROOT` at installation. Build host tools use `BROOT`. A build-only job
-needs the ABI for its archive even if it runs on a different machine.
+can defer installing ordinary runtime dependencies. Arise still checks the
+syntax of every supported dependency field and needs a provider for each
+active ABI binding. For a binary install, Arise checks the recorded
+`DEPEND` and `BDEPEND` syntax without requiring the original build tools.
+
+Use `cat/lib:0=` in the ebuild to request a binding. Only a built package
+can supply the recorded form `cat/lib:0/1=`. Keep equals slot operators
+out of `PDEPEND` and `|| ( ... )`, even in disabled branches. To locate
+malformed installed dependencies without changing any files, run
+`arise doctor vdb`.
 
 If Arise reports that it cannot bind a dependency, check the indicated
 build root for a matching provider and

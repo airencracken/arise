@@ -322,3 +322,37 @@ func TestRejectStaleEclassRepair(t *testing.T) {
 	}
 	expect(t, r.VDB, cpv+"/RDEPEND", broken)
 }
+
+func TestPMSRepairAtomGrammar(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			r := fixture(t, false)
+			for _, base := range []string{r.VDB, r.Backup} {
+				put(t, base, cpv+"/EAPI", api+"\n")
+				put(t, base, cpv+"/pkg-1.ebuild", "EAPI="+api+"\n")
+			}
+			const bad = "off?( cat/other )"
+			put(t, r.VDB, cpv+"/RDEPEND", bad)
+			doc, err := Plan(t.Context(), r)
+			if err != nil || len(doc.Actions) != 1 || len(doc.Actions[0].Files) != 1 {
+				t.Fatalf("preview: %+v, %v", doc, err)
+			}
+			expect(t, r.VDB, cpv+"/RDEPEND", bad)
+			for _, expr := range []string{"off? ( cat/lib[x]:0 )", "=cat/lib-1.*", "|| ( cat/other cat/lib:2/3= )"} {
+				put(t, r.Backup, cpv+"/RDEPEND", expr)
+				if _, err := Plan(t.Context(), r); err == nil || !strings.Contains(err.Error(), "RDEPEND") {
+					t.Errorf("backup %q: %v", expr, err)
+				}
+				if err := Apply(t.Context(), r, doc.PlanSHA256); err == nil {
+					t.Fatal("applied changed, invalid backup")
+				}
+				expect(t, r.VDB, cpv+"/RDEPEND", bad)
+			}
+			put(t, r.Backup, cpv+"/RDEPEND", good)
+			if err := Apply(t.Context(), r, doc.PlanSHA256); err != nil {
+				t.Fatal(err)
+			}
+			expect(t, r.VDB, cpv+"/RDEPEND", good)
+		})
+	}
+}
