@@ -203,6 +203,7 @@ CHECKS = {
 			*[f"TestPMSWeakSelfBlock/{eapi}" for eapi in EAPIS]],
 		"internal/imagepolicy": ["TestPMSBuildOwnership"],
 		"internal/vdb": [*[f"TestPMSRemovalMetadata/{eapi}" for eapi in EAPIS],
+			*[f"TestPMSInventoryEAPIDamagedFields/{eapi}" for eapi in EAPIS],
 			"TestPMSInventoryEAPI", "TestReadEAPIPreservesIdentifier", "TestReadEAPIRejectsSpecialFiles"],
 		"internal/binpkg": ["TestPMSRecoveryLegacyEAPI",
 			*[f"TestPMSRecoveryIdentity/{api}" for api in EAPIS],

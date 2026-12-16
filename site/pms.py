@@ -160,6 +160,7 @@ CASE_SECTIONS = {
 	},
 	"internal/vdb": {
 		"TestPMSRemovalMetadata": ("7.4",),
+		"TestPMSInventoryEAPIDamagedFields": ("2.1",),
 	},
 	"internal/planadapter": {
 		"TestPMSRecordedDeclarations": ("11.1.1",),

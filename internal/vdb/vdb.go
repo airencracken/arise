@@ -94,9 +94,14 @@ func ScanWithIssues(ctx context.Context, root string, includeContents bool) ([]P
 	if err != nil {
 		return nil, nil, err
 	}
+	issues, rejected := checkIssueEAPIs(root, inventory.Issues)
 	packages := make([]Package, 0, len(inventory.Packages))
 	for _, installed := range inventory.Packages {
-		dir := filepath.Join(root, installed.ID.CPV())
+		cpv := installed.ID.CPV()
+		if rejected[cpv] {
+			continue
+		}
+		dir := filepath.Join(root, cpv)
 		// The inventory reader trims whitespace in all fields. An EAPI
 		// must match exactly, including any extra record terminators.
 		level, levelErr := ReadKnownEAPI(dir)
@@ -104,12 +109,12 @@ func ScanWithIssues(ctx context.Context, root string, includeContents bool) ([]P
 			levelErr = fmt.Errorf("EAPI changed during installed package scan")
 		}
 		if levelErr != nil {
-			inventory.Issues = append(inventory.Issues, gentooling.Issue{Code: gentooling.IssueInvalidMetadata, Path: filepath.Join(dir, "EAPI"), Package: &installed.ID, Message: levelErr.Error(), Cause: levelErr})
+			issues = append(issues, invalidEAPI(dir, installed.ID, levelErr))
 			continue
 		}
 		effective, readErr := ReadEffectiveIUSE(dir)
 		if readErr != nil {
-			inventory.Issues = append(inventory.Issues, gentooling.Issue{Code: gentooling.IssueInvalidMetadata, Path: filepath.Join(dir, "IUSE_EFFECTIVE"), Package: &installed.ID, Message: readErr.Error(), Cause: readErr})
+			issues = append(issues, gentooling.Issue{Code: gentooling.IssueInvalidMetadata, Path: filepath.Join(dir, "IUSE_EFFECTIVE"), Package: &installed.ID, Message: readErr.Error(), Cause: readErr})
 		}
 		packages = append(packages, Package{EffectiveIUse: effective,
 			NoRemovalHooks: installed.Dependencies.RDepend != "" && noRemovalHooks(dir),
@@ -124,7 +129,7 @@ func ScanWithIssues(ctx context.Context, root string, includeContents bool) ([]P
 			Contents: installed.Contents,
 		})
 	}
-	return packages, inventory.Issues, nil
+	return packages, issues, nil
 }
 
 func renderUseDeclarations(declarations []gentooling.UseDeclaration) []string {
@@ -152,4 +157,38 @@ func noRemovalHooks(dir string) bool {
 		}
 	}
 	return true
+}
+
+// The inventory reader can reject a record before returning its EAPI, or
+// report optional field errors alongside it. Never let a broken SLOT hide
+// an unknown EAPI, or use diagnostics derived from that package's metadata.
+func checkIssueEAPIs(root string, issues []gentooling.Issue) ([]gentooling.Issue, map[string]bool) {
+	if len(issues) == 0 {
+		return nil, nil
+	}
+	rejected := make(map[string]bool)
+	out := issues[:0]
+	for _, issue := range issues {
+		field := filepath.Base(issue.Path)
+		if issue.Package == nil || field == "EAPI" || (issue.Code == gentooling.IssueInterruptedRecord && field == "CONTENTS") {
+			out = append(out, issue)
+			continue
+		}
+		cpv := issue.Package.CPV()
+		if rejected[cpv] {
+			continue
+		}
+		dir := filepath.Join(root, cpv)
+		if err := RequireKnownEAPI(dir); err != nil {
+			rejected[cpv] = true
+			issue = invalidEAPI(dir, *issue.Package, err)
+		}
+		out = append(out, issue)
+	}
+	return out, rejected
+}
+
+func invalidEAPI(dir string, id gentooling.PackageID, err error) gentooling.Issue {
+	id.Slot, id.Subslot, id.Repository = "", "", ""
+	return gentooling.Issue{Code: gentooling.IssueInvalidMetadata, Path: filepath.Join(dir, "EAPI"), Package: &id, Message: err.Error(), Cause: err}
 }

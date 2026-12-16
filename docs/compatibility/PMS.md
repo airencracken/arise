@@ -139,7 +139,9 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 * [Inventory tests](../../internal/vdb/eapi_test.go) check the original
   identifier before accepting installed metadata. Listings omit unknown
   records. Diagnostics report the path and resolution stops to avoid
-  treating an installed package as absent.
+  treating an installed package as absent. This also applies when a broken
+  `SLOT`, repository name or build counter would otherwise hide the EAPI
+  error. Healthy records remain available to `arise doctor vdb`.
 * [Archive tests](../../internal/binpkg/unknown_eapi_test.go) cover GPKG
   and XPAK. [Predecessor](../../internal/rebuild/unknown_eapi_test.go)
   and [transaction tests](../../internal/merge/unknown_eapi_test.go)

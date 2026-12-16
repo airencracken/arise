@@ -232,6 +232,8 @@ class SiteTests(unittest.TestCase):
 			for package, case in (("internal/rebuild", "QueryEAPI"), ("internal/installedquery", "QueryReadOrder")):
 				refs = dict(case_references(package, f"TestPMS{case}/{api}", api))
 				self.assertEqual(set(refs), {"2.1", "12.3.4"})
+			refs = dict(case_references("internal/vdb", f"TestPMSInventoryEAPIDamagedFields/{api}", api))
+			self.assertEqual(set(refs), {"2.1"})
 			for form in ("legacy", "standard"):
 				refs = dict(case_references("internal/binpkg", f"TestPMSExtractionEAPI/{api}/{form}", api))
 				self.assertEqual(set(refs), {"2.1"})

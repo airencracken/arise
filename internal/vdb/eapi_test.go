@@ -82,3 +82,54 @@ func TestPMSInventoryEAPI(t *testing.T) {
 		}
 	}
 }
+
+// A damaged field must not hide the reason that the resolver cannot use
+// the package. A second, healthy record remains available for diagnosis.
+func TestPMSInventoryEAPIDamagedFields(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			for _, name := range []string{"SLOT", "repository", "BUILD_TIME", "COUNTER", "missing-slot", "multiple"} {
+				t.Run(name, func(t *testing.T) {
+					root := t.TempDir()
+					bad := filepath.Join(root, "app-misc/probe-2")
+					for _, dir := range []string{bad, filepath.Join(root, "app-misc/probe-1")} {
+						if err := os.MkdirAll(dir, 0755); err != nil {
+							t.Fatal(err)
+						}
+						fields := map[string]string{"CONTENTS": "", "EAPI": api + "\n", "SLOT": "0", "repository": "test"}
+						if dir == bad {
+							fields["EAPI"] = "0" + api + "\n"
+							switch name {
+							case "missing-slot":
+								delete(fields, "SLOT")
+							case "SLOT", "repository":
+								fields[name] = ""
+							case "multiple":
+								fields["BUILD_TIME"], fields["COUNTER"] = "bad", "bad"
+							default:
+								fields[name] = "bad"
+							}
+						}
+						for file, data := range fields {
+							if err := os.WriteFile(filepath.Join(dir, file), []byte(data), 0644); err != nil {
+								t.Fatal(err)
+							}
+						}
+					}
+					for _, contents := range []bool{false, true} {
+						pkgs, issues, err := ScanWithIssues(t.Context(), root, contents)
+						if err != nil || len(pkgs) != 1 || pkgs[0].CPV() != "app-misc/probe-1" || len(issues) != 1 ||
+							issues[0].Path != filepath.Join(bad, "EAPI") || issues[0].Package == nil ||
+							issues[0].Package.CPV() != "app-misc/probe-2" ||
+							issues[0].Package.Slot != "" || issues[0].Package.Repository != "" {
+							t.Errorf("contents=%t: packages %v, issues %v, error %v", contents, pkgs, issues, err)
+						}
+						if got, err := scanPackages(root, contents); err == nil || len(got) != 0 {
+							t.Errorf("contents=%t: used partial state %v, error %v", contents, got, err)
+						}
+					}
+				})
+			}
+		})
+	}
+}
