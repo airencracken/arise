@@ -239,7 +239,7 @@ func TestApplyPackagePolicyNetworkTests(t *testing.T) {
 		{name: "conditional enabled", features: "network-sandbox test", restrict: "test", properties: "test? ( test_network )", use: map[string]bool{"test": true}, allow: "network", wantTests: true, wantProperty: true},
 		{name: "conditional disabled", features: "network-sandbox test", restrict: "test", properties: "test? ( test_network )", allow: "network"},
 		{name: "unrelated restriction", features: "network-sandbox test", restrict: "test", allow: "network"},
-		{name: "all ordinary tests", features: "network-sandbox test", restrict: "test", allow: "all", wantTests: true},
+		{name: "all requires an exception", features: "network-sandbox test", restrict: "test", allow: "all", wantTests: false},
 		{name: "exact allow token", features: "network-sandbox test", restrict: "test", properties: "test_network", allow: "not-network", wantProperty: true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -368,11 +368,11 @@ func TestPMSProperties(t *testing.T) {
 			}{
 				{"live", "live", "", false},
 				{"restricted", "test_privileged", "", false},
-				{"privileged", "test_privileged", "privileged", true},
+				{"privileged", "test_privileged", "privileged", api == "9"},
 				{"inactive", "off? ( test_privileged ) live", "privileged", false},
 				{"partial", "test_network test_privileged", "network", false},
-				{"both", "enabled? ( test_network test_privileged )", "privileged network", true},
-				{"all", "test_network test_privileged", "all", true},
+				{"both", "enabled? ( test_network test_privileged )", "privileged network", api == "9"},
+				{"all", "test_network test_privileged", "all", api == "9"},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
 					request := Request{Protocol: Version, ID: "properties", Command: "run_phase", Phase: "src_test", EAPI: api, Ebuild: filepath.Join(root, "test.ebuild")}

@@ -5,14 +5,15 @@ package eapi
 // Features includes historical metadata and profile dialects needed to
 // inspect installed state. Only Executable dialects have phase workers.
 type Features struct {
-	Known, Executable, PackageProvided       bool
-	SlotDependencies, IUSEDefaults           bool
-	UseDependencies, StrongBlockers          bool
-	UseDefaults, RequiredUse                 bool
-	SlotOperators, StableMasks               bool
-	BDepend, ProfileDirectories, ActiveAnyOf bool
-	IDepend, ArbitraryUpdateNames            bool
-	StableDefaults, InheritProfileEAPI       bool
+	Known, Executable, PackageProvided            bool
+	SlotDependencies, IUSEDefaults                bool
+	UseDependencies, StrongBlockers               bool
+	UseDefaults, RequiredUse                      bool
+	SlotOperators, StableMasks                    bool
+	BDepend, ProfileDirectories, ActiveAnyOf      bool
+	IDepend, ArbitraryUpdateNames                 bool
+	StableDefaults, InheritProfileEAPI            bool
+	NetworkTestException, PrivilegedTestException bool
 }
 
 // Lookup returns no capabilities for an unknown identifier. An omitted
@@ -20,9 +21,11 @@ type Features struct {
 func Lookup(name string) (f Features) {
 	switch name {
 	case "9":
+		f.PrivilegedTestException = true
 		f.StableDefaults, f.InheritProfileEAPI = true, true
 		fallthrough
 	case "8":
+		f.NetworkTestException = true
 		f.IDepend, f.ArbitraryUpdateNames = true, true
 		fallthrough
 	case "7":

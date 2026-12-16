@@ -21,7 +21,7 @@ check_dir() {
 }
 pkg_pretend() { check_dir; }
 pkg_setup() { check_dir; }
-src_unpack() { [[ $PWD == "$WORKDIR" ]] || die "unpack outside WORKDIR"; mkdir -p "$S" || die; }
+src_unpack() { declare -F default_src_unpack >/dev/null || die "missing default_src_unpack"; [[ $PWD == "$WORKDIR" ]] || die "unpack outside WORKDIR"; mkdir -p "$S" || die; }
 src_prepare() { [[ $PWD == "$S" ]] || die prepare; default; }
 src_configure() { [[ $PWD == "$S" ]] || die configure; default_src_configure; }
 src_compile() { [[ $PWD == "$S" ]] || die compile; default; }
@@ -29,8 +29,13 @@ src_test() { [[ $PWD == "$S" ]] || die test; default_src_test; }
 src_install() { [[ $PWD == "$S" ]] || die install; default; }
 pkg_preinst() { check_dir; }
 pkg_postinst() { check_dir; }
+pkg_prerm() { check_dir; }
+pkg_postrm() { check_dir; }
+pkg_nofetch() { check_dir; default_pkg_nofetch; }
+pkg_config() { check_dir; }
+pkg_info() { check_dir; }
 `)
-			runPhaseStateSequence(t, r, false, "pkg_pretend", "pkg_setup", "src_unpack", "src_prepare", "src_configure", "src_compile", "src_test", "src_install", "pkg_preinst", "pkg_postinst")
+			runPhaseStateSequence(t, r, false, "pkg_pretend", "pkg_setup", "src_unpack", "src_prepare", "src_configure", "src_compile", "src_test", "src_install", "pkg_preinst", "pkg_postinst", "pkg_config", "pkg_info", "pkg_prerm", "pkg_postrm", "pkg_nofetch")
 			// Neither optional hook has an explicit default implementation.
 			r = phaseStateRequestForEAPI(t, api, "")
 			runPhaseStateSequence(t, r, false, "pkg_info", "pkg_config")

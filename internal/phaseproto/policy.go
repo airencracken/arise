@@ -10,6 +10,7 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/depstring"
+	"github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/arise/internal/llvmtargets"
 	"github.com/airencracken/arise/internal/portage"
 )
@@ -103,21 +104,26 @@ func EvaluatePolicyExpression(raw string, use map[string]bool) ([]string, error)
 }
 
 func EvaluateExecutionPolicy(featureText, restrictText, propertyText string, use map[string]bool) (ExecutionPolicy, error) {
-	return evaluateExecutionPolicy(featureText, restrictText, propertyText, "", use)
+	return evaluateExecutionPolicy(eapi.Features{}, featureText, restrictText, propertyText, "", use)
 }
 
-func testRestrictionOverridden(allowText string, properties []string) bool {
+// PMS 7 §§8.2.8–9 and PMS 8/9 §§7.3.5–6. ALLOW_TEST can opt into
+// declared exceptions. It cannot create one for a restricted package.
+func testRestrictionOverridden(dialect eapi.Features, allowText string, properties []string) bool {
 	allow := strings.Fields(allowText)
-	if slices.Contains(allow, "all") {
-		return true
-	}
+	all := slices.Contains(allow, "all")
 	network := slices.Contains(properties, "test_network")
 	privileged := slices.Contains(properties, "test_privileged")
-	// A network exception alone must never authorize a privileged test.
-	return (network || privileged) && (!network || slices.Contains(allow, "network")) && (!privileged || slices.Contains(allow, "privileged"))
+	if network && (!dialect.NetworkTestException || !(all || slices.Contains(allow, "network"))) {
+		return false
+	}
+	if privileged && (!dialect.PrivilegedTestException || !(all || slices.Contains(allow, "privileged"))) {
+		return false
+	}
+	return network || privileged
 }
 
-func evaluateExecutionPolicy(featureText, restrictText, propertyText, allowTestText string, use map[string]bool) (ExecutionPolicy, error) {
+func evaluateExecutionPolicy(dialect eapi.Features, featureText, restrictText, propertyText, allowTestText string, use map[string]bool) (ExecutionPolicy, error) {
 	policy := ExecutionPolicy{Configured: true, Fetch: true, Strip: true}
 	for _, token := range strings.Fields(featureText) {
 		enabled, name := true, token
@@ -173,7 +179,7 @@ func evaluateExecutionPolicy(featureText, restrictText, propertyText, allowTestT
 			policy.UserPriv = false
 			policy.DropPrivileges = false
 		case "test":
-			policy.Tests = policy.Tests && testRestrictionOverridden(allowTestText, properties)
+			policy.Tests = policy.Tests && testRestrictionOverridden(dialect, allowTestText, properties)
 		case "fetch":
 			policy.Fetch = false
 		case "strip":
@@ -403,7 +409,7 @@ func ApplyPackagePolicy(request Request, policy PackagePolicy) (Request, error) 
 		featuresText = request.Env["FEATURES"]
 	}
 	if featuresText != "" || policy.Restrict != "" || policy.Properties != "" {
-		executionPolicy, policyErr := evaluateExecutionPolicy(featuresText, policy.Restrict, policy.Properties, request.Env["ALLOW_TEST"], policy.Use)
+		executionPolicy, policyErr := evaluateExecutionPolicy(eapi.Lookup(request.EAPI), featuresText, policy.Restrict, policy.Properties, request.Env["ALLOW_TEST"], policy.Use)
 		if policyErr != nil {
 			return request, fmt.Errorf("phase policy: %w", policyErr)
 		}

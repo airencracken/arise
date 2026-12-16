@@ -121,3 +121,36 @@ func (cfg MergeConfig) checkRecordedPath(path string) error {
 	parent := filepath.Dir(strings.TrimPrefix(canonical, cfg.EPrefix+"/"))
 	return eprefix.CheckDirectories(cfg.effectiveRoot(), parent)
 }
+
+// CheckPrefixRemoval checks the installed record and its payload before
+// preview and recovery capture. Unmerge checks them again under lock.
+func CheckPrefixRemoval(root, prefix, path string) error {
+	if err := eprefix.CheckRecord(root, prefix, path); err != nil {
+		return err
+	}
+	scope := MergeConfig{RootDir: root, EPrefix: prefix}
+	_, err := scope.removalEntries(path)
+	return err
+}
+
+func (scope MergeConfig) removalEntries(pkgPath string) ([]contentsEntry, error) {
+	contentsPath := filepath.Join(pkgPath, "CONTENTS")
+	data, err := readInstalledFile(contentsPath)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, fmt.Errorf("unmerge: no file list found for package at %s — it may already be removed", pkgPath)
+		}
+		return nil, fmt.Errorf("unmerge: could not read the file list for removal: %w", err)
+	}
+
+	entries, err := parseContents(string(data))
+	if err != nil {
+		return nil, fmt.Errorf("unmerge: could not parse the file list for removal: %w", err)
+	}
+	for _, entry := range entries {
+		if err := scope.checkRecordedPath(entry.Path); err != nil {
+			return nil, err
+		}
+	}
+	return entries, nil
+}

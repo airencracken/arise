@@ -66,6 +66,22 @@ func checkPrefixCommand(cmd string, args []string) error {
 		return nil
 	}
 	switch cmd {
+	case "uninstall", "unmerge", "remove":
+		if filepath.Clean(commandEnv("ROOT", "/")) != "/" {
+			if err := checkMountedPrefixState(); err != nil {
+				return err
+			}
+			for _, path := range []string{*journalDir, filepath.Join(*binpkgDir, ".arise-recovery")} {
+				rel, err := filepath.Rel(commandStatePath("/"), path)
+				if err != nil || !filepath.IsLocal(rel) {
+					return fmt.Errorf("uninstall: journal and recovery paths must be inside EPREFIX")
+				}
+				if err := eprefix.CheckDirectories(commandStatePath("/"), rel); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
 	case "config":
 		if commandEnv("ROOT", "/") == "/" && *vdbDir == commandStatePath("/var/db/pkg") && *portageConfigRoot == commandStatePath("/etc/portage") {
 			return nil
@@ -89,13 +105,13 @@ func checkPrefixCommand(cmd string, args []string) error {
 			return nil
 		}
 		if *usePkgOnly && !*buildPkgOnly && filepath.Clean(commandEnv("ROOT", "/")) != "/" {
-			return checkMountedPrefixInstall()
+			return checkMountedPrefixState()
 		}
 	}
-	return fmt.Errorf("%s: unsupported operation with EPREFIX. Use installed, info --value, doctor vdb, source-only --pretend or --buildpkgonly, or --usepkgonly with a mounted ROOT", cmd)
+	return fmt.Errorf("%s: unsupported operation with EPREFIX. Use installed, info --value, doctor vdb, source-only --pretend or --buildpkgonly, or --usepkgonly or uninstall with a mounted ROOT", cmd)
 }
 
-func checkMountedPrefixInstall() error {
+func checkMountedPrefixState() error {
 	root := commandEnv("ROOT", "/")
 	if err := eprefix.CheckDatabase(root, targetPrefix(), *vdbDir); err != nil {
 		return err

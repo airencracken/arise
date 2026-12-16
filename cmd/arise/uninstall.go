@@ -55,7 +55,8 @@ func runUninstall(args []string, dbPath, repoDir string) {
 		os.Exit(1)
 	}
 	resolveGraph := g.ToResolveGraph()
-	removals, err := prepareUninstallTargets(*vdbDir, resolved, resolveGraph)
+	saved := make(map[string]*rebuild.SavedRemoval)
+	removals, err := prepareUninstallTargets(*vdbDir, resolved, resolveGraph, saved)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "uninstall: %v\n", err)
 		os.Exit(1)
@@ -170,7 +171,12 @@ func runUninstall(args []string, dbPath, repoDir string) {
 	for index, path := range vdbPaths {
 		rebuildCfg := buildRebuildConfig(repoDir, 0, nil, nil)
 		rebuildCfg.AllowLiveRoot = true
-		lifecycle, err := rebuild.OpenRemovalLifecycle(path, rebuildCfg)
+		var lifecycle *rebuild.InstalledLifecycle
+		if plan := saved[path]; plan != nil {
+			lifecycle, err = plan.Open(rebuildCfg)
+		} else {
+			lifecycle, err = rebuild.OpenRemovalLifecycle(path, rebuildCfg)
+		}
 		if err != nil {
 			if statusErr := markRecoverySetOutcome(recoveryPath, err); statusErr != nil {
 				fmt.Fprintf(os.Stderr, "uninstall: recovery set remains active: %v\n", statusErr)
@@ -180,7 +186,7 @@ func runUninstall(args []string, dbPath, repoDir string) {
 		}
 		closed := false
 		var lifecycleErrors []error
-		cfg := merge.UnmergeConfig{RootDir: commandEnv("ROOT", "/"), VDBDir: *vdbDir, PackagePath: path, JournalDir: *journalDir, AllowLiveRoot: true, VDBLockHeld: true,
+		cfg := merge.UnmergeConfig{RootDir: commandEnv("ROOT", "/"), EPrefix: targetPrefix(), VDBDir: *vdbDir, PackagePath: path, JournalDir: *journalDir, AllowLiveRoot: true, VDBLockHeld: true,
 			BeforeRemoval: func() error {
 				if hookErr := lifecycle.Run(context.Background(), "pkg_prerm"); hookErr != nil {
 					lifecycleErrors = append(lifecycleErrors, hookErr)
@@ -302,23 +308,56 @@ func publishUninstallRecoverySet(ctx context.Context, vdbPaths []string, request
 }
 
 func validateUninstallVDB(vdbPath string) error {
-	if _, err := os.Stat(filepath.Join(vdbPath, "CONTENTS")); err != nil {
-		return fmt.Errorf("installed VDB entry: %w", err)
+	_, err := inspectUninstallVDB(vdbPath)
+	return err
+}
+
+func inspectUninstallVDB(vdbPath string) (*rebuild.SavedRemoval, error) {
+	for _, dir := range []string{filepath.Dir(vdbPath), vdbPath} {
+		info, err := os.Lstat(dir)
+		if err != nil {
+			return nil, err
+		}
+		if !info.IsDir() {
+			return nil, fmt.Errorf("invalid installed directory %q", dir)
+		}
 	}
-	storedEbuilds, _ := filepath.Glob(filepath.Join(vdbPath, "*.ebuild"))
-	if len(storedEbuilds) != 1 {
-		return fmt.Errorf("expected exactly one stored ebuild")
+	storedEbuilds, err := filepath.Glob(filepath.Join(vdbPath, "*.ebuild"))
+	if err != nil || len(storedEbuilds) != 1 || filepath.Base(storedEbuilds[0]) != filepath.Base(vdbPath)+".ebuild" {
+		return nil, fmt.Errorf("expected exactly one matching stored ebuild")
+	}
+	for _, name := range []string{"CONTENTS", filepath.Base(storedEbuilds[0]), "environment.bz2", "DEFINED_PHASES", "ARISE_PHASE_ENV_ABI"} {
+		path := filepath.Join(vdbPath, name)
+		info, err := os.Lstat(path)
+		if os.IsNotExist(err) && name != "CONTENTS" && path != storedEbuilds[0] {
+			continue
+		}
+		if err != nil {
+			return nil, fmt.Errorf("installed VDB entry: %w", err)
+		}
+		if !info.Mode().IsRegular() {
+			return nil, fmt.Errorf("expected regular file %q", path)
+		}
 	}
 	stored, err := os.ReadFile(storedEbuilds[0])
 	if err != nil {
-		return fmt.Errorf("read stored ebuild: %w", err)
+		return nil, err
 	}
+	source := string(stored)
+	var custom []string
 	for _, phase := range []string{"pkg_prerm", "pkg_postrm"} {
-		if removalHookDeclared(string(stored), phase) && !lifecycleNoopWithLiveRoot(string(stored), phase) && !knownGentooRemoval(vdbPath, string(stored), phase) {
-			return fmt.Errorf("certified lane forbids custom %s", phase)
+		if !removalHookDeclared(source, phase) {
+			continue
 		}
+		if targetPrefix() == "" && (lifecycleNoopWithLiveRoot(source, phase) || knownGentooRemoval(vdbPath, source, phase)) {
+			continue
+		}
+		custom = append(custom, phase)
 	}
-	return nil
+	if len(custom) == 0 && targetPrefix() == "" {
+		return nil, nil
+	}
+	return rebuild.InspectSavedRemoval(vdbPath, source, custom)
 }
 
 func validateELFRemovalOrder(vdbDir string, cpvs []string) error {

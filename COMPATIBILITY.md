@@ -103,7 +103,13 @@ the package offset, staged files and replacement records. It does not
 relocate binaries. Packages with lifecycle hooks also require a signed
 GPKG, a trusted keyring and compatible Arise phase state.
 
-For live Prefix merges, source installs, standalone removals and repairs,
+Preview a standalone removal with
+`ROOT=/mnt EPREFIX=/opt/gentoo arise --pretend uninstall app-misc/hello`.
+Use a trusted target. Hooks run installed code with your privileges.
+Arise checks the Prefix, file list and saved environment before removal
+and keeps a recovery set in the target’s binary package directory.
+
+For live Prefix merges and removals, source installs and repairs,
 use the Prefix installation’s Portage.
 
 ### Test a Prefix upgrade

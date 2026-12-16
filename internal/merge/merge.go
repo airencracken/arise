@@ -1741,23 +1741,9 @@ func UnmergeWithConfig(ctx context.Context, cfg UnmergeConfig) (returnErr error)
 	if err := vdb.RequireKnownEAPI(pkgPath); err != nil {
 		return fmt.Errorf("unmerge: %w", err)
 	}
-	contentsPath := filepath.Join(pkgPath, "CONTENTS")
-	data, err := readInstalledFile(contentsPath)
+	entries, err := scope.removalEntries(pkgPath)
 	if err != nil {
-		if os.IsNotExist(err) {
-			return fmt.Errorf("unmerge: no file list found for package at %s — it may already be removed", pkgPath)
-		}
-		return fmt.Errorf("unmerge: could not read the file list for removal: %w", err)
-	}
-
-	entries, err := parseContents(string(data))
-	if err != nil {
-		return fmt.Errorf("unmerge: could not parse the file list for removal: %w", err)
-	}
-	for _, entry := range entries {
-		if err := scope.checkRecordedPath(entry.Path); err != nil {
-			return err
-		}
+		return err
 	}
 	otherOwners, err := ownershipExcluding(rootDir, vdbRoot, recordedPaths(entries), pkgPath)
 	if err != nil {

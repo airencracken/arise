@@ -6,10 +6,12 @@ import (
 	"path/filepath"
 
 	"github.com/airencracken/arise/internal/atom"
+	"github.com/airencracken/arise/internal/merge"
+	"github.com/airencracken/arise/internal/rebuild"
 	"github.com/airencracken/arise/internal/resolve"
 )
 
-func prepareUninstallTargets(vdb string, targets []string, g *resolve.DepGraph) ([]resolve.PkgAction, error) {
+func prepareUninstallTargets(vdb string, targets []string, g *resolve.DepGraph, saved map[string]*rebuild.SavedRemoval) ([]resolve.PkgAction, error) {
 	var removals []resolve.PkgAction
 	for _, cpv := range targets {
 		parsed, err := atom.Parse(cpv)
@@ -17,7 +19,11 @@ func prepareUninstallTargets(vdb string, targets []string, g *resolve.DepGraph) 
 			return nil, fmt.Errorf("invalid resolved installed package %q", cpv)
 		}
 		path := filepath.Join(vdb, parsed.Category, parsed.Package+"-"+parsed.Version.Raw)
-		if err := validateUninstallVDB(path); err != nil {
+		saved[path], err = inspectUninstallVDB(path)
+		if err == nil && targetPrefix() != "" {
+			err = merge.CheckPrefixRemoval(commandEnv("ROOT", "/"), targetPrefix(), path)
+		}
+		if err != nil {
 			return nil, fmt.Errorf("%s: %w", cpv, err)
 		}
 		removals = append(removals, resolve.PkgAction{Atom: parsed, Action: "uninstall", Domain: resolve.DomainROOT})

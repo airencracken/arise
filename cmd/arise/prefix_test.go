@@ -109,7 +109,12 @@ src_install() {
 		t.Fatal(err)
 	}
 	run("/link", 2, "installed", "--best", "app-misc/example")
-	for _, args := range [][]string{{"app-misc/probe"}, {"--resume"}, {"config", "app-misc/example"}, {"deselect", "app-misc/example"}, {"--deselect", "app-misc/example"}, {"-k", "app-misc/probe"}, {"-K", "--vdb-dir", filepath.Join(root, "var/db/pkg"), "app-misc/probe"}, {"-K", "--world-file", filepath.Join(root, "var/lib/portage/world"), "app-misc/probe"}} {
+	for _, args := range [][]string{{"app-misc/probe"}, {"--resume"}, {"config", "app-misc/example"}, {"--pretend", "--vdb-dir", filepath.Join(root, "var/db/pkg"), "uninstall", "app-misc/example"},
+		{"--pretend", "--world-file", filepath.Join(root, "var/lib/portage/world"), "unmerge", "app-misc/example"},
+		{"--pretend", "--binpkg-dir", filepath.Join(root, "var/cache/binpkgs"), "uninstall", "app-misc/example"},
+		{"--pretend", "--journal-dir", filepath.Join(root, "var/tmp"), "uninstall", "app-misc/example"},
+		{"--pretend", "--portage-config-root", filepath.Join(root, "etc/portage"), "remove", "app-misc/example"},
+		{"deselect", "app-misc/example"}, {"--deselect", "app-misc/example"}, {"-k", "app-misc/probe"}, {"-K", "--vdb-dir", filepath.Join(root, "var/db/pkg"), "app-misc/probe"}, {"-K", "--world-file", filepath.Join(root, "var/lib/portage/world"), "app-misc/probe"}} {
 		if !strings.Contains(run(prefix, 2, args...), "EPREFIX") {
 			t.Errorf("missing refusal for %v", args)
 		}

@@ -1771,7 +1771,7 @@ func TestSupportedEAPIDefaultAndLifecycleMatrix(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			for _, phase := range phases {
+			for _, phase := range append(phases, "pkg_pretend", "pkg_info", "pkg_config") {
 				request := Request{
 					Protocol:  Version,
 					ID:        "matrix-" + eapi + "-" + phase,
@@ -1781,6 +1781,7 @@ func TestSupportedEAPIDefaultAndLifecycleMatrix(t *testing.T) {
 					Ebuild:    ebuild,
 					WorkDir:   work,
 					SourceDir: source,
+					TempDir:   t.TempDir(),
 					ImageDir:  image,
 				}
 				events, runErr := runWorkerCommand(exec.CommandContext(context.Background(), "bash", "--noprofile", "--norc", "-c", bashWorker), request)
@@ -1789,6 +1790,21 @@ func TestSupportedEAPIDefaultAndLifecycleMatrix(t *testing.T) {
 				}
 				if len(events) != 2 || events[0].Kind != "phase" || events[0].Message != phase || events[1].Kind != "result" || events[1].ExitCode == nil || *events[1].ExitCode != 0 {
 					t.Fatalf("%s events = %#v", phase, events)
+				}
+				if strings.HasPrefix(phase, "pkg_") {
+					// A successful no-op must leave the source and image untouched.
+					for _, path := range []string{work, source, image} {
+						entries, err := os.ReadDir(path)
+						if err != nil {
+							t.Fatal(err)
+						}
+						if path == work && len(entries) == 1 && entries[0].Name() == "pkg-1" && entries[0].IsDir() {
+							continue
+						}
+						if path == work || len(entries) != 0 {
+							t.Fatalf("%s unexpectedly changed %s: %v", phase, path, entries)
+						}
+					}
 				}
 			}
 		})

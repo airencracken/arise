@@ -169,6 +169,7 @@ CHECKS = {
 			*[f"TestPMSPreservedSlotEAPI/{api}" for api in EAPIS],
 			"TestPMSBuildRootDrift", "TestPMSBuildRootConfig",
 			*[f"TestPMSPlanEffectiveUse/{eapi}/{case}" for eapi in EAPIS for case in ("profile", "installed", "empty", "legacy")],
+			*[f"TestPMSStandaloneHooks/{eapi}/{kind}" for eapi in EAPIS for kind in ("arise", "portage", "prefix")],
 			*[f"TestPMSUninstallOrder/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSConfigPrompt/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSBuildRootAudit/{eapi}" for eapi in EAPIS],

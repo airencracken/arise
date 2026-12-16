@@ -146,6 +146,11 @@ class SiteTests(unittest.TestCase):
 			slot = "8.2.6.3" if api == "7" else "8.3.3"
 			for case in ("SlotRanking", "RetiringSlots", "BindingSchedules"):
 				self.assertEqual(set(dict(case_references("internal/planadapter", f"TestPMS{case}/{api}", api))), {"8.1", slot})
+			restrict = "8.2.8" if api == "7" else "7.3.6"
+			self.assertIn(restrict, dict(case_references("internal/rebuild", f"TestPMSPrivilegedTests/{api}", api)))
+			for kind in ("arise", "portage", "prefix"):
+				refs = dict(case_references("cmd/arise", f"TestPMSStandaloneHooks/{api}/{kind}", api))
+				self.assertEqual(set(refs), {"8.1", "9.1", "9.1.3", "9.1.10", "9.1.11", "9.1.12", "9.1.13", "9.1.14", "11.2"})
 			for case in ("upgrade", "downgrade-prefix"):
 				refs = dict(case_references("internal/integration", f"TestPMSBatchExecution/{api}/{case}", api))
 				self.assertEqual(set(refs), {"8.1", slot, "9.2", "12.3.4"})

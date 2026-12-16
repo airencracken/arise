@@ -117,8 +117,15 @@ ROOT=/mnt EPREFIX=/opt/gentoo arise \-K app-misc/hello
 ROOT=/mnt EPREFIX=/opt/gentoo arise installed \-\-check app-misc/hello
 .fi
 .PP
-Use the Prefix installation's Portage for live merges, source installs,
-standalone removals and repairs.
+Preview removal on a trusted mounted Prefix. Installed hooks run with
+your privileges. Keep the recovery directory and journal inside the Prefix.
+.PP
+.nf
+ROOT=/mnt EPREFIX=/opt/gentoo arise \-\-pretend uninstall app-misc/hello
+.fi
+.PP
+Use the Prefix installation's Portage for live merges and removals,
+source installs and repairs.
 .SS Share compiler jobs
 Preview two concurrent packages sharing eight compiler slots. Check support
 for \-\-compiler\-jobs in your installed version.

@@ -294,6 +294,14 @@ func (l *InstalledLifecycle) run(ctx context.Context, phase string, console *pha
 // the snapshot or imposing a separate limit on each declaration.
 func legacyLifecycleFunctions(environment []byte) map[string]bool {
 	functions := make(map[string]bool)
+	for name := range lifecycleFunctionCounts(environment) {
+		functions[name] = true
+	}
+	return functions
+}
+
+func lifecycleFunctionCounts(environment []byte) map[string]int {
+	functions := make(map[string]int)
 	for raw := range bytes.Lines(environment) {
 		declaration := bytes.TrimSpace(raw)
 		if !bytes.HasPrefix(declaration, []byte("pkg_")) && !bytes.HasPrefix(declaration, []byte("function pkg_")) {
@@ -302,7 +310,7 @@ func legacyLifecycleFunctions(environment []byte) map[string]bool {
 		line := string(declaration)
 		for _, phase := range []string{"pkg_pretend", "pkg_setup", "pkg_preinst", "pkg_postinst", "pkg_prerm", "pkg_postrm", "pkg_config", "pkg_info", "pkg_nofetch"} {
 			if line == phase+" ()" || line == phase+"()" || line == "function "+phase+" ()" || line == "function "+phase+"()" {
-				functions[phase] = true
+				functions[phase]++
 			}
 		}
 	}

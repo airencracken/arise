@@ -2528,9 +2528,48 @@ func TestFetchPolicyEAPIChange(t *testing.T) {
 	}
 }
 
+// RESTRICT=test only has the exceptions listed in that edition's
+// PROPERTIES section. Exercise the final phase list, including inactive USE
+// branches and disabled tests, rather than just the parsed metadata.
+func checkTestRestrictions(t *testing.T, api string) {
+	t.Helper()
+	root := t.TempDir()
+	for _, properties := range []string{"", "test_network", "test_privileged", "test_network test_privileged"} {
+		for _, allow := range []string{"", "all", "network", "privileged", "network privileged"} {
+			for _, restricted := range []bool{false, true} {
+				for _, features := range []string{"test", "-test"} {
+					request := phaseproto.Request{Protocol: phaseproto.Version, ID: "test-restriction", Command: "run_phase", Phase: "src_compile", EAPI: api, Ebuild: filepath.Join(root, "probe.ebuild")}
+					got, err := phaseproto.ApplyPackagePolicy(request, phaseproto.PackagePolicy{
+						Repositories: []portage.RepoEntry{{Name: "gentoo", Location: root}}, Repository: "gentoo",
+						Configuration: &portage.Config{MakeConf: map[string]string{"FEATURES": features, "ALLOW_TEST": allow}},
+						Restrict:      "blocked? ( test )", Use: map[string]bool{"blocked": restricted}, Properties: properties,
+					})
+					if err != nil {
+						t.Fatal(err)
+					}
+					exception := false
+					switch properties {
+					case "test_network":
+						exception = api != "7" && (allow == "network" || allow == "network privileged" || allow == "all")
+					case "test_privileged":
+						exception = api == "9" && (allow == "privileged" || allow == "network privileged" || allow == "all")
+					case "test_network test_privileged":
+						exception = api == "9" && (allow == "network privileged" || allow == "all")
+					}
+					want := features == "test" && (!restricted || exception)
+					if slices.Contains(protocolBuildPhases(got.Policy), "src_test") != want {
+						t.Errorf("properties=%q ALLOW_TEST=%q blocked=%v FEATURES=%q want src_test=%v", properties, allow, restricted, features, want)
+					}
+				}
+			}
+		}
+	}
+}
+
 func TestPMSPrivilegedTests(t *testing.T) {
 	for _, api := range []string{"7", "8", "9"} {
 		t.Run(api, func(t *testing.T) {
+			checkTestRestrictions(t, api)
 			root := t.TempDir()
 			for _, allow := range []string{"", "network", "privileged", "all"} {
 				request := phaseproto.Request{Protocol: phaseproto.Version, ID: "test-conditions", Command: "run_phase", Phase: "src_compile", EAPI: api, Ebuild: filepath.Join(root, "example.ebuild")}

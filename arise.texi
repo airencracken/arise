@@ -196,8 +196,15 @@ ROOT=/mnt EPREFIX=/opt/gentoo arise -K app-misc/hello
 ROOT=/mnt EPREFIX=/opt/gentoo arise installed --check app-misc/hello
 @end example
 
-Use the Prefix installation's Portage for live merges, source installs,
-standalone removals and repairs.
+Preview removal on a trusted mounted Prefix. Installed hooks run with
+your privileges. Keep the recovery directory and journal inside the Prefix.
+
+@example
+ROOT=/mnt EPREFIX=/opt/gentoo arise --pretend uninstall app-misc/hello
+@end example
+
+Use the Prefix installation's Portage for live merges and removals,
+source installs and repairs.
 
 @section Share compiler jobs
 @cindex Share compiler jobs

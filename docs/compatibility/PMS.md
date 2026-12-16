@@ -100,6 +100,7 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 11.1.3–4 and 12, installation paths | Staging and hooks | Also relative dosym | Also relative dosym |
 | 9 and 11, [default phases](../../internal/phaseproto/protocol_test.go) | Run the default build, install and removal functions with an empty source tree | Same | Same |
 | 9.1.1, [working directories](../../internal/phaseproto/pms_phase_defaults_test.go) | Unpack in WORKDIR, use S for later source phases, check the conditional fallback | Also start package hooks in a dedicated empty directory | Same as 8 |
+| 7.3.6 and 9.1.8, [restricted tests](../../internal/rebuild/rebuild_test.go) | Skip restricted tests | Allow a declared network exception | Also allow a declared privilege exception |
 | 9.1.8, [default tests](../../internal/phaseproto/pms_phase_defaults_test.go) | Prefer check, then test. Fail on broken prerequisites and failing recipes | Same | Same |
 | 8.1 and 9.1.14, installed configuration | [Check runtime and post dependencies](../../internal/rebuild/phase_names_test.go) before dispatch, [allow prompts](../../cmd/arise/config_phase_test.go) only in [standalone pkg_config](../../internal/phaseproto/config_console_test.go) | Same | Same |
 | 9.1.14–15, [optional hooks](../../internal/phaseproto/pms_phase_defaults_test.go) | No action when pkg_config or pkg_info is absent | Same | Same |
@@ -426,12 +427,17 @@ headers from a separate sysroot and checks runtime dependencies in a
 Prefix. It also checks host install tools in EAPIs 8 and 9, runs the
 saved configuration hook and checks removal hooks during an upgrade.
 
-Standalone removal has a separate restriction. Even in pretend mode,
-`arise uninstall` can reject a [custom removal hook](../../cmd/arise/uninstall.go)
-before checking its dependencies. In a disposable VDB with a custom
-`pkg_prerm`, both `emerge` and `pmerge` proposed removal on EAPIs 8 and 9.
-All three proposed removal when the package had no removal hooks and its
-`IDEPEND` tool was absent. These comparisons cover previews only.
+[Standalone removal](../../cmd/arise/standalone_hooks_test.go) checks
+the installed snapshot before running a custom hook. The tests cover
+setup, installation, configuration and removal on EAPIs 7–9. They check
+the saved build state, payload order and access to protected files when
+run as root. The Portage-style snapshots are synthetic.
+
+In disposable VDBs on EAPIs 8 and 9, Arise, `emerge` and `pmerge` all
+proposed removal with both hooks present, with and without a declared
+`IDEPEND` tool, and with no hooks. The tool was absent at removal.
+Only Arise executed the hooks in this comparison. The previews do
+not resolve the separate question of installer availability in table 8.1.
 
 For `cat/lib:=`, a sub-slot change also makes the consumer wait for
 the replacement. A build against `SLOT=0/1` records `cat/lib:0/1=`,
@@ -1439,12 +1445,13 @@ contribute dependencies twice even though its name appears once in
 
 ## Test permissions
 
-Enable `test` in `FEATURES` to run package tests. With `RESTRICT=test`,
-`ALLOW_TEST=network` permits tests marked `test_network` and
-`ALLOW_TEST=privileged` permits tests marked `test_privileged`. If both
-properties apply, Arise requires both permissions. Portage accepts either.
-`ALLOW_TEST=all` overrides all test restrictions, even without either
-property. None of these settings enable tests when `test` is disabled.
+Enable `test` in `FEATURES` to run package tests. When an ebuild sets
+`RESTRICT=test`, EAPI 7 always skips `src_test`. EAPIs 8 and 9 allow
+`ALLOW_TEST=network` for `test_network`. EAPI 9 also allows
+`ALLOW_TEST=privileged` for `test_privileged`. If both apply, Arise
+requires both permissions. `ALLOW_TEST=all` grants every exception
+supported by the EAPI. A restricted package without an applicable
+exception still skips tests.
 
 With `userpriv` active, Arise skips privileged tests without explicit
 permission even if the package omits `RESTRICT=test`. The exception
