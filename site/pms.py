@@ -27,6 +27,9 @@ WORKER_SECTIONS = {
 	"TestPMSUseAndListHelpers": ("12.3.12", "12.3.13"),
 	"TestPMSUseQueryDomain": ("12.3.12",),
 	"TestPMSQueryDomains": ("12.3.4",),
+	"TestPMSInstallDestinations": ("12.3.10",),
+	"TestPMSStaging": ("12.3.11",),
+	"TestPMSStripPolicy": ("12.3.11", "11.1.3"),
 	"TestPMSCompressedMtime": ("13.3",),
 	"TestPMSVersionHelpers": ("12.3.14",),
 	"TestPMSRootNormalization": ("11.1",),
@@ -257,6 +260,8 @@ ANCHORS = {
 	"12.3.7": (127, 127, 129),
 	"12.3.8": (128, 128, 130),
 	"12.3.9": (129, 129, 131),
+	"12.3.10": (130, 130, 132),
+	"12.3.11": (131, 131, 133),
 	"12.3.12": (132, 132, 134),
 	"12.3.13": (133, 133, 135),
 	"12.3.14": (134, 134, 136),
@@ -286,6 +291,10 @@ def case_references(package, case, eapi):
 	if name == "TestPMSDefaultBuild" and not case.endswith(("/batch", "/split")):
 		phase = {"src_configure": "9.1.6", "src_compile": "9.1.7", "src_install": "9.1.9"}
 		sections = (phase[case.split("/")[-1]], "9.1.17")
+	elif name in ("TestPMSInstallDestinations", "TestPMSStaging") and case.endswith("/prefix"):
+		sections += ("11.1.3",)
+	elif name == "TestPMSStripPolicy" and not case.endswith(("/root", "/excluded")):
+		sections += ("7.3.6",)
 	elif name == "TestPMSEclassExports":
 		sections = {
 			"metadata": ("10.1", "10.2", "10.3"), "empty": ("10.1",),

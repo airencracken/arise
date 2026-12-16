@@ -93,13 +93,14 @@ src_prepare() { printf original > "$T/observed"; }`, "replaced"},
 	}
 }
 
-func TestPhaseStatePreservesCompressionQueue(t *testing.T) {
+func TestPhaseStatePreservesCompressionDestination(t *testing.T) {
 	request := phaseStateRequest(t, `src_unpack() { mkdir -p "$S"; }
-src_prepare() { docompress -x /usr/share/doc/state-probe-1; }
-src_install() { mkdir -p "$ED/usr/share/doc/state-probe-1"; printf '%0200d' 0 > "$ED/usr/share/doc/state-probe-1/plain"; }`)
+src_prepare() { EXCLUDED_DOC=/usr/share/doc/state-probe-1; }
+src_install() {
+	docompress -x "$EXCLUDED_DOC"; mkdir -p "$ED/usr/share/doc/state-probe-1"; printf '%0200d' 0 > "$ED/usr/share/doc/state-probe-1/plain"; }`)
 	runPhaseStateSequence(t, request, true, "src_unpack", "src_prepare", "src_install")
 	if _, err := os.Stat(filepath.Join(request.ImageDir, "usr/share/doc/state-probe-1/plain")); err != nil {
-		t.Fatalf("compression exclusion from an earlier phase was lost: %v", err)
+		t.Fatalf("saved documentation exclusion path was lost: %v", err)
 	}
 }
 

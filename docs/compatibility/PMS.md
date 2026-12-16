@@ -94,6 +94,8 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 12.3.7, [patches](../../internal/phaseproto/pms_phase_defaults_test.go) | Sort directory entries, follow linked patches, preserve patch failure status and apply user patches once in the current directory | Same | Same |
 | 12.3.1 and 12.3.8–9, [external commands](../../internal/phaseproto/external_commands_test.go) | Run emake and install helpers through xargs. Exercise both forms of nonfatal and restored install options | Same | Pass private command state without exporting ED or PF. Exclude domo |
 | 12.3.8, econf | Match whole feature names, prefer exec-prefix for the ABI directory and preserve caller arguments | Also test datarootdir and static library detection | Same as 8 |
+| 12.3.10, [destinations](../../internal/phaseproto/staging_test.go) | Create directories immediately. Apply insopts to doconfd, doenvd and doheader and exeopts to doinitd | Use fixed modes for those four helpers | Same as 8 |
+| 12.3.11, [staging](../../internal/phaseproto/staging_test.go) | Check phase limits, overlapping paths, links, compression and selective stripping under Prefix | Same | Same |
 | 12.3.12, USE helpers | Undeclared flags, argument counts and single argument usev | Also alternate output | Same as 8 |
 | 12.3.15, [unpack](../../internal/phaseproto/unpack_test.go) | Check paths, archive members, modes and failure handling. Exercise 7z, RAR and LHA command selection with stand-ins | Skip those legacy extensions | Same as 8 |
 | 12.3.15–16, shell helpers | Debug commands in global scope and phases. No edo | Same | Check edo arguments, stderr, fatal and nonfatal failures |
@@ -345,6 +347,13 @@ Inside a phase, `type -t doins` and `type -t emake` should print
 `xargs`. Arise creates these commands in a private directory for the
 worker. Keep its entry in `PATH` when adding a toolchain. The build
 temporary directory must allow execution.
+
+Call `docompress` and `dostrip` inside `src_install`. Give paths relative
+to the image root, such as `/opt/tool`, even under Prefix. An exclusion
+wins over a later inclusion. With `RESTRICT=strip`, use `dostrip /opt/tool`
+to select just that file. Check `FEATURES` for `nostrip` if symbols remain.
+Arise also leaves hard-linked files intact and skips compression if an
+excluded link needs the original name.
 
 For a failed default test, look for missing prerequisites of `check`
 or `test` in the build log. Arise probes GNU make in the C locale.

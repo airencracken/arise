@@ -50,6 +50,13 @@ def worker_cases(eapi):
 		f"TestPMSUseAndListHelpers/{eapi}",
 		f"TestPMSUseQueryDomain/{eapi}",
 		f"TestPMSQueryDomains/{eapi}",
+		*[f"TestPMSInstallDestinations/{eapi}/{case}" for case in ("ordinary", "prefix", "arity")],
+		*[f"TestPMSStaging/{eapi}/{case}" for case in (
+			"docompress", "dostrip", "root", "prefix", "empty", "aliases", "outside", "compressed",
+		)],
+		*[f"TestPMSStripPolicy/{eapi}/{case}" for case in (
+			"active", "inactive", "nested", "opt-in", "metadata", "nostrip", "root", "excluded", "overlap",
+		)],
 		*[f"TestPMSCompressedMtime/{eapi}/{tool}" for tool in ("gzip", "xz", "bzip2", "zstd")],
 		f"TestPMSVersionHelpers/{eapi}",
 		f"TestPMSRootNormalization/{eapi}",

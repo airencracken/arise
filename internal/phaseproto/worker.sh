@@ -518,24 +518,26 @@ ___arise_image_path() {
 ___arise_safe_name() { [[ ${1-} && $1 != */* && $1 != . && $1 != .. ]]; }
 ___arise_install_dir() { install -d "${___ARISE_DIROPTIONS[@]}" -- "$@"; }
 ___arise_ensure_destination() {
+	(( $# == 1 )) || { printf '%s requires one destination\n' "${FUNCNAME[2]}"; return 1; }
 	local destination
 	destination=$(___arise_image_path "$1") || return
-	[[ -d $destination ]] || install -d -m0755 -- "$destination"
+	___arise_staged_directory "$destination" || return 1
+	[[ -d $destination ]] || install -d -- "$destination"
 }
 into() { ___arise_into "$@" || ___arise_helper_failure; }
 
 ___arise_into() {
-	___arise_ensure_destination "$1" || return
+	___arise_ensure_destination "$@" || return
 	___ARISE_DESTTREE=/${1#/}
 }
 insinto() { ___arise_insinto "$@" || ___arise_helper_failure; }
 ___arise_insinto() {
-	___arise_ensure_destination "$1" || return
+	___arise_ensure_destination "$@" || return
 	___ARISE_INSDESTTREE=/${1#/}
 }
 exeinto() { ___arise_exeinto "$@" || ___arise_helper_failure; }
 ___arise_exeinto() {
-	___arise_ensure_destination "$1" || return
+	___arise_ensure_destination "$@" || return
 	___ARISE_EXEDESTTREE=/${1#/}
 }
 # Installation options are arrays in the worker. Give each argument a
@@ -620,6 +622,7 @@ ___arise_prepare_commands() {
 	unset -f emake "${install_commands[@]}"
 }
 
+# As in Portage, an empty argument list resets previously supplied options.
 insopts() { ___ARISE_INSOPTIONS=("$@"); ___arise_export_options INS "$@"; }
 exeopts() { ___ARISE_EXEOPTIONS=("$@"); ___arise_export_options EXE "$@"; }
 diropts() { ___ARISE_DIROPTIONS=("$@"); ___arise_export_options DIR "$@"; }
@@ -628,34 +631,39 @@ dohtml() { die "dohtml is banned for EAPI ${EAPI-unknown}"; }
 dosed() { die "dosed is banned for EAPI ${EAPI-unknown}"; }
 dolib() { die "dolib is banned for EAPI ${EAPI-unknown}"; }
 ___arise_queue_paths() {
-  local target=$1 mode=include path component
-  shift
-  [[ ${1-} == -x ]] && { mode=exclude; shift; }
-  (( $# > 0 )) || { printf '%s requires paths\n' "$target"; return 1; }
-  for path in "$@"; do
-    [[ $path == /* ]] || path=/$path
-    local -a components=(); IFS=/ read -r -a components <<< "$path"
-    for component in "${components[@]}"; do [[ $component != .. ]] || { printf '%s path escapes image\n' "$target"; return 1; }; done
-    path=${path%/}; [[ $path ]] || path=/
-    case $target:$mode in
-      docompress:include) ___ARISE_DOCOMPRESS+=("$path") ;;
-      docompress:exclude) ___ARISE_DOCOMPRESS_SKIP+=("$path") ;;
-      dostrip:include) ___ARISE_DOSTRIP+=("$path") ;;
-      dostrip:exclude) ___ARISE_DOSTRIP_SKIP+=("$path") ;;
-    esac
-  done
+	local target=$1 mode=include path part clean
+	shift
+	[[ ${___ARISE_RUNNING_PHASE-} == src_install ]] || die "$target may only be used in src_install"
+	[[ ${1-} != -x ]] || { mode=exclude; shift; }
+	for path in "$@"; do
+		[[ $path ]] || die "$target requires a nonempty path"
+		# Compare complete, ED-relative components, including an explicit /.
+		clean=
+		while [[ $path ]]; do
+			part=${path%%/*}
+			if [[ $path == */* ]]; then path=${path#*/}; else path=; fi
+			case $part in
+				''|.) continue ;;
+				..) die "$target path escapes image" ;;
+				*) clean+=/$part ;;
+			esac
+		done
+		path=${clean:-/}
+		case $target:$mode in
+			docompress:include) ___ARISE_DOCOMPRESS+=("$path") ;;
+			docompress:exclude) ___ARISE_DOCOMPRESS_SKIP+=("$path") ;;
+			dostrip:include) ___ARISE_DOSTRIP+=("$path") ;;
+			dostrip:exclude) ___ARISE_DOSTRIP_SKIP+=("$path") ;;
+		esac
+	done
 }
 docompress() { ___arise_queue_paths docompress "$@"; }
 dostrip() { ___arise_queue_paths dostrip "$@"; }
 docinto() { ___arise_docinto "$@" || ___arise_helper_failure; }
 ___arise_docinto() {
-  local path=${1-} component
-  local -a components=()
-	[[ $path ]] || { printf 'docinto requires a documentation path\n'; return 1; }
-	[[ $path == / ]] && { ___ARISE_DOCDESTTREE=; return 0; }
-	path=${path#/}
-  IFS=/ read -r -a components <<< "$path"
-  for component in "${components[@]}"; do [[ $component != .. ]] || { printf 'docinto path escapes documentation directory\n'; return 125; }; done
+	(( $# == 1 )) && [[ $1 ]] || { printf 'docinto requires one path\n'; return 1; }
+	local path=${1#/}
+	___arise_ensure_destination "/usr/share/doc/${PF:-package}/$path" || return
 	___ARISE_DOCDESTTREE=$path
 }
 dobin() { ___arise_dobin "$@" || ___arise_helper_failure; }
@@ -1402,19 +1410,38 @@ default() {
   "$implementation" "$@"
 }
 }
-# Follow only names changed by this compression pass. Resolve link text
-# lexically in the target namespace, never against the build host.
-___arise_compress_links() {
-	local relative target key path changed=1
-	local -A targets=() keys=()
-	for relative in "${links[@]}"; do
-		IFS= read -r -d '' target < <(readlink -z -- "${ED%/}$relative") || return
+# Resolve link text in the target namespace, never against the build host.
+# Links outside the selection must keep working under their original names.
+___arise_index_links() {
+	local path relative target key
+	while IFS= read -r -d '' path && IFS= read -r -d '' target; do
+		relative=/${path#"${ED%/}"/}
 		key=$target
-		[[ $key == /* ]] || key=${relative%/*}/$key
-		IFS= read -r -d '' key < <(realpath -zms -- "$key") || return
+		if [[ $key == /* ]]; then
+			[[ $key == "${EPREFIX-}"/* ]] || continue
+			key=${key#"${EPREFIX-}"}
+		else
+			key=${relative%/*}/$key
+		fi
+		if [[ $key == *//* || $key == */./* || $key == */../* ]]; then
+			IFS= read -r -d '' key < <(realpath -zms -- "$key") || return 1
+		fi
 		targets[$relative]=$target
 		keys[$relative]=$key
+	done < <(find "${ED%/}" -type l -printf '%p\0%l\0')
+	for relative in "${!keys[@]}"; do
+		[[ ${links[$relative]-} ]] && continue
+		key=$relative
+		while [[ $key && ! ${protected[$key]-} ]]; do
+			protected[$key]=1
+			key=${keys[$key]-}
+		done
 	done
+	return 0
+}
+
+___arise_compress_links() {
+	local relative key path changed=1
 	# Resolve chains in any traversal order. Cycles never match.
 	while (( changed )); do
 		changed=0
@@ -1430,75 +1457,146 @@ ___arise_compress_links() {
 	done
 	return 0
 }
-___arise_finalize_install_image() {
-  [[ ${ED-} ]] || return 0
-  local relative path queued skip excluded file_kind compressor=${PORTAGE_COMPRESS:-gzip} suffix
-  local -a compress_flags=() links=()
-  local -A compressed=()
-	# Portage regenerates the canonical GNU Info directory index on the live
-	# system. It must never escape the build image or become package-owned.
-	if [[ -d ${ED%/}/usr/share/info ]]; then
-		rm -f "${ED%/}"/usr/share/info/dir{,.info}{,.Z,.gz,.bz2,.lzma,.lz,.xz,.zst} || return
-	fi
-  [[ ${PORTAGE_COMPRESS_FLAGS-} ]] && read -r -a compress_flags <<< "$PORTAGE_COMPRESS_FLAGS"
-	case $compressor in gzip) suffix=.gz ;; bzip2) suffix=.bz2 ;; xz) suffix=.xz ;; zstd) suffix=.zst ;; *) printf 'unsupported PORTAGE_COMPRESS: %s\n' "$compressor"; return 1 ;; esac
-  for queued in "${___ARISE_DOCOMPRESS[@]}"; do
-    path=$(___arise_image_path "$queued") || return
-    [[ -e $path ]] || continue
-    while IFS= read -r -d '' path; do
-      relative=/${path#"${ED%/}"/}; excluded=0
-      for skip in "${___ARISE_DOCOMPRESS_SKIP[@]}" "/usr/share/doc/${PF:-package}/html"; do
-        [[ $relative == "$skip" || $relative == "$skip"/* ]] && { excluded=1; break; }
-      done
-      (( excluded )) && continue
-		[[ $path == *.gz || $path == *.bz2 || $path == *.xz || $path == *.zst ]] && continue
-		if [[ -L $path ]]; then
-			links+=("$relative")
-			continue
-		fi
+# Never resolve a staged directory symlink in the host namespace. In
+# particular, find -P alone does not protect intermediate path components.
+___arise_staged_directory() {
+	local path=${1%/}
+	[[ ${D-} == /* && $path/ == "${D%/}"/* && $path/ != */../* ]] || return 1
+	while [[ $path != "${D%/}" ]]; do
+		[[ ! -L $path ]] || return 1
+		path=${path%/*}
+	done
+	[[ ! -L $path ]]
+}
+
+# Each included subtree needs only one walk, even if an ebuild requested
+# both the directory and individual files in either order.
+___arise_staging_roots() {
+	local item parent
+	local -A wanted=()
+	for item in "$@"; do
+		[[ $item == /* && $item/ != */../* ]] || return 1
+		wanted[$item]=1
+	done
+	roots=()
+	for item in "${!wanted[@]}"; do
+		parent=$item
+		while [[ $parent != / ]]; do
+			parent=${parent%/*}
+			[[ $parent ]] || parent=/
+			[[ ! ${wanted[$parent]-} ]] || continue 2
+		done
+		parent=${ED%/}$item
+		___arise_staged_directory "${parent%/*}" || continue
+		[[ -L $parent || -e $parent ]] && roots+=("$parent")
+	done
+	return 0
+}
+
+___arise_excluded() {
+	local name=$1 skip
+	shift
+	for skip in "$@"; do
+		[[ $skip == / || $name == "$skip" || $name == "$skip"/* ]] && return 0
+	done
+	return 1
+}
+
+___arise_compress_files() {
+	local relative path header compressor=${PORTAGE_COMPRESS:-gzip} suffix
+	local -a compress_flags=() files=() roots=()
+	local -A compressed=() links=() keys=() targets=() protected=()
+	[[ ${PORTAGE_COMPRESS_FLAGS-} ]] && read -r -a compress_flags <<< "$PORTAGE_COMPRESS_FLAGS"
+	case $compressor in
+		gzip) suffix=.gz ;;
+		bzip2) suffix=.bz2 ;;
+		xz) suffix=.xz ;;
+		zstd) suffix=.zst ;;
+		*) printf 'unsupported PORTAGE_COMPRESS: %s\n' "$compressor"; return 1 ;;
+	esac
+	___arise_staging_roots "${___ARISE_DOCOMPRESS[@]}" || return
+	for path in "${roots[@]}"; do
+		while IFS= read -r -d '' path; do
+			relative=/${path#"${ED%/}"/}
+			___arise_excluded "$relative" "${___ARISE_DOCOMPRESS_SKIP[@]}" "/usr/share/doc/${PF:-package}/html" && continue
+			case $path in *.gz|*.bz2|*.xz|*.zst) continue ;; esac
+			if [[ -L $path ]]; then
+				links[$relative]=1
+				continue
+			fi
+			# A compressed file need not have its usual extension. All four
+			# signatures can be distinguished before the first NUL.
+			IFS= read -r -d '' -n 5 header < "$path" || continue
+			case $header in
+				$'\x1f\x8b'*|BZh[1-9]*|$'\xfd7zXZ'|$'\x28\xb5\x2f\xfd'*) continue ;;
+			esac
+			files+=("$relative")
+		done < <(find "$path" \( -type l -o -type f -links 1 -size +128c \) -print0)
+	done
+	(( ${#files[@]} )) || return 0
+	___arise_index_links || return
+	for relative in "${files[@]}"; do
+		[[ ! ${protected[$relative]-} ]] || continue
+		path=${ED%/}$relative
 		if [[ -e $path$suffix || -L $path$suffix ]]; then
 			printf 'docompress destination already exists: %s\n' "$relative$suffix" >&2
 			return 1
 		fi
 		case $compressor in
-		  gzip) gzip -9nf "${compress_flags[@]}" -- "$path" || return ;;
-		  bzip2)
-			# bzip2 rounds mtimes to whole seconds, potentially reversing
-			# the order of files installed in the same second (PMS 13.3.2).
-			bzip2 -9fk "${compress_flags[@]}" -- "$path" || return
-			[[ -f $path$suffix && ! -L $path$suffix ]] || return 1
-			touch -mr "$path" -- "$path$suffix" || return
-			rm -- "$path" || return
-			;;
-		  xz) xz -9f "${compress_flags[@]}" -- "$path" || return ;;
-		  zstd) zstd -q -19 -f --rm "${compress_flags[@]}" -- "$path" || return ;;
+			gzip) gzip -9nf "${compress_flags[@]}" -- "$path" || return ;;
+			bzip2)
+				# bzip2 rounds mtimes to whole seconds (PMS 13.3.2).
+				bzip2 -9fk "${compress_flags[@]}" -- "$path" || return
+				[[ -f $path$suffix && ! -L $path$suffix ]] || return 1
+				touch -mr "$path" -- "$path$suffix" || return
+				rm -- "$path" || return
+				;;
+			xz) xz -9f "${compress_flags[@]}" -- "$path" || return ;;
+			zstd) zstd -q -19 -f --rm "${compress_flags[@]}" -- "$path" || return ;;
 		esac
 		[[ -e $path$suffix && ! -e $path ]] && compressed[$relative]=1
-    done < <(find "$path" \( -type l -o -type f -size +128c \) -print0)
-  done
-  ___arise_compress_links || return
-  if [[ ${___ARISE_STRIP-0} == 1 ]]; then
-    for queued in "${___ARISE_DOSTRIP[@]}"; do
-      path=$(___arise_image_path "$queued") || return
-      [[ -e $path ]] || continue
-      while IFS= read -r -d '' path; do
-        relative=/${path#"${ED%/}"/}; excluded=0
-        for skip in "${___ARISE_DOSTRIP_SKIP[@]}"; do [[ $relative == "$skip" || $relative == "$skip"/* ]] && { excluded=1; break; }; done
-        (( excluded )) && continue
-		# readelf also accepts archives, including thin archives whose members
-		# live outside the image. Match Portage's estrip object classification:
-		# leave thin archives alone and retain regular archives' link symbols.
-		file_kind=$(LC_ALL=C file -b -- "$path") || return
-		case $file_kind in
-		  *"current ar archive"*)
-		    strip -g -- "$path" || return
-		    ranlib -- "$path" || return ;;
-		  *"SB executable"*|*"SB pie executable"*|*"SB shared object"*|*"SB relocatable"*)
-		    strip --strip-unneeded -- "$path" || return ;;
-		esac
-      done < <(find "$path" -type f -print0)
-    done
-  fi
+	done
+	___arise_compress_links
+}
+
+___arise_strip_files() {
+	local path relative header file_kind
+	local -a roots=()
+	___arise_staging_roots "${___ARISE_DOSTRIP[@]}" || return
+	for path in "${roots[@]}"; do
+		while IFS= read -r -d '' path; do
+			relative=/${path#"${ED%/}"/}
+			___arise_excluded "$relative" "${___ARISE_DOSTRIP_SKIP[@]}" && continue
+			# Avoid starting file for every data file in a package. Check
+			# ELF and regular ar magic only. Thin archives refer outside ED.
+			IFS= read -r -d '' -n 4 header < "$path" || continue
+			[[ $header == $'\x7fELF' || $header == '!<ar' ]] || continue
+			file_kind=$(LC_ALL=C file -b -- "$path") || return
+			case $file_kind in
+				*"current ar archive"*)
+					strip -g -- "$path" || return
+					ranlib -- "$path" || return ;;
+				*"SB executable"*|*"SB pie executable"*|*"SB shared object"*|*"SB relocatable"*)
+					strip --strip-unneeded -- "$path" || return ;;
+			esac
+		done < <(find "$path" -type f -links 1 -print0)
+	done
+	return 0
+}
+
+___arise_finalize_install_image() {
+	local LC_ALL=C
+	[[ ${ED-} ]] || return 0
+	___arise_staged_directory "$ED" || { printf 'staging directory crosses a symlink: %s\n' "$ED"; return 1; }
+	# Regenerate the canonical GNU Info index only on the installed system.
+	if ___arise_staged_directory "${ED%/}/usr/share/info" && [[ -d ${ED%/}/usr/share/info ]]; then
+		rm -f "${ED%/}"/usr/share/info/dir{,.info}{,.Z,.gz,.bz2,.lzma,.lz,.xz,.zst} || return
+	fi
+	# Hard-linked objects can have excluded names. Leave them intact.
+	___arise_compress_files || return
+	if [[ ${___ARISE_STRIP-0} == 1 ]]; then
+		___arise_strip_files || return
+	fi
 	if [[ ${EAPI-} == [89] ]]; then
 		find "$ED" -depth -mindepth 1 -type d -empty -delete || return
 	fi
@@ -1919,12 +2017,6 @@ if (( ___ARISE_STATUS == 0 )); then
 fi
 if (( ___ARISE_STATUS == 0 )); then
   ___arise_restore_managed_environment >>"$___ARISE_LOG_FILE" 2>&1 || ___ARISE_STATUS=$?
-	# Eclasses may add RESTRICT while the ebuild is sourced, after the Go-side
-	# static metadata pass. Honor the effective sourced restriction before any
-	# image finalization so source packages such as kernel-2 are never stripped.
-	if [[ " ${RESTRICT-} " == *" strip "* ]]; then
-		___ARISE_STRIP=0
-	fi
 	S=$___ARISE_DECLARED_S
 	[[ $___ARISE_EAPI == 9 ]] || export S
 	if [[ $___ARISE_COMMAND != evaluate_metadata ]]; then
@@ -1940,18 +2032,32 @@ fi
 # Ask the parent to evaluate it with the same parser as the resolver. This
 # private request precedes dispatch and does not consume an event sequence.
 ___arise_check_required_use() {
-	local ___arise_expression ___arise_answer
-	___arise_escape_json "$REQUIRED_USE" || return 1
+	local ___arise_expression ___arise_answer ___arise_iuse
+	___arise_escape_json "${REQUIRED_USE-}" || return 1
 	___arise_expression=$___ARISE_ESCAPED
 	___arise_escape_json "${IUSE-}" || return 1
-	printf '{"required_use":"%s","iuse":"%s"}\n' "$___arise_expression" "$___ARISE_ESCAPED" >&3 || return 1
-	IFS= builtin read -r -u "$___ARISE_DECISION_FD" ___arise_answer && [[ $___arise_answer == allow ]]
+	___arise_iuse=$___ARISE_ESCAPED
+	___arise_escape_json "$1" || return 1
+	printf '{"required_use":"%s","iuse":"%s","restrict":"%s"}\n' "$___arise_expression" "$___arise_iuse" "$___ARISE_ESCAPED" >&3 || return 1
+	IFS= builtin read -r -u "$___ARISE_DECISION_FD" ___arise_answer || return 1
+	case $___arise_answer in
+		allow) ;;
+		allow-restrict-strip) [[ $1 ]] || return 1; ___ARISE_RESTRICT_STRIP=1 ;;
+		*) return 1 ;;
+	esac
 }
-if (( ___ARISE_STATUS == 0 )) && [[ ${REQUIRED_USE-} && ( $___ARISE_COMMAND == run_phase || $___ARISE_COMMAND == run_phases ) ]]; then
-	if ! ___arise_check_required_use; then
-		printf 'REQUIRED_USE check failed before phase execution\n' >>"$___ARISE_LOG_FILE"
+if (( ___ARISE_STATUS == 0 )) && [[ $___ARISE_COMMAND == run_phase || $___ARISE_COMMAND == run_phases ]]; then
+	# RESTRICT may come from an eclass or a saved environment. Use the
+	# manager's conditional evaluator, including negative and nested flags.
+	___ARISE_CHECK_RESTRICT=
+	if [[ ${___ARISE_STRIP-} == 1 && ${RESTRICT-} == *strip* && ${___ARISE_PHASE-}${___ARISE_PHASES-} == *src_install* ]]; then
+		___ARISE_CHECK_RESTRICT=$RESTRICT
+	fi
+	if [[ ${REQUIRED_USE-} || $___ARISE_CHECK_RESTRICT ]] && ! ___arise_check_required_use "$___ARISE_CHECK_RESTRICT"; then
+		printf 'REQUIRED_USE check failed or invalid RESTRICT before phase execution\n' >>"$___ARISE_LOG_FILE"
 		___ARISE_STATUS=1
 	fi
+	[[ ${___ARISE_RESTRICT_STRIP-} != 1 ]] || ___ARISE_DOSTRIP=()
 fi
 exec {___ARISE_DECISION_FD}<&- || exit 1
 ___arise_emit_metadata() {

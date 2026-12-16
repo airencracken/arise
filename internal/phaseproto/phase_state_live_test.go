@@ -82,9 +82,10 @@ pkg_setup() {
 	export -f phase_exported_helper
 }
 src_unpack() { S="${WORKDIR}/upstream-1"; mkdir -p "$S" || die; }
-src_prepare() { PHASE_VALUE=prepare; unset PHASE_DELETE; unset -f phase_removed_helper; phase_replaced_helper() { printf replaced; }; docompress -x /usr/share/doc/state-probe-1; default; }
+src_prepare() { PHASE_VALUE=prepare; unset PHASE_DELETE; unset -f phase_removed_helper; phase_replaced_helper() { printf replaced; }; EXCLUDED_DOC=/usr/share/doc/state-probe-1; default; }
 src_compile() { PHASE_VALUE=compile; export -n PHASE_EXPORTED; }
 src_install() {
+	docompress -x "$EXCLUDED_DOC"
 	printf '%s|%s|%s|%s|%s' "$(phase_helper)" "${PHASE_ARRAY[1]}" "$PHASE_CONSTANT" "${S##*/}" "${EBUILD_PHASE_FUNC@a}" > "$T/state"
 	printf '|%s|%s|%s|%s|%s|%s|%s|%s|%s' "$ARISE_VERSION" "$BASH_COMPLETION_COMPAT_DIR" "${PHASE_MAP[key]}" "$PHASE_INTEGER" "$PHASE_LOWER" "$PHASE_UPPER" "$PHASE_REF" "${PHASE_CONSTANT@a}" "$(bash -c phase_exported_helper)" >> "$T/state"
 	printf '|%s|%s|%s|%s' "${PHASE_EXPORTED@a}" "$PHASE_EXPORTED" "${PHASE_DELETE-unset}" "$(phase_replaced_helper)" >> "$T/state"

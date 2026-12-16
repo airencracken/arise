@@ -15,6 +15,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync/atomic"
@@ -775,18 +776,35 @@ func runWorkerCommandWithOptions(ctx context.Context, command *exec.Cmd, request
 
 // The worker sends the merged declarations once, before dispatch. USE and
 // the implicit declaration domain come from the manager's original request.
-func checkWorkerUse(line []byte, request Request) error {
+func checkWorkerUse(line []byte, request Request) (string, error) {
 	var check struct {
 		RequiredUse *string `json:"required_use"`
 		IUSE        *string `json:"iuse"`
+		Restrict    string  `json:"restrict"`
 	}
 	if err := json.Unmarshal(line, &check); err != nil {
-		return fmt.Errorf("phase worker REQUIRED_USE request: %w", err)
+		return "", fmt.Errorf("phase worker REQUIRED_USE request: %w", err)
 	}
 	if check.RequiredUse == nil || check.IUSE == nil {
-		return fmt.Errorf("phase worker: incomplete REQUIRED_USE request")
+		return "", fmt.Errorf("phase worker: incomplete REQUIRED_USE request")
 	}
-	return depstring.CheckPackageRequiredUse(*check.RequiredUse, *check.IUSE, request.ImplicitIUSE, request.Env["USE"])
+	if err := depstring.CheckPackageRequiredUse(*check.RequiredUse, *check.IUSE, request.ImplicitIUSE, request.Env["USE"]); err != nil {
+		return "", err
+	}
+	if check.Restrict != "" {
+		use := make(map[string]bool)
+		for _, flag := range strings.Fields(request.Env["USE"]) {
+			use[flag] = true
+		}
+		restrict, err := evaluatePolicyExpression(check.Restrict, use)
+		if err != nil {
+			return "", fmt.Errorf("phase worker RESTRICT: %w", err)
+		}
+		if slices.Contains(restrict, "strip") {
+			return "allow-restrict-strip", nil
+		}
+	}
+	return "allow", nil
 }
 
 func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, cancelGrace time.Duration, onEvent func(Event), onUsage func(buildusage.Cost)) ([]Event, error) {
@@ -821,6 +839,9 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 	}
 	if request.Policy.Configured && request.Policy.Strip {
 		command.Env = append(command.Env, "___ARISE_STRIP=1")
+		if slices.Contains(request.Policy.Restrict, "strip") {
+			command.Env = append(command.Env, "___ARISE_RESTRICT_STRIP=1")
+		}
 	} else {
 		command.Env = append(command.Env, "___ARISE_STRIP=0")
 	}
@@ -976,9 +997,10 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 				decodeErr = fmt.Errorf("unexpected REQUIRED_USE request")
 				break
 			}
-			useErr = checkWorkerUse(line, request)
+			var reply string
+			reply, useErr = checkWorkerUse(line, request)
 			if useErr == nil {
-				_, useErr = io.WriteString(decision, "allow\n")
+				_, useErr = io.WriteString(decision, reply+"\n")
 			}
 			// EOF denies the request. Always release a waiting worker.
 			decision.Close()

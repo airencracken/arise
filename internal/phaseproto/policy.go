@@ -171,7 +171,9 @@ func evaluateExecutionPolicy(featureText, restrictText, propertyText, allowTestT
 		case "fetch":
 			policy.Fetch = false
 		case "strip":
-			policy.Strip = false
+			// PMS 12.3.11 starts with an empty inclusion list. The ebuild
+			// can still request individual paths unless FEATURES=nostrip.
+			continue
 		case "interactive":
 			policy.Interactive = false
 		case "mirror", "primaryuri", "bindist", "parallel", "binchecks", "splitdebug":
