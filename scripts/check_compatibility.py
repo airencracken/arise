@@ -130,6 +130,7 @@ CHECKS = {
 			*[f"TestPMSInfoGlobalUse/{eapi}/{layout}" for eapi in EAPIS for layout in ("merged", "split")],
 			*[f"TestPMSLicensePaths/{eapi}/{mode}" for eapi in EAPIS
 				for mode in ("inherit", "override", "links", "invalid", "missing", "empty", "directory", "dangling", "fifo", "escape")],
+			*[f"TestPMSProfileCatalogAliases/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSProfileCatalog/{eapi}/{mode}" for eapi in EAPIS
 				for mode in ("selected", "missing", "dangling", "invalid", "malformed", "escape")],
 			*[f"TestPMSProfileDeprecation/{eapi}" for eapi in EAPIS], "TestPMSInfoAssets", "TestPMSInfoInvalidList", *[f"TestPMSInfoPackages/{eapi}" for eapi in EAPIS],

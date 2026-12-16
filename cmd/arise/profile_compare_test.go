@@ -236,3 +236,48 @@ func TestPMSProfileCatalog(t *testing.T) {
 		}
 	}
 }
+
+func TestPMSProfileCatalogAliases(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			config := profileCompareCommandFixture(t)
+			active := filepath.Join(config, "make.profile")
+			leaf, err := os.Readlink(active)
+			if err != nil {
+				t.Fatal(err)
+			}
+			root := filepath.Dir(leaf)
+			if err := os.WriteFile(filepath.Join(root, "eapi"), []byte(api+"\n"), 0644); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(root, "profiles.desc"), []byte("amd64 current stable\n"), 0644); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink(filepath.Base(leaf), filepath.Join(root, "current")); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Rename(active, active+".old"); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink(leaf, filepath.Join(root, "alias")); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink(filepath.Join(root, "alias"), active); err != nil {
+				t.Fatal(err)
+			}
+			var out, diagnostic bytes.Buffer
+			var catalog portage.ProfileCatalog
+			if runProfileWithWriters([]string{"list", "--all", "--json"}, &out, &diagnostic) != 0 || json.Unmarshal(out.Bytes(), &catalog) != nil || len(catalog.Profiles) != 1 {
+				t.Fatalf("profile list: %s %s", &out, &diagnostic)
+			}
+			candidate := catalog.Profiles[0]
+			if !candidate.Selected || candidate.Selector != "gentoo:current" || candidate.Path != leaf || catalog.ActivePath != leaf {
+				t.Fatalf("inconsistent selection: %+v", catalog)
+			}
+			out.Reset()
+			if runProfileWithWriters([]string{"list", "--all"}, &out, &diagnostic) != 0 || !strings.Contains(out.String(), "gentoo:current") || !strings.Contains(out.String(), "[selected]") {
+				t.Fatalf("human selection: %s %s", &out, &diagnostic)
+			}
+		})
+	}
+}

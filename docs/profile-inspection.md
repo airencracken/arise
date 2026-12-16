@@ -109,7 +109,10 @@ profile path, advertised status, selected marker and leaf deprecation marker.
 published by each repository. This file format is defined by the
 [Gentoo Package Manager Specification](https://projects.gentoo.org/pms/9/pms.html).
 
-Catalog entries are checked for directory existence and repository containment.
+A catalog entry can point to a directory through a symbolic link within
+the repository’s profiles directory. The selector keeps the advertised
+name. Arise follows the link to compare it with the active directory, so
+an alias can still appear as selected.
 The target's full inheritance graph and policy are loaded when it is compared.
 Check libc, ABI, init system and filesystem layout before switching.
 Malformed catalog entries or inaccessible advertised directories stop the

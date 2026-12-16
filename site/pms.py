@@ -125,6 +125,7 @@ CASE_SECTIONS = {
 		"TestPMSLicensePaths": ("4.5",),
 		"TestPMSInfoPackages": ("4.4",),
 		"TestPMSInfoGlobalUse": ("5.2.12", "5.3.2", "11.1.1"),
+		"TestPMSProfileCatalogAliases": ("4.4.1",),
 		"TestPMSProfileCatalog": ("4.4.1",),
 		"TestPMSProfileDeprecation": ("5.2.3",),
 	},

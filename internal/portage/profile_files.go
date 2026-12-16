@@ -110,19 +110,8 @@ func (roots profileRoots) resolve(path string) (string, string, error) {
 	if root == "" || !filepath.IsAbs(path) {
 		return "", "", fmt.Errorf("profile %q escapes configured repositories", path)
 	}
-	base, err := filepath.EvalSymlinks(root)
-	if err != nil {
-		return "", "", err
-	}
-	target, err := filepath.EvalSymlinks(path)
-	if err != nil {
-		return "", "", err
-	}
-	rel, err := filepath.Rel(base, target)
-	if err != nil || !filepath.IsLocal(rel) {
-		return "", "", fmt.Errorf("profile %q escapes configured repositories", path)
-	}
-	return filepath.Join(root, rel), root, nil
+	resolved, err := gentooling.ResolveProfileDirectory(root, path)
+	return resolved, root, err
 }
 
 // Preserve intermediate components until EvalSymlinks resolves them.
@@ -160,7 +149,7 @@ func readProfileStack(ctx context.Context, paths gentooling.SystemPaths, selecto
 	if err != nil {
 		return profileStack{}, err
 	}
-	result := profileStack{ActivePath: active}
+	var result profileStack
 	defaults := map[string]string{}
 	layers := map[string]*profileLayer{}
 	stack := map[string]bool{}
@@ -221,9 +210,7 @@ func readProfileStack(ctx context.Context, paths gentooling.SystemPaths, selecto
 	if err := visit(active); err != nil {
 		return profileStack{}, err
 	}
-	if filepath.Clean(active) != active {
-		result.ActivePath = result.Directories[len(result.Directories)-1]
-	}
+	result.ActivePath = result.Directories[len(result.Directories)-1]
 	return result, nil
 }
 
