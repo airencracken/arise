@@ -32,3 +32,23 @@ func TestAdapter(t *testing.T) {
 		}
 	}
 }
+
+func TestGroupAdapter(t *testing.T) {
+	for _, tc := range []struct {
+		op   string
+		args []string
+		want string
+	}{
+		{"license-syntax", []string{"a? ( b )", "a"}, "true"},
+		{"required-use-syntax", []string{"a? ( b )", "a"}, "false"},
+		{"license-match", []string{"|| ( a? ( MIT ) BSD )", "a", "", "MIT"}, "false"},
+		{"license-match", []string{"MIT", "", "", ""}, "false"},
+		{"license-match", []string{"MIT off? ( !BSD )", "off", "", "MIT"}, "invalid"},
+		{"required-use", []string{"^^ ( a? ( b ) !a )", "a b", ""}, "true"},
+		{"required-use", []string{"off? ( a )", "off", ""}, "invalid"},
+	} {
+		if got, err := evaluate(request{12, "9", tc.op, tc.args}); err != nil || got != tc.want {
+			t.Errorf("%+v: %q %v", tc, got, err)
+		}
+	}
+}

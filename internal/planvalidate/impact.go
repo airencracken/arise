@@ -63,7 +63,7 @@ func (g installedGraph) visit(owner Package, node depstring.DepNode, e Edge) err
 			}
 		}
 	case *depstring.UseConditional:
-		if !activeOption(n, owner.Use) {
+		if depstring.InactiveChoice(n, owner.Use) {
 			return nil
 		}
 		e.Guards = append(slices.Clone(e.Guards), n.Flag)
@@ -73,7 +73,7 @@ func (g installedGraph) visit(owner Package, node depstring.DepNode, e Edge) err
 	case *depstring.AnyOfGroup:
 		for _, branch := range n.Children {
 			var violations []Violation
-			if activeOption(branch, owner.Use) && validateNode(branch, owner, g.state, &violations) {
+			if !depstring.InactiveChoice(branch, owner.Use) && validateNode(branch, owner, g.state, &violations) {
 				children = append(children, branch)
 			}
 		}

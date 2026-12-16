@@ -75,7 +75,7 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 9.1.16 and 11, manual downloads | Default and custom `pkg_nofetch`, ordered `A` | Same | Same |
 | 8.1, [dependency timing](../../internal/integration/phase_order_test.go) | Source build prerequisites, runtime prerequisites with a circular exception, post dependencies by batch end | Add IDEPEND and require runtime dependencies before pkg_preinst even in cycles | Same as 8 |
 | 8.1 and 9.2, [removal hooks](../../internal/integration/departure_test.go) | Run both hooks with the old provider or a committed alternative on native and Prefix roots. Check that strongly blocked arrivals wait for removal | Same | Same |
-| 8.2, groups | Spacing, conditional LICENSE, RESTRICT and PROPERTIES. [All three REQUIRED_USE choice operators](../../internal/planadapter/use_choices_test.go) across 32 flag selections and eight expressions each | Same | Same |
+| 8.2, groups | Spacing, [frozen LICENSE choices](../../internal/planvalidate/license_audit_test.go), RESTRICT and PROPERTIES. [All three REQUIRED_USE choice operators](../../internal/planadapter/use_choices_test.go) across 32 flag selections and eight expressions each | Same | Same |
 | 8.3.4 and 11.1.1, USE dependencies | [Source and installed plans](../../cmd/arise/effective_iuse_test.go), disabled implicit flags, defaults and [empty or absent declarations](../../internal/planadapter/effective_iuse_test.go) | Same | Same |
 | 8.3.1–2, operators and blockers | [Inclusive and exclusive bounds, equality, revisions and wildcards](../../internal/resolve/dependency_flags_test.go), weak self-blocks and blocked alternatives | Same | Same |
 | 8.1 and 8.2, simultaneous removals | [All six orders for 125 three-package graphs](../../internal/planadapter/departure_test.go), [alternative providers and cycles](../../internal/resolve/departure_test.go), [native and Prefix hooks](../../internal/integration/departure_test.go) | Same | Same |
@@ -720,10 +720,50 @@ children requires a flag. In `|| ( a? ( b ) c )`, the disabled conditional
 is a direct child, so Arise excludes it and requires `c`.
 
 [Section 8.2.3](https://projects.gentoo.org/pms/9/pms.html#x1-780008.2.3)
-specifies the direct-child rule. The treatment of a surrounding all-of
-group whose children are all inactive remains an open compatibility
-question. Package dependency checks currently skip that group. Avoid
-relying on the extra parentheses when writing portable ebuilds.
+specifies the direct-child rule. Arise applies it to package dependencies,
+`REQUIRED_USE` and `LICENSE`. In `|| ( ( a? ( cat/lib ) ) cat/other )`,
+disabling `a` leaves a satisfied conjunction. In
+`|| ( a? ( cat/lib ) cat/other )` it leaves `cat/other` as the only
+choice. If every immediate alternative is disabled, the choice fails in
+EAPIs 7–9. Avoid relying on the extra parentheses for portability.
+
+### Compare license choices
+
+Run `make test-live-license` to check the resolver against frozen plan
+validation on [grouped LICENSE records](../../internal/resolve/license_live_test.go).
+The test reads verified cache records and the active profile. It exercises
+four USE selections and three sets of accepted names per record. These
+sets contain no names, all names or every other name in sorted order.
+
+To replay the answers, choose a new output path and run the following
+commands with Arise and Gentooling checked out side by side.
+
+```sh
+PMS_LICENSE_CASES="$PWD/licenses.jsonl" make test-live-license
+cd ../gentooling
+go run ./cmd/pmscheck -cases ../arise/licenses.jsonl
+go run ./cmd/pmscheck -cases ../arise/licenses.jsonl -- python3 cmd/pmscheck/reference.py portage
+go run ./cmd/pmscheck -cases ../arise/licenses.jsonl -- python3 cmd/pmscheck/reference.py pkgcore
+```
+
+On the December 14, 2026 tree, Gentooling, Portage 3.0.82.2 and pkgcore
+0.12.47 matched Arise for all 41,112 selections. These include 8,181
+distinct inputs when counting the edition, expression, declarations,
+enabled flags and accepted licenses. Repeated inputs count once per run
+on each package version.
+
+| EAPI | Grouped records | Selections | Differences |
+| --- | ---: | ---: | ---: |
+| 7 | 191 | 2,292 | 0 |
+| 8 | 3,196 | 38,352 | 0 |
+| 9 | 39 | 468 | 0 |
+
+Run `pmscheck -op license-match` for the separate 768 synthetic checks.
+Both Python libraries differed on 36 selections in which a conjunction
+or an enabled conditional had no active requirements. pkgcore also
+accepted 24 selections with no active immediate alternatives. The
+comparison uses synthetic policy inputs. It does not check which
+licenses a particular administrator has accepted.
 
 ## Check a restricted download
 

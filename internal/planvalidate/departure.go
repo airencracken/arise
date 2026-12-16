@@ -144,7 +144,7 @@ func checkRemovalNode(node depstring.DepNode, owner Package, before, during pack
 	case *depstring.AllOfGroup:
 		children = n.Children
 	case *depstring.UseConditional:
-		if !activeOption(n, owner.Use) {
+		if depstring.InactiveChoice(n, owner.Use) {
 			return
 		}
 		children = n.Children

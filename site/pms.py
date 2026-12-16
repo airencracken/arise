@@ -148,7 +148,7 @@ CASE_SECTIONS = {
 	"internal/planadapter": {
 		"TestPMSRecordedDeclarations": ("11.1.1",),
 		"TestPMSUseChoices": ("7.3.4", "8.2.1", "8.2.2"),
-		"TestPMSConditionalAlternative": ("8.2.2", "8.2.3"),
+		"TestPMSConditionalAlternative": ("8.2.1", "8.2.2", "8.2.3"),
 		"TestPMSFreezeBlocker": ("8.1", "8.3.2"),
 		"TestPMSJointRemoval": ("8.1", "8.2.1", "8.2.3", "8.3.3"),
 		"TestPMSInheritedRemoval": ("8.1", "8.3.2"),
@@ -167,6 +167,7 @@ CASE_SECTIONS = {
 	"internal/planvalidate": {
 		"TestPMSRemovalAvailability": ("8.1", "8.2.3", "8.3.2"),
 		"TestPMSPhaseAvailability": ("8.1",),
+		"TestPMSFrozenLicense": ("7.2", "8.2.1", "8.2.2", "8.2.3", "11.1.1"),
 		"TestPMSPhaseAlternatives": ("8.1", "8.2.3", "8.3.4"),
 		"TestPMSDependencyFlagDomain": ("8.2.2", "8.3.4", "11.1.1"),
 		"TestPMSStrongBlockTransition": ("8.3.2",),

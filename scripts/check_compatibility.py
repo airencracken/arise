@@ -151,7 +151,7 @@ CHECKS = {
 		"internal/planadapter": ["TestPMSExternalMutation", "TestSlotMoveReverseDependency",
 			*[f"TestPMSRecordedDeclarations/{eapi}/{case}" for eapi in EAPIS for case in ("required", "conditional", "default", "empty", "commit")],
 			*[f"TestPMSUseChoices/{eapi}/{case}" for eapi in EAPIS for case in ("any", "exactly", "at-most")],
-			*[f"TestPMSConditionalAlternative/{eapi}/{case}" for eapi in EAPIS for case in ("nested", "negated", "inactive", "incomplete", "nested-any")],
+			*[f"TestPMSConditionalAlternative/{eapi}/{case}" for eapi in EAPIS for case in ("nested", "negated", "inactive", "incomplete", "nested-any", "all", "all-negated", "all-active", "all-nested-any", "all-disabled")],
 			*[f"TestPMSFreezeBlocker/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSJointRemoval/{eapi}/{kind}" for eapi in EAPIS for kind in ("explicit", "merge", "build", "split", "chain")],
 			*[f"TestPMSInheritedRemoval/{eapi}" for eapi in EAPIS],
@@ -184,6 +184,7 @@ CHECKS = {
 			*[f"TestPMSRemovalAvailability/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSPhaseAvailability/{eapi}/{field}" for eapi in EAPIS
 				for field in ("DEPEND", "BDEPEND", "IDEPEND", "RDEPEND", "PDEPEND") if eapi != "7" or field != "IDEPEND"],
+			*[f"TestPMSFrozenLicense/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSPhaseAlternatives/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSStrongBlockTransition/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSWeakSelfBlock/{eapi}" for eapi in EAPIS]],

@@ -33,8 +33,13 @@ func compileDependencies(root depstring.DepNode, cp, eapi string) ([]*DepAtom, e
 				if err := collect(child, "", &option); err != nil {
 					return err
 				}
-				if _, conditional := child.(*depstring.UseConditional); conditional && len(option) > 0 {
-					option[0].conditionalOption = true
+				if len(option) > 0 {
+					switch child.(type) {
+					case *depstring.UseConditional:
+						option[0].conditionalOption = true
+					case *depstring.AllOfGroup:
+						option[0].allOfOption = true
+					}
 				}
 				group.choices = append(group.choices, option)
 			}
@@ -84,10 +89,16 @@ func appendChoiceLeaves(dst []*DepAtom, choices [][]*DepAtom, cond string) []*De
 }
 
 // Flattened leaves carry the conjunction of their guards. PMS 8.2.3
-// excludes only a disabled direct guard. If the outer guard is enabled,
-// its children may all be optional without eliminating the alternative.
-func enabledConditionalOption(option []*DepAtom, flags map[string]bool) bool {
-	if len(option) == 0 || option[0] == nil || !option[0].conditionalOption {
+// excludes only a disabled immediate conditional. An explicit conjunction
+// or an enabled outer conditional can match without requiring any leaves.
+func matchesWithoutActiveLeaves(option []*DepAtom, flags map[string]bool) bool {
+	if len(option) == 0 || option[0] == nil {
+		return false
+	}
+	if option[0].allOfOption {
+		return true
+	}
+	if !option[0].conditionalOption {
 		return false
 	}
 	guard, _, _ := strings.Cut(option[0].UseCond, ",")
@@ -147,7 +158,7 @@ func (r *resolver) choiceSatisfiedBy(choices [][]*DepAtom, flags, removed map[st
 				break
 			}
 		}
-		if matched && (enabled || enabledConditionalOption(option, flags)) {
+		if matched && (enabled || matchesWithoutActiveLeaves(option, flags)) {
 			return true
 		}
 		active = active || enabled

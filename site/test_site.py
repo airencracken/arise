@@ -179,6 +179,15 @@ class SiteTests(unittest.TestCase):
 			refs = dict(case_references("internal/walker", f"TestPMSCacheInvariance/{api}/legacy", api))
 			self.assertEqual(set(refs), {"7.1", runtime, "14.2"})
 
+	def test_group_sections(self):
+		from pms import case_references
+
+		for api in ("7", "8", "9"):
+			refs = dict(case_references("internal/planvalidate", f"TestPMSFrozenLicense/{api}", api))
+			self.assertEqual(set(refs), {"7.2", "8.2.1", "8.2.2", "8.2.3", "11.1.1"})
+			refs = dict(case_references("internal/planadapter", f"TestPMSConditionalAlternative/{api}/all", api))
+			self.assertEqual(set(refs), {"8.2.1", "8.2.2", "8.2.3"})
+
 	def test_name_sections_by_edition(self):
 		from pms import case_references
 

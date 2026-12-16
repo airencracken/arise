@@ -530,26 +530,6 @@ func validateTargets(request Request, packages packageState, violations *[]Viola
 	}
 }
 
-// An inactive USE conditional inside || is absent, not a satisfied
-// provider. Starting with EAPI 7 an empty choice is itself unsatisfied.
-func activeOption(node depstring.DepNode, use map[string]bool) bool {
-	var children []depstring.DepNode
-	switch n := node.(type) {
-	case *depstring.UseConditional:
-		return !depstring.InactiveChoice(n, use)
-	case *depstring.AllOfGroup:
-		children = n.Children
-	default:
-		return true
-	}
-	for _, child := range children {
-		if activeOption(child, use) {
-			return true
-		}
-	}
-	return false
-}
-
 func validateNode(node depstring.DepNode, owner Package, packages packageState, violations *[]Violation) bool {
 	switch item := node.(type) {
 	case *depstring.AtomDep:
@@ -585,7 +565,7 @@ func validateNode(node depstring.DepNode, owner Package, packages packageState, 
 	case *depstring.AnyOfGroup:
 		active, late := false, false
 		for _, child := range item.Children {
-			if !activeOption(child, owner.Use) {
+			if depstring.InactiveChoice(child, owner.Use) {
 				continue
 			}
 			active = true

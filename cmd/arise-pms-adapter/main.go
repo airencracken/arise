@@ -14,6 +14,7 @@ import (
 	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/arise/internal/eclass"
+	"github.com/airencracken/arise/internal/resolve"
 )
 
 type request struct {
@@ -42,9 +43,11 @@ func evaluate(r request) (string, error) {
 	}
 	arity := 1
 	switch r.Op {
-	case "compare", "match", "slot-match":
+	case "compare", "match", "slot-match", "required-use-syntax", "license-syntax":
 		arity = 2
-	case "use-match":
+	case "required-use":
+		arity = 3
+	case "use-match", "license-match":
 		arity = 4
 	}
 	if len(r.Args) != arity {
@@ -53,6 +56,25 @@ func evaluate(r request) (string, error) {
 	s := r.Args[0]
 	var valid bool
 	switch r.Op {
+	case "required-use", "required-use-syntax":
+		node, err := depstring.ParseRequiredUseFor(s, flagSet(r.Args[1]))
+		if r.Op == "required-use-syntax" {
+			return strconv.FormatBool(err == nil), nil
+		}
+		if err != nil {
+			return "invalid", nil
+		}
+		valid = depstring.RequiredUseSatisfied(node, flagSet(r.Args[2]))
+	case "license-match", "license-syntax":
+		_, err := depstring.ParseLicenseFor(s, flagSet(r.Args[1]))
+		if r.Op == "license-syntax" {
+			return strconv.FormatBool(err == nil), nil
+		}
+		if err != nil {
+			return "invalid", nil
+		}
+		// A portable case supplies an explicit set, even when it is empty.
+		valid = resolve.LicenseExpressionAccepted(s, append([]string{"-*"}, strings.Fields(r.Args[3])...), flagSet(r.Args[2]))
 	case "source-atom":
 		// SourceDependencies accepts entire expressions. Also require
 		// precisely one atom, without blockers or grouping.

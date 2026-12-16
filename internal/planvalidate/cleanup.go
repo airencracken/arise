@@ -103,7 +103,7 @@ func (g *CleanupGraph) track(p Package, node depstring.DepNode) error {
 			g.providers[p.CPV] = append(g.providers[p.CPV], id)
 		}
 	case *depstring.UseConditional:
-		if !activeOption(n, p.Use) {
+		if depstring.InactiveChoice(n, p.Use) {
 			return nil
 		}
 		children = n.Children
@@ -112,7 +112,7 @@ func (g *CleanupGraph) track(p Package, node depstring.DepNode) error {
 	case *depstring.AnyOfGroup:
 		for _, state := range []packageState{g.outside, g.full} {
 			for _, child := range n.Children {
-				if !activeOption(child, p.Use) {
+				if depstring.InactiveChoice(child, p.Use) {
 					continue
 				}
 				var issues []Violation

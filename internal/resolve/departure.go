@@ -224,7 +224,7 @@ func (d *departureCheck) option(group []*DepAtom, match func(*atom.Atom, *DepAto
 		}
 		waits = append(waits, required...)
 	}
-	return waits, active || enabledConditionalOption(group, d.flags)
+	return waits, active || matchesWithoutActiveLeaves(group, d.flags)
 }
 
 func (d *departureCheck) provider(need *atom.Atom, dep *DepAtom) ([]int, bool) {

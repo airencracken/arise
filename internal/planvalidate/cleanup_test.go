@@ -119,7 +119,10 @@ func TestInactiveAlternativesInstalledFindings(t *testing.T) {
 		{"6", "|| ( off? ( cat/missing ) )", 0},
 		{"7", "|| ( off? ( cat/missing ) )", 1},
 		{"8", "|| ( off? ( cat/unused ) cat/missing )", 1},
-		{"9", "|| ( ( off? ( cat/unused ) ) !off? ( cat/missing ) )", 1},
+		// An explicit all-of remains a choice even if its only conditional is off.
+		{"9", "|| ( ( off? ( cat/unused ) ) !off? ( cat/missing ) )", 0},
+		{"9", "|| ( off? ( cat/unused ) !off? ( cat/missing ) )", 1},
+		{"9", "|| ( ( off? ( cat/unused ) cat/needed ) !off? ( cat/missing ) )", 1},
 		{"8", "off? ( || ( cat/missing ) )", 0},
 	} {
 		installed := []Package{{CPV: "cat/app-1", Slot: "0", EAPI: tc.eapi, Dependencies: map[string]string{"RDEPEND": tc.expr}}}

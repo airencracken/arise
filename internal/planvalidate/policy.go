@@ -42,23 +42,40 @@ func validateActionPolicy(policy Policy, actions []Action, violations *[]Violati
 				"install target has no keyword accepted by frozen policy",
 			))
 		}
-		// License exclusions and resets are ordered decisions, not removals
-		// from a list: removing -MIT would incorrectly let a prior * allow MIT.
-		acceptedLicenses := append(append([]string(nil), policy.AcceptedLicenses...), pkg.Policy.LicenseChanges...)
-		acceptedLicenses = expandLicenseGroups(acceptedLicenses, policy.LicenseGroups)
-		if len(policy.AcceptedLicenses) != 0 || len(pkg.Policy.LicenseChanges) != 0 {
-			node, err := depstring.Parse(pkg.License)
-			if err != nil {
-				*violations = append(*violations, violation(
-					"invalid-license-expression", pkg.CPV, pkg.License, "", err.Error(),
-				))
-			} else if !licenseNodeAccepted(node, pkg.Use, acceptedLicenseSet(acceptedLicenses)) {
-				*violations = append(*violations, violation(
-					"license-policy-violation", pkg.CPV, pkg.License, "",
-					"install target license is not accepted by frozen policy",
-				))
-			}
+		if pkg.License != "" {
+			validateLicense(policy, pkg, violations)
 		}
+	}
+}
+
+// Check the whole expression before short-circuiting a choice. A missing
+// policy allows every license leaf, but cannot satisfy an empty any-of.
+func validateLicense(policy Policy, pkg Package, violations *[]Violation) {
+	var domain map[string]bool
+	if pkg.IUseEffectiveKnown && eapis.Lookup(pkg.EAPI).Executable {
+		domain = pkg.IUse
+		if domain == nil {
+			domain = map[string]bool{}
+		}
+	}
+	node, err := depstring.ParseLicenseFor(pkg.License, domain)
+	if err != nil {
+		*violations = append(*violations, violation(
+			"invalid-license-expression", pkg.CPV, pkg.License, "", err.Error(),
+		))
+		return
+	}
+	// An explicit group that expands to nothing still restricts policy.
+	changes := append(append([]string(nil), policy.AcceptedLicenses...), pkg.Policy.LicenseChanges...)
+	accepted := acceptedLicenseSet(expandLicenseGroups(changes, policy.LicenseGroups))
+	if len(changes) == 0 {
+		accepted["\x00*"] = true
+	}
+	if !licenseNodeAccepted(node, pkg.Use, accepted) {
+		*violations = append(*violations, violation(
+			"license-policy-violation", pkg.CPV, pkg.License, "",
+			"install target license is not accepted by frozen policy",
+		))
 	}
 }
 
@@ -202,18 +219,13 @@ func licenseNodeAccepted(node depstring.DepNode, use map[string]bool, accepted m
 		return true
 	case *depstring.AnyOfGroup:
 		for _, child := range item.Children {
-			if licenseNodeAccepted(child, use, accepted) {
+			if !depstring.InactiveChoice(child, use) && licenseNodeAccepted(child, use, accepted) {
 				return true
 			}
 		}
 		return false
 	case *depstring.UseConditional:
-		flag := strings.TrimPrefix(item.Flag, "!")
-		active := use[flag]
-		if strings.HasPrefix(item.Flag, "!") {
-			active = !active
-		}
-		if !active {
+		if depstring.InactiveChoice(item, use) {
 			return true
 		}
 		for _, child := range item.Children {

@@ -21,7 +21,8 @@ import (
 
 // Compare expression evaluation independently of profile selection. The
 // evaluators receive identical flags. Never source an ebuild to fill a cache miss.
-func TestLiveRequiredUse(t *testing.T) {
+func visitCachedExpressions(t *testing.T, field string, visit func(cpv, eapi, expr, iuse string, domain map[string]bool, implicit []string, selections [][]string)) {
+	t.Helper()
 	repo := os.Getenv("PORTAGE_REPO")
 	if repo == "" {
 		repo = "/var/db/repos/gentoo"
@@ -37,17 +38,13 @@ func TestLiveRequiredUse(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var input bytes.Buffer
-	enc := json.NewEncoder(&input)
-	var queries []string
-	var answers []bool
 	count := map[string]int{}
 	for _, path := range paths {
 		raw, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !bytes.Contains(raw, []byte("REQUIRED_USE=")) {
+		if !bytes.Contains(raw, []byte(field+"=")) {
 			continue
 		}
 		cpv, err := filepath.Rel(cache, path)
@@ -70,7 +67,14 @@ func TestLiveRequiredUse(t *testing.T) {
 		if !digests.ReadMD5Cache(path, source, &m) {
 			t.Fatalf("unverified cache record for %s", cpv)
 		}
-		if strings.TrimSpace(m.REQUIRED_USE) == "" {
+		expr := m.REQUIRED_USE
+		if field == "LICENSE" {
+			expr = m.LICENSE
+			if !strings.Contains(expr, "(") {
+				continue
+			}
+		}
+		if strings.TrimSpace(expr) == "" {
 			continue
 		}
 		domain := depstring.IUSEDefaults(m.IUSE)
@@ -89,39 +93,49 @@ func TestLiveRequiredUse(t *testing.T) {
 		if err := depstring.ValidateDeclarations(m.IUSE, ""); err != nil {
 			t.Fatalf("%s: %v", cpv, err)
 		}
-		parsed, err := depstring.ParseRequiredUseFor(m.REQUIRED_USE, domain)
-		if err != nil {
-			t.Fatalf("%s: %v", cpv, err)
-		}
 		count[eapi]++
 		// Exercise conditional choices that the two extremes leave out.
 		var mixed []string
 		for i := 0; i < len(all); i += 2 {
 			mixed = append(mixed, all[i])
 		}
-		for i, flags := range [][]string{{}, defaults, all, mixed} {
+		visit(cpv, eapi, expr, m.IUSE, domain, implicit, [][]string{{}, defaults, all, mixed})
+	}
+	for _, eapi := range []string{"7", "8", "9"} {
+		if count[eapi] == 0 {
+			t.Fatalf("no EAPI %s %s expressions", eapi, field)
+		}
+		t.Logf("EAPI %s: %d %s records", eapi, count[eapi], field)
+	}
+}
+
+func TestLiveRequiredUse(t *testing.T) {
+	var input bytes.Buffer
+	enc := json.NewEncoder(&input)
+	var queries []string
+	var answers []bool
+	visitCachedExpressions(t, "REQUIRED_USE", func(cpv, eapi, expr, iuse string, domain map[string]bool, implicit []string, selections [][]string) {
+		parsed, err := depstring.ParseRequiredUseFor(expr, domain)
+		if err != nil {
+			t.Fatalf("%s: %v", cpv, err)
+		}
+		for i, flags := range selections {
 			use := make(map[string]bool, len(flags))
 			for _, f := range flags {
 				use[f] = true
 			}
-			if err := enc.Encode([]any{eapi, m.REQUIRED_USE, flags}); err != nil {
+			if err := enc.Encode([]any{eapi, expr, flags}); err != nil {
 				t.Fatal(err)
 			}
 			queries = append(queries, fmt.Sprintf("EAPI %s %s (%s)", eapi, cpv, []string{"none", "defaults", "all", "alternating"}[i]))
 			allowed := depstring.RequiredUseSatisfied(parsed, use)
-			phaseErr := depstring.CheckPackageRequiredUse(m.REQUIRED_USE, m.IUSE, implicit, strings.Join(flags, " "))
+			phaseErr := depstring.CheckPackageRequiredUse(expr, iuse, implicit, strings.Join(flags, " "))
 			if (phaseErr == nil) != allowed {
 				t.Fatalf("%s: resolver accepted=%t, phase check=%v", queries[len(queries)-1], allowed, phaseErr)
 			}
 			answers = append(answers, allowed)
 		}
-	}
-	for _, eapi := range []string{"7", "8", "9"} {
-		if count[eapi] == 0 {
-			t.Fatalf("no EAPI %s expressions", eapi)
-		}
-		t.Logf("EAPI %s: %d nonempty REQUIRED_USE records", eapi, count[eapi])
-	}
+	})
 	const portageRef = `
 import json, sys, portage
 from portage.dep import check_required_use

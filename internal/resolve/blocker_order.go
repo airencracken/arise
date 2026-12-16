@@ -92,7 +92,7 @@ func (r *resolver) choiceBlocks(choices [][]*DepAtom, flags, removed map[string]
 				}
 			}
 		}
-		if !active && !enabledConditionalOption(option, flags) {
+		if !active && !matchesWithoutActiveLeaves(option, flags) {
 			continue
 		}
 		if len(blocks) == 0 {

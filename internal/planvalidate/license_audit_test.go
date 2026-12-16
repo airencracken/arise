@@ -49,3 +49,49 @@ func TestFrozenLicensePolicyNestedGroupsAndExclusions(t *testing.T) {
 		})
 	}
 }
+
+// A plan can reach replay independently of the resolver. Evaluate every
+// immediate alternative against the frozen flags, including an empty choice.
+func TestPMSFrozenLicense(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			const invalid = "invalid-license-expression"
+			const denied = "license-policy-violation"
+			for _, tc := range []struct{ expr, want string }{
+				{"|| ( off? ( MIT ) Vendor )", denied},
+				{"|| ( !on? ( MIT ) Vendor )", denied},
+				{"|| ( off? ( MIT ) !on? ( MIT ) )", denied},
+				{"|| ( on? ( MIT Vendor ) off? ( MIT ) )", denied},
+				{"|| ( on? ( MIT ) Vendor )", ""},
+				{"|| ( !off? ( MIT ) Vendor )", ""},
+				{"|| ( on? ( off? ( Vendor ) ) Vendor )", ""},
+				{"|| ( ( off? ( Vendor ) ) Vendor )", ""},
+				{"|| ( on? ( || ( off? ( Vendor ) ) ) Vendor )", denied},
+				{"off? ( || ( Vendor ) )", ""},
+				{"|| ( MIT off? ( unknown? ( Vendor ) ) )", invalid},
+				{"|| ( MIT ^^ ( A B ) )", invalid},
+				{"|| ( MIT off? ( -bad ) )", invalid},
+				{"|| ( MIT off? ( ) )", invalid},
+				{"|| (MIT Vendor )", invalid},
+			} {
+				p := pkg("cat/pkg-1", nil)
+				p.EAPI, p.Authority, p.License = api, AuthorityMD5Cache, tc.expr
+				p.Use = map[string]bool{"on": true}
+				p.IUse, p.IUseEffectiveKnown = map[string]bool{"on": true, "off": true}, true
+				f := Fixture{Schema: SchemaVersion, Request: Request{Operation: "install", Targets: []string{"cat/pkg"}}, Available: []Package{p}, Policy: Policy{AcceptedLicenses: []string{"-*", "MIT"}}}
+				plan := Plan{Schema: SchemaVersion, Actions: []Action{{Kind: ActionInstall, Package: p}}}
+				got := ValidatePlanImpact(f, plan)
+				if got.Valid != (tc.want == "") || tc.want != "" && (len(got.Violations) != 1 || got.Violations[0].Kind != tc.want) {
+					t.Errorf("%s: want %q, got %+v", tc.expr, tc.want, got.Violations)
+				}
+				if tc.want == invalid || tc.expr == "|| ( off? ( MIT ) !on? ( MIT ) )" {
+					f.Policy = Policy{}
+					got = ValidatePlanImpact(f, plan)
+					if got.Valid || len(got.Violations) != 1 || got.Violations[0].Kind != tc.want {
+						t.Errorf("no allowlist, %s: want %q, got %+v", tc.expr, tc.want, got.Violations)
+					}
+				}
+			}
+		})
+	}
+}

@@ -103,6 +103,11 @@ func TestPMSConditionalAlternative(t *testing.T) {
 			{"inactive", "|| ( off? ( on? ( cat/missing ) ) cat/absent )", false},
 			{"incomplete", "|| ( on? ( off? ( cat/missing ) cat/required ) cat/absent )", false},
 			{"nested-any", "|| ( on? ( || ( off? ( cat/missing ) ) ) cat/absent )", false},
+			{"all", "|| ( ( off? ( cat/missing ) ) cat/absent )", true},
+			{"all-negated", "|| ( ( !on? ( cat/missing ) off? ( cat/other ) ) cat/absent )", true},
+			{"all-active", "|| ( ( on? ( cat/missing ) off? ( cat/other ) ) cat/absent )", false},
+			{"all-nested-any", "|| ( ( || ( off? ( cat/missing ) ) ) cat/absent )", false},
+			{"all-disabled", "|| ( off? ( ( off? ( cat/missing ) ) ) cat/absent )", false},
 		} {
 			t.Run(api+"/"+tc.name, func(t *testing.T) {
 				g := resolve.NewDepGraph()

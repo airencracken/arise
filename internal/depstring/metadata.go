@@ -73,6 +73,15 @@ func ValidateMetadata(domain map[string]bool, eapi, license, restrict, propertie
 	return nil
 }
 
+// ParseLicenseFor validates every LICENSE alternative, even when inactive.
+// A nil domain means that the effective flag declarations are unavailable.
+func ParseLicenseFor(raw string, domain map[string]bool) (DepNode, error) {
+	if err := walkMetadata("LICENSE", raw, "", domain, nil, nil); err != nil {
+		return nil, err
+	}
+	return Parse(raw)
+}
+
 // VisitSources emits enabled URI and optional rename pairs in declaration
 // order. The caller must discard any results if validation fails.
 func VisitSources(raw string, use map[string]bool, visit func(uri, rename string) error) error {

@@ -483,6 +483,7 @@ type DepAtom struct {
 	AnyOf             []*DepAtom
 	choices           [][]*DepAtom
 	conditionalOption bool // first member of an immediate USE-conditional alternative
+	allOfOption       bool // first member of an explicit conjunction in an any-of
 }
 
 // WorldSet represents the set of explicitly requested packages.
@@ -2814,7 +2815,14 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 			}
 			acceptLicenses = append(acceptLicenses,
 				r.portageConfig.PackageLicensesFor(cpv, policySlot(vi), vi.Repository)...)
-			acceptLicenses = portage.ExpandLicenseGroups(acceptLicenses, r.portageConfig.LicenseGroups)
+			if len(acceptLicenses) != 0 {
+				acceptLicenses = portage.ExpandLicenseGroups(acceptLicenses, r.portageConfig.LicenseGroups)
+				if len(acceptLicenses) == 0 {
+					// An explicitly empty allowlist is restrictive. Only the
+					// absence of policy permits every license by default.
+					acceptLicenses = []string{"-*"}
+				}
+			}
 		}
 		if !LicenseExpressionAccepted(vi.License, acceptLicenses, r.candidateUseFlags(node, vi)) {
 			licenses := missingLicenseChoices(vi.License, acceptLicenses, r.candidateUseFlags(node, vi))
@@ -4184,7 +4192,7 @@ func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, decisionKey string
 			candidate.members = append(candidate.members, member{depAtom: &resolvedOpt, installedVI: inst, best: best, needsUseChange: needsUseChange})
 		}
 		if feasible && len(candidate.members) == 0 {
-			if enabledConditionalOption(option, optionFlags) {
+			if matchesWithoutActiveLeaves(option, optionFlags) {
 				return nil
 			}
 			continue
@@ -7218,7 +7226,7 @@ func requiredUseFlags(node depstring.DepNode) []string {
 }
 
 func missingLicenseChoices(expression string, accepted []string, useFlags map[string]bool) []string {
-	parsed, err := depstring.Parse(expression)
+	parsed, err := depstring.ParseLicenseFor(expression, nil)
 	if err != nil {
 		return nil
 	}
@@ -7630,7 +7638,7 @@ func LicenseExpressionAccepted(expression string, acceptLicenses []string, useFl
 	if strings.TrimSpace(expression) == "" {
 		return true
 	}
-	node, err := depstring.Parse(expression)
+	node, err := depstring.ParseLicenseFor(expression, nil)
 	if err != nil {
 		return false
 	}
