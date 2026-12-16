@@ -1,0 +1,416 @@
+package rebuild
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/airencracken/arise/internal/binpkg"
+	"github.com/airencracken/arise/internal/merge"
+	"github.com/airencracken/arise/internal/phaseproto"
+	"github.com/airencracken/arise/internal/portage"
+	"github.com/airencracken/arise/internal/testgpg"
+)
+
+func signedLifecycleConfig(t *testing.T, key testgpg.Key) *RebuildConfig {
+	t.Helper()
+	root := t.TempDir()
+	keyring := filepath.Join(t.TempDir(), "trusted.gpg")
+	if err := os.WriteFile(keyring, key.Public, 0600); err != nil {
+		t.Fatal(err)
+	}
+	return &RebuildConfig{RootDir: root, RepoDir: t.TempDir(), VdbDir: filepath.Join(root, "var/db/pkg"),
+		ConfigRoot: root, WorkDirBase: t.TempDir(), JournalDir: t.TempDir(), PhaseLogDir: t.TempDir(),
+		PhaseProtocol: true, BinaryPackageRequireSignature: true, BinaryPackageTrustedKeyring: keyring}
+}
+
+func signedLifecyclePackage(t *testing.T, key testgpg.Key, api, version, slot, state string, phases ...string) string {
+	t.Helper()
+	pf := "demo-" + version
+	path := filepath.Join(t.TempDir(), pf+".gpkg.tar")
+	var hooks []string
+	for _, phase := range phases {
+		hooks = append(hooks, "pkg_"+phase)
+	}
+	environment := phaseproto.SavedEnvironmentMarker + "\n" + phaseproto.SavedLifecyclePrefix + " " + strings.Join(hooks, " ") + "\nEAPI=" + api + "\nMERGE_TYPE=buildonly\n" + state
+	meta, err := encodeBinaryMetadata(map[string]string{
+		"CATEGORY": "app-misc", "PF": pf, "SLOT": slot, "EAPI": api, "repository": "test",
+		"ARISE_PHASE_ENV_ABI": portage.PhaseEnvironmentABI, "DEFINED_PHASES": strings.Join(phases, " "),
+		pf + ".ebuild": "EAPI=" + api + "\nSLOT=" + slot + "\ndie 'sourced stored recipe'\n",
+	}, []byte(environment))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := binpkg.CreateGPKG(t.Context(), binpkg.GPKGCreateRequest{Path: path, Basename: pf, ImageRoot: t.TempDir(), Metadata: meta, SignManifest: key.Sign}); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+// PMS 9.1.2, 9.2, 11.1.2 and 11.3. Trace actual hooks as well as
+// dispatches. A binary install must not re-run the recorded src phases.
+const binaryOrderState = `
+src_install () { die "source phase on binary"; }
+pkg_pretend () {
+	[[ $MERGE_TYPE == binary ]] || die "wrong merge type"
+	pretend_leak=1
+}
+pkg_setup () {
+	[[ ! ${pretend_leak+x} && $MERGE_TYPE == binary ]] || die "pretend leaked"
+	stage=setup
+}
+pkg_preinst () {
+	[[ $stage == setup ]] || die "lost setup"
+	echo "pre $PVR:$SLOT [${REPLACING_VERSIONS-unset}]" >> "$ROOT/order"
+	stage=pre
+}
+pkg_postinst () {
+	[[ $stage == pre ]] || die "lost pre"
+	echo "post $PVR:$SLOT [${REPLACING_VERSIONS-unset}]" >> "$ROOT/order"
+	stage=post
+}
+pkg_prerm () {
+	[[ $stage == post ]] || die "lost post"
+	echo "prerm $PVR:$SLOT [${REPLACED_BY_VERSION-unset}]" >> "$ROOT/order"
+	stage=prerm
+}
+pkg_postrm () {
+	[[ $stage == prerm ]] || die "lost prerm"
+	echo "postrm $PVR:$SLOT [${REPLACED_BY_VERSION-unset}]" >> "$ROOT/order"
+}
+`
+
+func TestPMSBinaryReplacementOrder(t *testing.T) {
+	t.Parallel()
+	key := testgpg.New(t, "order@example.invalid")
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			t.Parallel()
+			cfg := signedLifecycleConfig(t, key)
+			var trace []string
+			cfg.OnPhaseStart = func(phase string) { trace = append(trace, phase) }
+			var order strings.Builder
+			old := ""
+			for _, version := range []string{"1-r1", "2-r2", "2-r2", "1-r1"} {
+				cfg.BinaryPackagePath = signedLifecyclePackage(t, key, api, version, "0", binaryOrderState, "pretend", "setup", "preinst", "postinst", "prerm", "postrm")
+				cfg.AllowLiveUpgrade = old != "" && old != version
+				cfg.AllowLiveReplacement = old == version
+				target := "=app-misc/demo-" + version
+				trace = nil
+				if err := PreflightBinaryPackage(target, cfg); err != nil {
+					t.Fatal(err)
+				}
+				if len(trace) != 0 {
+					t.Fatalf("preflight executed %v", trace)
+				}
+				if err := InstallBinaryPackage(t.Context(), target, cfg); err != nil {
+					t.Fatal(err)
+				}
+				want := []string{"pkg_pretend", "pkg_setup", "pkg_preinst"}
+				fmt.Fprintf(&order, "pre %s:0 [%s]\n", version, old)
+				if old != "" {
+					want = append(want, "pkg_prerm", "pkg_postrm")
+					fmt.Fprintf(&order, "prerm %s:0 [%s]\npostrm %s:0 [%s]\n", old, version, old, version)
+				}
+				want = append(want, "pkg_postinst")
+				fmt.Fprintf(&order, "post %s:0 [%s]\n", version, old)
+				if !reflect.DeepEqual(trace, want) {
+					t.Fatalf("%s to %s: dispatched %v, want %v", old, version, trace, want)
+				}
+				got, err := os.ReadFile(filepath.Join(cfg.RootDir, "order"))
+				if err != nil || string(got) != order.String() {
+					t.Fatalf("hook order %q, want %q: %v", got, order.String(), err)
+				}
+				old = version
+			}
+		})
+	}
+}
+
+func TestPMSBinarySlotMoveOrder(t *testing.T) {
+	t.Parallel()
+	key := testgpg.New(t, "move@example.invalid")
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			t.Parallel()
+			cfg := signedLifecycleConfig(t, key)
+			for i, pair := range [][2]string{{"2-r1", "1"}, {"3", "2"}, {"2-r1", "2"}} {
+				v, slot := pair[0], pair[1]
+				cfg.BinaryPackagePath = signedLifecyclePackage(t, key, api, v, slot, binaryOrderState, "pretend", "setup", "preinst", "postinst", "prerm", "postrm")
+				if i == 2 {
+					cfg.AllowLiveReplacement = true
+					cfg.AlsoReplacesSlot = "1"
+				}
+				if err := InstallBinaryPackage(t.Context(), "=app-misc/demo-"+v, cfg); err != nil {
+					t.Fatal(err)
+				}
+			}
+			data, err := os.ReadFile(filepath.Join(cfg.RootDir, "order"))
+			want := "pre 2-r1:1 []\npost 2-r1:1 []\npre 3:2 []\npost 3:2 []\npre 2-r1:2 [2-r1 3]\nprerm 2-r1:1 [2-r1]\npostrm 2-r1:1 [2-r1]\nprerm 3:2 [2-r1]\npostrm 3:2 [2-r1]\npost 2-r1:2 [2-r1 3]\n"
+			if err != nil || string(data) != want {
+				t.Fatalf("phase order %q: %v", data, err)
+			}
+		})
+	}
+}
+
+func TestBinaryLifecycleRefusal(t *testing.T) {
+	t.Parallel()
+	key := testgpg.New(t, "trusted@example.invalid")
+	const target = "=app-misc/demo-1"
+	for _, tc := range []string{"wrong-key", "unsigned-policy", "missing-function", "pretend", "setup"} {
+		t.Run(tc, func(t *testing.T) {
+			cfg := signedLifecycleConfig(t, key)
+			signer := key
+			state := "pkg_pretend () { :; }\npkg_setup () { :; }\n"
+			switch tc {
+			case "wrong-key":
+				signer = testgpg.New(t, "other@example.invalid")
+			case "unsigned-policy":
+				cfg.BinaryPackageRequireSignature = false
+			case "missing-function":
+				state = "pkg_pretend () { :; }\n"
+			default:
+				state = strings.Replace(state, "pkg_"+tc+" () { :;", "pkg_"+tc+" () { die rejected;", 1)
+			}
+			cfg.BinaryPackagePath = signedLifecyclePackage(t, signer, "9", "1", "0", state, "pretend", "setup")
+			var phases []string
+			cfg.OnPhaseStart = func(phase string) { phases = append(phases, phase) }
+			err := PreflightBinaryPackage(target, cfg)
+			if (tc == "wrong-key" || tc == "unsigned-policy") && err == nil {
+				t.Fatal("preflight admitted untrusted hook")
+			}
+			if len(phases) > 0 {
+				t.Fatalf("preflight dispatched %v", phases)
+			}
+			err = InstallBinaryPackage(t.Context(), target, cfg)
+			if err == nil {
+				t.Fatal("invalid install succeeded")
+			}
+			if tc == "wrong-key" || tc == "unsigned-policy" {
+				if len(phases) > 0 {
+					t.Fatalf("untrusted code ran: %v", phases)
+				}
+			} else if len(phases) == 0 || tc == "pretend" && len(phases) != 1 {
+				t.Fatalf("unexpected phases %v: %v", phases, err)
+			}
+			if _, err := os.Stat(filepath.Join(cfg.VdbDir, "app-misc/demo-1")); !os.IsNotExist(err) {
+				t.Fatalf("installed rejected binary: %v", err)
+			}
+		})
+	}
+}
+
+func TestBinaryReplacementRollback(t *testing.T) {
+	t.Parallel()
+	key := testgpg.New(t, "rollback@example.invalid")
+	for _, tc := range []string{"prerm", "postrm", "incompatible", "missing-state", "damaged", "mismatched"} {
+		t.Run(tc, func(t *testing.T) {
+			cfg := signedLifecycleConfig(t, key)
+			source := `pkg_setup () { saved=from_setup; }
+pkg_prerm () { [[ $saved == from_setup ]] || die "lost setup"; @prerm@; }
+pkg_postrm () { @postrm@; }
+`
+			for _, phase := range []string{"prerm", "postrm"} {
+				command := ":"
+				if phase == tc {
+					command = "die rejected"
+				}
+				source = strings.Replace(source, "@"+phase+"@", command, 1)
+			}
+			cfg.BinaryPackagePath = signedLifecyclePackage(t, key, "8", "1", "0", source, "setup", "prerm", "postrm")
+			if err := InstallBinaryPackage(t.Context(), "=app-misc/demo-1", cfg); err != nil {
+				t.Fatal(err)
+			}
+			old := filepath.Join(cfg.VdbDir, "app-misc/demo-1")
+			switch tc {
+			case "incompatible":
+				if err := os.WriteFile(filepath.Join(old, "ARISE_PHASE_ENV_ABI"), []byte("old"), 0644); err != nil {
+					t.Fatal(err)
+				}
+			case "missing-state":
+				if err := os.Remove(filepath.Join(old, "environment.bz2")); err != nil {
+					t.Fatal(err)
+				}
+			case "damaged":
+				if err := os.WriteFile(filepath.Join(old, "environment.bz2"), []byte("invalid"), 0600); err != nil {
+					t.Fatal(err)
+				}
+			case "mismatched":
+				if err := os.WriteFile(filepath.Join(old, "DEFINED_PHASES"), []byte("setup"), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			cfg.BinaryPackagePath = signedLifecyclePackage(t, key, "9", "2", "0", "pkg_preinst () { echo new > \"$D/new\"; }\n", "preinst")
+			cfg.AllowLiveUpgrade = true
+			var phases []string
+			cfg.OnPhaseStart = func(phase string) { phases = append(phases, phase) }
+			const target = "=app-misc/demo-2"
+			failHook := tc == "prerm" || tc == "postrm"
+			if err := PreflightBinaryPackage(target, cfg); (err == nil) != failHook {
+				t.Fatalf("preflight error %v", err)
+			}
+			err := InstallBinaryPackage(t.Context(), target, cfg)
+			if err == nil {
+				t.Fatal("ignored predecessor failure")
+			}
+			if failHook {
+				if len(phases) == 0 || phases[len(phases)-1] != "pkg_"+tc || !strings.Contains(err.Error(), "rejected") {
+					t.Fatalf("phases %v: %v", phases, err)
+				}
+			} else if len(phases) != 0 {
+				t.Fatalf("started %v despite invalid predecessor", phases)
+			}
+			if _, err := os.Stat(filepath.Join(old, "CONTENTS")); err != nil {
+				t.Fatalf("old VDB lost: %v", err)
+			}
+			for _, path := range []string{filepath.Join(cfg.RootDir, "new"), filepath.Join(cfg.VdbDir, "app-misc/demo-2")} {
+				if _, err := os.Stat(path); !os.IsNotExist(err) {
+					t.Fatalf("replacement retained %s: %v", path, err)
+				}
+			}
+		})
+	}
+}
+
+// Exercise the worker's real build-only snapshot. Sign the generated
+// metadata and image with a disposable test key before switching roots.
+func TestPMSBinaryBuildOrder(t *testing.T) {
+	t.Parallel()
+	key := testgpg.New(t, "roundtrip@example.invalid")
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			t.Parallel()
+			cfg, eb := prefixFixture(t)
+			cfg.EPrefix = ""
+			cfg.VdbDir = filepath.Join(cfg.RootDir, "var/db/pkg")
+			cfg.BuildOnly, cfg.BuildPackage = true, true
+			cfg.PackageDir = t.TempDir()
+			source := "EAPI=" + api + `
+SLOT=0
+S=$WORKDIR
+pkg_pretend() {
+	[[ $MERGE_TYPE == buildonly || $MERGE_TYPE == binary ]] || die "bad pretend type $MERGE_TYPE"
+	leaked=yes
+}
+pkg_setup() {
+	[[ ! ${leaked+x} ]] || die "pretend leaked"
+	if [[ $MERGE_TYPE == binary ]]; then
+		[[ $saved == built ]] || die "missing build state"
+		saved=installing
+	else
+		[[ $MERGE_TYPE == buildonly ]] || die "bad setup type"
+		saved=building
+	fi
+}
+src_install() {
+	[[ $saved == building ]] || die "unexpected src_install"
+	echo payload > payload
+	insinto /usr/share
+	doins payload
+	saved=built
+}
+pkg_preinst() {
+	[[ $saved == installing && $MERGE_TYPE == binary ]] || die "bad preinst"
+	saved=prepared
+}
+pkg_postinst() {
+	[[ $saved == prepared && $MERGE_TYPE == binary ]] || die "bad postinst"
+	cp "$ROOT/usr/share/payload" "$ROOT/observed" || die
+}
+`
+			if err := os.WriteFile(eb, []byte(source), 0644); err != nil {
+				t.Fatal(err)
+			}
+			const target = "=app-misc/probe-1"
+			var phases []string
+			cfg.OnPhaseStart = func(phase string) { phases = append(phases, phase) }
+			if err := PreflightPackageContext(t.Context(), target, &cfg); err != nil {
+				t.Fatal(err)
+			}
+			if err := RebuildPackage(t.Context(), target, &cfg); err != nil {
+				t.Fatal(err)
+			}
+			if got := strings.Join(phases, " "); got != "pkg_pretend pkg_setup src_unpack src_prepare src_configure src_compile src_test src_install" {
+				t.Fatalf("build-only sequence %s", got)
+			}
+			index, err := binpkg.ReadPackagesIndex(filepath.Join(cfg.PackageDir, "Packages"))
+			if err != nil || len(index.Packages) != 1 {
+				t.Fatalf("index %v: %v", index, err)
+			}
+			path := filepath.Join(cfg.PackageDir, index.Packages[0]["PATH"])
+			meta, err := binpkg.ReadMetadata(t.Context(), path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			image := t.TempDir()
+			if err := binpkg.Extract(t.Context(), path, image); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Remove(eb); err != nil {
+				t.Fatal(err)
+			}
+			dst := signedLifecycleConfig(t, key)
+			dst.BinaryPackagePath = filepath.Join(t.TempDir(), "probe-1.gpkg.tar")
+			if err := binpkg.CreateGPKG(t.Context(), binpkg.GPKGCreateRequest{Path: dst.BinaryPackagePath, Basename: "probe-1", ImageRoot: image, Metadata: meta, SignManifest: key.Sign}); err != nil {
+				t.Fatal(err)
+			}
+			phases = nil
+			dst.OnPhaseStart = cfg.OnPhaseStart
+			if err := InstallBinaryPackage(t.Context(), target, dst); err != nil {
+				t.Fatal(err)
+			}
+			if got := strings.Join(phases, " "); got != "pkg_pretend pkg_setup pkg_preinst pkg_postinst" {
+				t.Fatalf("install sequence %s", got)
+			}
+			got, err := os.ReadFile(filepath.Join(dst.RootDir, "observed"))
+			if err != nil || string(got) != "payload\n" {
+				t.Fatalf("installed payload %q: %v", got, err)
+			}
+		})
+	}
+}
+
+func TestBinaryRemovalSnapshot(t *testing.T) {
+	t.Parallel()
+	key := testgpg.New(t, "snapshot@example.invalid")
+	cfg := signedLifecycleConfig(t, key)
+	cfg.BinaryPackagePath = signedLifecyclePackage(t, key, "8", "1", "0", `pkg_prerm () {
+	echo "original $PVR $REPLACED_BY_VERSION" > "$ROOT/ran"
+}
+`, "prerm")
+	if err := InstallBinaryPackage(t.Context(), "=app-misc/demo-1", cfg); err != nil {
+		t.Fatal(err)
+	}
+	old := binaryPredecessor{path: filepath.Join(cfg.VdbDir, "app-misc/demo-1")}
+	if err := old.inspect(true); err != nil {
+		t.Fatal(err)
+	}
+	// Replace the VDB bytes after the execution-time inspection. The
+	// worker must only use the already checked snapshot for this removal.
+	if err := os.WriteFile(filepath.Join(old.path, "environment.bz2"), []byte("changed"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	var hooks merge.SlotReplacement
+	l, err := cfg.binaryRemovalHooks(t.Context(), old, "2", &hooks)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l == nil {
+		t.Fatal("missing removal lifecycle")
+	}
+	defer l.Close()
+	if hooks.BeforeRemoval == nil || hooks.AfterRemoval != nil {
+		t.Fatal("wrong removal functions")
+	}
+	if err := hooks.BeforeRemoval(); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(filepath.Join(cfg.RootDir, "ran"))
+	if err != nil || string(got) != "original 1 2\n" {
+		t.Fatalf("hook wrote %q: %v", got, err)
+	}
+}

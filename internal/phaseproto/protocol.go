@@ -82,8 +82,9 @@ var safeToken = regexp.MustCompile(`^[A-Za-z0-9_.:+-]+$`)
 var safePackageIdentity = regexp.MustCompile(`^[A-Za-z0-9_.:+/-]+$`)
 
 type Request struct {
-	// Internal source worker setting. Never import it from an external request.
-	RequireDefaultSetup bool `json:"-"`
+	// Internal worker settings. Never import them from external requests.
+	RequireDefaultSetup bool     `json:"-"`
+	RequiredHooks       []string `json:"-"`
 
 	ImplicitIUSE       []string               `json:"-"`
 	CompilerFIFO       string                 `json:"-"`
@@ -788,6 +789,9 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 	}
 	if request.SaveEnvironment != "" {
 		command.Env = append(command.Env, "___ARISE_SAVE_ENVIRONMENT="+request.SaveEnvironment)
+	}
+	if len(request.RequiredHooks) != 0 {
+		command.Env = append(command.Env, "___ARISE_REQUIRED_HOOKS="+strings.Join(request.RequiredHooks, " "))
 	}
 	if request.RequireDefaultSetup {
 		command.Env = append(command.Env, "___ARISE_DEFAULT_SETUP=1")

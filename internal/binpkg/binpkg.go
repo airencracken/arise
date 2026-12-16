@@ -1850,15 +1850,6 @@ func (b *BinPkgInfo) CheckLifecycle(signed bool) error {
 	if !signed || !IsGPKG(b.Path) || b.PhaseEnvABI != portage.PhaseEnvironmentABI {
 		return BinaryLifecycleError(b.DefinedPhases)
 	}
-	for _, phase := range strings.Fields(b.DefinedPhases) {
-		switch strings.TrimPrefix(phase, "pkg_") {
-		case "preinst", "postinst":
-			continue
-		}
-		if err := BinaryLifecycleError(phase); err != nil {
-			return err
-		}
-	}
 	return nil
 }
 

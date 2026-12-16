@@ -29,20 +29,20 @@ type InstalledLifecycle struct {
 }
 
 func OpenInstalledLifecycle(vdbPath string, cfg *RebuildConfig) (*InstalledLifecycle, error) {
-	return openLifecycle(vdbPath, cfg, false)
+	return openLifecycle(vdbPath, cfg, false, nil)
 }
 
 // OpenRemovalLifecycle prepares only pkg_prerm and pkg_postrm. A complete
 // function list can prove that neither needs to run, even on a broken VDB.
 func OpenRemovalLifecycle(vdbPath string, cfg *RebuildConfig) (*InstalledLifecycle, error) {
-	return openLifecycle(vdbPath, cfg, true)
+	return openLifecycle(vdbPath, cfg, true, nil)
 }
 
-func openLifecycle(vdbPath string, cfg *RebuildConfig, removalOnly bool) (*InstalledLifecycle, error) {
+func openLifecycle(vdbPath string, cfg *RebuildConfig, removalOnly bool, snapshot []byte) (*InstalledLifecycle, error) {
 	if cfg == nil || !filepath.IsAbs(vdbPath) || cfg.WorkDirBase == "" || cfg.PhaseLogDir == "" {
 		return nil, fmt.Errorf("installed lifecycle: absolute VDB, work and log paths are required")
 	}
-	life, err := prepareInstalledLifecycle(vdbPath, cfg, removalOnly)
+	life, err := prepareInstalledLifecycle(vdbPath, cfg, removalOnly, snapshot)
 	if err != nil {
 		return nil, err
 	}
@@ -60,7 +60,7 @@ func openLifecycle(vdbPath string, cfg *RebuildConfig, removalOnly bool) (*Insta
 
 // Replacement hooks share the install transaction's log. Standalone
 // lifecycle commands open a dedicated log in OpenInstalledLifecycle.
-func prepareInstalledLifecycle(vdbPath string, cfg *RebuildConfig, removalOnly bool) (*InstalledLifecycle, error) {
+func prepareInstalledLifecycle(vdbPath string, cfg *RebuildConfig, removalOnly bool, snapshot []byte) (*InstalledLifecycle, error) {
 	if err := vdb.RequireKnownEAPI(vdbPath); err != nil {
 		return nil, err
 	}
@@ -99,20 +99,29 @@ func prepareInstalledLifecycle(vdbPath string, cfg *RebuildConfig, removalOnly b
 			return fail(err)
 		}
 	}
-	environment, err := materializeInstalledEnvironment(vdbPath, workDir)
-	if err != nil {
-		return fail(fmt.Errorf("installed lifecycle: environment: %w", err))
+	// Binary replacements supply the exact bytes checked under the phase
+	// guard. Never reopen a mutable VDB path after verifying its hooks.
+	environment := filepath.Join(workDir, "installed-environment")
+	if snapshot != nil {
+		if err := os.WriteFile(environment, snapshot, 0600); err != nil {
+			return fail(fmt.Errorf("installed lifecycle: save verified environment: %w", err))
+		}
+	} else {
+		environment, err = materializeInstalledEnvironment(vdbPath, workDir)
+		if err != nil {
+			return fail(fmt.Errorf("installed lifecycle: environment: %w", err))
+		}
+		snapshot, err = os.ReadFile(environment)
+		if err != nil {
+			return fail(fmt.Errorf("installed lifecycle: read environment: %w", err))
+		}
 	}
-	environmentState, err := os.ReadFile(environment)
-	if err != nil {
-		return fail(fmt.Errorf("installed lifecycle: read environment: %w", err))
-	}
-	header, environmentPhases, err := phaseproto.ParseSavedEnvironmentHeader(environmentState)
+	header, environmentPhases, err := phaseproto.ParseSavedEnvironmentHeader(snapshot)
 	if err != nil {
 		return fail(fmt.Errorf("installed lifecycle: environment metadata: %w", err))
 	}
 	if header == nil {
-		environmentPhases, err = lifecycleFunctionsFromReader(strings.NewReader(string(environmentState)))
+		environmentPhases, err = lifecycleFunctionsFromReader(strings.NewReader(string(snapshot)))
 		if err != nil {
 			return fail(fmt.Errorf("installed lifecycle: inspect legacy environment functions: %w", err))
 		}
@@ -183,7 +192,7 @@ func prepareInstalledLifecycle(vdbPath string, cfg *RebuildConfig, removalOnly b
 			phases[phase] = true
 		}
 	}
-	if phaseproto.HasCompleteSavedEnvironment(environmentState) {
+	if phaseproto.HasCompleteSavedEnvironment(snapshot) {
 		// Complete snapshots are authoritative even when a build phase added
 		// or deliberately removed hooks after the static metadata pass.
 		phases = environmentPhases
@@ -240,7 +249,10 @@ func (l *InstalledLifecycle) Run(ctx context.Context, phase string) error {
 	request := l.requestForPhase(phase)
 	request.ID = strings.NewReplacer("/", "-", ".", "-").Replace(request.Package.Category + "-" + request.Package.PF + "-" + phase)
 	request.Phase = phase
-	request.SaveEnvironment = filepath.Join(l.workDir, "lifecycle.environment")
+	// PMS 9.1.2. Pretend does not participate in environment saving.
+	if phase != "pkg_pretend" {
+		request.SaveEnvironment = filepath.Join(l.workDir, "lifecycle.environment")
+	}
 	request = applyPortageLifecyclePolicy(request, phase)
 	l.cfg.firePhaseStart(phase)
 	events, err := runPhaseWorker(ctx, request, l.cfg, phaseproto.WorkerOptions{Isolation: phaseproto.IsolationPortage, DurableLog: l.log})
@@ -254,7 +266,9 @@ func (l *InstalledLifecycle) Run(ctx context.Context, phase string) error {
 		}
 		return fmt.Errorf("installed lifecycle %s: %w%s", phase, err, lifecycleDetails(details))
 	}
-	l.request.EnvironmentOverlay = request.SaveEnvironment
+	if request.SaveEnvironment != "" {
+		l.request.EnvironmentOverlay = request.SaveEnvironment
+	}
 	return nil
 }
 

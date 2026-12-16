@@ -729,6 +729,7 @@ func PreflightPackageContext(ctx context.Context, atomStr string, cfg *RebuildCo
 	// state handoff from pkg_setup, which has not run yet.
 	pretend := request
 	pretend.ID = "preflight-pkg-pretend"
+	pretend.Env["MERGE_TYPE"] = cfg.sourceMergeType()
 	pretend.Command, pretend.Phase = "run_phase", "pkg_pretend"
 	pretend = applyPortageLifecyclePolicy(pretend, "pkg_pretend")
 	pretend.EmitMetadata = cfg.BuildOnly || cfg.StageForInstall
@@ -1246,10 +1247,7 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 	if err != nil {
 		return fmt.Errorf("rebuild: phase protocol policy: %w", err)
 	}
-	base.Env["MERGE_TYPE"] = "source"
-	if cfg.BuildOnly {
-		base.Env["MERGE_TYPE"] = "buildonly"
-	}
+	base.Env["MERGE_TYPE"] = cfg.sourceMergeType()
 	base.Env["REPLACING_VERSIONS"] = ""
 	if base.Env["DEFAULT_ABI"] == "" && cfg.Arch == "amd64" {
 		base.Env["DEFAULT_ABI"] = "amd64"
@@ -1294,7 +1292,7 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 		for _, path := range predecessors {
 			// The departing package owns its identity, recorded USE, slot and
 			// saved hooks. Cloning the incoming request leaks the new PVR.
-			installed, openErr := prepareInstalledLifecycle(path, cfg, true)
+			installed, openErr := prepareInstalledLifecycle(path, cfg, true, nil)
 			if openErr != nil {
 				return fmt.Errorf("rebuild: installed replacement lifecycle: %w", openErr)
 			}
@@ -1506,6 +1504,14 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 		}
 	}
 	return nil
+}
+
+// PMS 11.1. The merge type also applies to the separate pkg_pretend.
+func (cfg *RebuildConfig) sourceMergeType() string {
+	if cfg.BuildOnly {
+		return "buildonly"
+	}
+	return "source"
 }
 
 func replacementLifecycleRequests(current, previous phaseproto.Request, replacingVersion, replacedByVersion string) (phaseproto.Request, phaseproto.Request) {

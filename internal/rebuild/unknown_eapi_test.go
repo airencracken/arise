@@ -19,7 +19,7 @@ func TestPMSPredecessorEAPI(t *testing.T) {
 	// SLOT, stored ebuild and lifecycle data must never be consulted.
 	_, selectErr := findInstalledReplacement(cfg.VdbDir, "app-misc", "probe", "2", "0", false)
 	_, hookErr := OpenInstalledLifecycle(old, &cfg)
-	for _, err := range []error{selectErr, hookErr, binaryInstalledLifecycleError(old)} {
+	for _, err := range []error{selectErr, hookErr, (&binaryPredecessor{path: old}).inspect(true)} {
 		if err == nil || !strings.Contains(err.Error(), "unsupported EAPI") {
 			t.Errorf("expected unknown predecessor refusal, got %v", err)
 		}

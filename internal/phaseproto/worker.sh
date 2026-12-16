@@ -1895,6 +1895,15 @@ ___arise_run_one_phase() {
 	builtin umask 022 || return
   local ___ARISE_RUNNING_PHASE=$1 ___ARISE_PHASE_DIRECTORY ___ARISE_OLD_DIRECTORY=$PWD ___ARISE_PHASE_STATUS=0 ___ARISE_EMPTY_DIRECTORY=
   ___arise_emit '"kind":"phase","message":"'"$___ARISE_RUNNING_PHASE"'"'
+	# A signed manifest and a saved phase list can agree even when the
+	# snapshot omitted a function body. Never silently use a default then.
+	local ___ARISE_REQUIRED
+	for ___ARISE_REQUIRED in ${___ARISE_REQUIRED_HOOKS-}; do
+		if ! declare -F "$___ARISE_REQUIRED" >/dev/null; then
+			printf 'saved environment missing required function %s\n' "$___ARISE_REQUIRED" >&2
+			return 1
+		fi
+	done
 	if [[ $___ARISE_RUNNING_PHASE == pkg_setup && ${___ARISE_DEFAULT_SETUP-} == 1 ]] && declare -F pkg_setup >/dev/null; then
 		printf 'pkg_setup changed since preflight, refusing concurrent setup\n' >&2
 		return 1

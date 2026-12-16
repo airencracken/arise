@@ -22,6 +22,8 @@ import (
 	"github.com/airencracken/arise/internal/llvmtargets"
 	"github.com/airencracken/arise/internal/merge"
 	"github.com/airencracken/arise/internal/oplock"
+	"github.com/airencracken/arise/internal/phaseproto"
+	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/vdb"
 	"github.com/airencracken/arise/internal/worklease"
 	dsbzip2 "github.com/dsnet/compress/bzip2"
@@ -374,13 +376,26 @@ func InstallBinaryPackage(ctx context.Context, atomStr string, cfg *RebuildConfi
 	}
 	cfg.applyMergePolicy(&mergeCfg)
 	if cfg.AllowLiveUpgrade || cfg.AllowLiveReplacement {
-		paths, err := cfg.binaryReplacements(info.Category, info.Package, info.Version, metadata["SLOT"])
+		paths, err := cfg.binaryReplacements(info, metadata["SLOT"])
 		if err != nil {
 			return err
 		}
-		mergeCfg.ReplacedVDBPath = paths[len(paths)-1]
-		if len(paths) == 2 {
-			mergeCfg.SameCPV = &merge.SlotReplacement{Slot: cfg.AlsoReplacesSlot}
+		for i, old := range paths {
+			slot := &merge.SlotReplacement{Slot: cfg.AlsoReplacesSlot}
+			life, err := cfg.binaryRemovalHooks(ctx, old, info.Version, slot)
+			if err != nil {
+				return err
+			}
+			if life != nil {
+				defer func() { returnErr = errors.Join(returnErr, life.Close()) }()
+			}
+			if i == len(paths)-1 {
+				mergeCfg.ReplacedVDBPath = old.path
+				mergeCfg.BeforeReplacementRemoval = slot.BeforeRemoval
+				mergeCfg.AfterReplacementRemoval = slot.AfterRemoval
+			} else {
+				mergeCfg.SameCPV = slot
+			}
 		}
 	}
 	if cfg.stagedPath != "" {
@@ -494,27 +509,46 @@ func PreflightBinaryPackageContext(ctx context.Context, atomStr string, cfg *Reb
 		return err
 	}
 	if cfg.AllowLiveUpgrade || cfg.AllowLiveReplacement {
-		if _, err := cfg.binaryReplacements(info.Category, info.Package, info.Version, info.Slot); err != nil {
+		if _, err := cfg.binaryReplacements(info, info.Slot); err != nil {
 			return err
 		}
 	}
 	return ensureWorkDirectory(cfg.WorkDirBase)
 }
 
-func (cfg *RebuildConfig) binaryReplacements(category, pn, version, slot string) ([]string, error) {
-	paths, err := cfg.installedReplacements(category, pn, version, slot)
+type binaryPredecessor struct {
+	path, eapi string
+	snapshot   []byte
+}
+
+func (cfg *RebuildConfig) binaryReplacements(info *binpkg.BinPkgInfo, slot string) ([]binaryPredecessor, error) {
+	paths, err := cfg.installedReplacements(info.Category, info.Package, info.Version, slot)
 	if err != nil {
 		return nil, fmt.Errorf("rebuild: select installed binary replacement: %w", err)
 	}
-	for _, path := range paths {
-		if err := binaryInstalledLifecycleError(path); err != nil {
+	predecessors := make([]binaryPredecessor, len(paths))
+	for i, path := range paths {
+		old := &predecessors[i]
+		old.path = path
+		if err := old.inspect(cfg.trustedBinaryHooks(info)); err != nil {
 			return nil, err
 		}
 	}
-	return paths, nil
+	return predecessors, nil
 }
 
 func binaryEnvironmentLifecycleError(environment []byte) error {
+	header, hooks, err := phaseproto.ParseSavedEnvironmentHeader(environment)
+	if err != nil {
+		return err
+	}
+	if header != nil {
+		for _, name := range binaryHookNames {
+			if hooks[name] {
+				return binpkg.BinaryLifecycleError(name)
+			}
+		}
+	}
 	functions, err := lifecycleFunctionsFromReader(bytes.NewReader(environment))
 	if err != nil {
 		return fmt.Errorf("rebuild: inspect binary lifecycle: %w", err)
@@ -532,20 +566,25 @@ func binaryEnvironmentLifecycleError(environment []byte) error {
 	return nil
 }
 
-func binaryInstalledLifecycleError(path string) error {
-	if err := vdb.RequireKnownEAPI(path); err != nil {
+func (old *binaryPredecessor) inspect(trusted bool) error {
+	path := old.path
+	api, err := vdb.ReadKnownEAPI(path)
+	if err != nil {
 		return err
 	}
 	phases, err := os.ReadFile(filepath.Join(path, "DEFINED_PHASES"))
 	if err != nil && !os.IsNotExist(err) {
 		return err
 	}
-	if err := binpkg.BinaryLifecycleError(string(phases)); err != nil {
-		return err
+	old.eapi = api
+	declared := binpkg.BinaryLifecycleError(string(phases))
+	current := trusted && strings.TrimSpace(readInstalledValue(path, "ARISE_PHASE_ENV_ABI")) == portage.PhaseEnvironmentABI
+	if declared != nil && !current {
+		return declared
 	}
 	file, err := os.Open(filepath.Join(path, "environment.bz2"))
 	if os.IsNotExist(err) {
-		return nil
+		return declared
 	}
 	if err != nil {
 		return err
@@ -557,6 +596,22 @@ func binaryInstalledLifecycleError(path string) error {
 	}
 	if len(environment) > maxBinaryEnvironmentBytes {
 		return fmt.Errorf("rebuild: installed binary replacement environment exceeds limits")
+	}
+	header, functions, err := phaseproto.ParseSavedEnvironmentHeader(environment)
+	if err != nil {
+		return err
+	}
+	if current && header != nil {
+		if err := verifyBinaryPhaseTable(string(phases), functions); err != nil {
+			return err
+		}
+		if functions["pkg_prerm"] || functions["pkg_postrm"] {
+			old.snapshot = environment
+		}
+		return nil
+	}
+	if declared != nil {
+		return declared
 	}
 	return binaryEnvironmentLifecycleError(environment)
 }

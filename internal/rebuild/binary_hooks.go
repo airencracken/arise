@@ -15,8 +15,13 @@ import (
 	"github.com/airencracken/arise/internal/portage"
 )
 
+func (cfg *RebuildConfig) trustedBinaryHooks(info *binpkg.BinPkgInfo) bool {
+	return cfg.BinaryPackageRequireSignature && filepath.IsAbs(cfg.BinaryPackageTrustedKeyring) &&
+		binpkg.IsGPKG(info.Path) && info.PhaseEnvABI == portage.PhaseEnvironmentABI && cfg.PhaseProtocol
+}
+
 func verifyBinaryHooks(info *binpkg.BinPkgInfo, metadata map[string]string, environment []byte, cfg *RebuildConfig) error {
-	if !cfg.BinaryPackageRequireSignature || !filepath.IsAbs(cfg.BinaryPackageTrustedKeyring) || !binpkg.IsGPKG(info.Path) || metadata["ARISE_PHASE_ENV_ABI"] != portage.PhaseEnvironmentABI || !cfg.PhaseProtocol {
+	if !cfg.trustedBinaryHooks(info) || metadata["ARISE_PHASE_ENV_ABI"] != portage.PhaseEnvironmentABI {
 		return fmt.Errorf("binary hooks require a trusted signed Arise GPKG and phase protocol")
 	}
 	if metadata["CATEGORY"] != info.Category || metadata["PF"] != info.Package+"-"+info.Version || metadata["DEFINED_PHASES"] != info.DefinedPhases {
@@ -34,16 +39,30 @@ func verifyBinaryHooks(info *binpkg.BinPkgInfo, metadata map[string]string, envi
 	if err != nil || header == nil {
 		return fmt.Errorf("missing or invalid complete binary hook environment")
 	}
+	return verifyBinaryPhaseTable(info.DefinedPhases, phases)
+}
+
+var binaryHookNames = []string{"pkg_pretend", "pkg_setup", "pkg_preinst", "pkg_postinst", "pkg_prerm", "pkg_postrm"}
+
+func (l *InstalledLifecycle) requireBinaryHooks() {
+	for _, name := range binaryHookNames {
+		if l.HasPhase(name) {
+			l.request.RequiredHooks = append(l.request.RequiredHooks, name)
+		}
+	}
+}
+
+func verifyBinaryPhaseTable(names string, phases map[string]bool) error {
 	declared := map[string]bool{}
-	for _, name := range strings.Fields(info.DefinedPhases) {
+	for _, name := range strings.Fields(names) {
 		declared["pkg_"+strings.TrimPrefix(name, "pkg_")] = true
 	}
-	for _, name := range []string{"pkg_preinst", "pkg_postinst", "pkg_pretend", "pkg_setup", "pkg_prerm", "pkg_postrm"} {
+	for _, name := range binaryHookNames {
 		if declared[name] != phases[name] {
 			return fmt.Errorf("binary phase %s differs from saved environment", name)
 		}
 	}
-	return info.CheckLifecycle(true)
+	return nil
 }
 
 // Materialize only the signed metadata required by the installed-phase
@@ -93,6 +112,7 @@ func prepareBinaryHooks(ctx context.Context, cfg *RebuildConfig, info *binpkg.Bi
 	if err := os.WriteFile(l.request.Ebuild, files[pf+".ebuild"], 0600); err != nil {
 		return nil, err
 	}
+	l.requireBinaryHooks()
 	l.request.ImageDir = image
 	l.request.Env["MERGE_TYPE"] = "binary"
 	l.request.Env["REPLACING_VERSIONS"] = ""
@@ -106,13 +126,20 @@ func prepareBinaryHooks(ctx context.Context, cfg *RebuildConfig, info *binpkg.Bi
 			l.request.Env["REPLACING_VERSIONS"] = info.Version + " " + old.Version.Raw
 		}
 	}
-	if l.HasPhase("pkg_preinst") {
-		if err := l.Run(ctx, "pkg_preinst"); err != nil {
+	// PMS 9.2. Binary installs omit the source phases. A declared setup
+	// can change the environment even when there is no pre-install hook.
+	for _, phase := range []string{"pkg_pretend", "pkg_setup", "pkg_preinst"} {
+		if !l.HasPhase(phase) {
+			continue
+		}
+		if err := l.Run(ctx, phase); err != nil {
 			return nil, err
 		}
 		if err := checkWorkDirSymlinks(image, l.workDir); err != nil {
 			return nil, err
 		}
+	}
+	if l.request.EnvironmentOverlay != "" {
 		m.Environment, err = savedProtocolEnvironment(l.request)
 		if err != nil {
 			return nil, err
@@ -120,12 +147,43 @@ func prepareBinaryHooks(ctx context.Context, cfg *RebuildConfig, info *binpkg.Bi
 	}
 	if l.HasPhase("pkg_postinst") {
 		m.AfterCommit = func() error {
-			if err := l.Run(ctx, "pkg_postinst"); err != nil {
+			if err := l.Run(cfg.binaryCommitContext(ctx), "pkg_postinst"); err != nil {
 				return err
 			}
 			return errors.Join(saveInstalledProtocolEnvironment(m.VdbPath(), l.request), refreshLiveEnvironment(cfg))
 		}
 	}
 	ready = true
+	return l, nil
+}
+
+func (cfg *RebuildConfig) binaryCommitContext(ctx context.Context) context.Context {
+	if cfg.PostCommitContext != nil {
+		return cfg.PostCommitContext
+	}
+	return ctx
+}
+
+// Prepare both predecessors before running any incoming hook. Only complete
+// installed snapshots can supply removal functions on the binary path.
+func (cfg *RebuildConfig) binaryRemovalHooks(ctx context.Context, old binaryPredecessor, version string, target *merge.SlotReplacement) (*InstalledLifecycle, error) {
+	if old.snapshot == nil {
+		return nil, nil
+	}
+	l, err := openLifecycle(old.path, cfg, true, old.snapshot)
+	if err != nil {
+		return nil, err
+	}
+	if l.request.Package.PF != filepath.Base(old.path) || l.request.EAPI != old.eapi {
+		return nil, errors.Join(fmt.Errorf("installed binary removal identity or environment changed for %s", old.path), l.Close())
+	}
+	l.requireBinaryHooks()
+	l.request.Env["REPLACED_BY_VERSION"] = version
+	if l.HasPhase("pkg_prerm") {
+		target.BeforeRemoval = func() error { return l.Run(ctx, "pkg_prerm") }
+	}
+	if l.HasPhase("pkg_postrm") {
+		target.AfterRemoval = func() error { return l.Run(cfg.binaryCommitContext(ctx), "pkg_postrm") }
+	}
 	return l, nil
 }
