@@ -256,6 +256,37 @@ func lessCandidate(a, b *metadata.PackageMetadata) bool {
 	return a.Repository < b.Repository
 }
 
+type requiredUseFilter func(record *metadata.PackageMetadata, cp, cpv, slot string, stable bool) bool
+
+// Project only declared flags. Membership includes disabled declarations,
+// so the same map can check the expression's domain and its truth value.
+func scanRequiredUse(cfg *portage.Config) requiredUseFilter {
+	implicit := cfg.ImplicitIUSE()
+	var index *portage.UseIndex
+	if cfg != nil {
+		index = cfg.NewUseIndex()
+	}
+	return func(m *metadata.PackageMetadata, cp, cpv, slot string, stable bool) bool {
+		if m.REQUIRED_USE == "" {
+			return true
+		}
+		use := depstring.IUSEDefaults(m.IUSE)
+		for _, flag := range implicit {
+			if _, exists := use[flag]; !exists {
+				use[flag] = false
+			}
+		}
+		if index != nil {
+			index.Apply(cp, cpv, slot, m.Repository, stable, func(flag string, on bool) {
+				if _, declared := use[flag]; declared {
+					use[flag] = on
+				}
+			})
+		}
+		return requiredUseMatches(m.REQUIRED_USE, use, use)
+	}
+}
+
 // AllBestVisible selects one record per CP in a single ordered scan. A second
 // round of per-package lookups would decode every record twice.
 func AllBestVisible(db *badger.DB, cfg *portage.Config) ([]*metadata.PackageMetadata, error) {
@@ -263,18 +294,21 @@ func AllBestVisible(db *badger.DB, cfg *portage.Config) ([]*metadata.PackageMeta
 	if cfg != nil && cfg.MakeConf["ARCH"] != "" {
 		arch = cfg.MakeConf["ARCH"]
 	}
-	visible := cfg.VisibilityFilter(arch)
+	visibility := cfg.VisibilityStatusFilter(arch)
+	useMatches := scanRequiredUse(cfg)
 	var result []*metadata.PackageMetadata
 	err := ingest.ScanRangeParallel(db, "pkg:", min(8, runtime.GOMAXPROCS(0)), func(record *metadata.PackageMetadata) error {
 		if record.EAPIBanned || !record.Complete() {
 			return nil
 		}
 		slot := sourceSlot(record)
-		if !visible(record.Key(), record.CPV(), slot, record.Repository, record.KEYWORDS) || !sourceUseMatches(nil, record, cfg, slot, arch, true) {
+		cp, cpv := record.Key(), record.CPV()
+		status := visibility(cp, cpv, slot, record.Repository, record.KEYWORDS)
+		if !status.Accepted || !useMatches(record, cp, cpv, slot, status.Stable) {
 			return nil
 		}
 		last := len(result) - 1
-		if last < 0 || result[last].Key() != record.Key() {
+		if last < 0 || result[last].Key() != cp {
 			result = append(result, record)
 		} else if lessCandidate(result[last], record) {
 			result[last] = record

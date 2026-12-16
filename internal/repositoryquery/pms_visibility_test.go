@@ -153,3 +153,39 @@ func TestRepeatedIUSE(t *testing.T) {
 		})
 	}
 }
+
+func TestBulkUsePolicy(t *testing.T) {
+	record := func(pkg, version, required string) *metadata.PackageMetadata {
+		return &metadata.PackageMetadata{Category: "cat", Package: pkg, Version: version, Repository: "repo", SLOT: "0", Subslot: "abi", EAPI: "9", KEYWORDS: "amd64", IUSE: "ssl +ssl forced other", REQUIRED_USE: required}
+	}
+	db := queryTestDB(t, record("one", "1", ""), record("one", "2", "forced !ssl implicit"), record("one", "3", "unused? ( other )"), record("two", "1", "ssl !forced implicit"), record("two", "2", "missing"), record("three", "1", "!other"))
+	cfg := &portage.Config{
+		MakeConf:                  map[string]string{"ARCH": "amd64", "IUSE_IMPLICIT": "implicit"},
+		USE:                       []string{"implicit", "missing"},
+		PackageUseRules:           []portage.PackageUseRule{{Atom: "cat/one:0/abi::repo", Flags: []string{"-ssl"}}},
+		UseStableForce:            []string{"forced"},
+		PackageAcceptKeywordRules: []portage.PackageUseRule{{Atom: "cat/two", Flags: []string{"~amd64"}}},
+	}
+	for _, policy := range []*portage.Config{cfg, nil} {
+		rows, err := AllBestVisible(db, policy)
+		if err != nil {
+			t.Fatal(err)
+		}
+		byKey := map[string]string{}
+		for _, row := range rows {
+			byKey[row.Key()] = row.Version
+		}
+		for _, cp := range []string{"cat/one", "cat/two", "cat/three"} {
+			want, err := BestVisible(db, policy, cp)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want == nil && byKey[cp] != "" || want != nil && byKey[cp] != want.Version {
+				t.Fatalf("query %q selected %+v, bulk %v", cp, want, byKey)
+			}
+		}
+		if policy != nil && (byKey["cat/one"] != "2" || byKey["cat/two"] != "1") {
+			t.Fatal(byKey)
+		}
+	}
+}

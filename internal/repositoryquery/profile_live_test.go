@@ -5,6 +5,7 @@ package repositoryquery
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -38,6 +39,7 @@ func TestLiveProfileVisibility(t *testing.T) {
 	}
 	var input bytes.Buffer
 	enc := json.NewEncoder(&input)
+	bulk := scanRequiredUse(cfg)
 	for _, repo := range repos {
 		cache := filepath.Join(repo.Location, "metadata", "md5-cache")
 		if _, err := os.Stat(cache); os.IsNotExist(err) {
@@ -52,7 +54,7 @@ func TestLiveProfileVisibility(t *testing.T) {
 			if err != nil || strings.Count(cpv, "/") != 1 {
 				return err
 			}
-			return encodeProfileRecord(enc, cfg, repo.Name, cpv, path)
+			return encodeProfileRecord(enc, cfg, bulk, repo.Name, cpv, path)
 		})
 		if err != nil {
 			t.Fatal(err)
@@ -75,7 +77,7 @@ func TestLiveProfileVisibility(t *testing.T) {
 	}
 }
 
-func encodeProfileRecord(enc *json.Encoder, cfg *portage.Config, repo, cpv, path string) error {
+func encodeProfileRecord(enc *json.Encoder, cfg *portage.Config, bulk requiredUseFilter, repo, cpv, path string) error {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return err
@@ -94,6 +96,9 @@ func encodeProfileRecord(enc *json.Encoder, cfg *portage.Config, repo, cpv, path
 	var required *bool
 	if m.REQUIRED_USE != "" {
 		ok := sourceUseMatches(nil, m, cfg, slot, arch, true)
+		if bulk(m, m.Key(), cpv, slot, status.Stable) != ok {
+			return fmt.Errorf("%s::%s: bulk and single REQUIRED_USE decisions differ", cpv, repo)
+		}
 		required = &ok
 	}
 	return enc.Encode([]any{path, repo, cpv, m.EAPI, status.Accepted, status.Stable, required})
