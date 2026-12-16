@@ -2,6 +2,7 @@ package phaseproto
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -97,4 +98,32 @@ func evaluatedMetadata(source *metadata.PackageMetadata, events []Event) (*metad
 	result.Maintainers = append([]string(nil), source.Maintainers...)
 	result.MaintainerNeeded = source.MaintainerNeeded
 	return result, nil
+}
+
+var ErrSourceMetadata = errors.New("source metadata")
+
+// Source metadata must remain stable across saved environments and phases.
+// Run this before consuming the last event for each key as installed data.
+func CheckSourceDeclarations(api string, declared map[string]string, events []Event) error {
+	for _, event := range events {
+		if event.Kind != "metadata" {
+			continue
+		}
+		if old, ok := declared[event.Class]; ok && metadata.SourceFieldChanged(api, event.Class, old, event.Message) {
+			return fmt.Errorf("%w changed during the build (%s)", ErrSourceMetadata, event.Class)
+		}
+		declared[event.Class] = event.Message
+	}
+	return nil
+}
+
+func checkSourceFingerprint(req Request, events []Event) error {
+	fields := make(map[string]string)
+	if err := CheckSourceDeclarations(req.EAPI, fields, events); err != nil {
+		return err
+	}
+	if metadata.SourceFingerprint(fields) != req.SourceMetadataSHA256 {
+		return fmt.Errorf("%w differs from the selected plan for %s before %s", ErrSourceMetadata, req.Ebuild, req.Phase)
+	}
+	return nil
 }

@@ -26,6 +26,7 @@ import (
 	"github.com/airencracken/arise/internal/buildusage"
 	"github.com/airencracken/arise/internal/depstring"
 	eapis "github.com/airencracken/arise/internal/eapi"
+	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/oplock"
 	"github.com/airencracken/arise/internal/portage"
 )
@@ -309,6 +310,7 @@ type PkgAction struct {
 	MaskedUseFlags       map[string]bool
 	MergeType            string // source or binary
 	BinaryPath           string
+	SourceMetadataSHA256 string           `json:",omitempty"`
 	BinaryMetadataSHA256 string           `json:",omitempty"`
 	RemoteBinary         bool             `json:",omitempty"`
 	Unsorted             bool             // if true, exclude from topological sort
@@ -1245,7 +1247,8 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 					Action: action,
 					Reason: reason,
 					Slot:   vi.Slot, Subslot: vi.Subslot, Repository: vi.Repository,
-					IUse:      vi.IUse,
+					RepositoryPath: vi.RepositoryPath, EAPI: vi.EAPI, SrcURI: vi.SrcURI, Restrict: vi.Restrict, Properties: vi.Properties,
+					SourceMetadataSHA256: vi.sourceFingerprint(), IUse: vi.IUse, UseFlags: r.candidateUseFlags(node, vi),
 					MergeType: selection.kind, BinaryPath: selection.path, RemoteBinary: selection.remote,
 					BinaryMetadataSHA256: selection.metadata,
 				})
@@ -2977,20 +2980,21 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 			resolvedAtom = target
 		}
 		r.setInstall(actionKey, &PkgAction{
-			Atom:           resolvedAtom,
-			Action:         action,
-			Reason:         reason,
-			Slot:           vi.Slot,
-			Subslot:        vi.Subslot,
-			Repository:     vi.Repository,
-			RepositoryPath: vi.RepositoryPath,
-			EAPI:           vi.EAPI,
-			Properties:     vi.Properties,
-			SrcURI:         vi.SrcURI,
-			Restrict:       vi.Restrict,
-			IUse:           vi.IUse,
-			UseFlags:       r.candidateUseFlags(node, vi),
-			MergeType:      selection.kind, BinaryPath: selection.path, RemoteBinary: selection.remote,
+			Atom:                 resolvedAtom,
+			Action:               action,
+			Reason:               reason,
+			Slot:                 vi.Slot,
+			Subslot:              vi.Subslot,
+			Repository:           vi.Repository,
+			SourceMetadataSHA256: vi.sourceFingerprint(),
+			RepositoryPath:       vi.RepositoryPath,
+			EAPI:                 vi.EAPI,
+			Properties:           vi.Properties,
+			SrcURI:               vi.SrcURI,
+			Restrict:             vi.Restrict,
+			IUse:                 vi.IUse,
+			UseFlags:             r.candidateUseFlags(node, vi),
+			MergeType:            selection.kind, BinaryPath: selection.path, RemoteBinary: selection.remote,
 			BinaryMetadataSHA256: selection.metadata,
 			Domain:               actionDomain,
 		})
@@ -4719,6 +4723,21 @@ func (r *resolver) selectRepairMerge(node *PkgNode, candidate *VersionInfo, acti
 	return nil
 }
 
+func (v *VersionInfo) sourceFingerprint() string {
+	if v == nil || !v.Available || !v.DependencyMetadataKnown || v.RepositoryPath == "" || v.EAPI == "" {
+		return ""
+	}
+	slot := v.Slot
+	if v.Subslot != "" {
+		slot += "/" + v.Subslot
+	}
+	return metadata.SourceFingerprint(map[string]string{
+		"EAPI": v.EAPI, "SLOT": slot, "IUSE": v.IUse, "REQUIRED_USE": v.RequiredUse, "KEYWORDS": v.Keywords, "LICENSE": v.License,
+		"RESTRICT": v.Restrict, "PROPERTIES": v.Properties, "SRC_URI": v.SrcURI,
+		"BDEPEND": v.Bdepend, "DEPEND": v.Depend, "RDEPEND": v.Rdepend, "PDEPEND": v.Pdepend, "IDEPEND": v.Idepend,
+	})
+}
+
 func staleSlotRepairAction(dependent *PkgNode, installed, candidate *VersionInfo, useFlags map[string]bool) *PkgAction {
 	action := "reinstall"
 	if candidate.Version != nil && installed.Version != nil &&
@@ -4729,7 +4748,8 @@ func staleSlotRepairAction(dependent *PkgNode, installed, candidate *VersionInfo
 		Atom: bestVersionAtom(dependent.Atom, candidate), Action: action, MergeType: "source",
 		Reason: "slot operator rebuild (stale installed subslot binding)",
 		Slot:   candidate.Slot, Subslot: candidate.Subslot, Repository: candidate.Repository,
-		RepositoryPath: candidate.RepositoryPath, SrcURI: candidate.SrcURI, Restrict: candidate.Restrict, EAPI: candidate.EAPI, Properties: candidate.Properties,
+		SourceMetadataSHA256: candidate.sourceFingerprint(),
+		RepositoryPath:       candidate.RepositoryPath, SrcURI: candidate.SrcURI, Restrict: candidate.Restrict, EAPI: candidate.EAPI, Properties: candidate.Properties,
 		InstalledVersion: installed.Version.Raw, InstalledSlot: installed.Slot,
 		InstalledSubslot: installed.Subslot, InstalledRepository: installed.Repository,
 		IUse: candidate.IUse, UseFlags: useFlags,
@@ -5338,7 +5358,8 @@ func (r *resolver) scheduleVerificationRebuild(node *PkgNode, installed *Version
 		Atom: resolved, Action: action,
 		Reason: "complete-graph repair: " + strings.TrimPrefix(cause, "post-solve verification: "),
 		Slot:   best.Slot, Subslot: best.Subslot, Repository: best.Repository,
-		RepositoryPath: best.RepositoryPath, SrcURI: best.SrcURI, Restrict: best.Restrict, EAPI: best.EAPI, Properties: best.Properties,
+		SourceMetadataSHA256: best.sourceFingerprint(),
+		RepositoryPath:       best.RepositoryPath, SrcURI: best.SrcURI, Restrict: best.Restrict, EAPI: best.EAPI, Properties: best.Properties,
 		IUse:     best.IUse,
 		UseFlags: r.candidateUseFlags(node, best),
 	}

@@ -79,6 +79,13 @@ func (e *PhaseError) Error() string {
 func (e *PhaseError) Unwrap() error { return e.Err }
 
 func (e *PhaseError) UserDiagnostic() diagnostic.Message {
+	if errors.Is(e.Err, phaseproto.ErrSourceMetadata) {
+		return diagnostic.Message{
+			Summary: fmt.Sprintf("Source metadata changed for %s during %s.", e.Package, e.Phase),
+			Details: []string{e.Err.Error()}, LogFile: e.LogFile,
+			NextSteps: []string{"Run arise index and review a fresh plan. If the mismatch persists, check the ebuild and its eclasses for phase-dependent metadata."},
+		}
+	}
 	if errors.Is(e.Err, depstring.ErrRequiredUse) {
 		return diagnostic.Message{
 			Summary:   fmt.Sprintf("USE constraints prevented %s from running for %s.", e.Phase, e.Package),

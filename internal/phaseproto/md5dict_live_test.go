@@ -88,6 +88,9 @@ func TestLiveMetadataCache(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
+					if metadata.SourceFingerprint(ref.Unknown) != metadata.SourceFingerprint(got.Unknown) {
+						t.Error("cached and evaluated source fingerprints differ")
+					}
 					for _, key := range strings.Fields("EAPI SLOT DEPEND RDEPEND BDEPEND IDEPEND PDEPEND IUSE REQUIRED_USE LICENSE PROPERTIES RESTRICT DEFINED_PHASES INHERITED KEYWORDS DESCRIPTION HOMEPAGE SRC_URI") {
 						a, b := strings.Fields(got.Unknown[key]), strings.Fields(ref.Unknown[key])
 						if key == "INHERITED" {

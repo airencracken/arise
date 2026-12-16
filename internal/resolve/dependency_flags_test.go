@@ -162,9 +162,44 @@ func TestPMSRecipeNames(t *testing.T) {
 	}
 }
 
+var versionOperatorCases = []struct {
+	dep, accepted, rejected string
+}{
+	{"<cat/lib-2", "2_rc1", "2"},
+	{"<=cat/lib-2", "2-r0", "2-r1"},
+	{"=cat/lib-2", "2-r0", "2-r1"},
+	{"=cat/lib-2.1*", "2.1.3", "2.10"},
+	{"~cat/lib-2", "2-r3", "2.0"},
+	{">=cat/lib-2", "2-r0", "2_rc1"},
+	{">cat/lib-2", "2-r1", "2"},
+	{"~cat/lib-1.01", "1.010-r1", "1.010_rc1"},
+	{"=cat/lib-1.01*", "1.010-r1", "1.011-r1"},
+}
+
 func TestPMSVersionSelection(t *testing.T) {
 	for _, eapi := range []string{"7", "8", "9"} {
 		t.Run(eapi, func(t *testing.T) {
+			// A single candidate exposes both false positives and false negatives.
+			// With multiple providers a higher, valid version can hide a bad match.
+			for _, tc := range versionOperatorCases {
+				for _, version := range []string{tc.accepted, tc.rejected} {
+					g := makeGraph()
+					client := pkg(g, "cat/client", "1", "0", "", false, nil)
+					client.EAPI, client.DependencyMetadataKnown, client.Rdepend = eapi, true, tc.dep
+					lib := pkg(g, "cat/lib", version, "0", "", false, nil)
+					lib.EAPI, lib.DependencyMetadataKnown = eapi, true
+					result, err := Resolve(g, []string{"cat/client"}, DefaultResolveConfig())
+					if version == tc.rejected {
+						if err == nil || !strings.Contains(err.Error(), "no installable version of cat/lib satisfies constraint "+tc.dep) {
+							t.Errorf("%s with %s: expected an unsatisfied dependency, got %v", tc.dep, version, err)
+						}
+						continue
+					}
+					if err != nil || !result.Verified || !hasAction(result.Install, "cat/lib-"+version, "install") {
+						t.Errorf("%s rejected %s: %v", tc.dep, version, err)
+					}
+				}
+			}
 			for _, dep := range []string{"~cat/lib-1.01_rc", "=cat/lib-1.01_rc0*", "=cat/lib-1.01*"} {
 				g := makeGraph()
 				client := pkg(g, "cat/client", "1", "0", "", false, nil)

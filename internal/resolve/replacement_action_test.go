@@ -66,3 +66,27 @@ func TestPMSReplacementDomain(t *testing.T) {
 		}
 	}
 }
+
+func TestPMSSourceSelection(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			g := makeGraph()
+			v := pkg(g, "app-misc/example", "1", "0", "2", false, map[string]bool{"ssl": true})
+			v.Repository, v.RepositoryPath = "test", t.TempDir()
+			v.EAPI, v.IUse, v.Properties, v.Restrict, v.SrcURI = api, "+ssl", "interactive live", "test", "https://example.org/src.tar"
+			v.DependencyMetadataKnown = true
+			for _, noDeps := range []bool{false, true} {
+				cfg := DefaultResolveConfig()
+				cfg.NoDeps = noDeps
+				result, err := Resolve(g, []string{"=app-misc/example-1"}, cfg)
+				if err != nil || len(result.Install) != 1 {
+					t.Fatalf("nodeps=%v: %v %v", noDeps, result, err)
+				}
+				a := result.Install[0]
+				if a.RepositoryPath != v.RepositoryPath || a.Repository != v.Repository || a.EAPI != api || a.Properties != v.Properties || a.Restrict != v.Restrict || a.SrcURI != v.SrcURI || a.IUse != v.IUse || !a.UseFlags["ssl"] {
+					t.Errorf("nodeps=%v: lost selected metadata: %+v", noDeps, a)
+				}
+			}
+		})
+	}
+}

@@ -2531,3 +2531,33 @@ func TestFetchPolicyEAPIChange(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestPMSPrivilegedTests(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			root := t.TempDir()
+			for _, allow := range []string{"", "network", "privileged", "all"} {
+				request := phaseproto.Request{Protocol: phaseproto.Version, ID: "test-conditions", Command: "run_phase", Phase: "src_compile", EAPI: api, Ebuild: filepath.Join(root, "example.ebuild")}
+				got, err := phaseproto.ApplyPackagePolicy(request, phaseproto.PackagePolicy{
+					Repositories: []portage.RepoEntry{{Name: "gentoo", Location: root}}, Repository: "gentoo",
+					Configuration: &portage.Config{MakeConf: map[string]string{"FEATURES": "sandbox network-sandbox test userpriv", "ALLOW_TEST": allow}},
+					Properties:    "live test_privileged",
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+				enabled := allow == "privileged" || allow == "all"
+				if slices.Contains(protocolBuildPhases(got.Policy), "src_test") != enabled {
+					t.Errorf("ALLOW_TEST=%q policy=%+v", allow, got.Policy)
+				}
+				for _, phase := range []string{"src_prepare", "src_configure", "src_compile", "src_test"} {
+					p := applyPortageLifecyclePolicy(got, phase).Policy
+					privileged := enabled && phase == "src_test"
+					if p.DropPrivileges == privileged || !p.NetworkSandbox || privileged && !p.Sandbox {
+						t.Errorf("ALLOW_TEST=%q %s: %+v", allow, phase, p)
+					}
+				}
+			}
+		})
+	}
+}

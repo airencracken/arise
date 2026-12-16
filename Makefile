@@ -94,6 +94,10 @@ test-live-info:
 test-live-layout:
 	$(GO) test -tags=live_portage ./internal/walker -run '^TestLiveRepositoryLayout$$' -count=1 -v -timeout 5m
 
+.PHONY: compare-version-operators
+compare-version-operators:
+	$(GO) test -tags=live_portage ./internal/resolve -run '^Test(PMSVersionSelection|CompareVersionOperators)$$' -count=1 -v
+
 test-live-versions:
 	PORTAGE_REPO="$(PORTAGE_REPO)" $(GO) test -tags=live_portage ./internal/resolve -run '^TestLiveVersions$$' -count=1 -v -timeout 5m
 

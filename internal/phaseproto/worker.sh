@@ -1939,7 +1939,7 @@ ___arise_restore_managed_environment() {
 	[[ -z $___ARISE_SAVED_PV ]] || PV=$___ARISE_SAVED_PV
 	[[ -z $___ARISE_SAVED_PR ]] || PR=$___ARISE_SAVED_PR
 	[[ -z $___ARISE_SAVED_PVR ]] || PVR=$___ARISE_SAVED_PVR
-	[[ $___ARISE_COMMAND == evaluate_metadata || -z $___ARISE_SAVED_SLOT ]] || SLOT=$___ARISE_SAVED_SLOT
+	[[ $___ARISE_COMMAND == evaluate_metadata || ${___ARISE_CHECK_METADATA-} == 1 || -z $___ARISE_SAVED_SLOT ]] || SLOT=$___ARISE_SAVED_SLOT
   EPREFIX=$___ARISE_SAVED_EPREFIX ROOT=$___ARISE_SAVED_ROOT EROOT=$___ARISE_SAVED_EROOT SYSROOT=$___ARISE_SAVED_SYSROOT ESYSROOT=$___ARISE_SAVED_ESYSROOT BROOT=$___ARISE_SAVED_BROOT
   WORKDIR=$___ARISE_SAVED_WORKDIR S=$___ARISE_SAVED_S D=$___ARISE_SAVED_D ED=$___ARISE_SAVED_ED T=$___ARISE_SAVED_T
   FILESDIR=$___ARISE_SAVED_FILESDIR DISTDIR=$___ARISE_SAVED_DISTDIR USE=$___ARISE_SAVED_USE
@@ -2082,20 +2082,6 @@ ___arise_check_required_use() {
 		*) return 1 ;;
 	esac
 }
-if (( ___ARISE_STATUS == 0 )) && [[ $___ARISE_COMMAND == run_phase || $___ARISE_COMMAND == run_phases ]]; then
-	# RESTRICT may come from an eclass or a saved environment. Use the
-	# manager's conditional evaluator, including negative and nested flags.
-	___ARISE_CHECK_RESTRICT=
-	if [[ ${___ARISE_STRIP-} == 1 && ${RESTRICT-} == *strip* && ${___ARISE_PHASE-}${___ARISE_PHASES-} == *src_install* ]]; then
-		___ARISE_CHECK_RESTRICT=$RESTRICT
-	fi
-	if [[ ${REQUIRED_USE-} || $___ARISE_CHECK_RESTRICT ]] && ! ___arise_check_required_use "$___ARISE_CHECK_RESTRICT"; then
-		printf 'REQUIRED_USE check failed or invalid RESTRICT before phase execution\n' >>"$___ARISE_LOG_FILE"
-		___ARISE_STATUS=1
-	fi
-	[[ ${___ARISE_RESTRICT_STRIP-} != 1 ]] || ___ARISE_DOSTRIP=()
-fi
-exec {___ARISE_DECISION_FD}<&- || exit 1
 ___arise_emit_metadata() {
 	# A foreign snapshot may have INHERITED but no private worker array.
 	# Preserve that list. Only older Arise snapshots need reconstruction.
@@ -2105,7 +2091,7 @@ ___arise_emit_metadata() {
 	fi
   ___arise_refresh_defined_phases
   ___ARISE_METADATA_KEYS=( DEPEND RDEPEND BDEPEND IDEPEND PDEPEND IUSE REQUIRED_USE LICENSE PROPERTIES RESTRICT DEFINED_PHASES INHERITED KEYWORDS DESCRIPTION HOMEPAGE SRC_URI )
-  if [[ $___ARISE_COMMAND == evaluate_metadata ]]; then
+  if [[ $___ARISE_COMMAND == evaluate_metadata || ${___ARISE_CHECK_METADATA-} == 1 ]]; then
     ___ARISE_METADATA_KEYS+=( EAPI SLOT )
   fi
   for ___ARISE_METADATA_NAME in "${___ARISE_METADATA_KEYS[@]}"; do
@@ -2118,6 +2104,20 @@ ___arise_emit_metadata() {
 if (( ___ARISE_STATUS == 0 )) && [[ ${___ARISE_EMIT_METADATA-} == 1 || $___ARISE_COMMAND == evaluate_metadata ]]; then
   ___arise_emit_metadata
 fi
+if (( ___ARISE_STATUS == 0 )) && [[ $___ARISE_COMMAND == run_phase || $___ARISE_COMMAND == run_phases ]]; then
+	# RESTRICT may come from an eclass or a saved environment. Use the
+	# manager's conditional evaluator, including negative and nested flags.
+	___ARISE_CHECK_RESTRICT=
+	if [[ ${___ARISE_STRIP-} == 1 && ${RESTRICT-} == *strip* && ${___ARISE_PHASE-}${___ARISE_PHASES-} == *src_install* ]]; then
+		___ARISE_CHECK_RESTRICT=$RESTRICT
+	fi
+	if [[ ${REQUIRED_USE-} || $___ARISE_CHECK_RESTRICT || ${___ARISE_CHECK_METADATA-} == 1 ]] && ! ___arise_check_required_use "$___ARISE_CHECK_RESTRICT"; then
+		printf 'Source metadata, RESTRICT or REQUIRED_USE check failed before phase execution\n' >>"$___ARISE_LOG_FILE"
+		___ARISE_STATUS=1
+	fi
+	[[ ${___ARISE_RESTRICT_STRIP-} != 1 ]] || ___ARISE_DOSTRIP=()
+fi
+exec {___ARISE_DECISION_FD}<&- || exit 1
 ___arise_run_one_phase() {
 	builtin umask 022 || return
   local ___ARISE_RUNNING_PHASE=$1 ___ARISE_PHASE_DIRECTORY ___ARISE_OLD_DIRECTORY=$PWD ___ARISE_PHASE_STATUS=0 ___ARISE_EMPTY_DIRECTORY=

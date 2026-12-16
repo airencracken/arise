@@ -21,6 +21,7 @@ WORKER_SECTIONS = {
 	"TestPMSErrorCommands": ("12.3.6",),
 	"TestPMSPipeline": ("12.3.6",),
 	"TestPMSExternalCommands": ("12.3.1", "12.3.8", "12.3.9"),
+	"TestPMSProperties": ("7.3.5",),
 	"TestPMSMetadataInheritance": ("3.1.6", "10.2"),
 	"TestPMSEclassExports": ("10.3",),
 	"TestPMSPhaseRequiredUse": ("7.3.4",),
@@ -45,6 +46,8 @@ REBUILD_SECTIONS = {
 	"TestPMSPhaseExclusivity": ("11.3",),
 	"TestPMSRevisionIdentity": ("11.1",),
 	"TestPMSRestrictedSourcePhase": ("7.3.6", "9.1.16"),
+	"TestPMSMetadataInvariance": ("7.1",),
+	"TestPMSPrivilegedTests": ("7.3.5", "9.1.8"),
 	"TestPMSBuildRequiredUse": ("7.3.4",),
 	"TestPMSReplacementRequiredUse": ("7.3.4", "11.1.1"),
 	"TestPMSLegacyPostrm": ("9.1.13",),
@@ -81,6 +84,7 @@ CASE_SECTIONS = {
 		"TestPMSBinaryImage": ("13.3.2", "13.4.1", "13.5"),
 	},
 	"internal/executor": {
+		"TestPMSFrozenDeclarations": ("7.1",),
 		"TestPMSBlockPhases": ("8.1", "8.3.2", "9.2"),
 		"TestPMSConcurrentInstalls": ("11.3",),
 	},
@@ -144,6 +148,7 @@ CASE_SECTIONS = {
 		"TestPMSVisibleRequiredUse": ("7.3.4", "11.1.1"),
 	},
 	"internal/resolve": {
+		"TestPMSSourceSelection": ("7.1", "7.3.5"),
 		"TestPMSDeparture": ("8.1",),
 		"TestPMSUnmergeChoices": ("8.1",),
 		"TestPMSDepartureSlots": ("8.1", "8.3.3"),
@@ -166,7 +171,7 @@ CASE_SECTIONS = {
 		"TestPMSStrongReplacementOrder": ("8.3.2", "9.2"),
 		"TestPMSUnknownEAPI": ("2.1",),
 		"TestPMSVerifyDependencyChoices": ("8.2.2", "8.2.3"),
-		"TestPMSVersionSelection": ("3.2", "3.3"),
+		"TestPMSVersionSelection": ("3.2", "3.3", "8.3.1"),
 	},
 	"internal/search": {
 		"TestPMSBestVisibleSearch": ("7.3.3", "7.3.4"),
@@ -176,6 +181,8 @@ CASE_SECTIONS = {
 		"TestPMSVersionIdentity": ("3.3", "3.4"),
 	},
 	"internal/walker": {
+		"TestPMSCacheExpressions": ("4.7.1", "14.1"),
+		"TestPMSCacheInvariance": ("7.1", "7.3.7"),
 		"TestPMSRepositoryIdentity": ("4.1",),
 		"TestPMSMasterIdentity": ("4.6", "10.1"),
 		"TestPMSTreeNames": ("4.1",),
@@ -189,8 +196,8 @@ CASE_SECTIONS = {
 # Eclass naming has its own section only in edition 9.
 PMS78_NUMBERS = {"3.1.7": "3.1.6", "3.1.8": "3.1.7", "3.1.9": "3.1.8"}
 PMS7_NUMBERS = {
-	"7.3.2": "8.2.10", "7.3.3": "7.3.2", "7.3.4": "8.2.7", "7.3.6": "8.2.8",
-	"8.3.2": "8.2.6.2", "8.3.3": "8.2.6.3", "8.3.4": "8.2.6.4",
+	"7.3.2": "8.2.10", "7.3.3": "7.3.2", "7.3.4": "8.2.7", "7.3.5": "8.2.9", "7.3.6": "8.2.8", "7.3.7": "7.3.3",
+	"8.3.1": "8.2.6.1", "8.3.2": "8.2.6.2", "8.3.3": "8.2.6.3", "8.3.4": "8.2.6.4",
 }
 
 # The numeric anchors in the official HTML differ by edition. Column order
@@ -234,12 +241,15 @@ ANCHORS = {
 	"5.3.1": (56, 56, 58),
 	"5.3.2": (57, 57, 59),
 	"6": (58, 58, 60),
+	"7.1": (60, 60, 62),
 	"7.2": (61, 61, 63),
 	"7.3.1": (63, 63, 65),
 	"7.3.2": (83, 64, 66),
 	"7.3.3": (64, 65, 67),
 	"7.3.4": (80, 66, 68),
+	"7.3.5": (82, 67, 69),
 	"7.3.6": (81, 68, 70),
+	"7.3.7": (65, 69, 71),
 	"7.4": (66, 70, 72),
 	"8.1": (68, 72, 74),
 	"8.2": (69, 73, 75),
@@ -248,6 +258,7 @@ ANCHORS = {
 	"8.2.3": (72, 76, 78),
 	"8.2.4": (73, 77, 79),
 	"8.2.5": (74, 78, 80),
+	"8.3.1": (76, 80, 82),
 	"8.3.2": (77, 81, 83),
 	"8.3.3": (78, 82, 84),
 	"8.3.4": (79, 83, 85),
@@ -309,6 +320,7 @@ ANCHORS = {
 	"13.5": (149, 149, 151),
 	"13.6": (150, 150, 152),
 	"14.1": (152, 152, 154),
+	"14.2": (153, 153, 155),
 	"14.3": (None, None, 156),
 }
 
@@ -321,7 +333,18 @@ def case_references(package, case, eapi):
 	if not sections:
 		return
 	mode = case.split("/")[-1]
-	if name == "TestPMSImageBoundary" and mode == "empty":
+	if name == "TestPMSCacheInvariance":
+		sections += {"legacy": ("14.2",), "inherited": ("10.2",), "cached": ("14.1",), "unknown": ("14.1",)}.get(mode, ())
+		if eapi == "9" and mode in ("cached", "unknown"):
+			sections += ("14.3",)
+	elif name == "TestPMSCacheExpressions":
+		sections += {
+			"REQUIRED_USE": ("7.3.4",), "RESTRICT": ("7.3.6",), "PROPERTIES": ("7.3.5",),
+			"SRC_URI": ("7.3.2",), "PDEPEND": ("8.3.3",), "BDEPEND": ("8.3.3",),
+		}.get(mode, ("8.2",))
+	elif name == "TestPMSProperties" and mode != "live":
+		sections += ("7.3.6",)
+	elif name == "TestPMSImageBoundary" and mode == "empty":
 		sections = ("13.1", "13.2.2")
 	elif name == "TestPMSHeaderIdentity":
 		sections += ({"defined": "2.2", "reserved": "2.3", "names": "3.1.9"}[mode],)

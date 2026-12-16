@@ -123,8 +123,7 @@ func (e *EclassDigests) ReadMD5Cache(path string, source []byte, record *Package
 	}
 	// A matching source digest cannot detect corruption of the cached
 	// declarations themselves. Fall back before mutating the record.
-	if depstring.ValidateDeclarations(fields["IUSE"], fields["KEYWORDS"]) != nil ||
-		depstring.ValidateMetadata(nil, record.EAPI, fields["LICENSE"], "", "", "") != nil {
+	if !validCacheExpressions(fields) {
 		return false
 	}
 	record.Unknown = fields
@@ -134,4 +133,32 @@ func (e *EclassDigests) ReadMD5Cache(path string, source []byte, record *Package
 		}
 	}
 	return record.SLOT != ""
+}
+
+// Check syntax in every branch, leaving profile-dependent questions
+// (IUSE_EFFECTIVE, selected USE and satisfiability) to the resolver.
+func validCacheExpressions(fields map[string]string) bool {
+	api := fields["EAPI"]
+	if depstring.ValidateDeclarations(fields["IUSE"], fields["KEYWORDS"]) != nil ||
+		depstring.ValidateMetadata(nil, api, fields["LICENSE"], fields["RESTRICT"], fields["PROPERTIES"], fields["SRC_URI"]) != nil {
+		return false
+	}
+	if raw := fields["REQUIRED_USE"]; raw != "" {
+		if _, err := depstring.ParseRequiredUse(raw); err != nil {
+			return false
+		}
+	}
+	for _, field := range []string{"BDEPEND", "DEPEND", "RDEPEND", "PDEPEND", "IDEPEND"} {
+		raw := fields[field]
+		if raw == "" {
+			continue
+		}
+		if field == "IDEPEND" && api == "7" {
+			return false
+		}
+		if _, _, err := depstring.ParseSourceDependencies(raw, api, field == "PDEPEND"); err != nil {
+			return false
+		}
+	}
+	return true
 }

@@ -43,6 +43,7 @@ func TestResolverPlanClassificationExecutionAndObservedState(t *testing.T) {
 		}
 	}
 	const body = `
+KEYWORDS=amd64
 src_unpack() { mkdir -p "${S}"; }
 src_install() { :; }
 `

@@ -86,3 +86,57 @@ for line in sys.stdin:
 	}
 	t.Logf("versions by EAPI %v, %d repository pairs and %d synthetic pairs matched Portage", count, livePairs, pairs-livePairs)
 }
+
+// Compare manager behavior separately from the normative resolver cases.
+// Differences are reported by input so that changes in either peer are visible.
+func TestCompareVersionOperators(t *testing.T) {
+	var input bytes.Buffer
+	enc := json.NewEncoder(&input)
+	for _, api := range []string{"7", "8", "9"} {
+		for _, tc := range versionOperatorCases {
+			spec, err := atom.ParsePackageAtom(tc.dep)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, raw := range []string{tc.accepted, tc.rejected} {
+				v, err := atom.ParseVersion(raw)
+				if err != nil {
+					t.Fatal(err)
+				}
+				got := spec.MatchesVersion(v)
+				if got != (raw == tc.accepted) {
+					t.Fatalf("EAPI %s: %s with %s matched=%t", api, tc.dep, raw, got)
+				}
+				if err := enc.Encode([]any{api, tc.dep, "cat/lib-" + raw, got}); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+	}
+	const compare = `
+import json, sys
+from importlib.metadata import version
+from pkgcore.ebuild.atom import atom
+from pkgcore.ebuild.cpv import VersionedCPV
+from portage.dep import Atom, match_from_list
+print("Portage", version("portage"), "pkgcore", version("pkgcore"))
+total = portage_diff = pkgcore_diff = 0
+for line in sys.stdin:
+    api, dep, cpv, arise = json.loads(line)
+    portage = bool(match_from_list(Atom(dep, eapi=api), [cpv]))
+    core = atom(dep, eapi=api).match(VersionedCPV(cpv))
+    total += 1
+    portage_diff += portage != arise
+    pkgcore_diff += core != arise
+    if portage != arise or core != arise:
+        print(f"EAPI {api} {dep} {cpv}: Arise {arise}, Portage {portage}, pkgcore {core}")
+print(f"{total} checks, differences from Arise: Portage {portage_diff}, pkgcore {pkgcore_diff}")
+`
+	cmd := exec.CommandContext(t.Context(), "python3.14", "-I", "-B", "-c", compare)
+	cmd.Stdin = &input
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("version operator comparison: %v: %s", err, out)
+	}
+	t.Logf("\n%s", out)
+}

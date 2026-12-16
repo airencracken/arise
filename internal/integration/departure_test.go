@@ -57,6 +57,7 @@ func checkRemovalUpgrade(t *testing.T, api, label string) {
 		for _, ver := range []string{"1", "2"} {
 			body := "EAPI=" + api + `
 SLOT=0
+KEYWORDS=amd64
 src_unpack() { mkdir -p "${S}" || die; }
 src_install() { :; }
 `
@@ -130,6 +131,7 @@ pkg_postrm() {
 		}
 		body := "EAPI=" + api + `
 SLOT=0
+KEYWORDS=amd64
 RDEPEND="=app-misc/lib-2 !app-misc/zclient"
 src_unpack() { mkdir -p "${S}" || die; }
 src_install() { :; }
@@ -157,7 +159,7 @@ pkg_preinst() {
 RDEPEND="!app-misc/zclient"`
 			phase = "pkg_setup"
 		}
-		body := "EAPI=" + api + "\nSLOT=0\n" + deps + "\n" + phase + `() {
+		body := "EAPI=" + api + "\nSLOT=0\nKEYWORDS=amd64\n" + deps + "\n" + phase + `() {
 	has_version -r app-misc/lib && die "provider still installed"
 	has_version -r app-misc/zclient && die "client still installed"
 	echo trigger >> "$EROOT/observed" || die

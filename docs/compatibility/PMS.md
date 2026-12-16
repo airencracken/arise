@@ -29,7 +29,8 @@ rollback and switching back to Portage need separate testing.
 
 Section numbers follow PMS 9 unless marked otherwise. In PMS 7 and 8,
 license, keyword and EAPI names appear in §§3.1.6–8. In PMS 7, look up
-`SRC_URI` in §8.2.10, `RESTRICT` in §8.2.8 and `REQUIRED_USE` in §8.2.7.
+`RDEPEND` in §7.3.3, `REQUIRED_USE` in §8.2.7, `RESTRICT` in §8.2.8,
+`PROPERTIES` in §8.2.9 and `SRC_URI` in §8.2.10.
 The operators, blockers, slot and USE rules in §§8.3.1–4 correspond to
 PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 
@@ -56,9 +57,12 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 7.4 and 10, [eclass variables](../../internal/phaseproto/profile_environment_test.go) | Nested ECLASS scope, INHERITED during sourcing and short phase names | Same | Also check export attributes |
 | 3.1.8 and 7.3.3, [keywords](../../internal/portage/keyword_policy_test.go) | Preserve named architectures alongside `-*`, check case and testing status | Same | Same |
 | 5.2 and 7.3.3, [stable restrictions](../../internal/repositoryquery/pms_visibility_test.go) | Test all parent and child profile EAPI pairs with stable and testing acceptance | Same | Same |
+| 7.1, [source plans](../../internal/executor/source_metadata_test.go) | Compare declarations before hooks, including with `--nodeps`. [Stop on changes](../../internal/rebuild/metadata_invariance_test.go) before recording the build | Same | Same |
 | 7.3.4, [USE constraints](../../internal/repositoryquery/pms_visibility_test.go) | Reject undeclared flags, hide unsatisfied versions from queries, [search](../../internal/search/search_test.go) and [selection](../../internal/resolve/profile_keyword_test.go) | Same | Same |
 | 7.3.4, [phase execution](../../internal/phaseproto/required_use_test.go) | Stop before the first hook, including pretend and nofetch. Check inherited and restored constraints | Same | Same |
 | 7.3.4, [installed](../../internal/rebuild/required_use_test.go) and [binary packages](../../internal/rebuild/binpkg_test.go) | Check saved flags before installation and removal. Allow replacement without hooks when the saved function list proves both are absent | Same | Same |
+| 7.3.5, [test properties](../../internal/phaseproto/policy_test.go) | Check live sources, conditional test permissions and restricted tests | Same | Same |
+| 7.3.7 and 14.2, [cache evaluation](../../internal/walker/cache_invariance_test.go) | Preserve empty and unset RDEPEND. Ignore stale positional caches and re-evaluate malformed expressions | Same | Same |
 | 7.3.2 and 8.2, SRC_URI | Nested groups, disabled groups, renames and ordered fallback URLs | Same | Same |
 | 7.3.2 and 7.3.6, fetch restrictions | Reject selective prefixes | Allow `fetch+` and `mirror+` per URI | Same as 8 |
 | 7.3.2, transfers | HTTP and anonymous passive FTP via loopback, HTTPS via test transport | Same | Same |
@@ -67,7 +71,7 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 8.1 and 9.2, [removal hooks](../../internal/integration/departure_test.go) | Run both hooks with the old provider or a committed alternative on native and Prefix roots. Check that strongly blocked arrivals wait for removal | Same | Same |
 | 8.2, groups | Spacing, conditional LICENSE, RESTRICT and PROPERTIES. [All three REQUIRED_USE choice operators](../../internal/planadapter/use_choices_test.go) across 32 flag selections and eight expressions each | Same | Same |
 | 8.3.4 and 11.1.1, USE dependencies | [Source and installed plans](../../cmd/arise/effective_iuse_test.go), disabled implicit flags, defaults and [empty or absent declarations](../../internal/planadapter/effective_iuse_test.go) | Same | Same |
-| 8.3.1–2, operators and blockers | Version ranges, wildcards, weak self-blocks and blocked alternatives | Same | Same |
+| 8.3.1–2, operators and blockers | [Inclusive and exclusive bounds, equality, revisions and wildcards](../../internal/resolve/dependency_flags_test.go), weak self-blocks and blocked alternatives | Same | Same |
 | 8.1 and 8.2, simultaneous removals | [All six orders for 125 three-package graphs](../../internal/planadapter/departure_test.go), [alternative providers and cycles](../../internal/resolve/departure_test.go), [native and Prefix hooks](../../internal/integration/departure_test.go) | Same | Same |
 | 8.1 and 8.3.2, strong blockers | Build and merge timing, in-place conflicts and [four parallel jobs](../../internal/planadapter/departure_test.go) with all 24 display orders, 64 sets of waits and four dependency expressions | Also IDEPEND | Same as 8 |
 | 8.3.3, slot operators | Source restrictions and active bindings | Also IDEPEND | Also IDEPEND |
@@ -422,6 +426,14 @@ revision. It compares every pair of versions of the same package. Portage
 3.0.82.2 agreed on 33,471 identities, 34,805 repository pairs and 31,626
 synthetic pairs on the snapshot below.
 
+Run `make compare-version-operators` with Portage and pkgcore installed
+for Python 3.14. Each of nine constraints gets one matching and one
+nonmatching version per EAPI. The resolver must select or reject the
+only candidate as expected. The comparison reports each disagreement
+with the other managers separately. Across 54 checks, Portage 3.0.82.2
+differed on six and pkgcore 0.12.47 on three. All differences came from
+the same two expressions repeated across EAPIs 7–9.
+
 * **3.1–2**. [Atom tests](../../internal/atom/atom_test.go) cover long names,
   5,000-digit components and 4,096 repeated components. [Recipe tests](../../internal/resolve/dependency_flags_test.go)
   include invalid names in disabled groups. Checking license names does
@@ -433,7 +445,8 @@ synthetic pairs on the snapshot below.
 * **8.3.1 and appendix C**. Arise matches both `~cat/pkg-1.01` and
   `=cat/pkg-1.01*` against `cat/pkg-1.010-r1`. The numeric components
   compare equal. The tilde ignores revisions and the wildcard allows
-  additional components. Portage 3.0.82.2 rejects both matches.
+  additional components. Portage rejects both matches. pkgcore accepts
+  the tilde match and rejects the wildcard match.
   [Resolution](../../internal/resolve/dependency_flags_test.go) and the
   [final plan check](../../internal/planvalidate/planvalidate_test.go)
   use the same comparison.
@@ -802,6 +815,18 @@ worker evaluates global scope. If evaluation fails, the previous index stays
 active. [Regression cases](../../internal/walker/verified_test.go) cover
 a changed master eclass and a new overlay override.
 
+Arise ignores legacy positional caches and checks the syntax of dependency,
+USE, source and policy expressions in md5-dict records. A syntax error
+triggers a fresh evaluation. An empty or unset `RDEPEND` stays empty.
+
+If a build reports **Source metadata changed**, run `arise index` and review
+`arise --pretend CATEGORY/PACKAGE` before retrying. For indexed source
+packages, the worker checks EAPI, SLOT, IUSE, REQUIRED_USE, KEYWORDS,
+LICENSE, RESTRICT, PROPERTIES, SRC_URI and dependency fields against
+the plan. This also applies with `--nodeps`. If the error persists, check
+the ebuild and its eclasses for declarations that vary by phase or host.
+Refreshing the index leaves installed records alone.
+
 Run `make test-live-metadata` on a trusted Gentoo checkout with Portage,
 `egencache` and `sandbox`. The [sample](../../internal/phaseproto/md5dict_live_test.go)
 compares 18 fields in 24 packages per EAPI, including each EAPI’s largest
@@ -811,6 +836,20 @@ compare directly with fresh Portage output. Three load the same eclass
 indirectly and then directly, once per EAPI. An unguarded eclass can
 contribute dependencies twice even though its name appears once in
 `INHERITED`.
+
+## Test permissions
+
+Enable `test` in `FEATURES` to run package tests. With `RESTRICT=test`,
+`ALLOW_TEST=network` permits tests marked `test_network` and
+`ALLOW_TEST=privileged` permits tests marked `test_privileged`. If both
+properties apply, Arise requires both permissions. Portage accepts either.
+`ALLOW_TEST=all` overrides all test restrictions, even without either
+property. None of these settings enable tests when `test` is disabled.
+
+With `userpriv` active, Arise skips privileged tests without explicit
+permission even if the package omits `RESTRICT=test`. The exception
+applies only to `src_test`. `PROPERTIES=live` leaves permissions unchanged.
+Interactive builds remain unsupported.
 
 ## Repository scan
 

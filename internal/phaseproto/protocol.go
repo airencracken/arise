@@ -89,44 +89,45 @@ type Request struct {
 	RequireDefaultSetup bool     `json:"-"`
 	RequiredHooks       []string `json:"-"`
 
-	ImplicitIUSE       []string               `json:"-"`
-	CompilerFIFO       string                 `json:"-"`
-	Protocol           int                    `json:"protocol"`
-	ID                 string                 `json:"id"`
-	Command            string                 `json:"command"`
-	Phase              string                 `json:"phase"`
-	Phases             []string               `json:"phases,omitempty"`
-	EAPI               string                 `json:"eapi"`
-	Ebuild             string                 `json:"ebuild"`
-	Environment        string                 `json:"environment,omitempty"`         // decompressed installed VDB environment
-	EnvironmentOverlay string                 `json:"environment_overlay,omitempty"` // saved state from a preceding phase
-	SaveEnvironment    string                 `json:"save_environment,omitempty"`    // atomic output for the next phase
-	Env                map[string]string      `json:"env"`
-	EclassDirs         []string               `json:"eclass_dirs,omitempty"`
-	UserPatchDirs      []string               `json:"user_patch_dirs,omitempty"`
-	InstallQAChecks    []string               `json:"install_qa_checks,omitempty"`
-	WorkDir            string                 `json:"work_dir,omitempty"`
-	BuildDir           string                 `json:"build_dir,omitempty"`
-	ConfigRoot         string                 `json:"config_root,omitempty"`
-	SourceDir          string                 `json:"source_dir,omitempty"`
-	ImageDir           string                 `json:"image_dir,omitempty"`
-	EPrefix            string                 `json:"eprefix,omitempty"`
-	RootDir            string                 `json:"root_dir,omitempty"`
-	SysrootDir         string                 `json:"sysroot_dir,omitempty"`
-	BrootDir           string                 `json:"broot_dir,omitempty"`
-	TempDir            string                 `json:"temp_dir,omitempty"`
-	HomeDir            string                 `json:"home_dir,omitempty"`
-	LogFile            string                 `json:"log_file,omitempty"`
-	Package            PackageIdentity        `json:"package,omitempty"`
-	Policy             ExecutionPolicy        `json:"policy,omitempty"`
-	Distfiles          *distfiles.VerifiedSet `json:"-"`
-	HasVersion         map[string]bool        `json:"-"`
-	BestVersion        map[string]string      `json:"-"` // domain + tab + atom -> installed CPV
-	QueryHelper        string                 `json:"-"` // constrained Arise subprocess, never an ebuild-selected command
-	QueryRootVDB       string                 `json:"-"`
-	QuerySysrootVDB    string                 `json:"-"`
-	QueryBrootVDB      string                 `json:"-"`
-	EmitMetadata       bool                   `json:"emit_metadata,omitempty"`
+	ImplicitIUSE         []string               `json:"-"`
+	CompilerFIFO         string                 `json:"-"`
+	Protocol             int                    `json:"protocol"`
+	ID                   string                 `json:"id"`
+	Command              string                 `json:"command"`
+	Phase                string                 `json:"phase"`
+	Phases               []string               `json:"phases,omitempty"`
+	EAPI                 string                 `json:"eapi"`
+	Ebuild               string                 `json:"ebuild"`
+	Environment          string                 `json:"environment,omitempty"`         // decompressed installed VDB environment
+	EnvironmentOverlay   string                 `json:"environment_overlay,omitempty"` // saved state from a preceding phase
+	SaveEnvironment      string                 `json:"save_environment,omitempty"`    // atomic output for the next phase
+	Env                  map[string]string      `json:"env"`
+	EclassDirs           []string               `json:"eclass_dirs,omitempty"`
+	UserPatchDirs        []string               `json:"user_patch_dirs,omitempty"`
+	InstallQAChecks      []string               `json:"install_qa_checks,omitempty"`
+	WorkDir              string                 `json:"work_dir,omitempty"`
+	BuildDir             string                 `json:"build_dir,omitempty"`
+	ConfigRoot           string                 `json:"config_root,omitempty"`
+	SourceDir            string                 `json:"source_dir,omitempty"`
+	ImageDir             string                 `json:"image_dir,omitempty"`
+	EPrefix              string                 `json:"eprefix,omitempty"`
+	RootDir              string                 `json:"root_dir,omitempty"`
+	SysrootDir           string                 `json:"sysroot_dir,omitempty"`
+	BrootDir             string                 `json:"broot_dir,omitempty"`
+	TempDir              string                 `json:"temp_dir,omitempty"`
+	HomeDir              string                 `json:"home_dir,omitempty"`
+	LogFile              string                 `json:"log_file,omitempty"`
+	Package              PackageIdentity        `json:"package,omitempty"`
+	Policy               ExecutionPolicy        `json:"policy,omitempty"`
+	Distfiles            *distfiles.VerifiedSet `json:"-"`
+	HasVersion           map[string]bool        `json:"-"`
+	BestVersion          map[string]string      `json:"-"` // domain + tab + atom -> installed CPV
+	QueryHelper          string                 `json:"-"` // constrained Arise subprocess, never an ebuild-selected command
+	QueryRootVDB         string                 `json:"-"`
+	QuerySysrootVDB      string                 `json:"-"`
+	QueryBrootVDB        string                 `json:"-"`
+	SourceMetadataSHA256 string                 `json:"source_metadata_sha256,omitempty"`
+	EmitMetadata         bool                   `json:"emit_metadata,omitempty"`
 }
 
 // PackageIdentity contains the PMS package variables owned by the execution
@@ -834,7 +835,10 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 	if request.RequireDefaultSetup {
 		command.Env = append(command.Env, "___ARISE_DEFAULT_SETUP=1")
 	}
-	if request.EmitMetadata {
+	if request.SourceMetadataSHA256 != "" {
+		command.Env = append(command.Env, "___ARISE_CHECK_METADATA=1")
+	}
+	if request.EmitMetadata || request.SourceMetadataSHA256 != "" {
 		command.Env = append(command.Env, "___ARISE_EMIT_METADATA=1")
 	}
 	if request.Policy.Configured && request.Policy.Strip {
@@ -999,6 +1003,9 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 			}
 			var reply string
 			reply, useErr = checkWorkerUse(line, request)
+			if useErr == nil && request.SourceMetadataSHA256 != "" {
+				useErr = checkSourceFingerprint(request, events)
+			}
 			if useErr == nil {
 				_, useErr = io.WriteString(decision, reply+"\n")
 			}
@@ -1071,6 +1078,14 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 	}
 	if exitCode := events[len(events)-1].ExitCode; exitCode == nil || *exitCode != 0 {
 		return events, fmt.Errorf("phase worker protocol: terminal exit status does not match successful process exit")
+	}
+	if request.SourceMetadataSHA256 != "" {
+		if decision != nil {
+			return events, fmt.Errorf("phase worker omitted the source metadata check")
+		}
+		if err := checkSourceFingerprint(request, events); err != nil {
+			return events, err
+		}
 	}
 	return events, nil
 }

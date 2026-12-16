@@ -149,6 +149,14 @@ class SiteTests(unittest.TestCase):
 		for edition, anchor in (("7", "780008.2.6.3"), ("8", "1030009.2"), ("9", "1000009.1.13")):
 			self.assertIn(f"https://projects.gentoo.org/pms/{edition}/pms.html#x1-{anchor}", page.links)
 
+	def test_metadata_section_renumbering(self):
+		from pms import case_references
+
+		for api, prop, runtime in (("7", "8.2.9", "7.3.3"), ("8", "7.3.5", "7.3.7"), ("9", "7.3.5", "7.3.7")):
+			self.assertIn(prop, dict(case_references("internal/phaseproto", f"TestPMSProperties/{api}/live", api)))
+			refs = dict(case_references("internal/walker", f"TestPMSCacheInvariance/{api}/legacy", api))
+			self.assertEqual(set(refs), {"7.1", runtime, "14.2"})
+
 	def test_name_sections_by_edition(self):
 		from pms import case_references
 
@@ -184,6 +192,9 @@ class SiteTests(unittest.TestCase):
 					self.assertIn(f"/pms/{api}/pms.html#x1-", url)
 					self.assertNotIn("None", url)
 					self.assertIn(f'href="{url}">§{section}</a>', row, case)
+		for api, section in (("7", "8.2.6.1"), ("8", "8.3.1"), ("9", "8.3.1")):
+			row = page.html.split(f">TestPMSVersionSelection/{api}</a>", 1)[1].split("</tr>", 1)[0]
+			self.assertIn(f">§{section}</a>", row)
 		for api, section in (("7", "8.2.6.2"), ("8", "8.3.2"), ("9", "8.3.2")):
 			row = page.html.split(f">TestPMSStrongBlockTransition/{api}</a>", 1)[1].split("</tr>", 1)[0]
 			self.assertIn(f">§{section}</a>", row)

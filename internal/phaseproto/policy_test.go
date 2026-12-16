@@ -357,3 +357,35 @@ func TestLLVMTargetSelectionReachesBuildPhases(t *testing.T) {
 		}
 	}
 }
+
+func TestPMSProperties(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			root := t.TempDir()
+			for _, tc := range []struct {
+				name, properties, allow string
+				tests                   bool
+			}{
+				{"live", "live", "", false},
+				{"restricted", "test_privileged", "", false},
+				{"privileged", "test_privileged", "privileged", true},
+				{"inactive", "off? ( test_privileged ) live", "privileged", false},
+				{"partial", "test_network test_privileged", "network", false},
+				{"both", "enabled? ( test_network test_privileged )", "privileged network", true},
+				{"all", "test_network test_privileged", "all", true},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					request := Request{Protocol: Version, ID: "properties", Command: "run_phase", Phase: "src_test", EAPI: api, Ebuild: filepath.Join(root, "test.ebuild")}
+					got, err := ApplyPackagePolicy(request, PackagePolicy{
+						Repositories: []portage.RepoEntry{{Name: "gentoo", Location: root}}, Repository: "gentoo",
+						Configuration: &portage.Config{MakeConf: map[string]string{"FEATURES": "sandbox network-sandbox test userpriv", "ALLOW_TEST": tc.allow}},
+						Restrict:      "test", Properties: tc.properties, Use: map[string]bool{"enabled": true},
+					})
+					if err != nil || got.Policy.Tests != tc.tests || !got.Policy.UserPriv || !got.Policy.NetworkSandbox || !got.Policy.Sandbox {
+						t.Errorf("policy %+v, err %v", got.Policy, err)
+					}
+				})
+			}
+		})
+	}
+}

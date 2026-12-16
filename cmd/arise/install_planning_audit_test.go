@@ -82,7 +82,7 @@ func TestInstallPlanningPreservesUnrelatedState(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			const ebuild = "EAPI=8\nSLOT=0\nS=\"${WORKDIR}/${P}\"\nsrc_unpack() { mkdir -p \"${S}\"; }\nsrc_install() { insinto /usr/share/planning-audit; echo rebuilt > \"${T}/demo\"; doins \"${T}/demo\"; }\n"
+			const ebuild = "EAPI=8\nSLOT=0\nKEYWORDS=amd64\nS=\"${WORKDIR}/${P}\"\nsrc_unpack() { mkdir -p \"${S}\"; }\nsrc_install() { insinto /usr/share/planning-audit; echo rebuilt > \"${T}/demo\"; doins \"${T}/demo\"; }\n"
 			for path, value := range map[string]string{"repo/profiles/repo_name": "test\n", "repo/app-misc/demo/demo-1.ebuild": ebuild, "vdb/app-misc/demo-1/demo-1.ebuild": ebuild, "config/repos.conf/test.conf": "[test]\nlocation = " + filepath.Join(root, "repo") + "\n"} {
 				if err := os.WriteFile(filepath.Join(root, path), []byte(value), 0644); err != nil {
 					t.Fatal(err)

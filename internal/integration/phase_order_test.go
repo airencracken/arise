@@ -34,6 +34,7 @@ func TestPMSPhaseExecution(t *testing.T) {
 				v.EAPI, v.DependencyMetadataKnown, v.RepositoryPath = api, true, repo
 				body := "EAPI=" + api + "\n" + `
 SLOT=0
+KEYWORDS=amd64
 src_unpack() { mkdir -p "${S}" || die; }
 src_install() { :; }
 `

@@ -107,8 +107,13 @@ func EvaluateExecutionPolicy(featureText, restrictText, propertyText string, use
 
 func testRestrictionOverridden(allowText string, properties []string) bool {
 	allow := strings.Fields(allowText)
-	return slices.Contains(allow, "all") ||
-		(slices.Contains(allow, "network") && slices.Contains(properties, "test_network"))
+	if slices.Contains(allow, "all") {
+		return true
+	}
+	network := slices.Contains(properties, "test_network")
+	privileged := slices.Contains(properties, "test_privileged")
+	// A network exception alone must never authorize a privileged test.
+	return (network || privileged) && (!network || slices.Contains(allow, "network")) && (!privileged || slices.Contains(allow, "privileged"))
 }
 
 func evaluateExecutionPolicy(featureText, restrictText, propertyText, allowTestText string, use map[string]bool) (ExecutionPolicy, error) {
@@ -183,12 +188,16 @@ func evaluateExecutionPolicy(featureText, restrictText, propertyText, allowTestT
 	}
 	for _, name := range properties {
 		switch name {
-		case "test_network":
-			// Network access is enabled only for src_test by the phase policy.
+		case "live", "test_network":
+			// Live sources require no change to worker permissions.
+		case "test_privileged":
+			// Never override userpriv without an explicit exception.
+			allow := strings.Fields(allowTestText)
+			if policy.UserPriv && !slices.Contains(allow, "all") && !slices.Contains(allow, "privileged") {
+				policy.Tests = false
+			}
 		case "interactive":
 			policy.Interactive = true
-			return policy, fmt.Errorf("unsupported enabled PROPERTY behavior %q", name)
-		case "live", "virtual", "set":
 			return policy, fmt.Errorf("unsupported enabled PROPERTY behavior %q", name)
 		default:
 			return policy, fmt.Errorf("unsupported enabled PROPERTY behavior %q", name)

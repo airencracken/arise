@@ -659,6 +659,7 @@ func actionRebuildConfig(base rebuild.RebuildConfig, action resolve.PkgAction) r
 	base.RepoDir = action.RepositoryPath
 	base.Repository = action.Repository
 	base.UseFlags = cloneUse(action.UseFlags)
+	base.SourceMetadataSHA256 = action.SourceMetadataSHA256
 	base.SourceURI = action.SrcURI
 	base.SourceEAPI, base.SourceRestrict, base.SourceProperties = action.EAPI, action.Restrict, action.Properties
 	base.SelectedSlot = action.Slot

@@ -55,6 +55,7 @@ type RebuildConfig struct {
 	CompilerPool                  *jobserver.Pool
 	RepoDir                       string
 	DistfilesDir                  string
+	SourceMetadataSHA256          string
 	SourceEAPI                    string
 	SourceRestrict                string
 	SourceProperties              string
@@ -733,6 +734,7 @@ func PreflightPackageContext(ctx context.Context, atomStr string, cfg *RebuildCo
 	pretend.Env["MERGE_TYPE"] = cfg.sourceMergeType()
 	pretend.Command, pretend.Phase = "run_phase", "pkg_pretend"
 	pretend = applyPortageLifecyclePolicy(pretend, "pkg_pretend")
+	pretend.SourceMetadataSHA256 = cfg.SourceMetadataSHA256
 	pretend.EmitMetadata = cfg.BuildOnly || cfg.StageForInstall
 	cfg.defaultSetup, cfg.hookFree = false, false
 	cfg.firePhaseStart("pkg_pretend")
@@ -1099,6 +1101,7 @@ func runPackageNofetch(ctx context.Context, atomStr string, eb *ebuild.Ebuild, e
 		return err
 	}
 	defer func() { returnErr = errors.Join(returnErr, release()) }()
+	request.SourceMetadataSHA256 = cfg.SourceMetadataSHA256
 	cfg.firePhaseStart("pkg_nofetch")
 	events, phaseErr := runPhaseWorker(ctx, request, cfg, phaseproto.WorkerOptions{Isolation: phaseproto.IsolationPortage})
 	for _, event := range events {
@@ -1336,11 +1339,13 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 	}
 	var builder *imagepolicy.Builder
 	phaseEnvironment := filepath.Join(workDir, "phase.environment")
+	declared := make(map[string]string)
 	for _, phaseName := range buildPhases {
 		request := base
 		request.ID = strings.NewReplacer("/", "-", ".", "-").Replace(cat + "-" + pf + "-" + phaseName)
 		request.Command, request.Phase = "run_phase", phaseName
 		request.RequireDefaultSetup = mode == oplock.SharedBuild && phaseName == "pkg_setup"
+		request.SourceMetadataSHA256 = cfg.SourceMetadataSHA256
 		request.EmitMetadata = true
 		if _, statErr := os.Stat(phaseEnvironment); statErr == nil {
 			request.EnvironmentOverlay = phaseEnvironment
@@ -1364,6 +1369,9 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 		cfg.firePhaseEnd(phaseName, phaseErr)
 		if phaseErr != nil {
 			return phaseExecutionError(cat+"/"+pf, phaseName, events, base.LogFile, phaseErr)
+		}
+		if err := phaseproto.CheckSourceDeclarations(eb.EAPI, declared, events); err != nil {
+			return phaseExecutionError(cat+"/"+pf, phaseName, events, base.LogFile, err)
 		}
 	}
 	base.EnvironmentOverlay = phaseEnvironment
@@ -2602,7 +2610,8 @@ func applyPortageLifecyclePolicy(request phaseproto.Request, phaseName string) p
 		if phaseName == "src_test" && slices.Contains(request.Policy.Properties, "test_network") {
 			request.Policy.NetworkSandbox = false
 		}
-		if request.Policy.UserPriv {
+		privilegedTest := phaseName == "src_test" && request.Policy.Tests && slices.Contains(request.Policy.Properties, "test_privileged")
+		if request.Policy.UserPriv && !privilegedTest {
 			request.Policy.DropPrivileges = true
 			// Portage's usersandbox feature controls whether its sandbox is
 			// retained for phases that already execute as the portage user.
