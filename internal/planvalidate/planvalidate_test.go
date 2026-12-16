@@ -1025,6 +1025,9 @@ func TestPMSDependencyFlagDomain(t *testing.T) {
 		t.Run(eapi, func(t *testing.T) {
 			for _, expr := range []string{"off? ( bad? ( cat/pkg ) )", "off? ( cat/pkg[bad(+)?] )", "off? ( cat/pkg[!bad=] )"} {
 				f, p := validUpgradeFixture()
+				p.Actions[0].ID, p.Actions[1].ID = "library", "client"
+				p.Actions[1].Prerequisites = []string{"library"}
+				p.Decisions = testDecisionLedger(t, p.Actions)
 				client := &p.Actions[1].Package
 				client.EAPI = eapi
 				client.IUse = map[string]bool{"off": true}

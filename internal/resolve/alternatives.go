@@ -108,6 +108,12 @@ func choiceLabels(options [][]*DepAtom) string {
 }
 
 func (r *resolver) finalChoiceSatisfied(choices [][]*DepAtom, flags, removed map[string]bool, edge *DepEdge) bool {
+	return r.choiceSatisfiedBy(choices, flags, removed, edge, func(dep *atom.Atom) bool {
+		return r.finalAtomSatisfiedInDomain(dep, removed, edge.Domain)
+	})
+}
+
+func (r *resolver) choiceSatisfiedBy(choices [][]*DepAtom, flags, removed map[string]bool, edge *DepEdge, match func(*atom.Atom) bool) bool {
 	active := false
 	for _, option := range choices {
 		enabled, matched := false, true
@@ -117,11 +123,11 @@ func (r *resolver) finalChoiceSatisfied(choices [][]*DepAtom, flags, removed map
 			}
 			enabled = true
 			if len(member.choices) > 0 {
-				matched = r.finalChoiceSatisfied(member.choices, flags, removed, edge)
+				matched = r.choiceSatisfiedBy(member.choices, flags, removed, edge, match)
 			} else if member.Block {
 				matched = r.finalBlockSatisfied(resolveUseDependencies(member.Atom, flags), member.StrongBlock, edge, removed)
 			} else {
-				matched = r.finalAtomSatisfiedInDomain(resolveUseDependencies(member.Atom, flags), removed, edge.Domain)
+				matched = match(resolveUseDependencies(member.Atom, flags))
 			}
 			if !matched {
 				break

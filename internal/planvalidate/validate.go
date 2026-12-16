@@ -24,6 +24,7 @@ func ValidateFinalState(fixture Fixture, plan Plan) ValidationResult {
 	applied := ApplyPlan(fixture.Installed, plan)
 	finalRoot := newValidationState(fixture, applied.State.Packages)
 	finalRoot.transitions = indexBlockerTransitions(plan.Actions)
+	finalRoot.order = indexPhaseTransitions(&fixture, plan.Actions)
 	violations := append([]Violation(nil), applied.Violations...)
 	if fixture.Schema != SchemaVersion {
 		violations = append(violations, violation("unsupported-fixture-schema", "", fmt.Sprint(fixture.Schema), "", "fixture schema is unsupported"))
@@ -113,6 +114,9 @@ func validatePackageDependencies(fixture Fixture, pkg Package, installing bool, 
 			if installing && domainPackages.transitions != nil && strings.Contains(expression, "!!") {
 				previous := domainPackages.transitions.pending(fixture.Installed, pkg, class)
 				domainPackages.before = &previous
+			}
+			if installing && class != "PDEPEND" && eapis.Lookup(pkg.EAPI).Executable {
+				domainPackages.phaseClass = class
 			}
 			start := len(*violations)
 			validateNode(node, pkg, domainPackages, violations)
@@ -558,8 +562,11 @@ func validateNode(node depstring.DepNode, owner Package, packages packageState, 
 			*violations = append(*violations, violation("unsupported-atom-semantics", owner.CPV, item.Atom, owner.CPV, unsupported))
 			return false
 		}
-		if packages.matches(constraint, &owner) {
+		if available, late := packages.matchProvider(constraint, &owner, false, true); available {
 			return true
+		} else if late {
+			*violations = append(*violations, violation("phase-order", owner.CPV, item.Atom, owner.CPV, "a matching provider exists in the final state but is not guaranteed before the package phase"))
+			return false
 		}
 		*violations = append(*violations, violation("unsatisfied-dependency", owner.CPV, item.Atom, owner.CPV, "final state does not satisfy dependency"))
 		return false
@@ -576,7 +583,7 @@ func validateNode(node depstring.DepNode, owner Package, packages packageState, 
 		}
 		return valid
 	case *depstring.AnyOfGroup:
-		active := false
+		active, late := false, false
 		for _, child := range item.Children {
 			if !activeOption(child, owner.Use) {
 				continue
@@ -586,6 +593,13 @@ func validateNode(node depstring.DepNode, owner Package, packages packageState, 
 			if validateNode(child, owner, packages, &candidate) {
 				return true
 			}
+			if len(candidate) > 0 && !slices.ContainsFunc(candidate, func(v Violation) bool { return v.Kind != "phase-order" }) {
+				late = true
+			}
+		}
+		if late {
+			*violations = append(*violations, violation("phase-order", owner.CPV, item.String(), owner.CPV, "no complete alternative is guaranteed before the package phase"))
+			return false
 		}
 		if !active && len(item.Children) > 0 {
 			if f := eapis.Lookup(owner.EAPI); f.Known && !f.BDepend {
@@ -657,6 +671,8 @@ func newValidationState(fixture Fixture, packages []Package) packageState {
 }
 
 type packageState struct {
+	order        *phaseTransitions
+	phaseClass   string
 	domains      map[string]packageState
 	transitions  *blockerTransitions
 	before       *packageState
@@ -680,16 +696,24 @@ func (state packageState) matches(constraint *atom.Atom, owner *Package) bool {
 }
 
 func (state packageState) matchesExceptSelf(constraint *atom.Atom, owner *Package, weakBlock bool) bool {
+	found, _ := state.matchProvider(constraint, owner, weakBlock, false)
+	return found
+}
+
+func (state packageState) matchProvider(constraint *atom.Atom, owner *Package, weakBlock, checkOrder bool) (found, late bool) {
 	for _, pkg := range state.byCP[constraint.CP()] {
 		if weakBlock && !state.separateRoot && owner != nil && pkg.CPV == owner.CPV && pkg.Slot == owner.Slot {
 			continue
 		}
 		candidate, err := parseCPV(pkg.CPV)
 		if err == nil && matches(candidate, pkg, constraint) && useDependenciesMatch(pkg, constraint.UseFlags, owner) {
-			return true
+			if !checkOrder || state.available(constraint, owner, pkg) {
+				return true, false
+			}
+			late = true
 		}
 	}
-	return false
+	return false, late
 }
 
 func useDependenciesMatch(target Package, requirements []atom.UseFlag, owner *Package) bool {

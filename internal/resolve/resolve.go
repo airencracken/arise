@@ -1587,6 +1587,7 @@ func VerifyTransaction(g *DepGraph, installs, removals []PkgAction, config Resol
 	r.verifyPlannedState()
 	r.prepareBlockOrder(installs, true)
 	r.validateBlockOrder(installs)
+	r.validatePlanOrder(installs)
 	r.metrics.Verification = time.Since(started)
 	return &ResolveResult{
 		Install: installs, Uninstall: removals,
@@ -5730,7 +5731,7 @@ func (r *resolver) sortPlannedActions(actions []PkgAction) []PkgAction {
 	for component := range components {
 		if len(components[component]) > 1 {
 			if builds == nil {
-				builds = &buildOrder{required: make(map[[2]int]bool)}
+				builds = &buildOrder{required: make(map[[2]int]bool), phases: r.newPhaseOrder(actions)}
 				builds.out = r.plannedOrderGraphFiltered(actions, builds)
 			}
 			components[component] = builds.order(components[component])
@@ -5745,11 +5746,20 @@ func (r *resolver) sortPlannedActions(actions []PkgAction) []PkgAction {
 	}
 	sort.Slice(queue, func(i, j int) bool { return componentKey[queue[i]] < componentKey[queue[j]] })
 	result := make([]PkgAction, 0, len(actions))
+	// An edge between components needs only one barrier. Serialize the
+	// actions in a cycle, then make each outgoing edge wait for its tail.
+	first := make([]int, len(components))
 	for len(queue) > 0 {
 		component := queue[0]
 		queue = queue[1:]
-		for _, actionIndex := range components[component] {
-			result = append(result, actions[actionIndex])
+		first[component] = len(result)
+		for offset, actionIndex := range components[component] {
+			action := actions[actionIndex]
+			action.Prerequisites = nil
+			if offset > 0 {
+				action.Prerequisites = []string{ActionIdentity(result[len(result)-1])}
+			}
+			result = append(result, action)
 		}
 		for _, next := range componentOut[component] {
 			componentInDegree[next]--
@@ -5759,52 +5769,18 @@ func (r *resolver) sortPlannedActions(actions []PkgAction) []PkgAction {
 			}
 		}
 	}
-	r.attachPlanPrerequisites(result)
+	for from, successors := range componentOut {
+		tail := first[from] + len(components[from]) - 1
+		id := ActionIdentity(result[tail])
+		for _, next := range successors {
+			head := &result[first[next]]
+			head.Prerequisites = append(head.Prerequisites, id)
+		}
+	}
+	for i := range result {
+		sort.Strings(result[i].Prerequisites)
+	}
 	return result
-}
-
-func (r *resolver) attachPlanPrerequisites(actions []PkgAction) {
-	for i := range actions {
-		actions[i].Prerequisites = nil
-	}
-	out := r.plannedOrderGraph(actions)
-	componentOf, components := stronglyConnectedPlanComponents(out, len(actions))
-	componentFirst := make([]int, len(components))
-	componentLast := make([]int, len(components))
-	seen := make([]map[string]bool, len(actions))
-	addPrerequisite := func(after int, identity string) {
-		if seen[after] == nil {
-			seen[after] = make(map[string]bool)
-		}
-		if !seen[after][identity] {
-			seen[after][identity] = true
-			actions[after].Prerequisites = append(actions[after].Prerequisites, identity)
-		}
-	}
-	for _, component := range components {
-		sort.Ints(component)
-		componentID := componentOf[component[0]]
-		componentFirst[componentID] = component[0]
-		componentLast[componentID] = component[len(component)-1]
-		if len(component) < 2 {
-			continue
-		}
-		for position := 1; position < len(component); position++ {
-			addPrerequisite(component[position], ActionIdentity(actions[component[position-1]]))
-		}
-	}
-	for before, afters := range out {
-		for _, after := range afters {
-			beforeComponent, afterComponent := componentOf[before], componentOf[after]
-			if beforeComponent == afterComponent {
-				continue
-			}
-			addPrerequisite(componentFirst[afterComponent], ActionIdentity(actions[componentLast[beforeComponent]]))
-		}
-	}
-	for i := range actions {
-		sort.Strings(actions[i].Prerequisites)
-	}
 }
 
 func (r *resolver) plannedOrderGraph(actions []PkgAction) map[int][]int {
@@ -6003,58 +5979,6 @@ func plannedDependencyIndices(actions []PkgAction, index map[string][]int, depen
 		}
 	}
 	return result
-}
-
-func (r *resolver) validatePlanOrder(actions []PkgAction) {
-	componentOf, _ := stronglyConnectedPlanComponents(r.plannedOrderGraph(actions), len(actions))
-	positions := make(map[string][]int, len(actions))
-	for i := range actions {
-		if actions[i].Atom != nil {
-			positions[actions[i].Atom.CP()] = append(positions[actions[i].Atom.CP()], i)
-		}
-	}
-	for parentIndex := range actions {
-		vi, node := r.versionForAction(&actions[parentIndex])
-		if vi == nil || node == nil {
-			continue
-		}
-		edges, err := r.dependenciesForVersion(node, vi)
-		if err != nil {
-			continue
-		}
-		for _, edge := range edges {
-			parentFlags := edge.UseFlags
-			if parentFlags == nil {
-				parentFlags = actions[parentIndex].UseFlags
-			}
-			if edge.Block || (edge.UseCond != "" && !conditionsEnabled(parentFlags, edge.UseCond)) {
-				continue
-			}
-			var dependencies []*atom.Atom
-			if len(edge.AnyOf) > 0 {
-				for _, option := range edge.AnyOf {
-					if option != nil && !option.Block && option.Atom != nil && (option.UseCond == "" || conditionsEnabled(parentFlags, option.UseCond)) {
-						dependencies = append(dependencies, option.Atom)
-					}
-				}
-			} else if edge.DepAtom != nil {
-				dependencies = append(dependencies, edge.DepAtom)
-			}
-			for _, dependency := range dependencies {
-				dependency = resolveUseDependencies(dependency, parentFlags)
-				for _, depIndex := range plannedDependencyIndices(actions, positions, dependency, r.effectiveDomain(edge.Domain)) {
-					if componentOf[depIndex] == componentOf[parentIndex] {
-						continue
-					}
-					invalid := edge.Type == DepTypePost && depIndex < parentIndex
-					invalid = invalid || (edge.Type != DepTypePost && depIndex > parentIndex)
-					if invalid {
-						r.conflicts = append(r.conflicts, fmt.Sprintf("plan ordering: dependency class %d package %s is scheduled on the wrong side of %s", edge.Type, dependency.CP(), node.Atom.CP()))
-					}
-				}
-			}
-		}
-	}
 }
 
 // atomMatches checks whether an installed version of a package satisfies a

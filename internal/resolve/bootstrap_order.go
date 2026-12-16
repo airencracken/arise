@@ -9,6 +9,7 @@ import (
 // Compute these edges once for the entire transaction. A build edge is
 // required if any constraint on that provider needs the new version.
 type buildOrder struct {
+	phases   *phaseOrder
 	out      map[int][]int
 	required map[[2]int]bool
 }
@@ -19,7 +20,7 @@ func (r *resolver) installedBuildProvider(action PkgAction, need *atom.Atom) boo
 		return false
 	}
 	old := node.GetInstalledVersionForSlot(action.Slot)
-	return old != nil && versionAtomMatches(node.Atom, need, old, installedFlags(old))
+	return old != nil && r.toUninstall[versionActionKey(node.Atom.CP(), old)] == nil && versionAtomMatches(node.Atom, need, old, installedFlags(old))
 }
 
 // Within a runtime cycle prefer the complete build order. If that stalls,
@@ -28,6 +29,20 @@ func (r *resolver) installedBuildProvider(action PkgAction, need *atom.Atom) boo
 func (b *buildOrder) order(component []int) []int {
 	sort.Ints(component)
 	remaining := make(map[int]bool, len(component))
+	blocked := make(map[int][]int)
+	if len(b.phases.r.blockOrder) > 0 {
+		local := make(map[string]int, len(component))
+		for _, i := range component {
+			local[ActionIdentity(b.phases.actions[i])] = i
+		}
+		for id, after := range local {
+			for _, pre := range b.phases.r.blockOrder[id] {
+				if before, ok := local[pre]; ok {
+					blocked[after] = append(blocked[after], before)
+				}
+			}
+		}
+	}
 	for _, member := range component {
 		remaining[member] = true
 	}
@@ -45,17 +60,24 @@ func (b *buildOrder) order(component []int) []int {
 	}
 	ordered := make([]int, 0, len(component))
 	for len(remaining) > 0 {
-		chosen := -1
+		chosen, best := -1, 3
 		for _, member := range component {
 			if !remaining[member] {
 				continue
 			}
-			if degree[member] == 0 {
+			score, _ := b.phases.readiness(member, func(i int) bool { return !remaining[i] })
+			for _, before := range blocked[member] {
+				if remaining[before] {
+					score = 2
+					break
+				}
+			}
+			if score == 0 && degree[member] == 0 {
 				chosen = member
 				break
 			}
-			if chosen < 0 || required[member] < required[chosen] {
-				chosen = member
+			if score < best || score == best && required[member] < required[chosen] {
+				chosen, best = member, score
 			}
 		}
 		delete(remaining, chosen)
