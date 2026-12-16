@@ -7,6 +7,7 @@ readonly ___ARISE_WORKER_PID=$BASHPID
 ___ARISE_SEQUENCE_FILE=
 ___ARISE_LOG_FILE=
 ___ARISE_DIE_FILE=
+___ARISE_COMMAND_DIR=
 # Invoked by the EXIT trap.
 # shellcheck disable=SC2329
 ___arise_cleanup_worker_temporaries() {
@@ -18,6 +19,7 @@ ___arise_cleanup_worker_temporaries() {
 	fi
   [[ -z $___ARISE_SEQUENCE_FILE ]] || rm -f -- "$___ARISE_SEQUENCE_FILE"
   [[ -z $___ARISE_LOG_FILE ]] || rm -f -- "$___ARISE_LOG_FILE"
+  [[ -z ${___ARISE_COMMAND_DIR-} ]] || /bin/rm -rf -- "$___ARISE_COMMAND_DIR"
   [[ -z $___ARISE_DIE_FILE ]] || rm -f -- "$___ARISE_DIE_FILE"
   [[ -z ${___ARISE_NORMALIZED_SNAPSHOT-} ]] || rm -f -- "$___ARISE_NORMALIZED_SNAPSHOT"
 }
@@ -76,6 +78,9 @@ die() {
 	# A phase can discard the exit status of a subshell or command substitution.
 	if [[ ${___ARISE_TRACK_DIE-} == 1 ]]; then
 		printf 'failed\n' > "$___ARISE_DIE_FILE"
+		if [[ ${___ARISE_COMMAND_OWNER-} == "$PPID" ]]; then
+			kill -USR1 "$PPID"
+		fi
 	fi
 	exit 1
 }
@@ -513,9 +518,91 @@ ___arise_exeinto() {
 	___arise_ensure_destination "$1" || return
 	___ARISE_EXEDESTTREE=/${1#/}
 }
-insopts() { ___ARISE_INSOPTIONS=("$@"); }
-exeopts() { ___ARISE_EXEOPTIONS=("$@"); }
-diropts() { ___ARISE_DIROPTIONS=("$@"); }
+# Installation options are arrays in the worker. Give each argument a
+# separate environment entry so the external programs never have to parse
+# shell quoting or evaluate data supplied by an ebuild.
+___arise_export_options() {
+	local prefix=___ARISE_OPT_$1_ index=0 value
+	shift
+	for value in "$@"; do
+		export "$prefix$index=$value" || return
+		((++index))
+	done
+	unset -v "$prefix$index"
+}
+___arise_import_options() {
+	local prefix=___ARISE_OPT_$1_ index=0 name
+	___ARISE_OPTIONS=()
+	while name=$prefix$index; [[ -v $name ]]; do
+		___ARISE_OPTIONS+=("${!name}")
+		((++index))
+	done
+}
+
+# The command runs in a fresh process. Only the private copies of the
+# package variables cross exec in EAPI 9 (PMS 11.1).
+___arise_external_command() {
+	local EAPI=$___ARISE_CMD_EAPI ED=$___ARISE_CMD_ED T=$___ARISE_CMD_T
+	local PF=$___ARISE_CMD_PF PN=$___ARISE_CMD_PN SLOT=$___ARISE_CMD_SLOT CATEGORY=$___ARISE_CMD_CATEGORY
+	local ROOT=$___ARISE_CMD_ROOT EROOT=$___ARISE_CMD_EROOT EBUILD_PHASE=$___ARISE_CMD_PHASE
+	local ___ARISE_TRACK_DIE=1
+	local -a ___ARISE_OPTIONS
+	___arise_import_options INS
+	local -a ___ARISE_INSOPTIONS=("${___ARISE_OPTIONS[@]}")
+	___arise_import_options EXE
+	local -a ___ARISE_EXEOPTIONS=("${___ARISE_OPTIONS[@]}")
+	___arise_import_options DIR
+	local -a ___ARISE_DIROPTIONS=("${___ARISE_OPTIONS[@]}")
+	(( $# )) || { die -n "${0##*/} requires a filename"; return 1; }
+	"${0##*/}" "$@"
+}
+
+# PMS 12.3.1 and 12.3.8–9. Materialise only manager functions, before
+# sourcing any package code. The same implementations serve direct calls,
+# xargs and subprocesses, without depending on Portage being installed.
+___arise_prepare_commands() {
+	local name
+	local -a install_commands=(
+		dobin doconfd dodir dodoc doenvd doexe doheader doinfo doinitd doins
+		dolib.a dolib.so doman dosbin dosym fowners fperms keepdir
+		newbin newconfd newdoc newenvd newexe newheader newinitd newins
+		newlib.a newlib.so newman newsbin
+	)
+	[[ $___ARISE_EAPI == 9 ]] || install_commands+=(domo)
+	___ARISE_COMMAND_DIR=$(mktemp -d "${TMPDIR:-/tmp}/.arise-commands.XXXXXXXX") || return
+	[[ $___ARISE_COMMAND_DIR != *:* ]] || { printf 'command directory contains a colon\n' >&2; return 1; }
+	{
+		declare -f die ___arise_helper_failure ___arise_import_options ___arise_external_command \
+			___arise_image_path ___arise_safe_name ___arise_install_dir ___arise_install_data_file \
+			___arise_install_data_tree ___arise_special_install ___arise_install_man \
+			___arise_change_attributes ___arise_resolve_owner ___arise_fowners ___arise_fperms \
+			___arise_keepdir get_libdir "${install_commands[@]}" || return
+		for name in "${install_commands[@]}"; do
+			[[ $name == do* || $name == new* ]] || continue
+			[[ $name != dosbin ]] || continue
+			declare -f "___arise_$name" || return
+		done
+		printf '%s\n' '___arise_external_command "$@"'
+	} > "$___ARISE_COMMAND_DIR/.install" || return
+	for name in "${install_commands[@]}"; do
+		# Resolve the executable path in the child.
+		# shellcheck disable=SC2016
+		printf '%s\n' '#!/bin/bash' 'source "${0%/*}/.install"' > "$___ARISE_COMMAND_DIR/$name" || return
+	done
+	{
+		printf '%s\n' '#!/bin/bash' '___ARISE_TRACK_DIE=1'
+		declare -f die ___arise_helper_failure emake || return
+		printf '%s\n' 'emake "$@"'
+	} > "$___ARISE_COMMAND_DIR/emake" || return
+	printf '%s\n' '#!/bin/bash' '(( $# )) || exit 1' 'export PORTAGE_NONFATAL=1' 'exec "$@"' > "$___ARISE_COMMAND_DIR/nonfatal" || return
+	chmod 0700 "$___ARISE_COMMAND_DIR"/* || return
+	[[ -x $___ARISE_COMMAND_DIR/emake ]] || { printf 'cannot execute commands in %s\n' "$___ARISE_COMMAND_DIR" >&2; return 1; }
+	unset -f emake "${install_commands[@]}"
+}
+
+insopts() { ___ARISE_INSOPTIONS=("$@"); ___arise_export_options INS "$@"; }
+exeopts() { ___ARISE_EXEOPTIONS=("$@"); ___arise_export_options EXE "$@"; }
+diropts() { ___ARISE_DIROPTIONS=("$@"); ___arise_export_options DIR "$@"; }
 libopts() { die "libopts is banned for EAPI ${EAPI-unknown}"; }
 dohtml() { die "dohtml is banned for EAPI ${EAPI-unknown}"; }
 dosed() { die "dosed is banned for EAPI ${EAPI-unknown}"; }
@@ -667,13 +754,13 @@ ___arise_eapply_user() {
   if (( ${#patch_by[@]} )); then
     while IFS= read -r -d '' basename; do
       patch_file=${patch_by[$basename]}
-      ( cd "${S:-$WORKDIR}" && eapply -- "$patch_file" ) || return
+      eapply -- "$patch_file" || return
     done < <(printf '%s\0' "${!patch_by[@]}" | LC_ALL=C sort -z)
   fi
   : > "$tagfile"
 }
 eapply() {
-	local path patch_file separator=0
+	local path patch_file status separator=0
 	local -a options=() patches=()
 
 	# With --, everything to its left belongs to patch, including option values.
@@ -700,7 +787,7 @@ eapply() {
 			patches=()
 			while IFS= read -r -d '' patch_file; do
 				patches+=("$patch_file")
-			done < <(find "$path" -maxdepth 1 -type f \( -name '*.patch' -o -name '*.diff' \) -print0 | LC_ALL=C sort -z)
+			done < <(find -H "$path" -maxdepth 1 -mindepth 1 ! -name '.*' -xtype f \( -name '*.patch' -o -name '*.diff' \) -print0 | LC_ALL=C sort -z)
 			(( ${#patches[@]} )) || die "eapply: patch directory is empty: $path"
 		else
 			patches=("$path")
@@ -708,10 +795,12 @@ eapply() {
 		for patch_file in "${patches[@]}"; do
 			if [[ -f $patch_file ]] && patch -p1 -f -g0 --no-backup-if-mismatch "${options[@]}" < "$patch_file"; then
 				continue
+			else
+				status=$?
 			fi
-			if [[ ${PORTAGE_NONFATAL-} ]]; then
+			if [[ ${PORTAGE_NONFATAL-} == 1 ]]; then
 				printf 'eapply: failed to apply %s\n' "$patch_file"
-				return 1
+				return "$status"
 			fi
 			die "eapply: failed to apply $patch_file"
 		done
@@ -1064,7 +1153,7 @@ ___arise_dodoc() {
 	local -a ___ARISE_INSOPTIONS=(-m0644) ___ARISE_DIROPTIONS=(-m0755) options=()
 	[[ ${1-} == -r ]] && { options=(-r); shift; }
 	[[ ${1-} == -- ]] && shift
-	(( $# )) || return 0
+	(( $# )) || return 1
 	___arise_doins "${options[@]}" "$@"
 }
 newdoc() { ___arise_newdoc "$@" || ___arise_helper_failure; }
@@ -1076,16 +1165,17 @@ ___arise_newdoc() {
 doman() { ___arise_doman "$@" || ___arise_helper_failure; }
 
 ___arise_doman() {
-	local language file
-	(( $# )) || return 1
+	local language file installed=0
 	for file in "$@"; do
 		if [[ $file == -i18n=* ]]; then
 			language=${file#-i18n=}
 			[[ -z $language ]] || ___arise_safe_name "$language" || return 1
 		else
 			___arise_install_man "$file" "${file##*/}" "${language-}" "${language+x}" || return
+			installed=1
 		fi
 	done
+	(( installed ))
 }
 ___arise_install_man() {
 	local source=$1 name=$2 language=$3 explicit=$4 section suffix='' destination
@@ -1141,7 +1231,8 @@ ___arise_is_array() {
 	[[ $(declare -p "$1" 2>/dev/null) =~ ^declare\ -[[:alpha:]]*a ]]
 }
 einstalldocs() {
-	local ___ARISE_DOCDESTTREE='' candidate
+	local -x ___ARISE_DOCDESTTREE=''
+	local candidate
 	if ! declare -p DOCS >/dev/null 2>&1; then
 		for candidate in README* ChangeLog AUTHORS NEWS TODO CHANGES THANKS BUGS FAQ CREDITS CHANGELOG; do
 			if [[ -f $candidate && -s $candidate ]]; then dodoc "$candidate" || return; fi
@@ -1181,9 +1272,21 @@ default_src_unpack() { [[ -z ${A-} ]] || unpack $A; }
 default_src_configure() { [[ ! -x ${ECONF_SOURCE:-.}/configure ]] || econf; }
 default_src_compile() { [[ ! -f Makefile && ! -f GNUmakefile && ! -f makefile ]] || emake; }
 default_src_test() {
-  if nonfatal emake check -n >/dev/null 2>&1; then emake check
-  elif nonfatal emake test -n >/dev/null 2>&1; then emake test
-  fi
+	# GNU make returns 2 for both missing targets and broken prerequisites.
+	# Only a missing target permits trying the next choice (PMS 9.1.8).
+	local target diagnostic
+	for target in check test; do
+		if diagnostic=$(LC_ALL=C nonfatal emake "$target" -n 2>&1 >/dev/null); then
+			emake "$target"
+			return
+		fi
+		case $diagnostic in
+			*"*** No rule to make target '$target'."*|*"*** No rule to make target \`$target'."*) continue ;;
+		esac
+		printf '%s\n' "$diagnostic" >&2
+		die "cannot determine whether make $target is available"
+	done
+	return 0
 }
 default_src_install() {
   if [[ -f Makefile || -f GNUmakefile || -f makefile ]]; then
@@ -1512,6 +1615,10 @@ ___ARISE_LOG_FILE=$(mktemp) || {
 # ebuild, before any phase runs. Track failures for metadata queries too.
 ___ARISE_DIE_FILE=$(mktemp) || exit 1
 ___ARISE_TRACK_DIE=1
+if [[ $___ARISE_COMMAND == run_phase || $___ARISE_COMMAND == run_phases ]]; then
+	___arise_prepare_commands || exit 1
+fi
+readonly ___ARISE_COMMAND_DIR
 ___ARISE_STATUS=0
 ___ARISE_DECLARED_S=
 readonly ___ARISE_SNAPSHOT_INPUT=${___ARISE_ENVIRONMENT_OVERLAY:-${___ARISE_ENVIRONMENT:-}}
@@ -1804,7 +1911,7 @@ ___arise_run_one_phase() {
   if [[ $___ARISE_RUNNING_PHASE == src_compile && ${___ARISE_COMPILER_FIFO-} &&
         ${MAKEOPTS-} == "$___ARISE_COMPILER_OPTS" &&
         ${MAKEFLAGS-}${GNUMAKEFLAGS-}${MAKEOPTS-} != *--jobserver-* ]]; then
-    local ___ARISE_SHARED_MAKE=1
+    local -x ___ARISE_SHARED_MAKE=1
     local -x MAKEFLAGS="${MAKEFLAGS-} --jobserver-auth=fifo:$___ARISE_COMPILER_FIFO"
     addwrite "$___ARISE_COMPILER_FIFO" || return
   fi
@@ -1842,6 +1949,18 @@ ___arise_run_one_phase() {
 		fi
   fi
   cd "$___ARISE_PHASE_DIRECTORY" || return
+	# A failed external command aborts this phase even if the ebuild ignores
+	# its status. The ordinary die marker also covers indirect calls via xargs.
+	trap 'exit 1' USR1
+	local -x ___ARISE_COMMAND_OWNER=$BASHPID
+	local -x ___ARISE_CMD_EAPI=$EAPI ___ARISE_CMD_ED=${ED-} ___ARISE_CMD_T=${T-}
+	local -x ___ARISE_CMD_PF=${PF-} ___ARISE_CMD_PN=${PN-} ___ARISE_CMD_SLOT=${SLOT-} ___ARISE_CMD_CATEGORY=${CATEGORY-}
+	local -x ___ARISE_CMD_ROOT=${ROOT-} ___ARISE_CMD_EROOT=${EROOT-} ___ARISE_CMD_PHASE=$EBUILD_PHASE
+	export ___ARISE_DIE_FILE ___ARISE_DESTTREE ___ARISE_INSDESTTREE ___ARISE_EXEDESTTREE ___ARISE_DOCDESTTREE
+	___arise_export_options INS "${___ARISE_INSOPTIONS[@]}" || return
+	___arise_export_options EXE "${___ARISE_EXEOPTIONS[@]}" || return
+	___arise_export_options DIR "${___ARISE_DIROPTIONS[@]}" || return
+	PATH=$___ARISE_COMMAND_DIR:$PATH
   # Package descendants must not hold the manager's event pipe open after
   # the worker exits. Bash restores this descriptor after the function call.
   if declare -F "$___ARISE_RUNNING_PHASE" >/dev/null; then
@@ -1854,9 +1973,11 @@ ___arise_run_one_phase() {
     case $___ARISE_RUNNING_PHASE in
       src_unpack|src_prepare|src_configure|src_compile|src_test|src_install|pkg_pretend|pkg_setup|pkg_preinst|pkg_postinst|pkg_prerm|pkg_postrm|pkg_nofetch)
         ___ARISE_TRACK_DIE=1 "default_$___ARISE_RUNNING_PHASE" 3>&- || ___ARISE_PHASE_STATUS=$? ;;
+      pkg_config|pkg_info) : ;;
       *) printf 'phase function %s is not defined\n' "$___ARISE_RUNNING_PHASE"; ___ARISE_PHASE_STATUS=127 ;;
     esac
   fi
+	PATH=${PATH//"$___ARISE_COMMAND_DIR:"/}
 	[[ ! -s $___ARISE_DIE_FILE ]] || ___ARISE_PHASE_STATUS=1
 	if (( ___ARISE_PHASE_STATUS == 0 )); then
 		___arise_validate_source_directory || ___ARISE_PHASE_STATUS=$?

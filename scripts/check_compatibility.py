@@ -19,6 +19,12 @@ def worker_cases(eapi):
 		f"TestBashWorkerElogInCommandSubstitution/EAPI-{eapi}",
 		*[f"TestPMSShell/{eapi}/{case}" for case in ("compat", "glob", "umask")],
 		f"TestPMSDefaultPrepare/{eapi}",
+		f"TestPMSDefaultTestTarget/{eapi}",
+		f"TestPMSPhaseDirectories/{eapi}",
+		f"TestPMSPhaseDirectories/{eapi}/fallback",
+		f"TestPMSUserPatchLocation/{eapi}",
+		f"TestPMSPatchDirectory/{eapi}",
+		*[f"TestPMSExternalCommands/{eapi}/{mode}" for mode in ("batch", "split", "fatal")],
 		f"TestPMSMetadataInheritance/{eapi}",
 		*[f"TestPMSPhaseRequiredUse/{eapi}/{case}" for case in (
 			"pkg_pretend", "pkg_nofetch", "pkg_setup", "pkg_preinst", "batch", "inherited",

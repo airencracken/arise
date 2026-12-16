@@ -216,7 +216,8 @@ func TestPhaseStateRejectsReplacingDefaultSourceWithEscapingSymlink(t *testing.T
 
 func TestPhaseStateRestoresCurrentRuntimePathsFromInstalledSnapshot(t *testing.T) {
 	request := phaseStateRequest(t, `pkg_preinst() {
-	printf '%s|%s|%s|%s|%s' "$HOME" "$TMPDIR" "$PORTAGE_BUILDDIR" "$PORTAGE_LOG_FILE" "$PATH" > "$T/observed"
+	[[ ${PATH%%:*} == "$T"/.arise-commands.* && -x ${PATH%%:*}/doins ]] || die "stale worker commands"
+	printf '%s|%s|%s|%s|%s' "$HOME" "$TMPDIR" "$PORTAGE_BUILDDIR" "$PORTAGE_LOG_FILE" "${PATH#*:}" > "$T/observed"
 }`)
 	environment := filepath.Join(request.TempDir, "installed.environment")
 	ebuild, err := os.ReadFile(request.Ebuild)
