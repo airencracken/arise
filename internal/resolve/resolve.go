@@ -100,6 +100,7 @@ type ResolveConfig struct {
 	// Planned actions are overlaid from the transaction graph in every domain;
 	// action placement becomes explicit when the cross-root scheduler lands.
 	InstalledByDomain map[DependencyDomain]*DepGraph
+	replacementGraph  *DepGraph
 	BuildRootsSHA256  string
 	// exactBacktrackBudget is set by ResolveContext for replay attempts. It
 	// distinguishes an exhausted zero budget from the public zero value, which
@@ -745,15 +746,31 @@ func (r *resolver) dependencyNode(cp string, domain DependencyDomain) *PkgNode {
 	return nil
 }
 
-func (r *resolver) matchingInstalledVersionInDomain(node *PkgNode, constraint *atom.Atom, domain DependencyDomain) *VersionInfo {
+func (r *resolver) installedNode(cp string, domain DependencyDomain) *PkgNode {
 	graph := r.graph
 	if configured := r.config.InstalledByDomain[normalizedActionDomain(domain)]; configured != nil {
 		graph = configured
 	}
+	return graph.Packages[cp]
+}
+
+func (r *resolver) matchingInstalledVersionInDomain(node *PkgNode, constraint *atom.Atom, domain DependencyDomain) *VersionInfo {
 	if node == nil || node.Atom == nil {
 		return nil
 	}
-	return matchingInstalledVersion(graph.Packages[node.Atom.CP()], constraint)
+	return matchingInstalledVersion(r.installedNode(node.Atom.CP(), domain), constraint)
+}
+
+// PMS 9.2. A version change in either direction retires the installed
+// package. The executor only schedules removal hooks for replacements.
+func mergeAction(version *atom.Version, installed *VersionInfo) string {
+	if installed == nil || installed.Version == nil || version == nil {
+		return "install"
+	}
+	if version.Compare(installed.Version) == 0 {
+		return "reinstall"
+	}
+	return "update"
 }
 
 func (r *resolver) effectiveDomain(domain DependencyDomain) DependencyDomain {
@@ -916,6 +933,9 @@ func ResolveContext(ctx context.Context, g *DepGraph, targets []string, config R
 		}
 	}
 	if config.EmptyTree && ctx.Err() == nil {
+		// Ignore installed satisfiers while solving, but retain the actual
+		// slot occupants for replacement planning and approval.
+		config.replacementGraph = g
 		g = g.emptyTree()
 	}
 	limit := config.Backtrack
@@ -1203,11 +1223,8 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 				if r.versionExcluded(node, vi) {
 					continue
 				}
-				action := "install"
+				action := mergeAction(vi.Version, node.GetInstalledVersionForSlot(vi.Slot))
 				reason := "explicit (nodeps)"
-				if node.Installed && !config.Reinstall {
-					action = "update"
-				}
 				if config.Oneshot {
 					reason = "explicit (oneshot, nodeps)"
 				}
@@ -2792,7 +2809,10 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 	}
 
 	// check if already installed and satisfies constraints
-	installed := node.GetInstalledVersionForSlot(vi.Slot)
+	var installed *VersionInfo
+	if current := r.installedNode(cp, r.pendingDomain); current != nil {
+		installed = current.GetInstalledVersionForSlot(vi.Slot)
+	}
 	environmentABIChanged := installed != nil &&
 		installed.InstalledPhaseEnvABI != "" &&
 		!portage.PhaseEnvironmentABICompatible(installed.InstalledPhaseEnvABI)
@@ -2894,26 +2914,7 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 		}
 	}
 
-	// Selection is complete. A newer version is an upgrade even when a
-	// rebuild trigger selected it during a shallow dependency traversal.
-	action := "install"
-	if installed != nil {
-		if vi.Version != nil && installed.Version != nil && vi.Version.Compare(installed.Version) == 0 {
-			action = "reinstall"
-		} else if vi.Version != nil && installed.Version != nil && vi.Version.Compare(installed.Version) > 0 {
-			action = "update"
-		} else if r.config.NewUse && r.newUseChanged(node, installed, vi, r.candidateUseFlags(node, vi)) {
-			action = "reinstall"
-		} else if r.config.ChangedUse {
-			if effectiveUseChanged(installedFlags(installed), r.candidateUseFlags(node, vi)) {
-				action = "reinstall"
-			}
-		} else if r.config.ChangedDeps && depsChanged(installed, vi) {
-			action = "reinstall"
-		} else if environmentABIChanged {
-			action = "reinstall"
-		}
-	}
+	action := mergeAction(vi.Version, installed)
 
 	// Exactly one candidate may occupy a CP/slot in the final plan. A later,
 	// tighter constraint replaces an earlier choice after intersection above.
@@ -5304,10 +5305,7 @@ func (r *resolver) scheduleVerificationRebuild(node *PkgNode, installed *Version
 	// installed USE belongs only to the installed instance while it remains in
 	// the graph; carrying it onto a replacement invents package.use changes and
 	// is especially damaging during Python/Ruby target transitions.
-	action := "reinstall"
-	if installed.Version != nil && best.Version.Compare(installed.Version) > 0 {
-		action = "update"
-	}
+	action := mergeAction(best.Version, installed)
 	resolved := bestVersionAtom(node.Atom, best)
 	repair := &PkgAction{
 		Atom: resolved, Action: action,
@@ -7323,12 +7321,17 @@ func (r *resolver) enrichInstalledActionContext(actions []PkgAction) {
 		if action.Atom == nil {
 			continue
 		}
-		node := r.graph.Packages[action.Atom.CP()]
-		if node == nil {
-			continue
+		node := r.installedNode(action.Atom.CP(), action.Domain)
+		if r.config.replacementGraph != nil && r.config.InstalledByDomain[normalizedActionDomain(action.Domain)] == nil {
+			node = r.config.replacementGraph.Packages[action.Atom.CP()]
+		}
+		// A package present in ROOT can be entirely absent in BROOT.
+		var versions map[string]*VersionInfo
+		if node != nil {
+			versions = node.Versions
 		}
 		var selected, sameCPV *VersionInfo
-		for _, candidate := range node.Versions {
+		for _, candidate := range versions {
 			if candidate == nil || !candidate.Installed || candidate.Version == nil {
 				continue
 			}
@@ -7341,6 +7344,9 @@ func (r *resolver) enrichInstalledActionContext(actions []PkgAction) {
 			if selected == nil || candidate.Version.Compare(selected.Version) > 0 {
 				selected = candidate
 			}
+		}
+		if action.Action != "uninstall" && action.Atom.Version != nil {
+			action.Action = mergeAction(action.Atom.Version, selected)
 		}
 		if sameCPV != nil && action.Action != "uninstall" {
 			if selected == nil {

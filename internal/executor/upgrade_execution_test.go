@@ -83,6 +83,40 @@ func TestExecuteRealSourceAndBinaryUpgradeIntoDisposableRoot(t *testing.T) {
 						t.Fatalf("upgrade retained %s: %v", obsolete, err)
 					}
 				}
+				// Exercise the actual plan-to-transaction handoff in the opposite
+				// direction. A synthetic "update" here could hide a resolver bug.
+				g := resolve.NewDepGraph()
+				const cp = "app-misc/demo"
+				g.AddVersion(cp, "2", "0", "0", true, nil, "amd64").InstalledEAPI = "8"
+				candidate := g.AddVersion(cp, "1", "0", "0", false, nil, "amd64")
+				candidate.EAPI, candidate.RepositoryPath = "8", repo
+				if lane == "source" {
+					candidate.Repository = "test"
+				}
+				options := resolve.DefaultResolveConfig()
+				if lane == "binary" {
+					info, err := binpkg.ReadInfo(filepath.Join(base, "demo-1.gpkg.tar"))
+					if err != nil {
+						t.Fatal(err)
+					}
+					options.UsePkgOnly = true
+					options.BinaryInventory = map[string][]*binpkg.BinPkgInfo{cp: {info}}
+				}
+				plan, err := resolve.Resolve(g, []string{"=app-misc/demo-1"}, options)
+				if err != nil || !plan.Verified || len(plan.Install) != 1 || plan.Install[0].MergeType != lane {
+					t.Fatalf("downgrade plan %v: %v", plan, err)
+				}
+				if err := Execute(t.Context(), plan, cfg); err != nil {
+					t.Fatal(err)
+				}
+				if payload, err := os.ReadFile(filepath.Join(root, "usr/share/demo/current")); err != nil || string(payload) != "1\n" {
+					t.Fatalf("downgrade payload %q: %v", payload, err)
+				}
+				for _, obsolete := range []string{filepath.Join(cfg.Rebuild.VdbDir, "app-misc/demo-2"), filepath.Join(root, "usr/share/demo/version-2")} {
+					if _, err := os.Lstat(obsolete); !os.IsNotExist(err) {
+						t.Fatalf("downgrade retained %s: %v", obsolete, err)
+					}
+				}
 			})
 		}
 	}
