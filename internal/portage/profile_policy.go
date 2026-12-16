@@ -14,10 +14,19 @@ import (
 // ValidateRepositoryProfiles enforces PMS 4.4 even when the selected
 // profile has its own EAPI or metadata comes entirely from a cache.
 func ValidateRepositoryProfiles(root string) error {
-	profiles := filepath.Join(root, "profiles")
-	if _, err := profileEAPI(profiles); err != nil {
-		return err
+	_, err := repositoryProfileEAPI(filepath.Join(root, "profiles"))
+	return err
+}
+
+func repositoryProfileEAPI(profiles string) (string, error) {
+	level, err := profileEAPI(profiles, "0")
+	if err != nil {
+		return "", err
 	}
+	return level, validateRepositoryName(profiles)
+}
+
+func validateRepositoryName(profiles string) error {
 	path := filepath.Join(profiles, "repo_name")
 	fi, err := configInputStat(path)
 	if os.IsNotExist(err) {
@@ -39,46 +48,27 @@ func ValidateRepositoryProfiles(root string) error {
 	return nil
 }
 
-func profileEAPI(dir string) (string, error) {
-	read := func(path string) (string, error) {
-		fi, err := configInputStat(path)
-		if os.IsNotExist(err) {
-			return "", nil
-		}
-		if err != nil {
-			return "", err
-		}
-		if !fi.Mode().IsRegular() {
-			return "", fmt.Errorf("invalid profile EAPI file %q", path)
-		}
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return "", err
-		}
-		value := strings.TrimSuffix(string(data), "\n")
-		if !eapis.Lookup(value).Known {
-			return "", fmt.Errorf("unsupported profile EAPI %q in %s", value, path)
-		}
-		return value, nil
+func profileEAPI(dir, fallback string) (string, error) {
+	path := filepath.Join(dir, "eapi")
+	fi, err := configInputStat(path)
+	if os.IsNotExist(err) {
+		return fallback, nil
 	}
-	value, err := read(filepath.Join(dir, "eapi"))
-	if err != nil || value != "" {
-		return value, err
+	if err != nil {
+		return "", err
 	}
-	if filepath.Base(dir) == "profiles" {
-		return "0", nil
+	if !fi.Mode().IsRegular() {
+		return "", fmt.Errorf("invalid profile EAPI file %q", path)
 	}
-	for dir != filepath.Dir(dir) {
-		if filepath.Base(dir) == "profiles" {
-			top, err := read(filepath.Join(dir, "eapi"))
-			if err != nil || eapis.Lookup(top).InheritProfileEAPI {
-				return top, err
-			}
-			break
-		}
-		dir = filepath.Dir(dir)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return "", err
 	}
-	return "0", nil
+	value := strings.TrimSuffix(string(data), "\n")
+	if !eapis.Lookup(value).Known {
+		return "", fmt.Errorf("unsupported profile EAPI %q in %s", value, path)
+	}
+	return value, nil
 }
 
 // A policy is a sequence of global and package changes. Keep only the last

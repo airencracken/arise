@@ -51,6 +51,7 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 4.5, [license files](../../cmd/arise/info_assets_test.go) | Resolve batches through masters. Reject missing names, empty files, broken links and special files without printing partial results | Same | Same |
 | 4.5 and 7.3, [source builds](../../internal/executor/source_metadata_test.go) | Check all referenced files before a planned source phase, including inactive USE branches and alternatives | Same | Same |
 | 4.4.4, package updates | Quarterly files, ordered moves and versioned slot changes | All visible regular files | Same as 8 |
+| 4.4 and 5.2.1–3, [profile selection](../../internal/portage/profile_root_test.go) | Follow links before resolving `..` and check the repository EAPI even without repos.conf | Same | Only the repository root supplies the EAPI default, even under a subdirectory named profiles |
 | 5.2.1–2, [parents](../../internal/portage/profile_pms_test.go) | Depth first, repeated parents, unsupported EAPI refusal and fallback to 0 | Same | Top-level EAPI 9 changes fallback to 9 |
 | 5.2.3, [deprecation](../../cmd/arise/profile_test.go) | Selected profile only, including empty notices | Same | Same |
 | 5.2.4–5, [profile files](../../internal/portage/profile_files_test.go) | Quoted newlines, continuations, ordered fragments and exclusions | Same | Also stable defaults |
@@ -59,6 +60,7 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 5.2.8–9, [package policy](../../internal/portage/profile_files_test.go) | Mask removal and ignoring `package.provided` in this layer | Same | Same |
 | 5.2.10, [USE defaults](../../internal/portage/profile_pms_test.go) | Per-package defaults | Same | Also §5.2.11, `use.stable` and `package.use.stable` |
 | [USE masks and forces](../../internal/portage/profile_pms_test.go) | §5.2.11, positive flag wins within a global file or package rule, later rules override earlier ones | Same | §5.2.12, same behavior |
+| Algorithm 5.1, [two-layer decisions](../../internal/portage/profile_order_test.go) | All 65,536 two-layer patterns per restriction, with stable and testing keywords and two package versions | Same | Same |
 | 5.3, [variables](../../internal/portage/profile_files_test.go) | Group changes, CONFIG_PROTECT removals and environment expansion | Same | Same |
 | 5.2.12 and 5.3.2, [global USE](../../cmd/arise/info_assets_test.go) | Compare masked and re-enabled `split-usr`, forced flags and USE_EXPAND through text and JSON queries | Same | Same |
 | 6, shell setup | Bash 4.2 compatibility and failglob | Bash 5.0 compatibility and failglob | Bash 5.3 compatibility, failglob and umask |

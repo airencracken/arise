@@ -25,7 +25,7 @@ var updateQuarter = regexp.MustCompile(`^[1-4]Q-[0-9]{4}$`)
 // active profile or the EAPI of any installed package (PMS 4.4.4).
 func ReadRepositoryUpdates(root string) ([]RepositoryUpdate, error) {
 	profiles := filepath.Join(root, "profiles")
-	level, err := profileEAPI(profiles)
+	level, err := repositoryProfileEAPI(profiles)
 	if err != nil {
 		return nil, err
 	}

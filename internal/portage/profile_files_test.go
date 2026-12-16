@@ -121,9 +121,16 @@ func TestProfileFilesRejectUnsafeInputs(t *testing.T) {
 }
 
 func TestPMSProfileVariables(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) { checkProfileVariables(t, api) })
+	}
+}
+
+func checkProfileVariables(t *testing.T, api string) {
+	t.Helper()
 	config, base, leaf := profileInspectionFixture(t)
 	for _, p := range []string{base, leaf} {
-		writeProfileFixture(t, filepath.Join(p, "eapi"), "9\n")
+		writeProfileFixture(t, filepath.Join(p, "eapi"), api+"\n")
 	}
 	writeProfileFixture(t, filepath.Join(base, "make.defaults"), `ARCH="amd64"
 USE_EXPAND_UNPREFIXED="ARCH"

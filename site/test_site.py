@@ -232,6 +232,12 @@ class SiteTests(unittest.TestCase):
 			for package, case in (("internal/rebuild", "QueryEAPI"), ("internal/installedquery", "QueryReadOrder")):
 				refs = dict(case_references(package, f"TestPMS{case}/{api}", api))
 				self.assertEqual(set(refs), {"2.1", "12.3.4"})
+			order = dict(case_references("internal/portage", f"TestPMSProfileDecisionTable/{api}", api))
+			self.assertEqual(set(order), {"5.2.12" if api == "9" else "5.2.11"})
+			variables = dict(case_references("internal/portage", f"TestPMSProfileVariables/{api}", api))
+			self.assertEqual(set(variables), {"5.2.4", "5.3.1", "5.3.2", "11.1", "11.1.1"})
+			roots = dict(case_references("internal/portage", f"TestPMSProfileRoot/{api}", api))
+			self.assertEqual(set(roots), {"3.1.5", "4.4", "5.2.1", "5.2.2", "5.2.3"})
 			refs = dict(case_references("internal/vdb", f"TestPMSInventoryEAPIDamagedFields/{api}", api))
 			self.assertEqual(set(refs), {"2.1"})
 			refs = dict(case_references("internal/packageinspect", f"TestPMSInspectCache/{api}", api))

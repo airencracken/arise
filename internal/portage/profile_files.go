@@ -50,9 +50,8 @@ func (roots profileRoots) target(link, selector string) (string, error) {
 			return "", fmt.Errorf("read active profile: %w", err)
 		}
 		if !filepath.IsAbs(target) {
-			target = filepath.Join(filepath.Dir(link), target)
+			target = profileRelativePath(filepath.Dir(link), target)
 		}
-		target = filepath.Clean(target)
 		if len(roots) == 0 {
 			for _, repo := range profileRepositories([]string{target}) {
 				roots[filepath.Base(repo)] = filepath.Join(repo, "profiles")
@@ -61,7 +60,7 @@ func (roots profileRoots) target(link, selector string) (string, error) {
 		return target, nil
 	}
 	if filepath.IsAbs(selector) {
-		return filepath.Clean(selector), nil
+		return selector, nil
 	}
 	repo, name, qualified := strings.Cut(selector, ":")
 	if !qualified {
@@ -94,29 +93,42 @@ func (roots profileRoots) target(link, selector string) (string, error) {
 
 // Resolve aliases before looking up relative parents or checking cycles.
 // Keep the configured profiles root as the boundary, even when it is a link.
-func (roots profileRoots) resolve(path string) (string, error) {
+func (roots profileRoots) resolve(path string) (string, string, error) {
 	root := ""
+	// The active link may be relative to /etc/portage. Use its lexical path
+	// only to identify the repository, never to resolve the target.
+	clean := filepath.Clean(path)
 	for _, dir := range roots {
-		if (path == dir || strings.HasPrefix(path, dir+string(filepath.Separator))) && len(dir) > len(root) {
+		prefix := dir + string(filepath.Separator)
+		if len(dir) <= len(root) {
+			continue
+		}
+		if path == dir || strings.HasPrefix(path, prefix) || clean == dir || strings.HasPrefix(clean, prefix) {
 			root = dir
 		}
 	}
 	if root == "" || !filepath.IsAbs(path) {
-		return "", fmt.Errorf("profile %q escapes configured repositories", path)
+		return "", "", fmt.Errorf("profile %q escapes configured repositories", path)
 	}
 	base, err := filepath.EvalSymlinks(root)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	target, err := filepath.EvalSymlinks(path)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	rel, err := filepath.Rel(base, target)
 	if err != nil || !filepath.IsLocal(rel) {
-		return "", fmt.Errorf("profile %q escapes configured repositories", path)
+		return "", "", fmt.Errorf("profile %q escapes configured repositories", path)
 	}
-	return filepath.Join(root, rel), nil
+	return filepath.Join(root, rel), root, nil
+}
+
+// Preserve intermediate components until EvalSymlinks resolves them.
+// filepath.Join would collapse link/.. and even missing/.. before lookup.
+func profileRelativePath(dir, ref string) string {
+	return dir + string(filepath.Separator) + ref
 }
 
 func (roots profileRoots) parent(path, ref string) (string, error) {
@@ -125,12 +137,12 @@ func (roots profileRoots) parent(path, ref string) (string, error) {
 		if root == "" || !filepath.IsLocal(sub) {
 			return "", fmt.Errorf("invalid profile parent %q in %s", ref, path)
 		}
-		return filepath.Join(root, sub), nil
+		return profileRelativePath(root, sub), nil
 	}
 	if filepath.IsAbs(ref) {
 		return "", fmt.Errorf("absolute profile parent %q in %s", ref, path)
 	}
-	return filepath.Join(path, ref), nil
+	return profileRelativePath(path, ref), nil
 }
 
 func readProfileStack(ctx context.Context, paths gentooling.SystemPaths, selector string) (profileStack, error) {
@@ -149,6 +161,7 @@ func readProfileStack(ctx context.Context, paths gentooling.SystemPaths, selecto
 		return profileStack{}, err
 	}
 	result := profileStack{ActivePath: active}
+	defaults := map[string]string{}
 	layers := map[string]*profileLayer{}
 	stack := map[string]bool{}
 	remaining := 4096
@@ -157,7 +170,7 @@ func readProfileStack(ctx context.Context, paths gentooling.SystemPaths, selecto
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		path, err := roots.resolve(path)
+		path, root, err := roots.resolve(path)
 		if err != nil {
 			return err
 		}
@@ -170,7 +183,20 @@ func readProfileStack(ctx context.Context, paths gentooling.SystemPaths, selecto
 		remaining--
 		layer := layers[path]
 		if layer == nil {
-			l, err := readProfileLayer(path)
+			// PMS 4.4 and 5.2.2. Always validate the owning repository,
+			// even if inferred from make.profile and the child has an eapi.
+			// No intermediate directory can supply the default.
+			if _, ok := defaults[root]; !ok {
+				level, err := repositoryProfileEAPI(root)
+				if err != nil {
+					return err
+				}
+				if !eapis.Lookup(level).InheritProfileEAPI {
+					level = "0"
+				}
+				defaults[root] = level
+			}
+			l, err := readProfileLayer(path, defaults[root])
 			if err != nil {
 				return err
 			}
@@ -195,11 +221,14 @@ func readProfileStack(ctx context.Context, paths gentooling.SystemPaths, selecto
 	if err := visit(active); err != nil {
 		return profileStack{}, err
 	}
+	if filepath.Clean(active) != active {
+		result.ActivePath = result.Directories[len(result.Directories)-1]
+	}
 	return result, nil
 }
 
-func readProfileLayer(path string) (*profileLayer, error) {
-	eapi, err := profileEAPI(path)
+func readProfileLayer(path, fallback string) (*profileLayer, error) {
+	eapi, err := profileEAPI(path, fallback)
 	if err != nil {
 		return nil, err
 	}

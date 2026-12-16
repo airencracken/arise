@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -1275,6 +1276,14 @@ func ParseMakeConf(path string) (map[string]string, error) {
 	return m, nil
 }
 
+// A single name can span a whole line (PMS 3.1). Grow only as needed,
+// up to the largest slice the platform can represent.
+func configScanner(f *os.File) *bufio.Scanner {
+	scanner := bufio.NewScanner(f)
+	scanner.Buffer(nil, math.MaxInt)
+	return scanner
+}
+
 func readMakeConfLines(path string) ([]string, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -1287,8 +1296,7 @@ func readMakeConfLines(path string) ([]string, error) {
 	}()
 
 	var lines []string
-	scanner := bufio.NewScanner(f)
-	scanner.Buffer(make([]byte, 0, 64*1024), 10*1024*1024)
+	scanner := configScanner(f)
 
 	var buf strings.Builder
 	for scanner.Scan() {
@@ -1874,8 +1882,7 @@ func readFileLines(path string) ([]string, error) {
 	}()
 
 	var lines []string
-	scanner := bufio.NewScanner(f)
-	scanner.Buffer(make([]byte, 0, 64*1024), 10*1024*1024)
+	scanner := configScanner(f)
 	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())
 		if line == "" || strings.HasPrefix(line, "#") {
@@ -2304,8 +2311,7 @@ func parseReposConfFile(path string) ([]RepoEntry, error) {
 
 	var entries []RepoEntry
 	var current *RepoEntry
-	scanner := bufio.NewScanner(f)
-	scanner.Buffer(make([]byte, 0, 64*1024), 10*1024*1024)
+	scanner := configScanner(f)
 
 	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())
