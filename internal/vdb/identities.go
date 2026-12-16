@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sync"
 	"sync/atomic"
 
@@ -180,24 +181,28 @@ func readIdentityField(dir int, path, name string, st *unix.Stat_t) (string, boo
 	if st == nil {
 		st = &unix.Stat_t{}
 	}
-	if unix.Fstat(fd, st) != nil || st.Mode&unix.S_IFMT != unix.S_IFREG || st.Size <= 0 || st.Size > 65536 {
+	if unix.Fstat(fd, st) != nil || st.Mode&unix.S_IFMT != unix.S_IFREG || st.Size <= 0 {
 		return "", false
 	}
+	// PMS 3.1 has no name length limit. Grow as data arrives instead of
+	// allocating from an untrusted file size. Sparse holes are invalid in
+	// every identity field, so stop at the first NUL.
 	var small [256]byte
-	buf := small[:]
-	if st.Size > int64(len(buf)) {
-		buf = make([]byte, st.Size)
-	}
-	buf = buf[:st.Size]
-	for off := 0; off < len(buf); {
-		n, err := unix.Read(fd, buf[off:])
+	buf := small[:0]
+	for int64(len(buf)) < st.Size {
+		remaining := st.Size - int64(len(buf))
+		if len(buf) == cap(buf) {
+			buf = slices.Grow(buf, int(min(remaining, 32<<10)))
+		}
+		chunk := buf[len(buf):min(st.Size, int64(cap(buf)))]
+		n, err := unix.Read(fd, chunk)
 		if err == unix.EINTR {
 			continue
 		}
-		if err != nil || n == 0 {
+		if err != nil || n == 0 || bytes.IndexByte(chunk[:n], 0) >= 0 {
 			return "", false
 		}
-		off += n
+		buf = buf[:len(buf)+n]
 	}
 	if name == "EAPI" {
 		return "", eapi.Lookup(string(bytes.TrimSuffix(buf, []byte("\n")))).Known

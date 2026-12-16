@@ -3,6 +3,7 @@ package vdb
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"testing"
 )
@@ -171,6 +172,7 @@ func TestPMSInstalledNames(t *testing.T) {
 func TestPMSInventoryNames(t *testing.T) {
 	for _, api := range []string{"7", "8", "9"} {
 		t.Run(api, func(t *testing.T) {
+			t.Run("long-names", func(t *testing.T) { checkLongInventoryNames(t, api) })
 			for field, invalid := range map[string][]string{"SLOT": {"0/", "0/-bad", "0/one/two", "+bad"}, "repository": {"-bad", "repo-1", "bad.name"}} {
 				for _, value := range invalid {
 					root := t.TempDir()
@@ -201,5 +203,51 @@ func TestPMSInventoryNames(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func checkLongInventoryNames(t *testing.T, api string) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "cat/pkg-1")
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	// PMS 3.1 forbids fixed name lengths, including for slots and repositories.
+	long := strings.Repeat("x", (1<<16)+1)
+	slot, repo := long+"/"+long, "repo-"+long
+	for field, value := range map[string]string{"EAPI": api, "SLOT": slot + "\n", "repository": repo + "\n", "CONTENTS": ""} {
+		if err := os.WriteFile(filepath.Join(dir, field), []byte(value), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	records, issues, err := ScanWithIssues(t.Context(), root, false)
+	if err != nil || len(issues) != 0 || len(records) != 1 || records[0].Repository != repo || records[0].Slot != long || records[0].Subslot != long {
+		t.Fatalf("full scan of long names returned %d packages, %d issues, error %v", len(records), len(issues), err)
+	}
+	got, err := InstalledIdentities(t.Context(), root)
+	if err != nil || len(got) != 1 || got[0].Repository != repo || got[0].CPV() != "cat/pkg-1" {
+		t.Errorf("identity scan of long names returned %d packages, error %v", len(got), err)
+	}
+	for field, value := range map[string]string{"SLOT": slot + "!", "repository": repo + "-1"} {
+		path := filepath.Join(dir, field)
+		original, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(value), 0644); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := InstalledIdentities(t.Context(), root); err != nil || len(got) != 0 {
+			t.Errorf("invalid suffix in %s returned %d packages, error %v", field, len(got), err)
+		}
+		if err := os.WriteFile(path, original, 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Truncate(filepath.Join(dir, "repository"), 8<<20); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := InstalledIdentities(t.Context(), root); err != nil || len(got) != 0 {
+		t.Errorf("sparse repository field returned %d packages, error %v", len(got), err)
 	}
 }
