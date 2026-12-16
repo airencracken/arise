@@ -13,6 +13,7 @@ import (
 	"github.com/airencracken/arise/internal/color"
 	"github.com/airencracken/arise/internal/ingest"
 	"github.com/airencracken/arise/internal/nameindex"
+	"github.com/airencracken/arise/internal/phaseproto"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/resolversnapshot"
 	"github.com/airencracken/arise/internal/snapshotstore"
@@ -77,6 +78,12 @@ func runIndex(dbPath, repoPath string) {
 	go func() {
 		defer close(errsDone)
 		for e := range errs {
+			// An invalid declaration rules out this version alone. Its old
+			// entry must be pruned along with other versions no longer seen.
+			if errors.Is(e, phaseproto.ErrInvalidEbuild) {
+				fmt.Fprintf(os.Stderr, "index: skipping %s\n", strings.TrimPrefix(e.Error(), "index "))
+				continue
+			}
 			parseErrors++
 			if firstParseError == nil {
 				firstParseError = e

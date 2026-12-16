@@ -92,6 +92,22 @@ class SiteTests(unittest.TestCase):
 			for api in row["counts"]:
 				self.assertIn(f'title="PMS {api} §', page.html)
 
+	def test_header_differences(self):
+		from differences import SNAPSHOT
+		page = self.pages["differences.html"]
+		self.assertIn("eapi-audit.html", page.links)
+		self.assertIn("eapi-headers.json", page.links)
+		self.assertIn("eapi-audit.html", self.pages["pms.html"].links)
+		self.assertIn("differences.html#eapi-headers", self.pages["eapi-audit.html"].links)
+		data = json.loads((OUT / "eapi-headers.json").read_text())
+		self.assertEqual(data, json.loads(SNAPSHOT.with_name("eapi-headers.json").read_text()))
+		self.assertEqual(len(data["rows"]), 72)
+		for manager, count in (("portage", 6), ("pkgcore", 30)):
+			self.assertEqual(sum(r[manager] != r["arise"] for r in data["rows"]), count)
+		self.assertIn("Show 30 differing headers from 72 checks", page.html)
+		self.assertIn(r"EAPI=9\r\n", page.html)
+		self.assertIn(r"\u000b\nEAPI=7", page.html)
+
 	def test_tree_differences(self):
 		page = self.pages["differences.html"]
 		self.assertIn("tree-audit.html", page.links)
@@ -248,6 +264,13 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 			for mode, want in (("metadata", {"7.3.1"}), ("unset", {"5.3.2", "11.1"}), ("split", {"6", "11.2"})):
 				refs = dict(case_references("internal/phaseproto", f"TestPMSWorkerStartup/{api}/{mode}", api))
 				self.assertEqual(set(refs), want)
+			for package, test, sections in (
+				("internal/phaseproto", f"TestPMSWorkerEAPI/{api}/future", {"2.1", "7.3.1"}),
+				("internal/phaseproto", f"TestPMSEAPIEvent/{api}", {"7.3.1"}),
+				("internal/ebuild", f"TestPMSEAPIHeaders/{api}/opaque", {"7.3.1"}),
+				("cmd/arise", f"TestPMSIndexBoundary/{api}", {"2.1", "7.3.1", "14.1"}),
+			):
+				self.assertEqual(set(dict(case_references(package, test, api))), sections)
 			binary = dict(case_references("internal/rebuild", f"TestPMSBinaryStartup/{api}", api))
 			self.assertEqual(set(binary), {"6", "11.1", "11.2"})
 			required = list(case_references("internal/phaseproto", f"TestPMSPhaseRequiredUse/{api}/valid", api))

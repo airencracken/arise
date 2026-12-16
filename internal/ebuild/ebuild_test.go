@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/airencracken/gentooling/pmscheck"
 )
 
 func writeTemp(t *testing.T, name, content string) string {
@@ -1093,5 +1095,25 @@ func TestPMSIdentityExpansion(t *testing.T) {
 	}}
 	if got := eb.Vars()["SRC_URI"]; got != "tool/tool-2_rc/2_rc/r01/2_rc-r01/tool-2_rc-r01/r01/tool-2_rc-r01/$PATCHES/$PVR_SUFFIX" {
 		t.Fatal(got)
+	}
+}
+
+func TestPMSEAPIHeaders(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		for _, tc := range pmscheck.HeaderCases(api) {
+			t.Run(api+"/"+tc.Name, func(t *testing.T) {
+				got, err := ReadEAPI(writeTemp(t, "pkg-1.ebuild", tc.Source))
+				if err != nil || got != tc.Want {
+					t.Errorf("stream returned %q, want %q (%v)", got, tc.Want, err)
+				}
+				literal := HeaderEAPI(tc.Source)
+				if literal == "" {
+					literal = "0"
+				}
+				if literal != tc.Want {
+					t.Errorf("source returned %q, want %q", literal, tc.Want)
+				}
+			})
+		}
 	}
 }

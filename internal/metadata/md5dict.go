@@ -130,7 +130,7 @@ func (e *EclassDigests) ReadMD5Cache(path string, source []byte, record *Package
 	}
 	// A matching source digest cannot detect corruption of the cached
 	// declarations themselves. Fall back before mutating the record.
-	if !validCacheExpressions(fields) {
+	if ValidateSourceExpressions(fields) != nil {
 		return false
 	}
 	record.Unknown = fields
@@ -142,17 +142,20 @@ func (e *EclassDigests) ReadMD5Cache(path string, source []byte, record *Package
 	return record.SLOT != ""
 }
 
-// Check syntax in every branch, leaving profile-dependent questions
-// (IUSE_EFFECTIVE, selected USE and satisfiability) to the resolver.
-func validCacheExpressions(fields map[string]string) bool {
+// ValidateSourceExpressions checks both cached and freshly sourced metadata.
+// Check every branch, leaving profile-dependent questions (IUSE_EFFECTIVE,
+// selected USE and satisfiability) to the resolver.
+func ValidateSourceExpressions(fields map[string]string) error {
 	api := fields["EAPI"]
-	if depstring.ValidateDeclarations(fields["IUSE"], fields["KEYWORDS"]) != nil ||
-		depstring.ValidateMetadata(nil, api, fields["LICENSE"], fields["RESTRICT"], fields["PROPERTIES"], fields["SRC_URI"]) != nil {
-		return false
+	if err := depstring.ValidateDeclarations(fields["IUSE"], fields["KEYWORDS"]); err != nil {
+		return err
+	}
+	if err := depstring.ValidateMetadata(nil, api, fields["LICENSE"], fields["RESTRICT"], fields["PROPERTIES"], fields["SRC_URI"]); err != nil {
+		return err
 	}
 	if raw := fields["REQUIRED_USE"]; raw != "" {
 		if _, err := depstring.ParseRequiredUse(raw); err != nil {
-			return false
+			return fmt.Errorf("REQUIRED_USE: %w", err)
 		}
 	}
 	for _, field := range []string{"BDEPEND", "DEPEND", "RDEPEND", "PDEPEND", "IDEPEND"} {
@@ -161,11 +164,11 @@ func validCacheExpressions(fields map[string]string) bool {
 			continue
 		}
 		if field == "IDEPEND" && api == "7" {
-			return false
+			return fmt.Errorf("IDEPEND is unavailable in EAPI 7")
 		}
 		if _, _, err := depstring.ParseSourceDependencies(raw, api, field == "PDEPEND"); err != nil {
-			return false
+			return fmt.Errorf("%s: %w", field, err)
 		}
 	}
-	return true
+	return nil
 }

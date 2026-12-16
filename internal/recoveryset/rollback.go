@@ -107,7 +107,7 @@ func (r *restoration) add(a Artifact, saved *binpkg.RecoveryManifest) error {
 		Category: id.Category, Package: id.Package, Version: id.Version,
 		Slot: id.Slot, Subslot: id.Subslot, Repository: id.Repository,
 		Use: strings.Fields(meta["USE"]), IUse: strings.Fields(meta["IUSE"]),
-		EAPI: strings.TrimSpace(meta["EAPI"]), RDepend: meta["RDEPEND"],
+		EAPI: strings.TrimSuffix(meta["EAPI"], "\n"), RDepend: meta["RDEPEND"],
 		PDepend: meta["PDEPEND"], RequiredUse: meta["REQUIRED_USE"],
 	}
 	key := p.CP() + ":" + p.Slot

@@ -28,6 +28,7 @@ rollback and switching back to Portage need separate testing.
 Browse [where the tools disagree](DIFFERENCES.md) and the
 [review plan](PMS_REVIEW.md).
 
+The [EAPI audit](PMS_EAPI.md) covers identifier handling, header extraction and worker checks.
 The [repository layout audit](PMS_TREE.md) covers discovery, mounted inspection and installed slot changes.
 The [profile stacking audit](PMS_STACK.md) covers the nine incremental variables and ordinary replacements.
 

@@ -22,6 +22,14 @@ def profile_cases(eapi):
 	]
 
 
+def header_cases(eapi):
+	# Count each case independently of the generator in Gentooling.
+	return [f"TestPMSEAPIHeaders/{eapi}/{mode}" for mode in (
+		"bare", "single", "double", "first", "empty", "quoted-empty", "absent", "late",
+		"unbalanced", "continuation", "suffix", "semicolon", "extra", "crlf", "whitespace",
+		"expansion", "nonascii", "zero", "leading-zero", "leading-plus", "future", "fraction", "opaque", "huge")]
+
+
 def worker_cases(eapi):
 	banned = ["dohard", "dosed", "einstall", "dohtml", "dolib", "libopts"]
 	if eapi != "7":
@@ -147,9 +155,10 @@ def worker_cases(eapi):
 
 CHECKS = {
 	"pms": {
-		"internal/eapi": ["TestPMSEAPIIdentity"],
+		"internal/eapi": ["TestPMSEAPIIdentity", "TestPMSEAPIComparisons"],
 		"internal/eclass": ["TestPMSEclassNames"],
-		"internal/ebuild": ["TestPMSIdentityExpansion", "TestPMSEAPIHeader", "TestLowercaseEapiIsAnOrdinaryVariable"],
+		"internal/ebuild": [*[case for api in EAPIS for case in header_cases(api)],
+			"TestPMSIdentityExpansion", "TestPMSEAPIHeader", "TestLowercaseEapiIsAnOrdinaryVariable"],
 		"internal/metadata": ["TestParseCacheEntryPreservesFutureEAPIAndFields", "TestPMSMD5Dict", "TestPMSCacheNames", "TestPMSSlotNames"],
 		"internal/ingest": [*[f"TestPMSIndexEAPI/{api}/{mode}" for api in EAPIS for mode in ("exact", "versions", "scan", "secondary", "legacy", "replace")],
 			*[f"TestPMSIndexLengths/{api}/{field}" for api in EAPIS for field in ("name", "version", "repository", "slot", "keyword", "license", "combined")],
@@ -179,6 +188,7 @@ CHECKS = {
 			*[f"TestPMSFTP/{eapi}/{mode}" for eapi in EAPIS for mode in ("epsv", "pasv", "abort")]],
 		"cmd/arise": ["TestSearchUpgradeRequiredUse", "TestSearchUpgradeMarkerUsesHostPolicy/explicit_stable_before_unlisted",
 			*[f"TestPMSDoctorAtomGrammar/{api}" for api in EAPIS],
+			*[f"TestPMSIndexBoundary/{api}" for api in EAPIS],
 			*[f"TestPMSIndexSnapshotNames/{api}" for api in EAPIS],
 			*[f"TestPMSInstalledListEAPI/{api}" for api in EAPIS],
 			*[f"TestPMSPreservedSlotEAPI/{api}" for api in EAPIS],
@@ -296,7 +306,7 @@ CHECKS = {
 			*[f"TestPMSPhaseAlternatives/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSStrongBlockTransition/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSWeakSelfBlock/{eapi}" for eapi in EAPIS]],
-		"internal/imagepolicy": ["TestPMSBuildOwnership"],
+		"internal/imagepolicy": ["TestPMSBuildOwnership", "TestPMSImageEAPI"],
 		"internal/packageinspect": [f"TestPMSInspect{kind}/{api}" for api in EAPIS for kind in ("EAPI", "Cache", "IUSE", "RequiredUse", "AtomGrammar")],
 		"internal/vdb": [*[f"TestPMSRemovalMetadata/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSInventoryNames/{eapi}" for eapi in EAPIS],
@@ -323,6 +333,11 @@ CHECKS = {
 			*[f"TestPMSMerge/{eapi}" for eapi in EAPIS]],
 		"internal/phaseproto": ["TestRequestRejectsUnsupportedEAPIAndRelativeEclassDirectory", "TestBashWorkerRejectsEAPIMismatchAfterSource",
 			*[f"TestPMSInvalidProfileGroup/{group}" for group in ("USE_EXPAND", "USE_EXPAND_IMPLICIT", "USE_EXPAND_UNPREFIXED")],
+			# These run the Go controller with /bin/bash or inspect events
+			# directly. PATH-based alternate Bash trials use worker_cases.
+			*[f"TestPMSEAPIEvent/{api}" for api in EAPIS],
+			*[f"TestPMSWorkerEAPI/{api}/{case}" for api in EAPIS for case in (
+				"valid", "future", "changed", "missing", "reassigned", "unset", "eclass")],
 			*[case for eapi in EAPIS for case in worker_cases(eapi)]],
 		"internal/rebuild": [*[f"TestPMSQueryEAPI/{api}" for api in EAPIS],
 			*[f"TestPMSPrefixConfigReset/{api}" for api in EAPIS],

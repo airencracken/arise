@@ -284,7 +284,11 @@ func TestUserprivSetupFailureReachesPackageLog(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	request := Request{Protocol: Version, ID: "job-1", Command: "run_phase", Phase: "src_unpack", EAPI: "8", Ebuild: "/cat/pkg/pkg-1.ebuild", WorkDir: filepath.Join(t.TempDir(), "missing")}
+	path := filepath.Join(t.TempDir(), "pkg-1.ebuild")
+	if err := os.WriteFile(path, []byte("EAPI=8\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	request := Request{Protocol: Version, ID: "job-1", Command: "run_phase", Phase: "src_unpack", EAPI: "8", Ebuild: path, WorkDir: filepath.Join(t.TempDir(), "missing")}
 	request.Policy.DropPrivileges = true
 	events, err := RunBashWorkerWithOptions(t.Context(), request, WorkerOptions{DurableLog: manager, FinalizeLog: true})
 	const want = "prepare userpriv workspace"
@@ -294,5 +298,31 @@ func TestUserprivSetupFailureReachesPackageLog(t *testing.T) {
 	content, readErr := os.ReadFile(manager.Path())
 	if readErr != nil || !strings.Contains(string(content), want) || !strings.Contains(string(content), "terminal-error") {
 		t.Fatalf("log=%q err=%v", content, readErr)
+	}
+}
+
+func TestEAPISetupFailureReachesPackageLog(t *testing.T) {
+	for _, mode := range []string{"missing", "changed"} {
+		t.Run(mode, func(t *testing.T) {
+			manager, err := NewPackageLog(PackageLogOptions{Root: t.TempDir(), TempDir: t.TempDir(), Category: "cat", PF: "pkg-1", Now: time.Unix(1, 0)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			path := filepath.Join(t.TempDir(), "pkg-1.ebuild")
+			if mode == "changed" {
+				if err := os.WriteFile(path, []byte("EAPI=future\n"), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			request := Request{Protocol: Version, ID: "header", Command: "run_phase", Phase: "src_unpack", EAPI: "8", Ebuild: path}
+			events, err := RunBashWorkerWithOptions(t.Context(), request, WorkerOptions{DurableLog: manager, FinalizeLog: true})
+			if len(events) != 0 || err == nil || !strings.Contains(err.Error(), "EAPI") {
+				t.Fatalf("%v %v", events, err)
+			}
+			data, err := os.ReadFile(manager.Path())
+			if err != nil || !strings.Contains(string(data), "terminal-error") || !strings.Contains(string(data), "EAPI") {
+				t.Fatalf("package log %s: %v", data, err)
+			}
+		})
 	}
 }

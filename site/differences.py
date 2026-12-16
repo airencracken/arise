@@ -193,3 +193,35 @@ if __name__ == "__main__":
 	log = output("make", "compare-use-choices", "compare-version-operators")
 	previous = json.loads(SNAPSHOT.read_text())["rows"] if SNAPSHOT.exists() else []
 	print(json.dumps(collect(log, output("git", "rev-parse", "HEAD").strip(), previous), indent=2))
+
+
+def header_matrix(out):
+	from html import escape
+
+	source = SNAPSHOT.with_name("eapi-headers.json")
+	data = json.loads(source.read_text())
+	seen, rows = set(), []
+	for row in data["rows"]:
+		api, line = row["eapi"], row["source"]
+		if api not in ("7", "8", "9") or (api, line) in seen:
+			raise ValueError("unexpected or repeated EAPI header")
+		seen.add((api, line))
+		values = [row[tool] for tool in ("arise", "portage", "pkgcore")]
+		if not all(isinstance(value, str) and value for value in values):
+			raise ValueError("missing header answer")
+		if len(set(values)) == 1:
+			continue
+		answers = "".join(f"<td><code>{escape(v)}</code></td>" for v in values)
+		prefix = escape(json.dumps(line, ensure_ascii=False))
+		rows.append(f'<tr><th scope="row"><code>{prefix}</code></th><td>{api}</td>{answers}</tr>')
+	if Counter(api for api, _ in seen) != {"7": 24, "8": 24, "9": 24}:
+		raise ValueError("incomplete EAPI header comparison")
+	(out / source.name).write_text(source.read_text())
+	return f"""
+<p>Gentooling {escape(data['gentooling'].split('-')[-1])} · Portage {escape(data['portage'])} ·
+pkgcore {escape(data['pkgcore'])} · <a href="{source.name}" download>Download all header results (JSON)</a></p>
+<details><summary>Show {len(rows)} differing headers from {len(seen)} checks</summary>
+<div class="table" tabindex="0" role="region" aria-label="EAPI header results">
+<table><thead><tr><th scope="col">Source prefix (JSON)</th><th scope="col">Edition</th>
+<th scope="col">Arise</th><th scope="col">Portage</th><th scope="col">pkgcore</th></tr></thead>
+<tbody>{''.join(rows)}</tbody></table></div></details>"""

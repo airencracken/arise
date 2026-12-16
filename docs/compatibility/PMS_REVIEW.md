@@ -5,7 +5,7 @@ The [queue](pms-review.tsv) preserves the 175 open references at Arise
 `ed86349`. Repeated wording across editions counts several times. One
 experiment can answer several questions.
 
-[TREE](PMS_TREE.md) and [STACK](PMS_STACK.md) are checked for all three editions. The separate
+[EAPI](PMS_EAPI.md), [TREE](PMS_TREE.md) and [STACK](PMS_STACK.md) are checked for all three editions. The separate
 [child substitution question](DIFFERENCES.md#profile-substitutions) remains open.
 
 ## First session
@@ -14,23 +14,13 @@ Run these from the repository root.
 
 ```sh
 python3 -B scripts/pms_review.py
-python3 -B scripts/pms_review.py EAPI --eapi 9
-go test -count=1 ./internal/search ./internal/integration -run '^TestPMS(SearchExpansion|TreeReaders)$'
+python3 -B scripts/pms_review.py USE --eapi 9
+go test -count=1 ./internal/planadapter -run '^TestPMS'
 make compare-use-choices
 make compare-version-operators
 ```
 
-Start with **EAPI**. Give a disposable master and overlay one valid version
-and one with an unknown header, a plausible cache record and a source
-statement that would write a sentinel. Swap the headers, keep the cache,
-then change the master EAPI. Compare cold indexing, refresh, direct lookup,
-inspection, build preflight and repair selection. Check that the valid sibling
-survives, the unsupported version supplies no trusted metadata and the
-sentinel stays absent. As a control, verify the sentinel can fire in a
-supported, deliberately evaluated fixture. Keep header-only diagnostics
-separate from a decision to execute a recipe.
-
-Then take **USE**. Reproduce the first example below and vary just the
+Start with **USE**. Reproduce the first example below and vary just the
 extra parentheses. Keep the same flags and conditional. Record the
 immediate children counted by each evaluator.
 

@@ -1,34 +1,34 @@
 Work	EAPI	Section	Line	Occurrence	Word	Status	Question	Case	Evidence
-EAPI	7	2.1	748	1	must	probe	Prevent operations on a version with an unknown EAPI.	TestPMSUnknownOwner/7	-
-EAPI	7	2.1	751	1	must	probe	Do not consume metadata from an unknown EAPI.	TestPMSQueryEAPI/7	-
-EAPI	7	2.1	753	1	must	missing	Trace EAPI comparisons across functions and external readers. Only equality is allowed.	-	-
-EAPI	7	7	2892	1	should	probe	Isolate invalid metadata to its ebuild. Audit all lookup modes.	TestPMSInspectEAPI/7	-
-EAPI	7	7.3.1	3148	1	must	probe	Initialize EAPI before metadata evaluation.	TestPMSWorkerStartup/7/metadata	-
-EAPI	7	7.3.1	3152	1	must	probe	Initialize EAPI for other uses of the ebuild.	TestPMSWorkerStartup/7/phase	-
-EAPI	7	7.3.1	3156	1	should	probe	Isolate invalid metadata to its ebuild. Audit all lookup modes.	TestPMSInspectEAPI/7	-
-EAPI	7	7.3.1	3170	1	must	probe	Determine EAPI from the first eligible line.	TestPMSEAPIHeader	-
-EAPI	7	7.3.1	3175	1	must	probe	Require the sourced value to agree with the parsed EAPI. Audit all metadata readers.	TestPMSWorkerStartup/7/metadata	-
-EAPI	7	7.3.1	3177	1	must	probe	Require the sourced value to agree with the parsed EAPI. Audit all metadata readers.	TestPMSWorkerStartup/7/metadata	-
-EAPI	8	2.1	776	1	must	probe	Prevent operations on a version with an unknown EAPI.	TestPMSUnknownOwner/8	-
-EAPI	8	2.1	779	1	must	probe	Do not consume metadata from an unknown EAPI.	TestPMSQueryEAPI/8	-
-EAPI	8	2.1	781	1	must	missing	Trace EAPI comparisons across functions and external readers. Only equality is allowed.	-	-
-EAPI	8	7	2989	1	should	probe	Isolate invalid metadata to its ebuild. Audit all lookup modes.	TestPMSInspectEAPI/8	-
-EAPI	8	7.3.1	3283	1	must	probe	Initialize EAPI before metadata evaluation.	TestPMSWorkerStartup/8/metadata	-
-EAPI	8	7.3.1	3287	1	must	probe	Initialize EAPI for other uses of the ebuild.	TestPMSWorkerStartup/8/phase	-
-EAPI	8	7.3.1	3291	1	should	probe	Isolate invalid metadata to its ebuild. Audit all lookup modes.	TestPMSInspectEAPI/8	-
-EAPI	8	7.3.1	3305	1	must	probe	Determine EAPI from the first eligible line.	TestPMSEAPIHeader	-
-EAPI	8	7.3.1	3310	1	must	probe	Require the sourced value to agree with the parsed EAPI. Audit all metadata readers.	TestPMSWorkerStartup/8/metadata	-
-EAPI	8	7.3.1	3312	1	must	probe	Require the sourced value to agree with the parsed EAPI. Audit all metadata readers.	TestPMSWorkerStartup/8/metadata	-
-EAPI	9	2.1	371	1	must	probe	Prevent operations on a version with an unknown EAPI.	TestPMSUnknownOwner/9	-
-EAPI	9	2.1	374	1	must	probe	Do not consume metadata from an unknown EAPI.	TestPMSQueryEAPI/9	-
-EAPI	9	2.1	376	1	must	missing	Trace EAPI comparisons across functions and external readers. Only equality is allowed.	-	-
-EAPI	9	7	1618	1	should	probe	Isolate invalid metadata to its ebuild. Audit all lookup modes.	TestPMSInspectEAPI/9	-
-EAPI	9	7.3.1	1761	1	must	probe	Initialize EAPI before metadata evaluation.	TestPMSWorkerStartup/9/metadata	-
-EAPI	9	7.3.1	1763	1	must	probe	Initialize EAPI for other uses of the ebuild.	TestPMSWorkerStartup/9/phase	-
-EAPI	9	7.3.1	1766	1	should	probe	Isolate invalid metadata to its ebuild. Audit all lookup modes.	TestPMSInspectEAPI/9	-
-EAPI	9	7.3.1	1778	1	must	probe	Determine EAPI from the first eligible line.	TestPMSEAPIHeader	-
-EAPI	9	7.3.1	1781	1	must	probe	Require the sourced value to agree with the parsed EAPI. Audit all metadata readers.	TestPMSWorkerStartup/9/metadata	-
-EAPI	9	7.3.1	1782	1	must	probe	Require the sourced value to agree with the parsed EAPI. Audit all metadata readers.	TestPMSWorkerStartup/9/metadata	-
+EAPI	7	2.1	748	1	must	checked	Prevent operations on a version with an unknown EAPI.	TestPMSWorkerEAPI/7/future	docs/compatibility/PMS_EAPI.md
+EAPI	7	2.1	751	1	must	checked	Do not consume metadata from an unknown EAPI.	TestPMSIndexBoundary/7	docs/compatibility/PMS_EAPI.md
+EAPI	7	2.1	753	1	must	checked	Trace EAPI comparisons across functions and external readers. Only equality is allowed.	TestPMSEAPIComparisons	docs/compatibility/PMS_EAPI.md
+EAPI	7	7	2892	1	should	checked	Isolate invalid metadata to its ebuild. Audit all lookup modes.	TestPMSIndexBoundary/7	docs/compatibility/PMS_EAPI.md
+EAPI	7	7.3.1	3148	1	must	checked	Initialize EAPI before metadata evaluation.	TestPMSWorkerStartup/7/metadata	docs/compatibility/PMS_EAPI.md
+EAPI	7	7.3.1	3152	1	must	checked	Initialize EAPI for other uses of the ebuild.	TestPMSWorkerStartup/7/phase	docs/compatibility/PMS_EAPI.md
+EAPI	7	7.3.1	3156	1	should	checked	Isolate invalid metadata to its ebuild. Audit all lookup modes.	TestPMSIndexBoundary/7	docs/compatibility/PMS_EAPI.md
+EAPI	7	7.3.1	3170	1	must	checked	Determine EAPI from the first eligible line.	TestPMSEAPIHeaders/7/first	docs/compatibility/PMS_EAPI.md
+EAPI	7	7.3.1	3175	1	must	checked	Require the sourced value to agree with the parsed EAPI. Audit all metadata readers.	TestPMSWorkerEAPI/7/reassigned	docs/compatibility/PMS_EAPI.md
+EAPI	7	7.3.1	3177	1	must	checked	Require the sourced value to agree with the parsed EAPI. Audit all metadata readers.	TestPMSWorkerEAPI/7/eclass	docs/compatibility/PMS_EAPI.md
+EAPI	8	2.1	776	1	must	checked	Prevent operations on a version with an unknown EAPI.	TestPMSWorkerEAPI/8/future	docs/compatibility/PMS_EAPI.md
+EAPI	8	2.1	779	1	must	checked	Do not consume metadata from an unknown EAPI.	TestPMSIndexBoundary/8	docs/compatibility/PMS_EAPI.md
+EAPI	8	2.1	781	1	must	checked	Trace EAPI comparisons across functions and external readers. Only equality is allowed.	TestPMSEAPIComparisons	docs/compatibility/PMS_EAPI.md
+EAPI	8	7	2989	1	should	checked	Isolate invalid metadata to its ebuild. Audit all lookup modes.	TestPMSIndexBoundary/8	docs/compatibility/PMS_EAPI.md
+EAPI	8	7.3.1	3283	1	must	checked	Initialize EAPI before metadata evaluation.	TestPMSWorkerStartup/8/metadata	docs/compatibility/PMS_EAPI.md
+EAPI	8	7.3.1	3287	1	must	checked	Initialize EAPI for other uses of the ebuild.	TestPMSWorkerStartup/8/phase	docs/compatibility/PMS_EAPI.md
+EAPI	8	7.3.1	3291	1	should	checked	Isolate invalid metadata to its ebuild. Audit all lookup modes.	TestPMSIndexBoundary/8	docs/compatibility/PMS_EAPI.md
+EAPI	8	7.3.1	3305	1	must	checked	Determine EAPI from the first eligible line.	TestPMSEAPIHeaders/8/first	docs/compatibility/PMS_EAPI.md
+EAPI	8	7.3.1	3310	1	must	checked	Require the sourced value to agree with the parsed EAPI. Audit all metadata readers.	TestPMSWorkerEAPI/8/reassigned	docs/compatibility/PMS_EAPI.md
+EAPI	8	7.3.1	3312	1	must	checked	Require the sourced value to agree with the parsed EAPI. Audit all metadata readers.	TestPMSWorkerEAPI/8/eclass	docs/compatibility/PMS_EAPI.md
+EAPI	9	2.1	371	1	must	checked	Prevent operations on a version with an unknown EAPI.	TestPMSWorkerEAPI/9/future	docs/compatibility/PMS_EAPI.md
+EAPI	9	2.1	374	1	must	checked	Do not consume metadata from an unknown EAPI.	TestPMSIndexBoundary/9	docs/compatibility/PMS_EAPI.md
+EAPI	9	2.1	376	1	must	checked	Trace EAPI comparisons across functions and external readers. Only equality is allowed.	TestPMSEAPIComparisons	docs/compatibility/PMS_EAPI.md
+EAPI	9	7	1618	1	should	checked	Isolate invalid metadata to its ebuild. Audit all lookup modes.	TestPMSIndexBoundary/9	docs/compatibility/PMS_EAPI.md
+EAPI	9	7.3.1	1761	1	must	checked	Initialize EAPI before metadata evaluation.	TestPMSWorkerStartup/9/metadata	docs/compatibility/PMS_EAPI.md
+EAPI	9	7.3.1	1763	1	must	checked	Initialize EAPI for other uses of the ebuild.	TestPMSWorkerStartup/9/phase	docs/compatibility/PMS_EAPI.md
+EAPI	9	7.3.1	1766	1	should	checked	Isolate invalid metadata to its ebuild. Audit all lookup modes.	TestPMSIndexBoundary/9	docs/compatibility/PMS_EAPI.md
+EAPI	9	7.3.1	1778	1	must	checked	Determine EAPI from the first eligible line.	TestPMSEAPIHeaders/9/first	docs/compatibility/PMS_EAPI.md
+EAPI	9	7.3.1	1781	1	must	checked	Require the sourced value to agree with the parsed EAPI. Audit all metadata readers.	TestPMSWorkerEAPI/9/reassigned	docs/compatibility/PMS_EAPI.md
+EAPI	9	7.3.1	1782	1	must	checked	Require the sourced value to agree with the parsed EAPI. Audit all metadata readers.	TestPMSWorkerEAPI/9/eclass	docs/compatibility/PMS_EAPI.md
 USE	7	7.3	3003	1	must	probe	Check USE assertions for installability. In PMS 7 see section 8.2.7.	TestPMSInspectRequiredUse/7	-
 USE	7	8.2.7	4257	1	must	probe	Evaluate assertions and reject masked packages in all consumers.	TestPMSInspectRequiredUse/7	-
 USE	7	8.2.7	4260	1	must	probe	Evaluate assertions and reject masked packages in all consumers.	TestPMSInspectRequiredUse/7	-

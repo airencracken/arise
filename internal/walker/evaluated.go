@@ -135,6 +135,9 @@ func (job sourceJob) load(ctx context.Context, shells chan struct{}) (*metadata.
 		if err != nil {
 			return nil, err
 		}
+		if err := metadata.ValidateSourceExpressions(record.Unknown); err != nil {
+			return nil, fmt.Errorf("%w: %w", phaseproto.ErrInvalidEbuild, err)
+		}
 	}
 	job.maintainers.attach(record)
 	return record, nil

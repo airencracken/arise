@@ -6,8 +6,10 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"syscall"
 
 	"github.com/airencracken/arise/internal/atom"
+	"github.com/airencracken/gentooling"
 )
 
 type Ebuild struct {
@@ -157,23 +159,29 @@ func parse(lines []string, path string) (*Ebuild, error) {
 	return e, nil
 }
 
-var eapiHeader = regexp.MustCompile(`^[ \t]*EAPI=(?:'([A-Za-z0-9+_.-]*)'|"([A-Za-z0-9+_.-]*)"|([A-Za-z0-9+_.-]*))[ \t]*(?:[ \t]#.*)?$`)
+// ReadEAPI reads only through the first significant line. A headerless legacy
+// recipe denotes EAPI 0. Never source a file to decide if it is usable.
+func ReadEAPI(path string) (string, error) {
+	f, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		return "", err
+	}
+	if !info.Mode().IsRegular() {
+		return "", fmt.Errorf("not a regular ebuild: %s", path)
+	}
+	return gentooling.ReadEbuildEAPI(f)
+}
 
 // HeaderEAPI reads the first physical statement before any shell processing
 // (PMS 7.3.1). An absent, empty or malformed header denotes EAPI 0, which
 // the static parser represents as the empty string.
 func HeaderEAPI(source string) string {
-	for line := range strings.SplitSeq(source, "\n") {
-		line = strings.TrimLeft(line, " \t")
-		if line == "" || line[0] == '#' {
-			continue
-		}
-		if match := eapiHeader.FindStringSubmatch(line); match != nil {
-			return match[1] + match[2] + match[3]
-		}
-		break
-	}
-	return ""
+	return gentooling.EbuildHeader(source)
 }
 
 func (p *parser) processLine() {

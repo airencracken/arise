@@ -4,6 +4,25 @@ Compare Arise, Portage and pkgcore on the same synthetic inputs. Each row
 shows a reproducible difference. **Open** means the interpretation is still
 under review. Agreement between two tools alone cannot settle a PMS question.
 
+## EAPI headers
+
+The three readers agreed on 42 of 72 source prefixes. The table
+shows the other 30. These results cover header extraction only.
+
+- On 24 malformed assignments or invalid names, pkgcore reported a
+  metadata error. Arise and Portage returned 0 for a malformed line
+  or kept the literal `+7`, `+8` or `+9`. Section 7.3.1 permits a leading
+  plus in the capture. The separate name rule in chapter 3 forbids
+  it. Arise cannot run those identifiers.
+- On six inputs Portage and pkgcore read the edition number while
+  Arise returned 0. Arise reads physical lines terminated by LF and
+  skips spaces and tabs. Bash kept the carriage return in `EAPI=9\r\n`
+  and tried to run a vertical tab on its own line. Arise keeps the
+  strict interpretation for these malformed inputs.
+
+The [EAPI audit](PMS_EAPI.md) covers the separate checks at worker
+startup, after sourcing and during an index refresh.
+
 ## Repository versions
 
 Arise, Portage 3.0.82.2 and pkgcore 0.12.47 listed versions of `cat/pkg`
@@ -47,6 +66,7 @@ Run the comparisons from the Arise checkout with Portage and pkgcore
 installed for Python 3.14.
 
 ```sh
+python3 -B scripts/compare_eapi_headers.py > header-results.json
 make compare-tree
 make compare-use-choices
 make compare-version-operators

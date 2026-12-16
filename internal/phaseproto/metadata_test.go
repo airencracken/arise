@@ -260,3 +260,21 @@ PROPERTIES=test_network
 		})
 	}
 }
+
+func TestPMSEAPIEvent(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			source := &metadata.PackageMetadata{Category: "cat", Package: "pkg", Version: "1", EAPI: api}
+			for _, level := range []string{api, " " + api, api + "\n", api + " ", "0" + api, ""} {
+				got, err := evaluatedMetadata(source, []Event{{Kind: "metadata", Class: "EAPI", Message: level}, {Kind: "metadata", Class: "SLOT", Message: "0"}})
+				if level == api {
+					if err != nil || got == nil || got.EAPI != level {
+						t.Errorf("valid event rejected: %v %v", got, err)
+					}
+				} else if !errors.Is(err, ErrInvalidEbuild) || got != nil {
+					t.Errorf("%q: %v %v", level, got, err)
+				}
+			}
+		})
+	}
+}

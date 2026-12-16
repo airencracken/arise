@@ -27,6 +27,7 @@ import (
 	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/distfiles"
 	eapis "github.com/airencracken/arise/internal/eapi"
+	"github.com/airencracken/arise/internal/ebuild"
 	"github.com/airencracken/arise/internal/imagepolicy"
 )
 
@@ -154,7 +155,7 @@ type Event struct {
 	Sequence uint64 `json:"sequence"`
 	Kind     string `json:"kind"` // phase, log, qa, result
 	Stream   string `json:"stream,omitempty"`
-	Class    string `json:"class,omitempty"` // elog class or metadata variable name
+	Class    string `json:"class,omitempty"` // elog class, metadata key or terminal failure classification
 	Message  string `json:"message,omitempty"`
 	ExitCode *int   `json:"exit_code,omitempty"`
 }
@@ -324,6 +325,18 @@ func RunBashWorkerWithOptions(ctx context.Context, request Request, options Work
 	}
 	if err := request.Validate(); err != nil {
 		return nil, err
+	}
+	// A caller may have selected a cached version before the file changed.
+	// Check the actual source before any worker or preparation runs. A
+	// saved environment replaces the ebuild and has no header of its own.
+	if request.Environment == "" && request.EnvironmentOverlay == "" {
+		level, err := ebuild.ReadEAPI(request.Ebuild)
+		if err != nil {
+			return persistWorkerEvents(request, nil, fmt.Errorf("phase protocol: read EAPI: %w", err), options)
+		}
+		if level != request.EAPI {
+			return persistWorkerEvents(request, nil, fmt.Errorf("phase protocol: ebuild EAPI %q does not match preflight EAPI %q", level, request.EAPI), options)
+		}
 	}
 	if err := request.preparePrefixImage(); err != nil {
 		return nil, fmt.Errorf("prepare ED: %w", err)

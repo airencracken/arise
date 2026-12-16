@@ -10,7 +10,7 @@ from string import Template
 
 from markdown_it import MarkdownIt
 
-from differences import difference_matrix, profile_matrix
+from differences import difference_matrix, header_matrix, profile_matrix
 from pms import case_references, detailed_sections
 
 SITE = Path(__file__).resolve().parent
@@ -37,7 +37,7 @@ GUIDES = {
 	"bugs": ("Bug reports", "docs/bug-report.md"),
 }
 NAV = {"docs": "Docs", "commands": "Commands", "rescue": "Rescue", "benchmarks": "Benchmarks", "releases": "Releases"}
-ARTICLES = {**GUIDES, "tree-audit": ("Repository layout audit", "docs/compatibility/PMS_TREE.md"), "profile-stacking": ("Profile stacking audit", "docs/compatibility/PMS_STACK.md"), "benchmarks": ("Benchmarks", "docs/performance-results.md"), "releases": ("Releases", "docs/releases/README.md")}
+ARTICLES = {**GUIDES, "eapi-audit": ("EAPI audit", "docs/compatibility/PMS_EAPI.md"), "tree-audit": ("Repository layout audit", "docs/compatibility/PMS_TREE.md"), "profile-stacking": ("Profile stacking audit", "docs/compatibility/PMS_STACK.md"), "benchmarks": ("Benchmarks", "docs/performance-results.md"), "releases": ("Releases", "docs/releases/README.md")}
 for path in (ROOT / "docs/releases").glob("[0-9]*.md"):
 	ARTICLES["release-" + path.stem] = ("Arise " + path.stem, path.relative_to(ROOT).as_posix())
 ROUTES = {path: name + ".html" for name, (_, path) in ARTICLES.items()}
@@ -244,6 +244,8 @@ def article(name, source):
 	if name == "differences":
 		before, after = body.split("<h2 ", 1)
 		body = before + difference_matrix(REPO, OUT) + "<h2 " + after
+		marker = '<h2 id="repository-versions">'
+		body = body.replace(marker, header_matrix(OUT) + marker, 1)
 		marker = '<h2 id="reproduce-a-result">'
 		body = body.replace(marker, profile_matrix(OUT) + marker, 1)
 	if name == "evidence":

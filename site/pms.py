@@ -43,6 +43,8 @@ WORKER_SECTIONS = {
 	"TestPMSHelperNamespace": ("12.3.17",),
 	"TestPMSShell": ("6",),
 	"TestPMSWorkerStartup": ("11.1",),
+	"TestPMSWorkerEAPI": ("2.1", "7.3.1"),
+	"TestPMSEAPIEvent": ("7.3.1",),
 	"TestPMSMultilineState": ("11.2",),
 	"TestPMSPackageState": ("11.2",),
 	"TestPMSDefaultPrepare": ("9.1.5",),
@@ -123,6 +125,7 @@ REBUILD_SECTIONS = {
 }
 
 CASE_SECTIONS = {
+	"internal/ebuild": {"TestPMSEAPIHeaders": ("7.3.1",)},
 	"internal/phaseproto": WORKER_SECTIONS,
 	"internal/vdbrepair": {
 		"TestPMSRepairAtomGrammar": ("8.3", "8.3.1", "8.3.3"),
@@ -135,6 +138,7 @@ CASE_SECTIONS = {
 	"internal/rebuild": REBUILD_SECTIONS,
 	"cmd/arise": {
 		"TestPMSDoctorAtomGrammar": ("8.2", "8.3", "8.3.1", "8.3.3"),
+		"TestPMSIndexBoundary": ("2.1", "7.3.1", "14.1"),
 		"TestPMSIndexSnapshotNames": ("3.1.3", "3.1.4"),
 		"TestPMSInstalledListEAPI": ("2.1",),
 		"TestPMSPreservedSlotEAPI": ("2.1", "7.3.1"),

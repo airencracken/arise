@@ -15,6 +15,10 @@ import (
 	"github.com/airencracken/arise/internal/portage"
 )
 
+// ErrInvalidEbuild identifies a rejected declaration in one version.
+// Repository, I/O, sandbox and unclassified worker failures are fatal.
+var ErrInvalidEbuild = errors.New("invalid ebuild metadata")
+
 // EvaluateMetadata sources an ebuild and its eclasses in the sandboxed worker
 // without executing package phases. It does not consume make.conf, package.env,
 // installed USE flags, or other machine-specific metadata inputs.
@@ -43,6 +47,14 @@ func EvaluateMetadata(ctx context.Context, source *metadata.PackageMetadata, rep
 	request.Policy = ExecutionPolicy{Configured: true, Sandbox: true, NetworkSandbox: true}
 	events, err := RunBashWorker(ctx, request)
 	if err != nil {
+		// A process exit status or text in a package log cannot establish
+		// the cause. Require the worker's terminal classification.
+		if len(events) > 0 {
+			last := events[len(events)-1]
+			if last.Kind == "result" && last.Class == "eapi-mismatch" && last.ExitCode != nil && *last.ExitCode == 126 {
+				return nil, fmt.Errorf("%w: sourced EAPI differs from header %q", ErrInvalidEbuild, source.EAPI)
+			}
+		}
 		var details []string
 		for _, event := range events {
 			if event.Kind == "log" || event.Kind == "elog" {
@@ -74,7 +86,12 @@ func evaluatedMetadata(source *metadata.PackageMetadata, events []Event) (*metad
 			continue
 		}
 		var value string
-		if event.Class == "DEFINED_PHASES" {
+		if event.Class == "EAPI" {
+			if event.Message != source.EAPI {
+				return nil, fmt.Errorf("%w: inconsistent EAPI %q", ErrInvalidEbuild, event.Message)
+			}
+			value = event.Message
+		} else if event.Class == "DEFINED_PHASES" {
 			value = DefinedPhases(event.Message)
 		} else {
 			fields := strings.Fields(event.Message)
@@ -87,10 +104,10 @@ func evaluatedMetadata(source *metadata.PackageMetadata, events []Event) (*metad
 	}
 	result, err := metadata.ParseCacheEntry(source.CPV(), []byte(cache.String()))
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", ErrInvalidEbuild, err)
 	}
 	if result.EAPI != source.EAPI || result.SLOT == "" {
-		return nil, fmt.Errorf("evaluate %s::%s: missing SLOT or inconsistent EAPI", source.CPV(), source.Repository)
+		return nil, fmt.Errorf("%w: evaluate %s::%s: missing SLOT or inconsistent EAPI", ErrInvalidEbuild, source.CPV(), source.Repository)
 	}
 	result.Repository, result.RepositoryPath = source.Repository, source.RepositoryPath
 	result.RepositoryMasters = append([]string(nil), source.RepositoryMasters...)

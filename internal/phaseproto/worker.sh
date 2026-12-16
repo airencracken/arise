@@ -242,8 +242,8 @@ addread() { ___arise_add_sandbox_path SANDBOX_READ "$@"; }
 addwrite() { ___arise_add_sandbox_path SANDBOX_WRITE "$@"; }
 adddeny() { ___arise_add_sandbox_path SANDBOX_DENY "$@"; }
 addpredict() { ___arise_add_sandbox_path SANDBOX_PREDICT "$@"; }
-___eapi_has_version_functions() { [[ ${1-${EAPI-0}} != [0-6] ]]; }
-___eapi_has_strict_keepdir() { [[ ${1-${EAPI-0}} != [0-7] ]]; }
+___eapi_has_version_functions() { [[ ${1-${EAPI-0}} == [789] ]]; }
+___eapi_has_strict_keepdir() { [[ ${1-${EAPI-0}} == [89] ]]; }
 ___makeopts_jobs() {
 	local token jobs=1
 	for token in ${MAKEOPTS-}; do
@@ -1311,7 +1311,7 @@ ___arise_dosym() {
 	[[ ${ED-} ]] || { printf 'dosym requires ED\n'; return 1; }
 	local relative='' target destination image_destination image_root parent
 	if [[ ${1-} == -r ]]; then
-		[[ ${EAPI-0} != [0-7] ]] || { printf 'dosym -r requires EAPI 8 or newer\n'; return 1; }
+		[[ ${EAPI-0} == [89] ]] || { printf 'dosym -r requires EAPI 8 or newer\n'; return 1; }
 		relative=1
 		shift
 	fi
@@ -2279,7 +2279,9 @@ if (( ___ARISE_STATUS == 0 )); then
 		___arise_validate_source_directory >>"$___ARISE_LOG_FILE" 2>&1 || ___ARISE_STATUS=$?
 	fi
 fi
+___ARISE_RESULT_CLASS=
 if (( ___ARISE_STATUS == 0 )) && [[ ${EAPI-} != "$___ARISE_EAPI" ]]; then
+  ___ARISE_RESULT_CLASS='"class":"eapi-mismatch",'
   printf 'ebuild EAPI %s does not match preflight EAPI %s\n' "${EAPI-<unset>}" "$___ARISE_EAPI" >>"$___ARISE_LOG_FILE"
   ___ARISE_STATUS=126
 fi
@@ -2492,7 +2494,7 @@ ___arise_drain_log < "$___ARISE_LOG_FILE" || exit 1
 rm -f -- "$___ARISE_LOG_FILE"
 ___ARISE_LOG_FILE=
 ___ARISE_RESULT_EMITTED=1
-___arise_emit '"kind":"result","exit_code":'"$___ARISE_STATUS"
+___arise_emit '"kind":"result",'"$___ARISE_RESULT_CLASS"'"exit_code":'"$___ARISE_STATUS"
 rm -f -- "$___ARISE_SEQUENCE_FILE"
 ___ARISE_SEQUENCE_FILE=
 exit "$___ARISE_STATUS"

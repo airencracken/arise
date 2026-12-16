@@ -20,3 +20,13 @@ func TestPMSBuildOwnership(t *testing.T) {
 		}
 	}
 }
+
+func TestPMSImageEAPI(t *testing.T) {
+	for _, tc := range []struct{ api, want string }{
+		{"9", "/image/lib/libfoo.so"}, {" 9", "/lib/libfoo.so"}, {"9\n", "/lib/libfoo.so"}, {"09", "/lib/libfoo.so"}, {"8", "/lib/libfoo.so"},
+	} {
+		if got := SymlinkTarget("/image", "/image/lib/libfoo.so", tc.api); got != tc.want {
+			t.Errorf("EAPI %q: got %q, want %q", tc.api, got, tc.want)
+		}
+	}
+}

@@ -1,7 +1,6 @@
 package packagequery
 
 import (
-	"bufio"
 	"bytes"
 	"crypto/md5"
 	"fmt"
@@ -12,7 +11,6 @@ import (
 	"sort"
 	"strings"
 	"sync"
-	"syscall"
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/contents"
@@ -412,40 +410,6 @@ func computeMD5(root *os.Root, path string) (string, error) {
 	return fmt.Sprintf("%x", h.Sum(nil)), nil
 }
 
-// Read only through the first significant line. A headerless legacy
-// recipe denotes EAPI 0. Never source a file to decide if it is usable.
-func recipeEAPI(path string) (string, error) {
-	f, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK, 0)
-	if err != nil {
-		return "", err
-	}
-	defer f.Close()
-	info, err := f.Stat()
-	if err != nil {
-		return "", err
-	}
-	if !info.Mode().IsRegular() {
-		return "", fmt.Errorf("not a regular ebuild: %s", path)
-	}
-	r := bufio.NewReader(f)
-	for {
-		line, err := r.ReadString('\n')
-		if err != nil && err != io.EOF {
-			return "", err
-		}
-		line = strings.TrimLeft(strings.TrimSuffix(line, "\n"), " \t")
-		if line != "" && line[0] != '#' {
-			if level := ebuild.HeaderEAPI(line); level != "" {
-				return level, nil
-			}
-			return "0", nil
-		}
-		if err == io.EOF {
-			return "0", nil
-		}
-	}
-}
-
 func Which(repoDir string, atomStr string) (string, error) {
 	a, err := atom.Parse(atomStr)
 	if err != nil {
@@ -456,7 +420,7 @@ func Which(repoDir string, atomStr string) (string, error) {
 
 	if a.Version != nil && a.Version.Raw != "" {
 		ebuildPath := filepath.Join(ebuildDir, a.Package+"-"+a.Version.Raw+".ebuild")
-		level, err := recipeEAPI(ebuildPath)
+		level, err := ebuild.ReadEAPI(ebuildPath)
 		if err != nil {
 			return "", fmt.Errorf("build recipe not found: %w", err)
 		}
@@ -486,7 +450,7 @@ func Which(repoDir string, atomStr string) (string, error) {
 			continue
 		}
 		path := filepath.Join(ebuildDir, entry.Name())
-		level, err := recipeEAPI(path)
+		level, err := ebuild.ReadEAPI(path)
 		if err != nil {
 			return "", err
 		}

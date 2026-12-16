@@ -47,7 +47,7 @@ func (b *Builder) Ownership(uid, gid int) (int, int) {
 // SymlinkTarget implements PMS 13.4.1. Remove only the literal image prefix. Cleaning the rest
 // can change the destination when a symlink precedes "..".
 func SymlinkTarget(image, target, eapi string) string {
-	if strings.TrimSpace(eapi) == "9" || !filepath.IsAbs(target) {
+	if eapi == "9" || !filepath.IsAbs(target) {
 		return target
 	}
 	image = strings.TrimRight(image, "/")

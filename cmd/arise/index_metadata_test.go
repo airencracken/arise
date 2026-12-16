@@ -166,3 +166,101 @@ func TestPMSIndexSnapshotNames(t *testing.T) {
 		})
 	}
 }
+
+// Exercise the actual atomic index publication path. Keep an apparently
+// usable cache while swapping headers under both a master and its overlay.
+func TestPMSIndexBoundary(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			root := t.TempDir()
+			write := func(name, body string) {
+				t.Helper()
+				path := filepath.Join(root, name)
+				if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			write("etc/portage/repos.conf/test.conf", fmt.Sprintf("[gentoo]\nlocation = %s/gentoo\n[overlay]\nlocation = %s/overlay\n", root, root))
+			write("overlay/metadata/layout.conf", "masters = gentoo\n")
+			type fixture struct{ repo, pn string }
+			trees := []fixture{{"gentoo", "base"}, {"overlay", "child"}}
+			recipe := func(f fixture, v, level, extra string) string {
+				source := "EAPI=" + level + "\nSLOT=0\nDESCRIPTION=source\n" + extra
+				write(f.repo+"/cat/"+f.pn+"/"+f.pn+"-"+v+".ebuild", source)
+				return source
+			}
+			for _, f := range trees {
+				write(f.repo+"/profiles/repo_name", f.repo+"\n")
+				write(f.repo+"/profiles/eapi", api+"\n")
+				write(f.repo+"/profiles/categories", "cat\n")
+				body := recipe(f, "1", api, "")
+				write(f.repo+"/metadata/md5-cache/cat/"+f.pn+"-1", fmt.Sprintf("EAPI=%s\nSLOT=0\nDESCRIPTION=cached\n_md5_=%x\n", api, md5.Sum([]byte(body))))
+				body = recipe(f, "2", "0"+api, ": > '"+root+"/unexpected'\n")
+				// Even a matching checksum must not authorize an unknown header.
+				write(f.repo+"/metadata/md5-cache/cat/"+f.pn+"-2", fmt.Sprintf("EAPI=%s\nSLOT=0\nDESCRIPTION=poison\n_md5_=%x\n", api, md5.Sum([]byte(body))))
+				recipe(f, "3", api, ": > '"+root+"/"+f.pn+"-control'\n")
+			}
+			refresh := func(failure bool) string {
+				t.Helper()
+				ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+				defer cancel()
+				cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestIndexMetadataHelper$")
+				cmd.Env = append(os.Environ(), "ARISE_TEST_METADATA_ROOT="+root)
+				output, err := cmd.CombinedOutput()
+				if (err != nil) != failure || ctx.Err() != nil {
+					t.Fatalf("refresh: %v\n%s", err, output)
+				}
+				if _, err := os.Stat(filepath.Join(root, "unexpected")); !os.IsNotExist(err) {
+					t.Fatalf("unknown version was sourced: %v", err)
+				}
+				return string(output)
+			}
+			check := func(want map[string]string) {
+				t.Helper()
+				db, err := ingest.OpenReadOnlyDB(filepath.Join(root, "db"))
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer db.Close()
+				for _, f := range trees {
+					if _, err := os.Stat(filepath.Join(root, f.pn+"-control")); err != nil {
+						t.Fatal("positive control never sourced", err)
+					}
+					versions, err := ingest.QueryVersions(db, "cat/"+f.pn)
+					if err != nil || len(versions) != len(want) {
+						t.Fatalf("%s returned %d versions, want %v: %v", f.pn, len(versions), want, err)
+					}
+					for _, v := range versions {
+						if v.EAPI != api || want[v.Version] != v.DESCRIPTION || v.DESCRIPTION == "" || v.Repository != f.repo {
+							t.Fatalf("unexpected version %+v", v)
+						}
+					}
+				}
+			}
+			refresh(false)
+			check(map[string]string{"1": "cached", "3": "source"})
+			for _, f := range trees {
+				recipe(f, "1", "future", ": > '"+root+"/unexpected'\n")
+				recipe(f, "2", api, "")
+				recipe(f, "3", api, "EAPI=invalid\n")
+				recipe(f, "4", api, "")
+				recipe(f, "5", api, "SLOT=bad/slot/name\n")
+				recipe(f, "6", api, "RDEPEND='${DEPEND}'\n")
+			}
+			output := refresh(false)
+			if !strings.Contains(output, "EAPI") || !strings.Contains(output, "child-3") || !strings.Contains(output, "base-5") || !strings.Contains(output, "child-6") {
+				t.Fatalf("missing rejection diagnostic: %s", output)
+			}
+			want := map[string]string{"2": "source", "4": "source"}
+			check(want)
+			write("gentoo/profiles/eapi", "future\n")
+			if out := refresh(true); !strings.Contains(out, "previous index preserved") {
+				t.Fatal(out)
+			}
+			check(want)
+		})
+	}
+}
