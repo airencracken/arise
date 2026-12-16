@@ -114,3 +114,80 @@ src_unpack() {
 		})
 	}
 }
+
+// PMS 11.2. Tool and session prefixes can also start ordinary variable
+// names. Compare a single shell with successive saved environments.
+func TestPMSPackageState(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		for _, mode := range []string{"batch", "split"} {
+			t.Run(api+"/"+mode, func(t *testing.T) {
+				r := phaseStateRequestForEAPI(t, api, `
+pkg_setup() {
+	local LOCAL_ONLY=here
+	export SSH_SUPPORTED_FORMATS="one two" XDG_CONFIG_FORMAT=ini
+	XDG_DATA_LAYOUT=tree
+	CCACHE_TESTS=(one "two words")
+	export DISTCC_HELPERS=enabled
+	export SSH_CLIENT="runtime-$SSH_VENDOR_SETTING" CCACHE_DIR="runtime-$SSH_VENDOR_SETTING" XDG_DATA_HOME="runtime-$SSH_VENDOR_SETTING" DISTCC_HOSTS="runtime-$SSH_VENDOR_SETTING"
+}
+src_unpack() {
+	[[ ! -v LOCAL_ONLY ]] || die "leaked local"
+	[[ $(printenv SSH_SUPPORTED_FORMATS) == "one two" && $(printenv XDG_CONFIG_FORMAT) == ini ]] || die "lost export"
+	[[ $XDG_DATA_LAYOUT == tree && ${CCACHE_TESTS[1]} == "two words" ]] || die "lost package state"
+	[[ $(printenv DISTCC_HELPERS) == enabled ]] || die "lost tool export"
+	SSH_SUPPORTED_FORMATS=three
+	unset XDG_DATA_LAYOUT
+	mkdir -p "$S" || die
+}
+src_prepare() {
+	[[ $(printenv SSH_SUPPORTED_FORMATS) == three && ! -v XDG_DATA_LAYOUT ]] || die "stale state"
+}
+`)
+				r.Env = map[string]string{
+					"SSH_AUTH_SOCK": "ambient-sentinel", "SSH_VENDOR_SETTING": "ambient-sentinel",
+					"XDG_CONFIG_HOME": "ambient-sentinel", "XDG_DATA_ROOT": "ambient-sentinel",
+					"DISTCC_HOSTS": "ambient-sentinel", "CCACHE_SECRET": "ambient-sentinel",
+				}
+				runPhaseStateSequence(t, r, mode == "split", "pkg_setup", "src_unpack", "src_prepare")
+				if mode == "split" {
+					data, err := os.ReadFile(filepath.Join(r.TempDir, "phase.environment"))
+					if err != nil {
+						t.Fatal(err)
+					}
+					if strings.Contains(string(data), "ambient-sentinel") {
+						t.Fatal("saved ambient tool or session configuration")
+					}
+				}
+			})
+		}
+	}
+}
+
+// Run the portable comparison recipe verbatim apart from the EAPI line.
+func TestPackageStateComparison(t *testing.T) {
+	data, err := os.ReadFile("testdata/state-probe-1.ebuild")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, ok := strings.CutPrefix(string(data), "EAPI=7\n")
+	if !ok {
+		t.Fatal("missing EAPI header")
+	}
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			r := phaseStateRequestForEAPI(t, api, body)
+			runPhaseStateSequence(t, r, true, "pkg_setup", "src_unpack")
+			raw, err := os.ReadFile(filepath.Join(r.TempDir, "state.result"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var want strings.Builder
+			for _, name := range []string{"PROBE_LAYOUT", "SSH_SUPPORTED_FORMATS", "XDG_DATA_LAYOUT", "XDG_CONFIG_FORMAT", "DISTCC_HELPERS", "CCACHE_TESTS"} {
+				want.WriteString(name + "|invariant data|invariant data\n")
+			}
+			if string(raw) != want.String() {
+				t.Fatalf("state after restarting the worker:\n%s", raw)
+			}
+		})
+	}
+}

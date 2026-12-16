@@ -97,6 +97,7 @@ def worker_cases(eapi):
 			"metadata", "batch", "split", "outside", "unknown", "missing", "empty",
 		)],
 		f"TestPMSMultilineState/{eapi}",
+		*[f"TestPMSPackageState/{eapi}/{mode}" for mode in ("batch", "split")],
 		f"TestPMSProfileRestoredEnvironment/{eapi}",
 		*[f"TestPMSLifecycleEnvironment/{eapi}/{mode}" for mode in ("source", "binary", "buildonly", "unmerge", "replaced")],
 		*[f"TestPMSProfilePhaseEnvironment/{eapi}/{mode}" for mode in ("batch", "split")],

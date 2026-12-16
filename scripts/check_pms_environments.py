@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LEVEL = {"7": "4.2", "8": "5.0", "9": "5.3"}
 TESTS = {
 	"TestPMS" + name for name in (
-		"Shell", "WorkerStartup", "MultilineState", "MetadataInheritance", "EclassExports",
+		"Shell", "WorkerStartup", "MultilineState", "PackageState", "MetadataInheritance", "EclassExports",
 		"MagicEclassVariables", "ProfilePhaseEnvironment", "ProfileRestoredEnvironment", "LifecycleEnvironment",
 		"ListSemantics", "UseAndListHelpers", "UseQueryDomain", "VersionSemantics", "VersionNamespace",
 		"DefaultPrepare", "VersionHelpers", "BuildEnvironment", "SystemCommands", "Unpack", "UnpackBehavior",

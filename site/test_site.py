@@ -164,6 +164,7 @@ class SiteTests(unittest.TestCase):
 				("BuildEnvironment", "prefix", {"11.1", "11.1.3", "12.1.1"}),
 				("BuildEnvironment", "categories", {"11.1"}),
 				("LifecycleEnvironment", "replaced", {"11.1", "11.1.2"}),
+				("PackageState", "split", {"11.2"}),
 				("ListSemantics", "literal", {"12.3.13"}),
 				("ListSemantics", "use-change", {"12.3.12"}),
 				("VersionSemantics", "ordering", {"12.3.14", "3.3"}),

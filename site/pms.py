@@ -44,6 +44,7 @@ WORKER_SECTIONS = {
 	"TestPMSShell": ("6",),
 	"TestPMSWorkerStartup": ("11.1",),
 	"TestPMSMultilineState": ("11.2",),
+	"TestPMSPackageState": ("11.2",),
 	"TestPMSDefaultPrepare": ("9.1.5",),
 	"TestPMSDefaultBuild": ("9.1.3", "9.1.4", "9.1.6", "9.1.7", "9.1.8", "9.1.9", "9.1.10"),
 	"TestPMSUnpack": ("12.3.15",),

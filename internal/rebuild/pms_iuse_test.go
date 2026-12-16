@@ -49,6 +49,8 @@ src_install() {
 	check_groups
 	[[ ! ${GZIP+x} && ! ${CFLAGS+x} ]] || die "inherited forbidden setting"
 	export OLD_SETTING=previous
+	export SSH_SUPPORTED_FORMATS="first second"
+	XDG_DATA_LAYOUT=tree
 	for flag in declared off amd64 arm64 cpu_a cpu_b prefix;do
 		in_iuse "$flag" || die "missing $flag"
 	done
@@ -78,6 +80,7 @@ pkg_prerm() {
 		[[ ${CPU@a} == *x* ]] || die "removal failed to export CPU"
 	fi
 	[[ $OLD_SETTING == previous ]] || die "lost ebuild variable"
+	[[ $(printenv SSH_SUPPORTED_FORMATS) == "first second" && $XDG_DATA_LAYOUT == tree ]] || die "lost installed package state"
 	bash -c '[[ $OLD_SETTING == previous ]]' || die "lost export attribute"
 	in_iuse cpu_b || die "lost installed implicit flag"
 	in_iuse cpu_new && die "used new profile for old installation"

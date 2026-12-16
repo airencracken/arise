@@ -522,7 +522,7 @@ The global list includes expanded and forced flags and excludes masked
 ones. Individual packages can have different USE selections.
 
 On 2026-12-16 the same Gentoo tree produced these results. Each root
-passed 559 worker cases across EAPIs 7–9. The USE counts are exact set
+passed 565 worker cases across EAPIs 7–9. The USE counts are exact set
 matches against that root’s Portage. All three installed databases
 passed `doctor vdb`.
 
@@ -532,8 +532,8 @@ passed `doctor vdb`.
 | Base profile, merged OpenRC stage3 of 2026-12-06 | 3.0.83-r1 | 153 | 292 |
 | `systemd`, merged stage3 of 2026-12-13 | 3.0.83-r2 | 155 | 317 |
 
-Each passing cell covers 183 worker cases for EAPI 7, 186 for EAPI 8
-or 190 for EAPI 9. Each refusal reported the required version before
+Each passing cell covers 185 worker cases for EAPI 7, 188 for EAPI 8
+or 192 for EAPI 9. Each refusal reported the required version before
 sourcing the ebuild.
 
 | Bash | EAPI 7 | EAPI 8 | EAPI 9 |
@@ -630,6 +630,33 @@ documents the later corrections to feature matching and static detection.
 Arise passes an explicit caller `--libdir` once, without adding a second
 automatic value. Algorithm 12.2 does not spell out this override. Keep
 that interpretation visible when reviewing the argument list.
+
+## Check a variable lost between phases
+
+If a package builds only when phases share a shell, compare the shell
+value and `printenv` after a restart. PMS 11.2 requires a package’s
+non-local variables to survive, including the export status of an
+exported variable. A function’s locals stay in that function.
+
+Run `go test -count=1 ./internal/phaseproto -run '^TestPackageStateComparison$'`
+for Arise. To compare other managers, copy the
+[probe ebuild](../../internal/phaseproto/testdata/state-probe-1.ebuild)
+to `app-misc/state-probe/state-probe-1.ebuild` in a disposable repository.
+Use a fresh build directory and update the Manifest for each EAPI.
+Run `ebuild state-probe-1.ebuild unpack` from the package directory or
+`pebuild app-misc/state-probe unpack`. Check `state.result` in the
+package’s temporary directory. Each row gives the name, shell value
+and child process value.
+
+On 2026-12-16 each manager gave the same results on EAPIs 7, 8 and 9.
+The probe deliberately uses names
+that resemble session or compiler settings.
+
+| Package-created variables | Arise | Portage 3.0.82.2-r1 | pkgcore 0.12.47 |
+| --- | --- | --- | --- |
+| `PROBE_LAYOUT` | Kept | Kept | Kept |
+| `SSH_SUPPORTED_FORMATS`, `XDG_DATA_LAYOUT`, `XDG_CONFIG_FORMAT` | Kept | Lost | Kept |
+| `DISTCC_HELPERS`, `CCACHE_TESTS` | Kept | Lost | Lost |
 
 ## Compare list and version helpers
 
@@ -1189,7 +1216,10 @@ They also check the child process environment for each EAPI.
 The [installed USE test](../../internal/rebuild/pms_iuse_test.go) changes
 the profile after installation. It checks eclass flags, prefixed and
 unprefixed groups, and disabled flags against the installed `IUSE_EFFECTIVE`
-and the values seen by `pkg_prerm`.
+and the values seen by `pkg_prerm`. The [phase state tests](../../internal/phaseproto/startup_test.go)
+compare a single shell with a worker restart between phases. For example,
+a package can export `SSH_SUPPORTED_FORMATS` without carrying the build
+session’s `SSH_AUTH_SOCK` into the installed environment.
 
 The [journal test](../../internal/merge/slot_move_test.go) forces a failure
 after the second removal. The [restore test](../../internal/recoveryset/slot_move_test.go)
