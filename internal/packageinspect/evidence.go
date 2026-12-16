@@ -3,7 +3,6 @@ package packageinspect
 import (
 	"context"
 	"fmt"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -107,14 +106,14 @@ func checkCandidate(c gentooling.RepositoryCandidate, opts Options) error {
 	for _, repo := range repos {
 		entries = append(entries, portage.RepoEntry{Name: repo.Name, Location: repo.Location, Masters: repo.Masters})
 	}
-	roots, err := portage.RepositoryLookupDirectories(entries, id.Repository)
+	roots, err := portage.RepositoryLookupDirectoriesIn(opts.Files, entries, id.Repository)
 	if err != nil {
 		return err
 	}
 	if len(roots) == 0 || c.MetadataPath != filepath.Join(roots[0], "metadata", "md5-cache", id.CPV()) {
 		return fmt.Errorf("cache path disagrees with repository identity")
 	}
-	categories, err := gentooling.ReadRepositoryCategories(roots...)
+	categories, err := opts.Files.Categories(roots...)
 	if err != nil {
 		return err
 	}
@@ -122,15 +121,15 @@ func checkCandidate(c gentooling.RepositoryCandidate, opts Options) error {
 		return fmt.Errorf("package %q is outside the repository category list", id.CP())
 	}
 	path := filepath.Join(roots[0], id.CP(), id.Name+"-"+id.Version+".ebuild")
-	stat := os.Lstat
+	stat := opts.Files.Lstat
 	if opts.FollowRepositoryLinks {
-		stat = os.Stat
+		stat = opts.Files.Stat
 	}
 	info, err := stat(path)
 	if err != nil || !info.Mode().IsRegular() {
 		return fmt.Errorf("missing or invalid ebuild %q", path)
 	}
-	source, err := os.ReadFile(path)
+	source, err := opts.Files.ReadFile(path)
 	if err != nil {
 		return err
 	}
@@ -145,7 +144,7 @@ func checkCandidate(c gentooling.RepositoryCandidate, opts Options) error {
 		roots[i] = filepath.Join(root, "eclass")
 	}
 	m := metadata.PackageMetadata{EAPI: level}
-	if !metadata.NewEclassDigests(roots...).ReadMD5Cache(c.MetadataPath, source, &m) {
+	if !metadata.NewEclassDigestsIn(opts.Files, roots...).ReadMD5Cache(c.MetadataPath, source, &m) {
 		return fmt.Errorf("invalid or stale repository metadata")
 	}
 	if !sameEvidence(c, m) {

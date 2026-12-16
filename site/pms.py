@@ -184,6 +184,7 @@ CASE_SECTIONS = {
 		"TestPMSProtectedConfigLink": ("13.3.3",),
 	},
 	"internal/moveinst": {
+		"TestPMSTreeUpdates": ("4.4.4",),
 		"TestPMSUpdateFiles": ("4.4.4",),
 		"TestPMSVersionedSlotMoves": ("4.4.4", "8.3.3"),
 	},
@@ -230,6 +231,8 @@ CASE_SECTIONS = {
 	"internal/integration": {
 		"TestPMSRemovalExecution": ("8.1", "9.1.12", "9.1.13", "9.2"),
 		"TestPMSBuildAvailability": ("8.1", "11.1.3", "12.3.4"),
+		"TestPMSRecipeTree": ("4.3",),
+		"TestPMSMountedRepository": ("4.1", "4.3", "4.4"),
 		"TestPMSTreeReaders": ("4.1", "4.2", "4.3"),
 		"TestPMSBatchExecution": ("8.1", "8.3.3", "9.2", "12.3.4"),
 		"TestPMSPhaseExecution": ("8.1", "12.2"),
@@ -490,6 +493,15 @@ def case_references(package, case, eapi):
 		}[mode]
 	elif name in ("TestPMSInspectCache", "TestPMSSearchExpansion", "TestPMSSourceReadOrder", "TestPMSWorldEAPI") and eapi == "9":
 		sections += ("14.3",)
+	elif name == "TestPMSRecipeTree":
+		if mode in ("implicit", "excluded", "empty-list"):
+			sections = ("4.1", "4.4")
+		elif mode in ("hidden", "missing-category"):
+			sections = ("4.2",)
+		elif mode in ("linked", "parent-link"):
+			sections = ("4.1", "4.2", "4.3")
+		elif mode in ("linked-policy", "master-list", "fallback", "unsupported", "unsupported-master", "unknown"):
+			sections = ("4.4",)
 	elif name == "TestPMSTreeReaders":
 		if mode in ("empty", "excluded", "inherited", "unsupported"):
 			sections += ("4.4",)

@@ -14,6 +14,7 @@ import (
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/eclass"
+	"github.com/airencracken/gentooling"
 )
 
 // PMS 14.3 checksums detect stale metadata. They do not authenticate it.
@@ -41,12 +42,18 @@ func ParseMD5Dict(raw string) (map[string]string, error) {
 // Every entry includes indirect inherits, so thousands of packages can refer
 // to the same eclass. Read each selected file just once.
 type EclassDigests struct {
-	dirs []string
-	sums sync.Map
+	files gentooling.RepositoryFiles
+	dirs  []string
+	sums  sync.Map
 }
 
 func NewEclassDigests(dirs ...string) *EclassDigests {
-	return &EclassDigests{dirs: dirs}
+	return NewEclassDigestsIn(gentooling.RepositoryFiles{}, dirs...)
+}
+
+// NewEclassDigestsIn keeps cache and eclass verification in the same target.
+func NewEclassDigestsIn(files gentooling.RepositoryFiles, dirs ...string) *EclassDigests {
+	return &EclassDigests{files: files, dirs: dirs}
 }
 
 func (e *EclassDigests) digest(name string) string {
@@ -55,14 +62,14 @@ func (e *EclassDigests) digest(name string) string {
 		fn, _ = e.sums.LoadOrStore(name, sync.OnceValue(func() string {
 			for _, dir := range e.dirs {
 				path := filepath.Join(dir, name+".eclass")
-				info, err := os.Stat(path)
+				info, err := e.files.Stat(path)
 				if os.IsNotExist(err) {
 					continue
 				}
 				if err != nil || !info.Mode().IsRegular() {
 					return ""
 				}
-				data, err := os.ReadFile(path)
+				data, err := e.files.ReadFile(path)
 				if err != nil {
 					return ""
 				}
@@ -109,11 +116,11 @@ func VerifyEclasses(fields map[string]string, digest func(string) string) error 
 // ReadMD5Cache returns a miss for unavailable or unverifiable entries.
 // The caller must obtain authoritative metadata from the current source.
 func (e *EclassDigests) ReadMD5Cache(path string, source []byte, record *PackageMetadata) bool {
-	info, err := os.Stat(path)
+	info, err := e.files.Stat(path)
 	if err != nil || !info.Mode().IsRegular() || info.Size() > 4<<20 {
 		return false
 	}
-	raw, err := os.ReadFile(path)
+	raw, err := e.files.ReadFile(path)
 	if err != nil {
 		return false
 	}

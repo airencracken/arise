@@ -14,6 +14,7 @@ import (
 	"github.com/airencracken/arise/internal/ebuild"
 	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/portage"
+	"github.com/airencracken/gentooling"
 )
 
 type packageMetadataXML struct {
@@ -90,10 +91,7 @@ func WalkCacheRoots(roots []string) (<-chan *metadata.PackageMetadata, <-chan er
 		}
 		wg.Add(2)
 		repositoryPath := filepath.Dir(filepath.Dir(root))
-		repository := filepath.Base(repositoryPath)
-		if data, err := os.ReadFile(filepath.Join(repositoryPath, "profiles", "repo_name")); err == nil && strings.TrimSpace(string(data)) != "" {
-			repository = strings.TrimSpace(string(data))
-		}
+		repository := repositoryName(repositoryPath)
 		masters := readRepositoryMasters(repositoryPath)
 		banned, deprecated := readRepositoryEAPIPolicy(repositoryPath)
 		rootResults, rootErrs := walkCacheDir(root, 0, repository, repositoryPath, overlayIndex)
@@ -266,25 +264,15 @@ func MergeWalks(aResults, bResults <-chan *metadata.PackageMetadata, aErrs, bErr
 	return results, errs
 }
 
-func readRepositoryMasters(repositoryPath string) []string {
-	data, err := os.ReadFile(filepath.Join(repositoryPath, "metadata", "layout.conf"))
-	if err != nil {
-		return nil
-	}
-	for _, line := range strings.Split(string(data), "\n") {
-		line = strings.TrimSpace(strings.SplitN(line, "#", 2)[0])
-		key, value, ok := strings.Cut(line, "=")
-		if ok && strings.TrimSpace(key) == "masters" {
-			return strings.Fields(value)
-		}
-	}
-	return nil
+func readRepositoryMasters(root string) []string {
+	masters, _ := (gentooling.RepositoryFiles{}).Masters(root)
+	return masters
 }
 
 func readRepositoryEAPIPolicy(repositoryPath string) (map[string]bool, map[string]bool) {
 	banned := make(map[string]bool)
 	deprecated := make(map[string]bool)
-	data, err := os.ReadFile(filepath.Join(repositoryPath, "metadata", "layout.conf"))
+	data, err := (gentooling.RepositoryFiles{}).ReadRegular(filepath.Join(repositoryPath, "metadata", "layout.conf"))
 	if err != nil {
 		return banned, deprecated
 	}

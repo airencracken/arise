@@ -2032,6 +2032,12 @@ var ErrRepositoryLocation = errors.New("missing repository location")
 // RepositoryLookupDirectories walks the selected repository before its
 // declared masters. A repository's profiles/eapi is never inherited.
 func RepositoryLookupDirectories(entries []RepoEntry, selected string) ([]string, error) {
+	return RepositoryLookupDirectoriesIn(gentooling.RepositoryFiles{}, entries, selected)
+}
+
+// RepositoryLookupDirectoriesIn validates the selected master chain within
+// the same filesystem as the candidate cache and source files.
+func RepositoryLookupDirectoriesIn(files gentooling.RepositoryFiles, entries []RepoEntry, selected string) ([]string, error) {
 	byName := make(map[string]RepoEntry, len(entries))
 	// Only reject ambiguity in the selected tree's master chain. Unrelated
 	// repositories can have independent checkouts with the same name.
@@ -2042,8 +2048,8 @@ func RepositoryLookupDirectories(entries []RepoEntry, selected string) ([]string
 				continue
 			}
 			if prior.Location != "" {
-				left, leftErr := os.Stat(prior.Location)
-				right, rightErr := os.Stat(entry.Location)
+				left, leftErr := files.Stat(prior.Location)
+				right, rightErr := files.Stat(entry.Location)
 				if leftErr != nil || rightErr != nil || !os.SameFile(left, right) {
 					ambiguous[entry.Name] = entry.Location
 					continue
@@ -2070,7 +2076,13 @@ func RepositoryLookupDirectories(entries []RepoEntry, selected string) ([]string
 			return fmt.Errorf("portage: ambiguous repository %q at %q and %q", name, other, entry.Location)
 		}
 		state[name] = 1
-		if err := ValidateRepositoryProfiles(entry.Location); err != nil {
+		if files.Root == nil {
+			if err := ValidateRepositoryProfiles(entry.Location); err != nil {
+				return err
+			}
+		} else if _, err := files.RepositoryEAPI(entry.Location); err != nil {
+			return err
+		} else if err := validateRepositoryNameIn(files, filepath.Join(entry.Location, "profiles")); err != nil {
 			return err
 		}
 		directories = append(directories, entry.Location)
@@ -2328,17 +2340,8 @@ func pathIsDirectory(path string) bool {
 }
 
 func readRepositoryMasters(root string) []string {
-	data, err := os.ReadFile(filepath.Join(root, "metadata", "layout.conf"))
-	if err != nil {
-		return nil
-	}
-	for _, line := range strings.Split(string(data), "\n") {
-		key, value, found := strings.Cut(line, "=")
-		if found && strings.TrimSpace(key) == "masters" {
-			return strings.Fields(strings.TrimSpace(value))
-		}
-	}
-	return nil
+	masters, _ := (gentooling.RepositoryFiles{}).Masters(root)
+	return masters
 }
 
 func parseReposConfFile(path string) ([]RepoEntry, error) {

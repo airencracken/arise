@@ -80,6 +80,7 @@ type Diagnostic struct {
 }
 
 type Options struct {
+	Files                 gentooling.RepositoryFiles
 	FollowRepositoryLinks bool
 	VDB                   string
 	Strict                bool
@@ -111,8 +112,8 @@ func Build(ctx context.Context, snapshot gentooling.SystemSnapshot, options Opti
 		Installed:   []Installed{}, Candidates: []Candidate{}, RequiredBy: []string{},
 		Modules: []gentooling.InstalledKernelModulePackage{}, Diagnostics: []Diagnostic{},
 	}
-	report.Diagnostics = append(report.Diagnostics, selectedDiagnostics(snapshot.Installed.Issues, selector, options.Repositories)...)
-	report.Diagnostics = append(report.Diagnostics, selectedDiagnostics(snapshot.Candidates.Issues, selector, options.Repositories)...)
+	report.Diagnostics = append(report.Diagnostics, selectedDiagnostics(snapshot.Installed.Issues, selector, options)...)
+	report.Diagnostics = append(report.Diagnostics, selectedDiagnostics(snapshot.Candidates.Issues, selector, options)...)
 
 	for _, installed := range snapshot.Installed.Packages {
 		matched, matchErr := selector.matches(installed.ID, installedUseState(installed))
@@ -299,7 +300,7 @@ func (selector querySelector) matches(id gentooling.PackageID, use gentooling.Us
 	return selector.atom.Matches(id, use)
 }
 
-func selectedDiagnostics(issues []gentooling.Issue, selector querySelector, repositories []gentooling.Repository) []Diagnostic {
+func selectedDiagnostics(issues []gentooling.Issue, selector querySelector, opts Options) []Diagnostic {
 	var selected []gentooling.Issue
 	for _, issue := range issues {
 		if issue.Package != nil {
@@ -320,36 +321,36 @@ func selectedDiagnostics(issues []gentooling.Issue, selector querySelector, repo
 			}
 			continue
 		}
-		if repositoryCacheIssueRelevant(issue, selector, repositories) {
+		if repositoryCacheIssueRelevant(issue, selector, opts) {
 			selected = append(selected, issue)
 		}
 	}
 	return diagnostics(selected)
 }
 
-func repositoryCacheIssueRelevant(issue gentooling.Issue, selector querySelector, repositories []gentooling.Repository) bool {
-	if filepath.Base(issue.Path) != "md5-cache" || filepath.Base(filepath.Dir(issue.Path)) != "metadata" {
-		return false
-	}
-	for _, repository := range repositories {
-		if filepath.Clean(issue.Path) != filepath.Join(repository.Location, "metadata", "md5-cache") {
+func repositoryCacheIssueRelevant(issue gentooling.Issue, selector querySelector, opts Options) bool {
+	// A repository EAPI failure precedes opening md5-cache. Preserve
+	// that diagnostic when the tree contains the requested package.
+	path := filepath.Clean(issue.Path)
+	for _, repository := range opts.Repositories {
+		if path != filepath.Clean(repository.Location) && path != filepath.Join(repository.Location, "metadata", "md5-cache") {
 			continue
 		}
 		if selector.atom != nil {
 			path := filepath.Join(repository.Location, selector.atom.Category, selector.atom.Package)
-			info, err := os.Stat(path)
+			info, err := opts.Files.Stat(path)
 			return err == nil && info.IsDir()
 		}
-		categories, err := os.ReadDir(repository.Location)
+		categories, err := opts.Files.ReadDir(repository.Location)
 		if err != nil {
 			return false
 		}
 		for _, category := range categories {
-			if !category.IsDir() {
+			if !category.IsDir() && (!opts.FollowRepositoryLinks || category.Type()&os.ModeSymlink == 0) {
 				continue
 			}
 			path := filepath.Join(repository.Location, category.Name(), selector.name)
-			if info, statErr := os.Stat(path); statErr == nil && info.IsDir() {
+			if info, statErr := opts.Files.Stat(path); statErr == nil && info.IsDir() {
 				return true
 			}
 		}

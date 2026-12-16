@@ -1,12 +1,14 @@
 package portage
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
+	"syscall"
 
 	"github.com/airencracken/arise/internal/atom"
 	eapis "github.com/airencracken/arise/internal/eapi"
@@ -45,6 +47,11 @@ func ReadRepositoryUpdates(root string) ([]RepositoryUpdate, error) {
 			continue
 		}
 		info, err := os.Stat(filepath.Join(dir, name))
+		// A dangling link does not designate an update file. Keep lookup
+		// failures for real entries and other link errors visible.
+		if entry.Type()&os.ModeSymlink != 0 && (os.IsNotExist(err) || errors.Is(err, syscall.ENOTDIR)) {
+			continue
+		}
 		if err != nil {
 			return nil, err
 		}

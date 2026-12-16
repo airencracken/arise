@@ -9,6 +9,7 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	eapis "github.com/airencracken/arise/internal/eapi"
+	"github.com/airencracken/gentooling"
 )
 
 // ValidateRepositoryProfiles enforces PMS 4.4 even when the selected
@@ -27,8 +28,12 @@ func repositoryProfileEAPI(profiles string) (string, error) {
 }
 
 func validateRepositoryName(profiles string) error {
+	return validateRepositoryNameIn(gentooling.RepositoryFiles{}, profiles)
+}
+
+func validateRepositoryNameIn(files gentooling.RepositoryFiles, profiles string) error {
 	path := filepath.Join(profiles, "repo_name")
-	fi, err := configInputStat(path)
+	fi, err := configInputStatIn(files, path)
 	if os.IsNotExist(err) {
 		return nil
 	}
@@ -38,7 +43,7 @@ func validateRepositoryName(profiles string) error {
 	if !fi.Mode().IsRegular() {
 		return fmt.Errorf("invalid repository name file %q", path)
 	}
-	data, err := os.ReadFile(path)
+	data, err := files.ReadFile(path)
 	if err != nil {
 		return err
 	}

@@ -92,6 +92,14 @@ class SiteTests(unittest.TestCase):
 			for api in row["counts"]:
 				self.assertIn(f'title="PMS {api} §', page.html)
 
+	def test_tree_differences(self):
+		page = self.pages["differences.html"]
+		self.assertIn("tree-audit.html", page.links)
+		self.assertIn("make compare-tree", page.html)
+		self.assertIn("pkg-2.ebuild", page.html)
+		self.assertIn("tree-audit.html", self.pages["pms.html"].links)
+		self.assertIn("differences.html#repository-versions", self.pages["tree-audit.html"].links)
+
 	def test_profile_differences(self):
 		from differences import SNAPSHOT
 		page = self.pages["differences.html"]
@@ -215,6 +223,10 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 			refs = dict(case_references("internal/integration", f"TestPMSTreeReaders/{api}/stale", api))
 			self.assertEqual("14.3" in refs, api == "9")
 			self.assertIn("14.1", refs)
+			for mode, section in (("implicit", "4.1"), ("hidden", "4.2"), ("empty-package", "4.3"), ("fallback", "4.4")):
+				self.assertIn(section, dict(case_references("internal/integration", f"TestPMSRecipeTree/{api}/{mode}", api)))
+			self.assertIn("4.4", dict(case_references("internal/integration", f"TestPMSMountedRepository/{api}/missing-master", api)))
+			self.assertIn("4.4.4", dict(case_references("internal/moveinst", f"TestPMSTreeUpdates/{api}", api)))
 			self.assertIn("4.4", dict(case_references("internal/integration", f"TestPMSTreeReaders/{api}/unsupported", api)))
 			refs = dict(case_references("internal/portage", f"TestPMSProfileCorpus/{api}/USE/remove", api))
 			self.assertEqual(set(refs), {"5.2.4", "5.3.1"})

@@ -156,6 +156,7 @@ CHECKS = {
 			"TestPMSUniqueVersions", *[f"TestPMSVersionIdentity/{api}" for api in EAPIS]],
 		"internal/moveinst": ["TestPMSUnknownMoveEAPI", "TestPMSRejectInvalidUpdates", "TestPMSUpdateFiles/0",
 			*[f"TestPMSUpdateFiles/{eapi}" for eapi in EAPIS],
+			*[f"TestPMSTreeUpdates/{api}" for api in ("0", *EAPIS)],
 			*[f"TestPMSVersionedSlotMoves/{eapi}" for eapi in EAPIS]],
 		"internal/worldmaint": ["TestPMSOrderedWorldMoves", *[f"TestPMSWorldEAPI/{api}" for api in EAPIS]],
 		"internal/packagequery": [f"TestPMSOfflineEAPI/{api}/{mode}" for api in EAPIS for mode in ("owner", "list", "which", "exact", "iuse")],
@@ -271,6 +272,12 @@ CHECKS = {
 			"TestPMSVisibleImplicitFlags", "TestPMSUnknownRepositoryEAPI", "TestPMSLegacyBinaryMetadata", "TestPMSBinaryVersionComponents", "TestPMSSourceVersionComponents"],
 		"internal/integration": [*[f"TestPMSPhaseExecution/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSBuildAvailability/{api}" for api in EAPIS],
+			*[f"TestPMSRecipeTree/{api}/{case}" for api in EAPIS for case in (
+				"ordinary", "linked", "parent-link", "linked-policy", "implicit", "excluded", "empty-list",
+				"hidden", "missing-category", "misnamed", "empty-package", "missing-package", "dangling",
+				"master-list", "fallback", "unsupported", "unsupported-master", "unknown")],
+			*[f"TestPMSMountedRepository/{api}/{case}" for api in EAPIS for case in (
+				"sibling", "source", "absolute", "cache", "eclass", "categories", "unsupported", "missing-master")],
 			*[f"TestPMSTreeReaders/{api}/{case}" for api in EAPIS for case in (
 				"fresh", "implicit", "cached", "empty", "misnamed", "directory", "source-link", "cache-link",
 				"excluded", "inherited", "unsupported", "stale", "dangling", "missing", "file", "restored", "parent-link")],

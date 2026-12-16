@@ -2,11 +2,9 @@ package walker
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
-	"syscall"
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/eapi"
@@ -19,11 +17,11 @@ import (
 // PackageReader inspects one package directory at a time without sourcing
 // ebuilds. Its eclass checksums live only for the current query.
 type PackageReader struct {
-	categories gentooling.RepositoryCategories
-	root       string
-	name       string
-	banned     map[string]bool
-	digests    *metadata.EclassDigests
+	recipes *gentooling.RecipeTree
+	root    string
+	name    string
+	banned  map[string]bool
+	digests *metadata.EclassDigests
 }
 
 // NewHeaderReader lists source identities without reading any cache. It
@@ -37,11 +35,11 @@ func NewHeaderReader(root string) (*PackageReader, error) {
 	if err := portage.ValidateRepositoryProfiles(root); err != nil {
 		return nil, err
 	}
-	categories, err := gentooling.ReadRepositoryCategories(root)
+	recipes, err := (gentooling.RepositoryFiles{}).OpenRecipeTree(root)
 	if err != nil {
 		return nil, err
 	}
-	return &PackageReader{root: root, name: repositoryName(root), categories: categories}, nil
+	return &PackageReader{root: root, name: repositoryName(root), recipes: recipes}, nil
 }
 
 func NewPackageReader(root string, repositories []portage.RepoEntry) (*PackageReader, error) {
@@ -65,11 +63,11 @@ func newPackageReader(root string, repositories []portage.RepoEntry, cache bool)
 	if err != nil {
 		return nil, err
 	}
-	categories, err := gentooling.ReadRepositoryCategories(dirs...)
+	recipes, err := (gentooling.RepositoryFiles{}).OpenRecipeTree(root, dirs[1:]...)
 	if err != nil {
 		return nil, err
 	}
-	r := &PackageReader{root: root, name: tree.Name, categories: categories}
+	r := &PackageReader{root: root, name: tree.Name, recipes: recipes}
 	r.banned, _ = readRepositoryEAPIPolicy(root)
 	if cache {
 		for i, dir := range dirs {
@@ -95,13 +93,9 @@ func (r *PackageReader) Versions(cp string) ([]SourceVersion, error) {
 	if err != nil || a.CP() != cp {
 		return nil, fmt.Errorf("invalid package name %q", cp)
 	}
-	if !r.categories.AllowsPackage(a.Category, a.Package) {
-		return nil, nil
-	}
-	dir := filepath.Join(r.root, a.Category)
 	var versions []SourceVersion
-	err = visitRecipes(context.Background(), dir, a.Category, a.Package, func(file sourceFile) error {
-		path, ver := file.path, file.version
+	err = r.recipes.WalkPackage(context.Background(), a.Category, a.Package, func(file gentooling.Recipe) error {
+		path, ver := file.Path, file.ID.Version
 		pf := a.Package + "-" + ver
 		source, err := os.ReadFile(path)
 		if err != nil {
@@ -123,9 +117,6 @@ func (r *PackageReader) Versions(cp string) ([]SourceVersion, error) {
 		versions = append(versions, v)
 		return nil
 	})
-	if pe, ok := err.(*os.PathError); ok && pe.Path == filepath.Join(dir, a.Package) && (os.IsNotExist(err) || errors.Is(err, syscall.ENOTDIR)) {
-		return nil, nil
-	}
 	if err != nil {
 		return nil, err
 	}

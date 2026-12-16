@@ -4,6 +4,31 @@ Compare Arise, Portage and pkgcore on the same synthetic inputs. Each row
 shows a reproducible difference. **Open** means the interpretation is still
 under review. Agreement between two tools alone cannot settle a PMS question.
 
+## Repository versions
+
+Arise, Portage 3.0.82.2 and pkgcore 0.12.47 listed versions of `cat/pkg`
+in 11 temporary layouts per edition. They agreed on 24 of 33 inputs.
+These three differences repeated in EAPIs 7, 8 and 9. The columns show
+version strings from direct lookup before dependency resolution.
+
+| Layout under `cat/` | Arise | Portage | pkgcore |
+| --- | --- | --- | --- |
+| Valid `pkg/pkg-1.ebuild` beside `.hidden` pointing to itself | 1 | 1 | None, link error |
+| `pkg/pkg-1.ebuild` is a directory | None | 1 | None |
+| `pkg/pkg-1.ebuild` points to a missing file and `pkg/pkg-2.ebuild` traverses a regular file | None | 1, 2 | None |
+
+**Interpretation.** PMS §4.2 requires ignoring hidden entries. The loop
+should leave version 1 visible. Under §4.3, a directory or broken link
+supplies no ebuild file. Arise keeps the valid sibling and rejects both
+kinds of false matches. These are differences in the other readers.
+They do not establish what a package manager will install.
+
+In disposable EAPI 9 roots, `pquery --raw` also reported the hidden
+link loop and returned no versions. `emerge --pretend --nodeps` hit
+`IsADirectoryError` and `NotADirectoryError` on the other two layouts.
+See the [repository audit](PMS_TREE.md) and
+[comparison fixture](../../internal/walker/tree_compare_live_test.go).
+
 ## Profile substitutions
 
 **Open question** — When a child profile sets `USE="three"` after a
@@ -22,6 +47,7 @@ Run the comparisons from the Arise checkout with Portage and pkgcore
 installed for Python 3.14.
 
 ```sh
+make compare-tree
 make compare-use-choices
 make compare-version-operators
 python3 -B scripts/compare_profile_stacking.py > profile-results.json

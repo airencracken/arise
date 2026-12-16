@@ -59,9 +59,18 @@ func runInspect(args []string) int {
 		fmt.Fprintln(os.Stderr, err)
 		return 2
 	}
-	// A link on a mounted system may be absolute in the target namespace.
-	// Never opt into host link resolution for a detached target.
-	candidates.FollowRepositoryLinks = filepath.Clean(paths.Root) == "/"
+	// A detached target may link to a sibling tree inside the mount.
+	// Keep the root open through both snapshot and source verification.
+	if filepath.Clean(paths.Root) != "/" {
+		root, err := os.OpenRoot(paths.Root)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "inspect: open target: %v\n", err)
+			return 1
+		}
+		defer root.Close()
+		candidates.Files.Root = root
+	}
+	candidates.FollowRepositoryLinks = true
 	consistency := gentooling.StabilizedLockless
 	if options.Locked {
 		consistency = gentooling.LockedAndStabilized
@@ -83,8 +92,8 @@ func runInspect(args []string) int {
 		return 1
 	}
 	report, err := packageinspect.Build(commandContext, snapshot, packageinspect.Options{
-		FollowRepositoryLinks: candidates.FollowRepositoryLinks,
-		VDB:                   paths.VDB, Strict: options.Strict, Query: query, Repositories: snapshot.Repositories, TargetKernel: options.TargetKernel,
+		FollowRepositoryLinks: candidates.FollowRepositoryLinks, Files: candidates.Files,
+		VDB: paths.VDB, Strict: options.Strict, Query: query, Repositories: snapshot.Repositories, TargetKernel: options.TargetKernel,
 	})
 	if err != nil {
 		if packageinspect.IsNotFound(err) && len(report.Diagnostics) != 0 {

@@ -5,9 +5,12 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 
+	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/vdb"
+	"github.com/airencracken/arise/internal/worldmaint"
 )
 
 func TestPMSVersionedSlotMoves(t *testing.T) {
@@ -137,5 +140,79 @@ func TestSavedRecipeCollision(t *testing.T) {
 		if _, err := Check(db, []Repository{{Name: "gentoo", Root: repo}}); err == nil {
 			t.Error("would overwrite existing recipe")
 		}
+	}
+}
+
+func TestPMSTreeUpdates(t *testing.T) {
+	for _, api := range []string{"0", "7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			root := t.TempDir()
+			db, repo := filepath.Join(root, "var/db/pkg"), filepath.Join(root, "repo")
+			updates := filepath.Join(repo, "profiles/updates")
+			if err := os.MkdirAll(updates, 0755); err != nil {
+				t.Fatal(err)
+			}
+			write := func(name, body string) {
+				if err := os.WriteFile(filepath.Join(repo, "profiles", name), []byte(body+"\n"), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if api != "0" {
+				write("eapi", api)
+			}
+			write("changes", "move cat/old cat/lib\nslotmove >=cat/lib-2 0 1\nslotmove cat/lib 1 2")
+			write("updates/.hidden", "invalid")
+			write("updates/latest", "slotmove cat/lib 2 3")
+			for file, target := range map[string]string{"4Q-2025": "../changes", "1Q-2026": "../missing", "2Q-2026": "../changes/child", "3Q-2026": ".."} {
+				if err := os.Symlink(target, filepath.Join(updates, file)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := syscall.Mkfifo(filepath.Join(updates, "4Q-2026"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			for i, slot := range []string{"0", "0/abi", "4"} {
+				writeInstalled(t, db, fmt.Sprintf("cat/old-%d", i+1), slot, "gentoo", nil)
+			}
+			repos := []Repository{{Name: "gentoo", Root: repo, Master: true}}
+			report, err := Check(db, repos)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := Apply(report.Actions, ApplyConfig{RootDir: root, VDBRoot: db, JournalDir: filepath.Join(root, "journal")}); err != nil {
+				t.Fatal(err)
+			}
+			moved := "2/abi"
+			if api == "8" || api == "9" {
+				moved = "3/abi"
+			}
+			for i, want := range []string{"0", moved, "4"} {
+				path := filepath.Join(db, fmt.Sprintf("cat/lib-%d/SLOT", i+1))
+				data, err := os.ReadFile(path)
+				if err != nil || strings.TrimSpace(string(data)) != want {
+					t.Errorf("%s got %q, want %q (%v)", path, data, want, err)
+				}
+			}
+			again, err := Check(db, repos)
+			if err != nil || len(again.Actions) != 0 {
+				t.Fatalf("repeat check %v %v", again, err)
+			}
+			// Changing an installed slot must not erase a world version constraint.
+			world := filepath.Join(root, "world")
+			if err := os.WriteFile(world, []byte(">=cat/old-2\n"), 0644); err != nil {
+				t.Fatal(err)
+			}
+			plan, err := worldmaint.Check(world, db, repo, &portage.Config{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := worldmaint.Apply(plan.Entries, plan.Actions); len(got) != 1 || got[0] != ">=cat/lib-2" {
+				t.Fatalf("world: %q", got)
+			}
+			write("eapi", "future")
+			if _, err := Check(db, repos); err == nil || !strings.Contains(err.Error(), "unsupported") {
+				t.Fatalf("unsupported EAPI: %v", err)
+			}
+		})
 	}
 }

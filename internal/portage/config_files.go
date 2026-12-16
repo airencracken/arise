@@ -5,15 +5,21 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/airencracken/gentooling"
 )
 
 // A dangling policy link must not silently remove masks or reset an EAPI.
 func configInputStat(path string) (os.FileInfo, error) {
-	fi, err := os.Lstat(path)
+	return configInputStatIn(gentooling.RepositoryFiles{}, path)
+}
+
+func configInputStatIn(files gentooling.RepositoryFiles, path string) (os.FileInfo, error) {
+	fi, err := files.Lstat(path)
 	if err != nil || fi.Mode()&os.ModeSymlink == 0 {
 		return fi, err
 	}
-	target, err := os.Stat(path)
+	target, err := files.Stat(path)
 	if err != nil {
 		return nil, fmt.Errorf("resolve configuration link %q: %w", path, err)
 	}
