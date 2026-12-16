@@ -265,3 +265,48 @@ func TestPMSInspectAtomGrammar(t *testing.T) {
 		})
 	}
 }
+
+func TestReverseDependencyCandidates(t *testing.T) {
+	target := gentooling.PackageID{Category: "cat", Name: "lib", Version: "1", Slot: "0"}
+	other := target
+	other.Category = "other"
+	a := []Installed{{Package: target}}
+	b := []Candidate{{Package: other}, {Package: target}}
+	for _, tc := range []struct {
+		metadata gentooling.DependencyMetadata
+		want     bool
+	}{
+		{gentooling.DependencyMetadata{Depend: ">=cat/lib-1:0"}, true},
+		{gentooling.DependencyMetadata{BDepend: "off? ( other/lib )"}, true},
+		{gentooling.DependencyMetadata{RDepend: "|| ( other/missing =cat/lib-1* )"}, true},
+		{gentooling.DependencyMetadata{IDepend: "cat/lib", Depend: "bad"}, true},
+		{gentooling.DependencyMetadata{PDepend: "other/lib"}, true},
+		{gentooling.DependencyMetadata{Depend: "cat/library other/lib-extra xcat/lib"}, false},
+		{gentooling.DependencyMetadata{Depend: ">cat/lib-1"}, false},
+		{gentooling.DependencyMetadata{RDepend: "off?( cat/lib )"}, false},
+	} {
+		owner := gentooling.InstalledPackage{ID: gentooling.PackageID{Category: "app", Name: "consumer", Version: "1"}, EAPI: "8", Dependencies: tc.metadata}
+		got := reverseDependencies([]gentooling.InstalledPackage{owner, {ID: target, EAPI: "8", Dependencies: tc.metadata}}, a, b)
+		if len(got) > 1 || (len(got) == 1) != tc.want || len(got) > 0 && got[0] != "app/consumer-1" {
+			t.Errorf("%+v: got %v, want match %t", tc.metadata, got, tc.want)
+		}
+	}
+}
+
+func BenchmarkReverseDependencies(b *testing.B) {
+	packages := make([]gentooling.InstalledPackage, 1200)
+	for i := range packages {
+		packages[i] = gentooling.InstalledPackage{
+			ID: gentooling.PackageID{Category: "app", Name: "consumer", Version: "1"}, EAPI: "8",
+			Dependencies: gentooling.DependencyMetadata{Depend: ">=dev-libs/other-1:0 ssl? ( dev-libs/openssl )", RDepend: "|| ( dev-libs/a dev-libs/b )", BDepend: "dev-build/tool"},
+		}
+	}
+	packages[0].Dependencies.PDepend = "cat/lib"
+	target := []Installed{{Package: gentooling.PackageID{Category: "cat", Name: "lib", Version: "1"}}}
+	b.ReportAllocs()
+	for b.Loop() {
+		if len(reverseDependencies(packages, target, nil)) != 1 {
+			b.Fatal("lost dependency")
+		}
+	}
+}

@@ -157,7 +157,7 @@ func Build(ctx context.Context, snapshot gentooling.SystemSnapshot, options Opti
 			Visibility:      evaluation.Visibility, Use: evaluation.Use, KernelRequirements: requirements,
 		})
 	}
-	report.RequiredBy = reverseDependencies(snapshot.Installed.Packages, report.Installed, report.Candidates, &report.Diagnostics)
+	report.RequiredBy = reverseDependencies(snapshot.Installed.Packages, report.Installed, report.Candidates)
 	modules := gentooling.ClassifyInstalledKernelModules(gentooling.InstalledInventory{Packages: snapshot.Installed.Packages}, options.TargetKernel)
 	report.Diagnostics = append(report.Diagnostics, diagnostics(modules.Issues)...)
 	for _, module := range modules.Packages {
@@ -217,7 +217,7 @@ func dependencyAtoms(metadata gentooling.DependencyMetadata, eapi string, origin
 	return unique(result)
 }
 
-func reverseDependencies(packages []gentooling.InstalledPackage, installed []Installed, candidates []Candidate, issues *[]Diagnostic) []string {
+func reverseDependencies(packages []gentooling.InstalledPackage, installed []Installed, candidates []Candidate) []string {
 	targets := make([]gentooling.PackageID, 0, len(installed)+len(candidates))
 	for _, item := range installed {
 		targets = append(targets, item.Package)
@@ -225,16 +225,16 @@ func reverseDependencies(packages []gentooling.InstalledPackage, installed []Ins
 	for _, item := range candidates {
 		targets = append(targets, item.Package)
 	}
+	// Every valid dependency spells its category/package literally. Reject
+	// unrelated records cheaply, then check syntax and match versions and
+	// slots normally. A substring by itself never establishes a match.
+	names := make(map[string]bool)
+	for _, target := range targets {
+		names[target.CP()] = true
+	}
 	var result []string
 	for _, pkg := range packages {
-		isTarget := false
-		for _, target := range targets {
-			if pkg.ID.CP() == target.CP() {
-				isTarget = true
-				break
-			}
-		}
-		if isTarget {
+		if names[pkg.ID.CP()] || !mentionsTarget(pkg.Dependencies, names) {
 			continue
 		}
 		var ignored []Diagnostic
@@ -259,6 +259,17 @@ func reverseDependencies(packages []gentooling.InstalledPackage, installed []Ins
 		}
 	}
 	return unique(result)
+}
+
+func mentionsTarget(deps gentooling.DependencyMetadata, names map[string]bool) bool {
+	for name := range names {
+		if strings.Contains(deps.Depend, name) || strings.Contains(deps.RDepend, name) ||
+			strings.Contains(deps.BDepend, name) || strings.Contains(deps.IDepend, name) ||
+			strings.Contains(deps.PDepend, name) {
+			return true
+		}
+	}
+	return false
 }
 
 type querySelector struct {
