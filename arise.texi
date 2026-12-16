@@ -327,6 +327,8 @@ See @ref{Search Filters} for all available search flags.
 List or inspect installed packages. Versionless line output is the default.
 Inspection options cover ownership, contents, USE flags, installed size,
 integrity, atom matching, presence, and best installed versions.
+Listings omit records with unknown EAPIs. Run @code{arise doctor vdb}
+to investigate a missing version before reinstalling it.
 
 @item query [@var{query-option}] @var{atom}
 Query indexed repository, binary-package, or installed metadata. It can report
@@ -751,8 +753,14 @@ entries; all combines both passes. Global @option{--json} emits a versioned
 report. World mode reports invalid, duplicate and obsolete selected targets
 without treating package-set references as package atoms.
 
-@item preserved-rebuild [flags]
-Scan for broken shared library links and rebuild affected packages.
+@item preserved-rebuild [--pretend]
+Inspect consumers of preserved libraries. Check whether a replacement is
+available in the installed slot. Review any suggested removals separately.
+@example
+arise --pretend --json preserved-rebuild
+arise --pretend @@preserved-rebuild
+@end example
+The first command scans. The second previews the rebuild plan.
 
 @item revdep-rebuild [flags]
 Full reverse dependency scan for broken ELF dependencies.

@@ -76,6 +76,7 @@ WORKER_SECTIONS = {
 }
 
 REBUILD_SECTIONS = {
+	"TestPMSQueryEAPI": ("2.1", "12.3.4"),
 	"TestPMSConfigDependencies": ("8.1", "8.3.3", "8.3.4", "9.1.14"),
 	"TestPMSCrossRootExclusion": ("11.3",),
 	"TestPMSPhaseExclusivity": ("11.3",),
@@ -104,8 +105,15 @@ REBUILD_SECTIONS = {
 
 CASE_SECTIONS = {
 	"internal/phaseproto": WORKER_SECTIONS,
+	"internal/vdbrepair": {"TestPMSRepairHeader": ("2.1", "7.3.1", "14.1")},
+	"internal/audit": {"TestPMSCleanerEAPI": ("2.1",)},
+	"internal/installedquery": {"TestPMSQueryReadOrder": ("2.1", "12.3.4")},
+	"internal/preserved": {"TestPMSLinkageEAPI": ("2.1",)},
+	"internal/recoveryset": {"TestPMSRecoveryEAPI": ("2.1",)},
 	"internal/rebuild": REBUILD_SECTIONS,
 	"cmd/arise": {
+		"TestPMSInstalledListEAPI": ("2.1",),
+		"TestPMSPreservedSlotEAPI": ("2.1", "7.3.1"),
 		"TestPMSPlanEffectiveUse": ("8.3.4", "11.1.1"),
 		"TestPMSUninstallOrder": ("8.1", "8.2.2"),
 		"TestPMSConfigPrompt": ("9.1.14", "11.1.3"),
@@ -121,6 +129,8 @@ CASE_SECTIONS = {
 		"TestPMSProfileDeprecation": ("5.2.3",),
 	},
 	"internal/binpkg": {
+		"TestPMSRecoveryIdentity": ("2.1",),
+		"TestPMSExtractionEAPI": ("2.1",),
 		"TestPMSBinaryImage": ("13.3.2", "13.4.1", "13.5"),
 	},
 	"internal/executor": {
@@ -135,6 +145,7 @@ CASE_SECTIONS = {
 		"TestPMSFetchRestrictions": ("7.3.2", "7.3.6"),
 	},
 	"internal/merge": {
+		"TestPMSUnknownOwner": ("2.1",),
 		"TestPMSImageBoundary": ("13.6",),
 		"TestPMSHardlink": ("13.3.1", "13.3.2", "13.5"),
 		"TestPMSDirectoryAlias": ("13.2", "13.2.1"),

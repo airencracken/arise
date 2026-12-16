@@ -89,13 +89,7 @@ func matchingCandidates(vdbDir string, rule *atom.Atom, callerUse map[string]boo
 		pkg := Package{
 			CPV: cpv, Version: parsed.Version,
 		}
-		if rule.Slot != "" {
-			pkg.Slot = strings.TrimSpace(read(path, "SLOT"))
-		}
-		if rule.Repo != "" {
-			pkg.Repository = strings.TrimSpace(read(path, "repository"))
-		}
-		ok, err := pkg.Matches(path, rule, callerUse)
+		ok, err := pkg.matches(path, rule, callerUse, true)
 		if err != nil {
 			return nil, err
 		}
@@ -109,12 +103,24 @@ func matchingCandidates(vdbDir string, rule *atom.Atom, callerUse map[string]boo
 // Matches checks an already located VDB entry without listing its category
 // again. The caller supplies the slot and repository when constrained.
 func (pkg Package) Matches(path string, rule *atom.Atom, callerUse map[string]bool) (bool, error) {
+	return pkg.matches(path, rule, callerUse, false)
+}
+
+func (pkg Package) matches(path string, rule *atom.Atom, callerUse map[string]bool, loadIdentity bool) (bool, error) {
 	if pkg.Version == nil || pkg.CPV != rule.CP()+"-"+pkg.Version.Raw {
 		return false, nil
 	}
 	level, err := vdb.ReadEAPI(path)
 	if err != nil || !eapis.Lookup(level).Known {
 		return false, err
+	}
+	if loadIdentity {
+		if rule.Slot != "" {
+			pkg.Slot = strings.TrimSpace(read(path, "SLOT"))
+		}
+		if rule.Repo != "" {
+			pkg.Repository = strings.TrimSpace(read(path, "repository"))
+		}
 	}
 	slot, subslot, _ := strings.Cut(pkg.Slot, "/")
 	if !rule.MatchesProvider(pkg.Version, slot, subslot, pkg.Repository) {

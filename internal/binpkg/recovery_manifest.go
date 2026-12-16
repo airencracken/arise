@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+
+	"github.com/airencracken/arise/internal/eapi"
 )
 
 const (
@@ -394,12 +396,41 @@ func (manifest *RecoveryManifest) ValidatePayloadDigest() error {
 	return nil
 }
 
+// A digest authenticates bytes relative to a manifest. It does not make
+// the archived VDB identifier agree with the package identity. Check
+// both before any captured dependency or lifecycle data can be used.
+func validateRecoveryEAPI(manifest *RecoveryManifest) error {
+	level := manifest.Package.EAPI
+	if !eapi.Lookup(level).Known {
+		return fmt.Errorf("binpkg: unsupported recovery EAPI %q", level)
+	}
+	saved := "0" // Legacy installed records can omit the file.
+	for _, item := range manifest.SourceVDB {
+		if item.Path != "EAPI" {
+			continue
+		}
+		raw, err := base64.StdEncoding.DecodeString(item.ContentBase64)
+		if err != nil || item.Type != "file" {
+			return fmt.Errorf("binpkg: invalid saved EAPI file")
+		}
+		saved = strings.TrimSuffix(string(raw), "\n")
+		break
+	}
+	if saved != level {
+		return fmt.Errorf("binpkg: saved EAPI %q disagrees with recovery EAPI %q", saved, level)
+	}
+	return nil
+}
+
 func validateRecoveryManifest(manifest *RecoveryManifest) error {
 	if manifest.Schema != 1 && manifest.Schema != RecoveryManifestSchema {
 		return &UnsupportedRecoverySchemaError{Schema: manifest.Schema}
 	}
 	if manifest.ArtifactKind != ArtifactKindRecovery {
 		return fmt.Errorf("binpkg: unsupported artifact kind %q", manifest.ArtifactKind)
+	}
+	if err := validateRecoveryEAPI(manifest); err != nil {
+		return err
 	}
 	if err := validateCaptureProvenance(manifest.Capture); err != nil {
 		return fmt.Errorf("binpkg: invalid recovery manifest capture context: %w", err)

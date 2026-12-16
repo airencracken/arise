@@ -59,3 +59,42 @@ func TestPMSMutationEAPI(t *testing.T) {
 		})
 	}
 }
+
+func TestPMSUnknownOwner(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			base := t.TempDir()
+			cfg := MergeConfig{RootDir: filepath.Join(base, "root"), VdbDir: filepath.Join(base, "root", "var", "db", "pkg"), Category: "cat", Package: "demo", Version: "1", JournalDir: filepath.Join(base, "journal"), VDBMetadata: map[string]string{"EAPI": api}}
+			image := filepath.Join(base, "image")
+			if err := makeDestDir(image, map[string]string{"usr/bin/demo": "original"}); err != nil {
+				t.Fatal(err)
+			}
+			if err := Merge(t.Context(), image, cfg); err != nil {
+				t.Fatal(err)
+			}
+			owner := filepath.Join(cfg.VdbDir, "cat/future-1")
+			if err := os.MkdirAll(owner, 0755); err != nil {
+				t.Fatal(err)
+			}
+			for k, v := range map[string]string{"EAPI": "0" + api + "\n", "CONTENTS": "obj /usr/bin/demo d41d8cd98f00b204e9800998ecf8427e 1\n"} {
+				if err := os.WriteFile(filepath.Join(owner, k), []byte(v), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			_, err := CheckCollisions(image, cfg.VdbDir, nil)
+			if err == nil || !strings.Contains(err.Error(), "unsupported EAPI") {
+				t.Errorf("collision scan: %v", err)
+			}
+			err = UnmergeWithConfig(t.Context(), UnmergeConfig{RootDir: cfg.RootDir, VDBDir: cfg.VdbDir, PackagePath: cfg.VdbPath(), JournalDir: cfg.JournalDir})
+			if err == nil || !strings.Contains(err.Error(), "unsupported EAPI") {
+				t.Errorf("unmerge: %v", err)
+			}
+			if _, err := os.Stat(cfg.VdbPath()); err != nil {
+				t.Error(err)
+			}
+			if data, err := os.ReadFile(filepath.Join(cfg.RootDir, "usr/bin/demo")); err != nil || string(data) != "original" {
+				t.Errorf("payload changed: %q %v", data, err)
+			}
+		})
+	}
+}

@@ -5,16 +5,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"runtime"
 	"sort"
 	"strings"
-	"sync"
-	"sync/atomic"
 
 	"github.com/airencracken/arise/internal/ingest"
 	"github.com/airencracken/arise/internal/installedquery"
 	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/packagequery"
+	"github.com/airencracken/arise/internal/vdb"
 )
 
 func runInstalled(args []string, dbPath, vdbPath string) int {
@@ -319,70 +317,27 @@ func runInstalledCheck(args []string, vdbPath string) int {
 	return 1
 }
 
-// Read independent categories concurrently on large systems. Filter and
-// write in ReadDir order so a slower category never reorders the output.
 func writeInstalled(out *bufio.Writer, vdbPath string, withVersions, prefixEqual bool, separator string) error {
-	categories, err := os.ReadDir(vdbPath)
+	cpvs, err := vdb.KnownCPVs(vdbPath)
 	if err != nil {
 		return err
 	}
-	type listing struct {
-		packages []os.DirEntry
-		err      error
-	}
-	groups := make([]listing, len(categories))
-	var next atomic.Int64
-	var wg sync.WaitGroup
-	scan := func() {
-		for {
-			i := int(next.Add(1) - 1)
-			if i >= len(categories) {
-				return
-			}
-			if categories[i].IsDir() {
-				groups[i].packages, groups[i].err = os.ReadDir(filepath.Join(vdbPath, categories[i].Name()))
-			}
-		}
-	}
-	if len(categories) < 24 {
-		scan()
-	} else {
-		for range min(6, runtime.GOMAXPROCS(0)) {
-			wg.Go(scan)
-		}
-		wg.Wait()
-	}
-	for i, category := range categories {
-		if !category.IsDir() {
+	for _, cpv := range cpvs {
+		cat, name, version, parseErr := metadata.ParseCPV(cpv)
+		if parseErr != nil || version == "" {
 			continue
 		}
-		packages, readErr := groups[i].packages, groups[i].err
-		if readErr != nil {
-			if os.IsNotExist(readErr) {
-				continue
-			}
-			return readErr
+		if prefixEqual {
+			_ = out.WriteByte('=')
 		}
-		for _, pkg := range packages {
-			if !pkg.IsDir() {
-				continue
-			}
-			cat, name, version, parseErr := metadata.ParseCPV(category.Name() + "/" + pkg.Name())
-			if parseErr != nil || version == "" {
-				continue
-			}
-			if prefixEqual {
-				_ = out.WriteByte('=')
-			}
+		if withVersions {
+			_, _ = out.WriteString(cpv)
+		} else {
 			_, _ = out.WriteString(cat)
 			_ = out.WriteByte('/')
-			if withVersions {
-				_, _ = out.WriteString(pkg.Name())
-			} else {
-				_, _ = out.WriteString(name)
-			}
-			_, _ = out.WriteString(separator)
+			_, _ = out.WriteString(name)
 		}
+		_, _ = out.WriteString(separator)
 	}
 	return nil
 }
@@ -412,43 +367,24 @@ type installedRecord struct {
 }
 
 func scanInstalled(vdbPath, selector string) ([]installedRecord, error) {
-	categories, err := os.ReadDir(vdbPath)
-	if err != nil {
-		return nil, err
-	}
-	var records []installedRecord
-	for _, category := range categories {
-		if !category.IsDir() {
-			continue
+	return vdb.ProjectKnown(vdbPath, func(dir, cpv string) (installedRecord, bool) {
+		categoryName, packageName, version, parseErr := metadata.ParseCPV(cpv)
+		if parseErr != nil || version == "" {
+			return installedRecord{}, false
 		}
-		packages, readErr := os.ReadDir(filepath.Join(vdbPath, category.Name()))
-		if readErr != nil {
-			continue
+		record := installedRecord{CP: categoryName + "/" + packageName, CPV: categoryName + "/" + packageName + "-" + version}
+		if selector == "repo" || selector == "no-repo" {
+			if data, readErr := os.ReadFile(filepath.Join(dir, "repository")); readErr == nil && strings.TrimSpace(string(data)) != "" {
+				record.HasRepo = true
+			}
 		}
-		for _, pkg := range packages {
-			if !pkg.IsDir() {
-				continue
+		if selector == "buildtime" || selector == "no-buildtime" {
+			if data, readErr := os.ReadFile(filepath.Join(dir, "BUILD_TIME")); readErr == nil && strings.TrimSpace(string(data)) != "" {
+				record.HasBuildTime = true
 			}
-			categoryName, packageName, version, parseErr := metadata.ParseCPV(category.Name() + "/" + pkg.Name())
-			if parseErr != nil || version == "" {
-				continue
-			}
-			dir := filepath.Join(vdbPath, category.Name(), pkg.Name())
-			record := installedRecord{CP: categoryName + "/" + packageName, CPV: categoryName + "/" + packageName + "-" + version}
-			if selector == "repo" || selector == "no-repo" {
-				if data, readErr := os.ReadFile(filepath.Join(dir, "repository")); readErr == nil && strings.TrimSpace(string(data)) != "" {
-					record.HasRepo = true
-				}
-			}
-			if selector == "buildtime" || selector == "no-buildtime" {
-				if data, readErr := os.ReadFile(filepath.Join(dir, "BUILD_TIME")); readErr == nil && strings.TrimSpace(string(data)) != "" {
-					record.HasBuildTime = true
-				}
-			}
-			records = append(records, record)
 		}
-	}
-	return records, nil
+		return record, true
+	})
 }
 
 func installedSelectorMatches(record installedRecord, selector string) bool {

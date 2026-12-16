@@ -25,12 +25,51 @@ func InstalledIdentities(ctx context.Context, root string) ([]Package, error) {
 	if !info.IsDir() {
 		return nil, fmt.Errorf("not an installed database directory: %s", root)
 	}
+	return collectCategories(ctx, root, categoryIdentities)
+}
+
+// ProjectKnown runs project concurrently across categories for read-only
+// listings. A missing legacy EAPI defaults to 0. Leave damaged and unknown
+// records to doctor vdb. Mutation and resolution require a full inventory.
+func ProjectKnown[T any](root string, project func(dir, cpv string) (T, bool)) ([]T, error) {
+	return collectCategories(context.Background(), root, func(_ context.Context, root, category string) ([]T, error) {
+		dir := filepath.Join(root, category)
+		entries, err := os.ReadDir(dir)
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		rows := make([]T, 0, len(entries))
+		for _, entry := range entries {
+			if !entry.IsDir() {
+				continue
+			}
+			path := filepath.Join(dir, entry.Name())
+			if _, ok := readIdentityField(unix.AT_FDCWD, path+"/EAPI", "EAPI", nil); !ok {
+				continue
+			}
+			if row, ok := project(path, category+"/"+entry.Name()); ok {
+				rows = append(rows, row)
+			}
+		}
+		return rows, nil
+	})
+}
+
+func KnownCPVs(root string) ([]string, error) {
+	return ProjectKnown(root, func(_, cpv string) (string, bool) { return cpv, true })
+}
+
+// Read independent categories concurrently, keeping ReadDir ordering.
+func collectCategories[T any](ctx context.Context, root string, read func(context.Context, string, string) ([]T, error)) ([]T, error) {
 	dirs, err := os.ReadDir(root)
 	if err != nil {
 		return nil, err
 	}
 	type category struct {
-		pkgs []Package
+		pkgs []T
 		err  error
 	}
 	groups := make([]category, len(dirs))
@@ -44,7 +83,7 @@ func InstalledIdentities(ctx context.Context, root string) ([]Package, error) {
 					return
 				}
 				if dirs[i].IsDir() {
-					groups[i].pkgs, groups[i].err = categoryIdentities(ctx, root, dirs[i].Name())
+					groups[i].pkgs, groups[i].err = read(ctx, root, dirs[i].Name())
 				}
 			}
 		})
@@ -53,7 +92,7 @@ func InstalledIdentities(ctx context.Context, root string) ([]Package, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	var result []Package
+	var result []T
 	for _, group := range groups {
 		if group.err != nil {
 			return nil, group.err
@@ -107,7 +146,7 @@ func committedIdentity(dir string) (string, bool) {
 			}
 			continue
 		}
-		value, ok := readIdentityField(fd, name, &snapshots[i])
+		value, ok := readIdentityField(fd, name, name, &snapshots[i])
 		if !ok {
 			return "", false
 		}
@@ -129,12 +168,17 @@ func committedIdentity(dir string) (string, bool) {
 	return repo, true
 }
 
-func readIdentityField(dir int, name string, st *unix.Stat_t) (string, bool) {
-	fd, err := unix.Openat(dir, name, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_CLOEXEC|unix.O_NONBLOCK, 0)
+// Committed identities require every field and retain its stat for a
+// second check. A name-only listing can also inspect legacy packages.
+func readIdentityField(dir int, path, name string, st *unix.Stat_t) (string, bool) {
+	fd, err := unix.Openat(dir, path, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_CLOEXEC|unix.O_NONBLOCK, 0)
 	if err != nil {
-		return "", false
+		return "", st == nil && name == "EAPI" && err == unix.ENOENT
 	}
 	defer unix.Close(fd)
+	if st == nil {
+		st = &unix.Stat_t{}
+	}
 	if unix.Fstat(fd, st) != nil || st.Mode&unix.S_IFMT != unix.S_IFREG || st.Size <= 0 || st.Size > 65536 {
 		return "", false
 	}

@@ -23,7 +23,7 @@ var commandHelp = map[string]commandHelpEntry{
 	"query":             {"arise query [--versions|--ebuild [--local|--include-masked]|--best-visible [--type=...]|--all-best-visible|--metadata=KEY,... [--type=ebuild|binary|installed]|--expand-virtual] [atom...]", "Query indexed repository metadata."},
 	"state":             {"arise state [json|fixture|installed|installed-cpv|available|available-cpv]", "Inspect installed and repository state."},
 	"search":            {"arise search [--system|--world] [options] [term]", "Search the index and installed packages. Use --system for profile roots or --world to include your selections."},
-	"installed":         {"arise installed [--versions|--match|--has|--best|--contents|--owner|--uses|--size|--check] [argument...]", "Inspect installed packages. Use --verbose installed --uses ATOM to show recorded flags and their descriptions."},
+	"installed":         {"arise installed [--versions|--match|--has|--best|--contents|--owner|--uses|--size|--check] [argument...]", "Inspect installed packages. If a record is missing from the list, run arise doctor vdb. Use --verbose installed --uses ATOM to show recorded flags and their descriptions."},
 	"info":              {"arise info [--value|--repositories|--repo-path|--repository-config|--masters|--eclasses|--eclass-path|--license-path|--use-desc|--preserved-libs|--is-protected|--filter-protected|--colors] [argument...]", "Show system settings and installed versions named by profiles/info_pkgs. Look up USE descriptions with --use-desc REPO FLAG or REPO CATEGORY/PACKAGE:FLAG. Use --license-path REPO LICENSE to check a license file in the repository or its masters. Use arise --json info for the complete package list. For Gentoo Prefix, set EPREFIX and check EROOT and VDB_PATH with --value. Prefix supports inspection, source previews, --buildpkgonly and local config. Use --usepkgonly for matching local binaries on a mounted ROOT. Live Prefix merges are disabled."},
 	"inspect":           {"arise inspect [--json] [--strict] [--locked] [--target-kernel=RELEASE] <atom>", "Compare installed and available package versions."},
 	"profile":           {"arise profile <show|list|diff> [--explain] [--json] [profile...]", "Compare repository profiles and inherited settings."},
@@ -48,8 +48,8 @@ var commandHelp = map[string]commandHelpEntry{
 	"config":            {"arise config <installed-atom>", "Check installed RDEPEND and PDEPEND, then run a trusted package's pkg_config phase. It may prompt for input. Use --pretend to identify the target without running code. A Prefix requires ROOT=/, its own VDB and configuration, and a matching installed EPREFIX."},
 	"news":              {"arise news <list|read NUMBER|read all|display NUMBER>", "List numbered news, mark items read, or display an item."},
 	"deselect":          {"arise deselect <atom>", "Remove a package from the world set."},
-	"preserved-rebuild": {"arise preserved-rebuild", "Rebuild consumers of preserved libraries."},
-	"revdep-rebuild":    {"arise revdep-rebuild", "Find and rebuild broken reverse dependencies."},
+	"preserved-rebuild": {"arise preserved-rebuild --pretend", "Inspect preserved library consumers and review unavailable slots. Use arise --pretend @preserved-rebuild to plan rebuilds."},
+	"revdep-rebuild":    {"arise revdep-rebuild --pretend", "List installed packages with unresolved ELF dependencies."},
 	"bench":             {"arise bench", "Run resolver performance benchmarks."},
 }
 

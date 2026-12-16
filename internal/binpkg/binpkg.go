@@ -190,9 +190,6 @@ func readArchiveInfo(ctx context.Context, path string, gpkg bool, policy GPKGPol
 		return nil, fmt.Errorf("binpkg: could not read package metadata from %s: %w", path, err)
 	}
 
-	if level, present := meta["EAPI"]; present && !eapis.Lookup(level).Known {
-		return nil, fmt.Errorf("binpkg: unsupported EAPI %q", level)
-	}
 	info := &BinPkgInfo{
 		Path: path,
 		Size: fi.Size(),
@@ -230,10 +227,16 @@ func readArchiveInfo(ctx context.Context, path string, gpkg bool, policy GPKGPol
 
 func readXPAKMetadata(f *os.File, size int64) (map[string]string, error) {
 	metadata, recognized, err := readStandardXPAKMetadata(f, size)
-	if recognized || err != nil {
-		return metadata, err
+	if !recognized && err == nil {
+		metadata, err = readLegacyXPAKMetadata(f, size)
 	}
-	return readLegacyXPAKMetadata(f, size)
+	if err != nil {
+		return nil, err
+	}
+	if level, present := metadata["EAPI"]; present && !eapis.Lookup(level).Known {
+		return nil, fmt.Errorf("binpkg: unsupported EAPI %q", level)
+	}
+	return metadata, nil
 }
 
 func readStandardXPAKMetadata(f *os.File, size int64) (map[string]string, bool, error) {
@@ -342,6 +345,17 @@ func readLegacyXPAKMetadata(f *os.File, size int64) (map[string]string, error) {
 	}
 	metaBytes := metaData[:cut]
 
+	// Do not let a second declaration overwrite the dialect of a
+	// legacy package before the common reader checks it.
+	seen := false
+	for line := range bytes.SplitSeq(metaBytes, []byte("\n")) {
+		if bytes.HasPrefix(line, []byte("EAPI=")) {
+			if seen {
+				return nil, fmt.Errorf("binpkg: duplicate legacy EAPI")
+			}
+			seen = true
+		}
+	}
 	return parseMetadataLines(metaBytes), nil
 }
 
@@ -403,6 +417,14 @@ func ExtractWithPolicy(ctx context.Context, pkgPath string, destDir string, poli
 	tarStart, err := findXPAKStart(f, fi.Size())
 	if err != nil {
 		return fmt.Errorf("binpkg: could not locate the data section in %s: %w", pkgPath, err)
+	}
+
+	// Raw tar archives have no trailer. For packages, check the EAPI
+	// on this open file before creating any destination entries.
+	if tarStart < fi.Size() {
+		if _, err := readXPAKMetadata(f, fi.Size()); err != nil {
+			return err
+		}
 	}
 
 	if _, err := f.Seek(0, io.SeekStart); err != nil {

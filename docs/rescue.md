@@ -740,7 +740,9 @@ Use real directories and regular files, without symlinks.
 If no healthy backup exists, substitute `--from-repo /archive/gentoo` in
 all three maintenance commands to reconstruct declarations. Use a trusted
 snapshot with the same repository name, identical saved and repository
-ebuilds and matching md5-cache fingerprint, EAPI and SLOT. The snapshot
+ebuilds and matching md5-cache fingerprint, EAPI and SLOT. The ebuild
+header, cache and installed EAPI must agree exactly. If they differ, find
+the matching snapshot or use a backup. The snapshot
 must contain all recorded eclasses with matching checksums. If an overlay
 needs a missing master eclass, use a matching VDB backup. Checksums cannot
 authenticate the snapshot. Arise never sources ebuilds or expands
@@ -941,6 +943,18 @@ the preservation registry. A missing registry yields no registered
 libraries. If the registry was lost, check the actual consumers before
 removing any library. A versioned filename alone cannot establish that a
 library was preserved.
+
+Run `arise --pretend --json preserved-rebuild` to inspect the affected
+packages. Arise checks the installed slot against supported ebuilds.
+When the slot is unavailable, review the reported consumers and any
+suggested removal preview. If the linkage check fails, resolve the error
+before considering removal. Use `arise --pretend @preserved-rebuild`
+to see the proposed rebuilds.
+
+If an unsupported EAPI blocks an ownership or linkage scan, use
+`arise doctor vdb` to locate the record. Keep the record intact until a
+manager that understands its EAPI can inspect it. Deleting the record
+can leave files without a known owner.
 
 ## Check LLVM and Clang targets
 

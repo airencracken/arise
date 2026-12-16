@@ -8,9 +8,12 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/airencracken/arise/internal/atom"
+	"github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/arise/internal/ebuild"
 	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/preserved"
+	"github.com/airencracken/arise/internal/vdb"
 )
 
 type preservedRepair struct {
@@ -87,23 +90,17 @@ func unavailablePreservedRepairs(packages []string) []preservedRepair {
 		if err != nil || version == "" {
 			continue
 		}
-		available := false
-		patterns := []string{
-			filepath.Join(*repoPath, category, packageName, "*.ebuild"),
-			filepath.Join("/var/db/repos", "*", category, packageName, "*.ebuild"),
-		}
-		for _, pattern := range patterns {
-			if matches, _ := filepath.Glob(pattern); len(matches) > 0 {
-				available = true
-				break
-			}
-		}
-		if available {
+		slot, err := preservedInstalledSlot(installedCPV)
+		if err != nil || repositoryHasSlot(category, packageName, slot) {
 			continue
 		}
 		exact := "=" + installedCPV
 		consumers, consumerErr := preserved.ReverseELFConsumers(*vdbDir, installedCPV)
-		if consumerErr == nil && len(consumers) > 0 {
+		if consumerErr != nil {
+			repairs = append(repairs, preservedRepair{Package: installedCPV, Action: "inspection-required", Reason: consumerErr.Error()})
+			continue
+		}
+		if len(consumers) > 0 {
 			closure, closureErr := preserved.ReverseELFRemovalClosure(*vdbDir, installedCPV)
 			if closureErr == nil && removableUnavailableClosure(closure) {
 				targets := make([]string, 0, len(closure))
@@ -112,7 +109,7 @@ func unavailablePreservedRepairs(packages []string) []preservedRepair {
 				}
 				repairs = append(repairs, preservedRepair{
 					Package: installedCPV, Action: "evaluate-removal-closure",
-					Reason:    "no current ebuild; native ELF consumers form an unselected unavailable retirement closure",
+					Reason:    "no ebuild for the installed slot and all native ELF consumers are unselected and unavailable",
 					Consumers: consumers, Closure: closure,
 					Command: "arise --pretend --json uninstall " + strings.Join(targets, " "),
 				})
@@ -120,14 +117,14 @@ func unavailablePreservedRepairs(packages []string) []preservedRepair {
 			}
 			repairs = append(repairs, preservedRepair{
 				Package: installedCPV, Action: "replacement-required",
-				Reason: "no current ebuild; removal would break installed ELF consumers", Consumers: consumers,
+				Reason: "removing the unavailable slot would break installed ELF consumers", Consumers: consumers,
 			})
 			continue
 		}
 		repairs = append(repairs, preservedRepair{
 			Package: installedCPV,
 			Action:  "evaluate-removal",
-			Reason:  "installed preserved-library consumer has no ebuild in configured repositories",
+			Reason:  "installed preserved-library consumer has no supported ebuild for its installed slot",
 			Command: "arise --pretend --json uninstall " + exact,
 		})
 	}
@@ -149,11 +146,10 @@ func removableUnavailableClosure(closure []string) bool {
 		if err != nil || selected[category+"/"+packageName] {
 			return false
 		}
-		installedSlotData, err := os.ReadFile(filepath.Join(*vdbDir, filepath.FromSlash(cpv), "SLOT"))
+		installedSlot, err := preservedInstalledSlot(cpv)
 		if err != nil {
 			return false
 		}
-		installedSlot := strings.SplitN(strings.TrimSpace(string(installedSlotData)), "/", 2)[0]
 		if repositoryHasSlot(category, packageName, installedSlot) {
 			return false
 		}
@@ -161,6 +157,25 @@ func removableUnavailableClosure(closure []string) bool {
 	return true
 }
 
+func preservedInstalledSlot(cpv string) (string, error) {
+	dir := filepath.Join(*vdbDir, filepath.FromSlash(cpv))
+	if err := vdb.RequireKnownEAPI(dir); err != nil {
+		return "", err
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, "SLOT"))
+	if err != nil {
+		return "", err
+	}
+	value := strings.TrimSpace(string(raw))
+	if err := atom.ValidateSlot(value); err != nil {
+		return "", err
+	}
+	slot, _, _ := strings.Cut(value, "/")
+	return slot, nil
+}
+
+// Inspect headers before using SLOT. Unverified cache data can belong to
+// an older ebuild, so an inconclusive static parse withholds removal advice.
 func repositoryHasSlot(category, packageName, installedSlot string) bool {
 	patterns := []string{filepath.Join(*repoPath, category, packageName, "*.ebuild"), filepath.Join("/var/db/repos", "*", category, packageName, "*.ebuild")}
 	seen := make(map[string]bool)
@@ -171,34 +186,27 @@ func repositoryHasSlot(category, packageName, installedSlot string) bool {
 				continue
 			}
 			seen[path] = true
-			repoRoot := filepath.Dir(filepath.Dir(filepath.Dir(path)))
-			cache := filepath.Join(repoRoot, "metadata", "md5-cache", category, strings.TrimSuffix(filepath.Base(path), ".ebuild"))
-			cacheKnown := false
-			if data, err := os.ReadFile(cache); err == nil {
-				for _, line := range strings.Split(string(data), "\n") {
-					if strings.HasPrefix(line, "SLOT=") {
-						cacheKnown = true
-						slot := strings.SplitN(strings.TrimPrefix(line, "SLOT="), "/", 2)[0]
-						if slot == installedSlot {
-							return true
-						}
-						break
-					}
-				}
+			if st, err := os.Stat(path); err != nil || !st.Mode().IsRegular() {
+				return true
 			}
-			if cacheKnown {
+			data, err := os.ReadFile(path)
+			if err != nil {
+				return true
+			}
+			source := string(data)
+			if !eapi.Lookup(ebuild.HeaderEAPI(source)).Executable {
 				continue
 			}
-			parsed, err := ebuild.ParseEbuild(path)
+			parsed, err := ebuild.ParseSource(path, source)
 			if err != nil {
 				return true
 			}
 			raw, ok := parsed.Variables["SLOT"]
 			if !ok {
-				return installedSlot == "0"
+				return true
 			}
 			slot := strings.SplitN(strings.Trim(strings.TrimSpace(raw), "\"'"), "/", 2)[0]
-			if strings.ContainsAny(slot, "$`(){}") {
+			if atom.ValidateSlot(slot) != nil {
 				return true
 			}
 			if slot == installedSlot {

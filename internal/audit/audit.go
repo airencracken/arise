@@ -9,11 +9,13 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/airencracken/arise/internal/vdb"
 )
 
 var (
 	pythonSitePackagesRE = regexp.MustCompile(`/usr/lib(?:64)?/python(\d+\.\d+)/`)
-	perlVendorPathRE      = regexp.MustCompile(`/usr/lib(?:64)?/perl5/(?:(?:vendor|site)_perl/)?(\d+\.\d+(?:\.\d+)?)/`)
+	perlVendorPathRE     = regexp.MustCompile(`/usr/lib(?:64)?/perl5/(?:(?:vendor|site)_perl/)?(\d+\.\d+(?:\.\d+)?)/`)
 )
 
 type VdbAuditResult struct {
@@ -24,9 +26,9 @@ type VdbAuditResult struct {
 }
 
 type auditScanner struct {
-	vdbPath    string
-	pathRegexp *regexp.Regexp
-	auditType  string
+	vdbPath          string
+	pathRegexp       *regexp.Regexp
+	auditType        string
 	getSystemVersion func() (string, error)
 }
 
@@ -65,6 +67,9 @@ func (s *auditScanner) scan() ([]VdbAuditResult, error) {
 
 		pkgDir, hasContents := resolvePackageDir(childPath)
 		if hasContents {
+			if err := vdb.RequireKnownEAPI(pkgDir); err != nil {
+				return nil, err
+			}
 			r := s.processPackage(pkgDir, entry.Name(), noSysVer, sysVer)
 			if r != nil {
 				results = append(results, *r)
@@ -82,6 +87,9 @@ func (s *auditScanner) scan() ([]VdbAuditResult, error) {
 			}
 			subPkgDir := filepath.Join(childPath, sub.Name())
 			fullName := entry.Name() + "/" + sub.Name()
+			if err := vdb.RequireKnownEAPI(subPkgDir); err != nil {
+				return nil, err
+			}
 			r := s.processPackage(subPkgDir, fullName, noSysVer, sysVer)
 			if r != nil {
 				results = append(results, *r)

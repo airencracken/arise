@@ -12,6 +12,7 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/binpkg"
+	installed "github.com/airencracken/arise/internal/vdb"
 )
 
 // Addition records a planned install into a previously empty slot. Only a
@@ -85,6 +86,9 @@ func RecordAddition(set, vdb string, action Addition) error {
 			continue
 		}
 		entry := filepath.Join(vdb, a.CPV)
+		if err := installed.RequireKnownEAPI(entry); err != nil {
+			return err
+		}
 		slot, err := os.ReadFile(filepath.Join(entry, "SLOT"))
 		if err != nil {
 			return err
@@ -151,6 +155,9 @@ func reviewAddition(set, vdb string, m *Manifest, a Addition) (string, error) {
 	}
 	if !info.IsDir() {
 		return "", fmt.Errorf("recovery set: invalid installed record %s", a.CPV)
+	}
+	if err := installed.RequireKnownEAPI(path); err != nil {
+		return "", err
 	}
 	digest, err := binpkg.InstalledRecordSHA256(path)
 	if err != nil {

@@ -1797,7 +1797,11 @@ func preflightHasVersionQueries(ebuildFile string, eb *ebuild.Ebuild, repositori
 			if !entry.IsDir() || !strings.HasPrefix(entry.Name(), "vala-") {
 				continue
 			}
-			slotData, err := os.ReadFile(filepath.Join(brootVDB, "dev-lang", entry.Name(), "SLOT"))
+			dir := filepath.Join(brootVDB, "dev-lang", entry.Name())
+			if vdb.RequireKnownEAPI(dir) != nil {
+				continue
+			}
+			slotData, err := os.ReadFile(filepath.Join(dir, "SLOT"))
 			if err != nil {
 				continue
 			}
@@ -1876,7 +1880,11 @@ func preflightHasVersionQueries(ebuildFile string, eb *ebuild.Ebuild, repositori
 			if parseErr != nil || installed.Package != "python" {
 				continue
 			}
-			slotData, err := os.ReadFile(filepath.Join(brootVDB, "dev-lang", entry.Name(), "SLOT"))
+			dir := filepath.Join(brootVDB, "dev-lang", entry.Name())
+			if vdb.RequireKnownEAPI(dir) != nil {
+				continue
+			}
+			slotData, err := os.ReadFile(filepath.Join(dir, "SLOT"))
 			if err != nil {
 				continue
 			}
@@ -2147,30 +2155,24 @@ func preflightBestVersions(db queryVDBs) map[string]string {
 		domains[dir] = append(domains[dir], key)
 	}
 	for vdbDir, keys := range domains {
-		categories, err := os.ReadDir(vdbDir)
+		// A preflight miss falls through to the live query helper.
+		cpvs, err := vdb.KnownCPVs(vdbDir)
 		if err != nil {
 			continue
 		}
-		for _, category := range categories {
-			if !category.IsDir() {
+		best := make(map[string]*atom.Version)
+		for _, cpv := range cpvs {
+			candidate, err := atom.Parse(cpv)
+			if err != nil || candidate.Version == nil {
 				continue
 			}
-			packages, _ := os.ReadDir(filepath.Join(vdbDir, category.Name()))
-			for _, pkg := range packages {
-				if !pkg.IsDir() {
-					continue
-				}
-				candidate, err := atom.Parse(category.Name() + "/" + pkg.Name())
-				if err != nil || candidate.Version == nil {
-					continue
-				}
-				key := keys[0] + "\t" + candidate.CP()
-				current, _ := atom.Parse(result[key])
-				if current == nil || current.Version == nil || candidate.Version.Compare(current.Version) > 0 {
-					for _, domain := range keys {
-						result[domain+"\t"+candidate.CP()] = category.Name() + "/" + pkg.Name()
-					}
-				}
+			cp := candidate.CP()
+			if current := best[cp]; current != nil && candidate.Version.Compare(current) <= 0 {
+				continue
+			}
+			best[cp] = candidate.Version
+			for _, domain := range keys {
+				result[domain+"\t"+cp] = cpv
 			}
 		}
 	}

@@ -710,6 +710,8 @@ for invalid arguments. Put flags before profile operands.
 List or inspect installed packages. Inspection options include
 \fB\-\-owner\fR, \fB\-\-contents\fR, \fB\-\-uses\fR, \fB\-\-size\fR,
 \fB\-\-check\fR, \fB\-\-match\fR, \fB\-\-has\fR, and \fB\-\-best\fR.
+Listings omit records with unknown EAPIs. Run \fBarise doctor vdb\fR
+to investigate a missing version before reinstalling it.
 
 .PP
 Arise is a self-contained alternative with capabilities that overlap
@@ -1066,8 +1068,13 @@ targets without treating package-set references as package atoms.
 
 .TP
 \fBpreserved-rebuild\fR [\fIflags\fR]
-Scan for broken shared library links and rebuild affected packages.
-Equivalent to \fBemerge @preserved-rebuild\fR.
+Inspect consumers of preserved libraries and check for replacements in the
+installed slot. Review any suggested removals separately.
+Scan first, then preview the rebuild plan.
+.EX
+arise \-\-pretend \-\-json preserved-rebuild
+arise \-\-pretend @preserved-rebuild
+.EE
 
 .TP
 \fBrevdep-rebuild\fR [\fIflags\fR]

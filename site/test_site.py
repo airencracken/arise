@@ -229,6 +229,12 @@ class SiteTests(unittest.TestCase):
 					self.assertNotIn("None", url)
 					self.assertIn(f'href="{url}">§{section}</a>', row, case)
 		for api in ("7", "8", "9"):
+			for package, case in (("internal/rebuild", "QueryEAPI"), ("internal/installedquery", "QueryReadOrder")):
+				refs = dict(case_references(package, f"TestPMS{case}/{api}", api))
+				self.assertEqual(set(refs), {"2.1", "12.3.4"})
+			for form in ("legacy", "standard"):
+				refs = dict(case_references("internal/binpkg", f"TestPMSExtractionEAPI/{api}/{form}", api))
+				self.assertEqual(set(refs), {"2.1"})
 			for layout in ("merged", "split"):
 				refs = dict(case_references("cmd/arise", f"TestPMSInfoGlobalUse/{api}/{layout}", api))
 				self.assertEqual(set(refs), {"5.2.12" if api == "9" else "5.2.11", "5.3.2", "11.1.1"})

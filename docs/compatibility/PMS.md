@@ -153,6 +153,27 @@ can explain why a package was omitted. Normal index lookups, file ownership,
 offline ebuild selection and missing IUSE recovery skip unknown EAPIs.
 An omitted EAPI in a legacy installed record still defaults to 0.
 
+#### Where an unknown EAPI changes a decision
+
+The [PMS 7](https://projects.gentoo.org/pms/7/pms.html#x1-120002.1),
+[PMS 8](https://projects.gentoo.org/pms/8/pms.html#x1-120002.1) and
+[PMS 9](https://projects.gentoo.org/pms/9/pms.html#x1-120002.1)
+rules in §2.1 apply to each package version. A different version with a
+recognized identifier remains eligible.
+
+| Path | Expected result | Regression |
+| --- | --- | --- |
+| Installed listings and phase queries | Omit the version. The live query and precomputed `best_version` agree in ROOT, SYSROOT and BROOT. | [Text and JSON](../../cmd/arise/installed_eapi_test.go), [worker](../../internal/rebuild/query_eapi_test.go) |
+| Matching with slot, repository or USE constraints | Check EAPI before opening other metadata. | [File open events](../../internal/installedquery/eapi_linux_test.go) |
+| Collision checks and unmerge | Stop if shared ownership cannot be established. Keep the original files and VDB record. | [Ownership](../../internal/merge/unknown_eapi_test.go) |
+| ELF linkage, Python and Perl | Report the affected record before suggesting repairs from an incomplete scan. | [ELF](../../internal/preserved/eapi_test.go), [cleaners](../../internal/audit/eapi_test.go) |
+| Recovery | Verify the captured EAPI against the manifest. Reject an unknown predecessor or addition before recording a receipt. | [Captured identity](../../internal/binpkg/recovery_manifest_test.go), [rollback](../../internal/recoveryset/rollback_test.go) |
+| Repository repair | Compare the actual ebuild header with the installed and cached identifiers before planning and again under the VDB lock, even if the cache fingerprint matches. | [Repair approval](../../internal/vdbrepair/eapi_test.go) |
+| XPAK | Reject unknown EAPIs in both the standard and legacy formats before extracting files. | [Extract and read metadata](../../internal/binpkg/extraction_eapi_test.go) |
+
+These are selected paths. The audit of all metadata readers and EAPI
+comparisons remains open.
+
 ### Identity requirements and portable tests
 
 Run these commands from an Arise checkout next to a Gentooling checkout

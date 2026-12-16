@@ -109,3 +109,43 @@ func TestRejectInvalidPlannedAdditions(t *testing.T) {
 		}
 	}
 }
+
+func TestPMSRecoveryEAPI(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			base := t.TempDir()
+			root := filepath.Join(base, "root")
+			db := filepath.Join(root, "vdb")
+			old := createInstalledFixture(t, root, root, "cat", "app", "1", "usr/bin/app")
+			publish := validRequest(base, root, []Package{{VDBEntryPath: old}})
+			publish.VDBDir = db
+			tool := Addition{"cat/tool-1", "0", "gentoo"}
+			publish.Additions = []Addition{tool}
+			set, err := Publish(t.Context(), publish)
+			if err != nil {
+				t.Fatal(err)
+			}
+			dir := createInstalledFixture(t, root, root, "cat", "tool", "1", "usr/bin/tool")
+			write := func(key, value string) {
+				if err := os.WriteFile(filepath.Join(dir, key), []byte(value), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			write("SLOT", "0\n")
+			write("EAPI", "0"+api+"\n")
+			if path, err := restoreReplacement(db, "cat", "tool", "0", dir); err == nil || !strings.Contains(err.Error(), "unsupported EAPI") || path != "" {
+				t.Errorf("untrusted replacement %q %v", path, err)
+			}
+			if err := RecordAddition(set, db, tool); err == nil || !strings.Contains(err.Error(), "unsupported EAPI") {
+				t.Errorf("receipt: %v", err)
+			}
+			if _, err := os.Stat(receiptPath(set, tool.CPV)); !os.IsNotExist(err) {
+				t.Fatalf("receipt published: %v", err)
+			}
+			write("EAPI", api+"\n")
+			if err := RecordAddition(set, db, tool); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}

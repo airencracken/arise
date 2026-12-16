@@ -15,6 +15,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/airencracken/arise/internal/vdb"
 	"github.com/airencracken/gentooling"
 )
 
@@ -494,6 +495,9 @@ func FindOwningPackages(vdbRoot string, files []string) (map[string]string, erro
 				continue
 			}
 			vdbPkgPath := filepath.Join(catPath, pkg.Name())
+			if err := vdb.RequireKnownEAPI(vdbPkgPath); err != nil {
+				return nil, err
+			}
 			contentsPath := filepath.Join(vdbPkgPath, "CONTENTS")
 			data, err := os.ReadFile(contentsPath)
 			if err != nil {
@@ -547,6 +551,9 @@ func vdbContentsMap(vdbRoot string) (map[string]string, error) {
 				continue
 			}
 			vdbPkgPath := filepath.Join(catPath, pkg.Name())
+			if err := vdb.RequireKnownEAPI(vdbPkgPath); err != nil {
+				return nil, err
+			}
 			contentsPath := filepath.Join(vdbPkgPath, "CONTENTS")
 			data, err := os.ReadFile(contentsPath)
 			if err != nil {
@@ -579,6 +586,9 @@ func vdbContentsMap(vdbRoot string) (map[string]string, error) {
 // renames, repository transitions, or stale dynamic-deps metadata.
 func ReverseELFConsumers(vdbRoot, installedCPV string) ([]string, error) {
 	target := filepath.Join(vdbRoot, filepath.FromSlash(installedCPV), "NEEDED.ELF.2")
+	if err := vdb.RequireKnownEAPI(filepath.Dir(target)); err != nil {
+		return nil, err
+	}
 	data, err := os.ReadFile(target)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -623,7 +633,11 @@ func ReverseELFConsumers(vdbRoot, installedCPV string) ([]string, error) {
 			if cpv == installedCPV {
 				continue
 			}
-			consumerData, err := os.ReadFile(filepath.Join(vdbRoot, category.Name(), pkg.Name(), "NEEDED.ELF.2"))
+			dir := filepath.Join(vdbRoot, category.Name(), pkg.Name())
+			if err := vdb.RequireKnownEAPI(dir); err != nil {
+				return nil, err
+			}
+			consumerData, err := os.ReadFile(filepath.Join(dir, "NEEDED.ELF.2"))
 			if err != nil {
 				continue
 			}
@@ -901,6 +915,10 @@ func RevdepRebuild(root, vdbRoot string) ([]string, error) {
 	// class/ABI and SONAME.  It does not reject a provider merely because the
 	// consumer's recorded RUNPATH would not find it (ldd can therefore be
 	// stricter than revdep-rebuild for private toolchain layouts).
+	// Collect the providers and their consumer records from the same
+	// EAPI-checked snapshot, avoiding a second VDB traversal.
+	type linkage struct{ cpv, metadata string }
+	var records []linkage
 	providers := make(map[string]bool)
 	for _, category := range categories {
 		if !category.IsDir() {
@@ -911,11 +929,17 @@ func RevdepRebuild(root, vdbRoot string) ([]string, error) {
 			if !pkg.IsDir() {
 				continue
 			}
-			metadata, readErr := os.ReadFile(filepath.Join(vdbRoot, category.Name(), pkg.Name(), "NEEDED.ELF.2"))
-			if readErr != nil {
+			dir := filepath.Join(vdbRoot, category.Name(), pkg.Name())
+			if err := vdb.RequireKnownEAPI(dir); err != nil {
+				return nil, err
+			}
+			metadata, readErr := os.ReadFile(filepath.Join(dir, "NEEDED.ELF.2"))
+			if readErr != nil || len(metadata) == 0 {
 				continue
 			}
-			for _, line := range strings.Split(string(metadata), "\n") {
+			record := linkage{category.Name() + "/" + pkg.Name(), string(metadata)}
+			records = append(records, record)
+			for _, line := range strings.Split(record.metadata, "\n") {
 				fields := strings.Split(line, ";")
 				if len(fields) < 5 || strings.TrimSpace(fields[2]) == "" {
 					continue
@@ -928,42 +952,29 @@ func RevdepRebuild(root, vdbRoot string) ([]string, error) {
 		}
 	}
 	loaderNames := loaderLibraryNames(root)
-	for _, category := range categories {
-		if !category.IsDir() {
-			continue
-		}
-		packages, _ := os.ReadDir(filepath.Join(vdbRoot, category.Name()))
-		for _, pkg := range packages {
-			if !pkg.IsDir() {
+	for _, record := range records {
+		broken := false
+		for _, line := range strings.Split(record.metadata, "\n") {
+			fields := strings.Split(line, ";")
+			if len(fields) < 5 {
 				continue
 			}
-			metadata, readErr := os.ReadFile(filepath.Join(vdbRoot, category.Name(), pkg.Name(), "NEEDED.ELF.2"))
-			if readErr != nil {
+			binaryPath := filepath.Join(root, strings.TrimPrefix(filepath.Clean(fields[1]), string(filepath.Separator)))
+			if info, statErr := os.Stat(binaryPath); statErr != nil || info.IsDir() {
+				// Stale VDB linkage rows for payload paths that no longer
+				// exist cannot represent a currently broken executable.
 				continue
 			}
-			broken := false
-			for _, line := range strings.Split(string(metadata), "\n") {
-				fields := strings.Split(line, ";")
-				if len(fields) < 5 {
-					continue
-				}
-				binaryPath := filepath.Join(root, strings.TrimPrefix(filepath.Clean(fields[1]), string(filepath.Separator)))
-				if info, statErr := os.Stat(binaryPath); statErr != nil || info.IsDir() {
-					// Stale VDB linkage rows for payload paths that no longer
-					// exist cannot represent a currently broken executable.
-					continue
-				}
-				for _, library := range strings.Split(fields[4], ",") {
-					library = strings.TrimSpace(library)
-					if library != "" && !providers[fields[0]+"\x00"+library] && !loaderNames[library] {
-						needRebuild[category.Name()+"/"+pkg.Name()] = true
-						broken = true
-						break
-					}
-				}
-				if broken {
+			for _, library := range strings.Split(fields[4], ",") {
+				library = strings.TrimSpace(library)
+				if library != "" && !providers[fields[0]+"\x00"+library] && !loaderNames[library] {
+					needRebuild[record.cpv] = true
+					broken = true
 					break
 				}
+			}
+			if broken {
+				break
 			}
 		}
 	}

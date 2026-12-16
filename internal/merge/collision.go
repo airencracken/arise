@@ -9,6 +9,7 @@ import (
 	"github.com/airencracken/arise/internal/contents"
 	"github.com/airencracken/arise/internal/diagnostic"
 	"github.com/airencracken/arise/internal/metadata"
+	"github.com/airencracken/arise/internal/vdb"
 )
 
 // Exclusions name exact VDB directories replaced by this transaction.
@@ -183,6 +184,11 @@ func walkVDBPackages(vdbRoot string, visit func(string) error) error {
 				continue
 			}
 			pkgDir := filepath.Join(catPath, pkgEntry.Name())
+			// Skipping an unknown owner or consumer would make an
+			// incomplete ownership or linkage scan authorize removals.
+			if err := vdb.RequireKnownEAPI(pkgDir); err != nil {
+				return err
+			}
 			if err := visit(pkgDir); err != nil {
 				return err
 			}

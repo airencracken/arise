@@ -20,6 +20,7 @@ import (
 	"github.com/airencracken/arise/internal/contents"
 	"github.com/airencracken/arise/internal/merge"
 	"github.com/airencracken/arise/internal/oplock"
+	"github.com/airencracken/arise/internal/vdb"
 )
 
 type RestorePlan struct {
@@ -242,6 +243,9 @@ func restoreReplacementForMove(vdbDir, category, packageName, slot, target, move
 			continue
 		}
 		path := filepath.Join(directory, entry.Name())
+		if err := vdb.RequireKnownEAPI(path); err != nil {
+			return "", err
+		}
 		installedSlot, err := os.ReadFile(filepath.Join(path, "SLOT"))
 		if err != nil {
 			return "", fmt.Errorf("recovery set: read installed slot %s: %w", path, err)

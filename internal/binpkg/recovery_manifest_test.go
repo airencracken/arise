@@ -248,7 +248,7 @@ func validRecoveryManifestForTest() RecoveryManifest {
 	payloadDigest, _ := evidenceSHA256(payload)
 	return RecoveryManifest{
 		Schema: RecoveryManifestSchema, ArtifactKind: ArtifactKindRecovery,
-		Package:   PackageIdentity{Category: "sys-devel", Package: "fixture", Version: "1"},
+		Package:   PackageIdentity{Category: "sys-devel", Package: "fixture", Version: "1", EAPI: "8"},
 		Capture:   LegacyCaptureProvenance(),
 		SourceVDB: vdb, Payload: payload, SourceVDBSHA256: vdbDigest, SourceRootSHA256: payloadDigest,
 	}
@@ -259,4 +259,44 @@ func differentBase64Byte(value byte) byte {
 		return 'B'
 	}
 	return 'A'
+}
+
+func TestPMSRecoveryIdentity(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			for _, tc := range []struct {
+				label, raw string
+				valid      bool
+			}{
+				{api, api + "\n", true}, {api, api, true}, {api, "0" + api, false}, {"0" + api, "0" + api, false},
+				{api, api + "\n\n", false}, {api, "0", false}, {api, "", false}, {"10", "10", false},
+			} {
+				m := validRecoveryManifestForTest()
+				m.Package.EAPI = tc.label
+				f := &m.SourceVDB[0]
+				f.ContentBase64 = base64.StdEncoding.EncodeToString([]byte(tc.raw))
+				f.Size = int64(len(tc.raw))
+				digest := sha256.Sum256([]byte(tc.raw))
+				f.SHA256 = hex.EncodeToString(digest[:])
+				m.SourceVDBSHA256, _ = evidenceSHA256(m.SourceVDB)
+				err := validateRecoveryManifest(&m)
+				if (err == nil) != tc.valid || err != nil && !strings.Contains(err.Error(), "EAPI") {
+					t.Errorf("label=%q captured=%q: %v", tc.label, tc.raw, err)
+				}
+			}
+		})
+	}
+}
+
+func TestPMSRecoveryLegacyEAPI(t *testing.T) {
+	m := validRecoveryManifestForTest()
+	m.SourceVDB = nil
+	m.SourceVDBSHA256, _ = evidenceSHA256(m.SourceVDB)
+	if err := validateRecoveryManifest(&m); err == nil || !strings.Contains(err.Error(), "EAPI") {
+		t.Fatalf("missing captured EAPI: %v", err)
+	}
+	m.Package.EAPI = "0"
+	if err := validateRecoveryManifest(&m); err != nil {
+		t.Fatalf("missing legacy EAPI: %v", err)
+	}
 }

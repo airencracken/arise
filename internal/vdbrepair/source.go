@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	eapis "github.com/airencracken/arise/internal/eapi"
+	recipes "github.com/airencracken/arise/internal/ebuild"
 	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/vdb"
 )
@@ -85,8 +86,18 @@ func read(path string) (string, error) {
 
 func identity(dir string, pkg vdb.Package) (map[string]string, error) {
 	pf := filepath.Base(dir)
-	record := make(map[string]string)
-	for _, key := range []string{"CATEGORY", "PF", "EAPI", "SLOT", "repository", "COUNTER", "BUILD_TIME", "USE", "IUSE", "CONTENTS", "BUILD_ID", "ARISE_PHASE_ENV_ABI", pf + ".ebuild"} {
+	if !eapis.Lookup(pkg.EAPI).Known {
+		return nil, fmt.Errorf("unrecognized installed EAPI %q", pkg.EAPI)
+	}
+	level, err := read(filepath.Join(dir, "EAPI"))
+	if err != nil {
+		return nil, err
+	}
+	if strings.TrimSuffix(level, "\n") != pkg.EAPI {
+		return nil, fmt.Errorf("inconsistent EAPI in %q", dir)
+	}
+	record := map[string]string{"EAPI": level}
+	for _, key := range []string{"CATEGORY", "PF", "SLOT", "repository", "COUNTER", "BUILD_TIME", "USE", "IUSE", "CONTENTS", "BUILD_ID", "ARISE_PHASE_ENV_ABI", pf + ".ebuild"} {
 		raw, err := read(filepath.Join(dir, key))
 		if errors.Is(err, os.ErrNotExist) && (key == "BUILD_ID" || key == "ARISE_PHASE_ENV_ABI" || key == pf+".ebuild") {
 			continue
@@ -96,10 +107,7 @@ func identity(dir string, pkg vdb.Package) (map[string]string, error) {
 		}
 		record[key] = raw
 	}
-	if !eapis.Lookup(pkg.EAPI).Known {
-		return nil, fmt.Errorf("unrecognized installed EAPI %q", pkg.EAPI)
-	}
-	if strings.TrimSpace(record["CATEGORY"]) != pkg.Category || strings.TrimSpace(record["PF"]) != pf || strings.TrimSpace(record["EAPI"]) != pkg.EAPI ||
+	if strings.TrimSpace(record["CATEGORY"]) != pkg.Category || strings.TrimSpace(record["PF"]) != pf ||
 		strings.TrimSpace(record["repository"]) != pkg.Repository || pkg.Counter <= 0 || pkg.BuildTime <= 0 {
 		return nil, fmt.Errorf("missing or inconsistent installed build identity in %q", dir)
 	}
@@ -121,6 +129,15 @@ func repositoryCache(repo string, pkg vdb.Package, record map[string]string) (ma
 	}
 	if strings.TrimSpace(ebuild) == "" || record[file] != ebuild {
 		return nil, fmt.Errorf("installed and repository ebuilds differ or are missing")
+	}
+	// A matching digest alone cannot bind the cache's claimed dialect
+	// to the first statement of the installed and repository ebuild.
+	level := recipes.HeaderEAPI(ebuild)
+	if level == "" {
+		level = "0"
+	}
+	if level != pkg.EAPI {
+		return nil, fmt.Errorf("ebuild EAPI %q differs from installed EAPI %q", level, pkg.EAPI)
 	}
 	raw, err := read(filepath.Join(repo, "metadata/md5-cache", pkg.CPV()))
 	if err != nil {
