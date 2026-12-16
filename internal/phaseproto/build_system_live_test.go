@@ -78,6 +78,48 @@ src_install() { dobin arise-build-system; }
 			}{"arise-build-system": {content: "#!/bin/sh\nprintf 'arise-build-system\\n'\n", mode: 0o755}},
 		},
 		{
+			name:  "default-archive",
+			tools: []string{"make", "tar", "gzip"},
+			ebuild: `src_unpack() {
+	mkdir -p "$S" || die
+	tar -czf source.TgZ -C "$FILESDIR/project" . || die
+	cd "$S" || die
+	unpack ../source.TgZ
+}
+src_configure() {
+	ABI=probe LIBDIR_probe=lib64
+	econf --exec-prefix=/opt/exec --prefix=/opt/other
+}
+`,
+			files: map[string]struct {
+				content string
+				mode    os.FileMode
+			}{
+				"configure": {content: `#!/bin/sh
+if [ "$1" = --help ]; then
+	echo '--with-sysroot-prefix --disable-silent-rules-extra --enable-static2 --enable-shared --disable-dependency-tracking other'
+	exit 0
+fi
+for arg; do
+	case $arg in
+		--disable-silent-rules|--with-sysroot=*|--disable-static) exit 1 ;;
+		--disable-dependency-tracking) tracking=off ;;
+		--libdir=/opt/exec/lib64) layout=ok ;;
+	esac
+done
+[ "$tracking-$layout" = off-ok ] || exit 2
+echo "$tracking-$layout" > configured
+`, mode: 0700},
+				"GNUmakefile": {content: `all: configured
+	cp configured built
+check: built
+	cp built checked
+install: checked
+	install -Dm0644 checked "$(DESTDIR)/usr/share/arise-check"
+`, mode: 0600},
+			},
+		},
+		{
 			name:  "autotools-defaults",
 			tools: []string{"gcc", "make"}, wantOutput: "arise-build-system\n",
 			ebuild: `src_unpack() { mkdir -p "${S}"; cp -R "${FILESDIR}/project/." "${S}/"; }

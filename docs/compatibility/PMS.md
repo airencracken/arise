@@ -82,6 +82,7 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 9.1.8, [default tests](../../internal/phaseproto/pms_phase_defaults_test.go) | Prefer check, then test. Fail on broken prerequisites and failing recipes | Same | Same |
 | 8.1 and 9.1.14, installed configuration | [Check runtime and post dependencies](../../internal/rebuild/phase_names_test.go) before dispatch, [allow prompts](../../cmd/arise/config_phase_test.go) only in [standalone pkg_config](../../internal/phaseproto/config_console_test.go) | Same | Same |
 | 9.1.14–15, [optional hooks](../../internal/phaseproto/pms_phase_defaults_test.go) | No action when pkg_config or pkg_info is absent | Same | Same |
+| 9.1.3–10, [default build](../../internal/phaseproto/default_build_test.go) | Preserve setup state, run configure, make and check, then stage the program and docs. Stop on failure | Same | Same |
 | 9.1.5, default patching | Options in PATCHES | Leading dash in filename | Leading dash in filename |
 | 10.1–2, nested eclasses | Accumulate dependency fields, IUSE and REQUIRED_USE | Also RESTRICT and PROPERTIES | Same as 8 |
 | 10.1–3, [repeated inheritance](../../internal/phaseproto/eclass_exports_test.go) | Source each request in order. Check the last phase export, ebuild overrides and saved environments | Same | Same |
@@ -92,7 +93,10 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 12.3.5, output | Substitution | Substitution | Substitution |
 | 12.3.7, [patches](../../internal/phaseproto/pms_phase_defaults_test.go) | Sort directory entries, follow linked patches, preserve patch failure status and apply user patches once in the current directory | Same | Same |
 | 12.3.1 and 12.3.8–9, [external commands](../../internal/phaseproto/external_commands_test.go) | Run emake and install helpers through xargs. Exercise both forms of nonfatal and restored install options | Same | Pass private command state without exporting ED or PF. Exclude domo |
+| 12.3.8, econf | Match whole feature names, prefer exec-prefix for the ABI directory and preserve caller arguments | Also test datarootdir and static library detection | Same as 8 |
 | 12.3.12, USE helpers | Undeclared flags, argument counts and single argument usev | Also alternate output | Same as 8 |
+| 12.3.15, [unpack](../../internal/phaseproto/unpack_test.go) | Check paths, archive members, modes and failure handling. Exercise 7z, RAR and LHA command selection with stand-ins | Skip those legacy extensions | Same as 8 |
+| 12.3.15–16, shell helpers | Debug commands in global scope and phases. No edo | Same | Check edo arguments, stderr, fatal and nonfatal failures |
 | 3.3 and 12.3.14, versions | Comparison and ranges | Comparison and ranges | Also ver_replacing |
 | 13.2–3, files and directories | [Directory links, modes, ownership and SELinux](#check-installed-files), CONFIG_PROTECT, mtimes with gzip, bzip2, xz and zstd | Same | Same |
 | 13.4.1, symlinks | Strip only the literal image prefix | Same | Targets unchanged |
@@ -299,8 +303,7 @@ shared library for an existing ELF consumer is a separate operation.
 
 ## Check a change
 
-Run `make test-pms` with loopback available for the transfer fixtures. Install gzip, bzip2, xz and
-zstd for the compression checks. Shared tests count once. Run
+Run `make test-pms` with loopback available for the transfer fixtures. Install GNU tar, GNU ar, gzip, bzip2, xz, unzip and zstd for the archive checks. Shared tests count once. Run
 `make test-live-phase-contract` on a Gentoo test machine with Portage and
 a multilib toolchain to compare reference behavior. The
 [version comparison](../../internal/phaseproto/version_live_test.go)
@@ -320,6 +323,20 @@ flags, expected PMS behavior and actual result. Include the relevant PMS
 section. If Portage differs from the specification, record both outcomes.
 Keep each requirement open until positive and negative cases pass on each
 applicable EAPI.
+
+## Diagnose a default build
+
+Run `go test -count=1 ./internal/phaseproto -run '^TestPMS(DefaultBuild|Unpack|EconfOptions)/9/'`.
+Replace `9` with the package EAPI. If the wrong source was extracted,
+check whether the ebuild passes a bare name (read from `DISTDIR`) or a
+path such as `./source.tar.gz` (read from the current directory). For a
+Debian archive, unpack the desired member separately after extracting the
+outer archive.
+
+For unexpected configure options, check `ECONF_SOURCE`, the output of
+`configure --help`, `CBUILD`, `ABI` and its corresponding `LIBDIR_*`.
+Without a nonempty ABI directory, `econf` leaves the library directory
+to the configure script unless the ebuild supplies one.
 
 ## Diagnose an install helper
 

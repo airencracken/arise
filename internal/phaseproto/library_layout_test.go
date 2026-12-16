@@ -57,7 +57,10 @@ src_install() {
 	dolib.so shared.so
 	newlib.so shared.so renamed.so
 }`)
-			request.Env = map[string]string{"ABI": test.abi, "DEFAULT_ABI": "amd64", "LIBDIR_" + test.abi: test.libdir}
+			request.Env = map[string]string{"ABI": test.abi, "DEFAULT_ABI": "amd64"}
+			if test.libdir != "" {
+				request.Env["LIBDIR_"+test.abi] = test.libdir
+			}
 			if err := os.MkdirAll(request.SourceDir, 0755); err != nil {
 				t.Fatal(err)
 			}
@@ -71,7 +74,13 @@ src_install() {
 				t.Fatalf("get_libdir = %q, %v; want %q", observed, err, test.want)
 			}
 			arguments, err := os.ReadFile(filepath.Join(request.TempDir, "configure.args"))
-			if err != nil || !strings.Contains(string(arguments), "--libdir=/opt/probe/"+test.want+"\n") {
+			// econf only adds --libdir when the ABI directory exists.
+			// get_libdir and the library installers separately default to lib.
+			valid := !strings.Contains(string(arguments), "--libdir=")
+			if test.abi != "" && test.libdir != "" {
+				valid = strings.Contains(string(arguments), "--libdir=/opt/probe/"+test.want+"\n")
+			}
+			if err != nil || !valid {
 				t.Fatalf("configure library directory differs: %v\n%s", err, arguments)
 			}
 			for name, want := range map[string]string{"archive.a": "archive", "renamed.a": "archive", "shared.so": "shared", "renamed.so": "shared"} {

@@ -20,6 +20,16 @@ def worker_cases(eapi):
 		*[f"TestPMSShell/{eapi}/{case}" for case in ("compat", "glob", "umask")],
 		f"TestPMSConfigConsole/{eapi}",
 		f"TestPMSDefaultPrepare/{eapi}",
+		*[f"TestPMSDefaultBuild/{eapi}/{case}" for case in (
+			"batch", "split", "src_configure", "src_compile", "src_install",
+		)],
+		*[f"TestPMSUnpack/{eapi}/{case}" for case in (
+			"paths", "permissions", "formats", "ar", "deb-fallback", "legacy", "corrupt",
+		)],
+		f"TestPMSEconfOptions/{eapi}",
+		f"TestPMSDebugCommands/{eapi}",
+		f"TestPMSEdo/{eapi}",
+		*(["TestPMSEdo/9/fatal"] if eapi == "9" else []),
 		f"TestPMSDefaultTestTarget/{eapi}",
 		f"TestPMSPhaseDirectories/{eapi}",
 		f"TestPMSPhaseDirectories/{eapi}/fallback",

@@ -91,11 +91,11 @@ var (
 // Eclass-defined functions are not expected to exist in the phase worker.
 var portageHelpers = []string{
 	"EXPORT_FUNCTIONS", "assert", "best_version", "contains_word", "debug-print",
-	"debug-print-function", "default", "die", "dobin", "docompress", "doconfd",
+	"debug-print-function", "debug-print-section", "default", "die", "dobin", "docompress", "doconfd",
 	"dodir", "dodoc", "doenvd", "doexe", "dohard", "doheader", "dohtml",
 	"doinfo", "doinitd", "doins", "dolib", "dolib.a", "dolib.so", "doman",
 	"domo", "dosbin", "dosed", "dosym", "dostrip", "eapply", "eapply_user",
-	"ebegin", "econf", "eend", "eerror", "einfo", "einfon", "einstalldocs", "elog",
+	"ebegin", "econf", "edo", "eend", "eerror", "einfo", "einfon", "einstalldocs", "elog",
 	"emake", "eqatag", "eqawarn", "ewarn", "exeinto", "exeopts", "find0",
 	"fowners", "fperms", "get_libdir", "has", "has_version", "inherit",
 	"in_iuse", "insinto", "insopts", "into", "keepdir", "newbin", "newconfd",

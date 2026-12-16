@@ -202,7 +202,14 @@ hasv() {
 	printf '%s\n' "$1"
 }
 debug-print() { :; }
-debug-print-function() { :; }
+debug-print-function() { debug-print "${1-}: entering function" "${@:2}"; }
+debug-print-section() { debug-print "now in section $*"; }
+edo() {
+	(( $# )) || { ___arise_helper_failure; return; }
+	printf '%q ' "$@" >&2
+	printf '\n' >&2
+	"$@" || ___arise_helper_failure
+}
 use() {
 	local flag=${1-} negate=0 enabled=1
 	[[ $flag ]] || die "use: missing flag"
@@ -487,7 +494,7 @@ assert() {
 }
 get_libdir() {
 	local libdir_var="LIBDIR_${ABI-}" libdir=lib
-	[[ -n ${ABI-} && -n ${!libdir_var-} ]] && libdir=${!libdir_var}
+	[[ ${ABI-} && $libdir_var =~ ^LIBDIR_[A-Za-z0-9_]+$ && -v $libdir_var ]] && libdir=${!libdir_var}
 	printf '%s\n' "$libdir"
 }
 ___ARISE_DESTTREE=/usr
@@ -836,30 +843,87 @@ eapply() {
 		done
 	done
 }
+# Keep a corrupt stream from truncating a previous output or following an
+# output symlink. The temporary and final file are in the same directory.
+___arise_unpack_stream() {
+	local output=$1 temporary
+	shift
+	[[ $output && $output != . && $output != .. ]] || return 1
+	temporary=$(mktemp ./.arise-unpack.XXXXXXXX) || return
+	if "$@" > "$temporary" && mv -fT -- "$temporary" "$output"; then
+		return 0
+	fi
+	rm -f -- "$temporary"
+	return 1
+}
+
+___arise_unpack_deb() {
+	# Like .a, a .deb exposes its members. Leave data.tar.* for the ebuild.
+	local version
+	version=$(ar --version 2>/dev/null) || version=
+	if [[ $version == *"GNU ar"* ]] || ! command -v deb2targz >/dev/null; then
+		ar x "$1"
+		return
+	fi
+	# deb2targz writes alongside its input. Keep DISTDIR read-only.
+	(
+		local scratch
+		scratch=$(mktemp -d ./.arise-deb.XXXXXXXX) || exit 1
+		trap 'rm -rf -- "$scratch"' EXIT
+		ln -s -- "$1" "$scratch/input.deb" || exit 1
+		(cd "$scratch" && deb2targz input.deb) || exit 1
+		local -a archives=( "$scratch"/input.tar.* )
+		(( ${#archives[@]} == 1 )) && [[ -f ${archives[0]} ]] || exit 1
+		mv -fT -- "${archives[0]}" "data.tar.${archives[0]##*.}"
+	)
+}
+
+___arise_unpack_modes() {
+	# Fix directories before descending into them. Batch file updates and
+	# never follow symlinks, including those pointing outside WORKDIR.
+	local failed
+	failed=$(find . -mindepth 1 ! -type l \( \
+		-type d \( ! -perm -0755 -o -perm /0022 \) \
+			! -exec chmod a+rx,u+w,go-w -- {} \; -print -quit \
+		-o ! -type d \( ! -perm -0644 -o -perm /0022 \) \
+			-exec chmod a+r,u+w,go-w -- {} + \
+	\)) || return 1
+	[[ ! $failed ]]
+}
+
 unpack() {
-  local archive source basename output
-  (( $# )) || die "unpack: missing archive"
-  for archive in "$@"; do
-    source=$archive
-    [[ -e $source ]] || source=${DISTDIR-}/$archive
-    [[ -f $source ]] || die "unpack: archive not found: $archive"
-    case $source in
-      *.tar.gz|*.tgz) tar --no-same-owner -xzf "$source" ;;
-      *.tar.bz2|*.tbz2) tar --no-same-owner -xjf "$source" ;;
-      *.tar.xz|*.txz) tar --no-same-owner -xJf "$source" ;;
-      *.tar.zst|*.tzst) tar --no-same-owner --zstd -xf "$source" ;;
-      *.tar) tar --no-same-owner -xf "$source" ;;
-      *.gz) basename=${archive##*/}; output=${basename%.gz}; gzip -dc "$source" > "$output" ;;
-      *.bz2) basename=${archive##*/}; output=${basename%.bz2}; bzip2 -dc "$source" > "$output" ;;
-      *.xz) basename=${archive##*/}; output=${basename%.xz}; xz -dc "$source" > "$output" ;;
-      *.zip) unzip -qo "$source" ;;
-      *.deb) ar p "$source" data.tar.xz | tar --no-same-owner -xJf - || ar p "$source" data.tar.zst | tar --no-same-owner --zstd -xf - ;;
-      # PMS requires unpack to silently skip files with unsupported suffixes.
-      # This is essential for default_src_unpack, since A also contains patch,
-      # signature, and other non-archive distfiles used by later phases.
-      *) continue ;;
-    esac || die "unpack: could not extract $archive"
-  done
+	local archive source basename output
+	(( $# )) || die "unpack: missing archive"
+	for archive in "$@"; do
+		case $archive in
+			/*) source=$archive ;;
+			*/*) source=$PWD/$archive ;;
+			*) [[ ${DISTDIR-} ]] || die "unpack: missing DISTDIR for $archive"
+				source=${DISTDIR%/}/$archive ;;
+		esac
+		basename=${archive##*/}
+		output=${basename%.*}
+		case ${basename,,} in
+			*.tar.gz|*.tar.z|*.tgz) tar --no-same-owner -xzf "$source" ;;
+			*.tar.bz2|*.tar.bz|*.tbz2|*.tbz) tar --no-same-owner -xjf "$source" ;;
+			*.tar.xz|*.txz) tar --no-same-owner -xJf "$source" ;;
+			*.tar.lzma) tar --no-same-owner --lzma -xf "$source" ;;
+			*.tar.zst|*.tzst) tar --no-same-owner --zstd -xf "$source" ;;
+			*.tar) tar --no-same-owner -xf "$source" ;;
+			*.gz|*.z) ___arise_unpack_stream "$output" gzip -dc -- "$source" ;;
+			*.bz2|*.bz) ___arise_unpack_stream "$output" bzip2 -dc -- "$source" ;;
+			*.xz) ___arise_unpack_stream "$output" xz -dc -- "$source" ;;
+			*.lzma) ___arise_unpack_stream "$output" xz -F lzma -dc -- "$source" ;;
+			*.zip|*.jar) unzip -qo "$source" </dev/null ;;
+			*.a) ar x "$source" ;;
+			*.deb) ___arise_unpack_deb "$source" ;;
+			*.7z) [[ $EAPI != 7 ]] || 7z x -y "$source" ;;
+			*.rar) [[ $EAPI != 7 ]] || unrar x -idq -o+ "$source" ;;
+			*.lha|*.lzh) [[ $EAPI != 7 ]] || lha xfq "$source" ;;
+			*) continue ;;
+		esac || die "unpack: could not extract $archive"
+	done
+	___arise_unpack_modes || die "unpack: could not adjust permissions in $PWD"
 }
 doins() { ___arise_doins "$@" || ___arise_helper_failure; }
 
@@ -1125,55 +1189,46 @@ emake() {
 # Ebuilds may supply options. The default phase calls econf without them.
 # shellcheck disable=SC2120
 econf() {
-  local source=${ECONF_SOURCE:-.} prefix=${EPREFIX-}/usr conf_prefix=${EPREFIX-}/usr build=${CBUILD:-${CHOST-}} argument
-  local explicit_libdir=
-  for argument in "$@"; do
-    case $argument in
-      --exec-prefix=*) conf_prefix=${argument#*=} ;;
-      --prefix=*) conf_prefix=${argument#*=} ;;
-      --libdir=*) explicit_libdir=1 ;;
-    esac
-  done
-  local conf_help=
-  local -a defaults=(
-    "--prefix=$prefix"
-    "--datadir=$prefix/share"
-    "--mandir=$prefix/share/man"
-    "--infodir=$prefix/share/info"
-    "--sysconfdir=${EPREFIX-}/etc"
-    "--localstatedir=${EPREFIX-}/var/lib"
-  )
-  [[ $explicit_libdir ]] || defaults+=("--libdir=$conf_prefix/$(get_libdir)")
-  # Match the configure defaults supplied by Portage for the EAPIs Arise
-  # supports.  These are conditional because not every configure script
-  # accepts the standard Automake/GNU directory and policy switches.
-  conf_help=$("$source/configure" --help 2>/dev/null) || :
-  if [[ ${EAPI-0} != [0-3] && $conf_help == *--disable-dependency-tracking* ]]; then
-    defaults+=(--disable-dependency-tracking)
-  fi
-  if [[ ${EAPI-0} != [0-4] && $conf_help == *--disable-silent-rules* ]]; then
-    defaults+=(--disable-silent-rules)
-  fi
-  if [[ ${EAPI-0} != [0-5] ]]; then
-    [[ $conf_help == *--docdir* ]] && defaults+=("--docdir=${EPREFIX-}/usr/share/doc/${PF:-package}")
-    [[ $conf_help == *--htmldir* ]] && defaults+=("--htmldir=${EPREFIX-}/usr/share/doc/${PF:-package}/html")
-  fi
-  if [[ ${EAPI-0} != [0-6] && $conf_help == *--with-sysroot* ]]; then
-    defaults+=("--with-sysroot=${ESYSROOT:-/}")
-  fi
-  if [[ ${EAPI-0} != [0-7] ]]; then
-    [[ $conf_help == *--datarootdir* ]] && defaults+=("--datarootdir=${EPREFIX-}/usr/share")
-    if [[ $conf_help == *--enable-shared* && $conf_help == *--enable-static* ]]; then
-      defaults+=(--disable-static)
-    fi
-  fi
-  [[ $build ]] && defaults+=("--build=$build")
-  [[ ${CHOST-} ]] && defaults+=("--host=$CHOST")
-  [[ ${CTARGET-} ]] && defaults+=("--target=$CTARGET")
-  "$source/configure" "${defaults[@]}" "$@" && return 0
-  local status=$?
-  [[ ${PORTAGE_NONFATAL-} ]] && return "$status"
-  die "econf failed with status $status"
+	local source=${ECONF_SOURCE:-.} prefix=${EPREFIX-}/usr argument exec_prefix
+	local conf_prefix=$prefix libvar=LIBDIR_${ABI-} explicit_libdir='' conf_help
+	for argument in "$@"; do
+		case $argument in
+			--exec-prefix=*) exec_prefix=${argument#*=} ;;
+			--prefix=*) conf_prefix=${argument#*=} ;;
+			--libdir=*) explicit_libdir=1 ;;
+		esac
+	done
+	local -a defaults=(
+		"--prefix=$prefix"
+		"--datadir=$prefix/share"
+		"--mandir=$prefix/share/man"
+		"--infodir=$prefix/share/info"
+		"--sysconfdir=${EPREFIX-}/etc"
+		"--localstatedir=${EPREFIX-}/var/lib"
+	)
+	# PMS 12.3.8 uses the actual ABI setting, without get_libdir's fallback.
+	if [[ ! $explicit_libdir && ${ABI-} && $libvar =~ ^LIBDIR_[A-Za-z0-9_]+$ && ${!libvar-} ]]; then
+		defaults+=("--libdir=${exec_prefix-$conf_prefix}/${!libvar}")
+	fi
+	conf_help=$("$source/configure" --help 2>/dev/null) || { ___arise_helper_failure; return; }
+	# PMS 12.3.8: only with-, enable- and disable- options need a boundary.
+	# Command substitution removes trailing newlines, so accept end of text.
+	local boundary='([^A-Za-z0-9+_.-]|$)'
+	[[ $conf_help =~ --disable-dependency-tracking$boundary ]] && defaults+=(--disable-dependency-tracking)
+	[[ $conf_help =~ --disable-silent-rules$boundary ]] && defaults+=(--disable-silent-rules)
+	[[ $conf_help == *--docdir* ]] && defaults+=("--docdir=${EPREFIX-}/usr/share/doc/${PF:-package}")
+	[[ $conf_help == *--htmldir* ]] && defaults+=("--htmldir=${EPREFIX-}/usr/share/doc/${PF:-package}/html")
+	[[ $conf_help =~ --with-sysroot$boundary ]] && defaults+=("--with-sysroot=${ESYSROOT:-/}")
+	if [[ $EAPI != 7 ]]; then
+		[[ $conf_help == *--datarootdir* ]] && defaults+=("--datarootdir=${EPREFIX-}/usr/share")
+		if [[ $conf_help =~ --enable-shared$boundary && $conf_help =~ --enable-static$boundary ]]; then
+			defaults+=(--disable-static)
+		fi
+	fi
+	[[ ${CBUILD-} ]] && defaults+=("--build=$CBUILD")
+	defaults+=("--host=${CHOST-}")
+	[[ ${CTARGET-} ]] && defaults+=("--target=$CTARGET")
+	"$source/configure" "${defaults[@]}" "$@" || ___arise_helper_failure
 }
 dodoc() { ___arise_dodoc "$@" || ___arise_helper_failure; }
 
@@ -1803,7 +1858,7 @@ if [[ $___ARISE_EAPI == 9 ]]; then
   export -n CATEGORY P PF PN PV PR PVR A FILESDIR DISTDIR WORKDIR S ROOT EROOT T EPREFIX D ED USE EBUILD_PHASE EBUILD_PHASE_FUNC MERGE_TYPE REPLACING_VERSIONS REPLACED_BY_VERSION ECLASS INHERITED DEFINED_PHASES 2>/dev/null || :
 	___arise_profile_visibility >>"$___ARISE_LOG_FILE" 2>&1 || ___ARISE_STATUS=$?
 fi
-if [[ $___ARISE_EAPI != 9 ]]; then unset -f ver_replacing; fi
+if [[ $___ARISE_EAPI != 9 ]]; then unset -f ver_replacing edo; fi
 if [[ $___ARISE_COMMAND == evaluate_metadata ]]; then
 	unset SLOT
 	EBUILD_PHASE=depend

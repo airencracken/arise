@@ -7,6 +7,11 @@ WORKER_SECTIONS = {
 	"TestBashWorkerElogInCommandSubstitution": ("12.3.5",),
 	"TestPMSShell": ("6",),
 	"TestPMSDefaultPrepare": ("9.1.5",),
+	"TestPMSDefaultBuild": ("9.1.3", "9.1.4", "9.1.6", "9.1.7", "9.1.8", "9.1.9", "9.1.10"),
+	"TestPMSUnpack": ("12.3.15",),
+	"TestPMSEconfOptions": ("12.3.8", "12.3.15"),
+	"TestPMSDebugCommands": ("12.3.16",),
+	"TestPMSEdo": ("12.3.15",),
 	"TestPMSDefaultTestTarget": ("9.1.8",),
 	"TestPMSConfigConsole": ("9.1.14",),
 	"TestPMSPhaseDirectories": ("9.1.1", "9.1.14", "9.1.15", "9.1.17"),
@@ -38,8 +43,8 @@ REBUILD_SECTIONS = {
 	"TestPMSReplacementRequiredUse": ("7.3.4", "11.1.1"),
 	"TestPMSLegacyPostrm": ("9.1.13",),
 	"TestPMSBinaryRequiredUse": ("7.3.4",),
-	"TestPMSPrefixBinaryBuildOrder": ("9.2", "11.1.3", "11.1.4"),
-	"TestPMSBinaryBuildOrder": ("9.1.2", "9.2", "11.1"),
+	"TestPMSPrefixBinaryBuildOrder": ("9.1.3", "9.1.10", "9.1.11", "9.2", "11.1.3", "11.1.4"),
+	"TestPMSBinaryBuildOrder": ("9.1.2", "9.1.3", "9.1.10", "9.1.11", "9.2", "11.1"),
 	"TestPMSPrefixBinaryReplacementOrder": ("9.2", "11.1.2", "11.1.3", "11.3"),
 	"TestPMSBinaryReplacementOrder": ("9.1.2", "9.2", "11.1.2", "11.3"),
 	"TestPMSBinarySlotMoveOrder": ("9.2", "11.1.2"),
@@ -219,8 +224,15 @@ ANCHORS = {
 	"9.1": (85, 85, 87),
 	"9.1.1": (86, 86, 88),
 	"9.1.2": (87, 87, 89),
+	"9.1.3": (88, 88, 90),
+	"9.1.4": (89, 89, 91),
 	"9.1.5": (90, 90, 92),
+	"9.1.6": (91, 91, 93),
+	"9.1.7": (92, 92, 94),
 	"9.1.8": (93, 93, 95),
+	"9.1.9": (94, 94, 96),
+	"9.1.10": (95, 95, 97),
+	"9.1.11": (96, 96, 98),
 	"9.1.12": (97, 97, 99),
 	"9.1.13": (98, 98, 100),
 	"9.1.14": (99, 99, 101),
@@ -248,6 +260,8 @@ ANCHORS = {
 	"12.3.12": (132, 132, 134),
 	"12.3.13": (133, 133, 135),
 	"12.3.14": (134, 134, 136),
+	"12.3.15": (135, 135, 137),
+	"12.3.16": (136, 136, 138),
 	"13.2": (140, 140, 142),
 	"13.2.1": (141, 141, 143),
 	"13.3": (143, 143, 145),
@@ -269,7 +283,10 @@ def case_references(package, case, eapi):
 	sections = CASE_SECTIONS.get(package, {}).get(name, ())
 	if not sections:
 		return
-	if name == "TestPMSEclassExports":
+	if name == "TestPMSDefaultBuild" and not case.endswith(("/batch", "/split")):
+		phase = {"src_configure": "9.1.6", "src_compile": "9.1.7", "src_install": "9.1.9"}
+		sections = (phase[case.split("/")[-1]], "9.1.17")
+	elif name == "TestPMSEclassExports":
 		sections = {
 			"metadata": ("10.1", "10.2", "10.3"), "empty": ("10.1",),
 			"batch": ("10.1", "10.3"), "split": ("10.1", "10.3"),

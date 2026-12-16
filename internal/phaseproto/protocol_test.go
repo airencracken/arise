@@ -863,8 +863,8 @@ func TestBashWorkerTarUnpackDoesNotPreserveArchiveOwner(t *testing.T) {
 	if !strings.Contains(bashWorker, `tar --no-same-owner -xJf "$source"`) {
 		t.Fatal("tar.xz unpack does not disable archive owner restoration")
 	}
-	if !strings.Contains(bashWorker, `tar --no-same-owner --zstd -xf -`) {
-		t.Fatal("Debian zstd payload unpack does not disable archive owner restoration")
+	if !strings.Contains(bashWorker, `tar --no-same-owner --zstd -xf "$source"`) {
+		t.Fatal("zstd tar member unpack does not disable archive owner restoration")
 	}
 }
 
@@ -1161,7 +1161,7 @@ printf '%s\n' "$@" > "$T/configure.args"
 	if err := os.MkdirAll(temp, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	request := Request{Protocol: Version, ID: "econf-layout", Command: "run_phase", Phase: "src_configure", EAPI: "8", Ebuild: ebuild, WorkDir: directory, SourceDir: directory, ImageDir: filepath.Join(directory, "image"), TempDir: temp, Env: map[string]string{"ABI": "amd64", "LIBDIR_amd64": "lib64", "DEFAULT_ABI": "amd64", "CHOST": "x86_64-pc-linux-gnu"}}
+	request := Request{Protocol: Version, ID: "econf-layout", Command: "run_phase", Phase: "src_configure", EAPI: "8", Ebuild: ebuild, WorkDir: directory, SourceDir: directory, ImageDir: filepath.Join(directory, "image"), TempDir: temp, Env: map[string]string{"ABI": "amd64", "LIBDIR_amd64": "lib64", "DEFAULT_ABI": "amd64", "CHOST": "x86_64-pc-linux-gnu", "CBUILD": "x86_64-pc-linux-gnu"}}
 	if events, err := RunBashWorker(context.Background(), request); err != nil {
 		t.Fatalf("econf: %v; events=%#v", err, events)
 	}
