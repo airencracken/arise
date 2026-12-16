@@ -29,7 +29,7 @@ test: test-worker
 	$(GO) test ./... -count=1 -timeout 120s
 
 # Focused evidence only. A skipped fixture or missing test fails its track.
-.PHONY: test-pms test-interop test-recovery test-live-metadata test-live-required-use test-live-dependency-flags test-live-source-groups test-live-versions test-live-layout test-live-info test-live-sets test-live-profile compare-profiles
+.PHONY: test-pms test-interop test-recovery test-live-metadata test-live-required-use test-live-dependency-flags test-live-source-groups test-live-versions test-live-layout test-live-info test-live-sets test-live-profile compare-profiles compare-required-use
 test-pms test-interop test-recovery:
 	python3 -B scripts/check_compatibility.py --go "$(GO)" $(@:test-%=%)
 
@@ -105,6 +105,9 @@ test-live-profile:
 
 compare-profiles:
 	ARISE_COMPARE_PKGCORE=1 $(MAKE) test-live-profile
+
+compare-required-use:
+	ARISE_COMPARE_PKGCORE=1 $(MAKE) test-live-required-use
 
 test-live-required-use:
 	PORTAGE_REPO="$(PORTAGE_REPO)" $(GO) test -tags=live_portage ./internal/resolve -run '^TestLiveRequiredUse$$' -count=1 -v -timeout 5m

@@ -5,6 +5,7 @@ import re
 import shutil
 from html import escape
 from pathlib import Path
+from runpy import run_path
 from string import Template
 
 from markdown_it import MarkdownIt
@@ -158,6 +159,46 @@ def links(items, selected):
 		'>' + escape(title) + '</a>' for key, title in items.items())
 
 
+def case_matrix():
+	checks = run_path(str(ROOT / "scripts/check_compatibility.py"))["CHECKS"]
+	tracks = {"pms": "PMS", "interop": "Interoperability", "recovery": "Recovery"}
+	rows = []
+	files = {}
+	options = ""
+	for track, packages in checks.items():
+		start = len(rows)
+		for package, cases in packages.items():
+			if package not in files:
+				files[package] = {}
+				for source in sorted((ROOT / package).glob("*_test.go")):
+					for test in re.finditer(r"^func (Test\w+)\(", source.read_text(), re.M):
+						files[package][test[1]] = source.relative_to(ROOT).as_posix()
+			for case in cases:
+				match = re.search(r"/(?:EAPI-)?([789])(?:/|$)", case)
+				eapi = match[1] if match else "Other"
+				source = files[package][case.split("/")[0]]
+				rows.append(f'<tr data-track="{track}" data-eapi="{eapi}"><td>{tracks[track]}</td><td>{eapi}</td>'
+					f'<td><a href="{REPO}/blob/master/{escape(source)}">{escape(case)}</a>'
+					f'<small>{escape(source)}</small></td></tr>')
+		options += f'<option value="{track}">{tracks[track]} ({len(rows) - start})</option>'
+	return f"""
+<h2 id="test-matrix">Test matrix</h2>
+<p>Browse {len(rows)} required cases from the three compatibility suites.
+These are the tests each suite must run. For reviewed coverage and open work,
+see <a href="pms.html">PMS conformance</a>. Other includes shared checks
+and cases without an EAPI in their name.</p>
+<div id="case-filter" hidden>
+<label>Suite<select id="case-track"><option value="">All suites</option>{options}</select></label>
+<label>EAPI<select id="case-eapi"><option value="">All</option>
+<option>7</option><option>8</option><option>9</option><option>Other</option></select></label>
+<label>Test or source file<input type="search" id="case-query" placeholder="Try RequiredUse"></label>
+<output id="case-count" aria-live="polite"></output>
+</div>
+<div class="table" id="case-list" tabindex="0" role="region" aria-label="Compatibility test cases">
+<table><thead><tr><th scope="col">Suite</th><th scope="col">EAPI</th><th scope="col">Test source</th></tr></thead>
+<tbody>{''.join(rows)}</tbody></table></div>"""
+
+
 def article(name, source):
 	text = (ROOT / source).read_text()
 	if name == "install":
@@ -169,6 +210,9 @@ def article(name, source):
 			text += "\n## Earlier releases\n\n" + "\n".join(
 				f"- [{v}]({v}.md)" for v in sorted(earlier, key=lambda v: list(map(int, v.split("."))), reverse=True))
 	body = render(source, text, name in {"stuck-updates", "rescue", "compatibility", "benchmarks", "tools", "json"})
+	if name == "evidence":
+		body = body.replace("</h1>", '</h1><a href="#test-matrix">Browse the test matrix</a>', 1)
+		body += case_matrix()
 	if name.startswith("release-"):
 		body = '<a href="releases.html">← All releases</a>' + body
 	if name == "release-" + VERSION:

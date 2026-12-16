@@ -208,3 +208,14 @@ dd { margin: 0 0 12px; }
 	#links { gap: 12px; }
 	article, .reference { font-size: 16px; }
 }
+
+#case-filter { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; font-size: 15px; }
+#case-filter label { font-weight: 600; }
+#case-filter label:last-of-type { flex: 1 1 210px; min-width: 0; }
+#case-filter :is(input, select) { display: block; font: inherit; font-weight: 400; color: var(--ink); background: var(--panel); border: 1px solid var(--bar); padding: 8px; border-radius: 6px; margin-top: 5px; width: 100%; }
+#case-count { flex-basis: 100%; color: var(--muted); }
+#case-list { max-height: 65vh; margin-top: 10px; }
+#case-list th { position: sticky; top: 0; }
+#case-list :is(th, td) { min-width: 0; }
+#case-list small { display: block; color: var(--muted); }
+#case-list td:last-child { overflow-wrap: anywhere; min-width: 220px; }

@@ -20,6 +20,9 @@ checks real ebuild expressions separately.
 Run `make compare-profiles` for a [three-way comparison with Portage and
 pkgcore](docs/compatibility/PMS.md#compare-profile-decisions). It shows
 where keyword acceptance or USE choices changed the result for a package.
+Use `make compare-required-use` to give all three managers identical
+flags. The [Gentoo sample](docs/compatibility/PMS.md#compare-use-constraints)
+covers 43,016 selections across EAPIs 7, 8 and 9.
 
 The static Arise binary can diagnose a system without
 Python. See the [recovery guide](docs/rescue.md).

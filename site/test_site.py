@@ -67,8 +67,26 @@ class SiteTests(unittest.TestCase):
 			self.assertIn(page, matrix.links)
 		self.assertIn("Complete requirements audit", self.pages["pms.html"].html)
 		self.assertIn("pms.html#compare-profile-decisions", matrix.links)
-		for text in ("make test-live-profile", "make compare-profiles", "pkgcore", "identical USE"):
+		self.assertIn("pms.html#compare-use-constraints", matrix.links)
+		for text in ("make compare-required-use", "make test-live-profile", "make compare-profiles", "pkgcore", "identical USE"):
 			self.assertIn(text, self.pages["pms.html"].html)
+
+	def test_required_case_index(self):
+		from runpy import run_path
+		from build import ROOT
+
+		page = self.pages["evidence.html"]
+		checks = run_path(str(ROOT / "scripts/check_compatibility.py"))["CHECKS"]
+		for track, packages in checks.items():
+			names = [name for cases in packages.values() for name in cases]
+			self.assertEqual(page.html.count(f'data-track="{track}"'), len(names))
+			for name in names:
+				self.assertIn(f">{name}</a>", page.html, name)
+		for label in ("7", "8", "9", "Other"):
+			self.assertIn(f'data-eapi="{label}"', page.html)
+		self.assertIn(f"{REPO}/blob/master/internal/rebuild/required_use_test.go", page.links)
+		self.assertIn("#test-matrix", page.links)
+		self.assertIn("case-filter", page.ids)
 
 	def test_release_history(self):
 		newest = f"release-{VERSION}.html"

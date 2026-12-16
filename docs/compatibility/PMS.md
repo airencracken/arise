@@ -55,6 +55,8 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 3.1.8 and 7.3.3, [keywords](../../internal/portage/keyword_policy_test.go) | Preserve named architectures alongside `-*`, check case and testing status | Same | Same |
 | 5.2 and 7.3.3, [stable restrictions](../../internal/repositoryquery/pms_visibility_test.go) | Test all parent and child profile EAPI pairs with stable and testing acceptance | Same | Same |
 | 7.3.4, [USE constraints](../../internal/repositoryquery/pms_visibility_test.go) | Reject undeclared flags, hide unsatisfied versions from queries, [search](../../internal/search/search_test.go) and [selection](../../internal/resolve/profile_keyword_test.go) | Same | Same |
+| 7.3.4, [phase execution](../../internal/phaseproto/required_use_test.go) | Stop before the first hook, including pretend and nofetch. Check inherited and restored constraints | Same | Same |
+| 7.3.4, [installed](../../internal/rebuild/required_use_test.go) and [binary packages](../../internal/rebuild/binpkg_test.go) | Check saved flags before installation and removal. Allow replacement without hooks when the saved function list proves both are absent | Same | Same |
 | 7.3.2 and 8.2, SRC_URI | Nested groups, disabled groups, renames and ordered fallback URLs | Same | Same |
 | 7.3.2 and 7.3.6, fetch restrictions | Reject selective prefixes | Allow `fetch+` and `mirror+` per URI | Same as 8 |
 | 7.3.2, transfers | HTTP and anonymous passive FTP via loopback, HTTPS via test transport | Same | Same |
@@ -73,7 +75,7 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 9 and 11, default phases and lifecycle | Fixture | Fixture | Fixture |
 | 9.1.5, default patching | Options in PATCHES | Leading dash in filename | Leading dash in filename |
 | 10, nested eclasses | Dependency fields, IUSE, REQUIRED_USE and overridable phase aliases | Also RESTRICT and PROPERTIES | Same as 8 |
-| 11.1.1 and 11.2, installed state | Implicit flags and removal hooks | Same | Same |
+| 9.1.13, 11.1.1 and 11.2, installed state | Implicit flags and [legacy post-removal hooks](../../internal/rebuild/required_use_test.go) on removal and replacement | Same | Same |
 | 11.3, stable package state | [Phase exclusion](../../internal/rebuild/exclusivity_test.go) and [parallel installs](../../internal/executor/exclusivity_test.go) | Same | Same |
 | 12.3.2, banned commands | Six banned | Also useq, hasq, hasv | Also assert, domo |
 | 12.3.4, package queries | Three roots | Three roots | Three roots |
@@ -325,6 +327,43 @@ The [test](../../cmd/arise/info_live_test.go) includes inactive LICENSE
 branches. It checks file lookup through the declared masters. It does
 not verify license text or cover packages without cache entries.
 
+## When REQUIRED_USE blocks a phase
+
+Check which flags the package requires and which flags you selected.
+
+```bash
+arise --pretend app-editors/vim
+arise doctor deps
+```
+
+The [EAPI 7 rule](https://projects.gentoo.org/pms/7/pms.html#x1-800008.2.7)
+and its [EAPI 8](https://projects.gentoo.org/pms/8/pms.html#x1-660007.3.4)
+and [EAPI 9](https://projects.gentoo.org/pms/9/pms.html#use-state-constraints)
+counterparts apply before any phase, including `pkg_pretend` and
+`pkg_nofetch`. Arise can still read metadata to explain the constraint.
+The worker checks the expression after loading eclasses or saved state.
+
+For a source build, review the package’s `package.use` entry and preview
+again. For a binary, choose a build with suitable flags or rebuild from
+source. Changing local defaults cannot change its recorded selection.
+For an installed hook, run `arise doctor vdb` and inspect the package’s
+`USE`, `IUSE`, `IUSE_EFFECTIVE` and `REQUIRED_USE` files. A missing
+`USE` file cannot prove that a constraint is satisfied. Preserve the record
+before restoring it from a matching backup. Repository metadata alone
+cannot recover the original USE selection.
+
+`arise doctor deps` checks the recorded flag names when `IUSE_EFFECTIVE`
+is available. For older installations, `arise doctor deps --suggest`
+can also check against the current profile. A profile change may explain
+a discrepancy. Check the original build records before attempting repair.
+
+A complete Arise snapshot lists the functions present at installation.
+If both `pkg_prerm` and `pkg_postrm` were absent, removal can proceed
+without executing old code. An empty `DEFINED_PHASES` file alone does
+not establish this. When an older Arise snapshot lacks the body of
+`pkg_postrm`, Arise keeps a temporary copy of the stored ebuild so the
+hook remains available after the old database entry is removed.
+
 ## Check dependency choices
 
 If Arise selects an older version, request the newer version explicitly
@@ -352,16 +391,37 @@ exercise both planning and verification of a supplied transaction.
 The [independent validator](../../internal/planvalidate/planvalidate_test.go)
 also checks that a weak self-block still applies to other installed versions.
 
-Run `make test-live-required-use PORTAGE_REPO=/var/db/repos/gentoo` with
-Portage available to Python 3.14. It compares each nonempty cached
-`REQUIRED_USE` expression with Portage using three flag sets. It tests
-no flags, the ebuild's declared defaults and all declared flags. It checks
-the source and eclass digests and fails on stale records.
+### Compare USE constraints
 
-On the 2026-12-14 snapshot below, all 32,262 results agreed across 10,754
-package versions (122 EAPI 7, 10,580 EAPI 8 and 52 EAPI 9). This checks
-evaluation given the same flags. Profile selection, undeclared flags
-and other combinations need separate tests.
+[Run the comparison](../../internal/resolve/required_use_live_test.go)
+on a Gentoo tree with current md5-cache records and Python 3.14.
+
+```bash
+make test-live-required-use PORTAGE_REPO=/var/db/repos/gentoo
+make compare-required-use PORTAGE_REPO=/var/db/repos/gentoo
+```
+
+The first command requires Portage. The second adds pkgcore. Each checks
+the ebuild and eclass digests, validates flags against the active profile
+and compares Arise’s resolver and phase checks with the other managers.
+A stale record, missing EAPI sample or different answer fails the run.
+
+All three agreed on the December 14, 2026 Gentoo snapshot. Each package
+version with a nonempty `REQUIRED_USE` was tested four times using
+no flags, declared defaults, all declared flags and every other declared
+flag in sorted order. The counts include repeated selections when these
+sets coincide.
+
+| EAPI | Versions | Selections | Differences from Portage 3.0.82.2 | Differences from pkgcore 0.12.47 |
+| --- | ---: | ---: | ---: | ---: |
+| 7 | 122 | 488 | 0 | 0 |
+| 8 | 10,580 | 42,320 | 0 | 0 |
+| 9 | 52 | 208 | 0 | 0 |
+| Total | 10,754 | 43,016 | 0 | 0 |
+
+This compares expression evaluation given identical flags. See
+[profile decisions](#compare-profile-decisions) for differences when
+each manager chooses its own flags.
 
 ## Check a restricted download
 

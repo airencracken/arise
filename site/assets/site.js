@@ -84,3 +84,29 @@ if (search) {
 	filter();
 	openCommand();
 }
+
+const caseFilter = document.querySelector("#case-filter");
+if (caseFilter) {
+	const list = document.querySelector("#case-list");
+	const cases = Array.from(list.querySelectorAll("tbody tr"), row => ({
+		row, text: row.textContent.toLowerCase(),
+	}));
+	function showCases() {
+		const track = document.querySelector("#case-track").value;
+		const eapi = document.querySelector("#case-eapi").value;
+		const terms = document.querySelector("#case-query").value.toLowerCase().trim().split(/\s+/);
+		let count = 0;
+		for (const {row, text} of cases) {
+			row.hidden = !!((track && row.dataset.track !== track) ||
+				(eapi && row.dataset.eapi !== eapi) || !terms.every(term => text.includes(term)));
+			if (!row.hidden) count++;
+		}
+		document.querySelector("#case-count").textContent = count
+			? count + " of " + cases.length + " cases"
+			: "No matching cases. Try a different suite, EAPI or search.";
+		list.scrollTop = 0;
+	}
+	caseFilter.hidden = false;
+	caseFilter.oninput = showCases;
+	showCases();
+}
