@@ -116,8 +116,11 @@ func configProtectionPolicy() (string, []string, []string, int) {
 	if code != 0 {
 		return "", nil, nil, code
 	}
-	root := commandEnv("ROOT", "/")
-	return root, strings.Fields(cfg.MakeConf["CONFIG_PROTECT"]), strings.Fields(cfg.MakeConf["CONFIG_PROTECT_MASK"]), 0
+	protect := configprotect.Paths(cfg.MakeConf)
+	if targetPrefix() != "" {
+		protect = configprotect.PrefixPaths(protect)
+	}
+	return commandStatePath("/"), protect, strings.Fields(cfg.MakeConf["CONFIG_PROTECT_MASK"]), 0
 }
 
 func runInfoIsProtected(paths []string) int {

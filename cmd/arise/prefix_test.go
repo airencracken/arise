@@ -234,3 +234,79 @@ func TestPrefixConfig(t *testing.T) {
 		t.Fatalf("redirected record: %v", err)
 	}
 }
+
+func TestPrefixProtectionQueries(t *testing.T) {
+	root := t.TempDir()
+	prefix := "/opt/test prefix"
+	eroot := filepath.Join(root, prefix)
+	dir := filepath.Join(eroot, "etc/portage")
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	run := func(want int, stdin string, args ...string) string {
+		t.Helper()
+		cmd := exec.CommandContext(t.Context(), os.Args[0], append([]string{"-test.run=^TestPrefixProcess$", "--"}, args...)...)
+		cmd.Env = []string{"ARISE_TEST_PREFIX_PROCESS=1", "PATH=" + os.Getenv("PATH"), "HOME=" + root, "ROOT=" + root, "EPREFIX=" + prefix, "NO_COLOR=1"}
+		cmd.Stdin = strings.NewReader(stdin)
+		data, err := cmd.CombinedOutput()
+		if cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != want {
+			t.Fatalf("%q: want exit %d: %v\n%s", args, want, err, data)
+		}
+		return strings.TrimSpace(string(data))
+	}
+	config := filepath.Join(dir, "make.conf")
+	write := func(content string) {
+		t.Helper()
+		if err := os.WriteFile(config, []byte(content), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	keep := filepath.Join(eroot, "etc/keep")
+	masked := filepath.Join(eroot, "etc/masked/skip")
+	other := filepath.Join(eroot, "etc/masked-sibling")
+	write("CONFIG_PROTECT=\"/etc\"\nCONFIG_PROTECT_MASK=\"/etc/masked\"\n")
+	if got := run(0, "", "info", "--is-protected", keep, masked); got != keep {
+		t.Errorf("paths %q", got)
+	}
+	if got := run(0, keep+"\n"+masked+"\n"+other+"\n", "info", "--filter-protected"); got != keep+"\n"+other {
+		t.Errorf("filtered paths %q", got)
+	}
+	run(1, "", "info", "--is-protected", masked)
+	run(2, "", "info", "--is-protected", filepath.Join(root, "etc/keep"))
+	run(2, "", "info", "--is-protected", filepath.Join(eroot+"-sibling", "etc/keep"))
+	write("CONFIG_PROTECT=\"/\"\n")
+	if got := run(0, "", "info", "--is-protected", other); got != other {
+		t.Errorf("root rule %q", got)
+	}
+	write("CONFIG_PROTECT=\"/etc\"\nCONFIG_PROTECT_MASK=\"/\"\n")
+	run(1, "", "info", "--is-protected", keep)
+	// A rescue root may have no selected profile yet.
+	write("CONFIG_PROTECT=\"/etc /opt\"\nCONFIG_PROTECT=\"-/opt /srv\"\nCONFIG_PROTECT_MASK=\"/etc/masked\"\nCONFIG_PROTECT_MASK=\"/etc/generated\"\n")
+	if got := run(0, "", "info", "--is-protected", keep, masked, filepath.Join(eroot, "opt/excluded"), filepath.Join(eroot, "srv/keep")); got != keep+"\n"+filepath.Join(eroot, "srv/keep") {
+		t.Errorf("profileless paths %q", got)
+	}
+	write("CONFIG_PROTECT=\"-*\"\n")
+	run(1, "", "info", "--is-protected", keep)
+	write("ARCH=amd64\n")
+	run(0, "", "info", "--is-protected", keep)
+
+	repo := t.TempDir()
+	profile := filepath.Join(repo, "profiles", "test")
+	if err := os.MkdirAll(profile, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "repos.conf"), []byte("[test]\nlocation = "+repo+"\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.Symlink(profile, filepath.Join(dir, "make.profile")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(profile, "eapi"), []byte("8\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	write("CONFIG_PROTECT=\"/etc\"\nCONFIG_PROTECT=\"-*\"\n")
+	run(1, "", "info", "--is-protected", keep)
+	write("ARCH=amd64\n")
+	run(0, "", "info", "--is-protected", keep)
+}

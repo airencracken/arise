@@ -74,7 +74,7 @@ func checkPrefixCommand(cmd string, args []string) error {
 	case "installed", "search", "history", "query", "index":
 		return nil
 	case "info":
-		if len(args) > 0 && args[0] == "--value" {
+		if len(args) > 0 && (args[0] == "--value" || args[0] == "--is-protected" || args[0] == "--filter-protected") {
 			return nil
 		}
 	case "doctor":

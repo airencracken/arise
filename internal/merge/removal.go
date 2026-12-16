@@ -128,18 +128,11 @@ func ownershipExcluding(root, vdbRoot string, paths []string, excluded ...string
 // Match the VDB reader's handling of damaged metadata. A FIFO must not
 // block a transaction, and a symlink must not supply a different inventory.
 func readInstalledFile(path string) ([]byte, error) {
-	f, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+	f, info, err := openRegular(path)
 	if err != nil {
 		return nil, err
 	}
 	defer f.Close()
-	info, err := f.Stat()
-	if err != nil {
-		return nil, err
-	}
-	if !info.Mode().IsRegular() {
-		return nil, fmt.Errorf("merge: expected regular file %q", path)
-	}
 	var data bytes.Buffer
 	// Leave space for the EOF probe. Only cap the initial allocation.
 	data.Grow(int(min(info.Size(), 1<<20)) + bytes.MinRead)
@@ -147,4 +140,22 @@ func readInstalledFile(path string) ([]byte, error) {
 		return nil, err
 	}
 	return data.Bytes(), nil
+}
+
+// Open before inspecting the type so a changed final component cannot
+// redirect reads or block the transaction on a FIFO.
+func openRegular(path string) (*os.File, os.FileInfo, error) {
+	f, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+	if err != nil {
+		return nil, nil, err
+	}
+	info, err := f.Stat()
+	if err == nil && !info.Mode().IsRegular() {
+		err = fmt.Errorf("merge: expected regular file %q", path)
+	}
+	if err != nil {
+		f.Close()
+		return nil, nil, err
+	}
+	return f, info, nil
 }

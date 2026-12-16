@@ -2561,3 +2561,154 @@ func TestPMSPrivilegedTests(t *testing.T) {
 		})
 	}
 }
+
+// The direct runner must apply the same merge policy as the phase protocol.
+// Populate its empty installation image without running a host build.
+func TestPMSDirectMerge(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			cfg := RebuildConfig{
+				RepoDir: t.TempDir(), RootDir: t.TempDir(), WorkDirBase: t.TempDir(),
+				DistfilesDir: t.TempDir(), JournalDir: t.TempDir(),
+				PortageConfig: &portage.Config{MakeConf: map[string]string{
+					"CONFIG_PROTECT": "/etc", "CONFIG_PROTECT_MASK": "/etc/generated",
+				}},
+			}
+			cfg.VdbDir = filepath.Join(cfg.RootDir, "var/db/pkg")
+			if err := os.MkdirAll(cfg.VdbDir, 0755); err != nil {
+				t.Fatal(err)
+			}
+			write := func(dir, rel, body string) {
+				t.Helper()
+				path := filepath.Join(dir, rel)
+				if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			write(cfg.RepoDir, "app-misc/probe/probe-1.ebuild", "EAPI="+api+"\nDESCRIPTION=\"probe\"\nSLOT=0\nsrc_install() { :; }\n")
+			write(cfg.RootDir, "etc/config", "user")
+			write(cfg.RootDir, "etc/generated", "old")
+			var target string
+			cfg.OnPhaseStart = func(phase string) {
+				if phase != "src_install" {
+					return
+				}
+				matches, err := filepath.Glob(filepath.Join(cfg.WorkDirBase, "app-misc-probe-1-dest-*"))
+				if err != nil || len(matches) != 1 {
+					t.Fatalf("installation image: %q %v", matches, err)
+				}
+				image := matches[0]
+				write(image, "etc/config", "new")
+				write(image, "etc/generated", "generated")
+				target = filepath.Join(image, "etc/generated")
+				if err := os.Symlink(target, filepath.Join(image, "link")); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := RebuildPackage(t.Context(), "app-misc/probe-1", &cfg); err != nil {
+				t.Fatal(err)
+			}
+			if target == "" {
+				t.Fatal("missing src_install")
+			}
+			for rel, want := range map[string]string{"etc/config": "user", "etc/._cfg0000_config": "new", "etc/generated": "generated"} {
+				if data, err := os.ReadFile(filepath.Join(cfg.RootDir, rel)); err != nil || string(data) != want {
+					t.Errorf("%s: got %q, want %q (%v)", rel, data, want, err)
+				}
+			}
+			if api != "9" {
+				target = "/etc/generated"
+			}
+			if link, err := os.Readlink(filepath.Join(cfg.RootDir, "link")); err != nil || link != target {
+				t.Errorf("link %q, want %q (%v)", link, target, err)
+			}
+			if data, err := os.ReadFile(filepath.Join(cfg.VdbDir, "app-misc/probe-1/EAPI")); err != nil || strings.TrimSpace(string(data)) != api {
+				t.Errorf("installed EAPI %q, want %q (%v)", data, api, err)
+			}
+		})
+	}
+}
+
+func TestDirectUnsupportedEAPI(t *testing.T) {
+	for _, header := range []string{"", "EAPI=6", "EAPI=future"} {
+		t.Run(header, func(t *testing.T) {
+			cfg := RebuildConfig{RepoDir: t.TempDir(), RootDir: t.TempDir(), VdbDir: t.TempDir(),
+				WorkDirBase: t.TempDir(), DistfilesDir: t.TempDir(),
+				OnPhaseStart: func(phase string) { t.Errorf("unexpected phase %s", phase) }}
+			dir := filepath.Join(cfg.RepoDir, "app-misc/probe")
+			if err := os.MkdirAll(dir, 0755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, "probe-1.ebuild"), []byte(header+"\nSLOT=0\nsrc_install() { :; }\n"), 0644); err != nil {
+				t.Fatal(err)
+			}
+			if err := RebuildPackage(t.Context(), "app-misc/probe-1", &cfg); err == nil || !strings.Contains(err.Error(), "unsupported EAPI") {
+				t.Errorf("expected unsupported EAPI, got %v", err)
+			}
+		})
+	}
+}
+
+func TestPMSPrefixConfigReset(t *testing.T) {
+	t.Parallel()
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			t.Parallel()
+			cfg, eb := prefixFixture(t)
+			etc := filepath.Join(cfg.RootDir, cfg.EPrefix, "etc")
+			dir := filepath.Join(etc, "portage")
+			if err := os.MkdirAll(dir, 0755); err != nil {
+				t.Fatal(err)
+			}
+			repo := cfg.RepoDir
+			profile := filepath.Join(repo, "profiles", "test")
+			if err := os.MkdirAll(profile, 0755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, "repos.conf"), []byte("[test]\nlocation = "+repo+"\n"), 0644); err != nil {
+				t.Fatal(err)
+			}
+
+			if err := os.Symlink(profile, filepath.Join(dir, "make.profile")); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(profile, "eapi"), []byte(api+"\n"), 0644); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(profile, "make.defaults"), []byte("CONFIG_PROTECT=\"/etc\"\n"), 0644); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, "make.conf"), []byte("FEATURES=\"-*\"\nCONFIG_PROTECT=\"-*\"\n"), 0644); err != nil {
+				t.Fatal(err)
+			}
+			config, err := portage.LoadEffectiveConfigWithEnvironment(dir, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if v, ok := config.MakeConf["CONFIG_PROTECT"]; !ok || v != "" {
+				t.Fatalf("expected explicit empty list after reset: %q, present %t", v, ok)
+			}
+			cfg.PortageConfig = config
+			path := filepath.Join(etc, "probe")
+			if err := os.WriteFile(path, []byte("old"), 0644); err != nil {
+				t.Fatal(err)
+			}
+			source := "EAPI=" + api + "\nSLOT=0\nsrc_unpack() { mkdir -p \"$S\" || die; }\nsrc_install() { echo new > probe || die; insinto /etc; doins probe; }\n"
+			if err := os.WriteFile(eb, []byte(source), 0644); err != nil {
+				t.Fatal(err)
+			}
+			if err := RebuildPackage(t.Context(), "app-misc/probe-1", &cfg); err != nil {
+				t.Fatal(err)
+			}
+			if data, err := os.ReadFile(path); err != nil || string(data) != "new\n" {
+				t.Errorf("expected normal installation after reset: %q (%v)", data, err)
+			}
+			if _, err := os.Lstat(filepath.Join(etc, "._cfg0000_probe")); !os.IsNotExist(err) {
+				t.Errorf("unexpected pending update after reset: %v", err)
+			}
+		})
+	}
+}

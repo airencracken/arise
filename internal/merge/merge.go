@@ -1,6 +1,7 @@
 package merge
 
 import (
+	"bytes"
 	"context"
 	"crypto/md5"
 	"encoding/hex"
@@ -18,6 +19,7 @@ import (
 	"time"
 
 	"github.com/airencracken/arise/internal/atom"
+	"github.com/airencracken/arise/internal/configprotect"
 	"github.com/airencracken/arise/internal/contents"
 	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/eapi"
@@ -63,7 +65,7 @@ type MergeConfig struct {
 	AfterPreimageBatch       func() error // recovery-boundary test/instrumentation hook
 	AfterPayloadSync         func() error // recovery-boundary test/instrumentation hook
 	AfterCommit              func() error // Portage-compatible lifecycle; failure never rolls back the committed package
-	ConfigProtect            []string
+	ConfigProtect            []string     // nil takes the Prefix default, empty disables protection
 	ConfigProtectMask        []string
 	RestoreVDB               bool // recovery preserves saved metadata and can replace verified defaults
 	PreserveLibs             bool
@@ -1033,21 +1035,7 @@ func replaceNonDirectory(operation *journal.Journal, target string) error {
 }
 
 func protectedPath(relative string, protect, mask []string) bool {
-	path := filepath.Join(string(filepath.Separator), relative)
-	matches := func(entries []string) bool {
-		for _, entry := range entries {
-			entry = strings.TrimSpace(entry)
-			if entry == "" {
-				continue
-			}
-			entry = filepath.Join(string(filepath.Separator), entry)
-			if entry == string(filepath.Separator) || path == entry || strings.HasPrefix(path, entry+string(filepath.Separator)) {
-				return true
-			}
-		}
-		return false
-	}
-	return matches(protect) && !matches(mask)
+	return configprotect.Matches(relative, protect, mask)
 }
 
 // The journal and the merge must choose the same object. Never read
@@ -1136,16 +1124,39 @@ func nextProtectedPath(target string) (string, error) {
 	return "", fmt.Errorf("merge: no CONFIG_PROTECT update name available for %s", target)
 }
 
+// Compare exact bytes in bounded space, including a short final block.
+// Both descriptors must reach EOF. Never count a read error as a match.
 func sameRegularFile(left, right string) (bool, error) {
-	a, err := os.ReadFile(left)
+	a, ai, err := openRegular(left)
 	if err != nil {
 		return false, err
 	}
-	b, err := os.ReadFile(right)
+	defer a.Close()
+	b, bi, err := openRegular(right)
 	if err != nil {
 		return false, err
 	}
-	return string(a) == string(b), nil
+	defer b.Close()
+	if ai.Size() != bi.Size() {
+		return false, nil
+	}
+	var x, y [32 * 1024]byte
+	for off := int64(0); ; off += int64(len(x)) {
+		n, ae := a.ReadAt(x[:], off)
+		if ae != nil && ae != io.EOF {
+			return false, ae
+		}
+		m, be := b.ReadAt(y[:], off)
+		if be != nil && be != io.EOF {
+			return false, be
+		}
+		if n != m || !bytes.Equal(x[:n], y[:m]) {
+			return false, nil
+		}
+		if ae == io.EOF {
+			return be == io.EOF && off+int64(n) == ai.Size(), nil
+		}
+	}
 }
 
 func validVDBMetadataName(name string) bool {
@@ -1852,16 +1863,15 @@ func installLinkedFile(link func(string, string) error, first, digest, src, dst 
 }
 
 func copyFile(src, dst string, mode os.FileMode, modTime time.Time, stat *syscall.Stat_t, builder *imagepolicy.Builder) (string, error) {
-	in, err := os.Open(src)
+	in, _, err := openRegular(src)
 	if err != nil {
 		return "", err
 	}
-	defer func() {
-		if cerr := in.Close(); cerr != nil { /* Best effort */
-		}
-	}()
+	defer in.Close()
 
-	out, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, mode)
+	// The prepared path must still be absent. Never truncate an object
+	// that appeared since the journaled removal.
+	out, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_EXCL, mode)
 	if err != nil {
 		return "", err
 	}
@@ -1895,7 +1905,7 @@ func copyFile(src, dst string, mode os.FileMode, modTime time.Time, stat *syscal
 }
 
 func md5File(path string) (string, error) {
-	input, err := os.Open(path)
+	input, _, err := openRegular(path)
 	if err != nil {
 		return "", err
 	}

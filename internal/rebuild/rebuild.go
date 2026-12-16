@@ -20,6 +20,7 @@ import (
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/binpkg"
 	"github.com/airencracken/arise/internal/buildusage"
+	"github.com/airencracken/arise/internal/configprotect"
 	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/distfiles"
 	"github.com/airencracken/arise/internal/ebuild"
@@ -505,13 +506,16 @@ func rebuildPackage(ctx context.Context, atomStr string, cfg *RebuildConfig) (er
 		return err
 	}
 	mergeCfg := merge.MergeConfig{
-		OnNotice: cfg.fireNotice,
-		RootDir:  cfg.RootDir,
-		VdbDir:   cfg.VdbDir,
-		Category: cat,
-		Package:  pkg,
-		Version:  ver,
+		OnNotice:    cfg.fireNotice,
+		RootDir:     cfg.RootDir,
+		VdbDir:      cfg.VdbDir,
+		Category:    cat,
+		Package:     pkg,
+		Version:     ver,
+		JournalDir:  cfg.JournalDir,
+		VDBMetadata: map[string]string{"EAPI": eb.EAPI},
 	}
+	cfg.applyMergePolicy(&mergeCfg)
 
 	if err := merge.Merge(ctx, destDir, mergeCfg); err != nil {
 		cfg.fireError(atomStr, fmt.Errorf("rebuild: failed to install built files to system: %w", err))
@@ -583,9 +587,6 @@ func PreflightPackageContext(ctx context.Context, atomStr string, cfg *RebuildCo
 		return fmt.Errorf("rebuild: preflight parse ebuild: %w", err)
 	}
 	if err := cfg.applySourcePolicy(eb); err != nil {
-		return err
-	}
-	if _, err := phaseproto.DefaultPhases(eb.EAPI); err != nil {
 		return err
 	}
 	if err := phaseproto.ValidateElogSinks(cfg.ElogSinks); err != nil {
@@ -2185,7 +2186,7 @@ func (cfg *RebuildConfig) applyMergePolicy(mergeCfg *merge.MergeConfig) {
 		mergeCfg.PreserveLibs = true
 	}
 	if cfg.PortageConfig != nil {
-		mergeCfg.ConfigProtect = strings.Fields(cfg.PortageConfig.MakeConf["CONFIG_PROTECT"])
+		mergeCfg.ConfigProtect = configprotect.Paths(cfg.PortageConfig.MakeConf)
 		mergeCfg.ConfigProtectMask = strings.Fields(cfg.PortageConfig.MakeConf["CONFIG_PROTECT_MASK"])
 		if features.ParseFeatures(cfg.PortageConfig.MakeConf["FEATURES"]).IsEnabled(features.FeatPreserveLibs) {
 			mergeCfg.PreserveLibs = true
@@ -2502,11 +2503,14 @@ func bindSourceSlots(raw, vdbDir string, callerUse, domain map[string]bool, eapi
 // The selected metadata includes conditional assignments and eclass
 // contributions that a static scan of the ebuild cannot reconstruct.
 func (cfg *RebuildConfig) applySourcePolicy(eb *ebuild.Ebuild) error {
+	if cfg.SourceEAPI != "" && cfg.SourceEAPI != eb.EAPI {
+		return fmt.Errorf("rebuild: selected EAPI %s changed to %s, refresh metadata and replan", cfg.SourceEAPI, eb.EAPI)
+	}
+	if _, err := phaseproto.DefaultPhases(eb.EAPI); err != nil {
+		return err
+	}
 	if cfg.SourceEAPI == "" {
 		return nil
-	}
-	if cfg.SourceEAPI != eb.EAPI {
-		return fmt.Errorf("rebuild: selected EAPI %s changed to %s, refresh metadata and replan", cfg.SourceEAPI, eb.EAPI)
 	}
 	eb.Variables["RESTRICT"] = cfg.SourceRestrict
 	eb.Variables["PROPERTIES"] = cfg.SourceProperties

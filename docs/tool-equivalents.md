@@ -76,6 +76,14 @@ unfinished log entries.
 | `portageq list_preserved_libs` | `arise info --preserved-libs` |
 | `equery which` | `arise query --ebuild ATOM` |
 
+For protection queries, use absolute paths under `EROOT`. Include the mount
+point and Prefix. The filter reads one path per line. A mask of `/`
+excludes every path in that installation.
+
+```sh
+ROOT=/mnt EPREFIX=/opt/gentoo arise info --is-protected /mnt/opt/gentoo/etc/hosts
+```
+
 To identify the newest indexed binary built with a required flag, quote
 the atom so the shell leaves its brackets intact.
 

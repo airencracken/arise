@@ -1056,6 +1056,12 @@ reject the new `moved_to_slot` field.
 
 The [merge fixtures](../../internal/merge/pms_test.go) check regular file
 mtimes, special permission bits, protected updates and symlink targets.
+The [protection tests](../../internal/merge/protection_test.go) check exact
+paths, directory boundaries and mask precedence under native and Prefix
+roots for EAPIs 7, 8 and 9. They verify the installed bytes, permissions,
+timestamps and recorded ownership in `CONTENTS`.
+In a Prefix, an unset policy defaults to `/etc`. An explicit
+`CONFIG_PROTECT="-*"` clears inherited paths, including that default.
 A normal upgrade takes the next available `._cfg` name even when an older
 pending file has the same text. This keeps the incoming mode and mtime.
 If a protected file such as `/etc/resolv.conf` is a local symlink, an

@@ -156,6 +156,19 @@ class SiteTests(unittest.TestCase):
 			self.assertIn(f"https://projects.gentoo.org/pms/{edition}/pms.html#x1-{anchor}", page.links)
 		self.assertEqual(list(case_references("internal/phaseproto", "Unknown", "Other")), [])
 
+	def test_protection_case_sections(self):
+		from pms import case_references
+
+		for api in ("7", "8", "9"):
+			for target in ("native", "prefix"):
+				case = f"TestPMSProtection/{api}/{target}"
+				refs = dict(case_references("internal/merge", case, api))
+				self.assertEqual(set(refs), {"13.3.2", "13.3.3"})
+			refs = dict(case_references("internal/rebuild", f"TestPMSPrefixConfigReset/{api}", api))
+			self.assertEqual(set(refs), {"5.3.1", "5.3.2", "13.3.3"})
+			refs = dict(case_references("internal/rebuild", f"TestPMSDirectMerge/{api}", api))
+			self.assertEqual(set(refs), {"13.3.3", "13.4.1"})
+
 	def test_rebuild_case_sections(self):
 		from runpy import run_path
 		from build import ROOT

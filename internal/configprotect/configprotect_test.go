@@ -54,3 +54,18 @@ func TestProtectedMutationPathBoundaryCannotBecomePrefixMatch(t *testing.T) {
 		t.Fatal("path boundary mutation treated /etcetera as beneath /etc")
 	}
 }
+
+func TestRootRules(t *testing.T) {
+	for _, tc := range []struct {
+		protect, mask string
+		want          bool
+	}{
+		{"/", "", true}, {"/etc", "/", false}, {"/", "/etc", false},
+		{" /./ ", "/etc/tools", true}, {" ", "", false}, {"etc", "/etc/other", true},
+	} {
+		got, err := Protected("/mnt/root", "/mnt/root/etc/file", []string{tc.protect}, []string{tc.mask})
+		if err != nil || got != tc.want {
+			t.Errorf("protect %q mask %q: %v %v, want %v", tc.protect, tc.mask, got, err, tc.want)
+		}
+	}
+}

@@ -789,7 +789,13 @@ arise info \-\-license-path gentoo GPL\-2
 arise info \-\-use-desc gentoo X www-client/firefox:clang
 arise info \-\-preserved-libs
 arise info \-\-is-protected /etc/hosts
+ROOT=/mnt EPREFIX=/opt/gentoo arise info \-\-is-protected /mnt/opt/gentoo/etc/hosts
 .EE
+.PP
+Use absolute paths under \fBEROOT\fR, including the mount point and
+Prefix. The query prints matching paths and returns 0 for a match, 1
+for no matches and 2 for an invalid path. To filter a list on standard
+input, use \fBarise info \-\-filter-protected\fR with one path per line.
 
 .PP
 \fBarise info \-\-value USE\fR lists enabled global flags after profile

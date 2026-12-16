@@ -76,6 +76,8 @@ WORKER_SECTIONS = {
 }
 
 REBUILD_SECTIONS = {
+	"TestPMSPrefixConfigReset": ("5.3.1", "5.3.2", "13.3.3"),
+	"TestPMSDirectMerge": ("13.3.3", "13.4.1"),
 	"TestPMSQueryEAPI": ("2.1", "12.3.4"),
 	"TestPMSConfigDependencies": ("8.1", "8.3.3", "8.3.4", "9.1.14"),
 	"TestPMSCrossRootExclusion": ("11.3",),
@@ -152,6 +154,7 @@ CASE_SECTIONS = {
 		"TestPMSDirectoryAlias": ("13.2", "13.2.1"),
 		"TestPMSMerge": ("13.2.1", "13.3.1", "13.3.2", "13.4", "13.4.1"),
 		"TestPMSMergeRequiredUse": ("7.3.4",),
+		"TestPMSProtection": ("13.3.2", "13.3.3"),
 		"TestPMSPendingConfiguration": ("13.3.3",),
 		"TestPMSProtectedConfigLink": ("13.3.3",),
 	},

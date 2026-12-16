@@ -276,7 +276,11 @@ func loadEffectiveConfig(portageConfigRoot string) (*Config, error) {
 	}
 	mergeConfigAssignments(merged, userLayer)
 	for variable := range removalOnlyIncrementalVariables {
-		values := applyOrderedChanges(nil, splitShWords(merged[variable]))
+		raw, set := merged[variable]
+		if !set {
+			continue
+		}
+		values := applyOrderedChanges(nil, splitShWords(raw))
 		var filtered []string
 		for _, value := range values {
 			if !removals[variable][value] {
@@ -1276,6 +1280,11 @@ func ParseMakeConf(path string) (map[string]string, error) {
 		key := strings.TrimSpace(line[:idx])
 		val := strings.TrimSpace(line[idx+1:])
 		val = unquote(val)
+		// A rescue root without make.profile uses this layer directly.
+		// A later protection assignment can extend or clear earlier paths.
+		if key == "CONFIG_PROTECT" || key == "CONFIG_PROTECT_MASK" {
+			val = dropNegativeTokens(mergeIncremental(m[key], expandLayerValue(val, m)))
+		}
 		if key != "" {
 			m[key] = val
 		}

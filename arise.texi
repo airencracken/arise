@@ -144,6 +144,19 @@ ROOT=/mnt EPREFIX=/opt/gentoo arise info --value EROOT VDB_PATH
 ROOT=/mnt EPREFIX=/opt/gentoo arise doctor vdb
 @end example
 
+To check configuration protection, supply full paths under @env{EROOT}.
+A rule for @file{/etc} applies to @file{/mnt/opt/gentoo/etc} here.
+A matching @env{CONFIG_PROTECT_MASK} takes precedence.
+
+@example
+ROOT=/mnt EPREFIX=/opt/gentoo arise info --is-protected \
+  /mnt/opt/gentoo/etc/hosts
+@end example
+
+This prints the protected paths and returns 0 for a match, 1 for no
+matches and 2 for an invalid path.  To filter a list, pipe one absolute
+path per line to @command{arise info --filter-protected}.
+
 To preview a build against a separate SDK, use an absolute @env{SYSROOT}.
 
 @example

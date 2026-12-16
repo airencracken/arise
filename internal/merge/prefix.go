@@ -7,6 +7,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/airencracken/arise/internal/configprotect"
 	"github.com/airencracken/arise/internal/eprefix"
 )
 
@@ -37,12 +38,14 @@ func (cfg *MergeConfig) preparePrefix(image string) error {
 	if err := eprefix.CheckImage(image, prefix); err != nil {
 		return err
 	}
-	if len(cfg.ConfigProtect) == 0 {
-		cfg.ConfigProtect = []string{"/etc"}
-	}
+	cfg.ConfigProtect = configprotect.PrefixPaths(cfg.ConfigProtect)
 	offset := func(paths []string) []string {
 		result := make([]string, 0, len(paths))
 		for _, path := range paths {
+			path = strings.TrimSpace(path)
+			if path == "" {
+				continue
+			}
 			result = append(result, filepath.Join(prefix, filepath.Join("/", path)))
 		}
 		return result
