@@ -535,10 +535,18 @@ assert() {
 	done
 	return 0
 }
+# PMS algorithms 12.2 and 12.4 share the lookup. Set the caller's local
+# only for an existing variable, including a variable with an empty value.
+___arise_abi_libdir() {
+	local __arise_libvar=LIBDIR_${ABI-}
+	if [[ ${ABI+x} && $__arise_libvar != *[!A-Za-z0-9_]* && -v $__arise_libvar ]]; then
+		__arise_libdir=${!__arise_libvar}
+	fi
+}
 get_libdir() {
-	local libdir_var="LIBDIR_${ABI-}" libdir=lib
-	[[ ${ABI-} && $libdir_var =~ ^LIBDIR_[A-Za-z0-9_]+$ && -v $libdir_var ]] && libdir=${!libdir_var}
-	printf '%s\n' "$libdir"
+	local __arise_libdir=lib
+	___arise_abi_libdir
+	printf '%s\n' "$__arise_libdir"
 }
 ___ARISE_DESTTREE=/usr
 ___ARISE_INSDESTTREE=/
@@ -587,20 +595,20 @@ ___arise_exeinto() {
 # separate environment entry so the external programs never have to parse
 # shell quoting or evaluate data supplied by an ebuild.
 ___arise_export_options() {
-	local prefix=___ARISE_OPT_$1_ index=0 value
+	local __arise_prefix=___ARISE_OPT_$1_ __arise_index=0 __arise_value
 	shift
-	for value in "$@"; do
-		export "$prefix$index=$value" || return
-		((++index))
+	for __arise_value in "$@"; do
+		export "$__arise_prefix$__arise_index=$__arise_value" || return
+		((++__arise_index))
 	done
-	unset -v "$prefix$index"
+	unset -v "$__arise_prefix$__arise_index"
 }
 ___arise_import_options() {
-	local prefix=___ARISE_OPT_$1_ index=0 name
+	local __arise_prefix=___ARISE_OPT_$1_ __arise_index=0 __arise_name
 	___ARISE_OPTIONS=()
-	while name=$prefix$index; [[ -v $name ]]; do
-		___ARISE_OPTIONS+=("${!name}")
-		((++index))
+	while __arise_name=$__arise_prefix$__arise_index; [[ -v $__arise_name ]]; do
+		___ARISE_OPTIONS+=("${!__arise_name}")
+		((++__arise_index))
 	done
 }
 
@@ -641,7 +649,7 @@ ___arise_prepare_commands() {
 			___arise_image_path ___arise_safe_name ___arise_install_dir ___arise_install_data_file \
 			___arise_install_data_tree ___arise_special_install ___arise_install_man \
 			___arise_change_attributes ___arise_resolve_owner ___arise_fowners ___arise_fperms \
-			___arise_keepdir get_libdir "${install_commands[@]}" || return
+			___arise_keepdir ___arise_abi_libdir get_libdir "${install_commands[@]}" || return
 		for name in "${install_commands[@]}"; do
 			[[ $name == do* || $name == new* ]] || continue
 			[[ $name != dosbin ]] || continue
@@ -1216,8 +1224,15 @@ ___arise_resolve_owner() {
 	printf '%s:%s' "$uid" "$gid"
 }
 emake() {
-  local -a makeopts=()
-  [[ ${MAKEOPTS-} ]] && read -r -a makeopts <<< "$MAKEOPTS"
+  local -a makeopts=() extra=()
+  # Lists may span several lines. Split whitespace without globbing or
+  # evaluating shell syntax in the user's make arguments.
+  if [[ ${MAKEOPTS-} ]]; then
+    read -r -a makeopts <<< "${MAKEOPTS//$'\n'/ }" || { ___arise_helper_failure; return; }
+  fi
+  if [[ ${EXTRA_EMAKE-} ]]; then
+    read -r -a extra <<< "${EXTRA_EMAKE//$'\n'/ }" || { ___arise_helper_failure; return; }
+  fi
   # A command-line -j would detach GNU Make from the shared jobserver.
   # Keep explicit ebuild overrides, load limits and unrelated make options.
   if [[ ${___ARISE_SHARED_MAKE-} && ${MAKEOPTS-} == "$___ARISE_COMPILER_OPTS" ]]; then
@@ -1233,54 +1248,59 @@ emake() {
     done
     makeopts=("${filtered[@]}")
   fi
-  # EXTRA_EMAKE is a list of additional make arguments.
-  # shellcheck disable=SC2086
-  "${MAKE:-make}" "${makeopts[@]}" ${EXTRA_EMAKE-} "$@" || ___arise_helper_failure
+  "${MAKE-make}" "${makeopts[@]}" "${extra[@]}" "$@" || ___arise_helper_failure
 }
 # Ebuilds may supply options. The default phase calls econf without them.
 # shellcheck disable=SC2120
 econf() {
-	local source=${ECONF_SOURCE:-.} prefix=${EPREFIX-}/usr argument exec_prefix
-	local conf_prefix=$prefix libvar=LIBDIR_${ABI-} explicit_libdir='' conf_help
-	for argument in "$@"; do
-		case $argument in
-			--exec-prefix=*) exec_prefix=${argument#*=} ;;
-			--prefix=*) conf_prefix=${argument#*=} ;;
-			--libdir=*) explicit_libdir=1 ;;
+	___arise_econf "$@" || ___arise_helper_failure
+}
+# Keep option matching case-sensitive without changing the caller's shell
+# options or BASH_REMATCH. Only econf itself handles die and nonfatal.
+___arise_econf() (
+	builtin shopt -u nocasematch || return
+	local __arise_source=${ECONF_SOURCE:-.} __arise_prefix=${EPREFIX-}/usr __arise_argument __arise_exec_prefix
+	local __arise_conf_prefix=$__arise_prefix __arise_libdir='' __arise_explicit_libdir='' __arise_conf_help
+	for __arise_argument in "$@"; do
+		case $__arise_argument in
+			--exec-prefix=*) __arise_exec_prefix=${__arise_argument#*=} ;;
+			--prefix=*) __arise_conf_prefix=${__arise_argument#*=} ;;
+			--libdir=*) __arise_explicit_libdir=1 ;;
 		esac
 	done
-	local -a defaults=(
-		"--prefix=$prefix"
-		"--datadir=$prefix/share"
-		"--mandir=$prefix/share/man"
-		"--infodir=$prefix/share/info"
+	local -a __arise_defaults=(
+		"--prefix=$__arise_prefix"
+		"--datadir=$__arise_prefix/share"
+		"--mandir=$__arise_prefix/share/man"
+		"--infodir=$__arise_prefix/share/info"
 		"--sysconfdir=${EPREFIX-}/etc"
 		"--localstatedir=${EPREFIX-}/var/lib"
 	)
 	# PMS 12.3.8 uses the actual ABI setting, without get_libdir's fallback.
-	if [[ ! $explicit_libdir && ${ABI-} && $libvar =~ ^LIBDIR_[A-Za-z0-9_]+$ && ${!libvar-} ]]; then
-		defaults+=("--libdir=${exec_prefix-$conf_prefix}/${!libvar}")
+	___arise_abi_libdir
+	if [[ ! $__arise_explicit_libdir && $__arise_libdir ]]; then
+		__arise_defaults+=("--libdir=${__arise_exec_prefix-$__arise_conf_prefix}/$__arise_libdir")
 	fi
-	conf_help=$("$source/configure" --help 2>/dev/null) || { ___arise_helper_failure; return; }
+	__arise_conf_help=$("$__arise_source/configure" --help 2>/dev/null) || return
 	# PMS 12.3.8: only with-, enable- and disable- options need a boundary.
 	# Command substitution removes trailing newlines, so accept end of text.
-	local boundary='([^A-Za-z0-9+_.-]|$)'
-	[[ $conf_help =~ --disable-dependency-tracking$boundary ]] && defaults+=(--disable-dependency-tracking)
-	[[ $conf_help =~ --disable-silent-rules$boundary ]] && defaults+=(--disable-silent-rules)
-	[[ $conf_help == *--docdir* ]] && defaults+=("--docdir=${EPREFIX-}/usr/share/doc/${PF:-package}")
-	[[ $conf_help == *--htmldir* ]] && defaults+=("--htmldir=${EPREFIX-}/usr/share/doc/${PF:-package}/html")
-	[[ $conf_help =~ --with-sysroot$boundary ]] && defaults+=("--with-sysroot=${ESYSROOT:-/}")
+	local __arise_boundary='([^A-Za-z0-9+_.-]|$)'
+	[[ $__arise_conf_help =~ --disable-dependency-tracking$__arise_boundary ]] && __arise_defaults+=(--disable-dependency-tracking)
+	[[ $__arise_conf_help =~ --disable-silent-rules$__arise_boundary ]] && __arise_defaults+=(--disable-silent-rules)
+	[[ $__arise_conf_help == *--docdir* ]] && __arise_defaults+=("--docdir=${EPREFIX-}/usr/share/doc/${PF:-package}")
+	[[ $__arise_conf_help == *--htmldir* ]] && __arise_defaults+=("--htmldir=${EPREFIX-}/usr/share/doc/${PF:-package}/html")
+	[[ $__arise_conf_help =~ --with-sysroot$__arise_boundary ]] && __arise_defaults+=("--with-sysroot=${ESYSROOT:-/}")
 	if [[ $EAPI != 7 ]]; then
-		[[ $conf_help == *--datarootdir* ]] && defaults+=("--datarootdir=${EPREFIX-}/usr/share")
-		if [[ $conf_help =~ --enable-shared$boundary && $conf_help =~ --enable-static$boundary ]]; then
-			defaults+=(--disable-static)
+		[[ $__arise_conf_help == *--datarootdir* ]] && __arise_defaults+=("--datarootdir=${EPREFIX-}/usr/share")
+		if [[ $__arise_conf_help =~ --enable-shared$__arise_boundary && $__arise_conf_help =~ --enable-static$__arise_boundary ]]; then
+			__arise_defaults+=(--disable-static)
 		fi
 	fi
-	[[ ${CBUILD-} ]] && defaults+=("--build=$CBUILD")
-	defaults+=("--host=${CHOST-}")
-	[[ ${CTARGET-} ]] && defaults+=("--target=$CTARGET")
-	"$source/configure" "${defaults[@]}" "$@" || ___arise_helper_failure
-}
+	[[ ${CBUILD-} ]] && __arise_defaults+=("--build=$CBUILD")
+	__arise_defaults+=("--host=${CHOST-}")
+	[[ ${CTARGET-} ]] && __arise_defaults+=("--target=$CTARGET")
+	"$__arise_source/configure" "${__arise_defaults[@]}" "$@"
+)
 dodoc() { ___arise_dodoc "$@" || ___arise_helper_failure; }
 
 ___arise_dodoc() {

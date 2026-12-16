@@ -35,6 +35,14 @@ def worker_cases(eapi):
 			"paths", "permissions", "formats", "ar", "deb-fallback", "legacy", "corrupt",
 		)],
 		f"TestPMSEconfOptions/{eapi}",
+		*[f"TestPMSEconfLayout/{eapi}/{mode}" for mode in ("native", "prefix", "cross")],
+		*[f"TestPMSEconfContext/{eapi}/{mode}" for mode in (
+			"case", "readonly", "abi", "no-help-options", "static", "fatal-help", "fatal-run",
+		)],
+		*[f"TestPMSEmakeInvocation/{eapi}/{mode}" for mode in (
+			"program", "multiline", "override", "nonfatal", "empty-make",
+		)],
+		*[f"TestPMSLibdirLookup/{eapi}/{mode}" for mode in ("unset", "empty", "missing", "blank", "nested")],
 		f"TestPMSDebugCommands/{eapi}",
 		f"TestPMSEdo/{eapi}",
 		*(["TestPMSEdo/9/fatal"] if eapi == "9" else []),

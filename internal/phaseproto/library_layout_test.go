@@ -44,6 +44,7 @@ func TestLibraryHelpersUseProfileABILayout(t *testing.T) {
 		{"custom profile layout", "x86", "custom/lib", "custom/lib"},
 		{"missing ABI directory", "amd64", "", "lib"},
 		{"missing ABI", "", "lib64", "lib"},
+		{"explicitly empty ABI", "", "lib64", "lib64"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			request := phaseStateRequest(t, `src_configure() { econf --prefix=/opt/probe; }
@@ -57,7 +58,11 @@ src_install() {
 	dolib.so shared.so
 	newlib.so shared.so renamed.so
 }`)
-			request.Env = map[string]string{"ABI": test.abi, "DEFAULT_ABI": "amd64"}
+			request.Env = map[string]string{"DEFAULT_ABI": "amd64"}
+			// PMS algorithms 12.2 and 12.4 distinguish unset from set but empty.
+			if test.name != "missing ABI" {
+				request.Env["ABI"] = test.abi
+			}
 			if test.libdir != "" {
 				request.Env["LIBDIR_"+test.abi] = test.libdir
 			}
@@ -77,7 +82,7 @@ src_install() {
 			// econf only adds --libdir when the ABI directory exists.
 			// get_libdir and the library installers separately default to lib.
 			valid := !strings.Contains(string(arguments), "--libdir=")
-			if test.abi != "" && test.libdir != "" {
+			if _, set := request.Env["ABI"]; set && test.libdir != "" {
 				valid = strings.Contains(string(arguments), "--libdir=/opt/probe/"+test.want+"\n")
 			}
 			if err != nil || !valid {

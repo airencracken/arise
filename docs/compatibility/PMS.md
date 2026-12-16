@@ -115,7 +115,8 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 12.3.6, [errors](../../internal/phaseproto/error_commands_test.go) | Abort on subshell failures, preserve nonfatal status and check the entire pipeline with assert | Same | Check the last nonzero status and verbose output from pipestatus |
 | 12.3.7, [patches](../../internal/phaseproto/pms_phase_defaults_test.go) | Sort directory entries, follow linked patches, preserve patch failure status and apply user patches once in the current directory | Same | Same |
 | 12.3.1 and 12.3.8–9, [external commands](../../internal/phaseproto/external_commands_test.go) | Run emake and install helpers through xargs. Exercise both forms of nonfatal and restored install options | Same | Pass private command state without exporting ED or PF. Exclude domo |
-| 12.3.8, econf | Match whole feature names, prefer exec-prefix for the ABI directory and preserve caller arguments | Also test datarootdir and static library detection | Same as 8 |
+| 12.3.8, [build commands](../../internal/phaseproto/build_commands_test.go) | Check native, Prefix and cross configure arguments, make options and failures | Also test datarootdir and static library detection | Same as 8 |
+| 12.3.15, [get_libdir](../../internal/phaseproto/library_layout_test.go) | Check unset, empty and nested ABI directories through configure and installation | Same | Same |
 | 12.3.10, [destinations](../../internal/phaseproto/staging_test.go) | Create directories immediately. Apply insopts to doconfd, doenvd and doheader and exeopts to doinitd | Use fixed modes for those four helpers | Same as 8 |
 | 12.3.11, [staging](../../internal/phaseproto/staging_test.go) | Check phase limits, overlapping paths, links, compression and selective stripping under Prefix | Same | Same |
 | 12.3.12, USE helpers | Undeclared flags, argument counts and single argument usev | Also alternate output | Same as 8 |
@@ -565,10 +566,41 @@ path such as `./source.tar.gz` (read from the current directory). For a
 Debian archive, unpack the desired member separately after extracting the
 outer archive.
 
-For unexpected configure options, check `ECONF_SOURCE`, the output of
-`configure --help`, `CBUILD`, `ABI` and its corresponding `LIBDIR_*`.
-Without a nonempty ABI directory, `econf` leaves the library directory
-to the configure script unless the ebuild supplies one.
+### Check configure and make arguments
+
+Run these tests from the source tree. They record the actual arguments
+passed to a configure script and a make program for each EAPI.
+
+```bash
+go test ./internal/phaseproto -count=1 -run 'TestPMS(Econf|Emake|Libdir|ExternalCommands)|TestLibraryHelpers'
+```
+
+Run `make test-live-autoconf` with Autoconf, GCC and GNU Make installed.
+The [fixture](../../internal/phaseproto/autoconf_live_test.go) generates a
+configure script and checks installation paths in temporary images. It
+runs without a Portage installation.
+
+| Symptom | Check | Test |
+| --- | --- | --- |
+| Wrong install path | Check `EPREFIX`, `ESYSROOT`, `CBUILD`, `CHOST` and `CTARGET`. Caller arguments follow the defaults. | `TestPMSEconfLayout` |
+| Unexpected configure flag | Inspect `configure --help` in `ECONF_SOURCE`. Feature names are case-sensitive. EAPIs 8 and 9 require both shared and static support before disabling static libraries. | `TestPMSEconfContext` |
+| Wrong library directory | Check whether `ABI` is set and whether `LIBDIR_$ABI` exists. An explicitly empty ABI selects `LIBDIR_`. An absent mapping leaves configure to choose and makes `get_libdir` return `lib`. An empty mapping suppresses the default configure argument and prints an empty value. | `TestPMSEconfOptions`, `TestPMSLibdirLookup` |
+| Lost make options | Check all lines of `MAKEOPTS`. The external `emake` passes user options before ebuild arguments. | `TestPMSEmakeInvocation`, `TestPMSExternalCommands` |
+| Configure stopped early | Check the help probe and the configure run separately. Either failure aborts the phase unless the caller uses `nonfatal`. | `TestPMSEconfContext`, `TestPMSEconfOptions` |
+
+[Current PMS §12.3.8](https://projects.gentoo.org/pms/9/pms.html#x1-13000012.3.8)
+uses `/` for an empty sysroot and gives `--exec-prefix` priority over
+`--prefix` for the automatic library directory.
+[PMS 7](https://projects.gentoo.org/pms/7/pms.html#x1-12800012.3.8)
+printed the sysroot literally. Both that edition and
+[PMS 8](https://projects.gentoo.org/pms/8/pms.html#x1-12800012.3.8)
+only mentioned `--prefix` in algorithm 12.2.
+[Appendix C.2](https://projects.gentoo.org/pms/9/pms.html#retroactive-changes)
+documents the later corrections to feature matching and static detection.
+
+Arise passes an explicit caller `--libdir` once, without adding a second
+automatic value. Algorithm 12.2 does not spell out this override. Keep
+that interpretation visible when reviewing the argument list.
 
 ## Check pipeline failures
 

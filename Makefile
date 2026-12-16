@@ -1,4 +1,4 @@
-.PHONY: all build static test test-v test-worker test-shellcheck test-unit test-adversarial test-mutation test-mutation-analysis test-race test-bench test-integration test-live-portage-compile test-live-self-host test-live-phase-contract test-live-builds test-coverage test-coverage-network test-coverage-benchmark test-vendor-artifact audit-repo audit-complexity vet lint clean install uninstall man info bench bench-quick bench-compare bench-json perf-harness perf-table perf-prepare perf-smoke check-release-version deps deps-cache
+.PHONY: all build static test test-v test-worker test-shellcheck test-unit test-adversarial test-mutation test-mutation-analysis test-race test-bench test-integration test-live-portage-compile test-live-self-host test-live-phase-contract test-live-builds test-live-autoconf test-coverage test-coverage-network test-coverage-benchmark test-vendor-artifact audit-repo audit-complexity vet lint clean install uninstall man info bench bench-quick bench-compare bench-json perf-harness perf-table perf-prepare perf-smoke check-release-version deps deps-cache
 
 BINARY := arise
 MODULE := github.com/airencracken/arise
@@ -81,6 +81,9 @@ test-live-self-host:
 
 test-live-phase-contract:
 	ARISE_REQUIRE_PHASE_CONTRACT=1 $(GO) test -tags=live_portage ./internal/phaseproto -run '^(TestLivePrefixEnvironment|TestLiveVersionHelpersMatchPortage|TestLivePhaseStateMatchesPortage|TestLiveBashCompletionQADoesNotLeakIntoPreinst|TestLiveInstallStripMatchesPortage|TestLiveExecutableQASupportsVerboseHelper|TestLiveProfileLibraryLayoutsMatchPortage|TestLiveMultilibProfileLayout|TestLiveProfileLibraryLayoutLinks32BitConsumer)$$' -count=1 -v -timeout 5m
+
+test-live-autoconf:
+	$(GO) test -tags=live_portage ./internal/phaseproto -run '^TestLiveGeneratedConfigure$$' -count=1 -v -timeout 2m
 
 test-live-builds:
 	ARISE_REQUIRE_PHASE_CONTRACT=1 $(GO) test -tags=live_portage ./internal/phaseproto -run '^(TestLivePortageEnvironmentSnapshot|TestLivePortageInstallHelperImageTree|TestLivePortageRepresentativeBuildSystems)$$' -count=1 -v -timeout 10m

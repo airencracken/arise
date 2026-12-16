@@ -156,6 +156,21 @@ class SiteTests(unittest.TestCase):
 			self.assertIn(f"https://projects.gentoo.org/pms/{edition}/pms.html#x1-{anchor}", page.links)
 		self.assertEqual(list(case_references("internal/phaseproto", "Unknown", "Other")), [])
 
+	def test_build_command_sections(self):
+		from pms import case_references
+
+		for api in ("7", "8", "9"):
+			for name, mode, expected in (
+				("EconfLayout", "cross", {"11.1", "12.3.8"}),
+				("EconfContext", "readonly", {"12.3.8", "12.3.17"}),
+				("EconfContext", "fatal-help", {"12.3.8", "12.3.1"}),
+				("EmakeInvocation", "nonfatal", {"12.3.8", "12.3.1"}),
+				("EmakeInvocation", "program", {"12.3.8"}),
+				("LibdirLookup", "unset", {"12.3.15", "12.3.17"}),
+			):
+				case = f"TestPMS{name}/{api}/{mode}"
+				self.assertEqual(set(dict(case_references("internal/phaseproto", case, api))), expected)
+
 	def test_protection_case_sections(self):
 		from pms import case_references
 

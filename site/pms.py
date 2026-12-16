@@ -44,6 +44,10 @@ WORKER_SECTIONS = {
 	"TestPMSDefaultBuild": ("9.1.3", "9.1.4", "9.1.6", "9.1.7", "9.1.8", "9.1.9", "9.1.10"),
 	"TestPMSUnpack": ("12.3.15",),
 	"TestPMSEconfOptions": ("12.3.8", "12.3.15"),
+	"TestPMSEconfLayout": ("11.1", "12.3.8"),
+	"TestPMSEconfContext": ("12.3.8",),
+	"TestPMSEmakeInvocation": ("12.3.8",),
+	"TestPMSLibdirLookup": ("12.3.15", "12.3.17"),
 	"TestPMSDebugCommands": ("12.3.16",),
 	"TestPMSEdo": ("12.3.15",),
 	"TestPMSDefaultTestTarget": ("9.1.8",),
@@ -522,6 +526,12 @@ def case_references(package, case, eapi):
 		sections += ("12.3.1",)
 	elif name == "TestPMSPipeline" and case.endswith("/backport"):
 		sections = ("10.1", "11.2")
+	elif name == "TestPMSEconfContext" and mode == "readonly":
+		sections += ("12.3.17",)
+	elif name == "TestPMSEconfContext" and mode in ("fatal-help", "fatal-run"):
+		sections += ("12.3.1",)
+	elif name == "TestPMSEmakeInvocation" and mode in ("nonfatal", "empty-make"):
+		sections += ("12.3.1",)
 	elif name == "TestPMSExternalCommands" and case.endswith("/fatal"):
 		sections = ("12.3.1", "12.3.9")
 	if eapi == "9":
