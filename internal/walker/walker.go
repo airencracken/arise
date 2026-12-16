@@ -144,7 +144,8 @@ func WalkUncachedEbuildRootsWithPortageCache(cacheRoots []string, portageCacheRo
 		for priority, cacheRoot := range cacheRoots {
 			repo := filepath.Dir(filepath.Dir(cacheRoot))
 			repoName := repositoryName(repo)
-			dirs, err := portage.RepositoryLookupDirectories(repositories, repoName)
+			tree := portage.RepoEntry{Name: repoName, Location: repo, Masters: readRepositoryMasters(repo)}
+			dirs, err := portage.RepositoryLookupDirectories(selectTree(repositories, tree), repoName)
 			if err != nil {
 				errs <- err
 				continue
@@ -172,7 +173,7 @@ func WalkUncachedEbuildRootsWithPortageCache(cacheRoots []string, portageCacheRo
 						continue
 					}
 					m.Repository, m.RepositoryPath, m.RepositoryPriority, m.OverlayIndex = repoName, repo, priority, priority
-					m.RepositoryMasters = readRepositoryMasters(repo)
+					m.RepositoryMasters = tree.Masters
 					m.EAPIBanned = banned[m.EAPI]
 					m.EAPIDeprecated = deprecated[m.EAPI]
 					maintainers.attach(m)
@@ -203,7 +204,7 @@ func WalkUncachedEbuildRootsWithPortageCache(cacheRoots []string, portageCacheRo
 					continue
 				}
 				m.Repository, m.RepositoryPath, m.RepositoryPriority, m.OverlayIndex = repoName, repo, priority, priority
-				m.RepositoryMasters = readRepositoryMasters(repo)
+				m.RepositoryMasters = tree.Masters
 				m.EAPIBanned = banned[m.EAPI]
 				m.EAPIDeprecated = deprecated[m.EAPI]
 				maintainers.attach(m)

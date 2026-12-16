@@ -149,6 +149,19 @@ class SiteTests(unittest.TestCase):
 		for edition, anchor in (("7", "780008.2.6.3"), ("8", "1030009.2"), ("9", "1000009.1.13")):
 			self.assertIn(f"https://projects.gentoo.org/pms/{edition}/pms.html#x1-{anchor}", page.links)
 
+	def test_name_sections_by_edition(self):
+		from pms import case_references
+
+		for api in ("7", "8", "9"):
+			base = f"https://projects.gentoo.org/pms/{api}/pms.html#x1-"
+			keyword = ("3.1.8", base + "240003.1.8") if api == "9" else ("3.1.7", base + "230003.1.7")
+			license_ref = ("3.1.7", base + "230003.1.7") if api == "9" else ("3.1.6", base + "220003.1.6")
+			self.assertIn(keyword, case_references("internal/resolve", f"TestPMSKeywordSelection/{api}", api))
+			self.assertIn(license_ref, case_references("internal/walker", f"TestPMSCacheDeclarations/{api}/license", api))
+			inherit = dict(case_references("internal/phaseproto", f"TestPMSMetadataInheritance/{api}", api))
+			self.assertIn("10.2", inherit)
+			self.assertEqual("3.1.6" in inherit, api == "9")
+
 	def test_edition_links(self):
 		import re
 		from runpy import run_path

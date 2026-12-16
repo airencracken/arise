@@ -27,7 +27,8 @@ rollback and switching back to Portage need separate testing.
 
 ## Coverage by EAPI
 
-Section numbers follow PMS 9 unless marked otherwise. In PMS 7, look up
+Section numbers follow PMS 9 unless marked otherwise. In PMS 7 and 8,
+license, keyword and EAPI names appear in §§3.1.6–8. In PMS 7, look up
 `SRC_URI` in §8.2.10, `RESTRICT` in §8.2.8 and `REQUIRED_USE` in §8.2.7.
 The operators, blockers, slot and USE rules in §§8.3.1–4 correspond to
 PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
@@ -35,10 +36,11 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | PMS section | EAPI 7 | EAPI 8 | EAPI 9 |
 | --- | --- | --- | --- |
 | 2.1, unknown EAPI | Candidate fallback, installed inventory, binary selection, moves, merge and unmerge | Same | Same |
-| 7.3.1, EAPI | Header recognition and sourced value | Same | Same |
-| 3.1 and 7, names | Package and repository names, SLOT, IUSE, KEYWORDS and LICENSE tokens | Same | Same |
-| 3.2–4, versions | Long components, chained suffixes and duplicate versions within a repository | Same | Same |
+| 2.2–3 and 7.3.1, EAPI | Check the header before using the cache. Ignore unsupported EAPIs even with a matching digest | Same | Same |
+| 3.1 and 7, [names](../../internal/walker/names_test.go) | Check category, package and repository names. Re-evaluate the ebuild if cached SLOT, IUSE, KEYWORDS or LICENSE is malformed | Same | Same |
+| 3.2–4, [versions](../../internal/ingest/ingest_test.go) | Long components and chained suffixes. Reject equivalent versions within one tree without changing the index | Same | Same |
 | 4.1–3, layout | Linked categories, packages, ebuilds and caches, ignored support files | Same | Same |
+| 4.1 and 4.6, [repository lookup](../../internal/walker/names_test.go) | Keep categories and eclasses local to each checkout. If two trees claim a requested master name, report both paths | Same | Same |
 | 4.4, repository profiles | Reject unsupported profile EAPIs, inherit named mirrors | Same | Same |
 | 4.4, system information | Installed versions selected by profiles/info_pkgs, including slots | Same | Same |
 | 4.4.4, package updates | Quarterly files, ordered moves and versioned slot changes | All visible regular files | Same as 8 |

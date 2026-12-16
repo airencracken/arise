@@ -33,7 +33,7 @@ func WalkEvaluatedEbuildRoots(ctx context.Context, cacheRoots []string, reposito
 				if ctx.Err() != nil {
 					return
 				}
-				record, err := job.load(ctx, repositories, shells)
+				record, err := job.load(ctx, shells)
 				if err != nil {
 					select {
 					case errs <- fmt.Errorf("index %s: %w", job.path, err):
@@ -59,7 +59,9 @@ func WalkEvaluatedEbuildRoots(ctx context.Context, cacheRoots []string, reposito
 			}
 			repo := filepath.Dir(filepath.Dir(root))
 			name := repositoryName(repo)
-			dirs, err := portage.RepositoryLookupDirectories(repositories, name)
+			masters := readRepositoryMasters(repo)
+			entries := selectTree(repositories, portage.RepoEntry{Name: name, Location: repo, Masters: masters})
+			dirs, err := portage.RepositoryLookupDirectories(entries, name)
 			if err == nil {
 				eclasses := make([]string, len(dirs))
 				for i, dir := range dirs {
@@ -68,7 +70,7 @@ func WalkEvaluatedEbuildRoots(ctx context.Context, cacheRoots []string, reposito
 				banned, deprecated := readRepositoryEAPIPolicy(repo)
 				r := &sourceRepository{
 					cache: root, dir: repo, name: name, priority: priority,
-					masters: readRepositoryMasters(repo), banned: banned, deprecated: deprecated,
+					entries: entries, masters: masters, banned: banned, deprecated: deprecated,
 					digests: metadata.NewEclassDigests(eclasses...),
 				}
 				err = walkSources(ctx, repo, dirs, func(file sourceFile) error {
@@ -94,6 +96,7 @@ func WalkEvaluatedEbuildRoots(ctx context.Context, cacheRoots []string, reposito
 }
 
 type sourceRepository struct {
+	entries            []portage.RepoEntry
 	cache, dir, name   string
 	priority           int
 	masters            []string
@@ -107,7 +110,7 @@ type sourceJob struct {
 	sourceFile
 }
 
-func (job sourceJob) load(ctx context.Context, repositories []portage.RepoEntry, shells chan struct{}) (*metadata.PackageMetadata, error) {
+func (job sourceJob) load(ctx context.Context, shells chan struct{}) (*metadata.PackageMetadata, error) {
 	source, err := os.ReadFile(job.path)
 	if err != nil {
 		return nil, err
@@ -127,7 +130,7 @@ func (job sourceJob) load(ctx context.Context, repositories []portage.RepoEntry,
 		case <-ctx.Done():
 			return nil, ctx.Err()
 		}
-		record, err = phaseproto.EvaluateMetadata(ctx, record, repositories)
+		record, err = phaseproto.EvaluateMetadata(ctx, record, job.entries)
 		<-shells
 		if err != nil {
 			return nil, err
@@ -135,6 +138,18 @@ func (job sourceJob) load(ctx context.Context, repositories []portage.RepoEntry,
 	}
 	job.maintainers.attach(record)
 	return record, nil
+}
+
+// An explicit root identifies a tree even when another checkout has the
+// same repo_name. Keep each job's master and eclass lookup bound to it.
+func selectTree(entries []portage.RepoEntry, tree portage.RepoEntry) []portage.RepoEntry {
+	selected := make([]portage.RepoEntry, 0, len(entries)+1)
+	for _, entry := range entries {
+		if entry.Name != tree.Name {
+			selected = append(selected, entry)
+		}
+	}
+	return append(selected, tree)
 }
 
 // RepositoryEntries includes --repo even when it has no repos.conf entry.
@@ -145,15 +160,16 @@ func RepositoryEntries(cacheRoots []string, configured []portage.RepoEntry) []po
 	}
 	for _, root := range cacheRoots {
 		directory := filepath.Dir(filepath.Dir(root))
+		name := repositoryName(directory)
 		found := false
 		for _, entry := range entries {
-			if filepath.Clean(entry.Location) == filepath.Clean(directory) {
+			if entry.Name == name && filepath.Clean(entry.Location) == filepath.Clean(directory) {
 				found = true
 				break
 			}
 		}
 		if !found {
-			entries = append(entries, portage.RepoEntry{Name: repositoryName(directory), Location: directory, Masters: readRepositoryMasters(directory)})
+			entries = append(entries, portage.RepoEntry{Name: name, Location: directory, Masters: readRepositoryMasters(directory)})
 		}
 	}
 	return entries

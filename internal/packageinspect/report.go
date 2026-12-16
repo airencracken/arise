@@ -8,10 +8,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 
+	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/gentooling"
 )
@@ -83,8 +83,6 @@ type Options struct {
 	Repositories []gentooling.Repository
 	TargetKernel string
 }
-
-var packageNamePattern = regexp.MustCompile(`^[A-Za-z0-9+_][A-Za-z0-9+_.-]*$`)
 
 func Build(ctx context.Context, snapshot gentooling.SystemSnapshot, options Options) (Report, error) {
 	if err := ctx.Err(); err != nil {
@@ -264,7 +262,7 @@ type querySelector struct {
 
 func newSelector(raw string) (querySelector, error) {
 	if !strings.Contains(raw, "/") {
-		if !packageNamePattern.MatchString(raw) {
+		if _, version, err := atom.SplitPF(raw); err != nil || version != "" {
 			return querySelector{}, fmt.Errorf("inspect: invalid package name %q", raw)
 		}
 		return querySelector{name: raw}, nil

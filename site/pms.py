@@ -156,7 +156,7 @@ CASE_SECTIONS = {
 		"TestPMSKeywordSelection": ("3.1.8", "7.3.3"),
 		"TestPMSLicenseAlternatives": ("7.2", "8.2.3"),
 		"TestPMSMetadataFlagDomain": ("8.2.2", "11.1.1"),
-		"TestPMSRecipeNames": ("3.1", "7.2"),
+		"TestPMSRecipeNames": ("3.1.3", "3.1.4", "3.1.7", "3.1.8", "7.2"),
 		"TestPMSRequiredUse": ("7.3.4",),
 		"TestPMSRequiredUseMask": ("7.3.4",),
 		"TestPMSSelectiveSources": ("7.3.2", "7.3.6"),
@@ -170,12 +170,22 @@ CASE_SECTIONS = {
 		"TestPMSBestVisibleSearch": ("7.3.3", "7.3.4"),
 		"TestPMSProfileSetSearch": ("5.2.6", "5.2.7"),
 	},
+	"internal/ingest": {
+		"TestPMSVersionIdentity": ("3.3", "3.4"),
+	},
 	"internal/walker": {
+		"TestPMSRepositoryIdentity": ("4.1",),
+		"TestPMSMasterIdentity": ("4.6", "10.1"),
+		"TestPMSTreeNames": ("4.1",),
+		"TestPMSCacheDeclarations": ("4.7.1",),
+		"TestPMSHeaderIdentity": ("2.1", "7.3.1"),
 		"TestPMSRepositoryCache": ("4.7.1", "14.1"),
 		"TestPMSRepositoryLayout": ("4.2", "4.3", "4.7.1"),
 		"TestPMSRepositoryProfileEAPI": ("4.4", "5.2.2"),
 	},
 }
+# Eclass naming has its own section only in edition 9.
+PMS78_NUMBERS = {"3.1.7": "3.1.6", "3.1.8": "3.1.7", "3.1.9": "3.1.8"}
 PMS7_NUMBERS = {
 	"7.3.2": "8.2.10", "7.3.3": "7.3.2", "7.3.4": "8.2.7", "7.3.6": "8.2.8",
 	"8.3.2": "8.2.6.2", "8.3.3": "8.2.6.3", "8.3.4": "8.2.6.4",
@@ -185,15 +195,26 @@ PMS7_NUMBERS = {
 # is PMS 7, 8, 9. The keys follow the numbering in PMS 9.
 ANCHORS = {
 	"2.1": (12, 12, 12),
-	"3.1": (16, 16, 16),
-	"3.1.6": (22, 22, 22),
-	"3.1.8": (24, 24, 24),
+	"2.2": (13, 13, 13),
+	"2.3": (14, 14, 14),
+	"3.1.1": (17, 17, 17),
+	"3.1.2": (18, 18, 18),
+	"3.1.3": (19, 19, 19),
+	"3.1.4": (20, 20, 20),
+	"3.1.5": (21, 21, 21),
+	"3.1.6": (None, None, 22),
+	"3.1.7": (22, 22, 23),
+	"3.1.8": (23, 23, 24),
+	"3.1.9": (24, 24, 25),
 	"3.2": (25, 25, 26),
 	"3.3": (26, 26, 27),
+	"3.4": (27, 27, 28),
+	"4.1": (29, 29, 30),
 	"4.2": (30, 30, 31),
 	"4.3": (31, 31, 32),
 	"4.4": (32, 32, 33),
 	"4.4.4": (36, 36, 37),
+	"4.6": (38, 38, 39),
 	"4.7.1": (40, 40, 41),
 	"5.2": (43, 43, 44),
 	"5.2.1": (44, 44, 45),
@@ -212,6 +233,7 @@ ANCHORS = {
 	"5.3.2": (57, 57, 59),
 	"6": (58, 58, 60),
 	"7.2": (61, 61, 63),
+	"7.3.1": (63, 63, 65),
 	"7.3.2": (83, 64, 66),
 	"7.3.3": (64, 65, 67),
 	"7.3.4": (80, 66, 68),
@@ -293,7 +315,24 @@ def case_references(package, case, eapi):
 	sections = CASE_SECTIONS.get(package, {}).get(name, ())
 	if not sections:
 		return
-	if name == "TestPMSDefaultBuild" and not case.endswith(("/batch", "/split")):
+	mode = case.split("/")[-1]
+	if name == "TestPMSHeaderIdentity":
+		sections += ({"defined": "2.2", "reserved": "2.3", "names": "3.1.9"}[mode],)
+	elif name == "TestPMSTreeNames":
+		sections += {
+			"category": ("3.1.1", "4.2"), "package": ("3.1.2", "4.3"),
+			"repository": ("3.1.5", "4.4"), "support": (),
+		}[mode]
+	elif name == "TestPMSRepositoryIdentity":
+		sections += {
+			"invalid": ("4.4",), "categories": ("4.4",),
+			"cached": ("4.6", "4.7.1"), "evaluated": ("4.6", "10.1"), "alias": ("4.6", "10.1"),
+		}[mode]
+	elif name == "TestPMSCacheDeclarations":
+		sections += {
+			"slot": ("3.1.3",), "use": ("3.1.4",), "license": ("3.1.7",), "keyword": ("3.1.8",), "valid": (),
+		}[mode]
+	elif name == "TestPMSDefaultBuild" and not case.endswith(("/batch", "/split")):
 		phase = {"src_configure": "9.1.6", "src_compile": "9.1.7", "src_install": "9.1.9"}
 		sections = (phase[case.split("/")[-1]], "9.1.17")
 	elif name in ("TestPMSInstallDestinations", "TestPMSStaging") and case.endswith("/prefix"):
@@ -355,8 +394,12 @@ def case_references(package, case, eapi):
 		elif name == "TestPMSProfileUSE":
 			sections += ("5.2.11",)
 	for section in sections:
+		if section == "3.1.6" and eapi != "9":
+			continue
 		if section == "5.2.12" and eapi != "9":
 			section = "5.2.11"
 		anchor = ANCHORS[section][int(eapi) - 7]
-		number = PMS7_NUMBERS.get(section, section) if eapi == "7" else section
+		number = PMS78_NUMBERS.get(section, section) if eapi != "9" else section
+		if eapi == "7":
+			number = PMS7_NUMBERS.get(number, number)
 		yield number, f"https://projects.gentoo.org/pms/{eapi}/pms.html#x1-{anchor}000{number}"

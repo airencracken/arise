@@ -221,3 +221,16 @@ func inspectFixture(t *testing.T) (gentooling.SystemSnapshot, gentooling.Reposit
 		Consistency:  gentooling.StabilizedLockless,
 	}, repository
 }
+
+func TestInspectPackageNames(t *testing.T) {
+	for _, name := range []string{"_", "pkg-", "pkg-1extra", "C++", "7zip"} {
+		if _, err := newSelector(name); err != nil {
+			t.Errorf("rejected %q: %v", name, err)
+		}
+	}
+	for _, name := range []string{"+bad", "bad.name", "-bad", "thing-3a-r1", "thing-1.2_rc", "thing-2", ""} {
+		if _, err := newSelector(name); err == nil {
+			t.Errorf("accepted %q", name)
+		}
+	}
+}

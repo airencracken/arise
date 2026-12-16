@@ -866,3 +866,36 @@ func TestPMSUniqueVersions(t *testing.T) {
 		}
 	}
 }
+
+func TestPMSVersionIdentity(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			db := openTestDB(t)
+			entry := func(path, version, slot string) *metadata.PackageMetadata {
+				return &metadata.PackageMetadata{Repository: "tree", RepositoryPath: path, Category: "cat", Package: "pkg", Version: version, EAPI: api, SLOT: slot}
+			}
+			left := entry("/left", "1.0.2", "0")
+			right := entry("/right", "1.000.2", "0")
+			if _, _, err := ReconcileWithProgress(db, sendEntries(t, left, right, left), nil); err != nil {
+				t.Fatal(err)
+			}
+			before, err := QueryVersions(db, "cat/pkg")
+			if err != nil || len(before) != 2 || before[0].RepositoryPath == before[1].RepositoryPath {
+				t.Fatalf("two distinct trees: %v %v", before, err)
+			}
+			for _, pair := range [][2]string{
+				{"1.0.2", "1.000.2"},
+				{"2_alpha_p-r0", "2_alpha0_p000"},
+				{strings.Repeat("0", 100) + "3-r01", "3-r1"},
+			} {
+				a, b := entry("/left", pair[0], "0"), entry("/left", pair[1], "1")
+				if _, _, err := ReconcileWithProgress(db, sendEntries(t, a, b), nil); err == nil || !strings.Contains(err.Error(), a.CPV()) || !strings.Contains(err.Error(), b.CPV()) {
+					t.Errorf("expected collision for %v: %v", pair, err)
+				}
+				if after, err := QueryVersions(db, "cat/pkg"); err != nil || !reflect.DeepEqual(after, before) {
+					t.Fatalf("collision changed index: %v %v", after, err)
+				}
+			}
+		})
+	}
+}

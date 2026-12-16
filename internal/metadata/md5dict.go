@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/airencracken/arise/internal/atom"
+	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/eclass"
 )
 
@@ -118,6 +119,12 @@ func (e *EclassDigests) ReadMD5Cache(path string, source []byte, record *Package
 	}
 	fields, err := ParseMD5Dict(string(raw))
 	if err != nil || fields["EAPI"] != record.EAPI || atom.ValidateSlot(fields["SLOT"]) != nil || fields["_md5_"] != SourceDigest(source) || e.Verify(fields) != nil {
+		return false
+	}
+	// A matching source digest cannot detect corruption of the cached
+	// declarations themselves. Fall back before mutating the record.
+	if depstring.ValidateDeclarations(fields["IUSE"], fields["KEYWORDS"]) != nil ||
+		depstring.ValidateMetadata(nil, record.EAPI, fields["LICENSE"], "", "", "") != nil {
 		return false
 	}
 	record.Unknown = fields

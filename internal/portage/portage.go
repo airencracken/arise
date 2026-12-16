@@ -1979,7 +1979,23 @@ func EclassLookupDirectories(entries []RepoEntry, selected string) ([]string, er
 // declared masters. A repository's profiles/eapi is never inherited.
 func RepositoryLookupDirectories(entries []RepoEntry, selected string) ([]string, error) {
 	byName := make(map[string]RepoEntry, len(entries))
+	// Only reject ambiguity in the selected tree's master chain. Unrelated
+	// repositories can have independent checkouts with the same name.
+	ambiguous := make(map[string]string)
 	for _, entry := range entries {
+		if prior, ok := byName[entry.Name]; ok && prior.Location != entry.Location {
+			if entry.Location == "" {
+				continue
+			}
+			if prior.Location != "" {
+				left, leftErr := os.Stat(prior.Location)
+				right, rightErr := os.Stat(entry.Location)
+				if leftErr != nil || rightErr != nil || !os.SameFile(left, right) {
+					ambiguous[entry.Name] = entry.Location
+					continue
+				}
+			}
+		}
 		byName[entry.Name] = entry
 	}
 	var directories []string
@@ -1995,6 +2011,9 @@ func RepositoryLookupDirectories(entries []RepoEntry, selected string) ([]string
 		entry, ok := byName[name]
 		if !ok || entry.Location == "" {
 			return fmt.Errorf("portage: repository %s has no configured location", name)
+		}
+		if other, conflict := ambiguous[name]; conflict {
+			return fmt.Errorf("portage: ambiguous repository %q at %q and %q", name, other, entry.Location)
 		}
 		state[name] = 1
 		if err := ValidateRepositoryProfiles(entry.Location); err != nil {
