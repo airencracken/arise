@@ -33,6 +33,17 @@ func TestPMSRemovalAvailability(t *testing.T) {
 			check("alternative", true, b, a)
 			old.Dependencies["RDEPEND"] = "|| ( =cat/lib-1 ( cat/other cat/missing ) )"
 			check("incomplete alternative", false, b, a)
+			old.Dependencies["RDEPEND"] = "|| ( =cat/lib-1 ( =cat/lib-2 !!=cat/lib-2 ) )"
+			a.Prerequisites = []string{"lib"}
+			check("replacement also blocked", false, b, a)
+			old.Dependencies["RDEPEND"] = "|| ( =cat/lib-1 ( =cat/lib-2 !!cat/absent ) )"
+			check("absent blocker", true, b, a)
+			a.Prerequisites = nil
+			old.Dependencies["RDEPEND"] = "!!=cat/lib-2"
+			check("parallel blocked arrival", false, a, b)
+			b.Prerequisites = []string{"client"}
+			check("delayed blocked arrival", true, a, b)
+			b.Prerequisites = nil
 			old.Dependencies["RDEPEND"] = "cat/lib"
 			check("compatible", true, b, a)
 			old.Dependencies["RDEPEND"] = "cat/missing"

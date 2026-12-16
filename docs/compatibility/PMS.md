@@ -62,11 +62,11 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 7.3.2, transfers | HTTP and anonymous passive FTP via loopback, HTTPS via test transport | Same | Same |
 | 9.1.16 and 11, manual downloads | Default and custom `pkg_nofetch`, ordered `A` | Same | Same |
 | 8.1, [dependency timing](../../internal/integration/phase_order_test.go) | Source build prerequisites, runtime prerequisites with a circular exception, post dependencies by batch end | Add IDEPEND and require runtime dependencies before pkg_preinst even in cycles | Same as 8 |
-| 8.1 and 9.2, [removal hooks](../../internal/integration/departure_test.go) | Protect the old version’s runtime dependencies during replacement and blocker removal, including a Prefix replacement | Same | Same |
+| 8.1 and 9.2, [removal hooks](../../internal/integration/departure_test.go) | Run both hooks with the old provider or a committed alternative on native and Prefix roots. Check that strongly blocked arrivals wait for removal | Same | Same |
 | 8.2, groups | Spacing, conditional LICENSE, RESTRICT, PROPERTIES and REQUIRED_USE | Same | Same |
 | 8.3.1–2, operators and blockers | Version ranges, wildcards, weak self-blocks and blocked alternatives | Same | Same |
 | 8.1 and 8.2, simultaneous removals | [All six orders for 125 three-package graphs](../../internal/planadapter/departure_test.go), [alternative providers and cycles](../../internal/resolve/departure_test.go), [native and Prefix hooks](../../internal/integration/departure_test.go) | Same | Same |
-| 8.1 and 8.3.2, strong blockers | Build and merge timing, replacement prerequisites | Also IDEPEND | Same as 8 |
+| 8.1 and 8.3.2, strong blockers | Build and merge timing, in-place conflicts and [four parallel jobs](../../internal/planadapter/departure_test.go) with all 24 display orders, 64 sets of waits and four dependency expressions | Also IDEPEND | Same as 8 |
 | 8.3.3, slot operators | Source restrictions and active bindings | Also IDEPEND | Also IDEPEND |
 | 8.3.1, version operators | Equivalent numeric components across masks, keywords, installed and binary queries | Same | Same |
 | 8.2.2 and 8.3.4, USE dependencies | Flag declarations in source dependencies, conditional and equality matching | Same | Same |
@@ -265,6 +265,15 @@ the new Perl, Arise can unmerge the module just before replacing Perl.
 Its hooks run with the old interpreter. The virtual sees the new one.
 An existing unsatisfied atom does not hide the loss of another provider.
 
+For `|| ( =cat/lib-1 =cat/lib-2 )`, the old hooks can also run with
+version 2. If the incoming client needs version 2 to build, Arise can
+install it first. For a grouped alternative such as `( cat/tool cat/data )`,
+both packages must be ready. If the alternative is ready before the old
+provider leaves, cleanup can run on either side of the switch.
+With parallel jobs, inspect the prerequisites
+in the saved plan. The printed order alone cannot guarantee that a job
+has finished.
+
 If the old hooks and incoming package require incompatible versions in
 the same slot, look for an intermediate upgrade that works with both.
 Review a new pretend plan before proceeding. Avoid forcing the upgrade
@@ -277,7 +286,7 @@ with `--nodeps`.
 | 2–3 | [EAPI checks](../../internal/phaseproto/protocol_test.go) and [names and versions](../../internal/atom/) | Alternate metadata inputs, saved environments and wildcard edge cases |
 | 4–5 | [Repository configuration](../../internal/portage/) and [profiles](../../internal/profile/) | Repository precedence, profile migration and profile overrides in package environments |
 | 6–7 and 14 | [Ebuilds](../../internal/ebuild/) and [cache reader](../../internal/metadata/) | Variable defaults, live repository changes during indexing and wider uncached evaluation |
-| 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | Profile combinations, new alternative providers during replacement, cross-root execution and binary upgrades |
+| 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | Profile combinations, alternative changes across multiple simultaneous replacements, cross-root execution and binary upgrades |
 | 9–12 | [Worker](../../internal/phaseproto/) | Mixed-manager interference, phase counts across interrupted replacements (§11.3), environment and command failures |
 | 13 | [Merge tests](../../internal/merge/) | Full ebuild installs under Gentoo SELinux policy, shared directory ownership across upgrades and cross-slot library preservation |
 

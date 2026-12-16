@@ -114,7 +114,7 @@ func (d *departureCheck) place(index int, after []int) bool {
 	var waits []int
 	for _, need := range needs {
 		d.missing = d.missing[:0]
-		w, ok := d.option([]*DepAtom{need.dep})
+		w, ok := d.option([]*DepAtom{need.dep}, d.provider)
 		if !ok {
 			return false
 		}

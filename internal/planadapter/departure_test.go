@@ -335,3 +335,304 @@ func TestPMSInheritedRemoval(t *testing.T) {
 		})
 	}
 }
+
+// The old client can switch providers, but the new client cannot build
+// until lib-1 is gone. A branch must be ready as a whole before cleanup.
+func TestPMSRemovalAlternative(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		for _, tc := range []struct {
+			name, branch string
+			invalid      bool
+		}{
+			{"same-slot", "=cat/lib-2", false},
+			{"independent", "( cat/helper cat/new )", false},
+			{"unblocked", "( cat/new !!cat/absent )", false},
+			{"blocked", "( cat/new !!cat/new )", true},
+			{"transitive", "cat/new", false},
+			{"overlap", "cat/new", false},
+			{"partial", "( cat/new cat/missing )", true},
+			{"binding", "cat/new:0/1=", true},
+			{"use", "cat/new[ssl]", true},
+			{"cycle", "cat/new", true},
+			{"self", "=cat/zclient-2", true},
+		} {
+			t.Run(api+"/"+tc.name, func(t *testing.T) {
+				g := resolve.NewDepGraph()
+				add := func(cp, ver string, installed bool) *resolve.VersionInfo {
+					v := g.AddVersionFromRepository("cat/"+cp, ver, "0", ver, installed, nil, "amd64", "test")
+					if installed {
+						v.InstalledEAPI, v.InstalledDepsKnown = api, true
+					} else {
+						v.EAPI, v.DependencyMetadataKnown = api, true
+					}
+					return v
+				}
+				add("lib", "1", true)
+				add("helper", "1", true)
+				add("zclient", "1", true).InstalledRdepend = "|| ( =cat/lib-1 " + tc.branch + " )"
+				lib := add("lib", "2", false)
+				client := add("zclient", "2", false)
+				if tc.name != "overlap" {
+					client.Depend = "=cat/lib-2"
+				}
+				next := add("new", "2", false)
+				switch tc.name {
+				case "transitive", "overlap":
+					lib.Depend = "cat/new"
+				case "cycle":
+					next.Depend = "=cat/zclient-2"
+				}
+				targets := []string{"=cat/lib-2", "=cat/zclient-2", "cat/new"}
+				cfg := resolve.DefaultResolveConfig()
+				cfg.Update = true
+				result, err := resolve.Resolve(g, targets, cfg)
+				if err != nil || result.Verified == tc.invalid {
+					t.Fatalf("resolution: %v %+v", err, result)
+				}
+				if tc.invalid {
+					if len(result.Conflicts) == 0 {
+						t.Fatal("missing phase conflict")
+					}
+					return
+				}
+				if tc.name == "overlap" {
+					// Only lib needs to wait. At every possible commit the
+					// client will have either lib-1 or the new provider.
+					for _, a := range result.Install {
+						if a.Atom.CP() != "cat/lib" && len(a.Prerequisites) != 0 || a.Atom.CP() == "cat/lib" && len(a.Prerequisites) != 1 {
+							t.Fatalf("unexpected wait for %s: %v", a.Atom, a.Prerequisites)
+						}
+					}
+				}
+				f, plan, err := Freeze(g, result, Options{Targets: targets, DomainsAliasToRoot: true})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if check := planvalidate.ValidatePlanImpact(f, plan); !check.Valid {
+					t.Fatalf("safe change rejected: %+v", check)
+				}
+				if v, err := resolve.VerifyTransaction(g, result.Install, nil, cfg); err != nil || !v.Verified {
+					t.Fatalf("replay: %v %+v", err, v)
+				}
+				// Keep display order, lose only the new provider's guarantee.
+				cp := "cat/new"
+				if tc.name == "same-slot" {
+					cp = "cat/lib"
+				}
+				i := slices.IndexFunc(result.Install, func(a resolve.PkgAction) bool { return a.Atom.CP() == cp })
+				if i < 0 {
+					t.Fatal("provider absent")
+				}
+				id := resolve.ActionIdentity(result.Install[i])
+				for j := range result.Install {
+					remove := func(s string) bool { return s == id }
+					result.Install[j].Prerequisites = slices.DeleteFunc(result.Install[j].Prerequisites, remove)
+					plan.Actions[j].Prerequisites = slices.DeleteFunc(plan.Actions[j].Prerequisites, remove)
+				}
+				if check := planvalidate.ValidatePlanImpact(f, plan); check.Valid || !slices.ContainsFunc(check.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
+					t.Errorf("lost wait accepted: %+v", check)
+				}
+				if v, err := resolve.VerifyTransaction(g, result.Install, nil, cfg); err != nil || v.Verified {
+					t.Errorf("lost wait replay: %v %+v", err, v)
+				}
+			})
+		}
+	}
+}
+
+func TestPMSDepartingBlock(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			g := resolve.NewDepGraph()
+			old := g.AddVersionFromRepository("cat/old", "1", "0", "0", true, nil, "amd64", "test")
+			old.InstalledEAPI, old.InstalledDepsKnown, old.InstalledRdepend = api, true, "!!cat/incoming"
+			targets := []string{"cat/incoming", "cat/trigger"}
+			for _, cp := range targets {
+				v := g.AddVersionFromRepository(cp, "1", "0", "0", false, nil, "amd64", "test")
+				v.EAPI, v.DependencyMetadataKnown = api, true
+				if cp == "cat/trigger" {
+					v.Rdepend = "!cat/old"
+				}
+			}
+			cfg := resolve.DefaultResolveConfig()
+			result, err := resolve.Resolve(g, targets, cfg)
+			if err != nil || !result.Verified || len(result.Uninstall) != 1 || len(result.Install) != 2 {
+				t.Fatalf("resolution: %v %+v", err, result)
+			}
+			if !slices.Equal(result.Uninstall[0].RemovalBefore, targets) {
+				t.Errorf("blocked package could arrive during removal: %v", result.Uninstall[0].RemovalBefore)
+			}
+			f, plan, err := Freeze(g, result, Options{Targets: targets, DomainsAliasToRoot: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if check := planvalidate.ValidatePlanImpact(f, plan); !check.Valid {
+				t.Fatalf("safe order rejected: %+v", check)
+			}
+			plan.Actions[2].RemovalBefore = []string{"cat/trigger"}
+			result.Uninstall[0].RemovalBefore = []string{"cat/trigger"}
+			if check := planvalidate.ValidatePlanImpact(f, plan); check.Valid || !slices.ContainsFunc(check.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
+				t.Errorf("missing deadline: %+v", check)
+			}
+			if v, err := resolve.VerifyTransaction(g, result.Install, result.Uninstall, cfg); err != nil || v.Verified {
+				t.Errorf("missing deadline replay: %v %+v", err, v)
+			}
+		})
+	}
+}
+
+// Try each display order with all 64 subsets of the six possible waits.
+// A plan must work for every commit order its workers can actually take.
+func TestPMSUpgradePermutations(t *testing.T) {
+	orders := fourCommitOrders()
+	if len(orders) != 24 {
+		t.Fatal("expected all 24 commit orders")
+	}
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			for _, branch := range []string{"cat/new", "( cat/new cat/extra )", "( cat/new !!cat/extra )", "!!cat/extra"} {
+				g := resolve.NewDepGraph()
+				targets := []string{"cat/client", "cat/lib", "cat/new", "cat/extra"}
+				for _, cp := range targets {
+					if cp == "cat/client" || cp == "cat/lib" {
+						v := g.AddVersionFromRepository(cp, "1", "0", "1", true, nil, "amd64", "test")
+						v.InstalledEAPI, v.InstalledDepsKnown = api, true
+						if cp == "cat/client" {
+							v.InstalledRdepend = "|| ( =cat/lib-1 " + branch + " )"
+						}
+					}
+					v := g.AddVersionFromRepository(cp, "2", "0", "2", false, nil, "amd64", "test")
+					v.EAPI, v.DependencyMetadataKnown = api, true
+				}
+				cfg := resolve.DefaultResolveConfig()
+				cfg.Update = true
+				base, err := resolve.Resolve(g, targets, cfg)
+				if err != nil || !base.Verified || len(base.Install) != 4 {
+					t.Fatalf("resolve %v %+v", err, base)
+				}
+				for _, order := range orders {
+					var actions [4]resolve.PkgAction
+					for i, j := range order {
+						actions[i] = base.Install[j]
+					}
+					for mask := 0; mask < 64; mask++ {
+						edges := applyUpgradeWaits(actions[:], mask)
+						want := safeUpgradeOrders(branch, actions[:], orders, edges)
+						got, err := resolve.VerifyTransaction(g, actions[:], nil, cfg)
+						if err != nil {
+							t.Fatal(err)
+						}
+						f, p, err := Freeze(g, got, Options{Targets: targets, DomainsAliasToRoot: true})
+						if err != nil {
+							t.Fatal(err)
+						}
+						checked := planvalidate.ValidatePlanImpact(f, p)
+						if got.Verified != want || checked.Valid != want {
+							t.Fatalf("branch %s order %v waits %06b want %v replay %v %v frozen %v %v", branch, order, mask, want, got.Verified, got.Conflicts, checked.Valid, checked.Violations)
+						}
+					}
+				}
+			}
+		})
+	}
+}
+
+func fourCommitOrders() [][4]int {
+	var out [][4]int
+	var visit func([4]int, int)
+	visit = func(order [4]int, i int) {
+		if i == len(order) {
+			out = append(out, order)
+			return
+		}
+		for j := i; j < len(order); j++ {
+			order[i], order[j] = order[j], order[i]
+			visit(order, i+1)
+			order[i], order[j] = order[j], order[i]
+		}
+	}
+	visit([4]int{0, 1, 2, 3}, 0)
+	return out
+}
+
+func applyUpgradeWaits(actions []resolve.PkgAction, mask int) [][2]int {
+	var edges [][2]int
+	for j := range actions {
+		actions[j].Prerequisites = nil
+		for i := 0; i < j; i++ {
+			if mask&1 != 0 {
+				edges = append(edges, [2]int{i, j})
+				actions[j].Prerequisites = append(actions[j].Prerequisites, resolve.ActionIdentity(actions[i]))
+			}
+			mask >>= 1
+		}
+	}
+	return edges
+}
+
+func safeUpgradeOrders(branch string, actions []resolve.PkgAction, orders [][4]int, edges [][2]int) bool {
+next:
+	for _, times := range orders {
+		for _, edge := range edges {
+			if times[edge[0]] > times[edge[1]] {
+				continue next
+			}
+		}
+		pos := map[string]int{}
+		for i, a := range actions {
+			pos[a.Atom.CP()] = times[i]
+		}
+		client := pos["cat/client"]
+		if client < pos["cat/lib"] {
+			continue
+		} // lib-1 is still installed
+		newReady, extraReady := pos["cat/new"] < client, pos["cat/extra"] < client
+		valid := false
+		switch branch {
+		case "cat/new":
+			valid = newReady
+		case "( cat/new cat/extra )":
+			valid = newReady && extraReady
+		case "( cat/new !!cat/extra )":
+			valid = newReady && !extraReady
+		case "!!cat/extra":
+			valid = !extraReady
+		}
+		if !valid {
+			return false
+		}
+	}
+	return true
+}
+
+// A replacement cannot wait for its own removal phases. The old instance
+// is still present at pkg_preinst, even in a one-action plan.
+func TestPMSReplacementBlock(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			g := resolve.NewDepGraph()
+			old := g.AddVersionFromRepository("cat/client", "1", "0", "0", true, nil, "amd64", "test")
+			old.InstalledEAPI, old.InstalledDepsKnown = api, true
+			next := g.AddVersionFromRepository("cat/client", "2", "0", "0", false, nil, "amd64", "test")
+			next.EAPI, next.DependencyMetadataKnown = api, true
+			targets := []string{"=cat/client-2"}
+			cfg := resolve.DefaultResolveConfig()
+			cfg.Update = true
+			old.InstalledRdepend = "|| ( !!=cat/client-2 cat/absent )"
+			got, err := resolve.Resolve(g, targets, cfg)
+			if err != nil || len(got.Install) != 1 {
+				t.Fatalf("resolution: %v %+v", err, got)
+			}
+			if got.Verified {
+				t.Error("approved an in-place replacement blocked by its predecessor")
+			}
+			f, p, err := Freeze(g, got, Options{Targets: targets, DomainsAliasToRoot: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if checked := planvalidate.ValidatePlanImpact(f, p); checked.Valid || !slices.ContainsFunc(checked.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
+				t.Errorf("missing conflict: %+v", checked)
+			}
+		})
+	}
+}

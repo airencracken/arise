@@ -17,7 +17,7 @@ import (
 
 func TestPMSRemovalExecution(t *testing.T) {
 	for _, api := range []string{"7", "8", "9"} {
-		for _, label := range []string{"native", "prefix", "blocker", "joint", "early"} {
+		for _, label := range []string{"native", "prefix", "blocker", "joint", "early", "switch", "switch-prefix", "reverse-block"} {
 			t.Run(api+"/"+label, func(t *testing.T) {
 				t.Parallel()
 				checkRemovalUpgrade(t, api, label)
@@ -29,11 +29,12 @@ func TestPMSRemovalExecution(t *testing.T) {
 func checkRemovalUpgrade(t *testing.T, api, label string) {
 	t.Helper()
 	prefix := ""
-	if label == "prefix" || label == "early" {
+	switching := label == "switch" || label == "switch-prefix"
+	if label == "prefix" || label == "early" || label == "switch-prefix" {
 		prefix = "/opt/test prefix"
 	}
 	joint := label == "joint" || label == "early"
-	blocker := label == "blocker"
+	blocker := label == "blocker" || label == "reverse-block"
 	base := t.TempDir()
 	root, repo := filepath.Join(base, "root"), filepath.Join(base, "repo")
 	eroot := filepath.Join(root, prefix)
@@ -59,7 +60,33 @@ SLOT=0
 src_unpack() { mkdir -p "${S}" || die; }
 src_install() { :; }
 `
-			if name == "zclient" && ver == "1" {
+			if name == "zclient" && switching && ver == "2" {
+				body += `DEPEND="=app-misc/lib-2"
+pkg_setup() { has_version -r =app-misc/lib-2 || die "new library needed to build"; }
+`
+			}
+			if name == "zclient" && switching && ver == "1" {
+				body += `
+RDEPEND="|| ( =app-misc/lib-1 =app-misc/lib-2 )"
+check_switched() {
+	has_version -r =app-misc/lib-1 && die "old library still installed"
+	has_version -r =app-misc/lib-2 || die "missing replacement"
+	echo "$1" >> "$EROOT/observed" || die
+}
+pkg_prerm() { check_switched prerm; }
+pkg_postrm() { check_switched postrm; }
+`
+			} else if name == "zclient" && label == "reverse-block" && ver == "1" {
+				body += `
+RDEPEND="!!=app-misc/lib-2"
+check_absent() {
+	has_version -r =app-misc/lib-2 && die "blocked library arrived too early"
+	echo "$1" >> "$EROOT/observed" || die
+}
+pkg_prerm() { check_absent prerm; }
+pkg_postrm() { check_absent postrm; }
+`
+			} else if name == "zclient" && ver == "1" {
 				body += `
 RDEPEND="=app-misc/lib-1"
 pkg_prerm() {
@@ -91,6 +118,9 @@ pkg_postrm() {
 	g := nodes.ToResolveGraph()
 	targets := []string{"app-misc/lib", "app-misc/zclient"}
 	first := "app-misc/zclient"
+	if switching {
+		first = "app-misc/lib"
+	}
 	if blocker {
 		first = "app-misc/lib"
 		targets[1] = "app-misc/trigger"
@@ -142,7 +172,9 @@ src_install() { :; }
 	for _, cp := range targets {
 		v := g.AddVersionFromRepository(cp, "2", "0", "0", false, nil, "amd64", "test")
 		v.EAPI, v.DependencyMetadataKnown, v.RepositoryPath = api, true, repo
-		if joint {
+		if switching && cp == "app-misc/zclient" {
+			v.Depend = "=app-misc/lib-2"
+		} else if joint {
 			v.Rdepend = "!app-misc/lib !app-misc/zclient"
 			if label == "early" {
 				v.Depend, v.Rdepend = "!!app-misc/lib", "!app-misc/zclient"

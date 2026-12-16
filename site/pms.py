@@ -94,6 +94,10 @@ CASE_SECTIONS = {
 		"TestPMSJointRemoval": ("8.1", "8.2.1", "8.2.3", "8.3.3"),
 		"TestPMSInheritedRemoval": ("8.1", "8.3.2"),
 		"TestPMSUnmergePermutations": ("8.1", "8.2.1", "8.2.3"),
+		"TestPMSRemovalAlternative": ("8.1", "8.2.3"),
+		"TestPMSUpgradePermutations": ("8.1", "8.2.1", "8.2.3", "8.3.2"),
+		"TestPMSReplacementBlock": ("8.2.3", "8.3.2", "9.2"),
+		"TestPMSDepartingBlock": ("8.1", "8.3.2"),
 		"TestPMSMixedDeparture": ("8.1", "8.3.2"),
 		"TestPMSSlotMove": ("7.2", "11.1.2"),
 	},
@@ -102,7 +106,7 @@ CASE_SECTIONS = {
 		"TestPMSPhaseExecution": ("8.1",),
 	},
 	"internal/planvalidate": {
-		"TestPMSRemovalAvailability": ("8.1", "8.2.3"),
+		"TestPMSRemovalAvailability": ("8.1", "8.2.3", "8.3.2"),
 		"TestPMSPhaseAvailability": ("8.1",),
 		"TestPMSPhaseAlternatives": ("8.1", "8.2.3", "8.3.4"),
 		"TestPMSDependencyFlagDomain": ("8.2.2", "8.3.4", "11.1.1"),
@@ -256,7 +260,17 @@ def case_references(package, case, eapi):
 	sections = CASE_SECTIONS.get(package, {}).get(name, ())
 	if not sections:
 		return
-	if name == "TestPMSRemovalExecution" and case.endswith("/prefix"):
+	if name == "TestPMSRemovalAlternative":
+		sections += {
+			"independent": ("8.2.1",), "partial": ("8.2.1",),
+			"blocked": ("8.2.1", "8.3.2"), "unblocked": ("8.2.1", "8.3.2"),
+			"use": ("8.3.4",), "binding": ("8.3.3",),
+		}.get(case.split("/")[-1], ())
+	elif name == "TestPMSRemovalExecution" and case.endswith(("/switch", "/switch-prefix")):
+		sections += ("8.2.3",)
+		if case.endswith("/switch-prefix"):
+			sections += ("11.1.3",)
+	elif name == "TestPMSRemovalExecution" and case.endswith("/prefix"):
 		sections += ("11.1.3",)
 	elif name == "TestPMSRemovalExecution" and case.endswith("/early"):
 		sections += ("8.3.2", "11.1.3")
@@ -266,7 +280,7 @@ def case_references(package, case, eapi):
 		sections += ("8.2.2",)
 	elif name == "TestPMSJointRemoval" and not case.endswith("/explicit"):
 		sections += ("8.3.2",)
-	elif name == "TestPMSRemovalExecution" and case.endswith(("/blocker", "/joint")):
+	elif name == "TestPMSRemovalExecution" and case.endswith(("/blocker", "/joint", "/reverse-block")):
 		sections += ("8.3.2",)
 	elif name == "TestPMSDeparture":
 		sections += {

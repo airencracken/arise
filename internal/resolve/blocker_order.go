@@ -195,6 +195,12 @@ func (r *resolver) orderDepartingBlocks(a *PkgAction, removed map[string]bool) {
 			}
 			edge := &DepEdge{From: node, owner: old, EAPI: eapi, Domain: domain, UseFlags: installedFlags(old)}
 			for _, dep := range compiled.deps {
+				// The departure check evaluates the entire alternative at
+				// cleanup. Final state alone would enforce a blocker even
+				// if the old provider was still available at that point.
+				if len(dep.choices) > 0 && field.kind == DepTypeRuntime && domain == DomainROOT && hasRemovalDependencies(old) {
+					continue
+				}
 				r.departingConflicts(dep, edge, removed, func(block *atom.Atom) {
 					target := r.graph.Packages[block.CP()]
 					if target == nil {

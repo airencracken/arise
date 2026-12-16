@@ -2,6 +2,7 @@ package planvalidate
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/depstring"
@@ -15,9 +16,12 @@ import (
 type departureState struct {
 	order    *phaseTransitions
 	replaced map[string]int
+	incoming map[string][]int
 	removed  map[string][]int
 	rank     map[string]int
 	owner    int
+	record   *[]int
+	until    []int
 }
 
 func (d *departureState) survives(old Package, need *atom.Atom, owner *Package) bool {
@@ -38,6 +42,10 @@ func (d *departureState) survives(old Package, need *atom.Atom, owner *Package) 
 	}
 	i, changes := d.replaced[old.CPV]
 	if !changes || i == d.owner || d.retiredBy(owner.CPV, i, -1) {
+		return true
+	}
+	if d.record != nil {
+		*d.record = append(*d.record, i)
 		return true
 	}
 	next := d.order.actions[i].Package
@@ -74,7 +82,7 @@ func (d *departureState) retiredBy(cpv string, requester, provider int) bool {
 }
 
 func (t *phaseTransitions) checkDepartures(violations *[]Violation) {
-	if t == nil || len(t.actions) < 2 || t.fixture.Request.PartialMode == "nodeps" {
+	if t == nil || t.fixture.Request.PartialMode == "nodeps" {
 		return
 	}
 	d := departureState{order: t, replaced: map[string]int{}, removed: map[string][]int{}, rank: map[string]int{}}
@@ -97,7 +105,7 @@ func (t *phaseTransitions) checkDepartures(violations *[]Violation) {
 			d.replaced[a.Package.CPV] = i
 		}
 	}
-	if len(d.replaced)+len(d.rank) < 2 {
+	if len(d.replaced)+len(d.rank) == 0 {
 		return
 	}
 	var before packageState
@@ -108,6 +116,9 @@ func (t *phaseTransitions) checkDepartures(violations *[]Violation) {
 		}
 		raw := old.Dependencies["RDEPEND"]
 		if !leaves || old.NoRemovalHooks || raw == "" || !eapi.Lookup(old.EAPI).Executable {
+			continue
+		}
+		if len(d.replaced)+len(d.rank) == 1 && !strings.Contains(raw, "!!") {
 			continue
 		}
 		node, err := depstring.Parse(raw)
@@ -139,7 +150,7 @@ func checkRemovalNode(node depstring.DepNode, owner Package, before, during pack
 		children = n.Children
 	default:
 		var issues []Violation
-		if !validateNode(node, owner, during, &issues) && validateNode(node, owner, before, &issues) {
+		if !validateNode(node, owner, during, &issues) && validateNode(node, owner, before, &issues) && !continuousAlternative(node, owner, during) {
 			v := violation("removal-phase-order", owner.CPV, node.String(), owner.CPV, "RDEPEND may disappear before pkg_prerm or pkg_postrm finishes")
 			v.DependencyClass = "RDEPEND"
 			*violations = append(*violations, v)
@@ -148,4 +159,70 @@ func checkRemovalNode(node depstring.DepNode, owner Package, before, during pack
 	for _, child := range children {
 		checkRemovalNode(child, owner, before, during, violations)
 	}
+}
+
+// The commit lock covers both removal hooks. Check the expression on
+// both sides of the earliest replacement of any old witness. Never count
+// a staged replacement or infer a prerequisite from display order.
+func continuousAlternative(node depstring.DepNode, owner Package, state packageState) bool {
+	if _, choice := node.(*depstring.AnyOfGroup); !choice {
+		return false
+	}
+	d := *state.departure
+	if _, removed := d.rank[owner.CPV]; removed {
+		return false
+	}
+	state.departure = &d
+	var issues []Violation
+	var retiring []int
+	d.record = &retiring
+	if !validateNode(node, owner, state, &issues) || len(retiring) == 0 {
+		return false
+	}
+	d.record, d.until = nil, retiring
+	return validateNode(node, owner, state, &issues)
+}
+
+// Check incoming providers separately from the installed snapshot. A
+// positive atom needs a guaranteed earlier commit. A strong blocker needs
+// a guarantee in the opposite direction, even for parallel builds.
+func (d *departureState) incomingMatch(need *atom.Atom, owner *Package, block bool) bool {
+	if _, unmerge := d.rank[owner.CPV]; unmerge && !block {
+		return false
+	}
+	if d.incoming == nil {
+		d.incoming = map[string][]int{}
+		for i, a := range d.order.actions {
+			if a.Kind == ActionInstall {
+				cp := cpFromPackage(a.Package.CPV)
+				d.incoming[cp] = append(d.incoming[cp], i)
+			}
+		}
+	}
+	for _, i := range d.incoming[need.CP()] {
+		p := d.order.actions[i].Package
+		id, err := parseCPV(p.CPV)
+		if err != nil || !matches(id, p, need) || !useDependenciesMatch(p, need.UseFlags, owner) {
+			continue
+		}
+		if block && !d.retiredBy(owner.CPV, i, -1) || !block && d.arrived(i) {
+			return true
+		}
+	}
+	return false
+}
+
+func (d *departureState) arrived(i int) bool {
+	if i == d.owner {
+		return false
+	}
+	if d.order.precedes(i, d.owner) {
+		return true
+	}
+	for _, at := range d.until {
+		if !d.order.precedes(i, at) {
+			return false
+		}
+	}
+	return len(d.until) > 0
 }

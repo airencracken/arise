@@ -646,6 +646,10 @@ func validateBlock(raw string, owner Package, packages packageState, violations 
 		return false
 	}
 	weak := !strings.HasPrefix(raw, "!!")
+	if !weak && packages.departure != nil && packages.departure.incomingMatch(constraint, &owner, true) {
+		*violations = append(*violations, violation("strong-block-order", owner.CPV, raw, owner.CPV, "blocked package can arrive before removal finishes"))
+		return false
+	}
 	if !weak && packages.before != nil && packages.before.matches(constraint, &owner) {
 		*violations = append(*violations, violation("strong-block-order", owner.CPV, raw, owner.CPV, "blocked package can still be installed when the phase starts"))
 		return false
@@ -721,6 +725,9 @@ func (state packageState) matchProvider(constraint *atom.Atom, owner *Package, w
 			}
 			late = true
 		}
+	}
+	if checkOrder && state.departure != nil && state.departure.incomingMatch(constraint, owner, false) {
+		return true, false
 	}
 	return false, late
 }

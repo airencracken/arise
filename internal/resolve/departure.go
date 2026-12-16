@@ -3,6 +3,7 @@ package resolve
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/eapi"
@@ -27,6 +28,8 @@ type departureCheck struct {
 	current  *VersionInfo
 	owner    int
 	flags    map[string]bool
+	incoming map[string][]int
+	out      map[int][]int
 }
 
 func hasRemovalDependencies(old *VersionInfo) bool {
@@ -35,7 +38,7 @@ func hasRemovalDependencies(old *VersionInfo) bool {
 
 func (r *resolver) departures(actions, removals []PkgAction, positions map[string]int) *departureCheck {
 	d := &departureCheck{r: r, actions: actions, removals: removals, replaced: make(map[*VersionInfo]int), position: positions}
-	if r.config.NoDeps || r.config.BuildPkgOnly || len(actions)+len(removals) < 2 {
+	if r.config.NoDeps || r.config.BuildPkgOnly || len(actions) == 0 && len(removals) < 2 {
 		return d
 	}
 	for _, p := range d.predecessors() {
@@ -70,7 +73,9 @@ func (d *departureCheck) predecessors() []departingPackage {
 				continue
 			}
 			d.replaced[old] = i
-			if hasRemovalDependencies(old) {
+			// Even a single in-place replacement can violate an old
+			// strong blocker. No other providers can leave in that case.
+			if hasRemovalDependencies(old) && (len(actions)+len(d.removals) > 1 || strings.Contains(old.InstalledRdepend, "!!")) {
 				owners = append(owners, departingPackage{node, old, i})
 			}
 		}
@@ -135,9 +140,12 @@ func (d *departureCheck) check(p departingPackage) {
 		return
 	}
 	for _, dep := range field.deps {
-		waits, ok := d.option([]*DepAtom{dep})
+		waits, ok := d.option([]*DepAtom{dep}, d.provider)
 		if !ok {
 			continue // no usable installed branch to preserve
+		}
+		if p.index >= 0 && len(waits) > 0 && len(dep.choices) > 0 && d.switchProvider(dep, waits) {
+			continue
 		}
 		if positions == nil && p.index < 0 && len(waits) > 0 {
 			rank := d.rank[p.old]
@@ -155,6 +163,10 @@ func (d *departureCheck) check(p departingPackage) {
 func (d *departureCheck) require(p departingPackage, dep *DepAtom, provider int) {
 	r, actions := d.r, d.actions
 	if d.position != nil {
+		if provider == p.index {
+			r.conflicts = append(r.conflicts, fmt.Sprintf("phase order: %s-%s still requires %s when %s enters pkg_preinst", p.node.Atom.CP(), p.old.Version.Raw, dep.choiceLabel(), actions[provider].Atom.CPV()))
+			return
+		}
 		var target PkgAction
 		if provider < len(actions) {
 			target = actions[provider]
@@ -164,18 +176,28 @@ func (d *departureCheck) require(p departingPackage, dep *DepAtom, provider int)
 		r.conflicts = append(r.conflicts, fmt.Sprintf("phase order: %s-%s needs RDEPEND %s through pkg_prerm and pkg_postrm before %s can retire its provider", p.node.Atom.CP(), p.old.Version.Raw, dep.choiceLabel(), target.Atom.CPV()))
 		return
 	}
-	if r.departureOrder == nil {
-		r.departureOrder = map[string][]string{}
-	}
-	id, before := ActionIdentity(actions[provider]), ActionIdentity(actions[d.owner])
-	if !slices.Contains(r.departureOrder[id], before) {
-		r.departureOrder[id] = append(r.departureOrder[id], before)
+	if provider != d.owner {
+		d.order(d.owner, provider)
 	}
 }
 
-// Choose a complete installed alternative, preferring one that survives
+func (d *departureCheck) order(first, last int) {
+	r := d.r
+	if r.departureOrder == nil {
+		r.departureOrder = map[string][]string{}
+	}
+	id, before := ActionIdentity(d.actions[last]), ActionIdentity(d.actions[first])
+	if !slices.Contains(r.departureOrder[id], before) {
+		r.departureOrder[id] = append(r.departureOrder[id], before)
+		if d.out != nil {
+			d.out[first] = append(d.out[first], last)
+		}
+	}
+}
+
+// Choose a complete alternative, preferring one that survives
 // without imposing any order. Never take half of a conjunction.
-func (d *departureCheck) option(group []*DepAtom) ([]int, bool) {
+func (d *departureCheck) option(group []*DepAtom, match func(*atom.Atom, *DepAtom) ([]int, bool)) ([]int, bool) {
 	var waits []int
 	active := false
 	for _, dep := range group {
@@ -187,7 +209,7 @@ func (d *departureCheck) option(group []*DepAtom) ([]int, bool) {
 		var ok bool
 		if len(dep.choices) > 0 {
 			for _, branch := range dep.choices {
-				if w, valid := d.option(branch); valid && (!ok || len(w) < len(required)) {
+				if w, valid := d.option(branch, match); valid && (!ok || len(w) < len(required)) {
 					required, ok = w, true
 					if len(w) == 0 {
 						break
@@ -195,7 +217,7 @@ func (d *departureCheck) option(group []*DepAtom) ([]int, bool) {
 				}
 			}
 		} else {
-			required, ok = d.provider(resolveUseDependencies(dep.Atom, d.flags), dep.Block)
+			required, ok = match(resolveUseDependencies(dep.Atom, d.flags), dep)
 		}
 		if !ok {
 			return nil, false
@@ -205,7 +227,20 @@ func (d *departureCheck) option(group []*DepAtom) ([]int, bool) {
 	return waits, active
 }
 
-func (d *departureCheck) provider(need *atom.Atom, block bool) ([]int, bool) {
+func (d *departureCheck) provider(need *atom.Atom, dep *DepAtom) ([]int, bool) {
+	waits, ok := d.installedProvider(need, dep.Block)
+	if !ok || !dep.StrongBlock {
+		return waits, ok
+	}
+	for _, i := range d.candidates(need) {
+		if !slices.Contains(d.removed[d.current], i) && !d.protected(i) {
+			waits = append(waits, i)
+		}
+	}
+	return waits, true
+}
+
+func (d *departureCheck) installedProvider(need *atom.Atom, block bool) ([]int, bool) {
 	node := d.r.installedNode(need.CP(), DomainROOT)
 	if node == nil {
 		return nil, block
@@ -311,4 +346,86 @@ func (d *departureCheck) removedFirst(owner, provider int, old *VersionInfo) boo
 		}
 	}
 	return true
+}
+
+// A replacement may need to build against the very upgrade that removes
+// its old provider. Before imposing the opposite order, look for a whole
+// alternative supplied by surviving packages and earlier commits.
+func (d *departureCheck) switchProvider(dep *DepAtom, waits []int) bool {
+	if d.position == nil && d.out == nil {
+		d.out = d.r.plannedOrderGraph(d.actions)
+	}
+	first, ok := d.option([]*DepAtom{dep}, func(need *atom.Atom, leaf *DepAtom) ([]int, bool) {
+		return d.beforeCleanup(need, leaf, waits)
+	})
+	if len(first) > 0 && !slices.ContainsFunc(waits, func(i int) bool { return d.reaches(i, d.owner) }) {
+		return false // keep the old provider without creating a cycle
+	}
+	if ok {
+		for _, i := range first {
+			d.order(i, d.owner)
+		}
+	}
+	return ok
+}
+
+func (d *departureCheck) candidates(need *atom.Atom) []int {
+	if d.incoming == nil {
+		d.incoming = make(map[string][]int)
+		for i, a := range d.actions {
+			if a.Atom != nil {
+				d.incoming[a.Atom.CP()] = append(d.incoming[a.Atom.CP()], i)
+			}
+		}
+	}
+	return plannedDependencyIndices(d.actions, d.incoming, need, DomainROOT)
+}
+
+func (d *departureCheck) beforeCleanup(need *atom.Atom, dep *DepAtom, retirements []int) ([]int, bool) {
+	if waits, ok := d.provider(need, dep); ok && len(waits) == 0 {
+		return nil, true
+	}
+	if dep.Block {
+		return nil, false
+	}
+	var extra []int
+	for _, i := range d.candidates(need) {
+		if i == d.owner {
+			continue
+		}
+		// Commits cannot interleave. If every way to lose the old
+		// branch requires this provider first, cleanup may run on
+		// either side of the transition without another barrier.
+		if d.earlier(i, d.owner) || !slices.ContainsFunc(retirements, func(j int) bool { return !d.earlier(i, j) }) {
+			return nil, true
+		}
+		if d.position == nil && extra == nil && !d.reaches(d.owner, i) {
+			extra = []int{i}
+		}
+	}
+	return extra, extra != nil
+}
+
+func (d *departureCheck) earlier(i, j int) bool {
+	if d.position != nil {
+		return i < j && dependsOnAction(d.actions, d.position, j, i)
+	}
+	return i != j && d.reaches(i, j) && !d.reaches(j, i)
+}
+
+func (d *departureCheck) reaches(from, to int) bool {
+	stack := []int{from}
+	seen := map[int]bool{}
+	for len(stack) > 0 {
+		i := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if i == to {
+			return true
+		}
+		if !seen[i] {
+			seen[i] = true
+			stack = append(stack, d.out[i]...)
+		}
+	}
+	return false
 }
