@@ -140,6 +140,9 @@ func TestPMSEconfOptions(t *testing.T) {
 				econf --exec-prefix=/opt/bin --prefix=/other --disable-feature
 				mv args custom || die
 				econf --libdir=/mine
+				mv args override || die
+				unset LIBDIR_amd64
+				econf --libdir='/my path'
 				FAIL_HELP=yes nonfatal econf
 				[[ $? == 17 ]] || die "failed help probe ignored"
 				nonfatal econf --broken
@@ -164,7 +167,7 @@ done
 printf '%s\n' "$@" > args
 `, 0755)
 			runPhaseStateSequence(t, r, false, "src_configure")
-			for _, name := range []string{"plain", "custom", "args", "empty"} {
+			for _, name := range []string{"plain", "custom", "override", "args", "empty"} {
 				data, err := os.ReadFile(filepath.Join(r.SourceDir, name))
 				if err != nil {
 					t.Fatal(err)
@@ -191,9 +194,15 @@ printf '%s\n' "$@" > args
 					if !strings.Contains(s, "--libdir=/opt/bin/lib64\n") || !strings.Contains(s, "--build=native\n") || !strings.Contains(s, "--target=target\n") || !strings.HasSuffix(s, "--exec-prefix=/opt/bin\n--prefix=/other\n--disable-feature\n") {
 						t.Errorf("prefix/tuple error: %s", s)
 					}
+				case "override":
+					// Algorithm 12.2 supplies a default. The original caller
+					// arguments must follow it unchanged, exactly once.
+					if strings.Count(s, "--libdir=") != 2 || !strings.Contains(s, "--libdir=/usr/lib64\n") || !strings.HasSuffix(s, "--libdir=/mine\n") {
+						t.Errorf("missing default or misplaced override %q", s)
+					}
 				case "args":
-					if strings.Count(s, "--libdir=") != 1 || !strings.HasSuffix(s, "--libdir=/mine\n") {
-						t.Errorf("incorrect caller override %q", s)
+					if strings.Count(s, "--libdir=") != 1 || !strings.HasSuffix(s, "--libdir=/my path\n") {
+						t.Errorf("unmapped ABI changed caller override %q", s)
 					}
 				}
 			}

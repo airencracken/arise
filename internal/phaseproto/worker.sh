@@ -1394,12 +1394,11 @@ econf() {
 ___arise_econf() (
 	builtin shopt -u nocasematch || return
 	local __arise_source=${ECONF_SOURCE:-.} __arise_prefix=${EPREFIX-}/usr __arise_argument __arise_exec_prefix
-	local __arise_conf_prefix=$__arise_prefix __arise_libdir='' __arise_explicit_libdir='' __arise_conf_help
+	local __arise_conf_prefix=$__arise_prefix __arise_libdir='' __arise_conf_help
 	for __arise_argument in "$@"; do
 		case $__arise_argument in
 			--exec-prefix=*) __arise_exec_prefix=${__arise_argument#*=} ;;
 			--prefix=*) __arise_conf_prefix=${__arise_argument#*=} ;;
-			--libdir=*) __arise_explicit_libdir=1 ;;
 		esac
 	done
 	local -a __arise_defaults=(
@@ -1412,7 +1411,9 @@ ___arise_econf() (
 	)
 	# PMS 12.3.8 uses the actual ABI setting, without get_libdir's fallback.
 	___arise_abi_libdir
-	if [[ ! $__arise_explicit_libdir && $__arise_libdir ]]; then
+	# Algorithm 12.2 adds this default even if the caller provides
+	# --libdir. The caller's arguments follow all defaults below.
+	if [[ $__arise_libdir ]]; then
 		__arise_defaults+=("--libdir=${__arise_exec_prefix-$__arise_conf_prefix}/$__arise_libdir")
 	fi
 	__arise_conf_help=$("$__arise_source/configure" --help 2>/dev/null) || return

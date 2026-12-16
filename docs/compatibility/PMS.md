@@ -629,9 +629,15 @@ only mentioned `--prefix` in algorithm 12.2.
 [Appendix C.2](https://projects.gentoo.org/pms/9/pms.html#retroactive-changes)
 documents the later corrections to feature matching and static detection.
 
-Arise passes an explicit caller `--libdir` once, without adding a second
-automatic value. Algorithm 12.2 does not spell out this override. Keep
-that interpretation visible when reviewing the argument list.
+With `ABI=amd64` and `LIBDIR_amd64=lib64`, `econf --libdir=/mine`
+passes `--libdir=/usr/lib64` among the defaults on a native root, then
+`--libdir=/mine` as the final argument. Section 12.3.8 puts caller
+arguments after the defaults and algorithm 12.2 supplies the default
+whenever the ABI mapping is nonempty. GNU Autoconf honors the last
+value. Portage 3.0.82.2 and pkgcore 0.12.47 pass only the caller value.
+A custom configure script that rejects repeated options can fail here.
+`TestPMSEconfOptions` checks the argument order. Run
+`make test-live-autoconf` to check the final installation path.
 
 ## Check a variable lost between phases
 
