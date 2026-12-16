@@ -35,6 +35,17 @@ def worker_cases(eapi):
 		f"TestPMSPhaseDirectories/{eapi}/fallback",
 		f"TestPMSUserPatchLocation/{eapi}",
 		f"TestPMSPatchDirectory/{eapi}",
+		*[f"TestPMSSandboxCommands/{eapi}/{case}" for case in (
+			"read-control", "write-control", "addread", "addwrite", "addpredict", "adddeny",
+		)],
+		*[f"TestPMSErrorCommands/{eapi}/{case}" for case in (
+			"direct", "plain", "outside", "subshell", "capture", "nested", "pipe", "process",
+			"helper", "xargs", "metadata", "nonfatal",
+		)],
+		*[f"TestPMSPipeline/{eapi}/{case}" for case in (
+			("last", "spacing", "success", "single") if eapi == "9" else
+			("unavailable", "backport", "assert", "wrapped")
+		)],
 		*[f"TestPMSExternalCommands/{eapi}/{mode}" for mode in ("batch", "split", "fatal")],
 		f"TestPMSMetadataInheritance/{eapi}",
 		*[f"TestPMSPhaseRequiredUse/{eapi}/{case}" for case in (

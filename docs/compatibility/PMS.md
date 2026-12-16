@@ -89,8 +89,10 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 9.1.13, 11.1.1 and 11.2, installed state | Implicit flags and [legacy post-removal hooks](../../internal/rebuild/required_use_test.go) on removal and replacement | Same | Same |
 | 11.3, stable package state | [Phase exclusion](../../internal/rebuild/exclusivity_test.go) and [parallel installs](../../internal/executor/exclusivity_test.go) | Same | Same |
 | 12.3.2, banned commands | Six banned | Also useq, hasq, hasv | Also assert, domo |
+| 12.3.3, [sandbox commands](../../internal/phaseproto/sandbox_commands_test.go) | Check real reads and writes with addread, addwrite, adddeny and addpredict against denied controls | Same | Same |
 | 12.3.4, package queries | Three roots | Three roots | Three roots |
 | 12.3.5, output | Substitution | Substitution | Substitution |
+| 12.3.6, [errors](../../internal/phaseproto/error_commands_test.go) | Abort on subshell failures, preserve nonfatal status and check the entire pipeline with assert | Same | Check the last nonzero status and verbose output from pipestatus |
 | 12.3.7, [patches](../../internal/phaseproto/pms_phase_defaults_test.go) | Sort directory entries, follow linked patches, preserve patch failure status and apply user patches once in the current directory | Same | Same |
 | 12.3.1 and 12.3.8–9, [external commands](../../internal/phaseproto/external_commands_test.go) | Run emake and install helpers through xargs. Exercise both forms of nonfatal and restored install options | Same | Pass private command state without exporting ED or PF. Exclude domo |
 | 12.3.8, econf | Match whole feature names, prefer exec-prefix for the ABI directory and preserve caller arguments | Also test datarootdir and static library detection | Same as 8 |
@@ -305,7 +307,11 @@ shared library for an existing ELF consumer is a separate operation.
 
 ## Check a change
 
-Run `make test-pms` with loopback available for the transfer fixtures. Install GNU tar, GNU ar, gzip, bzip2, xz, unzip and zstd for the archive checks. Shared tests count once. Run
+Run `make test-pms` with loopback available for the transfer fixtures.
+The sandbox tests require Gentoo's `sandbox` executable. They deliberately
+attempt denied operations on temporary files and check for violations.
+Install GNU tar, GNU ar, gzip, bzip2, xz, unzip and zstd for the archive
+checks. Shared tests count once. Run
 `make test-live-phase-contract` on a Gentoo test machine with Portage and
 a multilib toolchain to compare reference behavior. The
 [version comparison](../../internal/phaseproto/version_live_test.go)
@@ -339,6 +345,22 @@ For unexpected configure options, check `ECONF_SOURCE`, the output of
 `configure --help`, `CBUILD`, `ABI` and its corresponding `LIBDIR_*`.
 Without a nonempty ABI directory, `econf` leaves the library directory
 to the configure script unless the ebuild supplies one.
+
+## Check pipeline failures
+
+Check a pipeline immediately, before another command overwrites its status.
+For EAPIs 7 and 8 use `assert "pipeline failed"`. In EAPI 9 use
+`pipestatus -v || die "pipeline failed"` to print every status and stop
+on failure. Use `nonfatal` only when the caller can handle the error.
+An explicit `die` still aborts the build unless called with `-n` under
+`nonfatal`.
+
+Run `make compare-pipestatus` with Bash 5.3 and Python 3 installations
+of Portage and pkgcore. The [probe](../../internal/phaseproto/pipeline_live_test.go)
+runs pipelines of one to four commands with exit codes 0, 1, 17 and 255.
+It checks the last nonzero status, quiet output and verbose output with
+both standard and custom field separators. Arise, Portage 3.0.82.2 and
+pkgcore 0.12.47 each matched all 1,020 expected results.
 
 ## Diagnose an install helper
 

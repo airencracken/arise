@@ -17,6 +17,9 @@ WORKER_SECTIONS = {
 	"TestPMSPhaseDirectories": ("9.1.1", "9.1.14", "9.1.15", "9.1.17"),
 	"TestPMSUserPatchLocation": ("12.3.7",),
 	"TestPMSPatchDirectory": ("12.3.7",),
+	"TestPMSSandboxCommands": ("12.3.3",),
+	"TestPMSErrorCommands": ("12.3.6",),
+	"TestPMSPipeline": ("12.3.6",),
 	"TestPMSExternalCommands": ("12.3.1", "12.3.8", "12.3.9"),
 	"TestPMSMetadataInheritance": ("3.1.6", "10.2"),
 	"TestPMSEclassExports": ("10.3",),
@@ -255,8 +258,10 @@ ANCHORS = {
 	"11.3": (115, 115, 117),
 	"12.3.1": (121, 121, 123),
 	"12.3.2": (122, 122, 124),
+	"12.3.3": (123, 123, 125),
 	"12.3.4": (124, 124, 126),
 	"12.3.5": (125, 125, 127),
+	"12.3.6": (126, 126, 128),
 	"12.3.7": (127, 127, 129),
 	"12.3.8": (128, 128, 130),
 	"12.3.9": (129, 129, 131),
@@ -336,6 +341,12 @@ def case_references(package, case, eapi):
 		}.get(case.split("/")[-1], ())
 	elif name == "TestPMSPhaseDirectories" and case.endswith("/fallback"):
 		sections = ("9.1.1",)
+	elif name == "TestPMSErrorCommands" and case.endswith(("/nonfatal", "/plain", "/outside", "/helper", "/xargs")):
+		sections += ("12.3.1",)
+	elif name == "TestPMSPipeline" and case.endswith("/wrapped"):
+		sections += ("12.3.1",)
+	elif name == "TestPMSPipeline" and case.endswith("/backport"):
+		sections = ("10.1", "11.2")
 	elif name == "TestPMSExternalCommands" and case.endswith("/fatal"):
 		sections = ("12.3.1", "12.3.9")
 	if eapi == "9":

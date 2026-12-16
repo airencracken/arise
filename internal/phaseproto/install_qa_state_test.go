@@ -122,3 +122,30 @@ pkg_preinst() {
 		})
 	}
 }
+
+func TestInstallQAFailureStaysInsideCheck(t *testing.T) {
+	for _, failure := range []string{"die advisory", "ignored=$(die advisory) || :"} {
+		t.Run(failure, func(t *testing.T) {
+			r := stagedBuild(t, "9", `src_install() { :; }
+pkg_preinst() { printf ready > "$T/preinst"; }`)
+			check := filepath.Join(r.TempDir, "10-advisory")
+			writeBuildFile(t, check, failure+"\nprintf leaked > \"$T/continued\"\n", 0644)
+			r.InstallQAChecks = []string{check}
+			r.ID, r.Command, r.Phases = "advisory", "run_phases", []string{"src_install", "pkg_preinst"}
+			events, err := runConstraintWorker(t, r)
+			if err != nil {
+				t.Fatalf("QA aborted build: %v %+v", err, events)
+			}
+			if _, err := os.Stat(filepath.Join(r.TempDir, "continued")); !os.IsNotExist(err) {
+				t.Errorf("advisory check continued: %v", err)
+			}
+			checkBuildFile(t, filepath.Join(r.TempDir, "preinst"), "ready")
+			for _, event := range events {
+				if event.Kind == "elog" && event.Class == "ERROR" && strings.Contains(event.Message, "10-advisory failed to run") {
+					return
+				}
+			}
+			t.Fatalf("missing advisory error: %+v", events)
+		})
+	}
+}

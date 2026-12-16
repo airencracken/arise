@@ -23,6 +23,8 @@ where keyword acceptance or USE choices changed the result for a package.
 Use `make compare-required-use` to give all three managers identical
 flags. The [Gentoo sample](docs/compatibility/PMS.md#compare-use-constraints)
 covers 43,016 selections across EAPIs 7, 8 and 9.
+Run `make compare-pipestatus` to check [EAPI 9 pipeline failures](docs/compatibility/PMS.md#check-pipeline-failures)
+in Arise, Portage and pkgcore.
 Run `make compare-phase-order` to compare [provider ordering](docs/compatibility/PMS.md#when-a-provider-must-be-ready)
 in Arise, emerge and pmerge using a temporary root.
 

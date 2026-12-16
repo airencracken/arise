@@ -68,7 +68,7 @@ class SiteTests(unittest.TestCase):
 		self.assertIn("Complete requirements audit", self.pages["pms.html"].html)
 		self.assertIn("pms.html#compare-profile-decisions", matrix.links)
 		self.assertIn("pms.html#compare-use-constraints", matrix.links)
-		for text in ("make compare-required-use", "make test-live-profile", "make compare-profiles", "pkgcore", "identical USE"):
+		for text in ("make compare-required-use", "make compare-pipestatus", "make test-live-profile", "make compare-profiles", "pkgcore", "identical USE"):
 			self.assertIn(text, self.pages["pms.html"].html)
 
 	def test_required_case_index(self):

@@ -73,6 +73,26 @@ ___arise_emit() {
 # are dispatched dynamically using EBUILD_PHASE_FUNC.
 # shellcheck disable=SC2329
 {
+# Bash defers a trapped signal until the foreground command finishes.
+# Notify the shell running the phase (or sourcing the ebuild) before
+# ignored subshell statuses can let it execute another command.
+___arise_abort_owner() {
+	local owner=${___ARISE_COMMAND_OWNER-} pid=$BASHPID key parent
+	[[ $owner =~ ^[1-9][0-9]*$ && $owner != "$pid" ]] || return 0
+	# An external helper can be several processes below the phase (xargs,
+	# make). Only signal a live ancestor, never an arbitrary inherited PID.
+	# Direct external helpers also work when procfs is unavailable.
+	while [[ $owner != "$PPID" && $pid != "$owner" ]]; do
+		[[ $pid != 1 && -r /proc/$pid/status ]] || return 0
+		parent=
+		while IFS=$' \t:' read -r key parent; do
+			[[ $key != PPid ]] || break
+		done < "/proc/$pid/status"
+		[[ $key == PPid && $parent =~ ^[1-9][0-9]*$ && $parent != "$pid" ]] || return 0
+		pid=$parent
+	done
+	builtin kill -USR1 "$owner"
+}
 die() {
 	local status=$?
 	(( status )) || status=1
@@ -86,10 +106,8 @@ die() {
 	printf '%s\n' "${*:-die called}" >&2
 	# A phase can discard the exit status of a subshell or command substitution.
 	if [[ ${___ARISE_TRACK_DIE-} == 1 ]]; then
-		printf 'failed\n' > "$___ARISE_DIE_FILE"
-		if [[ ${___ARISE_COMMAND_OWNER-} == "$PPID" ]]; then
-			kill -USR1 "$PPID"
-		fi
+		[[ ! $___ARISE_DIE_FILE ]] || printf 'failed\n' > "$___ARISE_DIE_FILE"
+		___arise_abort_owner
 	fi
 	exit 1
 }
@@ -265,9 +283,11 @@ use_enable() {
 		printf '%s\n' "--disable-$name"
 	fi
 }
+___arise_missing_nonfatal_command() { printf 'nonfatal requires a command\n' >&2; return 1; }
 nonfatal() {
-  (( $# > 0 )) || { printf 'nonfatal requires a command\n'; return 1; }
-  PORTAGE_NONFATAL=1 "$@"
+	# Even a successful argument-count test here would overwrite PIPESTATUS
+	# before a wrapped assert can inspect it.
+	PORTAGE_NONFATAL=1 "${1:-___arise_missing_nonfatal_command}" "${@:2}"
 }
 has_version() {
   local domain=r
@@ -477,20 +497,26 @@ ver_replacing() {
   return 1
 }
 pipestatus() {
-  local -a statuses=("${PIPESTATUS[@]}")
-  local verbose=0 status
-  [[ ${1-} != -v ]] || { verbose=1; shift; }
-  (( $# == 0 )) || return 2
-  (( verbose == 0 )) || printf '%s\n' "${statuses[*]}"
-  for status in "${statuses[@]}"; do (( status == 0 )) || return "$status"; done
+	local -a statuses=("${PIPESTATUS[@]}")
+	local IFS=' ' status result=0
+	[[ $# == 0 || ( $# == 1 && $1 == -v ) ]] || die "usage: pipestatus [-v]"
+	if (( $# )); then printf '%s\n' "${statuses[*]}"; fi
+	for status in "${statuses[@]}"; do
+		(( status == 0 )) || result=$status
+	done
+	return "$result"
 }
 assert() {
-  local -a statuses=("${PIPESTATUS[@]}")
-  local status
-  [[ ${EAPI-0} != 9 ]] || die "'assert' banned in EAPI ${EAPI}"
-  for status in "${statuses[@]}"; do
-    (( status == 0 )) || die "$@"
-  done
+	local -a statuses=("${PIPESTATUS[@]}")
+	local status
+	[[ ${EAPI-0} != 9 ]] || die "'assert' banned in EAPI ${EAPI}"
+	for status in "${statuses[@]}"; do
+		if (( status != 0 )); then
+			die "$@"
+			return
+		fi
+	done
+	return 0
 }
 get_libdir() {
 	local libdir_var="LIBDIR_${ABI-}" libdir=lib
@@ -594,7 +620,7 @@ ___arise_prepare_commands() {
 	___ARISE_COMMAND_DIR=$(mktemp -d "${TMPDIR:-/tmp}/.arise-commands.XXXXXXXX") || return
 	[[ $___ARISE_COMMAND_DIR != *:* ]] || { printf 'command directory contains a colon\n' >&2; return 1; }
 	{
-		declare -f die ___arise_helper_failure ___arise_import_options ___arise_external_command \
+		declare -f ___arise_abort_owner die ___arise_helper_failure ___arise_import_options ___arise_external_command \
 			___arise_image_path ___arise_safe_name ___arise_install_dir ___arise_install_data_file \
 			___arise_install_data_tree ___arise_special_install ___arise_install_man \
 			___arise_change_attributes ___arise_resolve_owner ___arise_fowners ___arise_fperms \
@@ -613,7 +639,7 @@ ___arise_prepare_commands() {
 	done
 	{
 		printf '%s\n' '#!/bin/bash' '___ARISE_TRACK_DIE=1'
-		declare -f die ___arise_helper_failure emake || return
+		declare -f ___arise_abort_owner die ___arise_helper_failure emake || return
 		printf '%s\n' 'emake "$@"'
 	} > "$___ARISE_COMMAND_DIR/emake" || return
 	printf '%s\n' '#!/bin/bash' '(( $# )) || exit 1' 'export PORTAGE_NONFATAL=1' 'exec "$@"' > "$___ARISE_COMMAND_DIR/nonfatal" || return
@@ -1618,8 +1644,14 @@ ___arise_run_install_qa_checks() (
 		# Portage treats each QA check as an external script while passing the
 		# package environment through. Keep its image edits and diagnostics,
 		# but discard functions, options, variables, traps, and directory changes.
-		# shellcheck source=/dev/null
-		if ! ( source "$check" ); then
+		if ! (
+			# A fatal error ends this advisory script only. Its descendants
+			# must neither interrupt the phase nor mark the next phase failed.
+			trap 'exit 1' USR1
+			local -x ___ARISE_COMMAND_OWNER=$BASHPID ___ARISE_DIE_FILE=
+			# shellcheck source=/dev/null
+			source "$check"
+		); then
 			eerror "Install QA check ${check##*/} failed to run"
 		fi
 	done <<< "${___ARISE_INSTALL_QA_CHECKS-}"
@@ -1787,6 +1819,9 @@ unset ___ARISE_CLEAN_BASH_VARIABLES
 while IFS= read -r ___ARISE_NAME; do
 	___arise_persist_variable "$___ARISE_NAME" && ___ARISE_INITIAL_VARIABLES["$___ARISE_NAME"]=1
 done < <(compgen -v)
+# Drop unavailable helpers before recording the manager's functions.
+# Earlier EAPIs can inherit backports that must survive a phase restart.
+if [[ $___ARISE_EAPI != 9 ]]; then unset -f ver_replacing edo pipestatus; fi
 while IFS= read -r ___ARISE_NAME; do
 	___ARISE_WORKER_FUNCTIONS["$___ARISE_NAME"]=1
 done < <(compgen -A function)
@@ -1798,6 +1833,8 @@ ___ARISE_LOG_FILE=$(mktemp) || {
 # ebuild, before any phase runs. Track failures for metadata queries too.
 ___ARISE_DIE_FILE=$(mktemp) || exit 1
 ___ARISE_TRACK_DIE=1
+trap 'exit 1' USR1
+___ARISE_COMMAND_OWNER=$BASHPID
 if [[ $___ARISE_COMMAND == run_phase || $___ARISE_COMMAND == run_phases ]]; then
 	___arise_prepare_commands || exit 1
 fi
@@ -1956,7 +1993,6 @@ if [[ $___ARISE_EAPI == 9 ]]; then
   export -n CATEGORY P PF PN PV PR PVR A FILESDIR DISTDIR WORKDIR S ROOT EROOT T EPREFIX D ED USE EBUILD_PHASE EBUILD_PHASE_FUNC MERGE_TYPE REPLACING_VERSIONS REPLACED_BY_VERSION ECLASS INHERITED DEFINED_PHASES 2>/dev/null || :
 	___arise_profile_visibility >>"$___ARISE_LOG_FILE" 2>&1 || ___ARISE_STATUS=$?
 fi
-if [[ $___ARISE_EAPI != 9 ]]; then unset -f ver_replacing edo; fi
 if [[ $___ARISE_COMMAND == evaluate_metadata ]]; then
 	unset SLOT
 	EBUILD_PHASE=depend
@@ -2149,8 +2185,8 @@ ___arise_run_one_phase() {
 		fi
   fi
   cd "$___ARISE_PHASE_DIRECTORY" || return
-	# A failed external command aborts this phase even if the ebuild ignores
-	# its status. The ordinary die marker also covers indirect calls via xargs.
+	# The phase subshell resets caught signals. Register its own owner
+	# before running any package commands.
 	trap 'exit 1' USR1
 	local -x ___ARISE_COMMAND_OWNER=$BASHPID
 	local -x ___ARISE_CMD_EAPI=$EAPI ___ARISE_CMD_ED=${ED-} ___ARISE_CMD_T=${T-}
