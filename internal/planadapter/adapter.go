@@ -259,7 +259,11 @@ func packageFromVersion(cp string, version *resolve.VersionInfo, installed bool,
 	// candidate turns an independent audit into O(candidates * policy-rules)
 	// work without adding validation coverage.
 	if policy != nil && action != nil {
-		pkg.Policy = policy(pkg.CPV, pkg.Slot, pkg.Repository)
+		slot := pkg.Slot
+		if pkg.Subslot != "" {
+			slot += "/" + pkg.Subslot
+		}
+		pkg.Policy = policy(pkg.CPV, slot, pkg.Repository)
 		pkg.Masked = pkg.Policy.Masked
 	}
 	return pkg

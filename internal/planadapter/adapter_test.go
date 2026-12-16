@@ -291,3 +291,21 @@ func TestPMSExternalMutation(t *testing.T) {
 		}
 	}
 }
+
+func TestFreezeSubslotPolicy(t *testing.T) {
+	graph, result := upgradeGraph(t)
+	graph.Packages["dev-libs/library"].GetBestVersion().Subslot = "abi"
+	result.Install[0].Subslot = "abi"
+	fixture, plan, err := Freeze(graph, result, Options{
+		Operation: "update", Targets: []string{">=dev-libs/library-2"},
+		PackagePolicy: func(cpv, slot, repository string) planvalidate.PackagePolicy {
+			return planvalidate.PackagePolicy{BaseKeyword: "arm64", Masked: slot != "0/abi", KeywordChanges: []string{"amd64"}}
+		}, DomainsAliasToRoot: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v := planvalidate.ValidateFinalState(fixture, plan); !v.Valid {
+		t.Fatalf("subslot lost before validation: %+v", v)
+	}
+}

@@ -27,12 +27,16 @@ func validateActionPolicy(policy Policy, actions []Action, violations *[]Violati
 				"unsupported-eapi", pkg.CPV, pkg.EAPI, "", "install target EAPI is not supported by frozen policy",
 			))
 		}
-		acceptedKeywords := append([]string(nil), policy.AcceptedKeywords...)
+		// An explicit reset can produce an empty allowlist. Only fixtures
+		// without any keyword policy omit this check.
+		var acceptedKeywords []string
 		if pkg.Policy.BaseKeyword != "" {
-			acceptedKeywords = append([]string{pkg.Policy.BaseKeyword}, acceptedKeywords...)
+			acceptedKeywords = []string{pkg.Policy.BaseKeyword}
 		}
+		hasPolicy := len(acceptedKeywords)+len(policy.AcceptedKeywords)+len(pkg.Policy.KeywordChanges) > 0
+		acceptedKeywords = applyPolicyChanges(acceptedKeywords, policy.AcceptedKeywords)
 		acceptedKeywords = applyPolicyChanges(acceptedKeywords, pkg.Policy.KeywordChanges)
-		if len(acceptedKeywords) != 0 && !keywordAccepted(pkg.Keywords, acceptedKeywords) {
+		if hasPolicy && !keywordAccepted(pkg.Keywords, acceptedKeywords) {
 			*violations = append(*violations, violation(
 				"keyword-policy-violation", pkg.CPV, strings.Join(pkg.Keywords, " "), "",
 				"install target has no keyword accepted by frozen policy",
@@ -135,18 +139,25 @@ func keywordAccepted(keywords, accepted []string) bool {
 			allowed[item] = true
 		}
 	}
+	// Ebuild -* describes unlisted architectures. Only named negatives
+	// remove earlier declarations. Validate even when ** admits an empty list.
+	declared := make(map[string]bool, len(keywords))
 	for _, keyword := range keywords {
-		if strings.HasPrefix(keyword, "-") {
-			continue
+		if !depstring.ValidKeyword(keyword) {
+			return false
 		}
-		if acceptAll || allowed[keyword] {
-			return true
+		if name, negative := strings.CutPrefix(keyword, "-"); negative {
+			delete(declared, name)
+		} else {
+			declared[keyword] = true
 		}
-		if strings.HasPrefix(keyword, "~") {
-			if acceptUnstable {
-				return true
-			}
-		} else if acceptStable {
+	}
+	if acceptAll {
+		return true
+	}
+	for keyword := range declared {
+		testing := strings.HasPrefix(keyword, "~")
+		if allowed[keyword] || testing && acceptUnstable || !testing && acceptStable {
 			return true
 		}
 	}

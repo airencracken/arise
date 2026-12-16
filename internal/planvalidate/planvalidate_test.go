@@ -1059,3 +1059,28 @@ func TestPMSRevisionConstraint(t *testing.T) {
 		}
 	}
 }
+
+func TestFrozenKeywordPolicy(t *testing.T) {
+	for _, tc := range []struct {
+		declared, global, local string
+		allowed                 bool
+	}{
+		{"amd64 -*", "", "", true},
+		{"amd64 -amd64", "", "", false},
+		{"-amd64 amd64", "", "", true},
+		{"amd64", "-* ~arm64", "", false},
+		{"amd64", "", "-*", false},
+		{"amd64", "", "-amd64", false},
+		{"", "", "**", true},
+		{"-amd64", "**", "", true},
+		{"~arm64", "", "~*", true},
+		{"amd64 -~x86", "", "**", false},
+	} {
+		pkg := Package{CPV: "cat/pkg-1", EAPI: "8", Keywords: strings.Fields(tc.declared), Policy: PackagePolicy{BaseKeyword: "amd64", KeywordChanges: strings.Fields(tc.local)}}
+		var failures []Violation
+		validateActionPolicy(Policy{AcceptedKeywords: strings.Fields(tc.global)}, []Action{{Kind: ActionInstall, Package: pkg}}, &failures)
+		if (len(failures) == 0) != tc.allowed {
+			t.Errorf("%+v: got %v", tc, failures)
+		}
+	}
+}
