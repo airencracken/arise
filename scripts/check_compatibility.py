@@ -112,7 +112,7 @@ def worker_cases(eapi):
 		*[f"TestPMSProperties/{eapi}/{mode}" for mode in ("live", "restricted", "privileged", "inactive", "partial", "both", "all")],
 		*[f"TestPMSPhaseRequiredUse/{eapi}/{case}" for case in (
 			"pkg_pretend", "pkg_nofetch", "pkg_setup", "pkg_preinst", "batch", "inherited",
-			"inactive", "malformed", "restored", "valid", "metadata",
+			"inactive", "malformed", "restored", "valid", "metadata", "direct", "wrapped",
 		)],
 		f"TestPMSMagicEclassVariables/{eapi}",
 		*[f"TestPMSEclassExports/{eapi}/{case}" for case in (
@@ -188,6 +188,7 @@ CHECKS = {
 			*[f"TestPMSFTP/{eapi}/{mode}" for eapi in EAPIS for mode in ("epsv", "pasv", "abort")]],
 		"cmd/arise": ["TestSearchUpgradeRequiredUse", "TestSearchUpgradeMarkerUsesHostPolicy/explicit_stable_before_unlisted",
 			*[f"TestPMSDoctorAtomGrammar/{api}" for api in EAPIS],
+			*[f"TestPMSUpgradeAssertions/{api}" for api in EAPIS],
 			*[f"TestPMSIndexBoundary/{api}" for api in EAPIS],
 			*[f"TestPMSIndexSnapshotNames/{api}" for api in EAPIS],
 			*[f"TestPMSInstalledListEAPI/{api}" for api in EAPIS],
@@ -240,6 +241,7 @@ CHECKS = {
 		"internal/graph": ["TestPMSUnknownGraphEAPI", "TestPMSInstalledEffectiveIUSE"],
 		"internal/planadapter": ["TestPMSExternalMutation", "TestSlotMoveReverseDependency",
 			*[f"TestPMSRecordedDeclarations/{eapi}/{case}" for eapi in EAPIS for case in ("required", "conditional", "default", "empty", "commit")],
+			*[f"TestPMSUseReplay/{api}/{mode}" for api in EAPIS for mode in ("install", "nodeps", "build-only")],
 			*[f"TestPMSUseChoices/{eapi}/{case}" for eapi in EAPIS for case in ("any", "exactly", "at-most")],
 			*[f"TestPMSConditionalAlternative/{eapi}/{case}" for eapi in EAPIS for case in ("nested", "negated", "inactive", "incomplete", "nested-any", "all", "all-negated", "all-active", "all-nested-any", "all-disabled")],
 			*[f"TestPMSPackageChoices/{api}/{case}" for api in EAPIS for case in ("weak", "strong", "pairs", "nested", "conditional", "independent")],
@@ -276,6 +278,7 @@ CHECKS = {
 		"internal/installedquery": [*[f"TestPMSQueryReadOrder/{api}" for api in EAPIS],
 			"TestPMSUnknownInstalledEAPI", "TestPMSInstalledImplicitFlags", "TestPMSInstalledVersionComponents"],
 		"internal/repositoryquery": [*[f"TestPMSVisibleRequiredUse/{eapi}" for eapi in EAPIS],
+			*[f"TestPMSBinaryUseIndex/{api}" for api in EAPIS],
 			*[f"TestPMSDiagnosticIdentity/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSRepositoryMaskSelection/{eapi}/{mode}" for eapi in EAPIS for mode in ("detached", "user", "active")],
 			*[f"TestPMSMixedProfiles/{eapi}" for eapi in EAPIS],
@@ -298,6 +301,7 @@ CHECKS = {
 			*[f"TestPMSRemovalAvailability/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSPlanAtomGrammar/{api}" for api in EAPIS],
 			*[f"TestPMSArchiveGrammar/{api}" for api in EAPIS],
+			*[f"TestPMSUseRecovery/{api}" for api in EAPIS],
 			*[f"TestPMSBindingRoots/{api}" for api in EAPIS],
 			*[f"TestPMSPredictedSlotBinding/{api}" for api in EAPIS],
 			*[f"TestPMSPhaseAvailability/{eapi}/{field}" for eapi in EAPIS

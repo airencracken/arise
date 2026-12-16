@@ -467,9 +467,6 @@ func Search(db *badger.DB, cfg SearchConfig) ([]SearchResult, error) {
 // VersionVisible is shared by the JSON best version and the upgrade
 // marker. A set can combine versions from different repositories.
 func (r *SearchResult) VersionVisible(v VersionInfo, cfg *portage.Config) bool {
-	if cfg == nil || cfg.MakeConf["ARCH"] == "" {
-		return v.Stable && !v.Masked
-	}
 	repo := v.Repository
 	if repo == "" {
 		repo = r.Repository
@@ -480,6 +477,9 @@ func (r *SearchResult) VersionVisible(v VersionInfo, cfg *portage.Config) bool {
 	}
 	record := metadata.PackageMetadata{Category: r.Category, Package: r.Package, Repository: repo, Version: v.Version,
 		SLOT: slot, Subslot: v.Subslot, KEYWORDS: v.Keywords, IUSE: v.IUSE, REQUIRED_USE: v.RequiredUse, EAPI: v.EAPI, EAPIBanned: v.EAPIBanned}
+	if cfg == nil || cfg.MakeConf["ARCH"] == "" {
+		return v.Stable && !v.Masked && !v.EAPIBanned && record.Complete() && repositoryquery.SourceUseAllowed(&record, cfg, v.Stable)
+	}
 	return repositoryquery.SourceVisible(&record, cfg, cfg.MakeConf["ARCH"])
 }
 

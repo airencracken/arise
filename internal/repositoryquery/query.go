@@ -98,13 +98,22 @@ func binaryUseMatches(requirements []atom.UseFlag, entry binpkg.PackageIndexEntr
 	for _, flag := range strings.Fields(entry["IUSE"] + " " + entry["IUSE_EFFECTIVE"]) {
 		declared[strings.TrimLeft(flag, "+-")] = true
 	}
-	// Packages may encode disabled flags directly in USE and omit IUSE.
-	for _, flag := range strings.Fields(entry["USE"]) {
-		name := strings.TrimLeft(flag, "+-")
-		declared[name] = true
-		enabled[name] = !strings.HasPrefix(flag, "-")
+	use, recorded := entry["USE"]
+	for flag := range strings.FieldsSeq(use) {
+		enabled[strings.TrimLeft(flag, "+-")] = !strings.HasPrefix(flag, "-")
 	}
-	return atom.UseDependenciesMatch(requirements, enabled, declared, nil) && requiredUseMatches(required, declared, enabled)
+	// Validate the build against its declarations before inferring any
+	// flags from signed USE tokens for legacy atom matching.
+	if required != "" && (!recorded || depstring.ValidateDeclarations(entry["IUSE"], "") != nil || !requiredUseMatches(required, declared, enabled)) {
+		return false
+	}
+	if len(requirements) == 0 {
+		return true
+	}
+	for name := range enabled {
+		declared[name] = true
+	}
+	return atom.UseDependenciesMatch(requirements, enabled, declared, nil)
 }
 
 func requiredUseMatches(expr string, declared, enabled map[string]bool) bool {
@@ -116,14 +125,25 @@ func requiredUseMatches(expr string, declared, enabled map[string]bool) bool {
 }
 
 func sourceUseMatches(requirements []atom.UseFlag, record *metadata.PackageMetadata, cfg *portage.Config, slot, arch string, checkRequired bool) bool {
-	required := ""
-	if checkRequired {
-		required = record.REQUIRED_USE
-	}
-	if len(requirements) == 0 && required == "" {
+	if len(requirements) == 0 && (!checkRequired || record.REQUIRED_USE == "") {
 		return true
 	}
 	stable := cfg.StableKeywordFor(record.CPV(), slot, record.Repository, record.KEYWORDS, arch)
+	enabled, declared := sourceFlags(record, cfg, slot, stable)
+	return atom.UseDependenciesMatch(requirements, enabled, declared, nil) && (!checkRequired || requiredUseMatches(record.REQUIRED_USE, declared, enabled))
+}
+
+// SourceUseAllowed applies a known stability decision when the caller has
+// keyword status but no architecture to recalculate it from.
+func SourceUseAllowed(record *metadata.PackageMetadata, cfg *portage.Config, stable bool) bool {
+	if record.REQUIRED_USE == "" {
+		return true
+	}
+	enabled, declared := sourceFlags(record, cfg, sourceSlot(record), stable)
+	return requiredUseMatches(record.REQUIRED_USE, declared, enabled)
+}
+
+func sourceFlags(record *metadata.PackageMetadata, cfg *portage.Config, slot string, stable bool) (map[string]bool, map[string]bool) {
 	enabled := cfg.EffectiveUseForStability(record.CPV(), slot, record.Repository, stable)
 	declared := depstring.IUSEDefaults(record.IUSE)
 	for name, on := range declared {
@@ -135,7 +155,7 @@ func sourceUseMatches(requirements []atom.UseFlag, record *metadata.PackageMetad
 	for _, name := range cfg.ImplicitIUSE() {
 		declared[name] = true
 	}
-	return atom.UseDependenciesMatch(requirements, enabled, declared, nil) && requiredUseMatches(required, declared, enabled)
+	return enabled, declared
 }
 
 // SourceVisible applies profile masks, keyword policy and PMS 7.3.4.

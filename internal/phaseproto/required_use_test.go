@@ -73,6 +73,30 @@ func TestPMSPhaseRequiredUse(t *testing.T) {
 					}
 				})
 			}
+			// Hold USE fixed and change only the explicit all-of wrapper.
+			for _, tc := range []struct {
+				name, expr string
+				allowed    bool
+			}{
+				{"direct", "^^ ( a? ( b ) c )", true},
+				{"wrapped", "^^ ( ( a? ( b ) ) c )", false},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					body := "IUSE='a b c'\nREQUIRED_USE='" + tc.expr + "'\npkg_pretend() { echo pretend >> \"$T/called\"; }"
+					r := phaseStateRequestForEAPI(t, api, body)
+					r.ID, r.Command, r.Phase = "check", "run_phase", "pkg_pretend"
+					r.Env = map[string]string{"USE": "c"}
+					_, err := runConstraintWorker(t, r)
+					data, readErr := os.ReadFile(filepath.Join(r.TempDir, "called"))
+					if tc.allowed {
+						if err != nil || readErr != nil || string(data) != "pretend\n" {
+							t.Fatalf("phase: %v marker: %q %v", err, data, readErr)
+						}
+					} else if err == nil || !strings.Contains(err.Error(), "REQUIRED_USE") || !os.IsNotExist(readErr) {
+						t.Fatalf("expected rejection before pretend: %v marker: %q %v", err, data, readErr)
+					}
+				})
+			}
 			t.Run("valid", func(t *testing.T) {
 				r := phaseStateRequestForEAPI(t, api, `IUSE="ssl +other"
 REQUIRED_USE="^^ ( ssl other )

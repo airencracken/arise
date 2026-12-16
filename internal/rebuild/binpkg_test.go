@@ -534,7 +534,7 @@ func TestInstallBinaryPackageSnapshot(t *testing.T) {
 func TestPMSBinaryRequiredUse(t *testing.T) {
 	for _, api := range []string{"7", "8", "9"} {
 		t.Run(api, func(t *testing.T) {
-			for _, required := range []string{"ssl", "ssl? ( missing )", "^^ ( ssl", "!ssl implicit"} {
+			for _, required := range []string{"ssl", "ssl? ( missing )", "^^ ( ssl", "^^ ( ( ssl? ( implicit ) ) implicit )", "^^ ( ssl? ( implicit ) implicit )", "!ssl implicit"} {
 				base := t.TempDir()
 				image, root := filepath.Join(base, "image"), filepath.Join(base, "root")
 				for _, dir := range []string{image, root} {
@@ -555,7 +555,7 @@ func TestPMSBinaryRequiredUse(t *testing.T) {
 				}
 				for _, step := range []func(context.Context, string, *RebuildConfig) error{PreflightBinaryPackageContext, InstallBinaryPackage} {
 					err := step(t.Context(), "app-misc/probe-1", cfg)
-					if required == "!ssl implicit" {
+					if required == "!ssl implicit" || required == "^^ ( ssl? ( implicit ) implicit )" {
 						if err != nil {
 							t.Fatal(err)
 						}

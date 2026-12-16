@@ -51,8 +51,8 @@ func TestBinaryRequiredUse(t *testing.T) {
 	cfg := &portage.Config{MakeConf: map[string]string{"ARCH": "amd64"}, USE: []string{"-ssl"}}
 	idx := &binpkg.PackagesIndex{Packages: []binpkg.PackageIndexEntry{
 		{"CPV": "cat/pkg-1", "KEYWORDS": "amd64", "IUSE": "ssl", "USE": "ssl", "REQUIRED_USE": "ssl"},
-		{"CPV": "cat/pkg-2", "KEYWORDS": "amd64", "USE": "-ssl", "REQUIRED_USE": "ssl"},
-		{"CPV": "cat/pkg-3", "KEYWORDS": "", "USE": "ssl", "REQUIRED_USE": "ssl"},
+		{"CPV": "cat/pkg-2", "KEYWORDS": "amd64", "IUSE": "ssl", "USE": "-ssl", "REQUIRED_USE": "ssl"},
+		{"CPV": "cat/pkg-3", "KEYWORDS": "", "IUSE": "ssl", "USE": "ssl", "REQUIRED_USE": "ssl"},
 	}}
 	if best, err := BestBinary(idx, cfg, "cat/pkg"); err != nil || best["CPV"] != "cat/pkg-1" {
 		t.Errorf("binary flags or keywords ignored: %v %v", best, err)

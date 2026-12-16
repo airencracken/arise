@@ -46,7 +46,7 @@ for line in sys.stdin:
         if result != arise:
             counts[name, api, expr] += 1
 
-if len(rows) != 3 * 3 * 32 * 8:
+if len(rows) != 3 * 3 * (32 * 8 + 8):
     raise ValueError(f"incomplete comparison, got {len(rows)} unique selections")
 for name, version in (("Portage", portage.VERSION), ("pkgcore", pkgcore.__version__)):
     differences = sum(n for (tool, api, expr), n in counts.items() if tool == name)

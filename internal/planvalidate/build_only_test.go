@@ -80,3 +80,40 @@ func TestPMSArchiveGrammar(t *testing.T) {
 		})
 	}
 }
+
+// A pre-existing violation on an unrelated installed package must not
+// prevent a repair. Rebuilding that package must satisfy its assertion.
+func TestPMSUseRecovery(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			old := pkg("app/broken-1", nil)
+			old.EAPI, old.RequiredUse = api, "^^ ( ( a? ( b ) ) c )"
+			old.IUseEffectiveKnown = true
+			old.IUse = map[string]bool{"a": true, "b": true, "c": true}
+			old.Use = map[string]bool{"c": true}
+			tool := pkg("app/helper-1", nil)
+			tool.EAPI, tool.Authority = api, AuthorityEvaluated
+			f := Fixture{Schema: SchemaVersion, Request: Request{Operation: "install", Targets: []string{"app/helper"}}, Installed: []Package{old}, Available: []Package{tool}, DomainsAliasToRoot: true}
+			p := Plan{Schema: SchemaVersion, Actions: []Action{{Kind: ActionInstall, Package: tool}}}
+			if got := ValidateFinalState(f, p); got.Valid || !hasViolation(got, "required-use-violation") {
+				t.Fatalf("lost diagnosis: %+v", got)
+			}
+			if got := ValidatePlanImpact(f, p); !got.Valid || got.PreExisting != 1 {
+				t.Fatalf("blocked unrelated repair: %+v", got)
+			}
+			next := old
+			next.Authority = AuthorityEvaluated
+			f.Request.Targets = []string{"app/broken"}
+			f.Available[0] = next
+			p.Actions[0] = Action{Kind: ActionInstall, Package: next, Replaces: old.CPV}
+			if got := ValidatePlanImpact(f, p); got.Valid || !hasViolation(got, "required-use-violation") {
+				t.Fatalf("waived rebuild: %+v", got)
+			}
+			next.Use = map[string]bool{}
+			f.Available[0], p.Actions[0].Package = next, next
+			if got := ValidatePlanImpact(f, p); !got.Valid || got.PreExisting != 0 {
+				t.Fatalf("blocked correction: %+v", got)
+			}
+		})
+	}
+}

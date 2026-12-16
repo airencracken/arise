@@ -227,7 +227,8 @@ func validateIndexFields(record map[string]string) error {
 func writeIndexRecord(output *bytes.Buffer, record map[string]string) {
 	keys := make([]string, 0, len(record))
 	for key, value := range record {
-		if value != "" {
+		// An explicit empty selection is evidence that all flags were off.
+		if value != "" || key == "USE" && record["REQUIRED_USE"] != "" {
 			keys = append(keys, key)
 		}
 	}
@@ -322,7 +323,7 @@ func NewPackageIndexEntry(packagePath, root string, info *BinPkgInfo, metadata m
 		"SIZE":    strconv.FormatInt(stat.Size(), 10),
 		"SHA512":  hex.EncodeToString(shaHash.Sum(nil)),
 		"BLAKE2B": hex.EncodeToString(blakeHash.Sum(nil)),
-		"SLOT":    info.Slot, "USE": info.Use, "EAPI": info.EAPI,
+		"SLOT":    info.Slot, "EAPI": info.EAPI,
 	}
 	if info.Subslot != "" && info.Subslot != info.Slot {
 		entry["SLOT"] += "/" + info.Subslot
@@ -333,11 +334,16 @@ func NewPackageIndexEntry(packagePath, root string, info *BinPkgInfo, metadata m
 		}
 	}
 	// Portage stores each field on one line, even for multiline ebuild values.
-	for _, key := range []string{"IUSE", "IUSE_EFFECTIVE", "KEYWORDS", "LICENSE", "DESCRIPTION", "PROPERTIES", "RESTRICT",
+	for _, key := range []string{"IUSE", "IUSE_EFFECTIVE", "REQUIRED_USE", "KEYWORDS", "LICENSE", "DESCRIPTION", "PROPERTIES", "RESTRICT",
 		"BDEPEND", "DEPEND", "RDEPEND", "PDEPEND", "IDEPEND"} {
 		if value := strings.Join(strings.Fields(string(metadata[key])), " "); value != "" {
 			entry[key] = value
 		}
+	}
+	if raw, recorded := metadata["USE"]; recorded {
+		entry["USE"] = strings.Join(strings.Fields(string(raw)), " ")
+	} else if info.Use != "" {
+		entry["USE"] = info.Use
 	}
 	if info.PhaseEnvABI != "" {
 		entry["ARISE_PHASE_ENV_ABI"] = info.PhaseEnvABI

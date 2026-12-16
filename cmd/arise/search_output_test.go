@@ -271,3 +271,26 @@ func TestSearchUpgradeRequiredUse(t *testing.T) {
 		t.Fatal("ignored effective stable status")
 	}
 }
+
+func TestPMSUpgradeAssertions(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			row := search.SearchResult{Category: "cat", Package: "pkg", InstalledVer: "1", VersionInfo: []search.VersionInfo{{Version: "2", EAPI: api, Stable: true, Keywords: "amd64", Slot: "0", IUSE: "a b +c"}}}
+			for _, cfg := range []*portage.Config{nil, {}, {MakeConf: map[string]string{"ARCH": "amd64"}}} {
+				v := &row.VersionInfo[0]
+				v.RequiredUse = "^^ ( ( a? ( b ) ) c )"
+				if searchUpgradeAvailable(row, cfg) {
+					t.Errorf("marked a masked upgrade with policy %+v", cfg)
+				}
+				v.RequiredUse = "^^ ( a? ( b ) c )"
+				if !searchUpgradeAvailable(row, cfg) {
+					t.Errorf("missed a valid upgrade with policy %+v", cfg)
+				}
+				v.RequiredUse = "a? ( undeclared )"
+				if searchUpgradeAvailable(row, cfg) {
+					t.Errorf("ignored undeclared flag with policy %+v", cfg)
+				}
+			}
+		})
+	}
+}

@@ -1,12 +1,14 @@
 package planadapter
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
 	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/planvalidate"
 	"github.com/airencracken/arise/internal/resolve"
+	"github.com/airencracken/gentooling/pmscheck"
 )
 
 // PMS 8.2.3–5 count immediate children. An inactive direct conditional
@@ -17,65 +19,46 @@ func TestPMSUseChoices(t *testing.T) {
 }
 
 func runUseChoices(t *testing.T, emit func(api, expr, use string, allowed bool)) {
+	cases := append(pmscheck.UseChoices(), pmscheck.DirectUseChoices()...)
 	for _, api := range []string{"7", "8", "9"} {
-		for _, op := range []struct {
-			name, syntax string
-			matches      func(int) bool
-		}{
-			{"any", "||", func(n int) bool { return n >= 1 }},
-			{"exactly", "^^", func(n int) bool { return n == 1 }},
-			{"at-most", "??", func(n int) bool { return n <= 1 }},
-		} {
+		for _, op := range []struct{ name, syntax string }{{"any", "||"}, {"exactly", "^^"}, {"at-most", "??"}} {
 			t.Run(api+"/"+op.name, func(t *testing.T) {
-				for bits := 0; bits < 32; bits++ {
-					a, b, c, d, e := bits&1 != 0, bits&2 != 0, bits&4 != 0, bits&8 != 0, bits&16 != 0
-					flags := map[string]bool{"a": a, "b": b, "c": c, "d": d, "e": e}
-					for _, tc := range []struct {
-						terms        string
-						trueChildren []bool
-					}{
-						{"a b !c", []bool{a, b, !c}},
-						{"a? ( b !c ) !b? ( d ) e", []bool{a && b && !c, !b && d, e}},
-						{"a? ( b ) !c? ( d e )", []bool{a && b, !c && d && e}},
-						{"( a b ) ( c !d ) e", []bool{a && b, c && !d, e}},
-						{"a? ( b? ( c ) ) d", []bool{a && (!b || c), d}},
-						{"( a? ( b ) ) c", []bool{!a || b, c}},
-						{"|| ( a b ) ^^ ( c d ) !e", []bool{a || b, c != d, !e}},
-						{"?? ( a b ) c? ( d ) !e", []bool{!a || !b, c && d, !e}},
-					} {
-						n := 0
-						for _, matched := range tc.trueChildren {
-							if matched {
-								n++
-							}
-						}
-						expr, want := op.syntax+" ( "+tc.terms+" )", op.matches(n)
-						use := checkUseChoices(t, api, expr, flags, want)
-						if emit != nil {
-							emit(api, expr, use, want)
-						}
+				count := 0
+				for _, tc := range cases {
+					if !strings.HasPrefix(tc.Expression, op.syntax) {
+						continue
 					}
+					count++
+					checkUseChoices(t, api, tc)
+					if emit != nil {
+						emit(api, tc.Expression, tc.Use, tc.Want)
+					}
+				}
+				if count != 264 {
+					t.Fatalf("got %d choices", count)
 				}
 			})
 		}
 	}
 }
 
-func checkUseChoices(t *testing.T, api, expr string, flags map[string]bool, want bool) string {
+func checkUseChoices(t *testing.T, api string, tc pmscheck.UseChoice) {
 	t.Helper()
-	const iuse = "a b c d e"
-	var enabled []string
-	for _, name := range strings.Fields(iuse) {
-		if flags[name] {
-			enabled = append(enabled, name)
-		}
+	expr, iuse, use, want := tc.Expression, tc.IUSE, tc.Use, tc.Want
+	flags := map[string]bool{}
+	declared := map[string]bool{}
+	for name := range strings.FieldsSeq(iuse) {
+		flags[name] = false
+		declared[name] = true
 	}
-	use := strings.Join(enabled, " ")
+	for name := range strings.FieldsSeq(use) {
+		flags[name] = true
+	}
 	phaseErr := depstring.CheckPackageRequiredUse(expr, iuse, nil, use)
 	if (phaseErr == nil) != want {
 		t.Fatalf("%s, USE=%q: expected %v before phase, got %v", expr, use, want, phaseErr)
 	}
-	owner := planvalidate.Package{CPV: "cat/pkg-1", EAPI: api, Slot: "0", IUseEffectiveKnown: true, IUse: map[string]bool{"a": true, "b": true, "c": true, "d": true, "e": true}, Use: flags, RequiredUse: expr}
+	owner := planvalidate.Package{CPV: "cat/pkg-1", EAPI: api, Slot: "0", IUseEffectiveKnown: true, IUse: declared, Use: flags, RequiredUse: expr}
 	issues := planvalidate.InstalledFindings([]planvalidate.Package{owner})
 	if (len(issues) == 0) != want || len(issues) > 0 && issues[0].Kind != "required-use-violation" {
 		t.Fatalf("%s, USE=%q: expected %v at audit, got %v", expr, use, want, issues)
@@ -87,7 +70,6 @@ func checkUseChoices(t *testing.T, api, expr string, flags map[string]bool, want
 	if want && (err != nil || !result.Verified) || !want && (err == nil || !strings.Contains(err.Error(), "REQUIRED_USE")) {
 		t.Fatalf("%s, USE=%q: expected %v during resolution, got %v %+v", expr, use, want, err, result)
 	}
-	return use
 }
 
 // An enabled conditional participates in the choice even when its only
@@ -262,6 +244,62 @@ func checkProviderFlags(t *testing.T, api string, caller bool, state, expr strin
 		}
 		if check := planvalidate.ValidatePlanImpact(f, p); !check.Valid {
 			t.Errorf("replay %s caller=%t provider=%s: %+v", expr, caller, state, check)
+		}
+	}
+}
+
+// A saved plan must remain valid under independent replay. Change both
+// copies of the selection so a simple authority mismatch cannot catch it.
+func TestPMSUseReplay(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		for _, mode := range []string{"install", "nodeps", "build-only"} {
+			t.Run(api+"/"+mode, func(t *testing.T) {
+				g := resolve.NewDepGraph()
+				v := g.AddVersionFromRepository("cat/pkg", "1", "0", "0", false, map[string]bool{"a": false, "b": false, "c": false}, "amd64", "test")
+				v.EAPI, v.DependencyMetadataKnown, v.IUse, v.RequiredUse = api, true, "a b c", "^^ ( ( a? ( b ) ) c )"
+				targets := []string{"cat/pkg"}
+				result, err := resolve.Resolve(g, targets, resolve.DefaultResolveConfig())
+				if err != nil || !result.Verified {
+					t.Fatalf("resolve: %v", err)
+				}
+				opts := Options{Targets: targets, DomainsAliasToRoot: true, ImplicitIUSE: []string{}, BuildOnly: mode == "build-only"}
+				if mode == "nodeps" {
+					opts.PartialMode = mode
+				}
+				f, p, err := Freeze(g, result, opts)
+				if err != nil {
+					t.Fatal(err)
+				}
+				data, err := json.Marshal(p)
+				if err != nil {
+					t.Fatal(err)
+				}
+				var saved planvalidate.Plan
+				if err := json.Unmarshal(data, &saved); err != nil {
+					t.Fatal(err)
+				}
+				if len(f.Available) != 1 || len(saved.Actions) != 1 || saved.Actions[0].Package.RequiredUse != v.RequiredUse {
+					t.Fatalf("lost action or assertion: %s", data)
+				}
+				check := func(want string) {
+					t.Helper()
+					for _, validate := range []func(planvalidate.Fixture, planvalidate.Plan) planvalidate.ValidationResult{planvalidate.ValidateFinalState, planvalidate.ValidatePlanImpact} {
+						got := validate(f, saved)
+						if got.Valid != (want == "") || want != "" && !containsViolation(got, want) {
+							t.Fatalf("want %q: %+v", want, got)
+						}
+					}
+				}
+				check("")
+				for _, pkg := range []*planvalidate.Package{&saved.Actions[0].Package, &f.Available[0]} {
+					pkg.Use["c"] = true
+				}
+				check("required-use-violation")
+				for _, pkg := range []*planvalidate.Package{&saved.Actions[0].Package, &f.Available[0]} {
+					pkg.RequiredUse = "a? ( undeclared )"
+				}
+				check("invalid-required-use")
+			})
 		}
 	}
 }
