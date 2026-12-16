@@ -758,7 +758,19 @@ Regenerate @file{/etc/profile.env} and @file{/etc/csh.env}.
 Update the shared library linker cache.
 
 @item config @var{atom}
-Run the @code{pkg_config} phase.
+Run a trusted installed package's @code{pkg_config} hook.  It can
+prompt for input and change files on the system.  Preview the target
+without running package code.
+
+@example
+arise --pretend config cat/pkg
+arise config cat/pkg
+@end example
+
+Before running the hook, Arise checks the installed @code{RDEPEND}
+and @code{PDEPEND} against the target database using the package's
+recorded USE flags.  If a dependency is missing, run
+@command{arise doctor deps} before retrying.
 
 @item news list
 List Gentoo news items (GLEP 42) with stable selection numbers and unread

@@ -8,6 +8,7 @@ import (
 	"context"
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -52,6 +53,7 @@ const (
 )
 
 type WorkerOptions struct {
+	Console     *ConfigConsole
 	Isolation   IsolationMode
 	Namespaces  NamespaceOptions
 	Diagnostics io.Writer
@@ -283,6 +285,9 @@ func RunBashWorker(ctx context.Context, request Request) ([]Event, error) {
 }
 
 func RunBashWorkerWithOptions(ctx context.Context, request Request, options WorkerOptions) ([]Event, error) {
+	if err := options.Console.validate(request, options.Isolation); err != nil {
+		return nil, err
+	}
 	if options.DurableLog != nil {
 		if request.LogFile != "" && request.LogFile != options.DurableLog.Path() {
 			return nil, fmt.Errorf("phase log: request path %s does not match reserved log %s", request.LogFile, options.DurableLog.Path())
@@ -358,7 +363,19 @@ func RunBashWorkerWithOptions(ctx context.Context, request Request, options Work
 		}
 		command := exec.CommandContext(ctx, executable, arguments...)
 		command.Dir = workerHostDirectory(request)
+		var restore func() error
+		if options.Console != nil {
+			restore, err = options.Console.attach(command)
+			if err != nil {
+				return persistWorkerEvents(request, nil, err, options)
+			}
+		}
 		events, runErr := runMeasuredWorker(ctx, command, request, 2*time.Second, options.OnEvent, options.OnUsage)
+		if restore != nil {
+			if err := restore(); err != nil {
+				runErr = errors.Join(runErr, fmt.Errorf("restore terminal: %w", err))
+			}
+		}
 		return persistWorkerEvents(request, events, runErr, options)
 	case IsolationBubblewrap:
 		command, isolatedRequest, err := isolatedBashCommand(ctx, request, true)
@@ -777,6 +794,9 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 	command.Env = []string{
 		"PATH=" + workerPath(request), "LC_ALL=C", "___ARISE_ID=" + request.ID,
 		"___ARISE_COMMAND=" + request.Command, "___ARISE_PHASE=" + request.Phase, "___ARISE_EAPI=" + request.EAPI, "___ARISE_EBUILD=" + request.Ebuild,
+	}
+	if request.Phase == "pkg_config" && len(command.ExtraFiles) == 3 {
+		command.Env = append(command.Env, "___ARISE_CONFIG_CONSOLE=1")
 	}
 	if len(request.ImplicitIUSE) > 0 {
 		command.Env = append(command.Env, "___ARISE_IMPLICIT_IUSE="+strings.Join(request.ImplicitIUSE, " "))

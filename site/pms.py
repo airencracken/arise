@@ -8,7 +8,8 @@ WORKER_SECTIONS = {
 	"TestPMSShell": ("6",),
 	"TestPMSDefaultPrepare": ("9.1.5",),
 	"TestPMSDefaultTestTarget": ("9.1.8",),
-	"TestPMSPhaseDirectories": ("9.1.1", "9.1.17"),
+	"TestPMSConfigConsole": ("9.1.14",),
+	"TestPMSPhaseDirectories": ("9.1.1", "9.1.14", "9.1.15", "9.1.17"),
 	"TestPMSUserPatchLocation": ("12.3.7",),
 	"TestPMSPatchDirectory": ("12.3.7",),
 	"TestPMSExternalCommands": ("12.3.1", "12.3.8", "12.3.9"),
@@ -27,6 +28,7 @@ WORKER_SECTIONS = {
 }
 
 REBUILD_SECTIONS = {
+	"TestPMSConfigDependencies": ("8.1", "8.3.3", "8.3.4", "9.1.14"),
 	"TestPMSCrossRootExclusion": ("11.3",),
 	"TestPMSPhaseExclusivity": ("11.3",),
 	"TestPMSRevisionIdentity": ("11.1",),
@@ -53,6 +55,7 @@ CASE_SECTIONS = {
 	"internal/phaseproto": WORKER_SECTIONS,
 	"internal/rebuild": REBUILD_SECTIONS,
 	"cmd/arise": {
+		"TestPMSConfigPrompt": ("9.1.14", "11.1.3"),
 		"TestPMSBuildRootAudit": ("8.1", "11.1.3"),
 		"TestPMSBuildRootPlanning": ("8.1", "11.1.3"),
 		"TestPMSFetchOnlyNofetch": ("9.1.16",),
@@ -202,6 +205,8 @@ ANCHORS = {
 	"9.1.8": (93, 93, 95),
 	"9.1.12": (97, 97, 99),
 	"9.1.13": (98, 98, 100),
+	"9.1.14": (99, 99, 101),
+	"9.1.15": (100, 100, 102),
 	"9.1.16": (101, 101, 103),
 	"9.1.17": (102, 102, 104),
 	"9.2": (103, 103, 105),

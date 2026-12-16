@@ -45,7 +45,7 @@ var commandHelp = map[string]commandHelpEntry{
 	"prune":             {"arise prune", "Plan removal of superseded installed package versions."},
 	"env-update":        {"arise env-update", "Regenerate the system environment."},
 	"ldconfig":          {"arise ldconfig", "Refresh the dynamic linker cache."},
-	"config":            {"arise config <installed-atom>", "Run a trusted installed package's pkg_config phase. A Prefix requires ROOT=/, its own VDB and configuration, and a matching installed EPREFIX."},
+	"config":            {"arise config <installed-atom>", "Check installed RDEPEND and PDEPEND, then run a trusted package's pkg_config phase. It may prompt for input. Use --pretend to identify the target without running code. A Prefix requires ROOT=/, its own VDB and configuration, and a matching installed EPREFIX."},
 	"news":              {"arise news <list|read NUMBER|read all|display NUMBER>", "List numbered news, mark items read, or display an item."},
 	"deselect":          {"arise deselect <atom>", "Remove a package from the world set."},
 	"preserved-rebuild": {"arise preserved-rebuild", "Rebuild consumers of preserved libraries."},

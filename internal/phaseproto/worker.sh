@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
 
+# Move the optional console above the fixed protocol descriptors.
+if [[ ${___ARISE_CONFIG_CONSOLE-} == 1 ]]; then
+	exec {___ARISE_CONFIG_INPUT}<&3 {___ARISE_CONFIG_OUTPUT}>&4 {___ARISE_CONFIG_ERROR}>&5 4>&- 5>&- || exit 1
+	unset ___ARISE_CONFIG_CONSOLE
+fi
 # Keep the control channel separate from package stdin, including while
 # sourcing eclasses. Close it before calling any package phase.
 exec 3>&1 {___ARISE_DECISION_FD}<&0 </dev/null || exit 1
@@ -97,6 +102,10 @@ ___arise_elog() {
 	local class=$1 message part
 	shift
 	printf -v message '%b' "$*"
+	if [[ ${___ARISE_CONSOLE_ACTIVE-} == 1 ]]; then
+		printf '%s\n' "$message" >&2
+		return
+	fi
 	# Keep the class on every line of an escaped or multiline message.
 	while IFS= read -r part; do
 		printf '\036ARISE_ELOG|%s|%s\n' "$class" "$part" >&2
@@ -1973,7 +1982,12 @@ ___arise_run_one_phase() {
   # Package descendants must not hold the manager's event pipe open after
   # the worker exits. Bash restores this descriptor after the function call.
   if declare -F "$___ARISE_RUNNING_PHASE" >/dev/null; then
-		___ARISE_TRACK_DIE=1 "$___ARISE_RUNNING_PHASE" 3>&- || ___ARISE_PHASE_STATUS=$?
+		if [[ $___ARISE_RUNNING_PHASE == pkg_config && ${___ARISE_CONFIG_INPUT-} ]]; then
+			___ARISE_CONSOLE_ACTIVE=1 ___ARISE_TRACK_DIE=1 "$___ARISE_RUNNING_PHASE" 3>&- \
+				<&"$___ARISE_CONFIG_INPUT" >&"$___ARISE_CONFIG_OUTPUT" 2>&"$___ARISE_CONFIG_ERROR" || ___ARISE_PHASE_STATUS=$?
+		else
+			___ARISE_TRACK_DIE=1 "$___ARISE_RUNNING_PHASE" 3>&- || ___ARISE_PHASE_STATUS=$?
+		fi
 		# Portage's __ebuild_phase intentionally discards a phase function's
 		# ordinary return status. `die` exits the worker shell and remains fatal.
 		# Status 125 is reserved for Arise protocol/sandbox safety violations.

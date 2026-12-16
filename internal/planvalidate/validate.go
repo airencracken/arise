@@ -641,6 +641,10 @@ func validateBlock(raw string, owner Package, packages packageState, violations 
 		*violations = append(*violations, violation("unsupported-atom-semantics", owner.CPV, raw, owner.CPV, unsupported))
 		return false
 	}
+	if issue := packages.uncertain[constraint.CP()]; issue != nil {
+		*violations = append(*violations, violation("unverified-blocker", owner.CPV, raw, owner.CPV, issue.Error()))
+		return false
+	}
 	weak := !strings.HasPrefix(raw, "!!")
 	if !weak && packages.before != nil && packages.before.matches(constraint, &owner) {
 		*violations = append(*violations, violation("strong-block-order", owner.CPV, raw, owner.CPV, "blocked package can still be installed when the phase starts"))
@@ -672,6 +676,9 @@ func newValidationState(fixture Fixture, packages []Package) packageState {
 }
 
 type packageState struct {
+	// In a partial installed inventory, missing evidence cannot prove
+	// the absence of a blocked package.
+	uncertain    map[string]error
 	departure    *departureState
 	order        *phaseTransitions
 	phaseClass   string
@@ -837,4 +844,14 @@ func InstalledFindings(installed []Package) []Violation {
 		}
 	}
 	return unique
+}
+
+// InstalledDependencies checks a single installed package against the
+// target root without imposing build-time requirements or a global audit.
+func InstalledDependencies(owner Package, installed []Package, uncertain map[string]error) []Violation {
+	var findings []Violation
+	state := newPackageState(installed)
+	state.uncertain = uncertain
+	validatePackageDependencies(Fixture{}, owner, false, state, &findings)
+	return findings
 }

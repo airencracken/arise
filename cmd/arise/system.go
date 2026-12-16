@@ -263,7 +263,7 @@ func runConfig(args []string, repoDir string) {
 		fmt.Printf("No pkg_config phase defined for %s\n", a.String())
 		return
 	}
-	runErr := lifecycle.Run(commandContext, "pkg_config")
+	runErr := lifecycle.Configure(commandContext, os.Stdin, os.Stdout, os.Stderr)
 	closeErr := lifecycle.Close()
 	closed = true
 	if err := errors.Join(runErr, closeErr); err != nil {

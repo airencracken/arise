@@ -70,3 +70,13 @@ func readUseField(directory, name string) (string, bool, error) {
 	}
 	return strings.TrimSpace(string(data)), true, nil
 }
+
+// ReadLifecycleDependency reads the installed expression without following
+// redirected metadata or blocking on a FIFO. Legacy records may omit it.
+func ReadLifecycleDependency(directory, field string) (string, error) {
+	if field != "RDEPEND" && field != "PDEPEND" {
+		return "", fmt.Errorf("invalid lifecycle dependency field %q", field)
+	}
+	raw, _, err := readUseField(directory, field)
+	return raw, err
+}

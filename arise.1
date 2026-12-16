@@ -1090,7 +1090,18 @@ Delegates to \fB/sbin/ldconfig\fR when available.
 
 .TP
 \fBconfig\fR \fIatom\fR
-Run the \fBpkg_config\fR phase for an installed package.
+Run a trusted installed package's \fBpkg_config\fR hook.
+It can prompt for input and change files on the system.
+Preview the target without running package code.
+.PP
+.nf
+arise \-\-pretend config cat/pkg
+arise config cat/pkg
+.fi
+.PP
+Before running the hook, Arise checks the installed RDEPEND and PDEPEND
+against the target database using the package's recorded USE flags.
+If a dependency is missing, run \fBarise doctor deps\fR before retrying.
 
 .TP
 \fBnews\fR [\fIsubcommand\fR]

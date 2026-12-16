@@ -29,3 +29,18 @@ func TestInstalledStatePreservesUseAndBuiltABIConstraints(t *testing.T) {
 		t.Fatal("installed subslot dependency was replaced with current repository semantics")
 	}
 }
+
+func TestInstalledEffectiveIUSE(t *testing.T) {
+	provider := vdb.Package{Category: "app-misc", Package: "provider", Version: "1", Slot: "0", EAPI: "9", IUse: []string{"visible"}}
+	owner := planvalidate.Package{CPV: "app-misc/client-1", EAPI: "9", Dependencies: map[string]string{"RDEPEND": "app-misc/provider[-implicit]"}}
+	for _, test := range []struct {
+		flags []string
+		valid bool
+	}{{nil, false}, {[]string{"visible", "implicit"}, true}, {[]string{}, false}} {
+		provider.EffectiveIUse = test.flags
+		state := InstalledState([]vdb.Package{provider})
+		if got := planvalidate.InstalledDependencies(owner, state, nil); (len(got) == 0) != test.valid {
+			t.Errorf("IUSE_EFFECTIVE=%#v: %v", test.flags, got)
+		}
+	}
+}

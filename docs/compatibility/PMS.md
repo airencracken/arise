@@ -78,6 +78,7 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 9 and 11, [default phases](../../internal/phaseproto/protocol_test.go) | Run the default build, install and removal functions with an empty source tree | Same | Same |
 | 9.1.1, [working directories](../../internal/phaseproto/pms_phase_defaults_test.go) | Unpack in WORKDIR, use S for later source phases, check the conditional fallback | Also start package hooks in a dedicated empty directory | Same as 8 |
 | 9.1.8, [default tests](../../internal/phaseproto/pms_phase_defaults_test.go) | Prefer check, then test. Fail on broken prerequisites and failing recipes | Same | Same |
+| 8.1 and 9.1.14, installed configuration | [Check runtime and post dependencies](../../internal/rebuild/phase_names_test.go) before dispatch, [allow prompts](../../cmd/arise/config_phase_test.go) only in [standalone pkg_config](../../internal/phaseproto/config_console_test.go) | Same | Same |
 | 9.1.14–15, [optional hooks](../../internal/phaseproto/pms_phase_defaults_test.go) | No action when pkg_config or pkg_info is absent | Same | Same |
 | 9.1.5, default patching | Options in PATCHES | Leading dash in filename | Leading dash in filename |
 | 10, nested eclasses | Dependency fields, IUSE, REQUIRED_USE and overridable phase aliases | Also RESTRICT and PROPERTIES | Same as 8 |

@@ -19,6 +19,7 @@ import (
 // InstalledLifecycle executes package hooks from the environment persisted in
 // an installed VDB entry. It deliberately does not re-source current eclasses.
 type InstalledLifecycle struct {
+	record            string
 	request           phaseproto.Request
 	log               *phaseproto.PackageLog
 	workDir           string
@@ -206,7 +207,7 @@ func prepareInstalledLifecycle(vdbPath string, cfg *RebuildConfig, removalOnly b
 		}
 	}
 	return &InstalledLifecycle{
-		request: request, workDir: workDir, cfg: cfg, phases: phases,
+		record: vdbPath, request: request, workDir: workDir, cfg: cfg, phases: phases,
 		environmentPhases: environmentPhases, noRemovalHooks: noRemovalHooks,
 	}, nil
 }
@@ -240,22 +241,43 @@ func (l *InstalledLifecycle) skipRemovalPhase(phase string) bool {
 }
 
 func (l *InstalledLifecycle) Run(ctx context.Context, phase string) error {
+	return l.run(ctx, phase, nil)
+}
+
+// Configure connects the caller to the installed hook after preflight.
+func (l *InstalledLifecycle) Configure(ctx context.Context, in, out, diagnostics *os.File) error {
+	return l.run(ctx, "pkg_config", &phaseproto.ConfigConsole{Input: in, Output: out, Error: diagnostics})
+}
+
+func (l *InstalledLifecycle) run(ctx context.Context, phase string, console *phaseproto.ConfigConsole) error {
 	if l.skipRemovalPhase(phase) {
 		if phase != "pkg_prerm" && phase != "pkg_postrm" {
 			return fmt.Errorf("installed lifecycle: unexpected removal phase %q", phase)
 		}
 		return nil
 	}
+	if phase == "pkg_config" {
+		if !l.HasPhase(phase) {
+			return nil
+		}
+		if err := l.checkConfigDependencies(ctx); err != nil {
+			return err
+		}
+	}
 	request := l.requestForPhase(phase)
 	request.ID = strings.NewReplacer("/", "-", ".", "-").Replace(request.Package.Category + "-" + request.Package.PF + "-" + phase)
 	request.Phase = phase
-	// PMS 9.1.2. Pretend does not participate in environment saving.
-	if phase != "pkg_pretend" {
+	// PMS 9.1 and 9.1.2. Standalone configuration always starts from
+	// the installed environment. Never save answers to a phase overlay.
+	if phase == "pkg_config" {
+		request.EnvironmentOverlay = ""
+	}
+	if phase != "pkg_pretend" && phase != "pkg_config" {
 		request.SaveEnvironment = filepath.Join(l.workDir, "lifecycle.environment")
 	}
 	request = applyPortageLifecyclePolicy(request, phase)
 	l.cfg.firePhaseStart(phase)
-	events, err := runPhaseWorker(ctx, request, l.cfg, phaseproto.WorkerOptions{Isolation: phaseproto.IsolationPortage, DurableLog: l.log})
+	events, err := runPhaseWorker(ctx, request, l.cfg, phaseproto.WorkerOptions{Isolation: phaseproto.IsolationPortage, DurableLog: l.log, Console: console})
 	l.cfg.firePhaseEnd(phase, err)
 	if err != nil {
 		var details []string
