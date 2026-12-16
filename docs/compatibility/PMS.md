@@ -46,6 +46,9 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 4.4 and 5.1, [repository masks](../../internal/repositoryquery/pms_visibility_test.go) | Respect repository masks and user exceptions without an active profile in source queries, binary selection and resolution | Same | Same |
 | 4.4.1, [advertised profiles](../../cmd/arise/profile_compare_test.go) | Preserve arbitrary status names, architecture and source lines. Reject malformed and escaping paths even without an active profile | Same | Same |
 | 4.4, system information | Installed versions selected by profiles/info_pkgs, including slots | Same | Same |
+| 4.4.2, [named mirrors](../../internal/fetch/mirror_pms_test.go) | Inherit and override mirror groups. Append paths and try another supported endpoint after a digest mismatch | Same | Same |
+| 4.4.3, [USE descriptions](../../cmd/arise/info_assets_test.go) | Look up global and package-specific descriptions in overlays and masters, including symlinks | Same | Same |
+| 4.5, [license files](../../cmd/arise/info_assets_test.go) | Resolve ordered batches through masters. If a name is missing or invalid, report it without printing partial results | Same | Same |
 | 4.4.4, package updates | Quarterly files, ordered moves and versioned slot changes | All visible regular files | Same as 8 |
 | 5.2.1–2, [parents](../../internal/portage/profile_pms_test.go) | Depth first, repeated parents, unsupported EAPI refusal and fallback to 0 | Same | Top-level EAPI 9 changes fallback to 9 |
 | 5.2.3, [deprecation](../../cmd/arise/profile_test.go) | Selected profile only, including empty notices | Same | Same |
@@ -504,11 +507,38 @@ Use `arise info` to see the installed versions requested by
 names and versions in `results[0].installed_packages`. A repository cannot
 make Arise print arbitrary environment variables through `info_vars`.
 
+### Look up a USE flag or license
+
+```sh
+arise info --use-desc gentoo X www-client/firefox:clang
+arise --verbose installed --uses sys-apps/portage
+arise info --license-path gentoo GPL-2 MIT
+```
+
+A package-specific query searches `profiles/use.local.desc` in the
+selected repository and its masters before falling back to `use.desc`.
+Arise also checks Gentoo's `profiles/desc/*.desc` for expanded flags.
+Add `--verbose` before `info` to see which file and line supplied each
+description. In a batch, an invalid or missing name stops the command
+before it prints results.
+
+The installed view pairs recorded USE flags with current descriptions.
+`+` means enabled, `-` disabled and `?` unknown because the installed
+USE record is missing. An absent repository leaves recorded states
+available. If IUSE comes from the index, Arise labels it and checks
+the recorded origin. With no origin it skips ambiguous matches.
+
 Run `make test-live-info` to compare the list with Portage's installed
 database and look up every distinct license from the configured md5 caches.
 The [test](../../cmd/arise/info_live_test.go) includes inactive LICENSE
-branches. It checks file lookup through the declared masters. It does
-not verify license text or cover packages without cache entries.
+branches. It checks that each file is readable and nonempty. It cannot
+establish the legal completeness of a license or check uncached packages.
+The same target compares each USE description with its source line.
+
+On December 15, 2026 the check found 839 distinct repository and license
+pairs across 37,522 cached versions. It matched 401 global and 10,414
+package-specific descriptions. These checks cover the reader. Repository
+authors are responsible for providing the descriptions and license texts.
 
 ## When REQUIRED_USE blocks a phase
 

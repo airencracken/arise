@@ -154,7 +154,7 @@ _arise() {
             fi
             ;;
         info)
-            COMPREPLY=($(compgen -W "--value --repositories --repo-path --repository-config --masters --eclasses --eclass-path --license-path --preserved-libs --is-protected --filter-protected --colors" -- "$cur"))
+            COMPREPLY=($(compgen -W "--value --repositories --repo-path --repository-config --masters --eclasses --eclass-path --license-path --use-desc --preserved-libs --is-protected --filter-protected --colors" -- "$cur"))
             ;;
         dispatch-conf)
             if [[ $cword -eq 2 && $cur == -* ]]; then

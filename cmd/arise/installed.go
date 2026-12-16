@@ -250,21 +250,24 @@ func runInstalledUses(args []string, dbPath, vdbPath string) int {
 		fmt.Fprintln(os.Stderr, "installed --uses: require exactly one package atom")
 		return 2
 	}
-	iuse, active, err := packagequery.Uses(nil, vdbPath, args[0])
+	record, err := packagequery.InstalledUse(vdbPath, args[0])
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "installed --uses: %v\n", err)
 		return 1
 	}
-	if iuse == "" {
+	if record.IUSE == "" {
 		if db, openErr := ingest.OpenReadOnlyDB(dbPath); openErr == nil {
 			defer db.Close()
-			iuse, active, err = packagequery.Uses(db, vdbPath, args[0])
-			if err != nil {
+			if err := record.FillIUSE(db); err != nil {
 				fmt.Fprintf(os.Stderr, "installed --uses: %v\n", err)
 				return 1
 			}
 		}
 	}
+	if *verbose {
+		return explainInstalledUse(args[0], record)
+	}
+	iuse, active := record.IUSE, record.Active
 	if *jsonOutput {
 		return emitResults("installed", "uses", []resultFields{{"atom": args[0], "iuse": strings.Fields(iuse), "active": strings.Fields(active)}}, 0)
 	}

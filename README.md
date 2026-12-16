@@ -66,6 +66,8 @@ the overlay. Installing Arise does not refresh that index automatically.
 | Preview a build against a [separate SDK](COMPATIBILITY.md#gentoo-prefix) | `ROOT=/mnt SYSROOT=/opt/sdk arise --pretend app-editors/vim` |
 | Check a [Gentoo Prefix](COMPATIBILITY.md#gentoo-prefix) | `EPREFIX=/opt/gentoo arise info --value EROOT VDB_PATH` |
 | Search available packages | `arise search firefox` |
+| Explain an installed package’s USE flags | `arise --verbose installed --uses sys-apps/portage` |
+| Look up a USE flag | `arise info --use-desc gentoo www-client/firefox:clang` |
 | Find the owner of a file | `arise installed --owner /usr/bin/python3` |
 | Preview an install | `arise --pretend install app-editors/vim` |
 | Preview a world update | `arise --pretend --update --deep --newuse @world` |
@@ -106,6 +108,10 @@ Reusing the dependency graph cut median ordering and validation time from
 Arise also keeps runtime providers available during removal hooks.
 Ordering a [synthetic chain of 2,048 removals](docs/performance-results.md#ordering-removals)
 took a median of 9.24 ms with the installed graph in memory.
+
+[Looking up installed USE flags](docs/performance-results.md#explaining-use-flags)
+took 12 ms with Arise and 330 ms with equery. All 14 declared flags agreed
+on installed state and description. Equery also calculates proposed settings.
 
 Checking other owners before removal took a median of 26.4 ms, down from
 140.8 ms on a [synthetic 100,000-entry inventory](docs/performance-results.md#checking-file-ownership).

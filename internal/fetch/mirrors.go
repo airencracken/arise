@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/airencracken/arise/internal/portage"
@@ -116,22 +117,23 @@ func LoadMirrorGroups(path string) (map[string][]string, error) {
 // preserving group and URI order.
 func ParseMirrorGroups(reader io.Reader) (map[string][]string, error) {
 	groups := make(map[string][]string)
-	scanner := bufio.NewScanner(reader)
-	line := 0
-	for scanner.Scan() {
-		line++
-		text := strings.TrimSpace(strings.SplitN(scanner.Text(), "#", 2)[0])
-		if text == "" {
-			continue
+	in := bufio.NewReader(reader)
+	for line := 1; ; line++ {
+		raw, err := in.ReadString('\n')
+		if err != nil && err != io.EOF {
+			return nil, fmt.Errorf("fetch: read thirdpartymirrors: %w", err)
 		}
+		text, _, _ := strings.Cut(raw, "#")
 		fields := strings.Fields(text)
-		if len(fields) < 2 {
+		if len(fields) == 1 {
 			return nil, fmt.Errorf("fetch: thirdpartymirrors line %d has no URI", line)
 		}
-		groups[fields[0]] = append(groups[fields[0]], fields[1:]...)
-	}
-	if err := scanner.Err(); err != nil {
-		return nil, fmt.Errorf("fetch: read thirdpartymirrors: %w", err)
+		if len(fields) > 1 {
+			groups[fields[0]] = append(groups[fields[0]], fields[1:]...)
+		}
+		if err == io.EOF {
+			break
+		}
 	}
 	return groups, nil
 }
@@ -150,7 +152,9 @@ func expandMirrorSource(source string, cfg FetchConfig) ([]string, error) {
 	}
 	bases := cfg.MirrorGroups[group]
 	if group == "gentoo" && len(cfg.GentooMirrors) != 0 {
-		bases = cfg.GentooMirrors
+		// Keep administrator preferences first without dropping the
+		// repository endpoints of an explicitly named mirror group.
+		bases = append(slices.Clone(cfg.GentooMirrors), bases...)
 	}
 	if len(bases) == 0 {
 		return nil, fmt.Errorf("fetch: mirror group %q has no configured endpoints", group)
@@ -171,7 +175,8 @@ func expandMirrorSource(source string, cfg FetchConfig) ([]string, error) {
 		}
 		endpoint, err := url.Parse(candidate)
 		if err != nil || !downloadURL(endpoint) {
-			return nil, fmt.Errorf("fetch: mirror group %q has unsupported endpoint %q", group, base)
+			// One unavailable transport must not discard usable peers.
+			continue
 		}
 		result = append(result, candidate)
 	}

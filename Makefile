@@ -89,7 +89,7 @@ test-live-sets: build
 	python3.14 -I -B scripts/test_live_sets.py ./$(BINARY)
 
 test-live-info:
-	$(GO) test -tags=live_portage ./cmd/arise -run '^TestLiveSystemInfo$$' -count=1 -v -timeout 5m
+	$(GO) test -tags=live_portage ./cmd/arise -run '^TestLive(SystemInfo|UseDescriptions)$$' -count=1 -v -timeout 5m
 
 test-live-layout:
 	$(GO) test -tags=live_portage ./internal/walker -run '^TestLiveRepositoryLayout$$' -count=1 -v -timeout 5m

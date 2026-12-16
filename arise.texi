@@ -443,8 +443,13 @@ $ arise installed --best llvm-core/clang
 $ arise installed --contents llvm-core/clang
 $ arise installed --owner /usr/bin/clang
 $ arise installed --uses llvm-core/clang
+$ arise --verbose installed --uses sys-apps/portage
 $ arise installed --size llvm-core/clang
 $ arise installed --check llvm-core/clang
+
+# + enabled, - disabled, ? missing installed USE record
+# Show the current description and its source file and line
+$ arise --verbose info --use-desc gentoo python_targets_python3_14
 
 # Repository, binary-package, and installed metadata
 $ arise query --best-visible llvm-core/clang
@@ -469,6 +474,7 @@ $ arise info --repositories
 $ arise info --repo-path gentoo
 $ arise info --eclasses gentoo
 $ arise info --license-path gentoo GPL-2
+$ arise info --use-desc gentoo X www-client/firefox:clang
 $ arise info --preserved-libs
 $ arise info --is-protected /etc/hosts
 

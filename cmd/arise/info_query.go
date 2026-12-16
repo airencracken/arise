@@ -50,6 +50,8 @@ func runInfoQuery(args []string) int {
 		return runInfoEclasses(args[1:])
 	case "--eclass-path":
 		return runInfoAssetPaths("eclass", args[1:])
+	case "--use-desc":
+		return runInfoUseDescriptions(args[1:])
 	case "--license-path":
 		return runInfoAssetPaths("license", args[1:])
 	case "--preserved-libs":
@@ -448,6 +450,44 @@ func runInfoEclasses(names []string) int {
 	return 0
 }
 
+func runInfoUseDescriptions(args []string) int {
+	if len(args) < 2 {
+		fmt.Fprintln(os.Stderr, "Usage: arise info --use-desc REPOSITORY [CATEGORY/PACKAGE:]FLAG...")
+		return 2
+	}
+	for _, key := range args[1:] {
+		if !portage.ValidUseQuery(key) {
+			fmt.Fprintf(os.Stderr, "info --use-desc: expected FLAG or CATEGORY/PACKAGE:FLAG, got %q\n", key)
+			return 2
+		}
+	}
+	entries, code := loadInfoRepositories()
+	if code != 0 {
+		return code
+	}
+	rows, err := portage.UseDescriptions(entries, args[0], args[1:])
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "info --use-desc: %v\n", err)
+		return 1
+	}
+	for _, row := range rows {
+		if row.Name == "" {
+			fmt.Fprintf(os.Stderr, "info --use-desc: no description for %q in %s or its masters\n", row.Query, args[0])
+			return 1
+		}
+	}
+	if *jsonOutput {
+		return emitResults("info", "use-desc", rows, 0)
+	}
+	for _, row := range rows {
+		fmt.Printf("%s - %s\n", row.Query, row.Description)
+		if *verbose {
+			fmt.Printf("  %s at %s:%d\n", row.Name, row.Path, row.Line)
+		}
+	}
+	return 0
+}
+
 func runInfoAssetPaths(kind string, args []string) int {
 	if len(args) < 2 {
 		fmt.Fprintf(os.Stderr, "info --%s-path: require a repository and at least one %s\n", kind, kind)
@@ -472,6 +512,7 @@ func runInfoAssetPaths(kind string, args []string) int {
 		subdir, ext, valid = "eclass", ".eclass", eclass.ValidName
 	}
 	var rows []resultFields
+	var paths []string
 	for _, name := range args[1:] {
 		if !valid(name) {
 			fmt.Fprintf(os.Stderr, "info --%s-path: invalid name %q\n", kind, name)
@@ -492,18 +533,22 @@ func runInfoAssetPaths(kind string, args []string) int {
 				if *jsonOutput {
 					rows = append(rows, resultFields{"name": name, "path": candidate})
 				} else {
-					fmt.Println(candidate)
+					paths = append(paths, candidate)
 				}
 				found = true
 				break
 			}
 		}
 		if !found {
+			fmt.Fprintf(os.Stderr, "info --%s-path: no file for %q in %s or its masters\n", kind, name, entry.Name)
 			return 1
 		}
 	}
 	if *jsonOutput {
 		return emitResults("info", kind+"-path", rows, 0)
+	}
+	for _, path := range paths {
+		fmt.Println(path)
 	}
 	return 0
 }

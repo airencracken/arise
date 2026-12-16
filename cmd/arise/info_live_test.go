@@ -5,10 +5,14 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/airencracken/arise/internal/portage"
 )
 
 // Read only. Portage supplies both the expected installed CPVs and the
@@ -85,4 +89,66 @@ print(json.dumps(dict(installed=sorted(installed), licenses=licenses, counts=cou
 		t.Fatal("no cached LICENSE tokens checked")
 	}
 	t.Logf("%d installed CPVs matched Portage, %d distinct repository and license pairs found for %d cache entries", len(got), checks, total)
+}
+
+// Compare a batch of all names against the source files, including local flags
+// whose names also occur in the global list. Use the repository exactly as
+// configured so a missing master or unsupported profile cannot pass silently.
+func TestLiveUseDescriptions(t *testing.T) {
+	repos, err := portage.EffectiveRepositoryPolicyOrder(*portageConfigRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var global, local int
+	for _, repo := range repos {
+		if repo.Location == "" {
+			continue
+		}
+		var keys []string
+		var expected []portage.UseDescription
+		for _, file := range []string{"use.desc", "use.local.desc"} {
+			path := filepath.Join(repo.Location, "profiles", file)
+			data, err := os.ReadFile(path)
+			if os.IsNotExist(err) {
+				continue
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			for i, line := range strings.Split(string(data), "\n") {
+				line = strings.TrimSpace(line)
+				if line == "" || strings.HasPrefix(line, "#") {
+					continue
+				}
+				key, description, ok := strings.Cut(line, " - ")
+				key, description = strings.TrimSpace(key), strings.TrimSpace(description)
+				if !ok || description == "" || strings.Contains(key, ":") != (file == "use.local.desc") {
+					t.Fatalf("%s:%d: malformed reference %q", path, i+1, line)
+				}
+				if file == "use.desc" {
+					global++
+				} else {
+					local++
+				}
+				keys = append(keys, key)
+				expected = append(expected, portage.UseDescription{Query: key, Name: key, Description: description, Path: path, Line: i + 1})
+			}
+		}
+		if len(keys) == 0 {
+			continue
+		}
+		got, err := portage.UseDescriptions(repos, repo.Name, keys)
+		if err != nil || len(got) != len(keys) {
+			t.Fatalf("%s: %d of %d descriptions: %v", repo.Name, len(got), len(keys), err)
+		}
+		for i, row := range got {
+			if row != expected[i] {
+				t.Fatalf("%s: got %+v, want %+v", repo.Name, row, expected[i])
+			}
+		}
+	}
+	if global == 0 || local == 0 {
+		t.Fatal("need both global and local USE descriptions")
+	}
+	t.Logf("matched %d global and %d local descriptions, paths and line numbers", global, local)
 }

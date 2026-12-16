@@ -22,6 +22,33 @@ In a separate ten-choice case, both tools selected the same 21 package versions.
 Arise needed no retries. Portage needed 30 and stopped at the default limit
 of 20. [Conflict test](audits/PORTAGE_RESCUE_2026-12-11.md)
 
+## Explaining USE flags
+
+Warm wall-clock medians on one Gentoo host with Gentoolkit 0.8.1,
+December 15, 2026. Each measurement includes process startup and captured
+output. Run each command twice to warm caches, then nine times, reversing
+the order on alternate rounds.
+
+| Task | Arise | Gentoolkit |
+|---|---:|---:|
+| Describe the global X flag | 8.7 ms | euse 1,051 ms |
+| Explain installed Portage flags | 12.0 ms | equery 329.8 ms |
+
+```sh
+arise info --use-desc gentoo X
+euse -i -g X
+pkg='=sys-apps/portage-3.0.82.2-r1'
+arise --verbose installed --uses "$pkg"
+equery -C -N uses -f "$pkg"
+```
+
+Choose an installed version also present in the tree. Both global lookups
+returned the same description. Both package queries agreed on all 14
+declared descriptions and matched installed USE. Arise also showed four
+implicit flags. Euse reports configuration and equery also calculates
+proposed settings, so these timings compare specific lookups with
+different amounts of extra work.
+
 ## Checking file ownership
 
 Arise validates every installed package record but retains only owners

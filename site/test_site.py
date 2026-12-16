@@ -193,6 +193,9 @@ class SiteTests(unittest.TestCase):
 					self.assertNotIn("None", url)
 					self.assertIn(f'href="{url}">§{section}</a>', row, case)
 		for api in ("7", "8", "9"):
+			for name, mode, section in (("NamedMirrors", "root", "4.4.2"), ("UseDescriptions", "scope", "4.4.3"), ("LicensePaths", "inherit", "4.5")):
+				row = page.html.split(f">TestPMS{name}/{api}/{mode}</a>", 1)[1].split("</tr>", 1)[0]
+				self.assertIn(f">§{section}</a>", row)
 			row = page.html.split(f">TestPMSProfileCatalog/{api}/missing</a>", 1)[1].split("</tr>", 1)[0]
 			self.assertIn(">§4.4.1</a>", row)
 			row = page.html.split(f">TestPMSProfileLists/{api}</a>", 1)[1].split("</tr>", 1)[0]

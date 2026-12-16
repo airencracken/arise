@@ -26,7 +26,9 @@ See [Python rescue and binary packages](rescue.md) before applying a repair.
 | `portageq mass_best_version` | `arise installed --best ATOM...` |
 | `portageq contents`, `qlist`, `equery files` | `arise installed --contents ATOM` |
 | `portageq owners`, `qfile`, `equery belongs` | `arise installed --owner PATH...` |
-| `equery uses`, `quse` | `arise installed --uses ATOM` |
+| `equery uses`, `quse` | `arise --verbose installed --uses ATOM` |
+| `euse -i -g FLAG` | `arise info --use-desc gentoo FLAG` |
+| Look up a package-specific USE description | `arise info --use-desc gentoo CATEGORY/PACKAGE:FLAG` |
 | `qsize`, `equery size` | `arise installed --size ATOM` |
 | `qcheck`, `equery check` | `arise installed --check ATOM` |
 

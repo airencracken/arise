@@ -99,6 +99,8 @@ CHECKS = {
 			*[f"{case}/{eapi}" for case in ("TestPMSRepositoryCache", "TestPMSRepositoryProfileEAPI", "TestPMSRepositoryLayout") for eapi in EAPIS]],
 		"internal/distfiles": ["TestPMSSourceGroups", "TestPMSDistfileNames"],
 		"internal/fetch": ["TestSelectiveFetchDoesNotLeakPermission", "TestFailedOverrideDoesNotTryRestrictedFallback",
+			*[f"TestPMSNamedMirrors/{eapi}/{mode}" for eapi in EAPIS
+				for mode in ("root", "path", "mixed", "gentoo", "missing", "restricted", "long")],
 			*[f"TestPMSFetchRestrictions/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSFTP/{eapi}/{mode}" for eapi in EAPIS for mode in ("epsv", "pasv", "abort")]],
 		"cmd/arise": ["TestSearchUpgradeRequiredUse", "TestSearchUpgradeMarkerUsesHostPolicy/explicit_stable_before_unlisted",
@@ -108,6 +110,10 @@ CHECKS = {
 			*[f"TestPMSConfigPrompt/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSBuildRootAudit/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSBuildRootPlanning/{eapi}" for eapi in EAPIS],
+			*[f"TestPMSUseDescriptions/{eapi}/{mode}" for eapi in EAPIS
+				for mode in ("scope", "fallback", "batch", "invalid", "malformed", "links")],
+			*[f"TestPMSLicensePaths/{eapi}/{mode}" for eapi in EAPIS
+				for mode in ("inherit", "override", "links", "invalid", "missing")],
 			*[f"TestPMSProfileCatalog/{eapi}/{mode}" for eapi in EAPIS
 				for mode in ("selected", "missing", "dangling", "invalid", "malformed", "escape")],
 			*[f"TestPMSProfileDeprecation/{eapi}" for eapi in EAPIS], "TestPMSInfoAssets", "TestPMSInfoInvalidList", *[f"TestPMSInfoPackages/{eapi}" for eapi in EAPIS],
@@ -265,7 +271,7 @@ CHECKS = {
 		"internal/merge": ["TestPrefixMergePolicy"],
 		"internal/rebuild": ["TestInstallPortageGeneratedBinary", "TestInstallPortagePrefixBinary", "TestPrefixBinaryTargetMismatch", "TestPrefixBinaryVisibility", "TestSignedBinaryHooks/success", "TestSignedBinaryHooks/slot-move",
 			*[f"TestPortagePhaseNames/{eapi}" for eapi in EAPIS]],
-		"cmd/arise": ["TestPrefixCLI", "TestPrefixConfig"],
+		"cmd/arise": ["TestPrefixCLI", "TestPrefixConfig", "TestInfoUseExpandDescriptions"],
 	},
 	"recovery": {
 		"internal/phaseproto": ["TestWorkerUseDisconnect", "TestWorkerUseProtocol"],
@@ -287,7 +293,9 @@ CHECKS = {
 		"internal/vdbrepair": ["TestRejectStaleEclassRepair"],
 		"internal/executor": [f"TestPreBuildBlockerFailure/{case}" for case in ("bad-id","preflight","recovery","build")],
 		"internal/moveinst": ["TestSavedRecipeCollision", "TestApplyIsJournaledAndIdempotent", "TestApplyRollsBackRenameAndMetadataOnFailure"],
-		"cmd/arise": ["TestDoctorInstalledConstraints", "TestSlotMoveApproval", "TestMoveInstRepositoryDrift/profile-eapi", "TestMoveInstRepositoryDrift/linked-update",
+		"cmd/arise": [*[f"TestPMSInstalledDescriptions/{eapi}/{mode}" for eapi in EAPIS
+				for mode in ("annotate", "missing", "fallback", "orphan", "ambiguous")],
+			"TestDoctorInstalledConstraints", "TestSlotMoveApproval", "TestMoveInstRepositoryDrift/profile-eapi", "TestMoveInstRepositoryDrift/linked-update",
 			"TestRehearseBeforeBuildRemoval", "TestCompareSavedPlanRemovalTiming", "TestIndexEvaluatesUncachedOverlayAndPreservesPreviousOnFailure", "TestRescueSavedApprovalAndDrift", "TestRescueUnavailableDatabaseKeepsPortageEvidence"],
 		"internal/journal": ["TestCommitFaultsLeaveARecoverableDurableState", "TestOpenIgnoresTornFinalCaptureRecord",
 			"TestRejectInvalidFileState", "TestRollbackLegacyFileState",

@@ -185,34 +185,77 @@ func readContents(vdbPath, query string) ([]contents.Entry, error) {
 	return records, nil
 }
 
-func Uses(db *badger.DB, vdbPath string, atomStr string) (string, string, error) {
-	cpv, err := selectedCPV(vdbPath, atomStr)
+type UseRecord struct {
+	CPV, CP, Repository        string
+	IUSE, Active               string
+	UseRecorded, IUSEFromIndex bool
+}
+
+func InstalledUse(vdbPath, query string) (UseRecord, error) {
+	cpv, err := selectedCPV(vdbPath, query)
 	if err != nil {
-		return "", "", err
+		return UseRecord{}, err
 	}
-	read := func(name string) (string, error) {
-		data, err := os.ReadFile(filepath.Join(vdbPath, cpv, name))
+	a, err := atom.Parse(cpv)
+	if err != nil {
+		return UseRecord{}, err
+	}
+	record := UseRecord{CPV: cpv, CP: a.CP()}
+	for _, field := range []struct {
+		name  string
+		value *string
+	}{
+		{"repository", &record.Repository}, {"IUSE", &record.IUSE}, {"USE", &record.Active},
+	} {
+		data, err := os.ReadFile(filepath.Join(vdbPath, cpv, field.name))
 		if os.IsNotExist(err) {
-			return "", nil
+			continue
 		}
-		return strings.TrimSpace(string(data)), err
-	}
-	iuse, err := read("IUSE")
-	if err != nil {
-		return "", "", err
-	}
-	if iuse == "" && db != nil {
-		a, _ := atom.Parse(cpv)
-		m, err := ingest.QueryMatching(db, a.CP(), func(m *metadata.PackageMetadata) bool { return m.Version == "" || m.Version == a.Version.Raw })
 		if err != nil {
-			return "", "", err
+			return UseRecord{}, err
 		}
-		if m != nil {
-			iuse = m.IUSE
+		*field.value = strings.TrimSpace(string(data))
+		if field.name == "USE" {
+			record.UseRecorded = true
 		}
 	}
-	active, err := read("USE")
-	return iuse, active, err
+	return record, nil
+}
+
+// Recover missing declarations only for the selected version and repository.
+// With no recorded origin, two possible sources are ambiguous regardless of
+// their current repository priorities.
+func (r *UseRecord) FillIUSE(db *badger.DB) error {
+	if r.IUSE != "" || db == nil {
+		return nil
+	}
+	versions, err := ingest.QueryVersions(db, r.CP)
+	if err != nil {
+		return err
+	}
+	var selected *metadata.PackageMetadata
+	for _, m := range versions {
+		if m.Version != "" && m.CPV() != r.CPV || r.Repository != "" && m.Repository != r.Repository {
+			continue
+		}
+		if selected != nil {
+			return nil
+		}
+		selected = m
+	}
+	if selected != nil && selected.IUSE != "" {
+		r.IUSE = selected.IUSE
+		r.IUSEFromIndex = true
+	}
+	return nil
+}
+
+func Uses(db *badger.DB, vdbPath, query string) (string, string, error) {
+	record, err := InstalledUse(vdbPath, query)
+	if err == nil {
+		err = record.FillIUSE(db)
+	}
+	return record.IUSE, record.Active, err
 }
 
 func Size(vdbPath string, atomStr string) (int64, error) {
