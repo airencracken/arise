@@ -34,14 +34,16 @@ class EnvironmentTest(unittest.TestCase):
 		with self.assertRaises(ValueError):
 			verify_cases(log, ["7", "8"])
 		log += "\n" + "\n".join("--- PASS: " + case for case in worker_cases("7"))
-		self.assertEqual(verify_cases(log, ["7", "8"]), 116)
+		self.assertEqual(verify_cases(log, ["7", "8"]), 275)
 
 	def test_requires_command_results(self):
 		cases = worker_cases("9")
 		log = "\n".join("--- PASS: " + case for case in cases)
-		self.assertEqual(verify_cases(log, ["9"]), 59)
+		self.assertEqual(verify_cases(log, ["9"]), 141)
 		for case in ("UnpackBehavior/9/status", "InstallDocs/9/declared", "Edo/9/fatal",
-				"DebugOutput/9", "SystemCommands/9/find-xargs"):
+				"DebugOutput/9", "SystemCommands/9/find-xargs", "Output/9/stop",
+				"NonfatalInvocation/9/leading-dash", "BannedCommands/9/domo", "Pipeline/9/last",
+				"ErrorCommands/9/subshell", "ExternalCommands/9/split", "InstallFailures/9/docinto"):
 			with self.subTest(case=case), self.assertRaisesRegex(ValueError, case):
 				verify_cases(log.replace("--- PASS: TestPMS" + case, ""), ["9"])
 

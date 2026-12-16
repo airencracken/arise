@@ -108,15 +108,17 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 11.3, stable package state | [Phase exclusion](../../internal/rebuild/exclusivity_test.go) and [parallel installs](../../internal/executor/exclusivity_test.go) | Same | Same |
 | 12.1.1, [system commands](../../internal/phaseproto/command_scope_test.go) | Run Bash builtins, sed, patch and a NUL-delimited find and xargs pipeline inside src_unpack | Same | Same |
 | 12.2, [dependency commands](../../internal/integration/phase_order_test.go) | Install an RDEPEND tool and invoke it under EROOT in pkg_preinst and pkg_postinst | Same | Same |
-| 12.3.2, banned commands | Six banned | Also useq, hasq, hasv | Also assert, domo |
+| 12.3.1, [nonfatal](../../internal/phaseproto/output_commands_test.go) | Check arguments and exit codes for both forms, including executable names starting with a dash | Same | Same |
+| 12.3.2, [banned commands](../../internal/phaseproto/pms_test.go) | Check all six bans stop the current phase, snapshot and next phase | Also useq, hasq, hasv | Also assert, domo |
 | 12.3.3, [sandbox commands](../../internal/phaseproto/sandbox_commands_test.go) | Check real reads and writes with addread, addwrite, adddeny and addpredict against denied controls | Same | Same |
 | 12.3.4, package queries | Three roots | Three roots | Three roots |
-| 12.3.5, output | Substitution | Substitution | Substitution |
+| 12.3.5, [output](../../internal/phaseproto/output_commands_test.go) | Check message classes, escapes, partial lines, redirection and eend status | Same | Also require shell functions callable in global scope |
 | 12.3.6, [errors](../../internal/phaseproto/error_commands_test.go) | Abort on subshell failures, preserve nonfatal status and check the entire pipeline with assert | Same | Check the last nonzero status and verbose output from pipestatus |
 | 12.3.7, [patches](../../internal/phaseproto/pms_phase_defaults_test.go) | Sort directory entries, follow linked patches, preserve patch failure status and apply user patches once in the current directory | Same | Same |
 | 12.3.1 and 12.3.8–9, [external commands](../../internal/phaseproto/external_commands_test.go) | Run emake and install helpers through xargs. Exercise both forms of nonfatal and restored install options | Same | Pass private command state without exporting ED or PF. Exclude domo |
 | 12.3.8, [build commands](../../internal/phaseproto/build_commands_test.go) | Check native, Prefix and cross configure arguments, make options and failures | Also test datarootdir and static library detection | Same as 8 |
 | 12.3.15, [get_libdir](../../internal/phaseproto/library_layout_test.go) | Check unset, empty and nested ABI directories through configure and installation | Same | Same |
+| 12.3.1 and 12.3.9–10, [install failures](../../internal/phaseproto/install_failure_test.go) | Check recovery under nonfatal and immediate abort on the same failure for 35 helpers | Same | 34 helpers because domo is banned |
 | 12.3.10, [destinations](../../internal/phaseproto/staging_test.go) | Create directories immediately. Apply insopts to doconfd, doenvd and doheader and exeopts to doinitd | Use fixed modes for those four helpers | Same as 8 |
 | 12.3.11, [staging](../../internal/phaseproto/staging_test.go) | Check phase limits, overlapping paths, links, compression and selective stripping under Prefix | Same | Same |
 | 12.3.12, USE helpers | Undeclared flags, argument counts and single argument usev | Also alternate output | Same as 8 |
@@ -504,8 +506,9 @@ that Bash 4.1 rejects all three. Use old interpreters only with trusted
 tests in an isolated environment.
 The fixtures cover startup, nested eclass metadata, USE projection, phase
 state, patch application, version helpers, system commands, archive
-extraction, documentation installation, debug calls and `edo`. Each test
-root needs GNU tar, GNU ar, gzip, bzip2, xz, unzip and zstd. The tests use
+extraction, documentation installation, debug calls, `edo`, output,
+pipeline status, fatal errors, banned commands and external helpers.
+Each root needs GNU make, GNU tar, GNU ar, gzip, bzip2, xz, unzip and zstd. The tests use
 stand-ins for the EAPI 7 legacy archive tools.
 
 To check a profile difference by hand, compare `arise info --value USE` with `portageq envvar USE`.
@@ -513,7 +516,7 @@ The global list includes expanded and forced flags and excludes masked
 ones. Individual packages can have different USE selections.
 
 On 2026-12-16 the same Gentoo tree produced these results. Each root
-passed 175 worker cases across EAPIs 7–9. The USE counts are exact set
+passed 416 worker cases across EAPIs 7–9. The USE counts are exact set
 matches against that root’s Portage. All three installed databases
 passed `doctor vdb`.
 
@@ -523,9 +526,9 @@ passed `doctor vdb`.
 | Base profile, merged OpenRC stage3 of 2026-12-06 | 3.0.83-r1 | 153 | 292 |
 | `systemd`, merged stage3 of 2026-12-13 | 3.0.83-r2 | 155 | 317 |
 
-Each passing cell below covers 58 required worker cases for EAPIs 7
-and 8 or 59 for EAPI 9, which adds a fatal `edo` check. Each refusal
-reported the required version before sourcing the ebuild.
+Each passing cell covers 136 worker cases for EAPI 7, 139 for EAPI 8
+or 141 for EAPI 9. Each refusal reported the required version before
+sourcing the ebuild.
 
 | Bash | EAPI 7 | EAPI 8 | EAPI 9 |
 | --- | --- | --- | --- |
@@ -637,6 +640,42 @@ runs pipelines of one to four commands with exit codes 0, 1, 17 and 255.
 It checks the last nonzero status, quiet output and verbose output with
 both standard and custom field separators. Arise, Portage 3.0.82.2 and
 pkgcore 0.12.47 each matched all 1,020 expected results.
+
+## Diagnose unexpected phase output
+
+Use `einfo` or `ewarn` for diagnostics and `printf` for values a caller
+will capture. For example, `options=$(get_options)` should capture only
+the options even if `get_options` calls `ewarn`. Use `einfon` to leave a
+line open. A `\c` escape ends a message without adding a newline.
+
+Pass the original status to `eend` immediately after the command.
+It returns that status, so a failed operation still needs handling.
+
+```bash
+ebegin "Checking generated files"
+nonfatal emake check-generated
+eend "$?" "Generated files are stale" || die "Regenerate the files"
+```
+
+Run `go test -count=1 ./internal/phaseproto -run '^TestPMSOutput/9/'`
+to check the messages from global scope, metadata evaluation and phases.
+
+Run `make compare-output` to compare [nine calls](../../internal/phaseproto/output_live_test.go)
+on EAPIs 7, 8 and 9. The probe runs an Arise phase and sources the installed
+Portage and pkgcore shell helpers directly. It checks the message within
+stderr, stdout, exit status and selected newline behavior. The results
+below were identical across all three EAPIs on Bash 5.3.20.
+
+| Helpers | Matches per EAPI | Observed differences |
+| --- | ---: | --- |
+| Arise | 9/9 | None in these calls |
+| Portage 3.0.82.2 | 6/9 | Dropped a NUL byte and the text before `\c`. Joined `einfon` arguments with the caller’s colon separator. |
+| pkgcore 0.12.47 | 5/9 | Expanded literal `\123` and used the colon separator. Both `ebegin`/`eend` pairs wrote a newline to stdout. |
+
+These results describe the selected calls with output redirected to files.
+The test reports differences with peers and fails on Arise mismatches or
+an unavailable helper. It does not compare full build logs or rank overall
+PMS compatibility.
 
 ## Diagnose an install helper
 

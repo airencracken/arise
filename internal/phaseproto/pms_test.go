@@ -43,11 +43,11 @@ func TestPMSBannedCommands(t *testing.T) {
 		}
 		for _, command := range banned {
 			t.Run(eapi+"/"+command, func(t *testing.T) {
-				runPMSWorker(t, eapi, "src_compile() { ( "+command+" ) || :; }", "banned")
+				checkFatalCommand(t, eapi, "( "+command+" ) || :", "banned", false)
 			})
 		}
 		t.Run(eapi+"/global-substitution", func(t *testing.T) {
-			runPMSWorker(t, eapi, "ignored=$(einstall) || :\nsrc_compile() { :; }", "banned")
+			checkFatalCommand(t, eapi, "ignored=$(einstall) || :", "banned", true)
 		})
 	}
 }

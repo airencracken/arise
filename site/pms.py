@@ -34,6 +34,9 @@ def detailed_sections(edition):
 WORKER_SECTIONS = {
 	"TestSupportedEAPIDefaultAndLifecycleMatrix": ("9.1",),
 	"TestBashWorkerElogInCommandSubstitution": ("12.3.5",),
+	"TestPMSOutput": ("12.3.5",),
+	"TestPMSNonfatalInvocation": ("12.3.1",),
+	"TestPMSInstallFailures": ("12.3.1",),
 	"TestPMSSystemCommands": ("12.1.1",),
 	"TestPMSWorkerNamespace": ("12.3.17",),
 	"TestPMSHelperNamespace": ("12.3.17",),
@@ -525,6 +528,12 @@ def case_references(package, case, eapi):
 		sections = ("9.1.1",)
 	elif name == "TestPMSErrorCommands" and case.endswith(("/nonfatal", "/plain", "/outside", "/helper", "/xargs")):
 		sections += ("12.3.1",)
+	elif name == "TestPMSInstallFailures":
+		sections += ("12.3.10",) if mode in ("into", "insinto", "exeinto", "docinto") else ("12.3.9",)
+	elif name == "TestPMSOutput" and mode == "exit":
+		sections += ("12.3.6",)
+	elif name == "TestPMSOutput" and mode == "diagnostic":
+		sections += ("6",)
 	elif name == "TestPMSPipeline" and case.endswith("/wrapped"):
 		sections += ("12.3.1",)
 	elif name == "TestPMSPipeline" and case.endswith("/backport"):

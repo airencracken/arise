@@ -35,6 +35,7 @@ func TestPMSShell(t *testing.T) {
 		})
 		t.Run(eapi+"/glob", func(t *testing.T) {
 			runPMSWorker(t, eapi, "files=( ./no-such-arise-source-* )\nsrc_compile() { :; }", "no match")
+			runPMSWorker(t, eapi, "einfon before\nfiles=( ./no-such-arise-source-* )\nsrc_compile() { :; }", "no match")
 		})
 		t.Run(eapi+"/compat", func(t *testing.T) {
 			level := map[string]string{"7": "4.2", "8": "5.0", "9": "5.3"}[eapi]

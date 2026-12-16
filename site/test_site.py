@@ -161,6 +161,12 @@ class SiteTests(unittest.TestCase):
 
 		for api in ("7", "8", "9"):
 			for name, mode, expected in (
+				("InstallFailures", "fperms", {"12.3.1", "12.3.9"}),
+				("InstallFailures", "exeinto", {"12.3.1", "12.3.10"}),
+				("Output", "exit", {"12.3.5", "12.3.6"}),
+				("Output", "diagnostic", {"6", "12.3.5"}),
+				("Output", "partial", {"12.3.5"}),
+				("NonfatalInvocation", "leading-dash", {"12.3.1"}),
 				("UnpackBehavior", "status", {"12.3.1", "12.3.15"}),
 				("UnpackBehavior", "deb-state", {"12.3.15", "12.3.17"}),
 				("InstallDocs", "default", {"12.3.15", "12.3.17"}),

@@ -17,7 +17,8 @@ TESTS = {
 		"Shell", "WorkerStartup", "MultilineState", "MetadataInheritance", "EclassExports",
 		"MagicEclassVariables", "ProfilePhaseEnvironment", "ProfileRestoredEnvironment",
 		"DefaultPrepare", "VersionHelpers", "SystemCommands", "Unpack", "UnpackBehavior",
-		"InstallDocs", "DebugCommands", "DebugOutput", "Edo",
+		"InstallDocs", "DebugCommands", "DebugOutput", "Edo", "Output", "NonfatalInvocation",
+		"BannedCommands", "Pipeline", "ErrorCommands", "ExternalCommands", "InstallFailures",
 	)
 }
 

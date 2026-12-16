@@ -17,6 +17,11 @@ def worker_cases(eapi):
 	return [
 		f"TestSupportedEAPIDefaultAndLifecycleMatrix/EAPI-{eapi}",
 		f"TestBashWorkerElogInCommandSubstitution/EAPI-{eapi}",
+		*[f"TestPMSOutput/{eapi}/{case}" for case in (
+			"phase", "global", "metadata", "ifs", "escapes", "partial", "stop", "nul",
+			"decimal", "failure", "redirect", "diagnostic", "marker", "exit",
+		)],
+		*[f"TestPMSNonfatalInvocation/{eapi}/{case}" for case in ("function", "external", "leading-dash")],
 		*[f"TestPMSWorkerStartup/{eapi}/{case}" for case in (
 			"metadata", "phase", "unset", "snapshot", "compat", "batch", "split",
 		)],
@@ -71,6 +76,13 @@ def worker_cases(eapi):
 			("unavailable", "backport", "assert", "wrapped")
 		)],
 		*[f"TestPMSExternalCommands/{eapi}/{mode}" for mode in ("batch", "split", "fatal")],
+		*[f"TestPMSInstallFailures/{eapi}/{helper}" for helper in (
+			"dobin", "doconfd", "dodir", "dodoc", "doenvd", "doexe", "doheader", "doinfo", "doinitd", "doins",
+			"dolib.a", "dolib.so", "doman", "dosbin", "dosym", "fowners", "fperms", "keepdir",
+			"newbin", "newconfd", "newdoc", "newenvd", "newexe", "newheader", "newinitd", "newins",
+			"newlib.a", "newlib.so", "newman", "newsbin", "into", "insinto", "exeinto", "docinto",
+		)],
+		*([f"TestPMSInstallFailures/{eapi}/domo"] if eapi != "9" else []),
 		f"TestPMSMetadataInheritance/{eapi}",
 		*[f"TestPMSProperties/{eapi}/{mode}" for mode in ("live", "restricted", "privileged", "inactive", "partial", "both", "all")],
 		*[f"TestPMSPhaseRequiredUse/{eapi}/{case}" for case in (

@@ -17,8 +17,8 @@ ___ARISE_COMMAND_DIR=
 # shellcheck disable=SC2329
 ___arise_cleanup_worker_temporaries() {
 	if [[ $BASHPID == "$___ARISE_WORKER_PID" && ${___ARISE_RESULT_EMITTED-} != 1 && -f $___ARISE_SEQUENCE_FILE ]]; then
-		if [[ -f $___ARISE_LOG_FILE ]] && ___arise_escape_json "$(<"$___ARISE_LOG_FILE")"; then
-			___arise_emit '"kind":"log","stream":"stdout","message":"'"$___ARISE_ESCAPED"'"'
+		if [[ -f $___ARISE_LOG_FILE ]]; then
+			___arise_drain_log < "$___ARISE_LOG_FILE"
 		fi
 		___arise_emit '"kind":"result","exit_code":1'
 	fi
@@ -68,6 +68,36 @@ ___arise_emit() {
 	___ARISE_LOG_SEQUENCE=$(<"$___ARISE_SEQUENCE_FILE")
 	printf '{"protocol":1,"id":"%s","sequence":%d,%s}\n' "$___ARISE_ID" "$___ARISE_LOG_SEQUENCE" "$1" >&3
 	printf '%d\n' "$((___ARISE_LOG_SEQUENCE+1))" > "$___ARISE_SEQUENCE_FILE"
+}
+# Use the same decoder on normal completion and on a fatal global-scope exit.
+___arise_emit_message() {
+	___arise_escape_json "$2" || return
+	if [[ $1 ]]; then
+		___ARISE_ESCAPED=${___ARISE_ESCAPED//"$___ARISE_LOG_NUL"/\\u0000}
+		___arise_emit '"kind":"elog","class":"'"$1"'","message":"'"$___ARISE_ESCAPED"'"'
+	else
+		___arise_emit '"kind":"log","stream":"stdout","message":"'"$___ARISE_ESCAPED"'"'
+	fi
+}
+___arise_drain_log() {
+	local __arise_line __arise_payload __arise_class='' __arise_pending=''
+	while IFS= read -r __arise_line || [[ $__arise_line ]]; do
+		if [[ $__arise_line == *"$___ARISE_LOG_MARKER"* ]]; then
+			__arise_payload=${__arise_line#*"$___ARISE_LOG_MARKER"}
+			if [[ $__arise_payload =~ ^(INFO|LOG|WARN|ERROR|QA)\| ]]; then
+				__arise_class=${__arise_payload%%|*}
+				__arise_line=${__arise_line%%"$___ARISE_LOG_MARKER"*}${__arise_payload#*|}
+				if [[ $__arise_line == *"$___ARISE_LOG_MORE" ]]; then
+					__arise_pending+=${__arise_line%"$___ARISE_LOG_MORE"}
+					continue
+				fi
+			fi
+		fi
+		___arise_emit_message "$__arise_class" "$__arise_pending$__arise_line" || return
+		__arise_pending=
+		__arise_class=
+	done
+	[[ ! $__arise_class ]] || ___arise_emit_message "$__arise_class" "$__arise_pending"
 }
 # PMS 6, table 6.1. Keep the compatibility level local to this shell.
 case $___ARISE_EAPI in
@@ -137,20 +167,51 @@ ___arise_helper_failure() {
 	die "${FUNCNAME[1]} failed (status $__arise_status)"
 }
 # Keep diagnostics out of command substitutions such as get_NINJAOPTS.
+# PMS 12.3.5. Join arguments with spaces independently of the caller's IFS.
+# echo -e and printf %b disagree on octal escapes without a leading zero.
 ___arise_elog() {
-	local ___ARISE_LOG_CLASS=$1 ___ARISE_LOG_MESSAGE ___ARISE_LOG_PART
+	local IFS=' ' __arise_end=$'\n' __arise_echo=-e
+	if [[ $1 == -n ]]; then
+		shift
+		__arise_end=
+		__arise_echo=-ne
+	fi
+	local __arise_class=$1 __arise_part __arise_prefix
 	shift
-	printf -v ___ARISE_LOG_MESSAGE '%b' "$*"
-	if [[ ${___ARISE_CONSOLE_ACTIVE-} == 1 ]]; then
-		printf '%s\n' "$___ARISE_LOG_MESSAGE" >&2
+	local __arise_text="$*"
+	# A console or an explicit redirection must receive the actual bytes.
+	if [[ ${___ARISE_CONSOLE_ACTIVE-} == 1 || ( -e /dev/fd/2 && ! /dev/fd/2 -ef $___ARISE_LOG_FILE ) ]]; then
+		if [[ $__arise_text == *\\* ]]; then
+			builtin echo "$__arise_echo" "$__arise_text" >&2
+		else
+			printf '%s%s' "$__arise_text" "$__arise_end" >&2
+		fi
 		return
 	fi
-	# Keep the class on every line of an escaped or multiline message.
-	while IFS= read -r ___ARISE_LOG_PART; do
-		printf '\036ARISE_ELOG|%s|%s\n' "$___ARISE_LOG_CLASS" "$___ARISE_LOG_PART" >&2
-	done <<< "$___ARISE_LOG_MESSAGE"
+	if [[ $__arise_text == *\\[0-9xuU]* ]]; then
+		# Bash variables cannot contain NUL. Preserve it until JSON encoding.
+		local __arise_expanded=
+		while IFS= read -r -d '' __arise_part; do
+			__arise_expanded+=$__arise_part$___ARISE_LOG_NUL
+		done < <(builtin echo "$__arise_echo" "$__arise_text")
+		__arise_text=$__arise_expanded$__arise_part
+	else
+		# Common escapes agree with echo -e. Stay in this shell and let
+		# a \c stop printf before it writes the final newline.
+		printf -v __arise_text '%b%s' "$__arise_text" "$__arise_end" || return
+	fi
+	[[ $__arise_text ]] || return 0
+	__arise_prefix=$___ARISE_LOG_MARKER$__arise_class'|'
+	# Keep one physical record per line, even for einfon or a trailing \c.
+	if [[ $__arise_text == *$'\n' ]]; then
+		__arise_text=${__arise_text%$'\n'}
+	else
+		__arise_text+=$___ARISE_LOG_MORE
+	fi
+	local __arise_next=$'\n'$__arise_prefix
+	printf '%s%s\n' "$__arise_prefix" "${__arise_text//$'\n'/$__arise_next}" >&2
 }
-einfon() { printf '%b' "$*" >&2; }
+einfon() { ___arise_elog -n INFO "$@"; }
 einfo() { ___arise_elog INFO "$@"; }
 elog() { ___arise_elog LOG "$@"; }
 ewarn() { ___arise_elog WARN "$@"; }
@@ -201,15 +262,19 @@ ___parallel() (
 	while (( i-- > 0 )); do wait -n || retval=$?; done
 	return "$retval"
 )
-ebegin() { ___arise_elog INFO "$* ..."; }
+ebegin() { ___arise_elog INFO "$@" ...; }
 eend() {
 	local __arise_status=${1-}
 	[[ $__arise_status =~ ^[0-9]+$ ]] || return 2
 	shift
-	if (( __arise_status == 0 )); then
+	if [[ $__arise_status != *[1-9]* ]]; then
 		___arise_elog INFO ok
+	elif (( $# )); then
+		# A \c escape ends the message, never the status indicator.
+		___arise_elog -n ERROR "$@"
+		___arise_elog ERROR ' [failed]'
 	else
-		___arise_elog ERROR "${*:+$* }[failed]"
+		___arise_elog ERROR '[failed]'
 	fi
 	return "$__arise_status"
 }
@@ -667,7 +732,7 @@ ___arise_prepare_commands() {
 		declare -f ___arise_abort_owner die ___arise_helper_failure emake || return
 		printf '%s\n' 'emake "$@"'
 	} > "$___ARISE_COMMAND_DIR/emake" || return
-	printf '%s\n' '#!/bin/bash' '(( $# )) || exit 1' 'export PORTAGE_NONFATAL=1' 'exec "$@"' > "$___ARISE_COMMAND_DIR/nonfatal" || return
+	printf '%s\n' '#!/bin/bash' '(( $# )) || exit 1' 'export PORTAGE_NONFATAL=1' 'exec -- "$@"' > "$___ARISE_COMMAND_DIR/nonfatal" || return
 	chmod 0700 "$___ARISE_COMMAND_DIR"/* || return
 	[[ -x $___ARISE_COMMAND_DIR/emake ]] || { printf 'cannot execute commands in %s\n' "$___ARISE_COMMAND_DIR" >&2; return 1; }
 	unset -f emake "${install_commands[@]}"
@@ -1901,6 +1966,10 @@ ___ARISE_LOG_FILE=$(mktemp) || {
   printf 'phase worker: cannot create log file\n' >&2
   exit 1
 }
+# Distinguish worker records from similar text in package output.
+readonly ___ARISE_LOG_MARKER=$'\036ARISE_ELOG|'${___ARISE_LOG_FILE##*/}'|'
+readonly ___ARISE_LOG_MORE="${___ARISE_LOG_FILE##*/}|more"
+readonly ___ARISE_LOG_NUL="${___ARISE_LOG_FILE##*/}|nul"
 # A command substitution can swallow a fatal error while sourcing the
 # ebuild, before any phase runs. Track failures for metadata queries too.
 ___ARISE_DIE_FILE=$(mktemp) || exit 1
@@ -2110,7 +2179,7 @@ if (( ___ARISE_STATUS == 0 )); then
 	# status of a later successful command. Check only the global-scope log.
 	if [[ ! $___ARISE_SNAPSHOT_INPUT && $___ARISE_STATUS == 0 ]]; then
 		while IFS= read -r ___ARISE_DIAGNOSTIC; do
-			if [[ $___ARISE_DIAGNOSTIC =~ :\ line\ [0-9]+:\ no\ match:\  ]]; then
+			if [[ $___ARISE_DIAGNOSTIC != *"$___ARISE_LOG_MARKER"* && $___ARISE_DIAGNOSTIC =~ :\ line\ [0-9]+:\ no\ match:\  ]]; then
 				___ARISE_STATUS=1
 				break
 			fi
@@ -2343,25 +2412,7 @@ elif (( ___ARISE_STATUS == 0 )) && [[ $___ARISE_COMMAND == run_phases ]]; then
 		___arise_save_phase_environment
 	  ) >>"$___ARISE_LOG_FILE" 2>&1 || ___ARISE_STATUS=$?
 fi
-# Ordinary ebuild globals may be readonly. Keep log state under the
-# PMS 12.3.17 reserved prefix, including the names used by read and printf.
-# einfon deliberately leaves a partial line. Join it to the next message
-# and also flush a final unterminated line when the phase exits.
-___ARISE_LOG_MARKER=$'\036ARISE_ELOG|'
-while IFS= read -r ___ARISE_LOG_LINE || [[ -n $___ARISE_LOG_LINE ]]; do
-	if [[ $___ARISE_LOG_LINE == *"$___ARISE_LOG_MARKER"* ]]; then
-		___ARISE_LOG_PAYLOAD=${___ARISE_LOG_LINE#*"$___ARISE_LOG_MARKER"}
-		___ARISE_LOG_CLASS=${___ARISE_LOG_PAYLOAD%%|*}
-		if [[ $___ARISE_LOG_PAYLOAD == *'|'* && $___ARISE_LOG_CLASS =~ ^(INFO|LOG|WARN|ERROR|QA)$ ]]; then
-			___ARISE_LOG_MESSAGE=${___ARISE_LOG_LINE%%"$___ARISE_LOG_MARKER"*}${___ARISE_LOG_PAYLOAD#*|}
-			___arise_escape_json "$___ARISE_LOG_MESSAGE" || exit 1
-			___arise_emit '"kind":"elog","class":"'"$___ARISE_LOG_CLASS"'","message":"'"$___ARISE_ESCAPED"'"'
-			continue
-		fi
-	fi
-	___arise_escape_json "$___ARISE_LOG_LINE" || exit 1
-	___arise_emit '"kind":"log","stream":"stdout","message":"'"$___ARISE_ESCAPED"'"'
-done <"$___ARISE_LOG_FILE"
+___arise_drain_log < "$___ARISE_LOG_FILE" || exit 1
 rm -f -- "$___ARISE_LOG_FILE"
 ___ARISE_LOG_FILE=
 ___ARISE_RESULT_EMITTED=1
