@@ -68,6 +68,7 @@ WORKER_SECTIONS = {
 	"TestPMSStripPolicy": ("12.3.11", "11.1.3"),
 	"TestPMSCompressedMtime": ("13.3",),
 	"TestPMSVersionHelpers": ("12.3.14",),
+	"TestPMSVersionNamespace": ("12.3.14", "12.3.17"),
 	"TestPMSRootNormalization": ("11.1",),
 	"TestPMSBannedCommands": ("12.3.2",),
 }
@@ -183,6 +184,7 @@ CASE_SECTIONS = {
 		"TestPMSProfileUSE": ("5.2.10", "5.2.12"),
 	},
 	"internal/repositoryquery": {
+		"TestPMSDiagnosticIdentity": ("2.1",),
 		"TestPMSRepositoryMaskSelection": ("4.4", "5.1"),
 		"TestPMSMixedProfiles": ("5.2.1", "5.2.2"),
 		"TestPMSVisibleRequiredUse": ("7.3.4", "11.1.1"),
@@ -218,7 +220,11 @@ CASE_SECTIONS = {
 		"TestPMSProfileSetSearch": ("5.2.6", "5.2.7"),
 	},
 	"internal/ingest": {
+		"TestPMSIndexEAPI": ("2.1",),
 		"TestPMSVersionIdentity": ("3.3", "3.4"),
+	},
+	"internal/packagequery": {
+		"TestPMSOfflineEAPI": ("2.1",),
 	},
 	"internal/walker": {
 		"TestPMSCacheExpressions": ("4.7.1", "14.1"),

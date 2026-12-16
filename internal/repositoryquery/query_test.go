@@ -248,3 +248,21 @@ func TestPMSSourceVersionComponents(t *testing.T) {
 		}
 	}
 }
+
+func TestPMSDiagnosticIdentity(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			db := queryTestDB(t, &metadata.PackageMetadata{Category: "cat", Package: "pkg", Version: "1", Repository: "repo", EAPI: api},
+				&metadata.PackageMetadata{Category: "cat", Package: "pkg", Version: "2", Repository: "repo", EAPI: "next", IUSE: "bad", DEPEND: "cat/poison", SLOT: "5", KEYWORDS: "amd64"})
+			id, err := BestMatching(db, "=cat/pkg-2::repo")
+			if err != nil || id == nil || id.EAPI != "next" || id.CPV() != "cat/pkg-2" || id.Repository != "repo" || id.DEPEND != "" || id.IUSE != "" || id.SLOT != "" || id.KEYWORDS != "" {
+				t.Errorf("diagnostic identity: %+v %v", id, err)
+			}
+			for _, query := range []string{">cat/pkg-1", "=cat/pkg-2:5", "=cat/pkg-2[-bad]", "=cat/pkg-2::other", "=cat/pkg-2-r0", "~cat/pkg-2", "=cat/pkg-2*"} {
+				if m, err := BestMatching(db, query); err != nil || m != nil {
+					t.Errorf("%s: %+v %v", query, m, err)
+				}
+			}
+		})
+	}
+}

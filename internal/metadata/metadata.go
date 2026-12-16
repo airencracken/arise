@@ -196,10 +196,15 @@ func ParseCacheEntry(cpv string, data []byte) (*PackageMetadata, error) {
 	return m, nil
 }
 
-// Complete reports whether the resolver may consume this record. Preserve
-// raw metadata from unknown EAPIs for inspection only (PMS 2.1).
+// KnownEAPI permits legacy records without an explicit EAPI. Unknown
+// dialects can be retained for index maintenance but never interpreted.
+func (m *PackageMetadata) KnownEAPI() bool {
+	return m != nil && (m.EAPI == "" || eapis.Lookup(m.EAPI).Known)
+}
+
+// Complete reports whether the resolver may consume this record.
 func (m *PackageMetadata) Complete() bool {
-	return m != nil && (m.EAPI == "" || eapis.Lookup(m.EAPI).Known) && m.Unknown["_arise_incomplete_metadata_"] != "true"
+	return m.KnownEAPI() && m.Unknown["_arise_incomplete_metadata_"] != "true"
 }
 
 func (m *PackageMetadata) setField(key, value string) {

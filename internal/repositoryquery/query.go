@@ -212,6 +212,15 @@ func matchingRecords(db *badger.DB, cfg *portage.Config, query string, diagnosti
 		}
 		result = append(result, record)
 	}
+	if diagnostic && len(result) == 0 && rule.Op == atom.OpEq && rule.Slot == "" && rule.SlotOp == atom.SlotOpNone && len(rule.UseFlags) == 0 {
+		id, err := ingest.UnknownIdentity(db, rule.Key(), rule.Version.Raw, rule.Repo)
+		if err != nil {
+			return nil, err
+		}
+		if id != nil {
+			return []*metadata.PackageMetadata{id}, nil
+		}
+	}
 	sort.Slice(result, func(i, j int) bool { return lessCandidate(result[i], result[j]) })
 	return result, nil
 }

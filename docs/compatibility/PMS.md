@@ -142,6 +142,41 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
   check that malformed identifiers cannot authorize removal hooks or
   replacement of installed files.
 
+An [exact diagnostic query](../../internal/repositoryquery/query_test.go)
+can report an unknown identifier without using its dependencies, slot or
+USE metadata. For example, `arise query --metadata=EAPI =cat/pkg-2`
+can explain why a package was omitted. Normal index lookups, file ownership,
+offline ebuild selection and missing IUSE recovery skip unknown EAPIs.
+An omitted EAPI in a legacy installed record still defaults to 0.
+
+### Identity requirements and portable tests
+
+Run these commands from an Arise checkout next to a Gentooling checkout
+that includes `cmd/pmscheck`. They use no live system state.
+
+```sh
+go build -o ./arise-pms-adapter ./cmd/arise-pms-adapter
+(cd ../gentooling && go run ./cmd/pmscheck -- ../arise/arise-pms-adapter)
+(cd ../gentooling && go run ./cmd/pmscheck -export) > identity.jsonl
+```
+
+The [adapter](../../cmd/arise-pms-adapter/main.go) answers requests in
+JSON Lines. Another manager can use the same input and expected answers.
+The shared cases count separately for each applicable edition. They
+supplement the required Arise suite.
+
+| Rule under review | Evidence and scope |
+|---|---|
+| 2.1, unknown identifiers cannot supply package metadata | [Index tests](../../internal/ingest/eapi_test.go) exercise single and bulk readers, secondary indexes, old schemas and EAPI transitions. [Offline tests](../../internal/packagequery/eapi_test.go) keep the known version usable. |
+| 2.1–2.3, support requires exact equality | [Feature tests](../../internal/eapi/eapi_test.go) and [header tests](../../internal/ebuild/ebuild_test.go) separate spelling, recognition and worker support. Reserved identifiers confer no capabilities. |
+| 3.1, name alphabets and length | The portable suite checks every ASCII byte at the beginning, middle and end of a name. It also tries 65,537-character names. The EAPI name test checks syntax only. The eclass grammar applies to PMS 9. |
+| 3.2–3.3, component syntax and order | [Version tests](../../internal/atom/atom_test.go) cover optional letters, zero-prefixed components, chained suffixes, missing revisions and large integers. [Shell tests](../../internal/phaseproto/command_scope_test.go) exercise version functions with read-only package globals. |
+| 3.4, equal versions in one repository | [Index reconciliation](../../internal/ingest/ingest_test.go) checks equal spellings before publication and keeps distinct repository trees separate. |
+
+The checks above exercise specific readers and boundary values. They do
+not establish that every consumer handles unknown EAPIs or that every
+storage and execution path supports unrestricted input lengths.
+
 ### Inspect a damaged profile selection
 
 If `make.profile` is missing, Arise still checks repository masks, license

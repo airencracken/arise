@@ -102,3 +102,30 @@ func TestPMSHelperNamespace(t *testing.T) {
 		}
 	}
 }
+
+func TestPMSVersionNamespace(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		for mode, body := range map[string]string{
+			"compare": `readonly a=5 b=6 i=2 pattern=impossible order=7 kind=bogus
+				ver_test 1.01_alpha03-r2 -eq 1.010_alpha3-r02 || die digits
+				ver_test 1_rc -lt 1_p || die suffix`,
+			"components": `readonly v c s range max index start end name i
+				[[ $(ver_cut 0-3 '+A0_9.rc') == +A0_9 ]] || die cut
+				[[ $(ver_rs 1 : 2- / A0.foo!) == A:0/foo/ ]] || die replace`,
+			"fields": `readonly la=a lb=z sa sb ra rb ta tb na nb
+				ver_test 1a_p2 -gt 1a_p1 || die fields
+				ver_test 2-r10 -gt 2-r09 || die rev`,
+		} {
+			t.Run(api+"/"+mode, func(t *testing.T) {
+				runPMSWorker(t, api, "src_compile() { [[ $checked == yes ]] || die unfinished; }\n"+body+"\nchecked=yes", "")
+			})
+		}
+	}
+	t.Run("9/replacing", func(t *testing.T) {
+		runPMSWorker(t, "9", `readonly op right replacing
+src_compile() {
+	local REPLACING_VERSIONS='1_alpha 1_p1000'
+	ver_replacing -gt 1 || die replaced
+}`, "")
+	})
+}

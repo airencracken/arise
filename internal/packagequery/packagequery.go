@@ -1,6 +1,7 @@
 package packagequery
 
 import (
+	"bufio"
 	"bytes"
 	"crypto/md5"
 	"fmt"
@@ -11,12 +12,16 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"syscall"
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/contents"
+	"github.com/airencracken/arise/internal/eapi"
+	"github.com/airencracken/arise/internal/ebuild"
 	"github.com/airencracken/arise/internal/ingest"
 	"github.com/airencracken/arise/internal/installedquery"
 	"github.com/airencracken/arise/internal/metadata"
+	"github.com/airencracken/arise/internal/vdb"
 	"github.com/dgraph-io/badger/v4"
 )
 
@@ -65,7 +70,7 @@ func Owners(vdbPath string, filePaths []string) ([]Ownership, error) {
 
 	var packages []string
 	for _, cat := range categories {
-		if !cat.IsDir() {
+		if !cat.IsDir() || !atom.ValidCategoryName(cat.Name()) {
 			continue
 		}
 		pkgs, err := os.ReadDir(filepath.Join(vdbPath, cat.Name()))
@@ -73,7 +78,7 @@ func Owners(vdbPath string, filePaths []string) ([]Ownership, error) {
 			return nil, err
 		}
 		for _, pkg := range pkgs {
-			if pkg.IsDir() {
+			if _, version, err := atom.SplitPF(pkg.Name()); pkg.IsDir() && err == nil && version != "" {
 				packages = append(packages, cat.Name()+"/"+pkg.Name())
 			}
 		}
@@ -100,7 +105,11 @@ func Owners(vdbPath string, filePaths []string) ([]Ownership, error) {
 			var data bytes.Buffer
 			for i := worker; i < len(packages); i += workers {
 				cpv := packages[i]
-				file, err := os.Open(filepath.Join(vdbPath, cpv, "CONTENTS"))
+				dir := filepath.Join(vdbPath, cpv)
+				if vdb.RequireKnownEAPI(dir) != nil {
+					continue
+				}
+				file, err := os.Open(filepath.Join(dir, "CONTENTS"))
 				if err != nil {
 					continue
 				}
@@ -235,7 +244,7 @@ func (r *UseRecord) FillIUSE(db *badger.DB) error {
 	}
 	var selected *metadata.PackageMetadata
 	for _, m := range versions {
-		if m.Version != "" && m.CPV() != r.CPV || r.Repository != "" && m.Repository != r.Repository {
+		if !m.Complete() || m.Version != "" && m.CPV() != r.CPV || r.Repository != "" && m.Repository != r.Repository {
 			continue
 		}
 		if selected != nil {
@@ -403,6 +412,40 @@ func computeMD5(root *os.Root, path string) (string, error) {
 	return fmt.Sprintf("%x", h.Sum(nil)), nil
 }
 
+// Read only through the first significant line. A headerless legacy
+// recipe denotes EAPI 0. Never source a file to decide if it is usable.
+func recipeEAPI(path string) (string, error) {
+	f, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		return "", err
+	}
+	if !info.Mode().IsRegular() {
+		return "", fmt.Errorf("not a regular ebuild: %s", path)
+	}
+	r := bufio.NewReader(f)
+	for {
+		line, err := r.ReadString('\n')
+		if err != nil && err != io.EOF {
+			return "", err
+		}
+		line = strings.TrimLeft(strings.TrimSuffix(line, "\n"), " \t")
+		if line != "" && line[0] != '#' {
+			if level := ebuild.HeaderEAPI(line); level != "" {
+				return level, nil
+			}
+			return "0", nil
+		}
+		if err == io.EOF {
+			return "0", nil
+		}
+	}
+}
+
 func Which(repoDir string, atomStr string) (string, error) {
 	a, err := atom.Parse(atomStr)
 	if err != nil {
@@ -413,27 +456,41 @@ func Which(repoDir string, atomStr string) (string, error) {
 
 	if a.Version != nil && a.Version.Raw != "" {
 		ebuildPath := filepath.Join(ebuildDir, a.Package+"-"+a.Version.Raw+".ebuild")
-		if _, err := os.Stat(ebuildPath); err != nil {
-			return "", fmt.Errorf("build recipe not found: %s", ebuildPath)
+		level, err := recipeEAPI(ebuildPath)
+		if err != nil {
+			return "", fmt.Errorf("build recipe not found: %w", err)
+		}
+		if !eapi.Lookup(level).Known {
+			return "", fmt.Errorf("build recipe %s has unsupported EAPI %q", ebuildPath, level)
 		}
 		return ebuildPath, nil
 	}
 
-	pattern := filepath.Join(ebuildDir, a.Package+"-*.ebuild")
-	matches, err := filepath.Glob(pattern)
+	entries, err := os.ReadDir(ebuildDir)
 	if err != nil {
-		return "", fmt.Errorf("could not match build recipe pattern %s: %w", pattern, err)
+		return "", fmt.Errorf("reading recipes for %s: %w", a.CP(), err)
 	}
-	if len(matches) == 0 {
-		return "", fmt.Errorf("no build recipes found for %s", a.CP())
-	}
-
 	var best *atom.Version
 	var selected string
-	for _, path := range matches {
-		version := strings.TrimSuffix(strings.TrimPrefix(filepath.Base(path), a.Package+"-"), ".ebuild")
+	for _, entry := range entries {
+		stem, ok := strings.CutSuffix(entry.Name(), ".ebuild")
+		if !ok || entry.IsDir() {
+			continue
+		}
+		version, ok := strings.CutPrefix(stem, a.Package+"-")
+		if !ok {
+			continue
+		}
 		parsed, err := atom.ParseVersion(version)
-		if err == nil && (best == nil || parsed.Compare(best) > 0) {
+		if err != nil || best != nil && parsed.Compare(best) <= 0 {
+			continue
+		}
+		path := filepath.Join(ebuildDir, entry.Name())
+		level, err := recipeEAPI(path)
+		if err != nil {
+			return "", err
+		}
+		if eapi.Lookup(level).Known {
 			best, selected = parsed, path
 		}
 	}
@@ -451,41 +508,42 @@ func List(vdbPath string, pattern string) ([]string, error) {
 		return nil, fmt.Errorf("reading vdb dir %s: %w", vdbPath, err)
 	}
 
-	for _, catEntry := range categories {
-		if !catEntry.IsDir() {
+	add := func(category, pf, dir string) {
+		cpv := category + "/" + pf
+		if strings.Contains(cpv, pattern) && vdb.RequireKnownEAPI(dir) == nil {
+			results = append(results, cpv)
+		}
+	}
+	for _, cat := range categories {
+		if !cat.IsDir() || !atom.ValidCategoryName(cat.Name()) {
 			continue
 		}
-		category := catEntry.Name()
-
-		entries, err := os.ReadDir(filepath.Join(vdbPath, category))
+		base := filepath.Join(vdbPath, cat.Name())
+		entries, err := os.ReadDir(base)
 		if err != nil {
 			continue
 		}
-
-		for _, e := range entries {
-			if !e.IsDir() {
+		for _, entry := range entries {
+			if !entry.IsDir() {
 				continue
 			}
-			name := e.Name()
-
-			if strings.Contains(name, "-") {
-				cpv := category + "/" + name
-				if pattern == "" || strings.Contains(cpv, pattern) {
-					results = append(results, cpv)
-				}
-			} else {
-				pkgEntries, err := os.ReadDir(filepath.Join(vdbPath, category, name))
-				if err != nil {
-					continue
-				}
-				for _, pe := range pkgEntries {
-					if !pe.IsDir() {
-						continue
-					}
-					cpv := category + "/" + pe.Name()
-					if pattern == "" || strings.Contains(cpv, pattern) {
-						results = append(results, cpv)
-					}
+			pn, version, err := atom.SplitPF(entry.Name())
+			if err != nil {
+				continue
+			}
+			dir := filepath.Join(base, entry.Name())
+			if version != "" {
+				add(cat.Name(), entry.Name(), dir)
+				continue
+			}
+			children, err := os.ReadDir(dir)
+			if err != nil {
+				continue
+			}
+			for _, child := range children {
+				name, version, err := atom.SplitPF(child.Name())
+				if child.IsDir() && err == nil && name == pn && version != "" {
+					add(cat.Name(), child.Name(), filepath.Join(dir, child.Name()))
 				}
 			}
 		}

@@ -351,126 +351,126 @@ best_version() {
 	return 0
 }
 __arise_ver_split() {
-  local v=${1-} s c
-  ___ARISE_VER_COMPONENTS=()
-  while [[ $v ]]; do
-    s=${v%%[a-zA-Z0-9]*}
-    v=${v:${#s}}
-    [[ $v == [0-9]* ]] && c=${v%%[^0-9]*} || c=${v%%[^a-zA-Z]*}
-    v=${v:${#c}}
-    ___ARISE_VER_COMPONENTS+=( "$s" "$c" )
-  done
+	local __ver_v=${1-} __ver_s __ver_c
+	___ARISE_VER_COMPONENTS=()
+	while [[ $__ver_v ]]; do
+		__ver_s=${__ver_v%%[a-zA-Z0-9]*}
+		__ver_v=${__ver_v:${#__ver_s}}
+		[[ $__ver_v == [0-9]* ]] && __ver_c=${__ver_v%%[^0-9]*} || __ver_c=${__ver_v%%[^a-zA-Z]*}
+		__ver_v=${__ver_v:${#__ver_c}}
+		___ARISE_VER_COMPONENTS+=( "$__ver_s" "$__ver_c" )
+	done
 }
 __arise_ver_range() {
-  local range=${1-} max=${2-}
-  [[ $range =~ ^[0-9]+(-[0-9]*)?$ ]] || return 2
-  ___ARISE_VER_START=${range%-*}
-  [[ $range == *-* ]] && ___ARISE_VER_END=${range#*-} || ___ARISE_VER_END=$___ARISE_VER_START
-  [[ $___ARISE_VER_END ]] || ___ARISE_VER_END=$max
-  # Treat indices as decimal and cap them before doing arithmetic.
-  local name index
-  for name in ___ARISE_VER_START ___ARISE_VER_END; do
-    index=${!name}
-    index=${index#"${index%%[!0]*}"}
-    index=${index:-0}
-    if (( ${#index} > ${#max} )) || (( index > max )); then index=$((max+1)); fi
-    printf -v "$name" '%s' "$index"
-  done
-  (( ___ARISE_VER_START > max )) && return 0
-  (( ___ARISE_VER_START <= ___ARISE_VER_END )) || return 2
-  (( ___ARISE_VER_END > max )) && ___ARISE_VER_END=$max
-  return 0
+	local __ver_range=${1-} __ver_max=${2-}
+	[[ $__ver_range =~ ^[0-9]+(-[0-9]*)?$ ]] || return 2
+	___ARISE_VER_START=${__ver_range%-*}
+	[[ $__ver_range == *-* ]] && ___ARISE_VER_END=${__ver_range#*-} || ___ARISE_VER_END=$___ARISE_VER_START
+	[[ $___ARISE_VER_END ]] || ___ARISE_VER_END=$__ver_max
+	# Treat indices as decimal and cap them before doing arithmetic.
+	local __ver_name __ver_index
+	for __ver_name in ___ARISE_VER_START ___ARISE_VER_END; do
+		__ver_index=${!__ver_name}
+		__ver_index=${__ver_index#"${__ver_index%%[!0]*}"}
+		__ver_index=${__ver_index:-0}
+		if (( ${#__ver_index} > ${#__ver_max} )) || (( __ver_index > __ver_max )); then __ver_index=$((__ver_max+1)); fi
+		printf -v "$__ver_name" '%s' "$__ver_index"
+	done
+	(( ___ARISE_VER_START > __ver_max )) && return 0
+	(( ___ARISE_VER_START <= ___ARISE_VER_END )) || return 2
+	(( ___ARISE_VER_END > __ver_max )) && ___ARISE_VER_END=$__ver_max
+	return 0
 }
 ver_cut() {
-  local range=${1-} v=${2-${PV-}} max start end IFS=
-  [[ $range && $v ]] || return 2
-  __arise_ver_split "$v"
-  max=$((${#___ARISE_VER_COMPONENTS[@]}/2))
-  __arise_ver_range "$range" "$max" || return
-  start=$___ARISE_VER_START end=$___ARISE_VER_END
-  if (( start > max )); then printf '\n'; return 0; fi
-  (( start > 0 )) && start=$((start*2-1))
-  printf '%s\n' "${___ARISE_VER_COMPONENTS[*]:start:end*2-start}"
+	local __ver_range=${1-} __ver_v=${2-${PV-}} __ver_max __ver_start __ver_end IFS=
+	[[ $__ver_range && $__ver_v ]] || return 2
+	__arise_ver_split "$__ver_v"
+	__ver_max=$((${#___ARISE_VER_COMPONENTS[@]}/2))
+	__arise_ver_range "$__ver_range" "$__ver_max" || return
+	__ver_start=$___ARISE_VER_START __ver_end=$___ARISE_VER_END
+	if (( __ver_start > __ver_max )); then printf '\n'; return 0; fi
+	(( __ver_start > 0 )) && __ver_start=$((__ver_start*2-1))
+	printf '%s\n' "${___ARISE_VER_COMPONENTS[*]:__ver_start:__ver_end*2-__ver_start}"
 }
 ver_rs() {
-  local v start end i max IFS=
-  if (( $# & 1 )); then v=${!#}; else v=${PV-}; fi
-  [[ $v ]] || return 2
-  __arise_ver_split "$v"
-  max=$((${#___ARISE_VER_COMPONENTS[@]}/2-1))
-  while (( $# >= 2 )); do
-    __arise_ver_range "$1" "$max" || return
-    start=$___ARISE_VER_START end=$___ARISE_VER_END
-    if (( start > max )); then shift 2; continue; fi
-    for ((i=start*2; i<=end*2; i+=2)); do
-      [[ $i -eq 0 && -z ${___ARISE_VER_COMPONENTS[i]} ]] && continue
-      ___ARISE_VER_COMPONENTS[i]=$2
-    done
-    shift 2
-  done
-  printf '%s\n' "${___ARISE_VER_COMPONENTS[*]}"
+	local __ver_v __ver_start __ver_end __ver_i __ver_max IFS=
+	if (( $# & 1 )); then __ver_v=${!#}; else __ver_v=${PV-}; fi
+	[[ $__ver_v ]] || return 2
+	__arise_ver_split "$__ver_v"
+	__ver_max=$((${#___ARISE_VER_COMPONENTS[@]}/2-1))
+	while (( $# >= 2 )); do
+		__arise_ver_range "$1" "$__ver_max" || return
+		__ver_start=$___ARISE_VER_START __ver_end=$___ARISE_VER_END
+		if (( __ver_start > __ver_max )); then shift 2; continue; fi
+		for ((__ver_i=__ver_start*2; __ver_i<=__ver_end*2; __ver_i+=2)); do
+			[[ $__ver_i -eq 0 && -z ${___ARISE_VER_COMPONENTS[__ver_i]} ]] && continue
+			___ARISE_VER_COMPONENTS[__ver_i]=$2
+		done
+		shift 2
+	done
+	printf '%s\n' "${___ARISE_VER_COMPONENTS[*]}"
 }
 # PMS 3.3. Keep decimal components as text, including numbers larger
 # than a shell integer. The caller supplies LC_ALL=C for byte ordering.
 ___arise_compare_digits() {
-	local a=$1 b=$2
-	if [[ $3 == fraction && ( $a == 0* || $b == 0* ) ]]; then
-		a=${a%"${a##*[!0]}"}
-		b=${b%"${b##*[!0]}"}
+	local __ver_a=$1 __ver_b=$2
+	if [[ $3 == fraction && ( $__ver_a == 0* || $__ver_b == 0* ) ]]; then
+		__ver_a=${__ver_a%"${__ver_a##*[!0]}"}
+		__ver_b=${__ver_b%"${__ver_b##*[!0]}"}
 	else
-		a=${a#"${a%%[!0]*}"}
-		b=${b#"${b%%[!0]*}"}
-		if (( ${#a} != ${#b} )); then
-			___arise_cmp=$(( ${#a} > ${#b} ? 1 : -1 ))
+		__ver_a=${__ver_a#"${__ver_a%%[!0]*}"}
+		__ver_b=${__ver_b#"${__ver_b%%[!0]*}"}
+		if (( ${#__ver_a} != ${#__ver_b} )); then
+			___arise_cmp=$(( ${#__ver_a} > ${#__ver_b} ? 1 : -1 ))
 			return 0
 		fi
 	fi
-	if [[ $a < $b ]]; then ___arise_cmp=-1
-	elif [[ $a > $b ]]; then ___arise_cmp=1
+	if [[ $__ver_a < $__ver_b ]]; then ___arise_cmp=-1
+	elif [[ $__ver_a > $__ver_b ]]; then ___arise_cmp=1
 	else ___arise_cmp=0
 	fi
 }
 
 ___arise_compare_versions() {
-	local pattern='^([0-9]+(\.[0-9]+)*)([a-z]?)((_(alpha|beta|pre|rc|p)[0-9]*)*)(-r([0-9]+))?$'
-	local -a a b
-	local la lb sa sb ra rb i kind=integer ta tb na nb
-	local -A order=([alpha]=0 [beta]=1 [pre]=2 [rc]=3 [none]=4 [p]=5)
-	[[ $1 =~ $pattern ]] || return 2
-	IFS=. read -r -a a <<< "${BASH_REMATCH[1]}"
-	la=${BASH_REMATCH[3]} sa=${BASH_REMATCH[4]} ra=${BASH_REMATCH[8]}
-	[[ $2 =~ $pattern ]] || return 2
-	IFS=. read -r -a b <<< "${BASH_REMATCH[1]}"
-	lb=${BASH_REMATCH[3]} sb=${BASH_REMATCH[4]} rb=${BASH_REMATCH[8]}
-	for ((i=0; i<${#a[@]} && i<${#b[@]}; i++)); do
-		___arise_compare_digits "${a[i]}" "${b[i]}" "$kind"
+	local __ver_pattern='^([0-9]+(\.[0-9]+)*)([a-z]?)((_(alpha|beta|pre|rc|p)[0-9]*)*)(-r([0-9]+))?$'
+	local -a __ver_a __ver_b
+	local __ver_la __ver_lb __ver_sa __ver_sb __ver_ra __ver_rb __ver_i __ver_kind=integer __ver_ta __ver_tb __ver_na __ver_nb
+	local -A __ver_order=([alpha]=0 [beta]=1 [pre]=2 [rc]=3 [none]=4 [p]=5)
+	[[ $1 =~ $__ver_pattern ]] || return 2
+	IFS=. read -r -a __ver_a <<< "${BASH_REMATCH[1]}"
+	__ver_la=${BASH_REMATCH[3]} __ver_sa=${BASH_REMATCH[4]} __ver_ra=${BASH_REMATCH[8]}
+	[[ $2 =~ $__ver_pattern ]] || return 2
+	IFS=. read -r -a __ver_b <<< "${BASH_REMATCH[1]}"
+	__ver_lb=${BASH_REMATCH[3]} __ver_sb=${BASH_REMATCH[4]} __ver_rb=${BASH_REMATCH[8]}
+	for ((__ver_i=0; __ver_i<${#__ver_a[@]} && __ver_i<${#__ver_b[@]}; __ver_i++)); do
+		___arise_compare_digits "${__ver_a[__ver_i]}" "${__ver_b[__ver_i]}" "$__ver_kind"
 		(( ___arise_cmp == 0 )) || return 0
-		kind=fraction
+		__ver_kind=fraction
 	done
-	if (( ${#a[@]} != ${#b[@]} )); then
-		___arise_cmp=$(( ${#a[@]} > ${#b[@]} ? 1 : -1 ))
+	if (( ${#__ver_a[@]} != ${#__ver_b[@]} )); then
+		___arise_cmp=$(( ${#__ver_a[@]} > ${#__ver_b[@]} ? 1 : -1 ))
 		return 0
 	fi
-	if [[ $la != "$lb" ]]; then
-		[[ $la < $lb ]] && ___arise_cmp=-1 || ___arise_cmp=1
+	if [[ $__ver_la != "$__ver_lb" ]]; then
+		[[ $__ver_la < $__ver_lb ]] && ___arise_cmp=-1 || ___arise_cmp=1
 		return 0
 	fi
-	while [[ $sa || $sb ]]; do
-		ta=none tb=none na='' nb=''
-		if [[ $sa =~ ^_([a-z]+)([0-9]*) ]]; then
-			ta=${BASH_REMATCH[1]} na=${BASH_REMATCH[2]} sa=${sa#"${BASH_REMATCH[0]}"}
+	while [[ $__ver_sa || $__ver_sb ]]; do
+		__ver_ta=none __ver_tb=none __ver_na='' __ver_nb=''
+		if [[ $__ver_sa =~ ^_([a-z]+)([0-9]*) ]]; then
+			__ver_ta=${BASH_REMATCH[1]} __ver_na=${BASH_REMATCH[2]} __ver_sa=${__ver_sa#"${BASH_REMATCH[0]}"}
 		fi
-		if [[ $sb =~ ^_([a-z]+)([0-9]*) ]]; then
-			tb=${BASH_REMATCH[1]} nb=${BASH_REMATCH[2]} sb=${sb#"${BASH_REMATCH[0]}"}
+		if [[ $__ver_sb =~ ^_([a-z]+)([0-9]*) ]]; then
+			__ver_tb=${BASH_REMATCH[1]} __ver_nb=${BASH_REMATCH[2]} __ver_sb=${__ver_sb#"${BASH_REMATCH[0]}"}
 		fi
-		if [[ $ta != "$tb" ]]; then
-			___arise_cmp=$(( order[$ta] > order[$tb] ? 1 : -1 ))
+		if [[ $__ver_ta != "$__ver_tb" ]]; then
+			___arise_cmp=$(( __ver_order[$__ver_ta] > __ver_order[$__ver_tb] ? 1 : -1 ))
 			return 0
 		fi
-		___arise_compare_digits "$na" "$nb" integer
+		___arise_compare_digits "$__ver_na" "$__ver_nb" integer
 		(( ___arise_cmp == 0 )) || return 0
 	done
-	___arise_compare_digits "$ra" "$rb" integer
+	___arise_compare_digits "$__ver_ra" "$__ver_rb" integer
 }
 
 ver_test() {
@@ -489,12 +489,12 @@ ver_test() {
 	esac
 }
 ver_replacing() {
-  local op=${1-} right=${2-} replacing
-  [[ $op && $right && $# -eq 2 ]] || return 2
-  for replacing in ${REPLACING_VERSIONS-}; do
-    ver_test "$replacing" "$op" "$right" && return 0
-  done
-  return 1
+	local __ver_op=${1-} __ver_right=${2-} __ver_replacing
+	[[ $__ver_op && $__ver_right && $# -eq 2 ]] || return 2
+	for __ver_replacing in ${REPLACING_VERSIONS-}; do
+		ver_test "$__ver_replacing" "$__ver_op" "$__ver_right" && return 0
+	done
+	return 1
 }
 pipestatus() {
 	local -a __arise_statuses=("${PIPESTATUS[@]}")

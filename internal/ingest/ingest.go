@@ -513,21 +513,61 @@ func Query(db *badger.DB, cp string) (*metadata.PackageMetadata, error) {
 	return QueryMatching(db, cp, nil)
 }
 
-// QueryMatching selects the preferred record among matching versions.
-// With no predicate it considers every repository and version.
+// QueryMatching selects the preferred record among recognized versions.
+// A predicate must never see metadata from a future dialect (PMS 2.1).
 func QueryMatching(db *badger.DB, cp string, match func(*metadata.PackageMetadata) bool) (*metadata.PackageMetadata, error) {
 	var selected *metadata.PackageMetadata
-	consider := func(val []byte) error {
-		candidate, err := decodeValue(val)
-		if err != nil {
-			return err
-		}
-		if (match == nil || match(candidate)) && (selected == nil || PreferMetadata(candidate, selected)) {
+	err := visitVersions(db, cp, func(candidate *metadata.PackageMetadata) {
+		if candidate.KnownEAPI() && (match == nil || match(candidate)) && (selected == nil || PreferMetadata(candidate, selected)) {
 			selected = candidate
 		}
-		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("ingest: query: %w", err)
 	}
-	err := db.View(func(txn *badger.Txn) error {
+	return selected, nil
+}
+
+// QueryVersions retains each recognized repository CPV separately.
+func QueryVersions(db *badger.DB, cp string) ([]*metadata.PackageMetadata, error) {
+	var records []*metadata.PackageMetadata
+	err := visitVersions(db, cp, func(m *metadata.PackageMetadata) {
+		if m.KnownEAPI() {
+			records = append(records, m)
+		}
+	})
+	if err != nil {
+		return nil, fmt.Errorf("ingest: query versions: %w", err)
+	}
+	return records, nil
+}
+
+// UnknownIdentity is reserved for diagnosing an exact CPV with no
+// recognized candidate. Expose the identifier, never the package's fields.
+func UnknownIdentity(db *badger.DB, cp, version, repo string) (*metadata.PackageMetadata, error) {
+	var identity *metadata.PackageMetadata
+	err := visitVersions(db, cp, func(m *metadata.PackageMetadata) {
+		if m.KnownEAPI() || m.Version != version || (repo != "" && repo != m.Repository) {
+			return
+		}
+		if identity == nil || m.RepositoryPriority > identity.RepositoryPriority {
+			identity = &metadata.PackageMetadata{Category: m.Category, Package: m.Package, Version: m.Version, Repository: m.Repository, RepositoryPriority: m.RepositoryPriority, EAPI: m.EAPI}
+		}
+	})
+	return identity, err
+}
+
+// Decide whether to use the old schema by key presence, before filtering.
+// Unknown current records must not resurrect a stale schema 1 value.
+func visitVersions(db *badger.DB, cp string, visit func(*metadata.PackageMetadata)) error {
+	consider := func(val []byte) error {
+		m, err := decodeValue(val)
+		if err == nil {
+			visit(m)
+		}
+		return err
+	}
+	return db.View(func(txn *badger.Txn) error {
 		prefix := append(encodeKey(cp), 0)
 		opts := badger.DefaultIteratorOptions
 		opts.Prefix = prefix
@@ -555,53 +595,6 @@ func QueryMatching(db *badger.DB, cp string, match func(*metadata.PackageMetadat
 		}
 		return nil
 	})
-	if err != nil {
-		return nil, fmt.Errorf("ingest: query: %w", err)
-	}
-	return selected, nil
-}
-
-// QueryVersions returns every repository CPV record for cp. Records are kept
-// distinct so visibility and repository-priority evaluation can be performed
-// without reconstructing information discarded at index time.
-func QueryVersions(db *badger.DB, cp string) ([]*metadata.PackageMetadata, error) {
-	var records []*metadata.PackageMetadata
-	err := db.View(func(txn *badger.Txn) error {
-		prefix := append(encodeKey(cp), 0)
-		opts := badger.DefaultIteratorOptions
-		opts.Prefix = prefix
-		it := txn.NewIterator(opts)
-		defer it.Close()
-		for it.Seek(prefix); it.ValidForPrefix(prefix); it.Next() {
-			if err := it.Item().Value(func(val []byte) error {
-				m, err := decodeValue(val)
-				if err == nil {
-					records = append(records, m)
-				}
-				return err
-			}); err != nil {
-				return err
-			}
-		}
-		if len(records) == 0 {
-			if item, err := txn.Get(encodeKey(cp)); err == nil {
-				return item.Value(func(val []byte) error {
-					m, decodeErr := decodeValue(val)
-					if decodeErr == nil {
-						records = append(records, m)
-					}
-					return decodeErr
-				})
-			} else if err != badger.ErrKeyNotFound {
-				return err
-			}
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, fmt.Errorf("ingest: query versions: %w", err)
-	}
-	return records, nil
 }
 
 // QuerySlot returns repository CPV records indexed under an exact SLOT.
@@ -641,7 +634,7 @@ func QueryRange(db *badger.DB, prefix string, fn func(*metadata.PackageMetadata)
 			item := it.Item()
 			err := item.Value(func(val []byte) error {
 				m, decodeErr := decodeValue(val)
-				if decodeErr != nil {
+				if decodeErr != nil || !m.KnownEAPI() {
 					return decodeErr
 				}
 				return fn(m)
@@ -657,7 +650,7 @@ func QueryRange(db *badger.DB, prefix string, fn func(*metadata.PackageMetadata)
 	})
 }
 
-// QueryAll iterates over every primary package record while excluding schema,
+// QueryAll iterates over recognized primary package records while excluding schema,
 // fingerprint, and secondary-index keys.
 func QueryAll(db *badger.DB, fn func(*metadata.PackageMetadata) error) error {
 	return QueryRange(db, keyPrefix, fn)
@@ -736,6 +729,9 @@ func ScanRangeParallel(db *badger.DB, prefix string, workers int, fn func(*metad
 			for _, record := range batch[:n] {
 				if record.err != nil {
 					return record.err
+				}
+				if !record.m.KnownEAPI() {
+					continue
 				}
 				if err := fn(record.m); err != nil {
 					if err == io.EOF {
@@ -835,6 +831,9 @@ func secondaryKeys(m *metadata.PackageMetadata) [][]byte {
 }
 
 func setSecondaryIndexes(wb *badger.WriteBatch, m *metadata.PackageMetadata) error {
+	if !m.KnownEAPI() {
+		return nil
+	}
 	primary := encodeRecordKey(m)
 	for _, key := range secondaryKeys(m) {
 		if err := wb.Set(key, primary); err != nil {
@@ -872,7 +871,7 @@ func querySecondary(db *badger.DB, indexPrefix, value string) ([]*metadata.Packa
 				}
 				return item.Value(func(encoded []byte) error {
 					m, err := decodeValue(encoded)
-					if err == nil {
+					if err == nil && m.KnownEAPI() {
 						records = append(records, m)
 					}
 					return err
