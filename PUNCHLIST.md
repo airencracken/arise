@@ -1,6 +1,6 @@
 # Open work
 
-Updated 2026-12-14. Keep only open work here. See the
+Updated 2026-12-16. Keep only open work here. See the
 [0.0.67 validation](docs/audits/STABILIZATION_0.0.67.md),
 [command audit](docs/audits/COMMAND_AUDIT_2026-12-11.md),
 [planning benchmarks](docs/archive/audits/PLANNING_2026-12-11.md) and
@@ -67,9 +67,10 @@ Updated 2026-12-14. Keep only open work here. See the
 ## Compatibility and operations
 
 - [ ] **Block 0.0.68 until [PMS conformance](docs/compatibility/PMS.md) is reviewed for EAPIs 7–9.**
-  Map each normative rule to positive and negative fixtures. Start with
-  dependency bindings, phase defaults and profile precedence. Record any
-  divergence from Portage separately.
+  Follow the [review plan](docs/compatibility/PMS_REVIEW.md). Run
+  `python3 -B scripts/pms_review.py` to see outstanding references.
+  Start with unknown EAPIs and nested USE choices. Resolve differences
+  with Portage and pkgcore against the applicable specification.
 
 - [ ] **Gentoo Prefix.** Run a bootstrapped unprivileged Prefix through
   upgrades, protected configuration, unmerge, rollback and Portage handoff.

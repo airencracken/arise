@@ -25,6 +25,9 @@ place. Replace the publication hold in `arise-release` with the reviewed
 suite once those conditions are met. Command parity, binhost trust,
 rollback and switching back to Portage need separate testing.
 
+See the [review plan](PMS_REVIEW.md) for open work and reproducible
+differences with Portage and pkgcore.
+
 ## Coverage by EAPI
 
 Section numbers follow PMS 9 unless marked otherwise. In PMS 7 and 8,
@@ -44,6 +47,7 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 3.2–4, [versions](../../internal/ingest/ingest_test.go) | Long components and chained suffixes. Reject equivalent versions within one tree without changing the index | Same | Same |
 | 4.1–3, layout | Linked categories, packages, ebuilds and caches, ignored support files | Same | Same |
 | 4.1 and 4.6, [repository lookup](../../internal/walker/names_test.go) | Keep categories and eclasses local to each checkout. If two trees claim a requested master name, report both paths | Same | Same |
+| 4.1–4, [repository changes](../../internal/integration/tree_readers_test.go) | Compare the index, direct lookup, inspection and preflight after a category, symlink, master EAPI or cache entry changes | Same | Same |
 | 4.4, repository profiles | Reject unsupported profile EAPIs, inherit named mirrors | Same | Same |
 | 4.4 and 5.1, [repository masks](../../internal/repositoryquery/pms_visibility_test.go) | Respect repository masks and user exceptions without an active profile in source queries, binary selection and resolution | Same | Same |
 | 4.4.1, [advertised profiles](../../cmd/arise/profile_compare_test.go) | Preserve arbitrary status names, architecture and source lines. Reject malformed and escaping paths even without an active profile | Same | Same |
@@ -64,6 +68,7 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | [USE masks and forces](../../internal/portage/profile_pms_test.go) | §5.2.11, positive flag wins within a global file or package rule, later rules override earlier ones | Same | §5.2.12, same behavior |
 | Algorithm 5.1, [two-layer decisions](../../internal/portage/profile_order_test.go) | All 65,536 two-layer patterns per restriction, with stable and testing keywords and two package versions | Same | Same |
 | 5.3, [variables](../../internal/portage/profile_files_test.go) | Group changes, CONFIG_PROTECT removals and environment expansion | Same | Same |
+| 5.3.1–2, [profile stacking](../../internal/portage/profile_stacking_test.go) | Check substitutions for all nine incremental variables in Arise and Gentooling configuration and inspection | Same | Same |
 | 5.2.12 and 5.3.2, [global USE](../../cmd/arise/info_assets_test.go) | Compare masked and re-enabled `split-usr`, forced flags and USE_EXPAND through text and JSON queries | Same | Same |
 | 6, shell setup | Bash 4.2 compatibility and failglob | Bash 5.0 compatibility and failglob | Bash 5.3 compatibility, failglob and umask |
 | 6, 7.3.1 and 11.1, [worker startup](../../internal/phaseproto/startup_test.go) | Ignore incoming EAPI, apply ENV_UNSET and restore the shell compatibility level without exporting it | Same | Same |
