@@ -400,8 +400,14 @@ to the displayed profile root. Terminal colors honor the global
 List profiles advertised in configured repositories' @file{profiles.desc}
 catalogs, filtered by the active profile's architecture. Show status and selected
 or deprecated markers. @option{--all} includes every advertised architecture.
-Architecture matching is a discovery filter; profile migration requirements
-need separate assessment. JSON uses @code{arise.profile-catalog.v1}.
+If the active profile cannot be read, use @option{--all} to list candidates
+without a selected marker. JSON includes @code{active_error} in this case.
+Check migration requirements before switching.
+JSON uses @code{arise.profile-catalog.v1}.
+
+@example
+arise --portage-config-root /mnt/gentoo/etc/portage profile list --all
+@end example
 
 @item profile diff [--explain] [--json] [@var{before}] @var{after}
 Compare profile defaults, inheritance, USE policy, system packages, package

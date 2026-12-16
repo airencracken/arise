@@ -18,7 +18,7 @@ func runProfileList(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("profile list", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	jsonMode := flags.Bool("json", *jsonOutput, "emit arise.profile-catalog.v1")
-	all := flags.Bool("all", false, "include all advertised architectures")
+	all := flags.Bool("all", false, "list all architectures even if the active profile is unavailable")
 	flags.Usage = func() {
 		fmt.Fprintln(stderr, "Usage: arise profile list [--all] [--json]")
 		flags.PrintDefaults()
@@ -97,7 +97,12 @@ func writeProfileComparisonOutput(stdout, stderr io.Writer, document any, jsonMo
 
 func writeProfileCatalog(writer io.Writer, report portage.ProfileCatalog) {
 	output := profileTextWriter{writer: writer, width: profileOutputWidth()}
-	output.row("Architecture", report.Arch, 2, 12, color.BoldCyan, nil)
+	if report.ActiveError != "" {
+		output.section("Active profile unavailable", "")
+		output.row("Reason", report.ActiveError, 2, 12, color.Yellow, nil)
+	} else {
+		output.row("Architecture", report.Arch, 2, 12, color.BoldCyan, nil)
+	}
 	if report.All {
 		output.row("Filter", "all architectures", 2, 12, color.Bold, nil)
 	}
@@ -120,8 +125,12 @@ func writeProfileCatalog(writer io.Writer, report portage.ProfileCatalog) {
 	if len(report.Profiles) == 0 {
 		fmt.Fprintln(writer, "  (none)")
 	}
-	fmt.Fprintln(writer, "\nCompare with: arise profile diff REPOSITORY:PROFILE")
-	fmt.Fprintln(writer, "Architecture matching filters candidates; transition requirements need separate assessment.")
+	if report.ActiveError != "" {
+		fmt.Fprintln(writer, "\nCompare two candidates with arise profile diff REPO:BEFORE REPO:AFTER")
+	} else {
+		fmt.Fprintln(writer, "\nCompare with arise profile diff REPOSITORY:PROFILE")
+	}
+	fmt.Fprintln(writer, "Check migration requirements before switching profiles.")
 }
 
 func writeProfileDiff(writer io.Writer, report portage.ProfileDiff, explain bool) {

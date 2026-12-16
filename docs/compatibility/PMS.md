@@ -43,11 +43,14 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 4.1–3, layout | Linked categories, packages, ebuilds and caches, ignored support files | Same | Same |
 | 4.1 and 4.6, [repository lookup](../../internal/walker/names_test.go) | Keep categories and eclasses local to each checkout. If two trees claim a requested master name, report both paths | Same | Same |
 | 4.4, repository profiles | Reject unsupported profile EAPIs, inherit named mirrors | Same | Same |
+| 4.4 and 5.1, [repository masks](../../internal/repositoryquery/pms_visibility_test.go) | Respect repository masks and user exceptions without an active profile in source queries, binary selection and resolution | Same | Same |
+| 4.4.1, [advertised profiles](../../cmd/arise/profile_compare_test.go) | Preserve arbitrary status names, architecture and source lines. Reject malformed and escaping paths even without an active profile | Same | Same |
 | 4.4, system information | Installed versions selected by profiles/info_pkgs, including slots | Same | Same |
 | 4.4.4, package updates | Quarterly files, ordered moves and versioned slot changes | All visible regular files | Same as 8 |
 | 5.2.1–2, [parents](../../internal/portage/profile_pms_test.go) | Depth first, repeated parents, unsupported EAPI refusal and fallback to 0 | Same | Top-level EAPI 9 changes fallback to 9 |
 | 5.2.3, [deprecation](../../cmd/arise/profile_test.go) | Selected profile only, including empty notices | Same | Same |
 | 5.2.4–5, [profile files](../../internal/portage/profile_files_test.go) | Quoted newlines, continuations, ordered fragments and exclusions | Same | Also stable defaults |
+| 5.2.5, [inherited lists](../../internal/portage/profile_lists_test.go) | Apply repeated parents and directory fragments in order. Remove all earlier copies of an exact mask and retain the source of a later addition | Same | Same |
 | 5.2.6–7, [system set](../../internal/search/sets_test.go) | Inherited entries and removals, version and slot limits, ignore legacy entries and Catalyst’s `packages.build` | Same | Same |
 | 5.2.8–9, [package policy](../../internal/portage/profile_files_test.go) | Mask removal and ignoring `package.provided` in this layer | Same | Same |
 | 5.2.10, [USE defaults](../../internal/portage/profile_pms_test.go) | Per-package defaults | Same | Also §5.2.11, `use.stable` and `package.use.stable` |
@@ -133,6 +136,18 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
   check that malformed identifiers cannot authorize removal hooks or
   replacement of installed files.
 
+### Inspect a damaged profile selection
+
+If `make.profile` is missing, Arise still checks repository masks, license
+groups and user exceptions. It leaves profile-specific defaults unset.
+A broken link or unreadable selected profile stops normal configuration
+loading. Inspect the [advertised profiles](../profile-inspection.md)
+before choosing a replacement.
+
+```sh
+arise --portage-config-root /mnt/gentoo/etc/portage profile list --all
+```
+
 ### Compare profile decisions
 
 A keyword can admit a version while its USE constraints still rule it out.
@@ -164,6 +179,14 @@ available md5-cache entries, including masked versions.
 | 8 | 33,497 | 11,460 |
 | 9 | 581 | 29 |
 | Total | 37,026 | 11,627 |
+
+A December 15, 2026 run on the live amd64 desktop profile checked
+37,522 cached versions, including 12,001 with `REQUIRED_USE`. Arise and
+Portage agreed on all three decisions. pkgcore agreed on keywords and
+differed on 108 constraints with its own USE defaults. All 108 agreed
+when given the same flags. Two repositories lacked an md5-cache and
+were excluded. The [profile catalog](../profile-inspection.md) also
+matched pkgcore on all 490 Gentoo entries, including deprecation markers.
 
 Run on trusted configuration with Python 3.14 and the named managers installed.
 

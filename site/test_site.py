@@ -192,6 +192,14 @@ class SiteTests(unittest.TestCase):
 					self.assertIn(f"/pms/{api}/pms.html#x1-", url)
 					self.assertNotIn("None", url)
 					self.assertIn(f'href="{url}">§{section}</a>', row, case)
+		for api in ("7", "8", "9"):
+			row = page.html.split(f">TestPMSProfileCatalog/{api}/missing</a>", 1)[1].split("</tr>", 1)[0]
+			self.assertIn(">§4.4.1</a>", row)
+			row = page.html.split(f">TestPMSProfileLists/{api}</a>", 1)[1].split("</tr>", 1)[0]
+			self.assertIn(">§5.2.5</a>", row)
+			row = page.html.split(f">TestPMSRepositoryMaskSelection/{api}/detached</a>", 1)[1].split("</tr>", 1)[0]
+			self.assertIn(">§4.4</a>", row)
+			self.assertIn(">§5.1</a>", row)
 		for api, section in (("7", "8.2.6.1"), ("8", "8.3.1"), ("9", "8.3.1")):
 			row = page.html.split(f">TestPMSVersionSelection/{api}</a>", 1)[1].split("</tr>", 1)[0]
 			self.assertIn(f">§{section}</a>", row)

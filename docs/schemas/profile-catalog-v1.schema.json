@@ -7,7 +7,8 @@
   "required": ["schema", "active_path", "architecture", "all_architectures", "profiles"],
   "properties": {
     "schema": { "const": "arise.profile-catalog.v1" },
-    "active_path": { "type": "string", "minLength": 1 },
+    "active_path": { "type": "string" },
+    "active_error": { "type": "string", "minLength": 1 },
     "architecture": { "type": "string" },
     "all_architectures": { "type": "boolean" },
     "profiles": {
@@ -35,5 +36,15 @@
         }
       }
     }
-  }
+  },
+  "if": { "required": ["active_error"] },
+  "then": {
+    "properties": {
+      "active_path": { "const": "" },
+      "architecture": { "const": "" },
+      "all_architectures": { "const": true },
+      "profiles": { "items": { "properties": { "selected": { "const": false } } } }
+    }
+  },
+  "else": { "properties": { "active_path": { "minLength": 1 } } }
 }

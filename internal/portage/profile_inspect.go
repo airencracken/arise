@@ -126,7 +126,9 @@ func inspectProfile(ctx context.Context, paths gentooling.SystemPaths, selector 
 			policy.Contributions = append(policy.Contributions, l.files[name]...)
 			policy.Values = append(policy.Values, l.values(name)...)
 		}
-		if policy.Kind == "effective" {
+		if name == "package.mask" || name == "package.unmask" {
+			policy.Values = applyAtomChanges(nil, policy.Values)
+		} else if policy.Kind == "effective" {
 			policy.Values = append([]string{}, applyOrderedChanges(nil, policy.Values)...)
 		}
 		report.Policies = append(report.Policies, policy)

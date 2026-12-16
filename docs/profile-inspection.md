@@ -111,13 +111,29 @@ published by each repository. This file format is defined by the
 
 Catalog entries are checked for directory existence and repository containment.
 The target's full inheritance graph and policy are loaded when it is compared.
-An architecture match is a discovery filter: it does not assess operating
-system, libc, ABI, init-system or filesystem-layout transition requirements.
-Malformed catalog entries or inaccessible advertised directories fail visibly.
-Missing catalog files contribute no entries. The active profile must be readable;
-if it has no `ARCH`, use `--all`.
+Check libc, ABI, init system and filesystem layout before switching.
+Malformed catalog entries or inaccessible advertised directories stop the
+listing. Missing catalog files contribute no entries.
+
+### When the active profile is broken
+
+Use `--all` to list candidates even when `make.profile` is missing,
+dangling or unreadable. Arise reports the error and leaves every candidate
+unselected. If the profile has no `ARCH`, `--all` also avoids guessing
+the architecture. To compare two candidates, name both explicitly.
+
+```sh
+arise --portage-config-root /mnt/gentoo/etc/portage profile list --all
+arise --portage-config-root /mnt/gentoo/etc/portage profile diff \
+  gentoo:default/linux/amd64/23.0 gentoo:default/linux/amd64/23.0/systemd
+```
+
+These commands leave the selection untouched. Repository locations must
+resolve on the host. Check the selectors against your own catalog.
 
 JSON uses the [`arise.profile-catalog.v1` schema](schemas/profile-catalog-v1.schema.json).
+When selection fails, `active_error` gives the reason, `active_path` and
+`architecture` are empty, and `all_architectures` is true.
 
 ## Comparing profiles
 

@@ -215,15 +215,19 @@ func loadEffectiveConfig(portageConfigRoot string) (*Config, error) {
 		return nil, err
 	}
 	cfg.UserUSE = append([]string(nil), cfg.USE...)
-	profileLink := filepath.Join(portageConfigRoot, "make.profile")
-	if _, err := os.Lstat(profileLink); os.IsNotExist(err) {
-		return cfg, nil
-	} else if err != nil {
-		return nil, fmt.Errorf("portage: inspect active profile: %w", err)
-	}
 	repositories, err := EffectiveRepositoryPolicyOrder(portageConfigRoot)
 	if err != nil {
 		return nil, err
+	}
+	profileLink := filepath.Join(portageConfigRoot, "make.profile")
+	if _, err := os.Lstat(profileLink); os.IsNotExist(err) {
+		// A rescue root may have repositories but no selected profile.
+		if err := cfg.loadRepositoryPolicy(repositories, nil); err != nil {
+			return nil, err
+		}
+		return cfg, nil
+	} else if err != nil {
+		return nil, fmt.Errorf("portage: inspect active profile: %w", err)
 	}
 	repositoryPaths := make([]gentooling.RepositoryPath, 0, len(repositories))
 	for _, repository := range repositories {
@@ -283,28 +287,9 @@ func loadEffectiveConfig(portageConfigRoot string) (*Config, error) {
 	if len(info.Directories) > 1 {
 		cfg.ProfileParents = append([]string(nil), info.Directories[:len(info.Directories)-1]...)
 	}
-	var repositoryRoots []string
-	for _, repository := range repositories {
-		if repository.Location != "" {
-			repositoryRoots = append(repositoryRoots, repository.Location)
-		}
-	}
-	if len(repositoryRoots) == 0 {
-		repositoryRoots = profileRepositories(info.Directories)
-	}
-	cfg.LicenseGroups, err = ParseLicenseGroups(repositoryRoots)
-	if err != nil {
-		return nil, fmt.Errorf("portage: load license groups: %w", err)
-	}
-	policyRules, profileUnmasks, err := loadProfileMaskStack(repositoryRoots, info.Directories)
-	if err != nil {
+	if err := cfg.loadRepositoryPolicy(repositories, info.Directories); err != nil {
 		return nil, err
 	}
-	// The visibility decision and the explanation must agree, even if
-	// an intermediate parent removes a mask and a later parent restores it.
-	cfg.PackageMask = applyAtomChanges(maskAtoms(policyRules), cfg.PackageMask)
-	cfg.PackageMaskRules = applyPackageMaskRuleChanges(policyRules, cfg.PackageMaskRules)
-	cfg.PackageUnmask = applyAtomChanges(profileUnmasks, cfg.PackageUnmask)
 	cfg.UseOrder = splitShWords(merged["USE_ORDER"])
 	cfg.UseExpand = splitShWords(merged["USE_EXPAND"])
 	cfg.UseExpandHidden = splitShWords(merged["USE_EXPAND_HIDDEN"])
@@ -662,6 +647,33 @@ func trackIncrementalRemovals(state map[string]map[string]bool, assignments []co
 	}
 }
 
+func (cfg *Config) loadRepositoryPolicy(repositories []RepoEntry, directories []string) error {
+	var repositoryRoots []string
+	for _, repository := range repositories {
+		if repository.Location != "" {
+			repositoryRoots = append(repositoryRoots, repository.Location)
+		}
+	}
+	if len(repositoryRoots) == 0 {
+		repositoryRoots = profileRepositories(directories)
+	}
+	var err error
+	cfg.LicenseGroups, err = ParseLicenseGroups(repositoryRoots)
+	if err != nil {
+		return fmt.Errorf("portage: load license groups: %w", err)
+	}
+	policyRules, profileUnmasks, err := loadProfileMaskStack(repositoryRoots, directories)
+	if err != nil {
+		return err
+	}
+	// The visibility decision and the explanation must agree, even if
+	// an intermediate parent removes a mask and a later parent restores it.
+	cfg.PackageMaskRules = applyPackageMaskRuleChanges(policyRules, cfg.PackageMaskRules)
+	cfg.PackageMask = maskAtoms(cfg.PackageMaskRules)
+	cfg.PackageUnmask = applyAtomChanges(profileUnmasks, cfg.PackageUnmask)
+	return nil
+}
+
 func profileRepositories(directories []string) []string {
 	seen := make(map[string]bool)
 	var roots []string
@@ -758,24 +770,15 @@ func ExpandLicenseGroups(values []string, groups map[string][]string) []string {
 func loadProfileMaskStack(repositoryRoots, directories []string) ([]PackageMaskRule, []string, error) {
 	var masks []PackageMaskRule
 	var unmasks []string
-	if len(directories) == 0 {
-		return nil, nil, nil
-	}
-	// profiles/package.mask is repository-wide and is not necessarily an
-	// explicit parent of the selected profile.
-	profilesRoot := ""
-	marker := string(filepath.Separator) + "profiles" + string(filepath.Separator)
-	if index := strings.Index(filepath.Clean(directories[len(directories)-1]), marker); index >= 0 {
-		profilesRoot = filepath.Clean(directories[len(directories)-1])[:index+len(marker)-1]
-	}
+	// Repository masks apply even without a selected profile.
 	var layers []string
+	if len(repositoryRoots) == 0 {
+		repositoryRoots = profileRepositories(directories)
+	}
 	for _, root := range repositoryRoots {
 		layers = append(layers, filepath.Join(root, "profiles"))
 	}
 	layers = append(layers, directories...)
-	if profilesRoot != "" && len(repositoryRoots) == 0 {
-		layers = append([]string{profilesRoot}, layers...)
-	}
 	// Cache the input, never the fact that it has already been applied.
 	type maskLayer struct {
 		masks   []PackageMaskRule
@@ -797,10 +800,10 @@ func loadProfileMaskStack(repositoryRoots, directories []string) ([]PackageMaskR
 			}
 			cache[directory] = layer
 		}
-		masks = applyPackageMaskRuleChanges(masks, layer.masks)
-		unmasks = applyAtomChanges(unmasks, layer.unmasks)
+		masks = append(masks, layer.masks...)
+		unmasks = append(unmasks, layer.unmasks...)
 	}
-	return masks, unmasks, nil
+	return applyPackageMaskRuleChanges(nil, masks), applyAtomChanges(nil, unmasks), nil
 }
 
 func maskAtoms(rules []PackageMaskRule) []string {
@@ -811,23 +814,36 @@ func maskAtoms(rules []PackageMaskRule) []string {
 	return atoms
 }
 
-func applyAtomChanges(previous, changes []string) []string {
-	result := append([]string(nil), previous...)
-	for _, change := range changes {
-		if strings.HasPrefix(change, "-") {
-			remove := strings.TrimPrefix(change, "-")
-			filtered := result[:0]
-			for _, existing := range result {
-				if existing != remove {
-					filtered = append(filtered, existing)
-				}
-			}
-			result = filtered
-			continue
+// PMS 5.2.5 removes every earlier copy of the exact line. Index the last
+// removal of each name so reinstatements and their provenance stay in order
+// without rescanning the whole list for each negative entry.
+func applyListChanges[T any](previous, changes []T, key func(T) string) []T {
+	if len(changes) == 0 {
+		return previous
+	}
+	removed := make(map[string]int)
+	for i, entry := range changes {
+		if name, ok := strings.CutPrefix(key(entry), "-"); ok {
+			removed[name] = i + 1
 		}
-		result = append(result, change)
+	}
+	result := make([]T, 0, len(previous)+len(changes))
+	for _, entry := range previous {
+		if removed[key(entry)] == 0 {
+			result = append(result, entry)
+		}
+	}
+	for i, entry := range changes {
+		name := key(entry)
+		if !strings.HasPrefix(name, "-") && removed[name] <= i {
+			result = append(result, entry)
+		}
 	}
 	return result
+}
+
+func applyAtomChanges(previous, changes []string) []string {
+	return applyListChanges(previous, changes, func(s string) string { return s })
 }
 
 func applyEffectiveGlobalUse(use, force, mask []string) []string {
@@ -1202,15 +1218,12 @@ func (cfg *Config) loadPackageFiles(root string) error {
 		return fmt.Errorf("portage: could not parse ordered package.license: %w", err)
 	}
 
-	cfg.PackageMask, err = ParsePackageMask(filepath.Join(root, "package.mask"))
-	if err != nil {
-		return fmt.Errorf("portage: could not parse package.mask: %w", err)
-	}
 	cfg.PackageMaskRules, err = ParsePackageMaskRules(filepath.Join(root, "package.mask"))
 	if err != nil {
 		return fmt.Errorf("portage: could not parse package.mask reasons: %w", err)
 	}
 
+	cfg.PackageMask = maskAtoms(cfg.PackageMaskRules)
 	cfg.PackageUnmask, err = ParsePackageUnmask(filepath.Join(root, "package.unmask"))
 	if err != nil {
 		return fmt.Errorf("portage: could not parse package.unmask: %w", err)
@@ -1449,28 +1462,38 @@ func PackageAtomMatches(rawRule, cpv, slot, repo string) bool {
 
 // PackageMaskStatus evaluates administrator masks for a concrete candidate.
 func (cfg *Config) PackageMaskStatus(cpv, slot, repo string) MaskStatus {
-	var status MaskStatus
 	if cfg == nil {
-		return status
+		return MaskStatus{}
 	}
-	for _, rule := range cfg.PackageMaskRules {
-		if PackageAtomMatches(rule.Atom, cpv, slot, repo) {
-			status = MaskStatus{Masked: true, Atom: rule.Atom, Source: rule.Source, Reason: rule.Reason}
+	for _, entry := range slices.Backward(cfg.PackageUnmask) {
+		if PackageAtomMatches(entry, cpv, slot, repo) {
+			return MaskStatus{Atom: entry, Source: "package.unmask"}
 		}
 	}
-	for _, entry := range cfg.PackageMask {
-		if PackageAtomMatches(entry, cpv, slot, repo) {
-			if status.Atom != entry {
-				status = MaskStatus{Masked: true, Atom: entry, Source: "package.mask"}
+	// Loaded configurations derive the plain list from the annotated
+	// rules. Resolve the last match once so overlapping masks cannot
+	// overwrite its source and reason with an unannotated copy.
+	for _, entry := range slices.Backward(cfg.PackageMask) {
+		if !PackageAtomMatches(entry, cpv, slot, repo) {
+			continue
+		}
+		for _, rule := range slices.Backward(cfg.PackageMaskRules) {
+			if rule.Atom == entry {
+				return MaskStatus{Masked: true, Atom: entry, Source: rule.Source, Reason: rule.Reason}
 			}
 		}
+		return MaskStatus{Masked: true, Atom: entry, Source: "package.mask"}
 	}
-	for _, entry := range cfg.PackageUnmask {
-		if PackageAtomMatches(entry, cpv, slot, repo) {
-			status = MaskStatus{Atom: entry, Source: "package.unmask"}
+	// Some callers construct a rule-only configuration.
+	for i, rule := range slices.Backward(cfg.PackageMaskRules) {
+		if i < len(cfg.PackageMask) && cfg.PackageMask[i] == rule.Atom {
+			continue
+		}
+		if PackageAtomMatches(rule.Atom, cpv, slot, repo) {
+			return MaskStatus{Masked: true, Atom: rule.Atom, Source: rule.Source, Reason: rule.Reason}
 		}
 	}
-	return status
+	return MaskStatus{}
 }
 
 func ParsePackageAcceptKeywords(path string) (map[string]string, error) {
@@ -1662,22 +1685,7 @@ func ParsePackageMaskRules(path string) ([]PackageMaskRule, error) {
 }
 
 func applyPackageMaskRuleChanges(previous, changes []PackageMaskRule) []PackageMaskRule {
-	result := append([]PackageMaskRule(nil), previous...)
-	for _, change := range changes {
-		if strings.HasPrefix(change.Atom, "-") {
-			remove := strings.TrimPrefix(change.Atom, "-")
-			filtered := result[:0]
-			for _, current := range result {
-				if current.Atom != remove {
-					filtered = append(filtered, current)
-				}
-			}
-			result = filtered
-		} else {
-			result = append(result, change)
-		}
-	}
-	return result
+	return applyListChanges(previous, changes, func(r PackageMaskRule) string { return r.Atom })
 }
 
 func ParsePackageUnmask(path string) ([]string, error) {

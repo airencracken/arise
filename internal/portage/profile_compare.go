@@ -21,11 +21,12 @@ type ProfileCandidate struct {
 }
 
 type ProfileCatalog struct {
-	Schema     string             `json:"schema"`
-	ActivePath string             `json:"active_path"`
-	Arch       string             `json:"architecture"`
-	All        bool               `json:"all_architectures"`
-	Profiles   []ProfileCandidate `json:"profiles"`
+	Schema      string             `json:"schema"`
+	ActivePath  string             `json:"active_path"`
+	ActiveError string             `json:"active_error,omitempty"`
+	Arch        string             `json:"architecture"`
+	All         bool               `json:"all_architectures"`
+	Profiles    []ProfileCandidate `json:"profiles"`
 }
 
 func ListProfiles(ctx context.Context, configRoot string, all bool) (ProfileCatalog, error) {
@@ -34,8 +35,18 @@ func ListProfiles(ctx context.Context, configRoot string, all bool) (ProfileCata
 		return ProfileCatalog{}, err
 	}
 	active, err := inspectProfile(ctx, paths, "active")
+	var activeError string
 	if err != nil {
-		return ProfileCatalog{}, err
+		if ctx.Err() != nil {
+			return ProfileCatalog{}, ctx.Err()
+		}
+		if !all {
+			return ProfileCatalog{}, fmt.Errorf("%w. Try arise profile list --all to see advertised profiles", err)
+		}
+		// Catalog discovery can proceed without trusting a damaged selection.
+		// Failures reading the repositories themselves still stop the listing.
+		activeError = err.Error()
+		active = ProfileReport{}
 	}
 	paths.ActiveProfile = ""
 	catalog, err := gentooling.ListProfiles(ctx, paths, gentooling.ProfileListOptions{AllArchitectures: all, Architecture: active.side().Arch})
@@ -43,7 +54,7 @@ func ListProfiles(ctx context.Context, configRoot string, all bool) (ProfileCata
 		return ProfileCatalog{}, err
 	}
 	result := ProfileCatalog{
-		Schema: "arise.profile-catalog.v1", ActivePath: active.ActivePath, Arch: catalog.Architecture,
+		Schema: "arise.profile-catalog.v1", ActivePath: active.ActivePath, ActiveError: activeError, Arch: catalog.Architecture,
 		All: catalog.AllArchitectures, Profiles: []ProfileCandidate{},
 	}
 	for _, candidate := range catalog.Profiles {

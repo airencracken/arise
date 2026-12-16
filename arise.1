@@ -681,8 +681,14 @@ to the displayed profile root. Terminal colors honor the global
 List profiles advertised in configured repositories' profiles.desc catalogs,
 filtered by the active profile's architecture. Show status and selected or
 deprecated markers. \fB\-\-all\fR includes every advertised architecture.
-Architecture matching is a discovery filter; profile migration requirements
-need separate assessment. JSON uses \fBarise.profile-catalog.v1\fR.
+If the active profile cannot be read, use \fB\-\-all\fR to list candidates
+without a selected marker. JSON includes \fBactive_error\fR in this case.
+Check migration requirements before switching.
+JSON uses \fBarise.profile-catalog.v1\fR.
+.PP
+.EX
+arise \-\-portage\-config\-root /mnt/gentoo/etc/portage profile list \-\-all
+.EE
 
 .TP
 \fBprofile diff\fR [\fB\-\-explain\fR] [\fB\-\-json\fR]

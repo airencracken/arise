@@ -150,3 +150,89 @@ func TestProfileDiffShowsReorderedRulesAndOmitsUnchangedContext(t *testing.T) {
 		t.Fatalf("rule reordering disappeared: %s", &output)
 	}
 }
+
+func TestPMSProfileCatalog(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		for _, mode := range []string{"selected", "missing", "dangling", "invalid", "malformed", "escape"} {
+			t.Run(api+"/"+mode, func(t *testing.T) {
+				config := profileCompareCommandFixture(t)
+				link := filepath.Join(config, "make.profile")
+				active, err := os.Readlink(link)
+				if err != nil {
+					t.Fatal(err)
+				}
+				root := filepath.Dir(active)
+				write := func(name, body string) {
+					t.Helper()
+					if err := os.WriteFile(filepath.Join(root, name), []byte(body+"\n"), 0644); err != nil {
+						t.Fatal(err)
+					}
+				}
+				write("eapi", api)
+				write("test/eapi", api)
+				write("alternate/eapi", api)
+				write("profiles.desc", "# example\n\namd64   test stable\narm64\talternate\tcustom")
+				write("alternate/deprecated", "test")
+				if mode != "selected" && mode != "invalid" {
+					if err := os.Remove(link); err != nil {
+						t.Fatal(err)
+					}
+				}
+				switch mode {
+				case "dangling":
+					if err := os.Symlink("nowhere", link); err != nil {
+						t.Fatal(err)
+					}
+				case "invalid":
+					write("test/eapi", "999")
+				case "malformed":
+					write("profiles.desc", "amd64 test")
+				case "escape":
+					write("profiles.desc", "arm64 ../escape stable")
+				}
+				var out, diagnostic bytes.Buffer
+				run := func(args ...string) int {
+					t.Helper()
+					out.Reset()
+					diagnostic.Reset()
+					return runProfileWithWriters(args, &out, &diagnostic)
+				}
+				code := run("list", "--all", "--json")
+				if mode == "malformed" || mode == "escape" {
+					if code == 0 || out.Len() != 0 || !strings.Contains(diagnostic.String(), "profiles.desc") {
+						t.Fatalf("unsafe catalog %d %s %s", code, &out, &diagnostic)
+					}
+					return
+				}
+				var got portage.ProfileCatalog
+				if code != 0 || diagnostic.Len() != 0 || json.Unmarshal(out.Bytes(), &got) != nil || len(got.Profiles) != 2 || !got.All {
+					t.Fatalf("catalog %d: %s %s", code, &out, &diagnostic)
+				}
+				alt, selected := got.Profiles[0], got.Profiles[1]
+				if alt.Arch != "arm64" || alt.Source.Line != 4 || !alt.Deprecated || alt.Selected || alt.Status != "custom" || alt.Selector != "gentoo:alternate" || selected.Selected != (mode == "selected") {
+					t.Fatalf("profiles: %+v", got.Profiles)
+				}
+				if mode == "selected" {
+					if got.ActiveError != "" || got.ActivePath != active || got.Arch != "amd64" {
+						t.Fatalf("selection %+v", got)
+					}
+					return
+				}
+				if got.ActiveError == "" || got.ActivePath != "" || got.Arch != "" {
+					t.Fatalf("uncertain selection %+v", got)
+				}
+				if run("list", "--all") != 0 || !strings.Contains(out.String(), "Active profile unavailable") || !strings.Contains(out.String(), "gentoo:alternate") || strings.Contains(out.String(), "[selected]") {
+					t.Fatalf("human output %q %q", &out, &diagnostic)
+				}
+				if run("list") == 0 || !strings.Contains(diagnostic.String(), "--all") {
+					t.Fatalf("missing guidance: %s", &diagnostic)
+				}
+				if mode == "missing" {
+					if _, err := os.Lstat(link); !os.IsNotExist(err) {
+						t.Errorf("active link created: %v", err)
+					}
+				}
+			})
+		}
+	}
+}

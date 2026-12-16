@@ -8,6 +8,7 @@ import (
 	"github.com/airencracken/arise/internal/binpkg"
 	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/portage"
+	"github.com/airencracken/arise/internal/resolve"
 )
 
 func TestPMSVisibleRequiredUse(t *testing.T) {
@@ -187,5 +188,84 @@ func TestBulkUsePolicy(t *testing.T) {
 		if policy != nil && (byKey["cat/one"] != "2" || byKey["cat/two"] != "1") {
 			t.Fatal(byKey)
 		}
+	}
+}
+
+// A mounted root can have a synced tree but no active profile. Repository
+// masks must still exclude the same versions from every selection path.
+func TestPMSRepositoryMaskSelection(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			root := t.TempDir()
+			write := func(path, body string) {
+				t.Helper()
+				path = filepath.Join(root, path)
+				if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(path, []byte(body+"\n"), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			write("repos.conf", "[repo]\nlocation = "+filepath.Join(root, "repo"))
+			write("make.conf", "ARCH=\"amd64\"\nACCEPT_KEYWORDS=\"amd64\"")
+			write("repo/profiles/eapi", api)
+			write("repo/profiles/package.mask/10", "=cat/pkg-2")
+			write("repo/profiles/package.mask/20", "=cat/pkg-3")
+			write("repo/profiles/package.mask/.hidden", "=cat/pkg-1")
+			write("repo/profiles/package.mask/nested/hidden", "=cat/pkg-1")
+			write("repo/profiles/leaf/eapi", api)
+			write("repo/profiles/leaf/package.mask", "=cat/pkg-1")
+			graph := resolve.NewDepGraph()
+			var records []*metadata.PackageMetadata
+			index := &binpkg.PackagesIndex{}
+			for _, v := range []string{"1", "2", "3"} {
+				records = append(records, &metadata.PackageMetadata{Category: "cat", Package: "pkg", Version: v, Repository: "repo", SLOT: "0", EAPI: api, KEYWORDS: "amd64"})
+				index.Packages = append(index.Packages, binpkg.PackageIndexEntry{"CPV": "cat/pkg-" + v, "SLOT": "0", "repository": "repo", "KEYWORDS": "amd64", "EAPI": api})
+				vi := graph.AddVersionFromRepository("cat/pkg", v, "0", "0", false, nil, "amd64", "repo")
+				vi.EAPI, vi.DependencyMetadataKnown = api, true
+			}
+			db := queryTestDB(t, records...)
+			for _, stage := range []string{"detached", "user", "active"} {
+				t.Run(stage, func(t *testing.T) {
+					want := "1"
+					if stage != "detached" {
+						write("package.unmask", "=cat/pkg-2")
+						want = "2"
+					}
+					if stage == "active" {
+						if err := os.Symlink(filepath.Join(root, "repo/profiles/leaf"), filepath.Join(root, "make.profile")); err != nil {
+							t.Fatal(err)
+						}
+					}
+					cfg, err := portage.LoadEffectiveConfigWithEnvironment(root, nil)
+					if err != nil {
+						t.Fatal(err)
+					}
+					best, err := BestVisible(db, cfg, "cat/pkg")
+					if err != nil || best == nil || best.Version != want {
+						t.Errorf("best: want %s, got %v (%v)", want, best, err)
+					}
+					all, err := AllBestVisible(db, cfg)
+					if err != nil || len(all) != 1 || all[0].Version != want {
+						t.Errorf("bulk: want %s, got %v (%v)", want, all, err)
+					}
+					binary, err := BestBinary(index, cfg, "cat/pkg")
+					if err != nil || binary["CPV"] != "cat/pkg-"+want {
+						t.Errorf("binary: want %s, got %v (%v)", want, binary, err)
+					}
+					options := resolve.DefaultResolveConfig()
+					options.PortageConfig = cfg
+					plan, err := resolve.Resolve(graph, []string{"cat/pkg"}, options)
+					if err != nil || !plan.Verified || len(plan.Install) != 1 || plan.Install[0].Atom.Version.Raw != want {
+						t.Errorf("resolve: want %s, got %v (%v)", want, plan, err)
+					}
+					raw, err := BestMatching(db, "cat/pkg")
+					if err != nil || raw == nil || raw.Version != "3" {
+						t.Errorf("diagnostic lookup lost the masked version %v %v", raw, err)
+					}
+				})
+			}
+		})
 	}
 }
