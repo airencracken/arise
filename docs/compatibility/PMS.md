@@ -60,7 +60,10 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 5.2.10, [USE defaults](../../internal/portage/profile_pms_test.go) | Per-package defaults | Same | Also §5.2.11, `use.stable` and `package.use.stable` |
 | [USE masks and forces](../../internal/portage/profile_pms_test.go) | §5.2.11, positive flag wins within a global file or package rule, later rules override earlier ones | Same | §5.2.12, same behavior |
 | 5.3, [variables](../../internal/portage/profile_files_test.go) | Group changes, CONFIG_PROTECT removals and environment expansion | Same | Same |
-| 6, shell setup | Bash 4.2 compatibility, failglob and umask | Bash 5.0 compatibility, same checks | Bash 5.3 compatibility, same checks |
+| 5.2.12 and 5.3.2, [global USE](../../cmd/arise/info_assets_test.go) | Compare masked and re-enabled `split-usr`, forced flags and USE_EXPAND through text and JSON queries | Same | Same |
+| 6, shell setup | Bash 4.2 compatibility and failglob | Bash 5.0 compatibility and failglob | Bash 5.3 compatibility, failglob and umask |
+| 6, 7.3.1 and 11.1, [worker startup](../../internal/phaseproto/startup_test.go) | Ignore incoming EAPI, apply ENV_UNSET and restore the shell compatibility level without exporting it | Same | Same |
+| 11.2, [saved variables](../../internal/phaseproto/startup_test.go) | Resume with multiline scalars and arrays, exported and traced functions. Follow exports through [signed binary replacement](../../internal/rebuild/binary_order_test.go) | Same | Same |
 | 7.4 and 10, [eclass variables](../../internal/phaseproto/profile_environment_test.go) | Nested ECLASS scope, INHERITED during sourcing and short phase names | Same | Also check export attributes |
 | 3.1.8 and 7.3.3, [keywords](../../internal/portage/keyword_policy_test.go) | Preserve named architectures alongside `-*`, check case and testing status | Same | Same |
 | 5.2 and 7.3.3, [stable restrictions](../../internal/repositoryquery/pms_visibility_test.go) | Test all parent and child profile EAPI pairs with stable and testing acceptance | Same | Same |
@@ -289,8 +292,8 @@ original enabled flags, disabled implicit flags and saved package variables.
 
 The [shell tests](../../internal/phaseproto/pms_shell_test.go) check
 unmatched globs in global scope, reset the file creation mask between
-phases and apply real patches. Bash compatibility levels on the host
-shell do not establish that each minimum Bash version works.
+phases and apply real patches. To repeat the same worker checks on
+the actual minimum shell versions, see [alternate environments](#compare-alternate-environments).
 
 The [worker cases](../../internal/phaseproto/pms_test.go)
 and [phase fixtures](../../internal/phaseproto/protocol_test.go) cover
@@ -397,6 +400,84 @@ For example, when a provider changes from slot `0/1` to `0/2`, a consumer
 built with `:=` and recorded as `:0/1=` needs attention. A dependency on
 `:*` accepts any slot. It does **not** request that rebuild. Preserving a
 shared library for an existing ELF consumer is a separate operation.
+
+### Shell requirements by edition
+
+Chapter 6 of [PMS 7](https://projects.gentoo.org/pms/7/pms.html#x1-580006),
+[PMS 8](https://projects.gentoo.org/pms/8/pms.html#x1-580006) and
+[PMS 9](https://projects.gentoo.org/pms/9/pms.html#x1-600006) sets the
+interpreter rules. Run the [shell tests](../../internal/phaseproto/pms_shell_test.go)
+and [startup tests](../../internal/phaseproto/startup_test.go) with the
+commands below. Use the case names to find each check in the matrix.
+
+| Manager behavior | Applicable editions | Checks |
+| --- | --- | --- |
+| Require a suitable Bash interpreter | 7, 8, 9 | `TestPMSShell/*/version` checks the selected binary. An older interpreter must report the EAPI and minimum version before sourcing a deliberately failing ebuild. |
+| Select the exact compatibility level where possible | 7, 8, 9 | `TestPMSShell/*/compat` checks global and phase scope. `TestPMSWorkerStartup` changes the level between phases and in saved state. |
+| Keep compatibility settings out of child processes | 7, 8, 9 | `TestPMSWorkerStartup` checks the export attribute and a child environment. `TestPMSBinaryStartup` repeats this through a binary upgrade. |
+| Fail on unmatched global filename patterns | 7, 8, 9 | `TestPMSShell/*/glob` requires the expansion error even if later commands succeed. `compat` also checks that the option is off in a phase. |
+| Start with `umask 022` and reset it for each phase | 9 | `TestPMSShell/*/umask` starts at `077`, changes the mask twice and checks a file created after restoring state. Arise also runs this control for 7 and 8. |
+
+Encoding, line endings and restrictions on global ebuild code apply to
+ebuild authors. PMS 8 and 9 also limit name references to local scope.
+These checks cover the manager’s shell setup. They do not certify ebuild
+contents or require that the manager reject every invalid script.
+
+## Compare alternate environments
+
+Run [the environment check](../../scripts/check_pms_environments.py)
+from the Arise checkout on Gentoo. Choose any combination of the options
+below. Use trusted stage3 roots for the host architecture and verify
+the stage3 signatures before extraction.
+
+```sh
+python3 -B scripts/check_pms_environments.py --host
+python3 -B scripts/check_pms_environments.py --stage3 openrc /srv/openrc --stage3 systemd /srv/systemd
+python3 -B scripts/check_pms_environments.py --bash 7 /opt/bash-4.2/bin/bash --bash 8 /opt/bash-5.0/bin/bash --bash 9 /bin/bash
+python3 -B scripts/check_pms_environments.py --old-bash /opt/bash-4.1/bin/bash
+```
+
+The stage3 checks require Bubblewrap and unprivileged user namespaces.
+They mount the extracted system and `/var/db/repos/gentoo` read-only.
+Use `--repo DIR` for a different Gentoo tree. The root supplies Bash,
+Portage, its own profile selection and the installed database. The test
+compares Arise with Portage on architecture, CHOST, global USE and selected
+installed versions, then runs `doctor vdb` and the phase fixtures. A
+skipped fixture or missing result fails the check. No init system boots.
+
+`--bash` selects a particular interpreter for disposable worker fixtures.
+It checks each supported EAPI through the specified one and verifies
+that the shell rejects newer EAPIs. `--old-bash` checks
+that Bash 4.1 rejects all three. Use old interpreters only with trusted
+tests in an isolated environment.
+The fixtures cover startup, nested eclass metadata, USE projection, phase
+state, patch application and version helpers. To check a profile difference
+by hand, compare `arise info --value USE` with `portageq envvar USE`.
+The global list includes expanded and forced flags and excludes masked
+ones. Individual packages can have different USE selections.
+
+On 2026-12-16 the same Gentoo tree produced these results. Each root
+passed 78 worker cases across EAPIs 7–9. The USE counts are exact set
+matches against that root’s Portage. All three installed databases
+passed `doctor vdb`.
+
+| amd64 profile under `default/linux/amd64/23.0` | Portage | Enabled flags | Installed records |
+| --- | --- | ---: | ---: |
+| `split-usr/desktop` host | 3.0.82.2-r1 | 232 | 1,293 |
+| Base profile, merged OpenRC stage3 of 2026-12-06 | 3.0.83-r1 | 153 | 292 |
+| `systemd`, merged stage3 of 2026-12-13 | 3.0.83-r2 | 155 | 317 |
+
+Each passing cell below covers 26 required worker cases. Each refusal
+reported the required version before sourcing the ebuild. The older
+shells exposed errors in eclass inheritance and saving multiline values
+between phases.
+
+| Bash | EAPI 7 | EAPI 8 | EAPI 9 |
+| --- | --- | --- | --- |
+| 4.1.0 | Refused | Refused | Refused |
+| 4.2.0 | Passed | Refused | Refused |
+| 5.0.0 | Passed | Passed | Refused |
+| 5.3.20 | Passed | Passed | Passed |
 
 ## Check a change
 

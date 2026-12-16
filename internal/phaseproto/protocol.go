@@ -954,16 +954,23 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 		names = append(names, name)
 	}
 	sort.Strings(names)
+	// Direct worker requests may bypass profile projection. Apply the
+	// final unset list only to incoming values, never to saved phase state.
+	unset := strings.Fields(request.Env["ENV_UNSET"])
 	for _, name := range names {
 		value := request.Env[name]
 		switch name {
-		case "IUSE_EFFECTIVE", "IUSE_REFERENCEABLE", "GZIP", "BZIP", "BZIP2", "CDPATH", "GREP_OPTIONS", "GREP_COLOR", "GLOBIGNORE":
+		// PMS 7.3.1 allows an unset EAPI for both metadata and phases.
+		// Only the worker's private copy comes from the header check.
+		case "EAPI", "IUSE_EFFECTIVE", "IUSE_REFERENCEABLE", "GZIP", "BZIP", "BZIP2", "CDPATH", "GREP_OPTIONS", "GREP_COLOR", "GLOBIGNORE":
 			continue
 		}
 		if !safeToken.MatchString(name) || strings.HasPrefix(name, "___ARISE_") || packageEnvironmentReserved[name] {
 			return nil, fmt.Errorf("phase protocol: unsafe environment key %q", name)
 		}
-		command.Env = append(command.Env, name+"="+value)
+		if !slices.Contains(unset, name) {
+			command.Env = append(command.Env, name+"="+value)
+		}
 	}
 	var stderr bytes.Buffer
 	stdout, pipeErr := command.StdoutPipe()

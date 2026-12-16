@@ -1,6 +1,7 @@
 import unittest
 
-from check_compatibility import discrepancies
+from check_compatibility import discrepancies, worker_cases
+from check_pms_environments import verify_cases, compare_flags
 
 
 class EvidenceTest(unittest.TestCase):
@@ -15,6 +16,31 @@ class EvidenceTest(unittest.TestCase):
 
 	def test_complete(self):
 		self.assertEqual(discrepancies([{"Action": "pass", "Test": "Worker/9"}], ["Worker/9"]), [])
+
+
+class EnvironmentTest(unittest.TestCase):
+	def test_requires_specific_worker_results(self):
+		cases = worker_cases("7")
+		log = "\n".join("    --- PASS: " + case + " (0.01s)" for case in cases)
+		self.assertGreater(verify_cases(log, ["7"]), 0)
+		with self.assertRaises(ValueError):
+			verify_cases(log, ["7", "8"])
+		for result in ("SKIP", "FAIL", "MISSING"):
+			with self.assertRaises(ValueError):
+				verify_cases(log.replace("PASS: TestPMSWorkerStartup/7/unset", result + ": TestPMSWorkerStartup/7/unset"), ["7"])
+
+	def test_requires_every_compatible_eapi(self):
+		log = "\n".join("--- PASS: " + case for case in worker_cases("8"))
+		with self.assertRaises(ValueError):
+			verify_cases(log, ["7", "8"])
+		log += "\n" + "\n".join("--- PASS: " + case for case in worker_cases("7"))
+		self.assertEqual(verify_cases(log, ["7", "8"]), 52)
+
+	def test_profile_flags_compare_sets(self):
+		self.assertEqual(compare_flags("ssl systemd", "systemd  ssl"), 2)
+		for actual in ("ssl", "ssl systemd split-usr", "ssl systemd -split-usr"):
+			with self.assertRaises(ValueError):
+				compare_flags("ssl systemd", actual)
 
 
 if __name__ == "__main__":

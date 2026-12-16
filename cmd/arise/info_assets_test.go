@@ -167,3 +167,42 @@ func TestInfoUseExpandDescriptions(t *testing.T) {
 		t.Errorf("exit %d: %q", code, out)
 	}
 }
+
+// The 23.0 profile masks a flag forced by the base profile. Split-/usr
+// profiles undo that mask and force the flag again.
+func TestPMSInfoGlobalUse(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		for _, layout := range []string{"merged", "split"} {
+			t.Run(api+"/"+layout, func(t *testing.T) {
+				t.Setenv("USE", "-removed custom")
+				repo, _, _ := infoFixture(t, api)
+				dir := filepath.Join(repo, "profiles")
+				write := func(name, text string) { writeInfoAsset(t, filepath.Join(dir, name), text) }
+				write("base/make.defaults", "USE=\"split-usr removed acl\"\nUSE_EXPAND=\"VIDEO_CARDS\"\nVIDEO_CARDS=\"test\"\n")
+				write("base/use.force", "split-usr\n")
+				write("merged/parent", "../base\n")
+				write("merged/use.force", "-split-usr\n")
+				write("merged/use.mask", "split-usr\n")
+				write("split/parent", "../merged\n")
+				write("split/use.mask", "-split-usr\n")
+				write("split/use.force", "split-usr\n")
+				if err := os.Symlink(filepath.Join(dir, layout), filepath.Join(*portageConfigRoot, "make.profile")); err != nil {
+					t.Fatal(err)
+				}
+				want := "acl custom video_cards_test"
+				if layout == "split" {
+					want = "acl custom split-usr video_cards_test"
+				}
+				out, code := captureInfoOutput(t, func() int { return runInfoQuery([]string{"--value", "USE"}) })
+				if code != 0 || out != want+"\n" {
+					t.Errorf("USE = %q (%d), want %q", out, code, want)
+				}
+				*jsonOutput = true
+				rows := machineRows(t, "info", "value", 0, func() int { return runInfoQuery([]string{"--value", "USE*"}) })
+				if len(rows) < 2 || rows[0]["name"] != "USE" || rows[0]["value"] != want {
+					t.Fatalf("USE wildcard: %v", rows)
+				}
+			})
+		}
+	}
+}

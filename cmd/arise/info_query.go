@@ -217,6 +217,17 @@ func runInfoValues(names []string) int {
 	for name, value := range cfg.MakeConf {
 		values[name] = value
 	}
+	// A portageq-style USE query reports enabled global flags after
+	// USE_EXPAND, forces and masks. Keep explicit disables in cfg.USE
+	// for the resolver and preserve the raw configuration for other keys.
+	var enabled []string
+	for _, flag := range cfg.USE {
+		if !strings.HasPrefix(flag, "-") {
+			enabled = append(enabled, flag)
+		}
+	}
+	sort.Strings(enabled)
+	values["USE"] = strings.Join(enabled, " ")
 	values["DISTDIR"] = *distfilesDir
 	values["PKGDIR"] = *binpkgDir
 	values["PORTDIR"] = *repoPath

@@ -493,3 +493,44 @@ func TestPrefixBinaryImageBoundary(t *testing.T) {
 		})
 	}
 }
+
+// A binary brings a build-time environment into a new shell. Check both
+// the incoming archive and the state subsequently loaded for replacement.
+func TestPMSBinaryStartup(t *testing.T) {
+	t.Parallel()
+	key := testgpg.New(t, "startup@example.invalid")
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			t.Parallel()
+			cfg := signedLifecycleConfig(t, key)
+			level := map[string]string{"7": "4.2", "8": "5.0", "9": "5.3"}[api]
+			body := strings.ReplaceAll(`
+export BASH_COMPAT=4.1 GZIP=old GREP_OPTIONS=old ORDINARY=archive
+verify_shell() {
+	[[ $BASH_COMPAT == LEVEL && ! $(declare -p BASH_COMPAT) =~ ^declare\ -[^[:space:]]*x ]] || die "wrong Bash compatibility"
+	[[ ! -v GZIP && ! -v GREP_OPTIONS ]] || die "stale tool controls"
+	[[ $(printenv ORDINARY) == "$1" ]] || die "lost $1 export"
+	echo "$EBUILD_PHASE:$ORDINARY" >> "$EROOT/checks" || die "record phase"
+}
+pkg_setup() { verify_shell archive; export ORDINARY=setup; }
+pkg_preinst() { verify_shell setup; export ORDINARY=preinst; }
+pkg_postinst() { verify_shell preinst; export ORDINARY=postinst; }
+pkg_prerm() { verify_shell postinst; export ORDINARY=prerm; }
+pkg_postrm() { verify_shell prerm; }
+`, "LEVEL", level)
+			cfg.BinaryPackagePath = signedLifecyclePackage(t, key, api, "1", "0", body, "setup", "preinst", "postinst", "prerm", "postrm")
+			if err := InstallBinaryPackage(t.Context(), "=app-misc/demo-1", cfg); err != nil {
+				t.Fatal(err)
+			}
+			cfg.AllowLiveUpgrade = true
+			cfg.BinaryPackagePath = signedLifecyclePackage(t, key, api, "2", "0", "pkg_setup() { :; }\n", "setup")
+			if err := InstallBinaryPackage(t.Context(), "=app-misc/demo-2", cfg); err != nil {
+				t.Fatal(err)
+			}
+			got, err := os.ReadFile(filepath.Join(cfg.RootDir, "checks"))
+			if err != nil || string(got) != "setup:archive\npreinst:setup\npostinst:preinst\nprerm:postinst\npostrm:prerm\n" {
+				t.Fatalf("phase state %q, %v", got, err)
+			}
+		})
+	}
+}

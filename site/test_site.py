@@ -142,6 +142,11 @@ class SiteTests(unittest.TestCase):
 			for case, section in (("SystemCommands", "12.1.1"), ("WorkerNamespace", "12.3.17"), ("HelperNamespace", "12.3.17")):
 				self.assertIn(section, dict(case_references("internal/phaseproto", f"TestPMS{case}/{api}/example", api)))
 			self.assertIn("12.2", dict(case_references("internal/integration", f"TestPMSPhaseExecution/{api}", api)))
+			for mode, want in (("metadata", {"7.3.1"}), ("unset", {"5.3.2", "11.1"}), ("split", {"6", "11.2"})):
+				refs = dict(case_references("internal/phaseproto", f"TestPMSWorkerStartup/{api}/{mode}", api))
+				self.assertEqual(set(refs), want)
+			binary = dict(case_references("internal/rebuild", f"TestPMSBinaryStartup/{api}", api))
+			self.assertEqual(set(binary), {"6", "11.1", "11.2"})
 			required = list(case_references("internal/phaseproto", f"TestPMSPhaseRequiredUse/{api}/valid", api))
 			self.assertEqual(required[0][0], "8.2.7" if api == "7" else "7.3.4")
 		for edition, anchor in (
@@ -224,6 +229,9 @@ class SiteTests(unittest.TestCase):
 					self.assertNotIn("None", url)
 					self.assertIn(f'href="{url}">§{section}</a>', row, case)
 		for api in ("7", "8", "9"):
+			for layout in ("merged", "split"):
+				refs = dict(case_references("cmd/arise", f"TestPMSInfoGlobalUse/{api}/{layout}", api))
+				self.assertEqual(set(refs), {"5.2.12" if api == "9" else "5.2.11", "5.3.2", "11.1.1"})
 			for mode, section in (("inactive", "8.2.2"), ("alternative", "8.2.3")):
 				refs = dict(case_references("internal/executor", f"TestPMSLicenseFiles/{api}/{mode}", api))
 				self.assertEqual(set(refs), {"4.5", "7.3", section})

@@ -38,6 +38,8 @@ WORKER_SECTIONS = {
 	"TestPMSWorkerNamespace": ("12.3.17",),
 	"TestPMSHelperNamespace": ("12.3.17",),
 	"TestPMSShell": ("6",),
+	"TestPMSWorkerStartup": ("11.1",),
+	"TestPMSMultilineState": ("11.2",),
 	"TestPMSDefaultPrepare": ("9.1.5",),
 	"TestPMSDefaultBuild": ("9.1.3", "9.1.4", "9.1.6", "9.1.7", "9.1.8", "9.1.9", "9.1.10"),
 	"TestPMSUnpack": ("12.3.15",),
@@ -86,6 +88,7 @@ REBUILD_SECTIONS = {
 	"TestPMSLegacyPostrm": ("9.1.13",),
 	"TestPMSBinaryRequiredUse": ("7.3.4",),
 	"TestPMSPrefixBinaryBuildOrder": ("9.1.3", "9.1.10", "9.1.11", "9.2", "11.1.3", "11.1.4"),
+	"TestPMSBinaryStartup": ("6", "11.1", "11.2"),
 	"TestPMSBinaryBuildOrder": ("9.1.2", "9.1.3", "9.1.10", "9.1.11", "9.2", "11.1"),
 	"TestPMSPrefixBinaryReplacementOrder": ("9.2", "11.1.2", "11.1.3", "11.3"),
 	"TestPMSBinaryReplacementOrder": ("9.1.2", "9.2", "11.1.2", "11.3"),
@@ -113,6 +116,7 @@ CASE_SECTIONS = {
 		"TestPMSUseDescriptions": ("4.4.3",),
 		"TestPMSLicensePaths": ("4.5",),
 		"TestPMSInfoPackages": ("4.4",),
+		"TestPMSInfoGlobalUse": ("5.2.12", "5.3.2", "11.1.1"),
 		"TestPMSProfileCatalog": ("4.4.1",),
 		"TestPMSProfileDeprecation": ("5.2.3",),
 	},
@@ -392,7 +396,13 @@ def case_references(package, case, eapi):
 	if not sections:
 		return
 	mode = case.split("/")[-1]
-	if name == "TestPMSCacheInvariance":
+	if name == "TestPMSWorkerStartup":
+		sections = {
+			"metadata": ("7.3.1",), "phase": ("7.3.1",),
+			"unset": ("5.3.2", "11.1"), "snapshot": ("11.1", "11.2"),
+			"compat": ("6",), "batch": ("6", "11.2"), "split": ("6", "11.2"),
+		}[mode]
+	elif name == "TestPMSCacheInvariance":
 		sections += {"legacy": ("14.2",), "inherited": ("10.2",), "cached": ("14.1",), "unknown": ("14.1",)}.get(mode, ())
 		if eapi == "9" and mode in ("cached", "unknown"):
 			sections += ("14.3",)

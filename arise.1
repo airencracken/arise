@@ -776,6 +776,7 @@ Portage configuration and repository paths:
 arise info
 arise \-\-json info
 arise info \-\-value DISTDIR PKGDIR
+arise info \-\-value USE
 arise info \-\-repositories
 arise info \-\-repo-path gentoo
 arise info \-\-eclasses gentoo
@@ -785,6 +786,9 @@ arise info \-\-preserved-libs
 arise info \-\-is-protected /etc/hosts
 .EE
 
+.PP
+\fBarise info \-\-value USE\fR lists enabled global flags after profile
+masks, forces and USE_EXPAND. Individual packages can have different flags.
 .PP
 Maintainer discovery and machine-readable state:
 .EX

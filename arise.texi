@@ -470,6 +470,7 @@ $ arise --json info
 
 # Portage configuration and repository paths
 $ arise info --value DISTDIR PKGDIR
+$ arise info --value USE
 $ arise info --repositories
 $ arise info --repo-path gentoo
 $ arise info --eclasses gentoo
@@ -483,6 +484,9 @@ $ arise search --search-maintainer maintainer@@gentoo.org
 $ arise search --search-orphaned
 $ arise state json
 @end example
+
+@command{arise info --value USE} lists enabled global flags after profile
+masks, forces and @code{USE_EXPAND}. Individual packages can have different flags.
 
 If a source build reports a missing license, run
 @command{arise info --license-path @var{repo} @var{license}}.

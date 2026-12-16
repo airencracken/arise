@@ -1,6 +1,7 @@
 package phaseproto
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -13,6 +14,25 @@ import (
 // need their own initial shell settings (PMS chapter 6).
 func TestPMSShell(t *testing.T) {
 	for _, eapi := range []string{"7", "8", "9"} {
+		t.Run(eapi+"/version", func(t *testing.T) {
+			// Probe the interpreter selected by PATH independently of the worker.
+			// The alternate-shell runner also tries every newer EAPI on it.
+			out, err := exec.CommandContext(t.Context(), "bash", "--noprofile", "--norc", "-c", `printf '%s' "$BASH_VERSION"`).Output()
+			if err != nil {
+				t.Fatal(err)
+			}
+			var major, minor int
+			if _, err := fmt.Sscanf(string(out), "%d.%d", &major, &minor); err != nil {
+				t.Fatal(err)
+			}
+			minimum := map[string][2]int{"7": {4, 2}, "8": {5, 0}, "9": {5, 3}}[eapi]
+			if major < minimum[0] || major == minimum[0] && minor < minimum[1] {
+				message := fmt.Sprintf("EAPI %s requires Bash %d.%d or newer", eapi, minimum[0], minimum[1])
+				runPMSWorker(t, eapi, "die sourced_on_old_bash", message)
+				return
+			}
+			runPMSWorker(t, eapi, "src_compile() { :; }", "")
+		})
 		t.Run(eapi+"/glob", func(t *testing.T) {
 			runPMSWorker(t, eapi, "files=( ./no-such-arise-source-* )\nsrc_compile() { :; }", "no match")
 		})

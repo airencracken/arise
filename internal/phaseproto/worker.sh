@@ -69,6 +69,23 @@ ___arise_emit() {
 	printf '{"protocol":1,"id":"%s","sequence":%d,%s}\n' "$___ARISE_ID" "$___ARISE_LOG_SEQUENCE" "$1" >&3
 	printf '%d\n' "$((___ARISE_LOG_SEQUENCE+1))" > "$___ARISE_SEQUENCE_FILE"
 }
+# PMS 6, table 6.1. Keep the compatibility level local to this shell.
+case $___ARISE_EAPI in
+	7) ___ARISE_BASH_LEVEL=4.2 ;;
+	8) ___ARISE_BASH_LEVEL=5.0 ;;
+	9) ___ARISE_BASH_LEVEL=5.3 ;;
+esac
+readonly ___ARISE_BASH_LEVEL
+# Stop before Bash parses the helper definitions. Bash 4.1 cannot
+# parse the -v conditional used below, even in an uncalled function.
+if (( BASH_VERSINFO[0] < ${___ARISE_BASH_LEVEL%.*} ||
+	(BASH_VERSINFO[0] == ${___ARISE_BASH_LEVEL%.*} && BASH_VERSINFO[1] < ${___ARISE_BASH_LEVEL#*.}) )); then
+	___arise_escape_json "EAPI $___ARISE_EAPI requires Bash $___ARISE_BASH_LEVEL or newer" || exit 1
+	___arise_emit '"kind":"log","stream":"stdout","message":"'"$___ARISE_ESCAPED"'"'
+	___ARISE_RESULT_EMITTED=1
+	___arise_emit '"kind":"result","exit_code":126'
+	exit 126
+fi
 # Ebuilds and eclasses call these helpers by name. Default phase functions
 # are dispatched dynamically using EBUILD_PHASE_FUNC.
 # shellcheck disable=SC2329
@@ -755,7 +772,7 @@ ___arise_source_eclass() {
 		if [[ ${!___arise_metadata_name-} ]]; then
 			___ARISE_ECLASS_METADATA[$___arise_metadata_name]+=" ${!___arise_metadata_name}"
 		fi
-		if [[ -v ___arise_metadata_saved[$___arise_metadata_name] ]]; then
+		if [[ ${___arise_metadata_saved[$___arise_metadata_name]+present} ]]; then
 			printf -v "$___arise_metadata_name" '%s' "${___arise_metadata_saved[$___arise_metadata_name]}"
 		else
 			unset "$___arise_metadata_name"
@@ -1690,6 +1707,24 @@ ___arise_refresh_defined_phases() {
 	done
 	[[ $DEFINED_PHASES ]] || DEFINED_PHASES=-
 }
+# Older shells print literal newlines inside scalar or array declarations.
+# Frame them individually in one producer. An empty final record marks
+# success so an interrupted producer cannot publish a partial snapshot.
+___arise_write_framed_variables() {
+	local ___ARISE_NAME ___ARISE_RECORD
+	while IFS= read -r -d '' ___ARISE_RECORD; do
+		[[ $___ARISE_RECORD ]] || return 0
+		___arise_write_declaration "${___ARISE_RECORD%$'\n'}" || return
+	done < <(
+		while IFS= read -r ___ARISE_NAME; do
+			___arise_persist_variable "$___ARISE_NAME" || continue
+			builtin declare -p "$___ARISE_NAME" || exit 1
+			printf '\0' || exit 1
+		done < <(compgen -v | /usr/bin/env LC_ALL=C PATH=/usr/bin:/bin sort -u)
+		printf '\0'
+	)
+	return 1
+}
 ___arise_write_phase_environment() {
 	local ___ARISE_SAVE_NAME ___ARISE_SAVE_DECLARATION
 	local -a ___ARISE_SAVE_FUNCTIONS=()
@@ -1704,15 +1739,20 @@ ___arise_write_phase_environment() {
 		___arise_persist_variable "$___ARISE_SAVE_NAME" || continue
 		declare -p "$___ARISE_SAVE_NAME" >/dev/null 2>&1 || printf 'unset -v %s\n' "$___ARISE_SAVE_NAME" || return
 	done
-	# Bash quotes newlines inside declarations, so each complete variable is
-	# emitted on one line. Dump in bulk to avoid a subshell per variable.
-	while IFS= read -r ___ARISE_SAVE_DECLARATION; do
-		___ARISE_SAVE_NAME=${___ARISE_SAVE_DECLARATION#declare }
-		___ARISE_SAVE_NAME=${___ARISE_SAVE_NAME#* }
-		___ARISE_SAVE_NAME=${___ARISE_SAVE_NAME%%=*}
-		___arise_persist_variable "$___ARISE_SAVE_NAME" || continue
-		___arise_write_declaration "$___ARISE_SAVE_DECLARATION" || return
-	done < <(declare -p | /usr/bin/env LC_ALL=C PATH=/usr/bin:/bin sort)
+	# Probe the active shell rather than inferring quoting from BASH_COMPAT.
+	local ___ARISE_PROBE=$'a\nb'
+	if [[ $(builtin declare -p ___ARISE_PROBE) == *$'\n'* ]]; then
+		___arise_write_framed_variables || return
+	else
+		# One line per variable. Keep the fast bulk dump on newer Bash.
+		while IFS= read -r ___ARISE_SAVE_DECLARATION; do
+			___ARISE_SAVE_NAME=${___ARISE_SAVE_DECLARATION#declare }
+			___ARISE_SAVE_NAME=${___ARISE_SAVE_NAME#* }
+			___ARISE_SAVE_NAME=${___ARISE_SAVE_NAME%%=*}
+			___arise_persist_variable "$___ARISE_SAVE_NAME" || continue
+			___arise_write_declaration "$___ARISE_SAVE_DECLARATION" || return
+		done < <(declare -p | /usr/bin/env LC_ALL=C PATH=/usr/bin:/bin sort)
+	fi
 	while IFS= read -r ___ARISE_SAVE_NAME; do
 		case $___ARISE_SAVE_NAME in ___arise_*) continue ;; esac
 		[[ ! ${___ARISE_WORKER_FUNCTIONS[$___ARISE_SAVE_NAME]-} ]] || continue
@@ -1724,8 +1764,10 @@ ___arise_write_phase_environment() {
 		# here-documents is never rewritten. Plain -f would print its body again.
 		while IFS= read -r ___ARISE_SAVE_DECLARATION; do
 			[[ $___ARISE_SAVE_DECLARATION == 'declare -f '* || $___ARISE_SAVE_DECLARATION == 'declare -fr '* ]] && continue
+			___ARISE_SAVE_NAME=${___ARISE_SAVE_DECLARATION#declare -* }
+			[[ $___ARISE_SAVE_NAME != ___arise_* && ! ${___ARISE_WORKER_FUNCTIONS[$___ARISE_SAVE_NAME]-} ]] || continue
 			___arise_write_declaration "$___ARISE_SAVE_DECLARATION" || return
-		done < <(shopt -u extdebug; declare -Fp "${___ARISE_SAVE_FUNCTIONS[@]}")
+		done < <(shopt -u extdebug; declare -F)
 	fi
 	return 0
 }
@@ -1972,22 +2014,18 @@ ___arise_restore_managed_environment() {
 	fi
 	___arise_profile_visibility
 }
-# PMS 6, table 6.1. Keep the compatibility level local to this shell.
-case $___ARISE_EAPI in
-	7) ___ARISE_BASH_LEVEL=4.2 ;;
-	8) ___ARISE_BASH_LEVEL=5.0 ;;
-	9) ___ARISE_BASH_LEVEL=5.3 ;;
-esac
-if (( BASH_VERSINFO[0] * 10 + BASH_VERSINFO[1] < ${___ARISE_BASH_LEVEL/./} )); then
-	printf 'EAPI %s requires Bash %s or newer\n' "$___ARISE_EAPI" "$___ARISE_BASH_LEVEL" >"$___ARISE_LOG_FILE"
-	___ARISE_STATUS=126
-else
-	BASH_COMPAT=$___ARISE_BASH_LEVEL
-	export -n BASH_COMPAT
-	# Bash 5.2 introduced two defaults unaffected by BASH_COMPAT.
-	if (( BASH_VERSINFO[0] * 10 + BASH_VERSINFO[1] >= 52 )); then
-		builtin shopt -u globskipdots patsub_replacement
+___arise_shell_compatibility() {
+	# A foreign snapshot or a preceding phase can replace the value or
+	# restore its export attribute independently.
+	if [[ ${BASH_COMPAT-} != "$___ARISE_BASH_LEVEL" ]]; then
+		BASH_COMPAT=$___ARISE_BASH_LEVEL || return 125
 	fi
+	builtin export -n BASH_COMPAT || return 125
+}
+___arise_shell_compatibility || ___ARISE_STATUS=$?
+# Bash 5.2 introduced two defaults unaffected by BASH_COMPAT.
+if (( BASH_VERSINFO[0] > 5 || (BASH_VERSINFO[0] == 5 && BASH_VERSINFO[1] >= 2) )); then
+	builtin shopt -u globskipdots patsub_replacement
 fi
 if [[ $___ARISE_EAPI == 9 ]]; then
   export -n CATEGORY P PF PN PV PR PVR A FILESDIR DISTDIR WORKDIR S ROOT EROOT T EPREFIX D ED USE EBUILD_PHASE EBUILD_PHASE_FUNC MERGE_TYPE REPLACING_VERSIONS REPLACED_BY_VERSION ECLASS INHERITED DEFINED_PHASES 2>/dev/null || :
@@ -2025,6 +2063,13 @@ if (( ___ARISE_STATUS == 0 )); then
 		# shellcheck source=/dev/null
 		source "${___ARISE_NORMALIZED_SNAPSHOT:-${___ARISE_ENVIRONMENT_OVERLAY:-${___ARISE_ENVIRONMENT:-$___ARISE_EBUILD}}}" >>"$___ARISE_LOG_FILE" 2>&1
 		___ARISE_STATUS=$?
+		___arise_shell_compatibility || ___ARISE_STATUS=$?
+		# PMS 11.1 excludes these settings from the initial environment.
+		# A saved binary or installed environment bypasses the exec filter.
+		# Preserve ordinary package exports across the phase sequence (11.2).
+		if [[ ${___ARISE_ENVIRONMENT-} && ! ${___ARISE_ENVIRONMENT_OVERLAY-} ]]; then
+			builtin unset -v GZIP BZIP BZIP2 CDPATH GREP_OPTIONS GREP_COLOR GLOBIGNORE || ___ARISE_STATUS=125
+		fi
 	else
 		___ARISE_STATUS=$?
 	fi
@@ -2218,6 +2263,7 @@ ___arise_run_one_phase() {
       *) printf 'phase function %s is not defined\n' "$___ARISE_RUNNING_PHASE"; ___ARISE_PHASE_STATUS=127 ;;
     esac
   fi
+	___arise_shell_compatibility || return 125
 	PATH=${PATH//"$___ARISE_COMMAND_DIR:"/}
 	[[ ! -s $___ARISE_DIE_FILE ]] || ___ARISE_PHASE_STATUS=1
 	if (( ___ARISE_PHASE_STATUS == 0 )); then

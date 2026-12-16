@@ -89,7 +89,7 @@ check_profile() {
 		if [[ $EAPI == 9 ]]; then
 			[[ ${!name@a} != *x* ]] || die "exported $name at $EBUILD_PHASE"
 		else
-			[[ ${!name@a} == *x* ]] || die "unexported $name at $EBUILD_PHASE"
+			[[ $(declare -p "$name") =~ ^declare\ -[^[:space:]]*x ]] || die "unexported $name at $EBUILD_PHASE"
 		fi
 	done
 	[[ $PROBE_CPU == beta && $PROBE_PLATFORM == unix && $USE_EXPAND_VALUES_PROBE_CPU == "alpha beta gamma" ]] || die "wrong profile projection"
@@ -97,7 +97,7 @@ check_profile() {
 	[[ $ac_cv_probe == "parent value with spaces" && $PROBE_KEEP == "keep this" ]] || die "missing defaults"
 	[[ $PROFILE_ONLY_VARIABLES == ARCH && $USE_EXPAND_VALUES_ORDINARY == unrelated ]] || die "missing ordinary variable"
 	for name in PROFILE_ONLY_VARIABLES ac_cv_probe PROBE_KEEP USE_EXPAND_VALUES_ORDINARY HOME TMPDIR SYSROOT ESYSROOT BROOT; do
-		[[ ${!name@a} == *x* ]] || die "not exported $name"
+		[[ $(declare -p "$name") =~ ^declare\ -[^[:space:]]*x ]] || die "not exported $name"
 	done
 }
 check_profile
@@ -152,7 +152,10 @@ verify_saved() {
 	if [[ $EAPI == 9 ]]; then
 		[[ ${PROBE_CPU@a} != *x* && ${USE_EXPAND@a} != *x* && ${USE_EXPAND_VALUES_PROBE_CPU@a} != *x* ]] || die 'stale export'
 	else
-		[[ ${PROBE_CPU@a} == *x* && ${USE_EXPAND@a} == *x* && ${USE_EXPAND_VALUES_PROBE_CPU@a} == *x* ]] || die 'lost export'
+		local name
+		for name in PROBE_CPU USE_EXPAND USE_EXPAND_VALUES_PROBE_CPU; do
+			[[ $(declare -p "$name") =~ ^declare\ -[^[:space:]]*x ]] || die "lost export $name"
+		done
 	fi
 }
 pkg_prerm() { verify_saved; export PHASE_RESULT=prerm; }

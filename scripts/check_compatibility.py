@@ -17,7 +17,10 @@ def worker_cases(eapi):
 	return [
 		f"TestSupportedEAPIDefaultAndLifecycleMatrix/EAPI-{eapi}",
 		f"TestBashWorkerElogInCommandSubstitution/EAPI-{eapi}",
-		*[f"TestPMSShell/{eapi}/{case}" for case in ("compat", "glob", "umask")],
+		*[f"TestPMSWorkerStartup/{eapi}/{case}" for case in (
+			"metadata", "phase", "unset", "snapshot", "compat", "batch", "split",
+		)],
+		*[f"TestPMSShell/{eapi}/{case}" for case in ("version", "compat", "glob", "umask")],
 		*[f"TestPMSSystemCommands/{eapi}/{case}" for case in ("builtins", "sed", "patch", "find-xargs")],
 		*[f"TestPMSWorkerNamespace/{eapi}/{case}" for case in (
 			"marker_payload_class_message_part", "line", "sequence", "s_ch_code_escaped",
@@ -62,6 +65,7 @@ def worker_cases(eapi):
 		*[f"TestPMSEclassExports/{eapi}/{case}" for case in (
 			"metadata", "batch", "split", "outside", "unknown", "missing", "empty",
 		)],
+		f"TestPMSMultilineState/{eapi}",
 		f"TestPMSProfileRestoredEnvironment/{eapi}",
 		*[f"TestPMSProfilePhaseEnvironment/{eapi}/{mode}" for mode in ("batch", "split")],
 		f"TestPMSUseAndListHelpers/{eapi}",
@@ -121,6 +125,7 @@ CHECKS = {
 			*[f"TestPMSBuildRootPlanning/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSUseDescriptions/{eapi}/{mode}" for eapi in EAPIS
 				for mode in ("scope", "fallback", "batch", "invalid", "malformed", "links")],
+			*[f"TestPMSInfoGlobalUse/{eapi}/{layout}" for eapi in EAPIS for layout in ("merged", "split")],
 			*[f"TestPMSLicensePaths/{eapi}/{mode}" for eapi in EAPIS
 				for mode in ("inherit", "override", "links", "invalid", "missing", "empty", "directory", "dangling", "fifo", "escape")],
 			*[f"TestPMSProfileCatalog/{eapi}/{mode}" for eapi in EAPIS
@@ -219,6 +224,7 @@ CHECKS = {
 			*[f"TestPMSReplacementRequiredUse/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSLegacyPostrm/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSBinaryRequiredUse/{eapi}" for eapi in EAPIS],
+			*[f"TestPMSBinaryStartup/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSBinaryBuildOrder/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSPrefixBinaryBuildOrder/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSBinaryReplacementOrder/{eapi}" for eapi in EAPIS],
