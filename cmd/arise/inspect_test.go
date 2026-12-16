@@ -98,3 +98,24 @@ func TestInspectRepositoryRoots(t *testing.T) {
 		t.Fatalf("custom config inherited repositories: %v %v", repos, err)
 	}
 }
+
+func TestInspectConstraintReason(t *testing.T) {
+	previous := color.UseColor
+	color.UseColor = false
+	t.Cleanup(func() { color.UseColor = previous })
+	var output bytes.Buffer
+	writeInspectReport(&output, packageinspect.Report{
+		Query: "app-misc/tool",
+		Candidates: []packageinspect.Candidate{{
+			Package: gentooling.PackageID{Category: "app-misc", Name: "tool", Version: "1", Slot: "0", Repository: "gentoo"},
+			EAPI:    "9",
+			Visibility: gentooling.VisibilityResult{
+				Status:   gentooling.VisibilityRequiredUseMasked,
+				Evidence: []gentooling.VisibilityEvidence{{Kind: "required-use", Value: "^^ ( a b )", Reason: "effective USE does not satisfy REQUIRED_USE"}},
+			},
+		}},
+	})
+	if got := output.String(); !strings.Contains(got, "REQUIRED_USE: ^^ ( a b )") || !strings.Contains(got, "effective USE does not satisfy REQUIRED_USE") || strings.Contains(got, " at :0") {
+		t.Errorf("missing constraint reason or misleading location: %s", got)
+	}
+}

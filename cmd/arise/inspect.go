@@ -179,6 +179,10 @@ func writeInspectReport(writer io.Writer, report packageinspect.Report) {
 		fmt.Fprintf(writer, "    %s %s\n", color.Bold("USE enabled:"), color.Green(listOrNone(enabled)))
 		fmt.Fprintf(writer, "    %s %s\n", color.Bold("USE disabled:"), color.Red(listOrNone(disabled)))
 		for _, evidence := range candidate.Visibility.Evidence {
+			if evidence.Kind == "required-use" {
+				fmt.Fprintf(writer, "    %s %s\n      %s\n", color.Bold("REQUIRED_USE:"), evidence.Value, evidence.Reason)
+				continue
+			}
 			fmt.Fprintf(writer, "    %s %s %s at %s:%d\n", color.Bold("Visibility evidence:"),
 				evidence.Kind, evidence.Value, evidence.Source.Path, evidence.Source.Line)
 		}

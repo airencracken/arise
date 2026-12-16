@@ -68,6 +68,13 @@ Package USE sections contain ordered rules: the final flag state depends on a
 package's version, slot, repository, stability and IUSE. Use `arise inspect ATOM`
 for package-specific effective USE and visibility on the configured system.
 
+For EAPIs 7–9, `arise inspect` keeps candidates with failed `REQUIRED_USE`
+checks in the report. The JSON visibility status is `required_use_masked`
+when the selected flags fail the rule and `invalid_required_use` when the
+expression is malformed or names an undeclared flag. If a keyword or package
+mask takes precedence, look for `required-use` in the visibility evidence.
+Use `arise --json inspect sys-libs/zlib` to see the report structure.
+
 For example, if `arise profile show` and `arise inspect sys-libs/zlib`
 disagree on `static-libs`, check `/etc/portage/profile/package.use.force`
 and `/etc/portage/profile/package.use.mask`. Arise applies the administrator's

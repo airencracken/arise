@@ -305,6 +305,16 @@ Portage difference. The second reports pkgcore differences for review.
 These runs exercise metadata and policy on one host. They do not verify
 cache freshness, package builds on the target CPUs or complete update plans.
 
+### Compare inspection with repository queries
+
+Run `make test-live-inspection` or
+`ARISE_PROFILE_ROOT=/mnt/gentoo make test-live-inspection` to compare how
+`arise inspect` and repository queries evaluate `REQUIRED_USE`. The check
+includes keyword-masked versions and requires samples for EAPIs 7, 8 and 9.
+It reads the configured metadata caches, reporting repositories without a
+cache. Run `make compare-profiles` on the same root to compare the query
+decisions with Portage and pkgcore.
+
 ### Live comparisons
 
 Run `make test-live-sets` on a trusted Gentoo host with Python 3.14

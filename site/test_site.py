@@ -204,6 +204,11 @@ class SiteTests(unittest.TestCase):
 			self.assertIn(license_ref, case_references("internal/walker", f"TestPMSCacheDeclarations/{api}/license", api))
 			inherit = dict(case_references("internal/phaseproto", f"TestPMSMetadataInheritance/{api}", api))
 			self.assertIn("10.2", inherit)
+			self.assertIn("7.3", inherit)
+			magic = dict(case_references("internal/phaseproto", f"TestPMSMagicEclassVariables/{api}", api))
+			self.assertEqual(set(magic), {"7.4", "10.1"})
+			check = dict(case_references("internal/packageinspect", f"TestPMSInspectRequiredUse/{api}", api))
+			self.assertEqual(set(check), {"8.2.7" if api == "7" else "7.3.4", "11.1.1"})
 			self.assertEqual("3.1.6" in inherit, api == "9")
 
 	def test_edition_links(self):

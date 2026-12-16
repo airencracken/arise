@@ -1,10 +1,11 @@
 package portage
 
 import (
-	"maps"
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/airencracken/gentooling"
 )
 
 // PMS 5.2.4 and 5.3. A reference sees only earlier assignments. In
@@ -73,25 +74,9 @@ func (cfg *Config) ImplicitIUSE() []string {
 	if cfg == nil {
 		return nil
 	}
-	names := map[string]bool{}
-	for _, flag := range strings.Fields(cfg.MakeConf["IUSE_IMPLICIT"]) {
-		names[flag] = true
-	}
-	unprefixed := strings.Fields(cfg.MakeConf["USE_EXPAND_UNPREFIXED"])
-	for _, group := range cfg.UseExpandImplicit {
-		prefix := strings.ToLower(group) + "_"
-		plain := slices.Contains(unprefixed, group)
-		expand := slices.Contains(cfg.UseExpand, group)
-		for _, value := range strings.Fields(cfg.MakeConf["USE_EXPAND_VALUES_"+group]) {
-			if plain {
-				names[value] = true
-			}
-			if expand {
-				names[prefix+value] = true
-			}
-		}
-	}
-	return slices.Sorted(maps.Keys(names))
+	return (gentooling.EffectiveConfig{
+		Variables: cfg.MakeConf, UseExpand: cfg.UseExpand, UseExpandImplicit: cfg.UseExpandImplicit,
+	}).ImplicitIUSE()
 }
 
 func (cfg *Config) expandUse() {
