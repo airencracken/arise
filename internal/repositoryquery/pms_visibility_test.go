@@ -1,0 +1,155 @@
+package repositoryquery
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/airencracken/arise/internal/binpkg"
+	"github.com/airencracken/arise/internal/metadata"
+	"github.com/airencracken/arise/internal/portage"
+)
+
+func TestPMSVisibleRequiredUse(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			cfg := &portage.Config{
+				MakeConf:      map[string]string{"ARCH": "amd64", "IUSE_IMPLICIT": "implicit"},
+				USE:           []string{"implicit", "undeclared"},
+				UseStableMask: []string{"ssl"},
+			}
+			record := func(version, required string) *metadata.PackageMetadata {
+				return &metadata.PackageMetadata{Category: "cat", Package: "pkg", Version: version, SLOT: "0", Subslot: "abi", Repository: "repo", EAPI: api, KEYWORDS: "amd64", IUSE: "+ssl", REQUIRED_USE: required}
+			}
+			db := queryTestDB(t, record("1", "implicit !ssl"), record("2", "ssl"), record("3", "!ssl? ( undeclared )"), record("4", "^^ ( ssl"))
+			for _, want := range []string{"1", "2"} {
+				if want == "2" {
+					cfg.PackageAcceptKeywordRules = []portage.PackageUseRule{{Atom: "cat/pkg:0/abi::repo", Flags: []string{"~amd64"}}}
+				}
+				got, err := Visible(db, cfg, "cat/pkg")
+				if err != nil || len(got) != 1 || got[0].Version != want {
+					t.Errorf("want only %s from Visible, got %v %v", want, got, err)
+				}
+				best, err := BestVisible(db, cfg, "cat/pkg")
+				if err != nil || best == nil || best.Version != want {
+					t.Errorf("want best %s, got %v %v", want, best, err)
+				}
+				all, err := AllBestVisible(db, cfg)
+				if err != nil || len(all) != 1 || all[0].Version != want {
+					t.Errorf("want bulk %s, got %v %v", want, all, err)
+				}
+			}
+			if raw, err := BestMatching(db, "=cat/pkg-4"); err != nil || raw == nil || raw.Version != "4" {
+				t.Fatalf("lost diagnostic record: %v %v", raw, err)
+			}
+		})
+	}
+}
+
+func TestBinaryRequiredUse(t *testing.T) {
+	cfg := &portage.Config{MakeConf: map[string]string{"ARCH": "amd64"}, USE: []string{"-ssl"}}
+	idx := &binpkg.PackagesIndex{Packages: []binpkg.PackageIndexEntry{
+		{"CPV": "cat/pkg-1", "KEYWORDS": "amd64", "IUSE": "ssl", "USE": "ssl", "REQUIRED_USE": "ssl"},
+		{"CPV": "cat/pkg-2", "KEYWORDS": "amd64", "USE": "-ssl", "REQUIRED_USE": "ssl"},
+		{"CPV": "cat/pkg-3", "KEYWORDS": "", "USE": "ssl", "REQUIRED_USE": "ssl"},
+	}}
+	if best, err := BestBinary(idx, cfg, "cat/pkg"); err != nil || best["CPV"] != "cat/pkg-1" {
+		t.Errorf("binary flags or keywords ignored: %v %v", best, err)
+	}
+	if raw, err := BestBinaryMetadata(idx, cfg, "=cat/pkg-2"); err != nil || raw == nil {
+		t.Errorf("lost diagnostic record %v %v", raw, err)
+	}
+	cfg.ACCEPT_KEYWORDS = []string{"**"}
+	if best, err := BestBinary(idx, cfg, "cat/pkg"); err != nil || best["CPV"] != "cat/pkg-3" {
+		t.Errorf("explicit override ignored: %v %v", best, err)
+	}
+}
+
+// A profile file's EAPI is independent of both its parents and the ebuild.
+// The release-only defaults must disappear when another accepted testing
+// keyword can admit this version, including on a different architecture.
+func TestPMSMixedProfiles(t *testing.T) {
+	apis := []string{"7", "8", "9"}
+	for _, api := range apis {
+		t.Run(api, func(t *testing.T) {
+			record := &metadata.PackageMetadata{Category: "cat", Package: "pkg", Version: "1", EAPI: api, Repository: "repo", SLOT: "0", Subslot: "abi", KEYWORDS: "amd64 ~arm64", IUSE: "parent leaf locked allowed +hidden"}
+			db := queryTestDB(t, record)
+			for _, parent := range apis {
+				for _, leaf := range apis {
+					root := t.TempDir()
+					write := func(rel, body string) {
+						t.Helper()
+						path := filepath.Join(root, rel)
+						if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+							t.Fatal(err)
+						}
+						if err := os.WriteFile(path, []byte(body+"\n"), 0644); err != nil {
+							t.Fatal(err)
+						}
+					}
+					write("repos.conf", "[repo]\nlocation = "+filepath.Join(root, "repo"))
+					write("repo/profiles/base/eapi", parent)
+					write("repo/profiles/base/make.defaults", `ARCH="amd64"`)
+					write("repo/profiles/base/use.stable", "parent")
+					write("repo/profiles/base/package.use.stable.mask", "cat/pkg hidden")
+					write("repo/profiles/base/use.stable.mask", "allowed")
+					write("repo/profiles/current/parent", "../base")
+					write("repo/profiles/current/eapi", leaf)
+					write("repo/profiles/current/package.use.stable", "cat/pkg:0/abi leaf")
+					write("repo/profiles/current/package.use.stable.force", "cat/pkg:0/abi locked allowed hidden")
+					write("repo/profiles/current/package.use.mask", "cat/pkg -allowed")
+					if err := os.Symlink(filepath.Join(root, "repo/profiles/current"), filepath.Join(root, "make.profile")); err != nil {
+						t.Fatal(err)
+					}
+					for _, testing := range []bool{false, true} {
+						if testing {
+							write("package.accept_keywords", "=cat/pkg-1:0/abi::repo ~arm64")
+						}
+						cfg, err := portage.LoadEffectiveConfigWithEnvironment(root, nil)
+						if err != nil {
+							t.Fatal(err)
+						}
+						for flag, want := range map[string]bool{"parent": parent == "9" && !testing, "leaf": leaf == "9" && !testing, "locked": !testing, "allowed": !testing, "hidden": testing} {
+							for _, neg := range []bool{false, true} {
+								q := "cat/pkg[" + flag + "]"
+								if neg {
+									q = "cat/pkg[-" + flag + "]"
+								}
+								got, err := BestVisible(db, cfg, q)
+								if err != nil || (got != nil) != (want != neg) {
+									t.Fatalf("parent=%s child=%s testing=%t %s got=%t err=%v", parent, leaf, testing, q, got != nil, err)
+								}
+							}
+						}
+					}
+				}
+			}
+		})
+	}
+}
+
+// guru's nerdfonts declares the plain flag before its explicit default.
+func TestRepeatedIUSE(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			cfg := &portage.Config{MakeConf: map[string]string{"ARCH": "amd64"}}
+			m := &metadata.PackageMetadata{Category: "media-fonts", Package: "nerdfonts", Version: "3.5.1", EAPI: api, SLOT: "0", KEYWORDS: "amd64", REQUIRED_USE: "|| ( symbols other )"}
+			for _, raw := range []string{"symbols other +symbols", "+symbols other symbols", "-symbols other +symbols"} {
+				m.IUSE = raw
+				cfg.USE = nil
+				if !SourceVisible(m, cfg, "amd64") {
+					t.Errorf("%q lost explicit default", raw)
+				}
+				cfg.USE = []string{"-symbols"}
+				if SourceVisible(m, cfg, "amd64") {
+					t.Errorf("%q overrode user policy", raw)
+				}
+			}
+			cfg.USE = nil
+			m.IUSE = "+symbols other -symbols"
+			if SourceVisible(m, cfg, "amd64") {
+				t.Error("ignored later explicit disable")
+			}
+		})
+	}
+}

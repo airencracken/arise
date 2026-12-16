@@ -9,8 +9,8 @@ func (cfg *Config) VisibilityFilter(arch string) func(cp, cpv, slot, repo, keywo
 	masked := map[string]bool{}
 	fullMask := false
 	add := func(raw string) {
-		if a, ok := cachedGentoolingPolicyAtom(raw); ok && raw != "*/*" {
-			masked[a.Category+"/"+a.Package] = true
+		if cp, ok := policyRuleCP(raw); ok {
+			masked[cp] = true
 		} else {
 			fullMask = true
 		}
@@ -22,12 +22,6 @@ func (cfg *Config) VisibilityFilter(arch string) func(cp, cpv, slot, repo, keywo
 		add(raw)
 	}
 	rules := indexUseRules(cfg.PackageAcceptKeywordRules)
-	for _, rule := range cfg.PackageAcceptKeywordRules {
-		if _, ok := cachedGentoolingPolicyAtom(rule.Atom); !ok {
-			rules = nil
-			break
-		}
-	}
 	return func(cp, cpv, slot, repo, keywords string) bool {
 		if (fullMask || masked[cp]) && cfg.PackageMaskStatus(cpv, slot, repo).Masked {
 			return false

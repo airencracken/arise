@@ -513,7 +513,7 @@ func (nodes ResolverNodes) ToResolveGraph() *resolve.DepGraph {
 			if !m.Complete() {
 				continue
 			}
-			vi := rg.AddVersionFromRepository(cp, m.Version, m.SLOT, m.Subslot, false, iuseDefaults(m.IUSE), m.KEYWORDS, m.Repository)
+			vi := rg.AddVersionFromRepository(cp, m.Version, m.SLOT, m.Subslot, false, depstring.IUSEDefaults(m.IUSE), m.KEYWORDS, m.Repository)
 			vi.RepositoryPriority = repositoryPriority(m)
 			vi.Available = !m.EAPIBanned
 			vi.EAPIDeprecated = m.EAPIDeprecated
@@ -589,26 +589,6 @@ func (nodes ResolverNodes) ToResolveGraph() *resolve.DepGraph {
 	}
 
 	return rg
-}
-
-// iuseDefaults converts the profile-independent defaults encoded in IUSE into
-// the state expected by the resolver. A leading '+' enables a flag by default;
-// a leading '-' (or no prefix) leaves it disabled until USE/package.use
-// overrides it.
-func iuseDefaults(iuse string) map[string]bool {
-	flags := make(map[string]bool)
-	for raw := range strings.FieldsSeq(iuse) {
-		name := strings.TrimLeft(raw, "+-")
-		if name == "" {
-			continue
-		}
-		// Repeated unmarked flags declare membership without resetting
-		// an earlier explicit default. The last explicit marker wins.
-		if _, seen := flags[name]; !seen || name != raw {
-			flags[name] = raw[0] == '+'
-		}
-	}
-	return flags
 }
 
 func versionOrEmpty(a *atom.Atom) string {

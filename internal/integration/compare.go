@@ -902,10 +902,7 @@ print(json.dumps(records, sort_keys=True))
 	}
 	arch := cfg.MakeConf["ARCH"]
 	for _, record := range records {
-		base := make(map[string]bool)
-		for _, raw := range strings.Fields(record.IUSE) {
-			base[strings.TrimLeft(raw, "+-")] = strings.HasPrefix(raw, "+")
-		}
+		base := depstring.IUSEDefaults(record.IUSE)
 		stable := cfg.StableKeywordFor(record.CPV, record.Slot, record.Repo, record.Keywords, arch)
 		for flag, enabled := range cfg.EffectiveUseForStability(record.CPV, record.Slot, record.Repo, stable) {
 			if _, declared := base[flag]; declared {

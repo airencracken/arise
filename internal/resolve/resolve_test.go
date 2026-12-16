@@ -231,7 +231,7 @@ func TestVerifierRepairsDependencyOmittedFromPlannedPackage(t *testing.T) {
 		constraints: make(map[string][]*atom.Atom), constraintCauses: make(map[string][]ConflictRequirement),
 		useOverrides: make(map[string]map[string]bool), useChangeSeen: make(map[string]bool),
 		baseUseByVersion: make(map[*VersionInfo]map[string]bool), effectiveNodeUseCache: make(map[string]map[string]bool),
-		maskCache: make(map[string]portage.MaskStatus), keywordCache: make(map[string]bool),
+		maskCache: make(map[*VersionInfo]portage.MaskStatus), keywordCache: make(map[*VersionInfo]portage.KeywordStatus),
 		candidateCache: make(map[string]candidateCacheEntry),
 	}
 
@@ -512,7 +512,7 @@ func TestDecisionLedgerDoesNotCallSoleOmittedCandidateLowerPreference(t *testing
 		graph: g, config: DefaultResolveConfig(), constraints: map[string][]*atom.Atom{
 			"dev-util/xxd|0": {mustParse("dev-util/xxd")},
 		},
-		maskCache: make(map[string]portage.MaskStatus), keywordCache: make(map[string]bool),
+		maskCache: make(map[*VersionInfo]portage.MaskStatus), keywordCache: make(map[*VersionInfo]portage.KeywordStatus),
 		baseUseByVersion: make(map[*VersionInfo]map[string]bool),
 	}
 	ledger := r.buildDecisionLedger(nil, nil)
@@ -580,8 +580,8 @@ func TestDecisionLedgerIncludesRejectedAlternativesForWarningBlocker(t *testing.
 			Blocker: "dev-python/sphinx",
 		}},
 		onlyDepsTargets: make(map[string]bool),
-		maskCache:       make(map[string]portage.MaskStatus),
-		keywordCache:    make(map[string]bool),
+		maskCache:       make(map[*VersionInfo]portage.MaskStatus),
+		keywordCache:    make(map[*VersionInfo]portage.KeywordStatus),
 	}
 
 	ledger := r.buildDecisionLedger(nil, nil)
@@ -8184,7 +8184,7 @@ func TestRefreshCommittedDirectUpdatesRestoresRolledBackChildUpdate(t *testing.T
 		explicitTargets: make(map[string]bool), constraints: make(map[string][]*atom.Atom),
 		constraintCauses: make(map[string][]ConflictRequirement), useOverrides: make(map[string]map[string]bool),
 		useChangeSeen: make(map[string]bool), baseUseCache: make(map[string]map[string]bool),
-		maskCache: make(map[string]portage.MaskStatus), keywordCache: make(map[string]bool),
+		maskCache: make(map[*VersionInfo]portage.MaskStatus), keywordCache: make(map[*VersionInfo]portage.KeywordStatus),
 		backtrackRemaining: cfg.Backtrack,
 	}
 	r.seenDeps[dependencyVersionKey("virtual/parent", parent.Version, parent.Slot, parent.Repository)] = true

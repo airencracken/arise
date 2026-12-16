@@ -1531,3 +1531,61 @@ func TestSearchInstalledOnlyMetadata(t *testing.T) {
 		}
 	}
 }
+
+func TestPMSBestVisibleSearch(t *testing.T) {
+	t.Setenv("ACCEPT_KEYWORDS", "amd64")
+	t.Setenv("ARCH", "amd64")
+	t.Setenv("USE", "-ssl")
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			db := openTestDB(t)
+			root := t.TempDir()
+			write := func(name, text string) {
+				path := filepath.Join(root, name)
+				if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(path, []byte(text), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			write("etc/portage/make.conf", "ARCH=amd64\nACCEPT_KEYWORDS=amd64\n")
+			write("etc/portage/package.accept_keywords", "=cat/tool-2:0/new::repo ~amd64\n")
+			write("etc/portage/package.mask", "=cat/tool-4\n")
+			write("world", "cat/tool\n")
+			var entries []*metadata.PackageMetadata
+			for _, v := range []string{"1", "2", "3", "4"} {
+				m := &metadata.PackageMetadata{Category: "cat", Package: "tool", Version: v, SLOT: "0", Subslot: "new", Repository: "repo", EAPI: api, KEYWORDS: "amd64", IUSE: "ssl"}
+				if v == "2" {
+					m.KEYWORDS = "~amd64 -*"
+				}
+				if v == "3" {
+					m.REQUIRED_USE = "ssl"
+				}
+				entries = append(entries, m)
+				write("repo/cat/tool/tool-"+v+".ebuild", "EAPI="+api+"\n")
+				write("repo/metadata/md5-cache/cat/tool-"+v, fmt.Sprintf("EAPI=%s\nSLOT=0/new\nIUSE=ssl\nKEYWORDS=%s\nREQUIRED_USE=%s\n", api, m.KEYWORDS, m.REQUIRED_USE))
+			}
+			ingestTestData(t, db, entries)
+			for _, world := range []bool{false, true} {
+				cfg := SearchConfig{ConfigRoot: filepath.Join(root, "etc/portage"), Query: "tool", Versions: true, World: world, WorldFile: filepath.Join(root, "world"), VDBPath: filepath.Join(root, "var/db/pkg"), RepoPath: filepath.Join(root, "repo")}
+				rows, err := Search(db, cfg)
+				if err != nil || len(rows) != 1 || rows[0].BestVisibleVersion != "2" || len(rows[0].VersionInfo) != 4 {
+					t.Fatalf("world=%t: rows=%+v err=%v", world, rows, err)
+				}
+				data, err := JSONOutput(rows)
+				if err != nil || !strings.Contains(data, `"BestVisibleVersion": "2"`) || strings.Contains(data, `"RequiredUse"`) {
+					t.Fatalf("world=%t: json=%s err=%v", world, data, err)
+				}
+				if !world {
+					cfg.SkipVisibility = true
+					cfg.ConfigRoot = cfg.WorldFile // Not a directory.
+					rows, err = Search(db, cfg)
+					if err != nil || len(rows) != 1 || rows[0].BestVisibleVersion != "" || len(rows[0].VersionInfo) != 4 {
+						t.Fatalf("metadata-only rows=%+v err=%v", rows, err)
+					}
+				}
+			}
+		})
+	}
+}

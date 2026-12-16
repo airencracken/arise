@@ -140,12 +140,12 @@ func (r *profileRules) changes(cp, cpv, slot, repo string) []string {
 		return nil
 	}
 	if cp == "" {
-		if candidate, ok := cachedGentoolingCPV(cpv); ok {
-			cp = candidate.Category + "/" + candidate.Package
+		if candidate, ok := cachedPolicyAtom(cpv); ok {
+			cp = candidate.CP()
 		}
 	}
 	rules := r.packages
-	if cp != "" {
+	if cp != "" && r.index != nil {
 		rules = r.index[cp]
 	}
 	return packagePolicyChangesFor(rules, cpv, slot, repo)
@@ -221,7 +221,7 @@ func validStableRule(line string, perPackage bool) bool {
 	if len(fields) < 2 {
 		return false
 	}
-	if _, ok := cachedGentoolingPolicyAtom(fields[0]); !ok {
+	if _, err := atom.ParsePackageAtom(fields[0]); err != nil {
 		return false
 	}
 	for _, flag := range fields[1:] {

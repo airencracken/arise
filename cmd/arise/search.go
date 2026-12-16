@@ -1,10 +1,8 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -14,7 +12,6 @@ import (
 	"github.com/airencracken/arise/internal/ingest"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/search"
-	"github.com/airencracken/gentooling"
 )
 
 func runSearch(args []string, dbPath string) int {
@@ -106,6 +103,17 @@ func runSearch(args []string, dbPath string) int {
 		cfg.Versions = true
 	}
 
+	if cfg.Versions {
+		cfg.Policy, err = searchEffectiveConfig()
+		if err != nil {
+			if cfg.System || cfg.World {
+				fmt.Fprintf(os.Stderr, "search: load package policy: %v\n", err)
+				return 1
+			}
+			fmt.Fprintf(os.Stderr, "search: cannot determine visible versions or upgrades: %v\n", err)
+			cfg.SkipVisibility = true
+		}
+	}
 	results, err := search.Search(db, cfg)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "search: %v\n", err)
@@ -170,12 +178,12 @@ func runSearch(args []string, dbPath string) int {
 
 	var useExpand, useExpandHidden []string
 	arch := ""
-	effective, configErr := searchEffectiveConfig()
-	if configErr == nil {
+	effective := cfg.Policy
+	if effective != nil {
 		useExpand = append(useExpand, effective.UseExpand...)
 		useExpand = append(useExpand, effective.UseExpandImplicit...)
 		useExpandHidden = append(useExpandHidden, effective.UseExpandHidden...)
-		arch = effective.Variables["ARCH"]
+		arch = effective.MakeConf["ARCH"]
 	}
 
 	overlays := make(map[int]search.SearchResult)
@@ -183,7 +191,7 @@ func runSearch(args []string, dbPath string) int {
 		marker := color.Green("*")
 		if r.Installed {
 			marker = "[" + color.InstalledMarker("I") + "]"
-			if searchUpgradeAvailable(r, effective) {
+			if !cfg.SkipVisibility && searchUpgradeAvailable(r, effective) {
 				marker = "[" + color.ReverseBoldCyan("U") + "]"
 			}
 		}
@@ -269,27 +277,8 @@ func runSearch(args []string, dbPath string) int {
 	return searchExitCode(len(results))
 }
 
-func searchEffectiveConfig() (gentooling.EffectiveConfig, error) {
-	paths := gentooling.DefaultSystemPaths("/")
-	paths.ConfigRoot = *portageConfigRoot
-	paths.ActiveProfile = filepath.Join(*portageConfigRoot, "make.profile")
-	if _, err := os.Lstat(paths.ActiveProfile); os.IsNotExist(err) {
-		paths.ActiveProfile = ""
-	} else if err != nil {
-		return gentooling.EffectiveConfig{}, err
-	}
-	repositories, err := portage.EffectiveRepositoryPolicyOrder(*portageConfigRoot)
-	if err != nil {
-		return gentooling.EffectiveConfig{}, err
-	}
-	for _, repository := range repositories {
-		if repository.Name != "" && repository.Location != "" {
-			paths.Repositories = append(paths.Repositories, gentooling.RepositoryPath{
-				Name: repository.Name, Path: repository.Location,
-			})
-		}
-	}
-	return gentooling.ReadEffectiveConfig(context.Background(), paths, gentooling.ConfigOptions{Environment: os.Environ()})
+func searchEffectiveConfig() (*portage.Config, error) {
+	return portage.LoadEffectiveConfig(*portageConfigRoot)
 }
 
 func installedUseDisplay(installed search.InstalledVersion, expandGroups, hiddenGroups []string) string {
@@ -521,7 +510,7 @@ func normalizedSearchSlot(slot string) string {
 	return slot
 }
 
-func searchUpgradeAvailable(result search.SearchResult, effective gentooling.EffectiveConfig) bool {
+func searchUpgradeAvailable(result search.SearchResult, effective *portage.Config) bool {
 	installedBySlot := make(map[string]string, len(result.InstalledVersions))
 	for _, installed := range result.InstalledVersions {
 		slot := normalizedSearchSlot(installed.Slot)
@@ -539,21 +528,7 @@ func searchUpgradeAvailable(result search.SearchResult, effective gentooling.Eff
 		if installed == "" || compareSearchVersions(available.Version, installed) <= 0 {
 			continue
 		}
-		if effective.Variables["ARCH"] == "" {
-			// Searches without a host profile retain the metadata-only display.
-			if available.Stable && !available.Masked {
-				return true
-			}
-			continue
-		}
-		visibility, err := effective.EvaluateVisibility(context.Background(), gentooling.PackageVisibilityContext{
-			ID: gentooling.PackageID{
-				Category: result.Category, Name: result.Package, Version: available.Version,
-				Slot: slot, Subslot: available.Subslot, Repository: result.Repository,
-			},
-			Keywords: strings.Fields(available.Keywords),
-		})
-		if err == nil && visibility.Visible {
+		if result.VersionVisible(available, effective) {
 			return true
 		}
 	}

@@ -1141,8 +1141,8 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 		useChangeSeen:         make(map[string]bool),
 		baseUseByVersion:      make(map[*VersionInfo]map[string]bool),
 		effectiveNodeUseCache: make(map[string]map[string]bool),
-		maskCache:             make(map[string]portage.MaskStatus),
-		keywordCache:          make(map[string]bool),
+		maskCache:             make(map[*VersionInfo]portage.MaskStatus),
+		keywordCache:          make(map[*VersionInfo]portage.KeywordStatus),
 		candidateCache:        make(map[string]candidateCacheEntry),
 		implicitUsePrefixes:   normalizedImplicitUsePrefixes(config.PortageConfig),
 		portageConfig:         config.PortageConfig,
@@ -1540,8 +1540,8 @@ func VerifyTransaction(g *DepGraph, installs, removals []PkgAction, config Resol
 		constraintCauses:     make(map[string][]ConflictRequirement),
 		useOverrides:         make(map[string]map[string]bool),
 		useChangeSeen:        make(map[string]bool),
-		maskCache:            make(map[string]portage.MaskStatus),
-		keywordCache:         make(map[string]bool),
+		maskCache:            make(map[*VersionInfo]portage.MaskStatus),
+		keywordCache:         make(map[*VersionInfo]portage.KeywordStatus),
 		implicitUsePrefixes:  normalizedImplicitUsePrefixes(config.PortageConfig),
 		portageConfig:        config.PortageConfig,
 		worldSet:             config.WorldSet,
@@ -1699,8 +1699,8 @@ type resolver struct {
 	baseUseCache          map[string]map[string]bool // retained for fixture/source compatibility; superseded by baseUseByVersion
 	versionKeyCache       map[*VersionInfo]string
 	effectiveNodeUseCache map[string]map[string]bool
-	maskCache             map[string]portage.MaskStatus
-	keywordCache          map[string]bool
+	maskCache             map[*VersionInfo]portage.MaskStatus
+	keywordCache          map[*VersionInfo]portage.KeywordStatus
 	candidateCache        map[string]candidateCacheEntry
 	implicitUsePrefixes   []string
 	implicitIUSE          []string
@@ -2512,11 +2512,16 @@ func (r *resolver) decorateActionsForDisplay(actions []PkgAction) {
 			cpv += "-" + action.Atom.Version.Raw
 		}
 		stable := false
+		slot := action.Slot
+		if action.Subslot != "" {
+			slot += "/" + action.Subslot
+		}
 		node := r.graph.Packages[action.Atom.CP()]
 		if node != nil {
 			for _, candidate := range node.Versions {
 				if candidate == nil || candidate.Version == nil || action.Atom.Version == nil ||
 					candidate.Version.Raw != action.Atom.Version.Raw || candidate.Slot != action.Slot ||
+					(action.Subslot != "" && candidate.Subslot != action.Subslot) ||
 					(action.Repository != "" && candidate.Repository != action.Repository) {
 					continue
 				}
@@ -2529,11 +2534,10 @@ func (r *resolver) decorateActionsForDisplay(actions []PkgAction) {
 			if flag == "" {
 				continue
 			}
-			if r.portageConfig.UseForcedFor(cpv, action.Slot, action.Repository, flag, stable) {
-				action.ForcedUseFlags[flag] = true
-			}
-			if r.portageConfig.UseMaskedFor(cpv, action.Slot, action.Repository, flag, stable) {
+			if r.portageConfig.UseMaskedFor(cpv, slot, action.Repository, flag, stable) {
 				action.MaskedUseFlags[flag] = true
+			} else if r.portageConfig.UseForcedFor(cpv, slot, action.Repository, flag, stable) {
+				action.ForcedUseFlags[flag] = true
 			}
 		}
 	}
@@ -6302,11 +6306,23 @@ func (r *resolver) newUseChanged(node *PkgNode, installed, candidate *VersionInf
 	return false
 }
 
-func (r *resolver) versionStableKeyword(cpv string, vi *VersionInfo) bool {
-	if r.portageConfig == nil || vi == nil {
-		return false
+// Installed and available instances can share CPV, slot and repository
+// while carrying different KEYWORDS and subslot. As with baseUseByVersion,
+// cache only for the exact immutable graph candidate.
+func (r *resolver) candidateKeywords(cpv string, vi *VersionInfo) portage.KeywordStatus {
+	if status, ok := r.keywordCache[vi]; ok {
+		return status
 	}
-	return r.portageConfig.StableKeywordFor(cpv, policySlot(vi), vi.Repository, vi.Keywords, r.resolverArch())
+	if r.keywordCache == nil {
+		r.keywordCache = make(map[*VersionInfo]portage.KeywordStatus)
+	}
+	status := r.portageConfig.KeywordStatusFor(cpv, policySlot(vi), vi.Repository, vi.Keywords, r.resolverArch())
+	r.keywordCache[vi] = status
+	return status
+}
+
+func (r *resolver) versionStableKeyword(cpv string, vi *VersionInfo) bool {
+	return r.portageConfig != nil && vi != nil && r.candidateKeywords(cpv, vi).Stable
 }
 
 func effectiveUseChanged(old, new map[string]bool) bool {
@@ -6365,68 +6381,20 @@ func (r *resolver) isPackageProvided(requirement *atom.Atom) bool {
 }
 
 func (r *resolver) keywordAccepted(keywords string) bool {
-	if r.portageConfig == nil {
-		return true
-	}
-
-	if keywords == "" {
-		return false
-	}
-
-	for _, ak := range r.portageConfig.ACCEPT_KEYWORDS {
-		if ak == "**" {
-			return true
-		}
-	}
-
-	arch := r.portageConfig.MakeConf["ARCH"]
-	if arch == "" {
-		arch = gentooRuntimeArch(runtime.GOARCH)
-	}
-
-	for _, kw := range strings.Fields(keywords) {
-		if strings.HasPrefix(kw, "-") {
-			continue
-		}
-		if kw == arch {
-			return true
-		}
-		for _, ak := range r.portageConfig.ACCEPT_KEYWORDS {
-			if ak == kw {
-				return true
-			}
-			if strings.HasPrefix(ak, "~") && ak[1:] == kw {
-				return true
-			}
-		}
-	}
-
-	return false
+	return r.portageConfig.KeywordAccepted(keywords, r.resolverArch())
 }
 
 func (r *resolver) versionKeywordAccepted(node *PkgNode, vi *VersionInfo) bool {
-	if r.keywordCache == nil {
-		r.keywordCache = make(map[string]bool)
+	if vi == nil {
+		return false
 	}
-	cacheKey := r.versionKey(node, vi)
-	if accepted, found := r.keywordCache[cacheKey]; found {
-		return accepted
-	}
-	accepted := r.versionKeywordAcceptedUncached(node, vi)
-	r.keywordCache[cacheKey] = accepted
-	return accepted
-}
-
-func (r *resolver) versionKeywordAcceptedUncached(node *PkgNode, vi *VersionInfo) bool {
-	if r.portageConfig == nil || node == nil || vi == nil || vi.Version == nil {
+	if r.portageConfig == nil || node == nil || vi.Version == nil {
 		return r.keywordAccepted(vi.Keywords)
 	}
-	cpv := node.Atom.CP() + "-" + vi.Version.Raw
-	arch := r.portageConfig.MakeConf["ARCH"]
-	if arch == "" {
-		arch = gentooRuntimeArch(runtime.GOARCH)
+	if status, ok := r.keywordCache[vi]; ok {
+		return status.Accepted
 	}
-	return r.portageConfig.KeywordAcceptedFor(cpv, policySlot(vi), vi.Repository, vi.Keywords, arch)
+	return r.candidateKeywords(node.Atom.CP()+"-"+vi.Version.Raw, vi).Accepted
 }
 
 func applyKeywordChanges(previous, changes []string) []string {
@@ -6656,16 +6624,11 @@ func (r *resolver) candidateUseFlags(node *PkgNode, vi *VersionInfo) map[string]
 	}
 	base, found := r.baseUseByVersion[vi]
 	if !found {
-		base = cloneBoolMap(vi.UseFlags)
-		// Some graph producers supply only enabled flags. Disabled
-		// declarations are still valid references in dependency expressions.
-		if vi.IUse != "" {
-			for raw := range strings.FieldsSeq(vi.IUse) {
-				flag := strings.TrimLeft(raw, "+-")
-				if _, known := base[flag]; !known && flag != "" {
-					base[flag] = raw[0] == '+'
-				}
-			}
+		// Some graph producers supply only enabled flags. Fill declarations
+		// from IUSE first so explicit state always wins over a default.
+		base = depstring.IUSEDefaults(vi.IUse)
+		for flag, enabled := range vi.UseFlags {
+			base[flag] = enabled
 		}
 		cp := node.Atom.CP()
 		cpv := cp
@@ -6969,14 +6932,13 @@ func (r *resolver) versionMaskStatus(node *PkgNode, vi *VersionInfo) portage.Mas
 		return portage.MaskStatus{}
 	}
 	if r.maskCache == nil {
-		r.maskCache = make(map[string]portage.MaskStatus)
+		r.maskCache = make(map[*VersionInfo]portage.MaskStatus)
 	}
-	key := r.versionKey(node, vi)
-	if status, found := r.maskCache[key]; found {
+	if status, found := r.maskCache[vi]; found {
 		return status
 	}
 	status := r.portageConfig.PackageMaskStatus(node.Atom.CP()+"-"+vi.Version.Raw, policySlot(vi), vi.Repository)
-	r.maskCache[key] = status
+	r.maskCache[vi] = status
 	return status
 }
 

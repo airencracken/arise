@@ -1563,44 +1563,6 @@ func (cfg *Config) EffectiveAcceptedKeywordsFor(cpv, slot, repo, arch string) []
 	return accepted
 }
 
-func (cfg *Config) KeywordAcceptedFor(cpv, slot, repo, keywords, arch string) bool {
-	if cfg == nil {
-		return true
-	}
-	candidate, err := gentooling.ParsePackageVersion(cpv)
-	if err != nil || candidate.Version == nil {
-		return false
-	}
-	candidateSlot, candidateSubslot := slot, ""
-	if before, after, found := strings.Cut(slot, "/"); found {
-		candidateSlot, candidateSubslot = before, after
-	}
-	effective := gentooling.EffectiveConfig{
-		Variables: map[string]string{"ARCH": arch},
-	}
-	for _, raw := range cfg.ACCEPT_KEYWORDS {
-		effective.AcceptKeywords = append(effective.AcceptKeywords, gentooling.KeywordChange{
-			Keyword: strings.TrimPrefix(raw, "-"), Enabled: !strings.HasPrefix(raw, "-"),
-			Layer: "arise",
-		})
-	}
-	// Resolve the atom once using the same matching semantics as stable
-	// USE policy. Gentooling still evaluates the ordered keyword changes.
-	for _, raw := range cfg.PackageAcceptKeywordsFor(cpv, slot, repo, arch) {
-		effective.AcceptKeywords = append(effective.AcceptKeywords, gentooling.KeywordChange{
-			Keyword: strings.TrimPrefix(raw, "-"), Enabled: !strings.HasPrefix(raw, "-"), Layer: "package.accept_keywords",
-		})
-	}
-	result, err := effective.EvaluateVisibility(context.Background(), gentooling.PackageVisibilityContext{
-		ID: gentooling.PackageID{
-			Category: candidate.Category, Name: candidate.Package, Version: candidate.Version.Raw,
-			Slot: candidateSlot, Subslot: candidateSubslot, Repository: repo,
-		},
-		Keywords: strings.Fields(keywords),
-	})
-	return err == nil && result.Visible
-}
-
 func ParsePackageLicense(path string) (map[string]string, error) {
 	lines, err := ReadConfigFile(path)
 	if err != nil {

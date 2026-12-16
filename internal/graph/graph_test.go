@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/airencracken/arise/internal/atom"
+	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/ingest"
 	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/resolve"
@@ -1143,7 +1144,7 @@ func TestInstallNodesResolveSelectedVersionDependencies(t *testing.T) {
 }
 
 func TestRepeatedIUSEDefaults(t *testing.T) {
-	flags := iuseDefaults("+one one -two two +three -three three -four +four four")
+	flags := depstring.IUSEDefaults("+one one -two two +three -three three -four +four four")
 	if !flags["one"] || flags["two"] || flags["three"] || !flags["four"] || len(flags) != 4 {
 		t.Fatalf("IUSE defaults: %+v", flags)
 	}

@@ -11,6 +11,7 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/binpkg"
+	"github.com/airencracken/arise/internal/depstring"
 	eapis "github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/arise/internal/ingest"
 	"github.com/airencracken/arise/internal/metadata"
@@ -62,14 +63,14 @@ func bestBinary(index *binpkg.PackagesIndex, cfg *portage.Config, query string, 
 			repository = entry["REPOSITORY"]
 		}
 		mainSlot, subslot, _ := strings.Cut(slot, "/")
-		if !rule.MatchesProvider(parsed.Version, mainSlot, subslot, repository) || !binaryUseMatches(rule.UseFlags, entry) {
+		if !rule.MatchesProvider(parsed.Version, mainSlot, subslot, repository) || !binaryUseMatches(rule.UseFlags, entry, diagnostic) {
 			continue
 		}
 		if cfg != nil {
 			if cfg.PackageMaskStatus(cpv, slot, repository).Masked {
 				continue
 			}
-			if keywords := entry["KEYWORDS"]; keywords != "" &&
+			if keywords, present := entry["KEYWORDS"]; present &&
 				!cfg.KeywordAcceptedFor(cpv, slot, repository, keywords, arch) {
 				continue
 			}
@@ -85,8 +86,12 @@ func bestBinary(index *binpkg.PackagesIndex, cfg *portage.Config, query string, 
 	return best, nil
 }
 
-func binaryUseMatches(requirements []atom.UseFlag, entry binpkg.PackageIndexEntry) bool {
-	if len(requirements) == 0 {
+func binaryUseMatches(requirements []atom.UseFlag, entry binpkg.PackageIndexEntry, diagnostic bool) bool {
+	required := entry["REQUIRED_USE"]
+	if diagnostic {
+		required = ""
+	}
+	if len(requirements) == 0 && required == "" {
 		return true
 	}
 	enabled, declared := make(map[string]bool), make(map[string]bool)
@@ -99,30 +104,58 @@ func binaryUseMatches(requirements []atom.UseFlag, entry binpkg.PackageIndexEntr
 		declared[name] = true
 		enabled[name] = !strings.HasPrefix(flag, "-")
 	}
-	return atom.UseDependenciesMatch(requirements, enabled, declared, nil)
+	return atom.UseDependenciesMatch(requirements, enabled, declared, nil) && requiredUseMatches(required, declared, enabled)
 }
 
-func sourceUseMatches(requirements []atom.UseFlag, record *metadata.PackageMetadata, cfg *portage.Config, slot, arch string) bool {
-	if len(requirements) == 0 {
+func requiredUseMatches(expr string, declared, enabled map[string]bool) bool {
+	if expr == "" {
+		return true
+	}
+	parsed, err := depstring.ParseRequiredUseFor(expr, declared)
+	return err == nil && depstring.RequiredUseSatisfied(parsed, enabled)
+}
+
+func sourceUseMatches(requirements []atom.UseFlag, record *metadata.PackageMetadata, cfg *portage.Config, slot, arch string, checkRequired bool) bool {
+	required := ""
+	if checkRequired {
+		required = record.REQUIRED_USE
+	}
+	if len(requirements) == 0 && required == "" {
 		return true
 	}
 	stable := cfg.StableKeywordFor(record.CPV(), slot, record.Repository, record.KEYWORDS, arch)
 	enabled := cfg.EffectiveUseForStability(record.CPV(), slot, record.Repository, stable)
-	declared := make(map[string]bool)
-	for _, flag := range strings.Fields(record.IUSE) {
-		name := strings.TrimLeft(flag, "+-")
+	declared := depstring.IUSEDefaults(record.IUSE)
+	for name, on := range declared {
 		declared[name] = true
 		if _, set := enabled[name]; !set {
-			enabled[name] = strings.HasPrefix(flag, "+")
+			enabled[name] = on
 		}
 	}
-	if cfg != nil {
-		declared[arch] = true
-		for _, name := range cfg.ImplicitIUSE() {
-			declared[name] = true
-		}
+	for _, name := range cfg.ImplicitIUSE() {
+		declared[name] = true
 	}
-	return atom.UseDependenciesMatch(requirements, enabled, declared, nil)
+	return atom.UseDependenciesMatch(requirements, enabled, declared, nil) && requiredUseMatches(required, declared, enabled)
+}
+
+// SourceVisible applies profile masks, keyword policy and PMS 7.3.4.
+// Diagnostic lookups deliberately retain records with unsatisfied constraints.
+func SourceVisible(record *metadata.PackageMetadata, cfg *portage.Config, arch string) bool {
+	if record.EAPIBanned || !record.Complete() {
+		return false
+	}
+	slot := sourceSlot(record)
+	if cfg.PackageMaskStatus(record.CPV(), slot, record.Repository).Masked || !cfg.KeywordAcceptedFor(record.CPV(), slot, record.Repository, record.KEYWORDS, arch) {
+		return false
+	}
+	return sourceUseMatches(nil, record, cfg, slot, arch, true)
+}
+
+func sourceSlot(m *metadata.PackageMetadata) string {
+	if m.Subslot != "" {
+		return m.SLOT + "/" + m.Subslot
+	}
+	return m.SLOT
 }
 
 // MatchesSource checks package set constraints independently of keyword
@@ -145,15 +178,11 @@ func MatchesSource(rule *atom.Atom, m *metadata.PackageMetadata, cfg *portage.Co
 	if len(rule.UseFlags) == 0 {
 		return true
 	}
-	slot := m.SLOT
-	if m.Subslot != "" {
-		slot += "/" + m.Subslot
-	}
 	arch := runtimeArch()
 	if cfg != nil && cfg.MakeConf["ARCH"] != "" {
 		arch = cfg.MakeConf["ARCH"]
 	}
-	return sourceUseMatches(rule.UseFlags, m, cfg, slot, arch)
+	return sourceUseMatches(rule.UseFlags, m, cfg, sourceSlot(m), arch, false)
 }
 
 // Visible returns all visible repository records satisfying query, ordered
@@ -178,23 +207,8 @@ func matchingRecords(db *badger.DB, cfg *portage.Config, query string, diagnosti
 
 	var result []*metadata.PackageMetadata
 	for _, record := range records {
-		if !diagnostic && (record.EAPIBanned || !record.Complete()) {
+		if !MatchesSource(rule, record, cfg) || (!diagnostic && !SourceVisible(record, cfg, arch)) {
 			continue
-		}
-		slot := record.SLOT
-		if record.Subslot != "" {
-			slot += "/" + record.Subslot
-		}
-		if !MatchesSource(rule, record, cfg) {
-			continue
-		}
-		if cfg != nil {
-			if cfg.PackageMaskStatus(record.CPV(), slot, record.Repository).Masked {
-				continue
-			}
-			if !cfg.KeywordAcceptedFor(record.CPV(), slot, record.Repository, record.KEYWORDS, arch) {
-				continue
-			}
 		}
 		result = append(result, record)
 	}
@@ -255,11 +269,8 @@ func AllBestVisible(db *badger.DB, cfg *portage.Config) ([]*metadata.PackageMeta
 		if record.EAPIBanned || !record.Complete() {
 			return nil
 		}
-		slot := record.SLOT
-		if record.Subslot != "" {
-			slot += "/" + record.Subslot
-		}
-		if !visible(record.Key(), record.CPV(), slot, record.Repository, record.KEYWORDS) {
+		slot := sourceSlot(record)
+		if !visible(record.Key(), record.CPV(), slot, record.Repository, record.KEYWORDS) || !sourceUseMatches(nil, record, cfg, slot, arch, true) {
 			return nil
 		}
 		last := len(result) - 1

@@ -17,7 +17,6 @@ import (
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/resolve"
 	"github.com/airencracken/arise/internal/search"
-	"github.com/airencracken/gentooling"
 )
 
 func TestCancellationRestoresDefaultSignalHandling(t *testing.T) {
@@ -422,13 +421,13 @@ func TestSearchUpgradeAvailable(t *testing.T) {
 	if !searchUpgradeAvailable(search.SearchResult{
 		InstalledVer: "140.10.2",
 		VersionInfo:  []search.VersionInfo{{Version: "152.0.6", Stable: true}},
-	}, gentooling.EffectiveConfig{}) {
+	}, nil) {
 		t.Fatal("expected upgrade to be detected")
 	}
 	if searchUpgradeAvailable(search.SearchResult{
 		InstalledVer: "152.0.6",
 		VersionInfo:  []search.VersionInfo{{Version: "152.0.6", Stable: true}},
-	}, gentooling.EffectiveConfig{}) {
+	}, nil) {
 		t.Fatal("equal versions are not an upgrade")
 	}
 }
@@ -442,7 +441,7 @@ func TestSearchUpgradeAvailableIgnoresTestingAndMaskedVersions(t *testing.T) {
 			{Version: "9999", Masked: true},
 		},
 	}
-	if searchUpgradeAvailable(result, gentooling.EffectiveConfig{}) {
+	if searchUpgradeAvailable(result, nil) {
 		t.Fatal("testing and masked versions produced a false update marker")
 	}
 }
@@ -458,7 +457,7 @@ func TestSearchUpgradeAvailableMatchesInstalledSlot(t *testing.T) {
 			{Version: "3", Slot: "2", Stable: true},
 		},
 	}
-	if !searchUpgradeAvailable(result, gentooling.EffectiveConfig{}) {
+	if !searchUpgradeAvailable(result, nil) {
 		t.Fatal("same-slot stable upgrade was not detected")
 	}
 }
@@ -468,7 +467,7 @@ func TestAdversarialSearchUpgradeAvailableRejectsInvalidVersions(t *testing.T) {
 		InstalledVer: "not-a-version",
 		VersionInfo:  []search.VersionInfo{{Version: "9999", Stable: true}},
 	}
-	if searchUpgradeAvailable(result, gentooling.EffectiveConfig{}) {
+	if searchUpgradeAvailable(result, nil) {
 		t.Fatal("invalid installed version produced an update marker")
 	}
 }

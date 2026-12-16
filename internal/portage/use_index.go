@@ -1,5 +1,21 @@
 package portage
 
+// Index rules with the same component parser as PackageAtomMatches,
+// including revisions larger than a machine integer. Retain the extension
+// parser for package manager syntax.
+func policyRuleCP(raw string) (string, bool) {
+	if raw == "*/*" {
+		return "", false
+	}
+	if parsed, ok := cachedPolicyAtom(raw); ok {
+		return parsed.CP(), true
+	}
+	if parsed, ok := cachedGentoolingPolicyAtom(raw); ok {
+		return parsed.Category + "/" + parsed.Package, true
+	}
+	return "", false
+}
+
 // UseIndex narrows the ordered policy rules for one immutable resolver
 // configuration. Slot, version and repository matching still happens per CPV.
 type UseIndex struct {
@@ -10,15 +26,12 @@ type UseIndex struct {
 func indexUseRules(rules []PackageUseRule) map[string][]PackageUseRule {
 	groups := make(map[string][]PackageUseRule)
 	for _, rule := range rules {
-		if rule.Atom == "*/*" {
-			// Keep the full list for mixed global/package rules so that a
-			// wildcard between two specific overrides keeps its position.
+		cp, ok := policyRuleCP(rule.Atom)
+		if !ok {
+			// Keep all rules in order for wildcards and unknown syntax.
 			return nil
 		}
-		if parsed, ok := cachedGentoolingPolicyAtom(rule.Atom); ok {
-			cp := parsed.Category + "/" + parsed.Package
-			groups[cp] = append(groups[cp], rule)
-		}
+		groups[cp] = append(groups[cp], rule)
 	}
 	return groups
 }

@@ -76,7 +76,7 @@ func TestCandidateLookupCacheHitsAndInvalidatesOnUseOverride(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := &resolver{ctx: context.Background(), graph: graph, config: DefaultResolveConfig(), useOverrides: make(map[string]map[string]bool), baseUseCache: make(map[string]map[string]bool), maskCache: make(map[string]portage.MaskStatus), keywordCache: make(map[string]bool), candidateCache: make(map[string]candidateCacheEntry)}
+	r := &resolver{ctx: context.Background(), graph: graph, config: DefaultResolveConfig(), useOverrides: make(map[string]map[string]bool), baseUseCache: make(map[string]map[string]bool), maskCache: make(map[*VersionInfo]portage.MaskStatus), keywordCache: make(map[*VersionInfo]portage.KeywordStatus), candidateCache: make(map[string]candidateCacheEntry)}
 	node := graph.Packages["cat/pkg"]
 	first := r.findMatchingVersion(node, constraint)
 	second := r.findMatchingVersion(node, constraint)

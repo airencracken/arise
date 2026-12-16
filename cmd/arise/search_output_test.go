@@ -8,6 +8,7 @@ import (
 
 	"github.com/airencracken/arise/internal/color"
 	"github.com/airencracken/arise/internal/nameindex"
+	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/search"
 )
 
@@ -143,6 +144,9 @@ func TestSearchUpgradeMarkerUsesHostPolicy(t *testing.T) {
 		name, accept, mask, keywords string
 		want                         bool
 	}{
+		{"explicit stable before unlisted", "", "", "amd64 -*", true},
+		{"uppercase foreign keyword", "", "", "amd64 ~TestArch", true},
+		{"uppercase testing accepted", "sys-apps/arise ~TestArch", "", "~TestArch", true},
 		{"accepted testing", "sys-apps/arise ~amd64", "", "~amd64", true},
 		{"accepted for candidate subslot", "=sys-apps/arise-0.0.58:0/2::arise-overlay ~amd64", "", "~amd64", true},
 		{"only accepted for previous subslot", "sys-apps/arise:0/1 ~amd64", "", "~amd64", false},
@@ -253,5 +257,17 @@ func TestSearchInstalledOutsideIndex(t *testing.T) {
 	got, status = captureInfoOutput(t, func() int { return runSearch([]string{"python"}, db) })
 	if status != 0 || got != "dev-lang/python\nvirtual/python-tools\n" {
 		t.Fatalf("repo-only: %q %d", got, status)
+	}
+}
+
+func TestSearchUpgradeRequiredUse(t *testing.T) {
+	policy := &portage.Config{MakeConf: map[string]string{"ARCH": "amd64"}, UseStableMask: []string{"ssl"}}
+	row := search.SearchResult{Category: "cat", Package: "pkg", InstalledVer: "1", VersionInfo: []search.VersionInfo{{Version: "2", Keywords: "amd64", Slot: "0", IUSE: "+ssl", RequiredUse: "ssl"}}}
+	if searchUpgradeAvailable(row, policy) {
+		t.Fatal("suggested an update masked by REQUIRED_USE")
+	}
+	policy.ACCEPT_KEYWORDS = []string{"~amd64"}
+	if !searchUpgradeAvailable(row, policy) {
+		t.Fatal("ignored effective stable status")
 	}
 }

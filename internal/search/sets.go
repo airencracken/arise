@@ -31,9 +31,13 @@ func loadSelection(cfg SearchConfig) (*selection, error) {
 	if root == "" {
 		root = "/etc/portage"
 	}
-	policy, err := portage.LoadEffectiveConfig(root)
-	if err != nil {
-		return nil, fmt.Errorf("load system set: %w", err)
+	policy := cfg.Policy
+	if policy == nil {
+		var err error
+		policy, err = portage.LoadEffectiveConfig(root)
+		if err != nil {
+			return nil, fmt.Errorf("load system set: %w", err)
+		}
 	}
 	entries := slices.Clone(policy.SystemSet)
 	if cfg.World && !cfg.System {
@@ -139,10 +143,7 @@ func (s *selection) expand(rows []SearchResult, duplicates bool) []SearchResult 
 				continue
 			}
 			row.AllVersions = append(row.AllVersions, m.Version)
-			row.VersionInfo = append(row.VersionInfo, VersionInfo{Version: m.Version, Slot: m.SLOT, Subslot: m.Subslot, Keywords: m.KEYWORDS, IUSE: m.IUSE, Stable: item.Stable, Testing: item.Testing, Masked: item.IsMasked, Restrict: m.RESTRICT, Properties: m.PROPERTIES})
-			if !item.IsMasked && item.Stable {
-				row.BestVisibleVersion = m.Version
-			}
+			row.VersionInfo = append(row.VersionInfo, versionDetails(m, item))
 		}
 		if !duplicates {
 			row.IUSE = collectedVersionIUSE(row.VersionInfo)

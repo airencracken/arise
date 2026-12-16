@@ -16,6 +16,8 @@ import (
 	"github.com/airencracken/arise/internal/ingest"
 	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/nameindex"
+	"github.com/airencracken/arise/internal/portage"
+	"github.com/airencracken/arise/internal/repositoryquery"
 
 	"github.com/dgraph-io/badger/v4"
 )
@@ -54,16 +56,29 @@ type SearchResult struct {
 }
 
 type VersionInfo struct {
-	Version    string
-	Slot       string
-	Subslot    string `json:",omitempty"`
-	Keywords   string
-	IUSE       string
-	Stable     bool
-	Testing    bool
-	Masked     bool
-	Restrict   string
-	Properties string
+	Repository  string `json:"-"`
+	RequiredUse string `json:"-"`
+	EAPI        string `json:"-"`
+	EAPIBanned  bool   `json:"-"`
+	Version     string
+	Slot        string
+	Subslot     string `json:",omitempty"`
+	Keywords    string
+	IUSE        string
+	Stable      bool
+	Testing     bool
+	Masked      bool
+	Restrict    string
+	Properties  string
+}
+
+func versionDetails(m *metadata.PackageMetadata, status SearchResult) VersionInfo {
+	return VersionInfo{
+		Repository: m.Repository, Version: m.Version, Slot: m.SLOT, Subslot: m.Subslot,
+		Keywords: m.KEYWORDS, IUSE: m.IUSE, RequiredUse: m.REQUIRED_USE, EAPI: m.EAPI,
+		EAPIBanned: m.EAPIBanned, Stable: status.Stable, Testing: status.Testing,
+		Masked: status.IsMasked, Restrict: m.RESTRICT, Properties: m.PROPERTIES,
+	}
 }
 
 type InstalledVersion struct {
@@ -86,6 +101,8 @@ const (
 )
 
 type SearchConfig struct {
+	Policy               *portage.Config
+	SkipVisibility       bool // Permit metadata inspection when host policy is unreadable.
 	IncludeInstalledOnly bool
 	Query                string
 	Regex                bool
@@ -412,11 +429,51 @@ func Search(db *badger.DB, cfg SearchConfig) ([]SearchResult, error) {
 		results = []SearchResult{}
 	}
 
+	if cfg.Versions && !cfg.SkipVisibility && !cfg.Duplicates && len(results) != 0 {
+		policy := cfg.Policy
+		if set != nil {
+			policy = set.policy
+		} else if policy == nil && cfg.ConfigRoot != "" {
+			policy, err = portage.LoadEffectiveConfig(cfg.ConfigRoot)
+			if err != nil {
+				return nil, err
+			}
+		}
+		for i := range results {
+			row := &results[i]
+			for j := len(row.VersionInfo) - 1; j >= 0; j-- {
+				if row.VersionVisible(row.VersionInfo[j], policy) {
+					row.BestVisibleVersion = row.VersionInfo[j].Version
+					break
+				}
+			}
+		}
+	}
+
 	if includeDeps {
 		populateDepFields(db, results, preferred)
 	}
 
 	return results, nil
+}
+
+// VersionVisible is shared by the JSON best version and the upgrade
+// marker. A set can combine versions from different repositories.
+func (r *SearchResult) VersionVisible(v VersionInfo, cfg *portage.Config) bool {
+	if cfg == nil || cfg.MakeConf["ARCH"] == "" {
+		return v.Stable && !v.Masked
+	}
+	repo := v.Repository
+	if repo == "" {
+		repo = r.Repository
+	}
+	slot := v.Slot
+	if slot == "" {
+		slot = "0"
+	}
+	record := metadata.PackageMetadata{Category: r.Category, Package: r.Package, Repository: repo, Version: v.Version,
+		SLOT: slot, Subslot: v.Subslot, KEYWORDS: v.Keywords, IUSE: v.IUSE, REQUIRED_USE: v.RequiredUse, EAPI: v.EAPI, EAPIBanned: v.EAPIBanned}
+	return repositoryquery.SourceVisible(&record, cfg, cfg.MakeConf["ARCH"])
 }
 
 func regexNameMatch(rx *regexp.Regexp, category, pkg string) bool {
@@ -775,7 +832,7 @@ func expandAllVersions(results []SearchResult, cfg SearchConfig, installed map[s
 					if data, readErr := os.ReadFile(cachePath); readErr == nil {
 						if m, parseErr := metadata.ParseCacheEntry(r.Category+"/"+r.Package+"-"+ver, data); parseErr == nil {
 							status := toSearchResult(m, installed[m.Key()])
-							versionInfo = append(versionInfo, VersionInfo{Version: ver, Slot: m.SLOT, Subslot: m.Subslot, Keywords: m.KEYWORDS, IUSE: m.IUSE, Stable: status.Stable, Testing: status.Testing, Masked: status.IsMasked, Restrict: m.RESTRICT, Properties: m.PROPERTIES})
+							versionInfo = append(versionInfo, versionDetails(m, status))
 							if bestMetadata == nil || compareVersionStrings(ver, bestMetadata.Version) > 0 {
 								bestMetadata = m
 							}
@@ -794,12 +851,6 @@ func expandAllVersions(results []SearchResult, cfg SearchConfig, installed map[s
 			r.AllVersions = versions
 			sort.Slice(versionInfo, func(i, j int) bool { return compareVersionStrings(versionInfo[i].Version, versionInfo[j].Version) < 0 })
 			r.VersionInfo = versionInfo
-			for i := len(versionInfo) - 1; i >= 0; i-- {
-				if !versionInfo[i].Masked && versionInfo[i].Stable {
-					r.BestVisibleVersion = versionInfo[i].Version
-					break
-				}
-			}
 			if bestMetadata != nil {
 				r.Description = bestMetadata.DESCRIPTION
 				r.Homepage = bestMetadata.HOMEPAGE
