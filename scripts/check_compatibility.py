@@ -208,6 +208,7 @@ CHECKS = {
 			*[f"TestPMSPreservedSlotEAPI/{api}" for api in EAPIS],
 			"TestPMSBuildRootDrift", "TestPMSBuildRootConfig",
 			*[f"TestPMSPlanEffectiveUse/{eapi}/{case}" for eapi in EAPIS for case in ("profile", "installed", "empty", "legacy")],
+			*[f"TestPMSRemovalTool/{api}/{state}" for api in ("8", "9") for state in ("absent", "present")],
 			*[f"TestPMSStandaloneHooks/{eapi}/{kind}" for eapi in EAPIS for kind in ("arise", "portage", "prefix")],
 			*[f"TestPMSUninstallOrder/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSConfigPrompt/{eapi}" for eapi in EAPIS],
@@ -484,7 +485,8 @@ CHECKS = {
 			"TestResumeRejectsCheckpointAdvancedDuringPlanning", "TestCheckpointLeaseCoversFinalBookkeeping",
 			*[f"TestPreBuildBlockerFailure/{case}" for case in ("bad-id","preflight","recovery","build")]],
 		"internal/moveinst": ["TestSavedRecipeCollision", "TestApplyIsJournaledAndIdempotent", "TestApplyRollsBackRenameAndMetadataOnFailure"],
-		"cmd/arise": ["TestRecoveryPolicyScope", "TestTargetedRecovery", "TestRecoveryPolicyApproval",
+		"cmd/arise": [*[f"TestRemovalToolFailure/{api}" for api in ("8", "9")],
+			"TestRecoveryPolicyScope", "TestTargetedRecovery", "TestRecoveryPolicyApproval",
 			*[f"TestPMSInstalledDescriptions/{eapi}/{mode}" for eapi in EAPIS
 				for mode in ("annotate", "missing", "fallback", "orphan", "ambiguous")],
 			"TestMaintainWorldUnknownEAPI", "TestWorldPlanBindsEclasses",

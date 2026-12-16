@@ -55,17 +55,10 @@ func TestPMSStandaloneHooks(t *testing.T) {
 	}
 }
 
-func checkStandaloneHooks(t *testing.T, api, kind string) {
+func removalFixture(t *testing.T, base, root, host, prefix string) (rebuild.RebuildConfig, func(string, string), func(...string) (string, error)) {
 	t.Helper()
-	base := t.TempDir()
-	root, host := filepath.Join(base, "root"), filepath.Join(base, "host")
-	prefix := ""
-	if kind == "prefix" {
-		prefix = "/opt/test prefix"
-	}
 	eroot := filepath.Join(root, prefix)
 	vdb, repo, db := filepath.Join(eroot, "var/db/pkg"), filepath.Join(eroot, "var/db/repos/gentoo"), filepath.Join(base, "db")
-	record := filepath.Join(vdb, "app-misc/probe-1")
 	write := func(name, text string) {
 		t.Helper()
 		if err := os.MkdirAll(filepath.Dir(name), 0755); err != nil {
@@ -91,6 +84,39 @@ func checkStandaloneHooks(t *testing.T, api, kind string) {
 	if err = handle.Close(); err != nil {
 		t.Fatal(err)
 	}
+	cfg := rebuild.RebuildConfig{
+		RepoDir: repo, Repository: "gentoo", Repositories: []portage.RepoEntry{{Name: "gentoo", Location: repo}},
+		RootDir: root, BrootDir: host, EPrefix: prefix, VdbDir: vdb, WorkDirBase: filepath.Join(eroot, "var/tmp"),
+		DistfilesDir: filepath.Join(eroot, "var/cache/distfiles"), PhaseProtocol: true, PhaseLogDir: filepath.Join(base, "logs"), JournalDir: filepath.Join(base, "journal"),
+	}
+	run := func(args ...string) (string, error) {
+		t.Helper()
+		flags := []string{"-test.run=^TestRemovalCLIProcess$", "--", "--db", db, "--repo", repo}
+		binary, err := os.Executable()
+		if err != nil {
+			t.Fatal(err)
+		}
+		cmd := exec.CommandContext(t.Context(), binary, append(flags, args...)...)
+		cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + base, "ROOT=" + root, "EPREFIX=" + prefix, "ARISE_TEST_HOST_PREFIX=" + host, "ARISE_TEST_PREFIX_PROCESS=1", "NO_COLOR=1", "XDG_CACHE_HOME=" + filepath.Join(base, "cache")}
+		out, err := cmd.CombinedOutput()
+		return string(out), err
+
+	}
+	return cfg, write, run
+}
+
+func checkStandaloneHooks(t *testing.T, api, kind string) {
+	t.Helper()
+	base := t.TempDir()
+	root, host := filepath.Join(base, "root"), filepath.Join(base, "host")
+	prefix := ""
+	if kind == "prefix" {
+		prefix = "/opt/test prefix"
+	}
+	eroot := filepath.Join(root, prefix)
+	cfg, write, run := removalFixture(t, base, root, host, prefix)
+	repo := cfg.RepoDir
+	record := filepath.Join(cfg.VdbDir, "app-misc/probe-1")
 	write(filepath.Join(eroot, "want-uid"), strconv.Itoa(os.Geteuid())+"\n")
 	// Carry one protected file through all six privileged phases. UID 0
 	// must retain DAC override in the guest. A user build keeps its own UID.
@@ -164,11 +190,6 @@ pkg_config() {
 }
 ` + hooks
 	write(filepath.Join(repo, "app-misc/probe/probe-1.ebuild"), body)
-	cfg := rebuild.RebuildConfig{
-		RepoDir: repo, Repository: "gentoo", Repositories: []portage.RepoEntry{{Name: "gentoo", Location: repo}},
-		RootDir: root, BrootDir: host, EPrefix: prefix, VdbDir: vdb, WorkDirBase: filepath.Join(eroot, "var/tmp"),
-		DistfilesDir: filepath.Join(eroot, "var/cache/distfiles"), PhaseProtocol: true, PhaseLogDir: filepath.Join(base, "logs"), JournalDir: filepath.Join(base, "journal"),
-	}
 	if err := rebuild.RebuildPackage(t.Context(), "app-misc/probe-1", &cfg); err != nil {
 		t.Fatal(err)
 	}
@@ -199,13 +220,6 @@ pkg_config() {
 declare -x PF="probe-1"
 declare -- SAVED="built"
 `+hooks)
-	}
-	run := func(args ...string) (string, error) {
-		flags := []string{"-test.run=^TestRemovalCLIProcess$", "--", "--db", db, "--repo", repo}
-		cmd := exec.CommandContext(t.Context(), os.Args[0], append(flags, args...)...)
-		cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + base, "ROOT=" + root, "EPREFIX=" + prefix, "ARISE_TEST_HOST_PREFIX=" + host, "ARISE_TEST_PREFIX_PROCESS=1", "NO_COLOR=1", "XDG_CACHE_HOME=" + filepath.Join(base, "cache")}
-		out, err := cmd.CombinedOutput()
-		return string(out), err
 	}
 	if kind == "prefix" && api == "8" {
 		for _, tc := range []struct{ field, value string }{

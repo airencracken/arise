@@ -448,11 +448,10 @@ setup, installation, configuration and removal on EAPIs 7–9. They check
 the saved build state, payload order and access to protected files when
 run as root. The Portage-style snapshots are synthetic.
 
-In disposable VDBs on EAPIs 8 and 9, Arise, `emerge` and `pmerge` all
-proposed removal with both hooks present, with and without a declared
-`IDEPEND` tool, and with no hooks. The tool was absent at removal.
-Only Arise executed the hooks in this comparison. The previews do
-not resolve the separate question of installer availability in table 8.1.
+On EAPIs 8 and 9 a standalone unmerge can run after an `IDEPEND` tool
+has left the system. The [removal audit](PMS_REMOVE.md) covers actual
+removals with Arise, Portage and pkgcore, including the two hook traces
+and the interpretation of table 8.1.
 
 For `cat/lib:=`, a sub-slot change also makes the consumer wait for
 the replacement. A build against `SLOT=0/1` records `cat/lib:0/1=`,
@@ -1507,3 +1506,24 @@ trusted key with the recovery set. Check the installed database with
 `arise doctor vdb`, then run `arise doctor deps`. Compare proposed removals
 with `emerge --pretend --depclean` before cleaning. Investigate unexplained
 differences. See [recovery](../rescue.md) for a damaged system.
+
+## Verify userpriv
+
+With `userpriv` enabled, eligible build phases drop privileges to the
+`portage` account. A root-only caller directory must not strand the
+worker after that switch. The [regression test](../../internal/phaseproto/protocol_test.go)
+runs EAPI 8 `src_unpack` through `runuser` and `sandbox`, checks the real
+and effective UIDs against the local account and creates directories in
+the worker's private `HOME`.
+
+Build as a regular user. Copy the test binary to a disposable Gentoo
+guest with a `portage` account, `runuser`, `sandbox` and writable
+`/var/tmp`. Run the second command as root inside the guest.
+
+```sh
+CGO_ENABLED=0 go test -c -o phase.test ./internal/phaseproto
+./phase.test -test.v -test.run '^TestPortageWorkerStartsOutsideInaccessibleCallerDirectory$'
+```
+
+Require the named test to report `PASS` and log the builder UID.
+An ordinary unprivileged run skips this test and can still exit successfully.

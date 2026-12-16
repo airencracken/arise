@@ -152,6 +152,7 @@ CASE_SECTIONS = {
 		"TestPMSInstalledListEAPI": ("2.1",),
 		"TestPMSPreservedSlotEAPI": ("2.1", "7.3.1"),
 		"TestPMSPlanEffectiveUse": ("8.3.4", "11.1.1"),
+		"TestPMSRemovalTool": ("8.1", "9.1.10", "9.1.11", "9.1.12", "9.1.13", "12.3.4"),
 		"TestPMSStandaloneHooks": ("8.1", "9.1", "9.1.3", "9.1.10", "9.1.11", "9.1.12", "9.1.13", "9.1.14", "11.2"),
 		"TestPMSUninstallOrder": ("8.1", "8.2.2"),
 		"TestPMSConfigPrompt": ("9.1.14", "11.1.3"),

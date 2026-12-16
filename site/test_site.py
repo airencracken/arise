@@ -320,6 +320,10 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 			self.assertEqual(set(refs), {"5.2.4", "5.3.1"})
 			refs = dict(case_references("internal/portage", f"TestPMSProfileStacking/{api}", api))
 			self.assertEqual(set(refs), {"5.3.1", "5.3.2"})
+			if api != "7":
+				for state in ("present", "absent"):
+					refs = dict(case_references("cmd/arise", f"TestPMSRemovalTool/{api}/{state}", api))
+					self.assertEqual(set(refs), {"8.1", "9.1.10", "9.1.11", "9.1.12", "9.1.13", "12.3.4"})
 			for kind in ("arise", "portage", "prefix"):
 				refs = dict(case_references("cmd/arise", f"TestPMSStandaloneHooks/{api}/{kind}", api))
 				self.assertEqual(set(refs), {"8.1", "9.1", "9.1.3", "9.1.10", "9.1.11", "9.1.12", "9.1.13", "9.1.14", "11.2"})

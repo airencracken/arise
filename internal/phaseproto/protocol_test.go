@@ -2460,7 +2460,8 @@ func TestPortageWorkerStartsOutsideInaccessibleCallerDirectory(t *testing.T) {
 	if _, err := exec.LookPath("sandbox"); err != nil {
 		t.Skip("Portage sandbox is unavailable")
 	}
-	if _, err := user.Lookup("portage"); err != nil {
+	builder, err := user.Lookup("portage")
+	if err != nil {
 		t.Skip("portage account is unavailable")
 	}
 
@@ -2484,6 +2485,7 @@ func TestPortageWorkerStartsOutsideInaccessibleCallerDirectory(t *testing.T) {
 	}
 	ebuild := filepath.Join(work, "pkg-1.ebuild")
 	contents := "EAPI=8\nsrc_unpack() {\n" +
+		"  echo \"$UID $EUID\" > \"$WORKDIR/phase-uid\" || die 'cannot record worker UID'\n" +
 		"  [[ ${HOME} == \"${WORKDIR}/home\" ]] || die \"unexpected HOME: ${HOME}\"\n" +
 		"  mkdir -p \"${HOME}/.local\" \"${HOME}/.cache\" || die \"HOME is not writable\"\n" +
 		"}\n"
@@ -2491,7 +2493,13 @@ func TestPortageWorkerStartsOutsideInaccessibleCallerDirectory(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	command := exec.Command(os.Args[0], "-test.run=^TestPortageWorkerStartsOutsideInaccessibleCallerDirectory$")
+	// The child starts in a different directory, even when this test
+	// binary was invoked with a relative path.
+	binary, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	command := exec.CommandContext(t.Context(), binary, "-test.run=^TestPortageWorkerStartsOutsideInaccessibleCallerDirectory$")
 	command.Dir = caller
 	command.Env = append(os.Environ(),
 		"ARISE_INACCESSIBLE_CWD_HELPER=1",
@@ -2501,6 +2509,11 @@ func TestPortageWorkerStartsOutsideInaccessibleCallerDirectory(t *testing.T) {
 	if err != nil {
 		t.Fatalf("worker inherited inaccessible caller directory: %v\n%s", err, output)
 	}
+	uid, err := os.ReadFile(filepath.Join(work, "phase-uid"))
+	if err != nil || builder.Uid == "0" || strings.TrimSpace(string(uid)) != builder.Uid+" "+builder.Uid {
+		t.Fatalf("src_unpack real/effective UIDs %q, want unprivileged portage (%s): %v", uid, builder.Uid, err)
+	}
+	t.Logf("src_unpack ran as portage (UID %s) with a writable HOME", builder.Uid)
 }
 
 func TestBubblewrapEnhancedModeNeverFallsBack(t *testing.T) {
