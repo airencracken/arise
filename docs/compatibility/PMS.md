@@ -83,7 +83,8 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 8.1 and 9.1.14, installed configuration | [Check runtime and post dependencies](../../internal/rebuild/phase_names_test.go) before dispatch, [allow prompts](../../cmd/arise/config_phase_test.go) only in [standalone pkg_config](../../internal/phaseproto/config_console_test.go) | Same | Same |
 | 9.1.14–15, [optional hooks](../../internal/phaseproto/pms_phase_defaults_test.go) | No action when pkg_config or pkg_info is absent | Same | Same |
 | 9.1.5, default patching | Options in PATCHES | Leading dash in filename | Leading dash in filename |
-| 10, nested eclasses | Dependency fields, IUSE, REQUIRED_USE and overridable phase aliases | Also RESTRICT and PROPERTIES | Same as 8 |
+| 10.1–2, nested eclasses | Accumulate dependency fields, IUSE and REQUIRED_USE | Also RESTRICT and PROPERTIES | Same as 8 |
+| 10.1–3, [repeated inheritance](../../internal/phaseproto/eclass_exports_test.go) | Source each request in order. Check the last phase export, ebuild overrides and saved environments | Same | Same |
 | 9.1.13, 11.1.1 and 11.2, installed state | Implicit flags and [legacy post-removal hooks](../../internal/rebuild/required_use_test.go) on removal and replacement | Same | Same |
 | 11.3, stable package state | [Phase exclusion](../../internal/rebuild/exclusivity_test.go) and [parallel installs](../../internal/executor/exclusivity_test.go) | Same | Same |
 | 12.3.2, banned commands | Six banned | Also useq, hasq, hasv | Also assert, domo |
@@ -741,8 +742,11 @@ Run `make test-live-metadata` on a trusted Gentoo checkout with Portage,
 `egencache` and `sandbox`. The [sample](../../internal/phaseproto/md5dict_live_test.go)
 compares 18 fields in 24 packages per EAPI, including each EAPI’s largest
 cache record. It normalizes whitespace and ignores ordering for IUSE,
-INHERITED and DEFINED_PHASES. Four additional overlay fixtures compare
-directly with fresh Portage output.
+INHERITED and DEFINED_PHASES. Seven [overlay fixtures](../../internal/phaseproto/metadata_live_test.go)
+compare directly with fresh Portage output. Three load the same eclass
+indirectly and then directly, once per EAPI. An unguarded eclass can
+contribute dependencies twice even though its name appears once in
+`INHERITED`.
 
 ## Repository scan
 

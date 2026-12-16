@@ -52,6 +52,8 @@ func TestLiveNativeMetadataMatchesPortage(t *testing.T) {
 	write("profiles/repo_name", "metadata-probe\n")
 	write("profiles/categories", "acct-group\nacct-user\nwww-apps\n")
 	write("metadata/layout.conf", "masters = gentoo\ncache-formats = md5-dict\nuse-manifests = false\n")
+	write("eclass/_base-1.0.eclass", repeatBase)
+	write("eclass/outer.eclass", repeatOuter)
 	fixtures := map[string]string{
 		"www-apps/probe-1": `inherit go-module systemd
 SLOT=0
@@ -73,12 +75,18 @@ BDEPEND+=" >=dev-lang/go-1.26"
 		"acct-group/probe-0": "inherit acct-group\nACCT_GROUP_ID=-1\n",
 		"acct-user/probe-0":  "inherit acct-user\nACCT_USER_ID=-1\nACCT_USER_GROUPS=( probe )\nacct-user_add_deps\n",
 	}
+	for _, api := range []string{"7", "8", "9"} {
+		fixtures["www-apps/repeat-"+api] = "EAPI=" + api + "\n" + repeatBuild
+	}
 	for cpv, body := range fixtures {
 		category, pn, pvr, err := metadata.ParseCPV(cpv)
 		if err != nil {
 			t.Fatal(err)
 		}
-		write(filepath.Join(category, pn, pn+"-"+pvr+".ebuild"), "EAPI=8\n"+body)
+		if !strings.HasPrefix(body, "EAPI=") {
+			body = "EAPI=8\n" + body
+		}
+		write(filepath.Join(category, pn, pn+"-"+pvr+".ebuild"), body)
 	}
 	cache := filepath.Join(root, "cache")
 	if err := os.MkdirAll(cache, 0o755); err != nil {
@@ -113,7 +121,7 @@ BDEPEND+=" >=dev-lang/go-1.26"
 			if err != nil {
 				t.Fatal(err)
 			}
-			source := &metadata.PackageMetadata{Category: want.Category, Package: want.Package, Version: want.Version, EAPI: "8", Repository: "metadata-probe", RepositoryPath: repository}
+			source := &metadata.PackageMetadata{Category: want.Category, Package: want.Package, Version: want.Version, EAPI: want.EAPI, Repository: "metadata-probe", RepositoryPath: repository}
 			got, err := EvaluateMetadata(ctx, source, entries)
 			if err != nil {
 				t.Fatal(err)

@@ -22,7 +22,9 @@ func TestMetadataWorkerEvaluatesEclassesWithoutRunningPhases(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write("base.eclass", `SLOT=3/7
+	write("base.eclass", `[[ -z ${_BASE_ECLASS-} ]] || return 0
+_BASE_ECLASS=1
+SLOT=3/7
 KEYWORDS=amd64
 IUSE="base"
 BDEPEND="dev-lang/go"

@@ -38,6 +38,10 @@ declare -A ___ARISE_IUSE_DOMAIN=()
 declare -A ___ARISE_INHERITING=()
 declare -A ___ARISE_INHERITED=()
 declare -A ___ARISE_ECLASS_METADATA=()
+declare -a ___ARISE_PHASE_NAMES=(
+	pkg_pretend pkg_setup src_unpack src_prepare src_configure src_compile src_test src_install
+	pkg_preinst pkg_postinst pkg_prerm pkg_postrm pkg_config pkg_info pkg_nofetch
+)
 # Replace whole spans in Bash. Indexing every byte separately is quadratic
 # for generated metadata such as the large TeX Live SRC_URI lists. The result
 # stays in the worker so emitting a field does not need a subshell.
@@ -685,7 +689,8 @@ ___arise_newexe() {
   return "$status"
 }
 ___arise_source_eclass() {
-	local ___arise_metadata_name ___arise_source_status
+	local ___arise_metadata_name ___arise_source_status ___arise_export
+	local -a ___arise_exports=()
 	local -a ___arise_metadata_keys=( IUSE REQUIRED_USE DEPEND BDEPEND RDEPEND PDEPEND IDEPEND )
 	# PMS 10.2: eclass dependency keys accumulate; EAPI 8 adds these two.
 	[[ $EAPI == 8 || $EAPI == 9 ]] && ___arise_metadata_keys+=( PROPERTIES RESTRICT )
@@ -697,6 +702,14 @@ ___arise_source_eclass() {
 	# shellcheck source=/dev/null
 	source "$1"
 	___arise_source_status=$?
+	# A phase may be defined after EXPORT_FUNCTIONS. Resolve it before
+	# returning to the caller, keeping nested eclass exports separate.
+	for ___arise_export in "${___arise_exports[@]}"; do
+		declare -F "${___arise_name}_${___arise_export}" >/dev/null ||
+			die "EXPORT_FUNCTIONS: ${___arise_name}_${___arise_export} is not defined"
+		eval "$___arise_export() { ${___arise_name}_${___arise_export} \"\$@\"; }" ||
+			die "EXPORT_FUNCTIONS: cannot define $___arise_export"
+	done
 	for ___arise_metadata_name in "${___arise_metadata_keys[@]}"; do
 		if [[ ${!___arise_metadata_name-} ]]; then
 			___ARISE_ECLASS_METADATA[$___arise_metadata_name]+=" ${!___arise_metadata_name}"
@@ -712,9 +725,9 @@ ___arise_source_eclass() {
 inherit() {
 	# Bash dynamic scope restores the outer eclass, including its absence.
 	local ___arise_name ___arise_directory ___arise_path ECLASS
+  (( $# )) || die "inherit requires an eclass name"
   for ___arise_name in "$@"; do
     [[ $___arise_name != default && $___arise_name =~ ^[A-Za-z_][A-Za-z0-9_.-]*$ ]] || die "unsafe eclass name $___arise_name"
-    [[ ${___ARISE_INHERITED[$___arise_name]-} ]] && continue
     [[ ${___ARISE_INHERITING[$___arise_name]-} ]] && die "circular eclass inherit: $___arise_name"
     ___arise_path=
     while IFS= read -r ___arise_directory; do
@@ -725,17 +738,25 @@ inherit() {
     ECLASS=$___arise_name
     ___arise_source_eclass "$___arise_path" || die "could not source eclass $___arise_name"
     unset '___ARISE_INHERITING[$___arise_name]'
-    ___ARISE_INHERITED[$___arise_name]=1
-    INHERITED+="${INHERITED:+ }${___arise_name}"
+    # PMS 10.1: repeat the source, deduplicate only the metadata list.
+    if [[ ! ${___ARISE_INHERITED[$___arise_name]-} ]]; then
+      ___ARISE_INHERITED[$___arise_name]=1
+      INHERITED+="${INHERITED:+ }${___arise_name}"
+    fi
   done
 }
 EXPORT_FUNCTIONS() {
-  local phase
-  [[ ${ECLASS-} ]] || { printf 'EXPORT_FUNCTIONS outside eclass\n'; return 1; }
-  for phase in "$@"; do
-    [[ $phase =~ ^(pkg_|src_)[A-Za-z0-9_]+$ ]] || { printf 'unsafe exported phase %s\n' "$phase"; return 1; }
-    eval "$phase() { ${ECLASS}_${phase} \"\$@\"; }"
-  done
+	local ___arise_phase ___arise_candidate
+	[[ ${ECLASS-} && ${___arise_name-} == "$ECLASS" ]] || die "EXPORT_FUNCTIONS outside eclass"
+	for ___arise_phase in "$@"; do
+		for ___arise_candidate in "${___ARISE_PHASE_NAMES[@]}"; do
+			if [[ $___arise_phase == "$___arise_candidate" ]]; then
+				___arise_exports+=("$___arise_candidate")
+				continue 2
+			fi
+		done
+		die "EXPORT_FUNCTIONS: unknown phase $___arise_phase"
+	done
 }
 eapply_user() { ___arise_eapply_user || ___arise_helper_failure; }
 ___arise_eapply_user() {
@@ -1477,7 +1498,7 @@ ___arise_refresh_defined_phases() {
 	# PMS 7.4 exposes short names or a single dash to the ebuild.
 	___ARISE_DEFINED_FUNCTIONS=
 	DEFINED_PHASES=
-  for ___ARISE_METADATA_PHASE in pkg_pretend pkg_setup src_unpack src_prepare src_configure src_compile src_test src_install pkg_preinst pkg_postinst pkg_prerm pkg_postrm pkg_config pkg_info pkg_nofetch; do
+  for ___ARISE_METADATA_PHASE in "${___ARISE_PHASE_NAMES[@]}"; do
 		declare -F "$___ARISE_METADATA_PHASE" >/dev/null || continue
 		___ARISE_DEFINED_FUNCTIONS+="${___ARISE_DEFINED_FUNCTIONS:+ }${___ARISE_METADATA_PHASE}"
 		DEFINED_PHASES+="${DEFINED_PHASES:+ }${___ARISE_METADATA_PHASE#*_}"

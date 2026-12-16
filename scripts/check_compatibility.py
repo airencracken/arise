@@ -32,6 +32,9 @@ def worker_cases(eapi):
 			"inactive", "malformed", "restored", "valid", "metadata",
 		)],
 		f"TestPMSMagicEclassVariables/{eapi}",
+		*[f"TestPMSEclassExports/{eapi}/{case}" for case in (
+			"metadata", "batch", "split", "outside", "unknown", "missing", "empty",
+		)],
 		f"TestPMSProfileRestoredEnvironment/{eapi}",
 		*[f"TestPMSProfilePhaseEnvironment/{eapi}/{mode}" for mode in ("batch", "split")],
 		f"TestPMSUseAndListHelpers/{eapi}",

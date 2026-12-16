@@ -13,7 +13,8 @@ WORKER_SECTIONS = {
 	"TestPMSUserPatchLocation": ("12.3.7",),
 	"TestPMSPatchDirectory": ("12.3.7",),
 	"TestPMSExternalCommands": ("12.3.1", "12.3.8", "12.3.9"),
-	"TestPMSMetadataInheritance": ("10.2",),
+	"TestPMSMetadataInheritance": ("3.1.6", "10.2"),
+	"TestPMSEclassExports": ("10.3",),
 	"TestPMSPhaseRequiredUse": ("7.3.4",),
 	"TestPMSMagicEclassVariables": ("10.1",),
 	"TestPMSProfileRestoredEnvironment": ("11.1", "11.2"),
@@ -174,6 +175,7 @@ PMS7_NUMBERS = {
 ANCHORS = {
 	"2.1": (12, 12, 12),
 	"3.1": (16, 16, 16),
+	"3.1.6": (22, 22, 22),
 	"3.1.8": (24, 24, 24),
 	"3.2": (25, 25, 26),
 	"3.3": (26, 26, 27),
@@ -228,6 +230,7 @@ ANCHORS = {
 	"9.2": (103, 103, 105),
 	"10.1": (105, 105, 107),
 	"10.2": (106, 106, 108),
+	"10.3": (107, 107, 109),
 	"11.1": (109, 109, 111),
 	"11.1.1": (110, 110, 112),
 	"11.1.2": (111, 111, 113),
@@ -266,7 +269,12 @@ def case_references(package, case, eapi):
 	sections = CASE_SECTIONS.get(package, {}).get(name, ())
 	if not sections:
 		return
-	if name == "TestPMSUseChoices":
+	if name == "TestPMSEclassExports":
+		sections = {
+			"metadata": ("10.1", "10.2", "10.3"), "empty": ("10.1",),
+			"batch": ("10.1", "10.3"), "split": ("10.1", "10.3"),
+		}.get(case.split("/")[-1], sections)
+	elif name == "TestPMSUseChoices":
 		sections += ({"any": "8.2.3", "exactly": "8.2.4", "at-most": "8.2.5"}[case.split("/")[-1]],)
 	elif name == "TestPMSRecordedDeclarations":
 		sections += {
