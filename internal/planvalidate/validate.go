@@ -40,6 +40,7 @@ func ValidateFinalState(fixture Fixture, plan Plan) ValidationResult {
 	validateActionPolicy(fixture.Policy, plan.Actions, &violations)
 	validateActionOrder(plan.Actions, &violations)
 	finalRoot.order.checkDepartures(&violations)
+	finalRoot.order.findDeferred(finalRoot)
 	validateDecisionLedger(plan, &violations)
 	installing := make(map[string]bool, len(plan.Actions))
 	for _, action := range plan.Actions {

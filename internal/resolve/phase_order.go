@@ -11,12 +11,14 @@ import (
 // PDEPEND is a batch requirement. Its preferred order must never force a
 // missing build or merge dependency through a cycle.
 type phaseOrder struct {
-	r       *resolver
-	actions []PkgAction
-	index   map[string][]int
-	removed map[string]bool
-	edges   map[int][]*DepEdge
-	cycles  []int
+	r          *resolver
+	actions    []PkgAction
+	index      map[string][]int
+	removed    map[string]bool
+	edges      map[int][]*DepEdge
+	cycles     []int
+	components [][]int
+	blocked    map[int]bool
 }
 
 func (r *resolver) newPhaseOrder(actions []PkgAction) *phaseOrder {
@@ -91,7 +93,7 @@ func (p *phaseOrder) circular(owner, provider int) bool {
 				}
 			}
 		}
-		p.cycles, _ = stronglyConnectedPlanComponents(out, len(p.actions))
+		p.cycles, p.components = stronglyConnectedPlanComponents(out, len(p.actions))
 	}
 	return p.cycles[owner] == p.cycles[provider]
 }
@@ -120,7 +122,7 @@ func (p *phaseOrder) supplied(need *atom.Atom, ready func(int) bool) bool {
 		return p.bindingReady(need, ready)
 	}
 	for _, i := range plannedDependencyIndices(p.actions, p.index, need, DomainROOT) {
-		if ready(i) || p.r.installedBuildProvider(p.actions[i], need) != nil {
+		if !p.blocked[i] && (ready(i) || p.r.installedBuildProvider(p.actions[i], need) != nil) {
 			return true
 		}
 	}
@@ -162,7 +164,9 @@ func (p *phaseOrder) bindingReady(need *atom.Atom, ready func(int) bool) bool {
 	for _, i := range plannedDependencyIndices(p.actions, p.index, need, DomainROOT) {
 		action := p.actions[i]
 		floor := action.Atom.Version
-		if !ready(i) {
+		if p.blocked[i] {
+			floor = nil
+		} else if !ready(i) {
 			if old := p.r.installedBuildProvider(action, need); old == nil {
 				floor = nil
 			} else if old.Version.Compare(floor) < 0 {
@@ -277,6 +281,41 @@ func (p *phaseOrder) readiness(i int, ready func(int) bool) (int, *DepEdge) {
 	return score, nil
 }
 
+// Only an EAPI 7 bootstrap can leave a committed action waiting for a
+// runtime provider. Within that component retain the normal bootstrap
+// rules. Outside it, repeatedly drop packages with unmet RDEPEND until
+// all remaining packages can be used together. This also handles a chain
+// of deferred requirements and allows a complete alternative to win.
+func (p *phaseOrder) checkBootstrap(owner int, pending map[int][]int, precedes func(int, int) bool) {
+	if len(pending) == 0 {
+		return
+	}
+	p.blocked = make(map[int]bool)
+
+	for changed := true; changed; {
+		changed = false
+		for group, members := range pending {
+			if group == p.cycles[owner] {
+				continue
+			}
+			for _, i := range members {
+				if p.blocked[i] || precedes(owner, i) {
+					continue
+				}
+				// An unordered upgrade can have committed even if its old
+				// version matches. Its own prerequisites then hold too.
+				available := func(j int) bool { return j == i || precedes(j, owner) || precedes(j, i) }
+				for _, e := range p.needs(i) {
+					if e.Type == DepTypeRuntime && !p.satisfied(e, available) {
+						p.blocked[i], changed = true, true
+						break
+					}
+				}
+			}
+		}
+	}
+}
+
 // Validate generated and supplied schedules identically. A display order
 // alone does not tell a parallel worker to wait for a provider to commit.
 func (r *resolver) validatePlanOrder(actions []PkgAction, removals ...PkgAction) {
@@ -292,10 +331,25 @@ func (r *resolver) validatePlanOrder(actions []PkgAction, removals ...PkgAction)
 		return
 	}
 	p := r.newPhaseOrder(actions)
+	precedes := func(j, i int) bool { return j < i && dependsOnAction(actions, pos, i, j) }
+	// Discover deferred edges first. An unrelated worker can run ahead
+	// of an upgrade even when listed after it, or vice versa.
+	pending := map[int][]int{}
+	for i := range actions {
+		for _, e := range p.needs(i) {
+			if e.EAPI != "7" || e.Type != DepTypeRuntime {
+				continue
+			}
+			if score, _ := p.readiness(i, func(j int) bool { return precedes(j, i) }); score == 1 {
+				group := p.cycles[i]
+				pending[group] = p.components[group]
+			}
+			break
+		}
+	}
 	for i, a := range actions {
-		_, missing := p.readiness(i, func(j int) bool {
-			return j < i && dependsOnAction(actions, pos, i, j)
-		})
+		p.checkBootstrap(i, pending, precedes)
+		_, missing := p.readiness(i, func(j int) bool { return precedes(j, i) })
 		if missing == nil {
 			continue
 		}

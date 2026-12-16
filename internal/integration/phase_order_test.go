@@ -2,11 +2,14 @@ package integration
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/airencracken/arise/internal/executor"
+	"github.com/airencracken/arise/internal/merge"
 	"github.com/airencracken/arise/internal/planadapter"
 	"github.com/airencracken/arise/internal/planvalidate"
 	"github.com/airencracken/arise/internal/portage"
@@ -19,6 +22,7 @@ import (
 func TestPMSPhaseExecution(t *testing.T) {
 	for _, api := range []string{"7", "8", "9"} {
 		t.Run(api, func(t *testing.T) {
+			t.Parallel()
 			base := t.TempDir()
 			repo := filepath.Join(base, "repo")
 			root := filepath.Join(base, "root")
@@ -56,6 +60,9 @@ pkg_postinst() { check_tool; }
 src_install() {
 	printf '%s\n' '#!/bin/sh' 'echo "tool-$1"' > phase-probe || die
 	dobin phase-probe
+}
+pkg_postinst() {
+	if [[ -e $EROOT/inject ]]; then die "injected tool setup failure"; fi
 }
 `
 				}
@@ -103,6 +110,36 @@ src_install() {
 					t.Fatal(err)
 				}
 			}
+			t.Run("postinst-failure", func(t *testing.T) {
+				// Use the same plan in a second root. The tool's payload and
+				// VDB commit, but its dependent must stay in the checkpoint.
+				cfg.RootDir = t.TempDir()
+				cfg.VdbDir = filepath.Join(cfg.RootDir, "var/db/pkg")
+				if err := os.MkdirAll(cfg.VdbDir, 0755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(cfg.RootDir, "inject"), nil, 0644); err != nil {
+					t.Fatal(err)
+				}
+				resume := filepath.Join(base, "failure.json")
+				err := executor.Execute(t.Context(), result, executor.Config{Rebuild: cfg, Jobs: 2, ResumePath: resume})
+				var committed *merge.PostCommitError
+				if !errors.As(err, &committed) || !strings.Contains(err.Error(), "injected tool setup failure") {
+					t.Fatalf("postinst outcome: %v", err)
+				}
+				for _, file := range []string{"usr/bin/phase-probe", "var/db/pkg/app-misc/tool-1/CONTENTS"} {
+					if _, err := os.Stat(filepath.Join(cfg.RootDir, file)); err != nil {
+						t.Fatal(err)
+					}
+				}
+				if _, err := os.Stat(filepath.Join(cfg.VdbDir, "app-misc/client-1")); !os.IsNotExist(err) {
+					t.Fatalf("client executed: %v", err)
+				}
+				remaining, _, _, err := resolve.LoadResumeSnapshot(resume)
+				if err != nil || len(remaining) != 1 || !strings.HasPrefix(remaining[0], "app-misc/client-1:") {
+					t.Fatalf("pending %v: %v", remaining, err)
+				}
+			})
 		})
 	}
 }

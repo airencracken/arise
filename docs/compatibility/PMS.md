@@ -404,6 +404,35 @@ An installed version can satisfy the dependency during an upgrade when its
 version, slot and USE flags match. An impossible branch of `|| ( ... )`
 cannot justify the EAPI 7 circular runtime exception.
 
+During an EAPI 7 runtime cycle, the first package can be installed while
+a runtime dependency is still queued. A [client outside the cycle](../../internal/planadapter/usable_test.go)
+must wait until the tool and its runtime dependencies are ready, use a
+complete alternative, or finish before a working tool is replaced.
+The order printed in the plan alone cannot guarantee that timing.
+The test checks 768 schedules across three client EAPIs, with and
+without a previous installation.
+
+If a [post-install hook fails](../../internal/integration/phase_order_test.go)
+after commit, Arise keeps the installed files and database record.
+[Jobs waiting on that action](../../internal/executor/post_commit_test.go)
+stay in the checkpoint while independent work finishes. The batch exits
+with an error if any jobs were blocked. Fix the reported problem before
+running `arise --resume`. The checkpoint excludes the committed package,
+so resuming will not retry its hook.
+
+The [cross-build test](../../internal/integration/build_availability_test.go)
+runs a host tool through every required source phase, reads target
+headers from a separate sysroot and checks runtime dependencies in a
+Prefix. It also checks host install tools in EAPIs 8 and 9, runs the
+saved configuration hook and checks removal hooks during an upgrade.
+
+Standalone removal has a separate restriction. Even in pretend mode,
+`arise uninstall` can reject a [custom removal hook](../../cmd/arise/uninstall.go)
+before checking its dependencies. In a disposable VDB with a custom
+`pkg_prerm`, both `emerge` and `pmerge` proposed removal on EAPIs 8 and 9.
+All three proposed removal when the package had no removal hooks and its
+`IDEPEND` tool was absent. These comparisons cover previews only.
+
 For `cat/lib:=`, a sub-slot change also makes the consumer wait for
 the replacement. A build against `SLOT=0/1` records `cat/lib:0/1=`,
 which `SLOT=0/2` cannot satisfy. With [separate roots](../../internal/planvalidate/committed_test.go),

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/airencracken/arise/internal/oplock"
+	"github.com/airencracken/arise/internal/portage"
 )
 
 // Simulate a competing writer at the actual worker boundaries. A standalone
@@ -180,6 +181,7 @@ func TestPMSCrossRootExclusion(t *testing.T) {
 			t.Parallel()
 			cfg, eb := prefixFixture(t)
 			cfg.SysrootDir = t.TempDir()
+			cfg.PortageConfig = &portage.Config{MakeConf: map[string]string{"FEATURES": "test"}}
 			sdk := cfg.SysrootDir
 			if eapi == "7" {
 				sdk = filepath.Join(sdk, cfg.EPrefix)
@@ -194,6 +196,7 @@ SLOT=0
 S=$WORKDIR
 pkg_pretend() { :; }
 pkg_setup() { :; }
+src_test() { :; }
 src_install() { echo ready > probe && insinto /usr/share && doins probe || die; }
 pkg_postinst() { :; }
 `
@@ -213,7 +216,7 @@ pkg_postinst() { :; }
 			if err := RebuildPackage(t.Context(), "app-misc/probe-1", &cfg); err != nil {
 				t.Fatal(err)
 			}
-			for _, phase := range []string{"pkg_pretend", "pkg_setup", "src_install", "pkg_preinst", "pkg_postinst"} {
+			for _, phase := range []string{"pkg_pretend", "pkg_setup", "src_unpack", "src_prepare", "src_configure", "src_compile", "src_test", "src_install", "pkg_preinst", "pkg_postinst"} {
 				if seen[phase] != 1 {
 					t.Errorf("%s: ran %d times", phase, seen[phase])
 				}

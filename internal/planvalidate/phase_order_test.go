@@ -40,6 +40,9 @@ func TestPMSPhaseAvailability(t *testing.T) {
 					f.Available[0] = b.Package
 					b.Prerequisites = []string{"client"}
 					assert("cycle", class == "PDEPEND" || class == "RDEPEND" && api == "7", a, b)
+					b.Package.Dependencies = map[string]string{"IDEPEND": "cat/client"}
+					f.Available[0] = b.Package
+					assert("install tool cannot create an EAPI 7 back edge", class == "PDEPEND", a, b)
 					b.Package.Dependencies = map[string]string{"PDEPEND": "cat/client"}
 					f.Available[0] = b.Package
 					assert("only post points back", class == "PDEPEND", a, b)

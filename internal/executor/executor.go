@@ -414,8 +414,26 @@ func admitTmpdirJob(cfg Config, running int) (bool, error) {
 }
 
 type concurrentResult struct {
-	index int
-	err   error
+	index          int
+	err            error
+	holdDependents bool
+}
+
+func (cfg *Config) postCommitResult(index, totalActions int, action resolve.PkgAction, err error, hold bool) concurrentResult {
+	// The transaction has already advanced the checkpoint. Do
+	// not publish a failed prerequisite as usable to its clients.
+	if hold {
+		if cfg.OnActionNotice != nil {
+			cfg.OnActionNotice(index+1, totalActions, action, "WARN", "dependent jobs are paused until the committed package's follow-up failure is resolved")
+		}
+		return concurrentResult{index: index, err: err, holdDependents: true}
+	}
+	if cfg.OnActionFollowUpError != nil {
+		cfg.OnActionFollowUpError(index+1, totalActions, action, &ActionError{Package: actionLabel(action), Err: err})
+	} else if cfg.OnActionNotice != nil {
+		cfg.OnActionNotice(index+1, totalActions, action, "WARN", "committed package has a post-commit lifecycle failure: "+err.Error())
+	}
+	return concurrentResult{index: index}
 }
 
 func (cfg *Config) bindActionProgress(actionCfg *rebuild.RebuildConfig, number, totalActions int, action resolve.PkgAction) {
@@ -562,12 +580,8 @@ func executeConcurrent(ctx context.Context, actions []resolve.PkgAction, actionC
 			}
 			var postCommit *merge.PostCommitError
 			if errors.As(err, &postCommit) && transactionCommitted.Load() && callbackErr == nil {
-				if cfg.OnActionFollowUpError != nil {
-					cfg.OnActionFollowUpError(index+1, totalActions, action, &ActionError{Package: actionLabel(action), Err: err})
-				} else if cfg.OnActionNotice != nil {
-					cfg.OnActionNotice(index+1, totalActions, action, "WARN", "committed package has a post-commit lifecycle failure: "+err.Error())
-				}
-				err = nil
+				results <- cfg.postCommitResult(index, totalActions, action, err, len(dependents[index]) > 0)
+				return
 			}
 			if err == nil && !transactionCommitted.Load() {
 				err = fmt.Errorf("runner returned without transaction commit notification")
@@ -575,16 +589,29 @@ func executeConcurrent(ctx context.Context, actions []resolve.PkgAction, actionC
 			results <- concurrentResult{index: index, err: err}
 		}()
 	}
+	var failures []error
+	// Hard failures cancel the remaining workers. A committed package
+	// with a failed hook only blocks jobs that wait for it.
+	stop := func(cause error) error {
+		cancel()
+		failures = append(failures, cause)
+		for running > 0 {
+			peer := <-results
+			if peer.err != nil && !OnlyCanceled(peer.err) {
+				failures = append(failures, &ActionError{Package: actionLabel(actions[peer.index]), Err: peer.err})
+			}
+			running--
+		}
+		if len(failures) == 1 {
+			return failures[0]
+		}
+		return errors.Join(failures...)
+	}
 	for completed < len(actions) {
 		for ready.Len() > 0 && running < cfg.Jobs {
 			admitted, err := admitTmpdirJob(cfg, running)
 			if err != nil {
-				cancel()
-				for running > 0 {
-					<-results
-					running--
-				}
-				return err
+				return stop(err)
 			}
 			if !admitted {
 				break
@@ -596,25 +623,21 @@ func executeConcurrent(ctx context.Context, actions []resolve.PkgAction, actionC
 			launch(index)
 		}
 		if running == 0 {
+			if len(failures) > 0 {
+				return errors.Join(failures...)
+			}
 			return fmt.Errorf("executor: planned prerequisite graph stalled after %d of %d actions", completed, len(actions))
 		}
 		outcome := <-results
 		ready.Release(outcome.index)
 		running--
 		if outcome.err != nil {
-			cancel()
-			failures := []error{&ActionError{Package: actionLabel(actions[outcome.index]), Err: outcome.err}}
-			for running > 0 {
-				peer := <-results
-				if peer.err != nil && !OnlyCanceled(peer.err) {
-					failures = append(failures, &ActionError{Package: actionLabel(actions[peer.index]), Err: peer.err})
-				}
-				running--
+			failure := &ActionError{Package: actionLabel(actions[outcome.index]), Err: outcome.err}
+			if !outcome.holdDependents {
+				return stop(failure)
 			}
-			if len(failures) == 1 {
-				return failures[0]
-			}
-			return errors.Join(failures...)
+			failures = append(failures, failure)
+			continue
 		}
 		completed++
 		for _, dependent := range dependents[outcome.index] {

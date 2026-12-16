@@ -4,6 +4,8 @@ import (
 	"slices"
 
 	"github.com/airencracken/arise/internal/atom"
+	"github.com/airencracken/arise/internal/depstring"
+	"github.com/airencracken/arise/internal/eapi"
 )
 
 // Check positive dependencies against scheduler barriers independently of
@@ -16,6 +18,10 @@ type phaseTransitions struct {
 	incoming  map[string]int
 	old       map[string]Package
 	cycles    map[string][]Edge
+	deferred  map[int]depstring.DepNode
+	consumer  *int
+	probing   map[string]bool
+	blocked   map[int]bool
 }
 
 func indexPhaseTransitions(f *Fixture, actions []Action) *phaseTransitions {
@@ -100,16 +106,71 @@ func (t *phaseTransitions) priorMatches(provider int, need *atom.Atom, owner *Pa
 	return err == nil && matches(v, old, need) && useDependenciesMatch(old, need.UseFlags, owner)
 }
 
+// Even an upgrade listed after its consumer can run first. Discover
+// possible EAPI 7 deferrals before checking consumers in canonical order.
+func (t *phaseTransitions) findDeferred(state packageState) {
+	if t == nil || t.fixture.Request.PartialMode == "nodeps" {
+		return
+	}
+	state.phaseClass = "RDEPEND"
+	t.probing = map[string]bool{}
+	for _, i := range t.incoming {
+		p := t.actions[i].Package
+		if raw := p.Dependencies["RDEPEND"]; p.EAPI == "7" && raw != "" {
+			if node, err := parseDependencyField(raw, "RDEPEND", p, true); err == nil {
+				var ignored []Violation
+				validateNode(node, p, state, &ignored)
+			}
+		}
+	}
+	members := t.probing
+	t.probing = nil
+	if len(members) == 0 {
+		return
+	}
+	// Propagate only along runtime edges within a bootstrap cycle.
+	// Outside users have their own phase checks. Build tools needed
+	// by the provider need not remain installed for its consumers.
+	for changed := true; changed; {
+		changed = false
+		for _, i := range t.incoming {
+			p := t.actions[i].Package
+			if members[p.CPV] || p.Dependencies["RDEPEND"] == "" {
+				continue
+			}
+			for _, e := range t.cycles[p.CPV] {
+				if e.Class != "RDEPEND" {
+					continue
+				}
+				if members[e.To] && t.reaches(e.To, p.CPV) {
+					members[p.CPV] = true
+					changed = true
+					break
+				}
+			}
+		}
+	}
+	t.deferred = make(map[int]depstring.DepNode, len(members))
+	for _, i := range t.incoming {
+		p := t.actions[i].Package
+		if members[p.CPV] {
+			if node, err := parseDependencyField(p.Dependencies["RDEPEND"], "RDEPEND", p, true); err == nil {
+				t.deferred[i] = node
+			}
+		}
+	}
+}
+
 // Derive the EAPI 7 runtime-cycle exception from dependency expressions,
 // never from the very prerequisite list being audited. Ignore PDEPEND,
 // inactive branches, binary build tools and separate build roots.
 func (t *phaseTransitions) runtimeCycle(state packageState, from, to string) bool {
 	if t.cycles == nil {
-		t.cycles = map[string][]Edge{}
+		edges := map[string][]Edge{}
 		state.order = nil
 		state.phaseClass = ""
 		state.before = nil
-		graph := installedGraph{state: state, ids: map[string]*atom.Atom{}, edges: t.cycles}
+		graph := installedGraph{state: state, ids: map[string]*atom.Atom{}, edges: edges}
 		for _, group := range state.byCP {
 			for _, pkg := range group {
 				id, err := parseCPV(pkg.CPV)
@@ -123,7 +184,7 @@ func (t *phaseTransitions) runtimeCycle(state packageState, from, to string) boo
 			p := t.actions[i].Package
 			fields := map[string]string{"RDEPEND": p.Dependencies["RDEPEND"]}
 			for _, class := range []string{"DEPEND", "BDEPEND", "IDEPEND"} {
-				if p.MergeType == "binary" && class != "IDEPEND" {
+				if eapi.Lookup(p.EAPI).IgnoresDependency(class) || p.MergeType == "binary" && class != "IDEPEND" {
 					continue
 				}
 				if root, ok := dependencyDomainState(*t.fixture, class, p.EAPI, state); ok && !root.separateRoot {
@@ -135,7 +196,12 @@ func (t *phaseTransitions) runtimeCycle(state packageState, from, to string) boo
 				return false
 			}
 		}
+		t.cycles = edges
 	}
+	return t.reaches(from, to)
+}
+
+func (t *phaseTransitions) reaches(from, to string) bool {
 	seen := map[string]bool{}
 	stack := []string{from}
 	for len(stack) > 0 {
@@ -155,6 +221,36 @@ func (t *phaseTransitions) runtimeCycle(state packageState, from, to string) boo
 	return false
 }
 
+// Check the runtime closure at the external consumer's guaranteed start
+// time. A provider's own earlier start time may have used the EAPI 7
+// exception. Keep alternative branches intact when a candidate falls out.
+func (t *phaseTransitions) usable(state packageState, provider, consumer int) bool {
+	if t.deferred[provider] == nil || t.precedes(consumer, provider) {
+		return true
+	}
+	start := t.actions[provider].Package.CPV
+	if t.reaches(start, t.actions[consumer].Package.CPV) && t.reaches(t.actions[consumer].Package.CPV, start) {
+		return true // bootstrap within this cycle
+	}
+	probe := *t
+	probe.consumer = &consumer
+	probe.blocked = map[int]bool{}
+	state.order, state.before, state.phaseClass = &probe, nil, "RDEPEND"
+	for changed := true; changed; {
+		changed = false
+		for i, node := range t.deferred {
+			if probe.blocked[i] || t.precedes(consumer, i) {
+				continue
+			}
+			var issues []Violation
+			if !validateNode(node, t.actions[i].Package, state, &issues) {
+				probe.blocked[i], changed = true, true
+			}
+		}
+	}
+	return !probe.blocked[provider]
+}
+
 func (state packageState) available(need *atom.Atom, owner *Package, provider Package) bool {
 	if state.departure != nil {
 		return state.departure.survives(provider, need, owner)
@@ -168,10 +264,20 @@ func (state packageState) available(need *atom.Atom, owner *Package, provider Pa
 		return true
 	}
 	j, installing := t.incoming[packageIdentity(*owner)]
-	if !installing || t.precedes(i, j) || t.priorMatches(i, need, owner) {
+	if t.consumer != nil {
+		return !t.blocked[i] && (i == j || t.precedes(i, j) || t.precedes(i, *t.consumer) || t.priorMatches(i, need, owner))
+	}
+	if !installing {
 		return true
 	}
-	return need.SlotOp != atom.SlotOpEq && owner.EAPI == "7" && state.phaseClass == "RDEPEND" && t.runtimeCycle(state, provider.CPV, owner.CPV)
+	if t.precedes(i, j) || t.priorMatches(i, need, owner) {
+		return t.usable(state, i, j)
+	}
+	cycle := need.SlotOp != atom.SlotOpEq && owner.EAPI == "7" && state.phaseClass == "RDEPEND" && t.runtimeCycle(state, provider.CPV, owner.CPV)
+	if cycle && t.probing != nil {
+		t.probing[owner.CPV] = true
+	}
+	return cycle
 }
 
 // For :=, checking that the final provider is usable is insufficient.
@@ -183,7 +289,7 @@ func (state packageState) bindingAvailable(need *atom.Atom, owner *Package, best
 		return false
 	}
 	t := state.order
-	if t == nil || need.Slot != "" {
+	if t == nil || t.consumer != nil || need.Slot != "" {
 		return true
 	}
 	j, installing := t.incoming[packageIdentity(*owner)]

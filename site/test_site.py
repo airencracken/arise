@@ -149,6 +149,12 @@ class SiteTests(unittest.TestCase):
 			for case in ("upgrade", "downgrade-prefix"):
 				refs = dict(case_references("internal/integration", f"TestPMSBatchExecution/{api}/{case}", api))
 				self.assertEqual(set(refs), {"8.1", slot, "9.2", "12.3.4"})
+			for pkg, name, sections in (
+				("planadapter", "UsableProvider", {"8.1", "8.2.3"}),
+				("integration", "BuildAvailability", {"8.1", "11.1.3", "12.3.4"}),
+				("rebuild", "CrossRootExclusion", {"8.1", "11.3"}),
+			):
+				self.assertEqual(set(dict(case_references(f"internal/{pkg}", f"TestPMS{name}/{api}", api))), sections)
 			self.assertIn("12.2", dict(case_references("internal/integration", f"TestPMSPhaseExecution/{api}", api)))
 			for mode, want in (("metadata", {"7.3.1"}), ("unset", {"5.3.2", "11.1"}), ("split", {"6", "11.2"})):
 				refs = dict(case_references("internal/phaseproto", f"TestPMSWorkerStartup/{api}/{mode}", api))
