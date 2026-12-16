@@ -2,7 +2,6 @@
 package repoaudit
 
 import (
-	"bufio"
 	"fmt"
 	"io/fs"
 	"os"
@@ -324,9 +323,8 @@ func (c sourceCache) match(static, parsed []string) string {
 func staticInherits(source string) []string {
 	seen := make(map[string]bool)
 	var result []string
-	scanner := bufio.NewScanner(strings.NewReader(source))
-	for scanner.Scan() {
-		match := staticInheritRE.FindStringSubmatch(scanner.Text())
+	for line := range strings.Lines(source) {
+		match := staticInheritRE.FindStringSubmatch(line)
 		if match == nil {
 			continue
 		}

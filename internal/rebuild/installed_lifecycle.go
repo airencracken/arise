@@ -1,10 +1,9 @@
 package rebuild
 
 import (
-	"bufio"
+	"bytes"
 	"context"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -122,10 +121,7 @@ func prepareInstalledLifecycle(vdbPath string, cfg *RebuildConfig, removalOnly b
 		return fail(fmt.Errorf("installed lifecycle: environment metadata: %w", err))
 	}
 	if header == nil {
-		environmentPhases, err = lifecycleFunctionsFromReader(strings.NewReader(string(snapshot)))
-		if err != nil {
-			return fail(fmt.Errorf("installed lifecycle: inspect legacy environment functions: %w", err))
-		}
+		environmentPhases = legacyLifecycleFunctions(snapshot)
 	}
 	// Only a framed function table is authoritative. A legacy record with
 	// empty DEFINED_PHASES may still have hooks in the stored ebuild.
@@ -294,28 +290,23 @@ func (l *InstalledLifecycle) run(ctx context.Context, phase string, console *pha
 	return nil
 }
 
-func lifecycleFunctionsInEnvironment(path string) (map[string]bool, error) {
-	file, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer file.Close()
-	return lifecycleFunctionsFromReader(file)
-}
-
-func lifecycleFunctionsFromReader(reader io.Reader) (map[string]bool, error) {
+// The environment is already in memory. Walk its lines without copying
+// the snapshot or imposing a separate limit on each declaration.
+func legacyLifecycleFunctions(environment []byte) map[string]bool {
 	functions := make(map[string]bool)
-	scanner := bufio.NewScanner(reader)
-	scanner.Buffer(make([]byte, 64*1024), 4*1024*1024)
-	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
+	for raw := range bytes.Lines(environment) {
+		declaration := bytes.TrimSpace(raw)
+		if !bytes.HasPrefix(declaration, []byte("pkg_")) && !bytes.HasPrefix(declaration, []byte("function pkg_")) {
+			continue
+		}
+		line := string(declaration)
 		for _, phase := range []string{"pkg_pretend", "pkg_setup", "pkg_preinst", "pkg_postinst", "pkg_prerm", "pkg_postrm", "pkg_config", "pkg_info", "pkg_nofetch"} {
 			if line == phase+" ()" || line == phase+"()" || line == "function "+phase+" ()" || line == "function "+phase+"()" {
 				functions[phase] = true
 			}
 		}
 	}
-	return functions, scanner.Err()
+	return functions
 }
 
 func lifecycleDetails(lines []string) string {

@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"sort"
@@ -69,37 +70,41 @@ func LoadSystem(path string) (*WorldSet, error) {
 }
 
 func loadFile(path string) (*WorldSet, error) {
-	f, err := os.Open(path)
+	entries, err := ReadEntries(path)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return &WorldSet{}, nil
 		}
-		return nil, fmt.Errorf("world: could not open file %s: %w", path, err)
+		return nil, fmt.Errorf("world: could not read file %s: %w", path, err)
 	}
-	defer func() {
-		if cerr := f.Close(); cerr != nil {
-			/* Best effort */
-		}
-	}()
-
-	return parseFile(f)
+	ws := &WorldSet{Atoms: entries}
+	ws.dedup()
+	return ws, nil
 }
 
-func parseFile(f *os.File) (*WorldSet, error) {
-	ws := &WorldSet{}
+// ReadEntries keeps the original order and duplicates for maintenance.
+// Unlike LoadWorld, it reports a missing file to the caller.
+func ReadEntries(path string) ([]string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	var entries []string
 	scanner := bufio.NewScanner(f)
+	// A single atom may contain an arbitrarily long slot or version.
+	scanner.Buffer(nil, math.MaxInt)
 	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
-		ws.Atoms = append(ws.Atoms, line)
+		entries = append(entries, line)
 	}
 	if err := scanner.Err(); err != nil {
-		return nil, fmt.Errorf("world: could not read file: %w", err)
+		return nil, err
 	}
-	ws.dedup()
-	return ws, nil
+	return entries, nil
 }
 
 func (ws *WorldSet) dedup() {

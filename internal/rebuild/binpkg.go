@@ -566,10 +566,7 @@ func binaryEnvironmentLifecycleError(environment []byte) error {
 			}
 		}
 	}
-	functions, err := lifecycleFunctionsFromReader(bytes.NewReader(environment))
-	if err != nil {
-		return fmt.Errorf("rebuild: inspect binary lifecycle: %w", err)
-	}
+	functions := legacyLifecycleFunctions(environment)
 	phases := make([]string, 0, len(functions))
 	for phase := range functions {
 		phases = append(phases, phase)

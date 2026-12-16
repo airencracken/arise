@@ -1,9 +1,7 @@
 package worldmaint
 
 import (
-	"bufio"
 	"fmt"
-	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -13,6 +11,7 @@ import (
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/vdb"
 	"github.com/airencracken/arise/internal/walker"
+	"github.com/airencracken/arise/internal/world"
 )
 
 type Kind string
@@ -224,26 +223,19 @@ func Apply(entries []string, actions []Action) []string {
 }
 
 func readWorld(path string) ([]string, []string, error) {
-	file, err := os.Open(path)
+	entries, err := world.ReadEntries(path)
 	if err != nil {
 		return nil, nil, err
 	}
-	defer file.Close()
-	var entries, duplicates []string
+	var duplicates []string
 	seen := make(map[string]bool)
-	scanner := bufio.NewScanner(file)
-	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-		entries = append(entries, line)
+	for _, line := range entries {
 		if seen[line] {
 			duplicates = append(duplicates, line)
 		}
 		seen[line] = true
 	}
-	return entries, duplicates, scanner.Err()
+	return entries, duplicates, nil
 }
 
 func hasVisibleCandidate(candidates []candidate, config *portage.Config) bool {

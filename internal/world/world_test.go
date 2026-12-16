@@ -687,3 +687,18 @@ func splitLines(s string) []string {
 	}
 	return lines
 }
+
+func TestLongWorldUpdate(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "world")
+	name := "cat/pkg:" + strings.Repeat("s", 65537)
+	if err := os.WriteFile(path, []byte(name+"\ncat/tail\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := Update(path, func(s *WorldSet) error { Add(s, "cat/new"); return nil }); err != nil {
+		t.Fatal(err)
+	}
+	got, err := LoadWorld(path)
+	if err != nil || !equalAtoms(got.Atoms, []string{"cat/new", name, "cat/tail"}) {
+		t.Fatalf("world did not preserve both entries: %v", err)
+	}
+}

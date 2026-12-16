@@ -268,15 +268,8 @@ func TestInstalledLifecycleFallsBackOnlyForMissingPersistedFunctions(t *testing.
 }
 
 func TestLifecycleFunctionsInEnvironmentRecognizesExactShellDeclarations(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "environment")
 	content := "pkg_config ()\n{\n:\n}\nfunction pkg_postinst()\n{\n:\n}\npkg_config_extra ()\n{\n:\n}\n# pkg_prerm ()\n"
-	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	functions, err := lifecycleFunctionsInEnvironment(path)
-	if err != nil {
-		t.Fatal(err)
-	}
+	functions := legacyLifecycleFunctions([]byte(content))
 	if !functions["pkg_config"] || !functions["pkg_postinst"] {
 		t.Fatalf("recognized functions = %v", functions)
 	}
@@ -2710,5 +2703,17 @@ func TestPMSPrefixConfigReset(t *testing.T) {
 				t.Errorf("unexpected pending update after reset: %v", err)
 			}
 		})
+	}
+}
+
+func TestLongBinaryLifecycleDeclaration(t *testing.T) {
+	// A long USE value must neither obstruct an ordinary replacement
+	// nor conceal a removal hook from the binary preflight check.
+	body := "USE=" + strings.Repeat("f", 4<<20) + "\n# pkg_prerm ()\n"
+	if err := binaryEnvironmentLifecycleError([]byte(body)); err != nil {
+		t.Errorf("plain environment: %v", err)
+	}
+	if err := binaryEnvironmentLifecycleError([]byte(body + "function pkg_prerm ()\n{\n:\n}\n")); err == nil || !strings.Contains(err.Error(), "pkg_prerm") {
+		t.Errorf("missing removal hook diagnostic: %v", err)
 	}
 }

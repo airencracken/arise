@@ -182,3 +182,13 @@ func TestPMSOrderedWorldMoves(t *testing.T) {
 		t.Fatalf("moves %v %v", moves, err)
 	}
 }
+
+func TestLongWorldDuplicates(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "world")
+	name := "=cat/pkg-1" + strings.Repeat(".0", 32768)
+	writeFixture(t, path, name+"\n# comment\ncat/end\n"+name)
+	got, duplicates, err := readWorld(path)
+	if err != nil || !reflect.DeepEqual(got, []string{name, "cat/end", name}) || !reflect.DeepEqual(duplicates, []string{name}) {
+		t.Fatalf("entries %d duplicates %d: %v", len(got), len(duplicates), err)
+	}
+}

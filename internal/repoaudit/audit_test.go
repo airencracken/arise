@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/airencracken/arise/internal/metadata"
@@ -122,5 +124,12 @@ func TestAuditDependencyCache(t *testing.T) {
 	}
 	if r.DependencyRecords != 3 || r.DependencySkipped != 4 || r.DependencyFields != 3 || len(r.DependencyFailures) != 2 || r.DependencyFailures[0].Field != "PDEPEND" || r.DependencyFailures[1].Path != "cat/pkg/pkg-2.ebuild" {
 		t.Fatalf("cache coverage: %d %d %d %+v", r.DependencyRecords, r.DependencySkipped, r.DependencyFields, r.DependencyFailures)
+	}
+}
+
+func TestInheritAfterLongDeclaration(t *testing.T) {
+	source := "inherit first\nIUSE=" + strings.Repeat("x", 65537) + "\ninherit last first # comment"
+	if got := staticInherits(source); !slices.Equal(got, []string{"first", "last"}) {
+		t.Fatalf("inherit after long IUSE was lost: %v", got)
 	}
 }
