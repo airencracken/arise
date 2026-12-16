@@ -255,6 +255,8 @@ CHECKS = {
 			*[f"TestPMSStrongReplacementOrder/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSDependencyFlagDomain/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSSelectiveSources/{eapi}" for eapi in EAPIS],
+			*[f"TestPMSProviderQueries/{eapi}" for eapi in EAPIS],
+			*[f"TestPMSProviderRepair/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSVersionSelection/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSRecipeNames/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSMetadataFlagDomain/{eapi}" for eapi in EAPIS],

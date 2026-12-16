@@ -6101,10 +6101,19 @@ func versionAtomMatches(packageAtom, constraint *atom.Atom, version *VersionInfo
 // package constraint using the version's effective USE state. Read-only tools
 // use this to avoid implementing a subtly different atom matcher.
 func VersionMatchesConstraint(packageAtom, constraint *atom.Atom, version *VersionInfo) bool {
-	if version == nil {
+	if version == nil || constraint == nil {
 		return false
 	}
-	return versionAtomMatches(packageAtom, constraint, version, version.UseFlags)
+	flags := version.UseFlags
+	if len(constraint.UseFlags) != 0 {
+		// A standalone query has no enabled caller flags. A sparse USE map
+		// still needs IUSE to distinguish disabled from absent declarations.
+		constraint = resolveUseDependencies(constraint, nil)
+		if version.IUse != "" {
+			flags = declaredUseFlags(version)
+		}
+	}
+	return versionAtomMatches(packageAtom, constraint, version, flags)
 }
 
 func resolveUseDependencies(input *atom.Atom, parentUse map[string]bool) *atom.Atom {
@@ -6585,6 +6594,16 @@ func (r *resolver) slotConflictCandidates(node *PkgNode, slot string, constraint
 	return result
 }
 
+// Some graph producers supply only enabled flags. Fill declarations from
+// IUSE first so explicit state always wins over a default.
+func declaredUseFlags(vi *VersionInfo) map[string]bool {
+	base := depstring.IUSEDefaults(vi.IUse)
+	for flag, enabled := range vi.UseFlags {
+		base[flag] = enabled
+	}
+	return base
+}
+
 func (r *resolver) candidateUseFlags(node *PkgNode, vi *VersionInfo) map[string]bool {
 	if vi == nil {
 		return map[string]bool{}
@@ -6597,12 +6616,7 @@ func (r *resolver) candidateUseFlags(node *PkgNode, vi *VersionInfo) map[string]
 	}
 	base, found := r.baseUseByVersion[vi]
 	if !found {
-		// Some graph producers supply only enabled flags. Fill declarations
-		// from IUSE first so explicit state always wins over a default.
-		base = depstring.IUSEDefaults(vi.IUse)
-		for flag, enabled := range vi.UseFlags {
-			base[flag] = enabled
-		}
+		base = declaredUseFlags(vi)
 		cp := node.Atom.CP()
 		cpv := cp
 		if vi.Version != nil {
@@ -6826,7 +6840,7 @@ func (r *resolver) matchingVersionUseChanges(node *PkgNode, constraint *atom.Ato
 	var best *VersionInfo
 	var bestChanges map[string]bool
 	for _, vi := range node.Versions {
-		if vi == nil || !vi.Available || !versionAtomMatches(node.Atom, &withoutUse, vi, r.candidateUseFlags(node, vi)) ||
+		if vi == nil || !vi.Available || r.versionExcluded(node, vi) || !versionAtomMatches(node.Atom, &withoutUse, vi, r.candidateUseFlags(node, vi)) ||
 			r.versionMaskStatus(node, vi).Masked || !r.versionKeywordAccepted(node, vi) {
 			continue
 		}
@@ -6838,12 +6852,25 @@ func (r *resolver) matchingVersionUseChanges(node *PkgNode, constraint *atom.Ato
 			cpv += "-" + vi.Version.Raw
 		}
 		for _, required := range constraint.UseFlags {
-			if current[required.Name] == required.Enabled {
+			value, declared := current[required.Name]
+			if !declared {
+				// A default can satisfy a missing flag, but package.use
+				// cannot change it.
+				if required.Default == nil || *required.Default != required.Enabled {
+					mutable = false
+					break
+				}
+				continue
+			}
+			if value == required.Enabled {
 				continue
 			}
 			if _, exists := vi.UseFlags[required.Name]; !exists {
-				mutable = false
-				break
+				// Do not propose changes to profile-only flags.
+				if _, explicit := depstring.IUSEDefaults(vi.IUse)[required.Name]; !explicit {
+					mutable = false
+					break
+				}
 			}
 			if r.portageConfig != nil {
 				masked := append([]string(nil), r.portageConfig.UseMask...)
@@ -6863,14 +6890,15 @@ func (r *resolver) matchingVersionUseChanges(node *PkgNode, constraint *atom.Ato
 		if !betterVersionCandidate(vi, best) {
 			continue
 		}
-		if vi.RequiredUse != "" {
-			proposed := cloneBoolMap(current)
-			for flag, enabled := range changes {
-				proposed[flag] = enabled
-			}
-			if r.checkCandidateRequiredUse(vi, proposed) != nil {
-				continue
-			}
+		// Check the whole conjunction before ranking a repair. A change
+		// satisfying one requirement can invalidate another on the same flag.
+		proposed := cloneBoolMap(current)
+		for flag, enabled := range changes {
+			proposed[flag] = enabled
+		}
+		if !versionAtomMatches(node.Atom, constraint, vi, proposed) ||
+			vi.RequiredUse != "" && r.checkCandidateRequiredUse(vi, proposed) != nil {
+			continue
 		}
 		best, bestChanges = vi, changes
 	}

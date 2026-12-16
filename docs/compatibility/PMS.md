@@ -157,13 +157,16 @@ that includes `cmd/pmscheck`. They use no live system state.
 ```sh
 go build -o ./arise-pms-adapter ./cmd/arise-pms-adapter
 (cd ../gentooling && go run ./cmd/pmscheck -- ../arise/arise-pms-adapter)
-(cd ../gentooling && go run ./cmd/pmscheck -export) > identity.jsonl
+(cd ../gentooling && go run ./cmd/pmscheck -eapi 8 -op use-match -- ../arise/arise-pms-adapter)
+(cd ../gentooling && go run ./cmd/pmscheck -export) > pms.jsonl
 ```
 
 The [adapter](../../cmd/arise-pms-adapter/main.go) answers requests in
 JSON Lines. Another manager can use the same input and expected answers.
 The shared cases count separately for each applicable edition. They
-supplement the required Arise suite.
+supplement the required Arise suite. Filter by `-eapi` or `-op` to
+implement one operation at a time. Exported cases include the expected
+answer and section. Live adapters receive only the question.
 
 | Rule under review | Evidence and scope |
 |---|---|
@@ -172,10 +175,27 @@ supplement the required Arise suite.
 | 3.1, name alphabets and length | The portable suite checks every ASCII byte at the beginning, middle and end of a name. It also tries 65,537-character names. The EAPI name test checks syntax only. The eclass grammar applies to PMS 9. |
 | 3.2–3.3, component syntax and order | [Version tests](../../internal/atom/atom_test.go) cover optional letters, zero-prefixed components, chained suffixes, missing revisions and large integers. [Shell tests](../../internal/phaseproto/command_scope_test.go) exercise version functions with read-only package globals. |
 | 3.4, equal versions in one repository | [Index reconciliation](../../internal/ingest/ingest_test.go) checks equal spellings before publication and keeps distinct repository trees separate. |
+| 8.3.3, slot and subslot | `source-atom` distinguishes `:2=` in source from `:2/2=` saved after installation. `slot-match` checks ten constraints against five provider slots. |
+| 8.3.4, USE dependencies | `use-match` checks six forms alone and in every ordered pair on one or two flags. [Resolver tests](../../internal/resolve/dependency_flags_test.go) also check which version can be repaired. |
 
 The checks above exercise specific readers and boundary values. They do
 not establish that every consumer handles unknown EAPIs or that every
 storage and execution path supports unrestricted input lengths.
+
+### Check a proposed USE repair
+
+For `cat/lib[x,-y]`, enabling `x` cannot repair a version missing `y`.
+Arise can suggest a version declaring both flags instead. With
+`cat/lib[x,-y(-)]` the default allows the version missing `y`. A repair
+must satisfy every requirement and respect exclusions, masks, forced
+flags and `REQUIRED_USE`.
+
+Run `go test ./internal/resolve -run '^TestPMSProvider' -count=1` to
+exercise both read-only rescue queries and proposed changes. For a
+cross-manager check, use `-op use-match` with Gentooling's
+`cmd/pmscheck/reference.py` and either `portage` or `pkgcore`.
+That comparison covers the libraries' matching APIs. Resolver decisions
+and actual merges need separate tests.
 
 ### Inspect a damaged profile selection
 

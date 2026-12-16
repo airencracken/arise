@@ -219,3 +219,119 @@ func TestPMSVersionSelection(t *testing.T) {
 		})
 	}
 }
+
+// Compare the standalone query used by rescue with normal package selection.
+// Without an owner, no caller flag is enabled.
+func TestPMSProviderQueries(t *testing.T) {
+	const (
+		match  = "match"
+		repair = "repair"
+		reject = "reject"
+	)
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			for _, tc := range []struct {
+				suffix, iuse string
+				enabled      bool
+				want         string
+			}{
+				{":2/2[x?]", "x", false, match},
+				{":2/3[x?]", "x", true, reject},
+				{"[!x?]", "x", false, match},
+				{"[!x?]", "x", true, repair},
+				{"[x=]", "x", false, match},
+				{"[!x=]", "x", false, repair},
+				{"[!x(-)?]", "", false, match},
+				{"[!x(+)?]", "", false, reject},
+				{"[x?,!x?]", "x", false, match},
+				{"[x,-x]", "x", true, reject},
+				{"[-x(+)]", "x", false, match},
+				{"[x(+)]", "x", false, repair},
+				{"[x(+)]", "", false, match},
+			} {
+				g := makeGraph()
+				client := pkg(g, "cat/client", "1", "0", "", false, map[string]bool{"x": false})
+				dep := "cat/lib" + tc.suffix
+				client.EAPI, client.DependencyMetadataKnown, client.Rdepend, client.IUse = api, true, dep, "x"
+				use := map[string]bool{}
+				if tc.enabled {
+					use["x"] = true
+				}
+				lib := pkg(g, "cat/lib", "1", "2", "", false, use)
+				lib.EAPI, lib.DependencyMetadataKnown, lib.IUse = api, true, tc.iuse
+				if got := VersionMatchesConstraint(lib.Package.Atom, mustParse(dep), lib); got != (tc.want == match) {
+					t.Errorf("query %+v got %v", tc, got)
+				}
+				plan, err := Resolve(g, []string{"cat/client"}, DefaultResolveConfig())
+				if tc.want == repair {
+					if err != nil || len(plan.Conflicts) != 1 || !hasAction(plan.Install, "cat/lib-1", "install") {
+						t.Errorf("expected a USE repair for %+v, got %v", tc, err)
+						continue
+					}
+					for _, action := range plan.Install {
+						if enabled, declared := action.UseFlags["x"]; action.Atom.CP() == "cat/lib" && (!declared || enabled == tc.enabled) {
+							t.Errorf("missing USE change for %+v", tc)
+						}
+					}
+				} else if tc.want == match {
+					if err != nil || !plan.Verified || !hasAction(plan.Install, "cat/lib-1", "install") {
+						t.Errorf("resolve %+v: %v", tc, err)
+					}
+				} else if err == nil || !strings.Contains(err.Error(), "no installable version of cat/lib satisfies constraint") {
+					t.Errorf("expected provider rejection for %+v, got %v", tc, err)
+				}
+			}
+		})
+	}
+}
+
+func TestPMSProviderRepair(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			// Prefer the newest repairable version. The newer version cannot
+			// supply y unless the dependency provides a matching default.
+			for _, tc := range []struct {
+				expr, exclude, want string
+				wantY               bool
+			}{
+				{"x,-y", "", "1", false}, {"x,y(+)", "", "2", false}, {"x,-y(-)", "", "2", false},
+				{"x,-y(+)", "", "1", false}, {"x,y(-)", "", "1", true}, {"x,-x", "", "", false},
+				{"x,y(+)", "=cat/lib-2", "1", true},
+			} {
+				g := makeGraph()
+				client := pkg(g, "cat/client", "1", "0", "", false, nil)
+				client.EAPI, client.DependencyMetadataKnown, client.Rdepend = api, true, "cat/lib["+tc.expr+"]"
+				for _, v := range []string{"1", "2"} {
+					use := map[string]bool{"x": false}
+					iuse := "x"
+					if v == "1" {
+						use["y"] = false
+						iuse = "x y"
+					}
+					lib := pkg(g, "cat/lib", v, "0", "", false, use)
+					lib.EAPI, lib.DependencyMetadataKnown, lib.IUse = api, true, iuse
+				}
+				cfg := DefaultResolveConfig()
+				if tc.exclude != "" {
+					cfg.Exclude = []string{tc.exclude}
+				}
+				plan, err := Resolve(g, []string{"cat/client"}, cfg)
+				if tc.want == "" {
+					if err == nil || !strings.Contains(err.Error(), "no installable version of cat/lib satisfies constraint") {
+						t.Errorf("%s: expected rejection before proposing changes, got %v", tc.expr, err)
+					}
+					continue
+				}
+				if err != nil || !hasAction(plan.Install, "cat/lib-"+tc.want, "install") || len(plan.Conflicts) != 1 {
+					t.Errorf("%s: wanted repair of %s, got %v", tc.expr, tc.want, err)
+					continue
+				}
+				for _, action := range plan.Install {
+					if y, declared := action.UseFlags["y"]; action.Atom.CP() == "cat/lib" && (!action.UseFlags["x"] || y != tc.wantY || declared != (tc.want == "1")) {
+						t.Errorf("%s: incorrect proposed flags %v", tc.expr, action.UseFlags)
+					}
+				}
+			}
+		})
+	}
+}

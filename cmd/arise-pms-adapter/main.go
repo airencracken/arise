@@ -1,4 +1,4 @@
-// Command arise-pms-adapter answers Gentooling's portable identity tests.
+// Command arise-pms-adapter answers Gentooling's portable PMS tests.
 // It never opens a repository, index or installed package database.
 package main
 
@@ -28,13 +28,24 @@ type response struct {
 	Got string `json:"got"`
 }
 
+func flagSet(raw string) map[string]bool {
+	flags := make(map[string]bool)
+	for name := range strings.FieldsSeq(raw) {
+		flags[name] = true
+	}
+	return flags
+}
+
 func evaluate(r request) (string, error) {
 	if r.ID < 1 || !eapi.Lookup(r.EAPI).Executable {
 		return "", fmt.Errorf("unsupported case %d EAPI %q", r.ID, r.EAPI)
 	}
 	arity := 1
-	if r.Op == "compare" || r.Op == "match" {
+	switch r.Op {
+	case "compare", "match", "slot-match":
 		arity = 2
+	case "use-match":
+		arity = 4
 	}
 	if len(r.Args) != arity {
 		return "", fmt.Errorf("%s needs %d arguments", r.Op, arity)
@@ -42,6 +53,32 @@ func evaluate(r request) (string, error) {
 	s := r.Args[0]
 	var valid bool
 	switch r.Op {
+	case "source-atom":
+		// SourceDependencies accepts entire expressions. Also require
+		// precisely one atom, without blockers or grouping.
+		_, parseErr := atom.ParsePackageAtom(s)
+		_, _, sourceErr := depstring.ParseSourceDependencies(s, r.EAPI, false)
+		valid = parseErr == nil && sourceErr == nil
+	case "slot-match", "use-match":
+		a, err := atom.ParsePackageAtom(s)
+		if err != nil {
+			return "", err
+		}
+		candidate, err := atom.ParseVersion("1")
+		if err != nil {
+			return "", err
+		}
+		slot, subslot := "0", ""
+		var declared, enabled, caller map[string]bool
+		if r.Op == "slot-match" {
+			if err := atom.ValidateSlot(r.Args[1]); err != nil {
+				return "", err
+			}
+			slot, subslot, _ = strings.Cut(r.Args[1], "/")
+		} else {
+			declared, enabled, caller = flagSet(r.Args[1]), flagSet(r.Args[2]), flagSet(r.Args[3])
+		}
+		valid = a.CP() == "cat/pkg" && a.MatchesProvider(candidate, slot, subslot, "") && atom.UseDependenciesMatch(a.UseFlags, enabled, declared, caller)
 	case "slot":
 		valid = !strings.Contains(s, "/") && atom.ValidateSlot(s) == nil
 	case "category", "eapi":

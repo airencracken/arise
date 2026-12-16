@@ -213,6 +213,8 @@ CASE_SECTIONS = {
 		"TestPMSStrongReplacementOrder": ("8.3.2", "9.2"),
 		"TestPMSUnknownEAPI": ("2.1",),
 		"TestPMSVerifyDependencyChoices": ("8.2.2", "8.2.3"),
+		"TestPMSProviderQueries": ("8.3.3", "8.3.4"),
+		"TestPMSProviderRepair": ("8.3.4",),
 		"TestPMSVersionSelection": ("3.2", "3.3", "8.3.1"),
 	},
 	"internal/search": {
