@@ -72,7 +72,10 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 5.3.2 and 11.1, [profile environment](../../internal/phaseproto/profile_environment_test.go) | Profile controls exported, ENV_UNSET filtering, case-sensitive USE projection | Same | Controls stay in the shell, ordinary defaults reach child processes |
 | 11.1.2, replacements | Old USE, revision, [two predecessors](#check-a-slot-change) and hook order | Same | Same |
 | 11.1.3–4 and 12, installation paths | Staging and hooks | Also relative dosym | Also relative dosym |
-| 9 and 11, default phases and lifecycle | Fixture | Fixture | Fixture |
+| 9 and 11, [default phases](../../internal/phaseproto/protocol_test.go) | Run the default build, install and removal functions with an empty source tree | Same | Same |
+| 9.1.1, [working directories](../../internal/phaseproto/pms_phase_defaults_test.go) | Unpack in WORKDIR, use S for later source phases, check the conditional fallback | Also start package hooks in a dedicated empty directory | Same as 8 |
+| 9.1.8, [default tests](../../internal/phaseproto/pms_phase_defaults_test.go) | Prefer check, then test. Fail on broken prerequisites and failing recipes | Same | Same |
+| 9.1.14–15, [optional hooks](../../internal/phaseproto/pms_phase_defaults_test.go) | No action when pkg_config or pkg_info is absent | Same | Same |
 | 9.1.5, default patching | Options in PATCHES | Leading dash in filename | Leading dash in filename |
 | 10, nested eclasses | Dependency fields, IUSE, REQUIRED_USE and overridable phase aliases | Also RESTRICT and PROPERTIES | Same as 8 |
 | 9.1.13, 11.1.1 and 11.2, installed state | Implicit flags and [legacy post-removal hooks](../../internal/rebuild/required_use_test.go) on removal and replacement | Same | Same |
@@ -80,6 +83,8 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 12.3.2, banned commands | Six banned | Also useq, hasq, hasv | Also assert, domo |
 | 12.3.4, package queries | Three roots | Three roots | Three roots |
 | 12.3.5, output | Substitution | Substitution | Substitution |
+| 12.3.7, [patches](../../internal/phaseproto/pms_phase_defaults_test.go) | Sort directory entries, follow linked patches, preserve patch failure status and apply user patches once in the current directory | Same | Same |
+| 12.3.1 and 12.3.8–9, [external commands](../../internal/phaseproto/external_commands_test.go) | Run emake and install helpers through xargs. Exercise both forms of nonfatal and restored install options | Same | Pass private command state without exporting ED or PF. Exclude domo |
 | 12.3.12, USE helpers | Undeclared flags, argument counts and single argument usev | Also alternate output | Same as 8 |
 | 3.3 and 12.3.14, versions | Comparison and ranges | Comparison and ranges | Also ver_replacing |
 | 13.2–3, files and directories | [Directory links, modes, ownership and SELinux](#check-installed-files), CONFIG_PROTECT, mtimes with gzip, bzip2, xz and zstd | Same | Same |
@@ -234,11 +239,32 @@ checks 5,400 operator results and 198 component and separator results
 per EAPI against the installed Portage helpers. See the
 [three test tracks](../../COMPATIBILITY.md) for the other checks.
 
+Run `make test-live-builds` for a comparison of source builds on EAPIs
+7, 8 and 9. It requires Portage and the tools in the
+[build fixtures](../../internal/phaseproto/build_system_live_test.go).
+The tests compare staged trees in temporary directories, run sample
+binaries and check protected configuration. A missing tool fails this
+target. No packages are merged into the host.
+
 Report a discrepancy with the EAPI, profile, minimal ebuild, selected USE
 flags, expected PMS behavior and actual result. Include the relevant PMS
 section. If Portage differs from the specification, record both outcomes.
 Keep each requirement open until positive and negative cases pass on each
 applicable EAPI.
+
+## Diagnose an install helper
+
+Inside a phase, `type -t doins` and `type -t emake` should print
+`file`. Use `type -P nonfatal` to locate the executable used by
+`xargs`. Arise creates these commands in a private directory for the
+worker. Keep its entry in `PATH` when adding a toolchain. The build
+temporary directory must allow execution.
+
+For a failed default test, look for missing prerequisites of `check`
+or `test` in the build log. Arise probes GNU make in the C locale.
+An absent `check` target permits trying `test`. Other probe errors stop
+the build. If a custom make wrapper changes the diagnostic for a missing
+target, define `src_test` explicitly.
 
 ## Diagnose an unsupported EAPI
 

@@ -31,7 +31,7 @@ func TestLivePortageRepresentativeBuildSystems(t *testing.T) {
 	for _, fixture := range representativeBuildSystems() {
 		fixture := fixture
 		t.Run(fixture.name, func(t *testing.T) {
-			for _, eapi := range []string{"7", "8"} {
+			for _, eapi := range []string{"7", "8", "9"} {
 				t.Run("EAPI-"+eapi, func(t *testing.T) {
 					compareRepresentativeBuildSystem(t, fixture, eapi)
 				})
@@ -45,6 +45,27 @@ func representativeBuildSystems() []buildSystemFixture {
 int main(void) { puts("arise-build-system"); return 0; }
 `
 	return []buildSystemFixture{
+		{
+			name:  "external-helpers",
+			tools: []string{"make", "xargs"},
+			ebuild: `src_unpack() { mkdir -p "${S}" && cp "${FILESDIR}/project/Makefile" "${S}/" || die; }
+src_compile() {
+	printf 'VALUE=two words\0' | xargs -0 emake || die
+	[[ $(<"generated file") == "two words" ]] || die "emake argument"
+}
+src_install() {
+	insinto /usr/share/arise
+	insopts -m0640
+	printf 'generated file\0' | xargs -0 doins || die
+	printf 'missing\0' | xargs -0 nonfatal doins
+	[[ $? == 123 ]] || die "xargs nonfatal status"
+}
+`,
+			files: map[string]struct {
+				content string
+				mode    os.FileMode
+			}{"Makefile": {content: "all:\n\t@printf '%s' '$(VALUE)' > 'generated file'\n", mode: 0o644}},
+		},
 		{
 			name: "trivial",
 			ebuild: `src_unpack() { mkdir -p "${S}"; cp -R "${FILESDIR}/project/." "${S}/"; }
@@ -206,11 +227,17 @@ func compareRepresentativeBuildSystem(t *testing.T, fixture buildSystemFixture, 
 	t.Helper()
 	for _, tool := range fixture.tools {
 		if _, err := exec.LookPath(tool); err != nil {
+			if os.Getenv("ARISE_REQUIRE_PHASE_CONTRACT") == "1" {
+				t.Fatal(err)
+			}
 			t.Skipf("%s is unavailable", tool)
 		}
 	}
 	ebuildCommand, err := exec.LookPath("ebuild")
 	if err != nil {
+		if os.Getenv("ARISE_REQUIRE_PHASE_CONTRACT") == "1" {
+			t.Fatal(err)
+		}
 		t.Skip("Portage ebuild command unavailable")
 	}
 	directory := t.TempDir()

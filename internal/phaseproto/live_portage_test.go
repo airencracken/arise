@@ -105,9 +105,12 @@ func snapshotImageTree(root string) ([]imageEntry, error) {
 func TestLivePortageEnvironmentSnapshot(t *testing.T) {
 	ebuildCommand, err := exec.LookPath("ebuild")
 	if err != nil {
+		if os.Getenv("ARISE_REQUIRE_PHASE_CONTRACT") == "1" {
+			t.Fatal(err)
+		}
 		t.Skip("Portage ebuild command unavailable")
 	}
-	for _, eapi := range []string{"7", "8"} {
+	for _, eapi := range []string{"7", "8", "9"} {
 		t.Run("EAPI-"+eapi, func(t *testing.T) {
 			compareLivePortageEnvironment(t, ebuildCommand, eapi, "")
 		})
@@ -219,9 +222,12 @@ func compareLivePortageEnvironment(t *testing.T, ebuildCommand, eapi, prefix str
 func TestLivePortageInstallHelperImageTree(t *testing.T) {
 	ebuildCommand, err := exec.LookPath("ebuild")
 	if err != nil {
+		if os.Getenv("ARISE_REQUIRE_PHASE_CONTRACT") == "1" {
+			t.Fatal(err)
+		}
 		t.Skip("Portage ebuild command unavailable")
 	}
-	for _, eapi := range []string{"7", "8"} {
+	for _, eapi := range []string{"7", "8", "9"} {
 		t.Run("EAPI-"+eapi, func(t *testing.T) {
 			compareLivePortageHelperImage(t, ebuildCommand, eapi)
 		})
