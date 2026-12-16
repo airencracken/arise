@@ -34,12 +34,12 @@ class EnvironmentTest(unittest.TestCase):
 		with self.assertRaises(ValueError):
 			verify_cases(log, ["7", "8"])
 		log += "\n" + "\n".join("--- PASS: " + case for case in worker_cases("7"))
-		self.assertEqual(verify_cases(log, ["7", "8"]), 373)
+		self.assertEqual(verify_cases(log, ["7", "8"]), 541)
 
 	def test_requires_command_results(self):
 		cases = worker_cases("9")
 		log = "\n".join("--- PASS: " + case for case in cases)
-		self.assertEqual(verify_cases(log, ["9"]), 192)
+		self.assertEqual(verify_cases(log, ["9"]), 276)
 		for case in ("UnpackBehavior/9/status", "InstallDocs/9/declared", "Edo/9/fatal",
 				"DebugOutput/9", "SystemCommands/9/find-xargs", "Output/9/stop",
 				"NonfatalInvocation/9/leading-dash", "BannedCommands/9/domo", "Pipeline/9/last",
@@ -47,9 +47,18 @@ class EnvironmentTest(unittest.TestCase):
 				"InstallCommands/9/terminal", "InstallCommands/9/library-prefix", "Staging/9/compressed",
 				"ListSemantics/9/use-case", "VersionSemantics/9/replacing", "VersionNamespace/9/fields",
 				"PackageState/9/split", "LifecycleEnvironment/9/unmerge", "LifecycleEnvironment/9/binary",
-				"BuildEnvironment/9/language", "BuildEnvironment/9/prefix"):
+				"BuildEnvironment/9/language", "BuildEnvironment/9/prefix",
+				"EconfOptions/9", "EconfLayout/9/cross", "EconfContext/9/readonly",
+				"EmakeInvocation/9/nonfatal", "LibdirLookup/9/nested", "SandboxCommands/9/addread"):
 			with self.subTest(case=case), self.assertRaisesRegex(ValueError, case):
 				verify_cases(log.replace("--- PASS: TestPMS" + case, ""), ["9"])
+
+	def test_prefixed_eapi_results_are_required(self):
+		cases = worker_cases("7")
+		missing = "TestSupportedEAPIDefaultAndLifecycleMatrix/EAPI-7"
+		log = "\n".join("--- PASS: " + case for case in cases if case != missing)
+		with self.assertRaisesRegex(ValueError, missing):
+			verify_cases(log, ["7"])
 
 	def test_profile_flags_compare_sets(self):
 		self.assertEqual(compare_flags("ssl systemd", "systemd  ssl"), 2)

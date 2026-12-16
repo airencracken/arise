@@ -515,16 +515,19 @@ pipeline status, fatal errors, banned commands, external helpers, USE and versio
 Each root needs GNU sed 4 or later, GNU patch 2.7 or later and GNU
 findutils 4.4 or later for this check. It verifies the actual providers
 inside a phase. Substitute implementations need separate validation.
-The suite also uses GNU make, GNU tar, GNU ar, gzip, bzip2, xz, unzip
-and zstd. The tests use
-stand-ins for the EAPI 7 legacy archive tools.
+The runner selects all per-EAPI worker cases in the
+[compatibility manifest](../../scripts/check_compatibility.py). This
+includes `econf` argument ordering, `emake`, sandbox commands and
+stripping compiled objects. Provide Gentoo sandbox, a C compiler,
+binutils, file, GNU make, GNU tar, gzip, bzip2, xz, unzip and zstd.
+The tests use stand-ins for the EAPI 7 legacy archive tools.
 
 To check a profile difference by hand, compare `arise info --value USE` with `portageq envvar USE`.
 The global list includes expanded and forced flags and excludes masked
 ones. Individual packages can have different USE selections.
 
 On 2026-12-16 the same Gentoo tree produced these results. Each root
-passed 565 worker cases across EAPIs 7–9. The USE counts are exact set
+passed 817 worker cases across EAPIs 7–9. The USE counts are exact set
 matches against that root’s Portage. All three installed databases
 passed `doctor vdb`.
 
@@ -534,8 +537,8 @@ passed `doctor vdb`.
 | Base profile, merged OpenRC stage3 of 2026-12-06 | 3.0.83-r1 | 153 | 292 |
 | `systemd`, merged stage3 of 2026-12-13 | 3.0.83-r2 | 155 | 317 |
 
-Each passing cell covers 185 worker cases for EAPI 7, 188 for EAPI 8
-or 192 for EAPI 9. Each refusal reported the required version before
+Each passing cell covers 269 worker cases for EAPI 7, 272 for EAPI 8
+or 276 for EAPI 9. Each refusal reported the required version before
 sourcing the ebuild.
 
 | Bash | EAPI 7 | EAPI 8 | EAPI 9 |
