@@ -118,6 +118,7 @@ REBUILD_SECTIONS = {
 	"TestPMSReplacementPhases": ("9.2", "11.1.2"),
 	"TestPMSPrefixLifecycle": ("11.1.3", "11.1.2"),
 	"TestPMSPrefixQueryDomains": ("11.1.3", "12.3.4"),
+	"TestPMSRequiredSlotBinding": ("8.3.3",),
 	"TestPMSPrefixSlotBindings": ("8.3.3", "11.1.3"),
 }
 
@@ -192,7 +193,13 @@ CASE_SECTIONS = {
 		"TestPMSInventoryNames": ("3.1.3", "3.1.5"),
 		"TestPMSInstalledNames": ("3.1.1", "3.1.2"),
 	},
+	"internal/depstring": {
+		"TestPMSGroupSyntax": ("8.2",),
+	},
 	"internal/planadapter": {
+		"TestPMSPackageChoices": ("8.2.3",),
+		"TestPMSSlotBarrier": ("8.1", "8.3.3"),
+		"TestPMSProviderFlags": ("8.3.4",),
 		"TestPMSRecordedDeclarations": ("11.1.1",),
 		"TestPMSUseChoices": ("7.3.4", "8.2.1", "8.2.2"),
 		"TestPMSConditionalAlternative": ("8.2.1", "8.2.2", "8.2.3"),
@@ -212,6 +219,7 @@ CASE_SECTIONS = {
 		"TestPMSPhaseExecution": ("8.1", "12.2"),
 	},
 	"internal/planvalidate": {
+		"TestPMSPredictedSlotBinding": ("8.3.3",),
 		"TestPMSRemovalAvailability": ("8.1", "8.2.3", "8.3.2"),
 		"TestPMSPhaseAvailability": ("8.1",),
 		"TestPMSFrozenLicense": ("7.3", "8.2.1", "8.2.2", "8.2.3", "11.1.1"),
@@ -520,6 +528,13 @@ def case_references(package, case, eapi):
 			"metadata": ("10.1", "10.2", "10.3"), "empty": ("10.1",),
 			"batch": ("10.1", "10.3"), "split": ("10.1", "10.3"),
 		}.get(case.split("/")[-1], sections)
+	elif name == "TestPMSPackageChoices":
+		if mode in ("weak", "strong", "pairs", "conditional"):
+			sections += ("8.3.2",)
+		if mode in ("pairs", "independent", "nested"):
+			sections += ("8.2.1",)
+		if mode in ("conditional", "independent"):
+			sections += ("8.2.2",)
 	elif name == "TestPMSUseChoices":
 		sections += ({"any": "8.2.3", "exactly": "8.2.4", "at-most": "8.2.5"}[case.split("/")[-1]],)
 	elif name == "TestPMSRecordedDeclarations":

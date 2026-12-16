@@ -1,6 +1,9 @@
 package planvalidate
 
-import "testing"
+import (
+	"fmt"
+	"testing"
+)
 
 func TestPredictCommittedStateBindsSelectedProviderSubslot(t *testing.T) {
 	provider := pkg("dev-libs/provider-2", nil)
@@ -135,5 +138,61 @@ func TestPMSInactiveSlotBinding(t *testing.T) {
 	}
 	if got := predicted.Packages[0].Dependencies["RDEPEND"]; got != "ssl? ( dev-libs/provider:0/1= ) !ssl? ( dev-libs/provider:= )" {
 		t.Fatalf("binding: %s", got)
+	}
+}
+
+func TestPMSPredictedSlotBinding(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			owner := pkg("app/consumer-1", map[string]string{"RDEPEND": "ssl? ( cat/lib:= )"})
+			owner.Authority, owner.EAPI, owner.Use = AuthorityEvaluated, api, map[string]bool{"ssl": true}
+			provider := pkg("cat/lib-1", nil)
+			provider.EAPI = api
+			for _, slot := range []string{"", "0/1", "invalid slot", "3"} {
+				provider.Slot = slot
+				got, err := PredictCommittedState(State{Packages: []Package{owner, provider}})
+				if slot == "3" {
+					if err != nil || got.Packages[0].Dependencies["RDEPEND"] != "ssl? ( cat/lib:3/3= )" {
+						t.Errorf("implicit subslot: %+v %v", got, err)
+					}
+				} else if err == nil {
+					t.Errorf("accepted invalid slot %q", slot)
+				}
+			}
+			if _, err := PredictCommittedState(State{Packages: []Package{owner}}); err == nil {
+				t.Error("accepted missing provider")
+			}
+			owner.Use["ssl"] = false
+			if _, err := PredictCommittedState(State{Packages: []Package{owner}}); err != nil {
+				t.Errorf("inactive operator: %v", err)
+			}
+		})
+	}
+}
+
+// Fix the number of bindings while varying the size of the installed set.
+func BenchmarkPredictBindings(b *testing.B) {
+	for _, size := range []int{128, 1292} {
+		b.Run(fmt.Sprint(size), func(b *testing.B) {
+			var in State
+			for i := 0; i < size-32; i++ {
+				lib := pkg(fmt.Sprintf("dev-libs/lib%d-1", i), nil)
+				lib.EAPI = "8"
+				in.Packages = append(in.Packages, lib)
+			}
+			for j := 0; j < 32; j++ {
+				dep := fmt.Sprintf("dev-libs/lib%d:=", j)
+				app := pkg(fmt.Sprintf("app/client%d-1", j), map[string]string{"DEPEND": dep, "RDEPEND": dep})
+				app.EAPI, app.Authority = "8", AuthorityEvaluated
+				in.Packages = append(in.Packages, app)
+			}
+			b.ReportAllocs()
+			for b.Loop() {
+				out, err := PredictCommittedState(in)
+				if err != nil || len(out.Packages) != size || out.Packages[0].Dependencies["RDEPEND"] != "dev-libs/lib0:0/0=" {
+					b.Fatal("unexpected prediction", err)
+				}
+			}
+		})
 	}
 }

@@ -20,6 +20,10 @@ func (r *resolver) installedBuildProvider(action PkgAction, need *atom.Atom) boo
 		return false
 	}
 	old := node.GetInstalledVersionForSlot(action.Slot)
+	// A build against the retiring ABI would immediately need a rebuild.
+	if old != nil && need.SlotOp == atom.SlotOpEq && atom.EffectiveSubslot(old.Slot, old.Subslot) != atom.EffectiveSubslot(action.Slot, action.Subslot) {
+		return false
+	}
 	return old != nil && r.toUninstall[versionActionKey(node.Atom.CP(), old)] == nil && versionAtomMatches(node.Atom, need, old, installedFlags(old))
 }
 

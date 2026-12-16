@@ -66,6 +66,43 @@ func Best(vdbDir, query string, callerUse map[string]bool) (string, error) {
 	return matches[len(matches)-1], nil
 }
 
+// BestSlot returns the build provider's complete ABI binding (PMS 8.3.3).
+// Unlike best_version, binding cannot proceed without a unique best match.
+func BestSlot(vdbDir string, rule *atom.Atom, callerUse map[string]bool) (string, string, error) {
+	candidates, err := matchingCandidates(vdbDir, rule, callerUse)
+	if err != nil {
+		return "", "", err
+	}
+	if len(candidates) == 0 {
+		return "", "", fmt.Errorf("cannot bind %s: no matching build provider installed in %s", rule, vdbDir)
+	}
+	best, tied := candidates[0], false
+	for _, candidate := range candidates[1:] {
+		switch cmp := candidate.Version.Compare(best.Version); {
+		case cmp > 0:
+			best, tied = candidate, false
+		case cmp == 0:
+			tied = true
+		}
+	}
+	if tied {
+		return "", "", fmt.Errorf("cannot bind %s: no unique best installed provider in %s", rule, vdbDir)
+	}
+	// Named slots were read during matching. For := read only the winner.
+	if rule.Slot == "" {
+		data, err := os.ReadFile(filepath.Join(vdbDir, best.CPV, "SLOT"))
+		if err != nil {
+			return "", "", fmt.Errorf("cannot bind %s: %w", rule, err)
+		}
+		best.Slot = strings.TrimSpace(string(data))
+	}
+	if err := atom.ValidateSlot(best.Slot); err != nil {
+		return "", "", fmt.Errorf("cannot bind %s: %s has invalid SLOT %.96q: %w", rule, best.CPV, best.Slot, err)
+	}
+	slot, subslot, _ := strings.Cut(best.Slot, "/")
+	return slot, atom.EffectiveSubslot(slot, subslot), nil
+}
+
 func matchingCandidates(vdbDir string, rule *atom.Atom, callerUse map[string]bool) ([]Package, error) {
 	categoryDir := filepath.Join(vdbDir, rule.Category)
 	entries, err := os.ReadDir(categoryDir)
@@ -106,7 +143,7 @@ func (pkg Package) Matches(path string, rule *atom.Atom, callerUse map[string]bo
 	return pkg.matches(path, rule, callerUse, false)
 }
 
-func (pkg Package) matches(path string, rule *atom.Atom, callerUse map[string]bool, loadIdentity bool) (bool, error) {
+func (pkg *Package) matches(path string, rule *atom.Atom, callerUse map[string]bool, loadIdentity bool) (bool, error) {
 	if pkg.Version == nil || pkg.CPV != rule.CP()+"-"+pkg.Version.Raw {
 		return false, nil
 	}

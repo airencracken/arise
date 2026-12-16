@@ -326,3 +326,51 @@ src_install() {
 		})
 	}
 }
+
+func TestPMSRequiredSlotBinding(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			cfg, _ := prefixFixture(t)
+			cfg.SysrootDir = cfg.RootDir
+			cfg.UseFlags = map[string]bool{"ssl": true}
+			check := func(expr, want string) {
+				t.Helper()
+				meta := map[string]string{"EAPI": api, "IUSE_EFFECTIVE": "ssl", "RDEPEND": expr}
+				err := expandBuiltSlotOperators(meta, &cfg)
+				if want == "" {
+					if err == nil || !strings.Contains(err.Error(), "RDEPEND") {
+						t.Errorf("%q without a usable provider produced %q, %v", expr, meta["RDEPEND"], err)
+					}
+				} else if err != nil || meta["RDEPEND"] != want {
+					t.Errorf("%q: got %q, %v, want %q", expr, meta["RDEPEND"], err, want)
+				}
+			}
+			provider := func(version, slot string) {
+				t.Helper()
+				path := filepath.Join(cfg.VdbDir, "cat/lib-"+version)
+				if err := os.MkdirAll(path, 0755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(path, "SLOT"), []byte(slot+"\n"), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			check("ssl? ( cat/lib:= )", "")
+			check("!ssl? ( cat/lib:= )", "!ssl? ( cat/lib:= )")
+			check("cat/lib:*", "cat/lib:*")
+			provider("1", "3")
+			check("cat/lib:=", "cat/lib:3/3=")
+			check("cat/lib:4=", "")
+			check("cat/lib:=[ssl=]", "")
+			for _, slot := range []string{"", "4/", "4/5/6", "4/5 cat/other"} {
+				provider("2", slot)
+				check("cat/lib:=", "")
+			}
+			provider("2", "4/5")
+			check("cat/lib:=", "cat/lib:4/5=")
+			provider("2-r0", "7/8")
+			check("cat/lib:=", "")
+			check("cat/lib:4=", "cat/lib:4/5=")
+		})
+	}
+}

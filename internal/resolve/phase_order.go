@@ -116,25 +116,39 @@ func (p *phaseOrder) cycleChoices(e *DepEdge, choices [][]*DepAtom, add func(*at
 }
 
 func (p *phaseOrder) supplied(need *atom.Atom, ready func(int) bool) bool {
+	// An unbound equals operator will record the best matching provider.
+	// A lower installed slot must not hide a pending ABI transition.
+	bind := need.SlotOp == atom.SlotOpEq && need.Subslot == ""
+	var best *atom.Version
+	supplied := false
 	for _, i := range plannedDependencyIndices(p.actions, p.index, need, DomainROOT) {
-		if ready(i) || p.r.installedBuildProvider(p.actions[i], need) {
+		action := p.actions[i]
+		if bind && action.Atom.Version.Compare(best) <= 0 {
+			continue
+		}
+		best = action.Atom.Version
+		supplied = ready(i) || p.r.installedBuildProvider(action, need)
+		if supplied && !bind {
 			return true
 		}
 	}
 	// A different installed slot can also supply an unqualified dependency.
 	node := p.r.installedNode(need.CP(), DomainROOT)
 	if node == nil {
-		return false
+		return supplied
 	}
 	for _, v := range node.Versions {
 		if !v.Installed || p.removed[versionActionKey(need.CP(), v)] || !versionAtomMatches(node.Atom, need, v, installedFlags(v)) {
+			continue
+		}
+		if bind && v.Version.Compare(best) <= 0 {
 			continue
 		}
 		if _, replaced := p.r.scheduledReplacement(p.r.graph.Packages[need.CP()], v, DomainROOT); !replaced {
 			return true
 		}
 	}
-	return false
+	return supplied
 }
 
 func (p *phaseOrder) satisfied(e *DepEdge, ready func(int) bool) bool {
@@ -163,7 +177,7 @@ func (p *phaseOrder) readiness(i int, ready func(int) bool) (int, *DepEdge) {
 		if p.satisfied(e, ready) {
 			continue
 		}
-		if e.Type == DepTypeRuntime && e.EAPI == "7" && p.satisfied(e, func(j int) bool { return ready(j) || p.circular(i, j) }) {
+		if e.Type == DepTypeRuntime && e.EAPI == "7" && (e.DepAtom == nil || e.DepAtom.SlotOp != atom.SlotOpEq) && p.satisfied(e, func(j int) bool { return ready(j) || p.circular(i, j) }) {
 			score = 1
 			continue
 		}

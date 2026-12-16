@@ -1,6 +1,7 @@
 package resolve
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/airencracken/arise/internal/portage"
@@ -64,7 +65,18 @@ func TestCompleteGraphConsumerUpgradeUsesUpdateLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// With removal hooks the old consumer must leave before the old ABI.
+	// Binding the new consumer requires the opposite order.
+	if result.Verified || !strings.Contains(strings.Join(result.Conflicts, " "), "phase order") {
+		t.Fatalf("expected an ABI ordering conflict: %+v", result)
+	}
+	old.InstalledNoRemovalHooks = true
+	result, err = Resolve(g, []string{"dev-libs/provider"}, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if !result.Verified || !hasAction(result.Install, "app-misc/consumer-2", "update") {
 		t.Fatalf("consumer upgrade did not use replacement lifecycle: actions=%#v conflicts=%v", result.Install, result.Conflicts)
 	}
+	checkConsumerPrerequisites(t, result.Install)
 }

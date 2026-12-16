@@ -136,3 +136,132 @@ func TestPMSConditionalAlternative(t *testing.T) {
 		}
 	}
 }
+
+// Exercise each possible installed set. Pin every provider as a target so
+// the solver cannot make a false branch true by removing a package.
+func TestPMSPackageChoices(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		for _, tc := range []struct {
+			name, expr string
+			match      func(a, b, c, d bool) bool
+		}{
+			{"weak", "|| ( !cat/a cat/b )", func(a, b, c, d bool) bool { return !a || b }},
+			{"strong", "|| ( !!cat/a cat/b )", func(a, b, c, d bool) bool { return !a || b }},
+			{"pairs", "|| ( ( cat/a cat/b ) ( cat/c !cat/d ) )", func(a, b, c, d bool) bool { return a && b || c && !d }},
+			{"nested", "|| ( ( cat/a || ( cat/b cat/c ) ) cat/d )", func(a, b, c, d bool) bool { return a && (b || c) || d }},
+			{"conditional", "|| ( on? ( cat/a !cat/b ) !on? ( cat/d ) cat/c )", func(a, b, c, d bool) bool { return a && !b || c }},
+			{"independent", "|| ( ( || ( cat/a cat/b ) || ( cat/c cat/d ) ) off? ( cat/a ) )", func(a, b, c, d bool) bool { return (a || b) && (c || d) }},
+		} {
+			t.Run(api+"/"+tc.name, func(t *testing.T) {
+				for _, present := range []bool{false, true} {
+					for bits := 0; bits < 16; bits++ {
+						want := tc.match(bits&1 != 0, bits&2 != 0, bits&4 != 0, bits&8 != 0)
+						flags := map[string]bool{"on": true, "off": false}
+						installed := []planvalidate.Package{{CPV: "cat/client-1", Slot: "0", EAPI: api, Use: flags, Dependencies: map[string]string{"RDEPEND": tc.expr}}}
+						g := resolve.NewDepGraph()
+						targets := []string{}
+						for i, cp := range []string{"cat/a", "cat/b", "cat/c", "cat/d"} {
+							if bits&(1<<i) == 0 {
+								continue
+							}
+							installed = append(installed, planvalidate.Package{CPV: cp + "-1", Slot: "0", EAPI: api})
+							v := g.AddVersionFromRepository(cp, "1", "0", "0", present, nil, "amd64", "test")
+							v.EAPI, v.DependencyMetadataKnown = api, true
+							targets = append(targets, cp)
+						}
+						client := g.AddVersionFromRepository("cat/client", "1", "0", "0", false, flags, "amd64", "test")
+						client.EAPI, client.DependencyMetadataKnown, client.IUse, client.Rdepend = api, true, "on off", tc.expr
+						if present {
+							if issues := planvalidate.InstalledFindings(installed); (len(issues) == 0) != want {
+								t.Errorf("audit %s with %v: want %v, got %+v", tc.expr, targets, want, issues)
+							}
+
+							targets = append(targets, "cat/client")
+						} else {
+							targets = append([]string{"cat/client"}, targets...)
+						}
+						result, err := resolve.Resolve(g, targets, resolve.DefaultResolveConfig())
+						if (err == nil && result.Verified) != want {
+							t.Errorf("resolve %s with %v: want %v, got %v", tc.expr, targets, want, err)
+						}
+						if err == nil && result.Verified {
+							f, p, err := Freeze(g, result, Options{Targets: targets, DomainsAliasToRoot: true})
+							if err != nil {
+								t.Fatal(err)
+							}
+							if check := planvalidate.ValidatePlanImpact(f, p); !check.Valid {
+								t.Errorf("replay %s with %v: %+v", tc.expr, targets, check)
+							}
+						}
+					}
+				}
+			})
+		}
+	}
+}
+
+// The provider can declare x enabled or disabled, or omit it entirely.
+// Defaults apply only in the third case. The caller controls ? and =.
+func TestPMSProviderFlags(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			for _, caller := range []bool{false, true} {
+				for _, state := range []string{"on", "off", "absent"} {
+					for _, fallback := range []string{"", "(+)", "(-)"} {
+						known := state != "absent" || fallback != ""
+						on := state == "on" || state == "absent" && fallback == "(+)"
+						for _, tc := range []struct {
+							term string
+							want bool
+						}{
+							{"x" + fallback, known && on},
+							{"-x" + fallback, known && !on},
+							{"x" + fallback + "=", known && caller == on},
+							{"!x" + fallback + "=", known && caller != on},
+							{"x" + fallback + "?", !caller || known && on},
+							{"!x" + fallback + "?", caller || known && !on},
+							{"x" + fallback + "?,!x" + fallback + "?", known && caller == on},
+							{"x" + fallback + ",-x" + fallback, false},
+						} {
+							checkProviderFlags(t, api, caller, state, "cat/lib["+tc.term+"]", tc.want)
+						}
+					}
+				}
+			}
+		})
+	}
+}
+
+func checkProviderFlags(t *testing.T, api string, caller bool, state, expr string, want bool) {
+	t.Helper()
+	owner := planvalidate.Package{CPV: "cat/app-1", Slot: "0", EAPI: api, Use: map[string]bool{"x": caller}, IUse: map[string]bool{"x": true}, IUseEffectiveKnown: true, Dependencies: map[string]string{"RDEPEND": expr}}
+	lib := planvalidate.Package{CPV: "cat/lib-1", Slot: "0", EAPI: api, Use: map[string]bool{}, IUse: map[string]bool{}, IUseEffectiveKnown: true}
+	iuse := ""
+	if state != "absent" {
+		iuse = "x"
+		lib.IUse["x"] = true
+		lib.Use["x"] = state == "on"
+	}
+	if issues := planvalidate.InstalledFindings([]planvalidate.Package{owner, lib}); (len(issues) == 0) != want {
+		t.Errorf("audit %s caller=%t provider=%s: want %v, got %v", expr, caller, state, want, issues)
+	}
+	g := resolve.NewDepGraph()
+	app := g.AddVersionFromRepository("cat/app", "1", "0", "0", false, owner.Use, "amd64", "test")
+	app.EAPI, app.DependencyMetadataKnown, app.Rdepend, app.IUse = api, true, expr, "x"
+	provider := g.AddVersionFromRepository("cat/lib", "1", "0", "0", false, lib.Use, "amd64", "test")
+	provider.EAPI, provider.DependencyMetadataKnown, provider.IUse = api, true, iuse
+	targets := []string{"cat/app"}
+	result, err := resolve.Resolve(g, targets, resolve.DefaultResolveConfig())
+	if (err == nil && result.Verified) != want {
+		t.Errorf("resolve %s caller=%t provider=%s: want %v, got %v", expr, caller, state, want, err)
+	}
+	if err == nil && result.Verified {
+		f, p, err := Freeze(g, result, Options{Targets: targets, DomainsAliasToRoot: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if check := planvalidate.ValidatePlanImpact(f, p); !check.Valid {
+			t.Errorf("replay %s caller=%t provider=%s: %+v", expr, caller, state, check)
+		}
+	}
+}

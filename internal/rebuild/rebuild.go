@@ -2447,26 +2447,9 @@ func bindSourceSlots(raw, vdbDir string, callerUse, domain map[string]bool, eapi
 			if dependency.SlotOp != atom.SlotOpEq || dependency.Subslot != "" {
 				return nil
 			}
-			cpv, err := installedquery.Best(vdbDir, node.Atom, callerUse)
+			dependency.Slot, dependency.Subslot, err = installedquery.BestSlot(vdbDir, dependency, callerUse)
 			if err != nil {
 				return err
-			}
-			if cpv == "" {
-				return nil
-			}
-			installed, err := atom.Parse(cpv)
-			if err != nil {
-				return err
-			}
-			slotData, err := os.ReadFile(filepath.Join(vdbDir, installed.Category, installed.Package+"-"+installed.Version.Raw, "SLOT"))
-			if err != nil {
-				return err
-			}
-			parts := strings.SplitN(strings.TrimSpace(string(slotData)), "/", 2)
-			dependency.Slot = parts[0]
-			dependency.Subslot = parts[0]
-			if len(parts) == 2 && parts[1] != "" {
-				dependency.Subslot = parts[1]
 			}
 			node.Atom = dependency.String()
 		case *depstring.AllOfGroup:

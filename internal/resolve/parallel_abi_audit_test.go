@@ -1,6 +1,10 @@
 package resolve
 
-import "testing"
+import (
+	"slices"
+	"strings"
+	"testing"
+)
 
 func TestGraphNormalizesCombinedSlotMetadata(t *testing.T) {
 	g := makeGraph()
@@ -81,8 +85,10 @@ func TestCompleteGraphUpdatesEachProviderAndConsumerSlot(t *testing.T) {
 			pkg(g, "dev-libs/provider", "1.1", "1", "new1", false, nil)
 			pkg(g, "dev-libs/provider", "2", "2", "old2", true, nil)
 			pkg(g, "dev-libs/provider", "2.1", "2", "new2", false, nil)
+			var consumers []*VersionInfo
 			for _, slot := range []string{"1", "2"} {
 				consumer := pkg(g, "app-misc/consumer", slot, slot, "0", true, nil)
+				consumers = append(consumers, consumer)
 				consumer.Available, consumer.DependencyMetadataKnown = true, true
 				consumer.EAPI, consumer.InstalledEAPI = "8", "8"
 				consumer.Rdepend = "dev-libs/provider:" + slot + "="
@@ -94,9 +100,22 @@ func TestCompleteGraphUpdatesEachProviderAndConsumerSlot(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			// With removal hooks the old consumer must leave before the old ABI.
+			// Binding the new consumer requires the opposite order.
+			if result.Verified || !strings.Contains(strings.Join(result.Conflicts, " "), "phase order") {
+				t.Fatalf("expected an ABI ordering conflict: %+v", result)
+			}
+			for _, consumer := range consumers {
+				consumer.InstalledNoRemovalHooks = true
+			}
+			result, err = Resolve(g, targets, cfg)
+			if err != nil {
+				t.Fatal(err)
+			}
 			if !result.Verified || !hasAction(result.Install, "app-misc/consumer-1", "reinstall") {
 				t.Fatalf("slot 1 consumer was not rebuilt: actions=%v conflicts=%v", collectCPV(result.Install), result.Conflicts)
 			}
+			checkConsumerPrerequisites(t, result.Install)
 			if rebuilt := hasAction(result.Install, "app-misc/consumer-2", "reinstall"); rebuilt != (len(targets) == 2) {
 				t.Fatalf("slot 2 rebuilt=%t, want %t: actions=%v", rebuilt, len(targets) == 2, collectCPV(result.Install))
 			}
@@ -163,5 +182,23 @@ func TestShallowBindingRepairCanReplaceObsoleteRecipeInSameSlot(t *testing.T) {
 	}
 	if !result.Verified || len(result.Install) != 2 || !hasAction(result.Install, "virtual/perl-compat-2", "update") {
 		t.Fatalf("actions %v conflicts %v", collectCPV(result.Install), result.Conflicts)
+	}
+}
+
+func checkConsumerPrerequisites(t *testing.T, actions []PkgAction) {
+	t.Helper()
+	for _, action := range actions {
+		if action.Atom.CP() != "app-misc/consumer" {
+			continue
+		}
+		found := false
+		for _, provider := range actions {
+			if provider.Atom.CP() == "dev-libs/provider" && provider.Slot == action.Slot && slices.Contains(action.Prerequisites, ActionIdentity(provider)) {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatalf("consumer %v does not wait for its new provider", action.Atom)
+		}
 	}
 }

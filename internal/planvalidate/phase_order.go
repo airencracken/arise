@@ -88,6 +88,9 @@ func (t *phaseTransitions) priorMatches(provider int, need *atom.Atom, owner *Pa
 	if !ok || old.Slot != a.Package.Slot {
 		return false
 	}
+	if need.SlotOp == atom.SlotOpEq && atom.EffectiveSubslot(old.Slot, old.Subslot) != atom.EffectiveSubslot(a.Package.Slot, a.Package.Subslot) {
+		return false
+	}
 	v, err := parseCPV(old.CPV)
 	return err == nil && matches(v, old, need) && useDependenciesMatch(old, need.UseFlags, owner)
 }
@@ -163,5 +166,5 @@ func (state packageState) available(need *atom.Atom, owner *Package, provider Pa
 	if !installing || t.precedes(i, j) || t.priorMatches(i, need, owner) {
 		return true
 	}
-	return owner.EAPI == "7" && state.phaseClass == "RDEPEND" && t.runtimeCycle(state, provider.CPV, owner.CPV)
+	return need.SlotOp != atom.SlotOpEq && owner.EAPI == "7" && state.phaseClass == "RDEPEND" && t.runtimeCycle(state, provider.CPV, owner.CPV)
 }

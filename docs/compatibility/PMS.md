@@ -83,12 +83,12 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 9.1.16 and 11, manual downloads | Default and custom `pkg_nofetch`, ordered `A` | Same | Same |
 | 8.1, [dependency timing](../../internal/integration/phase_order_test.go) | Source build prerequisites, runtime prerequisites with a circular exception, post dependencies by batch end | Add IDEPEND and require runtime dependencies before pkg_preinst even in cycles | Same as 8 |
 | 8.1 and 9.2, [removal hooks](../../internal/integration/departure_test.go) | Run both hooks with the old provider or a committed alternative on native and Prefix roots. Check that strongly blocked arrivals wait for removal | Same | Same |
-| 8.2, groups | Spacing, [frozen LICENSE choices](../../internal/planvalidate/license_audit_test.go), RESTRICT and PROPERTIES. [All three REQUIRED_USE choice operators](../../internal/planadapter/use_choices_test.go) across 32 flag selections and eight expressions each | Same | Same |
+| 8.2, groups | All 16 provider subsets for six package expressions, spacing, [frozen LICENSE choices](../../internal/planvalidate/license_audit_test.go), RESTRICT and PROPERTIES. [All three REQUIRED_USE choice operators](../../internal/planadapter/use_choices_test.go) across 32 flag selections and eight expressions each | Same | Same |
 | 8.3.4 and 11.1.1, USE dependencies | [Source and installed plans](../../cmd/arise/effective_iuse_test.go), disabled implicit flags, defaults and [empty or absent declarations](../../internal/planadapter/effective_iuse_test.go) | Same | Same |
 | 8.3.1–2, operators and blockers | [Inclusive and exclusive bounds, equality, revisions and wildcards](../../internal/resolve/dependency_flags_test.go), weak self-blocks and blocked alternatives | Same | Same |
 | 8.1 and 8.2, simultaneous removals | [All six orders for 125 three-package graphs](../../internal/planadapter/departure_test.go), [alternative providers and cycles](../../internal/resolve/departure_test.go), [native and Prefix hooks](../../internal/integration/departure_test.go) | Same | Same |
 | 8.1 and 8.3.2, strong blockers | Build and merge timing, in-place conflicts and [four parallel jobs](../../internal/planadapter/departure_test.go) with all 24 display orders, 64 sets of waits and four dependency expressions | Also IDEPEND | Same as 8 |
-| 8.3.3, slot operators | Source restrictions and active bindings | Also IDEPEND | Also IDEPEND |
+| 8.3.3, slot operators | [Active bindings](../../internal/rebuild/prefix_test.go), implicit sub-slots and [parallel upgrades](../../internal/planadapter/slot_barrier_test.go) | Also IDEPEND | Also IDEPEND |
 | 8.3.1, version operators | Equivalent numeric components across masks, keywords, installed and binary queries | Same | Same |
 | 8.2.2 and 8.3.4, USE dependencies | Flag declarations in source dependencies, conditional and equality matching | Same | Same |
 | 8 and 11, Prefix dependency roots | SYSROOT plus EPREFIX | Three SYSROOT cases | Three SYSROOT cases |
@@ -241,6 +241,12 @@ Arise can suggest a version declaring both flags instead. With
 `cat/lib[x,-y(-)]` the default allows the version missing `y`. A repair
 must satisfy every requirement and respect exclusions, masks, forced
 flags and `REQUIRED_USE`.
+
+For `cat/lib[x?]` with `x` disabled on the requester, Arise treats the
+condition as inactive. If the library omits `x` entirely, Portage 3.0.82.2's
+atom matcher rejects this case. Conversely, pkgcore 0.12.47's matcher
+accepted `cat/lib[-x]` on a library without `x`. Use an explicit default
+such as `[-x(-)]` if a missing flag should count as disabled.
 
 Run `go test ./internal/resolve -run '^TestPMSProvider' -count=1` to
 exercise both read-only rescue queries and proposed changes. For a
@@ -396,6 +402,14 @@ also requires a direct or transitive wait so parallel workers respect that order
 An installed version can satisfy the dependency during an upgrade when its
 version, slot and USE flags match. An impossible branch of `|| ( ... )`
 cannot justify the EAPI 7 circular runtime exception.
+
+For `cat/lib:=`, a sub-slot change also makes the consumer wait for
+the replacement. A build against `SLOT=0/1` records `cat/lib:0/1=`,
+which `SLOT=0/2` cannot satisfy. If Arise reports that it cannot bind a
+dependency, check the indicated build root for a matching provider and
+run `arise doctor vdb` on that root. Restore damaged metadata from a
+matching backup before retrying. Guessing a sub-slot can conceal an ABI
+mismatch.
 
 Run `make compare-phase-order` with Portage and pkgcore installed to compare
 pretend plans in an empty temporary root. Arise, emerge 3.0.82.2 and

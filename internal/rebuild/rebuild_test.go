@@ -1632,13 +1632,16 @@ func TestExpandBuiltSlotOperatorsRecordsInstalledSubslot(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	got, err := bindSourceSlots(
-		"ssl? ( >=dev-libs/jsoncpp-1.9:= ) dev-libs/other:=", vdb, map[string]bool{"ssl": true}, map[string]bool{"ssl": true}, "8", false,
-	)
+	flags := map[string]bool{"ssl": true}
+	const active = "ssl? ( >=dev-libs/jsoncpp-1.9:= ) dev-libs/other:="
+	if got, err := bindSourceSlots(active, vdb, flags, flags, "8", false); err == nil || got != "" || !strings.Contains(err.Error(), "dev-libs/other:=") {
+		t.Fatalf("missing second provider produced a partial binding %q, %v", got, err)
+	}
+	got, err := bindSourceSlots("ssl? ( >=dev-libs/jsoncpp-1.9:= ) !ssl? ( dev-libs/other:= )", vdb, flags, flags, "8", false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got != "ssl? ( >=dev-libs/jsoncpp-1.9:0/27= ) dev-libs/other:=" {
+	if got != "ssl? ( >=dev-libs/jsoncpp-1.9:0/27= ) !ssl? ( dev-libs/other:= )" {
 		t.Fatalf("expanded dependency = %q", got)
 	}
 }

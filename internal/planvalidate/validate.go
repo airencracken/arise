@@ -693,6 +693,14 @@ func (state packageState) matchesExceptSelf(constraint *atom.Atom, owner *Packag
 }
 
 func (state packageState) matchProvider(constraint *atom.Atom, owner *Package, weakBlock, checkOrder bool) (found, late bool) {
+	if checkOrder && state.phaseClass != "" && constraint.SlotOp == atom.SlotOpEq && constraint.Subslot == "" {
+		best, ok := state.bestBinding(constraint, owner)
+		if !ok {
+			return false, false
+		}
+		available := state.available(constraint, owner, best)
+		return available, !available
+	}
 	for _, pkg := range state.byCP[constraint.CP()] {
 		if weakBlock && !state.separateRoot && owner != nil && pkg.CPV == owner.CPV && pkg.Slot == owner.Slot {
 			continue

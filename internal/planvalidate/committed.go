@@ -15,6 +15,7 @@ import (
 // are bound to the selected provider subslot recorded in VDB.
 func PredictCommittedState(planned State) (State, error) {
 	result := canonicalState(planned.Packages)
+	var providers packageState
 	for index := range result.Packages {
 		pkg := &result.Packages[index]
 		if pkg.Authority == AuthorityVDB || pkg.MergeType == "binary" {
@@ -32,7 +33,7 @@ func PredictCommittedState(planned State) (State, error) {
 				}
 				return State{}, fmt.Errorf("%s %s: %w", pkg.CPV, class, err)
 			}
-			if err := bindBuiltSlotOperators(tree, *pkg, result.Packages); err != nil {
+			if err := bindBuiltSlotOperators(tree, *pkg, result.Packages, &providers); err != nil {
 				return State{}, fmt.Errorf("%s %s: %w", pkg.CPV, class, err)
 			}
 			pkg.Dependencies[class] = tree.String()
@@ -41,7 +42,28 @@ func PredictCommittedState(planned State) (State, error) {
 	return result, nil
 }
 
-func bindBuiltSlotOperators(node depstring.DepNode, owner Package, packages []Package) error {
+// The scheduler and the committed state must agree on the provider.
+// A different installed slot satisfying the atom is insufficient for :=.
+func (state packageState) bestBinding(constraint *atom.Atom, owner *Package) (Package, bool) {
+	var best Package
+	var version *atom.Version
+	tied := false
+	for _, candidate := range state.byCP[constraint.CP()] {
+		parsed, err := parseCPV(candidate.CPV)
+		if err != nil || parsed.Version == nil || !matches(parsed, candidate, constraint) || !useDependenciesMatch(candidate, constraint.UseFlags, owner) {
+			continue
+		}
+		switch cmp := parsed.Version.Compare(version); {
+		case cmp > 0:
+			best, version, tied = candidate, parsed.Version, false
+		case cmp == 0:
+			tied = true
+		}
+	}
+	return best, version != nil && !tied
+}
+
+func bindBuiltSlotOperators(node depstring.DepNode, owner Package, packages []Package, providers *packageState) error {
 	switch item := node.(type) {
 	case *depstring.AtomDep:
 		constraint, err := atom.ParsePackageAtom(item.Atom)
@@ -54,49 +76,29 @@ func bindBuiltSlotOperators(node depstring.DepNode, owner Package, packages []Pa
 		if constraint.SlotOp != atom.SlotOpEq || constraint.Subslot != "" {
 			return nil
 		}
-		var matches []Package
-		for _, candidate := range packages {
-			if stateMatches([]Package{candidate}, constraint, &owner) {
-				matches = append(matches, candidate)
-			}
+		// Only build the provider index if a source package needs a binding.
+		if providers.byCP == nil {
+			*providers = newPackageState(packages)
 		}
-		if len(matches) == 0 {
-			// Merge-time expansion retains an unbound operator when no installed
-			// provider exists; final-state dependency validation remains
-			// responsible for accepting or rejecting that state.
-			return nil
+		best, ok := providers.bestBinding(constraint, &owner)
+		if !ok {
+			return fmt.Errorf("built slot operator %s has no unique best final provider", item.Atom)
 		}
-		sort.Slice(matches, func(i, j int) bool {
-			left, leftErr := parseCPV(matches[i].CPV)
-			right, rightErr := parseCPV(matches[j].CPV)
-			if leftErr != nil || rightErr != nil || left.Version == nil || right.Version == nil {
-				return matches[i].CPV < matches[j].CPV
-			}
-			return left.Version.Compare(right.Version) > 0
-		})
-		if len(matches) > 1 {
-			left, leftErr := parseCPV(matches[0].CPV)
-			right, rightErr := parseCPV(matches[1].CPV)
-			if leftErr != nil || rightErr != nil || left.Version == nil || right.Version == nil ||
-				left.Version.Compare(right.Version) == 0 {
-				if owner.Authority == AuthorityVDB {
-					return nil
-				}
-				return fmt.Errorf("built slot operator %s has no unique best final provider", item.Atom)
-			}
+		constraint.Slot = best.Slot
+		constraint.Subslot = atom.EffectiveSubslot(best.Slot, best.Subslot)
+		if err := atom.ValidateSlot(constraint.Slot + "/" + constraint.Subslot); err != nil {
+			return fmt.Errorf("cannot bind %s: %s has invalid SLOT: %w", item.Atom, best.CPV, err)
 		}
-		constraint.Slot = matches[0].Slot
-		constraint.Subslot = atom.EffectiveSubslot(matches[0].Slot, matches[0].Subslot)
 		item.Atom = constraint.String()
 	case *depstring.AllOfGroup:
 		for _, child := range item.Children {
-			if err := bindBuiltSlotOperators(child, owner, packages); err != nil {
+			if err := bindBuiltSlotOperators(child, owner, packages, providers); err != nil {
 				return err
 			}
 		}
 	case *depstring.AnyOfGroup:
 		for _, child := range item.Children {
-			if err := bindBuiltSlotOperators(child, owner, packages); err != nil {
+			if err := bindBuiltSlotOperators(child, owner, packages, providers); err != nil {
 				return err
 			}
 		}
@@ -106,7 +108,7 @@ func bindBuiltSlotOperators(node depstring.DepNode, owner Package, packages []Pa
 			return nil
 		}
 		for _, child := range item.Children {
-			if err := bindBuiltSlotOperators(child, owner, packages); err != nil {
+			if err := bindBuiltSlotOperators(child, owner, packages, providers); err != nil {
 				return err
 			}
 		}
