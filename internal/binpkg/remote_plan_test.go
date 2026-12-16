@@ -42,9 +42,9 @@ func TestAdvertisedBinaryMetadataPreservesSubslot(t *testing.T) {
 }
 
 func TestCompatibleCandidatesSelectNewestUsableBuild(t *testing.T) {
-	older := &BinPkgInfo{Category: "app-misc", Package: "demo", Version: "1", BuildID: "2", Use: "feature", Path: "older"}
-	newer := &BinPkgInfo{Category: "app-misc", Package: "demo", Version: "1", BuildID: "10", Use: "feature", Path: "newer"}
-	incompatible := &BinPkgInfo{Category: "app-misc", Package: "demo", Version: "1", BuildID: "20", Path: "wrong-use"}
+	older := &BinPkgInfo{EAPI: "8", Category: "app-misc", Package: "demo", Version: "1", BuildID: "2", Use: "feature", Path: "older"}
+	newer := &BinPkgInfo{EAPI: "8", Category: "app-misc", Package: "demo", Version: "1", BuildID: "10", Use: "feature", Path: "newer"}
+	incompatible := &BinPkgInfo{EAPI: "8", Category: "app-misc", Package: "demo", Version: "1", BuildID: "20", Path: "wrong-use"}
 	policy := CompatibilityPolicy{RespectUse: true, IUse: "feature", UseFlags: map[string]bool{"feature": true}}
 	for _, candidates := range [][]*BinPkgInfo{{older, newer, incompatible}, {incompatible, newer, older}} {
 		got, err := FindCompatibleCandidate(candidates, "=app-misc/demo-1", policy)
@@ -117,7 +117,7 @@ func TestAcquireRejectsIndexDriftBeforeReplacingCache(t *testing.T) {
 
 func TestBinarySelectionRespectsAtomAndDefaultSubslot(t *testing.T) {
 	makePkg := func(v, slot, repo string) *BinPkgInfo {
-		return &BinPkgInfo{Category: "app-misc", Package: "demo", Version: v, Slot: slot, Repository: repo}
+		return &BinPkgInfo{EAPI: "8", Category: "app-misc", Package: "demo", Version: v, Slot: slot, Repository: repo}
 	}
 	revision := makePkg("1.2.3-r1", "0", "gentoo")
 	patch := makePkg("1.2.4", "1", "overlay")

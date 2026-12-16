@@ -149,6 +149,7 @@ CASE_SECTIONS = {
 		"TestPMSProfileDeprecation": ("5.2.3",),
 	},
 	"internal/binpkg": {
+		"TestPMSMissingBinaryEAPI": ("2.1",),
 		"TestPMSRecoveryIdentity": ("2.1",),
 		"TestPMSExtractionEAPI": ("2.1",),
 		"TestPMSBinaryImage": ("13.3.2", "13.4.1", "13.5"),

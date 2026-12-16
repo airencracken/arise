@@ -16,7 +16,7 @@ func TestBinaryDependencyDrift(t *testing.T) {
 			pkg(g, "dev-libs/new", "1", "0", "0", true, nil)
 			cfg := DefaultResolveConfig()
 			cfg.UsePkg, cfg.UsePkgOnly, cfg.BinpkgDir = true, scenario != "fallback", t.TempDir()
-			bad := &binpkg.BinPkgInfo{Category: "app-misc", Package: "demo", Version: "1", Slot: "0", Path: "bad", BuildID: "9", RuntimeDeps: binpkg.RuntimeDependencies{RDepend: "dev-libs/old"}}
+			bad := &binpkg.BinPkgInfo{EAPI: "8", Category: "app-misc", Package: "demo", Version: "1", Slot: "0", Path: "bad", BuildID: "9", RuntimeDeps: binpkg.RuntimeDependencies{RDepend: "dev-libs/old"}}
 			cfg.RemoteBinpkgs = []*binpkg.BinPkgInfo{bad}
 			if scenario == "older" {
 				good := *bad
@@ -69,7 +69,7 @@ func TestBinaryOnlyCompleteGraphRepairs(t *testing.T) {
 			cfg := DefaultResolveConfig()
 			cfg.Update, cfg.CompleteGraph, cfg.UsePkgOnly, cfg.BinpkgDir = true, true, true, t.TempDir()
 			cfg.RemoteBinpkgs = []*binpkg.BinPkgInfo{
-				{Category: "dev-libs", Package: "provider", Version: "2", Slot: "0", Subslot: "2", Path: "provider"},
+				{EAPI: "8", Category: "dev-libs", Package: "provider", Version: "2", Slot: "0", Subslot: "2", Path: "provider"},
 			}
 			targets := []string{"dev-libs/provider"}
 			result, err := Resolve(build(), targets, cfg)
@@ -77,7 +77,7 @@ func TestBinaryOnlyCompleteGraphRepairs(t *testing.T) {
 				t.Fatalf("expected missing consumer binary to block the plan: %v %+v", err, result)
 			}
 			replacement := &binpkg.BinPkgInfo{
-				Category: "app-misc", Package: "consumer", Version: tc.version, Slot: "0", Path: "remote",
+				EAPI: "8", Category: "app-misc", Package: "consumer", Version: tc.version, Slot: "0", Path: "remote",
 				RuntimeDeps: binpkg.RuntimeDependencies{RDepend: ">=dev-libs/provider-2"},
 			}
 			cfg.RemoteBinpkgs = append(cfg.RemoteBinpkgs, replacement)

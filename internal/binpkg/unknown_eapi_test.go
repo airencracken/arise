@@ -8,7 +8,7 @@ import (
 )
 
 func TestPMSUnknownBinaryEAPI(t *testing.T) {
-	for _, name := range []string{"7", "8", "9", "09", "10", "-1", "next"} {
+	for _, name := range []string{"7", "8", "9", "09", "10", "-1", "next", ""} {
 		t.Run(name, func(t *testing.T) {
 			valid := name == "7" || name == "8" || name == "9"
 			entry := PackageIndexEntry{"CPV": "cat/pkg-1", "PATH": "cat/pkg-1.gpkg.tar", "EAPI": name, "SIZE": "1", "SLOT": "0", "SHA512": strings.Repeat("0", 128)}
@@ -72,5 +72,43 @@ func TestPMSArchiveCreationEAPI(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Dir(path)); !os.IsNotExist(err) {
 		t.Fatalf("created output directory: %v", err)
+	}
+}
+
+// A missing header must not let a newer archive displace an executable
+// build of the same version. Retain the record for diagnostic queries.
+func TestPMSMissingBinaryEAPI(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			root := t.TempDir()
+			dir := filepath.Join(root, "cat", "pkg")
+			if err := os.MkdirAll(dir, 0755); err != nil {
+				t.Fatal(err)
+			}
+			for _, id := range []string{"1", "2"} {
+				meta := map[string][]byte{"CATEGORY": []byte("cat"), "PF": []byte("pkg-1"), "SLOT": []byte("0"), "BUILD_ID": []byte(id)}
+				if id == "1" {
+					meta["EAPI"] = []byte(api)
+				}
+				if err := CreateGPKG(t.Context(), GPKGCreateRequest{
+					Path: filepath.Join(dir, "pkg-1-"+id+".gpkg.tar"), Basename: "pkg-1", ImageRoot: t.TempDir(), Metadata: meta,
+				}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			pkgs, err := NewLocalLookup(t.Context(), root)("cat/pkg")
+			if err != nil || len(pkgs) != 2 {
+				t.Fatalf("catalog returned %d builds: %v", len(pkgs), err)
+			}
+			for _, signed := range []bool{false, true} {
+				selected, err := FindCompatibleCandidate(pkgs, "=cat/pkg-1", CompatibilityPolicy{RequireSupportedLifecycle: true, SignedHooks: signed})
+				if err != nil || selected == nil || selected.BuildID != "1" || selected.EAPI != api {
+					t.Errorf("selected %+v from catalog: %v", selected, err)
+				}
+			}
+			if selected, err := FindPackage(root, "cat/pkg"); err != nil || selected == nil || selected.BuildID != "1" {
+				t.Errorf("exhaustive selection %+v: %v", selected, err)
+			}
+		})
 	}
 }

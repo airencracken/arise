@@ -15,7 +15,7 @@ func TestBinaryLifecycleCandidateFallsBackOrRejects(t *testing.T) {
 		pkg(g, "app-misc/demo", "1", "0", "0", false, nil)
 		cfg := DefaultResolveConfig()
 		cfg.UsePkg, cfg.UsePkgOnly, cfg.BinpkgDir = true, only, t.TempDir()
-		cfg.RemoteBinpkgs = []*binpkg.BinPkgInfo{{Category: "app-misc", Package: "demo", Version: "1", Slot: "0", DefinedPhases: "postinst", Path: "/unused"}}
+		cfg.RemoteBinpkgs = []*binpkg.BinPkgInfo{{EAPI: "8", Category: "app-misc", Package: "demo", Version: "1", Slot: "0", DefinedPhases: "postinst", Path: "/unused"}}
 		result, err := Resolve(g, []string{"app-misc/demo"}, cfg)
 		if only {
 			if err == nil || !strings.Contains(err.Error(), "unsupported lifecycle") {
@@ -45,10 +45,10 @@ func TestBinaryOnlyUsesOlderRunnableBuildOfSameVersion(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg.RemoteBinpkgs = []*binpkg.BinPkgInfo{
-		{Category: "app-misc", Package: "demo", Version: "1", Slot: "0", BuildID: "12", Path: "unsupported", DefinedPhases: "pkg_setup"},
-		{Category: "app-misc", Package: "demo", Version: "1", Slot: "1", BuildID: "11", Path: "incompatible"},
-		{Category: "app-misc", Package: "demo", Version: "1", Slot: "0", BuildID: "10", Path: "runnable"},
-		{Category: "app-misc", Package: "demo", Version: "1", Slot: "0", BuildID: "9", Path: "older"},
+		{EAPI: "8", Category: "app-misc", Package: "demo", Version: "1", Slot: "0", BuildID: "12", Path: "unsupported", DefinedPhases: "pkg_setup"},
+		{EAPI: "8", Category: "app-misc", Package: "demo", Version: "1", Slot: "1", BuildID: "11", Path: "incompatible"},
+		{EAPI: "8", Category: "app-misc", Package: "demo", Version: "1", Slot: "0", BuildID: "10", Path: "runnable"},
+		{EAPI: "8", Category: "app-misc", Package: "demo", Version: "1", Slot: "0", BuildID: "9", Path: "older"},
 	}
 	result, err := Resolve(g, []string{"app-misc/demo"}, cfg)
 	if err != nil || !result.Verified || len(result.Install) != 1 || !result.Install[0].RemoteBinary || result.Install[0].BinaryPath != "runnable" {

@@ -262,6 +262,7 @@ CHECKS = {
 			*[f"TestPMSInventoryEAPIDamagedFields/{eapi}" for eapi in EAPIS],
 			"TestPMSInventoryEAPI", "TestReadEAPIPreservesIdentifier", "TestReadEAPIRejectsSpecialFiles"],
 		"internal/binpkg": ["TestPMSRecoveryLegacyEAPI",
+			*[f"TestPMSMissingBinaryEAPI/{api}" for api in EAPIS],
 			*[f"TestPMSRecoveryIdentity/{api}" for api in EAPIS],
 			*[f"TestPMSExtractionEAPI/{api}/{format_name}" for api in EAPIS for format_name in ("legacy", "standard")],
 			"TestPMSArchiveCreationEAPI", "TestPMSArchiveEAPI", "TestPMSCaptureEAPI", "TestPMSUnknownBinaryEAPI", *[f"TestPMSBinaryImage/{eapi}" for eapi in EAPIS]],

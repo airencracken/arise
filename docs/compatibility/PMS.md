@@ -802,6 +802,10 @@ arise query --metadata=EAPI,SLOT --type=binary cat/pkg
 * **Legacy binary indexes**. A missing EAPI in a version 0 Packages index
   defaults to `0`. The [metadata query](../../internal/repositoryquery/query_test.go)
   can read this record. It is ineligible for installation.
+* **Local binary packages**. An archive without an EAPI can appear in
+  an inventory. Arise skips it when selecting a build, including when
+  it has the newest build ID. Check both lookup paths with
+  [TestPMSMissingBinaryEAPI](../../internal/binpkg/unknown_eapi_test.go).
 
 ## Check names and versions
 
