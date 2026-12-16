@@ -62,6 +62,7 @@ WORKER_SECTIONS = {
 	"TestPMSEdo": ("12.3.15",),
 	"TestPMSDefaultTestTarget": ("9.1.8",),
 	"TestPMSConfigConsole": ("9.1.14",),
+	"TestPMSWorkingDirectory": ("9.1.1", "9.1.8"),
 	"TestPMSPhaseDirectories": ("9.1.1", "9.1.14", "9.1.15", "9.1.17"),
 	"TestPMSUserPatchLocation": ("12.3.7",),
 	"TestPMSPatchDirectory": ("12.3.7",),
@@ -650,6 +651,8 @@ def case_references(package, case, eapi):
 			"alternative": ("8.2.3",), "partial": ("8.2.3",),
 			"inactive": ("8.2.2",), "flags": ("8.2.2", "8.3.4"), "binding": ("8.3.3",),
 		}.get(case.split("/")[-1], ())
+	elif name == "TestPMSWorkingDirectory" and case.endswith("/after-test"):
+		sections = ("9.1.1", "9.1.9")
 	elif name == "TestPMSPhaseDirectories" and case.endswith("/fallback"):
 		sections = ("9.1.1",)
 	elif name == "TestPMSErrorCommands" and case.endswith(("/nonfatal", "/plain", "/outside", "/helper", "/xargs")):

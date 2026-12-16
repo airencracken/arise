@@ -131,6 +131,25 @@ class SiteTests(unittest.TestCase):
 		self.assertIn("tree-audit.html", self.pages["pms.html"].links)
 		self.assertIn("differences.html#repository-versions", self.pages["tree-audit.html"].links)
 
+	def test_working_directories(self):
+		from differences import SNAPSHOT
+		page = self.pages["differences.html"]
+		self.assertIn("working-directories.json", page.links)
+		self.assertIn("differences.html#source-phase-directories", self.pages["pms.html"].links)
+		data = json.loads((OUT / "working-directories.json").read_text())
+		self.assertEqual(data, json.loads(SNAPSHOT.with_name("working-directories.json").read_text()))
+		self.assertEqual(len(data["rows"]), 39)
+		for api in "789":
+			rows = [r for r in data["rows"] if r["eapi"] == api]
+			self.assertEqual(len({r["name"] for r in rows}), 13)
+			self.assertTrue(all(r["ebuild"]["result"] == r["arise"] for r in rows))
+			self.assertEqual({r["name"] for r in rows if r["pebuild"]["result"] != r["arise"]}, {"custom", "inherited"})
+			self.assertEqual(sum(r["pebuild"] == {"result": "reject", "exit": 0} for r in rows), 6)
+			for row in rows:
+				if row["name"] in ("custom", "inherited"):
+					self.assertEqual(row["arise"], "reject")
+					self.assertEqual(row["pebuild"]["result"], "WORKDIR")
+
 	def test_phase_environments(self):
 		from differences import SNAPSHOT
 		page = self.pages["differences.html"]

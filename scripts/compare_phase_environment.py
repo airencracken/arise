@@ -16,7 +16,7 @@ def write(path, text):
 	path.write_text(text)
 
 
-def probe(root, case, tool, local_group, *, package="state-probe"):
+def prepare(root, case, tool, local_group, *, package="state-probe", features=""):
 	if package not in ("state-probe", "probe"):
 		raise ValueError(package)
 	conf = root / "etc/portage"
@@ -30,7 +30,7 @@ ACCEPT_LICENSE="*"
 PORTAGE_TMPDIR="{root}/tmp"
 DISTDIR="{root}/distfiles"
 PKGDIR="{root}/packages"
-FEATURES="-sandbox -usersandbox -network-sandbox -ipc-sandbox -pid-sandbox -userpriv -userfetch -strict -distlocks -news"
+FEATURES="{features} -sandbox -usersandbox -network-sandbox -ipc-sandbox -pid-sandbox -userpriv -userfetch -strict -distlocks -news"
 ''')
 	write(repo / "metadata/layout.conf", "masters =\nuse-manifests = false\nprofile-formats = portage-2\n")
 	write(repo / "profiles/repo_name", "gentoo\n")
@@ -51,16 +51,21 @@ FEATURES="-sandbox -usersandbox -network-sandbox -ipc-sandbox -pid-sandbox -user
 		PORTAGE_TMPDIR=str(root / "tmp"), HOME=str(root), LANG="C", PYTHONDONTWRITEBYTECODE="1",
 		PORTAGE_USERNAME=pwd.getpwuid(os.getuid()).pw_name, PORTAGE_GRPNAME=grp.getgrgid(os.getgid()).gr_name)
 	if tool == "ebuild":
-		cmd = [tool, "--skip-manifest", str(ebuild), "install"]
+		cmd = [tool, "--skip-manifest", str(ebuild)]
 	else:
-		cmd = [tool, "--config", str(conf), "--color=false", str(ebuild), "install"]
+		cmd = [tool, "--config", str(conf), "--color=false", str(ebuild)]
 		if local_group:
 			# Match PORTAGE_GRPNAME in this subprocess only. pkgcore
 			# otherwise requires membership in the system portage group.
 			cmd = [sys.executable, "-I", "-B", "-u", "-c",
 				"import os,sys,pkgcore.os_data as data; data.portage_gid=os.getgid(); "
 				"sys.argv.pop(0); from pkgcore.scripts import main; sys.exit(main())", *cmd]
-	r = subprocess.run(cmd, env=env, cwd=root, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
+	return cmd, env
+
+
+def probe(root, case, tool, local_group, *, package="state-probe"):
+	cmd, env = prepare(root, case, tool, local_group, package=package)
+	r = subprocess.run([*cmd, "install"], env=env, cwd=root, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
 	return r.returncode, r.stdout
 
 

@@ -173,4 +173,4 @@ STATE	8	9.1	4694	1	must	checked	Saved hooks retain build state during configurat
 STATE	9	9.1	2491	1	must	checked	Saved hooks retain build state during configuration, info and removal in source and signed GPKG upgrades.	TestPMSInstalledState/9/binary	docs/compatibility/PMS_STATE.md
 REMOVE	8	8.1	4055	1	must	interpret	Resolve table 8.1 and IDEPEND wording for standalone removal.	TestPMSPhaseExecution/8	-
 REMOVE	9	8.1	2147	1	must	interpret	Resolve table 8.1 and IDEPEND wording for standalone removal.	TestPMSPhaseExecution/9	-
-CWD	7	9.1.8	4922	1	must	interpret	Resolve WORKDIR fallback for src_test when S is missing against §9.1.1.	TestPMSDefaultBuild/7/batch	-
+CWD	7	9.1.8	4922	1	must	checked	PMS correction 0038f90 applies the conditional fallback to src_test retroactively from EAPI 4.	TestPMSWorkingDirectory/7/custom	docs/compatibility/DIFFERENCES.md#source-phase-directories

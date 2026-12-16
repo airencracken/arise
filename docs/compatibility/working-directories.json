@@ -1,0 +1,554 @@
+{
+  "gentooling": "v0.11.2-0.20261216223919-a25be2ea4416",
+  "portage": "3.0.82.2",
+  "pkgcore": "0.12.47",
+  "local_group": true,
+  "rows": [
+    {
+      "eapi": "7",
+      "name": "default",
+      "phase": "src_test",
+      "arise": "WORKDIR",
+      "ebuild": {
+        "exit": 0,
+        "result": "WORKDIR"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "WORKDIR"
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "file",
+      "phase": "src_test",
+      "arise": "WORKDIR",
+      "ebuild": {
+        "exit": 0,
+        "result": "WORKDIR"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "WORKDIR"
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "present",
+      "phase": "src_test",
+      "arise": "S",
+      "ebuild": {
+        "exit": 0,
+        "result": "S"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "S"
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "present-custom",
+      "phase": "src_test",
+      "arise": "S",
+      "ebuild": {
+        "exit": 0,
+        "result": "S"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "S"
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "archive",
+      "phase": "src_test",
+      "arise": "reject",
+      "ebuild": {
+        "exit": 1,
+        "result": "reject"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "reject"
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "custom",
+      "phase": "src_test",
+      "arise": "reject",
+      "ebuild": {
+        "exit": 1,
+        "result": "reject"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "WORKDIR"
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "inherited",
+      "phase": "src_test",
+      "arise": "reject",
+      "ebuild": {
+        "exit": 1,
+        "result": "reject"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "WORKDIR"
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "unpack",
+      "phase": "src_test",
+      "arise": "reject",
+      "ebuild": {
+        "exit": 1,
+        "result": "reject"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "reject"
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "prepare",
+      "phase": "src_test",
+      "arise": "reject",
+      "ebuild": {
+        "exit": 1,
+        "result": "reject"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "reject"
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "configure",
+      "phase": "src_test",
+      "arise": "reject",
+      "ebuild": {
+        "exit": 1,
+        "result": "reject"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "reject"
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "compile",
+      "phase": "src_test",
+      "arise": "reject",
+      "ebuild": {
+        "exit": 1,
+        "result": "reject"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "reject"
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "later",
+      "phase": "src_test",
+      "arise": "WORKDIR",
+      "ebuild": {
+        "exit": 0,
+        "result": "WORKDIR"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "WORKDIR"
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "after-test",
+      "phase": "src_install",
+      "arise": "reject",
+      "ebuild": {
+        "exit": 1,
+        "result": "reject"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "reject"
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "default",
+      "phase": "src_test",
+      "arise": "WORKDIR",
+      "ebuild": {
+        "exit": 0,
+        "result": "WORKDIR"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "WORKDIR"
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "file",
+      "phase": "src_test",
+      "arise": "WORKDIR",
+      "ebuild": {
+        "exit": 0,
+        "result": "WORKDIR"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "WORKDIR"
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "present",
+      "phase": "src_test",
+      "arise": "S",
+      "ebuild": {
+        "exit": 0,
+        "result": "S"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "S"
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "present-custom",
+      "phase": "src_test",
+      "arise": "S",
+      "ebuild": {
+        "exit": 0,
+        "result": "S"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "S"
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "archive",
+      "phase": "src_test",
+      "arise": "reject",
+      "ebuild": {
+        "exit": 1,
+        "result": "reject"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "reject"
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "custom",
+      "phase": "src_test",
+      "arise": "reject",
+      "ebuild": {
+        "exit": 1,
+        "result": "reject"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "WORKDIR"
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "inherited",
+      "phase": "src_test",
+      "arise": "reject",
+      "ebuild": {
+        "exit": 1,
+        "result": "reject"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "WORKDIR"
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "unpack",
+      "phase": "src_test",
+      "arise": "reject",
+      "ebuild": {
+        "exit": 1,
+        "result": "reject"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "reject"
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "prepare",
+      "phase": "src_test",
+      "arise": "reject",
+      "ebuild": {
+        "exit": 1,
+        "result": "reject"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "reject"
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "configure",
+      "phase": "src_test",
+      "arise": "reject",
+      "ebuild": {
+        "exit": 1,
+        "result": "reject"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "reject"
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "compile",
+      "phase": "src_test",
+      "arise": "reject",
+      "ebuild": {
+        "exit": 1,
+        "result": "reject"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "reject"
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "later",
+      "phase": "src_test",
+      "arise": "WORKDIR",
+      "ebuild": {
+        "exit": 0,
+        "result": "WORKDIR"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "WORKDIR"
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "after-test",
+      "phase": "src_install",
+      "arise": "reject",
+      "ebuild": {
+        "exit": 1,
+        "result": "reject"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "reject"
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "default",
+      "phase": "src_test",
+      "arise": "WORKDIR",
+      "ebuild": {
+        "exit": 0,
+        "result": "WORKDIR"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "WORKDIR"
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "file",
+      "phase": "src_test",
+      "arise": "WORKDIR",
+      "ebuild": {
+        "exit": 0,
+        "result": "WORKDIR"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "WORKDIR"
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "present",
+      "phase": "src_test",
+      "arise": "S",
+      "ebuild": {
+        "exit": 0,
+        "result": "S"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "S"
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "present-custom",
+      "phase": "src_test",
+      "arise": "S",
+      "ebuild": {
+        "exit": 0,
+        "result": "S"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "S"
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "archive",
+      "phase": "src_test",
+      "arise": "reject",
+      "ebuild": {
+        "exit": 1,
+        "result": "reject"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "reject"
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "custom",
+      "phase": "src_test",
+      "arise": "reject",
+      "ebuild": {
+        "exit": 1,
+        "result": "reject"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "WORKDIR"
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "inherited",
+      "phase": "src_test",
+      "arise": "reject",
+      "ebuild": {
+        "exit": 1,
+        "result": "reject"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "WORKDIR"
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "unpack",
+      "phase": "src_test",
+      "arise": "reject",
+      "ebuild": {
+        "exit": 1,
+        "result": "reject"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "reject"
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "prepare",
+      "phase": "src_test",
+      "arise": "reject",
+      "ebuild": {
+        "exit": 1,
+        "result": "reject"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "reject"
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "configure",
+      "phase": "src_test",
+      "arise": "reject",
+      "ebuild": {
+        "exit": 1,
+        "result": "reject"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "reject"
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "compile",
+      "phase": "src_test",
+      "arise": "reject",
+      "ebuild": {
+        "exit": 1,
+        "result": "reject"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "reject"
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "later",
+      "phase": "src_test",
+      "arise": "WORKDIR",
+      "ebuild": {
+        "exit": 0,
+        "result": "WORKDIR"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "WORKDIR"
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "after-test",
+      "phase": "src_install",
+      "arise": "reject",
+      "ebuild": {
+        "exit": 1,
+        "result": "reject"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "reject"
+      }
+    }
+  ]
+}

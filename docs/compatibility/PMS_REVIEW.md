@@ -5,7 +5,7 @@ The [queue](pms-review.tsv) preserves the 175 open references at Arise
 `ed86349`. Repeated wording across editions counts several times. One
 experiment can answer several questions.
 
-[EAPI](PMS_EAPI.md), [TREE](PMS_TREE.md), [STACK](PMS_STACK.md), [USE](PMS_USE.md), [PROFILE](PMS_PROFILE.md), [ENV](PMS_ENV.md) and [STATE](PMS_STATE.md) are checked for all three editions. The separate
+[EAPI](PMS_EAPI.md), [TREE](PMS_TREE.md), [STACK](PMS_STACK.md), [USE](PMS_USE.md), [PROFILE](PMS_PROFILE.md), [ENV](PMS_ENV.md) and [STATE](PMS_STATE.md) are checked for all three editions. The EAPI 7 [CWD question](DIFFERENCES.md#source-phase-directories) is resolved. The separate
 [child substitution question](DIFFERENCES.md#profile-substitutions) remains open.
 
 ## First session
@@ -14,12 +14,12 @@ Run these from the repository root.
 
 ```sh
 python3 -B scripts/pms_review.py
-python3 -B scripts/pms_review.py CWD --eapi 7
-go test -count=1 ./internal/phaseproto -run 'TestPMS(PhaseDirectories|DefaultBuild)/7'
+python3 -B scripts/pms_review.py BLOCK --eapi 7
+go test -count=1 ./internal/planadapter ./internal/executor -run 'TestPMS(FreezeBlocker|BlockPhases)'
 ```
 
-Start with **CWD**. Check how EAPI 7 handles `src_test` when `S` is
-missing. Compare §9.1.8 with the conditional fallback in §9.1.1.
+Start with **BLOCK**. Compare the order of build, removal and merge for
+weak and strong blockers. Include a replacement that fails.
 
 ## Work order
 

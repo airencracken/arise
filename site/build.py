@@ -246,6 +246,10 @@ def article(name, source):
 		body = before + difference_matrix(REPO, OUT) + "<h2 " + after
 		marker = '<h2 id="repository-versions">'
 		body = body.replace(marker, header_matrix(OUT) + marker, 1)
+		cwd = ROOT / "docs/compatibility/working-directories.json"
+		(OUT / cwd.name).write_bytes(cwd.read_bytes())
+		marker = '<h2 id="phase-environments">'
+		body = body.replace(marker, '<p><a href="working-directories.json" download>Download the 39 directory results (JSON)</a></p>' + marker, 1)
 		phase = ROOT / "docs/compatibility/phase-environment.json"
 		(OUT / phase.name).write_bytes(phase.read_bytes())
 		marker = '<h2 id="profile-policy">'

@@ -65,6 +65,44 @@ link loop and returned no versions. `emerge --pretend --nodeps` hit
 See the [repository audit](PMS_TREE.md) and
 [comparison fixture](../../internal/walker/tree_compare_live_test.go).
 
+## Source phase directories
+
+If an ebuild defines `src_test` and `S` is missing, **stop before
+running the test**. For a package that intentionally builds directly
+in `WORKDIR`, set `S="${WORKDIR}"` in the ebuild. Otherwise check the
+unpacked directory name.
+
+The published [PMS 7 §9.1.8](https://projects.gentoo.org/pms/7/pms.html#x1-930009.1.8)
+appears to allow an unconditional fallback. Gentoo
+[corrected both sections in 2019](https://github.com/gentoo/pms/commit/0038f90a942f0856ae2533b26f709002a3ec80ae)
+retroactively for EAPI 4 and later. Apply the
+[§9.1.1 conditions](https://projects.gentoo.org/pms/7/pms.html#x1-860009.1.1)
+to `src_test` and count a defined test phase when checking `src_install`.
+
+The [probes](../../internal/phaseproto/working_directory_test.go) produced
+the same outcomes in EAPIs 7, 8 and 9. Each row isolates phase entry.
+Unless specified, `S` is absent, `A` is empty and there are no other
+source phase definitions. **Reject** means a directory error before the
+phase body runs.
+
+| Phase and condition | Arise | Portage 3.0.82.2 | pkgcore 0.12.47 |
+| --- | --- | --- | --- |
+| Test with an existing source directory, default or custom | S | S | S |
+| Default test, absent S or a regular file | WORKDIR | WORKDIR | WORKDIR |
+| Default test, only install defined | WORKDIR | WORKDIR | WORKDIR |
+| Default test, nonempty A | Reject | Reject | Reject |
+| Default test, unpack, prepare, configure or compile defined separately | Reject | Reject | Reject |
+| Test defined directly or exported by an eclass | Reject | Reject | WORKDIR |
+| Default install, test defined | Reject | Reject | Reject |
+
+Portage matched all 39 outcomes. The six pkgcore differences were the
+direct and inherited tests in each EAPI. `pebuild` also returned zero
+for all 18 directory errors. The [runner](../../scripts/compare_working_directories.py)
+checks the actual directory printed by the hook or Makefile and requires
+an explicit diagnostic for rejection. It runs unprivileged with automatic
+prerequisite phases disabled. Gentooling exports the fixtures with
+`go run ./cmd/pmscwd`.
+
 ## Phase environments
 
 The 24 [environment probes](PMS_ENV.md) ran through Arise in both batch
@@ -140,6 +178,7 @@ python3 -B scripts/compare_use_commands.py > use-commands.jsonl
 make compare-version-operators
 python3 -B scripts/compare_profile_stacking.py > profile-results.json
 python3 -I -B scripts/compare_profile_policy.py > policy-results.json
+python3 -B scripts/compare_working_directories.py --local-group > cwd-results.json
 python3 -I -B scripts/compare_phase_environment.py --local-group > environment-results.json
 ```
 
