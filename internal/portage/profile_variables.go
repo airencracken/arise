@@ -1,71 +1,19 @@
 package portage
 
 import (
-	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/airencracken/gentooling"
 )
 
-// PMS 5.2.4 and 5.3. A reference sees only earlier assignments. In
-// particular, an undefined name must not pick up a later user setting.
-var profileReference = regexp.MustCompile("\\$(?:[a-zA-Z][a-zA-Z0-9_]*|\\{[a-zA-Z][a-zA-Z0-9_]*\\})")
-
 func (stack profileStack) applyDefaults(values map[string]string) {
-	// A group can enter or leave either expansion list after its first
-	// assignment. Keep both its ordinary value and its accumulated tokens.
-	groups := expansionGroups(values)
-	accumulated := map[string][]string{}
+	defaults := gentooling.NewProfileDefaults(values)
 	for _, layer := range stack.Layers {
 		for _, a := range layer.defaults {
-			value := profileReference.ReplaceAllStringFunc(a.value, func(ref string) string {
-				name := strings.Trim(ref, "${}")
-				// Retain explicit USE disables for the resolver's IUSE defaults,
-				// but substitutions see only the resulting enabled flags.
-				if name == "USE" {
-					return dropNegativeTokens(values[name])
-				}
-				return values[name]
-			})
-			key := a.key
-			if incrementalVariables[key] {
-				values[key] = mergeIncremental(values[key], value)
-				if removalOnlyIncrementalVariables[key] {
-					values[key] = dropNegativeTokens(values[key])
-				}
-			} else {
-				accumulated[key] = append(accumulated[key], value)
-				values[key] = value
-				if groups[key] {
-					values[key] = dropNegativeTokens(strings.Join(accumulated[key], " "))
-				}
-			}
-			if key == "USE_EXPAND" || key == "USE_EXPAND_UNPREFIXED" {
-				next := expansionGroups(values)
-				for group, history := range accumulated {
-					if next[group] == groups[group] {
-						continue
-					}
-					values[group] = history[len(history)-1]
-					if next[group] {
-						values[group] = dropNegativeTokens(strings.Join(history, " "))
-					}
-				}
-				groups = next
-			}
+			defaults.Assign(a.key, a.value)
 		}
 	}
-}
-
-func expansionGroups(values map[string]string) map[string]bool {
-	groups := make(map[string]bool)
-	for _, key := range []string{"USE_EXPAND", "USE_EXPAND_UNPREFIXED"} {
-		for _, group := range strings.Fields(values[key]) {
-			groups[group] = true
-		}
-	}
-	return groups
 }
 
 // ImplicitIUSE lists the concrete profile declarations, including disabled

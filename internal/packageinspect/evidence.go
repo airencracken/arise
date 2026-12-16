@@ -51,7 +51,7 @@ func inspectable(ctx context.Context, s *gentooling.SystemSnapshot, sel querySel
 		if !sel.names(c.ID) {
 			continue
 		}
-		if err := checkCandidate(c, opts.Repositories); err != nil {
+		if err := checkCandidate(c, opts); err != nil {
 			issue := unusable(c.ID, c.MetadataPath, err)
 			if opts.Strict {
 				return issue
@@ -93,7 +93,8 @@ func checkInstalled(root string, p gentooling.InstalledPackage) error {
 	return nil
 }
 
-func checkCandidate(c gentooling.RepositoryCandidate, repos []gentooling.Repository) error {
+func checkCandidate(c gentooling.RepositoryCandidate, opts Options) error {
+	repos := opts.Repositories
 	if !eapi.Lookup(c.EAPI).Known {
 		return fmt.Errorf("unsupported repository EAPI %q", c.EAPI)
 	}
@@ -113,8 +114,19 @@ func checkCandidate(c gentooling.RepositoryCandidate, repos []gentooling.Reposit
 	if len(roots) == 0 || c.MetadataPath != filepath.Join(roots[0], "metadata", "md5-cache", id.CPV()) {
 		return fmt.Errorf("cache path disagrees with repository identity")
 	}
+	categories, err := gentooling.ReadRepositoryCategories(roots...)
+	if err != nil {
+		return err
+	}
+	if !categories.AllowsPackage(id.Category, id.Name) {
+		return fmt.Errorf("package %q is outside the repository category list", id.CP())
+	}
 	path := filepath.Join(roots[0], id.CP(), id.Name+"-"+id.Version+".ebuild")
-	info, err := os.Lstat(path)
+	stat := os.Lstat
+	if opts.FollowRepositoryLinks {
+		stat = os.Stat
+	}
+	info, err := stat(path)
 	if err != nil || !info.Mode().IsRegular() {
 		return fmt.Errorf("missing or invalid ebuild %q", path)
 	}

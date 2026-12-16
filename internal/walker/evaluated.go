@@ -176,7 +176,11 @@ func RepositoryEntries(cacheRoots []string, configured []portage.RepoEntry) []po
 }
 
 func repositoryName(directory string) string {
-	if data, err := os.ReadFile(filepath.Join(directory, "profiles", "repo_name")); err == nil && strings.TrimSpace(string(data)) != "" {
+	path := filepath.Join(directory, "profiles", "repo_name")
+	if info, err := os.Stat(path); err != nil || !info.Mode().IsRegular() {
+		return filepath.Base(directory)
+	}
+	if data, err := os.ReadFile(path); err == nil && strings.TrimSpace(string(data)) != "" {
 		return strings.TrimSpace(string(data))
 	}
 	return filepath.Base(directory)

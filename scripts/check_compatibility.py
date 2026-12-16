@@ -195,6 +195,7 @@ CHECKS = {
 			*[f"TestPMSMaskExplanation/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSUnselectedProfile/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSProfileIncrementalGroups/{eapi}" for eapi in EAPIS],
+			*[f"TestPMSProfileStacking/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSProfileLogicalLines/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSProfileRestrictionConflicts/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSProfileDecisionTable/{eapi}" for eapi in EAPIS],
@@ -255,6 +256,9 @@ CHECKS = {
 			"TestPMSVisibleImplicitFlags", "TestPMSUnknownRepositoryEAPI", "TestPMSLegacyBinaryMetadata", "TestPMSBinaryVersionComponents", "TestPMSSourceVersionComponents"],
 		"internal/integration": [*[f"TestPMSPhaseExecution/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSBuildAvailability/{api}" for api in EAPIS],
+			*[f"TestPMSTreeReaders/{api}/{case}" for api in EAPIS for case in (
+				"fresh", "implicit", "cached", "empty", "misnamed", "directory", "source-link", "cache-link",
+				"excluded", "inherited", "unsupported", "stale", "dangling", "missing", "file", "restored", "parent-link")],
 			*[f"TestPMSBatchExecution/{api}/{case}" for api in EAPIS for case in ("upgrade", "downgrade-prefix")],
 			*[f"TestPMSRemovalExecution/{eapi}/{case}" for eapi in EAPIS for case in ("native", "prefix", "blocker", "joint", "early", "switch", "switch-prefix", "reverse-block")]],
 		"internal/planvalidate": ["TestPMSUnknownPlanEAPI", "TestPMSRevisionConstraint", "TestUseDependencyConditionalsDefaultsAndEquality", "TestPMSInactiveSlotBinding", "TestRequiredUseCardinalityAndConditionals", "TestWeakSelfBlockInIndependentRoot",

@@ -39,6 +39,7 @@ import (
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/vdb"
 	"github.com/airencracken/arise/internal/worklease"
+	"github.com/airencracken/gentooling"
 	shlex "github.com/anmitsu/go-shlex"
 )
 
@@ -357,7 +358,7 @@ func rebuildPackage(ctx context.Context, atomStr string, cfg *RebuildConfig) (er
 	cat := a.Category
 	pkg := a.Package
 
-	ebuildFile, err := findEbuild(cfg.RepoDir, cat, pkg, ver)
+	ebuildFile, err := cfg.sourceRecipe(cat, pkg, ver)
 	if err != nil {
 		return fmt.Errorf("rebuild: could not find build recipe for %s/%s-%s: %w", cat, pkg, ver, err)
 	}
@@ -578,7 +579,7 @@ func PreflightPackageContext(ctx context.Context, atomStr string, cfg *RebuildCo
 			return fmt.Errorf("rebuild: create preflight directory: %w", err)
 		}
 	}
-	ebuildFile, err := findEbuild(cfg.RepoDir, a.Category, a.Package, a.Version.Raw)
+	ebuildFile, err := cfg.sourceRecipe(a.Category, a.Package, a.Version.Raw)
 	if err != nil {
 		return fmt.Errorf("rebuild: preflight ebuild: %w", err)
 	}
@@ -1029,7 +1030,7 @@ func PackageNofetch(ctx context.Context, cpv string, cfg *RebuildConfig) error {
 	if err != nil || a.Version == nil {
 		return fmt.Errorf("invalid package %q", cpv)
 	}
-	file, err := findEbuild(cfg.RepoDir, a.Category, a.Package, a.Version.Raw)
+	file, err := cfg.sourceRecipe(a.Category, a.Package, a.Version.Raw)
 	if err != nil {
 		return err
 	}
@@ -2804,6 +2805,36 @@ func LoadControlFromContext(ctx context.Context) *LoadControlContext {
 // Call this before each unit of work in a worker pool.
 func (lc *LoadControlContext) Wait() error {
 	return WaitForLoadContext(lc.Context, lc.MaxLoad)
+}
+
+// Check the current repository policy before reading a recipe, including
+// direct preflight and nofetch requests that did not come from the index.
+func (cfg *RebuildConfig) sourceRecipe(category, pn, version string) (string, error) {
+	roots := []string{cfg.RepoDir}
+	if len(cfg.Repositories) > 0 && cfg.Repository != "" {
+		var err error
+		roots, err = portage.RepositoryLookupDirectories(cfg.Repositories, cfg.Repository)
+		if err != nil {
+			return "", err
+		}
+		if filepath.Clean(roots[0]) != filepath.Clean(cfg.RepoDir) {
+			selected, err := os.Stat(roots[0])
+			actual, otherErr := os.Stat(cfg.RepoDir)
+			if err != nil || otherErr != nil || !os.SameFile(selected, actual) {
+				return "", fmt.Errorf("recipe directory does not match repository %q", cfg.Repository)
+			}
+		}
+	} else if err := portage.ValidateRepositoryProfiles(cfg.RepoDir); err != nil {
+		return "", err
+	}
+	categories, err := gentooling.ReadRepositoryCategories(roots...)
+	if err != nil {
+		return "", err
+	}
+	if !categories.AllowsPackage(category, pn) {
+		return "", fmt.Errorf("%s/%s is not provided by repository %q", category, pn, cfg.RepoDir)
+	}
+	return findEbuild(cfg.RepoDir, category, pn, version)
 }
 
 func findEbuild(repoDir, category, pkgName, version string) (string, error) {

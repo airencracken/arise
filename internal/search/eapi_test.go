@@ -72,6 +72,11 @@ func TestPMSSearchExpansion(t *testing.T) {
 			if err != nil || len(rows) != 1 || rows[0].Description != "two" || rows[0].BestVisibleVersion != "" {
 				t.Fatalf("overlay with broken profile %+v: %v", rows, err)
 			}
+			write(filepath.Join(master, "profiles/eapi"), "future\n")
+			if rows, err := Search(db, rescue); err == nil || len(rows) != 0 {
+				t.Errorf("used master with unsupported EAPI: %d results, %v", len(rows), err)
+			}
+			write(filepath.Join(master, "profiles/eapi"), api+"\n")
 			write(filepath.Join(repo, "metadata/layout.conf"), "")
 			add("2", api, "future", "hidden")
 			rows = search(false)

@@ -2,51 +2,14 @@ package walker
 
 import (
 	"context"
-	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/airencracken/arise/internal/atom"
+	"github.com/airencracken/gentooling"
 )
-
-// PMS 4.4. An overlay may supply additional categories. An absent category
-// list is different from an explicitly empty one.
-func repositoryCategories(dirs []string) (map[string]bool, error) {
-	var categories map[string]bool
-	for _, dir := range dirs {
-		path := filepath.Join(dir, "profiles", "categories")
-		info, err := os.Stat(path)
-		if os.IsNotExist(err) {
-			continue
-		}
-		if err != nil {
-			return nil, err
-		}
-		if !info.Mode().IsRegular() {
-			return nil, fmt.Errorf("invalid categories file %q", path)
-		}
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return nil, err
-		}
-		if categories == nil {
-			categories = make(map[string]bool)
-		}
-		for raw := range strings.SplitSeq(string(data), "\n") {
-			name := strings.TrimSpace(raw)
-			if name == "" || strings.HasPrefix(name, "#") {
-				continue
-			}
-			if !atom.ValidCategoryName(name) {
-				return nil, fmt.Errorf("invalid category %q in %s", name, path)
-			}
-			categories[name] = true
-		}
-	}
-	return categories, nil
-}
 
 type sourceFile struct {
 	path, category, pn, version string
@@ -56,24 +19,14 @@ type sourceFile struct {
 // A recursive walk either misses linked directories or has to detect
 // cycles and avoid unrelated trees such as files/ inside a package.
 func walkSources(ctx context.Context, repo string, dirs []string, visit func(sourceFile) error) error {
-	categories, err := repositoryCategories(dirs)
+	categories, err := gentooling.ReadRepositoryCategories(dirs...)
 	if err != nil {
 		return err
 	}
-	return visitDirectories(ctx, repo, func(name string) bool {
-		if categories != nil {
-			return categories[name]
-		}
-		switch name {
-		case "profiles", "licenses", "metadata", "eclass", "scripts":
-			return false
-		}
-		return atom.ValidCategoryName(name)
-	}, func(category string) error {
+	return visitDirectories(ctx, repo, categories.Contains, func(category string) error {
 		dir := filepath.Join(repo, category)
 		return visitDirectories(ctx, dir, func(name string) bool {
-			_, version, err := atom.SplitPF(name)
-			return err == nil && version == ""
+			return categories.AllowsPackage(category, name)
 		}, func(pn string) error {
 			return visitRecipes(ctx, dir, category, pn, visit)
 		})

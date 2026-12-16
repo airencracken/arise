@@ -1,6 +1,7 @@
 package search
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path"
@@ -808,9 +809,23 @@ func expandAllVersions(results []SearchResult, cfg SearchConfig) ([]SearchResult
 	var repos []portage.RepoEntry
 	if cfg.ConfigRoot != "" {
 		var err error
-		repos, err = portage.EffectiveRepositoryPolicyOrder(cfg.ConfigRoot)
-		if err != nil && !cfg.SkipVisibility {
-			return nil, err
+		if cfg.SkipVisibility {
+			// Resolve the selected master chain even when an unrelated
+			// profile is unusable. Never erase an unsupported master EAPI.
+			entries, readErr := portage.ReadEffectiveReposConf(cfg.ConfigRoot)
+			if readErr != nil {
+				// Metadata-only searches can run without a configuration
+				// directory. Keep errors from an existing directory visible.
+				if info, statErr := os.Stat(cfg.ConfigRoot); statErr != nil || info.IsDir() {
+					return nil, readErr
+				}
+			}
+			repos = walker.RepositoryEntries(nil, entries)
+		} else {
+			repos, err = portage.EffectiveRepositoryPolicyOrder(cfg.ConfigRoot)
+			if err != nil {
+				return nil, err
+			}
 		}
 	}
 	readers := make(map[string]*walker.PackageReader)
@@ -828,7 +843,7 @@ func expandAllVersions(results []SearchResult, cfg SearchConfig) ([]SearchResult
 		if reader == nil {
 			var err error
 			reader, err = walker.NewPackageReader(root, repos)
-			if err != nil && cfg.SkipVisibility {
+			if cfg.SkipVisibility && errors.Is(err, portage.ErrRepositoryLocation) {
 				reader, err = walker.NewHeaderReader(root)
 			}
 			if err != nil {

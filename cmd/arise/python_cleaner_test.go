@@ -74,20 +74,20 @@ func TestPythonConsumerRepairTargetPinsExactThenFallsBack(t *testing.T) {
 		CPV: "dev-python/Available-1", Atom: "dev-python/Available:0",
 		SupportedTargets: []string{"python3_14"},
 	}
-	if got, ok := pythonConsumerRepairTarget(consumer, []string{"python3_14"}, []string{root}); !ok || got != "=dev-python/Available-1" {
+	if got, ok := pythonConsumerRepairTarget(consumer, []string{"python3_14"}, pythonSourceReaders([]string{root})); !ok || got != "=dev-python/Available-1" {
 		t.Fatalf("exact repair target = %q, %v", got, ok)
 	}
 	consumer.CPV = "dev-python/Available-0"
-	if got, ok := pythonConsumerRepairTarget(consumer, []string{"python3_14"}, []string{root}); !ok || got != "dev-python/Available:0" {
+	if got, ok := pythonConsumerRepairTarget(consumer, []string{"python3_14"}, pythonSourceReaders([]string{root})); !ok || got != "dev-python/Available:0" {
 		t.Fatalf("fallback repair target = %q, %v", got, ok)
 	}
 	consumer.CPV = "dev-python/Available-1"
 	consumer.SupportedTargets = []string{"python3_13"}
-	if got, ok := pythonConsumerRepairTarget(consumer, []string{"python3_14"}, []string{root}); !ok || got != "dev-python/Available:0" {
+	if got, ok := pythonConsumerRepairTarget(consumer, []string{"python3_14"}, pythonSourceReaders([]string{root})); !ok || got != "dev-python/Available:0" {
 		t.Fatalf("unsupported exact target did not fall back = %q, %v", got, ok)
 	}
 	consumer = pythoncleaner.Consumer{CPV: "dev-python/Gone-1", Atom: "dev-python/Gone:0"}
-	if got, ok := pythonConsumerRepairTarget(consumer, []string{"python3_14"}, []string{root}); ok || got != "" {
+	if got, ok := pythonConsumerRepairTarget(consumer, []string{"python3_14"}, pythonSourceReaders([]string{root})); ok || got != "" {
 		t.Fatalf("missing repair target = %q, %v", got, ok)
 	}
 }
@@ -636,5 +636,45 @@ func TestCleanerCannotRetirePendingWorldSelection(t *testing.T) {
 	}
 	if _, selections, err := resolve.LoadResumeWithWorldSelections(*resumeFile); err != nil || !reflect.DeepEqual(selections, []string{"cat/other"}) {
 		t.Fatalf("world selection lost: %v %v", selections, err)
+	}
+}
+
+func TestPythonRepairSourceEvidence(t *testing.T) {
+	root := t.TempDir()
+	write := func(path, body string) {
+		t.Helper()
+		name := filepath.Join(root, path)
+		if err := os.MkdirAll(filepath.Dir(name), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(name, []byte(body), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	c := pythoncleaner.Consumer{Atom: "dev-python/probe:0", CPV: "dev-python/probe-1", SupportedTargets: []string{"python3_14"}}
+	check := func(want string) {
+		t.Helper()
+		target, ok := pythonConsumerRepairTarget(c, c.SupportedTargets, pythonSourceReaders([]string{root}))
+		if target != want || ok != (want != "") {
+			t.Errorf("got %q, %v, want %q", target, ok, want)
+		}
+	}
+	write("dev-python/probe/other-1.ebuild", "EAPI=8\n")
+	write("dev-python/probe/probe-2junk.ebuild", "EAPI=8\n")
+	check("")
+	write("dev-python/probe/probe-1.ebuild", "EAPI=99\n")
+	check("")
+	write("recipe", "EAPI=9\n")
+	if err := os.Symlink("../../recipe", filepath.Join(root, "dev-python/probe/probe-2.ebuild")); err != nil {
+		t.Fatal(err)
+	}
+	check(c.Atom)
+	write("dev-python/probe/probe-1.ebuild", "EAPI=8\n")
+	check("=" + c.CPV)
+	write("profiles/categories", "other\n")
+	check("")
+	// A blocked rebuild is never sufficient evidence that the package is gone.
+	if !pythonConsumerAvailable(c.Atom, []string{root}) {
+		t.Fatal("lost removal guard for excluded package")
 	}
 }

@@ -80,11 +80,12 @@ type Diagnostic struct {
 }
 
 type Options struct {
-	VDB          string
-	Strict       bool
-	Query        string
-	Repositories []gentooling.Repository
-	TargetKernel string
+	FollowRepositoryLinks bool
+	VDB                   string
+	Strict                bool
+	Query                 string
+	Repositories          []gentooling.Repository
+	TargetKernel          string
 }
 
 func Build(ctx context.Context, snapshot gentooling.SystemSnapshot, options Options) (Report, error) {

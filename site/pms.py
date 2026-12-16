@@ -230,6 +230,7 @@ CASE_SECTIONS = {
 	"internal/integration": {
 		"TestPMSRemovalExecution": ("8.1", "9.1.12", "9.1.13", "9.2"),
 		"TestPMSBuildAvailability": ("8.1", "11.1.3", "12.3.4"),
+		"TestPMSTreeReaders": ("4.1", "4.2", "4.3"),
 		"TestPMSBatchExecution": ("8.1", "8.3.3", "9.2", "12.3.4"),
 		"TestPMSPhaseExecution": ("8.1", "12.2"),
 	},
@@ -252,6 +253,7 @@ CASE_SECTIONS = {
 		"TestPMSUnselectedProfile": ("4.4", "5.1"),
 		"TestPMSProfileDirectories": ("5.2.5", "5.2.9"),
 		"TestPMSProfileIncrementalGroups": ("5.3.1", "5.3.2"),
+		"TestPMSProfileStacking": ("5.3.1", "5.3.2"),
 		"TestPMSProfileRoot": ("3.1.5", "4.4", "5.2.1", "5.2.2", "5.2.3"),
 		"TestPMSProfileVariables": ("5.2.4", "5.3.1", "5.3.2", "11.1", "11.1.1"),
 		"TestPMSProfileDecisionTable": ("5.2.12",),
@@ -487,6 +489,13 @@ def case_references(package, case, eapi):
 		}[mode]
 	elif name in ("TestPMSInspectCache", "TestPMSSearchExpansion", "TestPMSSourceReadOrder", "TestPMSWorldEAPI") and eapi == "9":
 		sections += ("14.3",)
+	elif name == "TestPMSTreeReaders":
+		if mode in ("empty", "excluded", "inherited", "unsupported"):
+			sections += ("4.4",)
+		if mode in ("cached", "cache-link", "stale"):
+			sections += ("14.1",)
+			if eapi == "9":
+				sections += ("14.3",)
 	elif name == "TestPMSCacheInvariance":
 		sections += {"legacy": ("14.2",), "inherited": ("10.2",), "cached": ("14.1",), "unknown": ("14.1",)}.get(mode, ())
 		if eapi == "9" and mode in ("cached", "unknown"):

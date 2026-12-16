@@ -3,6 +3,7 @@ package portage
 import (
 	"bufio"
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"os"
@@ -2023,6 +2024,10 @@ func EclassLookupDirectories(entries []RepoEntry, selected string) ([]string, er
 	return repos, nil
 }
 
+// ErrRepositoryLocation distinguishes absent configuration from invalid
+// profiles and cycles when a rescue query can use source headers alone.
+var ErrRepositoryLocation = errors.New("missing repository location")
+
 // RepositoryLookupDirectories walks the selected repository before its
 // declared masters. A repository's profiles/eapi is never inherited.
 func RepositoryLookupDirectories(entries []RepoEntry, selected string) ([]string, error) {
@@ -2058,7 +2063,7 @@ func RepositoryLookupDirectories(entries []RepoEntry, selected string) ([]string
 		}
 		entry, ok := byName[name]
 		if !ok || entry.Location == "" {
-			return fmt.Errorf("portage: repository %s has no configured location", name)
+			return fmt.Errorf("portage: repository %s has no configured location: %w", name, ErrRepositoryLocation)
 		}
 		if other, conflict := ambiguous[name]; conflict {
 			return fmt.Errorf("portage: ambiguous repository %q at %q and %q", name, other, entry.Location)

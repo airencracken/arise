@@ -59,6 +59,9 @@ func runInspect(args []string) int {
 		fmt.Fprintln(os.Stderr, err)
 		return 2
 	}
+	// A link on a mounted system may be absolute in the target namespace.
+	// Never opt into host link resolution for a detached target.
+	candidates.FollowRepositoryLinks = filepath.Clean(paths.Root) == "/"
 	consistency := gentooling.StabilizedLockless
 	if options.Locked {
 		consistency = gentooling.LockedAndStabilized
@@ -80,7 +83,8 @@ func runInspect(args []string) int {
 		return 1
 	}
 	report, err := packageinspect.Build(commandContext, snapshot, packageinspect.Options{
-		VDB: paths.VDB, Strict: options.Strict, Query: query, Repositories: snapshot.Repositories, TargetKernel: options.TargetKernel,
+		FollowRepositoryLinks: candidates.FollowRepositoryLinks,
+		VDB:                   paths.VDB, Strict: options.Strict, Query: query, Repositories: snapshot.Repositories, TargetKernel: options.TargetKernel,
 	})
 	if err != nil {
 		if packageinspect.IsNotFound(err) && len(report.Diagnostics) != 0 {

@@ -13,12 +13,14 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/color"
+	"github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/arise/internal/executor"
 	"github.com/airencracken/arise/internal/graph"
 	"github.com/airencracken/arise/internal/ingest"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/pythoncleaner"
 	"github.com/airencracken/arise/internal/resolve"
+	"github.com/airencracken/arise/internal/walker"
 	"github.com/airencracken/arise/internal/world"
 )
 
@@ -178,7 +180,7 @@ func inspectPythonCleaner(preferencePath string, probe bool) (pythoncleaner.Repo
 	if len(report.InventoryIssues) > 0 {
 		return report, pythoncleaner.Plan{Stages: []pythoncleaner.Stage{}}, nil
 	}
-	repositories := maintainRepositoryRoots(*repoPath, *portageConfigRoot)
+	repositories := pythonSourceReaders(maintainRepositoryRoots(*repoPath, *portageConfigRoot))
 	plan := pythoncleaner.BuildPlanWithTargets(report, func(consumer pythoncleaner.Consumer) (string, bool) {
 		return pythonConsumerRepairTarget(consumer, report.Policy.Targets, repositories)
 	})
@@ -500,12 +502,46 @@ func flattenStringCohorts(cohorts [][]string) []string {
 	return result
 }
 
-func pythonConsumerRepairTarget(consumer pythoncleaner.Consumer, policyTargets, repositories []string) (string, bool) {
-	if targetsIntersect(consumer.SupportedTargets, policyTargets) &&
-		pythonExactEbuildAvailable(consumer.CPV, repositories) {
-		return "=" + consumer.CPV, true
+func pythonSourceReaders(roots []string) []*walker.PackageReader {
+	var caches []string
+	for _, root := range roots {
+		if root != "" {
+			caches = append(caches, filepath.Join(root, "metadata/md5-cache"))
+		}
 	}
-	if pythonConsumerAvailable(consumer.Atom, repositories) {
+	repos := walker.RepositoryEntries(caches, nil)
+	var readers []*walker.PackageReader
+	for _, repo := range repos {
+		if reader, err := walker.NewSourceReader(repo.Location, repos); err == nil {
+			readers = append(readers, reader)
+		}
+	}
+	return readers
+}
+
+func pythonConsumerRepairTarget(consumer pythoncleaner.Consumer, policyTargets []string, readers []*walker.PackageReader) (string, bool) {
+	a, err := atom.Parse(consumer.Atom)
+	if err != nil {
+		return "", false
+	}
+	match := targetsIntersect(consumer.SupportedTargets, policyTargets)
+	available := false
+	for _, r := range readers {
+		versions, err := r.Versions(a.CP())
+		if err != nil {
+			continue
+		}
+		for _, v := range versions {
+			if v.EAPIBanned || !eapi.Lookup(v.EAPI).Executable {
+				continue
+			}
+			if match && consumer.CPV == a.CP()+"-"+v.Version {
+				return "=" + consumer.CPV, true
+			}
+			available = true
+		}
+	}
+	if available {
 		return consumer.Atom, true
 	}
 	return "", false
@@ -520,21 +556,8 @@ func targetsIntersect(left, right []string) bool {
 	return false
 }
 
-func pythonExactEbuildAvailable(cpv string, repositories []string) bool {
-	parsed, err := atom.Parse("=" + cpv)
-	if err != nil || parsed.Category == "" || parsed.Package == "" || parsed.Version == nil {
-		return false
-	}
-	name := parsed.Package + "-" + parsed.Version.Raw + ".ebuild"
-	for _, repository := range repositories {
-		info, err := os.Stat(filepath.Join(repository, parsed.Category, parsed.Package, name))
-		if err == nil && info.Mode().IsRegular() {
-			return true
-		}
-	}
-	return false
-}
-
+// Retirement evidence is deliberately more conservative than selecting a
+// repair target. Even an unsupported or malformed ebuild blocks removal.
 func pythonConsumerAvailable(target string, repositories []string) bool {
 	parsed, err := atom.Parse(target)
 	if err != nil || parsed.Category == "" || parsed.Package == "" {
