@@ -63,6 +63,7 @@ CHECKS = {
 			*[f"TestPMSFTP/{eapi}/{mode}" for eapi in EAPIS for mode in ("epsv", "pasv", "abort")]],
 		"cmd/arise": ["TestSearchUpgradeRequiredUse", "TestSearchUpgradeMarkerUsesHostPolicy/explicit_stable_before_unlisted",
 			"TestPMSBuildRootDrift", "TestPMSBuildRootConfig",
+			*[f"TestPMSUninstallOrder/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSConfigPrompt/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSBuildRootAudit/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSBuildRootPlanning/{eapi}" for eapi in EAPIS],
@@ -87,6 +88,9 @@ CHECKS = {
 		"internal/graph": ["TestPMSUnknownGraphEAPI", "TestPMSInstalledEffectiveIUSE"],
 		"internal/planadapter": ["TestPMSExternalMutation", "TestSlotMoveReverseDependency",
 			*[f"TestPMSFreezeBlocker/{eapi}" for eapi in EAPIS],
+			*[f"TestPMSJointRemoval/{eapi}/{kind}" for eapi in EAPIS for kind in ("explicit", "merge", "build", "split", "chain")],
+			*[f"TestPMSInheritedRemoval/{eapi}" for eapi in EAPIS],
+			*[f"TestPMSUnmergePermutations/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSMixedDeparture/{eapi}/{pkg}" for eapi in EAPIS for pkg in ("client", "lib")],
 			*[f"TestPMSSlotMove/{eapi}" for eapi in EAPIS]],
 		"internal/oplock": ["TestPMSPhaseParentCreation", "TestPMSPhaseDependencies", "TestPMSPhaseMissingDependencies", "TestPMSChangedPhaseRoot", *[f"TestPMSPhaseLock/{mode}" for mode in ("install", "build", "hook")]],
@@ -99,7 +103,7 @@ CHECKS = {
 			*[f"TestPMSMixedProfiles/{eapi}" for eapi in EAPIS],
 			"TestPMSVisibleImplicitFlags", "TestPMSUnknownRepositoryEAPI", "TestPMSLegacyBinaryMetadata", "TestPMSBinaryVersionComponents", "TestPMSSourceVersionComponents"],
 		"internal/integration": [*[f"TestPMSPhaseExecution/{eapi}" for eapi in EAPIS],
-			*[f"TestPMSRemovalExecution/{eapi}/{case}" for eapi in EAPIS for case in ("native", "prefix", "blocker")]],
+			*[f"TestPMSRemovalExecution/{eapi}/{case}" for eapi in EAPIS for case in ("native", "prefix", "blocker", "joint", "early")]],
 		"internal/planvalidate": ["TestPMSUnknownPlanEAPI", "TestPMSRevisionConstraint", "TestUseDependencyConditionalsDefaultsAndEquality", "TestPMSInactiveSlotBinding", "TestRequiredUseCardinalityAndConditionals", "TestWeakSelfBlockInIndependentRoot",
 			*[f"TestPMSDependencyFlagDomain/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSRemovalAvailability/{eapi}" for eapi in EAPIS],
@@ -159,6 +163,8 @@ CHECKS = {
 			"TestResolveCompleteGraphDoesNotRebuildRemovedPerlCore",
 			*[f"TestPMSDeparture/{eapi}/{case}" for eapi in EAPIS for case in (
 				"version", "binding", "flags", "inactive", "compatible", "alternative", "partial", "broken")],
+			*[f"TestPMSUnmergeChoices/{eapi}/{case}" for eapi in EAPIS for case in (
+				"alternative", "elf", "cycle", "damaged", "inactive", "hookless", "retained")],
 			*[f"TestPMSDepartureSlots/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSDepartureConflict/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSPhaseOrder/{eapi}/{field}" for eapi in EAPIS

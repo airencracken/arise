@@ -65,6 +65,7 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 8.1 and 9.2, [removal hooks](../../internal/integration/departure_test.go) | Protect the old version’s runtime dependencies during replacement and blocker removal, including a Prefix replacement | Same | Same |
 | 8.2, groups | Spacing, conditional LICENSE, RESTRICT, PROPERTIES and REQUIRED_USE | Same | Same |
 | 8.3.1–2, operators and blockers | Version ranges, wildcards, weak self-blocks and blocked alternatives | Same | Same |
+| 8.1 and 8.2, simultaneous removals | [All six orders for 125 three-package graphs](../../internal/planadapter/departure_test.go), [alternative providers and cycles](../../internal/resolve/departure_test.go), [native and Prefix hooks](../../internal/integration/departure_test.go) | Same | Same |
 | 8.1 and 8.3.2, strong blockers | Build and merge timing, replacement prerequisites | Also IDEPEND | Same as 8 |
 | 8.3.3, slot operators | Source restrictions and active bindings | Also IDEPEND | Also IDEPEND |
 | 8.3.1, version operators | Equivalent numeric components across masks, keywords, installed and binary queries | Same | Same |
@@ -239,6 +240,18 @@ the dependency pattern in `dev-perl/Template-Toolkit-3.102.0`, which lists
 `dev-perl/Text-Autoformat` in both fields. The test uses a two-package
 fixture. Run `make test-pms` to check the actual merge phases with Arise.
 
+### Review a batch removal
+
+Use `arise --pretend uninstall cat/provider cat/client` to see the order
+before approving it. Arise can move the client ahead of its provider
+when removal hooks or shared libraries require it. Only the selected
+packages can be removed. Add `--json` before `uninstall` to inspect the
+ordered `uninstall` array.
+
+If Arise reports a cycle, check the installed packages’ `RDEPEND` and
+`NEEDED.ELF.2`. Retain a usable alternative provider or upgrade a
+consumer to break the cycle. Preview again before removing anything.
+
 ### When an upgrade needs the old provider
 
 If a plan reports a missing dependency for `pkg_prerm` or `pkg_postrm`,
@@ -264,7 +277,7 @@ with `--nodeps`.
 | 2–3 | [EAPI checks](../../internal/phaseproto/protocol_test.go) and [names and versions](../../internal/atom/) | Alternate metadata inputs, saved environments and wildcard edge cases |
 | 4–5 | [Repository configuration](../../internal/portage/) and [profiles](../../internal/profile/) | Repository precedence, profile migration and profile overrides in package environments |
 | 6–7 and 14 | [Ebuilds](../../internal/ebuild/) and [cache reader](../../internal/metadata/) | Variable defaults, live repository changes during indexing and wider uncached evaluation |
-| 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | Profile combinations, simultaneous removals and replacements, cross-root execution and binary upgrades |
+| 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | Profile combinations, new alternative providers during replacement, cross-root execution and binary upgrades |
 | 9–12 | [Worker](../../internal/phaseproto/) | Mixed-manager interference, phase counts across interrupted replacements (§11.3), environment and command failures |
 | 13 | [Merge tests](../../internal/merge/) | Full ebuild installs under Gentoo SELinux policy, shared directory ownership across upgrades and cross-slot library preservation |
 

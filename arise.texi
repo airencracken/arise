@@ -245,6 +245,13 @@ read-only proposal.
 Accepts unambiguous package names or category/package atoms, optionally
 restricted by version, slot, or repository. All matching installed versions
 are selected. @code{unmerge} and @code{remove} are aliases.
+Arise can move a consumer ahead of its provider so that its removal
+hooks and shared libraries keep working.  Review the proposed order
+before approving a batch removal.
+
+@example
+arise --pretend uninstall cat/provider cat/client
+@end example
 
 @item depclean --pretend [@var{atom} ...]
 Preview orphan removal. With targets, retain all other installed versions

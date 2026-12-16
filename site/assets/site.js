@@ -94,11 +94,19 @@ if (caseFilter) {
 	function showCases() {
 		const track = document.querySelector("#case-track").value;
 		const eapi = document.querySelector("#case-eapi").value;
-		const terms = document.querySelector("#case-query").value.toLowerCase().trim().split(/\s+/);
+		const terms = document.querySelector("#case-query").value.toLowerCase().trim().split(/\s+/).map(term => {
+			// Match a section or its descendants, never a longer sibling.
+			if (/^§?\d+(?:\.\d+)+$/.test(term)) {
+				const prefix = "§" + term.replace(/^§/, "").replaceAll(".", "\\.");
+				const section = new RegExp(prefix + "(?![0-9])");
+				return text => section.test(text);
+			}
+			return text => text.includes(term);
+		});
 		let count = 0;
 		for (const {row, text} of cases) {
 			row.hidden = !!((track && row.dataset.track !== track) ||
-				(eapi && row.dataset.eapi !== eapi) || !terms.every(term => text.includes(term)));
+				(eapi && row.dataset.eapi !== eapi) || !terms.every(matches => matches(text)));
 			if (!row.hidden) count++;
 		}
 		document.querySelector("#case-count").textContent = count

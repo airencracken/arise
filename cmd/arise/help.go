@@ -15,7 +15,7 @@ var commandHelp = map[string]commandHelpEntry{
 	"sync":              {"arise sync [repository...]", "Synchronize repositories and refresh the resolver index."},
 	"index":             {"arise index", "Refresh the index and reevaluate missing or stale metadata."},
 	"install":           {"arise install [--effort LEVEL] [options] <atom|set>...", "Resolve and install packages. --effort controls advice on conflicts only."},
-	"uninstall":         {"arise uninstall [options] <name|atom>...", "Verify and remove matching installed packages. Short names must be unambiguous; atoms may restrict version, slot, or repository."},
+	"uninstall":         {"arise uninstall [options] <name|atom>...", "Verify and remove matching installed packages. Use --pretend to review the order. Consumers may move ahead of their providers. Short names must be unambiguous. Atoms may restrict version, slot, or repository."},
 	"unmerge":           {"arise unmerge [options] <name|atom>...", "Alias for uninstall."},
 	"remove":            {"arise remove [options] <name|atom>...", "Alias for uninstall."},
 	"select":            {"arise select <installed-atom>", "Add an installed package to the world set."},

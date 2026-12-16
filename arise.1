@@ -508,6 +508,13 @@ proposal.
 Accepts unambiguous package names or category/package atoms, optionally
 restricted by version, slot, or repository. All matching installed versions
 are selected. \fBunmerge\fR and \fBremove\fR are aliases.
+Arise can move a consumer ahead of its provider so that its removal
+hooks and shared libraries keep working.
+Review the proposed order before approving a batch removal.
+.PP
+.nf
+arise \-\-pretend uninstall cat/provider cat/client
+.fi
 
 .TP
 \fBdepclean \-\-pretend\fR [\fIatom\fR ...]

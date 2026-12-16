@@ -55,6 +55,7 @@ CASE_SECTIONS = {
 	"internal/phaseproto": WORKER_SECTIONS,
 	"internal/rebuild": REBUILD_SECTIONS,
 	"cmd/arise": {
+		"TestPMSUninstallOrder": ("8.1", "8.2.2"),
 		"TestPMSConfigPrompt": ("9.1.14", "11.1.3"),
 		"TestPMSBuildRootAudit": ("8.1", "11.1.3"),
 		"TestPMSBuildRootPlanning": ("8.1", "11.1.3"),
@@ -90,6 +91,9 @@ CASE_SECTIONS = {
 	},
 	"internal/planadapter": {
 		"TestPMSFreezeBlocker": ("8.1", "8.3.2"),
+		"TestPMSJointRemoval": ("8.1", "8.2.1", "8.2.3", "8.3.3"),
+		"TestPMSInheritedRemoval": ("8.1", "8.3.2"),
+		"TestPMSUnmergePermutations": ("8.1", "8.2.1", "8.2.3"),
 		"TestPMSMixedDeparture": ("8.1", "8.3.2"),
 		"TestPMSSlotMove": ("7.2", "11.1.2"),
 	},
@@ -119,6 +123,7 @@ CASE_SECTIONS = {
 	},
 	"internal/resolve": {
 		"TestPMSDeparture": ("8.1",),
+		"TestPMSUnmergeChoices": ("8.1",),
 		"TestPMSDepartureSlots": ("8.1", "8.3.3"),
 		"TestPMSDepartureConflict": ("8.1", "8.3.3"),
 		"TestPMSPhaseOrder": ("8.1",),
@@ -193,6 +198,7 @@ ANCHORS = {
 	"7.4": (66, 70, 72),
 	"8.1": (68, 72, 74),
 	"8.2": (69, 73, 75),
+	"8.2.1": (70, 74, 76),
 	"8.2.2": (71, 75, 77),
 	"8.2.3": (72, 76, 78),
 	"8.3.2": (77, 81, 83),
@@ -252,7 +258,15 @@ def case_references(package, case, eapi):
 		return
 	if name == "TestPMSRemovalExecution" and case.endswith("/prefix"):
 		sections += ("11.1.3",)
-	elif name == "TestPMSRemovalExecution" and case.endswith("/blocker"):
+	elif name == "TestPMSRemovalExecution" and case.endswith("/early"):
+		sections += ("8.3.2", "11.1.3")
+	elif name == "TestPMSUnmergeChoices" and case.endswith(("/alternative", "/elf", "/retained")):
+		sections += ("8.2.3",)
+	elif name == "TestPMSUnmergeChoices" and case.endswith("/inactive"):
+		sections += ("8.2.2",)
+	elif name == "TestPMSJointRemoval" and not case.endswith("/explicit"):
+		sections += ("8.3.2",)
+	elif name == "TestPMSRemovalExecution" and case.endswith(("/blocker", "/joint")):
 		sections += ("8.3.2",)
 	elif name == "TestPMSDeparture":
 		sections += {
