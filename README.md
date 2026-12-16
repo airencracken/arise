@@ -103,6 +103,10 @@ Arise checks that workers wait for dependencies before starting a package.
 Reusing the dependency graph cut median ordering and validation time from
 5.74 ms to 3.42 ms in a [synthetic 512-action plan](docs/performance-results.md#ordering-package-actions).
 
+Arise also keeps runtime providers available during removal hooks.
+Ordering a [synthetic chain of 2,048 removals](docs/performance-results.md#ordering-removals)
+took a median of 9.24 ms with the installed graph in memory.
+
 Streaming a 64 MiB sparse image into a binary package cut total Go
 allocations from 188 MB to 20.4 MB per archive in the
 [package creation benchmark](docs/performance-results.md#creating-a-binary-package).

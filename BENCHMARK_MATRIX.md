@@ -14,6 +14,7 @@ performance gate.
 | Full/unchanged/incremental index and sync | Portage, eix-update/eix-sync | Cloned repositories/private indexes; package/repository identity |
 | Single/multi-target, system/world, slot conflicts | emerge pretend | Same repository/profile/config/VDB/world; actions, slots, USE and final-state validation |
 | Fetch, cold/warm/corrupt/mirror fallback | emerge fetch | Local mirror/private caches; identities and integrity |
+| Removal order | [Unmerge chain](internal/resolve/phase_order_bench_test.go) | In-memory EAPI 9 chain requested provider first. Check all identities in reverse order. |
 | Source/binary install, upgrade and unmerge | emerge | Disposable roots; payload, VDB, world, lifecycle and journal outcomes |
 | Parallel dependency DAG | emerge jobs/load | Equivalent options and outputs; queue/commit/critical-path accounting |
 | Resume, crash and recovery-set replay | Reference safety contracts | Separate restored roots; failure, retry, rollback and retained evidence |

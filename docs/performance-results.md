@@ -47,6 +47,30 @@ Measured on a Ryzen 7 PRO 4750U with Go 1.27.5 on Linux amd64. The same
 benchmark ran against `e1b30d1` and `e916c7c` using a Go source overlay
 for the earlier resolver.
 
+## Ordering removals
+
+[BenchmarkUnmergeChain](../internal/resolve/phase_order_bench_test.go)
+requests a chain of installed EAPI 9 packages in provider-first order.
+Each package after the first needs its predecessor at removal time.
+Arise must reverse the entire chain. It retries a waiting package when
+a possible provider becomes available.
+
+| Packages | Median ordering time | Go allocations per operation |
+|---:|---:|---:|
+| 32 | 103 µs | 709 |
+| 512 | 1.98 ms | 10,826 |
+| 2,048 | 9.24 ms | 43,147 |
+
+Five samples on December 15, 2026, with Arise `1fc75f9`, Go 1.27.5
+and a Ryzen 7 PRO 4750U on Linux amd64. The graph was already in memory.
+Timings exclude reading the installed database, scanning ELF files,
+validating the saved plan and running hooks. All package identities and
+positions were checked separately.
+
+```sh
+go test ./internal/resolve -run '^$' -bench '^BenchmarkUnmergeChain$' -benchtime=300ms -count=5 -cpu=1
+```
+
 ## Refreshing the metadata index
 
 Across six repositories with 37,636 versions, a warm `arise index` refresh
