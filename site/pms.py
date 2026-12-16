@@ -47,7 +47,11 @@ REBUILD_SECTIONS = {
 	"TestPMSPrefixSlotBindings": ("8.3.3", "11.1.3"),
 }
 
-CASE_SECTIONS = {"internal/phaseproto": WORKER_SECTIONS, "internal/rebuild": REBUILD_SECTIONS}
+CASE_SECTIONS = {
+	"internal/phaseproto": WORKER_SECTIONS,
+	"internal/rebuild": REBUILD_SECTIONS,
+	"internal/resolve": {"TestPMSDowngradePlan": ("9.2",)},
+}
 PMS7_NUMBERS = {"7.3.4": "8.2.7", "7.3.6": "8.2.8", "8.3.3": "8.2.6.3"}
 
 # The numeric anchors in the official HTML differ by edition. Column order

@@ -1469,6 +1469,14 @@ func currentLoadAverages() string {
 	return strings.Join(fields[:3], ", ")
 }
 
+func actionIsDowngrade(action resolve.PkgAction) bool {
+	if action.InstalledVersion == "" || action.Atom == nil || action.Atom.Version == nil {
+		return false
+	}
+	installed, err := atom.ParseVersion(action.InstalledVersion)
+	return err == nil && action.Atom.Version.Compare(installed) < 0
+}
+
 func portageActionHeader(action resolve.PkgAction, fetchOnly bool) string {
 	if fetchOnly {
 		return "[" + color.Green("fetch") + "]"
@@ -1488,13 +1496,8 @@ func portageActionHeader(action resolve.PkgAction, fetchOnly bool) string {
 	case "reinstall":
 		attributes[2] = color.PortageYellow("R")
 	case "update":
-		if action.InstalledVersion != "" && action.Atom != nil && action.Atom.Version != nil {
-			installed, installedErr := atom.ParseVersion(action.InstalledVersion)
-			if installedErr == nil && action.Atom.Version.Compare(installed) < 0 {
-				attributes[5] = color.PortageBlue("D")
-			} else {
-				attributes[4] = color.PortageTurquoise("U")
-			}
+		if actionIsDowngrade(action) {
+			attributes[5] = color.PortageBlue("D")
 		} else {
 			attributes[4] = color.PortageTurquoise("U")
 		}
@@ -1945,7 +1948,11 @@ func printActionTotals(actions []resolve.PkgAction, downloadSizes map[string]int
 	counts := make(map[string]int)
 	var downloadBytes int64
 	for _, action := range actions {
-		counts[action.Action]++
+		kind := action.Action
+		if kind == "update" && actionIsDowngrade(action) {
+			kind = "downgrade"
+		}
+		counts[kind]++
 		downloadBytes += downloadSizes[resolve.ActionIdentity(action)]
 	}
 	packageWord := "packages"
@@ -1953,7 +1960,7 @@ func printActionTotals(actions []resolve.PkgAction, downloadSizes map[string]int
 		packageWord = "package"
 	}
 	var details []string
-	for _, entry := range []struct{ action, label string }{{"install", "new"}, {"update", "upgrade"}, {"reinstall", "reinstall"}} {
+	for _, entry := range []struct{ action, label string }{{"install", "new"}, {"update", "upgrade"}, {"downgrade", "downgrade"}, {"reinstall", "reinstall"}} {
 		if count := counts[entry.action]; count > 0 {
 			details = append(details, fmt.Sprintf("%d %s", count, entry.label))
 		}

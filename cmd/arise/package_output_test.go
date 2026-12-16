@@ -182,3 +182,27 @@ func TestPortageUseDisplayColorsFlagsLikeEmerge(t *testing.T) {
 		t.Fatalf("new-package USE colors=%q", got)
 	}
 }
+
+func TestPortageDowngradeTotals(t *testing.T) {
+	up := outputTestAction(t)
+	down := up
+	down.InstalledVersion, down.MergeType = "4.0.0-r1", "binary"
+	if got := portageActionHeader(down, false); got != "[binary      D ]" {
+		t.Fatalf("downgrade header %q", got)
+	}
+	for _, tc := range []struct {
+		actions []resolve.PkgAction
+		want    string
+	}{
+		{[]resolve.PkgAction{down}, "1 package (1 downgrade)"},
+		{[]resolve.PkgAction{up, down}, "2 packages (1 upgrade, 1 downgrade)"},
+	} {
+		got, _ := captureInfoOutput(t, func() int {
+			printActionTotals(tc.actions, nil, false)
+			return 0
+		})
+		if !strings.Contains(got, tc.want) {
+			t.Errorf("totals %q, want %q", got, tc.want)
+		}
+	}
+}

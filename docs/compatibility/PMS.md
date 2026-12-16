@@ -499,6 +499,27 @@ checks the timing of incoming strong blockers against the frozen plan.
 Both the independent audit and the executor reject plans that would write
 to a separate BROOT or SYSROOT.
 
+## Check a downgrade
+
+Preview the exact version you intend to install. For example, if you
+have version 2 in slot 0 and the repository still has version 1 in slot 0,
+run the following with your own package name.
+
+```sh
+arise --pretend '=app-misc/demo-1'
+```
+
+Look for `D`, the installed version in brackets and a downgrade in the
+total. A same-slot downgrade must retire the old version. A different
+version in an unoccupied slot can be a new install. With `--emptytree`,
+installed packages cannot satisfy dependencies during selection, but
+their removal hooks still need to run during replacement.
+
+The [resolver tests](../../internal/resolve/replacement_action_test.go)
+cover source and signed binary selection, separate roots and `--nodeps`.
+The [execution tests](../../internal/executor/upgrade_execution_test.go)
+check that the old VDB entry and obsolete files disappear in both modes.
+
 ## Check a binary replacement
 
 Run the lifecycle tests with Go and `gpgv`. They use disposable keys and roots.

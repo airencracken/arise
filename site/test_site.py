@@ -130,6 +130,12 @@ class SiteTests(unittest.TestCase):
 		for edition, anchor in (("7", "780008.2.6.3"), ("8", "1030009.2"), ("9", "1000009.1.13")):
 			self.assertIn(f"https://projects.gentoo.org/pms/{edition}/pms.html#x1-{anchor}", page.links)
 
+	def test_downgrade_sections(self):
+		page = self.pages["evidence.html"]
+		for api, anchor in (("7", "1030009.2"), ("8", "1030009.2"), ("9", "1050009.2")):
+			row = page.html.split(f">TestPMSDowngradePlan/{api}</a>", 1)[1].split("</tr>", 1)[0]
+			self.assertIn(f'https://projects.gentoo.org/pms/{api}/pms.html#x1-{anchor}">§9.2</a>', row)
+
 	def test_release_history(self):
 		newest = f"release-{VERSION}.html"
 		self.assertIn(newest, self.pages["index.html"].links)
