@@ -5,7 +5,7 @@ The [queue](pms-review.tsv) preserves the 175 open references at Arise
 `ed86349`. Repeated wording across editions counts several times. One
 experiment can answer several questions.
 
-[EAPI](PMS_EAPI.md), [TREE](PMS_TREE.md) and [STACK](PMS_STACK.md) are checked for all three editions. The separate
+[EAPI](PMS_EAPI.md), [TREE](PMS_TREE.md), [STACK](PMS_STACK.md) and [USE](PMS_USE.md) are checked for all three editions. The separate
 [child substitution question](DIFFERENCES.md#profile-substitutions) remains open.
 
 ## First session
@@ -14,15 +14,13 @@ Run these from the repository root.
 
 ```sh
 python3 -B scripts/pms_review.py
-python3 -B scripts/pms_review.py USE --eapi 9
-go test -count=1 ./internal/planadapter -run '^TestPMS'
-make compare-use-choices
-make compare-version-operators
+python3 -B scripts/pms_review.py PROFILE --eapi 9
+go test -count=1 ./internal/portage ./internal/repositoryquery -run 'Profile|Stable'
 ```
 
-Start with **USE**. Reproduce the first example below and vary just the
-extra parentheses. Keep the same flags and conditional. Record the
-immediate children counted by each evaluator.
+Start with **PROFILE**. Keep the ebuild fixed and change just the
+repository that owns a parent profile. Check the resulting system set,
+stable keyword decision and final USE flags against algorithm 5.1.
 
 ## Work order
 
@@ -59,8 +57,8 @@ the following examples in each supported EAPI. The USE fixture declares
 | `=cat/lib-1.01*` against `cat/lib-1.010-r1` | match | miss | miss |
 
 `make compare-use-choices` prints a JSON example with the fewest enabled
-flags for each distinct expression, edition and outcome. Of 2,304 selections,
-96 differed with Portage and 294 with pkgcore. All 96 overlapped.
+flags for each distinct expression, edition and outcome. Of 2,376 selections,
+96 differed with Portage and 300 with pkgcore. All 96 overlapped.
 For versions, vary the trailing zero and revision independently. Check PMS
 §3.2 and the operator rules in §8.2.6.1 (7) or §8.3.1 (8–9).
 

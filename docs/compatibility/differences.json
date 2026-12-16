@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "date": "2026-12-16",
-  "arise": "174edee672f5d036b662a30d20e139ab73e813a0",
+  "arise": "4dad89b3cdfb426dcf3a16d3ac6da9b67ce67346",
   "portage": "3.0.82.2",
   "pkgcore": "0.12.47",
   "totals": {
     "use": {
-      "checks": 2304,
+      "checks": 2376,
       "portage": 96,
-      "pkgcore": 294
+      "pkgcore": 300
     },
     "version": {
       "checks": 54,
@@ -29,7 +29,8 @@
         "8": 8,
         "9": 8
       },
-      "status": "Open"
+      "status": "Implementation difference",
+      "reason": "The explicit all-of child matches when a is off. With c off there is one match."
     },
     {
       "kind": "use",
@@ -43,7 +44,8 @@
         "8": 8,
         "9": 8
       },
-      "status": "Open"
+      "status": "Implementation difference",
+      "reason": "The explicit all-of child matches when a is off. Together with c this gives two matches."
     },
     {
       "kind": "use",
@@ -57,7 +59,8 @@
         "8": 4,
         "9": 4
       },
-      "status": "Open"
+      "status": "Implementation difference",
+      "reason": "No immediate child matches. At most one permits zero."
     },
     {
       "kind": "use",
@@ -71,7 +74,23 @@
         "8": 10,
         "9": 10
       },
-      "status": "Open"
+      "status": "Implementation difference",
+      "reason": "No immediate child matches. At most one permits zero."
+    },
+    {
+      "kind": "use",
+      "expression": "?? ( a? ( b ) c )",
+      "example": "",
+      "arise": true,
+      "portage": true,
+      "pkgcore": false,
+      "counts": {
+        "7": 2,
+        "8": 2,
+        "9": 2
+      },
+      "status": "Implementation difference",
+      "reason": "No immediate child matches. At most one permits zero."
     },
     {
       "kind": "use",
@@ -85,7 +104,8 @@
         "8": 12,
         "9": 12
       },
-      "status": "Open"
+      "status": "Implementation difference",
+      "reason": "No immediate child matches. At most one permits zero."
     },
     {
       "kind": "use",
@@ -99,7 +119,8 @@
         "8": 4,
         "9": 4
       },
-      "status": "Open"
+      "status": "Implementation difference",
+      "reason": "The active outer conditional matches even with b off. Together with d this gives two matches."
     },
     {
       "kind": "use",
@@ -113,7 +134,8 @@
         "8": 8,
         "9": 8
       },
-      "status": "Open"
+      "status": "Implementation difference",
+      "reason": "The explicit all-of child matches when a is off. With c off there is one match."
     },
     {
       "kind": "use",
@@ -127,7 +149,8 @@
         "8": 8,
         "9": 8
       },
-      "status": "Open"
+      "status": "Implementation difference",
+      "reason": "The explicit all-of child matches when a is off. Together with c this gives two matches."
     },
     {
       "kind": "use",
@@ -141,7 +164,8 @@
         "8": 8,
         "9": 8
       },
-      "status": "Open"
+      "status": "Implementation difference",
+      "reason": "Both direct conditionals are inactive. Zero matches fail this operator."
     },
     {
       "kind": "use",
@@ -155,7 +179,8 @@
         "8": 4,
         "9": 4
       },
-      "status": "Open"
+      "status": "Implementation difference",
+      "reason": "The active outer conditional matches even with b off. With d off there is one match."
     },
     {
       "kind": "use",
@@ -169,7 +194,8 @@
         "8": 4,
         "9": 4
       },
-      "status": "Open"
+      "status": "Implementation difference",
+      "reason": "The active outer conditional matches even with b off. Together with d this gives two matches."
     },
     {
       "kind": "use",
@@ -183,7 +209,8 @@
         "8": 8,
         "9": 8
       },
-      "status": "Open"
+      "status": "Implementation difference",
+      "reason": "The explicit all-of child matches when a is off. With c off there is one match."
     },
     {
       "kind": "use",
@@ -197,7 +224,8 @@
         "8": 8,
         "9": 8
       },
-      "status": "Open"
+      "status": "Implementation difference",
+      "reason": "Both direct conditionals are inactive. Zero matches fail this operator."
     },
     {
       "kind": "use",
@@ -211,7 +239,8 @@
         "8": 4,
         "9": 4
       },
-      "status": "Open"
+      "status": "Implementation difference",
+      "reason": "The active outer conditional matches even with b off. With d off there is one match."
     },
     {
       "kind": "version",

@@ -137,6 +137,7 @@ CASE_SECTIONS = {
 	"internal/recoveryset": {"TestPMSRecoveryEAPI": ("2.1",)},
 	"internal/rebuild": REBUILD_SECTIONS,
 	"cmd/arise": {
+		"TestPMSUpgradeAssertions": ("7.3.4", "8.2.4", "11.1.1"),
 		"TestPMSDoctorAtomGrammar": ("8.2", "8.3", "8.3.1", "8.3.3"),
 		"TestPMSIndexBoundary": ("2.1", "7.3.1", "14.1"),
 		"TestPMSIndexSnapshotNames": ("3.1.3", "3.1.4"),
@@ -219,6 +220,7 @@ CASE_SECTIONS = {
 		"TestPMSSlotBarrier": ("8.1", "8.3.3"),
 		"TestPMSProviderFlags": ("8.3.4",),
 		"TestPMSRecordedDeclarations": ("11.1.1",),
+		"TestPMSUseReplay": ("7.3.4", "8.2.4", "11.1.1"),
 		"TestPMSUseChoices": ("7.3.4", "8.2.1", "8.2.2"),
 		"TestPMSConditionalAlternative": ("8.2.1", "8.2.2", "8.2.3"),
 		"TestPMSFreezeBlocker": ("8.1", "8.3.2"),
@@ -243,6 +245,7 @@ CASE_SECTIONS = {
 	},
 	"internal/planvalidate": {
 		"TestPMSPlanAtomGrammar": ("8.3", "8.3.1", "8.3.3"),
+		"TestPMSUseRecovery": ("7.3.4", "8.2.4", "11.1.1"),
 		"TestPMSArchiveGrammar": ("8.3", "8.3.1", "11.1.1"),
 		"TestPMSBindingRoots": ("8.1", "8.3.3", "11.1.3"),
 		"TestPMSPredictedSlotBinding": ("8.3.3",),
@@ -274,6 +277,7 @@ CASE_SECTIONS = {
 		"TestPMSDiagnosticIdentity": ("2.1",),
 		"TestPMSRepositoryMaskSelection": ("4.4", "5.1"),
 		"TestPMSMixedProfiles": ("5.2.1", "5.2.2"),
+		"TestPMSBinaryUseIndex": ("7.3.4", "8.2.4", "11.1.1"),
 		"TestPMSVisibleRequiredUse": ("7.3.4", "11.1.1"),
 	},
 	"internal/resolve": {

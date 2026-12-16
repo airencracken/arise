@@ -4,6 +4,23 @@ Compare Arise, Portage and pkgcore on the same synthetic inputs. Each row
 shows a reproducible difference. **Open** means the interpretation is still
 under review. Agreement between two tools alone cannot settle a PMS question.
 
+## USE choices
+
+Across 2,376 synthetic selections, Portage differed from Arise on 96
+and pkgcore on 300. All 96 Portage differences also occurred with
+pkgcore. The 15 rows in the matrix show one small example per expression
+and outcome. The [USE audit](PMS_USE.md) explains each match count.
+
+With only `c` enabled, all three accept `^^ ( a? ( b ) c )`. Add an
+explicit all-of group around the conditional and Arise counts two
+matches. Both other managers still accept the expression. With no flags
+enabled, `?? ( a? ( b ) c )` permits zero matches. Only pkgcore rejects it.
+
+We checked all 15 examples and five controls in each edition using
+`emerge` and `pmerge` in temporary roots. All 120 pretend decisions agreed
+with the respective libraries. These inputs deliberately exercise edge
+cases. The counts say nothing about their frequency in the tree.
+
 ## EAPI headers
 
 The three readers agreed on 42 of 72 source prefixes. The table
@@ -69,6 +86,7 @@ installed for Python 3.14.
 python3 -B scripts/compare_eapi_headers.py > header-results.json
 make compare-tree
 make compare-use-choices
+python3 -B scripts/compare_use_commands.py > use-commands.jsonl
 make compare-version-operators
 python3 -B scripts/compare_profile_stacking.py > profile-results.json
 ```

@@ -92,6 +92,21 @@ class SiteTests(unittest.TestCase):
 			for api in row["counts"]:
 				self.assertIn(f'title="PMS {api} §', page.html)
 
+	def test_use_differences(self):
+		from differences import summarize
+		data = json.loads((OUT / "differences.json").read_text())
+		self.assertEqual(data["totals"]["use"], {"checks": 2376, "portage": 96, "pkgcore": 300})
+		self.assertEqual(summarize(data["rows"], "use")["distinct"], 300)
+		examples = [r for r in data["rows"] if r["kind"] == "use"]
+		self.assertEqual(len(examples), 15)
+		for row in examples:
+			self.assertEqual(set(row["counts"]), set("789"))
+			self.assertEqual(row["status"], "Implementation difference")
+			self.assertIn(row["reason"], self.pages["differences.html"].html)
+		self.assertIn("use-audit.html", self.pages["differences.html"].links)
+		self.assertIn("use-audit.html", self.pages["pms.html"].links)
+		self.assertIn("differences.html#use-choices", self.pages["use-audit.html"].links)
+
 	def test_header_differences(self):
 		from differences import SNAPSHOT
 		page = self.pages["differences.html"]

@@ -29,21 +29,21 @@ EAPI	9	7.3.1	1766	1	should	checked	Isolate invalid metadata to its ebuild. Audit
 EAPI	9	7.3.1	1778	1	must	checked	Determine EAPI from the first eligible line.	TestPMSEAPIHeaders/9/first	docs/compatibility/PMS_EAPI.md
 EAPI	9	7.3.1	1781	1	must	checked	Require the sourced value to agree with the parsed EAPI. Audit all metadata readers.	TestPMSWorkerEAPI/9/reassigned	docs/compatibility/PMS_EAPI.md
 EAPI	9	7.3.1	1782	1	must	checked	Require the sourced value to agree with the parsed EAPI. Audit all metadata readers.	TestPMSWorkerEAPI/9/eclass	docs/compatibility/PMS_EAPI.md
-USE	7	7.3	3003	1	must	probe	Check USE assertions for installability. In PMS 7 see section 8.2.7.	TestPMSInspectRequiredUse/7	-
-USE	7	8.2.7	4257	1	must	probe	Evaluate assertions and reject masked packages in all consumers.	TestPMSInspectRequiredUse/7	-
-USE	7	8.2.7	4260	1	must	probe	Evaluate assertions and reject masked packages in all consumers.	TestPMSInspectRequiredUse/7	-
-USE	7	8.2.7	4264	1	must	probe	Evaluate assertions and reject masked packages in all consumers.	TestPMSInspectRequiredUse/7	-
-USE	7	8.2.7	4264	2	must	probe	Do not start phases after a constraint failure.	TestPMSBuildRequiredUse/7	-
-USE	8	7.3	3120	1	must	probe	Check USE assertions for installability. In PMS 7 see section 8.2.7.	TestPMSInspectRequiredUse/8	-
-USE	8	7.3.4	3445	1	must	probe	Evaluate assertions and reject masked packages in all consumers.	TestPMSInspectRequiredUse/8	-
-USE	8	7.3.4	3448	1	must	probe	Evaluate assertions and reject masked packages in all consumers.	TestPMSInspectRequiredUse/8	-
-USE	8	7.3.4	3452	1	must	probe	Evaluate assertions and reject masked packages in all consumers.	TestPMSInspectRequiredUse/8	-
-USE	8	7.3.4	3452	2	must	probe	Do not start phases after a constraint failure.	TestPMSBuildRequiredUse/8	-
-USE	9	7.3	1690	1	must	probe	Check USE assertions for installability. In PMS 7 see section 8.2.7.	TestPMSInspectRequiredUse/9	-
-USE	9	7.3.4	1853	1	must	probe	Evaluate assertions and reject masked packages in all consumers.	TestPMSInspectRequiredUse/9	-
-USE	9	7.3.4	1854	1	must	probe	Evaluate assertions and reject masked packages in all consumers.	TestPMSInspectRequiredUse/9	-
-USE	9	7.3.4	1857	1	must	probe	Evaluate assertions and reject masked packages in all consumers.	TestPMSInspectRequiredUse/9	-
-USE	9	7.3.4	1857	2	must	probe	Do not start phases after a constraint failure.	TestPMSBuildRequiredUse/9	-
+USE	7	7.3	3003	1	must	checked	Check USE assertions for installability. In PMS 7 see section 8.2.7.	TestPMSUpgradeAssertions/7	docs/compatibility/PMS_USE.md
+USE	7	8.2.7	4257	1	must	checked	Evaluate assertions and reject masked packages in all consumers.	TestPMSUseChoices/7/exactly	docs/compatibility/PMS_USE.md
+USE	7	8.2.7	4260	1	must	checked	Evaluate assertions and reject masked packages in all consumers.	TestPMSUseReplay/7/install	docs/compatibility/PMS_USE.md
+USE	7	8.2.7	4264	1	must	checked	Evaluate assertions and reject masked packages in all consumers.	TestPMSBinaryUseIndex/7	docs/compatibility/PMS_USE.md
+USE	7	8.2.7	4264	2	must	checked	Do not start phases after a constraint failure.	TestPMSPhaseRequiredUse/7/wrapped	docs/compatibility/PMS_USE.md
+USE	8	7.3	3120	1	must	checked	Check USE assertions for installability. In PMS 7 see section 8.2.7.	TestPMSUpgradeAssertions/8	docs/compatibility/PMS_USE.md
+USE	8	7.3.4	3445	1	must	checked	Evaluate assertions and reject masked packages in all consumers.	TestPMSUseChoices/8/exactly	docs/compatibility/PMS_USE.md
+USE	8	7.3.4	3448	1	must	checked	Evaluate assertions and reject masked packages in all consumers.	TestPMSUseReplay/8/install	docs/compatibility/PMS_USE.md
+USE	8	7.3.4	3452	1	must	checked	Evaluate assertions and reject masked packages in all consumers.	TestPMSBinaryUseIndex/8	docs/compatibility/PMS_USE.md
+USE	8	7.3.4	3452	2	must	checked	Do not start phases after a constraint failure.	TestPMSPhaseRequiredUse/8/wrapped	docs/compatibility/PMS_USE.md
+USE	9	7.3	1690	1	must	checked	Check USE assertions for installability. In PMS 7 see section 8.2.7.	TestPMSUpgradeAssertions/9	docs/compatibility/PMS_USE.md
+USE	9	7.3.4	1853	1	must	checked	Evaluate assertions and reject masked packages in all consumers.	TestPMSUseChoices/9/exactly	docs/compatibility/PMS_USE.md
+USE	9	7.3.4	1854	1	must	checked	Evaluate assertions and reject masked packages in all consumers.	TestPMSUseReplay/9/install	docs/compatibility/PMS_USE.md
+USE	9	7.3.4	1857	1	must	checked	Evaluate assertions and reject masked packages in all consumers.	TestPMSBinaryUseIndex/9	docs/compatibility/PMS_USE.md
+USE	9	7.3.4	1857	2	must	checked	Do not start phases after a constraint failure.	TestPMSPhaseRequiredUse/9/wrapped	docs/compatibility/PMS_USE.md
 TREE	7	4	1615	1	must	checked	Follow links in the tree. Include a link before a parent traversal. Check remaining repository consumers and root containment.	TestPMSRecipeTree/7/linked	docs/compatibility/PMS_TREE.md
 TREE	7	4	1615	2	must	checked	Follow links in the tree. Include a link before a parent traversal. Check remaining repository consumers and root containment.	TestPMSRecipeTree/7/parent-link	docs/compatibility/PMS_TREE.md
 TREE	7	4.1	1644	1	must	checked	Ignore unrelated files and directories at the repository root. Also review discovery without a categories file.	TestPMSRecipeTree/7/implicit	docs/compatibility/PMS_TREE.md

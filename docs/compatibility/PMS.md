@@ -28,6 +28,7 @@ rollback and switching back to Portage need separate testing.
 Browse [where the tools disagree](DIFFERENCES.md) and the
 [review plan](PMS_REVIEW.md).
 
+The [USE assertion audit](PMS_USE.md) covers selection, plan replay, recovery and phase entry.
 The [EAPI audit](PMS_EAPI.md) covers identifier handling, header extraction and worker checks.
 The [repository layout audit](PMS_TREE.md) covers discovery, mounted inspection and installed slot changes.
 The [profile stacking audit](PMS_STACK.md) covers the nine incremental variables and ordinary replacements.
@@ -1121,7 +1122,7 @@ against a truth table. The comparison reports differences separately.
 
 | Test set | Selections | Portage 3.0.82.2 differences | pkgcore 0.12.47 differences |
 | --- | ---: | ---: | ---: |
-| Three EAPIs, three operators, eight expressions and 32 flag selections | 2,304 | 96 | 294 |
+| Eight expressions plus direct conditional controls, three operators across three EAPIs | 2,376 | 96 | 300 |
 
 For example, with all flags off, Arise accepts
 `|| ( ( a? ( b ) ) c )` in `REQUIRED_USE`. Both other managers reject
