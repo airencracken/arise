@@ -16,6 +16,11 @@ defines the scope. The Portage comparison tests 2,052 combinations of
 USE requirements, defaults and parent settings plus 864 `REQUIRED_USE`
 cases across EAPIs 7, 8 and 9. The [repository comparison](docs/compatibility/PMS.md#check-dependency-choices)
 checks real ebuild expressions separately.
+
+Run `make compare-profiles` for a [three-way comparison with Portage and
+pkgcore](docs/compatibility/PMS.md#compare-profile-decisions). It shows
+where keyword acceptance or USE choices changed the result for a package.
+
 The static Arise binary can diagnose a system without
 Python. See the [recovery guide](docs/rescue.md).
 

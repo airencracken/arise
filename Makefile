@@ -29,7 +29,7 @@ test: test-worker
 	$(GO) test ./... -count=1 -timeout 120s
 
 # Focused evidence only. A skipped fixture or missing test fails its track.
-.PHONY: test-pms test-interop test-recovery test-live-metadata test-live-required-use test-live-dependency-flags test-live-source-groups test-live-versions test-live-layout test-live-info test-live-sets
+.PHONY: test-pms test-interop test-recovery test-live-metadata test-live-required-use test-live-dependency-flags test-live-source-groups test-live-versions test-live-layout test-live-info test-live-sets test-live-profile compare-profiles
 test-pms test-interop test-recovery:
 	python3 -B scripts/check_compatibility.py --go "$(GO)" $(@:test-%=%)
 
@@ -73,7 +73,7 @@ test-integration:
 	fi
 
 test-live-portage-compile:
-	$(GO) test -tags=live_portage ./internal/integration ./internal/benchmark ./internal/phaseproto ./internal/rebuild -run '^$$' -count=1
+	$(GO) test -tags=live_portage ./internal/integration ./internal/benchmark ./internal/phaseproto ./internal/rebuild ./internal/repositoryquery -run '^$$' -count=1
 
 test-live-self-host:
 	@test -n "$${ARISE_SELF_EBUILD:-}" && test -n "$${ARISE_SELF_DISTFILES:-}" || { echo "ARISE_SELF_EBUILD and ARISE_SELF_DISTFILES are required" >&2; exit 1; }
@@ -99,6 +99,12 @@ test-live-source-groups:
 
 test-live-dependency-flags:
 	PORTAGE_REPO="$(PORTAGE_REPO)" $(GO) test -tags=live_portage ./internal/resolve -run '^TestLiveDependencyFlags$$' -count=1 -v -timeout 5m
+
+test-live-profile:
+	$(GO) test -tags=live_portage ./internal/repositoryquery -run '^TestLiveProfileVisibility$$' -count=1 -v -timeout 6m
+
+compare-profiles:
+	ARISE_COMPARE_PKGCORE=1 $(MAKE) test-live-profile
 
 test-live-required-use:
 	PORTAGE_REPO="$(PORTAGE_REPO)" $(GO) test -tags=live_portage ./internal/resolve -run '^TestLiveRequiredUse$$' -count=1 -v -timeout 5m

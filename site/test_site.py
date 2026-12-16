@@ -66,6 +66,9 @@ class SiteTests(unittest.TestCase):
 		for page in ("pms.html", "compatibility.html", "rescue.html"):
 			self.assertIn(page, matrix.links)
 		self.assertIn("Complete requirements audit", self.pages["pms.html"].html)
+		self.assertIn("pms.html#compare-profile-decisions", matrix.links)
+		for text in ("make test-live-profile", "make compare-profiles", "pkgcore", "identical USE"):
+			self.assertIn(text, self.pages["pms.html"].html)
 
 	def test_release_history(self):
 		newest = f"release-{VERSION}.html"

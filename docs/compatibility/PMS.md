@@ -52,7 +52,9 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 5.3, [variables](../../internal/portage/profile_files_test.go) | Group changes, CONFIG_PROTECT removals and environment expansion | Same | Same |
 | 6, shell setup | Bash 4.2 compatibility, failglob and umask | Bash 5.0 compatibility, same checks | Bash 5.3 compatibility, same checks |
 | 7.4 and 10, [eclass variables](../../internal/phaseproto/profile_environment_test.go) | Nested ECLASS scope, INHERITED during sourcing and short phase names | Same | Also check export attributes |
-| 7.3.4, REQUIRED_USE | Reject undeclared flags and skip masked versions | Same | Same |
+| 3.1.8 and 7.3.3, [keywords](../../internal/portage/keyword_policy_test.go) | Preserve named architectures alongside `-*`, check case and testing status | Same | Same |
+| 5.2 and 7.3.3, [stable restrictions](../../internal/repositoryquery/pms_visibility_test.go) | Test all parent and child profile EAPI pairs with stable and testing acceptance | Same | Same |
+| 7.3.4, [USE constraints](../../internal/repositoryquery/pms_visibility_test.go) | Reject undeclared flags, hide unsatisfied versions from queries, [search](../../internal/search/search_test.go) and [selection](../../internal/resolve/profile_keyword_test.go) | Same | Same |
 | 7.3.2 and 8.2, SRC_URI | Nested groups, disabled groups, renames and ordered fallback URLs | Same | Same |
 | 7.3.2 and 7.3.6, fetch restrictions | Reject selective prefixes | Allow `fetch+` and `mirror+` per URI | Same as 8 |
 | 7.3.2, transfers | HTTP and anonymous passive FTP via loopback, HTTPS via test transport | Same | Same |
@@ -100,6 +102,52 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
   and [transaction tests](../../internal/merge/unknown_eapi_test.go)
   check that malformed identifiers cannot authorize removal hooks or
   replacement of installed files.
+
+### Compare profile decisions
+
+A keyword can admit a version while its USE constraints still rule it out.
+The [comparison](../../internal/repositoryquery/profile_live_test.go)
+checks those decisions separately, including versions hidden by keywords.
+
+| Profile under `default/linux/` | Arise vs Portage | Arise vs pkgcore keywords | Arise vs pkgcore `REQUIRED_USE` | pkgcore vs Portage with identical USE |
+| --- | ---: | ---: | ---: | ---: |
+| `amd64/23.0/split-usr/desktop` with local settings | 0 | 0 | 95 | 0 |
+| `amd64/23.0` accepting `~amd64` | 0 | 0 | 96 | 0 |
+| `arm64/23.0` | 0 | 0 | 95 | 0 |
+| `x86/23.0/i686` | 0 | 0 | 95 | 0 |
+
+Numbers count differences per profile. The Portage column covers keyword
+acceptance, stable status and `REQUIRED_USE`. The pkgcore comparison checks
+keyword acceptance and evaluates constraints twice, first with pkgcore’s
+flags and then with Portage’s. For example, `app-benchmarks/wrk-4.2.0`
+suggests `+lua_single_target_luajit`. Arise and Portage enabled it on the
+desktop profile. pkgcore did not. All three agreed on the constraint
+when the flag was enabled. PMS §7.3 permits different default choices.
+
+Each run used Portage 3.0.82.2, pkgcore 0.12.47 and the same September 8,
+2026 snapshot of Gentoo, GURU, arise-overlay and mndz. Counts cover
+available md5-cache entries, including masked versions.
+
+| EAPI | Versions per profile | With `REQUIRED_USE` |
+| --- | ---: | ---: |
+| 7 | 2,948 | 138 |
+| 8 | 33,497 | 11,460 |
+| 9 | 581 | 29 |
+| Total | 37,026 | 11,627 |
+
+Run on trusted configuration with Python 3.14 and the named managers installed.
+
+```bash
+make test-live-profile
+make compare-profiles
+ARISE_PROFILE_ROOT=/mnt/gentoo make compare-profiles
+```
+
+The root contains `etc/portage`. Repository paths and profile links must
+resolve from the host. Both targets fail for missing EAPI samples or a
+Portage difference. The second reports pkgcore differences for review.
+These runs exercise metadata and policy on one host. They do not verify
+cache freshness, package builds on the target CPUs or complete update plans.
 
 ### Live comparisons
 
@@ -162,7 +210,7 @@ on a bootstrapped Gentoo Prefix is still open.
 | Chapters | Start with | Remaining checks |
 | --- | --- | --- |
 | 2–3 | [EAPI checks](../../internal/phaseproto/protocol_test.go) and [names and versions](../../internal/atom/) | Alternate metadata inputs, saved environments and wildcard edge cases |
-| 4–5 | [Repository configuration](../../internal/portage/) and [profiles](../../internal/profile/) | Repository precedence, profile migration, mixed-EAPI visibility and profile overrides in package environments |
+| 4–5 | [Repository configuration](../../internal/portage/) and [profiles](../../internal/profile/) | Repository precedence, profile migration and profile overrides in package environments |
 | 6–7 and 14 | [Ebuilds](../../internal/ebuild/) and [cache reader](../../internal/metadata/) | Variable defaults, live repository changes during indexing and wider uncached evaluation |
 | 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | Profile combinations, simultaneous removals and replacements, cross-root execution and binary upgrades |
 | 9–12 | [Worker](../../internal/phaseproto/) | Phase order and defaults, interference from other package managers and phase counts during replacements (§11.3), environment and command failures |
