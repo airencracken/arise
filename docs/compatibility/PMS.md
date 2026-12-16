@@ -436,6 +436,11 @@ with an error if any jobs were blocked. Fix the reported problem before
 running `arise --resume`. The checkpoint excludes the committed package,
 so resuming will not retry its hook.
 
+If Arise [stopped during finalization](PMS_RETRY.md), `--resume` cannot
+tell whether the package committed or its hooks finished. Wait for any
+active transaction to finish. Keep the checkpoint, run `arise recover status`
+and check the installed package and log before making a fresh plan.
+
 The [cross-build test](../../internal/integration/build_availability_test.go)
 runs a host tool through every required source phase, reads target
 headers from a separate sysroot and checks runtime dependencies in a
@@ -553,7 +558,7 @@ with `--nodeps`.
 | 4–5 | [Repository configuration](../../internal/portage/) and [profiles](../../internal/profile/) | Repository precedence, profile migration and profile overrides in package environments |
 | 6–7 and 14 | [Ebuilds](../../internal/ebuild/) and [cache reader](../../internal/metadata/) | Variable defaults, live repository changes during indexing and wider uncached evaluation |
 | 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | [Nested choices](#compare-use-constraints), simultaneous replacements, cross-root execution and binary upgrades |
-| 9–12 | [Worker](../../internal/phaseproto/) | Mixed-manager interference, phase counts across interrupted replacements (§11.3), environment and command failures |
+| 9–12 | [Worker](../../internal/phaseproto/) | Mixed-manager interference, environment and command failures |
 | 13 | [Merge tests](../../internal/merge/) | Full ebuild installs under Gentoo SELinux policy and cross-slot library preservation |
 
 For example, when a provider changes from slot `0/1` to `0/2`, a consumer

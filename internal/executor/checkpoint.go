@@ -23,14 +23,12 @@ type resumeCheckpoint struct {
 }
 
 func checkResumeSnapshot(path, expected string) error {
-	if expected == "" {
-		return nil
-	}
+	// An omitted digest does not waive the interrupted-commit check.
 	_, _, actual, err := resolve.LoadResumeSnapshot(path)
 	if err != nil {
 		return err
 	}
-	if actual != expected {
+	if expected != "" && actual != expected {
 		return fmt.Errorf("executor: resume checkpoint changed while planning; run arise --resume again")
 	}
 	return nil

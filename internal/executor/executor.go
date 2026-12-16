@@ -554,6 +554,11 @@ func executeConcurrent(ctx context.Context, actions []resolve.PkgAction, actionC
 				}
 				return nil
 			}
+			if cfg.ResumePath != "" && !actionCfg.BuildOnly {
+				actionCfg.BeforeJournalCommit = func() error {
+					return resolve.BeginResumeCommit(cfg.ResumePath, action.Atom.String())
+				}
+			}
 			actionCfg.OnTransactionCommit = complete
 			if actionCfg.BuildOnly {
 				actionCfg.OnTransactionCommit = func(error) error {

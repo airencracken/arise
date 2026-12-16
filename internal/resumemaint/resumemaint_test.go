@@ -158,3 +158,25 @@ func TestCleanRefusesInvalidState(t *testing.T) {
 		t.Fatalf("invalid state changed: %q, %v", data, err)
 	}
 }
+
+func TestInterruptedFinalization(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "resume")
+	const data = `{"packages":[{"atom":"cat/p-1","completed":false,"finalizing":true}]}`
+	writeFile(t, path, data)
+	report, err := Check(path, filepath.Join(root, "mtimedb"))
+	if err != nil || report.Valid() || !report.Arise.Finalizing || !strings.Contains(report.Arise.Error, "cat/p-1") {
+		t.Fatalf("unsafe report %+v %v", report, err)
+	}
+	if err := Clean(root, filepath.Join(root, "journals"), report); err == nil {
+		t.Fatal("cleared interrupted install")
+	}
+	if got, err := os.ReadFile(path); err != nil || string(got) != data {
+		t.Fatalf("lost evidence %s %v", got, err)
+	}
+	writeFile(t, path, strings.Replace(data, "false", "true", 1))
+	report, err = Check(path, filepath.Join(root, "mtimedb"))
+	if err != nil || report.Valid() || report.Arise.Finalizing {
+		t.Fatalf("contradictory flags: %+v %v", report, err)
+	}
+}

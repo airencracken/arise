@@ -245,6 +245,9 @@ CASE_SECTIONS = {
 		"TestPMSMixedDeparture": ("8.1", "8.3.2"),
 		"TestPMSSlotMove": ("7.2", "11.1.2"),
 	},
+	"internal/integration/retry": {
+		"TestPMSInterruptedUpgrade": ("9.2", "11.3"),
+	},
 	"internal/integration": {
 		"TestPMSRemovalExecution": ("8.1", "9.1.12", "9.1.13", "9.2"),
 		"TestPMSBuildAvailability": ("8.1", "11.1.3", "12.3.4"),

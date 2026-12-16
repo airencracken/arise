@@ -63,7 +63,7 @@ type MergeConfig struct {
 	AfterReplacementRemoval  func() error
 	BeforeCommit             func() error
 	AfterPreimageBatch       func() error // recovery-boundary test/instrumentation hook
-	AfterPayloadSync         func() error // recovery-boundary test/instrumentation hook
+	AfterPayloadSync         func() error // last fallible checkpoint before journal commit
 	AfterCommit              func() error // Portage-compatible lifecycle; failure never rolls back the committed package
 	ConfigProtect            []string     // nil takes the Prefix default, empty disables protection
 	ConfigProtectMask        []string

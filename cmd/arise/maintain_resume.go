@@ -48,7 +48,7 @@ func runMaintainResume(args []string) int {
 			return emitResults("maintain", "resume", []resumemaint.Report{report}, matchStatus(report.Valid() && !report.HasState()))
 		}
 		if !report.Valid() {
-			fmt.Fprintln(os.Stderr, "maintain resume: refusing to remove malformed state")
+			fmt.Fprintln(os.Stderr, "maintain resume: refusing to remove malformed or unfinished state")
 		}
 		return emitResults("maintain", "resume-fix", []resumemaint.Report{report}, matchStatus(report.Valid()))
 	}
@@ -61,7 +61,7 @@ func runMaintainResume(args []string) int {
 	}
 	if !report.Valid() {
 		printResumeReport(report)
-		fmt.Fprintln(os.Stderr, "maintain resume: refusing to remove malformed state")
+		fmt.Fprintln(os.Stderr, "maintain resume: refusing to remove malformed or unfinished state")
 		return 1
 	}
 	if !report.HasState() {
@@ -105,7 +105,9 @@ func runMaintainResume(args []string) int {
 
 func printResumeReport(report resumemaint.Report) {
 	if !report.Valid() {
-		if !report.Arise.Valid {
+		if report.Arise.Finalizing {
+			fmt.Fprintln(os.Stdout, "Arise resume paused:", report.Arise.Error)
+		} else if !report.Arise.Valid {
 			fmt.Fprintf(os.Stdout, "Invalid Arise resume state: %s\n", report.Arise.Error)
 		}
 		if !report.Portage.Valid {

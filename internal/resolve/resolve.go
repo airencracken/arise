@@ -7767,6 +7767,9 @@ type ResumePackage struct {
 	CPV       string `json:"cpv"`
 	Atom      string `json:"atom"`
 	Completed bool   `json:"completed"`
+	// Set after payload sync, before journal commit. A crash can leave
+	// either a rollback or a committed package with unfinished hooks.
+	Finalizing bool `json:"finalizing,omitempty"`
 }
 
 // ResumeState represents the full resume file contents.
@@ -7894,12 +7897,28 @@ func readResumeState(path string) (ResumeState, error) {
 		if strings.TrimSpace(pkg.Atom) == "" {
 			return ResumeState{}, fmt.Errorf("package %d has empty atom", index+1)
 		}
+		if pkg.Completed && pkg.Finalizing {
+			return ResumeState{}, fmt.Errorf("package %q is both completed and finalizing", pkg.Atom)
+		}
 		if seen[pkg.Atom] {
 			return ResumeState{}, fmt.Errorf("duplicate atom %q", pkg.Atom)
 		}
 		seen[pkg.Atom] = true
 	}
 	return state, nil
+}
+
+// ErrResumeFinalizing prevents replay of an install whose commit or hooks
+// may have finished without the executor recording their outcome.
+var ErrResumeFinalizing = errors.New("package finalization could not be confirmed")
+
+func (s ResumeState) checkReplay() error {
+	for _, pkg := range s.Packages {
+		if pkg.Finalizing {
+			return fmt.Errorf("%w for %q. Preserve the checkpoint, check 'arise recover status' and inspect the installed package before planning a new transaction", ErrResumeFinalizing, pkg.Atom)
+		}
+	}
+	return nil
 }
 
 // LoadResume loads a previous resume state.
@@ -7928,6 +7947,9 @@ func LoadResumeOptionsSnapshot(path string) ([]string, []string, string, *Resume
 	if err != nil {
 		return nil, nil, "", nil, fmt.Errorf("resolve: could not load saved build progress: %w", err)
 	}
+	if err := state.checkReplay(); err != nil {
+		return nil, nil, "", nil, err
+	}
 	var result []string
 	for _, p := range state.Packages {
 		if !p.Completed {
@@ -7954,23 +7976,38 @@ func validateResumeWorldSelections(selections []string) error {
 	return nil
 }
 
-// MarkResumeComplete marks a package as completed in the resume file.
-func MarkResumeComplete(path string, completedAtom string) error {
+// BeginResumeCommit must succeed before a journal may commit. Older
+// checkpoint readers reject the extra field instead of replaying the atom.
+func BeginResumeCommit(path, target string) error {
+	return updateResumePackage(path, target, true)
+}
+
+// MarkResumeComplete records the outcome after post-commit hooks return.
+func MarkResumeComplete(path, target string) error {
+	return updateResumePackage(path, target, false)
+}
+
+func updateResumePackage(path, target string, finalizing bool) error {
 	err := withResumeLock(path, func() error {
 		state, err := readResumeState(path)
-		if os.IsNotExist(err) {
+		if os.IsNotExist(err) && !finalizing {
 			return nil
 		}
 		if err != nil {
 			return err
 		}
 		for i := range state.Packages {
-			if state.Packages[i].Atom == completedAtom {
-				state.Packages[i].Completed = true
-				return writeResumeState(path, state)
+			p := &state.Packages[i]
+			if p.Atom != target {
+				continue
 			}
+			if finalizing && (p.Completed || p.Finalizing) {
+				return fmt.Errorf("cannot start a second commit for %q", target)
+			}
+			p.Finalizing, p.Completed = finalizing, !finalizing
+			return writeResumeState(path, state)
 		}
-		return fmt.Errorf("completed atom %q is absent from resume state", completedAtom)
+		return fmt.Errorf("atom %q is absent from resume state", target)
 	})
 	if err != nil {
 		return fmt.Errorf("resolve: could not update build progress record: %w", err)
@@ -7986,6 +8023,9 @@ func SkipFirstResume(path string) error {
 			return nil
 		}
 		if err != nil {
+			return err
+		}
+		if err := state.checkReplay(); err != nil {
 			return err
 		}
 		for i := range state.Packages {

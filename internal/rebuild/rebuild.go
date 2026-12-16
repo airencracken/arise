@@ -119,6 +119,9 @@ type RebuildConfig struct {
 	// is durable. Parallel executors set this to their outer context so a sibling
 	// build failure cannot interrupt pkg_postrm/pkg_postinst mid-transaction.
 	PostCommitContext context.Context
+	// BeforeJournalCommit persists the executor checkpoint after payload
+	// sync. A failure here still rolls back the package transaction.
+	BeforeJournalCommit func() error
 	// OnTransactionCommit runs while CommitLock is still held after the package
 	// journal commits. A non-nil argument is a committed-state lifecycle error.
 	OnTransactionCommit func(error) error
@@ -2188,6 +2191,7 @@ func preflightBestVersions(db queryVDBs) map[string]string {
 }
 
 func (cfg *RebuildConfig) applyMergePolicy(mergeCfg *merge.MergeConfig) {
+	mergeCfg.AfterPayloadSync = cfg.BeforeJournalCommit
 	mergeCfg.EPrefix = cfg.EPrefix
 	if cfg.Features != nil && cfg.Features.IsEnabled(features.FeatPreserveLibs) {
 		mergeCfg.PreserveLibs = true

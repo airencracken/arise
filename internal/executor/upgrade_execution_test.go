@@ -2,6 +2,7 @@ package executor
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -35,6 +36,18 @@ func TestExecuteRealSourceAndBinaryUpgradeIntoDisposableRoot(t *testing.T) {
 					PhaseLogDir: filepath.Join(base, "logs"), JournalDir: filepath.Join(base, "journals"),
 					PhaseProtocol: true, Repositories: []portage.RepoEntry{{Name: "test", Location: repo}},
 				}}
+				active := cfg.ResumePath
+				cfg.OnResumePath = func(path string) { active = path }
+				finalized := 0
+				cfg.OnActionStage = func(_, _ int, _ resolve.PkgAction, stage string) {
+					if stage != "finalize" {
+						return
+					}
+					finalized++
+					if tasks, err := resolve.LoadResume(active); !errors.Is(err, resolve.ErrResumeFinalizing) || len(tasks) != 0 {
+						t.Errorf("checkpoint at %s finalize: %v, %v", lane, tasks, err)
+					}
+				}
 				for step, version := range []string{"1", "2", "2"} {
 					selected := action(t, "app-misc/demo-"+version)
 					selected.Slot, selected.RepositoryPath, selected.MergeType = "0", repo, lane
@@ -69,6 +82,9 @@ func TestExecuteRealSourceAndBinaryUpgradeIntoDisposableRoot(t *testing.T) {
 					plan := &resolve.ResolveResult{Verified: true, Verification: resolve.VerificationVerified, Install: []resolve.PkgAction{selected}}
 					if err := Execute(context.Background(), plan, cfg); err != nil {
 						t.Fatalf("step %d (%s %s): %v", step+1, selected.Action, version, err)
+					}
+					if finalized != step+1 {
+						t.Fatalf("step %d: got %d finalizations", step+1, finalized)
 					}
 					if payload, err := os.ReadFile(filepath.Join(root, "usr/share/demo/current")); err != nil || string(payload) != version+"\n" {
 						t.Fatalf("step %d payload = %q, %v", step+1, payload, err)

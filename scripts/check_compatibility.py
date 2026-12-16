@@ -303,6 +303,9 @@ CHECKS = {
 			*[f"TestPMSRepositoryMaskSelection/{eapi}/{mode}" for eapi in EAPIS for mode in ("detached", "user", "active")],
 			*[f"TestPMSMixedProfiles/{eapi}" for eapi in EAPIS],
 			"TestPMSVisibleImplicitFlags", "TestPMSUnknownRepositoryEAPI", "TestPMSLegacyBinaryMetadata", "TestPMSBinaryVersionComponents", "TestPMSSourceVersionComponents"],
+		"internal/integration/retry": [f"TestPMSInterruptedUpgrade/{api}/{phase}" for api in EAPIS for phase in (
+			"pkg_pretend", "pkg_setup", "src_unpack", "src_prepare", "src_configure", "src_compile",
+			"src_test", "src_install", "pkg_preinst", "pkg_prerm", "pkg_postrm", "pkg_postinst")],
 		"internal/integration": [*[f"TestPMSPhaseExecution/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSBuildAvailability/{api}" for api in EAPIS],
 			*[f"TestPMSRecipeTree/{api}/{case}" for api in EAPIS for case in (
@@ -496,7 +499,10 @@ CHECKS = {
 			"TestRejectInvalidFileState", "TestRollbackLegacyFileState",
 			*[f"TestRollbackFileState/{kind}" for kind in ("file", "directory", "symlink")]],
 		"internal/recoveryset": ["TestSlotMoveRestore", "TestRestorePreservesCapturedVDBBytes", "TestRestorePreservesLocalConfigAcrossRetries"],
-		"internal/resolve": ["TestResumePinnedBlockerReplacement"],
+		"internal/integration/retry": [f"TestInterruptedCommit/{api}/{stage}" for api in EAPIS
+			for stage in ("commit", "finalize", "missing-checkpoint")],
+		"internal/resumemaint": ["TestInterruptedFinalization"],
+		"internal/resolve": ["TestResumePinnedBlockerReplacement", "TestResumeCommitFence"],
 		"internal/launchers": ["TestBootstrapSurvivingInterpreter", "TestToolsRefuseChangedSourceAndExistingDestination"],
 	},
 }

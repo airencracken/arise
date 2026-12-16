@@ -15,12 +15,13 @@ import (
 )
 
 type Record struct {
-	Name      string `json:"name"`
-	Path      string `json:"path"`
-	Present   bool   `json:"present"`
-	Valid     bool   `json:"valid"`
-	Remaining int    `json:"remaining,omitempty"`
-	Error     string `json:"error,omitempty"`
+	Finalizing bool   `json:"finalizing,omitempty"`
+	Name       string `json:"name"`
+	Path       string `json:"path"`
+	Present    bool   `json:"present"`
+	Valid      bool   `json:"valid"`
+	Remaining  int    `json:"remaining,omitempty"`
+	Error      string `json:"error,omitempty"`
 }
 
 type Report struct {
@@ -44,6 +45,7 @@ func Check(arisePath, mtimedbPath string) (Report, error) {
 		atoms, loadErr := resolve.LoadResume(arisePath)
 		if loadErr != nil {
 			report.Arise.Valid = false
+			report.Arise.Finalizing = errors.Is(loadErr, resolve.ErrResumeFinalizing)
 			report.Arise.Error = loadErr.Error()
 		} else {
 			report.Arise.Remaining = len(atoms)

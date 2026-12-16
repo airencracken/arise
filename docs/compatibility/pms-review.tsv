@@ -156,18 +156,18 @@ BLOCK	8	8.3.2	4473	1	must	checked	Reject active matches in the final state excep
 BLOCK	8	8.3.2	4482	1	must	checked	Allow temporary weak overlap. Enforce strong ordering even when a replacement fails.	TestPMSBlockExecution/8/failed-upgrade	docs/compatibility/PMS_BLOCK.md
 BLOCK	9	8.3.2	2364	1	must	checked	Reject active matches in the final state except for the declaring version’s weak self-block.	TestPMSBlockCorpus/9/weak-self	docs/compatibility/PMS_BLOCK.md
 BLOCK	9	8.3.2	2369	1	must	checked	Allow temporary weak overlap. Enforce strong ordering even when a replacement fails.	TestPMSBlockExecution/9/failed-upgrade	docs/compatibility/PMS_BLOCK.md
-RETRY	7	11.3	6930	1	shall	probe	Check exclusivity and invariance across related roots, including post-install.	TestPMSConcurrentInstalls/7	-
-RETRY	7	11.3	6935	1	must	probe	Check exclusivity and invariance across related roots, including post-install.	TestPMSConcurrentInstalls/7	-
-RETRY	7	11.3	6941	1	must	probe	Check exclusivity and invariance across related roots, including post-install.	TestPMSConcurrentInstalls/7	-
-RETRY	7	11.3	6943	1	must	probe	Enforce at most one invocation per phase. Review retry and recovery boundaries.	TestPMSPhaseExecution/7	-
-RETRY	8	11.3	7379	1	shall	probe	Check exclusivity and invariance across related roots, including post-install.	TestPMSConcurrentInstalls/8	-
-RETRY	8	11.3	7384	1	must	probe	Check exclusivity and invariance across related roots, including post-install.	TestPMSConcurrentInstalls/8	-
-RETRY	8	11.3	7390	1	must	probe	Check exclusivity and invariance across related roots, including post-install.	TestPMSConcurrentInstalls/8	-
-RETRY	8	11.3	7392	1	must	probe	Enforce at most one invocation per phase. Review retry and recovery boundaries.	TestPMSPhaseExecution/8	-
-RETRY	9	11.3	3838	1	shall	probe	Check exclusivity and invariance across related roots, including post-install.	TestPMSConcurrentInstalls/9	-
-RETRY	9	11.3	3842	1	must	probe	Check exclusivity and invariance across related roots, including post-install.	TestPMSConcurrentInstalls/9	-
-RETRY	9	11.3	3845	1	must	probe	Check exclusivity and invariance across related roots, including post-install.	TestPMSConcurrentInstalls/9	-
-RETRY	9	11.3	3847	1	must	probe	Enforce at most one invocation per phase. Review retry and recovery boundaries.	TestPMSPhaseExecution/9	-
+RETRY	7	11.3	6930	1	shall	checked	Arise excludes competing writers on related roots from setup through merge.	TestPMSInterruptedUpgrade/7/src_install	docs/compatibility/PMS_RETRY.md
+RETRY	7	11.3	6935	1	must	checked	Related roots remain protected through post-install, even after commit.	TestPMSInterruptedUpgrade/7/pkg_postinst	docs/compatibility/PMS_RETRY.md
+RETRY	7	11.3	6941	1	must	checked	Non-default package hooks exclude other Arise writers, including during removal.	TestPMSInterruptedUpgrade/7/pkg_prerm	docs/compatibility/PMS_RETRY.md
+RETRY	7	11.3	6943	1	must	checked	Each phase runs at most once per package per build. A retry starts a fresh build.	TestPMSInterruptedUpgrade/7/src_test	docs/compatibility/PMS_RETRY.md
+RETRY	8	11.3	7379	1	shall	checked	Arise excludes competing writers on related roots from setup through merge.	TestPMSInterruptedUpgrade/8/src_install	docs/compatibility/PMS_RETRY.md
+RETRY	8	11.3	7384	1	must	checked	Related roots remain protected through post-install, even after commit.	TestPMSInterruptedUpgrade/8/pkg_postinst	docs/compatibility/PMS_RETRY.md
+RETRY	8	11.3	7390	1	must	checked	Non-default package hooks exclude other Arise writers, including during removal.	TestPMSInterruptedUpgrade/8/pkg_prerm	docs/compatibility/PMS_RETRY.md
+RETRY	8	11.3	7392	1	must	checked	Each phase runs at most once per package per build. A retry starts a fresh build.	TestPMSInterruptedUpgrade/8/src_test	docs/compatibility/PMS_RETRY.md
+RETRY	9	11.3	3838	1	shall	checked	Arise excludes competing writers on related roots from setup through merge.	TestPMSInterruptedUpgrade/9/src_install	docs/compatibility/PMS_RETRY.md
+RETRY	9	11.3	3842	1	must	checked	Related roots remain protected through post-install, even after commit.	TestPMSInterruptedUpgrade/9/pkg_postinst	docs/compatibility/PMS_RETRY.md
+RETRY	9	11.3	3845	1	must	checked	Non-default package hooks exclude other Arise writers, including during removal.	TestPMSInterruptedUpgrade/9/pkg_prerm	docs/compatibility/PMS_RETRY.md
+RETRY	9	11.3	3847	1	must	checked	Each phase runs at most once per package per build. A retry starts a fresh build.	TestPMSInterruptedUpgrade/9/src_test	docs/compatibility/PMS_RETRY.md
 STATE	7	9.1	4380	1	must	checked	Saved hooks retain build state during configuration, info and removal in source and signed GPKG upgrades.	TestPMSInstalledState/7/binary	docs/compatibility/PMS_STATE.md
 STATE	8	9.1	4694	1	must	checked	Saved hooks retain build state during configuration, info and removal in source and signed GPKG upgrades.	TestPMSInstalledState/8/binary	docs/compatibility/PMS_STATE.md
 STATE	9	9.1	2491	1	must	checked	Saved hooks retain build state during configuration, info and removal in source and signed GPKG upgrades.	TestPMSInstalledState/9/binary	docs/compatibility/PMS_STATE.md

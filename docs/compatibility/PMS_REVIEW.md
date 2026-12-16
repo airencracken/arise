@@ -5,7 +5,7 @@ The [queue](pms-review.tsv) preserves the 175 open references at Arise
 `ed86349`. Repeated wording across editions counts several times. One
 experiment can answer several questions.
 
-[EAPI](PMS_EAPI.md), [TREE](PMS_TREE.md), [STACK](PMS_STACK.md), [USE](PMS_USE.md), [PROFILE](PMS_PROFILE.md), [ENV](PMS_ENV.md), [STATE](PMS_STATE.md) and [BLOCK](PMS_BLOCK.md) are checked for all three editions. The EAPI 7 [CWD question](DIFFERENCES.md#source-phase-directories) is resolved. The [REMOVE audit](PMS_REMOVE.md) covers both editions with IDEPEND. The separate
+[EAPI](PMS_EAPI.md), [TREE](PMS_TREE.md), [STACK](PMS_STACK.md), [USE](PMS_USE.md), [PROFILE](PMS_PROFILE.md), [ENV](PMS_ENV.md), [STATE](PMS_STATE.md) and [BLOCK](PMS_BLOCK.md) are checked for all three editions. The EAPI 7 [CWD question](DIFFERENCES.md#source-phase-directories) is resolved. The [REMOVE audit](PMS_REMOVE.md) covers both editions with IDEPEND. The [RETRY audit](PMS_RETRY.md) covers interrupted upgrades in all three editions. The separate
 [child substitution question](DIFFERENCES.md#profile-substitutions) remains open.
 
 ## First session
@@ -14,13 +14,12 @@ Run these from the repository root.
 
 ```sh
 python3 -B scripts/pms_review.py
-python3 -B scripts/pms_review.py RETRY --eapi 7
-go test -count=1 ./internal/executor ./internal/integration -run 'TestPMS(ConcurrentInstalls|PhaseExecution)'
+python3 -B scripts/pms_review.py FETCH --eapi 7
+go test -count=1 ./internal/fetch -run 'TestPMS(FetchRestrictions|NamedMirrors)'
 ```
 
-Start with **RETRY**. Interrupt each phase boundary and check which
-actions run again. Verify that related roots exclude competing writers
-and unrelated roots can still progress.
+Start with **FETCH**. Trace requests to a local mirror and origin.
+Check which URLs Arise avoids and which bytes arrive in DISTDIR.
 
 ## Work order
 
