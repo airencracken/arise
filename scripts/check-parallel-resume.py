@@ -62,6 +62,7 @@ def prepare(root):
     repo = root / "var/db/repos/gentoo"
     write(repo / "metadata/layout.conf", "masters =\nthin-manifests = true\ncache-formats = md5-dict\n")
     write(repo / "profiles/repo_name", "gentoo\n")
+    write(repo / "licenses/MIT", "MIT\n")
     write(repo / "profiles/categories", "app-misc\n")
     write(repo / "profiles/arch.list", "amd64\n")
     write(repo / "profiles/local/eapi", "8\n")
