@@ -120,8 +120,11 @@ func TestCheckpointLeaseCoversFinalBookkeeping(t *testing.T) {
 	runs := 0
 	err = Execute(context.Background(), first, Config{
 		ResumePath: path, Resume: true, Rebuild: rebuild.RebuildConfig{RootDir: t.TempDir()},
-		Preflight: func(resolve.PkgAction, *rebuild.RebuildConfig) error { return nil },
-		Runner:    func(context.Context, string, *rebuild.RebuildConfig) error { runs++; return nil },
+		Preflight: func(resolve.PkgAction, *rebuild.RebuildConfig) error {
+			t.Error("rejected resume reached package preflight")
+			return nil
+		},
+		Runner: func(context.Context, string, *rebuild.RebuildConfig) error { runs++; return nil },
 	})
 	if err == nil || !strings.Contains(err.Error(), "active transaction") || runs != 0 {
 		t.Errorf("active checkpoint was resumed: runs=%d err=%v", runs, err)
@@ -223,8 +226,11 @@ func TestResumeRejectsCheckpointAdvancedDuringPlanning(t *testing.T) {
 	runs := 0
 	err = Execute(context.Background(), plan, Config{
 		ResumePath: path, Resume: true, ResumeSHA256: digest, Rebuild: rebuild.RebuildConfig{RootDir: t.TempDir()},
-		Preflight: func(resolve.PkgAction, *rebuild.RebuildConfig) error { return nil },
-		Runner:    func(context.Context, string, *rebuild.RebuildConfig) error { runs++; return nil },
+		Preflight: func(resolve.PkgAction, *rebuild.RebuildConfig) error {
+			t.Error("rejected resume reached package preflight")
+			return nil
+		},
+		Runner: func(context.Context, string, *rebuild.RebuildConfig) error { runs++; return nil },
 	})
 	if err == nil || !strings.Contains(err.Error(), "checkpoint changed while planning") || runs != 0 {
 		t.Fatalf("stale resume executed: runs=%d err=%v", runs, err)
@@ -420,5 +426,71 @@ func TestParallelResumeKilledTwice(t *testing.T) {
 	}
 	if world, err := os.ReadFile(options.WorldFile); err != nil || string(world) != "cat/third\n" {
 		t.Fatalf("world after final retry: %q %v", world, err)
+	}
+}
+
+func TestResumeLeaseCoversPreflight(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "resume")
+	plan := checkpointResult(t, "cat/first-1")
+	if err := resolve.SaveResume(path, plan); err != nil {
+		t.Fatal(err)
+	}
+	_, _, digest, err := resolve.LoadResumeSnapshot(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	refused := errors.New("preflight refusal")
+	calls := 0
+	cfg := Config{ResumePath: path, Resume: true, ResumeSHA256: digest, Rebuild: rebuild.RebuildConfig{RootDir: t.TempDir()},
+		Preflight: func(resolve.PkgAction, *rebuild.RebuildConfig) error {
+			calls++
+			other, err := reserveResumeCheckpoint(path, true)
+			if err == nil {
+				t.Error("another resume could start during pkg_pretend")
+				if err := other.release(); err != nil {
+					t.Error(err)
+				}
+			} else if !strings.Contains(err.Error(), "active transaction") {
+				t.Error(err)
+			}
+			return refused
+		},
+		Runner: func(context.Context, string, *rebuild.RebuildConfig) error { t.Error("ran after refusal"); return nil },
+	}
+	for attempt := 1; attempt <= 2; attempt++ {
+		if err := Execute(t.Context(), plan, cfg); !errors.Is(err, refused) || calls != attempt {
+			t.Fatalf("attempt %d calls %d error %v", attempt, calls, err)
+		}
+		if err := checkResumeSnapshot(path, digest); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestResumeRechecksAfterPreflight(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "resume")
+	plan := checkpointResult(t, "cat/first-1")
+	if err := resolve.SaveResume(path, plan); err != nil {
+		t.Fatal(err)
+	}
+	_, _, digest, err := resolve.LoadResumeSnapshot(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = Execute(t.Context(), plan, Config{
+		ResumePath: path, Resume: true, ResumeSHA256: digest, Rebuild: rebuild.RebuildConfig{RootDir: t.TempDir()},
+		Preflight: func(resolve.PkgAction, *rebuild.RebuildConfig) error {
+			return resolve.MarkResumeComplete(path, "cat/first-1")
+		},
+		Runner: func(context.Context, string, *rebuild.RebuildConfig) error {
+			t.Error("ran after external progress")
+			return nil
+		},
+	})
+	if err == nil || !strings.Contains(err.Error(), "checkpoint changed while planning") {
+		t.Fatalf("unexpected result: %v", err)
+	}
+	if pending, err := resolve.LoadResume(path); err != nil || len(pending) != 0 {
+		t.Fatalf("lost progress: %v, %v", pending, err)
 	}
 }

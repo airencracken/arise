@@ -1121,6 +1121,12 @@ A strong build blocker leaves after fetch verification and before
 `arise recover status` and inspect `arise --pretend --resume` before retrying.
 Runtime and install blockers can wait until the new image is ready.
 
+If another transaction owns the [resume checkpoint](../../internal/executor/checkpoint_test.go),
+wait for it to finish. If the checkpoint changed while planning, run
+`arise --pretend --resume` again to review the remaining work. Arise
+checks the checkpoint before `pkg_pretend` and again before saving progress.
+A rejected resume cannot overwrite a newer checkpoint.
+
 A same-slot upgrade keeps the old version installed through the new
 version's `pkg_preinst`. Arise reports a conflict if a strong blocker makes
 that overlap illegal. It does not silently remove the installed version.

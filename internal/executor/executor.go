@@ -211,6 +211,20 @@ func Execute(ctx context.Context, result *resolve.ResolveResult, cfg Config) (re
 			return lock.Release, nil
 		}
 	}
+	// Source preflight can invoke pkg_pretend. Acquire the existing
+	// checkpoint before any such hook and keep ownership through final
+	// bookkeeping. A new plan still creates no progress until preflight passes.
+	var checkpoint resumeCheckpoint
+	if cfg.Resume && cfg.ResumePath != "" {
+		checkpoint, err = reserveResumeCheckpoint(cfg.ResumePath, true)
+		if err != nil {
+			return err
+		}
+		defer func() { returnErr = errors.Join(returnErr, checkpoint.release()) }()
+		if err := checkResumeSnapshot(cfg.ResumePath, cfg.ResumeSHA256); err != nil {
+			return err
+		}
+	}
 	// Preflight every action before the first build or merge, retaining the
 	// action-specific frozen policy/query results for its eventual worker.
 	actionConfigs := make([]rebuild.RebuildConfig, len(result.Install))
@@ -269,15 +283,17 @@ func Execute(ctx context.Context, result *resolve.ResolveResult, cfg Config) (re
 		}
 	}
 	if cfg.ResumePath != "" {
-		checkpoint, checkpointErr := reserveProgress(cfg.ResumePath, cfg.Resume, cfg.ResumeOptions != nil && cfg.ResumeOptions.PythonRepair != "")
-		if checkpointErr != nil {
-			return checkpointErr
-		}
-		defer func() { returnErr = errors.Join(returnErr, checkpoint.release()) }()
 		if cfg.Resume {
+			// An older client may have written progress without the lease.
 			if err := checkResumeSnapshot(cfg.ResumePath, cfg.ResumeSHA256); err != nil {
 				return err
 			}
+		} else {
+			checkpoint, err = reserveProgress(cfg.ResumePath, false, cfg.ResumeOptions != nil && cfg.ResumeOptions.PythonRepair != "")
+			if err != nil {
+				return err
+			}
+			defer func() { returnErr = errors.Join(returnErr, checkpoint.release()) }()
 		}
 		if checkpoint.path != cfg.ResumePath && cfg.OnResumePath != nil {
 			cfg.OnResumePath(checkpoint.path)

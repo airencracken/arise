@@ -384,7 +384,9 @@ CHECKS = {
 			*[f"TestBinaryReplacementRollback/{case}" for case in ("prerm", "postrm", "incompatible", "missing-state", "damaged", "mismatched")]],
 		"internal/fetch": ["TestSharedDistfileIndependentPolicy", "TestDistfileCacheIdentity", "TestTransferManifestBound", "TestFTPContextCancellation"],
 		"internal/vdbrepair": ["TestRejectStaleEclassRepair"],
-		"internal/executor": [f"TestPreBuildBlockerFailure/{case}" for case in ("bad-id","preflight","recovery","build")],
+		"internal/executor": ["TestResumeLeaseCoversPreflight", "TestResumeRechecksAfterPreflight",
+			"TestResumeRejectsCheckpointAdvancedDuringPlanning", "TestCheckpointLeaseCoversFinalBookkeeping",
+			*[f"TestPreBuildBlockerFailure/{case}" for case in ("bad-id","preflight","recovery","build")]],
 		"internal/moveinst": ["TestSavedRecipeCollision", "TestApplyIsJournaledAndIdempotent", "TestApplyRollsBackRenameAndMetadataOnFailure"],
 		"cmd/arise": [*[f"TestPMSInstalledDescriptions/{eapi}/{mode}" for eapi in EAPIS
 				for mode in ("annotate", "missing", "fallback", "orphan", "ambiguous")],
