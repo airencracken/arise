@@ -21,6 +21,7 @@ import (
 	"github.com/airencracken/arise/internal/contents"
 	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/eapi"
+	"github.com/airencracken/arise/internal/eprefix"
 	"github.com/airencracken/arise/internal/filemeta"
 	"github.com/airencracken/arise/internal/imagepolicy"
 	"github.com/airencracken/arise/internal/journal"
@@ -41,6 +42,7 @@ type SlotReplacement struct {
 
 // MergeConfig holds the target paths for a merge operation.
 type MergeConfig struct {
+	EPrefix                  string
 	Builder                  *imagepolicy.Builder
 	RootDir                  string
 	VdbDir                   string
@@ -182,6 +184,9 @@ func (cfg MergeConfig) validateLiveTargets(destDir string) error {
 // Merge walks the destDir and installs every entry into the root filesystem
 // under cfg.RootDir, then writes a VDB CONTENTS record and an environment file.
 func Merge(ctx context.Context, destDir string, cfg MergeConfig) (returnErr error) {
+	if err := cfg.preparePrefix(destDir); err != nil {
+		return err
+	}
 	if err := cfg.validateMetadata(); err != nil {
 		return err
 	}
@@ -228,6 +233,9 @@ func Merge(ctx context.Context, destDir string, cfg MergeConfig) (returnErr erro
 	collisions, err := checkCollisions(destDir, cfg.VdbDir, replaced, cfg.RootDir, aliases)
 	if err != nil {
 		return fmt.Errorf("merge: ownership preflight: %w", err)
+	}
+	if err := cfg.checkPrefixTargets(aliases); err != nil {
+		return err
 	}
 	if len(collisions) != 0 {
 		return &ownershipConflict{reason: "merge: ownership preflight failed", details: collisions}
@@ -558,7 +566,7 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 			default:
 			}
 			rel, err := filepath.Rel(destDir, srcPath)
-			if err != nil || rel == "." {
+			if err != nil || rel == "." || cfg.prefixParent(rel) {
 				return err
 			}
 			totalPaths++
@@ -631,7 +639,7 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 		if err != nil {
 			return err
 		}
-		if rel == "." {
+		if rel == "." || cfg.prefixParent(rel) {
 			return nil
 		}
 		defer func() {
@@ -885,7 +893,10 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 		metadata["BUILD_TIME"] = strconv.FormatInt(mergeTime, 10)
 	}
 	if _, exists := metadata["COUNTER"]; !exists {
-		counter, err := allocateVDBCounter(operation, cfg.RootDir)
+		if err := cfg.checkStateFile("var/cache/edb/counter"); err != nil {
+			return err
+		}
+		counter, err := allocateVDBCounter(operation, cfg.effectiveRoot())
 		if err != nil {
 			return fmt.Errorf("merge: allocate VDB counter: %w", err)
 		}
@@ -1220,6 +1231,11 @@ func readReplacementPayload(cfg MergeConfig) (*replacementPayload, error) {
 	if err != nil {
 		return nil, fmt.Errorf("merge: parse replaced CONTENTS: %w", err)
 	}
+	for _, entry := range entries {
+		if err := cfg.checkRecordedPath(entry.Path); err != nil {
+			return nil, err
+		}
+	}
 	old := &replacementPayload{entries: entries}
 	if cfg.PreserveLibs {
 		old.providers, err = neededProviders(filepath.Join(oldVDB, "NEEDED.ELF.2"))
@@ -1398,7 +1414,10 @@ func neededProviders(path string) (map[string]string, error) {
 }
 
 func updatePreservedRegistry(operation *journal.Journal, cfg MergeConfig, ownerVDB string, paths map[string]bool) error {
-	registryPath := filepath.Join(cfg.RootDir, "var", "lib", "portage", "preserved_libs_registry")
+	if err := cfg.checkStateFile("var/lib/portage/preserved_libs_registry"); err != nil {
+		return err
+	}
+	registryPath := filepath.Join(cfg.effectiveRoot(), "var/lib/portage/preserved_libs_registry")
 	records := make(map[string][]json.RawMessage)
 	if data, err := os.ReadFile(registryPath); err == nil && len(strings.TrimSpace(string(data))) != 0 {
 		if err := json.Unmarshal(data, &records); err != nil {
@@ -1495,7 +1514,10 @@ func updatePreservedRegistry(operation *journal.Journal, cfg MergeConfig, ownerV
 }
 
 func prunePreservedRegistry(operation *journal.Journal, cfg MergeConfig) error {
-	registryPath := filepath.Join(cfg.RootDir, "var", "lib", "portage", "preserved_libs_registry")
+	if err := cfg.checkStateFile("var/lib/portage/preserved_libs_registry"); err != nil {
+		return err
+	}
+	registryPath := filepath.Join(cfg.effectiveRoot(), "var/lib/portage/preserved_libs_registry")
 	data, err := os.ReadFile(registryPath)
 	if os.IsNotExist(err) {
 		return nil
@@ -1541,6 +1563,9 @@ func prunePreservedRegistry(operation *journal.Journal, cfg MergeConfig) error {
 		}
 		registeredRegular := make(map[string]bool)
 		for _, registered := range paths {
+			if err := cfg.checkRecordedPath(registered); err != nil {
+				return err
+			}
 			canonical := filepath.Clean(registered)
 			fullPath := filepath.Join(cfg.RootDir, strings.TrimPrefix(canonical, string(filepath.Separator)))
 			if info, statErr := os.Lstat(fullPath); statErr == nil && info.Mode().IsRegular() {
@@ -1734,6 +1759,7 @@ func Unmerge(ctx context.Context, pkgPath string) error {
 
 // UnmergeConfig identifies the package state removed in one transaction.
 type UnmergeConfig struct {
+	EPrefix        string
 	RootDir        string
 	VDBDir         string
 	PackagePath    string
@@ -1759,6 +1785,14 @@ func UnmergeWithConfig(ctx context.Context, cfg UnmergeConfig) (returnErr error)
 		return fmt.Errorf("unmerge: journal directory is required")
 	}
 	rootDir, vdbRoot, pkgPath, journalDir := cfg.RootDir, cfg.VDBDir, cfg.PackagePath, cfg.JournalDir
+	prefix, err := eprefix.Normalize(cfg.EPrefix)
+	if err != nil {
+		return err
+	}
+	if err := eprefix.CheckDatabase(rootDir, prefix, vdbRoot); err != nil {
+		return err
+	}
+	scope := MergeConfig{RootDir: rootDir, VdbDir: vdbRoot, EPrefix: prefix}
 	if !cfg.VDBLockHeld {
 		lock, err := oplock.TryAcquireVDB(vdbRoot)
 		if err != nil {
@@ -1778,6 +1812,9 @@ func UnmergeWithConfig(ctx context.Context, cfg UnmergeConfig) (returnErr error)
 			return fmt.Errorf("unmerge: locked state validation: %w", err)
 		}
 	}
+	if err := eprefix.CheckRecord(rootDir, prefix, pkgPath); err != nil {
+		return err
+	}
 	if err := vdb.RequireKnownEAPI(pkgPath); err != nil {
 		return fmt.Errorf("unmerge: %w", err)
 	}
@@ -1793,6 +1830,11 @@ func UnmergeWithConfig(ctx context.Context, cfg UnmergeConfig) (returnErr error)
 	entries, err := parseContents(string(data))
 	if err != nil {
 		return fmt.Errorf("unmerge: could not parse the file list for removal: %w", err)
+	}
+	for _, entry := range entries {
+		if err := scope.checkRecordedPath(entry.Path); err != nil {
+			return err
+		}
 	}
 	otherOwners, err := ownershipExcluding(vdbRoot, pkgPath)
 	if err != nil {
@@ -1848,7 +1890,7 @@ func UnmergeWithConfig(ctx context.Context, cfg UnmergeConfig) (returnErr error)
 			return rollback(fmt.Errorf("unmerge: post-removal lifecycle: %w", err))
 		}
 	}
-	if err := prunePreservedRegistry(operation, MergeConfig{RootDir: rootDir, VdbDir: vdbRoot}); err != nil {
+	if err := prunePreservedRegistry(operation, scope); err != nil {
 		return rollback(fmt.Errorf("unmerge: prune preserved libraries: %w", err))
 	}
 	if cfg.BeforeCommit != nil {

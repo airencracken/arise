@@ -288,6 +288,16 @@ func TestInstallBinaryPackageRequiredSignatureFailsBeforeMutation(t *testing.T) 
 }
 
 func TestInstallPortageGeneratedBinary(t *testing.T) {
+	t.Parallel()
+	testPortageCodecs(t, "")
+}
+
+func TestInstallPortagePrefixBinary(t *testing.T) {
+	t.Parallel()
+	testPortageCodecs(t, "/opt/test prefix")
+}
+
+func testPortageCodecs(t *testing.T, prefix string) {
 	for _, codec := range []string{"zstd", "gzip", "bzip2", "xz", "lz4", "lzip", "lzop", "none"} {
 		t.Run(codec, func(t *testing.T) {
 			if codec != "none" {
@@ -295,12 +305,12 @@ func TestInstallPortageGeneratedBinary(t *testing.T) {
 					t.Skipf("missing compressor %s", codec)
 				}
 			}
-			installPortageGeneratedBinary(t, codec)
+			installPortageGeneratedBinary(t, codec, prefix)
 		})
 	}
 }
 
-func installPortageGeneratedBinary(t *testing.T, codec string) {
+func installPortageGeneratedBinary(t *testing.T, codec, prefix string) {
 	python, err := exec.LookPath("python3")
 	if err != nil {
 		t.Skip("Python unavailable")
@@ -311,12 +321,12 @@ func installPortageGeneratedBinary(t *testing.T, codec string) {
 	base := t.TempDir()
 	image := filepath.Join(base, "image")
 	root := filepath.Join(base, "target")
-	for _, dir := range []string{filepath.Join(image, "usr/share"), filepath.Join(base, "etc/portage"), root} {
+	for _, dir := range []string{filepath.Join(image, prefix, "usr/share"), filepath.Join(base, "etc/portage"), root} {
 		if err := os.MkdirAll(dir, 0755); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(image, "usr/share/my file"), []byte("from portage"), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(image, prefix, "usr/share/my file"), []byte("from portage"), 0644); err != nil {
 		t.Fatal(err)
 	}
 	path := filepath.Join(base, "my-test-1-r2.gpkg.tar")
@@ -327,9 +337,12 @@ s['BINPKG_COMPRESS'] = sys.argv[3]
 s['MAKEOPTS'] = '-j1'
 s['PORTAGE_BZIP2_COMMAND'] = 'bzip2'
 p = gpkg(s, basename='my-test-1-r2', gpkg_file=sys.argv[1], verify_signature=False)
-p.compress(sys.argv[2], {'CATEGORY':b'app-test\n', 'PF':b'my-test-1-r2\n', 'SLOT':b'0/2\n', 'EAPI':b'8\n', 'repository':b'gentoo\n', 'USE':b'foo\n', 'IUSE':b'foo\n', 'RDEPEND':b'app-misc/example\n'})
+meta = {'CATEGORY':b'app-test\n', 'PF':b'my-test-1-r2\n', 'SLOT':b'0/2\n', 'EAPI':b'8\n', 'repository':b'gentoo\n', 'USE':b'foo\n', 'IUSE':b'foo\n', 'RDEPEND':b'app-misc/example\n'}
+if sys.argv[4]:
+    meta['EPREFIX'] = (sys.argv[4] + '\n').encode()
+p.compress(sys.argv[2], meta)
 `
-	cmd := exec.CommandContext(t.Context(), python, "-c", script, path, image, codec)
+	cmd := exec.CommandContext(t.Context(), python, "-c", script, path, image, codec, prefix)
 	cmd.Env = append(os.Environ(), "PORTAGE_CONFIGROOT="+base)
 	if data, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("create GPKG: %v %s", err, data)
@@ -341,7 +354,13 @@ p.compress(sys.argv[2], {'CATEGORY':b'app-test\n', 'PF':b'my-test-1-r2\n', 'SLOT
 	if pkg.ImageCodec != codec && !(codec == "none" && pkg.ImageCodec == "") {
 		t.Fatalf("Portage produced %q for %q", pkg.ImageCodec, codec)
 	}
-	cfg := &RebuildConfig{BinaryPackagePath: path, RootDir: root, VdbDir: filepath.Join(root, "var/db/pkg"), WorkDirBase: filepath.Join(base, "work"), JournalDir: filepath.Join(base, "journal"), SelectedSlot: "0/2"}
+	// A Prefix normally uses the running host for BROOT. Give each
+	// disposable install its own build host and phase lock.
+	cfg := &RebuildConfig{
+		BinaryPackagePath: path, RootDir: root, EPrefix: prefix, PhaseProtocol: prefix != "",
+		BrootDir: t.TempDir(), VdbDir: filepath.Join(root, prefix, "var/db/pkg"),
+		WorkDirBase: filepath.Join(base, "work"), JournalDir: filepath.Join(base, "journal"), SelectedSlot: "0/2",
+	}
 	const target = "=app-test/my-test-1-r2"
 	cfg.BinaryPackageRequireSignature = true
 	if err := PreflightBinaryPackage(target, cfg); err == nil || !strings.Contains(err.Error(), "signature") {
@@ -359,10 +378,10 @@ p.compress(sys.argv[2], {'CATEGORY':b'app-test\n', 'PF':b'my-test-1-r2\n', 'SLOT
 	if err := InstallBinaryPackage(t.Context(), target, cfg); err != nil {
 		t.Fatal(err)
 	}
-	if data, err := os.ReadFile(filepath.Join(root, "usr/share/my file")); err != nil || string(data) != "from portage" {
+	if data, err := os.ReadFile(filepath.Join(root, prefix, "usr/share/my file")); err != nil || string(data) != "from portage" {
 		t.Fatalf("image %s %v", data, err)
 	}
-	for key, want := range map[string]string{"SLOT": "0/2", "USE": "foo", "RDEPEND": "app-misc/example", "repository": "gentoo", "CONTENTS": "obj /usr/share/my file "} {
+	for key, want := range map[string]string{"SLOT": "0/2", "USE": "foo", "RDEPEND": "app-misc/example", "repository": "gentoo", "CONTENTS": "obj " + prefix + "/usr/share/my file "} {
 		data, err := os.ReadFile(filepath.Join(cfg.VdbDir, "app-test/my-test-1-r2", key))
 		if err != nil || !strings.Contains(string(data), want) {
 			t.Errorf("%s=%q %v", key, data, err)

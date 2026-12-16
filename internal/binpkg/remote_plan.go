@@ -133,8 +133,14 @@ func (info *BinPkgInfo) SelectionSHA256() string {
 		slices.Sort(fields)
 		return fields
 	}
+	identity := []string{info.CPV(), info.Slot, info.EffectiveSubslot(), info.Repository, info.EAPI, info.CHOST, info.ABI}
+	// Keep approved native rescue plans stable. Only offset installations
+	// add a field to the existing identity.
+	if info.EPrefix != "" && info.EPrefix != "/" {
+		identity = append(identity, info.EPrefix)
+	}
 	data, _ := json.Marshal([][]string{
-		{info.CPV(), info.Slot, info.EffectiveSubslot(), info.Repository, info.EAPI, info.CHOST, info.ABI},
+		identity,
 		ordered(info.IUse), ordered(info.Use), ordered(info.DefinedPhases),
 		strings.Fields(info.RuntimeDeps.RDepend), strings.Fields(info.RuntimeDeps.PDepend), strings.Fields(info.RuntimeDeps.IDepend),
 	})

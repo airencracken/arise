@@ -109,7 +109,7 @@ src_install() {
 		t.Fatal(err)
 	}
 	run("/link", 2, "installed", "--best", "app-misc/example")
-	for _, args := range [][]string{{"app-misc/probe"}, {"--resume"}, {"config", "app-misc/example"}, {"deselect", "app-misc/example"}, {"--deselect", "app-misc/example"}, {"-K", "app-misc/probe"}} {
+	for _, args := range [][]string{{"app-misc/probe"}, {"--resume"}, {"config", "app-misc/example"}, {"deselect", "app-misc/example"}, {"--deselect", "app-misc/example"}, {"-k", "app-misc/probe"}, {"-K", "--vdb-dir", filepath.Join(root, "var/db/pkg"), "app-misc/probe"}, {"-K", "--world-file", filepath.Join(root, "var/lib/portage/world"), "app-misc/probe"}} {
 		if !strings.Contains(run(prefix, 2, args...), "EPREFIX") {
 			t.Errorf("missing refusal for %v", args)
 		}
@@ -138,6 +138,33 @@ src_install() {
 	for _, path := range []string{"usr", "var/lib/arise", "opt/gentoo/usr/share/hello", "opt/gentoo/var/db/pkg/app-misc/probe-1"} {
 		if _, err := os.Stat(filepath.Join(root, path)); !os.IsNotExist(err) {
 			t.Errorf("unexpected write to %s", path)
+		}
+	}
+
+	sysroot = ""
+	write(filepath.Join(root, "var/cache/edb/counter"), "1789")
+	write(filepath.Join(root, "etc/profile.env"), "keep")
+	write(filepath.Join(root, "var/lib/portage/preserved_libs_registry"), "native")
+	write(filepath.Join(target, "var/log/emerge.log"), "")
+	run(prefix, 0, "-pK", "app-misc/probe")
+	if _, err := os.Stat(filepath.Join(target, "usr/share/hello")); !os.IsNotExist(err) {
+		t.Fatalf("pretend wrote a payload: %v", err)
+	}
+	run(prefix, 0, "-K", "app-misc/probe")
+	run(prefix, 0, "installed", "--check", "app-misc/probe")
+	run(prefix, 0, "-K1", "app-misc/probe")
+	for name, want := range map[string]string{
+		"var/cache/edb/counter": "1789", "etc/profile.env": "keep", "var/lib/portage/preserved_libs_registry": "native",
+		"opt/gentoo/usr/share/hello": "hi\n", "opt/gentoo/var/db/pkg/app-misc/probe-1/EPREFIX": prefix + "\n",
+		"opt/gentoo/var/lib/portage/world": "app-misc/example\napp-misc/probe\n",
+	} {
+		if got, err := os.ReadFile(filepath.Join(root, name)); err != nil || string(got) != want {
+			t.Errorf("%s: %q, want %q (%v)", name, got, want, err)
+		}
+	}
+	for _, name := range []string{"usr", "var/lib/arise", "var/lib/portage/world", "var/db/pkg/app-misc/probe-1"} {
+		if _, err := os.Stat(filepath.Join(root, name)); !os.IsNotExist(err) {
+			t.Errorf("unexpected native write to %s: %v", name, err)
 		}
 	}
 }

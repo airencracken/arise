@@ -24,6 +24,7 @@ import (
 	"github.com/airencracken/arise/internal/distfiles"
 	"github.com/airencracken/arise/internal/ebuild"
 	envupdate "github.com/airencracken/arise/internal/env"
+	"github.com/airencracken/arise/internal/eprefix"
 	"github.com/airencracken/arise/internal/features"
 	"github.com/airencracken/arise/internal/fetch"
 	"github.com/airencracken/arise/internal/imagepolicy"
@@ -1366,7 +1367,7 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 		}
 	}
 	base.EnvironmentOverlay = phaseEnvironment
-	if err := checkPrefixImage(destDir, cfg.EPrefix); err != nil {
+	if err := eprefix.CheckImage(destDir, cfg.EPrefix); err != nil {
 		return err
 	}
 	if executionFeatureEnabled(base.Policy.Features, "fixlafiles") {
@@ -1382,7 +1383,7 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 		}
 	}
 	vdbMetadata := protocolVDBMetadata(eb, ebuildFile, cat, pf, cfg.SelectedIUSE, cfg.UseFlags, base, packageEvents)
-	if err := llvmtargets.ValidateImage(destDir, cat, pn, vdbMetadata); err != nil {
+	if err := llvmtargets.ValidateImage(filepath.Join(destDir, cfg.EPrefix), cat, pn, vdbMetadata); err != nil {
 		return err
 	}
 	if err := expandBuiltSlotOperators(vdbMetadata, cfg); err != nil {
@@ -1437,7 +1438,7 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 	if err := run("pkg_preinst"); err != nil {
 		return err
 	}
-	if err := checkPrefixImage(destDir, cfg.EPrefix); err != nil {
+	if err := eprefix.CheckImage(destDir, cfg.EPrefix); err != nil {
 		return err
 	}
 	if err := checkWorkDirSymlinks(destDir, workDir); err != nil {
@@ -1537,7 +1538,7 @@ type infoIndexResult struct {
 }
 
 func refreshLiveInfoIndex(cfg *RebuildConfig, imageDir, installInfo string) {
-	result := regenerateLiveInfoIndexReport(cfg.RootDir, imageDir, cfg.AllowLiveRoot, installInfo)
+	result := regenerateLiveInfoIndexReport(filepath.Join(cfg.RootDir, cfg.EPrefix), filepath.Join(imageDir, cfg.EPrefix), cfg.AllowLiveRoot, installInfo)
 	if result.Processed == 0 && len(result.Errors) == 0 {
 		return
 	}
@@ -1549,7 +1550,13 @@ func refreshLiveInfoIndex(cfg *RebuildConfig, imageDir, installInfo string) {
 }
 
 func refreshLiveEnvironment(cfg *RebuildConfig) error {
-	result, err := envupdate.UpdateRoot(cfg.RootDir, "", true)
+	root := filepath.Join(cfg.RootDir, cfg.EPrefix)
+	if cfg.EPrefix != "" {
+		if err := eprefix.CheckDirectories(root, "etc/env.d", "etc/environment.d"); err != nil {
+			return err
+		}
+	}
+	result, err := envupdate.UpdateRoot(root, "", cfg.EPrefix == "" || cfg.EPrefix == "/")
 	if err != nil {
 		return fmt.Errorf("post-merge env-update: %w", err)
 	}
@@ -2163,6 +2170,7 @@ func preflightBestVersions(db queryVDBs) map[string]string {
 }
 
 func (cfg *RebuildConfig) applyMergePolicy(mergeCfg *merge.MergeConfig) {
+	mergeCfg.EPrefix = cfg.EPrefix
 	if cfg.Features != nil && cfg.Features.IsEnabled(features.FeatPreserveLibs) {
 		mergeCfg.PreserveLibs = true
 	}
@@ -2192,6 +2200,19 @@ func (cfg *RebuildConfig) removalHooks(run func(string) error) (func() error, fu
 // PMS 11.1.2. Retire the exact CPV first and the regular slot
 // predecessor last. A newly observed second removal requires a new plan.
 func (cfg *RebuildConfig) installedReplacements(category, pn, version, slot string) ([]string, error) {
+	paths, err := cfg.selectReplacements(category, pn, version, slot)
+	if err != nil {
+		return nil, err
+	}
+	for _, path := range paths {
+		if err := eprefix.CheckRecord(cfg.RootDir, cfg.EPrefix, path); err != nil {
+			return nil, err
+		}
+	}
+	return paths, nil
+}
+
+func (cfg *RebuildConfig) selectReplacements(category, pn, version, slot string) ([]string, error) {
 	primary, err := findInstalledReplacement(cfg.VdbDir, category, pn, version, slot, cfg.AllowLiveReplacement)
 	if err != nil {
 		return nil, err

@@ -65,9 +65,17 @@ pkg_postrm() {
 			if err := RebuildPackage(t.Context(), "app-misc/probe-1", &cfg); err != nil {
 				t.Fatal(err)
 			}
+			for _, name := range []string{"etc/profile.env", "var/cache/edb/counter"} {
+				if _, err := os.Stat(filepath.Join(cfg.RootDir, name)); !os.IsNotExist(err) {
+					t.Errorf("unexpected native state %s: %v", name, err)
+				}
+				if _, err := os.Stat(filepath.Join(cfg.RootDir, cfg.EPrefix, name)); err != nil {
+					t.Error(err)
+				}
+			}
 			db := filepath.Join(cfg.VdbDir, "app-misc/probe-1")
 			contents, err := os.ReadFile(filepath.Join(db, "CONTENTS"))
-			if err != nil || !strings.Contains(string(contents), "obj /opt/test prefix/usr/share/probe/payload ") {
+			if err != nil || strings.Contains(string(contents), "dir /opt\n") || !strings.Contains(string(contents), "obj /opt/test prefix/usr/share/probe/payload ") {
 				t.Fatalf("bad CONTENTS: %s %v", contents, err)
 			}
 			life, err := OpenInstalledLifecycle(db, &cfg)
@@ -76,7 +84,7 @@ pkg_postrm() {
 			}
 			defer life.Close()
 			if err := merge.UnmergeWithConfig(t.Context(), merge.UnmergeConfig{
-				RootDir: cfg.RootDir, VDBDir: cfg.VdbDir, PackagePath: db, JournalDir: cfg.JournalDir,
+				RootDir: cfg.RootDir, EPrefix: cfg.EPrefix, VDBDir: cfg.VdbDir, PackagePath: db, JournalDir: cfg.JournalDir,
 				BeforeRemoval: func() error { return life.Run(t.Context(), "pkg_prerm") },
 				AfterRemoval:  func() error { return life.Run(t.Context(), "pkg_postrm") },
 			}); err != nil {

@@ -26,6 +26,7 @@ import (
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/contents"
 	eapis "github.com/airencracken/arise/internal/eapi"
+	"github.com/airencracken/arise/internal/eprefix"
 	"github.com/airencracken/arise/internal/filemeta"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/vdb"
@@ -1429,6 +1430,7 @@ func FindPackageMatchingUse(pkgDir string, atomStr string, useFlags map[string]b
 }
 
 type CompatibilityPolicy struct {
+	EPrefix                   string
 	RequireSupportedLifecycle bool
 	SignedHooks               bool
 	ExpectedRuntime           *RuntimeDependencies
@@ -1461,6 +1463,10 @@ func FindCompatibleCandidate(pkgs []*BinPkgInfo, atomStr string, policy Compatib
 		return nil, fmt.Errorf("binpkg: could not parse package name %q: %w", atomStr, err)
 	}
 
+	target, err := eprefix.Normalize(policy.EPrefix)
+	if err != nil {
+		return nil, err
+	}
 	type candidate struct {
 		pkg   *BinPkgInfo
 		ver   *atom.Version
@@ -1484,7 +1490,7 @@ func FindCompatibleCandidate(pkgs []*BinPkgInfo, atomStr string, policy Compatib
 		if !a.MatchesVersion(cv) || !matchesBinaryOrigin(a, p.Slot, p.Subslot, p.Repository) {
 			continue
 		}
-		if (p.EPrefix != "" && p.EPrefix != "/") || BinaryExecutionABIError(p.PhaseEnvABI) != nil {
+		if !eprefix.Matches(p.EPrefix, target) || BinaryExecutionABIError(p.PhaseEnvABI) != nil {
 			continue
 		}
 		if policy.CHOST != "" && p.CHOST != "" && policy.CHOST != p.CHOST {

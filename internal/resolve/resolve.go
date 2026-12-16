@@ -68,13 +68,14 @@ type ResolveConfig struct {
 	JobsMemoryMiB, JobsCPUs     int64
 	CompilerJobs                int
 	Resources                   *buildusage.Plan
-	ReadyRank                   []int    // Execution only, set after resolution.
-	LoadAverage                 float64  // --load-average
-	IgnoreBuiltSlotOperatorDeps string   // --ignore-built-slot-operator-deps
-	WithBdeps                   string   // --with-bdeps (y/n)
-	WithBdepsAuto               bool     // --with-bdeps-auto
-	BinpkgRespectUse            bool     // --binpkg-respect-use
-	UsePkg                      bool     // -k, use binary packages
+	ReadyRank                   []int   // Execution only, set after resolution.
+	LoadAverage                 float64 // --load-average
+	IgnoreBuiltSlotOperatorDeps string  // --ignore-built-slot-operator-deps
+	WithBdeps                   string  // --with-bdeps (y/n)
+	WithBdepsAuto               bool    // --with-bdeps-auto
+	BinpkgRespectUse            bool    // --binpkg-respect-use
+	UsePkg                      bool    // -k, use binary packages
+	EPrefix                     string
 	UsePkgOnly                  bool     // -K, only use binary packages
 	BuildPkg                    bool     // -b, build binary packages
 	NoReplace                   bool     // --noreplace, skip if already installed
@@ -3208,6 +3209,7 @@ func (r *resolver) selectMergeType(node *PkgNode, version *VersionInfo) (mergeSe
 		abi = r.config.PortageConfig.MakeConf["ABI"]
 	}
 	policy := binpkg.CompatibilityPolicy{
+		EPrefix:                   r.config.EPrefix,
 		RequireSupportedLifecycle: true, SignedHooks: r.config.SignedBinaryHooks,
 		ExpectedRuntime: &binpkg.RuntimeDependencies{RDepend: version.Rdepend, PDepend: version.Pdepend, IDepend: version.Idepend},
 		UseFlags:        r.candidateUseFlags(node, version), IUse: version.IUse,

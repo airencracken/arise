@@ -1,24 +1,15 @@
 package phaseproto
 
 import (
-	"fmt"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/airencracken/arise/internal/eprefix"
 )
 
-// NormalizePrefix accepts the two spellings of a native installation. Reject
-// traversal before cleaning so that an invalid target cannot collapse to /.
-func NormalizePrefix(path string) (string, error) {
-	if path == "" {
-		return "", nil
-	}
-	if !filepath.IsAbs(path) || strings.ContainsAny(path, "\x00\r\n") || strings.Contains(path+"/", "/../") {
-		return "", fmt.Errorf("EPREFIX must be an absolute path without parent components, got %q", path)
-	}
-	return strings.TrimSuffix(filepath.Clean(path), "/"), nil
-}
+// NormalizePrefix returns the ebuild spelling of the installation offset.
+func NormalizePrefix(path string) (string, error) { return eprefix.Normalize(path) }
 
 // EffectiveSysroot implements the DEPEND offset selection in PMS table 8.3.
 // EAPI 7 defined ESYSROOT as SYSROOT plus EPREFIX for all three cases.

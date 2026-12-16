@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/airencracken/arise/internal/eprefix"
 	"github.com/airencracken/arise/internal/phaseproto"
 )
 
@@ -81,11 +82,28 @@ func checkPrefixCommand(cmd string, args []string) error {
 			return nil
 		}
 	case "install":
-		if (*pretend || *buildPkgOnly) && !*resume && !*autoUnmaskW && !*usePkg && !*usePkgOnly && !*getbinpkg && !*getbinpkgOnly && !*fetchOnly {
+		if *resume || *autoUnmaskW || *getbinpkg || *getbinpkgOnly || *fetchOnly {
+			break
+		}
+		if (*pretend || *buildPkgOnly) && !*usePkg && !*usePkgOnly {
 			return nil
 		}
+		if *usePkgOnly && !*buildPkgOnly && filepath.Clean(commandEnv("ROOT", "/")) != "/" {
+			return checkMountedPrefixInstall()
+		}
 	}
-	return fmt.Errorf("%s: unsupported operation with EPREFIX. Use installed, info --value, doctor vdb, or a source-only --pretend or --buildpkgonly plan", cmd)
+	return fmt.Errorf("%s: unsupported operation with EPREFIX. Use installed, info --value, doctor vdb, source-only --pretend or --buildpkgonly, or --usepkgonly with a mounted ROOT", cmd)
+}
+
+func checkMountedPrefixInstall() error {
+	root := commandEnv("ROOT", "/")
+	if err := eprefix.CheckDatabase(root, targetPrefix(), *vdbDir); err != nil {
+		return err
+	}
+	if *worldFile != commandStatePath("/var/lib/portage/world") || *portageConfigRoot != commandStatePath("/etc/portage") {
+		return fmt.Errorf("EPREFIX requires the mounted Prefix's own configuration and world file")
+	}
+	return eprefix.CheckDirectories(commandStatePath("/"), "etc/portage", "var/lib/portage", "var/log", "var/tmp/arise", "var/lib/arise")
 }
 
 // pkg_config executes code from the installed record on the running system.

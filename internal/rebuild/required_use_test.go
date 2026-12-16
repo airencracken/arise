@@ -206,6 +206,12 @@ pkg_postrm() {
 				}
 			}
 			cfg.AllowLiveUpgrade = true
+			// An old record can lack the saved function table, but a mounted
+			// upgrade must still establish its installation offset.
+			if err := RebuildPackage(t.Context(), "app-misc/probe-2", &cfg); err == nil || !strings.Contains(err.Error(), "EPREFIX") {
+				t.Fatalf("missing predecessor offset: %v", err)
+			}
+			write(filepath.Join(dir, "EPREFIX"), filepath.Clean(cfg.EPrefix)+"\n")
 			if err := RebuildPackage(t.Context(), "app-misc/probe-2", &cfg); err != nil {
 				t.Fatal(err)
 			}

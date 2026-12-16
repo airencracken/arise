@@ -381,6 +381,7 @@ func resolveFlagsToConfig(update, deepParam bool) resolve.ResolveConfig {
 		BuildPkgOnly:                *buildPkgOnly,
 		BuildPkg:                    *buildPkg,
 		UsePkg:                      *usePkg,
+		EPrefix:                     targetPrefix(),
 		UsePkgOnly:                  *usePkgOnly,
 		Pretend:                     *pretend,
 		Ask:                         *ask,

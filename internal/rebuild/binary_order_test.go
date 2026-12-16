@@ -29,6 +29,11 @@ func signedLifecycleConfig(t *testing.T, key testgpg.Key) *RebuildConfig {
 
 func signedLifecyclePackage(t *testing.T, key testgpg.Key, api, version, slot, state string, phases ...string) string {
 	t.Helper()
+	return signedLifecyclePackageAt(t, key, "", api, version, slot, state, phases...)
+}
+
+func signedLifecyclePackageAt(t *testing.T, key testgpg.Key, prefix, api, version, slot, state string, phases ...string) string {
+	t.Helper()
 	pf := "demo-" + version
 	path := filepath.Join(t.TempDir(), pf+".gpkg.tar")
 	var hooks []string
@@ -43,6 +48,9 @@ func signedLifecyclePackage(t *testing.T, key testgpg.Key, api, version, slot, s
 	}, []byte(environment))
 	if err != nil {
 		t.Fatal(err)
+	}
+	if prefix != "" {
+		meta["EPREFIX"] = []byte(prefix + "\n")
 	}
 	if err := binpkg.CreateGPKG(t.Context(), binpkg.GPKGCreateRequest{Path: path, Basename: pf, ImageRoot: t.TempDir(), Metadata: meta, SignManifest: key.Sign}); err != nil {
 		t.Fatal(err)
@@ -64,38 +72,52 @@ pkg_setup () {
 }
 pkg_preinst () {
 	[[ $stage == setup ]] || die "lost setup"
-	echo "pre $PVR:$SLOT [${REPLACING_VERSIONS-unset}]" >> "$ROOT/order"
+	echo "pre $PVR:$SLOT [${REPLACING_VERSIONS-unset}]" >> "$EROOT/order"
 	stage=pre
 }
 pkg_postinst () {
 	[[ $stage == pre ]] || die "lost pre"
-	echo "post $PVR:$SLOT [${REPLACING_VERSIONS-unset}]" >> "$ROOT/order"
+	echo "post $PVR:$SLOT [${REPLACING_VERSIONS-unset}]" >> "$EROOT/order"
 	stage=post
 }
 pkg_prerm () {
 	[[ $stage == post ]] || die "lost post"
-	echo "prerm $PVR:$SLOT [${REPLACED_BY_VERSION-unset}]" >> "$ROOT/order"
+	echo "prerm $PVR:$SLOT [${REPLACED_BY_VERSION-unset}]" >> "$EROOT/order"
 	stage=prerm
 }
 pkg_postrm () {
 	[[ $stage == prerm ]] || die "lost prerm"
-	echo "postrm $PVR:$SLOT [${REPLACED_BY_VERSION-unset}]" >> "$ROOT/order"
+	echo "postrm $PVR:$SLOT [${REPLACED_BY_VERSION-unset}]" >> "$EROOT/order"
 }
 `
 
 func TestPMSBinaryReplacementOrder(t *testing.T) {
+	testBinaryReplacementOrder(t, "")
+}
+
+func TestPMSPrefixBinaryReplacementOrder(t *testing.T) {
+	testBinaryReplacementOrder(t, "/opt/test prefix")
+}
+
+func testBinaryReplacementOrder(t *testing.T, prefix string) {
 	t.Parallel()
 	key := testgpg.New(t, "order@example.invalid")
 	for _, api := range []string{"7", "8", "9"} {
 		t.Run(api, func(t *testing.T) {
 			t.Parallel()
 			cfg := signedLifecycleConfig(t, key)
+			cfg.EPrefix = prefix
+			cfg.BrootDir = t.TempDir()
+			cfg.VdbDir = filepath.Join(cfg.RootDir, prefix, "var/db/pkg")
+			if err := os.MkdirAll(cfg.VdbDir, 0755); err != nil {
+				t.Fatal(err)
+			}
 			var trace []string
 			cfg.OnPhaseStart = func(phase string) { trace = append(trace, phase) }
 			var order strings.Builder
 			old := ""
 			for _, version := range []string{"1-r1", "2-r2", "2-r2", "1-r1"} {
-				cfg.BinaryPackagePath = signedLifecyclePackage(t, key, api, version, "0", binaryOrderState, "pretend", "setup", "preinst", "postinst", "prerm", "postrm")
+				cfg.BinaryPackagePath = signedLifecyclePackageAt(t, key, prefix, api, version, "0", binaryOrderState, "pretend", "setup", "preinst", "postinst", "prerm", "postrm")
 				cfg.AllowLiveUpgrade = old != "" && old != version
 				cfg.AllowLiveReplacement = old == version
 				target := "=app-misc/demo-" + version
@@ -120,7 +142,7 @@ func TestPMSBinaryReplacementOrder(t *testing.T) {
 				if !reflect.DeepEqual(trace, want) {
 					t.Fatalf("%s to %s: dispatched %v, want %v", old, version, trace, want)
 				}
-				got, err := os.ReadFile(filepath.Join(cfg.RootDir, "order"))
+				got, err := os.ReadFile(filepath.Join(cfg.RootDir, prefix, "order"))
 				if err != nil || string(got) != order.String() {
 					t.Fatalf("hook order %q, want %q: %v", got, order.String(), err)
 				}
@@ -279,14 +301,22 @@ pkg_postrm () { @postrm@; }
 // Exercise the worker's real build-only snapshot. Sign the generated
 // metadata and image with a disposable test key before switching roots.
 func TestPMSBinaryBuildOrder(t *testing.T) {
+	testBinaryBuildOrder(t, "")
+}
+
+func TestPMSPrefixBinaryBuildOrder(t *testing.T) {
+	testBinaryBuildOrder(t, "/opt/test prefix")
+}
+
+func testBinaryBuildOrder(t *testing.T, prefix string) {
 	t.Parallel()
 	key := testgpg.New(t, "roundtrip@example.invalid")
 	for _, api := range []string{"7", "8", "9"} {
 		t.Run(api, func(t *testing.T) {
 			t.Parallel()
 			cfg, eb := prefixFixture(t)
-			cfg.EPrefix = ""
-			cfg.VdbDir = filepath.Join(cfg.RootDir, "var/db/pkg")
+			cfg.EPrefix = prefix
+			cfg.VdbDir = filepath.Join(cfg.RootDir, prefix, "var/db/pkg")
 			cfg.BuildOnly, cfg.BuildPackage = true, true
 			cfg.PackageDir = t.TempDir()
 			source := "EAPI=" + api + `
@@ -315,11 +345,13 @@ src_install() {
 }
 pkg_preinst() {
 	[[ $saved == installing && $MERGE_TYPE == binary ]] || die "bad preinst"
+	[[ $ED == "$D$EPREFIX" && $(<"$ED/usr/share/payload") == payload ]] || die "wrong ED"
 	saved=prepared
 }
 pkg_postinst() {
 	[[ $saved == prepared && $MERGE_TYPE == binary ]] || die "bad postinst"
-	cp "$ROOT/usr/share/payload" "$ROOT/observed" || die
+	[[ $EROOT == "$ROOT$EPREFIX" ]] || die "wrong EROOT"
+	cp "$EROOT/usr/share/payload" "$EROOT/observed" || die
 }
 `
 			if err := os.WriteFile(eb, []byte(source), 0644); err != nil {
@@ -354,6 +386,9 @@ pkg_postinst() {
 				t.Fatal(err)
 			}
 			dst := signedLifecycleConfig(t, key)
+			dst.EPrefix = prefix
+			dst.BrootDir = t.TempDir()
+			dst.VdbDir = filepath.Join(dst.RootDir, prefix, "var/db/pkg")
 			dst.BinaryPackagePath = filepath.Join(t.TempDir(), "probe-1.gpkg.tar")
 			if err := binpkg.CreateGPKG(t.Context(), binpkg.GPKGCreateRequest{Path: dst.BinaryPackagePath, Basename: "probe-1", ImageRoot: image, Metadata: meta, SignManifest: key.Sign}); err != nil {
 				t.Fatal(err)
@@ -366,7 +401,7 @@ pkg_postinst() {
 			if got := strings.Join(phases, " "); got != "pkg_pretend pkg_setup pkg_preinst pkg_postinst" {
 				t.Fatalf("install sequence %s", got)
 			}
-			got, err := os.ReadFile(filepath.Join(dst.RootDir, "observed"))
+			got, err := os.ReadFile(filepath.Join(dst.RootDir, prefix, "observed"))
 			if err != nil || string(got) != "payload\n" {
 				t.Fatalf("installed payload %q: %v", got, err)
 			}
@@ -412,5 +447,49 @@ func TestBinaryRemovalSnapshot(t *testing.T) {
 	got, err := os.ReadFile(filepath.Join(cfg.RootDir, "ran"))
 	if err != nil || string(got) != "original 1 2\n" {
 		t.Fatalf("hook wrote %q: %v", got, err)
+	}
+}
+
+func TestPrefixBinaryImageBoundary(t *testing.T) {
+	t.Parallel()
+	key := testgpg.New(t, "offset@example.invalid")
+	for _, stage := range []string{"archive", "preinst"} {
+		t.Run(stage, func(t *testing.T) {
+			cfg := signedLifecycleConfig(t, key)
+			cfg.EPrefix = "/opt/test prefix"
+			cfg.BrootDir = t.TempDir()
+			cfg.VdbDir = filepath.Join(cfg.RootDir, cfg.EPrefix, "var/db/pkg")
+			cfg.BinaryPackagePath = filepath.Join(t.TempDir(), "probe-1.gpkg.tar")
+			image := t.TempDir()
+			if stage == "archive" {
+				if err := os.WriteFile(filepath.Join(image, "outside"), []byte("bad"), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			state := phaseproto.SavedEnvironmentMarker + "\n" + phaseproto.SavedLifecyclePrefix + " pkg_preinst\nEAPI=8\n" +
+				"pkg_preinst () { echo bad > \"$D/outside\" || die; }\n"
+			meta, err := encodeBinaryMetadata(map[string]string{
+				"CATEGORY": "app-misc", "PF": "probe-1", "SLOT": "0", "EAPI": "8", "repository": "test",
+				"EPREFIX": cfg.EPrefix, "ARISE_PHASE_ENV_ABI": portage.PhaseEnvironmentABI,
+				"DEFINED_PHASES": "preinst", "probe-1.ebuild": "EAPI=8\nSLOT=0\n",
+			}, []byte(state))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := binpkg.CreateGPKG(t.Context(), binpkg.GPKGCreateRequest{Path: cfg.BinaryPackagePath, Basename: "probe-1", ImageRoot: image, Metadata: meta, SignManifest: key.Sign}); err != nil {
+				t.Fatal(err)
+			}
+			var called bool
+			cfg.OnPhaseStart = func(name string) { called = name == "pkg_preinst" }
+			err = InstallBinaryPackage(t.Context(), "=app-misc/probe-1", cfg)
+			if err == nil || !strings.Contains(err.Error(), "outside EPREFIX") || called != (stage == "preinst") {
+				t.Fatalf("preinst called %v, refusal %v", called, err)
+			}
+			for _, path := range []string{filepath.Join(cfg.RootDir, "outside"), filepath.Join(cfg.VdbDir, "app-misc/probe-1")} {
+				if _, err := os.Lstat(path); !os.IsNotExist(err) {
+					t.Errorf("unexpected write %q: %v", path, err)
+				}
+			}
+		})
 	}
 }

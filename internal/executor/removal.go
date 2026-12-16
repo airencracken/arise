@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/airencracken/arise/internal/ebuild"
+	"github.com/airencracken/arise/internal/eprefix"
 	"github.com/airencracken/arise/internal/merge"
 	"github.com/airencracken/arise/internal/rebuild"
 	"github.com/airencracken/arise/internal/resolve"
@@ -124,6 +125,9 @@ func preflightRemoval(action resolve.PkgAction, cfg *rebuild.RebuildConfig) erro
 		return fmt.Errorf("removal requires phase protocol, an absolute VDB path, and work, log and journal paths")
 	}
 	path := filepath.Join(cfg.VdbDir, actionLabel(action))
+	if err := eprefix.CheckRecord(cfg.RootDir, cfg.EPrefix, path); err != nil {
+		return err
+	}
 	// Never follow an installed-entry/category symlink into a different VDB.
 	for _, directory := range []string{filepath.Dir(path), path} {
 		info, err := os.Lstat(directory)
@@ -232,7 +236,7 @@ func removeInstalledPackage(ctx context.Context, action resolve.PkgAction, cfg *
 		}
 	}
 	err = merge.UnmergeWithConfig(ctx, merge.UnmergeConfig{
-		RootDir: cfg.RootDir, VDBDir: cfg.VdbDir, PackagePath: path, JournalDir: cfg.JournalDir,
+		RootDir: cfg.RootDir, EPrefix: cfg.EPrefix, VDBDir: cfg.VdbDir, PackagePath: path, JournalDir: cfg.JournalDir,
 		AllowLiveRoot: cfg.AllowLiveRoot, VDBLockHeld: cfg.VDBLockHeld,
 		BeforeRemoval: runHook("pkg_prerm"), AfterRemoval: runHook("pkg_postrm"),
 	})

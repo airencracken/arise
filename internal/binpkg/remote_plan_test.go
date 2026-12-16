@@ -198,6 +198,23 @@ func TestPrefixIndexAndSelection(t *testing.T) {
 	native := *info
 	native.EPrefix = ""
 	native.Path = "native"
+	other := *info
+	other.EPrefix = "/opt/other"
+	if native.SelectionSHA256() == info.SelectionSHA256() || other.SelectionSHA256() == info.SelectionSHA256() {
+		t.Fatal("plan omits EPREFIX")
+	}
+	for _, prefix := range []string{"/opt/gentoo", "/opt/gentoo/"} {
+		selected, err := FindCompatibleCandidate([]*BinPkgInfo{&native, info}, "=app-misc/probe-1", CompatibilityPolicy{EPrefix: prefix})
+		if err != nil || selected != info {
+			t.Fatalf("prefix %q selected %+v: %v", prefix, selected, err)
+		}
+	}
+	for _, bad := range []string{"/opt/gentoo2", "/opt/gentoo/../gentoo", "opt/gentoo"} {
+		selected, _ := FindCompatibleCandidate([]*BinPkgInfo{&native, info}, "=app-misc/probe-1", CompatibilityPolicy{EPrefix: bad})
+		if selected != nil {
+			t.Fatalf("selected %s with wrong target %q", selected.Path, bad)
+		}
+	}
 	got, err := FindCompatibleCandidate([]*BinPkgInfo{ad, info, &native}, "=app-misc/probe-1", CompatibilityPolicy{})
 	if err != nil || got != &native {
 		t.Fatalf("selected %+v for native install: %v", got, err)

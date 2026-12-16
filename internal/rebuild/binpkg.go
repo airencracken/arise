@@ -18,6 +18,7 @@ import (
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/binpkg"
 	"github.com/airencracken/arise/internal/depstring"
+	"github.com/airencracken/arise/internal/eprefix"
 	"github.com/airencracken/arise/internal/imagepolicy"
 	"github.com/airencracken/arise/internal/llvmtargets"
 	"github.com/airencracken/arise/internal/merge"
@@ -262,6 +263,9 @@ func InstallBinaryPackage(ctx context.Context, atomStr string, cfg *RebuildConfi
 	if cfg == nil || cfg.BinaryPackagePath == "" {
 		return fmt.Errorf("rebuild: binary package path is required")
 	}
+	if err := cfg.validatePrefix(); err != nil {
+		return err
+	}
 	root, err := filepath.Abs(cfg.RootDir)
 	if err != nil {
 		return err
@@ -332,7 +336,10 @@ func InstallBinaryPackage(ctx context.Context, atomStr string, cfg *RebuildConfi
 	if err != nil {
 		return fmt.Errorf("rebuild: extract binary package: %w", err)
 	}
-	if err := llvmtargets.ValidateImage(image, info.Category, info.Package, metadata); err != nil {
+	if err := eprefix.CheckImage(image, cfg.EPrefix); err != nil {
+		return err
+	}
+	if err := llvmtargets.ValidateImage(filepath.Join(image, cfg.EPrefix), info.Category, info.Package, metadata); err != nil {
 		return err
 	}
 	// Extraction is private. From here use the same lock order as a source
@@ -398,7 +405,7 @@ func InstallBinaryPackage(ctx context.Context, atomStr string, cfg *RebuildConfi
 			}
 		}
 	}
-	if cfg.stagedPath != "" {
+	if cfg.stagedPath != "" || cfg.EPrefix != "" {
 		// An ordinary local source install also refreshes these indexes.
 		mergeCfg.AfterCommit = func() error {
 			refreshLiveInfoIndex(cfg, image, "/usr/bin/install-info")
@@ -411,7 +418,10 @@ func InstallBinaryPackage(ctx context.Context, atomStr string, cfg *RebuildConfi
 			return err
 		}
 		defer func() { returnErr = errors.Join(returnErr, hooks.Close()) }()
-		if err := llvmtargets.ValidateImage(image, info.Category, info.Package, metadata); err != nil {
+		if err := eprefix.CheckImage(image, cfg.EPrefix); err != nil {
+			return err
+		}
+		if err := llvmtargets.ValidateImage(filepath.Join(image, cfg.EPrefix), info.Category, info.Package, metadata); err != nil {
 			return err
 		}
 	}
@@ -430,8 +440,12 @@ func InstallBinaryPackage(ctx context.Context, atomStr string, cfg *RebuildConfi
 }
 
 func checkBinaryPrefix(prefix, target string) error {
-	if (prefix != "" && prefix != "/") || (target != "" && target != "/") {
-		return fmt.Errorf("rebuild: binary installation with EPREFIX is not supported (package %q, target %q)", prefix, target)
+	expected, err := eprefix.Normalize(target)
+	if err != nil {
+		return err
+	}
+	if !eprefix.Matches(prefix, expected) {
+		return fmt.Errorf("rebuild: binary EPREFIX %q does not match target %q", prefix, expected)
 	}
 	return nil
 }
@@ -469,6 +483,9 @@ func PreflightBinaryPackage(atomStr string, cfg *RebuildConfig) error {
 func PreflightBinaryPackageContext(ctx context.Context, atomStr string, cfg *RebuildConfig) error {
 	if cfg == nil || cfg.BinaryPackagePath == "" || !filepath.IsAbs(cfg.BinaryPackagePath) {
 		return fmt.Errorf("rebuild: preflight binary package path must be absolute")
+	}
+	if err := cfg.validatePrefix(); err != nil {
+		return err
 	}
 	for label, path := range map[string]string{
 		"ROOT": cfg.RootDir, "VDB": cfg.VdbDir, "work": cfg.WorkDirBase, "journal": cfg.JournalDir,
