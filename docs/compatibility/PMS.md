@@ -48,7 +48,8 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 4.4, system information | Installed versions selected by profiles/info_pkgs, including slots | Same | Same |
 | 4.4.2, [named mirrors](../../internal/fetch/mirror_pms_test.go) | Inherit and override mirror groups. Append paths and try another supported endpoint after a digest mismatch | Same | Same |
 | 4.4.3, [USE descriptions](../../cmd/arise/info_assets_test.go) | Look up global and package-specific descriptions in overlays and masters, including symlinks | Same | Same |
-| 4.5, [license files](../../cmd/arise/info_assets_test.go) | Resolve ordered batches through masters. If a name is missing or invalid, report it without printing partial results | Same | Same |
+| 4.5, [license files](../../cmd/arise/info_assets_test.go) | Resolve batches through masters. Reject missing names, empty files, broken links and special files without printing partial results | Same | Same |
+| 4.5 and 7.3, [source builds](../../internal/executor/source_metadata_test.go) | Check all referenced files before a planned source phase, including inactive USE branches and alternatives | Same | Same |
 | 4.4.4, package updates | Quarterly files, ordered moves and versioned slot changes | All visible regular files | Same as 8 |
 | 5.2.1–2, [parents](../../internal/portage/profile_pms_test.go) | Depth first, repeated parents, unsupported EAPI refusal and fallback to 0 | Same | Top-level EAPI 9 changes fallback to 9 |
 | 5.2.3, [deprecation](../../cmd/arise/profile_test.go) | Selected profile only, including empty notices | Same | Same |
@@ -520,8 +521,8 @@ the same two expressions repeated across EAPIs 7–9.
 
 * **3.1–2**. [Atom tests](../../internal/atom/atom_test.go) cover long names,
   5,000-digit components and 4,096 repeated components. [Recipe tests](../../internal/resolve/dependency_flags_test.go)
-  include invalid names in disabled groups. Checking license names does
-  not establish that each license file exists.
+  include invalid names in disabled groups. The [worker](../../internal/phaseproto/metadata.go) checks file
+  availability separately before executing a planned source phase.
 * **3.3–4**. If `arise index` reports equivalent versions such as `1.0`
   and `1.000-r0`, correct the duplicate in the named repository and rerun
   the command. The [index test](../../internal/ingest/ingest_test.go)
@@ -580,6 +581,14 @@ Add `--verbose` before `info` to see which file and line supplied each
 description. In a batch, an invalid or missing name stops the command
 before it prints results.
 
+A planned source build checks the evaluated `LICENSE` against the selected
+repository and its declared masters before running each phase. An absent
+name can come from a master. Fix an empty file, broken link or special
+file in the overlay itself. Relative links must stay within the repository.
+Restoring the file alone needs no reindex. A changed declaration requires
+a fresh plan. The [Prefix test](../../cmd/arise/prefix_test.go) also checks
+that a local binary can still be installed with the source license offline.
+
 The installed view pairs recorded USE flags with current descriptions.
 `+` means enabled, `-` disabled and `?` unknown because the installed
 USE record is missing. An absent repository leaves recorded states
@@ -593,7 +602,7 @@ branches. It checks that each file is readable and nonempty. It cannot
 establish the legal completeness of a license or check uncached packages.
 The same target compares each USE description with its source line.
 
-On December 15, 2026 the check found 839 distinct repository and license
+On December 16, 2026 the check found 839 distinct repository and license
 pairs across 37,522 cached versions. It matched 401 global and 10,414
 package-specific descriptions. These checks cover the reader. Repository
 authors are responsible for providing the descriptions and license texts.
@@ -726,6 +735,27 @@ disabling `a` leaves a satisfied conjunction. In
 `|| ( a? ( cat/lib ) cat/other )` it leaves `cat/other` as the only
 choice. If every immediate alternative is disabled, the choice fails in
 EAPIs 7–9. Avoid relying on the extra parentheses for portability.
+
+### Compare license inventories
+
+Run `go run ./cmd/pmscheck -op license-files` in Gentooling. Add
+`-- /path/to/arise-pms-adapter` to check Arise. The 132 synthetic cases
+ask whether every name exists, even when a USE flag is off or an
+alternative is accepted. On December 16, 2026 Arise, Gentooling, Portage
+3.0.82.2 and pkgcore 0.12.47 agreed on all 132.
+
+For real expressions, run these commands in Gentooling with Portage available.
+
+```sh
+python3 cmd/pmscheck/license_inventory.py /var/db/repos/*/metadata/md5-cache > inventory.jsonl
+go run ./cmd/pmscheck -cases inventory.jsonl -- /path/to/arise-pms-adapter
+go run ./cmd/pmscheck -cases inventory.jsonl -- python3 cmd/pmscheck/reference.py pkgcore
+```
+
+Portage supplied the names for 2,943 distinct EAPI and expression pairs.
+Removing one name at a time added 13,002 incomplete inventories. All four
+matched those 15,945 answers. This comparison assumes declared flags and
+uses synthetic inventories. Use `make test-live-info` to check actual files.
 
 ### Compare license choices
 

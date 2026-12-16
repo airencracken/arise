@@ -751,6 +751,12 @@ Descriptions come from the current repository and its masters.
 Use \fBarise \-\-verbose info \-\-use-desc\fR with a repository and a flag
 to show the source file and line.
 .PP
+Use \fBarise info \-\-license-path\fR with a repository and one or more
+license names. If a source build reports a missing license, check every
+name in LICENSE, including alternatives and inactive USE branches.
+Restore missing or damaged files from the repository.
+An empty file or broken link in an overlay prevents fallback to a master.
+.PP
 Repository, binary-package, and installed metadata:
 .EX
 arise query \-\-best-visible llvm-core/clang

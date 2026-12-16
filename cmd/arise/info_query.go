@@ -11,7 +11,6 @@ import (
 
 	"github.com/airencracken/arise/internal/color"
 	"github.com/airencracken/arise/internal/configprotect"
-	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/eclass"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/preserved"
@@ -507,41 +506,22 @@ func runInfoAssetPaths(kind string, args []string) int {
 		fmt.Fprintf(os.Stderr, "info --%s-path: %v\n", kind, err)
 		return 1
 	}
-	subdir, ext, valid := "licenses", "", depstring.ValidLicenseName
+	lookup := portage.LicensePath
 	if kind == "eclass" {
-		subdir, ext, valid = "eclass", ".eclass", eclass.ValidName
+		lookup = infoEclassPath
 	}
 	var rows []resultFields
 	var paths []string
 	for _, name := range args[1:] {
-		if !valid(name) {
-			fmt.Fprintf(os.Stderr, "info --%s-path: invalid name %q\n", kind, name)
+		path, err := lookup(directories, name)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "info --%s-path: %s: %v\n", kind, entry.Name, err)
 			return 1
 		}
-		found := false
-		for _, directory := range directories {
-			candidate := filepath.Join(directory, subdir, name+ext)
-			info, err := os.Stat(candidate)
-			if os.IsNotExist(err) {
-				continue
-			}
-			if err != nil {
-				fmt.Fprintf(os.Stderr, "info --%s-path: %v\n", kind, err)
-				return 1
-			}
-			if info.Mode().IsRegular() {
-				if *jsonOutput {
-					rows = append(rows, resultFields{"name": name, "path": candidate})
-				} else {
-					paths = append(paths, candidate)
-				}
-				found = true
-				break
-			}
-		}
-		if !found {
-			fmt.Fprintf(os.Stderr, "info --%s-path: no file for %q in %s or its masters\n", kind, name, entry.Name)
-			return 1
+		if *jsonOutput {
+			rows = append(rows, resultFields{"name": name, "path": path})
+		} else {
+			paths = append(paths, path)
 		}
 	}
 	if *jsonOutput {
@@ -551,6 +531,26 @@ func runInfoAssetPaths(kind string, args []string) int {
 		fmt.Println(path)
 	}
 	return 0
+}
+
+func infoEclassPath(directories []string, name string) (string, error) {
+	if !eclass.ValidName(name) {
+		return "", fmt.Errorf("invalid name %q", name)
+	}
+	for _, directory := range directories {
+		path := filepath.Join(directory, "eclass", name+".eclass")
+		info, err := os.Stat(path)
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			return "", err
+		}
+		if info.Mode().IsRegular() {
+			return path, nil
+		}
+	}
+	return "", fmt.Errorf("no file for %q in the repository or its masters", name)
 }
 
 func mapRepositoryValues(repositories map[string]portage.RepoEntry) []portage.RepoEntry {

@@ -122,7 +122,7 @@ CHECKS = {
 			*[f"TestPMSUseDescriptions/{eapi}/{mode}" for eapi in EAPIS
 				for mode in ("scope", "fallback", "batch", "invalid", "malformed", "links")],
 			*[f"TestPMSLicensePaths/{eapi}/{mode}" for eapi in EAPIS
-				for mode in ("inherit", "override", "links", "invalid", "missing")],
+				for mode in ("inherit", "override", "links", "invalid", "missing", "empty", "directory", "dangling", "fifo", "escape")],
 			*[f"TestPMSProfileCatalog/{eapi}/{mode}" for eapi in EAPIS
 				for mode in ("selected", "missing", "dangling", "invalid", "malformed", "escape")],
 			*[f"TestPMSProfileDeprecation/{eapi}" for eapi in EAPIS], "TestPMSInfoAssets", "TestPMSInfoInvalidList", *[f"TestPMSInfoPackages/{eapi}" for eapi in EAPIS],
@@ -165,6 +165,7 @@ CHECKS = {
 			*[f"TestPMSSlotMove/{eapi}" for eapi in EAPIS]],
 		"internal/oplock": ["TestPMSPhaseParentCreation", "TestPMSPhaseDependencies", "TestPMSPhaseMissingDependencies", "TestPMSChangedPhaseRoot", *[f"TestPMSPhaseLock/{mode}" for mode in ("install", "build", "hook")]],
 		"internal/executor": ["TestExecuteConcurrentRealBuildsOverlapAndCommitValidTransactions",
+			*[f"TestPMSLicenseFiles/{api}/{mode}" for api in EAPIS for mode in ("alternative", "inactive", "inherited", "changed")],
 			*[f"TestPMSFrozenDeclarations/{api}/{field}" for api in EAPIS for field in (
 				"DEPEND", "RDEPEND", "BDEPEND", "PDEPEND", "SLOT", "RESTRICT", "PROPERTIES", "REQUIRED_USE",
 				"LICENSE", "IUSE", "KEYWORDS", "SRC_URI", "IDEPEND", "build", "valid") if api != "7" or field != "IDEPEND"],

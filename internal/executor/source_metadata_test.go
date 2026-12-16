@@ -97,3 +97,77 @@ func TestPMSFrozenDeclarations(t *testing.T) {
 		})
 	}
 }
+
+func TestPMSLicenseFiles(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			t.Parallel()
+			repo, master, root := t.TempDir(), t.TempDir(), t.TempDir()
+			base := rebuild.RebuildConfig{
+				RootDir: root, VdbDir: filepath.Join(root, "var/db/pkg"), WorkDirBase: t.TempDir(), PhaseLogDir: t.TempDir(), JournalDir: t.TempDir(),
+				DistfilesDir: t.TempDir(), PhaseProtocol: true, Repositories: []portage.RepoEntry{
+					{Name: "test", Location: repo, Masters: []string{"base"}},
+					{Name: "base", Location: master},
+				},
+			}
+			const cpv = "app-misc/probe-1"
+			const licenses = "|| ( MIT BSD ) other? ( ISC )"
+			write := func(name, body string) {
+				t.Helper()
+				if err := os.MkdirAll(filepath.Dir(name), 0755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(name, []byte(body), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			eb := filepath.Join(repo, "app-misc/probe/probe-1.ebuild")
+			source := "EAPI=" + api + "\nSLOT=0\nS=$WORKDIR\nDESCRIPTION=probe\nKEYWORDS=amd64\nIUSE=other\nLICENSE='" + licenses + "'\n"
+			write(eb, source+"pkg_pretend() { die unexpected_hook; }\n")
+			write(filepath.Join(repo, "licenses/MIT"), "local terms")
+			bsd, isc := filepath.Join(master, "licenses/BSD"), filepath.Join(master, "licenses/ISC")
+			g := resolve.NewDepGraph()
+			v := g.AddVersionFromRepository("app-misc/probe", "1", "0", "", false, map[string]bool{"other": false}, "amd64", "test")
+			v.EAPI, v.License, v.IUse, v.RepositoryPath, v.DependencyMetadataKnown = api, licenses, "other", repo, true
+			cfg := resolve.DefaultResolveConfig()
+			cfg.NoDeps = true
+			plan, err := resolve.Resolve(g, []string{"=" + cpv}, cfg)
+			if err != nil || len(plan.Install) != 1 {
+				t.Fatalf("plan: %v %v", plan, err)
+			}
+			selected := actionRebuildConfig(base, plan.Install[0])
+			check := func(t *testing.T, name string, build bool) {
+				t.Helper()
+				local := selected
+				var err error
+				if build {
+					err = rebuild.RebuildPackage(t.Context(), cpv, &local)
+				} else {
+					err = rebuild.PreflightPackageContext(t.Context(), cpv, &local)
+				}
+				var failure *rebuild.PhaseError
+				if !errors.As(err, &failure) || !strings.Contains(err.Error(), name) || strings.Contains(err.Error(), "unexpected_hook") || !strings.Contains(strings.Join(failure.UserDiagnostic().NextSteps, " "), "--license-path") {
+					t.Fatalf("expected license error before hook for %s: %v", name, err)
+				}
+			}
+			t.Run("alternative", func(t *testing.T) { check(t, "BSD", false) })
+			write(bsd, "<p>terms</p>")
+			t.Run("inactive", func(t *testing.T) { check(t, "ISC", false) })
+			write(isc, "terms")
+			write(eb, source+"pkg_setup() { die unexpected_hook; }\n")
+			t.Run("inherited", func(t *testing.T) {
+				local := selected
+				if err := rebuild.PreflightPackageContext(t.Context(), cpv, &local); err != nil {
+					t.Fatal(err)
+				}
+			})
+			t.Run("changed", func(t *testing.T) {
+				write(filepath.Join(repo, "licenses/ISC"), "")
+				check(t, "ISC", true)
+				if _, err := os.Stat(filepath.Join(base.VdbDir, cpv)); !os.IsNotExist(err) {
+					t.Fatalf("stale plan installed: %v", err)
+				}
+			})
+		})
+	}
+}

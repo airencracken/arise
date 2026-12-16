@@ -136,6 +136,11 @@ func walkMetadata(field, raw, eapi string, domain, use map[string]bool, visit fu
 			if !ValidLicenseName(token) {
 				return fmt.Errorf("invalid license name %.96q", token)
 			}
+			if visit != nil {
+				if err := visit(token, ""); err != nil {
+					return err
+				}
+			}
 		case sources:
 			if eapi != "" {
 				if _, _, err := SourceLocation(token, eapi); err != nil {
@@ -206,4 +211,22 @@ func IUSEDefaults(iuse string) map[string]bool {
 		}
 	}
 	return flags
+}
+
+// LicenseNames returns distinct file references in declaration order.
+// PMS 7.3 requires a tree entry even for inactive or unselected terms.
+func LicenseNames(raw string, domain map[string]bool) ([]string, error) {
+	var names []string
+	seen := make(map[string]bool)
+	err := walkMetadata("LICENSE", raw, "", domain, nil, func(name, _ string) error {
+		if !seen[name] {
+			names = append(names, name)
+			seen[name] = true
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return names, nil
 }

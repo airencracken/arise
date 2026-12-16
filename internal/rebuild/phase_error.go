@@ -79,6 +79,13 @@ func (e *PhaseError) Error() string {
 func (e *PhaseError) Unwrap() error { return e.Err }
 
 func (e *PhaseError) UserDiagnostic() diagnostic.Message {
+	if errors.Is(e.Err, phaseproto.ErrLicenseFile) {
+		return diagnostic.Message{
+			Summary: fmt.Sprintf("Cannot verify repository licenses for %s before %s.", e.Package, e.Phase),
+			Details: []string{e.Err.Error()}, LogFile: e.LogFile,
+			NextSteps: []string{"Check arise info --license-path REPO LICENSE and restore the missing or damaged license from the repository before retrying."},
+		}
+	}
 	if errors.Is(e.Err, phaseproto.ErrSourceMetadata) {
 		return diagnostic.Message{
 			Summary: fmt.Sprintf("Source metadata changed for %s during %s.", e.Package, e.Phase),

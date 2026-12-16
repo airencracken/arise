@@ -85,6 +85,8 @@ var safeToken = regexp.MustCompile(`^[A-Za-z0-9_.:+-]+$`)
 var safePackageIdentity = regexp.MustCompile(`^[A-Za-z0-9_.:+/-]+$`)
 
 type Request struct {
+	// Host paths for the parent-side metadata check. Never sent to the worker.
+	repositoryRoots []string
 	// Internal worker settings. Never import them from external requests.
 	RequireDefaultSetup bool     `json:"-"`
 	RequiredHooks       []string `json:"-"`
@@ -1004,7 +1006,7 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 			var reply string
 			reply, useErr = checkWorkerUse(line, request)
 			if useErr == nil && request.SourceMetadataSHA256 != "" {
-				useErr = checkSourceFingerprint(request, events)
+				useErr = checkSourceFingerprint(request, events, true)
 			}
 			if useErr == nil {
 				_, useErr = io.WriteString(decision, reply+"\n")
@@ -1083,7 +1085,7 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 		if decision != nil {
 			return events, fmt.Errorf("phase worker omitted the source metadata check")
 		}
-		if err := checkSourceFingerprint(request, events); err != nil {
+		if err := checkSourceFingerprint(request, events, false); err != nil {
 			return events, err
 		}
 	}

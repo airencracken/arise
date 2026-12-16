@@ -39,6 +39,9 @@ func TestGroupAdapter(t *testing.T) {
 		args []string
 		want string
 	}{
+		{"license-files", []string{"|| ( a? ( MIT ) BSD )", "a", "BSD"}, "false"},
+		{"license-files", []string{"|| ( a? ( MIT ) BSD )", "a", "MIT BSD"}, "true"},
+		{"license-files", []string{"BSD a? ( ../bad )", "a", "BSD"}, "invalid"},
 		{"license-syntax", []string{"a? ( b )", "a"}, "true"},
 		{"required-use-syntax", []string{"a? ( b )", "a"}, "false"},
 		{"license-match", []string{"|| ( a? ( MIT ) BSD )", "a", "", "MIT"}, "false"},

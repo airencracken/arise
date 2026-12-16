@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -85,7 +86,7 @@ func TestPMSUseDescriptions(t *testing.T) {
 
 func TestPMSLicensePaths(t *testing.T) {
 	for _, api := range []string{"7", "8", "9"} {
-		for _, mode := range []string{"inherit", "override", "links", "invalid", "missing"} {
+		for _, mode := range []string{"inherit", "override", "links", "invalid", "missing", "empty", "directory", "dangling", "fifo", "escape"} {
 			t.Run(api+"/"+mode, func(t *testing.T) {
 				parent, overlay, _ := infoFixture(t, api)
 				primary := filepath.Join(overlay, "licenses/GPL-2")
@@ -97,6 +98,7 @@ func TestPMSLicensePaths(t *testing.T) {
 				}
 				want := inherited
 				switch mode {
+				case "inherit":
 				case "override":
 					writeInfoAsset(t, primary, "custom terms")
 					want = primary
@@ -105,14 +107,31 @@ func TestPMSLicensePaths(t *testing.T) {
 						t.Fatal(err)
 					}
 					want = primary
-				case "invalid", "missing":
-					key := "Absent"
-					if mode == "invalid" {
+				default:
+					key := "GPL-2"
+					var err error
+					switch mode {
+					case "missing":
+						key = "Absent"
+					case "invalid":
 						key = "../profiles/repo_name"
+					case "empty":
+						writeInfoAsset(t, primary, "")
+					case "directory":
+						err = os.Mkdir(primary, 0755)
+					case "dangling":
+						err = os.Symlink("Absent", primary)
+					case "fifo":
+						err = syscall.Mkfifo(primary, 0600)
+					case "escape":
+						err = os.Symlink(inherited, primary)
+					}
+					if err != nil {
+						t.Fatal(err)
 					}
 					for _, json := range []bool{false, true} {
 						*jsonOutput = json
-						out, code := captureInfoOutput(t, func() int { return query("GPL-2", key) })
+						out, code := captureInfoOutput(t, func() int { return query("Test+v1.0", key) })
 						if code != 1 || out != "" {
 							t.Errorf("partial result, exit %d: %q", code, out)
 						}

@@ -120,13 +120,14 @@ CASE_SECTIONS = {
 		"TestPMSBinaryImage": ("13.3.2", "13.4.1", "13.5"),
 	},
 	"internal/executor": {
+		"TestPMSLicenseFiles": ("4.5", "7.3"),
 		"TestPMSFrozenDeclarations": ("7.1",),
 		"TestPMSBlockPhases": ("8.1", "8.3.2", "9.2"),
 		"TestPMSConcurrentInstalls": ("11.3",),
 	},
 	"internal/fetch": {
 		"TestPMSNamedMirrors": ("4.4.2",),
-		"TestPMSFTP": ("7.2", "7.3.2"),
+		"TestPMSFTP": ("7.3", "7.3.2"),
 		"TestPMSFetchRestrictions": ("7.3.2", "7.3.6"),
 	},
 	"internal/merge": {
@@ -167,7 +168,7 @@ CASE_SECTIONS = {
 	"internal/planvalidate": {
 		"TestPMSRemovalAvailability": ("8.1", "8.2.3", "8.3.2"),
 		"TestPMSPhaseAvailability": ("8.1",),
-		"TestPMSFrozenLicense": ("7.2", "8.2.1", "8.2.2", "8.2.3", "11.1.1"),
+		"TestPMSFrozenLicense": ("7.3", "8.2.1", "8.2.2", "8.2.3", "11.1.1"),
 		"TestPMSPhaseAlternatives": ("8.1", "8.2.3", "8.3.4"),
 		"TestPMSDependencyFlagDomain": ("8.2.2", "8.3.4", "11.1.1"),
 		"TestPMSStrongBlockTransition": ("8.3.2",),
@@ -204,7 +205,7 @@ CASE_SECTIONS = {
 		"TestPMSDependencySpacing": ("8.2",),
 		"TestPMSDowngradePlan": ("9.2",),
 		"TestPMSKeywordSelection": ("3.1.8", "7.3.3"),
-		"TestPMSLicenseAlternatives": ("7.2", "8.2.3"),
+		"TestPMSLicenseAlternatives": ("7.3", "8.2.3"),
 		"TestPMSMetadataFlagDomain": ("8.2.2", "11.1.1"),
 		"TestPMSRecipeNames": ("3.1.3", "3.1.4", "3.1.7", "3.1.8", "7.2"),
 		"TestPMSRequiredUse": ("7.3.4",),
@@ -297,6 +298,7 @@ ANCHORS = {
 	"6": (58, 58, 60),
 	"7.1": (60, 60, 62),
 	"7.2": (61, 61, 63),
+	"7.3": (62, 62, 64),
 	"7.3.1": (63, 63, 65),
 	"7.3.2": (83, 64, 66),
 	"7.3.3": (64, 65, 67),
@@ -399,6 +401,8 @@ def case_references(package, case, eapi):
 			"REQUIRED_USE": ("7.3.4",), "RESTRICT": ("7.3.6",), "PROPERTIES": ("7.3.5",),
 			"SRC_URI": ("7.3.2",), "PDEPEND": ("8.3.3",), "BDEPEND": ("8.3.3",),
 		}.get(mode, ("8.2",))
+	elif name == "TestPMSLicenseFiles":
+		sections += {"alternative": ("8.2.3",), "inactive": ("8.2.2",)}.get(mode, ())
 	elif name == "TestPMSProperties" and mode != "live":
 		sections += ("7.3.6",)
 	elif name == "TestPMSImageBoundary" and mode == "empty":

@@ -45,7 +45,7 @@ func evaluate(r request) (string, error) {
 	switch r.Op {
 	case "compare", "match", "slot-match", "required-use-syntax", "license-syntax":
 		arity = 2
-	case "required-use":
+	case "required-use", "license-files":
 		arity = 3
 	case "use-match", "license-match":
 		arity = 4
@@ -65,6 +65,18 @@ func evaluate(r request) (string, error) {
 			return "invalid", nil
 		}
 		valid = depstring.RequiredUseSatisfied(node, flagSet(r.Args[2]))
+	case "license-files":
+		names, err := depstring.LicenseNames(s, flagSet(r.Args[1]))
+		if err != nil {
+			return "invalid", nil
+		}
+		files := flagSet(r.Args[2])
+		for _, name := range names {
+			if !files[name] {
+				return "false", nil
+			}
+		}
+		return "true", nil
 	case "license-match", "license-syntax":
 		_, err := depstring.ParseLicenseFor(s, flagSet(r.Args[1]))
 		if r.Op == "license-syntax" {

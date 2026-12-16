@@ -484,6 +484,12 @@ $ arise search --search-orphaned
 $ arise state json
 @end example
 
+If a source build reports a missing license, run
+@command{arise info --license-path @var{repo} @var{license}}.
+Check every name in @code{LICENSE}, including alternatives and disabled
+USE branches. Restore missing or damaged files from the repository.
+An empty file or broken link in an overlay prevents fallback to a master.
+
 Batch forms accept multiple atoms, paths, repositories, or variables where
 shown by @command{arise @var{command} --help}. The complete reference-tool
 equivalence table is maintained in @file{docs/tool-equivalents.md} in the

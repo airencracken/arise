@@ -3,6 +3,7 @@ package phaseproto
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -268,12 +269,14 @@ func mergePackageEnvironment(base, command map[string]string) (map[string]string
 // ApplyPackagePolicy derives execution paths from Portage package identity so
 // callers do not hand-assemble eclass or user-patch precedence.
 func ApplyPackagePolicy(request Request, policy PackagePolicy) (Request, error) {
-	eclassDirs, err := portage.EclassLookupDirectories(policy.Repositories, policy.Repository)
+	roots, err := portage.RepositoryLookupDirectories(policy.Repositories, policy.Repository)
 	if err != nil {
 		return request, fmt.Errorf("phase policy: eclass lookup: %w", err)
 	}
-	availableEclassDirs := eclassDirs[:0]
-	for _, directory := range eclassDirs {
+	request.repositoryRoots = roots
+	var availableEclassDirs []string
+	for _, root := range roots {
+		directory := filepath.Join(root, "eclass")
 		info, statErr := os.Stat(directory)
 		if os.IsNotExist(statErr) {
 			continue

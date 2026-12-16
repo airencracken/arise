@@ -116,6 +116,14 @@ src_install() {
 	}
 	run(prefix, 0, "index")
 	run(prefix, 0, "-p", "app-misc/probe")
+	// A native tree cannot supply a missing Prefix license, even with
+	// ACCEPT_LICENSE="*". Restoring the file should not require reindexing.
+	write(filepath.Join(root, "var/db/repos/gentoo/licenses/MIT"), "native terms")
+	if out := run(prefix, 1, "-B", "app-misc/probe"); !strings.Contains(out, "--license-path") || !strings.Contains(out, "MIT") {
+		t.Fatalf("missing Prefix license diagnostic: %s", out)
+	}
+	license := filepath.Join(repo, "licenses/MIT")
+	write(license, "Prefix terms")
 	run(prefix, 0, "-B", "app-misc/probe")
 	sysroot = sdk
 	run(prefix, 0, "-p", "app-misc/sdk")
@@ -146,6 +154,10 @@ src_install() {
 	write(filepath.Join(root, "etc/profile.env"), "keep")
 	write(filepath.Join(root, "var/lib/portage/preserved_libs_registry"), "native")
 	write(filepath.Join(target, "var/log/emerge.log"), "")
+	// Binary rescue has to keep working when source assets disappear.
+	if err := os.Rename(license, license+".offline"); err != nil {
+		t.Fatal(err)
+	}
 	run(prefix, 0, "-pK", "app-misc/probe")
 	if _, err := os.Stat(filepath.Join(target, "usr/share/hello")); !os.IsNotExist(err) {
 		t.Fatalf("pretend wrote a payload: %v", err)

@@ -184,7 +184,7 @@ class SiteTests(unittest.TestCase):
 
 		for api in ("7", "8", "9"):
 			refs = dict(case_references("internal/planvalidate", f"TestPMSFrozenLicense/{api}", api))
-			self.assertEqual(set(refs), {"7.2", "8.2.1", "8.2.2", "8.2.3", "11.1.1"})
+			self.assertEqual(set(refs), {"7.3", "8.2.1", "8.2.2", "8.2.3", "11.1.1"})
 			refs = dict(case_references("internal/planadapter", f"TestPMSConditionalAlternative/{api}/all", api))
 			self.assertEqual(set(refs), {"8.2.1", "8.2.2", "8.2.3"})
 
@@ -224,6 +224,10 @@ class SiteTests(unittest.TestCase):
 					self.assertNotIn("None", url)
 					self.assertIn(f'href="{url}">§{section}</a>', row, case)
 		for api in ("7", "8", "9"):
+			for mode, section in (("inactive", "8.2.2"), ("alternative", "8.2.3")):
+				refs = dict(case_references("internal/executor", f"TestPMSLicenseFiles/{api}/{mode}", api))
+				self.assertEqual(set(refs), {"4.5", "7.3", section})
+				self.assertIn("640007.3" if api == "9" else "620007.3", refs["7.3"])
 			for name, mode, section in (("NamedMirrors", "root", "4.4.2"), ("UseDescriptions", "scope", "4.4.3"), ("LicensePaths", "inherit", "4.5")):
 				row = page.html.split(f">TestPMS{name}/{api}/{mode}</a>", 1)[1].split("</tr>", 1)[0]
 				self.assertIn(f">§{section}</a>", row)

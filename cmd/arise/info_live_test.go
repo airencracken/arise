@@ -78,6 +78,10 @@ print(json.dumps(dict(installed=sorted(installed), licenses=licenses, counts=cou
 				t.Fatalf("%s license lookup %v exit %d, paths %q", repo, block, code, text)
 			}
 			for i, path := range paths {
+				content, err := os.ReadFile(path)
+				if err != nil || len(content) == 0 {
+					t.Fatalf("%s: %s: %d bytes, %v", repo, path, len(content), err)
+				}
 				if !strings.HasSuffix(path, "/licenses/"+block[i]) {
 					t.Fatalf("%s: %s returned %s", repo, block[i], path)
 				}

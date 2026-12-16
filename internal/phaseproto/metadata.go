@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/portage"
 )
@@ -117,13 +118,26 @@ func CheckSourceDeclarations(api string, declared map[string]string, events []Ev
 	return nil
 }
 
-func checkSourceFingerprint(req Request, events []Event) error {
+var ErrLicenseFile = errors.New("repository LICENSE")
+
+func checkSourceFingerprint(req Request, events []Event, beforePhase bool) error {
 	fields := make(map[string]string)
 	if err := CheckSourceDeclarations(req.EAPI, fields, events); err != nil {
 		return err
 	}
 	if metadata.SourceFingerprint(fields) != req.SourceMetadataSHA256 {
 		return fmt.Errorf("%w differs from the selected plan for %s before %s", ErrSourceMetadata, req.Ebuild, req.Phase)
+	}
+	if beforePhase && fields["LICENSE"] != "" {
+		names, err := depstring.LicenseNames(fields["LICENSE"], nil)
+		if err != nil {
+			return fmt.Errorf("%w: %w", ErrLicenseFile, err)
+		}
+		for _, name := range names {
+			if _, err := portage.LicensePath(req.repositoryRoots, name); err != nil {
+				return fmt.Errorf("%w for %s: %w", ErrLicenseFile, req.Ebuild, err)
+			}
+		}
 	}
 	return nil
 }
