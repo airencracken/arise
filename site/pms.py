@@ -35,7 +35,9 @@ REBUILD_SECTIONS = {
 	"TestPMSReplacementRequiredUse": ("7.3.4", "11.1.1"),
 	"TestPMSLegacyPostrm": ("9.1.13",),
 	"TestPMSBinaryRequiredUse": ("7.3.4",),
+	"TestPMSPrefixBinaryBuildOrder": ("9.2", "11.1.3", "11.1.4"),
 	"TestPMSBinaryBuildOrder": ("9.1.2", "9.2", "11.1"),
+	"TestPMSPrefixBinaryReplacementOrder": ("9.2", "11.1.2", "11.1.3", "11.3"),
 	"TestPMSBinaryReplacementOrder": ("9.1.2", "9.2", "11.1.2", "11.3"),
 	"TestPMSBinarySlotMoveOrder": ("9.2", "11.1.2"),
 	"TestPMSBuiltFlagDomain": ("7.3.4", "11.1.1"),
@@ -50,17 +52,130 @@ REBUILD_SECTIONS = {
 CASE_SECTIONS = {
 	"internal/phaseproto": WORKER_SECTIONS,
 	"internal/rebuild": REBUILD_SECTIONS,
-	"internal/resolve": {"TestPMSDowngradePlan": ("9.2",)},
+	"cmd/arise": {
+		"TestPMSBuildRootAudit": ("8.1", "11.1.3"),
+		"TestPMSBuildRootPlanning": ("8.1", "11.1.3"),
+		"TestPMSFetchOnlyNofetch": ("9.1.16",),
+		"TestPMSFetchOnlyPolicy": ("7.3.2", "7.3.6"),
+		"TestPMSInfoPackages": ("4.4",),
+		"TestPMSProfileDeprecation": ("5.2.3",),
+	},
+	"internal/binpkg": {
+		"TestPMSBinaryImage": ("13.3.2", "13.4.1", "13.5"),
+	},
+	"internal/executor": {
+		"TestPMSBlockPhases": ("8.1", "8.3.2", "9.2"),
+		"TestPMSConcurrentInstalls": ("11.3",),
+	},
+	"internal/fetch": {
+		"TestPMSFTP": ("7.2", "7.3.2"),
+		"TestPMSFetchRestrictions": ("7.3.2", "7.3.6"),
+	},
+	"internal/merge": {
+		"TestPMSDirectoryAlias": ("13.2", "13.2.1"),
+		"TestPMSMerge": ("13.2.1", "13.3.1", "13.3.2", "13.4", "13.4.1"),
+		"TestPMSMergeRequiredUse": ("7.3.4",),
+		"TestPMSPendingConfiguration": ("13.3.3",),
+		"TestPMSProtectedConfigLink": ("13.3.3",),
+	},
+	"internal/moveinst": {
+		"TestPMSUpdateFiles": ("4.4.4",),
+		"TestPMSVersionedSlotMoves": ("4.4.4", "8.3.3"),
+	},
+	"internal/planadapter": {
+		"TestPMSSlotMove": ("7.2", "11.1.2"),
+	},
+	"internal/planvalidate": {
+		"TestPMSDependencyFlagDomain": ("8.2.2", "8.3.4", "11.1.1"),
+		"TestPMSStrongBlockTransition": ("8.3.2",),
+		"TestPMSWeakSelfBlock": ("8.3.2",),
+	},
+	"internal/portage": {
+		"TestPMSProfileDirectories": ("5.2", "5.2.9"),
+		"TestPMSProfileIncrementalGroups": ("5.3.1", "5.3.2"),
+		"TestPMSProfileLinks": ("5.2", "5.2.8"),
+		"TestPMSProfileLogicalLines": ("5.2.4",),
+		"TestPMSProfileRestrictionConflicts": ("5.2.12",),
+		"TestPMSProfileUSE": ("5.2.10", "5.2.12"),
+	},
+	"internal/repositoryquery": {
+		"TestPMSMixedProfiles": ("5.2.1", "5.2.2"),
+		"TestPMSVisibleRequiredUse": ("7.3.4", "11.1.1"),
+	},
+	"internal/resolve": {
+		"TestPMSDependencyChoices": ("8.2.2", "8.2.3"),
+		"TestPMSDependencyFlagDomain": ("8.2.2", "8.3.4", "11.1.1"),
+		"TestPMSDependencySpacing": ("8.2",),
+		"TestPMSDowngradePlan": ("9.2",),
+		"TestPMSKeywordSelection": ("3.1.8", "7.3.3"),
+		"TestPMSLicenseAlternatives": ("7.2", "8.2.3"),
+		"TestPMSMetadataFlagDomain": ("8.2.2", "11.1.1"),
+		"TestPMSRecipeNames": ("3.1", "7.2"),
+		"TestPMSRequiredUse": ("7.3.4",),
+		"TestPMSRequiredUseMask": ("7.3.4",),
+		"TestPMSSelectiveSources": ("7.3.2", "7.3.6"),
+		"TestPMSSourceSlotRestrictions": ("8.3.3",),
+		"TestPMSStrongReplacementOrder": ("8.3.2", "9.2"),
+		"TestPMSUnknownEAPI": ("2.1",),
+		"TestPMSVerifyDependencyChoices": ("8.2.2", "8.2.3"),
+		"TestPMSVersionSelection": ("3.2", "3.3"),
+	},
+	"internal/search": {
+		"TestPMSBestVisibleSearch": ("7.3.3", "7.3.4"),
+		"TestPMSProfileSetSearch": ("5.2.6", "5.2.7"),
+	},
+	"internal/walker": {
+		"TestPMSRepositoryCache": ("4.7.1", "14.1"),
+		"TestPMSRepositoryLayout": ("4.2", "4.3", "4.7.1"),
+		"TestPMSRepositoryProfileEAPI": ("4.4", "5.2.2"),
+	},
 }
-PMS7_NUMBERS = {"7.3.4": "8.2.7", "7.3.6": "8.2.8", "8.3.3": "8.2.6.3"}
+PMS7_NUMBERS = {
+	"7.3.2": "8.2.10", "7.3.3": "7.3.2", "7.3.4": "8.2.7", "7.3.6": "8.2.8",
+	"8.3.2": "8.2.6.2", "8.3.3": "8.2.6.3", "8.3.4": "8.2.6.4",
+}
 
 # The numeric anchors in the official HTML differ by edition. Column order
 # is PMS 7, 8, 9. The keys follow the numbering in PMS 9.
 ANCHORS = {
+	"2.1": (12, 12, 12),
+	"3.1": (16, 16, 16),
+	"3.1.8": (24, 24, 24),
+	"3.2": (25, 25, 26),
+	"3.3": (26, 26, 27),
+	"4.2": (30, 30, 31),
+	"4.3": (31, 31, 32),
+	"4.4": (32, 32, 33),
+	"4.4.4": (36, 36, 37),
+	"4.7.1": (40, 40, 41),
+	"5.2": (43, 43, 44),
+	"5.2.1": (44, 44, 45),
+	"5.2.2": (45, 45, 46),
+	"5.2.3": (46, 46, 47),
+	"5.2.4": (47, 47, 48),
+	"5.2.5": (48, 48, 49),
+	"5.2.6": (49, 49, 50),
+	"5.2.7": (50, 50, 51),
+	"5.2.8": (51, 51, 52),
+	"5.2.9": (52, 52, 53),
+	"5.2.10": (53, 53, 54),
+	"5.2.11": (54, 54, 55),
+	"5.2.12": (None, None, 56),
+	"5.3.1": (56, 56, 58),
+	"5.3.2": (57, 57, 59),
 	"6": (58, 58, 60),
+	"7.2": (61, 61, 63),
+	"7.3.2": (83, 64, 66),
+	"7.3.3": (64, 65, 67),
 	"7.3.4": (80, 66, 68),
 	"7.3.6": (81, 68, 70),
+	"8.1": (68, 72, 74),
+	"8.2": (69, 73, 75),
+	"8.2.2": (71, 75, 77),
+	"8.2.3": (72, 76, 78),
+	"8.3.2": (77, 81, 83),
 	"8.3.3": (78, 82, 84),
+	"8.3.4": (79, 83, 85),
 	"9.1": (85, 85, 87),
 	"9.1.1": (86, 86, 88),
 	"9.1.2": (87, 87, 89),
@@ -76,6 +191,7 @@ ANCHORS = {
 	"11.1.1": (110, 110, 112),
 	"11.1.2": (111, 111, 113),
 	"11.1.3": (112, 112, 114),
+	"11.1.4": (113, 113, 115),
 	"11.2": (114, 114, 116),
 	"11.3": (115, 115, 117),
 	"12.3.1": (121, 121, 123),
@@ -88,7 +204,17 @@ ANCHORS = {
 	"12.3.12": (132, 132, 134),
 	"12.3.13": (133, 133, 135),
 	"12.3.14": (134, 134, 136),
+	"13.2": (140, 140, 142),
+	"13.2.1": (141, 141, 143),
 	"13.3": (143, 143, 145),
+	"13.3.1": (144, 144, 146),
+	"13.3.2": (145, 145, 147),
+	"13.3.3": (146, 146, 148),
+	"13.4": (147, 147, 149),
+	"13.4.1": (148, 148, 150),
+	"13.5": (149, 149, 151),
+	"14.1": (152, 152, 154),
+	"14.3": (None, None, 156),
 }
 
 
@@ -103,7 +229,14 @@ def case_references(package, case, eapi):
 		sections = ("9.1.1",)
 	elif name == "TestPMSExternalCommands" and case.endswith("/fatal"):
 		sections = ("12.3.1", "12.3.9")
+	if eapi == "9":
+		if name == "TestPMSRepositoryCache":
+			sections += ("14.3",)
+		elif name == "TestPMSProfileUSE":
+			sections += ("5.2.11",)
 	for section in sections:
+		if section == "5.2.12" and eapi != "9":
+			section = "5.2.11"
 		anchor = ANCHORS[section][int(eapi) - 7]
 		number = PMS7_NUMBERS.get(section, section) if eapi == "7" else section
 		yield number, f"https://projects.gentoo.org/pms/{eapi}/pms.html#x1-{anchor}000{number}"

@@ -164,6 +164,7 @@ def links(items, selected):
 def case_matrix():
 	checks = run_path(str(ROOT / "scripts/check_compatibility.py"))["CHECKS"]
 	tracks = {"pms": "PMS", "interop": "Interoperability", "recovery": "Recovery"}
+	manifest = []
 	rows = []
 	files = {}
 	options = ""
@@ -179,22 +180,30 @@ def case_matrix():
 				match = re.search(r"/(?:EAPI-)?([789])(?:/|$)", case)
 				eapi = match[1] if match else "Other"
 				source = files[package][case.split("/")[0]]
-				references = ""
-				if track == "pms":
-					references = "".join(f' <a href="{url}">§{number}</a>' for number, url in case_references(package, case, eapi))
+				sections = list(case_references(package, case, eapi)) if track == "pms" else []
+				manifest.append({
+					"track": track, "package": package, "case": case, "source": source,
+					"eapi": eapi if match else None,
+					"references": [{"section": number, "url": url} for number, url in sections],
+				})
+				references = "".join(f' <a href="{url}">§{number}</a>' for number, url in sections)
 				rows.append(f'<tr data-track="{track}" data-eapi="{eapi}"><td>{tracks[track]}</td><td>{eapi}</td>'
 					f'<td><a href="{REPO}/blob/master/{escape(source)}">{escape(case)}</a>'
 					f'<small>{escape(source)}{references}</small></td></tr>')
 		options += f'<option value="{track}">{tracks[track]} ({len(rows) - start})</option>'
+	(OUT / "test-matrix.json").write_text(json.dumps({"schema": 1, "cases": manifest}, indent=2) + "\n")
 	return f"""
 <h2 id="test-matrix">Test matrix</h2>
 <p>Browse {len(rows)} required cases from the three compatibility suites.
 These are the tests each suite must run. For reviewed coverage and open work,
 see <a href="pms.html">PMS conformance</a>. Other includes shared checks
 and cases without an EAPI in their name.</p>
-<p>Search by section number, such as <code>12.3.9</code>, to find linked
-build and replacement tests. Section links describe what a case exercises. The mapping is
-partial and the full audit is still open.</p>
+<p><a download href="test-matrix.json">Download the test matrix (JSON)</a>.
+The file lists required cases and references. Run the suites above to collect results.</p>
+<p>Each PMS case labeled 7, 8 or 9 links to its edition of the specification.
+Select an EAPI and search for <code>13.3.3</code> to check configuration
+protection, or <code>11.1.3</code> for Prefix paths. A section link identifies
+what the test exercises. Other requirements in that section may still be open.</p>
 <div id="case-filter" hidden>
 <label>Suite<select id="case-track"><option value="">All suites</option>{options}</select></label>
 <label>EAPI<select id="case-eapi"><option value="">All</option>

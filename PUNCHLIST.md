@@ -73,8 +73,8 @@ Updated 2026-12-14. Keep only open work here. See the
 
 - [ ] **Gentoo Prefix.** Run a bootstrapped unprivileged Prefix through
   upgrades, protected configuration, unmerge, rollback and Portage handoff.
-  Check native and cross-prefix tool lookup and binary relocation before
-  enabling writes to installed packages.
+  Mounted roots support local binaries with matching offsets. Check native
+  and cross-prefix tool lookup and relocation before enabling live merges.
 
 - [ ] **N01 — Metadata and policy diversity.** Cover uncached overlays,
   repository/profile precedence, USE/keywords/licenses, environment and

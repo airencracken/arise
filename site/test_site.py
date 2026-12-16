@@ -88,6 +88,25 @@ class SiteTests(unittest.TestCase):
 		self.assertIn("#test-matrix", page.links)
 		self.assertIn("case-filter", page.ids)
 
+	def test_downloadable_matrix(self):
+		import json
+		from runpy import run_path
+		from build import ROOT
+
+		self.assertIn("test-matrix.json", self.pages["evidence.html"].links)
+		matrix = json.loads((OUT / "test-matrix.json").read_text())
+		self.assertEqual(matrix["schema"], 1)
+		checks = run_path(str(ROOT / "scripts/check_compatibility.py"))["CHECKS"]
+		self.assertCountEqual(
+			[(track, pkg, case) for track, pkgs in checks.items() for pkg, cases in pkgs.items() for case in cases],
+			[(row["track"], row["package"], row["case"]) for row in matrix["cases"]])
+		for row in matrix["cases"]:
+			self.assertIn(row["eapi"], (None, "7", "8", "9"))
+			self.assertTrue((ROOT / row["source"]).is_file())
+			self.assertEqual(bool(row["references"]), row["track"] == "pms" and row["eapi"] is not None)
+			for ref in row["references"]:
+				self.assertIn(ref["url"], self.pages["evidence.html"].links)
+
 	def test_worker_case_sections(self):
 		from runpy import run_path
 		from build import ROOT
@@ -129,6 +148,34 @@ class SiteTests(unittest.TestCase):
 				self.assertIn(f'href="{url}">§{number}</a>', row, case)
 		for edition, anchor in (("7", "780008.2.6.3"), ("8", "1030009.2"), ("9", "1000009.1.13")):
 			self.assertIn(f"https://projects.gentoo.org/pms/{edition}/pms.html#x1-{anchor}", page.links)
+
+	def test_edition_links(self):
+		import re
+		from runpy import run_path
+		from build import ROOT
+		from pms import case_references
+
+		page = self.pages["evidence.html"]
+		checks = run_path(str(ROOT / "scripts/check_compatibility.py"))["CHECKS"]["pms"]
+		for package, cases in checks.items():
+			for case in cases:
+				match = re.search(r"/(?:EAPI-)?([789])(?:/|$)", case)
+				if not match:
+					continue
+				api = match[1]
+				refs = list(case_references(package, case, api))
+				self.assertTrue(refs, (package, case))
+				self.assertEqual(len(set(refs)), len(refs), case)
+				row = page.html.split(f">{case}</a>", 1)[1].split("</tr>", 1)[0]
+				for section, url in refs:
+					self.assertIn(f"/pms/{api}/pms.html#x1-", url)
+					self.assertNotIn("None", url)
+					self.assertIn(f'href="{url}">§{section}</a>', row, case)
+		for api, section in (("7", "8.2.6.2"), ("8", "8.3.2"), ("9", "8.3.2")):
+			row = page.html.split(f">TestPMSStrongBlockTransition/{api}</a>", 1)[1].split("</tr>", 1)[0]
+			self.assertIn(f">§{section}</a>", row)
+			row = page.html.split(f">TestPMSRepositoryCache/{api}</a>", 1)[1].split("</tr>", 1)[0]
+			self.assertEqual(">§14.3</a>" in row, api == "9")
 
 	def test_downgrade_sections(self):
 		page = self.pages["evidence.html"]

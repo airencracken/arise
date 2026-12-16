@@ -172,7 +172,19 @@ Arise checks the installed @env{EPREFIX} before running the hook.
 EPREFIX=/opt/gentoo arise config cat/pkg
 @end example
 
-Use the Prefix installation's Portage for merges, removal and repairs.
+On a mounted @env{ROOT}, use trusted local binaries built for the same
+@env{EPREFIX}.  Keep the target's own database, configuration and world
+file.  Preview first.  The @option{-K} option requires a compatible
+binary for every install.  Arise does not relocate packages.
+
+@example
+ROOT=/mnt EPREFIX=/opt/gentoo arise -pK app-misc/hello
+ROOT=/mnt EPREFIX=/opt/gentoo arise -K app-misc/hello
+ROOT=/mnt EPREFIX=/opt/gentoo arise installed --check app-misc/hello
+@end example
+
+Use the Prefix installation's Portage for live merges, source installs,
+standalone removals and repairs.
 
 @section Share compiler jobs
 @cindex Share compiler jobs

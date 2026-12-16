@@ -81,9 +81,26 @@ the installed package’s `pkg_config` hook. Only use this with trusted
 packages. Arise requires the Prefix’s own configuration, VDB and matching
 installed `EPREFIX`. It refuses this command on a mounted Prefix.
 
-Use the Prefix installation’s Portage for merges, removal and repairs.
-Arise refuses those operations with a nonempty prefix. It also refuses
-to install a package marked for a prefix into a native root.
+### Install a local binary on a mounted Prefix
+
+Use a trusted local archive built for the **same** `EPREFIX`. The example
+expects the target’s repository index and local packages under
+`/mnt/opt/gentoo`. Preview first. If a compatible binary is missing,
+`-K` stops without falling back to a source build.
+
+```bash
+ROOT=/mnt EPREFIX=/opt/gentoo arise -pK app-misc/hello
+ROOT=/mnt EPREFIX=/opt/gentoo arise -K app-misc/hello
+ROOT=/mnt EPREFIX=/opt/gentoo arise installed --check app-misc/hello
+```
+
+Keep the target’s own VDB, configuration and world file. Arise checks
+the package offset, staged files and replacement records. It does not
+relocate binaries. Packages with lifecycle hooks also require a signed
+GPKG, a trusted keyring and compatible Arise phase state.
+
+For live Prefix merges, source installs, standalone removals and repairs,
+use the Prefix installation’s Portage.
 
 ### Test a Prefix upgrade
 

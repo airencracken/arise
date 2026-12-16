@@ -208,7 +208,13 @@ these roots during an Arise build. It does not take Arise’s phase locks.
 
 The [Prefix cases](../../internal/rebuild/prefix_test.go) check a disposable
 root, including configure arguments, staged files, installed paths and a
-removal hook. The [handoff test](../../COMPATIBILITY.md#test-a-prefix-upgrade)
+removal hook. [Signed binary installs](../../internal/rebuild/binary_order_test.go)
+check ED and EROOT after the source ebuild is gone. Each EAPI also runs
+an upgrade, reinstall and downgrade with saved removal hooks.
+[Merge tests](../../internal/merge/prefix_test.go) check parent permissions,
+protected settings, redirected paths and rollback. Separate [Portage
+fixtures](../../internal/rebuild/binpkg_test.go) create native and Prefix
+GPKGs in eight compression modes. The [handoff test](../../COMPATIBILITY.md#test-a-prefix-upgrade)
 checks GPKG upgrades and saved `pkg_config` hooks with a Prefix build
 of Portage. A full installation
 on a bootstrapped Gentoo Prefix is still open.

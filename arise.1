@@ -105,7 +105,20 @@ change there and preview the plan again.
 On the running system, EPREFIX=/opt/gentoo arise config cat/pkg
 runs a trusted installed package's pkg_config hook. This requires the
 Prefix's own database, configuration and a matching installed EPREFIX.
-Use the Prefix installation's Portage for merges, removal and repairs.
+.PP
+On a mounted ROOT, use local binaries built for the same EPREFIX.
+Keep the target's own database, configuration and world file.
+Preview first.
+The \fB\-K\fR option requires a compatible binary for each install.
+.PP
+.nf
+ROOT=/mnt EPREFIX=/opt/gentoo arise \-pK app-misc/hello
+ROOT=/mnt EPREFIX=/opt/gentoo arise \-K app-misc/hello
+ROOT=/mnt EPREFIX=/opt/gentoo arise installed \-\-check app-misc/hello
+.fi
+.PP
+Use the Prefix installation's Portage for live merges, source installs,
+standalone removals and repairs.
 .SS Share compiler jobs
 Preview two concurrent packages sharing eight compiler slots. Check support
 for \-\-compiler\-jobs in your installed version.
