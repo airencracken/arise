@@ -10,7 +10,7 @@ from string import Template
 
 from markdown_it import MarkdownIt
 
-from pms import worker_references
+from pms import case_references
 
 SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
@@ -180,8 +180,8 @@ def case_matrix():
 				eapi = match[1] if match else "Other"
 				source = files[package][case.split("/")[0]]
 				references = ""
-				if track == "pms" and package == "internal/phaseproto":
-					references = "".join(f' <a href="{url}">§{number}</a>' for number, url in worker_references(case, eapi))
+				if track == "pms":
+					references = "".join(f' <a href="{url}">§{number}</a>' for number, url in case_references(package, case, eapi))
 				rows.append(f'<tr data-track="{track}" data-eapi="{eapi}"><td>{tracks[track]}</td><td>{eapi}</td>'
 					f'<td><a href="{REPO}/blob/master/{escape(source)}">{escape(case)}</a>'
 					f'<small>{escape(source)}{references}</small></td></tr>')
@@ -193,7 +193,7 @@ These are the tests each suite must run. For reviewed coverage and open work,
 see <a href="pms.html">PMS conformance</a>. Other includes shared checks
 and cases without an EAPI in their name.</p>
 <p>Search by section number, such as <code>12.3.9</code>, to find linked
-phase tests. Section links describe what a case exercises. The mapping is
+build and replacement tests. Section links describe what a case exercises. The mapping is
 partial and the full audit is still open.</p>
 <div id="case-filter" hidden>
 <label>Suite<select id="case-track"><option value="">All suites</option>{options}</select></label>

@@ -91,24 +91,44 @@ class SiteTests(unittest.TestCase):
 	def test_worker_case_sections(self):
 		from runpy import run_path
 		from build import ROOT
-		from pms import worker_references
+		from pms import case_references
 
 		manifest = run_path(str(ROOT / "scripts/check_compatibility.py"))
 		page = self.pages["evidence.html"]
 		for api in manifest["EAPIS"]:
 			for case in manifest["worker_cases"](api):
-				refs = list(worker_references(case, api))
+				refs = list(case_references("internal/phaseproto", case, api))
 				self.assertTrue(refs, case)
 				for number, url in refs:
 					self.assertIn(f'href="{url}">§{number}</a>', page.html, case)
-			required = list(worker_references(f"TestPMSPhaseRequiredUse/{api}/valid", api))
+			required = list(case_references("internal/phaseproto", f"TestPMSPhaseRequiredUse/{api}/valid", api))
 			self.assertEqual(required[0][0], "8.2.7" if api == "7" else "7.3.4")
 		for edition, anchor in (
 			("7", "800008.2.7"), ("7", "900009.1.5"), ("8", "900009.1.5"),
 			("9", "13000012.3.8"), ("9", "13100012.3.9"),
 		):
 			self.assertIn(f"https://projects.gentoo.org/pms/{edition}/pms.html#x1-{anchor}", page.links)
-		self.assertEqual(list(worker_references("Unknown", "Other")), [])
+		self.assertEqual(list(case_references("internal/phaseproto", "Unknown", "Other")), [])
+
+	def test_rebuild_case_sections(self):
+		from runpy import run_path
+		from build import ROOT
+		from pms import case_references
+
+		manifest = run_path(str(ROOT / "scripts/check_compatibility.py"))
+		package = "internal/rebuild"
+		page = self.pages["evidence.html"]
+		for case in manifest["CHECKS"]["pms"][package]:
+			_, _, api = case.partition("/")
+			if api not in manifest["EAPIS"]:
+				continue
+			refs = list(case_references(package, case, api))
+			self.assertTrue(refs, case)
+			row = page.html.split(f">{case}</a>", 1)[1].split("</tr>", 1)[0]
+			for number, url in refs:
+				self.assertIn(f'href="{url}">§{number}</a>', row, case)
+		for edition, anchor in (("7", "780008.2.6.3"), ("8", "1030009.2"), ("9", "1000009.1.13")):
+			self.assertIn(f"https://projects.gentoo.org/pms/{edition}/pms.html#x1-{anchor}", page.links)
 
 	def test_release_history(self):
 		newest = f"release-{VERSION}.html"

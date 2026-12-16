@@ -83,6 +83,21 @@ arise --pretend --update --deep --newuse @@world
 arise --json --pretend install app-editors/vim
 @end example
 
+@section Preview a signed binary install
+@cindex Binary package hooks
+Use an absolute path to your trusted keyring.
+This preview requests only binary packages and runs no install hooks.
+
+@example
+arise --pretend -K --binpkg-require-signature \
+  --binpkg-trusted-keyring /etc/portage/trusted.gpg app-editors/vim
+@end example
+
+To run package hooks, Arise requires a trusted signed GPKG with a current
+Arise build environment. The incoming package supplies its setup and install
+hooks. Each departing package supplies its own saved removal hooks. If a
+replacement lacks usable removal hooks, review a source build.
+
 @section Install after review
 @cindex Install after review
 This command prompts for confirmation and adds Vim to the world set. Include @option{--oneshot} to leave world unchanged.

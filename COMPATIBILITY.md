@@ -27,6 +27,18 @@ covers 43,016 selections across EAPIs 7, 8 and 9.
 The static Arise binary can diagnose a system without
 Python. See the [recovery guide](docs/rescue.md).
 
+## Check the shared lock
+
+Run `make test-interop` with Python 3.14, Portage and a mounted `/proc`.
+The [handoff test](internal/oplock/portage_handoff_test.go) uses a temporary
+database. It forces the shared lock file to disappear while Arise is
+waiting, then asks Portage to acquire the lock again. Portage must report
+that the lock is busy until Arise releases it.
+
+This check covers the mutation lock. Separate Arise builds coordinate
+through an additional phase lock. Avoid running a second package manager
+during a build. It can change the installed dependencies before the merge.
+
 ## Gentoo Prefix
 
 Set `EPREFIX` to the installation path **inside** the target root.
