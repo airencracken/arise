@@ -50,8 +50,9 @@ func prepareIndependentPlanEvidence(graph *resolve.DepGraph, result *resolve.Res
 	}
 	policy, packagePolicy := freezeIndependentPolicy(cfg)
 	fixture, plan, err := planadapter.Freeze(graph, result, planadapter.Options{
-		BuildOnly: cfg.BuildPkgOnly,
-		Operation: operation, Targets: expandedTargets, OriginalTargets: targets,
+		ImplicitIUSE: cfg.PortageConfig.ImplicitIUSE(),
+		BuildOnly:    cfg.BuildPkgOnly,
+		Operation:    operation, Targets: expandedTargets, OriginalTargets: targets,
 		PartialMode: partialMode,
 		Policy:      policy, PackagePolicy: packagePolicy,
 		// A mounted target may share just one domain with the build host.

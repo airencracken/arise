@@ -356,6 +356,7 @@ type VersionInfo struct {
 	IUse                    string
 	InstalledUseFlags       map[string]bool
 	InstalledIUseFlags      map[string]bool
+	InstalledEffectiveIUse  []string // nil for legacy records without IUSE_EFFECTIVE
 	Installed               bool
 	Available               bool   // version exists in a configured repository
 	DepStr                  string // raw dependency string (combined)
@@ -473,12 +474,13 @@ func dependencyDomainForEAPI(depType DepType, rawEAPI string) DependencyDomain {
 
 // DepAtom holds a dependency atom and metadata.
 type DepAtom struct {
-	Atom        *atom.Atom
-	UseCond     string
-	Block       bool
-	StrongBlock bool
-	AnyOf       []*DepAtom
-	choices     [][]*DepAtom
+	Atom              *atom.Atom
+	UseCond           string
+	Block             bool
+	StrongBlock       bool
+	AnyOf             []*DepAtom
+	choices           [][]*DepAtom
+	conditionalOption bool // first member of an immediate USE-conditional alternative
 }
 
 // WorldSet represents the set of explicitly requested packages.
@@ -4178,6 +4180,9 @@ func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, decisionKey string
 			candidate.members = append(candidate.members, member{depAtom: &resolvedOpt, installedVI: inst, best: best, needsUseChange: needsUseChange})
 		}
 		if feasible && len(candidate.members) == 0 {
+			if enabledConditionalOption(option, optionFlags) {
+				return nil
+			}
 			continue
 		}
 		activeOptions++

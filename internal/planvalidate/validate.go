@@ -129,16 +129,18 @@ func validatePackageDependencies(fixture Fixture, pkg Package, installing bool, 
 }
 
 func validateDependencyField(node depstring.DepNode, raw string, pkg Package, installing bool) error {
-	// Frozen plans may already include recorded subslots. Check the owner's
-	// declarations only on source actions, since installed and binary
-	// records can omit disabled implicit flags.
+	// Older VDB and binary records can omit disabled implicit flags.
+	// Never let a selected flag extend a known set of declarations.
 	source := installing && pkg.MergeType != "binary" && (pkg.Authority == AuthorityEvaluated || pkg.Authority == AuthorityMD5Cache)
-	if !source || !eapis.Lookup(pkg.EAPI).Executable {
+	if (!source && !pkg.IUseEffectiveKnown) || !eapis.Lookup(pkg.EAPI).Executable {
 		return depstring.ValidatePackageDependenciesEAPI(node, pkg.EAPI)
 	}
 	refs, err := depstring.PlanDependencyFlags(node, raw, pkg.EAPI)
 	if err != nil {
 		return err
+	}
+	if pkg.IUseEffectiveKnown {
+		return depstring.CheckDependencyFlags(refs, nil, pkg.IUse)
 	}
 	return depstring.CheckDependencyFlags(refs, pkg.Use, pkg.IUse)
 }
@@ -534,10 +536,7 @@ func activeOption(node depstring.DepNode, use map[string]bool) bool {
 	var children []depstring.DepNode
 	switch n := node.(type) {
 	case *depstring.UseConditional:
-		if use[strings.TrimPrefix(n.Flag, "!")] == strings.HasPrefix(n.Flag, "!") {
-			return false
-		}
-		children = n.Children
+		return !depstring.InactiveChoice(n, use)
 	case *depstring.AllOfGroup:
 		children = n.Children
 	default:
@@ -749,7 +748,7 @@ func useDependenciesMatch(target Package, requirements []atom.UseFlag, owner *Pa
 		targetEnabled, declared := target.Use[requirement.Name]
 		if _, inIUse := target.IUse[requirement.Name]; inIUse {
 			declared = true
-		} else if target.IUse != nil {
+		} else if target.IUse != nil || target.IUseEffectiveKnown {
 			declared = false
 		}
 		if !declared {
@@ -822,7 +821,14 @@ func sortViolations(violations []Violation) {
 
 func validatePackageRequiredUse(pkg Package, violations *[]Violation) {
 	if strings.TrimSpace(pkg.RequiredUse) != "" {
-		node, err := depstring.ParseRequiredUse(pkg.RequiredUse)
+		var domain map[string]bool
+		if pkg.IUseEffectiveKnown && eapis.Lookup(pkg.EAPI).Executable {
+			domain = pkg.IUse
+			if domain == nil {
+				domain = map[string]bool{}
+			}
+		}
+		node, err := depstring.ParseRequiredUseFor(pkg.RequiredUse, domain)
 		if err != nil {
 			*violations = append(*violations, violation("invalid-required-use", pkg.CPV, pkg.RequiredUse, pkg.CPV, err.Error()))
 		} else if !depstring.RequiredUseSatisfied(node, pkg.Use) {

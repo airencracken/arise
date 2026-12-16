@@ -14,6 +14,7 @@ import (
 )
 
 type Options struct {
+	ImplicitIUSE       []string // profile declarations for source actions only
 	BuildOnly          bool
 	Operation          string
 	Targets            []string
@@ -54,7 +55,7 @@ func Freeze(graph *resolve.DepGraph, result *resolve.ResolveResult, opts Options
 		node := graph.Packages[cp]
 		for _, version := range sortedVersions(cp, node) {
 			if version.Installed {
-				installed = append(installed, packageFromVersion(cp, version, true, nil, opts.PackagePolicy))
+				installed = append(installed, opts.packageFromVersion(cp, version, true, nil))
 			}
 			if version.Available {
 				selectedAction, selectedForPlan := selected[actionKey(cpv(cp, version), version.Slot, version.Repository)]
@@ -62,7 +63,7 @@ func Freeze(graph *resolve.DepGraph, result *resolve.ResolveResult, opts Options
 					continue
 				}
 				action := &selectedAction
-				available = append(available, packageFromVersion(cp, version, false, action, opts.PackagePolicy))
+				available = append(available, opts.packageFromVersion(cp, version, false, action))
 			}
 		}
 	}
@@ -73,7 +74,7 @@ func Freeze(graph *resolve.DepGraph, result *resolve.ResolveResult, opts Options
 		if version == nil {
 			return planvalidate.Fixture{}, planvalidate.Plan{}, fmt.Errorf("plan adapter: selected package %s is absent from frozen graph", action.Atom)
 		}
-		pkg := packageFromVersion(action.Atom.CP(), version, false, &action, opts.PackagePolicy)
+		pkg := opts.packageFromVersion(action.Atom.CP(), version, false, &action)
 		plan.Actions = append(plan.Actions, planvalidate.Action{
 			ID: resolve.ActionIdentity(action), Kind: planvalidate.ActionInstall,
 			Package: pkg, Replaces: replacedCPV(graph, action), AlsoReplacesSlot: action.AlsoReplacesSlot,
@@ -90,7 +91,7 @@ func Freeze(graph *resolve.DepGraph, result *resolve.ResolveResult, opts Options
 			ID:            resolve.ActionIdentity(action),
 			Kind:          planvalidate.ActionRemove,
 			RemovalBefore: append([]string(nil), action.RemovalBefore...),
-			Package:       packageFromVersion(action.Atom.CP(), version, true, nil, opts.PackagePolicy),
+			Package:       opts.packageFromVersion(action.Atom.CP(), version, true, nil),
 		})
 	}
 	plan.Decisions = freezeDecisionLedger(result.DecisionLedger)
@@ -136,7 +137,7 @@ func freezeDomains(fixture *planvalidate.Fixture, opts Options) {
 		for _, cp := range sortedPackageKeys(graph) {
 			for _, version := range sortedVersions(cp, graph.Packages[cp]) {
 				if version.Installed {
-					packages = append(packages, packageFromVersion(cp, version, true, nil, nil))
+					packages = append(packages, opts.packageFromVersion(cp, version, true, nil))
 				}
 			}
 		}
@@ -218,9 +219,10 @@ func replacedCPV(graph *resolve.DepGraph, action resolve.PkgAction) string {
 	return ""
 }
 
-func packageFromVersion(cp string, version *resolve.VersionInfo, installed bool, action *resolve.PkgAction, policy func(string, string, string) planvalidate.PackagePolicy) planvalidate.Package {
+func (opts Options) packageFromVersion(cp string, version *resolve.VersionInfo, installed bool, action *resolve.PkgAction) planvalidate.Package {
 	use := version.UseFlags
-	iuse := parseIUse(version.IUse)
+	var iuse map[string]bool
+	known := false
 	dependencies := map[string]string{
 		"DEPEND": version.Depend, "RDEPEND": version.Rdepend,
 		"BDEPEND": version.Bdepend, "IDEPEND": version.Idepend, "PDEPEND": version.Pdepend,
@@ -230,7 +232,12 @@ func packageFromVersion(cp string, version *resolve.VersionInfo, installed bool,
 	authority := planvalidate.AuthorityEvaluated
 	if installed {
 		use = version.InstalledUseFlags
-		iuse = version.InstalledIUseFlags
+		known = version.InstalledEffectiveIUse != nil
+		if known {
+			iuse = effectiveDeclarations(nil, version.InstalledEffectiveIUse)
+		} else {
+			iuse = cloneBoolMap(version.InstalledIUseFlags)
+		}
 		dependencies = map[string]string{
 			"DEPEND": version.InstalledDepend, "RDEPEND": version.InstalledRdepend,
 			"BDEPEND": version.InstalledBdepend, "IDEPEND": version.InstalledIdepend, "PDEPEND": version.InstalledPdepend,
@@ -238,8 +245,15 @@ func packageFromVersion(cp string, version *resolve.VersionInfo, installed bool,
 		eapi = version.InstalledEAPI
 		requiredUse = version.InstalledRequiredUse
 		authority = planvalidate.AuthorityVDB
-	} else if !version.DependencyMetadataKnown {
-		authority = ""
+	} else {
+		if !version.DependencyMetadataKnown {
+			authority = ""
+		}
+		iuse = parseIUse(version.IUse)
+		if action != nil && action.MergeType != "binary" && opts.ImplicitIUSE != nil {
+			iuse = effectiveDeclarations(iuse, opts.ImplicitIUSE)
+			known = true
+		}
 	}
 	if action != nil {
 		use = action.UseFlags
@@ -248,7 +262,7 @@ func packageFromVersion(cp string, version *resolve.VersionInfo, installed bool,
 		NoRemovalHooks: installed && version.InstalledNoRemovalHooks,
 		CPV:            cpv(cp, version), Slot: version.Slot, Subslot: version.Subslot,
 		Repository: version.Repository, Authority: authority,
-		Use: cloneBoolMap(use), IUse: cloneBoolMap(iuse),
+		Use: cloneBoolMap(use), IUse: iuse, IUseEffectiveKnown: known,
 		Dependencies: dependencies, RequiredUse: requiredUse,
 		EAPI: eapi, Keywords: strings.Fields(version.Keywords), License: version.License,
 	}
@@ -260,7 +274,7 @@ func packageFromVersion(cp string, version *resolve.VersionInfo, installed bool,
 	// package.accept_keywords, and package.license rule for every repository
 	// candidate turns an independent audit into O(candidates * policy-rules)
 	// work without adding validation coverage.
-	if policy != nil && action != nil {
+	if policy := opts.PackagePolicy; policy != nil && action != nil {
 		slot := pkg.Slot
 		if pkg.Subslot != "" {
 			slot += "/" + pkg.Subslot

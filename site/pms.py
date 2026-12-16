@@ -55,6 +55,7 @@ CASE_SECTIONS = {
 	"internal/phaseproto": WORKER_SECTIONS,
 	"internal/rebuild": REBUILD_SECTIONS,
 	"cmd/arise": {
+		"TestPMSPlanEffectiveUse": ("8.3.4", "11.1.1"),
 		"TestPMSUninstallOrder": ("8.1", "8.2.2"),
 		"TestPMSConfigPrompt": ("9.1.14", "11.1.3"),
 		"TestPMSBuildRootAudit": ("8.1", "11.1.3"),
@@ -90,6 +91,9 @@ CASE_SECTIONS = {
 		"TestPMSRemovalMetadata": ("7.4",),
 	},
 	"internal/planadapter": {
+		"TestPMSRecordedDeclarations": ("11.1.1",),
+		"TestPMSUseChoices": ("7.3.4", "8.2.1", "8.2.2"),
+		"TestPMSConditionalAlternative": ("8.2.2", "8.2.3"),
 		"TestPMSFreezeBlocker": ("8.1", "8.3.2"),
 		"TestPMSJointRemoval": ("8.1", "8.2.1", "8.2.3", "8.3.3"),
 		"TestPMSInheritedRemoval": ("8.1", "8.3.2"),
@@ -205,6 +209,8 @@ ANCHORS = {
 	"8.2.1": (70, 74, 76),
 	"8.2.2": (71, 75, 77),
 	"8.2.3": (72, 76, 78),
+	"8.2.4": (73, 77, 79),
+	"8.2.5": (74, 78, 80),
 	"8.3.2": (77, 81, 83),
 	"8.3.3": (78, 82, 84),
 	"8.3.4": (79, 83, 85),
@@ -260,7 +266,14 @@ def case_references(package, case, eapi):
 	sections = CASE_SECTIONS.get(package, {}).get(name, ())
 	if not sections:
 		return
-	if name == "TestPMSRemovalAlternative":
+	if name == "TestPMSUseChoices":
+		sections += ({"any": "8.2.3", "exactly": "8.2.4", "at-most": "8.2.5"}[case.split("/")[-1]],)
+	elif name == "TestPMSRecordedDeclarations":
+		sections += {
+			"required": ("7.3.4",), "empty": ("7.3.4",),
+			"conditional": ("8.2.2",), "default": ("8.3.4",),
+		}.get(case.split("/")[-1], ())
+	elif name == "TestPMSRemovalAlternative":
 		sections += {
 			"independent": ("8.2.1",), "partial": ("8.2.1",),
 			"blocked": ("8.2.1", "8.3.2"), "unblocked": ("8.2.1", "8.3.2"),

@@ -529,17 +529,23 @@ func (nodes ResolverNodes) ToResolveGraph() *resolve.DepGraph {
 			iuse := make(map[string]bool)
 			for _, flag := range installed.IUse {
 				name := strings.TrimLeft(flag, "+-")
-				use[name] = false
+				if installed.EffectiveIUse == nil {
+					use[name] = false
+				}
 				iuse[name] = true
 			}
 			for _, flag := range installed.EffectiveIUse {
 				use[flag] = false
 			}
 			for _, flag := range installed.Use {
-				use[flag] = true
+				if _, declared := use[flag]; declared || installed.EffectiveIUse == nil {
+					use[flag] = true
+				}
 			}
 			vi := rg.AddVersionFromRepository(cp, installed.Version, installed.Slot, installed.Subslot, true, use, "", installed.Repository)
 			vi.InstalledIUseFlags = iuse
+			// Keep explicit declarations separate for --newuse comparisons.
+			vi.InstalledEffectiveIUse = installed.EffectiveIUse
 			vi.InstalledEAPI = installed.EAPI
 			vi.InstalledDepsKnown = true
 			vi.InstalledNoRemovalHooks = installed.NoRemovalHooks

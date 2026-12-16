@@ -63,7 +63,8 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 9.1.16 and 11, manual downloads | Default and custom `pkg_nofetch`, ordered `A` | Same | Same |
 | 8.1, [dependency timing](../../internal/integration/phase_order_test.go) | Source build prerequisites, runtime prerequisites with a circular exception, post dependencies by batch end | Add IDEPEND and require runtime dependencies before pkg_preinst even in cycles | Same as 8 |
 | 8.1 and 9.2, [removal hooks](../../internal/integration/departure_test.go) | Run both hooks with the old provider or a committed alternative on native and Prefix roots. Check that strongly blocked arrivals wait for removal | Same | Same |
-| 8.2, groups | Spacing, conditional LICENSE, RESTRICT, PROPERTIES and REQUIRED_USE | Same | Same |
+| 8.2, groups | Spacing, conditional LICENSE, RESTRICT and PROPERTIES. [All three REQUIRED_USE choice operators](../../internal/planadapter/use_choices_test.go) across 32 flag selections and eight expressions each | Same | Same |
+| 8.3.4 and 11.1.1, USE dependencies | [Source and installed plans](../../cmd/arise/effective_iuse_test.go), disabled implicit flags, defaults and [empty or absent declarations](../../internal/planadapter/effective_iuse_test.go) | Same | Same |
 | 8.3.1–2, operators and blockers | Version ranges, wildcards, weak self-blocks and blocked alternatives | Same | Same |
 | 8.1 and 8.2, simultaneous removals | [All six orders for 125 three-package graphs](../../internal/planadapter/departure_test.go), [alternative providers and cycles](../../internal/resolve/departure_test.go), [native and Prefix hooks](../../internal/integration/departure_test.go) | Same | Same |
 | 8.1 and 8.3.2, strong blockers | Build and merge timing, in-place conflicts and [four parallel jobs](../../internal/planadapter/departure_test.go) with all 24 display orders, 64 sets of waits and four dependency expressions | Also IDEPEND | Same as 8 |
@@ -286,7 +287,7 @@ with `--nodeps`.
 | 2–3 | [EAPI checks](../../internal/phaseproto/protocol_test.go) and [names and versions](../../internal/atom/) | Alternate metadata inputs, saved environments and wildcard edge cases |
 | 4–5 | [Repository configuration](../../internal/portage/) and [profiles](../../internal/profile/) | Repository precedence, profile migration and profile overrides in package environments |
 | 6–7 and 14 | [Ebuilds](../../internal/ebuild/) and [cache reader](../../internal/metadata/) | Variable defaults, live repository changes during indexing and wider uncached evaluation |
-| 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | Profile combinations, alternative changes across multiple simultaneous replacements, cross-root execution and binary upgrades |
+| 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | [Nested choices](#compare-use-constraints), simultaneous replacements, cross-root execution and binary upgrades |
 | 9–12 | [Worker](../../internal/phaseproto/) | Mixed-manager interference, phase counts across interrupted replacements (§11.3), environment and command failures |
 | 13 | [Merge tests](../../internal/merge/) | Full ebuild installs under Gentoo SELinux policy, shared directory ownership across upgrades and cross-slot library preservation |
 
@@ -450,6 +451,13 @@ is available. For older installations, `arise doctor deps --suggest`
 can also check against the current profile. A profile change may explain
 a discrepancy. Check the original build records before attempting repair.
 
+A disabled flag is still declared. If a profile supplies `foo` and leaves
+it off, `cat/lib[-foo]` can match and `cat/lib[foo(+)]` cannot. The
+`(+)` default applies only when the library lacks the flag. Arise uses
+the build profile for a source plan and the saved `IUSE_EFFECTIVE` for an
+installed package. An empty file records an empty set. A missing file
+leaves the historical implicit flags unknown.
+
 A complete Arise snapshot lists the functions present at installation.
 If both `pkg_prerm` and `pkg_postrm` were absent, removal can proceed
 without executing old code. An empty `DEFINED_PHASES` file alone does
@@ -515,6 +523,30 @@ sets coincide.
 This compares expression evaluation given identical flags. See
 [profile decisions](#compare-profile-decisions) for differences when
 each manager chooses its own flags.
+
+#### Nested choices
+
+Run `make compare-use-choices` to compare the three managers on
+[synthetic expressions](../../internal/planadapter/use_choices_test.go).
+The test checks the resolver, pre-phase checks and installed-state audit
+against a truth table. The comparison reports differences separately.
+
+| Test set | Selections | Portage 3.0.82.2 differences | pkgcore 0.12.47 differences |
+| --- | ---: | ---: | ---: |
+| Three EAPIs, three operators, eight expressions and 32 flag selections | 2,304 | 96 | 294 |
+
+For example, with all flags off, Arise accepts
+`|| ( ( a? ( b ) ) c )` in `REQUIRED_USE`. Both other managers reject
+it. All 96 Portage differences involved that extra set of parentheses.
+Arise treats the inner all-of group as satisfied when none of its
+children requires a flag. In `|| ( a? ( b ) c )`, the disabled conditional
+is a direct child, so Arise excludes it and requires `c`.
+
+[Section 8.2.3](https://projects.gentoo.org/pms/9/pms.html#x1-780008.2.3)
+specifies the direct-child rule. The treatment of a surrounding all-of
+group whose children are all inactive remains an open compatibility
+question. Package dependency checks currently skip that group. Avoid
+relying on the extra parentheses when writing portable ebuilds.
 
 ## Check a restricted download
 

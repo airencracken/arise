@@ -61,14 +61,17 @@ type Package struct {
 	Authority      MetadataAuthority `json:"metadata_authority"`
 	MergeType      string            `json:"merge_type,omitempty"`
 	Use            map[string]bool   `json:"use,omitempty"`
-	IUse           map[string]bool   `json:"iuse,omitempty"`
-	Dependencies   map[string]string `json:"dependencies,omitempty"`
-	RequiredUse    string            `json:"required_use,omitempty"`
-	EAPI           string            `json:"eapi,omitempty"`
-	Keywords       []string          `json:"keywords,omitempty"`
-	License        string            `json:"license,omitempty"`
-	Masked         bool              `json:"masked,omitempty"`
-	Policy         PackagePolicy     `json:"policy,omitempty"`
+	// IUse holds the effective declarations when known. An empty map
+	// must survive JSON independently of a missing legacy field.
+	IUse               map[string]bool   `json:"iuse,omitzero"`
+	IUseEffectiveKnown bool              `json:"iuse_effective_known,omitempty"`
+	Dependencies       map[string]string `json:"dependencies,omitempty"`
+	RequiredUse        string            `json:"required_use,omitempty"`
+	EAPI               string            `json:"eapi,omitempty"`
+	Keywords           []string          `json:"keywords,omitempty"`
+	License            string            `json:"license,omitempty"`
+	Masked             bool              `json:"masked,omitempty"`
+	Policy             PackagePolicy     `json:"policy,omitempty"`
 }
 
 type PackagePolicy struct {

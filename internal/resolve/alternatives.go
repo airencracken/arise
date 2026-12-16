@@ -33,6 +33,9 @@ func compileDependencies(root depstring.DepNode, cp, eapi string) ([]*DepAtom, e
 				if err := collect(child, "", &option); err != nil {
 					return err
 				}
+				if _, conditional := child.(*depstring.UseConditional); conditional && len(option) > 0 {
+					option[0].conditionalOption = true
+				}
 				group.choices = append(group.choices, option)
 			}
 			*out = append(*out, group)
@@ -78,6 +81,17 @@ func appendChoiceLeaves(dst []*DepAtom, choices [][]*DepAtom, cond string) []*De
 		}
 	}
 	return dst
+}
+
+// Flattened leaves carry the conjunction of their guards. PMS 8.2.3
+// excludes only a disabled direct guard. If the outer guard is enabled,
+// its children may all be optional without eliminating the alternative.
+func enabledConditionalOption(option []*DepAtom, flags map[string]bool) bool {
+	if len(option) == 0 || option[0] == nil || !option[0].conditionalOption {
+		return false
+	}
+	guard, _, _ := strings.Cut(option[0].UseCond, ",")
+	return conditionsEnabled(flags, guard)
 }
 
 func (o *DepAtom) choiceLabel() string {
@@ -133,7 +147,7 @@ func (r *resolver) choiceSatisfiedBy(choices [][]*DepAtom, flags, removed map[st
 				break
 			}
 		}
-		if enabled && matched {
+		if matched && (enabled || enabledConditionalOption(option, flags)) {
 			return true
 		}
 		active = active || enabled
