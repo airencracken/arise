@@ -625,20 +625,23 @@ declare -a ___ARISE_DOCOMPRESS_SKIP=()
 declare -a ___ARISE_DOSTRIP=(/)
 declare -a ___ARISE_DOSTRIP_SKIP=()
 ___arise_image_path() {
-
-	local path=${1-}
-	[[ ${ED-} && $path ]] || { printf 'image helper requires ED and a path\n' >&2; return 125; }
-	[[ /$path/ != */../* ]] || { printf 'image helper destination escapes image: %s\n' "$path" >&2; return 125; }
-	printf '%s/%s' "${ED%/}" "${path#/}"
+	local __arise_path=${1-} __arise_dir
+	[[ ${ED-} && $__arise_path ]] || { printf 'image helper requires ED and a path\n' >&2; return 125; }
+	[[ /$__arise_path/ != */../* ]] || { printf 'image helper destination escapes image: %s\n' "$__arise_path" >&2; return 125; }
+	__arise_path=${ED%/}/${__arise_path#/}
+	__arise_dir=$__arise_path
+	[[ ${2-} != leaf ]] || __arise_dir=${__arise_path%/*}
+	# Recheck at use, even when the phase already called insinto or exeinto.
+	___arise_staged_directory "$__arise_dir" || { printf 'unsafe image directory: %s\n' "$__arise_dir" >&2; return 125; }
+	printf '%s' "$__arise_path"
 }
 ___arise_safe_name() { [[ ${1-} && $1 != */* && $1 != . && $1 != .. ]]; }
 ___arise_install_dir() { install -d "${___ARISE_DIROPTIONS[@]}" -- "$@"; }
 ___arise_ensure_destination() {
 	(( $# == 1 )) || { printf '%s requires one destination\n' "${FUNCNAME[2]}"; return 1; }
-	local destination
-	destination=$(___arise_image_path "$1") || return
-	___arise_staged_directory "$destination" || return 1
-	[[ -d $destination ]] || install -d -- "$destination"
+	local __arise_destination
+	__arise_destination=$(___arise_image_path "$1") || return
+	[[ -d $__arise_destination ]] || install -d -- "$__arise_destination"
 }
 into() { ___arise_into "$@" || ___arise_helper_failure; }
 
@@ -680,6 +683,7 @@ ___arise_import_options() {
 # The command runs in a fresh process. Only the private copies of the
 # package variables cross exec in EAPI 9 (PMS 11.1).
 ___arise_external_command() {
+	local D=$___ARISE_CMD_D EPREFIX=$___ARISE_CMD_EPREFIX ___ARISE_LIBRARY_LINKS=''
 	local EAPI=$___ARISE_CMD_EAPI ED=$___ARISE_CMD_ED T=$___ARISE_CMD_T
 	local PF=$___ARISE_CMD_PF PN=$___ARISE_CMD_PN SLOT=$___ARISE_CMD_SLOT CATEGORY=$___ARISE_CMD_CATEGORY
 	local ROOT=$___ARISE_CMD_ROOT EROOT=$___ARISE_CMD_EROOT EBUILD_PHASE=$___ARISE_CMD_PHASE
@@ -692,6 +696,10 @@ ___arise_external_command() {
 	___arise_import_options DIR
 	local -a ___ARISE_DIROPTIONS=("${___ARISE_OPTIONS[@]}")
 	(( $# )) || { die -n "${0##*/} requires a filename"; return 1; }
+	if [[ ${0##*/} == new* && $1 == - && -t 0 ]]; then
+		die -n "${0##*/} cannot read from a terminal"
+		return 1
+	fi
 	"${0##*/}" "$@"
 }
 
@@ -711,6 +719,7 @@ ___arise_prepare_commands() {
 	[[ $___ARISE_COMMAND_DIR != *:* ]] || { printf 'command directory contains a colon\n' >&2; return 1; }
 	{
 		declare -f ___arise_abort_owner die ___arise_helper_failure ___arise_import_options ___arise_external_command \
+			___arise_staged_directory ___arise_install_library ___arise_library_link \
 			___arise_image_path ___arise_safe_name ___arise_install_dir ___arise_install_data_file \
 			___arise_install_data_tree ___arise_special_install ___arise_install_man \
 			___arise_change_attributes ___arise_resolve_owner ___arise_fowners ___arise_fperms \
@@ -778,9 +787,8 @@ dostrip() { ___arise_queue_paths dostrip "$@"; }
 docinto() { ___arise_docinto "$@" || ___arise_helper_failure; }
 ___arise_docinto() {
 	(( $# == 1 )) && [[ $1 ]] || { printf 'docinto requires one path\n'; return 1; }
-	local path=${1#/}
-	___arise_ensure_destination "/usr/share/doc/${PF:-package}/$path" || return
-	___ARISE_DOCDESTTREE=$path
+	___arise_ensure_destination "/usr/share/doc/${PF:-package}/${1#/}" || return
+	___ARISE_DOCDESTTREE=${1#/}
 }
 dobin() { ___arise_dobin "$@" || ___arise_helper_failure; }
 
@@ -801,7 +809,7 @@ ___arise_doexe() {
   (( $# > 0 )) || { printf 'doexe requires files\n'; return 1; }
   local source destination; destination=$(___arise_image_path "$___ARISE_EXEDESTTREE") || return
   [[ -d $destination ]] || install -d -m0755 -- "$destination" || return
-  for source in "$@"; do install "${___ARISE_EXEOPTIONS[@]}" -- "$source" "$destination/${source##*/}" || return; done
+  for source in "$@"; do install "${___ARISE_EXEOPTIONS[@]}" -T -- "$source" "$destination/${source##*/}" || return; done
 }
 newexe() { ___arise_newexe "$@" || ___arise_helper_failure; }
 ___arise_newexe() {
@@ -814,7 +822,7 @@ ___arise_newexe() {
     cat > "$temporary" || { rm -f -- "$temporary"; return 1; }
     source=$temporary
   fi
-  install "${___ARISE_EXEOPTIONS[@]}" -- "$source" "$destination/$2"
+  install "${___ARISE_EXEOPTIONS[@]}" -T -- "$source" "$destination/$2"
   local status=$?
   [[ -z $temporary ]] || rm -f -- "$temporary"
   return "$status"
@@ -1062,15 +1070,14 @@ unpack() {
 doins() { ___arise_doins "$@" || ___arise_helper_failure; }
 
 ___arise_install_data_file() {
-	local source=$1 target=$2 link distdir=${PORTAGE_ACTUAL_DISTDIR:-${DISTDIR-}}
-	if [[ -L $source ]]; then
-		link=$(readlink -- "$source") || return
-		if [[ -z $distdir || $link != "${distdir%/}/"* ]]; then
-			cp -PT --remove-destination -- "$source" "$target"
-			return
-		fi
+	local source=$1 target=$2
+	if [[ ! -L $source ]]; then
+		install "${___ARISE_INSOPTIONS[@]}" -T -- "$source" "$target"
+	elif [[ $___ARISE_LIBRARY_LINKS ]]; then
+		___arise_library_link "$source" "$target"
+	else
+		cp -PT --remove-destination -- "$source" "$target"
 	fi
-	install "${___ARISE_INSOPTIONS[@]}" -T -- "$source" "$target"
 }
 ___arise_install_data_tree() {
 	local source=$1 target=$2 child
@@ -1129,7 +1136,7 @@ ___arise_newins() {
     cat > "$temporary" || { rm -f -- "$temporary"; return 1; }
     source=$temporary
   fi
-  if [[ $links == preserve && -e $source ]]; then
+  if [[ $links == preserve ]]; then
     ___arise_install_data_file "$source" "$destination/$2"
   else
     install "${___ARISE_INSOPTIONS[@]}" -T -- "$source" "$destination/$2"
@@ -1153,13 +1160,13 @@ ___arise_special_install() {
       cat > "$temporary" || { rm -f -- "$temporary"; return 1; }
       source=$temporary
     fi
-    install -m "$mode" -- "$source" "$target/$rename"
+    install -m "$mode" -T -- "$source" "$target/$rename"
     local status=$?
     [[ -z $temporary ]] || rm -f -- "$temporary"
     return "$status"
   fi
   for source in "$@"; do
-    install -m "$mode" -- "$source" "$target/${source##*/}" || return
+    install -m "$mode" -T -- "$source" "$target/${source##*/}" || return
   done
 }
 doinitd() { ___arise_doinitd "$@" || ___arise_helper_failure; }
@@ -1200,14 +1207,41 @@ doheader() { ___arise_doheader "$@" || ___arise_helper_failure; }
 ___arise_doheader() { local old=$___ARISE_INSDESTTREE oldopts=("${___ARISE_INSOPTIONS[@]}") olddiropts=("${___ARISE_DIROPTIONS[@]}"); ___ARISE_INSDESTTREE=/usr/include; if [[ ${EAPI-} == [89] ]]; then ___ARISE_INSOPTIONS=(-m0644); ___ARISE_DIROPTIONS=(-m0755); fi; doins "$@"; local status=$?; ___ARISE_INSDESTTREE=$old; ___ARISE_INSOPTIONS=("${oldopts[@]}"); ___ARISE_DIROPTIONS=("${olddiropts[@]}"); return "$status"; }
 newheader() { ___arise_newheader "$@" || ___arise_helper_failure; }
 ___arise_newheader() { [[ $# == 2 ]] || { printf 'newheader requires source and name\n'; return 1; }; local old=$___ARISE_INSDESTTREE oldopts=("${___ARISE_INSOPTIONS[@]}") olddiropts=("${___ARISE_DIROPTIONS[@]}"); ___ARISE_INSDESTTREE=/usr/include; if [[ ${EAPI-} == [89] ]]; then ___ARISE_INSOPTIONS=(-m0644); ___ARISE_DIROPTIONS=(-m0755); fi; ___arise_newins dereference "$@"; local status=$?; ___ARISE_INSDESTTREE=$old; ___ARISE_INSOPTIONS=("${oldopts[@]}"); ___ARISE_DIROPTIONS=("${olddiropts[@]}"); return "$status"; }
+# Keep link chains intact, including links to libraries installed later.
+___arise_library_link() {
+	local link source dir
+	link=$(readlink -- "$1") || return
+	if [[ $link == /* ]]; then
+		source=$(realpath -ms -- "$1") || return
+		dir=$EPREFIX/${___ARISE_INSDESTTREE#/}
+		if [[ ${link%/*} == "${source%/*}" ]]; then
+			link=${link##*/}
+		else
+			[[ $link != "${D%/}/"* ]] || link=/${link#"${D%/}/"}
+			link=$(realpath -ms --relative-to="$dir" -- "$link") || return
+		fi
+	fi
+	ln -snfT -- "$link" "$2"
+}
+___arise_install_library() {
+	local ___ARISE_LIBRARY_LINKS=1 ___ARISE_INSDESTTREE action=$2
+	local -a ___ARISE_INSOPTIONS=("-m$1")
+	shift 2
+	___ARISE_INSDESTTREE=$___ARISE_DESTTREE/$(get_libdir) || return
+	if [[ $action == new ]]; then
+		___arise_newins preserve "$@"
+	else
+		___arise_doins "$@"
+	fi
+}
 dolib.a() { ___arise_dolib.a "$@" || ___arise_helper_failure; }
-___arise_dolib.a() { local old=$___ARISE_INSDESTTREE oldopts=("${___ARISE_INSOPTIONS[@]}"); ___ARISE_INSDESTTREE=$___ARISE_DESTTREE/$(get_libdir); ___ARISE_INSOPTIONS=(-m0644); doins "$@"; local status=$?; ___ARISE_INSDESTTREE=$old; ___ARISE_INSOPTIONS=("${oldopts[@]}"); return "$status"; }
+___arise_dolib.a() { ___arise_install_library 0644 files "$@"; }
 dolib.so() { ___arise_dolib.so "$@" || ___arise_helper_failure; }
-___arise_dolib.so() { local old=$___ARISE_INSDESTTREE oldopts=("${___ARISE_INSOPTIONS[@]}"); ___ARISE_INSDESTTREE=$___ARISE_DESTTREE/$(get_libdir); ___ARISE_INSOPTIONS=(-m0755); doins "$@"; local status=$?; ___ARISE_INSDESTTREE=$old; ___ARISE_INSOPTIONS=("${oldopts[@]}"); return "$status"; }
+___arise_dolib.so() { ___arise_install_library 0755 files "$@"; }
 newlib.a() { ___arise_newlib.a "$@" || ___arise_helper_failure; }
-___arise_newlib.a() { [[ $# == 2 ]] || { printf 'newlib.a requires source and name\n'; return 1; }; local old=$___ARISE_INSDESTTREE oldopts=("${___ARISE_INSOPTIONS[@]}"); ___ARISE_INSDESTTREE=$___ARISE_DESTTREE/$(get_libdir); ___ARISE_INSOPTIONS=(-m0644); ___arise_newins dereference "$@"; local status=$?; ___ARISE_INSDESTTREE=$old; ___ARISE_INSOPTIONS=("${oldopts[@]}"); return "$status"; }
+___arise_newlib.a() { ___arise_install_library 0644 new "$@"; }
 newlib.so() { ___arise_newlib.so "$@" || ___arise_helper_failure; }
-___arise_newlib.so() { [[ $# == 2 ]] || { printf 'newlib.so requires source and name\n'; return 1; }; local old=$___ARISE_INSDESTTREE oldopts=("${___ARISE_INSOPTIONS[@]}"); ___ARISE_INSDESTTREE=$___ARISE_DESTTREE/$(get_libdir); ___ARISE_INSOPTIONS=(-m0755); ___arise_newins dereference "$@"; local status=$?; ___ARISE_INSDESTTREE=$old; ___ARISE_INSOPTIONS=("${oldopts[@]}"); return "$status"; }
+___arise_newlib.so() { ___arise_install_library 0755 new "$@"; }
 fperms() { ___arise_fperms "$@" || ___arise_helper_failure; }
 
 ___arise_fperms() { ___arise_change_attributes chmod "$@"; }
@@ -1237,7 +1271,7 @@ ___arise_change_attributes() {
 			[[ $arg ]] || return 1
 			operand=$arg
 		else
-			path=$(___arise_image_path "$arg") || return
+			path=$(___arise_image_path "$arg" leaf) || return
 			paths+=("$path")
 		fi
 	done
@@ -1264,11 +1298,11 @@ ___arise_dosym() {
 		[[ $target == /* ]] || { printf 'dosym -r requires an absolute target\n'; return 1; }
 		target=$(realpath -ms --relative-to="${destination%/*}/" -- "$target") || return
 	fi
-	image_destination=$(___arise_image_path "$destination") || return
+	image_destination=$(___arise_image_path "$destination" leaf) || return
 	image_root=$(realpath -m -- "$ED") || return
 	parent=$(realpath -m -- "${image_destination%/*}") || return
 	[[ $parent == "$image_root" || $parent == "$image_root"/* ]] || { printf 'dosym destination escapes image\n'; return 1; }
-	___arise_install_dir "${image_destination%/*}" || return
+	[[ -d ${image_destination%/*} ]] || ___arise_install_dir "${image_destination%/*}" || return
 	ln -snfT -- "$target" "$image_destination"
 }
 dohard() { die "dohard is banned for EAPI ${EAPI-unknown}"; }
@@ -1426,7 +1460,7 @@ ___arise_install_man() {
 	[[ -f $source ]] || { printf 'doman: missing file %s\n' "$source" >&2; return 1; }
 	[[ -s $source ]] || return 0
 	destination=$(___arise_image_path "/usr/share/man/${language:+$language/}man${section:0:1}") || return
-	mkdir -p -- "$destination" && install -m0644 -- "$source" "$destination/$name$suffix"
+	mkdir -p -- "$destination" && install -m0644 -T -- "$source" "$destination/$name$suffix"
 }
 newman() { ___arise_newman "$@" || ___arise_helper_failure; }
 ___arise_newman() (
@@ -1453,7 +1487,7 @@ ___arise_domo() {
     locale=${source##*/}; locale=${locale%.*}
     destination=$(___arise_image_path "/usr/share/locale/$locale/LC_MESSAGES") || return
     install -d -m0755 -- "$destination" || return
-    install -m0644 -- "$source" "$destination/${MOPREFIX:-${PN:-messages}}.mo" || return
+    install -m0644 -T -- "$source" "$destination/${MOPREFIX:-${PN:-messages}}.mo" || return
   done
 }
 
@@ -1598,13 +1632,13 @@ ___arise_compress_links() {
 # Never resolve a staged directory symlink in the host namespace. In
 # particular, find -P alone does not protect intermediate path components.
 ___arise_staged_directory() {
-	local path=${1%/}
-	[[ ${D-} == /* && $path/ == "${D%/}"/* && $path/ != */../* ]] || return 1
-	while [[ $path != "${D%/}" ]]; do
-		[[ ! -L $path ]] || return 1
-		path=${path%/*}
+	local __arise_path=${1%/}
+	[[ ${D-} == /* && $__arise_path/ == "${D%/}"/* && $__arise_path/ != */../* ]] || return 1
+	while [[ $__arise_path != "${D%/}" ]]; do
+		[[ ! -L $__arise_path ]] || return 1
+		__arise_path=${__arise_path%/*}
 	done
-	[[ ! -L $path ]]
+	[[ ! -L $__arise_path ]]
 }
 
 # Each included subtree needs only one walk, even if an ebuild requested
@@ -1667,6 +1701,9 @@ ___arise_compress_files() {
 			IFS= read -r -d '' -n 5 header < "$path" || continue
 			case $header in
 				$'\x1f\x8b'*|BZh[1-9]*|$'\xfd7zXZ'|$'\x28\xb5\x2f\xfd'*) continue ;;
+				# Zstd streams may begin with a skippable frame
+				# (little-endian magic 0x184D2A50 through 0x184D2A5F).
+				[P-_]$'\x2a\x4d\x18'*) continue ;;
 			esac
 			files+=("$relative")
 		done < <(find "$path" \( -type l -o -type f -links 1 -size +128c \) -print0)
@@ -2333,6 +2370,7 @@ ___arise_run_one_phase() {
 	# before running any package commands.
 	trap 'exit 1' USR1
 	local -x ___ARISE_COMMAND_OWNER=$BASHPID
+	local -x ___ARISE_CMD_D=${D-} ___ARISE_CMD_EPREFIX=${EPREFIX-}
 	local -x ___ARISE_CMD_EAPI=$EAPI ___ARISE_CMD_ED=${ED-} ___ARISE_CMD_T=${T-}
 	local -x ___ARISE_CMD_PF=${PF-} ___ARISE_CMD_PN=${PN-} ___ARISE_CMD_SLOT=${SLOT-} ___ARISE_CMD_CATEGORY=${CATEGORY-}
 	local -x ___ARISE_CMD_ROOT=${ROOT-} ___ARISE_CMD_EROOT=${EROOT-} ___ARISE_CMD_PHASE=$EBUILD_PHASE

@@ -18,7 +18,7 @@ TESTS = {
 		"MagicEclassVariables", "ProfilePhaseEnvironment", "ProfileRestoredEnvironment",
 		"DefaultPrepare", "VersionHelpers", "SystemCommands", "Unpack", "UnpackBehavior",
 		"InstallDocs", "DebugCommands", "DebugOutput", "Edo", "Output", "NonfatalInvocation",
-		"BannedCommands", "Pipeline", "ErrorCommands", "ExternalCommands", "InstallFailures",
+		"BannedCommands", "Pipeline", "ErrorCommands", "ExternalCommands", "InstallFailures", "InstallCommands", "Staging",
 	)
 }
 

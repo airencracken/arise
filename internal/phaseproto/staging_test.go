@@ -2,6 +2,7 @@ package phaseproto
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -137,17 +138,18 @@ pkg_preinst() { [[ -f $ED/usr/share/man/man1/page.1 ]] || die "root exclusion ig
 				r := stagedBuild(t, api, `src_install() {
 	local doc=$ED/usr/share/doc/$PF
 	mkdir -p "$doc/html" "$ED/opt/book/skip" "$ED/opt/book/skipper"
-	for name in intro skip/note skipper/note; do printf '%0400d' 0 > "$ED/opt/book/$name"; done
+	for name in intro plain skip/note skipper/note; do printf '%0400d' 0 > "$ED/opt/book/$name"; done
 	cp "$ED/opt/book/intro" "$doc/html/index"
 	ln -s "$EPREFIX/opt/book/intro" "$ED/opt/book/link"
 	ln -s ../link "$ED/opt/book/skipper/chain"
 	docompress /opt/book /opt//book/./intro /opt/book /missing
-	docompress -x /opt//book/./skip///
-	docompress /opt/book/skip/note
+	docompress -x /opt//book/./skip/// /opt/book/plain
+	docompress /opt/book/skip/note /opt/book/plain
+	[[ -f $ED/opt/book/intro && ! -e $ED/opt/book/intro.gz ]] || die "early compression"
 }
 pkg_preinst() {
 	[[ -f $ED/opt/book/intro.gz && -f $ED/opt/book/skipper/note.gz ]] || die "compression missing before preinst"
-	[[ -f $ED/opt/book/skip/note && -f $ED/usr/share/doc/$PF/html/index ]] || die "exclusion ignored"
+	[[ -f $ED/opt/book/plain && -f $ED/opt/book/skip/note && -f $ED/usr/share/doc/$PF/html/index ]] || die "exclusion ignored"
 	[[ $(readlink "$ED/opt/book/link.gz") == "$EPREFIX/opt/book/intro.gz" ]] || die "absolute Prefix link"
 	[[ $(readlink "$ED/opt/book/skipper/chain.gz") == ../link.gz ]] || die "relative chain"
 }`)
@@ -212,7 +214,7 @@ pkg_preinst() {
 					raw[i] = byte(i)
 				}
 				for _, tool := range []string{"gzip", "bzip2", "xz", "zstd"} {
-					r := stagedBuild(t, api, `src_install() { insinto /usr/share/doc/$PF; doins packed; }`)
+					r := stagedBuild(t, api, `src_install() { insinto /usr/share/doc/$PF; doins packed*; }`)
 					r.Env = map[string]string{"PORTAGE_COMPRESS": tool}
 					cmd := exec.CommandContext(t.Context(), tool, "-c")
 					cmd.Stdin = bytes.NewReader(raw)
@@ -220,9 +222,30 @@ pkg_preinst() {
 					if err != nil || len(packed) <= 128 {
 						t.Fatalf("%s fixture: %d bytes, %v", tool, len(packed), err)
 					}
-					writeBuildFile(t, filepath.Join(r.SourceDir, "packed"), string(packed), 0644)
+					files := map[string]string{"packed": string(packed)}
+					if tool == "zstd" {
+						// A valid stream may start with any of 16 skippable
+						// frame types. Use a zero-length payload for each.
+						var stream bytes.Buffer
+						for magic := byte(0x50); magic <= 0x5f; magic++ {
+							header := []byte{magic, 0x2a, 0x4d, 0x18, 0, 0, 0, 0}
+							name := fmt.Sprintf("packed-%x", magic)
+							files[name] = string(header) + string(packed)
+							stream.WriteString(files[name])
+						}
+						verify := exec.CommandContext(t.Context(), "zstd", "-tq")
+						verify.Stdin = &stream
+						if out, err := verify.CombinedOutput(); err != nil {
+							t.Fatalf("invalid skippable frame stream: %v %s", err, out)
+						}
+					}
+					for name, data := range files {
+						writeBuildFile(t, filepath.Join(r.SourceDir, name), data, 0644)
+					}
 					runPhaseStateSequence(t, r, false, "src_install")
-					checkBuildFile(t, filepath.Join(r.ImageDir, "usr/share/doc/state-probe-1/packed"), string(packed))
+					for name, data := range files {
+						checkBuildFile(t, filepath.Join(r.ImageDir, "usr/share/doc/state-probe-1", name), data)
+					}
 				}
 			})
 		})

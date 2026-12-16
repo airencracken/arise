@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
-func TestStagingHelpersMatchPortage(t *testing.T) {
-	// The fixture checks the helper statuses, paths, and modes observed in Portage.
+func TestStagingHelperResults(t *testing.T) {
+	// Portage baseline with explicit PMS exceptions marked in the fixture.
 	body, err := os.ReadFile("testdata/staging-helpers.ebuild")
 	if err != nil {
 		t.Fatal(err)

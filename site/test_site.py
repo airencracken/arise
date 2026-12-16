@@ -161,6 +161,9 @@ class SiteTests(unittest.TestCase):
 
 		for api in ("7", "8", "9"):
 			for name, mode, expected in (
+				("InstallCommands", "library-prefix", {"11.1.3", "12.3.9"}),
+				("InstallCommands", "terminal", {"12.3.1", "12.3.9"}),
+				("InstallCommands", "destinations", {"12.3.10", "12.3.17"}),
 				("InstallFailures", "fperms", {"12.3.1", "12.3.9"}),
 				("InstallFailures", "exeinto", {"12.3.1", "12.3.10"}),
 				("Output", "exit", {"12.3.5", "12.3.6"}),

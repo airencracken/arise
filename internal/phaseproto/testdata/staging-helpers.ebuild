@@ -45,7 +45,9 @@ src_install() {
 	check_entry 'symlink missing' /data/dangling
 	check_status 0 newins linked renamed-link
 	check_entry 'symlink tree/sub/data' /data/renamed-link
-	check_status 1 newins dangling invalid-renamed-link
+	# PMS 12.3.9 extends doins link preservation to newins, including dangling links.
+	check_status 0 newins dangling renamed-dangling
+	check_entry "symlink missing" /data/renamed-dangling
 	check_status 0 newins - generated <<< 'newins stdin control'
 	check_entry 'regular file 640' /data/generated
 	check_status 0 fperms -R 0750 /data/tree

@@ -118,6 +118,7 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 12.3.1 and 12.3.8–9, [external commands](../../internal/phaseproto/external_commands_test.go) | Run emake and install helpers through xargs. Exercise both forms of nonfatal and restored install options | Same | Pass private command state without exporting ED or PF. Exclude domo |
 | 12.3.8, [build commands](../../internal/phaseproto/build_commands_test.go) | Check native, Prefix and cross configure arguments, make options and failures | Also test datarootdir and static library detection | Same as 8 |
 | 12.3.15, [get_libdir](../../internal/phaseproto/library_layout_test.go) | Check unset, empty and nested ABI directories through configure and installation | Same | Same |
+| 12.3.9–10, [install commands](../../internal/phaseproto/install_commands_test.go) | Check symlinks, modes, manual languages, redirected input and destination changes. Reject dosym -r | Compare dosym -r with listing 12.2 in native and Prefix images | Same as 8 |
 | 12.3.1 and 12.3.9–10, [install failures](../../internal/phaseproto/install_failure_test.go) | Check recovery under nonfatal and immediate abort on the same failure for 35 helpers | Same | 34 helpers because domo is banned |
 | 12.3.10, [destinations](../../internal/phaseproto/staging_test.go) | Create directories immediately. Apply insopts to doconfd, doenvd and doheader and exeopts to doinitd | Use fixed modes for those four helpers | Same as 8 |
 | 12.3.11, [staging](../../internal/phaseproto/staging_test.go) | Check phase limits, overlapping paths, links, compression and selective stripping under Prefix | Same | Same |
@@ -516,7 +517,7 @@ The global list includes expanded and forced flags and excludes masked
 ones. Individual packages can have different USE selections.
 
 On 2026-12-16 the same Gentoo tree produced these results. Each root
-passed 416 worker cases across EAPIs 7–9. The USE counts are exact set
+passed 476 worker cases across EAPIs 7–9. The USE counts are exact set
 matches against that root’s Portage. All three installed databases
 passed `doctor vdb`.
 
@@ -526,8 +527,8 @@ passed `doctor vdb`.
 | Base profile, merged OpenRC stage3 of 2026-12-06 | 3.0.83-r1 | 153 | 292 |
 | `systemd`, merged stage3 of 2026-12-13 | 3.0.83-r2 | 155 | 317 |
 
-Each passing cell covers 136 worker cases for EAPI 7, 139 for EAPI 8
-or 141 for EAPI 9. Each refusal reported the required version before
+Each passing cell covers 156 worker cases for EAPI 7, 159 for EAPI 8
+or 161 for EAPI 9. Each refusal reported the required version before
 sourcing the ebuild.
 
 | Bash | EAPI 7 | EAPI 8 | EAPI 9 |
@@ -685,12 +686,24 @@ Inside a phase, `type -t doins` and `type -t emake` should print
 worker. Keep its entry in `PATH` when adding a toolchain. The build
 temporary directory must allow execution.
 
+Use `readlink "$ED/path/to/file"` to check a staged link. Both `doins`
+and `newins` preserve the link even if its target is missing. Portage
+3.0.82.2-r1 rejects a dangling source for `newins`. To install the
+contents instead, resolve the source first. Library helpers install
+relative links. Check the link chain under `$ED/usr/$(get_libdir)`.
+
+Pass a pipe or a redirected file to `newins - name`. All `new*` helpers
+reject terminal input in this form. If a destination becomes a symlink,
+select a real directory inside the image before trying again.
+
 Call `docompress` and `dostrip` inside `src_install`. Give paths relative
 to the image root, such as `/opt/tool`, even under Prefix. An exclusion
 wins over a later inclusion. With `RESTRICT=strip`, use `dostrip /opt/tool`
 to select just that file. Check `FEATURES` for `nostrip` if symbols remain.
 Arise also leaves hard-linked files intact and skips compression if an
-excluded link needs the original name.
+excluded link needs the original name. Arise checks compressed data even
+when a filename lacks an extension, including zstd streams that start
+with a skippable frame.
 
 For a failed default test, look for missing prerequisites of `check`
 or `test` in the build log. Arise probes GNU make in the C locale.

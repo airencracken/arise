@@ -75,6 +75,7 @@ WORKER_SECTIONS = {
 	"TestPMSUseAndListHelpers": ("12.3.12", "12.3.13"),
 	"TestPMSUseQueryDomain": ("12.3.12",),
 	"TestPMSQueryDomains": ("12.3.4",),
+	"TestPMSInstallCommands": ("12.3.9",),
 	"TestPMSInstallDestinations": ("12.3.10",),
 	"TestPMSStaging": ("12.3.11",),
 	"TestPMSStripPolicy": ("12.3.11", "11.1.3"),
@@ -481,6 +482,13 @@ def case_references(package, case, eapi):
 	elif name == "TestPMSDefaultBuild" and not case.endswith(("/batch", "/split")):
 		phase = {"src_configure": "9.1.6", "src_compile": "9.1.7", "src_install": "9.1.9"}
 		sections = (phase[case.split("/")[-1]], "9.1.17")
+	elif name == "TestPMSInstallCommands":
+		if mode == "destinations":
+			sections = ("12.3.10", "12.3.17")
+		elif mode.endswith("-prefix"):
+			sections += ("11.1.3",)
+		elif mode in ("terminal", "redirect"):
+			sections += ("12.3.1",)
 	elif name in ("TestPMSInstallDestinations", "TestPMSStaging") and case.endswith("/prefix"):
 		sections += ("11.1.3",)
 	elif name == "TestPMSStripPolicy" and not case.endswith(("/root", "/excluded")):
