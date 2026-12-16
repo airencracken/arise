@@ -677,8 +677,11 @@ return status 1. Global @option{--json} is supported.
 
 @item doctor deps [--suggest | --without @var{cpv} ...]
 Report installed RDEPEND, PDEPEND and REQUIRED_USE findings without an
-index. Use @option{--suggest} for a same-slot lookup against the local
-index and configured visibility policy. Use @option{--without} to
+index. Check stored flags against @file{IUSE_EFFECTIVE} when present.
+Use @option{--suggest} for a same-slot lookup against the local index.
+For older records that lack @file{IUSE_EFFECTIVE}, this option also
+checks flag names against the current profile. Verify any discrepancy
+against the original build before restoring a record. Use @option{--without} to
 simulate excluding exact installed versions and identify new failures.
 This does not check world selection or ELF safety. Findings give exit
 status 1. Global @option{--json} is supported.

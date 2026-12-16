@@ -8,6 +8,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/airencracken/arise/internal/portage"
 )
 
 func addDoctorRecord(t *testing.T, root, cpv, slot string, fields map[string]string) {
@@ -31,7 +33,7 @@ func TestDoctorDependenciesOffline(t *testing.T) {
 	addDoctorRecord(t, root, "cat/good-1", "0", map[string]string{"BDEPEND": "cat/compiler", "RDEPEND": "dev-db/sqlite:3/3= || ( cat/lib dev-db/sqlite )"})
 	addDoctorRecord(t, root, "cat/client-1", "2", map[string]string{"RDEPEND": "cat/lib:0/3= cat/lib:0/3=", "PDEPEND": "missing? ( cat/gone )"})
 	addDoctorRecord(t, root, "cat/other-1", "1", map[string]string{"REQUIRED_USE": "${PYTHON_REQUIRED_USE}"})
-	r, err := diagnoseDependencies(t.Context(), root, nil)
+	r, err := diagnoseDependencies(t.Context(), root, nil, nil)
 	if err != nil || r.Before != 2 || !reflect.DeepEqual(r.Owners, []string{"cat/client-1", "cat/other-1"}) {
 		t.Fatalf("report=%+v err=%v", r, err)
 	}
@@ -47,7 +49,7 @@ func TestDoctorDependenciesOffline(t *testing.T) {
 			t.Errorf("missing %q in %s", text, out.String())
 		}
 	}
-	r, err = diagnoseDependencies(t.Context(), root, []string{"dev-db/sqlite-3"})
+	r, err = diagnoseDependencies(t.Context(), root, []string{"dev-db/sqlite-3"}, nil)
 	if err != nil || len(r.Findings) != 3 {
 		t.Fatalf("simulation=%+v err=%v", r, err)
 	}
@@ -64,19 +66,57 @@ func TestDoctorDependenciesOffline(t *testing.T) {
 			t.Errorf("wrong impact %+v", f)
 		}
 	}
-	r, err = diagnoseDependencies(t.Context(), root, []string{"cat/client-1", "cat/other-1"})
+	r, err = diagnoseDependencies(t.Context(), root, []string{"cat/client-1", "cat/other-1"}, nil)
 	if err != nil || len(r.Findings) != 0 || r.Before != 2 || r.Records != 5 {
 		t.Fatalf("simulation=%+v err=%v", r, err)
 	}
 	for _, target := range [][]string{{"cat/missing-1"}, {"cat/lib"}, {"cat/good-1", "cat/good-1"}} {
-		if _, err := diagnoseDependencies(t.Context(), root, target); err == nil {
+		if _, err := diagnoseDependencies(t.Context(), root, target, nil); err == nil {
 			t.Errorf("accepted %v", target)
 		}
 	}
 	if err := os.Mkdir(filepath.Join(root, "cat/interrupted-1"), 0755); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := diagnoseDependencies(t.Context(), root, nil); err == nil || !strings.Contains(err.Error(), "doctor vdb") {
+	if _, err := diagnoseDependencies(t.Context(), root, nil, nil); err == nil || !strings.Contains(err.Error(), "doctor vdb") {
 		t.Fatalf("incomplete records accepted: %v", err)
+	}
+}
+
+func TestDoctorInstalledConstraints(t *testing.T) {
+	root := t.TempDir()
+	addDoctorRecord(t, root, "cat/valid-1", "0", map[string]string{"IUSE": "ssl", "USE": "", "IUSE_EFFECTIVE": "implicit ssl", "REQUIRED_USE": "ssl? ( implicit )"})
+	addDoctorRecord(t, root, "cat/stale-1", "0", map[string]string{"IUSE": "ssl", "USE": "", "IUSE_EFFECTIVE": "", "REQUIRED_USE": "ssl? ( implicit )"})
+	addDoctorRecord(t, root, "cat/unknown-1", "0", map[string]string{"IUSE": "ssl", "IUSE_EFFECTIVE": "ssl", "REQUIRED_USE": "!ssl"})
+	addDoctorRecord(t, root, "cat/legacy-1", "0", map[string]string{"IUSE": "ssl", "USE": "", "REQUIRED_USE": "ssl? ( implicit )"})
+	report, err := diagnoseDependencies(t.Context(), root, nil, nil)
+	if err != nil || report.Before != 2 || !reflect.DeepEqual(report.Owners, []string{"cat/stale-1", "cat/unknown-1"}) {
+		t.Fatalf("offline report=%+v err=%v", report, err)
+	}
+	for _, machine := range []bool{false, true} {
+		var out bytes.Buffer
+		if err := writeDependencyReport(&out, report, machine); err != nil {
+			t.Fatal(err)
+		}
+		for _, msg := range []string{"implicit", "IUSE_EFFECTIVE", "missing USE"} {
+			if !strings.Contains(out.String(), msg) {
+				t.Errorf("missing %q in %s", msg, out.String())
+			}
+		}
+	}
+	for _, implicit := range []string{"", "implicit"} {
+		cfg := &portage.Config{MakeConf: map[string]string{"IUSE_IMPLICIT": implicit}}
+		suggest, err := diagnoseDependencies(t.Context(), root, nil, cfg)
+		want := []string{"cat/stale-1", "cat/unknown-1"}
+		if implicit == "" {
+			want = append([]string{"cat/legacy-1"}, want...)
+		}
+		if err != nil || !reflect.DeepEqual(suggest.Owners, want) {
+			t.Fatalf("profile %q: report=%+v err=%v", implicit, suggest, err)
+		}
+	}
+	report, err = diagnoseDependencies(t.Context(), root, []string{"cat/unknown-1"}, nil)
+	if err != nil || report.Before != 2 || len(report.Findings) != 1 || report.Findings[0].Introduced {
+		t.Fatalf("simulation=%+v err=%v", report, err)
 	}
 }

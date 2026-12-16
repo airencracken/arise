@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 
-exec 3>&1
+# Keep the control channel separate from package stdin, including while
+# sourcing eclasses. Close it before calling any package phase.
+exec 3>&1 {___ARISE_DECISION_FD}<&0 </dev/null || exit 1
 readonly ___ARISE_WORKER_PID=$BASHPID
 ___ARISE_SEQUENCE_FILE=
 ___ARISE_LOG_FILE=
@@ -1742,6 +1744,24 @@ if (( ___ARISE_STATUS == 0 )) && [[ ${EAPI-} != "$___ARISE_EAPI" ]]; then
   printf 'ebuild EAPI %s does not match preflight EAPI %s\n' "${EAPI-<unset>}" "$___ARISE_EAPI" >>"$___ARISE_LOG_FILE"
   ___ARISE_STATUS=126
 fi
+# The final expression may depend on sourced eclasses or a saved snapshot.
+# Ask the parent to evaluate it with the same parser as the resolver. This
+# private request precedes dispatch and does not consume an event sequence.
+___arise_check_required_use() {
+	local ___arise_expression ___arise_answer
+	___arise_escape_json "$REQUIRED_USE" || return 1
+	___arise_expression=$___ARISE_ESCAPED
+	___arise_escape_json "${IUSE-}" || return 1
+	printf '{"required_use":"%s","iuse":"%s"}\n' "$___arise_expression" "$___ARISE_ESCAPED" >&3 || return 1
+	IFS= builtin read -r -u "$___ARISE_DECISION_FD" ___arise_answer && [[ $___arise_answer == allow ]]
+}
+if (( ___ARISE_STATUS == 0 )) && [[ ${REQUIRED_USE-} && ( $___ARISE_COMMAND == run_phase || $___ARISE_COMMAND == run_phases ) ]]; then
+	if ! ___arise_check_required_use; then
+		printf 'REQUIRED_USE check failed before phase execution\n' >>"$___ARISE_LOG_FILE"
+		___ARISE_STATUS=1
+	fi
+fi
+exec {___ARISE_DECISION_FD}<&- || exit 1
 ___arise_emit_metadata() {
 	# A foreign snapshot may have INHERITED but no private worker array.
 	# Preserve that list. Only older Arise snapshots need reconstruction.

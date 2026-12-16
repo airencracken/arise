@@ -1,6 +1,7 @@
 package depstring
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"strings"
@@ -176,4 +177,51 @@ func matchingChoices(children []DepNode, use map[string]bool, firstOnly bool) in
 		}
 	}
 	return count
+}
+
+// ErrRequiredUse identifies a rejected selection before phase execution.
+var ErrRequiredUse = errors.New("REQUIRED_USE")
+
+// CheckPackageRequiredUse checks a concrete USE selection, not the defaults
+// suggested by IUSE. Disabled and implicit flags still belong to the domain.
+func CheckPackageRequiredUse(raw, iuse string, implicit []string, selected string) error {
+	if strings.TrimSpace(raw) == "" {
+		return nil
+	}
+	if err := ValidateDeclarations(iuse, ""); err != nil {
+		return fmt.Errorf("%w: %w", ErrRequiredUse, err)
+	}
+	flags := make(map[string]bool)
+	for name := range strings.FieldsSeq(iuse) {
+		flags[strings.TrimLeft(name, "+-")] = false
+	}
+	for _, name := range implicit {
+		flags[name] = false
+	}
+	for name := range strings.FieldsSeq(selected) {
+		if _, declared := flags[name]; declared {
+			flags[name] = true
+		}
+	}
+	node, err := ParseRequiredUseFor(raw, flags)
+	if err != nil {
+		return fmt.Errorf("invalid %w: %w", ErrRequiredUse, err)
+	}
+	if err := CheckRequiredUse(node, flags); err != nil {
+		return fmt.Errorf("%w: %w", ErrRequiredUse, err)
+	}
+	return nil
+}
+
+// CheckBuiltRequiredUse uses the flags captured with the image. Never
+// substitute the current profile for a missing record of the build.
+func CheckBuiltRequiredUse(metadata map[string]string) error {
+	if strings.TrimSpace(metadata["REQUIRED_USE"]) == "" {
+		return nil
+	}
+	use, recorded := metadata["USE"]
+	if !recorded {
+		return fmt.Errorf("missing USE, cannot verify %w", ErrRequiredUse)
+	}
+	return CheckPackageRequiredUse(metadata["REQUIRED_USE"], metadata["IUSE"], strings.Fields(metadata["IUSE_EFFECTIVE"]), use)
 }

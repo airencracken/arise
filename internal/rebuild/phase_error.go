@@ -1,9 +1,11 @@
 package rebuild
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
+	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/diagnostic"
 	"github.com/airencracken/arise/internal/phaseproto"
 )
@@ -77,6 +79,14 @@ func (e *PhaseError) Error() string {
 func (e *PhaseError) Unwrap() error { return e.Err }
 
 func (e *PhaseError) UserDiagnostic() diagnostic.Message {
+	if errors.Is(e.Err, depstring.ErrRequiredUse) {
+		return diagnostic.Message{
+			Summary:   fmt.Sprintf("USE constraints prevented %s from running for %s.", e.Phase, e.Package),
+			Details:   []string{e.Err.Error()},
+			LogFile:   e.LogFile,
+			NextSteps: []string{"Check the package’s REQUIRED_USE and selected USE flags before retrying."},
+		}
+	}
 	if e.Phase == "pkg_pretend" {
 		details := e.Output
 		if len(details) == 0 {

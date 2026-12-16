@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/airencracken/arise/internal/buildusage"
+	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/distfiles"
 	eapis "github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/arise/internal/imagepolicy"
@@ -754,6 +755,22 @@ func runWorkerCommandWithOptions(ctx context.Context, command *exec.Cmd, request
 	return runMeasuredWorker(ctx, command, request, cancelGrace, onEvent, nil)
 }
 
+// The worker sends the merged declarations once, before dispatch. USE and
+// the implicit declaration domain come from the manager's original request.
+func checkWorkerUse(line []byte, request Request) error {
+	var check struct {
+		RequiredUse *string `json:"required_use"`
+		IUSE        *string `json:"iuse"`
+	}
+	if err := json.Unmarshal(line, &check); err != nil {
+		return fmt.Errorf("phase worker REQUIRED_USE request: %w", err)
+	}
+	if check.RequiredUse == nil || check.IUSE == nil {
+		return fmt.Errorf("phase worker: incomplete REQUIRED_USE request")
+	}
+	return depstring.CheckPackageRequiredUse(*check.RequiredUse, *check.IUSE, request.ImplicitIUSE, request.Env["USE"])
+}
+
 func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, cancelGrace time.Duration, onEvent func(Event), onUsage func(buildusage.Cost)) ([]Event, error) {
 	cancelled := configureProcessGroupCancellation(command, cancelGrace)
 	command.Env = []string{
@@ -902,6 +919,13 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 	if pipeErr != nil {
 		return nil, fmt.Errorf("phase worker stdout pipe: %w", pipeErr)
 	}
+	var decision io.WriteCloser
+	if request.Command == "run_phase" || request.Command == "run_phases" {
+		decision, pipeErr = command.StdinPipe()
+		if pipeErr != nil {
+			return nil, fmt.Errorf("phase worker decision pipe: %w", pipeErr)
+		}
+	}
 	command.Stderr = &stderr
 	if startErr := command.Start(); startErr != nil {
 		return nil, startErr
@@ -910,7 +934,7 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 	decoder := &Decoder{id: request.ID}
 	reader := bufio.NewReader(stdout)
 	var events []Event
-	var decodeErr error
+	var decodeErr, useErr error
 	for {
 		line, err := reader.ReadBytes('\n')
 		if err == io.EOF {
@@ -922,6 +946,20 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 		if err != nil {
 			decodeErr = err
 			break
+		}
+		if bytes.HasPrefix(line, []byte(`{"required_use":`)) {
+			if decision == nil || decoder.Finished() {
+				decodeErr = fmt.Errorf("unexpected REQUIRED_USE request")
+				break
+			}
+			useErr = checkWorkerUse(line, request)
+			if useErr == nil {
+				_, useErr = io.WriteString(decision, "allow\n")
+			}
+			// EOF denies the request. Always release a waiting worker.
+			decision.Close()
+			decision = nil
+			continue
 		}
 		var event Event
 		if err := json.Unmarshal(line, &event); err != nil {
@@ -936,6 +974,12 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 		if onEvent != nil {
 			onEvent(event)
 		}
+	}
+	if decision != nil {
+		decision.Close()
+	}
+	if decodeErr != nil {
+		stdout.Close()
 	}
 	runErr := command.Wait()
 	if finishUsage != nil {
@@ -963,6 +1007,9 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 			return events, fmt.Errorf("phase worker: cancelled: %w", cause)
 		}
 		return events, fmt.Errorf("phase worker: cancelled: %v: %w", runErr, cause)
+	}
+	if useErr != nil {
+		return events, fmt.Errorf("phase worker: %w", useErr)
 	}
 	if !decoder.Finished() {
 		if runErr != nil && len(events) == 0 {

@@ -1294,7 +1294,7 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 		for _, path := range predecessors {
 			// The departing package owns its identity, recorded USE, slot and
 			// saved hooks. Cloning the incoming request leaks the new PVR.
-			installed, openErr := prepareInstalledLifecycle(path, cfg)
+			installed, openErr := prepareInstalledLifecycle(path, cfg, true)
 			if openErr != nil {
 				return fmt.Errorf("rebuild: installed replacement lifecycle: %w", openErr)
 			}
@@ -1304,7 +1304,11 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 			base, oldBase = replacementLifecycleRequests(base, oldBase, strings.Join(versions, " "), pvr)
 			oldBase.LogFile = base.LogFile
 			runOld := func(phaseName string) error {
+				if installed.skipRemovalPhase(phaseName) {
+					return nil
+				}
 				request := oldBase
+				request.Environment = installed.requestForPhase(phaseName).Environment
 				request.ID = strings.NewReplacer("/", "-", ".", "-").Replace(cat + "-" + pf + "-old-" + phaseName)
 				request.Command, request.Phase = "run_phase", phaseName
 				request.SaveEnvironment = filepath.Join(installed.workDir, "old-phase.environment")
@@ -2346,6 +2350,11 @@ func expandBuiltSlotOperators(metadata map[string]string, cfg *RebuildConfig) er
 		domain[flag] = true
 	}
 	if eapi == "7" || eapi == "8" || eapi == "9" {
+		// Validate the final emitted metadata before publishing a binary or
+		// staging a merge. A recipe may have changed it during the build.
+		if err := depstring.CheckBuiltRequiredUse(metadata); err != nil {
+			return err
+		}
 		if err := depstring.ValidateDeclarations(metadata["IUSE"], metadata["KEYWORDS"]); err != nil {
 			return err
 		}

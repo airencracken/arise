@@ -989,8 +989,12 @@ Does not run installed programs. Missing targets and unverifiable drivers
 return status 1. Accepts global \fB\-\-json\fR.
 .TP
 \fBdoctor deps [\-\-suggest | \-\-without CPV ...]\fR
-Report installed RDEPEND, PDEPEND and REQUIRED_USE findings. Use
+Report installed RDEPEND, PDEPEND and REQUIRED_USE findings. Check
+flag names against IUSE_EFFECTIVE when present. Use
 \fB\-\-suggest\fR to look up visible sources for each affected slot.
+For older records without IUSE_EFFECTIVE, this option also checks flag
+names against the current profile. Verify discrepancies against the
+original build before restoring a record.
 Use \fB\-\-without\fR to simulate excluding exact installed versions.
 Neither mode writes packages. Simulation cannot verify world selection
 or ELF safety. Findings return status 1. Global \fB\-\-json\fR is supported.

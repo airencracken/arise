@@ -511,3 +511,45 @@ func TestInstallBinaryPackageSnapshot(t *testing.T) {
 		t.Fatalf("replaced=%t installed=%q err=%v", replaced, got, err)
 	}
 }
+
+func TestPMSBinaryRequiredUse(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			for _, required := range []string{"ssl", "ssl? ( missing )", "^^ ( ssl", "!ssl implicit"} {
+				base := t.TempDir()
+				image, root := filepath.Join(base, "image"), filepath.Join(base, "root")
+				for _, dir := range []string{image, root} {
+					if err := os.Mkdir(dir, 0755); err != nil {
+						t.Fatal(err)
+					}
+				}
+				if err := os.WriteFile(filepath.Join(image, "payload"), []byte("payload"), 0644); err != nil {
+					t.Fatal(err)
+				}
+				meta := map[string][]byte{
+					"CATEGORY": []byte("app-misc"), "PF": []byte("probe-1"), "SLOT": []byte("0"), "EAPI": []byte(api),
+					"IUSE": []byte("+ssl"), "IUSE_EFFECTIVE": []byte("ssl implicit"), "USE": []byte("implicit"), "REQUIRED_USE": []byte(required),
+				}
+				cfg := &RebuildConfig{BinaryPackagePath: filepath.Join(base, "probe.gpkg.tar"), RootDir: root, VdbDir: filepath.Join(root, "var/db/pkg"), WorkDirBase: filepath.Join(base, "work"), JournalDir: filepath.Join(base, "journal")}
+				if err := binpkg.CreateGPKG(t.Context(), binpkg.GPKGCreateRequest{Path: cfg.BinaryPackagePath, Basename: "probe-1", ImageRoot: image, Metadata: meta}); err != nil {
+					t.Fatal(err)
+				}
+				for _, step := range []func(context.Context, string, *RebuildConfig) error{PreflightBinaryPackageContext, InstallBinaryPackage} {
+					err := step(t.Context(), "app-misc/probe-1", cfg)
+					if required == "!ssl implicit" {
+						if err != nil {
+							t.Fatal(err)
+						}
+						continue
+					}
+					if err == nil || !strings.Contains(err.Error(), "REQUIRED_USE") {
+						t.Errorf("%s: expected rejection, got %v", required, err)
+					}
+					if _, err := os.Stat(filepath.Join(root, "payload")); !os.IsNotExist(err) {
+						t.Errorf("%s: payload present or inaccessible: %v", required, err)
+					}
+				}
+			}
+		})
+	}
+}

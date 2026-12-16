@@ -12,6 +12,7 @@ import (
 func TestPMSImplicitIUSE(t *testing.T) {
 	for _, eapi := range []string{"7", "8", "9"} {
 		t.Run(eapi, func(t *testing.T) {
+			t.Parallel()
 			cfg, eb := prefixFixture(t)
 			cfg.PortageConfig = &portage.Config{
 				UseExpand: []string{"CPU"}, UseExpandImplicit: []string{"CPU", "ARCH"},
@@ -24,6 +25,7 @@ func TestPMSImplicitIUSE(t *testing.T) {
 			cfg.SelectedIUSE = "+declared -off"
 			source := "EAPI=" + eapi + "\n" + `SLOT=0
 IUSE="+declared -off"
+REQUIRED_USE="declared !off amd64 !arm64 cpu_a !cpu_b prefix"
 S="${WORKDIR}"
 src_install() {
 	[[ ! ${GZIP+x} && ! ${CFLAGS+x} ]] || die "inherited forbidden setting"

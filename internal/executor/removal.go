@@ -217,7 +217,7 @@ func (removals *blockerRemovals) remove(ctx context.Context, requester resolve.P
 
 func removeInstalledPackage(ctx context.Context, action resolve.PkgAction, cfg *rebuild.RebuildConfig) (returnErr error) {
 	path := filepath.Join(cfg.VdbDir, actionLabel(action))
-	lifecycle, err := rebuild.OpenInstalledLifecycle(path, cfg)
+	lifecycle, err := rebuild.OpenRemovalLifecycle(path, cfg)
 	if err != nil {
 		return err
 	}

@@ -10,6 +10,13 @@ func TestPMSBuiltFlagDomain(t *testing.T) {
 		t.Run(eapi, func(t *testing.T) {
 			cfg, _ := prefixFixture(t)
 			cfg.UseFlags = map[string]bool{"bad": true}
+			for _, required := range []string{"off", "off? ( bad )", "!off implicit"} {
+				meta := map[string]string{"EAPI": eapi, "IUSE": "+off", "IUSE_EFFECTIVE": "off implicit", "USE": "implicit", "REQUIRED_USE": required}
+				err := expandBuiltSlotOperators(meta, &cfg)
+				if required == "!off implicit" && err != nil || required != "!off implicit" && (err == nil || !strings.Contains(err.Error(), "REQUIRED_USE")) {
+					t.Errorf("built %q: %v", required, err)
+				}
+			}
 			for _, field := range []string{"BDEPEND", "DEPEND", "RDEPEND", "PDEPEND", "IDEPEND"} {
 				meta := map[string]string{"EAPI": eapi, "IUSE_EFFECTIVE": "off implicit", field: "off? ( cat/lib[bad(-)=] )"}
 				err := expandBuiltSlotOperators(meta, &cfg)

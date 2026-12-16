@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -54,9 +55,18 @@ func runDoctorDeps(args []string, index string) int {
 		}
 		args = args[1:]
 	}
-	report, err := diagnoseDependencies(commandContext, *vdbDir, args)
+	var cfg *portage.Config
+	if suggest {
+		var err error
+		cfg, err = portage.LoadEffectiveConfig(*portageConfigRoot)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "doctor deps: %v\n", err)
+			return 1
+		}
+	}
+	report, err := diagnoseDependencies(commandContext, *vdbDir, args, cfg)
 	if err == nil && suggest && len(report.Owners) > 0 {
-		err = suggestDependencyRepairs(&report, index)
+		err = suggestDependencyRepairs(&report, index, cfg)
 	}
 	if err == nil {
 		err = writeDependencyReport(os.Stdout, report, *jsonOutput)
@@ -73,7 +83,7 @@ func runDoctorDeps(args []string, index string) int {
 
 // Use installed metadata only. A resolver candidate is not evidence of an
 // installed provider, and historical build tools are not runtime requirements.
-func diagnoseDependencies(ctx context.Context, path string, without []string) (dependencyReport, error) {
+func diagnoseDependencies(ctx context.Context, path string, without []string, cfg *portage.Config) (dependencyReport, error) {
 	pkgs, issues, err := vdb.ScanWithIssues(ctx, path, false)
 	if err != nil {
 		return dependencyReport{}, err
@@ -101,10 +111,13 @@ func diagnoseDependencies(ctx context.Context, path string, without []string) (d
 	for cpv := range exclude {
 		return dependencyReport{}, fmt.Errorf("expected exact installed CPV, got %q", cpv)
 	}
-	before := planvalidate.InstalledFindings(planadapter.InstalledState(pkgs))
+	// Freeze the evidence once. Simulating a removal must never turn an
+	// existing metadata problem into a newly introduced dependency failure.
+	problems := installedConstraintProblems(path, pkgs, cfg)
+	before := dependencyFindings(pkgs, problems)
 	after := before
 	if len(without) > 0 {
-		after = planvalidate.InstalledFindings(planadapter.InstalledState(remaining))
+		after = dependencyFindings(remaining, problems)
 	}
 	existing := map[planvalidate.Violation]bool{}
 	for _, item := range before {
@@ -129,11 +142,62 @@ func diagnoseDependencies(ctx context.Context, path string, without []string) (d
 	return report, nil
 }
 
-func suggestDependencyRepairs(r *dependencyReport, index string) error {
-	cfg, err := portage.LoadEffectiveConfig(*portageConfigRoot)
-	if err != nil {
-		return err
+// Without a profile an older record may have implicit flags we cannot
+// reconstruct. Check syntax and satisfaction, but do not guess its domain.
+func installedConstraintProblems(path string, pkgs []vdb.Package, cfg *portage.Config) map[string]string {
+	problems := map[string]string{}
+	implicit := cfg.ImplicitIUSE()
+	for _, p := range pkgs {
+		if strings.TrimSpace(p.RequiredUse) == "" {
+			continue
+		}
+		var domain map[string]bool
+		if p.EffectiveIUse != nil || cfg != nil {
+			domain = depstring.IUSEDefaults(strings.Join(p.IUse, " "))
+			flags := p.EffectiveIUse
+			if flags == nil {
+				flags = implicit
+			}
+			for _, flag := range flags {
+				domain[flag] = true
+			}
+		}
+		if _, err := depstring.ParseRequiredUseFor(p.RequiredUse, domain); err != nil {
+			message := err.Error()
+			if p.EffectiveIUse == nil && cfg != nil {
+				message += " (checked against current profile because IUSE_EFFECTIVE is missing)"
+			}
+			problems[p.CPV()] = message
+			continue
+		}
+		if len(p.Use) == 0 {
+			info, err := os.Lstat(filepath.Join(path, p.CPV(), "USE"))
+			switch {
+			case os.IsNotExist(err):
+				problems[p.CPV()] = "missing USE, cannot verify REQUIRED_USE"
+			case err != nil:
+				problems[p.CPV()] = err.Error()
+			case !info.Mode().IsRegular():
+				problems[p.CPV()] = "expected a regular USE file"
+			}
+		}
 	}
+	return problems
+}
+
+func dependencyFindings(pkgs []vdb.Package, problems map[string]string) []planvalidate.Violation {
+	state := planadapter.InstalledState(pkgs)
+	var invalid []planvalidate.Violation
+	for i, p := range state {
+		if message, ok := problems[p.CPV]; ok {
+			invalid = append(invalid, planvalidate.Violation{Kind: "invalid-required-use", Package: p.CPV, RequiredBy: p.CPV, Requirement: p.RequiredUse, Message: message})
+			state[i].RequiredUse = "" // no reliable selection to evaluate
+		}
+	}
+	return append(planvalidate.InstalledFindings(state), invalid...)
+}
+
+func suggestDependencyRepairs(r *dependencyReport, index string, cfg *portage.Config) error {
 	db, err := ingest.OpenReadOnlyDB(index)
 	if err != nil {
 		return err

@@ -98,6 +98,13 @@ func (cfg MergeConfig) validateMetadata() error {
 			return fmt.Errorf("merge: unsupported EAPI %q", level)
 		}
 	}
+	// An exact recovery restores the historical record without dispatching
+	// package phases. New installs must satisfy the recorded constraints.
+	if !cfg.RestoreVDB {
+		if err := depstring.CheckBuiltRequiredUse(cfg.VDBMetadata); err != nil {
+			return fmt.Errorf("merge: %s/%s-%s: %w", cfg.Category, cfg.Package, cfg.Version, err)
+		}
+	}
 	for _, key := range []string{"BDEPEND", "DEPEND", "IDEPEND", "PDEPEND", "RDEPEND", "REQUIRED_USE"} {
 		if problem := depstring.MetadataProblem(key, cfg.VDBMetadata[key], level); problem != "" {
 			return fmt.Errorf("merge: invalid %s for %s/%s-%s: %s", key, cfg.Category, cfg.Package, cfg.Version, problem)

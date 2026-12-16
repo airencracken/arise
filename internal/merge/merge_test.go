@@ -2566,3 +2566,33 @@ func TestMergeRejectsDamagedDependenciesBeforeInstalling(t *testing.T) {
 		})
 	}
 }
+
+func TestPMSMergeRequiredUse(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			for _, condition := range []string{"ssl", "ssl? ( missing )", "!ssl implicit"} {
+				root, image := t.TempDir(), t.TempDir()
+				if err := makeDestDir(image, map[string]string{"payload": "new"}); err != nil {
+					t.Fatal(err)
+				}
+				cfg := MergeConfig{RootDir: root, VdbDir: filepath.Join(root, "var/db/pkg"), Category: "cat", Package: "probe", Version: "1",
+					VDBMetadata: map[string]string{"EAPI": api, "SLOT": "0", "IUSE": "+ssl", "IUSE_EFFECTIVE": "ssl implicit", "USE": "implicit", "REQUIRED_USE": condition}}
+				err := Merge(t.Context(), image, cfg)
+				if condition == "!ssl implicit" {
+					if err != nil {
+						t.Fatal(err)
+					}
+					continue
+				}
+				if err == nil || !strings.Contains(err.Error(), "REQUIRED_USE") {
+					t.Errorf("%s accepted, error %v", condition, err)
+				}
+				for _, path := range []string{cfg.VdbPath(), filepath.Join(root, "payload")} {
+					if _, err := os.Lstat(path); !os.IsNotExist(err) {
+						t.Errorf("unexpected change to %s: %v", path, err)
+					}
+				}
+			}
+		})
+	}
+}

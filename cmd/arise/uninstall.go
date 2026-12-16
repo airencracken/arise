@@ -168,7 +168,7 @@ func runUninstall(args []string, dbPath, repoDir string) {
 	for index, path := range vdbPaths {
 		rebuildCfg := buildRebuildConfig(repoDir, 0, nil, nil)
 		rebuildCfg.AllowLiveRoot = true
-		lifecycle, err := rebuild.OpenInstalledLifecycle(path, rebuildCfg)
+		lifecycle, err := rebuild.OpenRemovalLifecycle(path, rebuildCfg)
 		if err != nil {
 			if statusErr := markRecoverySetOutcome(recoveryPath, err); statusErr != nil {
 				fmt.Fprintf(os.Stderr, "uninstall: recovery set remains active: %v\n", statusErr)

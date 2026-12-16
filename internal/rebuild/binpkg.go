@@ -17,6 +17,7 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/binpkg"
+	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/imagepolicy"
 	"github.com/airencracken/arise/internal/llvmtargets"
 	"github.com/airencracken/arise/internal/merge"
@@ -488,10 +489,9 @@ func PreflightBinaryPackageContext(ctx context.Context, atomStr string, cfg *Reb
 	if err := checkPlannedBinary(info, cfg); err != nil {
 		return err
 	}
-	if binpkg.BinaryLifecycleError(info.DefinedPhases) != nil {
-		if _, _, _, err := checkedBinaryMetadata(ctx, info, cfg, raw); err != nil {
-			return err
-		}
+	// Even a package without hooks can carry unsatisfied USE constraints.
+	if _, _, _, err := checkedBinaryMetadata(ctx, info, cfg, raw); err != nil {
+		return err
 	}
 	if cfg.AllowLiveUpgrade || cfg.AllowLiveReplacement {
 		if _, err := cfg.binaryReplacements(info.Category, info.Package, info.Version, info.Slot); err != nil {
@@ -598,6 +598,9 @@ func checkedBinaryMetadata(ctx context.Context, info *binpkg.BinPkgInfo, cfg *Re
 	}
 	if err := checkBinaryPrefix(metadata["EPREFIX"], cfg.EPrefix); err != nil {
 		return nil, nil, false, err
+	}
+	if err := depstring.CheckBuiltRequiredUse(metadata); err != nil {
+		return nil, nil, false, fmt.Errorf("rebuild: binary package %s: %w", info.CPV(), err)
 	}
 	hasHooks = binpkg.BinaryLifecycleError(info.DefinedPhases) != nil
 	if hasHooks {

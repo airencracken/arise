@@ -12,6 +12,7 @@ import (
 func TestPMSPrefixLifecycle(t *testing.T) {
 	for _, eapi := range []string{"7", "8", "9"} {
 		t.Run(eapi, func(t *testing.T) {
+			t.Parallel()
 			cfg, eb := prefixFixture(t)
 			source := "EAPI=" + eapi + `
 SLOT=0
@@ -243,6 +244,7 @@ func TestPMSPrefixSlotBindings(t *testing.T) {
 func TestPMSReplacementPhases(t *testing.T) {
 	for _, eapi := range []string{"7", "8", "9"} {
 		t.Run(eapi, func(t *testing.T) {
+			t.Parallel()
 			cfg, eb := prefixFixture(t)
 			source := "EAPI=" + eapi + `
 SLOT=0

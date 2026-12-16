@@ -25,13 +25,24 @@ type InstalledLifecycle struct {
 	cfg               *RebuildConfig
 	phases            map[string]bool
 	environmentPhases map[string]bool
+	noRemovalHooks    bool
 }
 
 func OpenInstalledLifecycle(vdbPath string, cfg *RebuildConfig) (*InstalledLifecycle, error) {
+	return openLifecycle(vdbPath, cfg, false)
+}
+
+// OpenRemovalLifecycle prepares only pkg_prerm and pkg_postrm. A complete
+// function list can prove that neither needs to run, even on a broken VDB.
+func OpenRemovalLifecycle(vdbPath string, cfg *RebuildConfig) (*InstalledLifecycle, error) {
+	return openLifecycle(vdbPath, cfg, true)
+}
+
+func openLifecycle(vdbPath string, cfg *RebuildConfig, removalOnly bool) (*InstalledLifecycle, error) {
 	if cfg == nil || !filepath.IsAbs(vdbPath) || cfg.WorkDirBase == "" || cfg.PhaseLogDir == "" {
 		return nil, fmt.Errorf("installed lifecycle: absolute VDB, work and log paths are required")
 	}
-	life, err := prepareInstalledLifecycle(vdbPath, cfg)
+	life, err := prepareInstalledLifecycle(vdbPath, cfg, removalOnly)
 	if err != nil {
 		return nil, err
 	}
@@ -49,7 +60,7 @@ func OpenInstalledLifecycle(vdbPath string, cfg *RebuildConfig) (*InstalledLifec
 
 // Replacement hooks share the install transaction's log. Standalone
 // lifecycle commands open a dedicated log in OpenInstalledLifecycle.
-func prepareInstalledLifecycle(vdbPath string, cfg *RebuildConfig) (*InstalledLifecycle, error) {
+func prepareInstalledLifecycle(vdbPath string, cfg *RebuildConfig, removalOnly bool) (*InstalledLifecycle, error) {
 	if err := vdb.RequireKnownEAPI(vdbPath); err != nil {
 		return nil, err
 	}
@@ -63,7 +74,11 @@ func prepareInstalledLifecycle(vdbPath string, cfg *RebuildConfig) (*InstalledLi
 	if err != nil || a.Version == nil {
 		return nil, fmt.Errorf("installed lifecycle: package identity: %w", err)
 	}
-	eb, err := ebuild.ParseEbuild(storedEbuilds[0])
+	source, err := os.ReadFile(storedEbuilds[0])
+	if err != nil {
+		return nil, fmt.Errorf("installed lifecycle: read stored ebuild: %w", err)
+	}
+	eb, err := ebuild.ParseSource(storedEbuilds[0], string(source))
 	if err != nil {
 		return nil, fmt.Errorf("installed lifecycle: stored ebuild: %w", err)
 	}
@@ -102,6 +117,24 @@ func prepareInstalledLifecycle(vdbPath string, cfg *RebuildConfig) (*InstalledLi
 			return fail(fmt.Errorf("installed lifecycle: inspect legacy environment functions: %w", err))
 		}
 	}
+	// Only a framed function table is authoritative. A legacy record with
+	// empty DEFINED_PHASES may still have hooks in the stored ebuild.
+	noRemovalHooks := removalOnly && header != nil && !environmentPhases["pkg_prerm"] && !environmentPhases["pkg_postrm"]
+	var effective []string
+	var use string
+	if !noRemovalHooks {
+		effective, err = vdb.ReadEffectiveIUSE(vdbPath)
+		if err != nil {
+			return fail(fmt.Errorf("installed effective IUSE: %w", err))
+		}
+		if effective == nil {
+			effective = cfg.PortageConfig.ImplicitIUSE()
+		}
+		use, err = vdb.ReadLifecycleUse(vdbPath, effective)
+		if err != nil {
+			return fail(fmt.Errorf("installed lifecycle: %w", err))
+		}
+	}
 	repository := strings.TrimSpace(readInstalledValue(vdbPath, "repository"))
 	if repository == "" {
 		repository = "installed"
@@ -116,7 +149,7 @@ func prepareInstalledLifecycle(vdbPath string, cfg *RebuildConfig) (*InstalledLi
 	}
 	sysroot, broot := cfg.dependencyRoots()
 	request := phaseproto.Request{Protocol: phaseproto.Version, ID: "installed-lifecycle", Command: "run_phase", Phase: "pkg_prerm", EAPI: eb.EAPI, Ebuild: storedEbuilds[0], Environment: environment,
-		Env: map[string]string{"USE": strings.TrimSpace(readInstalledValue(vdbPath, "USE"))}, WorkDir: filepath.Join(workDir, "work"), BuildDir: filepath.Join(workDir, "work"),
+		Env: map[string]string{"USE": use}, WorkDir: filepath.Join(workDir, "work"), BuildDir: filepath.Join(workDir, "work"),
 		EPrefix: cfg.EPrefix, RootDir: cfg.RootDir, SysrootDir: sysroot, BrootDir: phaseBroot(broot), TempDir: filepath.Join(workDir, "temp"), HomeDir: filepath.Join(workDir, "home")}
 	// Removal hooks must see the recorded USE, including a deliberately
 	// empty selection, even if the user has changed profiles since the build.
@@ -130,13 +163,7 @@ func prepareInstalledLifecycle(vdbPath string, cfg *RebuildConfig) (*InstalledLi
 	if err != nil {
 		return fail(fmt.Errorf("installed lifecycle: policy: %w", err))
 	}
-	effective, err := vdb.ReadEffectiveIUSE(vdbPath)
-	if err != nil {
-		return fail(fmt.Errorf("installed effective IUSE: %w", err))
-	}
-	if effective != nil {
-		request.ImplicitIUSE = effective
-	}
+	request.ImplicitIUSE = effective
 	request.HasVersion, err = preflightHasVersionQueries(environment, eb, repositories, repository, cfg.queryVDBs(eb.EAPI), cfg.HasVersion)
 	if err != nil {
 		return fail(fmt.Errorf("installed lifecycle: has_version queries: %w", err))
@@ -161,9 +188,17 @@ func prepareInstalledLifecycle(vdbPath string, cfg *RebuildConfig) (*InstalledLi
 		// or deliberately removed hooks after the static metadata pass.
 		phases = environmentPhases
 	}
+	if phases["pkg_postrm"] && !environmentPhases["pkg_postrm"] {
+		// pkg_postrm runs after the VDB entry has gone away. Preserve the
+		// exact recipe we inspected, even for a same-version replacement.
+		request.Ebuild = filepath.Join(workDir, pf+".ebuild")
+		if err := os.WriteFile(request.Ebuild, source, 0600); err != nil {
+			return fail(fmt.Errorf("installed lifecycle: preserve removal ebuild: %w", err))
+		}
+	}
 	return &InstalledLifecycle{
 		request: request, workDir: workDir, cfg: cfg, phases: phases,
-		environmentPhases: environmentPhases,
+		environmentPhases: environmentPhases, noRemovalHooks: noRemovalHooks,
 	}, nil
 }
 
@@ -188,7 +223,20 @@ func (l *InstalledLifecycle) requestForPhase(phase string) phaseproto.Request {
 	return request
 }
 
+func (l *InstalledLifecycle) skipRemovalPhase(phase string) bool {
+	// An empty pkg_prerm would save a new overlay containing no functions.
+	// The overlay would then displace the stored recipe needed for pkg_postrm.
+	return l.noRemovalHooks || (phase == "pkg_prerm" && !l.phases[phase] && !l.environmentPhases[phase] &&
+		l.phases["pkg_postrm"] && !l.environmentPhases["pkg_postrm"])
+}
+
 func (l *InstalledLifecycle) Run(ctx context.Context, phase string) error {
+	if l.skipRemovalPhase(phase) {
+		if phase != "pkg_prerm" && phase != "pkg_postrm" {
+			return fmt.Errorf("installed lifecycle: unexpected removal phase %q", phase)
+		}
+		return nil
+	}
 	request := l.requestForPhase(phase)
 	request.ID = strings.NewReplacer("/", "-", ".", "-").Replace(request.Package.Category + "-" + request.Package.PF + "-" + phase)
 	request.Phase = phase

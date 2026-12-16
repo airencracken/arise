@@ -26,3 +26,23 @@ func TestInactiveDependencyChoice(t *testing.T) {
 		}
 	}
 }
+
+func TestBuiltRequiredUse(t *testing.T) {
+	metadata := map[string]string{"IUSE": "+ssl", "REQUIRED_USE": "!ssl"}
+	if err := CheckBuiltRequiredUse(metadata); err == nil {
+		t.Error("missing USE accepted")
+	}
+	metadata["USE"] = ""
+	if err := CheckBuiltRequiredUse(metadata); err != nil {
+		t.Fatal(err)
+	}
+	metadata["USE"] = "enabled"
+	metadata["REQUIRED_USE"] = "enabled"
+	if err := CheckBuiltRequiredUse(metadata); err == nil {
+		t.Error("USE alone declared an unknown flag")
+	}
+	metadata["IUSE_EFFECTIVE"] = "ssl enabled"
+	if err := CheckBuiltRequiredUse(metadata); err != nil {
+		t.Fatal(err)
+	}
+}
