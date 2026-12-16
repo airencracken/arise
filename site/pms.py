@@ -76,6 +76,9 @@ WORKER_SECTIONS = {
 	"TestPMSMagicEclassVariables": ("7.4", "10.1"),
 	"TestPMSProfileRestoredEnvironment": ("11.1", "11.2"),
 	"TestPMSProfilePhaseEnvironment": ("11.1",),
+	"TestPMSDirectEnvironmentUnset": ("5.3.2", "11.1"),
+	"TestPMSPhaseBoundary": ("11.1",),
+	"TestPMSEnvironmentCorpus": ("11.1",),
 	"TestPMSLifecycleEnvironment": ("11.1", "11.1.2"),
 	"TestPMSUseAndListHelpers": ("12.3.12", "12.3.13"),
 	"TestPMSUseQueryDomain": ("12.3.12",),
@@ -494,7 +497,20 @@ def case_references(package, case, eapi):
 	if not sections:
 		return
 	mode = case.split("/")[-1]
-	if name == "TestPMSProfilePolicy":
+	if name == "TestPMSEnvironmentCorpus":
+		probe = case.split("/")[2]
+		if probe in ("ordinary", "unset", "profile"):
+			sections += ("5.3.2",)
+		elif probe == "eclasses":
+			sections += ("7.4", "10.1")
+		elif probe == "external":
+			sections += ("12.3.9",)
+	elif name == "TestPMSPhaseBoundary":
+		if mode in ("profile", "group", "unset"):
+			sections += ("5.3.2",)
+		elif mode == "restored":
+			sections += ("11.2",)
+	elif name == "TestPMSProfilePolicy":
 		if mode.startswith(("owner-", "explicit-", "unknown-")):
 			sections = ("5.2.2",)
 		elif mode == "system":

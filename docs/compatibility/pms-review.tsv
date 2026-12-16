@@ -115,23 +115,23 @@ STACK	9	5.3.1	1450	1	must	checked	Stack the implicit and unprefixed groups.	Test
 STACK	9	5.3.1	1461	1	must	checked	Stack ENV_UNSET.	TestPMSProfileCorpus/9/ENV_UNSET/remove	docs/compatibility/PMS_STACK.md
 STACK	9	5.3.1	1466	1	must	checked	Ordinary variables are not incremental.	TestPMSProfileCorpus/9/ordinary/literal	docs/compatibility/PMS_STACK.md
 STACK	9	5.3.1	1466	2	shall	checked	Later ordinary assignments replace inherited values.	TestPMSProfileCorpus/9/ordinary/replace	docs/compatibility/PMS_STACK.md
-ENV	7	5.3.2	2788	1	shall	probe	Unset variables before exposing the phase environment.	TestPMSProfileVariables/7	-
-ENV	7	5.3.2	2799	1	must	probe	Pass ordinary profile values to ebuilds unchanged after expansion. Review the reserved environment names separately.	TestPMSProfileVariables/7	-
-ENV	7	7.4	3280	1	must	probe	Set current and cumulative eclass variables.	TestPMSMagicEclassVariables/7	-
-ENV	7	11.1	5585	1	must	probe	Define meaningful variables per phase.	TestPMSProfilePhaseEnvironment/7/batch	-
-ENV	7	11.1	6481	1	must	probe	Pass profile variables subject to exceptions.	TestPMSProfilePhaseEnvironment/7/batch	-
-ENV	8	5.3.2	2873	1	shall	probe	Unset variables before exposing the phase environment.	TestPMSProfileVariables/8	-
-ENV	8	5.3.2	2885	1	must	probe	Pass ordinary profile values to ebuilds unchanged after expansion. Review the reserved environment names separately.	TestPMSProfileVariables/8	-
-ENV	8	7.4	3601	1	must	probe	Set current and cumulative eclass variables.	TestPMSMagicEclassVariables/8	-
-ENV	8	11.1	6026	1	must	probe	Define meaningful variables per phase.	TestPMSProfilePhaseEnvironment/8/batch	-
-ENV	8	11.1	6927	1	must	probe	Pass profile variables subject to exceptions.	TestPMSProfilePhaseEnvironment/8/batch	-
-ENV	9	5.3.2	1543	1	shall	probe	Unset variables before exposing the phase environment.	TestPMSProfileVariables/9	-
-ENV	9	5.3.2	1554	1	must	probe	Pass ordinary profile values to ebuilds unchanged after expansion. Review the reserved environment names separately.	TestPMSProfileVariables/9	-
-ENV	9	7.4	1941	1	must	probe	Set current and cumulative eclass variables.	TestPMSMagicEclassVariables/9	-
-ENV	9	7.4	1990	1	must	probe	Keep special variables out of the EAPI 9 process environment. Audit all three variables.	TestPMSMagicEclassVariables/9	-
-ENV	9	11.1	3259	1	must	probe	Define meaningful variables per phase.	TestPMSProfilePhaseEnvironment/9/batch	-
-ENV	9	11.1	3271	1	must	probe	Pass required values to external helpers.	TestPMSExternalCommands/9/batch	-
-ENV	9	11.1	3276	1	must	probe	Pass profile variables subject to exceptions.	TestPMSProfilePhaseEnvironment/9/batch	-
+ENV	7	5.3.2	2788	1	shall	checked	Unset variables before exposing the phase environment.	TestPMSEnvironmentCorpus/7/unset/split	docs/compatibility/PMS_ENV.md
+ENV	7	5.3.2	2799	1	must	checked	Pass ordinary profile values to ebuilds unchanged after expansion. Review the reserved environment names separately.	TestPMSEnvironmentCorpus/7/ordinary/batch	docs/compatibility/PMS_ENV.md
+ENV	7	7.4	3280	1	must	checked	Set current and cumulative eclass variables.	TestPMSEnvironmentCorpus/7/eclasses/split	docs/compatibility/PMS_ENV.md
+ENV	7	11.1	5585	1	must	checked	Define meaningful variables per phase.	TestPMSEnvironmentCorpus/7/identity/batch	docs/compatibility/PMS_ENV.md
+ENV	7	11.1	6481	1	must	checked	Pass profile variables subject to exceptions.	TestPMSEnvironmentCorpus/7/profile/split	docs/compatibility/PMS_ENV.md
+ENV	8	5.3.2	2873	1	shall	checked	Unset variables before exposing the phase environment.	TestPMSEnvironmentCorpus/8/unset/split	docs/compatibility/PMS_ENV.md
+ENV	8	5.3.2	2885	1	must	checked	Pass ordinary profile values to ebuilds unchanged after expansion. Review the reserved environment names separately.	TestPMSEnvironmentCorpus/8/ordinary/batch	docs/compatibility/PMS_ENV.md
+ENV	8	7.4	3601	1	must	checked	Set current and cumulative eclass variables.	TestPMSEnvironmentCorpus/8/eclasses/split	docs/compatibility/PMS_ENV.md
+ENV	8	11.1	6026	1	must	checked	Define meaningful variables per phase.	TestPMSEnvironmentCorpus/8/identity/batch	docs/compatibility/PMS_ENV.md
+ENV	8	11.1	6927	1	must	checked	Pass profile variables subject to exceptions.	TestPMSEnvironmentCorpus/8/profile/split	docs/compatibility/PMS_ENV.md
+ENV	9	5.3.2	1543	1	shall	checked	Unset variables before exposing the phase environment.	TestPMSEnvironmentCorpus/9/unset/split	docs/compatibility/PMS_ENV.md
+ENV	9	5.3.2	1554	1	must	checked	Pass ordinary profile values to ebuilds unchanged after expansion. Review the reserved environment names separately.	TestPMSEnvironmentCorpus/9/ordinary/batch	docs/compatibility/PMS_ENV.md
+ENV	9	7.4	1941	1	must	checked	Set current and cumulative eclass variables.	TestPMSEnvironmentCorpus/9/eclasses/split	docs/compatibility/PMS_ENV.md
+ENV	9	7.4	1990	1	must	checked	Keep special variables out of the EAPI 9 process environment. Audit all three variables.	TestPMSEnvironmentCorpus/9/eclasses/batch	docs/compatibility/PMS_ENV.md
+ENV	9	11.1	3259	1	must	checked	Define meaningful variables per phase.	TestPMSEnvironmentCorpus/9/identity/batch	docs/compatibility/PMS_ENV.md
+ENV	9	11.1	3271	1	must	checked	Pass required values to external helpers.	TestPMSEnvironmentCorpus/9/external/split	docs/compatibility/PMS_ENV.md
+ENV	9	11.1	3276	1	must	checked	Pass profile variables subject to exceptions.	TestPMSEnvironmentCorpus/9/profile/split	docs/compatibility/PMS_ENV.md
 FETCH	7	8.2.8	4280	1	should	probe	Do not check mirrors for mirror-restricted sources.	TestPMSFetchRestrictions/7	-
 FETCH	7	8.2.10	4326	1	must	probe	Provide all active files in DISTDIR.	TestPMSFetchRestrictions/7	-
 FETCH	7	8.2.10	4331	1	must	probe	Use full URI locations.	TestPMSFetchRestrictions/7	-

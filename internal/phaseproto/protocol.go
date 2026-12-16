@@ -29,6 +29,7 @@ import (
 	eapis "github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/arise/internal/ebuild"
 	"github.com/airencracken/arise/internal/imagepolicy"
+	"github.com/airencracken/gentooling"
 )
 
 const Version = 1
@@ -88,7 +89,8 @@ var safePackageIdentity = regexp.MustCompile(`^[A-Za-z0-9_.:+/-]+$`)
 
 type Request struct {
 	// Host paths for the parent-side metadata check. Never sent to the worker.
-	repositoryRoots []string
+	repositoryRoots   []string
+	profileShellNames []string
 	// Internal worker settings. Never import them from external requests.
 	RequireDefaultSetup bool     `json:"-"`
 	RequiredHooks       []string `json:"-"`
@@ -994,6 +996,19 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 	// Direct worker requests may bypass profile projection. Apply the
 	// final unset list only to incoming values, never to saved phase state.
 	unset := strings.Fields(request.Env["ENV_UNSET"])
+	shellNames := request.profileShellNames
+	if slices.Contains(unset, "USE_EXPAND") || slices.Contains(unset, "USE_EXPAND_IMPLICIT") || slices.Contains(unset, "USE_EXPAND_UNPREFIXED") {
+		// A direct caller may have supplied both the group declarations
+		// and the instruction to unset them. Capture the names before exec.
+		extra, err := gentooling.ProfileShellVariables(request.EAPI, request.Env)
+		if err != nil {
+			return nil, fmt.Errorf("phase protocol: %w", err)
+		}
+		shellNames = slices.Concat(shellNames, extra)
+	}
+	if len(shellNames) > 0 {
+		command.Env = append(command.Env, "___ARISE_PROFILE_SHELL_NAMES="+strings.Join(shellNames, " "))
+	}
 	command.Env = appendWorkerLocale(command.Env, request.Env, unset)
 	for _, name := range names {
 		value := request.Env[name]
@@ -1006,13 +1021,13 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 			continue // handled by appendWorkerLocale
 		// PMS 7.3.1 allows an unset EAPI for both metadata and phases.
 		// Only the worker's private copy comes from the header check.
-		case "EAPI", "IUSE_EFFECTIVE", "IUSE_REFERENCEABLE", "GZIP", "BZIP", "BZIP2", "CDPATH", "GREP_OPTIONS", "GREP_COLOR", "GLOBIGNORE":
+		case "EAPI":
 			continue
 		}
 		if !safeToken.MatchString(name) || strings.HasPrefix(name, "___ARISE_") || packageEnvironmentReserved[name] {
 			return nil, fmt.Errorf("phase protocol: unsafe environment key %q", name)
 		}
-		if !slices.Contains(unset, name) {
+		if !gentooling.ExcludePhaseVariable(name) && !slices.Contains(unset, name) {
 			command.Env = append(command.Env, name+"="+value)
 		}
 	}

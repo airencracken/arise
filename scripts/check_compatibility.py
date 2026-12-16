@@ -115,6 +115,12 @@ def worker_cases(eapi):
 			"inactive", "malformed", "restored", "valid", "metadata", "direct", "wrapped",
 		)],
 		f"TestPMSMagicEclassVariables/{eapi}",
+		f"TestPMSDirectEnvironmentUnset/{eapi}",
+		*[f"TestPMSPhaseBoundary/{eapi}/{case}" for case in (
+			"empty-a", "destinations", "restored", "special", "profile", "group", "unset")],
+		*[f"TestPMSEnvironmentCorpus/{eapi}/{case}/{mode}"
+			for case in ("ordinary", "unset", "forbidden", "profile", "identity", "roots", "eclasses", "external")
+			for mode in ("batch", "split")],
 		*[f"TestPMSEclassExports/{eapi}/{case}" for case in (
 			"metadata", "batch", "split", "outside", "unknown", "missing", "empty",
 		)],

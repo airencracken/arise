@@ -65,6 +65,29 @@ link loop and returned no versions. `emerge --pretend --nodeps` hit
 See the [repository audit](PMS_TREE.md) and
 [comparison fixture](../../internal/walker/tree_compare_live_test.go).
 
+## Phase environments
+
+The 24 [environment probes](PMS_ENV.md) ran through Arise in both batch
+and split mode, Portage 3.0.82.2 `ebuild` and pkgcore 0.12.47 `pebuild`.
+Arise completed all 24 in each mode, Portage completed 20 and pkgcore 14.
+The table shows the first failed assertion per fixture. A dash means
+that the fixture passed.
+
+| Probe | EAPI | Portage | pkgcore |
+| --- | --- | --- | --- |
+| Profile controls | 7, 8, 9 | `CONFIG_PROTECT` missing | `CONFIG_PROTECT` missing |
+| Forbidden inputs | 7, 8, 9 | — | `GZIP` still set at setup |
+| Package and phase identity | 7, 8 | — | Child lacked the expected `EBUILD_PHASE` |
+| Package and phase identity | 9 | — | Child received `CATEGORY` |
+| Nested inheritance | 9 | `ECLASS` marked for export | — |
+| External install helper | 9 | — | Child received `ED` |
+
+All ten failing `pebuild` runs returned zero. The comparison checks phase
+markers and the final success marker as well as the exit code. It ran
+unprivileged with the caller’s group for temporary build directories.
+For pkgcore this required a process-local override of `portage_gid`.
+The results describe these versions and fixtures only.
+
 ## Profile policy
 
 All three tools admitted the package and agreed on system membership
@@ -117,6 +140,7 @@ python3 -B scripts/compare_use_commands.py > use-commands.jsonl
 make compare-version-operators
 python3 -B scripts/compare_profile_stacking.py > profile-results.json
 python3 -I -B scripts/compare_profile_policy.py > policy-results.json
+python3 -I -B scripts/compare_phase_environment.py --local-group > environment-results.json
 ```
 
 - **USE choices** declare `a b c d e`. Only the listed flags are enabled.

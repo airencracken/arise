@@ -32,15 +32,21 @@ func phaseStateRequestForEAPI(t *testing.T, eapi, body string) Request {
 		Package: PackageIdentity{Category: "app-misc", PN: "state-probe", PV: "1", PR: "r0", P: "state-probe-1", PVR: "1", PF: "state-probe-1", Slot: "0", Repository: "test"}}
 }
 
-func runPhaseStateSequence(t *testing.T, request Request, split bool, phases ...string) {
+func runPhaseStateSequence(t *testing.T, request Request, split bool, phases ...string) []Event {
 	t.Helper()
+	run := func() []Event {
+		t.Helper()
+		events, err := runWorkerCommand(exec.CommandContext(t.Context(), "bash", "--noprofile", "--norc", "-c", bashWorker), request)
+		if err != nil {
+			t.Fatalf("%s failed: %v; events=%+v", request.ID, err, events)
+		}
+		return events
+	}
 	if !split {
 		request.ID, request.Command, request.Phases = "state-batch", "run_phases", phases
-		if events, err := runWorkerCommand(exec.CommandContext(context.Background(), "bash", "--noprofile", "--norc", "-c", bashWorker), request); err != nil {
-			t.Fatalf("batch failed: %v; events=%+v", err, events)
-		}
-		return
+		return run()
 	}
+	var events []Event
 	overlay := filepath.Join(request.TempDir, "phase.environment")
 	for index, phase := range phases {
 		request.ID, request.Command, request.Phase = fmt.Sprintf("state-%d", index), "run_phase", phase
@@ -48,10 +54,9 @@ func runPhaseStateSequence(t *testing.T, request Request, split bool, phases ...
 		if index > 0 {
 			request.EnvironmentOverlay = overlay
 		}
-		if events, err := runWorkerCommand(exec.CommandContext(context.Background(), "bash", "--noprofile", "--norc", "-c", bashWorker), request); err != nil {
-			t.Fatalf("%s failed: %v; events=%+v", phase, err, events)
-		}
+		events = append(events, run()...)
 	}
+	return events
 }
 
 func TestPhaseStateSplitMatchesBatch(t *testing.T) {

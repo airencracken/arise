@@ -2065,7 +2065,10 @@ else
 fi
 unset -v ECLASS INHERITED DEFINED_PHASES
 INHERITED=
-export -n ___ARISE_IMPLICIT_IUSE
+export -n ___ARISE_IMPLICIT_IUSE ___ARISE_PROFILE_SHELL_NAMES
+# A source package can have no distfiles. The list still exists.
+A=${A-}
+[[ $___ARISE_EAPI == 9 ]] || export A
 readonly ___ARISE_SAVED_CATEGORY=${CATEGORY-} ___ARISE_SAVED_P=${P-} ___ARISE_SAVED_PF=${PF-} ___ARISE_SAVED_PN=${PN-}
 readonly ___ARISE_SAVED_PV=${PV-} ___ARISE_SAVED_PR=${PR-} ___ARISE_SAVED_PVR=${PVR-} ___ARISE_SAVED_SLOT=${SLOT-}
 readonly ___ARISE_SAVED_EPREFIX=${EPREFIX-} ___ARISE_SAVED_ROOT=${ROOT-} ___ARISE_SAVED_EROOT=${EROOT-} ___ARISE_SAVED_SYSROOT=${SYSROOT-} ___ARISE_SAVED_ESYSROOT=${ESYSROOT-} ___ARISE_SAVED_BROOT=${BROOT-}
@@ -2131,7 +2134,7 @@ ___arise_profile_visibility() {
 	local ___ARISE_GROUP ___ARISE_LIST
 	local -a ___ARISE_GROUPS
 	export -n ARCH CONFIG_PROTECT CONFIG_PROTECT_MASK USE_EXPAND USE_EXPAND_UNPREFIXED USE_EXPAND_HIDDEN USE_EXPAND_IMPLICIT IUSE_IMPLICIT ENV_UNSET || return 125
-	___ARISE_LIST="${USE_EXPAND-} ${USE_EXPAND_UNPREFIXED-}"
+	___ARISE_LIST="${___ARISE_PROFILE_SHELL_NAMES-} ${USE_EXPAND-} ${USE_EXPAND_UNPREFIXED-}"
 	IFS=$' \t\n' read -r -a ___ARISE_GROUPS <<< "${___ARISE_LIST//$'\n'/ }"
 	for ___ARISE_GROUP in "${___ARISE_GROUPS[@]}"; do
 		___arise_check_group_name "$___ARISE_GROUP" || return 125
@@ -2182,7 +2185,7 @@ ___arise_restore_managed_environment() {
   export SYSROOT ESYSROOT BROOT
 	# A saved environment can carry old export attributes and internal
 	# IUSE variables from a different package manager (PMS 11.1.1).
-	unset -v IUSE_EFFECTIVE IUSE_REFERENCEABLE ECLASS || return 125
+	unset -v IUSE_EFFECTIVE IUSE_REFERENCEABLE ECLASS DESTTREE INSDESTTREE || return 125
 	if [[ $___ARISE_EAPI == 9 ]]; then
 		export -n INHERITED DEFINED_PHASES A || return 125
 	fi
@@ -2202,7 +2205,7 @@ if (( BASH_VERSINFO[0] > 5 || (BASH_VERSINFO[0] == 5 && BASH_VERSINFO[1] >= 2) )
 	builtin shopt -u globskipdots patsub_replacement
 fi
 if [[ $___ARISE_EAPI == 9 ]]; then
-  export -n CATEGORY P PF PN PV PR PVR A FILESDIR DISTDIR WORKDIR S ROOT EROOT T EPREFIX D ED USE EBUILD_PHASE EBUILD_PHASE_FUNC MERGE_TYPE REPLACING_VERSIONS REPLACED_BY_VERSION ECLASS INHERITED DEFINED_PHASES 2>/dev/null || :
+  export -n CATEGORY P PF PN PV PR PVR SLOT A FILESDIR DISTDIR WORKDIR S ROOT EROOT T EPREFIX D ED USE EBUILD_PHASE EBUILD_PHASE_FUNC MERGE_TYPE REPLACING_VERSIONS REPLACED_BY_VERSION ECLASS INHERITED DEFINED_PHASES 2>/dev/null || :
 	___arise_profile_visibility >>"$___ARISE_LOG_FILE" 2>&1 || ___ARISE_STATUS=$?
 fi
 if [[ $___ARISE_COMMAND == evaluate_metadata ]]; then

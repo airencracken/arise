@@ -13,6 +13,7 @@ import (
 	"github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/arise/internal/llvmtargets"
 	"github.com/airencracken/arise/internal/portage"
+	"github.com/airencracken/gentooling"
 )
 
 type PackagePolicy struct {
@@ -350,6 +351,12 @@ func ApplyPackagePolicy(request Request, policy PackagePolicy) (Request, error) 
 		packageEnvironment, envErr := policy.Configuration.PackageExecutionEnvironmentFor(cpv, policy.Slot, policy.Repository, request.Env)
 		if envErr != nil {
 			return request, fmt.Errorf("phase policy: package environment: %w", envErr)
+		}
+		// An ENV_UNSET entry can hide the list itself without making
+		// its members ordinary exported settings.
+		request.profileShellNames, envErr = gentooling.ProfileShellVariables(request.EAPI, policy.Configuration.MakeConf)
+		if envErr != nil {
+			return request, fmt.Errorf("phase policy: %w", envErr)
 		}
 		request.ImplicitIUSE = policy.Configuration.ImplicitIUSE()
 		if use, ok := request.Env["USE"]; ok && policy.Use != nil {

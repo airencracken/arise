@@ -1,0 +1,344 @@
+{
+  "gentooling": "v0.11.2-0.20261216213320-9e8d6c37f47a",
+  "portage": "3.0.82.2",
+  "pkgcore": "0.12.47",
+  "local_group": true,
+  "rows": [
+    {
+      "eapi": "7",
+      "profile": "9",
+      "name": "ordinary",
+      "arise": "pass",
+      "ebuild": {
+        "exit": 0,
+        "result": "pass"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "pass"
+      }
+    },
+    {
+      "eapi": "7",
+      "profile": "9",
+      "name": "unset",
+      "arise": "pass",
+      "ebuild": {
+        "exit": 0,
+        "result": "pass"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "pass"
+      }
+    },
+    {
+      "eapi": "7",
+      "profile": "9",
+      "name": "forbidden",
+      "arise": "pass",
+      "ebuild": {
+        "exit": 0,
+        "result": "pass"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "forbidden shell GZIP pkg_setup"
+      }
+    },
+    {
+      "eapi": "7",
+      "profile": "9",
+      "name": "profile",
+      "arise": "pass",
+      "ebuild": {
+        "exit": 1,
+        "result": "profile CONFIG_PROTECT pkg_setup"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "profile CONFIG_PROTECT pkg_setup"
+      }
+    },
+    {
+      "eapi": "7",
+      "profile": "9",
+      "name": "identity",
+      "arise": "pass",
+      "ebuild": {
+        "exit": 0,
+        "result": "pass"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "identity child EBUILD_PHASE pkg_setup"
+      }
+    },
+    {
+      "eapi": "7",
+      "profile": "9",
+      "name": "roots",
+      "arise": "pass",
+      "ebuild": {
+        "exit": 0,
+        "result": "pass"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "pass"
+      }
+    },
+    {
+      "eapi": "7",
+      "profile": "9",
+      "name": "eclasses",
+      "arise": "pass",
+      "ebuild": {
+        "exit": 0,
+        "result": "pass"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "pass"
+      }
+    },
+    {
+      "eapi": "7",
+      "profile": "9",
+      "name": "external",
+      "arise": "pass",
+      "ebuild": {
+        "exit": 0,
+        "result": "pass"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "pass"
+      }
+    },
+    {
+      "eapi": "8",
+      "profile": "7",
+      "name": "ordinary",
+      "arise": "pass",
+      "ebuild": {
+        "exit": 0,
+        "result": "pass"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "pass"
+      }
+    },
+    {
+      "eapi": "8",
+      "profile": "7",
+      "name": "unset",
+      "arise": "pass",
+      "ebuild": {
+        "exit": 0,
+        "result": "pass"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "pass"
+      }
+    },
+    {
+      "eapi": "8",
+      "profile": "7",
+      "name": "forbidden",
+      "arise": "pass",
+      "ebuild": {
+        "exit": 0,
+        "result": "pass"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "forbidden shell GZIP pkg_setup"
+      }
+    },
+    {
+      "eapi": "8",
+      "profile": "7",
+      "name": "profile",
+      "arise": "pass",
+      "ebuild": {
+        "exit": 1,
+        "result": "profile CONFIG_PROTECT pkg_setup"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "profile CONFIG_PROTECT pkg_setup"
+      }
+    },
+    {
+      "eapi": "8",
+      "profile": "7",
+      "name": "identity",
+      "arise": "pass",
+      "ebuild": {
+        "exit": 0,
+        "result": "pass"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "identity child EBUILD_PHASE pkg_setup"
+      }
+    },
+    {
+      "eapi": "8",
+      "profile": "7",
+      "name": "roots",
+      "arise": "pass",
+      "ebuild": {
+        "exit": 0,
+        "result": "pass"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "pass"
+      }
+    },
+    {
+      "eapi": "8",
+      "profile": "7",
+      "name": "eclasses",
+      "arise": "pass",
+      "ebuild": {
+        "exit": 0,
+        "result": "pass"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "pass"
+      }
+    },
+    {
+      "eapi": "8",
+      "profile": "7",
+      "name": "external",
+      "arise": "pass",
+      "ebuild": {
+        "exit": 0,
+        "result": "pass"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "pass"
+      }
+    },
+    {
+      "eapi": "9",
+      "profile": "8",
+      "name": "ordinary",
+      "arise": "pass",
+      "ebuild": {
+        "exit": 0,
+        "result": "pass"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "pass"
+      }
+    },
+    {
+      "eapi": "9",
+      "profile": "8",
+      "name": "unset",
+      "arise": "pass",
+      "ebuild": {
+        "exit": 0,
+        "result": "pass"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "pass"
+      }
+    },
+    {
+      "eapi": "9",
+      "profile": "8",
+      "name": "forbidden",
+      "arise": "pass",
+      "ebuild": {
+        "exit": 0,
+        "result": "pass"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "forbidden shell GZIP pkg_setup"
+      }
+    },
+    {
+      "eapi": "9",
+      "profile": "8",
+      "name": "profile",
+      "arise": "pass",
+      "ebuild": {
+        "exit": 1,
+        "result": "profile CONFIG_PROTECT pkg_setup"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "profile CONFIG_PROTECT pkg_setup"
+      }
+    },
+    {
+      "eapi": "9",
+      "profile": "8",
+      "name": "identity",
+      "arise": "pass",
+      "ebuild": {
+        "exit": 0,
+        "result": "pass"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "identity exported CATEGORY pkg_setup"
+      }
+    },
+    {
+      "eapi": "9",
+      "profile": "8",
+      "name": "roots",
+      "arise": "pass",
+      "ebuild": {
+        "exit": 0,
+        "result": "pass"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "pass"
+      }
+    },
+    {
+      "eapi": "9",
+      "profile": "8",
+      "name": "eclasses",
+      "arise": "pass",
+      "ebuild": {
+        "exit": 1,
+        "result": "ECLASS exported"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "pass"
+      }
+    },
+    {
+      "eapi": "9",
+      "profile": "8",
+      "name": "external",
+      "arise": "pass",
+      "ebuild": {
+        "exit": 0,
+        "result": "pass"
+      },
+      "pebuild": {
+        "exit": 0,
+        "result": "image export"
+      }
+    }
+  ]
+}

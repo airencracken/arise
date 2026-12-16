@@ -131,6 +131,25 @@ class SiteTests(unittest.TestCase):
 		self.assertIn("tree-audit.html", self.pages["pms.html"].links)
 		self.assertIn("differences.html#repository-versions", self.pages["tree-audit.html"].links)
 
+	def test_phase_environments(self):
+		from differences import SNAPSHOT
+		page = self.pages["differences.html"]
+		self.assertIn("phase-environment.json", page.links)
+		self.assertIn("phase-environment.html", page.links)
+		data = json.loads((OUT / "phase-environment.json").read_text())
+		self.assertEqual(data, json.loads(SNAPSHOT.with_name("phase-environment.json").read_text()))
+		self.assertTrue(data["local_group"])
+		self.assertEqual(len(data["rows"]), 24)
+		for api in "789":
+			rows = [r for r in data["rows"] if r["eapi"] == api]
+			self.assertEqual(len({r["name"] for r in rows}), 8)
+			self.assertTrue(all(r["profile"] != api and r["arise"] == "pass" for r in rows))
+			for tool, expected in (("ebuild", {"profile"}), ("pebuild", {"profile", "forbidden", "identity"})):
+				if api == "9":
+					expected.add("eclasses" if tool == "ebuild" else "external")
+				self.assertEqual({r["name"] for r in rows if r[tool]["result"] != "pass"}, expected)
+			self.assertTrue(all(r["pebuild"]["exit"] == 0 for r in rows))
+
 	def test_profile_policy(self):
 		from differences import SNAPSHOT
 		page = self.pages["differences.html"]

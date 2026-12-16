@@ -37,7 +37,7 @@ GUIDES = {
 	"bugs": ("Bug reports", "docs/bug-report.md"),
 }
 NAV = {"docs": "Docs", "commands": "Commands", "rescue": "Rescue", "benchmarks": "Benchmarks", "releases": "Releases"}
-ARTICLES = {**GUIDES, "profile-policy": ("Profile policy audit", "docs/compatibility/PMS_PROFILE.md"), "use-audit": ("USE assertion audit", "docs/compatibility/PMS_USE.md"), "eapi-audit": ("EAPI audit", "docs/compatibility/PMS_EAPI.md"), "tree-audit": ("Repository layout audit", "docs/compatibility/PMS_TREE.md"), "profile-stacking": ("Profile stacking audit", "docs/compatibility/PMS_STACK.md"), "benchmarks": ("Benchmarks", "docs/performance-results.md"), "releases": ("Releases", "docs/releases/README.md")}
+ARTICLES = {**GUIDES, "phase-environment": ("Phase environment audit", "docs/compatibility/PMS_ENV.md"), "profile-policy": ("Profile policy audit", "docs/compatibility/PMS_PROFILE.md"), "use-audit": ("USE assertion audit", "docs/compatibility/PMS_USE.md"), "eapi-audit": ("EAPI audit", "docs/compatibility/PMS_EAPI.md"), "tree-audit": ("Repository layout audit", "docs/compatibility/PMS_TREE.md"), "profile-stacking": ("Profile stacking audit", "docs/compatibility/PMS_STACK.md"), "benchmarks": ("Benchmarks", "docs/performance-results.md"), "releases": ("Releases", "docs/releases/README.md")}
 for path in (ROOT / "docs/releases").glob("[0-9]*.md"):
 	ARTICLES["release-" + path.stem] = ("Arise " + path.stem, path.relative_to(ROOT).as_posix())
 ROUTES = {path: name + ".html" for name, (_, path) in ARTICLES.items()}
@@ -246,6 +246,10 @@ def article(name, source):
 		body = before + difference_matrix(REPO, OUT) + "<h2 " + after
 		marker = '<h2 id="repository-versions">'
 		body = body.replace(marker, header_matrix(OUT) + marker, 1)
+		phase = ROOT / "docs/compatibility/phase-environment.json"
+		(OUT / phase.name).write_bytes(phase.read_bytes())
+		marker = '<h2 id="profile-policy">'
+		body = body.replace(marker, '<p><a href="phase-environment.json" download>Download the 24 environment results (JSON)</a></p>' + marker, 1)
 		policy = ROOT / "docs/compatibility/profile-policy.json"
 		(OUT / policy.name).write_bytes(policy.read_bytes())
 		marker = '<h2 id="profile-substitutions">'

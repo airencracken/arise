@@ -68,8 +68,10 @@ func (cfg *Config) ProjectPackageUse(env map[string]string) {
 	for _, key := range strings.Fields(cfg.MakeConf["ENV_UNSET"]) {
 		delete(env, key)
 	}
-	for _, key := range []string{"IUSE_EFFECTIVE", "IUSE_REFERENCEABLE", "GZIP", "BZIP", "BZIP2", "CDPATH", "GREP_OPTIONS", "GREP_COLOR", "GLOBIGNORE"} {
-		delete(env, key)
+	for key := range env {
+		if gentooling.ExcludePhaseVariable(key) {
+			delete(env, key)
+		}
 	}
 }
 
