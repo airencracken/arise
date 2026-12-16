@@ -29,11 +29,6 @@ func runUninstall(args []string, dbPath, repoDir string) {
 		fmt.Fprintf(os.Stderr, "uninstall: %v\n", err)
 		os.Exit(1)
 	}
-	atoms, vdbPaths, err := prepareUninstallTargets(*vdbDir, resolved)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "uninstall: %v\n", err)
-		os.Exit(1)
-	}
 	db, err := ingest.OpenReadOnlyDB(dbPath)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "uninstall: open metadata: %v\n", err)
@@ -59,11 +54,12 @@ func runUninstall(args []string, dbPath, repoDir string) {
 		fmt.Fprintf(os.Stderr, "uninstall: load configuration: %v\n", configErr)
 		os.Exit(1)
 	}
-	removals := make([]resolve.PkgAction, 0, len(atoms))
-	for _, a := range atoms {
-		removals = append(removals, resolve.PkgAction{Atom: a, Action: "uninstall", Domain: resolve.DomainROOT})
-	}
 	resolveGraph := g.ToResolveGraph()
+	removals, err := prepareUninstallTargets(*vdbDir, resolved, resolveGraph)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "uninstall: %v\n", err)
+		os.Exit(1)
+	}
 	resolveCfg := resolve.ResolveConfig{PortageConfig: portageConfig, Backtrack: *backtrackVal}
 	baseline, baselineErr := resolve.VerifyTransaction(resolveGraph, nil, nil, resolveCfg)
 	result, err := resolve.VerifyTransaction(resolveGraph, nil, removals, resolveCfg)
@@ -77,6 +73,12 @@ func runUninstall(args []string, dbPath, repoDir string) {
 		}
 		fmt.Fprintf(os.Stderr, "uninstall: whole-state verification failed: %v conflicts=%v\n", err, conflicts)
 		os.Exit(1)
+	}
+	// Bind preview, confirmation, recovery and execution to the same order.
+	vdbPaths := make([]string, len(result.Uninstall))
+	for index, action := range result.Uninstall {
+		resolved[index] = action.Atom.CPV()
+		vdbPaths[index] = filepath.Join(*vdbDir, resolved[index])
 	}
 	stateSHA256, err := mutationStateSHA256(*vdbDir, *worldFile, *portageConfigRoot, result.Uninstall)
 	if err != nil {
@@ -173,7 +175,7 @@ func runUninstall(args []string, dbPath, repoDir string) {
 			if statusErr := markRecoverySetOutcome(recoveryPath, err); statusErr != nil {
 				fmt.Fprintf(os.Stderr, "uninstall: recovery set remains active: %v\n", statusErr)
 			}
-			fmt.Fprintf(os.Stderr, "uninstall: prepare installed lifecycle for %s: %v\n", atoms[index], err)
+			fmt.Fprintf(os.Stderr, "uninstall: prepare installed lifecycle for %s: %v\n", result.Uninstall[index].Atom, err)
 			os.Exit(1)
 		}
 		closed := false
@@ -207,7 +209,7 @@ func runUninstall(args []string, dbPath, repoDir string) {
 				if statusErr := markRecoverySetOutcome(recoveryPath, committed); statusErr != nil {
 					fmt.Fprintf(os.Stderr, "uninstall: recovery set remains active: %v\n", statusErr)
 				}
-				fmt.Fprintf(os.Stderr, "Removed %s with a committed package journal, but lifecycle finalization failed: %v\n", atoms[index], committed)
+				fmt.Fprintf(os.Stderr, "Removed %s with a committed package journal, but lifecycle finalization failed: %v\n", result.Uninstall[index].Atom, committed)
 				os.Exit(1)
 			}
 			if statusErr := markRecoverySetOutcome(recoveryPath, err); statusErr != nil {
@@ -216,7 +218,7 @@ func runUninstall(args []string, dbPath, repoDir string) {
 			fmt.Fprintf(os.Stderr, "uninstall: after %d/%d committed removals: %v\n", index, len(vdbPaths), err)
 			os.Exit(1)
 		}
-		fmt.Printf("Removed %s with a committed package journal.\n", atoms[index])
+		fmt.Printf("Removed %s with a committed package journal.\n", result.Uninstall[index].Atom)
 	}
 	if err := markRecoverySetOutcome(recoveryPath, nil); err != nil {
 		fmt.Fprintf(os.Stderr, "uninstall: recovery set remains active pending explicit verification: %v\n", err)
@@ -320,6 +322,26 @@ func validateUninstallVDB(vdbPath string) error {
 }
 
 func validateELFRemovalOrder(vdbDir string, cpvs []string) error {
+	consumers, err := removalConsumers(vdbDir, cpvs)
+	if err != nil {
+		return err
+	}
+	return checkConsumerOrder(consumers, cpvs)
+}
+
+func removalConsumers(vdbDir string, cpvs []string) (map[string][]string, error) {
+	result := make(map[string][]string, len(cpvs))
+	for _, cpv := range cpvs {
+		consumers, err := preserved.ReverseELFConsumers(vdbDir, cpv)
+		if err != nil {
+			return nil, fmt.Errorf("reverse ELF verification for %s: %w", cpv, err)
+		}
+		result[cpv] = consumers
+	}
+	return result, nil
+}
+
+func checkConsumerOrder(consumers map[string][]string, cpvs []string) error {
 	positions := make(map[string]int, len(cpvs))
 	for index, cpv := range cpvs {
 		if _, duplicate := positions[cpv]; duplicate {
@@ -328,11 +350,7 @@ func validateELFRemovalOrder(vdbDir string, cpvs []string) error {
 		positions[cpv] = index
 	}
 	for providerIndex, cpv := range cpvs {
-		consumers, err := preserved.ReverseELFConsumers(vdbDir, cpv)
-		if err != nil {
-			return fmt.Errorf("reverse ELF verification for %s: %w", cpv, err)
-		}
-		for _, consumer := range consumers {
+		for _, consumer := range consumers[cpv] {
 			consumerIndex, included := positions[consumer]
 			if !included {
 				return fmt.Errorf("%s supplies shared libraries required by installed package %s outside the removal plan", cpv, consumer)

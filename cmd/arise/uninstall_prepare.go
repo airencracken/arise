@@ -9,25 +9,35 @@ import (
 	"github.com/airencracken/arise/internal/resolve"
 )
 
-func prepareUninstallTargets(vdb string, targets []string) ([]*atom.Atom, []string, error) {
-	var atoms []*atom.Atom
-	var paths []string
+func prepareUninstallTargets(vdb string, targets []string, g *resolve.DepGraph) ([]resolve.PkgAction, error) {
+	var removals []resolve.PkgAction
 	for _, cpv := range targets {
 		parsed, err := atom.Parse(cpv)
 		if err != nil || parsed.Version == nil {
-			return nil, nil, fmt.Errorf("invalid resolved installed package %q", cpv)
+			return nil, fmt.Errorf("invalid resolved installed package %q", cpv)
 		}
 		path := filepath.Join(vdb, parsed.Category, parsed.Package+"-"+parsed.Version.Raw)
 		if err := validateUninstallVDB(path); err != nil {
-			return nil, nil, fmt.Errorf("%s: %w", cpv, err)
+			return nil, fmt.Errorf("%s: %w", cpv, err)
 		}
-		atoms = append(atoms, parsed)
-		paths = append(paths, path)
+		removals = append(removals, resolve.PkgAction{Atom: parsed, Action: "uninstall", Domain: resolve.DomainROOT})
 	}
-	if err := validateELFRemovalOrder(vdb, targets); err != nil {
-		return nil, nil, fmt.Errorf("refusing removal: %w", err)
+	consumers, err := removalConsumers(vdb, targets)
+	if err != nil {
+		return nil, err
 	}
-	return atoms, paths, nil
+	ordered, err := resolve.OrderUninstalls(g, removals, consumers)
+	if err != nil {
+		return nil, fmt.Errorf("refusing removal: %w", err)
+	}
+	cpvs := make([]string, len(ordered))
+	for i, a := range ordered {
+		cpvs[i] = a.Atom.CPV()
+	}
+	if err := checkConsumerOrder(consumers, cpvs); err != nil {
+		return nil, fmt.Errorf("refusing removal: %w", err)
+	}
+	return ordered, nil
 }
 
 func confirmUninstall(input io.Reader, output io.Writer, targets []string) bool {

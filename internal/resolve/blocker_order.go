@@ -11,7 +11,7 @@ import (
 // A replacement that clears !! must commit before its requester runs.
 // An explicit unmerge instead runs at the boundary for the dependency
 // class (PMS 8.1, 8.3.2). Final-state verification alone proves neither.
-func (r *resolver) prepareBlockOrder(actions []PkgAction, supplied bool) {
+func (r *resolver) prepareBlockOrder(actions []PkgAction) {
 	removed := make(map[string]bool, len(r.toUninstall))
 	for key := range r.toUninstall {
 		removed[key] = true
@@ -55,13 +55,7 @@ func (r *resolver) prepareBlockOrder(actions []PkgAction, supplied bool) {
 		}
 		slices.Sort(early)
 		early = slices.Compact(early)
-		if supplied {
-			if !slices.Equal(early, a.BeforeBuildRemovals) {
-				r.conflicts = append(r.conflicts, fmt.Sprintf("strong blocker: invalid pre-build removals for %s", a.Atom.CPV()))
-			}
-		} else {
-			a.BeforeBuildRemovals = early
-		}
+		a.BeforeBuildRemovals = early
 	}
 }
 

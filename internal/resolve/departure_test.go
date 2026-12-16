@@ -121,3 +121,70 @@ func TestPMSDepartureSlots(t *testing.T) {
 		})
 	}
 }
+
+func TestPMSUnmergeChoices(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		for _, mode := range []string{"alternative", "elf", "cycle", "damaged", "inactive", "hookless", "retained"} {
+			t.Run(api+"/"+mode, func(t *testing.T) {
+				g := makeGraph()
+				var actions []PkgAction
+				add := func(cp, ver string, remove bool) *VersionInfo {
+					v := pkg(g, cp, ver, "0", "1", true, nil)
+					v.InstalledEAPI, v.InstalledDepsKnown = api, true
+					if remove {
+						actions = append(actions, PkgAction{Atom: mustParse(cp + "-" + ver), Action: "uninstall"})
+					}
+					return v
+				}
+				a := add("cat/a", "1", true)
+				b := add("cat/b", "1", true)
+				add("cat/c", "1", mode != "retained")
+				b.InstalledRdepend = "cat/a"
+				want := "cat/b-1 cat/a-1 cat/c-1"
+				var elf map[string][]string
+				switch mode {
+				case "cycle":
+					a.InstalledRdepend = "cat/b"
+				case "alternative":
+					a.InstalledRdepend = "|| ( cat/b cat/c )"
+				case "elf":
+					b.InstalledRdepend = ""
+					elf = map[string][]string{"cat/a-1": {"cat/b-1"}}
+					a.InstalledRdepend = "|| ( cat/b cat/c )"
+				case "damaged":
+					b.InstalledRdepend = "=cat/a-1"
+					add("cat/a", "2", false)
+				case "inactive":
+					b.InstalledRdepend = "disabled? ( cat/a )"
+					want = "cat/a-1 cat/b-1 cat/c-1"
+				case "hookless":
+					b.InstalledNoRemovalHooks = true
+					want = "cat/a-1 cat/b-1 cat/c-1"
+				case "retained":
+					b.InstalledRdepend = "|| ( cat/a cat/c )"
+					want = "cat/a-1 cat/b-1"
+				}
+				ordered, err := OrderUninstalls(g, actions, elf)
+				if mode == "cycle" {
+					if err == nil || !strings.Contains(err.Error(), "cyclic") {
+						t.Fatalf("accepted cycle: %v %+v", err, ordered)
+					}
+					return
+				}
+				if err != nil {
+					t.Fatal(err)
+				}
+				var ids []string
+				for _, a := range ordered {
+					ids = append(ids, a.Atom.CPV())
+				}
+				if got := strings.Join(ids, " "); got != want {
+					t.Errorf("want %s, got %s", want, got)
+				}
+				if r, err := VerifyTransaction(g, nil, ordered, DefaultResolveConfig()); err != nil || !r.Verified {
+					t.Fatalf("replay: %v %+v", err, r)
+				}
+			})
+		}
+	}
+}

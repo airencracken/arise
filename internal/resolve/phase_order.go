@@ -174,16 +174,19 @@ func (p *phaseOrder) readiness(i int, ready func(int) bool) (int, *DepEdge) {
 
 // Validate generated and supplied schedules identically. A display order
 // alone does not tell a parallel worker to wait for a provider to commit.
-func (r *resolver) validatePlanOrder(actions []PkgAction) {
-	if len(actions) == 0 || r.config.NoDeps || r.config.BuildPkgOnly {
+func (r *resolver) validatePlanOrder(actions []PkgAction, removals ...PkgAction) {
+	if r.config.NoDeps || r.config.BuildPkgOnly {
 		return
 	}
-	p := r.newPhaseOrder(actions)
 	pos := make(map[string]int, len(actions))
 	for i, a := range actions {
 		pos[ActionIdentity(a)] = i
 	}
-	r.removalDependencies(actions, pos)
+	r.departures(actions, removals, pos)
+	if len(actions) == 0 {
+		return
+	}
+	p := r.newPhaseOrder(actions)
 	for i, a := range actions {
 		_, missing := p.readiness(i, func(j int) bool {
 			return j < i && dependsOnAction(actions, pos, i, j)

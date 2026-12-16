@@ -1330,18 +1330,17 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 	r.phase = "plan-ordering"
 	install := mapToSlice(r.toInstall)
 	r.enrichInstalledActionContext(install)
-	r.prepareBlockOrder(install, false)
-	r.removalDependencies(install, nil)
+	r.prepareBlockOrder(install)
+	uninstall := r.planDepartures(install)
 	install = r.sortPlannedActions(install)
 	r.validateBlockOrder(install)
 	r.decorateActionsForDisplay(install)
-	r.validatePlanOrder(install)
+	r.validatePlanOrder(install, uninstall...)
 	r.metrics.Sort = time.Since(phaseStarted)
 	if ctx.Err() != nil {
 		return r.incompleteResult(ctx.Err()), nil
 	}
 	r.snapshotAllocations()
-	uninstall := mapToSlice(r.toUninstall)
 
 	return &ResolveResult{
 		Install:            install,
@@ -1587,9 +1586,20 @@ func VerifyTransaction(g *DepGraph, installs, removals []PkgAction, config Resol
 	}
 	started := time.Now()
 	r.verifyPlannedState()
-	r.prepareBlockOrder(installs, true)
+	// Reconstruct the expected early removals independently. Never repair
+	// the supplied plan while certifying its exact order.
+	expected := slices.Clone(installs)
+	r.prepareBlockOrder(expected)
+	if len(removals) > 1 && slices.ContainsFunc(expected, func(a PkgAction) bool { return len(a.BeforeBuildRemovals) > 0 }) {
+		r.planDepartures(expected)
+	}
+	for i, a := range installs {
+		if !slices.Equal(a.BeforeBuildRemovals, expected[i].BeforeBuildRemovals) {
+			r.conflicts = append(r.conflicts, fmt.Sprintf("strong blocker: invalid pre-build removals for %s", a.Atom.CPV()))
+		}
+	}
 	r.validateBlockOrder(installs)
-	r.validatePlanOrder(installs)
+	r.validatePlanOrder(installs, removals...)
 	r.metrics.Verification = time.Since(started)
 	return &ResolveResult{
 		Install: installs, Uninstall: removals,
@@ -1661,6 +1671,12 @@ func completeRemovalIdentity(g *DepGraph, action *PkgAction) error {
 	}
 	if len(matches) != 1 {
 		return fmt.Errorf("exact removal %s matched %d installed repository/slot identities", action.Atom, len(matches))
+	}
+	if strings.TrimSpace(action.Reason) == "" {
+		action.Reason = "explicit removal"
+		if len(action.RemovalBefore) > 0 {
+			action.Reason = "blocker removal"
+		}
 	}
 	action.Repository = matches[0].Repository
 	action.Slot = matches[0].Slot

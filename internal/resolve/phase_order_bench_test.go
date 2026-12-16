@@ -35,3 +35,31 @@ func BenchmarkPhaseSchedule(b *testing.B) {
 		})
 	}
 }
+
+// Request the oldest provider first, so rescanning every pending consumer
+// after each decision would take a quadratic number of dependency checks.
+func BenchmarkUnmergeChain(b *testing.B) {
+	for _, n := range []int{32, 512, 2048} {
+		b.Run(fmt.Sprintf("actions=%d", n), func(b *testing.B) {
+			g := makeGraph()
+			var actions []PkgAction
+			for i := range n {
+				cp := fmt.Sprintf("cat/item%d", i)
+				v := pkg(g, cp, "1", "0", "0", true, nil)
+				v.InstalledEAPI, v.InstalledDepsKnown = "9", true
+				if i > 0 {
+					v.InstalledRdepend = fmt.Sprintf("cat/item%d", i-1)
+				}
+				actions = append(actions, PkgAction{Atom: mustParse(cp + "-1"), Action: "uninstall"})
+			}
+			b.ReportAllocs()
+			b.ResetTimer()
+			for i := 0; i < b.N; i++ {
+				order, err := OrderUninstalls(g, actions, nil)
+				if err != nil || len(order) != n || order[0].Atom != actions[n-1].Atom || order[n-1].Atom != actions[0].Atom {
+					b.Fatalf("missing or unsafe chain: %v", err)
+				}
+			}
+		})
+	}
+}

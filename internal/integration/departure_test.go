@@ -17,7 +17,7 @@ import (
 
 func TestPMSRemovalExecution(t *testing.T) {
 	for _, api := range []string{"7", "8", "9"} {
-		for _, label := range []string{"native", "prefix", "blocker"} {
+		for _, label := range []string{"native", "prefix", "blocker", "joint", "early"} {
 			t.Run(api+"/"+label, func(t *testing.T) {
 				t.Parallel()
 				checkRemovalUpgrade(t, api, label)
@@ -29,20 +29,21 @@ func TestPMSRemovalExecution(t *testing.T) {
 func checkRemovalUpgrade(t *testing.T, api, label string) {
 	t.Helper()
 	prefix := ""
-	if label == "prefix" {
+	if label == "prefix" || label == "early" {
 		prefix = "/opt/test prefix"
 	}
+	joint := label == "joint" || label == "early"
 	blocker := label == "blocker"
 	base := t.TempDir()
 	root, repo := filepath.Join(base, "root"), filepath.Join(base, "repo")
 	eroot := filepath.Join(root, prefix)
 	cfg := rebuild.RebuildConfig{
 		RepoDir: repo, Repository: "test", Repositories: []portage.RepoEntry{{Name: "test", Location: repo}},
-		RootDir: root, EPrefix: prefix, VdbDir: filepath.Join(eroot, "var/db/pkg"), WorkDirBase: filepath.Join(base, "work"),
+		RootDir: root, BrootDir: filepath.Join(base, "host"), EPrefix: prefix, VdbDir: filepath.Join(eroot, "var/db/pkg"), WorkDirBase: filepath.Join(base, "work"),
 		DistfilesDir: filepath.Join(base, "distfiles"), PhaseProtocol: true,
 		PhaseLogDir: filepath.Join(base, "logs"), JournalDir: filepath.Join(base, "journals"),
 	}
-	for _, dir := range []string{cfg.VdbDir, cfg.WorkDirBase, cfg.DistfilesDir, cfg.PhaseLogDir, cfg.JournalDir, filepath.Join(repo, "eclass")} {
+	for _, dir := range []string{cfg.VdbDir, filepath.Join(cfg.BrootDir, "var/db/pkg"), cfg.WorkDirBase, cfg.DistfilesDir, cfg.PhaseLogDir, cfg.JournalDir, filepath.Join(repo, "eclass")} {
 		if err := os.MkdirAll(dir, 0755); err != nil {
 			t.Fatal(err)
 		}
@@ -112,17 +113,48 @@ pkg_preinst() {
 			t.Fatal(err)
 		}
 	}
+	if joint {
+		first = "app-misc/trigger"
+		targets = []string{first}
+		dir := filepath.Join(repo, first)
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			t.Fatal(err)
+		}
+		deps := `RDEPEND="!app-misc/lib !app-misc/zclient"`
+		phase := "pkg_preinst"
+		if label == "early" {
+			deps = `DEPEND="!!app-misc/lib"
+RDEPEND="!app-misc/zclient"`
+			phase = "pkg_setup"
+		}
+		body := "EAPI=" + api + "\nSLOT=0\n" + deps + "\n" + phase + `() {
+	has_version -r app-misc/lib && die "provider still installed"
+	has_version -r app-misc/zclient && die "client still installed"
+	echo trigger >> "$EROOT/observed" || die
+}
+src_unpack() { mkdir -p "${S}" || die; }
+src_install() { :; }
+`
+		if err := os.WriteFile(filepath.Join(dir, "trigger-2.ebuild"), []byte(body), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
 	for _, cp := range targets {
 		v := g.AddVersionFromRepository(cp, "2", "0", "0", false, nil, "amd64", "test")
 		v.EAPI, v.DependencyMetadataKnown, v.RepositoryPath = api, true, repo
-		if cp == "app-misc/trigger" {
+		if joint {
+			v.Rdepend = "!app-misc/lib !app-misc/zclient"
+			if label == "early" {
+				v.Depend, v.Rdepend = "!!app-misc/lib", "!app-misc/zclient"
+			}
+		} else if cp == "app-misc/trigger" {
 			v.Rdepend = "=app-misc/lib-2 !app-misc/zclient"
 		}
 	}
 	options := resolve.DefaultResolveConfig()
 	options.Update = true
 	result, err := resolve.Resolve(g, targets, options)
-	if err != nil || !result.Verified || len(result.Install) != 2 || result.Install[0].Atom.CP() != first {
+	if err != nil || !result.Verified || len(result.Install) != len(targets) || result.Install[0].Atom.CP() != first {
 		t.Fatalf("resolution: %v %+v", err, result)
 	}
 	f, plan, err := planadapter.Freeze(g, result, planadapter.Options{Targets: targets, DomainsAliasToRoot: true})
@@ -133,7 +165,13 @@ pkg_preinst() {
 		t.Fatalf("frozen: %+v", check)
 	}
 	expected := "prerm\npostrm\n"
-	if blocker {
+	if joint {
+		expected += "trigger\n"
+		if len(plan.Actions) != 3 || plan.Actions[1].Package.CPV != "app-misc/zclient-1" {
+			t.Fatalf("unmerge order: %+v", plan.Actions)
+		}
+		plan.Actions[1], plan.Actions[2] = plan.Actions[2], plan.Actions[1]
+	} else if blocker {
 		expected += "preinst\n"
 		if len(plan.Actions) != 3 || plan.Actions[2].Kind != planvalidate.ActionRemove {
 			t.Fatalf("expected one unmerge: %+v", plan.Actions)
@@ -154,7 +192,7 @@ pkg_preinst() {
 		t.Fatalf("removal phases: %q %v", got, err)
 	}
 	now, err := vdb.ScanResolverState(cfg.VdbDir)
-	if err != nil || len(now) != 2 || now[0].Version != "2" || now[1].Version != "2" {
+	if err != nil || len(now) != len(targets) || now[0].Version != "2" || len(targets) == 2 && now[1].Version != "2" || joint && now[0].CP() != first {
 		t.Fatalf("final inventory: %+v %v", now, err)
 	}
 }

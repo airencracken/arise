@@ -156,3 +156,65 @@ func TestUninstallAskDeclineDoesNotMutate(t *testing.T) {
 		t.Fatal("declined removal changed VDB")
 	}
 }
+
+func TestPMSUninstallOrder(t *testing.T) {
+	if root := os.Getenv("ARISE_TEST_ORDER_ROOT"); root != "" {
+		*vdbDir = filepath.Join(root, "vdb")
+		*worldFile = filepath.Join(root, "world")
+		*portageConfigRoot = filepath.Join(root, "config")
+		*pretend, *jsonOutput = true, true
+		runUninstall([]string{"app-misc/provider", "app-misc/consumer", "app-misc/frontend"}, filepath.Join(root, "db"), filepath.Join(root, "repo"))
+		os.Exit(0)
+	}
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			root := t.TempDir()
+			vdb := filepath.Join(root, "vdb")
+			for _, name := range []string{"provider", "consumer", "frontend"} {
+				dir := writeConfigTarget(t, vdb, "app-misc", name+"-1", "0", "gentoo")
+				fields := map[string]string{"EAPI": api, name + "-1.ebuild": "EAPI=" + api + "\nSLOT=0\n"}
+				if name == "consumer" {
+					fields["RDEPEND"] = "enabled? ( app-misc/provider )"
+					fields["USE"] = "enabled"
+					fields["IUSE"] = "enabled"
+				}
+				for file, value := range fields {
+					if err := os.WriteFile(filepath.Join(dir, file), []byte(value), 0644); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+			writeUninstallNeeded(t, vdb, "app-misc/consumer-1", "X86_64;/usr/lib/libconsumer.so.1;libconsumer.so.1;;libc.so.6;x86_64\n")
+			writeUninstallNeeded(t, vdb, "app-misc/frontend-1", "X86_64;/usr/bin/frontend;;;libconsumer.so.1,libc.so.6;x86_64\n")
+			db, err := ingest.OpenDB(filepath.Join(root, "db"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := db.Close(); err != nil {
+				t.Fatal(err)
+			}
+			cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestPMSUninstallOrder$")
+			cmd.Env = append(os.Environ(), "ARISE_TEST_ORDER_ROOT="+root)
+			out, err := cmd.CombinedOutput()
+			if err != nil {
+				t.Fatalf("preview: %v %s", err, out)
+			}
+			var p jsonPlan
+			if err := json.Unmarshal(out, &p); err != nil {
+				t.Fatal(err)
+			}
+			if len(p.Uninstall) != 3 || !p.Resolution.Verified || len(p.PlanSHA256) != 64 {
+				t.Fatalf("invalid plan %s", out)
+			}
+			for i, name := range []string{"frontend", "consumer", "provider"} {
+				cpv := "app-misc/" + name + "-1"
+				if p.Uninstall[i].CPV != cpv {
+					t.Fatalf("want %s at %d: %+v", cpv, i, p.Uninstall)
+				}
+				if _, err := os.Stat(filepath.Join(vdb, cpv, "CONTENTS")); err != nil {
+					t.Fatal(err)
+				}
+			}
+		})
+	}
+}

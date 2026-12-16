@@ -16,20 +16,28 @@ type departureState struct {
 	order    *phaseTransitions
 	replaced map[string]int
 	removed  map[string][]int
+	rank     map[string]int
 	owner    int
 }
 
 func (d *departureState) survives(old Package, need *atom.Atom, owner *Package) bool {
-	if triggers := d.removed[old.CPV]; len(triggers) > 0 {
+	if rank, removing := d.rank[old.CPV]; removing {
+		if old.CPV == owner.CPV {
+			return true
+		}
+		triggers := d.removed[old.CPV]
+		if len(triggers) == 0 {
+			return d.owner < rank
+		}
 		for _, i := range triggers {
-			if !d.order.precedes(d.owner, i) {
+			if !d.retiredBy(owner.CPV, i, rank) {
 				return false
 			}
 		}
 		return true
 	}
 	i, changes := d.replaced[old.CPV]
-	if !changes || i == d.owner || slices.Contains(d.removed[owner.CPV], i) || d.order.precedes(d.owner, i) {
+	if !changes || i == d.owner || d.retiredBy(owner.CPV, i, -1) {
 		return true
 	}
 	next := d.order.actions[i].Package
@@ -37,13 +45,42 @@ func (d *departureState) survives(old Package, need *atom.Atom, owner *Package) 
 	return err == nil && matches(id, next, need) && useDependenciesMatch(next, need.UseFlags, owner)
 }
 
+// Each requester can reach the mutation lock first. For unmerges at
+// the same requester, the executor runs the early subset in list order,
+// then the remaining subset in list order at commit.
+func (d *departureState) retiredBy(cpv string, requester, provider int) bool {
+	index, unmerge := d.rank[cpv]
+	if !unmerge {
+		return d.order.precedes(d.owner, requester)
+	}
+	for _, at := range d.removed[cpv] {
+		if d.order.precedes(at, requester) {
+			return true
+		}
+		if at != requester {
+			continue
+		}
+		if provider < 0 {
+			return true
+		}
+		early := d.order.actions[at].BeforeBuildRemovals
+		first := slices.Contains(early, d.order.actions[index].ID)
+		second := slices.Contains(early, d.order.actions[provider].ID)
+		if first && !second || first == second && index < provider {
+			return true
+		}
+	}
+	return false
+}
+
 func (t *phaseTransitions) checkDepartures(violations *[]Violation) {
 	if t == nil || len(t.actions) < 2 || t.fixture.Request.PartialMode == "nodeps" {
 		return
 	}
-	d := departureState{order: t, replaced: map[string]int{}, removed: map[string][]int{}}
+	d := departureState{order: t, replaced: map[string]int{}, removed: map[string][]int{}, rank: map[string]int{}}
 	for i, a := range t.actions {
 		if a.Kind == ActionRemove {
+			d.rank[a.Package.CPV] = i
 			for j, step := range t.actions {
 				if step.Kind == ActionInstall && slices.Contains(a.RemovalBefore, cpFromPackage(step.Package.CPV)) {
 					d.removed[a.Package.CPV] = append(d.removed[a.Package.CPV], j)
@@ -60,14 +97,14 @@ func (t *phaseTransitions) checkDepartures(violations *[]Violation) {
 			d.replaced[a.Package.CPV] = i
 		}
 	}
-	if len(d.replaced)+len(d.removed) < 2 {
+	if len(d.replaced)+len(d.rank) < 2 {
 		return
 	}
 	var before packageState
 	for _, old := range t.fixture.Installed {
 		i, leaves := d.replaced[old.CPV]
-		if triggers := d.removed[old.CPV]; len(triggers) > 0 {
-			i, leaves = triggers[0], true
+		if rank, ok := d.rank[old.CPV]; ok {
+			i, leaves = rank, true
 		}
 		raw := old.Dependencies["RDEPEND"]
 		if !leaves || old.NoRemovalHooks || raw == "" || !eapi.Lookup(old.EAPI).Executable {
