@@ -178,6 +178,9 @@ func (cfg *RebuildConfig) binaryRemovalHooks(ctx context.Context, old binaryPred
 		return nil, errors.Join(fmt.Errorf("installed binary removal identity or environment changed for %s", old.path), l.Close())
 	}
 	l.requireBinaryHooks()
+	// The hook belongs to the departing package, but MERGE_TYPE
+	// describes the incoming install, even for the second predecessor.
+	l.request.Env["MERGE_TYPE"] = "binary"
 	l.request.Env["REPLACED_BY_VERSION"] = version
 	if l.HasPhase("pkg_prerm") {
 		target.BeforeRemoval = func() error { return l.Run(ctx, "pkg_prerm") }

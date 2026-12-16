@@ -1211,7 +1211,9 @@ installation records against the [worker test](../../internal/rebuild/slot_move_
 scenario. The incoming hooks receive both versions in `REPLACING_VERSIONS`.
 Each departing package runs its own removal hooks with
 `REPLACED_BY_VERSION=2-r1`. The [binary replacement tests](../../internal/rebuild/binary_order_test.go)
-check both removals and the incoming version list for signed packages.
+check both removals and the incoming version list for signed packages. Both
+departing packages see the incoming install’s `MERGE_TYPE` in `pkg_prerm`
+and `pkg_postrm`, even if they were built differently.
 
 For an ordinary uninstall, both removal hooks get an empty
 `REPLACED_BY_VERSION`. The [phase tests](../../internal/phaseproto/profile_environment_test.go)

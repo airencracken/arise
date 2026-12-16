@@ -81,11 +81,13 @@ pkg_postinst () {
 	stage=post
 }
 pkg_prerm () {
+	[[ $MERGE_TYPE == binary ]] || die "wrong pkg_prerm merge type: $MERGE_TYPE"
 	[[ $stage == post ]] || die "lost post"
 	echo "prerm $PVR:$SLOT [${REPLACED_BY_VERSION-unset}]" >> "$EROOT/order"
 	stage=prerm
 }
 pkg_postrm () {
+	[[ $MERGE_TYPE == binary ]] || die "wrong pkg_postrm merge type: $MERGE_TYPE"
 	[[ $stage == prerm ]] || die "lost prerm"
 	echo "postrm $PVR:$SLOT [${REPLACED_BY_VERSION-unset}]" >> "$EROOT/order"
 }

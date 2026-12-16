@@ -62,10 +62,12 @@ src_install() {
 pkg_preinst() { echo "pre $PVR:$SLOT [$REPLACING_VERSIONS]" >> "$EROOT/order"; }
 pkg_postinst() { echo "post $PVR:$SLOT [$REPLACING_VERSIONS]" >> "$EROOT/order"; }
 pkg_prerm() {
+ [[ $MERGE_TYPE == source ]] || die "wrong pkg_prerm merge type: $MERGE_TYPE"
  [[ -f $EROOT/usr/share/file-$PVR-$SLOT ]] || die missing-before
  echo "prerm $PVR:$SLOT [$REPLACED_BY_VERSION]" >> "$EROOT/order"
 }
 pkg_postrm() {
+ [[ $MERGE_TYPE == source ]] || die "wrong pkg_postrm merge type: $MERGE_TYPE"
  [[ ! -e $EROOT/usr/share/file-$PVR-$SLOT ]] || die present-after
  echo "postrm $PVR:$SLOT [$REPLACED_BY_VERSION]" >> "$EROOT/order"
 }
