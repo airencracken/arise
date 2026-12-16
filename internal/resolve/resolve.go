@@ -726,12 +726,19 @@ func (n *PkgNode) GetInstalledVersionForSlot(slot string) *VersionInfo {
 }
 
 func matchingInstalledVersion(node *PkgNode, constraint *atom.Atom) *VersionInfo {
+	return bestInstalledMatch(node, constraint, nil)
+}
+
+func bestInstalledMatch(node *PkgNode, constraint *atom.Atom, keep func(*VersionInfo) bool) *VersionInfo {
 	if node == nil {
 		return nil
 	}
 	var best *VersionInfo
 	for _, vi := range node.Versions {
 		if vi == nil || !vi.Installed || vi.InstalledEAPI != "" && !eapis.Lookup(vi.InstalledEAPI).Known || !versionAtomMatches(node.Atom, constraint, vi, installedFlags(vi)) {
+			continue
+		}
+		if keep != nil && !keep(vi) {
 			continue
 		}
 		if best == nil || (vi.Version != nil && (best.Version == nil || vi.Version.Compare(best.Version) > 0)) {
@@ -1571,7 +1578,7 @@ func VerifyTransaction(g *DepGraph, installs, removals []PkgAction, config Resol
 		portageConfig:        config.PortageConfig,
 		worldSet:             config.WorldSet,
 		systemSet:            config.SystemSet,
-		strictWholeState:     true,
+		exactTransaction:     true,
 	}
 	for i := range installs {
 		action := installs[i]
@@ -1757,7 +1764,7 @@ type resolver struct {
 	metrics               ResolveMetrics
 	transactions          []*resolverTransaction
 	setScoped             bool // @world/@system excludes unrelated installed orphans
-	strictWholeState      bool // explicit transaction verification cannot downgrade breakage to depclean advice
+	exactTransaction      bool // certify supplied actions without repairs or depclean waivers
 }
 
 type dependencyOrigin struct {
@@ -3805,10 +3812,7 @@ func (r *resolver) processEdge(edge *DepEdge, depth int) error {
 					return nil
 				}
 			}
-			// The installed instance is absent from the hypothetical final state.
-			// Continue candidate resolution rather than traversing superseded VDB
-			// metadata that happens to satisfy this edge.
-			installed = nil
+			installed, depAtom = r.survivingProvider(toNode, depAtom, edge.Domain)
 		}
 	}
 	if installed != nil {
@@ -3942,6 +3946,32 @@ func (r *resolver) directTargetPath(requester string) (string, string, bool) {
 		}
 	}
 	return "", "", false
+}
+
+// The highest installed match is being replaced. Check the remaining
+// slots before trying to put an incompatible version back into that slot.
+func (r *resolver) survivingProvider(node *PkgNode, need *atom.Atom, domain DependencyDomain) (*VersionInfo, *atom.Atom) {
+	cp := node.Atom.CP()
+	installed := bestInstalledMatch(r.installedNode(cp, domain), need, func(v *VersionInfo) bool {
+		_, replaced := r.scheduledReplacement(node, v, domain)
+		return !replaced && r.toUninstall[versionActionKey(cp, v)] == nil
+	})
+	if installed == nil {
+		return nil, need
+	}
+	// Continue to consider new slots during deep updates. Only narrow the
+	// search if its best candidate conflicts with a scheduled replacement.
+	best := r.findMatchingVersion(node, need)
+	replacement, replaced := r.scheduledReplacement(node, best, domain)
+	if !replaced || versionAtomMatches(node.Atom, need, replacement, r.candidateUseFlags(node, replacement)) {
+		return installed, need
+	}
+	survivor := *need
+	survivor.Slot = installed.Slot
+	if survivor.SlotOp == atom.SlotOpStar {
+		survivor.SlotOp = atom.SlotOpNone
+	}
+	return installed, &survivor
 }
 
 func (r *resolver) scheduledReplacement(node *PkgNode, installed *VersionInfo, domain DependencyDomain) (*VersionInfo, bool) {
@@ -5116,7 +5146,7 @@ func (r *resolver) verifyPlannedStatePass() (bool, []string) {
 		}
 	}
 	addIssue := func(node *PkgNode, vi *VersionInfo, parentChanging, displaced bool, message string) {
-		if r.config.CompleteGraph && !parentChanging {
+		if !r.exactTransaction && r.config.CompleteGraph && !parentChanging {
 			added, err := r.scheduleVerificationRebuild(node, vi, message)
 			if err != nil {
 				addConflict(fmt.Sprintf("%s; repair failed: %v", message, err))
@@ -5128,7 +5158,7 @@ func (r *resolver) verifyPlannedStatePass() (bool, []string) {
 				return
 			}
 		}
-		if !displaced && !r.strictWholeState && !parentChanging && node != nil && node.Atom != nil && node.GetBestVersion() == nil {
+		if !displaced && !r.exactTransaction && !parentChanging && node != nil && node.Atom != nil && node.GetBestVersion() == nil {
 			cp := node.Atom.CP()
 			diagnostic := fmt.Sprintf("installed-only package %s has no available ebuild and cannot retain a valid dependency graph (%s)", cp, strings.TrimPrefix(message, "post-solve verification: "))
 			depKey := cp
@@ -5162,8 +5192,11 @@ func (r *resolver) verifyPlannedStatePass() (bool, []string) {
 			r.conflictDetails = append(r.conflictDetails, ConflictDetail{Kind: "post-solve-verification", Package: packageName, Message: message})
 		}
 	}
-	repairDependency := func(dep *atom.Atom, parentCP string, domain DependencyDomain, requiredByPlannedPackage bool) bool {
-		if r.config.EmptyTree || (!r.config.CompleteGraph && !requiredByPlannedPackage) || dep == nil {
+	repairDependency := func(dep *atom.Atom, parentCP string, domain DependencyDomain) bool {
+		// A repair is valid only when the caller will receive the changed
+		// plan. In particular, PDEPEND has no phase-order check to catch a
+		// missing action after a verifier has silently added it.
+		if r.exactTransaction || r.config.EmptyTree || dep == nil {
 			return false
 		}
 		node := r.graph.Packages[dep.CP()]
@@ -5177,9 +5210,6 @@ func (r *resolver) verifyPlannedStatePass() (bool, []string) {
 		before := r.verificationRepairStateKey()
 		selected := versionedDependencyAtom(node, dep, best)
 		reason := "verification dependency repair required by " + parentCP
-		if r.config.CompleteGraph && !requiredByPlannedPackage {
-			reason = "complete-graph dependency repair required by " + parentCP
-		}
 		if err := r.planDependencyInDomain(selected, dep, reason, 1, domain); err != nil {
 			addConflict(fmt.Sprintf("post-solve verification: repair %s required by %s failed: %v", dep.String(), parentCP, err))
 			return false
@@ -5302,7 +5332,7 @@ func (r *resolver) verifyPlannedStatePass() (bool, []string) {
 					continue
 				}
 				if !r.finalAtomSatisfiedInDomain(dep, removed, edge.Domain) {
-					if parentChanging && repairDependency(dep, cp, edge.Domain, true) {
+					if parentChanging && repairDependency(dep, cp, edge.Domain) {
 						continue
 					}
 					r.verificationSubjects = append(r.verificationSubjects, dep.CP())
@@ -5946,8 +5976,12 @@ func (r *resolver) plannedOrderGraphFiltered(actions []PkgAction, builds *buildO
 			}
 			for _, dependency := range dependencies {
 				dependency = resolveUseDependencies(dependency, parentFlags)
-				for _, depIndex := range plannedDependencyIndices(actions, index, dependency, r.effectiveDomain(edge.Domain)) {
-					if builds != nil && !r.installedBuildProvider(actions[depIndex], dependency) {
+				domain := r.effectiveDomain(edge.Domain)
+				if domain == DomainROOT && dependency.SlotOp == atom.SlotOpEq {
+					r.orderRetiringSlots(actions, index[dependency.CP()], dependency, parentIndex, add)
+				}
+				for _, depIndex := range plannedDependencyIndices(actions, index, dependency, domain) {
+					if builds != nil && r.installedBuildProvider(actions[depIndex], dependency) == nil {
 						builds.required[[2]int{depIndex, parentIndex}] = true
 					}
 					if edge.Type == DepTypePost {

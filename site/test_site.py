@@ -141,6 +141,14 @@ class SiteTests(unittest.TestCase):
 					self.assertIn(f'href="{url}">§{number}</a>', page.html, case)
 			for case, section in (("SystemCommands", "12.1.1"), ("WorkerNamespace", "12.3.17"), ("HelperNamespace", "12.3.17")):
 				self.assertIn(section, dict(case_references("internal/phaseproto", f"TestPMS{case}/{api}/example", api)))
+			self.assertIn("8.1", dict(case_references("internal/resolve", f"TestPMSExactTransaction/{api}", api)))
+			self.assertIn("8.1", dict(case_references("internal/planadapter", f"TestPMSPostBatch/{api}", api)))
+			slot = "8.2.6.3" if api == "7" else "8.3.3"
+			for case in ("SlotRanking", "RetiringSlots", "BindingSchedules"):
+				self.assertEqual(set(dict(case_references("internal/planadapter", f"TestPMS{case}/{api}", api))), {"8.1", slot})
+			for case in ("upgrade", "downgrade-prefix"):
+				refs = dict(case_references("internal/integration", f"TestPMSBatchExecution/{api}/{case}", api))
+				self.assertEqual(set(refs), {"8.1", slot, "9.2", "12.3.4"})
 			self.assertIn("12.2", dict(case_references("internal/integration", f"TestPMSPhaseExecution/{api}", api)))
 			for mode, want in (("metadata", {"7.3.1"}), ("unset", {"5.3.2", "11.1"}), ("split", {"6", "11.2"})):
 				refs = dict(case_references("internal/phaseproto", f"TestPMSWorkerStartup/{api}/{mode}", api))

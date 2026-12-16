@@ -71,6 +71,17 @@ func (t *phaseTransitions) precedes(provider, owner int) bool {
 	return false
 }
 
+func (t *phaseTransitions) previous(cpv string) (Package, bool) {
+	if t.old == nil {
+		t.old = make(map[string]Package)
+		for _, p := range t.fixture.Installed {
+			t.old[p.CPV] = p
+		}
+	}
+	p, ok := t.old[cpv]
+	return p, ok
+}
+
 // If both versions in a slot satisfy the same requirement, an upgrade
 // need not finish first. Use the installed flags, not the proposed flags.
 func (t *phaseTransitions) priorMatches(provider int, need *atom.Atom, owner *Package) bool {
@@ -78,13 +89,7 @@ func (t *phaseTransitions) priorMatches(provider int, need *atom.Atom, owner *Pa
 	if a.Replaces == "" {
 		return false
 	}
-	if t.old == nil {
-		t.old = make(map[string]Package)
-		for _, p := range t.fixture.Installed {
-			t.old[p.CPV] = p
-		}
-	}
-	old, ok := t.old[a.Replaces]
+	old, ok := t.previous(a.Replaces)
 	if !ok || old.Slot != a.Package.Slot {
 		return false
 	}
@@ -167,4 +172,66 @@ func (state packageState) available(need *atom.Atom, owner *Package, provider Pa
 		return true
 	}
 	return need.SlotOp != atom.SlotOpEq && owner.EAPI == "7" && state.phaseClass == "RDEPEND" && t.runtimeCycle(state, provider.CPV, owner.CPV)
+}
+
+// For :=, checking that the final provider is usable is insufficient.
+// Before it commits, its predecessor may rank below a competing slot.
+// Conversely, an outgoing version of a different slot may still outrank
+// the predicted provider until its own replacement has committed.
+func (state packageState) bindingAvailable(need *atom.Atom, owner *Package, best Package) bool {
+	if !state.available(need, owner, best) {
+		return false
+	}
+	t := state.order
+	if t == nil || need.Slot != "" {
+		return true
+	}
+	j, installing := t.incoming[packageIdentity(*owner)]
+	if !installing {
+		return true
+	}
+	id, err := parseCPV(best.CPV)
+	if err != nil {
+		return false
+	}
+	floor := id.Version
+	if i, changes := t.incoming[packageIdentity(best)]; changes && !t.precedes(i, j) {
+		// available already checked that the previous build matches and
+		// supplies the same slot and sub-slot.
+		old, err := parseCPV(t.actions[i].Replaces)
+		if err != nil {
+			return false
+		}
+		if old.Version.Compare(floor) < 0 {
+			floor = old.Version
+		}
+	}
+	rival := func(p Package) bool {
+		if p.Slot == best.Slot {
+			return false
+		}
+		v, err := parseCPV(p.CPV)
+		return err == nil && v.Version.Compare(floor) >= 0 && matches(v, p, need) && useDependenciesMatch(p, need.UseFlags, owner)
+	}
+	for _, pkg := range state.byCP[need.CP()] {
+		if rival(pkg) {
+			return false
+		}
+		i, changes := t.incoming[packageIdentity(pkg)]
+		if !changes || t.precedes(i, j) {
+			continue
+		}
+		a := t.actions[i]
+		if a.Replaces != "" {
+			if old, ok := t.previous(a.Replaces); ok && rival(old) {
+				return false
+			}
+		}
+		if a.AlsoReplacesSlot != "" {
+			if old, ok := t.previous(pkg.CPV); ok && rival(old) {
+				return false
+			}
+		}
+	}
+	return true
 }

@@ -715,7 +715,7 @@ func (state packageState) matchProvider(constraint *atom.Atom, owner *Package, w
 		if !ok {
 			return false, false
 		}
-		available := state.available(constraint, owner, best)
+		available := state.bindingAvailable(constraint, owner, best)
 		return available, !available
 	}
 	for _, pkg := range state.byCP[constraint.CP()] {

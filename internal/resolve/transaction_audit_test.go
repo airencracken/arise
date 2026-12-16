@@ -74,3 +74,40 @@ func TestVerifyTransactionCompletesUniqueIdentityWithoutChangingInput(t *testing
 		})
 	}
 }
+
+// The solver may add a missing dependency to the plan it is assembling.
+// A verifier of a fixed transaction must never approve a hypothetical repair.
+func TestPMSExactTransaction(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			for _, class := range []string{"DEPEND", "BDEPEND", "IDEPEND", "RDEPEND", "PDEPEND"} {
+				g := makeGraph()
+				app := pkg(g, "cat/app", "1", "0", "0", false, nil)
+				provider := pkg(g, "cat/provider", "1", "0", "0", false, nil)
+				app.EAPI, provider.EAPI = api, api
+				app.DependencyMetadataKnown, provider.DependencyMetadataKnown = true, true
+				field := map[string]*string{"DEPEND": &app.Depend, "BDEPEND": &app.Bdepend, "IDEPEND": &app.Idepend, "RDEPEND": &app.Rdepend, "PDEPEND": &app.Pdepend}
+				*field[class] = "cat/provider"
+				for _, lane := range []string{"source", "binary"} {
+					for _, repair := range []bool{false, true} {
+						cfg := DefaultResolveConfig()
+						cfg.KeepGoing, cfg.CompleteGraph = repair, repair
+						cfg.UsePkg = lane == "binary"
+						if repair {
+							cfg.WithBdeps = "y"
+						}
+						actions := []PkgAction{{Action: "install", MergeType: lane, Atom: mustParse("cat/app-1"), Slot: "0"}}
+						got, err := VerifyTransaction(g, actions, nil, cfg)
+						want := class == "IDEPEND" && api == "7" || lane == "binary" && !repair && (class == "DEPEND" || class == "BDEPEND")
+						if err != nil {
+							t.Fatal(err)
+						}
+						if got.Verified != want || got.Metrics.VerifierRepairs != 0 || len(got.Install) != 1 || !want && len(got.Conflicts) == 0 {
+							t.Errorf("%s %s repair=%t: want verified %t, got %t with %d repairs and %v", class, lane, repair, want, got.Verified, got.Metrics.VerifierRepairs, got.Conflicts)
+						}
+					}
+				}
+			}
+		})
+	}
+}

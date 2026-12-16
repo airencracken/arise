@@ -116,39 +116,130 @@ func (p *phaseOrder) cycleChoices(e *DepEdge, choices [][]*DepAtom, add func(*at
 }
 
 func (p *phaseOrder) supplied(need *atom.Atom, ready func(int) bool) bool {
-	// An unbound equals operator will record the best matching provider.
-	// A lower installed slot must not hide a pending ABI transition.
-	bind := need.SlotOp == atom.SlotOpEq && need.Subslot == ""
-	var best *atom.Version
-	supplied := false
+	if need.SlotOp == atom.SlotOpEq && need.Subslot == "" {
+		return p.bindingReady(need, ready)
+	}
 	for _, i := range plannedDependencyIndices(p.actions, p.index, need, DomainROOT) {
-		action := p.actions[i]
-		if bind && action.Atom.Version.Compare(best) <= 0 {
-			continue
-		}
-		best = action.Atom.Version
-		supplied = ready(i) || p.r.installedBuildProvider(action, need)
-		if supplied && !bind {
+		if ready(i) || p.r.installedBuildProvider(p.actions[i], need) != nil {
 			return true
 		}
 	}
 	// A different installed slot can also supply an unqualified dependency.
 	node := p.r.installedNode(need.CP(), DomainROOT)
 	if node == nil {
-		return supplied
+		return false
 	}
 	for _, v := range node.Versions {
 		if !v.Installed || p.removed[versionActionKey(need.CP(), v)] || !versionAtomMatches(node.Atom, need, v, installedFlags(v)) {
-			continue
-		}
-		if bind && v.Version.Compare(best) <= 0 {
 			continue
 		}
 		if _, replaced := p.r.scheduledReplacement(p.r.graph.Packages[need.CP()], v, DomainROOT); !replaced {
 			return true
 		}
 	}
-	return supplied
+	return false
+}
+
+// An unbound := records the best matching provider at build time. An
+// upgrade or downgrade can change the winning slot even when both builds
+// of the replaced package have the same sub-slot. For each slot, compare
+// its lowest guaranteed version with every possible rival, including the
+// old version of a replacement that has not had to commit yet.
+func (p *phaseOrder) bindingReady(need *atom.Atom, ready func(int) bool) bool {
+	type provider struct {
+		slot    string
+		version *atom.Version
+	}
+	var possible []provider
+	var best provider
+	consider := func(slot string, version *atom.Version, floor *atom.Version) {
+		possible = append(possible, provider{slot, version})
+		if floor != nil && floor.Compare(best.version) > 0 {
+			best = provider{slot, floor}
+		}
+	}
+	node := p.r.installedNode(need.CP(), DomainROOT)
+	for _, i := range plannedDependencyIndices(p.actions, p.index, need, DomainROOT) {
+		action := p.actions[i]
+		floor := action.Atom.Version
+		if !ready(i) {
+			if old := p.r.installedBuildProvider(action, need); old == nil {
+				floor = nil
+			} else if old.Version.Compare(floor) < 0 {
+				floor = old.Version
+			}
+		}
+		consider(action.Slot, action.Atom.Version, floor)
+	}
+	if node != nil {
+		for _, v := range node.Versions {
+			if !v.Installed || v.Version == nil || p.removed[versionActionKey(need.CP(), v)] || !versionAtomMatches(node.Atom, need, v, installedFlags(v)) {
+				continue
+			}
+			i := replacementIndex(p.actions, p.index[need.CP()], v)
+			if i < 0 {
+				consider(v.Slot, v.Version, v.Version)
+			} else if !ready(i) {
+				consider(v.Slot, v.Version, nil)
+			}
+		}
+	}
+	if best.version == nil {
+		return false
+	}
+	for _, rival := range possible {
+		if rival.slot != best.slot && rival.version.Compare(best.version) >= 0 {
+			return false
+		}
+	}
+	return true
+}
+
+// An incoming package can leave the dependency's range, so the usual
+// edges to matching new versions do not cover every departing contender.
+// Wait for every such replacement that could beat an unchanged slot.
+func (r *resolver) orderRetiringSlots(actions []PkgAction, indices []int, need *atom.Atom, owner int, add func(int, int)) {
+	if len(indices) == 0 || need.Subslot != "" || need.Slot != "" {
+		return
+	}
+	node := r.installedNode(need.CP(), DomainROOT)
+	if node == nil {
+		return
+	}
+	var retained *atom.Version
+	type departure struct {
+		index   int
+		version *atom.Version
+	}
+	var leaving []departure
+	for _, old := range node.Versions {
+		if !old.Installed || old.Version == nil || r.toUninstall[versionActionKey(need.CP(), old)] != nil || !versionAtomMatches(node.Atom, need, old, installedFlags(old)) {
+			continue
+		}
+		i := replacementIndex(actions, indices, old)
+		if i < 0 {
+			if old.Version.Compare(retained) > 0 {
+				retained = old.Version
+			}
+			continue
+		}
+		leaving = append(leaving, departure{i, old.Version})
+	}
+	for _, old := range leaving {
+		if old.version.Compare(retained) >= 0 {
+			add(old.index, owner)
+		}
+	}
+}
+
+func replacementIndex(actions []PkgAction, indices []int, old *VersionInfo) int {
+	for _, i := range indices {
+		a := actions[i]
+		if normalizedActionDomain(a.Domain) == DomainROOT && (a.Slot == old.Slot || a.Atom.Version != nil && a.Atom.Version.Raw == old.Version.Raw) {
+			return i
+		}
+	}
+	return -1
 }
 
 func (p *phaseOrder) satisfied(e *DepEdge, ready func(int) bool) bool {

@@ -14,17 +14,20 @@ type buildOrder struct {
 	required map[[2]int]bool
 }
 
-func (r *resolver) installedBuildProvider(action PkgAction, need *atom.Atom) bool {
-	node := r.graph.Packages[action.Atom.CP()]
+func (r *resolver) installedBuildProvider(action PkgAction, need *atom.Atom) *VersionInfo {
+	node := r.installedNode(action.Atom.CP(), DomainROOT)
 	if node == nil || normalizedActionDomain(action.Domain) != DomainROOT {
-		return false
+		return nil
 	}
 	old := node.GetInstalledVersionForSlot(action.Slot)
 	// A build against the retiring ABI would immediately need a rebuild.
 	if old != nil && need.SlotOp == atom.SlotOpEq && atom.EffectiveSubslot(old.Slot, old.Subslot) != atom.EffectiveSubslot(action.Slot, action.Subslot) {
-		return false
+		return nil
 	}
-	return old != nil && r.toUninstall[versionActionKey(node.Atom.CP(), old)] == nil && versionAtomMatches(node.Atom, need, old, installedFlags(old))
+	if old == nil || r.toUninstall[versionActionKey(node.Atom.CP(), old)] != nil || !versionAtomMatches(node.Atom, need, old, installedFlags(old)) {
+		return nil
+	}
+	return old
 }
 
 // Within a runtime cycle prefer the complete build order. If that stalls,

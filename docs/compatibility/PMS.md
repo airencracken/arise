@@ -414,6 +414,24 @@ syntax of every supported dependency field and needs a provider for each
 active ABI binding. For a binary install, Arise checks the recorded
 `DEPEND` and `BDEPEND` syntax without requiring the original build tools.
 
+With several slots installed, `cat/lib:=` binds to the highest matching
+version. Even a downgrade that preserves the sub-slot can change which
+slot wins. The [schedule checks](../../internal/planadapter/slot_rank_test.go)
+cover 96 combinations per EAPI of two replacements and the waits before
+a consumer starts.
+
+Arise can repair a missing dependency while it is solving a plan.
+[Verification of a fixed transaction](../../internal/resolve/transaction_audit_test.go)
+checks only the actions it was given. It rejects a [missing post
+dependency](../../internal/planadapter/post_batch_test.go) even when its
+ebuild is available.
+
+If a required `PDEPEND` package fails after its parent commits, fix the
+reported cause and preview the remaining work with `arise --pretend --resume`.
+The [batch tests](../../internal/integration/batch_test.go) check that the
+checkpoint retains the failed package and that the original world selection
+survives. They use native upgrades and downgrades under a Prefix.
+
 Use `cat/lib:0=` in the ebuild to request a binding. Only a built package
 can supply the recorded form `cat/lib:0/1=`. Keep equals slot operators
 out of `PDEPEND` and `|| ( ... )`, even in disabled branches. To locate

@@ -215,6 +215,8 @@ CHECKS = {
 			*[f"TestPMSUseChoices/{eapi}/{case}" for eapi in EAPIS for case in ("any", "exactly", "at-most")],
 			*[f"TestPMSConditionalAlternative/{eapi}/{case}" for eapi in EAPIS for case in ("nested", "negated", "inactive", "incomplete", "nested-any", "all", "all-negated", "all-active", "all-nested-any", "all-disabled")],
 			*[f"TestPMSPackageChoices/{api}/{case}" for api in EAPIS for case in ("weak", "strong", "pairs", "nested", "conditional", "independent")],
+			*[f"TestPMS{kind}/{api}" for api in EAPIS for kind in ("SlotRanking", "RetiringSlots", "BindingSchedules")],
+			*[f"TestPMSPostBatch/{api}" for api in EAPIS],
 			*[f"TestPMSSlotBarrier/{api}" for api in EAPIS],
 			*[f"TestPMSProviderFlags/{api}" for api in EAPIS],
 			*[f"TestPMSFreezeBlocker/{eapi}" for eapi in EAPIS],
@@ -250,6 +252,7 @@ CHECKS = {
 			*[f"TestPMSMixedProfiles/{eapi}" for eapi in EAPIS],
 			"TestPMSVisibleImplicitFlags", "TestPMSUnknownRepositoryEAPI", "TestPMSLegacyBinaryMetadata", "TestPMSBinaryVersionComponents", "TestPMSSourceVersionComponents"],
 		"internal/integration": [*[f"TestPMSPhaseExecution/{eapi}" for eapi in EAPIS],
+			*[f"TestPMSBatchExecution/{api}/{case}" for api in EAPIS for case in ("upgrade", "downgrade-prefix")],
 			*[f"TestPMSRemovalExecution/{eapi}/{case}" for eapi in EAPIS for case in ("native", "prefix", "blocker", "joint", "early", "switch", "switch-prefix", "reverse-block")]],
 		"internal/planvalidate": ["TestPMSUnknownPlanEAPI", "TestPMSRevisionConstraint", "TestUseDependencyConditionalsDefaultsAndEquality", "TestPMSInactiveSlotBinding", "TestRequiredUseCardinalityAndConditionals", "TestWeakSelfBlockInIndependentRoot",
 			*[f"TestPMSDependencyFlagDomain/{eapi}" for eapi in EAPIS],
@@ -340,6 +343,7 @@ CHECKS = {
 				"alternative", "elf", "cycle", "damaged", "inactive", "hookless", "retained")],
 			*[f"TestPMSDepartureSlots/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSDepartureConflict/{eapi}" for eapi in EAPIS],
+			*[f"TestPMSExactTransaction/{api}" for api in EAPIS],
 			*[f"TestPMSPhaseOrder/{eapi}/{field}" for eapi in EAPIS
 				for field in ("DEPEND", "BDEPEND", "IDEPEND", "RDEPEND") if eapi != "7" or field != "IDEPEND"],
 			*[f"TestPMSDependencyCycle/{eapi}/{case}" for eapi in EAPIS

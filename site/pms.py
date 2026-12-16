@@ -205,6 +205,10 @@ CASE_SECTIONS = {
 	},
 	"internal/planadapter": {
 		"TestPMSPackageChoices": ("8.2.3",),
+		"TestPMSSlotRanking": ("8.1", "8.3.3"),
+		"TestPMSRetiringSlots": ("8.1", "8.3.3"),
+		"TestPMSBindingSchedules": ("8.1", "8.3.3"),
+		"TestPMSPostBatch": ("8.1", "8.2.3"),
 		"TestPMSSlotBarrier": ("8.1", "8.3.3"),
 		"TestPMSProviderFlags": ("8.3.4",),
 		"TestPMSRecordedDeclarations": ("11.1.1",),
@@ -223,6 +227,7 @@ CASE_SECTIONS = {
 	},
 	"internal/integration": {
 		"TestPMSRemovalExecution": ("8.1", "9.1.12", "9.1.13", "9.2"),
+		"TestPMSBatchExecution": ("8.1", "8.3.3", "9.2", "12.3.4"),
 		"TestPMSPhaseExecution": ("8.1", "12.2"),
 	},
 	"internal/planvalidate": {
@@ -264,6 +269,7 @@ CASE_SECTIONS = {
 		"TestPMSUnmergeChoices": ("8.1",),
 		"TestPMSDepartureSlots": ("8.1", "8.3.3"),
 		"TestPMSDepartureConflict": ("8.1", "8.3.3"),
+		"TestPMSExactTransaction": ("8.1",),
 		"TestPMSPhaseOrder": ("8.1",),
 		"TestPMSDependencyCycle": ("8.1",),
 		"TestPMSFalseCycle": ("8.1", "8.2.3"),
