@@ -160,6 +160,10 @@ type MaskStatus struct {
 type PackageMaskRule struct{ Atom, Source, Reason string }
 
 func LoadConfig(portageConfigRoot string) (*Config, error) {
+	return loadConfig(portageConfigRoot, nil)
+}
+
+func loadConfig(portageConfigRoot string, protection map[string]string) (*Config, error) {
 	cfg := &Config{
 		MakeConf:              make(map[string]string),
 		PackageUse:            make(map[string][]string),
@@ -167,13 +171,16 @@ func LoadConfig(portageConfigRoot string) (*Config, error) {
 		PackageLicense:        make(map[string]string),
 		PackageEnv:            make(map[string]string),
 	}
+	for key, value := range protection {
+		cfg.MakeConf[key] = value
+	}
 	cfg.ConfigRoot = filepath.Clean(portageConfigRoot)
 
 	if _, err := os.Stat(portageConfigRoot); os.IsNotExist(err) {
 		return cfg, nil
 	}
 
-	mc, err := ParseMakeConf(filepath.Join(portageConfigRoot, "make.conf"))
+	mc, err := parseMakeConf(filepath.Join(portageConfigRoot, "make.conf"), cfg.MakeConf)
 	if err != nil {
 		return nil, fmt.Errorf("portage: could not parse make.conf: %w", err)
 	}
@@ -202,7 +209,11 @@ func LoadEffectiveConfig(portageConfigRoot string) (*Config, error) {
 // invocation. Taking the environment as data keeps precedence testable and
 // avoids accidentally importing unrelated process state.
 func LoadEffectiveConfigWithEnvironment(portageConfigRoot string, environ []string) (*Config, error) {
-	cfg, err := loadEffectiveConfig(portageConfigRoot)
+	protection, err := protectionEnvironment(portageConfigRoot, environ)
+	if err != nil {
+		return nil, err
+	}
+	cfg, err := loadEffectiveConfig(portageConfigRoot, protection)
 	if err != nil {
 		return nil, err
 	}
@@ -210,8 +221,8 @@ func LoadEffectiveConfigWithEnvironment(portageConfigRoot string, environ []stri
 	return cfg, nil
 }
 
-func loadEffectiveConfig(portageConfigRoot string) (*Config, error) {
-	cfg, err := LoadConfig(portageConfigRoot)
+func loadEffectiveConfig(portageConfigRoot string, protection map[string]string) (*Config, error) {
+	cfg, err := loadConfig(portageConfigRoot, protection)
 	if err != nil {
 		return nil, err
 	}
@@ -252,6 +263,9 @@ func loadEffectiveConfig(portageConfigRoot string) (*Config, error) {
 	}
 	cfg.applyProfilePolicy(info.Layers)
 	merged := make(map[string]string)
+	for key, value := range protection {
+		merged[key] = value
+	}
 	removals := make(map[string]map[string]bool)
 	globalLayer, err := parseSelectedAssignments("/usr/share/portage/config/make.globals", effectiveGlobalVariables)
 	if err != nil && !os.IsNotExist(err) {
@@ -1259,6 +1273,10 @@ func (cfg *Config) loadPackageFiles(root string) error {
 }
 
 func ParseMakeConf(path string) (map[string]string, error) {
+	return parseMakeConf(path, make(map[string]string))
+}
+
+func parseMakeConf(path string, m map[string]string) (map[string]string, error) {
 	lines, err := readMakeConfLines(path)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -1267,7 +1285,6 @@ func ParseMakeConf(path string) (map[string]string, error) {
 		return nil, err
 	}
 
-	m := make(map[string]string)
 	for _, line := range lines {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "#") {

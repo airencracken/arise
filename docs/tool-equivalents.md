@@ -78,7 +78,10 @@ unfinished log entries.
 
 For protection queries, use absolute paths under `EROOT`. Include the mount
 point and Prefix. The filter reads one path per line. A mask of `/`
-excludes every path in that installation.
+excludes every path in that installation. Arise reads the two protection
+lists from the target's generated `/etc/profile.env` before applying profile
+and user settings. Rules match exact paths and descendants, including paths
+that have yet to be created.
 
 ```sh
 ROOT=/mnt EPREFIX=/opt/gentoo arise info --is-protected /mnt/opt/gentoo/etc/hosts

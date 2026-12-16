@@ -1060,6 +1060,10 @@ The [protection tests](../../internal/merge/protection_test.go) check exact
 paths, directory boundaries and mask precedence under native and Prefix
 roots for EAPIs 7, 8 and 9. They verify the installed bytes, permissions,
 timestamps and recorded ownership in `CONTENTS`.
+[Portage interoperability tests](../../internal/portage/protection_env_test.go)
+check the target's generated protection rules separately from PMS. Arise
+reads only the two protection variables from `etc/profile.env` under EROOT.
+It refuses links, nonregular files and files over 1 MiB.
 In a Prefix, an unset policy defaults to `/etc`. An explicit
 `CONFIG_PROTECT="-*"` clears inherited paths, including that default.
 A normal upgrade takes the next available `._cfg` name even when an older

@@ -303,7 +303,7 @@ CHECKS = {
 		"internal/oplock": ["TestPortageLockHandoff", "TestRecordPathIdentity"],
 		"internal/planvalidate": ["TestFrozenKeywordPolicy"],
 		"internal/planadapter": ["TestFreezeSubslotPolicy"],
-		"internal/portage": ["TestKeywordChanges", "TestLocalProfilePolicy", "TestLocalProfileErrors"],
+		"internal/portage": ["TestKeywordChanges", "TestLocalProfilePolicy", "TestLocalProfileErrors", "TestGeneratedProtection", "TestRescueProtectionEnvironment"],
 		"internal/repositoryquery": ["TestBinaryRequiredUse", *[f"TestRepeatedIUSE/{eapi}" for eapi in EAPIS]],
 		"internal/resolve": ["TestRepeatedIUSE", "TestPortageUseDependencyAgreement", "TestPortageRequiredUseAgreement"],
 		"internal/binpkg": [
@@ -318,6 +318,7 @@ CHECKS = {
 		"cmd/arise": ["TestInspectRepositoryRoots", "TestPrefixCLI", "TestPrefixConfig", "TestPrefixProtectionQueries", "TestInfoUseExpandDescriptions"],
 	},
 	"recovery": {
+		"internal/portage": ["TestUnsafeProtectionEnvironment"],
 		"internal/phaseproto": ["TestWorkerUseDisconnect", "TestWorkerUseProtocol"],
 		"internal/vdb": ["TestLifecycleUse", "TestLifecycleUseSpecialFiles"],
 		"internal/merge": [*[f"TestPrefixMergeRefusal/{case}" for case in ("image", "alias", "counter", "hardlink", "registry", "contents", "record", "unmerge")],
