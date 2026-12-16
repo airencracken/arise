@@ -79,6 +79,8 @@ type Diagnostic struct {
 }
 
 type Options struct {
+	VDB          string
+	Strict       bool
 	Query        string
 	Repositories []gentooling.Repository
 	TargetKernel string
@@ -97,6 +99,9 @@ func Build(ctx context.Context, snapshot gentooling.SystemSnapshot, options Opti
 	}
 	if len(options.Repositories) == 0 {
 		options.Repositories = snapshot.Repositories
+	}
+	if err := inspectable(ctx, &snapshot, selector, options); err != nil {
+		return Report{}, err
 	}
 	report := Report{
 		Schema: Schema, Query: options.Query,
@@ -152,7 +157,7 @@ func Build(ctx context.Context, snapshot gentooling.SystemSnapshot, options Opti
 		})
 	}
 	report.RequiredBy = reverseDependencies(snapshot.Installed.Packages, report.Installed, report.Candidates, &report.Diagnostics)
-	modules := gentooling.ClassifyInstalledKernelModules(snapshot.Installed, options.TargetKernel)
+	modules := gentooling.ClassifyInstalledKernelModules(gentooling.InstalledInventory{Packages: snapshot.Installed.Packages}, options.TargetKernel)
 	report.Diagnostics = append(report.Diagnostics, diagnostics(modules.Issues)...)
 	for _, module := range modules.Packages {
 		for _, installed := range report.Installed {
@@ -285,7 +290,18 @@ func selectedDiagnostics(issues []gentooling.Issue, selector querySelector, repo
 	var selected []gentooling.Issue
 	for _, issue := range issues {
 		if issue.Package != nil {
-			matched, err := selector.matches(*issue.Package, gentooling.UseState{})
+			// A rejected record can identify its CPV but cannot prove
+			// slot, repository or USE constraints. Preserve the diagnostic.
+			filter := selector
+			if selector.atom != nil && issue.Package.Slot == "" {
+				a := *selector.atom
+				a.Slot, a.Subslot, a.UseFlags = "", "", nil
+				if issue.Package.Repository == "" {
+					a.Repo = ""
+				}
+				filter.atom = &a
+			}
+			matched, err := filter.matches(*issue.Package, gentooling.UseState{})
 			if err == nil && matched {
 				selected = append(selected, issue)
 			}

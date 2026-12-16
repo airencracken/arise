@@ -202,6 +202,7 @@ CHECKS = {
 			*[f"TestPMSStrongBlockTransition/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSWeakSelfBlock/{eapi}" for eapi in EAPIS]],
 		"internal/imagepolicy": ["TestPMSBuildOwnership"],
+		"internal/packageinspect": [f"TestPMSInspect{kind}/{api}" for api in EAPIS for kind in ("EAPI","Cache")],
 		"internal/vdb": [*[f"TestPMSRemovalMetadata/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSInventoryEAPIDamagedFields/{eapi}" for eapi in EAPIS],
 			"TestPMSInventoryEAPI", "TestReadEAPIPreservesIdentifier", "TestReadEAPIRejectsSpecialFiles"],

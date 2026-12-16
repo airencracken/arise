@@ -632,9 +632,12 @@ provenance, dependencies and installed reverse dependencies, static and
 indeterminate kernel requirements, out-of-tree module rebuild state, and
 incomplete evidence from one stabilized system snapshot. The default
 unprivileged mode verifies two agreeing observations without reading Portage
-lock files. \fB\-\-locked\fR also observes Portage state locks;
+lock files. \fB\-\-locked\fR also observes Portage state locks.
+Unsupported EAPIs cannot supply dependency or module information.
+For a stale or contradictory cache entry, inspect reports a diagnostic
+and keeps any usable installed record.
 \fB\-\-strict\fR rejects incomplete VDB or repository evidence.
-\fB\-\-json\fR emits the \fBarise.package-inspect.v1\fR contract.
+\fB\-\-json\fR emits the \fBarise.package-inspect.v2\fR contract.
 
 .TP
 \fBhistory\fR [\fBlist|stats|incomplete\fR] [options] [\fIpackage|glob\fR...]

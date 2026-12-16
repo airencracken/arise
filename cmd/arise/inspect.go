@@ -59,7 +59,7 @@ func runInspect(args []string) int {
 		return 1
 	}
 	report, err := packageinspect.Build(commandContext, snapshot, packageinspect.Options{
-		Query: query, Repositories: snapshot.Repositories, TargetKernel: options.TargetKernel,
+		VDB: paths.VDB, Strict: options.Strict, Query: query, Repositories: snapshot.Repositories, TargetKernel: options.TargetKernel,
 	})
 	if err != nil {
 		if packageinspect.IsNotFound(err) && len(report.Diagnostics) != 0 {

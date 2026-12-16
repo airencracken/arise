@@ -158,6 +158,10 @@ CASE_SECTIONS = {
 		"TestPMSUpdateFiles": ("4.4.4",),
 		"TestPMSVersionedSlotMoves": ("4.4.4", "8.3.3"),
 	},
+	"internal/packageinspect": {
+		"TestPMSInspectEAPI": ("2.1",),
+		"TestPMSInspectCache": ("2.1","7.3.1","14.1"),
+	},
 	"internal/vdb": {
 		"TestPMSRemovalMetadata": ("7.4",),
 		"TestPMSInventoryEAPIDamagedFields": ("2.1",),
@@ -414,6 +418,8 @@ def case_references(package, case, eapi):
 			"unset": ("5.3.2", "11.1"), "snapshot": ("11.1", "11.2"),
 			"compat": ("6",), "batch": ("6", "11.2"), "split": ("6", "11.2"),
 		}[mode]
+	elif name == "TestPMSInspectCache" and eapi == "9":
+		sections += ("14.3",)
 	elif name == "TestPMSCacheInvariance":
 		sections += {"legacy": ("14.2",), "inherited": ("10.2",), "cached": ("14.1",), "unknown": ("14.1",)}.get(mode, ())
 		if eapi == "9" and mode in ("cached", "unknown"):
