@@ -62,6 +62,7 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 7.3.2, transfers | HTTP and anonymous passive FTP via loopback, HTTPS via test transport | Same | Same |
 | 9.1.16 and 11, manual downloads | Default and custom `pkg_nofetch`, ordered `A` | Same | Same |
 | 8.1, [dependency timing](../../internal/integration/phase_order_test.go) | Source build prerequisites, runtime prerequisites with a circular exception, post dependencies by batch end | Add IDEPEND and require runtime dependencies before pkg_preinst even in cycles | Same as 8 |
+| 8.1 and 9.2, [removal hooks](../../internal/integration/departure_test.go) | Protect the old version’s runtime dependencies during replacement and blocker removal, including a Prefix replacement | Same | Same |
 | 8.2, groups | Spacing, conditional LICENSE, RESTRICT, PROPERTIES and REQUIRED_USE | Same | Same |
 | 8.3.1–2, operators and blockers | Version ranges, wildcards, weak self-blocks and blocked alternatives | Same | Same |
 | 8.1 and 8.3.2, strong blockers | Build and merge timing, replacement prerequisites | Also IDEPEND | Same as 8 |
@@ -236,6 +237,24 @@ pmerge 0.12.47 placed the tool first on EAPIs 7, 8 and 9. This reproduces
 the dependency pattern in `dev-perl/Template-Toolkit-3.102.0`, which lists
 `dev-perl/Text-Autoformat` in both fields. The test uses a two-package
 fixture. Run `make test-pms` to check the actual merge phases with Arise.
+
+### When an upgrade needs the old provider
+
+If a plan reports a missing dependency for `pkg_prerm` or `pkg_postrm`,
+check the **installed** package’s `RDEPEND`, `USE` and `DEFINED_PHASES`.
+An old hook can still need a tool that the new ebuild no longer mentions.
+Arise keeps the matching version available through cleanup. A complete
+phase list without removal hooks avoids the extra wait.
+
+For example, if an incoming virtual blocks an old Perl module and needs
+the new Perl, Arise can unmerge the module just before replacing Perl.
+Its hooks run with the old interpreter. The virtual sees the new one.
+An existing unsatisfied atom does not hide the loss of another provider.
+
+If the old hooks and incoming package require incompatible versions in
+the same slot, look for an intermediate upgrade that works with both.
+Review a new pretend plan before proceeding. Avoid forcing the upgrade
+with `--nodeps`.
 
 ## Audit checklist
 

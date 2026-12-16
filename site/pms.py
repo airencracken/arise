@@ -82,13 +82,20 @@ CASE_SECTIONS = {
 		"TestPMSUpdateFiles": ("4.4.4",),
 		"TestPMSVersionedSlotMoves": ("4.4.4", "8.3.3"),
 	},
+	"internal/vdb": {
+		"TestPMSRemovalMetadata": ("7.4",),
+	},
 	"internal/planadapter": {
+		"TestPMSFreezeBlocker": ("8.1", "8.3.2"),
+		"TestPMSMixedDeparture": ("8.1", "8.3.2"),
 		"TestPMSSlotMove": ("7.2", "11.1.2"),
 	},
 	"internal/integration": {
+		"TestPMSRemovalExecution": ("8.1", "9.1.12", "9.1.13", "9.2"),
 		"TestPMSPhaseExecution": ("8.1",),
 	},
 	"internal/planvalidate": {
+		"TestPMSRemovalAvailability": ("8.1", "8.2.3"),
 		"TestPMSPhaseAvailability": ("8.1",),
 		"TestPMSPhaseAlternatives": ("8.1", "8.2.3", "8.3.4"),
 		"TestPMSDependencyFlagDomain": ("8.2.2", "8.3.4", "11.1.1"),
@@ -108,6 +115,9 @@ CASE_SECTIONS = {
 		"TestPMSVisibleRequiredUse": ("7.3.4", "11.1.1"),
 	},
 	"internal/resolve": {
+		"TestPMSDeparture": ("8.1",),
+		"TestPMSDepartureSlots": ("8.1", "8.3.3"),
+		"TestPMSDepartureConflict": ("8.1", "8.3.3"),
 		"TestPMSPhaseOrder": ("8.1",),
 		"TestPMSDependencyCycle": ("8.1",),
 		"TestPMSFalseCycle": ("8.1", "8.2.3"),
@@ -177,6 +187,7 @@ ANCHORS = {
 	"7.3.3": (64, 65, 67),
 	"7.3.4": (80, 66, 68),
 	"7.3.6": (81, 68, 70),
+	"7.4": (66, 70, 72),
 	"8.1": (68, 72, 74),
 	"8.2": (69, 73, 75),
 	"8.2.2": (71, 75, 77),
@@ -189,6 +200,7 @@ ANCHORS = {
 	"9.1.2": (87, 87, 89),
 	"9.1.5": (90, 90, 92),
 	"9.1.8": (93, 93, 95),
+	"9.1.12": (97, 97, 99),
 	"9.1.13": (98, 98, 100),
 	"9.1.16": (101, 101, 103),
 	"9.1.17": (102, 102, 104),
@@ -233,7 +245,16 @@ def case_references(package, case, eapi):
 	sections = CASE_SECTIONS.get(package, {}).get(name, ())
 	if not sections:
 		return
-	if name == "TestPMSPhaseDirectories" and case.endswith("/fallback"):
+	if name == "TestPMSRemovalExecution" and case.endswith("/prefix"):
+		sections += ("11.1.3",)
+	elif name == "TestPMSRemovalExecution" and case.endswith("/blocker"):
+		sections += ("8.3.2",)
+	elif name == "TestPMSDeparture":
+		sections += {
+			"alternative": ("8.2.3",), "partial": ("8.2.3",),
+			"inactive": ("8.2.2",), "flags": ("8.2.2", "8.3.4"), "binding": ("8.3.3",),
+		}.get(case.split("/")[-1], ())
+	elif name == "TestPMSPhaseDirectories" and case.endswith("/fallback"):
 		sections = ("9.1.1",)
 	elif name == "TestPMSExternalCommands" and case.endswith("/fatal"):
 		sections = ("12.3.1", "12.3.9")
