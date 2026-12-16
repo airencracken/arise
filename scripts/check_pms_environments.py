@@ -16,7 +16,8 @@ TESTS = {
 	"TestPMS" + name for name in (
 		"Shell", "WorkerStartup", "MultilineState", "MetadataInheritance", "EclassExports",
 		"MagicEclassVariables", "ProfilePhaseEnvironment", "ProfileRestoredEnvironment",
-		"DefaultPrepare", "VersionHelpers", "SystemCommands", "Unpack", "UnpackBehavior",
+		"ListSemantics", "UseAndListHelpers", "UseQueryDomain", "VersionSemantics", "VersionNamespace",
+		"DefaultPrepare", "VersionHelpers", "BuildEnvironment", "SystemCommands", "Unpack", "UnpackBehavior",
 		"InstallDocs", "DebugCommands", "DebugOutput", "Edo", "Output", "NonfatalInvocation",
 		"BannedCommands", "Pipeline", "ErrorCommands", "ExternalCommands", "InstallFailures", "InstallCommands", "Staging",
 	)

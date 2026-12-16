@@ -26,6 +26,9 @@ def worker_cases(eapi):
 			"metadata", "phase", "unset", "snapshot", "compat", "batch", "split",
 		)],
 		*[f"TestPMSShell/{eapi}/{case}" for case in ("version", "compat", "glob", "umask")],
+		*[f"TestPMSBuildEnvironment/{eapi}/{case}" for case in (
+			"native", "prefix", "installed", "locale", "categories", "language",
+		)],
 		*[f"TestPMSSystemCommands/{eapi}/{case}" for case in ("builtins", "sed", "patch", "find-xargs")],
 		*[f"TestPMSWorkerNamespace/{eapi}/{case}" for case in (
 			"marker_payload_class_message_part", "line", "sequence", "s_ch_code_escaped",
@@ -96,6 +99,13 @@ def worker_cases(eapi):
 		f"TestPMSMultilineState/{eapi}",
 		f"TestPMSProfileRestoredEnvironment/{eapi}",
 		*[f"TestPMSProfilePhaseEnvironment/{eapi}/{mode}" for mode in ("batch", "split")],
+		*[f"TestPMSListSemantics/{eapi}/{case}" for case in (
+			"global", "literal", "case", "use-case", "use-space", "use-change",
+		)],
+		*[f"TestPMSVersionSemantics/{eapi}/{case}" for case in (
+			"global", "empty", "separators", "decimal", "ordering",
+		)],
+		*(["TestPMSVersionSemantics/9/replacing"] if eapi == "9" else []),
 		f"TestPMSUseAndListHelpers/{eapi}",
 		f"TestPMSUseQueryDomain/{eapi}",
 		f"TestPMSQueryDomains/{eapi}",

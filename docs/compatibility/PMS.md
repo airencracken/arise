@@ -106,6 +106,7 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 10.1–3, [repeated inheritance](../../internal/phaseproto/eclass_exports_test.go) | Source each request in order. Check the last phase export, ebuild overrides and saved environments | Same | Same |
 | 9.1.13, 11.1.1 and 11.2, installed state | Implicit flags and [legacy post-removal hooks](../../internal/rebuild/required_use_test.go) on removal and replacement | Same | Same |
 | 11.3, stable package state | [Phase exclusion](../../internal/rebuild/exclusivity_test.go) and [parallel installs](../../internal/executor/exclusivity_test.go) | Same | Same |
+| 11.1 and 12.1.1, [build environment](../../internal/phaseproto/build_environment_test.go) | Verify the build host’s GNU tool versions, child search path, writable temporary storage and locale after profile filtering and snapshot restore | Same | Same |
 | 12.1.1, [system commands](../../internal/phaseproto/command_scope_test.go) | Run Bash builtins, sed, patch and a NUL-delimited find and xargs pipeline inside src_unpack | Same | Same |
 | 12.2, [dependency commands](../../internal/integration/phase_order_test.go) | Install an RDEPEND tool and invoke it under EROOT in pkg_preinst and pkg_postinst | Same | Same |
 | 12.3.1, [nonfatal](../../internal/phaseproto/output_commands_test.go) | Check arguments and exit codes for both forms, including executable names starting with a dash | Same | Same |
@@ -122,12 +123,12 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 12.3.1 and 12.3.9–10, [install failures](../../internal/phaseproto/install_failure_test.go) | Check recovery under nonfatal and immediate abort on the same failure for 35 helpers | Same | 34 helpers because domo is banned |
 | 12.3.10, [destinations](../../internal/phaseproto/staging_test.go) | Create directories immediately. Apply insopts to doconfd, doenvd and doheader and exeopts to doinitd | Use fixed modes for those four helpers | Same as 8 |
 | 12.3.11, [staging](../../internal/phaseproto/staging_test.go) | Check phase limits, overlapping paths, links, compression and selective stripping under Prefix | Same | Same |
-| 12.3.12, USE helpers | Undeclared flags, argument counts and single argument usev | Also alternate output | Same as 8 |
+| 12.3.12–13, [USE and list helpers](../../internal/phaseproto/list_version_test.go) | Check exact words, case and temporary USE changes. Check undeclared flags, argument counts and single argument usev | Also alternate output | Same as 8 |
 | 12.3.15, [unpack](../../internal/phaseproto/unpack_test.go) | Check paths, archive members, modes and failure handling. Exercise 7z, RAR and LHA command selection with stand-ins | Skip those legacy extensions | Same as 8 |
 | 12.3.15, [unpack and einstalldocs](../../internal/phaseproto/misc_commands_test.go) | Check input order, output links, nonfatal failures, DOCS defaults, arrays, globs and docinto restoration | Same | Same |
 | 12.3.15–16, shell helpers | Check quiet global and phase calls and trace argument forwarding in a phase. No edo | Same | Check edo arguments, stderr, fatal and nonfatal failures |
 | 12.3.17, [reserved names](../../internal/phaseproto/command_scope_test.go) | Check that readonly ebuild globals leave event delivery, package queries, USE helpers and failure status intact | Same | Same |
-| 3.3 and 12.3.14, versions | Comparison and ranges | Comparison and ranges | Also ver_replacing |
+| 3.3 and 12.3.14, [versions](../../internal/phaseproto/list_version_test.go) | Test decimal indices, empty slices, overlapping replacements and large numbers | Same | Also check ver_replacing with a custom field separator |
 | 13.1, 13.2.2 and 13.6, [image checks](../../internal/merge/image_boundary_test.go) | Keep empty directories until the last owner leaves. Reject staged pipes and sockets before installation, including in Prefix | Same | Same |
 | 13.2–3, files and directories | [Directory links, modes, ownership and SELinux](#check-installed-files), CONFIG_PROTECT, mtimes with gzip, bzip2, xz and zstd | Same | Same |
 | 13.4.1, symlinks | Strip only the literal image prefix | Same | Targets unchanged |
@@ -508,8 +509,12 @@ tests in an isolated environment.
 The fixtures cover startup, nested eclass metadata, USE projection, phase
 state, patch application, version helpers, system commands, archive
 extraction, documentation installation, debug calls, `edo`, output,
-pipeline status, fatal errors, banned commands and external helpers.
-Each root needs GNU make, GNU tar, GNU ar, gzip, bzip2, xz, unzip and zstd. The tests use
+pipeline status, fatal errors, banned commands, external helpers, USE and version queries.
+Each root needs GNU sed 4 or later, GNU patch 2.7 or later and GNU
+findutils 4.4 or later for this check. It verifies the actual providers
+inside a phase. Substitute implementations need separate validation.
+The suite also uses GNU make, GNU tar, GNU ar, gzip, bzip2, xz, unzip
+and zstd. The tests use
 stand-ins for the EAPI 7 legacy archive tools.
 
 To check a profile difference by hand, compare `arise info --value USE` with `portageq envvar USE`.
@@ -517,7 +522,7 @@ The global list includes expanded and forced flags and excludes masked
 ones. Individual packages can have different USE selections.
 
 On 2026-12-16 the same Gentoo tree produced these results. Each root
-passed 476 worker cases across EAPIs 7–9. The USE counts are exact set
+passed 544 worker cases across EAPIs 7–9. The USE counts are exact set
 matches against that root’s Portage. All three installed databases
 passed `doctor vdb`.
 
@@ -527,8 +532,8 @@ passed `doctor vdb`.
 | Base profile, merged OpenRC stage3 of 2026-12-06 | 3.0.83-r1 | 153 | 292 |
 | `systemd`, merged stage3 of 2026-12-13 | 3.0.83-r2 | 155 | 317 |
 
-Each passing cell covers 156 worker cases for EAPI 7, 159 for EAPI 8
-or 161 for EAPI 9. Each refusal reported the required version before
+Each passing cell covers 178 worker cases for EAPI 7, 181 for EAPI 8
+or 185 for EAPI 9. Each refusal reported the required version before
 sourcing the ebuild.
 
 | Bash | EAPI 7 | EAPI 8 | EAPI 9 |
@@ -625,6 +630,29 @@ documents the later corrections to feature matching and static detection.
 Arise passes an explicit caller `--libdir` once, without adding a second
 automatic value. Algorithm 12.2 does not spell out this override. Keep
 that interpretation visible when reviewing the argument list.
+
+## Compare list and version helpers
+
+Run `make compare-list-version` with Bash 5.3 and both Portage and
+pkgcore available to Python 3. The [comparison](../../internal/phaseproto/list_version_live_test.go)
+checks the installed helper scripts against the same 50 examples per
+EAPI as Arise. It reports reference differences without failing on them.
+A missing helper or incomplete run fails the check.
+
+On 2026-12-16, Arise matched all 50 expectations per EAPI. Portage
+3.0.82.2 differed on 11 and pkgcore 0.12.47 on 14. Several calls
+exercise the same underlying condition. These counts describe the
+selected inputs and include interpretation choices.
+
+- `has foo Foo` should return false even if an ebuild enabled
+  `nocasematch`. Check spelling if a configure switch changes.
+- Arise reads `08-09` as decimal indices. For portable ebuilds, use
+  `8-9`. Both reference scripts treated `08` as invalid.
+- `ver_cut 0- ___` yields an empty line in Arise because the input has
+  no components. Both references printed the underscores.
+- For `ver_rs 0- '' 0- : '+A0!'`, Arise uses the original separator
+  positions and prints `:A:0:`. Both references printed `A:0:`.
+  Avoid overlapping substitutions when targeting all three managers.
 
 ## Check pipeline failures
 

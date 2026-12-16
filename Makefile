@@ -116,7 +116,10 @@ test-live-inspection:
 test-live-profile:
 	$(GO) test -tags=live_portage ./internal/repositoryquery -run '^TestLiveProfileVisibility$$' -count=1 -v -timeout 6m
 
-.PHONY: compare-phase-order compare-pipestatus compare-output
+.PHONY: compare-phase-order compare-pipestatus compare-output compare-list-version
+compare-list-version:
+	$(GO) test -tags=live_portage ./internal/phaseproto -run '^Test(PMS(List|Version)Semantics|CompareListVersion)$$' -count=1 -v
+
 compare-output:
 	$(GO) test -tags=live_portage ./internal/phaseproto -run '^TestCompareOutput$$' -count=1 -v
 

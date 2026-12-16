@@ -813,7 +813,7 @@ func checkWorkerUse(line []byte, request Request) (string, error) {
 func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, cancelGrace time.Duration, onEvent func(Event), onUsage func(buildusage.Cost)) ([]Event, error) {
 	cancelled := configureProcessGroupCancellation(command, cancelGrace)
 	command.Env = []string{
-		"PATH=" + workerPath(request), "LC_ALL=C", "___ARISE_ID=" + request.ID,
+		"PATH=" + workerPath(request), "___ARISE_ID=" + request.ID,
 		"___ARISE_COMMAND=" + request.Command, "___ARISE_PHASE=" + request.Phase, "___ARISE_EAPI=" + request.EAPI, "___ARISE_EBUILD=" + request.Ebuild,
 	}
 	if request.Phase == "pkg_config" && len(command.ExtraFiles) == 3 {
@@ -957,9 +957,12 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 	// Direct worker requests may bypass profile projection. Apply the
 	// final unset list only to incoming values, never to saved phase state.
 	unset := strings.Fields(request.Env["ENV_UNSET"])
+	command.Env = appendWorkerLocale(command.Env, request.Env, unset)
 	for _, name := range names {
 		value := request.Env[name]
 		switch name {
+		case "LC_ALL", "LC_CTYPE", "LC_COLLATE", "LANG":
+			continue // handled by appendWorkerLocale
 		// PMS 7.3.1 allows an unset EAPI for both metadata and phases.
 		// Only the worker's private copy comes from the header check.
 		case "EAPI", "IUSE_EFFECTIVE", "IUSE_REFERENCEABLE", "GZIP", "BZIP", "BZIP2", "CDPATH", "GREP_OPTIONS", "GREP_COLOR", "GLOBIGNORE":

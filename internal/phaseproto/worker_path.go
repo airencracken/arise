@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"syscall"
 )
@@ -76,4 +77,30 @@ func trustedBuildDir(path string) bool {
 func rootControlled(info os.FileInfo) bool {
 	stat, ok := info.Sys().(*syscall.Stat_t)
 	return ok && stat.Uid == 0 && info.Mode().Perm()&0022 == 0
+}
+
+// PMS 11.1 requires POSIX-compatible ASCII classification and ordering.
+// If the profile unsets LC_ALL, set the individual categories instead.
+// A category explicitly unset by the profile falls back to LANG, then C.
+func appendWorkerLocale(env []string, values map[string]string, unset []string) []string {
+	individual := slices.Contains(unset, "LC_ALL")
+	fallback := slices.Contains(unset, "LC_CTYPE") || slices.Contains(unset, "LC_COLLATE")
+	for _, key := range []string{"LC_ALL", "LC_CTYPE", "LC_COLLATE", "LANG"} {
+		if slices.Contains(unset, key) {
+			continue
+		}
+		value, present := values[key]
+		required := key == "LC_ALL" || (individual && (key != "LANG" || fallback))
+		if required {
+			switch value {
+			case "C", "POSIX", "C.UTF-8", "C.utf8":
+			default:
+				value = "C"
+			}
+		}
+		if present || required {
+			env = append(env, key+"="+value)
+		}
+	}
+	return env
 }

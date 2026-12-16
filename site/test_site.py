@@ -161,6 +161,12 @@ class SiteTests(unittest.TestCase):
 
 		for api in ("7", "8", "9"):
 			for name, mode, expected in (
+				("BuildEnvironment", "prefix", {"11.1", "11.1.3", "12.1.1"}),
+				("BuildEnvironment", "categories", {"11.1"}),
+				("ListSemantics", "literal", {"12.3.13"}),
+				("ListSemantics", "use-change", {"12.3.12"}),
+				("VersionSemantics", "ordering", {"12.3.14", "3.3"}),
+				("VersionSemantics", "separators", {"12.3.14"}),
 				("InstallCommands", "library-prefix", {"11.1.3", "12.3.9"}),
 				("InstallCommands", "terminal", {"12.3.1", "12.3.9"}),
 				("InstallCommands", "destinations", {"12.3.10", "12.3.17"}),

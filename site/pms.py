@@ -37,6 +37,7 @@ WORKER_SECTIONS = {
 	"TestPMSOutput": ("12.3.5",),
 	"TestPMSNonfatalInvocation": ("12.3.1",),
 	"TestPMSInstallFailures": ("12.3.1",),
+	"TestPMSBuildEnvironment": ("11.1",),
 	"TestPMSSystemCommands": ("12.1.1",),
 	"TestPMSWorkerNamespace": ("12.3.17",),
 	"TestPMSHelperNamespace": ("12.3.17",),
@@ -80,7 +81,9 @@ WORKER_SECTIONS = {
 	"TestPMSStaging": ("12.3.11",),
 	"TestPMSStripPolicy": ("12.3.11", "11.1.3"),
 	"TestPMSCompressedMtime": ("13.3",),
-	"TestPMSVersionHelpers": ("12.3.14",),
+	"TestPMSListSemantics": ("12.3.13",),
+	"TestPMSVersionSemantics": ("12.3.14",),
+	"TestPMSVersionHelpers": ("12.3.14", "3.3"),
 	"TestPMSVersionNamespace": ("12.3.14", "12.3.17"),
 	"TestPMSRootNormalization": ("11.1",),
 	"TestPMSBannedCommands": ("12.3.2",),
@@ -482,6 +485,14 @@ def case_references(package, case, eapi):
 	elif name == "TestPMSDefaultBuild" and not case.endswith(("/batch", "/split")):
 		phase = {"src_configure": "9.1.6", "src_compile": "9.1.7", "src_install": "9.1.9"}
 		sections = (phase[case.split("/")[-1]], "9.1.17")
+	elif name == "TestPMSBuildEnvironment" and mode not in ("categories", "language"):
+		sections += ("12.1.1",)
+		if mode == "prefix":
+			sections += ("11.1.3",)
+	elif name == "TestPMSListSemantics" and mode.startswith("use-"):
+		sections = ("12.3.12",)
+	elif name == "TestPMSVersionSemantics" and mode in ("ordering", "replacing"):
+		sections += ("3.3",)
 	elif name == "TestPMSInstallCommands":
 		if mode == "destinations":
 			sections = ("12.3.10", "12.3.17")

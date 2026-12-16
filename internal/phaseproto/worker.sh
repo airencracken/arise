@@ -34,7 +34,8 @@ ___ARISE_SEQUENCE_FILE=$(mktemp) || {
   exit 1
 }
 printf '0\n' > "$___ARISE_SEQUENCE_FILE"
-declare -A ___ARISE_IUSE_DOMAIN=()
+declare -A ___ARISE_IUSE_DOMAIN=() ___ARISE_ENABLED_USE=()
+___ARISE_INDEXED_USE=''
 declare -A ___ARISE_INHERITING=()
 declare -A ___ARISE_INHERITED=()
 declare -A ___ARISE_ECLASS_METADATA=()
@@ -282,7 +283,10 @@ has() {
 	local __arise_needle=${1-} __arise_candidate
 	(( $# > 0 )) || return 1
 	shift
-	for __arise_candidate in "$@"; do [[ $__arise_candidate == "$__arise_needle" ]] && return 0; done
+	# Unlike [[ == ]], test compares literal arguments even under nocasematch.
+	for __arise_candidate in "$@"; do
+		[[ $__arise_candidate == "$__arise_needle" ]] && [ "$__arise_candidate" = "$__arise_needle" ] && return 0
+	done
 	return 1
 }
 # PMS 12.3.2. An ignored command-not-found status must not let a
@@ -314,10 +318,25 @@ use() {
 	local __arise_flag=${1-} __arise_negate=0 __arise_enabled=1
 	[[ $__arise_flag ]] || die "use: missing flag"
 	[[ $__arise_flag == !* ]] && { __arise_negate=1; __arise_flag=${__arise_flag#!}; }
-	in_iuse "$__arise_flag" || die "use: $__arise_flag is not in IUSE_EFFECTIVE"
-	[[ " ${USE-} " == *" $__arise_flag "* ]] || __arise_enabled=0
+	[[ $__arise_flag && ${___ARISE_IUSE_DOMAIN[$__arise_flag]-} ]] || die "use: $__arise_flag is not in IUSE_EFFECTIVE"
+	# Ebuilds can temporarily override USE. Compare the complete value
+	# literally, even under nocasematch, before consulting the index.
+	if [ "${USE-}" != "$___ARISE_INDEXED_USE" ]; then
+		___arise_index_use
+	fi
+	[[ ${___ARISE_ENABLED_USE[$__arise_flag]-} ]] || __arise_enabled=0
 	(( __arise_negate )) && __arise_enabled=$((1-__arise_enabled))
 	(( __arise_enabled ))
+}
+___arise_index_use() {
+	local __arise_flag
+	local -a __arise_flags
+	___ARISE_INDEXED_USE=${USE-}
+	___ARISE_ENABLED_USE=()
+	IFS=$' \t\n' read -r -a __arise_flags <<< "${___ARISE_INDEXED_USE//$'\n'/ }"
+	for __arise_flag in "${__arise_flags[@]}"; do
+		___ARISE_ENABLED_USE["$__arise_flag"]=1
+	done
 }
 usex() {
 	(( $# >= 1 && $# <= 5 )) || die "usex: invalid arguments"
@@ -336,6 +355,8 @@ ___arise_index_iuse() {
 		__arise_flag=${__arise_flag#[+-]}
 		[[ ! $__arise_flag ]] || ___ARISE_IUSE_DOMAIN["$__arise_flag"]=1
 	done
+	# Seed once in the phase parent so command substitutions inherit it.
+	___arise_index_use
 }
 in_iuse() {
 	[[ ${1-} && ${___ARISE_IUSE_DOMAIN[$1]-} ]]
@@ -433,7 +454,7 @@ best_version() {
 	return 0
 }
 __arise_ver_split() {
-	local __ver_v=${1-} __ver_s __ver_c
+	local LC_ALL=C __ver_v=${1-} __ver_s __ver_c
 	___ARISE_VER_COMPONENTS=()
 	while [[ $__ver_v ]]; do
 		__ver_s=${__ver_v%%[a-zA-Z0-9]*}
@@ -465,27 +486,31 @@ __arise_ver_range() {
 }
 ver_cut() {
 	local __ver_range=${1-} __ver_v=${2-${PV-}} __ver_max __ver_start __ver_end IFS=
-	[[ $__ver_range && $__ver_v ]] || return 2
+	[[ $__ver_range ]] || return 2
 	__arise_ver_split "$__ver_v"
 	__ver_max=$((${#___ARISE_VER_COMPONENTS[@]}/2))
 	__arise_ver_range "$__ver_range" "$__ver_max" || return
 	__ver_start=$___ARISE_VER_START __ver_end=$___ARISE_VER_END
-	if (( __ver_start > __ver_max )); then printf '\n'; return 0; fi
+	if [[ ! ${___ARISE_VER_COMPONENTS[1]-} ]] || (( __ver_start > __ver_max )); then printf '\n'; return 0; fi
 	(( __ver_start > 0 )) && __ver_start=$((__ver_start*2-1))
 	printf '%s\n' "${___ARISE_VER_COMPONENTS[*]:__ver_start:__ver_end*2-__ver_start}"
 }
 ver_rs() {
 	local __ver_v __ver_start __ver_end __ver_i __ver_max IFS=
 	if (( $# & 1 )); then __ver_v=${!#}; else __ver_v=${PV-}; fi
-	[[ $__ver_v ]] || return 2
+	(( $# >= 2 )) || return 2
+	[[ $__ver_v ]] || { printf '\n'; return 0; }
 	__arise_ver_split "$__ver_v"
+	# Range indices refer to the input. Clearing a separator in one pair
+	# does not remove its position from subsequent substitutions.
+	local __ver_leading=${___ARISE_VER_COMPONENTS[0]}
 	__ver_max=$((${#___ARISE_VER_COMPONENTS[@]}/2-1))
 	while (( $# >= 2 )); do
 		__arise_ver_range "$1" "$__ver_max" || return
 		__ver_start=$___ARISE_VER_START __ver_end=$___ARISE_VER_END
 		if (( __ver_start > __ver_max )); then shift 2; continue; fi
 		for ((__ver_i=__ver_start*2; __ver_i<=__ver_end*2; __ver_i+=2)); do
-			[[ $__ver_i -eq 0 && -z ${___ARISE_VER_COMPONENTS[__ver_i]} ]] && continue
+			[[ $__ver_i -eq 0 && -z $__ver_leading ]] && continue
 			___ARISE_VER_COMPONENTS[__ver_i]=$2
 		done
 		shift 2
@@ -571,7 +596,7 @@ ver_test() {
 	esac
 }
 ver_replacing() {
-	local __ver_op=${1-} __ver_right=${2-} __ver_replacing
+	local IFS=$' \t\n' __ver_op=${1-} __ver_right=${2-} __ver_replacing
 	[[ $__ver_op && $__ver_right && $# -eq 2 ]] || return 2
 	for __ver_replacing in ${REPLACING_VERSIONS-}; do
 		ver_test "$__ver_replacing" "$__ver_op" "$__ver_right" && return 0
