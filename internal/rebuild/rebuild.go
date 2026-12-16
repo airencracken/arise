@@ -1692,10 +1692,6 @@ var staticHasVersionQuery = regexp.MustCompile(`\bhas_version[[:space:]]+(?:-([b
 var expandedHasVersionQuery = regexp.MustCompile(`\bhas_version[[:space:]]+(?:-([bdr])[[:space:]]+)?"([^"]*\$[^"]*)"`)
 
 func preflightHasVersionQueries(ebuildFile string, eb *ebuild.Ebuild, repositories []portage.RepoEntry, repository string, db queryVDBs, configured map[string]bool, additionalFiles ...string) (map[string]bool, error) {
-	result := make(map[string]bool, len(configured))
-	for query, answer := range configured {
-		result[query] = answer
-	}
 	files := append([]string{ebuildFile}, additionalFiles...)
 	eclassDirs, err := portage.EclassLookupDirectories(repositories, repository)
 	if err != nil {
@@ -1713,6 +1709,16 @@ func preflightHasVersionQueries(ebuildFile string, eb *ebuild.Ebuild, repositori
 	eclassFiles, err := inheritedEclassClosure(initialInherits, eclassDirs)
 	if err != nil {
 		return nil, err
+	}
+	return preflightVersionFiles(ebuildFile, eb, files, initialInherits, eclassFiles, db, configured)
+}
+
+// Installed hooks carry their inherited functions in the snapshot. Scan it
+// for queries without following inherit into today's repository.
+func preflightVersionFiles(ebuildFile string, eb *ebuild.Ebuild, files, initialInherits, eclassFiles []string, db queryVDBs, configured map[string]bool) (map[string]bool, error) {
+	result := make(map[string]bool, len(configured))
+	for query, answer := range configured {
+		result[query] = answer
 	}
 	files = append(files, eclassFiles...)
 	inheritedEclasses := make(map[string]bool, len(initialInherits)+len(eclassFiles))

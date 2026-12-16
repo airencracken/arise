@@ -168,9 +168,9 @@ RETRY	9	11.3	3838	1	shall	probe	Check exclusivity and invariance across related 
 RETRY	9	11.3	3842	1	must	probe	Check exclusivity and invariance across related roots, including post-install.	TestPMSConcurrentInstalls/9	-
 RETRY	9	11.3	3845	1	must	probe	Check exclusivity and invariance across related roots, including post-install.	TestPMSConcurrentInstalls/9	-
 RETRY	9	11.3	3847	1	must	probe	Enforce at most one invocation per phase. Review retry and recovery boundaries.	TestPMSPhaseExecution/9	-
-STATE	7	9.1	4380	1	must	probe	Standalone config and removal use saved build state. Check pkg_info and the binary upgrade paths.	TestPMSRemovalExecution/7/native	-
-STATE	8	9.1	4694	1	must	probe	Standalone config and removal use saved build state. Check pkg_info and the binary upgrade paths.	TestPMSRemovalExecution/8/native	-
-STATE	9	9.1	2491	1	must	probe	Standalone config and removal use saved build state. Check pkg_info and the binary upgrade paths.	TestPMSRemovalExecution/9/native	-
+STATE	7	9.1	4380	1	must	checked	Saved hooks retain build state during configuration, info and removal in source and signed GPKG upgrades.	TestPMSInstalledState/7/binary	docs/compatibility/PMS_STATE.md
+STATE	8	9.1	4694	1	must	checked	Saved hooks retain build state during configuration, info and removal in source and signed GPKG upgrades.	TestPMSInstalledState/8/binary	docs/compatibility/PMS_STATE.md
+STATE	9	9.1	2491	1	must	checked	Saved hooks retain build state during configuration, info and removal in source and signed GPKG upgrades.	TestPMSInstalledState/9/binary	docs/compatibility/PMS_STATE.md
 REMOVE	8	8.1	4055	1	must	interpret	Resolve table 8.1 and IDEPEND wording for standalone removal.	TestPMSPhaseExecution/8	-
 REMOVE	9	8.1	2147	1	must	interpret	Resolve table 8.1 and IDEPEND wording for standalone removal.	TestPMSPhaseExecution/9	-
 CWD	7	9.1.8	4922	1	must	interpret	Resolve WORKDIR fallback for src_test when S is missing against §9.1.1.	TestPMSDefaultBuild/7/batch	-

@@ -372,19 +372,6 @@ pkg_postinst() {
 			if got := strings.Join(phases, " "); got != "pkg_pretend pkg_setup src_unpack src_prepare src_configure src_compile src_test src_install" {
 				t.Fatalf("build-only sequence %s", got)
 			}
-			index, err := binpkg.ReadPackagesIndex(filepath.Join(cfg.PackageDir, "Packages"))
-			if err != nil || len(index.Packages) != 1 {
-				t.Fatalf("index %v: %v", index, err)
-			}
-			path := filepath.Join(cfg.PackageDir, index.Packages[0]["PATH"])
-			meta, err := binpkg.ReadMetadata(t.Context(), path)
-			if err != nil {
-				t.Fatal(err)
-			}
-			image := t.TempDir()
-			if err := binpkg.Extract(t.Context(), path, image); err != nil {
-				t.Fatal(err)
-			}
 			if err := os.Remove(eb); err != nil {
 				t.Fatal(err)
 			}
@@ -392,10 +379,7 @@ pkg_postinst() {
 			dst.EPrefix = prefix
 			dst.BrootDir = t.TempDir()
 			dst.VdbDir = filepath.Join(dst.RootDir, prefix, "var/db/pkg")
-			dst.BinaryPackagePath = filepath.Join(t.TempDir(), "probe-1.gpkg.tar")
-			if err := binpkg.CreateGPKG(t.Context(), binpkg.GPKGCreateRequest{Path: dst.BinaryPackagePath, Basename: "probe-1", ImageRoot: image, Metadata: meta, SignManifest: key.Sign}); err != nil {
-				t.Fatal(err)
-			}
+			dst.BinaryPackagePath = signBuiltPackage(t, key, &cfg, "probe-1")
 			phases = nil
 			dst.OnPhaseStart = cfg.OnPhaseStart
 			if err := InstallBinaryPackage(t.Context(), target, dst); err != nil {
@@ -536,4 +520,26 @@ pkg_postrm() { verify_shell prerm; }
 			}
 		})
 	}
+}
+
+func signBuiltPackage(t *testing.T, key testgpg.Key, cfg *RebuildConfig, pf string) string {
+	t.Helper()
+	index, err := binpkg.ReadPackagesIndex(filepath.Join(cfg.PackageDir, "Packages"))
+	if err != nil || len(index.Packages) != 1 {
+		t.Fatalf("index %v: %v", index, err)
+	}
+	path := filepath.Join(cfg.PackageDir, index.Packages[0]["PATH"])
+	meta, err := binpkg.ReadMetadata(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	image := t.TempDir()
+	if err := binpkg.Extract(t.Context(), path, image); err != nil {
+		t.Fatal(err)
+	}
+	signed := filepath.Join(t.TempDir(), pf+".gpkg.tar")
+	if err := binpkg.CreateGPKG(t.Context(), binpkg.GPKGCreateRequest{Path: signed, Basename: pf, ImageRoot: image, Metadata: meta, SignManifest: key.Sign}); err != nil {
+		t.Fatal(err)
+	}
+	return signed
 }

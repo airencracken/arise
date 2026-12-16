@@ -97,6 +97,9 @@ WORKER_SECTIONS = {
 }
 
 REBUILD_SECTIONS = {
+	"TestPMSInstalledState": ("9.1", "9.1.12", "9.1.13", "9.1.14", "9.1.15", "9.2", "11.2"),
+	"TestPMSInstalledOverlay": ("9.1", "9.1.12", "9.1.13", "9.1.14", "9.1.15", "11.2"),
+	"TestPMSInstalledDetached": ("9.1", "9.1.15", "12.3.4"),
 	"TestPMSPrefixConfigReset": ("5.3.1", "5.3.2", "13.3.3"),
 	"TestPMSDirectMerge": ("13.3.3", "13.4.1"),
 	"TestPMSQueryEAPI": ("2.1", "12.3.4"),

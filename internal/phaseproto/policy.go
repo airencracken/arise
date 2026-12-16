@@ -17,6 +17,7 @@ import (
 )
 
 type PackagePolicy struct {
+	SavedShell    bool // Use the installed shell for package settings and functions.
 	Configuration *portage.Config
 	Repositories  []portage.RepoEntry
 	Repository    string
@@ -291,9 +292,9 @@ func mergePackageEnvironment(base, command map[string]string) (map[string]string
 	return result, nil
 }
 
-// ApplyPackagePolicy derives execution paths from Portage package identity so
-// callers do not hand-assemble eclass or user-patch precedence.
-func ApplyPackagePolicy(request Request, policy PackagePolicy) (Request, error) {
+// ApplySourcePaths resolves eclasses and patches for a source build or a
+// legacy installed function that must be loaded from its stored recipe.
+func ApplySourcePaths(request Request, policy PackagePolicy) (Request, error) {
 	roots, err := portage.RepositoryLookupDirectories(policy.Repositories, policy.Repository)
 	if err != nil {
 		return request, fmt.Errorf("phase policy: eclass lookup: %w", err)
@@ -324,6 +325,19 @@ func ApplyPackagePolicy(request Request, policy PackagePolicy) (Request, error) 
 	}
 	request.EclassDirs = availableEclassDirs
 	request.UserPatchDirs = patchDirs
+	return request, nil
+}
+
+// ApplyPackagePolicy derives execution paths from Portage package identity so
+// callers do not hand-assemble eclass or user-patch precedence.
+func ApplyPackagePolicy(request Request, policy PackagePolicy) (Request, error) {
+	if !policy.SavedShell {
+		var err error
+		request, err = ApplySourcePaths(request, policy)
+		if err != nil {
+			return request, err
+		}
+	}
 	request.WorkDir = policy.WorkDir
 	request.BuildDir = policy.BuildDir
 	request.ConfigRoot = policy.ConfigRoot
@@ -343,7 +357,22 @@ func ApplyPackagePolicy(request Request, policy PackagePolicy) (Request, error) 
 		}
 		request.Package = identity
 	}
-	if policy.Configuration != nil {
+	if policy.SavedShell && policy.Configuration != nil {
+		// Keep the current execution controls, but do not seed a saved
+		// shell with today's profile, package.env or USE_EXPAND values.
+		runtime, err := policy.Configuration.PackageExecutionEnvironmentFor(policy.CPV, policy.Slot, policy.Repository, request.Env)
+		if err != nil {
+			return request, fmt.Errorf("phase policy: runtime settings: %w", err)
+		}
+		if request.Env == nil {
+			request.Env = make(map[string]string)
+		}
+		for _, key := range []string{"FEATURES", "PORTAGE_FEATURES", "LANG", "LC_ALL", "LC_MESSAGES", "LC_MONETARY", "LC_COLLATE", "LC_NUMERIC", "LC_CTYPE", "LC_PAPER", "LC_TIME"} {
+			if value, ok := runtime[key]; ok {
+				request.Env[key] = value
+			}
+		}
+	} else if policy.Configuration != nil {
 		cpv := policy.CPV
 		if cpv == "" && policy.Category != "" && policy.P != "" {
 			cpv = policy.Category + "/" + policy.P
@@ -373,7 +402,7 @@ func ApplyPackagePolicy(request Request, policy PackagePolicy) (Request, error) 
 			return request, envErr
 		}
 	}
-	if llvmtargets.Applies(request.Package.Category, request.Package.PN) {
+	if !policy.SavedShell && llvmtargets.Applies(request.Package.Category, request.Package.PN) {
 		if request.Env == nil {
 			request.Env = make(map[string]string)
 		}

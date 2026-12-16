@@ -16,11 +16,13 @@ def write(path, text):
 	path.write_text(text)
 
 
-def probe(root, case, tool, local_group):
+def probe(root, case, tool, local_group, *, package="state-probe"):
+	if package not in ("state-probe", "probe"):
+		raise ValueError(package)
 	conf = root / "etc/portage"
 	repo = root / "gentoo"
 	profile = repo / "profiles/leaf"
-	ebuild = repo / "app-misc/state-probe/state-probe-1.ebuild"
+	ebuild = repo / "app-misc" / package / f"{package}-1.ebuild"
 	write(conf / "repos.conf", f"[DEFAULT]\nmain-repo = gentoo\n[gentoo]\nlocation = {repo}\n")
 	write(conf / "make.conf", f'''CHOST="x86_64-pc-linux-gnu"
 ACCEPT_KEYWORDS="amd64"

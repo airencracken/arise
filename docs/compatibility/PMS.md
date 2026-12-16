@@ -31,6 +31,7 @@ Browse [where the tools disagree](DIFFERENCES.md) and the
 The [USE assertion audit](PMS_USE.md) covers selection, plan replay, recovery and phase entry.
 The [EAPI audit](PMS_EAPI.md) covers identifier handling, header extraction and worker checks.
 The [repository layout audit](PMS_TREE.md) covers discovery, mounted inspection and installed slot changes.
+The [installed state audit](PMS_STATE.md) checks saved hooks after repository files disappear.
 The [phase environment audit](PMS_ENV.md) covers profile exports, eclass state and child processes.
 The [profile policy audit](PMS_PROFILE.md) checks parent EAPIs, system packages and stable USE decisions.
 The [profile stacking audit](PMS_STACK.md) covers the nine incremental variables and ordinary replacements.
@@ -111,6 +112,7 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 11.1.2, replacements | Old USE, revision, [two predecessors](#check-a-slot-change) and hook order | Same | Same |
 | 11.1.3–4 and 12, installation paths | Staging and hooks | Also relative dosym | Also relative dosym |
 | 9 and 11, [default phases](../../internal/phaseproto/protocol_test.go) | Run the default build, install and removal functions with an empty source tree | Same | Same |
+| 9.1, [installed state](PMS_STATE.md) | Saved info and config, removal during source and signed binary upgrades | Same | Same |
 | 9.1.1, [working directories](../../internal/phaseproto/pms_phase_defaults_test.go) | Unpack in WORKDIR, use S for later source phases, check the conditional fallback | Also start package hooks in a dedicated empty directory | Same as 8 |
 | 7.3.6 and 9.1.8, [restricted tests](../../internal/rebuild/rebuild_test.go) | Skip restricted tests | Allow a declared network exception | Also allow a declared privilege exception |
 | 9.1.8, [default tests](../../internal/phaseproto/pms_phase_defaults_test.go) | Prefer check, then test. Fail on broken prerequisites and failing recipes | Same | Same |

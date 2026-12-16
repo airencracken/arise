@@ -5,7 +5,7 @@ The [queue](pms-review.tsv) preserves the 175 open references at Arise
 `ed86349`. Repeated wording across editions counts several times. One
 experiment can answer several questions.
 
-[EAPI](PMS_EAPI.md), [TREE](PMS_TREE.md), [STACK](PMS_STACK.md), [USE](PMS_USE.md), [PROFILE](PMS_PROFILE.md) and [ENV](PMS_ENV.md) are checked for all three editions. The separate
+[EAPI](PMS_EAPI.md), [TREE](PMS_TREE.md), [STACK](PMS_STACK.md), [USE](PMS_USE.md), [PROFILE](PMS_PROFILE.md), [ENV](PMS_ENV.md) and [STATE](PMS_STATE.md) are checked for all three editions. The separate
 [child substitution question](DIFFERENCES.md#profile-substitutions) remains open.
 
 ## First session
@@ -14,13 +14,12 @@ Run these from the repository root.
 
 ```sh
 python3 -B scripts/pms_review.py
-python3 -B scripts/pms_review.py STATE --eapi 9
-go test -count=1 ./internal/phaseproto ./internal/rebuild -run 'Removal|Installed|BinaryLifecycle'
+python3 -B scripts/pms_review.py CWD --eapi 7
+go test -count=1 ./internal/phaseproto -run 'TestPMS(PhaseDirectories|DefaultBuild)/7'
 ```
 
-Start with **STATE**. Remove the original ebuild from a disposable
-repository and check which saved functions run during package queries,
-configuration, replacement and removal.
+Start with **CWD**. Check how EAPI 7 handles `src_test` when `S` is
+missing. Compare §9.1.8 with the conditional fallback in §9.1.1.
 
 ## Work order
 

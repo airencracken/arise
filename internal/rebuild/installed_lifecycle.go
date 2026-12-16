@@ -26,6 +26,7 @@ type InstalledLifecycle struct {
 	phases            map[string]bool
 	environmentPhases map[string]bool
 	noRemovalHooks    bool
+	prepareRecipe     func(phaseproto.Request) (phaseproto.Request, error)
 }
 
 func OpenInstalledLifecycle(vdbPath string, cfg *RebuildConfig) (*InstalledLifecycle, error) {
@@ -141,6 +142,12 @@ func prepareInstalledLifecycle(vdbPath string, cfg *RebuildConfig, removalOnly b
 			return fail(fmt.Errorf("installed lifecycle: %w", err))
 		}
 	}
+	complete := phaseproto.HasCompleteSavedEnvironment(snapshot)
+	phases := environmentPhases
+	if !complete {
+		phases = legacyPhaseTable(vdbPath, eb, environmentPhases)
+	}
+	saved := complete || len(environmentPhases) != 0
 	repository := strings.TrimSpace(readInstalledValue(vdbPath, "repository"))
 	if repository == "" {
 		repository = "installed"
@@ -163,37 +170,43 @@ func prepareInstalledLifecycle(vdbPath string, cfg *RebuildConfig, removalOnly b
 	for _, flag := range strings.Fields(request.Env["USE"]) {
 		installedUse[flag] = true
 	}
-	request, err = phaseproto.ApplyPackagePolicy(request, phaseproto.PackagePolicy{Use: installedUse, Configuration: cfg.PortageConfig, Repositories: repositories, Repository: repository,
+	policy := phaseproto.PackagePolicy{SavedShell: saved, Use: installedUse, Configuration: cfg.PortageConfig, Repositories: repositories, Repository: repository,
 		ConfigRoot: cfg.ConfigRoot, CPV: category + "/" + pf, Category: category, PN: a.Package, P: pf, PR: "r0", Slot: slot,
-		WorkDir: request.WorkDir, BuildDir: request.BuildDir, EPrefix: cfg.EPrefix, RootDir: cfg.RootDir, SysrootDir: sysroot, BrootDir: phaseBroot(broot), TempDir: request.TempDir, HomeDir: request.HomeDir})
+		WorkDir: request.WorkDir, BuildDir: request.BuildDir, EPrefix: cfg.EPrefix, RootDir: cfg.RootDir, SysrootDir: sysroot, BrootDir: phaseBroot(broot), TempDir: request.TempDir, HomeDir: request.HomeDir}
+	request, err = phaseproto.ApplyPackagePolicy(request, policy)
 	if err != nil {
 		return fail(fmt.Errorf("installed lifecycle: policy: %w", err))
 	}
 	request.ImplicitIUSE = effective
-	request.HasVersion, err = preflightHasVersionQueries(environment, eb, repositories, repository, cfg.queryVDBs(eb.EAPI), cfg.HasVersion)
+	db := cfg.queryVDBs(eb.EAPI)
+	if saved {
+		request.HasVersion, err = preflightVersionFiles(request.Ebuild, eb, []string{environment}, eb.Inherit, nil, db, cfg.HasVersion)
+	} else {
+		request.HasVersion, err = preflightHasVersionQueries(request.Ebuild, eb, repositories, repository, db, cfg.HasVersion, environment)
+	}
 	if err != nil {
 		return fail(fmt.Errorf("installed lifecycle: has_version queries: %w", err))
 	}
-	request.BestVersion = preflightBestVersions(cfg.queryVDBs(eb.EAPI))
-	definedPhases := strings.Fields(readInstalledValue(vdbPath, "DEFINED_PHASES"))
-	phases := make(map[string]bool, len(definedPhases))
-	for _, name := range definedPhases {
-		if phase := ebuild.PhaseFunction(name); phase != "" {
-			phases[phase] = true
+	// A partial legacy snapshot can supply one function while another
+	// still needs the stored recipe. Only that fallback needs eclasses.
+	var prepareRecipe func(phaseproto.Request) (phaseproto.Request, error)
+	if saved && !complete {
+		prepareRecipe = legacyRecipeLoader(policy, eb, db)
+		// Validate both removal hooks before touching installed files.
+		if removalOnly {
+			for _, phase := range []string{"pkg_prerm", "pkg_postrm"} {
+				if phases[phase] && !environmentPhases[phase] {
+					request, err = prepareRecipe(request)
+					if err != nil {
+						return fail(fmt.Errorf("installed lifecycle: stored removal recipe: %w", err))
+					}
+					prepareRecipe = nil
+					break
+				}
+			}
 		}
 	}
-	// Old or synthetic VDB records may predate DEFINED_PHASES. Direct
-	// definitions in the stored ebuild remain a safe compatibility fallback.
-	if len(definedPhases) == 0 {
-		for phase := range eb.RawPhases {
-			phases[phase] = true
-		}
-	}
-	if phaseproto.HasCompleteSavedEnvironment(snapshot) {
-		// Complete snapshots are authoritative even when a build phase added
-		// or deliberately removed hooks after the static metadata pass.
-		phases = environmentPhases
-	}
+	request.BestVersion = preflightBestVersions(db)
 	if phases["pkg_postrm"] && !environmentPhases["pkg_postrm"] {
 		// pkg_postrm runs after the VDB entry has gone away. Preserve the
 		// exact recipe we inspected, even for a same-version replacement.
@@ -204,8 +217,40 @@ func prepareInstalledLifecycle(vdbPath string, cfg *RebuildConfig, removalOnly b
 	}
 	return &InstalledLifecycle{
 		record: vdbPath, request: request, workDir: workDir, cfg: cfg, phases: phases,
-		environmentPhases: environmentPhases, noRemovalHooks: noRemovalHooks,
+		environmentPhases: environmentPhases, noRemovalHooks: noRemovalHooks, prepareRecipe: prepareRecipe,
 	}, nil
+}
+
+func legacyRecipeLoader(policy phaseproto.PackagePolicy, eb *ebuild.Ebuild, db queryVDBs) func(phaseproto.Request) (phaseproto.Request, error) {
+	return func(r phaseproto.Request) (phaseproto.Request, error) {
+		r, err := phaseproto.ApplySourcePaths(r, policy)
+		if err != nil {
+			return r, err
+		}
+		r.HasVersion, err = preflightHasVersionQueries(r.Ebuild, eb, policy.Repositories, policy.Repository, db, r.HasVersion)
+		return r, err
+	}
+}
+
+func legacyPhaseTable(vdbPath string, eb *ebuild.Ebuild, environmentPhases map[string]bool) map[string]bool {
+	definedPhases := strings.Fields(readInstalledValue(vdbPath, "DEFINED_PHASES"))
+	phases := make(map[string]bool, len(definedPhases))
+	for _, name := range definedPhases {
+		if phase := ebuild.PhaseFunction(name); phase != "" {
+			phases[phase] = true
+		}
+	}
+	// Old or synthetic VDB records may predate DEFINED_PHASES. Use
+	// saved hooks as well as direct definitions in the stored recipe.
+	if len(definedPhases) == 0 {
+		for phase := range environmentPhases {
+			phases[phase] = true
+		}
+		for phase := range eb.RawPhases {
+			phases[phase] = true
+		}
+	}
+	return phases
 }
 
 // Each phase work directory ends in the suffix reserved by MkdirTemp.
@@ -252,23 +297,30 @@ func (l *InstalledLifecycle) run(ctx context.Context, phase string, console *pha
 		}
 		return nil
 	}
+	standalone := phase == "pkg_config" || phase == "pkg_info"
+	if standalone && !l.HasPhase(phase) {
+		return nil
+	}
 	if phase == "pkg_config" {
-		if !l.HasPhase(phase) {
-			return nil
-		}
 		if err := l.checkConfigDependencies(ctx); err != nil {
 			return err
 		}
 	}
 	request := l.requestForPhase(phase)
+	if request.Environment == "" && l.prepareRecipe != nil {
+		var err error
+		request, err = l.prepareRecipe(request)
+		if err != nil {
+			return fmt.Errorf("installed lifecycle %s: stored recipe: %w", phase, err)
+		}
+	}
 	request.ID = strings.NewReplacer("/", "-", ".", "-").Replace(request.Package.Category + "-" + request.Package.PF + "-" + phase)
 	request.Phase = phase
-	// PMS 9.1 and 9.1.2. Standalone configuration always starts from
-	// the installed environment. Never save answers to a phase overlay.
-	if phase == "pkg_config" {
+	// PMS §9.1. Standalone hooks neither consume nor replace state
+	// passed between phases of a removal or installation.
+	if standalone {
 		request.EnvironmentOverlay = ""
-	}
-	if phase != "pkg_pretend" && phase != "pkg_config" {
+	} else if phase != "pkg_pretend" {
 		request.SaveEnvironment = filepath.Join(l.workDir, "lifecycle.environment")
 	}
 	request = applyPortageLifecyclePolicy(request, phase)
