@@ -243,6 +243,13 @@ func loadEffectiveConfig(portageConfigRoot string) (*Config, error) {
 	if err != nil {
 		return nil, fmt.Errorf("portage: load active profile: %w", err)
 	}
+	cfg.ProfilePath = info.ActivePath
+	if len(info.Directories) > 1 {
+		cfg.ProfileParents = append([]string(nil), info.Directories[:len(info.Directories)-1]...)
+	}
+	if err := info.addLocalPolicy(portageConfigRoot); err != nil {
+		return nil, fmt.Errorf("portage: load local profile: %w", err)
+	}
 	cfg.applyProfilePolicy(info.Layers)
 	merged := make(map[string]string)
 	removals := make(map[string]map[string]bool)
@@ -284,10 +291,6 @@ func loadEffectiveConfig(portageConfigRoot string) (*Config, error) {
 	ResolveMakeConfRefs(merged)
 	cfg.MakeConf = merged
 	cfg.populateAccessors()
-	cfg.ProfilePath = info.ActivePath
-	if len(info.Directories) > 1 {
-		cfg.ProfileParents = append([]string(nil), info.Directories[:len(info.Directories)-1]...)
-	}
 	if err := cfg.loadRepositoryPolicy(repositories, info.Directories); err != nil {
 		return nil, err
 	}
@@ -1239,7 +1242,11 @@ func (cfg *Config) loadPackageFiles(root string) error {
 		return fmt.Errorf("portage: could not parse ordered package.env: %w", err)
 	}
 
-	cfg.PackageProvided, err = ParsePackageProvided(filepath.Join(root, "profile", "package.provided"))
+	local, err := localProfileDirectory(root)
+	if err != nil || local == "" {
+		return err
+	}
+	cfg.PackageProvided, err = ParsePackageProvided(filepath.Join(local, "package.provided"))
 	if err != nil {
 		return fmt.Errorf("portage: could not parse profile/package.provided: %w", err)
 	}

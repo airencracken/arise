@@ -68,7 +68,14 @@ Package USE sections contain ordered rules: the final flag state depends on a
 package's version, slot, repository, stability and IUSE. Use `arise inspect ATOM`
 for package-specific effective USE and visibility on the configured system.
 
-This report isolates the profile's contributions. It excludes `make.globals`,
+For example, if `arise profile show` and `arise inspect sys-libs/zlib`
+disagree on `static-libs`, check `/etc/portage/profile/package.use.force`
+and `/etc/portage/profile/package.use.mask`. Arise applies the administrator's
+`profile` directory after the selected repository profile when resolving and
+inspecting packages. It ignores a local `parent` file. The directory must be
+a real directory under the selected configuration root.
+
+`arise profile show` isolates the repository profile's contributions. It excludes `make.globals`,
 local `make.conf` and package policy, the command environment, and package IUSE.
 Repository-wide mask files are excluded unless their directory is itself a
 layer of the selected profile. Profile `package.unmask` entries are shown

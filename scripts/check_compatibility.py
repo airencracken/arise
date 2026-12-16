@@ -300,7 +300,7 @@ CHECKS = {
 		"internal/oplock": ["TestPortageLockHandoff", "TestRecordPathIdentity"],
 		"internal/planvalidate": ["TestFrozenKeywordPolicy"],
 		"internal/planadapter": ["TestFreezeSubslotPolicy"],
-		"internal/portage": ["TestKeywordChanges"],
+		"internal/portage": ["TestKeywordChanges", "TestLocalProfilePolicy", "TestLocalProfileErrors"],
 		"internal/repositoryquery": ["TestBinaryRequiredUse", *[f"TestRepeatedIUSE/{eapi}" for eapi in EAPIS]],
 		"internal/resolve": ["TestRepeatedIUSE", "TestPortageUseDependencyAgreement", "TestPortageRequiredUseAgreement"],
 		"internal/binpkg": [

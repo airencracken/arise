@@ -214,7 +214,43 @@ func readProfileStack(ctx context.Context, paths gentooling.SystemPaths, selecto
 	return result, nil
 }
 
+func localProfileDirectory(configRoot string) (string, error) {
+	path := filepath.Join(configRoot, "profile")
+	info, err := os.Lstat(path)
+	if os.IsNotExist(err) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	if !info.IsDir() {
+		return "", fmt.Errorf("invalid local profile directory %q", path)
+	}
+	return path, nil
+}
+
+// Portage adds an administrator layer after the selected profile. It
+// contributes policy and defaults without changing profile identity. The
+// profile-only inspection and comparison commands intentionally omit it.
+func (stack *profileStack) addLocalPolicy(configRoot string) error {
+	path, err := localProfileDirectory(configRoot)
+	if err != nil || path == "" {
+		return err
+	}
+	layer, err := readPolicyLayer(path, "9", true)
+	if err != nil {
+		return err
+	}
+	stack.Layers = append(stack.Layers, layer)
+	stack.Directories = append(stack.Directories, path)
+	return nil
+}
+
 func readProfileLayer(path, fallback string) (*profileLayer, error) {
+	return readPolicyLayer(path, fallback, false)
+}
+
+func readPolicyLayer(path, fallback string, local bool) (*profileLayer, error) {
 	eapi, err := profileEAPI(path, fallback)
 	if err != nil {
 		return nil, err
@@ -227,6 +263,11 @@ func readProfileLayer(path, fallback string) (*profileLayer, error) {
 	for _, entry := range entries {
 		name := entry.Name()
 		if strings.HasPrefix(name, ".") {
+			continue
+		}
+		// The local layer has no parents. LoadConfig already reads the
+		// administrator's package.provided, including its directory form.
+		if local && (name == "parent" || name == "package.provided") {
 			continue
 		}
 		file := filepath.Join(path, name)
