@@ -10,6 +10,29 @@ import (
 
 // A small incoming package on a system with many unrelated installed paths.
 func BenchmarkCollisionPreflight(b *testing.B) {
+	root, image, vdb := ownershipBenchmarkFixture(b)
+	b.ReportAllocs()
+	for b.Loop() {
+		collisions, err := checkCollisions(image, vdb, nil, root, make(directoryAliases))
+		if err != nil || len(collisions) != 0 {
+			b.Fatalf("collisions %v: %v", collisions, err)
+		}
+	}
+}
+
+func BenchmarkRemovalOwners(b *testing.B) {
+	root, _, vdb := ownershipBenchmarkFixture(b)
+	b.ReportAllocs()
+	for b.Loop() {
+		owned, err := ownershipExcluding(root, vdb, []string{"/lib/file1"})
+		if err != nil || owned["/usr/lib/file1"] {
+			b.Fatal(err)
+		}
+	}
+}
+
+func ownershipBenchmarkFixture(b *testing.B) (string, string, string) {
+	b.Helper()
 	root, image := b.TempDir(), b.TempDir()
 	vdb := filepath.Join(root, "var/db/pkg")
 	for i := 0; i < 250; i++ {
@@ -36,11 +59,5 @@ func BenchmarkCollisionPreflight(b *testing.B) {
 	if err := os.WriteFile(filepath.Join(image, "lib/file1"), nil, 0644); err != nil {
 		b.Fatal(err)
 	}
-	b.ReportAllocs()
-	for b.Loop() {
-		collisions, err := checkCollisions(image, vdb, nil, root, make(directoryAliases))
-		if err != nil || len(collisions) != 0 {
-			b.Fatalf("collisions %v: %v", collisions, err)
-		}
-	}
+	return root, image, vdb
 }

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/airencracken/arise/internal/contents"
 	"github.com/airencracken/arise/internal/diagnostic"
 	"github.com/airencracken/arise/internal/metadata"
 )
@@ -31,7 +32,13 @@ func checkCollisions(destDir, vdbRoot string, replacedVDBPaths []string, root st
 	if err != nil {
 		return nil, err
 	}
-	vdbOwners, err := readVDBOwners(vdbRoot, ownershipFilter(root, destFiles))
+	// A shared directory may accept files from another package. Replacing
+	// the directory itself with a file or link would destroy that ownership.
+	shared := make(map[string]bool, len(dirs))
+	for rel := range dirs {
+		shared[filepath.Join("/", aliases.target(rel))] = true
+	}
+	vdbOwners, err := readVDBOwners(vdbRoot, ownershipFilter(root, destFiles), shared)
 	if err != nil {
 		return nil, fmt.Errorf("collision: could not read installed package database: %w", err)
 	}
@@ -85,10 +92,13 @@ func scanDestFiles(destDir, root string, aliases directoryAliases, dirs map[stri
 		if rel == "." {
 			return nil
 		}
+		if err := validateImageType(rel, d.Type()); err != nil {
+			return err
+		}
+		if dirs != nil && d.IsDir() {
+			dirs[rel] = true
+		}
 		if aliases != nil {
-			if d.IsDir() {
-				dirs[rel] = true
-			}
 			if err := aliases.inspect(root, rel, d.IsDir()); err != nil {
 				return err
 			}
@@ -99,21 +109,64 @@ func scanDestFiles(destDir, root string, aliases directoryAliases, dirs map[stri
 	return files, err
 }
 
+// Reject special files before any target is touched. Opening a staged
+// FIFO as a regular file can block the transaction indefinitely.
+func validateImageType(path string, mode os.FileMode) error {
+	if mode.IsRegular() || mode.IsDir() || mode&os.ModeSymlink != 0 {
+		return nil
+	}
+	return fmt.Errorf("unsupported image entry %q (%s)", path, mode.Type())
+}
+
 func buildVDBOwners(vdbRoot string) (map[string][]string, error) {
-	return readVDBOwners(vdbRoot, nil)
+	return readVDBOwners(vdbRoot, nil, nil)
 }
 
 // Always parse the entire database so a broken record still blocks mutation.
 // Collision preflight only retains owners that can affect the image.
-func readVDBOwners(vdbRoot string, filter func(string) string) (map[string][]string, error) {
+func readVDBOwners(vdbRoot string, filter func(string) string, shared map[string]bool) (map[string][]string, error) {
 	owners := make(map[string][]string)
+	err := walkVDBOwners(vdbRoot, func(pkg string, e contentsEntry) {
+		if e.Type == "dir" && shared == nil {
+			return
+		}
+		path := filepath.Clean(e.Path)
+		if filter != nil {
+			path = filter(path)
+			if path == "" || e.Type == "dir" && shared[path] {
+				return
+			}
+		}
+		owners[path] = append(owners[path], pkg)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return owners, nil
+}
 
+func walkVDBOwners(vdbRoot string, visit func(string, contentsEntry)) error {
+	return walkVDBPackages(vdbRoot, func(pkgDir string) error {
+		contentsPath := filepath.Join(pkgDir, "CONTENTS")
+		data, err := readInstalledFile(contentsPath)
+		if err != nil {
+			return fmt.Errorf("read ownership %s: %w", contentsPath, err)
+		}
+		err = contents.Walk(string(data), func(e contentsEntry) { visit(pkgDir, e) })
+		if err != nil {
+			return fmt.Errorf("parse ownership %s: %w", contentsPath, err)
+		}
+		return nil
+	})
+}
+
+func walkVDBPackages(vdbRoot string, visit func(string) error) error {
 	categories, err := os.ReadDir(vdbRoot)
 	if err != nil {
 		if os.IsNotExist(err) {
-			return owners, nil
+			return nil
 		}
-		return nil, err
+		return err
 	}
 
 	for _, catEntry := range categories {
@@ -123,39 +176,19 @@ func readVDBOwners(vdbRoot string, filter func(string) string) (map[string][]str
 		catPath := filepath.Join(vdbRoot, catEntry.Name())
 		pkgs, err := os.ReadDir(catPath)
 		if err != nil {
-			return nil, fmt.Errorf("read category %s: %w", catPath, err)
+			return fmt.Errorf("read category %s: %w", catPath, err)
 		}
 		for _, pkgEntry := range pkgs {
 			if !pkgEntry.IsDir() {
 				continue
 			}
 			pkgDir := filepath.Join(catPath, pkgEntry.Name())
-			contentsPath := filepath.Join(pkgDir, "CONTENTS")
-			data, err := os.ReadFile(contentsPath)
-			if err != nil {
-				return nil, fmt.Errorf("read ownership %s: %w", contentsPath, err)
-			}
-			entries, err := parseContents(string(data))
-			if err != nil {
-				return nil, fmt.Errorf("parse ownership %s: %w", contentsPath, err)
-			}
-			for _, e := range entries {
-				if e.Type == "dir" {
-					continue
-				}
-				path := filepath.Clean(e.Path)
-				if filter != nil {
-					path = filter(path)
-					if path == "" {
-						continue
-					}
-				}
-				owners[path] = append(owners[path], pkgDir)
+			if err := visit(pkgDir); err != nil {
+				return err
 			}
 		}
 	}
-
-	return owners, nil
+	return nil
 }
 
 func detectCrossCollisions(destFiles []string, vdbOwners map[string][]string) []string {

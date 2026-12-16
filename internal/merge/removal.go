@@ -1,8 +1,12 @@
 package merge
 
 import (
+	"bytes"
+	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
+	"syscall"
 
 	"github.com/airencracken/arise/internal/journal"
 )
@@ -54,4 +58,93 @@ func recordedObjectMatches(path string, entry contentsEntry, info os.FileInfo) (
 		// Named pipes and device nodes can retain runtime state; leave them alone.
 		return false, nil
 	}
+}
+
+func recordedPaths(entries []contentsEntry) []string {
+	paths := make([]string, len(entries))
+	for i, e := range entries {
+		paths[i] = e.Path
+	}
+	return paths
+}
+
+// Cache the resolved directory once per scan. The last component always
+// identifies the object itself, even for a symlink to another package's file.
+func liveEntryKeys(root string) func(string) string {
+	parents := make(map[string]string)
+	return func(path string) string {
+		dir, name := filepath.Split(path)
+		parent, ok := parents[dir]
+		if !ok {
+			resolved, err := canonicalLiveOwnershipPath(root, dir)
+			if err != nil {
+				resolved = dir
+			}
+			parent = resolved
+			parents[dir] = parent
+		}
+		return filepath.Join(parent, name)
+	}
+}
+
+// Unlike install collisions, removal must account for other owners of
+// directories as well. Keep only matches for the outgoing inventory.
+func ownershipExcluding(root, vdbRoot string, paths []string, excluded ...string) (map[string]bool, error) {
+	exclude := make(map[string]bool, len(excluded))
+	for _, pkg := range excluded {
+		exclude[filepath.Clean(pkg)] = true
+	}
+	key := liveEntryKeys(root)
+	names := make(map[string]bool)
+	targets := make(map[string]bool, len(paths))
+	for _, path := range paths {
+		names[filepath.Base(path)] = true
+		targets[key(path)] = true
+	}
+	owned := make(map[string]bool)
+	err := walkVDBOwners(vdbRoot, func(pkg string, e contentsEntry) {
+		if exclude[pkg] || !names[filepath.Base(e.Path)] {
+			return
+		}
+		if target := key(e.Path); targets[target] {
+			owned[target] = true
+		}
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, path := range paths {
+		if owned[key(path)] {
+			canonical, _, err := replacementPath(root, path)
+			if err != nil {
+				return nil, err
+			}
+			owned[canonical] = true
+		}
+	}
+	return owned, nil
+}
+
+// Match the VDB reader's handling of damaged metadata. A FIFO must not
+// block a transaction, and a symlink must not supply a different inventory.
+func readInstalledFile(path string) ([]byte, error) {
+	f, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("merge: expected regular file %q", path)
+	}
+	var data bytes.Buffer
+	// Leave space for the EOF probe. Only cap the initial allocation.
+	data.Grow(int(min(info.Size(), 1<<20)) + bytes.MinRead)
+	if _, err := data.ReadFrom(f); err != nil {
+		return nil, err
+	}
+	return data.Bytes(), nil
 }

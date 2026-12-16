@@ -311,7 +311,7 @@ func validateLiveReplacementTargets(destDir, rootDir, vdbPath string) error {
 func validateLiveReplacementTargetsWithConfig(destDir, rootDir, vdbPath string, configProtect, configProtectMask []string, additional ...string) error {
 	var entries []contentsEntry
 	for _, path := range append([]string{vdbPath}, additional...) {
-		data, err := os.ReadFile(filepath.Join(path, "CONTENTS"))
+		data, err := readInstalledFile(filepath.Join(path, "CONTENTS"))
 		if err != nil {
 			return fmt.Errorf("merge: read live replacement ownership: %w", err)
 		}
@@ -656,6 +656,9 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 			return err
 		}
 
+		if err := validateImageType(rel, info.Mode()); err != nil {
+			return err
+		}
 		switch {
 		case d.IsDir():
 			targetInfo, inspectErr := os.Lstat(targetPath)
@@ -773,10 +776,7 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 			if stat, ok := info.Sys().(*syscall.Stat_t); ok && stat.Nlink > 1 {
 				key := [2]uint64{uint64(stat.Dev), stat.Ino}
 				if installed, exists := hardlinks[key]; exists {
-					if err := os.Link(installed.path, targetPath); err != nil {
-						return fmt.Errorf("merge: preserve hardlink %s -> %s: %w", targetPath, installed.path, err)
-					}
-					md5sum = installed.md5
+					md5sum, err = installLinkedFile(os.Link, installed.path, installed.md5, srcPath, targetPath, info, cfg.Builder)
 				} else {
 					md5sum, err = copyFile(srcPath, targetPath, info.Mode(), info.ModTime(), stat, cfg.Builder)
 					if err == nil {
@@ -1223,7 +1223,7 @@ type replacementPayload struct {
 
 func readReplacementPayload(cfg MergeConfig) (*replacementPayload, error) {
 	oldVDB := cfg.ReplacedVDBPath
-	data, err := os.ReadFile(filepath.Join(oldVDB, "CONTENTS"))
+	data, err := readInstalledFile(filepath.Join(oldVDB, "CONTENTS"))
 	if err != nil {
 		return nil, fmt.Errorf("merge: read replaced CONTENTS: %w", err)
 	}
@@ -1270,25 +1270,12 @@ func (old *replacementPayload) removeObsolete(operation *journal.Journal, destDi
 
 	// Resolve merged-/usr aliases, but keep the final component. An obsolete
 	// symlink and the still-installed file it points to are separate objects.
-	parents := make(map[string]string)
-	ownershipPath := func(path string) string {
-		dir, name := filepath.Split(path)
-		parent, ok := parents[dir]
-		if !ok {
-			resolved, err := canonicalLiveOwnershipPath(cfg.RootDir, dir)
-			if err != nil {
-				resolved = dir
-			}
-			parent = resolved
-			parents[dir] = parent
-		}
-		return filepath.Join(parent, name)
-	}
+	ownershipPath := liveEntryKeys(cfg.RootDir)
 	for _, path := range newPaths {
 		retained[ownershipPath(path)] = true
 	}
 	retainLinkedDirectories(cfg.RootDir, entries, retained)
-	otherOwners, err := ownershipExcluding(cfg.VdbDir, oldVDB, newVDB)
+	otherOwners, err := ownershipExcluding(cfg.RootDir, cfg.VdbDir, recordedPaths(entries), oldVDB, newVDB)
 	if err != nil {
 		return fmt.Errorf("merge: scan replacement ownership: %w", err)
 	}
@@ -1342,34 +1329,9 @@ func requiredPreservedPaths(root, vdbRoot, oldVDB, newVDB string, entries []cont
 	if err != nil {
 		return nil, err
 	}
-	needed := make(map[string]bool)
-	categories, err := os.ReadDir(vdbRoot)
+	needed, err := installedNeeds(vdbRoot, oldVDB, newVDB)
 	if err != nil {
 		return nil, err
-	}
-	for _, category := range categories {
-		if !category.IsDir() {
-			continue
-		}
-		packages, _ := os.ReadDir(filepath.Join(vdbRoot, category.Name()))
-		for _, pkg := range packages {
-			path := filepath.Join(vdbRoot, category.Name(), pkg.Name())
-			if !pkg.IsDir() || filepath.Clean(path) == filepath.Clean(oldVDB) || filepath.Clean(path) == filepath.Clean(newVDB) {
-				continue
-			}
-			data, readErr := os.ReadFile(filepath.Join(path, "NEEDED.ELF.2"))
-			if readErr != nil {
-				continue
-			}
-			for _, line := range strings.Split(string(data), "\n") {
-				fields := strings.Split(line, ";")
-				if len(fields) >= 5 {
-					for _, soname := range strings.Split(fields[4], ",") {
-						needed[strings.TrimSpace(soname)] = true
-					}
-				}
-			}
-		}
 	}
 	preserved := make(map[string]bool)
 	for soname, providerPath := range oldProvided {
@@ -1395,31 +1357,13 @@ func requiredPreservedPaths(root, vdbRoot, oldVDB, newVDB string, entries []cont
 	return preserved, nil
 }
 
-func neededProviders(path string) (map[string]string, error) {
-	providers := make(map[string]string)
-	data, err := os.ReadFile(path)
-	if os.IsNotExist(err) {
-		return providers, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	for _, line := range strings.Split(string(data), "\n") {
-		fields := strings.Split(line, ";")
-		if len(fields) >= 3 && fields[1] != "" && fields[2] != "" {
-			providers[fields[2]] = filepath.Clean(fields[1])
-		}
-	}
-	return providers, nil
-}
-
 func updatePreservedRegistry(operation *journal.Journal, cfg MergeConfig, ownerVDB string, paths map[string]bool) error {
 	if err := cfg.checkStateFile("var/lib/portage/preserved_libs_registry"); err != nil {
 		return err
 	}
 	registryPath := filepath.Join(cfg.effectiveRoot(), "var/lib/portage/preserved_libs_registry")
 	records := make(map[string][]json.RawMessage)
-	if data, err := os.ReadFile(registryPath); err == nil && len(strings.TrimSpace(string(data))) != 0 {
+	if data, err := readInstalledFile(registryPath); err == nil && len(strings.TrimSpace(string(data))) != 0 {
 		if err := json.Unmarshal(data, &records); err != nil {
 			return fmt.Errorf("merge: parse preserved library registry: %w", err)
 		}
@@ -1453,7 +1397,7 @@ func updatePreservedRegistry(operation *journal.Journal, cfg MergeConfig, ownerV
 	// final preserved-library prune cannot safely distinguish them from
 	// unowned filesystem debris.
 	contentsPath := filepath.Join(ownerVDB, "CONTENTS")
-	contentsData, err := os.ReadFile(contentsPath)
+	contentsData, err := readInstalledFile(contentsPath)
 	if err != nil {
 		return err
 	}
@@ -1518,7 +1462,7 @@ func prunePreservedRegistry(operation *journal.Journal, cfg MergeConfig) error {
 		return err
 	}
 	registryPath := filepath.Join(cfg.effectiveRoot(), "var/lib/portage/preserved_libs_registry")
-	data, err := os.ReadFile(registryPath)
+	data, err := readInstalledFile(registryPath)
 	if os.IsNotExist(err) {
 		return nil
 	}
@@ -1532,25 +1476,13 @@ func prunePreservedRegistry(operation *journal.Journal, cfg MergeConfig) error {
 	if err := json.Unmarshal(data, &records); err != nil {
 		return fmt.Errorf("merge: parse preserved library registry: %w", err)
 	}
-	needed := make(map[string]bool)
-	_ = filepath.WalkDir(cfg.VdbDir, func(path string, entry os.DirEntry, walkErr error) error {
-		if walkErr != nil || entry.IsDir() || entry.Name() != "NEEDED.ELF.2" {
-			return nil
-		}
-		metadata, readErr := os.ReadFile(path)
-		if readErr != nil {
-			return nil
-		}
-		for _, line := range strings.Split(string(metadata), "\n") {
-			fields := strings.Split(line, ";")
-			if len(fields) >= 5 {
-				for _, soname := range strings.Split(fields[4], ",") {
-					needed[strings.TrimSpace(soname)] = true
-				}
-			}
-		}
+	if len(records) == 0 {
 		return nil
-	})
+	}
+	needed, err := installedNeeds(cfg.VdbDir)
+	if err != nil {
+		return err
+	}
 	changed := false
 	for key, record := range records {
 		if len(record) != 3 {
@@ -1613,7 +1545,7 @@ func prunePreservedRegistry(operation *journal.Journal, cfg MergeConfig) error {
 			continue
 		}
 		ownerVDB := filepath.Join(cfg.VdbDir, filepath.FromSlash(recordedOwner))
-		otherOwners, err := ownershipExcluding(cfg.VdbDir, ownerVDB)
+		otherOwners, err := ownershipExcluding(cfg.RootDir, cfg.VdbDir, paths, ownerVDB)
 		if err != nil {
 			return err
 		}
@@ -1672,12 +1604,12 @@ func prunePreservedRegistry(operation *journal.Journal, cfg MergeConfig) error {
 		}
 		if len(removed) != 0 {
 			contentsPath := filepath.Join(ownerVDB, "CONTENTS")
-			contents, readErr := os.ReadFile(contentsPath)
+			ownerContents, readErr := readInstalledFile(contentsPath)
 			if readErr == nil {
 				var retainedLines []string
-				for _, line := range strings.Split(string(contents), "\n") {
-					fields := strings.Fields(line)
-					if len(fields) >= 2 && removed[filepath.Clean(fields[1])] {
+				for line := range strings.SplitSeq(string(ownerContents), "\n") {
+					entry, ok := contents.ParseLine(line)
+					if ok && removed[filepath.Clean(entry.Path)] {
 						continue
 					}
 					if line != "" {
@@ -1728,26 +1660,6 @@ func contentsPathForRoot(root, target string) string {
 		return filepath.Clean(target)
 	}
 	return filepath.Join(string(filepath.Separator), relative)
-}
-
-func ownershipExcluding(vdbRoot string, excluded ...string) (map[string]bool, error) {
-	exclude := make(map[string]bool, len(excluded))
-	for _, path := range excluded {
-		exclude[filepath.Clean(path)] = true
-	}
-	owned := make(map[string]bool)
-	owners, err := buildVDBOwners(vdbRoot)
-	if err != nil {
-		return nil, err
-	}
-	for path, packages := range owners {
-		for _, pkg := range packages {
-			if !exclude[filepath.Clean(pkg)] {
-				owned[path] = true
-			}
-		}
-	}
-	return owned, nil
 }
 
 // Unmerge is retained for source compatibility, but removal now requires an
@@ -1819,7 +1731,7 @@ func UnmergeWithConfig(ctx context.Context, cfg UnmergeConfig) (returnErr error)
 		return fmt.Errorf("unmerge: %w", err)
 	}
 	contentsPath := filepath.Join(pkgPath, "CONTENTS")
-	data, err := os.ReadFile(contentsPath)
+	data, err := readInstalledFile(contentsPath)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return fmt.Errorf("unmerge: no file list found for package at %s — it may already be removed", pkgPath)
@@ -1836,7 +1748,7 @@ func UnmergeWithConfig(ctx context.Context, cfg UnmergeConfig) (returnErr error)
 			return err
 		}
 	}
-	otherOwners, err := ownershipExcluding(vdbRoot, pkgPath)
+	otherOwners, err := ownershipExcluding(rootDir, vdbRoot, recordedPaths(entries), pkgPath)
 	if err != nil {
 		return fmt.Errorf("unmerge: scan ownership: %w", err)
 	}
@@ -1875,7 +1787,7 @@ func UnmergeWithConfig(ctx context.Context, cfg UnmergeConfig) (returnErr error)
 		if pathErr != nil {
 			return rollback(fmt.Errorf("unmerge: %w", pathErr))
 		}
-		if entry.Type == "dir" && linkedDirs[canonical] || entry.Type != "dir" && otherOwners[canonical] {
+		if entry.Type == "dir" && linkedDirs[canonical] || otherOwners[canonical] {
 			continue
 		}
 		if err := removeRecordedPath(operation, path, entry); err != nil {
@@ -1923,6 +1835,20 @@ func formatContentsDir(path string) string {
 
 func formatContentsSym(path, target string, mtime int64) string {
 	return fmt.Sprintf("sym %s -> %s %d", path, target, mtime)
+}
+
+// PMS 13.5 permits independent copies. A staged hard link can span
+// filesystem boundaries after installation, for example /usr and /var.
+func installLinkedFile(link func(string, string) error, first, digest, src, dst string, info os.FileInfo, builder *imagepolicy.Builder) (string, error) {
+	err := link(first, dst)
+	if err == nil {
+		return digest, nil
+	}
+	if !errors.Is(err, syscall.EXDEV) && !errors.Is(err, syscall.EMLINK) && !errors.Is(err, syscall.EOPNOTSUPP) {
+		return "", fmt.Errorf("preserve hardlink %s -> %s: %w", dst, first, err)
+	}
+	stat, _ := info.Sys().(*syscall.Stat_t)
+	return copyFile(src, dst, info.Mode(), info.ModTime(), stat, builder)
 }
 
 func copyFile(src, dst string, mode os.FileMode, modTime time.Time, stat *syscall.Stat_t, builder *imagepolicy.Builder) (string, error) {

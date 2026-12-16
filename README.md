@@ -107,6 +107,9 @@ Arise also keeps runtime providers available during removal hooks.
 Ordering a [synthetic chain of 2,048 removals](docs/performance-results.md#ordering-removals)
 took a median of 9.24 ms with the installed graph in memory.
 
+Checking other owners before removal took a median of 26.4 ms, down from
+140.8 ms on a [synthetic 100,000-entry inventory](docs/performance-results.md#checking-file-ownership).
+
 Streaming a 64 MiB sparse image into a binary package cut total Go
 allocations from 188 MB to 20.4 MB per archive in the
 [package creation benchmark](docs/performance-results.md#creating-a-binary-package).

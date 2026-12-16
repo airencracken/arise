@@ -22,6 +22,30 @@ In a separate ten-choice case, both tools selected the same 21 package versions.
 Arise needed no retries. Portage needed 30 and stopped at the default limit
 of 20. [Conflict test](audits/PORTAGE_RESCUE_2026-12-11.md)
 
+## Checking file ownership
+
+Arise validates every installed package record but retains only owners
+that could affect the operation. The [fixture](../internal/merge/collision_bench_test.go)
+checks one file against 250 packages with 400 paths each and a
+`lib -> usr/lib` directory link. No package owns the file.
+
+| Operation | Before | After | Go memory allocated per scan |
+|---|---:|---:|---:|
+| Check for install collisions | 38.8 ms | 30.9 ms | 37.4 → 14.3 MB |
+| Find other owners before removal | 140.8 ms | 26.4 ms | 58.1 → 14.3 MB |
+
+These are scan times only. Both operations read installed metadata.
+They exclude fixture setup, payload changes and journal writes.
+
+```sh
+go test ./internal/merge -run '^$' -bench '^Benchmark(CollisionPreflight|RemovalOwners)$' -benchtime=6x -count=7 -benchmem -cpu=1
+```
+
+Medians of seven paired samples on a Ryzen 7 PRO 4750U with Go 1.27.5
+on Linux amd64. The run alternated build order while other tests ran.
+The baseline used `a3b0b98` with the same fixture and its original
+removal API, which constructed the full ownership map.
+
 ## Ordering package actions
 
 The resolver now uses the same dependency graph to order actions and tell

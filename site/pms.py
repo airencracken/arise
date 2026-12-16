@@ -89,6 +89,8 @@ CASE_SECTIONS = {
 		"TestPMSFetchRestrictions": ("7.3.2", "7.3.6"),
 	},
 	"internal/merge": {
+		"TestPMSImageBoundary": ("13.6",),
+		"TestPMSHardlink": ("13.3.1", "13.3.2", "13.5"),
 		"TestPMSDirectoryAlias": ("13.2", "13.2.1"),
 		"TestPMSMerge": ("13.2.1", "13.3.1", "13.3.2", "13.4", "13.4.1"),
 		"TestPMSMergeRequiredUse": ("7.3.4",),
@@ -294,8 +296,10 @@ ANCHORS = {
 	"12.3.14": (134, 134, 136),
 	"12.3.15": (135, 135, 137),
 	"12.3.16": (136, 136, 138),
+	"13.1": (139, 139, 141),
 	"13.2": (140, 140, 142),
 	"13.2.1": (141, 141, 143),
+	"13.2.2": (142, 142, 144),
 	"13.3": (143, 143, 145),
 	"13.3.1": (144, 144, 146),
 	"13.3.2": (145, 145, 147),
@@ -303,6 +307,7 @@ ANCHORS = {
 	"13.4": (147, 147, 149),
 	"13.4.1": (148, 148, 150),
 	"13.5": (149, 149, 151),
+	"13.6": (150, 150, 152),
 	"14.1": (152, 152, 154),
 	"14.3": (None, None, 156),
 }
@@ -316,7 +321,9 @@ def case_references(package, case, eapi):
 	if not sections:
 		return
 	mode = case.split("/")[-1]
-	if name == "TestPMSHeaderIdentity":
+	if name == "TestPMSImageBoundary" and mode == "empty":
+		sections = ("13.1", "13.2.2")
+	elif name == "TestPMSHeaderIdentity":
 		sections += ({"defined": "2.2", "reserved": "2.3", "names": "3.1.9"}[mode],)
 	elif name == "TestPMSTreeNames":
 		sections += {

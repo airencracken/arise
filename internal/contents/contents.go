@@ -87,6 +87,16 @@ func ParseLine(line string) (Entry, bool) {
 
 func Parse(text string) ([]Entry, error) {
 	var entries []Entry
+	err := Walk(text, func(e Entry) { entries = append(entries, e) })
+	if err != nil {
+		return nil, err
+	}
+	return entries, nil
+}
+
+// Walk validates each record in order without building a second inventory.
+// Callers must discard accumulated results if a later line is invalid.
+func Walk(text string, visit func(Entry)) error {
 	n := 0
 	for line := range strings.SplitSeq(text, "\n") {
 		n++
@@ -95,11 +105,11 @@ func Parse(text string) ([]Entry, error) {
 		}
 		e, ok := ParseLine(line)
 		if !ok {
-			return nil, fmt.Errorf("invalid CONTENTS record at line %d: %q", n, line)
+			return fmt.Errorf("invalid CONTENTS record at line %d: %q", n, line)
 		}
-		entries = append(entries, e)
+		visit(e)
 	}
-	return entries, nil
+	return nil
 }
 
 func ValidDigest(s string) bool {

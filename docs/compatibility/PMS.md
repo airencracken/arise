@@ -104,8 +104,10 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 12.3.15, [unpack](../../internal/phaseproto/unpack_test.go) | Check paths, archive members, modes and failure handling. Exercise 7z, RAR and LHA command selection with stand-ins | Skip those legacy extensions | Same as 8 |
 | 12.3.15–16, shell helpers | Debug commands in global scope and phases. No edo | Same | Check edo arguments, stderr, fatal and nonfatal failures |
 | 3.3 and 12.3.14, versions | Comparison and ranges | Comparison and ranges | Also ver_replacing |
+| 13.1, 13.2.2 and 13.6, [image checks](../../internal/merge/image_boundary_test.go) | Keep empty directories until the last owner leaves. Reject staged pipes and sockets before installation, including in Prefix | Same | Same |
 | 13.2–3, files and directories | [Directory links, modes, ownership and SELinux](#check-installed-files), CONFIG_PROTECT, mtimes with gzip, bzip2, xz and zstd | Same | Same |
 | 13.4.1, symlinks | Strip only the literal image prefix | Same | Targets unchanged |
+| 13.5, hard links | Preserve links where possible. Copy contents, mode and mtime across filesystems | Same | Same |
 | 14, repository cache | Deleted source, changed ebuild and indirect eclasses | Same | Same |
 | Complete requirements audit | Open | Open | Open |
 
@@ -300,7 +302,7 @@ with `--nodeps`.
 | 6–7 and 14 | [Ebuilds](../../internal/ebuild/) and [cache reader](../../internal/metadata/) | Variable defaults, live repository changes during indexing and wider uncached evaluation |
 | 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | [Nested choices](#compare-use-constraints), simultaneous replacements, cross-root execution and binary upgrades |
 | 9–12 | [Worker](../../internal/phaseproto/) | Mixed-manager interference, phase counts across interrupted replacements (§11.3), environment and command failures |
-| 13 | [Merge tests](../../internal/merge/) | Full ebuild installs under Gentoo SELinux policy, shared directory ownership across upgrades and cross-slot library preservation |
+| 13 | [Merge tests](../../internal/merge/) | Full ebuild installs under Gentoo SELinux policy and cross-slot library preservation |
 
 For example, when a provider changes from slot `0/1` to `0/2`, a consumer
 built with `:=` and recorded as `:0/1=` needs attention. A dependency on
@@ -742,6 +744,18 @@ The [directory tests](../../internal/merge/directory_alias_test.go) install
 through an existing `lib -> usr/lib` link. The link survives rollback and
 unmerge. Both spellings participate in ownership and configuration checks.
 A mounted root rejects absolute links to avoid following them into the host.
+
+PMS §§13.2.2 and 13.6 constrain ebuilds. Arise accepts empty directories
+and rejects pipes, sockets and devices in the staged image. These are
+[Arise policy checks](../../internal/merge/image_boundary_test.go).
+Uninstall and replacement keep directories that have another owner or
+contain local files. A second package can share a directory but cannot
+replace it with a regular file or a symlink.
+
+If cleanup reports an unreadable or malformed `NEEDED.ELF.2`, inspect
+the named package and restore its metadata from a matching backup before
+retrying. A package without ELF objects can legitimately lack this file.
+Arise rolls back when an existing record cannot be read reliably.
 
 The [binary fixtures](../../internal/binpkg/gpkg_test.go) check regular file
 and hard link mtimes after a GPKG round trip. For EAPIs 7 and 8 the archive
