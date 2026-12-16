@@ -18,6 +18,11 @@ def worker_cases(eapi):
 		f"TestSupportedEAPIDefaultAndLifecycleMatrix/EAPI-{eapi}",
 		f"TestBashWorkerElogInCommandSubstitution/EAPI-{eapi}",
 		*[f"TestPMSShell/{eapi}/{case}" for case in ("compat", "glob", "umask")],
+		*[f"TestPMSSystemCommands/{eapi}/{case}" for case in ("builtins", "sed", "patch", "find-xargs")],
+		*[f"TestPMSWorkerNamespace/{eapi}/{case}" for case in (
+			"marker_payload_class_message_part", "line", "sequence", "s_ch_code_escaped",
+		)],
+		*[f"TestPMSHelperNamespace/{eapi}/{case}" for case in ("use", "list", "query", "status")],
 		f"TestPMSConfigConsole/{eapi}",
 		f"TestPMSDefaultPrepare/{eapi}",
 		*[f"TestPMSDefaultBuild/{eapi}/{case}" for case in (

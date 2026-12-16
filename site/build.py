@@ -10,7 +10,7 @@ from string import Template
 
 from markdown_it import MarkdownIt
 
-from pms import case_references
+from pms import case_references, detailed_sections
 
 SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
@@ -161,6 +161,16 @@ def links(items, selected):
 		'>' + escape(title) + '</a>' for key, title in items.items())
 
 
+def section_summary(manifest):
+	totals = []
+	for edition in ("7", "8", "9"):
+		expected = detailed_sections(edition)
+		linked = {ref["section"] for row in manifest if row["track"] == "pms" and row["eapi"] == edition
+			for ref in row["references"]}
+		totals.append(f"PMS {edition} ({len(expected & linked)} of {len(expected)})")
+	return ", ".join(totals)
+
+
 def case_matrix():
 	checks = run_path(str(ROOT / "scripts/check_compatibility.py"))["CHECKS"]
 	tracks = {"pms": "PMS", "interop": "Interoperability", "recovery": "Recovery"}
@@ -202,8 +212,10 @@ and cases without an EAPI in their name.</p>
 The file lists required cases and references. Run the suites above to collect results.</p>
 <p>Each PMS case labeled 7, 8 or 9 links to its edition of the specification.
 Select an EAPI and search for <code>13.3.3</code> to check configuration
-protection, or <code>11.1.3</code> for Prefix paths. A section link identifies
-what the test exercises. Other requirements in that section may still be open.</p>
+protection, or <code>11.1.3</code> for Prefix paths.</p>
+<p>For chapters 2–14 we count the lowest-level sections that have at least
+one linked case in each edition. {section_summary(manifest)}. A single case can cover just one rule
+in a section. The full conformance audit is still open.</p>
 <div id="case-filter" hidden>
 <label>Suite<select id="case-track"><option value="">All suites</option>{options}</select></label>
 <label>EAPI<select id="case-eapi"><option value="">All</option>

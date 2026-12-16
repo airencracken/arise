@@ -100,6 +100,8 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 10.1–3, [repeated inheritance](../../internal/phaseproto/eclass_exports_test.go) | Source each request in order. Check the last phase export, ebuild overrides and saved environments | Same | Same |
 | 9.1.13, 11.1.1 and 11.2, installed state | Implicit flags and [legacy post-removal hooks](../../internal/rebuild/required_use_test.go) on removal and replacement | Same | Same |
 | 11.3, stable package state | [Phase exclusion](../../internal/rebuild/exclusivity_test.go) and [parallel installs](../../internal/executor/exclusivity_test.go) | Same | Same |
+| 12.1.1, [system commands](../../internal/phaseproto/command_scope_test.go) | Run Bash builtins, sed, patch and a NUL-delimited find and xargs pipeline inside src_unpack | Same | Same |
+| 12.2, [dependency commands](../../internal/integration/phase_order_test.go) | Install an RDEPEND tool and invoke it under EROOT in pkg_preinst and pkg_postinst | Same | Same |
 | 12.3.2, banned commands | Six banned | Also useq, hasq, hasv | Also assert, domo |
 | 12.3.3, [sandbox commands](../../internal/phaseproto/sandbox_commands_test.go) | Check real reads and writes with addread, addwrite, adddeny and addpredict against denied controls | Same | Same |
 | 12.3.4, package queries | Three roots | Three roots | Three roots |
@@ -113,6 +115,7 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 12.3.12, USE helpers | Undeclared flags, argument counts and single argument usev | Also alternate output | Same as 8 |
 | 12.3.15, [unpack](../../internal/phaseproto/unpack_test.go) | Check paths, archive members, modes and failure handling. Exercise 7z, RAR and LHA command selection with stand-ins | Skip those legacy extensions | Same as 8 |
 | 12.3.15–16, shell helpers | Debug commands in global scope and phases. No edo | Same | Check edo arguments, stderr, fatal and nonfatal failures |
+| 12.3.17, [reserved names](../../internal/phaseproto/command_scope_test.go) | Check that readonly ebuild globals leave event delivery, package queries, USE helpers and failure status intact | Same | Same |
 | 3.3 and 12.3.14, versions | Comparison and ranges | Comparison and ranges | Also ver_replacing |
 | 13.1, 13.2.2 and 13.6, [image checks](../../internal/merge/image_boundary_test.go) | Keep empty directories until the last owner leaves. Reject staged pipes and sockets before installation, including in Prefix | Same | Same |
 | 13.2–3, files and directories | [Directory links, modes, ownership and SELinux](#check-installed-files), CONFIG_PROTECT, mtimes with gzip, bzip2, xz and zstd | Same | Same |

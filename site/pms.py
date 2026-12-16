@@ -1,10 +1,42 @@
 """Section links for cases with a reviewed reference in all three PMS editions."""
 
+
+def detailed_sections(edition):
+	"""Lowest-level numbered headings in chapters 2–14 of the Gentoo PMS.
+
+	Keep this inventory independent of the case mapping. The tables of
+	contents at https://projects.gentoo.org/pms/{edition}/pms.html give
+	the last subsection number for each consecutive group below.
+	"""
+	sections = set("3.2 3.3 3.4 4.1 4.2 4.3 4.5 4.6 4.7.1 5.1 6 7.1 7.2 7.4 8.1 9.2 "
+		"11.2 11.3 12.1.1 12.2 13.1 13.4.1 13.5 13.6 14.1 14.2".split())
+	groups = {
+		"2": 3, "3.1": 8, "4.4": 4, "5.2": 11, "5.3": 2, "7.3": 3,
+		"8.2": 5, "9.1": 17, "10": 3, "11.1": 4, "12.3": 17, "13.2": 2, "13.3": 3,
+	}
+	if edition == "7":
+		groups["8.2.6"] = 4
+		sections.update(("8.2.7", "8.2.8", "8.2.9", "8.2.10"))
+	elif edition in ("8", "9"):
+		groups["7.3"] = 7
+		groups["8.3"] = 4
+	else:
+		raise ValueError(f"unknown PMS edition {edition}")
+	if edition == "9":
+		sections.update(("3.1.9", "5.2.12", "14.3"))
+	for prefix, last in groups.items():
+		sections.update(f"{prefix}.{n}" for n in range(1, last + 1))
+	return sections
+
+
 # Each row names the subject of the test. A section can contain additional
 # requirements that the named case does not exercise.
 WORKER_SECTIONS = {
 	"TestSupportedEAPIDefaultAndLifecycleMatrix": ("9.1",),
 	"TestBashWorkerElogInCommandSubstitution": ("12.3.5",),
+	"TestPMSSystemCommands": ("12.1.1",),
+	"TestPMSWorkerNamespace": ("12.3.17",),
+	"TestPMSHelperNamespace": ("12.3.17",),
 	"TestPMSShell": ("6",),
 	"TestPMSDefaultPrepare": ("9.1.5",),
 	"TestPMSDefaultBuild": ("9.1.3", "9.1.4", "9.1.6", "9.1.7", "9.1.8", "9.1.9", "9.1.10"),
@@ -129,7 +161,7 @@ CASE_SECTIONS = {
 	},
 	"internal/integration": {
 		"TestPMSRemovalExecution": ("8.1", "9.1.12", "9.1.13", "9.2"),
-		"TestPMSPhaseExecution": ("8.1",),
+		"TestPMSPhaseExecution": ("8.1", "12.2"),
 	},
 	"internal/planvalidate": {
 		"TestPMSRemovalAvailability": ("8.1", "8.2.3", "8.3.2"),
@@ -304,6 +336,8 @@ ANCHORS = {
 	"11.1.4": (113, 113, 115),
 	"11.2": (114, 114, 116),
 	"11.3": (115, 115, 117),
+	"12.1.1": (118, 118, 120),
+	"12.2": (119, 119, 121),
 	"12.3.1": (121, 121, 123),
 	"12.3.2": (122, 122, 124),
 	"12.3.3": (123, 123, 125),
@@ -320,6 +354,7 @@ ANCHORS = {
 	"12.3.14": (134, 134, 136),
 	"12.3.15": (135, 135, 137),
 	"12.3.16": (136, 136, 138),
+	"12.3.17": (137, 137, 139),
 	"13.1": (139, 139, 141),
 	"13.2": (140, 140, 142),
 	"13.2.1": (141, 141, 143),

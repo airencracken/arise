@@ -46,28 +46,28 @@ declare -a ___ARISE_PHASE_NAMES=(
 # for generated metadata such as the large TeX Live SRC_URI lists. The result
 # stays in the worker so emitting a field does not need a subshell.
 ___arise_escape_json() {
-	local LC_ALL=C s=$1 code ch escaped
-	s=${s//\\/\\\\}
-	s=${s//\"/\\\"}
-	s=${s//$'\n'/\\n}
-	s=${s//$'\r'/\\r}
-	s=${s//$'\t'/\\t}
-	if [[ $s == *[$'\001'-$'\037']* ]]; then
-		for ((code=1;code<32;code++)); do
-			printf -v ch '\\%03o' "$code" || return
-			printf -v ch '%b' "$ch" || return
-			[[ $s == *"$ch"* ]] || continue
-			printf -v escaped '\\u%04x' "$code" || return
-			s=${s//"$ch"/"$escaped"}
+	local LC_ALL=C ___ARISE_LOG_S=$1 ___ARISE_LOG_CODE ___ARISE_LOG_CH ___ARISE_LOG_ESCAPED
+	___ARISE_LOG_S=${___ARISE_LOG_S//\\/\\\\}
+	___ARISE_LOG_S=${___ARISE_LOG_S//\"/\\\"}
+	___ARISE_LOG_S=${___ARISE_LOG_S//$'\n'/\\n}
+	___ARISE_LOG_S=${___ARISE_LOG_S//$'\r'/\\r}
+	___ARISE_LOG_S=${___ARISE_LOG_S//$'\t'/\\t}
+	if [[ $___ARISE_LOG_S == *[$'\001'-$'\037']* ]]; then
+		for ((___ARISE_LOG_CODE=1;___ARISE_LOG_CODE<32;___ARISE_LOG_CODE++)); do
+			printf -v ___ARISE_LOG_CH '\\%03o' "$___ARISE_LOG_CODE" || return
+			printf -v ___ARISE_LOG_CH '%b' "$___ARISE_LOG_CH" || return
+			[[ $___ARISE_LOG_S == *"$___ARISE_LOG_CH"* ]] || continue
+			printf -v ___ARISE_LOG_ESCAPED '\\u%04x' "$___ARISE_LOG_CODE" || return
+			___ARISE_LOG_S=${___ARISE_LOG_S//"$___ARISE_LOG_CH"/"$___ARISE_LOG_ESCAPED"}
 		done
 	fi
-	___ARISE_ESCAPED=$s
+	___ARISE_ESCAPED=$___ARISE_LOG_S
 }
 ___arise_emit() {
-  local sequence
-  sequence=$(<"$___ARISE_SEQUENCE_FILE")
-  printf '{"protocol":1,"id":"%s","sequence":%d,%s}\n' "$___ARISE_ID" "$sequence" "$1" >&3
-  printf '%d\n' "$((sequence+1))" > "$___ARISE_SEQUENCE_FILE"
+	local ___ARISE_LOG_SEQUENCE
+	___ARISE_LOG_SEQUENCE=$(<"$___ARISE_SEQUENCE_FILE")
+	printf '{"protocol":1,"id":"%s","sequence":%d,%s}\n' "$___ARISE_ID" "$___ARISE_LOG_SEQUENCE" "$1" >&3
+	printf '%d\n' "$((___ARISE_LOG_SEQUENCE+1))" > "$___ARISE_SEQUENCE_FILE"
 }
 # Ebuilds and eclasses call these helpers by name. Default phase functions
 # are dispatched dynamically using EBUILD_PHASE_FUNC.
@@ -77,30 +77,30 @@ ___arise_emit() {
 # Notify the shell running the phase (or sourcing the ebuild) before
 # ignored subshell statuses can let it execute another command.
 ___arise_abort_owner() {
-	local owner=${___ARISE_COMMAND_OWNER-} pid=$BASHPID key parent
-	[[ $owner =~ ^[1-9][0-9]*$ && $owner != "$pid" ]] || return 0
+	local __arise_owner=${___ARISE_COMMAND_OWNER-} __arise_pid=$BASHPID __arise_key __arise_parent
+	[[ $__arise_owner =~ ^[1-9][0-9]*$ && $__arise_owner != "$__arise_pid" ]] || return 0
 	# An external helper can be several processes below the phase (xargs,
 	# make). Only signal a live ancestor, never an arbitrary inherited PID.
 	# Direct external helpers also work when procfs is unavailable.
-	while [[ $owner != "$PPID" && $pid != "$owner" ]]; do
-		[[ $pid != 1 && -r /proc/$pid/status ]] || return 0
-		parent=
-		while IFS=$' \t:' read -r key parent; do
-			[[ $key != PPid ]] || break
-		done < "/proc/$pid/status"
-		[[ $key == PPid && $parent =~ ^[1-9][0-9]*$ && $parent != "$pid" ]] || return 0
-		pid=$parent
+	while [[ $__arise_owner != "$PPID" && $__arise_pid != "$__arise_owner" ]]; do
+		[[ $__arise_pid != 1 && -r /proc/$__arise_pid/status ]] || return 0
+		__arise_parent=
+		while IFS=$' \t:' read -r __arise_key __arise_parent; do
+			[[ $__arise_key != PPid ]] || break
+		done < "/proc/$__arise_pid/status"
+		[[ $__arise_key == PPid && $__arise_parent =~ ^[1-9][0-9]*$ && $__arise_parent != "$__arise_pid" ]] || return 0
+		__arise_pid=$__arise_parent
 	done
-	builtin kill -USR1 "$owner"
+	builtin kill -USR1 "$__arise_owner"
 }
 die() {
-	local status=$?
-	(( status )) || status=1
+	local __arise_status=$?
+	(( __arise_status )) || __arise_status=1
 	if [[ ${1-} == -n ]]; then
 		shift
 		if [[ ${PORTAGE_NONFATAL-} == 1 ]]; then
 			printf '%s\n' "${*:-die called}" >&2
-			return "$status"
+			return "$__arise_status"
 		fi
 	fi
 	printf '%s\n' "${*:-die called}" >&2
@@ -112,26 +112,26 @@ die() {
 	exit 1
 }
 ___arise_helper_failure() {
-	local status=$?
+	local __arise_status=$?
 	if [[ ${PORTAGE_NONFATAL-} == 1 ]]; then
-		printf '%s failed (status %s)\n' "${FUNCNAME[1]}" "$status" >&2
-		return "$status"
+		printf '%s failed (status %s)\n' "${FUNCNAME[1]}" "$__arise_status" >&2
+		return "$__arise_status"
 	fi
-	die "${FUNCNAME[1]} failed (status $status)"
+	die "${FUNCNAME[1]} failed (status $__arise_status)"
 }
 # Keep diagnostics out of command substitutions such as get_NINJAOPTS.
 ___arise_elog() {
-	local class=$1 message part
+	local ___ARISE_LOG_CLASS=$1 ___ARISE_LOG_MESSAGE ___ARISE_LOG_PART
 	shift
-	printf -v message '%b' "$*"
+	printf -v ___ARISE_LOG_MESSAGE '%b' "$*"
 	if [[ ${___ARISE_CONSOLE_ACTIVE-} == 1 ]]; then
-		printf '%s\n' "$message" >&2
+		printf '%s\n' "$___ARISE_LOG_MESSAGE" >&2
 		return
 	fi
 	# Keep the class on every line of an escaped or multiline message.
-	while IFS= read -r part; do
-		printf '\036ARISE_ELOG|%s|%s\n' "$class" "$part" >&2
-	done <<< "$message"
+	while IFS= read -r ___ARISE_LOG_PART; do
+		printf '\036ARISE_ELOG|%s|%s\n' "$___ARISE_LOG_CLASS" "$___ARISE_LOG_PART" >&2
+	done <<< "$___ARISE_LOG_MESSAGE"
 }
 einfon() { printf '%b' "$*" >&2; }
 einfo() { ___arise_elog INFO "$@"; }
@@ -186,22 +186,22 @@ ___parallel() (
 )
 ebegin() { ___arise_elog INFO "$* ..."; }
 eend() {
-	local status=${1-}
-	[[ $status =~ ^[0-9]+$ ]] || return 2
+	local __arise_status=${1-}
+	[[ $__arise_status =~ ^[0-9]+$ ]] || return 2
 	shift
-	if (( status == 0 )); then
+	if (( __arise_status == 0 )); then
 		___arise_elog INFO ok
 	else
 		___arise_elog ERROR "${*:+$* }[failed]"
 	fi
-	return "$status"
+	return "$__arise_status"
 }
 has() {
-  local needle=${1-} candidate
-  (( $# > 0 )) || return 1
-  shift
-  for candidate in "$@"; do [[ $candidate == "$needle" ]] && return 0; done
-  return 1
+	local __arise_needle=${1-} __arise_candidate
+	(( $# > 0 )) || return 1
+	shift
+	for __arise_candidate in "$@"; do [[ $__arise_candidate == "$__arise_needle" ]] && return 0; done
+	return 1
 }
 # PMS 12.3.2. An ignored command-not-found status must not let a
 # banned helper through. These three older helpers still work in EAPI 7.
@@ -229,13 +229,13 @@ edo() {
 	"$@" || ___arise_helper_failure
 }
 use() {
-	local flag=${1-} negate=0 enabled=1
-	[[ $flag ]] || die "use: missing flag"
-	[[ $flag == !* ]] && { negate=1; flag=${flag#!}; }
-	in_iuse "$flag" || die "use: $flag is not in IUSE_EFFECTIVE"
-	[[ " ${USE-} " == *" $flag "* ]] || enabled=0
-	(( negate )) && enabled=$((1-enabled))
-	(( enabled ))
+	local __arise_flag=${1-} __arise_negate=0 __arise_enabled=1
+	[[ $__arise_flag ]] || die "use: missing flag"
+	[[ $__arise_flag == !* ]] && { __arise_negate=1; __arise_flag=${__arise_flag#!}; }
+	in_iuse "$__arise_flag" || die "use: $__arise_flag is not in IUSE_EFFECTIVE"
+	[[ " ${USE-} " == *" $__arise_flag "* ]] || __arise_enabled=0
+	(( __arise_negate )) && __arise_enabled=$((1-__arise_enabled))
+	(( __arise_enabled ))
 }
 usex() {
 	(( $# >= 1 && $# <= 5 )) || die "usex: invalid arguments"
@@ -247,40 +247,40 @@ usex() {
 }
 # Capture the domain after all eclass contributions, before running phases.
 ___arise_index_iuse() {
-	local flag
-	local -a flags
-	IFS=$' \t\n' read -r -a flags <<< "${IUSE//$'\n'/ } ${___ARISE_IMPLICIT_IUSE-}"
-	for flag in "${flags[@]}"; do
-		flag=${flag#[+-]}
-		[[ ! $flag ]] || ___ARISE_IUSE_DOMAIN["$flag"]=1
+	local __arise_flag
+	local -a __arise_flags
+	IFS=$' \t\n' read -r -a __arise_flags <<< "${IUSE//$'\n'/ } ${___ARISE_IMPLICIT_IUSE-}"
+	for __arise_flag in "${__arise_flags[@]}"; do
+		__arise_flag=${__arise_flag#[+-]}
+		[[ ! $__arise_flag ]] || ___ARISE_IUSE_DOMAIN["$__arise_flag"]=1
 	done
 }
 in_iuse() {
 	[[ ${1-} && ${___ARISE_IUSE_DOMAIN[$1]-} ]]
 }
 usev() {
-	local max=2
-	[[ $EAPI != 7 ]] || max=1
-	(( $# <= max )) || die "usev takes at most $max arguments"
+	local __arise_max=2
+	[[ $EAPI != 7 ]] || __arise_max=1
+	(( $# <= __arise_max )) || die "usev takes at most $__arise_max arguments"
 	use "$1" || return 1
 	printf '%s\n' "${2-${1#!}}"
 }
 use_with() {
 	(( $# >= 1 && $# <= 3 )) && [[ $# != 1 || $1 != !* ]] || die "use_with: invalid arguments"
-	local name=${2:-$1}
+	local __arise_name=${2:-$1}
 	if use "$1"; then
-		printf '%s\n' "--with-$name${3+=$3}"
+		printf '%s\n' "--with-$__arise_name${3+=$3}"
 	else
-		printf '%s\n' "--without-$name"
+		printf '%s\n' "--without-$__arise_name"
 	fi
 }
 use_enable() {
 	(( $# >= 1 && $# <= 3 )) && [[ $# != 1 || $1 != !* ]] || die "use_enable: invalid arguments"
-	local name=${2:-$1}
+	local __arise_name=${2:-$1}
 	if use "$1"; then
-		printf '%s\n' "--enable-$name${3+=$3}"
+		printf '%s\n' "--enable-$__arise_name${3+=$3}"
 	else
-		printf '%s\n' "--disable-$name"
+		printf '%s\n' "--disable-$__arise_name"
 	fi
 }
 ___arise_missing_nonfatal_command() { printf 'nonfatal requires a command\n' >&2; return 1; }
@@ -290,65 +290,65 @@ nonfatal() {
 	PORTAGE_NONFATAL=1 "${1:-___arise_missing_nonfatal_command}" "${@:2}"
 }
 has_version() {
-  local domain=r
-  while [[ ${1-} == -* ]]; do
-    case ${1} in
-      -b) domain=b ;;
-      -d) domain=d ;;
-      -r) domain=r ;;
-    esac
-    shift
-  done
-  local query=${1-} line answer key
-  [[ $query ]] || return 2
-  key=${domain}$'\t'${query}
-  while IFS= read -r line; do
-    [[ ${line%$'\t'*} == "$key" ]] || continue
-    [[ ${line##*$'\t'} == 1 ]]
-    return
-  done <<< "${___ARISE_HAS_VERSION-}"
-  # Legacy caller-provided snapshots used an unqualified query key.
-  while IFS= read -r line; do
-    [[ ${line%%$'\t'*} == "$query" ]] || continue
-    [[ ${line##*$'\t'} == 1 ]]
-    return
-  done <<< "${___ARISE_HAS_VERSION-}"
-  if [[ ${___ARISE_QUERY_HELPER-} ]]; then
-    answer=$("$___ARISE_QUERY_HELPER" __phase-query has-version "$domain" "$query" "${USE-}") || return 2
-    case $answer in
-      1) ___ARISE_HAS_VERSION+="${key}"$'\t1\n'; return 0 ;;
-      0) ___ARISE_HAS_VERSION+="${key}"$'\t0\n'; return 1 ;;
-      *) printf 'has_version helper returned invalid answer for %s\n' "$query" >&2; return 2 ;;
-    esac
-  fi
-  printf 'has_version query was not preflighted: %s\n' "$query" >&2
-  return 2
+	local __arise_domain=r
+	while [[ ${1-} == -* ]]; do
+		case ${1} in
+			-b) __arise_domain=b ;;
+			-d) __arise_domain=d ;;
+			-r) __arise_domain=r ;;
+		esac
+		shift
+	done
+	local __arise_query=${1-} __arise_line __arise_answer __arise_key
+	[[ $__arise_query ]] || return 2
+	__arise_key=${__arise_domain}$'\t'${__arise_query}
+	while IFS= read -r __arise_line; do
+		[[ ${__arise_line%$'\t'*} == "$__arise_key" ]] || continue
+		[[ ${__arise_line##*$'\t'} == 1 ]]
+		return
+	done <<< "${___ARISE_HAS_VERSION-}"
+	# Legacy caller-provided snapshots used an unqualified query key.
+	while IFS= read -r __arise_line; do
+		[[ ${__arise_line%%$'\t'*} == "$__arise_query" ]] || continue
+		[[ ${__arise_line##*$'\t'} == 1 ]]
+		return
+	done <<< "${___ARISE_HAS_VERSION-}"
+	if [[ ${___ARISE_QUERY_HELPER-} ]]; then
+		__arise_answer=$("$___ARISE_QUERY_HELPER" __phase-query has-version "$__arise_domain" "$__arise_query" "${USE-}") || return 2
+		case $__arise_answer in
+			1) ___ARISE_HAS_VERSION+="${__arise_key}"$'\t1\n'; return 0 ;;
+			0) ___ARISE_HAS_VERSION+="${__arise_key}"$'\t0\n'; return 1 ;;
+			*) printf 'has_version helper returned invalid answer for %s\n' "$__arise_query" >&2; return 2 ;;
+		esac
+	fi
+	printf 'has_version query was not preflighted: %s\n' "$__arise_query" >&2
+	return 2
 }
 best_version() {
-  local domain=r query line key answer
-  while [[ ${1-} == -* ]]; do
-    case ${1} in
-      -b) domain=b ;;
-      -d) domain=d ;;
-      -r) domain=r ;;
-    esac
-    shift
-  done
-  query=${1-}
-  [[ $query ]] || return 2
-  key=${domain}$'\t'${query}
-  while IFS= read -r line; do
-    [[ ${line%$'\t'*} == "$key" ]] || continue
-    printf '%s\n' "${line##*$'\t'}"
-    return 0
-  done <<< "${___ARISE_BEST_VERSION-}"
-  if [[ ${___ARISE_QUERY_HELPER-} ]]; then
-    answer=$("$___ARISE_QUERY_HELPER" __phase-query best-version "$domain" "$query" "${USE-}") || return 2
-    ___ARISE_BEST_VERSION+="${key}"$'\t'"${answer}"$'\n'
-    printf '%s\n' "$answer"
-    return 0
-  fi
-  return 0
+	local __arise_domain=r __arise_query __arise_line __arise_key __arise_answer
+	while [[ ${1-} == -* ]]; do
+		case ${1} in
+			-b) __arise_domain=b ;;
+			-d) __arise_domain=d ;;
+			-r) __arise_domain=r ;;
+		esac
+		shift
+	done
+	__arise_query=${1-}
+	[[ $__arise_query ]] || return 2
+	__arise_key=${__arise_domain}$'\t'${__arise_query}
+	while IFS= read -r __arise_line; do
+		[[ ${__arise_line%$'\t'*} == "$__arise_key" ]] || continue
+		printf '%s\n' "${__arise_line##*$'\t'}"
+		return 0
+	done <<< "${___ARISE_BEST_VERSION-}"
+	if [[ ${___ARISE_QUERY_HELPER-} ]]; then
+		__arise_answer=$("$___ARISE_QUERY_HELPER" __phase-query best-version "$__arise_domain" "$__arise_query" "${USE-}") || return 2
+		___ARISE_BEST_VERSION+="${__arise_key}"$'\t'"${__arise_answer}"$'\n'
+		printf '%s\n' "$__arise_answer"
+		return 0
+	fi
+	return 0
 }
 __arise_ver_split() {
   local v=${1-} s c
@@ -497,21 +497,21 @@ ver_replacing() {
   return 1
 }
 pipestatus() {
-	local -a statuses=("${PIPESTATUS[@]}")
-	local IFS=' ' status result=0
+	local -a __arise_statuses=("${PIPESTATUS[@]}")
+	local IFS=' ' __arise_status __arise_result=0
 	[[ $# == 0 || ( $# == 1 && $1 == -v ) ]] || die "usage: pipestatus [-v]"
-	if (( $# )); then printf '%s\n' "${statuses[*]}"; fi
-	for status in "${statuses[@]}"; do
-		(( status == 0 )) || result=$status
+	if (( $# )); then printf '%s\n' "${__arise_statuses[*]}"; fi
+	for __arise_status in "${__arise_statuses[@]}"; do
+		(( __arise_status == 0 )) || __arise_result=$__arise_status
 	done
-	return "$result"
+	return "$__arise_result"
 }
 assert() {
-	local -a statuses=("${PIPESTATUS[@]}")
-	local status
+	local -a __arise_statuses=("${PIPESTATUS[@]}")
+	local __arise_status
 	[[ ${EAPI-0} != 9 ]] || die "'assert' banned in EAPI ${EAPI}"
-	for status in "${statuses[@]}"; do
-		if (( status != 0 )); then
+	for __arise_status in "${__arise_statuses[@]}"; do
+		if (( __arise_status != 0 )); then
 			die "$@"
 			return
 		fi
@@ -2267,22 +2267,24 @@ elif (( ___ARISE_STATUS == 0 )) && [[ $___ARISE_COMMAND == run_phases ]]; then
 		___arise_save_phase_environment
 	  ) >>"$___ARISE_LOG_FILE" 2>&1 || ___ARISE_STATUS=$?
 fi
+# Ordinary ebuild globals may be readonly. Keep log state under the
+# PMS 12.3.17 reserved prefix, including the names used by read and printf.
 # einfon deliberately leaves a partial line. Join it to the next message
 # and also flush a final unterminated line when the phase exits.
-marker=$'\036ARISE_ELOG|'
-while IFS= read -r line || [[ -n $line ]]; do
-  if [[ $line == *"$marker"* ]]; then
-    payload=${line#*"$marker"}
-    class=${payload%%|*}
-    if [[ $payload == *'|'* && $class =~ ^(INFO|LOG|WARN|ERROR|QA)$ ]]; then
-      message=${line%%"$marker"*}${payload#*|}
-      ___arise_escape_json "$message" || exit 1
-      ___arise_emit '"kind":"elog","class":"'"$class"'","message":"'"$___ARISE_ESCAPED"'"'
-      continue
-    fi
-  fi
-  ___arise_escape_json "$line" || exit 1
-  ___arise_emit '"kind":"log","stream":"stdout","message":"'"$___ARISE_ESCAPED"'"'
+___ARISE_LOG_MARKER=$'\036ARISE_ELOG|'
+while IFS= read -r ___ARISE_LOG_LINE || [[ -n $___ARISE_LOG_LINE ]]; do
+	if [[ $___ARISE_LOG_LINE == *"$___ARISE_LOG_MARKER"* ]]; then
+		___ARISE_LOG_PAYLOAD=${___ARISE_LOG_LINE#*"$___ARISE_LOG_MARKER"}
+		___ARISE_LOG_CLASS=${___ARISE_LOG_PAYLOAD%%|*}
+		if [[ $___ARISE_LOG_PAYLOAD == *'|'* && $___ARISE_LOG_CLASS =~ ^(INFO|LOG|WARN|ERROR|QA)$ ]]; then
+			___ARISE_LOG_MESSAGE=${___ARISE_LOG_LINE%%"$___ARISE_LOG_MARKER"*}${___ARISE_LOG_PAYLOAD#*|}
+			___arise_escape_json "$___ARISE_LOG_MESSAGE" || exit 1
+			___arise_emit '"kind":"elog","class":"'"$___ARISE_LOG_CLASS"'","message":"'"$___ARISE_ESCAPED"'"'
+			continue
+		fi
+	fi
+	___arise_escape_json "$___ARISE_LOG_LINE" || exit 1
+	___arise_emit '"kind":"log","stream":"stdout","message":"'"$___ARISE_ESCAPED"'"'
 done <"$___ARISE_LOG_FILE"
 rm -f -- "$___ARISE_LOG_FILE"
 ___ARISE_LOG_FILE=

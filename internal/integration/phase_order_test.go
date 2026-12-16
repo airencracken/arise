@@ -36,15 +36,27 @@ func TestPMSPhaseExecution(t *testing.T) {
 SLOT=0
 KEYWORDS=amd64
 src_unpack() { mkdir -p "${S}" || die; }
-src_install() { :; }
+
 `
 				if name == "client" {
 					v.Rdepend, v.Pdepend = "app-misc/tool", "app-misc/tool"
 					body += `
 RDEPEND="app-misc/tool"
 PDEPEND="app-misc/tool"
-pkg_preinst() { has_version -r app-misc/tool || die "missing at preinst"; }
-pkg_postinst() { has_version -r app-misc/tool || die "missing at postinst"; }
+src_install() { :; }
+check_tool() {
+	has_version -r app-misc/tool || die "missing at $EBUILD_PHASE"
+	[[ $( "${EROOT}/usr/bin/phase-probe" "$EBUILD_PHASE" ) == "tool-$EBUILD_PHASE" ]] || die "unusable tool at $EBUILD_PHASE"
+}
+pkg_preinst() { check_tool; }
+pkg_postinst() { check_tool; }
+`
+				} else {
+					body += `
+src_install() {
+	printf '%s\n' '#!/bin/sh' 'echo "tool-$1"' > phase-probe || die
+	dobin phase-probe
+}
 `
 				}
 				if err := os.MkdirAll(filepath.Join(repo, cp), 0755); err != nil {

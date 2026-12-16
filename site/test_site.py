@@ -107,6 +107,25 @@ class SiteTests(unittest.TestCase):
 			for ref in row["references"]:
 				self.assertIn(ref["url"], self.pages["evidence.html"].links)
 
+	def test_detailed_section_links(self):
+		import json
+		from build import section_summary
+		from pms import detailed_sections
+
+		rows = json.loads((OUT / "test-matrix.json").read_text())["cases"]
+		for edition, count in (("7", 116), ("8", 116), ("9", 119)):
+			expected = detailed_sections(edition)
+			self.assertEqual(len(expected), count)
+			linked = {ref["section"] for row in rows if row["eapi"] == edition and row["track"] == "pms"
+				for ref in row["references"]}
+			self.assertFalse(expected - linked, (edition, sorted(expected - linked)))
+			self.assertIn(f"PMS {edition} ({count} of {count})", self.pages["evidence.html"].html)
+
+		# A link to a parent, a duplicate or another edition cannot fill a gap.
+		sample = [{"track": "pms", "eapi": "9", "references": [{"section": n} for n in ("12.1", "12.2", "12.2")]}]
+		self.assertIn("PMS 9 (1 of 119)", section_summary(sample))
+		self.assertIn("PMS 7 (0 of 116)", section_summary(sample))
+
 	def test_worker_case_sections(self):
 		from runpy import run_path
 		from build import ROOT
@@ -120,6 +139,9 @@ class SiteTests(unittest.TestCase):
 				self.assertTrue(refs, case)
 				for number, url in refs:
 					self.assertIn(f'href="{url}">§{number}</a>', page.html, case)
+			for case, section in (("SystemCommands", "12.1.1"), ("WorkerNamespace", "12.3.17"), ("HelperNamespace", "12.3.17")):
+				self.assertIn(section, dict(case_references("internal/phaseproto", f"TestPMS{case}/{api}/example", api)))
+			self.assertIn("12.2", dict(case_references("internal/integration", f"TestPMSPhaseExecution/{api}", api)))
 			required = list(case_references("internal/phaseproto", f"TestPMSPhaseRequiredUse/{api}/valid", api))
 			self.assertEqual(required[0][0], "8.2.7" if api == "7" else "7.3.4")
 		for edition, anchor in (
