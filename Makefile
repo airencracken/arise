@@ -73,7 +73,7 @@ test-integration:
 	fi
 
 test-live-portage-compile:
-	$(GO) test -tags=live_portage ./internal/integration ./internal/benchmark ./internal/phaseproto ./internal/rebuild ./internal/repositoryquery -run '^$$' -count=1
+	$(GO) test -tags=live_portage ./internal/integration ./internal/benchmark ./internal/phaseproto ./internal/rebuild ./internal/repositoryquery ./internal/installedquery -run '^$$' -count=1
 
 test-live-self-host:
 	@test -n "$${ARISE_SELF_EBUILD:-}" && test -n "$${ARISE_SELF_DISTFILES:-}" || { echo "ARISE_SELF_EBUILD and ARISE_SELF_DISTFILES are required" >&2; exit 1; }
@@ -116,7 +116,10 @@ test-live-inspection:
 test-live-profile:
 	$(GO) test -tags=live_portage ./internal/repositoryquery -run '^TestLiveProfileVisibility$$' -count=1 -v -timeout 6m
 
-.PHONY: compare-phase-order compare-pipestatus compare-output compare-list-version
+.PHONY: compare-phase-order compare-pipestatus compare-output compare-list-version compare-slot-bindings
+compare-slot-bindings:
+	$(GO) test -tags=live_portage ./internal/installedquery -run '^TestCompareSlotBindings$$' -count=1 -v
+
 compare-list-version:
 	$(GO) test -tags=live_portage ./internal/phaseproto -run '^Test(PMS(List|Version)Semantics|CompareListVersion)$$' -count=1 -v
 

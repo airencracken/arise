@@ -160,7 +160,7 @@ func main() {
 	var classified plancompare.ClassifiedComparison
 	var ariseAssessment, portageAssessment plancompare.StateAssessment
 	if *ariseStatePath == "" && *portageStatePath == "" && captured {
-		ariseAssessment = plancompare.AssessmentFromValidation(
+		ariseAssessment = plancompare.AssessmentForFixture(fixture,
 			planvalidate.ValidatePlanImpact(fixture, ariseValidationPlan),
 			planvalidate.ApplyPlan(fixture.Installed, ariseValidationPlan).State,
 		)

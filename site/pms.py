@@ -219,6 +219,7 @@ CASE_SECTIONS = {
 		"TestPMSPhaseExecution": ("8.1", "12.2"),
 	},
 	"internal/planvalidate": {
+		"TestPMSBindingRoots": ("8.1", "8.3.3", "11.1.3"),
 		"TestPMSPredictedSlotBinding": ("8.3.3",),
 		"TestPMSRemovalAvailability": ("8.1", "8.2.3", "8.3.2"),
 		"TestPMSPhaseAvailability": ("8.1",),

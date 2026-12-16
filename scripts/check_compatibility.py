@@ -251,6 +251,7 @@ CHECKS = {
 		"internal/planvalidate": ["TestPMSUnknownPlanEAPI", "TestPMSRevisionConstraint", "TestUseDependencyConditionalsDefaultsAndEquality", "TestPMSInactiveSlotBinding", "TestRequiredUseCardinalityAndConditionals", "TestWeakSelfBlockInIndependentRoot",
 			*[f"TestPMSDependencyFlagDomain/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSRemovalAvailability/{eapi}" for eapi in EAPIS],
+			*[f"TestPMSBindingRoots/{api}" for api in EAPIS],
 			*[f"TestPMSPredictedSlotBinding/{api}" for api in EAPIS],
 			*[f"TestPMSPhaseAvailability/{eapi}/{field}" for eapi in EAPIS
 				for field in ("DEPEND", "BDEPEND", "IDEPEND", "RDEPEND", "PDEPEND") if eapi != "7" or field != "IDEPEND"],

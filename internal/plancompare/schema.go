@@ -31,7 +31,7 @@ func DecodeStateDocument(reader io.Reader) (StateAssessment, error) {
 	}
 	validation := planvalidate.ValidatePlanImpact(document.Fixture, document.Plan)
 	applied := planvalidate.ApplyPlan(document.Fixture.Installed, document.Plan)
-	return AssessmentFromValidation(validation, applied.State), nil
+	return AssessmentForFixture(document.Fixture, validation, applied.State), nil
 }
 
 func DecodePolicyDocument(reader io.Reader) (ClassificationPolicy, error) {

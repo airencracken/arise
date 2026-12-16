@@ -1,6 +1,8 @@
 package plancompare
 
 import (
+	"bytes"
+	"encoding/json"
 	"testing"
 
 	"github.com/airencracken/arise/internal/planvalidate"
@@ -105,4 +107,31 @@ func TestClassifiedAssessmentComparesPredictedCommittedBindings(t *testing.T) {
 		result.Differences[0].DependencyMismatch[0] != "RDEPEND" {
 		t.Fatalf("committed binding classification = %#v", result)
 	}
+}
+
+func TestStateDocumentBindsSeparateProviders(t *testing.T) {
+	owner := planvalidate.Package{CPV: "app/client-1", Slot: "0", EAPI: "8", Authority: planvalidate.AuthorityEvaluated,
+		Dependencies: map[string]string{"DEPEND": "cat/lib:=", "RDEPEND": "cat/lib:=", "BDEPEND": "cat/lib:="}}
+	lib := func(version, slot string) planvalidate.Package {
+		return planvalidate.Package{CPV: "cat/lib-" + version, Slot: "0", Subslot: slot, EAPI: "8", Authority: planvalidate.AuthorityVDB}
+	}
+	f := planvalidate.Fixture{Schema: planvalidate.SchemaVersion, Request: planvalidate.Request{Operation: "install", Targets: []string{"app/client"}}, Available: []planvalidate.Package{owner}, Installed: []planvalidate.Package{lib("2", "target")}, Domains: map[string][]planvalidate.Package{planvalidate.DomainSysroot: {lib("1", "target")}, planvalidate.DomainBroot: {lib("3", "host")}}}
+	plan := planvalidate.Plan{Schema: planvalidate.SchemaVersion, Actions: []planvalidate.Action{{Kind: planvalidate.ActionInstall, Package: owner}}}
+	raw, err := json.Marshal(StateDocument{Schema: StateSchemaVersion, Fixture: f, Plan: plan})
+	if err != nil {
+		t.Fatal(err)
+	}
+	assessment, err := DecodeStateDocument(bytes.NewReader(raw))
+	if err != nil || !assessment.Valid {
+		t.Fatalf("assessment: %+v %v", assessment, err)
+	}
+	for _, p := range assessment.Packages {
+		if p.CP == "app/client" {
+			if p.Dependencies["BDEPEND"] != "cat/lib:0/host=" || p.Dependencies["DEPEND"] != "cat/lib:0/target=" || p.Dependencies["RDEPEND"] != "cat/lib:0/target=" {
+				t.Errorf("wrong binding roots: %v", p.Dependencies)
+			}
+			return
+		}
+	}
+	t.Fatal("missing client")
 }

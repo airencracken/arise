@@ -14,8 +14,14 @@ import (
 // transformations to a pure planned state. In particular, built := operators
 // are bound to the selected provider subslot recorded in VDB.
 func PredictCommittedState(planned State) (State, error) {
+	return PredictCommittedStateFor(Fixture{DomainsAliasToRoot: true}, planned)
+}
+
+// PredictCommittedStateFor uses the same provider roots as a source merge.
+// A runtime binding comes from SYSROOT, even when it differs from ROOT.
+func PredictCommittedStateFor(f Fixture, planned State) (State, error) {
 	result := canonicalState(planned.Packages)
-	var providers packageState
+	var root packageState
 	for index := range result.Packages {
 		pkg := &result.Packages[index]
 		if pkg.Authority == AuthorityVDB || pkg.MergeType == "binary" {
@@ -28,12 +34,12 @@ func PredictCommittedState(planned State) (State, error) {
 			}
 			tree, err := depstring.Parse(raw)
 			if err != nil {
-				if pkg.Authority == AuthorityVDB {
-					continue
-				}
 				return State{}, fmt.Errorf("%s %s: %w", pkg.CPV, class, err)
 			}
-			if err := bindBuiltSlotOperators(tree, *pkg, result.Packages, &providers); err != nil {
+			if root.byCP == nil && mayBindSlot(raw) {
+				root = newValidationState(f, result.Packages)
+			}
+			if err := bindField(f, root, class, tree, *pkg); err != nil {
 				return State{}, fmt.Errorf("%s %s: %w", pkg.CPV, class, err)
 			}
 			pkg.Dependencies[class] = tree.String()
@@ -63,7 +69,26 @@ func (state packageState) bestBinding(constraint *atom.Atom, owner *Package) (Pa
 	return best, version != nil && !tied
 }
 
-func bindBuiltSlotOperators(node depstring.DepNode, owner Package, packages []Package, providers *packageState) error {
+// This cheap filter only avoids needless provider indexes. The parsed atom
+// and its enclosing conditionals decide whether a binding is needed.
+func mayBindSlot(raw string) bool {
+	return strings.Contains(raw, ":") && strings.Contains(raw, "=")
+}
+
+func bindField(f Fixture, root packageState, class string, node depstring.DepNode, owner Package) error {
+	if class == "RDEPEND" {
+		class = "DEPEND"
+	}
+	var providers packageState
+	if root.byCP != nil {
+		if state, ok := dependencyDomainState(f, class, owner.EAPI, root); ok {
+			providers = state
+		}
+	}
+	return bindBuiltSlotOperators(node, owner, providers)
+}
+
+func bindBuiltSlotOperators(node depstring.DepNode, owner Package, providers packageState) error {
 	switch item := node.(type) {
 	case *depstring.AtomDep:
 		constraint, err := atom.ParsePackageAtom(item.Atom)
@@ -75,10 +100,6 @@ func bindBuiltSlotOperators(node depstring.DepNode, owner Package, packages []Pa
 		}
 		if constraint.SlotOp != atom.SlotOpEq || constraint.Subslot != "" {
 			return nil
-		}
-		// Only build the provider index if a source package needs a binding.
-		if providers.byCP == nil {
-			*providers = newPackageState(packages)
 		}
 		best, ok := providers.bestBinding(constraint, &owner)
 		if !ok {
@@ -92,13 +113,13 @@ func bindBuiltSlotOperators(node depstring.DepNode, owner Package, packages []Pa
 		item.Atom = constraint.String()
 	case *depstring.AllOfGroup:
 		for _, child := range item.Children {
-			if err := bindBuiltSlotOperators(child, owner, packages, providers); err != nil {
+			if err := bindBuiltSlotOperators(child, owner, providers); err != nil {
 				return err
 			}
 		}
 	case *depstring.AnyOfGroup:
 		for _, child := range item.Children {
-			if err := bindBuiltSlotOperators(child, owner, packages, providers); err != nil {
+			if err := bindBuiltSlotOperators(child, owner, providers); err != nil {
 				return err
 			}
 		}
@@ -108,7 +129,7 @@ func bindBuiltSlotOperators(node depstring.DepNode, owner Package, packages []Pa
 			return nil
 		}
 		for _, child := range item.Children {
-			if err := bindBuiltSlotOperators(child, owner, packages, providers); err != nil {
+			if err := bindBuiltSlotOperators(child, owner, providers); err != nil {
 				return err
 			}
 		}

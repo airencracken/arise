@@ -7,7 +7,12 @@ import (
 )
 
 func AssessmentFromValidation(validation planvalidate.ValidationResult, state planvalidate.State) StateAssessment {
-	committed, err := planvalidate.PredictCommittedState(state)
+	return AssessmentForFixture(planvalidate.Fixture{DomainsAliasToRoot: true}, validation, state)
+}
+
+// AssessmentForFixture keeps build roots from the captured transaction.
+func AssessmentForFixture(f planvalidate.Fixture, validation planvalidate.ValidationResult, state planvalidate.State) StateAssessment {
+	committed, err := planvalidate.PredictCommittedStateFor(f, state)
 	if err != nil {
 		return StateAssessment{
 			PreExisting: validation.PreExisting, Validated: true, Valid: false,

@@ -405,11 +405,22 @@ cannot justify the EAPI 7 circular runtime exception.
 
 For `cat/lib:=`, a sub-slot change also makes the consumer wait for
 the replacement. A build against `SLOT=0/1` records `cat/lib:0/1=`,
-which `SLOT=0/2` cannot satisfy. If Arise reports that it cannot bind a
-dependency, check the indicated build root for a matching provider and
+which `SLOT=0/2` cannot satisfy. With [separate roots](../../internal/planvalidate/committed_test.go),
+the runtime ABI comes from `SYSROOT` and must also be available in
+`ROOT` at installation. Build host tools use `BROOT`. A build-only job
+needs the ABI for its archive even if it runs on a different machine.
+
+If Arise reports that it cannot bind a dependency, check the indicated
+build root for a matching provider and
 run `arise doctor vdb` on that root. Restore damaged metadata from a
 matching backup before retrying. Guessing a sub-slot can conceal an ABI
 mismatch.
+
+Run `make compare-slot-bindings` on a stable installed database, or set
+`PMS_VDB=/mnt/gentoo/var/db/pkg` for a mounted system. This read-only
+check compares `:=` and named slot bindings with installed versions
+ranked by Portage and pkgcore on the host. It reads package directory
+names and metadata without running programs from the target.
 
 Run `make compare-phase-order` with Portage and pkgcore installed to compare
 pretend plans in an empty temporary root. Arise, emerge 3.0.82.2 and

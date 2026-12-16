@@ -196,3 +196,63 @@ func BenchmarkPredictBindings(b *testing.B) {
 		})
 	}
 }
+
+func TestPMSBindingRoots(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			owner := pkg("app/client-1", map[string]string{"RDEPEND": "cat/lib:=", "DEPEND": "cat/lib", "BDEPEND": "cat/tool:="})
+			owner.EAPI, owner.Authority = api, AuthorityEvaluated
+			root := pkg("cat/lib-4", nil)
+			root.EAPI, root.Subslot = api, "runtime"
+			build := pkg("cat/lib-3", nil)
+			build.EAPI, build.Subslot = api, "build"
+			tool := pkg("cat/tool-1", nil)
+			tool.EAPI, tool.Subslot = api, "host"
+			domain := DomainSysroot
+			if api == "7" {
+				domain = DomainSysroot7
+			}
+			f := Fixture{Schema: SchemaVersion, Request: Request{Operation: "install", Targets: []string{"app/client"}}, Available: []Package{owner}, Installed: []Package{root}, Domains: map[string][]Package{DomainBroot: {tool}, DomainSysroot: {root}}}
+			f.Domains[domain] = []Package{build}
+			plan := Plan{Schema: SchemaVersion, Actions: []Action{{Kind: ActionInstall, Package: owner}}}
+			check := func(label string, want bool) {
+				t.Helper()
+				got := ValidatePlanImpact(f, plan)
+				if got.Valid != want {
+					t.Errorf("%s: want valid %t, got %+v", label, want, got)
+				}
+			}
+			check("different ABI", false)
+			compatible := root
+			compatible.CPV = "cat/lib-2"
+			compatible.Subslot = "build"
+			f.Installed = []Package{compatible}
+			check("same ABI, different versions", true)
+			f.Installed = []Package{root}
+			owner.Dependencies["RDEPEND"] = "off? ( cat/lib:= )"
+			owner.IUse = map[string]bool{"off": true}
+			f.Available[0], plan.Actions[0].Package = owner, owner
+			check("inactive binding", true)
+			owner.Dependencies["RDEPEND"] = "cat/lib:="
+			delete(owner.Dependencies, "DEPEND")
+			f.Domains[domain] = nil
+			check("missing build provider", false)
+			owner.Dependencies["RDEPEND"] = "off? ( cat/lib:= )"
+			check("inactive without build provider", true)
+			owner.Dependencies["RDEPEND"] = "cat/lib:="
+			f.Request.BuildOnly = true
+			check("cannot bind an archive against ROOT", false)
+			f.Domains[domain] = []Package{build}
+			check("archive need not run on ROOT", true)
+			owner.Dependencies["IDEPEND"] = "cat/installer:="
+			check("installer binding depends on EAPI", api == "7")
+			owner.Dependencies["IDEPEND"] = "cat/installer"
+			check("ordinary installer can wait", true)
+			owner.Dependencies["PDEPEND"] = "cat/lib:="
+			check("post dependencies cannot bind", false)
+			delete(owner.Dependencies, "PDEPEND")
+			owner.Dependencies["RDEPEND"] = "|| ( cat/lib:= cat/other )"
+			check("alternative cannot bind", false)
+		})
+	}
+}

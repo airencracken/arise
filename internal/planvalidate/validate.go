@@ -112,6 +112,16 @@ func validatePackageDependencies(fixture Fixture, pkg Package, installing bool, 
 				*violations = append(*violations, violation("invalid-dependency-expression", pkg.CPV, expression, pkg.CPV, err.Error()))
 				continue
 			}
+			// A prebuilt archive already carries its recorded bindings. For
+			// source RDEPEND, require the build ABI in the runtime root.
+			if installing && pkg.MergeType != "binary" && class == "RDEPEND" && eapis.Lookup(pkg.EAPI).Executable && mayBindSlot(expression) {
+				if err := bindField(fixture, finalRoot, class, node, pkg); err != nil {
+					issue := violation("unresolved-slot-binding", pkg.CPV, expression, pkg.CPV, err.Error())
+					issue.DependencyClass = class
+					*violations = append(*violations, issue)
+					continue
+				}
+			}
 			if installing && domainPackages.transitions != nil && strings.Contains(expression, "!!") {
 				previous := domainPackages.transitions.pending(fixture.Installed, pkg, class)
 				domainPackages.before = &previous
