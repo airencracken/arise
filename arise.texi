@@ -579,10 +579,23 @@ Only independently confirmed orphan consumers qualify.  Old interpreters
 and unowned files remain for manual review.
 
 @item maintain world --check|--fix
-Check the selected world set against installed packages and every configured
-repository. Check mode supports deterministic text and versioned JSON. Fix
-mode requires a state-bound approved plan, revalidates beneath the Portage
-world lock, and atomically preserves file mode and ownership.
+Check the world set against installed packages and configured repositories.
+
+@example
+arise maintain world --check
+arise --pretend maintain world --fix
+@end example
+
+Review the preview, then omit @option{--pretend} to apply repairs.
+If you supply an approved plan, it must match.  Arise rechecks the plan
+under the world lock and replaces the file atomically, preserving mode
+and ownership.
+
+An @code{unverified} entry stays selected.  Check the ebuild's EAPI and
+repository metadata.  Other repairs can still succeed.  A check with
+findings or a fix with unresolved entries exits with status 1.
+Use @option{--json} to inspect issues and actions separately.
+A plan with unverified entries has @code{complete} set to false.
 
 @item maintain moveinst --check|--fix
 Check or apply ordered repository package moves to installed VDB identities,

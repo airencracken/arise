@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/portage"
 )
 
@@ -152,7 +153,13 @@ func writeInstalled(t *testing.T, root, cpv, slot, repo string) {
 
 func writeCache(t *testing.T, root, cpv, slot string) {
 	t.Helper()
-	writeFixture(t, filepath.Join(root, "metadata", "md5-cache", cpv), "EAPI=8\nSLOT="+slot+"\nKEYWORDS=amd64\n")
+	cat, pkg, _, err := metadata.ParseCPV(cpv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := "EAPI=8\nSLOT=" + slot + "\nKEYWORDS=amd64\n"
+	writeFixture(t, filepath.Join(root, cat, pkg, filepath.Base(cpv)+".ebuild"), source)
+	writeFixture(t, filepath.Join(root, "metadata", "md5-cache", cpv), source+"_md5_="+metadata.SourceDigest([]byte(source))+"\n")
 }
 
 func writeFixture(t *testing.T, path, value string) {

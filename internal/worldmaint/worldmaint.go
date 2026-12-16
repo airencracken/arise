@@ -9,9 +9,10 @@ import (
 	"strings"
 
 	"github.com/airencracken/arise/internal/atom"
-	"github.com/airencracken/arise/internal/metadata"
+	"github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/vdb"
+	"github.com/airencracken/arise/internal/walker"
 )
 
 type Kind string
@@ -21,6 +22,7 @@ const (
 	Duplicate    Kind = "duplicate"
 	Moved        Kind = "moved"
 	Redundant    Kind = "redundant"
+	Unverified   Kind = "unverified"
 	Unavailable  Kind = "unavailable"
 	Masked       Kind = "masked"
 	NotInstalled Kind = "not_installed"
@@ -59,18 +61,29 @@ func CheckRepositories(worldPath, vdbRoot string, repoRoots []string, config *po
 	if err != nil {
 		return Report{}, err
 	}
-	installed, err := vdb.Scan(vdbRoot)
+	installed, err := vdb.ScanResolverState(vdbRoot)
 	if err != nil {
 		return Report{}, err
 	}
-	var available []candidate
+	installedByCP := make(map[string][]vdb.Package)
+	for _, item := range installed {
+		cp := item.CP()
+		installedByCP[cp] = append(installedByCP[cp], item)
+	}
+	roots := uniquePaths(repoRoots)
+	cacheRoots := make([]string, 0, len(roots))
+	for _, root := range roots {
+		cacheRoots = append(cacheRoots, filepath.Join(root, "metadata/md5-cache"))
+	}
+	repositories := walker.RepositoryEntries(cacheRoots, nil)
+	var readers []*walker.PackageReader
 	moves := make(map[string]string)
-	for _, repoRoot := range uniquePaths(repoRoots) {
-		repoCandidates, err := readCandidates(repoRoot)
+	for _, repoRoot := range roots {
+		reader, err := walker.NewPackageReader(repoRoot, repositories)
 		if err != nil {
 			return Report{}, err
 		}
-		available = append(available, repoCandidates...)
+		readers = append(readers, reader)
 		repoMoves, err := readMoves(repoRoot)
 		if err != nil {
 			return Report{}, err
@@ -80,6 +93,7 @@ func CheckRepositories(worldPath, vdbRoot string, repoRoots []string, config *po
 		}
 	}
 
+	available := make(map[string][]walker.SourceVersion)
 	report := Report{Entries: append([]string(nil), entries...)}
 	plainEntries := make(map[string]bool)
 	for _, entry := range entries {
@@ -103,6 +117,26 @@ func CheckRepositories(worldPath, vdbRoot string, repoRoots []string, config *po
 			report.Actions = append(report.Actions, Action{Action: "remove", Entry: entry, Reason: Invalid})
 			continue
 		}
+		cp := parsed.CP()
+		versions, seen := available[cp]
+		if !seen {
+			for _, reader := range readers {
+				items, err := reader.Versions(cp)
+				if err != nil {
+					return Report{}, err
+				}
+				versions = append(versions, items...)
+			}
+			available[cp] = versions
+		}
+		matchingAvailable, uncertain := matchCandidates(parsed, versions)
+		// A verified visible version is sufficient. An unknown version
+		// must never supply evidence for dropping or moving a selection.
+		visible := hasVisibleCandidate(matchingAvailable, config)
+		if uncertain != "" && !visible {
+			report.Issues = append(report.Issues, Issue{Entry: entry, Kind: Unverified, Message: fmt.Sprintf("keeping %q because %s", entry, uncertain)})
+			continue
+		}
 		if !isPlainCP(parsed) && plainEntries[parsed.CP()] {
 			report.Issues = append(report.Issues, Issue{
 				Entry: entry, Kind: Redundant,
@@ -111,8 +145,7 @@ func CheckRepositories(worldPath, vdbRoot string, repoRoots []string, config *po
 			report.Actions = append(report.Actions, Action{Action: "remove", Entry: entry, Reason: Redundant})
 			continue
 		}
-		matchingAvailable := matchCandidates(parsed, available)
-		matchingInstalled := matchInstalled(parsed, installed)
+		matchingInstalled := matchInstalled(parsed, installedByCP[cp])
 		if len(matchingAvailable) == 0 {
 			if movedCP := moves[parsed.CP()]; movedCP != "" {
 				replacement, replacementErr := replaceAtomCP(parsed, movedCP)
@@ -132,18 +165,7 @@ func CheckRepositories(worldPath, vdbRoot string, repoRoots []string, config *po
 			report.Actions = append(report.Actions, Action{Action: "remove", Entry: entry, Reason: NotInstalled})
 			continue
 		}
-		allMasked := true
-		for _, pkg := range matchingAvailable {
-			keywordAccepted := true
-			if config != nil && pkg.keywords != "" && config.MakeConf["ARCH"] != "" {
-				keywordAccepted = config.KeywordAcceptedFor(pkg.cpv, pkg.slot, pkg.repo, pkg.keywords, config.MakeConf["ARCH"])
-			}
-			if config == nil || (!config.PackageMaskStatus(pkg.cpv, pkg.slot, pkg.repo).Masked && keywordAccepted) {
-				allMasked = false
-				break
-			}
-		}
-		if allMasked {
+		if !visible {
 			report.Issues = append(report.Issues, Issue{Entry: entry, Kind: Masked, Message: fmt.Sprintf("%q has no visible ebuilds", entry)})
 			report.Actions = append(report.Actions, Action{Action: "remove", Entry: entry, Reason: Masked})
 		}
@@ -224,85 +246,20 @@ func readWorld(path string) ([]string, []string, error) {
 	return entries, duplicates, scanner.Err()
 }
 
-func readCandidates(repoRoot string) ([]candidate, error) {
-	cacheRoot := filepath.Join(repoRoot, "metadata", "md5-cache")
-	repo := filepath.Base(repoRoot)
-	if data, err := os.ReadFile(filepath.Join(repoRoot, "profiles", "repo_name")); err == nil {
-		repo = strings.TrimSpace(string(data))
-	}
-	var candidates []candidate
-	err := filepath.WalkDir(cacheRoot, func(path string, entry os.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return walkErr
+func hasVisibleCandidate(candidates []candidate, config *portage.Config) bool {
+	for _, pkg := range candidates {
+		if config == nil {
+			return true
 		}
-		if entry.IsDir() {
-			return nil
-		}
-		relative, err := filepath.Rel(cacheRoot, path)
-		if err != nil {
-			return err
-		}
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		item, err := metadata.ParseCacheEntry(filepath.ToSlash(relative), data)
-		if err != nil {
-			return nil
-		}
-		candidates = append(candidates, candidate{
-			cpv: item.Category + "/" + item.Package + "-" + item.Version, slot: item.SLOT, repo: repo, keywords: item.KEYWORDS,
-		})
-		return nil
-	})
-	if os.IsNotExist(err) {
-		err = nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	seen := make(map[string]bool, len(candidates))
-	for _, item := range candidates {
-		seen[item.cpv+"::"+item.repo] = true
-	}
-	entries, readErr := os.ReadDir(repoRoot)
-	if readErr != nil {
-		return nil, readErr
-	}
-	for _, category := range entries {
-		if !category.IsDir() || strings.HasPrefix(category.Name(), ".") ||
-			category.Name() == "metadata" || category.Name() == "profiles" || category.Name() == "eclass" {
+		if config.PackageMaskStatus(pkg.cpv, pkg.slot, pkg.repo).Masked {
 			continue
 		}
-		packages, packageErr := os.ReadDir(filepath.Join(repoRoot, category.Name()))
-		if packageErr != nil {
-			return nil, packageErr
-		}
-		for _, packageEntry := range packages {
-			if !packageEntry.IsDir() {
-				continue
-			}
-			ebuilds, ebuildErr := filepath.Glob(filepath.Join(repoRoot, category.Name(), packageEntry.Name(), "*.ebuild"))
-			if ebuildErr != nil {
-				return nil, ebuildErr
-			}
-			for _, ebuildPath := range ebuilds {
-				cpv := category.Name() + "/" + strings.TrimSuffix(filepath.Base(ebuildPath), ".ebuild")
-				parsedCategory, parsedPackage, version, parseErr := metadata.ParseCPV(cpv)
-				if parseErr != nil || parsedCategory != category.Name() || parsedPackage != packageEntry.Name() {
-					continue
-				}
-				cpv = parsedCategory + "/" + parsedPackage + "-" + version
-				key := cpv + "::" + repo
-				if seen[key] {
-					continue
-				}
-				seen[key] = true
-				candidates = append(candidates, candidate{cpv: cpv, repo: repo})
-			}
+		arch := config.MakeConf["ARCH"]
+		if arch == "" || pkg.keywords == "" || config.KeywordAcceptedFor(pkg.cpv, pkg.slot, pkg.repo, pkg.keywords, arch) {
+			return true
 		}
 	}
-	return candidates, nil
+	return false
 }
 
 func readMoves(repoRoot string) (map[string]string, error) {
@@ -327,20 +284,43 @@ func readMoves(repoRoot string) (map[string]string, error) {
 	return result, nil
 }
 
-func matchCandidates(rule *atom.Atom, candidates []candidate) []candidate {
+func matchCandidates(rule *atom.Atom, versions []walker.SourceVersion) ([]candidate, string) {
 	var result []candidate
-	for _, item := range candidates {
-		if portage.PackageAtomMatches(rule.String(), item.cpv, item.slot, item.repo) {
-			result = append(result, item)
+	var uncertain string
+	for _, v := range versions {
+		if rule.Repo != "" && rule.Repo != v.Repository {
+			continue
+		}
+		version, err := atom.ParseVersion(v.Version)
+		if err != nil || !rule.MatchesVersion(version) {
+			continue
+		}
+		m := v.Metadata
+		if m == nil {
+			id := rule.CP() + "-" + v.Version + "::" + v.Repository
+			if !eapi.Known(v.EAPI) {
+				uncertain = fmt.Sprintf("%s uses unsupported EAPI %q", id, v.EAPI)
+			} else if uncertain == "" {
+				uncertain = fmt.Sprintf("%s has no verified metadata. Check the ebuild or refresh the repository metadata", id)
+			}
+			continue
+		}
+		slot := m.Unknown["SLOT"]
+		if portage.PackageAtomMatches(rule.String(), m.CPV(), slot, m.Repository) {
+			result = append(result, candidate{cpv: m.CPV(), slot: slot, repo: m.Repository, keywords: m.KEYWORDS})
 		}
 	}
-	return result
+	return result, uncertain
 }
 
 func matchInstalled(rule *atom.Atom, packages []vdb.Package) []vdb.Package {
 	var result []vdb.Package
 	for _, item := range packages {
-		if portage.PackageAtomMatches(rule.String(), item.CPV(), item.Slot, item.Repository) {
+		slot := item.Slot
+		if item.Subslot != "" {
+			slot += "/" + item.Subslot
+		}
+		if portage.PackageAtomMatches(rule.String(), item.CPV(), slot, item.Repository) {
 			result = append(result, item)
 		}
 	}

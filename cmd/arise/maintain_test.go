@@ -255,3 +255,95 @@ func setMaintainGlobals(t *testing.T, worldPath, vdbRoot, repoRoot, configRoot, 
 		*pretend, *jsonOutput, *savePlan, *approvePlan, *approvePlanSHA256 = oldPretend, oldJSON, oldSave, oldApprove, oldDigest
 	}
 }
+
+func TestMaintainWorldUnknownEAPI(t *testing.T) {
+	root := t.TempDir()
+	repo, worldPath := filepath.Join(root, "repo"), filepath.Join(root, "world")
+	vdbRoot, config := filepath.Join(root, "vdb"), filepath.Join(root, "etc/portage")
+	for _, dir := range []string{vdbRoot, config, filepath.Join(repo, "cat/tool")} {
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(repo, "cat/tool/tool-1.ebuild"), []byte("EAPI=future\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	original := "=cat/tool-1:2\n"
+	if err := os.WriteFile(worldPath, []byte(original), 0644); err != nil {
+		t.Fatal(err)
+	}
+	defer setMaintainGlobals(t, worldPath, vdbRoot, repo, config, t.TempDir())()
+	for _, mode := range []string{"--check", "--fix"} {
+		run := func() int { return runMaintain([]string{"world", mode}) }
+		*jsonOutput = false
+		*pretend = mode == "--fix"
+		text, code := captureInfoOutput(t, run)
+		if (code == 0) != *pretend || !strings.Contains(text, "unverified") || !strings.Contains(text, "future") || strings.Contains(text, "World file is clean") {
+			t.Errorf("%s text %q status %d", mode, text, code)
+		}
+		*jsonOutput = true
+		text, code = captureInfoOutput(t, run)
+		var doc maintainWorldDocument
+		if err := json.Unmarshal([]byte(text), &doc); err != nil || doc.Complete || len(doc.Actions) != 0 || len(doc.Issues) != 1 || doc.Issues[0].Kind != "unverified" || !reflect.DeepEqual(doc.ResultEntries, []string{"=cat/tool-1:2"}) {
+			t.Errorf("%s json %q status %d (%v)", mode, text, code, err)
+		}
+	}
+	*pretend, *jsonOutput = false, false
+	text, code := captureInfoOutput(t, func() int { return runMaintain([]string{"world", "--fix"}) })
+	if code != 1 || !strings.Contains(text, "unverified") {
+		t.Errorf("unresolved fix %q status %d", text, code)
+	}
+	if data, err := os.ReadFile(worldPath); err != nil || string(data) != original {
+		t.Errorf("world %q: %v", data, err)
+	}
+	// The incomplete result must remain machine readable when a separate
+	// repair succeeds in the same invocation.
+	if err := os.WriteFile(worldPath, []byte(original+"cat/gone\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	*jsonOutput = true
+	text, code = captureInfoOutput(t, func() int { return runMaintain([]string{"world", "--fix"}) })
+	var doc maintainWorldDocument
+	if err := json.Unmarshal([]byte(text), &doc); err != nil || code != 1 || doc.Complete || len(doc.Actions) != 1 || doc.Actions[0].Entry != "cat/gone" {
+		t.Errorf("mixed fix %q status %d: %v", text, code, err)
+	}
+	if data, err := os.ReadFile(worldPath); err != nil || string(data) != original {
+		t.Errorf("mixed world %q: %v", data, err)
+	}
+	if err := os.WriteFile(worldPath, []byte(original+"cat/gone\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	*jsonOutput = false
+	text, code = captureInfoOutput(t, func() int { return runMaintain([]string{"world", "--fix"}) })
+	if code != 1 || !strings.Contains(text, "Unverified entries remain") || strings.Contains(text, "Repaired world file:") {
+		t.Errorf("partial success %q status %d", text, code)
+	}
+}
+
+func TestWorldPlanBindsEclasses(t *testing.T) {
+	root := t.TempDir()
+	repo := filepath.Join(root, "repo")
+	for _, name := range []string{"eclass/base.eclass", "metadata/layout.conf"} {
+		path := filepath.Join(repo, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		state := func() string {
+			hash, err := maintainWorldStateSHA256(filepath.Join(root, "world"), filepath.Join(root, "vdb"), filepath.Join(root, "etc/portage"), []string{repo})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return hash
+		}
+		if err := os.WriteFile(path, []byte("a"), 0644); err != nil {
+			t.Fatal(err)
+		}
+		initial := state()
+		if err := os.WriteFile(path, []byte("b"), 0644); err != nil {
+			t.Fatal(err)
+		}
+		if state() == initial {
+			t.Errorf("state ignored change in %s", name)
+		}
+	}
+}

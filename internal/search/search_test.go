@@ -1563,8 +1563,9 @@ func TestPMSBestVisibleSearch(t *testing.T) {
 					m.REQUIRED_USE = "ssl"
 				}
 				entries = append(entries, m)
-				write("repo/cat/tool/tool-"+v+".ebuild", "EAPI="+api+"\n")
-				write("repo/metadata/md5-cache/cat/tool-"+v, fmt.Sprintf("EAPI=%s\nSLOT=0/new\nIUSE=ssl\nKEYWORDS=%s\nREQUIRED_USE=%s\n", api, m.KEYWORDS, m.REQUIRED_USE))
+				source := "EAPI=" + api + "\n"
+				write("repo/cat/tool/tool-"+v+".ebuild", source)
+				write("repo/metadata/md5-cache/cat/tool-"+v, fmt.Sprintf("EAPI=%s\nSLOT=0/new\nIUSE=ssl\nKEYWORDS=%s\nREQUIRED_USE=%s\n_md5_=%s\n", api, m.KEYWORDS, m.REQUIRED_USE, metadata.SourceDigest([]byte(source))))
 			}
 			ingestTestData(t, db, entries)
 			for _, world := range []bool{false, true} {

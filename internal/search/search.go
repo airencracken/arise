@@ -13,11 +13,14 @@ import (
 	"sync"
 
 	"github.com/airencracken/arise/internal/atom"
+	"github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/arise/internal/ingest"
 	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/nameindex"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/repositoryquery"
+	"github.com/airencracken/arise/internal/vdb"
+	"github.com/airencracken/arise/internal/walker"
 
 	"github.com/dgraph-io/badger/v4"
 )
@@ -415,7 +418,10 @@ func Search(db *badger.DB, cfg SearchConfig) ([]SearchResult, error) {
 		if set != nil {
 			results = set.expand(results, cfg.Duplicates)
 		} else {
-			results = expandAllVersions(results, cfg, installed)
+			results, err = expandAllVersions(results, cfg)
+			if err != nil {
+				return nil, err
+			}
 		}
 	}
 
@@ -795,86 +801,87 @@ func applyStatusFilters(results []SearchResult, cfg SearchConfig) []SearchResult
 	return filtered
 }
 
-func expandAllVersions(results []SearchResult, cfg SearchConfig, installed map[string][]InstalledVersion) []SearchResult {
-	if cfg.RepoPath == "" {
-		return results
+func expandAllVersions(results []SearchResult, cfg SearchConfig) ([]SearchResult, error) {
+	if cfg.RepoPath == "" || len(results) == 0 {
+		return results, nil
 	}
-
+	var repos []portage.RepoEntry
+	if cfg.ConfigRoot != "" {
+		var err error
+		repos, err = portage.EffectiveRepositoryPolicyOrder(cfg.ConfigRoot)
+		if err != nil && !cfg.SkipVisibility {
+			return nil, err
+		}
+	}
+	readers := make(map[string]*walker.PackageReader)
 	var expanded []SearchResult
 	for _, r := range results {
 		if r.InstalledOnly {
 			expanded = append(expanded, r)
 			continue
 		}
-		repoRoot := r.RepoPath
-		if repoRoot == "" {
-			repoRoot = cfg.RepoPath
+		root := r.RepoPath
+		if root == "" {
+			root = cfg.RepoPath
 		}
-		cpDir := filepath.Join(repoRoot, r.Category, r.Package)
-		ebuilds, err := filepath.Glob(filepath.Join(cpDir, r.Package+"-*.ebuild"))
-		if err != nil || len(ebuilds) == 0 {
-			expanded = append(expanded, r)
+		reader := readers[root]
+		if reader == nil {
+			var err error
+			reader, err = walker.NewPackageReader(root, repos)
+			if err != nil && cfg.SkipVisibility {
+				reader, err = walker.NewHeaderReader(root)
+			}
+			if err != nil {
+				return nil, err
+			}
+			readers[root] = reader
+		}
+		versions, err := reader.Versions(r.Category + "/" + r.Package)
+		if err != nil {
+			return nil, err
+		}
+		expanded = appendExpanded(expanded, r, versions, cfg.Duplicates)
+	}
+	return expanded, nil
+}
+
+func appendExpanded(rows []SearchResult, original SearchResult, versions []walker.SourceVersion, duplicates bool) []SearchResult {
+	sort.Slice(versions, func(i, j int) bool { return compareVersionStrings(versions[i].Version, versions[j].Version) < 0 })
+	var names []string
+	var details []VersionInfo
+	var best SearchResult
+	for _, v := range versions {
+		if !eapi.Known(v.EAPI) {
 			continue
 		}
-		if cfg.Versions && !cfg.Duplicates {
-			var versions []string
-			var versionInfo []VersionInfo
-			var bestMetadata *metadata.PackageMetadata
-			for _, eb := range ebuilds {
-				ver := versionFromEbuild(eb, r.Package)
-				if ver != "" {
-					versions = append(versions, ver)
-					repoRoot := r.RepoPath
-					if repoRoot == "" {
-						repoRoot = cfg.RepoPath
-					}
-					cachePath := filepath.Join(repoRoot, "metadata", "md5-cache", r.Category, r.Package+"-"+ver)
-					if data, readErr := os.ReadFile(cachePath); readErr == nil {
-						if m, parseErr := metadata.ParseCacheEntry(r.Category+"/"+r.Package+"-"+ver, data); parseErr == nil {
-							status := toSearchResult(m, installed[m.Key()])
-							versionInfo = append(versionInfo, versionDetails(m, status))
-							if bestMetadata == nil || compareVersionStrings(ver, bestMetadata.Version) > 0 {
-								bestMetadata = m
-							}
-						}
-					}
-				}
-			}
-			sort.Slice(versions, func(i, j int) bool {
-				a, _ := atom.ParseVersion(versions[i])
-				b, _ := atom.ParseVersion(versions[j])
-				if a == nil || b == nil {
-					return versions[i] < versions[j]
-				}
-				return a.Compare(b) < 0
-			})
-			r.AllVersions = versions
-			sort.Slice(versionInfo, func(i, j int) bool { return compareVersionStrings(versionInfo[i].Version, versionInfo[j].Version) < 0 })
-			r.VersionInfo = versionInfo
-			if bestMetadata != nil {
-				r.Description = bestMetadata.DESCRIPTION
-				r.Homepage = bestMetadata.HOMEPAGE
-				r.IUSE = collectedVersionIUSE(versionInfo)
-				r.Keywords = bestMetadata.KEYWORDS
-			}
-			if len(versions) > 0 {
-				r.BestVersion = bestVersionString(versions)
-			}
-			expanded = append(expanded, r)
-		} else {
-			for _, eb := range ebuilds {
-				ver := versionFromEbuild(eb, r.Package)
-				if ver == "" {
-					continue
-				}
-				newR := r
-				newR.Version = ver
-				newR.BestVersion = ver
-				expanded = append(expanded, newR)
-			}
+		m := v.Metadata
+		if m == nil {
+			// The source can establish a version but cannot inherit the
+			// slot, flags or visibility of another indexed version.
+			m = &metadata.PackageMetadata{Category: original.Category, Package: original.Package, Version: v.Version, EAPI: v.EAPI}
 		}
+		item := toSearchResult(m, original.InstalledVersions)
+		item.Repository, item.RepoPath, item.OverlayIndex = original.Repository, original.RepoPath, original.OverlayIndex
+		item.Maintainers, item.Orphaned = original.Maintainers, original.Orphaned
+		if duplicates {
+			rows = append(rows, item)
+			continue
+		}
+		names = append(names, v.Version)
+		if v.Metadata != nil {
+			detail := versionDetails(m, item)
+			detail.Repository = original.Repository
+			details = append(details, detail)
+		}
+		best = item
 	}
-	return expanded
+	if len(names) > 0 {
+		best.AllVersions = names
+		best.VersionInfo = details
+		best.IUSE = collectedVersionIUSE(details)
+		rows = append(rows, best)
+	}
+	return rows
 }
 
 func collectedVersionIUSE(versions []VersionInfo) string {
@@ -901,15 +908,6 @@ func compareVersionStrings(a, b string) int {
 		return strings.Compare(a, b)
 	}
 	return av.Compare(bv)
-}
-
-func versionFromEbuild(ebuildPath, pkg string) string {
-	base := filepath.Base(ebuildPath)
-	name := strings.TrimSuffix(base, ".ebuild")
-	if strings.HasPrefix(name, pkg+"-") {
-		return name[len(pkg)+1:]
-	}
-	return ""
 }
 
 func bestVersionString(versions []string) string {
@@ -1045,7 +1043,7 @@ func loadInstalledIndex(vdbPath string, candidates []string) map[string][]Instal
 }
 
 func readInstalledVersion(dir, version string) (InstalledVersion, bool) {
-	if atomVersion, _ := atom.ParseVersion(version); atomVersion == nil {
+	if atomVersion, _ := atom.ParseVersion(version); atomVersion == nil || vdb.RequireKnownEAPI(dir) != nil {
 		return InstalledVersion{}, false
 	}
 	read := func(name string) string {

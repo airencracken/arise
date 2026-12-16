@@ -64,7 +64,12 @@ func runMaintain(args []string) int {
 		case "--fix":
 			fix = true
 		case "-h", "--help":
-			fmt.Println("Usage: arise [global options] maintain world --check|--fix")
+			fmt.Println(`Usage: arise [global options] maintain world --check|--fix
+  arise maintain world --check
+  arise --pretend maintain world --fix
+
+Review the preview before running --fix. Unverified entries stay selected.
+A check with findings or a fix with unresolved entries exits with status 1.`)
 			return 0
 		default:
 			fmt.Fprintf(os.Stderr, "maintain world: unknown option %q\n", arg)
@@ -86,21 +91,25 @@ func runMaintain(args []string) int {
 		fmt.Fprintf(os.Stderr, "maintain world: %v\n", err)
 		return 1
 	}
+	// Plain checks never emit or apply a plan. Avoid hashing every file
+	// in the VDB and repositories just to print the issues.
+	if check && !*jsonOutput {
+		printMaintainWorldReport(os.Stdout, report)
+		if len(report.Issues) != 0 {
+			return 1
+		}
+		return 0
+	}
 	state, err := maintainWorldStateSHA256(*worldFile, *vdbDir, *portageConfigRoot, repositories)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "maintain world: fingerprint state: %v\n", err)
 		return 1
 	}
 	document := newMaintainWorldDocument(report, state)
-
 	if check {
-		if *jsonOutput {
-			if err := writeMaintainWorldJSON(os.Stdout, document); err != nil {
-				fmt.Fprintf(os.Stderr, "maintain world: %v\n", err)
-				return 1
-			}
-		} else {
-			printMaintainWorldReport(os.Stdout, report)
+		if err := writeMaintainWorldJSON(os.Stdout, document); err != nil {
+			fmt.Fprintf(os.Stderr, "maintain world: %v\n", err)
+			return 1
 		}
 		if len(report.Issues) != 0 {
 			return 1
@@ -120,7 +129,13 @@ func runMaintain(args []string) int {
 			return 0
 		}
 	}
+	if !document.Complete && !*jsonOutput && strings.TrimSpace(*savePlan) == "" {
+		printUnverifiedEntries(os.Stdout, document.Issues)
+	}
 	if len(report.Actions) == 0 {
+		if !document.Complete {
+			return 1
+		}
 		if !*jsonOutput {
 			fmt.Fprintln(os.Stdout, "World file is clean.")
 		}
@@ -157,6 +172,22 @@ func runMaintain(args []string) int {
 		fmt.Fprintln(os.Stderr, "maintain world: state changed after planning; generate a new repair plan")
 		return 1
 	}
+	// A change between the initial scan and fingerprint could make an
+	// obsolete decision appear current. Recompute the plan under the lock.
+	lockedConfig, err := portage.LoadEffectiveConfig(*portageConfigRoot)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "maintain world: reload Portage configuration: %v\n", err)
+		return 1
+	}
+	lockedReport, err := worldmaint.CheckRepositories(*worldFile, *vdbDir, maintainRepositoryRoots(*repoPath, *portageConfigRoot), lockedConfig)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "maintain world: recheck selections: %v\n", err)
+		return 1
+	}
+	if newMaintainWorldDocument(lockedReport, lockedState).PlanSHA256 != document.PlanSHA256 {
+		fmt.Fprintln(os.Stderr, "maintain world: selections changed during planning; generate a new repair plan")
+		return 1
+	}
 	set, err := world.LoadWorld(*worldFile)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "maintain world: reload world: %v\n", err)
@@ -167,7 +198,15 @@ func runMaintain(args []string) int {
 		fmt.Fprintf(os.Stderr, "maintain world: commit repair: %v\n", err)
 		return 1
 	}
-	fmt.Fprintf(os.Stdout, "Repaired world file: %d action(s) applied.\n", len(report.Actions))
+	if !document.Complete {
+		if !*jsonOutput {
+			fmt.Fprintf(os.Stdout, "Applied %d world repair action(s). Unverified entries remain.\n", len(report.Actions))
+		}
+		return 1
+	}
+	if !*jsonOutput {
+		fmt.Fprintf(os.Stdout, "Repaired world file: %d action(s) applied.\n", len(report.Actions))
+	}
 	return 0
 }
 
@@ -179,6 +218,12 @@ func newMaintainWorldDocument(report worldmaint.Report, state string) maintainWo
 		Issues:        append([]worldmaint.Issue(nil), report.Issues...),
 		Actions:       append([]worldmaint.Action(nil), report.Actions...),
 		Summary:       maintainWorldSummary{Entries: len(report.Entries), Issues: len(report.Issues), Actions: len(report.Actions)},
+	}
+	for _, issue := range report.Issues {
+		if issue.Kind == worldmaint.Unverified {
+			document.Complete = false
+			break
+		}
 	}
 	document.PlanSHA256 = maintainWorldPlanSHA256(document)
 	return document
@@ -206,6 +251,8 @@ func maintainWorldStateSHA256(worldPath, vdbRoot, configRoot string, repoRoots [
 		inputs = append(inputs,
 			struct{ label, path string }{label + ":cache", repoRoot + "/metadata/md5-cache"},
 			struct{ label, path string }{label + ":profiles", repoRoot + "/profiles"},
+			struct{ label, path string }{label + ":eclass", repoRoot + "/eclass"},
+			struct{ label, path string }{label + ":layout", repoRoot + "/metadata/layout.conf"},
 		)
 	}
 	for _, input := range inputs {
@@ -288,7 +335,16 @@ func printMaintainWorldReport(writer io.Writer, report worldmaint.Report) {
 	}
 }
 
+func printUnverifiedEntries(writer io.Writer, issues []worldmaint.Issue) {
+	for _, issue := range issues {
+		if issue.Kind == worldmaint.Unverified {
+			fmt.Fprintf(writer, "  [%s] %s\n", issue.Kind, issue.Message)
+		}
+	}
+}
+
 func printMaintainWorldPlan(writer io.Writer, document maintainWorldDocument) {
+	printUnverifiedEntries(writer, document.Issues)
 	fmt.Fprintf(writer, "World repair plan (%d action(s)):\n", len(document.Actions))
 	actions := append([]worldmaint.Action(nil), document.Actions...)
 	sort.SliceStable(actions, func(i, j int) bool { return actions[i].Entry < actions[j].Entry })

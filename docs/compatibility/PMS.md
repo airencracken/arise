@@ -180,6 +180,8 @@ recognized identifier remains eligible.
 | Path | Expected result | Regression |
 | --- | --- | --- |
 | Package inspection | Exclude unsupported consumers and module owners. Check the selected cache against the ebuild header, source digest and inherited eclasses before reporting visibility. | [Inspection tests](../../internal/packageinspect/eapi_test.go) |
+| Search | Skip unknown EAPIs when expanding versions or reading installed metadata. A known header alone can identify a source version. Only a verified cache supplies its flags and visibility. | [Version and VDB cases](../../internal/search/eapi_test.go), [cache opens and master eclasses](../../internal/walker/versions_linux_test.go) |
+| World maintenance | Keep the selection if an unknown EAPI or unverified cache prevents a decision. Report `unverified` separately from safe repairs. A verified visible sibling can satisfy the selection. | [World cases](../../internal/worldmaint/eapi_test.go), [repair plans](../../cmd/arise/maintain_test.go) |
 | Installed listings and phase queries | Omit the version. The live query and precomputed `best_version` agree in ROOT, SYSROOT and BROOT. | [Text and JSON](../../cmd/arise/installed_eapi_test.go), [worker](../../internal/rebuild/query_eapi_test.go) |
 | Matching with slot, repository or USE constraints | Check EAPI before opening other metadata. | [File open events](../../internal/installedquery/eapi_linux_test.go) |
 | Collision checks and unmerge | Stop if shared ownership cannot be established. Keep the original files and VDB record. | [Ownership](../../internal/merge/unknown_eapi_test.go) |

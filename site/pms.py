@@ -250,7 +250,12 @@ CASE_SECTIONS = {
 		"TestPMSProviderRepair": ("8.3.4",),
 		"TestPMSVersionSelection": ("3.2", "3.3", "8.3.1"),
 	},
+	"internal/worldmaint": {
+		"TestPMSWorldEAPI": ("2.1", "7.3.1", "14.1"),
+	},
 	"internal/search": {
+		"TestPMSSearchExpansion": ("2.1", "7.3.1", "14.1"),
+		"TestPMSInstalledSearchEAPI": ("2.1",),
 		"TestPMSBestVisibleSearch": ("7.3.3", "7.3.4"),
 		"TestPMSProfileSetSearch": ("5.2.6", "5.2.7"),
 	},
@@ -262,6 +267,7 @@ CASE_SECTIONS = {
 		"TestPMSOfflineEAPI": ("2.1",),
 	},
 	"internal/walker": {
+		"TestPMSSourceReadOrder": ("2.1", "7.3.1", "14.1"),
 		"TestPMSCacheExpressions": ("4.7.1", "14.1"),
 		"TestPMSCacheInvariance": ("7.1", "7.3.7"),
 		"TestPMSRepositoryIdentity": ("4.1",),
@@ -429,7 +435,7 @@ def case_references(package, case, eapi):
 			"unset": ("5.3.2", "11.1"), "snapshot": ("11.1", "11.2"),
 			"compat": ("6",), "batch": ("6", "11.2"), "split": ("6", "11.2"),
 		}[mode]
-	elif name == "TestPMSInspectCache" and eapi == "9":
+	elif name in ("TestPMSInspectCache", "TestPMSSearchExpansion", "TestPMSSourceReadOrder", "TestPMSWorldEAPI") and eapi == "9":
 		sections += ("14.3",)
 	elif name == "TestPMSCacheInvariance":
 		sections += {"legacy": ("14.2",), "inherited": ("10.2",), "cached": ("14.1",), "unknown": ("14.1",)}.get(mode, ())

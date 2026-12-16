@@ -258,8 +258,12 @@ class SiteTests(unittest.TestCase):
 			self.assertEqual(set(roots), {"3.1.5", "4.4", "5.2.1", "5.2.2", "5.2.3"})
 			refs = dict(case_references("internal/vdb", f"TestPMSInventoryEAPIDamagedFields/{api}", api))
 			self.assertEqual(set(refs), {"2.1"})
-			refs = dict(case_references("internal/packageinspect", f"TestPMSInspectCache/{api}", api))
-			self.assertEqual(set(refs), {"2.1", "7.3.1", "14.1"} | ({"14.3"} if api == "9" else set()))
+			refs = dict(case_references("internal/search", f"TestPMSInstalledSearchEAPI/{api}", api))
+			self.assertEqual(set(refs), {"2.1"})
+			for package, case in (("packageinspect", "TestPMSInspectCache"), ("search", "TestPMSSearchExpansion"),
+					("walker", "TestPMSSourceReadOrder"), ("worldmaint", "TestPMSWorldEAPI")):
+				refs = dict(case_references(f"internal/{package}", f"{case}/{api}", api))
+				self.assertEqual(set(refs), {"2.1", "7.3.1", "14.1"} | ({"14.3"} if api == "9" else set()))
 			refs = dict(case_references("internal/vdb", f"TestPMSInstalledNames/{api}", api))
 			self.assertEqual(set(refs), {"3.1.1", "3.1.2"})
 			for form in ("legacy", "standard"):
