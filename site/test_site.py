@@ -131,6 +131,23 @@ class SiteTests(unittest.TestCase):
 		self.assertIn("tree-audit.html", self.pages["pms.html"].links)
 		self.assertIn("differences.html#repository-versions", self.pages["tree-audit.html"].links)
 
+	def test_profile_policy(self):
+		from differences import SNAPSHOT
+		page = self.pages["differences.html"]
+		self.assertIn("profile-policy.json", page.links)
+		self.assertIn("profile-policy.html", page.links)
+		data = json.loads((OUT / "profile-policy.json").read_text())
+		self.assertEqual(data, json.loads(SNAPSHOT.with_name("profile-policy.json").read_text()))
+		self.assertEqual(len(data["rows"]), 45)
+		for api in "789":
+			rows = [r for r in data["rows"] if r["eapi"] == api]
+			self.assertEqual(len({r["name"] for r in rows}), 15)
+			for r in rows:
+				self.assertEqual(r["arise"], r["portage"])
+				self.assertEqual(r["arise"]["system"], r["pkgcore"]["system"])
+			self.assertEqual({r["name"] for r in rows if r["arise"]["use"] != r["pkgcore"]["use"]},
+				{"also-testing", "foreign-testing", "foreign-stable", "all-testing", "unrestricted"})
+
 	def test_profile_differences(self):
 		from differences import SNAPSHOT
 		page = self.pages["differences.html"]

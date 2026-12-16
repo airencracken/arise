@@ -125,6 +125,7 @@ REBUILD_SECTIONS = {
 }
 
 CASE_SECTIONS = {
+	"cmd/arise-pms-adapter": {"TestPMSProfilePolicy": ("5.2.12",)},
 	"internal/ebuild": {"TestPMSEAPIHeaders": ("7.3.1",)},
 	"internal/phaseproto": WORKER_SECTIONS,
 	"internal/vdbrepair": {
@@ -493,7 +494,16 @@ def case_references(package, case, eapi):
 	if not sections:
 		return
 	mode = case.split("/")[-1]
-	if name == "TestPMSWorkerStartup":
+	if name == "TestPMSProfilePolicy":
+		if mode.startswith(("owner-", "explicit-", "unknown-")):
+			sections = ("5.2.2",)
+		elif mode == "system":
+			sections = ("5.2.6",)
+		elif mode == "disabled":
+			sections = ("5.2.10",)
+		elif eapi == "9":
+			sections += ("5.2.11",)
+	elif name == "TestPMSWorkerStartup":
 		sections = {
 			"metadata": ("7.3.1",), "phase": ("7.3.1",),
 			"unset": ("5.3.2", "11.1"), "snapshot": ("11.1", "11.2"),

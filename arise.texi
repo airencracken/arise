@@ -706,6 +706,19 @@ index and profile. Suggested intermediate upgrades and policy changes
 are read-only. Binary mode uses local archives without a source repository.
 An unverified plan returns status 1.
 
+@item rescue plan or rescue apply with @option{--recovery-policy=strict|targeted}
+The default @option{strict} requires clean dependencies. For explicit
+source targets, @option{targeted} can defer unchanged dependency or
+@code{REQUIRED_USE} findings outside the repair and its prerequisites.
+New failures, blockers and incomplete installed records still stop repair.
+
+@example
+arise rescue plan --recovery-policy=targeted dev-lang/python:3.13
+@end example
+
+Review the deferred findings in each stage. Repeat the policy when
+approving a saved plan. Run @code{arise doctor deps} after the repair.
+
 @item rescue bootstrap [--python @var{minor}] [--create]
 Preview temporary Python and emerge entry points without a backup.
 Use @option{--create} inside a trusted target or prepared chroot to

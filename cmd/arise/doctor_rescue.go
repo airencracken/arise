@@ -31,6 +31,7 @@ func (f rescueFinding) manualReview() bool {
 }
 
 type rescueReport struct {
+	dependencies        []planvalidate.Violation
 	Schema              int             `json:"schema"`
 	Records             int             `json:"records_read"`
 	DependenciesChecked bool            `json:"dependencies_checked"`
@@ -94,7 +95,8 @@ func diagnoseRescue(ctx context.Context, root, db string) (rescueReport, error) 
 		return r, err
 	}
 	if r.DependenciesChecked {
-		for _, f := range planvalidate.InstalledFindings(planadapter.InstalledState(pkgs)) {
+		r.dependencies = planvalidate.InstalledFindings(planadapter.InstalledState(pkgs))
+		for _, f := range r.dependencies {
 			r.Findings = append(r.Findings, rescueFinding{"deps", f.Package, f.Message, "arise doctor deps"})
 		}
 	}

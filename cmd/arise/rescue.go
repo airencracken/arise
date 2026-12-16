@@ -23,25 +23,27 @@ import (
 )
 
 type rescueStage struct {
-	sources []resolve.PkgAction
-	Targets []string     `json:"targets"`
-	Actions []jsonAction `json:"actions"`
+	Deferred []planvalidate.Violation `json:"deferred_findings,omitempty"`
+	sources  []resolve.PkgAction
+	Targets  []string     `json:"targets"`
+	Actions  []jsonAction `json:"actions"`
 }
 
 var errManualRescueReview = errors.New("only manual checks remain. No package changes proposed. Run arise --verbose doctor rescue for details.")
 
 type repairPlan struct {
-	Search     *repairSearchReport `json:"search,omitempty"`
-	Schema     int                 `json:"schema"`
-	Source     string              `json:"source"`
-	Verified   bool                `json:"verified"`
-	Attempts   int                 `json:"attempts"`
-	Problems   []string            `json:"problems,omitempty"`
-	Changes    []string            `json:"policy_changes,omitempty"`
-	Unresolved int                 `json:"unresolved_checks,omitempty"`
-	Cleanup    *cleanupPreview     `json:"cleanup,omitempty"`
-	Stages     []rescueStage       `json:"stages"`
-	Limits     []string            `json:"limitations,omitempty"`
+	RecoveryPolicy string              `json:"recovery_policy,omitempty"`
+	Search         *repairSearchReport `json:"search,omitempty"`
+	Schema         int                 `json:"schema"`
+	Source         string              `json:"source"`
+	Verified       bool                `json:"verified"`
+	Attempts       int                 `json:"attempts"`
+	Problems       []string            `json:"problems,omitempty"`
+	Changes        []string            `json:"policy_changes,omitempty"`
+	Unresolved     int                 `json:"unresolved_checks,omitempty"`
+	Cleanup        *cleanupPreview     `json:"cleanup,omitempty"`
+	Stages         []rescueStage       `json:"stages"`
+	Limits         []string            `json:"limitations,omitempty"`
 }
 
 func runRescue(args []string) int {
@@ -94,9 +96,16 @@ func runRescue(args []string) int {
 
 func printRepairPlan(p repairPlan) {
 	fmt.Printf("Read-only %s repair plan  |  %d attempts\n", p.Source, p.Attempts)
+	if p.RecoveryPolicy != "" {
+		fmt.Println("Recovery policy  " + p.RecoveryPolicy)
+	}
 	p.printSearch(os.Stdout)
 	if p.Verified {
-		fmt.Println("Dependency validation passed.")
+		if p.RecoveryPolicy == targetedRepair {
+			fmt.Println("Targeted dependency checks passed.")
+		} else {
+			fmt.Println("Dependency validation passed.")
+		}
 	} else {
 		fmt.Println("No verified repair plan.")
 	}
@@ -120,6 +129,9 @@ func printRepairPlan(p repairPlan) {
 	for i, s := range p.Stages {
 		fmt.Printf("\nRebuild stage %d  |  %d actions\n", i+1, len(s.Actions))
 		fmt.Printf("  Targets  %s\n", strings.Join(s.Targets, " "))
+		for _, v := range s.Deferred {
+			fmt.Printf("  Deferred  %s  %s  %s  %s\n", reportText(v.Package), v.Kind, reportText(v.DependencyClass), reportText(v.Requirement))
+		}
 		for _, a := range s.Actions {
 			fmt.Printf("  %s %s:%s  %s\n", a.Action, a.CPV, a.Slot, a.Reason)
 		}
@@ -153,6 +165,7 @@ func planRepairs(ctx context.Context, args []string) (repairPlan, error) {
 
 func withRepairScenario(ctx context.Context, args []string, plan func(context.Context, repairScenario) (repairPlan, error)) (repairPlan, error) {
 	p := repairPlan{Schema: 1, Source: "repository", Stages: []rescueStage{}}
+	p.RecoveryPolicy, _ = ctx.Value(recoveryPolicyKey{}).(string)
 	binary := len(args) > 0 && args[0] == "--binary"
 	if binary {
 		args = args[1:]
@@ -301,7 +314,7 @@ func installStageError(result *resolve.ResolveResult) error {
 }
 
 // Check the full resulting state, including previously broken packages.
-// Refuse removals, partial plans and validation that only waives old errors.
+// Strict by default. A targeted recovery must account for each deferred finding.
 func checkedStage(ctx context.Context, g *resolve.DepGraph, targets []string, cfg resolve.ResolveConfig) (*resolve.ResolveResult, *independentPlanAudit, error) {
 	result, err := resolve.ResolveContext(ctx, g, targets, cfg)
 	if err != nil {
@@ -321,6 +334,10 @@ func checkedStage(ctx context.Context, g *resolve.DepGraph, targets []string, cf
 		return result, nil, err
 	}
 	validation := planvalidate.ValidateFinalState(audit.fixture, audit.plan)
+	if !validation.Valid && ctx.Value(recoveryPolicyKey{}) == targetedRepair {
+		audit.deferred, err = planvalidate.DeferredRepairFindings(audit.fixture, audit.plan, validation)
+		return result, audit, err
+	}
 	if !validation.Valid {
 		if len(validation.Violations) > 0 {
 			v := validation.Violations[0]

@@ -89,6 +89,14 @@ set carries updated directory evidence, the affected artifacts also include
 Each entry has a relative `path`, `size` and `mtime_unix_nano`. The outer
 report version is independent of the [signed set format](rescue.md#verify-a-recovery-set).
 
+For explicit source repairs, `arise --json rescue plan --recovery-policy=targeted dev-lang/python:3.13`
+sets `.recovery_policy` to `targeted`. An absent policy means `strict`.
+Inspect `.stages[]?.deferred_findings[]?` even when `.verified` is true.
+Each entry identifies a pre-existing problem by package, kind, and any
+applicable dependency class and requirement. The same fields appear in
+the [saved rescue preview](rescue.md#repair-one-package-while-another-remains-broken)
+and are covered by its approval digest.
+
 For automatic source repair, read the optional `.cleanup` object **before**
 `.stages`. It contains the same cleanup fields. A verified repair assumes
 the proposed cleanup and any listed policy changes. Check `.limitations`

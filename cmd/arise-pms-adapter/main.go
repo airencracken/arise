@@ -1,5 +1,5 @@
 // Command arise-pms-adapter answers Gentooling's portable PMS tests.
-// It never opens a repository, index or installed package database.
+// Profile cases use disposable fixtures and never load host configuration.
 package main
 
 import (
@@ -40,6 +40,9 @@ func flagSet(raw string) map[string]bool {
 func evaluate(r request) (string, error) {
 	if r.ID < 1 || !eapi.Lookup(r.EAPI).Executable {
 		return "", fmt.Errorf("unsupported case %d EAPI %q", r.ID, r.EAPI)
+	}
+	if r.Op == "profile-policy" {
+		return policyAnswer(r)
 	}
 	arity := 1
 	switch r.Op {

@@ -36,7 +36,7 @@ func (p rescueApproval) steps() []rescueStep {
 	}
 	for _, stage := range p.Stages {
 		if len(stage.Actions) > 0 {
-			steps = append(steps, rescueStep{rescueStage: stage, operation: "install"})
+			steps = append(steps, rescueStep{rescueStage: stage, operation: "install", findings: len(stage.Deferred)})
 		}
 	}
 	return steps
@@ -141,19 +141,36 @@ func (p rescueApproval) verifyResult(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if !report.DependenciesChecked {
-		return fmt.Errorf("final installed state could not be validated")
-	}
-	for _, f := range report.Findings {
-		if !p.separateFinding(f) {
-			return fmt.Errorf("after rescue: %s %s. Run arise doctor rescue", reportText(f.Subject), reportText(f.Problem))
-		}
+	if err := p.checkReport(report); err != nil {
+		return err
 	}
 	if len(report.Findings) == 0 {
 		fmt.Println("Rescue verified. The installed system checks found no remaining issues.")
 	} else {
 		fmt.Println("Package repair verified. Review the remaining findings separately.")
 		fmt.Print(report.summary(*verbose, false))
+	}
+	return nil
+}
+
+func (p rescueApproval) checkReport(report rescueReport) error {
+	if !report.DependenciesChecked {
+		return fmt.Errorf("final installed state could not be validated")
+	}
+	var expected []planvalidate.Violation
+	if p.RecoveryPolicy == targetedRepair && len(p.Stages) > 0 {
+		expected = p.Stages[len(p.Stages)-1].Deferred
+	}
+	if !slices.Equal(expected, report.dependencies) {
+		return fmt.Errorf("installed dependencies differ from the reviewed rescue plan. Run arise doctor deps")
+	}
+	for _, f := range report.Findings {
+		if f.Area == "deps" && len(expected) > 0 {
+			continue
+		}
+		if !p.separateFinding(f) {
+			return fmt.Errorf("after rescue: %s %s. Run arise doctor rescue", reportText(f.Subject), reportText(f.Problem))
+		}
 	}
 	return nil
 }
@@ -191,6 +208,9 @@ func (p rescueApproval) validateStep(ctx context.Context, s rescueStep, before r
 	findings := planvalidate.InstalledFindings(planadapter.InstalledState(pkgs))
 	if len(findings) != s.findings {
 		return current, fmt.Errorf("expected %d dependency findings, got %d", s.findings, len(findings))
+	}
+	if s.operation == "install" && !slices.Equal(s.Deferred, findings) {
+		return current, fmt.Errorf("dependency findings differ from the reviewed rescue stage")
 	}
 	if s.operation == "uninstall" {
 		projected := slices.DeleteFunc(slices.Clone(old), func(pkg vdb.Package) bool { return slices.Contains(s.Targets, "="+pkg.CPV()) })

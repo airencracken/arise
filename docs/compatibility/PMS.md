@@ -31,6 +31,7 @@ Browse [where the tools disagree](DIFFERENCES.md) and the
 The [USE assertion audit](PMS_USE.md) covers selection, plan replay, recovery and phase entry.
 The [EAPI audit](PMS_EAPI.md) covers identifier handling, header extraction and worker checks.
 The [repository layout audit](PMS_TREE.md) covers discovery, mounted inspection and installed slot changes.
+The [profile policy audit](PMS_PROFILE.md) checks parent EAPIs, system packages and stable USE decisions.
 The [profile stacking audit](PMS_STACK.md) covers the nine incremental variables and ordinary replacements.
 
 ## Coverage by EAPI

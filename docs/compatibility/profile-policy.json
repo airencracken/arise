@@ -1,0 +1,2308 @@
+{
+  "gentooling": "v0.11.2-0.20261216205832-90fd2ec9a441",
+  "portage": "3.0.82.2",
+  "pkgcore": "0.12.47",
+  "rows": [
+    {
+      "eapi": "7",
+      "name": "owner-seven",
+      "keywords": "amd64",
+      "extra": [],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "owner-eight",
+      "keywords": "amd64",
+      "extra": [],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "owner-nine",
+      "keywords": "amd64",
+      "extra": [],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "explicit-eight",
+      "keywords": "amd64",
+      "extra": [],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "explicit-nine",
+      "keywords": "amd64",
+      "extra": [],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "system",
+      "keywords": "amd64",
+      "extra": [],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/gone",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/gone",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/gone",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "disabled",
+      "keywords": "amd64",
+      "extra": [],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "stable",
+      "keywords": "amd64 ~arm64",
+      "extra": [],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "testing",
+      "keywords": "~amd64",
+      "extra": [
+        "~amd64"
+      ],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "also-testing",
+      "keywords": "amd64",
+      "extra": [
+        "~amd64"
+      ],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "foreign-testing",
+      "keywords": "amd64 ~arm64",
+      "extra": [
+        "~arm64"
+      ],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "foreign-stable",
+      "keywords": "arm64",
+      "extra": [
+        "arm64"
+      ],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "unlisted",
+      "keywords": "amd64 -*",
+      "extra": [],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "all-testing",
+      "keywords": "amd64",
+      "extra": [
+        "~*"
+      ],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "unrestricted",
+      "keywords": "amd64",
+      "extra": [
+        "**"
+      ],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "owner-seven",
+      "keywords": "amd64",
+      "extra": [],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "owner-eight",
+      "keywords": "amd64",
+      "extra": [],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "owner-nine",
+      "keywords": "amd64",
+      "extra": [],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "explicit-eight",
+      "keywords": "amd64",
+      "extra": [],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "explicit-nine",
+      "keywords": "amd64",
+      "extra": [],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "system",
+      "keywords": "amd64",
+      "extra": [],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/gone",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/gone",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/gone",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "disabled",
+      "keywords": "amd64",
+      "extra": [],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "stable",
+      "keywords": "amd64 ~arm64",
+      "extra": [],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "testing",
+      "keywords": "~amd64",
+      "extra": [
+        "~amd64"
+      ],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "also-testing",
+      "keywords": "amd64",
+      "extra": [
+        "~amd64"
+      ],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "foreign-testing",
+      "keywords": "amd64 ~arm64",
+      "extra": [
+        "~arm64"
+      ],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "foreign-stable",
+      "keywords": "arm64",
+      "extra": [
+        "arm64"
+      ],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "unlisted",
+      "keywords": "amd64 -*",
+      "extra": [],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "all-testing",
+      "keywords": "amd64",
+      "extra": [
+        "~*"
+      ],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "unrestricted",
+      "keywords": "amd64",
+      "extra": [
+        "**"
+      ],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "global",
+          "parent",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "owner-seven",
+      "keywords": "amd64",
+      "extra": [],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "forced",
+          "leaf",
+          "restored"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "forced",
+          "leaf",
+          "restored"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "forced",
+          "leaf",
+          "restored"
+        ]
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "owner-eight",
+      "keywords": "amd64",
+      "extra": [],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "forced",
+          "leaf",
+          "restored"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "forced",
+          "leaf",
+          "restored"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "forced",
+          "leaf",
+          "restored"
+        ]
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "owner-nine",
+      "keywords": "amd64",
+      "extra": [],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "forced",
+          "global",
+          "leaf",
+          "parent",
+          "restored"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "forced",
+          "global",
+          "leaf",
+          "parent",
+          "restored"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "forced",
+          "global",
+          "leaf",
+          "parent",
+          "restored"
+        ]
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "explicit-eight",
+      "keywords": "amd64",
+      "extra": [],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "forced",
+          "leaf",
+          "parent",
+          "restored"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "forced",
+          "leaf",
+          "parent",
+          "restored"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "forced",
+          "leaf",
+          "parent",
+          "restored"
+        ]
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "explicit-nine",
+      "keywords": "amd64",
+      "extra": [],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "forced",
+          "global",
+          "leaf",
+          "parent",
+          "restored"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "forced",
+          "global",
+          "leaf",
+          "parent",
+          "restored"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "forced",
+          "global",
+          "leaf",
+          "parent",
+          "restored"
+        ]
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "system",
+      "keywords": "amd64",
+      "extra": [],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/gone",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "forced",
+          "global",
+          "leaf",
+          "parent",
+          "restored"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/gone",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "forced",
+          "global",
+          "leaf",
+          "parent",
+          "restored"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/gone",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "forced",
+          "global",
+          "leaf",
+          "parent",
+          "restored"
+        ]
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "disabled",
+      "keywords": "amd64",
+      "extra": [],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "forced",
+          "global",
+          "leaf",
+          "parent",
+          "restored"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "forced",
+          "global",
+          "leaf",
+          "parent",
+          "restored"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "forced",
+          "global",
+          "leaf",
+          "parent",
+          "restored"
+        ]
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "stable",
+      "keywords": "amd64 ~arm64",
+      "extra": [],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "forced",
+          "global",
+          "leaf",
+          "parent",
+          "restored"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "forced",
+          "global",
+          "leaf",
+          "parent",
+          "restored"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "forced",
+          "global",
+          "leaf",
+          "parent",
+          "restored"
+        ]
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "testing",
+      "keywords": "~amd64",
+      "extra": [
+        "~amd64"
+      ],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "also-testing",
+      "keywords": "amd64",
+      "extra": [
+        "~amd64"
+      ],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "forced",
+          "global",
+          "leaf",
+          "parent",
+          "restored"
+        ]
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "foreign-testing",
+      "keywords": "amd64 ~arm64",
+      "extra": [
+        "~arm64"
+      ],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "forced",
+          "global",
+          "leaf",
+          "parent",
+          "restored"
+        ]
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "foreign-stable",
+      "keywords": "arm64",
+      "extra": [
+        "arm64"
+      ],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "forced",
+          "global",
+          "leaf",
+          "parent",
+          "restored"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "forced",
+          "global",
+          "leaf",
+          "parent",
+          "restored"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "unlisted",
+      "keywords": "amd64 -*",
+      "extra": [],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "forced",
+          "global",
+          "leaf",
+          "parent",
+          "restored"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": true,
+        "use": [
+          "base",
+          "forced",
+          "global",
+          "leaf",
+          "parent",
+          "restored"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "forced",
+          "global",
+          "leaf",
+          "parent",
+          "restored"
+        ]
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "all-testing",
+      "keywords": "amd64",
+      "extra": [
+        "~*"
+      ],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "forced",
+          "global",
+          "leaf",
+          "parent",
+          "restored"
+        ]
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "unrestricted",
+      "keywords": "amd64",
+      "extra": [
+        "**"
+      ],
+      "arise": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "portage": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "stable": false,
+        "use": [
+          "base",
+          "drop",
+          "forced",
+          "order",
+          "restored",
+          "stable"
+        ]
+      },
+      "pkgcore": {
+        "system": [
+          "cat/base",
+          "cat/leaf"
+        ],
+        "use": [
+          "base",
+          "forced",
+          "global",
+          "leaf",
+          "parent",
+          "restored"
+        ]
+      }
+    }
+  ]
+}

@@ -303,6 +303,9 @@ func main() {
 	if optionErr == nil {
 		commandContext, cmdArgs, optionErr = commandEffort(commandContext, cmd, cmdArgs)
 	}
+	if optionErr == nil {
+		commandContext, cmdArgs, optionErr = recoveryOptions(commandContext, cmd, cmdArgs)
+	}
 	if optionErr != nil {
 		fmt.Fprintln(os.Stderr, optionErr)
 		os.Exit(2)

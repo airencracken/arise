@@ -5,7 +5,7 @@ The [queue](pms-review.tsv) preserves the 175 open references at Arise
 `ed86349`. Repeated wording across editions counts several times. One
 experiment can answer several questions.
 
-[EAPI](PMS_EAPI.md), [TREE](PMS_TREE.md), [STACK](PMS_STACK.md) and [USE](PMS_USE.md) are checked for all three editions. The separate
+[EAPI](PMS_EAPI.md), [TREE](PMS_TREE.md), [STACK](PMS_STACK.md), [USE](PMS_USE.md) and [PROFILE](PMS_PROFILE.md) are checked for all three editions. The separate
 [child substitution question](DIFFERENCES.md#profile-substitutions) remains open.
 
 ## First session
@@ -14,13 +14,12 @@ Run these from the repository root.
 
 ```sh
 python3 -B scripts/pms_review.py
-python3 -B scripts/pms_review.py PROFILE --eapi 9
-go test -count=1 ./internal/portage ./internal/repositoryquery -run 'Profile|Stable'
+python3 -B scripts/pms_review.py ENV --eapi 9
+go test -count=1 ./internal/phaseproto ./internal/rebuild -run 'Environment|Export'
 ```
 
-Start with **PROFILE**. Keep the ebuild fixed and change just the
-repository that owns a parent profile. Check the resulting system set,
-stable keyword decision and final USE flags against algorithm 5.1.
+Start with **ENV**. Capture what the phase and a child process see.
+Check exported variables and absent names independently.
 
 ## Work order
 

@@ -155,6 +155,10 @@ def worker_cases(eapi):
 
 CHECKS = {
 	"pms": {
+		"cmd/arise-pms-adapter": [f"TestPMSProfilePolicy/{api}/{mode}" for api in EAPIS
+			for mode in ("owner-seven", "owner-eight", "owner-nine", "explicit-eight", "explicit-nine",
+				"unknown-parent", "unknown-owner", "unknown-leaf", "system", "disabled", "stable",
+				"testing", "also-testing", "foreign-testing", "foreign-stable", "unlisted", "all-testing", "unrestricted")],
 		"internal/eapi": ["TestPMSEAPIIdentity", "TestPMSEAPIComparisons"],
 		"internal/eclass": ["TestPMSEclassNames"],
 		"internal/ebuild": [*[case for api in EAPIS for case in header_cases(api)],
@@ -435,6 +439,8 @@ CHECKS = {
 		"cmd/arise": ["TestInspectRepositoryRoots", "TestPrefixCLI", "TestPrefixConfig", "TestPrefixProtectionQueries", "TestInfoUseExpandDescriptions"],
 	},
 	"recovery": {
+		"internal/planvalidate": [f"TestDeferredRepairFindings/{case}" for case in (
+			"unrelated", "any-of", "required-use", "direct", "build-chain", "new", "blocker", "binary", "partial", "truncated", "replaced")],
 		"internal/integration": [f"TestPMSPhaseExecution/{api}/postinst-failure" for api in EAPIS],
 		"internal/portage": ["TestUnsafeProtectionEnvironment"],
 		"internal/phaseproto": ["TestWorkerUseDisconnect", "TestWorkerUseProtocol"],
@@ -460,7 +466,8 @@ CHECKS = {
 			"TestResumeRejectsCheckpointAdvancedDuringPlanning", "TestCheckpointLeaseCoversFinalBookkeeping",
 			*[f"TestPreBuildBlockerFailure/{case}" for case in ("bad-id","preflight","recovery","build")]],
 		"internal/moveinst": ["TestSavedRecipeCollision", "TestApplyIsJournaledAndIdempotent", "TestApplyRollsBackRenameAndMetadataOnFailure"],
-		"cmd/arise": [*[f"TestPMSInstalledDescriptions/{eapi}/{mode}" for eapi in EAPIS
+		"cmd/arise": ["TestRecoveryPolicyScope", "TestTargetedRecovery", "TestRecoveryPolicyApproval",
+			*[f"TestPMSInstalledDescriptions/{eapi}/{mode}" for eapi in EAPIS
 				for mode in ("annotate", "missing", "fallback", "orphan", "ambiguous")],
 			"TestMaintainWorldUnknownEAPI", "TestWorldPlanBindsEclasses",
 			"TestDoctorInstalledConstraints", "TestSlotMoveApproval", "TestMoveInstRepositoryDrift/profile-eapi", "TestMoveInstRepositoryDrift/linked-update",

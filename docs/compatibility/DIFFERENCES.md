@@ -65,6 +65,33 @@ link loop and returned no versions. `emerge --pretend --nodeps` hit
 See the [repository audit](PMS_TREE.md) and
 [comparison fixture](../../internal/walker/tree_compare_live_test.go).
 
+## Profile policy
+
+All three tools admitted the package and agreed on system membership
+in 45 valid profiles. Portage 3.0.82.2 matched Arise on every enabled
+flag. pkgcore 0.12.47 differed in five cases per EAPI, 15 in total.
+Both `emerge` and `pmerge` reproduced their respective library results.
+
+Each row starts with `ACCEPT_KEYWORDS="amd64"`. The extra acceptance
+rule applies to this package only. “Stable” means the resulting flags
+include the stable-only profile settings.
+
+| KEYWORDS | Extra acceptance | Arise and Portage | pkgcore |
+| --- | --- | --- | --- |
+| `amd64` | `~amd64` | Testing | Stable |
+| `amd64 ~arm64` | `~arm64` | Testing | Stable |
+| `arm64` | `arm64` | Stable | Testing |
+| `amd64` | `~*` | Testing | Stable |
+| `amd64` | `**` | Testing | Stable |
+
+The stable result enables `global` and `parent` and masks `order`.
+On EAPI 9 it also enables `leaf` and disables `drop` and `stable`.
+Read the [profile policy audit](PMS_PROFILE.md) for the visibility test.
+These are synthetic inputs. Nine unsupported EAPI cases are excluded.
+The [live profile comparison](PMS.md#compare-profile-decisions) measures
+a separate effect. On the split-usr desktop, all 108 differences in
+`REQUIRED_USE` results disappeared with identical USE settings.
+
 ## Profile substitutions
 
 **Open question** — When a child profile sets `USE="three"` after a
@@ -89,6 +116,7 @@ make compare-use-choices
 python3 -B scripts/compare_use_commands.py > use-commands.jsonl
 make compare-version-operators
 python3 -B scripts/compare_profile_stacking.py > profile-results.json
+python3 -I -B scripts/compare_profile_policy.py > policy-results.json
 ```
 
 - **USE choices** declare `a b c d e`. Only the listed flags are enabled.

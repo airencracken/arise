@@ -58,9 +58,9 @@ func searchRepairs(ctx context.Context, nodes graph.ResolverNodes, targets []str
 	if ctx.Err() != nil {
 		return p, ctx.Err()
 	}
-	result, _, err := s.try(g, targets, cfg)
+	result, audit, err := s.try(g, targets, cfg)
 	if err == nil {
-		s.accept("Current policy", nil, []rescueStage{stageFor(targets, result)})
+		s.accept("Current policy", nil, []rescueStage{stageFor(targets, result, audit)})
 		if e.budget.grouped > 0 && len(targets) > 1 && len(reducible) > 0 {
 			s.reduceRebuilds(g, reducible)
 		}
@@ -99,7 +99,7 @@ func (s *repairSearch) tryInstalledDependencies(nodes graph.ResolverNodes, g *re
 	}
 	s.progress("Checking dependencies recorded at installation")
 	cfg.DynamicDeps = false
-	result, _, err := s.try(g, s.targets, cfg)
+	result, audit, err := s.try(g, s.targets, cfg)
 	if err != nil || len(result.Install) == 0 {
 		if err != nil && result != nil && (len(result.Uninstall) > 0 || len(result.Conflicts) > 0) && !slices.Contains(p.Problems, err.Error()) {
 			p.Problems = append(p.Problems, "With installed dependencies, "+err.Error())
@@ -109,7 +109,7 @@ func (s *repairSearch) tryInstalledDependencies(nodes graph.ResolverNodes, g *re
 		}
 		return false
 	}
-	s.accept("Retain installed dependencies", nil, []rescueStage{stageFor(s.targets, result)})
+	s.accept("Retain installed dependencies", nil, []rescueStage{stageFor(s.targets, result, audit)})
 	return true
 }
 
@@ -129,7 +129,7 @@ func (s *repairSearch) reduceRebuilds(g *resolve.DepGraph, allowed map[string]bo
 		if len(trial) == 0 {
 			continue
 		}
-		result, _, err := s.try(g, trial, s.cfg)
+		result, audit, err := s.try(g, trial, s.cfg)
 		if err != nil || len(result.Install) == 0 || len(result.Install) >= s.best[0].Actions {
 			continue
 		}
@@ -137,7 +137,7 @@ func (s *repairSearch) reduceRebuilds(g *resolve.DepGraph, allowed map[string]bo
 			continue
 		}
 		targets = trial
-		s.accept("Fewer explicit rebuilds", nil, []rescueStage{stageFor(trial, result)})
+		s.accept("Fewer explicit rebuilds", nil, []rescueStage{stageFor(trial, result, audit)})
 	}
 }
 
@@ -168,8 +168,8 @@ func (s *repairSearch) done() bool {
 	return s.ctx.Err() != nil || s.attempts >= s.budget.attempts || (len(s.best) > 0 && s.budget.grouped == 0)
 }
 
-func stageFor(targets []string, result *resolve.ResolveResult) rescueStage {
-	return rescueStage{result.Install, targets, jsonActions(result.Install)}
+func stageFor(targets []string, result *resolve.ResolveResult, audit *independentPlanAudit) rescueStage {
+	return rescueStage{sources: result.Install, Targets: targets, Actions: jsonActions(result.Install), Deferred: audit.deferred}
 }
 
 func (s *repairSearch) explore(nodes graph.ResolverNodes, g *resolve.DepGraph, result *resolve.ResolveResult) error {
@@ -205,11 +205,11 @@ func (s *repairSearch) intermediates(nodes graph.ResolverNodes, g *resolve.DepGr
 		if err != nil {
 			return err
 		}
-		stages := append(slices.Clone(prefix), stageFor(targets, first))
+		stages := append(slices.Clone(prefix), stageFor(targets, first, audit))
 		projected := next.ToResolveGraph()
-		last, _, err := s.try(projected, s.targets, s.cfg)
+		last, lastAudit, err := s.try(projected, s.targets, s.cfg)
 		if err == nil {
-			s.accept("Intermediate upgrade", nil, append(stages, stageFor(s.targets, last)))
+			s.accept("Intermediate upgrade", nil, append(stages, stageFor(s.targets, last, lastAudit)))
 		} else if len(stages)+1 < s.budget.stages && !s.done() {
 			if err := s.intermediates(next, projected, stages); err != nil {
 				return err
@@ -258,6 +258,9 @@ func (s *repairSearch) finish(p repairPlan) (repairPlan, error) {
 	}
 	best := s.best[0]
 	p.Verified, p.Changes, p.Stages = true, best.Changes, best.Stages
+	if len(p.Stages) > 0 && len(p.Stages[len(p.Stages)-1].Deferred) > 0 {
+		p.Limits = append(p.Limits, "Unrelated dependency findings will remain. Run arise doctor deps after this repair.")
+	}
 	p.Search.Strategy, p.Search.Downgrades = best.Name, best.Downgrades
 	p.Search.Alternatives = s.best[1:]
 	if len(s.best) > 1 {
@@ -300,9 +303,10 @@ func (s *repairSearch) policies(g *resolve.DepGraph, initial *resolve.ResolveRes
 				cfg.PortageConfig = repairPolicy(cfg.PortageConfig, line)
 			}
 			var err error
-			candidate, _, err = s.try(g, s.targets, cfg)
+			var audit *independentPlanAudit
+			candidate, audit, err = s.try(g, s.targets, cfg)
 			if err == nil {
-				s.accept("Requires policy review", changes, []rescueStage{stageFor(s.targets, candidate)})
+				s.accept("Requires policy review", changes, []rescueStage{stageFor(s.targets, candidate, audit)})
 				continue
 			}
 		}

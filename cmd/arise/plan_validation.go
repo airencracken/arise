@@ -11,8 +11,9 @@ import (
 )
 
 type independentPlanAudit struct {
-	fixture planvalidate.Fixture
-	plan    planvalidate.Plan
+	deferred []planvalidate.Violation // Only for targeted rescue stages.
+	fixture  planvalidate.Fixture
+	plan     planvalidate.Plan
 }
 
 func prepareIndependentPlanAudit(graph *resolve.DepGraph, result *resolve.ResolveResult, targets []string, cfg resolve.ResolveConfig) (*independentPlanAudit, error) {

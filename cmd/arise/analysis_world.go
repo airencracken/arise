@@ -271,7 +271,7 @@ func prependRepairs(ctx context.Context, s *repairScenario, p *repairPlan, targe
 	for _, node := range s.nodes {
 		s.pkgs = append(s.pkgs, node.InstalledVersions...)
 	}
-	p.Stages = append(p.Stages, rescueStage{result.Install, targets, jsonActions(result.Install)})
+	p.Stages = append(p.Stages, rescueStage{sources: result.Install, Targets: targets, Actions: jsonActions(result.Install)})
 	p.Limits = append(p.Limits, "Repair dependencies first. Re-resolve after each stage. File damage is outside this world projection.")
 	return nil
 }
@@ -368,7 +368,7 @@ func (r *solutionReport) worldTrial(ctx context.Context, s repairScenario, p rep
 	}
 	p.Verified = true
 	p.Limits = append(slices.Clone(p.Limits), "World alternatives are conditional previews. A normal update will not apply these constraints.")
-	p.Stages = append(slices.Clone(p.Stages), rescueStage{result.Install, s.targets, jsonActions(result.Install)})
+	p.Stages = append(slices.Clone(p.Stages), rescueStage{sources: result.Install, Targets: s.targets, Actions: jsonActions(result.Install)})
 	i := len(r.Solutions)
 	r.add(name, p, s.pkgs)
 	if i < len(r.Solutions) {

@@ -542,6 +542,37 @@ For example, `arise --pretend install --effort quick sys-cluster/ceph`
 limits the alternatives checked after a failure. Solve and install default
 to normal.
 
+### Repair one package while another remains broken
+
+By default, `rescue plan` and `rescue apply` require a clean dependency
+check after each rebuild stage. If a broken, unrelated package prevents
+a Python rebuild, name the installed Python slot and compare both plans.
+
+```sh
+arise rescue plan dev-lang/python:3.13
+arise rescue plan --recovery-policy=targeted dev-lang/python:3.13
+arise --pretend --save-plan python-repair rescue apply --recovery-policy=targeted dev-lang/python:3.13
+```
+
+Check every `Deferred` line before approving. With `--json` the plan
+records `recovery_policy` and each affected stage lists `deferred_findings`.
+Only pre-existing, unchanged missing dependencies, unsatisfied alternatives
+and REQUIRED_USE failures outside the repair can remain. A broken build
+or runtime prerequisite, blocker, incomplete VDB or new failure still
+stops the repair. The usual approval, backup and rollback rules apply.
+
+```sh
+arise --approve-plan python-repair rescue apply --recovery-policy=targeted dev-lang/python:3.13
+arise doctor deps
+```
+
+Repeat the policy and targets when approving. Arise compares the exact
+remaining findings after each stage. A successful targeted repair can
+leave work for `doctor deps`. Use `--recovery-policy=strict` or omit
+the option for the whole-system check. The switch requires explicit source
+atoms and only applies to this invocation. It cannot change ordinary
+installs, automatic rescue, binary recovery or profile interpretation.
+
 ### Preview targeted cleanup
 
 **Arise 0.0.67 and later** can check a specific group of installed

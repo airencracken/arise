@@ -4,33 +4,20 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+
+	"github.com/airencracken/gentooling"
 )
 
 var licenseName = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9+_.-]*$`)
 
 // ValidKeywordName checks a bare architecture name (PMS 3.1.8).
 func ValidKeywordName(name string) bool {
-	if name == "" || name[0] == '-' {
-		return false
-	}
-	for i := range len(name) {
-		c := name[i]
-		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' || c == '-') {
-			return false
-		}
-	}
-	return true
+	return gentooling.ValidKeywordName(name)
 }
 
 // ValidKeyword accepts a single ebuild KEYWORDS entry, including -*.
 func ValidKeyword(keyword string) bool {
-	if keyword == "-*" {
-		return true
-	}
-	if len(keyword) > 0 && (keyword[0] == '-' || keyword[0] == '~') {
-		keyword = keyword[1:]
-	}
-	return ValidKeywordName(keyword)
+	return gentooling.ValidPackageKeyword(keyword)
 }
 
 // ValidLicenseName checks a single LICENSE token (PMS 3.1.7).
