@@ -16,7 +16,8 @@ TESTS = {
 	"TestPMS" + name for name in (
 		"Shell", "WorkerStartup", "MultilineState", "MetadataInheritance", "EclassExports",
 		"MagicEclassVariables", "ProfilePhaseEnvironment", "ProfileRestoredEnvironment",
-		"DefaultPrepare", "VersionHelpers",
+		"DefaultPrepare", "VersionHelpers", "SystemCommands", "Unpack", "UnpackBehavior",
+		"InstallDocs", "DebugCommands", "DebugOutput", "Edo",
 	)
 }
 

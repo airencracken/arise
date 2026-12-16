@@ -905,84 +905,94 @@ eapply() {
 # Keep a corrupt stream from truncating a previous output or following an
 # output symlink. The temporary and final file are in the same directory.
 ___arise_unpack_stream() {
-	local output=$1 temporary
+	local __arise_output=$1 __arise_temporary __arise_status
 	shift
-	[[ $output && $output != . && $output != .. ]] || return 1
-	temporary=$(mktemp ./.arise-unpack.XXXXXXXX) || return
-	if "$@" > "$temporary" && mv -fT -- "$temporary" "$output"; then
+	[[ $__arise_output && $__arise_output != . && $__arise_output != .. ]] || return 1
+	__arise_temporary=$(mktemp ./.arise-unpack.XXXXXXXX) || return
+	if "$@" > "$__arise_temporary" && mv -fT -- "$__arise_temporary" "$__arise_output"; then
 		return 0
+	else
+		__arise_status=$?
 	fi
-	rm -f -- "$temporary"
-	return 1
+	rm -f -- "$__arise_temporary"
+	return "$__arise_status"
 }
 
 ___arise_unpack_deb() {
 	# Like .a, a .deb exposes its members. Leave data.tar.* for the ebuild.
-	local version
-	version=$(ar --version 2>/dev/null) || version=
-	if [[ $version == *"GNU ar"* ]] || ! command -v deb2targz >/dev/null; then
+	local __arise_version
+	__arise_version=$(ar --version 2>/dev/null) || __arise_version=
+	if [[ $__arise_version == *"GNU ar"* ]] || ! command -v deb2targz >/dev/null; then
 		ar x "$1"
 		return
 	fi
 	# deb2targz writes alongside its input. Keep DISTDIR read-only.
 	(
-		local scratch
-		scratch=$(mktemp -d ./.arise-deb.XXXXXXXX) || exit 1
-		trap 'rm -rf -- "$scratch"' EXIT
-		ln -s -- "$1" "$scratch/input.deb" || exit 1
-		(cd "$scratch" && deb2targz input.deb) || exit 1
-		local -a archives=( "$scratch"/input.tar.* )
-		(( ${#archives[@]} == 1 )) && [[ -f ${archives[0]} ]] || exit 1
-		mv -fT -- "${archives[0]}" "data.tar.${archives[0]##*.}"
+		local __arise_scratch
+		__arise_scratch=$(mktemp -d ./.arise-deb.XXXXXXXX) || exit 1
+		trap 'rm -rf -- "$__arise_scratch"' EXIT
+		ln -s -- "$1" "$__arise_scratch/input.deb" || exit 1
+		(cd "$__arise_scratch" && deb2targz input.deb) || exit 1
+		local -a __arise_archives=( "$__arise_scratch"/input.tar.* )
+		(( ${#__arise_archives[@]} == 1 )) && [[ -f ${__arise_archives[0]} ]] || exit 1
+		mv -fT -- "${__arise_archives[0]}" "data.tar.${__arise_archives[0]##*.}"
 	)
 }
 
 ___arise_unpack_modes() {
 	# Fix directories before descending into them. Batch file updates and
 	# never follow symlinks, including those pointing outside WORKDIR.
-	local failed
-	failed=$(find . -mindepth 1 ! -type l \( \
+	local __arise_failed
+	__arise_failed=$(find . -mindepth 1 ! -type l \( \
 		-type d \( ! -perm -0755 -o -perm /0022 \) \
 			! -exec chmod a+rx,u+w,go-w -- {} \; -print -quit \
 		-o ! -type d \( ! -perm -0644 -o -perm /0022 \) \
 			-exec chmod a+r,u+w,go-w -- {} + \
 	\)) || return 1
-	[[ ! $failed ]]
+	[[ ! $__arise_failed ]]
 }
 
 unpack() {
-	local archive source basename output
-	(( $# )) || die "unpack: missing archive"
-	for archive in "$@"; do
-		case $archive in
-			/*) source=$archive ;;
-			*/*) source=$PWD/$archive ;;
-			*) [[ ${DISTDIR-} ]] || die "unpack: missing DISTDIR for $archive"
-				source=${DISTDIR%/}/$archive ;;
-		esac
-		basename=${archive##*/}
-		output=${basename%.*}
-		case ${basename,,} in
-			*.tar.gz|*.tar.z|*.tgz) tar --no-same-owner -xzf "$source" ;;
-			*.tar.bz2|*.tar.bz|*.tbz2|*.tbz) tar --no-same-owner -xjf "$source" ;;
-			*.tar.xz|*.txz) tar --no-same-owner -xJf "$source" ;;
-			*.tar.lzma) tar --no-same-owner --lzma -xf "$source" ;;
-			*.tar.zst|*.tzst) tar --no-same-owner --zstd -xf "$source" ;;
-			*.tar) tar --no-same-owner -xf "$source" ;;
-			*.gz|*.z) ___arise_unpack_stream "$output" gzip -dc -- "$source" ;;
-			*.bz2|*.bz) ___arise_unpack_stream "$output" bzip2 -dc -- "$source" ;;
-			*.xz) ___arise_unpack_stream "$output" xz -dc -- "$source" ;;
-			*.lzma) ___arise_unpack_stream "$output" xz -F lzma -dc -- "$source" ;;
-			*.zip|*.jar) unzip -qo "$source" </dev/null ;;
-			*.a) ar x "$source" ;;
-			*.deb) ___arise_unpack_deb "$source" ;;
-			*.7z) [[ $EAPI != 7 ]] || 7z x -y "$source" ;;
-			*.rar) [[ $EAPI != 7 ]] || unrar x -idq -o+ "$source" ;;
-			*.lha|*.lzh) [[ $EAPI != 7 ]] || lha xfq "$source" ;;
+	local __arise_archive __arise_source __arise_basename __arise_output
+	local -a __arise_extract
+	(( $# )) || { die -n "unpack: missing archive"; return; }
+	for __arise_archive in "$@"; do
+		# Ignore unknown formats before looking for a distfile (PMS 12.3.15).
+		__arise_basename=${__arise_archive##*/}
+		__arise_output=${__arise_basename%.*}
+		case ${__arise_basename,,} in
+			*.tar.gz|*.tar.z|*.tgz) __arise_extract=(tar --no-same-owner -xzf) ;;
+			*.tar.bz2|*.tar.bz|*.tbz2|*.tbz) __arise_extract=(tar --no-same-owner -xjf) ;;
+			*.tar.xz|*.txz) __arise_extract=(tar --no-same-owner -xJf) ;;
+			*.tar.lzma) __arise_extract=(tar --no-same-owner --lzma -xf) ;;
+			*.tar.zst|*.tzst) __arise_extract=(tar --no-same-owner --zstd -xf) ;;
+			*.tar) __arise_extract=(tar --no-same-owner -xf) ;;
+			*.gz|*.z) __arise_extract=(___arise_unpack_stream "$__arise_output" gzip -dc --) ;;
+			*.bz2|*.bz) __arise_extract=(___arise_unpack_stream "$__arise_output" bzip2 -dc --) ;;
+			*.xz) __arise_extract=(___arise_unpack_stream "$__arise_output" xz -dc --) ;;
+			*.lzma) __arise_extract=(___arise_unpack_stream "$__arise_output" xz -F lzma -dc --) ;;
+			*.zip|*.jar) __arise_extract=(unzip -qo) ;;
+			*.a) __arise_extract=(ar x) ;;
+			*.deb) __arise_extract=(___arise_unpack_deb) ;;
+			*.7z) [[ $EAPI == 7 ]] || continue; __arise_extract=(7z x -y) ;;
+			*.rar) [[ $EAPI == 7 ]] || continue; __arise_extract=(unrar x -idq -o+) ;;
+			*.lha|*.lzh) [[ $EAPI == 7 ]] || continue; __arise_extract=(lha xfq) ;;
 			*) continue ;;
-		esac || die "unpack: could not extract $archive"
+		esac
+		case $__arise_archive in
+			/*) __arise_source=$__arise_archive ;;
+			*/*) __arise_source=$PWD/$__arise_archive ;;
+			*)
+				[[ ${DISTDIR-} ]] || { die -n "unpack: missing DISTDIR for $__arise_archive"; return; }
+				__arise_source=${DISTDIR%/}/$__arise_archive ;;
+		esac
+		[[ -f $__arise_source ]] || { die -n "unpack: not a regular file: $__arise_source"; return; }
+		"${__arise_extract[@]}" "$__arise_source" </dev/null || {
+			die -n "unpack: could not extract $__arise_archive"
+			return
+		}
 	done
-	___arise_unpack_modes || die "unpack: could not adjust permissions in $PWD"
+	___arise_unpack_modes || die -n "unpack: could not adjust permissions in $PWD"
 }
 doins() { ___arise_doins "$@" || ___arise_helper_failure; }
 
@@ -1388,17 +1398,17 @@ ___arise_is_array() {
 }
 einstalldocs() {
 	local -x ___ARISE_DOCDESTTREE=''
-	local candidate
-	if ! declare -p DOCS >/dev/null 2>&1; then
-		for candidate in README* ChangeLog AUTHORS NEWS TODO CHANGES THANKS BUGS FAQ CREDITS CHANGELOG; do
-			if [[ -f $candidate && -s $candidate ]]; then dodoc "$candidate" || return; fi
-		done
-	elif ___arise_is_array DOCS; then
+	local __arise_candidate
+	if ___arise_is_array DOCS; then
 		(( ${#DOCS[@]} == 0 )) || dodoc -r "${DOCS[@]}" || return
 	elif [[ ${DOCS-} ]]; then
 		# Scalar DOCS and HTML_DOCS use shell word splitting and glob expansion.
 		# shellcheck disable=SC2086
 		dodoc -r $DOCS || return
+	elif [[ ! ${DOCS+x} ]]; then
+		for __arise_candidate in README* ChangeLog AUTHORS NEWS TODO CHANGES THANKS BUGS FAQ CREDITS CHANGELOG; do
+			if [[ -f $__arise_candidate && -s $__arise_candidate ]]; then dodoc "$__arise_candidate" || return; fi
+		done
 	fi
 	___ARISE_DOCDESTTREE=html
 	if ___arise_is_array HTML_DOCS; then

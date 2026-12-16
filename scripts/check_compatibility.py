@@ -34,6 +34,14 @@ def worker_cases(eapi):
 		*[f"TestPMSUnpack/{eapi}/{case}" for case in (
 			"paths", "permissions", "formats", "ar", "deb-fallback", "legacy", "corrupt",
 		)],
+		*[f"TestPMSUnpackBehavior/{eapi}/{mode}" for mode in (
+			"readonly", "nonfatal", "order", "unknown", "unknown-path", "status", "link",
+			"mode-failure", "directory", "deb-state",
+		)],
+		*[f"TestPMSInstallDocs/{eapi}/{mode}" for mode in (
+			"default", "declared", "empty", "array", "scalar", "status", "doc-failure", "html-failure",
+		)],
+		f"TestPMSDebugOutput/{eapi}",
 		f"TestPMSEconfOptions/{eapi}",
 		*[f"TestPMSEconfLayout/{eapi}/{mode}" for mode in ("native", "prefix", "cross")],
 		*[f"TestPMSEconfContext/{eapi}/{mode}" for mode in (

@@ -43,6 +43,9 @@ WORKER_SECTIONS = {
 	"TestPMSDefaultPrepare": ("9.1.5",),
 	"TestPMSDefaultBuild": ("9.1.3", "9.1.4", "9.1.6", "9.1.7", "9.1.8", "9.1.9", "9.1.10"),
 	"TestPMSUnpack": ("12.3.15",),
+	"TestPMSUnpackBehavior": ("12.3.15",),
+	"TestPMSInstallDocs": ("12.3.15",),
+	"TestPMSDebugOutput": ("12.3.16",),
 	"TestPMSEconfOptions": ("12.3.8", "12.3.15"),
 	"TestPMSEconfLayout": ("11.1", "12.3.8"),
 	"TestPMSEconfContext": ("12.3.8",),
@@ -526,6 +529,14 @@ def case_references(package, case, eapi):
 		sections += ("12.3.1",)
 	elif name == "TestPMSPipeline" and case.endswith("/backport"):
 		sections = ("10.1", "11.2")
+	elif name == "TestPMSUnpackBehavior" and mode in ("nonfatal", "status", "mode-failure", "directory"):
+		sections += ("12.3.1",)
+	elif name == "TestPMSUnpackBehavior" and mode in ("readonly", "deb-state"):
+		sections += ("12.3.17",)
+	elif name == "TestPMSInstallDocs" and mode in ("doc-failure", "html-failure", "status"):
+		sections += ("12.3.1",)
+	elif name == "TestPMSInstallDocs" and mode == "default":
+		sections += ("12.3.17",)
 	elif name == "TestPMSEconfContext" and mode == "readonly":
 		sections += ("12.3.17",)
 	elif name == "TestPMSEconfContext" and mode in ("fatal-help", "fatal-run"):

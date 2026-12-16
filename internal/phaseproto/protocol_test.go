@@ -860,11 +860,27 @@ func TestBashWorkerUnpackUsesWorkDirAndLifecycleDefaultsAreNoOps(t *testing.T) {
 }
 
 func TestBashWorkerTarUnpackDoesNotPreserveArchiveOwner(t *testing.T) {
-	if !strings.Contains(bashWorker, `tar --no-same-owner -xJf "$source"`) {
-		t.Fatal("tar.xz unpack does not disable archive owner restoration")
-	}
-	if !strings.Contains(bashWorker, `tar --no-same-owner --zstd -xf "$source"`) {
-		t.Fatal("zstd tar member unpack does not disable archive owner restoration")
+	// Check what the phase passes to tar, even when the test runs unprivileged.
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			r := phaseStateRequestForEAPI(t, api, `tar() {
+	[[ $1 == --no-same-owner ]] || die "tar could restore archive ownership"
+	shift
+	case ${!#} in
+		"$PWD/a b.tar.xz") [[ $# == 2 && $1 == -xJf ]] || die "bad xz arguments" ;;
+		"$PWD/c.tar.zst") [[ $# == 3 && $1 == --zstd && $2 == -xf ]] || die "bad zstd arguments" ;;
+		*) die "unexpected archive" ;;
+	esac
+	printf '%s\n' "${!#}" >> "$T/archives"
+}
+src_unpack() { unpack "$PWD/a b.tar.xz" "$PWD/c.tar.zst"; }`)
+			xz := filepath.Join(r.WorkDir, "a b.tar.xz")
+			zstd := filepath.Join(r.WorkDir, "c.tar.zst")
+			writeBuildFile(t, xz, "", 0644)
+			writeBuildFile(t, zstd, "", 0644)
+			runPhaseStateSequence(t, r, false, "src_unpack")
+			checkBuildFile(t, filepath.Join(r.TempDir, "archives"), xz+"\n"+zstd+"\n")
+		})
 	}
 }
 

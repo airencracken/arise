@@ -161,6 +161,10 @@ class SiteTests(unittest.TestCase):
 
 		for api in ("7", "8", "9"):
 			for name, mode, expected in (
+				("UnpackBehavior", "status", {"12.3.1", "12.3.15"}),
+				("UnpackBehavior", "deb-state", {"12.3.15", "12.3.17"}),
+				("InstallDocs", "default", {"12.3.15", "12.3.17"}),
+				("InstallDocs", "html-failure", {"12.3.1", "12.3.15"}),
 				("EconfLayout", "cross", {"11.1", "12.3.8"}),
 				("EconfContext", "readonly", {"12.3.8", "12.3.17"}),
 				("EconfContext", "fatal-help", {"12.3.8", "12.3.1"}),

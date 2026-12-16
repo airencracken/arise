@@ -121,7 +121,8 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 12.3.11, [staging](../../internal/phaseproto/staging_test.go) | Check phase limits, overlapping paths, links, compression and selective stripping under Prefix | Same | Same |
 | 12.3.12, USE helpers | Undeclared flags, argument counts and single argument usev | Also alternate output | Same as 8 |
 | 12.3.15, [unpack](../../internal/phaseproto/unpack_test.go) | Check paths, archive members, modes and failure handling. Exercise 7z, RAR and LHA command selection with stand-ins | Skip those legacy extensions | Same as 8 |
-| 12.3.15–16, shell helpers | Debug commands in global scope and phases. No edo | Same | Check edo arguments, stderr, fatal and nonfatal failures |
+| 12.3.15, [unpack and einstalldocs](../../internal/phaseproto/misc_commands_test.go) | Check input order, output links, nonfatal failures, DOCS defaults, arrays, globs and docinto restoration | Same | Same |
+| 12.3.15–16, shell helpers | Check quiet global and phase calls and trace argument forwarding in a phase. No edo | Same | Check edo arguments, stderr, fatal and nonfatal failures |
 | 12.3.17, [reserved names](../../internal/phaseproto/command_scope_test.go) | Check that readonly ebuild globals leave event delivery, package queries, USE helpers and failure status intact | Same | Same |
 | 3.3 and 12.3.14, versions | Comparison and ranges | Comparison and ranges | Also ver_replacing |
 | 13.1, 13.2.2 and 13.6, [image checks](../../internal/merge/image_boundary_test.go) | Keep empty directories until the last owner leaves. Reject staged pipes and sockets before installation, including in Prefix | Same | Same |
@@ -502,13 +503,17 @@ that the shell rejects newer EAPIs. `--old-bash` checks
 that Bash 4.1 rejects all three. Use old interpreters only with trusted
 tests in an isolated environment.
 The fixtures cover startup, nested eclass metadata, USE projection, phase
-state, patch application and version helpers. To check a profile difference
-by hand, compare `arise info --value USE` with `portageq envvar USE`.
+state, patch application, version helpers, system commands, archive
+extraction, documentation installation, debug calls and `edo`. Each test
+root needs GNU tar, GNU ar, gzip, bzip2, xz, unzip and zstd. The tests use
+stand-ins for the EAPI 7 legacy archive tools.
+
+To check a profile difference by hand, compare `arise info --value USE` with `portageq envvar USE`.
 The global list includes expanded and forced flags and excludes masked
 ones. Individual packages can have different USE selections.
 
 On 2026-12-16 the same Gentoo tree produced these results. Each root
-passed 78 worker cases across EAPIs 7–9. The USE counts are exact set
+passed 175 worker cases across EAPIs 7–9. The USE counts are exact set
 matches against that root’s Portage. All three installed databases
 passed `doctor vdb`.
 
@@ -518,10 +523,9 @@ passed `doctor vdb`.
 | Base profile, merged OpenRC stage3 of 2026-12-06 | 3.0.83-r1 | 153 | 292 |
 | `systemd`, merged stage3 of 2026-12-13 | 3.0.83-r2 | 155 | 317 |
 
-Each passing cell below covers 26 required worker cases. Each refusal
-reported the required version before sourcing the ebuild. The older
-shells exposed errors in eclass inheritance and saving multiline values
-between phases.
+Each passing cell below covers 58 required worker cases for EAPIs 7
+and 8 or 59 for EAPI 9, which adds a fatal `edo` check. Each refusal
+reported the required version before sourcing the ebuild.
 
 | Bash | EAPI 7 | EAPI 8 | EAPI 9 |
 | --- | --- | --- | --- |
@@ -559,12 +563,28 @@ applicable EAPI.
 
 ## Diagnose a default build
 
-Run `go test -count=1 ./internal/phaseproto -run '^TestPMS(DefaultBuild|Unpack|EconfOptions)/9/'`.
+Run `go test -count=1 ./internal/phaseproto -run '^TestPMS(DefaultBuild|Unpack|UnpackBehavior|InstallDocs|EconfOptions)/9/'`.
 Replace `9` with the package EAPI. If the wrong source was extracted,
 check whether the ebuild passes a bare name (read from `DISTDIR`) or a
 path such as `./source.tar.gz` (read from the current directory). For a
 Debian archive, unpack the desired member separately after extracting the
 outer archive.
+
+An unknown suffix is skipped. A failed extraction stops the phase.
+With `nonfatal unpack`, check the return status before using any files.
+Arise stops at the first error and discards incomplete single-file
+decompression output. An archive extractor can still leave partial files.
+
+For a corrupt gzip file, Arise applies PMS §12.3.1 to the extraction
+failure and returns a nonzero status under `nonfatal`. Portage 3.0.82.2-r1
+aborted the phase in this test on EAPIs 7–9. For ebuilds that run on both
+managers, avoid relying on recovery after `nonfatal unpack`.
+
+If installed documentation is missing, check `DOCS` and `HTML_DOCS`.
+Unset `DOCS` selects nonempty defaults such as `README*`. An empty string
+or empty array disables those defaults. Use an array for filenames with
+spaces and a scalar for patterns such as `docs/*.txt`. `einstalldocs`
+restores the previous `docinto` directory even after a nonfatal failure.
 
 ### Check configure and make arguments
 
