@@ -2,6 +2,7 @@ package resolve
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 )
 
@@ -30,6 +31,9 @@ func TestResolveCompleteGraphDoesNotRebuildRemovedPerlCore(t *testing.T) {
 			consumer := pkg(g, "app-misc/consumer", "1", "0", "0", true, nil)
 			pkg(g, "app-misc/consumer", "1", "0", "0", false, nil)
 			consumer.EAPI, consumer.InstalledEAPI, consumer.DependencyMetadataKnown = "8", "8", true
+			// The retained application has no removal hooks. Test-Harness
+			// does, and must still have the old interpreter during unmerge.
+			consumer.InstalledNoRemovalHooks = true
 			consumer.Rdepend = "dev-lang/perl:= virtual/perl-Test-Harness"
 			consumer.InstalledRdepend = "dev-lang/perl:0/5.42= virtual/perl-Test-Harness"
 			// These valid alternatives cannot repair an invalid ABI rebuild. A
@@ -57,6 +61,12 @@ func TestResolveCompleteGraphDoesNotRebuildRemovedPerlCore(t *testing.T) {
 			}
 			if !actionForCP(result.Install, "app-misc/consumer") {
 				t.Fatal("retained Perl consumer was not rebuilt")
+			}
+			if slices.Contains(result.Uninstall[0].RemovalBefore, "dev-lang/perl") == stale {
+				t.Fatalf("wrong removal boundary for Perl binding: %v", result.Uninstall[0].RemovalBefore)
+			}
+			if result.Install[0].Atom.CP() != "dev-lang/perl" || result.Install[len(result.Install)-1].Atom.CP() != "app-misc/consumer" {
+				t.Fatalf("consumer would rebind to old Perl: %v", collectCPV(result.Install))
 			}
 			if result.BacktrackLevel != 0 || result.Metrics.ReplayBranches != 0 {
 				t.Fatalf("valid transition retried unrelated choices: backtracks=%d replays=%d", result.BacktrackLevel, result.Metrics.ReplayBranches)

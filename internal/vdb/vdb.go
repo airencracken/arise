@@ -8,33 +8,35 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/airencracken/arise/internal/ebuild"
 	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/gentooling"
 )
 
 // Package is the package-manager state retained for one installed CPV.
 type Package struct {
-	Category      string
-	Package       string
-	Version       string
-	Slot          string
-	Subslot       string
-	Repository    string
-	Use           []string
-	IUse          []string
-	EffectiveIUse []string
-	Depend        string
-	RDepend       string
-	BDepend       string
-	IDepend       string
-	PDepend       string
-	RequiredUse   string
-	BuildTime     int64
-	BuildID       string
-	PhaseEnvABI   string
-	Counter       int64
-	EAPI          string
-	Contents      string
+	NoRemovalHooks bool `json:",omitempty"`
+	Category       string
+	Package        string
+	Version        string
+	Slot           string
+	Subslot        string
+	Repository     string
+	Use            []string
+	IUse           []string
+	EffectiveIUse  []string
+	Depend         string
+	RDepend        string
+	BDepend        string
+	IDepend        string
+	PDepend        string
+	RequiredUse    string
+	BuildTime      int64
+	BuildID        string
+	PhaseEnvABI    string
+	Counter        int64
+	EAPI           string
+	Contents       string
 }
 
 func (p Package) CP() string  { return p.Category + "/" + p.Package }
@@ -110,7 +112,8 @@ func ScanWithIssues(ctx context.Context, root string, includeContents bool) ([]P
 			inventory.Issues = append(inventory.Issues, gentooling.Issue{Code: gentooling.IssueInvalidMetadata, Path: filepath.Join(dir, "IUSE_EFFECTIVE"), Package: &installed.ID, Message: readErr.Error(), Cause: readErr})
 		}
 		packages = append(packages, Package{EffectiveIUse: effective,
-			Category: installed.ID.Category, Package: installed.ID.Name, Version: installed.ID.Version,
+			NoRemovalHooks: installed.Dependencies.RDepend != "" && noRemovalHooks(dir),
+			Category:       installed.ID.Category, Package: installed.ID.Name, Version: installed.ID.Version,
 			Slot: installed.ID.Slot, Subslot: installed.ID.Subslot, Repository: installed.ID.Repository,
 			Use: append([]string(nil), installed.EnabledUse...), IUse: renderUseDeclarations(installed.DeclaredUse),
 			Depend: installed.Dependencies.Depend, RDepend: installed.Dependencies.RDepend,
@@ -130,4 +133,23 @@ func renderUseDeclarations(declarations []gentooling.UseDeclaration) []string {
 		rendered[index] = declaration.String()
 	}
 	return rendered
+}
+
+// Only a complete, recognized DEFINED_PHASES list can establish that the
+// old package has no removal code. Unknown metadata keeps ordering strict.
+func noRemovalHooks(dir string) bool {
+	raw, present, err := readUseField(dir, "DEFINED_PHASES")
+	if err != nil || !present || raw == "" {
+		return false
+	}
+	if raw == "-" {
+		return true
+	}
+	for _, phase := range strings.Fields(raw) {
+		switch ebuild.PhaseFunction(phase) {
+		case "", "pkg_prerm", "pkg_postrm":
+			return false
+		}
+	}
+	return true
 }

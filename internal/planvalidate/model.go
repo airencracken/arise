@@ -53,21 +53,22 @@ type Request struct {
 }
 
 type Package struct {
-	CPV          string            `json:"cpv"`
-	Slot         string            `json:"slot"`
-	Subslot      string            `json:"subslot,omitempty"`
-	Repository   string            `json:"repository"`
-	Authority    MetadataAuthority `json:"metadata_authority"`
-	MergeType    string            `json:"merge_type,omitempty"`
-	Use          map[string]bool   `json:"use,omitempty"`
-	IUse         map[string]bool   `json:"iuse,omitempty"`
-	Dependencies map[string]string `json:"dependencies,omitempty"`
-	RequiredUse  string            `json:"required_use,omitempty"`
-	EAPI         string            `json:"eapi,omitempty"`
-	Keywords     []string          `json:"keywords,omitempty"`
-	License      string            `json:"license,omitempty"`
-	Masked       bool              `json:"masked,omitempty"`
-	Policy       PackagePolicy     `json:"policy,omitempty"`
+	NoRemovalHooks bool              `json:"no_removal_hooks,omitempty"`
+	CPV            string            `json:"cpv"`
+	Slot           string            `json:"slot"`
+	Subslot        string            `json:"subslot,omitempty"`
+	Repository     string            `json:"repository"`
+	Authority      MetadataAuthority `json:"metadata_authority"`
+	MergeType      string            `json:"merge_type,omitempty"`
+	Use            map[string]bool   `json:"use,omitempty"`
+	IUse           map[string]bool   `json:"iuse,omitempty"`
+	Dependencies   map[string]string `json:"dependencies,omitempty"`
+	RequiredUse    string            `json:"required_use,omitempty"`
+	EAPI           string            `json:"eapi,omitempty"`
+	Keywords       []string          `json:"keywords,omitempty"`
+	License        string            `json:"license,omitempty"`
+	Masked         bool              `json:"masked,omitempty"`
+	Policy         PackagePolicy     `json:"policy,omitempty"`
 }
 
 type PackagePolicy struct {

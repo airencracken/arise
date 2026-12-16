@@ -183,6 +183,7 @@ func (r *resolver) validatePlanOrder(actions []PkgAction) {
 	for i, a := range actions {
 		pos[ActionIdentity(a)] = i
 	}
+	r.removalDependencies(actions, pos)
 	for i, a := range actions {
 		_, missing := p.readiness(i, func(j int) bool {
 			return j < i && dependsOnAction(actions, pos, i, j)

@@ -148,6 +148,9 @@ func (t *phaseTransitions) runtimeCycle(state packageState, from, to string) boo
 }
 
 func (state packageState) available(need *atom.Atom, owner *Package, provider Package) bool {
+	if state.departure != nil {
+		return state.departure.survives(provider, need, owner)
+	}
 	if state.phaseClass == "" || state.order == nil {
 		return true
 	}

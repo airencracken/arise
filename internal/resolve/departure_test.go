@@ -1,0 +1,123 @@
+package resolve
+
+import (
+	"slices"
+	"strings"
+	"testing"
+)
+
+func TestPMSDeparture(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			for _, tc := range []struct {
+				name, expr string
+				protect    bool
+			}{
+				{"version", "=cat/lib-1", true},
+				{"binding", "cat/lib:0/1=", true},
+				{"flags", "enabled? ( cat/lib[ssl] )", true},
+				{"inactive", "!enabled? ( =cat/lib-1 )", false},
+				{"compatible", ">=cat/lib-1", false},
+				{"alternative", "|| ( ( =cat/lib-1 cat/helper ) cat/helper )", false},
+				{"partial", "|| ( =cat/lib-1 ( cat/helper cat/missing ) )", true},
+				{"broken", "cat/missing", false},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					g := makeGraph()
+					for _, cp := range []string{"cat/lib", "cat/zclient", "cat/helper"} {
+						old := pkg(g, cp, "1", "0", "1", true, map[string]bool{"enabled": true, "ssl": true})
+						old.InstalledEAPI, old.InstalledDepsKnown = api, true
+						if cp == "cat/helper" {
+							continue
+						}
+						v := pkg(g, cp, "2", "0", "2", false, map[string]bool{"enabled": false, "ssl": false})
+						v.EAPI, v.DependencyMetadataKnown = api, true
+						if cp == "cat/zclient" {
+							old.InstalledRdepend = tc.expr
+						}
+					}
+					cfg := DefaultResolveConfig()
+					cfg.Update = true
+					plan, err := Resolve(g, []string{"=cat/lib-2", "=cat/zclient-2"}, cfg)
+					if err != nil || !plan.Verified || len(plan.Install) != 2 {
+						t.Fatalf("resolution: %v %+v", err, plan)
+					}
+					first, last := plan.Install[0], plan.Install[1]
+					if tc.protect && (first.Atom.CP() != "cat/zclient" || !slices.Contains(last.Prerequisites, ActionIdentity(first))) {
+						t.Errorf("lost removal provider: %v waits %v", collectCPV(plan.Install), last.Prerequisites)
+					}
+					if !tc.protect && len(last.Prerequisites) > 0 {
+						t.Errorf("unnecessary wait: %v", last.Prerequisites)
+					}
+					first.Prerequisites, last.Prerequisites = nil, nil
+					for _, steps := range [][]PkgAction{{first, last}, {last, first}} {
+						check, err := VerifyTransaction(g, steps, nil, cfg)
+						if err != nil || check.Verified == tc.protect || tc.protect && !strings.Contains(strings.Join(check.Conflicts, " "), "pkg_prerm") {
+							t.Errorf("unprotected replay %v: %v %v", collectCPV(steps), err, check.Conflicts)
+						}
+					}
+				})
+			}
+		})
+	}
+}
+
+func TestPMSDepartureConflict(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			for _, none := range []bool{false, true} {
+				g := makeGraph()
+				pkg(g, "cat/lib", "1", "0", "1", true, nil).InstalledEAPI = api
+				pkg(g, "cat/lib", "2", "0", "2", false, nil).EAPI = api
+				old := pkg(g, "cat/client", "1", "0", "0", true, nil)
+				old.InstalledEAPI, old.InstalledRdepend, old.InstalledNoRemovalHooks = api, "cat/lib:0/1=", none
+				next := pkg(g, "cat/client", "2", "0", "0", false, nil)
+				next.EAPI, next.Rdepend = api, ">=cat/lib-2"
+				result, err := Resolve(g, []string{"=cat/client-2", "=cat/lib-2"}, DefaultResolveConfig())
+				if err != nil || result.Verified != none {
+					t.Fatalf("no hooks=%v: %v %+v", none, err, result)
+				}
+				if none && result.Install[0].Atom.CP() != "cat/lib" {
+					t.Fatal("client must see new provider")
+				}
+				if !none && !strings.Contains(strings.Join(result.Conflicts, " "), "phase order") {
+					t.Fatalf("missing conflict: %v", result.Conflicts)
+				}
+			}
+		})
+	}
+}
+
+// The old hook can use either slot. An arbitrary map order must not change
+// the chosen provider, the worker barriers or the approved plan digest.
+func TestPMSDepartureSlots(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			var signature string
+			for trial := 0; trial < 32; trial++ {
+				g := makeGraph()
+				for _, pair := range [][2]string{{"1", "3"}, {"2", "4"}} {
+					pkg(g, "cat/lib", pair[0], pair[0], pair[0], true, nil).InstalledEAPI = api
+					pkg(g, "cat/lib", pair[1], pair[0], pair[0], false, nil).EAPI = api
+				}
+				client := pkg(g, "cat/client", "1", "0", "0", true, nil)
+				client.InstalledEAPI, client.InstalledRdepend = api, "<cat/lib-3"
+				pkg(g, "cat/client", "2", "0", "0", false, nil).EAPI = api
+				result, err := Resolve(g, []string{"=cat/lib-3:1", "=cat/lib-4:2", "=cat/client-2"}, DefaultResolveConfig())
+				if err != nil || !result.Verified || len(result.Install) != 3 {
+					t.Fatalf("resolution: %v %+v", err, result)
+				}
+				waits := ""
+				for _, act := range result.Install {
+					if len(act.Prerequisites) > 0 {
+						waits += act.Atom.CPV() + "=" + strings.Join(act.Prerequisites, ",")
+					}
+				}
+				if waits == "" || trial > 0 && waits != signature {
+					t.Fatalf("unstable barrier: %q then %q", signature, waits)
+				}
+				signature = waits
+			}
+		})
+	}
+}

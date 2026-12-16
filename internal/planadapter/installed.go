@@ -20,7 +20,7 @@ func InstalledState(packages []vdb.Package) []planvalidate.Package {
 			CPV: installed.CPV(), Slot: installed.Slot, Subslot: installed.Subslot,
 			Repository: installed.Repository, Authority: planvalidate.AuthorityVDB,
 			Use: use, IUse: parseIUse(strings.Join(installed.IUse, " ")),
-			EAPI: installed.EAPI, RequiredUse: installed.RequiredUse,
+			NoRemovalHooks: installed.NoRemovalHooks, EAPI: installed.EAPI, RequiredUse: installed.RequiredUse,
 			Dependencies: map[string]string{
 				"DEPEND": installed.Depend, "RDEPEND": installed.RDepend,
 				"BDEPEND": installed.BDepend, "IDEPEND": installed.IDepend,

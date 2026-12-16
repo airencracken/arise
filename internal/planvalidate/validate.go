@@ -39,6 +39,7 @@ func ValidateFinalState(fixture Fixture, plan Plan) ValidationResult {
 	validateActionAuthority(fixture.Available, plan.Actions, &violations)
 	validateActionPolicy(fixture.Policy, plan.Actions, &violations)
 	validateActionOrder(plan.Actions, &violations)
+	finalRoot.order.checkDepartures(&violations)
 	validateDecisionLedger(plan, &violations)
 	installing := make(map[string]bool, len(plan.Actions))
 	for _, action := range plan.Actions {
@@ -671,6 +672,7 @@ func newValidationState(fixture Fixture, packages []Package) packageState {
 }
 
 type packageState struct {
+	departure    *departureState
 	order        *phaseTransitions
 	phaseClass   string
 	domains      map[string]packageState

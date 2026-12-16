@@ -60,6 +60,8 @@ func TestBinaryOnlyCompleteGraphRepairs(t *testing.T) {
 				pkg(g, "dev-libs/provider", "1", "0", "1", true, nil)
 				pkg(g, "dev-libs/provider", "2", "0", "2", false, nil)
 				consumer := pkg(g, "app-misc/consumer", "1", "0", "0", true, nil)
+				// This archive repair has no removal hooks requiring the old binding.
+				consumer.InstalledNoRemovalHooks = true
 				consumer.InstalledRdepend, consumer.DependencyMetadataKnown, consumer.InstalledEAPI = tc.binding, true, "8"
 				pkg(g, "app-misc/consumer", tc.version, "0", "0", false, nil).Rdepend = ">=dev-libs/provider-2"
 				return g

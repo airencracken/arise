@@ -318,8 +318,8 @@ type PkgAction struct {
 	// omitted so a scheduler can treat the SCC as an ordered serial component.
 	Prerequisites  []string
 	RebuildAfterCP string // provider update that must commit before this rebuild
-	// RemovalBefore lists package CPs whose blockers require this
-	// installed package to be removed before their payloads are committed.
+	// RemovalBefore lists blocker requesters and any provider whose
+	// replacement would break the installed package’s removal hooks.
 	RemovalBefore []string
 	// BeforeBuildRemovals identifies exact unmerges required before source phases.
 	BeforeBuildRemovals []string `json:",omitempty"`
@@ -373,6 +373,7 @@ type VersionInfo struct {
 	DependencyMetadataKnown bool // empty dependency strings are authoritative, not a package-edge fallback
 	InstalledDepsKnown      bool // VDB supplied all five fields, including an empty set
 	InstalledEAPI           string
+	InstalledNoRemovalHooks bool
 	InstalledPhaseEnvABI    string
 	Keywords                string // ebuild keywords (e.g. "amd64 ~x86")
 	RequiredUse             string // REQUIRED_USE constraint
@@ -1330,6 +1331,7 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 	install := mapToSlice(r.toInstall)
 	r.enrichInstalledActionContext(install)
 	r.prepareBlockOrder(install, false)
+	r.removalDependencies(install, nil)
 	install = r.sortPlannedActions(install)
 	r.validateBlockOrder(install)
 	r.decorateActionsForDisplay(install)
@@ -1672,6 +1674,7 @@ type dependencyField struct {
 }
 
 type resolver struct {
+	departureOrder        map[string][]string
 	blockOrder            map[string][]string
 	pinnedWorld           map[string]*VersionInfo
 	useIndex              *portage.UseIndex
@@ -5804,25 +5807,29 @@ func (r *resolver) plannedOrderGraphFiltered(actions []PkgAction, builds *buildO
 		seen[pair] = true
 		out[before] = append(out[before], after)
 	}
-	if len(r.blockOrder) > 0 {
+	if len(r.blockOrder)+len(r.departureOrder) > 0 {
 		pos := map[string]int{}
 		for i, a := range actions {
 			pos[ActionIdentity(a)] = i
 		}
-		for requester, requires := range r.blockOrder {
-			after, ok := pos[requester]
-			if !ok {
-				continue
-			}
-			for _, pre := range requires {
-				if before, found := pos[pre]; found {
-					add(before, after)
-					if builds != nil {
-						builds.required[[2]int{before, after}] = true
+		addOrders := func(orders map[string][]string, blocker bool) {
+			for requester, requires := range orders {
+				after, ok := pos[requester]
+				if !ok {
+					continue
+				}
+				for _, pre := range requires {
+					if before, found := pos[pre]; found {
+						add(before, after)
+						if builds != nil && blocker {
+							builds.required[[2]int{before, after}] = true
+						}
 					}
 				}
 			}
 		}
+		addOrders(r.blockOrder, true)
+		addOrders(r.departureOrder, false)
 	}
 	for parentIndex := range actions {
 		action := &actions[parentIndex]

@@ -87,9 +87,10 @@ func Freeze(graph *resolve.DepGraph, result *resolve.ResolveResult, opts Options
 			return planvalidate.Fixture{}, planvalidate.Plan{}, fmt.Errorf("plan adapter: removal package %s is absent from frozen installed graph", action.Atom)
 		}
 		plan.Actions = append(plan.Actions, planvalidate.Action{
-			ID:      resolve.ActionIdentity(action),
-			Kind:    planvalidate.ActionRemove,
-			Package: packageFromVersion(action.Atom.CP(), version, true, nil, opts.PackagePolicy),
+			ID:            resolve.ActionIdentity(action),
+			Kind:          planvalidate.ActionRemove,
+			RemovalBefore: append([]string(nil), action.RemovalBefore...),
+			Package:       packageFromVersion(action.Atom.CP(), version, true, nil, opts.PackagePolicy),
 		})
 	}
 	plan.Decisions = freezeDecisionLedger(result.DecisionLedger)
@@ -244,7 +245,8 @@ func packageFromVersion(cp string, version *resolve.VersionInfo, installed bool,
 		use = action.UseFlags
 	}
 	pkg := planvalidate.Package{
-		CPV: cpv(cp, version), Slot: version.Slot, Subslot: version.Subslot,
+		NoRemovalHooks: installed && version.InstalledNoRemovalHooks,
+		CPV:            cpv(cp, version), Slot: version.Slot, Subslot: version.Subslot,
 		Repository: version.Repository, Authority: authority,
 		Use: cloneBoolMap(use), IUse: cloneBoolMap(iuse),
 		Dependencies: dependencies, RequiredUse: requiredUse,

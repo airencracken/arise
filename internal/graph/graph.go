@@ -542,6 +542,7 @@ func (nodes ResolverNodes) ToResolveGraph() *resolve.DepGraph {
 			vi.InstalledIUseFlags = iuse
 			vi.InstalledEAPI = installed.EAPI
 			vi.InstalledDepsKnown = true
+			vi.InstalledNoRemovalHooks = installed.NoRemovalHooks
 			vi.InstalledPhaseEnvABI = installed.PhaseEnvABI
 			if vi.EAPI == "" {
 				vi.EAPI = installed.EAPI
