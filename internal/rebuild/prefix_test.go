@@ -10,6 +10,7 @@ import (
 )
 
 func TestPMSPrefixLifecycle(t *testing.T) {
+	t.Parallel()
 	for _, eapi := range []string{"7", "8", "9"} {
 		t.Run(eapi, func(t *testing.T) {
 			t.Parallel()
@@ -250,6 +251,7 @@ func TestPMSPrefixSlotBindings(t *testing.T) {
 }
 
 func TestPMSReplacementPhases(t *testing.T) {
+	t.Parallel()
 	for _, eapi := range []string{"7", "8", "9"} {
 		t.Run(eapi, func(t *testing.T) {
 			t.Parallel()
@@ -289,6 +291,7 @@ pkg_postrm() { echo "postrm $PVR ${REPLACED_BY_VERSION-unset}" >> "$EROOT/order"
 }
 
 func TestPMSRevisionIdentity(t *testing.T) {
+	t.Parallel()
 	for _, eapi := range []string{"7", "8", "9"} {
 		t.Run(eapi, func(t *testing.T) {
 			t.Parallel()

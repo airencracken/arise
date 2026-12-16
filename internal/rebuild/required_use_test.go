@@ -12,6 +12,7 @@ import (
 )
 
 func TestPMSBuildRequiredUse(t *testing.T) {
+	t.Parallel()
 	for _, api := range []string{"7", "8", "9"} {
 		t.Run(api, func(t *testing.T) {
 			t.Parallel()
@@ -81,6 +82,7 @@ src_install() { echo payload > "${ED}/proof" || die; }
 }
 
 func TestPMSReplacementRequiredUse(t *testing.T) {
+	t.Parallel()
 	for _, api := range []string{"7", "8", "9"} {
 		t.Run(api, func(t *testing.T) {
 			t.Parallel()
@@ -152,6 +154,7 @@ func TestPMSReplacementRequiredUse(t *testing.T) {
 // An older Arise installation saved the variables but no functions. Its
 // stored ebuild has only a post-removal hook and empty DEFINED_PHASES.
 func TestPMSLegacyPostrm(t *testing.T) {
+	t.Parallel()
 	for _, api := range []string{"7", "8", "9"} {
 		t.Run(api, func(t *testing.T) {
 			t.Parallel()

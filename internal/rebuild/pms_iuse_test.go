@@ -10,6 +10,7 @@ import (
 )
 
 func TestPMSImplicitIUSE(t *testing.T) {
+	t.Parallel()
 	for _, eapi := range []string{"7", "8", "9"} {
 		t.Run(eapi, func(t *testing.T) {
 			t.Parallel()

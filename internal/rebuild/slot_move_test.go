@@ -9,6 +9,7 @@ import (
 
 // PMS 11.1.2 permits a single installation to displace two records.
 func TestPMSMultipleReplacements(t *testing.T) {
+	t.Parallel()
 	for _, api := range []string{"7", "8", "9"} {
 		t.Run(api, func(t *testing.T) {
 			t.Parallel()

@@ -15,6 +15,7 @@ import (
 // Simulate a competing writer at the actual worker boundaries. A standalone
 // uninstall or config must not be able to enter while any of these run.
 func TestPMSPhaseExclusivity(t *testing.T) {
+	t.Parallel()
 	for _, eapi := range []string{"7", "8", "9"} {
 		t.Run(eapi, func(t *testing.T) {
 			t.Parallel()
@@ -173,6 +174,7 @@ src_install() { echo hello > probe && insinto /usr/share && doins probe || die; 
 // Check all three installed package queries in a real, split-root Prefix
 // build. The build host and SDK must stay stable while the target is built.
 func TestPMSCrossRootExclusion(t *testing.T) {
+	t.Parallel()
 	for _, eapi := range []string{"7", "8", "9"} {
 		t.Run(eapi, func(t *testing.T) {
 			t.Parallel()
