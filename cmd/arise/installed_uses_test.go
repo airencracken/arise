@@ -106,3 +106,32 @@ func TestPMSInstalledDescriptions(t *testing.T) {
 		}
 	}
 }
+
+// The repository is configured but its mount is missing. Falling back to
+// the master here would silently give the wrong package-specific meaning.
+func TestInstalledUsesMissingMount(t *testing.T) {
+	parent, overlay, vdb := infoFixture(t, "8")
+	old := *verbose
+	t.Cleanup(func() { *verbose = old })
+	*verbose, *jsonOutput = true, true
+	writeInfoAsset(t, filepath.Join(parent, "profiles/use.desc"), "ssl - parent TLS\n")
+	pkg := filepath.Join(vdb, "cat/tool-1")
+	writeInfoAsset(t, filepath.Join(pkg, "repository"), "overlay\n")
+	writeInfoAsset(t, filepath.Join(pkg, "USE"), "ssl\n")
+	writeInfoAsset(t, filepath.Join(pkg, "IUSE"), "ssl\n")
+	if err := os.Rename(overlay, overlay+".offline"); err != nil {
+		t.Fatal(err)
+	}
+	row := machineRows(t, "installed", "uses", 0, func() int {
+		return runInstalledUses([]string{"cat/tool:0"}, "", vdb)
+	})[0]
+	flags := row["flags"].([]any)
+	if len(flags) != 1 {
+		t.Fatalf("unexpected installed flags %v", row)
+	}
+	flag := flags[0].(map[string]any)
+	message, _ := row["description_error"].(string)
+	if !strings.Contains(message, overlay) || flag["enabled"] != true || flag["description"] != nil {
+		t.Errorf("expected installed state and missing mount diagnostic, got %v", row)
+	}
+}

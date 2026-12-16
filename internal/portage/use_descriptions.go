@@ -133,6 +133,11 @@ func lookupUseFile(dirs []string, name, prefix string, pending map[string]bool, 
 		path := filepath.Join(dir, "profiles", name)
 		fi, err := configInputStat(path)
 		if os.IsNotExist(err) {
+			// A description file is optional. An absent checkout could
+			// hide a local override, so do not silently use its master.
+			if _, err := os.Stat(dir); err != nil {
+				return err
+			}
 			continue
 		}
 		if err != nil {
