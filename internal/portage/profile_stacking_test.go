@@ -2,12 +2,14 @@ package portage
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/airencracken/gentooling"
+	"github.com/airencracken/gentooling/pmscheck"
 )
 
 // The same two profiles go through both configuration and inspection APIs.
@@ -51,7 +53,7 @@ PLAIN="fr -* en"
 	}
 }
 
-func checkProfileReaders(t *testing.T, config string, want map[string]string) {
+func profileReaders(t *testing.T, config string) map[string]map[string]string {
 	t.Helper()
 	cfg, err := LoadEffectiveConfigWithEnvironment(config, nil)
 	if err != nil {
@@ -70,8 +72,21 @@ func checkProfileReaders(t *testing.T, config string, want map[string]string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for key, expected := range want {
-		for reader, got := range map[string]string{"arise": cfg.MakeConf[key], "inspect": reportDefault(t, report, key).Value, "gentooling": shared.Variables[key], "shared inspection": inspection.Config.Variables[key]} {
+	inspected := make(map[string]string)
+	for _, item := range report.Defaults {
+		inspected[item.Name] = item.Value
+	}
+	return map[string]map[string]string{"arise": cfg.MakeConf, "inspect": inspected, "gentooling": shared.Variables, "shared inspection": inspection.Config.Variables}
+}
+
+func checkProfileReaders(t *testing.T, config string, want map[string]string) {
+	t.Helper()
+	for reader, values := range profileReaders(t, config) {
+		for key, expected := range want {
+			got, ok := values[key]
+			if !ok {
+				t.Errorf("%s missing %s", reader, key)
+			}
 			actual, tokens := strings.Fields(got), strings.Fields(expected)
 			slices.Sort(actual)
 			slices.Sort(tokens)
@@ -79,5 +94,75 @@ func checkProfileReaders(t *testing.T, config string, want map[string]string) {
 				t.Errorf("%s %s = %q, want %q", reader, key, got, expected)
 			}
 		}
+	}
+}
+
+// Test the portable inputs as actual profiles. An empty substitution must
+// still define OBSERVED. Read it before user policy can modify the target.
+func TestPMSProfileCorpus(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			for _, tc := range pmscheck.ProfileCases() {
+				t.Run(tc.Name, func(t *testing.T) {
+					config := writeCorpusStack(t, api, tc)
+					for name, values := range profileReaders(t, config) {
+						checkCorpusValue(t, name, values, tc, tc.Key)
+						checkCorpusValue(t, name, values, tc, "OBSERVED")
+					}
+				})
+			}
+		})
+	}
+}
+
+func writeCorpusStack(t *testing.T, api string, tc pmscheck.ProfileCase) string {
+	t.Helper()
+	config, base, leaf := profileInspectionFixture(t)
+	previous := ""
+	for i, layer := range tc.Layers {
+		dir := base
+		if i == len(tc.Layers)-1 {
+			dir = leaf
+		} else if i != 0 {
+			dir = filepath.Join(filepath.Dir(base), fmt.Sprintf("layer%d", i))
+			if err := os.Mkdir(dir, 0755); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if i > 0 {
+			writeProfileFixture(t, filepath.Join(dir, "parent"), "../"+previous+"\n")
+		}
+		previous = filepath.Base(dir)
+		writeProfileFixture(t, filepath.Join(dir, "eapi"), api+"\n")
+		name, value, _ := strings.Cut(layer, "=")
+		text := fmt.Sprintf("%s=\"%s\"\n", name, value)
+		if dir == leaf {
+			text += "OBSERVED=\"$" + tc.Key + "\"\n"
+		}
+		writeProfileFixture(t, filepath.Join(dir, "make.defaults"), text)
+	}
+	return config
+}
+
+func checkCorpusValue(t *testing.T, reader string, values map[string]string, tc pmscheck.ProfileCase, key string) {
+	t.Helper()
+	value, ok := values[key]
+	if !ok {
+		t.Errorf("%s missing %s", reader, key)
+		return
+	}
+	want := tc.Want
+	if key == "USE" {
+		// Policy records keep explicit disables and one decision per flag.
+		// OBSERVED still tests the full token list, including repetitions.
+		flags := strings.Fields(value)
+		flags = slices.DeleteFunc(flags, func(s string) bool { return strings.HasPrefix(s, "-") })
+		value = strings.Join(flags, " ")
+		enabled := strings.Fields(want)
+		slices.Sort(enabled)
+		want = strings.Join(slices.Compact(enabled), " ")
+	}
+	if pmscheck.ProfileAnswer(tc.Literal, value) != pmscheck.ProfileAnswer(tc.Literal, want) {
+		t.Errorf("%s %s got %q, want %q", reader, key, value, want)
 	}
 }

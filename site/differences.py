@@ -89,6 +89,35 @@ def collect(log, revision, previous):
 	return data
 
 
+def profile_matrix(out):
+	from html import escape
+
+	source = SNAPSHOT.with_name("profile-stacking.json")
+	data = json.loads(source.read_text())
+	(out / source.name).write_bytes(source.read_bytes())
+	rows = []
+	checks = differences = 0
+	for row in data["rows"]:
+		checks += len(row["eapis"])
+		if len({row[tool] for tool in TOOLS}) == 1:
+			continue
+		differences += len(row["eapis"])
+		mode, name, *layers = row["args"]
+		assignments = "<br>".join(f"<code>{escape(layer)}</code>" for layer in layers)
+		answers = "".join(f'<td><code>{escape(row[t])}</code></td>' if row[t] else "<td><em>empty</em></td>" for t in TOOLS)
+		apis = escape(", ".join(row["eapis"]))
+		rows.append(f'<tr><th scope="row">{escape(name)}<br>EAPI {apis}</th><td>{assignments}</td>{answers}</tr>')
+	return f"""
+<p>{escape(data['date'])} · Gentooling {escape(data['gentooling'].split('-')[-1])} ·
+Portage {escape(data['portage'])} · pkgcore {escape(data['pkgcore'])} ·
+<a href="{source.name}" download>Download all profile results (JSON)</a></p>
+<details><summary>Show {len(rows)} examples covering {differences} differences in {checks} checks</summary>
+<div class="table" tabindex="0" role="region" aria-label="Profile substitutions">
+<table><thead><tr><th scope="col">Variable</th><th scope="col">Parent to child</th>
+<th scope="col">Arise</th><th scope="col">Portage</th><th scope="col">pkgcore</th></tr></thead>
+<tbody>{''.join(rows)}</tbody></table></div></details>"""
+
+
 def difference_matrix(repo, out):
 	from hashlib import sha256
 	from html import escape

@@ -295,10 +295,11 @@ func loadEffectiveConfig(portageConfigRoot string, protection map[string]string)
 		if !set {
 			continue
 		}
-		values := applyOrderedChanges(nil, splitShWords(raw))
+		// Profile defaults have already been stacked. Policy assignments
+		// retain explicit disables, but must not collapse repeated defaults.
 		var filtered []string
-		for _, value := range values {
-			if !removals[variable][value] {
+		for _, value := range splitShWords(raw) {
+			if !strings.HasPrefix(value, "-") && !removals[variable][value] {
 				filtered = append(filtered, value)
 			}
 		}

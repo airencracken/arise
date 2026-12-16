@@ -92,6 +92,22 @@ class SiteTests(unittest.TestCase):
 			for api in row["counts"]:
 				self.assertIn(f'title="PMS {api} §', page.html)
 
+	def test_profile_differences(self):
+		from differences import SNAPSHOT
+		page = self.pages["differences.html"]
+		self.assertIn("profile-stacking.json", page.links)
+		data = json.loads((OUT / "profile-stacking.json").read_text())
+		self.assertEqual(data, json.loads(SNAPSHOT.with_name("profile-stacking.json").read_text()))
+		from runpy import run_path
+		from build import ROOT
+		profile_cases = run_path(str(ROOT / "scripts/check_compatibility.py"))["profile_cases"]
+		for api in ("7", "8", "9"):
+			cases = [tuple(r["args"]) for r in data["rows"] if api in r["eapis"]]
+			self.assertEqual(len(cases), len(profile_cases(api)))
+			self.assertEqual(len(cases), len(set(cases)))
+		different = [r for r in data["rows"] if len({r["arise"], r["portage"], r["pkgcore"]}) > 1]
+		self.assertIn(f"Show {len(different)} examples covering {sum(len(r['eapis']) for r in different)} differences", page.html)
+
 	def test_difference_refresh(self):
 		from differences import collect, summarize, validate
 		log = """Portage 1 64 selections, 2 differences from Arise
@@ -200,6 +216,8 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 			self.assertEqual("14.3" in refs, api == "9")
 			self.assertIn("14.1", refs)
 			self.assertIn("4.4", dict(case_references("internal/integration", f"TestPMSTreeReaders/{api}/unsupported", api)))
+			refs = dict(case_references("internal/portage", f"TestPMSProfileCorpus/{api}/USE/remove", api))
+			self.assertEqual(set(refs), {"5.2.4", "5.3.1"})
 			refs = dict(case_references("internal/portage", f"TestPMSProfileStacking/{api}", api))
 			self.assertEqual(set(refs), {"5.3.1", "5.3.2"})
 			for kind in ("arise", "portage", "prefix"):

@@ -111,11 +111,7 @@ func inspectProfile(ctx context.Context, paths gentooling.SystemPaths, selector 
 		}
 	}
 	for _, key := range slices.Sorted(maps.Keys(values)) {
-		value := values[key]
-		if removalOnlyIncrementalVariables[key] {
-			value = dropNegativeTokens(value)
-		}
-		report.Defaults = append(report.Defaults, ProfileDefault{Name: key, Value: value, Contributions: history[key]})
+		report.Defaults = append(report.Defaults, ProfileDefault{Name: key, Value: values[key], Contributions: history[key]})
 	}
 	for _, name := range policyNames {
 		policy := ProfilePolicy{Name: name, Kind: "effective", Values: []string{}, Contributions: []ProfileContribution{}}

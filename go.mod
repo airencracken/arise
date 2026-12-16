@@ -12,7 +12,7 @@ require (
 	golang.org/x/term v0.45.0
 )
 
-require github.com/airencracken/gentooling v0.11.2-0.20261216181601-d9a5ad62c32c
+require github.com/airencracken/gentooling v0.11.2-0.20261216185034-54ebf8fed81f
 
 require (
 	dario.cat/mergo v1.0.0 // indirect

@@ -8,6 +8,20 @@ import sys
 EAPIS = ("7", "8", "9")
 
 
+def profile_cases(eapi):
+	# Keep this manifest independent of the Gentooling generator. Dropping
+	# a case from the imported corpus must be visible here.
+	prefix = f"TestPMSProfileCorpus/{eapi}"
+	names = ("USE", "USE_EXPAND", "USE_EXPAND_HIDDEN", "CONFIG_PROTECT", "CONFIG_PROTECT_MASK",
+		"IUSE_IMPLICIT", "USE_EXPAND_IMPLICIT", "USE_EXPAND_UNPREFIXED", "ENV_UNSET")
+	steps = ("append", "empty", "remove", "readd", "reset", "clear", "repeat", "remove-all", "early-minus")
+	return [
+		*[f"{prefix}/{name}/{step}" for name in names for step in steps],
+		*[f"{prefix}/ordinary/{step}" for step in ("replace", "empty", "literal", "reference", "values")],
+		*[f"{prefix}/groups/{step}" for step in ("prefixed", "unprefixed", "late", "reclassified", "both")],
+	]
+
+
 def worker_cases(eapi):
 	banned = ["dohard", "dosed", "einstall", "dohtml", "dolib", "libopts"]
 	if eapi != "7":
@@ -196,6 +210,7 @@ CHECKS = {
 			*[f"TestPMSUnselectedProfile/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSProfileIncrementalGroups/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSProfileStacking/{eapi}" for eapi in EAPIS],
+			*[case for eapi in EAPIS for case in profile_cases(eapi)],
 			*[f"TestPMSProfileLogicalLines/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSProfileRestrictionConflicts/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSProfileDecisionTable/{eapi}" for eapi in EAPIS],

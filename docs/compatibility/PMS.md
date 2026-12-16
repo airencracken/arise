@@ -28,6 +28,8 @@ rollback and switching back to Portage need separate testing.
 Browse [where the tools disagree](DIFFERENCES.md) and the
 [review plan](PMS_REVIEW.md).
 
+The [profile stacking audit](PMS_STACK.md) covers the nine incremental variables and ordinary replacements.
+
 ## Coverage by EAPI
 
 Section numbers follow PMS 9 unless marked otherwise. In PMS 7 and 8,
