@@ -2068,6 +2068,7 @@ INHERITED=
 export -n ___ARISE_IMPLICIT_IUSE ___ARISE_PROFILE_SHELL_NAMES
 # A source package can have no distfiles. The list still exists.
 A=${A-}
+readonly ___ARISE_SAVED_A=$A
 [[ $___ARISE_EAPI == 9 ]] || export A
 readonly ___ARISE_SAVED_CATEGORY=${CATEGORY-} ___ARISE_SAVED_P=${P-} ___ARISE_SAVED_PF=${PF-} ___ARISE_SAVED_PN=${PN-}
 readonly ___ARISE_SAVED_PV=${PV-} ___ARISE_SAVED_PR=${PR-} ___ARISE_SAVED_PVR=${PVR-} ___ARISE_SAVED_SLOT=${SLOT-}
@@ -2182,6 +2183,12 @@ ___arise_restore_managed_environment() {
   else
     export CATEGORY P PF PN PV PR PVR SLOT EPREFIX ROOT EROOT WORKDIR S D ED T FILESDIR DISTDIR USE
   fi
+	# A source phase can resume with a distfile list saved by an earlier
+	# worker. The active request owns both the list and its visibility.
+	if [[ ${___ARISE_ENVIRONMENT_OVERLAY-} ]]; then
+		A=$___ARISE_SAVED_A || return 125
+		[[ $___ARISE_EAPI == 9 ]] || export A || return 125
+	fi
   export SYSROOT ESYSROOT BROOT
 	# A saved environment can carry old export attributes and internal
 	# IUSE variables from a different package manager (PMS 11.1.1).

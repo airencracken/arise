@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 
 from check_compatibility import CHECKS, EAPIS
+import pms_variables
 from pms_review import QUEUE, read_queue, validate
 
 # A case name may be used in more than one package. Require every match.
@@ -111,7 +112,10 @@ def sources(directory, headings):
 		if hashlib.sha256(data).hexdigest() != digest:
 			raise ValueError(f"PMS {api} source changed. Review the new edition before remapping lines.")
 		scan = Source(api)
-		scan.feed(data.decode())
+		html = data.decode()
+		scan.feed(html)
+		count = pms_variables.reconcile(api, html, QUEUE.with_name("pms-variables.jsonl"))
+		print(f"PMS {api}    {count} required phase variables across 16 scopes")
 		scan.close()
 		delta = scan.captions ^ headings[api]
 		if delta:

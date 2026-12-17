@@ -54,6 +54,8 @@ def link(source, href):
 	path = posixpath.normpath(posixpath.join(posixpath.dirname(source), name))
 	if path == "README.md" and fragment and fragment not in ("install", "use"):
 		return REPO + "/blob/master/" + path + sep + fragment
+	if path in ("docs/compatibility/pms-variables.jsonl", "docs/compatibility/phase-variables.json"):
+		return posixpath.basename(path)
 	if path in ROUTES:
 		return ROUTES[path] + sep + fragment
 	if not (ROOT / path).resolve().is_relative_to(ROOT) or not (ROOT / path).exists():
@@ -203,7 +205,7 @@ def case_matrix():
 					f'<td><a href="{REPO}/blob/master/{escape(source)}">{escape(case)}</a>'
 					f'<small>{escape(source)}{references}</small></td></tr>')
 		options += f'<option value="{track}">{tracks[track]} ({len(rows) - start})</option>'
-	for file in ("pms-prior.tsv", "pms-review.tsv", "pms-structures.tsv"):
+	for file in ("pms-prior.tsv", "pms-review.tsv", "pms-structures.tsv", "pms-variables.jsonl"):
 		shutil.copyfile(ROOT / "docs/compatibility" / file, OUT / file)
 	(OUT / "test-matrix.json").write_text(json.dumps({"schema": 1, "cases": manifest}, indent=2) + "\n")
 	return f"""
@@ -218,6 +220,8 @@ The file lists required cases and references. Run the suites above to collect re
 <a download href="pms-review.tsv">follow-ups</a> and
 <a download href="pms-structures.tsv">numbered material</a> as TSV.
 See the <a href="pms-review.html">conformance review</a> for scope and remaining checks.</p>
+<p>Download the <a download href="pms-variables.jsonl">phase variable expectations (JSON Lines)</a>
+or see <a href="phase-environment.html">how to check shell and child process values</a>.</p>
 <p>Each PMS case labeled 7, 8 or 9 links to its edition of the specification.
 Select an EAPI and search for <code>13.3.3</code> to check configuration
 protection, or <code>11.1.3</code> for Prefix paths.</p>
@@ -258,7 +262,9 @@ def article(name, source):
 		body = body.replace(marker, '<p><a href="working-directories.json" download>Download the 39 directory results (JSON)</a></p>' + marker, 1)
 		phase = ROOT / "docs/compatibility/phase-environment.json"
 		(OUT / phase.name).write_bytes(phase.read_bytes())
-		marker = '<h2 id="profile-policy">'
+		variables = phase.with_name("phase-variables.json")
+		(OUT / variables.name).write_bytes(variables.read_bytes())
+		marker = '<h3 id="variable-visibility">'
 		body = body.replace(marker, '<p><a href="phase-environment.json" download>Download the 24 environment results (JSON)</a></p>' + marker, 1)
 		policy = ROOT / "docs/compatibility/profile-policy.json"
 		(OUT / policy.name).write_bytes(policy.read_bytes())

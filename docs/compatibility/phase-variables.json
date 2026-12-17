@@ -1,0 +1,455 @@
+{
+  "gentooling": "v0.11.2-0.20261217010731-216165fcfe65",
+  "portage": "3.0.82.2",
+  "pkgcore": "0.12.47",
+  "local_group": true,
+  "phases": [
+    "pkg_setup",
+    "src_unpack",
+    "src_prepare",
+    "src_configure",
+    "src_compile",
+    "src_install"
+  ],
+  "rows": [
+    {
+      "eapi": "7",
+      "checks": 141,
+      "arise": "pass",
+      "ebuild": [],
+      "pebuild": [
+        {
+          "phase": "pkg_setup",
+          "name": "EBUILD_PHASE",
+          "expected": "exported",
+          "observed": "shell_only"
+        },
+        {
+          "phase": "pkg_setup",
+          "name": "EBUILD_PHASE_FUNC",
+          "expected": "exported",
+          "observed": "shell_only"
+        },
+        {
+          "phase": "src_unpack",
+          "name": "EBUILD_PHASE",
+          "expected": "exported",
+          "observed": "shell_only"
+        },
+        {
+          "phase": "src_unpack",
+          "name": "EBUILD_PHASE_FUNC",
+          "expected": "exported",
+          "observed": "shell_only"
+        },
+        {
+          "phase": "src_prepare",
+          "name": "EBUILD_PHASE",
+          "expected": "exported",
+          "observed": "shell_only"
+        },
+        {
+          "phase": "src_prepare",
+          "name": "EBUILD_PHASE_FUNC",
+          "expected": "exported",
+          "observed": "shell_only"
+        },
+        {
+          "phase": "src_configure",
+          "name": "EBUILD_PHASE",
+          "expected": "exported",
+          "observed": "shell_only"
+        },
+        {
+          "phase": "src_configure",
+          "name": "EBUILD_PHASE_FUNC",
+          "expected": "exported",
+          "observed": "shell_only"
+        },
+        {
+          "phase": "src_compile",
+          "name": "EBUILD_PHASE",
+          "expected": "exported",
+          "observed": "shell_only"
+        },
+        {
+          "phase": "src_compile",
+          "name": "EBUILD_PHASE_FUNC",
+          "expected": "exported",
+          "observed": "shell_only"
+        },
+        {
+          "phase": "src_install",
+          "name": "EBUILD_PHASE",
+          "expected": "exported",
+          "observed": "shell_only"
+        },
+        {
+          "phase": "src_install",
+          "name": "EBUILD_PHASE_FUNC",
+          "expected": "exported",
+          "observed": "shell_only"
+        }
+      ]
+    },
+    {
+      "eapi": "8",
+      "checks": 144,
+      "arise": "pass",
+      "ebuild": [],
+      "pebuild": [
+        {
+          "phase": "pkg_setup",
+          "name": "EBUILD_PHASE",
+          "expected": "exported",
+          "observed": "shell_only"
+        },
+        {
+          "phase": "pkg_setup",
+          "name": "EBUILD_PHASE_FUNC",
+          "expected": "exported",
+          "observed": "shell_only"
+        },
+        {
+          "phase": "src_unpack",
+          "name": "EBUILD_PHASE",
+          "expected": "exported",
+          "observed": "shell_only"
+        },
+        {
+          "phase": "src_unpack",
+          "name": "EBUILD_PHASE_FUNC",
+          "expected": "exported",
+          "observed": "shell_only"
+        },
+        {
+          "phase": "src_prepare",
+          "name": "EBUILD_PHASE",
+          "expected": "exported",
+          "observed": "shell_only"
+        },
+        {
+          "phase": "src_prepare",
+          "name": "EBUILD_PHASE_FUNC",
+          "expected": "exported",
+          "observed": "shell_only"
+        },
+        {
+          "phase": "src_configure",
+          "name": "EBUILD_PHASE",
+          "expected": "exported",
+          "observed": "shell_only"
+        },
+        {
+          "phase": "src_configure",
+          "name": "EBUILD_PHASE_FUNC",
+          "expected": "exported",
+          "observed": "shell_only"
+        },
+        {
+          "phase": "src_compile",
+          "name": "EBUILD_PHASE",
+          "expected": "exported",
+          "observed": "shell_only"
+        },
+        {
+          "phase": "src_compile",
+          "name": "EBUILD_PHASE_FUNC",
+          "expected": "exported",
+          "observed": "shell_only"
+        },
+        {
+          "phase": "src_install",
+          "name": "EBUILD_PHASE",
+          "expected": "exported",
+          "observed": "shell_only"
+        },
+        {
+          "phase": "src_install",
+          "name": "EBUILD_PHASE_FUNC",
+          "expected": "exported",
+          "observed": "shell_only"
+        }
+      ]
+    },
+    {
+      "eapi": "9",
+      "checks": 152,
+      "arise": "pass",
+      "ebuild": [
+        {
+          "phase": "src_unpack",
+          "name": "S",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_prepare",
+          "name": "S",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_configure",
+          "name": "S",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_configure",
+          "name": "D",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_compile",
+          "name": "S",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_compile",
+          "name": "D",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_install",
+          "name": "S",
+          "expected": "shell_only",
+          "observed": "exported"
+        }
+      ],
+      "pebuild": [
+        {
+          "phase": "pkg_setup",
+          "name": "PF",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "pkg_setup",
+          "name": "CATEGORY",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "pkg_setup",
+          "name": "T",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_unpack",
+          "name": "PF",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_unpack",
+          "name": "CATEGORY",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_unpack",
+          "name": "T",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_unpack",
+          "name": "WORKDIR",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_unpack",
+          "name": "S",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_unpack",
+          "name": "D",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_unpack",
+          "name": "ED",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_prepare",
+          "name": "PF",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_prepare",
+          "name": "CATEGORY",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_prepare",
+          "name": "T",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_prepare",
+          "name": "WORKDIR",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_prepare",
+          "name": "S",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_prepare",
+          "name": "D",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_prepare",
+          "name": "ED",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_configure",
+          "name": "PF",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_configure",
+          "name": "CATEGORY",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_configure",
+          "name": "T",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_configure",
+          "name": "WORKDIR",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_configure",
+          "name": "S",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_configure",
+          "name": "D",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_configure",
+          "name": "ED",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_compile",
+          "name": "PF",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_compile",
+          "name": "CATEGORY",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_compile",
+          "name": "T",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_compile",
+          "name": "WORKDIR",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_compile",
+          "name": "S",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_compile",
+          "name": "D",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_compile",
+          "name": "ED",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_install",
+          "name": "PF",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_install",
+          "name": "CATEGORY",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_install",
+          "name": "T",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_install",
+          "name": "WORKDIR",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_install",
+          "name": "S",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_install",
+          "name": "D",
+          "expected": "shell_only",
+          "observed": "exported"
+        },
+        {
+          "phase": "src_install",
+          "name": "ED",
+          "expected": "shell_only",
+          "observed": "exported"
+        }
+      ]
+    }
+  ]
+}

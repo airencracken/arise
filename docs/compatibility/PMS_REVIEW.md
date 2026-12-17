@@ -62,13 +62,14 @@ ownership and label tests. All six subtests must pass once each.
 The review matched all source locations and 271 numbered captions.
 Both guest tests passed on ext4 with a minimal enforcing policy on all
 three EAPIs. A full Gentoo SELinux build is still open. The worker matrix
-passed 934 cases on each of the split-usr host and the merged OpenRC and
+passed 1,036 cases on each of the split-usr host and the merged OpenRC and
 systemd stage3 roots. See the [environment checks](PMS.md#compare-alternate-environments).
 
-A matched caption alone cannot prove
-every branch, table cell or exception. The next review should start
-with phase-specific variables in table 11.1 (7 and 8) or 11.2 (9),
-then examine unnumbered rules and exceptions.
+The [phase variable audit](PMS_ENV.md#phase-variable-matrix) checks
+955 required values against tables 11.1 (7 and 8) and 11.2 (9).
+Passing a case for a caption leaves other rules and exceptions open.
+Next, check which values must stay consistent when a binary package
+changes roots or an installed package moves to a new name.
 
 ## Work order
 

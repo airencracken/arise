@@ -2,7 +2,7 @@
 
 The 17 ENV references in the [review queue](pms-review.tsv) cover what an
 ebuild can read and what a child process inherits. The ebuild EAPI decides
-which variables are exported. Each test deliberately uses a different
+which variables are exported. The profile probes use a different
 profile EAPI.
 
 | Ebuild | Profile | Package identity and profile controls | Ordinary profile settings |
@@ -15,6 +15,49 @@ See [PMS 7 §11.1](https://projects.gentoo.org/pms/7/pms.html#x1-10900011.1),
 [PMS 8 §11.1](https://projects.gentoo.org/pms/8/pms.html#x1-10900011.1)
 and [PMS 9 §11.1](https://projects.gentoo.org/pms/9/pms.html#x1-11100011.1).
 `HOME`, `TMPDIR`, `BROOT`, `SYSROOT` and `ESYSROOT` stay exported.
+
+## Phase variable matrix
+
+The [source package cases](pms-variables.jsonl) cover global scope
+when sourcing for `pkg_setup` and entry to all 15 phase functions.
+Each observation runs twice, once with native roots and once with a
+Prefix and distinct target, build and dependency roots.
+
+| EAPI | Exported | Shell only | Required values |
+| --- | ---: | ---: | ---: |
+| 7 | 313 | 0 | 313 |
+| 8 | 316 | 0 | 316 |
+| 9 | 57 | 269 | 326 |
+
+Each count combines 16 scopes. The worker compares shell values and
+an actual child environment, including empty strings. It checks `A`
+with zero or two distfiles. The test supplies the list, so this measures
+delivery to the phase. [Source download tests](PMS_FETCH.md) cover
+selection. A resumed worker now replaces a stale saved `A` with the
+current list and restores its export status.
+
+In EAPI 9, `D` and `ED` have defined values in every source phase.
+Only `src_install` may access the image during those phases. EAPIs 7
+and 8 also specify both values in `pkg_postinst`. The matrix leaves
+unspecified values alone, permits `REPLACING_VERSIONS` in setup and
+pretend, and checks that `DESTTREE` and `INSDESTTREE` are inaccessible.
+
+A separate [reinstall test](../../internal/rebuild/connected_variables_test.go)
+checks that `T`, `TMPDIR` and `HOME` retain files and paths across
+each connected sequence. It replaces the same version in a disposable
+Prefix and checks that the new install and old removal use distinct paths.
+These cases cover source builds. Binary installation and package moves
+have different consistency rules.
+
+To verify the download against the [Gentooling exporter](https://github.com/airencracken/gentooling/blob/216165fcfe656d07dc9f38a1cd4c62576337bcfb/cmd/pmscheck/README.md#phase-variable-scopes)
+and the [frozen editions](PMS_REVIEW.md#conformance-review), run
+
+```sh
+go run github.com/airencracken/gentooling/cmd/pmsvars > variables.jsonl &&
+    cmp variables.jsonl docs/compatibility/pms-variables.jsonl
+python3 -B scripts/pms_audit.py --spec-dir spec
+go test -count=1 -run '^TestPMS(Phase|Resumed|Connected)Variables$' ./internal/phaseproto ./internal/rebuild
+```
 
 ## What the probes check
 

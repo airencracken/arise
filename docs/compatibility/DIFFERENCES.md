@@ -155,6 +155,28 @@ unprivileged with the caller’s group for temporary build directories.
 For pkgcore this required a process-local override of `portage_gid`.
 The results describe these versions and fixtures only.
 
+### Variable visibility
+
+A second run checks every required variable at setup, unpack, prepare,
+configure, compile and install, including the two inaccessible destination
+variables. Each tool had 437 observations. Arise passed the native worker
+cases. The table lists differences from the [phase variable matrix](PMS_ENV.md#phase-variable-matrix)
+for Portage 3.0.82.2 and pkgcore 0.12.47.
+
+| EAPI | Phase | Portage `ebuild` | pkgcore `pebuild` |
+| --- | --- | --- | --- |
+| 7 and 8 | All six | — | Child lacked `EBUILD_PHASE` and `EBUILD_PHASE_FUNC` |
+| 9 | All six | — | Child received `PF`, `CATEGORY` and `T` |
+| 9 | All five source phases | Child received `S` | Child received `WORKDIR`, `S`, `D` and `ED` |
+| 9 | Configure and compile | Child also received `D` | Included above |
+
+Rows overlap in EAPI 9. Counting each variable once per phase gives
+7 differences for Portage and 62 for pkgcore. Both commands exited
+successfully in every run. The [results](phase-variables.json) compare
+visibility and whether exported values match their shell values.
+Paths can differ between tools. These commands stop at the image and
+do not test the installed package hooks.
+
 ## Profile policy
 
 All three tools admitted the package and agreed on system membership
@@ -216,6 +238,7 @@ python3 -B scripts/compare_profile_stacking.py > profile-results.json
 python3 -I -B scripts/compare_profile_policy.py > policy-results.json
 make static\npython3 -B scripts/compare_blockers.py ./arise > blocker-results.jsonl\npython3 -B scripts/compare_working_directories.py --local-group > cwd-results.json
 python3 -I -B scripts/compare_phase_environment.py --local-group > environment-results.json
+python3 -B scripts/compare_phase_variables.py --local-group > variable-results.json
 ```
 
 - **USE choices** declare `a b c d e`. Only the listed flags are enabled.

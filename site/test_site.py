@@ -152,6 +152,23 @@ class SiteTests(unittest.TestCase):
 					self.assertEqual(row["arise"], "reject")
 					self.assertEqual(row["pebuild"]["result"], "WORKDIR")
 
+	def test_phase_variable_results(self):
+		from differences import SNAPSHOT
+		self.assertIn("phase-variables.json", self.pages["differences.html"].links)
+		self.assertIn("pms-variables.jsonl", self.pages["phase-environment.html"].links)
+		data = json.loads((OUT / "phase-variables.json").read_text())
+		self.assertEqual(data, json.loads(SNAPSHOT.with_name("phase-variables.json").read_text()))
+		self.assertEqual([r["eapi"] for r in data["rows"]], list("789"))
+		self.assertEqual([r["checks"] for r in data["rows"]], [141, 144, 152])
+		for row, counts in zip(data["rows"], [(0, 12), (0, 12), (7, 38)]):
+			self.assertEqual(row["arise"], "pass")
+			for tool, count in zip(("ebuild", "pebuild"), counts):
+				self.assertEqual(len(row[tool]), count)
+				self.assertEqual(len({(d["phase"], d["name"]) for d in row[tool]}), count)
+				for d in row[tool]:
+					self.assertIn(d["phase"], data["phases"])
+					self.assertNotEqual(d["observed"], d["expected"])
+
 	def test_phase_environments(self):
 		from differences import SNAPSHOT
 		page = self.pages["differences.html"]
@@ -250,7 +267,7 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 
 	def test_review_downloads(self):
 		self.assertIn("pms-review.html", self.pages["evidence.html"].links)
-		for file in ("pms-prior.tsv", "pms-review.tsv", "pms-structures.tsv"):
+		for file in ("pms-prior.tsv", "pms-review.tsv", "pms-structures.tsv", "pms-variables.jsonl"):
 			self.assertIn(file, self.pages["evidence.html"].links)
 			self.assertEqual((OUT / file).read_bytes(), (ROOT / "docs/compatibility" / file).read_bytes())
 
@@ -346,6 +363,7 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 			for pkg, name, sections in (
 				("planadapter", "UsableProvider", {"8.1", "8.2.3"}),
 				("integration", "BuildAvailability", {"8.1", "11.1.3", "12.3.4"}),
+				("rebuild", "ConnectedVariables", {"11.1", "11.2"}),
 				("rebuild", "CrossRootExclusion", {"8.1", "11.3"}),
 			):
 				self.assertEqual(set(dict(case_references(f"internal/{pkg}", f"TestPMS{name}/{api}", api))), sections)
@@ -378,6 +396,9 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 			for name, mode, expected in (
 				("BuildEnvironment", "prefix", {"11.1", "11.1.3", "12.1.1"}),
 				("BuildEnvironment", "categories", {"11.1"}),
+				("PhaseVariables", "src_compile/native", {"11.1"}),
+				("PhaseVariables", "pkg_preinst/prefix", {"11.1", "11.1.2", "11.1.3"}),
+				("ResumedVariables", "ordered", {"11.1", "11.2"}),
 				("LifecycleEnvironment", "replaced", {"11.1", "11.1.2"}),
 				("PackageState", "split", {"11.2"}),
 				("ListSemantics", "literal", {"12.3.13"}),

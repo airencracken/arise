@@ -79,6 +79,8 @@ WORKER_SECTIONS = {
 	"TestPMSProfilePhaseEnvironment": ("11.1",),
 	"TestPMSDirectEnvironmentUnset": ("5.3.2", "11.1"),
 	"TestPMSPhaseBoundary": ("11.1",),
+	"TestPMSPhaseVariables": ("11.1",),
+	"TestPMSResumedVariables": ("11.1", "11.2"),
 	"TestPMSEnvironmentCorpus": ("11.1",),
 	"TestPMSLifecycleEnvironment": ("11.1", "11.1.2"),
 	"TestPMSUseAndListHelpers": ("12.3.12", "12.3.13"),
@@ -125,6 +127,7 @@ REBUILD_SECTIONS = {
 	"TestPMSImplicitIUSE": ("11.1.1",),
 	"TestPMSMultipleReplacements": ("9.2", "11.1.2"),
 	"TestPMSReplacementPhases": ("9.2", "11.1.2"),
+	"TestPMSConnectedVariables": ("11.1", "11.2"),
 	"TestPMSPrefixLifecycle": ("11.1.3", "11.1.2"),
 	"TestPMSPrefixQueryDomains": ("11.1.3", "12.3.4"),
 	"TestPMSRequiredSlotBinding": ("8.3.3",),
@@ -515,7 +518,12 @@ def case_references(package, case, eapi):
 			sections = ("4.4.2", "7.3.2", "7.3.6")
 		elif mode in ("implicit-rename", "mirror-failure", "all-fail"):
 			sections = ("7.3.2",)
-	if name == "TestPMSEnvironmentCorpus":
+	if name == "TestPMSPhaseVariables":
+		if case.split("/")[2] in ("pkg_pretend", "pkg_setup", "pkg_preinst", "pkg_postinst", "pkg_prerm", "pkg_postrm"):
+			sections += ("11.1.2",)
+		if mode == "prefix":
+			sections += ("11.1.3",)
+	elif name == "TestPMSEnvironmentCorpus":
 		probe = case.split("/")[2]
 		if probe in ("ordinary", "unset", "profile"):
 			sections += ("5.3.2",)

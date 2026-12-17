@@ -122,6 +122,12 @@ def worker_cases(eapi):
 		f"TestPMSDirectEnvironmentUnset/{eapi}",
 		*[f"TestPMSPhaseBoundary/{eapi}/{case}" for case in (
 			"empty-a", "destinations", "restored", "special", "profile", "group", "unset")],
+		*[f"TestPMSPhaseVariables/{eapi}/{phase}/{mode}"
+			for phase in ("global", "pkg_pretend", "pkg_setup", "pkg_nofetch", "src_unpack",
+				"src_prepare", "src_configure", "src_compile", "src_test", "src_install",
+				"pkg_preinst", "pkg_postinst", "pkg_prerm", "pkg_postrm", "pkg_info", "pkg_config")
+			for mode in ("native", "prefix")],
+		*[f"TestPMSResumedVariables/{eapi}/{mode}" for mode in ("empty", "ordered")],
 		*[f"TestPMSEnvironmentCorpus/{eapi}/{case}/{mode}"
 			for case in ("ordinary", "unset", "forbidden", "profile", "identity", "roots", "eclasses", "external")
 			for mode in ("batch", "split")],
@@ -401,6 +407,7 @@ CHECKS = {
 			*[f"TestPMSImplicitIUSE/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSMultipleReplacements/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSReplacementPhases/{eapi}" for eapi in EAPIS],
+			*[f"TestPMSConnectedVariables/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSPrefixLifecycle/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSPrefixQueryDomains/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSRequiredSlotBinding/{api}" for api in EAPIS],
