@@ -2,9 +2,9 @@
 
 The 17 PROFILE references in the [review queue](pms-review.tsv) cover
 parent profiles, system packages and effective USE. Each edition has 18
-fixtures. All 54 pass in Arise and Gentooling. The separate
-[profile substitution question](DIFFERENCES.md#profile-substitutions)
-remains open.
+fixtures. All 54 pass in Arise and Gentooling. The
+[profile stacking audit](PMS_STACK.md) explains how variable references
+expand before package policy is applied.
 
 ## Which repository owns the parent?
 

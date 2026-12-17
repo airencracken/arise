@@ -166,3 +166,29 @@ func checkCorpusValue(t *testing.T, reader string, values map[string]string, tc 
 		t.Errorf("%s %s got %q, want %q", reader, key, value, want)
 	}
 }
+
+func TestPMSProfileSelfReference(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			config, base, leaf := profileInspectionFixture(t)
+			for _, dir := range []string{base, leaf} {
+				writeProfileFixture(t, filepath.Join(dir, "eapi"), api+"\n")
+			}
+			writeProfileFixture(t, filepath.Join(base, "make.defaults"), `ARCH="amd64"
+USE="one -disabled"
+IUSE_IMPLICIT="base"
+`)
+			writeProfileFixture(t, filepath.Join(leaf, "make.defaults"), `USE="${USE} xattr"
+BEFORE="$USE"
+USE="$USE -one split-usr"
+AFTER="${USE}"
+IUSE_IMPLICIT="$IUSE_IMPLICIT base"
+SEEN="$IUSE_IMPLICIT"
+`)
+			checkProfileReaders(t, config, map[string]string{
+				"BEFORE": "one xattr", "AFTER": "xattr split-usr",
+				"USE": "-one -disabled xattr split-usr", "SEEN": "base base",
+			})
+		})
+	}
+}

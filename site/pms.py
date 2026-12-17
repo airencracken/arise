@@ -280,6 +280,7 @@ CASE_SECTIONS = {
 		"TestPMSProfileDirectories": ("5.2.5", "5.2.9"),
 		"TestPMSProfileIncrementalGroups": ("5.3.1", "5.3.2"),
 		"TestPMSProfileStacking": ("5.3.1", "5.3.2"),
+		"TestPMSProfileSelfReference": ("5.2.4", "5.3.1"),
 		"TestPMSProfileCorpus": ("5.2.4", "5.3.1"),
 		"TestPMSProfileRoot": ("3.1.5", "4.4", "5.2.1", "5.2.2", "5.2.3"),
 		"TestPMSProfileVariables": ("5.2.4", "5.3.1", "5.3.2", "11.1", "11.1.1"),

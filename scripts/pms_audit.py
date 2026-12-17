@@ -1,0 +1,228 @@
+"""Reconcile the pre-queue review, the 175 follow-ups and optional Go results."""
+import argparse
+import collections
+import csv
+import hashlib
+from html.parser import HTMLParser
+import json
+import re
+from pathlib import Path
+
+from check_compatibility import CHECKS, EAPIS
+from pms_review import QUEUE, read_queue, validate
+
+# A case name may be used in more than one package. Require every match.
+PACKAGES = collections.defaultdict(set)
+for package, tests in CHECKS["pms"].items():
+	for test in tests:
+		PACKAGES[test].add(package)
+
+PRIOR_HASH = "2de50abd95e87f4b9c353cd57f0fde7fe0be336bf796c5e9020e2057924c1e02"
+PRIOR = QUEUE.with_name("pms-prior.tsv")
+SNAPSHOTS = {
+	"7": "a3c117ed35bb001d0a8b4b6aff7901b650d6a237593ec6a2d8c4bf1f0175f970",
+	"8": "0ace23e304d49b7b64e2cd4b991d4475e56ab291dca24bcf5717ddb8954dfe30",
+	"9": "0aa364715238d4f6b4a844c47805199e217f264bae874d36fa146634e7ed0f78",
+}
+EXCLUSIONS = {"Ebuild author", "Repository author", "Implementation alternative", "Introduction",
+	"Legacy EAPIs only", "Naming convention", "Optional legacy functionality"}
+KEY = ("EAPI", "Section", "Line", "Occurrence", "Word")
+
+
+class Source(HTMLParser):
+	"""Locate the original text tokens before the appendices in the frozen editions."""
+
+	def __init__(self, api):
+		super().__init__()
+		self.api = api
+		self.section = None
+		self.done = False
+		self.lines = collections.Counter()
+		self.keys = set()
+		self.captions = set()
+		self.caption = False
+
+	def handle_starttag(self, tag, attrs):
+		attr = dict(attrs)
+		if attr.get("class") == "appendixHead":
+			self.done = True
+		self.caption = attr.get("class") == "id"
+		match = re.fullmatch(r"x1-\d+000((?:[2-9]|1[0-4])(?:\.\d+)*)", attr.get("id", ""))
+		if match:
+			self.section = match[1]
+
+	def handle_data(self, data):
+		if self.done or self.section is None:
+			return
+		if self.caption:
+			match = re.match(r"(Table|Algorithm|Listing)\s+(\d+\.\d+)", data)
+			if match:
+				self.captions.add((match[1], match[2]))
+			self.caption = False
+		for offset, line in enumerate(data.splitlines()):
+			for word in re.findall(r"\b(?:must|shall|should)\b", line, re.I):
+				number = self.getpos()[0] + offset
+				self.lines[number] += 1
+				self.keys.add((self.api, self.section, str(number), str(self.lines[number]), word.lower()))
+
+
+def structures(rows):
+	"""Expand edition-specific chapter.item ranges and bind related test families."""
+	headings = {api: set() for api in EAPIS}
+	cases = set()
+	families = collections.defaultdict(set)
+	for case, packages in PACKAGES.items():
+		name = case.split("/")[0].removeprefix("TestPMS")
+		for package in packages:
+			families[name].add((package, case))
+	for row in rows:
+		names = row["Related PMS tests"].split()
+		if not names or row["Kind"] not in ("Table", "Algorithm", "Listing"):
+			raise ValueError(f"invalid numbered material {row}")
+		for api in EAPIS:
+			if row[api] == "-":
+				continue
+			for part in row[api].split(","):
+				chapter, span = part.split(".")
+				start, _, end = span.partition("-")
+				if int(start) > int(end or start):
+					raise ValueError(f"reversed range {part}")
+				for n in range(int(start), int(end or start) + 1):
+					ref = row["Kind"], f"{chapter}.{n}"
+					if ref in headings[api]:
+						raise ValueError(f"duplicate {api} {ref}")
+					headings[api].add(ref)
+			for name in names:
+				selected = set()
+				for package, case in families[name]:
+					edition = re.search(r"/(?:EAPI-)?([789])(?:/|$)", case)
+					if not edition or edition[1] == api:
+						selected.add((package, case))
+				if not selected:
+					raise ValueError(f"no PMS cases for {name} in EAPI {api}")
+				cases.update(selected)
+	return headings, cases
+
+
+def sources(directory, headings):
+	keys = set()
+	for api, digest in SNAPSHOTS.items():
+		data = (directory / f"pms{api}.html").read_bytes()
+		if hashlib.sha256(data).hexdigest() != digest:
+			raise ValueError(f"PMS {api} source changed. Review the new edition before remapping lines.")
+		scan = Source(api)
+		scan.feed(data.decode())
+		scan.close()
+		delta = scan.captions ^ headings[api]
+		if delta:
+			raise ValueError(f"PMS {api} unmapped or invalid captions {sorted(delta)}")
+		totals = collections.Counter(kind for kind, _ in scan.captions)
+		print(f"PMS {api}    {len(scan.keys)} references    {dict(sorted(totals.items()))}")
+		keys.update(scan.keys)
+	return keys
+
+
+def reconcile(prior, queue):
+	validate(queue)
+	keys = set()
+	cases = set()
+	counts = collections.Counter()
+	for row in [*prior, *queue]:
+		key = tuple(row[k] for k in KEY)
+		if key in keys or key[0] not in EAPIS or key[-1] not in ("must", "shall", "should"):
+			raise ValueError(f"duplicate or invalid source {key}")
+		keys.add(key)
+		if "Status" in row:
+			if row["Status"] != "checked":
+				raise ValueError(f"review still open for {key}")
+			scope, evidence = "manager", row["Case"]
+		else:
+			scope, evidence = row["Scope"], row["Evidence"]
+		if not evidence.strip():
+			raise ValueError(f"missing evidence for {key}")
+		counts[scope] += 1
+		if scope in EXCLUSIONS:
+			continue
+		if scope not in ("manager", "guest"):
+			raise ValueError(f"unknown scope for {key}")
+		guest = False
+		for case in evidence.split():
+			if case in (f"TestPMSGuestLabels/{key[0]}", f"TestPMSGuestOwnership/{key[0]}"):
+				guest = True
+				continue
+			if case not in PACKAGES or any(api != key[0] and api in case.split("/") for api in EAPIS):
+				raise ValueError(f"invalid PMS case {case} for {key}")
+			cases.update((package, case) for package in PACKAGES[case])
+		if guest != (scope == "guest"):
+			raise ValueError(f"guest scope mismatch for {key}")
+	# Prevent silently reclassifying a manager obligation as an exclusion.
+	identity = sorted("/".join([*(row[k] for k in KEY), row["Scope"]]) for row in prior)
+	if hashlib.sha256("\n".join(identity).encode()).hexdigest() != PRIOR_HASH:
+		raise ValueError("source inventory or scope differs from the prior review")
+	return keys, cases, counts
+
+
+def results(stream, required):
+	passed = collections.Counter()
+	for line in stream:
+		if line.startswith("bash -n "):
+			continue
+		event = json.loads(line)
+		case = event.get("Package", "").removeprefix("github.com/airencracken/arise/"), event.get("Test")
+		if event["Action"] == "fail" or (event["Action"] == "skip" and case in required):
+			raise ValueError(f"failed or skipped {case}")
+		if event["Action"] == "pass" and case in required:
+			passed[case] += 1
+	missing = [case for case in required if passed[case] != 1]
+	if missing:
+		raise ValueError(f"missing or repeated passes for {len(missing)} cases including {sorted(missing)[0]}")
+
+
+def guest_results(text):
+	lines = [line.strip() for line in text.splitlines()]
+	if "SELinux enforcing 1" not in lines or lines.count("PASS") != 1:
+		raise ValueError("expected one completed enforcing guest run")
+	if any(line.startswith(("--- FAIL:", "--- SKIP:", "FAIL")) for line in lines):
+		raise ValueError("guest run had failures or skipped tests")
+	for kind in ("Labels", "Ownership"):
+		for api in EAPIS:
+			case = f"TestPMSGuest{kind}/{api}"
+			if sum(line.startswith(f"--- PASS: {case} (") for line in lines) != 1:
+				raise ValueError(f"expected one pass for {case}")
+
+
+def main():
+	parser = argparse.ArgumentParser(description=__doc__)
+	parser.add_argument("--spec-dir", type=Path, help="directory holding pms7.html, pms8.html, pms9.html")
+	parser.add_argument("--events", type=Path, help="full go test -json run")
+	parser.add_argument("--guest-log", type=Path, help="verbose ownership and label tests with enforcement status")
+	args = parser.parse_args()
+	with PRIOR.open(encoding="utf-8", newline="") as stream:
+		prior = list(csv.DictReader(stream, delimiter="\t"))
+	keys, cases, counts = reconcile(prior, read_queue())
+	if len(keys) != 1056:
+		raise ValueError("expected 1,056 frozen references")
+	with QUEUE.with_name("pms-structures.tsv").open(encoding="utf-8", newline="") as stream:
+		headings, related = structures(csv.DictReader(stream, delimiter="\t"))
+	if args.spec_dir:
+		delta = sources(args.spec_dir, headings) ^ keys
+		if delta:
+			raise ValueError(f"{len(delta)} unmatched source locations including {sorted(delta)[0]}")
+	print(f"{len(keys)} references    {dict(counts)}")
+	if args.events:
+		with args.events.open(encoding="utf-8") as stream:
+			results(stream, cases | related)
+		print(f"Verified {len(cases)} cited cases and {len(related)} related cases ({len(cases | related)} distinct).")
+	if args.guest_log:
+		guest_results(args.guest_log.read_text(encoding="utf-8"))
+		print("Verified six guest ownership and label cases in the supplied log.")
+	else:
+		print("Guest evidence was not checked.")
+	print("Review unnumbered rules, table cells and exceptions separately.")
+
+
+if __name__ == "__main__":
+	try:
+		main()
+	except (ValueError, OSError) as error:
+		raise SystemExit(str(error))

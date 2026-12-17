@@ -184,29 +184,22 @@ a separate effect. On the split-usr desktop, all 108 differences in
 
 ## Profile substitutions
 
-**Open question** — When a child profile sets `USE="three"` after a
-parent sets `USE="-* one two"`, what does `OBSERVED="$USE"` read in
-the child? Arise sees all three flags. Portage and pkgcore see `three`.
-The tools can still enable the same final flags for a package.
+Read `OBSERVED="$USE"` in the child after its assignment. The
+results below hold for EAPIs 7, 8 and 9. Tokens are sorted for comparison.
 
-A child that references the inherited value exposes a three-way difference.
-Set `USE="one"` in the parent. In the child, write `USE="${USE} xattr"`
-followed by `OBSERVED="$USE"`. Read `OBSERVED` before applying package
-policy. The result was the same in EAPIs 7, 8 and 9.
+| Parent USE | Child USE | Arise | Portage 3.0.82.2 | pkgcore 0.12.47 |
+| --- | --- | --- | --- | --- |
+| `one` | `${USE} xattr` | `one xattr` | `xattr` | `one xattr` |
+| `-* one two` | `three` | `one three two` | `three` | `three` |
 
-| Arise | Portage 3.0.82.2 | pkgcore 0.12.47 |
-| --- | --- | --- |
-| `one one xattr` | `xattr` | `one xattr` |
+The [profile audit](PMS_STACK.md) explains how explicit references now
+carry the inherited list once. Of 114 examples per edition, seven agreed
+across all three readers. Arise differed from Portage on 107 and from
+pkgcore on 106. These are substitutions before package policy. The
+readers can still agree on the final enabled flags.
 
-Arise expands the inherited token and then stacks the expanded assignment
-with the parent. The duplicate in the substitution does not establish a
-difference in enabled package flags. This example is separate from the
-91 cases per EAPI in the downloadable comparison.
-
-The [profile audit](PMS_STACK.md) covers the final stacked lists separately.
-The table shows substitutions with tokens sorted for comparison. Ordinary
-strings keep their original spacing. Each assignment occupies one layer.
-Rows combine editions with identical inputs and answers.
+The downloadable comparison preserves repeated tokens and ordinary
+string spacing. Each input assignment occupies one layer.
 
 ## Reproduce a result
 

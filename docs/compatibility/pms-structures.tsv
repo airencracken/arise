@@ -1,0 +1,56 @@
+Kind	7	8	9	Subject	Related PMS tests
+Algorithm	3.1-7	3.1-7	3.1-7	Version ordering	VersionSyntaxAndSuffixOrder UnboundedVersions VersionSemantics
+Algorithm	5.1	5.1	5.1	USE masks and forces	ProfileDecisionTable ProfilePolicy
+Algorithm	12.1	12.1	12.1	Patch application	PatchDirectory DefaultPrepare
+Algorithm	12.2	12.2	12.2	econf library options	EconfLayout EconfContext
+Algorithm	12.3,12.5	12.3,12.5	12.4	Library directory selection	LibdirLookup EconfLayout
+Algorithm	12.4	12.4	12.3	Documentation defaults	InstallDocs
+Table	4.1	4.1	4.1	Repository mask directories	RepositoryMaskSelection
+Table	-	4.2	4.2	Updates filenames	UpdateFiles
+Table	-	-	5.1	Profile EAPI defaults	ProfileEAPI
+Table	5.1-2	5.1-2	5.2-3	Profile files and package.provided	ProfileDirectories
+Table	5.3	5.3	5.4-5	Stable rules	ProfilePolicy ProfileDecisionTable
+Table	5.4	5.4	5.6	Implicit flags	ImplicitIUSE
+Table	5.5	5.5	5.7	Environment removal	DirectEnvironmentUnset
+Table	6.1	6.1	6.1	Shell versions and options	WorkerStartup Shell
+Table	7.1-2	7.1-2	7.1-2	Flag defaults and ebuild variables	PlanEffectiveUse Properties RequiredUse
+Table	8.4	7.3	7.3	Downloads and renames	FetchRequests
+Table	7.3-4	7.4-5	7.4-5	Runtime dependencies and defined phases	CacheInvariance MetadataInheritance
+Table	8.1-3	8.1-4	8.1-4	Dependency classes, paths and availability	BuildAvailability PhaseOrder PhaseExecution
+Table	8.5-6	8.5-6	8.5-6	Choices and empty groups	RequiredUse PackageChoices
+Table	8.7	8.7	8.7	Slot operators	SourceSlotRestrictions
+Table	8.8	8.8	8.8	USE dependencies	UseDependencyRequirements
+Table	8.9	8.9	8.9	Blocker strength	BlockCorpus
+Table	9.1	9.1-2	9.1-2	Phase working directories	WorkingDirectory PhaseDirectories
+Table	9.2	9.3	9.3	Preflight	PhaseExecution
+Table	9.3-7	9.4-8	9.4-8	Source phase defaults	DefaultPrepare DefaultBuild DefaultTestTarget InstallDocs
+Table	9.8-9	9.9-10	9.9-10	Information and default helpers	StandaloneHooks HelperNamespace
+Table	-	10.1	10.1	Eclass metadata accumulation	MetadataInheritance
+Table	11.1-3	11.1-3	11.1-4	Phase variables, exports and availability	EnvironmentCorpus BuildEnvironment LifecycleEnvironment
+Table	11.4,11.6-7	11.4,11.6-7	11.5,11.7-8	Prefix and path normalization	RootNormalization PrefixLifecycle
+Table	11.5	11.5	11.6	Locale	BuildEnvironment
+Table	12.1	12.1	12.1	External tool availability	SystemCommands
+Table	12.2	12.2	12.2	Failures	NonfatalInvocation ErrorCommands
+Table	12.3	12.3	12.3	Banned commands	BannedCommands
+Table	12.4	12.4	12.4	Package queries	QueryDomains
+Table	12.5	12.5	12.5	Output	Output
+Table	12.6	12.6	12.6-7	Termination and pipelines	Pipeline ErrorCommands
+Table	12.7	12.7	12.8	Patch helpers	UserPatchLocation PatchDirectory
+Table	12.8	12.8	12.9	Configure arguments	EconfOptions EconfContext
+Table	12.9-14	12.9-17	12.10-18	Install commands and options	InstallCommands InstallFailures InstallDestinations
+Table	12.15	12.18	12.19	Strip and compression policy	StripPolicy CompressedMtime
+Table	12.16-18	12.19-21	12.20-22	USE helpers	UseAndListHelpers UseQueryDomain
+Table	12.19	12.22	12.23	Version helpers	VersionSemantics
+Table	12.20-21	12.23-24	12.24-25	Unpack inputs and formats	Unpack UnpackBehavior
+Table	12.22	12.25	12.26	Other commands	HelperNamespace
+Table	13.1	13.1	13.1	File timestamps	Merge
+Table	-	-	13.2	Symlink rewriting	DirectMerge
+Listing	9.1	9.1	9.1	Default unpack	Unpack DefaultBuild
+Listing	9.2	9.2-3	9.2-3	Prepare defaults by format	DefaultPrepare
+Listing	9.3	9.4	9.4	Default configure	EconfOptions DefaultBuild
+Listing	9.4-6	9.5-7	9.5-7	Compile defaults including earlier formats	DefaultBuild
+Listing	9.7-8	9.8-9	9.8-9	Install defaults including earlier formats	InstallDocs DefaultBuild
+Listing	10.1	10.1	10.1	Eclass exports	EclassExports
+Listing	11.1	11.1	11.1	State across phases	PackageState
+Listing	12.1	12.1	12.1	Legacy einstall	BannedCommands
+Listing	-	12.2	12.2	Relative symlink example	InstallCommands

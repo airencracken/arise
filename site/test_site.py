@@ -4,7 +4,7 @@ import unittest
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
-from build import OUT, REPO, VERSION, benchmark_values, render
+from build import OUT, REPO, ROOT, VERSION, benchmark_values, render
 
 
 class Page(HTMLParser):
@@ -247,6 +247,12 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 		self.assertIn(f"{REPO}/blob/master/internal/rebuild/required_use_test.go", page.links)
 		self.assertIn("#test-matrix", page.links)
 		self.assertIn("case-filter", page.ids)
+
+	def test_review_downloads(self):
+		self.assertIn("pms-review.html", self.pages["evidence.html"].links)
+		for file in ("pms-prior.tsv", "pms-review.tsv", "pms-structures.tsv"):
+			self.assertIn(file, self.pages["evidence.html"].links)
+			self.assertEqual((OUT / file).read_bytes(), (ROOT / "docs/compatibility" / file).read_bytes())
 
 	def test_downloadable_matrix(self):
 		import json

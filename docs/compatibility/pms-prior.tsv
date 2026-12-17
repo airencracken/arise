@@ -1,0 +1,882 @@
+EAPI	Section	Line	Occurrence	Word	Scope	Evidence
+7	3.1	823	1	must	manager	TestPMSNameBoundaries TestPMSConfigNames TestPMSInventoryNames/7 TestPMSIndexSnapshotNames/7 TestPMSIndexLengths/7/name TestPMSIndexLengths/7/slot TestPMSIndexLengths/7/repository TestPMSIndexLengths/7/combined TestPMSIndexLengths/7/license TestPMSIndexLengths/7/keyword
+7	3.1	824	1	should	manager	TestPMSNameBoundaries TestPMSRecipeNames/7 TestPMSInstalledNames/7 TestPMSTreeNames/7/package TestPMSInventoryNames/7
+7	3.1.1	831	1	must	manager	TestPMSTreeNames/7/category TestPMSInstalledNames/7 TestPMSNameBoundaries
+7	3.1.2	846	1	must	manager	TestPMSTreeNames/7/package TestPMSInstalledNames/7 TestPMSNameBoundaries TestPMSIndexLengths/7/name
+7	3.1.2	847	1	must	manager	TestPMSTreeNames/7/package TestPMSInstalledNames/7 TestPMSNameBoundaries TestPMSIndexLengths/7/name
+7	3.1.3	863	1	must	manager	TestPMSCacheDeclarations/7/slot TestPMSInventoryNames/7 TestPMSRecipeNames/7 TestPMSSlotNames TestPMSIndexSnapshotNames/7
+7	3.1.4	870	1	must	manager	TestPMSCacheDeclarations/7/use TestPMSRecipeNames/7 TestPMSUseDependencyRequirements TestPMSIndexSnapshotNames/7
+7	3.1.4	871	1	should	Naming convention	Underscore reservation concerns authors. Internal underscores remain legal in flag names. Check expansion separately under 11.1.1.
+7	3.1.5	888	1	must	manager	TestPMSTreeNames/7/repository TestPMSInventoryNames/7 TestPMSRepoNames TestPMSIndexLengths/7/repository
+7	3.1.5	889	1	must	manager	TestPMSTreeNames/7/repository TestPMSInventoryNames/7 TestPMSRepoNames TestPMSIndexLengths/7/repository
+7	3.1.6	895	1	must	manager	TestPMSCacheDeclarations/7/license TestPMSRecipeNames/7 TestPMSIndexLengths/7/license
+7	3.1.7	902	1	must	manager	TestPMSCacheDeclarations/7/keyword TestPMSKeywordSelection/7 TestPMSRecipeNames/7 TestPMSIndexLengths/7/keyword
+7	3.1.8	912	1	must	manager	TestPMSHeaderIdentity/7/names TestPMSEAPIHeader TestPMSEAPIIdentity
+7	3.2	918	1	must	manager	TestPMSUnboundedVersions TestPMSKeywordLongRevision TestPMSIndexLengths/7/version TestPMSVersionIdentity/7
+7	3.2	919	1	should	manager	TestPMSVersionSyntaxAndSuffixOrder TestPMSVersionWildcards TestPMSVersionSelection/7
+7	4.1	1620	1	shall	Repository author	The repository supplies the top-level directory and category layout.
+7	4.1	1622	1	shall	Repository author	The repository supplies the top-level directory and category layout.
+7	4.1	1623	1	shall	Repository author	The repository supplies the top-level directory and category layout.
+7	4.2	1653	1	shall	Repository author	The repository declares category and package directories and their names.
+7	4.2	1653	2	shall	Repository author	The repository declares category and package directories and their names.
+7	4.2	1654	1	shall	Repository author	The repository declares category and package directories and their names.
+7	4.2	1662	1	shall	Repository author	The repository declares category and package directories and their names.
+7	4.3	1700	1	must	Repository author	Recipe filenames are a condition on repository contents.
+7	4.4	1716	1	shall	Repository author	Only repo_name is compulsory among the listed profile metadata files.
+7	4.4	1723	1	must	Repository author	The repository eapi file is a single identifier on one line.
+7	4.4	1786	1	must	Repository author	The repository name follows §3.1.5. See the TestPMSProfileRoot and TestPMSTreeNames diagnostics.
+7	4.4.3	1950	1	must	Repository author	Local USE descriptions and exceptions to global meanings are maintained by the repository.
+7	4.4.3	1953	1	must	Repository author	Local USE descriptions and exceptions to global meanings are maintained by the repository.
+7	4.4.4	1990	1	must	Repository author	Reuse of prior upgrade sources is a constraint on repository history.
+7	4.5	1998	1	shall	Repository author	Repository license copies are required. License lookup has separate tests.
+7	4.6	2009	1	shall	Repository author	Repository eclass copies are required. Eclass lookup has separate tests.
+7	5.1	2047	1	should	Introduction	Rationale for distributing profile settings.
+7	5.2.1	2064	1	must	Repository author	Parent entries are relative paths without continuations. Traversal order is tracked separately.
+7	5.2.1	2072	1	must	Repository author	Parent entries are relative paths without continuations. Traversal order is tracked separately.
+7	5.2.2	2078	1	must	Repository author	An explicit profile EAPI must be one line.
+7	5.2.3	2093	1	should	Repository author	Recommended replacement and formatting are profile content rules. Manager deprecation handling is tracked separately.
+7	5.2.3	2100	1	must	Repository author	Recommended replacement and formatting are profile content rules. Manager deprecation handling is tracked separately.
+7	5.2.4	2112	1	must	Repository author	Quoted assignment format and variable name grammar constrain profile data. Expansion and inheritance need independent checks.
+7	5.2.4	2112	2	must	Repository author	Quoted assignment format and variable name grammar constrain profile data. Expansion and inheritance need independent checks.
+7	5.2.6	2196	1	must	Repository author	System entries and legacy atoms are constraints on the packages file.
+7	5.2.9	2241	1	should	Optional legacy functionality	TestPMSProfileDirectories/7
+7	5.2.9	2243	1	must	Optional legacy functionality	TestPMSProfileDirectories/7
+7	5.3.2	2732	1	must	Repository author	ARCH must be listed.
+7	5.3.2	2735	1	must	Repository author	ARCH matches the primary keyword.
+7	5.3.2	2749	1	must	Repository author	USE_EXPAND values are not set through USE.
+7	5.3.2	2765	1	must	Repository author	ARCH is an unprefixed expansion.
+7	6	2815	1	should	manager	TestPMSShell/7/compat TestPMSWorkerStartup/7/split
+7	6	2816	1	must	manager	TestPMSWorkerStartup/7/compat TestPMSBinaryStartup/7
+7	6	2826	1	must	Ebuild author	Encoding and line endings
+7	6	2826	2	must	Ebuild author	Required metadata and phase definitions
+7	6	2829	1	must	Ebuild author	Global effects and output
+7	7	2888	1	must	Introduction	Describes the chapter scope.
+7	7.1	2897	1	must	Ebuild author	Ebuild variables must be independent of system state and phase. Cache validation is a separate manager check.
+7	7.1	2898	1	must	Ebuild author	Ebuild variables must be independent of system state and phase. Cache validation is a separate manager check.
+7	7.1	2900	1	must	Ebuild author	Ebuild variables must be independent of system state and phase. Cache validation is a separate manager check.
+7	7.1	2902	1	must	Ebuild author	Ebuild variables must be independent of system state and phase. Cache validation is a separate manager check.
+7	7.2	2908	1	must	Ebuild author	Provide all mandatory variables.
+7	7.2	2913	1	must	Ebuild author	Supply a nonempty description.
+7	7.2	2917	1	must	Ebuild author	Use a valid slot.
+7	7.2	2919	1	must	Ebuild author	Supply a nonempty slot.
+7	7.2	2925	1	must	Ebuild author	Use a valid sub-slot.
+7	7.3	2965	1	must	Ebuild author	Valid license names.
+7	7.3	2967	1	must	Ebuild author	License files exist.
+7	7.3	2974	1	must	Ebuild author	Valid keyword tokens.
+7	7.3	2983	1	must	Ebuild author	Eclass declares IUSE.
+7	7.3	2987	1	must	Ebuild author	Identify flags to declare. The separate manager obligation to combine IUSE is tested by TestPMSMetadataInheritance.
+7	7.3	3022	1	must	Ebuild author	Allow optional PROPERTIES support for older EAPIs.
+7	7.3.1	3146	1	must	Ebuild author	Do not assume a specific representation for EAPI zero.
+7	7.3.1	3159	1	must	Ebuild author	Only one assignment.
+7	7.3.1	3160	1	must	Ebuild author	Header placement.
+7	7.3.1	3163	1	must	Ebuild author	Header syntax.
+7	7.3.3	3224	1	must	Legacy EAPIs only	TestPMSCacheInvariance/7/unset
+7	7.4	3289	1	must	Ebuild author	Do not assign ECLASS manually.
+7	7.4	3318	1	must	Legacy EAPIs only	The missing DEFINED_PHASES fallback concerns EAPIs 0 to 3.
+7	7.4	3325	1	must	Ebuild author	Do not define phase functions based on varying inputs.
+7	8.1	3568	1	must	manager	TestPMSPhaseOrder/7/DEPEND TestPMSPhaseOrder/7/BDEPEND TestPMSBatchExecution/7/upgrade TestPMSBatchExecution/7/downgrade-prefix TestPMSPhaseAvailability/7/DEPEND TestPMSPhaseAvailability/7/BDEPEND TestPMSExactTransaction/7 TestPMSBuildAvailability/7 TestPMSCrossRootExclusion/7 TestPMSPhaseExclusivity/7 TestPMSConcurrentInstalls/7 TestPMSBinaryBuildOrder/7
+7	8.1	3574	1	must	manager	TestPMSPhaseOrder/7/RDEPEND TestPMSPhaseExecution/7 TestPMSBatchExecution/7/upgrade TestPMSBatchExecution/7/downgrade-prefix TestPMSPhaseAvailability/7/RDEPEND TestPMSPhaseAlternatives/7 TestPMSFalseCycle/7 TestPMSDependencyCycle/7/runtime TestPMSBuildAvailability/7 TestPMSUsableProvider/7
+7	8.1	3578	1	must	manager	TestPMSPhaseExecution/7 TestPMSBatchExecution/7/upgrade TestPMSBatchExecution/7/downgrade-prefix TestPMSPostBatch/7 TestPMSPhaseAvailability/7/PDEPEND TestPMSExactTransaction/7 TestPMSConfigDependencies/7
+7	8.1	3596	1	must	Ebuild author	Do not execute a target binary as a host tool.
+7	8.1	3638	1	must	manager	TestPMSPhaseExecution/7 TestPMSPhaseOrder/7/DEPEND TestPMSPhaseAvailability/7/DEPEND TestPMSPhaseAvailability/7/BDEPEND TestPMSPhaseAvailability/7/RDEPEND TestPMSPhaseAvailability/7/PDEPEND TestPMSConfigDependencies/7 TestPMSExactTransaction/7 TestPMSBuildAvailability/7 TestPMSUsableProvider/7 TestPMSReplacementPhases/7 TestPMSBinaryBuildOrder/7 TestPMSPrefixBinaryReplacementOrder/7 TestPMSUninstallOrder/7 TestPMSPrefixQueryDomains/7 TestPMSRemovalExecution/7/switch-prefix TestPMSRemovalExecution/7/joint
+7	8.2	3653	1	must	manager	TestPMSDependencySpacing/7 TestPMSGroupSyntax/7
+7	8.2.1	3824	1	must	manager	TestPMSConditionalAlternative/7/all TestPMSPackageChoices/7/pairs TestPMSPackageChoices/7/independent
+7	8.2.2	3830	1	must	manager	TestPMSConditionalAlternative/7/negated TestPMSConditionalAlternative/7/inactive TestPMSPackageChoices/7/conditional TestPMSMetadataFlagDomain/7 TestPMSDependencyFlagDomain/7
+7	8.2.3	3842	1	must	manager	TestPMSUseChoices/7/any TestPMSPackageChoices/7/weak TestPMSPackageChoices/7/strong TestPMSPackageChoices/7/nested TestPMSPackageChoices/7/independent TestPMSConditionalAlternative/7/nested-any TestPMSFrozenLicense/7
+7	8.2.4	3857	1	must	manager	TestPMSUseChoices/7/exactly
+7	8.2.5	3907	1	must	manager	TestPMSUseChoices/7/at-most
+7	8.2.6	3912	1	must	manager	TestValidatePackageDependenciesEnforcesEAPIAtomFeatures TestPMSDependencySpacing/7 TestPMSAtomGrammar/7 TestPMSPlanAtomGrammar/7 TestPMSBinaryAtomGrammar/7 TestPMSInspectAtomGrammar/7 TestPMSMergeAtomGrammar/7 TestPMSDoctorAtomGrammar/7 TestPMSRepairAtomGrammar/7 TestPMSArchiveDependencies/7 TestPMSArchiveGrammar/7 TestRecordedAtomFeatures
+7	8.2.6	3930	1	must	Legacy EAPIs only	TestValidatePackageDependenciesEnforcesEAPIAtomFeatures
+7	8.2.6	3941	1	must	Legacy EAPIs only	TestValidatePackageDependenciesEnforcesEAPIAtomFeatures
+7	8.2.6	3947	1	must	manager	TestValidatePackageDependenciesEnforcesEAPIAtomFeatures TestPMSDependencySpacing/7 TestPMSAtomGrammar/7 TestPMSPlanAtomGrammar/7 TestPMSBinaryAtomGrammar/7 TestPMSInspectAtomGrammar/7 TestPMSMergeAtomGrammar/7 TestPMSDoctorAtomGrammar/7 TestPMSRepairAtomGrammar/7 TestPMSArchiveDependencies/7 TestPMSArchiveGrammar/7 TestRecordedAtomFeatures
+7	8.2.6.1	4061	1	must	manager	TestPMSVersionSelection/7 TestPMSAtomGrammar/7 TestPMSBinaryAtomGrammar/7 TestPMSPlanAtomGrammar/7 TestPMSVersionWildcards
+7	8.2.6.3	4179	1	must	Ebuild author	Reserve prebound slot pairs for installed metadata.
+7	8.2.6.3	4181	1	must	manager	TestPMSPrefixSlotBindings/7 TestPMSRequiredSlotBinding/7 TestPMSPredictedSlotBinding/7 TestPMSSlotBarrier/7 TestPMSBindingRoots/7
+7	8.2.6.3	4186	1	must	manager	TestPMSPrefixSlotBindings/7 TestPMSCacheExpressions/7/PDEPEND TestPMSBindingRoots/7 TestPMSSlotBarrier/7 TestPMSSourceSlotRestrictions/7 TestPMSArchiveDependencies/7 TestPMSArchiveGrammar/7 TestPMSBinaryAtomGrammar/7 TestPMSBatchExecution/7/upgrade TestPMSBatchExecution/7/downgrade-prefix TestPMSSlotRanking/7 TestPMSRetiringSlots/7 TestPMSBindingSchedules/7 TestPMSRequiredSlotBinding/7 TestPMSPredictedSlotBinding/7
+7	8.2.6.4	4197	1	must	manager	TestUseDependencyConditionalsDefaultsAndEquality TestPMSRecordedDeclarations/7/default TestPMSProviderFlags/7 TestPMSProviderQueries/7 TestPMSProviderRepair/7
+7	8.2.6.4	4203	1	must	manager	TestUseDependencyConditionalsDefaultsAndEquality TestPMSRecordedDeclarations/7/default TestPMSProviderFlags/7 TestPMSProviderQueries/7 TestPMSProviderRepair/7
+7	8.2.6.4	4208	1	must	manager	TestUseDependencyConditionalsDefaultsAndEquality TestPMSRecordedDeclarations/7/default TestPMSProviderFlags/7 TestPMSProviderQueries/7 TestPMSProviderRepair/7
+7	8.2.6.4	4213	1	must	manager	TestUseDependencyConditionalsDefaultsAndEquality TestPMSRecordedDeclarations/7/default TestPMSProviderFlags/7 TestPMSProviderQueries/7 TestPMSProviderRepair/7
+7	8.2.6.4	4217	1	must	manager	TestUseDependencyConditionalsDefaultsAndEquality TestPMSRecordedDeclarations/7/default TestPMSProviderFlags/7 TestPMSProviderQueries/7 TestPMSProviderRepair/7
+7	8.2.6.4	4222	1	must	manager	TestUseDependencyConditionalsDefaultsAndEquality TestPMSRecordedDeclarations/7/default TestPMSProviderFlags/7 TestPMSProviderQueries/7 TestPMSProviderRepair/7
+7	8.2.6.4	4225	1	must	manager	TestUseDependencyConditionalsDefaultsAndEquality TestPMSRecordedDeclarations/7/default TestPMSProviderFlags/7 TestPMSProviderQueries/7 TestPMSProviderRepair/7
+7	8.2.6.4	4235	1	shall	manager	TestUseDependencyConditionalsDefaultsAndEquality TestPMSRecordedDeclarations/7/default TestPMSProviderFlags/7 TestPMSProviderQueries/7 TestPMSProviderRepair/7
+7	8.2.8	4306	1	must	manager	TestPMSPrivilegedTests/7
+7	9.1	4366	1	must	manager	TestSupportedEAPIDefaultAndLifecycleMatrix/EAPI-7 TestPMSPhaseDirectories/7
+7	9.1	4366	2	must	manager	TestSupportedEAPIDefaultAndLifecycleMatrix/EAPI-7 TestPMSPhaseDirectories/7
+7	9.1	4367	1	must	Ebuild author	Respect the permitted write area.
+7	9.1	4382	1	must	Ebuild author	Do not assume phase functions are callable.
+7	9.1.1	4389	1	must	Ebuild author	Do not depend on an unspecified starting location.
+7	9.1.1	4402	1	shall	Legacy EAPIs only	TestPMSPhaseDirectories/7/fallback
+7	9.1.2	4490	1	must	Ebuild author	Avoid writes in pkg_pretend.
+7	9.1.3	4541	1	must	manager	TestPMSDefaultBuild/7/batch TestPMSStandaloneHooks/7/arise TestPMSStandaloneHooks/7/prefix TestPMSStandaloneHooks/7/portage
+7	9.1.4	4551	1	must	manager	TestPMSPhaseDirectories/7 TestPMSDefaultBuild/7/batch TestPMSDefaultBuild/7/split
+7	9.1.4	4554	1	shall	manager	TestPMSDefaultBuild/7/batch TestPMSDefaultBuild/7/split TestPMSPhaseDirectories/7
+7	9.1.5	4598	1	shall	manager	TestPMSDefaultPrepare/7 TestPMSPhaseDirectories/7 TestPMSUserPatchLocation/7
+7	9.1.6	4698	1	shall	manager	TestPMSDefaultBuild/7/batch TestPMSDefaultBuild/7/split TestPMSPhaseDirectories/7 TestPMSDefaultBuild/7/src_configure TestPMSPhaseDirectories/7/fallback
+7	9.1.7	4783	1	shall	Legacy EAPIs only	Older version of the default implementation.
+7	9.1.7	4816	1	shall	Legacy EAPIs only	Older version of the default implementation.
+7	9.1.7	4849	1	shall	manager	TestPMSDefaultBuild/7/batch TestPMSDefaultBuild/7/split TestPMSPhaseDirectories/7 TestPMSDefaultBuild/7/src_compile TestPMSPhaseDirectories/7/fallback
+7	9.1.8	4926	1	must	manager	TestPMSDefaultBuild/7/batch TestPMSDefaultBuild/7/split TestPMSPhaseDirectories/7 TestPMSDefaultTestTarget/7 TestPMSPhaseDirectories/7/fallback
+7	9.1.8	4931	1	must	manager	TestPMSDefaultBuild/7/batch TestPMSDefaultBuild/7/split TestPMSPhaseDirectories/7 TestPMSDefaultTestTarget/7 TestPMSPhaseDirectories/7/fallback
+7	9.1.8	4938	1	must	Legacy EAPIs only	Serial emake is required only through EAPI 4.
+7	9.1.9	5003	1	shall	Legacy EAPIs only	Older version of the default implementation.
+7	9.1.9	5045	1	shall	manager	TestPMSDefaultBuild/7/batch TestPMSDefaultBuild/7/split TestPMSPhaseDirectories/7 TestPMSDefaultBuild/7/src_install TestPMSPhaseDirectories/7/fallback
+7	9.1.10	5122	1	must	Ebuild author	Stay within the allowed write scope of this merge or removal phase.
+7	9.1.10	5127	1	must	manager	TestPMSBinaryBuildOrder/7 TestPMSPrefixBinaryBuildOrder/7 TestPMSStandaloneHooks/7/arise TestPMSStandaloneHooks/7/prefix TestPMSStandaloneHooks/7/portage
+7	9.1.11	5137	1	must	Ebuild author	Stay within the allowed write scope of this merge or removal phase.
+7	9.1.11	5142	1	must	manager	TestPMSBinaryBuildOrder/7 TestPMSPrefixBinaryBuildOrder/7 TestPMSStandaloneHooks/7/arise TestPMSStandaloneHooks/7/prefix TestPMSStandaloneHooks/7/portage
+7	9.1.12	5151	1	must	Ebuild author	Stay within the allowed write scope of this merge or removal phase.
+7	9.1.12	5155	1	must	manager	TestPMSRemovalExecution/7/native TestPMSRemovalExecution/7/prefix TestPMSStandaloneHooks/7/arise TestPMSStandaloneHooks/7/prefix TestPMSStandaloneHooks/7/portage
+7	9.1.13	5164	1	must	Ebuild author	Stay within the allowed write scope of this merge or removal phase.
+7	9.1.13	5168	1	must	manager	TestPMSRemovalExecution/7/native TestPMSRemovalExecution/7/prefix TestPMSStandaloneHooks/7/arise TestPMSStandaloneHooks/7/prefix TestPMSStandaloneHooks/7/portage
+7	9.1.14	5182	1	must	manager	TestPMSConfigConsole/7 TestPMSStandaloneHooks/7/arise TestPMSStandaloneHooks/7/prefix TestPMSStandaloneHooks/7/portage
+7	9.1.15	5196	1	should	Ebuild author	Account for missing dependencies in pkg_info.
+7	9.1.15	5199	1	must	Ebuild author	Avoid writes in pkg_info.
+7	9.1.16	5246	1	should	Ebuild author	Direct the user to the missing sources.
+7	9.1.16	5250	1	must	Ebuild author	Avoid writes in pkg_nofetch.
+7	9.1.17	5261	1	shall	manager	TestPMSDefaultBuild/7/src_compile TestPMSDefaultBuild/7/src_install TestPMSPhaseDirectories/7 TestPMSDefaultBuild/7/batch TestPMSDefaultBuild/7/split TestPMSDefaultPrepare/7
+7	9.1.17	5262	1	must	Ebuild author	Call a phase default only in the appropriate context.
+7	10	5460	1	must	Introduction	Cache consistency warning. Eclass hashes and inherited metadata have separate checks.
+7	10	5464	1	must	Repository author	Use the top-level eclass directory and valid names.
+7	10.1	5482	1	must	Ebuild author	Supply eclass names without paths or suffixes. Test repeated and nested loads separately.
+7	10.1	5488	1	must	manager	TestPMSMagicEclassVariables/7 TestPMSMetadataInheritance/7 TestPMSEclassExports/7/metadata
+7	10.2	5508	1	must	manager	TestPMSMetadataInheritance/7 TestPMSEclassExports/7/metadata
+7	10.3	5564	1	should	Introduction	Conditional example illustrating how the original function is reached.
+7	10.3	5569	1	must	Ebuild author	Use a phase name and implement its correctly prefixed alias. Manager alias checks are in TestPMSEclassExports.
+7	10.3	5570	1	must	Ebuild author	Use a phase name and implement its correctly prefixed alias. Manager alias checks are in TestPMSEclassExports.
+7	11.1	5587	1	must	Ebuild author	Leave manager variables intact.
+7	11.1	5596	1	must	Ebuild author	Recompute derived values across phases.
+7	11.1	5769	1	must	Ebuild author	Handle missing FILESDIR.
+7	11.1	5790	1	should	Ebuild author	Build in WORKDIR.
+7	11.1	5850	1	must	Ebuild author	Respect write scope.
+7	11.1	5855	1	must	Ebuild author	Avoid running target binaries.
+7	11.1	5952	1	must	manager	TestPMSBuildEnvironment/7/native TestPMSBuildEnvironment/7/prefix TestPMSBuildEnvironment/7/installed
+7	11.1	5953	1	must	Ebuild author	Use T for ebuild temporary files.
+7	11.1	6000	1	should	Ebuild author	Install into the image.
+7	11.1	6485	1	must	manager	TestPMSBuildEnvironment/7/native TestPMSBuildEnvironment/7/prefix TestPMSBuildEnvironment/7/installed TestPMSEconfLayout/7/native TestPMSEconfLayout/7/cross
+7	11.1	6489	1	must	manager	TestPMSBuildEnvironment/7/native TestPMSBuildEnvironment/7/prefix TestPMSBuildEnvironment/7/installed
+7	11.1	6490	1	should	manager	TestPMSBuildEnvironment/7/native TestPMSBuildEnvironment/7/prefix TestPMSBuildEnvironment/7/installed
+7	11.1	6499	1	must	manager	TestPMSBuildEnvironment/7/native TestPMSBuildEnvironment/7/prefix TestPMSBuildEnvironment/7/installed TestPMSWorkerStartup/7/unset TestPMSWorkerStartup/7/snapshot
+7	11.1	6503	1	must	manager	TestPMSWorkerStartup/7/unset TestPMSProfilePhaseEnvironment/7/batch TestPMSProfilePhaseEnvironment/7/split TestPMSProfileRestoredEnvironment/7 TestPMSBuildEnvironment/7/categories TestPMSBuildEnvironment/7/language
+7	11.1	6509	1	must	manager	TestPMSBuildEnvironment/7/locale TestPMSBuildEnvironment/7/categories TestPMSBuildEnvironment/7/language TestPMSBuildEnvironment/7/installed
+7	11.1.1	6660	1	shall	manager	TestPMSImplicitIUSE/7 TestPMSPlanEffectiveUse/7/profile
+7	11.1.1	6661	1	shall	manager	TestPMSImplicitIUSE/7 TestPMSPlanEffectiveUse/7/installed TestPMSRecordedDeclarations/7/commit
+7	11.1.1	6673	1	shall	manager	TestPMSImplicitIUSE/7 TestPMSProfilePhaseEnvironment/7/batch TestPMSProfilePhaseEnvironment/7/split
+7	11.1.1	6679	1	must	manager	TestPMSImplicitIUSE/7 TestPMSRecordedDeclarations/7/commit TestPMSPlanEffectiveUse/7/empty TestPMSPlanEffectiveUse/7/legacy
+7	11.1.2	6691	1	shall	manager	TestPMSMultipleReplacements/7 TestPMSBinarySlotMoveOrder/7 TestPMSLifecycleEnvironment/7/source TestPMSLifecycleEnvironment/7/binary
+7	11.1.2	6697	1	should	Ebuild author	Handle possible differences between build and installation.
+7	11.1.2	6707	1	shall	manager	TestPMSPrefixLifecycle/7 TestPMSReplacementPhases/7 TestPMSLifecycleEnvironment/7/unmerge TestPMSLifecycleEnvironment/7/replaced
+7	11.1.2	6710	1	shall	manager	TestPMSMultipleReplacements/7 TestPMSBinarySlotMoveOrder/7 TestPMSPrefixLifecycle/7 TestPMSLifecycleEnvironment/7/replaced
+7	11.2	6843	1	must	manager	TestPMSPackageState/7/batch TestPMSPackageState/7/split TestPMSImplicitIUSE/7 TestPMSMultilineState/7 TestPMSProfileRestoredEnvironment/7
+7	11.2	6853	1	must	manager	TestPMSPackageState/7/batch TestPMSPackageState/7/split TestPMSImplicitIUSE/7 TestPMSMultilineState/7
+7	11.2	6856	1	must	Ebuild author	Maintain invariant globals.
+7	11.3	6926	1	must	Ebuild author	Keep pkg_setup invariant.
+7	12.1	6965	1	must	Ebuild author	Rely only on tools guaranteed for all supported systems. Declare additional dependencies.
+7	12.1	6971	1	must	Ebuild author	Rely only on tools guaranteed for all supported systems. Declare additional dependencies.
+7	12.1.1	6977	1	must	manager	TestPMSSystemCommands/7/builtins
+7	12.1.1	6984	1	must	manager	TestPMSSystemCommands/7/sed
+7	12.1.1	6984	2	must	manager	TestPMSBuildEnvironment/7/native TestPMSBuildEnvironment/7/prefix TestPMSBuildEnvironment/7/installed TestPMSSystemCommands/7/sed
+7	12.1.1	6990	1	must	manager	TestPMSSystemCommands/7/patch
+7	12.1.1	6990	2	must	manager	TestPMSBuildEnvironment/7/native TestPMSBuildEnvironment/7/prefix TestPMSBuildEnvironment/7/installed TestPMSSystemCommands/7/patch
+7	12.1.1	6998	1	must	manager	TestPMSSystemCommands/7/find-xargs
+7	12.1.1	6998	2	must	manager	TestPMSBuildEnvironment/7/native TestPMSBuildEnvironment/7/prefix TestPMSBuildEnvironment/7/installed TestPMSSystemCommands/7/find-xargs
+7	12.3.1	7076	1	shall	manager	TestPMSInstallFailures/7/dobin TestPMSInstallFailures/7/doconfd TestPMSInstallFailures/7/dodir TestPMSInstallFailures/7/dodoc TestPMSInstallFailures/7/doenvd TestPMSInstallFailures/7/doexe TestPMSInstallFailures/7/doheader TestPMSInstallFailures/7/doinfo TestPMSInstallFailures/7/doinitd TestPMSInstallFailures/7/doins TestPMSInstallFailures/7/dolib.a TestPMSInstallFailures/7/dolib.so TestPMSInstallFailures/7/doman TestPMSInstallFailures/7/dosbin TestPMSInstallFailures/7/dosym TestPMSInstallFailures/7/fowners TestPMSInstallFailures/7/fperms TestPMSInstallFailures/7/keepdir TestPMSInstallFailures/7/newbin TestPMSInstallFailures/7/newconfd TestPMSInstallFailures/7/newdoc TestPMSInstallFailures/7/newenvd TestPMSInstallFailures/7/newexe TestPMSInstallFailures/7/newheader TestPMSInstallFailures/7/newinitd TestPMSInstallFailures/7/newins TestPMSInstallFailures/7/newlib.a TestPMSInstallFailures/7/newlib.so TestPMSInstallFailures/7/newman TestPMSInstallFailures/7/newsbin TestPMSInstallFailures/7/into TestPMSInstallFailures/7/insinto TestPMSInstallFailures/7/exeinto TestPMSInstallFailures/7/docinto TestPMSInstallFailures/7/domo TestPMSEmakeInvocation/7/nonfatal TestPMSDefaultBuild/7/src_compile TestPMSBannedCommands/7/einstall
+7	12.3.1	7087	1	shall	manager	TestPMSNonfatalInvocation/7/function TestPMSNonfatalInvocation/7/external TestPMSNonfatalInvocation/7/leading-dash TestPMSErrorCommands/7/plain TestPMSErrorCommands/7/nonfatal TestPMSUnpackBehavior/7/status TestPMSInstallDocs/7/status TestPMSEconfOptions/7 TestPMSPipeline/7/wrapped
+7	12.3.1	7094	1	must	manager	TestPMSExternalCommands/7/batch TestPMSExternalCommands/7/split TestPMSNonfatalInvocation/7/external TestPMSNonfatalInvocation/7/function
+7	12.3.2	7185	1	must	manager	TestPMSBannedCommands/7/dohard TestPMSBannedCommands/7/dosed TestPMSBannedCommands/7/einstall TestPMSBannedCommands/7/dohtml TestPMSBannedCommands/7/dolib TestPMSBannedCommands/7/libopts TestPMSBannedCommands/7/global-substitution
+7	12.3.3	7275	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+7	12.3.4	7298	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+7	12.3.4	7299	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+7	12.3.5	7404	1	must	Ebuild author	Observe phase lifetime and recommended progress output.
+7	12.3.5	7430	1	must	manager	TestPMSOutput/7/phase TestPMSOutput/7/redirect TestPMSOutput/7/escapes TestPMSOutput/7/nul
+7	12.3.5	7438	1	must	manager	TestPMSOutput/7/phase TestPMSOutput/7/redirect TestPMSOutput/7/escapes TestPMSOutput/7/nul
+7	12.3.5	7445	1	must	manager	TestPMSOutput/7/phase TestPMSOutput/7/redirect TestPMSOutput/7/escapes TestPMSOutput/7/nul
+7	12.3.5	7449	1	should	Ebuild author	Observe phase lifetime and recommended progress output.
+7	12.3.6	7508	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+7	12.3.7	7600	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+7	12.3.7	7782	1	must	Implementation alternative	TestPMSUserPatchLocation/7
+7	12.3.7	7790	1	must	Ebuild author	Call eapply_user during prepare. Check default prepare and repeated calls separately.
+7	12.3.8	7845	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+7	12.3.8	7863	1	must	manager	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross
+7	12.3.8	7867	1	must	manager	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross TestPMSEconfOptions/7
+7	12.3.8	7872	1	must	manager	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross
+7	12.3.8	7876	1	must	manager	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross
+7	12.3.8	7880	1	must	manager	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross
+7	12.3.8	7884	1	must	manager	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross
+7	12.3.8	7888	1	must	manager	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross
+7	12.3.8	7892	1	must	manager	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross TestPMSEconfContext/7/case TestPMSEconfContext/7/no-help-options TestPMSEconfOptions/7
+7	12.3.8	7901	1	must	manager	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross TestPMSEconfContext/7/case TestPMSEconfContext/7/no-help-options TestPMSEconfOptions/7
+7	12.3.8	7910	1	must	manager	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross TestPMSEconfContext/7/case TestPMSEconfContext/7/no-help-options TestPMSEconfOptions/7
+7	12.3.8	7919	1	must	manager	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross TestPMSEconfOptions/7
+7	12.3.8	7925	1	must	manager	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross TestPMSEconfOptions/7
+7	12.3.8	7931	1	must	manager	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross TestPMSEconfOptions/7
+7	12.3.8	7937	1	must	manager	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross TestPMSEconfOptions/7 TestPMSEconfContext/7/abi TestPMSEconfContext/7/readonly
+7	12.3.8	8040	1	must	manager	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross
+7	12.3.8	8041	1	should	Introduction	Conditional clause describing econf failure.
+7	12.3.8	8041	2	must	manager	TestPMSEconfContext/7/fatal-help TestPMSEconfContext/7/fatal-run TestPMSDefaultBuild/7/src_configure
+7	12.3.8	8044	1	must	manager	TestPMSEconfOptions/7
+7	12.3.8	8123	1	must	manager	TestPMSExternalCommands/7/batch TestPMSExternalCommands/7/split TestPMSEmakeInvocation/7/program TestPMSEmakeInvocation/7/multiline TestPMSEmakeInvocation/7/override TestPMSEmakeInvocation/7/nonfatal
+7	12.3.8	8124	1	must	manager	TestPMSExternalCommands/7/batch TestPMSExternalCommands/7/split TestPMSEmakeInvocation/7/program TestPMSEmakeInvocation/7/multiline TestPMSEmakeInvocation/7/override TestPMSEmakeInvocation/7/nonfatal
+7	12.3.8	8150	1	should	Legacy EAPIs only	All target EAPIs support offset prefixes.
+7	12.3.9	8193	1	must	manager	TestPMSExternalCommands/7/batch TestPMSExternalCommands/7/split
+7	12.3.9	8193	2	must	manager	TestPMSExternalCommands/7/batch TestPMSExternalCommands/7/split
+7	12.3.9	8196	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+7	12.3.9	8367	1	shall	Introduction	Undefined behavior or conditional wording. Review surrounding file installation rule separately.
+7	12.3.9	8369	1	must	Ebuild author	Do not assume recursive behavior when recursion was omitted.
+7	12.3.9	8406	1	must	manager	TestPMSInstallCommands/7/data TestPMSInstallCommands/7/data-prefix
+7	12.3.9	8529	1	shall	manager	TestPMSInstallCommands/7/manual TestPMSInstallCommands/7/manual-prefix
+7	12.3.9	8540	1	shall	manager	TestPMSInstallCommands/7/manual TestPMSInstallCommands/7/manual-prefix
+7	12.3.9	8606	1	should	Introduction	Undefined behavior or conditional wording. Review surrounding file installation rule separately.
+7	12.3.10	8942	1	must	manager	TestPMSInstallCommands/7/destinations TestPMSInstallDestinations/7/ordinary TestPMSInstallDestinations/7/prefix TestPMSInstallDestinations/7/arity
+7	12.3.10	8943	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+7	12.3.11	9015	1	shall	manager	TestPMSStaging/7/root TestPMSStaging/7/prefix TestPMSStripPolicy/7/active TestPMSStripPolicy/7/inactive TestPMSStripPolicy/7/opt-in TestPMSStripPolicy/7/root TestPMSStripPolicy/7/excluded
+7	12.3.11	9021	1	shall	manager	TestPMSStaging/7/docompress TestPMSStaging/7/dostrip TestPMSStaging/7/prefix TestPMSStripPolicy/7/overlap
+7	12.3.11	9043	1	shall	manager	TestPMSStaging/7/prefix TestPMSStaging/7/root TestPMSStripPolicy/7/excluded TestPMSStripPolicy/7/root
+7	12.3.11	9046	1	shall	manager	TestPMSStaging/7/aliases TestPMSStaging/7/prefix TestPMSStaging/7/outside TestPMSStripPolicy/7/overlap
+7	12.3.11	9055	1	shall	manager	TestPMSStaging/7/compressed
+7	12.3.12	9175	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+7	12.3.14	9495	1	must	Ebuild author	Pass valid version strings.
+7	12.3.15	9552	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+7	12.3.15	9577	1	must	manager	TestPMSUnpack/7/permissions TestPMSUnpackBehavior/7/mode-failure TestPMSUnpackBehavior/7/link
+7	12.3.15	9600	1	shall	Legacy EAPIs only	TestPMSUnpack/7/paths
+7	12.3.15	9601	1	shall	manager	TestPMSUnpackBehavior/7/unknown TestPMSUnpackBehavior/7/unknown-path TestPMSUnpack/7/legacy
+7	12.3.15	9603	1	shall	manager	TestPMSUnpack/7/corrupt TestPMSUnpackBehavior/7/nonfatal TestPMSUnpackBehavior/7/directory TestPMSUnpackBehavior/7/status
+7	12.3.15	9606	1	must	manager	TestPMSUnpack/7/formats TestPMSUnpack/7/ar TestPMSUnpack/7/deb-fallback TestPMSUnpack/7/legacy TestPMSUnpackBehavior/7/deb-state TestPMSUnpackBehavior/7/order
+7	12.3.15	9610	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+7	12.3.15	9613	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+7	12.3.15	9617	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+7	12.3.15	9621	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+7	12.3.15	9627	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+7	12.3.15	9630	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+7	12.3.15	9634	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+7	12.3.15	9637	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+7	12.3.15	9640	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+7	12.3.15	9644	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+7	12.3.15	9647	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+7	12.3.15	9649	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+7	12.3.15	9653	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+7	12.3.15	9656	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+7	12.3.15	9660	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+7	12.3.15	9666	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+7	12.3.15	9782	1	must	Ebuild author	Call default only when the current phase has one.
+7	12.3.16	10027	1	should	manager	TestPMSDebugOutput/7
+7	12.3.16	10029	1	must	Ebuild author	Do not invoke helpers after the phase returns.
+7	12.3.16	10034	1	should	Implementation alternative	TestPMSDebugOutput/7
+7	13.1	10100	1	must	Introduction	Overview of image merge semantics.
+7	13.2	10111	1	must	Ebuild author	Respect image entry type and destination constraints.
+7	13.2.1	10117	1	must	guest	TestPMSGuestOwnership/7 TestPMSMerge/7
+7	13.2.1	10121	1	must	guest	TestPMSGuestOwnership/7 TestPMSMerge/7
+7	13.2.1	10125	1	must	guest	TestPMSGuestOwnership/7 TestPMSMerge/7
+7	13.2.1	10126	1	must	guest	TestPMSGuestLabels/7
+7	13.2.2	10132	1	must	Ebuild author	Respect image entry type and destination constraints.
+7	13.3	10145	1	must	Ebuild author	Respect image entry type and destination constraints.
+7	13.3.1	10151	1	must	guest	TestPMSGuestOwnership/7 TestPMSMerge/7
+7	13.3.1	10155	1	must	guest	TestPMSGuestOwnership/7 TestPMSMerge/7
+7	13.3.1	10158	1	must	guest	TestPMSGuestOwnership/7 TestPMSMerge/7
+7	13.3.1	10163	1	must	guest	TestPMSGuestLabels/7
+7	13.3.2	10172	1	must	manager	TestPMSMerge/7 TestPMSBinaryImage/7 TestPMSHardlink/7 TestPMSProtection/7/native TestPMSProtection/7/prefix TestPMSCompressedMtime/7/gzip TestPMSCompressedMtime/7/xz TestPMSCompressedMtime/7/bzip2 TestPMSCompressedMtime/7/zstd
+7	13.3.2	10176	1	must	manager	TestPMSMerge/7 TestPMSBinaryImage/7 TestPMSHardlink/7 TestPMSProtection/7/native TestPMSProtection/7/prefix TestPMSCompressedMtime/7/gzip TestPMSCompressedMtime/7/xz TestPMSCompressedMtime/7/bzip2 TestPMSCompressedMtime/7/zstd
+7	13.3.2	10177	1	must	manager	TestPMSMerge/7 TestPMSBinaryImage/7 TestPMSHardlink/7 TestPMSProtection/7/native TestPMSProtection/7/prefix TestPMSCompressedMtime/7/gzip TestPMSCompressedMtime/7/xz TestPMSCompressedMtime/7/bzip2 TestPMSCompressedMtime/7/zstd
+7	13.3.2	10180	1	must	manager	TestPMSMerge/7 TestPMSBinaryImage/7 TestPMSHardlink/7 TestPMSProtection/7/native TestPMSProtection/7/prefix TestPMSCompressedMtime/7/gzip TestPMSCompressedMtime/7/xz TestPMSCompressedMtime/7/bzip2 TestPMSCompressedMtime/7/zstd
+7	13.3.3	10234	1	must	manager	TestPMSPendingConfiguration/7 TestPMSProtectedConfigLink/7 TestPMSProtection/7/native TestPMSProtection/7/prefix TestPMSPrefixConfigReset/7 TestPMSDirectMerge/7
+7	13.3.3	10239	1	must	manager	TestPMSPendingConfiguration/7 TestPMSProtectedConfigLink/7 TestPMSProtection/7/native TestPMSProtection/7/prefix TestPMSPrefixConfigReset/7 TestPMSDirectMerge/7
+7	13.3.3	10240	1	must	manager	TestPMSPendingConfiguration/7 TestPMSProtectedConfigLink/7 TestPMSProtection/7/native TestPMSProtection/7/prefix TestPMSPrefixConfigReset/7 TestPMSDirectMerge/7
+7	13.4	10278	1	shall	manager	TestPMSMerge/7 TestPMSDirectMerge/7
+7	13.4	10284	1	must	Ebuild author	Avoid symlink over directory collisions.
+7	13.4.1	10290	1	must	manager	TestPMSMerge/7 TestPMSBinaryImage/7 TestPMSDirectMerge/7
+7	13.4.1	10292	1	should	manager	TestPMSMerge/7
+7	13.6	10305	1	must	Ebuild author	Respect image entry type and destination constraints.
+8	3.1	818	1	must	manager	TestPMSNameBoundaries TestPMSConfigNames TestPMSInventoryNames/8 TestPMSIndexSnapshotNames/8 TestPMSIndexLengths/8/name TestPMSIndexLengths/8/slot TestPMSIndexLengths/8/repository TestPMSIndexLengths/8/combined TestPMSIndexLengths/8/license TestPMSIndexLengths/8/keyword
+8	3.1	819	1	should	manager	TestPMSNameBoundaries TestPMSRecipeNames/8 TestPMSInstalledNames/8 TestPMSTreeNames/8/package TestPMSInventoryNames/8
+8	3.1.1	826	1	must	manager	TestPMSTreeNames/8/category TestPMSInstalledNames/8 TestPMSNameBoundaries
+8	3.1.2	833	1	must	manager	TestPMSTreeNames/8/package TestPMSInstalledNames/8 TestPMSNameBoundaries TestPMSIndexLengths/8/name
+8	3.1.2	834	1	must	manager	TestPMSTreeNames/8/package TestPMSInstalledNames/8 TestPMSNameBoundaries TestPMSIndexLengths/8/name
+8	3.1.3	851	1	must	manager	TestPMSCacheDeclarations/8/slot TestPMSInventoryNames/8 TestPMSRecipeNames/8 TestPMSSlotNames TestPMSIndexSnapshotNames/8
+8	3.1.4	858	1	must	manager	TestPMSCacheDeclarations/8/use TestPMSRecipeNames/8 TestPMSUseDependencyRequirements TestPMSIndexSnapshotNames/8
+8	3.1.4	859	1	should	Naming convention	Underscore reservation concerns authors. Internal underscores remain legal in flag names. Check expansion separately under 11.1.1.
+8	3.1.5	877	1	must	manager	TestPMSTreeNames/8/repository TestPMSInventoryNames/8 TestPMSRepoNames TestPMSIndexLengths/8/repository
+8	3.1.5	878	1	must	manager	TestPMSTreeNames/8/repository TestPMSInventoryNames/8 TestPMSRepoNames TestPMSIndexLengths/8/repository
+8	3.1.6	884	1	must	manager	TestPMSCacheDeclarations/8/license TestPMSRecipeNames/8 TestPMSIndexLengths/8/license
+8	3.1.7	891	1	must	manager	TestPMSCacheDeclarations/8/keyword TestPMSKeywordSelection/8 TestPMSRecipeNames/8 TestPMSIndexLengths/8/keyword
+8	3.1.8	901	1	must	manager	TestPMSHeaderIdentity/8/names TestPMSEAPIHeader TestPMSEAPIIdentity
+8	3.2	907	1	must	manager	TestPMSUnboundedVersions TestPMSKeywordLongRevision TestPMSIndexLengths/8/version TestPMSVersionIdentity/8
+8	3.2	908	1	should	manager	TestPMSVersionSyntaxAndSuffixOrder TestPMSVersionWildcards TestPMSVersionSelection/8
+8	4.1	1611	1	shall	Repository author	The repository supplies the top-level directory and category layout.
+8	4.1	1614	1	shall	Repository author	The repository supplies the top-level directory and category layout.
+8	4.1	1615	1	shall	Repository author	The repository supplies the top-level directory and category layout.
+8	4.2	1643	1	shall	Repository author	The repository declares category and package directories and their names.
+8	4.2	1643	2	shall	Repository author	The repository declares category and package directories and their names.
+8	4.2	1644	1	shall	Repository author	The repository declares category and package directories and their names.
+8	4.2	1652	1	shall	Repository author	The repository declares category and package directories and their names.
+8	4.3	1691	1	must	Repository author	Recipe filenames are a condition on repository contents.
+8	4.4	1706	1	shall	Repository author	Only repo_name is compulsory among the listed profile metadata files.
+8	4.4	1714	1	must	Repository author	The repository eapi file is a single identifier on one line.
+8	4.4	1792	1	must	Repository author	The repository name follows §3.1.5. See the TestPMSProfileRoot and TestPMSTreeNames diagnostics.
+8	4.4.3	1969	1	must	Repository author	Local USE descriptions and exceptions to global meanings are maintained by the repository.
+8	4.4.3	1972	1	must	Repository author	Local USE descriptions and exceptions to global meanings are maintained by the repository.
+8	4.4.4	2018	1	must	Repository author	Reuse of prior upgrade sources is a constraint on repository history.
+8	4.5	2063	1	shall	Repository author	Repository license copies are required. License lookup has separate tests.
+8	4.6	2074	1	shall	Repository author	Repository eclass copies are required. Eclass lookup has separate tests.
+8	5.1	2112	1	should	Introduction	Rationale for distributing profile settings.
+8	5.2.1	2129	1	must	Repository author	Parent entries are relative paths without continuations. Traversal order is tracked separately.
+8	5.2.1	2137	1	must	Repository author	Parent entries are relative paths without continuations. Traversal order is tracked separately.
+8	5.2.2	2143	1	must	Repository author	An explicit profile EAPI must be one line.
+8	5.2.3	2158	1	should	Repository author	Recommended replacement and formatting are profile content rules. Manager deprecation handling is tracked separately.
+8	5.2.3	2165	1	must	Repository author	Recommended replacement and formatting are profile content rules. Manager deprecation handling is tracked separately.
+8	5.2.4	2177	1	must	Repository author	Quoted assignment format and variable name grammar constrain profile data. Expansion and inheritance need independent checks.
+8	5.2.4	2177	2	must	Repository author	Quoted assignment format and variable name grammar constrain profile data. Expansion and inheritance need independent checks.
+8	5.2.6	2263	1	must	Repository author	System entries and legacy atoms are constraints on the packages file.
+8	5.2.9	2309	1	should	Optional legacy functionality	TestPMSProfileDirectories/8
+8	5.2.9	2311	1	must	Optional legacy functionality	TestPMSProfileDirectories/8
+8	5.3.2	2804	1	must	Repository author	ARCH must be listed.
+8	5.3.2	2807	1	must	Repository author	ARCH matches the primary keyword.
+8	5.3.2	2824	1	must	Repository author	USE_EXPAND values are not set through USE.
+8	5.3.2	2843	1	must	Repository author	ARCH is an unprefixed expansion.
+8	6	2903	1	should	manager	TestPMSShell/8/compat TestPMSWorkerStartup/8/split
+8	6	2904	1	must	manager	TestPMSWorkerStartup/8/compat TestPMSBinaryStartup/8
+8	6	2914	1	must	Ebuild author	Name references restricted to local scope
+8	6	2916	1	must	Ebuild author	Encoding and line endings
+8	6	2916	2	must	Ebuild author	Required metadata and phase definitions
+8	6	2919	1	must	Ebuild author	Global effects and output
+8	7	2985	1	must	Introduction	Describes the chapter scope.
+8	7.1	2994	1	must	Ebuild author	Ebuild variables must be independent of system state and phase. Cache validation is a separate manager check.
+8	7.1	2995	1	must	Ebuild author	Ebuild variables must be independent of system state and phase. Cache validation is a separate manager check.
+8	7.1	2997	1	must	Ebuild author	Ebuild variables must be independent of system state and phase. Cache validation is a separate manager check.
+8	7.1	2999	1	must	Ebuild author	Ebuild variables must be independent of system state and phase. Cache validation is a separate manager check.
+8	7.2	3005	1	must	Ebuild author	Provide all mandatory variables.
+8	7.2	3012	1	must	Ebuild author	Supply a nonempty description.
+8	7.2	3018	1	must	Ebuild author	Use a valid slot.
+8	7.2	3020	1	must	Ebuild author	Supply a nonempty slot.
+8	7.2	3026	1	must	Ebuild author	Use a valid sub-slot.
+8	7.3	3074	1	must	Ebuild author	Valid license names.
+8	7.3	3076	1	must	Ebuild author	License files exist.
+8	7.3	3085	1	must	Ebuild author	Valid keyword tokens.
+8	7.3	3096	1	must	Ebuild author	Eclass declares IUSE.
+8	7.3	3100	1	must	Ebuild author	Identify flags to declare. The separate manager obligation to combine IUSE is tested by TestPMSMetadataInheritance.
+8	7.3	3140	1	must	Ebuild author	Allow optional PROPERTIES support for older EAPIs.
+8	7.3.1	3281	1	must	Ebuild author	Do not assume a specific representation for EAPI zero.
+8	7.3.1	3294	1	must	Ebuild author	Only one assignment.
+8	7.3.1	3295	1	must	Ebuild author	Header placement.
+8	7.3.1	3298	1	must	Ebuild author	Header syntax.
+8	7.3.6	3532	1	must	manager	TestPMSPrivilegedTests/8
+8	7.3.7	3547	1	must	Legacy EAPIs only	TestPMSCacheInvariance/8/unset
+8	7.4	3612	1	must	Ebuild author	Do not assign ECLASS manually.
+8	7.4	3646	1	must	Legacy EAPIs only	The missing DEFINED_PHASES fallback concerns EAPIs 0 to 3.
+8	7.4	3654	1	must	Ebuild author	Do not define phase functions based on varying inputs.
+8	8.1	3956	1	must	manager	TestPMSPhaseOrder/8/DEPEND TestPMSPhaseOrder/8/BDEPEND TestPMSBatchExecution/8/upgrade TestPMSBatchExecution/8/downgrade-prefix TestPMSPhaseAvailability/8/DEPEND TestPMSPhaseAvailability/8/BDEPEND TestPMSExactTransaction/8 TestPMSBuildAvailability/8 TestPMSCrossRootExclusion/8 TestPMSPhaseExclusivity/8 TestPMSConcurrentInstalls/8 TestPMSBinaryBuildOrder/8
+8	8.1	3964	1	must	manager	TestPMSPhaseOrder/8/RDEPEND TestPMSPhaseExecution/8 TestPMSBatchExecution/8/upgrade TestPMSBatchExecution/8/downgrade-prefix TestPMSPhaseAvailability/8/RDEPEND TestPMSPhaseAlternatives/8 TestPMSFalseCycle/8 TestPMSDependencyCycle/8/runtime TestPMSBuildAvailability/8 TestPMSUsableProvider/8
+8	8.1	3968	1	must	manager	TestPMSPhaseExecution/8 TestPMSBatchExecution/8/upgrade TestPMSBatchExecution/8/downgrade-prefix TestPMSPostBatch/8 TestPMSPhaseAvailability/8/PDEPEND TestPMSExactTransaction/8 TestPMSConfigDependencies/8
+8	8.1	3986	1	must	Ebuild author	Do not execute a target binary as a host tool.
+8	8.1	4000	1	must	Ebuild author	Do not rely on install dependencies when uninstalling.
+8	8.2	4070	1	must	manager	TestPMSDependencySpacing/8 TestPMSGroupSyntax/8
+8	8.2.1	4203	1	must	manager	TestPMSConditionalAlternative/8/all TestPMSPackageChoices/8/pairs TestPMSPackageChoices/8/independent
+8	8.2.2	4209	1	must	manager	TestPMSConditionalAlternative/8/negated TestPMSConditionalAlternative/8/inactive TestPMSPackageChoices/8/conditional TestPMSMetadataFlagDomain/8 TestPMSDependencyFlagDomain/8
+8	8.2.3	4221	1	must	manager	TestPMSUseChoices/8/any TestPMSPackageChoices/8/weak TestPMSPackageChoices/8/strong TestPMSPackageChoices/8/nested TestPMSPackageChoices/8/independent TestPMSConditionalAlternative/8/nested-any TestPMSFrozenLicense/8
+8	8.2.4	4236	1	must	manager	TestPMSUseChoices/8/exactly
+8	8.2.5	4287	1	must	manager	TestPMSUseChoices/8/at-most
+8	8.3	4292	1	must	manager	TestValidatePackageDependenciesEnforcesEAPIAtomFeatures TestPMSDependencySpacing/8 TestPMSAtomGrammar/8 TestPMSPlanAtomGrammar/8 TestPMSBinaryAtomGrammar/8 TestPMSInspectAtomGrammar/8 TestPMSMergeAtomGrammar/8 TestPMSDoctorAtomGrammar/8 TestPMSRepairAtomGrammar/8 TestPMSArchiveDependencies/8 TestPMSArchiveGrammar/8 TestRecordedAtomFeatures
+8	8.3	4310	1	must	Legacy EAPIs only	TestValidatePackageDependenciesEnforcesEAPIAtomFeatures
+8	8.3	4321	1	must	Legacy EAPIs only	TestValidatePackageDependenciesEnforcesEAPIAtomFeatures
+8	8.3	4328	1	must	manager	TestValidatePackageDependenciesEnforcesEAPIAtomFeatures TestPMSDependencySpacing/8 TestPMSAtomGrammar/8 TestPMSPlanAtomGrammar/8 TestPMSBinaryAtomGrammar/8 TestPMSInspectAtomGrammar/8 TestPMSMergeAtomGrammar/8 TestPMSDoctorAtomGrammar/8 TestPMSRepairAtomGrammar/8 TestPMSArchiveDependencies/8 TestPMSArchiveGrammar/8 TestRecordedAtomFeatures
+8	8.3.1	4448	1	must	manager	TestPMSVersionSelection/8 TestPMSAtomGrammar/8 TestPMSBinaryAtomGrammar/8 TestPMSPlanAtomGrammar/8 TestPMSVersionWildcards
+8	8.3.3	4576	1	must	Ebuild author	Reserve prebound slot pairs for installed metadata.
+8	8.3.3	4578	1	must	manager	TestPMSPrefixSlotBindings/8 TestPMSRequiredSlotBinding/8 TestPMSPredictedSlotBinding/8 TestPMSSlotBarrier/8 TestPMSBindingRoots/8
+8	8.3.3	4583	1	must	manager	TestPMSPrefixSlotBindings/8 TestPMSCacheExpressions/8/PDEPEND TestPMSBindingRoots/8 TestPMSSlotBarrier/8 TestPMSSourceSlotRestrictions/8 TestPMSArchiveDependencies/8 TestPMSArchiveGrammar/8 TestPMSBinaryAtomGrammar/8 TestPMSBatchExecution/8/upgrade TestPMSBatchExecution/8/downgrade-prefix TestPMSSlotRanking/8 TestPMSRetiringSlots/8 TestPMSBindingSchedules/8 TestPMSRequiredSlotBinding/8 TestPMSPredictedSlotBinding/8
+8	8.3.4	4597	1	must	manager	TestUseDependencyConditionalsDefaultsAndEquality TestPMSRecordedDeclarations/8/default TestPMSProviderFlags/8 TestPMSProviderQueries/8 TestPMSProviderRepair/8
+8	8.3.4	4603	1	must	manager	TestUseDependencyConditionalsDefaultsAndEquality TestPMSRecordedDeclarations/8/default TestPMSProviderFlags/8 TestPMSProviderQueries/8 TestPMSProviderRepair/8
+8	8.3.4	4610	1	must	manager	TestUseDependencyConditionalsDefaultsAndEquality TestPMSRecordedDeclarations/8/default TestPMSProviderFlags/8 TestPMSProviderQueries/8 TestPMSProviderRepair/8
+8	8.3.4	4617	1	must	manager	TestUseDependencyConditionalsDefaultsAndEquality TestPMSRecordedDeclarations/8/default TestPMSProviderFlags/8 TestPMSProviderQueries/8 TestPMSProviderRepair/8
+8	8.3.4	4623	1	must	manager	TestUseDependencyConditionalsDefaultsAndEquality TestPMSRecordedDeclarations/8/default TestPMSProviderFlags/8 TestPMSProviderQueries/8 TestPMSProviderRepair/8
+8	8.3.4	4629	1	must	manager	TestUseDependencyConditionalsDefaultsAndEquality TestPMSRecordedDeclarations/8/default TestPMSProviderFlags/8 TestPMSProviderQueries/8 TestPMSProviderRepair/8
+8	8.3.4	4632	1	must	manager	TestUseDependencyConditionalsDefaultsAndEquality TestPMSRecordedDeclarations/8/default TestPMSProviderFlags/8 TestPMSProviderQueries/8 TestPMSProviderRepair/8
+8	8.3.4	4642	1	shall	manager	TestUseDependencyConditionalsDefaultsAndEquality TestPMSRecordedDeclarations/8/default TestPMSProviderFlags/8 TestPMSProviderQueries/8 TestPMSProviderRepair/8
+8	9.1	4677	1	must	manager	TestSupportedEAPIDefaultAndLifecycleMatrix/EAPI-8 TestPMSPhaseDirectories/8
+8	9.1	4677	2	must	manager	TestSupportedEAPIDefaultAndLifecycleMatrix/EAPI-8 TestPMSPhaseDirectories/8
+8	9.1	4685	1	must	Ebuild author	Respect the permitted write area.
+8	9.1	4696	1	must	Ebuild author	Do not assume phase functions are callable.
+8	9.1.1	4706	1	must	manager	TestPMSPhaseDirectories/8
+8	9.1.1	4708	1	must	Ebuild author	Do not depend on an unspecified starting location.
+8	9.1.1	4722	1	shall	Legacy EAPIs only	TestPMSPhaseDirectories/8/fallback
+8	9.1.2	4850	1	must	Ebuild author	Avoid writes in pkg_pretend.
+8	9.1.3	4901	1	must	manager	TestPMSDefaultBuild/8/batch TestPMSStandaloneHooks/8/arise TestPMSStandaloneHooks/8/prefix TestPMSStandaloneHooks/8/portage
+8	9.1.4	4911	1	must	manager	TestPMSPhaseDirectories/8 TestPMSDefaultBuild/8/batch TestPMSDefaultBuild/8/split
+8	9.1.4	4914	1	shall	manager	TestPMSDefaultBuild/8/batch TestPMSDefaultBuild/8/split TestPMSPhaseDirectories/8
+8	9.1.5	4957	1	shall	manager	TestPMSDefaultPrepare/8 TestPMSPhaseDirectories/8 TestPMSUserPatchLocation/8
+8	9.1.6	5091	1	shall	manager	TestPMSDefaultBuild/8/batch TestPMSDefaultBuild/8/split TestPMSPhaseDirectories/8 TestPMSDefaultBuild/8/src_configure TestPMSPhaseDirectories/8/fallback
+8	9.1.7	5176	1	shall	manager	TestPMSDefaultBuild/8/batch TestPMSDefaultBuild/8/split TestPMSPhaseDirectories/8 TestPMSDefaultBuild/8/src_compile TestPMSPhaseDirectories/8/fallback
+8	9.1.8	5314	1	must	manager	TestPMSDefaultBuild/8/batch TestPMSDefaultBuild/8/split TestPMSPhaseDirectories/8 TestPMSDefaultTestTarget/8 TestPMSPhaseDirectories/8/fallback
+8	9.1.8	5319	1	must	manager	TestPMSDefaultBuild/8/batch TestPMSDefaultBuild/8/split TestPMSPhaseDirectories/8 TestPMSDefaultTestTarget/8 TestPMSPhaseDirectories/8/fallback
+8	9.1.8	5326	1	must	Legacy EAPIs only	Serial emake is required only through EAPI 4.
+8	9.1.9	5389	1	shall	manager	TestPMSDefaultBuild/8/batch TestPMSDefaultBuild/8/split TestPMSPhaseDirectories/8 TestPMSDefaultBuild/8/src_install TestPMSPhaseDirectories/8/fallback
+8	9.1.10	5505	1	must	Ebuild author	Stay within the allowed write scope of this merge or removal phase.
+8	9.1.10	5510	1	must	manager	TestPMSBinaryBuildOrder/8 TestPMSPrefixBinaryBuildOrder/8 TestPMSStandaloneHooks/8/arise TestPMSStandaloneHooks/8/prefix TestPMSStandaloneHooks/8/portage
+8	9.1.11	5520	1	must	Ebuild author	Stay within the allowed write scope of this merge or removal phase.
+8	9.1.11	5525	1	must	manager	TestPMSBinaryBuildOrder/8 TestPMSPrefixBinaryBuildOrder/8 TestPMSStandaloneHooks/8/arise TestPMSStandaloneHooks/8/prefix TestPMSStandaloneHooks/8/portage
+8	9.1.12	5534	1	must	Ebuild author	Stay within the allowed write scope of this merge or removal phase.
+8	9.1.12	5538	1	must	manager	TestPMSRemovalExecution/8/native TestPMSRemovalExecution/8/prefix TestPMSStandaloneHooks/8/arise TestPMSStandaloneHooks/8/prefix TestPMSStandaloneHooks/8/portage
+8	9.1.13	5547	1	must	Ebuild author	Stay within the allowed write scope of this merge or removal phase.
+8	9.1.13	5551	1	must	manager	TestPMSRemovalExecution/8/native TestPMSRemovalExecution/8/prefix TestPMSStandaloneHooks/8/arise TestPMSStandaloneHooks/8/prefix TestPMSStandaloneHooks/8/portage
+8	9.1.14	5565	1	must	manager	TestPMSConfigConsole/8 TestPMSStandaloneHooks/8/arise TestPMSStandaloneHooks/8/prefix TestPMSStandaloneHooks/8/portage
+8	9.1.15	5579	1	should	Ebuild author	Account for missing dependencies in pkg_info.
+8	9.1.15	5582	1	must	Ebuild author	Avoid writes in pkg_info.
+8	9.1.16	5629	1	should	Ebuild author	Direct the user to the missing sources.
+8	9.1.16	5633	1	must	Ebuild author	Avoid writes in pkg_nofetch.
+8	9.1.17	5644	1	shall	manager	TestPMSDefaultBuild/8/src_compile TestPMSDefaultBuild/8/src_install TestPMSPhaseDirectories/8 TestPMSDefaultBuild/8/batch TestPMSDefaultBuild/8/split TestPMSDefaultPrepare/8
+8	9.1.17	5645	1	must	Ebuild author	Call a phase default only in the appropriate context.
+8	10	5846	1	must	Introduction	Cache consistency warning. Eclass hashes and inherited metadata have separate checks.
+8	10	5850	1	must	Repository author	Use the top-level eclass directory and valid names.
+8	10.1	5868	1	must	Ebuild author	Supply eclass names without paths or suffixes. Test repeated and nested loads separately.
+8	10.1	5874	1	must	manager	TestPMSMagicEclassVariables/8 TestPMSMetadataInheritance/8 TestPMSEclassExports/8/metadata
+8	10.2	5897	1	must	manager	TestPMSMetadataInheritance/8 TestPMSEclassExports/8/metadata
+8	10.3	6003	1	should	Introduction	Conditional example illustrating how the original function is reached.
+8	10.3	6008	1	must	Ebuild author	Use a phase name and implement its correctly prefixed alias. Manager alias checks are in TestPMSEclassExports.
+8	10.3	6009	1	must	Ebuild author	Use a phase name and implement its correctly prefixed alias. Manager alias checks are in TestPMSEclassExports.
+8	11.1	6028	1	must	Ebuild author	Leave manager variables intact.
+8	11.1	6037	1	must	Ebuild author	Recompute derived values across phases.
+8	11.1	6209	1	must	Ebuild author	Handle missing FILESDIR.
+8	11.1	6230	1	should	Ebuild author	Build in WORKDIR.
+8	11.1	6290	1	must	Ebuild author	Respect write scope.
+8	11.1	6295	1	must	Ebuild author	Avoid running target binaries.
+8	11.1	6395	1	must	manager	TestPMSBuildEnvironment/8/native TestPMSBuildEnvironment/8/prefix TestPMSBuildEnvironment/8/installed
+8	11.1	6396	1	must	Ebuild author	Use T for ebuild temporary files.
+8	11.1	6443	1	should	Ebuild author	Install into the image.
+8	11.1	6931	1	must	manager	TestPMSBuildEnvironment/8/native TestPMSBuildEnvironment/8/prefix TestPMSBuildEnvironment/8/installed TestPMSEconfLayout/8/native TestPMSEconfLayout/8/cross
+8	11.1	6935	1	must	manager	TestPMSBuildEnvironment/8/native TestPMSBuildEnvironment/8/prefix TestPMSBuildEnvironment/8/installed
+8	11.1	6936	1	should	manager	TestPMSBuildEnvironment/8/native TestPMSBuildEnvironment/8/prefix TestPMSBuildEnvironment/8/installed
+8	11.1	6945	1	must	manager	TestPMSBuildEnvironment/8/native TestPMSBuildEnvironment/8/prefix TestPMSBuildEnvironment/8/installed TestPMSWorkerStartup/8/unset TestPMSWorkerStartup/8/snapshot
+8	11.1	6949	1	must	manager	TestPMSWorkerStartup/8/unset TestPMSProfilePhaseEnvironment/8/batch TestPMSProfilePhaseEnvironment/8/split TestPMSProfileRestoredEnvironment/8 TestPMSBuildEnvironment/8/categories TestPMSBuildEnvironment/8/language
+8	11.1	6955	1	must	manager	TestPMSBuildEnvironment/8/locale TestPMSBuildEnvironment/8/categories TestPMSBuildEnvironment/8/language TestPMSBuildEnvironment/8/installed
+8	11.1.1	7107	1	shall	manager	TestPMSImplicitIUSE/8 TestPMSPlanEffectiveUse/8/profile
+8	11.1.1	7108	1	shall	manager	TestPMSImplicitIUSE/8 TestPMSPlanEffectiveUse/8/installed TestPMSRecordedDeclarations/8/commit
+8	11.1.1	7120	1	shall	manager	TestPMSImplicitIUSE/8 TestPMSProfilePhaseEnvironment/8/batch TestPMSProfilePhaseEnvironment/8/split
+8	11.1.1	7126	1	must	manager	TestPMSImplicitIUSE/8 TestPMSRecordedDeclarations/8/commit TestPMSPlanEffectiveUse/8/empty TestPMSPlanEffectiveUse/8/legacy
+8	11.1.2	7137	1	shall	manager	TestPMSMultipleReplacements/8 TestPMSBinarySlotMoveOrder/8 TestPMSLifecycleEnvironment/8/source TestPMSLifecycleEnvironment/8/binary
+8	11.1.2	7143	1	should	Ebuild author	Handle possible differences between build and installation.
+8	11.1.2	7153	1	shall	manager	TestPMSPrefixLifecycle/8 TestPMSReplacementPhases/8 TestPMSLifecycleEnvironment/8/unmerge TestPMSLifecycleEnvironment/8/replaced
+8	11.1.2	7156	1	shall	manager	TestPMSMultipleReplacements/8 TestPMSBinarySlotMoveOrder/8 TestPMSPrefixLifecycle/8 TestPMSLifecycleEnvironment/8/replaced
+8	11.2	7291	1	must	manager	TestPMSPackageState/8/batch TestPMSPackageState/8/split TestPMSImplicitIUSE/8 TestPMSMultilineState/8 TestPMSProfileRestoredEnvironment/8
+8	11.2	7302	1	must	manager	TestPMSPackageState/8/batch TestPMSPackageState/8/split TestPMSImplicitIUSE/8 TestPMSMultilineState/8
+8	11.2	7305	1	must	Ebuild author	Maintain invariant globals.
+8	11.3	7375	1	must	Ebuild author	Keep pkg_setup invariant.
+8	12.1	7416	1	must	Ebuild author	Rely only on tools guaranteed for all supported systems. Declare additional dependencies.
+8	12.1	7422	1	must	Ebuild author	Rely only on tools guaranteed for all supported systems. Declare additional dependencies.
+8	12.1.1	7428	1	must	manager	TestPMSSystemCommands/8/builtins
+8	12.1.1	7435	1	must	manager	TestPMSSystemCommands/8/sed
+8	12.1.1	7435	2	must	manager	TestPMSBuildEnvironment/8/native TestPMSBuildEnvironment/8/prefix TestPMSBuildEnvironment/8/installed TestPMSSystemCommands/8/sed
+8	12.1.1	7441	1	must	manager	TestPMSSystemCommands/8/patch
+8	12.1.1	7441	2	must	manager	TestPMSBuildEnvironment/8/native TestPMSBuildEnvironment/8/prefix TestPMSBuildEnvironment/8/installed TestPMSSystemCommands/8/patch
+8	12.1.1	7449	1	must	manager	TestPMSSystemCommands/8/find-xargs
+8	12.1.1	7449	2	must	manager	TestPMSBuildEnvironment/8/native TestPMSBuildEnvironment/8/prefix TestPMSBuildEnvironment/8/installed TestPMSSystemCommands/8/find-xargs
+8	12.3.1	7528	1	shall	manager	TestPMSInstallFailures/8/dobin TestPMSInstallFailures/8/doconfd TestPMSInstallFailures/8/dodir TestPMSInstallFailures/8/dodoc TestPMSInstallFailures/8/doenvd TestPMSInstallFailures/8/doexe TestPMSInstallFailures/8/doheader TestPMSInstallFailures/8/doinfo TestPMSInstallFailures/8/doinitd TestPMSInstallFailures/8/doins TestPMSInstallFailures/8/dolib.a TestPMSInstallFailures/8/dolib.so TestPMSInstallFailures/8/doman TestPMSInstallFailures/8/dosbin TestPMSInstallFailures/8/dosym TestPMSInstallFailures/8/fowners TestPMSInstallFailures/8/fperms TestPMSInstallFailures/8/keepdir TestPMSInstallFailures/8/newbin TestPMSInstallFailures/8/newconfd TestPMSInstallFailures/8/newdoc TestPMSInstallFailures/8/newenvd TestPMSInstallFailures/8/newexe TestPMSInstallFailures/8/newheader TestPMSInstallFailures/8/newinitd TestPMSInstallFailures/8/newins TestPMSInstallFailures/8/newlib.a TestPMSInstallFailures/8/newlib.so TestPMSInstallFailures/8/newman TestPMSInstallFailures/8/newsbin TestPMSInstallFailures/8/into TestPMSInstallFailures/8/insinto TestPMSInstallFailures/8/exeinto TestPMSInstallFailures/8/docinto TestPMSInstallFailures/8/domo TestPMSEmakeInvocation/8/nonfatal TestPMSDefaultBuild/8/src_compile TestPMSBannedCommands/8/einstall
+8	12.3.1	7541	1	shall	manager	TestPMSNonfatalInvocation/8/function TestPMSNonfatalInvocation/8/external TestPMSNonfatalInvocation/8/leading-dash TestPMSErrorCommands/8/plain TestPMSErrorCommands/8/nonfatal TestPMSUnpackBehavior/8/status TestPMSInstallDocs/8/status TestPMSEconfOptions/8 TestPMSPipeline/8/wrapped
+8	12.3.1	7548	1	must	manager	TestPMSExternalCommands/8/batch TestPMSExternalCommands/8/split TestPMSNonfatalInvocation/8/external TestPMSNonfatalInvocation/8/function
+8	12.3.2	7640	1	must	manager	TestPMSBannedCommands/8/dohard TestPMSBannedCommands/8/dosed TestPMSBannedCommands/8/einstall TestPMSBannedCommands/8/dohtml TestPMSBannedCommands/8/dolib TestPMSBannedCommands/8/libopts TestPMSBannedCommands/8/useq TestPMSBannedCommands/8/hasv TestPMSBannedCommands/8/hasq TestPMSBannedCommands/8/global-substitution
+8	12.3.3	7767	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+8	12.3.4	7798	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+8	12.3.4	7799	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+8	12.3.5	7911	1	must	Ebuild author	Observe phase lifetime and recommended progress output.
+8	12.3.5	7945	1	must	manager	TestPMSOutput/8/phase TestPMSOutput/8/redirect TestPMSOutput/8/escapes TestPMSOutput/8/nul
+8	12.3.5	7955	1	must	manager	TestPMSOutput/8/phase TestPMSOutput/8/redirect TestPMSOutput/8/escapes TestPMSOutput/8/nul
+8	12.3.5	7964	1	must	manager	TestPMSOutput/8/phase TestPMSOutput/8/redirect TestPMSOutput/8/escapes TestPMSOutput/8/nul
+8	12.3.5	7972	1	should	Ebuild author	Observe phase lifetime and recommended progress output.
+8	12.3.6	8034	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+8	12.3.7	8131	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+8	12.3.7	8318	1	must	Implementation alternative	TestPMSUserPatchLocation/8
+8	12.3.7	8326	1	must	Ebuild author	Call eapply_user during prepare. Check default prepare and repeated calls separately.
+8	12.3.8	8381	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+8	12.3.8	8401	1	must	manager	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross
+8	12.3.8	8406	1	must	manager	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross TestPMSEconfOptions/8
+8	12.3.8	8412	1	must	manager	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross
+8	12.3.8	8417	1	must	manager	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross
+8	12.3.8	8422	1	must	manager	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross
+8	12.3.8	8427	1	must	manager	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross TestPMSEconfContext/8/case TestPMSEconfContext/8/no-help-options TestPMSEconfOptions/8
+8	12.3.8	8437	1	must	manager	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross
+8	12.3.8	8442	1	must	manager	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross
+8	12.3.8	8449	1	must	manager	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross TestPMSEconfContext/8/case TestPMSEconfContext/8/no-help-options TestPMSEconfOptions/8
+8	12.3.8	8459	1	must	manager	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross TestPMSEconfContext/8/case TestPMSEconfContext/8/no-help-options TestPMSEconfOptions/8
+8	12.3.8	8469	1	must	manager	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross TestPMSEconfContext/8/case TestPMSEconfContext/8/no-help-options TestPMSEconfOptions/8
+8	12.3.8	8479	1	must	manager	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross TestPMSEconfOptions/8
+8	12.3.8	8486	1	must	manager	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross TestPMSEconfOptions/8
+8	12.3.8	8491	1	must	manager	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross TestPMSEconfOptions/8
+8	12.3.8	8498	1	must	manager	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross TestPMSEconfOptions/8 TestPMSEconfContext/8/abi TestPMSEconfContext/8/readonly
+8	12.3.8	8638	1	must	manager	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross
+8	12.3.8	8639	1	should	Introduction	Conditional clause describing econf failure.
+8	12.3.8	8639	2	must	manager	TestPMSEconfContext/8/fatal-help TestPMSEconfContext/8/fatal-run TestPMSDefaultBuild/8/src_configure
+8	12.3.8	8642	1	must	manager	TestPMSEconfOptions/8
+8	12.3.8	8723	1	must	manager	TestPMSExternalCommands/8/batch TestPMSExternalCommands/8/split TestPMSEmakeInvocation/8/program TestPMSEmakeInvocation/8/multiline TestPMSEmakeInvocation/8/override TestPMSEmakeInvocation/8/nonfatal
+8	12.3.8	8724	1	must	manager	TestPMSExternalCommands/8/batch TestPMSExternalCommands/8/split TestPMSEmakeInvocation/8/program TestPMSEmakeInvocation/8/multiline TestPMSEmakeInvocation/8/override TestPMSEmakeInvocation/8/nonfatal
+8	12.3.8	8752	1	should	Legacy EAPIs only	All target EAPIs support offset prefixes.
+8	12.3.9	8795	1	must	manager	TestPMSExternalCommands/8/batch TestPMSExternalCommands/8/split
+8	12.3.9	8795	2	must	manager	TestPMSExternalCommands/8/batch TestPMSExternalCommands/8/split
+8	12.3.9	8798	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+8	12.3.9	9003	1	shall	Introduction	Undefined behavior or conditional wording. Review surrounding file installation rule separately.
+8	12.3.9	9005	1	must	Ebuild author	Do not assume recursive behavior when recursion was omitted.
+8	12.3.9	9052	1	must	manager	TestPMSInstallCommands/8/data TestPMSInstallCommands/8/data-prefix
+8	12.3.9	9186	1	shall	manager	TestPMSInstallCommands/8/manual TestPMSInstallCommands/8/manual-prefix
+8	12.3.9	9197	1	shall	manager	TestPMSInstallCommands/8/manual TestPMSInstallCommands/8/manual-prefix
+8	12.3.9	9253	1	must	manager	TestPMSInstallCommands/8/relative TestPMSInstallCommands/8/relative-prefix
+8	12.3.9	9306	1	should	Introduction	Undefined behavior or conditional wording. Review surrounding file installation rule separately.
+8	12.3.10	9704	1	must	manager	TestPMSInstallCommands/8/destinations TestPMSInstallDestinations/8/ordinary TestPMSInstallDestinations/8/prefix TestPMSInstallDestinations/8/arity
+8	12.3.10	9705	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+8	12.3.11	9906	1	shall	manager	TestPMSStaging/8/root TestPMSStaging/8/prefix TestPMSStripPolicy/8/active TestPMSStripPolicy/8/inactive TestPMSStripPolicy/8/opt-in TestPMSStripPolicy/8/root TestPMSStripPolicy/8/excluded
+8	12.3.11	9910	1	shall	manager	TestPMSStaging/8/docompress TestPMSStaging/8/dostrip TestPMSStaging/8/prefix TestPMSStripPolicy/8/overlap
+8	12.3.11	9932	1	shall	manager	TestPMSStaging/8/prefix TestPMSStaging/8/root TestPMSStripPolicy/8/excluded TestPMSStripPolicy/8/root
+8	12.3.11	9935	1	shall	manager	TestPMSStaging/8/aliases TestPMSStaging/8/prefix TestPMSStaging/8/outside TestPMSStripPolicy/8/overlap
+8	12.3.11	9944	1	shall	manager	TestPMSStaging/8/compressed
+8	12.3.12	10069	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+8	12.3.14	10383	1	must	manager	TestPMSVersionSemantics/8/global TestPMSVersionSemantics/8/empty TestPMSVersionSemantics/8/decimal TestPMSVersionSemantics/8/separators TestPMSVersionSemantics/8/ordering
+8	12.3.14	10464	1	must	Ebuild author	Pass valid version strings.
+8	12.3.15	10522	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+8	12.3.15	10551	1	must	manager	TestPMSUnpack/8/permissions TestPMSUnpackBehavior/8/mode-failure TestPMSUnpackBehavior/8/link
+8	12.3.15	10574	1	shall	Legacy EAPIs only	TestPMSUnpack/8/paths
+8	12.3.15	10575	1	shall	manager	TestPMSUnpackBehavior/8/unknown TestPMSUnpackBehavior/8/unknown-path TestPMSUnpack/8/legacy
+8	12.3.15	10577	1	shall	manager	TestPMSUnpack/8/corrupt TestPMSUnpackBehavior/8/nonfatal TestPMSUnpackBehavior/8/directory TestPMSUnpackBehavior/8/status
+8	12.3.15	10580	1	must	manager	TestPMSUnpack/8/formats TestPMSUnpack/8/ar TestPMSUnpack/8/deb-fallback TestPMSUnpack/8/legacy TestPMSUnpackBehavior/8/deb-state TestPMSUnpackBehavior/8/order
+8	12.3.15	10585	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+8	12.3.15	10591	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+8	12.3.15	10596	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+8	12.3.15	10601	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+8	12.3.15	10606	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+8	12.3.15	10610	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+8	12.3.15	10615	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+8	12.3.15	10622	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+8	12.3.15	10629	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+8	12.3.15	10636	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+8	12.3.15	10640	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+8	12.3.15	10642	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+8	12.3.15	10647	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+8	12.3.15	10651	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+8	12.3.15	10658	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+8	12.3.15	10665	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+8	12.3.15	10813	1	must	Ebuild author	Call default only when the current phase has one.
+8	12.3.15	10960	1	must	manager	TestPMSLibdirLookup/8/unset TestPMSLibdirLookup/8/empty TestPMSLibdirLookup/8/missing TestPMSLibdirLookup/8/blank TestPMSLibdirLookup/8/nested
+8	12.3.16	11068	1	should	manager	TestPMSDebugOutput/8
+8	12.3.16	11070	1	must	Ebuild author	Do not invoke helpers after the phase returns.
+8	12.3.16	11077	1	should	Implementation alternative	TestPMSDebugOutput/8
+8	13.1	11152	1	must	Introduction	Overview of image merge semantics.
+8	13.2	11163	1	must	Ebuild author	Respect image entry type and destination constraints.
+8	13.2.1	11169	1	must	guest	TestPMSGuestOwnership/8 TestPMSMerge/8
+8	13.2.1	11173	1	must	guest	TestPMSGuestOwnership/8 TestPMSMerge/8
+8	13.2.1	11177	1	must	guest	TestPMSGuestOwnership/8 TestPMSMerge/8
+8	13.2.1	11178	1	must	guest	TestPMSGuestLabels/8
+8	13.2.2	11184	1	must	Ebuild author	Respect image entry type and destination constraints.
+8	13.3	11197	1	must	Ebuild author	Respect image entry type and destination constraints.
+8	13.3.1	11203	1	must	guest	TestPMSGuestOwnership/8 TestPMSMerge/8
+8	13.3.1	11207	1	must	guest	TestPMSGuestOwnership/8 TestPMSMerge/8
+8	13.3.1	11210	1	must	guest	TestPMSGuestOwnership/8 TestPMSMerge/8
+8	13.3.1	11215	1	must	guest	TestPMSGuestLabels/8
+8	13.3.2	11224	1	must	manager	TestPMSMerge/8 TestPMSBinaryImage/8 TestPMSHardlink/8 TestPMSProtection/8/native TestPMSProtection/8/prefix TestPMSCompressedMtime/8/gzip TestPMSCompressedMtime/8/xz TestPMSCompressedMtime/8/bzip2 TestPMSCompressedMtime/8/zstd
+8	13.3.2	11228	1	must	manager	TestPMSMerge/8 TestPMSBinaryImage/8 TestPMSHardlink/8 TestPMSProtection/8/native TestPMSProtection/8/prefix TestPMSCompressedMtime/8/gzip TestPMSCompressedMtime/8/xz TestPMSCompressedMtime/8/bzip2 TestPMSCompressedMtime/8/zstd
+8	13.3.2	11229	1	must	manager	TestPMSMerge/8 TestPMSBinaryImage/8 TestPMSHardlink/8 TestPMSProtection/8/native TestPMSProtection/8/prefix TestPMSCompressedMtime/8/gzip TestPMSCompressedMtime/8/xz TestPMSCompressedMtime/8/bzip2 TestPMSCompressedMtime/8/zstd
+8	13.3.2	11232	1	must	manager	TestPMSMerge/8 TestPMSBinaryImage/8 TestPMSHardlink/8 TestPMSProtection/8/native TestPMSProtection/8/prefix TestPMSCompressedMtime/8/gzip TestPMSCompressedMtime/8/xz TestPMSCompressedMtime/8/bzip2 TestPMSCompressedMtime/8/zstd
+8	13.3.3	11286	1	must	manager	TestPMSPendingConfiguration/8 TestPMSProtectedConfigLink/8 TestPMSProtection/8/native TestPMSProtection/8/prefix TestPMSPrefixConfigReset/8 TestPMSDirectMerge/8
+8	13.3.3	11291	1	must	manager	TestPMSPendingConfiguration/8 TestPMSProtectedConfigLink/8 TestPMSProtection/8/native TestPMSProtection/8/prefix TestPMSPrefixConfigReset/8 TestPMSDirectMerge/8
+8	13.3.3	11292	1	must	manager	TestPMSPendingConfiguration/8 TestPMSProtectedConfigLink/8 TestPMSProtection/8/native TestPMSProtection/8/prefix TestPMSPrefixConfigReset/8 TestPMSDirectMerge/8
+8	13.4	11330	1	shall	manager	TestPMSMerge/8 TestPMSDirectMerge/8
+8	13.4	11336	1	must	Ebuild author	Avoid symlink over directory collisions.
+8	13.4.1	11342	1	must	manager	TestPMSMerge/8 TestPMSBinaryImage/8 TestPMSDirectMerge/8
+8	13.4.1	11344	1	should	manager	TestPMSMerge/8
+8	13.6	11357	1	must	Ebuild author	Respect image entry type and destination constraints.
+9	3.1	407	1	must	manager	TestPMSNameBoundaries TestPMSConfigNames TestPMSInventoryNames/9 TestPMSIndexSnapshotNames/9 TestPMSIndexLengths/9/name TestPMSIndexLengths/9/slot TestPMSIndexLengths/9/repository TestPMSIndexLengths/9/combined TestPMSIndexLengths/9/license TestPMSIndexLengths/9/keyword
+9	3.1	408	1	should	manager	TestPMSNameBoundaries TestPMSRecipeNames/9 TestPMSInstalledNames/9 TestPMSTreeNames/9/package TestPMSInventoryNames/9
+9	3.1.1	413	1	must	manager	TestPMSTreeNames/9/category TestPMSInstalledNames/9 TestPMSNameBoundaries
+9	3.1.2	419	1	must	manager	TestPMSTreeNames/9/package TestPMSInstalledNames/9 TestPMSNameBoundaries TestPMSIndexLengths/9/name
+9	3.1.2	420	1	must	manager	TestPMSTreeNames/9/package TestPMSInstalledNames/9 TestPMSNameBoundaries TestPMSIndexLengths/9/name
+9	3.1.3	431	1	must	manager	TestPMSCacheDeclarations/9/slot TestPMSInventoryNames/9 TestPMSRecipeNames/9 TestPMSSlotNames TestPMSIndexSnapshotNames/9
+9	3.1.4	436	1	must	manager	TestPMSCacheDeclarations/9/use TestPMSRecipeNames/9 TestPMSUseDependencyRequirements TestPMSIndexSnapshotNames/9
+9	3.1.4	437	1	should	Naming convention	Underscore reservation concerns authors. Internal underscores remain legal in flag names. Check expansion separately under 11.1.1.
+9	3.1.5	449	1	must	manager	TestPMSTreeNames/9/repository TestPMSInventoryNames/9 TestPMSRepoNames TestPMSIndexLengths/9/repository
+9	3.1.5	450	1	must	manager	TestPMSTreeNames/9/repository TestPMSInventoryNames/9 TestPMSRepoNames TestPMSIndexLengths/9/repository
+9	3.1.6	455	1	must	manager	TestPMSMetadataInheritance/9 TestPMSEclassNames
+9	3.1.7	461	1	must	manager	TestPMSCacheDeclarations/9/license TestPMSRecipeNames/9 TestPMSIndexLengths/9/license
+9	3.1.8	467	1	must	manager	TestPMSCacheDeclarations/9/keyword TestPMSKeywordSelection/9 TestPMSRecipeNames/9 TestPMSIndexLengths/9/keyword
+9	3.1.9	474	1	must	manager	TestPMSHeaderIdentity/9/names TestPMSEAPIHeader TestPMSEAPIIdentity
+9	3.2	482	1	must	manager	TestPMSUnboundedVersions TestPMSKeywordLongRevision TestPMSIndexLengths/9/version TestPMSVersionIdentity/9
+9	3.2	483	1	should	manager	TestPMSVersionSyntaxAndSuffixOrder TestPMSVersionWildcards TestPMSVersionSelection/9
+9	4.1	766	1	shall	Repository author	The repository supplies the top-level directory and category layout.
+9	4.1	769	1	shall	Repository author	The repository supplies the top-level directory and category layout.
+9	4.1	770	1	shall	Repository author	The repository supplies the top-level directory and category layout.
+9	4.2	787	1	shall	Repository author	The repository declares category and package directories and their names.
+9	4.2	787	2	shall	Repository author	The repository declares category and package directories and their names.
+9	4.2	788	1	shall	Repository author	The repository declares category and package directories and their names.
+9	4.2	793	1	shall	Repository author	The repository declares category and package directories and their names.
+9	4.3	823	1	must	Repository author	Recipe filenames are a condition on repository contents.
+9	4.4	835	1	shall	Repository author	Only repo_name is compulsory among the listed profile metadata files.
+9	4.4	839	1	must	Repository author	The repository eapi file is a single identifier on one line.
+9	4.4	887	1	must	Repository author	The repository name follows §3.1.5. See the TestPMSProfileRoot and TestPMSTreeNames diagnostics.
+9	4.4.3	996	1	must	Repository author	Local USE descriptions and exceptions to global meanings are maintained by the repository.
+9	4.4.3	997	1	must	Repository author	Local USE descriptions and exceptions to global meanings are maintained by the repository.
+9	4.5	1049	1	shall	Repository author	Repository license copies are required. License lookup has separate tests.
+9	4.6	1057	1	shall	Repository author	Repository eclass copies are required. Eclass lookup has separate tests.
+9	5.1	1087	1	should	Introduction	Rationale for distributing profile settings.
+9	5.2.1	1101	1	must	Repository author	Parent entries are relative paths without continuations. Traversal order is tracked separately.
+9	5.2.1	1109	1	must	Repository author	Parent entries are relative paths without continuations. Traversal order is tracked separately.
+9	5.2.2	1115	1	must	Repository author	An explicit profile EAPI must be one line.
+9	5.2.3	1146	1	should	Repository author	Recommended replacement and formatting are profile content rules. Manager deprecation handling is tracked separately.
+9	5.2.3	1151	1	must	Repository author	Recommended replacement and formatting are profile content rules. Manager deprecation handling is tracked separately.
+9	5.2.4	1159	1	must	Repository author	Quoted assignment format and variable name grammar constrain profile data. Expansion and inheritance need independent checks.
+9	5.2.4	1159	2	must	Repository author	Quoted assignment format and variable name grammar constrain profile data. Expansion and inheritance need independent checks.
+9	5.2.6	1210	1	must	Repository author	System entries and legacy atoms are constraints on the packages file.
+9	5.2.9	1238	1	should	Optional legacy functionality	TestPMSProfileDirectories/9
+9	5.2.9	1240	1	must	Optional legacy functionality	TestPMSProfileDirectories/9
+9	5.3.2	1510	1	must	Repository author	ARCH must be listed.
+9	5.3.2	1511	1	must	Repository author	ARCH matches the primary keyword.
+9	5.3.2	1519	1	must	Repository author	USE_EXPAND values are not set through USE.
+9	5.3.2	1528	1	must	Repository author	ARCH is an unprefixed expansion.
+9	6	1569	1	should	manager	TestPMSShell/9/compat TestPMSWorkerStartup/9/split
+9	6	1570	1	must	manager	TestPMSWorkerStartup/9/compat TestPMSBinaryStartup/9
+9	6	1577	1	must	Ebuild author	Name references restricted to local scope
+9	6	1579	1	must	Ebuild author	Encoding and line endings
+9	6	1579	2	must	Ebuild author	Required metadata and phase definitions
+9	6	1580	1	must	Ebuild author	Global effects and output
+9	7	1615	1	must	Introduction	Describes the chapter scope.
+9	7.1	1623	1	must	Ebuild author	Ebuild variables must be independent of system state and phase. Cache validation is a separate manager check.
+9	7.1	1624	1	must	Ebuild author	Ebuild variables must be independent of system state and phase. Cache validation is a separate manager check.
+9	7.1	1626	1	must	Ebuild author	Ebuild variables must be independent of system state and phase. Cache validation is a separate manager check.
+9	7.1	1628	1	must	Ebuild author	Ebuild variables must be independent of system state and phase. Cache validation is a separate manager check.
+9	7.2	1634	1	must	Ebuild author	Provide all mandatory variables.
+9	7.2	1638	1	must	Ebuild author	Supply a nonempty description.
+9	7.2	1641	1	must	Ebuild author	Use a valid slot.
+9	7.2	1642	1	must	Ebuild author	Supply a nonempty slot.
+9	7.2	1645	1	must	Ebuild author	Use a valid sub-slot.
+9	7.3	1671	1	must	Ebuild author	Valid license names.
+9	7.3	1672	1	must	Ebuild author	License files exist.
+9	7.3	1676	1	must	Ebuild author	Valid keyword tokens.
+9	7.3	1680	1	must	Ebuild author	Eclass declares IUSE.
+9	7.3	1682	1	must	Ebuild author	Identify flags to declare. The separate manager obligation to combine IUSE is tested by TestPMSMetadataInheritance.
+9	7.3	1697	1	must	Ebuild author	Allow optional PROPERTIES support for older EAPIs.
+9	7.3.1	1759	1	must	Ebuild author	Do not assume a specific representation for EAPI zero.
+9	7.3.1	1768	1	must	Ebuild author	Only one assignment.
+9	7.3.1	1769	1	must	Ebuild author	Header placement.
+9	7.3.1	1771	1	must	Ebuild author	Header syntax.
+9	7.3.1	1784	1	must	Ebuild author	Eclasses cannot override EAPI.
+9	7.3.6	1906	1	must	manager	TestPMSPrivilegedTests/9
+9	7.3.7	1916	1	must	Legacy EAPIs only	TestPMSCacheInvariance/9/unset
+9	7.4	1946	1	must	Ebuild author	Do not assign ECLASS manually.
+9	7.4	1964	1	must	Legacy EAPIs only	The missing DEFINED_PHASES fallback concerns EAPIs 0 to 3.
+9	7.4	1969	1	must	Ebuild author	Do not define phase functions based on varying inputs.
+9	8.1	2102	1	must	manager	TestPMSPhaseOrder/9/DEPEND TestPMSPhaseOrder/9/BDEPEND TestPMSBatchExecution/9/upgrade TestPMSBatchExecution/9/downgrade-prefix TestPMSPhaseAvailability/9/DEPEND TestPMSPhaseAvailability/9/BDEPEND TestPMSExactTransaction/9 TestPMSBuildAvailability/9 TestPMSCrossRootExclusion/9 TestPMSPhaseExclusivity/9 TestPMSConcurrentInstalls/9 TestPMSBinaryBuildOrder/9
+9	8.1	2107	1	must	manager	TestPMSPhaseOrder/9/RDEPEND TestPMSPhaseExecution/9 TestPMSBatchExecution/9/upgrade TestPMSBatchExecution/9/downgrade-prefix TestPMSPhaseAvailability/9/RDEPEND TestPMSPhaseAlternatives/9 TestPMSFalseCycle/9 TestPMSDependencyCycle/9/runtime TestPMSBuildAvailability/9 TestPMSUsableProvider/9
+9	8.1	2110	1	must	manager	TestPMSPhaseExecution/9 TestPMSBatchExecution/9/upgrade TestPMSBatchExecution/9/downgrade-prefix TestPMSPostBatch/9 TestPMSPhaseAvailability/9/PDEPEND TestPMSExactTransaction/9 TestPMSConfigDependencies/9
+9	8.1	2120	1	must	Ebuild author	Do not execute a target binary as a host tool.
+9	8.1	2125	1	must	Ebuild author	Do not rely on install dependencies when uninstalling.
+9	8.2	2155	1	must	manager	TestPMSDependencySpacing/9 TestPMSGroupSyntax/9
+9	8.2.1	2222	1	must	manager	TestPMSConditionalAlternative/9/all TestPMSPackageChoices/9/pairs TestPMSPackageChoices/9/independent
+9	8.2.2	2227	1	must	manager	TestPMSConditionalAlternative/9/negated TestPMSConditionalAlternative/9/inactive TestPMSPackageChoices/9/conditional TestPMSMetadataFlagDomain/9 TestPMSDependencyFlagDomain/9
+9	8.2.3	2236	1	must	manager	TestPMSUseChoices/9/any TestPMSPackageChoices/9/weak TestPMSPackageChoices/9/strong TestPMSPackageChoices/9/nested TestPMSPackageChoices/9/independent TestPMSConditionalAlternative/9/nested-any TestPMSFrozenLicense/9
+9	8.2.4	2247	1	must	manager	TestPMSUseChoices/9/exactly
+9	8.2.5	2272	1	must	manager	TestPMSUseChoices/9/at-most
+9	8.3	2276	1	must	manager	TestValidatePackageDependenciesEnforcesEAPIAtomFeatures TestPMSDependencySpacing/9 TestPMSAtomGrammar/9 TestPMSPlanAtomGrammar/9 TestPMSBinaryAtomGrammar/9 TestPMSInspectAtomGrammar/9 TestPMSMergeAtomGrammar/9 TestPMSDoctorAtomGrammar/9 TestPMSRepairAtomGrammar/9 TestPMSArchiveDependencies/9 TestPMSArchiveGrammar/9 TestRecordedAtomFeatures
+9	8.3	2287	1	must	Legacy EAPIs only	TestValidatePackageDependenciesEnforcesEAPIAtomFeatures
+9	8.3	2291	1	must	Legacy EAPIs only	TestValidatePackageDependenciesEnforcesEAPIAtomFeatures
+9	8.3	2296	1	must	manager	TestValidatePackageDependenciesEnforcesEAPIAtomFeatures TestPMSDependencySpacing/9 TestPMSAtomGrammar/9 TestPMSPlanAtomGrammar/9 TestPMSBinaryAtomGrammar/9 TestPMSInspectAtomGrammar/9 TestPMSMergeAtomGrammar/9 TestPMSDoctorAtomGrammar/9 TestPMSRepairAtomGrammar/9 TestPMSArchiveDependencies/9 TestPMSArchiveGrammar/9 TestRecordedAtomFeatures
+9	8.3.1	2349	1	must	manager	TestPMSVersionSelection/9 TestPMSAtomGrammar/9 TestPMSBinaryAtomGrammar/9 TestPMSPlanAtomGrammar/9 TestPMSVersionWildcards
+9	8.3.3	2415	1	must	Ebuild author	Do not specify a sub-slot with a source equals operator.
+9	8.3.3	2418	1	must	Ebuild author	Reserve prebound slot pairs for installed metadata.
+9	8.3.3	2420	1	must	manager	TestPMSPrefixSlotBindings/9 TestPMSRequiredSlotBinding/9 TestPMSPredictedSlotBinding/9 TestPMSSlotBarrier/9 TestPMSBindingRoots/9
+9	8.3.3	2424	1	must	manager	TestPMSPrefixSlotBindings/9 TestPMSCacheExpressions/9/PDEPEND TestPMSBindingRoots/9 TestPMSSlotBarrier/9 TestPMSSourceSlotRestrictions/9 TestPMSArchiveDependencies/9 TestPMSArchiveGrammar/9 TestPMSBinaryAtomGrammar/9 TestPMSBatchExecution/9/upgrade TestPMSBatchExecution/9/downgrade-prefix TestPMSSlotRanking/9 TestPMSRetiringSlots/9 TestPMSBindingSchedules/9 TestPMSRequiredSlotBinding/9 TestPMSPredictedSlotBinding/9
+9	8.3.4	2434	1	must	manager	TestUseDependencyConditionalsDefaultsAndEquality TestPMSRecordedDeclarations/9/default TestPMSProviderFlags/9 TestPMSProviderQueries/9 TestPMSProviderRepair/9
+9	8.3.4	2437	1	must	manager	TestUseDependencyConditionalsDefaultsAndEquality TestPMSRecordedDeclarations/9/default TestPMSProviderFlags/9 TestPMSProviderQueries/9 TestPMSProviderRepair/9
+9	8.3.4	2441	1	must	manager	TestUseDependencyConditionalsDefaultsAndEquality TestPMSRecordedDeclarations/9/default TestPMSProviderFlags/9 TestPMSProviderQueries/9 TestPMSProviderRepair/9
+9	8.3.4	2445	1	must	manager	TestUseDependencyConditionalsDefaultsAndEquality TestPMSRecordedDeclarations/9/default TestPMSProviderFlags/9 TestPMSProviderQueries/9 TestPMSProviderRepair/9
+9	8.3.4	2448	1	must	manager	TestUseDependencyConditionalsDefaultsAndEquality TestPMSRecordedDeclarations/9/default TestPMSProviderFlags/9 TestPMSProviderQueries/9 TestPMSProviderRepair/9
+9	8.3.4	2451	1	must	manager	TestUseDependencyConditionalsDefaultsAndEquality TestPMSRecordedDeclarations/9/default TestPMSProviderFlags/9 TestPMSProviderQueries/9 TestPMSProviderRepair/9
+9	8.3.4	2453	1	must	manager	TestUseDependencyConditionalsDefaultsAndEquality TestPMSRecordedDeclarations/9/default TestPMSProviderFlags/9 TestPMSProviderQueries/9 TestPMSProviderRepair/9
+9	8.3.4	2457	1	shall	manager	TestUseDependencyConditionalsDefaultsAndEquality TestPMSRecordedDeclarations/9/default TestPMSProviderFlags/9 TestPMSProviderQueries/9 TestPMSProviderRepair/9
+9	9.1	2483	1	must	manager	TestSupportedEAPIDefaultAndLifecycleMatrix/EAPI-9 TestPMSPhaseDirectories/9
+9	9.1	2484	1	must	manager	TestSupportedEAPIDefaultAndLifecycleMatrix/EAPI-9 TestPMSPhaseDirectories/9
+9	9.1	2487	1	must	Ebuild author	Respect the permitted write area.
+9	9.1	2493	1	must	Ebuild author	Do not assume phase functions are callable.
+9	9.1.1	2500	1	must	manager	TestPMSPhaseDirectories/9
+9	9.1.1	2502	1	must	Ebuild author	Do not depend on an unspecified starting location.
+9	9.1.1	2509	1	shall	Legacy EAPIs only	TestPMSPhaseDirectories/9/fallback
+9	9.1.2	2569	1	must	Ebuild author	Avoid writes in pkg_pretend.
+9	9.1.3	2594	1	must	manager	TestPMSDefaultBuild/9/batch TestPMSStandaloneHooks/9/arise TestPMSStandaloneHooks/9/prefix TestPMSStandaloneHooks/9/portage
+9	9.1.4	2601	1	must	manager	TestPMSPhaseDirectories/9 TestPMSDefaultBuild/9/batch TestPMSDefaultBuild/9/split
+9	9.1.4	2602	1	shall	manager	TestPMSDefaultBuild/9/batch TestPMSDefaultBuild/9/split TestPMSPhaseDirectories/9
+9	9.1.5	2629	1	shall	manager	TestPMSDefaultPrepare/9 TestPMSPhaseDirectories/9 TestPMSUserPatchLocation/9
+9	9.1.6	2706	1	shall	manager	TestPMSDefaultBuild/9/batch TestPMSDefaultBuild/9/split TestPMSPhaseDirectories/9 TestPMSDefaultBuild/9/src_configure TestPMSPhaseDirectories/9/fallback
+9	9.1.7	2753	1	shall	manager	TestPMSDefaultBuild/9/batch TestPMSDefaultBuild/9/split TestPMSPhaseDirectories/9 TestPMSDefaultBuild/9/src_compile TestPMSPhaseDirectories/9/fallback
+9	9.1.8	2846	1	must	manager	TestPMSDefaultBuild/9/batch TestPMSDefaultBuild/9/split TestPMSPhaseDirectories/9 TestPMSDefaultTestTarget/9 TestPMSPhaseDirectories/9/fallback
+9	9.1.8	2848	1	must	manager	TestPMSDefaultBuild/9/batch TestPMSDefaultBuild/9/split TestPMSPhaseDirectories/9 TestPMSDefaultTestTarget/9 TestPMSPhaseDirectories/9/fallback
+9	9.1.8	2851	1	must	Legacy EAPIs only	Serial emake is required only through EAPI 4.
+9	9.1.9	2879	1	shall	manager	TestPMSDefaultBuild/9/batch TestPMSDefaultBuild/9/split TestPMSPhaseDirectories/9 TestPMSDefaultBuild/9/src_install TestPMSPhaseDirectories/9/fallback
+9	9.1.10	2958	1	must	Ebuild author	Stay within the allowed write scope of this merge or removal phase.
+9	9.1.10	2960	1	must	manager	TestPMSBinaryBuildOrder/9 TestPMSPrefixBinaryBuildOrder/9 TestPMSStandaloneHooks/9/arise TestPMSStandaloneHooks/9/prefix TestPMSStandaloneHooks/9/portage
+9	9.1.11	2966	1	must	Ebuild author	Stay within the allowed write scope of this merge or removal phase.
+9	9.1.11	2968	1	must	manager	TestPMSBinaryBuildOrder/9 TestPMSPrefixBinaryBuildOrder/9 TestPMSStandaloneHooks/9/arise TestPMSStandaloneHooks/9/prefix TestPMSStandaloneHooks/9/portage
+9	9.1.12	2974	1	must	Ebuild author	Stay within the allowed write scope of this merge or removal phase.
+9	9.1.12	2976	1	must	manager	TestPMSRemovalExecution/9/native TestPMSRemovalExecution/9/prefix TestPMSStandaloneHooks/9/arise TestPMSStandaloneHooks/9/prefix TestPMSStandaloneHooks/9/portage
+9	9.1.13	2982	1	must	Ebuild author	Stay within the allowed write scope of this merge or removal phase.
+9	9.1.13	2984	1	must	manager	TestPMSRemovalExecution/9/native TestPMSRemovalExecution/9/prefix TestPMSStandaloneHooks/9/arise TestPMSStandaloneHooks/9/prefix TestPMSStandaloneHooks/9/portage
+9	9.1.14	2994	1	must	manager	TestPMSConfigConsole/9 TestPMSStandaloneHooks/9/arise TestPMSStandaloneHooks/9/prefix TestPMSStandaloneHooks/9/portage
+9	9.1.15	3001	1	should	Ebuild author	Account for missing dependencies in pkg_info.
+9	9.1.15	3003	1	must	Ebuild author	Avoid writes in pkg_info.
+9	9.1.16	3025	1	should	Ebuild author	Direct the user to the missing sources.
+9	9.1.16	3028	1	must	Ebuild author	Avoid writes in pkg_nofetch.
+9	9.1.17	3035	1	shall	manager	TestPMSDefaultBuild/9/src_compile TestPMSDefaultBuild/9/src_install TestPMSPhaseDirectories/9 TestPMSDefaultBuild/9/batch TestPMSDefaultBuild/9/split TestPMSDefaultPrepare/9
+9	9.1.17	3036	1	must	Ebuild author	Call a phase default only in the appropriate context.
+9	10	3152	1	must	Introduction	Cache consistency warning. Eclass hashes and inherited metadata have separate checks.
+9	10	3156	1	must	Repository author	Use the top-level eclass directory and valid names.
+9	10	3158	1	must	Repository author	Use the top-level eclass directory and valid names.
+9	10.1	3167	1	must	Ebuild author	Supply eclass names without paths or suffixes. Test repeated and nested loads separately.
+9	10.1	3171	1	must	manager	TestPMSMagicEclassVariables/9 TestPMSMetadataInheritance/9 TestPMSEclassExports/9/metadata
+9	10.2	3182	1	must	manager	TestPMSMetadataInheritance/9 TestPMSEclassExports/9/metadata
+9	10.3	3239	1	should	Introduction	Conditional example illustrating how the original function is reached.
+9	10.3	3241	1	must	Ebuild author	Use a phase name and implement its correctly prefixed alias. Manager alias checks are in TestPMSEclassExports.
+9	10.3	3242	1	must	Ebuild author	Use a phase name and implement its correctly prefixed alias. Manager alias checks are in TestPMSEclassExports.
+9	11.1	3261	1	must	Ebuild author	Leave manager variables intact.
+9	11.1	3266	1	must	Ebuild author	Recompute derived values across phases.
+9	11.1	3348	1	must	Ebuild author	Handle missing FILESDIR.
+9	11.1	3357	1	should	Ebuild author	Build in WORKDIR.
+9	11.1	3376	1	must	Ebuild author	Respect write scope.
+9	11.1	3379	1	must	Ebuild author	Avoid running target binaries.
+9	11.1	3418	1	must	manager	TestPMSBuildEnvironment/9/native TestPMSBuildEnvironment/9/prefix TestPMSBuildEnvironment/9/installed
+9	11.1	3419	1	must	Ebuild author	Use T for ebuild temporary files.
+9	11.1	3440	1	should	Ebuild author	Install into the image.
+9	11.1	3441	1	must	Ebuild author	Observe D phase restrictions.
+9	11.1	3454	1	must	Ebuild author	Observe ED phase restrictions.
+9	11.1	3588	1	must	manager	TestPMSBuildEnvironment/9/native TestPMSBuildEnvironment/9/prefix TestPMSBuildEnvironment/9/installed TestPMSEconfLayout/9/native TestPMSEconfLayout/9/cross
+9	11.1	3591	1	must	manager	TestPMSBuildEnvironment/9/native TestPMSBuildEnvironment/9/prefix TestPMSBuildEnvironment/9/installed
+9	11.1	3592	1	should	manager	TestPMSBuildEnvironment/9/native TestPMSBuildEnvironment/9/prefix TestPMSBuildEnvironment/9/installed
+9	11.1	3594	1	must	manager	TestPMSBuildEnvironment/9/native TestPMSBuildEnvironment/9/prefix TestPMSBuildEnvironment/9/installed TestPMSWorkerStartup/9/unset TestPMSWorkerStartup/9/snapshot
+9	11.1	3595	1	must	manager	TestPMSWorkerStartup/9/unset TestPMSProfilePhaseEnvironment/9/batch TestPMSProfilePhaseEnvironment/9/split TestPMSProfileRestoredEnvironment/9 TestPMSBuildEnvironment/9/categories TestPMSBuildEnvironment/9/language
+9	11.1	3597	1	must	manager	TestPMSBuildEnvironment/9/locale TestPMSBuildEnvironment/9/categories TestPMSBuildEnvironment/9/language TestPMSBuildEnvironment/9/installed
+9	11.1.1	3672	1	shall	manager	TestPMSImplicitIUSE/9 TestPMSPlanEffectiveUse/9/profile
+9	11.1.1	3673	1	shall	manager	TestPMSImplicitIUSE/9 TestPMSPlanEffectiveUse/9/installed TestPMSRecordedDeclarations/9/commit
+9	11.1.1	3678	1	shall	manager	TestPMSImplicitIUSE/9 TestPMSProfilePhaseEnvironment/9/batch TestPMSProfilePhaseEnvironment/9/split
+9	11.1.1	3681	1	must	manager	TestPMSImplicitIUSE/9 TestPMSRecordedDeclarations/9/commit TestPMSPlanEffectiveUse/9/empty TestPMSPlanEffectiveUse/9/legacy
+9	11.1.2	3687	1	shall	manager	TestPMSMultipleReplacements/9 TestPMSBinarySlotMoveOrder/9 TestPMSLifecycleEnvironment/9/source TestPMSLifecycleEnvironment/9/binary
+9	11.1.2	3688	1	should	Ebuild author	Handle possible differences between build and installation.
+9	11.1.2	3692	1	shall	manager	TestPMSPrefixLifecycle/9 TestPMSReplacementPhases/9 TestPMSLifecycleEnvironment/9/unmerge TestPMSLifecycleEnvironment/9/replaced
+9	11.1.2	3693	1	shall	manager	TestPMSMultipleReplacements/9 TestPMSBinarySlotMoveOrder/9 TestPMSPrefixLifecycle/9 TestPMSLifecycleEnvironment/9/replaced
+9	11.2	3761	1	must	manager	TestPMSPackageState/9/batch TestPMSPackageState/9/split TestPMSImplicitIUSE/9 TestPMSMultilineState/9 TestPMSProfileRestoredEnvironment/9
+9	11.2	3770	1	must	Ebuild author	Avoid relying on environment preservation behavior within functions.
+9	11.2	3773	1	must	manager	TestPMSPackageState/9/batch TestPMSPackageState/9/split TestPMSImplicitIUSE/9 TestPMSMultilineState/9
+9	11.2	3776	1	must	Ebuild author	Maintain invariant globals.
+9	11.3	3834	1	must	Ebuild author	Keep pkg_setup invariant.
+9	12.1	3866	1	must	Ebuild author	Rely only on tools guaranteed for all supported systems. Declare additional dependencies.
+9	12.1	3871	1	must	Ebuild author	Rely only on tools guaranteed for all supported systems. Declare additional dependencies.
+9	12.1.1	3877	1	must	manager	TestPMSSystemCommands/9/builtins
+9	12.1.1	3882	1	must	manager	TestPMSSystemCommands/9/sed
+9	12.1.1	3882	2	must	manager	TestPMSBuildEnvironment/9/native TestPMSBuildEnvironment/9/prefix TestPMSBuildEnvironment/9/installed TestPMSSystemCommands/9/sed
+9	12.1.1	3885	1	must	manager	TestPMSSystemCommands/9/patch
+9	12.1.1	3885	2	must	manager	TestPMSBuildEnvironment/9/native TestPMSBuildEnvironment/9/prefix TestPMSBuildEnvironment/9/installed TestPMSSystemCommands/9/patch
+9	12.1.1	3888	1	must	manager	TestPMSSystemCommands/9/find-xargs
+9	12.1.1	3888	2	must	manager	TestPMSBuildEnvironment/9/native TestPMSBuildEnvironment/9/prefix TestPMSBuildEnvironment/9/installed TestPMSSystemCommands/9/find-xargs
+9	12.3.1	3929	1	shall	manager	TestPMSInstallFailures/9/dobin TestPMSInstallFailures/9/doconfd TestPMSInstallFailures/9/dodir TestPMSInstallFailures/9/dodoc TestPMSInstallFailures/9/doenvd TestPMSInstallFailures/9/doexe TestPMSInstallFailures/9/doheader TestPMSInstallFailures/9/doinfo TestPMSInstallFailures/9/doinitd TestPMSInstallFailures/9/doins TestPMSInstallFailures/9/dolib.a TestPMSInstallFailures/9/dolib.so TestPMSInstallFailures/9/doman TestPMSInstallFailures/9/dosbin TestPMSInstallFailures/9/dosym TestPMSInstallFailures/9/fowners TestPMSInstallFailures/9/fperms TestPMSInstallFailures/9/keepdir TestPMSInstallFailures/9/newbin TestPMSInstallFailures/9/newconfd TestPMSInstallFailures/9/newdoc TestPMSInstallFailures/9/newenvd TestPMSInstallFailures/9/newexe TestPMSInstallFailures/9/newheader TestPMSInstallFailures/9/newinitd TestPMSInstallFailures/9/newins TestPMSInstallFailures/9/newlib.a TestPMSInstallFailures/9/newlib.so TestPMSInstallFailures/9/newman TestPMSInstallFailures/9/newsbin TestPMSInstallFailures/9/into TestPMSInstallFailures/9/insinto TestPMSInstallFailures/9/exeinto TestPMSInstallFailures/9/docinto TestPMSEmakeInvocation/9/nonfatal TestPMSDefaultBuild/9/src_compile TestPMSBannedCommands/9/einstall
+9	12.3.1	3936	1	shall	manager	TestPMSNonfatalInvocation/9/function TestPMSNonfatalInvocation/9/external TestPMSNonfatalInvocation/9/leading-dash TestPMSErrorCommands/9/plain TestPMSErrorCommands/9/nonfatal TestPMSUnpackBehavior/9/status TestPMSInstallDocs/9/status TestPMSEconfOptions/9 TestPMSEdo/9
+9	12.3.1	3939	1	must	manager	TestPMSExternalCommands/9/batch TestPMSExternalCommands/9/split TestPMSNonfatalInvocation/9/external TestPMSNonfatalInvocation/9/function
+9	12.3.2	3976	1	must	manager	TestPMSBannedCommands/9/dohard TestPMSBannedCommands/9/dosed TestPMSBannedCommands/9/einstall TestPMSBannedCommands/9/dohtml TestPMSBannedCommands/9/dolib TestPMSBannedCommands/9/libopts TestPMSBannedCommands/9/useq TestPMSBannedCommands/9/hasv TestPMSBannedCommands/9/hasq TestPMSBannedCommands/9/assert TestPMSBannedCommands/9/domo TestPMSBannedCommands/9/global-substitution
+9	12.3.3	4006	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+9	12.3.4	4024	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+9	12.3.4	4025	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+9	12.3.5	4067	1	must	manager	TestPMSOutput/9/global TestPMSOutput/9/metadata TestPMSOutput/9/phase
+9	12.3.5	4068	1	must	Ebuild author	Observe phase lifetime and recommended progress output.
+9	12.3.5	4085	1	must	manager	TestPMSOutput/9/phase TestPMSOutput/9/redirect TestPMSOutput/9/escapes TestPMSOutput/9/nul
+9	12.3.5	4090	1	must	manager	TestPMSOutput/9/phase TestPMSOutput/9/redirect TestPMSOutput/9/escapes TestPMSOutput/9/nul
+9	12.3.5	4094	1	must	manager	TestPMSOutput/9/phase TestPMSOutput/9/redirect TestPMSOutput/9/escapes TestPMSOutput/9/nul
+9	12.3.5	4097	1	should	Ebuild author	Observe phase lifetime and recommended progress output.
+9	12.3.6	4128	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+9	12.3.7	4189	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+9	12.3.7	4267	1	must	Implementation alternative	TestPMSUserPatchLocation/9
+9	12.3.7	4271	1	must	Ebuild author	Call eapply_user during prepare. Check default prepare and repeated calls separately.
+9	12.3.8	4294	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+9	12.3.8	4303	1	must	manager	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross
+9	12.3.8	4306	1	must	manager	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross TestPMSEconfOptions/9
+9	12.3.8	4308	1	must	manager	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross
+9	12.3.8	4310	1	must	manager	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross
+9	12.3.8	4312	1	must	manager	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross
+9	12.3.8	4314	1	must	manager	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross TestPMSEconfContext/9/case TestPMSEconfContext/9/no-help-options TestPMSEconfOptions/9
+9	12.3.8	4318	1	must	manager	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross
+9	12.3.8	4320	1	must	manager	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross
+9	12.3.8	4322	1	must	manager	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross TestPMSEconfContext/9/case TestPMSEconfContext/9/no-help-options TestPMSEconfOptions/9
+9	12.3.8	4326	1	must	manager	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross TestPMSEconfContext/9/case TestPMSEconfContext/9/no-help-options TestPMSEconfOptions/9
+9	12.3.8	4330	1	must	manager	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross TestPMSEconfContext/9/case TestPMSEconfContext/9/no-help-options TestPMSEconfOptions/9
+9	12.3.8	4334	1	must	manager	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross TestPMSEconfOptions/9
+9	12.3.8	4337	1	must	manager	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross TestPMSEconfOptions/9
+9	12.3.8	4339	1	must	manager	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross TestPMSEconfOptions/9
+9	12.3.8	4342	1	must	manager	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross TestPMSEconfOptions/9 TestPMSEconfContext/9/abi TestPMSEconfContext/9/readonly
+9	12.3.8	4382	1	must	manager	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross
+9	12.3.8	4383	1	should	Introduction	Conditional clause describing econf failure.
+9	12.3.8	4383	2	must	manager	TestPMSEconfContext/9/fatal-help TestPMSEconfContext/9/fatal-run TestPMSDefaultBuild/9/src_configure
+9	12.3.8	4384	1	must	manager	TestPMSEconfOptions/9
+9	12.3.8	4426	1	must	manager	TestPMSExternalCommands/9/batch TestPMSExternalCommands/9/split TestPMSEmakeInvocation/9/program TestPMSEmakeInvocation/9/multiline TestPMSEmakeInvocation/9/override TestPMSEmakeInvocation/9/nonfatal
+9	12.3.8	4427	1	must	manager	TestPMSExternalCommands/9/batch TestPMSExternalCommands/9/split TestPMSEmakeInvocation/9/program TestPMSEmakeInvocation/9/multiline TestPMSEmakeInvocation/9/override TestPMSEmakeInvocation/9/nonfatal
+9	12.3.8	4438	1	should	Legacy EAPIs only	All target EAPIs support offset prefixes.
+9	12.3.9	4468	1	must	manager	TestPMSExternalCommands/9/batch TestPMSExternalCommands/9/split
+9	12.3.9	4468	2	must	manager	TestPMSExternalCommands/9/batch TestPMSExternalCommands/9/split
+9	12.3.9	4470	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+9	12.3.9	4556	1	shall	Introduction	Undefined behavior or conditional wording. Review surrounding file installation rule separately.
+9	12.3.9	4557	1	must	Ebuild author	Do not assume recursive behavior when recursion was omitted.
+9	12.3.9	4574	1	must	manager	TestPMSInstallCommands/9/data TestPMSInstallCommands/9/data-prefix
+9	12.3.9	4599	1	shall	manager	TestPMSInstallCommands/9/manual TestPMSInstallCommands/9/manual-prefix
+9	12.3.9	4603	1	shall	manager	TestPMSInstallCommands/9/manual TestPMSInstallCommands/9/manual-prefix
+9	12.3.9	4626	1	must	manager	TestPMSInstallCommands/9/relative TestPMSInstallCommands/9/relative-prefix
+9	12.3.9	4655	1	should	Introduction	Undefined behavior or conditional wording. Review surrounding file installation rule separately.
+9	12.3.10	4829	1	must	manager	TestPMSInstallCommands/9/destinations TestPMSInstallDestinations/9/ordinary TestPMSInstallDestinations/9/prefix TestPMSInstallDestinations/9/arity
+9	12.3.10	4830	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+9	12.3.11	4909	1	shall	manager	TestPMSStaging/9/root TestPMSStaging/9/prefix TestPMSStripPolicy/9/active TestPMSStripPolicy/9/inactive TestPMSStripPolicy/9/opt-in TestPMSStripPolicy/9/root TestPMSStripPolicy/9/excluded
+9	12.3.11	4913	1	shall	manager	TestPMSStaging/9/docompress TestPMSStaging/9/dostrip TestPMSStaging/9/prefix TestPMSStripPolicy/9/overlap
+9	12.3.11	4932	1	shall	manager	TestPMSStaging/9/prefix TestPMSStaging/9/root TestPMSStripPolicy/9/excluded TestPMSStripPolicy/9/root
+9	12.3.11	4935	1	shall	manager	TestPMSStaging/9/aliases TestPMSStaging/9/prefix TestPMSStaging/9/outside TestPMSStripPolicy/9/overlap
+9	12.3.11	4940	1	shall	manager	TestPMSStaging/9/compressed
+9	12.3.12	5000	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+9	12.3.13	5116	1	must	manager	TestPMSListSemantics/9/global TestPMSListSemantics/9/literal TestPMSListSemantics/9/case
+9	12.3.14	5131	1	must	manager	TestPMSVersionSemantics/9/global TestPMSVersionSemantics/9/empty TestPMSVersionSemantics/9/decimal TestPMSVersionSemantics/9/separators TestPMSVersionSemantics/9/ordering TestPMSVersionSemantics/9/replacing
+9	12.3.14	5188	1	must	Ebuild author	Pass valid version strings.
+9	12.3.15	5219	1	must	Ebuild author	Respect phase lifetime and query concurrency rules.
+9	12.3.15	5234	1	must	manager	TestPMSUnpack/9/permissions TestPMSUnpackBehavior/9/mode-failure TestPMSUnpackBehavior/9/link
+9	12.3.15	5247	1	shall	Legacy EAPIs only	TestPMSUnpack/9/paths
+9	12.3.15	5248	1	shall	manager	TestPMSUnpackBehavior/9/unknown TestPMSUnpackBehavior/9/unknown-path TestPMSUnpack/9/legacy
+9	12.3.15	5249	1	shall	manager	TestPMSUnpack/9/corrupt TestPMSUnpackBehavior/9/nonfatal TestPMSUnpackBehavior/9/directory TestPMSUnpackBehavior/9/status
+9	12.3.15	5250	1	must	manager	TestPMSUnpack/9/formats TestPMSUnpack/9/ar TestPMSUnpack/9/deb-fallback TestPMSUnpack/9/legacy TestPMSUnpackBehavior/9/deb-state TestPMSUnpackBehavior/9/order
+9	12.3.15	5253	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+9	12.3.15	5255	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+9	12.3.15	5260	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+9	12.3.15	5263	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+9	12.3.15	5266	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+9	12.3.15	5268	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+9	12.3.15	5271	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+9	12.3.15	5274	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+9	12.3.15	5277	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+9	12.3.15	5280	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+9	12.3.15	5282	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+9	12.3.15	5284	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+9	12.3.15	5287	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+9	12.3.15	5289	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+9	12.3.15	5292	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+9	12.3.15	5295	1	must	Ebuild author	Ensure external unpacking tools are available for this archive type.
+9	12.3.15	5332	1	must	Ebuild author	Call default only when the current phase has one.
+9	12.3.15	5392	1	must	manager	TestPMSLibdirLookup/9/unset TestPMSLibdirLookup/9/empty TestPMSLibdirLookup/9/missing TestPMSLibdirLookup/9/blank TestPMSLibdirLookup/9/nested
+9	12.3.15	5426	1	must	manager	TestPMSEdo/9 TestPMSEdo/9/fatal
+9	12.3.16	5450	1	should	manager	TestPMSDebugOutput/9
+9	12.3.16	5452	1	must	manager	TestPMSDebugCommands/9 TestPMSDebugOutput/9
+9	12.3.16	5453	1	must	Ebuild author	Do not invoke helpers after the phase returns.
+9	12.3.16	5457	1	should	Implementation alternative	TestPMSDebugOutput/9
+9	13.1	5508	1	must	Introduction	Overview of image merge semantics.
+9	13.2	5517	1	must	Ebuild author	Respect image entry type and destination constraints.
+9	13.2.1	5522	1	must	guest	TestPMSGuestOwnership/9 TestPMSMerge/9
+9	13.2.1	5526	1	must	guest	TestPMSGuestOwnership/9 TestPMSMerge/9
+9	13.2.1	5530	1	must	guest	TestPMSGuestOwnership/9 TestPMSMerge/9
+9	13.2.1	5531	1	must	guest	TestPMSGuestLabels/9
+9	13.2.2	5536	1	must	Ebuild author	Respect image entry type and destination constraints.
+9	13.3	5547	1	must	Ebuild author	Respect image entry type and destination constraints.
+9	13.3.1	5552	1	must	guest	TestPMSGuestOwnership/9 TestPMSMerge/9
+9	13.3.1	5556	1	must	guest	TestPMSGuestOwnership/9 TestPMSMerge/9
+9	13.3.1	5559	1	must	guest	TestPMSGuestOwnership/9 TestPMSMerge/9
+9	13.3.1	5564	1	must	guest	TestPMSGuestLabels/9
+9	13.3.2	5569	1	must	manager	TestPMSMerge/9 TestPMSBinaryImage/9 TestPMSHardlink/9 TestPMSProtection/9/native TestPMSProtection/9/prefix TestPMSCompressedMtime/9/gzip TestPMSCompressedMtime/9/xz TestPMSCompressedMtime/9/bzip2 TestPMSCompressedMtime/9/zstd
+9	13.3.2	5573	1	must	manager	TestPMSMerge/9 TestPMSBinaryImage/9 TestPMSHardlink/9 TestPMSProtection/9/native TestPMSProtection/9/prefix TestPMSCompressedMtime/9/gzip TestPMSCompressedMtime/9/xz TestPMSCompressedMtime/9/bzip2 TestPMSCompressedMtime/9/zstd
+9	13.3.2	5574	1	must	manager	TestPMSMerge/9 TestPMSBinaryImage/9 TestPMSHardlink/9 TestPMSProtection/9/native TestPMSProtection/9/prefix TestPMSCompressedMtime/9/gzip TestPMSCompressedMtime/9/xz TestPMSCompressedMtime/9/bzip2 TestPMSCompressedMtime/9/zstd
+9	13.3.2	5577	1	must	manager	TestPMSMerge/9 TestPMSBinaryImage/9 TestPMSHardlink/9 TestPMSProtection/9/native TestPMSProtection/9/prefix TestPMSCompressedMtime/9/gzip TestPMSCompressedMtime/9/xz TestPMSCompressedMtime/9/bzip2 TestPMSCompressedMtime/9/zstd
+9	13.3.3	5602	1	must	manager	TestPMSPendingConfiguration/9 TestPMSProtectedConfigLink/9 TestPMSProtection/9/native TestPMSProtection/9/prefix TestPMSPrefixConfigReset/9 TestPMSDirectMerge/9
+9	13.3.3	5604	1	must	manager	TestPMSPendingConfiguration/9 TestPMSProtectedConfigLink/9 TestPMSProtection/9/native TestPMSProtection/9/prefix TestPMSPrefixConfigReset/9 TestPMSDirectMerge/9
+9	13.3.3	5605	1	must	manager	TestPMSPendingConfiguration/9 TestPMSProtectedConfigLink/9 TestPMSProtection/9/native TestPMSProtection/9/prefix TestPMSPrefixConfigReset/9 TestPMSDirectMerge/9
+9	13.4	5630	1	shall	manager	TestPMSMerge/9 TestPMSDirectMerge/9
+9	13.4	5634	1	must	Ebuild author	Avoid symlink over directory collisions.
+9	13.4.1	5639	1	must	Legacy EAPIs only	Rewriting D-prefixed symlinks and the associated notice are for older EAPIs.
+9	13.4.1	5640	1	should	Legacy EAPIs only	Rewriting D-prefixed symlinks and the associated notice are for older EAPIs.
+9	13.4.1	5643	1	must	manager	TestPMSMerge/9 TestPMSBinaryImage/9 TestPMSDirectMerge/9
+9	13.6	5668	1	must	Ebuild author	Respect image entry type and destination constraints.

@@ -37,7 +37,7 @@ GUIDES = {
 	"bugs": ("Bug reports", "docs/bug-report.md"),
 }
 NAV = {"docs": "Docs", "commands": "Commands", "rescue": "Rescue", "benchmarks": "Benchmarks", "releases": "Releases"}
-ARTICLES = {**GUIDES, "source-downloads": ("Source download audit", "docs/compatibility/PMS_FETCH.md"), "interrupted-upgrades": ("Interrupted upgrade audit", "docs/compatibility/PMS_RETRY.md"), "standalone-removal": ("Standalone removal audit", "docs/compatibility/PMS_REMOVE.md"), "block-operators": ("Block operator audit", "docs/compatibility/PMS_BLOCK.md"), "installed-state": ("Installed state audit", "docs/compatibility/PMS_STATE.md"), "phase-environment": ("Phase environment audit", "docs/compatibility/PMS_ENV.md"), "profile-policy": ("Profile policy audit", "docs/compatibility/PMS_PROFILE.md"), "use-audit": ("USE assertion audit", "docs/compatibility/PMS_USE.md"), "eapi-audit": ("EAPI audit", "docs/compatibility/PMS_EAPI.md"), "tree-audit": ("Repository layout audit", "docs/compatibility/PMS_TREE.md"), "profile-stacking": ("Profile stacking audit", "docs/compatibility/PMS_STACK.md"), "benchmarks": ("Benchmarks", "docs/performance-results.md"), "releases": ("Releases", "docs/releases/README.md")}
+ARTICLES = {**GUIDES, "pms-review": ("Conformance review", "docs/compatibility/PMS_REVIEW.md"), "source-downloads": ("Source download audit", "docs/compatibility/PMS_FETCH.md"), "interrupted-upgrades": ("Interrupted upgrade audit", "docs/compatibility/PMS_RETRY.md"), "standalone-removal": ("Standalone removal audit", "docs/compatibility/PMS_REMOVE.md"), "block-operators": ("Block operator audit", "docs/compatibility/PMS_BLOCK.md"), "installed-state": ("Installed state audit", "docs/compatibility/PMS_STATE.md"), "phase-environment": ("Phase environment audit", "docs/compatibility/PMS_ENV.md"), "profile-policy": ("Profile policy audit", "docs/compatibility/PMS_PROFILE.md"), "use-audit": ("USE assertion audit", "docs/compatibility/PMS_USE.md"), "eapi-audit": ("EAPI audit", "docs/compatibility/PMS_EAPI.md"), "tree-audit": ("Repository layout audit", "docs/compatibility/PMS_TREE.md"), "profile-stacking": ("Profile stacking audit", "docs/compatibility/PMS_STACK.md"), "benchmarks": ("Benchmarks", "docs/performance-results.md"), "releases": ("Releases", "docs/releases/README.md")}
 for path in (ROOT / "docs/releases").glob("[0-9]*.md"):
 	ARTICLES["release-" + path.stem] = ("Arise " + path.stem, path.relative_to(ROOT).as_posix())
 ROUTES = {path: name + ".html" for name, (_, path) in ARTICLES.items()}
@@ -203,6 +203,8 @@ def case_matrix():
 					f'<td><a href="{REPO}/blob/master/{escape(source)}">{escape(case)}</a>'
 					f'<small>{escape(source)}{references}</small></td></tr>')
 		options += f'<option value="{track}">{tracks[track]} ({len(rows) - start})</option>'
+	for file in ("pms-prior.tsv", "pms-review.tsv", "pms-structures.tsv"):
+		shutil.copyfile(ROOT / "docs/compatibility" / file, OUT / file)
 	(OUT / "test-matrix.json").write_text(json.dumps({"schema": 1, "cases": manifest}, indent=2) + "\n")
 	return f"""
 <h2 id="test-matrix">Test matrix</h2>
@@ -212,6 +214,10 @@ see <a href="pms.html">PMS conformance</a>. Other includes shared checks
 and cases without an EAPI in their name.</p>
 <p><a download href="test-matrix.json">Download the test matrix (JSON)</a>.
 The file lists required cases and references. Run the suites above to collect results.</p>
+<p>Download the <a download href="pms-prior.tsv">prior inventory</a>,
+<a download href="pms-review.tsv">follow-ups</a> and
+<a download href="pms-structures.tsv">numbered material</a> as TSV.
+See the <a href="pms-review.html">conformance review</a> for scope and remaining checks.</p>
 <p>Each PMS case labeled 7, 8 or 9 links to its edition of the specification.
 Select an EAPI and search for <code>13.3.3</code> to check configuration
 protection, or <code>11.1.3</code> for Prefix paths.</p>

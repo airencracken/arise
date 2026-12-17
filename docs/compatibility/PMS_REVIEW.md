@@ -18,14 +18,57 @@ experiment can answer several questions.
 
 ## Verify the completed queue
 
-All 175 references in this inventory have evidence. The separate
-[child substitution question](DIFFERENCES.md#profile-substitutions) remains open.
-Review the [release criteria](PMS.md#release-criteria) before claiming compliance.
+All 175 follow-ups have evidence. The [profile comparison](DIFFERENCES.md#profile-substitutions)
+records the interpretation used for substitutions. The [release criteria](PMS.md#release-criteria)
+still apply.
+
+## Conformance review
+
+The [prior inventory](pms-prior.tsv) accounts for 881 other occurrences
+of `must`, `shall` and `should`. Together the two files cover 1,056
+locations. Line and occurrence identify a word in the frozen HTML,
+including repeated words in the same line.
+
+| Edition | Source references | Tables | Algorithms | Listings |
+| --- | ---: | ---: | ---: | ---: |
+| 7 | 345 | 59 | 13 | 11 |
+| 8 | 348 | 66 | 13 | 13 |
+| 9 | 363 | 71 | 12 | 13 |
+
+Of these references, 589 cite ordinary tests. Another 24 require
+[guest checks](PMS.md#check-installed-files) for ownership or security
+labels. The other 443 have separate dispositions, including rules for
+ebuild and repository authors, legacy behavior and explanatory wording.
+The [numbered material](pms-structures.tsv) maps each caption to related
+test families by edition. A range like `3.1-7` means `3.1` through `3.7`.
+A dash means the item is absent from that edition.
+
+Run the [checker](../../scripts/pms_audit.py) from the repository root.
+Put the three HTML files matching the hashes below in `spec/`. Keep the
+Go exit status and use the events only after a successful run.
 
 ```sh
 python3 -B scripts/pms_review.py --require-closed
+go test -count=1 -json -timeout=300s ./... > events.jsonl &&
+    python3 -B scripts/pms_audit.py --spec-dir spec --events events.jsonl
 python3 -B scripts/compare_profile_stacking.py > profile-results.json
 ```
+
+With no arguments the checker validates local inventories. The options
+above verify frozen sources and test results. Add `--guest-log guest.log`
+for a verbose guest run containing `SELinux enforcing 1` followed by the
+ownership and label tests. All six subtests must pass once each.
+
+The review matched all source locations and 271 numbered captions.
+Both guest tests passed on ext4 with a minimal enforcing policy on all
+three EAPIs. A full Gentoo SELinux build is still open. The worker matrix
+passed 934 cases on each of the split-usr host and the merged OpenRC and
+systemd stage3 roots. See the [environment checks](PMS.md#compare-alternate-environments).
+
+A matched caption alone cannot prove
+every branch, table cell or exception. The next review should start
+with phase-specific variables in table 11.1 (7 and 8) or 11.2 (9),
+then examine unnumbered rules and exceptions.
 
 ## Work order
 
@@ -91,9 +134,9 @@ Keep Portage interoperability and Arise recovery results separate.
 
 ## Before claiming compliance
 
-The queue checks a frozen set of source references. A separate review must
-cover tables, algorithms, exceptions, prose outside the keyword scan and
-the earlier dispositions across chapters 2–14. Track additional findings
+The queue checks a frozen set of source references. Review individual
+conditions in tables, algorithms, exceptions and prose outside the keyword
+scan across chapters 2–14. Track additional findings
 alongside this baseline. Review every supported edition independently.
 Keep the exact HTML snapshots identifiable by SHA-256.
 
