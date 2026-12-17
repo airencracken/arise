@@ -25,6 +25,8 @@ class EvidenceTest(unittest.TestCase):
 		userpriv_results(text)
 		for broken in (text + text, text.replace("/7/ordinary", "/8/ordinary"),
 				text.replace("EUID 250", "EUID 0", 1), text.replace("EUID 0", "EUID 250", 1),
+				text.replace("/9/pkg_setup", "/9/pkg_config"), text.replace("2 protected", "1 protected", 1),
+				text.replace("pkg_prerm UID and EUID 0", "pkg_prerm UID and EUID 250"),
 				text.replace("--- PASS:", "--- SKIP:", 1)):
 			with self.assertRaises(ValueError):
 				userpriv_results(broken)

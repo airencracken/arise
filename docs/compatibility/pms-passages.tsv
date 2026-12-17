@@ -361,89 +361,89 @@ EAPI	Section	Line	SHA256	Scope	Review	Cases
 7	8.2.10	4336	51cfaacb1975598179ed3f39acb5495cc9406172da130f94c8a44ca5c89bdcd0	Manager	Use only automatic mirror endpoints for bare filenames and respect restrictions.	TestPMSFlatFilename/7
 7	8.2.10	4338	484c77c5b972976e6dfbde01c83347dc71dc3adaa75b346cc05d9f83a0430019	Manager	Apply conditional fetch restrictions to source requests.	TestPMSFetchRestrictions/7 TestPMSFetchRequests/7/arch-restrict
 7	8.2.10	4344	c5e432771cda2fb6d1ad949e38826fb68bc15997d215b5e063f63d7fcaad8e64	Manager	Rename the saved file and implicit mirror request while retaining the explicit source path.	TestPMSFetchRequests/7/implicit-rename TestPMSFetchRequests/7/named-rename
-7	9.1	4364	f343d2568b7d347055835bcb7b8e4e330e4ca765649ab54db02d8d95601e3b9f	Open	-	-
-7	9.1	4375	8c69c8693745f7a4b40c46c57908fa64a409f164f896f86171d30274b8972b72	Open	-	-
-7	9.1	4382	4e67e76722f0081b083d84dba82b85e54305d3a567557026901e60c7299e90c7	Open	-	-
-7	9.1.1	4387	b90d3213a0c94fafc9dec2c5682ed207ede1774b88ff1edac9b0cd92fdaf568c	Open	-	-
-7	9.1.1	4395	282ae7486978f3bc254c5432d8e13f593fcaccc0c725ef87382c8d4f6748c8f9	Open	-	-
-7	9.1.1	4411	910ee70bcb9135d09f2d2dd399af248dac1709bd0d9f7c1bd3d91188ebff8549	Open	-	-
-7	9.1.1	4414	54407ff7bde78eaa33b3d3a7e65c3e4b09af8d4171d7616fa59e1a7f98c8f842	Open	-	-
-7	9.1.1	4417	e822d4ecd795cb8223681413ef15392c6f9353bcbce103c3c619c23ec6dbacf0	Open	-	-
-7	9.1.2	4472	afff9040b23091890e64776095163c66cb8e80266fe685c8acd256188b4f5080	Open	-	-
-7	9.1.2	4476	b1055082ac32ea16839b9647eb94832cf424431afd6d6343beed3f140055bf93	Open	-	-
-7	9.1.2	4485	d4e26868b8515c5e792294f69ea28ef1efbafe197a20f81a7dea6a35264f40f9	Open	-	-
-7	9.1.2	4490	0a7d7c2ddba76e5f25cf262544aff019150531f1e1fa1dc8744aea996f933fa3	Open	-	-
-7	9.1.3	4535	8d7925b6eb482cdeffdbca1cd2639ee208e879f7b04f71802c9c905b99b320c2	Open	-	-
-7	9.1.3	4541	74319203e29fa680228fe240eb6951ccc6732435c6b803809ff1dc6de7e654ca	Open	-	-
-7	9.1.4	4547	a63572278daf30db3afa92f9f266d247bea81ebdba5bf85120ca1f36cb042c4b	Open	-	-
-7	9.1.4	4551	52af2c00f7119af4c5a4392d6ef4633e7736ec374f7ff12409657af53ab4dcba	Open	-	-
-7	9.1.5	4583	9f5eec18387c08b427d9dbfedcebd5930b969ae9a156e8d8747d086dfb030f25	Open	-	-
-7	9.1.5	4588	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Open	-	-
-7	9.1.5	4595	cca8d1738c6a5433b70c18196a261ffa7817c260a2e87376bfdec9cf9e13ed90	Open	-	-
-7	9.1.5	4626	62ab69512e06675e8a28b41237be1df499b4e9b768a6da96c6b638e7c054dc27	Open	-	-
-7	9.1.6	4686	2745dfe7d220f9ca414bd0d5ab43291d0c306118b74237970f6bf8404fa35604	Open	-	-
-7	9.1.6	4690	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Open	-	-
-7	9.1.6	4695	d9753fb706f5e0fa8702111cbbbe746bd35ccf63e38d7625278dc1a666208ffa	Open	-	-
-7	9.1.7	4769	75c2e985f68dbae0c36dc932808ac59468ef5c20abfe6793fcb197fdbcf7d9d2	Open	-	-
-7	9.1.7	4773	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Open	-	-
-7	9.1.7	4780	47eb790b0fc55039963669f47b93fa5815f6576ec35d0785e26759f8b5f94d29	Open	-	-
-7	9.1.7	4813	32cc5473474b45cc1203985b1c30b49dfad69bfadb6cf79d364d6d050c51d126	Open	-	-
-7	9.1.7	4846	bff235e52f17e2648c2be1464480ba2c308e8e9b5ad16ff8673ce8f7153f9ade	Open	-	-
-7	9.1.8	4919	d8dff3c3a9df93f1f4ab1ecae2491d7e2475373d1cc7cdc8f176c78fb9772dbb	Open	-	-
-7	9.1.8	4922	48ce0144772fd1d4ca71d3d8eba8b5a6547d0d1f1cd4d07fbe5de02209793338	Open	-	-
-7	9.1.8	4935	bc008ab96b28699796c9d888952a9a07f9faecd8d72a0afd675d9a66c5000c9d	Open	-	-
-7	9.1.8	4940	41f0dd66bf569f6c76b13abbec99a1e825a2137b6b7bf25d05c087d0884a682b	Open	-	-
-7	9.1.9	4989	f5c15fc179128912d7b4b14413cd00fb85968b58577993673cddee74c69c479c	Open	-	-
-7	9.1.9	4993	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Open	-	-
-7	9.1.9	5000	92d934a3bfeb468983b7230ad8f0797244b1c2cc4160ff8d21398b3856bd6c9c	Open	-	-
-7	9.1.9	5042	82178dd6d71947d9a4d114c765ffdf68abff89a5d4b02fa5aebcf81d94217288	Open	-	-
-7	9.1.9	5071	b8fc11284f12882c7273a650c5490f381bef44fa7bd12c2032242a5c46d45268	Open	-	-
-7	9.1.10	5120	422444e738e6888b0566812ae649402a1de1a84c2a9a5e44329f868d6f532948	Open	-	-
-7	9.1.10	5127	0f69b160ef0aad027a013cdfa9fa949a78db4a57463ab3dddc71eb1b764c173a	Open	-	-
-7	9.1.11	5135	40adaca89938097c8296f3a3415d1a4254ce79390a30da432dec212d1d977b47	Open	-	-
-7	9.1.11	5141	c1bed46096cf26d5b604cadb4cebb7c366c4d24f5511a563393135478597e0e7	Open	-	-
-7	9.1.12	5149	28e0f4ac5bcbff559547ab226ba7d6b9f02e7e7bd7f8a22ce694c739e4bf49d9	Open	-	-
-7	9.1.12	5155	c31aeee29327497dd002ee5c8a6819f99005b3304353e8da9e497d733e017061	Open	-	-
-7	9.1.13	5162	68bef22d4502ac50bba777d9a297aeb488963aa6be89b277993c306796b2ce07	Open	-	-
-7	9.1.13	5168	1e15b6ef0bf1e70613c83260c4a39beeccde1c13626b505558e44780390f21cc	Open	-	-
-7	9.1.14	5177	5fb9c82854db398bff0e316fb8576b960b94eeb7cc2870e202cbecf0ac3c3ecc	Open	-	-
-7	9.1.14	5182	75c21f0b2b0cdaa0b3146eee4b8166c0e72c2aefea12ff522533b91ef9342e28	Open	-	-
-7	9.1.15	5190	19ffb79421c6647ad053b9d74617215cf4482886925939c5004ac8b4e7dadafa	Open	-	-
-7	9.1.15	5199	0b8a5862871989cccb352a6757d2b3c55e13959702180b675c63850b86fff9a0	Open	-	-
-7	9.1.16	5244	d90f3c6fb683c0f43844bc1456ec3902e0b11a4ae2c246405e723f38cdfed6ac	Open	-	-
-7	9.1.16	5250	8c2059c5a7b420ef24dffdab85724ae78cf952b61112f683d8dfbcdd0bc826da	Open	-	-
-7	9.1.17	5257	aef1f6c7008bf57455225ea5dd9b0651e44752b2761b282b3b0c2af57560b3a4	Open	-	-
-7	9.2	5336	5f2deb7041b367d8c67b2ea3f506d2832e300d031d1c6344b1657279338dc25e	Open	-	-
-7	9.2	5340	4fdd68073810c37ad3c7d3c720f29d0c8de23a07dd7b644bd0839916010373d5	Open	-	-
-7	9.2	5345	0662ac458de6f3558ba4b21caaa0915c607208e7d89d5b17bbb17c1f6c458bf5	Open	-	-
-7	9.2	5348	9874a2da91263be520890d065aa27863ed1bdf074370a8f7bfff845c6ad4948f	Open	-	-
-7	9.2	5351	eb03246af21ee1508ef9e1e80c55cf557fb7bb8a90b6701b0781407795d5155a	Open	-	-
-7	9.2	5355	f5230961618d8714337c689bb2460e603338605e7a174f1033e2a4320d1304d8	Open	-	-
-7	9.2	5359	ee04b542a532076e989acd24e0d934059e75b22b424ac4d489a823f007a1fb00	Open	-	-
-7	9.2	5362	42b1f0fdcef0af8c9cebe1ab573a40e52c1490010d98bf83061f1dc7027dd60a	Open	-	-
-7	9.2	5366	83410499ad6f0593974028a58a1cf68eb37a42ad1590b35ba3b6c7f0465b1a45	Open	-	-
-7	9.2	5369	739ca95b9916a00ac2067007de48374c4489bc2829bef5aa268252b094f5f293	Open	-	-
-7	9.2	5372	61e17093d7d9cf547c4a948ff19c572659a245fe7d2c557ebf2edad5970b9123	Open	-	-
-7	9.2	5373	458699c3cd724285a6254bf9aeede0db22179e41461d4fedd11ed0ef98bfc39a	Open	-	-
-7	9.2	5377	be3e1e1a1f0ddb45ef331b8a2fd65e8d4043830f58a0283248556ecfb9405cec	Open	-	-
-7	9.2	5380	3f12e72b2aeaf4b101e0a208c4f99af93c2b9c81dd33e0d0dbc03641ea4bdcc1	Open	-	-
-7	9.2	5381	ba360056a59b20264514dd6d61de472fbf11437d1298aea9e33cd55ff7683d83	Open	-	-
-7	9.2	5385	4fdd68073810c37ad3c7d3c720f29d0c8de23a07dd7b644bd0839916010373d5	Open	-	-
-7	9.2	5390	0662ac458de6f3558ba4b21caaa0915c607208e7d89d5b17bbb17c1f6c458bf5	Open	-	-
-7	9.2	5393	9874a2da91263be520890d065aa27863ed1bdf074370a8f7bfff845c6ad4948f	Open	-	-
-7	9.2	5396	eb03246af21ee1508ef9e1e80c55cf557fb7bb8a90b6701b0781407795d5155a	Open	-	-
-7	9.2	5400	f5230961618d8714337c689bb2460e603338605e7a174f1033e2a4320d1304d8	Open	-	-
-7	9.2	5404	ee04b542a532076e989acd24e0d934059e75b22b424ac4d489a823f007a1fb00	Open	-	-
-7	9.2	5407	033e8c80d6b14ae8c8748a2461a76f1da6f4f7da24dc49143e7fba84f2eca8b4	Open	-	-
-7	9.2	5413	83410499ad6f0593974028a58a1cf68eb37a42ad1590b35ba3b6c7f0465b1a45	Open	-	-
-7	9.2	5416	739ca95b9916a00ac2067007de48374c4489bc2829bef5aa268252b094f5f293	Open	-	-
-7	9.2	5419	6b1642c2b15de31b12f3a0977b0b6a765344e1d61157789d06c2fb7d6099ed43	Open	-	-
-7	9.2	5422	545e43d2ef073736e31a5b96820700f2184d4b6be018426c5f7dc5058fd1a944	Open	-	-
-7	9.2	5425	61e17093d7d9cf547c4a948ff19c572659a245fe7d2c557ebf2edad5970b9123	Open	-	-
-7	9.2	5430	acf7dcf6bc19e075a52e9a4acbca8e8a53fc396a35562ac44d0e075473e71ffe	Open	-	-
-7	9.2	5437	16892a71ebcca8a603b8fcf308956869a86e4b52e45c594e0e69d34a33a0f919	Open	-	-
-7	9.2	5444	3ac124bd058c255b3c182d7d36d81b3ff00ea216cc9364e6d484784c9c946506	Open	-	-
-7	9.2	5446	3b2ff2f52bdd9f07b913b0de49d7de29698382f3e72e18c660f7053e8fba4f9a	Open	-	-
+7	9.1	4364	f343d2568b7d347055835bcb7b8e4e330e4ca765649ab54db02d8d95601e3b9f	Manager	Supply implicit defaults, including empty optional hooks, and provide writable build and temporary directories.	TestSupportedEAPIDefaultAndLifecycleMatrix/EAPI-7 TestPMSPhaseDirectories/7 TestPMSDefaultBuild/7/batch TestPMSDefaultBuild/7/split
+7	9.1	4375	8c69c8693745f7a4b40c46c57908fa64a409f164f896f86171d30274b8972b72	Manager	Reuse the installed environment for config, info and removal, including after repository or profile changes.	TestPMSStandaloneHooks/7/arise TestPMSStandaloneHooks/7/portage TestPMSStandaloneHooks/7/prefix TestPMSInstalledState/7/source TestPMSInstalledState/7/binary TestPMSLifecycleEnvironment/7/unmerge
+7	9.1	4382	4e67e76722f0081b083d84dba82b85e54305d3a567557026901e60c7299e90c7	Author	Do not depend on callable phase functions.	-
+7	9.1.1	4387	b90d3213a0c94fafc9dec2c5682ed207ede1774b88ff1edac9b0cd92fdaf568c	Manager	This edition permits an unspecified initial directory. Use the package work directory for hooks.	TestPMSPhaseDirectories/7
+7	9.1.1	4395	282ae7486978f3bc254c5432d8e13f593fcaccc0c725ef87382c8d4f6748c8f9	Manager	Enter S when present. Check the conditional WORKDIR exception for missing and non-directory paths.	TestPMSPhaseDirectories/7 TestPMSPhaseDirectories/7/fallback TestPMSWorkingDirectory/7/present TestPMSWorkingDirectory/7/file
+7	9.1.1	4411	910ee70bcb9135d09f2d2dd399af248dac1709bd0d9f7c1bd3d91188ebff8549	Manager	An active archive prevents fallback.	TestPMSWorkingDirectory/7/archive
+7	9.1.1	4414	54407ff7bde78eaa33b3d3a7e65c3e4b09af8d4171d7616fa59e1a7f98c8f842	Manager	A directly defined or inherited current phase prevents fallback.	TestPMSWorkingDirectory/7/custom TestPMSWorkingDirectory/7/inherited TestPMSPhaseDirectories/7/fallback
+7	9.1.1	4417	e822d4ecd795cb8223681413ef15392c6f9353bcbce103c3c619c23ec6dbacf0	Manager	Reject fallback after a defined earlier phase, including test before install under the retroactive PMS correction 0038f90. Ignore later definitions.	TestPMSWorkingDirectory/7/unpack TestPMSWorkingDirectory/7/prepare TestPMSWorkingDirectory/7/configure TestPMSWorkingDirectory/7/compile TestPMSWorkingDirectory/7/after-test TestPMSWorkingDirectory/7/later
+7	9.1.2	4472	afff9040b23091890e64776095163c66cb8e80266fe685c8acd256188b4f5080	Manager	Dispatch pretend before setup for source and binary installs.	TestPMSSourcePhaseOrder/7/enabled TestPMSBinaryReplacementOrder/7
+7	9.1.2	4476	b1055082ac32ea16839b9647eb94832cf424431afd6d6343beed3f140055bf93	Author	Early prerequisite checks are optional for the ebuild.	-
+7	9.1.2	4485	d4e26868b8515c5e792294f69ea28ef1efbafe197a20f81a7dea6a35264f40f9	Manager	Keep pretend outside saved state, even on a binary round trip. Do not require build dependencies for preflight.	TestPMSSourcePhaseOrder/7/enabled TestPMSBinaryBuildOrder/7 TestPMSPrefixBinaryBuildOrder/7 TestPMSPhaseDirectories/7
+7	9.1.2	4490	0a7d7c2ddba76e5f25cf262544aff019150531f1e1fa1dc8744aea996f933fa3	Author	Avoid writes during pretend.	-
+7	9.1.3	4535	8d7925b6eb482cdeffdbca1cd2639ee208e879f7b04f71802c9c905b99b320c2	Manager	Carry setup changes through the remaining phases, including split workers.	TestPMSSourcePhaseOrder/7/enabled TestPMSDefaultBuild/7/batch TestPMSDefaultBuild/7/split
+7	9.1.3	4541	74319203e29fa680228fe240eb6951ccc6732435c6b803809ff1dc6de7e654ca	PhaseAccess	Verify root credentials and protected writes both in ROOT and outside the build and target trees.	TestPMSGuestPhaseAccess/7/pkg_setup
+7	9.1.4	4547	a63572278daf30db3afa92f9f266d247bea81ebdba5bf85120ca1f36cb042c4b	Manager	Unpack the archive before preparation.	TestPMSDefaultBuild/7/batch TestPMSDefaultBuild/7/split
+7	9.1.4	4551	52af2c00f7119af4c5a4392d6ef4633e7736ec374f7ff12409657af53ab4dcba	Manager	Start unpack in WORKDIR and process the selected archive list by default.	TestPMSDefaultBuild/7/batch TestPMSDefaultBuild/7/split TestPMSPhaseDirectories/7
+7	9.1.5	4583	9f5eec18387c08b427d9dbfedcebd5930b969ae9a156e8d8747d086dfb030f25	Manager	Dispatch src_prepare in the source sequence.	TestPMSSourcePhaseOrder/7/enabled TestPMSDefaultBuild/7/batch TestPMSDefaultBuild/7/split
+7	9.1.5	4588	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Manager	Enter S for src_prepare subject to the conditional fallback.	TestPMSPhaseDirectories/7 TestPMSPhaseDirectories/7/fallback
+7	9.1.5	4595	cca8d1738c6a5433b70c18196a261ffa7817c260a2e87376bfdec9cf9e13ed90	Manager	Use the edition-specific PATCHES separator and apply user patches.	TestPMSDefaultPrepare/7 TestPMSUserPatchLocation/7
+7	9.1.5	4626	62ab69512e06675e8a28b41237be1df499b4e9b768a6da96c6b638e7c054dc27	Context	The no-op default belongs to older prepare formats.	-
+7	9.1.6	4686	2745dfe7d220f9ca414bd0d5ab43291d0c306118b74237970f6bf8404fa35604	Manager	Dispatch src_configure in the source sequence.	TestPMSSourcePhaseOrder/7/enabled TestPMSDefaultBuild/7/batch TestPMSDefaultBuild/7/split
+7	9.1.6	4690	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Manager	Enter S for src_configure subject to the conditional fallback.	TestPMSPhaseDirectories/7 TestPMSPhaseDirectories/7/fallback
+7	9.1.6	4695	d9753fb706f5e0fa8702111cbbbe746bd35ccf63e38d7625278dc1a666208ffa	Manager	Run econf on the executable configure script in the selected source location.	TestPMSDefaultBuild/7/batch TestPMSDefaultBuild/7/split TestPMSDefaultBuild/7/src_configure
+7	9.1.7	4769	75c2e985f68dbae0c36dc932808ac59468ef5c20abfe6793fcb197fdbcf7d9d2	Manager	Dispatch src_compile in the source sequence.	TestPMSSourcePhaseOrder/7/enabled TestPMSDefaultBuild/7/batch TestPMSDefaultBuild/7/split
+7	9.1.7	4773	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Manager	Enter S for src_compile subject to the conditional fallback.	TestPMSPhaseDirectories/7 TestPMSPhaseDirectories/7/fallback
+7	9.1.7	4780	47eb790b0fc55039963669f47b93fa5815f6576ec35d0785e26759f8b5f94d29	Context	Compile formats 0 and 1 predate the supported EAPIs.	-
+7	9.1.7	4813	32cc5473474b45cc1203985b1c30b49dfad69bfadb6cf79d364d6d050c51d126	Context	Compile formats 0 and 1 predate the supported EAPIs.	-
+7	9.1.7	4846	bff235e52f17e2648c2be1464480ba2c308e8e9b5ad16ff8673ce8f7153f9ade	Manager	Use compile format 2 for missing src_compile, independent of src_prepare. Run emake only with a makefile.	TestPMSDefaultBuild/7/batch TestPMSDefaultBuild/7/split TestPMSDefaultBuild/7/src_compile TestPMSPhaseDirectories/7
+7	9.1.8	4919	d8dff3c3a9df93f1f4ab1ecae2491d7e2475373d1cc7cdc8f176c78fb9772dbb	Manager	Test the built artifact before installation.	TestPMSSourcePhaseOrder/7/enabled TestPMSDefaultBuild/7/batch TestPMSDefaultBuild/7/split
+7	9.1.8	4922	48ce0144772fd1d4ca71d3d8eba8b5a6547d0d1f1cd4d07fbe5de02209793338	Manager	Apply the corrected conditional test directory rule. Prefer check, then test, and propagate failures including recursive make.	TestPMSWorkingDirectory/7/present-custom TestPMSWorkingDirectory/7/default TestPMSWorkingDirectory/7/custom TestPMSDefaultTestTarget/7
+7	9.1.8	4935	bc008ab96b28699796c9d888952a9a07f9faecd8d72a0afd675d9a66c5000c9d	Manager	This edition permits parallel tests. Preserve the configured job count.	TestPMSDefaultTestTarget/7
+7	9.1.8	4940	41f0dd66bf569f6c76b13abbec99a1e825a2137b6b7bf25d05c087d0884a682b	Manager	Omit tests for explicit user policy or an active test restriction.	TestPMSSourcePhaseOrder/7/enabled TestPMSSourcePhaseOrder/7/disabled TestPMSSourcePhaseOrder/7/restricted TestPMSProperties/7/restricted TestPMSPrivilegedTests/7
+7	9.1.9	4989	f5c15fc179128912d7b4b14413cd00fb85968b58577993673cddee74c69c479c	Manager	Stage into D and check the image before publication.	TestPMSSourcePhaseOrder/7/enabled TestPMSDefaultBuild/7/batch TestPMSDefaultBuild/7/split
+7	9.1.9	4993	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Manager	Enter S for src_install subject to the conditional fallback.	TestPMSPhaseDirectories/7 TestPMSPhaseDirectories/7/fallback TestPMSWorkingDirectory/7/after-test
+7	9.1.9	5000	92d934a3bfeb468983b7230ad8f0797244b1c2cc4160ff8d21398b3856bd6c9c	Context	This install default is outside the supported EAPIs.	-
+7	9.1.9	5042	82178dd6d71947d9a4d114c765ffdf68abff89a5d4b02fa5aebcf81d94217288	Manager	Use install format 6 when src_install is absent. Pass DESTDIR and install documentation.	TestPMSDefaultBuild/7/batch TestPMSDefaultBuild/7/split TestPMSDefaultBuild/7/src_install TestPMSInstallDocs/7/declared
+7	9.1.9	5071	b8fc11284f12882c7273a650c5490f381bef44fa7bd12c2032242a5c46d45268	Context	This install default is outside the supported EAPIs.	-
+7	9.1.10	5120	422444e738e6888b0566812ae649402a1de1a84c2a9a5e44329f868d6f532948	Manager	Bracket source and binary publication with the installation hooks. The ebuild must limit its writes.	TestPMSSourcePhaseOrder/7/enabled TestPMSReplacementPhases/7 TestPMSBinaryReplacementOrder/7 TestPMSPrefixBinaryReplacementOrder/7 TestPMSPrefixLifecycle/7 TestPMSBinaryBuildOrder/7 TestPMSPrefixBinaryBuildOrder/7
+7	9.1.10	5127	0f69b160ef0aad027a013cdfa9fa949a78db4a57463ab3dddc71eb1b764c173a	PhaseAccess	Check real and effective root IDs and protected file access in ROOT and D.	TestPMSGuestPhaseAccess/7/pkg_preinst
+7	9.1.11	5135	40adaca89938097c8296f3a3415d1a4254ce79390a30da432dec212d1d977b47	Manager	Bracket source and binary publication with the installation hooks. The ebuild must limit its writes.	TestPMSSourcePhaseOrder/7/enabled TestPMSReplacementPhases/7 TestPMSBinaryReplacementOrder/7 TestPMSPrefixBinaryReplacementOrder/7 TestPMSPrefixLifecycle/7 TestPMSBinaryBuildOrder/7 TestPMSPrefixBinaryBuildOrder/7
+7	9.1.11	5141	c1bed46096cf26d5b604cadb4cebb7c366c4d24f5511a563393135478597e0e7	PhaseAccess	Check real and effective root IDs and protected file access in ROOT.	TestPMSGuestPhaseAccess/7/pkg_postinst
+7	9.1.12	5149	28e0f4ac5bcbff559547ab226ba7d6b9f02e7e7bd7f8a22ce694c739e4bf49d9	Manager	Run the saved hook on the correct side of removal. The ebuild must confine its writes to ROOT.	TestPMSSourcePhaseOrder/7/enabled TestPMSReplacementPhases/7 TestPMSBinaryReplacementOrder/7 TestPMSPrefixBinaryReplacementOrder/7 TestPMSRemovalExecution/7/native TestPMSRemovalExecution/7/prefix
+7	9.1.12	5155	c31aeee29327497dd002ee5c8a6819f99005b3304353e8da9e497d733e017061	PhaseAccess	Check real and effective root IDs and protected file access in ROOT.	TestPMSGuestPhaseAccess/7/pkg_prerm
+7	9.1.13	5162	68bef22d4502ac50bba777d9a297aeb488963aa6be89b277993c306796b2ce07	Manager	Run the saved hook on the correct side of removal. The ebuild must confine its writes to ROOT.	TestPMSSourcePhaseOrder/7/enabled TestPMSReplacementPhases/7 TestPMSBinaryReplacementOrder/7 TestPMSPrefixBinaryReplacementOrder/7 TestPMSRemovalExecution/7/native TestPMSRemovalExecution/7/prefix
+7	9.1.13	5168	1e15b6ef0bf1e70613c83260c4a39beeccde1c13626b505558e44780390f21cc	PhaseAccess	Check real and effective root IDs and protected file access in ROOT.	TestPMSGuestPhaseAccess/7/pkg_postrm
+7	9.1.14	5177	5fb9c82854db398bff0e316fb8576b960b94eeb7cc2870e202cbecf0ac3c3ecc	Manager	Only standalone pkg_config can use the interactive console.	TestPMSConfigConsole/7 TestPMSStandaloneHooks/7/arise TestPMSStandaloneHooks/7/portage TestPMSStandaloneHooks/7/prefix
+7	9.1.14	5182	75c21f0b2b0cdaa0b3146eee4b8166c0e72c2aefea12ff522533b91ef9342e28	PhaseAccess	Check real and effective root IDs and protected file access in ROOT.	TestPMSGuestPhaseAccess/7/pkg_config
+7	9.1.15	5190	19ffb79421c6647ad053b9d74617215cf4482886925939c5004ac8b4e7dadafa	Manager	Exercise installed info from saved state and the optional hook without provisioning dependencies.	TestPMSStandaloneHooks/7/arise TestPMSStandaloneHooks/7/portage TestPMSStandaloneHooks/7/prefix TestPMSPhaseDirectories/7
+7	9.1.15	5199	0b8a5862871989cccb352a6757d2b3c55e13959702180b675c63850b86fff9a0	Author	Avoid writes in pkg_info.	-
+7	9.1.16	5244	d90f3c6fb683c0f43844bc1456ec3902e0b11a4ae2c246405e723f38cdfed6ac	Manager	Invoke nofetch when restricted sources are missing. The ebuild can provide its own instructions.	TestPMSFetchOnlyNofetch/7 TestPMSFetchRequests/7/manual TestPMSPhaseDirectories/7
+7	9.1.16	5250	8c2059c5a7b420ef24dffdab85724ae78cf952b61112f683d8dfbcdd0bc826da	Author	Do not require writable storage in pkg_nofetch.	-
+7	9.1.17	5257	aef1f6c7008bf57455225ea5dd9b0651e44752b2761b282b3b0c2af57560b3a4	Manager	Expose the supported named defaults and dispatch default in the current phase. Calling a default from a different phase is an author error.	TestPMSPhaseDirectories/7 TestPMSDefaultPrepare/7 TestPMSDefaultTestTarget/7 TestPMSDefaultBuild/7/batch TestPMSDefaultBuild/7/split
+7	9.2	5336	5f2deb7041b367d8c67b2ea3f506d2832e300d031d1c6344b1657279338dc25e	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/7/enabled TestPMSPrefixLifecycle/7
+7	9.2	5340	4fdd68073810c37ad3c7d3c720f29d0c8de23a07dd7b644bd0839916010373d5	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/7/enabled TestPMSPrefixLifecycle/7
+7	9.2	5345	0662ac458de6f3558ba4b21caaa0915c607208e7d89d5b17bbb17c1f6c458bf5	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/7/enabled TestPMSPrefixLifecycle/7
+7	9.2	5348	9874a2da91263be520890d065aa27863ed1bdf074370a8f7bfff845c6ad4948f	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/7/enabled TestPMSPrefixLifecycle/7
+7	9.2	5351	eb03246af21ee1508ef9e1e80c55cf557fb7bb8a90b6701b0781407795d5155a	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/7/enabled TestPMSPrefixLifecycle/7
+7	9.2	5355	f5230961618d8714337c689bb2460e603338605e7a174f1033e2a4320d1304d8	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/7/enabled TestPMSPrefixLifecycle/7
+7	9.2	5359	ee04b542a532076e989acd24e0d934059e75b22b424ac4d489a823f007a1fb00	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/7/enabled TestPMSPrefixLifecycle/7
+7	9.2	5362	42b1f0fdcef0af8c9cebe1ab573a40e52c1490010d98bf83061f1dc7027dd60a	Manager	Check enabled, user-disabled and restricted tests at this point in the sequence.	TestPMSSourcePhaseOrder/7/enabled TestPMSSourcePhaseOrder/7/disabled TestPMSSourcePhaseOrder/7/restricted
+7	9.2	5366	83410499ad6f0593974028a58a1cf68eb37a42ad1590b35ba3b6c7f0465b1a45	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/7/enabled TestPMSPrefixLifecycle/7
+7	9.2	5369	739ca95b9916a00ac2067007de48374c4489bc2829bef5aa268252b094f5f293	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/7/enabled TestPMSPrefixLifecycle/7
+7	9.2	5372	61e17093d7d9cf547c4a948ff19c572659a245fe7d2c557ebf2edad5970b9123	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/7/enabled TestPMSPrefixLifecycle/7
+7	9.2	5373	458699c3cd724285a6254bf9aeede0db22179e41461d4fedd11ed0ef98bfc39a	Manager	Check prerm before removal and postrm after removal.	TestPMSSourcePhaseOrder/7/enabled TestPMSRemovalExecution/7/native TestPMSRemovalExecution/7/prefix
+7	9.2	5377	be3e1e1a1f0ddb45ef331b8a2fd65e8d4043830f58a0283248556ecfb9405cec	Manager	Check prerm before removal and postrm after removal.	TestPMSSourcePhaseOrder/7/enabled TestPMSRemovalExecution/7/native TestPMSRemovalExecution/7/prefix
+7	9.2	5380	3f12e72b2aeaf4b101e0a208c4f99af93c2b9c81dd33e0d0dbc03641ea4bdcc1	Manager	Check prerm before removal and postrm after removal.	TestPMSSourcePhaseOrder/7/enabled TestPMSRemovalExecution/7/native TestPMSRemovalExecution/7/prefix
+7	9.2	5381	ba360056a59b20264514dd6d61de472fbf11437d1298aea9e33cd55ff7683d83	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/7/enabled TestPMSReplacementPhases/7 TestPMSBinaryReplacementOrder/7 TestPMSPrefixBinaryReplacementOrder/7
+7	9.2	5385	4fdd68073810c37ad3c7d3c720f29d0c8de23a07dd7b644bd0839916010373d5	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/7/enabled TestPMSReplacementPhases/7 TestPMSBinaryReplacementOrder/7 TestPMSPrefixBinaryReplacementOrder/7
+7	9.2	5390	0662ac458de6f3558ba4b21caaa0915c607208e7d89d5b17bbb17c1f6c458bf5	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/7/enabled TestPMSReplacementPhases/7 TestPMSBinaryReplacementOrder/7 TestPMSPrefixBinaryReplacementOrder/7
+7	9.2	5393	9874a2da91263be520890d065aa27863ed1bdf074370a8f7bfff845c6ad4948f	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/7/enabled TestPMSReplacementPhases/7 TestPMSBinaryReplacementOrder/7 TestPMSPrefixBinaryReplacementOrder/7
+7	9.2	5396	eb03246af21ee1508ef9e1e80c55cf557fb7bb8a90b6701b0781407795d5155a	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/7/enabled TestPMSReplacementPhases/7 TestPMSBinaryReplacementOrder/7 TestPMSPrefixBinaryReplacementOrder/7
+7	9.2	5400	f5230961618d8714337c689bb2460e603338605e7a174f1033e2a4320d1304d8	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/7/enabled TestPMSReplacementPhases/7 TestPMSBinaryReplacementOrder/7 TestPMSPrefixBinaryReplacementOrder/7
+7	9.2	5404	ee04b542a532076e989acd24e0d934059e75b22b424ac4d489a823f007a1fb00	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/7/enabled TestPMSReplacementPhases/7 TestPMSBinaryReplacementOrder/7 TestPMSPrefixBinaryReplacementOrder/7
+7	9.2	5407	033e8c80d6b14ae8c8748a2461a76f1da6f4f7da24dc49143e7fba84f2eca8b4	Manager	Check enabled, user-disabled and restricted tests at this point in the sequence.	TestPMSSourcePhaseOrder/7/enabled TestPMSSourcePhaseOrder/7/disabled TestPMSSourcePhaseOrder/7/restricted
+7	9.2	5413	83410499ad6f0593974028a58a1cf68eb37a42ad1590b35ba3b6c7f0465b1a45	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/7/enabled TestPMSReplacementPhases/7 TestPMSBinaryReplacementOrder/7 TestPMSPrefixBinaryReplacementOrder/7
+7	9.2	5416	739ca95b9916a00ac2067007de48374c4489bc2829bef5aa268252b094f5f293	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/7/enabled TestPMSReplacementPhases/7 TestPMSBinaryReplacementOrder/7 TestPMSPrefixBinaryReplacementOrder/7
+7	9.2	5419	6b1642c2b15de31b12f3a0977b0b6a765344e1d61157789d06c2fb7d6099ed43	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/7/enabled TestPMSReplacementPhases/7 TestPMSBinaryReplacementOrder/7 TestPMSPrefixBinaryReplacementOrder/7
+7	9.2	5422	545e43d2ef073736e31a5b96820700f2184d4b6be018426c5f7dc5058fd1a944	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/7/enabled TestPMSReplacementPhases/7 TestPMSBinaryReplacementOrder/7 TestPMSPrefixBinaryReplacementOrder/7
+7	9.2	5425	61e17093d7d9cf547c4a948ff19c572659a245fe7d2c557ebf2edad5970b9123	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/7/enabled TestPMSReplacementPhases/7 TestPMSBinaryReplacementOrder/7 TestPMSPrefixBinaryReplacementOrder/7
+7	9.2	5430	acf7dcf6bc19e075a52e9a4acbca8e8a53fc396a35562ac44d0e075473e71ffe	Context	The alternative order for EAPI 0 and 1 does not apply.	-
+7	9.2	5437	16892a71ebcca8a603b8fcf308956869a86e4b52e45c594e0e69d34a33a0f919	Manager	Keep standalone hooks outside normal installs and run pretend before setup.	TestPMSSourcePhaseOrder/7/enabled TestPMSStandaloneHooks/7/arise TestPMSStandaloneHooks/7/portage TestPMSStandaloneHooks/7/prefix TestPMSFetchOnlyNofetch/7
+7	9.2	5444	3ac124bd058c255b3c182d7d36d81b3ff00ea216cc9364e6d484784c9c946506	Manager	Skip all source phases on binary install and replacement.	TestPMSBinaryBuildOrder/7 TestPMSPrefixBinaryBuildOrder/7 TestPMSBinaryReplacementOrder/7 TestPMSPrefixBinaryReplacementOrder/7
+7	9.2	5446	3b2ff2f52bdd9f07b913b0de49d7de29698382f3e72e18c660f7053e8fba4f9a	Manager	Stop after staging when building a binary without local installation.	TestPMSBinaryBuildOrder/7 TestPMSPrefixBinaryBuildOrder/7
 7	10	5459	a55fe9e8bface4375641e9122d396949d843d6373e1812a20f5bf143a1b2382f	Manager	Source eclasses in the worker shell.	TestPMSMetadataInheritance/7 TestPMSShell/7/compat
 7	10	5464	a9481aaee02f14840772cada2a1511ca912a0197f71d1e076fd9004dbc106d34	Manager	Resolve eclass files from repository eclass directories.	TestPMSEclassNames TestPMSMetadataInheritance/7
 7	10.1	5476	b562801fc35c7e9b2c3985d148629f75c4ead46b4562e3bd8dbaef69e25eddc3	Manager	Check ordered and repeated inheritance, ECLASS scope and INHERITED.	TestPMSMetadataInheritance/7 TestPMSEclassExports/7/metadata TestPMSMagicEclassVariables/7
@@ -1254,87 +1254,87 @@ EAPI	Section	Line	SHA256	Scope	Review	Cases
 8	8.3.4	4644	82f0d24dd48716186219be2863b16a7ee229ea2b11d12bed4f40247e68bec131	Manager	Reject an applied requirement on an undeclared flag without a default. Inactive conditional requirements are not applied. Compare the documented Portage and pkgcore differences.	TestPMSUseDependencyCorpus/8 TestPMSUseDependencyRequirements TestPMSProviderFlags/8
 8	8.3.4	4652	5bc1a7b179fd8d555008da78cc57417adc8b5a8a80b641d20eea426681d3573e	Author	Authors cannot rely on how legacy providers without profile injection treat implicit flags.	-
 8	8.3.4	4659	03063f56b770e7b827d34eea30ed460b582fec6383ea889d80645f3a1fd1f51f	Manager	Require every caller-relative flag in the effective owner domain, including inactive and blocked atoms.	TestPMSDependencyFlagDomain/8
-8	9.1	4675	18acc99f4640f3119e56865a11f41d5641746ba4b7c702976f4b307994c5b4ca	Open	-	-
-8	9.1	4689	8c69c8693745f7a4b40c46c57908fa64a409f164f896f86171d30274b8972b72	Open	-	-
-8	9.1	4696	4e67e76722f0081b083d84dba82b85e54305d3a567557026901e60c7299e90c7	Open	-	-
-8	9.1.1	4703	4a2a36364d1eedfd26a4ea297bf9d5053cf5bda68fdd2d369b3c2ea8c5c61e62	Open	-	-
-8	9.1.1	4715	30b27093b4d0c3306f820192182d618a99880a9274c5f54c355e55bd143cd280	Open	-	-
-8	9.1.1	4731	910ee70bcb9135d09f2d2dd399af248dac1709bd0d9f7c1bd3d91188ebff8549	Open	-	-
-8	9.1.1	4734	54407ff7bde78eaa33b3d3a7e65c3e4b09af8d4171d7616fa59e1a7f98c8f842	Open	-	-
-8	9.1.1	4737	bc9c73efc74309c79f01a2b073d05790c69bf37945b9e2088d3b247013c21be9	Open	-	-
-8	9.1.2	4832	a8a8f638095bed974fbb71e13d334563deac5bba1b492df758fe451ea8ccaafe	Open	-	-
-8	9.1.2	4836	b1055082ac32ea16839b9647eb94832cf424431afd6d6343beed3f140055bf93	Open	-	-
-8	9.1.2	4845	d4e26868b8515c5e792294f69ea28ef1efbafe197a20f81a7dea6a35264f40f9	Open	-	-
-8	9.1.2	4850	0a7d7c2ddba76e5f25cf262544aff019150531f1e1fa1dc8744aea996f933fa3	Open	-	-
-8	9.1.3	4895	8d7925b6eb482cdeffdbca1cd2639ee208e879f7b04f71802c9c905b99b320c2	Open	-	-
-8	9.1.3	4901	74319203e29fa680228fe240eb6951ccc6732435c6b803809ff1dc6de7e654ca	Open	-	-
-8	9.1.4	4907	a63572278daf30db3afa92f9f266d247bea81ebdba5bf85120ca1f36cb042c4b	Open	-	-
-8	9.1.4	4911	e66cdd29f352b918a6927b258a3ec4e26d6dfa17e892043aef608f283dd078c9	Open	-	-
-8	9.1.5	4944	1bd72510245c01bbe961c8d6e9cdc11806a766f8548f47658fbc837311f45f98	Open	-	-
-8	9.1.5	4949	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Open	-	-
-8	9.1.5	4954	4ad325407307479f9615b4078625c75d9f7bbcd9b8b35150403633c273e13ec5	Open	-	-
-8	9.1.5	4961	62ab69512e06675e8a28b41237be1df499b4e9b768a6da96c6b638e7c054dc27	Open	-	-
-8	9.1.6	5079	110fab632a696a55e88dc33a7aa34495052101e1010df09b09a4a6f0a49ba140	Open	-	-
-8	9.1.6	5083	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Open	-	-
-8	9.1.6	5088	ba383276f775f5eb7ee0993e36c4e03be7de71ce73329b16f6faf0cb51aa82cd	Open	-	-
-8	9.1.7	5164	75c2e985f68dbae0c36dc932808ac59468ef5c20abfe6793fcb197fdbcf7d9d2	Open	-	-
-8	9.1.7	5168	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Open	-	-
-8	9.1.7	5173	3c7ab5a7f8a98259e293bf2be06dc06964754483925291ee7659974ed8f7d51f	Open	-	-
-8	9.1.8	5305	d8dff3c3a9df93f1f4ab1ecae2491d7e2475373d1cc7cdc8f176c78fb9772dbb	Open	-	-
-8	9.1.8	5308	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Open	-	-
-8	9.1.8	5313	f1d580a90f55518a3c9f552759e627c02c09602aef3c77b0873ade08cb5ea39a	Open	-	-
-8	9.1.8	5323	483d02c92521396a8de01c951be0efdcdec0acc12480d6e83558a2bbbf4371dd	Open	-	-
-8	9.1.8	5328	531d13cb10056519b980443d6a85a1126896a65a4df4c9edea5370ee89d161e3	Open	-	-
-8	9.1.9	5377	f5c15fc179128912d7b4b14413cd00fb85968b58577993673cddee74c69c479c	Open	-	-
-8	9.1.9	5381	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Open	-	-
-8	9.1.9	5386	ec84ccf39739ebe7b6c6a3e3dac364d395195500305ba5c0ae7d0a5dc2bcc2a9	Open	-	-
-8	9.1.9	5393	b8fc11284f12882c7273a650c5490f381bef44fa7bd12c2032242a5c46d45268	Open	-	-
-8	9.1.10	5503	422444e738e6888b0566812ae649402a1de1a84c2a9a5e44329f868d6f532948	Open	-	-
-8	9.1.10	5510	0f69b160ef0aad027a013cdfa9fa949a78db4a57463ab3dddc71eb1b764c173a	Open	-	-
-8	9.1.11	5518	40adaca89938097c8296f3a3415d1a4254ce79390a30da432dec212d1d977b47	Open	-	-
-8	9.1.11	5524	c1bed46096cf26d5b604cadb4cebb7c366c4d24f5511a563393135478597e0e7	Open	-	-
-8	9.1.12	5532	28e0f4ac5bcbff559547ab226ba7d6b9f02e7e7bd7f8a22ce694c739e4bf49d9	Open	-	-
-8	9.1.12	5538	c31aeee29327497dd002ee5c8a6819f99005b3304353e8da9e497d733e017061	Open	-	-
-8	9.1.13	5545	68bef22d4502ac50bba777d9a297aeb488963aa6be89b277993c306796b2ce07	Open	-	-
-8	9.1.13	5551	1e15b6ef0bf1e70613c83260c4a39beeccde1c13626b505558e44780390f21cc	Open	-	-
-8	9.1.14	5560	5fb9c82854db398bff0e316fb8576b960b94eeb7cc2870e202cbecf0ac3c3ecc	Open	-	-
-8	9.1.14	5565	75c21f0b2b0cdaa0b3146eee4b8166c0e72c2aefea12ff522533b91ef9342e28	Open	-	-
-8	9.1.15	5573	062539698d131e5e951ef62ddab8276a968f9ece5d087e5abd07b17d3667e8d6	Open	-	-
-8	9.1.15	5582	0b8a5862871989cccb352a6757d2b3c55e13959702180b675c63850b86fff9a0	Open	-	-
-8	9.1.16	5627	d90f3c6fb683c0f43844bc1456ec3902e0b11a4ae2c246405e723f38cdfed6ac	Open	-	-
-8	9.1.16	5633	8c2059c5a7b420ef24dffdab85724ae78cf952b61112f683d8dfbcdd0bc826da	Open	-	-
-8	9.1.17	5640	52aa74e0df37b41653cbfdf0ab1d200177cb594cd90f231a3c6aa8f3c443022c	Open	-	-
-8	9.2	5719	5f2deb7041b367d8c67b2ea3f506d2832e300d031d1c6344b1657279338dc25e	Open	-	-
-8	9.2	5723	aa98312c01a59d8bfbb596910d88cfc9a4a2feda43ed588448eee2ec21e5cf94	Open	-	-
-8	9.2	5728	0662ac458de6f3558ba4b21caaa0915c607208e7d89d5b17bbb17c1f6c458bf5	Open	-	-
-8	9.2	5731	9874a2da91263be520890d065aa27863ed1bdf074370a8f7bfff845c6ad4948f	Open	-	-
-8	9.2	5734	86fdce10d9e7dd2f8720ce196261a7f8d8d0b0ebf9b33ed8875c50bf8bdd0b07	Open	-	-
-8	9.2	5738	779e5a01c5a4776ab7144081e1ca7737e3c3c53b79a12f697820843c4161d37e	Open	-	-
-8	9.2	5742	ee04b542a532076e989acd24e0d934059e75b22b424ac4d489a823f007a1fb00	Open	-	-
-8	9.2	5745	42b1f0fdcef0af8c9cebe1ab573a40e52c1490010d98bf83061f1dc7027dd60a	Open	-	-
-8	9.2	5749	83410499ad6f0593974028a58a1cf68eb37a42ad1590b35ba3b6c7f0465b1a45	Open	-	-
-8	9.2	5752	739ca95b9916a00ac2067007de48374c4489bc2829bef5aa268252b094f5f293	Open	-	-
-8	9.2	5755	61e17093d7d9cf547c4a948ff19c572659a245fe7d2c557ebf2edad5970b9123	Open	-	-
-8	9.2	5756	458699c3cd724285a6254bf9aeede0db22179e41461d4fedd11ed0ef98bfc39a	Open	-	-
-8	9.2	5760	be3e1e1a1f0ddb45ef331b8a2fd65e8d4043830f58a0283248556ecfb9405cec	Open	-	-
-8	9.2	5763	3f12e72b2aeaf4b101e0a208c4f99af93c2b9c81dd33e0d0dbc03641ea4bdcc1	Open	-	-
-8	9.2	5764	ba360056a59b20264514dd6d61de472fbf11437d1298aea9e33cd55ff7683d83	Open	-	-
-8	9.2	5768	aa98312c01a59d8bfbb596910d88cfc9a4a2feda43ed588448eee2ec21e5cf94	Open	-	-
-8	9.2	5773	0662ac458de6f3558ba4b21caaa0915c607208e7d89d5b17bbb17c1f6c458bf5	Open	-	-
-8	9.2	5776	9874a2da91263be520890d065aa27863ed1bdf074370a8f7bfff845c6ad4948f	Open	-	-
-8	9.2	5779	86fdce10d9e7dd2f8720ce196261a7f8d8d0b0ebf9b33ed8875c50bf8bdd0b07	Open	-	-
-8	9.2	5783	779e5a01c5a4776ab7144081e1ca7737e3c3c53b79a12f697820843c4161d37e	Open	-	-
-8	9.2	5787	ee04b542a532076e989acd24e0d934059e75b22b424ac4d489a823f007a1fb00	Open	-	-
-8	9.2	5790	033e8c80d6b14ae8c8748a2461a76f1da6f4f7da24dc49143e7fba84f2eca8b4	Open	-	-
-8	9.2	5796	83410499ad6f0593974028a58a1cf68eb37a42ad1590b35ba3b6c7f0465b1a45	Open	-	-
-8	9.2	5799	739ca95b9916a00ac2067007de48374c4489bc2829bef5aa268252b094f5f293	Open	-	-
-8	9.2	5802	6b1642c2b15de31b12f3a0977b0b6a765344e1d61157789d06c2fb7d6099ed43	Open	-	-
-8	9.2	5805	545e43d2ef073736e31a5b96820700f2184d4b6be018426c5f7dc5058fd1a944	Open	-	-
-8	9.2	5808	61e17093d7d9cf547c4a948ff19c572659a245fe7d2c557ebf2edad5970b9123	Open	-	-
-8	9.2	5814	acf7dcf6bc19e075a52e9a4acbca8e8a53fc396a35562ac44d0e075473e71ffe	Open	-	-
-8	9.2	5821	16892a71ebcca8a603b8fcf308956869a86e4b52e45c594e0e69d34a33a0f919	Open	-	-
-8	9.2	5828	3ac124bd058c255b3c182d7d36d81b3ff00ea216cc9364e6d484784c9c946506	Open	-	-
-8	9.2	5830	3b2ff2f52bdd9f07b913b0de49d7de29698382f3e72e18c660f7053e8fba4f9a	Open	-	-
+8	9.1	4675	18acc99f4640f3119e56865a11f41d5641746ba4b7c702976f4b307994c5b4ca	Manager	Supply implicit defaults, including empty optional hooks, and provide writable build and temporary directories.	TestSupportedEAPIDefaultAndLifecycleMatrix/EAPI-8 TestPMSPhaseDirectories/8 TestPMSDefaultBuild/8/batch TestPMSDefaultBuild/8/split
+8	9.1	4689	8c69c8693745f7a4b40c46c57908fa64a409f164f896f86171d30274b8972b72	Manager	Reuse the installed environment for config, info and removal, including after repository or profile changes.	TestPMSStandaloneHooks/8/arise TestPMSStandaloneHooks/8/portage TestPMSStandaloneHooks/8/prefix TestPMSInstalledState/8/source TestPMSInstalledState/8/binary TestPMSLifecycleEnvironment/8/unmerge
+8	9.1	4696	4e67e76722f0081b083d84dba82b85e54305d3a567557026901e60c7299e90c7	Author	Do not depend on callable phase functions.	-
+8	9.1.1	4703	4a2a36364d1eedfd26a4ea297bf9d5053cf5bda68fdd2d369b3c2ea8c5c61e62	Manager	Use a private empty starting directory for unspecified hooks.	TestPMSPhaseDirectories/8
+8	9.1.1	4715	30b27093b4d0c3306f820192182d618a99880a9274c5f54c355e55bd143cd280	Manager	Enter S when present. Check the conditional WORKDIR exception for missing and non-directory paths.	TestPMSPhaseDirectories/8 TestPMSPhaseDirectories/8/fallback TestPMSWorkingDirectory/8/present TestPMSWorkingDirectory/8/file
+8	9.1.1	4731	910ee70bcb9135d09f2d2dd399af248dac1709bd0d9f7c1bd3d91188ebff8549	Manager	An active archive prevents fallback.	TestPMSWorkingDirectory/8/archive
+8	9.1.1	4734	54407ff7bde78eaa33b3d3a7e65c3e4b09af8d4171d7616fa59e1a7f98c8f842	Manager	A directly defined or inherited current phase prevents fallback.	TestPMSWorkingDirectory/8/custom TestPMSWorkingDirectory/8/inherited TestPMSPhaseDirectories/8/fallback
+8	9.1.1	4737	bc9c73efc74309c79f01a2b073d05790c69bf37945b9e2088d3b247013c21be9	Manager	Reject fallback after a defined earlier phase, including test before install under the retroactive PMS correction 0038f90. Ignore later definitions.	TestPMSWorkingDirectory/8/unpack TestPMSWorkingDirectory/8/prepare TestPMSWorkingDirectory/8/configure TestPMSWorkingDirectory/8/compile TestPMSWorkingDirectory/8/after-test TestPMSWorkingDirectory/8/later
+8	9.1.2	4832	a8a8f638095bed974fbb71e13d334563deac5bba1b492df758fe451ea8ccaafe	Manager	Dispatch pretend before setup for source and binary installs.	TestPMSSourcePhaseOrder/8/enabled TestPMSBinaryReplacementOrder/8
+8	9.1.2	4836	b1055082ac32ea16839b9647eb94832cf424431afd6d6343beed3f140055bf93	Author	Early prerequisite checks are optional for the ebuild.	-
+8	9.1.2	4845	d4e26868b8515c5e792294f69ea28ef1efbafe197a20f81a7dea6a35264f40f9	Manager	Keep pretend outside saved state, even on a binary round trip. Do not require build dependencies for preflight.	TestPMSSourcePhaseOrder/8/enabled TestPMSBinaryBuildOrder/8 TestPMSPrefixBinaryBuildOrder/8 TestPMSPhaseDirectories/8
+8	9.1.2	4850	0a7d7c2ddba76e5f25cf262544aff019150531f1e1fa1dc8744aea996f933fa3	Author	Avoid writes during pretend.	-
+8	9.1.3	4895	8d7925b6eb482cdeffdbca1cd2639ee208e879f7b04f71802c9c905b99b320c2	Manager	Carry setup changes through the remaining phases, including split workers.	TestPMSSourcePhaseOrder/8/enabled TestPMSDefaultBuild/8/batch TestPMSDefaultBuild/8/split
+8	9.1.3	4901	74319203e29fa680228fe240eb6951ccc6732435c6b803809ff1dc6de7e654ca	PhaseAccess	Verify root credentials and protected writes both in ROOT and outside the build and target trees.	TestPMSGuestPhaseAccess/8/pkg_setup
+8	9.1.4	4907	a63572278daf30db3afa92f9f266d247bea81ebdba5bf85120ca1f36cb042c4b	Manager	Unpack the archive before preparation.	TestPMSDefaultBuild/8/batch TestPMSDefaultBuild/8/split
+8	9.1.4	4911	e66cdd29f352b918a6927b258a3ec4e26d6dfa17e892043aef608f283dd078c9	Manager	Start unpack in WORKDIR and process the selected archive list by default.	TestPMSDefaultBuild/8/batch TestPMSDefaultBuild/8/split TestPMSPhaseDirectories/8
+8	9.1.5	4944	1bd72510245c01bbe961c8d6e9cdc11806a766f8548f47658fbc837311f45f98	Manager	Dispatch src_prepare in the source sequence.	TestPMSSourcePhaseOrder/8/enabled TestPMSDefaultBuild/8/batch TestPMSDefaultBuild/8/split
+8	9.1.5	4949	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Manager	Enter S for src_prepare subject to the conditional fallback.	TestPMSPhaseDirectories/8 TestPMSPhaseDirectories/8/fallback
+8	9.1.5	4954	4ad325407307479f9615b4078625c75d9f7bbcd9b8b35150403633c273e13ec5	Manager	Use the edition-specific PATCHES separator and apply user patches.	TestPMSDefaultPrepare/8 TestPMSUserPatchLocation/8
+8	9.1.5	4961	62ab69512e06675e8a28b41237be1df499b4e9b768a6da96c6b638e7c054dc27	Context	The no-op default belongs to older prepare formats.	-
+8	9.1.6	5079	110fab632a696a55e88dc33a7aa34495052101e1010df09b09a4a6f0a49ba140	Manager	Dispatch src_configure in the source sequence.	TestPMSSourcePhaseOrder/8/enabled TestPMSDefaultBuild/8/batch TestPMSDefaultBuild/8/split
+8	9.1.6	5083	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Manager	Enter S for src_configure subject to the conditional fallback.	TestPMSPhaseDirectories/8 TestPMSPhaseDirectories/8/fallback
+8	9.1.6	5088	ba383276f775f5eb7ee0993e36c4e03be7de71ce73329b16f6faf0cb51aa82cd	Manager	Run econf on the executable configure script in the selected source location.	TestPMSDefaultBuild/8/batch TestPMSDefaultBuild/8/split TestPMSDefaultBuild/8/src_configure
+8	9.1.7	5164	75c2e985f68dbae0c36dc932808ac59468ef5c20abfe6793fcb197fdbcf7d9d2	Manager	Dispatch src_compile in the source sequence.	TestPMSSourcePhaseOrder/8/enabled TestPMSDefaultBuild/8/batch TestPMSDefaultBuild/8/split
+8	9.1.7	5168	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Manager	Enter S for src_compile subject to the conditional fallback.	TestPMSPhaseDirectories/8 TestPMSPhaseDirectories/8/fallback
+8	9.1.7	5173	3c7ab5a7f8a98259e293bf2be06dc06964754483925291ee7659974ed8f7d51f	Manager	Use compile format 2 for missing src_compile, independent of src_prepare. Run emake only with a makefile.	TestPMSDefaultBuild/8/batch TestPMSDefaultBuild/8/split TestPMSDefaultBuild/8/src_compile TestPMSPhaseDirectories/8
+8	9.1.8	5305	d8dff3c3a9df93f1f4ab1ecae2491d7e2475373d1cc7cdc8f176c78fb9772dbb	Manager	Test the built artifact before installation.	TestPMSSourcePhaseOrder/8/enabled TestPMSDefaultBuild/8/batch TestPMSDefaultBuild/8/split
+8	9.1.8	5308	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Manager	Require S for an explicit test and permit WORKDIR only when the fallback conditions hold.	TestPMSWorkingDirectory/8/present-custom TestPMSWorkingDirectory/8/default TestPMSWorkingDirectory/8/custom
+8	9.1.8	5313	f1d580a90f55518a3c9f552759e627c02c09602aef3c77b0873ade08cb5ea39a	Manager	Run check before considering test. Abort on recipe, prerequisite or recursive make failures.	TestPMSDefaultTestTarget/8
+8	9.1.8	5323	483d02c92521396a8de01c951be0efdcdec0acc12480d6e83558a2bbbf4371dd	Manager	This edition permits parallel tests. Preserve the configured job count.	TestPMSDefaultTestTarget/8
+8	9.1.8	5328	531d13cb10056519b980443d6a85a1126896a65a4df4c9edea5370ee89d161e3	Manager	Omit tests for explicit user policy or an active test restriction.	TestPMSSourcePhaseOrder/8/enabled TestPMSSourcePhaseOrder/8/disabled TestPMSSourcePhaseOrder/8/restricted TestPMSProperties/8/restricted TestPMSPrivilegedTests/8
+8	9.1.9	5377	f5c15fc179128912d7b4b14413cd00fb85968b58577993673cddee74c69c479c	Manager	Stage into D and check the image before publication.	TestPMSSourcePhaseOrder/8/enabled TestPMSDefaultBuild/8/batch TestPMSDefaultBuild/8/split
+8	9.1.9	5381	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Manager	Enter S for src_install subject to the conditional fallback.	TestPMSPhaseDirectories/8 TestPMSPhaseDirectories/8/fallback TestPMSWorkingDirectory/8/after-test
+8	9.1.9	5386	ec84ccf39739ebe7b6c6a3e3dac364d395195500305ba5c0ae7d0a5dc2bcc2a9	Manager	Use install format 6 when src_install is absent. Pass DESTDIR and install documentation.	TestPMSDefaultBuild/8/batch TestPMSDefaultBuild/8/split TestPMSDefaultBuild/8/src_install TestPMSInstallDocs/8/declared
+8	9.1.9	5393	b8fc11284f12882c7273a650c5490f381bef44fa7bd12c2032242a5c46d45268	Context	This install default is outside the supported EAPIs.	-
+8	9.1.10	5503	422444e738e6888b0566812ae649402a1de1a84c2a9a5e44329f868d6f532948	Manager	Bracket source and binary publication with the installation hooks. The ebuild must limit its writes.	TestPMSSourcePhaseOrder/8/enabled TestPMSReplacementPhases/8 TestPMSBinaryReplacementOrder/8 TestPMSPrefixBinaryReplacementOrder/8 TestPMSPrefixLifecycle/8 TestPMSBinaryBuildOrder/8 TestPMSPrefixBinaryBuildOrder/8
+8	9.1.10	5510	0f69b160ef0aad027a013cdfa9fa949a78db4a57463ab3dddc71eb1b764c173a	PhaseAccess	Check real and effective root IDs and protected file access in ROOT and D.	TestPMSGuestPhaseAccess/8/pkg_preinst
+8	9.1.11	5518	40adaca89938097c8296f3a3415d1a4254ce79390a30da432dec212d1d977b47	Manager	Bracket source and binary publication with the installation hooks. The ebuild must limit its writes.	TestPMSSourcePhaseOrder/8/enabled TestPMSReplacementPhases/8 TestPMSBinaryReplacementOrder/8 TestPMSPrefixBinaryReplacementOrder/8 TestPMSPrefixLifecycle/8 TestPMSBinaryBuildOrder/8 TestPMSPrefixBinaryBuildOrder/8
+8	9.1.11	5524	c1bed46096cf26d5b604cadb4cebb7c366c4d24f5511a563393135478597e0e7	PhaseAccess	Check real and effective root IDs and protected file access in ROOT.	TestPMSGuestPhaseAccess/8/pkg_postinst
+8	9.1.12	5532	28e0f4ac5bcbff559547ab226ba7d6b9f02e7e7bd7f8a22ce694c739e4bf49d9	Manager	Run the saved hook on the correct side of removal. The ebuild must confine its writes to ROOT.	TestPMSSourcePhaseOrder/8/enabled TestPMSReplacementPhases/8 TestPMSBinaryReplacementOrder/8 TestPMSPrefixBinaryReplacementOrder/8 TestPMSRemovalExecution/8/native TestPMSRemovalExecution/8/prefix
+8	9.1.12	5538	c31aeee29327497dd002ee5c8a6819f99005b3304353e8da9e497d733e017061	PhaseAccess	Check real and effective root IDs and protected file access in ROOT.	TestPMSGuestPhaseAccess/8/pkg_prerm
+8	9.1.13	5545	68bef22d4502ac50bba777d9a297aeb488963aa6be89b277993c306796b2ce07	Manager	Run the saved hook on the correct side of removal. The ebuild must confine its writes to ROOT.	TestPMSSourcePhaseOrder/8/enabled TestPMSReplacementPhases/8 TestPMSBinaryReplacementOrder/8 TestPMSPrefixBinaryReplacementOrder/8 TestPMSRemovalExecution/8/native TestPMSRemovalExecution/8/prefix
+8	9.1.13	5551	1e15b6ef0bf1e70613c83260c4a39beeccde1c13626b505558e44780390f21cc	PhaseAccess	Check real and effective root IDs and protected file access in ROOT.	TestPMSGuestPhaseAccess/8/pkg_postrm
+8	9.1.14	5560	5fb9c82854db398bff0e316fb8576b960b94eeb7cc2870e202cbecf0ac3c3ecc	Manager	Only standalone pkg_config can use the interactive console.	TestPMSConfigConsole/8 TestPMSStandaloneHooks/8/arise TestPMSStandaloneHooks/8/portage TestPMSStandaloneHooks/8/prefix
+8	9.1.14	5565	75c21f0b2b0cdaa0b3146eee4b8166c0e72c2aefea12ff522533b91ef9342e28	PhaseAccess	Check real and effective root IDs and protected file access in ROOT.	TestPMSGuestPhaseAccess/8/pkg_config
+8	9.1.15	5573	062539698d131e5e951ef62ddab8276a968f9ece5d087e5abd07b17d3667e8d6	Manager	Exercise installed info from saved state and the optional hook without provisioning dependencies.	TestPMSStandaloneHooks/8/arise TestPMSStandaloneHooks/8/portage TestPMSStandaloneHooks/8/prefix TestPMSPhaseDirectories/8
+8	9.1.15	5582	0b8a5862871989cccb352a6757d2b3c55e13959702180b675c63850b86fff9a0	Author	Avoid writes in pkg_info.	-
+8	9.1.16	5627	d90f3c6fb683c0f43844bc1456ec3902e0b11a4ae2c246405e723f38cdfed6ac	Manager	Invoke nofetch when restricted sources are missing. The ebuild can provide its own instructions.	TestPMSFetchOnlyNofetch/8 TestPMSFetchRequests/8/manual TestPMSPhaseDirectories/8
+8	9.1.16	5633	8c2059c5a7b420ef24dffdab85724ae78cf952b61112f683d8dfbcdd0bc826da	Author	Do not require writable storage in pkg_nofetch.	-
+8	9.1.17	5640	52aa74e0df37b41653cbfdf0ab1d200177cb594cd90f231a3c6aa8f3c443022c	Manager	Expose the supported named defaults and dispatch default in the current phase. Calling a default from a different phase is an author error.	TestPMSPhaseDirectories/8 TestPMSDefaultPrepare/8 TestPMSDefaultTestTarget/8 TestPMSDefaultBuild/8/batch TestPMSDefaultBuild/8/split
+8	9.2	5719	5f2deb7041b367d8c67b2ea3f506d2832e300d031d1c6344b1657279338dc25e	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/8/enabled TestPMSPrefixLifecycle/8
+8	9.2	5723	aa98312c01a59d8bfbb596910d88cfc9a4a2feda43ed588448eee2ec21e5cf94	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/8/enabled TestPMSPrefixLifecycle/8
+8	9.2	5728	0662ac458de6f3558ba4b21caaa0915c607208e7d89d5b17bbb17c1f6c458bf5	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/8/enabled TestPMSPrefixLifecycle/8
+8	9.2	5731	9874a2da91263be520890d065aa27863ed1bdf074370a8f7bfff845c6ad4948f	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/8/enabled TestPMSPrefixLifecycle/8
+8	9.2	5734	86fdce10d9e7dd2f8720ce196261a7f8d8d0b0ebf9b33ed8875c50bf8bdd0b07	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/8/enabled TestPMSPrefixLifecycle/8
+8	9.2	5738	779e5a01c5a4776ab7144081e1ca7737e3c3c53b79a12f697820843c4161d37e	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/8/enabled TestPMSPrefixLifecycle/8
+8	9.2	5742	ee04b542a532076e989acd24e0d934059e75b22b424ac4d489a823f007a1fb00	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/8/enabled TestPMSPrefixLifecycle/8
+8	9.2	5745	42b1f0fdcef0af8c9cebe1ab573a40e52c1490010d98bf83061f1dc7027dd60a	Manager	Check enabled, user-disabled and restricted tests at this point in the sequence.	TestPMSSourcePhaseOrder/8/enabled TestPMSSourcePhaseOrder/8/disabled TestPMSSourcePhaseOrder/8/restricted
+8	9.2	5749	83410499ad6f0593974028a58a1cf68eb37a42ad1590b35ba3b6c7f0465b1a45	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/8/enabled TestPMSPrefixLifecycle/8
+8	9.2	5752	739ca95b9916a00ac2067007de48374c4489bc2829bef5aa268252b094f5f293	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/8/enabled TestPMSPrefixLifecycle/8
+8	9.2	5755	61e17093d7d9cf547c4a948ff19c572659a245fe7d2c557ebf2edad5970b9123	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/8/enabled TestPMSPrefixLifecycle/8
+8	9.2	5756	458699c3cd724285a6254bf9aeede0db22179e41461d4fedd11ed0ef98bfc39a	Manager	Check prerm before removal and postrm after removal.	TestPMSSourcePhaseOrder/8/enabled TestPMSRemovalExecution/8/native TestPMSRemovalExecution/8/prefix
+8	9.2	5760	be3e1e1a1f0ddb45ef331b8a2fd65e8d4043830f58a0283248556ecfb9405cec	Manager	Check prerm before removal and postrm after removal.	TestPMSSourcePhaseOrder/8/enabled TestPMSRemovalExecution/8/native TestPMSRemovalExecution/8/prefix
+8	9.2	5763	3f12e72b2aeaf4b101e0a208c4f99af93c2b9c81dd33e0d0dbc03641ea4bdcc1	Manager	Check prerm before removal and postrm after removal.	TestPMSSourcePhaseOrder/8/enabled TestPMSRemovalExecution/8/native TestPMSRemovalExecution/8/prefix
+8	9.2	5764	ba360056a59b20264514dd6d61de472fbf11437d1298aea9e33cd55ff7683d83	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/8/enabled TestPMSReplacementPhases/8 TestPMSBinaryReplacementOrder/8 TestPMSPrefixBinaryReplacementOrder/8
+8	9.2	5768	aa98312c01a59d8bfbb596910d88cfc9a4a2feda43ed588448eee2ec21e5cf94	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/8/enabled TestPMSReplacementPhases/8 TestPMSBinaryReplacementOrder/8 TestPMSPrefixBinaryReplacementOrder/8
+8	9.2	5773	0662ac458de6f3558ba4b21caaa0915c607208e7d89d5b17bbb17c1f6c458bf5	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/8/enabled TestPMSReplacementPhases/8 TestPMSBinaryReplacementOrder/8 TestPMSPrefixBinaryReplacementOrder/8
+8	9.2	5776	9874a2da91263be520890d065aa27863ed1bdf074370a8f7bfff845c6ad4948f	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/8/enabled TestPMSReplacementPhases/8 TestPMSBinaryReplacementOrder/8 TestPMSPrefixBinaryReplacementOrder/8
+8	9.2	5779	86fdce10d9e7dd2f8720ce196261a7f8d8d0b0ebf9b33ed8875c50bf8bdd0b07	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/8/enabled TestPMSReplacementPhases/8 TestPMSBinaryReplacementOrder/8 TestPMSPrefixBinaryReplacementOrder/8
+8	9.2	5783	779e5a01c5a4776ab7144081e1ca7737e3c3c53b79a12f697820843c4161d37e	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/8/enabled TestPMSReplacementPhases/8 TestPMSBinaryReplacementOrder/8 TestPMSPrefixBinaryReplacementOrder/8
+8	9.2	5787	ee04b542a532076e989acd24e0d934059e75b22b424ac4d489a823f007a1fb00	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/8/enabled TestPMSReplacementPhases/8 TestPMSBinaryReplacementOrder/8 TestPMSPrefixBinaryReplacementOrder/8
+8	9.2	5790	033e8c80d6b14ae8c8748a2461a76f1da6f4f7da24dc49143e7fba84f2eca8b4	Manager	Check enabled, user-disabled and restricted tests at this point in the sequence.	TestPMSSourcePhaseOrder/8/enabled TestPMSSourcePhaseOrder/8/disabled TestPMSSourcePhaseOrder/8/restricted
+8	9.2	5796	83410499ad6f0593974028a58a1cf68eb37a42ad1590b35ba3b6c7f0465b1a45	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/8/enabled TestPMSReplacementPhases/8 TestPMSBinaryReplacementOrder/8 TestPMSPrefixBinaryReplacementOrder/8
+8	9.2	5799	739ca95b9916a00ac2067007de48374c4489bc2829bef5aa268252b094f5f293	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/8/enabled TestPMSReplacementPhases/8 TestPMSBinaryReplacementOrder/8 TestPMSPrefixBinaryReplacementOrder/8
+8	9.2	5802	6b1642c2b15de31b12f3a0977b0b6a765344e1d61157789d06c2fb7d6099ed43	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/8/enabled TestPMSReplacementPhases/8 TestPMSBinaryReplacementOrder/8 TestPMSPrefixBinaryReplacementOrder/8
+8	9.2	5805	545e43d2ef073736e31a5b96820700f2184d4b6be018426c5f7dc5058fd1a944	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/8/enabled TestPMSReplacementPhases/8 TestPMSBinaryReplacementOrder/8 TestPMSPrefixBinaryReplacementOrder/8
+8	9.2	5808	61e17093d7d9cf547c4a948ff19c572659a245fe7d2c557ebf2edad5970b9123	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/8/enabled TestPMSReplacementPhases/8 TestPMSBinaryReplacementOrder/8 TestPMSPrefixBinaryReplacementOrder/8
+8	9.2	5814	acf7dcf6bc19e075a52e9a4acbca8e8a53fc396a35562ac44d0e075473e71ffe	Context	The alternative order for EAPI 0 and 1 does not apply.	-
+8	9.2	5821	16892a71ebcca8a603b8fcf308956869a86e4b52e45c594e0e69d34a33a0f919	Manager	Keep standalone hooks outside normal installs and run pretend before setup.	TestPMSSourcePhaseOrder/8/enabled TestPMSStandaloneHooks/8/arise TestPMSStandaloneHooks/8/portage TestPMSStandaloneHooks/8/prefix TestPMSFetchOnlyNofetch/8
+8	9.2	5828	3ac124bd058c255b3c182d7d36d81b3ff00ea216cc9364e6d484784c9c946506	Manager	Skip all source phases on binary install and replacement.	TestPMSBinaryBuildOrder/8 TestPMSPrefixBinaryBuildOrder/8 TestPMSBinaryReplacementOrder/8 TestPMSPrefixBinaryReplacementOrder/8
+8	9.2	5830	3b2ff2f52bdd9f07b913b0de49d7de29698382f3e72e18c660f7053e8fba4f9a	Manager	Stop after staging when building a binary without local installation.	TestPMSBinaryBuildOrder/8 TestPMSPrefixBinaryBuildOrder/8
 8	10	5845	a55fe9e8bface4375641e9122d396949d843d6373e1812a20f5bf143a1b2382f	Manager	Source eclasses in the worker shell.	TestPMSMetadataInheritance/8 TestPMSShell/8/compat
 8	10	5850	a9481aaee02f14840772cada2a1511ca912a0197f71d1e076fd9004dbc106d34	Manager	Resolve eclass files from repository eclass directories.	TestPMSEclassNames TestPMSMetadataInheritance/8
 8	10.1	5862	b562801fc35c7e9b2c3985d148629f75c4ead46b4562e3bd8dbaef69e25eddc3	Manager	Check ordered and repeated inheritance, ECLASS scope and INHERITED.	TestPMSMetadataInheritance/8 TestPMSEclassExports/8/metadata TestPMSMagicEclassVariables/8
@@ -2162,87 +2162,87 @@ EAPI	Section	Line	SHA256	Scope	Review	Cases
 9	8.3.4	2459	82f0d24dd48716186219be2863b16a7ee229ea2b11d12bed4f40247e68bec131	Manager	Reject an applied requirement on an undeclared flag without a default. Inactive conditional requirements are not applied. Compare the documented Portage and pkgcore differences.	TestPMSUseDependencyCorpus/9 TestPMSUseDependencyRequirements TestPMSProviderFlags/9
 9	8.3.4	2464	5bc1a7b179fd8d555008da78cc57417adc8b5a8a80b641d20eea426681d3573e	Author	Authors cannot rely on how legacy providers without profile injection treat implicit flags.	-
 9	8.3.4	2467	03063f56b770e7b827d34eea30ed460b582fec6383ea889d80645f3a1fd1f51f	Manager	Require every caller-relative flag in the effective owner domain, including inactive and blocked atoms.	TestPMSDependencyFlagDomain/9
-9	9.1	2481	d033dbdd0e4407e43afc2726da04e3ab9834a1336afc760b222d536fd1b48155	Open	-	-
-9	9.1	2490	8c69c8693745f7a4b40c46c57908fa64a409f164f896f86171d30274b8972b72	Open	-	-
-9	9.1	2493	4e67e76722f0081b083d84dba82b85e54305d3a567557026901e60c7299e90c7	Open	-	-
-9	9.1.1	2498	4a2a36364d1eedfd26a4ea297bf9d5053cf5bda68fdd2d369b3c2ea8c5c61e62	Open	-	-
-9	9.1.1	2506	30b27093b4d0c3306f820192182d618a99880a9274c5f54c355e55bd143cd280	Open	-	-
-9	9.1.1	2515	910ee70bcb9135d09f2d2dd399af248dac1709bd0d9f7c1bd3d91188ebff8549	Open	-	-
-9	9.1.1	2517	54407ff7bde78eaa33b3d3a7e65c3e4b09af8d4171d7616fa59e1a7f98c8f842	Open	-	-
-9	9.1.1	2519	bc9c73efc74309c79f01a2b073d05790c69bf37945b9e2088d3b247013c21be9	Open	-	-
-9	9.1.2	2559	a8a8f638095bed974fbb71e13d334563deac5bba1b492df758fe451ea8ccaafe	Open	-	-
-9	9.1.2	2561	b1055082ac32ea16839b9647eb94832cf424431afd6d6343beed3f140055bf93	Open	-	-
-9	9.1.2	2565	d4e26868b8515c5e792294f69ea28ef1efbafe197a20f81a7dea6a35264f40f9	Open	-	-
-9	9.1.2	2569	0a7d7c2ddba76e5f25cf262544aff019150531f1e1fa1dc8744aea996f933fa3	Open	-	-
-9	9.1.3	2590	8d7925b6eb482cdeffdbca1cd2639ee208e879f7b04f71802c9c905b99b320c2	Open	-	-
-9	9.1.3	2594	74319203e29fa680228fe240eb6951ccc6732435c6b803809ff1dc6de7e654ca	Open	-	-
-9	9.1.4	2599	a63572278daf30db3afa92f9f266d247bea81ebdba5bf85120ca1f36cb042c4b	Open	-	-
-9	9.1.4	2601	e66cdd29f352b918a6927b258a3ec4e26d6dfa17e892043aef608f283dd078c9	Open	-	-
-9	9.1.5	2624	1bd72510245c01bbe961c8d6e9cdc11806a766f8548f47658fbc837311f45f98	Open	-	-
-9	9.1.5	2626	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Open	-	-
-9	9.1.5	2628	4ad325407307479f9615b4078625c75d9f7bbcd9b8b35150403633c273e13ec5	Open	-	-
-9	9.1.5	2631	62ab69512e06675e8a28b41237be1df499b4e9b768a6da96c6b638e7c054dc27	Open	-	-
-9	9.1.6	2701	110fab632a696a55e88dc33a7aa34495052101e1010df09b09a4a6f0a49ba140	Open	-	-
-9	9.1.6	2703	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Open	-	-
-9	9.1.6	2705	ba383276f775f5eb7ee0993e36c4e03be7de71ce73329b16f6faf0cb51aa82cd	Open	-	-
-9	9.1.7	2748	75c2e985f68dbae0c36dc932808ac59468ef5c20abfe6793fcb197fdbcf7d9d2	Open	-	-
-9	9.1.7	2750	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Open	-	-
-9	9.1.7	2752	3c7ab5a7f8a98259e293bf2be06dc06964754483925291ee7659974ed8f7d51f	Open	-	-
-9	9.1.8	2842	d8dff3c3a9df93f1f4ab1ecae2491d7e2475373d1cc7cdc8f176c78fb9772dbb	Open	-	-
-9	9.1.8	2844	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Open	-	-
-9	9.1.8	2846	f1d580a90f55518a3c9f552759e627c02c09602aef3c77b0873ade08cb5ea39a	Open	-	-
-9	9.1.8	2850	483d02c92521396a8de01c951be0efdcdec0acc12480d6e83558a2bbbf4371dd	Open	-	-
-9	9.1.8	2852	531d13cb10056519b980443d6a85a1126896a65a4df4c9edea5370ee89d161e3	Open	-	-
-9	9.1.9	2874	f5c15fc179128912d7b4b14413cd00fb85968b58577993673cddee74c69c479c	Open	-	-
-9	9.1.9	2876	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Open	-	-
-9	9.1.9	2878	ec84ccf39739ebe7b6c6a3e3dac364d395195500305ba5c0ae7d0a5dc2bcc2a9	Open	-	-
-9	9.1.9	2881	b8fc11284f12882c7273a650c5490f381bef44fa7bd12c2032242a5c46d45268	Open	-	-
-9	9.1.10	2957	8d162cf7bda8988b27100e2de13763bae0df3bd3267bbc0a3b8c45b4fc6aec7a	Open	-	-
-9	9.1.10	2960	f881fd20d183e8545b46a4fc83c520a49bc6ab5c1247e4d01015e68efc03b834	Open	-	-
-9	9.1.11	2965	332960d75693e83b0c7c68f2697617058f249b5cb065f4fcca1eae3ef8564e7e	Open	-	-
-9	9.1.11	2968	c9c3b4a836bc2f845bd21122eae98f769c1675e5e412c55903088c68a929d5df	Open	-	-
-9	9.1.12	2973	a3a39fdae962d3c150661ede3a02611d5db9a7008c8ab055851b65935bab04be	Open	-	-
-9	9.1.12	2976	e1703f0d29cf03f3c3696c82e5f8b895193869fbb72a716a4fcdc7d87ee6d647	Open	-	-
-9	9.1.13	2981	360f2a85dffdc92b35396cc0c99a8c0114f024e2340deba68daf65fc42419609	Open	-	-
-9	9.1.13	2984	9d3bfa4bc4cc0990fdadefa52cd0bc00391a6771feff2f401dcf812dd04e948e	Open	-	-
-9	9.1.14	2991	5fb9c82854db398bff0e316fb8576b960b94eeb7cc2870e202cbecf0ac3c3ecc	Open	-	-
-9	9.1.14	2994	75c21f0b2b0cdaa0b3146eee4b8166c0e72c2aefea12ff522533b91ef9342e28	Open	-	-
-9	9.1.15	2998	062539698d131e5e951ef62ddab8276a968f9ece5d087e5abd07b17d3667e8d6	Open	-	-
-9	9.1.15	3003	0b8a5862871989cccb352a6757d2b3c55e13959702180b675c63850b86fff9a0	Open	-	-
-9	9.1.16	3024	d90f3c6fb683c0f43844bc1456ec3902e0b11a4ae2c246405e723f38cdfed6ac	Open	-	-
-9	9.1.16	3028	8c2059c5a7b420ef24dffdab85724ae78cf952b61112f683d8dfbcdd0bc826da	Open	-	-
-9	9.1.17	3033	a0074a7b85c68ee724c3f4355f68bce451bf656e481934c42ec5f700035a7a13	Open	-	-
-9	9.2	3070	5f2deb7041b367d8c67b2ea3f506d2832e300d031d1c6344b1657279338dc25e	Open	-	-
-9	9.2	3073	aa98312c01a59d8bfbb596910d88cfc9a4a2feda43ed588448eee2ec21e5cf94	Open	-	-
-9	9.2	3076	0662ac458de6f3558ba4b21caaa0915c607208e7d89d5b17bbb17c1f6c458bf5	Open	-	-
-9	9.2	3078	9874a2da91263be520890d065aa27863ed1bdf074370a8f7bfff845c6ad4948f	Open	-	-
-9	9.2	3080	86fdce10d9e7dd2f8720ce196261a7f8d8d0b0ebf9b33ed8875c50bf8bdd0b07	Open	-	-
-9	9.2	3082	779e5a01c5a4776ab7144081e1ca7737e3c3c53b79a12f697820843c4161d37e	Open	-	-
-9	9.2	3084	ee04b542a532076e989acd24e0d934059e75b22b424ac4d489a823f007a1fb00	Open	-	-
-9	9.2	3086	42b1f0fdcef0af8c9cebe1ab573a40e52c1490010d98bf83061f1dc7027dd60a	Open	-	-
-9	9.2	3088	83410499ad6f0593974028a58a1cf68eb37a42ad1590b35ba3b6c7f0465b1a45	Open	-	-
-9	9.2	3090	739ca95b9916a00ac2067007de48374c4489bc2829bef5aa268252b094f5f293	Open	-	-
-9	9.2	3092	61e17093d7d9cf547c4a948ff19c572659a245fe7d2c557ebf2edad5970b9123	Open	-	-
-9	9.2	3093	458699c3cd724285a6254bf9aeede0db22179e41461d4fedd11ed0ef98bfc39a	Open	-	-
-9	9.2	3096	be3e1e1a1f0ddb45ef331b8a2fd65e8d4043830f58a0283248556ecfb9405cec	Open	-	-
-9	9.2	3098	3f12e72b2aeaf4b101e0a208c4f99af93c2b9c81dd33e0d0dbc03641ea4bdcc1	Open	-	-
-9	9.2	3099	ba360056a59b20264514dd6d61de472fbf11437d1298aea9e33cd55ff7683d83	Open	-	-
-9	9.2	3102	aa98312c01a59d8bfbb596910d88cfc9a4a2feda43ed588448eee2ec21e5cf94	Open	-	-
-9	9.2	3105	0662ac458de6f3558ba4b21caaa0915c607208e7d89d5b17bbb17c1f6c458bf5	Open	-	-
-9	9.2	3107	9874a2da91263be520890d065aa27863ed1bdf074370a8f7bfff845c6ad4948f	Open	-	-
-9	9.2	3109	86fdce10d9e7dd2f8720ce196261a7f8d8d0b0ebf9b33ed8875c50bf8bdd0b07	Open	-	-
-9	9.2	3111	779e5a01c5a4776ab7144081e1ca7737e3c3c53b79a12f697820843c4161d37e	Open	-	-
-9	9.2	3113	ee04b542a532076e989acd24e0d934059e75b22b424ac4d489a823f007a1fb00	Open	-	-
-9	9.2	3117	033e8c80d6b14ae8c8748a2461a76f1da6f4f7da24dc49143e7fba84f2eca8b4	Open	-	-
-9	9.2	3119	83410499ad6f0593974028a58a1cf68eb37a42ad1590b35ba3b6c7f0465b1a45	Open	-	-
-9	9.2	3121	739ca95b9916a00ac2067007de48374c4489bc2829bef5aa268252b094f5f293	Open	-	-
-9	9.2	3123	6b1642c2b15de31b12f3a0977b0b6a765344e1d61157789d06c2fb7d6099ed43	Open	-	-
-9	9.2	3125	545e43d2ef073736e31a5b96820700f2184d4b6be018426c5f7dc5058fd1a944	Open	-	-
-9	9.2	3127	61e17093d7d9cf547c4a948ff19c572659a245fe7d2c557ebf2edad5970b9123	Open	-	-
-9	9.2	3131	acf7dcf6bc19e075a52e9a4acbca8e8a53fc396a35562ac44d0e075473e71ffe	Open	-	-
-9	9.2	3134	16892a71ebcca8a603b8fcf308956869a86e4b52e45c594e0e69d34a33a0f919	Open	-	-
-9	9.2	3137	3ac124bd058c255b3c182d7d36d81b3ff00ea216cc9364e6d484784c9c946506	Open	-	-
-9	9.2	3138	3b2ff2f52bdd9f07b913b0de49d7de29698382f3e72e18c660f7053e8fba4f9a	Open	-	-
+9	9.1	2481	d033dbdd0e4407e43afc2726da04e3ab9834a1336afc760b222d536fd1b48155	Manager	Supply implicit defaults, including empty optional hooks, and provide writable build and temporary directories.	TestSupportedEAPIDefaultAndLifecycleMatrix/EAPI-9 TestPMSPhaseDirectories/9 TestPMSDefaultBuild/9/batch TestPMSDefaultBuild/9/split
+9	9.1	2490	8c69c8693745f7a4b40c46c57908fa64a409f164f896f86171d30274b8972b72	Manager	Reuse the installed environment for config, info and removal, including after repository or profile changes.	TestPMSStandaloneHooks/9/arise TestPMSStandaloneHooks/9/portage TestPMSStandaloneHooks/9/prefix TestPMSInstalledState/9/source TestPMSInstalledState/9/binary TestPMSLifecycleEnvironment/9/unmerge
+9	9.1	2493	4e67e76722f0081b083d84dba82b85e54305d3a567557026901e60c7299e90c7	Author	Do not depend on callable phase functions.	-
+9	9.1.1	2498	4a2a36364d1eedfd26a4ea297bf9d5053cf5bda68fdd2d369b3c2ea8c5c61e62	Manager	Use a private empty starting directory for unspecified hooks.	TestPMSPhaseDirectories/9
+9	9.1.1	2506	30b27093b4d0c3306f820192182d618a99880a9274c5f54c355e55bd143cd280	Manager	Enter S when present. Check the conditional WORKDIR exception for missing and non-directory paths.	TestPMSPhaseDirectories/9 TestPMSPhaseDirectories/9/fallback TestPMSWorkingDirectory/9/present TestPMSWorkingDirectory/9/file
+9	9.1.1	2515	910ee70bcb9135d09f2d2dd399af248dac1709bd0d9f7c1bd3d91188ebff8549	Manager	An active archive prevents fallback.	TestPMSWorkingDirectory/9/archive
+9	9.1.1	2517	54407ff7bde78eaa33b3d3a7e65c3e4b09af8d4171d7616fa59e1a7f98c8f842	Manager	A directly defined or inherited current phase prevents fallback.	TestPMSWorkingDirectory/9/custom TestPMSWorkingDirectory/9/inherited TestPMSPhaseDirectories/9/fallback
+9	9.1.1	2519	bc9c73efc74309c79f01a2b073d05790c69bf37945b9e2088d3b247013c21be9	Manager	Reject fallback after a defined earlier phase, including test before install under the retroactive PMS correction 0038f90. Ignore later definitions.	TestPMSWorkingDirectory/9/unpack TestPMSWorkingDirectory/9/prepare TestPMSWorkingDirectory/9/configure TestPMSWorkingDirectory/9/compile TestPMSWorkingDirectory/9/after-test TestPMSWorkingDirectory/9/later
+9	9.1.2	2559	a8a8f638095bed974fbb71e13d334563deac5bba1b492df758fe451ea8ccaafe	Manager	Dispatch pretend before setup for source and binary installs.	TestPMSSourcePhaseOrder/9/enabled TestPMSBinaryReplacementOrder/9
+9	9.1.2	2561	b1055082ac32ea16839b9647eb94832cf424431afd6d6343beed3f140055bf93	Author	Early prerequisite checks are optional for the ebuild.	-
+9	9.1.2	2565	d4e26868b8515c5e792294f69ea28ef1efbafe197a20f81a7dea6a35264f40f9	Manager	Keep pretend outside saved state, even on a binary round trip. Do not require build dependencies for preflight.	TestPMSSourcePhaseOrder/9/enabled TestPMSBinaryBuildOrder/9 TestPMSPrefixBinaryBuildOrder/9 TestPMSPhaseDirectories/9
+9	9.1.2	2569	0a7d7c2ddba76e5f25cf262544aff019150531f1e1fa1dc8744aea996f933fa3	Author	Avoid writes during pretend.	-
+9	9.1.3	2590	8d7925b6eb482cdeffdbca1cd2639ee208e879f7b04f71802c9c905b99b320c2	Manager	Carry setup changes through the remaining phases, including split workers.	TestPMSSourcePhaseOrder/9/enabled TestPMSDefaultBuild/9/batch TestPMSDefaultBuild/9/split
+9	9.1.3	2594	74319203e29fa680228fe240eb6951ccc6732435c6b803809ff1dc6de7e654ca	PhaseAccess	Verify root credentials and protected writes both in ROOT and outside the build and target trees.	TestPMSGuestPhaseAccess/9/pkg_setup
+9	9.1.4	2599	a63572278daf30db3afa92f9f266d247bea81ebdba5bf85120ca1f36cb042c4b	Manager	Unpack the archive before preparation.	TestPMSDefaultBuild/9/batch TestPMSDefaultBuild/9/split
+9	9.1.4	2601	e66cdd29f352b918a6927b258a3ec4e26d6dfa17e892043aef608f283dd078c9	Manager	Start unpack in WORKDIR and process the selected archive list by default.	TestPMSDefaultBuild/9/batch TestPMSDefaultBuild/9/split TestPMSPhaseDirectories/9
+9	9.1.5	2624	1bd72510245c01bbe961c8d6e9cdc11806a766f8548f47658fbc837311f45f98	Manager	Dispatch src_prepare in the source sequence.	TestPMSSourcePhaseOrder/9/enabled TestPMSDefaultBuild/9/batch TestPMSDefaultBuild/9/split
+9	9.1.5	2626	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Manager	Enter S for src_prepare subject to the conditional fallback.	TestPMSPhaseDirectories/9 TestPMSPhaseDirectories/9/fallback
+9	9.1.5	2628	4ad325407307479f9615b4078625c75d9f7bbcd9b8b35150403633c273e13ec5	Manager	Use the edition-specific PATCHES separator and apply user patches.	TestPMSDefaultPrepare/9 TestPMSUserPatchLocation/9
+9	9.1.5	2631	62ab69512e06675e8a28b41237be1df499b4e9b768a6da96c6b638e7c054dc27	Context	The no-op default belongs to older prepare formats.	-
+9	9.1.6	2701	110fab632a696a55e88dc33a7aa34495052101e1010df09b09a4a6f0a49ba140	Manager	Dispatch src_configure in the source sequence.	TestPMSSourcePhaseOrder/9/enabled TestPMSDefaultBuild/9/batch TestPMSDefaultBuild/9/split
+9	9.1.6	2703	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Manager	Enter S for src_configure subject to the conditional fallback.	TestPMSPhaseDirectories/9 TestPMSPhaseDirectories/9/fallback
+9	9.1.6	2705	ba383276f775f5eb7ee0993e36c4e03be7de71ce73329b16f6faf0cb51aa82cd	Manager	Run econf on the executable configure script in the selected source location.	TestPMSDefaultBuild/9/batch TestPMSDefaultBuild/9/split TestPMSDefaultBuild/9/src_configure
+9	9.1.7	2748	75c2e985f68dbae0c36dc932808ac59468ef5c20abfe6793fcb197fdbcf7d9d2	Manager	Dispatch src_compile in the source sequence.	TestPMSSourcePhaseOrder/9/enabled TestPMSDefaultBuild/9/batch TestPMSDefaultBuild/9/split
+9	9.1.7	2750	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Manager	Enter S for src_compile subject to the conditional fallback.	TestPMSPhaseDirectories/9 TestPMSPhaseDirectories/9/fallback
+9	9.1.7	2752	3c7ab5a7f8a98259e293bf2be06dc06964754483925291ee7659974ed8f7d51f	Manager	Use compile format 2 for missing src_compile, independent of src_prepare. Run emake only with a makefile.	TestPMSDefaultBuild/9/batch TestPMSDefaultBuild/9/split TestPMSDefaultBuild/9/src_compile TestPMSPhaseDirectories/9
+9	9.1.8	2842	d8dff3c3a9df93f1f4ab1ecae2491d7e2475373d1cc7cdc8f176c78fb9772dbb	Manager	Test the built artifact before installation.	TestPMSSourcePhaseOrder/9/enabled TestPMSDefaultBuild/9/batch TestPMSDefaultBuild/9/split
+9	9.1.8	2844	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Manager	Require S for an explicit test and permit WORKDIR only when the fallback conditions hold.	TestPMSWorkingDirectory/9/present-custom TestPMSWorkingDirectory/9/default TestPMSWorkingDirectory/9/custom
+9	9.1.8	2846	f1d580a90f55518a3c9f552759e627c02c09602aef3c77b0873ade08cb5ea39a	Manager	Run check before considering test. Abort on recipe, prerequisite or recursive make failures.	TestPMSDefaultTestTarget/9
+9	9.1.8	2850	483d02c92521396a8de01c951be0efdcdec0acc12480d6e83558a2bbbf4371dd	Manager	This edition permits parallel tests. Preserve the configured job count.	TestPMSDefaultTestTarget/9
+9	9.1.8	2852	531d13cb10056519b980443d6a85a1126896a65a4df4c9edea5370ee89d161e3	Manager	Omit tests for explicit user policy or an active test restriction.	TestPMSSourcePhaseOrder/9/enabled TestPMSSourcePhaseOrder/9/disabled TestPMSSourcePhaseOrder/9/restricted TestPMSProperties/9/restricted TestPMSPrivilegedTests/9
+9	9.1.9	2874	f5c15fc179128912d7b4b14413cd00fb85968b58577993673cddee74c69c479c	Manager	Stage into D and check the image before publication.	TestPMSSourcePhaseOrder/9/enabled TestPMSDefaultBuild/9/batch TestPMSDefaultBuild/9/split
+9	9.1.9	2876	d180b5f8578e8dba8adc0ad3817d51264f36358460cf33f295b7ef772e8713e8	Manager	Enter S for src_install subject to the conditional fallback.	TestPMSPhaseDirectories/9 TestPMSPhaseDirectories/9/fallback TestPMSWorkingDirectory/9/after-test
+9	9.1.9	2878	ec84ccf39739ebe7b6c6a3e3dac364d395195500305ba5c0ae7d0a5dc2bcc2a9	Manager	Use install format 6 when src_install is absent. Pass DESTDIR and install documentation.	TestPMSDefaultBuild/9/batch TestPMSDefaultBuild/9/split TestPMSDefaultBuild/9/src_install TestPMSInstallDocs/9/declared
+9	9.1.9	2881	b8fc11284f12882c7273a650c5490f381bef44fa7bd12c2032242a5c46d45268	Context	This install default is outside the supported EAPIs.	-
+9	9.1.10	2957	8d162cf7bda8988b27100e2de13763bae0df3bd3267bbc0a3b8c45b4fc6aec7a	Manager	Bracket source and binary publication with the installation hooks. The ebuild must limit its writes.	TestPMSSourcePhaseOrder/9/enabled TestPMSReplacementPhases/9 TestPMSBinaryReplacementOrder/9 TestPMSPrefixBinaryReplacementOrder/9 TestPMSPrefixLifecycle/9 TestPMSBinaryBuildOrder/9 TestPMSPrefixBinaryBuildOrder/9
+9	9.1.10	2960	f881fd20d183e8545b46a4fc83c520a49bc6ab5c1247e4d01015e68efc03b834	PhaseAccess	Check real and effective root IDs and protected file access in ROOT and D.	TestPMSGuestPhaseAccess/9/pkg_preinst
+9	9.1.11	2965	332960d75693e83b0c7c68f2697617058f249b5cb065f4fcca1eae3ef8564e7e	Manager	Bracket source and binary publication with the installation hooks. The ebuild must limit its writes.	TestPMSSourcePhaseOrder/9/enabled TestPMSReplacementPhases/9 TestPMSBinaryReplacementOrder/9 TestPMSPrefixBinaryReplacementOrder/9 TestPMSPrefixLifecycle/9 TestPMSBinaryBuildOrder/9 TestPMSPrefixBinaryBuildOrder/9
+9	9.1.11	2968	c9c3b4a836bc2f845bd21122eae98f769c1675e5e412c55903088c68a929d5df	PhaseAccess	Check real and effective root IDs and protected file access in ROOT.	TestPMSGuestPhaseAccess/9/pkg_postinst
+9	9.1.12	2973	a3a39fdae962d3c150661ede3a02611d5db9a7008c8ab055851b65935bab04be	Manager	Run the saved hook on the correct side of removal. The ebuild must confine its writes to ROOT.	TestPMSSourcePhaseOrder/9/enabled TestPMSReplacementPhases/9 TestPMSBinaryReplacementOrder/9 TestPMSPrefixBinaryReplacementOrder/9 TestPMSRemovalExecution/9/native TestPMSRemovalExecution/9/prefix
+9	9.1.12	2976	e1703f0d29cf03f3c3696c82e5f8b895193869fbb72a716a4fcdc7d87ee6d647	PhaseAccess	Check real and effective root IDs and protected file access in ROOT.	TestPMSGuestPhaseAccess/9/pkg_prerm
+9	9.1.13	2981	360f2a85dffdc92b35396cc0c99a8c0114f024e2340deba68daf65fc42419609	Manager	Run the saved hook on the correct side of removal. The ebuild must confine its writes to ROOT.	TestPMSSourcePhaseOrder/9/enabled TestPMSReplacementPhases/9 TestPMSBinaryReplacementOrder/9 TestPMSPrefixBinaryReplacementOrder/9 TestPMSRemovalExecution/9/native TestPMSRemovalExecution/9/prefix
+9	9.1.13	2984	9d3bfa4bc4cc0990fdadefa52cd0bc00391a6771feff2f401dcf812dd04e948e	PhaseAccess	Check real and effective root IDs and protected file access in ROOT.	TestPMSGuestPhaseAccess/9/pkg_postrm
+9	9.1.14	2991	5fb9c82854db398bff0e316fb8576b960b94eeb7cc2870e202cbecf0ac3c3ecc	Manager	Only standalone pkg_config can use the interactive console.	TestPMSConfigConsole/9 TestPMSStandaloneHooks/9/arise TestPMSStandaloneHooks/9/portage TestPMSStandaloneHooks/9/prefix
+9	9.1.14	2994	75c21f0b2b0cdaa0b3146eee4b8166c0e72c2aefea12ff522533b91ef9342e28	PhaseAccess	Check real and effective root IDs and protected file access in ROOT.	TestPMSGuestPhaseAccess/9/pkg_config
+9	9.1.15	2998	062539698d131e5e951ef62ddab8276a968f9ece5d087e5abd07b17d3667e8d6	Manager	Exercise installed info from saved state and the optional hook without provisioning dependencies.	TestPMSStandaloneHooks/9/arise TestPMSStandaloneHooks/9/portage TestPMSStandaloneHooks/9/prefix TestPMSPhaseDirectories/9
+9	9.1.15	3003	0b8a5862871989cccb352a6757d2b3c55e13959702180b675c63850b86fff9a0	Author	Avoid writes in pkg_info.	-
+9	9.1.16	3024	d90f3c6fb683c0f43844bc1456ec3902e0b11a4ae2c246405e723f38cdfed6ac	Manager	Invoke nofetch when restricted sources are missing. The ebuild can provide its own instructions.	TestPMSFetchOnlyNofetch/9 TestPMSFetchRequests/9/manual TestPMSPhaseDirectories/9
+9	9.1.16	3028	8c2059c5a7b420ef24dffdab85724ae78cf952b61112f683d8dfbcdd0bc826da	Author	Do not require writable storage in pkg_nofetch.	-
+9	9.1.17	3033	a0074a7b85c68ee724c3f4355f68bce451bf656e481934c42ec5f700035a7a13	Manager	Expose the supported named defaults and dispatch default in the current phase. Calling a default from a different phase is an author error.	TestPMSPhaseDirectories/9 TestPMSDefaultPrepare/9 TestPMSDefaultTestTarget/9 TestPMSDefaultBuild/9/batch TestPMSDefaultBuild/9/split
+9	9.2	3070	5f2deb7041b367d8c67b2ea3f506d2832e300d031d1c6344b1657279338dc25e	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/9/enabled TestPMSPrefixLifecycle/9
+9	9.2	3073	aa98312c01a59d8bfbb596910d88cfc9a4a2feda43ed588448eee2ec21e5cf94	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/9/enabled TestPMSPrefixLifecycle/9
+9	9.2	3076	0662ac458de6f3558ba4b21caaa0915c607208e7d89d5b17bbb17c1f6c458bf5	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/9/enabled TestPMSPrefixLifecycle/9
+9	9.2	3078	9874a2da91263be520890d065aa27863ed1bdf074370a8f7bfff845c6ad4948f	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/9/enabled TestPMSPrefixLifecycle/9
+9	9.2	3080	86fdce10d9e7dd2f8720ce196261a7f8d8d0b0ebf9b33ed8875c50bf8bdd0b07	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/9/enabled TestPMSPrefixLifecycle/9
+9	9.2	3082	779e5a01c5a4776ab7144081e1ca7737e3c3c53b79a12f697820843c4161d37e	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/9/enabled TestPMSPrefixLifecycle/9
+9	9.2	3084	ee04b542a532076e989acd24e0d934059e75b22b424ac4d489a823f007a1fb00	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/9/enabled TestPMSPrefixLifecycle/9
+9	9.2	3086	42b1f0fdcef0af8c9cebe1ab573a40e52c1490010d98bf83061f1dc7027dd60a	Manager	Check enabled, user-disabled and restricted tests at this point in the sequence.	TestPMSSourcePhaseOrder/9/enabled TestPMSSourcePhaseOrder/9/disabled TestPMSSourcePhaseOrder/9/restricted
+9	9.2	3088	83410499ad6f0593974028a58a1cf68eb37a42ad1590b35ba3b6c7f0465b1a45	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/9/enabled TestPMSPrefixLifecycle/9
+9	9.2	3090	739ca95b9916a00ac2067007de48374c4489bc2829bef5aa268252b094f5f293	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/9/enabled TestPMSPrefixLifecycle/9
+9	9.2	3092	61e17093d7d9cf547c4a948ff19c572659a245fe7d2c557ebf2edad5970b9123	Manager	Compare the source installation trace from setup through postinst and check the separate pretend dispatch.	TestPMSSourcePhaseOrder/9/enabled TestPMSPrefixLifecycle/9
+9	9.2	3093	458699c3cd724285a6254bf9aeede0db22179e41461d4fedd11ed0ef98bfc39a	Manager	Check prerm before removal and postrm after removal.	TestPMSSourcePhaseOrder/9/enabled TestPMSRemovalExecution/9/native TestPMSRemovalExecution/9/prefix
+9	9.2	3096	be3e1e1a1f0ddb45ef331b8a2fd65e8d4043830f58a0283248556ecfb9405cec	Manager	Check prerm before removal and postrm after removal.	TestPMSSourcePhaseOrder/9/enabled TestPMSRemovalExecution/9/native TestPMSRemovalExecution/9/prefix
+9	9.2	3098	3f12e72b2aeaf4b101e0a208c4f99af93c2b9c81dd33e0d0dbc03641ea4bdcc1	Manager	Check prerm before removal and postrm after removal.	TestPMSSourcePhaseOrder/9/enabled TestPMSRemovalExecution/9/native TestPMSRemovalExecution/9/prefix
+9	9.2	3099	ba360056a59b20264514dd6d61de472fbf11437d1298aea9e33cd55ff7683d83	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/9/enabled TestPMSReplacementPhases/9 TestPMSBinaryReplacementOrder/9 TestPMSPrefixBinaryReplacementOrder/9
+9	9.2	3102	aa98312c01a59d8bfbb596910d88cfc9a4a2feda43ed588448eee2ec21e5cf94	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/9/enabled TestPMSReplacementPhases/9 TestPMSBinaryReplacementOrder/9 TestPMSPrefixBinaryReplacementOrder/9
+9	9.2	3105	0662ac458de6f3558ba4b21caaa0915c607208e7d89d5b17bbb17c1f6c458bf5	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/9/enabled TestPMSReplacementPhases/9 TestPMSBinaryReplacementOrder/9 TestPMSPrefixBinaryReplacementOrder/9
+9	9.2	3107	9874a2da91263be520890d065aa27863ed1bdf074370a8f7bfff845c6ad4948f	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/9/enabled TestPMSReplacementPhases/9 TestPMSBinaryReplacementOrder/9 TestPMSPrefixBinaryReplacementOrder/9
+9	9.2	3109	86fdce10d9e7dd2f8720ce196261a7f8d8d0b0ebf9b33ed8875c50bf8bdd0b07	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/9/enabled TestPMSReplacementPhases/9 TestPMSBinaryReplacementOrder/9 TestPMSPrefixBinaryReplacementOrder/9
+9	9.2	3111	779e5a01c5a4776ab7144081e1ca7737e3c3c53b79a12f697820843c4161d37e	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/9/enabled TestPMSReplacementPhases/9 TestPMSBinaryReplacementOrder/9 TestPMSPrefixBinaryReplacementOrder/9
+9	9.2	3113	ee04b542a532076e989acd24e0d934059e75b22b424ac4d489a823f007a1fb00	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/9/enabled TestPMSReplacementPhases/9 TestPMSBinaryReplacementOrder/9 TestPMSPrefixBinaryReplacementOrder/9
+9	9.2	3117	033e8c80d6b14ae8c8748a2461a76f1da6f4f7da24dc49143e7fba84f2eca8b4	Manager	Check enabled, user-disabled and restricted tests at this point in the sequence.	TestPMSSourcePhaseOrder/9/enabled TestPMSSourcePhaseOrder/9/disabled TestPMSSourcePhaseOrder/9/restricted
+9	9.2	3119	83410499ad6f0593974028a58a1cf68eb37a42ad1590b35ba3b6c7f0465b1a45	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/9/enabled TestPMSReplacementPhases/9 TestPMSBinaryReplacementOrder/9 TestPMSPrefixBinaryReplacementOrder/9
+9	9.2	3121	739ca95b9916a00ac2067007de48374c4489bc2829bef5aa268252b094f5f293	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/9/enabled TestPMSReplacementPhases/9 TestPMSBinaryReplacementOrder/9 TestPMSPrefixBinaryReplacementOrder/9
+9	9.2	3123	6b1642c2b15de31b12f3a0977b0b6a765344e1d61157789d06c2fb7d6099ed43	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/9/enabled TestPMSReplacementPhases/9 TestPMSBinaryReplacementOrder/9 TestPMSPrefixBinaryReplacementOrder/9
+9	9.2	3125	545e43d2ef073736e31a5b96820700f2184d4b6be018426c5f7dc5058fd1a944	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/9/enabled TestPMSReplacementPhases/9 TestPMSBinaryReplacementOrder/9 TestPMSPrefixBinaryReplacementOrder/9
+9	9.2	3127	61e17093d7d9cf547c4a948ff19c572659a245fe7d2c557ebf2edad5970b9123	Manager	Trace upgrade, same-version reinstall and downgrade, including the old hooks between preinst and postinst.	TestPMSSourcePhaseOrder/9/enabled TestPMSReplacementPhases/9 TestPMSBinaryReplacementOrder/9 TestPMSPrefixBinaryReplacementOrder/9
+9	9.2	3131	acf7dcf6bc19e075a52e9a4acbca8e8a53fc396a35562ac44d0e075473e71ffe	Context	The alternative order for EAPI 0 and 1 does not apply.	-
+9	9.2	3134	16892a71ebcca8a603b8fcf308956869a86e4b52e45c594e0e69d34a33a0f919	Manager	Keep standalone hooks outside normal installs and run pretend before setup.	TestPMSSourcePhaseOrder/9/enabled TestPMSStandaloneHooks/9/arise TestPMSStandaloneHooks/9/portage TestPMSStandaloneHooks/9/prefix TestPMSFetchOnlyNofetch/9
+9	9.2	3137	3ac124bd058c255b3c182d7d36d81b3ff00ea216cc9364e6d484784c9c946506	Manager	Skip all source phases on binary install and replacement.	TestPMSBinaryBuildOrder/9 TestPMSPrefixBinaryBuildOrder/9 TestPMSBinaryReplacementOrder/9 TestPMSPrefixBinaryReplacementOrder/9
+9	9.2	3138	3b2ff2f52bdd9f07b913b0de49d7de29698382f3e72e18c660f7053e8fba4f9a	Manager	Stop after staging when building a binary without local installation.	TestPMSBinaryBuildOrder/9 TestPMSPrefixBinaryBuildOrder/9
 9	10	3151	a55fe9e8bface4375641e9122d396949d843d6373e1812a20f5bf143a1b2382f	Manager	Source eclasses in the worker shell.	TestPMSMetadataInheritance/9 TestPMSShell/9/compat
 9	10	3156	e67cd3adbbc991e82abcbce7d19c21de4c2810e315701860ca897cb275f37eb2	Manager	Resolve eclass files from repository eclass directories.	TestPMSEclassNames TestPMSMetadataInheritance/9
 9	10.1	3163	b562801fc35c7e9b2c3985d148629f75c4ead46b4562e3bd8dbaef69e25eddc3	Manager	Check ordered and repeated inheritance, ECLASS scope and INHERITED.	TestPMSMetadataInheritance/9 TestPMSEclassExports/9/metadata TestPMSMagicEclassVariables/9

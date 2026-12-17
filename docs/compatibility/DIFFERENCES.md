@@ -131,6 +131,40 @@ coexist with itself. For the two choices, Arise preserves a usable library
 by taking the upgrade when necessary or retaining the installed match.
 The PMS does not prescribe one preferred solution.
 
+## Recursive make
+
+A successful build can hide a broken test target. In these examples,
+the top-level Makefile has a target whose recipe runs
+`$(MAKE) -f /dev/null` with the same target name. GNU make executes
+that recursive command even during a dry run. A missing target in the
+child makes the parent recipe fail.
+
+| Makefile | Arise | Portage 3.0.82.2 | pkgcore 0.12.47 |
+| --- | --- | --- | --- |
+| Both targets work | Run check | Run check | Run check |
+| Only test exists | Run test | Run test | Run test |
+| Recursive check fails, test works | Abort | Run test | Run test |
+| Recursive test fails, no check | Abort | Skip | Skip |
+
+The results repeated in EAPIs 7, 8 and 9. Arise previously continued
+in both failure cases. We interpret
+[PMS §9.1.8](https://projects.gentoo.org/pms/9/pms.html#srctest) to
+require stopping when the selected target exists and fails. Look for
+the outer make error after the child’s missing-target message.
+
+[Download the Makefiles and results](pms-test-targets.json). The
+[Arise test](../../internal/phaseproto/pms_phase_defaults_test.go)
+checks the implicit default, exit status and file written by the target.
+The [comparison runner](../../scripts/compare_test_targets.py) marks
+entry and return around `default` in `ebuild` and `pebuild` and records
+the executed target. Run it as a normal user. We used `--local-group`
+to give the isolated pkgcore process the caller’s group.
+
+```sh
+python3 -B scripts/compare_test_targets.py --local-group > targets.json &&
+    cmp targets.json docs/compatibility/pms-test-targets.json
+```
+
 ## Source phase directories
 
 If an ebuild defines `src_test` and `S` is missing, **stop before

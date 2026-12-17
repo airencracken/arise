@@ -91,6 +91,14 @@ an error.<table><tr><td>never</td></tr></table><h2 class='appendixHead'>never</h
 		with self.assertRaises(ValueError):
 			verify_source("9", source.replace("Always", "Usually"), [], [], rows)
 
+	def test_phase_access_matches_section_and_edition(self):
+		row = dict(EAPI="8", Section="9.1.10", Scope="PhaseAccess",
+			Cases="TestPMSGuestPhaseAccess/8/pkg_preinst", Review="Read root and image files")
+		self.assertEqual(audit.pms_details.review_cases([row], {}), set())
+		for bad in (dict(Section="9.1.11"), dict(Section="8.1"), dict(EAPI="7"), dict(Cases="-")):
+			with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "invalid phase access"):
+				audit.pms_details.review_cases([row | bad], {})
+
 	def test_userpriv_needs_both_guest_controls(self):
 		for api in "789":
 			ordinary, restricted = (f"TestPMSGuestUserpriv/{api}/{mode}" for mode in ("ordinary", "restricted"))

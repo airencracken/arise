@@ -1,0 +1,103 @@
+{
+  "portage": "3.0.82.2",
+  "pkgcore": "0.12.47",
+  "local_group": true,
+  "rows": [
+    {
+      "eapi": "7",
+      "name": "check",
+      "makefile": "check:\n\t@echo PMS_CHECK\ntest:\n\t@echo PMS_TEST\n",
+      "arise": "check",
+      "portage": "check",
+      "pkgcore": "check"
+    },
+    {
+      "eapi": "7",
+      "name": "fallback",
+      "makefile": "test:\n\t@echo PMS_TEST\n",
+      "arise": "test",
+      "portage": "test",
+      "pkgcore": "test"
+    },
+    {
+      "eapi": "7",
+      "name": "recursive-check",
+      "makefile": "check:\n\t$(MAKE) -f /dev/null check\ntest:\n\t@echo PMS_TEST\n",
+      "arise": "abort",
+      "portage": "test",
+      "pkgcore": "test"
+    },
+    {
+      "eapi": "7",
+      "name": "recursive-test",
+      "makefile": "test:\n\t$(MAKE) -f /dev/null test\n",
+      "arise": "abort",
+      "portage": "skip",
+      "pkgcore": "skip"
+    },
+    {
+      "eapi": "8",
+      "name": "check",
+      "makefile": "check:\n\t@echo PMS_CHECK\ntest:\n\t@echo PMS_TEST\n",
+      "arise": "check",
+      "portage": "check",
+      "pkgcore": "check"
+    },
+    {
+      "eapi": "8",
+      "name": "fallback",
+      "makefile": "test:\n\t@echo PMS_TEST\n",
+      "arise": "test",
+      "portage": "test",
+      "pkgcore": "test"
+    },
+    {
+      "eapi": "8",
+      "name": "recursive-check",
+      "makefile": "check:\n\t$(MAKE) -f /dev/null check\ntest:\n\t@echo PMS_TEST\n",
+      "arise": "abort",
+      "portage": "test",
+      "pkgcore": "test"
+    },
+    {
+      "eapi": "8",
+      "name": "recursive-test",
+      "makefile": "test:\n\t$(MAKE) -f /dev/null test\n",
+      "arise": "abort",
+      "portage": "skip",
+      "pkgcore": "skip"
+    },
+    {
+      "eapi": "9",
+      "name": "check",
+      "makefile": "check:\n\t@echo PMS_CHECK\ntest:\n\t@echo PMS_TEST\n",
+      "arise": "check",
+      "portage": "check",
+      "pkgcore": "check"
+    },
+    {
+      "eapi": "9",
+      "name": "fallback",
+      "makefile": "test:\n\t@echo PMS_TEST\n",
+      "arise": "test",
+      "portage": "test",
+      "pkgcore": "test"
+    },
+    {
+      "eapi": "9",
+      "name": "recursive-check",
+      "makefile": "check:\n\t$(MAKE) -f /dev/null check\ntest:\n\t@echo PMS_TEST\n",
+      "arise": "abort",
+      "portage": "test",
+      "pkgcore": "test"
+    },
+    {
+      "eapi": "9",
+      "name": "recursive-test",
+      "makefile": "test:\n\t$(MAKE) -f /dev/null test\n",
+      "arise": "abort",
+      "portage": "skip",
+      "pkgcore": "skip"
+    }
+  ]
+}

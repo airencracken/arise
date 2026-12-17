@@ -22,7 +22,7 @@ for package, tests in CHECKS["pms"].items():
 	for test in tests:
 		PACKAGES[test].add(package)
 
-PASSAGES_HASH = "6c79b3c562e4b8cc1b5eea7934723c51230f3873823092f28d9f00fcc218cd0b"
+PASSAGES_HASH = "ee429b89750e83c0ae8a222973e50760e6e436827de7edf5354ab1a246e4a661"
 STEPS_HASH = "f52d39a9930542c3271726ca684827fd864d578cfb880b8a6c1d64acfa5d325b"
 REVIEW_HASH = "8cced4a3023d1a075957ddda6924fbd7f00780eda76f97985416adbb0b94cd40"
 PRIOR_HASH = "2de50abd95e87f4b9c353cd57f0fde7fe0be336bf796c5e9020e2057924c1e02"
@@ -209,6 +209,14 @@ def results(stream, required, index=None):
 	return [seen[key] for key in sorted(seen)]
 
 
+def guest_record(lines, name):
+	start = "=== RUN   " + name
+	passes = [i for i, line in enumerate(lines) if line.startswith(f"--- PASS: {name} (")]
+	if lines.count(start) != 1 or len(passes) != 1 or lines.index(start) + 1 >= passes[0]:
+		raise ValueError(f"missing or repeated {name}")
+	return lines[lines.index(start) + 1]
+
+
 def userpriv_results(text):
 	"""Check both credentials recorded by the guest test for every EAPI."""
 	lines = [line.strip() for line in text.splitlines()]
@@ -217,13 +225,15 @@ def userpriv_results(text):
 	for api in EAPIS:
 		for mode in ("ordinary", "restricted"):
 			name = f"TestPMSGuestUserpriv/{api}/{mode}"
-			start = "=== RUN   " + name
-			if lines.count(start) != 1 or sum(line.startswith(f"--- PASS: {name} (") for line in lines) != 1:
-				raise ValueError(f"missing or repeated {name}")
-			pos = lines.index(start) + 1
-			match = pos < len(lines) and re.fullmatch(r"userpriv_guest_test.go:\d+: src_unpack UID and EUID (\d+)", lines[pos])
+			match = re.fullmatch(r"userpriv_guest_test.go:\d+: src_unpack UID and EUID (\d+)", guest_record(lines, name))
 			if not match or (int(match[1]) == 0) != (mode == "restricted"):
 				raise ValueError(f"unexpected credentials for {name}")
+		for phase in pms_details.PHASE_ACCESS.values():
+			name = f"TestPMSGuestPhaseAccess/{api}/{phase}"
+			count = 2 if phase in ("pkg_setup", "pkg_preinst") else 1
+			pattern = rf"userpriv_guest_test.go:\d+: {phase} UID and EUID 0, {count} protected files updated"
+			if not re.fullmatch(pattern, guest_record(lines, name)):
+				raise ValueError(f"unexpected access for {name}")
 
 
 def main():
@@ -235,7 +245,7 @@ def main():
 		help="fail if any prose passages are still open, requires --spec-dir")
 	parser.add_argument("--all-tracks", action="store_true", help="require all three manifests and --userpriv-log")
 	parser.add_argument("--events", type=Path, help="full go test -json run")
-	parser.add_argument("--userpriv-log", type=Path, help="verbose conditional userpriv test from a disposable guest")
+	parser.add_argument("--userpriv-log", type=Path, help="verbose userpriv and phase access tests from a disposable guest")
 	parser.add_argument("--guest-log", type=Path, help="verbose ownership and label tests with enforcement status")
 	parser.add_argument("--observations", type=Path, help="export verified table values as JSON Lines")
 	args = parser.parse_args()
@@ -314,7 +324,7 @@ def main():
 		print(f"Verified {len(cases)} cited cases and {len(related)} related cases ({len(cases | related)} distinct).")
 	if args.userpriv_log:
 		userpriv_results(args.userpriv_log.read_text(encoding="utf-8"))
-		print("Verified six conditional userpriv probes.")
+		print("Verified six conditional userpriv and 18 privileged phase probes.")
 	else:
 		print("Userpriv guest evidence was not checked.")
 	if args.guest_log:

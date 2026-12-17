@@ -158,6 +158,34 @@ def use_dependency_rows():
 	return list(groups.values())
 
 
+def test_target_rows():
+	"""Check both controls before grouping the recursive make differences."""
+	report = json.loads(SNAPSHOT.with_name("pms-test-targets.json").read_text())
+	expected = {"check": "check", "fallback": "test", "recursive-check": "abort", "recursive-test": "abort"}
+	pending = {(api, name) for api in EAPIS for name in expected}
+	groups = {}
+	for case in report["rows"]:
+		api, name = case["eapi"], case["name"]
+		if (api, name) not in pending or case["arise"] != expected[name]:
+			raise ValueError("unexpected test target case")
+		pending.remove((api, name))
+		if expected[name] != "abort":
+			if any(case[tool] != expected[name] for tool in TOOLS):
+				raise ValueError("failed test target control")
+			continue
+		target = name.removeprefix("recursive-")
+		outcome = "test" if target == "check" else "skip"
+		if any(case[tool] != outcome for tool in TOOLS[1:]):
+			raise ValueError("review changed recursive make results")
+		row = dict(kind="target", expression="make " + target, example="Missing " + target + " in a submake",
+			arise=False, portage=True, pkgcore=True, counts={}, status="Implementation difference",
+			reason="The outer target exists. Its recipe failed.", outcome=outcome)
+		groups.setdefault(name, row)["counts"][api] = 1
+	if pending:
+		raise ValueError("missing test target cases")
+	return list(groups.values())
+
+
 def difference_matrix(repo, out):
 	from hashlib import sha256
 	from html import escape
@@ -167,7 +195,7 @@ def difference_matrix(repo, out):
 	validate(data)
 	(out / "differences.json").write_text(json.dumps(data, indent=2) + "\n")
 	rows = []
-	for row in data["rows"] + use_dependency_rows():
+	for row in data["rows"] + use_dependency_rows() + test_target_rows():
 		use = row["kind"] == "use"
 		expr, example = row["expression"], row["example"]
 		if use:
@@ -175,6 +203,10 @@ def difference_matrix(repo, out):
 			pkg, test = "internal/planadapter", "TestPMSUseChoices/{}/" + op
 			labels = ("Reject", "Accept")
 			detail = "USE = " + (example or "none")
+		elif row["kind"] == "target":
+			pkg, test = "internal/phaseproto", "TestPMSDefaultTestTarget/{}"
+			labels = ("Abort", "Run test" if row["outcome"] == "test" else "Skip")
+			detail = example
 		elif row["kind"] == "usedep":
 			pkg, test = "internal/resolve", "TestPMSUseDependencyCorpus/{}"
 			labels = ("Miss", "Match")
@@ -188,7 +220,7 @@ def difference_matrix(repo, out):
 			number, url = list(case_references(pkg, test.format(api), api))[-1]
 			refs.append(f'<a href="{url}" title="PMS {api} §{number}">{api}</a>')
 		other = " ".join(t for t in TOOLS[1:] if row[t] != row["arise"])
-		anchor = ("usedep-" if row["kind"] == "usedep" else "diff-") + sha256(json.dumps(group_key(row)).encode()).hexdigest()[:12]
+		anchor = {"target": "target-", "usedep": "usedep-"}.get(row["kind"], "diff-") + sha256(json.dumps(group_key(row)).encode()).hexdigest()[:12]
 		cells = "".join(f'<td class="answer"><span aria-hidden="true">{name}</span>{labels[row[t]]}</td>'
 			for t, name in zip(TOOLS, ("Arise", "Portage", "pkgcore")))
 		reason = f'<small>{escape(row["reason"])}</small>' if row.get("reason") else ""
@@ -218,7 +250,7 @@ Rows combine matching examples across EAPIs. Select an expression to link to its
 or an EAPI to read the applicable rule.</p>
 <div class="matrix-filter" id="diff-filter" hidden>
 <label>Topic<select id="diff-kind"><option value="">All topics</option>
-<option value="use">USE choices</option><option value="usedep">USE dependencies</option><option value="version">Version matches</option><option value="library">Library destinations</option></select></label>
+<option value="use">USE choices</option><option value="usedep">USE dependencies</option><option value="version">Version matches</option><option value="target">Test targets</option><option value="library">Library destinations</option></select></label>
 <label>Differs from Arise<select id="diff-tool"><option value="">Either tool</option>
 <option value="portage">Portage</option><option value="pkgcore">pkgcore</option>
 <option value="portage pkgcore">Both tools</option></select></label>

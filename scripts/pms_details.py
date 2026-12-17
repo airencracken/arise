@@ -215,6 +215,12 @@ def review_fingerprint(rows):
 	return hashlib.sha256("\n".join(assignments).encode()).hexdigest()
 
 
+PHASE_ACCESS = {
+	"9.1.3": "pkg_setup", "9.1.10": "pkg_preinst", "9.1.11": "pkg_postinst",
+	"9.1.12": "pkg_prerm", "9.1.13": "pkg_postrm", "9.1.14": "pkg_config",
+}
+
+
 def review_cases(rows, packages):
 	"""Resolve the exact required cases for conditional wording and notes."""
 	tests = set()
@@ -226,6 +232,11 @@ def review_cases(rows, packages):
 		if scope in ("Context", "Author"):
 			if names != ["-"]:
 				raise ValueError(f"unexpected test for {scope} review {row}")
+			continue
+		if scope == "PhaseAccess":
+			phase = PHASE_ACCESS.get(row.get("Section"))
+			if not phase or names != [f"TestPMSGuestPhaseAccess/{api}/{phase}"]:
+				raise ValueError(f"invalid phase access review {row}")
 			continue
 		if scope == "Userpriv":
 			section = "8.2.8" if api == "7" else "7.3.6"

@@ -34,6 +34,7 @@ Browse [where the tools disagree](DIFFERENCES.md) and the
 The [USE assertion audit](PMS_USE.md) covers selection, plan replay, recovery and phase entry.
 The [EAPI audit](PMS_EAPI.md) covers identifier handling, header extraction and worker checks.
 The [repository layout audit](PMS_TREE.md) covers discovery, mounted inspection and installed slot changes.
+The [test target comparison](DIFFERENCES.md#recursive-make) shows how a failed submake can hide broken tests.
 The [working directory comparison](DIFFERENCES.md#source-phase-directories) explains the retroactive EAPI 7 correction.
 The [installed state audit](PMS_STATE.md) checks saved hooks after repository files disappear, binary installs change roots and packages move.
 The [phase environment audit](PMS_ENV.md) covers profile exports, eclass state and child processes.
@@ -1521,15 +1522,16 @@ differences. See [recovery](../rescue.md) for a damaged system.
 
 ## Verify userpriv
 
-For the conditional `RESTRICT=userpriv` check, build the
+For `RESTRICT=userpriv` and privileged phase access, build the
 [guest test](../../internal/rebuild/userpriv_guest_test.go) and run it as
 root in a disposable Gentoo guest with `runuser`, `sandbox`, a non-root
 `portage` account and writable `/var/tmp`. The ordinary phase must run as
-the builder. The restricted phase must retain both root IDs.
+the builder. The restricted phase must retain both root IDs. The other probes use
+root-owned test files for setup, merge, removal and config.
 
 ```sh
 CGO_ENABLED=0 go test -c -tags=pms_guest -o privilege.test ./internal/rebuild
-./privilege.test -test.v -test.run '^TestPMSGuestUserpriv$'
+./privilege.test -test.v -test.run '^TestPMSGuest(Userpriv|PhaseAccess)$'
 ```
 
 With `userpriv` enabled, eligible build phases drop privileges to the

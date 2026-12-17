@@ -1,8 +1,8 @@
 # PMS test results
 
-The [tested source](https://github.com/airencracken/arise/tree/b9d6c55e37f75bfbaab9d72e6066f714ce77b3df)
+The [tested source](https://github.com/airencracken/arise/tree/06562dea0a9a56a5c1d75806014854e30eb6e089)
 is a development build for EAPIs 7, 8 and 9. It uses
-[Gentooling b2432ff](https://github.com/airencracken/gentooling/tree/b2432fff3444210cff3465fc4c7c2f47acac5db3).
+[Gentooling ec0ddb8](https://github.com/airencracken/gentooling/tree/ec0ddb87bc631dd86b1d760536f2cfae260a57d3).
 The [release criteria](PMS.md#release-criteria) still require review of
 the [open passages](PMS_REVIEW.md#review-prose-by-chapter) and indirect
 readers outside the [EAPI audit](PMS_EAPI.md).
@@ -11,7 +11,7 @@ readers outside the [EAPI audit](PMS_EAPI.md).
 
 | Suite | Passed | What it checks |
 | --- | ---: | --- |
-| Gentoo PMS | 3,259 | Package selection, metadata, phases, helpers, merging and removal |
+| Gentoo PMS | 3,268 | Package selection, metadata, phases, helpers, merging and removal |
 | Interoperability | 65 | Exchanges with Portage, pkgcore and their file formats |
 | Recovery | 166 | Repair plans, transaction interruption, rollback and rescue |
 
@@ -31,9 +31,29 @@ The [review inventory](PMS_REVIEW.md) covers 1,056 references, 317 conditional
 phrases, 17 footnotes and 97 other wording matches. The
 [instruction map](pms-steps.tsv) associates 598 algorithm instructions and
 108 variable descriptions with tests. The [passage inventory](pms-passages.tsv)
-tracks prose by chapter. Of 2,732 passages, 1,107 have been reviewed and
-1,625 remain open. These categories overlap. They
+tracks prose by chapter. Of 2,732 passages, 1,352 have been reviewed and
+1,380 remain open. These categories overlap. They
 cannot be added together to estimate a percentage of compliance.
+
+## Ebuild phases
+
+The [nine source fixtures](pms-phase-order.jsonl) cover EAPIs 7–9 with
+tests enabled, disabled by the user and restricted by the package.
+Each starts from an empty Prefix, installs `1-r1`, upgrades to `2`,
+reinstalls `2`, downgrades to `1-r1` and removes it. Arise checked the
+trace written by the hooks, including the old package’s removal hooks
+between the new package’s `pkg_preinst` and `pkg_postinst`. The worker
+reports `pkg_pretend` separately because it cannot save state.
+
+The default `src_test` now stops when a recursive make fails.
+[Compare the 12 inputs](pms-test-targets.json) or
+[see which targets ran](DIFFERENCES.md#recursive-make).
+
+```sh
+go run github.com/airencracken/gentooling/cmd/pmsphaseorder > phase-order.jsonl &&
+    cmp phase-order.jsonl docs/compatibility/pms-phase-order.jsonl
+go test -count=1 ./internal/rebuild -run '^TestPMSSourcePhaseOrder$'
+```
 
 ## Dependencies
 
@@ -50,11 +70,7 @@ condition needs a declared or implicit flag. EAPI 9 expects a URI list.
 The resolver falls back to the full index for older compact snapshots.
 
 `make test-live-dependency-flags` passed on 33,471 Gentoo records,
-86,181 dependency fields and 551,453 flag references. The fetch results
-come from a [separate run](https://github.com/airencracken/arise/commit/e629b4938ce564e5a77e24446c0843ded311646a)
-of the whole fetch package after adding a bare filename case for PMS 7.
-It checks mirror-only downloads, literal percent signs and restrictions.
-All other Go package results come from the full run linked above.
+86,181 dependency fields and 551,453 flag references.
 
 ## Ebuild metadata
 
@@ -130,6 +146,12 @@ A [separate guest test](../../internal/rebuild/userpriv_guest_test.go)
 checked `RESTRICT="keep? ( userpriv )"` on the same worker code. With
 `FEATURES=userpriv`, the phase ran as UID 250. Enabling `keep` retained
 UID 0. All six cases checked real and effective UIDs.
+
+Another 18 guest cases checked root credentials and read and write
+access to protected files in `ROOT` for setup, preinst, postinst, prerm,
+postrm and config. Setup also modified a protected file outside the
+build and target trees. Preinst modified one inside `D`. The guest used
+temporary files and a read-only system disk.
 [Download the transcript](pms-userpriv.txt) or
 [repeat the probe](PMS.md#verify-userpriv).
 
