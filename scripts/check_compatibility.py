@@ -469,6 +469,7 @@ CHECKS = {
 			*[f"TestPMSSourceSlotRestrictions/{eapi}" for eapi in EAPIS]],
 	},
 	"interop": {
+		"internal/integration": ["TestPortageMetadataEAPIIdentity"],
 		"internal/oplock": ["TestPortageLockHandoff", "TestRecordPathIdentity"],
 		"internal/planvalidate": ["TestFrozenKeywordPolicy"],
 		"internal/planadapter": ["TestFreezeSubslotPolicy"],

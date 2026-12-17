@@ -321,7 +321,10 @@ func parsePortageMetadata(output string) map[string]string {
 	for _, line := range lines {
 		if idx := strings.IndexByte(line, '='); idx >= 0 {
 			key := strings.TrimSpace(line[:idx])
-			value := strings.TrimSpace(line[idx+1:])
+			value := line[idx+1:]
+			if key != "EAPI" {
+				value = strings.TrimSpace(value)
+			}
 			parsed[key] = value
 		}
 	}
@@ -345,13 +348,20 @@ func compareMetadataFields(t *testing.T, gmMeta *metadata.PackageMetadata, porta
 		"IUSE":           gmMeta.IUSE,
 		"LICENSE":        gmMeta.LICENSE,
 		"REQUIRED_USE":   gmMeta.REQUIRED_USE,
-		"EAPI":           gmMeta.EAPI,
 		"DEFINED_PHASES": gmMeta.DEFINED_PHASES,
 		"DESCRIPTION":    gmMeta.DESCRIPTION,
 		"INHERITED":      gmMeta.INHERITED,
 	}
 
 	for _, field := range portageMetadataFields {
+		// PMS 2.1 compares identifiers literally. Normalizing whitespace
+		// would conceal malformed input and differences in the readers.
+		if field == "EAPI" {
+			if raw, present := portageParsed[field]; !present || raw != gmMeta.EAPI {
+				t.Errorf("EAPI mismatch: arise=%q portage=%q present=%t", gmMeta.EAPI, raw, present)
+			}
+			continue
+		}
 		ariseV := normalizeMetadataValue(gmFields[field])
 		pV := normalizeMetadataValue(portageParsed[field])
 
