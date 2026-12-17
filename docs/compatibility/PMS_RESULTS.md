@@ -1,7 +1,7 @@
 # PMS test results
 
-The [tested source](https://github.com/airencracken/arise/tree/42c0c71b5c28010b6d9ef7a5fbc57bb4ddc93f04)
-is a development build for EAPIs 7, 8 and 9. It uses
+The [tested source](https://github.com/airencracken/arise/tree/d7fbbdf26261eb0a24ae90c13ea61cfb1d863ba9)
+is [Arise 0.1.0](https://github.com/airencracken/arise/releases/tag/v0.1.0) for EAPIs 7, 8 and 9. It uses
 [Gentooling 4aa7e99](https://github.com/airencracken/gentooling/tree/4aa7e99f9a436ccd6d08046cf54c07c46b51589b).
 The [chapter review](PMS_REVIEW.md#review-prose-by-chapter) is complete.
 The [release criteria](PMS.md#release-criteria) still apply.
@@ -260,20 +260,26 @@ files before sharing them.
 
 ## Packaging rehearsal
 
-Arise built and installed itself into an empty root using an EAPI 8
-ebuild staged locally for `0.1.0`. The rehearsal used a source archive
-from the tested commit and two byte-identical builds of the dependency
-archive. The installed binary reported the staged version. Arise also
-checked the completion script and saved package environment. This was
-a local rehearsal. The public release and overlay have not changed.
+The [publisher](https://github.com/airencracken/arise-release/tree/dee3bc5d6c37b65f7c6bee0c424f309e0ae7f1d4)
+ran the full audit on the release commit and replayed it before tagging.
+Portage tested the source ebuild and installed the binary ebuild in an
+offline namespace. Arise then [built and installed itself](../../internal/rebuild/self_host_live_test.go)
+with `USE=test` in a disposable root. The installed binary reported
+`0.1.0`. The test also checked the completion script and saved environment.
 
-The [self-host test](../../internal/rebuild/self_host_live_test.go) runs
-the ebuild with `test` enabled. Its offline Go tests need enough time
-for a full build and `GOFLAGS=-buildvcs=false` so the EAPI audit can run
-`go list` from an unpacked archive. The socket fixture binds relative to
-its image directory to support long temporary paths. Nested CLI installs
-use separate databases so they can run while the parent holds the host
-database lock.
+The first self-install stopped when the temporary filesystem dropped
+below Arise’s 1 GiB safety floor. The publisher now removes its private
+Portage build directory before running the self-install. The retry
+passed with the same artifacts and storage policy.
+
+[Verify the static download](../rescue.md#get-arise-without-emerge)
+before using it for recovery.
+
+### Upgrade rehearsal before tagging
+
+The [rehearsal build](https://github.com/airencracken/arise/tree/42c0c71b5c28010b6d9ef7a5fbc57bb4ddc93f04)
+used an EAPI 8 ebuild staged locally for `0.1.0`. Two builds of the
+dependency archive produced identical bytes.
 
 We also tested a source upgrade with two build drivers. The
 [0.0.67 driver](https://github.com/airencracken/arise/tree/v0.0.67)
@@ -283,9 +289,10 @@ dependency archives against the overlay manifests. Both runs checked
 `--version` after each install, the completion script, `CONTENTS` and
 the saved environment. Both removed the old database record.
 These upgrades used the rebuild API directly with `USE="-test"`.
-We tested selection separately with `arise -pu sys-apps/arise`, the
-host’s installed database, an isolated configuration and the staged
-overlay. Both CLIs selected only the upgrade with
+
+We repeated the selection check on the final release with `arise -pu sys-apps/arise`, the
+host’s installed database, an isolated configuration and the
+[verified overlay](https://github.com/airencracken/arise-overlay/tree/52e922d38abca14c332fb5a9005c500d8eef606c). Both CLIs selected only the upgrade with
 `sys-apps/arise ~amd64` in `package.accept_keywords`. Without that
 entry, both proposed zero actions. The same 39 existing dependency
 findings appeared in all four previews. No preview modified the host’s
