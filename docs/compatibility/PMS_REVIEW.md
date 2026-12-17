@@ -65,7 +65,7 @@ ownership and label tests. All six subtests must pass once each.
 The review matched all source locations and 271 numbered captions.
 Both guest tests passed on ext4 with a minimal enforcing policy on all
 three EAPIs. A full Gentoo SELinux build is still open. The worker matrix
-passed 1,115 cases on each of the split-usr host and the merged OpenRC and
+passed 1,118 cases on each of the split-usr host and the merged OpenRC and
 systemd stage3 roots. See the [environment checks](PMS.md#compare-alternate-environments).
 
 A separate configuration check selected amd64 23.0 Hardened profiles
@@ -240,9 +240,9 @@ specific words. It covers paragraphs, definitions and list items in chapters
 The [reader](../../scripts/pms_passages.py) records each passage’s starting
 line and SHA-256 after joining inline text and collapsing whitespace.
 
-The review covers 1,503 passages in chapters 2–11. The 1,256 manager
-passages cite 1,458 distinct host tests. Another 24 require privilege
-checks in a guest, 90 address authors and 133 provide context. The 1,229 open
+The review covers 1,777 passages through section 12.3.8. The 1,427 manager
+passages cite 1,710 distinct host tests. Another 24 require privilege
+checks in a guest, 111 address authors and 215 provide context. The 955 open
 passages include examples, repetitions and material already tested elsewhere.
 A passage can contain several rules.
 
@@ -258,6 +258,7 @@ A passage can contain several rules.
 | 9. Ebuild phases | 200 | 18 | 15 | 12 | [Hook order](PMS_RESULTS.md#ebuild-phases) and [recursive make](DIFFERENCES.md#recursive-make) |
 | 10. Eclasses | 34 | 0 | 0 | 3 | [Phase environment](PMS_ENV.md) |
 | 11. Ebuild environment | 111 | 0 | 7 | 33 | [Profile changes](PMS_ENV.md#changing-profiles), [phase variables](PMS_ENV.md#phase-variable-matrix) and [exclusivity](PMS_RETRY.md#phase-guarantees) |
+| 12 through 12.3.8. Commands | 171 | 0 | 21 | 82 | [Sandbox and exit status](PMS_RESULTS.md#command-helpers) and [tool differences](DIFFERENCES.md#command-exit-status) |
 
 For `RESTRICT=userpriv` in PMS 7 section 8.2.8 and PMS 8–9 section 7.3.6, the `Userpriv` rows
 cite both ordinary and restricted guest runs. The [full replay](PMS_RESULTS.md#replay-the-evidence)
@@ -265,15 +266,15 @@ requires `--userpriv-log` and checks all six credential probes and the 18 `Phase
 checks for privileged hooks in chapter 9. A host-only
 run reports the missing guest evidence.
 
-Next, review chapter 12 on available commands. Start with the 27
-passages before section 12.3, then review each helper family separately.
-Of 936 passages in the chapter, 265 cover installation commands alone.
+Next, review installation helpers in section 12.3.9. These account for
+265 of the 662 open passages in chapter 12. Check installed paths, modes,
+ownership and failure handling for each helper family.
 Chapters 13 and 14 have 120 and 173 open passages respectively. Use the
 [frozen editions](#before-claiming-compliance) to read them locally.
-Replace `12` with another chapter number or `all`.
+Use a section number, a whole chapter such as `12`, or `all`.
 
 ```sh
-python3 -B scripts/pms_audit.py --spec-dir spec --show-open 12
+python3 -B scripts/pms_audit.py --spec-dir spec --show-open 12.3.9
 ```
 
 Read the surrounding section and check both sides of each rule. Record

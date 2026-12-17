@@ -22,7 +22,7 @@ for package, tests in CHECKS["pms"].items():
 	for test in tests:
 		PACKAGES[test].add(package)
 
-PASSAGES_HASH = "11a8e96bb9f9c0f8e11143a81d9a6367fcdb8ed4b0a9daa62ee6aa498a2d1be2"
+PASSAGES_HASH = "237966f9d082dcac39f83bd053e1e72e489df55c0b9678f90b0de3a05ac04cae"
 STEPS_HASH = "f52d39a9930542c3271726ca684827fd864d578cfb880b8a6c1d64acfa5d325b"
 REVIEW_HASH = "8cced4a3023d1a075957ddda6924fbd7f00780eda76f97985416adbb0b94cd40"
 PRIOR_HASH = "2de50abd95e87f4b9c353cd57f0fde7fe0be336bf796c5e9020e2057924c1e02"
@@ -239,8 +239,8 @@ def userpriv_results(text):
 def main():
 	parser = argparse.ArgumentParser(description=__doc__)
 	parser.add_argument("--spec-dir", type=Path, help="directory holding pms7.html, pms8.html, pms9.html")
-	parser.add_argument("--show-open", metavar="CHAPTER", choices=["all", *map(str, range(2, 15))],
-		help="print unreviewed passages from chapters 2 through 14 or all, using --spec-dir")
+	parser.add_argument("--show-open", metavar="SECTION",
+		help="print open passages in a chapter, section (e.g. 12.3.9) or all, using --spec-dir")
 	parser.add_argument("--require-reviewed-prose", action="store_true",
 		help="fail if any prose passages are still open, requires --spec-dir")
 	parser.add_argument("--all-tracks", action="store_true", help="require all three manifests and --userpriv-log")
@@ -291,6 +291,8 @@ def main():
 	if hashlib.sha256(path.read_bytes()).hexdigest() != PASSAGES_HASH:
 		raise ValueError("passage inventory or review decisions changed")
 	passages, bindings = pms_passages.load(path, PACKAGES, complete=args.require_reviewed_prose)
+	if args.show_open is not None and not any(pms_passages.in_section(row["Section"], args.show_open) for row in passages):
+		parser.error(f"unknown PMS chapter or section {args.show_open!r}")
 	related.update(bindings)
 	pending = sum(row["Scope"] == "Open" for row in passages)
 	print(f"{len(passages)} prose passages, {len(passages)-pending} reviewed, {pending} open, {len(bindings)} distinct cases cited")

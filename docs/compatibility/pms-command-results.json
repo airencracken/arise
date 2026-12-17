@@ -1,0 +1,26 @@
+{
+  "portage": "3.0.82.2",
+  "pkgcore": "0.12.47",
+  "local_group": true,
+  "sha256": "176a6634bf4a7553f4b00bccabe5b0d9cd066548d1c1d4e75740ec4d37f0763e",
+  "rows": [
+    {
+      "eapi": "7",
+      "arise": "37\nentered\n42\nvia xargs\ncaught\ncaught\nclean\n",
+      "portage": "37\nentered\n42\nvia xargs\nmissed\ncaught\nrejected\n",
+      "pkgcore": "37\nentered\n0\nvia xargs\ncaught\ncaught\nclean\n"
+    },
+    {
+      "eapi": "8",
+      "arise": "37\nentered\n42\nvia xargs\ncaught\ncaught\nclean\n",
+      "portage": "37\nentered\n42\nvia xargs\nmissed\ncaught\nrejected\n",
+      "pkgcore": "37\nentered\n0\nvia xargs\ncaught\ncaught\nclean\n"
+    },
+    {
+      "eapi": "9",
+      "arise": "37\nentered\n42\nvia xargs\n6 0 19 0\n19\n0 0\n0\n",
+      "portage": "37\nentered\n42\nvia xargs\n6 0 19 0\n19\n0 0\n0\n",
+      "pkgcore": "37\nentered\n0\nvia xargs\n6 0 19 0\n19\n0 0\n0\n"
+    }
+  ]
+}

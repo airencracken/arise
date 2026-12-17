@@ -208,6 +208,40 @@ def profile_rows():
 	return list(groups.values())
 
 
+def command_rows():
+	"""Group differing exit statuses, retaining matching controls in the download."""
+	from hashlib import sha256
+
+	report = json.loads(SNAPSHOT.with_name("pms-command-results.json").read_text())
+	raw = SNAPSHOT.with_name("pms-command-status.jsonl").read_bytes()
+	cases = list(map(json.loads, raw.splitlines()))
+	if sha256(raw).hexdigest() != report["sha256"] or [tc["eapi"] for tc in cases] != list(EAPIS):
+		raise ValueError("changed command status fixtures")
+	groups = {}
+	for case, row in zip(cases, report["rows"], strict=True):
+		api = case["eapi"]
+		if row["eapi"] != api or row["arise"] != case["want"]:
+			raise ValueError("missing or incorrect Arise status trace")
+		values = {tool: row[tool].splitlines() for tool in TOOLS}
+		for tool, trace in values.items():
+			if len(trace) != len(values["arise"]) or any(trace[i] != values["arise"][i] for i in (0, 1, 3)):
+				raise ValueError(f"failed {tool} status control")
+			if api == "9" and trace[4:] != values["arise"][4:]:
+				raise ValueError(f"review changed {tool} pipestatus")
+		probes = [(2, "command nonfatal", "Child prints a marker and exits 42", "12.3.1")]
+		if api != "9":
+			probes.extend([(4, "nonfatal probe_pipe", "assert -n inside the function after false | true", "12.3.6"),
+				(5, "nonfatal assert -n", "After false | true", "12.3.6"),
+				(6, "nonfatal assert -n", "After true | true", "12.3.6")])
+		for i, expr, example, section in probes:
+			answers = {tool: values[tool][i] for tool in TOOLS}
+			if len(set(answers.values())) > 1:
+				item = dict(kind="command", expression=expr, example=example, section=section,
+					counts={}, status="Observed result", **answers)
+				groups.setdefault(group_key(item), item)["counts"][api] = 1
+	return list(groups.values())
+
+
 def difference_matrix(repo, out):
 	from hashlib import sha256
 	from html import escape
@@ -217,7 +251,7 @@ def difference_matrix(repo, out):
 	validate(data)
 	(out / "differences.json").write_text(json.dumps(data, indent=2) + "\n")
 	rows = []
-	for row in data["rows"] + use_dependency_rows() + test_target_rows() + profile_rows():
+	for row in data["rows"] + use_dependency_rows() + test_target_rows() + profile_rows() + command_rows():
 		use = row["kind"] == "use"
 		expr, example = row["expression"], row["example"]
 		if use:
@@ -225,6 +259,10 @@ def difference_matrix(repo, out):
 			pkg, test = "internal/planadapter", "TestPMSUseChoices/{}/" + op
 			labels = ("Reject", "Accept")
 			detail = "USE = " + (example or "none")
+		elif row["kind"] == "command":
+			pkg, test = "internal/phaseproto", "TestPMSCommandStatus/{}"
+			labels = {"0": "0", "42": "42", "caught": "Caught", "missed": "Missed", "clean": "Success", "rejected": "Failure"}
+			detail = example
 		elif row["kind"] == "profile":
 			pkg, test = "internal/rebuild", "TestPMSSavedProfile/{}/source"
 			labels = {"exported": "Exported", "shell": "Shell only", "missing": "Not listed"}
@@ -244,11 +282,11 @@ def difference_matrix(repo, out):
 		refs = []
 		for api in sorted(row["counts"]):
 			references = dict(case_references(pkg, test.format(api), api))
-			number = "11.1" if row["kind"] == "profile" else next(reversed(references))
+			number = "11.1" if row["kind"] == "profile" else row.get("section", next(reversed(references)))
 			url = references[number]
 			refs.append(f'<a href="{url}" title="PMS {api} §{number}">{api}</a>')
 		other = " ".join(t for t in TOOLS[1:] if row[t] != row["arise"])
-		anchor = {"target": "target-", "usedep": "usedep-", "profile": "profile-"}.get(row["kind"], "diff-") + sha256(json.dumps(group_key(row)).encode()).hexdigest()[:12]
+		anchor = {"target": "target-", "usedep": "usedep-", "profile": "profile-", "command": "command-"}.get(row["kind"], "diff-") + sha256(json.dumps(group_key(row)).encode()).hexdigest()[:12]
 		cells = "".join(f'<td class="answer"><span aria-hidden="true">{name}</span>{labels[row[t]]}</td>'
 			for t, name in zip(TOOLS, ("Arise", "Portage", "pkgcore")))
 		reason = f'<small>{escape(row["reason"])}</small>' if row.get("reason") else ""
@@ -278,7 +316,7 @@ Rows combine matching examples across EAPIs. Select an expression to link to its
 or an EAPI to read the applicable rule.</p>
 <div class="matrix-filter" id="diff-filter" hidden>
 <label>Topic<select id="diff-kind"><option value="">All topics</option>
-<option value="use">USE choices</option><option value="usedep">USE dependencies</option><option value="version">Version matches</option><option value="profile">Profile variables</option><option value="target">Test targets</option><option value="library">Library destinations</option></select></label>
+<option value="use">USE choices</option><option value="usedep">USE dependencies</option><option value="version">Version matches</option><option value="command">Command status</option><option value="profile">Profile variables</option><option value="target">Test targets</option><option value="library">Library destinations</option></select></label>
 <label>Differs from Arise<select id="diff-tool"><option value="">Either tool</option>
 <option value="portage">Portage</option><option value="pkgcore">pkgcore</option>
 <option value="portage pkgcore">Both tools</option></select></label>

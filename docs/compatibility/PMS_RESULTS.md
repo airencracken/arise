@@ -1,8 +1,8 @@
 # PMS test results
 
-The [tested source](https://github.com/airencracken/arise/tree/3910241ecce4ddf59ea22fe4e7c11fb86292689c)
+The [tested source](https://github.com/airencracken/arise/tree/6568bbfbf3b6a5105c551874ec02b0db18106543)
 is a development build for EAPIs 7, 8 and 9. It uses
-[Gentooling eeefaf2](https://github.com/airencracken/gentooling/tree/eeefaf251c94c549c73a3c77b196e40e43d28416).
+[Gentooling 4aa7e99](https://github.com/airencracken/gentooling/tree/4aa7e99f9a436ccd6d08046cf54c07c46b51589b).
 The [release criteria](PMS.md#release-criteria) still require review of
 the [open passages](PMS_REVIEW.md#review-prose-by-chapter) and indirect
 readers outside the [EAPI audit](PMS_EAPI.md).
@@ -11,7 +11,7 @@ readers outside the [EAPI audit](PMS_EAPI.md).
 
 | Suite | Passed | What it checks |
 | --- | ---: | --- |
-| Gentoo PMS | 3,274 | Package selection, metadata, phases, helpers, merging and removal |
+| Gentoo PMS | 3,278 | Package selection, metadata, phases, helpers, merging and removal |
 | Interoperability | 65 | Exchanges with Portage, pkgcore and their file formats |
 | Recovery | 166 | Repair plans, transaction interruption, rollback and rescue |
 
@@ -31,9 +31,24 @@ The [review inventory](PMS_REVIEW.md) covers 1,056 references, 317 conditional
 phrases, 17 footnotes and 97 other wording matches. The
 [instruction map](pms-steps.tsv) associates 598 algorithm instructions and
 108 variable descriptions with tests. The [passage inventory](pms-passages.tsv)
-tracks prose by chapter. Of 2,732 passages, 1,503 have been reviewed and
-1,229 remain open. These categories overlap. They
+tracks prose by chapter. Of 2,732 passages, 1,777 have been reviewed and
+955 remain open. These categories overlap. They
 cannot be added together to estimate a percentage of compliance.
+
+## Command helpers
+
+Read-only ebuild globals named `path` and `variable` used to break all
+four sandbox helpers. Arise now keeps the worker’s temporary names in
+the reserved namespace. The [sandbox tests](../../internal/phaseproto/sandbox_commands_test.go)
+run child processes under Gentoo sandbox. They check that an allowed
+read or write works, a predicted write fails quietly and a denied read
+reports a violation. Unmodified policy controls reject both operations.
+
+The [command probes](DIFFERENCES.md#command-exit-status) compare recorded
+statuses from shell functions, external commands and pipelines. The
+[Arise test](../../internal/phaseproto/command_status_test.go) checks
+the staged file byte for byte against the [recipes](pms-command-status.jsonl).
+[Download the staged results](pms-command-results.json).
 
 ## Saved profile variables
 
@@ -146,7 +161,7 @@ on a Gentoo host to repeat it.
 ## Where the tests ran
 
 The full Go suite ran on the split-usr desktop. Each of the three roots
-passed 1,115 worker cases and matched Portage’s global USE flags exactly.
+passed 1,118 worker cases and matched Portage’s global USE flags exactly.
 The merged roots used read-only stage3 filesystems. Neither init system
 booted. [Download the profile and Bash results](pms-environments.txt)
 or [repeat the checks](PMS.md#compare-alternate-environments).
@@ -157,8 +172,8 @@ or [repeat the checks](PMS.md#compare-alternate-environments).
 | Merged `/usr` OpenRC stage3 | 153 flags matched, 292 installed records checked |
 | Merged `/usr` systemd stage3 | 155 flags matched, 317 installed records checked |
 | Bash 4.1 | Rejected all three EAPIs |
-| Bash 4.2 | 368 cases for EAPI 7, rejected 8 and 9 |
-| Bash 5.0 | 739 cases for EAPIs 7 and 8, rejected 9 |
+| Bash 4.2 | 369 cases for EAPI 7, rejected 8 and 9 |
+| Bash 5.0 | 741 cases for EAPIs 7 and 8, rejected 9 |
 | Isolated ext4 guest with a minimal enforcing SELinux policy | Six ownership and labeling cases |
 | Unprivileged build guest | The unpack phase ran as UID 250 with a writable home |
 

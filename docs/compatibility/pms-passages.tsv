@@ -506,95 +506,95 @@ EAPI	Section	Line	SHA256	Scope	Review	Cases
 7	11.3	6935	4d624ca468fe59c23b49ccaa74b58cd4270f28004f949fef01108fe7a9dd6bed	Manager	Keep related roots protected through postinst, including replacement hooks.	TestPMSPhaseExclusivity/7 TestPMSCrossRootExclusion/7 TestPMSInterruptedUpgrade/7/pkg_postrm TestPMSInterruptedUpgrade/7/pkg_postinst
 7	11.3	6940	1ad616f22ebfacacf88f3d163a28849d503c2f074c23b29636b20b2688c50b55	Manager	Run non-default package hooks exclusively against other Arise writers. Independent managers do not share the full lock.	TestPMSPhaseExclusivity/7 TestPMSCrossRootExclusion/7 TestPMSPhaseLock/hook TestPMSInterruptedUpgrade/7/pkg_pretend TestPMSInterruptedUpgrade/7/pkg_prerm TestPMSStandaloneHooks/7/arise TestPMSStandaloneHooks/7/prefix
 7	11.3	6943	d4ca3f13292eb24bb2f36e02ec3797a4ce728a170837bd3d196d35fd18f851b0	Manager	Check exact phase counts per build, including interruption and fresh retry.	TestPMSSourcePhaseOrder/7/enabled TestPMSBinaryReplacementOrder/7 TestPMSInterruptedUpgrade/7/pkg_pretend TestPMSInterruptedUpgrade/7/pkg_setup TestPMSInterruptedUpgrade/7/src_unpack TestPMSInterruptedUpgrade/7/src_prepare TestPMSInterruptedUpgrade/7/src_configure TestPMSInterruptedUpgrade/7/src_compile TestPMSInterruptedUpgrade/7/src_test TestPMSInterruptedUpgrade/7/src_install TestPMSInterruptedUpgrade/7/pkg_preinst TestPMSInterruptedUpgrade/7/pkg_prerm TestPMSInterruptedUpgrade/7/pkg_postrm TestPMSInterruptedUpgrade/7/pkg_postinst
-7	12	6953	01193dce9f07da9983d0ba963ed853c152382fb1a81fe1305c3dff64530ddb96	Open	-	-
-7	12	6956	bf1992416e5a7c2327fde8b12693ee992602d84b5257d1e5117319e908dee154	Open	-	-
-7	12.1	6964	249f39e8e1e0de7078139084a35072151a3d3119bf1e5ba8dcdb2c1507cb73c2	Open	-	-
-7	12.1.1	6977	3b93c8af7f55de3c2255c652eb18e4e4455af30627d674312d7b5dd547f7ff55	Open	-	-
-7	12.1.1	6979	2843b6cea6fe379608f9b1103c4b5597c2ab4ed0102207309af7fe5e347a12da	Open	-	-
-7	12.1.1	6984	3d6927fbe78e1af0a58898dcee6ab167990e84dd42fb434ed484bb0b8fcd9719	Open	-	-
-7	12.1.1	6989	c09b77d41dae0b8d68c4760381fc343d99405b2bbf3bb98be2f9f75cf218af87	Open	-	-
-7	12.1.1	6996	55b8a971633cd25557e0fdcd90f6d311810cba5625a9ef477c6381998a4f6fb3	Open	-	-
-7	12.2	7055	7a75209d3b80e8cbac70e4aefbf4057a01422aa4298867b79e74548956b688f1	Open	-	-
-7	12.3	7063	be96e3deb656843c4af575bdc943ad1be20e6155b464fb0101db1b28b5956f48	Open	-	-
-7	12.3	7068	1e82ecae6b7d3d96fbacf0c12c183cc109ef82c281a52f18c8a0faacd6db8e81	Open	-	-
-7	12.3.1	7075	e0a37ed9afabc711f081301dcbb2cd9d04e787de155ef0849f74cfe12944438c	Open	-	-
-7	12.3.1	7079	68521a445ea5faabeb832cf3b808195005eda1e28e6c346b0454d764804c2ecb	Open	-	-
-7	12.3.1	7082	4a03871b206eed01af49b7ead6fb51822ff298cd84f5d68a3cabd27da52ccb9b	Open	-	-
-7	12.3.1	7085	3204b2f0275b91c0b37a636f72941c806914f2d4966272c25edf9efc33ecbe92	Open	-	-
-7	12.3.1	7091	1fb43b57bf2d82e33403c033671d9bdc951f1c4ffaf580f6d61f5a0dc3eefa36	Open	-	-
-7	12.3.1	7097	c5c2e196815c09ef0379d242f2a2c5f1b786d05ccf8dac31c8ef410b65e7c693	Open	-	-
-7	12.3.2	7184	a134fdd0e2c31422032ab4556db571784ef9504e320810922af4038e98e3fa59	Open	-	-
-7	12.3.3	7274	c3a78262bfc617eca792bdccf830eb14b63ded1f5a458d2d6427088bd27c428d	Open	-	-
-7	12.3.3	7279	959b8bc8a4d30979039e7bb28b577990f21d0b0f9282f42c46ba93467e6c87f1	Open	-	-
-7	12.3.3	7280	e0b7694311b5d4f8043a20c05dfc21d4f08f001dee56c4f1cc020245dfaac6f7	Open	-	-
-7	12.3.3	7283	7a4abae5992ba2a33e7c6d0afd1dda9dd18df4b8ad81e2cec739dcbf91bdc166	Open	-	-
-7	12.3.3	7284	f3cf3b338c80d42c2360c7bf7378352e92235d0957625b69c132a025584e6e8f	Open	-	-
-7	12.3.3	7287	af4aeecac8081e9fec5f15a437be021cbf48b1303562f399b27ff75245e1fd6e	Open	-	-
-7	12.3.3	7288	72694397b624a78b504313c2e8287c25188a8f0fad50a4fdce7988af1e85a225	Open	-	-
-7	12.3.3	7292	b90eca627baef16ebda099f09af12092259e40ee36cafd22ee46d6c11aa4e694	Open	-	-
-7	12.3.3	7293	1c247bda6f4d40dfde489aa0118d89866402bc629a92542bb30b5d0bfdebabce	Open	-	-
-7	12.3.4	7298	d16f3ac488c9e8a372bc0361f35e11f0bb6cac2e0116ce108d06529fb2e59497	Open	-	-
-7	12.3.4	7303	cd0ee09b4a7d81a30f252b25626333616465546913720f7598934fca6402dc77	Open	-	-
-7	12.3.4	7309	d41eedc4e8509c599b94cda88ec68d0721b72d082aee220de1486724448a2599	Open	-	-
-7	12.3.4	7322	40e07d0e73c76884781d5befe624a9a9df472ade5a792be55cf267b6ba938ed6	Open	-	-
-7	12.3.4	7323	f42b7fc06a94f4f1af3a57794980c55608e5b00229b7431ce818ac061e74ea49	Open	-	-
-7	12.3.4	7327	03f96791903b3e8a812ffb7c0442af6d86c3b703a7224c383585e364a37f6bba	Open	-	-
-7	12.3.4	7328	65142f453961e65cd6207b9cdf8d24ef5467b6126dce0b26f46fb8638293b7ac	Open	-	-
-7	12.3.5	7397	9e6d8772527d40afe22a7cf6c8b350ab2768cb32f13cf1f1a67b508307dc684d	Open	-	-
-7	12.3.5	7408	bb3163f08367e0629be85acaa4f1cca2272812e49d7603f2ca98f7f440dcb93c	Open	-	-
-7	12.3.5	7414	2b73e5861087d9e7f30c04cbe1d482db49e34c18333f29380cd156eeb49dae4c	Open	-	-
-7	12.3.5	7415	e1c2b57b0bde71d70d5034680840e76b002f9fb362d403ae9a44c2294069d503	Open	-	-
-7	12.3.5	7418	a4950c6ed204cf4bc8272af8dcbcc5a1a5c25558d29d17b43e020729739a9826	Open	-	-
-7	12.3.5	7419	b6c03a95a856a7e26c05e4922e4fd213fd27ee63da6e343ee0a7533897940f6e	Open	-	-
-7	12.3.5	7422	3b346418c781089947a0042e75203af74b5d61383ba87b93e9656ee08a91b07c	Open	-	-
-7	12.3.5	7423	f678d838617cc05bbd8d334bc3462032545adcbbe97ddac267ce62c3aa5d1172	Open	-	-
-7	12.3.5	7429	4ed0d941ea8efe0f29889809a7255892f2ab34ce754147f265296c8929453ac6	Open	-	-
-7	12.3.5	7430	3d6f36ab9767e48af03746ae2141689070b706ce25561462ef8c6602ec8d6de0	Open	-	-
-7	12.3.5	7433	0c38004068f7760dc58333c9069bdb6e3dcf3dfa0c525c0521b74605ab29ff9b	Open	-	-
-7	12.3.5	7436	85b1460bb4619ade9cba0c82bf951bfd4828a0a4ca963534c18b0aa681098c88	Open	-	-
-7	12.3.5	7444	2d0b1858d2a502c24117d6bedf9a61b9d64b79a01941c3d3a7889aa9e466238b	Open	-	-
-7	12.3.5	7445	647dcacee2cd4d168f96c960453638bd9235d98f33af84b7fe852dfd21256564	Open	-	-
-7	12.3.5	7448	7deedc60704ab1e53c776b0dcec9806527940a6de54a86aee7070a0e87224011	Open	-	-
-7	12.3.5	7449	1350721b4b2e9125ec76fb875751e4b70c11fbaa0603cd173fc3b441d24a36df	Open	-	-
-7	12.3.5	7454	a843863ff46ce8e513a03bd0f8c555346aa6deb72b41e9c33a60d051c3270884	Open	-	-
-7	12.3.5	7455	b4bd9f1535c61f24ef8d05989b70612fb88773858169dce7e9365af13d11d8eb	Open	-	-
-7	12.3.6	7507	b9b080f56a77b1cef98c086856b4054208a058d57395345ef92f21a3eb97b98f	Open	-	-
-7	12.3.6	7512	a8d79f40ddb79de569d778f1c0b832f9cc266b32274b702cff4ba2b8a0dd1549	Open	-	-
-7	12.3.6	7515	1427a92014b2132703013e13effb701270790cd04221b00f3c8613f450f4c4cf	Open	-	-
-7	12.3.6	7527	1e39f73fbdfaf24546d227de7d42590c8064c45ae81d87f5d27a0ad4dd5a026e	Open	-	-
-7	12.3.6	7534	25450689bdd44d014020b238021b313431cb1f7a86f24e29cecbd1e442edae0a	Open	-	-
-7	12.3.6	7535	af4c93add000a7216baff314a87ef64311bd6a35661b72566bc8bfc946d70a6a	Open	-	-
-7	12.3.7	7598	4c0ba117fc445b14d434780a14124b26c199d68c6bfeeb18d514be478c975f4e	Open	-	-
-7	12.3.7	7604	b4cb234e943002f3aaa30277178e9cec8be7a2a442d3fab81e3725d96b89995c	Open	-	-
-7	12.3.7	7607	bf64e52c6308d1185e1e31b8890f6ad60681cd90dd82be70ff1e3b301384c770	Open	-	-
-7	12.3.7	7776	cd4de1de843e658818e0a2b0478805c730e12e023f2ce4fa47799dd5de8270f2	Open	-	-
-7	12.3.7	7779	437929884f08e8a106475fa25d1a27c85fd27e41f4358a11a5148e56f806183e	Open	-	-
-7	12.3.8	7841	bf20224191c4b2df98eaf48a69c686cc7fd4dfc10a35e2721779ce794e164ab5	Open	-	-
-7	12.3.8	7849	59562cb8ab983ac702de010b824db2f51e054872063909c511c2c0366b258f53	Open	-	-
-7	12.3.8	7850	8921aba6914746cd0c89f18f559462ec614e5f8abb74573e7c45a7b0b49c7d70	Open	-	-
-7	12.3.8	7862	551fcde10c43948dbde9f9ab4993d1374bba9f1feaaf0819209bb4d2b8ad2726	Open	-	-
-7	12.3.8	7867	ef6f122bb98c845c4149ae6494d7ec8b64607b5638fc3096c7134d8f89492c22	Open	-	-
-7	12.3.8	7872	83e1900ee9c0deeddf924ba308b34c42e858170bf55285452d884ee141b5f4f9	Open	-	-
-7	12.3.8	7876	5d3ec2782cd01e8daf2cdc9d7e10166035809ebb57207ee5cfd77a8e3a354213	Open	-	-
-7	12.3.8	7880	f6ca664536d91fffb5ad65fe869db6bc109ee2593fc71c97da9ec3f57f669ba4	Open	-	-
-7	12.3.8	7884	6e558bd6ab4cb9f74b85edba30ea52fa69fe426539b93e3621c27f0c943191b2	Open	-	-
-7	12.3.8	7888	39694c96207e305f01cd7bc6293245c6259c9d931e9f634530e07a58ac46587e	Open	-	-
-7	12.3.8	7892	406b8db4555fff87f9eba73331a89882a9fe18f4f907d23fa04ba6da8f02f081	Open	-	-
-7	12.3.8	7901	0ec151486328e609ad0a66235baac2955807fa7fa2726f67abc83c4094a42ca0	Open	-	-
-7	12.3.8	7910	2cb69d52265fcea6180d0190bf9719169c452f23f8b0ab58d0d01f4fce850b0e	Open	-	-
-7	12.3.8	7919	2d7a98d04931f77077fb19e5d7f64eb2868058c248e88420816680d14226727b	Open	-	-
-7	12.3.8	7925	dad81ba5878586c18e74a1466e685bfa393fe3dece6c4157ff49bef9f81f7f74	Open	-	-
-7	12.3.8	7931	a4ca56474f7c985380e10da9d74a92a41da89a808a1291a65a985b9c52fec08a	Open	-	-
-7	12.3.8	7937	ad307b0aa5a552f2f66c76779278f660a7f1620f81d8636404419c00b77d6bfa	Open	-	-
-7	12.3.8	7941	6c2f6e5c44c5e416800aecfdada3e12a0a4843c9b643ba8d57c3ac8e202077d2	Open	-	-
-7	12.3.8	7949	b87cb42d8a6fb3d3671fde55c94af9e3e8c91fbe232d42f5f318c4da8d674ada	Open	-	-
-7	12.3.8	8029	658473c096c466b520e059e1b1e47f281cb695106e82d0f6a8ec1ec3d97e112a	Open	-	-
-7	12.3.8	8040	62cbe4ee9528997dbbcd5626010183842e7fd9d263c5d302b0ca1e0a5ca4c956	Open	-	-
-7	12.3.8	8114	4326cfe4bec3d102e5f357b4f3c997563666c587a5960406a12f3748f9d5dae0	Open	-	-
-7	12.3.8	8115	b3750e98090bc693ecfcdf675f4db84a52f908f29fd74862b1bf071c580c4cd7	Open	-	-
-7	12.3.8	8130	9fccb50f2a4cf57e8cfc54b032cdec5a186511abe342179130c4f0065fe30a54	Open	-	-
-7	12.3.8	8131	0e4ffff6ea2f1ffa9b1b60e8e0739a5b13cdfb9603080a78eae6c092a8f56f3f	Open	-	-
-7	12.3.8	8141	825337a1a3f71aa4f780c254268d6927b93f144ed85a30edffc0fe1e9aea820c	Open	-	-
+7	12	6953	01193dce9f07da9983d0ba963ed853c152382fb1a81fe1305c3dff64530ddb96	Context	The command may be a function, alias or executable unless the individual rule specifies a form.	-
+7	12	6956	bf1992416e5a7c2327fde8b12693ee992602d84b5257d1e5117319e908dee154	Author	An ebuild must avoid external commands during metadata extraction. Enforcement by a manager is optional.	-
+7	12.1	6964	249f39e8e1e0de7078139084a35072151a3d3119bf1e5ba8dcdb2c1507cb73c2	Author	Declare dependencies for tools outside the common unconditional system set. System members cannot assume that set.	-
+7	12.1.1	6977	3b93c8af7f55de3c2255c652eb18e4e4455af30627d674312d7b5dd547f7ff55	Manager	Check build host tools in setup and after restoring an installed environment.	TestPMSBuildEnvironment/7/native TestPMSBuildEnvironment/7/prefix TestPMSBuildEnvironment/7/installed TestPMSSystemCommands/7/builtins
+7	12.1.1	6979	2843b6cea6fe379608f9b1103c4b5597c2ab4ed0102207309af7fe5e347a12da	Manager	Require the EAPI Bash floor and check for disabled builtins before exercising mapfile.	TestPMSShell/7/version TestPMSShell/7/compat TestPMSSystemCommands/7/builtins
+7	12.1.1	6984	3d6927fbe78e1af0a58898dcee6ab167990e84dd42fb434ed484bb0b8fcd9719	Manager	Verify GNU sed 4 or newer and exercise extended expressions with captures.	TestPMSBuildEnvironment/7/native TestPMSBuildEnvironment/7/prefix TestPMSBuildEnvironment/7/installed TestPMSSystemCommands/7/sed
+7	12.1.1	6989	c09b77d41dae0b8d68c4760381fc343d99405b2bbf3bb98be2f9f75cf218af87	Manager	Verify GNU patch 2.7 or newer and apply an actual unified diff.	TestPMSBuildEnvironment/7/native TestPMSBuildEnvironment/7/prefix TestPMSBuildEnvironment/7/installed TestPMSSystemCommands/7/patch TestPMSDefaultPrepare/7
+7	12.1.1	6996	55b8a971633cd25557e0fdcd90f6d311810cba5625a9ef477c6381998a4f6fb3	Manager	Verify GNU findutils 4.4 or newer and pass a spaced filename through a NUL-delimited pipeline.	TestPMSBuildEnvironment/7/native TestPMSBuildEnvironment/7/prefix TestPMSBuildEnvironment/7/installed TestPMSSystemCommands/7/find-xargs TestPMSExternalCommands/7/batch TestPMSExternalCommands/7/split
+7	12.2	7055	7a75209d3b80e8cbac70e4aefbf4057a01422aa4298867b79e74548956b688f1	Context	Section 8.1 defines the roots and timing for dependency-provided programs.	-
+7	12.3	7063	be96e3deb656843c4af575bdc943ad1be20e6155b464fb0101db1b28b5956f48	Manager	Exercise internal, external and dual forms.	TestPMSExternalCommands/7/batch TestPMSExternalCommands/7/split TestPMSOutput/7/global TestPMSOutput/7/metadata TestPMSEconfLayout/7/native TestPMSCommandStatus/7 TestPMSNonfatalInvocation/7/function TestPMSNonfatalInvocation/7/external TestPMSNonfatalInvocation/7/leading-dash
+7	12.3	7068	1e82ecae6b7d3d96fbacf0c12c183cc109ef82c281a52f18c8a0faacd6db8e81	Manager	Check complete output lines, including a query with a sentinel and the explicit einfon exception.	TestPMSQueryDomains/7 TestPMSOutput/7/partial TestPMSOutput/7/redirect TestPMSOutput/7/escapes
+7	12.3.1	7075	e0a37ed9afabc711f081301dcbb2cd9d04e787de155ef0849f74cfe12944438c	Manager	Abort on helper failure even if a subshell ignores status. Exercise recovery under nonfatal.	TestPMSErrorCommands/7/helper TestPMSErrorCommands/7/xargs TestPMSExternalCommands/7/fatal TestPMSExternalCommands/7/batch TestPMSExternalCommands/7/split
+7	12.3.1	7079	68521a445ea5faabeb832cf3b808195005eda1e28e6c346b0454d764804c2ecb	Context	The following wrapper changes the default failure rule.	-
+7	12.3.1	7082	4a03871b206eed01af49b7ead6fb51822ff298cd84f5d68a3cabd27da52ccb9b	Context	Name of the failure-handling wrapper.	-
+7	12.3.1	7085	3204b2f0275b91c0b37a636f72941c806914f2d4966272c25edf9efc33ecbe92	Manager	Preserve command arguments and exit codes. A failed wrapped helper returns control.	TestPMSCommandStatus/7 TestPMSNonfatalInvocation/7/function TestPMSNonfatalInvocation/7/external TestPMSNonfatalInvocation/7/leading-dash TestPMSErrorCommands/7/nonfatal TestPMSExternalCommands/7/batch TestPMSExternalCommands/7/split
+7	12.3.1	7091	1fb43b57bf2d82e33403c033671d9bdc951f1c4ffaf580f6d61f5a0dc3eefa36	Manager	Call both forms of nonfatal directly and use xargs to reach the executable.	TestPMSCommandStatus/7 TestPMSNonfatalInvocation/7/function TestPMSNonfatalInvocation/7/external TestPMSNonfatalInvocation/7/leading-dash TestPMSExternalCommands/7/batch TestPMSExternalCommands/7/split
+7	12.3.1	7097	c5c2e196815c09ef0379d242f2a2c5f1b786d05ccf8dac31c8ef410b65e7c693	Manager	Test die with and without -n inside and outside nonfatal. Check wrapped assertions against successful and failing pipelines.	TestPMSErrorCommands/7/direct TestPMSErrorCommands/7/nonfatal TestPMSErrorCommands/7/plain TestPMSErrorCommands/7/outside TestPMSPipeline/7/assert TestPMSPipeline/7/wrapped TestPMSCommandStatus/7
+7	12.3.2	7184	a134fdd0e2c31422032ab4556db571784ef9504e320810922af4038e98e3fa59	Manager	Fail on every banned name, even in an ignored subshell, and reject a banned metadata substitution.	TestPMSBannedCommands/7/dohard TestPMSBannedCommands/7/dosed TestPMSBannedCommands/7/einstall TestPMSBannedCommands/7/dohtml TestPMSBannedCommands/7/dolib TestPMSBannedCommands/7/libopts TestPMSBannedCommands/7/global-substitution
+7	12.3.3	7274	c3a78262bfc617eca792bdccf830eb14b63ded1f5a458d2d6427088bd27c428d	Author	Use each sandbox adjustment with one operand during the active phase.	-
+7	12.3.3	7279	959b8bc8a4d30979039e7bb28b577990f21d0b0f9282f42c46ba93467e6c87f1	Context	Sandbox command name.	-
+7	12.3.3	7280	e0b7694311b5d4f8043a20c05dfc21d4f08f001dee56c4f1cc020245dfaac6f7	Manager	Allow an otherwise denied read. Exercise the sandbox with read-only ebuild globals.	TestPMSSandboxCommands/7/read-control TestPMSSandboxCommands/7/addread
+7	12.3.3	7283	7a4abae5992ba2a33e7c6d0afd1dda9dd18df4b8ad81e2cec739dcbf91bdc166	Context	Sandbox command name.	-
+7	12.3.3	7284	f3cf3b338c80d42c2360c7bf7378352e92235d0957625b69c132a025584e6e8f	Manager	Allow an otherwise denied write. Exercise the sandbox with read-only ebuild globals.	TestPMSSandboxCommands/7/write-control TestPMSSandboxCommands/7/addwrite
+7	12.3.3	7287	af4aeecac8081e9fec5f15a437be021cbf48b1303562f399b27ff75245e1fd6e	Context	Sandbox command name.	-
+7	12.3.3	7288	72694397b624a78b504313c2e8287c25188a8f0fad50a4fdce7988af1e85a225	Manager	Deny the write without an access violation or build failure. Exercise the sandbox with read-only ebuild globals.	TestPMSSandboxCommands/7/write-control TestPMSSandboxCommands/7/addpredict
+7	12.3.3	7292	b90eca627baef16ebda099f09af12092259e40ee36cafd22ee46d6c11aa4e694	Context	Sandbox command name.	-
+7	12.3.3	7293	1c247bda6f4d40dfde489aa0118d89866402bc629a92542bb30b5d0bfdebabce	Manager	Revoke read access after a successful read and report the violation. Exercise the sandbox with read-only ebuild globals.	TestPMSSandboxCommands/7/addread TestPMSSandboxCommands/7/adddeny
+7	12.3.4	7298	d16f3ac488c9e8a372bc0361f35e11f0bb6cac2e0116ce108d06529fb2e59497	Author	Serialize installed queries with other manager commands and finish before phase return.	-
+7	12.3.4	7303	cd0ee09b4a7d81a30f252b25626333616465546913720f7598934fca6402dc77	Manager	Reject the obsolete host-root switch and default to the target root.	TestPMSQueryDomains/7 TestPMSPrefixQueryDomains/7 TestPMSQueryEAPI/7
+7	12.3.4	7309	d41eedc4e8509c599b94cda88ec68d0721b72d082aee220de1486724448a2599	Manager	Select build, sysroot or target databases, including Prefix. Reject competing switches.	TestPMSQueryDomains/7 TestPMSPrefixQueryDomains/7 TestPMSQueryEAPI/7 TestPMSPreflightQueryDomains
+7	12.3.4	7322	40e07d0e73c76884781d5befe624a9a9df472ade5a792be55cf267b6ba938ed6	Context	Installed query name.	-
+7	12.3.4	7323	f42b7fc06a94f4f1af3a57794980c55608e5b00229b7431ce818ac061e74ea49	Manager	Require a single atom and distinguish matching and absent providers in each domain.	TestPMSQueryDomains/7 TestPMSPrefixQueryDomains/7 TestPMSQueryEAPI/7 TestPMSPreflightQueryDomains TestPMSHelperNamespace/7/query
+7	12.3.4	7327	03f96791903b3e8a812ffb7c0442af6d86c3b703a7224c383585e364a37f6bba	Context	Installed query name.	-
+7	12.3.4	7328	65142f453961e65cd6207b9cdf8d24ef5467b6126dce0b26f46fb8638293b7ac	Manager	Select the highest matching installed version by domain, ignore unsupported candidates and print an empty result for a miss.	TestPMSQueryDomains/7 TestPMSPrefixQueryDomains/7 TestPMSQueryEAPI/7 TestPMSHelperNamespace/7/query TestMatchAndBestHonorVersionsSlotsRepositoriesAndUse
+7	12.3.5	7397	9e6d8772527d40afe22a7cf6c8b350ab2768cb32f13cf1f1a67b508307dc684d	Manager	Check shell functions at global and phase scope, argument joining and Bash escape handling.	TestPMSOutput/7/phase TestPMSOutput/7/global TestPMSOutput/7/metadata TestPMSOutput/7/ifs TestPMSOutput/7/escapes TestPMSOutput/7/stop TestPMSOutput/7/nul TestPMSOutput/7/redirect
+7	12.3.5	7408	bb3163f08367e0629be85acaa4f1cca2272812e49d7603f2ca98f7f440dcb93c	Manager	Capture standard output separately and verify the structured log and stderr.	TestPMSOutput/7/phase TestPMSOutput/7/global TestPMSOutput/7/metadata TestPMSOutput/7/redirect
+7	12.3.5	7414	2b73e5861087d9e7f30c04cbe1d482db49e34c18333f29380cd156eeb49dae4c	Context	Message function name.	-
+7	12.3.5	7415	e1c2b57b0bde71d70d5034680840e76b002f9fb362d403ae9a44c2294069d503	Manager	Deliver informational lines.	TestPMSOutput/7/phase TestPMSOutput/7/partial
+7	12.3.5	7418	a4950c6ed204cf4bc8272af8dcbcc5a1a5c25558d29d17b43e020729739a9826	Context	Message function name.	-
+7	12.3.5	7419	b6c03a95a856a7e26c05e4922e4fd213fd27ee63da6e343ee0a7533897940f6e	Manager	Join partial lines without inserting a trailing newline.	TestPMSOutput/7/partial TestPMSOutput/7/redirect
+7	12.3.5	7422	3b346418c781089947a0042e75203af74b5d61383ba87b93e9656ee08a91b07c	Context	Message function name.	-
+7	12.3.5	7423	f678d838617cc05bbd8d334bc3462032545adcbbe97ddac267ce62c3aa5d1172	Manager	Keep log messages distinct from ordinary information.	TestPMSOutput/7/phase TestPMSOutput/7/diagnostic
+7	12.3.5	7429	4ed0d941ea8efe0f29889809a7255892f2ab34ce754147f265296c8929453ac6	Context	Message function name.	-
+7	12.3.5	7430	3d6f36ab9767e48af03746ae2141689070b706ce25561462ef8c6602ec8d6de0	Manager	Route warnings away from standard output.	TestPMSOutput/7/phase TestPMSOutput/7/exit TestPMSOutput/7/escapes
+7	12.3.5	7433	0c38004068f7760dc58333c9069bdb6e3dcf3dfa0c525c0521b74605ab29ff9b	Context	Message function name.	-
+7	12.3.5	7436	85b1460bb4619ade9cba0c82bf951bfd4828a0a4ca963534c18b0aa681098c88	Manager	Classify developer warnings separately and keep stdout clear.	TestPMSOutput/7/phase TestPMSOutput/7/escapes
+7	12.3.5	7444	2d0b1858d2a502c24117d6bedf9a61b9d64b79a01941c3d3a7889aa9e466238b	Context	Message function name.	-
+7	12.3.5	7445	647dcacee2cd4d168f96c960453638bd9235d98f33af84b7fe852dfd21256564	Manager	Emit errors outside stdout, including embedded NULs.	TestPMSOutput/7/phase TestPMSOutput/7/nul TestPMSOutput/7/redirect
+7	12.3.5	7448	7deedc60704ab1e53c776b0dcec9806527940a6de54a86aee7070a0e87224011	Context	Message function name.	-
+7	12.3.5	7449	1350721b4b2e9125ec76fb875751e4b70c11fbaa0603cd173fc3b441d24a36df	Manager	Show a start message for a long operation.	TestPMSOutput/7/phase TestPMSOutput/7/ifs
+7	12.3.5	7454	a843863ff46ce8e513a03bd0f8c555346aa6deb72b41e9c33a60d051c3270884	Context	Message function name.	-
+7	12.3.5	7455	b4bd9f1535c61f24ef8d05989b70612fb88773858169dce7e9365af13d11d8eb	Manager	Suppress the optional message on success. On failure preserve the message, indicator and numeric exit status.	TestPMSOutput/7/phase TestPMSOutput/7/ifs TestPMSOutput/7/decimal TestPMSOutput/7/failure
+7	12.3.6	7507	b9b080f56a77b1cef98c086856b4054208a058d57395345ef92f21a3eb97b98f	Author	Use error helpers before returning from the phase.	-
+7	12.3.6	7512	a8d79f40ddb79de569d778f1c0b832f9cc266b32274b702cff4ba2b8a0dd1549	Context	Error or pipeline command name.	-
+7	12.3.6	7515	1427a92014b2132703013e13effb701270790cd04221b00f3c8613f450f4c4cf	Manager	Abort and display the error unless both nonfatal and -n apply.	TestPMSErrorCommands/7/direct TestPMSErrorCommands/7/nonfatal TestPMSErrorCommands/7/plain TestPMSErrorCommands/7/outside TestPMSLiteralOptions/7/die
+7	12.3.6	7527	1e39f73fbdfaf24546d227de7d42590c8064c45ae81d87f5d27a0ad4dd5a026e	Manager	Propagate fatal errors through subshells, substitutions and pipelines.	TestPMSErrorCommands/7/subshell TestPMSErrorCommands/7/capture TestPMSErrorCommands/7/nested TestPMSErrorCommands/7/pipe TestPMSErrorCommands/7/process TestPMSErrorCommands/7/metadata
+7	12.3.6	7534	25450689bdd44d014020b238021b313431cb1f7a86f24e29cecbd1e442edae0a	Context	Error or pipeline command name.	-
+7	12.3.6	7535	af4c93add000a7216baff314a87ef64311bd6a35661b72566bc8bfc946d70a6a	Manager	Detect a failing non-final pipeline element and pass the message and -n through to die.	TestPMSPipeline/7/assert TestPMSPipeline/7/wrapped TestPMSCommandStatus/7
+7	12.3.7	7598	4c0ba117fc445b14d434780a14124b26c199d68c6bfeeb18d514be478c975f4e	Author	Apply patches while the preparation phase is active.	-
+7	12.3.7	7604	b4cb234e943002f3aaa30277178e9cec8be7a2a442d3fab81e3725d96b89995c	Context	Patch command name.	-
+7	12.3.7	7607	bf64e52c6308d1185e1e31b8890f6ad60681cd90dd82be70ff1e3b301384c770	Manager	Check option separation, directory order, required operands and fatal or recoverable failures.	TestPMSPatchDirectory/7 TestPMSPatchFailure/7/direct TestPMSPatchFailure/7/recover TestPMSPatchOperands/7/separator TestPMSPatchOperands/7/ordinary TestPMSPatchOperands/7/mixed TestPMSPatchOperands/7/none TestPMSPatchOperands/7/empty TestPMSPatchOperands/7/stop
+7	12.3.7	7776	cd4de1de843e658818e0a2b0478805c730e12e023f2ce4fa47799dd5de8270f2	Context	Patch command name.	-
+7	12.3.7	7779	437929884f08e8a106475fa25d1a27c85fd27e41f4358a11a5148e56f806183e	Manager	Use the current source directory and process user patches once. Check repeat calls, empty input and failed applications.	TestPMSUserPatchLocation/7 TestPMSDefaultPrepare/7 TestPMSPatchFailure/7/user TestPMSPatchFailure/7/recover TestPMSPatchFailure/7/empty
+7	12.3.8	7841	bf20224191c4b2df98eaf48a69c686cc7fd4dfc10a35e2721779ce794e164ab5	Author	Use the build helpers during the applicable active phases.	-
+7	12.3.8	7849	59562cb8ab983ac702de010b824db2f51e054872063909c511c2c0366b258f53	Context	Autoconf helper name.	-
+7	12.3.8	7850	8921aba6914746cd0c89f18f559462ec614e5f8abb74573e7c45a7b0b49c7d70	Manager	Locate configure in the current directory or ECONF_SOURCE and append caller arguments intact.	TestPMSEconfOptions/7 TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross
+7	12.3.8	7862	551fcde10c43948dbde9f9ab4993d1374bba9f1feaaf0819209bb4d2b8ad2726	Manager	Compare the complete default argument set and its position before caller options.	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross
+7	12.3.8	7867	ef6f122bb98c845c4149ae6494d7ec8b64607b5638fc3096c7134d8f89492c22	Manager	Default to usr under EPREFIX and honor caller overrides.	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross TestPMSEconfOptions/7 TestPMSEconfContext/7/readonly
+7	12.3.8	7872	83e1900ee9c0deeddf924ba308b34c42e858170bf55285452d884ee141b5f4f9	Manager	Compare --mandir with its required path under the active offset prefix.	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross
+7	12.3.8	7876	5d3ec2782cd01e8daf2cdc9d7e10166035809ebb57207ee5cfd77a8e3a354213	Manager	Compare --infodir with its required path under the active offset prefix.	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross
+7	12.3.8	7880	f6ca664536d91fffb5ad65fe869db6bc109ee2593fc71c97da9ec3f57f669ba4	Manager	Compare --datadir with its required path under the active offset prefix.	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross
+7	12.3.8	7884	6e558bd6ab4cb9f74b85edba30ea52fa69fe426539b93e3621c27f0c943191b2	Manager	Compare --sysconfdir with its required path under the active offset prefix.	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross
+7	12.3.8	7888	39694c96207e305f01cd7bc6293245c6259c9d931e9f634530e07a58ac46587e	Manager	Compare --localstatedir with its required path under the active offset prefix.	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross
+7	12.3.8	7892	406b8db4555fff87f9eba73331a89882a9fe18f4f907d23fa04ba6da8f02f081	Manager	Compare --docdir in native, Prefix and cross builds. Omit it when absent from the help text.	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross TestPMSEconfContext/7/case TestPMSEconfContext/7/no-help-options
+7	12.3.8	7901	0ec151486328e609ad0a66235baac2955807fa7fa2726f67abc83c4094a42ca0	Manager	Compare --htmldir in native, Prefix and cross builds. Omit it when absent from the help text.	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross TestPMSEconfContext/7/case TestPMSEconfContext/7/no-help-options
+7	12.3.8	7910	2cb69d52265fcea6180d0190bf9719169c452f23f8b0ab58d0d01f4fce850b0e	Manager	Compare --with-sysroot in native, Prefix and cross builds. Omit it when absent from the help text.	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross TestPMSEconfContext/7/case TestPMSEconfContext/7/no-help-options
+7	12.3.8	7919	2d7a98d04931f77077fb19e5d7f64eb2868058c248e88420816680d14226727b	Manager	Check --build against the configured machine tuple. Omit it for unset optional tuples.	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross TestPMSEconfOptions/7
+7	12.3.8	7925	dad81ba5878586c18e74a1466e685bfa393fe3dece6c4157ff49bef9f81f7f74	Manager	Check --host against the configured machine tuple.	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross TestPMSEconfOptions/7
+7	12.3.8	7931	a4ca56474f7c985380e10da9d74a92a41da89a808a1291a65a985b9c52fec08a	Manager	Check --target against the configured machine tuple. Omit it for unset optional tuples.	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross TestPMSEconfOptions/7
+7	12.3.8	7937	ad307b0aa5a552f2f66c76779278f660a7f1620f81d8636404419c00b77d6bfa	Manager	Resolve the ABI library path under the chosen prefix, including empty and overridden values.	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross TestPMSEconfOptions/7 TestPMSEconfContext/7/abi TestPMSEconfContext/7/readonly
+7	12.3.8	7941	6c2f6e5c44c5e416800aecfdada3e12a0a4843c9b643ba8d57c3ac8e202077d2	Manager	Compare --disable-dependency-tracking in native, Prefix and cross builds. Omit it when absent from the help text.	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross TestPMSEconfContext/7/case TestPMSEconfContext/7/no-help-options
+7	12.3.8	7949	b87cb42d8a6fb3d3671fde55c94af9e3e8c91fbe232d42f5f318c4da8d674ada	Manager	Compare --disable-silent-rules in native, Prefix and cross builds. Omit it when absent from the help text.	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross TestPMSEconfContext/7/case TestPMSEconfContext/7/no-help-options
+7	12.3.8	8029	658473c096c466b520e059e1b1e47f281cb695106e82d0f6a8ec1ec3d97e112a	Context	The offset prefix comes from the root definitions in chapter 11.	-
+7	12.3.8	8040	62cbe4ee9528997dbbcd5626010183842e7fd9d263c5d302b0ca1e0a5ca4c956	Manager	Require an internal function. Propagate failed help and configure invocations, with nonfatal recovery.	TestPMSEconfLayout/7/native TestPMSEconfLayout/7/prefix TestPMSEconfLayout/7/cross TestPMSEconfContext/7/fatal-help TestPMSEconfContext/7/fatal-run TestPMSEconfOptions/7
+7	12.3.8	8114	4326cfe4bec3d102e5f357b4f3c997563666c587a5960406a12f3748f9d5dae0	Context	Make helper name.	-
+7	12.3.8	8115	b3750e98090bc693ecfcdf675f4db84a52f908f29fd74862b1bf071c580c4cd7	Manager	Use the requested program or make, pass options before caller arguments, support xargs and check failure status.	TestPMSEmakeInvocation/7/program TestPMSEmakeInvocation/7/multiline TestPMSEmakeInvocation/7/override TestPMSEmakeInvocation/7/nonfatal TestPMSEmakeInvocation/7/empty-make TestPMSExternalCommands/7/batch TestPMSExternalCommands/7/split TestPMSDefaultBuild/7/src_compile
+7	12.3.8	8130	9fccb50f2a4cf57e8cfc54b032cdec5a186511abe342179130c4f0065fe30a54	Context	Legacy installation helper name.	-
+7	12.3.8	8131	0e4ffff6ea2f1ffa9b1b60e8e0739a5b13cdfb9603080a78eae6c092a8f56f3f	Manager	Abort on the banned einstall command instead of invoking the legacy recipe.	TestPMSBannedCommands/7/einstall
+7	12.3.8	8141	825337a1a3f71aa4f780c254268d6927b93f144ed85a30edffc0fe1e9aea820c	Context	Explanation of ED in the legacy recipe. All three editions ban einstall.	-
 7	12.3.9	8185	0e208f371905cccf80bd46186fbbffc971439724b1fe7e6645e0ce697e142268	Open	-	-
 7	12.3.9	8200	084c8ed5b2a0ff064f5a134e7762ccbd1f413027afdc50261c3462b6cef5cb5f	Open	-	-
 7	12.3.9	8201	bd7aa3e2e8b7cc333e8430f9aa3cee97eeb2050da215c57d54b54e2510d3d51a	Open	-	-
@@ -1396,97 +1396,97 @@ EAPI	Section	Line	SHA256	Scope	Review	Cases
 8	11.3	7384	4d624ca468fe59c23b49ccaa74b58cd4270f28004f949fef01108fe7a9dd6bed	Manager	Keep related roots protected through postinst, including replacement hooks.	TestPMSPhaseExclusivity/8 TestPMSCrossRootExclusion/8 TestPMSInterruptedUpgrade/8/pkg_postrm TestPMSInterruptedUpgrade/8/pkg_postinst
 8	11.3	7389	1ad616f22ebfacacf88f3d163a28849d503c2f074c23b29636b20b2688c50b55	Manager	Run non-default package hooks exclusively against other Arise writers. Independent managers do not share the full lock.	TestPMSPhaseExclusivity/8 TestPMSCrossRootExclusion/8 TestPMSPhaseLock/hook TestPMSInterruptedUpgrade/8/pkg_pretend TestPMSInterruptedUpgrade/8/pkg_prerm TestPMSStandaloneHooks/8/arise TestPMSStandaloneHooks/8/prefix
 8	11.3	7392	d4ca3f13292eb24bb2f36e02ec3797a4ce728a170837bd3d196d35fd18f851b0	Manager	Check exact phase counts per build, including interruption and fresh retry.	TestPMSSourcePhaseOrder/8/enabled TestPMSBinaryReplacementOrder/8 TestPMSInterruptedUpgrade/8/pkg_pretend TestPMSInterruptedUpgrade/8/pkg_setup TestPMSInterruptedUpgrade/8/src_unpack TestPMSInterruptedUpgrade/8/src_prepare TestPMSInterruptedUpgrade/8/src_configure TestPMSInterruptedUpgrade/8/src_compile TestPMSInterruptedUpgrade/8/src_test TestPMSInterruptedUpgrade/8/src_install TestPMSInterruptedUpgrade/8/pkg_preinst TestPMSInterruptedUpgrade/8/pkg_prerm TestPMSInterruptedUpgrade/8/pkg_postrm TestPMSInterruptedUpgrade/8/pkg_postinst
-8	12	7404	01193dce9f07da9983d0ba963ed853c152382fb1a81fe1305c3dff64530ddb96	Open	-	-
-8	12	7407	bf1992416e5a7c2327fde8b12693ee992602d84b5257d1e5117319e908dee154	Open	-	-
-8	12.1	7415	249f39e8e1e0de7078139084a35072151a3d3119bf1e5ba8dcdb2c1507cb73c2	Open	-	-
-8	12.1.1	7428	3b93c8af7f55de3c2255c652eb18e4e4455af30627d674312d7b5dd547f7ff55	Open	-	-
-8	12.1.1	7431	e781452845ab0aa1e6a6b7073b06c01cdc5e5ea03101aa61d0c435b0d15d527d	Open	-	-
-8	12.1.1	7435	3d6927fbe78e1af0a58898dcee6ab167990e84dd42fb434ed484bb0b8fcd9719	Open	-	-
-8	12.1.1	7440	c09b77d41dae0b8d68c4760381fc343d99405b2bbf3bb98be2f9f75cf218af87	Open	-	-
-8	12.1.1	7447	55b8a971633cd25557e0fdcd90f6d311810cba5625a9ef477c6381998a4f6fb3	Open	-	-
-8	12.2	7507	7a75209d3b80e8cbac70e4aefbf4057a01422aa4298867b79e74548956b688f1	Open	-	-
-8	12.3	7515	be96e3deb656843c4af575bdc943ad1be20e6155b464fb0101db1b28b5956f48	Open	-	-
-8	12.3	7520	1e82ecae6b7d3d96fbacf0c12c183cc109ef82c281a52f18c8a0faacd6db8e81	Open	-	-
-8	12.3.1	7527	e0a37ed9afabc711f081301dcbb2cd9d04e787de155ef0849f74cfe12944438c	Open	-	-
-8	12.3.1	7531	68521a445ea5faabeb832cf3b808195005eda1e28e6c346b0454d764804c2ecb	Open	-	-
-8	12.3.1	7535	4a03871b206eed01af49b7ead6fb51822ff298cd84f5d68a3cabd27da52ccb9b	Open	-	-
-8	12.3.1	7539	e8eefe09acdbc55e0e777d878cd45ab399497a6002d5d440eb7b7a47b1b49506	Open	-	-
-8	12.3.1	7545	1fb43b57bf2d82e33403c033671d9bdc951f1c4ffaf580f6d61f5a0dc3eefa36	Open	-	-
-8	12.3.1	7551	c5c2e196815c09ef0379d242f2a2c5f1b786d05ccf8dac31c8ef410b65e7c693	Open	-	-
-8	12.3.2	7639	a134fdd0e2c31422032ab4556db571784ef9504e320810922af4038e98e3fa59	Open	-	-
-8	12.3.3	7766	c3a78262bfc617eca792bdccf830eb14b63ded1f5a458d2d6427088bd27c428d	Open	-	-
-8	12.3.3	7772	959b8bc8a4d30979039e7bb28b577990f21d0b0f9282f42c46ba93467e6c87f1	Open	-	-
-8	12.3.3	7774	e0b7694311b5d4f8043a20c05dfc21d4f08f001dee56c4f1cc020245dfaac6f7	Open	-	-
-8	12.3.3	7778	7a4abae5992ba2a33e7c6d0afd1dda9dd18df4b8ad81e2cec739dcbf91bdc166	Open	-	-
-8	12.3.3	7780	f3cf3b338c80d42c2360c7bf7378352e92235d0957625b69c132a025584e6e8f	Open	-	-
-8	12.3.3	7784	af4aeecac8081e9fec5f15a437be021cbf48b1303562f399b27ff75245e1fd6e	Open	-	-
-8	12.3.3	7786	72694397b624a78b504313c2e8287c25188a8f0fad50a4fdce7988af1e85a225	Open	-	-
-8	12.3.3	7791	b90eca627baef16ebda099f09af12092259e40ee36cafd22ee46d6c11aa4e694	Open	-	-
-8	12.3.3	7793	1c247bda6f4d40dfde489aa0118d89866402bc629a92542bb30b5d0bfdebabce	Open	-	-
-8	12.3.4	7798	d16f3ac488c9e8a372bc0361f35e11f0bb6cac2e0116ce108d06529fb2e59497	Open	-	-
-8	12.3.4	7803	cd0ee09b4a7d81a30f252b25626333616465546913720f7598934fca6402dc77	Open	-	-
-8	12.3.4	7809	d41eedc4e8509c599b94cda88ec68d0721b72d082aee220de1486724448a2599	Open	-	-
-8	12.3.4	7823	40e07d0e73c76884781d5befe624a9a9df472ade5a792be55cf267b6ba938ed6	Open	-	-
-8	12.3.4	7827	f42b7fc06a94f4f1af3a57794980c55608e5b00229b7431ce818ac061e74ea49	Open	-	-
-8	12.3.4	7832	03f96791903b3e8a812ffb7c0442af6d86c3b703a7224c383585e364a37f6bba	Open	-	-
-8	12.3.4	7834	d2c7f6dcafdfd037bc9cf03659c6babe681a9feaed539b7971cb14d80d8ffce3	Open	-	-
-8	12.3.5	7904	9e6d8772527d40afe22a7cf6c8b350ab2768cb32f13cf1f1a67b508307dc684d	Open	-	-
-8	12.3.5	7915	bb3163f08367e0629be85acaa4f1cca2272812e49d7603f2ca98f7f440dcb93c	Open	-	-
-8	12.3.5	7922	2b73e5861087d9e7f30c04cbe1d482db49e34c18333f29380cd156eeb49dae4c	Open	-	-
-8	12.3.5	7924	e1c2b57b0bde71d70d5034680840e76b002f9fb362d403ae9a44c2294069d503	Open	-	-
-8	12.3.5	7928	a4950c6ed204cf4bc8272af8dcbcc5a1a5c25558d29d17b43e020729739a9826	Open	-	-
-8	12.3.5	7930	b6c03a95a856a7e26c05e4922e4fd213fd27ee63da6e343ee0a7533897940f6e	Open	-	-
-8	12.3.5	7934	3b346418c781089947a0042e75203af74b5d61383ba87b93e9656ee08a91b07c	Open	-	-
-8	12.3.5	7936	f678d838617cc05bbd8d334bc3462032545adcbbe97ddac267ce62c3aa5d1172	Open	-	-
-8	12.3.5	7943	4ed0d941ea8efe0f29889809a7255892f2ab34ce754147f265296c8929453ac6	Open	-	-
-8	12.3.5	7945	3d6f36ab9767e48af03746ae2141689070b706ce25561462ef8c6602ec8d6de0	Open	-	-
-8	12.3.5	7949	0c38004068f7760dc58333c9069bdb6e3dcf3dfa0c525c0521b74605ab29ff9b	Open	-	-
-8	12.3.5	7953	85b1460bb4619ade9cba0c82bf951bfd4828a0a4ca963534c18b0aa681098c88	Open	-	-
-8	12.3.5	7962	2d0b1858d2a502c24117d6bedf9a61b9d64b79a01941c3d3a7889aa9e466238b	Open	-	-
-8	12.3.5	7964	647dcacee2cd4d168f96c960453638bd9235d98f33af84b7fe852dfd21256564	Open	-	-
-8	12.3.5	7968	7deedc60704ab1e53c776b0dcec9806527940a6de54a86aee7070a0e87224011	Open	-	-
-8	12.3.5	7972	1350721b4b2e9125ec76fb875751e4b70c11fbaa0603cd173fc3b441d24a36df	Open	-	-
-8	12.3.5	7978	a843863ff46ce8e513a03bd0f8c555346aa6deb72b41e9c33a60d051c3270884	Open	-	-
-8	12.3.5	7980	b4bd9f1535c61f24ef8d05989b70612fb88773858169dce7e9365af13d11d8eb	Open	-	-
-8	12.3.6	8033	b9b080f56a77b1cef98c086856b4054208a058d57395345ef92f21a3eb97b98f	Open	-	-
-8	12.3.6	8039	a8d79f40ddb79de569d778f1c0b832f9cc266b32274b702cff4ba2b8a0dd1549	Open	-	-
-8	12.3.6	8043	1427a92014b2132703013e13effb701270790cd04221b00f3c8613f450f4c4cf	Open	-	-
-8	12.3.6	8055	1e39f73fbdfaf24546d227de7d42590c8064c45ae81d87f5d27a0ad4dd5a026e	Open	-	-
-8	12.3.6	8063	25450689bdd44d014020b238021b313431cb1f7a86f24e29cecbd1e442edae0a	Open	-	-
-8	12.3.6	8065	af4c93add000a7216baff314a87ef64311bd6a35661b72566bc8bfc946d70a6a	Open	-	-
-8	12.3.7	8129	4c0ba117fc445b14d434780a14124b26c199d68c6bfeeb18d514be478c975f4e	Open	-	-
-8	12.3.7	8136	b4cb234e943002f3aaa30277178e9cec8be7a2a442d3fab81e3725d96b89995c	Open	-	-
-8	12.3.7	8140	bf64e52c6308d1185e1e31b8890f6ad60681cd90dd82be70ff1e3b301384c770	Open	-	-
-8	12.3.7	8311	cd4de1de843e658818e0a2b0478805c730e12e023f2ce4fa47799dd5de8270f2	Open	-	-
-8	12.3.7	8315	437929884f08e8a106475fa25d1a27c85fd27e41f4358a11a5148e56f806183e	Open	-	-
-8	12.3.8	8376	7cc25f5b0542d7d6cbdf2287c98885deedc9e60f96c887435a796d2ca7bf4682	Open	-	-
-8	12.3.8	8386	59562cb8ab983ac702de010b824db2f51e054872063909c511c2c0366b258f53	Open	-	-
-8	12.3.8	8388	8921aba6914746cd0c89f18f559462ec614e5f8abb74573e7c45a7b0b49c7d70	Open	-	-
-8	12.3.8	8400	551fcde10c43948dbde9f9ab4993d1374bba9f1feaaf0819209bb4d2b8ad2726	Open	-	-
-8	12.3.8	8406	ef6f122bb98c845c4149ae6494d7ec8b64607b5638fc3096c7134d8f89492c22	Open	-	-
-8	12.3.8	8412	83e1900ee9c0deeddf924ba308b34c42e858170bf55285452d884ee141b5f4f9	Open	-	-
-8	12.3.8	8417	5d3ec2782cd01e8daf2cdc9d7e10166035809ebb57207ee5cfd77a8e3a354213	Open	-	-
-8	12.3.8	8422	f6ca664536d91fffb5ad65fe869db6bc109ee2593fc71c97da9ec3f57f669ba4	Open	-	-
-8	12.3.8	8427	1d50172f9f0ddea70eabb510a6f9389a2cb3a60f065aa8b73428ec7231ec7920	Open	-	-
-8	12.3.8	8437	6e558bd6ab4cb9f74b85edba30ea52fa69fe426539b93e3621c27f0c943191b2	Open	-	-
-8	12.3.8	8442	39694c96207e305f01cd7bc6293245c6259c9d931e9f634530e07a58ac46587e	Open	-	-
-8	12.3.8	8449	406b8db4555fff87f9eba73331a89882a9fe18f4f907d23fa04ba6da8f02f081	Open	-	-
-8	12.3.8	8459	0ec151486328e609ad0a66235baac2955807fa7fa2726f67abc83c4094a42ca0	Open	-	-
-8	12.3.8	8469	c6c253e11cdff030f274dec20e78ab8bc002587102fb68f993b1e2781ea97fdf	Open	-	-
-8	12.3.8	8479	2d7a98d04931f77077fb19e5d7f64eb2868058c248e88420816680d14226727b	Open	-	-
-8	12.3.8	8486	dad81ba5878586c18e74a1466e685bfa393fe3dece6c4157ff49bef9f81f7f74	Open	-	-
-8	12.3.8	8491	a4ca56474f7c985380e10da9d74a92a41da89a808a1291a65a985b9c52fec08a	Open	-	-
-8	12.3.8	8498	ad307b0aa5a552f2f66c76779278f660a7f1620f81d8636404419c00b77d6bfa	Open	-	-
-8	12.3.8	8503	6c2f6e5c44c5e416800aecfdada3e12a0a4843c9b643ba8d57c3ac8e202077d2	Open	-	-
-8	12.3.8	8512	b87cb42d8a6fb3d3671fde55c94af9e3e8c91fbe232d42f5f318c4da8d674ada	Open	-	-
-8	12.3.8	8521	df77208d0e71cd91e9773291ab8767050f8965cbcf4604d3f97c1a4223cb7086	Open	-	-
-8	12.3.8	8627	658473c096c466b520e059e1b1e47f281cb695106e82d0f6a8ec1ec3d97e112a	Open	-	-
-8	12.3.8	8638	62cbe4ee9528997dbbcd5626010183842e7fd9d263c5d302b0ca1e0a5ca4c956	Open	-	-
-8	12.3.8	8711	4326cfe4bec3d102e5f357b4f3c997563666c587a5960406a12f3748f9d5dae0	Open	-	-
-8	12.3.8	8713	b3750e98090bc693ecfcdf675f4db84a52f908f29fd74862b1bf071c580c4cd7	Open	-	-
-8	12.3.8	8731	9fccb50f2a4cf57e8cfc54b032cdec5a186511abe342179130c4f0065fe30a54	Open	-	-
-8	12.3.8	8733	0e4ffff6ea2f1ffa9b1b60e8e0739a5b13cdfb9603080a78eae6c092a8f56f3f	Open	-	-
-8	12.3.8	8743	825337a1a3f71aa4f780c254268d6927b93f144ed85a30edffc0fe1e9aea820c	Open	-	-
+8	12	7404	01193dce9f07da9983d0ba963ed853c152382fb1a81fe1305c3dff64530ddb96	Context	The command may be a function, alias or executable unless the individual rule specifies a form.	-
+8	12	7407	bf1992416e5a7c2327fde8b12693ee992602d84b5257d1e5117319e908dee154	Author	An ebuild must avoid external commands during metadata extraction. Enforcement by a manager is optional.	-
+8	12.1	7415	249f39e8e1e0de7078139084a35072151a3d3119bf1e5ba8dcdb2c1507cb73c2	Author	Declare dependencies for tools outside the common unconditional system set. System members cannot assume that set.	-
+8	12.1.1	7428	3b93c8af7f55de3c2255c652eb18e4e4455af30627d674312d7b5dd547f7ff55	Manager	Check build host tools in setup and after restoring an installed environment.	TestPMSBuildEnvironment/8/native TestPMSBuildEnvironment/8/prefix TestPMSBuildEnvironment/8/installed TestPMSSystemCommands/8/builtins
+8	12.1.1	7431	e781452845ab0aa1e6a6b7073b06c01cdc5e5ea03101aa61d0c435b0d15d527d	Manager	Require the EAPI Bash floor and check for disabled builtins before exercising mapfile.	TestPMSShell/8/version TestPMSShell/8/compat TestPMSSystemCommands/8/builtins
+8	12.1.1	7435	3d6927fbe78e1af0a58898dcee6ab167990e84dd42fb434ed484bb0b8fcd9719	Manager	Verify GNU sed 4 or newer and exercise extended expressions with captures.	TestPMSBuildEnvironment/8/native TestPMSBuildEnvironment/8/prefix TestPMSBuildEnvironment/8/installed TestPMSSystemCommands/8/sed
+8	12.1.1	7440	c09b77d41dae0b8d68c4760381fc343d99405b2bbf3bb98be2f9f75cf218af87	Manager	Verify GNU patch 2.7 or newer and apply an actual unified diff.	TestPMSBuildEnvironment/8/native TestPMSBuildEnvironment/8/prefix TestPMSBuildEnvironment/8/installed TestPMSSystemCommands/8/patch TestPMSDefaultPrepare/8
+8	12.1.1	7447	55b8a971633cd25557e0fdcd90f6d311810cba5625a9ef477c6381998a4f6fb3	Manager	Verify GNU findutils 4.4 or newer and pass a spaced filename through a NUL-delimited pipeline.	TestPMSBuildEnvironment/8/native TestPMSBuildEnvironment/8/prefix TestPMSBuildEnvironment/8/installed TestPMSSystemCommands/8/find-xargs TestPMSExternalCommands/8/batch TestPMSExternalCommands/8/split
+8	12.2	7507	7a75209d3b80e8cbac70e4aefbf4057a01422aa4298867b79e74548956b688f1	Context	Section 8.1 defines the roots and timing for dependency-provided programs.	-
+8	12.3	7515	be96e3deb656843c4af575bdc943ad1be20e6155b464fb0101db1b28b5956f48	Manager	Exercise internal, external and dual forms.	TestPMSExternalCommands/8/batch TestPMSExternalCommands/8/split TestPMSOutput/8/global TestPMSOutput/8/metadata TestPMSEconfLayout/8/native TestPMSCommandStatus/8 TestPMSNonfatalInvocation/8/function TestPMSNonfatalInvocation/8/external TestPMSNonfatalInvocation/8/leading-dash
+8	12.3	7520	1e82ecae6b7d3d96fbacf0c12c183cc109ef82c281a52f18c8a0faacd6db8e81	Manager	Check complete output lines, including a query with a sentinel and the explicit einfon exception.	TestPMSQueryDomains/8 TestPMSOutput/8/partial TestPMSOutput/8/redirect TestPMSOutput/8/escapes
+8	12.3.1	7527	e0a37ed9afabc711f081301dcbb2cd9d04e787de155ef0849f74cfe12944438c	Manager	Abort on helper failure even if a subshell ignores status. Exercise recovery under nonfatal.	TestPMSErrorCommands/8/helper TestPMSErrorCommands/8/xargs TestPMSExternalCommands/8/fatal TestPMSExternalCommands/8/batch TestPMSExternalCommands/8/split
+8	12.3.1	7531	68521a445ea5faabeb832cf3b808195005eda1e28e6c346b0454d764804c2ecb	Context	The following wrapper changes the default failure rule.	-
+8	12.3.1	7535	4a03871b206eed01af49b7ead6fb51822ff298cd84f5d68a3cabd27da52ccb9b	Context	Name of the failure-handling wrapper.	-
+8	12.3.1	7539	e8eefe09acdbc55e0e777d878cd45ab399497a6002d5d440eb7b7a47b1b49506	Manager	Preserve command arguments and exit codes. A failed wrapped helper returns control.	TestPMSCommandStatus/8 TestPMSNonfatalInvocation/8/function TestPMSNonfatalInvocation/8/external TestPMSNonfatalInvocation/8/leading-dash TestPMSErrorCommands/8/nonfatal TestPMSExternalCommands/8/batch TestPMSExternalCommands/8/split
+8	12.3.1	7545	1fb43b57bf2d82e33403c033671d9bdc951f1c4ffaf580f6d61f5a0dc3eefa36	Manager	Call both forms of nonfatal directly and use xargs to reach the executable.	TestPMSCommandStatus/8 TestPMSNonfatalInvocation/8/function TestPMSNonfatalInvocation/8/external TestPMSNonfatalInvocation/8/leading-dash TestPMSExternalCommands/8/batch TestPMSExternalCommands/8/split
+8	12.3.1	7551	c5c2e196815c09ef0379d242f2a2c5f1b786d05ccf8dac31c8ef410b65e7c693	Manager	Test die with and without -n inside and outside nonfatal. Check wrapped assertions against successful and failing pipelines.	TestPMSErrorCommands/8/direct TestPMSErrorCommands/8/nonfatal TestPMSErrorCommands/8/plain TestPMSErrorCommands/8/outside TestPMSPipeline/8/assert TestPMSPipeline/8/wrapped TestPMSCommandStatus/8
+8	12.3.2	7639	a134fdd0e2c31422032ab4556db571784ef9504e320810922af4038e98e3fa59	Manager	Fail on every banned name, even in an ignored subshell, and reject a banned metadata substitution.	TestPMSBannedCommands/8/dohard TestPMSBannedCommands/8/dosed TestPMSBannedCommands/8/einstall TestPMSBannedCommands/8/dohtml TestPMSBannedCommands/8/dolib TestPMSBannedCommands/8/libopts TestPMSBannedCommands/8/global-substitution TestPMSBannedCommands/8/useq TestPMSBannedCommands/8/hasv TestPMSBannedCommands/8/hasq
+8	12.3.3	7766	c3a78262bfc617eca792bdccf830eb14b63ded1f5a458d2d6427088bd27c428d	Author	Use each sandbox adjustment with one operand during the active phase.	-
+8	12.3.3	7772	959b8bc8a4d30979039e7bb28b577990f21d0b0f9282f42c46ba93467e6c87f1	Context	Sandbox command name.	-
+8	12.3.3	7774	e0b7694311b5d4f8043a20c05dfc21d4f08f001dee56c4f1cc020245dfaac6f7	Manager	Allow an otherwise denied read. Exercise the sandbox with read-only ebuild globals.	TestPMSSandboxCommands/8/read-control TestPMSSandboxCommands/8/addread
+8	12.3.3	7778	7a4abae5992ba2a33e7c6d0afd1dda9dd18df4b8ad81e2cec739dcbf91bdc166	Context	Sandbox command name.	-
+8	12.3.3	7780	f3cf3b338c80d42c2360c7bf7378352e92235d0957625b69c132a025584e6e8f	Manager	Allow an otherwise denied write. Exercise the sandbox with read-only ebuild globals.	TestPMSSandboxCommands/8/write-control TestPMSSandboxCommands/8/addwrite
+8	12.3.3	7784	af4aeecac8081e9fec5f15a437be021cbf48b1303562f399b27ff75245e1fd6e	Context	Sandbox command name.	-
+8	12.3.3	7786	72694397b624a78b504313c2e8287c25188a8f0fad50a4fdce7988af1e85a225	Manager	Deny the write without an access violation or build failure. Exercise the sandbox with read-only ebuild globals.	TestPMSSandboxCommands/8/write-control TestPMSSandboxCommands/8/addpredict
+8	12.3.3	7791	b90eca627baef16ebda099f09af12092259e40ee36cafd22ee46d6c11aa4e694	Context	Sandbox command name.	-
+8	12.3.3	7793	1c247bda6f4d40dfde489aa0118d89866402bc629a92542bb30b5d0bfdebabce	Manager	Revoke read access after a successful read and report the violation. Exercise the sandbox with read-only ebuild globals.	TestPMSSandboxCommands/8/addread TestPMSSandboxCommands/8/adddeny
+8	12.3.4	7798	d16f3ac488c9e8a372bc0361f35e11f0bb6cac2e0116ce108d06529fb2e59497	Author	Serialize installed queries with other manager commands and finish before phase return.	-
+8	12.3.4	7803	cd0ee09b4a7d81a30f252b25626333616465546913720f7598934fca6402dc77	Manager	Reject the obsolete host-root switch and default to the target root.	TestPMSQueryDomains/8 TestPMSPrefixQueryDomains/8 TestPMSQueryEAPI/8
+8	12.3.4	7809	d41eedc4e8509c599b94cda88ec68d0721b72d082aee220de1486724448a2599	Manager	Select build, sysroot or target databases, including Prefix. Reject competing switches.	TestPMSQueryDomains/8 TestPMSPrefixQueryDomains/8 TestPMSQueryEAPI/8 TestPMSPreflightQueryDomains
+8	12.3.4	7823	40e07d0e73c76884781d5befe624a9a9df472ade5a792be55cf267b6ba938ed6	Context	Installed query name.	-
+8	12.3.4	7827	f42b7fc06a94f4f1af3a57794980c55608e5b00229b7431ce818ac061e74ea49	Manager	Require a single atom and distinguish matching and absent providers in each domain.	TestPMSQueryDomains/8 TestPMSPrefixQueryDomains/8 TestPMSQueryEAPI/8 TestPMSPreflightQueryDomains TestPMSHelperNamespace/8/query
+8	12.3.4	7832	03f96791903b3e8a812ffb7c0442af6d86c3b703a7224c383585e364a37f6bba	Context	Installed query name.	-
+8	12.3.4	7834	d2c7f6dcafdfd037bc9cf03659c6babe681a9feaed539b7971cb14d80d8ffce3	Manager	Select the highest matching installed version by domain, ignore unsupported candidates and print an empty result for a miss.	TestPMSQueryDomains/8 TestPMSPrefixQueryDomains/8 TestPMSQueryEAPI/8 TestPMSHelperNamespace/8/query TestMatchAndBestHonorVersionsSlotsRepositoriesAndUse
+8	12.3.5	7904	9e6d8772527d40afe22a7cf6c8b350ab2768cb32f13cf1f1a67b508307dc684d	Manager	Check shell functions at global and phase scope, argument joining and Bash escape handling.	TestPMSOutput/8/phase TestPMSOutput/8/global TestPMSOutput/8/metadata TestPMSOutput/8/ifs TestPMSOutput/8/escapes TestPMSOutput/8/stop TestPMSOutput/8/nul TestPMSOutput/8/redirect
+8	12.3.5	7915	bb3163f08367e0629be85acaa4f1cca2272812e49d7603f2ca98f7f440dcb93c	Manager	Capture standard output separately and verify the structured log and stderr.	TestPMSOutput/8/phase TestPMSOutput/8/global TestPMSOutput/8/metadata TestPMSOutput/8/redirect
+8	12.3.5	7922	2b73e5861087d9e7f30c04cbe1d482db49e34c18333f29380cd156eeb49dae4c	Context	Message function name.	-
+8	12.3.5	7924	e1c2b57b0bde71d70d5034680840e76b002f9fb362d403ae9a44c2294069d503	Manager	Deliver informational lines.	TestPMSOutput/8/phase TestPMSOutput/8/partial
+8	12.3.5	7928	a4950c6ed204cf4bc8272af8dcbcc5a1a5c25558d29d17b43e020729739a9826	Context	Message function name.	-
+8	12.3.5	7930	b6c03a95a856a7e26c05e4922e4fd213fd27ee63da6e343ee0a7533897940f6e	Manager	Join partial lines without inserting a trailing newline.	TestPMSOutput/8/partial TestPMSOutput/8/redirect
+8	12.3.5	7934	3b346418c781089947a0042e75203af74b5d61383ba87b93e9656ee08a91b07c	Context	Message function name.	-
+8	12.3.5	7936	f678d838617cc05bbd8d334bc3462032545adcbbe97ddac267ce62c3aa5d1172	Manager	Keep log messages distinct from ordinary information.	TestPMSOutput/8/phase TestPMSOutput/8/diagnostic
+8	12.3.5	7943	4ed0d941ea8efe0f29889809a7255892f2ab34ce754147f265296c8929453ac6	Context	Message function name.	-
+8	12.3.5	7945	3d6f36ab9767e48af03746ae2141689070b706ce25561462ef8c6602ec8d6de0	Manager	Route warnings away from standard output.	TestPMSOutput/8/phase TestPMSOutput/8/exit TestPMSOutput/8/escapes
+8	12.3.5	7949	0c38004068f7760dc58333c9069bdb6e3dcf3dfa0c525c0521b74605ab29ff9b	Context	Message function name.	-
+8	12.3.5	7953	85b1460bb4619ade9cba0c82bf951bfd4828a0a4ca963534c18b0aa681098c88	Manager	Classify developer warnings separately and keep stdout clear.	TestPMSOutput/8/phase TestPMSOutput/8/escapes
+8	12.3.5	7962	2d0b1858d2a502c24117d6bedf9a61b9d64b79a01941c3d3a7889aa9e466238b	Context	Message function name.	-
+8	12.3.5	7964	647dcacee2cd4d168f96c960453638bd9235d98f33af84b7fe852dfd21256564	Manager	Emit errors outside stdout, including embedded NULs.	TestPMSOutput/8/phase TestPMSOutput/8/nul TestPMSOutput/8/redirect
+8	12.3.5	7968	7deedc60704ab1e53c776b0dcec9806527940a6de54a86aee7070a0e87224011	Context	Message function name.	-
+8	12.3.5	7972	1350721b4b2e9125ec76fb875751e4b70c11fbaa0603cd173fc3b441d24a36df	Manager	Show a start message for a long operation.	TestPMSOutput/8/phase TestPMSOutput/8/ifs
+8	12.3.5	7978	a843863ff46ce8e513a03bd0f8c555346aa6deb72b41e9c33a60d051c3270884	Context	Message function name.	-
+8	12.3.5	7980	b4bd9f1535c61f24ef8d05989b70612fb88773858169dce7e9365af13d11d8eb	Manager	Suppress the optional message on success. On failure preserve the message, indicator and numeric exit status.	TestPMSOutput/8/phase TestPMSOutput/8/ifs TestPMSOutput/8/decimal TestPMSOutput/8/failure
+8	12.3.6	8033	b9b080f56a77b1cef98c086856b4054208a058d57395345ef92f21a3eb97b98f	Author	Use error helpers before returning from the phase.	-
+8	12.3.6	8039	a8d79f40ddb79de569d778f1c0b832f9cc266b32274b702cff4ba2b8a0dd1549	Context	Error or pipeline command name.	-
+8	12.3.6	8043	1427a92014b2132703013e13effb701270790cd04221b00f3c8613f450f4c4cf	Manager	Abort and display the error unless both nonfatal and -n apply.	TestPMSErrorCommands/8/direct TestPMSErrorCommands/8/nonfatal TestPMSErrorCommands/8/plain TestPMSErrorCommands/8/outside TestPMSLiteralOptions/8/die
+8	12.3.6	8055	1e39f73fbdfaf24546d227de7d42590c8064c45ae81d87f5d27a0ad4dd5a026e	Manager	Propagate fatal errors through subshells, substitutions and pipelines.	TestPMSErrorCommands/8/subshell TestPMSErrorCommands/8/capture TestPMSErrorCommands/8/nested TestPMSErrorCommands/8/pipe TestPMSErrorCommands/8/process TestPMSErrorCommands/8/metadata
+8	12.3.6	8063	25450689bdd44d014020b238021b313431cb1f7a86f24e29cecbd1e442edae0a	Context	Error or pipeline command name.	-
+8	12.3.6	8065	af4c93add000a7216baff314a87ef64311bd6a35661b72566bc8bfc946d70a6a	Manager	Detect a failing non-final pipeline element and pass the message and -n through to die.	TestPMSPipeline/8/assert TestPMSPipeline/8/wrapped TestPMSCommandStatus/8
+8	12.3.7	8129	4c0ba117fc445b14d434780a14124b26c199d68c6bfeeb18d514be478c975f4e	Author	Apply patches while the preparation phase is active.	-
+8	12.3.7	8136	b4cb234e943002f3aaa30277178e9cec8be7a2a442d3fab81e3725d96b89995c	Context	Patch command name.	-
+8	12.3.7	8140	bf64e52c6308d1185e1e31b8890f6ad60681cd90dd82be70ff1e3b301384c770	Manager	Check option separation, directory order, required operands and fatal or recoverable failures.	TestPMSPatchDirectory/8 TestPMSPatchFailure/8/direct TestPMSPatchFailure/8/recover TestPMSPatchOperands/8/separator TestPMSPatchOperands/8/ordinary TestPMSPatchOperands/8/mixed TestPMSPatchOperands/8/none TestPMSPatchOperands/8/empty TestPMSPatchOperands/8/stop
+8	12.3.7	8311	cd4de1de843e658818e0a2b0478805c730e12e023f2ce4fa47799dd5de8270f2	Context	Patch command name.	-
+8	12.3.7	8315	437929884f08e8a106475fa25d1a27c85fd27e41f4358a11a5148e56f806183e	Manager	Use the current source directory and process user patches once. Check repeat calls, empty input and failed applications.	TestPMSUserPatchLocation/8 TestPMSDefaultPrepare/8 TestPMSPatchFailure/8/user TestPMSPatchFailure/8/recover TestPMSPatchFailure/8/empty
+8	12.3.8	8376	7cc25f5b0542d7d6cbdf2287c98885deedc9e60f96c887435a796d2ca7bf4682	Author	Use the build helpers during the applicable active phases.	-
+8	12.3.8	8386	59562cb8ab983ac702de010b824db2f51e054872063909c511c2c0366b258f53	Context	Autoconf helper name.	-
+8	12.3.8	8388	8921aba6914746cd0c89f18f559462ec614e5f8abb74573e7c45a7b0b49c7d70	Manager	Locate configure in the current directory or ECONF_SOURCE and append caller arguments intact.	TestPMSEconfOptions/8 TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross
+8	12.3.8	8400	551fcde10c43948dbde9f9ab4993d1374bba9f1feaaf0819209bb4d2b8ad2726	Manager	Compare the complete default argument set and its position before caller options.	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross
+8	12.3.8	8406	ef6f122bb98c845c4149ae6494d7ec8b64607b5638fc3096c7134d8f89492c22	Manager	Default to usr under EPREFIX and honor caller overrides.	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross TestPMSEconfOptions/8 TestPMSEconfContext/8/readonly
+8	12.3.8	8412	83e1900ee9c0deeddf924ba308b34c42e858170bf55285452d884ee141b5f4f9	Manager	Compare --mandir with its required path under the active offset prefix.	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross
+8	12.3.8	8417	5d3ec2782cd01e8daf2cdc9d7e10166035809ebb57207ee5cfd77a8e3a354213	Manager	Compare --infodir with its required path under the active offset prefix.	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross
+8	12.3.8	8422	f6ca664536d91fffb5ad65fe869db6bc109ee2593fc71c97da9ec3f57f669ba4	Manager	Compare --datadir with its required path under the active offset prefix.	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross
+8	12.3.8	8427	1d50172f9f0ddea70eabb510a6f9389a2cb3a60f065aa8b73428ec7231ec7920	Manager	Compare --datarootdir in native, Prefix and cross builds. Omit it when absent from the help text.	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross TestPMSEconfContext/8/case TestPMSEconfContext/8/no-help-options
+8	12.3.8	8437	6e558bd6ab4cb9f74b85edba30ea52fa69fe426539b93e3621c27f0c943191b2	Manager	Compare --sysconfdir with its required path under the active offset prefix.	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross
+8	12.3.8	8442	39694c96207e305f01cd7bc6293245c6259c9d931e9f634530e07a58ac46587e	Manager	Compare --localstatedir with its required path under the active offset prefix.	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross
+8	12.3.8	8449	406b8db4555fff87f9eba73331a89882a9fe18f4f907d23fa04ba6da8f02f081	Manager	Compare --docdir in native, Prefix and cross builds. Omit it when absent from the help text.	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross TestPMSEconfContext/8/case TestPMSEconfContext/8/no-help-options
+8	12.3.8	8459	0ec151486328e609ad0a66235baac2955807fa7fa2726f67abc83c4094a42ca0	Manager	Compare --htmldir in native, Prefix and cross builds. Omit it when absent from the help text.	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross TestPMSEconfContext/8/case TestPMSEconfContext/8/no-help-options
+8	12.3.8	8469	c6c253e11cdff030f274dec20e78ab8bc002587102fb68f993b1e2781ea97fdf	Manager	Compare --with-sysroot in native, Prefix and cross builds. Omit it when absent from the help text.	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross TestPMSEconfContext/8/case TestPMSEconfContext/8/no-help-options
+8	12.3.8	8479	2d7a98d04931f77077fb19e5d7f64eb2868058c248e88420816680d14226727b	Manager	Check --build against the configured machine tuple. Omit it for unset optional tuples.	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross TestPMSEconfOptions/8
+8	12.3.8	8486	dad81ba5878586c18e74a1466e685bfa393fe3dece6c4157ff49bef9f81f7f74	Manager	Check --host against the configured machine tuple.	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross TestPMSEconfOptions/8
+8	12.3.8	8491	a4ca56474f7c985380e10da9d74a92a41da89a808a1291a65a985b9c52fec08a	Manager	Check --target against the configured machine tuple. Omit it for unset optional tuples.	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross TestPMSEconfOptions/8
+8	12.3.8	8498	ad307b0aa5a552f2f66c76779278f660a7f1620f81d8636404419c00b77d6bfa	Manager	Resolve the ABI library path under the chosen prefix, including empty and overridden values.	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross TestPMSEconfOptions/8 TestPMSEconfContext/8/abi TestPMSEconfContext/8/readonly
+8	12.3.8	8503	6c2f6e5c44c5e416800aecfdada3e12a0a4843c9b643ba8d57c3ac8e202077d2	Manager	Compare --disable-dependency-tracking in native, Prefix and cross builds. Omit it when absent from the help text.	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross TestPMSEconfContext/8/case TestPMSEconfContext/8/no-help-options
+8	12.3.8	8512	b87cb42d8a6fb3d3671fde55c94af9e3e8c91fbe232d42f5f318c4da8d674ada	Manager	Compare --disable-silent-rules in native, Prefix and cross builds. Omit it when absent from the help text.	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross TestPMSEconfContext/8/case TestPMSEconfContext/8/no-help-options
+8	12.3.8	8521	df77208d0e71cd91e9773291ab8767050f8965cbcf4604d3f97c1a4223cb7086	Manager	Require both static and shared switches in the help text.	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross TestPMSEconfContext/8/case TestPMSEconfContext/8/no-help-options TestPMSEconfContext/8/static
+8	12.3.8	8627	658473c096c466b520e059e1b1e47f281cb695106e82d0f6a8ec1ec3d97e112a	Context	The offset prefix comes from the root definitions in chapter 11.	-
+8	12.3.8	8638	62cbe4ee9528997dbbcd5626010183842e7fd9d263c5d302b0ca1e0a5ca4c956	Manager	Require an internal function. Propagate failed help and configure invocations, with nonfatal recovery.	TestPMSEconfLayout/8/native TestPMSEconfLayout/8/prefix TestPMSEconfLayout/8/cross TestPMSEconfContext/8/fatal-help TestPMSEconfContext/8/fatal-run TestPMSEconfOptions/8
+8	12.3.8	8711	4326cfe4bec3d102e5f357b4f3c997563666c587a5960406a12f3748f9d5dae0	Context	Make helper name.	-
+8	12.3.8	8713	b3750e98090bc693ecfcdf675f4db84a52f908f29fd74862b1bf071c580c4cd7	Manager	Use the requested program or make, pass options before caller arguments, support xargs and check failure status.	TestPMSEmakeInvocation/8/program TestPMSEmakeInvocation/8/multiline TestPMSEmakeInvocation/8/override TestPMSEmakeInvocation/8/nonfatal TestPMSEmakeInvocation/8/empty-make TestPMSExternalCommands/8/batch TestPMSExternalCommands/8/split TestPMSDefaultBuild/8/src_compile
+8	12.3.8	8731	9fccb50f2a4cf57e8cfc54b032cdec5a186511abe342179130c4f0065fe30a54	Context	Legacy installation helper name.	-
+8	12.3.8	8733	0e4ffff6ea2f1ffa9b1b60e8e0739a5b13cdfb9603080a78eae6c092a8f56f3f	Manager	Abort on the banned einstall command instead of invoking the legacy recipe.	TestPMSBannedCommands/8/einstall
+8	12.3.8	8743	825337a1a3f71aa4f780c254268d6927b93f144ed85a30edffc0fe1e9aea820c	Context	Explanation of ED in the legacy recipe. All three editions ban einstall.	-
 8	12.3.9	8787	0e208f371905cccf80bd46186fbbffc971439724b1fe7e6645e0ce697e142268	Open	-	-
 8	12.3.9	8803	084c8ed5b2a0ff064f5a134e7762ccbd1f413027afdc50261c3462b6cef5cb5f	Open	-	-
 8	12.3.9	8805	e703af0c5d38f14da36e3f5f03aced0b5599e54b7f5df7d2b1d734c2a03d5b61	Open	-	-
@@ -2308,100 +2308,100 @@ EAPI	Section	Line	SHA256	Scope	Review	Cases
 9	11.3	3842	4d624ca468fe59c23b49ccaa74b58cd4270f28004f949fef01108fe7a9dd6bed	Manager	Keep related roots protected through postinst, including replacement hooks.	TestPMSPhaseExclusivity/9 TestPMSCrossRootExclusion/9 TestPMSInterruptedUpgrade/9/pkg_postrm TestPMSInterruptedUpgrade/9/pkg_postinst
 9	11.3	3845	1ad616f22ebfacacf88f3d163a28849d503c2f074c23b29636b20b2688c50b55	Manager	Run non-default package hooks exclusively against other Arise writers. Independent managers do not share the full lock.	TestPMSPhaseExclusivity/9 TestPMSCrossRootExclusion/9 TestPMSPhaseLock/hook TestPMSInterruptedUpgrade/9/pkg_pretend TestPMSInterruptedUpgrade/9/pkg_prerm TestPMSStandaloneHooks/9/arise TestPMSStandaloneHooks/9/prefix
 9	11.3	3847	d4ca3f13292eb24bb2f36e02ec3797a4ce728a170837bd3d196d35fd18f851b0	Manager	Check exact phase counts per build, including interruption and fresh retry.	TestPMSSourcePhaseOrder/9/enabled TestPMSBinaryReplacementOrder/9 TestPMSInterruptedUpgrade/9/pkg_pretend TestPMSInterruptedUpgrade/9/pkg_setup TestPMSInterruptedUpgrade/9/src_unpack TestPMSInterruptedUpgrade/9/src_prepare TestPMSInterruptedUpgrade/9/src_configure TestPMSInterruptedUpgrade/9/src_compile TestPMSInterruptedUpgrade/9/src_test TestPMSInterruptedUpgrade/9/src_install TestPMSInterruptedUpgrade/9/pkg_preinst TestPMSInterruptedUpgrade/9/pkg_prerm TestPMSInterruptedUpgrade/9/pkg_postrm TestPMSInterruptedUpgrade/9/pkg_postinst
-9	12	3858	01193dce9f07da9983d0ba963ed853c152382fb1a81fe1305c3dff64530ddb96	Open	-	-
-9	12	3860	bf1992416e5a7c2327fde8b12693ee992602d84b5257d1e5117319e908dee154	Open	-	-
-9	12.1	3865	249f39e8e1e0de7078139084a35072151a3d3119bf1e5ba8dcdb2c1507cb73c2	Open	-	-
-9	12.1.1	3877	3b93c8af7f55de3c2255c652eb18e4e4455af30627d674312d7b5dd547f7ff55	Open	-	-
-9	12.1.1	3880	e781452845ab0aa1e6a6b7073b06c01cdc5e5ea03101aa61d0c435b0d15d527d	Open	-	-
-9	12.1.1	3882	3d6927fbe78e1af0a58898dcee6ab167990e84dd42fb434ed484bb0b8fcd9719	Open	-	-
-9	12.1.1	3885	c09b77d41dae0b8d68c4760381fc343d99405b2bbf3bb98be2f9f75cf218af87	Open	-	-
-9	12.1.1	3888	55b8a971633cd25557e0fdcd90f6d311810cba5625a9ef477c6381998a4f6fb3	Open	-	-
-9	12.2	3911	7a75209d3b80e8cbac70e4aefbf4057a01422aa4298867b79e74548956b688f1	Open	-	-
-9	12.3	3918	04eda812ed6c0518ec2a06ffc54518a320d231b7eb82adf1baec6c55b1d5598d	Open	-	-
-9	12.3	3923	1e82ecae6b7d3d96fbacf0c12c183cc109ef82c281a52f18c8a0faacd6db8e81	Open	-	-
-9	12.3.1	3928	e0a37ed9afabc711f081301dcbb2cd9d04e787de155ef0849f74cfe12944438c	Open	-	-
-9	12.3.1	3931	68521a445ea5faabeb832cf3b808195005eda1e28e6c346b0454d764804c2ecb	Open	-	-
-9	12.3.1	3933	4a03871b206eed01af49b7ead6fb51822ff298cd84f5d68a3cabd27da52ccb9b	Open	-	-
-9	12.3.1	3934	e8eefe09acdbc55e0e777d878cd45ab399497a6002d5d440eb7b7a47b1b49506	Open	-	-
-9	12.3.1	3938	1fb43b57bf2d82e33403c033671d9bdc951f1c4ffaf580f6d61f5a0dc3eefa36	Open	-	-
-9	12.3.1	3941	c5c2e196815c09ef0379d242f2a2c5f1b786d05ccf8dac31c8ef410b65e7c693	Open	-	-
-9	12.3.2	3975	a134fdd0e2c31422032ab4556db571784ef9504e320810922af4038e98e3fa59	Open	-	-
-9	12.3.3	4005	91eb6cd22ad99b43f0cdd472f280d0e2c466fd6cd11b86cfced8863c59b75ad4	Open	-	-
-9	12.3.3	4009	959b8bc8a4d30979039e7bb28b577990f21d0b0f9282f42c46ba93467e6c87f1	Open	-	-
-9	12.3.3	4010	c80b5c847b6fe6eecf46e0fa986b44838848ebab68c1d19f186a5f8ab88d7b38	Open	-	-
-9	12.3.3	4012	7a4abae5992ba2a33e7c6d0afd1dda9dd18df4b8ad81e2cec739dcbf91bdc166	Open	-	-
-9	12.3.3	4013	e6ceee1fc38c014e6d6df086a2740fe2111b4e3817e9f52974d472bb2a8653c9	Open	-	-
-9	12.3.3	4015	af4aeecac8081e9fec5f15a437be021cbf48b1303562f399b27ff75245e1fd6e	Open	-	-
-9	12.3.3	4016	e2b4f295dfd631b5be4898ef96efa044d5d375fad54270b892ecf79346ce32ed	Open	-	-
-9	12.3.3	4019	b90eca627baef16ebda099f09af12092259e40ee36cafd22ee46d6c11aa4e694	Open	-	-
-9	12.3.3	4020	5aa835efb263c391a335db743c4d9b9f827bbfdd666b38be8ce78bd560458bbf	Open	-	-
-9	12.3.4	4024	d16f3ac488c9e8a372bc0361f35e11f0bb6cac2e0116ce108d06529fb2e59497	Open	-	-
-9	12.3.4	4027	cd0ee09b4a7d81a30f252b25626333616465546913720f7598934fca6402dc77	Open	-	-
-9	12.3.4	4030	d41eedc4e8509c599b94cda88ec68d0721b72d082aee220de1486724448a2599	Open	-	-
-9	12.3.4	4034	40e07d0e73c76884781d5befe624a9a9df472ade5a792be55cf267b6ba938ed6	Open	-	-
-9	12.3.4	4035	f42b7fc06a94f4f1af3a57794980c55608e5b00229b7431ce818ac061e74ea49	Open	-	-
-9	12.3.4	4038	03f96791903b3e8a812ffb7c0442af6d86c3b703a7224c383585e364a37f6bba	Open	-	-
-9	12.3.4	4039	d2c7f6dcafdfd037bc9cf03659c6babe681a9feaed539b7971cb14d80d8ffce3	Open	-	-
-9	12.3.5	4064	d06f12be50223ea6ff804462999d210b44c49278a80845dd321d66f42c14d808	Open	-	-
-9	12.3.5	4070	bb3163f08367e0629be85acaa4f1cca2272812e49d7603f2ca98f7f440dcb93c	Open	-	-
-9	12.3.5	4074	2b73e5861087d9e7f30c04cbe1d482db49e34c18333f29380cd156eeb49dae4c	Open	-	-
-9	12.3.5	4075	e1c2b57b0bde71d70d5034680840e76b002f9fb362d403ae9a44c2294069d503	Open	-	-
-9	12.3.5	4077	a4950c6ed204cf4bc8272af8dcbcc5a1a5c25558d29d17b43e020729739a9826	Open	-	-
-9	12.3.5	4078	b6c03a95a856a7e26c05e4922e4fd213fd27ee63da6e343ee0a7533897940f6e	Open	-	-
-9	12.3.5	4080	3b346418c781089947a0042e75203af74b5d61383ba87b93e9656ee08a91b07c	Open	-	-
-9	12.3.5	4081	f678d838617cc05bbd8d334bc3462032545adcbbe97ddac267ce62c3aa5d1172	Open	-	-
-9	12.3.5	4084	4ed0d941ea8efe0f29889809a7255892f2ab34ce754147f265296c8929453ac6	Open	-	-
-9	12.3.5	4085	3d6f36ab9767e48af03746ae2141689070b706ce25561462ef8c6602ec8d6de0	Open	-	-
-9	12.3.5	4087	0c38004068f7760dc58333c9069bdb6e3dcf3dfa0c525c0521b74605ab29ff9b	Open	-	-
-9	12.3.5	4088	85b1460bb4619ade9cba0c82bf951bfd4828a0a4ca963534c18b0aa681098c88	Open	-	-
-9	12.3.5	4093	2d0b1858d2a502c24117d6bedf9a61b9d64b79a01941c3d3a7889aa9e466238b	Open	-	-
-9	12.3.5	4094	647dcacee2cd4d168f96c960453638bd9235d98f33af84b7fe852dfd21256564	Open	-	-
-9	12.3.5	4096	7deedc60704ab1e53c776b0dcec9806527940a6de54a86aee7070a0e87224011	Open	-	-
-9	12.3.5	4097	1350721b4b2e9125ec76fb875751e4b70c11fbaa0603cd173fc3b441d24a36df	Open	-	-
-9	12.3.5	4100	a843863ff46ce8e513a03bd0f8c555346aa6deb72b41e9c33a60d051c3270884	Open	-	-
-9	12.3.5	4101	b4bd9f1535c61f24ef8d05989b70612fb88773858169dce7e9365af13d11d8eb	Open	-	-
-9	12.3.6	4127	b9b080f56a77b1cef98c086856b4054208a058d57395345ef92f21a3eb97b98f	Open	-	-
-9	12.3.6	4131	a8d79f40ddb79de569d778f1c0b832f9cc266b32274b702cff4ba2b8a0dd1549	Open	-	-
-9	12.3.6	4132	1427a92014b2132703013e13effb701270790cd04221b00f3c8613f450f4c4cf	Open	-	-
-9	12.3.6	4137	1e39f73fbdfaf24546d227de7d42590c8064c45ae81d87f5d27a0ad4dd5a026e	Open	-	-
-9	12.3.6	4140	25450689bdd44d014020b238021b313431cb1f7a86f24e29cecbd1e442edae0a	Open	-	-
-9	12.3.6	4141	d5b7fc03f4ef9c5b71c6ae57a7fe43f6c0aa49bc568486a1bae54f280d35a961	Open	-	-
-9	12.3.6	4145	accb21d4039149207707e80628a74ae1c5f42f684be725e52d3e33cdb7190b52	Open	-	-
-9	12.3.6	4146	e8471d4db435765c44e2945c77cc4b9017cb92809f52dfa2d6f8386a227c7fe8	Open	-	-
-9	12.3.7	4188	4c0ba117fc445b14d434780a14124b26c199d68c6bfeeb18d514be478c975f4e	Open	-	-
-9	12.3.7	4192	b4cb234e943002f3aaa30277178e9cec8be7a2a442d3fab81e3725d96b89995c	Open	-	-
-9	12.3.7	4193	26da907a3319abf34253d0a1a329a203601b805cf92133cdd115595d768ad6d9	Open	-	-
-9	12.3.7	4263	cd4de1de843e658818e0a2b0478805c730e12e023f2ce4fa47799dd5de8270f2	Open	-	-
-9	12.3.7	4264	94b65a4d0bd95ec6e0fc78ceada2b3d3eeb9bef271999384c62d3ba8910027ea	Open	-	-
-9	12.3.8	4293	7cc25f5b0542d7d6cbdf2287c98885deedc9e60f96c887435a796d2ca7bf4682	Open	-	-
-9	12.3.8	4297	59562cb8ab983ac702de010b824db2f51e054872063909c511c2c0366b258f53	Open	-	-
-9	12.3.8	4298	8921aba6914746cd0c89f18f559462ec614e5f8abb74573e7c45a7b0b49c7d70	Open	-	-
-9	12.3.8	4303	551fcde10c43948dbde9f9ab4993d1374bba9f1feaaf0819209bb4d2b8ad2726	Open	-	-
-9	12.3.8	4306	ef6f122bb98c845c4149ae6494d7ec8b64607b5638fc3096c7134d8f89492c22	Open	-	-
-9	12.3.8	4308	83e1900ee9c0deeddf924ba308b34c42e858170bf55285452d884ee141b5f4f9	Open	-	-
-9	12.3.8	4310	5d3ec2782cd01e8daf2cdc9d7e10166035809ebb57207ee5cfd77a8e3a354213	Open	-	-
-9	12.3.8	4312	f6ca664536d91fffb5ad65fe869db6bc109ee2593fc71c97da9ec3f57f669ba4	Open	-	-
-9	12.3.8	4314	3669888dfd175441ea046e0401db5f7d8753edf63e94e22fb860b62fe139eb04	Open	-	-
-9	12.3.8	4318	6e558bd6ab4cb9f74b85edba30ea52fa69fe426539b93e3621c27f0c943191b2	Open	-	-
-9	12.3.8	4320	39694c96207e305f01cd7bc6293245c6259c9d931e9f634530e07a58ac46587e	Open	-	-
-9	12.3.8	4322	cb09cbe02b04e4131abdf6ccfef35e6e48ea0c13f2aad0a1b1ff2c9f596846b0	Open	-	-
-9	12.3.8	4326	90a97cf9269704fa9be3ec80de2bf53a1972004f7625b7d88a5750f90d9fafcc	Open	-	-
-9	12.3.8	4330	1f77a01609f9a0d2ee274920c77a4d8bf58e8ecaae817988985d777e0c7a1ff9	Open	-	-
-9	12.3.8	4334	2d7a98d04931f77077fb19e5d7f64eb2868058c248e88420816680d14226727b	Open	-	-
-9	12.3.8	4337	dad81ba5878586c18e74a1466e685bfa393fe3dece6c4157ff49bef9f81f7f74	Open	-	-
-9	12.3.8	4339	a4ca56474f7c985380e10da9d74a92a41da89a808a1291a65a985b9c52fec08a	Open	-	-
-9	12.3.8	4342	ad307b0aa5a552f2f66c76779278f660a7f1620f81d8636404419c00b77d6bfa	Open	-	-
-9	12.3.8	4344	c5c115cc3bb719ab39ca589afd215949dfe7c85bb16449faaad208aaa28e3e64	Open	-	-
-9	12.3.8	4348	4560619c15c8e2bc24479a428547ee847dc1ee0dce2563de59e5eacfe2743fbc	Open	-	-
-9	12.3.8	4352	5dd8c3cbf2d002c0028cacde4f5f2bca9e74170ab2b44bed3e837b8d25fb7b55	Open	-	-
-9	12.3.8	4355	d64a2448acdae39c44a86602a0bf54216637fdbed0e7d4863cc9cb9824dba24e	Open	-	-
-9	12.3.8	4377	4953d8a0894ddd791bb982ec2992c6ec35df5f08c4540645a1c04294ff12dbe9	Open	-	-
-9	12.3.8	4382	62cbe4ee9528997dbbcd5626010183842e7fd9d263c5d302b0ca1e0a5ca4c956	Open	-	-
-9	12.3.8	4423	4326cfe4bec3d102e5f357b4f3c997563666c587a5960406a12f3748f9d5dae0	Open	-	-
-9	12.3.8	4424	2ca7391bd9f50342af6dd961d1419fdb265328b2ed345e22306ebe38550f9844	Open	-	-
-9	12.3.8	4430	9fccb50f2a4cf57e8cfc54b032cdec5a186511abe342179130c4f0065fe30a54	Open	-	-
-9	12.3.8	4431	0e4ffff6ea2f1ffa9b1b60e8e0739a5b13cdfb9603080a78eae6c092a8f56f3f	Open	-	-
-9	12.3.8	4435	b6c07074b2822a4d4d2c497a4e0dede2b751b08f17fed582f225cc5049c2d618	Open	-	-
+9	12	3858	01193dce9f07da9983d0ba963ed853c152382fb1a81fe1305c3dff64530ddb96	Context	The command may be a function, alias or executable unless the individual rule specifies a form.	-
+9	12	3860	bf1992416e5a7c2327fde8b12693ee992602d84b5257d1e5117319e908dee154	Author	An ebuild must avoid external commands during metadata extraction. Enforcement by a manager is optional.	-
+9	12.1	3865	249f39e8e1e0de7078139084a35072151a3d3119bf1e5ba8dcdb2c1507cb73c2	Author	Declare dependencies for tools outside the common unconditional system set. System members cannot assume that set.	-
+9	12.1.1	3877	3b93c8af7f55de3c2255c652eb18e4e4455af30627d674312d7b5dd547f7ff55	Manager	Check build host tools in setup and after restoring an installed environment.	TestPMSBuildEnvironment/9/native TestPMSBuildEnvironment/9/prefix TestPMSBuildEnvironment/9/installed TestPMSSystemCommands/9/builtins
+9	12.1.1	3880	e781452845ab0aa1e6a6b7073b06c01cdc5e5ea03101aa61d0c435b0d15d527d	Manager	Require the EAPI Bash floor and check for disabled builtins before exercising mapfile.	TestPMSShell/9/version TestPMSShell/9/compat TestPMSSystemCommands/9/builtins
+9	12.1.1	3882	3d6927fbe78e1af0a58898dcee6ab167990e84dd42fb434ed484bb0b8fcd9719	Manager	Verify GNU sed 4 or newer and exercise extended expressions with captures.	TestPMSBuildEnvironment/9/native TestPMSBuildEnvironment/9/prefix TestPMSBuildEnvironment/9/installed TestPMSSystemCommands/9/sed
+9	12.1.1	3885	c09b77d41dae0b8d68c4760381fc343d99405b2bbf3bb98be2f9f75cf218af87	Manager	Verify GNU patch 2.7 or newer and apply an actual unified diff.	TestPMSBuildEnvironment/9/native TestPMSBuildEnvironment/9/prefix TestPMSBuildEnvironment/9/installed TestPMSSystemCommands/9/patch TestPMSDefaultPrepare/9
+9	12.1.1	3888	55b8a971633cd25557e0fdcd90f6d311810cba5625a9ef477c6381998a4f6fb3	Manager	Verify GNU findutils 4.4 or newer and pass a spaced filename through a NUL-delimited pipeline.	TestPMSBuildEnvironment/9/native TestPMSBuildEnvironment/9/prefix TestPMSBuildEnvironment/9/installed TestPMSSystemCommands/9/find-xargs TestPMSExternalCommands/9/batch TestPMSExternalCommands/9/split
+9	12.2	3911	7a75209d3b80e8cbac70e4aefbf4057a01422aa4298867b79e74548956b688f1	Context	Section 8.1 defines the roots and timing for dependency-provided programs.	-
+9	12.3	3918	04eda812ed6c0518ec2a06ffc54518a320d231b7eb82adf1baec6c55b1d5598d	Manager	Exercise internal, external and dual forms. Ebuilds may call only expressly permitted helpers globally.	TestPMSExternalCommands/9/batch TestPMSExternalCommands/9/split TestPMSOutput/9/global TestPMSOutput/9/metadata TestPMSEconfLayout/9/native TestPMSCommandStatus/9 TestPMSNonfatalInvocation/9/function TestPMSNonfatalInvocation/9/external TestPMSNonfatalInvocation/9/leading-dash
+9	12.3	3923	1e82ecae6b7d3d96fbacf0c12c183cc109ef82c281a52f18c8a0faacd6db8e81	Manager	Check complete output lines, including a query with a sentinel and the explicit einfon exception.	TestPMSQueryDomains/9 TestPMSOutput/9/partial TestPMSOutput/9/redirect TestPMSOutput/9/escapes
+9	12.3.1	3928	e0a37ed9afabc711f081301dcbb2cd9d04e787de155ef0849f74cfe12944438c	Manager	Abort on helper failure even if a subshell ignores status. Exercise recovery under nonfatal.	TestPMSErrorCommands/9/helper TestPMSErrorCommands/9/xargs TestPMSExternalCommands/9/fatal TestPMSExternalCommands/9/batch TestPMSExternalCommands/9/split
+9	12.3.1	3931	68521a445ea5faabeb832cf3b808195005eda1e28e6c346b0454d764804c2ecb	Context	The following wrapper changes the default failure rule.	-
+9	12.3.1	3933	4a03871b206eed01af49b7ead6fb51822ff298cd84f5d68a3cabd27da52ccb9b	Context	Name of the failure-handling wrapper.	-
+9	12.3.1	3934	e8eefe09acdbc55e0e777d878cd45ab399497a6002d5d440eb7b7a47b1b49506	Manager	Preserve command arguments and exit codes. A failed wrapped helper returns control.	TestPMSCommandStatus/9 TestPMSNonfatalInvocation/9/function TestPMSNonfatalInvocation/9/external TestPMSNonfatalInvocation/9/leading-dash TestPMSErrorCommands/9/nonfatal TestPMSExternalCommands/9/batch TestPMSExternalCommands/9/split
+9	12.3.1	3938	1fb43b57bf2d82e33403c033671d9bdc951f1c4ffaf580f6d61f5a0dc3eefa36	Manager	Call both forms of nonfatal directly and use xargs to reach the executable.	TestPMSCommandStatus/9 TestPMSNonfatalInvocation/9/function TestPMSNonfatalInvocation/9/external TestPMSNonfatalInvocation/9/leading-dash TestPMSExternalCommands/9/batch TestPMSExternalCommands/9/split
+9	12.3.1	3941	c5c2e196815c09ef0379d242f2a2c5f1b786d05ccf8dac31c8ef410b65e7c693	Manager	Test die with and without -n inside and outside nonfatal. Reject assert in this edition.	TestPMSErrorCommands/9/direct TestPMSErrorCommands/9/nonfatal TestPMSErrorCommands/9/plain TestPMSErrorCommands/9/outside TestPMSBannedCommands/9/assert TestPMSCommandStatus/9
+9	12.3.2	3975	a134fdd0e2c31422032ab4556db571784ef9504e320810922af4038e98e3fa59	Manager	Fail on every banned name, even in an ignored subshell, and reject a banned metadata substitution.	TestPMSBannedCommands/9/dohard TestPMSBannedCommands/9/dosed TestPMSBannedCommands/9/einstall TestPMSBannedCommands/9/dohtml TestPMSBannedCommands/9/dolib TestPMSBannedCommands/9/libopts TestPMSBannedCommands/9/global-substitution TestPMSBannedCommands/9/useq TestPMSBannedCommands/9/hasv TestPMSBannedCommands/9/hasq TestPMSBannedCommands/9/assert TestPMSBannedCommands/9/domo
+9	12.3.3	4005	91eb6cd22ad99b43f0cdd472f280d0e2c466fd6cd11b86cfced8863c59b75ad4	Author	Use each sandbox adjustment with one operand during the active phase.	-
+9	12.3.3	4009	959b8bc8a4d30979039e7bb28b577990f21d0b0f9282f42c46ba93467e6c87f1	Context	Sandbox command name.	-
+9	12.3.3	4010	c80b5c847b6fe6eecf46e0fa986b44838848ebab68c1d19f186a5f8ab88d7b38	Manager	Allow an otherwise denied read. Exercise the sandbox with read-only ebuild globals.	TestPMSSandboxCommands/9/read-control TestPMSSandboxCommands/9/addread
+9	12.3.3	4012	7a4abae5992ba2a33e7c6d0afd1dda9dd18df4b8ad81e2cec739dcbf91bdc166	Context	Sandbox command name.	-
+9	12.3.3	4013	e6ceee1fc38c014e6d6df086a2740fe2111b4e3817e9f52974d472bb2a8653c9	Manager	Allow an otherwise denied write. Exercise the sandbox with read-only ebuild globals.	TestPMSSandboxCommands/9/write-control TestPMSSandboxCommands/9/addwrite
+9	12.3.3	4015	af4aeecac8081e9fec5f15a437be021cbf48b1303562f399b27ff75245e1fd6e	Context	Sandbox command name.	-
+9	12.3.3	4016	e2b4f295dfd631b5be4898ef96efa044d5d375fad54270b892ecf79346ce32ed	Manager	Deny the write without an access violation or build failure. Exercise the sandbox with read-only ebuild globals.	TestPMSSandboxCommands/9/write-control TestPMSSandboxCommands/9/addpredict
+9	12.3.3	4019	b90eca627baef16ebda099f09af12092259e40ee36cafd22ee46d6c11aa4e694	Context	Sandbox command name.	-
+9	12.3.3	4020	5aa835efb263c391a335db743c4d9b9f827bbfdd666b38be8ce78bd560458bbf	Manager	Revoke read access after a successful read and report the violation. Exercise the sandbox with read-only ebuild globals.	TestPMSSandboxCommands/9/addread TestPMSSandboxCommands/9/adddeny
+9	12.3.4	4024	d16f3ac488c9e8a372bc0361f35e11f0bb6cac2e0116ce108d06529fb2e59497	Author	Serialize installed queries with other manager commands and finish before phase return.	-
+9	12.3.4	4027	cd0ee09b4a7d81a30f252b25626333616465546913720f7598934fca6402dc77	Manager	Reject the obsolete host-root switch and default to the target root.	TestPMSQueryDomains/9 TestPMSPrefixQueryDomains/9 TestPMSQueryEAPI/9
+9	12.3.4	4030	d41eedc4e8509c599b94cda88ec68d0721b72d082aee220de1486724448a2599	Manager	Select build, sysroot or target databases, including Prefix. Reject competing switches.	TestPMSQueryDomains/9 TestPMSPrefixQueryDomains/9 TestPMSQueryEAPI/9 TestPMSPreflightQueryDomains
+9	12.3.4	4034	40e07d0e73c76884781d5befe624a9a9df472ade5a792be55cf267b6ba938ed6	Context	Installed query name.	-
+9	12.3.4	4035	f42b7fc06a94f4f1af3a57794980c55608e5b00229b7431ce818ac061e74ea49	Manager	Require a single atom and distinguish matching and absent providers in each domain.	TestPMSQueryDomains/9 TestPMSPrefixQueryDomains/9 TestPMSQueryEAPI/9 TestPMSPreflightQueryDomains TestPMSHelperNamespace/9/query
+9	12.3.4	4038	03f96791903b3e8a812ffb7c0442af6d86c3b703a7224c383585e364a37f6bba	Context	Installed query name.	-
+9	12.3.4	4039	d2c7f6dcafdfd037bc9cf03659c6babe681a9feaed539b7971cb14d80d8ffce3	Manager	Select the highest matching installed version by domain, ignore unsupported candidates and print an empty result for a miss.	TestPMSQueryDomains/9 TestPMSPrefixQueryDomains/9 TestPMSQueryEAPI/9 TestPMSHelperNamespace/9/query TestMatchAndBestHonorVersionsSlotsRepositoriesAndUse
+9	12.3.5	4064	d06f12be50223ea6ff804462999d210b44c49278a80845dd321d66f42c14d808	Manager	Check shell functions at global and phase scope, argument joining and Bash escape handling.	TestPMSOutput/9/phase TestPMSOutput/9/global TestPMSOutput/9/metadata TestPMSOutput/9/ifs TestPMSOutput/9/escapes TestPMSOutput/9/stop TestPMSOutput/9/nul TestPMSOutput/9/redirect
+9	12.3.5	4070	bb3163f08367e0629be85acaa4f1cca2272812e49d7603f2ca98f7f440dcb93c	Manager	Capture standard output separately and verify the structured log and stderr.	TestPMSOutput/9/phase TestPMSOutput/9/global TestPMSOutput/9/metadata TestPMSOutput/9/redirect
+9	12.3.5	4074	2b73e5861087d9e7f30c04cbe1d482db49e34c18333f29380cd156eeb49dae4c	Context	Message function name.	-
+9	12.3.5	4075	e1c2b57b0bde71d70d5034680840e76b002f9fb362d403ae9a44c2294069d503	Manager	Deliver informational lines.	TestPMSOutput/9/phase TestPMSOutput/9/partial
+9	12.3.5	4077	a4950c6ed204cf4bc8272af8dcbcc5a1a5c25558d29d17b43e020729739a9826	Context	Message function name.	-
+9	12.3.5	4078	b6c03a95a856a7e26c05e4922e4fd213fd27ee63da6e343ee0a7533897940f6e	Manager	Join partial lines without inserting a trailing newline.	TestPMSOutput/9/partial TestPMSOutput/9/redirect
+9	12.3.5	4080	3b346418c781089947a0042e75203af74b5d61383ba87b93e9656ee08a91b07c	Context	Message function name.	-
+9	12.3.5	4081	f678d838617cc05bbd8d334bc3462032545adcbbe97ddac267ce62c3aa5d1172	Manager	Keep log messages distinct from ordinary information.	TestPMSOutput/9/phase TestPMSOutput/9/diagnostic
+9	12.3.5	4084	4ed0d941ea8efe0f29889809a7255892f2ab34ce754147f265296c8929453ac6	Context	Message function name.	-
+9	12.3.5	4085	3d6f36ab9767e48af03746ae2141689070b706ce25561462ef8c6602ec8d6de0	Manager	Route warnings away from standard output.	TestPMSOutput/9/phase TestPMSOutput/9/exit TestPMSOutput/9/escapes
+9	12.3.5	4087	0c38004068f7760dc58333c9069bdb6e3dcf3dfa0c525c0521b74605ab29ff9b	Context	Message function name.	-
+9	12.3.5	4088	85b1460bb4619ade9cba0c82bf951bfd4828a0a4ca963534c18b0aa681098c88	Manager	Classify developer warnings separately and keep stdout clear.	TestPMSOutput/9/phase TestPMSOutput/9/escapes
+9	12.3.5	4093	2d0b1858d2a502c24117d6bedf9a61b9d64b79a01941c3d3a7889aa9e466238b	Context	Message function name.	-
+9	12.3.5	4094	647dcacee2cd4d168f96c960453638bd9235d98f33af84b7fe852dfd21256564	Manager	Emit errors outside stdout, including embedded NULs.	TestPMSOutput/9/phase TestPMSOutput/9/nul TestPMSOutput/9/redirect
+9	12.3.5	4096	7deedc60704ab1e53c776b0dcec9806527940a6de54a86aee7070a0e87224011	Context	Message function name.	-
+9	12.3.5	4097	1350721b4b2e9125ec76fb875751e4b70c11fbaa0603cd173fc3b441d24a36df	Manager	Show a start message for a long operation.	TestPMSOutput/9/phase TestPMSOutput/9/ifs
+9	12.3.5	4100	a843863ff46ce8e513a03bd0f8c555346aa6deb72b41e9c33a60d051c3270884	Context	Message function name.	-
+9	12.3.5	4101	b4bd9f1535c61f24ef8d05989b70612fb88773858169dce7e9365af13d11d8eb	Manager	Suppress the optional message on success. On failure preserve the message, indicator and numeric exit status.	TestPMSOutput/9/phase TestPMSOutput/9/ifs TestPMSOutput/9/decimal TestPMSOutput/9/failure
+9	12.3.6	4127	b9b080f56a77b1cef98c086856b4054208a058d57395345ef92f21a3eb97b98f	Author	Use error helpers before returning from the phase.	-
+9	12.3.6	4131	a8d79f40ddb79de569d778f1c0b832f9cc266b32274b702cff4ba2b8a0dd1549	Context	Error or pipeline command name.	-
+9	12.3.6	4132	1427a92014b2132703013e13effb701270790cd04221b00f3c8613f450f4c4cf	Manager	Abort and display the error unless both nonfatal and -n apply.	TestPMSErrorCommands/9/direct TestPMSErrorCommands/9/nonfatal TestPMSErrorCommands/9/plain TestPMSErrorCommands/9/outside TestPMSLiteralOptions/9/die
+9	12.3.6	4137	1e39f73fbdfaf24546d227de7d42590c8064c45ae81d87f5d27a0ad4dd5a026e	Manager	Propagate fatal errors through subshells, substitutions and pipelines.	TestPMSErrorCommands/9/subshell TestPMSErrorCommands/9/capture TestPMSErrorCommands/9/nested TestPMSErrorCommands/9/pipe TestPMSErrorCommands/9/process TestPMSErrorCommands/9/metadata
+9	12.3.6	4140	25450689bdd44d014020b238021b313431cb1f7a86f24e29cecbd1e442edae0a	Context	Error or pipeline command name.	-
+9	12.3.6	4141	d5b7fc03f4ef9c5b71c6ae57a7fe43f6c0aa49bc568486a1bae54f280d35a961	Manager	Reject the banned assertion.	TestPMSBannedCommands/9/assert
+9	12.3.6	4145	accb21d4039149207707e80628a74ae1c5f42f684be725e52d3e33cdb7190b52	Context	Error or pipeline command name.	-
+9	12.3.6	4146	e8471d4db435765c44e2945c77cc4b9017cb92809f52dfa2d6f8386a227c7fe8	Manager	Print all statuses only on request and return the last failure or zero.	TestPMSPipeline/9/last TestPMSPipeline/9/spacing TestPMSPipeline/9/success TestPMSPipeline/9/single TestPMSCommandStatus/9 TestPMSLiteralOptions/9/pipeline
+9	12.3.7	4188	4c0ba117fc445b14d434780a14124b26c199d68c6bfeeb18d514be478c975f4e	Author	Apply patches while the preparation phase is active.	-
+9	12.3.7	4192	b4cb234e943002f3aaa30277178e9cec8be7a2a442d3fab81e3725d96b89995c	Context	Patch command name.	-
+9	12.3.7	4193	26da907a3319abf34253d0a1a329a203601b805cf92133cdd115595d768ad6d9	Manager	Check option separation, directory order, required operands and fatal or recoverable failures.	TestPMSPatchDirectory/9 TestPMSPatchFailure/9/direct TestPMSPatchFailure/9/recover TestPMSPatchOperands/9/separator TestPMSPatchOperands/9/ordinary TestPMSPatchOperands/9/mixed TestPMSPatchOperands/9/none TestPMSPatchOperands/9/empty TestPMSPatchOperands/9/stop
+9	12.3.7	4263	cd4de1de843e658818e0a2b0478805c730e12e023f2ce4fa47799dd5de8270f2	Context	Patch command name.	-
+9	12.3.7	4264	94b65a4d0bd95ec6e0fc78ceada2b3d3eeb9bef271999384c62d3ba8910027ea	Manager	Use the current source directory and process user patches once. Check repeat calls, empty input and failed applications.	TestPMSUserPatchLocation/9 TestPMSDefaultPrepare/9 TestPMSPatchFailure/9/user TestPMSPatchFailure/9/recover TestPMSPatchFailure/9/empty
+9	12.3.8	4293	7cc25f5b0542d7d6cbdf2287c98885deedc9e60f96c887435a796d2ca7bf4682	Author	Use the build helpers during the applicable active phases.	-
+9	12.3.8	4297	59562cb8ab983ac702de010b824db2f51e054872063909c511c2c0366b258f53	Context	Autoconf helper name.	-
+9	12.3.8	4298	8921aba6914746cd0c89f18f559462ec614e5f8abb74573e7c45a7b0b49c7d70	Manager	Locate configure in the current directory or ECONF_SOURCE and append caller arguments intact.	TestPMSEconfOptions/9 TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross
+9	12.3.8	4303	551fcde10c43948dbde9f9ab4993d1374bba9f1feaaf0819209bb4d2b8ad2726	Manager	Compare the complete default argument set and its position before caller options.	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross
+9	12.3.8	4306	ef6f122bb98c845c4149ae6494d7ec8b64607b5638fc3096c7134d8f89492c22	Manager	Default to usr under EPREFIX and honor caller overrides.	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross TestPMSEconfOptions/9 TestPMSEconfContext/9/readonly
+9	12.3.8	4308	83e1900ee9c0deeddf924ba308b34c42e858170bf55285452d884ee141b5f4f9	Manager	Compare --mandir with its required path under the active offset prefix.	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross
+9	12.3.8	4310	5d3ec2782cd01e8daf2cdc9d7e10166035809ebb57207ee5cfd77a8e3a354213	Manager	Compare --infodir with its required path under the active offset prefix.	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross
+9	12.3.8	4312	f6ca664536d91fffb5ad65fe869db6bc109ee2593fc71c97da9ec3f57f669ba4	Manager	Compare --datadir with its required path under the active offset prefix.	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross
+9	12.3.8	4314	3669888dfd175441ea046e0401db5f7d8753edf63e94e22fb860b62fe139eb04	Manager	Compare --datarootdir in native, Prefix and cross builds. Omit it when absent from the help text.	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross TestPMSEconfContext/9/case TestPMSEconfContext/9/no-help-options
+9	12.3.8	4318	6e558bd6ab4cb9f74b85edba30ea52fa69fe426539b93e3621c27f0c943191b2	Manager	Compare --sysconfdir with its required path under the active offset prefix.	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross
+9	12.3.8	4320	39694c96207e305f01cd7bc6293245c6259c9d931e9f634530e07a58ac46587e	Manager	Compare --localstatedir with its required path under the active offset prefix.	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross
+9	12.3.8	4322	cb09cbe02b04e4131abdf6ccfef35e6e48ea0c13f2aad0a1b1ff2c9f596846b0	Manager	Compare --docdir in native, Prefix and cross builds. Omit it when absent from the help text.	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross TestPMSEconfContext/9/case TestPMSEconfContext/9/no-help-options
+9	12.3.8	4326	90a97cf9269704fa9be3ec80de2bf53a1972004f7625b7d88a5750f90d9fafcc	Manager	Compare --htmldir in native, Prefix and cross builds. Omit it when absent from the help text.	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross TestPMSEconfContext/9/case TestPMSEconfContext/9/no-help-options
+9	12.3.8	4330	1f77a01609f9a0d2ee274920c77a4d8bf58e8ecaae817988985d777e0c7a1ff9	Manager	Compare --with-sysroot in native, Prefix and cross builds. Omit it when absent from the help text.	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross TestPMSEconfContext/9/case TestPMSEconfContext/9/no-help-options
+9	12.3.8	4334	2d7a98d04931f77077fb19e5d7f64eb2868058c248e88420816680d14226727b	Manager	Check --build against the configured machine tuple. Omit it for unset optional tuples.	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross TestPMSEconfOptions/9
+9	12.3.8	4337	dad81ba5878586c18e74a1466e685bfa393fe3dece6c4157ff49bef9f81f7f74	Manager	Check --host against the configured machine tuple.	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross TestPMSEconfOptions/9
+9	12.3.8	4339	a4ca56474f7c985380e10da9d74a92a41da89a808a1291a65a985b9c52fec08a	Manager	Check --target against the configured machine tuple. Omit it for unset optional tuples.	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross TestPMSEconfOptions/9
+9	12.3.8	4342	ad307b0aa5a552f2f66c76779278f660a7f1620f81d8636404419c00b77d6bfa	Manager	Resolve the ABI library path under the chosen prefix, including empty and overridden values.	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross TestPMSEconfOptions/9 TestPMSEconfContext/9/abi TestPMSEconfContext/9/readonly
+9	12.3.8	4344	c5c115cc3bb719ab39ca589afd215949dfe7c85bb16449faaad208aaa28e3e64	Manager	Compare --disable-dependency-tracking in native, Prefix and cross builds. Omit it when absent from the help text.	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross TestPMSEconfContext/9/case TestPMSEconfContext/9/no-help-options
+9	12.3.8	4348	4560619c15c8e2bc24479a428547ee847dc1ee0dce2563de59e5eacfe2743fbc	Manager	Compare --disable-silent-rules in native, Prefix and cross builds. Omit it when absent from the help text.	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross TestPMSEconfContext/9/case TestPMSEconfContext/9/no-help-options
+9	12.3.8	4352	5dd8c3cbf2d002c0028cacde4f5f2bca9e74170ab2b44bed3e837b8d25fb7b55	Manager	Require both static and shared switches in the help text.	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross TestPMSEconfContext/9/case TestPMSEconfContext/9/no-help-options TestPMSEconfContext/9/static
+9	12.3.8	4355	d64a2448acdae39c44a86602a0bf54216637fdbed0e7d4863cc9cb9824dba24e	Manager	Exclude longer option names with letters, digits or punctuation from the EAPI 9 match.	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross TestPMSEconfContext/9/case TestPMSEconfContext/9/no-help-options TestPMSEconfContext/9/static TestPMSEconfOptions/9
+9	12.3.8	4377	4953d8a0894ddd791bb982ec2992c6ec35df5f08c4540645a1c04294ff12dbe9	Context	The offset prefix comes from the root definitions in chapter 11.	-
+9	12.3.8	4382	62cbe4ee9528997dbbcd5626010183842e7fd9d263c5d302b0ca1e0a5ca4c956	Manager	Require an internal function. Propagate failed help and configure invocations, with nonfatal recovery.	TestPMSEconfLayout/9/native TestPMSEconfLayout/9/prefix TestPMSEconfLayout/9/cross TestPMSEconfContext/9/fatal-help TestPMSEconfContext/9/fatal-run TestPMSEconfOptions/9
+9	12.3.8	4423	4326cfe4bec3d102e5f357b4f3c997563666c587a5960406a12f3748f9d5dae0	Context	Make helper name.	-
+9	12.3.8	4424	2ca7391bd9f50342af6dd961d1419fdb265328b2ed345e22306ebe38550f9844	Manager	Use the requested program or make, pass options before caller arguments, support xargs and check failure status.	TestPMSEmakeInvocation/9/program TestPMSEmakeInvocation/9/multiline TestPMSEmakeInvocation/9/override TestPMSEmakeInvocation/9/nonfatal TestPMSEmakeInvocation/9/empty-make TestPMSExternalCommands/9/batch TestPMSExternalCommands/9/split TestPMSDefaultBuild/9/src_compile
+9	12.3.8	4430	9fccb50f2a4cf57e8cfc54b032cdec5a186511abe342179130c4f0065fe30a54	Context	Legacy installation helper name.	-
+9	12.3.8	4431	0e4ffff6ea2f1ffa9b1b60e8e0739a5b13cdfb9603080a78eae6c092a8f56f3f	Manager	Abort on the banned einstall command instead of invoking the legacy recipe.	TestPMSBannedCommands/9/einstall
+9	12.3.8	4435	b6c07074b2822a4d4d2c497a4e0dede2b751b08f17fed582f225cc5049c2d618	Context	Explanation of ED in the legacy recipe. All three editions ban einstall.	-
 9	12.3.9	4463	0e208f371905cccf80bd46186fbbffc971439724b1fe7e6645e0ce697e142268	Open	-	-
 9	12.3.9	4473	084c8ed5b2a0ff064f5a134e7762ccbd1f413027afdc50261c3462b6cef5cb5f	Open	-	-
 9	12.3.9	4474	bd6cf9654ac7315465eeab2ebc61d4a738fc508af21df459fd7bfd16a66b8509	Open	-	-

@@ -203,6 +203,40 @@ an explicit diagnostic for rejection. It runs unprivileged with automatic
 prerequisite phases disabled. Gentooling exports the fixtures with
 `go run ./cmd/pmscwd`.
 
+## Command exit status
+
+The [three recipes](pms-command-status.jsonl) write the results of
+`nonfatal` and pipeline checks into the staged image. A successful build
+can hide an incorrect return value. Compare the [recorded files](pms-command-results.json)
+from Arise, Portage 3.0.82.2 and pkgcore 0.12.47.
+
+| Probe | EAPI | Arise | Portage | pkgcore |
+| --- | --- | --- | --- | --- |
+| External `nonfatal` runs a child that exits 42 | 7–9 | 42 | 42 | 0 |
+| Wrapped function checks a failed pipeline with `assert -n` | 7–8 | Caught | Missed | Caught |
+| Direct `nonfatal assert -n` after a failed pipeline | 7–8 | Caught | Caught | Caught |
+| Direct `nonfatal assert -n` after a clean pipeline | 7–8 | Success | Failure | Success |
+
+The child prints a marker before exiting. All three managers recorded it,
+preserved status 37 for a shell function and ran `nonfatal` through `xargs`.
+In EAPI 9, `assert` is banned. All three printed `6 0 19 0` with
+`pipestatus -v` and returned the last failure, 19. A clean pipeline returned 0.
+
+PMS 12.3.1 specifies status preservation. The direct assertion probe also
+tests whether a wrapper preserves the preceding pipeline for the assertion
+in section 12.3.6. The nested probe creates the pipeline inside the wrapped
+function, removing that ambiguity.
+
+Run unprivileged with `ebuild` and `pebuild`. The recorded run used the
+caller’s group for pkgcore’s temporary build directories.
+
+```sh
+go run github.com/airencracken/gentooling/cmd/pmscommandstatus > commands.jsonl &&
+    cmp commands.jsonl docs/compatibility/pms-command-status.jsonl
+python3 -B scripts/compare_command_status.py --local-group > results.json &&
+    cmp results.json docs/compatibility/pms-command-results.json
+```
+
 ## Saved profile variables
 
 Does `USE_EXPAND` list the profile’s `PROFILE_PROBE` group inside

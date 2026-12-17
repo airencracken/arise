@@ -76,3 +76,17 @@ class PassageTests(unittest.TestCase):
 			self.rows[0] = (*self.entries[0].location(), *decision)
 			with self.subTest(decision=decision), self.assertRaises(ValueError):
 				self.load()
+
+	def test_show_open_section(self):
+		html = HTML.replace('<h2 class="appendixHead">',
+			'<h4 id="x1-30002.1.3">Child</h4><p>Nested</p>'
+			'<h3 id="x1-40002.10">Sibling</h3><p>Sibling text</p><h2 class="appendixHead">')
+		self.rows = [(*e.location(), "Open", "-", "-") for e in passages.extract("9", html)]
+		self.rows[1] = (*self.rows[1][:4], "Context", "Reviewed heading", "-")
+		rows, _ = self.load()
+		with contextlib.redirect_stdout(io.StringIO()) as output:
+			passages.verify("9", html, rows, "2.1")
+		self.assertIn("Inner", output.getvalue())
+		self.assertIn("Nested", output.getvalue())
+		for text in ("Item", "Sibling text", "Read the value"):
+			self.assertNotIn(text, output.getvalue())

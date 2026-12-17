@@ -98,6 +98,15 @@ class SiteTests(unittest.TestCase):
 			for api in row["counts"]:
 				self.assertIn(f'title="PMS {api} §', page.html)
 
+	def test_command_status(self):
+		page = self.pages["differences.html"]
+		self.assertIn('value="command"', page.html)
+		self.assertIn("command-exit-status", page.ids)
+		for tool, apis, count in (("portage", "7 8", 2), ("pkgcore", "7 8 9", 1)):
+			self.assertEqual(page.html.count(f'data-kind="command" data-tools="{tool}" data-apis="{apis}"'), count)
+		for file in ("pms-command-status.jsonl", "pms-command-results.json"):
+			self.assertIn(file, page.links)
+
 	def test_saved_profiles(self):
 		page = self.pages["differences.html"]
 		self.assertIn('value="profile"', page.html)
@@ -361,7 +370,7 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 	def test_review_downloads(self):
 		self.assertIn("pms-review.html", self.pages["evidence.html"].links)
 		for file in ("pms-prior.tsv", "pms-review.tsv", "pms-structures.tsv", "pms-variables.jsonl", "pms-cells.tsv", "pms-assertions.tsv", "pms-conditions.tsv",
-			"pms-footnotes.tsv", "pms-prose.tsv", "pms-steps.tsv", "pms-passages.tsv", "pms-environments.txt", "pms-profile-inputs.jsonl", "pms-metadata.jsonl", "pms-metadata-results.json", "pms-use-deps.jsonl", "pms-use-dep-results.json", "pms-phase-order.jsonl", "pms-test-targets.json", "pms-saved-profiles.jsonl", "pms-saved-profile-results.json", "library-destinations.tsv", "interactive-plans.tsv",
+			"pms-footnotes.tsv", "pms-prose.tsv", "pms-steps.tsv", "pms-passages.tsv", "pms-environments.txt", "pms-profile-inputs.jsonl", "pms-metadata.jsonl", "pms-metadata-results.json", "pms-use-deps.jsonl", "pms-use-dep-results.json", "pms-phase-order.jsonl", "pms-test-targets.json", "pms-saved-profiles.jsonl", "pms-saved-profile-results.json", "pms-command-status.jsonl", "pms-command-results.json", "library-destinations.tsv", "interactive-plans.tsv",
 			"pms-run.jsonl", "pms-guest.txt", "pms-userpriv.txt"):
 			self.assertIn(file, self.pages["evidence.html"].links)
 			self.assertEqual((OUT / file).read_bytes(), (ROOT / "docs/compatibility" / file).read_bytes())
@@ -369,7 +378,7 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 	def test_recorded_results(self):
 		for name in ("index", "pms", "evidence"):
 			self.assertIn("pms-results.html", self.pages[name + ".html"].links)
-		for file in ("pms-run.jsonl", "pms-guest.txt", "pms-userpriv.txt", "pms-steps.tsv", "pms-passages.tsv", "pms-environments.txt", "pms-profile-inputs.jsonl", "pms-metadata.jsonl", "pms-metadata-results.json", "pms-use-deps.jsonl", "pms-use-dep-results.json", "pms-phase-order.jsonl", "pms-test-targets.json", "pms-saved-profiles.jsonl", "pms-saved-profile-results.json", "library-destinations.tsv", "interactive-plans.tsv"):
+		for file in ("pms-run.jsonl", "pms-guest.txt", "pms-userpriv.txt", "pms-steps.tsv", "pms-passages.tsv", "pms-environments.txt", "pms-profile-inputs.jsonl", "pms-metadata.jsonl", "pms-metadata-results.json", "pms-use-deps.jsonl", "pms-use-dep-results.json", "pms-phase-order.jsonl", "pms-test-targets.json", "pms-saved-profiles.jsonl", "pms-saved-profile-results.json", "pms-command-status.jsonl", "pms-command-results.json", "library-destinations.tsv", "interactive-plans.tsv"):
 			self.assertIn(file, self.pages["pms-results.html"].links)
 		import csv
 		with (OUT / "library-destinations.tsv").open() as stream:
@@ -389,14 +398,14 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 			r"^.*default/linux/amd64/23\.0(\S*) \((split|merged) /usr,.*\n"
 			r"  sys-apps/portage-.*\n  app-shells/bash-.*\n(?:  sys-apps/(openrc|systemd)-.*\n)?"
 			r"  (\d+) global USE flags matched Portage\n  (\d+) installed records checked\n"
-			r"  1115 required worker cases passed$", roots, re.M)
+			r"  1118 required worker cases passed$", roots, re.M)
 		self.assertEqual(checks, [
 			("/split-usr/desktop", "split", "", "232", "1293"),
 			("", "merged", "openrc", "153", "292"),
 			("/systemd", "merged", "systemd", "155", "317"),
 		])
-		self.assertIn("368 required worker cases passed", shells)
-		self.assertIn("739 required worker cases passed", shells)
+		self.assertIn("369 required worker cases passed", shells)
+		self.assertIn("741 required worker cases passed", shells)
 		self.assertIn("EAPI 9 rejected on Bash 5.0.", shells)
 
 	def test_interactive_plans(self):

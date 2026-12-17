@@ -109,6 +109,10 @@ def load(path, packages, complete=False):
 	return rows, pms_details.review_cases(reviewed, packages)
 
 
+def in_section(section, show):
+	return show == "all" or section == show or section.startswith(show + ".")
+
+
 def verify(api, html, rows, show=None):
 	expected = [tuple(row[k] for k in FIELDS[:4]) for row in rows if row["EAPI"] == api]
 	entries = extract(api, html)
@@ -116,5 +120,5 @@ def verify(api, html, rows, show=None):
 		raise ValueError(f"PMS {api} passage locations or contents changed")
 	if show:
 		for item, row in zip(entries, (r for r in rows if r["EAPI"] == api), strict=True):
-			if row["Scope"] == "Open" and (show == "all" or item.section.split(".")[0] == show):
+			if row["Scope"] == "Open" and in_section(item.section, show):
 				print(f"PMS {api} {item.section} line {item.line}  {item.text}")

@@ -1,6 +1,6 @@
 # Open work
 
-Updated 2026-12-16. Keep only open work here. See the
+Updated 2026-12-17. Keep only open work here. See the
 [0.0.67 validation](docs/audits/STABILIZATION_0.0.67.md),
 [command audit](docs/audits/COMMAND_AUDIT_2026-12-11.md),
 [planning benchmarks](docs/archive/audits/PLANNING_2026-12-11.md) and
@@ -68,7 +68,7 @@ Updated 2026-12-16. Keep only open work here. See the
 
 - [ ] **Block 0.0.68 until [PMS conformance](docs/compatibility/PMS.md) is reviewed for EAPIs 7–9.**
   Follow the [chapter review](docs/compatibility/PMS_REVIEW.md#review-prose-by-chapter).
-  Start with `python3 -B scripts/pms_audit.py --spec-dir spec --show-open 12`.
+  Resume at `12.3.9` with `python3 -B scripts/pms_audit.py --spec-dir spec --show-open 12.3.9`.
   Check indirect EAPI readers outside the [Go audit](docs/compatibility/PMS_EAPI.md).
   Compare the [recorded run](docs/compatibility/PMS_RESULTS.md) with the
   release candidate before lifting the publication hold.

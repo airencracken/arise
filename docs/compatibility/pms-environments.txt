@@ -3,28 +3,28 @@
   app-shells/bash-5.3_p20
   232 global USE flags matched Portage
   1293 installed records checked
-  1115 required worker cases passed
+  1118 required worker cases passed
 ../../var/db/repos/gentoo/profiles/default/linux/amd64/23.0 (merged /usr, systemd-logind executable absent)
   sys-apps/portage-3.0.83-r1
   app-shells/bash-5.3_p20-r1
   sys-apps/openrc-0.64.4
   153 global USE flags matched Portage
   292 installed records checked
-  1115 required worker cases passed
+  1118 required worker cases passed
 ../../var/db/repos/gentoo/profiles/default/linux/amd64/23.0/systemd (merged /usr, systemd-logind executable present)
   sys-apps/portage-3.0.83-r2
   app-shells/bash-5.3_p20-r1
   sys-apps/systemd-261.2
   155 global USE flags matched Portage
   317 installed records checked
-  1115 required worker cases passed
+  1118 required worker cases passed
   EAPI 7 rejected on Bash 4.1.0(2)-release
   EAPI 8 rejected on Bash 4.1.0(2)-release
   EAPI 9 rejected on Bash 4.1.0(2)-release
 EAPIs 7 with Bash 4.2.0(2)-release
-  368 required worker cases passed
+  369 required worker cases passed
   EAPI 8 rejected on Bash 4.2.0(2)-release
   EAPI 9 rejected on Bash 4.2.0(2)-release
 EAPIs 7, 8 with Bash 5.0.0(1)-release
-  739 required worker cases passed
+  741 required worker cases passed
   EAPI 9 rejected on Bash 5.0.0(1)-release

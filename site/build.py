@@ -22,7 +22,7 @@ REVIEW_FILES = (
 	"pms-cells.tsv", "pms-assertions.tsv", "pms-conditions.tsv", "pms-footnotes.tsv",
 	"pms-prose.tsv", "pms-steps.tsv", "pms-passages.tsv", "pms-environments.txt", "pms-profile-inputs.jsonl", "pms-metadata.jsonl", "pms-metadata-results.json",
 	"pms-use-deps.jsonl", "pms-use-dep-results.json", "pms-phase-order.jsonl", "pms-test-targets.json",
-	"pms-saved-profiles.jsonl", "pms-saved-profile-results.json",
+	"pms-saved-profiles.jsonl", "pms-saved-profile-results.json", "pms-command-status.jsonl", "pms-command-results.json",
 	"library-destinations.tsv", "interactive-plans.tsv", "pms-run.jsonl", "pms-guest.txt", "pms-userpriv.txt",
 )
 VERSION = re.search(r"^PROJECT_VERSION := ([\d.]+)$", (ROOT / "Makefile").read_text(), re.M)[1]
@@ -231,6 +231,8 @@ Download the <a download href="pms-metadata-results.json">Portage and pkgcore fi
 <a href="differences.html#use-dependencies">read the differences</a>.</p>
 <p>Download the <a download href="pms-phase-order.jsonl">source phase fixtures</a>
 and <a download href="pms-test-targets.json">recursive make comparison</a>.</p>
+<p>Compare <a download href="pms-command-status.jsonl">command exit status fixtures</a>
+with the <a download href="pms-command-results.json">staged traces</a>.</p>
 <p>Compare <a download href="pms-saved-profiles.jsonl">profile change fixtures</a>
 with the <a download href="pms-saved-profile-results.json">staged group observations</a>.</p>
 <p>Browse {len(rows)} required cases from the three compatibility suites.
