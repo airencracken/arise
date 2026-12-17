@@ -288,6 +288,7 @@ CASE_SECTIONS = {
 		"TestPMSWeakSelfBlock": ("8.3.2",),
 	},
 	"internal/portage": {
+		"TestPMSPackageRuleRemoval": ("5.2.1", "5.2.5", "5.2.10"),
 		"TestPMSProfileLists": ("5.1", "5.2.1", "5.2.5", "5.2.6", "5.2.8"),
 		"TestPMSMaskExplanation": ("5.2.8",),
 		"TestPMSUnselectedProfile": ("4.4", "5.1"),
@@ -561,6 +562,11 @@ def case_references(package, case, eapi):
 			sections = ("5.2.6",)
 		elif mode == "disabled":
 			sections = ("5.2.10",)
+		elif mode.startswith("remove-"):
+			if mode.endswith(("-force", "-mask")):
+				sections = ("5.2.5", "5.2.12")
+			else:
+				sections = ("5.2.5", "5.2.11" if mode == "remove-stable" else "5.2.10")
 		elif eapi == "9":
 			sections += ("5.2.11",)
 	elif name == "TestPMSWorkerStartup":

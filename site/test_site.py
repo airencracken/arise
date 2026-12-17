@@ -227,15 +227,37 @@ class SiteTests(unittest.TestCase):
 		self.assertIn("profile-policy.html", page.links)
 		data = json.loads((OUT / "profile-policy.json").read_text())
 		self.assertEqual(data, json.loads(SNAPSHOT.with_name("profile-policy.json").read_text()))
-		self.assertEqual(len(data["rows"]), 45)
+		self.assertEqual(len(data["rows"]), 67)
+		corpus = "pms-profile-inputs.jsonl"
+		for name in ("profile-policy", "differences"):
+			self.assertIn(corpus, self.pages[name + ".html"].links)
+		cases = [json.loads(line) for line in (OUT / corpus).read_text().splitlines()]
+		self.assertEqual([c["id"] for c in cases], list(range(17012, 17088)))
+		self.assertEqual(sum(c["want"] == "reject" for c in cases), 9)
+		expected = {(c["eapi"], c["args"][0]): c["want"] for c in cases if c["want"] != "reject"}
+		self.assertEqual(len(expected), 67)
 		for api in "789":
 			rows = [r for r in data["rows"] if r["eapi"] == api]
-			self.assertEqual(len({r["name"] for r in rows}), 15)
+			self.assertEqual(len({r["name"] for r in rows}), 23 if api == "9" else 22)
+			removals = {"remove-line", "remove-distinct", "remove-mask", "remove-force",
+				"remove-stable-mask", "remove-stable-force"}
+			if api == "9":
+				removals.add("remove-stable")
 			for r in rows:
-				self.assertEqual(r["arise"], r["portage"])
-				self.assertEqual(r["arise"]["system"], r["pkgcore"]["system"])
+				got = r["arise"]
+				self.assertEqual(got["system"], r["portage"]["system"])
+				self.assertEqual(got["stable"], r["portage"]["stable"])
+				self.assertEqual(got["system"], r["pkgcore"]["system"])
+				want = dict(pair.split("=") for pair in expected.pop((api, r["name"])).split())
+				self.assertEqual(sorted(want["system"].split(",")), got["system"])
+				self.assertEqual(want["stable"], str(got["stable"]).lower())
+				self.assertEqual(want["use"].split(","), got["use"])
+				if r["name"].startswith("remove-"):
+					self.assertEqual(r["portage"]["use"], r["pkgcore"]["use"])
+			self.assertEqual({r["name"] for r in rows if r["arise"]["use"] != r["portage"]["use"]}, removals)
 			self.assertEqual({r["name"] for r in rows if r["arise"]["use"] != r["pkgcore"]["use"]},
-				{"also-testing", "foreign-testing", "foreign-stable", "all-testing", "unrestricted"})
+				removals | {"also-testing", "foreign-testing", "foreign-stable", "all-testing", "unrestricted"})
+		self.assertEqual(expected, {})
 
 	def test_profile_differences(self):
 		from differences import SNAPSHOT
@@ -300,7 +322,7 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 	def test_review_downloads(self):
 		self.assertIn("pms-review.html", self.pages["evidence.html"].links)
 		for file in ("pms-prior.tsv", "pms-review.tsv", "pms-structures.tsv", "pms-variables.jsonl", "pms-cells.tsv", "pms-assertions.tsv", "pms-conditions.tsv",
-			"pms-footnotes.tsv", "pms-prose.tsv", "pms-steps.tsv", "pms-passages.tsv", "pms-environments.txt", "library-destinations.tsv", "interactive-plans.tsv",
+			"pms-footnotes.tsv", "pms-prose.tsv", "pms-steps.tsv", "pms-passages.tsv", "pms-environments.txt", "pms-profile-inputs.jsonl", "library-destinations.tsv", "interactive-plans.tsv",
 			"pms-run.jsonl", "pms-guest.txt", "pms-userpriv.txt"):
 			self.assertIn(file, self.pages["evidence.html"].links)
 			self.assertEqual((OUT / file).read_bytes(), (ROOT / "docs/compatibility" / file).read_bytes())
@@ -308,7 +330,7 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 	def test_recorded_results(self):
 		for name in ("index", "pms", "evidence"):
 			self.assertIn("pms-results.html", self.pages[name + ".html"].links)
-		for file in ("pms-run.jsonl", "pms-guest.txt", "pms-userpriv.txt", "pms-steps.tsv", "pms-passages.tsv", "pms-environments.txt", "library-destinations.tsv", "interactive-plans.tsv"):
+		for file in ("pms-run.jsonl", "pms-guest.txt", "pms-userpriv.txt", "pms-steps.tsv", "pms-passages.tsv", "pms-environments.txt", "pms-profile-inputs.jsonl", "library-destinations.tsv", "interactive-plans.tsv"):
 			self.assertIn(file, self.pages["pms-results.html"].links)
 		import csv
 		with (OUT / "library-destinations.tsv").open() as stream:
@@ -649,8 +671,12 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 			self.assertIn(">§4.4.1</a>", row)
 			row = page.html.split(f">TestPMSProfileCatalog/{api}/missing</a>", 1)[1].split("</tr>", 1)[0]
 			self.assertIn(">§4.4.1</a>", row)
-			row = page.html.split(f">TestPMSProfileLists/{api}</a>", 1)[1].split("</tr>", 1)[0]
-			self.assertIn(">§5.2.5</a>", row)
+			for case in (f"ProfileLists/{api}", f"PackageRuleRemoval/{api}", f"ProfilePolicy/{api}/remove-line",
+					f"ProfilePolicy/{api}/remove-mask"):
+				row = page.html.split(f">TestPMS{case}</a>", 1)[1].split("</tr>", 1)[0]
+				self.assertIn(">§5.2.5</a>", row)
+			mask_section = "5.2.12" if api == "9" else "5.2.11"
+			self.assertIn(f">§{mask_section}</a>", row)
 			row = page.html.split(f">TestPMSRepositoryMaskSelection/{api}/detached</a>", 1)[1].split("</tr>", 1)[0]
 			self.assertIn(">§4.4</a>", row)
 			self.assertIn(">§5.1</a>", row)

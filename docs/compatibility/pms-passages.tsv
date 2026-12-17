@@ -42,148 +42,148 @@ EAPI	Section	Line	SHA256	Scope	Review	Cases
 7	3.2	936	058547c85c6d4a99e2d2fc2b51dd56d59f17cc802139db3f93541271e8b176ac	Manager	Check components, optional letter, suffixes, implicit revision zero and unbounded lengths.	TestPMSVersionSyntaxAndSuffixOrder TestPMSUnboundedVersions
 7	3.3	944	2e80c12c8d3b62e7fec77c46eed44b8354ee299ae6f2eb90b3c063a4545e64c1	Manager	Check component ordering and equivalent versions. See the numbered algorithm evidence.	TestPMSVersionSyntaxAndSuffixOrder TestPMSVersionIdentity/7
 7	3.4	1598	f2e2f3281f91390153599cd08439946dc3f750a94e3a1f9c6841258b2a1a5d99	Manager	Reject equivalent versions in a single repository.	TestPMSUniqueVersions
-7	4	1613	38cbce9b823279b85c5a562e6172790d531d034d5f0512ea8c6f3c5bfd1560f1	Open	-	-
-7	4.1	1620	9ddd8738a4b9a4d01895ffeaf0782e96ff53ca55a6d1f7b07dd141b736edc50c	Open	-	-
-7	4.1	1622	ebc6b2fc73ca311a58dcec3309ef14a45d3cb14db6d34895305f06cd363b925a	Open	-	-
-7	4.1	1626	5145ae3b8df88bbb722fdc1924ae3a3d39a5d26d8ce7f595171840ae70d3604b	Open	-	-
-7	4.1	1630	eb9cd78b4cf90ac4f32e5d6eb5c5ec86c2ed93b4e14e63fb06d7c0fbfb9842ee	Open	-	-
-7	4.1	1634	6c971fc921cf4d3ca2fcb8586e9cda069b35674fa2107c4bcaefef675df5dc4b	Open	-	-
-7	4.1	1638	018e6c73e64eeb20d8e4f53b0a68855ff882818290bed811324daf5a2172fc8a	Open	-	-
-7	4.1	1642	4eee48561c935ea37d1fa859a39376f9695d6a462061773610a9d55203dff4b0	Open	-	-
-7	4.2	1650	007efed2e6bdf87163b9c5ec1f25e1b160ad53158982c553b64d75f4d048ca2d	Open	-	-
-7	4.2	1656	c0dd8204f81aaddd11b59cebb74ad921c232e0cb917ef3616fbb5ed412e7eb04	Open	-	-
-7	4.2	1660	e6291b72a37ac856fc2cc1a0b9d614ee24ed964e1bab258a0c0f0fcb456fbb66	Open	-	-
-7	4.2	1664	fa9a351c91fd7608de6b1939ce4c64726d1460b09a546bb280666934426f2d75	Open	-	-
-7	4.2	1671	44a05fd949ad8ebd9f4a5ddda49be3d2225bbb70b80bd4a5e79d2cbdafcb7709	Open	-	-
-7	4.3	1681	26c889e0e4f05c873bb565acfc7612f717c82b2fc75d065c2d6a7eb42d2304dd	Open	-	-
-7	4.3	1683	3b828aff2dbda9d64a7bd16dadf4f14c3b5f03ac8b99f232fc439f10a1274505	Open	-	-
-7	4.3	1686	3327c5abdd0ed9f4f2e866ba304b3809d8548dd1068860c0d873e4f8ab64ef9a	Open	-	-
-7	4.3	1690	62549b7837bf7bc3b783adc280d5e074e6addb5cb861e737897a19a14bfb0211	Open	-	-
-7	4.3	1693	ba17da5bcb44259cf75d63ed2350dabf70239434fd2b88bfca4b6688990efcb2	Open	-	-
-7	4.3	1698	94ebcf6687074a56dc56b205e52e44b30738cdb357f78bc6219c5a2da81e9c24	Open	-	-
-7	4.3	1700	fa2b19d1d422310ff7281d5954cc48793fdee0881360778be1e7a82dfd58c815	Open	-	-
-7	4.3	1706	953234e3e617e176df0b742f4e219e9e35473bb3e448cf456216b4a441084649	Open	-	-
-7	4.3	1710	bb94aa3e9fd06ea762bc2d74814df8f25a8c0566acc259c874ab4ea19d4b6a89	Open	-	-
-7	4.4	1716	0220ca44417d83508bb4cc2e1c0533143686aa39d098b09f7986b6fc69ec3d31	Open	-	-
-7	4.4	1722	b5ab6033e2f70213c022506d4caf90f5259dedf6277db6f75b885c9e9eadc3df	Open	-	-
-7	4.4	1729	a53323f32de6ad4977f8fb2814522bf91fb314b49402f76bea8c7aec22a52dd1	Open	-	-
-7	4.4	1731	c2f766c55f19464100b5e49c12106ae7ad9e5d43d5ed5d43445791cdd1f448e4	Open	-	-
-7	4.4	1735	de014304acfdd1d3f0dbeb1970c31a164bb9cc05ac068e55628dd9d36d4194ce	Open	-	-
-7	4.4	1736	be3210098e5fb7b2c63dbac39af524320db0aae69090dff80985036653245c7a	Open	-	-
-7	4.4	1741	a6216ea03e578f212dd604ec5d675c5274a86891bac4e87f80bea10ef511f533	Open	-	-
-7	4.4	1742	6d695628abe6fb252a1e36681830a1312f000dcf1260e95422dcadf19084bc9b	Open	-	-
-7	4.4	1747	f587d539232583d85f0bd5024413323df93930f05939637d5171bd8f714b0ab5	Open	-	-
-7	4.4	1748	7231208d48134d543eaf00e21bd1d7eb4502470c5557096e8167a53ce333d87c	Open	-	-
-7	4.4	1751	d9ad0d5bc3486a8ae7d44a539d447cb68d1a390cc73b51194870858bb54aab59	Open	-	-
-7	4.4	1752	c77d9390dbf65ba3d1b0429b9989bcd6d3c46bca7eccaf5f0ab45445b2588760	Open	-	-
-7	4.4	1757	d155e7c1fe54c7700c94112eca18e664af35d54ef6951fc0b0fddc5b8b5c9f2a	Open	-	-
-7	4.4	1758	fd6995b099a072205ee0b91941de5399e87cac51d6e67db1f9c4870c44c26005	Open	-	-
-7	4.4	1763	d47599769d1144950f477664a23866d5468dc6eab12b920934e64d96e2320a54	Open	-	-
-7	4.4	1764	0507acc42bf1899e0d0e4343d17622f2656985a4b3d5bd899670121036daaa6b	Open	-	-
-7	4.4	1770	ea33be2642add5de8efa786ce1500d154c085fe2ab3c421b15688b2027974a23	Open	-	-
-7	4.4	1779	687f918dc8ff2ad4d1768be8c5bfe0061a9d4d13b31b25d13ca6391703f5f512	Open	-	-
-7	4.4	1780	672f82c07d365764b73e9303846180622d60b38b28db64cbf4ccb92dc86e5334	Open	-	-
-7	4.4	1784	a47b3134576d474e66d8d8b9980a919ffbf829565602cf3a53d1b692c1fc3fab	Open	-	-
-7	4.4	1785	bf233472d80b44c4342e29e1eb22865c2e9bb8dc3417c1675b4cadf58c3a14c8	Open	-	-
-7	4.4	1790	40b90a87e9830c11759f3c0258ba44d0eaa17a73da9cc2e7470b9975ea22d1c9	Open	-	-
-7	4.4	1791	1f07576ca68452cb6acc0a0f0b27166f40dc5f8ef2ca5445cdb68f4c1eb77797	Open	-	-
-7	4.4	1795	23bc0d40d236b7d5b0109ad0fe146a04d26e3501ff616cec09128459eb6d74f2	Open	-	-
-7	4.4	1796	8465d854c507f78a6c3eb3a2417077f00f1368b5ca8adc6b5e591f24f5c3c758	Open	-	-
-7	4.4	1801	2481c4a17f0d3a387691e73c13bbcc2f7ca0714b550a86d2e2d34e1815f52272	Open	-	-
-7	4.4	1802	ea41814e257e9b6769ad23af75056b978337aa297d454175346b91c78bf89a7c	Open	-	-
-7	4.4	1807	73c7e71f4f82090b07fdb0ccae18ade0010ae787986b0b303f1b5e214108ac84	Open	-	-
-7	4.4	1808	8fbc866084da4332a9c5ed7ffc23c33b7ac0ada696ce35eb4e3b3863dac7cc12	Open	-	-
-7	4.4	1823	a2f7c6ea4ba11412eaf559ad470acd172f53b94e61b29897d1f1d4ed45d48eab	Open	-	-
-7	4.4	1824	50c5bcacff914a6edcb85d6b8b6343b928923ef796671d6864a540687b727212	Open	-	-
-7	4.4.1	1868	ea30b8cd488f66352538c9b275274181352e2afc55265e7c86544ad9443523f8	Open	-	-
-7	4.4.1	1876	f222f40d818b56da8496d221453ba384bc41b3be07640e19d0927de14e2a7cf2	Open	-	-
-7	4.4.1	1878	02cc020f791cdbd49b1e6761ee41577461874e05441615f9c872ccbb119d2d87	Open	-	-
-7	4.4.1	1882	1b837092cc9da6e87220b74368c139658811639b5c0927888cb3edce63f55f2f	Open	-	-
-7	4.4.1	1887	b2d6d1016c291ab53e23fc12717afb0c335d0b706781d74f39da229074ad697d	Open	-	-
-7	4.4.1	1892	c16f5cebad3112cbfa1ab0de9c944b8e66e5d13924d10f7c46c9b882e96b18b8	Open	-	-
-7	4.4.1	1897	b2c9733717498acb773d5fe68cbae19fa2bfc8d30b7599c11506359f69684198	Open	-	-
-7	4.4.2	1903	2fb3d6585379e6df6cf2e964647d3f9af7a540b6cdb53d4ce1051a4d8e97a9dc	Open	-	-
-7	4.4.2	1911	32ed34b71d99583f1041437d7fddca99146561355b835da1eb9bdbcb3aa466e5	Open	-	-
-7	4.4.2	1912	d83bacb67b90ae0e7520312ecaf79323f91d09a583a2f07e1d3566a5fb96a97e	Open	-	-
-7	4.4.2	1921	1607bc1e6e0e5a4f564c91328d217841fab89a27b1c236bb0fa70af613e2d943	Open	-	-
-7	4.4.2	1925	d4465ae62b8b777404820f820d241141b2499218b39ceaaef89cda481ca9e250	Open	-	-
-7	4.4.3	1932	be65c6afbd2b1210ed4670f03c9b3d59b492ecf25fd53614a45da8a0cf29931c	Open	-	-
-7	4.4.3	1939	f4cf496121fd7e6058d3dbde4b86c85d49f779ab8bca3cb42f0f4ac4bec96de7	Open	-	-
-7	4.4.3	1942	541446115f64bd3feb9a400d3552fc7c866fb3f1585bb94202245ae1917d3d4d	Open	-	-
-7	4.4.3	1949	abcca251472e82bd639278a9e88742f26c6078bd8fab57ecdad54aefe2ca3568	Open	-	-
-7	4.4.3	1950	154efc6e44cb2936cefc74df7d3d6b4388633359bd913865ee4b74aa093b2810	Open	-	-
-7	4.4.4	1960	8124600b13f2087492dc013b9a0149c97c7034dd603d55ea4e73ea7e53a28fca	Open	-	-
-7	4.4.4	1973	6b60e0c371ec15de3b59f66bcd1caced00c4cb3efe2f21720b2ff792ebf9b408	Open	-	-
-7	4.4.4	1975	68b343aed55c75109e942d3ec770b606a58886ababb5168e596511a57dbe4509	Open	-	-
-7	4.4.4	1983	c1e3d09ff19296192124df399d10d38ce287c33cb771eea2c26236b32ef5811c	Open	-	-
-7	4.4.4	1990	ed7a52c575c1e137320146c74d87e3bec6f621a911f559f658c754fa886f0c63	Open	-	-
-7	4.5	1997	e23a774e6efbb29d1f354bca325bbbd2bd6cad861eb01dc35081fb30aae1191a	Open	-	-
-7	4.6	2008	cb04ef38af4173b947519dc90ae5c35c8883000dcb3bab2b8263fefd788fcf02	Open	-	-
-7	4.7	2017	405d0dd7a684ea51b7213acfe3fa3346360586ca702b01b92a75106072d70fd1	Open	-	-
-7	4.7.1	2030	39ed4a30e2c1c3639288fc744d9dd2b379fd4bd84965228b41042a6cdaaefc52	Open	-	-
-7	5.1	2045	9766fb7f161a4c3f843e0fc04cd790f8686130fbbc9912c403c8e45f5fe576b5	Open	-	-
-7	5.1	2050	5cb09e19758f13839f8c824acde5b8c5cd5f98dc1035b6d5bfc9cd2d22bd5b04	Open	-	-
-7	5.2.1	2063	72cf4247401e3637b09a31d41c10f68c2c9fe61a78520fefc2f30455afc63dec	Open	-	-
-7	5.2.1	2070	ed444c4e1c67fe09c66c5681a8828515c0c72c010940d6b1d5f413c227647ba2	Open	-	-
-7	5.2.1	2072	35cdabb72720716ced5c37b72cd528ad0e88f51927f1fe1ea7f6d22eb7fcbcdf	Open	-	-
-7	5.2.2	2077	c8e6a529541ab16c1dc842cf8503861660a420f9851a8bb80dd0bef40193f5db	Open	-	-
-7	5.2.3	2091	4295e2bbce66600f632774f2c018a5f93ad93f0d961076e8570e488ae00d48b3	Open	-	-
-7	5.2.3	2100	84171d11fede53d73af74828d335f7547e6e0325916115f581ec325d495f1495	Open	-	-
-7	5.2.4	2106	471a1e21456b9905555d2561767fcccfa87fb91d626fa72fe16aaae34f81f749	Open	-	-
-7	5.2.4	2110	d0c98e7781ea126ea478a64b1d21326429bdae6bb6a003fc61eabe27cfe22575	Open	-	-
-7	5.2.4	2119	195e910a1f71e18e9556275845da8357929634a460c524008e518436dd6246f4	Open	-	-
-7	5.2.4	2125	4ec61604b85f0bbb8d7e967acd67992d8593c6215ecdb63b73ea4458b9c477c9	Open	-	-
-7	5.2.4	2129	291ffbee20768970640e2518ae1bc30d8c9b2145b342c5a30ce1f89de8650834	Open	-	-
-7	5.2.5	2134	82ea46ee001d96364ef094c1e8fb20ef8997c07cb7d2a437ab860c3f4024e8ea	Open	-	-
-7	5.2.5	2141	f975341abcf7ac6b859aad3a015bb3e7f685d08db01414089833373b299af806	Open	-	-
-7	5.2.6	2194	f09a7f182d62bb5a15d47bd7261bb910dee63e7f9efa4e00086f1144872b15a0	Open	-	-
-7	5.2.7	2205	d786b3ef7799988b048bf81a9dc9ed1a6e45912a8e28e4962db9167b66fada0b	Open	-	-
-7	5.2.8	2214	fc402884535e1ad1c6039ba5738ec425518bb7095d1bb18dbb41576534b4b924	Open	-	-
-7	5.2.8	2220	439d134233aa0cd4fbc8f9fb43dd5543cbd5b4308b4ffbff65cb04b616e4acbf	Open	-	-
-7	5.2.8	2229	3ca2a8841e7592f3ca0d7b1d1dab3283393090ab3a49f9487073a4026d633bb3	Open	-	-
-7	5.2.9	2239	6bd141b915e628505c8632f5a181c01b13c1b0c71d829bd7c01d28dcf6bb8f48	Open	-	-
-7	5.2.10	2289	37a52bb5491a03fb842254e8c53275c6e61670e7969c6e9151587e6bbbd28c28	Open	-	-
-7	5.2.11	2305	6535ce4a78127ecfd334712457a64bfd718c1f016efcdc4145b7d3ccb3e72362	Open	-	-
-7	5.2.11	2319	d2429ccfded93ac68e1b2b54b050d1e1d04ef3cd8f697272f0e4512d3b5ca03f	Open	-	-
-7	5.2.11	2328	159a0255b8f2cec33f21079f58d97d2c87a74266686a362bdb69e0cece944a2b	Open	-	-
-7	5.2.11	2378	8dbee13399e9f62a81dcb18e63339fc0dad4a8e996c1ea8756c698a925289d73	Open	-	-
-7	5.2.11	2559	b1731cf7131b405caa0af1f56bdf1014933b57ad9f0595e285678f79cb12137f	Open	-	-
-7	5.2.11	2566	9aefcd6e7becf159db1b5c7e7518ea77497ead4e7667881ae8e9b55360b244a3	Open	-	-
-7	5.2.11	2575	763c78a1eaba8c9873cebe3a2c84200898579a108293cb59e6d23698afcb12db	Open	-	-
-7	5.2.11	2577	b61652d29f7461e79854a7ac5878bc269622d01d3a88af2a115007abbac1a85a	Open	-	-
-7	5.3	2583	7c7f4808b59de564a21826b349ac802462cf2c947a426a00ef38c038bac330c8	Open	-	-
-7	5.3.1	2591	c4953c32adf9e34150415fd6261dc67772590146a71c8f0be5f8e270277b550f	Open	-	-
-7	5.3.1	2604	b3c2ed23b44e753d6bfc54b1d48ff7d0e4959624ecf1ceb1d0942bac08548634	Open	-	-
-7	5.3.1	2607	d3e9055fde16c8d595caf43e928e9c5df975d01bb220e9ecb4cb81fd212f554b	Open	-	-
-7	5.3.1	2610	2bdcd6a2adc917cb8272a384c2b23c80560fcf262b88984b1ff9f99da250a537	Open	-	-
-7	5.3.1	2613	a884ea310238b4971e7b1bafcffd9b2b75eb5f5de7c4892e3da32e8a11137670	Open	-	-
-7	5.3.1	2616	3e04f20764e62fa897aa9e71d98b4fa724df69bebbb57da8a123d4f9a7bd804d	Open	-	-
-7	5.3.1	2617	280fd81d7d93a11e4d0c2a29a704fc353f5f3783a8262394295138e9c5ce2157	Open	-	-
-7	5.3.1	2624	5b77455b444a440aebb567c8892acc7fa93ce7fae5a10b414ef354ac29f5d0e0	Open	-	-
-7	5.3.1	2627	3b32c0afd1040ac422f66b20b4bb53a11d5e873b055ec4d474640793e18b8252	Open	-	-
-7	5.3.1	2630	2afd69c817500b5399766fc0fe11bf40cd029adde2fedf154465d64cc3de6239	Open	-	-
-7	5.3.1	2633	8ca8a453074eddda3260ba024b170a37b9d5780f8ea81c4922372c886422d094	Open	-	-
-7	5.3.1	2640	cee31e67a0b304e0da8688a62d81c36996e3841133ae8865161e0b42c6802b14	Open	-	-
-7	5.3.1	2641	5f59e04346142a20e0889bd79970cec7c8262534945bbd4e8491ef372b541b1d	Open	-	-
-7	5.3.2	2728	02ae73fe60063db35f530182ba907c33ae1ab195ed36cb356ac566ffba7067dc	Open	-	-
-7	5.3.2	2731	734126247ec8564046eabc26c0d3b0ab344f5ec502cf385f1bf72896fe67c4bc	Open	-	-
-7	5.3.2	2732	86f985f86c7126cd4024e15c08325a02723da8322772bf36ea596deb667f6421	Open	-	-
-7	5.3.2	2739	2c7bc1a2bbd349d0385b7fe65ba6e54d137c13a617d12fdff19c99803d7ac435	Open	-	-
-7	5.3.2	2740	eb421095d033c98ee375c14b36b30dce44f399ec1d8bea16a43167150b4db974	Open	-	-
-7	5.3.2	2746	b3c2ed23b44e753d6bfc54b1d48ff7d0e4959624ecf1ceb1d0942bac08548634	Open	-	-
-7	5.3.2	2747	933d15e63850c763652cf63522951e4914b48d35e46a0a1ee4cccbc05919b5cc	Open	-	-
-7	5.3.2	2752	d3e9055fde16c8d595caf43e928e9c5df975d01bb220e9ecb4cb81fd212f554b	Open	-	-
-7	5.3.2	2753	3202ff67cbcbf4f74160985c83a089c6b9dab3ebd569bd882ddc0b56b43cd0ea	Open	-	-
-7	5.3.2	2759	2afd69c817500b5399766fc0fe11bf40cd029adde2fedf154465d64cc3de6239	Open	-	-
-7	5.3.2	2760	f39759394b3c6ca458c4167e11cf30aa3c18106fff63725819100cf98ef7eef2	Open	-	-
-7	5.3.2	2771	2bdcd6a2adc917cb8272a384c2b23c80560fcf262b88984b1ff9f99da250a537	Open	-	-
-7	5.3.2	2772	f632df6e01468f5939ec3d814fdf91f979ace15c6d536285abdc687efc2c8b52	Open	-	-
-7	5.3.2	2779	6e51af4e627ff42e6af2b95bc2a6f1688ebbd2e3cf1d1eb1f0a94c166aeb24fc	Open	-	-
-7	5.3.2	2780	7053aa5a437a0f88d282305c459de367547ad9d8c9bb00f30a694f1ec8512e71	Open	-	-
-7	5.3.2	2786	cee31e67a0b304e0da8688a62d81c36996e3841133ae8865161e0b42c6802b14	Open	-	-
-7	5.3.2	2787	ab767910dc313b291351a201d7dc6928ba07546263a02917fab313d25a1e3b4f	Open	-	-
-7	5.3.2	2790	c3de3345559820bec83bbfd2f644238b12f0cc2e334cb216d8cab3f6227aee02	Open	-	-
-7	5.3.2	2798	16c092960cb77a58e42b384d5bec2a2fde13372929470a1b28cda795e6d76190	Open	-	-
+7	4	1613	38cbce9b823279b85c5a562e6172790d531d034d5f0512ea8c6f3c5bfd1560f1	Manager	Follow native links before resolving .. at category, package, source, cache and profile boundaries.	TestPMSRepositoryLayout/7 TestPMSRecipeTree/7/parent-link TestPMSProfileLinks/7 TestPMSTreeReaders/7/cache-link
+7	4.1	1620	9ddd8738a4b9a4d01895ffeaf0782e96ff53ca55a6d1f7b07dd141b736edc50c	Context	Introduces the directory contents listed next.	-
+7	4.1	1622	ebc6b2fc73ca311a58dcec3309ef14a45d3cb14db6d34895305f06cd363b925a	Manager	Discover category and package directories by their repository names.	TestPMSRecipeTree/7/ordinary TestPMSTreeNames/7/category TestPMSTreeNames/7/package
+7	4.1	1626	5145ae3b8df88bbb722fdc1924ae3a3d39a5d26d8ce7f595171840ae70d3604b	Manager	Read repository policy from profiles.	TestPMSRepositoryProfileEAPI/7 TestPMSUnselectedProfile/7
+7	4.1	1630	eb9cd78b4cf90ac4f32e5d6eb5c5ec86c2ed93b4e14e63fb06d7c0fbfb9842ee	Manager	Look up license files by name, including missing directories and inherited files. The repository supplies the text.	TestPMSLicensePaths/7/missing TestPMSLicensePaths/7/inherit TestPMSLicensePaths/7/override
+7	4.1	1634	6c971fc921cf4d3ca2fcb8586e9cda069b35674fa2107c4bcaefef675df5dc4b	Manager	Find eclasses under eclass and check linked files and inherited metadata.	TestPMSRepositoryLayout/7 TestPMSMetadataInheritance/7 TestPMSEclassNames
+7	4.1	1638	018e6c73e64eeb20d8e4f53b0a68855ff882818290bed811324daf5a2172fc8a	Manager	Allow a source tree without metadata and ignore unrelated repository support files.	TestPMSRecipeTree/7/ordinary TestPMSRecipeTree/7/fallback TestPMSRepositoryLayout/7
+7	4.1	1642	4eee48561c935ea37d1fa859a39376f9695d6a462061773610a9d55203dff4b0	Manager	Ignore unknown support files and avoid descending into package support directories.	TestPMSRecipeTree/7/fallback TestPMSTreeNames/7/support TestPMSRepositoryLayout/7
+7	4.2	1650	007efed2e6bdf87163b9c5ec1f25e1b160ad53158982c553b64d75f4d048ca2d	Manager	Discover category and package directories by their repository names.	TestPMSRecipeTree/7/ordinary TestPMSTreeNames/7/category TestPMSTreeNames/7/package
+7	4.2	1656	c0dd8204f81aaddd11b59cebb74ad921c232e0cb917ef3616fbb5ed412e7eb04	Author	Specifies when repository authors supply metadata.xml. No reader behavior is required here.	-
+7	4.2	1660	e6291b72a37ac856fc2cc1a0b9d614ee24ed964e1bab258a0c0f0fcb456fbb66	Manager	Discover category and package directories by their repository names.	TestPMSRecipeTree/7/ordinary TestPMSTreeNames/7/category TestPMSTreeNames/7/package
+7	4.2	1664	fa9a351c91fd7608de6b1939ce4c64726d1460b09a546bb280666934426f2d75	Manager	Ignore dot entries and CVS when enumerating packages.	TestPMSRecipeTree/7/hidden TestPMSTreeNames/7/support TestPMSRepositoryNonPackages
+7	4.2	1671	44a05fd949ad8ebd9f4a5ddda49be3d2225bbb70b80bd4a5e79d2cbdafcb7709	Manager	Treat an absent category as empty.	TestPMSRecipeTree/7/missing-category TestPMSRecipeTree/7/empty-list
+7	4.3	1681	26c889e0e4f05c873bb565acfc7612f717c82b2fc75d065c2d6a7eb42d2304dd	Context	Introduces the directory contents listed next.	-
+7	4.3	1683	3b828aff2dbda9d64a7bd16dadf4f14c3b5f03ac8b99f232fc439f10a1274505	Manager	Allow empty package directories and discover valid versions.	TestPMSRecipeTree/7/empty-package TestPMSRecipeTree/7/ordinary
+7	4.3	1686	3327c5abdd0ed9f4f2e866ba304b3809d8548dd1068860c0d873e4f8ab64ef9a	Author	Specifies when repository authors supply metadata.xml. No reader behavior is required here.	-
+7	4.3	1690	62549b7837bf7bc3b783adc280d5e074e6addb5cb861e737897a19a14bfb0211	Author	Defines optional support material and when the repository must supply it. Discovery has separate rules.	-
+7	4.3	1693	ba17da5bcb44259cf75d63ed2350dabf70239434fd2b88bfca4b6688990efcb2	Author	Defines optional support material and when the repository must supply it. Discovery has separate rules.	-
+7	4.3	1698	94ebcf6687074a56dc56b205e52e44b30738cdb357f78bc6219c5a2da81e9c24	Author	Defines optional support material and when the repository must supply it. Discovery has separate rules.	-
+7	4.3	1700	fa2b19d1d422310ff7281d5954cc48793fdee0881360778be1e7a82dfd58c815	Manager	Reject a file whose package name or version does not match the directory and grammar.	TestPMSRecipeTree/7/misnamed TestPMSRecipeNames/7 TestPMSTreeReaders/7/misnamed
+7	4.3	1706	953234e3e617e176df0b742f4e219e9e35473bb3e448cf456216b4a441084649	Manager	Give missing packages, empty packages and packages with only misnamed files no versions.	TestPMSRecipeTree/7/missing-package TestPMSRecipeTree/7/empty-package TestPMSRecipeTree/7/misnamed
+7	4.3	1710	bb94aa3e9fd06ea762bc2d74814df8f25a8c0566acc259c874ab4ea19d4b6a89	Manager	Ignore unknown support files and avoid descending into package support directories.	TestPMSRecipeTree/7/fallback TestPMSTreeNames/7/support TestPMSRepositoryLayout/7
+7	4.4	1716	0220ca44417d83508bb4cc2e1c0533143686aa39d098b09f7986b6fc69ec3d31	Manager	Ignore comments and blank lines, and allow absent optional lists.	TestPMSInfoPackages/7 TestPMSProfileCatalog/7/selected TestPMSRecipeTree/7/fallback
+7	4.4	1722	b5ab6033e2f70213c022506d4caf90f5259dedf6277db6f75b885c9e9eadc3df	Manager	Use a single supported repository EAPI or default to 0. Reject an unsupported owner before using cached records.	TestPMSRepositoryProfileEAPI/7 TestPMSRecipeTree/7/unsupported TestPMSRecipeTree/7/unsupported-master TestPMSTreeReaders/7/unsupported
+7	4.4	1729	a53323f32de6ad4977f8fb2814522bf91fb314b49402f76bea8c7aec22a52dd1	Manager	Inherit master data where appropriate. Resolve repository EAPI independently.	TestPMSRecipeTree/7/master-list TestPMSRecipeTree/7/implicit TestPMSNamedMirrors/7/path TestPMSUseDescriptions/7/fallback
+7	4.4	1731	c2f766c55f19464100b5e49c12106ae7ad9e5d43d5ed5d43445791cdd1f448e4	Manager	Do not open unrecognized profile inputs.	TestPMSRecipeTree/7/unknown
+7	4.4	1735	de014304acfdd1d3f0dbeb1970c31a164bb9cc05ac068e55628dd9d36d4194ce	Author	The repository declares its permitted architectures. This does not require the manager to reject every unlisted keyword.	-
+7	4.4	1736	be3210098e5fb7b2c63dbac39af524320db0aae69090dff80985036653245c7a	Author	The repository declares its permitted architectures. This does not require the manager to reject every unlisted keyword.	-
+7	4.4	1741	a6216ea03e578f212dd604ec5d675c5274a86891bac4e87f80bea10ef511f533	Manager	Use supplied category lists, distinguish absence from an empty list and merge masters.	TestPMSRecipeTree/7/master-list TestPMSRecipeTree/7/excluded TestPMSRecipeTree/7/empty-list
+7	4.4	1742	6d695628abe6fb252a1e36681830a1312f000dcf1260e95422dcadf19084bc9b	Manager	Use supplied category lists, distinguish absence from an empty list and merge masters.	TestPMSRecipeTree/7/master-list TestPMSRecipeTree/7/excluded TestPMSRecipeTree/7/empty-list
+7	4.4	1747	f587d539232583d85f0bd5024413323df93930f05939637d5171bd8f714b0ab5	Manager	Use a single supported repository EAPI or default to 0. Reject an unsupported owner before using cached records.	TestPMSRepositoryProfileEAPI/7 TestPMSRecipeTree/7/unsupported TestPMSRecipeTree/7/unsupported-master TestPMSTreeReaders/7/unsupported
+7	4.4	1748	7231208d48134d543eaf00e21bd1d7eb4502470c5557096e8167a53ce333d87c	Manager	Use a single supported repository EAPI or default to 0. Reject an unsupported owner before using cached records.	TestPMSRepositoryProfileEAPI/7 TestPMSRecipeTree/7/unsupported TestPMSRecipeTree/7/unsupported-master TestPMSTreeReaders/7/unsupported
+7	4.4	1751	d9ad0d5bc3486a8ae7d44a539d447cb68d1a390cc73b51194870858bb54aab59	Manager	Report installed matches from the repository and overlay once, excluding absent and incomplete records.	TestPMSInfoPackages/7 TestPMSInfoInvalidList
+7	4.4	1752	c77d9390dbf65ba3d1b0429b9989bcd6d3c46bca7eccaf5f0ab45445b2588760	Manager	Report installed matches from the repository and overlay once, excluding absent and incomplete records.	TestPMSInfoPackages/7 TestPMSInfoInvalidList
+7	4.4	1757	d155e7c1fe54c7700c94112eca18e664af35d54ef6951fc0b0fddc5b8b5c9f2a	Manager	Displaying arbitrary variables is optional. Keep private environment values out of system information.	TestPMSInfoPackages/7
+7	4.4	1758	fd6995b099a072205ee0b91941de5399e87cac51d6e67db1f9c4870c44c26005	Manager	Displaying arbitrary variables is optional. Keep private environment values out of system information.	TestPMSInfoPackages/7
+7	4.4	1763	d47599769d1144950f477664a23866d5468dc6eab12b920934e64d96e2320a54	Manager	Enforce repository masks before and after profile selection and honor user exceptions.	TestPMSRepositoryMaskSelection/7/detached TestPMSRepositoryMaskSelection/7/active TestPMSRepositoryMaskSelection/7/unmasked
+7	4.4	1764	0507acc42bf1899e0d0e4343d17622f2656985a4b3d5bd899670121036daaa6b	Manager	Enforce repository masks before and after profile selection and honor user exceptions.	TestPMSRepositoryMaskSelection/7/detached TestPMSRepositoryMaskSelection/7/active TestPMSRepositoryMaskSelection/7/unmasked
+7	4.4	1770	ea33be2642add5de8efa786ce1500d154c085fe2ab3c421b15688b2027974a23	Manager	Read visible mask fragments in byte order and skip nested directories.	TestPMSRepositoryMaskSelection/7/detached TestPMSProfileLists/7 TestPMSProfileDirectories/7
+7	4.4	1779	687f918dc8ff2ad4d1768be8c5bfe0061a9d4d13b31b25d13ca6391703f5f512	Manager	Parse the architecture, relative path and custom status with whitespace separation. Reject malformed and escaping entries.	TestPMSProfileCatalog/7/selected TestPMSProfileCatalog/7/missing TestPMSProfileCatalog/7/malformed TestPMSProfileCatalog/7/escape TestPMSProfileCatalogAliases/7
+7	4.4	1780	672f82c07d365764b73e9303846180622d60b38b28db64cbf4ccb92dc86e5334	Manager	Parse the architecture, relative path and custom status with whitespace separation. Reject malformed and escaping entries.	TestPMSProfileCatalog/7/selected TestPMSProfileCatalog/7/missing TestPMSProfileCatalog/7/malformed TestPMSProfileCatalog/7/escape TestPMSProfileCatalogAliases/7
+7	4.4	1784	a47b3134576d474e66d8d8b9980a919ffbf829565602cf3a53d1b692c1fc3fab	Manager	Check repository name syntax and preserve the declared identity across cache and source paths.	TestPMSRepoNames TestPMSTreeNames/7/repository TestPMSRepositoryIdentity/7/invalid TestPMSRepositoryIdentity/7/cached TestPMSRepositoryIdentity/7/evaluated
+7	4.4	1785	bf233472d80b44c4342e29e1eb22865c2e9bb8dc3417c1675b4cadf58c3a14c8	Manager	Check repository name syntax and preserve the declared identity across cache and source paths.	TestPMSRepoNames TestPMSTreeNames/7/repository TestPMSRepositoryIdentity/7/invalid TestPMSRepositoryIdentity/7/cached TestPMSRepositoryIdentity/7/evaluated
+7	4.4	1790	40b90a87e9830c11759f3c0258ba44d0eaa17a73da9cc2e7470b9975ea22d1c9	Manager	Resolve named mirrors from their whitespace-separated URLs with or without a path.	TestPMSNamedMirrors/7/root TestPMSNamedMirrors/7/path TestPMSNamedMirrors/7/missing TestPMSNamedMirrors/7/long
+7	4.4	1791	1f07576ca68452cb6acc0a0f0b27166f40dc5f8ef2ca5445cdb68f4c1eb77797	Manager	Resolve named mirrors from their whitespace-separated URLs with or without a path.	TestPMSNamedMirrors/7/root TestPMSNamedMirrors/7/path TestPMSNamedMirrors/7/missing TestPMSNamedMirrors/7/long
+7	4.4	1795	23bc0d40d236b7d5b0109ad0fe146a04d26e3501ff616cec09128459eb6d74f2	Manager	Read global flag descriptions and retain literal description text.	TestPMSUseDescriptions/7/scope TestPMSUseDescriptions/7/batch
+7	4.4	1796	8465d854c507f78a6c3eb3a2417077f00f1368b5ca8adc6b5e591f24f5c3c758	Manager	Read global flag descriptions and retain literal description text.	TestPMSUseDescriptions/7/scope TestPMSUseDescriptions/7/batch
+7	4.4	1801	2481c4a17f0d3a387691e73c13bbcc2f7ca0714b550a86d2e2d34e1815f52272	Manager	Prefer package-specific descriptions, falling back to inherited or global entries.	TestPMSUseDescriptions/7/scope TestPMSUseDescriptions/7/fallback TestPMSUseDescriptions/7/links
+7	4.4	1802	ea41814e257e9b6769ad23af75056b978337aa297d454175346b91c78bf89a7c	Manager	Prefer package-specific descriptions, falling back to inherited or global entries.	TestPMSUseDescriptions/7/scope TestPMSUseDescriptions/7/fallback TestPMSUseDescriptions/7/links
+7	4.4	1807	73c7e71f4f82090b07fdb0ccae18ade0010ae787986b0b303f1b5e214108ac84	Author	Defines lower-case filenames and unprefixed values for descriptor authors. TestInfoUseExpandDescriptions separately checks the optional lookup.	-
+7	4.4	1808	8fbc866084da4332a9c5ed7ffc23c33b7ac0ada696ce35eb4e3b3863dac7cc12	Author	Defines lower-case filenames and unprefixed values for descriptor authors. TestInfoUseExpandDescriptions separately checks the optional lookup.	-
+7	4.4	1823	a2f7c6ea4ba11412eaf559ad470acd172f53b94e61b29897d1f1d4ed45d48eab	Manager	Use quarterly filenames in 7 and visible regular files in 8 and 9. Follow regular links.	TestPMSUpdateFiles/7 TestPMSTreeUpdates/7
+7	4.4	1824	50c5bcacff914a6edcb85d6b8b6343b928923ef796671d6864a540687b727212	Manager	Use quarterly filenames in 7 and visible regular files in 8 and 9. Follow regular links.	TestPMSUpdateFiles/7 TestPMSTreeUpdates/7
+7	4.4.1	1868	ea30b8cd488f66352538c9b275274181352e2afc55265e7c86544ad9443523f8	Manager	Parse the architecture, relative path and custom status with whitespace separation. Reject malformed and escaping entries.	TestPMSProfileCatalog/7/selected TestPMSProfileCatalog/7/missing TestPMSProfileCatalog/7/malformed TestPMSProfileCatalog/7/escape TestPMSProfileCatalogAliases/7
+7	4.4.1	1876	f222f40d818b56da8496d221453ba384bc41b3be07640e19d0927de14e2a7cf2	Manager	Parse the architecture, relative path and custom status with whitespace separation. Reject malformed and escaping entries.	TestPMSProfileCatalog/7/selected TestPMSProfileCatalog/7/missing TestPMSProfileCatalog/7/malformed TestPMSProfileCatalog/7/escape TestPMSProfileCatalogAliases/7
+7	4.4.1	1878	02cc020f791cdbd49b1e6761ee41577461874e05441615f9c872ccbb119d2d87	Context	Introduces the field definitions.	-
+7	4.4.1	1882	1b837092cc9da6e87220b74368c139658811639b5c0927888cb3edce63f55f2f	Manager	Parse the architecture, relative path and custom status with whitespace separation. Reject malformed and escaping entries.	TestPMSProfileCatalog/7/selected TestPMSProfileCatalog/7/missing TestPMSProfileCatalog/7/malformed TestPMSProfileCatalog/7/escape TestPMSProfileCatalogAliases/7
+7	4.4.1	1887	b2d6d1016c291ab53e23fc12717afb0c335d0b706781d74f39da229074ad697d	Manager	Parse the architecture, relative path and custom status with whitespace separation. Reject malformed and escaping entries.	TestPMSProfileCatalog/7/selected TestPMSProfileCatalog/7/missing TestPMSProfileCatalog/7/malformed TestPMSProfileCatalog/7/escape TestPMSProfileCatalogAliases/7
+7	4.4.1	1892	c16f5cebad3112cbfa1ab0de9c944b8e66e5d13924d10f7c46c9b882e96b18b8	Manager	Parse the architecture, relative path and custom status with whitespace separation. Reject malformed and escaping entries.	TestPMSProfileCatalog/7/selected TestPMSProfileCatalog/7/missing TestPMSProfileCatalog/7/malformed TestPMSProfileCatalog/7/escape TestPMSProfileCatalogAliases/7
+7	4.4.1	1897	b2c9733717498acb773d5fe68cbae19fa2bfc8d30b7599c11506359f69684198	Manager	Parse the architecture, relative path and custom status with whitespace separation. Reject malformed and escaping entries.	TestPMSProfileCatalog/7/selected TestPMSProfileCatalog/7/missing TestPMSProfileCatalog/7/malformed TestPMSProfileCatalog/7/escape TestPMSProfileCatalogAliases/7
+7	4.4.2	1903	2fb3d6585379e6df6cf2e964647d3f9af7a540b6cdb53d4ce1051a4d8e97a9dc	Manager	Resolve named mirrors from their whitespace-separated URLs with or without a path.	TestPMSNamedMirrors/7/root TestPMSNamedMirrors/7/path TestPMSNamedMirrors/7/missing TestPMSNamedMirrors/7/long
+7	4.4.2	1911	32ed34b71d99583f1041437d7fddca99146561355b835da1eb9bdbcb3aa466e5	Manager	Resolve named mirrors from their whitespace-separated URLs with or without a path.	TestPMSNamedMirrors/7/root TestPMSNamedMirrors/7/path TestPMSNamedMirrors/7/missing TestPMSNamedMirrors/7/long
+7	4.4.2	1912	d83bacb67b90ae0e7520312ecaf79323f91d09a583a2f07e1d3566a5fb96a97e	Manager	Resolve named mirrors from their whitespace-separated URLs with or without a path.	TestPMSNamedMirrors/7/root TestPMSNamedMirrors/7/path TestPMSNamedMirrors/7/missing TestPMSNamedMirrors/7/long
+7	4.4.2	1921	1607bc1e6e0e5a4f564c91328d217841fab89a27b1c236bb0fa70af613e2d943	Manager	Duplicate and recursive groups have undefined behavior. A usable subset suffices.	TestPMSNamedMirrors/7/mixed
+7	4.4.2	1925	d4465ae62b8b777404820f820d241141b2499218b39ceaaef89cda481ca9e250	Context	Consulting the repository or master mirror for unrelated downloads is optional.	-
+7	4.4.3	1932	be65c6afbd2b1210ed4670f03c9b3d59b492ecf25fd53614a45da8a0cf29931c	Manager	Read global flag descriptions and retain literal description text.	TestPMSUseDescriptions/7/scope TestPMSUseDescriptions/7/batch
+7	4.4.3	1939	f4cf496121fd7e6058d3dbde4b86c85d49f779ab8bca3cb42f0f4ac4bec96de7	Manager	Read global flag descriptions and retain literal description text.	TestPMSUseDescriptions/7/scope TestPMSUseDescriptions/7/batch
+7	4.4.3	1942	541446115f64bd3feb9a400d3552fc7c866fb3f1585bb94202245ae1917d3d4d	Manager	Prefer package-specific descriptions, falling back to inherited or global entries.	TestPMSUseDescriptions/7/scope TestPMSUseDescriptions/7/fallback TestPMSUseDescriptions/7/links
+7	4.4.3	1949	abcca251472e82bd639278a9e88742f26c6078bd8fab57ecdad54aefe2ca3568	Manager	Prefer package-specific descriptions, falling back to inherited or global entries.	TestPMSUseDescriptions/7/scope TestPMSUseDescriptions/7/fallback TestPMSUseDescriptions/7/links
+7	4.4.3	1950	154efc6e44cb2936cefc74df7d3d6b4388633359bd913865ee4b74aa093b2810	Author	Authors provide the package-specific exceptions to a global description.	-
+7	4.4.4	1960	8124600b13f2087492dc013b9a0149c97c7034dd603d55ea4e73ea7e53a28fca	Manager	Use quarterly filenames in 7 and visible regular files in 8 and 9. Follow regular links.	TestPMSUpdateFiles/7 TestPMSTreeUpdates/7
+7	4.4.4	1973	6b60e0c371ec15de3b59f66bcd1caced00c4cb3efe2f21720b2ff792ebf9b408	Manager	Recognize both update commands.	TestPMSTreeUpdates/7 TestPMSVersionedSlotMoves/7
+7	4.4.4	1975	68b343aed55c75109e942d3ec770b606a58886ababb5168e596511a57dbe4509	Manager	Apply package moves in sequence and preserve world constraints.	TestPMSTreeUpdates/7 TestPMSOrderedWorldMoves
+7	4.4.4	1983	c1e3d09ff19296192124df399d10d38ce287c33cb771eea2c26236b32ef5811c	Manager	Restrict slot changes by the package specification and original slot.	TestPMSVersionedSlotMoves/7
+7	4.4.4	1990	ed7a52c575c1e137320146c74d87e3bec6f621a911f559f658c754fa886f0c63	Author	Constrains repository reuse of a move origin. The editions differ on the duration of that restriction.	-
+7	4.5	1997	e23a774e6efbb29d1f354bca325bbbd2bd6cad861eb01dc35081fb30aae1191a	Manager	Look up license files by name, including missing directories and inherited files. The repository supplies the text.	TestPMSLicensePaths/7/missing TestPMSLicensePaths/7/inherit TestPMSLicensePaths/7/override
+7	4.6	2008	cb04ef38af4173b947519dc90ae5c35c8883000dcb3bab2b8263fefd788fcf02	Manager	Find eclasses under eclass and check linked files and inherited metadata.	TestPMSRepositoryLayout/7 TestPMSMetadataInheritance/7 TestPMSEclassNames
+7	4.7	2017	405d0dd7a684ea51b7213acfe3fa3346360586ca702b01b92a75106072d70fd1	Manager	Allow a source tree without metadata and ignore unrelated repository support files.	TestPMSRecipeTree/7/ordinary TestPMSRecipeTree/7/fallback TestPMSRepositoryLayout/7
+7	4.7.1	2030	39ed4a30e2c1c3639288fc744d9dd2b379fd4bd84965228b41042a6cdaaefc52	Manager	Check optional cache input and compare metadata with source-backed discovery. Chapter 14 governs cache contents.	TestPMSRepositoryCache/7 TestPMSTreeReaders/7/cached TestPMSTreeReaders/7/fresh
+7	5.1	2045	9766fb7f161a4c3f843e0fc04cd790f8686130fbbc9912c403c8e45f5fe576b5	Context	Introduces the role and structure of profile settings. Specific behavior follows.	-
+7	5.1	2050	5cb09e19758f13839f8c824acde5b8c5cd5f98dc1035b6d5bfc9cd2d22bd5b04	Context	Introduces the role and structure of profile settings. Specific behavior follows.	-
+7	5.2.1	2063	72cf4247401e3637b09a31d41c10f68c2c9fe61a78520fefc2f30455afc63dec	Manager	Visit parents depth first and left to right. Replay shared parents for each occurrence.	TestPMSProfileOrder TestPMSProfileLists/7 TestPMSPackageRuleRemoval/7
+7	5.2.1	2070	ed444c4e1c67fe09c66c5681a8828515c0c72c010940d6b1d5f413c227647ba2	Author	Cycles are forbidden in the profile graph. Manager behavior is undefined. TestProfileFilesRejectUnsafeInputs checks the rejection policy.	-
+7	5.2.1	2072	35cdabb72720716ced5c37b72cd528ad0e88f51927f1fe1ea7f6d22eb7fcbcdf	Author	Restricts the source file format. No manager response to invalid lines is specified.	-
+7	5.2.2	2077	c8e6a529541ab16c1dc842cf8503861660a420f9851a8bb80dd0bef40193f5db	Manager	Reject an unsupported owner, explicit parent or leaf. A missing file in 7 and 8 defaults to 0.	TestPMSProfileRoot/7 TestPMSProfilePolicy/7/unknown-leaf TestPMSProfilePolicy/7/unknown-parent TestPMSProfilePolicy/7/unknown-owner TestPMSProfilePolicy/7/owner-seven TestPMSProfilePolicy/7/owner-eight
+7	5.2.3	2091	4295e2bbce66600f632774f2c018a5f93ad93f0d961076e8570e488ae00d48b3	Manager	Report only the selected profile’s deprecation and preserve its replacement and message.	TestPMSProfileDeprecation/7
+7	5.2.3	2100	84171d11fede53d73af74828d335f7547e6e0325916115f581ec325d495f1495	Author	Restricts the source file format. No manager response to invalid lines is specified.	-
+7	5.2.4	2106	471a1e21456b9905555d2561767fcccfa87fb91d626fa72fe16aaae34f81f749	Manager	Combine assignments per variable. Replace ordinary variables and stack incremental ones.	TestPMSProfileStacking/7 TestPMSProfileCorpus/7/ordinary/replace TestPMSProfileCorpus/7/USE/append
+7	5.2.4	2110	d0c98e7781ea126ea478a64b1d21326429bdae6bb6a003fc61eabe27cfe22575	Manager	Read quoted assignments, continuations and references to earlier assignments in the current file or a parent.	TestPMSProfileLogicalLines/7 TestPMSProfileVariables/7 TestPMSProfileCorpus/7/ordinary/reference
+7	5.2.4	2119	195e910a1f71e18e9556275845da8357929634a460c524008e518436dd6246f4	Manager	Read quoted assignments, continuations and references to earlier assignments in the current file or a parent.	TestPMSProfileLogicalLines/7 TestPMSProfileVariables/7 TestPMSProfileCorpus/7/ordinary/reference
+7	5.2.4	2125	4ec61604b85f0bbb8d7e967acd67992d8593c6215ecdb63b73ea4458b9c477c9	Manager	Read quoted assignments, continuations and references to earlier assignments in the current file or a parent.	TestPMSProfileLogicalLines/7 TestPMSProfileVariables/7 TestPMSProfileCorpus/7/ordinary/reference
+7	5.2.4	2129	291ffbee20768970640e2518ae1bc30d8c9b2145b342c5a30ce1f89de8650834	Author	Limits backslashes in make.defaults. The manager reads line continuations separately.	-
+7	5.2.5	2134	82ea46ee001d96364ef094c1e8fb20ef8997c07cb7d2a437ab860c3f4024e8ea	Manager	Remove every earlier identical line without removing a later reintroduction, another flag list or a repeated parent at a later position.	TestPMSProfileLists/7 TestPMSPackageRuleRemoval/7 TestPMSProfilePolicy/7/remove-line TestPMSProfilePolicy/7/remove-distinct TestPMSProfilePolicy/7/remove-readd TestPMSProfilePolicy/7/remove-mask TestPMSProfilePolicy/7/remove-force TestPMSProfilePolicy/7/remove-stable-mask TestPMSProfilePolicy/7/remove-stable-force
+7	5.2.5	2141	f975341abcf7ac6b859aad3a015bb3e7f685d08db01414089833373b299af806	Manager	Combine visible fragments in filename byte order. Ignore dotfiles and subdirectories.	TestPMSProfileDirectories/7 TestPMSProfileLists/7 TestPMSProfileLinks/7
+7	5.2.6	2194	f09a7f182d62bb5a15d47bd7261bb910dee63e7f9efa4e00086f1144872b15a0	Manager	Apply starred removals and additions to system packages and ignore legacy entries.	TestPMSProfilePolicy/7/system TestPMSProfileLists/7 TestPMSProfileSetSearch/7
+7	5.2.7	2205	d786b3ef7799988b048bf81a9dc9ed1a6e45912a8e28e4962db9167b66fada0b	Context	Used by Catalyst outside package manager scope.	-
+7	5.2.8	2214	fc402884535e1ad1c6039ba5738ec425518bb7095d1bb18dbb41576534b4b924	Manager	Apply profile masks and subtract exact inherited atoms. Honor the user’s unmask list.	TestPMSProfileLists/7 TestPMSMaskExplanation/7 TestPMSRepositoryMaskSelection/7/profile TestPMSRepositoryMaskSelection/7/unmasked
+7	5.2.8	2220	439d134233aa0cd4fbc8f9fb43dd5543cbd5b4308b4ffbff65cb04b616e4acbf	Manager	Apply profile masks and subtract exact inherited atoms. Honor the user’s unmask list.	TestPMSProfileLists/7 TestPMSMaskExplanation/7 TestPMSRepositoryMaskSelection/7/profile TestPMSRepositoryMaskSelection/7/unmasked
+7	5.2.8	2229	3ca2a8841e7592f3ca0d7b1d1dab3283393090ab3a49f9487073a4026d633bb3	Context	The implementation note explicitly disclaims reliance on cross-branch removal of repository masks.	-
+7	5.2.9	2239	6bd141b915e628505c8632f5a181c01b13c1b0c71d829bd7c01d28dcf6bb8f48	Manager	Honor optional package.provided only in supporting EAPIs. Preserve the historical parent value.	TestPMSProfileDirectories/7 TestPMSTableCapabilities/7
+7	5.2.10	2289	37a52bb5491a03fb842254e8c53275c6e61670e7969c6e9151587e6bbbd28c28	Manager	Apply matching positive and negative package defaults and leave other versions alone.	TestPMSProfileUSE/7 TestPMSProfilePolicy/7/disabled TestPMSProfileDirectories/7 TestPMSProfilePolicy/7/remove-distinct
+7	5.2.11	2305	6535ce4a78127ecfd334712457a64bfd718c1f016efcdc4145b7d3ccb3e72362	Manager	Check global and per-package restrictions for two successive profiles against algorithm 5.1, including competing flags.	TestPMSProfileDecisionTable/7 TestPMSProfileRestrictionConflicts/7 TestPMSProfileDirectories/7
+7	5.2.11	2319	d2429ccfded93ac68e1b2b54b050d1e1d04ef3cd8f697272f0e4512d3b5ca03f	Manager	Check global and per-package restrictions for two successive profiles against algorithm 5.1, including competing flags.	TestPMSProfileDecisionTable/7 TestPMSProfileRestrictionConflicts/7 TestPMSProfileDirectories/7
+7	5.2.11	2328	159a0255b8f2cec33f21079f58d97d2c87a74266686a362bdb69e0cece944a2b	Manager	Gate stable restrictions by the profile EAPI and actual stable keyword use.	TestPMSProfilePolicy/7/owner-seven TestPMSProfilePolicy/7/owner-nine TestPMSProfilePolicy/7/stable TestPMSProfilePolicy/7/testing TestPMSProfileDecisionTable/7
+7	5.2.11	2378	8dbee13399e9f62a81dcb18e63339fc0dad4a8e996c1ea8756c698a925289d73	Manager	Check global and per-package restrictions for two successive profiles against algorithm 5.1, including competing flags.	TestPMSProfileDecisionTable/7 TestPMSProfileRestrictionConflicts/7 TestPMSProfileDirectories/7
+7	5.2.11	2559	b1731cf7131b405caa0af1f56bdf1014933b57ad9f0595e285678f79cb12137f	Manager	Check whether replacing all stable keywords with their testing forms changes acceptance, including foreign keywords.	TestPMSProfilePolicy/7/also-testing TestPMSProfilePolicy/7/foreign-testing TestPMSProfilePolicy/7/foreign-stable TestPMSProfilePolicy/7/all-testing TestPMSProfilePolicy/7/unrestricted TestPMSStableKeywords
+7	5.2.11	2566	9aefcd6e7becf159db1b5c7e7518ea77497ead4e7667881ae8e9b55360b244a3	Manager	Use the same order for force and mask and let mask win a conflict.	TestPMSProfileDecisionTable/7 TestPMSProfileUSE/7 TestPMSInfoGlobalUse/7/split TestPMSInfoGlobalUse/7/merged
+7	5.2.11	2575	763c78a1eaba8c9873cebe3a2c84200898579a108293cb59e6d23698afcb12db	Manager	Use expanded flag names for global and package restrictions.	TestPMSProfileRestrictionConflicts/7 TestPMSProfileVariables/7
+7	5.2.11	2577	b61652d29f7461e79854a7ac5878bc269622d01d3a88af2a115007abbac1a85a	Context	Automatically masking other architectures is optional.	-
+7	5.3	2583	7c7f4808b59de564a21826b349ac802462cf2c947a426a00ef38c038bac330c8	Context	Introduces the role and structure of profile settings. Specific behavior follows.	-
+7	5.3.1	2591	c4953c32adf9e34150415fd6261dc67772590146a71c8f0be5f8e270277b550f	Manager	Test duplicate tokens, named removal, reset and reintroduction for all incremental names.	TestPMSProfileCorpus/7/USE/repeat TestPMSProfileCorpus/7/USE/remove-all TestPMSProfileCorpus/7/USE/reset TestPMSProfileCorpus/7/USE/readd TestPMSProfileCorpus/7/USE_EXPAND/repeat TestPMSProfileCorpus/7/USE_EXPAND/remove-all TestPMSProfileCorpus/7/USE_EXPAND/reset TestPMSProfileCorpus/7/USE_EXPAND/readd TestPMSProfileCorpus/7/USE_EXPAND_HIDDEN/repeat TestPMSProfileCorpus/7/USE_EXPAND_HIDDEN/remove-all TestPMSProfileCorpus/7/USE_EXPAND_HIDDEN/reset TestPMSProfileCorpus/7/USE_EXPAND_HIDDEN/readd TestPMSProfileCorpus/7/CONFIG_PROTECT/repeat TestPMSProfileCorpus/7/CONFIG_PROTECT/remove-all TestPMSProfileCorpus/7/CONFIG_PROTECT/reset TestPMSProfileCorpus/7/CONFIG_PROTECT/readd TestPMSProfileCorpus/7/CONFIG_PROTECT_MASK/repeat TestPMSProfileCorpus/7/CONFIG_PROTECT_MASK/remove-all TestPMSProfileCorpus/7/CONFIG_PROTECT_MASK/reset TestPMSProfileCorpus/7/CONFIG_PROTECT_MASK/readd TestPMSProfileCorpus/7/IUSE_IMPLICIT/repeat TestPMSProfileCorpus/7/IUSE_IMPLICIT/remove-all TestPMSProfileCorpus/7/IUSE_IMPLICIT/reset TestPMSProfileCorpus/7/IUSE_IMPLICIT/readd TestPMSProfileCorpus/7/USE_EXPAND_IMPLICIT/repeat TestPMSProfileCorpus/7/USE_EXPAND_IMPLICIT/remove-all TestPMSProfileCorpus/7/USE_EXPAND_IMPLICIT/reset TestPMSProfileCorpus/7/USE_EXPAND_IMPLICIT/readd TestPMSProfileCorpus/7/USE_EXPAND_UNPREFIXED/repeat TestPMSProfileCorpus/7/USE_EXPAND_UNPREFIXED/remove-all TestPMSProfileCorpus/7/USE_EXPAND_UNPREFIXED/reset TestPMSProfileCorpus/7/USE_EXPAND_UNPREFIXED/readd TestPMSProfileCorpus/7/ENV_UNSET/repeat TestPMSProfileCorpus/7/ENV_UNSET/remove-all TestPMSProfileCorpus/7/ENV_UNSET/reset TestPMSProfileCorpus/7/ENV_UNSET/readd
+7	5.3.1	2604	b3c2ed23b44e753d6bfc54b1d48ff7d0e4959624ecf1ceb1d0942bac08548634	Manager	Stack USE including reset, subtraction and empty values.	TestPMSProfileCorpus/7/USE/append TestPMSProfileCorpus/7/USE/empty TestPMSProfileCorpus/7/USE/remove TestPMSProfileCorpus/7/USE/clear TestPMSProfileCorpus/7/USE/self-remove
+7	5.3.1	2607	d3e9055fde16c8d595caf43e928e9c5df975d01bb220e9ecb4cb81fd212f554b	Manager	Stack USE_EXPAND including reset, subtraction and empty values.	TestPMSProfileCorpus/7/USE_EXPAND/append TestPMSProfileCorpus/7/USE_EXPAND/empty TestPMSProfileCorpus/7/USE_EXPAND/remove TestPMSProfileCorpus/7/USE_EXPAND/clear TestPMSProfileCorpus/7/USE_EXPAND/self-remove
+7	5.3.1	2610	2bdcd6a2adc917cb8272a384c2b23c80560fcf262b88984b1ff9f99da250a537	Manager	Stack USE_EXPAND_HIDDEN including reset, subtraction and empty values.	TestPMSProfileCorpus/7/USE_EXPAND_HIDDEN/append TestPMSProfileCorpus/7/USE_EXPAND_HIDDEN/empty TestPMSProfileCorpus/7/USE_EXPAND_HIDDEN/remove TestPMSProfileCorpus/7/USE_EXPAND_HIDDEN/clear TestPMSProfileCorpus/7/USE_EXPAND_HIDDEN/self-remove
+7	5.3.1	2613	a884ea310238b4971e7b1bafcffd9b2b75eb5f5de7c4892e3da32e8a11137670	Manager	Stack CONFIG_PROTECT including reset, subtraction and empty values.	TestPMSProfileCorpus/7/CONFIG_PROTECT/append TestPMSProfileCorpus/7/CONFIG_PROTECT/empty TestPMSProfileCorpus/7/CONFIG_PROTECT/remove TestPMSProfileCorpus/7/CONFIG_PROTECT/clear TestPMSProfileCorpus/7/CONFIG_PROTECT/self-remove
+7	5.3.1	2616	3e04f20764e62fa897aa9e71d98b4fa724df69bebbb57da8a123d4f9a7bd804d	Manager	Stack CONFIG_PROTECT_MASK including reset, subtraction and empty values.	TestPMSProfileCorpus/7/CONFIG_PROTECT_MASK/append TestPMSProfileCorpus/7/CONFIG_PROTECT_MASK/empty TestPMSProfileCorpus/7/CONFIG_PROTECT_MASK/remove TestPMSProfileCorpus/7/CONFIG_PROTECT_MASK/clear TestPMSProfileCorpus/7/CONFIG_PROTECT_MASK/self-remove
+7	5.3.1	2617	280fd81d7d93a11e4d0c2a29a704fc353f5f3783a8262394295138e9c5ce2157	Manager	Stack implicit and unprefixed declarations in all supported editions.	TestPMSProfileIncrementalGroups/7 TestPMSProfileCorpus/7/IUSE_IMPLICIT/append TestPMSProfileCorpus/7/USE_EXPAND_IMPLICIT/append TestPMSProfileCorpus/7/USE_EXPAND_UNPREFIXED/append
+7	5.3.1	2624	5b77455b444a440aebb567c8892acc7fa93ce7fae5a10b414ef354ac29f5d0e0	Manager	Stack IUSE_IMPLICIT including reset, subtraction and empty values.	TestPMSProfileCorpus/7/IUSE_IMPLICIT/append TestPMSProfileCorpus/7/IUSE_IMPLICIT/empty TestPMSProfileCorpus/7/IUSE_IMPLICIT/remove TestPMSProfileCorpus/7/IUSE_IMPLICIT/clear TestPMSProfileCorpus/7/IUSE_IMPLICIT/self-remove
+7	5.3.1	2627	3b32c0afd1040ac422f66b20b4bb53a11d5e873b055ec4d474640793e18b8252	Manager	Stack USE_EXPAND_IMPLICIT including reset, subtraction and empty values.	TestPMSProfileCorpus/7/USE_EXPAND_IMPLICIT/append TestPMSProfileCorpus/7/USE_EXPAND_IMPLICIT/empty TestPMSProfileCorpus/7/USE_EXPAND_IMPLICIT/remove TestPMSProfileCorpus/7/USE_EXPAND_IMPLICIT/clear TestPMSProfileCorpus/7/USE_EXPAND_IMPLICIT/self-remove
+7	5.3.1	2630	2afd69c817500b5399766fc0fe11bf40cd029adde2fedf154465d64cc3de6239	Manager	Stack USE_EXPAND_UNPREFIXED including reset, subtraction and empty values.	TestPMSProfileCorpus/7/USE_EXPAND_UNPREFIXED/append TestPMSProfileCorpus/7/USE_EXPAND_UNPREFIXED/empty TestPMSProfileCorpus/7/USE_EXPAND_UNPREFIXED/remove TestPMSProfileCorpus/7/USE_EXPAND_UNPREFIXED/clear TestPMSProfileCorpus/7/USE_EXPAND_UNPREFIXED/self-remove
+7	5.3.1	2633	8ca8a453074eddda3260ba024b170a37b9d5780f8ea81c4922372c886422d094	Manager	Treat ENV_UNSET as incremental in all supported editions.	TestPMSProfileCorpus/7/ENV_UNSET/remove TestPMSProfileCorpus/7/ENV_UNSET/append
+7	5.3.1	2640	cee31e67a0b304e0da8688a62d81c36996e3841133ae8865161e0b42c6802b14	Manager	Stack ENV_UNSET including reset, subtraction and empty values.	TestPMSProfileCorpus/7/ENV_UNSET/append TestPMSProfileCorpus/7/ENV_UNSET/empty TestPMSProfileCorpus/7/ENV_UNSET/remove TestPMSProfileCorpus/7/ENV_UNSET/clear TestPMSProfileCorpus/7/ENV_UNSET/self-remove
+7	5.3.1	2641	5f59e04346142a20e0889bd79970cec7c8262534945bbd4e8491ef372b541b1d	Manager	Replace ordinary settings and keep literal minus tokens and whitespace.	TestPMSProfileCorpus/7/ordinary/replace TestPMSProfileCorpus/7/ordinary/literal TestPMSProfileCorpus/7/ordinary/values TestPMSProfileCorpus/7/ordinary/empty
+7	5.3.2	2728	02ae73fe60063db35f530182ba907c33ae1ab195ed36cb356ac566ffba7067dc	Context	Introduces the role and structure of profile settings. Specific behavior follows.	-
+7	5.3.2	2731	734126247ec8564046eabc26c0d3b0ab344f5ec502cf385f1bf72896fe67c4bc	Manager	Use the selected profile architecture for keyword filtering. Authors must keep ARCH and the repository lists consistent.	TestPMSProfileCatalog/7/selected TestPMSProfileVariables/7 TestPMSProfilePolicy/7/stable TestPMSKeywordPolicy
+7	5.3.2	2732	86f985f86c7126cd4024e15c08325a02723da8322772bf36ea596deb667f6421	Manager	Use the selected profile architecture for keyword filtering. Authors must keep ARCH and the repository lists consistent.	TestPMSProfileCatalog/7/selected TestPMSProfileVariables/7 TestPMSProfilePolicy/7/stable TestPMSKeywordPolicy
+7	5.3.2	2739	2c7bc1a2bbd349d0385b7fe65ba6e54d137c13a617d12fdff19c99803d7ac435	Manager	Stack both path lists and apply protection in native and Prefix targets.	TestPMSProfileIncrementalGroups/7 TestPMSProtection/7/native TestPMSProtection/7/prefix
+7	5.3.2	2740	eb421095d033c98ee375c14b36b30dce44f399ec1d8bea16a43167150b4db974	Manager	Stack both path lists and apply protection in native and Prefix targets.	TestPMSProfileIncrementalGroups/7 TestPMSProtection/7/native TestPMSProtection/7/prefix
+7	5.3.2	2746	b3c2ed23b44e753d6bfc54b1d48ff7d0e4959624ecf1ceb1d0942bac08548634	Manager	Apply profile USE defaults before user overrides and per-package decisions.	TestPMSProfileUSE/7 TestPMSProfilePrecedence TestPMSProfileVariables/7
+7	5.3.2	2747	933d15e63850c763652cf63522951e4914b48d35e46a0a1ee4cccbc05919b5cc	Manager	Apply profile USE defaults before user overrides and per-package decisions.	TestPMSProfileUSE/7 TestPMSProfilePrecedence TestPMSProfileVariables/7
+7	5.3.2	2752	d3e9055fde16c8d595caf43e928e9c5df975d01bb220e9ecb4cb81fd212f554b	Manager	Stack prefixed and unprefixed groups, project USE and inspect the phase environment.	TestPMSProfileVariables/7 TestPMSProfileCorpus/7/groups/prefixed TestPMSProfileCorpus/7/groups/unprefixed TestPMSProfilePhaseEnvironment/7/batch TestPMSProfilePhaseEnvironment/7/split
+7	5.3.2	2753	3202ff67cbcbf4f74160985c83a089c6b9dab3ebd569bd882ddc0b56b43cd0ea	Manager	Stack prefixed and unprefixed groups, project USE and inspect the phase environment.	TestPMSProfileVariables/7 TestPMSProfileCorpus/7/groups/prefixed TestPMSProfileCorpus/7/groups/unprefixed TestPMSProfilePhaseEnvironment/7/batch TestPMSProfilePhaseEnvironment/7/split
+7	5.3.2	2759	2afd69c817500b5399766fc0fe11bf40cd029adde2fedf154465d64cc3de6239	Manager	Stack prefixed and unprefixed groups, project USE and inspect the phase environment.	TestPMSProfileVariables/7 TestPMSProfileCorpus/7/groups/prefixed TestPMSProfileCorpus/7/groups/unprefixed TestPMSProfilePhaseEnvironment/7/batch TestPMSProfilePhaseEnvironment/7/split
+7	5.3.2	2760	f39759394b3c6ca458c4167e11cf30aa3c18106fff63725819100cf98ef7eef2	Manager	Stack prefixed and unprefixed groups, project USE and inspect the phase environment.	TestPMSProfileVariables/7 TestPMSProfileCorpus/7/groups/prefixed TestPMSProfileCorpus/7/groups/unprefixed TestPMSProfilePhaseEnvironment/7/batch TestPMSProfilePhaseEnvironment/7/split
+7	5.3.2	2771	2bdcd6a2adc917cb8272a384c2b23c80560fcf262b88984b1ff9f99da250a537	Manager	Stack the hidden group list. Suppression in displays is optional.	TestPMSProfileCorpus/7/USE_EXPAND_HIDDEN/append TestPMSProfileCorpus/7/USE_EXPAND_HIDDEN/remove
+7	5.3.2	2772	f632df6e01468f5939ec3d814fdf91f979ace15c6d536285abdc687efc2c8b52	Manager	Stack the hidden group list. Suppression in displays is optional.	TestPMSProfileCorpus/7/USE_EXPAND_HIDDEN/append TestPMSProfileCorpus/7/USE_EXPAND_HIDDEN/remove
+7	5.3.2	2779	6e51af4e627ff42e6af2b95bc2a6f1688ebbd2e3cf1d1eb1f0a94c166aeb24fc	Manager	Inject implicit names and group values into effective IUSE. Check replacement of the value list.	TestPMSProfileVariables/7 TestPMSImplicitIUSE/7 TestPMSProfileCorpus/7/ordinary/values
+7	5.3.2	2780	7053aa5a437a0f88d282305c459de367547ad9d8c9bb00f30a694f1ec8512e71	Manager	Inject implicit names and group values into effective IUSE. Check replacement of the value list.	TestPMSProfileVariables/7 TestPMSImplicitIUSE/7 TestPMSProfileCorpus/7/ordinary/values
+7	5.3.2	2786	cee31e67a0b304e0da8688a62d81c36996e3841133ae8865161e0b42c6802b14	Manager	Unset listed variables in new and restored phase environments.	TestPMSDirectEnvironmentUnset/7 TestPMSProfileRestoredEnvironment/7 TestPMSProfilePhaseEnvironment/7/batch
+7	5.3.2	2787	ab767910dc313b291351a201d7dc6928ba07546263a02917fab313d25a1e3b4f	Manager	Unset listed variables in new and restored phase environments.	TestPMSDirectEnvironmentUnset/7 TestPMSProfileRestoredEnvironment/7 TestPMSProfilePhaseEnvironment/7/batch
+7	5.3.2	2790	c3de3345559820bec83bbfd2f644238b12f0cc2e334cb216d8cab3f6227aee02	Manager	Stack prefixed and unprefixed groups, project USE and inspect the phase environment.	TestPMSProfileVariables/7 TestPMSProfileCorpus/7/groups/prefixed TestPMSProfileCorpus/7/groups/unprefixed TestPMSProfilePhaseEnvironment/7/batch TestPMSProfilePhaseEnvironment/7/split
+7	5.3.2	2798	16c092960cb77a58e42b384d5bec2a2fde13372929470a1b28cda795e6d76190	Manager	Pass ordinary profile variables to ebuilds in batched and separate phases.	TestPMSProfileVariables/7 TestPMSProfilePhaseEnvironment/7/batch TestPMSProfilePhaseEnvironment/7/split TestPMSProfileRestoredEnvironment/7
 7	6	2812	5ac81f1a7b252d1c1a78761e53e9979d5fb4eb0949cec14e25cce63e005a2050	Manager	Check interpreter floor, compatibility level and child environment.	TestPMSShell/7/version TestPMSShell/7/compat
 7	6	2821	710835f25c48d51cae7261fca823ffcc82d9ab65e09891e430888d2d3f7554d3	Manager	Fail unmatched filename expansion during sourcing.	TestPMSShell/7/glob
 7	6	2826	05547660abe9bcd156911f5be9b3617362e8c669e268e7689a842550788985d6	Author	Constrains ebuild source and global code. No package manager rejection requirement here.	-
@@ -933,145 +933,145 @@ EAPI	Section	Line	SHA256	Scope	Review	Cases
 8	3.2	925	058547c85c6d4a99e2d2fc2b51dd56d59f17cc802139db3f93541271e8b176ac	Manager	Check components, optional letter, suffixes, implicit revision zero and unbounded lengths.	TestPMSVersionSyntaxAndSuffixOrder TestPMSUnboundedVersions
 8	3.3	933	2e80c12c8d3b62e7fec77c46eed44b8354ee299ae6f2eb90b3c063a4545e64c1	Manager	Check component ordering and equivalent versions. See the numbered algorithm evidence.	TestPMSVersionSyntaxAndSuffixOrder TestPMSVersionIdentity/8
 8	3.4	1587	f2e2f3281f91390153599cd08439946dc3f750a94e3a1f9c6841258b2a1a5d99	Manager	Reject equivalent versions in a single repository.	TestPMSUniqueVersions
-8	4	1604	38cbce9b823279b85c5a562e6172790d531d034d5f0512ea8c6f3c5bfd1560f1	Open	-	-
-8	4.1	1611	9ddd8738a4b9a4d01895ffeaf0782e96ff53ca55a6d1f7b07dd141b736edc50c	Open	-	-
-8	4.1	1614	ebc6b2fc73ca311a58dcec3309ef14a45d3cb14db6d34895305f06cd363b925a	Open	-	-
-8	4.1	1618	5145ae3b8df88bbb722fdc1924ae3a3d39a5d26d8ce7f595171840ae70d3604b	Open	-	-
-8	4.1	1622	eb9cd78b4cf90ac4f32e5d6eb5c5ec86c2ed93b4e14e63fb06d7c0fbfb9842ee	Open	-	-
-8	4.1	1626	6c971fc921cf4d3ca2fcb8586e9cda069b35674fa2107c4bcaefef675df5dc4b	Open	-	-
-8	4.1	1630	018e6c73e64eeb20d8e4f53b0a68855ff882818290bed811324daf5a2172fc8a	Open	-	-
-8	4.1	1634	4eee48561c935ea37d1fa859a39376f9695d6a462061773610a9d55203dff4b0	Open	-	-
-8	4.2	1640	007efed2e6bdf87163b9c5ec1f25e1b160ad53158982c553b64d75f4d048ca2d	Open	-	-
-8	4.2	1646	c0dd8204f81aaddd11b59cebb74ad921c232e0cb917ef3616fbb5ed412e7eb04	Open	-	-
-8	4.2	1650	e6291b72a37ac856fc2cc1a0b9d614ee24ed964e1bab258a0c0f0fcb456fbb66	Open	-	-
-8	4.2	1654	fa9a351c91fd7608de6b1939ce4c64726d1460b09a546bb280666934426f2d75	Open	-	-
-8	4.2	1661	44a05fd949ad8ebd9f4a5ddda49be3d2225bbb70b80bd4a5e79d2cbdafcb7709	Open	-	-
-8	4.3	1671	26c889e0e4f05c873bb565acfc7612f717c82b2fc75d065c2d6a7eb42d2304dd	Open	-	-
-8	4.3	1674	e9f4f0e46be8886c5a1d71c6a544208b8c67e4f9115083a561e0196680d19630	Open	-	-
-8	4.3	1677	3327c5abdd0ed9f4f2e866ba304b3809d8548dd1068860c0d873e4f8ab64ef9a	Open	-	-
-8	4.3	1681	62549b7837bf7bc3b783adc280d5e074e6addb5cb861e737897a19a14bfb0211	Open	-	-
-8	4.3	1684	9309e3e03c981b8cb9937d8234a8246c2ccf0e705b2dede0f41b4d5c2d675db8	Open	-	-
-8	4.3	1689	94ebcf6687074a56dc56b205e52e44b30738cdb357f78bc6219c5a2da81e9c24	Open	-	-
-8	4.3	1691	fa2b19d1d422310ff7281d5954cc48793fdee0881360778be1e7a82dfd58c815	Open	-	-
-8	4.3	1697	953234e3e617e176df0b742f4e219e9e35473bb3e448cf456216b4a441084649	Open	-	-
-8	4.3	1701	bb94aa3e9fd06ea762bc2d74814df8f25a8c0566acc259c874ab4ea19d4b6a89	Open	-	-
-8	4.4	1706	8923acdc08c681d4a62308988a035dc3fc3c803ff04c95f55fb9e3602d5f629e	Open	-	-
-8	4.4	1713	b5ab6033e2f70213c022506d4caf90f5259dedf6277db6f75b885c9e9eadc3df	Open	-	-
-8	4.4	1720	a53323f32de6ad4977f8fb2814522bf91fb314b49402f76bea8c7aec22a52dd1	Open	-	-
-8	4.4	1722	c2f766c55f19464100b5e49c12106ae7ad9e5d43d5ed5d43445791cdd1f448e4	Open	-	-
-8	4.4	1727	de014304acfdd1d3f0dbeb1970c31a164bb9cc05ac068e55628dd9d36d4194ce	Open	-	-
-8	4.4	1729	be3210098e5fb7b2c63dbac39af524320db0aae69090dff80985036653245c7a	Open	-	-
-8	4.4	1737	a6216ea03e578f212dd604ec5d675c5274a86891bac4e87f80bea10ef511f533	Open	-	-
-8	4.4	1739	6d695628abe6fb252a1e36681830a1312f000dcf1260e95422dcadf19084bc9b	Open	-	-
-8	4.4	1743	f587d539232583d85f0bd5024413323df93930f05939637d5171bd8f714b0ab5	Open	-	-
-8	4.4	1745	7231208d48134d543eaf00e21bd1d7eb4502470c5557096e8167a53ce333d87c	Open	-	-
-8	4.4	1749	d9ad0d5bc3486a8ae7d44a539d447cb68d1a390cc73b51194870858bb54aab59	Open	-	-
-8	4.4	1751	c77d9390dbf65ba3d1b0429b9989bcd6d3c46bca7eccaf5f0ab45445b2588760	Open	-	-
-8	4.4	1757	d155e7c1fe54c7700c94112eca18e664af35d54ef6951fc0b0fddc5b8b5c9f2a	Open	-	-
-8	4.4	1759	fd6995b099a072205ee0b91941de5399e87cac51d6e67db1f9c4870c44c26005	Open	-	-
-8	4.4	1765	d47599769d1144950f477664a23866d5468dc6eab12b920934e64d96e2320a54	Open	-	-
-8	4.4	1767	0507acc42bf1899e0d0e4343d17622f2656985a4b3d5bd899670121036daaa6b	Open	-	-
-8	4.4	1773	ea33be2642add5de8efa786ce1500d154c085fe2ab3c421b15688b2027974a23	Open	-	-
-8	4.4	1783	687f918dc8ff2ad4d1768be8c5bfe0061a9d4d13b31b25d13ca6391703f5f512	Open	-	-
-8	4.4	1785	672f82c07d365764b73e9303846180622d60b38b28db64cbf4ccb92dc86e5334	Open	-	-
-8	4.4	1790	a47b3134576d474e66d8d8b9980a919ffbf829565602cf3a53d1b692c1fc3fab	Open	-	-
-8	4.4	1792	bf233472d80b44c4342e29e1eb22865c2e9bb8dc3417c1675b4cadf58c3a14c8	Open	-	-
-8	4.4	1798	40b90a87e9830c11759f3c0258ba44d0eaa17a73da9cc2e7470b9975ea22d1c9	Open	-	-
-8	4.4	1800	1f07576ca68452cb6acc0a0f0b27166f40dc5f8ef2ca5445cdb68f4c1eb77797	Open	-	-
-8	4.4	1807	23bc0d40d236b7d5b0109ad0fe146a04d26e3501ff616cec09128459eb6d74f2	Open	-	-
-8	4.4	1809	8465d854c507f78a6c3eb3a2417077f00f1368b5ca8adc6b5e591f24f5c3c758	Open	-	-
-8	4.4	1815	2481c4a17f0d3a387691e73c13bbcc2f7ca0714b550a86d2e2d34e1815f52272	Open	-	-
-8	4.4	1817	ea41814e257e9b6769ad23af75056b978337aa297d454175346b91c78bf89a7c	Open	-	-
-8	4.4	1823	73c7e71f4f82090b07fdb0ccae18ade0010ae787986b0b303f1b5e214108ac84	Open	-	-
-8	4.4	1825	8fbc866084da4332a9c5ed7ffc23c33b7ac0ada696ce35eb4e3b3863dac7cc12	Open	-	-
-8	4.4	1841	a2f7c6ea4ba11412eaf559ad470acd172f53b94e61b29897d1f1d4ed45d48eab	Open	-	-
-8	4.4	1843	50c5bcacff914a6edcb85d6b8b6343b928923ef796671d6864a540687b727212	Open	-	-
-8	4.4.1	1888	ea30b8cd488f66352538c9b275274181352e2afc55265e7c86544ad9443523f8	Open	-	-
-8	4.4.1	1898	02cc020f791cdbd49b1e6761ee41577461874e05441615f9c872ccbb119d2d87	Open	-	-
-8	4.4.1	1902	1b837092cc9da6e87220b74368c139658811639b5c0927888cb3edce63f55f2f	Open	-	-
-8	4.4.1	1907	b2d6d1016c291ab53e23fc12717afb0c335d0b706781d74f39da229074ad697d	Open	-	-
-8	4.4.1	1912	c16f5cebad3112cbfa1ab0de9c944b8e66e5d13924d10f7c46c9b882e96b18b8	Open	-	-
-8	4.4.1	1917	b2c9733717498acb773d5fe68cbae19fa2bfc8d30b7599c11506359f69684198	Open	-	-
-8	4.4.2	1922	2fb3d6585379e6df6cf2e964647d3f9af7a540b6cdb53d4ce1051a4d8e97a9dc	Open	-	-
-8	4.4.2	1931	d83bacb67b90ae0e7520312ecaf79323f91d09a583a2f07e1d3566a5fb96a97e	Open	-	-
-8	4.4.2	1940	1607bc1e6e0e5a4f564c91328d217841fab89a27b1c236bb0fa70af613e2d943	Open	-	-
-8	4.4.2	1944	d4465ae62b8b777404820f820d241141b2499218b39ceaaef89cda481ca9e250	Open	-	-
-8	4.4.3	1951	be65c6afbd2b1210ed4670f03c9b3d59b492ecf25fd53614a45da8a0cf29931c	Open	-	-
-8	4.4.3	1961	541446115f64bd3feb9a400d3552fc7c866fb3f1585bb94202245ae1917d3d4d	Open	-	-
-8	4.4.3	1969	154efc6e44cb2936cefc74df7d3d6b4388633359bd913865ee4b74aa093b2810	Open	-	-
-8	4.4.4	1981	a124e2df7d3e9adbff7c9e0df84ada8db86e74e2bb2e81d7a94d7f9837e3614b	Open	-	-
-8	4.4.4	1992	4b47c159039f53cc10dce6882d58da6cc30b0c1b8c3083c0e89840d2a367c101	Open	-	-
-8	4.4.4	2000	68b343aed55c75109e942d3ec770b606a58886ababb5168e596511a57dbe4509	Open	-	-
-8	4.4.4	2008	c1e3d09ff19296192124df399d10d38ce287c33cb771eea2c26236b32ef5811c	Open	-	-
-8	4.4.4	2015	e91a4b4eb69db29a617b677bfbe6e1e57f3b5270e1218800590ca1e49d4f8fd2	Open	-	-
-8	4.4.4	2018	ed7a52c575c1e137320146c74d87e3bec6f621a911f559f658c754fa886f0c63	Open	-	-
-8	4.5	2062	e23a774e6efbb29d1f354bca325bbbd2bd6cad861eb01dc35081fb30aae1191a	Open	-	-
-8	4.6	2073	a93b4b93d66af6760a697e74f72f7b4837d71d1550435b43ca9c6c8babfce88f	Open	-	-
-8	4.7	2082	405d0dd7a684ea51b7213acfe3fa3346360586ca702b01b92a75106072d70fd1	Open	-	-
-8	4.7.1	2093	39ed4a30e2c1c3639288fc744d9dd2b379fd4bd84965228b41042a6cdaaefc52	Open	-	-
-8	5.1	2110	9766fb7f161a4c3f843e0fc04cd790f8686130fbbc9912c403c8e45f5fe576b5	Open	-	-
-8	5.1	2115	5cb09e19758f13839f8c824acde5b8c5cd5f98dc1035b6d5bfc9cd2d22bd5b04	Open	-	-
-8	5.2.1	2128	72cf4247401e3637b09a31d41c10f68c2c9fe61a78520fefc2f30455afc63dec	Open	-	-
-8	5.2.1	2135	ed444c4e1c67fe09c66c5681a8828515c0c72c010940d6b1d5f413c227647ba2	Open	-	-
-8	5.2.1	2137	35cdabb72720716ced5c37b72cd528ad0e88f51927f1fe1ea7f6d22eb7fcbcdf	Open	-	-
-8	5.2.2	2142	c8e6a529541ab16c1dc842cf8503861660a420f9851a8bb80dd0bef40193f5db	Open	-	-
-8	5.2.3	2156	4295e2bbce66600f632774f2c018a5f93ad93f0d961076e8570e488ae00d48b3	Open	-	-
-8	5.2.3	2165	84171d11fede53d73af74828d335f7547e6e0325916115f581ec325d495f1495	Open	-	-
-8	5.2.4	2171	471a1e21456b9905555d2561767fcccfa87fb91d626fa72fe16aaae34f81f749	Open	-	-
-8	5.2.4	2175	d0c98e7781ea126ea478a64b1d21326429bdae6bb6a003fc61eabe27cfe22575	Open	-	-
-8	5.2.4	2184	195e910a1f71e18e9556275845da8357929634a460c524008e518436dd6246f4	Open	-	-
-8	5.2.4	2190	4ec61604b85f0bbb8d7e967acd67992d8593c6215ecdb63b73ea4458b9c477c9	Open	-	-
-8	5.2.4	2194	291ffbee20768970640e2518ae1bc30d8c9b2145b342c5a30ce1f89de8650834	Open	-	-
-8	5.2.5	2199	4650fb5cff4f0c7202f648ab94d8bdb6417d72e08b2e51f0e7ce1abdbf62f83e	Open	-	-
-8	5.2.5	2207	f975341abcf7ac6b859aad3a015bb3e7f685d08db01414089833373b299af806	Open	-	-
-8	5.2.6	2261	f09a7f182d62bb5a15d47bd7261bb910dee63e7f9efa4e00086f1144872b15a0	Open	-	-
-8	5.2.7	2272	d786b3ef7799988b048bf81a9dc9ed1a6e45912a8e28e4962db9167b66fada0b	Open	-	-
-8	5.2.8	2281	fc402884535e1ad1c6039ba5738ec425518bb7095d1bb18dbb41576534b4b924	Open	-	-
-8	5.2.8	2287	439d134233aa0cd4fbc8f9fb43dd5543cbd5b4308b4ffbff65cb04b616e4acbf	Open	-	-
-8	5.2.8	2297	3ca2a8841e7592f3ca0d7b1d1dab3283393090ab3a49f9487073a4026d633bb3	Open	-	-
-8	5.2.9	2307	6bd141b915e628505c8632f5a181c01b13c1b0c71d829bd7c01d28dcf6bb8f48	Open	-	-
-8	5.2.10	2358	37a52bb5491a03fb842254e8c53275c6e61670e7969c6e9151587e6bbbd28c28	Open	-	-
-8	5.2.11	2374	6535ce4a78127ecfd334712457a64bfd718c1f016efcdc4145b7d3ccb3e72362	Open	-	-
-8	5.2.11	2388	d2429ccfded93ac68e1b2b54b050d1e1d04ef3cd8f697272f0e4512d3b5ca03f	Open	-	-
-8	5.2.11	2397	2861ceb938834153f3b6d14e1f3226de233c3cda3dd13a50640ab5612446cf23	Open	-	-
-8	5.2.11	2447	8dbee13399e9f62a81dcb18e63339fc0dad4a8e996c1ea8756c698a925289d73	Open	-	-
-8	5.2.11	2628	f923a949b2e9ae57e867a5902eac11b8bcd8717bb6b32f160a1c0cb4aa63ee91	Open	-	-
-8	5.2.11	2635	9aefcd6e7becf159db1b5c7e7518ea77497ead4e7667881ae8e9b55360b244a3	Open	-	-
-8	5.2.11	2644	763c78a1eaba8c9873cebe3a2c84200898579a108293cb59e6d23698afcb12db	Open	-	-
-8	5.2.11	2646	b61652d29f7461e79854a7ac5878bc269622d01d3a88af2a115007abbac1a85a	Open	-	-
-8	5.3	2652	7c7f4808b59de564a21826b349ac802462cf2c947a426a00ef38c038bac330c8	Open	-	-
-8	5.3.1	2660	c4953c32adf9e34150415fd6261dc67772590146a71c8f0be5f8e270277b550f	Open	-	-
-8	5.3.1	2673	b3c2ed23b44e753d6bfc54b1d48ff7d0e4959624ecf1ceb1d0942bac08548634	Open	-	-
-8	5.3.1	2676	d3e9055fde16c8d595caf43e928e9c5df975d01bb220e9ecb4cb81fd212f554b	Open	-	-
-8	5.3.1	2679	2bdcd6a2adc917cb8272a384c2b23c80560fcf262b88984b1ff9f99da250a537	Open	-	-
-8	5.3.1	2682	a884ea310238b4971e7b1bafcffd9b2b75eb5f5de7c4892e3da32e8a11137670	Open	-	-
-8	5.3.1	2685	3e04f20764e62fa897aa9e71d98b4fa724df69bebbb57da8a123d4f9a7bd804d	Open	-	-
-8	5.3.1	2686	280fd81d7d93a11e4d0c2a29a704fc353f5f3783a8262394295138e9c5ce2157	Open	-	-
-8	5.3.1	2693	5b77455b444a440aebb567c8892acc7fa93ce7fae5a10b414ef354ac29f5d0e0	Open	-	-
-8	5.3.1	2696	3b32c0afd1040ac422f66b20b4bb53a11d5e873b055ec4d474640793e18b8252	Open	-	-
-8	5.3.1	2699	2afd69c817500b5399766fc0fe11bf40cd029adde2fedf154465d64cc3de6239	Open	-	-
-8	5.3.1	2702	8ca8a453074eddda3260ba024b170a37b9d5780f8ea81c4922372c886422d094	Open	-	-
-8	5.3.1	2709	cee31e67a0b304e0da8688a62d81c36996e3841133ae8865161e0b42c6802b14	Open	-	-
-8	5.3.1	2710	5f59e04346142a20e0889bd79970cec7c8262534945bbd4e8491ef372b541b1d	Open	-	-
-8	5.3.2	2798	02ae73fe60063db35f530182ba907c33ae1ab195ed36cb356ac566ffba7067dc	Open	-	-
-8	5.3.2	2802	734126247ec8564046eabc26c0d3b0ab344f5ec502cf385f1bf72896fe67c4bc	Open	-	-
-8	5.3.2	2804	86f985f86c7126cd4024e15c08325a02723da8322772bf36ea596deb667f6421	Open	-	-
-8	5.3.2	2812	2c7bc1a2bbd349d0385b7fe65ba6e54d137c13a617d12fdff19c99803d7ac435	Open	-	-
-8	5.3.2	2814	fd517e2ded3468b5b968a0fbcab1f22268c0f97bdca43a953c3ad8c20d7dc046	Open	-	-
-8	5.3.2	2820	b3c2ed23b44e753d6bfc54b1d48ff7d0e4959624ecf1ceb1d0942bac08548634	Open	-	-
-8	5.3.2	2822	933d15e63850c763652cf63522951e4914b48d35e46a0a1ee4cccbc05919b5cc	Open	-	-
-8	5.3.2	2828	d3e9055fde16c8d595caf43e928e9c5df975d01bb220e9ecb4cb81fd212f554b	Open	-	-
-8	5.3.2	2830	3202ff67cbcbf4f74160985c83a089c6b9dab3ebd569bd882ddc0b56b43cd0ea	Open	-	-
-8	5.3.2	2837	2afd69c817500b5399766fc0fe11bf40cd029adde2fedf154465d64cc3de6239	Open	-	-
-8	5.3.2	2839	f39759394b3c6ca458c4167e11cf30aa3c18106fff63725819100cf98ef7eef2	Open	-	-
-8	5.3.2	2850	2bdcd6a2adc917cb8272a384c2b23c80560fcf262b88984b1ff9f99da250a537	Open	-	-
-8	5.3.2	2852	f632df6e01468f5939ec3d814fdf91f979ace15c6d536285abdc687efc2c8b52	Open	-	-
-8	5.3.2	2861	6e51af4e627ff42e6af2b95bc2a6f1688ebbd2e3cf1d1eb1f0a94c166aeb24fc	Open	-	-
-8	5.3.2	2863	7053aa5a437a0f88d282305c459de367547ad9d8c9bb00f30a694f1ec8512e71	Open	-	-
-8	5.3.2	2871	cee31e67a0b304e0da8688a62d81c36996e3841133ae8865161e0b42c6802b14	Open	-	-
-8	5.3.2	2873	ab767910dc313b291351a201d7dc6928ba07546263a02917fab313d25a1e3b4f	Open	-	-
-8	5.3.2	2876	c3de3345559820bec83bbfd2f644238b12f0cc2e334cb216d8cab3f6227aee02	Open	-	-
-8	5.3.2	2884	16c092960cb77a58e42b384d5bec2a2fde13372929470a1b28cda795e6d76190	Open	-	-
+8	4	1604	38cbce9b823279b85c5a562e6172790d531d034d5f0512ea8c6f3c5bfd1560f1	Manager	Follow native links before resolving .. at category, package, source, cache and profile boundaries.	TestPMSRepositoryLayout/8 TestPMSRecipeTree/8/parent-link TestPMSProfileLinks/8 TestPMSTreeReaders/8/cache-link
+8	4.1	1611	9ddd8738a4b9a4d01895ffeaf0782e96ff53ca55a6d1f7b07dd141b736edc50c	Context	Introduces the directory contents listed next.	-
+8	4.1	1614	ebc6b2fc73ca311a58dcec3309ef14a45d3cb14db6d34895305f06cd363b925a	Manager	Discover category and package directories by their repository names.	TestPMSRecipeTree/8/ordinary TestPMSTreeNames/8/category TestPMSTreeNames/8/package
+8	4.1	1618	5145ae3b8df88bbb722fdc1924ae3a3d39a5d26d8ce7f595171840ae70d3604b	Manager	Read repository policy from profiles.	TestPMSRepositoryProfileEAPI/8 TestPMSUnselectedProfile/8
+8	4.1	1622	eb9cd78b4cf90ac4f32e5d6eb5c5ec86c2ed93b4e14e63fb06d7c0fbfb9842ee	Manager	Look up license files by name, including missing directories and inherited files. The repository supplies the text.	TestPMSLicensePaths/8/missing TestPMSLicensePaths/8/inherit TestPMSLicensePaths/8/override
+8	4.1	1626	6c971fc921cf4d3ca2fcb8586e9cda069b35674fa2107c4bcaefef675df5dc4b	Manager	Find eclasses under eclass and check linked files and inherited metadata.	TestPMSRepositoryLayout/8 TestPMSMetadataInheritance/8 TestPMSEclassNames
+8	4.1	1630	018e6c73e64eeb20d8e4f53b0a68855ff882818290bed811324daf5a2172fc8a	Manager	Allow a source tree without metadata and ignore unrelated repository support files.	TestPMSRecipeTree/8/ordinary TestPMSRecipeTree/8/fallback TestPMSRepositoryLayout/8
+8	4.1	1634	4eee48561c935ea37d1fa859a39376f9695d6a462061773610a9d55203dff4b0	Manager	Ignore unknown support files and avoid descending into package support directories.	TestPMSRecipeTree/8/fallback TestPMSTreeNames/8/support TestPMSRepositoryLayout/8
+8	4.2	1640	007efed2e6bdf87163b9c5ec1f25e1b160ad53158982c553b64d75f4d048ca2d	Manager	Discover category and package directories by their repository names.	TestPMSRecipeTree/8/ordinary TestPMSTreeNames/8/category TestPMSTreeNames/8/package
+8	4.2	1646	c0dd8204f81aaddd11b59cebb74ad921c232e0cb917ef3616fbb5ed412e7eb04	Author	Specifies when repository authors supply metadata.xml. No reader behavior is required here.	-
+8	4.2	1650	e6291b72a37ac856fc2cc1a0b9d614ee24ed964e1bab258a0c0f0fcb456fbb66	Manager	Discover category and package directories by their repository names.	TestPMSRecipeTree/8/ordinary TestPMSTreeNames/8/category TestPMSTreeNames/8/package
+8	4.2	1654	fa9a351c91fd7608de6b1939ce4c64726d1460b09a546bb280666934426f2d75	Manager	Ignore dot entries and CVS when enumerating packages.	TestPMSRecipeTree/8/hidden TestPMSTreeNames/8/support TestPMSRepositoryNonPackages
+8	4.2	1661	44a05fd949ad8ebd9f4a5ddda49be3d2225bbb70b80bd4a5e79d2cbdafcb7709	Manager	Treat an absent category as empty.	TestPMSRecipeTree/8/missing-category TestPMSRecipeTree/8/empty-list
+8	4.3	1671	26c889e0e4f05c873bb565acfc7612f717c82b2fc75d065c2d6a7eb42d2304dd	Context	Introduces the directory contents listed next.	-
+8	4.3	1674	e9f4f0e46be8886c5a1d71c6a544208b8c67e4f9115083a561e0196680d19630	Manager	Allow empty package directories and discover valid versions.	TestPMSRecipeTree/8/empty-package TestPMSRecipeTree/8/ordinary
+8	4.3	1677	3327c5abdd0ed9f4f2e866ba304b3809d8548dd1068860c0d873e4f8ab64ef9a	Author	Specifies when repository authors supply metadata.xml. No reader behavior is required here.	-
+8	4.3	1681	62549b7837bf7bc3b783adc280d5e074e6addb5cb861e737897a19a14bfb0211	Author	Defines optional support material and when the repository must supply it. Discovery has separate rules.	-
+8	4.3	1684	9309e3e03c981b8cb9937d8234a8246c2ccf0e705b2dede0f41b4d5c2d675db8	Author	Defines optional support material and when the repository must supply it. Discovery has separate rules.	-
+8	4.3	1689	94ebcf6687074a56dc56b205e52e44b30738cdb357f78bc6219c5a2da81e9c24	Author	Defines optional support material and when the repository must supply it. Discovery has separate rules.	-
+8	4.3	1691	fa2b19d1d422310ff7281d5954cc48793fdee0881360778be1e7a82dfd58c815	Manager	Reject a file whose package name or version does not match the directory and grammar.	TestPMSRecipeTree/8/misnamed TestPMSRecipeNames/8 TestPMSTreeReaders/8/misnamed
+8	4.3	1697	953234e3e617e176df0b742f4e219e9e35473bb3e448cf456216b4a441084649	Manager	Give missing packages, empty packages and packages with only misnamed files no versions.	TestPMSRecipeTree/8/missing-package TestPMSRecipeTree/8/empty-package TestPMSRecipeTree/8/misnamed
+8	4.3	1701	bb94aa3e9fd06ea762bc2d74814df8f25a8c0566acc259c874ab4ea19d4b6a89	Manager	Ignore unknown support files and avoid descending into package support directories.	TestPMSRecipeTree/8/fallback TestPMSTreeNames/8/support TestPMSRepositoryLayout/8
+8	4.4	1706	8923acdc08c681d4a62308988a035dc3fc3c803ff04c95f55fb9e3602d5f629e	Manager	Ignore comments and blank lines, and allow absent optional lists.	TestPMSInfoPackages/8 TestPMSProfileCatalog/8/selected TestPMSRecipeTree/8/fallback
+8	4.4	1713	b5ab6033e2f70213c022506d4caf90f5259dedf6277db6f75b885c9e9eadc3df	Manager	Use a single supported repository EAPI or default to 0. Reject an unsupported owner before using cached records.	TestPMSRepositoryProfileEAPI/8 TestPMSRecipeTree/8/unsupported TestPMSRecipeTree/8/unsupported-master TestPMSTreeReaders/8/unsupported
+8	4.4	1720	a53323f32de6ad4977f8fb2814522bf91fb314b49402f76bea8c7aec22a52dd1	Manager	Inherit master data where appropriate. Resolve repository EAPI independently.	TestPMSRecipeTree/8/master-list TestPMSRecipeTree/8/implicit TestPMSNamedMirrors/8/path TestPMSUseDescriptions/8/fallback
+8	4.4	1722	c2f766c55f19464100b5e49c12106ae7ad9e5d43d5ed5d43445791cdd1f448e4	Manager	Do not open unrecognized profile inputs.	TestPMSRecipeTree/8/unknown
+8	4.4	1727	de014304acfdd1d3f0dbeb1970c31a164bb9cc05ac068e55628dd9d36d4194ce	Author	The repository declares its permitted architectures. This does not require the manager to reject every unlisted keyword.	-
+8	4.4	1729	be3210098e5fb7b2c63dbac39af524320db0aae69090dff80985036653245c7a	Author	The repository declares its permitted architectures. This does not require the manager to reject every unlisted keyword.	-
+8	4.4	1737	a6216ea03e578f212dd604ec5d675c5274a86891bac4e87f80bea10ef511f533	Manager	Use supplied category lists, distinguish absence from an empty list and merge masters.	TestPMSRecipeTree/8/master-list TestPMSRecipeTree/8/excluded TestPMSRecipeTree/8/empty-list
+8	4.4	1739	6d695628abe6fb252a1e36681830a1312f000dcf1260e95422dcadf19084bc9b	Manager	Use supplied category lists, distinguish absence from an empty list and merge masters.	TestPMSRecipeTree/8/master-list TestPMSRecipeTree/8/excluded TestPMSRecipeTree/8/empty-list
+8	4.4	1743	f587d539232583d85f0bd5024413323df93930f05939637d5171bd8f714b0ab5	Manager	Use a single supported repository EAPI or default to 0. Reject an unsupported owner before using cached records.	TestPMSRepositoryProfileEAPI/8 TestPMSRecipeTree/8/unsupported TestPMSRecipeTree/8/unsupported-master TestPMSTreeReaders/8/unsupported
+8	4.4	1745	7231208d48134d543eaf00e21bd1d7eb4502470c5557096e8167a53ce333d87c	Manager	Use a single supported repository EAPI or default to 0. Reject an unsupported owner before using cached records.	TestPMSRepositoryProfileEAPI/8 TestPMSRecipeTree/8/unsupported TestPMSRecipeTree/8/unsupported-master TestPMSTreeReaders/8/unsupported
+8	4.4	1749	d9ad0d5bc3486a8ae7d44a539d447cb68d1a390cc73b51194870858bb54aab59	Manager	Report installed matches from the repository and overlay once, excluding absent and incomplete records.	TestPMSInfoPackages/8 TestPMSInfoInvalidList
+8	4.4	1751	c77d9390dbf65ba3d1b0429b9989bcd6d3c46bca7eccaf5f0ab45445b2588760	Manager	Report installed matches from the repository and overlay once, excluding absent and incomplete records.	TestPMSInfoPackages/8 TestPMSInfoInvalidList
+8	4.4	1757	d155e7c1fe54c7700c94112eca18e664af35d54ef6951fc0b0fddc5b8b5c9f2a	Manager	Displaying arbitrary variables is optional. Keep private environment values out of system information.	TestPMSInfoPackages/8
+8	4.4	1759	fd6995b099a072205ee0b91941de5399e87cac51d6e67db1f9c4870c44c26005	Manager	Displaying arbitrary variables is optional. Keep private environment values out of system information.	TestPMSInfoPackages/8
+8	4.4	1765	d47599769d1144950f477664a23866d5468dc6eab12b920934e64d96e2320a54	Manager	Enforce repository masks before and after profile selection and honor user exceptions.	TestPMSRepositoryMaskSelection/8/detached TestPMSRepositoryMaskSelection/8/active TestPMSRepositoryMaskSelection/8/unmasked
+8	4.4	1767	0507acc42bf1899e0d0e4343d17622f2656985a4b3d5bd899670121036daaa6b	Manager	Enforce repository masks before and after profile selection and honor user exceptions.	TestPMSRepositoryMaskSelection/8/detached TestPMSRepositoryMaskSelection/8/active TestPMSRepositoryMaskSelection/8/unmasked
+8	4.4	1773	ea33be2642add5de8efa786ce1500d154c085fe2ab3c421b15688b2027974a23	Manager	Read visible mask fragments in byte order and skip nested directories.	TestPMSRepositoryMaskSelection/8/detached TestPMSProfileLists/8 TestPMSProfileDirectories/8
+8	4.4	1783	687f918dc8ff2ad4d1768be8c5bfe0061a9d4d13b31b25d13ca6391703f5f512	Manager	Parse the architecture, relative path and custom status with whitespace separation. Reject malformed and escaping entries.	TestPMSProfileCatalog/8/selected TestPMSProfileCatalog/8/missing TestPMSProfileCatalog/8/malformed TestPMSProfileCatalog/8/escape TestPMSProfileCatalogAliases/8
+8	4.4	1785	672f82c07d365764b73e9303846180622d60b38b28db64cbf4ccb92dc86e5334	Manager	Parse the architecture, relative path and custom status with whitespace separation. Reject malformed and escaping entries.	TestPMSProfileCatalog/8/selected TestPMSProfileCatalog/8/missing TestPMSProfileCatalog/8/malformed TestPMSProfileCatalog/8/escape TestPMSProfileCatalogAliases/8
+8	4.4	1790	a47b3134576d474e66d8d8b9980a919ffbf829565602cf3a53d1b692c1fc3fab	Manager	Check repository name syntax and preserve the declared identity across cache and source paths.	TestPMSRepoNames TestPMSTreeNames/8/repository TestPMSRepositoryIdentity/8/invalid TestPMSRepositoryIdentity/8/cached TestPMSRepositoryIdentity/8/evaluated
+8	4.4	1792	bf233472d80b44c4342e29e1eb22865c2e9bb8dc3417c1675b4cadf58c3a14c8	Manager	Check repository name syntax and preserve the declared identity across cache and source paths.	TestPMSRepoNames TestPMSTreeNames/8/repository TestPMSRepositoryIdentity/8/invalid TestPMSRepositoryIdentity/8/cached TestPMSRepositoryIdentity/8/evaluated
+8	4.4	1798	40b90a87e9830c11759f3c0258ba44d0eaa17a73da9cc2e7470b9975ea22d1c9	Manager	Resolve named mirrors from their whitespace-separated URLs with or without a path.	TestPMSNamedMirrors/8/root TestPMSNamedMirrors/8/path TestPMSNamedMirrors/8/missing TestPMSNamedMirrors/8/long
+8	4.4	1800	1f07576ca68452cb6acc0a0f0b27166f40dc5f8ef2ca5445cdb68f4c1eb77797	Manager	Resolve named mirrors from their whitespace-separated URLs with or without a path.	TestPMSNamedMirrors/8/root TestPMSNamedMirrors/8/path TestPMSNamedMirrors/8/missing TestPMSNamedMirrors/8/long
+8	4.4	1807	23bc0d40d236b7d5b0109ad0fe146a04d26e3501ff616cec09128459eb6d74f2	Manager	Read global flag descriptions and retain literal description text.	TestPMSUseDescriptions/8/scope TestPMSUseDescriptions/8/batch
+8	4.4	1809	8465d854c507f78a6c3eb3a2417077f00f1368b5ca8adc6b5e591f24f5c3c758	Manager	Read global flag descriptions and retain literal description text.	TestPMSUseDescriptions/8/scope TestPMSUseDescriptions/8/batch
+8	4.4	1815	2481c4a17f0d3a387691e73c13bbcc2f7ca0714b550a86d2e2d34e1815f52272	Manager	Prefer package-specific descriptions, falling back to inherited or global entries.	TestPMSUseDescriptions/8/scope TestPMSUseDescriptions/8/fallback TestPMSUseDescriptions/8/links
+8	4.4	1817	ea41814e257e9b6769ad23af75056b978337aa297d454175346b91c78bf89a7c	Manager	Prefer package-specific descriptions, falling back to inherited or global entries.	TestPMSUseDescriptions/8/scope TestPMSUseDescriptions/8/fallback TestPMSUseDescriptions/8/links
+8	4.4	1823	73c7e71f4f82090b07fdb0ccae18ade0010ae787986b0b303f1b5e214108ac84	Author	Defines lower-case filenames and unprefixed values for descriptor authors. TestInfoUseExpandDescriptions separately checks the optional lookup.	-
+8	4.4	1825	8fbc866084da4332a9c5ed7ffc23c33b7ac0ada696ce35eb4e3b3863dac7cc12	Author	Defines lower-case filenames and unprefixed values for descriptor authors. TestInfoUseExpandDescriptions separately checks the optional lookup.	-
+8	4.4	1841	a2f7c6ea4ba11412eaf559ad470acd172f53b94e61b29897d1f1d4ed45d48eab	Manager	Use quarterly filenames in 7 and visible regular files in 8 and 9. Follow regular links.	TestPMSUpdateFiles/8 TestPMSTreeUpdates/8
+8	4.4	1843	50c5bcacff914a6edcb85d6b8b6343b928923ef796671d6864a540687b727212	Manager	Use quarterly filenames in 7 and visible regular files in 8 and 9. Follow regular links.	TestPMSUpdateFiles/8 TestPMSTreeUpdates/8
+8	4.4.1	1888	ea30b8cd488f66352538c9b275274181352e2afc55265e7c86544ad9443523f8	Manager	Parse the architecture, relative path and custom status with whitespace separation. Reject malformed and escaping entries.	TestPMSProfileCatalog/8/selected TestPMSProfileCatalog/8/missing TestPMSProfileCatalog/8/malformed TestPMSProfileCatalog/8/escape TestPMSProfileCatalogAliases/8
+8	4.4.1	1898	02cc020f791cdbd49b1e6761ee41577461874e05441615f9c872ccbb119d2d87	Context	Introduces the field definitions.	-
+8	4.4.1	1902	1b837092cc9da6e87220b74368c139658811639b5c0927888cb3edce63f55f2f	Manager	Parse the architecture, relative path and custom status with whitespace separation. Reject malformed and escaping entries.	TestPMSProfileCatalog/8/selected TestPMSProfileCatalog/8/missing TestPMSProfileCatalog/8/malformed TestPMSProfileCatalog/8/escape TestPMSProfileCatalogAliases/8
+8	4.4.1	1907	b2d6d1016c291ab53e23fc12717afb0c335d0b706781d74f39da229074ad697d	Manager	Parse the architecture, relative path and custom status with whitespace separation. Reject malformed and escaping entries.	TestPMSProfileCatalog/8/selected TestPMSProfileCatalog/8/missing TestPMSProfileCatalog/8/malformed TestPMSProfileCatalog/8/escape TestPMSProfileCatalogAliases/8
+8	4.4.1	1912	c16f5cebad3112cbfa1ab0de9c944b8e66e5d13924d10f7c46c9b882e96b18b8	Manager	Parse the architecture, relative path and custom status with whitespace separation. Reject malformed and escaping entries.	TestPMSProfileCatalog/8/selected TestPMSProfileCatalog/8/missing TestPMSProfileCatalog/8/malformed TestPMSProfileCatalog/8/escape TestPMSProfileCatalogAliases/8
+8	4.4.1	1917	b2c9733717498acb773d5fe68cbae19fa2bfc8d30b7599c11506359f69684198	Manager	Parse the architecture, relative path and custom status with whitespace separation. Reject malformed and escaping entries.	TestPMSProfileCatalog/8/selected TestPMSProfileCatalog/8/missing TestPMSProfileCatalog/8/malformed TestPMSProfileCatalog/8/escape TestPMSProfileCatalogAliases/8
+8	4.4.2	1922	2fb3d6585379e6df6cf2e964647d3f9af7a540b6cdb53d4ce1051a4d8e97a9dc	Manager	Resolve named mirrors from their whitespace-separated URLs with or without a path.	TestPMSNamedMirrors/8/root TestPMSNamedMirrors/8/path TestPMSNamedMirrors/8/missing TestPMSNamedMirrors/8/long
+8	4.4.2	1931	d83bacb67b90ae0e7520312ecaf79323f91d09a583a2f07e1d3566a5fb96a97e	Manager	Resolve named mirrors from their whitespace-separated URLs with or without a path.	TestPMSNamedMirrors/8/root TestPMSNamedMirrors/8/path TestPMSNamedMirrors/8/missing TestPMSNamedMirrors/8/long
+8	4.4.2	1940	1607bc1e6e0e5a4f564c91328d217841fab89a27b1c236bb0fa70af613e2d943	Manager	Duplicate and recursive groups have undefined behavior. A usable subset suffices.	TestPMSNamedMirrors/8/mixed
+8	4.4.2	1944	d4465ae62b8b777404820f820d241141b2499218b39ceaaef89cda481ca9e250	Context	Consulting the repository or master mirror for unrelated downloads is optional.	-
+8	4.4.3	1951	be65c6afbd2b1210ed4670f03c9b3d59b492ecf25fd53614a45da8a0cf29931c	Manager	Read global flag descriptions and retain literal description text.	TestPMSUseDescriptions/8/scope TestPMSUseDescriptions/8/batch
+8	4.4.3	1961	541446115f64bd3feb9a400d3552fc7c866fb3f1585bb94202245ae1917d3d4d	Manager	Prefer package-specific descriptions, falling back to inherited or global entries.	TestPMSUseDescriptions/8/scope TestPMSUseDescriptions/8/fallback TestPMSUseDescriptions/8/links
+8	4.4.3	1969	154efc6e44cb2936cefc74df7d3d6b4388633359bd913865ee4b74aa093b2810	Author	Authors provide the package-specific exceptions to a global description.	-
+8	4.4.4	1981	a124e2df7d3e9adbff7c9e0df84ada8db86e74e2bb2e81d7a94d7f9837e3614b	Manager	Use quarterly filenames in 7 and visible regular files in 8 and 9. Follow regular links.	TestPMSUpdateFiles/8 TestPMSTreeUpdates/8
+8	4.4.4	1992	4b47c159039f53cc10dce6882d58da6cc30b0c1b8c3083c0e89840d2a367c101	Manager	Recognize both update commands.	TestPMSTreeUpdates/8 TestPMSVersionedSlotMoves/8
+8	4.4.4	2000	68b343aed55c75109e942d3ec770b606a58886ababb5168e596511a57dbe4509	Manager	Apply package moves in sequence and preserve world constraints.	TestPMSTreeUpdates/8 TestPMSOrderedWorldMoves
+8	4.4.4	2008	c1e3d09ff19296192124df399d10d38ce287c33cb771eea2c26236b32ef5811c	Manager	Restrict slot changes by the package specification and original slot.	TestPMSVersionedSlotMoves/8
+8	4.4.4	2015	e91a4b4eb69db29a617b677bfbe6e1e57f3b5270e1218800590ca1e49d4f8fd2	Manager	Apply commands in file order. Cross-file ordering is unspecified.	TestPMSUpdateFiles/8 TestPMSTreeUpdates/8
+8	4.4.4	2018	ed7a52c575c1e137320146c74d87e3bec6f621a911f559f658c754fa886f0c63	Author	Constrains repository reuse of a move origin. The editions differ on the duration of that restriction.	-
+8	4.5	2062	e23a774e6efbb29d1f354bca325bbbd2bd6cad861eb01dc35081fb30aae1191a	Manager	Look up license files by name, including missing directories and inherited files. The repository supplies the text.	TestPMSLicensePaths/8/missing TestPMSLicensePaths/8/inherit TestPMSLicensePaths/8/override
+8	4.6	2073	a93b4b93d66af6760a697e74f72f7b4837d71d1550435b43ca9c6c8babfce88f	Manager	Find eclasses under eclass and check linked files and inherited metadata.	TestPMSRepositoryLayout/8 TestPMSMetadataInheritance/8 TestPMSEclassNames
+8	4.7	2082	405d0dd7a684ea51b7213acfe3fa3346360586ca702b01b92a75106072d70fd1	Manager	Allow a source tree without metadata and ignore unrelated repository support files.	TestPMSRecipeTree/8/ordinary TestPMSRecipeTree/8/fallback TestPMSRepositoryLayout/8
+8	4.7.1	2093	39ed4a30e2c1c3639288fc744d9dd2b379fd4bd84965228b41042a6cdaaefc52	Manager	Check optional cache input and compare metadata with source-backed discovery. Chapter 14 governs cache contents.	TestPMSRepositoryCache/8 TestPMSTreeReaders/8/cached TestPMSTreeReaders/8/fresh
+8	5.1	2110	9766fb7f161a4c3f843e0fc04cd790f8686130fbbc9912c403c8e45f5fe576b5	Context	Introduces the role and structure of profile settings. Specific behavior follows.	-
+8	5.1	2115	5cb09e19758f13839f8c824acde5b8c5cd5f98dc1035b6d5bfc9cd2d22bd5b04	Context	Introduces the role and structure of profile settings. Specific behavior follows.	-
+8	5.2.1	2128	72cf4247401e3637b09a31d41c10f68c2c9fe61a78520fefc2f30455afc63dec	Manager	Visit parents depth first and left to right. Replay shared parents for each occurrence.	TestPMSProfileOrder TestPMSProfileLists/8 TestPMSPackageRuleRemoval/8
+8	5.2.1	2135	ed444c4e1c67fe09c66c5681a8828515c0c72c010940d6b1d5f413c227647ba2	Author	Cycles are forbidden in the profile graph. Manager behavior is undefined. TestProfileFilesRejectUnsafeInputs checks the rejection policy.	-
+8	5.2.1	2137	35cdabb72720716ced5c37b72cd528ad0e88f51927f1fe1ea7f6d22eb7fcbcdf	Author	Restricts the source file format. No manager response to invalid lines is specified.	-
+8	5.2.2	2142	c8e6a529541ab16c1dc842cf8503861660a420f9851a8bb80dd0bef40193f5db	Manager	Reject an unsupported owner, explicit parent or leaf. A missing file in 7 and 8 defaults to 0.	TestPMSProfileRoot/8 TestPMSProfilePolicy/8/unknown-leaf TestPMSProfilePolicy/8/unknown-parent TestPMSProfilePolicy/8/unknown-owner TestPMSProfilePolicy/8/owner-seven TestPMSProfilePolicy/8/owner-eight
+8	5.2.3	2156	4295e2bbce66600f632774f2c018a5f93ad93f0d961076e8570e488ae00d48b3	Manager	Report only the selected profile’s deprecation and preserve its replacement and message.	TestPMSProfileDeprecation/8
+8	5.2.3	2165	84171d11fede53d73af74828d335f7547e6e0325916115f581ec325d495f1495	Author	Restricts the source file format. No manager response to invalid lines is specified.	-
+8	5.2.4	2171	471a1e21456b9905555d2561767fcccfa87fb91d626fa72fe16aaae34f81f749	Manager	Combine assignments per variable. Replace ordinary variables and stack incremental ones.	TestPMSProfileStacking/8 TestPMSProfileCorpus/8/ordinary/replace TestPMSProfileCorpus/8/USE/append
+8	5.2.4	2175	d0c98e7781ea126ea478a64b1d21326429bdae6bb6a003fc61eabe27cfe22575	Manager	Read quoted assignments, continuations and references to earlier assignments in the current file or a parent.	TestPMSProfileLogicalLines/8 TestPMSProfileVariables/8 TestPMSProfileCorpus/8/ordinary/reference
+8	5.2.4	2184	195e910a1f71e18e9556275845da8357929634a460c524008e518436dd6246f4	Manager	Read quoted assignments, continuations and references to earlier assignments in the current file or a parent.	TestPMSProfileLogicalLines/8 TestPMSProfileVariables/8 TestPMSProfileCorpus/8/ordinary/reference
+8	5.2.4	2190	4ec61604b85f0bbb8d7e967acd67992d8593c6215ecdb63b73ea4458b9c477c9	Manager	Read quoted assignments, continuations and references to earlier assignments in the current file or a parent.	TestPMSProfileLogicalLines/8 TestPMSProfileVariables/8 TestPMSProfileCorpus/8/ordinary/reference
+8	5.2.4	2194	291ffbee20768970640e2518ae1bc30d8c9b2145b342c5a30ce1f89de8650834	Author	Limits backslashes in make.defaults. The manager reads line continuations separately.	-
+8	5.2.5	2199	4650fb5cff4f0c7202f648ab94d8bdb6417d72e08b2e51f0e7ce1abdbf62f83e	Manager	Remove every earlier identical line without removing a later reintroduction, another flag list or a repeated parent at a later position.	TestPMSProfileLists/8 TestPMSPackageRuleRemoval/8 TestPMSProfilePolicy/8/remove-line TestPMSProfilePolicy/8/remove-distinct TestPMSProfilePolicy/8/remove-readd TestPMSProfilePolicy/8/remove-mask TestPMSProfilePolicy/8/remove-force TestPMSProfilePolicy/8/remove-stable-mask TestPMSProfilePolicy/8/remove-stable-force
+8	5.2.5	2207	f975341abcf7ac6b859aad3a015bb3e7f685d08db01414089833373b299af806	Manager	Combine visible fragments in filename byte order. Ignore dotfiles and subdirectories.	TestPMSProfileDirectories/8 TestPMSProfileLists/8 TestPMSProfileLinks/8
+8	5.2.6	2261	f09a7f182d62bb5a15d47bd7261bb910dee63e7f9efa4e00086f1144872b15a0	Manager	Apply starred removals and additions to system packages and ignore legacy entries.	TestPMSProfilePolicy/8/system TestPMSProfileLists/8 TestPMSProfileSetSearch/8
+8	5.2.7	2272	d786b3ef7799988b048bf81a9dc9ed1a6e45912a8e28e4962db9167b66fada0b	Context	Used by Catalyst outside package manager scope.	-
+8	5.2.8	2281	fc402884535e1ad1c6039ba5738ec425518bb7095d1bb18dbb41576534b4b924	Manager	Apply profile masks and subtract exact inherited atoms. Honor the user’s unmask list.	TestPMSProfileLists/8 TestPMSMaskExplanation/8 TestPMSRepositoryMaskSelection/8/profile TestPMSRepositoryMaskSelection/8/unmasked
+8	5.2.8	2287	439d134233aa0cd4fbc8f9fb43dd5543cbd5b4308b4ffbff65cb04b616e4acbf	Manager	Apply profile masks and subtract exact inherited atoms. Honor the user’s unmask list.	TestPMSProfileLists/8 TestPMSMaskExplanation/8 TestPMSRepositoryMaskSelection/8/profile TestPMSRepositoryMaskSelection/8/unmasked
+8	5.2.8	2297	3ca2a8841e7592f3ca0d7b1d1dab3283393090ab3a49f9487073a4026d633bb3	Context	The implementation note explicitly disclaims reliance on cross-branch removal of repository masks.	-
+8	5.2.9	2307	6bd141b915e628505c8632f5a181c01b13c1b0c71d829bd7c01d28dcf6bb8f48	Manager	Honor optional package.provided only in supporting EAPIs. Preserve the historical parent value.	TestPMSProfileDirectories/8 TestPMSTableCapabilities/8
+8	5.2.10	2358	37a52bb5491a03fb842254e8c53275c6e61670e7969c6e9151587e6bbbd28c28	Manager	Apply matching positive and negative package defaults and leave other versions alone.	TestPMSProfileUSE/8 TestPMSProfilePolicy/8/disabled TestPMSProfileDirectories/8 TestPMSProfilePolicy/8/remove-distinct
+8	5.2.11	2374	6535ce4a78127ecfd334712457a64bfd718c1f016efcdc4145b7d3ccb3e72362	Manager	Check global and per-package restrictions for two successive profiles against algorithm 5.1, including competing flags.	TestPMSProfileDecisionTable/8 TestPMSProfileRestrictionConflicts/8 TestPMSProfileDirectories/8
+8	5.2.11	2388	d2429ccfded93ac68e1b2b54b050d1e1d04ef3cd8f697272f0e4512d3b5ca03f	Manager	Check global and per-package restrictions for two successive profiles against algorithm 5.1, including competing flags.	TestPMSProfileDecisionTable/8 TestPMSProfileRestrictionConflicts/8 TestPMSProfileDirectories/8
+8	5.2.11	2397	2861ceb938834153f3b6d14e1f3226de233c3cda3dd13a50640ab5612446cf23	Manager	Gate stable restrictions by the profile EAPI and actual stable keyword use.	TestPMSProfilePolicy/8/owner-seven TestPMSProfilePolicy/8/owner-nine TestPMSProfilePolicy/8/stable TestPMSProfilePolicy/8/testing TestPMSProfileDecisionTable/8
+8	5.2.11	2447	8dbee13399e9f62a81dcb18e63339fc0dad4a8e996c1ea8756c698a925289d73	Manager	Check global and per-package restrictions for two successive profiles against algorithm 5.1, including competing flags.	TestPMSProfileDecisionTable/8 TestPMSProfileRestrictionConflicts/8 TestPMSProfileDirectories/8
+8	5.2.11	2628	f923a949b2e9ae57e867a5902eac11b8bcd8717bb6b32f160a1c0cb4aa63ee91	Manager	Check whether replacing all stable keywords with their testing forms changes acceptance, including foreign keywords.	TestPMSProfilePolicy/8/also-testing TestPMSProfilePolicy/8/foreign-testing TestPMSProfilePolicy/8/foreign-stable TestPMSProfilePolicy/8/all-testing TestPMSProfilePolicy/8/unrestricted TestPMSStableKeywords
+8	5.2.11	2635	9aefcd6e7becf159db1b5c7e7518ea77497ead4e7667881ae8e9b55360b244a3	Manager	Use the same order for force and mask and let mask win a conflict.	TestPMSProfileDecisionTable/8 TestPMSProfileUSE/8 TestPMSInfoGlobalUse/8/split TestPMSInfoGlobalUse/8/merged
+8	5.2.11	2644	763c78a1eaba8c9873cebe3a2c84200898579a108293cb59e6d23698afcb12db	Manager	Use expanded flag names for global and package restrictions.	TestPMSProfileRestrictionConflicts/8 TestPMSProfileVariables/8
+8	5.2.11	2646	b61652d29f7461e79854a7ac5878bc269622d01d3a88af2a115007abbac1a85a	Context	Automatically masking other architectures is optional.	-
+8	5.3	2652	7c7f4808b59de564a21826b349ac802462cf2c947a426a00ef38c038bac330c8	Context	Introduces the role and structure of profile settings. Specific behavior follows.	-
+8	5.3.1	2660	c4953c32adf9e34150415fd6261dc67772590146a71c8f0be5f8e270277b550f	Manager	Test duplicate tokens, named removal, reset and reintroduction for all incremental names.	TestPMSProfileCorpus/8/USE/repeat TestPMSProfileCorpus/8/USE/remove-all TestPMSProfileCorpus/8/USE/reset TestPMSProfileCorpus/8/USE/readd TestPMSProfileCorpus/8/USE_EXPAND/repeat TestPMSProfileCorpus/8/USE_EXPAND/remove-all TestPMSProfileCorpus/8/USE_EXPAND/reset TestPMSProfileCorpus/8/USE_EXPAND/readd TestPMSProfileCorpus/8/USE_EXPAND_HIDDEN/repeat TestPMSProfileCorpus/8/USE_EXPAND_HIDDEN/remove-all TestPMSProfileCorpus/8/USE_EXPAND_HIDDEN/reset TestPMSProfileCorpus/8/USE_EXPAND_HIDDEN/readd TestPMSProfileCorpus/8/CONFIG_PROTECT/repeat TestPMSProfileCorpus/8/CONFIG_PROTECT/remove-all TestPMSProfileCorpus/8/CONFIG_PROTECT/reset TestPMSProfileCorpus/8/CONFIG_PROTECT/readd TestPMSProfileCorpus/8/CONFIG_PROTECT_MASK/repeat TestPMSProfileCorpus/8/CONFIG_PROTECT_MASK/remove-all TestPMSProfileCorpus/8/CONFIG_PROTECT_MASK/reset TestPMSProfileCorpus/8/CONFIG_PROTECT_MASK/readd TestPMSProfileCorpus/8/IUSE_IMPLICIT/repeat TestPMSProfileCorpus/8/IUSE_IMPLICIT/remove-all TestPMSProfileCorpus/8/IUSE_IMPLICIT/reset TestPMSProfileCorpus/8/IUSE_IMPLICIT/readd TestPMSProfileCorpus/8/USE_EXPAND_IMPLICIT/repeat TestPMSProfileCorpus/8/USE_EXPAND_IMPLICIT/remove-all TestPMSProfileCorpus/8/USE_EXPAND_IMPLICIT/reset TestPMSProfileCorpus/8/USE_EXPAND_IMPLICIT/readd TestPMSProfileCorpus/8/USE_EXPAND_UNPREFIXED/repeat TestPMSProfileCorpus/8/USE_EXPAND_UNPREFIXED/remove-all TestPMSProfileCorpus/8/USE_EXPAND_UNPREFIXED/reset TestPMSProfileCorpus/8/USE_EXPAND_UNPREFIXED/readd TestPMSProfileCorpus/8/ENV_UNSET/repeat TestPMSProfileCorpus/8/ENV_UNSET/remove-all TestPMSProfileCorpus/8/ENV_UNSET/reset TestPMSProfileCorpus/8/ENV_UNSET/readd
+8	5.3.1	2673	b3c2ed23b44e753d6bfc54b1d48ff7d0e4959624ecf1ceb1d0942bac08548634	Manager	Stack USE including reset, subtraction and empty values.	TestPMSProfileCorpus/8/USE/append TestPMSProfileCorpus/8/USE/empty TestPMSProfileCorpus/8/USE/remove TestPMSProfileCorpus/8/USE/clear TestPMSProfileCorpus/8/USE/self-remove
+8	5.3.1	2676	d3e9055fde16c8d595caf43e928e9c5df975d01bb220e9ecb4cb81fd212f554b	Manager	Stack USE_EXPAND including reset, subtraction and empty values.	TestPMSProfileCorpus/8/USE_EXPAND/append TestPMSProfileCorpus/8/USE_EXPAND/empty TestPMSProfileCorpus/8/USE_EXPAND/remove TestPMSProfileCorpus/8/USE_EXPAND/clear TestPMSProfileCorpus/8/USE_EXPAND/self-remove
+8	5.3.1	2679	2bdcd6a2adc917cb8272a384c2b23c80560fcf262b88984b1ff9f99da250a537	Manager	Stack USE_EXPAND_HIDDEN including reset, subtraction and empty values.	TestPMSProfileCorpus/8/USE_EXPAND_HIDDEN/append TestPMSProfileCorpus/8/USE_EXPAND_HIDDEN/empty TestPMSProfileCorpus/8/USE_EXPAND_HIDDEN/remove TestPMSProfileCorpus/8/USE_EXPAND_HIDDEN/clear TestPMSProfileCorpus/8/USE_EXPAND_HIDDEN/self-remove
+8	5.3.1	2682	a884ea310238b4971e7b1bafcffd9b2b75eb5f5de7c4892e3da32e8a11137670	Manager	Stack CONFIG_PROTECT including reset, subtraction and empty values.	TestPMSProfileCorpus/8/CONFIG_PROTECT/append TestPMSProfileCorpus/8/CONFIG_PROTECT/empty TestPMSProfileCorpus/8/CONFIG_PROTECT/remove TestPMSProfileCorpus/8/CONFIG_PROTECT/clear TestPMSProfileCorpus/8/CONFIG_PROTECT/self-remove
+8	5.3.1	2685	3e04f20764e62fa897aa9e71d98b4fa724df69bebbb57da8a123d4f9a7bd804d	Manager	Stack CONFIG_PROTECT_MASK including reset, subtraction and empty values.	TestPMSProfileCorpus/8/CONFIG_PROTECT_MASK/append TestPMSProfileCorpus/8/CONFIG_PROTECT_MASK/empty TestPMSProfileCorpus/8/CONFIG_PROTECT_MASK/remove TestPMSProfileCorpus/8/CONFIG_PROTECT_MASK/clear TestPMSProfileCorpus/8/CONFIG_PROTECT_MASK/self-remove
+8	5.3.1	2686	280fd81d7d93a11e4d0c2a29a704fc353f5f3783a8262394295138e9c5ce2157	Manager	Stack implicit and unprefixed declarations in all supported editions.	TestPMSProfileIncrementalGroups/8 TestPMSProfileCorpus/8/IUSE_IMPLICIT/append TestPMSProfileCorpus/8/USE_EXPAND_IMPLICIT/append TestPMSProfileCorpus/8/USE_EXPAND_UNPREFIXED/append
+8	5.3.1	2693	5b77455b444a440aebb567c8892acc7fa93ce7fae5a10b414ef354ac29f5d0e0	Manager	Stack IUSE_IMPLICIT including reset, subtraction and empty values.	TestPMSProfileCorpus/8/IUSE_IMPLICIT/append TestPMSProfileCorpus/8/IUSE_IMPLICIT/empty TestPMSProfileCorpus/8/IUSE_IMPLICIT/remove TestPMSProfileCorpus/8/IUSE_IMPLICIT/clear TestPMSProfileCorpus/8/IUSE_IMPLICIT/self-remove
+8	5.3.1	2696	3b32c0afd1040ac422f66b20b4bb53a11d5e873b055ec4d474640793e18b8252	Manager	Stack USE_EXPAND_IMPLICIT including reset, subtraction and empty values.	TestPMSProfileCorpus/8/USE_EXPAND_IMPLICIT/append TestPMSProfileCorpus/8/USE_EXPAND_IMPLICIT/empty TestPMSProfileCorpus/8/USE_EXPAND_IMPLICIT/remove TestPMSProfileCorpus/8/USE_EXPAND_IMPLICIT/clear TestPMSProfileCorpus/8/USE_EXPAND_IMPLICIT/self-remove
+8	5.3.1	2699	2afd69c817500b5399766fc0fe11bf40cd029adde2fedf154465d64cc3de6239	Manager	Stack USE_EXPAND_UNPREFIXED including reset, subtraction and empty values.	TestPMSProfileCorpus/8/USE_EXPAND_UNPREFIXED/append TestPMSProfileCorpus/8/USE_EXPAND_UNPREFIXED/empty TestPMSProfileCorpus/8/USE_EXPAND_UNPREFIXED/remove TestPMSProfileCorpus/8/USE_EXPAND_UNPREFIXED/clear TestPMSProfileCorpus/8/USE_EXPAND_UNPREFIXED/self-remove
+8	5.3.1	2702	8ca8a453074eddda3260ba024b170a37b9d5780f8ea81c4922372c886422d094	Manager	Treat ENV_UNSET as incremental in all supported editions.	TestPMSProfileCorpus/8/ENV_UNSET/remove TestPMSProfileCorpus/8/ENV_UNSET/append
+8	5.3.1	2709	cee31e67a0b304e0da8688a62d81c36996e3841133ae8865161e0b42c6802b14	Manager	Stack ENV_UNSET including reset, subtraction and empty values.	TestPMSProfileCorpus/8/ENV_UNSET/append TestPMSProfileCorpus/8/ENV_UNSET/empty TestPMSProfileCorpus/8/ENV_UNSET/remove TestPMSProfileCorpus/8/ENV_UNSET/clear TestPMSProfileCorpus/8/ENV_UNSET/self-remove
+8	5.3.1	2710	5f59e04346142a20e0889bd79970cec7c8262534945bbd4e8491ef372b541b1d	Manager	Replace ordinary settings and keep literal minus tokens and whitespace.	TestPMSProfileCorpus/8/ordinary/replace TestPMSProfileCorpus/8/ordinary/literal TestPMSProfileCorpus/8/ordinary/values TestPMSProfileCorpus/8/ordinary/empty
+8	5.3.2	2798	02ae73fe60063db35f530182ba907c33ae1ab195ed36cb356ac566ffba7067dc	Context	Introduces the role and structure of profile settings. Specific behavior follows.	-
+8	5.3.2	2802	734126247ec8564046eabc26c0d3b0ab344f5ec502cf385f1bf72896fe67c4bc	Manager	Use the selected profile architecture for keyword filtering. Authors must keep ARCH and the repository lists consistent.	TestPMSProfileCatalog/8/selected TestPMSProfileVariables/8 TestPMSProfilePolicy/8/stable TestPMSKeywordPolicy
+8	5.3.2	2804	86f985f86c7126cd4024e15c08325a02723da8322772bf36ea596deb667f6421	Manager	Use the selected profile architecture for keyword filtering. Authors must keep ARCH and the repository lists consistent.	TestPMSProfileCatalog/8/selected TestPMSProfileVariables/8 TestPMSProfilePolicy/8/stable TestPMSKeywordPolicy
+8	5.3.2	2812	2c7bc1a2bbd349d0385b7fe65ba6e54d137c13a617d12fdff19c99803d7ac435	Manager	Stack both path lists and apply protection in native and Prefix targets.	TestPMSProfileIncrementalGroups/8 TestPMSProtection/8/native TestPMSProtection/8/prefix
+8	5.3.2	2814	fd517e2ded3468b5b968a0fbcab1f22268c0f97bdca43a953c3ad8c20d7dc046	Manager	Stack both path lists and apply protection in native and Prefix targets.	TestPMSProfileIncrementalGroups/8 TestPMSProtection/8/native TestPMSProtection/8/prefix
+8	5.3.2	2820	b3c2ed23b44e753d6bfc54b1d48ff7d0e4959624ecf1ceb1d0942bac08548634	Manager	Apply profile USE defaults before user overrides and per-package decisions.	TestPMSProfileUSE/8 TestPMSProfilePrecedence TestPMSProfileVariables/8
+8	5.3.2	2822	933d15e63850c763652cf63522951e4914b48d35e46a0a1ee4cccbc05919b5cc	Manager	Apply profile USE defaults before user overrides and per-package decisions.	TestPMSProfileUSE/8 TestPMSProfilePrecedence TestPMSProfileVariables/8
+8	5.3.2	2828	d3e9055fde16c8d595caf43e928e9c5df975d01bb220e9ecb4cb81fd212f554b	Manager	Stack prefixed and unprefixed groups, project USE and inspect the phase environment.	TestPMSProfileVariables/8 TestPMSProfileCorpus/8/groups/prefixed TestPMSProfileCorpus/8/groups/unprefixed TestPMSProfilePhaseEnvironment/8/batch TestPMSProfilePhaseEnvironment/8/split
+8	5.3.2	2830	3202ff67cbcbf4f74160985c83a089c6b9dab3ebd569bd882ddc0b56b43cd0ea	Manager	Stack prefixed and unprefixed groups, project USE and inspect the phase environment.	TestPMSProfileVariables/8 TestPMSProfileCorpus/8/groups/prefixed TestPMSProfileCorpus/8/groups/unprefixed TestPMSProfilePhaseEnvironment/8/batch TestPMSProfilePhaseEnvironment/8/split
+8	5.3.2	2837	2afd69c817500b5399766fc0fe11bf40cd029adde2fedf154465d64cc3de6239	Manager	Stack prefixed and unprefixed groups, project USE and inspect the phase environment.	TestPMSProfileVariables/8 TestPMSProfileCorpus/8/groups/prefixed TestPMSProfileCorpus/8/groups/unprefixed TestPMSProfilePhaseEnvironment/8/batch TestPMSProfilePhaseEnvironment/8/split
+8	5.3.2	2839	f39759394b3c6ca458c4167e11cf30aa3c18106fff63725819100cf98ef7eef2	Manager	Stack prefixed and unprefixed groups, project USE and inspect the phase environment.	TestPMSProfileVariables/8 TestPMSProfileCorpus/8/groups/prefixed TestPMSProfileCorpus/8/groups/unprefixed TestPMSProfilePhaseEnvironment/8/batch TestPMSProfilePhaseEnvironment/8/split
+8	5.3.2	2850	2bdcd6a2adc917cb8272a384c2b23c80560fcf262b88984b1ff9f99da250a537	Manager	Stack the hidden group list. Suppression in displays is optional.	TestPMSProfileCorpus/8/USE_EXPAND_HIDDEN/append TestPMSProfileCorpus/8/USE_EXPAND_HIDDEN/remove
+8	5.3.2	2852	f632df6e01468f5939ec3d814fdf91f979ace15c6d536285abdc687efc2c8b52	Manager	Stack the hidden group list. Suppression in displays is optional.	TestPMSProfileCorpus/8/USE_EXPAND_HIDDEN/append TestPMSProfileCorpus/8/USE_EXPAND_HIDDEN/remove
+8	5.3.2	2861	6e51af4e627ff42e6af2b95bc2a6f1688ebbd2e3cf1d1eb1f0a94c166aeb24fc	Manager	Inject implicit names and group values into effective IUSE. Check replacement of the value list.	TestPMSProfileVariables/8 TestPMSImplicitIUSE/8 TestPMSProfileCorpus/8/ordinary/values
+8	5.3.2	2863	7053aa5a437a0f88d282305c459de367547ad9d8c9bb00f30a694f1ec8512e71	Manager	Inject implicit names and group values into effective IUSE. Check replacement of the value list.	TestPMSProfileVariables/8 TestPMSImplicitIUSE/8 TestPMSProfileCorpus/8/ordinary/values
+8	5.3.2	2871	cee31e67a0b304e0da8688a62d81c36996e3841133ae8865161e0b42c6802b14	Manager	Unset listed variables in new and restored phase environments.	TestPMSDirectEnvironmentUnset/8 TestPMSProfileRestoredEnvironment/8 TestPMSProfilePhaseEnvironment/8/batch
+8	5.3.2	2873	ab767910dc313b291351a201d7dc6928ba07546263a02917fab313d25a1e3b4f	Manager	Unset listed variables in new and restored phase environments.	TestPMSDirectEnvironmentUnset/8 TestPMSProfileRestoredEnvironment/8 TestPMSProfilePhaseEnvironment/8/batch
+8	5.3.2	2876	c3de3345559820bec83bbfd2f644238b12f0cc2e334cb216d8cab3f6227aee02	Manager	Stack prefixed and unprefixed groups, project USE and inspect the phase environment.	TestPMSProfileVariables/8 TestPMSProfileCorpus/8/groups/prefixed TestPMSProfileCorpus/8/groups/unprefixed TestPMSProfilePhaseEnvironment/8/batch TestPMSProfilePhaseEnvironment/8/split
+8	5.3.2	2884	16c092960cb77a58e42b384d5bec2a2fde13372929470a1b28cda795e6d76190	Manager	Pass ordinary profile variables to ebuilds in batched and separate phases.	TestPMSProfileVariables/8 TestPMSProfilePhaseEnvironment/8/batch TestPMSProfilePhaseEnvironment/8/split TestPMSProfileRestoredEnvironment/8
 8	6	2900	5ac81f1a7b252d1c1a78761e53e9979d5fb4eb0949cec14e25cce63e005a2050	Manager	Check interpreter floor, compatibility level and child environment.	TestPMSShell/8/version TestPMSShell/8/compat
 8	6	2909	710835f25c48d51cae7261fca823ffcc82d9ab65e09891e430888d2d3f7554d3	Manager	Fail unmatched filename expansion during sourcing.	TestPMSShell/8/glob
 8	6	2914	e15210d7115191e823d82ee603839d8c976a9f6fd69971053b4a12f493503806	Author	Constrains ebuild source and global code. No package manager rejection requirement here.	-
@@ -1828,153 +1828,153 @@ EAPI	Section	Line	SHA256	Scope	Review	Cases
 9	3.2	491	058547c85c6d4a99e2d2fc2b51dd56d59f17cc802139db3f93541271e8b176ac	Manager	Check components, optional letter, suffixes, implicit revision zero and unbounded lengths.	TestPMSVersionSyntaxAndSuffixOrder TestPMSUnboundedVersions
 9	3.3	496	2e80c12c8d3b62e7fec77c46eed44b8354ee299ae6f2eb90b3c063a4545e64c1	Manager	Check component ordering and equivalent versions. See the numbered algorithm evidence.	TestPMSVersionSyntaxAndSuffixOrder TestPMSVersionIdentity/9
 9	3.4	747	f2e2f3281f91390153599cd08439946dc3f750a94e3a1f9c6841258b2a1a5d99	Manager	Reject equivalent versions in a single repository.	TestPMSUniqueVersions
-9	4	760	38cbce9b823279b85c5a562e6172790d531d034d5f0512ea8c6f3c5bfd1560f1	Open	-	-
-9	4.1	766	9ddd8738a4b9a4d01895ffeaf0782e96ff53ca55a6d1f7b07dd141b736edc50c	Open	-	-
-9	4.1	769	ebc6b2fc73ca311a58dcec3309ef14a45d3cb14db6d34895305f06cd363b925a	Open	-	-
-9	4.1	772	5145ae3b8df88bbb722fdc1924ae3a3d39a5d26d8ce7f595171840ae70d3604b	Open	-	-
-9	4.1	774	eb9cd78b4cf90ac4f32e5d6eb5c5ec86c2ed93b4e14e63fb06d7c0fbfb9842ee	Open	-	-
-9	4.1	776	6c971fc921cf4d3ca2fcb8586e9cda069b35674fa2107c4bcaefef675df5dc4b	Open	-	-
-9	4.1	778	018e6c73e64eeb20d8e4f53b0a68855ff882818290bed811324daf5a2172fc8a	Open	-	-
-9	4.1	780	4eee48561c935ea37d1fa859a39376f9695d6a462061773610a9d55203dff4b0	Open	-	-
-9	4.2	786	007efed2e6bdf87163b9c5ec1f25e1b160ad53158982c553b64d75f4d048ca2d	Open	-	-
-9	4.2	790	4806536396d693282bf93c9a3b90b61c5345538e9a17d81357275d29f2ca2afc	Open	-	-
-9	4.2	792	e6291b72a37ac856fc2cc1a0b9d614ee24ed964e1bab258a0c0f0fcb456fbb66	Open	-	-
-9	4.2	795	fa9a351c91fd7608de6b1939ce4c64726d1460b09a546bb280666934426f2d75	Open	-	-
-9	4.2	800	44a05fd949ad8ebd9f4a5ddda49be3d2225bbb70b80bd4a5e79d2cbdafcb7709	Open	-	-
-9	4.3	810	26c889e0e4f05c873bb565acfc7612f717c82b2fc75d065c2d6a7eb42d2304dd	Open	-	-
-9	4.3	813	e9f4f0e46be8886c5a1d71c6a544208b8c67e4f9115083a561e0196680d19630	Open	-	-
-9	4.3	815	172311aed0a644e4209c93dc75c13a0dfad1c6a77451654e677b6ff3d861c230	Open	-	-
-9	4.3	817	62549b7837bf7bc3b783adc280d5e074e6addb5cb861e737897a19a14bfb0211	Open	-	-
-9	4.3	819	9309e3e03c981b8cb9937d8234a8246c2ccf0e705b2dede0f41b4d5c2d675db8	Open	-	-
-9	4.3	822	94ebcf6687074a56dc56b205e52e44b30738cdb357f78bc6219c5a2da81e9c24	Open	-	-
-9	4.3	823	fa2b19d1d422310ff7281d5954cc48793fdee0881360778be1e7a82dfd58c815	Open	-	-
-9	4.3	826	953234e3e617e176df0b742f4e219e9e35473bb3e448cf456216b4a441084649	Open	-	-
-9	4.3	830	bb94aa3e9fd06ea762bc2d74814df8f25a8c0566acc259c874ab4ea19d4b6a89	Open	-	-
-9	4.4	835	8923acdc08c681d4a62308988a035dc3fc3c803ff04c95f55fb9e3602d5f629e	Open	-	-
-9	4.4	839	b5ab6033e2f70213c022506d4caf90f5259dedf6277db6f75b885c9e9eadc3df	Open	-	-
-9	4.4	844	5b72d4c87010ff66fdb7a5c405a3d284334740fd85245959cbd79ccf7a5a3f79	Open	-	-
-9	4.4	847	c2f766c55f19464100b5e49c12106ae7ad9e5d43d5ed5d43445791cdd1f448e4	Open	-	-
-9	4.4	852	de014304acfdd1d3f0dbeb1970c31a164bb9cc05ac068e55628dd9d36d4194ce	Open	-	-
-9	4.4	853	be3210098e5fb7b2c63dbac39af524320db0aae69090dff80985036653245c7a	Open	-	-
-9	4.4	856	a6216ea03e578f212dd604ec5d675c5274a86891bac4e87f80bea10ef511f533	Open	-	-
-9	4.4	857	6d695628abe6fb252a1e36681830a1312f000dcf1260e95422dcadf19084bc9b	Open	-	-
-9	4.4	859	f587d539232583d85f0bd5024413323df93930f05939637d5171bd8f714b0ab5	Open	-	-
-9	4.4	860	7231208d48134d543eaf00e21bd1d7eb4502470c5557096e8167a53ce333d87c	Open	-	-
-9	4.4	862	d9ad0d5bc3486a8ae7d44a539d447cb68d1a390cc73b51194870858bb54aab59	Open	-	-
-9	4.4	863	c77d9390dbf65ba3d1b0429b9989bcd6d3c46bca7eccaf5f0ab45445b2588760	Open	-	-
-9	4.4	867	d155e7c1fe54c7700c94112eca18e664af35d54ef6951fc0b0fddc5b8b5c9f2a	Open	-	-
-9	4.4	868	fd6995b099a072205ee0b91941de5399e87cac51d6e67db1f9c4870c44c26005	Open	-	-
-9	4.4	872	d47599769d1144950f477664a23866d5468dc6eab12b920934e64d96e2320a54	Open	-	-
-9	4.4	873	0507acc42bf1899e0d0e4343d17622f2656985a4b3d5bd899670121036daaa6b	Open	-	-
-9	4.4	877	ea33be2642add5de8efa786ce1500d154c085fe2ab3c421b15688b2027974a23	Open	-	-
-9	4.4	883	687f918dc8ff2ad4d1768be8c5bfe0061a9d4d13b31b25d13ca6391703f5f512	Open	-	-
-9	4.4	884	672f82c07d365764b73e9303846180622d60b38b28db64cbf4ccb92dc86e5334	Open	-	-
-9	4.4	886	a47b3134576d474e66d8d8b9980a919ffbf829565602cf3a53d1b692c1fc3fab	Open	-	-
-9	4.4	887	bf233472d80b44c4342e29e1eb22865c2e9bb8dc3417c1675b4cadf58c3a14c8	Open	-	-
-9	4.4	890	40b90a87e9830c11759f3c0258ba44d0eaa17a73da9cc2e7470b9975ea22d1c9	Open	-	-
-9	4.4	891	1f07576ca68452cb6acc0a0f0b27166f40dc5f8ef2ca5445cdb68f4c1eb77797	Open	-	-
-9	4.4	893	23bc0d40d236b7d5b0109ad0fe146a04d26e3501ff616cec09128459eb6d74f2	Open	-	-
-9	4.4	894	8465d854c507f78a6c3eb3a2417077f00f1368b5ca8adc6b5e591f24f5c3c758	Open	-	-
-9	4.4	899	2481c4a17f0d3a387691e73c13bbcc2f7ca0714b550a86d2e2d34e1815f52272	Open	-	-
-9	4.4	900	ea41814e257e9b6769ad23af75056b978337aa297d454175346b91c78bf89a7c	Open	-	-
-9	4.4	903	73c7e71f4f82090b07fdb0ccae18ade0010ae787986b0b303f1b5e214108ac84	Open	-	-
-9	4.4	904	cc0d7e280c6acf5697e2e710bf6549b76b41c56dd36bdaefc69007ae3025311e	Open	-	-
-9	4.4	910	a2f7c6ea4ba11412eaf559ad470acd172f53b94e61b29897d1f1d4ed45d48eab	Open	-	-
-9	4.4	911	50c5bcacff914a6edcb85d6b8b6343b928923ef796671d6864a540687b727212	Open	-	-
-9	4.4.1	932	ea30b8cd488f66352538c9b275274181352e2afc55265e7c86544ad9443523f8	Open	-	-
-9	4.4.1	941	02cc020f791cdbd49b1e6761ee41577461874e05441615f9c872ccbb119d2d87	Open	-	-
-9	4.4.1	944	1b837092cc9da6e87220b74368c139658811639b5c0927888cb3edce63f55f2f	Open	-	-
-9	4.4.1	947	b2d6d1016c291ab53e23fc12717afb0c335d0b706781d74f39da229074ad697d	Open	-	-
-9	4.4.1	950	c16f5cebad3112cbfa1ab0de9c944b8e66e5d13924d10f7c46c9b882e96b18b8	Open	-	-
-9	4.4.1	953	b2c9733717498acb773d5fe68cbae19fa2bfc8d30b7599c11506359f69684198	Open	-	-
-9	4.4.2	957	2fb3d6585379e6df6cf2e964647d3f9af7a540b6cdb53d4ce1051a4d8e97a9dc	Open	-	-
-9	4.4.2	965	d83bacb67b90ae0e7520312ecaf79323f91d09a583a2f07e1d3566a5fb96a97e	Open	-	-
-9	4.4.2	969	1607bc1e6e0e5a4f564c91328d217841fab89a27b1c236bb0fa70af613e2d943	Open	-	-
-9	4.4.2	973	d4465ae62b8b777404820f820d241141b2499218b39ceaaef89cda481ca9e250	Open	-	-
-9	4.4.3	979	be65c6afbd2b1210ed4670f03c9b3d59b492ecf25fd53614a45da8a0cf29931c	Open	-	-
-9	4.4.3	988	541446115f64bd3feb9a400d3552fc7c866fb3f1585bb94202245ae1917d3d4d	Open	-	-
-9	4.4.3	996	154efc6e44cb2936cefc74df7d3d6b4388633359bd913865ee4b74aa093b2810	Open	-	-
-9	4.4.4	1003	a124e2df7d3e9adbff7c9e0df84ada8db86e74e2bb2e81d7a94d7f9837e3614b	Open	-	-
-9	4.4.4	1009	4b47c159039f53cc10dce6882d58da6cc30b0c1b8c3083c0e89840d2a367c101	Open	-	-
-9	4.4.4	1017	68b343aed55c75109e942d3ec770b606a58886ababb5168e596511a57dbe4509	Open	-	-
-9	4.4.4	1020	c1e3d09ff19296192124df399d10d38ce287c33cb771eea2c26236b32ef5811c	Open	-	-
-9	4.4.4	1023	e91a4b4eb69db29a617b677bfbe6e1e57f3b5270e1218800590ca1e49d4f8fd2	Open	-	-
-9	4.4.4	1025	1a2c51bfbb13eed5fba0b4296f1aebe2634aea6c4355369c456cd7c1b549a3b7	Open	-	-
-9	4.5	1049	e23a774e6efbb29d1f354bca325bbbd2bd6cad861eb01dc35081fb30aae1191a	Open	-	-
-9	4.6	1057	a93b4b93d66af6760a697e74f72f7b4837d71d1550435b43ca9c6c8babfce88f	Open	-	-
-9	4.7	1064	40ce5e5f11c18dcec4da2ed0110633f818b602058e7099292ad2548cfe9c6af6	Open	-	-
-9	4.7.1	1071	39ed4a30e2c1c3639288fc744d9dd2b379fd4bd84965228b41042a6cdaaefc52	Open	-	-
-9	5.1	1085	9766fb7f161a4c3f843e0fc04cd790f8686130fbbc9912c403c8e45f5fe576b5	Open	-	-
-9	5.1	1090	5cb09e19758f13839f8c824acde5b8c5cd5f98dc1035b6d5bfc9cd2d22bd5b04	Open	-	-
-9	5.2.1	1101	72cf4247401e3637b09a31d41c10f68c2c9fe61a78520fefc2f30455afc63dec	Open	-	-
-9	5.2.1	1107	ed444c4e1c67fe09c66c5681a8828515c0c72c010940d6b1d5f413c227647ba2	Open	-	-
-9	5.2.1	1109	a5adddabc7a2ad5eebd89be93e24637b8a0b97e31ceafc2abcb1b728cd9c2da9	Open	-	-
-9	5.2.2	1115	803737fa0e47deb51e0ee392700f24d56fc66990df59cf8251c108011710a4bf	Open	-	-
-9	5.2.2	1121	7bf0bcfb9277ec5cf5bae5797102d71c34123935eb50fc1a3a9f7135bd527666	Open	-	-
-9	5.2.2	1124	bab94621421ee535074599b50a928b78ece3a475a116c348bae57822a04f6951	Open	-	-
-9	5.2.3	1145	4295e2bbce66600f632774f2c018a5f93ad93f0d961076e8570e488ae00d48b3	Open	-	-
-9	5.2.3	1151	84171d11fede53d73af74828d335f7547e6e0325916115f581ec325d495f1495	Open	-	-
-9	5.2.4	1155	471a1e21456b9905555d2561767fcccfa87fb91d626fa72fe16aaae34f81f749	Open	-	-
-9	5.2.4	1158	d0c98e7781ea126ea478a64b1d21326429bdae6bb6a003fc61eabe27cfe22575	Open	-	-
-9	5.2.4	1164	195e910a1f71e18e9556275845da8357929634a460c524008e518436dd6246f4	Open	-	-
-9	5.2.4	1167	4ec61604b85f0bbb8d7e967acd67992d8593c6215ecdb63b73ea4458b9c477c9	Open	-	-
-9	5.2.4	1171	291ffbee20768970640e2518ae1bc30d8c9b2145b342c5a30ce1f89de8650834	Open	-	-
-9	5.2.5	1176	4650fb5cff4f0c7202f648ab94d8bdb6417d72e08b2e51f0e7ce1abdbf62f83e	Open	-	-
-9	5.2.5	1181	4857b39673e2285b4142aedae958d23aad0a7cd8413b0e7b97277762fd125533	Open	-	-
-9	5.2.6	1209	f09a7f182d62bb5a15d47bd7261bb910dee63e7f9efa4e00086f1144872b15a0	Open	-	-
-9	5.2.7	1217	d786b3ef7799988b048bf81a9dc9ed1a6e45912a8e28e4962db9167b66fada0b	Open	-	-
-9	5.2.8	1223	fc402884535e1ad1c6039ba5738ec425518bb7095d1bb18dbb41576534b4b924	Open	-	-
-9	5.2.8	1227	439d134233aa0cd4fbc8f9fb43dd5543cbd5b4308b4ffbff65cb04b616e4acbf	Open	-	-
-9	5.2.8	1232	3ca2a8841e7592f3ca0d7b1d1dab3283393090ab3a49f9487073a4026d633bb3	Open	-	-
-9	5.2.9	1237	3a085f6c313605c72dd7f1e8a73570e68a49ddc511d63263c9065b3dee37343c	Open	-	-
-9	5.2.10	1262	37a52bb5491a03fb842254e8c53275c6e61670e7969c6e9151587e6bbbd28c28	Open	-	-
-9	5.2.11	1272	8ed89f267453de94266a0ad9467b1e7b58350f8208d0429a1b2203c239b96391	Open	-	-
-9	5.2.11	1278	226726e6699e24207ac84ec72815eb30683c9f8ee44b4830fe647c3fdbd8077d	Open	-	-
-9	5.2.11	1281	28624fd1f219a3f68b8fa84c09f92eade98fd9423eed420dc7eae1de1cddea37	Open	-	-
-9	5.2.11	1284	26fd48944cabeb45a08c97604d7e9d46cdd507ad56063026cce2348529b63e12	Open	-	-
-9	5.2.12	1306	6535ce4a78127ecfd334712457a64bfd718c1f016efcdc4145b7d3ccb3e72362	Open	-	-
-9	5.2.12	1310	d2429ccfded93ac68e1b2b54b050d1e1d04ef3cd8f697272f0e4512d3b5ca03f	Open	-	-
-9	5.2.12	1313	9e8b916a7b045da85b550c6dd0279cf821c53e53a2997292f76cb0e5e21e3072	Open	-	-
-9	5.2.12	1337	8dbee13399e9f62a81dcb18e63339fc0dad4a8e996c1ea8756c698a925289d73	Open	-	-
-9	5.2.12	1414	df45fa9c6fd1dee5d079e8ada0268638ee81ad6a17e17d5c604a3d1f70090897	Open	-	-
-9	5.2.12	1418	9aefcd6e7becf159db1b5c7e7518ea77497ead4e7667881ae8e9b55360b244a3	Open	-	-
-9	5.2.12	1421	763c78a1eaba8c9873cebe3a2c84200898579a108293cb59e6d23698afcb12db	Open	-	-
-9	5.2.12	1422	b61652d29f7461e79854a7ac5878bc269622d01d3a88af2a115007abbac1a85a	Open	-	-
-9	5.3	1427	7c7f4808b59de564a21826b349ac802462cf2c947a426a00ef38c038bac330c8	Open	-	-
-9	5.3.1	1432	c4953c32adf9e34150415fd6261dc67772590146a71c8f0be5f8e270277b550f	Open	-	-
-9	5.3.1	1440	b3c2ed23b44e753d6bfc54b1d48ff7d0e4959624ecf1ceb1d0942bac08548634	Open	-	-
-9	5.3.1	1442	d3e9055fde16c8d595caf43e928e9c5df975d01bb220e9ecb4cb81fd212f554b	Open	-	-
-9	5.3.1	1444	2bdcd6a2adc917cb8272a384c2b23c80560fcf262b88984b1ff9f99da250a537	Open	-	-
-9	5.3.1	1446	a884ea310238b4971e7b1bafcffd9b2b75eb5f5de7c4892e3da32e8a11137670	Open	-	-
-9	5.3.1	1448	3e04f20764e62fa897aa9e71d98b4fa724df69bebbb57da8a123d4f9a7bd804d	Open	-	-
-9	5.3.1	1449	ee0c78cb1285f48f9750ad5cefffbba64be7068b4eb642c33c9a859795a74f2d	Open	-	-
-9	5.3.1	1453	5b77455b444a440aebb567c8892acc7fa93ce7fae5a10b414ef354ac29f5d0e0	Open	-	-
-9	5.3.1	1455	3b32c0afd1040ac422f66b20b4bb53a11d5e873b055ec4d474640793e18b8252	Open	-	-
-9	5.3.1	1459	2afd69c817500b5399766fc0fe11bf40cd029adde2fedf154465d64cc3de6239	Open	-	-
-9	5.3.1	1460	9eff3120240a852fed3a6ab3599007b1197e3c20406f353ade1f01a83af407fa	Open	-	-
-9	5.3.1	1464	cee31e67a0b304e0da8688a62d81c36996e3841133ae8865161e0b42c6802b14	Open	-	-
-9	5.3.1	1465	5f59e04346142a20e0889bd79970cec7c8262534945bbd4e8491ef372b541b1d	Open	-	-
-9	5.3.2	1507	02ae73fe60063db35f530182ba907c33ae1ab195ed36cb356ac566ffba7067dc	Open	-	-
-9	5.3.2	1509	734126247ec8564046eabc26c0d3b0ab344f5ec502cf385f1bf72896fe67c4bc	Open	-	-
-9	5.3.2	1510	86f985f86c7126cd4024e15c08325a02723da8322772bf36ea596deb667f6421	Open	-	-
-9	5.3.2	1513	2c7bc1a2bbd349d0385b7fe65ba6e54d137c13a617d12fdff19c99803d7ac435	Open	-	-
-9	5.3.2	1514	fd517e2ded3468b5b968a0fbcab1f22268c0f97bdca43a953c3ad8c20d7dc046	Open	-	-
-9	5.3.2	1517	b3c2ed23b44e753d6bfc54b1d48ff7d0e4959624ecf1ceb1d0942bac08548634	Open	-	-
-9	5.3.2	1518	933d15e63850c763652cf63522951e4914b48d35e46a0a1ee4cccbc05919b5cc	Open	-	-
-9	5.3.2	1521	d3e9055fde16c8d595caf43e928e9c5df975d01bb220e9ecb4cb81fd212f554b	Open	-	-
-9	5.3.2	1522	be6047df749aac5481bf885fb985dfaf07381be629b69d8125628a85b9f94e74	Open	-	-
-9	5.3.2	1526	2afd69c817500b5399766fc0fe11bf40cd029adde2fedf154465d64cc3de6239	Open	-	-
-9	5.3.2	1527	fb0d409bbd28acee19782fa1e480da348d4072345836449f54f6ccb24ce5cfc5	Open	-	-
-9	5.3.2	1531	2bdcd6a2adc917cb8272a384c2b23c80560fcf262b88984b1ff9f99da250a537	Open	-	-
-9	5.3.2	1532	f632df6e01468f5939ec3d814fdf91f979ace15c6d536285abdc687efc2c8b52	Open	-	-
-9	5.3.2	1537	6e51af4e627ff42e6af2b95bc2a6f1688ebbd2e3cf1d1eb1f0a94c166aeb24fc	Open	-	-
-9	5.3.2	1538	6c1ceaaded7e88644ed8009f52783e7bcafd2deb4bea8c4f77addc3c8a83f6a9	Open	-	-
-9	5.3.2	1542	cee31e67a0b304e0da8688a62d81c36996e3841133ae8865161e0b42c6802b14	Open	-	-
-9	5.3.2	1543	ab767910dc313b291351a201d7dc6928ba07546263a02917fab313d25a1e3b4f	Open	-	-
-9	5.3.2	1545	832c5a94fca9ff2357ce0721670e9e01d87df44688552b4ebe16a800e1ecb6b1	Open	-	-
-9	5.3.2	1550	d3e7446199847d3ab14da1af8fa87945b2d4ec75dc1d74d773dedbe914c2c61e	Open	-	-
-9	5.3.2	1552	5f8998d2e8b5f8db84f5e2e154b46bb20960cca574ee6e16b5e5691f9579b571	Open	-	-
-9	5.3.2	1554	16c092960cb77a58e42b384d5bec2a2fde13372929470a1b28cda795e6d76190	Open	-	-
+9	4	760	38cbce9b823279b85c5a562e6172790d531d034d5f0512ea8c6f3c5bfd1560f1	Manager	Follow native links before resolving .. at category, package, source, cache and profile boundaries.	TestPMSRepositoryLayout/9 TestPMSRecipeTree/9/parent-link TestPMSProfileLinks/9 TestPMSTreeReaders/9/cache-link
+9	4.1	766	9ddd8738a4b9a4d01895ffeaf0782e96ff53ca55a6d1f7b07dd141b736edc50c	Context	Introduces the directory contents listed next.	-
+9	4.1	769	ebc6b2fc73ca311a58dcec3309ef14a45d3cb14db6d34895305f06cd363b925a	Manager	Discover category and package directories by their repository names.	TestPMSRecipeTree/9/ordinary TestPMSTreeNames/9/category TestPMSTreeNames/9/package
+9	4.1	772	5145ae3b8df88bbb722fdc1924ae3a3d39a5d26d8ce7f595171840ae70d3604b	Manager	Read repository policy from profiles.	TestPMSRepositoryProfileEAPI/9 TestPMSUnselectedProfile/9
+9	4.1	774	eb9cd78b4cf90ac4f32e5d6eb5c5ec86c2ed93b4e14e63fb06d7c0fbfb9842ee	Manager	Look up license files by name, including missing directories and inherited files. The repository supplies the text.	TestPMSLicensePaths/9/missing TestPMSLicensePaths/9/inherit TestPMSLicensePaths/9/override
+9	4.1	776	6c971fc921cf4d3ca2fcb8586e9cda069b35674fa2107c4bcaefef675df5dc4b	Manager	Find eclasses under eclass and check linked files and inherited metadata.	TestPMSRepositoryLayout/9 TestPMSMetadataInheritance/9 TestPMSEclassNames
+9	4.1	778	018e6c73e64eeb20d8e4f53b0a68855ff882818290bed811324daf5a2172fc8a	Manager	Allow a source tree without metadata and ignore unrelated repository support files.	TestPMSRecipeTree/9/ordinary TestPMSRecipeTree/9/fallback TestPMSRepositoryLayout/9
+9	4.1	780	4eee48561c935ea37d1fa859a39376f9695d6a462061773610a9d55203dff4b0	Manager	Ignore unknown support files and avoid descending into package support directories.	TestPMSRecipeTree/9/fallback TestPMSTreeNames/9/support TestPMSRepositoryLayout/9
+9	4.2	786	007efed2e6bdf87163b9c5ec1f25e1b160ad53158982c553b64d75f4d048ca2d	Manager	Discover category and package directories by their repository names.	TestPMSRecipeTree/9/ordinary TestPMSTreeNames/9/category TestPMSTreeNames/9/package
+9	4.2	790	4806536396d693282bf93c9a3b90b61c5345538e9a17d81357275d29f2ca2afc	Author	Specifies when repository authors supply metadata.xml. No reader behavior is required here.	-
+9	4.2	792	e6291b72a37ac856fc2cc1a0b9d614ee24ed964e1bab258a0c0f0fcb456fbb66	Manager	Discover category and package directories by their repository names.	TestPMSRecipeTree/9/ordinary TestPMSTreeNames/9/category TestPMSTreeNames/9/package
+9	4.2	795	fa9a351c91fd7608de6b1939ce4c64726d1460b09a546bb280666934426f2d75	Manager	Ignore dot entries and CVS when enumerating packages.	TestPMSRecipeTree/9/hidden TestPMSTreeNames/9/support TestPMSRepositoryNonPackages
+9	4.2	800	44a05fd949ad8ebd9f4a5ddda49be3d2225bbb70b80bd4a5e79d2cbdafcb7709	Manager	Treat an absent category as empty.	TestPMSRecipeTree/9/missing-category TestPMSRecipeTree/9/empty-list
+9	4.3	810	26c889e0e4f05c873bb565acfc7612f717c82b2fc75d065c2d6a7eb42d2304dd	Context	Introduces the directory contents listed next.	-
+9	4.3	813	e9f4f0e46be8886c5a1d71c6a544208b8c67e4f9115083a561e0196680d19630	Manager	Allow empty package directories and discover valid versions.	TestPMSRecipeTree/9/empty-package TestPMSRecipeTree/9/ordinary
+9	4.3	815	172311aed0a644e4209c93dc75c13a0dfad1c6a77451654e677b6ff3d861c230	Author	Specifies when repository authors supply metadata.xml. No reader behavior is required here.	-
+9	4.3	817	62549b7837bf7bc3b783adc280d5e074e6addb5cb861e737897a19a14bfb0211	Author	Defines optional support material and when the repository must supply it. Discovery has separate rules.	-
+9	4.3	819	9309e3e03c981b8cb9937d8234a8246c2ccf0e705b2dede0f41b4d5c2d675db8	Author	Defines optional support material and when the repository must supply it. Discovery has separate rules.	-
+9	4.3	822	94ebcf6687074a56dc56b205e52e44b30738cdb357f78bc6219c5a2da81e9c24	Author	Defines optional support material and when the repository must supply it. Discovery has separate rules.	-
+9	4.3	823	fa2b19d1d422310ff7281d5954cc48793fdee0881360778be1e7a82dfd58c815	Manager	Reject a file whose package name or version does not match the directory and grammar.	TestPMSRecipeTree/9/misnamed TestPMSRecipeNames/9 TestPMSTreeReaders/9/misnamed
+9	4.3	826	953234e3e617e176df0b742f4e219e9e35473bb3e448cf456216b4a441084649	Manager	Give missing packages, empty packages and packages with only misnamed files no versions.	TestPMSRecipeTree/9/missing-package TestPMSRecipeTree/9/empty-package TestPMSRecipeTree/9/misnamed
+9	4.3	830	bb94aa3e9fd06ea762bc2d74814df8f25a8c0566acc259c874ab4ea19d4b6a89	Manager	Ignore unknown support files and avoid descending into package support directories.	TestPMSRecipeTree/9/fallback TestPMSTreeNames/9/support TestPMSRepositoryLayout/9
+9	4.4	835	8923acdc08c681d4a62308988a035dc3fc3c803ff04c95f55fb9e3602d5f629e	Manager	Ignore comments and blank lines, and allow absent optional lists.	TestPMSInfoPackages/9 TestPMSProfileCatalog/9/selected TestPMSRecipeTree/9/fallback
+9	4.4	839	b5ab6033e2f70213c022506d4caf90f5259dedf6277db6f75b885c9e9eadc3df	Manager	Use a single supported repository EAPI or default to 0. Reject an unsupported owner before using cached records.	TestPMSRepositoryProfileEAPI/9 TestPMSRecipeTree/9/unsupported TestPMSRecipeTree/9/unsupported-master TestPMSTreeReaders/9/unsupported
+9	4.4	844	5b72d4c87010ff66fdb7a5c405a3d284334740fd85245959cbd79ccf7a5a3f79	Manager	Inherit master data where appropriate. Resolve repository EAPI independently.	TestPMSRecipeTree/9/master-list TestPMSRecipeTree/9/implicit TestPMSNamedMirrors/9/path TestPMSUseDescriptions/9/fallback
+9	4.4	847	c2f766c55f19464100b5e49c12106ae7ad9e5d43d5ed5d43445791cdd1f448e4	Manager	Do not open unrecognized profile inputs.	TestPMSRecipeTree/9/unknown
+9	4.4	852	de014304acfdd1d3f0dbeb1970c31a164bb9cc05ac068e55628dd9d36d4194ce	Author	The repository declares its permitted architectures. This does not require the manager to reject every unlisted keyword.	-
+9	4.4	853	be3210098e5fb7b2c63dbac39af524320db0aae69090dff80985036653245c7a	Author	The repository declares its permitted architectures. This does not require the manager to reject every unlisted keyword.	-
+9	4.4	856	a6216ea03e578f212dd604ec5d675c5274a86891bac4e87f80bea10ef511f533	Manager	Use supplied category lists, distinguish absence from an empty list and merge masters.	TestPMSRecipeTree/9/master-list TestPMSRecipeTree/9/excluded TestPMSRecipeTree/9/empty-list
+9	4.4	857	6d695628abe6fb252a1e36681830a1312f000dcf1260e95422dcadf19084bc9b	Manager	Use supplied category lists, distinguish absence from an empty list and merge masters.	TestPMSRecipeTree/9/master-list TestPMSRecipeTree/9/excluded TestPMSRecipeTree/9/empty-list
+9	4.4	859	f587d539232583d85f0bd5024413323df93930f05939637d5171bd8f714b0ab5	Manager	Use a single supported repository EAPI or default to 0. Reject an unsupported owner before using cached records.	TestPMSRepositoryProfileEAPI/9 TestPMSRecipeTree/9/unsupported TestPMSRecipeTree/9/unsupported-master TestPMSTreeReaders/9/unsupported
+9	4.4	860	7231208d48134d543eaf00e21bd1d7eb4502470c5557096e8167a53ce333d87c	Manager	Use a single supported repository EAPI or default to 0. Reject an unsupported owner before using cached records.	TestPMSRepositoryProfileEAPI/9 TestPMSRecipeTree/9/unsupported TestPMSRecipeTree/9/unsupported-master TestPMSTreeReaders/9/unsupported
+9	4.4	862	d9ad0d5bc3486a8ae7d44a539d447cb68d1a390cc73b51194870858bb54aab59	Manager	Report installed matches from the repository and overlay once, excluding absent and incomplete records.	TestPMSInfoPackages/9 TestPMSInfoInvalidList
+9	4.4	863	c77d9390dbf65ba3d1b0429b9989bcd6d3c46bca7eccaf5f0ab45445b2588760	Manager	Report installed matches from the repository and overlay once, excluding absent and incomplete records.	TestPMSInfoPackages/9 TestPMSInfoInvalidList
+9	4.4	867	d155e7c1fe54c7700c94112eca18e664af35d54ef6951fc0b0fddc5b8b5c9f2a	Manager	Displaying arbitrary variables is optional. Keep private environment values out of system information.	TestPMSInfoPackages/9
+9	4.4	868	fd6995b099a072205ee0b91941de5399e87cac51d6e67db1f9c4870c44c26005	Manager	Displaying arbitrary variables is optional. Keep private environment values out of system information.	TestPMSInfoPackages/9
+9	4.4	872	d47599769d1144950f477664a23866d5468dc6eab12b920934e64d96e2320a54	Manager	Enforce repository masks before and after profile selection and honor user exceptions.	TestPMSRepositoryMaskSelection/9/detached TestPMSRepositoryMaskSelection/9/active TestPMSRepositoryMaskSelection/9/unmasked
+9	4.4	873	0507acc42bf1899e0d0e4343d17622f2656985a4b3d5bd899670121036daaa6b	Manager	Enforce repository masks before and after profile selection and honor user exceptions.	TestPMSRepositoryMaskSelection/9/detached TestPMSRepositoryMaskSelection/9/active TestPMSRepositoryMaskSelection/9/unmasked
+9	4.4	877	ea33be2642add5de8efa786ce1500d154c085fe2ab3c421b15688b2027974a23	Manager	Read visible mask fragments in byte order and skip nested directories.	TestPMSRepositoryMaskSelection/9/detached TestPMSProfileLists/9 TestPMSProfileDirectories/9
+9	4.4	883	687f918dc8ff2ad4d1768be8c5bfe0061a9d4d13b31b25d13ca6391703f5f512	Manager	Parse the architecture, relative path and custom status with whitespace separation. Reject malformed and escaping entries.	TestPMSProfileCatalog/9/selected TestPMSProfileCatalog/9/missing TestPMSProfileCatalog/9/malformed TestPMSProfileCatalog/9/escape TestPMSProfileCatalogAliases/9
+9	4.4	884	672f82c07d365764b73e9303846180622d60b38b28db64cbf4ccb92dc86e5334	Manager	Parse the architecture, relative path and custom status with whitespace separation. Reject malformed and escaping entries.	TestPMSProfileCatalog/9/selected TestPMSProfileCatalog/9/missing TestPMSProfileCatalog/9/malformed TestPMSProfileCatalog/9/escape TestPMSProfileCatalogAliases/9
+9	4.4	886	a47b3134576d474e66d8d8b9980a919ffbf829565602cf3a53d1b692c1fc3fab	Manager	Check repository name syntax and preserve the declared identity across cache and source paths.	TestPMSRepoNames TestPMSTreeNames/9/repository TestPMSRepositoryIdentity/9/invalid TestPMSRepositoryIdentity/9/cached TestPMSRepositoryIdentity/9/evaluated
+9	4.4	887	bf233472d80b44c4342e29e1eb22865c2e9bb8dc3417c1675b4cadf58c3a14c8	Manager	Check repository name syntax and preserve the declared identity across cache and source paths.	TestPMSRepoNames TestPMSTreeNames/9/repository TestPMSRepositoryIdentity/9/invalid TestPMSRepositoryIdentity/9/cached TestPMSRepositoryIdentity/9/evaluated
+9	4.4	890	40b90a87e9830c11759f3c0258ba44d0eaa17a73da9cc2e7470b9975ea22d1c9	Manager	Resolve named mirrors from their whitespace-separated URLs with or without a path.	TestPMSNamedMirrors/9/root TestPMSNamedMirrors/9/path TestPMSNamedMirrors/9/missing TestPMSNamedMirrors/9/long
+9	4.4	891	1f07576ca68452cb6acc0a0f0b27166f40dc5f8ef2ca5445cdb68f4c1eb77797	Manager	Resolve named mirrors from their whitespace-separated URLs with or without a path.	TestPMSNamedMirrors/9/root TestPMSNamedMirrors/9/path TestPMSNamedMirrors/9/missing TestPMSNamedMirrors/9/long
+9	4.4	893	23bc0d40d236b7d5b0109ad0fe146a04d26e3501ff616cec09128459eb6d74f2	Manager	Read global flag descriptions and retain literal description text.	TestPMSUseDescriptions/9/scope TestPMSUseDescriptions/9/batch
+9	4.4	894	8465d854c507f78a6c3eb3a2417077f00f1368b5ca8adc6b5e591f24f5c3c758	Manager	Read global flag descriptions and retain literal description text.	TestPMSUseDescriptions/9/scope TestPMSUseDescriptions/9/batch
+9	4.4	899	2481c4a17f0d3a387691e73c13bbcc2f7ca0714b550a86d2e2d34e1815f52272	Manager	Prefer package-specific descriptions, falling back to inherited or global entries.	TestPMSUseDescriptions/9/scope TestPMSUseDescriptions/9/fallback TestPMSUseDescriptions/9/links
+9	4.4	900	ea41814e257e9b6769ad23af75056b978337aa297d454175346b91c78bf89a7c	Manager	Prefer package-specific descriptions, falling back to inherited or global entries.	TestPMSUseDescriptions/9/scope TestPMSUseDescriptions/9/fallback TestPMSUseDescriptions/9/links
+9	4.4	903	73c7e71f4f82090b07fdb0ccae18ade0010ae787986b0b303f1b5e214108ac84	Author	Defines lower-case filenames and unprefixed values for descriptor authors. TestInfoUseExpandDescriptions separately checks the optional lookup.	-
+9	4.4	904	cc0d7e280c6acf5697e2e710bf6549b76b41c56dd36bdaefc69007ae3025311e	Author	Defines lower-case filenames and unprefixed values for descriptor authors. TestInfoUseExpandDescriptions separately checks the optional lookup.	-
+9	4.4	910	a2f7c6ea4ba11412eaf559ad470acd172f53b94e61b29897d1f1d4ed45d48eab	Manager	Use quarterly filenames in 7 and visible regular files in 8 and 9. Follow regular links.	TestPMSUpdateFiles/9 TestPMSTreeUpdates/9
+9	4.4	911	50c5bcacff914a6edcb85d6b8b6343b928923ef796671d6864a540687b727212	Manager	Use quarterly filenames in 7 and visible regular files in 8 and 9. Follow regular links.	TestPMSUpdateFiles/9 TestPMSTreeUpdates/9
+9	4.4.1	932	ea30b8cd488f66352538c9b275274181352e2afc55265e7c86544ad9443523f8	Manager	Parse the architecture, relative path and custom status with whitespace separation. Reject malformed and escaping entries.	TestPMSProfileCatalog/9/selected TestPMSProfileCatalog/9/missing TestPMSProfileCatalog/9/malformed TestPMSProfileCatalog/9/escape TestPMSProfileCatalogAliases/9
+9	4.4.1	941	02cc020f791cdbd49b1e6761ee41577461874e05441615f9c872ccbb119d2d87	Context	Introduces the field definitions.	-
+9	4.4.1	944	1b837092cc9da6e87220b74368c139658811639b5c0927888cb3edce63f55f2f	Manager	Parse the architecture, relative path and custom status with whitespace separation. Reject malformed and escaping entries.	TestPMSProfileCatalog/9/selected TestPMSProfileCatalog/9/missing TestPMSProfileCatalog/9/malformed TestPMSProfileCatalog/9/escape TestPMSProfileCatalogAliases/9
+9	4.4.1	947	b2d6d1016c291ab53e23fc12717afb0c335d0b706781d74f39da229074ad697d	Manager	Parse the architecture, relative path and custom status with whitespace separation. Reject malformed and escaping entries.	TestPMSProfileCatalog/9/selected TestPMSProfileCatalog/9/missing TestPMSProfileCatalog/9/malformed TestPMSProfileCatalog/9/escape TestPMSProfileCatalogAliases/9
+9	4.4.1	950	c16f5cebad3112cbfa1ab0de9c944b8e66e5d13924d10f7c46c9b882e96b18b8	Manager	Parse the architecture, relative path and custom status with whitespace separation. Reject malformed and escaping entries.	TestPMSProfileCatalog/9/selected TestPMSProfileCatalog/9/missing TestPMSProfileCatalog/9/malformed TestPMSProfileCatalog/9/escape TestPMSProfileCatalogAliases/9
+9	4.4.1	953	b2c9733717498acb773d5fe68cbae19fa2bfc8d30b7599c11506359f69684198	Manager	Parse the architecture, relative path and custom status with whitespace separation. Reject malformed and escaping entries.	TestPMSProfileCatalog/9/selected TestPMSProfileCatalog/9/missing TestPMSProfileCatalog/9/malformed TestPMSProfileCatalog/9/escape TestPMSProfileCatalogAliases/9
+9	4.4.2	957	2fb3d6585379e6df6cf2e964647d3f9af7a540b6cdb53d4ce1051a4d8e97a9dc	Manager	Resolve named mirrors from their whitespace-separated URLs with or without a path.	TestPMSNamedMirrors/9/root TestPMSNamedMirrors/9/path TestPMSNamedMirrors/9/missing TestPMSNamedMirrors/9/long
+9	4.4.2	965	d83bacb67b90ae0e7520312ecaf79323f91d09a583a2f07e1d3566a5fb96a97e	Manager	Resolve named mirrors from their whitespace-separated URLs with or without a path.	TestPMSNamedMirrors/9/root TestPMSNamedMirrors/9/path TestPMSNamedMirrors/9/missing TestPMSNamedMirrors/9/long
+9	4.4.2	969	1607bc1e6e0e5a4f564c91328d217841fab89a27b1c236bb0fa70af613e2d943	Manager	Duplicate and recursive groups have undefined behavior. A usable subset suffices.	TestPMSNamedMirrors/9/mixed
+9	4.4.2	973	d4465ae62b8b777404820f820d241141b2499218b39ceaaef89cda481ca9e250	Context	Consulting the repository or master mirror for unrelated downloads is optional.	-
+9	4.4.3	979	be65c6afbd2b1210ed4670f03c9b3d59b492ecf25fd53614a45da8a0cf29931c	Manager	Read global flag descriptions and retain literal description text.	TestPMSUseDescriptions/9/scope TestPMSUseDescriptions/9/batch
+9	4.4.3	988	541446115f64bd3feb9a400d3552fc7c866fb3f1585bb94202245ae1917d3d4d	Manager	Prefer package-specific descriptions, falling back to inherited or global entries.	TestPMSUseDescriptions/9/scope TestPMSUseDescriptions/9/fallback TestPMSUseDescriptions/9/links
+9	4.4.3	996	154efc6e44cb2936cefc74df7d3d6b4388633359bd913865ee4b74aa093b2810	Author	Authors provide the package-specific exceptions to a global description.	-
+9	4.4.4	1003	a124e2df7d3e9adbff7c9e0df84ada8db86e74e2bb2e81d7a94d7f9837e3614b	Manager	Use quarterly filenames in 7 and visible regular files in 8 and 9. Follow regular links.	TestPMSUpdateFiles/9 TestPMSTreeUpdates/9
+9	4.4.4	1009	4b47c159039f53cc10dce6882d58da6cc30b0c1b8c3083c0e89840d2a367c101	Manager	Recognize both update commands.	TestPMSTreeUpdates/9 TestPMSVersionedSlotMoves/9
+9	4.4.4	1017	68b343aed55c75109e942d3ec770b606a58886ababb5168e596511a57dbe4509	Manager	Apply package moves in sequence and preserve world constraints.	TestPMSTreeUpdates/9 TestPMSOrderedWorldMoves
+9	4.4.4	1020	c1e3d09ff19296192124df399d10d38ce287c33cb771eea2c26236b32ef5811c	Manager	Restrict slot changes by the package specification and original slot.	TestPMSVersionedSlotMoves/9
+9	4.4.4	1023	e91a4b4eb69db29a617b677bfbe6e1e57f3b5270e1218800590ca1e49d4f8fd2	Manager	Apply commands in file order. Cross-file ordering is unspecified.	TestPMSUpdateFiles/9 TestPMSTreeUpdates/9
+9	4.4.4	1025	1a2c51bfbb13eed5fba0b4296f1aebe2634aea6c4355369c456cd7c1b549a3b7	Author	Constrains repository reuse of a move origin. The editions differ on the duration of that restriction.	-
+9	4.5	1049	e23a774e6efbb29d1f354bca325bbbd2bd6cad861eb01dc35081fb30aae1191a	Manager	Look up license files by name, including missing directories and inherited files. The repository supplies the text.	TestPMSLicensePaths/9/missing TestPMSLicensePaths/9/inherit TestPMSLicensePaths/9/override
+9	4.6	1057	a93b4b93d66af6760a697e74f72f7b4837d71d1550435b43ca9c6c8babfce88f	Manager	Find eclasses under eclass and check linked files and inherited metadata.	TestPMSRepositoryLayout/9 TestPMSMetadataInheritance/9 TestPMSEclassNames
+9	4.7	1064	40ce5e5f11c18dcec4da2ed0110633f818b602058e7099292ad2548cfe9c6af6	Manager	Allow a source tree without metadata and ignore unrelated repository support files.	TestPMSRecipeTree/9/ordinary TestPMSRecipeTree/9/fallback TestPMSRepositoryLayout/9
+9	4.7.1	1071	39ed4a30e2c1c3639288fc744d9dd2b379fd4bd84965228b41042a6cdaaefc52	Manager	Check optional cache input and compare metadata with source-backed discovery. Chapter 14 governs cache contents.	TestPMSRepositoryCache/9 TestPMSTreeReaders/9/cached TestPMSTreeReaders/9/fresh
+9	5.1	1085	9766fb7f161a4c3f843e0fc04cd790f8686130fbbc9912c403c8e45f5fe576b5	Context	Introduces the role and structure of profile settings. Specific behavior follows.	-
+9	5.1	1090	5cb09e19758f13839f8c824acde5b8c5cd5f98dc1035b6d5bfc9cd2d22bd5b04	Context	Introduces the role and structure of profile settings. Specific behavior follows.	-
+9	5.2.1	1101	72cf4247401e3637b09a31d41c10f68c2c9fe61a78520fefc2f30455afc63dec	Manager	Visit parents depth first and left to right. Replay shared parents for each occurrence.	TestPMSProfileOrder TestPMSProfileLists/9 TestPMSPackageRuleRemoval/9
+9	5.2.1	1107	ed444c4e1c67fe09c66c5681a8828515c0c72c010940d6b1d5f413c227647ba2	Author	Cycles are forbidden in the profile graph. Manager behavior is undefined. TestProfileFilesRejectUnsafeInputs checks the rejection policy.	-
+9	5.2.1	1109	a5adddabc7a2ad5eebd89be93e24637b8a0b97e31ceafc2abcb1b728cd9c2da9	Manager	Discard blank and comment lines before visiting parents. Profile authors cannot use continuations here.	TestPMSProfileLists/9
+9	5.2.2	1115	803737fa0e47deb51e0ee392700f24d56fc66990df59cf8251c108011710a4bf	Manager	Reject an unsupported owner, explicit parent or leaf. A missing file in 7 and 8 defaults to 0.	TestPMSProfileRoot/9 TestPMSProfilePolicy/9/unknown-leaf TestPMSProfilePolicy/9/unknown-parent TestPMSProfilePolicy/9/unknown-owner TestPMSProfilePolicy/9/owner-seven TestPMSProfilePolicy/9/owner-eight
+9	5.2.2	1121	7bf0bcfb9277ec5cf5bae5797102d71c34123935eb50fc1a3a9f7135bd527666	Manager	Use the owning repository default in 9. Ignore intermediate and inherited EAPI files.	TestPMSProfileRoot/9 TestPMSProfilePolicy/9/owner-nine TestPMSProfilePolicy/9/explicit-eight TestPMSProfilePolicy/9/owner-seven TestPMSProfilePolicy/9/owner-eight
+9	5.2.2	1124	bab94621421ee535074599b50a928b78ece3a475a116c348bae57822a04f6951	Manager	Use the owning repository default in 9. Ignore intermediate and inherited EAPI files.	TestPMSProfileRoot/9 TestPMSProfilePolicy/9/owner-nine TestPMSProfilePolicy/9/explicit-eight TestPMSProfilePolicy/9/owner-seven TestPMSProfilePolicy/9/owner-eight
+9	5.2.3	1145	4295e2bbce66600f632774f2c018a5f93ad93f0d961076e8570e488ae00d48b3	Manager	Report only the selected profile’s deprecation and preserve its replacement and message.	TestPMSProfileDeprecation/9
+9	5.2.3	1151	84171d11fede53d73af74828d335f7547e6e0325916115f581ec325d495f1495	Author	Restricts the source file format. No manager response to invalid lines is specified.	-
+9	5.2.4	1155	471a1e21456b9905555d2561767fcccfa87fb91d626fa72fe16aaae34f81f749	Manager	Combine assignments per variable. Replace ordinary variables and stack incremental ones.	TestPMSProfileStacking/9 TestPMSProfileCorpus/9/ordinary/replace TestPMSProfileCorpus/9/USE/append
+9	5.2.4	1158	d0c98e7781ea126ea478a64b1d21326429bdae6bb6a003fc61eabe27cfe22575	Manager	Read quoted assignments, continuations and references to earlier assignments in the current file or a parent.	TestPMSProfileLogicalLines/9 TestPMSProfileVariables/9 TestPMSProfileCorpus/9/ordinary/reference
+9	5.2.4	1164	195e910a1f71e18e9556275845da8357929634a460c524008e518436dd6246f4	Manager	Read quoted assignments, continuations and references to earlier assignments in the current file or a parent.	TestPMSProfileLogicalLines/9 TestPMSProfileVariables/9 TestPMSProfileCorpus/9/ordinary/reference
+9	5.2.4	1167	4ec61604b85f0bbb8d7e967acd67992d8593c6215ecdb63b73ea4458b9c477c9	Manager	Read quoted assignments, continuations and references to earlier assignments in the current file or a parent.	TestPMSProfileLogicalLines/9 TestPMSProfileVariables/9 TestPMSProfileCorpus/9/ordinary/reference
+9	5.2.4	1171	291ffbee20768970640e2518ae1bc30d8c9b2145b342c5a30ce1f89de8650834	Author	Limits backslashes in make.defaults. The manager reads line continuations separately.	-
+9	5.2.5	1176	4650fb5cff4f0c7202f648ab94d8bdb6417d72e08b2e51f0e7ce1abdbf62f83e	Manager	Remove every earlier identical line without removing a later reintroduction, another flag list or a repeated parent at a later position.	TestPMSProfileLists/9 TestPMSPackageRuleRemoval/9 TestPMSProfilePolicy/9/remove-line TestPMSProfilePolicy/9/remove-distinct TestPMSProfilePolicy/9/remove-readd TestPMSProfilePolicy/9/remove-mask TestPMSProfilePolicy/9/remove-force TestPMSProfilePolicy/9/remove-stable-mask TestPMSProfilePolicy/9/remove-stable-force
+9	5.2.5	1181	4857b39673e2285b4142aedae958d23aad0a7cd8413b0e7b97277762fd125533	Manager	Combine visible fragments in filename byte order. Ignore dotfiles and subdirectories.	TestPMSProfileDirectories/9 TestPMSProfileLists/9 TestPMSProfileLinks/9
+9	5.2.6	1209	f09a7f182d62bb5a15d47bd7261bb910dee63e7f9efa4e00086f1144872b15a0	Manager	Apply starred removals and additions to system packages and ignore legacy entries.	TestPMSProfilePolicy/9/system TestPMSProfileLists/9 TestPMSProfileSetSearch/9
+9	5.2.7	1217	d786b3ef7799988b048bf81a9dc9ed1a6e45912a8e28e4962db9167b66fada0b	Context	Used by Catalyst outside package manager scope.	-
+9	5.2.8	1223	fc402884535e1ad1c6039ba5738ec425518bb7095d1bb18dbb41576534b4b924	Manager	Apply profile masks and subtract exact inherited atoms. Honor the user’s unmask list.	TestPMSProfileLists/9 TestPMSMaskExplanation/9 TestPMSRepositoryMaskSelection/9/profile TestPMSRepositoryMaskSelection/9/unmasked
+9	5.2.8	1227	439d134233aa0cd4fbc8f9fb43dd5543cbd5b4308b4ffbff65cb04b616e4acbf	Manager	Apply profile masks and subtract exact inherited atoms. Honor the user’s unmask list.	TestPMSProfileLists/9 TestPMSMaskExplanation/9 TestPMSRepositoryMaskSelection/9/profile TestPMSRepositoryMaskSelection/9/unmasked
+9	5.2.8	1232	3ca2a8841e7592f3ca0d7b1d1dab3283393090ab3a49f9487073a4026d633bb3	Context	The implementation note explicitly disclaims reliance on cross-branch removal of repository masks.	-
+9	5.2.9	1237	3a085f6c313605c72dd7f1e8a73570e68a49ddc511d63263c9065b3dee37343c	Manager	Honor optional package.provided only in supporting EAPIs. Preserve the historical parent value.	TestPMSProfileDirectories/9 TestPMSTableCapabilities/9
+9	5.2.10	1262	37a52bb5491a03fb842254e8c53275c6e61670e7969c6e9151587e6bbbd28c28	Manager	Apply matching positive and negative package defaults and leave other versions alone.	TestPMSProfileUSE/9 TestPMSProfilePolicy/9/disabled TestPMSProfileDirectories/9 TestPMSProfilePolicy/9/remove-distinct
+9	5.2.11	1272	8ed89f267453de94266a0ad9467b1e7b58350f8208d0429a1b2203c239b96391	Manager	Apply stable defaults only when supported and needed. Apply the package stable override last within a layer.	TestPMSProfileUSE/9 TestPMSProfileDirectories/9 TestPMSProfilePrecedence TestPMSProfilePolicy/9/remove-stable
+9	5.2.11	1278	226726e6699e24207ac84ec72815eb30683c9f8ee44b4830fe647c3fdbd8077d	Manager	Check whether replacing all stable keywords with their testing forms changes acceptance, including foreign keywords.	TestPMSProfilePolicy/9/also-testing TestPMSProfilePolicy/9/foreign-testing TestPMSProfilePolicy/9/foreign-stable TestPMSProfilePolicy/9/all-testing TestPMSProfilePolicy/9/unrestricted TestPMSStableKeywords
+9	5.2.11	1281	28624fd1f219a3f68b8fa84c09f92eade98fd9423eed420dc7eae1de1cddea37	Manager	Apply stable defaults only when supported and needed. Apply the package stable override last within a layer.	TestPMSProfileUSE/9 TestPMSProfileDirectories/9 TestPMSProfilePrecedence TestPMSProfilePolicy/9/remove-stable
+9	5.2.11	1284	26fd48944cabeb45a08c97604d7e9d46cdd507ad56063026cce2348529b63e12	Manager	Apply stable defaults only when supported and needed. Apply the package stable override last within a layer.	TestPMSProfileUSE/9 TestPMSProfileDirectories/9 TestPMSProfilePrecedence TestPMSProfilePolicy/9/remove-stable
+9	5.2.12	1306	6535ce4a78127ecfd334712457a64bfd718c1f016efcdc4145b7d3ccb3e72362	Manager	Check global and per-package restrictions for two successive profiles against algorithm 5.1, including competing flags.	TestPMSProfileDecisionTable/9 TestPMSProfileRestrictionConflicts/9 TestPMSProfileDirectories/9
+9	5.2.12	1310	d2429ccfded93ac68e1b2b54b050d1e1d04ef3cd8f697272f0e4512d3b5ca03f	Manager	Check global and per-package restrictions for two successive profiles against algorithm 5.1, including competing flags.	TestPMSProfileDecisionTable/9 TestPMSProfileRestrictionConflicts/9 TestPMSProfileDirectories/9
+9	5.2.12	1313	9e8b916a7b045da85b550c6dd0279cf821c53e53a2997292f76cb0e5e21e3072	Manager	Gate stable restrictions by the profile EAPI and actual stable keyword use.	TestPMSProfilePolicy/9/owner-seven TestPMSProfilePolicy/9/owner-nine TestPMSProfilePolicy/9/stable TestPMSProfilePolicy/9/testing TestPMSProfileDecisionTable/9
+9	5.2.12	1337	8dbee13399e9f62a81dcb18e63339fc0dad4a8e996c1ea8756c698a925289d73	Manager	Check global and per-package restrictions for two successive profiles against algorithm 5.1, including competing flags.	TestPMSProfileDecisionTable/9 TestPMSProfileRestrictionConflicts/9 TestPMSProfileDirectories/9
+9	5.2.12	1414	df45fa9c6fd1dee5d079e8ada0268638ee81ad6a17e17d5c604a3d1f70090897	Manager	Check whether replacing all stable keywords with their testing forms changes acceptance, including foreign keywords.	TestPMSProfilePolicy/9/also-testing TestPMSProfilePolicy/9/foreign-testing TestPMSProfilePolicy/9/foreign-stable TestPMSProfilePolicy/9/all-testing TestPMSProfilePolicy/9/unrestricted TestPMSStableKeywords
+9	5.2.12	1418	9aefcd6e7becf159db1b5c7e7518ea77497ead4e7667881ae8e9b55360b244a3	Manager	Use the same order for force and mask and let mask win a conflict.	TestPMSProfileDecisionTable/9 TestPMSProfileUSE/9 TestPMSInfoGlobalUse/9/split TestPMSInfoGlobalUse/9/merged
+9	5.2.12	1421	763c78a1eaba8c9873cebe3a2c84200898579a108293cb59e6d23698afcb12db	Manager	Use expanded flag names for global and package restrictions.	TestPMSProfileRestrictionConflicts/9 TestPMSProfileVariables/9
+9	5.2.12	1422	b61652d29f7461e79854a7ac5878bc269622d01d3a88af2a115007abbac1a85a	Context	Automatically masking other architectures is optional.	-
+9	5.3	1427	7c7f4808b59de564a21826b349ac802462cf2c947a426a00ef38c038bac330c8	Context	Introduces the role and structure of profile settings. Specific behavior follows.	-
+9	5.3.1	1432	c4953c32adf9e34150415fd6261dc67772590146a71c8f0be5f8e270277b550f	Manager	Test duplicate tokens, named removal, reset and reintroduction for all incremental names.	TestPMSProfileCorpus/9/USE/repeat TestPMSProfileCorpus/9/USE/remove-all TestPMSProfileCorpus/9/USE/reset TestPMSProfileCorpus/9/USE/readd TestPMSProfileCorpus/9/USE_EXPAND/repeat TestPMSProfileCorpus/9/USE_EXPAND/remove-all TestPMSProfileCorpus/9/USE_EXPAND/reset TestPMSProfileCorpus/9/USE_EXPAND/readd TestPMSProfileCorpus/9/USE_EXPAND_HIDDEN/repeat TestPMSProfileCorpus/9/USE_EXPAND_HIDDEN/remove-all TestPMSProfileCorpus/9/USE_EXPAND_HIDDEN/reset TestPMSProfileCorpus/9/USE_EXPAND_HIDDEN/readd TestPMSProfileCorpus/9/CONFIG_PROTECT/repeat TestPMSProfileCorpus/9/CONFIG_PROTECT/remove-all TestPMSProfileCorpus/9/CONFIG_PROTECT/reset TestPMSProfileCorpus/9/CONFIG_PROTECT/readd TestPMSProfileCorpus/9/CONFIG_PROTECT_MASK/repeat TestPMSProfileCorpus/9/CONFIG_PROTECT_MASK/remove-all TestPMSProfileCorpus/9/CONFIG_PROTECT_MASK/reset TestPMSProfileCorpus/9/CONFIG_PROTECT_MASK/readd TestPMSProfileCorpus/9/IUSE_IMPLICIT/repeat TestPMSProfileCorpus/9/IUSE_IMPLICIT/remove-all TestPMSProfileCorpus/9/IUSE_IMPLICIT/reset TestPMSProfileCorpus/9/IUSE_IMPLICIT/readd TestPMSProfileCorpus/9/USE_EXPAND_IMPLICIT/repeat TestPMSProfileCorpus/9/USE_EXPAND_IMPLICIT/remove-all TestPMSProfileCorpus/9/USE_EXPAND_IMPLICIT/reset TestPMSProfileCorpus/9/USE_EXPAND_IMPLICIT/readd TestPMSProfileCorpus/9/USE_EXPAND_UNPREFIXED/repeat TestPMSProfileCorpus/9/USE_EXPAND_UNPREFIXED/remove-all TestPMSProfileCorpus/9/USE_EXPAND_UNPREFIXED/reset TestPMSProfileCorpus/9/USE_EXPAND_UNPREFIXED/readd TestPMSProfileCorpus/9/ENV_UNSET/repeat TestPMSProfileCorpus/9/ENV_UNSET/remove-all TestPMSProfileCorpus/9/ENV_UNSET/reset TestPMSProfileCorpus/9/ENV_UNSET/readd
+9	5.3.1	1440	b3c2ed23b44e753d6bfc54b1d48ff7d0e4959624ecf1ceb1d0942bac08548634	Manager	Stack USE including reset, subtraction and empty values.	TestPMSProfileCorpus/9/USE/append TestPMSProfileCorpus/9/USE/empty TestPMSProfileCorpus/9/USE/remove TestPMSProfileCorpus/9/USE/clear TestPMSProfileCorpus/9/USE/self-remove
+9	5.3.1	1442	d3e9055fde16c8d595caf43e928e9c5df975d01bb220e9ecb4cb81fd212f554b	Manager	Stack USE_EXPAND including reset, subtraction and empty values.	TestPMSProfileCorpus/9/USE_EXPAND/append TestPMSProfileCorpus/9/USE_EXPAND/empty TestPMSProfileCorpus/9/USE_EXPAND/remove TestPMSProfileCorpus/9/USE_EXPAND/clear TestPMSProfileCorpus/9/USE_EXPAND/self-remove
+9	5.3.1	1444	2bdcd6a2adc917cb8272a384c2b23c80560fcf262b88984b1ff9f99da250a537	Manager	Stack USE_EXPAND_HIDDEN including reset, subtraction and empty values.	TestPMSProfileCorpus/9/USE_EXPAND_HIDDEN/append TestPMSProfileCorpus/9/USE_EXPAND_HIDDEN/empty TestPMSProfileCorpus/9/USE_EXPAND_HIDDEN/remove TestPMSProfileCorpus/9/USE_EXPAND_HIDDEN/clear TestPMSProfileCorpus/9/USE_EXPAND_HIDDEN/self-remove
+9	5.3.1	1446	a884ea310238b4971e7b1bafcffd9b2b75eb5f5de7c4892e3da32e8a11137670	Manager	Stack CONFIG_PROTECT including reset, subtraction and empty values.	TestPMSProfileCorpus/9/CONFIG_PROTECT/append TestPMSProfileCorpus/9/CONFIG_PROTECT/empty TestPMSProfileCorpus/9/CONFIG_PROTECT/remove TestPMSProfileCorpus/9/CONFIG_PROTECT/clear TestPMSProfileCorpus/9/CONFIG_PROTECT/self-remove
+9	5.3.1	1448	3e04f20764e62fa897aa9e71d98b4fa724df69bebbb57da8a123d4f9a7bd804d	Manager	Stack CONFIG_PROTECT_MASK including reset, subtraction and empty values.	TestPMSProfileCorpus/9/CONFIG_PROTECT_MASK/append TestPMSProfileCorpus/9/CONFIG_PROTECT_MASK/empty TestPMSProfileCorpus/9/CONFIG_PROTECT_MASK/remove TestPMSProfileCorpus/9/CONFIG_PROTECT_MASK/clear TestPMSProfileCorpus/9/CONFIG_PROTECT_MASK/self-remove
+9	5.3.1	1449	ee0c78cb1285f48f9750ad5cefffbba64be7068b4eb642c33c9a859795a74f2d	Manager	Stack implicit and unprefixed declarations in all supported editions.	TestPMSProfileIncrementalGroups/9 TestPMSProfileCorpus/9/IUSE_IMPLICIT/append TestPMSProfileCorpus/9/USE_EXPAND_IMPLICIT/append TestPMSProfileCorpus/9/USE_EXPAND_UNPREFIXED/append
+9	5.3.1	1453	5b77455b444a440aebb567c8892acc7fa93ce7fae5a10b414ef354ac29f5d0e0	Manager	Stack IUSE_IMPLICIT including reset, subtraction and empty values.	TestPMSProfileCorpus/9/IUSE_IMPLICIT/append TestPMSProfileCorpus/9/IUSE_IMPLICIT/empty TestPMSProfileCorpus/9/IUSE_IMPLICIT/remove TestPMSProfileCorpus/9/IUSE_IMPLICIT/clear TestPMSProfileCorpus/9/IUSE_IMPLICIT/self-remove
+9	5.3.1	1455	3b32c0afd1040ac422f66b20b4bb53a11d5e873b055ec4d474640793e18b8252	Manager	Stack USE_EXPAND_IMPLICIT including reset, subtraction and empty values.	TestPMSProfileCorpus/9/USE_EXPAND_IMPLICIT/append TestPMSProfileCorpus/9/USE_EXPAND_IMPLICIT/empty TestPMSProfileCorpus/9/USE_EXPAND_IMPLICIT/remove TestPMSProfileCorpus/9/USE_EXPAND_IMPLICIT/clear TestPMSProfileCorpus/9/USE_EXPAND_IMPLICIT/self-remove
+9	5.3.1	1459	2afd69c817500b5399766fc0fe11bf40cd029adde2fedf154465d64cc3de6239	Manager	Stack USE_EXPAND_UNPREFIXED including reset, subtraction and empty values.	TestPMSProfileCorpus/9/USE_EXPAND_UNPREFIXED/append TestPMSProfileCorpus/9/USE_EXPAND_UNPREFIXED/empty TestPMSProfileCorpus/9/USE_EXPAND_UNPREFIXED/remove TestPMSProfileCorpus/9/USE_EXPAND_UNPREFIXED/clear TestPMSProfileCorpus/9/USE_EXPAND_UNPREFIXED/self-remove
+9	5.3.1	1460	9eff3120240a852fed3a6ab3599007b1197e3c20406f353ade1f01a83af407fa	Manager	Treat ENV_UNSET as incremental in all supported editions.	TestPMSProfileCorpus/9/ENV_UNSET/remove TestPMSProfileCorpus/9/ENV_UNSET/append
+9	5.3.1	1464	cee31e67a0b304e0da8688a62d81c36996e3841133ae8865161e0b42c6802b14	Manager	Stack ENV_UNSET including reset, subtraction and empty values.	TestPMSProfileCorpus/9/ENV_UNSET/append TestPMSProfileCorpus/9/ENV_UNSET/empty TestPMSProfileCorpus/9/ENV_UNSET/remove TestPMSProfileCorpus/9/ENV_UNSET/clear TestPMSProfileCorpus/9/ENV_UNSET/self-remove
+9	5.3.1	1465	5f59e04346142a20e0889bd79970cec7c8262534945bbd4e8491ef372b541b1d	Manager	Replace ordinary settings and keep literal minus tokens and whitespace.	TestPMSProfileCorpus/9/ordinary/replace TestPMSProfileCorpus/9/ordinary/literal TestPMSProfileCorpus/9/ordinary/values TestPMSProfileCorpus/9/ordinary/empty
+9	5.3.2	1507	02ae73fe60063db35f530182ba907c33ae1ab195ed36cb356ac566ffba7067dc	Context	Introduces the role and structure of profile settings. Specific behavior follows.	-
+9	5.3.2	1509	734126247ec8564046eabc26c0d3b0ab344f5ec502cf385f1bf72896fe67c4bc	Manager	Use the selected profile architecture for keyword filtering. Authors must keep ARCH and the repository lists consistent.	TestPMSProfileCatalog/9/selected TestPMSProfileVariables/9 TestPMSProfilePolicy/9/stable TestPMSKeywordPolicy
+9	5.3.2	1510	86f985f86c7126cd4024e15c08325a02723da8322772bf36ea596deb667f6421	Manager	Use the selected profile architecture for keyword filtering. Authors must keep ARCH and the repository lists consistent.	TestPMSProfileCatalog/9/selected TestPMSProfileVariables/9 TestPMSProfilePolicy/9/stable TestPMSKeywordPolicy
+9	5.3.2	1513	2c7bc1a2bbd349d0385b7fe65ba6e54d137c13a617d12fdff19c99803d7ac435	Manager	Stack both path lists and apply protection in native and Prefix targets.	TestPMSProfileIncrementalGroups/9 TestPMSProtection/9/native TestPMSProtection/9/prefix
+9	5.3.2	1514	fd517e2ded3468b5b968a0fbcab1f22268c0f97bdca43a953c3ad8c20d7dc046	Manager	Stack both path lists and apply protection in native and Prefix targets.	TestPMSProfileIncrementalGroups/9 TestPMSProtection/9/native TestPMSProtection/9/prefix
+9	5.3.2	1517	b3c2ed23b44e753d6bfc54b1d48ff7d0e4959624ecf1ceb1d0942bac08548634	Manager	Apply profile USE defaults before user overrides and per-package decisions.	TestPMSProfileUSE/9 TestPMSProfilePrecedence TestPMSProfileVariables/9
+9	5.3.2	1518	933d15e63850c763652cf63522951e4914b48d35e46a0a1ee4cccbc05919b5cc	Manager	Apply profile USE defaults before user overrides and per-package decisions.	TestPMSProfileUSE/9 TestPMSProfilePrecedence TestPMSProfileVariables/9
+9	5.3.2	1521	d3e9055fde16c8d595caf43e928e9c5df975d01bb220e9ecb4cb81fd212f554b	Manager	Stack prefixed and unprefixed groups, project USE and inspect the phase environment.	TestPMSProfileVariables/9 TestPMSProfileCorpus/9/groups/prefixed TestPMSProfileCorpus/9/groups/unprefixed TestPMSProfilePhaseEnvironment/9/batch TestPMSProfilePhaseEnvironment/9/split
+9	5.3.2	1522	be6047df749aac5481bf885fb985dfaf07381be629b69d8125628a85b9f94e74	Manager	Stack prefixed and unprefixed groups, project USE and inspect the phase environment.	TestPMSProfileVariables/9 TestPMSProfileCorpus/9/groups/prefixed TestPMSProfileCorpus/9/groups/unprefixed TestPMSProfilePhaseEnvironment/9/batch TestPMSProfilePhaseEnvironment/9/split
+9	5.3.2	1526	2afd69c817500b5399766fc0fe11bf40cd029adde2fedf154465d64cc3de6239	Manager	Stack prefixed and unprefixed groups, project USE and inspect the phase environment.	TestPMSProfileVariables/9 TestPMSProfileCorpus/9/groups/prefixed TestPMSProfileCorpus/9/groups/unprefixed TestPMSProfilePhaseEnvironment/9/batch TestPMSProfilePhaseEnvironment/9/split
+9	5.3.2	1527	fb0d409bbd28acee19782fa1e480da348d4072345836449f54f6ccb24ce5cfc5	Manager	Stack prefixed and unprefixed groups, project USE and inspect the phase environment.	TestPMSProfileVariables/9 TestPMSProfileCorpus/9/groups/prefixed TestPMSProfileCorpus/9/groups/unprefixed TestPMSProfilePhaseEnvironment/9/batch TestPMSProfilePhaseEnvironment/9/split
+9	5.3.2	1531	2bdcd6a2adc917cb8272a384c2b23c80560fcf262b88984b1ff9f99da250a537	Manager	Stack the hidden group list. Suppression in displays is optional.	TestPMSProfileCorpus/9/USE_EXPAND_HIDDEN/append TestPMSProfileCorpus/9/USE_EXPAND_HIDDEN/remove
+9	5.3.2	1532	f632df6e01468f5939ec3d814fdf91f979ace15c6d536285abdc687efc2c8b52	Manager	Stack the hidden group list. Suppression in displays is optional.	TestPMSProfileCorpus/9/USE_EXPAND_HIDDEN/append TestPMSProfileCorpus/9/USE_EXPAND_HIDDEN/remove
+9	5.3.2	1537	6e51af4e627ff42e6af2b95bc2a6f1688ebbd2e3cf1d1eb1f0a94c166aeb24fc	Manager	Inject implicit names and group values into effective IUSE. Check replacement of the value list.	TestPMSProfileVariables/9 TestPMSImplicitIUSE/9 TestPMSProfileCorpus/9/ordinary/values
+9	5.3.2	1538	6c1ceaaded7e88644ed8009f52783e7bcafd2deb4bea8c4f77addc3c8a83f6a9	Manager	Inject implicit names and group values into effective IUSE. Check replacement of the value list.	TestPMSProfileVariables/9 TestPMSImplicitIUSE/9 TestPMSProfileCorpus/9/ordinary/values
+9	5.3.2	1542	cee31e67a0b304e0da8688a62d81c36996e3841133ae8865161e0b42c6802b14	Manager	Unset listed variables in new and restored phase environments.	TestPMSDirectEnvironmentUnset/9 TestPMSProfileRestoredEnvironment/9 TestPMSProfilePhaseEnvironment/9/batch
+9	5.3.2	1543	ab767910dc313b291351a201d7dc6928ba07546263a02917fab313d25a1e3b4f	Manager	Unset listed variables in new and restored phase environments.	TestPMSDirectEnvironmentUnset/9 TestPMSProfileRestoredEnvironment/9 TestPMSProfilePhaseEnvironment/9/batch
+9	5.3.2	1545	832c5a94fca9ff2357ce0721670e9e01d87df44688552b4ebe16a800e1ecb6b1	Manager	Inject implicit names and group values into effective IUSE. Check replacement of the value list.	TestPMSProfileVariables/9 TestPMSImplicitIUSE/9 TestPMSProfileCorpus/9/ordinary/values
+9	5.3.2	1550	d3e7446199847d3ab14da1af8fa87945b2d4ec75dc1d74d773dedbe914c2c61e	Manager	Stack prefixed and unprefixed groups, project USE and inspect the phase environment.	TestPMSProfileVariables/9 TestPMSProfileCorpus/9/groups/prefixed TestPMSProfileCorpus/9/groups/unprefixed TestPMSProfilePhaseEnvironment/9/batch TestPMSProfilePhaseEnvironment/9/split
+9	5.3.2	1552	5f8998d2e8b5f8db84f5e2e154b46bb20960cca574ee6e16b5e5691f9579b571	Manager	Inject implicit names and group values into effective IUSE. Check replacement of the value list.	TestPMSProfileVariables/9 TestPMSImplicitIUSE/9 TestPMSProfileCorpus/9/ordinary/values
+9	5.3.2	1554	16c092960cb77a58e42b384d5bec2a2fde13372929470a1b28cda795e6d76190	Manager	Pass ordinary profile variables to ebuilds in batched and separate phases.	TestPMSProfileVariables/9 TestPMSProfilePhaseEnvironment/9/batch TestPMSProfilePhaseEnvironment/9/split TestPMSProfileRestoredEnvironment/9
 9	6	1567	5ac81f1a7b252d1c1a78761e53e9979d5fb4eb0949cec14e25cce63e005a2050	Manager	Check interpreter floor, compatibility level and child environment.	TestPMSShell/9/version TestPMSShell/9/compat
 9	6	1572	6de48405197f61bc18ce7b82ade64ec34f3ff3d96c88b2d890e62a72787e589b	Manager	Restore the initial file creation mask at phase entry.	TestPMSShell/9/umask
 9	6	1574	710835f25c48d51cae7261fca823ffcc82d9ab65e09891e430888d2d3f7554d3	Manager	Fail unmatched filename expansion during sourcing.	TestPMSShell/9/glob

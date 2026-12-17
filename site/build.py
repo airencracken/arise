@@ -20,7 +20,7 @@ REPO = "https://github.com/airencracken/arise"
 REVIEW_FILES = (
 	"pms-prior.tsv", "pms-review.tsv", "pms-structures.tsv", "pms-variables.jsonl",
 	"pms-cells.tsv", "pms-assertions.tsv", "pms-conditions.tsv", "pms-footnotes.tsv",
-	"pms-prose.tsv", "pms-steps.tsv", "pms-passages.tsv", "pms-environments.txt",
+	"pms-prose.tsv", "pms-steps.tsv", "pms-passages.tsv", "pms-environments.txt", "pms-profile-inputs.jsonl",
 	"library-destinations.tsv", "interactive-plans.tsv", "pms-run.jsonl", "pms-guest.txt", "pms-userpriv.txt",
 )
 VERSION = re.search(r"^PROJECT_VERSION := ([\d.]+)$", (ROOT / "Makefile").read_text(), re.M)[1]
@@ -220,7 +220,8 @@ def case_matrix():
 <p><a href="pms-results.html">See the recorded results</a> or download the
 <a download href="pms-run.jsonl">Go events</a>, <a download href="pms-guest.txt">guest checks</a>,
 <a download href="pms-userpriv.txt">userpriv transcript</a> and
-<a download href="pms-environments.txt">split and merged /usr checks</a>.</p>
+<a download href="pms-environments.txt">split and merged /usr checks</a>.
+Replay the <a download href="pms-profile-inputs.jsonl">76 profile inputs</a> with Gentooling.</p>
 <p>Browse {len(rows)} required cases from the three compatibility suites.
 These are the tests each suite must run. For reviewed coverage and open work,
 see <a href="pms.html">PMS conformance</a>. Other includes shared checks
@@ -291,7 +292,7 @@ def article(name, source):
 		policy = ROOT / "docs/compatibility/profile-policy.json"
 		(OUT / policy.name).write_bytes(policy.read_bytes())
 		marker = '<h2 id="profile-substitutions">'
-		body = body.replace(marker, '<p><a href="profile-policy.json" download>Download all 45 profile policy results (JSON)</a></p>' + marker, 1)
+		body = body.replace(marker, '<p><a href="profile-policy.json" download>Download all 67 profile policy results (JSON)</a></p>' + marker, 1)
 		marker = '<h2 id="reproduce-a-result">'
 		body = body.replace(marker, profile_matrix(OUT) + marker, 1)
 	if name == "evidence":

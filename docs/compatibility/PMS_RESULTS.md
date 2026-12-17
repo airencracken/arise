@@ -1,8 +1,8 @@
 # PMS test results
 
-The [tested source](https://github.com/airencracken/arise/tree/6007e371a7de6106bc674145cea0e6b40efe44dd)
+The [tested source](https://github.com/airencracken/arise/tree/5d4aec2a5583ac11fb60ad6680f85f971e461d12)
 is a development build for EAPIs 7, 8 and 9. It uses
-[Gentooling 5e49968](https://github.com/airencracken/gentooling/tree/5e49968456b5dcf1f4d010e7158d90b646f3d85c).
+[Gentooling b736599](https://github.com/airencracken/gentooling/tree/b7365990b8a16f20103ffd794c09f55d1e0919d0).
 The [release criteria](PMS.md#release-criteria) still require review of
 the [open passages](PMS_REVIEW.md#review-prose-by-chapter) and indirect
 readers outside the [EAPI audit](PMS_EAPI.md).
@@ -11,7 +11,7 @@ readers outside the [EAPI audit](PMS_EAPI.md).
 
 | Suite | Passed | What it checks |
 | --- | ---: | --- |
-| Gentoo PMS | 3,194 | Package selection, metadata, phases, helpers, merging and removal |
+| Gentoo PMS | 3,219 | Package selection, metadata, phases, helpers, merging and removal |
 | Interoperability | 65 | Exchanges with Portage, pkgcore and their file formats |
 | Recovery | 166 | Repair plans, transaction interruption, rollback and rescue |
 
@@ -22,7 +22,12 @@ build logs and the host environment are omitted. The
 [current matrix](../../COMPATIBILITY.md#test-matrix) lists tests by name
 and links to their source. It can change after a recorded run.
 
-The Portage metadata comparison now checks the exact EAPI string. The
+The [profile policy run](PMS_PROFILE.md) includes 22 new portable cases for
+inherited rule removal and three Arise tests for repeated parents and
+local overrides. [Compare the results](DIFFERENCES.md#profile-policy) or
+[download the inputs](pms-profile-inputs.jsonl).
+
+The Portage metadata comparison checks the exact EAPI string. The
 live comparison passed for GCC, Portage, Python, glibc and OpenSSL. Run
 `go test -tags=live_portage -count=1 -v ./internal/integration -run '^TestAllComparisons$/^CompareMetadata$'`
 on a Gentoo host to repeat it.
@@ -31,8 +36,8 @@ The [review inventory](PMS_REVIEW.md) covers 1,056 references, 317 conditional
 phrases, 17 footnotes and 97 other wording matches. The
 [instruction map](pms-steps.tsv) associates 598 algorithm instructions and
 108 variable descriptions with tests. The [passage inventory](pms-passages.tsv)
-tracks prose by chapter. Of 2,732 passages, 145 have been reviewed and
-2,587 remain open. These categories overlap. They
+tracks prose by chapter. Of 2,732 passages, 573 have been reviewed and
+2,159 remain open. These categories overlap. They
 cannot be added together to estimate a percentage of compliance.
 
 ## Where the tests ran

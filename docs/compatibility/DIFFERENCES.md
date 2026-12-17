@@ -205,10 +205,35 @@ Download the [Portage results](manager-handoff.json) or [pkgcore results](pkgcor
 
 ## Profile policy
 
-All three tools admitted the package and agreed on system membership
-in 45 valid profiles. Portage 3.0.82.2 matched Arise on every enabled
-flag. pkgcore 0.12.47 differed in five cases per EAPI, 15 in total.
-Both `emerge` and `pmerge` reproduced their respective library results.
+The three tools agreed on package visibility and system membership
+in 67 disposable profiles. Portage 3.0.82.2 differed from Arise on the
+enabled flags in 19 cases. pkgcore 0.12.47 differed in those same cases
+and 15 more. Both `emerge` and `pmerge` reproduced their libraries’ flags.
+
+### Whole-line removal
+
+Arise applies [PMS §5.2.5](https://projects.gentoo.org/pms/9/pms.html#simple-linebased-files)
+to the complete line before parsing the package atom. Both comparison
+tools reported `-cat/pkg` as an invalid atom and kept the earlier rule.
+This is an interpretation difference worth checking when sharing profiles.
+
+| File | Parent | Child | Arise | Portage and pkgcore |
+| --- | --- | --- | --- | --- |
+| `package.use` | `cat/pkg global` twice | `-cat/pkg global` | global off | global on |
+| `package.use` | `cat/pkg -ordinary` | `-cat/pkg -ordinary` | ordinary on | ordinary off |
+| `package.use.mask` or `package.use.stable.mask` | `cat/pkg base` | `-cat/pkg base` | base on | base off |
+| `package.use.force` or `package.use.stable.force` | `cat/pkg global` | `-cat/pkg global` | global off | global on |
+| `package.use.stable` (9 only) | `cat/pkg global` | `-cat/pkg global` | global off | global on |
+
+Those six differences per edition plus one in EAPI 9 account for 19 of
+the 22 new inputs. All tools agreed on the final flags when the child
+added the same rule back in a later line. [Download the inputs](pms-profile-inputs.jsonl)
+to see the complete defaults and other rules.
+
+### Stable keyword decisions
+
+In the original 45 profiles, Portage agreed with Arise. pkgcore differed
+in the following five cases per EAPI.
 
 Each row starts with `ACCEPT_KEYWORDS="amd64"`. The extra acceptance
 rule applies to this package only. “Stable” means the resulting flags

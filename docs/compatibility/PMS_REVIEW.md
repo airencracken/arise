@@ -240,17 +240,21 @@ specific words. It covers paragraphs, definitions and list items in chapters
 The [reader](../../scripts/pms_passages.py) records each passage’s starting
 line and SHA-256 after joining inline text and collapsing whitespace.
 
-The first review covers 145 passages in chapters 2, 3, 6 and 10. Of these,
-130 cite 100 distinct required tests. Five concern authors and ten provide
-context. The other 2,587 passages await classification. Examples, repeated
-rules and material already checked elsewhere all count. A passage may
-contain several requirements.
+The review covers 573 passages in chapters 2–6 and 10. The 481 manager
+passages cite 672 distinct required tests. Another 49 address authors and
+43 provide context. The 2,159 open passages include examples, repetitions
+and material already tested elsewhere. A passage can contain several rules.
+
+| Chapter | Manager | Author | Context | Evidence |
+| --- | ---: | ---: | ---: | --- |
+| 4. Repository layout | 186 | 33 | 12 | [Discovery and updates](PMS_TREE.md) |
+| 5. Profiles | 165 | 11 | 21 | [Policy](PMS_PROFILE.md) and [stacking](PMS_STACK.md) |
 
 Use the [frozen editions](#before-claiming-compliance) to read the next
-chapter locally. Replace `4` with another chapter number or `all`.
+chapter locally. Replace `7` with another chapter number or `all`.
 
 ```sh
-python3 -B scripts/pms_audit.py --spec-dir spec --show-open 4
+python3 -B scripts/pms_audit.py --spec-dir spec --show-open 7
 ```
 
 Read the surrounding section and check both sides of each rule. Record
