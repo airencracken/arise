@@ -203,6 +203,7 @@ func (r rescueReport) summary(detail, suggestPlan bool) string {
 			fmt.Fprintf(&out, "  %s\n    %s\n    Try %s\n", reportText(f.Subject), reportText(problem), reportText(f.Next))
 		}
 	}
+	writeProviderGaps(&out, r.FlagGaps, detail)
 	if suggestPlan && r.DependenciesChecked && len(groups["portage"]) == 0 && len(groups["deps"])+len(groups["llvm"])+len(groups["elf"])+len(groups["python"])+len(groups["launcher"]) > 0 {
 		out.WriteString("\nPreview repairs with arise rescue plan. No packages will be changed.\n")
 	}

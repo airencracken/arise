@@ -305,6 +305,21 @@ arise doctor deps --suggest
 arise doctor deps --without virtual/example-1 virtual/other-2
 ```
 
+On development builds, **Check installed provider metadata** groups
+direct requirements by the installed package that could satisfy them.
+It appears when the version, slot and repository match and declaring
+flags already enabled in the provider's USE would satisfy the entire
+atom. The check uses IUSE_EFFECTIVE when recorded and IUSE otherwise.
+An old record may lack implicit declarations. Check the original build
+and a matching backup before deciding which record to trust.
+
+Use `arise --verbose doctor deps` for every flag or inspect
+`provider_flag_gaps` in the JSON from `doctor deps` or `doctor rescue`.
+Groups can overlap. The individual findings remain authoritative.
+A metadata repair can clear a dependency warning while the installed
+program still fails. For LLVM and Clang, check `arise doctor llvm` even
+after `arise doctor deps` stops reporting the toolchain.
+
 The optional source lookup uses the configured repository index, masks
 and keyword policy. Review the suggested same-slot targets with
 `arise --pretend --oneshot --complete-graph`. A visible ebuild may still
@@ -995,6 +1010,12 @@ symbols imported by versioned Clang drivers. It works with a mounted
 `ROOT` and requires no index. It never runs binaries from that root.
 Status 1 means the inspection failed or found a problem. Static drivers
 and drivers that delegate registration can require manual verification.
+
+Development builds list the affected slots in a rebuild preview when
+inspection finds missing backends. JSON includes `rebuild_preview_targets`
+in that case. A missing file, unreadable driver or indirect linkage alone
+does not qualify. The preview requires a suitable repository on the
+affected system. Check `LLVM_TARGETS` before proceeding.
 
 Updating Arise cannot change an installed compiler. On a trusted system,
 check for a matching source first. For example, preview the affected

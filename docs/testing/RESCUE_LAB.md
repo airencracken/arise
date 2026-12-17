@@ -69,3 +69,32 @@ For resolver experiments, separately freeze the profile, repository
 revisions, configuration policy and index. For transaction and boot tests,
 recreate the failure in a disposable guest, snapshot its disk and compare
 recovery against the untouched snapshot. Never boot a writable host disk.
+
+## Check the repair in a guest
+
+Use separate copies of the same bootable image for the released binary
+and the candidate. Keep the original image read-only. Disable networking
+and host directory sharing. A focused guest needs the affected programs,
+their libraries, a trusted control build and the exact repair inputs in
+addition to the captured records. Missing unrelated payloads invalidate
+a whole-system health check in such a guest.
+
+1. Boot the untouched copy. Match the saved diagnostics and reproduce the
+   failed operation. Run the same operation with the control build.
+2. Review the exact repair plan. For an IUSE reconstruction, compare the
+   two ebuild copies and include the trusted repository cache and eclasses.
+   Approve only the reviewed digest inside the disposable guest.
+3. Check the changed fields, unchanged USE selections and the full set of
+   remaining findings. Preview the same repair again. Expect no actions.
+4. Reboot the same disk. Repeat both diagnostics and the workload. Check
+   filesystem integrity offline and verify the original image checksum.
+
+For a portable example, run the following in the checkout.
+
+```sh
+go test ./cmd/arise -run 'TestDoctorGroupsUndeclaredProviderFlags|TestLLVMRebuildEvidenceSurvivesMetadataRepair'
+go test ./internal/planvalidate -run TestProviderFlagGapsRespectInstalledConstraints
+```
+
+These fixtures exercise the diagnostic decisions without a VM. A passing
+fixture cannot establish that a compiler can produce an object file.

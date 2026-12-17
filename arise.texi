@@ -781,12 +781,19 @@ Portage queues. Supports global @option{--json}.
 @item doctor llvm
 Check generated LLVM target lists and target registration imports in
 directly linked Clang drivers against installed USE flags. This does not
-execute installed programs. Missing targets or an unverifiable driver
+execute installed programs. When inspection finds missing backends,
+check @code{LLVM_TARGETS} and preview the affected slots. For example,
+run @code{arise --pretend --oneshot llvm-core/llvm:19 llvm-core/clang:19}
+on the affected system. Missing targets or an unverifiable driver
 return status 1. Global @option{--json} is supported.
 
 @item doctor deps [--suggest | --without @var{cpv} ...]
 Report installed RDEPEND, PDEPEND and REQUIRED_USE findings without an
 index. Check stored flags against @file{IUSE_EFFECTIVE} when present.
+Use @code{arise --verbose doctor deps} to see enabled flags missing
+from provider declarations. Check installed features independently.
+For example, @code{arise doctor llvm} can still find missing compiler
+backends after a metadata repair.
 Use @option{--suggest} for a same-slot lookup against the local index.
 For older records that lack @file{IUSE_EFFECTIVE}, this option also
 checks flag names against the current profile. Verify any discrepancy

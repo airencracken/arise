@@ -84,7 +84,13 @@ func maintainVDB(ctx context.Context, r vdbrepair.Request, check bool) (int, err
 		return 1, err
 	}
 	if !*jsonOutput {
-		fmt.Printf("\nRepaired metadata for %s. Verify with arise doctor vdb.\n", reportCount(len(doc.Actions), "package"))
+		fmt.Printf("\nRepaired metadata for %s. Verify with arise doctor vdb and arise doctor deps.\n", reportCount(len(doc.Actions), "package"))
+		for _, action := range doc.Actions {
+			if llvmPackage(action.CPV) {
+				fmt.Println("Check compiler targets separately with arise doctor llvm. Restoring metadata cannot add missing backends.")
+				break
+			}
+		}
 	}
 	return 0, nil
 }

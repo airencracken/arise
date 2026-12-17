@@ -1011,7 +1011,8 @@ With explicit source atoms, strict (the default) requires clean dependencies.
 Targeted can leave unchanged dependency or REQUIRED_USE findings outside
 the repair and its prerequisites. Review each deferred finding.
 Blockers, new failures and incomplete installed records still stop repair.
-Repeat the policy on approval. Check remaining damage with \fBarise doctor deps\fR.
+Repeat the policy on approval.
+Check remaining damage with \fBarise doctor deps\fR.
 .nf
 arise rescue plan \-\-recovery\-policy=targeted dev\-lang/python:3.13
 .fi
@@ -1075,12 +1076,18 @@ Arise never executes these queues. Accepts global \fB\-\-json\fR.
 \fBdoctor llvm\fR
 Compare enabled LLVM target flags with generated LLVM target lists and
 the target registration imports of directly linked Clang drivers.
-Does not run installed programs. Missing targets and unverifiable drivers
+Does not run installed programs. For missing backends, check LLVM_TARGETS
+and preview the listed slots on the affected system. For example,
+.B arise \-\-pretend \-\-oneshot llvm-core/llvm:19 llvm-core/clang:19
+checks a rebuild plan for slot 19. Missing targets and unverifiable drivers
 return status 1. Accepts global \fB\-\-json\fR.
 .TP
 \fBdoctor deps [\-\-suggest | \-\-without CPV ...]\fR
 Report installed RDEPEND, PDEPEND and REQUIRED_USE findings. Check
-flag names against IUSE_EFFECTIVE when present. Use
+flag names against IUSE_EFFECTIVE when present. Inspect groups of enabled
+provider flags missing from stored declarations with
+.BR "arise \-\-verbose doctor deps" .
+Verify the original build before changing metadata. Use
 \fB\-\-suggest\fR to look up visible sources for each affected slot.
 For older records without IUSE_EFFECTIVE, this option also checks flag
 names against the current profile. Verify discrepancies against the

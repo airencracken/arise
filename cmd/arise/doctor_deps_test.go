@@ -120,3 +120,50 @@ func TestDoctorInstalledConstraints(t *testing.T) {
 		t.Fatalf("simulation=%+v err=%v", report, err)
 	}
 }
+
+func TestDoctorGroupsUndeclaredProviderFlags(t *testing.T) {
+	root := t.TempDir()
+	for _, version := range []string{"1", "2"} {
+		addDoctorRecord(t, root, "cat/lib-"+version, version, map[string]string{"IUSE": "debug", "USE": "ssl extra unrelated"})
+	}
+	addDoctorRecord(t, root, "cat/client-1", "0", map[string]string{
+		"USE": "extra", "RDEPEND": "cat/lib:1[ssl] cat/lib:1[extra(-)?,other(-)?] cat/lib:2[ssl,debug] cat/lib:1[ssl(+)]",
+	})
+	addDoctorRecord(t, root, "cat/second-1", "0", map[string]string{"RDEPEND": "=cat/lib-1[ssl]"})
+	check := func(without []string, count int) {
+		t.Helper()
+		r, err := diagnoseDependencies(t.Context(), root, without, nil)
+		if err != nil || len(r.Findings) != 4+len(without) {
+			t.Fatalf("findings %+v, %v", r, err)
+		}
+		var out bytes.Buffer
+		if err := writeDependencyReport(&out, r, true); err != nil {
+			t.Fatal(err)
+		}
+		var result struct {
+			Gaps []struct {
+				Provider  string
+				Flags     []string
+				Consumers []string
+				Findings  int
+			} `json:"provider_flag_gaps"`
+		}
+		if err := json.Unmarshal(out.Bytes(), &result); err != nil || len(result.Gaps) != count {
+			t.Fatalf("unexpected gaps %s: %v", out.String(), err)
+		}
+		if count == 0 {
+			return
+		}
+		g := result.Gaps[0]
+		if g.Provider != "cat/lib-1" || g.Findings != 3 || strings.Join(g.Flags, " ") != "extra ssl" || strings.Join(g.Consumers, " ") != "cat/client-1 cat/second-1" {
+			t.Fatalf("bad group %+v", g)
+		}
+		out.Reset()
+		if err := writeDependencyReport(&out, r, false); err != nil || !strings.Contains(out.String(), "cat/lib-1") || !strings.Contains(out.String(), "3 findings") || !strings.Contains(out.String(), "IUSE") {
+			t.Fatalf("missing explanation %q, %v", out.String(), err)
+		}
+	}
+	check(nil, 1)
+	// The (+) fallback also needs a provider to match.
+	check([]string{"cat/lib-1"}, 0)
+}

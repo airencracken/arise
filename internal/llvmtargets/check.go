@@ -17,6 +17,20 @@ import (
 // cannot be checked by inspecting direct imports.
 var ErrIndirect = errors.New("cannot verify target registration without direct libLLVM linkage")
 
+// TargetMismatch means inspection succeeded and found missing backends.
+// Unreadable files and indirect drivers require a separate investigation.
+type TargetMismatch struct {
+	Path    string
+	Missing []string
+}
+
+func (e *TargetMismatch) Error() string {
+	if len(e.Missing) == 0 {
+		return e.Path + " shows no LLVM targets"
+	}
+	return e.Path + " lacks enabled LLVM targets " + strings.Join(e.Missing, ", ")
+}
+
 // Check compares the actual backend list with the enabled flags. Extra targets
 // are allowed, e.g. Clang may use an LLVM built for additional architectures.
 func Check(root, name, slot string, use []string) error {
@@ -56,7 +70,7 @@ func Check(root, name, slot string, use []string) error {
 		return fmt.Errorf("%s: %w", path, err)
 	}
 	if len(built) == 0 {
-		return fmt.Errorf("%s shows no LLVM targets", path)
+		return &TargetMismatch{Path: path}
 	}
 	var missing []string
 	for _, flag := range use {
@@ -66,7 +80,7 @@ func Check(root, name, slot string, use []string) error {
 	}
 	if len(missing) > 0 {
 		slices.Sort(missing)
-		return fmt.Errorf("%s lacks enabled LLVM targets %s", path, strings.Join(missing, ", "))
+		return &TargetMismatch{Path: path, Missing: missing}
 	}
 	return nil
 }

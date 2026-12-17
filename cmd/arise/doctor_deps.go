@@ -13,6 +13,7 @@ import (
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/ingest"
+	"github.com/airencracken/arise/internal/llvmtargets"
 	"github.com/airencracken/arise/internal/planadapter"
 	"github.com/airencracken/arise/internal/planvalidate"
 	"github.com/airencracken/arise/internal/portage"
@@ -28,21 +29,23 @@ type dependencyFinding struct {
 
 type dependencyReport struct {
 	slots       map[string]string
-	Schema      int                 `json:"schema"`
-	Records     int                 `json:"records_read"`
-	Without     []string            `json:"without,omitempty"`
-	Before      int                 `json:"before"`
-	Owners      []string            `json:"affected_packages"`
-	Findings    []dependencyFinding `json:"findings"`
-	Rebuild     []string            `json:"rebuild_preview_targets,omitempty"`
-	Unavailable []string            `json:"no_visible_source,omitempty"`
-	Scope       string              `json:"scope"`
+	Schema      int                            `json:"schema"`
+	Records     int                            `json:"records_read"`
+	Without     []string                       `json:"without,omitempty"`
+	Before      int                            `json:"before"`
+	Owners      []string                       `json:"affected_packages"`
+	Findings    []dependencyFinding            `json:"findings"`
+	Rebuild     []string                       `json:"rebuild_preview_targets,omitempty"`
+	Unavailable []string                       `json:"no_visible_source,omitempty"`
+	Scope       string                         `json:"scope"`
+	FlagGaps    []planvalidate.ProviderFlagGap `json:"provider_flag_gaps,omitempty"`
 }
 
 func runDoctorDeps(args []string, index string) int {
 	const usage = "Usage: arise [--json] doctor deps [--suggest | --without category/package-version ...]"
 	if len(args) == 1 && (args[0] == "--help" || args[0] == "-h") {
 		fmt.Println(usage)
+		fmt.Println("Check installed dependencies and group missing USE declarations by provider. Verify the original build before changing metadata.")
 		return 0
 	}
 	suggest := len(args) == 1 && args[0] == "--suggest"
@@ -114,16 +117,19 @@ func diagnoseDependencies(ctx context.Context, path string, without []string, cf
 	// Freeze the evidence once. Simulating a removal must never turn an
 	// existing metadata problem into a newly introduced dependency failure.
 	problems := installedConstraintProblems(path, pkgs, cfg)
-	before := dependencyFindings(pkgs, problems)
+	state := planadapter.InstalledState(pkgs)
+	before := dependencyFindings(state, problems)
 	after := before
 	if len(without) > 0 {
-		after = dependencyFindings(remaining, problems)
+		state = planadapter.InstalledState(remaining)
+		after = dependencyFindings(state, problems)
 	}
 	existing := map[planvalidate.Violation]bool{}
 	for _, item := range before {
 		existing[item] = true
 	}
 	report := dependencyReport{Schema: 1, Records: len(pkgs), Without: without, Before: len(before), Owners: []string{}, Findings: []dependencyFinding{}, Scope: "Installed RDEPEND, PDEPEND and REQUIRED_USE only. This does not check world selection, file ownership or ELF linkage."}
+	report.FlagGaps = planvalidate.ProviderFlagGaps(state, after)
 	owners := map[string]bool{}
 	for _, item := range after {
 		if item.Package != "" && !owners[item.Package] {
@@ -185,8 +191,7 @@ func installedConstraintProblems(path string, pkgs []vdb.Package, cfg *portage.C
 	return problems
 }
 
-func dependencyFindings(pkgs []vdb.Package, problems map[string]string) []planvalidate.Violation {
-	state := planadapter.InstalledState(pkgs)
+func dependencyFindings(state []planvalidate.Package, problems map[string]string) []planvalidate.Violation {
 	var invalid []planvalidate.Violation
 	for i, p := range state {
 		if message, ok := problems[p.CPV]; ok {
@@ -257,6 +262,7 @@ func writeDependencyReport(w io.Writer, r dependencyReport, machine bool) error 
 	if len(r.Without) > 0 {
 		fmt.Fprintf(&b, "Simulated without %d records. Original findings: %d. No packages changed.\n", len(r.Without), r.Before)
 	}
+	writeProviderGaps(&b, r.FlagGaps, *verbose)
 	for _, f := range r.Findings {
 		if f.Introduced {
 			b.WriteString("NEW ")
@@ -277,4 +283,28 @@ func writeDependencyReport(w io.Writer, r dependencyReport, machine bool) error 
 	fmt.Fprintln(&b, r.Scope)
 	_, err := io.WriteString(w, b.String())
 	return err
+}
+
+func writeProviderGaps(out *strings.Builder, groups []planvalidate.ProviderFlagGap, detail bool) {
+	if len(groups) == 0 {
+		return
+	}
+	out.WriteString("\nCheck installed provider metadata\n")
+	for _, g := range groups {
+		fmt.Fprintf(out, "  %s  |  %s affecting %s\n", reportText(g.Provider), reportCount(g.Findings, "finding"), reportCount(len(g.Consumers), "package"))
+		flags := reportText(strings.Join(g.Flags, " "))
+		if !detail && len(g.Flags) > 4 {
+			flags = fmt.Sprintf("%s and %d more (use --verbose for all)", reportText(strings.Join(g.Flags[:4], " ")), len(g.Flags)-4)
+		}
+		fmt.Fprintf(out, "    Enabled in USE but absent from %s: %s\n", g.Declaration, flags)
+		if llvmPackage(g.Provider) {
+			out.WriteString("    Run arise doctor llvm to check compiler targets separately.\n")
+		}
+	}
+	out.WriteString("Verify the original build before restoring declarations. Metadata alone cannot enable a feature.\n\n")
+}
+
+func llvmPackage(cpv string) bool {
+	category, name, _, err := atom.SplitCPV(cpv)
+	return err == nil && llvmtargets.Applies(category, name)
 }
