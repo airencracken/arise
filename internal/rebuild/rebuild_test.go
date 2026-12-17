@@ -2322,13 +2322,14 @@ func TestPhaseRequestEnvironmentPreservesPackageEnvPrecedence(t *testing.T) {
 		CFLAGS: "-O2", CXXFLAGS: "-O2", LDFLAGS: "-Wl,-O1", MAKEOPTS: "-j8", Arch: "amd64",
 		PortageConfig: &portage.Config{MakeConf: map[string]string{"CFLAGS": "-O2", "CHOST": "x86_64-pc-linux-gnu"}},
 	}
-	got := phaseRequestEnvironment(cfg, "ssl", "source.tar")
+	cfg.UseFlags = map[string]bool{"ssl": true}
+	got := phaseRequestEnvironment(cfg, cfg.buildUse(), "source.tar")
 	if len(got) != 2 || got["USE"] != "amd64 ssl" || got["A"] != "source.tar" {
 		t.Fatalf("configured request overrides = %#v", got)
 	}
 
 	cfg.PortageConfig = nil
-	got = phaseRequestEnvironment(cfg, "ssl", "source.tar")
+	got = phaseRequestEnvironment(cfg, cfg.buildUse(), "source.tar")
 	for name, want := range map[string]string{"CFLAGS": "-O2", "CXXFLAGS": "-O2", "LDFLAGS": "-Wl,-O1", "MAKEOPTS": "-j8", "ARCH": "amd64"} {
 		if got[name] != want {
 			t.Fatalf("fallback %s = %q, want %q", name, got[name], want)
@@ -2337,7 +2338,8 @@ func TestPhaseRequestEnvironmentPreservesPackageEnvPrecedence(t *testing.T) {
 }
 
 func TestEnabledUseWithArchSuppliesImplicitArchitecture(t *testing.T) {
-	got := enabledUseWithArch(map[string]bool{"ssl": true, "test": false, "amd64": true}, "amd64")
+	cfg := RebuildConfig{Arch: "amd64", UseFlags: map[string]bool{"ssl": true, "test": false, "amd64": true}}
+	got := enabledUse(cfg.buildUse())
 	if got != "amd64 ssl" {
 		t.Fatalf("effective phase USE=%q", got)
 	}

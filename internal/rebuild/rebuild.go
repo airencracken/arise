@@ -605,7 +605,8 @@ func PreflightPackageContext(ctx context.Context, atomStr string, cfg *RebuildCo
 		repositories = []portage.RepoEntry{{Name: repository, Location: cfg.RepoDir}}
 	}
 	p := a.Package + "-" + a.Version.Raw
-	request := phaseproto.Request{Protocol: phaseproto.Version, ID: "preflight", Command: "run_phase", Phase: "pkg_setup", EAPI: eb.EAPI, Ebuild: ebuildFile, Env: map[string]string{"USE": enabledUseWithArch(cfg.UseFlags, cfg.Arch)}}
+	buildUse := cfg.buildUse()
+	request := phaseproto.Request{Protocol: phaseproto.Version, ID: "preflight", Command: "run_phase", Phase: "pkg_setup", EAPI: eb.EAPI, Ebuild: ebuildFile, Env: map[string]string{"USE": enabledUse(buildUse)}}
 	request.InstallQAChecks, err = installQAChecks(cfg.RepoDir)
 	if err != nil {
 		return fmt.Errorf("rebuild: preflight install QA checks: %w", err)
@@ -627,7 +628,7 @@ func PreflightPackageContext(ctx context.Context, atomStr string, cfg *RebuildCo
 		ConfigRoot: cfg.ConfigRoot, CPV: a.Category + "/" + p, Category: a.Category, PN: a.Package, P: p, PR: "r0", Slot: selectedEbuildSlot(cfg, eb),
 		WorkDir: preflightWork, SourceDir: preflightSource, ImageDir: preflightImage,
 		EPrefix: cfg.EPrefix, RootDir: cfg.RootDir, SysrootDir: sysroot, BrootDir: phaseBroot(broot), TempDir: preflightTemp, HomeDir: preflightHome,
-		Restrict: cleanEbuildValue(eb.Vars()["RESTRICT"]), Properties: cleanEbuildValue(eb.Vars()["PROPERTIES"]), Use: cfg.UseFlags,
+		Restrict: cleanEbuildValue(eb.Vars()["RESTRICT"]), Properties: cleanEbuildValue(eb.Vars()["PROPERTIES"]), Use: buildUse,
 	})
 	if err != nil {
 		return fmt.Errorf("rebuild: preflight phase policy: %w", err)
@@ -981,16 +982,16 @@ func enabledUse(flags map[string]bool) string {
 	return strings.Join(names, " ")
 }
 
-func enabledUseWithArch(flags map[string]bool, arch string) string {
-	names := UseFlagsWithArch(flags, arch)
-	ordered := make([]string, 0, len(names))
-	for name, enabled := range names {
-		if enabled {
-			ordered = append(ordered, name)
-		}
+// buildUse is the read-only selection for a new build. ARCH may be
+// supplied separately by the caller. Use the same flags for the worker,
+// execution policy, installed metadata and build-time slot bindings.
+// Installed packages use their recorded selection instead.
+func (cfg *RebuildConfig) buildUse() map[string]bool {
+	arch := strings.TrimSpace(cfg.Arch)
+	if arch == "" || cfg.UseFlags[arch] {
+		return cfg.UseFlags
 	}
-	sort.Strings(ordered)
-	return strings.Join(ordered, " ")
+	return UseFlagsWithArch(cfg.UseFlags, arch)
 }
 
 // UseFlagsWithArch returns a private copy of the effective flags including
@@ -1006,12 +1007,8 @@ func UseFlagsWithArch(flags map[string]bool, arch string) map[string]bool {
 	return result
 }
 
-func phaseRequestEnvironment(cfg *RebuildConfig, use, artifacts string) map[string]string {
-	useFlags := make(map[string]bool)
-	for _, name := range strings.Fields(use) {
-		useFlags[name] = true
-	}
-	result := map[string]string{"USE": enabledUseWithArch(useFlags, cfg.Arch), "A": artifacts}
+func phaseRequestEnvironment(cfg *RebuildConfig, use map[string]bool, artifacts string) map[string]string {
+	result := map[string]string{"USE": enabledUse(use), "A": artifacts}
 	// ApplyPackagePolicy composes make.conf, package.env, and command overrides
 	// when effective Portage configuration is available. Reinjecting global
 	// flags as request overrides here would incorrectly outrank package.env.
@@ -1082,14 +1079,15 @@ func runPackageNofetch(ctx context.Context, atomStr string, eb *ebuild.Ebuild, e
 			return fmt.Errorf("create directory %s: %w", directory, err)
 		}
 	}
-	names, err := distfiles.SourceNames(srcURI, UseFlagsWithArch(cfg.UseFlags, cfg.Arch))
+	buildUse := cfg.buildUse()
+	names, err := distfiles.SourceNames(srcURI, buildUse)
 	if err != nil {
 		return fmt.Errorf("pkg_nofetch source names: %w", err)
 	}
 	request := phaseproto.Request{
 		Protocol: phaseproto.Version, ID: strings.NewReplacer("/", "-", ".", "-").Replace(cat + "-" + pf + "-pkg_nofetch"),
 		Command: "run_phase", Phase: "pkg_nofetch", EAPI: eb.EAPI, Ebuild: ebuildFile,
-		Env: phaseRequestEnvironment(cfg, enabledUse(cfg.UseFlags), strings.Join(names, " ")),
+		Env: phaseRequestEnvironment(cfg, buildUse, strings.Join(names, " ")),
 	}
 	sysroot, broot := cfg.dependencyRoots()
 	request, err = phaseproto.ApplyPackagePolicy(request, phaseproto.PackagePolicy{
@@ -1098,7 +1096,7 @@ func runPackageNofetch(ctx context.Context, atomStr string, eb *ebuild.Ebuild, e
 		Slot: selectedEbuildSlot(cfg, eb), WorkDir: workDir, BuildDir: workDir,
 		SourceDir: filepath.Join(workDir, p), ImageDir: destDir, EPrefix: cfg.EPrefix, RootDir: cfg.RootDir,
 		SysrootDir: sysroot, BrootDir: phaseBroot(broot), TempDir: tempDir, HomeDir: homeDir,
-		Restrict: cleanEbuildValue(eb.Vars()["RESTRICT"]), Properties: cleanEbuildValue(eb.Vars()["PROPERTIES"]), Use: cfg.UseFlags,
+		Restrict: cleanEbuildValue(eb.Vars()["RESTRICT"]), Properties: cleanEbuildValue(eb.Vars()["PROPERTIES"]), Use: buildUse,
 	})
 	if err != nil {
 		return fmt.Errorf("phase policy: %w", err)
@@ -1184,15 +1182,8 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 			}
 		}()
 	}
-	use := make([]string, 0, len(cfg.UseFlags))
-	for name, enabled := range cfg.UseFlags {
-		if enabled {
-			use = append(use, name)
-		}
-	}
-	sort.Strings(use)
-	artifacts := artifactNames(verified.Artifacts)
-	requestEnv := phaseRequestEnvironment(cfg, strings.Join(use, " "), strings.Join(artifacts, " "))
+	buildUse := cfg.buildUse()
+	requestEnv := phaseRequestEnvironment(cfg, buildUse, strings.Join(artifactNames(verified.Artifacts), " "))
 	base := phaseproto.Request{
 		Protocol: phaseproto.Version, ID: "policy-preflight", Command: "run_phase", Phase: "pkg_setup", EAPI: eb.EAPI, Ebuild: ebuildFile,
 		Env: requestEnv,
@@ -1250,7 +1241,7 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 		Slot: selectedEbuildSlot(cfg, eb), WorkDir: workDir, BuildDir: workDir, SourceDir: sourceDir, ImageDir: destDir,
 		EPrefix: cfg.EPrefix, RootDir: cfg.RootDir, SysrootDir: sysroot, BrootDir: phaseBroot(broot),
 		TempDir: filepath.Join(workDir, "temp"), HomeDir: filepath.Join(workDir, "home"),
-		Restrict: cleanEbuildValue(eb.Vars()["RESTRICT"]), Properties: cleanEbuildValue(eb.Vars()["PROPERTIES"]), Use: cfg.UseFlags,
+		Restrict: cleanEbuildValue(eb.Vars()["RESTRICT"]), Properties: cleanEbuildValue(eb.Vars()["PROPERTIES"]), Use: buildUse,
 	})
 	if packageLog != nil {
 		base.LogFile = packageLog.Path()
@@ -1397,7 +1388,7 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 			cfg.fireNotice("QA", warning.Error())
 		}
 	}
-	vdbMetadata := protocolVDBMetadata(eb, ebuildFile, cat, pf, cfg.SelectedIUSE, cfg.UseFlags, base, packageEvents)
+	vdbMetadata := protocolVDBMetadata(eb, ebuildFile, cat, pf, cfg.SelectedIUSE, buildUse, base, packageEvents)
 	if err := llvmtargets.ValidateImage(filepath.Join(destDir, cfg.EPrefix), cat, pn, vdbMetadata); err != nil {
 		return err
 	}
@@ -2419,6 +2410,7 @@ func expandBuiltSlotOperators(metadata map[string]string, cfg *RebuildConfig) er
 		}
 	}
 	db := cfg.queryVDBs(eapi)
+	buildUse := cfg.buildUse()
 	for _, field := range []string{"DEPEND", "RDEPEND", "BDEPEND", "IDEPEND", "PDEPEND"} {
 		raw := strings.TrimSpace(metadata[field])
 		if raw == "" {
@@ -2430,7 +2422,7 @@ func expandBuiltSlotOperators(metadata map[string]string, cfg *RebuildConfig) er
 		if field == "BDEPEND" || field == "IDEPEND" {
 			vdbDir = db.broot
 		}
-		expanded, err := bindSourceSlots(raw, vdbDir, cfg.UseFlags, domain, eapi, field == "PDEPEND")
+		expanded, err := bindSourceSlots(raw, vdbDir, buildUse, domain, eapi, field == "PDEPEND")
 		if err != nil {
 			return fmt.Errorf("%s: %w", field, err)
 		}

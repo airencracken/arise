@@ -50,8 +50,8 @@ def main():
 		if test.returncode:
 			raise RuntimeError(test.stdout[-4000:])
 		passed = {e.get("Test") for e in map(json.loads, test.stdout.splitlines()) if e["Action"] == "pass"}
-		cases = [f"TestExternalState/{api}/{name}" for api in "789"
-			for name in ("ebuild.saved", "pebuild.saved", "build-info.bz2")]
+		cases = [f"TestExternalState/{api}/{name}{suffix}" for api in "789"
+			for name in ("ebuild.saved", "pebuild.saved", "build-info.bz2") for suffix in ("", "/move")]
 		if set(cases) - passed:
 			raise ValueError(f"missing replay results: {sorted(set(cases) - passed)}")
 	print(json.dumps(dict(portage=portage.VERSION, pkgcore=pkgcore.__version__,

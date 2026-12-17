@@ -32,6 +32,36 @@ removal hook during a source upgrade. The signed binary path can roll
 back the replacement. These are Arise transaction policies. The STATE
 checks cover the values each hook receives.
 
+## Package moves and binary installs
+
+The [transition tests](../../internal/rebuild/identity_transition_test.go)
+install `app-misc/probe-1.2-r3`, remove its source recipe, change the
+current profile flags and apply a repository update. Each EAPI runs a
+category change, a rename and a two-step move. Each runs once from source
+and once from a signed GPKG built under a different root. The category
+case uses native paths. The other two use a Prefix containing a space.
+
+| Change | Required observation |
+| --- | --- |
+| Binary installation | Setup sees the target root. The Prefix stays fixed. The payload reaches the target through the installation image. |
+| Category or name change | `CATEGORY`, `PN`, `P` and `PF` reflect the final name. `PV`, `PR`, `PVR` and an exported copy of the original identity survive. |
+| Changed profile | Installed hooks still see the build-time USE selection, including the implicit architecture. |
+| Unmerge | Info, config and both removal hooks each report the expected identity once. The installed record and payload disappear. |
+
+Previously, when the caller supplied `amd64` only through `ARCH`,
+the build saw that flag but the binary and installed USE records omitted
+it. The same inconsistency could select the wrong side of a conditional
+`RESTRICT=test` or bind the wrong `:=` dependency. The fix applies
+to new builds. Rebuild affected packages to replace old metadata.
+
+Export the [portable inputs](https://github.com/airencracken/gentooling/blob/6319a1899a3f48387e7df5558984cf91f6e68dd4/cmd/pmscheck/README.md#package-moves-across-roots)
+and run the 27 checks from the Arise checkout.
+
+```sh
+go run github.com/airencracken/gentooling/cmd/pmstransitions > transitions.jsonl
+go test -count=1 ./internal/rebuild -run '^TestPMS(IdentityTransition|ArchitectureBinding|ArchitecturePolicy)$'
+```
+
 ## Recovery boundary
 
 Keep the installed database entry, including the stored ebuild and
@@ -81,6 +111,10 @@ group for these build directories. Each producer root disappears before
 
 Arise ran `pkg_postinst`, saved and reopened a synthetic installed
 record, then ran info twice, config and both removal hooks. All nine
-traces matched. This tests shell interoperability. A complete upgrade
+traces matched. Each shell also passed a separate move from
+`app-misc/probe-1` to `app-test/new-probe-1`. The first post-install
+hook ran from the producer shell. Info reported the same new identity
+after Arise saved and reopened the record. These nine additional cases
+exercise shell interoperability. A complete upgrade
 performed alternately by two managers would also need to exercise their
 database writers, file ownership and transaction handling.

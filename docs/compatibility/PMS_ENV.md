@@ -46,8 +46,8 @@ A separate [reinstall test](../../internal/rebuild/connected_variables_test.go)
 checks that `T`, `TMPDIR` and `HOME` retain files and paths across
 each connected sequence. It replaces the same version in a disposable
 Prefix and checks that the new install and old removal use distinct paths.
-These cases cover source builds. Binary installation and package moves
-have different consistency rules.
+The [installed state checks](PMS_STATE.md#package-moves-and-binary-installs)
+follow the same version through binary installation and package moves.
 
 To verify the download against the [Gentooling exporter](https://github.com/airencracken/gentooling/blob/216165fcfe656d07dc9f38a1cd4c62576337bcfb/cmd/pmscheck/README.md#phase-variable-scopes)
 and the [frozen editions](PMS_REVIEW.md#conformance-review), run

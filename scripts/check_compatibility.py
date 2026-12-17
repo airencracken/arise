@@ -395,6 +395,10 @@ CHECKS = {
 			*[f"TestPMSLegacyPostrm/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSBinaryRequiredUse/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSBinaryStartup/{eapi}" for eapi in EAPIS],
+			*[f"TestPMSIdentityTransition/{api}/{mode}/{move}" for api in EAPIS
+				for mode in ("source", "binary") for move in ("category", "name", "chain")],
+			*[f"TestPMSArchitectureBinding/{api}" for api in EAPIS],
+			*[f"TestPMSArchitecturePolicy/{api}/{mode}" for api in EAPIS for mode in ("allowed", "restricted")],
 			*[f"TestPMSInstalledState/{eapi}/{mode}" for eapi in EAPIS for mode in ("source", "binary")],
 			*[f"TestPMSInstalledOverlay/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSInstalledDetached/{eapi}" for eapi in EAPIS],

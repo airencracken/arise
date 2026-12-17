@@ -363,6 +363,7 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 			for pkg, name, sections in (
 				("planadapter", "UsableProvider", {"8.1", "8.2.3"}),
 				("integration", "BuildAvailability", {"8.1", "11.1.3", "12.3.4"}),
+				("rebuild", "ArchitectureBinding", {slot, "11.1.1"}),
 				("rebuild", "ConnectedVariables", {"11.1", "11.2"}),
 				("rebuild", "CrossRootExclusion", {"8.1", "11.3"}),
 			):
@@ -378,6 +379,12 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 				("cmd/arise", f"TestPMSIndexBoundary/{api}", {"2.1", "7.3.1", "14.1"}),
 			):
 				self.assertEqual(set(dict(case_references(package, test, api))), sections)
+			for case, expected in (
+				("IdentityTransition/{}/binary/chain", {"4.4.4", "9.2", "11.1", "11.1.1", "11.1.3", "11.2"}),
+				("IdentityTransition/{}/source/category", {"4.4.4", "9.2", "11.1", "11.1.1", "11.2"}),
+				("ArchitecturePolicy/{}/restricted", {restrict, "9.1.8", "11.1.1"}),
+			):
+				self.assertEqual(set(dict(case_references("internal/rebuild", "TestPMS" + case.format(api), api))), expected)
 			binary = dict(case_references("internal/rebuild", f"TestPMSBinaryStartup/{api}", api))
 			self.assertEqual(set(binary), {"6", "11.1", "11.2"})
 			required = list(case_references("internal/phaseproto", f"TestPMSPhaseRequiredUse/{api}/valid", api))

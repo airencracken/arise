@@ -10,7 +10,7 @@ Table	-	4.2	4.2	Updates filenames	UpdateFiles
 Table	-	-	5.1	Profile EAPI defaults	ProfileEAPI
 Table	5.1-2	5.1-2	5.2-3	Profile files and package.provided	ProfileDirectories
 Table	5.3	5.3	5.4-5	Stable rules	ProfilePolicy ProfileDecisionTable
-Table	5.4	5.4	5.6	Implicit flags	ImplicitIUSE
+Table	5.4	5.4	5.6	Implicit flags	ImplicitIUSE ArchitecturePolicy IdentityTransition
 Table	5.5	5.5	5.7	Environment removal	DirectEnvironmentUnset
 Table	6.1	6.1	6.1	Shell versions and options	WorkerStartup Shell
 Table	7.1-2	7.1-2	7.1-2	Flag defaults and ebuild variables	PlanEffectiveUse Properties RequiredUse
@@ -18,7 +18,7 @@ Table	8.4	7.3	7.3	Downloads and renames	FetchRequests
 Table	7.3-4	7.4-5	7.4-5	Runtime dependencies and defined phases	CacheInvariance MetadataInheritance
 Table	8.1-3	8.1-4	8.1-4	Dependency classes, paths and availability	BuildAvailability PhaseOrder PhaseExecution
 Table	8.5-6	8.5-6	8.5-6	Choices and empty groups	RequiredUse PackageChoices
-Table	8.7	8.7	8.7	Slot operators	SourceSlotRestrictions
+Table	8.7	8.7	8.7	Slot operators	SourceSlotRestrictions ArchitectureBinding
 Table	8.8	8.8	8.8	USE dependencies	UseDependencyRequirements
 Table	8.9	8.9	8.9	Blocker strength	BlockCorpus
 Table	9.1	9.1-2	9.1-2	Phase working directories	WorkingDirectory PhaseDirectories
@@ -26,7 +26,7 @@ Table	9.2	9.3	9.3	Preflight	PhaseExecution
 Table	9.3-7	9.4-8	9.4-8	Source phase defaults	DefaultPrepare DefaultBuild DefaultTestTarget InstallDocs
 Table	9.8-9	9.9-10	9.9-10	Information and default helpers	StandaloneHooks HelperNamespace
 Table	-	10.1	10.1	Eclass metadata accumulation	MetadataInheritance
-Table	11.1-3	11.1-3	11.1-4	Phase variables, exports and availability	EnvironmentCorpus BuildEnvironment LifecycleEnvironment PhaseVariables ResumedVariables ConnectedVariables
+Table	11.1-3	11.1-3	11.1-4	Phase variables, exports and availability	EnvironmentCorpus BuildEnvironment LifecycleEnvironment PhaseVariables ResumedVariables ConnectedVariables IdentityTransition
 Table	11.4,11.6-7	11.4,11.6-7	11.5,11.7-8	Prefix and path normalization	RootNormalization PrefixLifecycle
 Table	11.5	11.5	11.6	Locale	BuildEnvironment
 Table	12.1	12.1	12.1	External tool availability	SystemCommands

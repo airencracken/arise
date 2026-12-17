@@ -67,9 +67,11 @@ systemd stage3 roots. See the [environment checks](PMS.md#compare-alternate-envi
 
 The [phase variable audit](PMS_ENV.md#phase-variable-matrix) checks
 955 required values against tables 11.1 (7 and 8) and 11.2 (9).
-Passing a case for a caption leaves other rules and exceptions open.
-Next, check which values must stay consistent when a binary package
-changes roots or an installed package moves to a new name.
+The [package move audit](PMS_STATE.md#package-moves-and-binary-installs)
+checks identity and flag consistency when binaries change roots and
+installed packages move. An open interoperability check is to alternate
+managers for a full transaction, including database and payload writes.
+Track that separately from unreviewed PMS table cells and exceptions.
 
 ## Work order
 
