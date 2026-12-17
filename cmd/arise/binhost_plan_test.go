@@ -25,6 +25,7 @@ func TestRemoteBinaryPlanningProcess(t *testing.T) {
 	*vdbDir, *worldFile = filepath.Join(root, "var/db/pkg"), filepath.Join(root, "world")
 	*portageConfigRoot, *resumeFile = filepath.Join(root, "config"), filepath.Join(root, "resume")
 	*binpkgDir, *workDir, *journalDir = filepath.Join(root, "packages"), filepath.Join(root, "work"), filepath.Join(root, "journal")
+	isolateInstallRoots(t, root)
 	*emergeLog = filepath.Join(root, "merge.log")
 	*getbinpkgOnly = true
 	*pretend = os.Getenv("ARISE_REMOTE_BINARY_TEST_MODE") == "pretend"

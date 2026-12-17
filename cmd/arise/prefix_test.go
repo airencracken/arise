@@ -15,6 +15,9 @@ func TestPrefixProcess(t *testing.T) {
 	if os.Getenv("ARISE_TEST_PREFIX_PROCESS") != "1" {
 		return
 	}
+	if host, ok := os.LookupEnv("ARISE_TEST_HOST_PREFIX"); ok {
+		builtInPrefix = host
+	}
 	os.Args = append([]string{"arise"}, flag.Args()...)
 	main()
 	os.Exit(0)
@@ -82,11 +85,14 @@ src_install() {
 	doins sdk
 }
 `)
+	// Keep the build host separate from both the target and the SDK.
+	// Never acquire the VDB lock held by a parent Arise self-build.
+	host := t.TempDir()
 	var sysroot string
 	run := func(offset string, code int, args ...string) string {
 		t.Helper()
 		command := exec.CommandContext(t.Context(), os.Args[0], append([]string{"-test.run=^TestPrefixProcess$", "--"}, args...)...)
-		command.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + root, "ROOT=" + root, "EPREFIX=" + offset, "ARISE_TEST_PREFIX_PROCESS=1", "NO_COLOR=1"}
+		command.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + root, "ROOT=" + root, "EPREFIX=" + offset, "ARISE_TEST_HOST_PREFIX=" + host, "ARISE_TEST_PREFIX_PROCESS=1", "NO_COLOR=1"}
 		if sysroot != "" {
 			command.Env = append(command.Env, "SYSROOT="+sysroot)
 		}

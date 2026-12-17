@@ -16,12 +16,27 @@ import (
 	"github.com/dsnet/compress/bzip2"
 )
 
+// A self-build already holds the host VDB lock. Model an Arise installed
+// in the disposable root so nested installs never compete with their parent.
+func isolateInstallRoots(t *testing.T, root string) {
+	t.Helper()
+	builtInPrefix = root
+	t.Setenv("EPREFIX", "")
+	t.Setenv("SYSROOT", root)
+	for _, database := range commandBuildRoots().PhaseDependencies() {
+		if database != *vdbDir {
+			t.Fatalf("install fixture would lock an external database: %s", database)
+		}
+	}
+}
+
 func TestInstallPlanningProcess(t *testing.T) {
 	root := os.Getenv("ARISE_INSTALL_PLANNING_TEST_ROOT")
 	if root == "" {
 		return
 	}
 	*vdbDir, *worldFile = filepath.Join(root, "vdb"), filepath.Join(root, "world")
+	isolateInstallRoots(t, root)
 	*portageConfigRoot, *resumeFile = filepath.Join(root, "config"), filepath.Join(root, "resume")
 	*workDir, *journalDir, *emergeLog = filepath.Join(root, "work"), filepath.Join(root, "journal"), filepath.Join(root, "merge.log")
 	*ask = os.Getenv("ARISE_INSTALL_PLANNING_ASK") == "1"
