@@ -138,6 +138,6 @@ search comparisons, compiler scheduling and recovery checks.
 ## Contributing
 
 See the [development guide](docs/development.md) for `make build`,
-`make static` and tests, or browse [open work](PUNCHLIST.md).
+`make static` and tests, or browse the [roadmap](ROADMAP.md) and [open work](PUNCHLIST.md).
 
 GPL-3.0. See [LICENSE](LICENSE).

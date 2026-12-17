@@ -1,5 +1,8 @@
 # Open work
 
+See the [roadmap](ROADMAP.md) for proposed release themes and the
+[rescue lab](docs/testing/RESCUE_LAB.md) for capturing a failing dependency check.
+
 Updated 2026-12-17. Keep only open work here. See the
 [0.0.67 validation](docs/audits/STABILIZATION_0.0.67.md),
 [command audit](docs/audits/COMMAND_AUDIT_2026-12-11.md),
