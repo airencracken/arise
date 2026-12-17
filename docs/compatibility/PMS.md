@@ -12,7 +12,7 @@ behavior and known limitations.
 
 ## Release criteria
 
-**0.0.68 and later are on hold.** The next release requires a reviewed
+**Starting with 0.1.0**, each release requires a reviewed
 audit against all three specifications.
 [7](https://projects.gentoo.org/pms/7/pms.html),
 [8](https://projects.gentoo.org/pms/8/pms.html) and
@@ -24,9 +24,9 @@ unmerges and metadata caches.
 Before publication, map every applicable package manager requirement to
 its section and passing tests. Review exclusions with a reason and a
 reference to the relevant version. An unreviewed requirement, missing
-test, skipped prerequisite or unresolved violation keeps the hold in
-place. Replace the publication hold in `arise-release` with the reviewed
-suite once those conditions are met. Command parity, binhost trust,
+test, skipped prerequisite or unresolved violation blocks publication.
+`arise-release` checks the three test manifests, frozen specifications
+and guest results against the pinned source before publishing. Command parity, binhost trust,
 rollback and switching back to Portage need separate testing.
 
 Browse [where the tools disagree](DIFFERENCES.md) and the

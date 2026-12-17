@@ -1,6 +1,6 @@
 # Finishing the PMS audit
 
-Target EAPIs 7, 8 and 9. Keep the [release on hold](PMS.md#release-criteria).
+Target EAPIs 7, 8 and 9. See the [release criteria](PMS.md#release-criteria).
 The [queue](pms-review.tsv) preserves the 175 open references at Arise
 `ed86349`. Repeated wording across editions counts several times. One
 experiment can answer several questions.

@@ -3,7 +3,7 @@
 | What failed? | Start here |
 | --- | --- |
 | Python or emerge | [Check the runtime](#start-when-emerge-cannot-run) |
-| The shell on a mounted system | [Check files against a detached stage3](#restore-missing-build-tools-from-a-detached-stage3-development) |
+| The shell on a mounted system | [Check files against a detached stage3](#restore-missing-build-tools-from-a-detached-stage3) |
 | An interrupted upgrade | [Check queues and journals](#find-the-first-failing-layer) |
 | Installed metadata | [Review dependency repairs](#repair-installed-dependencies) |
 | A completed update | [Preview a rollback](#preview-a-rollback) |
@@ -38,7 +38,7 @@ No overlay, Python installation or working chroot is needed for those checks.
 
 ## Guided repair
 
-**Development builds after 0.0.67** support one command on a running
+**Arise 0.1.0 and later** support one command on a running
 system or inside a prepared chroot. Check `arise rescue --help` for the
 guided mode. With 0.0.67 use the [separate preview and approval](#apply-a-reviewed-repair).
 
@@ -129,9 +129,9 @@ after updating world. A failed world update leaves it available for
 retry. On an older system a completed job can still have pending world
 selections. Inspect the file and its selections before finalizing it.
 
-## Restore missing build tools from a detached stage3 (development)
+## Restore missing build tools from a detached stage3
 
-If the mounted system cannot start a shell, run a development build of Arise
+If the mounted system cannot start a shell, run Arise 0.1.0 or later
 from the live environment. Mount the damaged installation at `/mnt/gentoo`
 including its own `/usr` and `/var`. Keep a verified, extracted stage3 or
 matching backup separate at `/mnt/stage3`, preferably read-only. Back up
@@ -170,7 +170,7 @@ need separate repair before the shell can be trusted to run.
 
 ## Restore missing Python and Portage launchers
 
-**Development builds after 0.0.67.** If both `python3` and `emerge`
+**Arise 0.1.0 and later.** If both `python3` and `emerge`
 fail, start with the shared dispatchers. A missing `python-exec2` can
 leave a perfectly good `emerge` link pointing nowhere. On older systems
 a source rebuild can also require changing Python targets while installed
@@ -225,7 +225,7 @@ On the running system or inside a trusted target environment, check
 
 If python-exec is broken or you lost the Python executable or emerge
 script, check whether enough of the installation survives. This feature
-requires a development build.
+requires Arise 0.1.0 or later.
 
 ```sh
 arise rescue bootstrap
@@ -383,7 +383,7 @@ independent audit failures and changes to recorded build bindings.
 Use global `--deep` for a deep update. A historical binding alone cannot
 justify an action. Exit 1 means the complete preview could not be verified.
 
-In development builds, `arise --deep simulate @world` can also rehearse
+In Arise 0.1.0, `arise --deep simulate @world` can also rehearse
 a migration when the projected update breaks installed consumers.
 It shows blocker removals separately from build order failures.
 Arise can try one additional request for consumers with a matching slot
@@ -478,7 +478,7 @@ executable plan. Its limits can exclude valid solutions.
 
 ### Choose how far to search
 
-**Development builds after 0.0.67** start source rescue at normal effort.
+**Arise 0.1.0 and later** start source rescue at normal effort.
 If no repair verifies, Arise continues at deep effort within the original
 deadline. Specifying a level disables automatic escalation. Try
 
@@ -605,7 +605,7 @@ with findings and older slots with a newer installed sibling. Related old
 slots must be connected to a finding. A missing recipe alone is insufficient.
 Explicit repair targets and binary plans never request cleanup.
 
-In development builds after 0.0.67, automatic rescue cleanup preserves
+In Arise 0.1.0, automatic rescue cleanup preserves
 `sys-kernel/*-sources` packages. A missing standalone ELF object in a
 kernel self-test directory is reported for manual review. Check the
 tree with, for example, `arise installed --check sys-kernel/gentoo-sources`.
@@ -1017,8 +1017,8 @@ printf 'int main(void) { return 0; }\n' > check.c
 
 ## Preview a rollback
 
-**Keep the binary that wrote your transaction journals.** Development
-builds using journal format 6 can recover older journals. Older readers
+**Keep the binary that wrote your transaction journals.** Arise 0.1.0
+uses journal format 6 and can recover older journals. Older readers
 reject format 6, even for completed transactions. Before downgrading, run
 `arise recover status` with the newer binary and resolve any unfinished
 transaction. Keep the journal store intact. Format 6 preserves timestamps
@@ -1080,7 +1080,7 @@ the first set is pruned. A changed or missing file, changed permissions
 or a changed VDB record can require a fresh archive. Allow space for
 those captures. A damaged matching archive stops publication.
 
-**Development builds after 0.0.67** report the number and size of
+**Arise 0.1.0 and later** report the number and size of
 archives linked on resume. Use `arise --verbose --resume` for each
 decision and the first difference found. This runs the pending job.
 Use `arise --json recover inspect-set PATH` for read-only inspection

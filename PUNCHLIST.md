@@ -66,13 +66,6 @@ Updated 2026-12-17. Keep only open work here. See the
 
 ## Compatibility and operations
 
-- [ ] **Require the [PMS evidence](docs/compatibility/PMS_RESULTS.md#replay-the-evidence) before publishing.**
-  Bind all three test manifests, the frozen editions and both guest logs to
-  the exact release commit in `arise-release`. Check that an older verified
-  ledger and stale evidence cannot authorize new source. Repeat the
-  [self-build](docs/compatibility/PMS_RESULTS.md#packaging-rehearsal)
-  with the final version and distribution archives.
-
 - [ ] **Gentoo Hardened interoperability.** Compare the amd64 Hardened
   profiles with Portage and pkgcore using the same repository snapshot.
   Check inherited defaults, forced and masked USE flags, system packages,

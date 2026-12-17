@@ -9,12 +9,12 @@ These commands use Arise 0.0.67 or later on the running system. If emerge
 cannot start, use the [static binary and recovery checks](rescue.md#start-when-emerge-cannot-run).
 You can get the amd64 binary from [GitHub releases](https://github.com/airencracken/arise/releases/latest).
 
-**Using a development build after 0.0.67?** Run [`arise rescue`](rescue.md#guided-repair)
+**Using Arise 0.1.0?** Run [`arise rescue`](rescue.md#guided-repair)
 in a terminal to diagnose the installed system and review a repair in one
 session. It asks before making package changes. If the installed system
 checks pass, [investigate the proposed update](#find-the-first-blocker).
 
-If Python or emerge cannot start, development builds can also
+If Python or emerge cannot start, Arise 0.1.0 and later can also
 [restore missing launchers](rescue.md#restore-missing-python-and-portage-launchers)
 before you attempt an upgrade. Without a backup, run
 [`arise rescue bootstrap`](rescue.md#start-portage-without-a-backup)
@@ -74,7 +74,7 @@ Neither command changes packages or passes its choices to emerge.
 
 ## Spend more time on a difficult conflict
 
-In a development build after 0.0.67, give the solver more room to try
+In Arise 0.1.0, give the solver more room to try
 lifting version holds or search for a staged repair.
 
 ```sh
@@ -88,7 +88,7 @@ different package blocks it, inspect `arise doctor deps` and try
 
 ## Review coordinated USE changes
 
-With a development build after 0.0.67, try a blocked package on its own.
+With Arise 0.1.0, try a blocked package on its own.
 Use the same version and slot constraints that failed.
 
 ```sh

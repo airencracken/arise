@@ -21,7 +21,7 @@ include examples you can use offline.
 | --- | --- |
 | Portage rejects an update | [Trace the conflict](stuck-updates.md) |
 | Python or emerge cannot start | [Run the static binary](rescue.md#get-arise-without-emerge) |
-| A mounted root has no working shell | [Check missing build tools](rescue.md#restore-missing-build-tools-from-a-detached-stage3-development) |
+| A mounted root has no working shell | [Check missing build tools](rescue.md#restore-missing-build-tools-from-a-detached-stage3) |
 | An upgrade stopped midway | [Identify the interrupted operation](rescue.md#find-the-first-failing-layer) |
 | A completed upgrade broke a package | [Review recovery options](rescue.md#preview-a-rollback) |
 | Arise itself failed | [Collect a local bug report](bug-report.md) |
