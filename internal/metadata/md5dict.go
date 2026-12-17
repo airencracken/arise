@@ -133,11 +133,14 @@ func (e *EclassDigests) ReadMD5Cache(path string, source []byte, record *Package
 	if ValidateSourceExpressions(fields) != nil {
 		return false
 	}
+	names, err := gentooling.CachedEclasses(fields["_eclasses_"], "")
+	if err != nil {
+		return false
+	}
 	record.Unknown = fields
+	record.INHERITED = strings.Join(names, " ")
 	for key, value := range fields {
-		if key != "INHERITED" {
-			record.setField(key, value)
-		}
+		record.setField(key, value)
 	}
 	return record.SLOT != ""
 }

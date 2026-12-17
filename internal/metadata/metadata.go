@@ -10,6 +10,7 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	eapis "github.com/airencracken/arise/internal/eapi"
+	"github.com/airencracken/gentooling"
 )
 
 // PackageMetadata holds the parsed metadata for a single Gentoo package.
@@ -187,6 +188,13 @@ func ParseCacheEntry(cpv string, data []byte) (*PackageMetadata, error) {
 		m.Unknown[key] = value
 	}
 
+	// Wait for both keys and any continuation lines before selecting the closure.
+	names, err := gentooling.CachedEclasses(m.Unknown["_eclasses_"], m.Unknown["INHERITED"])
+	if err != nil && eapis.Lookup(m.EAPI).Executable {
+		return nil, fmt.Errorf("%s: malformed _eclasses_: %w", cpv, err)
+	}
+	m.INHERITED = strings.Join(names, " ")
+
 	// Keep diagnostic reads of legacy and unknown EAPIs permissive.
 	if raw, present := m.Unknown["SLOT"]; present && eapis.Lookup(m.EAPI).Executable {
 		if err := atom.ValidateSlot(raw); err != nil {
@@ -245,21 +253,6 @@ func (m *PackageMetadata) setField(key, value string) {
 		m.DESCRIPTION = value
 	case "HOMEPAGE":
 		m.HOMEPAGE = value
-	case "INHERITED":
-		m.INHERITED = value
-	case "_eclasses_":
-		// PMS metadata caches encode the complete transitive eclass closure as
-		// alternating name/hash fields. Modern Gentoo caches generally omit the
-		// legacy INHERITED key, so derive it without retaining hash tokens.
-		fields := strings.Fields(value)
-		if len(fields) == 0 {
-			break
-		}
-		inherited := make([]string, 0, (len(fields)+1)/2)
-		for i := 0; i < len(fields); i += 2 {
-			inherited = append(inherited, fields[i])
-		}
-		m.INHERITED = strings.Join(inherited, " ")
 	case "_md5_":
 		m._md5_ = value
 	case "_mtime_":

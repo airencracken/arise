@@ -16,7 +16,7 @@ var sourceFields = [...]string{
 
 func sourceValue(name, raw string) string {
 	fields := strings.Fields(raw)
-	if name == "IUSE" {
+	if name == "IUSE" || name == "INHERITED" || name == "DEFINED_PHASES" {
 		slices.Sort(fields)
 	}
 	value := strings.Join(fields, " ")
@@ -42,8 +42,17 @@ func SourceFingerprint(fields map[string]string) string {
 }
 
 func SourceFieldChanged(api, key, old, value string) bool {
-	if old == value || api == "7" && key == "IDEPEND" || !slices.Contains(sourceFields[:], key) {
+	if old == value || api == "7" && key == "IDEPEND" {
 		return false
+	}
+	// These declarations are available across build phases even though the
+	// resolver does not carry them in the selected recipe fingerprint.
+	switch key {
+	case "DESCRIPTION", "HOMEPAGE", "INHERITED", "DEFINED_PHASES":
+	default:
+		if !slices.Contains(sourceFields[:], key) {
+			return false
+		}
 	}
 	return sourceValue(key, old) != sourceValue(key, value)
 }

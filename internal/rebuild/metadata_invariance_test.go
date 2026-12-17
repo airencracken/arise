@@ -16,6 +16,10 @@ func TestPMSMetadataInvariance(t *testing.T) {
 				{"properties", "PROPERTIES", "PROPERTIES=interactive"},
 				{"clear", "DEPEND", "unset DEPEND"},
 				{"flags", "IUSE", "IUSE=extra"},
+				{"description", "DESCRIPTION", "DESCRIPTION=changed"},
+				{"homepage", "HOMEPAGE", "HOMEPAGE=https://changed.invalid"},
+				{"inherited", "INHERITED", "INHERITED=bogus"},
+				{"phases", "DEFINED_PHASES", "pkg_postinst() { :; }"},
 				{"stable", "", "RDEPEND='  cat/one   cat/two  '"},
 			} {
 				t.Run(tc.name, func(t *testing.T) {

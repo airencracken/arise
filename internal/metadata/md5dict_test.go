@@ -74,3 +74,31 @@ func checkInheritedCache(t *testing.T) {
 		}
 	}
 }
+
+func TestPMSCacheInheritance(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			const pairs = "_eclasses_=outer\tabc\tinner\tdef\n"
+			const legacy = "INHERITED=outer\n"
+			source := "EAPI=" + api + "\nSLOT=0\n"
+			for _, suffix := range []string{pairs + legacy, legacy + pairs, legacy + "_eclasses_=outer\tabc\n\tinner\tdef\n"} {
+				m, err := ParseCacheEntry("cat/pkg-1", []byte(source+suffix))
+				if err != nil || m.INHERITED != "outer inner" || m.Unknown["INHERITED"] != "outer" {
+					t.Errorf("incomplete closure or lost raw metadata for %q: %+v %v", suffix, m, err)
+				}
+			}
+			if _, err := ParseCacheEntry("cat/pkg-1", []byte(source+legacy+"_eclasses_=outer\tabc\tinner\n")); err == nil {
+				t.Fatal("accepted truncated closure")
+			}
+			dir := t.TempDir()
+			path := filepath.Join(dir, "entry")
+			if err := os.WriteFile(path, []byte(source+"_md5_="+SourceDigest([]byte(source))+"\n"), 0644); err != nil {
+				t.Fatal(err)
+			}
+			m := PackageMetadata{EAPI: api, INHERITED: "stale"}
+			if !NewEclassDigests(dir).ReadMD5Cache(path, []byte(source), &m) || m.INHERITED != "" {
+				t.Errorf("empty closure: %+v", m)
+			}
+		})
+	}
+}
