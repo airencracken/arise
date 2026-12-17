@@ -1,0 +1,3469 @@
+{
+  "corpus_sha256": "8757b1035cf1537a246021dcd7803abe091fe029d650f15fa56a76862916d335",
+  "pkgcore": "0.12.47",
+  "portage": "3.0.82.2",
+  "rows": [
+    {
+      "atom": "cat/pkg[x]",
+      "caller": false,
+      "eapi": "7",
+      "emerge": false,
+      "pkgcore": false,
+      "pmerge": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x]",
+      "caller": false,
+      "eapi": "7",
+      "emerge": false,
+      "pkgcore": true,
+      "pmerge": true,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[-x]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[-x]",
+      "caller": true,
+      "eapi": "7",
+      "emerge": false,
+      "pkgcore": true,
+      "pmerge": true,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[-x]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x=]",
+      "caller": false,
+      "eapi": "7",
+      "emerge": false,
+      "pkgcore": true,
+      "pmerge": true,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x=]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x=]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x=]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x=]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x=]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x=]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x=]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x=]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x=]",
+      "caller": true,
+      "eapi": "7",
+      "emerge": false,
+      "pkgcore": true,
+      "pmerge": true,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x=]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x=]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x?]",
+      "caller": false,
+      "eapi": "7",
+      "emerge": false,
+      "pkgcore": true,
+      "pmerge": true,
+      "portage": false,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x?]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x?]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x?]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x?]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x?]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x?]",
+      "caller": false,
+      "eapi": "7",
+      "emerge": false,
+      "pkgcore": true,
+      "pmerge": true,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x?]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x?]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x?]",
+      "caller": true,
+      "eapi": "7",
+      "emerge": false,
+      "pkgcore": true,
+      "pmerge": true,
+      "portage": false,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x?]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x?]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(+)]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(+)]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x(+)]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[-x(+)]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x(+)]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[-x(+)]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[-x(+)]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x(+)]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(+)=]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(+)=]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)=]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(+)=]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)=]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(+)=]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(+)=]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(+)=]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x(+)=]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(+)=]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x(+)=]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(+)=]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(+)?]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)?]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)?]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)?]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)?]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(+)?]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(+)?]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x(+)?]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(+)?]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x(+)?]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(+)?]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(+)?]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(-)]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(-)]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x(-)]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x(-)]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x(-)]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[-x(-)]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x(-)]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x(-)]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)=]",
+      "caller": false,
+      "eapi": "7",
+      "emerge": true,
+      "pkgcore": true,
+      "pmerge": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(-)=]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(-)=]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)=]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)=]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)=]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(-)=]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x(-)=]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x(-)=]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(-)=]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(-)=]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(-)=]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)?]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(-)?]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(-)?]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(-)?]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)?]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)?]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(-)?]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(-)?]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(-)?]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x(-)?]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(-)?]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(-)?]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x,-x]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x,-x]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x,-x]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x,-x]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x,-x]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x,-x]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x?,!x?]",
+      "caller": false,
+      "eapi": "7",
+      "emerge": false,
+      "pkgcore": true,
+      "pmerge": true,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x?,!x?]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x?,!x?]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x?,!x?]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x?,!x?]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x?,!x?]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x,x]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x,x]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x,x]",
+      "caller": false,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x,x]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x,x]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x,x]",
+      "caller": true,
+      "eapi": "7",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x]",
+      "caller": false,
+      "eapi": "8",
+      "emerge": false,
+      "pkgcore": false,
+      "pmerge": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x]",
+      "caller": false,
+      "eapi": "8",
+      "emerge": false,
+      "pkgcore": true,
+      "pmerge": true,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[-x]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[-x]",
+      "caller": true,
+      "eapi": "8",
+      "emerge": false,
+      "pkgcore": true,
+      "pmerge": true,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[-x]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x=]",
+      "caller": false,
+      "eapi": "8",
+      "emerge": false,
+      "pkgcore": true,
+      "pmerge": true,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x=]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x=]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x=]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x=]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x=]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x=]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x=]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x=]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x=]",
+      "caller": true,
+      "eapi": "8",
+      "emerge": false,
+      "pkgcore": true,
+      "pmerge": true,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x=]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x=]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x?]",
+      "caller": false,
+      "eapi": "8",
+      "emerge": false,
+      "pkgcore": true,
+      "pmerge": true,
+      "portage": false,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x?]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x?]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x?]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x?]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x?]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x?]",
+      "caller": false,
+      "eapi": "8",
+      "emerge": false,
+      "pkgcore": true,
+      "pmerge": true,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x?]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x?]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x?]",
+      "caller": true,
+      "eapi": "8",
+      "emerge": false,
+      "pkgcore": true,
+      "pmerge": true,
+      "portage": false,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x?]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x?]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(+)]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(+)]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x(+)]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[-x(+)]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x(+)]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[-x(+)]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[-x(+)]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x(+)]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(+)=]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(+)=]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)=]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(+)=]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)=]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(+)=]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(+)=]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(+)=]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x(+)=]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(+)=]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x(+)=]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(+)=]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(+)?]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)?]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)?]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)?]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)?]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(+)?]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(+)?]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x(+)?]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(+)?]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x(+)?]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(+)?]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(+)?]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(-)]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(-)]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x(-)]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x(-)]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x(-)]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[-x(-)]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x(-)]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x(-)]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)=]",
+      "caller": false,
+      "eapi": "8",
+      "emerge": true,
+      "pkgcore": true,
+      "pmerge": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(-)=]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(-)=]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)=]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)=]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)=]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(-)=]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x(-)=]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x(-)=]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(-)=]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(-)=]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(-)=]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)?]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(-)?]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(-)?]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(-)?]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)?]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)?]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(-)?]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(-)?]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(-)?]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x(-)?]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(-)?]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(-)?]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x,-x]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x,-x]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x,-x]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x,-x]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x,-x]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x,-x]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x?,!x?]",
+      "caller": false,
+      "eapi": "8",
+      "emerge": false,
+      "pkgcore": true,
+      "pmerge": true,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x?,!x?]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x?,!x?]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x?,!x?]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x?,!x?]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x?,!x?]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x,x]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x,x]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x,x]",
+      "caller": false,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x,x]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x,x]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x,x]",
+      "caller": true,
+      "eapi": "8",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x]",
+      "caller": false,
+      "eapi": "9",
+      "emerge": false,
+      "pkgcore": false,
+      "pmerge": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x]",
+      "caller": false,
+      "eapi": "9",
+      "emerge": false,
+      "pkgcore": true,
+      "pmerge": true,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[-x]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[-x]",
+      "caller": true,
+      "eapi": "9",
+      "emerge": false,
+      "pkgcore": true,
+      "pmerge": true,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[-x]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x=]",
+      "caller": false,
+      "eapi": "9",
+      "emerge": false,
+      "pkgcore": true,
+      "pmerge": true,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x=]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x=]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x=]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x=]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x=]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x=]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x=]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x=]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x=]",
+      "caller": true,
+      "eapi": "9",
+      "emerge": false,
+      "pkgcore": true,
+      "pmerge": true,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x=]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x=]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x?]",
+      "caller": false,
+      "eapi": "9",
+      "emerge": false,
+      "pkgcore": true,
+      "pmerge": true,
+      "portage": false,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x?]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x?]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x?]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x?]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x?]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x?]",
+      "caller": false,
+      "eapi": "9",
+      "emerge": false,
+      "pkgcore": true,
+      "pmerge": true,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x?]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x?]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x?]",
+      "caller": true,
+      "eapi": "9",
+      "emerge": false,
+      "pkgcore": true,
+      "pmerge": true,
+      "portage": false,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x?]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x?]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(+)]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(+)]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x(+)]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[-x(+)]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x(+)]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[-x(+)]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[-x(+)]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x(+)]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(+)=]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(+)=]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)=]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(+)=]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)=]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(+)=]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(+)=]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(+)=]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x(+)=]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(+)=]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x(+)=]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(+)=]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(+)?]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)?]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)?]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)?]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(+)?]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(+)?]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(+)?]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x(+)?]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(+)?]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x(+)?]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(+)?]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(+)?]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(-)]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(-)]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x(-)]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x(-)]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x(-)]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[-x(-)]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x(-)]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[-x(-)]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)=]",
+      "caller": false,
+      "eapi": "9",
+      "emerge": true,
+      "pkgcore": true,
+      "pmerge": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(-)=]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(-)=]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)=]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)=]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)=]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(-)=]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x(-)=]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x(-)=]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(-)=]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(-)=]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(-)=]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)?]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(-)?]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(-)?]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x(-)?]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)?]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x(-)?]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(-)?]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(-)?]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(-)?]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[!x(-)?]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "absent",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(-)?]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[!x(-)?]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x,-x]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x,-x]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x,-x]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x,-x]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x,-x]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x,-x]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x?,!x?]",
+      "caller": false,
+      "eapi": "9",
+      "emerge": false,
+      "pkgcore": true,
+      "pmerge": true,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x?,!x?]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "off",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x?,!x?]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "on",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x?,!x?]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x?,!x?]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x?,!x?]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x,x]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x,x]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x,x]",
+      "caller": false,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    },
+    {
+      "atom": "cat/pkg[x,x]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "absent",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x,x]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": false,
+      "portage": false,
+      "provider": "off",
+      "want": false
+    },
+    {
+      "atom": "cat/pkg[x,x]",
+      "caller": true,
+      "eapi": "9",
+      "pkgcore": true,
+      "portage": true,
+      "provider": "on",
+      "want": true
+    }
+  ]
+}

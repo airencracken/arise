@@ -210,7 +210,7 @@ CHECKS = {
 			*[f"TestPMSHeaderIdentity/{api}/{mode}" for api in EAPIS for mode in ("defined", "reserved", "names")],
 			*[f"{case}/{eapi}" for case in ("TestPMSRepositoryCache", "TestPMSRepositoryProfileEAPI", "TestPMSRepositoryLayout") for eapi in EAPIS]],
 		"internal/distfiles": ["TestPMSSourceGroups", "TestPMSDistfileNames"],
-		"internal/fetch": ["TestSelectiveFetchDoesNotLeakPermission", "TestFailedOverrideDoesNotTryRestrictedFallback",
+		"internal/fetch": ["TestPMSFlatFilename/7", "TestSelectiveFetchDoesNotLeakPermission", "TestFailedOverrideDoesNotTryRestrictedFallback",
 			*[f"TestPMSNamedMirrors/{eapi}/{mode}" for eapi in EAPIS
 				for mode in ("root", "path", "mixed", "gentoo", "missing", "restricted", "long")],
 			*[f"TestPMSFetchRestrictions/{eapi}" for eapi in EAPIS],

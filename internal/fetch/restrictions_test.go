@@ -215,3 +215,33 @@ func TestFailedOverrideDoesNotTryRestrictedFallback(t *testing.T) {
 		t.Fatalf("requests %v error %v", requests, err)
 	}
 }
+
+// PMS 7 section 8.2.10 permits only mirrors for a bare filename. A
+// percent sign in a DIST name is literal and need not start a URL escape.
+func TestPMSFlatFilename(t *testing.T) {
+	t.Run("7", checkFlatFilename)
+}
+
+func checkFlatFilename(t *testing.T) {
+	const name = "source%zz.tar"
+	for _, restriction := range []string{"", "mirror", "fetch"} {
+		var requests []string
+		client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			requests = append(requests, r.URL.String())
+			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader("ok"))}, nil
+		})}
+		cfg := FetchConfig{EAPI: "7", DistfilesDir: t.TempDir(), GentooMirrors: []string{"https://mirror.example"}}
+		cfg.ApplyRestrictions(strings.Fields(restriction))
+		artifact := testArtifact([]byte("ok"), name)
+		artifact.Name = name
+		_, err := (&Fetcher{Client: client}).Acquire(t.Context(), []distfiles.Artifact{artifact}, cfg)
+		var manual *ManualFetchRequiredError
+		if restriction == "" {
+			if err != nil || len(requests) != 1 || !strings.HasPrefix(requests[0], "https://mirror.example/distfiles/") || !strings.HasSuffix(requests[0], "/source%25zz.tar") {
+				t.Errorf("expected literal filename from mirror, got %v, %v", requests, err)
+			}
+		} else if err == nil || len(requests) != 0 || (restriction == "fetch") != errors.As(err, &manual) {
+			t.Errorf("RESTRICT=%s: requests=%v, error=%v", restriction, requests, err)
+		}
+	}
+}
