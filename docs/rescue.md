@@ -79,6 +79,38 @@ Use `arise --pretend rescue` for a preview with an existing index.
 Piped answers cannot approve a repair. For automation, use the
 [explicit approval workflow](#apply-a-reviewed-repair).
 
+## Test the repaired program
+
+**Development builds** distinguish static checks from functional tests.
+A clean database can coexist with a broken compiler. Guided rescue prints
+suggested tests for supported packages after a repair. Running them is
+a separate decision.
+
+Use an unprivileged account on a **trusted local system**. These tests run
+installed code with your permissions. Use `arise doctor rescue` for a mounted
+root or an installation you cannot trust. Preview the program path first.
+Choose one test and substitute the installed version.
+
+```sh
+arise --pretend rescue verify clang:19
+arise rescue verify clang:19
+arise --json rescue verify perl
+arise rescue verify python-cffi:3.14
+arise rescue verify rust-bin:1.98.1
+```
+
+Clang and Rust must compile, link and run a native program in a private
+temporary directory. If execution fails with permission denied, check
+whether `TMPDIR` permits execution. The Perl test parses an option with
+`Getopt::Long`. The Python test imports CFFI and allocates a native integer.
+Each test has a 45-second limit and leaves package records alone.
+
+A preview and a successful test both exit 0. Only a successful test sets
+`verified` to true in JSON. A failed check exits 1. Inspect `stage` and
+`problem` before retrying. An invalid selector exits 2. Passing one test
+says nothing about old consumers that still need a different ABI. Repeat
+the original failing workload and [check the repaired system](#check-the-repaired-system).
+
 ## Start when emerge cannot run
 
 **Arise 0.0.66 and later** include read-only recovery checks. Copy the
@@ -305,7 +337,16 @@ arise doctor deps --suggest
 arise doctor deps --without virtual/example-1 virtual/other-2
 ```
 
-On development builds, **Check installed provider metadata** groups
+Development builds group version, slot/subslot binding and USE failures
+under **Installed providers outside recorded requirements**. Use
+`arise --verbose doctor deps` to see the consumers or read
+`provider_conflicts` in the JSON from `doctor deps` or `doctor rescue`.
+For example, several Perl modules can require older Perl subslots even
+when the current interpreter works. Check which modules need rebuilding
+before considering a downgrade. A group counts each finding once. An
+alternative may allow a different package, so review the original expression.
+
+**Check installed provider metadata** groups
 direct requirements by the installed package that could satisfy them.
 It appears when the version, slot and repository match and declaring
 flags already enabled in the provider's USE would satisfy the entire

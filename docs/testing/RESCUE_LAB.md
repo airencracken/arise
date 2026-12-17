@@ -98,3 +98,71 @@ go test ./internal/planvalidate -run TestProviderFlagGapsRespectInstalledConstra
 
 These fixtures exercise the diagnostic decisions without a VM. A passing
 fixture cannot establish that a compiler can produce an object file.
+
+## Separate metadata from a working compiler
+
+Run these checks as an ordinary user inside a trusted, disposable guest.
+Choose the broken and control slots from the guest.
+
+```sh
+arise --json doctor deps
+arise --json doctor llvm
+arise --pretend rescue verify clang:19
+arise --json rescue verify clang:19
+arise --json rescue verify clang:22
+```
+
+Save exit codes and JSON before the repair, after restoring declarations,
+after replacing the compiler and after reboot. Compare the individual
+findings as well as the provider groups. Restoring declarations should
+leave missing targets detectable. A compiler repair must pass the same
+native workload that failed originally. Compare the exact enabled target
+list with the slot's `llvm-config --targets-built`. Test a second target
+with a freestanding object file if that backend was requested.
+
+## Interrupt a metadata repair
+
+Use a fresh writable copy for each case. The following regression tests
+run without a guest and need no access to a live VDB.
+
+```sh
+go test ./internal/journal -run TestRollbackAfterCommitDirectorySyncFailure
+go test ./internal/moveinst -run TestRecoverInterruptedMetadataWrites
+go test ./cmd/arise -run 'TestMaintainVDBReportsInterruptedOperationBeforeNoOp|TestRescueDoesNotDeferDamageOnReinstalledPackage'
+go test ./internal/planvalidate -run TestProviderConflicts
+go test ./internal/rescueverify
+```
+
+For the reboot test, instrument a disposable build only. Terminate the
+process after writing both records but before publishing the commit.
+Reboot. A retry must point to the active transaction even if both files
+already look correct. Interrupt rollback after restoring one entry.
+Reboot, recover with a normal binary and compare both original files and
+the complete dependency report. A second rollback must do nothing.
+Retry the reviewed repair and verify the result after another reboot.
+
+Repeat with a failed directory sync after publishing the commit. Before
+restoring any entry the journal must durably record that recovery is
+active. In a separate trial, terminate immediately after the commit
+rename. If the commit survives reboot, recovery must leave it intact.
+A process kill followed by a clean guest reboot does not test power loss.
+
+## Check the package checkpoint
+
+On a Gentoo test machine with Bubblewrap, GCC and `script`, build a static
+binary and run the following disposable-root checks as an ordinary user.
+The fixtures bind system tools read-only and use a temporary package database.
+
+```sh
+CGO_ENABLED=0 go build -o ./arise ./cmd/arise
+python3 -B scripts/check-parallel-resume.py ./arise
+python3 -B scripts/check-parallel-resume.py ./arise --worker-loss
+python3 -B scripts/check-parallel-resume.py ./arise --commit-loss
+```
+
+The first check interrupts two builds after their prerequisites finish,
+then verifies six installs and the final world selections. The second loses
+a compiler worker. The last kills the coordinator while the committed
+package is in `pkg_postinst`. Expect both replay and resume cleanup to
+refuse that checkpoint. Inspect the installed files and the unfinished
+hook before deciding how to proceed.

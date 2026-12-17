@@ -1017,6 +1017,26 @@ Check remaining damage with \fBarise doctor deps\fR.
 arise rescue plan \-\-recovery\-policy=targeted dev\-lang/python:3.13
 .fi
 .TP
+\fBrescue verify\fR \fITARGET\fR
+Run one functional test as an unprivileged user on a trusted local system.
+This executes installed code. Guided repair only suggests tests.
+For mounted roots use \fBarise doctor rescue\fR.
+Preview the executable path first. Select the installed version.
+.nf
+arise \-\-pretend rescue verify clang:19
+arise rescue verify clang:19
+arise rescue verify rust\-bin:1.98.1
+arise \-\-json rescue verify perl
+arise rescue verify python\-cffi:3.14
+.fi
+Clang and Rust compile, link and run a native program in a private
+temporary directory. Check TMPDIR if execution is denied.
+Perl parses an option with Getopt::Long. Python allocates an integer
+using CFFI. Each test has a 45 second limit.
+A preview or pass exits 0. Only a pass sets the JSON verified field.
+A failed check exits 1 and an invalid target exits 2.
+Repeat the original workload to check affected consumers.
+.TP
 \fBrescue bootstrap\fR [\fB\-\-python\fR \fI3.X\fR] [\fB\-\-create\fR]
 Preview temporary Python and emerge entry points without a backup.
 Use \fB\-\-create\fR on a trusted target or in its prepared chroot.
@@ -1084,7 +1104,10 @@ return status 1. Accepts global \fB\-\-json\fR.
 .TP
 \fBdoctor deps [\-\-suggest | \-\-without CPV ...]\fR
 Report installed RDEPEND, PDEPEND and REQUIRED_USE findings. Check
-flag names against IUSE_EFFECTIVE when present. Inspect groups of enabled
+flag names against IUSE_EFFECTIVE when present. Review installed
+providers grouped by version, subslot and USE requirements. Check
+the original alternatives before changing a provider.
+Inspect groups of enabled
 provider flags missing from stored declarations with
 .BR "arise \-\-verbose doctor deps" .
 Verify the original build before changing metadata. Use

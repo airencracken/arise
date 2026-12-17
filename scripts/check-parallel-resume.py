@@ -17,7 +17,10 @@ KEYWORDS="amd64"
 SLOT="0"
 S="${WORKDIR}"
 src_compile() {
-	if [[ -e /hold-${PN} ]]; then sleep 45; fi
+	if [[ -e /hold-${PN} ]]; then
+		: > "${T}/arise-checkpoint-ready" || die
+		sleep 45
+	fi
 	printf 'int demo(void){return 42;}\n' > demo.c || die
 	gcc -c demo.c -o "${PN}.o" || die
 }
@@ -31,9 +34,11 @@ first=$1
 shift
 /arise "$@" &
 worker=$!
-for ((n=0;n<600;n++)); do
-	if [[ -e "/var/db/pkg/$first/CONTENTS" ]]; then
-		sleep 0.3
+# CONTENTS may be visible during postinst. Interrupt only once the next
+# build is running, after the previous transaction and its hooks finished.
+for ((n=0;n<800;n++)); do
+	if [[ -e "/var/db/pkg/$first/CONTENTS" ]] &&
+		[[ -n $(find /var/tmp/arise -name arise-checkpoint-ready -print -quit) ]]; then
 		kill -TERM "$worker" || exit 2
 		break
 	fi
@@ -98,6 +103,13 @@ def isolated_runner(root, binary):
 
 def check(root, binary):
     prepare(root)
+    # A held build owns a shared phase guard. An unrelated install must
+    # wait for it, so make each checkpoint a prerequisite of the next
+    # batch. The four remaining packages can still build in parallel.
+    for i, atom in enumerate(ATOMS[1:]):
+        prereq = ATOMS[min(i, 1)]
+        recipe = root / "var/db/repos/gentoo" / atom / (Path(atom).name + "-1.ebuild")
+        write(recipe, EBUILD + f'BDEPEND="{prereq}"\n')
     run = isolated_runner(root, binary)
     run(["/arise", "index"], 0)
     resume = root / "var/tmp/arise/resume"
@@ -162,17 +174,18 @@ def check_guided_rescue(root, run):
     assert bad.read_text() == "app-misc/missing\n" and not sets.exists()
 
     out = run(terminal, 0, "yes\n")
-    assert "Rescue verified" in out and "Back up and apply" in out, out
+    assert "Package records and static checks passed" in out and "Functional checks pending" in out and "Back up and apply" in out, out
     assert not old.exists() and (old.parent / "alpha-2/CONTENTS").is_file()
     assert list(sets.glob("*/manifest.json")) and selections == world.read_bytes()
     run(["/arise", "doctor", "rescue"], 0)
-    assert "No repairs indicated" in run(terminal, 0, "")
+    out = run(terminal, 0, "")
+    assert "No repairs indicated by static checks" in out and "Installed programs were not run" in out, out
     # The current recipe has no dependencies. A stale installed requirement
     # must remain diagnosable without blocking a rebuild of that same version.
     write(old.parent / "alpha-2/RDEPEND", "app-misc/missing\n")
     assert "doctor deps" in run(["/arise", "doctor", "rescue"], 1)
     out = run(terminal, 0, "yes\n")
-    assert "Rescue verified" in out and "reinstall  app-misc/alpha-2" in out, out
+    assert "Package records and static checks passed" in out and "Functional checks pending" in out and "reinstall  app-misc/alpha-2" in out, out
     run(["/arise", "doctor", "rescue"], 0)
     assert world.read_bytes() == selections
     check_recovery_reuse(root, run)
@@ -198,7 +211,10 @@ def check_recovery_reuse(root, run):
     targets = ATOMS[1:4]
     repo = root / "var/db/repos/gentoo"
     for atom in targets:
-        write(repo / atom / (Path(atom).name + "-2.ebuild"), EBUILD)
+        # Require the incoming version so the held builds cannot start
+        # while the first upgrade is waiting for its install guard.
+        deps = "" if atom == targets[0] else f'BDEPEND="={targets[0]}-2"\n'
+        write(repo / atom / (Path(atom).name + "-2.ebuild"), EBUILD + deps)
     run(["/arise", "index"], 0)
     holds = [root / ("hold-" + Path(atom).name) for atom in targets[1:]]
     for hold in holds:
@@ -325,6 +341,54 @@ END
             assert (max(a[0], b[0]) < min(a[1], b[1])) == (memory == 512), output
 
 
+def check_commit_loss(root, binary):
+    """Lose the coordinator after commit and before postinst completes."""
+    prepare(root)
+    run = isolated_runner(root, binary)
+    recipe = root / "var/db/repos/gentoo/app-misc/alpha/alpha-1.ebuild"
+    write(recipe, EBUILD + r'''
+pkg_postinst() {
+	: > "${T}/arise-finalizing" || die
+	sleep 45
+}
+''')
+    interrupt = r'''
+/arise --jobs=2 install app-misc/alpha app-misc/bravo &
+worker=$!
+for ((n=0;n<800;n++)); do
+	if [[ -n $(find /var/tmp/arise -name arise-finalizing -print -quit 2>/dev/null) ]]; then
+		kill -KILL "$worker" || exit 2
+		wait "$worker"
+		exit "$?"
+	fi
+	kill -0 "$worker" 2>/dev/null || break
+	sleep .05
+done
+exit 3
+'''
+    # Keep the second action pending until the first finishes its hooks.
+    write(root / "var/db/repos/gentoo/app-misc/bravo/bravo-1.ebuild",
+          EBUILD + 'BDEPEND="app-misc/alpha"\n')
+    run(["/arise", "index"], 0)
+    run(["/bin/bash", "-c", interrupt], 137)
+    resume = root / "var/tmp/arise/resume"
+    state = json.loads(resume.read_bytes())
+    assert state["world_selections"] == ATOMS[:2] and state["options"]["jobs"] == 2, state
+    assert [(p["cpv"], p["completed"], p.get("finalizing", False)) for p in state["packages"]] == [
+        ("app-misc/alpha-1", False, True), ("app-misc/bravo-1", False, False)], state
+    payload = root / "opt/arise-test/alpha.o"
+    record = root / "var/db/pkg/app-misc/alpha-1/CONTENTS"
+    world = root / "var/lib/portage/world"
+    assert payload.read_bytes().startswith(b"\x7fELF") and b"/opt/arise-test/alpha.o" in record.read_bytes()
+    saved = {p: p.read_bytes() for p in [resume, payload, record, world]}
+    for args in [["--resume"], ["maintain", "resume", "--check"], ["maintain", "resume", "--fix"]]:
+        output = run(["/arise", *args], 1)
+        assert "finalization" in output and "app-misc/alpha" in output, output
+        assert all(p.read_bytes() == contents for p, contents in saved.items()), output
+        assert not (root / "var/db/pkg/app-misc/bravo-1").exists()
+    print("Verified blocked replay and preserved checkpoint after coordinator loss during postinst")
+
+
 def check_worker_loss(root, binary):
     """Lose a compile worker while it holds a jobserver, then resume."""
     prepare(root)
@@ -439,11 +503,14 @@ if __name__ == "__main__":
     elif sys.argv[2:] == ["--compilers"]:
         with tempfile.TemporaryDirectory(prefix="arise-compilers-") as tmp:
             check_compilers(Path(tmp), binary)
+    elif sys.argv[2:] == ["--commit-loss"]:
+        with tempfile.TemporaryDirectory(prefix="arise-commit-") as tmp:
+            check_commit_loss(Path(tmp), binary)
     elif sys.argv[2:] == ["--worker-loss"]:
         with tempfile.TemporaryDirectory(prefix="arise-worker-") as tmp:
             check_worker_loss(Path(tmp), binary)
     elif sys.argv[2:]:
-        sys.exit("Usage: check-parallel-resume.py BINARY [--schedule|--resources|--compilers|--worker-loss]")
+        sys.exit("Usage: check-parallel-resume.py BINARY [--schedule|--resources|--compilers|--worker-loss|--commit-loss]")
     else:
         with tempfile.TemporaryDirectory(prefix="arise-parallel-") as tmp:
             check(Path(tmp), binary)

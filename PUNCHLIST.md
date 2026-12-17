@@ -35,12 +35,13 @@ Updated 2026-12-17. Keep only open work here. See the
   **Done when:** every difference is explained or reduced to a regression,
   using [the comparator](internal/plancompare) and identical frozen inputs.
 
-- [ ] **S02 — Resume after abrupt termination.** Extend the two-interruption
-  [CLI test](scripts/check-parallel-resume.py) from SIGTERM to worker loss
-  and process death during a commit. Check abandoned work and log markers.
-  **Done when:** [CLI tests](cmd/arise/install_planning_audit_test.go)
-  verify exact remaining actions, selections, options and exit status on
-  the original root, and reject mismatched executor and cleaner checkpoints.
+- [ ] **S02 — Resume after abrupt termination.** Extend the
+  [worker and post-install interruption tests](docs/testing/RESCUE_LAB.md#check-the-package-checkpoint)
+  to coordinator death before a source or binary package commit. Check
+  abandoned work and log markers. Repeat on a rebooted guest.
+  **Done when:** [CLI tests](scripts/check-parallel-resume.py) verify exact
+  remaining actions, selections, options and exit status on the original
+  root, and reject mismatched executor and cleaner checkpoints.
 
 - [ ] **S03 — Broaden transaction failures.** Extend real source/binary workers
   through config collisions, modified-file retention, unmerge and interruption.

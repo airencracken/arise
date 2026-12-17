@@ -182,3 +182,22 @@ func TestGuidedRescueReview(t *testing.T) {
 		t.Fatalf("misleading review: %q", out)
 	}
 }
+
+func TestRescueDoesNotDeferDamageOnReinstalledPackage(t *testing.T) {
+	p := rescueFixture()
+	p.Targets = []string{"llvm-core/clang:19"}
+	action := &p.Stages[0].Actions[0]
+	action.CPV = "llvm-core/clang-19.1.7-r1"
+	action.Action = "reinstall"
+	f := rescueFinding{Area: "llvm", Subject: action.CPV, Problem: "driver shows no LLVM targets", Next: "arise doctor llvm"}
+	p.Problems = []string{f.Subject + " " + f.Problem}
+	report := rescueReport{DependenciesChecked: true, Findings: []rescueFinding{f}}
+	if err := p.checkReport(report); err == nil {
+		t.Fatal("same broken driver treated as unrelated after reinstall")
+	}
+	action.CPV = "cat/other-1"
+	p.Targets = []string{"cat/other"}
+	if err := p.checkReport(report); err != nil {
+		t.Fatalf("unrelated existing problem: %v", err)
+	}
+}

@@ -39,7 +39,7 @@ func guideRescue(ctx context.Context) error {
 		return fmt.Errorf("diagnosis only for alternate roots or databases. Run arise rescue inside a prepared target chroot")
 	}
 	if len(report.Findings) == 0 {
-		fmt.Println("No repairs indicated. If an update is blocked, try arise solve @world with a current index.")
+		fmt.Println("No repairs indicated by static checks. Installed programs were not run. If an update is blocked, try arise solve @world with a current index.")
 		return nil
 	}
 	if report.manualOnly() {

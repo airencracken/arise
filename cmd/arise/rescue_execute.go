@@ -145,10 +145,14 @@ func (p rescueApproval) verifyResult(ctx context.Context) error {
 		return err
 	}
 	if len(report.Findings) == 0 {
-		fmt.Println("Rescue verified. The installed system checks found no remaining issues.")
+		fmt.Println("Package records and static checks passed.")
 	} else {
-		fmt.Println("Package repair verified. Review the remaining findings separately.")
+		fmt.Println("Package records match the plan. Review the remaining findings below.")
 		fmt.Print(report.summary(*verbose, false))
+	}
+	fmt.Println("Functional checks pending. Test the repaired programs and services on the trusted system.")
+	for _, target := range p.runtimeChecks() {
+		fmt.Println("  arise rescue verify " + target)
 	}
 	return nil
 }
@@ -182,6 +186,15 @@ func (p rescueApproval) separateFinding(f rescueFinding) bool {
 	default:
 		if len(p.Targets) == 0 && !f.manualReview() {
 			return false
+		}
+	}
+	// A targeted reinstall can retain the same CPV and the same damage.
+	// Only unrelated pre-existing failures are eligible for deferral.
+	for _, stage := range p.Stages {
+		for _, a := range stage.Actions {
+			if (a.Domain == "" || a.Domain == "ROOT") && a.CPV == f.Subject {
+				return false
+			}
 		}
 	}
 	return slices.Contains(p.Problems, f.Subject+" "+f.Problem)

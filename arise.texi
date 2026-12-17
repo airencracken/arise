@@ -719,6 +719,28 @@ arise rescue plan --recovery-policy=targeted dev-lang/python:3.13
 Review the deferred findings in each stage. Repeat the policy when
 approving a saved plan. Run @code{arise doctor deps} after the repair.
 
+@item rescue verify @var{target}
+Run one functional test with your permissions on a trusted local system.
+Use an unprivileged account. Guided repair only suggests tests. For mounted
+roots, use @code{arise doctor rescue}. Preview the path before running the
+test and select the installed version.
+
+@example
+arise --pretend rescue verify clang:19
+arise rescue verify clang:19
+arise rescue verify rust-bin:1.98.1
+arise --json rescue verify perl
+arise rescue verify python-cffi:3.14
+@end example
+
+Clang and Rust compile, link and run a native program. The private
+temporary directory must permit execution. Check @env{TMPDIR} if the
+program cannot run. Perl parses an option with @code{Getopt::Long}.
+Python allocates a native integer using CFFI. Each test has a 45 second
+limit. A preview or pass exits 0. Only a pass sets @code{verified} to
+true in JSON. A failed check exits 1 and an invalid target exits 2.
+Repeat the original workload to check affected consumers.
+
 @item rescue bootstrap [--python @var{minor}] [--create]
 Preview temporary Python and emerge entry points without a backup.
 Use @option{--create} inside a trusted target or prepared chroot to
@@ -790,6 +812,10 @@ return status 1. Global @option{--json} is supported.
 @item doctor deps [--suggest | --without @var{cpv} ...]
 Report installed RDEPEND, PDEPEND and REQUIRED_USE findings without an
 index. Check stored flags against @file{IUSE_EFFECTIVE} when present.
+Use the @code{provider_conflicts} groups in JSON to trace version,
+subslot and USE requirements to installed providers. Several consumers
+might need rebuilding against a newer interpreter. Check the original
+alternatives before changing a provider.
 Use @code{arise --verbose doctor deps} to see enabled flags missing
 from provider declarations. Check installed features independently.
 For example, @code{arise doctor llvm} can still find missing compiler
