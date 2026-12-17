@@ -413,6 +413,7 @@ CHECKS = {
 				for mode in ("source", "binary") for move in ("category", "name", "chain")],
 			*[f"TestPMSArchitectureBinding/{api}" for api in EAPIS],
 			*[f"TestPMSArchitecturePolicy/{api}/{mode}" for api in EAPIS for mode in ("allowed", "restricted")],
+			*[f"TestPMSSavedProfile/{eapi}/{mode}" for eapi in EAPIS for mode in ("source", "binary")],
 			*[f"TestPMSInstalledState/{eapi}/{mode}" for eapi in EAPIS for mode in ("source", "binary")],
 			*[f"TestPMSInstalledOverlay/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSInstalledDetached/{eapi}" for eapi in EAPIS],

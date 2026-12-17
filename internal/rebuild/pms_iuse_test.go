@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/docs/compatibility"
 )
 
@@ -16,17 +15,18 @@ func TestPMSImplicitIUSE(t *testing.T) {
 		t.Run(eapi, func(t *testing.T) {
 			t.Parallel()
 			cfg, eb := prefixFixture(t)
-			cfg.PortageConfig = &portage.Config{
-				UseExpand: []string{"CPU", "VIDEO_CARDS"}, UseExpandImplicit: []string{"CPU", "ARCH", "KERNEL"},
-				MakeConf: map[string]string{
-					"ARCH": "amd64", "IUSE_IMPLICIT": "prefix", "USE_EXPAND_UNPREFIXED": "ARCH KERNEL",
-					"USE_EXPAND_VALUES_ARCH": "amd64 arm64", "USE_EXPAND_VALUES_CPU": "a b",
-					"USE_EXPAND_VALUES_KERNEL": "linux bsd", "KERNEL": "bsd", "VIDEO_CARDS": "absent off",
-					"USE": "unrelated cpu_b",
-				},
-			}
-			cfg.PortageConfig.MakeConf["CFLAGS"] = "inherited"
-			cfg.PortageConfig.MakeConf["ENV_UNSET"] = "CFLAGS"
+			setLifecycleProfile(t, &cfg, eapi, `USE_EXPAND="CPU VIDEO_CARDS"
+USE_EXPAND_IMPLICIT="CPU ARCH KERNEL"
+USE_EXPAND_UNPREFIXED="ARCH KERNEL"
+USE_EXPAND_VALUES_ARCH="amd64 arm64"
+USE_EXPAND_VALUES_CPU="a b"
+USE_EXPAND_VALUES_KERNEL="linux bsd"
+IUSE_IMPLICIT="prefix"
+KERNEL="bsd"
+VIDEO_CARDS="absent off"
+USE="unrelated cpu_b"
+CFLAGS="inherited"
+ENV_UNSET="CFLAGS"`)
 			cfg.Arch = "amd64"
 			cfg.UseFlags = map[string]bool{"prefix": true, "cpu_a": true, "amd64": true, "declared": true, "linux": true, "video_cards_test": true, "off": false, "video_cards_off": false}
 			cfg.SelectedIUSE = "+declared -off video_cards_test video_cards_off"
@@ -39,6 +39,18 @@ inherit display
 REQUIRED_USE="declared !off amd64 !arm64 cpu_a !cpu_b prefix"
 S="${WORKDIR}"
 check_groups() {
+	local name
+	[[ $USE_EXPAND == "CPU VIDEO_CARDS" && $USE_EXPAND_UNPREFIXED == "ARCH KERNEL" ]] ||
+		die "lost group lists $USE_EXPAND/$USE_EXPAND_UNPREFIXED in $EBUILD_PHASE"
+	[[ $USE_EXPAND_IMPLICIT == "CPU ARCH KERNEL" && $USE_EXPAND_VALUES_CPU == "a b" ]] ||
+		die "lost implicit groups $USE_EXPAND_IMPLICIT/$USE_EXPAND_VALUES_CPU"
+	for name in USE_EXPAND USE_EXPAND_UNPREFIXED USE_EXPAND_IMPLICIT USE_EXPAND_VALUES_CPU; do
+		if [[ $EAPI == 9 ]]; then
+			if printenv "$name" >/dev/null; then die "exported $name"; fi
+		else
+			[[ $(printenv "$name") == "${!name}" ]] || die "missing export $name"
+		fi
+	done
 	[[ $KERNEL == linux && $VIDEO_CARDS == test ]] || die "unexpected group values $KERNEL/$VIDEO_CARDS"
 	use linux && use video_cards_test || die "missing selected flag"
 	use bsd && die "disabled unprefixed flag"
@@ -85,7 +97,11 @@ pkg_prerm() {
 	bash -c '[[ $OLD_SETTING == previous ]]' || die "lost export attribute"
 	in_iuse cpu_b || die "lost installed implicit flag"
 	in_iuse cpu_new && die "used new profile for old installation"
-	:
+	export REMOVE_STATE="saved $PVR"
+}
+pkg_postrm() {
+	[[ $(printenv REMOVE_STATE) == "saved $PVR" ]] || die "lost prerm export"
+	check_groups
 }
 `
 			if err := os.WriteFile(eb, []byte(source), 0644); err != nil {
@@ -96,7 +112,7 @@ pkg_prerm() {
 			}
 			db := filepath.Join(cfg.VdbDir, "app-misc/probe-1")
 			for file, want := range map[string]string{
-				"DEFINED_PHASES": "install prerm",
+				"DEFINED_PHASES": "install prerm postrm",
 				"IUSE_EFFECTIVE": "amd64 arm64 bsd cpu_a cpu_b declared linux off prefix video_cards_off video_cards_test",
 				"IUSE":           "+declared -off video_cards_test video_cards_off",
 				"USE":            "amd64 cpu_a declared linux prefix video_cards_test",
@@ -106,16 +122,21 @@ pkg_prerm() {
 					t.Errorf("%s=%q %v, want %q", file, got, err, want)
 				}
 			}
-			cfg.PortageConfig.MakeConf["USE_EXPAND_VALUES_CPU"] = "a new"
-			cfg.PortageConfig.MakeConf["USE_EXPAND_VALUES_KERNEL"] = "bsd"
-			// PMS 11.2 preserves package state across install and uninstall.
-			cfg.PortageConfig.MakeConf["ENV_UNSET"] = "CFLAGS OLD_SETTING"
+			// Load a different profile before the old package's removal hooks.
+			setLifecycleProfile(t, &cfg, eapi, `USE_EXPAND="CPU NEW_GROUP"
+USE_EXPAND_IMPLICIT="CPU"
+USE_EXPAND_VALUES_CPU="a new"
+USE_EXPAND_VALUES_KERNEL="bsd"
+ENV_UNSET="CFLAGS OLD_SETTING"`)
 			life, err := OpenInstalledLifecycle(db, &cfg)
 			if err != nil {
 				t.Fatal(err)
 			}
 			defer life.Close()
 			if err := life.Run(t.Context(), "pkg_prerm"); err != nil {
+				t.Fatal(err)
+			}
+			if err := life.Run(t.Context(), "pkg_postrm"); err != nil {
 				t.Fatal(err)
 			}
 			tabletest.Feature(t, eapi, "Supports profile-defined IUSE injection?", "Yes")

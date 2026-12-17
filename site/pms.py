@@ -105,6 +105,7 @@ WORKER_SECTIONS = {
 }
 
 REBUILD_SECTIONS = {
+	"TestPMSSavedProfile": ("9.1", "11.1", "11.2"),
 	"TestPMSInstalledState": ("9.1", "9.1.12", "9.1.13", "9.1.14", "9.1.15", "9.2", "11.2"),
 	"TestPMSInstalledOverlay": ("9.1", "9.1.12", "9.1.13", "9.1.14", "9.1.15", "11.2"),
 	"TestPMSInstalledDetached": ("9.1", "9.1.15", "12.3.4"),
