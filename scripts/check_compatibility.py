@@ -223,6 +223,10 @@ CHECKS = {
 			*[f"TestPMSProfileCatalog/{eapi}/{mode}" for eapi in EAPIS
 				for mode in ("selected", "missing", "dangling", "invalid", "malformed", "escape")],
 			*[f"TestPMSProfileDeprecation/{eapi}" for eapi in EAPIS], "TestPMSInfoAssets", "TestPMSInfoInvalidList", *[f"TestPMSInfoPackages/{eapi}" for eapi in EAPIS],
+			*[f"TestPMSFetchRequests/{api}/{mode}" for api in EAPIS for mode in (
+				"use-on", "use-off", "arch-restrict", "full-uri", "implicit-rename", "named-rename", "named-fallback",
+				"mirror-failure", "all-fail", "manual", "verified", "selective-fetch", "selective-mirror", "inactive-exception")],
+			*[f"TestPMSFetchTargetArch/{api}" for api in EAPIS],
 			"TestPMSInheritedMirrors", *[f"TestPMSFetchOnlyPolicy/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSFetchOnlyNofetch/{eapi}" for eapi in EAPIS]],
 		"internal/depstring": ["TestRecordedAtomFeatures", *[f"TestPMSAtomGrammar/{api}" for api in EAPIS],
@@ -481,7 +485,7 @@ CHECKS = {
 			*[f"TestPrefixBinaryImageBoundary/{case}" for case in ("archive", "preinst")],
 			*[f"TestBinaryLifecycleRefusal/{case}" for case in ("wrong-key", "unsigned-policy", "missing-function", "pretend", "setup")],
 			*[f"TestBinaryReplacementRollback/{case}" for case in ("prerm", "postrm", "incompatible", "missing-state", "damaged", "mismatched")]],
-		"internal/fetch": ["TestSharedDistfileIndependentPolicy", "TestDistfileCacheIdentity", "TestTransferManifestBound", "TestFTPContextCancellation"],
+		"internal/fetch": ["TestSharedDistfileIndependentPolicy", "TestDistfileCacheIdentity", "TestTransferManifestBound", "TestFTPContextCancellation", "TestHTTPDistfileRepresentation"],
 		"internal/vdbrepair": ["TestRejectStaleEclassRepair"],
 		"internal/executor": [*[f"TestPostCommitBarrier/jobs={jobs}" for jobs in (1, 3)],
 			"TestResumeLeaseCoversPreflight", "TestResumeRechecksAfterPreflight",

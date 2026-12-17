@@ -1209,6 +1209,7 @@ licenses a particular administrator has accepted.
 
 ## Check a restricted download
 
+See the [source download audit](PMS_FETCH.md) for request traces and failure cases.
 Run `arise --fetchonly category/package` to fill `DISTDIR` without
 building. If a manual download is required, Arise runs the ebuild's
 `pkg_nofetch` instructions. Check `arise info --value DISTDIR`, put
@@ -1225,7 +1226,7 @@ and then its masters for a missing group.
 Run `make test-live-source-groups` with Portage available to Python 3.14.
 It compares source order, renames and filenames and checks the selected
 files against each package's Manifest without downloading them. On
-2026-12-15, all 36,947 selections across 30,325 versions agreed with
+2026-12-16, all 36,947 selections across 30,325 versions agreed with
 Portage 3.0.82.2. The 3,311 versions with parentheses in `SRC_URI` used
 three flag sets. Other versions used one. The [transfer tests](../../internal/fetch/ftp_test.go)
 use local servers. They do not measure public mirror availability.

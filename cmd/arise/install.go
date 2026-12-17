@@ -1896,12 +1896,13 @@ func fetchPlanAction(ctx context.Context, action resolve.PkgAction, cfg *rebuild
 		return fmt.Errorf("%s: %w", action.Atom, err)
 	}
 	config := fetch.FetchConfig{EAPI: action.EAPI, DistfilesDir: cfg.DistfilesDir, GentooMirrors: cfg.GentooMirrors, MirrorGroups: mirrorGroups, Progress: cfg.FetchProgress}
-	restrict, err := phaseproto.EvaluatePolicyExpression(action.Restrict, action.UseFlags)
+	use := rebuild.UseFlagsWithArch(action.UseFlags, cfg.Arch)
+	restrict, err := phaseproto.EvaluatePolicyExpression(action.Restrict, use)
 	if err != nil {
 		return fmt.Errorf("%s: evaluate RESTRICT for fetch: %w", action.Atom, err)
 	}
 	config.ApplyRestrictions(restrict)
-	if _, err := cfg.Fetcher.AcquireManifest(ctx, manifest, action.SrcURI, action.UseFlags, config); err != nil {
+	if _, err := cfg.Fetcher.AcquireManifest(ctx, manifest, action.SrcURI, use, config); err != nil {
 		return &executor.ActionError{Package: executionActionLabel(action), Err: err}
 	}
 	return nil

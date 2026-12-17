@@ -159,6 +159,8 @@ CASE_SECTIONS = {
 		"TestPMSBuildRootAudit": ("8.1", "11.1.3"),
 		"TestPMSBuildRootPlanning": ("8.1", "11.1.3"),
 		"TestPMSFetchOnlyNofetch": ("9.1.16",),
+		"TestPMSFetchRequests": ("7.3.2", "7.3.6"),
+		"TestPMSFetchTargetArch": ("7.3.2", "7.3.6"),
 		"TestPMSFetchOnlyPolicy": ("7.3.2", "7.3.6"),
 		"TestPMSUseDescriptions": ("4.4.3",),
 		"TestPMSLicensePaths": ("4.5",),
@@ -507,6 +509,11 @@ def case_references(package, case, eapi):
 	if not sections:
 		return
 	mode = case.split("/")[-1]
+	if name == "TestPMSFetchRequests":
+		if mode.startswith("named-"):
+			sections = ("4.4.2", "7.3.2", "7.3.6")
+		elif mode in ("implicit-rename", "mirror-failure", "all-fail"):
+			sections = ("7.3.2",)
 	if name == "TestPMSEnvironmentCorpus":
 		probe = case.split("/")[2]
 		if probe in ("ordinary", "unset", "profile"):

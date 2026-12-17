@@ -132,24 +132,24 @@ ENV	9	7.4	1990	1	must	checked	Keep special variables out of the EAPI 9 process e
 ENV	9	11.1	3259	1	must	checked	Define meaningful variables per phase.	TestPMSEnvironmentCorpus/9/identity/batch	docs/compatibility/PMS_ENV.md
 ENV	9	11.1	3271	1	must	checked	Pass required values to external helpers.	TestPMSEnvironmentCorpus/9/external/split	docs/compatibility/PMS_ENV.md
 ENV	9	11.1	3276	1	must	checked	Pass profile variables subject to exceptions.	TestPMSEnvironmentCorpus/9/profile/split	docs/compatibility/PMS_ENV.md
-FETCH	7	8.2.8	4280	1	should	probe	Do not check mirrors for mirror-restricted sources.	TestPMSFetchRestrictions/7	-
-FETCH	7	8.2.10	4326	1	must	probe	Provide all active files in DISTDIR.	TestPMSFetchRestrictions/7	-
-FETCH	7	8.2.10	4331	1	must	probe	Use full URI locations.	TestPMSFetchRestrictions/7	-
-FETCH	7	8.2.10	4334	1	must	probe	Support explicitly named mirrors.	TestPMSNamedMirrors/7/root	-
-FETCH	7	8.2.10	4346	1	shall	probe	Download to the renamed target.	TestPMSFetchRestrictions/7	-
-FETCH	7	8.2.10	4349	1	shall	probe	Use the new name for implicit mirrors.	TestPMSFetchRestrictions/7	-
-FETCH	8	7.3.2	3320	1	must	probe	Provide all active files in DISTDIR.	TestPMSFetchRestrictions/8	-
-FETCH	8	7.3.2	3325	1	must	probe	Use full URI locations.	TestPMSFetchRestrictions/8	-
-FETCH	8	7.3.2	3328	1	must	probe	Support explicitly named mirrors.	TestPMSNamedMirrors/8/root	-
-FETCH	8	7.3.2	3340	1	shall	probe	Download to the renamed target.	TestPMSFetchRestrictions/8	-
-FETCH	8	7.3.2	3343	1	shall	probe	Use the new name for implicit mirrors.	TestPMSFetchRestrictions/8	-
-FETCH	8	7.3.6	3498	1	should	probe	Do not check mirrors for mirror-restricted sources.	TestPMSFetchRestrictions/8	-
-FETCH	9	7.3.2	1790	1	must	probe	Provide all active files in DISTDIR.	TestPMSFetchRestrictions/9	-
-FETCH	9	7.3.2	1792	1	must	probe	Use full URI locations.	TestPMSFetchRestrictions/9	-
-FETCH	9	7.3.2	1794	1	must	probe	Support explicitly named mirrors.	TestPMSNamedMirrors/9/root	-
-FETCH	9	7.3.2	1799	1	shall	probe	Download to the renamed target.	TestPMSFetchRestrictions/9	-
-FETCH	9	7.3.2	1801	1	shall	probe	Use the new name for implicit mirrors.	TestPMSFetchRestrictions/9	-
-FETCH	9	7.3.6	1890	1	should	probe	Do not check mirrors for mirror-restricted sources.	TestPMSFetchRestrictions/9	-
+FETCH	7	8.2.8	4280	1	should	checked	Apply target ARCH when evaluating mirror restrictions and contact only the origin.	TestPMSFetchRequests/7/arch-restrict	docs/compatibility/PMS_FETCH.md
+FETCH	7	8.2.10	4326	1	must	checked	Enabled sources reach DISTDIR with exact Manifest bytes. The use-off case checks the inverse.	TestPMSFetchRequests/7/use-on	docs/compatibility/PMS_FETCH.md
+FETCH	7	8.2.10	4331	1	must	checked	Request the original escaped path and query before saving under the new name.	TestPMSFetchRequests/7/full-uri	docs/compatibility/PMS_FETCH.md
+FETCH	7	8.2.10	4334	1	must	checked	Resolve the named group and preserve its source path when retrying a corrupt peer.	TestPMSFetchRequests/7/named-fallback	docs/compatibility/PMS_FETCH.md
+FETCH	7	8.2.10	4346	1	shall	checked	Save the verified bytes under the arrow target only.	TestPMSFetchRequests/7/named-rename	docs/compatibility/PMS_FETCH.md
+FETCH	7	8.2.10	4349	1	shall	checked	Request the arrow target on implicit mirrors, including the hashed layout.	TestPMSFetchRequests/7/implicit-rename	docs/compatibility/PMS_FETCH.md
+FETCH	8	7.3.2	3320	1	must	checked	Enabled sources reach DISTDIR with exact Manifest bytes. The use-off case checks the inverse.	TestPMSFetchRequests/8/use-on	docs/compatibility/PMS_FETCH.md
+FETCH	8	7.3.2	3325	1	must	checked	Request the original escaped path and query before saving under the new name.	TestPMSFetchRequests/8/full-uri	docs/compatibility/PMS_FETCH.md
+FETCH	8	7.3.2	3328	1	must	checked	Resolve the named group and preserve its source path when retrying a corrupt peer.	TestPMSFetchRequests/8/named-fallback	docs/compatibility/PMS_FETCH.md
+FETCH	8	7.3.2	3340	1	shall	checked	Save the verified bytes under the arrow target only.	TestPMSFetchRequests/8/named-rename	docs/compatibility/PMS_FETCH.md
+FETCH	8	7.3.2	3343	1	shall	checked	Request the arrow target on implicit mirrors, including the hashed layout.	TestPMSFetchRequests/8/implicit-rename	docs/compatibility/PMS_FETCH.md
+FETCH	8	7.3.6	3498	1	should	checked	Apply target ARCH when evaluating mirror restrictions and contact only the origin.	TestPMSFetchRequests/8/arch-restrict	docs/compatibility/PMS_FETCH.md
+FETCH	9	7.3.2	1790	1	must	checked	Enabled sources reach DISTDIR with exact Manifest bytes. The use-off case checks the inverse.	TestPMSFetchRequests/9/use-on	docs/compatibility/PMS_FETCH.md
+FETCH	9	7.3.2	1792	1	must	checked	Request the original escaped path and query before saving under the new name.	TestPMSFetchRequests/9/full-uri	docs/compatibility/PMS_FETCH.md
+FETCH	9	7.3.2	1794	1	must	checked	Resolve the named group and preserve its source path when retrying a corrupt peer.	TestPMSFetchRequests/9/named-fallback	docs/compatibility/PMS_FETCH.md
+FETCH	9	7.3.2	1799	1	shall	checked	Save the verified bytes under the arrow target only.	TestPMSFetchRequests/9/named-rename	docs/compatibility/PMS_FETCH.md
+FETCH	9	7.3.2	1801	1	shall	checked	Request the arrow target on implicit mirrors, including the hashed layout.	TestPMSFetchRequests/9/implicit-rename	docs/compatibility/PMS_FETCH.md
+FETCH	9	7.3.6	1890	1	should	checked	Apply target ARCH when evaluating mirror restrictions and contact only the origin.	TestPMSFetchRequests/9/arch-restrict	docs/compatibility/PMS_FETCH.md
 BLOCK	7	8.2.6.2	4080	1	must	checked	Reject active matches in the final state except for the declaring version’s weak self-block.	TestPMSBlockCorpus/7/weak-self	docs/compatibility/PMS_BLOCK.md
 BLOCK	7	8.2.6.2	4091	1	must	checked	Allow temporary weak overlap. Enforce strong ordering even when a replacement fails.	TestPMSBlockExecution/7/failed-upgrade	docs/compatibility/PMS_BLOCK.md
 BLOCK	8	8.3.2	4473	1	must	checked	Reject active matches in the final state except for the declaring version’s weak self-block.	TestPMSBlockCorpus/8/weak-self	docs/compatibility/PMS_BLOCK.md

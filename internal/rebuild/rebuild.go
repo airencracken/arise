@@ -422,7 +422,7 @@ func rebuildPackage(ctx context.Context, atomStr string, cfg *RebuildConfig) (er
 			return fmt.Errorf("rebuild: load mirror policy: %w", mirrorErr)
 		}
 		fetchCfg := fetch.FetchConfig{EAPI: eb.EAPI, DistfilesDir: cfg.DistfilesDir, GentooMirrors: cfg.GentooMirrors, MirrorGroups: mirrorGroups, Progress: cfg.FetchProgress}
-		fetchUse := useFlagsWithArch(cfg.UseFlags, cfg.Arch)
+		fetchUse := UseFlagsWithArch(cfg.UseFlags, cfg.Arch)
 		restrict, policyErr := phaseproto.EvaluatePolicyExpression(cleanEbuildValue(eb.Vars()["RESTRICT"]), fetchUse)
 		if policyErr != nil {
 			return fmt.Errorf("rebuild: evaluate RESTRICT for fetch: %w", policyErr)
@@ -982,7 +982,7 @@ func enabledUse(flags map[string]bool) string {
 }
 
 func enabledUseWithArch(flags map[string]bool, arch string) string {
-	names := useFlagsWithArch(flags, arch)
+	names := UseFlagsWithArch(flags, arch)
 	ordered := make([]string, 0, len(names))
 	for name, enabled := range names {
 		if enabled {
@@ -993,7 +993,9 @@ func enabledUseWithArch(flags map[string]bool, arch string) string {
 	return strings.Join(ordered, " ")
 }
 
-func useFlagsWithArch(flags map[string]bool, arch string) map[string]bool {
+// UseFlagsWithArch returns a private copy of the effective flags including
+// the target architecture for both source selection and RESTRICT.
+func UseFlagsWithArch(flags map[string]bool, arch string) map[string]bool {
 	result := make(map[string]bool, len(flags)+1)
 	for name, enabled := range flags {
 		result[name] = enabled
@@ -1080,7 +1082,7 @@ func runPackageNofetch(ctx context.Context, atomStr string, eb *ebuild.Ebuild, e
 			return fmt.Errorf("create directory %s: %w", directory, err)
 		}
 	}
-	names, err := distfiles.SourceNames(srcURI, useFlagsWithArch(cfg.UseFlags, cfg.Arch))
+	names, err := distfiles.SourceNames(srcURI, UseFlagsWithArch(cfg.UseFlags, cfg.Arch))
 	if err != nil {
 		return fmt.Errorf("pkg_nofetch source names: %w", err)
 	}

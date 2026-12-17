@@ -46,7 +46,7 @@ func (f *Fetcher) AcquireManifest(ctx context.Context, manifestPath, srcURI stri
 	if err != nil {
 		return distfiles.VerifiedSet{}, fmt.Errorf("fetch: open Manifest: %w", err)
 	}
-	artifacts, planErr := distfiles.Plan(manifest, srcURI, use)
+	artifacts, planErr := distfiles.PlanForEAPI(manifest, srcURI, use, cfg.EAPI)
 	closeErr := manifest.Close()
 	if planErr != nil {
 		return distfiles.VerifiedSet{}, fmt.Errorf("fetch: plan verified sources: %w", planErr)
@@ -219,6 +219,9 @@ func (f *Fetcher) transfer(ctx context.Context, source string, cfg FetchConfig, 
 	if err != nil {
 		return fmt.Errorf("prepare %s: %w", source, err)
 	}
+	// Ask for the exact representation named by the Manifest. Otherwise
+	// net/http may negotiate gzip and silently decompress a .gz distfile.
+	request.Header.Set("Accept-Encoding", "identity")
 	client := f.Client
 	if client == nil {
 		client = &http.Client{Timeout: cfg.Timeout}

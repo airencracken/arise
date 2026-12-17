@@ -70,9 +70,10 @@ func ParseLicenseFor(raw string, domain map[string]bool) (DepNode, error) {
 }
 
 // VisitSources emits enabled URI and optional rename pairs in declaration
-// order. The caller must discard any results if validation fails.
-func VisitSources(raw string, use map[string]bool, visit func(uri, rename string) error) error {
-	return walkMetadata("SRC_URI", raw, "", nil, use, visit)
+// order. A supplied EAPI also checks prefixes in inactive branches.
+// The caller must discard any results if validation fails.
+func VisitSources(raw, eapi string, use map[string]bool, visit func(uri, rename string) error) error {
+	return walkMetadata("SRC_URI", raw, eapi, nil, use, visit)
 }
 
 // Whitespace separates elements. In particular, parentheses and question

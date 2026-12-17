@@ -324,6 +324,10 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 				for state in ("present", "absent"):
 					refs = dict(case_references("cmd/arise", f"TestPMSRemovalTool/{api}/{state}", api))
 					self.assertEqual(set(refs), {"8.1", "9.1.10", "9.1.11", "9.1.12", "9.1.13", "12.3.4"})
+			src, restrict = ("8.2.10", "8.2.8") if api == "7" else ("7.3.2", "7.3.6")
+			for case, expected in (("named-rename", {"4.4.2", src, restrict}), ("implicit-rename", {src}), ("arch-restrict", {src, restrict})):
+				refs = dict(case_references("cmd/arise", f"TestPMSFetchRequests/{api}/{case}", api))
+				self.assertEqual(set(refs), expected)
 			for phase in ("pkg_setup", "src_test", "pkg_postrm", "pkg_postinst"):
 				refs = dict(case_references("internal/integration/retry", f"TestPMSInterruptedUpgrade/{api}/{phase}", api))
 				self.assertEqual(set(refs), {"9.2", "11.3"})

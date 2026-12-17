@@ -5,21 +5,27 @@ The [queue](pms-review.tsv) preserves the 175 open references at Arise
 `ed86349`. Repeated wording across editions counts several times. One
 experiment can answer several questions.
 
-[EAPI](PMS_EAPI.md), [TREE](PMS_TREE.md), [STACK](PMS_STACK.md), [USE](PMS_USE.md), [PROFILE](PMS_PROFILE.md), [ENV](PMS_ENV.md), [STATE](PMS_STATE.md) and [BLOCK](PMS_BLOCK.md) are checked for all three editions. The EAPI 7 [CWD question](DIFFERENCES.md#source-phase-directories) is resolved. The [REMOVE audit](PMS_REMOVE.md) covers both editions with IDEPEND. The [RETRY audit](PMS_RETRY.md) covers interrupted upgrades in all three editions. The separate
+## Audits
+
+- [EAPI declarations](PMS_EAPI.md), [repository layout](PMS_TREE.md)
+  and [USE assertions](PMS_USE.md)
+- [Profile policy](PMS_PROFILE.md), [profile stacking](PMS_STACK.md)
+  and [phase environments](PMS_ENV.md)
+- [Source downloads](PMS_FETCH.md), [working directories](DIFFERENCES.md#source-phase-directories)
+  and [installed environments](PMS_STATE.md)
+- [Blockers](PMS_BLOCK.md), [standalone removal](PMS_REMOVE.md)
+  and [interrupted upgrades](PMS_RETRY.md)
+
+## Verify the completed queue
+
+All 175 references in this inventory have evidence. The separate
 [child substitution question](DIFFERENCES.md#profile-substitutions) remains open.
-
-## First session
-
-Run these from the repository root.
+Review the [release criteria](PMS.md#release-criteria) before claiming compliance.
 
 ```sh
-python3 -B scripts/pms_review.py
-python3 -B scripts/pms_review.py FETCH --eapi 7
-go test -count=1 ./internal/fetch -run 'TestPMS(FetchRestrictions|NamedMirrors)'
+python3 -B scripts/pms_review.py --require-closed
+python3 -B scripts/compare_profile_stacking.py > profile-results.json
 ```
-
-Start with **FETCH**. Trace requests to a local mirror and origin.
-Check which URLs Arise avoids and which bytes arrive in DISTDIR.
 
 ## Work order
 

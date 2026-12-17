@@ -142,7 +142,7 @@ func TestLiveSourceGroups(t *testing.T) {
 				use[name] = true
 			}
 			tokens := []string{}
-			err := depstring.VisitSources(m.SRC_URI, use, func(uri, rename string) error {
+			err := depstring.VisitSources(m.SRC_URI, m.EAPI, use, func(uri, rename string) error {
 				tokens = append(tokens, uri)
 				if rename != "" {
 					tokens = append(tokens, "->", rename)

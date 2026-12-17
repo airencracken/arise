@@ -47,7 +47,7 @@ func TestPhaseBrootMatchesNativePortagePrefixContract(t *testing.T) {
 }
 
 func TestUseFlagsWithArchSelectsImplicitArchitecture(t *testing.T) {
-	got := useFlagsWithArch(map[string]bool{"ssl": true, "test": false}, "amd64")
+	got := UseFlagsWithArch(map[string]bool{"ssl": true, "test": false}, "amd64")
 	if !got["amd64"] || !got["ssl"] || got["test"] {
 		t.Fatalf("architecture-aware USE = %#v", got)
 	}

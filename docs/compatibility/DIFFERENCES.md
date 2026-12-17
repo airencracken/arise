@@ -189,6 +189,20 @@ parent sets `USE="-* one two"`, what does `OBSERVED="$USE"` read in
 the child? Arise sees all three flags. Portage and pkgcore see `three`.
 The tools can still enable the same final flags for a package.
 
+A child that references the inherited value exposes a three-way difference.
+Set `USE="one"` in the parent. In the child, write `USE="${USE} xattr"`
+followed by `OBSERVED="$USE"`. Read `OBSERVED` before applying package
+policy. The result was the same in EAPIs 7, 8 and 9.
+
+| Arise | Portage 3.0.82.2 | pkgcore 0.12.47 |
+| --- | --- | --- |
+| `one one xattr` | `xattr` | `one xattr` |
+
+Arise expands the inherited token and then stacks the expanded assignment
+with the parent. The duplicate in the substitution does not establish a
+difference in enabled package flags. This example is separate from the
+91 cases per EAPI in the downloadable comparison.
+
 The [profile audit](PMS_STACK.md) covers the final stacked lists separately.
 The table shows substitutions with tokens sorted for comparison. Ordinary
 strings keep their original spacing. Each assignment occupies one layer.

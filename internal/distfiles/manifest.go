@@ -22,13 +22,18 @@ import (
 // Plan joins enabled SRC_URI entries to their authoritative Manifest records.
 // Multiple URIs resolving to one destination become ordered fallbacks.
 func Plan(reader io.Reader, srcURI string, use map[string]bool) ([]Artifact, error) {
+	return PlanForEAPI(reader, srcURI, use, "")
+}
+
+// PlanForEAPI validates selective prefixes before dropping inactive URIs.
+func PlanForEAPI(reader io.Reader, srcURI string, use map[string]bool, eapi string) ([]Artifact, error) {
 	manifest, err := ParseManifest(reader)
 	if err != nil {
 		return nil, err
 	}
 	var ordered []string
 	byName := make(map[string]*Artifact)
-	err = visitNamedSources(srcURI, use, func(uri, name string) error {
+	err = visitNamedSources(srcURI, eapi, use, func(uri, name string) error {
 		artifact, exists := manifest[name]
 		if !exists {
 			return fmt.Errorf("manifest: selected distfile %s has no DIST record", name)
@@ -57,7 +62,7 @@ func Plan(reader io.Reader, srcURI string, use map[string]bool) ([]Artifact, err
 func SourceNames(raw string, use map[string]bool) ([]string, error) {
 	var names []string
 	seen := make(map[string]bool)
-	err := visitNamedSources(raw, use, func(_, name string) error {
+	err := visitNamedSources(raw, "", use, func(_, name string) error {
 		if !seen[name] {
 			names = append(names, name)
 			seen[name] = true
@@ -70,8 +75,8 @@ func SourceNames(raw string, use map[string]bool) ([]string, error) {
 	return names, nil
 }
 
-func visitNamedSources(raw string, use map[string]bool, visit func(string, string) error) error {
-	return depstring.VisitSources(raw, use, func(uri, name string) error {
+func visitNamedSources(raw, eapi string, use map[string]bool, visit func(string, string) error) error {
+	return depstring.VisitSources(raw, eapi, use, func(uri, name string) error {
 		if name == "" {
 			name = sourceFilename(uri)
 			if name == "" || name == "/" || name == "." || name == ".." {
