@@ -960,6 +960,15 @@ func TestPMSUseDependencyRequirements(t *testing.T) {
 		{"x,-x", false, true, true, false},
 		{"x,-x", false, false, true, false},
 		{"x(+),x(+)", false, false, false, true},
+		{"x=", true, true, true, true},
+		{"x=", false, false, true, true},
+		{"x=", false, true, true, false},
+		{"!x=", true, false, true, true},
+		{"!x=", false, true, true, true},
+		{"!x=", false, false, true, false},
+		{"x=", false, false, false, false},
+		{"x(-)=", false, false, false, true},
+		{"!x(+)=", false, false, false, true},
 	} {
 		a, err := ParsePackageAtom("dev/lib[" + tc.expr + "]")
 		if err != nil {

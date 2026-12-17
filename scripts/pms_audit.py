@@ -19,6 +19,7 @@ for package, tests in CHECKS["pms"].items():
 	for test in tests:
 		PACKAGES[test].add(package)
 
+REVIEW_HASH = "8cced4a3023d1a075957ddda6924fbd7f00780eda76f97985416adbb0b94cd40"
 PRIOR_HASH = "2de50abd95e87f4b9c353cd57f0fde7fe0be336bf796c5e9020e2057924c1e02"
 PRIOR = QUEUE.with_name("pms-prior.tsv")
 SNAPSHOTS = {
@@ -109,7 +110,7 @@ def structures(rows):
 	return headings, cases
 
 
-def sources(directory, headings, cells, conditions):
+def sources(directory, headings, cells, conditions, notes, prose):
 	keys = set()
 	for api, digest in SNAPSHOTS.items():
 		data = (directory / f"pms{api}.html").read_bytes()
@@ -118,7 +119,8 @@ def sources(directory, headings, cells, conditions):
 		scan = Source(api)
 		html = data.decode()
 		scan.feed(html)
-		pms_details.verify_source(api, html, cells, conditions)
+		pms_details.verify_source(api, html, cells, conditions, prose)
+		pms_details.verify_notes(api, html, notes)
 		count = pms_variables.reconcile(api, html, QUEUE.with_name("pms-variables.jsonl"))
 		print(f"PMS {api}    {count} required phase variables across 16 scopes")
 		scan.close()
@@ -234,6 +236,19 @@ def main():
 		conditions = list(csv.DictReader(stream, delimiter="\t"))
 	with QUEUE.with_name("pms-assertions.tsv").open(encoding="utf-8", newline="") as stream:
 		index = pms_details.assertion_index(cells, csv.DictReader(stream, delimiter="\t"), PACKAGES)
+	with QUEUE.with_name("pms-footnotes.tsv").open(encoding="utf-8", newline="") as stream:
+		notes = list(csv.DictReader(stream, delimiter="\t"))
+	if collections.Counter(row["EAPI"] for row in notes) != {"7": 5, "8": 5, "9": 7}:
+		raise ValueError("unexpected footnote inventory")
+	with QUEUE.with_name("pms-prose.tsv").open(encoding="utf-8", newline="") as stream:
+		prose = list(csv.DictReader(stream, delimiter="\t"))
+	if collections.Counter(row["EAPI"] for row in prose) != {"7": 31, "8": 32, "9": 34}:
+		raise ValueError("unexpected prose inventory")
+	rows = conditions + notes + prose
+	reviewed = pms_details.review_cases(rows, PACKAGES)
+	if pms_details.review_fingerprint(rows) != REVIEW_HASH:
+		raise ValueError("review changed source locations, scopes or test assignments")
+	related.update(reviewed)
 	families = case_families()
 	related.update(pms_details.verify_inventory(cells, conditions, headings, families))
 	for api, expected in (("7", (194, 102, 13)), ("8", (223, 102, 15)), ("9", (233, 113, 19))):
@@ -244,9 +259,10 @@ def main():
 	scopes = collections.Counter(row["Scope"] for row in conditions)
 	if scopes != {"Manager": 260, "Guest": 6, "Author": 29, "Context": 22}:
 		raise ValueError(f"review changed condition scopes {scopes}")
-	print(f"{len(cells)} table values and {len(conditions)} qualifiers across PMS 7, 8 and 9")
+	print(f"{len(cells)} table values, {len(conditions)} qualifiers and {len(notes)} footnotes across PMS 7, 8 and 9")
+	print(f"Reviews including {len(prose)} prose markers require {len(reviewed)} distinct host cases plus guest ownership checks.")
 	if args.spec_dir:
-		delta = sources(args.spec_dir, headings, cells, conditions) ^ keys
+		delta = sources(args.spec_dir, headings, cells, conditions, notes, prose) ^ keys
 		if delta:
 			raise ValueError(f"{len(delta)} unmatched source locations including {sorted(delta)[0]}")
 	print(f"{len(keys)} references    {dict(counts)}")
@@ -265,7 +281,7 @@ def main():
 		with args.observations.open("x", encoding="utf-8") as out:
 			for row in observations:
 				print(json.dumps(row, ensure_ascii=False), file=out)
-	print("Related cases do not certify every branch. Check unmarked prose and individual assertions separately.")
+	print("The inventory covers selected wording. Review remaining prose separately before claiming full conformance.")
 
 
 if __name__ == "__main__":

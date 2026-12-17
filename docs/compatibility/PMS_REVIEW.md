@@ -63,7 +63,7 @@ ownership and label tests. All six subtests must pass once each.
 The review matched all source locations and 271 numbered captions.
 Both guest tests passed on ext4 with a minimal enforcing policy on all
 three EAPIs. A full Gentoo SELinux build is still open. The worker matrix
-passed 1,039 cases on each of the split-usr host and the merged OpenRC and
+passed 1,070 cases on each of the split-usr host and the merged OpenRC and
 systemd stage3 roots. See the [environment checks](PMS.md#compare-alternate-environments).
 
 A separate configuration check selected amd64 23.0 Hardened profiles
@@ -136,10 +136,23 @@ For example, the cycle allowance in table 8.1 of PMS 7 has a runtime
 cycle test. Editions 8 and 9 instead distinguish source and binary
 prerequisites for `pkg_setup`.
 
-Review individual assertions, prose descriptions, footnotes and rules
-expressed without these words before claiming full conformance. The
-audit checks source coverage and passing related tests. It cannot infer
-semantic coverage from a test name.
+The [footnotes](pms-footnotes.tsv) cover all 17 notes in the three
+editions. The [prose inventory](pms-prose.tsv) covers 97 occurrences
+of `always`, `never`, `guarantee` and its inflections, `forbidden`,
+`prohibited` and `is an error` outside numbered tables. These inventories
+overlap. Several entries can describe the same behavior.
+
+Read `Review` for the interpretation and `Cases` for the exact tests.
+A dash marks author guidance or context. Together these three inventories
+require 374 distinct host cases plus guest ownership checks. To reproduce
+the patch and case-sensitive helper checks, run
+
+```sh
+go test -count=1 ./internal/phaseproto -run '^TestPMS(PatchFailure|QueryDomains|LiteralOptions)$'
+```
+
+The audit verifies locations and test results. Inspect the assertions to
+decide whether they cover each applicable branch.
 
 ## Work order
 
@@ -205,11 +218,13 @@ Keep Portage interoperability and Arise recovery results separate.
 
 ## Before claiming compliance
 
-The queue checks a frozen set of source references. Review individual
-conditions in tables, algorithms, exceptions and prose outside the keyword
-scan across chapters 2–14. Track additional findings
-alongside this baseline. Review every supported edition independently.
-Keep the exact HTML snapshots identifiable by SHA-256.
+Check the branches of the 38 numbered algorithms across the three editions
+against observable results. Review the 36 variable descriptions per edition
+in table 11.1 (7 and 8) or 11.2 (9). The table checker covers their scope
+and consistency columns. Review declarative rules outside the wording
+inventories in chapters 2–14. Record each gap alongside this baseline and
+check the affected editions independently. Use the hashes below to
+reproduce the source locations.
 
 | Edition | SHA-256 of the source HTML used for line numbers |
 | --- | --- |

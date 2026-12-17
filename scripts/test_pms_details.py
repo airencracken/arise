@@ -66,3 +66,44 @@ class AssertionTest(unittest.TestCase):
 				[proof | {"Package": "other"}], [proof | {"Test": "TestPMSPipeline/7/assert"}]):
 			with self.subTest(rows=rows), self.assertRaises(ValueError):
 				check([cell], rows, audit.PACKAGES)
+
+
+class ReviewTest(unittest.TestCase):
+	def test_footnotes_match_citations(self):
+		note = {"EAPI": "9", "Anchor": "fn1x12"}
+		cite = '<a href="#fn1x12">1</a>'
+		target = "<a href='#fn1x12-bk' id='fn1x12'>text</a>"
+		check = audit.pms_details.verify_notes
+		check("9", cite + cite + target, [note])
+		for source in (cite, target, cite + target + target, cite.replace("fn1", "fn2") + target):
+			with self.subTest(source=source), self.assertRaises(ValueError):
+				check("9", source, [note])
+		with self.assertRaises(ValueError):
+			check("9", cite + target, [note, note])
+
+	def test_prose_locations(self):
+		source = """<a id='x1-120002.1'></a>Always guaranteed.
+This is
+an error.<table><tr><td>never</td></tr></table><h2 class='appendixHead'>never</h2>"""
+		rows = [dict(zip(BRANCH, ("9", "2.1", line, offset, phrase))) for line, offset, phrase in (
+			("1", "1", "always"), ("1", "2", "guaranteed"), ("2", "1", "is an error"))]
+		verify_source("9", source, [], [], rows)
+		with self.assertRaises(ValueError):
+			verify_source("9", source.replace("Always", "Usually"), [], [], rows)
+
+	def test_exact_cases_and_exclusions(self):
+		review = audit.pms_details.review_cases
+		fingerprint = audit.pms_details.review_fingerprint
+		case = "TestPMSQueryDomains/8"
+		row = dict(EAPI="8", Section="12.3.4", Scope="Manager", Cases=case, Review="Match selected root")
+		guest = dict(row, Scope="Guest", Cases="TestPMSGuestOwnership/8")
+		author = dict(row, Scope="Author", Cases="-")
+		self.assertEqual(review([row, guest, author], audit.PACKAGES), {("internal/phaseproto", case)})
+		for invalid in (dict(row, Cases=case+" "+case), dict(row, Cases="TestPMSQueryDomains/7"),
+				dict(row, Cases="TestPMSQueryDomains"), dict(row, Cases=""), dict(row, Review=" "),
+				dict(guest, Cases=case), dict(author, Cases=case), dict(row, Scope="unknown")):
+			with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+				review([invalid], audit.PACKAGES)
+		self.assertEqual(fingerprint([row, author]), fingerprint([author, row]))
+		for field, value in (("Section", "12.3.5"), ("Scope", "Guest"), ("Cases", "TestPMSVersionHelpers/8")):
+			self.assertNotEqual(fingerprint([row]), fingerprint([row | {field: value}]))

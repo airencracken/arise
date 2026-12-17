@@ -58,6 +58,8 @@ def worker_cases(eapi):
 		)],
 		*[f"TestPMSHelperNamespace/{eapi}/{case}" for case in ("use", "list", "query", "status")],
 		f"TestPMSConfigConsole/{eapi}",
+		*[f"TestPMSLiteralOptions/{eapi}/{case}" for case in ("die", "data", "doc", "link", "manual", "quiet")],
+		*(["TestPMSLiteralOptions/9/pipeline"] if eapi == "9" else []),
 		f"TestPMSDefaultPrepare/{eapi}",
 		*[f"TestPMSDefaultBuild/{eapi}/{case}" for case in (
 			"batch", "split", "src_configure", "src_compile", "src_install",
@@ -94,6 +96,7 @@ def worker_cases(eapi):
 		f"TestPMSPhaseDirectories/{eapi}/fallback",
 		f"TestPMSUserPatchLocation/{eapi}",
 		f"TestPMSPatchDirectory/{eapi}",
+		*[f"TestPMSPatchFailure/{eapi}/{case}" for case in ("direct", "user", "recover", "empty")],
 		*[f"TestPMSSandboxCommands/{eapi}/{case}" for case in (
 			"read-control", "write-control", "addread", "addwrite", "addpredict", "adddeny",
 		)],
@@ -313,7 +316,7 @@ CHECKS = {
 		"internal/repositoryquery": [*[f"TestPMSVisibleRequiredUse/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSBinaryUseIndex/{api}" for api in EAPIS],
 			*[f"TestPMSDiagnosticIdentity/{eapi}" for eapi in EAPIS],
-			*[f"TestPMSRepositoryMaskSelection/{eapi}/{mode}" for eapi in EAPIS for mode in ("detached", "user", "active")],
+			*[f"TestPMSRepositoryMaskSelection/{eapi}/{mode}" for eapi in EAPIS for mode in ("detached", "user", "active", "profile", "unmasked")],
 			*[f"TestPMSMixedProfiles/{eapi}" for eapi in EAPIS],
 			"TestPMSVisibleImplicitFlags", "TestPMSUnknownRepositoryEAPI", "TestPMSLegacyBinaryMetadata", "TestPMSBinaryVersionComponents", "TestPMSSourceVersionComponents"],
 		"internal/integration/retry": [f"TestPMSInterruptedUpgrade/{api}/{phase}" for api in EAPIS for phase in (

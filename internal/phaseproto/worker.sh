@@ -144,7 +144,7 @@ ___arise_abort_owner() {
 die() {
 	local __arise_status=$?
 	(( __arise_status )) || __arise_status=1
-	if [[ ${1-} == -n ]]; then
+	if [ "${1-}" = -n ]; then
 		shift
 		if [[ ${PORTAGE_NONFATAL-} == 1 ]]; then
 			printf '%s\n' "${*:-die called}" >&2
@@ -392,29 +392,31 @@ nonfatal() {
 	# before a wrapped assert can inspect it.
 	PORTAGE_NONFATAL=1 "${1:-___arise_missing_nonfatal_command}" "${@:2}"
 }
-has_version() {
-	local __arise_domain=r
-	if [[ ${1-} == -* ]]; then
-		case ${1} in
-			-b) __arise_domain=b ;;
-			-d) __arise_domain=d ;;
-			-r) __arise_domain=r ;;
-			*) return 2 ;;
-		esac
+# Test literal options and snapshot keys with [ ] so an ebuild's
+# nocasematch setting cannot change a domain or select another package.
+# The caller owns the dynamically scoped domain.
+___arise_query_domain() {
+	if (( $# == 2 )); then
+		[ "$1" = -b ] || [ "$1" = -d ] || [ "$1" = -r ] || return 2
+		__arise_domain=${1#-}
 		shift
 	fi
-	[[ $# == 1 && $1 != -* ]] || return 2
+	[[ $# == 1 && $1 && $1 != -* ]] || return 2
+}
+has_version() {
+	local __arise_domain=r
+	___arise_query_domain "$@" || return 2
+	(( $# == 1 )) || shift
 	local __arise_query=${1-} __arise_line __arise_answer __arise_key
-	[[ $__arise_query ]] || return 2
 	__arise_key=${__arise_domain}$'\t'${__arise_query}
 	while IFS= read -r __arise_line; do
-		[[ ${__arise_line%$'\t'*} == "$__arise_key" ]] || continue
+		[ "${__arise_line%$'\t'*}" = "$__arise_key" ] || continue
 		[[ ${__arise_line##*$'\t'} == 1 ]]
 		return
 	done <<< "${___ARISE_HAS_VERSION-}"
 	# Legacy caller-provided snapshots used an unqualified query key.
 	while IFS= read -r __arise_line; do
-		[[ ${__arise_line%%$'\t'*} == "$__arise_query" ]] || continue
+		[ "${__arise_line%%$'\t'*}" = "$__arise_query" ] || continue
 		[[ ${__arise_line##*$'\t'} == 1 ]]
 		return
 	done <<< "${___ARISE_HAS_VERSION-}"
@@ -431,21 +433,12 @@ has_version() {
 }
 best_version() {
 	local __arise_domain=r __arise_query __arise_line __arise_key __arise_answer
-	if [[ ${1-} == -* ]]; then
-		case ${1} in
-			-b) __arise_domain=b ;;
-			-d) __arise_domain=d ;;
-			-r) __arise_domain=r ;;
-			*) return 2 ;;
-		esac
-		shift
-	fi
-	[[ $# == 1 && $1 != -* ]] || return 2
+	___arise_query_domain "$@" || return 2
+	(( $# == 1 )) || shift
 	__arise_query=${1-}
-	[[ $__arise_query ]] || return 2
 	__arise_key=${__arise_domain}$'\t'${__arise_query}
 	while IFS= read -r __arise_line; do
-		[[ ${__arise_line%$'\t'*} == "$__arise_key" ]] || continue
+		[ "${__arise_line%$'\t'*}" = "$__arise_key" ] || continue
 		printf '%s\n' "${__arise_line##*$'\t'}"
 		return 0
 	done <<< "${___ARISE_BEST_VERSION-}"
@@ -610,7 +603,7 @@ ver_replacing() {
 pipestatus() {
 	local -a __arise_statuses=("${PIPESTATUS[@]}")
 	local IFS=' ' __arise_status __arise_result=0
-	[[ $# == 0 || ( $# == 1 && $1 == -v ) ]] || die "usage: pipestatus [-v]"
+	(( $# == 0 )) || { (( $# == 1 )) && [ "$1" = -v ]; } || die "usage: pipestatus [-v]"
 	if (( $# )); then printf '%s\n' "${__arise_statuses[*]}"; fi
 	for __arise_status in "${__arise_statuses[@]}"; do
 		(( __arise_status == 0 )) || __arise_result=$__arise_status
@@ -788,7 +781,7 @@ ___arise_queue_paths() {
 	local target=$1 mode=include path part clean
 	shift
 	[[ ${___ARISE_RUNNING_PHASE-} == src_install ]] || die "$target may only be used in src_install"
-	[[ ${1-} != -x ]] || { mode=exclude; shift; }
+	[ "${1-}" != -x ] || { mode=exclude; shift; }
 	for path in "$@"; do
 		[[ $path ]] || die "$target requires a nonempty path"
 		# Compare complete, ED-relative components, including an explicit /.
@@ -934,7 +927,11 @@ ___arise_eapply_user() {
   T=${T:-$WORKDIR/.arise-tmp}
   mkdir -p "$T" || return
   tagfile=$T/.portage_user_patches_applied
-  [[ -f $tagfile ]] && return
+  [[ -f $tagfile ]] && return 0
+  # PMS 12.3.7 counts calls, including a nonfatal failure. A later
+  # patch may fail after earlier patches have changed the source tree.
+  [[ ! -e $tagfile && ! -L $tagfile ]] || return 1
+  : > "$tagfile" || return
   while IFS= read -r directory; do
     [[ $directory ]] || continue
     [[ -e $directory || -L $directory ]] || continue
@@ -955,7 +952,7 @@ ___arise_eapply_user() {
       eapply -- "$patch_file" || return
     done < <(printf '%s\0' "${!patch_by[@]}" | LC_ALL=C sort -z)
   fi
-  : > "$tagfile"
+  return 0
 }
 eapply() {
 	local path patch_file status separator=0
@@ -1122,7 +1119,7 @@ ___arise_install_data_tree() {
 }
 ___arise_doins() (
 	local recursive=0 source destination target name sourcedir targetdir installed=0
-	[[ ${1-} == -r ]] && { recursive=1; shift; }
+	[ "${1-}" = -r ] && { recursive=1; shift; }
 	[[ $# -gt 0 ]] || return 1
 	destination=$(___arise_image_path "$___ARISE_INSDESTTREE") || return
 	[[ -d $destination ]] || ___arise_install_dir "$destination" || return
@@ -1314,7 +1311,7 @@ dosym() { ___arise_dosym "$@" || ___arise_helper_failure; }
 ___arise_dosym() {
 	[[ ${ED-} ]] || { printf 'dosym requires ED\n'; return 1; }
 	local relative='' target destination image_destination image_root parent
-	if [[ ${1-} == -r ]]; then
+	if [ "${1-}" = -r ]; then
 		[[ ${EAPI-0} == [89] ]] || { printf 'dosym -r requires EAPI 8 or newer\n'; return 1; }
 		relative=1
 		shift
@@ -1446,7 +1443,7 @@ ___arise_dodoc() {
 	local ___ARISE_INSDESTTREE=/usr/share/doc/${PF:-package}${___ARISE_DOCDESTTREE:+/$___ARISE_DOCDESTTREE}
 	local ___ARISE_COPY_DOCS=1
 	local -a ___ARISE_INSOPTIONS=(-m0644) ___ARISE_DIROPTIONS=(-m0755) options=()
-	[[ ${1-} == -r ]] && { options=(-r); shift; }
+	[ "${1-}" = -r ] && { options=(-r); shift; }
 	[[ ${1-} == -- ]] && shift
 	(( $# )) || return 1
 	___arise_doins "${options[@]}" "$@"
@@ -1462,7 +1459,7 @@ doman() { ___arise_doman "$@" || ___arise_helper_failure; }
 ___arise_doman() {
 	local language file installed=0
 	for file in "$@"; do
-		if [[ $file == -i18n=* ]]; then
+		if [ "${file:0:6}" = -i18n= ]; then
 			language=${file#-i18n=}
 			[[ -z $language ]] || ___arise_safe_name "$language" || return 1
 		else

@@ -1,0 +1,18 @@
+EAPI	Anchor	Scope	Review	Cases
+7	fn1x3	Context	The historical kdebuild extension is outside the supported EAPIs.	-
+7	fn2x12	Manager	A repository move can change package identity. Check source and binary transitions.	TestPMSIdentityTransition/7/source/chain TestPMSIdentityTransition/7/binary/chain
+7	fn3x12	Manager	AA belongs to older editions. Confirm it is absent from both shell and child environments.	TestPMSVariableTable/7
+7	fn4x12	Manager	An ebuild cannot assume that source directories exist in global scope or on binary installs. Check the source environment and binary lifecycle separately.	TestPMSPhaseVariables/7/global/native TestPMSLifecycleEnvironment/7/binary
+7	fn5x12	Manager	Preserve the temporary paths during each connected sequence and separate the two sides of a reinstall.	TestPMSConnectedVariables/7
+8	fn1x12	Manager	A repository move can change package identity. Check source and binary transitions.	TestPMSIdentityTransition/8/source/chain TestPMSIdentityTransition/8/binary/chain
+8	fn2x12	Manager	AA belongs to older editions. Confirm it is absent from both shell and child environments.	TestPMSVariableTable/8
+8	fn3x12	Manager	An ebuild cannot assume that source directories exist in global scope or on binary installs. Check the source environment and binary lifecycle separately.	TestPMSPhaseVariables/8/global/native TestPMSLifecycleEnvironment/8/binary
+8	fn4x12	Manager	Binary setup need not have the source build roots available. Exercise both setup paths.	TestPMSBinaryStartup/8 TestPMSBuildAvailability/8
+8	fn5x12	Manager	Preserve the temporary paths during each connected sequence and separate the two sides of a reinstall.	TestPMSConnectedVariables/8
+9	fn1x12	Manager	A repository move can change package identity. Check source and binary transitions.	TestPMSIdentityTransition/9/source/chain TestPMSIdentityTransition/9/binary/chain
+9	fn2x12	Manager	AA belongs to older editions. Confirm it is absent from both shell and child environments.	TestPMSVariableTable/9
+9	fn3x12	Manager	An ebuild cannot assume that source directories exist in global scope or on binary installs. Check the source environment and binary lifecycle separately.	TestPMSPhaseVariables/9/global/native TestPMSLifecycleEnvironment/9/binary
+9	fn4x12	Manager	Binary setup need not have the source build roots available. Exercise both setup paths.	TestPMSBinaryStartup/9 TestPMSBuildAvailability/9
+9	fn5x12	Manager	IDEPEND makes BROOT available to installation and removal hooks. Check each phase and the use of native tools.	TestPMSVariableTable/9 TestPMSBuildAvailability/9
+9	fn6x12	Manager	Preserve the temporary paths during each connected sequence and separate the two sides of a reinstall.	TestPMSConnectedVariables/9
+9	fn7x12	Manager	The image path may change between source and package hooks. Validate each D and ED pair independently.	TestPMSPhaseVariables/9/src_install/prefix TestPMSPhaseVariables/9/pkg_preinst/prefix TestPMSVariableTable/9

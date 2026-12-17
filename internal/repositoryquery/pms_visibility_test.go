@@ -226,7 +226,7 @@ func TestPMSRepositoryMaskSelection(t *testing.T) {
 				vi.EAPI, vi.DependencyMetadataKnown = api, true
 			}
 			db := queryTestDB(t, records...)
-			for _, stage := range []string{"detached", "user", "active"} {
+			for _, stage := range []string{"detached", "user", "active", "profile", "unmasked"} {
 				t.Run(stage, func(t *testing.T) {
 					want := "1"
 					if stage != "detached" {
@@ -236,6 +236,16 @@ func TestPMSRepositoryMaskSelection(t *testing.T) {
 					if stage == "active" {
 						if err := os.Symlink(filepath.Join(root, "repo/profiles/leaf"), filepath.Join(root, "make.profile")); err != nil {
 							t.Fatal(err)
+						}
+					}
+					if stage == "profile" || stage == "unmasked" {
+						write("repo/profiles/leaf/package.mask", "=cat/pkg-2")
+						write("repo/profiles/package.mask/10", "=cat/pkg-3")
+						write("package.unmask", "")
+						if stage == "profile" {
+							want = "1"
+						} else {
+							write("package.unmask", "=cat/pkg-2")
 						}
 					}
 					cfg, err := portage.LoadEffectiveConfigWithEnvironment(root, nil)

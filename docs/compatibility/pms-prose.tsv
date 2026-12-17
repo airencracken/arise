@@ -1,0 +1,98 @@
+EAPI	Section	Line	Occurrence	Word	Scope	Review	Cases
+7	5.2.11	2322	1	never	Manager	Check masking and forcing against the active profile.	TestPMSProfileDecisionTable/7 TestPMSMixedProfiles/7
+7	5.2.11	2322	2	always	Manager	Check masking and forcing against the active profile.	TestPMSProfileDecisionTable/7 TestPMSMixedProfiles/7
+7	8.2.2	3831	1	is an error	Manager	Reject a conditional guard outside effective IUSE.	TestPMSDependencyFlagDomain/7 TestPMSBuiltFlagDomain/7
+7	8.2.6.4	4237	1	is an error	Manager	Distinguish a missing target flag with a default from an undeclared parent flag.	TestPMSUseDependencyRequirements TestPMSDependencyFlagDomain/7
+7	8.2.6.4	4249	1	is an error	Manager	Distinguish a missing target flag with a default from an undeclared parent flag.	TestPMSUseDependencyRequirements TestPMSDependencyFlagDomain/7
+7	8.2.7	4266	1	is an error	Manager	Check the declaration domain for metadata flags.	TestPMSMetadataFlagDomain/7 TestPMSPhaseRequiredUse/7/direct
+7	9.1.2	4486	1	guarantee	Manager	Pretend runs without a dependency or system state guarantee. Check the isolated hook and the later build boundary.	TestPMSPhaseDirectories/7 TestPMSPhaseExclusivity/7
+7	9.1.2	4487	1	guarantee	Manager	Pretend runs without a dependency or system state guarantee. Check the isolated hook and the later build boundary.	TestPMSPhaseDirectories/7 TestPMSPhaseExclusivity/7
+7	11.1.4	6780	1	always	Context	The trailing-slash convention belongs to older EAPIs. Check the selected edition in table 11.7 or 11.8.	-
+7	11.1.4	6781	1	guarantees	Context	The trailing-slash convention belongs to older EAPIs. Check the selected edition in table 11.7 or 11.8.	-
+7	11.1.4	6781	2	always	Context	The trailing-slash convention belongs to older EAPIs. Check the selected edition in table 11.7 or 11.8.	-
+7	11.1.4	6787	1	never	Manager	Check native empty roots and non-native paths without trailing slashes.	TestPMSRootNormalization/7 TestPMSVariableTable/7
+7	11.1.4	6788	1	guarantees	Manager	Check native empty roots and non-native paths without trailing slashes.	TestPMSRootNormalization/7 TestPMSVariableTable/7
+7	11.1.4	6788	2	never	Manager	Check native empty roots and non-native paths without trailing slashes.	TestPMSRootNormalization/7 TestPMSVariableTable/7
+7	12.1	6965	1	always	Author	Ebuilds may rely only on unconditional tools in the system set without declaring dependencies.	-
+7	12.1.1	6976	1	guaranteed	Manager	Probe Bash builtins and representative invocations of sed, patch, find and xargs.	TestPMSSystemCommands/7/builtins TestPMSSystemCommands/7/sed TestPMSSystemCommands/7/patch TestPMSSystemCommands/7/find-xargs
+7	12.1.1	6977	1	always	Manager	Probe Bash builtins and representative invocations of sed, patch, find and xargs.	TestPMSSystemCommands/7/builtins TestPMSSystemCommands/7/sed TestPMSSystemCommands/7/patch TestPMSSystemCommands/7/find-xargs
+7	12.3	7063	1	always	Manager	Exercise internal and external helpers. Check permitted global calls separately.	TestPMSExternalCommands/7/split TestPMSListSemantics/7/global TestPMSOutput/7/global
+7	12.3.5	7411	1	forbidden	Manager	Messages must stay off standard output.	TestPMSOutput/7/phase TestPMSOutput/7/redirect
+7	12.3.6	7531	1	guaranteed	Manager	A subshell failure must stop the owner even when the parent ignores its status.	TestPMSErrorCommands/7/subshell TestPMSErrorCommands/7/nested TestPMSErrorCommands/7/capture TestPMSLiteralOptions/7/die
+7	12.3.8	8147	1	always	Manager	Check ED with and without an offset prefix.	TestPMSPhaseVariables/7/src_install/native TestPMSPhaseVariables/7/src_install/prefix
+7	12.3.9	8195	1	is an error	Manager	Reject a missing filename.	TestPMSExternalCommands/7/batch TestPMSExternalCommands/7/split
+7	12.3.9	8252	1	is an error	Manager	Reject a directory without the recursive option.	TestPMSLiteralOptions/7/doc TestPMSInstallCommands/7/data
+7	12.3.9	8620	1	is an error	Manager	Reject terminal input for new helpers.	TestPMSInstallCommands/7/terminal
+7	12.3.11	9085	1	is an error	Manager	Reject docompress and dostrip outside src_install.	TestPMSStaging/7/docompress TestPMSStaging/7/dostrip
+7	12.3.12	9176	1	is an error	Author	The author cannot assume that USE helpers can be called at global scope.	-
+7	12.3.12	9180	1	is an error	Manager	Reject unknown flags and check use for output on both branches.	TestPMSUseQueryDomain/7 TestPMSLiteralOptions/7/quiet
+7	12.3.12	9190	1	guaranteed	Manager	Reject unknown flags and check use for output on both branches.	TestPMSUseQueryDomain/7 TestPMSLiteralOptions/7/quiet
+7	12.3.13	9404	1	guaranteed	Manager	Require silence from has on both a match and a miss.	TestPMSLiteralOptions/7/quiet
+7	12.3.14	9442	1	always	Manager	Exercise empty, interior and trailing separators in version ranges.	TestPMSVersionSemantics/7/separators TestPMSVersionHelpers/7
+7	12.3.15	9551	1	always	Manager	Exercise the default helper, documentation and library directory lookup in the worker.	TestPMSDefaultBuild/7/batch TestPMSInstallDocs/7/array TestPMSLibdirLookup/7/unset
+8	5.2.11	2391	1	never	Manager	Check masking and forcing against the active profile.	TestPMSProfileDecisionTable/8 TestPMSMixedProfiles/8
+8	5.2.11	2391	2	always	Manager	Check masking and forcing against the active profile.	TestPMSProfileDecisionTable/8 TestPMSMixedProfiles/8
+8	7.3.4	3454	1	is an error	Manager	Check the declaration domain for metadata flags.	TestPMSMetadataFlagDomain/8 TestPMSPhaseRequiredUse/8/direct
+8	8.2.2	4210	1	is an error	Manager	Reject a conditional guard outside effective IUSE.	TestPMSDependencyFlagDomain/8 TestPMSBuiltFlagDomain/8
+8	8.3.4	4644	1	is an error	Manager	Distinguish a missing target flag with a default from an undeclared parent flag.	TestPMSUseDependencyRequirements TestPMSDependencyFlagDomain/8
+8	8.3.4	4659	1	is an error	Manager	Distinguish a missing target flag with a default from an undeclared parent flag.	TestPMSUseDependencyRequirements TestPMSDependencyFlagDomain/8
+8	9.1.2	4846	1	guarantee	Manager	Pretend runs without a dependency or system state guarantee. Check the isolated hook and the later build boundary.	TestPMSPhaseDirectories/8 TestPMSPhaseExclusivity/8
+8	9.1.2	4847	1	guarantee	Manager	Pretend runs without a dependency or system state guarantee. Check the isolated hook and the later build boundary.	TestPMSPhaseDirectories/8 TestPMSPhaseExclusivity/8
+8	11.1.4	7227	1	always	Context	The trailing-slash convention belongs to older EAPIs. Check the selected edition in table 11.7 or 11.8.	-
+8	11.1.4	7228	1	guarantees	Context	The trailing-slash convention belongs to older EAPIs. Check the selected edition in table 11.7 or 11.8.	-
+8	11.1.4	7228	2	always	Context	The trailing-slash convention belongs to older EAPIs. Check the selected edition in table 11.7 or 11.8.	-
+8	11.1.4	7234	1	never	Manager	Check native empty roots and non-native paths without trailing slashes.	TestPMSRootNormalization/8 TestPMSVariableTable/8
+8	11.1.4	7235	1	guarantees	Manager	Check native empty roots and non-native paths without trailing slashes.	TestPMSRootNormalization/8 TestPMSVariableTable/8
+8	11.1.4	7235	2	never	Manager	Check native empty roots and non-native paths without trailing slashes.	TestPMSRootNormalization/8 TestPMSVariableTable/8
+8	12.1	7416	1	always	Author	Ebuilds may rely only on unconditional tools in the system set without declaring dependencies.	-
+8	12.1.1	7427	1	guaranteed	Manager	Probe Bash builtins and representative invocations of sed, patch, find and xargs.	TestPMSSystemCommands/8/builtins TestPMSSystemCommands/8/sed TestPMSSystemCommands/8/patch TestPMSSystemCommands/8/find-xargs
+8	12.1.1	7428	1	always	Manager	Probe Bash builtins and representative invocations of sed, patch, find and xargs.	TestPMSSystemCommands/8/builtins TestPMSSystemCommands/8/sed TestPMSSystemCommands/8/patch TestPMSSystemCommands/8/find-xargs
+8	12.3	7515	1	always	Manager	Exercise internal and external helpers. Check permitted global calls separately.	TestPMSExternalCommands/8/split TestPMSListSemantics/8/global TestPMSOutput/8/global
+8	12.3.5	7918	1	forbidden	Manager	Messages must stay off standard output.	TestPMSOutput/8/phase TestPMSOutput/8/redirect
+8	12.3.6	8059	1	guaranteed	Manager	A subshell failure must stop the owner even when the parent ignores its status.	TestPMSErrorCommands/8/subshell TestPMSErrorCommands/8/nested TestPMSErrorCommands/8/capture TestPMSLiteralOptions/8/die
+8	12.3.8	8749	1	always	Manager	Check ED with and without an offset prefix.	TestPMSPhaseVariables/8/src_install/native TestPMSPhaseVariables/8/src_install/prefix
+8	12.3.9	8797	1	is an error	Manager	Reject a missing filename.	TestPMSExternalCommands/8/batch TestPMSExternalCommands/8/split
+8	12.3.9	8868	1	is an error	Manager	Reject a directory without the recursive option.	TestPMSLiteralOptions/8/doc TestPMSInstallCommands/8/data
+8	12.3.9	9259	1	is an error	Manager	Reject a relative target in relative symlink mode.	TestPMSInstallCommands/8/relative
+8	12.3.9	9322	1	is an error	Manager	Reject terminal input for new helpers.	TestPMSInstallCommands/8/terminal
+8	12.3.11	9976	1	is an error	Manager	Reject docompress and dostrip outside src_install.	TestPMSStaging/8/docompress TestPMSStaging/8/dostrip
+8	12.3.12	10070	1	is an error	Author	The author cannot assume that USE helpers can be called at global scope.	-
+8	12.3.12	10074	1	is an error	Manager	Reject unknown flags and check use for output on both branches.	TestPMSUseQueryDomain/8 TestPMSLiteralOptions/8/quiet
+8	12.3.12	10086	1	guaranteed	Manager	Reject unknown flags and check use for output on both branches.	TestPMSUseQueryDomain/8 TestPMSLiteralOptions/8/quiet
+8	12.3.13	10358	1	guaranteed	Manager	Require silence from has on both a match and a miss.	TestPMSLiteralOptions/8/quiet
+8	12.3.14	10405	1	always	Manager	Exercise empty, interior and trailing separators in version ranges.	TestPMSVersionSemantics/8/separators TestPMSVersionHelpers/8
+8	12.3.15	10521	1	always	Manager	Exercise the default helper, documentation and library directory lookup in the worker.	TestPMSDefaultBuild/8/batch TestPMSInstallDocs/8/array TestPMSLibdirLookup/8/unset
+9	5.2.12	1311	1	never	Manager	Check masking and forcing against the active profile.	TestPMSProfileDecisionTable/9 TestPMSMixedProfiles/9
+9	5.2.12	1311	2	always	Manager	Check masking and forcing against the active profile.	TestPMSProfileDecisionTable/9 TestPMSMixedProfiles/9
+9	6	1573	1	always	Manager	Restore the initial file creation mask between phases.	TestPMSShell/9/umask
+9	7.3.4	1859	1	is an error	Manager	Check the declaration domain for metadata flags.	TestPMSMetadataFlagDomain/9 TestPMSPhaseRequiredUse/9/direct
+9	8.2.2	2228	1	is an error	Manager	Reject a conditional guard outside effective IUSE.	TestPMSDependencyFlagDomain/9 TestPMSBuiltFlagDomain/9
+9	8.3.4	2459	1	is an error	Manager	Distinguish a missing target flag with a default from an undeclared parent flag.	TestPMSUseDependencyRequirements TestPMSDependencyFlagDomain/9
+9	8.3.4	2467	1	is an error	Manager	Distinguish a missing target flag with a default from an undeclared parent flag.	TestPMSUseDependencyRequirements TestPMSDependencyFlagDomain/9
+9	9.1.2	2566	1	guarantee	Manager	Pretend runs without a dependency or system state guarantee. Check the isolated hook and the later build boundary.	TestPMSPhaseDirectories/9 TestPMSPhaseExclusivity/9
+9	9.1.2	2567	1	guarantee	Manager	Pretend runs without a dependency or system state guarantee. Check the isolated hook and the later build boundary.	TestPMSPhaseDirectories/9 TestPMSPhaseExclusivity/9
+9	11.1	3270	1	always	Manager	Inspect child processes for the variables that remain exported in EAPI 9.	TestPMSVariableTable/9
+9	11.1.4	3731	1	always	Context	The trailing-slash convention belongs to older EAPIs. Check the selected edition in table 11.7 or 11.8.	-
+9	11.1.4	3732	1	guarantees	Context	The trailing-slash convention belongs to older EAPIs. Check the selected edition in table 11.7 or 11.8.	-
+9	11.1.4	3732	2	always	Context	The trailing-slash convention belongs to older EAPIs. Check the selected edition in table 11.7 or 11.8.	-
+9	11.1.4	3735	1	never	Manager	Check native empty roots and non-native paths without trailing slashes.	TestPMSRootNormalization/9 TestPMSVariableTable/9
+9	11.1.4	3736	1	guarantees	Manager	Check native empty roots and non-native paths without trailing slashes.	TestPMSRootNormalization/9 TestPMSVariableTable/9
+9	11.1.4	3736	2	never	Manager	Check native empty roots and non-native paths without trailing slashes.	TestPMSRootNormalization/9 TestPMSVariableTable/9
+9	12.1	3866	1	always	Author	Ebuilds may rely only on unconditional tools in the system set without declaring dependencies.	-
+9	12.1.1	3875	1	guaranteed	Manager	Probe Bash builtins and representative invocations of sed, patch, find and xargs.	TestPMSSystemCommands/9/builtins TestPMSSystemCommands/9/sed TestPMSSystemCommands/9/patch TestPMSSystemCommands/9/find-xargs
+9	12.1.1	3877	1	always	Manager	Probe Bash builtins and representative invocations of sed, patch, find and xargs.	TestPMSSystemCommands/9/builtins TestPMSSystemCommands/9/sed TestPMSSystemCommands/9/patch TestPMSSystemCommands/9/find-xargs
+9	12.3	3918	1	always	Manager	Exercise internal and external helpers. Check permitted global calls separately.	TestPMSExternalCommands/9/split TestPMSListSemantics/9/global TestPMSOutput/9/global
+9	12.3	3921	1	is an error	Author	Authors must limit global calls to commands with an explicit exception.	-
+9	12.3.5	4072	1	forbidden	Manager	Messages must stay off standard output.	TestPMSOutput/9/phase TestPMSOutput/9/redirect
+9	12.3.6	4138	1	guaranteed	Manager	A subshell failure must stop the owner even when the parent ignores its status.	TestPMSErrorCommands/9/subshell TestPMSErrorCommands/9/nested TestPMSErrorCommands/9/capture TestPMSLiteralOptions/9/die
+9	12.3.8	4436	1	always	Manager	Check ED with and without an offset prefix.	TestPMSPhaseVariables/9/src_install/native TestPMSPhaseVariables/9/src_install/prefix
+9	12.3.9	4469	1	is an error	Manager	Reject a missing filename.	TestPMSExternalCommands/9/batch TestPMSExternalCommands/9/split
+9	12.3.9	4499	1	is an error	Manager	Reject a directory without the recursive option.	TestPMSLiteralOptions/9/doc TestPMSInstallCommands/9/data
+9	12.3.9	4628	1	is an error	Manager	Reject a relative target in relative symlink mode.	TestPMSInstallCommands/9/relative
+9	12.3.9	4662	1	is an error	Manager	Reject terminal input for new helpers.	TestPMSInstallCommands/9/terminal
+9	12.3.11	4959	1	is an error	Manager	Reject docompress and dostrip outside src_install.	TestPMSStaging/9/docompress TestPMSStaging/9/dostrip
+9	12.3.12	5003	1	is an error	Manager	Reject unknown flags and check use for output on both branches.	TestPMSUseQueryDomain/9 TestPMSLiteralOptions/9/quiet
+9	12.3.12	5009	1	guaranteed	Manager	Reject unknown flags and check use for output on both branches.	TestPMSUseQueryDomain/9 TestPMSLiteralOptions/9/quiet
+9	12.3.13	5121	1	guaranteed	Manager	Require silence from has on both a match and a miss.	TestPMSLiteralOptions/9/quiet
+9	12.3.14	5148	1	always	Manager	Exercise empty, interior and trailing separators in version ranges.	TestPMSVersionSemantics/9/separators TestPMSVersionHelpers/9
+9	12.3.15	5218	1	always	Manager	Exercise the default helper, documentation and library directory lookup in the worker.	TestPMSDefaultBuild/9/batch TestPMSInstallDocs/9/array TestPMSLibdirLookup/9/unset

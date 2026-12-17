@@ -73,6 +73,10 @@ src_compile() {
 	[[ $(use_enable ssl crypto '') == --enable-crypto= ]] || die empty
 	[[ $(use_with ssl '' '') == --with-ssl= ]] || die empty
 	[[ $(use_with test other value) == --without-other ]] || die disabled
+	[[ $(use_with ssl) == --with-ssl && $(use_with ssl tls val) == --with-tls=val ]] || die arguments
+	[[ $(use_enable ssl; printf .) == $'--enable-ssl\n.' ]] || die newline
+	[[ $(usex test; printf .) == $'no\n.' ]] || die newline
+	[[ $(usev test; printf .) == . ]] || die "disabled usev wrote output"
 	if [[ $EAPI == 7 ]]; then
 		useq ssl && hasq 'a b' 'a b' c && [[ $(hasv c d c) == c ]] || die legacy
 		! hasv missing abc || die missing
@@ -100,8 +104,7 @@ func TestPMSQueryDomains(t *testing.T) {
 			eb := filepath.Join(dir, "pkg-1.ebuild")
 			source := "EAPI=" + eapi + `
 src_compile() {
-	local atom=dev-libs/example
-local cmd
+	local atom=dev-libs/example cmd
 	for cmd in has_version best_version; do
 		"$cmd" -b
 		[[ $? == 2 ]] || die "accepted missing atom with $cmd"
@@ -121,13 +124,22 @@ local cmd
 	[[ $(best_version -d "$atom") == dev-libs/example-2 ]] || die depend
 	[[ $(best_version -b "$atom") == dev-libs/example-3 ]] || die bdepend
 	[[ -z $(best_version "$atom") ]] || die rdepend
+	[[ $(best_version -d "$atom"; printf .) == $'dev-libs/example-2\n.' ]] || die newline
+	shopt -s nocasematch
+	has_version -d "$atom" || die "case folded lower-case provider"
+	[[ $(best_version -d "$atom") == dev-libs/example-2 ]] || die "case folded lower-case result"
+	has_version -d dev-libs/Example && die "case folded provider"
+	[[ $(best_version -d dev-libs/Example) == dev-libs/Example-4 ]] || die "case folded best version"
+	has_version -D "$atom"
+	[[ $? == 2 ]] || die "accepted upper-case selector"
+	[[ $atom == DEV-LIBS/EXAMPLE ]] || die "changed caller shell options"
 }`
 			if err := os.WriteFile(eb, []byte(source), 0644); err != nil {
 				t.Fatal(err)
 			}
 			req := Request{Protocol: Version, ID: "domains", Command: "run_phase", Phase: "src_compile", EAPI: eapi, Ebuild: eb,
-				HasVersion:  map[string]bool{"d\tdev-libs/example": true, "r\tdev-libs/example": false, "b\tdev-libs/example": true},
-				BestVersion: map[string]string{"d\tdev-libs/example": "dev-libs/example-2", "b\tdev-libs/example": "dev-libs/example-3"}}
+				HasVersion:  map[string]bool{"d\tdev-libs/Example": false, "d\tdev-libs/example": true, "r\tdev-libs/example": false, "b\tdev-libs/example": true},
+				BestVersion: map[string]string{"d\tdev-libs/Example": "dev-libs/Example-4", "d\tdev-libs/example": "dev-libs/example-2", "b\tdev-libs/example": "dev-libs/example-3"}}
 			events, err := RunBashWorker(t.Context(), req)
 			if err != nil {
 				t.Fatalf("%v: %v", err, events)

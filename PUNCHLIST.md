@@ -69,8 +69,9 @@ Updated 2026-12-16. Keep only open work here. See the
 - [ ] **Block 0.0.68 until [PMS conformance](docs/compatibility/PMS.md) is reviewed for EAPIs 7–9.**
   Follow the [review plan](docs/compatibility/PMS_REVIEW.md). Run
   `python3 -B scripts/pms_review.py` to see outstanding references.
-  Start with unknown EAPIs and nested USE choices. Resolve differences
-  with Portage and pkgcore against the applicable specification.
+  Check algorithm branches, variable descriptions and rules outside the
+  wording inventories. Resolve differences with Portage and pkgcore
+  against each edition. Verify a fresh build with a public Gentooling pin.
 
 - [ ] **Gentoo Hardened interoperability.** Compare the amd64 Hardened
   profiles with Portage and pkgcore using the same repository snapshot.

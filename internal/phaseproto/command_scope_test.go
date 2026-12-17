@@ -143,3 +143,47 @@ src_compile() {
 }`, "")
 	})
 }
+
+// Changing the ebuild's matching policy cannot turn a filename into an
+// option, or a fatal error into a recoverable one.
+func TestPMSLiteralOptions(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api+"/die", func(t *testing.T) {
+			checkFatalCommand(t, api, "shopt -s nocasematch; nonfatal die -N || :", "-N", false)
+		})
+		if api == "9" {
+			t.Run(api+"/pipeline", func(t *testing.T) {
+				checkFatalCommand(t, api, "shopt -s nocasematch; pipestatus -V", "usage: pipestatus", false)
+			})
+		}
+		for mode, body := range map[string]string{
+			"data": `insinto /opt
+	doins -R
+	[[ $(<"$ED/opt/-R") == content ]] || die data`,
+			"doc": `mkdir docs || die
+	nonfatal dodoc docs && die "directory accepted without -r"
+	dodoc -R
+	[[ $(<"$ED/usr/share/doc/$PF/-R") == content ]] || die doc`,
+			"link": `dosym -R /opt/link
+	[[ $(readlink "$ED/opt/link") == -R ]] || die link`,
+			"manual": `printf content > ./-I18N=example.1 || die
+	doman -I18N=example.1
+	[[ $(<"$ED/usr/share/man/man1/-I18N=example.1") == content ]] || die manual`,
+			"quiet": `USE=ssl
+	{ use ssl && ! use SSL && has a a && ! has a A; } >"$T/output" 2>&1 || die matching
+	[[ ! -s $T/output ]] || die "use or has wrote output"`,
+		} {
+			t.Run(api+"/"+mode, func(t *testing.T) {
+				t.Parallel()
+				r := stagedBuild(t, api, `IUSE="ssl SSL"
+src_install() {
+	shopt -s nocasematch
+	printf content > ./-R || die
+	`+body+`
+	shopt -q nocasematch || die "helper changed shell option"
+}`)
+				runPhaseStateSequence(t, r, false, "src_install")
+			})
+		}
+	}
+}

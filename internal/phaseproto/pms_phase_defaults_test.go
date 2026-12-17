@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/airencracken/arise/docs/compatibility"
@@ -177,5 +178,67 @@ func TestPMSDefaultTestTarget(t *testing.T) {
 			runPhaseStateSequence(t, r, false, "src_test")
 			tabletest.Feature(t, api, "Supports parallel tests?", "Yes")
 		})
+	}
+}
+
+// PMS 12.3.7. After a nonfatal error the tree may already be partially
+// patched. A second call must neither replay a patch nor retry the failure.
+func TestPMSPatchFailure(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		for _, mode := range []string{"direct", "user", "recover", "empty"} {
+			t.Run(api+"/"+mode, func(t *testing.T) {
+				t.Parallel()
+				dir := t.TempDir()
+				body := "eapply_user || :"
+				switch mode {
+				case "direct":
+					body = `echo broken > bad.patch
+	eapply bad.patch || :`
+				case "recover":
+					body = `nonfatal eapply_user
+	[[ $? == 2 ]] || die "lost patch status"
+	nonfatal eapply_user || die "retried failed patch"
+	eapply_user || die "third call"`
+				case "empty":
+					body = `eapply_user && eapply_user || die "no patches"`
+				}
+				r := phaseStateRequestForEAPI(t, api, `S=$WORKDIR
+patch() {
+	printf 'attempt\n' >> "$T/attempts" || die
+	command patch "$@"
+}
+src_prepare() {
+	`+body+`
+	printf done > "$T/continued" || die
+}`)
+				if mode != "direct" {
+					r.UserPatchDirs = []string{dir}
+					if mode != "empty" {
+						writeBuildFile(t, filepath.Join(dir, "bad.patch"), "invalid patch\n", 0644)
+					}
+				}
+				r.ID, r.Command, r.Phase = "patch", "run_phase", "src_prepare"
+				events, err := runConstraintWorker(t, r)
+				fatal := mode == "direct" || mode == "user"
+				if (err != nil) != fatal || fatal && !strings.Contains(eventText(events), "failed to apply") {
+					t.Fatalf("unexpected patch result: %v, %s", err, eventText(events))
+				}
+				if mode == "empty" {
+					if _, err := os.Stat(filepath.Join(r.TempDir, "attempts")); !os.IsNotExist(err) {
+						t.Errorf("ran patch without inputs: %v", err)
+					}
+				} else {
+					checkBuildFile(t, filepath.Join(r.TempDir, "attempts"), "attempt\n")
+				}
+				marker := filepath.Join(r.TempDir, "continued")
+				if fatal {
+					if _, err := os.Stat(marker); !os.IsNotExist(err) {
+						t.Errorf("continued after fatal error: %v", err)
+					}
+				} else {
+					checkBuildFile(t, marker, "done")
+				}
+			})
+		}
 	}
 }

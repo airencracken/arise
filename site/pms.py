@@ -66,6 +66,8 @@ WORKER_SECTIONS = {
 	"TestPMSPhaseDirectories": ("9.1.1", "9.1.14", "9.1.15", "9.1.17"),
 	"TestPMSUserPatchLocation": ("12.3.7",),
 	"TestPMSPatchDirectory": ("12.3.7",),
+	"TestPMSLiteralOptions": ("12.3.9",),
+	"TestPMSPatchFailure": ("12.3.7",),
 	"TestPMSSandboxCommands": ("12.3.3",),
 	"TestPMSErrorCommands": ("12.3.6",),
 	"TestPMSPipeline": ("12.3.6",),
@@ -518,6 +520,11 @@ def case_references(package, case, eapi):
 	if not sections:
 		return
 	mode = case.split("/")[-1]
+	if name == "TestPMSLiteralOptions":
+		if mode in ("die", "pipeline"):
+			sections = ("12.3.6",)
+		elif mode == "quiet":
+			sections = ("12.3.12", "12.3.13")
 	if name == "TestPMSFetchRequests":
 		if mode.startswith("named-"):
 			sections = ("4.4.2", "7.3.2", "7.3.6")

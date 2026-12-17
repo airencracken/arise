@@ -1,9 +1,11 @@
 """Extract edition-specific data cells and prose qualifiers from frozen PMS HTML."""
 from collections import Counter
+import hashlib
 from html.parser import HTMLParser
 import re
 
 QUALIFIER = re.compile(r"\b(?:except|exceptions?|unless|excluding|otherwise|however)\b", re.I)
+GUARANTEE = re.compile(r"\b(?:always|never|guarantee[sd]?|forbidden|prohibited|is\s+an\s+error)\b", re.I)
 SECTION = re.compile(r"x1-\d+000((?:[2-9]|1[0-4])(?:\.\d+)*)")
 CELL = ("EAPI", "Table", "Row", "Column", "Value")
 BRANCH = ("EAPI", "Section", "Line", "Occurrence", "Word")
@@ -18,7 +20,10 @@ class Details(HTMLParser):
 		self.caption = False
 		self.table = self.row = self.cell = None
 		self.tables = {}
+		self.table_depth = 0
 		self.branches = []
+		self.prose = []
+		self.prose_lines = Counter()
 		self.lines = Counter()
 
 	def handle_starttag(self, tag, attrs):
@@ -29,6 +34,8 @@ class Details(HTMLParser):
 			self.section = match[1]
 		if tag == "span" and attr.get("class") == "id":
 			self.caption = True
+		if tag == "table":
+			self.table_depth += 1
 		if tag == "tr" and self.table is not None:
 			self.row = []
 		if tag in ("td", "th") and self.row is not None:
@@ -46,6 +53,12 @@ class Details(HTMLParser):
 				self.tables[self.table] = []
 		if self.cell is not None:
 			self.cell += data
+		if self.table is None and not self.table_depth:
+			for match in GUARANTEE.finditer(data):
+				number = self.getpos()[0] + data.count("\n", 0, match.start())
+				self.prose_lines[number] += 1
+				word = " ".join(match[0].lower().split())
+				self.prose.append((self.api, self.section, str(number), str(self.prose_lines[number]), word))
 		for offset, line in enumerate(data.splitlines()):
 			for word in QUALIFIER.findall(line):
 				number = self.getpos()[0] + offset
@@ -61,6 +74,7 @@ class Details(HTMLParser):
 				self.tables[self.table].append(self.row)
 			self.row = None
 		if tag == "table":
+			self.table_depth -= 1
 			self.table = None
 
 	def cells(self):
@@ -110,13 +124,14 @@ class Details(HTMLParser):
 			raise ValueError(f"missing EAPI {self.api} in {number}")
 
 
-def verify_source(api, html, cells, conditions):
+def verify_source(api, html, cells, conditions, prose=()):
 	source = Details(api)
 	source.feed(html)
 	source.close()
 	for title, extracted, columns, rows in (
 			("cell", source.cells(), CELL, cells),
-			("condition", source.branches, BRANCH, conditions)):
+			("condition", source.branches, BRANCH, conditions),
+			("prose", source.prose, BRANCH, prose)):
 		expected = Counter(tuple(row[key] for key in columns) for row in rows if row["EAPI"] == api)
 		actual = Counter(extracted)
 		if expected != actual:
@@ -190,3 +205,45 @@ def record_observation(index, seen, case, data):
 	if key in seen or index.get(key) != (case, data["value"], data["kind"]):
 		raise ValueError(f"repeated or mismatched observation for {key} from {case}")
 	seen[key] = data
+
+
+def review_fingerprint(rows):
+	"""Bind the reviewed scope and concrete test list to each source location."""
+	keys = ("EAPI", "Section", "Line", "Occurrence", "Word", "Anchor", "Scope", "Cases")
+	assignments = sorted("\t".join(row.get(k) or "" for k in keys) for row in rows)
+	return hashlib.sha256("\n".join(assignments).encode()).hexdigest()
+
+
+def review_cases(rows, packages):
+	"""Resolve the exact required cases for conditional wording and notes."""
+	tests = set()
+	for row in rows:
+		api, scope = row["EAPI"], row["Scope"]
+		names = (row.get("Cases") or "").split()
+		if api not in ("7", "8", "9") or not (row.get("Review") or "").strip() or None in row:
+			raise ValueError(f"incomplete review {row}")
+		if scope in ("Context", "Author"):
+			if names != ["-"]:
+				raise ValueError(f"unexpected test for {scope} review {row}")
+			continue
+		if scope == "Guest":
+			if names != [f"TestPMSGuestOwnership/{api}"]:
+				raise ValueError(f"invalid ownership review {row}")
+			continue
+		if scope != "Manager" or not names or len(names) != len(set(names)):
+			raise ValueError(f"missing or repeated evidence {row}")
+		for name in names:
+			edition = re.search(r"/(?:EAPI-)?([0-9]+)(?:/|$)", name)
+			if not packages.get(name) or edition and edition[1] != api:
+				raise ValueError(f"invalid test {name} for EAPI {api}")
+			tests.update((package, name) for package in packages[name])
+	return tests
+
+
+def verify_notes(api, html, notes):
+	"""Match all note targets to their citations, including repeated calls."""
+	want = Counter(r["Anchor"] for r in notes if r["EAPI"] == api)
+	targets = Counter(re.findall(r"""\bid=['"](fn\d+x\d+)['"]""", html))
+	citations = set(re.findall(r"""\bhref=['"]#(fn\d+x\d+)['"]""", html))
+	if targets != want or set(want) != citations or any(n != 1 for n in want.values()):
+		raise ValueError(f"missing, duplicated or unreferenced footnote in PMS {api}")

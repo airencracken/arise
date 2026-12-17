@@ -131,10 +131,10 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 12.3.1, [nonfatal](../../internal/phaseproto/output_commands_test.go) | Check arguments and exit codes for both forms, including executable names starting with a dash | Same | Same |
 | 12.3.2, [banned commands](../../internal/phaseproto/pms_test.go) | Check all six bans stop the current phase, snapshot and next phase | Also useq, hasq, hasv | Also assert, domo |
 | 12.3.3, [sandbox commands](../../internal/phaseproto/sandbox_commands_test.go) | Check real reads and writes with addread, addwrite, adddeny and addpredict against denied controls | Same | Same |
-| 12.3.4, package queries | Three roots | Three roots | Three roots |
+| 12.3.4, package queries | Check three roots and match package names and root options exactly even with `nocasematch` | Same | Same |
 | 12.3.5, [output](../../internal/phaseproto/output_commands_test.go) | Check message classes, escapes, partial lines, redirection and eend status | Same | Also require shell functions callable in global scope |
 | 12.3.6, [errors](../../internal/phaseproto/error_commands_test.go) | Abort on subshell failures, preserve nonfatal status and check the entire pipeline with assert | Same | Check the last nonzero status and verbose output from pipestatus |
-| 12.3.7, [patches](../../internal/phaseproto/pms_phase_defaults_test.go) | Sort directory entries, follow linked patches, preserve patch failure status and apply user patches once in the current directory | Same | Same |
+| 12.3.7, [patches](../../internal/phaseproto/pms_phase_defaults_test.go) | Sort directory entries, follow linked patches, preserve patch failure status and avoid replaying a partially applied user patch set after a nonfatal failure | Same | Same |
 | 12.3.1 and 12.3.8–9, [external commands](../../internal/phaseproto/external_commands_test.go) | Run emake and install helpers through xargs. Exercise both forms of nonfatal and restored install options | Same | Pass private command state without exporting ED or PF. Exclude domo |
 | 12.3.8, [build commands](../../internal/phaseproto/build_commands_test.go) | Check native, Prefix and cross configure arguments, make options and failures | Also test datarootdir and static library detection | Same as 8 |
 | 12.3.15, [get_libdir](../../internal/phaseproto/library_layout_test.go) | Check unset, empty and nested ABI directories through configure and installation | Same | Same |

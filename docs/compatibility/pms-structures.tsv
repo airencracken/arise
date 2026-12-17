@@ -1,7 +1,7 @@
 Kind	7	8	9	Subject	Related PMS tests
 Algorithm	3.1-7	3.1-7	3.1-7	Version ordering	VersionSyntaxAndSuffixOrder UnboundedVersions VersionSemantics
 Algorithm	5.1	5.1	5.1	USE masks and forces	ProfileDecisionTable ProfilePolicy
-Algorithm	12.1	12.1	12.1	Patch application	PatchDirectory DefaultPrepare
+Algorithm	12.1	12.1	12.1	Patch application	PatchDirectory DefaultPrepare PatchFailure
 Algorithm	12.2	12.2	12.2	econf library options	EconfLayout EconfContext
 Algorithm	12.3,12.5	12.3,12.5	12.4	Library directory selection	LibdirLookup EconfLayout
 Algorithm	12.4	12.4	12.3	Documentation defaults	InstallDocs
@@ -34,10 +34,10 @@ Table	12.2	12.2	12.2	Failures	NonfatalInvocation ErrorCommands
 Table	12.3	12.3	12.3	Banned commands	BannedCommands
 Table	12.4	12.4	12.4	Package queries	QueryDomains
 Table	12.5	12.5	12.5	Output	Output
-Table	12.6	12.6	12.6-7	Termination and pipelines	Pipeline ErrorCommands
-Table	12.7	12.7	12.8	Patch helpers	UserPatchLocation PatchDirectory
+Table	12.6	12.6	12.6-7	Termination and pipelines	Pipeline ErrorCommands LiteralOptions
+Table	12.7	12.7	12.8	Patch helpers	UserPatchLocation PatchDirectory PatchFailure
 Table	12.8	12.8	12.9	Configure arguments	EconfOptions EconfContext
-Table	12.9-14	12.9-17	12.10-18	Install commands and options	InstallCommands InstallFailures InstallDestinations
+Table	12.9-14	12.9-17	12.10-18	Install commands and options	InstallCommands InstallFailures InstallDestinations LiteralOptions
 Table	12.15	12.18	12.19	Strip and compression policy	StripPolicy CompressedMtime
 Table	12.16-18	12.19-21	12.20-22	USE helpers	UseAndListHelpers UseQueryDomain
 Table	12.19	12.22	12.23	Version helpers	VersionSemantics
