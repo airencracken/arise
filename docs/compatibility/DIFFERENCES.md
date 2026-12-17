@@ -179,23 +179,29 @@ do not test the installed package hooks.
 
 ## Alternating managers
 
-In [six shared-root runs](PMS_STATE.md#alternating-managers) the following
-differences repeated on EAPIs 7, 8 and 9. Both managers kept the user's
-edit. The table names the tool performing each operation. pkgcore was
-tested separately for [shell replay](PMS_STATE.md#replay-shells-from-portage-and-pkgcore).
+In [12 shared-root runs](PMS_STATE.md#alternating-managers), Arise traded
+places with each peer on EAPIs 7, 8 and 9. Every run preserved the local
+edit. Each column describes the tool performing the operation.
 
-| Observation | Arise | Portage 3.0.82.2 |
-| --- | --- | --- |
-| Path recorded for a protected update in `CONTENTS` | Pending `._cfg` file | Intended filename with the pending digest |
-| `REPLACED_BY_VERSION` in standalone removal hooks | Defined and empty | Unset |
-| Selected package after standalone unmerge | Still in world | Removed from world |
+| Observation | Arise | Portage 3.0.82.2 | pkgcore 0.12.51 |
+| --- | --- | --- | --- |
+| Protected update path in `CONTENTS` | Pending `._cfg` file | Intended filename | Intended filename |
+| Separate `CATEGORY` and `PF` files on install | Present | Present | Absent |
+| `REPLACING_VERSIONS` on first install in `pkg_preinst` and `pkg_postinst` | Empty | Empty | Unset |
+| `REPLACED_BY_VERSION` on standalone removal | Empty | Unset | Unset |
+| Selected package after unmerge | Still in world | Removed | Removed |
+
+All 15 `pconfig package` invocations ran the expected configuration hook
+and returned 1. The guest's `package_func` returns 1 after its match loop.
+The runner records that exit status and separately checks the hook trace.
+Arise applied both the package and world moves in the pkgcore runs.
 
 Compare the pending file before treating a digest difference as damage.
 To stop selecting a removed package in Arise, use `arise deselect category/package`.
 World selection and pending filenames are tool policies. For hook values
 see the [phase variable audit](PMS_ENV.md#phase-variable-matrix).
 
-[Download the six results (JSON)](manager-handoff.json)
+Download the [Portage results](manager-handoff.json) or [pkgcore results](pkgcore-handoff.json) as JSON.
 
 ## Profile policy
 

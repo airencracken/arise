@@ -138,6 +138,7 @@ REBUILD_SECTIONS = {
 }
 
 CASE_SECTIONS = {
+	"internal/eapi": {"TestPMSTableCapabilities": ("2.1", "5.2.5", "7.3", "8.1")},
 	"cmd/arise-pms-adapter": {"TestPMSProfilePolicy": ("5.2.12",)},
 	"internal/ebuild": {"TestPMSEAPIHeaders": ("7.3.1",)},
 	"internal/phaseproto": WORKER_SECTIONS,

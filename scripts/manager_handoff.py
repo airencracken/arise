@@ -99,14 +99,21 @@ def verify_files(db, version, manager, pending):
 		sorted((path, digest) for path in objects), "VDB object digests")
 
 
-def verify_install(api, cp, version, manager, pending, expected):
+def verify_install(api, cp, version, manager, pending, expected, pkgcore):
 	cpv = cp + "-" + version
 	db = VDB/cpv
 	check([p for p in VDB.glob("*/*") if p.is_dir()], [db], "installed records")
 	check(WORLD.read_text().splitlines(), [cp], "world")
 	for key, value in (("CATEGORY", db.parent.name), ("PF", db.name), ("SLOT", "0"),
 			("repository", "gentoo"), ("EAPI", api)):
+		if manager == "pmerge" and cp == CP and key in ("CATEGORY", "PF"):
+			check(os.path.lexists(db/key), False, key)
+			continue
 		check((db/key).read_text().strip(), value, key)
+	if pkgcore:
+		check(run("pquery", "-I", "--cpv", cp).strip(), cpv, "pkgcore installed")
+		if manager == "pmerge":
+			check((db/"PKGMANAGER").read_text().strip(), pkgcore, "writer")
 	check(sorted((db/"USE").read_text().split()), ["amd64", "selected"], "USE")
 	check(run("portageq", "best_version", "/", cp).strip(), cpv, "Portage best")
 	check(run("arise", "installed", "--best", cp).strip(), cpv, "Arise best")
@@ -121,31 +128,42 @@ def index(cp, recipe):
 	run("arise", "index")
 
 
-def configure(manager, cp):
-	run(manager, "--config" if manager == "emerge" else "config", cp)
+def configure(manager, cp, statuses):
+	if manager != "pmerge":
+		run(manager, "--config" if manager == "emerge" else "config", cp)
+		return
+	# pkgcore 0.12.51 package_func returns 1 even after calling configure.
+	# Preserve this observation. Independently require the exact hook trace.
+	proc = subprocess.run(["pconfig", "package", cp], text=True, capture_output=True, timeout=90)
+	if proc.returncode not in (0, 1) or proc.stderr.strip() or "configuring..." not in proc.stdout:
+		raise RuntimeError(f"pconfig returned {proc.returncode}: {proc.stdout} {proc.stderr}")
+	statuses.append(proc.returncode)
 
 
 def exercise(case):
 	first, second, api = case["first"], case["second"], case["eapi"]
-	if (first, second) not in (("arise", "emerge"), ("emerge", "arise")) or api not in ("7", "8", "9"):
+	if {first, second} not in ({"arise", "emerge"}, {"arise", "pmerge"}) or api not in ("7", "8", "9"):
 		raise ValueError("unknown manager pair or EAPI")
 	print("CASE", api, first, flush=True)
 	prepare()
 	import portage
+	pkgcore = run("pmerge", "--version").strip() if "pmerge" in (first, second) else ""
+	statuses = []
 	index(CP, case["ebuild"])
 	expected = []
 	old = ""
 	for i, (manager, peer, version) in enumerate(((first, second, "1"), (second, first, "2"), (first, second, "1"))):
 		run(manager, "="+CP+"-"+version)
-		expected.append(record("preinst", version, f"[{old}]"))
+		replacing = "[unset]" if manager == "pmerge" and not old else f"[{old}]"
+		expected.append(record("preinst", version, replacing))
 		if old:
 			expected.extend(record(hook, old, f"[{version}]") for hook in ("prerm", "postrm"))
-		expected.append(record("postinst", version, f"[{old}]"))
+		expected.append(record("postinst", version, replacing))
 		check_trace(expected)
-		configure(peer, CP)
+		configure(peer, CP, statuses)
 		expected.append(record("config", version, "config"))
 		pending = f"/etc/._cfg{i-1:04d}_handoff.conf" if i else None
-		verify_install(api, CP, version, manager, pending, expected)
+		verify_install(api, CP, version, manager, pending, expected, pkgcore)
 		if not old:
 			write(CONFIG, "local\n")
 		old = version
@@ -158,16 +176,16 @@ def exercise(case):
 	else:
 		run("arise", "maintain", "moveinst", "--fix")
 		run("arise", "maintain", "world", "--fix")
-		configure(second, MOVED)
+		configure(second, MOVED, statuses)
 	expected.append(record("config", "1", "config", MOVED))
 	check_trace(expected)
-	configure(first, MOVED)
+	configure(first, MOVED, statuses)
 	expected.append(record("config", "1", "config", MOVED))
 	if second == "arise":
 		run("arise", "--pretend", "unmerge", MOVED)
-	verify_install(api, MOVED, "1", first, pending, expected)
-	run(second, "--unmerge" if second == "emerge" else "unmerge", MOVED)
-	value = "[unset]" if second == "emerge" else "[]"
+	verify_install(api, MOVED, "1", first, pending, expected, pkgcore)
+	run(second, "--unmerge" if second != "arise" else "unmerge", MOVED)
+	value = "[unset]" if second != "arise" else "[]"
 	expected.extend(record(hook, "1", value, MOVED) for hook in ("prerm", "postrm"))
 	check_trace(expected)
 	check([p for p in VDB.glob("*/*") if p.is_dir()], [], "unmerge VDB")
@@ -181,23 +199,31 @@ def exercise(case):
 		run("arise", "deselect", MOVED)
 	check(WORLD.read_text().splitlines(), [], "final world")
 	check_trace(expected)
-	print("HANDOFF", json.dumps(dict(eapi=api, first=first, second=second, hooks=len(expected),
+	result = dict(eapi=api, first=first, second=second, hooks=len(expected),
 		portage=portage.VERSION, world_after_unmerge=world, replaced_by_version=value,
-		pending_after_unmerge=sorted(p.name for p in CONFIG.parent.glob("._cfg*_handoff.conf")))), flush=True)
+		pending_after_unmerge=sorted(p.name for p in CONFIG.parent.glob("._cfg*_handoff.conf")))
+	if pkgcore:
+		result.update(pkgcore=pkgcore, pconfig_status=statuses, mover="arise",
+			first_replacing_versions="[unset]" if first == "pmerge" else "[]")
+	print("HANDOFF", json.dumps(result), flush=True)
 
 
-def collect(lines):
+def collect(lines, peer="emerge"):
 	rows = [json.loads(line.removeprefix("HANDOFF ")) for line in lines if line.startswith("HANDOFF ")]
 	pairs = [(api, first, second) for api in ("7", "8", "9")
-		for first, second in (("arise", "emerge"), ("emerge", "arise"))]
+		for first, second in (("arise", peer), (peer, "arise"))]
 	check(sorted((r["eapi"], r["first"], r["second"]) for r in rows), pairs, "handoff coverage")
 	check(len({r["portage"] for r in rows}), 1, "Portage versions")
+	if peer == "pmerge":
+		check(len({r["pkgcore"] for r in rows}), 1, "pkgcore versions")
+		for row in rows:
+			check(len(row["pconfig_status"]), 3 if row["first"] == "arise" else 2, "pconfig count")
 	for row in rows:
 		check(row["hooks"], 17, "hook count")
 	return sorted(rows, key=lambda r: (r["eapi"], r["first"]))
 
 
-if __name__ == "__main__" and sys.argv[1:] == ["--collect"]:
-	print(json.dumps(collect(sys.stdin), indent="\t"))
+if __name__ == "__main__" and sys.argv[1:] in (["--collect"], ["--collect-pkgcore"]):
+	print(json.dumps(collect(sys.stdin, "pmerge" if sys.argv[1] == "--collect-pkgcore" else "emerge"), indent="\t"))
 elif __name__ == "__main__":
 	exercise(json.loads(Path("handoff.jsonl").read_text().splitlines()[int(sys.argv[1])]))

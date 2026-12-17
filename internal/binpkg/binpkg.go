@@ -30,6 +30,7 @@ import (
 	"github.com/airencracken/arise/internal/filemeta"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/vdb"
+	"github.com/airencracken/gentooling"
 	"github.com/klauspost/compress/zstd"
 	"golang.org/x/crypto/blake2b"
 )
@@ -1198,7 +1199,13 @@ func readVDBMetadata(vdbPath string) (map[string]string, error) {
 	}
 
 	for _, fn := range files {
-		data, err := os.ReadFile(filepath.Join(vdbPath, fn))
+		path := filepath.Join(vdbPath, fn)
+		if fn == "CATEGORY" || fn == "PF" {
+			if info, err := os.Lstat(path); err == nil && !info.Mode().IsRegular() {
+				return nil, fmt.Errorf("binpkg: invalid installed %s", fn)
+			}
+		}
+		data, err := os.ReadFile(path)
 		if err != nil {
 			if os.IsNotExist(err) {
 				continue
@@ -1208,6 +1215,22 @@ func readVDBMetadata(vdbPath string) (map[string]string, error) {
 		meta[fn] = strings.TrimSpace(string(data))
 	}
 
+	// A pkgcore entry normally has neither field. Require a verified
+	// directory and recipe before inferring them for the archive only.
+	if _, err := os.Lstat(filepath.Join(vdbPath, "PKGMANAGER")); err == nil {
+		if _, present := meta["CATEGORY"]; !present {
+			id, err := gentooling.ReadPkgcoreIdentity(vdbPath)
+			if err != nil {
+				return nil, err
+			}
+			meta["CATEGORY"], meta["PF"] = id.Category, id.Name+"-"+id.Version
+		}
+		if meta["CATEGORY"] != filepath.Base(filepath.Dir(vdbPath)) || meta["PF"] != filepath.Base(vdbPath) {
+			return nil, fmt.Errorf("binpkg: inconsistent installed package identity for %q", vdbPath)
+		}
+	} else if !os.IsNotExist(err) {
+		return nil, err
+	}
 	pf := meta["PF"]
 	if pf != "" && meta["VERSION"] == "" {
 		parsed, err := atom.Parse(meta["CATEGORY"] + "/" + pf)

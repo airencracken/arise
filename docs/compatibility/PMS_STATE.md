@@ -122,17 +122,31 @@ exercise shell interoperability.
 On an offline amd64 Gentoo guest, each pair used one empty tmpfs root
 and a minimal profile. The first tool installed version 1. After a local
 edit under `/etc` the second upgraded to 2 and the first downgraded to 1.
-The other tool ran `pkg_config` after each install. The second applied
-the move from `app-misc/handoff` to `app-test/moved-handoff`, both
-configured the renamed package and the second removed it.
+The other tool ran `pkg_config` after each install. In the Portage
+comparison the second tool applied the move from `app-misc/handoff`
+to `app-test/moved-handoff`. Arise applied it in both pkgcore directions.
+Both tools configured the renamed package and the second removed it.
 
 Each run checked both tools' installed version queries, the world entry,
 VDB identity, USE, file ownership, symlink and payload digests. All 17
 hook calls had to match in order, including the saved original identity
-and the new identity after the move. The edit survived all six runs.
+and the new identity after the move. The edit survived all 12 runs.
 See [the differences](DIFFERENCES.md#alternating-managers) for the exact
-world and removal behavior. Full pkgcore transactions, signed binaries
-and interrupted writes are outside this fixture.
+world and removal behavior. This fixture covers source transactions.
+Signed binaries and interrupted writes need separate tests.
+
+### Reading pkgcore records
+
+pkgcore 0.12.51 omits `CATEGORY` and `PF` from both the installed shell
+and the original VDB files. Arise checks the numeric `PKGMANAGER` release
+marker, directory identity and matching stored ebuild before recovering
+the missing pair. A move can add the two explicit fields. If either
+conflicts with the directory, stop and inspect the record. Arise creates
+the archive with explicit identity and leaves the installed files alone.
+
+The saved shell must still declare the right EAPI and removal functions.
+Arise verifies the record again before invoking those functions. Each
+package manager supplies its own temporary directory when replaying hooks.
 
 ### Removing a renamed package
 
@@ -144,7 +158,7 @@ An unchanged name needs no move history. If a move cannot be verified,
 restore the matching repository's `profiles/updates` and retry
 `arise --pretend unmerge category/package`. Preserve the saved environment.
 
-### Replay the six transactions
+### Replay either comparison
 
 Build the static executable and export the trusted fixtures from this checkout.
 
@@ -167,3 +181,11 @@ features inside the VM. Never run a transaction on the host.
 Combine the console logs and run
 `python3 scripts/manager_handoff.py --collect < guest.log` to check for
 missing or duplicate runs and emit [the JSON results](manager-handoff.json).
+
+For the second comparison, install pkgcore 0.12.51 in the disposable guest
+and generate `handoff.jsonl` with
+`go run github.com/airencracken/gentooling/cmd/pmshandoff -pkgcore`.
+Run all six rows again, each in a fresh root. Collect the separate logs
+with `python3 scripts/manager_handoff.py --collect-pkgcore < guest.log`.
+The [pkgcore results](pkgcore-handoff.json) include the individual
+`pconfig` statuses. The test also queries the VDB with `pquery`.

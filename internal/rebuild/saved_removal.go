@@ -18,15 +18,16 @@ import (
 	"github.com/airencracken/arise/internal/phaseproto"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/vdb"
+	"github.com/airencracken/gentooling"
 )
 
 // SavedRemoval binds a standalone removal to its installed environment.
 // Keep only its digest between preview and execution of a large batch.
 type SavedRemoval struct {
-	path        string
-	digest      [sha256.Size]byte
-	hooks       []string
-	recheckMove func() error
+	path            string
+	digest          [sha256.Size]byte
+	hooks           []string
+	recheckIdentity func() error
 }
 
 func readRemovalFile(dir, name string) ([]byte, error) {
@@ -108,12 +109,12 @@ func InspectSavedRemoval(dir, source string, required []string, lookup removalLo
 	} else if err == nil || phaseproto.HasCompleteSavedEnvironment(data) {
 		return nil, fmt.Errorf("incomplete or legacy Arise phase environment")
 	}
-	recheck, err := checkRemovalIdentity(data, dir, api, lookup)
+	recheck, err := checkRemovalIdentity(data, dir, api, header == nil, lookup)
 	if err != nil {
 		return nil, err
 	}
 	functions := lifecycleFunctionCounts(data)
-	plan := &SavedRemoval{path: dir, digest: sha256.Sum256(data), recheckMove: recheck}
+	plan := &SavedRemoval{path: dir, digest: sha256.Sum256(data), recheckIdentity: recheck}
 	for _, name := range []string{"pkg_prerm", "pkg_postrm"} {
 		if functions[name] > 1 || (functions[name] == 1) != declared[name] || header != nil && framed[name] != declared[name] {
 			return nil, fmt.Errorf("saved %s does not match installed DEFINED_PHASES", name)
@@ -150,7 +151,7 @@ func savedIdentity(data []byte) (map[string]string, error) {
 		}
 		seen[name] = value
 	}
-	if seen["CATEGORY"] == "" || seen["PF"] == "" || seen["EAPI"] == "" {
+	if seen["EAPI"] == "" || len(seen) != 1 && (seen["CATEGORY"] == "" || seen["PF"] == "") {
 		return nil, fmt.Errorf("missing installed package identity in saved environment")
 	}
 	return seen, nil
@@ -159,13 +160,31 @@ func savedIdentity(data []byte) (map[string]string, error) {
 // A move renames the VDB directory but leaves the saved shell intact.
 // Only require a live repository for a mismatch, and recheck the evidence
 // under the mutation lock before executing the original snapshot.
-func checkRemovalIdentity(data []byte, dir, api string, lookup removalLookup) (func() error, error) {
+func checkRemovalIdentity(data []byte, dir, api string, unframed bool, lookup removalLookup) (func() error, error) {
 	saved, err := savedIdentity(data)
 	if err != nil {
 		return nil, err
 	}
 	if saved["EAPI"] != api {
 		return nil, fmt.Errorf("saved EAPI does not match installed package")
+	}
+	// pkgcore deliberately omits both fields from the saved shell.
+	// Only accept that format for a matching unframed VDB record.
+	if len(saved) == 1 {
+		if !unframed {
+			return nil, fmt.Errorf("missing Arise package identity in saved environment")
+		}
+		recheck := func() error {
+			if _, err := gentooling.ReadPkgcoreIdentity(dir); err != nil {
+				return fmt.Errorf("missing installed package identity in saved environment: %w", err)
+			}
+			current, err := vdb.ReadKnownEAPI(dir)
+			if err != nil || current != api {
+				return fmt.Errorf("inconsistent pkgcore EAPI")
+			}
+			return nil
+		}
+		return recheck, recheck()
 	}
 	category, pf := filepath.Base(filepath.Dir(dir)), filepath.Base(dir)
 	if saved["CATEGORY"] == category && saved["PF"] == pf {
@@ -212,8 +231,8 @@ func (p *SavedRemoval) Open(cfg *RebuildConfig) (*InstalledLifecycle, error) {
 	if sha256.Sum256(data) != p.digest {
 		return nil, fmt.Errorf("installed removal environment changed after preview")
 	}
-	if p.recheckMove != nil {
-		if err := p.recheckMove(); err != nil {
+	if p.recheckIdentity != nil {
+		if err := p.recheckIdentity(); err != nil {
 			return nil, err
 		}
 	}

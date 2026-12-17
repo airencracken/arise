@@ -430,3 +430,59 @@ func TestMovedSavedRemoval(t *testing.T) {
 		})
 	}
 }
+
+func TestPkgcoreRemoval(t *testing.T) {
+	for _, mode := range []string{"implicit", "moved", "unmarked", "partial", "empty", "wrong-api", "contradiction", "marker-drift"} {
+		t.Run(mode, func(t *testing.T) {
+			dir := filepath.Join(t.TempDir(), "app-test", "probe-1")
+			if err := os.MkdirAll(dir, 0755); err != nil {
+				t.Fatal(err)
+			}
+			write := func(key, text string) {
+				t.Helper()
+				if err := os.WriteFile(filepath.Join(dir, key), []byte(text+"\n"), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			for key, value := range map[string]string{"EAPI": "9", "SLOT": "0", "repository": "gentoo", "CONTENTS": "", "DEFINED_PHASES": "postrm", "probe-1.ebuild": "EAPI=9\npkg_postrm() { echo removed; }"} {
+				write(key, value)
+			}
+			if mode != "unmarked" {
+				write("PKGMANAGER", "pkgcore 0.12.51")
+			}
+			shell := "declare -x EAPI=\"9\"\n"
+			switch mode {
+			case "moved":
+				write("CATEGORY", "app-test")
+				write("PF", "probe-1")
+			case "partial":
+				shell += "declare -x PF=probe-1\n"
+			case "empty":
+				shell += "export PF=''\nexport CATEGORY=''\n"
+			case "wrong-api":
+				shell = "declare -x EAPI=8\n"
+			case "contradiction":
+				write("CATEGORY", "app-test")
+				write("PF", "probe-2")
+			}
+			removalEnvironment(t, filepath.Join(dir, "environment.bz2"), shell+"pkg_postrm ()\n{\n    echo removed\n}\n")
+			plan, err := inspectUninstallVDB(dir)
+			switch mode {
+			case "implicit", "moved", "marker-drift":
+				if err != nil || plan == nil {
+					t.Fatalf("pkgcore removal: %v", err)
+				}
+				if mode == "marker-drift" {
+					write("PKGMANAGER", "other 1.2")
+					if _, err := plan.Open(nil); err == nil || !strings.Contains(err.Error(), "pkgcore") {
+						t.Fatalf("lost identity proof: %v", err)
+					}
+				}
+			default:
+				if err == nil {
+					t.Fatal("invalid pkgcore record accepted")
+				}
+			}
+		})
+	}
+}

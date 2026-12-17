@@ -152,10 +152,11 @@ require an empty string in both hooks on EAPIs 7, 8 and 9.
 
 ## Alternating source transactions
 
-Arise and Portage 3.0.82.2 took turns installing, upgrading, downgrading,
-moving and removing a package on the same amd64 root. Both directions
-passed on EAPIs 7, 8 and 9. Each run checked 17 hooks, installed metadata,
-file ownership, digests, symlinks and a local edit under `/etc`.
+Arise took turns with Portage 3.0.82.2 and pkgcore 0.12.51 on fresh
+amd64 roots. All 12 sequences completed on EAPIs 7, 8 and 9. Each checked
+17 hooks, installed metadata, ownership, digests, symlinks and a local
+edit under `/etc`. Arise applied moves for pkgcore. All 15 `pconfig package`
+calls returned 1 even though their expected hooks ran.
 
 [Compare the results](docs/compatibility/DIFFERENCES.md#alternating-managers)
 before switching tools. In particular, `arise unmerge` leaves a selected

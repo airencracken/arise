@@ -1,0 +1,318 @@
+EAPI	Section	Line	Occurrence	Word	Scope	Evidence	Condition
+7	2.2	795	1	except	Context	Introduction	Scope of an edition
+7	3.1.1	839	1	however	Context	Naming	Category naming convention
+7	3.3	1251	1	otherwise	Manager	VersionSyntaxAndSuffixOrder	Missing letter, suffix number and revision
+7	3.3	1255	1	otherwise	Manager	VersionSyntaxAndSuffixOrder	Missing letter, suffix number and revision
+7	3.3	1450	1	otherwise	Manager	VersionSyntaxAndSuffixOrder	Missing letter, suffix number and revision
+7	3.3	1458	1	otherwise	Manager	VersionSyntaxAndSuffixOrder	Missing letter, suffix number and revision
+7	3.3	1557	1	otherwise	Manager	VersionSyntaxAndSuffixOrder	Missing letter, suffix number and revision
+7	3.3	1562	1	otherwise	Manager	VersionSyntaxAndSuffixOrder	Missing letter, suffix number and revision
+7	4.2	1667	1	exception	Manager	RepositoryNonPackages	Non-package entries in category directories
+7	4.4	1720	1	exception	Manager	RepoNames	Required repository name
+7	4.4	1766	1	unless	Manager	RepositoryMaskSelection	User overrides of a repository mask
+7	4.4	1773	1	unless	Manager	RepositoryMaskSelection	Hidden entries in package.mask
+7	5.2.4	2129	1	except	Manager	ProfileLogicalLines	Escaped continuation in make.defaults
+7	5.2.5	2148	1	unless	Manager	ProfileDirectories	Hidden profile entries
+7	5.2.8	2216	1	unless	Manager	ProfilePolicy	User overrides of a profile mask
+7	5.2.11	2335	1	however	Manager	ProfileDecisionTable	Stable-only masks and forces
+7	5.3.1	2620	1	otherwise	Manager	ProfileIncrementalGroups	Incremental variable exceptions
+7	5.3.1	2636	1	otherwise	Manager	ProfileIncrementalGroups	Incremental variable exceptions
+7	5.3.1	2641	1	except	Manager	ProfileIncrementalGroups	Incremental variable exceptions
+7	7.3.1	3173	1	otherwise	Manager	EAPIHeaders	Empty or absent EAPI declaration
+7	7.4	3301	1	except	Author	Ebuild	Conditional inheritance must be constant
+7	8.1	3451	1	unless	Manager	DependencyCycle	EAPI 7 circular runtime dependency allowance
+7	8.2	3653	1	except	Manager	DependencySpacing	Parentheses at boundaries
+7	8.2.6.1	4058	1	exception	Manager	VersionWildcards	Version prefix wildcard
+7	8.2.6.2	4081	1	exceptions	Manager	WeakSelfBlock	Blocker exceptions on the departing package
+7	8.2.6.3	4168	1	unless	Manager	SourceSlotRestrictions	Slot operator and explicit slot binding
+7	8.2.6.3	4175	1	otherwise	Manager	SourceSlotRestrictions	Slot operator and explicit slot binding
+7	8.2.6.4	4204	1	otherwise	Manager	UseDependencyRequirements	Inverted, conditional and missing flags
+7	8.2.6.4	4209	1	otherwise	Manager	UseDependencyRequirements	Inverted, conditional and missing flags
+7	8.2.6.4	4237	1	unless	Manager	UseDependencyRequirements	Inverted, conditional and missing flags
+7	8.2.10	4347	1	except	Manager	FetchRequests	Explicit mirrors and renamed downloads
+7	9.1	4366	1	unless	Manager	DefaultBuild	Defaults for omitted phases
+7	9.1	4366	2	otherwise	Manager	DefaultBuild	Defaults for omitted phases
+7	9.1	4372	1	exceptions	Manager	WorkingDirectory	Phase working directory overrides
+7	9.1.1	4406	1	unless	Manager	PhaseDirectories	Missing source directory
+7	9.1.8	4924	1	otherwise	Manager	PhaseDirectories	EAPI 7 WORKDIR fallback
+7	9.1.17	5263	1	except	Author	Ebuild	Calling default phase helpers outside their phase
+7	9.2	5362	1	except	Manager	PrivilegedTests	Disabled or restricted tests
+7	9.2	5407	1	except	Manager	PrivilegedTests	Disabled or restricted tests
+7	10	5460	1	however	Context	Introduction	Eclass cache rationale
+7	10.1	5479	1	exceptions	Manager	MetadataInheritance	Eclass metadata accumulation
+7	10.1	5483	1	excluding	Manager	EclassNames	Unqualified eclass names
+7	11.1	5587	1	unless	Author	Ebuild	Assignments to manager-owned variables
+7	11.1	5587	2	otherwise	Author	Ebuild	Assignments to manager-owned variables
+7	11.1	6223	1	otherwise	Manager	StandaloneHooks	Standalone removal replacement value
+7	11.1	6480	1	except	Manager	ProfilePhaseEnvironment	Profile variable exports
+7	11.1	6480	2	otherwise	Manager	ProfilePhaseEnvironment	Profile variable exports
+7	11.1.4	6776	1	unless	Manager	RootNormalization	Root and trailing slash exceptions
+7	11.1.4	6776	2	otherwise	Manager	RootNormalization	Root and trailing slash exceptions
+7	11.1.4	6777	1	exceptions	Manager	RootNormalization	Root and trailing slash exceptions
+7	11.3	6917	1	except	Manager	PhaseExclusivity	Exclusivity, distfiles and self-induced changes
+7	11.3	6921	1	exception	Manager	PhaseExclusivity	Exclusivity, distfiles and self-induced changes
+7	11.3	6932	1	except	Manager	PhaseExclusivity	Exclusivity, distfiles and self-induced changes
+7	11.3	6938	1	except	Manager	PhaseExclusivity	Exclusivity, distfiles and self-induced changes
+7	12	6953	1	unless	Context	Alternative	Permitted command implementations
+7	12	6953	2	otherwise	Context	Alternative	Permitted command implementations
+7	12.1	6965	1	however	Author	Ebuild	System set assumptions
+7	12.3	7064	1	except	Context	Alternative	Permitted manager helper implementations
+7	12.3	7064	2	otherwise	Context	Alternative	Permitted manager helper implementations
+7	12.3	7068	1	unless	Manager	Output	Output channel exceptions
+7	12.3	7068	2	otherwise	Manager	Output	Output channel exceptions
+7	12.3.4	7306	1	otherwise	Manager	QueryDomains	Host and target root selection
+7	12.3.4	7324	1	otherwise	Manager	QueryDomains	Absent provider results
+7	12.3.4	7330	1	otherwise	Manager	QueryDomains	Absent provider results
+7	12.3.5	7397	1	unless	Manager	Output	Message formatting, status and output destination
+7	12.3.5	7397	2	otherwise	Manager	Output	Message formatting, status and output destination
+7	12.3.5	7408	1	unless	Manager	Output	Message formatting, status and output destination
+7	12.3.5	7408	2	otherwise	Manager	Output	Message formatting, status and output destination
+7	12.3.5	7458	1	otherwise	Manager	Output	Message formatting, status and output destination
+7	12.3.6	7523	1	otherwise	Manager	ErrorCommands	Nonfatal die
+7	12.3.7	7612	1	unless	Manager	PatchDirectory	Patch failure and nonfatal
+7	12.3.7	7784	1	otherwise	Manager	PatchDirectory	Patch failure and nonfatal
+7	12.3.7	7784	2	unless	Manager	PatchDirectory	Patch failure and nonfatal
+7	12.3.8	7857	1	unless	Manager	EconfContext	Configure source, prefix override and failure
+7	12.3.8	7868	1	unless	Manager	EconfContext	Configure source, prefix override and failure
+7	12.3.8	8042	1	unless	Manager	EconfContext	Configure source, prefix override and failure
+7	12.3.9	8187	1	except	Manager	InstallCommands	Install paths and shared library mode
+7	12.3.9	8188	1	otherwise	Manager	InstallCommands	Install paths and shared library mode
+7	12.3.9	8425	1	except	Manager	InstallCommands	Install paths and shared library mode
+7	12.3.9	8431	1	except	Context	Legacy	Banned dolib helper
+7	12.3.11	9031	1	unless	Manager	StripPolicy	Strip and compression exclusions
+7	12.3.11	9080	1	otherwise	Manager	StripPolicy	Strip and compression exclusions
+7	12.3.11	9092	1	otherwise	Manager	StripPolicy	Strip and compression exclusions
+7	12.3.11	9103	1	otherwise	Manager	StripPolicy	Strip and compression exclusions
+7	12.3.12	9178	1	unless	Manager	UseAndListHelpers	USE helper defaults and negative results
+7	12.3.12	9178	2	otherwise	Manager	UseAndListHelpers	USE helper defaults and negative results
+7	12.3.12	9187	1	otherwise	Manager	UseAndListHelpers	USE helper defaults and negative results
+7	12.3.12	9217	1	otherwise	Manager	UseAndListHelpers	USE helper defaults and negative results
+7	12.3.12	9248	1	otherwise	Manager	UseAndListHelpers	USE helper defaults and negative results
+7	12.3.12	9262	1	otherwise	Manager	UseAndListHelpers	USE helper defaults and negative results
+7	12.3.13	9404	1	otherwise	Manager	ListSemantics	Missing list member
+7	12.3.15	9564	1	otherwise	Manager	UnpackBehavior	File expression and relative path
+7	12.3.15	9594	1	otherwise	Manager	UnpackBehavior	File expression and relative path
+7	12.3.15	9649	1	otherwise	Author	Ebuild	GNU archive format prerequisite
+7	12.3.17	10053	1	except	Author	Ebuild	Reserved names and exceptions
+7	12.3.17	10053	2	otherwise	Author	Ebuild	Reserved names and exceptions
+7	13.2.1	10118	1	except	Guest	Ownership	Owner and group substitution
+7	13.3.1	10151	1	except	Guest	Ownership	Owner and group substitution
+7	13.3.2	10173	1	exceptions	Manager	CompressedMtime	Newly compressed files and modification times
+7	13.3.3	10263	1	otherwise	Manager	PendingConfiguration	Pending name and collision numbering
+7	13.3.3	10268	1	otherwise	Manager	PendingConfiguration	Pending name and collision numbering
+7	13.4	10280	1	except	Manager	DirectMerge	Symlink destination exceptions
+8	2.2	792	1	except	Context	Introduction	Scope of an edition
+8	3.3	1240	1	otherwise	Manager	VersionSyntaxAndSuffixOrder	Missing letter, suffix number and revision
+8	3.3	1244	1	otherwise	Manager	VersionSyntaxAndSuffixOrder	Missing letter, suffix number and revision
+8	3.3	1439	1	otherwise	Manager	VersionSyntaxAndSuffixOrder	Missing letter, suffix number and revision
+8	3.3	1447	1	otherwise	Manager	VersionSyntaxAndSuffixOrder	Missing letter, suffix number and revision
+8	3.3	1546	1	otherwise	Manager	VersionSyntaxAndSuffixOrder	Missing letter, suffix number and revision
+8	3.3	1551	1	otherwise	Manager	VersionSyntaxAndSuffixOrder	Missing letter, suffix number and revision
+8	4.2	1657	1	exception	Manager	RepositoryNonPackages	Non-package entries in category directories
+8	4.4	1711	1	exception	Manager	RepoNames	Required repository name
+8	4.4	1769	1	unless	Manager	RepositoryMaskSelection	User overrides of a repository mask
+8	4.4	1776	1	unless	Manager	RepositoryMaskSelection	Hidden entries in package.mask
+8	4.4.4	1990	1	unless	Manager	UpdateFiles	Hidden updates
+8	5.2.4	2194	1	except	Manager	ProfileLogicalLines	Escaped continuation in make.defaults
+8	5.2.5	2214	1	unless	Manager	ProfileDirectories	Hidden profile entries
+8	5.2.8	2283	1	unless	Manager	ProfilePolicy	User overrides of a profile mask
+8	5.2.11	2404	1	however	Manager	ProfileDecisionTable	Stable-only masks and forces
+8	5.3.1	2689	1	otherwise	Manager	ProfileIncrementalGroups	Incremental variable exceptions
+8	5.3.1	2705	1	otherwise	Manager	ProfileIncrementalGroups	Incremental variable exceptions
+8	5.3.1	2710	1	except	Manager	ProfileIncrementalGroups	Incremental variable exceptions
+8	6	2914	1	except	Author	Ebuild	Local shell declarations
+8	7.3.1	3308	1	otherwise	Manager	EAPIHeaders	Empty or absent EAPI declaration
+8	7.3.2	3341	1	except	Manager	FetchRequests	Explicit mirrors and renamed downloads
+8	7.4	3627	1	except	Author	Ebuild	Conditional inheritance must be constant
+8	8.1	3769	1	otherwise	Manager	BuildAvailability	Source and binary setup prerequisites
+8	8.2	4070	1	except	Manager	DependencySpacing	Parentheses at boundaries
+8	8.3.1	4445	1	exception	Manager	VersionWildcards	Version prefix wildcard
+8	8.3.2	4474	1	exception	Manager	WeakSelfBlock	Blocker exceptions on the departing package
+8	8.3.3	4563	1	unless	Manager	SourceSlotRestrictions	Slot operator and explicit slot binding
+8	8.3.3	4572	1	otherwise	Manager	SourceSlotRestrictions	Slot operator and explicit slot binding
+8	8.3.4	4604	1	otherwise	Manager	UseDependencyRequirements	Inverted, conditional and missing flags
+8	8.3.4	4611	1	otherwise	Manager	UseDependencyRequirements	Inverted, conditional and missing flags
+8	8.3.4	4644	1	unless	Manager	UseDependencyRequirements	Inverted, conditional and missing flags
+8	9.1	4677	1	unless	Manager	DefaultBuild	Defaults for omitted phases
+8	9.1	4677	2	otherwise	Manager	DefaultBuild	Defaults for omitted phases
+8	9.1	4687	1	exceptions	Manager	WorkingDirectory	Phase working directory overrides
+8	9.1.1	4726	1	unless	Manager	PhaseDirectories	Missing source directory
+8	9.1.17	5646	1	except	Author	Ebuild	Calling default phase helpers outside their phase
+8	9.2	5745	1	except	Manager	PrivilegedTests	Disabled or restricted tests
+8	9.2	5790	1	except	Manager	PrivilegedTests	Disabled or restricted tests
+8	10	5846	1	however	Context	Introduction	Eclass cache rationale
+8	10.1	5865	1	exceptions	Manager	MetadataInheritance	Eclass metadata accumulation
+8	10.1	5869	1	excluding	Manager	EclassNames	Unqualified eclass names
+8	11.1	6028	1	unless	Author	Ebuild	Assignments to manager-owned variables
+8	11.1	6028	2	otherwise	Author	Ebuild	Assignments to manager-owned variables
+8	11.1	6669	1	otherwise	Manager	StandaloneHooks	Standalone removal replacement value
+8	11.1	6926	1	except	Manager	ProfilePhaseEnvironment	Profile variable exports
+8	11.1	6926	2	otherwise	Manager	ProfilePhaseEnvironment	Profile variable exports
+8	11.1.4	7222	1	unless	Manager	RootNormalization	Root and trailing slash exceptions
+8	11.1.4	7222	2	otherwise	Manager	RootNormalization	Root and trailing slash exceptions
+8	11.1.4	7224	1	exceptions	Manager	RootNormalization	Root and trailing slash exceptions
+8	11.3	7366	1	except	Manager	PhaseExclusivity	Exclusivity, distfiles and self-induced changes
+8	11.3	7370	1	exception	Manager	PhaseExclusivity	Exclusivity, distfiles and self-induced changes
+8	11.3	7381	1	except	Manager	PhaseExclusivity	Exclusivity, distfiles and self-induced changes
+8	11.3	7387	1	except	Manager	PhaseExclusivity	Exclusivity, distfiles and self-induced changes
+8	12	7404	1	unless	Context	Alternative	Permitted command implementations
+8	12	7404	2	otherwise	Context	Alternative	Permitted command implementations
+8	12.1	7416	1	however	Author	Ebuild	System set assumptions
+8	12.3	7516	1	except	Context	Alternative	Permitted manager helper implementations
+8	12.3	7516	2	otherwise	Context	Alternative	Permitted manager helper implementations
+8	12.3	7520	1	unless	Manager	Output	Output channel exceptions
+8	12.3	7520	2	otherwise	Manager	Output	Output channel exceptions
+8	12.3.4	7806	1	otherwise	Manager	QueryDomains	Host and target root selection
+8	12.3.4	7828	1	otherwise	Manager	QueryDomains	Absent provider results
+8	12.3.4	7837	1	otherwise	Manager	QueryDomains	Absent provider results
+8	12.3.5	7904	1	unless	Manager	Output	Message formatting, status and output destination
+8	12.3.5	7904	2	otherwise	Manager	Output	Message formatting, status and output destination
+8	12.3.5	7915	1	unless	Manager	Output	Message formatting, status and output destination
+8	12.3.5	7915	2	otherwise	Manager	Output	Message formatting, status and output destination
+8	12.3.5	7983	1	otherwise	Manager	Output	Message formatting, status and output destination
+8	12.3.6	8051	1	otherwise	Manager	ErrorCommands	Nonfatal die
+8	12.3.7	8144	1	unless	Manager	PatchDirectory	Patch failure and nonfatal
+8	12.3.7	8319	1	otherwise	Manager	PatchDirectory	Patch failure and nonfatal
+8	12.3.7	8320	1	unless	Manager	PatchDirectory	Patch failure and nonfatal
+8	12.3.8	8395	1	unless	Manager	EconfContext	Configure source, prefix override and failure
+8	12.3.8	8407	1	unless	Manager	EconfContext	Configure source, prefix override and failure
+8	12.3.8	8640	1	unless	Manager	EconfContext	Configure source, prefix override and failure
+8	12.3.9	8789	1	except	Manager	InstallCommands	Install paths and shared library mode
+8	12.3.9	8790	1	otherwise	Manager	InstallCommands	Install paths and shared library mode
+8	12.3.9	9077	1	except	Manager	InstallCommands	Install paths and shared library mode
+8	12.3.9	9085	1	except	Context	Legacy	Banned dolib helper
+8	12.3.11	9920	1	unless	Manager	StripPolicy	Strip and compression exclusions
+8	12.3.11	9971	1	otherwise	Manager	StripPolicy	Strip and compression exclusions
+8	12.3.11	9985	1	otherwise	Manager	StripPolicy	Strip and compression exclusions
+8	12.3.11	9996	1	otherwise	Manager	StripPolicy	Strip and compression exclusions
+8	12.3.12	10072	1	unless	Manager	UseAndListHelpers	USE helper defaults and negative results
+8	12.3.12	10072	2	otherwise	Manager	UseAndListHelpers	USE helper defaults and negative results
+8	12.3.12	10083	1	otherwise	Manager	UseAndListHelpers	USE helper defaults and negative results
+8	12.3.12	10128	1	otherwise	Manager	UseAndListHelpers	USE helper defaults and negative results
+8	12.3.12	10167	1	otherwise	Manager	UseAndListHelpers	USE helper defaults and negative results
+8	12.3.12	10183	1	otherwise	Manager	UseAndListHelpers	USE helper defaults and negative results
+8	12.3.13	10358	1	otherwise	Manager	ListSemantics	Missing list member
+8	12.3.15	10536	1	otherwise	Manager	UnpackBehavior	File expression and relative path
+8	12.3.15	10568	1	otherwise	Manager	UnpackBehavior	File expression and relative path
+8	12.3.15	10642	1	otherwise	Author	Ebuild	GNU archive format prerequisite
+8	12.3.17	11100	1	except	Author	Ebuild	Reserved names and exceptions
+8	12.3.17	11100	2	otherwise	Author	Ebuild	Reserved names and exceptions
+8	13.2.1	11170	1	except	Guest	Ownership	Owner and group substitution
+8	13.3.1	11203	1	except	Guest	Ownership	Owner and group substitution
+8	13.3.2	11225	1	exceptions	Manager	CompressedMtime	Newly compressed files and modification times
+8	13.3.3	11315	1	otherwise	Manager	PendingConfiguration	Pending name and collision numbering
+8	13.3.3	11320	1	otherwise	Manager	PendingConfiguration	Pending name and collision numbering
+8	13.4	11332	1	except	Manager	DirectMerge	Symlink destination exceptions
+9	2.2	385	1	except	Context	Introduction	Scope of an edition
+9	3.3	616	1	otherwise	Manager	VersionSyntaxAndSuffixOrder	Missing letter, suffix number and revision
+9	3.3	617	1	otherwise	Manager	VersionSyntaxAndSuffixOrder	Missing letter, suffix number and revision
+9	3.3	693	1	otherwise	Manager	VersionSyntaxAndSuffixOrder	Missing letter, suffix number and revision
+9	3.3	694	1	otherwise	Manager	VersionSyntaxAndSuffixOrder	Missing letter, suffix number and revision
+9	3.3	730	1	otherwise	Manager	VersionSyntaxAndSuffixOrder	Missing letter, suffix number and revision
+9	3.3	731	1	otherwise	Manager	VersionSyntaxAndSuffixOrder	Missing letter, suffix number and revision
+9	4.2	797	1	exception	Manager	RepositoryNonPackages	Non-package entries in category directories
+9	4.4	838	1	exception	Manager	RepoNames	Required repository name
+9	4.4	875	1	unless	Manager	RepositoryMaskSelection	User overrides of a repository mask
+9	4.4	878	1	unless	Manager	RepositoryMaskSelection	Hidden entries in package.mask
+9	4.4.4	1007	1	unless	Manager	UpdateFiles	Hidden updates
+9	5.2.2	1123	1	otherwise	Manager	ProfileEAPI	Profile EAPI fallback
+9	5.2.4	1171	1	except	Manager	ProfileLogicalLines	Escaped continuation in make.defaults
+9	5.2.5	1183	1	unless	Manager	ProfileDirectories	Hidden profile entries
+9	5.2.8	1225	1	unless	Manager	ProfilePolicy	User overrides of a profile mask
+9	5.2.12	1315	1	however	Manager	ProfileDecisionTable	Stable-only masks and forces
+9	5.3.1	1450	1	otherwise	Manager	ProfileIncrementalGroups	Incremental variable exceptions
+9	5.3.1	1461	1	otherwise	Manager	ProfileIncrementalGroups	Incremental variable exceptions
+9	5.3.1	1465	1	except	Manager	ProfileIncrementalGroups	Incremental variable exceptions
+9	6	1577	1	except	Author	Ebuild	Local shell declarations
+9	7.3	1654	1	unless	Author	Ebuild	Where optional variables may be defined
+9	7.3	1654	2	otherwise	Author	Ebuild	Where optional variables may be defined
+9	7.3.1	1780	1	otherwise	Manager	EAPIHeaders	Empty or absent EAPI declaration
+9	7.3.2	1800	1	except	Manager	FetchRequests	Explicit mirrors and renamed downloads
+9	7.4	1953	1	except	Author	Ebuild	Conditional inheritance must be constant
+9	8.1	2041	1	otherwise	Manager	BuildAvailability	Source and binary setup prerequisites
+9	8.2	2155	1	except	Manager	DependencySpacing	Parentheses at boundaries
+9	8.3.1	2346	1	exception	Manager	VersionWildcards	Version prefix wildcard
+9	8.3.2	2365	1	exception	Manager	WeakSelfBlock	Blocker exceptions on the departing package
+9	8.3.3	2409	1	unless	Manager	SourceSlotRestrictions	Slot operator and explicit slot binding
+9	8.3.3	2414	1	otherwise	Manager	SourceSlotRestrictions	Slot operator and explicit slot binding
+9	8.3.4	2438	1	otherwise	Manager	UseDependencyRequirements	Inverted, conditional and missing flags
+9	8.3.4	2442	1	otherwise	Manager	UseDependencyRequirements	Inverted, conditional and missing flags
+9	8.3.4	2459	1	unless	Manager	UseDependencyRequirements	Inverted, conditional and missing flags
+9	9.1	2483	1	unless	Manager	DefaultBuild	Defaults for omitted phases
+9	9.1	2483	2	otherwise	Manager	DefaultBuild	Defaults for omitted phases
+9	9.1	2488	1	exceptions	Manager	WorkingDirectory	Phase working directory overrides
+9	9.1.1	2511	1	unless	Manager	PhaseDirectories	Missing source directory
+9	9.1.17	3036	1	except	Author	Ebuild	Calling default phase helpers outside their phase
+9	9.2	3086	1	except	Manager	PrivilegedTests	Disabled or restricted tests
+9	9.2	3117	1	except	Manager	PrivilegedTests	Disabled or restricted tests
+9	10	3152	1	however	Context	Introduction	Eclass cache rationale
+9	10.1	3165	1	exceptions	Manager	MetadataInheritance	Eclass metadata accumulation
+9	10.1	3168	1	excluding	Manager	EclassNames	Unqualified eclass names
+9	11.1	3261	1	unless	Author	Ebuild	Assignments to manager-owned variables
+9	11.1	3261	2	otherwise	Author	Ebuild	Assignments to manager-owned variables
+9	11.1	3269	1	exceptions	Manager	PhaseVariables	EAPI 9 exported exceptions
+9	11.1	3275	1	except	Manager	ProfilePhaseEnvironment	Profile variable exports
+9	11.1	3276	1	otherwise	Manager	ProfilePhaseEnvironment	Profile variable exports
+9	11.1	3519	1	otherwise	Manager	StandaloneHooks	Standalone removal replacement value
+9	11.1.4	3727	1	unless	Manager	RootNormalization	Root and trailing slash exceptions
+9	11.1.4	3727	2	otherwise	Manager	RootNormalization	Root and trailing slash exceptions
+9	11.1.4	3729	1	exceptions	Manager	RootNormalization	Root and trailing slash exceptions
+9	11.3	3828	1	except	Manager	PhaseExclusivity	Exclusivity, distfiles and self-induced changes
+9	11.3	3831	1	exception	Manager	PhaseExclusivity	Exclusivity, distfiles and self-induced changes
+9	11.3	3839	1	except	Manager	PhaseExclusivity	Exclusivity, distfiles and self-induced changes
+9	11.3	3843	1	except	Manager	PhaseExclusivity	Exclusivity, distfiles and self-induced changes
+9	12	3858	1	unless	Context	Alternative	Permitted command implementations
+9	12	3858	2	otherwise	Context	Alternative	Permitted command implementations
+9	12.1	3866	1	however	Author	Ebuild	System set assumptions
+9	12.3	3919	1	except	Context	Alternative	Permitted manager helper implementations
+9	12.3	3919	2	otherwise	Context	Alternative	Permitted manager helper implementations
+9	12.3	3921	1	unless	Manager	ListSemantics	Global scope restrictions
+9	12.3	3921	2	otherwise	Manager	ListSemantics	Global scope restrictions
+9	12.3	3923	1	unless	Manager	Output	Output channel exceptions
+9	12.3	3923	2	otherwise	Manager	Output	Output channel exceptions
+9	12.3.4	4028	1	otherwise	Manager	QueryDomains	Host and target root selection
+9	12.3.4	4036	1	otherwise	Manager	QueryDomains	Absent provider results
+9	12.3.4	4041	1	otherwise	Manager	QueryDomains	Absent provider results
+9	12.3.5	4064	1	unless	Manager	Output	Message formatting, status and output destination
+9	12.3.5	4064	2	otherwise	Manager	Output	Message formatting, status and output destination
+9	12.3.5	4070	1	unless	Manager	Output	Message formatting, status and output destination
+9	12.3.5	4070	2	otherwise	Manager	Output	Message formatting, status and output destination
+9	12.3.5	4103	1	otherwise	Manager	Output	Message formatting, status and output destination
+9	12.3.6	4135	1	otherwise	Manager	ErrorCommands	Nonfatal die
+9	12.3.6	4148	1	otherwise	Manager	Pipeline	Last nonzero pipeline status
+9	12.3.7	4195	1	unless	Manager	PatchDirectory	Patch failure and nonfatal
+9	12.3.7	4268	1	otherwise	Manager	PatchDirectory	Patch failure and nonfatal
+9	12.3.7	4269	1	unless	Manager	PatchDirectory	Patch failure and nonfatal
+9	12.3.8	4301	1	unless	Manager	EconfContext	Configure source, prefix override and failure
+9	12.3.8	4306	1	unless	Manager	EconfContext	Configure source, prefix override and failure
+9	12.3.8	4383	1	unless	Manager	EconfContext	Configure source, prefix override and failure
+9	12.3.9	4464	1	except	Manager	InstallCommands	Install paths and shared library mode
+9	12.3.9	4465	1	otherwise	Manager	InstallCommands	Install paths and shared library mode
+9	12.3.9	4585	1	except	Manager	InstallCommands	Install paths and shared library mode
+9	12.3.9	4588	1	except	Context	Legacy	Banned dolib helper
+9	12.3.11	4921	1	unless	Manager	StripPolicy	Strip and compression exclusions
+9	12.3.11	4956	1	otherwise	Manager	StripPolicy	Strip and compression exclusions
+9	12.3.11	4964	1	otherwise	Manager	StripPolicy	Strip and compression exclusions
+9	12.3.11	4969	1	otherwise	Manager	StripPolicy	Strip and compression exclusions
+9	12.3.12	5002	1	unless	Manager	UseAndListHelpers	USE helper defaults and negative results
+9	12.3.12	5002	2	otherwise	Manager	UseAndListHelpers	USE helper defaults and negative results
+9	12.3.12	5007	1	otherwise	Manager	UseAndListHelpers	USE helper defaults and negative results
+9	12.3.12	5026	1	otherwise	Manager	UseAndListHelpers	USE helper defaults and negative results
+9	12.3.12	5039	1	otherwise	Manager	UseAndListHelpers	USE helper defaults and negative results
+9	12.3.12	5046	1	otherwise	Manager	UseAndListHelpers	USE helper defaults and negative results
+9	12.3.13	5121	1	otherwise	Manager	ListSemantics	Missing list member
+9	12.3.14	5195	1	otherwise	Manager	VersionSemantics	No matching replacement
+9	12.3.15	5226	1	otherwise	Manager	UnpackBehavior	File expression and relative path
+9	12.3.15	5244	1	otherwise	Manager	UnpackBehavior	File expression and relative path
+9	12.3.15	5284	1	otherwise	Author	Ebuild	GNU archive format prerequisite
+9	12.3.15	5424	1	unless	Manager	Edo	Nonfatal edo
+9	12.3.17	5469	1	except	Author	Ebuild	Reserved names and exceptions
+9	12.3.17	5469	2	otherwise	Author	Ebuild	Reserved names and exceptions
+9	12.3.17	5485	1	unless	Author	Ebuild	Reserved names and exceptions
+9	13.2.1	5523	1	except	Guest	Ownership	Owner and group substitution
+9	13.3.1	5552	1	except	Guest	Ownership	Owner and group substitution
+9	13.3.2	5570	1	exceptions	Manager	CompressedMtime	Newly compressed files and modification times
+9	13.3.3	5620	1	otherwise	Manager	PendingConfiguration	Pending name and collision numbering
+9	13.3.3	5623	1	otherwise	Manager	PendingConfiguration	Pending name and collision numbering
+9	13.4	5631	1	except	Manager	DirectMerge	Symlink destination exceptions
+9	14.3	5749	1	except	Manager	MD5Dict	Cache keys and inherited eclasses

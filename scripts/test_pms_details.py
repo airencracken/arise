@@ -1,0 +1,55 @@
+import csv
+import unittest
+
+import pms_audit as audit
+from pms_details import BRANCH, CELL, Details, verify_inventory, verify_source
+
+
+HTML = """<a id="x1-120002.1"></a>Unless explicitly specified otherwise,
+<span class="id">Table&nbsp;2.1:</span>
+<table>
+<tr><td>EAPI</td><td>Banned?</td></tr>
+<tr><td></td><td>one</td><td>two</td></tr>
+<tr><td>7, 8</td><td>No</td><td>No</td></tr>
+<tr><td>9</td><td>Yes</td><td>No</td></tr>
+<tr><td>EAPI</td><td>three</td><td></td></tr>
+<tr><td>9</td><td>Yes</td><td></td></tr>
+</table>
+<table><caption><span class="id">Table 2.2:</span></caption>
+<tr><td>Variable</td><td>Legal in</td><td>Consistent?</td><td>Description</td></tr>
+<tr><td>T</td><td>All</td><td>Partially<sup>6</sup></td><td>A path</td></tr></table>
+<h2 class="appendixHead">Except here</h2>"""
+
+
+class DetailTest(unittest.TestCase):
+	def test_panels_scope_footnotes_and_exceptions(self):
+		scan = Details("9")
+		scan.feed(HTML)
+		self.assertEqual(list(scan.cells()), [
+			("9", "2.1", "EAPI", "one", "Yes"), ("9", "2.1", "EAPI", "two", "No"),
+			("9", "2.1", "EAPI", "three", "Yes"), ("9", "2.2", "T", "Legal in", "All"),
+			("9", "2.2", "T", "Consistent?", "Partially6")])
+		self.assertEqual(scan.branches, [("9", "2.1", "1", "1", "unless"), ("9", "2.1", "1", "2", "otherwise")])
+		cells = [dict(zip(CELL, row)) for row in scan.cells()]
+		conditions = [dict(zip(BRANCH, row)) for row in scan.branches]
+		verify_source("9", HTML, cells, conditions)
+		for before, after in (("7, 8", "7, 8, 9"), ("otherwise", "instead"),
+				("Yes", "No"), ("three", "four"), ("<td>9", "<td>8"), ("<sup>6", "<sup>5")):
+			with self.subTest(before=before), self.assertRaises(ValueError):
+				verify_source("9", HTML.replace(before, after, 1), cells, conditions)
+
+	def test_evidence_and_edition(self):
+		def rows(name):
+			with audit.QUEUE.with_name(name).open(encoding="utf-8", newline="") as f:
+				return list(csv.DictReader(f, delimiter="\t"))
+		cells = rows("pms-cells.tsv")
+		branches = rows("pms-conditions.tsv")
+		headings, _ = audit.structures(rows("pms-structures.tsv"))
+		families = audit.case_families()
+		self.assertTrue(verify_inventory(cells, branches, headings, families))
+		for invalid in (cells + cells[:1], cells[1:], [cells[0] | {"Evidence": "unknown"}] + cells[1:]):
+			with self.assertRaises(ValueError):
+				verify_inventory(invalid, branches, headings, families)
+		del families["7", "TableCapabilities"]
+		with self.assertRaisesRegex(ValueError, "no evidence"):
+			verify_inventory(cells, branches, headings, families)

@@ -143,6 +143,20 @@ class SiteTests(unittest.TestCase):
 			self.assertEqual(row["replaced_by_version"], "[]" if arise else "[unset]")
 			self.assertEqual(row["world_after_unmerge"], ["app-test/moved-handoff"] if arise else [])
 
+	def test_pkgcore_transactions(self):
+		for page in ("differences.html", "installed-state.html"):
+			self.assertIn("pkgcore-handoff.json", self.pages[page].links)
+		path = OUT / "pkgcore-handoff.json"
+		self.assertEqual(path.read_bytes(), (ROOT / "docs/compatibility" / path.name).read_bytes())
+		rows = json.loads(path.read_bytes())
+		self.assertEqual(len(rows), 6)
+		for row in rows:
+			self.assertEqual(row["pkgcore"], "pkgcore 0.12.51")
+			self.assertEqual(row["mover"], "arise")
+			first = row["first"] == "pmerge"
+			self.assertEqual(row["first_replacing_versions"], "[unset]" if first else "[]")
+			self.assertEqual(row["pconfig_status"], [1, 1] if first else [1, 1, 1])
+
 	def test_working_directories(self):
 		from differences import SNAPSHOT
 		page = self.pages["differences.html"]
@@ -279,7 +293,7 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 
 	def test_review_downloads(self):
 		self.assertIn("pms-review.html", self.pages["evidence.html"].links)
-		for file in ("pms-prior.tsv", "pms-review.tsv", "pms-structures.tsv", "pms-variables.jsonl"):
+		for file in ("pms-prior.tsv", "pms-review.tsv", "pms-structures.tsv", "pms-variables.jsonl", "pms-cells.tsv", "pms-conditions.tsv"):
 			self.assertIn(file, self.pages["evidence.html"].links)
 			self.assertEqual((OUT / file).read_bytes(), (ROOT / "docs/compatibility" / file).read_bytes())
 

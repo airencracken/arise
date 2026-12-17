@@ -54,7 +54,8 @@ def link(source, href):
 	path = posixpath.normpath(posixpath.join(posixpath.dirname(source), name))
 	if path == "README.md" and fragment and fragment not in ("install", "use"):
 		return REPO + "/blob/master/" + path + sep + fragment
-	if path in ("docs/compatibility/pms-variables.jsonl", "docs/compatibility/phase-variables.json", "docs/compatibility/manager-handoff.json"):
+	if path in ("docs/compatibility/pms-variables.jsonl", "docs/compatibility/phase-variables.json", "docs/compatibility/manager-handoff.json",
+			"docs/compatibility/pkgcore-handoff.json", "docs/compatibility/pms-cells.tsv", "docs/compatibility/pms-conditions.tsv"):
 		return posixpath.basename(path)
 	if path in ROUTES:
 		return ROUTES[path] + sep + fragment
@@ -205,7 +206,7 @@ def case_matrix():
 					f'<td><a href="{REPO}/blob/master/{escape(source)}">{escape(case)}</a>'
 					f'<small>{escape(source)}{references}</small></td></tr>')
 		options += f'<option value="{track}">{tracks[track]} ({len(rows) - start})</option>'
-	for file in ("pms-prior.tsv", "pms-review.tsv", "pms-structures.tsv", "pms-variables.jsonl"):
+	for file in ("pms-prior.tsv", "pms-review.tsv", "pms-structures.tsv", "pms-variables.jsonl", "pms-cells.tsv", "pms-conditions.tsv"):
 		shutil.copyfile(ROOT / "docs/compatibility" / file, OUT / file)
 	(OUT / "test-matrix.json").write_text(json.dumps({"schema": 1, "cases": manifest}, indent=2) + "\n")
 	return f"""
@@ -217,8 +218,10 @@ and cases without an EAPI in their name.</p>
 <p><a download href="test-matrix.json">Download the test matrix (JSON)</a>.
 The file lists required cases and references. Run the suites above to collect results.</p>
 <p>Download the <a download href="pms-prior.tsv">prior inventory</a>,
-<a download href="pms-review.tsv">follow-ups</a> and
-<a download href="pms-structures.tsv">numbered material</a> as TSV.
+<a download href="pms-review.tsv">follow-ups</a>,
+<a download href="pms-structures.tsv">numbered material</a>,
+<a download href="pms-cells.tsv">table values</a> and
+<a download href="pms-conditions.tsv">conditional wording</a> as TSV.
 See the <a href="pms-review.html">conformance review</a> for scope and remaining checks.</p>
 <p>Download the <a download href="pms-variables.jsonl">phase variable expectations (JSON Lines)</a>
 or see <a href="phase-environment.html">how to check shell and child process values</a>.</p>
@@ -266,8 +269,8 @@ def article(name, source):
 		(OUT / variables.name).write_bytes(variables.read_bytes())
 		marker = '<h3 id="variable-visibility">'
 		body = body.replace(marker, '<p><a href="phase-environment.json" download>Download the 24 environment results (JSON)</a></p>' + marker, 1)
-		handoff = phase.with_name("manager-handoff.json")
-		(OUT / handoff.name).write_bytes(handoff.read_bytes())
+		for filename in ("manager-handoff.json", "pkgcore-handoff.json"):
+			(OUT / filename).write_bytes(phase.with_name(filename).read_bytes())
 		policy = ROOT / "docs/compatibility/profile-policy.json"
 		(OUT / policy.name).write_bytes(policy.read_bytes())
 		marker = '<h2 id="profile-substitutions">'

@@ -71,8 +71,46 @@ The [package move audit](PMS_STATE.md#package-moves-and-binary-installs)
 checks identity and flag consistency when binaries change roots and
 installed packages move. The [shared root runs](PMS_STATE.md#alternating-managers)
 cover both directions of a source upgrade, downgrade, move and removal
-with Arise and Portage. The six runs count as interoperability evidence.
+with Arise and each of Portage and pkgcore. The 12 runs count as interoperability evidence.
 They do not change the number of reviewed PMS references.
+
+## Table values and exceptions
+
+The [table inventory](pms-cells.tsv) records the active row in each
+EAPI panel, the dependency and root tables, and the scope and consistency
+columns of the variable tables. A split panel can have its own EAPI
+selector. The inventory excludes decorative padding, older EAPI rows
+and prose descriptions. Footnote numbers stay attached to the values.
+
+| Edition | Tables | Values | Direct feature checks | Qualifier occurrences |
+| --- | ---: | ---: | ---: | ---: |
+| 7 | 59 | 194 | 13 | 102 |
+| 8 | 66 | 223 | 15 | 102 |
+| 9 | 71 | 233 | 19 | 113 |
+
+With `--spec-dir` the audit compares all 650 values with the frozen HTML.
+[Capability tests](../../internal/eapi/tables_test.go) directly compare
+47 of them with Gentooling's EAPI flags. Look for `TableCapabilities`
+in the Evidence column. Changing each of those values individually in
+a temporary copy caused the corresponding test to fail. Restoring the
+values made the tests pass again. Other names in the column identify related
+test families. Prefix each family with `TestPMS` to find it in the matrix.
+A family can cover multiple rules. Its name alone cannot establish that
+each cell has an assertion.
+
+The [conditions inventory](pms-conditions.tsv) tracks occurrences of
+`except`, `exception`, `exceptions`, `excluding`, `unless`, `otherwise`
+and `however` in chapters 2 through 14. Several words can point to the
+same rule. Of 317 occurrences, 260 concern the manager, six need guest
+ownership checks, 29 address ebuild authors and 22 provide context.
+For example, the cycle allowance in table 8.1 of PMS 7 has a runtime
+cycle test. Editions 8 and 9 instead distinguish source and binary
+prerequisites for `pkg_setup`.
+
+Review individual assertions, prose descriptions, footnotes and rules
+expressed without these words before claiming full conformance. The
+audit checks source coverage and passing related tests. It cannot infer
+semantic coverage from a test name.
 
 ## Work order
 

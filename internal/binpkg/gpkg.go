@@ -121,6 +121,12 @@ func CreateInstalledGPKG(ctx context.Context, vdbEntryPath, rootDir, packageDir 
 		}
 		metadata[entry.Name()] = data
 	}
+	// GPKG consumers need explicit identity even for a pkgcore VDB.
+	for _, key := range []string{"CATEGORY", "PF"} {
+		if _, present := metadata[key]; !present {
+			metadata[key] = []byte(meta[key] + "\n")
+		}
+	}
 	outDir := filepath.Join(packageDir, category, packageName)
 	if err := os.MkdirAll(outDir, 0755); err != nil {
 		return "", err

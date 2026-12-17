@@ -1,0 +1,125 @@
+[
+	{
+		"eapi": "7",
+		"first": "arise",
+		"second": "pmerge",
+		"hooks": 17,
+		"portage": "3.0.82.2",
+		"world_after_unmerge": [],
+		"replaced_by_version": "[unset]",
+		"pending_after_unmerge": [
+			"._cfg0000_handoff.conf"
+		],
+		"pkgcore": "pkgcore 0.12.51",
+		"pconfig_status": [
+			1,
+			1,
+			1
+		],
+		"mover": "arise",
+		"first_replacing_versions": "[]"
+	},
+	{
+		"eapi": "7",
+		"first": "pmerge",
+		"second": "arise",
+		"hooks": 17,
+		"portage": "3.0.82.2",
+		"world_after_unmerge": [
+			"app-test/moved-handoff"
+		],
+		"replaced_by_version": "[]",
+		"pending_after_unmerge": [
+			"._cfg0001_handoff.conf"
+		],
+		"pkgcore": "pkgcore 0.12.51",
+		"pconfig_status": [
+			1,
+			1
+		],
+		"mover": "arise",
+		"first_replacing_versions": "[unset]"
+	},
+	{
+		"eapi": "8",
+		"first": "arise",
+		"second": "pmerge",
+		"hooks": 17,
+		"portage": "3.0.82.2",
+		"world_after_unmerge": [],
+		"replaced_by_version": "[unset]",
+		"pending_after_unmerge": [
+			"._cfg0000_handoff.conf"
+		],
+		"pkgcore": "pkgcore 0.12.51",
+		"pconfig_status": [
+			1,
+			1,
+			1
+		],
+		"mover": "arise",
+		"first_replacing_versions": "[]"
+	},
+	{
+		"eapi": "8",
+		"first": "pmerge",
+		"second": "arise",
+		"hooks": 17,
+		"portage": "3.0.82.2",
+		"world_after_unmerge": [
+			"app-test/moved-handoff"
+		],
+		"replaced_by_version": "[]",
+		"pending_after_unmerge": [
+			"._cfg0001_handoff.conf"
+		],
+		"pkgcore": "pkgcore 0.12.51",
+		"pconfig_status": [
+			1,
+			1
+		],
+		"mover": "arise",
+		"first_replacing_versions": "[unset]"
+	},
+	{
+		"eapi": "9",
+		"first": "arise",
+		"second": "pmerge",
+		"hooks": 17,
+		"portage": "3.0.82.2",
+		"world_after_unmerge": [],
+		"replaced_by_version": "[unset]",
+		"pending_after_unmerge": [
+			"._cfg0000_handoff.conf"
+		],
+		"pkgcore": "pkgcore 0.12.51",
+		"pconfig_status": [
+			1,
+			1,
+			1
+		],
+		"mover": "arise",
+		"first_replacing_versions": "[]"
+	},
+	{
+		"eapi": "9",
+		"first": "pmerge",
+		"second": "arise",
+		"hooks": 17,
+		"portage": "3.0.82.2",
+		"world_after_unmerge": [
+			"app-test/moved-handoff"
+		],
+		"replaced_by_version": "[]",
+		"pending_after_unmerge": [
+			"._cfg0001_handoff.conf"
+		],
+		"pkgcore": "pkgcore 0.12.51",
+		"pconfig_status": [
+			1,
+			1
+		],
+		"mover": "arise",
+		"first_replacing_versions": "[unset]"
+	}
+]

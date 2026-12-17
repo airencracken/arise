@@ -1,0 +1,651 @@
+EAPI	Table	Row	Column	Value	Evidence
+7	4.1	EAPI	package.mask can be a directory?	Yes	TableCapabilities RepositoryMaskSelection
+7	5.1	EAPI	Supports directories for profile files?	Yes	TableCapabilities ProfileDirectories
+7	5.2	EAPI	Supports package.provided?	No	TableCapabilities ProfileDirectories
+7	5.3	EAPI	Supports masking/forcing use flags in stable versions?	Yes	TableCapabilities ProfilePolicy
+7	5.4	EAPI	Supports profile-defined IUSE injection?	Yes	ImplicitIUSE
+7	5.5	EAPI	Supports ENV_UNSET?	Yes	DirectEnvironmentUnset
+7	6.1	EAPI	Bash version	4.2	Shell
+7	6.1	EAPI	failglob in global scope?	Yes	Shell
+7	7.1	EAPI	Supports IUSE defaults?	Yes	TableCapabilities PlanEffectiveUse
+7	7.2	EAPI	Supports PROPERTIES?	Yes	Properties
+7	7.2	EAPI	Supports REQUIRED_USE?	Yes	TableCapabilities RequiredUse
+7	7.3	EAPI	RDEPEND=DEPEND?	No	MetadataInheritance
+7	7.4	EAPI	Supports DEFINED_PHASES?	Yes	CacheInvariance
+7	8.1	pkg_pretend, pkg_setup, pkg_info, pkg_nofetch	Satisfied dependency classes	None (ebuilds can rely only on the packages in the system set)	BuildAvailability
+7	8.1	src_unpack, src_prepare, src_configure, src_compile, src_test, src_install	Satisfied dependency classes	DEPEND, BDEPEND	BuildAvailability
+7	8.1	pkg_preinst, pkg_postinst, pkg_prerm, pkg_postrm	Satisfied dependency classes	RDEPEND (unless the particular dependency results in a circular dependency, in which case it may be installed later)	RemovalAvailability
+7	8.1	pkg_config	Satisfied dependency classes	RDEPEND, PDEPEND	ConfigDependencies
+7	8.2	Binary compatible with	BDEPEND	CBUILD	RootNormalization
+7	8.2	Binary compatible with	DEPEND	CHOST	RootNormalization
+7	8.2	Binary compatible with	RDEPEND, PDEPEND	CHOST	RootNormalization
+7	8.2	Base unprefixed path	BDEPEND	/	RootNormalization
+7	8.2	Base unprefixed path	DEPEND	${SYSROOT}	RootNormalization
+7	8.2	Base unprefixed path	RDEPEND, PDEPEND	${ROOT}	RootNormalization
+7	8.2	Relevant offset-prefix	BDEPEND	${BROOT}	RootNormalization
+7	8.2	Relevant offset-prefix	DEPEND	${EPREFIX}	RootNormalization
+7	8.2	Relevant offset-prefix	RDEPEND, PDEPEND	${EPREFIX}	RootNormalization
+7	8.2	Path combined with prefix	BDEPEND	${BROOT}	RootNormalization
+7	8.2	Path combined with prefix	DEPEND	${ESYSROOT}	RootNormalization
+7	8.2	Path combined with prefix	RDEPEND, PDEPEND	${EROOT}	RootNormalization
+7	8.2	PM query command option	BDEPEND	-b	PrefixQueryDomains
+7	8.2	PM query command option	DEPEND	-d	PrefixQueryDomains
+7	8.2	PM query command option	RDEPEND, PDEPEND	-r	PrefixQueryDomains
+7	8.3	EAPI	Supports BDEPEND?	Yes	TableCapabilities BuildAvailability
+7	8.4	EAPI	Supports SRC_URI arrows?	Yes	FetchRequests
+7	8.5	EAPI	Supports REQUIRED_USE ?? groups?	Yes	RequiredUse
+7	8.6	EAPI	Empty || and ^^ groups are matched?	No	TableCapabilities PackageChoices
+7	8.7	EAPI	Supports SLOT dependencies?	Named and operator	TableCapabilities SourceSlotRestrictions
+7	8.7	EAPI	Supports sub-slots?	Yes	TableCapabilities SourceSlotRestrictions
+7	8.8	EAPI	Supports USE dependencies?	4-style	TableCapabilities UseDependencyRequirements
+7	8.9	EAPI	!	Weak	TableCapabilities BlockCorpus
+7	8.9	EAPI	!!	Strong	TableCapabilities BlockCorpus
+7	9.1	EAPI	Fallback to WORKDIR permitted?	Conditional error	PhaseDirectories
+7	9.2	EAPI	Supports pkg_pretend?	Yes	PhaseExecution
+7	9.3	EAPI	Supports src_prepare?	Yes	DefaultPrepare
+7	9.3	EAPI	Format	6	DefaultPrepare
+7	9.4	EAPI	Supports src_configure?	Yes	DefaultBuild
+7	9.5	EAPI	Format	2	DefaultBuild
+7	9.6	EAPI	Supports parallel tests?	Yes	DefaultTestTarget
+7	9.7	EAPI	Format	6	InstallDocs
+7	9.8	EAPI	Supports pkg_info on non-installed packages?	Yes	StandaloneHooks
+7	9.9	EAPI	Supports default_ functions in phases	pkg_nofetch, src_unpack, src_prepare, src_configure, src_compile, src_install, src_test	HelperNamespace
+7	11.1	P	Legal in	All	PhaseVariables
+7	11.1	P	Consistent?	No2	IdentityTransition
+7	11.1	PF	Legal in	All	PhaseVariables
+7	11.1	PF	Consistent?	Ditto	IdentityTransition
+7	11.1	PN	Legal in	All	PhaseVariables
+7	11.1	PN	Consistent?	Ditto	IdentityTransition
+7	11.1	CATEGORY	Legal in	All	PhaseVariables
+7	11.1	CATEGORY	Consistent?	Ditto	IdentityTransition
+7	11.1	PV	Legal in	All	PhaseVariables
+7	11.1	PV	Consistent?	Yes	IdentityTransition
+7	11.1	PR	Legal in	All	PhaseVariables
+7	11.1	PR	Consistent?	Yes	IdentityTransition
+7	11.1	PVR	Legal in	All	PhaseVariables
+7	11.1	PVR	Consistent?	Yes	IdentityTransition
+7	11.1	A	Legal in	src_*, pkg_nofetch	PhaseVariables
+7	11.1	A	Consistent?	Yes	EnvironmentCorpus
+7	11.1	AA3	Legal in	Ditto	PhaseVariables
+7	11.1	AA3	Consistent?	Yes	EnvironmentCorpus
+7	11.1	FILESDIR	Legal in	src_*, global scope4	PhaseVariables
+7	11.1	FILESDIR	Consistent?	Yes	EnvironmentCorpus
+7	11.1	DISTDIR	Legal in	Ditto	PhaseVariables
+7	11.1	DISTDIR	Consistent?	Yes	EnvironmentCorpus
+7	11.1	WORKDIR	Legal in	Ditto	PhaseVariables
+7	11.1	WORKDIR	Consistent?	Yes	EnvironmentCorpus
+7	11.1	S	Legal in	src_*	PhaseVariables
+7	11.1	S	Consistent?	Yes	EnvironmentCorpus
+7	11.1	PORTDIR	Legal in	src_*	PhaseVariables
+7	11.1	PORTDIR	Consistent?	No	EnvironmentCorpus
+7	11.1	ECLASSDIR	Legal in	src_*	PhaseVariables
+7	11.1	ECLASSDIR	Consistent?	No	EnvironmentCorpus
+7	11.1	ROOT	Legal in	pkg_*	PhaseVariables
+7	11.1	ROOT	Consistent?	No	EnvironmentCorpus
+7	11.1	EROOT	Legal in	pkg_*	PhaseVariables
+7	11.1	EROOT	Consistent?	No	EnvironmentCorpus
+7	11.1	SYSROOT	Legal in	src_*	PhaseVariables
+7	11.1	SYSROOT	Consistent?	No	EnvironmentCorpus
+7	11.1	ESYSROOT	Legal in	src_*	PhaseVariables
+7	11.1	ESYSROOT	Consistent?	No	EnvironmentCorpus
+7	11.1	BROOT	Legal in	src_*	PhaseVariables
+7	11.1	BROOT	Consistent?	No	EnvironmentCorpus
+7	11.1	T	Legal in	All	PhaseVariables
+7	11.1	T	Consistent?	Partially5	ConnectedVariables
+7	11.1	TMPDIR	Legal in	All	PhaseVariables
+7	11.1	TMPDIR	Consistent?	Ditto	ConnectedVariables
+7	11.1	HOME	Legal in	All	PhaseVariables
+7	11.1	HOME	Consistent?	Ditto	ConnectedVariables
+7	11.1	EPREFIX	Legal in	All	PhaseVariables
+7	11.1	EPREFIX	Consistent?	Yes	EnvironmentCorpus
+7	11.1	D	Legal in	src_install	PhaseVariables
+7	11.1	D	Consistent?	No	LifecycleEnvironment
+7	11.1	D (continued)	Legal in	pkg_preinst, pkg_postinst	PhaseVariables
+7	11.1	D (continued)	Consistent?	Yes	LifecycleEnvironment
+7	11.1	ED	Legal in	src_install, pkg_preinst, pkg_postinst	PhaseVariables
+7	11.1	ED	Consistent?	See D	LifecycleEnvironment
+7	11.1	DESTTREE	Legal in	src_install	PhaseVariables
+7	11.1	DESTTREE	Consistent?	No	EnvironmentCorpus
+7	11.1	INSDESTTREE	Legal in	src_install	PhaseVariables
+7	11.1	INSDESTTREE	Consistent?	No	EnvironmentCorpus
+7	11.1	USE	Legal in	All	PhaseVariables
+7	11.1	USE	Consistent?	Yes	EnvironmentCorpus
+7	11.1	EBUILD_PHASE	Legal in	All	PhaseVariables
+7	11.1	EBUILD_PHASE	Consistent?	No	EnvironmentCorpus
+7	11.1	EBUILD_PHASE_FUNC	Legal in	All	PhaseVariables
+7	11.1	EBUILD_PHASE_FUNC	Consistent?	No	EnvironmentCorpus
+7	11.1	KV	Legal in	All	PhaseVariables
+7	11.1	KV	Consistent?	Yes	EnvironmentCorpus
+7	11.1	MERGE_TYPE	Legal in	pkg_*	PhaseVariables
+7	11.1	MERGE_TYPE	Consistent?	No	EnvironmentCorpus
+7	11.1	REPLACING_VERSIONS	Legal in	pkg_* (see text)	PhaseVariables
+7	11.1	REPLACING_VERSIONS	Consistent?	Yes	StandaloneHooks
+7	11.1	REPLACED_BY_VERSION	Legal in	pkg_prerm, pkg_postrm	PhaseVariables
+7	11.1	REPLACED_BY_VERSION	Consistent?	Yes	StandaloneHooks
+7	11.2	EAPI	MERGE_TYPE?	Yes	PhaseVariables
+7	11.2	EAPI	REPLACING_VERSIONS?	Yes	PhaseVariables
+7	11.2	EAPI	REPLACED_BY_VERSION?	Yes	PhaseVariables
+7	11.2	EAPI	EBUILD_PHASE_FUNC?	Yes	PhaseVariables
+7	11.2	EAPI	SYSROOT?	Yes	PhaseVariables
+7	11.2	EAPI	BROOT?	Yes	PhaseVariables
+7	11.3	EAPI	AA?	No	PhaseVariables
+7	11.3	EAPI	KV?	No	PhaseVariables
+7	11.3	EAPI	PORTDIR?	No	PhaseVariables
+7	11.3	EAPI	ECLASSDIR?	No	PhaseVariables
+7	11.3	EAPI	DESTTREE?	No	PhaseVariables
+7	11.3	EAPI	INSDESTTREE?	No	PhaseVariables
+7	11.4	EAPI	EPREFIX?	Yes	RootNormalization
+7	11.4	EAPI	EROOT?	Yes	RootNormalization
+7	11.4	EAPI	ED?	Yes	RootNormalization
+7	11.4	EAPI	ESYSROOT?	Yes	RootNormalization
+7	11.5	EAPI	Sane LC_CTYPE and LC_COLLATE?	Yes	BuildEnvironment
+7	11.6	EAPI	Supports offset-prefix?	Yes	RootNormalization
+7	11.7	EAPI	ROOT, EROOT	never	RootNormalization
+7	11.7	EAPI	D, ED	never	RootNormalization
+7	12.1	EAPI	GNU find?	Yes	SystemCommands
+7	12.1	EAPI	GNU patch version	2.7	SystemCommands
+7	12.2	EAPI	Command failure behaviour	Aborts	ErrorCommands
+7	12.2	EAPI	Supports nonfatal?	Yes	NonfatalInvocation
+7	12.2	EAPI	nonfatal is both a function and an external command?	Yes	NonfatalInvocation
+7	12.3	EAPI	dohard	Yes	BannedCommands
+7	12.3	EAPI	dosed	Yes	BannedCommands
+7	12.3	EAPI	einstall	Yes	BannedCommands
+7	12.3	EAPI	dohtml	Yes	BannedCommands
+7	12.3	EAPI	dolib	Yes	BannedCommands
+7	12.3	EAPI	libopts	Yes	BannedCommands
+7	12.4	EAPI	--host-root?	No	QueryDomains
+7	12.4	EAPI	-b?	Yes	QueryDomains
+7	12.4	EAPI	-d?	Yes	QueryDomains
+7	12.4	EAPI	-r?	Yes	QueryDomains
+7	12.5	EAPI	Commands can output to stdout?	No	Output
+7	12.5	EAPI	Supports eqawarn?	Yes	Output
+7	12.6	EAPI	support -n?	Yes	ErrorCommands
+7	12.6	EAPI	work in subshell?	Yes	ErrorCommands
+7	12.7	EAPI	eapply?	Yes	UserPatchLocation
+7	12.7	EAPI	eapply_user?	Yes	UserPatchLocation
+7	12.8	EAPI	--disable-dependency-tracking	Yes	EconfOptions
+7	12.8	EAPI	--disable-silent-rules	Yes	EconfOptions
+7	12.8	EAPI	--docdir	Yes	EconfOptions
+7	12.8	EAPI	--htmldir	Yes	EconfOptions
+7	12.8	EAPI	--with-sysroot	Yes	EconfOptions
+7	12.9	EAPI	Supports dodoc -r?	Yes	InstallCommands
+7	12.10	EAPI	Supports doheader and newheader?	Yes	InstallCommands
+7	12.11	EAPI	doins supports symlinks?	Yes	InstallCommands
+7	12.12	EAPI	Language detection by filename?	Yes	InstallCommands
+7	12.12	EAPI	Option -i18n takes precedence?	Yes	InstallCommands
+7	12.13	EAPI	new* can read from stdin?	Yes	InstallCommands
+7	12.14	EAPI	Destination path	/usr/share/locale	InstallCommands
+7	12.15	EAPI	Supports controllable compression and docompress?	Yes	StripPolicy
+7	12.15	EAPI	Supports controllable stripping and dostrip?	Yes	StripPolicy
+7	12.16	EAPI	Behaviour	Error	UseQueryDomain
+7	12.17	EAPI	Supports empty third argument?	Yes	UseAndListHelpers
+7	12.18	EAPI	usex?	Yes	UseAndListHelpers
+7	12.18	EAPI	in_iuse?	Yes	UseAndListHelpers
+7	12.19	EAPI	ver_cut?	Yes	VersionSemantics
+7	12.19	EAPI	ver_rs?	Yes	VersionSemantics
+7	12.19	EAPI	ver_test?	Yes	VersionSemantics
+7	12.20	EAPI	Supports absolute and relative paths?	Yes	UnpackBehavior
+7	12.20	EAPI	Case-insensitive matching?	Yes	UnpackBehavior
+7	12.21	EAPI	.xz?	Yes	Unpack
+7	12.21	EAPI	.tar.xz?	Yes	Unpack
+7	12.21	EAPI	.txz?	Yes	Unpack
+7	12.22	EAPI	default?	Yes	HelperNamespace
+7	12.22	EAPI	einstalldocs?	Yes	HelperNamespace
+7	12.22	EAPI	get_libdir?	Yes	HelperNamespace
+7	13.1	EAPI	mtimes preserved?	Yes	Merge
+8	4.1	EAPI	package.mask can be a directory?	Yes	TableCapabilities RepositoryMaskSelection
+8	4.2	EAPI	Files per quarter year?	No	TableCapabilities UpdateFiles
+8	5.1	EAPI	Supports directories for profile files?	Yes	TableCapabilities ProfileDirectories
+8	5.2	EAPI	Supports package.provided?	No	TableCapabilities ProfileDirectories
+8	5.3	EAPI	Supports masking/forcing use flags in stable versions?	Yes	TableCapabilities ProfilePolicy
+8	5.4	EAPI	Supports profile-defined IUSE injection?	Yes	ImplicitIUSE
+8	5.5	EAPI	Supports ENV_UNSET?	Yes	DirectEnvironmentUnset
+8	6.1	EAPI	Bash version	5.0	Shell
+8	6.1	EAPI	failglob in global scope?	Yes	Shell
+8	7.1	EAPI	Supports IUSE defaults?	Yes	TableCapabilities PlanEffectiveUse
+8	7.2	EAPI	Supports PROPERTIES?	Yes	Properties
+8	7.2	EAPI	Supports REQUIRED_USE?	Yes	TableCapabilities RequiredUse
+8	7.3	EAPI	Supports SRC_URI arrows?	Yes	FetchRequests
+8	7.3	EAPI	Supports selective URI restrictions?	Yes	FetchRequests
+8	7.4	EAPI	RDEPEND=DEPEND?	No	MetadataInheritance
+8	7.5	EAPI	Supports DEFINED_PHASES?	Yes	CacheInvariance
+8	8.1	pkg_pretend, pkg_info, pkg_nofetch	Satisfied dependency classes	None (ebuilds can rely only on the packages in the system set)	BuildAvailability
+8	8.1	pkg_setup	Satisfied dependency classes	Same as src_unpack if executed as part of source build, same as pkg_pretend otherwise	BuildAvailability
+8	8.1	src_unpack, src_prepare, src_configure, src_compile, src_test, src_install	Satisfied dependency classes	DEPEND, BDEPEND	BuildAvailability
+8	8.1	pkg_preinst, pkg_postinst, pkg_prerm, pkg_postrm	Satisfied dependency classes	RDEPEND, IDEPEND	RemovalAvailability
+8	8.1	pkg_config	Satisfied dependency classes	RDEPEND, PDEPEND	ConfigDependencies
+8	8.2	Binary compatible with	BDEPEND, IDEPEND	CBUILD	RootNormalization
+8	8.2	Binary compatible with	DEPEND	CHOST	RootNormalization
+8	8.2	Binary compatible with	RDEPEND, PDEPEND	CHOST	RootNormalization
+8	8.2	Base unprefixed path	BDEPEND, IDEPEND	/	RootNormalization
+8	8.2	Base unprefixed path	DEPEND	${SYSROOT}	RootNormalization
+8	8.2	Base unprefixed path	RDEPEND, PDEPEND	${ROOT}	RootNormalization
+8	8.2	Relevant offset-prefix	BDEPEND, IDEPEND	${BROOT}	RootNormalization
+8	8.2	Relevant offset-prefix	DEPEND	See table 8.3	RootNormalization
+8	8.2	Relevant offset-prefix	RDEPEND, PDEPEND	${EPREFIX}	RootNormalization
+8	8.2	Path combined with prefix	BDEPEND, IDEPEND	${BROOT}	RootNormalization
+8	8.2	Path combined with prefix	DEPEND	${ESYSROOT}	RootNormalization
+8	8.2	Path combined with prefix	RDEPEND, PDEPEND	${EROOT}	RootNormalization
+8	8.2	PM query command option	BDEPEND, IDEPEND	-b	PrefixQueryDomains
+8	8.2	PM query command option	DEPEND	-d	PrefixQueryDomains
+8	8.2	PM query command option	RDEPEND, PDEPEND	-r	PrefixQueryDomains
+8	8.3	Then offset-prefix is:	${ROOT}	${EPREFIX}	RootNormalization
+8	8.3	Then offset-prefix is:	Empty, and ROOT is non-empty	${BROOT}	RootNormalization
+8	8.3	Then offset-prefix is:	Other	Empty	RootNormalization
+8	8.3	And ESYSROOT is:	${ROOT}	${EROOT}	RootNormalization
+8	8.3	And ESYSROOT is:	Empty, and ROOT is non-empty	${BROOT}	RootNormalization
+8	8.3	And ESYSROOT is:	Other	${SYSROOT}	RootNormalization
+8	8.4	EAPI	Supports BDEPEND?	Yes	TableCapabilities BuildAvailability
+8	8.4	EAPI	Supports IDEPEND?	Yes	TableCapabilities BuildAvailability
+8	8.5	EAPI	Supports REQUIRED_USE ?? groups?	Yes	RequiredUse
+8	8.6	EAPI	Empty || and ^^ groups are matched?	No	TableCapabilities PackageChoices
+8	8.7	EAPI	Supports SLOT dependencies?	Named and operator	TableCapabilities SourceSlotRestrictions
+8	8.7	EAPI	Supports sub-slots?	Yes	TableCapabilities SourceSlotRestrictions
+8	8.8	EAPI	Supports USE dependencies?	4-style	TableCapabilities UseDependencyRequirements
+8	8.9	EAPI	!	Weak	TableCapabilities BlockCorpus
+8	8.9	EAPI	!!	Strong	TableCapabilities BlockCorpus
+8	9.1	EAPI	Initial working directory?	Empty	WorkingDirectory
+8	9.2	EAPI	Fallback to WORKDIR permitted?	Conditional error	PhaseDirectories
+8	9.3	EAPI	Supports pkg_pretend?	Yes	PhaseExecution
+8	9.4	EAPI	Supports src_prepare?	Yes	DefaultPrepare
+8	9.4	EAPI	Format	8	DefaultPrepare
+8	9.5	EAPI	Supports src_configure?	Yes	DefaultBuild
+8	9.6	EAPI	Format	2	DefaultBuild
+8	9.7	EAPI	Supports parallel tests?	Yes	DefaultTestTarget
+8	9.8	EAPI	Format	6	InstallDocs
+8	9.9	EAPI	Supports pkg_info on non-installed packages?	Yes	StandaloneHooks
+8	9.10	EAPI	Supports default_ functions in phases	pkg_nofetch, src_unpack, src_prepare, src_configure, src_compile, src_test, src_install	HelperNamespace
+8	10.1	EAPI	Accumulates PROPERTIES?	Yes	MetadataInheritance
+8	10.1	EAPI	Accumulates RESTRICT?	Yes	MetadataInheritance
+8	11.1	P	Legal in	All	PhaseVariables
+8	11.1	P	Consistent?	No1	IdentityTransition
+8	11.1	PF	Legal in	All	PhaseVariables
+8	11.1	PF	Consistent?	Ditto	IdentityTransition
+8	11.1	PN	Legal in	All	PhaseVariables
+8	11.1	PN	Consistent?	Ditto	IdentityTransition
+8	11.1	CATEGORY	Legal in	All	PhaseVariables
+8	11.1	CATEGORY	Consistent?	Ditto	IdentityTransition
+8	11.1	PV	Legal in	All	PhaseVariables
+8	11.1	PV	Consistent?	Yes	IdentityTransition
+8	11.1	PR	Legal in	All	PhaseVariables
+8	11.1	PR	Consistent?	Yes	IdentityTransition
+8	11.1	PVR	Legal in	All	PhaseVariables
+8	11.1	PVR	Consistent?	Yes	IdentityTransition
+8	11.1	A	Legal in	src_*, pkg_nofetch	PhaseVariables
+8	11.1	A	Consistent?	Yes	EnvironmentCorpus
+8	11.1	AA2	Legal in	Ditto	PhaseVariables
+8	11.1	AA2	Consistent?	Yes	EnvironmentCorpus
+8	11.1	FILESDIR	Legal in	src_*, global scope3	PhaseVariables
+8	11.1	FILESDIR	Consistent?	Yes	EnvironmentCorpus
+8	11.1	DISTDIR	Legal in	Ditto	PhaseVariables
+8	11.1	DISTDIR	Consistent?	Yes	EnvironmentCorpus
+8	11.1	WORKDIR	Legal in	Ditto	PhaseVariables
+8	11.1	WORKDIR	Consistent?	Yes	EnvironmentCorpus
+8	11.1	S	Legal in	src_*	PhaseVariables
+8	11.1	S	Consistent?	Yes	EnvironmentCorpus
+8	11.1	PORTDIR	Legal in	src_*	PhaseVariables
+8	11.1	PORTDIR	Consistent?	No	EnvironmentCorpus
+8	11.1	ECLASSDIR	Legal in	src_*	PhaseVariables
+8	11.1	ECLASSDIR	Consistent?	No	EnvironmentCorpus
+8	11.1	ROOT	Legal in	pkg_*	PhaseVariables
+8	11.1	ROOT	Consistent?	No	EnvironmentCorpus
+8	11.1	EROOT	Legal in	pkg_*	PhaseVariables
+8	11.1	EROOT	Consistent?	No	EnvironmentCorpus
+8	11.1	SYSROOT	Legal in	src_*, pkg_setup4	PhaseVariables
+8	11.1	SYSROOT	Consistent?	No	EnvironmentCorpus
+8	11.1	ESYSROOT	Legal in	Ditto	PhaseVariables
+8	11.1	ESYSROOT	Consistent?	No	EnvironmentCorpus
+8	11.1	BROOT	Legal in	Ditto	PhaseVariables
+8	11.1	BROOT	Consistent?	No	EnvironmentCorpus
+8	11.1	T	Legal in	All	PhaseVariables
+8	11.1	T	Consistent?	Partially5	ConnectedVariables
+8	11.1	TMPDIR	Legal in	All	PhaseVariables
+8	11.1	TMPDIR	Consistent?	Ditto	ConnectedVariables
+8	11.1	HOME	Legal in	All	PhaseVariables
+8	11.1	HOME	Consistent?	Ditto	ConnectedVariables
+8	11.1	EPREFIX	Legal in	All	PhaseVariables
+8	11.1	EPREFIX	Consistent?	Yes	EnvironmentCorpus
+8	11.1	D	Legal in	src_install	PhaseVariables
+8	11.1	D	Consistent?	No	LifecycleEnvironment
+8	11.1	D (continued)	Legal in	pkg_preinst, pkg_postinst	PhaseVariables
+8	11.1	D (continued)	Consistent?	Yes	LifecycleEnvironment
+8	11.1	ED	Legal in	src_install, pkg_preinst, pkg_postinst	PhaseVariables
+8	11.1	ED	Consistent?	See D	LifecycleEnvironment
+8	11.1	DESTTREE	Legal in	src_install	PhaseVariables
+8	11.1	DESTTREE	Consistent?	No	EnvironmentCorpus
+8	11.1	INSDESTTREE	Legal in	src_install	PhaseVariables
+8	11.1	INSDESTTREE	Consistent?	No	EnvironmentCorpus
+8	11.1	USE	Legal in	All	PhaseVariables
+8	11.1	USE	Consistent?	Yes	EnvironmentCorpus
+8	11.1	EBUILD_PHASE	Legal in	All	PhaseVariables
+8	11.1	EBUILD_PHASE	Consistent?	No	EnvironmentCorpus
+8	11.1	EBUILD_PHASE_FUNC	Legal in	All	PhaseVariables
+8	11.1	EBUILD_PHASE_FUNC	Consistent?	No	EnvironmentCorpus
+8	11.1	KV	Legal in	All	PhaseVariables
+8	11.1	KV	Consistent?	Yes	EnvironmentCorpus
+8	11.1	MERGE_TYPE	Legal in	pkg_*	PhaseVariables
+8	11.1	MERGE_TYPE	Consistent?	No	EnvironmentCorpus
+8	11.1	REPLACING_VERSIONS	Legal in	pkg_* (see text)	PhaseVariables
+8	11.1	REPLACING_VERSIONS	Consistent?	Yes	StandaloneHooks
+8	11.1	REPLACED_BY_VERSION	Legal in	pkg_prerm, pkg_postrm	PhaseVariables
+8	11.1	REPLACED_BY_VERSION	Consistent?	Yes	StandaloneHooks
+8	11.2	EAPI	MERGE_TYPE?	Yes	PhaseVariables
+8	11.2	EAPI	REPLACING_VERSIONS?	Yes	PhaseVariables
+8	11.2	EAPI	REPLACED_BY_VERSION?	Yes	PhaseVariables
+8	11.2	EAPI	EBUILD_PHASE_FUNC?	Yes	PhaseVariables
+8	11.2	EAPI	SYSROOT?	Yes	PhaseVariables
+8	11.2	EAPI	BROOT?	Yes	PhaseVariables
+8	11.3	EAPI	AA?	No	PhaseVariables
+8	11.3	EAPI	KV?	No	PhaseVariables
+8	11.3	EAPI	PORTDIR?	No	PhaseVariables
+8	11.3	EAPI	ECLASSDIR?	No	PhaseVariables
+8	11.3	EAPI	DESTTREE?	No	PhaseVariables
+8	11.3	EAPI	INSDESTTREE?	No	PhaseVariables
+8	11.4	EAPI	EPREFIX?	Yes	RootNormalization
+8	11.4	EAPI	EROOT?	Yes	RootNormalization
+8	11.4	EAPI	ED?	Yes	RootNormalization
+8	11.4	EAPI	ESYSROOT?	Yes	RootNormalization
+8	11.5	EAPI	Sane LC_CTYPE and LC_COLLATE?	Yes	BuildEnvironment
+8	11.6	EAPI	Supports offset-prefix?	Yes	RootNormalization
+8	11.7	EAPI	ROOT, EROOT	never	RootNormalization
+8	11.7	EAPI	D, ED	never	RootNormalization
+8	12.1	EAPI	GNU find?	Yes	SystemCommands
+8	12.1	EAPI	GNU patch version	2.7	SystemCommands
+8	12.2	EAPI	Command failure behaviour	Aborts	ErrorCommands
+8	12.2	EAPI	Supports nonfatal?	Yes	NonfatalInvocation
+8	12.2	EAPI	nonfatal is both a function and an external command?	Yes	NonfatalInvocation
+8	12.3	EAPI	dohard	Yes	BannedCommands
+8	12.3	EAPI	dosed	Yes	BannedCommands
+8	12.3	EAPI	einstall	Yes	BannedCommands
+8	12.3	EAPI	dohtml	Yes	BannedCommands
+8	12.3	EAPI	dolib	Yes	BannedCommands
+8	12.3	EAPI	libopts	Yes	BannedCommands
+8	12.3	EAPI	useq	Yes	BannedCommands
+8	12.3	EAPI	hasv	Yes	BannedCommands
+8	12.3	EAPI	hasq	Yes	BannedCommands
+8	12.4	EAPI	--host-root?	No	QueryDomains
+8	12.4	EAPI	-b?	Yes	QueryDomains
+8	12.4	EAPI	-d?	Yes	QueryDomains
+8	12.4	EAPI	-r?	Yes	QueryDomains
+8	12.5	EAPI	Commands can output to stdout?	No	Output
+8	12.5	EAPI	Supports eqawarn?	Yes	Output
+8	12.6	EAPI	support -n?	Yes	ErrorCommands
+8	12.6	EAPI	work in subshell?	Yes	ErrorCommands
+8	12.7	EAPI	eapply?	Yes	UserPatchLocation
+8	12.7	EAPI	eapply_user?	Yes	UserPatchLocation
+8	12.8	EAPI	--datarootdir	Yes	EconfOptions
+8	12.8	EAPI	--docdir	Yes	EconfOptions
+8	12.8	EAPI	--htmldir	Yes	EconfOptions
+8	12.8	EAPI	--with-sysroot	Yes	EconfOptions
+8	12.8	EAPI	--disable-dependency-tracking	Yes	EconfOptions
+8	12.8	EAPI	--disable-silent-rules	Yes	EconfOptions
+8	12.8	EAPI	--disable-static	Yes	EconfOptions
+8	12.9	EAPI	Supports dodoc -r?	Yes	InstallCommands
+8	12.10	EAPI	Supports doheader and newheader?	Yes	InstallCommands
+8	12.11	EAPI	doins supports symlinks?	Yes	InstallCommands
+8	12.12	EAPI	Language detection by filename?	Yes	InstallCommands
+8	12.12	EAPI	Option -i18n takes precedence?	Yes	InstallCommands
+8	12.13	EAPI	new* can read from stdin?	Yes	InstallCommands
+8	12.14	EAPI	Destination path	/usr/share/locale	InstallCommands
+8	12.15	EAPI	dosym supports creation of relative paths?	Yes	InstallCommands
+8	12.16	EAPI	doins?	Yes	InstallCommands
+8	12.16	EAPI	doconfd?	No	InstallCommands
+8	12.16	EAPI	doenvd?	No	InstallCommands
+8	12.16	EAPI	doheader?	No	InstallCommands
+8	12.17	EAPI	doexe?	Yes	InstallCommands
+8	12.17	EAPI	doinitd?	No	InstallCommands
+8	12.18	EAPI	Supports controllable compression and docompress?	Yes	StripPolicy
+8	12.18	EAPI	Supports controllable stripping and dostrip?	Yes	StripPolicy
+8	12.19	EAPI	Behaviour	Error	UseQueryDomain
+8	12.20	EAPI	usev has optional second argument?	Yes	UseAndListHelpers
+8	12.20	EAPI	use_with and use_enable support empty third argument?	Yes	UseAndListHelpers
+8	12.21	EAPI	usex?	Yes	UseAndListHelpers
+8	12.21	EAPI	in_iuse?	Yes	UseAndListHelpers
+8	12.22	EAPI	ver_cut?	Yes	VersionSemantics
+8	12.22	EAPI	ver_rs?	Yes	VersionSemantics
+8	12.22	EAPI	ver_test?	Yes	VersionSemantics
+8	12.23	EAPI	Supports absolute and relative paths?	Yes	UnpackBehavior
+8	12.23	EAPI	Case-insensitive matching?	Yes	UnpackBehavior
+8	12.24	EAPI	.xz?	Yes	Unpack
+8	12.24	EAPI	.tar.xz?	Yes	Unpack
+8	12.24	EAPI	.txz?	Yes	Unpack
+8	12.24	EAPI	.7z?	No	Unpack
+8	12.24	EAPI	.rar?	No	Unpack
+8	12.24	EAPI	.lha?	No	Unpack
+8	12.25	EAPI	default?	Yes	HelperNamespace
+8	12.25	EAPI	einstalldocs?	Yes	HelperNamespace
+8	12.25	EAPI	get_libdir?	Yes	HelperNamespace
+8	13.1	EAPI	mtimes preserved?	Yes	Merge
+9	4.1	EAPI	package.mask can be a directory?	Yes	TableCapabilities RepositoryMaskSelection
+9	4.2	EAPI	Files per quarter year?	No	TableCapabilities UpdateFiles
+9	5.1	EAPI	Default EAPI?	Top-level	TableCapabilities ProfileEAPI
+9	5.2	EAPI	Supports directories for profile files?	Yes	TableCapabilities ProfileDirectories
+9	5.3	EAPI	Supports package.provided?	No	TableCapabilities ProfileDirectories
+9	5.4	EAPI	Supports use.stable?	Yes	TableCapabilities ProfilePolicy
+9	5.4	EAPI	Supports package.use.stable?	Yes	TableCapabilities ProfilePolicy
+9	5.5	EAPI	Supports masking/forcing use flags in stable versions?	Yes	TableCapabilities ProfilePolicy
+9	5.6	EAPI	Supports profile-defined IUSE injection?	Yes	ImplicitIUSE
+9	5.7	EAPI	Supports ENV_UNSET?	Yes	DirectEnvironmentUnset
+9	6.1	EAPI	Bash version	5.3	Shell
+9	6.1	EAPI	failglob in global scope?	Yes	Shell
+9	7.1	EAPI	Supports IUSE defaults?	Yes	TableCapabilities PlanEffectiveUse
+9	7.2	EAPI	Supports PROPERTIES?	Yes	Properties
+9	7.2	EAPI	Supports REQUIRED_USE?	Yes	TableCapabilities RequiredUse
+9	7.3	EAPI	Supports SRC_URI arrows?	Yes	FetchRequests
+9	7.3	EAPI	Supports selective URI restrictions?	Yes	FetchRequests
+9	7.4	EAPI	RDEPEND=DEPEND?	No	MetadataInheritance
+9	7.5	EAPI	Supports DEFINED_PHASES?	Yes	CacheInvariance
+9	8.1	pkg_pretend, pkg_info, pkg_nofetch	Satisfied dependency classes	None (ebuilds can rely only on the packages in the system set)	BuildAvailability
+9	8.1	pkg_setup	Satisfied dependency classes	Same as src_unpack if executed as part of source build, same as pkg_pretend otherwise	BuildAvailability
+9	8.1	src_unpack, src_prepare, src_configure, src_compile, src_test, src_install	Satisfied dependency classes	DEPEND, BDEPEND	BuildAvailability
+9	8.1	pkg_preinst, pkg_postinst, pkg_prerm, pkg_postrm	Satisfied dependency classes	RDEPEND, IDEPEND	RemovalAvailability
+9	8.1	pkg_config	Satisfied dependency classes	RDEPEND, PDEPEND	ConfigDependencies
+9	8.2	Binary compatible with	BDEPEND, IDEPEND	CBUILD	RootNormalization
+9	8.2	Binary compatible with	DEPEND	CHOST	RootNormalization
+9	8.2	Binary compatible with	RDEPEND, PDEPEND	CHOST	RootNormalization
+9	8.2	Base unprefixed path	BDEPEND, IDEPEND	/	RootNormalization
+9	8.2	Base unprefixed path	DEPEND	${SYSROOT}	RootNormalization
+9	8.2	Base unprefixed path	RDEPEND, PDEPEND	${ROOT}	RootNormalization
+9	8.2	Relevant offset-prefix	BDEPEND, IDEPEND	${BROOT}	RootNormalization
+9	8.2	Relevant offset-prefix	DEPEND	See table 8.3	RootNormalization
+9	8.2	Relevant offset-prefix	RDEPEND, PDEPEND	${EPREFIX}	RootNormalization
+9	8.2	Path combined with prefix	BDEPEND, IDEPEND	${BROOT}	RootNormalization
+9	8.2	Path combined with prefix	DEPEND	${ESYSROOT}	RootNormalization
+9	8.2	Path combined with prefix	RDEPEND, PDEPEND	${EROOT}	RootNormalization
+9	8.2	PM query command option	BDEPEND, IDEPEND	-b	PrefixQueryDomains
+9	8.2	PM query command option	DEPEND	-d	PrefixQueryDomains
+9	8.2	PM query command option	RDEPEND, PDEPEND	-r	PrefixQueryDomains
+9	8.3	Then offset-prefix is:	${ROOT}	${EPREFIX}	RootNormalization
+9	8.3	Then offset-prefix is:	Empty, and ROOT is non-empty	${BROOT}	RootNormalization
+9	8.3	Then offset-prefix is:	Other	Empty	RootNormalization
+9	8.3	And ESYSROOT is:	${ROOT}	${EROOT}	RootNormalization
+9	8.3	And ESYSROOT is:	Empty, and ROOT is non-empty	${BROOT}	RootNormalization
+9	8.3	And ESYSROOT is:	Other	${SYSROOT}	RootNormalization
+9	8.4	EAPI	Supports BDEPEND?	Yes	TableCapabilities BuildAvailability
+9	8.4	EAPI	Supports IDEPEND?	Yes	TableCapabilities BuildAvailability
+9	8.5	EAPI	Supports REQUIRED_USE ?? groups?	Yes	RequiredUse
+9	8.6	EAPI	Empty || and ^^ groups are matched?	No	TableCapabilities PackageChoices
+9	8.7	EAPI	Supports SLOT dependencies?	Named and operator	TableCapabilities SourceSlotRestrictions
+9	8.7	EAPI	Supports sub-slots?	Yes	TableCapabilities SourceSlotRestrictions
+9	8.8	EAPI	Supports USE dependencies?	4-style	TableCapabilities UseDependencyRequirements
+9	8.9	EAPI	!	Weak	TableCapabilities BlockCorpus
+9	8.9	EAPI	!!	Strong	TableCapabilities BlockCorpus
+9	9.1	EAPI	Initial working directory?	Empty	WorkingDirectory
+9	9.2	EAPI	Fallback to WORKDIR permitted?	Conditional error	PhaseDirectories
+9	9.3	EAPI	Supports pkg_pretend?	Yes	PhaseExecution
+9	9.4	EAPI	Supports src_prepare?	Yes	DefaultPrepare
+9	9.4	EAPI	Format	8	DefaultPrepare
+9	9.5	EAPI	Supports src_configure?	Yes	DefaultBuild
+9	9.6	EAPI	Format	2	DefaultBuild
+9	9.7	EAPI	Supports parallel tests?	Yes	DefaultTestTarget
+9	9.8	EAPI	Format	6	InstallDocs
+9	9.9	EAPI	Supports pkg_info on non-installed packages?	Yes	StandaloneHooks
+9	9.10	EAPI	Supports default_ functions in phases	pkg_nofetch, src_unpack, src_prepare, src_configure, src_compile, src_test, src_install	HelperNamespace
+9	10.1	EAPI	Accumulates PROPERTIES?	Yes	MetadataInheritance
+9	10.1	EAPI	Accumulates RESTRICT?	Yes	MetadataInheritance
+9	11.1	EAPI	Variables exported?	No	TableCapabilities PhaseVariables
+9	11.2	P	Legal in	All	PhaseVariables
+9	11.2	P	Consistent?	No1	IdentityTransition
+9	11.2	PF	Legal in	All	PhaseVariables
+9	11.2	PF	Consistent?	No1	IdentityTransition
+9	11.2	PN	Legal in	All	PhaseVariables
+9	11.2	PN	Consistent?	No1	IdentityTransition
+9	11.2	CATEGORY	Legal in	All	PhaseVariables
+9	11.2	CATEGORY	Consistent?	No1	IdentityTransition
+9	11.2	PV	Legal in	All	PhaseVariables
+9	11.2	PV	Consistent?	Yes	IdentityTransition
+9	11.2	PR	Legal in	All	PhaseVariables
+9	11.2	PR	Consistent?	Yes	IdentityTransition
+9	11.2	PVR	Legal in	All	PhaseVariables
+9	11.2	PVR	Consistent?	Yes	IdentityTransition
+9	11.2	A	Legal in	src_*, pkg_nofetch	PhaseVariables
+9	11.2	A	Consistent?	Yes	EnvironmentCorpus
+9	11.2	AA2	Legal in	src_*, pkg_nofetch	PhaseVariables
+9	11.2	AA2	Consistent?	Yes	EnvironmentCorpus
+9	11.2	FILESDIR	Legal in	src_*, global scope3	PhaseVariables
+9	11.2	FILESDIR	Consistent?	Yes	EnvironmentCorpus
+9	11.2	DISTDIR	Legal in	src_*, global scope3	PhaseVariables
+9	11.2	DISTDIR	Consistent?	Yes	EnvironmentCorpus
+9	11.2	WORKDIR	Legal in	src_*, global scope3	PhaseVariables
+9	11.2	WORKDIR	Consistent?	Yes	EnvironmentCorpus
+9	11.2	S	Legal in	src_*	PhaseVariables
+9	11.2	S	Consistent?	Yes	EnvironmentCorpus
+9	11.2	PORTDIR	Legal in	src_*	PhaseVariables
+9	11.2	PORTDIR	Consistent?	No	EnvironmentCorpus
+9	11.2	ECLASSDIR	Legal in	src_*	PhaseVariables
+9	11.2	ECLASSDIR	Consistent?	No	EnvironmentCorpus
+9	11.2	ROOT	Legal in	pkg_*	PhaseVariables
+9	11.2	ROOT	Consistent?	No	EnvironmentCorpus
+9	11.2	EROOT	Legal in	pkg_*	PhaseVariables
+9	11.2	EROOT	Consistent?	No	EnvironmentCorpus
+9	11.2	SYSROOT	Legal in	src_*, pkg_setup4	PhaseVariables
+9	11.2	SYSROOT	Consistent?	No	EnvironmentCorpus
+9	11.2	ESYSROOT	Legal in	src_*, pkg_setup4	PhaseVariables
+9	11.2	ESYSROOT	Consistent?	No	EnvironmentCorpus
+9	11.2	BROOT	Legal in	src_*, pkg_setup,4 pkg_preinst, pkg_postinst, pkg_prerm, pkg_postrm5	PhaseVariables
+9	11.2	BROOT	Consistent?	No	EnvironmentCorpus
+9	11.2	T	Legal in	All	PhaseVariables
+9	11.2	T	Consistent?	Partially6	ConnectedVariables
+9	11.2	TMPDIR	Legal in	All	PhaseVariables
+9	11.2	TMPDIR	Consistent?	Partially6	ConnectedVariables
+9	11.2	HOME	Legal in	All	PhaseVariables
+9	11.2	HOME	Consistent?	Partially6	ConnectedVariables
+9	11.2	EPREFIX	Legal in	All	PhaseVariables
+9	11.2	EPREFIX	Consistent?	Yes	EnvironmentCorpus
+9	11.2	D	Legal in	src_*	PhaseVariables
+9	11.2	D	Consistent?	Yes	LifecycleEnvironment
+9	11.2	D (continued)	Legal in	pkg_preinst	PhaseVariables
+9	11.2	D (continued)	Consistent?	No7	LifecycleEnvironment
+9	11.2	ED	Legal in	src_*, pkg_preinst	PhaseVariables
+9	11.2	ED	Consistent?	See D	LifecycleEnvironment
+9	11.2	DESTTREE	Legal in	src_install	PhaseVariables
+9	11.2	DESTTREE	Consistent?	No	EnvironmentCorpus
+9	11.2	INSDESTTREE	Legal in	src_install	PhaseVariables
+9	11.2	INSDESTTREE	Consistent?	No	EnvironmentCorpus
+9	11.2	USE	Legal in	All	PhaseVariables
+9	11.2	USE	Consistent?	Yes	EnvironmentCorpus
+9	11.2	EBUILD_PHASE	Legal in	src_*, pkg_*	PhaseVariables
+9	11.2	EBUILD_PHASE	Consistent?	No	EnvironmentCorpus
+9	11.2	EBUILD_PHASE_FUNC	Legal in	src_*, pkg_*	PhaseVariables
+9	11.2	EBUILD_PHASE_FUNC	Consistent?	No	EnvironmentCorpus
+9	11.2	KV	Legal in	All	PhaseVariables
+9	11.2	KV	Consistent?	Yes	EnvironmentCorpus
+9	11.2	MERGE_TYPE	Legal in	pkg_*	PhaseVariables
+9	11.2	MERGE_TYPE	Consistent?	No	EnvironmentCorpus
+9	11.2	REPLACING_VERSIONS	Legal in	pkg_preinst, pkg_postinst (pkg_pretend, pkg_setup)	PhaseVariables
+9	11.2	REPLACING_VERSIONS	Consistent?	Yes	StandaloneHooks
+9	11.2	REPLACED_BY_VERSION	Legal in	pkg_prerm, pkg_postrm	PhaseVariables
+9	11.2	REPLACED_BY_VERSION	Consistent?	Yes	StandaloneHooks
+9	11.3	EAPI	MERGE_TYPE?	Yes	PhaseVariables
+9	11.3	EAPI	REPLACING_VERSIONS?	Yes	PhaseVariables
+9	11.3	EAPI	REPLACED_BY_VERSION?	Yes	PhaseVariables
+9	11.3	EAPI	EBUILD_PHASE_FUNC?	Yes	PhaseVariables
+9	11.3	EAPI	SYSROOT?	Yes	PhaseVariables
+9	11.3	EAPI	BROOT?	Yes	PhaseVariables
+9	11.4	EAPI	AA?	No	PhaseVariables
+9	11.4	EAPI	KV?	No	PhaseVariables
+9	11.4	EAPI	PORTDIR?	No	PhaseVariables
+9	11.4	EAPI	ECLASSDIR?	No	PhaseVariables
+9	11.4	EAPI	DESTTREE?	No	PhaseVariables
+9	11.4	EAPI	INSDESTTREE?	No	PhaseVariables
+9	11.5	EAPI	EPREFIX?	Yes	RootNormalization
+9	11.5	EAPI	EROOT?	Yes	RootNormalization
+9	11.5	EAPI	ED?	Yes	RootNormalization
+9	11.5	EAPI	ESYSROOT?	Yes	RootNormalization
+9	11.6	EAPI	Sane LC_CTYPE and LC_COLLATE?	Yes	BuildEnvironment
+9	11.7	EAPI	Supports offset-prefix?	Yes	RootNormalization
+9	11.8	EAPI	ROOT, EROOT	never	RootNormalization
+9	11.8	EAPI	D, ED	never	RootNormalization
+9	12.1	EAPI	GNU find?	Yes	SystemCommands
+9	12.1	EAPI	GNU patch version	2.7	SystemCommands
+9	12.2	EAPI	Command failure behaviour	Aborts	ErrorCommands
+9	12.2	EAPI	Supports nonfatal?	Yes	NonfatalInvocation
+9	12.2	EAPI	nonfatal is both a function and an external command?	Yes	NonfatalInvocation
+9	12.3	EAPI	dohard	Yes	BannedCommands
+9	12.3	EAPI	dosed	Yes	BannedCommands
+9	12.3	EAPI	einstall	Yes	BannedCommands
+9	12.3	EAPI	dohtml	Yes	BannedCommands
+9	12.3	EAPI	dolib	Yes	BannedCommands
+9	12.3	EAPI	libopts	Yes	BannedCommands
+9	12.3	EAPI	useq	Yes	BannedCommands
+9	12.3	EAPI	hasv	Yes	BannedCommands
+9	12.3	EAPI	hasq	Yes	BannedCommands
+9	12.3	EAPI	assert	Yes	BannedCommands
+9	12.3	EAPI	domo	Yes	BannedCommands
+9	12.4	EAPI	--host-root?	No	QueryDomains
+9	12.4	EAPI	-b?	Yes	QueryDomains
+9	12.4	EAPI	-d?	Yes	QueryDomains
+9	12.4	EAPI	-r?	Yes	QueryDomains
+9	12.5	EAPI	Commands can output to stdout?	No	Output
+9	12.5	EAPI	Supports eqawarn?	Yes	Output
+9	12.6	EAPI	Supports die -n?	Yes	ErrorCommands
+9	12.6	EAPI	die works in subshell?	Yes	ErrorCommands
+9	12.7	EAPI	Supports pipestatus?	Yes	Pipeline
+9	12.8	EAPI	eapply?	Yes	UserPatchLocation
+9	12.8	EAPI	eapply_user?	Yes	UserPatchLocation
+9	12.9	EAPI	--datarootdir	Yes	EconfOptions
+9	12.9	EAPI	--docdir	Yes	EconfOptions
+9	12.9	EAPI	--htmldir	Yes	EconfOptions
+9	12.9	EAPI	--with-sysroot	Yes	EconfOptions
+9	12.9	EAPI	--disable-dependency-tracking	Yes	EconfOptions
+9	12.9	EAPI	--disable-silent-rules	Yes	EconfOptions
+9	12.9	EAPI	--disable-static	Yes	EconfOptions
+9	12.10	EAPI	Supports dodoc -r?	Yes	InstallCommands
+9	12.11	EAPI	Supports doheader and newheader?	Yes	InstallCommands
+9	12.12	EAPI	doins supports symlinks?	Yes	InstallCommands
+9	12.13	EAPI	Language detection by filename?	Yes	InstallCommands
+9	12.13	EAPI	Option -i18n takes precedence?	Yes	InstallCommands
+9	12.14	EAPI	new* can read from stdin?	Yes	InstallCommands
+9	12.15	EAPI	Destination path	/usr/share/locale	InstallCommands
+9	12.16	EAPI	dosym supports creation of relative paths?	Yes	InstallCommands
+9	12.17	EAPI	doins?	Yes	InstallCommands
+9	12.17	EAPI	doconfd?	No	InstallCommands
+9	12.17	EAPI	doenvd?	No	InstallCommands
+9	12.17	EAPI	doheader?	No	InstallCommands
+9	12.18	EAPI	doexe?	Yes	InstallCommands
+9	12.18	EAPI	doinitd?	No	InstallCommands
+9	12.19	EAPI	Supports controllable compression and docompress?	Yes	StripPolicy
+9	12.19	EAPI	Supports controllable stripping and dostrip?	Yes	StripPolicy
+9	12.20	EAPI	Behaviour	Error	UseQueryDomain
+9	12.21	EAPI	usev has optional second argument?	Yes	UseAndListHelpers
+9	12.21	EAPI	use_with and use_enable support empty third argument?	Yes	UseAndListHelpers
+9	12.22	EAPI	usex?	Yes	UseAndListHelpers
+9	12.22	EAPI	in_iuse?	Yes	UseAndListHelpers
+9	12.23	EAPI	ver_cut?	Yes	VersionSemantics
+9	12.23	EAPI	ver_rs?	Yes	VersionSemantics
+9	12.23	EAPI	ver_test?	Yes	VersionSemantics
+9	12.23	EAPI	ver_replacing?	Yes	VersionSemantics
+9	12.24	EAPI	Supports absolute and relative paths?	Yes	UnpackBehavior
+9	12.24	EAPI	Case-insensitive matching?	Yes	UnpackBehavior
+9	12.25	EAPI	.xz?	Yes	Unpack
+9	12.25	EAPI	.tar.xz?	Yes	Unpack
+9	12.25	EAPI	.txz?	Yes	Unpack
+9	12.25	EAPI	.7z?	No	Unpack
+9	12.25	EAPI	.rar?	No	Unpack
+9	12.25	EAPI	.lha?	No	Unpack
+9	12.26	EAPI	default?	Yes	HelperNamespace
+9	12.26	EAPI	einstalldocs?	Yes	HelperNamespace
+9	12.26	EAPI	get_libdir?	Yes	HelperNamespace
+9	12.26	EAPI	edo?	Yes	Edo
+9	13.1	EAPI	mtimes preserved?	Yes	Merge
+9	13.2	EAPI	Rewrite symlinks?	No	DirectMerge

@@ -2307,7 +2307,7 @@ func protocolEnvironmentSnapshot(request phaseproto.Request) []byte {
 		"PR": request.Package.PR, "P": request.Package.P, "PVR": request.Package.PVR,
 		"PF": request.Package.PF, "SLOT": request.Package.Slot, "PORTAGE_REPO_NAME": request.Package.Repository,
 		"EAPI": request.EAPI, "WORKDIR": request.WorkDir, "S": request.SourceDir,
-		"T": request.TempDir, "TMPDIR": request.TempDir, "TMP": request.TempDir, "TEMP": request.TempDir,
+		"TMPDIR": request.TempDir, "TMP": request.TempDir, "TEMP": request.TempDir,
 		"HOME": request.HomeDir, "PORTAGE_BUILDDIR": request.BuildDir,
 		"PORTAGE_CONFIGROOT": request.ConfigRoot, "PORTAGE_LOG_FILE": request.LogFile,
 		"FILESDIR": filepath.Join(filepath.Dir(request.Ebuild), "files"),
@@ -2315,6 +2315,9 @@ func protocolEnvironmentSnapshot(request phaseproto.Request) []byte {
 	for name, value := range identity {
 		values[name] = value
 	}
+	// Every invocation supplies its own T. Replaying a previous build's
+	// directory also conflicts with pkgcore's read-only declaration.
+	delete(values, "T")
 	names := make([]string, 0, len(values))
 	for name := range values {
 		names = append(names, name)

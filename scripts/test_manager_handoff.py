@@ -1,6 +1,7 @@
 from pathlib import Path
 import json
 import tempfile
+import subprocess
 import unittest
 from unittest.mock import patch
 
@@ -62,3 +63,27 @@ class ManagerHandoff(unittest.TestCase):
 		for invalid in (lines[:-1], lines[:-1]+lines[:1]):
 			with self.assertRaisesRegex(RuntimeError, "coverage"):
 				lab.collect(invalid)
+
+	def test_pkgcore_status_and_diagnostics(self):
+		statuses = []
+		for rc, out, err in ((1, "configuring...", ""), (0, "configuring...", ""),
+				(1, "no matches", ""), (1, "configuring...", "readonly variable"), (2, "configuring...", "")):
+			with self.subTest(rc=rc, out=out, err=err), patch.object(lab.subprocess, "run",
+					return_value=subprocess.CompletedProcess([], rc, out, err)):
+				if rc in (0, 1) and out == "configuring..." and not err:
+					lab.configure("pmerge", lab.CP, statuses)
+				else:
+					with self.assertRaises(RuntimeError):
+						lab.configure("pmerge", lab.CP, statuses)
+		self.assertEqual(statuses, [1, 0])
+
+	def test_pkgcore_reports_both_orders(self):
+		source = Path(__file__).resolve().parents[1]/"docs/compatibility/pkgcore-handoff.json"
+		rows = json.loads(source.read_text())
+		lines = ["HANDOFF " + json.dumps(row) for row in rows]
+		self.assertEqual(lab.collect(lines, "pmerge"), rows)
+		with self.assertRaisesRegex(RuntimeError, "coverage"):
+			lab.collect(lines)
+		rows[0]["pconfig_status"].pop()
+		with self.assertRaisesRegex(RuntimeError, "pconfig count"):
+			lab.collect(["HANDOFF " + json.dumps(row) for row in rows], "pmerge")

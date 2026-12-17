@@ -10,6 +10,7 @@ from pathlib import Path
 
 from check_compatibility import CHECKS, EAPIS
 import pms_variables
+import pms_details
 from pms_review import QUEUE, read_queue, validate
 
 # A case name may be used in more than one package. Require every match.
@@ -67,15 +68,22 @@ class Source(HTMLParser):
 				self.keys.add((self.api, self.section, str(number), str(self.lines[number]), word.lower()))
 
 
+def case_families():
+	families = collections.defaultdict(set)
+	for case, packages in PACKAGES.items():
+		name = case.split("/")[0].removeprefix("TestPMS")
+		edition = re.search(r"/(?:EAPI-)?([789])(?:/|$)", case)
+		for api in EAPIS:
+			if not edition or edition[1] == api:
+				families[api, name].update((package, case) for package in packages)
+	return families
+
+
 def structures(rows):
 	"""Expand edition-specific chapter.item ranges and bind related test families."""
 	headings = {api: set() for api in EAPIS}
 	cases = set()
-	families = collections.defaultdict(set)
-	for case, packages in PACKAGES.items():
-		name = case.split("/")[0].removeprefix("TestPMS")
-		for package in packages:
-			families[name].add((package, case))
+	families = case_families()
 	for row in rows:
 		names = row["Related PMS tests"].split()
 		if not names or row["Kind"] not in ("Table", "Algorithm", "Listing"):
@@ -94,18 +102,14 @@ def structures(rows):
 						raise ValueError(f"duplicate {api} {ref}")
 					headings[api].add(ref)
 			for name in names:
-				selected = set()
-				for package, case in families[name]:
-					edition = re.search(r"/(?:EAPI-)?([789])(?:/|$)", case)
-					if not edition or edition[1] == api:
-						selected.add((package, case))
+				selected = families[api, name]
 				if not selected:
 					raise ValueError(f"no PMS cases for {name} in EAPI {api}")
 				cases.update(selected)
 	return headings, cases
 
 
-def sources(directory, headings):
+def sources(directory, headings, cells, conditions):
 	keys = set()
 	for api, digest in SNAPSHOTS.items():
 		data = (directory / f"pms{api}.html").read_bytes()
@@ -114,6 +118,7 @@ def sources(directory, headings):
 		scan = Source(api)
 		html = data.decode()
 		scan.feed(html)
+		pms_details.verify_source(api, html, cells, conditions)
 		count = pms_variables.reconcile(api, html, QUEUE.with_name("pms-variables.jsonl"))
 		print(f"PMS {api}    {count} required phase variables across 16 scopes")
 		scan.close()
@@ -208,8 +213,23 @@ def main():
 		raise ValueError("expected 1,056 frozen references")
 	with QUEUE.with_name("pms-structures.tsv").open(encoding="utf-8", newline="") as stream:
 		headings, related = structures(csv.DictReader(stream, delimiter="\t"))
+	with QUEUE.with_name("pms-cells.tsv").open(encoding="utf-8", newline="") as stream:
+		cells = list(csv.DictReader(stream, delimiter="\t"))
+	with QUEUE.with_name("pms-conditions.tsv").open(encoding="utf-8", newline="") as stream:
+		conditions = list(csv.DictReader(stream, delimiter="\t"))
+	families = case_families()
+	related.update(pms_details.verify_inventory(cells, conditions, headings, families))
+	for api, expected in (("7", (194, 102, 13)), ("8", (223, 102, 15)), ("9", (233, 113, 19))):
+		counts_for_api = tuple(sum(row["EAPI"] == api for row in rows) for rows in (cells, conditions))
+		direct = sum(row["EAPI"] == api and "TableCapabilities" in row["Evidence"].split() for row in cells)
+		if (*counts_for_api, direct) != expected:
+			raise ValueError(f"missing table evidence or unexpected inventory for PMS {api}")
+	scopes = collections.Counter(row["Scope"] for row in conditions)
+	if scopes != {"Manager": 260, "Guest": 6, "Author": 29, "Context": 22}:
+		raise ValueError(f"review changed condition scopes {scopes}")
+	print(f"{len(cells)} table values and {len(conditions)} qualifiers across PMS 7, 8 and 9")
 	if args.spec_dir:
-		delta = sources(args.spec_dir, headings) ^ keys
+		delta = sources(args.spec_dir, headings, cells, conditions) ^ keys
 		if delta:
 			raise ValueError(f"{len(delta)} unmatched source locations including {sorted(delta)[0]}")
 	print(f"{len(keys)} references    {dict(counts)}")
@@ -222,7 +242,7 @@ def main():
 		print("Verified six guest ownership and label cases in the supplied log.")
 	else:
 		print("Guest evidence was not checked.")
-	print("Review unnumbered rules, table cells and exceptions separately.")
+	print("Related cases do not certify every branch. Check unmarked prose and individual assertions separately.")
 
 
 if __name__ == "__main__":
