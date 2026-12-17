@@ -220,8 +220,8 @@ eerror() { ___arise_elog ERROR "$@"; }
 eqawarn() { ___arise_elog QA "$@"; }
 eqatag() {
 	[[ ${1-} == -v ]] && shift
-	local tag=${1-}; shift || :
-	___arise_elog QA "${tag}${*:+: $*}"
+	local __arise_tag=${1-}; shift || :
+	___arise_elog QA "${__arise_tag}${*:+: $*}"
 }
 contains_word() { has "$@"; }
 find0() { find -files0-from - "$@"; }
@@ -245,23 +245,23 @@ addpredict() { ___arise_add_sandbox_path SANDBOX_PREDICT "$@"; }
 ___eapi_has_version_functions() { [[ ${1-${EAPI-0}} == [789] ]]; }
 ___eapi_has_strict_keepdir() { [[ ${1-${EAPI-0}} == [89] ]]; }
 ___makeopts_jobs() {
-	local token jobs=1
-	for token in ${MAKEOPTS-}; do
-		[[ $token =~ ^-j([0-9]+)$ ]] && jobs=${BASH_REMATCH[1]}
+	local __arise_token __arise_jobs=1
+	for __arise_token in ${MAKEOPTS-}; do
+		[[ $__arise_token =~ ^-j([0-9]+)$ ]] && __arise_jobs=${BASH_REMATCH[1]}
 	done
-	printf '%s\n' "$jobs"
+	printf '%s\n' "$__arise_jobs"
 }
 ___parallel() (
-	local max_procs retval=0 arg i=0 status
-	max_procs=$(___makeopts_jobs)
-	while IFS= read -r -d '' arg; do
-		if (( i >= max_procs )); then
-			wait -n; status=$?; (( i-- )); (( status == 0 )) || { retval=$status; break; }
+	local __arise_max_procs __arise_retval=0 __arise_arg __arise_i=0 __arise_status
+	__arise_max_procs=$(___makeopts_jobs)
+	while IFS= read -r -d '' __arise_arg; do
+		if (( __arise_i >= __arise_max_procs )); then
+			wait -n; __arise_status=$?; (( __arise_i-- )); (( __arise_status == 0 )) || { __arise_retval=$__arise_status; break; }
 		fi
-		"$@" "$arg" & (( ++i ))
+		"$@" "$__arise_arg" & (( ++__arise_i ))
 	done
-	while (( i-- > 0 )); do wait -n || retval=$?; done
-	return "$retval"
+	while (( __arise_i-- > 0 )); do wait -n || __arise_retval=$?; done
+	return "$__arise_retval"
 )
 ebegin() { ___arise_elog INFO "$@" ...; }
 eend() {
@@ -744,7 +744,7 @@ ___arise_prepare_commands() {
 			___arise_staged_directory ___arise_install_library ___arise_library_link \
 			___arise_image_path ___arise_safe_name ___arise_install_dir ___arise_install_data_file \
 			___arise_install_data_tree ___arise_special_install ___arise_install_man \
-			___arise_change_attributes ___arise_resolve_owner ___arise_fowners ___arise_fperms \
+			___arise_change_attributes ___arise_attribute_path ___arise_resolve_owner ___arise_fowners ___arise_fperms \
 			___arise_keepdir ___arise_abi_libdir get_libdir "${install_commands[@]}" || return
 		for name in "${install_commands[@]}"; do
 			[[ $name == do* || $name == new* ]] || continue
@@ -778,29 +778,29 @@ dohtml() { die "dohtml is banned for EAPI ${EAPI-unknown}"; }
 dosed() { die "dosed is banned for EAPI ${EAPI-unknown}"; }
 dolib() { die "dolib is banned for EAPI ${EAPI-unknown}"; }
 ___arise_queue_paths() {
-	local target=$1 mode=include path part clean
+	local __arise_target=$1 __arise_mode=include __arise_path __arise_part __arise_clean
 	shift
-	[[ ${___ARISE_RUNNING_PHASE-} == src_install ]] || die "$target may only be used in src_install"
-	[ "${1-}" != -x ] || { mode=exclude; shift; }
-	for path in "$@"; do
-		[[ $path ]] || die "$target requires a nonempty path"
+	[[ ${___ARISE_RUNNING_PHASE-} == src_install ]] || die "$__arise_target may only be used in src_install"
+	[ "${1-}" != -x ] || { __arise_mode=exclude; shift; }
+	for __arise_path in "$@"; do
+		[[ $__arise_path ]] || die "$__arise_target requires a nonempty path"
 		# Compare complete, ED-relative components, including an explicit /.
-		clean=
-		while [[ $path ]]; do
-			part=${path%%/*}
-			if [[ $path == */* ]]; then path=${path#*/}; else path=; fi
-			case $part in
+		__arise_clean=
+		while [[ $__arise_path ]]; do
+			__arise_part=${__arise_path%%/*}
+			if [[ $__arise_path == */* ]]; then __arise_path=${__arise_path#*/}; else __arise_path=; fi
+			case $__arise_part in
 				''|.) continue ;;
-				..) die "$target path escapes image" ;;
-				*) clean+=/$part ;;
+				..) die "$__arise_target path escapes image" ;;
+				*) __arise_clean+=/$__arise_part ;;
 			esac
 		done
-		path=${clean:-/}
-		case $target:$mode in
-			docompress:include) ___ARISE_DOCOMPRESS+=("$path") ;;
-			docompress:exclude) ___ARISE_DOCOMPRESS_SKIP+=("$path") ;;
-			dostrip:include) ___ARISE_DOSTRIP+=("$path") ;;
-			dostrip:exclude) ___ARISE_DOSTRIP_SKIP+=("$path") ;;
+		__arise_path=${__arise_clean:-/}
+		case $__arise_target:$__arise_mode in
+			docompress:include) ___ARISE_DOCOMPRESS+=("$__arise_path") ;;
+			docompress:exclude) ___ARISE_DOCOMPRESS_SKIP+=("$__arise_path") ;;
+			dostrip:include) ___ARISE_DOSTRIP+=("$__arise_path") ;;
+			dostrip:exclude) ___ARISE_DOSTRIP_SKIP+=("$__arise_path") ;;
 		esac
 	done
 }
@@ -921,83 +921,83 @@ EXPORT_FUNCTIONS() {
 }
 eapply_user() { ___arise_eapply_user || ___arise_helper_failure; }
 ___arise_eapply_user() {
-  local basename directory patch_file tagfile
-  local -A patch_by=()
+  local __arise_basename __arise_directory __arise_patch_file __arise_tagfile
+  local -A __arise_patch_by=()
   [[ ${WORKDIR-} ]] || { printf 'eapply_user requires WORKDIR\n'; return 1; }
   T=${T:-$WORKDIR/.arise-tmp}
   mkdir -p "$T" || return
-  tagfile=$T/.portage_user_patches_applied
-  [[ -f $tagfile ]] && return 0
+  __arise_tagfile=$T/.portage_user_patches_applied
+  [[ -f $__arise_tagfile ]] && return 0
   # PMS 12.3.7 counts calls, including a nonfatal failure. A later
   # patch may fail after earlier patches have changed the source tree.
-  [[ ! -e $tagfile && ! -L $tagfile ]] || return 1
-  : > "$tagfile" || return
-  while IFS= read -r directory; do
-    [[ $directory ]] || continue
-    [[ -e $directory || -L $directory ]] || continue
-    [[ -d $directory && -r $directory && -x $directory ]] || { printf 'cannot read user patch directory: %s\n' "$directory"; return 1; }
-    for patch_file in "$directory"/*.patch "$directory"/*.diff; do
-      [[ -e $patch_file || -L $patch_file ]] || continue
-      basename=${patch_file##*/}
-      if [[ -s $patch_file && -f $patch_file ]]; then
-        patch_by[$basename]=$patch_file
+  [[ ! -e $__arise_tagfile && ! -L $__arise_tagfile ]] || return 1
+  : > "$__arise_tagfile" || return
+  while IFS= read -r __arise_directory; do
+    [[ $__arise_directory ]] || continue
+    [[ -e $__arise_directory || -L $__arise_directory ]] || continue
+    [[ -d $__arise_directory && -r $__arise_directory && -x $__arise_directory ]] || { printf 'cannot read user patch directory: %s\n' "$__arise_directory"; return 1; }
+    for __arise_patch_file in "$__arise_directory"/*.patch "$__arise_directory"/*.diff; do
+      [[ -e $__arise_patch_file || -L $__arise_patch_file ]] || continue
+      __arise_basename=${__arise_patch_file##*/}
+      if [[ -s $__arise_patch_file && -f $__arise_patch_file ]]; then
+        __arise_patch_by[$__arise_basename]=$__arise_patch_file
       else
-        unset 'patch_by[$basename]'
+        unset '__arise_patch_by[$__arise_basename]'
       fi
     done
   done <<< "${___ARISE_USER_PATCH_DIRS-}"
-  if (( ${#patch_by[@]} )); then
-    while IFS= read -r -d '' basename; do
-      patch_file=${patch_by[$basename]}
-      eapply -- "$patch_file" || return
-    done < <(printf '%s\0' "${!patch_by[@]}" | LC_ALL=C sort -z)
+  if (( ${#__arise_patch_by[@]} )); then
+    while IFS= read -r -d '' __arise_basename; do
+      __arise_patch_file=${__arise_patch_by[$__arise_basename]}
+      eapply -- "$__arise_patch_file" || return
+    done < <(printf '%s\0' "${!__arise_patch_by[@]}" | LC_ALL=C sort -z)
   fi
   return 0
 }
 eapply() {
-	local path patch_file status separator=0
-	local -a options=() patches=()
+	local __arise_path __arise_patch_file __arise_status __arise_separator=0
+	local -a __arise_options=() __arise_patches=()
 
 	# With --, everything to its left belongs to patch, including option values.
-	has -- "$@" && separator=1
+	has -- "$@" && __arise_separator=1
 	while (( $# )); do
 		if [[ $1 == -- ]]; then
 			shift
 			break
 		fi
-		(( separator )) || [[ $1 == -* ]] || break
-		options+=("$1")
+		(( __arise_separator )) || [[ $1 == -* ]] || break
+		__arise_options+=("$1")
 		shift
 	done
 	(( $# )) || die "eapply: no patch operands"
-	if (( ! separator )); then
-		for path in "$@"; do
-			[[ $path != -* ]] || die "eapply: options must precede patch operands"
+	if (( ! __arise_separator )); then
+		for __arise_path in "$@"; do
+			[[ $__arise_path != -* ]] || die "eapply: options must precede patch operands"
 		done
 	fi
 
-	for path in "$@"; do
-		if [[ -d $path ]]; then
-			[[ $path == /* ]] || path=./$path
-			patches=()
-			while IFS= read -r -d '' patch_file; do
-				patches+=("$patch_file")
-			done < <(find -H "$path" -maxdepth 1 -mindepth 1 ! -name '.*' -xtype f \( -name '*.patch' -o -name '*.diff' \) -print0 | LC_ALL=C sort -z)
-			(( ${#patches[@]} )) || die "eapply: patch directory is empty: $path"
+	for __arise_path in "$@"; do
+		if [[ -d $__arise_path ]]; then
+			[[ $__arise_path == /* ]] || __arise_path=./$__arise_path
+			__arise_patches=()
+			while IFS= read -r -d '' __arise_patch_file; do
+				__arise_patches+=("$__arise_patch_file")
+			done < <(find -H "$__arise_path" -maxdepth 1 -mindepth 1 ! -name '.*' -xtype f \( -name '*.patch' -o -name '*.diff' \) -print0 | LC_ALL=C sort -z)
+			(( ${#__arise_patches[@]} )) || die "eapply: patch directory is empty: $__arise_path"
 		else
-			patches=("$path")
+			__arise_patches=("$__arise_path")
 		fi
-		for patch_file in "${patches[@]}"; do
-			if [[ -f $patch_file ]] && patch -p1 -f -g0 --no-backup-if-mismatch "${options[@]}" < "$patch_file"; then
+		for __arise_patch_file in "${__arise_patches[@]}"; do
+			if [[ -f $__arise_patch_file ]] && patch -p1 -f -g0 --no-backup-if-mismatch "${__arise_options[@]}" < "$__arise_patch_file"; then
 				continue
 			else
-				status=$?
+				__arise_status=$?
 			fi
 			if [[ ${PORTAGE_NONFATAL-} == 1 ]]; then
-				printf 'eapply: failed to apply %s\n' "$patch_file"
-				return "$status"
+				printf 'eapply: failed to apply %s\n' "$__arise_patch_file"
+				return "$__arise_status"
 			fi
-			die "eapply: failed to apply $patch_file"
+			die "eapply: failed to apply $__arise_patch_file"
 		done
 	done
 }
@@ -1271,7 +1271,23 @@ ___arise_newlib.so() { ___arise_install_library 0755 new "$@"; }
 fperms() { ___arise_fperms "$@" || ___arise_helper_failure; }
 
 ___arise_fperms() { ___arise_change_attributes chmod "$@"; }
+# A command-line link is normally dereferenced by chmod and chown.
+# Check its final referent before invoking either command. For chown -h
+# the link itself is the operand, including when its target is missing.
+___arise_attribute_path() {
+	local path=$1 root
+	if [[ -L $path ]]; then
+		IFS= read -r -d '' root < <(realpath -ez -- "$ED") || return 1
+		IFS= read -r -d '' path < <(realpath -ez -- "$1") || return 1
+		[[ $path == "$root" || $path == "$root"/* ]] || {
+			printf 'attribute path leaves image: %s\n' "$1" >&2
+			return 1
+		}
+	fi
+}
+
 ___arise_change_attributes() {
+	local reference='' nofollow=0 recursive=0 logical=0 dereference=0 link
 	local command=$1 option_end=0 operand='' arg path
 	local -a options=() paths=()
 	shift
@@ -1285,15 +1301,27 @@ ___arise_change_attributes() {
 			if [[ $command != chmod || $operand || ! $arg =~ ^-[ugorwxXst,+=-]+$ ]]; then
 				# Only pass switches that leave the operand and image paths in their roles.
 				case $arg in
-					--recursive|--changes|--silent|--quiet|--verbose|--preserve-root|--no-preserve-root) ;;
-					--dereference|--no-dereference|--from=*) [[ $command == chown ]] || return 1 ;;
-					*) [[ $arg =~ ^-[RcfvhHLP]+$ ]] || { printf 'unsupported %s option: %s\n' "$command" "$arg" >&2; return 1; } ;;
+					--reference=*)
+						[[ ! $reference && ! $operand ]] || return 1
+						reference=$(___arise_image_path "${arg#*=}" leaf) || return
+						___arise_attribute_path "$reference" || return
+						continue ;;
+					--recursive) recursive=1 ;;
+					--changes|--silent|--quiet|--verbose|--preserve-root|--no-preserve-root) ;;
+					--no-dereference) nofollow=1 dereference=0 ;;
+					--dereference) nofollow=0 dereference=1 ;;
+					--from=*) [[ $command == chown ]] || return 1 ;;
+					*)
+						[[ $arg =~ ^-[RcfvhHLP]+$ ]] || { printf 'unsupported %s option: %s\n' "$command" "$arg" >&2; return 1; }
+						[[ $arg != *R* ]] || recursive=1
+						[[ $arg != *h* ]] || { nofollow=1; dereference=0; }
+						[[ $arg != *L* && $arg != *H* ]] || logical=1 ;;
 				esac
 				options+=("$arg")
 				continue
 			fi
 		fi
-		if [[ -z $operand ]]; then
+		if [[ ! $operand && ! $reference ]]; then
 			[[ $arg ]] || return 1
 			operand=$arg
 		else
@@ -1302,10 +1330,25 @@ ___arise_change_attributes() {
 		fi
 	done
 	(( ${#paths[@]} )) || return 1
-	if [[ $command == chown ]]; then
-		operand=$(___arise_resolve_owner "$operand") || return
+	# Validate the whole argument list before changing any file. When
+	# traversal can follow links below an operand, require a link-free
+	# tree. A check of the top-level referent alone would be insufficient.
+	for path in "${paths[@]}"; do
+		if (( recursive && (logical || dereference) )); then
+			link=$(find -P "$path" -type l -printf x -quit) || return
+			[[ ! $link ]] || { printf 'unsafe recursive link traversal in %s\\n' "$command" >&2; return 1; }
+		elif (( ! nofollow )); then
+			___arise_attribute_path "$path" || return
+		fi
+	done
+	if [[ $reference ]]; then
+		"$command" "${options[@]}" --reference="$reference" -- "${paths[@]}"
+	else
+		if [[ $command == chown ]]; then
+			operand=$(___arise_resolve_owner "$operand") || return
+		fi
+		"$command" "${options[@]}" -- "$operand" "${paths[@]}"
 	fi
-	"$command" "${options[@]}" -- "$operand" "${paths[@]}"
 }
 dosym() { ___arise_dosym "$@" || ___arise_helper_failure; }
 ___arise_dosym() {
@@ -1546,14 +1589,14 @@ einstalldocs() {
 }
 default_src_prepare() {
 	# PMS 9.1.5, listings 9.2 and 9.3. EAPI 7 accepts patch options.
-	local -a separator=()
-	[[ $EAPI == 7 ]] || separator=( -- )
+	local -a __arise_separator=()
+	[[ $EAPI == 7 ]] || __arise_separator=( -- )
 	if ___arise_is_array PATCHES; then
-		[[ -z ${PATCHES[*]} ]] || eapply "${separator[@]}" "${PATCHES[@]}" || return
+		[[ -z ${PATCHES[*]} ]] || eapply "${__arise_separator[@]}" "${PATCHES[@]}" || return
 	elif [[ ${PATCHES-} ]]; then
 		# Scalar PATCHES is subject to splitting and filename expansion.
 		# shellcheck disable=SC2086
-		eapply "${separator[@]}" $PATCHES || return
+		eapply "${__arise_separator[@]}" $PATCHES || return
 	fi
 	eapply_user
 }
@@ -1566,21 +1609,21 @@ default_src_compile() { [[ ! -f Makefile && ! -f GNUmakefile && ! -f makefile ]]
 default_src_test() {
 	# GNU make returns 2 for both missing targets and broken prerequisites.
 	# Only a missing target permits trying the next choice (PMS 9.1.8).
-	local target diagnostic
-	for target in check test; do
-		if diagnostic=$(LC_ALL=C nonfatal emake "$target" -n 2>&1 >/dev/null); then
-			emake "$target"
+	local __arise_target __arise_diagnostic
+	for __arise_target in check test; do
+		if __arise_diagnostic=$(LC_ALL=C nonfatal emake "$__arise_target" -n 2>&1 >/dev/null); then
+			emake "$__arise_target"
 			return
 		elif (( $? == 2 )); then
 			# A recursive $(MAKE) can run even under -n. Its missing
 			# target is followed by the parent's recipe error. Only
 			# the final fatal diagnostic can justify a fallback.
-			case ${diagnostic##*\*\*\* } in
-				"No rule to make target '$target'."*|"No rule to make target \`$target'."*) continue ;;
+			case ${__arise_diagnostic##*\*\*\* } in
+				"No rule to make target '$__arise_target'."*|"No rule to make target \`$__arise_target'."*) continue ;;
 			esac
 		fi
-		printf '%s\n' "$diagnostic" >&2
-		die "cannot determine whether make $target is available"
+		printf '%s\n' "$__arise_diagnostic" >&2
+		die "cannot determine whether make $__arise_target is available"
 	done
 	return 0
 }
@@ -1600,62 +1643,62 @@ default_pkg_postrm() { :; }
 default_pkg_nofetch() {
 	[[ -n ${A-} ]] || return 0
 	elog "Obtain the following files for ${PN} and place them in DISTDIR:"
-	local -a files
-	local file
-	IFS=' ' read -r -a files <<< "$A" || return 1
-	for file in "${files[@]}"; do
-		elog "  $file"
+	local -a __arise_files
+	local __arise_file
+	IFS=' ' read -r -a __arise_files <<< "$A" || return 1
+	for __arise_file in "${__arise_files[@]}"; do
+		elog "  $__arise_file"
 	done
 }
 default() {
-  local implementation=default_${EBUILD_PHASE_FUNC-}
-  declare -F "$implementation" >/dev/null || { printf 'default phase unavailable: %s\n' "${EBUILD_PHASE-}"; return 1; }
-  "$implementation" "$@"
+  local __arise_implementation=default_${EBUILD_PHASE_FUNC-}
+  declare -F "$__arise_implementation" >/dev/null || { printf 'default phase unavailable: %s\n' "${EBUILD_PHASE-}"; return 1; }
+  "$__arise_implementation" "$@"
 }
 }
 # Resolve link text in the target namespace, never against the build host.
 # Links outside the selection must keep working under their original names.
 ___arise_index_links() {
-	local path relative target key
-	while IFS= read -r -d '' path && IFS= read -r -d '' target; do
-		relative=/${path#"${ED%/}"/}
-		key=$target
-		if [[ $key == /* ]]; then
-			[[ $key == "${EPREFIX-}"/* ]] || continue
-			key=${key#"${EPREFIX-}"}
+	local __arise_path __arise_relative __arise_target __arise_key
+	while IFS= read -r -d '' __arise_path && IFS= read -r -d '' __arise_target; do
+		__arise_relative=/${__arise_path#"${ED%/}"/}
+		__arise_key=$__arise_target
+		if [[ $__arise_key == /* ]]; then
+			[[ $__arise_key == "${EPREFIX-}"/* ]] || continue
+			__arise_key=${__arise_key#"${EPREFIX-}"}
 		else
-			key=${relative%/*}/$key
+			__arise_key=${__arise_relative%/*}/$__arise_key
 		fi
-		if [[ $key == *//* || $key == */./* || $key == */../* ]]; then
-			IFS= read -r -d '' key < <(realpath -zms -- "$key") || return 1
+		if [[ $__arise_key == *//* || $__arise_key == */./* || $__arise_key == */../* ]]; then
+			IFS= read -r -d '' __arise_key < <(realpath -zms -- "$__arise_key") || return 1
 		fi
-		targets[$relative]=$target
-		keys[$relative]=$key
+		__arise_targets[$__arise_relative]=$__arise_target
+		__arise_keys[$__arise_relative]=$__arise_key
 	done < <(find "${ED%/}" -type l -printf '%p\0%l\0')
-	for relative in "${!keys[@]}"; do
-		[[ ${links[$relative]-} ]] && continue
-		key=$relative
-		while [[ $key && ! ${protected[$key]-} ]]; do
-			protected[$key]=1
-			key=${keys[$key]-}
+	for __arise_relative in "${!__arise_keys[@]}"; do
+		[[ ${__arise_links[$__arise_relative]-} ]] && continue
+		__arise_key=$__arise_relative
+		while [[ $__arise_key && ! ${__arise_protected[$__arise_key]-} ]]; do
+			__arise_protected[$__arise_key]=1
+			__arise_key=${__arise_keys[$__arise_key]-}
 		done
 	done
 	return 0
 }
 
 ___arise_compress_links() {
-	local relative key path changed=1
+	local __arise_relative __arise_key __arise_path __arise_changed=1
 	# Resolve chains in any traversal order. Cycles never match.
-	while (( changed )); do
-		changed=0
-		for relative in "${!targets[@]}"; do
-			key=${keys[$relative]}
-			[[ ${compressed[$key]-} && ! ${compressed[$relative]-} ]] || continue
-			path=${ED%/}$relative
-			ln -sT -- "${targets[$relative]}$suffix" "$path$suffix" || return
-			rm -- "$path" || return
-			compressed[$relative]=1
-			changed=1
+	while (( __arise_changed )); do
+		__arise_changed=0
+		for __arise_relative in "${!__arise_targets[@]}"; do
+			__arise_key=${__arise_keys[$__arise_relative]}
+			[[ ${__arise_compressed[$__arise_key]-} && ! ${__arise_compressed[$__arise_relative]-} ]] || continue
+			__arise_path=${ED%/}$__arise_relative
+			ln -sT -- "${__arise_targets[$__arise_relative]}$__arise_suffix" "$__arise_path$__arise_suffix" || return
+			rm -- "$__arise_path" || return
+			__arise_compressed[$__arise_relative]=1
+			__arise_changed=1
 		done
 	done
 	return 0
@@ -1675,122 +1718,124 @@ ___arise_staged_directory() {
 # Each included subtree needs only one walk, even if an ebuild requested
 # both the directory and individual files in either order.
 ___arise_staging_roots() {
-	local item parent
-	local -A wanted=()
-	for item in "$@"; do
-		[[ $item == /* && $item/ != */../* ]] || return 1
-		wanted[$item]=1
+	local __arise_item __arise_parent
+	local -A __arise_wanted=()
+	for __arise_item in "$@"; do
+		[[ $__arise_item == /* && $__arise_item/ != */../* ]] || return 1
+		__arise_wanted[$__arise_item]=1
 	done
-	roots=()
-	for item in "${!wanted[@]}"; do
-		parent=$item
-		while [[ $parent != / ]]; do
-			parent=${parent%/*}
-			[[ $parent ]] || parent=/
-			[[ ! ${wanted[$parent]-} ]] || continue 2
+	__arise_roots=()
+	for __arise_item in "${!__arise_wanted[@]}"; do
+		__arise_parent=$__arise_item
+		while [[ $__arise_parent != / ]]; do
+			__arise_parent=${__arise_parent%/*}
+			[[ $__arise_parent ]] || __arise_parent=/
+			[[ ! ${__arise_wanted[$__arise_parent]-} ]] || continue 2
 		done
-		parent=${ED%/}$item
-		___arise_staged_directory "${parent%/*}" || continue
-		[[ -L $parent || -e $parent ]] && roots+=("$parent")
+		__arise_parent=${ED%/}$__arise_item
+		___arise_staged_directory "${__arise_parent%/*}" || continue
+		[[ -L $__arise_parent || -e $__arise_parent ]] && __arise_roots+=("$__arise_parent")
 	done
 	return 0
 }
 
 ___arise_excluded() {
-	local name=$1 skip
+	local __arise_name=$1 __arise_skip
 	shift
-	for skip in "$@"; do
-		[[ $skip == / || $name == "$skip" || $name == "$skip"/* ]] && return 0
+	for __arise_skip in "$@"; do
+		[[ $__arise_skip == / || $__arise_name == "$__arise_skip" || $__arise_name == "$__arise_skip"/* ]] && return 0
 	done
 	return 1
 }
 
 ___arise_compress_files() {
-	local relative path header compressor=${PORTAGE_COMPRESS:-gzip} suffix
-	local -a compress_flags=() files=() roots=()
-	local -A compressed=() links=() keys=() targets=() protected=()
-	[[ ${PORTAGE_COMPRESS_FLAGS-} ]] && read -r -a compress_flags <<< "$PORTAGE_COMPRESS_FLAGS"
-	case $compressor in
-		gzip) suffix=.gz ;;
-		bzip2) suffix=.bz2 ;;
-		xz) suffix=.xz ;;
-		zstd) suffix=.zst ;;
-		*) printf 'unsupported PORTAGE_COMPRESS: %s\n' "$compressor"; return 1 ;;
+	local __arise_relative __arise_path __arise_header __arise_compressor=${PORTAGE_COMPRESS:-gzip} __arise_suffix
+	local -a __arise_compress_flags=() __arise_files=() __arise_roots=()
+	local -A __arise_compressed=() __arise_links=() __arise_keys=() __arise_targets=() __arise_protected=()
+	[[ ${PORTAGE_COMPRESS_FLAGS-} ]] && read -r -a __arise_compress_flags <<< "$PORTAGE_COMPRESS_FLAGS"
+	case $__arise_compressor in
+		gzip) __arise_suffix=.gz ;;
+		bzip2) __arise_suffix=.bz2 ;;
+		xz) __arise_suffix=.xz ;;
+		zstd) __arise_suffix=.zst ;;
+		*) printf 'unsupported PORTAGE_COMPRESS: %s\n' "$__arise_compressor"; return 1 ;;
 	esac
 	___arise_staging_roots "${___ARISE_DOCOMPRESS[@]}" || return
-	for path in "${roots[@]}"; do
-		while IFS= read -r -d '' path; do
-			relative=/${path#"${ED%/}"/}
-			___arise_excluded "$relative" "${___ARISE_DOCOMPRESS_SKIP[@]}" "/usr/share/doc/${PF:-package}/html" && continue
-			case $path in *.gz|*.bz2|*.xz|*.zst) continue ;; esac
-			if [[ -L $path ]]; then
-				links[$relative]=1
+	for __arise_path in "${__arise_roots[@]}"; do
+		while IFS= read -r -d '' __arise_path; do
+			__arise_relative=/${__arise_path#"${ED%/}"/}
+			___arise_excluded "$__arise_relative" "${___ARISE_DOCOMPRESS_SKIP[@]}" "/usr/share/doc/${PF:-package}/html" && continue
+			case $__arise_path in *.gz|*.bz2|*.xz|*.zst) continue ;; esac
+			if [[ -L $__arise_path ]]; then
+				__arise_links[$__arise_relative]=1
 				continue
 			fi
 			# A compressed file need not have its usual extension. All four
 			# signatures can be distinguished before the first NUL.
-			IFS= read -r -d '' -n 5 header < "$path" || continue
-			case $header in
+			IFS= read -r -d '' -n 5 __arise_header < "$__arise_path" || continue
+			case $__arise_header in
 				$'\x1f\x8b'*|BZh[1-9]*|$'\xfd7zXZ'|$'\x28\xb5\x2f\xfd'*) continue ;;
 				# Zstd streams may begin with a skippable frame
 				# (little-endian magic 0x184D2A50 through 0x184D2A5F).
 				[P-_]$'\x2a\x4d\x18'*) continue ;;
 			esac
-			files+=("$relative")
-		done < <(find "$path" \( -type l -o -type f -links 1 -size +128c \) -print0)
+			__arise_files+=("$__arise_relative")
+		done < <(find "$__arise_path" \( -type l -o -type f -links 1 -size +128c \) -print0)
 	done
-	(( ${#files[@]} )) || return 0
+	(( ${#__arise_files[@]} )) || return 0
 	___arise_index_links || return
-	for relative in "${files[@]}"; do
-		[[ ! ${protected[$relative]-} ]] || continue
-		path=${ED%/}$relative
-		if [[ -e $path$suffix || -L $path$suffix ]]; then
-			printf 'docompress destination already exists: %s\n' "$relative$suffix" >&2
+	for __arise_relative in "${__arise_files[@]}"; do
+		[[ ! ${__arise_protected[$__arise_relative]-} ]] || continue
+		__arise_path=${ED%/}$__arise_relative
+		if [[ -e $__arise_path$__arise_suffix || -L $__arise_path$__arise_suffix ]]; then
+			printf 'docompress destination already exists: %s\n' "$__arise_relative$__arise_suffix" >&2
 			return 1
 		fi
-		case $compressor in
-			gzip) gzip -9nf "${compress_flags[@]}" -- "$path" || return ;;
+		case $__arise_compressor in
+			gzip) gzip -9nf "${__arise_compress_flags[@]}" -- "$__arise_path" || return ;;
 			bzip2)
 				# bzip2 rounds mtimes to whole seconds (PMS 13.3.2).
-				bzip2 -9fk "${compress_flags[@]}" -- "$path" || return
-				[[ -f $path$suffix && ! -L $path$suffix ]] || return 1
-				touch -mr "$path" -- "$path$suffix" || return
-				rm -- "$path" || return
+				bzip2 -9fk "${__arise_compress_flags[@]}" -- "$__arise_path" || return
+				[[ -f $__arise_path$__arise_suffix && ! -L $__arise_path$__arise_suffix ]] || return 1
+				touch -mr "$__arise_path" -- "$__arise_path$__arise_suffix" || return
+				rm -- "$__arise_path" || return
 				;;
-			xz) xz -9f "${compress_flags[@]}" -- "$path" || return ;;
-			zstd) zstd -q -19 -f --rm "${compress_flags[@]}" -- "$path" || return ;;
+			xz) xz -9f "${__arise_compress_flags[@]}" -- "$__arise_path" || return ;;
+			zstd) zstd -q -19 -f --rm "${__arise_compress_flags[@]}" -- "$__arise_path" || return ;;
 		esac
-		[[ -e $path$suffix && ! -e $path ]] && compressed[$relative]=1
+		[[ -e $__arise_path$__arise_suffix && ! -e $__arise_path ]] && __arise_compressed[$__arise_relative]=1
 	done
 	___arise_compress_links
 }
 
 ___arise_strip_files() {
-	local path relative header file_kind
-	local -a roots=()
+	local __arise_path __arise_relative __arise_header __arise_file_kind
+	local -a __arise_roots=()
 	___arise_staging_roots "${___ARISE_DOSTRIP[@]}" || return
-	for path in "${roots[@]}"; do
-		while IFS= read -r -d '' path; do
-			relative=/${path#"${ED%/}"/}
-			___arise_excluded "$relative" "${___ARISE_DOSTRIP_SKIP[@]}" && continue
+	for __arise_path in "${__arise_roots[@]}"; do
+		while IFS= read -r -d '' __arise_path; do
+			__arise_relative=/${__arise_path#"${ED%/}"/}
+			___arise_excluded "$__arise_relative" "${___ARISE_DOSTRIP_SKIP[@]}" && continue
 			# Avoid starting file for every data file in a package. Check
 			# ELF and regular ar magic only. Thin archives refer outside ED.
-			IFS= read -r -d '' -n 4 header < "$path" || continue
-			[[ $header == $'\x7fELF' || $header == '!<ar' ]] || continue
-			file_kind=$(LC_ALL=C file -b -- "$path") || return
-			case $file_kind in
+			IFS= read -r -d '' -n 4 __arise_header < "$__arise_path" || continue
+			[[ $__arise_header == $'\x7fELF' || $__arise_header == '!<ar' ]] || continue
+			__arise_file_kind=$(LC_ALL=C file -b -- "$__arise_path") || return
+			case $__arise_file_kind in
 				*"current ar archive"*)
-					strip -g -- "$path" || return
-					ranlib -- "$path" || return ;;
+					strip -g -- "$__arise_path" || return
+					ranlib -- "$__arise_path" || return ;;
 				*"SB executable"*|*"SB pie executable"*|*"SB shared object"*|*"SB relocatable"*)
-					strip --strip-unneeded -- "$path" || return ;;
+					strip --strip-unneeded -- "$__arise_path" || return ;;
 			esac
-		done < <(find "$path" -type f -links 1 -print0)
+		done < <(find "$__arise_path" -type f -links 1 -print0)
 	done
 	return 0
 }
 
-___arise_finalize_install_image() {
+___arise_finalize_install_image() (
+	# Ebuild matching preferences must not fold distinct image paths.
+	builtin shopt -u nocasematch || return
 	local LC_ALL=C
 	[[ ${ED-} ]] || return 0
 	___arise_staged_directory "$ED" || { printf 'staging directory crosses a symlink: %s\n' "$ED"; return 1; }
@@ -1807,9 +1852,9 @@ ___arise_finalize_install_image() {
 		find "$ED" -depth -mindepth 1 -type d -empty -delete || return
 	fi
 	return 0
-}
+)
 ___arise_run_install_qa_checks() (
-	local check
+	local __arise_check
 	: "${PORTAGE_INST_UID:=0}" "${PORTAGE_INST_GID:=0}"
 	: "${PORTAGE_TMPDIR:=${WORKDIR%/*}}" "${PORTAGE_PYTHON:=python3}"
 	# Install QA scripts use these Portage logging helpers. Define them only
@@ -1819,8 +1864,8 @@ ___arise_run_install_qa_checks() (
 	__quiet_mode() { [[ ${PORTAGE_QUIET:-0} -eq 1 ]]; }
 	# shellcheck disable=SC2329
 	__vecho() { __quiet_mode || echo "$@" >&2; }
-	while IFS= read -r check; do
-		[[ $check ]] || continue
+	while IFS= read -r __arise_check; do
+		[[ $__arise_check ]] || continue
 		# Portage treats each QA check as an external script while passing the
 		# package environment through. Keep its image edits and diagnostics,
 		# but discard functions, options, variables, traps, and directory changes.
@@ -1830,9 +1875,9 @@ ___arise_run_install_qa_checks() (
 			trap 'exit 1' USR1
 			local -x ___ARISE_COMMAND_OWNER=$BASHPID ___ARISE_DIE_FILE=
 			# shellcheck source=/dev/null
-			source "$check"
+			source "$__arise_check"
 		); then
-			eerror "Install QA check ${check##*/} failed to run"
+			eerror "Install QA check ${__arise_check##*/} failed to run"
 		fi
 	done <<< "${___ARISE_INSTALL_QA_CHECKS-}"
 	return 0

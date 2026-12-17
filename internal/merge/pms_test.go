@@ -35,6 +35,19 @@ func TestPMSMerge(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
+			// The source order must survive both ties and differences
+			// smaller than one second on the same target filesystem.
+			times := []time.Time{stamp.Add(-time.Second), stamp.Add(-time.Nanosecond), stamp, stamp}
+			names := []string{"z", "a", "c", "b"}
+			for i, name := range names {
+				path := filepath.Join(image, name)
+				if err := os.WriteFile(path, []byte(name), 0644); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Chtimes(path, times[i], times[i]); err != nil {
+					t.Fatal(err)
+				}
+			}
 			targets := map[string]string{
 				"inside":   image + "/prefix/alias/../tool",
 				"sibling":  image + "2/prefix/tool",
@@ -84,6 +97,19 @@ func TestPMSMerge(t *testing.T) {
 				if st.Mode().IsRegular() && !st.ModTime().Equal(stamp) {
 					t.Errorf("mtime %v want %v", st.ModTime(), stamp)
 				}
+			}
+			var previous time.Time
+			for i, name := range names {
+				fi, err := os.Stat(filepath.Join(root, name))
+				if err != nil {
+					t.Fatal(err)
+				}
+				got := fi.ModTime()
+				if got.Before(previous) || got.Unix() != times[i].Unix() || got.After(times[i]) ||
+					(i > 0 && times[i].Equal(times[i-1]) && !previous.Equal(got)) {
+					t.Errorf("mtime order for %s: got %v after %v, source %v", name, got, previous, times[i])
+				}
+				previous = got
 			}
 			tabletest.Feature(t, eapi, "mtimes preserved?", "Yes")
 			if eapi == "9" {

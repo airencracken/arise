@@ -8,6 +8,17 @@ import (
 )
 
 func TestPMSMD5Dict(t *testing.T) {
+	// Independent RFC 1321 vectors. A cache produced and checked with
+	// the same incorrect digest implementation would otherwise pass.
+	for input, want := range map[string]string{
+		"":               "d41d8cd98f00b204e9800998ecf8427e",
+		"abc":            "900150983cd24fb0d6963f7d28e17f72",
+		"message digest": "f96b697d7cb7938d525a2f31aaf161d0",
+	} {
+		if got := SourceDigest([]byte(input)); got != want {
+			t.Errorf("digest of %q = %q, want %q", input, got, want)
+		}
+	}
 	checkInheritedCache(t)
 	sum := SourceDigest([]byte("source"))
 	for _, bad := range []string{"", "bad", "name", "name " + sum, "name\t", "../bad\t" + sum, "default\t" + sum, "9bad\t" + sum, "name\t" + sum + "\tname\t" + sum, "name\t" + strings.Repeat("0", 32)} {

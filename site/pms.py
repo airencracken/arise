@@ -94,6 +94,7 @@ WORKER_SECTIONS = {
 	"TestPMSQueryDomains": ("12.3.4",),
 	"TestPMSInstallCommands": ("12.3.9",),
 	"TestPMSInstallDestinations": ("12.3.10",),
+	"TestPMSImageCommands": ("12.3.9", "12.3.11", "12.3.17"),
 	"TestPMSStaging": ("12.3.11",),
 	"TestPMSStripPolicy": ("12.3.11", "11.1.3"),
 	"TestPMSCompressedMtime": ("13.3",),
