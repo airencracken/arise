@@ -96,6 +96,9 @@ def worker_cases(eapi):
 		f"TestPMSPhaseDirectories/{eapi}/fallback",
 		f"TestPMSUserPatchLocation/{eapi}",
 		f"TestPMSPatchDirectory/{eapi}",
+		*[f"TestPMSPatchOperands/{eapi}/{case}" for case in ("separator", "ordinary", "mixed", "none", "empty", "stop")],
+		*[f"TestPMSLibraryDestination/{eapi}/{case}" for case in (
+			"override", "blank", "configured", "fallback", "active", "default", "unset")],
 		*[f"TestPMSPatchFailure/{eapi}/{case}" for case in ("direct", "user", "recover", "empty")],
 		*[f"TestPMSSandboxCommands/{eapi}/{case}" for case in (
 			"read-control", "write-control", "addread", "addwrite", "addpredict", "adddeny",

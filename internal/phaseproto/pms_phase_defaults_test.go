@@ -242,3 +242,61 @@ src_prepare() {
 		}
 	}
 }
+
+// Algorithm 12.1 separates option parsing errors from patch process failures.
+// Observe the argument vector, input order, and exact point execution stops.
+func TestPMSPatchOperands(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		for _, tc := range []struct{ name, invoke, diagnostic, want string }{
+			{"separator", "eapply -p 2 -- -file patches", "", "2:first\n2:a\n2:b\n"},
+			{"ordinary", "eapply -p2 patches tail", "", "1:a\n1:b\n1:tail\n"},
+			{"mixed", "eapply tail -p2", "options must precede", ""},
+			{"none", "eapply -p 2 --", "no patch operands", ""},
+			{"empty", "eapply empty", "patch directory is empty", ""},
+			{"stop", "nonfatal eapply -p2 patches tail\n\t[[ $? == 19 ]] || die 'status'", "", "1:a\n"},
+		} {
+			t.Run(api+"/"+tc.name, func(t *testing.T) {
+				t.Parallel()
+				r := phaseStateRequestForEAPI(t, api, `S=$WORKDIR
+patch() {
+	[[ $1 == -p1 && $2 == -f && $3 == -g0 && $4 == --no-backup-if-mismatch ]] || die 'defaults'
+	shift 4
+	[[ ( $# == 2 && $1 == -p && $2 == 2 ) || ( $# == 1 && $1 == -p2 ) ]] || die 'options'
+	local input
+	read -r input || die 'no data'
+	printf '%s:%s\n' "$#" "$input" >> "$T/log" || die
+	if [[ $MODE == stop && $input == a ]]; then return 19; fi
+	return 0
+}
+src_prepare() {
+	mkdir patches empty || die
+	echo first > ./-file
+	echo tail > tail
+	echo a > patches/a.patch
+	echo b > patches/b.diff
+	echo unused > empty/other
+	`+tc.invoke+`
+	touch "$T/continued" || die
+}`)
+				r.Env = map[string]string{"MODE": tc.name}
+				r.ID, r.Command, r.Phase = "operands", "run_phase", "src_prepare"
+				events, err := runConstraintWorker(t, r)
+				failed := tc.diagnostic != ""
+				if (err != nil) != failed || !strings.Contains(eventText(events), tc.diagnostic) {
+					t.Fatalf("patch result %v, %s", err, eventText(events))
+				}
+				if _, err := os.Stat(filepath.Join(r.TempDir, "continued")); failed && !os.IsNotExist(err) || !failed && err != nil {
+					t.Fatalf("unexpected phase continuation, stat error %v", err)
+				}
+				log := filepath.Join(r.TempDir, "log")
+				if failed {
+					if _, err := os.Stat(log); !os.IsNotExist(err) {
+						t.Fatalf("patch called on invalid arguments: %v", err)
+					}
+				} else {
+					checkBuildFile(t, log, tc.want)
+				}
+			})
+		}
+	}
+}

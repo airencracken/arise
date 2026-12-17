@@ -741,7 +741,7 @@ ___arise_prepare_commands() {
 	[[ $___ARISE_COMMAND_DIR != *:* ]] || { printf 'command directory contains a colon\n' >&2; return 1; }
 	{
 		declare -f ___arise_abort_owner die ___arise_helper_failure ___arise_import_options ___arise_external_command \
-			___arise_staged_directory ___arise_install_library ___arise_library_link \
+			___arise_staged_directory ___arise_library_destination ___arise_install_library ___arise_library_link \
 			___arise_image_path ___arise_safe_name ___arise_install_dir ___arise_install_data_file \
 			___arise_install_data_tree ___arise_special_install ___arise_install_man \
 			___arise_change_attributes ___arise_resolve_owner ___arise_fowners ___arise_fperms \
@@ -1249,11 +1249,29 @@ ___arise_library_link() {
 	fi
 	ln -snfT -- "$link" "$2"
 }
+# PMS 7/8 algorithm 12.3 applies only to the external library installers.
+# EAPI 9 uses the same lookup as get_libdir. Keep set-but-empty values.
+___arise_library_destination() {
+	if [[ $EAPI == 9 ]]; then
+		get_libdir
+		return
+	fi
+	local __arise_abi=${ABI-${DEFAULT_ABI-default}} __arise_var
+	if [[ ${CONF_LIBDIR_OVERRIDE+x} ]]; then
+		printf '%s' "$CONF_LIBDIR_OVERRIDE"
+	elif [ "$__arise_abi" = default ]; then
+		printf '%s' "${CONF_LIBDIR-lib}"
+	else
+		[[ $__arise_abi != *[!a-zA-Z0-9_]* ]] || return 1
+		__arise_var=LIBDIR_$__arise_abi
+		printf '%s' "${!__arise_var-lib}"
+	fi
+}
 ___arise_install_library() {
 	local ___ARISE_LIBRARY_LINKS=1 ___ARISE_INSDESTTREE action=$2
 	local -a ___ARISE_INSOPTIONS=("-m$1")
 	shift 2
-	___ARISE_INSDESTTREE=$___ARISE_DESTTREE/$(get_libdir) || return
+	___ARISE_INSDESTTREE=$___ARISE_DESTTREE/$(___arise_library_destination) || return
 	if [[ $action == new ]]; then
 		___arise_newins preserve "$@"
 	else

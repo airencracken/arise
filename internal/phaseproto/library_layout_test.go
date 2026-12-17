@@ -97,3 +97,48 @@ src_install() {
 		})
 	}
 }
+
+// PMS 7/8 algorithm 12.3 applies to the four external library helpers.
+// PMS 9 switches to algorithm 12.4, the same rule as get_libdir.
+func TestPMSLibraryDestination(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		for _, tc := range []struct{ name, env, legacy, lookup string }{
+			{"override", "ABI=x LIBDIR_x=libx CONF_LIBDIR_OVERRIDE=custom/lib", "custom/lib", "libx"},
+			{"blank", "ABI=x LIBDIR_x=libx CONF_LIBDIR_OVERRIDE=", "", "libx"},
+			{"configured", "CONF_LIBDIR=libconf", "libconf", "lib"},
+			{"fallback", "DEFAULT_ABI=x LIBDIR_x=libx CONF_LIBDIR=libconf", "libx", "lib"},
+			{"active", "ABI=a DEFAULT_ABI=x LIBDIR_x=libx LIBDIR_a=liba", "liba", "liba"},
+			{"default", "ABI=default LIBDIR_default=ignored CONF_LIBDIR=libconf", "libconf", "ignored"},
+			{"unset", "LIBDIR_default=ignored", "lib", "lib"},
+		} {
+			t.Run(api+"/"+tc.name, func(t *testing.T) {
+				t.Parallel()
+				r := phaseStateRequestForEAPI(t, api, `S=$WORKDIR
+src_install() {
+	printf payload > lib.a || die
+	printf payload > lib.so || die
+	into /opt/test
+	get_libdir > "$T/query" || die
+	dolib.a lib.a
+	dolib.so lib.so
+	newlib.a lib.a renamed.a
+	newlib.so lib.so renamed.so
+}`)
+				r.Env = map[string]string{}
+				for _, pair := range strings.Fields(tc.env) {
+					key, value, _ := strings.Cut(pair, "=")
+					r.Env[key] = value
+				}
+				runPhaseStateSequence(t, r, false, "src_install")
+				checkBuildFile(t, filepath.Join(r.TempDir, "query"), tc.lookup+"\n")
+				dir := tc.legacy
+				if api == "9" {
+					dir = tc.lookup
+				}
+				for _, name := range []string{"lib.a", "lib.so", "renamed.a", "renamed.so"} {
+					checkBuildFile(t, filepath.Join(r.ImageDir, "opt/test", dir, name), "payload")
+				}
+			})
+		}
+	}
+}

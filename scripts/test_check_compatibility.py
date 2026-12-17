@@ -34,12 +34,12 @@ class EnvironmentTest(unittest.TestCase):
 		with self.assertRaises(ValueError):
 			verify_cases(log, ["7", "8"])
 		log += "\n" + "\n".join("--- PASS: " + case for case in worker_cases("7"))
-		self.assertEqual(verify_cases(log, ["7", "8"]), 709)
+		self.assertEqual(verify_cases(log, ["7", "8"]), 735)
 
 	def test_requires_command_results(self):
 		cases = worker_cases("9")
 		log = "\n".join("--- PASS: " + case for case in cases)
-		self.assertEqual(verify_cases(log, ["9"]), 361)
+		self.assertEqual(verify_cases(log, ["9"]), 374)
 		for case in ("WorkingDirectory/9/inherited", "UnpackBehavior/9/status", "InstallDocs/9/declared", "Edo/9/fatal",
 				"DebugOutput/9", "SystemCommands/9/find-xargs", "Output/9/stop",
 				"NonfatalInvocation/9/leading-dash", "BannedCommands/9/domo", "Pipeline/9/last",
@@ -48,11 +48,11 @@ class EnvironmentTest(unittest.TestCase):
 				"ListSemantics/9/use-case", "VersionSemantics/9/replacing", "VersionNamespace/9/fields",
 				"PackageState/9/split", "LifecycleEnvironment/9/unmerge", "LifecycleEnvironment/9/binary",
 				"BuildEnvironment/9/language", "BuildEnvironment/9/prefix",
-				"LiteralOptions/9/pipeline", "PatchFailure/9/recover", "VariableTable/9", "PhaseVariables/9/global/native", "PhaseVariables/9/pkg_postinst/prefix", "ResumedVariables/9/empty",
+				"LiteralOptions/9/pipeline", "PatchFailure/9/recover", "PatchOperands/9/stop", "VariableTable/9", "PhaseVariables/9/global/native", "PhaseVariables/9/pkg_postinst/prefix", "ResumedVariables/9/empty",
 				"EnvironmentCorpus/9/external/split", "PhaseBoundary/9/group", "DirectEnvironmentUnset/9",
 				"PhaseRequiredUse/9/direct", "PhaseRequiredUse/9/wrapped",
 				"EconfOptions/9", "EconfLayout/9/cross", "EconfContext/9/readonly",
-				"EmakeInvocation/9/nonfatal", "LibdirLookup/9/nested", "SandboxCommands/9/addread"):
+				"EmakeInvocation/9/nonfatal", "LibraryDestination/9/fallback", "LibdirLookup/9/nested", "SandboxCommands/9/addread"):
 			with self.subTest(case=case), self.assertRaisesRegex(ValueError, case):
 				verify_cases(log.replace("--- PASS: TestPMS" + case, ""), ["9"])
 
