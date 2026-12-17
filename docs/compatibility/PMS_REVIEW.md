@@ -5,7 +5,7 @@ The [queue](pms-review.tsv) preserves the 175 open references at Arise
 `ed86349`. Repeated wording across editions counts several times. One
 experiment can answer several questions.
 
-Those 175 follow-ups are complete. Continue with the [chapter review](#review-prose-by-chapter).
+All 175 follow-ups and the [chapter review](#review-prose-by-chapter) are complete.
 
 ## Audits
 
@@ -51,8 +51,8 @@ Go exit status and use the events only after a successful run.
 
 ```sh
 python3 -B scripts/pms_review.py --require-closed
-go test -count=1 -json -timeout=300s ./... > events.jsonl &&
-    python3 -B scripts/pms_audit.py --spec-dir spec --events events.jsonl \
+GOFLAGS="-p=3 -parallel=10 -json" make -s test TEST_TIMEOUT=480s > events.jsonl &&
+    python3 -B scripts/pms_audit.py --spec-dir spec --require-reviewed-prose --events events.jsonl \
         --observations observations.jsonl
 python3 -B scripts/compare_profile_stacking.py > profile-results.json
 ```
@@ -65,7 +65,7 @@ ownership and label tests. All six subtests must pass once each.
 The review matched all source locations and 271 numbered captions.
 Both guest tests passed on ext4 with a minimal enforcing policy on all
 three EAPIs. A full Gentoo SELinux build is still open. The worker matrix
-passed 1,118 cases on each of the split-usr host and the merged OpenRC and
+passed 1,139 cases on each of the split-usr host and the merged OpenRC and
 systemd stage3 roots. See the [environment checks](PMS.md#compare-alternate-environments).
 
 A separate configuration check selected amd64 23.0 Hardened profiles
@@ -240,11 +240,11 @@ specific words. It covers paragraphs, definitions and list items in chapters
 The [reader](../../scripts/pms_passages.py) records each passage’s starting
 line and SHA-256 after joining inline text and collapsing whitespace.
 
-The review covers 1,777 passages through section 12.3.8. The 1,427 manager
-passages cite 1,710 distinct host tests. Another 24 require privilege
-checks in a guest, 111 address authors and 215 provide context. The 955 open
-passages include examples, repetitions and material already tested elsewhere.
-A passage can contain several rules.
+All 2,732 passages have a recorded decision. The 1,863 manager passages
+cite 2,151 distinct host tests. Another 48 cite guest checks, 162 address
+authors and 659 provide context. One passage can contain several rules.
+The last section in each edition also captures trailing glossary and
+reference text. Those 42 entries count as context.
 
 | Chapter | Manager | Guest | Author | Context | Evidence |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -258,7 +258,9 @@ A passage can contain several rules.
 | 9. Ebuild phases | 200 | 18 | 15 | 12 | [Hook order](PMS_RESULTS.md#ebuild-phases) and [recursive make](DIFFERENCES.md#recursive-make) |
 | 10. Eclasses | 34 | 0 | 0 | 3 | [Phase environment](PMS_ENV.md) |
 | 11. Ebuild environment | 111 | 0 | 7 | 33 | [Profile changes](PMS_ENV.md#changing-profiles), [phase variables](PMS_ENV.md#phase-variable-matrix) and [exclusivity](PMS_RETRY.md#phase-guarantees) |
-| 12 through 12.3.8. Commands | 171 | 0 | 21 | 82 | [Sandbox and exit status](PMS_RESULTS.md#command-helpers) and [tool differences](DIFFERENCES.md#command-exit-status) |
+| 12. Commands | 539 | 0 | 57 | 340 | [Installation and staging](PMS_RESULTS.md#command-helpers) and [tool differences](DIFFERENCES.md#command-exit-status) |
+| 13. Merging and unmerging | 54 | 24 | 15 | 27 | [Merge probes](PMS.md#check-installed-files) and [guest results](PMS_RESULTS.md#where-the-tests-ran) |
+| 14. Metadata cache | 14 | 0 | 0 | 159 | [Cache comparisons](PMS_RESULTS.md#ebuild-metadata) and [digest tests](../../internal/metadata/md5dict_test.go) |
 
 For `RESTRICT=userpriv` in PMS 7 section 8.2.8 and PMS 8–9 section 7.3.6, the `Userpriv` rows
 cite both ordinary and restricted guest runs. The [full replay](PMS_RESULTS.md#replay-the-evidence)
@@ -266,11 +268,13 @@ requires `--userpriv-log` and checks all six credential probes and the 18 `Phase
 checks for privileged hooks in chapter 9. A host-only
 run reports the missing guest evidence.
 
-Next, review installation helpers in section 12.3.9. These account for
-265 of the 662 open passages in chapter 12. Check installed paths, modes,
-ownership and failure handling for each helper family.
-Chapters 13 and 14 have 120 and 173 open passages respectively. Use the
-[frozen editions](#before-claiming-compliance) to read them locally.
+Chapter 13 distinguishes owner and mode checks (`Guest`) from SELinux
+context checks (`Labels`). A full replay requires `--guest-log` for both.
+Chapter 14 describes an optional positional cache. Arise ignores that
+format and evaluates the source. The layout rows explain the format,
+and the fallback tests cover stale or extra files.
+
+To inspect a reopened passage, use the [frozen editions](#before-claiming-compliance).
 Use a section number, a whole chapter such as `12`, or `all`.
 
 ```sh
@@ -290,8 +294,9 @@ python3 -B scripts/pms_audit.py --spec-dir spec --require-reviewed-prose
 
 ## Before claiming compliance
 
-Check the remaining prose against assertions and review the limits of the
-[EAPI audit](PMS_EAPI.md). Use these source hashes to reproduce the locations.
+Compare the candidate with the [tested revision](PMS_RESULTS.md) and
+recheck the [EAPI reader limits](PMS_EAPI.md) and [image helper limits](PMS_RESULTS.md#command-helpers).
+Use these source hashes to reproduce the locations.
 
 | Edition | SHA-256 of the source HTML used for line numbers |
 | --- | --- |

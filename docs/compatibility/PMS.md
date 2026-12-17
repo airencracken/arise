@@ -1,8 +1,9 @@
 # Package Manager Specification
 
-Arise targets full compliance for the EAPIs it executes. It currently
-tests EAPIs 7, 8 and 9. None has a complete conformance audit. Use the
-[Gentoo PMS](https://projects.gentoo.org/pms/) for the rules and the
+Arise executes EAPIs 7, 8 and 9. The [chapter review](PMS_REVIEW.md#review-prose-by-chapter)
+covers all 2,732 recorded passages. The release check still needs to
+verify the candidate against the [published evidence](PMS_RESULTS.md).
+Use the [Gentoo PMS](https://projects.gentoo.org/pms/) for the rules and the
 [Portage compatibility matrix](PORTAGE_COMPATIBILITY_MATRIX.md) for CLI
 behavior and known limitations.
 
@@ -643,7 +644,7 @@ The global list includes expanded and forced flags and excludes masked
 ones. Individual packages can have different USE selections.
 
 On 2026-12-17 the same Gentoo tree produced these
-[results](pms-environments.txt). Each root passed 1,118 worker cases across EAPIs 7–9. The USE counts are exact set
+[results](pms-environments.txt). Each root passed 1,139 worker cases across EAPIs 7–9. The USE counts are exact set
 matches against that root’s Portage. All three installed databases
 passed `doctor vdb`.
 
@@ -653,8 +654,8 @@ passed `doctor vdb`.
 | Base profile, merged OpenRC stage3 of 2026-12-06 | 3.0.83-r1 | 153 | 292 |
 | `systemd`, merged stage3 of 2026-12-13 | 3.0.83-r2 | 155 | 317 |
 
-Each passing cell covers 369 worker cases for EAPI 7, 372 for EAPI 8
-or 377 for EAPI 9. Each refusal reported the required version before
+Each passing cell covers 376 worker cases for EAPI 7, 379 for EAPI 8
+or 384 for EAPI 9. Each refusal reported the required version before
 sourcing the ebuild.
 
 | Bash | EAPI 7 | EAPI 8 | EAPI 9 |

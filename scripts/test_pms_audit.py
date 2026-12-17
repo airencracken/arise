@@ -22,6 +22,14 @@ class AuditTest(unittest.TestCase):
 		self.assertEqual(failure.exception.code, 2)
 		self.assertIn("requires --userpriv-log", error.getvalue())
 
+	def test_all_tracks_requires_merge_evidence(self):
+		error = io.StringIO()
+		args = ["pms_audit", "--all-tracks", "--events", "events.jsonl", "--userpriv-log", "priv.log"]
+		with patch("sys.argv", args), contextlib.redirect_stderr(error), self.assertRaises(SystemExit) as failure:
+			audit.main()
+		self.assertEqual(failure.exception.code, 2)
+		self.assertIn("requires --guest-log", error.getvalue())
+
 	def test_full_inventory(self):
 		keys, cases, counts = audit.reconcile(self.prior, self.queue)
 		self.assertEqual(len(keys), 1056)

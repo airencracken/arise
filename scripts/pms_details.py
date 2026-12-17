@@ -244,9 +244,10 @@ def review_cases(rows, packages):
 					f"TestPMSGuestUserpriv/{api}/{mode}" for mode in ("ordinary", "restricted")]:
 				raise ValueError(f"invalid userpriv review {row}")
 			continue
-		if scope == "Guest":
-			if names != [f"TestPMSGuestOwnership/{api}"]:
-				raise ValueError(f"invalid ownership review {row}")
+		if scope in ("Guest", "Labels"):
+			probe = "Ownership" if scope == "Guest" else "Labels"
+			if row.get("Section") not in ("13.2.1", "13.3.1") or names != [f"TestPMSGuest{probe}/{api}"]:
+				raise ValueError(f"invalid merge guest review {row}")
 			continue
 		if scope != "Manager" or not names or len(names) != len(set(names)):
 			raise ValueError(f"missing or repeated evidence {row}")

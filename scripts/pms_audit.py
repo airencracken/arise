@@ -22,7 +22,7 @@ for package, tests in CHECKS["pms"].items():
 	for test in tests:
 		PACKAGES[test].add(package)
 
-PASSAGES_HASH = "237966f9d082dcac39f83bd053e1e72e489df55c0b9678f90b0de3a05ac04cae"
+PASSAGES_HASH = "26bae85170883559911f535d1912df012972cfe3ac71325536cef39390117ea4"
 STEPS_HASH = "f52d39a9930542c3271726ca684827fd864d578cfb880b8a6c1d64acfa5d325b"
 REVIEW_HASH = "8cced4a3023d1a075957ddda6924fbd7f00780eda76f97985416adbb0b94cd40"
 PRIOR_HASH = "2de50abd95e87f4b9c353cd57f0fde7fe0be336bf796c5e9020e2057924c1e02"
@@ -243,7 +243,7 @@ def main():
 		help="print open passages in a chapter, section (e.g. 12.3.9) or all, using --spec-dir")
 	parser.add_argument("--require-reviewed-prose", action="store_true",
 		help="fail if any prose passages are still open, requires --spec-dir")
-	parser.add_argument("--all-tracks", action="store_true", help="require all three manifests and --userpriv-log")
+	parser.add_argument("--all-tracks", action="store_true", help="require all three manifests, --userpriv-log and --guest-log")
 	parser.add_argument("--events", type=Path, help="full go test -json run")
 	parser.add_argument("--userpriv-log", type=Path, help="verbose userpriv and phase access tests from a disposable guest")
 	parser.add_argument("--guest-log", type=Path, help="verbose ownership and label tests with enforcement status")
@@ -255,6 +255,8 @@ def main():
 		parser.error("--observations and --all-tracks require --events")
 	if args.all_tracks and not args.userpriv_log:
 		parser.error("--all-tracks requires --userpriv-log for RESTRICT=userpriv")
+	if args.all_tracks and not args.guest_log:
+		parser.error("--all-tracks requires --guest-log for ownership and SELinux labels")
 	with PRIOR.open(encoding="utf-8", newline="") as stream:
 		prior = list(csv.DictReader(stream, delimiter="\t"))
 	keys, cases, counts = reconcile(prior, read_queue())
@@ -340,6 +342,8 @@ def main():
 				print(json.dumps(row, ensure_ascii=False), file=out)
 	if pending:
 		print(f"Prose review incomplete. {pending} passages still open.")
+	else:
+		print("Prose review complete for the recorded inventory.")
 
 
 if __name__ == "__main__":

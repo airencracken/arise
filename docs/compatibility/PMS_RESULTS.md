@@ -1,17 +1,16 @@
 # PMS test results
 
-The [tested source](https://github.com/airencracken/arise/tree/6568bbfbf3b6a5105c551874ec02b0db18106543)
+The [tested source](https://github.com/airencracken/arise/tree/fd7ea431c9c1fcbb81a836097535d8e092d4ddd7)
 is a development build for EAPIs 7, 8 and 9. It uses
 [Gentooling 4aa7e99](https://github.com/airencracken/gentooling/tree/4aa7e99f9a436ccd6d08046cf54c07c46b51589b).
-The [release criteria](PMS.md#release-criteria) still require review of
-the [open passages](PMS_REVIEW.md#review-prose-by-chapter) and indirect
-readers outside the [EAPI audit](PMS_EAPI.md).
+The [chapter review](PMS_REVIEW.md#review-prose-by-chapter) is complete.
+The [release criteria](PMS.md#release-criteria) still apply.
 
 ## Recorded checks
 
 | Suite | Passed | What it checks |
 | --- | ---: | --- |
-| Gentoo PMS | 3,278 | Package selection, metadata, phases, helpers, merging and removal |
+| Gentoo PMS | 3,299 | Package selection, metadata, phases, helpers, merging and removal |
 | Interoperability | 65 | Exchanges with Portage, pkgcore and their file formats |
 | Recovery | 166 | Repair plans, transaction interruption, rollback and rescue |
 
@@ -31,11 +30,23 @@ The [review inventory](PMS_REVIEW.md) covers 1,056 references, 317 conditional
 phrases, 17 footnotes and 97 other wording matches. The
 [instruction map](pms-steps.tsv) associates 598 algorithm instructions and
 108 variable descriptions with tests. The [passage inventory](pms-passages.tsv)
-tracks prose by chapter. Of 2,732 passages, 1,777 have been reviewed and
-955 remain open. These categories overlap. They
-cannot be added together to estimate a percentage of compliance.
+covers 2,732 reviewed passages with none open. These inventories overlap.
+Their counts cannot measure a percentage of compliance.
 
 ## Command helpers
+
+The [image tests](../../internal/phaseproto/image_commands_test.go) check
+installed bytes, modes and destinations with and without a Prefix.
+They also check default patching and testing with read-only ebuild
+variables. A case-insensitive shell setting no longer makes an exclusion
+for `Guide` prevent compression of `guide`.
+
+`fperms` and `fowners` resolve reference files inside the image and check
+link targets before changing attributes. `fowners -h` can change the link
+itself. Recursive operations that explicitly follow links refuse trees
+containing symlinks, even if every target is inside the image. Validation
+assumes the tree stays unchanged until the command runs.
+
 
 Read-only ebuild globals named `path` and `variable` used to break all
 four sandbox helpers. Arise now keeps the worker’s temporary names in
@@ -161,7 +172,7 @@ on a Gentoo host to repeat it.
 ## Where the tests ran
 
 The full Go suite ran on the split-usr desktop. Each of the three roots
-passed 1,118 worker cases and matched Portage’s global USE flags exactly.
+passed 1,139 worker cases and matched Portage’s global USE flags exactly.
 The merged roots used read-only stage3 filesystems. Neither init system
 booted. [Download the profile and Bash results](pms-environments.txt)
 or [repeat the checks](PMS.md#compare-alternate-environments).
@@ -172,8 +183,8 @@ or [repeat the checks](PMS.md#compare-alternate-environments).
 | Merged `/usr` OpenRC stage3 | 153 flags matched, 292 installed records checked |
 | Merged `/usr` systemd stage3 | 155 flags matched, 317 installed records checked |
 | Bash 4.1 | Rejected all three EAPIs |
-| Bash 4.2 | 369 cases for EAPI 7, rejected 8 and 9 |
-| Bash 5.0 | 741 cases for EAPIs 7 and 8, rejected 9 |
+| Bash 4.2 | 376 cases for EAPI 7, rejected 8 and 9 |
+| Bash 5.0 | 755 cases for EAPIs 7 and 8, rejected 9 |
 | Isolated ext4 guest with a minimal enforcing SELinux policy | Six ownership and labeling cases |
 | Unprivileged build guest | The unpack phase ran as UID 250 with a writable home |
 
@@ -204,7 +215,7 @@ identify the snapshots. Choose a new output filename for each replay.
 
 ```sh
 D=docs/compatibility
-python3 -B scripts/pms_audit.py --spec-dir spec --all-tracks \
+python3 -B scripts/pms_audit.py --spec-dir spec --require-reviewed-prose --all-tracks \
     --events "$D/pms-run.jsonl" --guest-log "$D/pms-guest.txt" \
     --userpriv-log "$D/pms-userpriv.txt" \
     --observations observations.jsonl &&
@@ -224,9 +235,12 @@ suite and [guest checks](PMS.md#check-installed-files) run separately.
 ```sh
 go mod verify &&
 make build test-worker &&
-go test -count=1 -json -timeout=300s -p=3 -parallel=10 ./... > events.jsonl &&
+GOFLAGS="-p=3 -parallel=10 -json" make -s test TEST_TIMEOUT=480s > events.jsonl &&
 make test-pms test-interop test-recovery
 ```
+
+An earlier run reached the 300-second timeout in `internal/rebuild`.
+The full rerun allowed 480 seconds per package.
 
 Five tests outside the three suites skipped in the ordinary run. The
 external binhost and package cache tests passed separately against

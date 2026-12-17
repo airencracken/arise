@@ -52,9 +52,15 @@ It trimmed EAPI values, hiding differences such as `9` and `9 `. The
 that whitespace survives parsing. A missing identifier also fails comparison.
 This change affects the comparison harness only.
 
-The checker depends on Go build tags and recognizable sources. Nested
-containers, reflection, pointer aliases and method expressions still need
-manual inspection. The [reviewed shell worker](https://github.com/airencracken/arise/blob/6007e371a7de6106bc674145cea0e6b40efe44dd/internal/phaseproto/worker.sh)
+The checker depends on Go build tags and recognizable sources. A second
+source scan checked direct uses and local aliases in `cmd`, `internal`
+and `support`. The ordering candidates compared repository priorities
+or lengths. The EAPI readers removed a single record terminator.
+Inspection found no ordering through nested containers, reflection,
+pointer aliases or method expressions. Repeat that inspection when
+readers or build tags change.
+
+The [reviewed shell worker](https://github.com/airencracken/arise/blob/fd7ea431c9c1fcbb81a836097535d8e092d4ddd7/internal/phaseproto/worker.sh)
 selects literal names and sets of names. Its version ordering checks apply
 to Bash. After sourcing, the worker compares `EAPI` with `___ARISE_EAPI`
 and rejects changes. External helpers receive the selected dialect via

@@ -1,4 +1,5 @@
 """Build static GitHub Pages content using only the checked-in project docs."""
+import csv
 import json
 import posixpath
 import re
@@ -216,6 +217,9 @@ def case_matrix():
 		options += f'<option value="{track}">{tracks[track]} ({len(rows) - start})</option>'
 	for file in REVIEW_FILES:
 		shutil.copyfile(ROOT / "docs/compatibility" / file, OUT / file)
+	with (OUT / "pms-passages.tsv").open(encoding="utf-8", newline="") as stream:
+		passages = list(csv.DictReader(stream, delimiter="\t"))
+	reviewed = sum(row["Scope"] != "Open" for row in passages)
 	(OUT / "test-matrix.json").write_text(json.dumps({"schema": 1, "cases": manifest}, indent=2) + "\n")
 	return f"""
 <h2 id="test-matrix">Test matrix</h2>
@@ -261,7 +265,10 @@ Select an EAPI and search for <code>13.3.3</code> to check configuration
 protection, or <code>11.1.3</code> for Prefix paths.</p>
 <p>For chapters 2–14 we count the lowest-level sections that have at least
 one linked case in each edition. {section_summary(manifest)}. A single case can cover just one rule
-in a section. The full conformance audit is still open.</p>
+in a section.</p>
+<p>The <a href="pms-review.html#review-prose-by-chapter">chapter review</a>
+covers {reviewed:,} of {len(passages):,} recorded passages. See the
+<a href="pms.html#release-criteria">release criteria</a> for how to assess a candidate.</p>
 <div id="case-filter" class="matrix-filter" hidden>
 <label>Suite<select id="case-track"><option value="">All suites</option>{options}</select></label>
 <label>EAPI<select id="case-eapi"><option value="">All</option>

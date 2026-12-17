@@ -110,12 +110,24 @@ an error.<table><tr><td>never</td></tr></table><h2 class='appendixHead'>never</h
 				with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "invalid userpriv"):
 					audit.pms_details.review_cases([row | bad], {})
 
+	def test_merge_guest_bindings(self):
+		for api in "789":
+			for scope, probe in (("Labels", "Labels"), ("Guest", "Ownership")):
+				row = dict(EAPI=api, Section="13.2.1", Scope=scope, Cases=f"TestPMSGuest{probe}/{api}", Review="Directory")
+				review = audit.pms_details.review_cases
+				self.assertEqual(review([row], {}), set())
+				self.assertEqual(review([row | dict(Section="13.3.1")], {}), set())
+				for changed in (dict(Section="13.3.3"), dict(EAPI="8" if api=="7" else "7"),
+						dict(Scope="Guest" if scope=="Labels" else "Labels"), dict(Cases="-")):
+					with self.assertRaises(ValueError):
+						review([row | changed], {})
+
 	def test_exact_cases_and_exclusions(self):
 		review = audit.pms_details.review_cases
 		fingerprint = audit.pms_details.review_fingerprint
 		case = "TestPMSQueryDomains/8"
 		row = dict(EAPI="8", Section="12.3.4", Scope="Manager", Cases=case, Review="Match selected root")
-		guest = dict(row, Scope="Guest", Cases="TestPMSGuestOwnership/8")
+		guest = dict(row, Section="13.3.1", Scope="Guest", Cases="TestPMSGuestOwnership/8")
 		author = dict(row, Scope="Author", Cases="-")
 		self.assertEqual(review([row, guest, author], audit.PACKAGES), {("internal/phaseproto", case)})
 		for invalid in (dict(row, Cases=case+" "+case), dict(row, Cases="TestPMSQueryDomains/7"),

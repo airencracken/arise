@@ -5,7 +5,7 @@ one row says nothing about the others.
 
 | Question | Evidence in this tree | Open work |
 | --- | --- | --- |
-| **PMS conformance** — Will an ebuild behave as specified? | `make test-pms` checks profile rules, shell settings, implicit USE flags and phase behavior separately for EAPIs 7, 8 and 9, plus shared slot and database tests. | [Audit each specification](docs/compatibility/PMS.md). All three audits are open. |
+| **PMS conformance** — Will an ebuild behave as specified? | `make test-pms` checks profile rules, shell settings, implicit USE flags and phase behavior separately for EAPIs 7, 8 and 9, plus shared slot and database tests. | Verify the release candidate against the [completed chapter review](docs/compatibility/PMS_REVIEW.md#review-prose-by-chapter) and [recorded tests](docs/compatibility/PMS_RESULTS.md). |
 | **Portage interoperability** — Can both managers use the same system? | `make test-interop` exercises both directions for GPKG, XPAK and the Packages index, and installs a Portage package with Arise. [Portage behavior](docs/compatibility/PORTAGE_COMPATIBILITY_MATRIX.md) lists support by command and file. | Alternate managers through upgrades and removals. Check VDB fields, world, protected configuration, preserved libraries and signatures after each change. |
 | **Arise guarantees** — Can I trust a reviewed repair after an interruption? | `make test-recovery` checks plan drift, journal faults, pinned replacements, repeatable recovery, local edits and missing runtime files. | Interrupt parallel builds at different commit points. Verify reboot, resume, rollback and service data on each affected filesystem. |
 

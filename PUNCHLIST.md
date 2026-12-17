@@ -66,12 +66,11 @@ Updated 2026-12-17. Keep only open work here. See the
 
 ## Compatibility and operations
 
-- [ ] **Block 0.0.68 until [PMS conformance](docs/compatibility/PMS.md) is reviewed for EAPIs 7–9.**
-  Follow the [chapter review](docs/compatibility/PMS_REVIEW.md#review-prose-by-chapter).
-  Resume at `12.3.9` with `python3 -B scripts/pms_audit.py --spec-dir spec --show-open 12.3.9`.
-  Check indirect EAPI readers outside the [Go audit](docs/compatibility/PMS_EAPI.md).
-  Compare the [recorded run](docs/compatibility/PMS_RESULTS.md) with the
-  release candidate before lifting the publication hold.
+- [ ] **Verify the 0.0.68 candidate against [PMS 7–9](docs/compatibility/PMS.md#release-criteria).**
+  [Replay all three suites](docs/compatibility/PMS_RESULTS.md#replay-the-evidence) with the
+  frozen specifications and both guest logs. Check candidate changes against
+  the [chapter review](docs/compatibility/PMS_REVIEW.md#review-prose-by-chapter),
+  including recursive image operations that follow links, before lifting the hold.
 
 - [ ] **Gentoo Hardened interoperability.** Compare the amd64 Hardened
   profiles with Portage and pkgcore using the same repository snapshot.

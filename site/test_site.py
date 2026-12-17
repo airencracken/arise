@@ -367,6 +367,30 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 		self.assertIn("#test-matrix", page.links)
 		self.assertIn("case-filter", page.ids)
 
+	def test_chapter_review_matches_download(self):
+		import csv
+		import re
+		from collections import Counter
+
+		with (OUT / "pms-passages.tsv").open(encoding="utf-8", newline="") as stream:
+			rows = list(csv.DictReader(stream, delimiter="\t"))
+		page = self.pages["evidence.html"]
+		self.assertIn("pms-review.html#review-prose-by-chapter", page.links)
+		self.assertIn(f"covers {len(rows):,} of {len(rows):,} recorded passages", page.html)
+		self.assertEqual({row["EAPI"] for row in rows}, {"7", "8", "9"})
+		self.assertFalse(any(row["Scope"] == "Open" for row in rows))
+		review = self.pages["pms-review.html"].html
+		table = review.split('id="review-prose-by-chapter"', 1)[1].split("</table>", 1)[0]
+		for chapter in range(2, 15):
+			counts = Counter(row["Scope"] for row in rows if row["Section"].split(".")[0] == str(chapter))
+			guest = sum(counts[key] for key in ("Guest", "Labels", "Userpriv", "PhaseAccess"))
+			cells = [counts["Manager"], guest, counts["Author"], counts["Context"]]
+			with self.subTest(chapter=chapter):
+				self.assertGreater(sum(cells), 0)
+				self.assertEqual(sum(cells), sum(counts.values()))
+				row = table.split(f"<td>{chapter}. ", 1)[1].split("</tr>", 1)[0]
+				self.assertEqual([int(n) for n in re.findall(r"<td\b[^>]*>(\d+)</td>", row)], cells)
+
 	def test_review_downloads(self):
 		self.assertIn("pms-review.html", self.pages["evidence.html"].links)
 		for file in ("pms-prior.tsv", "pms-review.tsv", "pms-structures.tsv", "pms-variables.jsonl", "pms-cells.tsv", "pms-assertions.tsv", "pms-conditions.tsv",
