@@ -69,7 +69,10 @@ func TestPMSImageBoundary(t *testing.T) {
 							t.Fatal(err)
 						}
 						defer syscall.Close(fd)
-						if err := syscall.Bind(fd, &syscall.SockaddrUnix{Name: path}); err != nil {
+						// A package build can already exceed sun_path before the
+						// fixture name is appended. Bind relative to the image.
+						t.Chdir(filepath.Dir(path))
+						if err := syscall.Bind(fd, &syscall.SockaddrUnix{Name: filepath.Base(path)}); err != nil {
 							t.Fatal(err)
 						}
 					} else if err := syscall.Mkfifo(path, 0600); err != nil {

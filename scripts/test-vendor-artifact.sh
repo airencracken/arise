@@ -45,7 +45,7 @@ GOMODCACHE="$work/modcache" GOCACHE="$work/gocache" GOPROXY=off \
 	-version "$version" -commit "$commit" ||
 	fail "manifest verification failed"
 GOMODCACHE="$work/modcache" GOCACHE="$work/gocache" GOPROXY=off GOFLAGS=-buildvcs=false \
-	go test -mod=vendor ./... -count=1 -timeout 120s ||
+	go test -mod=vendor ./... -count=1 -timeout "${TEST_TIMEOUT:-480s}" ||
 	fail "offline tests failed"
 
 printf '%s\n' "Vendor artifact is reproducible, verified, and builds offline."

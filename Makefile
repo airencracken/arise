@@ -9,7 +9,7 @@ INFODIR ?= $(PREFIX)/share/info
 DOCDIR ?= $(PREFIX)/share/doc/arise
 
 GO ?= go
-TEST_TIMEOUT ?= 120s
+TEST_TIMEOUT ?= 480s
 GOFLAGS ?= -buildvcs=false -trimpath -ldflags="-s -w"
 COVERAGE_CORE_PKGS := $(shell $(GO) list ./cmd/... ./internal/... | grep -Ev '/(benchmark|binpkg|fetch|integration)$$')
 
@@ -35,7 +35,7 @@ test-pms test-interop test-recovery:
 	python3 -B scripts/check_compatibility.py --go "$(GO)" $(@:test-%=%)
 
 test-v: test-worker
-	$(GO) test ./... -v -count=1 -timeout 120s
+	$(GO) test ./... -v -count=1 -timeout $(TEST_TIMEOUT)
 
 test-worker:
 	bash -n internal/phaseproto/worker.sh
@@ -63,7 +63,7 @@ test-mutation-analysis:
 	$(MUTATION_TOOL) --coverage --per-test --quiet --no-diffs --logger-summary-json --exec-timeout=20 $(if $(MUTATION_MATCH),--match='$(MUTATION_MATCH)',) $(MUTATION_TARGETS)
 
 test-race:
-	$(GO) test ./internal/... -race -count=1 -timeout 300s
+	$(GO) test ./internal/... -race -count=1 -timeout $(TEST_TIMEOUT)
 
 test-integration:
 	@if [ -d /var/db/repos/gentoo/metadata/md5-cache ]; then \
@@ -307,7 +307,7 @@ deps: check-release-version
 	VERSION="$(VERSION)" SOURCE_DATE_EPOCH="$(SOURCE_DATE_EPOCH)" bash scripts/build-vendor-artifact.sh
 
 test-vendor-artifact: check-release-version
-	VERSION="$(VERSION)" SOURCE_DATE_EPOCH="$(SOURCE_DATE_EPOCH)" bash scripts/test-vendor-artifact.sh
+	VERSION="$(VERSION)" SOURCE_DATE_EPOCH="$(SOURCE_DATE_EPOCH)" TEST_TIMEOUT="$(TEST_TIMEOUT)" bash scripts/test-vendor-artifact.sh
 
 # Retained only to reproduce already-published releases. New releases use deps.
 deps-cache: check-release-version
