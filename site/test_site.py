@@ -398,14 +398,14 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 			r"^.*default/linux/amd64/23\.0(\S*) \((split|merged) /usr,.*\n"
 			r"  sys-apps/portage-.*\n  app-shells/bash-.*\n(?:  sys-apps/(openrc|systemd)-.*\n)?"
 			r"  (\d+) global USE flags matched Portage\n  (\d+) installed records checked\n"
-			r"  1133 required worker cases passed$", roots, re.M)
+			r"  1139 required worker cases passed$", roots, re.M)
 		self.assertEqual(checks, [
 			("/split-usr/desktop", "split", "", "232", "1293"),
 			("", "merged", "openrc", "153", "292"),
 			("/systemd", "merged", "systemd", "155", "317"),
 		])
-		self.assertIn("374 required worker cases passed", shells)
-		self.assertIn("751 required worker cases passed", shells)
+		self.assertIn("376 required worker cases passed", shells)
+		self.assertIn("755 required worker cases passed", shells)
 		self.assertIn("EAPI 9 rejected on Bash 5.0.", shells)
 
 	def test_interactive_plans(self):

@@ -1,8 +1,6 @@
 package phaseproto
 
-import (
-	"testing"
-)
+import "testing"
 
 // PMS 12.3.9–11 and 12.3.17. Test changes to the actual image rather
 // than inspecting the worker's lists or the arguments to an install stub.
@@ -89,6 +87,56 @@ src_test() {
 				default:
 					runPhaseStateSequence(t, r, false, "src_install")
 				}
+			})
+		}
+	}
+}
+
+// Check the image in the phase, before optional documentation compression.
+func TestPMSInstallPayload(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		for _, mode := range []string{"native", "prefix"} {
+			t.Run(api+"/"+mode, func(t *testing.T) {
+				r := stagedBuild(t, api, `src_install() {
+	check_file() {
+		local file=$ED/$1
+		[[ -f $file && ! -L $file && $(<"$file") == "$2" ]] || die "wrong payload $1"
+		[[ $(stat -c %a "$file") == "$3" ]] || die "wrong mode $1"
+	}
+	mkdir -p include/sub || die
+	printf initial > sample || die
+	dobin sample
+	dosbin sample
+	printf updated > sample || die
+	dobin sample
+	dosbin sample
+	check_file usr/bin/sample updated 755
+	check_file usr/sbin/sample updated 755
+	for file in "$ED"/usr/{bin,sbin}/sample; do
+		[[ $(stat -c %u:%g "$file") == "$UID:$(id -g)" ]] || die "wrong owner"
+	done
+	printf info > sample.info || die
+	doinfo sample.info
+	check_file usr/share/info/sample.info info 644
+	printf api > include/sub/a.h || die
+	doheader -r include
+	check_file usr/include/include/sub/a.h api 644
+	printf manual > probe.1 || die
+	doman probe.1
+	check_file usr/share/man/man1/probe.1 manual 644
+	if [[ $EAPI != 9 ]]; then
+		printf message > it.mo || die
+		domo it.mo
+		check_file "usr/share/locale/it/LC_MESSAGES/$PN.mo" message 644
+	fi
+	keepdir "/var/lib/empty dir"
+	local markers=( "$ED/var/lib/empty dir"/.keep* )
+	[[ ${#markers[@]} == 1 && -f ${markers[0]} && ! -s ${markers[0]} ]] || die "keepdir"
+}`)
+				if mode == "prefix" {
+					r.EPrefix = "/opt/prefix"
+				}
+				runPhaseStateSequence(t, r, false, "src_install")
 			})
 		}
 	}

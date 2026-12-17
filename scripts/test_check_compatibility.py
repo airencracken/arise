@@ -34,15 +34,15 @@ class EnvironmentTest(unittest.TestCase):
 		with self.assertRaises(ValueError):
 			verify_cases(log, ["7", "8"])
 		log += "\n" + "\n".join("--- PASS: " + case for case in worker_cases("7"))
-		self.assertEqual(verify_cases(log, ["7", "8"]), 751)
+		self.assertEqual(verify_cases(log, ["7", "8"]), 755)
 
 	def test_requires_command_results(self):
 		cases = worker_cases("9")
 		log = "\n".join("--- PASS: " + case for case in cases)
-		self.assertEqual(verify_cases(log, ["9"]), 382)
+		self.assertEqual(verify_cases(log, ["9"]), 384)
 		for case in ("WorkingDirectory/9/inherited", "UnpackBehavior/9/status", "InstallDocs/9/declared", "Edo/9/fatal",
 				"DebugOutput/9", "SystemCommands/9/find-xargs", "Output/9/stop",
-				"ImageCommands/9/boundary", "CommandStatus/9", "NonfatalInvocation/9/leading-dash", "BannedCommands/9/domo", "Pipeline/9/last",
+				"InstallPayload/9/prefix", "ImageCommands/9/boundary", "CommandStatus/9", "NonfatalInvocation/9/leading-dash", "BannedCommands/9/domo", "Pipeline/9/last",
 				"ErrorCommands/9/subshell", "ExternalCommands/9/split", "InstallFailures/9/docinto",
 				"InstallCommands/9/terminal", "InstallCommands/9/library-prefix", "Staging/9/compressed",
 				"ListSemantics/9/use-case", "VersionSemantics/9/replacing", "VersionNamespace/9/fields",

@@ -9,6 +9,7 @@ INFODIR ?= $(PREFIX)/share/info
 DOCDIR ?= $(PREFIX)/share/doc/arise
 
 GO ?= go
+TEST_TIMEOUT ?= 120s
 GOFLAGS ?= -buildvcs=false -trimpath -ldflags="-s -w"
 COVERAGE_CORE_PKGS := $(shell $(GO) list ./cmd/... ./internal/... | grep -Ev '/(benchmark|binpkg|fetch|integration)$$')
 
@@ -26,7 +27,7 @@ static: build
 #
 
 test: test-worker
-	$(GO) test ./... -count=1 -timeout 120s
+	$(GO) test ./... -count=1 -timeout $(TEST_TIMEOUT)
 
 # Focused evidence only. A skipped fixture or missing test fails its track.
 .PHONY: test-pms test-interop test-recovery test-live-metadata test-live-required-use test-live-license test-live-dependency-flags test-live-source-groups test-live-versions test-live-layout test-live-info test-live-sets test-live-profile test-live-inspection compare-profiles compare-required-use compare-use-choices

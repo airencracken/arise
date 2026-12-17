@@ -157,6 +157,7 @@ def worker_cases(eapi):
 		f"TestPMSUseAndListHelpers/{eapi}",
 		f"TestPMSUseQueryDomain/{eapi}",
 		f"TestPMSQueryDomains/{eapi}",
+		*[f"TestPMSInstallPayload/{eapi}/{mode}" for mode in ("native", "prefix")],
 		*[f"TestPMSImageCommands/{eapi}/{case}" for case in ("attributes", "boundary", "case", "staging", "defaults")],
 		*[f"TestPMSInstallCommands/{eapi}/{case}" for case in (
 			"data", "data-prefix", "library", "library-prefix", "manual", "manual-prefix",
