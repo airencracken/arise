@@ -1,6 +1,6 @@
 # PMS test results
 
-The [tested source](https://github.com/airencracken/arise/tree/fd7ea431c9c1fcbb81a836097535d8e092d4ddd7)
+The [tested source](https://github.com/airencracken/arise/tree/42c0c71b5c28010b6d9ef7a5fbc57bb4ddc93f04)
 is a development build for EAPIs 7, 8 and 9. It uses
 [Gentooling 4aa7e99](https://github.com/airencracken/gentooling/tree/4aa7e99f9a436ccd6d08046cf54c07c46b51589b).
 The [chapter review](PMS_REVIEW.md#review-prose-by-chapter) is complete.
@@ -10,7 +10,7 @@ The [release criteria](PMS.md#release-criteria) still apply.
 
 | Suite | Passed | What it checks |
 | --- | ---: | --- |
-| Gentoo PMS | 3,299 | Package selection, metadata, phases, helpers, merging and removal |
+| Gentoo PMS | 3,305 | Package selection, metadata, phases, helpers, merging and removal |
 | Interoperability | 65 | Exchanges with Portage, pkgcore and their file formats |
 | Recovery | 166 | Repair plans, transaction interruption, rollback and rescue |
 
@@ -43,10 +43,13 @@ for `Guide` prevent compression of `guide`.
 
 `fperms` and `fowners` resolve reference files inside the image and check
 link targets before changing attributes. `fowners -h` can change the link
-itself. Recursive operations that explicitly follow links refuse trees
-containing symlinks, even if every target is inside the image. Validation
-assumes the tree stays unchanged until the command runs.
-
+itself. For recursive operations, Arise checks the paths that GNU
+`chmod` and `chown` can reach. For example, `fperms -Rh` can enter a
+directory through a command-line symlink even though `-h` skips the
+referent’s own mode. The tests allow links within the image, reject
+escapes through a second directory and verify that an earlier operand
+stays unchanged on rejection. The checks assume the tree stays stable
+between validation and execution.
 
 Read-only ebuild globals named `path` and `variable` used to break all
 four sandbox helpers. Arise now keeps the worker’s temporary names in
@@ -172,7 +175,7 @@ on a Gentoo host to repeat it.
 ## Where the tests ran
 
 The full Go suite ran on the split-usr desktop. Each of the three roots
-passed 1,139 worker cases and matched Portage’s global USE flags exactly.
+passed 1,145 worker cases and matched Portage’s global USE flags exactly.
 The merged roots used read-only stage3 filesystems. Neither init system
 booted. [Download the profile and Bash results](pms-environments.txt)
 or [repeat the checks](PMS.md#compare-alternate-environments).
@@ -183,8 +186,8 @@ or [repeat the checks](PMS.md#compare-alternate-environments).
 | Merged `/usr` OpenRC stage3 | 153 flags matched, 292 installed records checked |
 | Merged `/usr` systemd stage3 | 155 flags matched, 317 installed records checked |
 | Bash 4.1 | Rejected all three EAPIs |
-| Bash 4.2 | 376 cases for EAPI 7, rejected 8 and 9 |
-| Bash 5.0 | 755 cases for EAPIs 7 and 8, rejected 9 |
+| Bash 4.2 | 378 cases for EAPI 7, rejected 8 and 9 |
+| Bash 5.0 | 759 cases for EAPIs 7 and 8, rejected 9 |
 | Isolated ext4 guest with a minimal enforcing SELinux policy | Six ownership and labeling cases |
 | Unprivileged build guest | The unpack phase ran as UID 250 with a writable home |
 
@@ -229,20 +232,22 @@ and 39 cover permissions the specification allows. The
 
 ## Run the suites yourself
 
-Use a clean checkout of the tested revision for these commands. The Go
+Use a clean checkout of the tested revision. Keep temporary test files
+under `/tmp` on Gentoo. Several fixtures write outside their build tree,
+which Gentoo’s sandbox can deny in a private home directory. The Go
 suite and [guest checks](PMS.md#check-installed-files) run separately.
 
 ```sh
 go mod verify &&
 make build test-worker &&
-GOFLAGS="-p=3 -parallel=10 -json" make -s test TEST_TIMEOUT=480s > events.jsonl &&
+GORACE=atexit_sleep_ms=0 GOFLAGS="-race -p=6 -parallel=8 -json" make -s test > events.jsonl &&
 make test-pms test-interop test-recovery
 ```
 
-An earlier run reached the 300-second timeout in `internal/rebuild`.
-The full rerun allowed 480 seconds per package.
+The recorded Go run enabled the race detector and allowed 480 seconds
+per package. The separate guest runs used static test binaries.
 
-Five tests outside the three suites skipped in the ordinary run. The
+Five tests outside the three suites skipped in the race-enabled run. The
 external binhost and package cache tests passed separately against
 18,770 index entries and one local archive. The unprivileged worker passed
 inside the guest. The other two entries were a subprocess helper and a
@@ -252,6 +257,39 @@ Use [the exporter](../../scripts/pms_evidence.py) with `events.jsonl`,
 the verbose guest log and a new, empty output directory. It rejects failed
 runs and missing, duplicate or skipped required cases. Review the resulting
 files before sharing them.
+
+## Packaging rehearsal
+
+Arise built and installed itself into an empty root using an EAPI 8
+ebuild staged locally for `0.1.0`. The rehearsal used a source archive
+from the tested commit and two byte-identical builds of the dependency
+archive. The installed binary reported the staged version. Arise also
+checked the completion script and saved package environment. This was
+a local rehearsal. The public release and overlay have not changed.
+
+The [self-host test](../../internal/rebuild/self_host_live_test.go) runs
+the ebuild with `test` enabled. Its offline Go tests need enough time
+for a full build and `GOFLAGS=-buildvcs=false` so the EAPI audit can run
+`go list` from an unpacked archive. The socket fixture binds relative to
+its image directory to support long temporary paths. Nested CLI installs
+use separate databases so they can run while the parent holds the host
+database lock.
+
+We also tested a source upgrade with two build drivers. The
+[0.0.67 driver](https://github.com/airencracken/arise/tree/v0.0.67)
+and the candidate each installed `0.0.67` into a fresh root and
+replaced it with the staged `0.1.0`. We verified the four source and
+dependency archives against the overlay manifests. Both runs checked
+`--version` after each install, the completion script, `CONTENTS` and
+the saved environment. Both removed the old database record.
+These upgrades used the rebuild API directly with `USE="-test"`.
+We tested selection separately with `arise -pu sys-apps/arise`, the
+host’s installed database, an isolated configuration and the staged
+overlay. Both CLIs selected only the upgrade with
+`sys-apps/arise ~amd64` in `package.accept_keywords`. Without that
+entry, both proposed zero actions. The same 39 existing dependency
+findings appeared in all four previews. No preview modified the host’s
+installed packages.
 
 ## Where implementations differ
 

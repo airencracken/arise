@@ -60,7 +60,7 @@ Inspection found no ordering through nested containers, reflection,
 pointer aliases or method expressions. Repeat that inspection when
 readers or build tags change.
 
-The [reviewed shell worker](https://github.com/airencracken/arise/blob/fd7ea431c9c1fcbb81a836097535d8e092d4ddd7/internal/phaseproto/worker.sh)
+The [reviewed shell worker](https://github.com/airencracken/arise/blob/42c0c71b5c28010b6d9ef7a5fbc57bb4ddc93f04/internal/phaseproto/worker.sh)
 selects literal names and sets of names. Its version ordering checks apply
 to Bash. After sourcing, the worker compares `EAPI` with `___ARISE_EAPI`
 and rejects changes. External helpers receive the selected dialect via

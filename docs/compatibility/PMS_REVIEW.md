@@ -65,7 +65,7 @@ ownership and label tests. All six subtests must pass once each.
 The review matched all source locations and 271 numbered captions.
 Both guest tests passed on ext4 with a minimal enforcing policy on all
 three EAPIs. A full Gentoo SELinux build is still open. The worker matrix
-passed 1,139 cases on each of the split-usr host and the merged OpenRC and
+passed 1,145 cases on each of the split-usr host and the merged OpenRC and
 systemd stage3 roots. See the [environment checks](PMS.md#compare-alternate-environments).
 
 A separate configuration check selected amd64 23.0 Hardened profiles
@@ -241,7 +241,7 @@ The [reader](../../scripts/pms_passages.py) records each passage’s starting
 line and SHA-256 after joining inline text and collapsing whitespace.
 
 All 2,732 passages have a recorded decision. The 1,863 manager passages
-cite 2,151 distinct host tests. Another 48 cite guest checks, 162 address
+cite 2,157 distinct host tests. Another 48 cite guest checks, 162 address
 authors and 659 provide context. One passage can contain several rules.
 The last section in each edition also captures trailing glossary and
 reference text. Those 42 entries count as context.

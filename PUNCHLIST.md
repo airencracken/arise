@@ -66,11 +66,12 @@ Updated 2026-12-17. Keep only open work here. See the
 
 ## Compatibility and operations
 
-- [ ] **Verify the 0.0.68 candidate against [PMS 7–9](docs/compatibility/PMS.md#release-criteria).**
-  [Replay all three suites](docs/compatibility/PMS_RESULTS.md#replay-the-evidence) with the
-  frozen specifications and both guest logs. Check candidate changes against
-  the [chapter review](docs/compatibility/PMS_REVIEW.md#review-prose-by-chapter),
-  including recursive image operations that follow links, before lifting the hold.
+- [ ] **Require the [PMS evidence](docs/compatibility/PMS_RESULTS.md#replay-the-evidence) before publishing.**
+  Bind all three test manifests, the frozen editions and both guest logs to
+  the exact release commit in `arise-release`. Check that an older verified
+  ledger and stale evidence cannot authorize new source. Repeat the
+  [self-build](docs/compatibility/PMS_RESULTS.md#packaging-rehearsal)
+  with the final version and distribution archives.
 
 - [ ] **Gentoo Hardened interoperability.** Compare the amd64 Hardened
   profiles with Portage and pkgcore using the same repository snapshot.
