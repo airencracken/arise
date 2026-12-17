@@ -112,7 +112,10 @@ func runBenchmarks(iterations int, withCompare bool, filter string) []benchmark.
 			results = append(results, r)
 
 			r = runBenchOp("search-name", iterations/10, func() error {
-				_, err := search.Search(db, search.SearchConfig{Query: "pkg-250", Exact: true})
+				hits, err := search.Search(db, search.SearchConfig{Query: "pkg-n250", Exact: true})
+				if err == nil && len(hits) != 1 {
+					return fmt.Errorf("expected one name match, got %d", len(hits))
+				}
 				return err
 			})
 			results = append(results, r)
@@ -153,10 +156,10 @@ func runBenchmarks(iterations int, withCompare bool, filter string) []benchmark.
 		} else {
 			defer os.RemoveAll(vdbPath)
 			r := benchmark.RunComparisonNoTB("equery-files", func() error {
-				_, err := packagequery.Files(vdbPath, "app-admin/pkg-0-1.0")
+				_, err := packagequery.Files(vdbPath, "app-admin/pkg-1.0")
 				return err
 			}, func() (string, error) {
-				out, err := exec.Command("equery", "files", "app-admin/pkg-0-1.0").Output()
+				out, err := exec.Command("equery", "files", "app-admin/pkg-1.0").Output()
 				return string(out), err
 			})
 			results = append(results, r)
@@ -172,7 +175,9 @@ func runBenchOp(name string, n int, fn func() error) benchmark.Comparison {
 	}
 	start := time.Now()
 	for i := 0; i < n; i++ {
-		_ = fn()
+		if err := fn(); err != nil {
+			return benchmark.Comparison{Name: name, AriseTotal: time.Since(start)}
+		}
 	}
 	elapsed := time.Since(start)
 	ops := int64(0)

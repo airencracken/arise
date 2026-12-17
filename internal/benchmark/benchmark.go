@@ -151,7 +151,7 @@ func CreateTestDB(n int) (*badger.DB, error) {
 	wb := db.NewWriteBatch()
 	for i := 0; i < n; i++ {
 		cat := categories[i%len(categories)]
-		pkg := fmt.Sprintf("pkg-%d", i)
+		pkg := fmt.Sprintf("pkg-n%d", i)
 		m := &metadata.PackageMetadata{
 			Category:    cat,
 			Package:     pkg,
@@ -163,17 +163,18 @@ func CreateTestDB(n int) (*badger.DB, error) {
 			LICENSE:     "GPL-2",
 			EAPI:        "8",
 		}
-		if i < n-1 {
-			var deps []string
-			for j := 1; j <= 3 && i+j < n; j++ {
-				depIdx := i + j
-				depCat := categories[depIdx%len(categories)]
-				deps = append(deps, fmt.Sprintf("%s/pkg-%d", depCat, depIdx))
-			}
-			if len(deps) > 0 {
-				m.DEPEND = strings.Join(deps, " ")
-			}
+		// Follow a deep chain, then branch so even a large fixture stays
+		// within the solver depth limit and every package is reachable.
+		const chain = 60
+		base := i
+		if i >= chain {
+			base = chain + 3*(i-chain)
 		}
+		var deps []string
+		for j := base + 1; j <= base+3 && j < n; j++ {
+			deps = append(deps, fmt.Sprintf("%s/pkg-n%d", categories[j%len(categories)], j))
+		}
+		m.DEPEND = strings.Join(deps, " ")
 		var buf bytes.Buffer
 		if err := gob.NewEncoder(&buf).Encode(m); err != nil {
 			wb.Cancel()

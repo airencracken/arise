@@ -25,15 +25,11 @@ import (
 )
 
 func buildResolveGraph(tb testing.TB, db *badger.DB) *resolve.DepGraph {
-	pkgs, err := ExtractAllFromDB(db)
-	if err != nil {
-		tb.Fatalf("extract from db: %v", err)
+	nodes, err := graph.LoadInstallNodes(db, tb.TempDir(), 0)
+	if err != nil || len(nodes) == 0 {
+		tb.Fatalf("build available packages: %v (%d nodes)", err, len(nodes))
 	}
-	if len(pkgs) == 0 {
-		tb.Fatal("no packages in test db")
-	}
-	g := graph.NewFromInstalled(pkgs)
-	return g.ToResolveGraph()
+	return nodes.ToResolveGraph()
 }
 
 // ── Atom benchmarks ────────────────────────────────────────────────────────
@@ -93,10 +89,12 @@ func BenchmarkSearchByName(b *testing.B) {
 		b.Fatalf("create test db: %v", err)
 	}
 	defer func() { _ = db.Close() }()
-	cfg := search.SearchConfig{Query: "pkg-500", Exact: true}
+	cfg := search.SearchConfig{Query: "pkg-n500", Exact: true}
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		_, _ = search.Search(db, cfg)
+		if hits, err := search.Search(db, cfg); err != nil || len(hits) == 0 {
+			b.Fatalf("search failed: %v (%d hits)", err, len(hits))
+		}
 	}
 }
 
@@ -109,7 +107,9 @@ func BenchmarkSearchByCategory(b *testing.B) {
 	cfg := search.SearchConfig{Category: "dev-libs", Exact: true}
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		_, _ = search.Search(db, cfg)
+		if hits, err := search.Search(db, cfg); err != nil || len(hits) == 0 {
+			b.Fatalf("search failed: %v (%d hits)", err, len(hits))
+		}
 	}
 }
 
@@ -127,7 +127,9 @@ func BenchmarkSearchWithFilters(b *testing.B) {
 	}
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		_, _ = search.Search(db, cfg)
+		if hits, err := search.Search(db, cfg); err != nil || len(hits) == 0 {
+			b.Fatalf("search failed: %v (%d hits)", err, len(hits))
+		}
 	}
 }
 
@@ -140,7 +142,9 @@ func BenchmarkSearchJSON(b *testing.B) {
 	cfg := search.SearchConfig{JSON: true}
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		_, _ = search.Search(db, cfg)
+		if hits, err := search.Search(db, cfg); err != nil || len(hits) == 0 {
+			b.Fatalf("search failed: %v (%d hits)", err, len(hits))
+		}
 	}
 }
 
@@ -168,7 +172,7 @@ func BenchmarkSearchWithVersions(b *testing.B) {
 	defer func() { _ = db.Close() }()
 
 	repoPath := b.TempDir()
-	packagePath := filepath.Join(repoPath, "app-admin", "pkg-0")
+	packagePath := filepath.Join(repoPath, "app-admin", "pkg-n0")
 	cachePath := filepath.Join(repoPath, "metadata", "md5-cache", "app-admin")
 	if err := os.MkdirAll(packagePath, 0755); err != nil {
 		b.Fatalf("create package path: %v", err)
@@ -177,7 +181,7 @@ func BenchmarkSearchWithVersions(b *testing.B) {
 		b.Fatalf("create metadata cache path: %v", err)
 	}
 	for version := 1; version <= 64; version++ {
-		pv := fmt.Sprintf("pkg-0-%d.0", version)
+		pv := fmt.Sprintf("pkg-n0-%d.0", version)
 		if err := os.WriteFile(filepath.Join(packagePath, pv+".ebuild"), []byte("EAPI=8\n"), 0644); err != nil {
 			b.Fatalf("write ebuild: %v", err)
 		}
@@ -185,14 +189,14 @@ func BenchmarkSearchWithVersions(b *testing.B) {
 		if version%2 == 0 {
 			keywords = "~amd64"
 		}
-		cache := fmt.Sprintf("EAPI=8\nSLOT=0\nKEYWORDS=%s\nDESCRIPTION=version %d\n", keywords, version)
+		cache := fmt.Sprintf("EAPI=8\nSLOT=0\nKEYWORDS=%s\nDESCRIPTION=version %d\n_md5_=%s\n", keywords, version, metadata.SourceDigest([]byte("EAPI=8\n")))
 		if err := os.WriteFile(filepath.Join(cachePath, pv), []byte(cache), 0644); err != nil {
 			b.Fatalf("write metadata cache: %v", err)
 		}
 	}
 	vdbPath := b.TempDir()
 	cfg := search.SearchConfig{
-		Query: "app-admin/pkg-0", Exact: true, Versions: true,
+		Query: "app-admin/pkg-n0", Exact: true, Versions: true,
 		RepoPath: repoPath, VDBPath: vdbPath,
 	}
 	results, err := search.Search(db, cfg)
@@ -205,11 +209,44 @@ func BenchmarkSearchWithVersions(b *testing.B) {
 
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		_, _ = search.Search(db, cfg)
+		if hits, err := search.Search(db, cfg); err != nil || len(hits) == 0 {
+			b.Fatalf("search failed: %v (%d hits)", err, len(hits))
+		}
 	}
 }
 
 // ── Dependency resolution benchmarks ───────────────────────────────────────
+
+func checkResolution(tb testing.TB, rg *resolve.DepGraph, targets []string, cfg resolve.ResolveConfig) *resolve.ResolveResult {
+	tb.Helper()
+	result, err := resolve.Resolve(rg, targets, cfg)
+	if err != nil {
+		tb.Fatal(err)
+	}
+	if len(result.Conflicts) != 0 || len(result.Install) < len(targets) {
+		tb.Fatalf("got %d actions for %d targets, conflicts: %v", len(result.Install), len(targets), result.Conflicts)
+	}
+	return result
+}
+
+func TestBenchmarkPackages(t *testing.T) {
+	db, err := CreateTestDB(128)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	const key = "app-admin/pkg-n0"
+	hits, err := search.Search(db, search.SearchConfig{Query: key, Exact: true})
+	if err != nil || len(hits) != 1 {
+		t.Fatalf("exact search: %d matches, %v", len(hits), err)
+	}
+	cfg := resolve.DefaultResolveConfig()
+	cfg.Deep, cfg.Quiet = true, true
+	result := checkResolution(t, buildResolveGraph(t, db), []string{key}, cfg)
+	if len(result.Install) != 128 {
+		t.Fatalf("deep plan: got %d actions, want 128", len(result.Install))
+	}
+}
 
 func BenchmarkResolveSimple(b *testing.B) {
 	db, err := CreateTestDB(1000)
@@ -223,7 +260,7 @@ func BenchmarkResolveSimple(b *testing.B) {
 	cfg.Quiet = true
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		_, _ = resolve.Resolve(rg, []string{"app-admin/pkg-0"}, cfg)
+		checkResolution(b, rg, []string{"app-admin/pkg-n0"}, cfg)
 	}
 }
 
@@ -239,7 +276,7 @@ func BenchmarkResolveDeep(b *testing.B) {
 	cfg.Quiet = true
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		_, _ = resolve.Resolve(rg, []string{"app-admin/pkg-0"}, cfg)
+		checkResolution(b, rg, []string{"app-admin/pkg-n0"}, cfg)
 	}
 }
 
@@ -253,19 +290,14 @@ func BenchmarkResolveWorld(b *testing.B) {
 	cfg := resolve.DefaultResolveConfig()
 	cfg.Deep = true
 	cfg.Quiet = true
-	cfg.KeepGoing = true
 	targets := make([]string, 100)
-	categories := []string{"app-admin", "dev-libs", "sys-apps", "net-misc", "x11-libs", "media-libs", "app-text", "dev-util", "sci-libs", "net-libs"}
-	for i := 0; i < 100; i++ {
-		idx := i * 20
-		if idx >= 2000 {
-			idx = i
-		}
-		targets[i] = fmt.Sprintf("%s/pkg-%d", categories[i%len(categories)], idx)
+	for i := range targets {
+		// Every twentieth entry belongs to app-admin.
+		targets[i] = fmt.Sprintf("app-admin/pkg-n%d", i*20)
 	}
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		_, _ = resolve.Resolve(rg, targets, cfg)
+		checkResolution(b, rg, targets, cfg)
 	}
 }
 
@@ -280,10 +312,9 @@ func BenchmarkResolveWithBacktrack(b *testing.B) {
 	cfg.Deep = true
 	cfg.Backtrack = 20
 	cfg.Quiet = true
-	cfg.KeepGoing = true
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		_, _ = resolve.Resolve(rg, []string{"app-admin/pkg-0"}, cfg)
+		checkResolution(b, rg, []string{"app-admin/pkg-n0"}, cfg)
 	}
 }
 
@@ -506,24 +537,38 @@ func BenchmarkWalkerWalk(b *testing.B) {
 	cacheDir := b.TempDir()
 
 	const fileCount = 200
+	dir := filepath.Join(cacheDir, "app-admin")
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		b.Fatal(err)
+	}
 	for i := 0; i < fileCount; i++ {
-		dir := filepath.Join(cacheDir, fmt.Sprintf("app-admin/pkg-%d", i))
-		if err := os.MkdirAll(dir, 0755); err != nil {
-			b.Fatalf("mkdir: %v", err)
-		}
-		data := fmt.Sprintf("DEPEND=>=dev-libs/lib-%d-1.0\nSLOT=0\nKEYWORDS=amd64\nIUSE=foo\nLICENSE=GPL-2\nEAPI=8\nDESCRIPTION=Pkg %d\n_mtime_=%d\n",
-			i%100, i, i%(i+1)+1)
-		if err := os.WriteFile(filepath.Join(dir, fmt.Sprintf("pkg-%d-1.0", i)), []byte(data), 0644); err != nil {
+		data := fmt.Sprintf("DEPEND=>=dev-libs/lib-n%d-1.0\nSLOT=0\nKEYWORDS=amd64\nIUSE=foo\nLICENSE=GPL-2\nEAPI=8\nDESCRIPTION=Pkg %d\n", i%100, i)
+		if err := os.WriteFile(filepath.Join(dir, fmt.Sprintf("pkg-n%d-1.0", i)), []byte(data), 0644); err != nil {
 			b.Fatalf("write: %v", err)
 		}
 	}
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		results, errs := walker.WalkCache(cacheDir)
-		for range results {
+		count := 0
+		for results != nil || errs != nil {
+			select {
+			case _, ok := <-results:
+				if ok {
+					count++
+				} else {
+					results = nil
+				}
+			case err, ok := <-errs:
+				if ok {
+					b.Error(err)
+				} else {
+					errs = nil
+				}
+			}
 		}
-		for e := range errs {
-			_ = e
+		if count != fileCount {
+			b.Fatalf("parsed %d of %d cache entries", count, fileCount)
 		}
 	}
 }
@@ -629,7 +674,7 @@ func liveCompareSearchSpeed(t *testing.T) {
 
 	Comparison := RunComparisonN(t, "search-pkg", 3,
 		func() error {
-			r, err := search.Search(db, search.SearchConfig{Query: "pkg-500", Exact: true})
+			r, err := search.Search(db, search.SearchConfig{Query: "pkg-n500", Exact: true})
 			if err != nil {
 				return err
 			}
@@ -639,7 +684,7 @@ func liveCompareSearchSpeed(t *testing.T) {
 			return nil
 		},
 		func() (string, error) {
-			out, err := liveCommand(t, "emerge", "--search", "pkg-500").Output()
+			out, err := liveCommand(t, "emerge", "--search", "pkg-n500").Output()
 			if err != nil {
 				return "", err
 			}
@@ -668,11 +713,11 @@ func liveCompareResolveSpeed(t *testing.T) {
 
 	Comparison := RunComparisonN(t, "resolve", 1,
 		func() error {
-			_, err := resolve.Resolve(rg, []string{"app-admin/pkg-0"}, cfg)
+			_, err := resolve.Resolve(rg, []string{"app-admin/pkg-n0"}, cfg)
 			return err
 		},
 		func() (string, error) {
-			out, err := liveCommand(t, "emerge", "--pretend", "app-admin/pkg-0").Output()
+			out, err := liveCommand(t, "emerge", "--pretend", "app-admin/pkg-n0").Output()
 			return string(out), err
 		},
 	)
