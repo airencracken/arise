@@ -28,6 +28,13 @@ the locks must be available again. Avoid running emerge or other
 independent writers on the same roots during an Arise transaction.
 They do not share the full Arise phase lock.
 
+A [separate check](../../internal/oplock/phases_test.go) keeps a duplicate
+directory descriptor open across release, as can happen when another
+thread starts a child process. Arise now explicitly unlocks the target
+and build host before closing its descriptors. Install, shared build and
+hook tests each check exclusion while active and immediate availability
+after release.
+
 ## What can run again
 
 The PMS limits calls within a build. Arise also checks what happens

@@ -63,7 +63,11 @@ func (g *phaseGuard) release() error {
 	var err error
 	for _, p := range g.parents {
 		if p.dir != nil {
-			err = errors.Join(err, p.dir.Close())
+			// A concurrent fork can hold the same open file description
+			// until exec. Closing our descriptor alone can leave the
+			// directory busy after this guard has returned.
+			unlockErr := phaseFlock(p.dir, unix.LOCK_UN)
+			err = errors.Join(err, unlockErr, p.dir.Close())
 		}
 	}
 	g.parents = nil
@@ -136,6 +140,15 @@ func (g *phaseGuard) tryParents(paths []string, target string) (bool, error) {
 	return false, nil
 }
 
+func phaseFlock(dir *os.File, op int) error {
+	for {
+		err := unix.Flock(int(dir.Fd()), op)
+		if !errors.Is(err, unix.EINTR) {
+			return err
+		}
+	}
+}
+
 func (g *phaseGuard) addParent(path string, dir *os.File, op int) error {
 	info, err := dir.Stat()
 	if err != nil {
@@ -147,8 +160,8 @@ func (g *phaseGuard) addParent(path string, dir *os.File, op int) error {
 			return dir.Close()
 		}
 	}
-	if err := unix.Flock(int(dir.Fd()), op|unix.LOCK_NB); err != nil {
-		if errors.Is(err, unix.EWOULDBLOCK) || errors.Is(err, unix.EINTR) {
+	if err := phaseFlock(dir, op|unix.LOCK_NB); err != nil {
+		if errors.Is(err, unix.EWOULDBLOCK) {
 			err = fmt.Errorf("operation lock: Portage VDB is busy (%s): %w", path, ErrBusy)
 		}
 		return errors.Join(err, dir.Close())

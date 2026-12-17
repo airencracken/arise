@@ -296,3 +296,56 @@ func TestPMSPhaseParentCreation(t *testing.T) {
 		t.Fatalf("commit must fail permanently: %v", err)
 	}
 }
+
+// A concurrent fork duplicates the open file description until exec
+// processes O_CLOEXEC. Hold that duplicate across release deterministically.
+func TestPhaseReleaseAcrossFork(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		mode PhaseMode
+	}{{"install", Install}, {"build", SharedBuild}, {"hook", ExclusiveHook}} {
+		t.Run(tc.name, func(t *testing.T) {
+			base := t.TempDir()
+			target := filepath.Join(base, "target/var/db/pkg")
+			host := filepath.Join(base, "host/var/db/pkg")
+			for _, db := range []string{target, host} {
+				if err := os.MkdirAll(db, 0755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			g, err := lockPhases(t.Context(), target, tc.mode, false, []string{host})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer g.release()
+			for _, p := range g.parents {
+				fd, err := unix.FcntlInt(p.dir.Fd(), unix.F_DUPFD_CLOEXEC, 0)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer unix.Close(fd)
+			}
+			for _, db := range []string{target, host} {
+				if lock, err := TryAcquireVDB(db); !errors.Is(err, ErrBusy) {
+					if lock != nil {
+						lock.Release()
+					}
+					t.Fatalf("expected busy database before release: %s: %v", db, err)
+				}
+			}
+			if err := g.release(); err != nil {
+				t.Fatal(err)
+			}
+			for _, db := range []string{target, host} {
+				lock, err := TryAcquireVDB(db)
+				if err != nil {
+					t.Errorf("released database %s: %v", db, err)
+					continue
+				}
+				if err := lock.Release(); err != nil {
+					t.Fatal(err)
+				}
+			}
+		})
+	}
+}

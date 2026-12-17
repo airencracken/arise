@@ -474,6 +474,7 @@ CHECKS = {
 		"cmd/arise": ["TestInspectRepositoryRoots", "TestPrefixCLI", "TestPrefixConfig", "TestPrefixProtectionQueries", "TestInfoUseExpandDescriptions"],
 	},
 	"recovery": {
+		"internal/oplock": [f"TestPhaseReleaseAcrossFork/{mode}" for mode in ("install", "build", "hook")],
 		"internal/planvalidate": [f"TestDeferredRepairFindings/{case}" for case in (
 			"unrelated", "any-of", "required-use", "direct", "build-chain", "new", "blocker", "binary", "partial", "truncated", "replaced")],
 		"internal/integration": [f"TestPMSPhaseExecution/{api}/postinst-failure" for api in EAPIS],
