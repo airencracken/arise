@@ -386,6 +386,8 @@ CHECKS = {
 				"valid", "future", "changed", "missing", "reassigned", "unset", "eclass")],
 			*[case for eapi in EAPIS for case in worker_cases(eapi)]],
 		"internal/rebuild": [*[f"TestPMSQueryEAPI/{api}" for api in EAPIS],
+			*[f"TestInteractiveSourcePreflight/{api}/{mode}" for api in EAPIS for mode in ("none", "inactive", "active", "always")],
+			*[f"TestInteractiveInstalledConfig/{api}" for api in EAPIS],
 			*[f"TestPMSPrefixConfigReset/{api}" for api in EAPIS],
 			*[f"TestPMSDirectMerge/{api}" for api in EAPIS],
 			"TestPMSPredecessorEAPI", "TestPMSPreflightQueryDomains", "TestBuiltSlotOperatorBindings", "TestFetchPolicyEAPIChange",

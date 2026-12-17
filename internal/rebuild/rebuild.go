@@ -423,7 +423,7 @@ func rebuildPackage(ctx context.Context, atomStr string, cfg *RebuildConfig) (er
 		}
 		fetchCfg := fetch.FetchConfig{EAPI: eb.EAPI, DistfilesDir: cfg.DistfilesDir, GentooMirrors: cfg.GentooMirrors, MirrorGroups: mirrorGroups, Progress: cfg.FetchProgress}
 		fetchUse := UseFlagsWithArch(cfg.UseFlags, cfg.Arch)
-		restrict, policyErr := phaseproto.EvaluatePolicyExpression(cleanEbuildValue(eb.Vars()["RESTRICT"]), fetchUse)
+		restrict, policyErr := depstring.EvaluatePolicyExpression(cleanEbuildValue(eb.Vars()["RESTRICT"]), fetchUse)
 		if policyErr != nil {
 			return fmt.Errorf("rebuild: evaluate RESTRICT for fetch: %w", policyErr)
 		}

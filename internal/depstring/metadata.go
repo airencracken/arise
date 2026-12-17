@@ -69,6 +69,53 @@ func ParseLicenseFor(raw string, domain map[string]bool) (DepNode, error) {
 	return Parse(raw)
 }
 
+// EvaluatePolicyExpression resolves RESTRICT or PROPERTIES against the
+// selected USE state for both plan display and phase execution.
+func EvaluatePolicyExpression(raw string, use map[string]bool) ([]string, error) {
+	node, err := Parse(raw)
+	if err != nil {
+		return nil, err
+	}
+	var result []string
+	var visit func(DepNode) error
+	visit = func(current DepNode) error {
+		switch value := current.(type) {
+		case nil:
+			return nil
+		case *AtomDep:
+			result = append(result, value.Atom)
+			return nil
+		case *AllOfGroup:
+			for _, child := range value.Children {
+				if err := visit(child); err != nil {
+					return err
+				}
+			}
+			return nil
+		case *UseConditional:
+			flag := strings.TrimPrefix(value.Flag, "!")
+			enabled := use[flag]
+			if strings.HasPrefix(value.Flag, "!") {
+				enabled = !enabled
+			}
+			if enabled {
+				for _, child := range value.Children {
+					if err := visit(child); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		default:
+			return fmt.Errorf("unsupported policy group %T", current)
+		}
+	}
+	if err := visit(node); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
 // VisitSources emits enabled URI and optional rename pairs in declaration
 // order. A supplied EAPI also checks prefixes in inactive branches.
 // The caller must discard any results if validation fails.

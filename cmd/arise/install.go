@@ -22,6 +22,7 @@ import (
 	"github.com/airencracken/arise/internal/bugreport"
 	"github.com/airencracken/arise/internal/buildusage"
 	"github.com/airencracken/arise/internal/color"
+	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/diagnostic"
 	"github.com/airencracken/arise/internal/distfiles"
 	"github.com/airencracken/arise/internal/executor"
@@ -31,7 +32,6 @@ import (
 	"github.com/airencracken/arise/internal/ingest"
 	"github.com/airencracken/arise/internal/jobserver"
 	"github.com/airencracken/arise/internal/merge"
-	"github.com/airencracken/arise/internal/phaseproto"
 	"github.com/airencracken/arise/internal/planvalidate"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/rebuild"
@@ -1486,6 +1486,9 @@ func portageActionHeader(action resolve.PkgAction, fetchOnly bool) string {
 		coloredKind = color.PortagePurple(kind)
 	}
 	attributes := []string{" ", " ", " ", " ", " ", " ", " "}
+	if action.Interactive() {
+		attributes[0] = color.PortageYellow("I")
+	}
 	switch action.Action {
 	case "install":
 		attributes[1] = color.PortageGreen("N")
@@ -1897,7 +1900,7 @@ func fetchPlanAction(ctx context.Context, action resolve.PkgAction, cfg *rebuild
 	}
 	config := fetch.FetchConfig{EAPI: action.EAPI, DistfilesDir: cfg.DistfilesDir, GentooMirrors: cfg.GentooMirrors, MirrorGroups: mirrorGroups, Progress: cfg.FetchProgress}
 	use := rebuild.UseFlagsWithArch(action.UseFlags, cfg.Arch)
-	restrict, err := phaseproto.EvaluatePolicyExpression(action.Restrict, use)
+	restrict, err := depstring.EvaluatePolicyExpression(action.Restrict, use)
 	if err != nil {
 		return fmt.Errorf("%s: evaluate RESTRICT for fetch: %w", action.Atom, err)
 	}
@@ -1950,6 +1953,9 @@ func printActionTotals(actions []resolve.PkgAction, downloadSizes map[string]int
 			kind = "downgrade"
 		}
 		counts[kind]++
+		if !fetchOnly && action.Interactive() {
+			counts["interactive"]++
+		}
 		downloadBytes += downloadSizes[resolve.ActionIdentity(action)]
 	}
 	packageWord := "packages"
@@ -1957,7 +1963,7 @@ func printActionTotals(actions []resolve.PkgAction, downloadSizes map[string]int
 		packageWord = "package"
 	}
 	var details []string
-	for _, entry := range []struct{ action, label string }{{"install", "new"}, {"update", "upgrade"}, {"downgrade", "downgrade"}, {"reinstall", "reinstall"}} {
+	for _, entry := range []struct{ action, label string }{{"install", "new"}, {"update", "upgrade"}, {"downgrade", "downgrade"}, {"reinstall", "reinstall"}, {"interactive", "interactive"}} {
 		if count := counts[entry.action]; count > 0 {
 			details = append(details, fmt.Sprintf("%d %s", count, entry.label))
 		}

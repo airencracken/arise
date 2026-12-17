@@ -8169,6 +8169,16 @@ func depsChanged(installedVer *VersionInfo, availableVer *VersionInfo) bool {
 // Tree display (--tree)
 // ---------------------------------------------------------------------------
 
+// Interactive reports an active PROPERTIES token for the chosen USE state.
+// Malformed metadata is diagnosed during validation, never by the renderer.
+func (a PkgAction) Interactive() bool {
+	if !strings.Contains(a.Properties, "interactive") {
+		return false
+	}
+	properties, err := depstring.EvaluatePolicyExpression(a.Properties, a.UseFlags)
+	return err == nil && slices.Contains(properties, "interactive")
+}
+
 // FormatTree formats the dependency tree for display when --tree is set.
 func FormatTree(actions []PkgAction, graph *DepGraph) string {
 	if len(actions) == 0 {
@@ -8253,13 +8263,18 @@ func formatTreeRecurse(buf *strings.Builder, node *PkgNode, graph *DepGraph, pla
 		indent = strings.Repeat(" ", depth*2)
 	}
 
-	actionLabel := "[ebuild  N     ]"
+	status := "N     "
 	switch action.Action {
 	case "reinstall":
-		actionLabel = "[ebuild   R    ]"
+		status = " R    "
 	case "update":
-		actionLabel = "[ebuild     U  ]"
+		status = "   U  "
 	}
+	marker := " "
+	if action.Interactive() {
+		marker = "I"
+	}
+	actionLabel := "[ebuild " + marker + status + "]"
 	atomString := cp
 	if action.Atom != nil {
 		atomString = action.Atom.String()

@@ -53,58 +53,6 @@ type ExecutionPolicy struct {
 	Features, Restrict, Properties                                []string
 }
 
-func evaluatePolicyExpression(raw string, use map[string]bool) ([]string, error) {
-	node, err := depstring.Parse(raw)
-	if err != nil {
-		return nil, err
-	}
-	var result []string
-	var visit func(depstring.DepNode) error
-	visit = func(current depstring.DepNode) error {
-		switch value := current.(type) {
-		case nil:
-			return nil
-		case *depstring.AtomDep:
-			result = append(result, value.Atom)
-			return nil
-		case *depstring.AllOfGroup:
-			for _, child := range value.Children {
-				if err := visit(child); err != nil {
-					return err
-				}
-			}
-			return nil
-		case *depstring.UseConditional:
-			flag := strings.TrimPrefix(value.Flag, "!")
-			enabled := use[flag]
-			if strings.HasPrefix(value.Flag, "!") {
-				enabled = !enabled
-			}
-			if enabled {
-				for _, child := range value.Children {
-					if err := visit(child); err != nil {
-						return err
-					}
-				}
-			}
-			return nil
-		default:
-			return fmt.Errorf("unsupported policy group %T", current)
-		}
-	}
-	if err := visit(node); err != nil {
-		return nil, err
-	}
-	return result, nil
-}
-
-// EvaluatePolicyExpression resolves a metadata policy expression against the
-// selected USE state. Fetch planning uses this before phase execution so it can
-// honor RESTRICT=mirror and RESTRICT=primaryuri when ordering source candidates.
-func EvaluatePolicyExpression(raw string, use map[string]bool) ([]string, error) {
-	return evaluatePolicyExpression(raw, use)
-}
-
 func EvaluateExecutionPolicy(featureText, restrictText, propertyText string, use map[string]bool) (ExecutionPolicy, error) {
 	return evaluateExecutionPolicy(eapi.Features{}, featureText, restrictText, propertyText, "", use)
 }
@@ -162,11 +110,11 @@ func evaluateExecutionPolicy(dialect eapi.Features, featureText, restrictText, p
 			}
 		}
 	}
-	restrict, err := evaluatePolicyExpression(restrictText, use)
+	restrict, err := depstring.EvaluatePolicyExpression(restrictText, use)
 	if err != nil {
 		return policy, fmt.Errorf("RESTRICT: %w", err)
 	}
-	properties, err := evaluatePolicyExpression(propertyText, use)
+	properties, err := depstring.EvaluatePolicyExpression(propertyText, use)
 	if err != nil {
 		return policy, fmt.Errorf("PROPERTIES: %w", err)
 	}
@@ -206,8 +154,9 @@ func evaluateExecutionPolicy(dialect eapi.Features, featureText, restrictText, p
 				policy.Tests = false
 			}
 		case "interactive":
+			// PMS 7.3.5 permits a declaration, not console access. The
+			// installed pkg_config gets its own console under 9.1.14.
 			policy.Interactive = true
-			return policy, fmt.Errorf("unsupported enabled PROPERTY behavior %q", name)
 		default:
 			return policy, fmt.Errorf("unsupported enabled PROPERTY behavior %q", name)
 		}

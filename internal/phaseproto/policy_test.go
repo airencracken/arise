@@ -267,7 +267,7 @@ func TestEvaluateExecutionPolicyRejectsUnsupportedEnabledBehavior(t *testing.T) 
 	for _, test := range []struct{ features, restrict, properties, want string }{
 		{features: "unknown-feature", want: "FEATURE"},
 		{restrict: "unknown-restrict", want: "RESTRICT"},
-		{properties: "interactive", want: "PROPERTY"},
+		{properties: "interactive unknown-property", want: "unknown-property"},
 		{properties: "unknown-property", want: "PROPERTY"},
 	} {
 		if _, err := EvaluateExecutionPolicy(test.features, test.restrict, test.properties, nil); err == nil || !strings.Contains(err.Error(), test.want) {
@@ -387,5 +387,14 @@ func TestPMSProperties(t *testing.T) {
 				})
 			}
 		})
+	}
+}
+
+func TestInteractivePropertyPolicy(t *testing.T) {
+	for _, enabled := range []bool{false, true} {
+		policy, err := EvaluateExecutionPolicy("sandbox userpriv network-sandbox", "", "keep? ( interactive ) live", map[string]bool{"keep": enabled})
+		if err != nil || policy.Interactive != enabled || !policy.Sandbox || !policy.UserPriv || !policy.NetworkSandbox {
+			t.Fatalf("enabled=%t policy=%+v err=%v", enabled, policy, err)
+		}
 	}
 }

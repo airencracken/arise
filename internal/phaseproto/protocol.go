@@ -838,7 +838,7 @@ func checkWorkerUse(line []byte, request Request) (string, error) {
 		for _, flag := range strings.Fields(request.Env["USE"]) {
 			use[flag] = true
 		}
-		restrict, err := evaluatePolicyExpression(check.Restrict, use)
+		restrict, err := depstring.EvaluatePolicyExpression(check.Restrict, use)
 		if err != nil {
 			return "", fmt.Errorf("phase worker RESTRICT: %w", err)
 		}
@@ -850,7 +850,7 @@ func checkWorkerUse(line []byte, request Request) (string, error) {
 }
 
 func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, cancelGrace time.Duration, onEvent func(Event), onUsage func(buildusage.Cost)) ([]Event, error) {
-	cancelled := configureProcessGroupCancellation(command, cancelGrace)
+	cancelled := configureProcessGroupCancellation(command, cancelGrace, request.Policy.Interactive && request.Phase != "pkg_config")
 	command.Env = []string{
 		"PATH=" + workerPath(request), "___ARISE_ID=" + request.ID,
 		"___ARISE_COMMAND=" + request.Command, "___ARISE_PHASE=" + request.Phase, "___ARISE_EAPI=" + request.EAPI, "___ARISE_EBUILD=" + request.Ebuild,
@@ -1167,12 +1167,18 @@ func EbuildPathVariable(eapi, path string) string {
 	return path
 }
 
-func configureProcessGroupCancellation(command *exec.Cmd, grace time.Duration) *atomic.Bool {
+func configureProcessGroupCancellation(command *exec.Cmd, grace time.Duration, detach bool) *atomic.Bool {
 	cancelled := &atomic.Bool{}
 	if command.SysProcAttr == nil {
 		command.SysProcAttr = &syscall.SysProcAttr{}
 	}
-	command.SysProcAttr.Setpgid = true
+	// A separate group still inherits /dev/tty. A session leader also
+	// leads its own process group, so cancellation can still signal -pid.
+	if detach {
+		command.SysProcAttr.Setsid = true
+	} else {
+		command.SysProcAttr.Setpgid = true
+	}
 	command.Cancel = func() error {
 		cancelled.Store(true)
 		if command.Process == nil {

@@ -206,3 +206,26 @@ func TestPortageDowngradeTotals(t *testing.T) {
 		}
 	}
 }
+
+func TestInteractiveActionHeader(t *testing.T) {
+	action := outputTestAction(t)
+	graph := &resolve.DepGraph{Packages: map[string]*resolve.PkgNode{action.Atom.CP(): {Atom: action.Atom}}}
+	for _, tc := range []struct{ property, header string }{
+		{"live", "[ebuild     U  ]"},
+		{"interactive", "[ebuild I   U  ]"},
+		{"X? ( !alsa? ( interactive ) )", "[ebuild I   U  ]"},
+		{"!X? ( interactive )", "[ebuild     U  ]"},
+		{"alsa? ( interactive )", "[ebuild     U  ]"},
+	} {
+		action.Properties = tc.property
+		if got := portageActionHeader(action, false); got != tc.header {
+			t.Errorf("%q header=%q want %q", tc.property, got, tc.header)
+		}
+		if tree := resolve.FormatTree([]resolve.PkgAction{action}, graph); !strings.HasPrefix(tree, tc.header+" ") {
+			t.Errorf("%q tree=%q want %q", tc.property, tree, tc.header)
+		}
+		if got := portageActionHeader(action, true); got != "[fetch]" {
+			t.Errorf("fetch header=%q", got)
+		}
+	}
+}

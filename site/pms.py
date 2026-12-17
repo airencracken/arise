@@ -116,6 +116,8 @@ REBUILD_SECTIONS = {
 	"TestPMSPhaseExclusivity": ("11.3",),
 	"TestPMSRevisionIdentity": ("11.1",),
 	"TestPMSRestrictedSourcePhase": ("7.3.6", "9.1.16"),
+	"TestInteractiveSourcePreflight": ("7.3.5",),
+	"TestInteractiveInstalledConfig": ("7.3.5", "9.1.14"),
 	"TestPMSMetadataInvariance": ("7.1",),
 	"TestPMSPrivilegedTests": ("7.3.5", "7.3.6", "9.1.8"),
 	"TestPMSBuildRequiredUse": ("7.3.4",),

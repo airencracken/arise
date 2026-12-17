@@ -2023,6 +2023,12 @@ func TestBashWorkerAcceptsNestedDisabledUseEarlyReturn(t *testing.T) {
 }
 
 func TestBashWorkerCancellationKillsProcessGroup(t *testing.T) {
+	t.Run("ordinary", func(t *testing.T) { checkWorkerCancellation(t, false) })
+	t.Run("interactive", func(t *testing.T) { checkWorkerCancellation(t, true) })
+}
+
+func checkWorkerCancellation(t *testing.T, interactive bool) {
+	t.Helper()
 	directory := t.TempDir()
 	pidFile := filepath.Join(directory, "child.pid")
 	ebuild := filepath.Join(directory, "pkg-1.ebuild")
@@ -2032,7 +2038,7 @@ func TestBashWorkerCancellationKillsProcessGroup(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 250*time.Millisecond)
 	defer cancel()
-	request := Request{Protocol: Version, ID: "cancel-1", Command: "run_phase", Phase: "src_compile", EAPI: "8", Ebuild: ebuild, Env: map[string]string{"PID_FILE": pidFile}}
+	request := Request{Protocol: Version, ID: "cancel-1", Policy: ExecutionPolicy{Interactive: interactive}, Command: "run_phase", Phase: "src_compile", EAPI: "8", Ebuild: ebuild, Env: map[string]string{"PID_FILE": pidFile}}
 	started := time.Now()
 	events, err := runWorkerCommandWithOptions(ctx, exec.CommandContext(ctx, "bash", "--noprofile", "--norc", "-c", bashWorker), request, 100*time.Millisecond, nil)
 	if !errors.Is(err, context.DeadlineExceeded) {
