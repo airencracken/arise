@@ -19,14 +19,14 @@ func TestBenchmarkReportsOperationFailure(t *testing.T) {
 	}
 }
 
-func TestQuickSearchBenchmarks(t *testing.T) {
-	results := runBenchmarks(10, false, "search")
-	if len(results) != 3 {
-		t.Fatalf("expected all three search probes: %+v", results)
+func TestQuickBenchmarks(t *testing.T) {
+	results := runBenchmarks(10, false, "")
+	if len(results) != 7 {
+		t.Fatalf("expected all seven quick probes: %+v", results)
 	}
 	for _, result := range results {
 		if !result.AriseCorrect {
-			t.Errorf("search probe failed: %+v", result)
+			t.Errorf("quick probe failed: %+v", result)
 		}
 	}
 }

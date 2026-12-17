@@ -83,13 +83,17 @@ func runBenchmarks(iterations int, withCompare bool, filter string) []benchmark.
 
 	if match("depstring-satisfy") {
 		input := "|| ( dev-lang/python >=dev-lang/python-3.10 ) python_single_target_python3_10? ( dev-python/foo ) >=dev-libs/glib-2.70"
-		tree, _ := depstring.Parse(input)
+		tree, parseErr := depstring.Parse(input)
 		installed := map[string]*atom.Atom{
 			"dev-lang/python": {Category: "dev-lang", Package: "python", Version: mustParseVersion("3.12.0")},
+			"dev-python/foo":  {Category: "dev-python", Package: "foo", Version: mustParseVersion("1.0")},
 			"dev-libs/glib":   {Category: "dev-libs", Package: "glib", Version: mustParseVersion("2.80.0")},
 		}
 		useFlags := map[string]bool{"python_single_target_python3_10": true}
 		r := runBenchOp("depstring-satisfy", iterations, func() error {
+			if parseErr != nil {
+				return parseErr
+			}
 			sat, _ := depstring.Satisfy(tree, installed, useFlags)
 			if !sat {
 				return fmt.Errorf("not satisfied")

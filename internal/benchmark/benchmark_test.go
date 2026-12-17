@@ -72,12 +72,15 @@ func BenchmarkDepstringSatisfy(b *testing.B) {
 	}
 	installed := map[string]*atom.Atom{
 		"dev-lang/python": {Category: "dev-lang", Package: "python", Version: mustParseVersion("3.12.0")},
+		"dev-python/foo":  {Category: "dev-python", Package: "foo", Version: mustParseVersion("1.0")},
 		"dev-libs/glib":   {Category: "dev-libs", Package: "glib", Version: mustParseVersion("2.80.0")},
 	}
 	useFlags := map[string]bool{"python_single_target_python3_10": true}
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		depstring.Satisfy(tree, installed, useFlags)
+		if ok, missing := depstring.Satisfy(tree, installed, useFlags); !ok {
+			b.Fatalf("unsatisfied dependencies: %v", missing)
+		}
 	}
 }
 
