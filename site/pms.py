@@ -200,6 +200,7 @@ CASE_SECTIONS = {
 	"internal/fetch": {
 		"TestPMSNamedMirrors": ("4.4.2",),
 		"TestPMSFTP": ("7.3", "7.3.2"),
+		"TestPMSFlatFilename": ("7.3.2", "7.3.6"),
 		"TestPMSFetchRestrictions": ("7.3.2", "7.3.6"),
 	},
 	"internal/merge": {
@@ -264,7 +265,11 @@ CASE_SECTIONS = {
 	"internal/integration/retry": {
 		"TestPMSInterruptedUpgrade": ("9.2", "11.3"),
 	},
+	"internal/graph": {
+		"TestPMSHomepage": ("7.3", "8.2", "8.2.2"),
+	},
 	"internal/metadata": {
+		"TestPMSHomepageCache": ("7.3", "8.2", "14.1"),
 		"TestPMSCacheInheritance": ("7.4", "14.1"),
 	},
 	"internal/integration": {
@@ -287,6 +292,7 @@ CASE_SECTIONS = {
 		"TestPMSPhaseAvailability": ("8.1",),
 		"TestPMSFrozenLicense": ("7.3", "8.2.1", "8.2.2", "8.2.3", "11.1.1"),
 		"TestPMSPhaseAlternatives": ("8.1", "8.2.3", "8.3.4"),
+		"TestPMSUseDependencyCorpus": ("8.3.4",),
 		"TestPMSDependencyFlagDomain": ("8.2.2", "8.3.4", "11.1.1"),
 		"TestPMSStrongBlockTransition": ("8.3.2",),
 		"TestPMSWeakSelfBlock": ("8.3.2",),
@@ -327,6 +333,7 @@ CASE_SECTIONS = {
 		"TestPMSDependencyCycle": ("8.1",),
 		"TestPMSFalseCycle": ("8.1", "8.2.3"),
 		"TestPMSDependencyChoices": ("8.2.2", "8.2.3"),
+		"TestPMSUseDependencyCorpus": ("8.3.4",),
 		"TestPMSDependencyFlagDomain": ("8.2.2", "8.3.4", "11.1.1"),
 		"TestPMSDependencySpacing": ("8.2",),
 		"TestPMSDowngradePlan": ("9.2",),
@@ -529,6 +536,8 @@ def case_references(package, case, eapi):
 	if not sections:
 		return
 	mode = case.split("/")[-1]
+	if name == "TestPMSHomepage" and eapi == "9":
+		sections = ("7.3", "8.1")
 	if name == "TestPMSLiteralOptions":
 		if mode in ("die", "pipeline"):
 			sections = ("12.3.6",)

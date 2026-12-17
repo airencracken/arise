@@ -250,117 +250,117 @@ EAPI	Section	Line	SHA256	Scope	Review	Cases
 7	7.4	3307	b8f42e97ab6194b9b3c8fb5fdea3e92cc8db9b159583faa5e021ebbb7069aa38	Manager	Use short names for ebuild and exported eclass phases and a hyphen for no phases. Optional legacy cache support is inactive.	TestPMSMetadataCorpus/7/unset TestPMSMetadataCorpus/7/empty TestPMSMetadataCorpus/7/explicit TestPMSMetadataInvariance/7/phases
 7	7.4	3310	4f792a3cc31e32f906de50fba5a8fec62bd3dae1eeba0c6d41e0238a436a76c1	Manager	Use short names for ebuild and exported eclass phases and a hyphen for no phases. Optional legacy cache support is inactive.	TestPMSMetadataCorpus/7/unset TestPMSMetadataCorpus/7/empty TestPMSMetadataCorpus/7/explicit TestPMSMetadataInvariance/7/phases
 7	7.4	3324	fa44b9d72e41aa543d22679690e6ef0e64e19f89ddb4b508be6a00af54fe1287	Author	Forbids variable conditions on inheritance or phase definitions in the recipe.	-
-7	8.1	3565	f1f40766569b0a5380575a166decff3be0fe0725cbfaf4c6992253e05ef37d27	Open	-	-
-7	8.1	3567	c0df84766ef2229c53be54519f9e0fc44bf4ffcb9b61350177d5af0acf6a1a55	Open	-	-
-7	8.1	3573	05aea7c8a50fe1449f8725c65b88300e6a8a5b149f49b95e1629990542158985	Open	-	-
-7	8.1	3577	91bba56f22f7d3f688e5b9702785d9146af7fe7c36ebae11ef5b31c0d798ca51	Open	-	-
-7	8.1	3582	b56def749544a06e4ad8e7d776a583ee413e7e397fca20d294f3f9f101c50c47	Open	-	-
-7	8.1	3588	38228494f9dd1d7a1e2e4f5abd88f9344a3bfaa0d448f1b094a410135ce8c5f7	Open	-	-
-7	8.1	3594	d0bde1edf5e34ca39f4f220c25c97533b6974ee783270463ba4b36df09339c5e	Open	-	-
-7	8.1	3637	85fab115ee211d477c88b630799dd73cbdf0c22e9bc729acd0510a15014a98d0	Open	-	-
-7	8.1	3641	b224c0d01bf20b7e08516a7b7a786f7976bd67e802b3f2f71cff20eaea6ed424	Open	-	-
-7	8.2	3652	1f54a5165b82edd79491daa41ca329c163fa3349d42c819759243b4f988cf4c8	Open	-	-
-7	8.2	3657	d0f19f97631d5a26f42f14d3b4bbb50a854651c375c81656061c9bb155667afb	Open	-	-
-7	8.2	3663	068f8d350d10b3867ab4fe4bf475376bad635e45b22ea9fccbfbebe371c4f350	Open	-	-
-7	8.2	3677	287f5e0a761b7ad43e7adde3cdc7f1a23721b025f6867c805861bd2f7248768a	Open	-	-
-7	8.2	3680	cdcf36b1e15a4f20365a5b2be74799321d639585705869b76f93fe4924690ddf	Open	-	-
-7	8.2	3684	6f579ee709cce7a2ee09a34155a7cbcd8da691dad9d8decad191871d32560b40	Open	-	-
-7	8.2	3688	bd2a06dadd03b871935e5dd03dac60c1ddd2a412026ab27f74036b5870eda848	Open	-	-
-7	8.2	3692	f417a2d0250c8f12be5b28c1c0ba311ce884df15168cfd31930d855c3f830018	Open	-	-
-7	8.2	3699	ac2e7506140a0c66c7a20b8246a293a476292f9f4cb717b158af955208bde612	Open	-	-
-7	8.2	3713	3b247f051c31b6e0417d318772f97aee2c5152c463aa66744d0b63a0139fdcc7	Open	-	-
-7	8.2	3720	b257ebf6148a635f7bdf91508d3963fdbe4a3f33875bbffee08631e0380d58c1	Open	-	-
-7	8.2	3728	f36922c77d7f3371f2eb710457ca801c2ce3fee73fd114e76969ebe0fa89acb9	Open	-	-
-7	8.2	3738	6036db3525ce6311431386901bcd776f517dd474e6878ac6a8118cc916d4e44e	Open	-	-
-7	8.2.1	3824	9014f5b4747005ec0214ff83eb49b545e0eac55be65a762f50e72831ec10a888	Open	-	-
-7	8.2.2	3829	8e39e3ec303d75a62648310af49c686e0b81fbbc1a2de544ae121461a2c250b0	Open	-	-
-7	8.2.2	3831	ac7cd8c999521976fb216fe68c3e10352deecc567aa8796729b46f8dd8975479	Open	-	-
-7	8.2.3	3839	cd6f6250fbb007cdce6fe56ba88b3da6368ddc177836fbae064175ed7962acce	Open	-	-
-7	8.2.3	3842	5fba5f5feb78c81108ae5f1c8071098ed04f55bb702cdb102236a605994e76cf	Open	-	-
-7	8.2.3	3847	4ae5ee7eed9e226e4f5a817814b484d838838d87b7d6ea073414ae33b64e953a	Open	-	-
-7	8.2.4	3854	495e4c431f5177cc958ce5d887d2d2fbf453f530879e7bdba7f570296c9018e0	Open	-	-
-7	8.2.4	3857	832cb458956d705244f6353fc13295bc43e842e55478be72cf4e5a72d29e52af	Open	-	-
-7	8.2.4	3858	c22f5f886463bed22d2f98e020cb29df3072b4e17f66edfc21169b9fe0c9c2a3	Open	-	-
-7	8.2.5	3904	631d6ad86395402c9b0beaff7207dc524d417155442ba1af678625410e512d4b	Open	-	-
-7	8.2.5	3907	1ed0c18fb57177fda6cf0a605e6e0ea4309f6940a024d6d30f5d4c1bafec832b	Open	-	-
-7	8.2.6	3912	1552baf5fc8cf1cbe4d288ae365249d1ab8aaf7f0b2386aff9fe2f6398eb00a5	Open	-	-
-7	8.2.6	3916	91478e2ce31ed7715c156f095819dce00476a4f8b88ac3785cc79e1d09fff75d	Open	-	-
-7	8.2.6	3919	4196a9f0207f7c1539bb448a3a4ae797f0f5c9d2bf6c7d4bb56e891d45283b97	Open	-	-
-7	8.2.6	3924	3a456fee8d3d4692685401acba91b58730d0e0036bf604c8983c3fe7c4700b3c	Open	-	-
-7	8.2.6	3935	eff6cdc1fc019dc69eddaeb6885c0df1b52fe8b41d135978f9d52332dbc9763e	Open	-	-
-7	8.2.6	3947	a25fcdc2abd0d90e806f4adddc257c1ea4a483e0aadae62f14e07d273fa1a2f6	Open	-	-
-7	8.2.6.1	4046	bfc21714e96b83587bace0a05d839d39bffbaf5aca8c001fe172ae6d38d5050d	Open	-	-
-7	8.2.6.1	4049	dabd3aff769f07eb2965401eb029974ebba3407afd02b26ddb564ea5f8efae72	Open	-	-
-7	8.2.6.1	4050	ba1a784f303b3d231a61e027e9db4192176f8818b42319a3d97fd38ca1f95a51	Open	-	-
-7	8.2.6.1	4053	b60080dc8b8982d2a2bff6f8f3715c1939614dc553cd223ef21832b88c815866	Open	-	-
-7	8.2.6.1	4054	9eeebe35df921e896ca4fecdf971209f9a7bdb057b0f6681919b41b5e739ecea	Open	-	-
-7	8.2.6.1	4057	380918b946a526640a40df5dced6516794f3d97bbd9e6bb553d037c4439f31c3	Open	-	-
-7	8.2.6.1	4058	c118d7a60a301a5012c9cf3444c7515329b41e61cb5ded0cbdb9f669cd0b4efb	Open	-	-
-7	8.2.6.1	4065	7ace431cb61584cb9b8dc7ec08cf38ac0a2d649660be86d349fb43108b542fa4	Open	-	-
-7	8.2.6.1	4066	f408878ffbaca5a67bd3b040c1d06d79d8aea78db23852caeb2526f17af7dbb7	Open	-	-
-7	8.2.6.1	4069	92a00d7d91da9f0f06c3f218c49c9b98323469962b291365b85d3c16b6b7f95f	Open	-	-
-7	8.2.6.1	4070	70e411683155371a978466e389f3f63041e500dd581349db3832fe28cc310488	Open	-	-
-7	8.2.6.1	4073	62b67e1f685b7fef51102005dddd27774be3fee38c42965c53aab035d0b6b221	Open	-	-
-7	8.2.6.1	4074	805eafa3f909c77e3cd1ceddd2fb748a8e260ee1ce2431de1fa65657b9b1abf6	Open	-	-
-7	8.2.6.2	4079	d019a1528974819f0f0e2862c04ef399144d90efe2323317a2248bece0694967	Open	-	-
-7	8.2.6.2	4084	dfa824ed59c2edeb691cd60e105461f97a7b384288392b754b5875e134f0434b	Open	-	-
-7	8.2.6.2	4086	449a4309c285e8bb672bf0ce25eb724825d84873c674b273174eb5ef4c02caf0	Open	-	-
-7	8.2.6.2	4089	f8f0c0de6ceb972b01d68325684e73b4d37ae0d0562a493cb5066fd80e49d9c6	Open	-	-
-7	8.2.6.3	4142	0060ed47dd5e91c064f18b369ca8a4d4c659d5d22dac0d68e7e606e7808fae53	Open	-	-
-7	8.2.6.3	4149	09652ce63877560424cdee618e31a4ff9ac1e922071aab5f674a6025a6bccf16	Open	-	-
-7	8.2.6.3	4156	8c159eb3f6b7d1e38dbff5a184675ece6d97cb8b156de0420d5ff3690f386e71	Open	-	-
-7	8.2.6.3	4160	684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1	Open	-	-
-7	8.2.6.3	4161	17a9de694fcb1f176b84455b4cdabfe2442b90cfd8344d7a842d709cabf1c35a	Open	-	-
-7	8.2.6.3	4166	380918b946a526640a40df5dced6516794f3d97bbd9e6bb553d037c4439f31c3	Open	-	-
-7	8.2.6.3	4167	f89448572811368d0973d211525613c42e3e0020cffd8c48b90a12e3db22a1f8	Open	-	-
-7	8.2.6.3	4174	a0b3657c496b69b2d81dce0bb43b9dc83b0f24b41d6bb1fc84b9fdbaf95e69e8	Open	-	-
-7	8.2.6.3	4175	249b8e8610a98709259f36a91507c4f2db7b99f8a28464e3fbe3b53569bbc1be	Open	-	-
-7	8.2.6.3	4177	c4de33bbed923b0f97225bb4505b6a7c37a1e208346d2390b9f5c90f612c3f3f	Open	-	-
-7	8.2.6.3	4184	d61c3051484d5a711c272cba38831fbdf90b144c281b8b8f98f302c2a44c00a4	Open	-	-
-7	8.2.6.4	4193	4479488b3cbe4e5af3615c2980641f57d66c5e882da2d6a10835e10507c38a30	Open	-	-
-7	8.2.6.4	4196	9d41f956e07a988959f22ff18ad882085823360d5a2e36597f12d9d810898bd7	Open	-	-
-7	8.2.6.4	4197	d5185fe17df935de2b623fd70f59083dfdd3ede4ed71d801175dc00e12c828a7	Open	-	-
-7	8.2.6.4	4202	2de1b70413750e966f5879416373697ba34b6478ace0ec529acd6c844c22530c	Open	-	-
-7	8.2.6.4	4203	5815b8a17d11aeb8c3f755e694a5b7b4e0f0e0a7e85cc16a1dc7d7f6241d2d5b	Open	-	-
-7	8.2.6.4	4207	29b8945c35a5b949f92fd4e470e4db7eacddc05b554a0c41b47c6071ba58606c	Open	-	-
-7	8.2.6.4	4208	83edca3edc3d92467bb921be4a8cde3abb7712ce2171cccdffa59706f7c572d1	Open	-	-
-7	8.2.6.4	4212	77bef4a2fe7bfd0c47914c25385d66854fc85ce12871f0244775d5b4c3e9098b	Open	-	-
-7	8.2.6.4	4213	18c25fe80463d08c520ef0aad6adeb207bc36f3a648248c1d37cf4c4428eaae8	Open	-	-
-7	8.2.6.4	4216	637da155b62ab6bcd55ff942cbf43cd82b38d91151aedc7eff7dcdee1b0307b9	Open	-	-
-7	8.2.6.4	4217	ed94acf52053cc1449d689ea2fd5771e4fb9c801c2cae4266cf42babfbb63ed4	Open	-	-
-7	8.2.6.4	4221	0161779b39b7365d341f1b5f13fb620e1614a8a1da47402f0325b101ea33cffd	Open	-	-
-7	8.2.6.4	4222	e086fb937e1236fddb6df733db59c3524295bed84b96164809a876c1f363a38e	Open	-	-
-7	8.2.6.4	4223	293b62ab85d65302f21b73d477c0a9f66b4f02159a4c585fcd47d03a2e5b4aca	Open	-	-
-7	8.2.6.4	4225	47254fefd52b373f174ef5467b45fba06d5fc27c539417b5eee0dc945de67b6f	Open	-	-
-7	8.2.6.4	4228	0c4136fd67a84f5ad450782f82803f90fd4f6cf4848e65bd911d01dab49a5546	Open	-	-
-7	8.2.6.4	4237	82f0d24dd48716186219be2863b16a7ee229ea2b11d12bed4f40247e68bec131	Open	-	-
-7	8.2.6.4	4244	5bc1a7b179fd8d555008da78cc57417adc8b5a8a80b641d20eea426681d3573e	Open	-	-
-7	8.2.6.4	4249	03063f56b770e7b827d34eea30ed460b582fec6383ea889d80645f3a1fd1f51f	Open	-	-
-7	8.2.7	4257	93368c2b8da99653ee9ce7d89ff421fa1929c91a47a5a1dada0b825cbb65192b	Open	-	-
-7	8.2.7	4262	29bcccf118c0ee55b0947cb81a777783796c5af0d45b1b603969ab2305ebb968	Open	-	-
-7	8.2.7	4266	8f1860a98da31bb7f32f27612d6b0116c7a70e50c8763854ce036b1e55b39ffd	Open	-	-
-7	8.2.8	4272	302c423c8f1ff0ad442bec420b5494d1ff09a8e0367c070e501c411b46d8592d	Open	-	-
-7	8.2.8	4278	00154761637ca746c354a6d9cfbf1da1a92e79afa6bb127bb8a1c434e9c73170	Open	-	-
-7	8.2.8	4279	fcae498ddab1741181ba225ccac30076531035ccc850a106dffb45fc6e946eb1	Open	-	-
-7	8.2.8	4284	e7d3799ecc09f5cbc446aa0a79bb1fb9d0126395fa19a5903b7425f42e5e92e7	Open	-	-
-7	8.2.8	4285	739cc7725d149418c28968f5978ae8e1b9b891ed3ebfba2d01b9884fce01ae13	Open	-	-
-7	8.2.8	4292	d60384034b77c13c28402a35b432fb2a93a138a839a8f8f4d39d0262fb44651f	Open	-	-
-7	8.2.8	4293	ddccdd0ff28894c7d4bb3dcd112e34395171944bdaf1a34420789ea731f047cb	Open	-	-
-7	8.2.8	4300	cfb5589f2eb147bad7e3f2d8f4918dd36ec8fcd432cd77b8e0b6354ae0dd5f1d	Open	-	-
-7	8.2.8	4301	477f2257414384d4fdbc4484037daf55e48d6f4b7e650b66f267e950544c294d	Open	-	-
-7	8.2.8	4304	9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08	Open	-	-
-7	8.2.8	4305	a89401a2d391806c81a75ade3c0fc0d768dd4a1aa464f86234f0690cb954b291	Open	-	-
-7	8.2.8	4307	77464cebc558974ec22a53e622f293522d010ae23c01bebf0838cfd86a496973	Open	-	-
-7	8.2.9	4313	5880af76bd1e137c7fdbfd9291c172725227943c1b2f07a829220cdc27959d59	Open	-	-
-7	8.2.9	4317	0eb42ac4a5a8a5854f10dee4626428dae886152474ae31a2d2987a50b64a5947	Open	-	-
-7	8.2.9	4318	fd1c3fd584ab0b75e20fef55d791935f121068eaac1a5551e4aa2565c5e0afa6	Open	-	-
-7	8.2.9	4319	f701600504527bf6e17763b1b6433aa9434baf58e3521453e8d8382579dde92e	Open	-	-
-7	8.2.10	4324	fba2c8d96207d3231be68caf734531691e7665cac92f695d0a14f956564ba358	Open	-	-
-7	8.2.10	4331	1393591b49c01bd88ff95219ebf702b34e90f6633b56ca425f7c6bfecb7035a1	Open	-	-
-7	8.2.10	4333	9ece12933052c686ff401db709b3cb7c5ff900a1352c292f94246f171e1c1296	Open	-	-
-7	8.2.10	4336	51cfaacb1975598179ed3f39acb5495cc9406172da130f94c8a44ca5c89bdcd0	Open	-	-
-7	8.2.10	4338	484c77c5b972976e6dfbde01c83347dc71dc3adaa75b346cc05d9f83a0430019	Open	-	-
-7	8.2.10	4344	c5e432771cda2fb6d1ad949e38826fb68bc15997d215b5e063f63d7fcaad8e64	Open	-	-
+7	8.1	3565	f1f40766569b0a5380575a166decff3be0fe0725cbfaf4c6992253e05ef37d27	Context	Introduces dependency classes and the phase tables reviewed separately.	-
+7	8.1	3567	c0df84766ef2229c53be54519f9e0fc44bf4ffcb9b61350177d5af0acf6a1a55	Manager	Require build inputs before source phases and through the build. The setup boundary depends on the EAPI. Binary installation can omit build inputs.	TestPMSBuildAvailability/7 TestPMSPhaseAvailability/7/DEPEND TestPMSBinaryBuildOrder/7
+7	8.1	3573	05aea7c8a50fe1449f8725c65b88300e6a8a5b149f49b95e1629990542158985	Manager	Check runtime dependencies before using the merged result, including cycles and replacements.	TestPMSPhaseAvailability/7/RDEPEND TestPMSDependencyCycle/7/runtime TestPMSBatchExecution/7/upgrade
+7	8.1	3577	91bba56f22f7d3f688e5b9702785d9146af7fe7c36ebae11ef5b31c0d798ca51	Manager	Require post dependencies by the end of the transaction.	TestPMSPhaseAvailability/7/PDEPEND TestPMSPostBatch/7
+7	8.1	3582	b56def749544a06e4ad8e7d776a583ee413e7e397fca20d294f3f9f101c50c47	Manager	Keep native build tools in BROOT and target libraries in SYSROOT. Which target binaries may be executed is an ebuild obligation.	TestPMSPhaseAvailability/7/BDEPEND TestPMSPhaseAvailability/7/DEPEND TestPMSBindingRoots/7 TestPMSQueryDomains/7
+7	8.1	3588	38228494f9dd1d7a1e2e4f5abd88f9344a3bfaa0d448f1b094a410135ce8c5f7	Manager	Keep native build tools in BROOT and target libraries in SYSROOT. Which target binaries may be executed is an ebuild obligation.	TestPMSPhaseAvailability/7/BDEPEND TestPMSPhaseAvailability/7/DEPEND TestPMSBindingRoots/7 TestPMSQueryDomains/7
+7	8.1	3594	d0bde1edf5e34ca39f4f220c25c97533b6974ee783270463ba4b36df09339c5e	Manager	Keep native build tools in BROOT and target libraries in SYSROOT. Which target binaries may be executed is an ebuild obligation.	TestPMSPhaseAvailability/7/BDEPEND TestPMSPhaseAvailability/7/DEPEND TestPMSBindingRoots/7 TestPMSQueryDomains/7
+7	8.1	3637	85fab115ee211d477c88b630799dd73cbdf0c22e9bc729acd0510a15014a98d0	Context	Introduces dependency classes and the phase tables reviewed separately.	-
+7	8.1	3641	b224c0d01bf20b7e08516a7b7a786f7976bd67e802b3f2f71cff20eaea6ed424	Manager	Include HOMEPAGE among fields allowing conditional and all-of groups in this edition.	TestPMSGroupSyntax/7 TestPMSHomepage/7/index TestPMSHomepage/7/snapshot TestPMSHomepageCache/7
+7	8.2	3652	1f54a5165b82edd79491daa41ca329c163fa3349d42c819759243b4f988cf4c8	Manager	Enforce token boundaries without splitting punctuation within URIs or USE defaults.	TestPMSDependencySpacing/7 TestPMSGroupSyntax/7 TestPMSAtomGrammar/7 TestPMSSourceGroups TestPMSHomepageCache/7
+7	8.2	3657	d0f19f97631d5a26f42f14d3b4bbb50a854651c375c81656061c9bb155667afb	Manager	Parse the supported dependency classes and validate inactive branches.	TestPMSCacheExpressions/7/DEPEND TestPMSCacheExpressions/7/BDEPEND TestPMSCacheExpressions/7/RDEPEND TestPMSCacheExpressions/7/PDEPEND TestPMSCacheExpressions/7/IDEPEND TestPMSAtomGrammar/7
+7	8.2	3663	068f8d350d10b3867ab4fe4bf475376bad635e45b22ea9fccbfbebe371c4f350	Manager	Accept URI elements in both fields but reserve renames for SRC_URI.	TestPMSHomepage/7/index TestPMSHomepage/7/snapshot TestPMSSourceGroups TestPMSFetchRequests/7/full-uri
+7	8.2	3677	287f5e0a761b7ad43e7adde3cdc7f1a23721b025f6867c805861bd2f7248768a	Manager	Accept flat filenames and select the enabled entries for the manifest.	TestPMSSourceGroups TestPMSDistfileNames
+7	8.2	3680	cdcf36b1e15a4f20365a5b2be74799321d639585705869b76f93fe4924690ddf	Manager	Validate license names in every branch and locate their texts.	TestPMSCacheDeclarations/7/license TestPMSLicenseFiles/7/inactive
+7	8.2	3684	6f579ee709cce7a2ee09a34155a7cbcd8da691dad9d8decad191871d32560b40	Manager	Evaluate positive and negative USE assertions and reject malformed tokens.	TestPMSRequiredUse/7 TestPMSGroupSyntax/7 TestPMSCacheExpressions/7/REQUIRED_USE
+7	8.2	3688	bd2a06dadd03b871935e5dd03dac60c1ddd2a412026ab27f74036b5870eda848	Manager	Evaluate simple tokens and conditionals in RESTRICT and PROPERTIES.	TestPMSGroupSyntax/7 TestPMSCacheExpressions/7/PROPERTIES TestPMSCacheExpressions/7/RESTRICT TestPMSProperties/7/inactive
+7	8.2	3692	f417a2d0250c8f12be5b28c1c0ba311ce884df15168cfd31930d855c3f830018	Manager	Require nonempty explicit groups and all members of an enabled conjunction, including nested alternatives.	TestPMSGroupSyntax/7 TestPMSDependencyChoices/7 TestPMSPackageChoices/7/nested TestPMSUseChoices/7/any
+7	8.2	3699	ac2e7506140a0c66c7a20b8246a293a476292f9f4cb717b158af955208bde612	Manager	Permit nonempty alternatives only in package dependencies, licenses and REQUIRED_USE.	TestPMSGroupSyntax/7 TestPMSLicenseAlternatives/7 TestPMSDependencyChoices/7 TestPMSHomepage/7/index
+7	8.2	3713	3b247f051c31b6e0417d318772f97aee2c5152c463aa66744d0b63a0139fdcc7	Manager	Limit exclusive and at-most-one groups to REQUIRED_USE.	TestPMSGroupSyntax/7 TestPMSUseChoices/7/exactly TestPMSUseChoices/7/at-most
+7	8.2	3720	b257ebf6148a635f7bdf91508d3963fdbe4a3f33875bbffee08631e0380d58c1	Manager	Limit exclusive and at-most-one groups to REQUIRED_USE.	TestPMSGroupSyntax/7 TestPMSUseChoices/7/exactly TestPMSUseChoices/7/at-most
+7	8.2	3728	f36922c77d7f3371f2eb710457ca801c2ce3fee73fd114e76969ebe0fa89acb9	Manager	Check positive and negated guards and require all children when enabled.	TestPMSGroupSyntax/7 TestPMSDependencyChoices/7 TestPMSUseChoices/7/any TestPMSSourceGroups
+7	8.2	3738	6036db3525ce6311431386901bcd776f517dd474e6878ac6a8118cc916d4e44e	Manager	Enforce token boundaries without splitting punctuation within URIs or USE defaults.	TestPMSDependencySpacing/7 TestPMSGroupSyntax/7 TestPMSAtomGrammar/7 TestPMSSourceGroups TestPMSHomepageCache/7
+7	8.2.1	3824	9014f5b4747005ec0214ff83eb49b545e0eac55be65a762f50e72831ec10a888	Manager	Require nonempty explicit groups and all members of an enabled conjunction, including nested alternatives.	TestPMSGroupSyntax/7 TestPMSDependencyChoices/7 TestPMSPackageChoices/7/nested TestPMSUseChoices/7/any
+7	8.2.2	3829	8e39e3ec303d75a62648310af49c686e0b81fbbc1a2de544ae121461a2c250b0	Manager	Check positive and negated guards and require all children when enabled.	TestPMSGroupSyntax/7 TestPMSDependencyChoices/7 TestPMSUseChoices/7/any TestPMSSourceGroups
+7	8.2.2	3831	ac7cd8c999521976fb216fe68c3e10352deecc567aa8796729b46f8dd8975479	Manager	Check IUSE_EFFECTIVE even in inactive branches and after a syntax cache hit.	TestPMSDependencyFlagDomain/7 TestPMSMetadataFlagDomain/7 TestPMSHomepage/7/index TestPMSHomepage/7/snapshot
+7	8.2.3	3839	cd6f6250fbb007cdce6fe56ba88b3da6368ddc177836fbae064175ed7962acce	Manager	Exclude inactive direct conditionals, preserve nested conjunctions, and count a blocker when its operand does not match.	TestPMSUseChoices/7/any TestPMSLicenseAlternatives/7 TestPMSDependencyChoices/7 TestPMSVerifyDependencyChoices/7 TestPMSPackageChoices/7/weak TestPMSPackageChoices/7/strong
+7	8.2.3	3842	5fba5f5feb78c81108ae5f1c8071098ed04f55bb702cdb102236a605994e76cf	Manager	Exclude inactive direct conditionals, preserve nested conjunctions, and count a blocker when its operand does not match.	TestPMSUseChoices/7/any TestPMSLicenseAlternatives/7 TestPMSDependencyChoices/7 TestPMSVerifyDependencyChoices/7 TestPMSPackageChoices/7/weak TestPMSPackageChoices/7/strong
+7	8.2.3	3847	4ae5ee7eed9e226e4f5a817814b484d838838d87b7d6ea073414ae33b64e953a	Manager	Legacy empty-choice success is inactive. Reject literal empty groups and fail any-of with no active member.	TestPMSGroupSyntax/7 TestPMSUseChoices/7/any TestPMSDependencyChoices/7
+7	8.2.4	3854	495e4c431f5177cc958ce5d887d2d2fbf453f530879e7bdba7f570296c9018e0	Manager	Count exactly one matching immediate child after excluding inactive direct conditionals. Legacy empty-choice success is inactive.	TestPMSUseChoices/7/exactly TestPMSGroupSyntax/7 TestPMSRequiredUse/7
+7	8.2.4	3857	832cb458956d705244f6353fc13295bc43e842e55478be72cf4e5a72d29e52af	Manager	Count exactly one matching immediate child after excluding inactive direct conditionals. Legacy empty-choice success is inactive.	TestPMSUseChoices/7/exactly TestPMSGroupSyntax/7 TestPMSRequiredUse/7
+7	8.2.4	3858	c22f5f886463bed22d2f98e020cb29df3072b4e17f66edfc21169b9fe0c9c2a3	Manager	Count exactly one matching immediate child after excluding inactive direct conditionals. Legacy empty-choice success is inactive.	TestPMSUseChoices/7/exactly TestPMSGroupSyntax/7 TestPMSRequiredUse/7
+7	8.2.5	3904	631d6ad86395402c9b0beaff7207dc524d417155442ba1af678625410e512d4b	Manager	Allow zero or one matching immediate child, excluding inactive direct conditionals.	TestPMSUseChoices/7/at-most TestPMSRequiredUse/7
+7	8.2.5	3907	1ed0c18fb57177fda6cf0a605e6e0ea4309f6940a024d6d30f5d4c1bafec832b	Manager	Allow zero or one matching immediate child, excluding inactive direct conditionals.	TestPMSUseChoices/7/at-most TestPMSRequiredUse/7
+7	8.2.6	3912	1552baf5fc8cf1cbe4d288ae365249d1ab8aaf7f0b2386aff9fe2f6398eb00a5	Manager	Require a valid category and package and an operator with a version. Check malformed atoms inside groups as well.	TestPMSAtomGrammar/7 TestPMSPlanAtomGrammar/7 TestPMSBinaryAtomGrammar/7
+7	8.2.6	3916	91478e2ce31ed7715c156f095819dce00476a4f8b88ac3785cc79e1d09fff75d	Manager	Require a valid category and package and an operator with a version. Check malformed atoms inside groups as well.	TestPMSAtomGrammar/7 TestPMSPlanAtomGrammar/7 TestPMSBinaryAtomGrammar/7
+7	8.2.6	3919	4196a9f0207f7c1539bb448a3a4ae797f0f5c9d2bf6c7d4bb56e891d45283b97	Manager	Require a valid category and package and an operator with a version. Check malformed atoms inside groups as well.	TestPMSAtomGrammar/7 TestPMSPlanAtomGrammar/7 TestPMSBinaryAtomGrammar/7
+7	8.2.6	3924	3a456fee8d3d4692685401acba91b58730d0e0036bf604c8983c3fe7c4700b3c	Manager	Accept named slots and check historical EAPI limits when reading installed records.	TestPMSAtomGrammar/7 TestPMSSourceSlotRestrictions/7 TestPMSPreservedSlotEAPI/7
+7	8.2.6	3935	eff6cdc1fc019dc69eddaeb6885c0df1b52fe8b41d135978f9d52332dbc9763e	Manager	Enforce one USE list after any slot specification.	TestPMSAtomGrammar/7 TestPMSPlanAtomGrammar/7 TestPMSUseDependencyCorpus/7
+7	8.2.6	3947	a25fcdc2abd0d90e806f4adddc257c1ea4a483e0aadae62f14e07d273fa1a2f6	Manager	Enforce one USE list after any slot specification.	TestPMSAtomGrammar/7 TestPMSPlanAtomGrammar/7 TestPMSUseDependencyCorpus/7
+7	8.2.6.1	4046	bfc21714e96b83587bace0a05d839d39bffbaf5aca8c001fe172ae6d38d5050d	Context	Introduces the version operators below.	-
+7	8.2.6.1	4049	dabd3aff769f07eb2965401eb029974ebba3407afd02b26ddb564ea5f8efae72	Manager	Check inclusive and strict ordering with both accepting and rejecting provider versions.	TestPMSVersionSelection/7 TestPMSVersionedChoices
+7	8.2.6.1	4050	ba1a784f303b3d231a61e027e9db4192176f8818b42319a3d97fd38ca1f95a51	Manager	Check inclusive and strict ordering with both accepting and rejecting provider versions.	TestPMSVersionSelection/7 TestPMSVersionedChoices
+7	8.2.6.1	4053	b60080dc8b8982d2a2bff6f8f3715c1939614dc553cd223ef21832b88c815866	Manager	Check inclusive and strict ordering with both accepting and rejecting provider versions.	TestPMSVersionSelection/7 TestPMSVersionedChoices
+7	8.2.6.1	4054	9eeebe35df921e896ca4fecdf971209f9a7bdb057b0f6681919b41b5e739ecea	Manager	Check inclusive and strict ordering with both accepting and rejecting provider versions.	TestPMSVersionSelection/7 TestPMSVersionedChoices
+7	8.2.6.1	4057	380918b946a526640a40df5dced6516794f3d97bbd9e6bb553d037c4439f31c3	Manager	Match equality and whole-component prefixes. Require a valid version before the asterisk and reject other operators.	TestPMSVersionSelection/7 TestPMSVersionWildcards TestPMSAtomGrammar/7
+7	8.2.6.1	4058	c118d7a60a301a5012c9cf3444c7515329b41e61cb5ded0cbdb9f669cd0b4efb	Manager	Match equality and whole-component prefixes. Require a valid version before the asterisk and reject other operators.	TestPMSVersionSelection/7 TestPMSVersionWildcards TestPMSAtomGrammar/7
+7	8.2.6.1	4065	7ace431cb61584cb9b8dc7ec08cf38ac0a2d649660be86d349fb43108b542fa4	Manager	Ignore revisions for tilde matches while preserving other version components.	TestPMSVersionSelection/7 TestPMSVersionedChoices
+7	8.2.6.1	4066	f408878ffbaca5a67bd3b040c1d06d79d8aea78db23852caeb2526f17af7dbb7	Manager	Ignore revisions for tilde matches while preserving other version components.	TestPMSVersionSelection/7 TestPMSVersionedChoices
+7	8.2.6.1	4069	92a00d7d91da9f0f06c3f218c49c9b98323469962b291365b85d3c16b6b7f95f	Manager	Check inclusive and strict ordering with both accepting and rejecting provider versions.	TestPMSVersionSelection/7 TestPMSVersionedChoices
+7	8.2.6.1	4070	70e411683155371a978466e389f3f63041e500dd581349db3832fe28cc310488	Manager	Check inclusive and strict ordering with both accepting and rejecting provider versions.	TestPMSVersionSelection/7 TestPMSVersionedChoices
+7	8.2.6.1	4073	62b67e1f685b7fef51102005dddd27774be3fee38c42965c53aab035d0b6b221	Manager	Check inclusive and strict ordering with both accepting and rejecting provider versions.	TestPMSVersionSelection/7 TestPMSVersionedChoices
+7	8.2.6.1	4074	805eafa3f909c77e3cd1ceddd2fb748a8e260ee1ce2431de1fa65657b9b1abf6	Manager	Check inclusive and strict ordering with both accepting and rejecting provider versions.	TestPMSVersionSelection/7 TestPMSVersionedChoices
+7	8.2.6.2	4079	d019a1528974819f0f0e2862c04ef399144d90efe2323317a2248bece0694967	Manager	Recognize both blocker strengths and exempt weak self blocks only for the same package version.	TestPMSWeakSelfBlock/7 TestPMSBlockCorpus/7/weak-self TestPMSBlockCorpus/7/strong-self TestPMSBlockCorpus/7/other-slot TestPMSVerifyDependencyChoices/7
+7	8.2.6.2	4084	dfa824ed59c2edeb691cd60e105461f97a7b384288392b754b5875e134f0434b	Context	The historical PROVIDE mechanism is unavailable to EAPI 7 ebuilds. Weak self blocks have a separate rule.	-
+7	8.2.6.2	4086	449a4309c285e8bb672bf0ce25eb724825d84873c674b273174eb5ef4c02caf0	Manager	Recognize both blocker strengths and exempt weak self blocks only for the same package version.	TestPMSWeakSelfBlock/7 TestPMSBlockCorpus/7/weak-self TestPMSBlockCorpus/7/strong-self TestPMSBlockCorpus/7/other-slot TestPMSVerifyDependencyChoices/7
+7	8.2.6.2	4089	f8f0c0de6ceb972b01d68325684e73b4d37ae0d0562a493cb5066fd80e49d9c6	Manager	Respect strong blocks at transitions. Permit weak overlap only if the blocked version leaves the final state.	TestPMSStrongBlockTransition/7 TestPMSBlockExecution/7/weak TestPMSBlockExecution/7/strong TestPMSBlockExecution/7/failed-upgrade
+7	8.2.6.3	4142	0060ed47dd5e91c064f18b369ca8a4d4c659d5d22dac0d68e7e606e7808fae53	Manager	Require a matching named slot and exclude providers with an unsupported EAPI.	TestPMSSlotRanking/7 TestPMSPreservedSlotEAPI/7 TestPMSSourceSlotRestrictions/7
+7	8.2.6.3	4149	09652ce63877560424cdee618e31a4ff9ac1e922071aab5f674a6025a6bccf16	Manager	Match explicit subslots and use the slot when an installed subslot is implicit.	TestPMSSourceSlotRestrictions/7 TestPMSVersionedChoices TestPMSPredictedSlotBinding/7
+7	8.2.6.3	4156	8c159eb3f6b7d1e38dbff5a184675ece6d97cb8b156de0420d5ff3690f386e71	Manager	Match any slot for star without recording an ABI binding or forcing a rebuild.	TestPMSSlotRanking/7 TestPMSSourceSlotRestrictions/7 TestPMSBindingSchedules/7
+7	8.2.6.3	4160	684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1	Manager	Match any slot for star without recording an ABI binding or forcing a rebuild.	TestPMSSlotRanking/7 TestPMSSourceSlotRestrictions/7 TestPMSBindingSchedules/7
+7	8.2.6.3	4161	17a9de694fcb1f176b84455b4cdabfe2442b90cfd8344d7a842d709cabf1c35a	Manager	Match any slot for star without recording an ABI binding or forcing a rebuild.	TestPMSSlotRanking/7 TestPMSSourceSlotRestrictions/7 TestPMSBindingSchedules/7
+7	8.2.6.3	4166	380918b946a526640a40df5dced6516794f3d97bbd9e6bb553d037c4439f31c3	Manager	Bind the best matching installed slot pair at build time and recheck availability across transitions.	TestPMSSlotRanking/7 TestPMSBindingSchedules/7 TestPMSPredictedSlotBinding/7 TestPMSRequiredSlotBinding/7
+7	8.2.6.3	4167	f89448572811368d0973d211525613c42e3e0020cffd8c48b90a12e3db22a1f8	Manager	Bind the best matching installed slot pair at build time and recheck availability across transitions.	TestPMSSlotRanking/7 TestPMSBindingSchedules/7 TestPMSPredictedSlotBinding/7 TestPMSRequiredSlotBinding/7
+7	8.2.6.3	4174	a0b3657c496b69b2d81dce0bb43b9dc83b0f24b41d6bb1fc84b9fdbaf95e69e8	Manager	Limit named equals to the requested slot and reserve the recorded subslot form for built dependencies.	TestPMSSourceSlotRestrictions/7 TestPMSSlotRanking/7 TestPMSRequiredSlotBinding/7
+7	8.2.6.3	4175	249b8e8610a98709259f36a91507c4f2db7b99f8a28464e3fbe3b53569bbc1be	Manager	Limit named equals to the requested slot and reserve the recorded subslot form for built dependencies.	TestPMSSourceSlotRestrictions/7 TestPMSSlotRanking/7 TestPMSRequiredSlotBinding/7
+7	8.2.6.3	4177	c4de33bbed923b0f97225bb4505b6a7c37a1e208346d2390b9f5c90f612c3f3f	Manager	Record both slot components from the best installed match, including implicit subslots and separate roots.	TestPMSRequiredSlotBinding/7 TestPMSSlotRanking/7 TestPMSBindingRoots/7 TestPMSPrefixSlotBindings/7
+7	8.2.6.3	4184	d61c3051484d5a711c272cba38831fbdf90b144c281b8b8f98f302c2a44c00a4	Manager	Check enabled equals bindings at build time and reject equals in PDEPEND and any-of branches.	TestPMSSourceSlotRestrictions/7 TestPMSRequiredSlotBinding/7 TestPMSBindingSchedules/7
+7	8.2.6.4	4193	4479488b3cbe4e5af3615c2980641f57d66c5e882da2d6a10835e10507c38a30	Context	Introduces the six forms of USE dependency.	-
+7	8.2.6.4	4196	9d41f956e07a988959f22ff18ad882085823360d5a2e36597f12d9d810898bd7	Manager	Require the provider flag enabled.	TestPMSUseDependencyCorpus/7 TestPMSUseDependencyRequirements TestPMSProviderFlags/7
+7	8.2.6.4	4197	d5185fe17df935de2b623fd70f59083dfdd3ede4ed71d801175dc00e12c828a7	Manager	Require the provider flag enabled.	TestPMSUseDependencyCorpus/7 TestPMSUseDependencyRequirements TestPMSProviderFlags/7
+7	8.2.6.4	4202	2de1b70413750e966f5879416373697ba34b6478ace0ec529acd6c844c22530c	Manager	Match the caller flag value in both directions.	TestPMSUseDependencyCorpus/7 TestPMSUseDependencyRequirements TestPMSProviderFlags/7
+7	8.2.6.4	4203	5815b8a17d11aeb8c3f755e694a5b7b4e0f0e0a7e85cc16a1dc7d7f6241d2d5b	Manager	Match the caller flag value in both directions.	TestPMSUseDependencyCorpus/7 TestPMSUseDependencyRequirements TestPMSProviderFlags/7
+7	8.2.6.4	4207	29b8945c35a5b949f92fd4e470e4db7eacddc05b554a0c41b47c6071ba58606c	Manager	Require the opposite of the caller flag value.	TestPMSUseDependencyCorpus/7 TestPMSUseDependencyRequirements TestPMSProviderFlags/7
+7	8.2.6.4	4208	83edca3edc3d92467bb921be4a8cde3abb7712ce2171cccdffa59706f7c572d1	Manager	Require the opposite of the caller flag value.	TestPMSUseDependencyCorpus/7 TestPMSUseDependencyRequirements TestPMSProviderFlags/7
+7	8.2.6.4	4212	77bef4a2fe7bfd0c47914c25385d66854fc85ce12871f0244775d5b4c3e9098b	Manager	Require enabled only when the caller enables the flag. An inactive guard imposes no provider requirement.	TestPMSUseDependencyCorpus/7 TestPMSUseDependencyRequirements TestPMSProviderFlags/7
+7	8.2.6.4	4213	18c25fe80463d08c520ef0aad6adeb207bc36f3a648248c1d37cf4c4428eaae8	Manager	Require enabled only when the caller enables the flag. An inactive guard imposes no provider requirement.	TestPMSUseDependencyCorpus/7 TestPMSUseDependencyRequirements TestPMSProviderFlags/7
+7	8.2.6.4	4216	637da155b62ab6bcd55ff942cbf43cd82b38d91151aedc7eff7dcdee1b0307b9	Manager	Require disabled only when the caller disables the flag. An inactive guard imposes no provider requirement.	TestPMSUseDependencyCorpus/7 TestPMSUseDependencyRequirements TestPMSProviderFlags/7
+7	8.2.6.4	4217	ed94acf52053cc1449d689ea2fd5771e4fb9c801c2cae4266cf42babfbb63ed4	Manager	Require disabled only when the caller disables the flag. An inactive guard imposes no provider requirement.	TestPMSUseDependencyCorpus/7 TestPMSUseDependencyRequirements TestPMSProviderFlags/7
+7	8.2.6.4	4221	0161779b39b7365d341f1b5f13fb620e1614a8a1da47402f0325b101ea33cffd	Manager	Require a declared disabled flag unless an explicit default supplies it.	TestPMSUseDependencyCorpus/7 TestPMSUseDependencyRequirements TestPMSProviderFlags/7
+7	8.2.6.4	4222	e086fb937e1236fddb6df733db59c3524295bed84b96164809a876c1f363a38e	Manager	Require a declared disabled flag unless an explicit default supplies it.	TestPMSUseDependencyCorpus/7 TestPMSUseDependencyRequirements TestPMSProviderFlags/7
+7	8.2.6.4	4223	293b62ab85d65302f21b73d477c0a9f66b4f02159a4c585fcd47d03a2e5b4aca	Manager	Conjoin every comma-separated constraint, including repeated and conflicting entries.	TestPMSUseDependencyCorpus/7 TestPMSUseDependencyRequirements TestPMSProviderFlags/7
+7	8.2.6.4	4225	47254fefd52b373f174ef5467b45fba06d5fc27c539417b5eee0dc945de67b6f	Manager	Conjoin every comma-separated constraint, including repeated and conflicting entries.	TestPMSUseDependencyCorpus/7 TestPMSUseDependencyRequirements TestPMSProviderFlags/7
+7	8.2.6.4	4228	0c4136fd67a84f5ad450782f82803f90fd4f6cf4848e65bd911d01dab49a5546	Manager	Default an absent flag to the specified polarity without replacing a declared value.	TestPMSUseDependencyCorpus/7 TestPMSUseDependencyRequirements TestPMSProviderFlags/7
+7	8.2.6.4	4237	82f0d24dd48716186219be2863b16a7ee229ea2b11d12bed4f40247e68bec131	Manager	Reject an applied requirement on an undeclared flag without a default. Inactive conditional requirements are not applied. Compare the documented Portage and pkgcore differences.	TestPMSUseDependencyCorpus/7 TestPMSUseDependencyRequirements TestPMSProviderFlags/7
+7	8.2.6.4	4244	5bc1a7b179fd8d555008da78cc57417adc8b5a8a80b641d20eea426681d3573e	Author	Authors cannot rely on how legacy providers without profile injection treat implicit flags.	-
+7	8.2.6.4	4249	03063f56b770e7b827d34eea30ed460b582fec6383ea889d80645f3a1fd1f51f	Manager	Require every caller-relative flag in the effective owner domain, including inactive and blocked atoms.	TestPMSDependencyFlagDomain/7
+7	8.2.7	4257	93368c2b8da99653ee9ce7d89ff421fa1929c91a47a5a1dada0b825cbb65192b	Manager	Evaluate positive and negative USE assertions and reject malformed tokens.	TestPMSRequiredUse/7 TestPMSGroupSyntax/7 TestPMSCacheExpressions/7/REQUIRED_USE
+7	8.2.7	4262	29bcccf118c0ee55b0947cb81a777783796c5af0d45b1b603969ab2305ebb968	Manager	Mask versions failing REQUIRED_USE during selection and upgrades.	TestPMSRequiredUseMask/7 TestPMSVisibleRequiredUse/7 TestPMSUpgradeAssertions/7
+7	8.2.7	4266	8f1860a98da31bb7f32f27612d6b0116c7a70e50c8763854ce036b1e55b39ffd	Manager	Check IUSE_EFFECTIVE even in inactive branches and after a syntax cache hit.	TestPMSDependencyFlagDomain/7 TestPMSMetadataFlagDomain/7 TestPMSHomepage/7/index TestPMSHomepage/7/snapshot
+7	8.2.8	4272	302c423c8f1ff0ad442bec420b5494d1ff09a8e0367c070e501c411b46d8592d	Context	Introduces the following property or restriction tokens.	-
+7	8.2.8	4278	00154761637ca746c354a6d9cfbf1da1a92e79afa6bb127bb8a1c434e9c73170	Manager	Respect the mirror restriction when selecting download locations.	TestPMSFetchRestrictions/7 TestPMSFetchRequests/7/full-uri
+7	8.2.8	4279	fcae498ddab1741181ba225ccac30076531035ccc850a106dffb45fc6e946eb1	Manager	Respect the mirror restriction when selecting download locations.	TestPMSFetchRestrictions/7 TestPMSFetchRequests/7/full-uri
+7	8.2.8	4284	e7d3799ecc09f5cbc446aa0a79bb1fb9d0126395fa19a5903b7425f42e5e92e7	Manager	Disable automatic transfers under fetch restriction and invoke pkg_nofetch on missing files.	TestPMSFetchRequests/7/manual TestPMSFetchOnlyNofetch/7 TestPMSFetchRestrictions/7
+7	8.2.8	4285	739cc7725d149418c28968f5978ae8e1b9b891ed3ebfba2d01b9884fce01ae13	Manager	Disable automatic transfers under fetch restriction and invoke pkg_nofetch on missing files.	TestPMSFetchRequests/7/manual TestPMSFetchOnlyNofetch/7 TestPMSFetchRestrictions/7
+7	8.2.8	4292	d60384034b77c13c28402a35b432fb2a93a138a839a8f8f4d39d0262fb44651f	Manager	Apply strip restrictions and explicit dostrip exceptions.	TestPMSStripPolicy/7/active TestPMSStripPolicy/7/opt-in TestPMSStripPolicy/7/nested
+7	8.2.8	4293	ddccdd0ff28894c7d4bb3dcd112e34395171944bdaf1a34420789ea731f047cb	Manager	Apply strip restrictions and explicit dostrip exceptions.	TestPMSStripPolicy/7/active TestPMSStripPolicy/7/opt-in TestPMSStripPolicy/7/nested
+7	8.2.8	4300	cfb5589f2eb147bad7e3f2d8f4918dd36ec8fcd432cd77b8e0b6354ae0dd5f1d	Userpriv	Compare ordinary and restricted unpack credentials under userpriv in a disposable guest.	TestPMSGuestUserpriv/7/ordinary TestPMSGuestUserpriv/7/restricted
+7	8.2.8	4301	477f2257414384d4fdbc4484037daf55e48d6f4b7e650b66f267e950544c294d	Userpriv	Compare ordinary and restricted unpack credentials under userpriv in a disposable guest.	TestPMSGuestUserpriv/7/ordinary TestPMSGuestUserpriv/7/restricted
+7	8.2.8	4304	9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08	Manager	Omit src_test under an active restriction in this edition.	TestPMSPrivilegedTests/7 TestPMSProperties/7/restricted
+7	8.2.8	4305	a89401a2d391806c81a75ade3c0fc0d768dd4a1aa464f86234f0690cb954b291	Manager	Omit src_test under an active restriction in this edition.	TestPMSPrivilegedTests/7 TestPMSProperties/7/restricted
+7	8.2.8	4307	77464cebc558974ec22a53e622f293522d010ae23c01bebf0838cfd86a496973	Author	Authors may not assume support for optional or additional tokens.	-
+7	8.2.9	4313	5880af76bd1e137c7fdbfd9291c172725227943c1b2f07a829220cdc27959d59	Context	Introduces the following property or restriction tokens.	-
+7	8.2.9	4317	0eb42ac4a5a8a5854f10dee4626428dae886152474ae31a2d2987a50b64a5947	Manager	Check interactive source requirements before execution, including disabled branches.	TestInteractiveSourcePreflight/7/active TestInteractiveSourcePreflight/7/inactive
+7	8.2.9	4318	fd1c3fd584ab0b75e20fef55d791935f121068eaac1a5551e4aa2565c5e0afa6	Manager	Check interactive source requirements before execution, including disabled branches.	TestInteractiveSourcePreflight/7/active TestInteractiveSourcePreflight/7/inactive
+7	8.2.9	4319	f701600504527bf6e17763b1b6433aa9434baf58e3521453e8d8382579dde92e	Author	Authors may not assume support for optional or additional tokens.	-
+7	8.2.10	4324	fba2c8d96207d3231be68caf734531691e7665cac92f695d0a14f956564ba358	Manager	Fetch enabled files and expose selected names for unpack.	TestPMSFetchRequests/7/use-on TestPMSFetchRequests/7/use-off TestPMSSourceGroups TestPMSPhaseVariables/7/src_unpack/prefix
+7	8.2.10	4331	1393591b49c01bd88ff95219ebf702b34e90f6633b56ca425f7c6bfecb7035a1	Manager	Use explicit URIs and named mirrors, with implicit mirror fallback.	TestPMSFetchRequests/7/full-uri TestPMSFetchRequests/7/mirror-failure TestPMSFetchRequests/7/named-fallback
+7	8.2.10	4333	9ece12933052c686ff401db709b3cb7c5ff900a1352c292f94246f171e1c1296	Manager	Use explicit URIs and named mirrors, with implicit mirror fallback.	TestPMSFetchRequests/7/full-uri TestPMSFetchRequests/7/mirror-failure TestPMSFetchRequests/7/named-fallback
+7	8.2.10	4336	51cfaacb1975598179ed3f39acb5495cc9406172da130f94c8a44ca5c89bdcd0	Manager	Use only automatic mirror endpoints for bare filenames and respect restrictions.	TestPMSFlatFilename/7
+7	8.2.10	4338	484c77c5b972976e6dfbde01c83347dc71dc3adaa75b346cc05d9f83a0430019	Manager	Apply conditional fetch restrictions to source requests.	TestPMSFetchRestrictions/7 TestPMSFetchRequests/7/arch-restrict
+7	8.2.10	4344	c5e432771cda2fb6d1ad949e38826fb68bc15997d215b5e063f63d7fcaad8e64	Manager	Rename the saved file and implicit mirror request while retaining the explicit source path.	TestPMSFetchRequests/7/implicit-rename TestPMSFetchRequests/7/named-rename
 7	9.1	4364	f343d2568b7d347055835bcb7b8e4e330e4ca765649ab54db02d8d95601e3b9f	Open	-	-
 7	9.1	4375	8c69c8693745f7a4b40c46c57908fa64a409f164f896f86171d30274b8972b72	Open	-	-
 7	9.1	4382	4e67e76722f0081b083d84dba82b85e54305d3a567557026901e60c7299e90c7	Open	-	-
@@ -1169,91 +1169,91 @@ EAPI	Section	Line	SHA256	Scope	Review	Cases
 8	7.4	3634	b8f42e97ab6194b9b3c8fb5fdea3e92cc8db9b159583faa5e021ebbb7069aa38	Manager	Use short names for ebuild and exported eclass phases and a hyphen for no phases. Optional legacy cache support is inactive.	TestPMSMetadataCorpus/8/unset TestPMSMetadataCorpus/8/empty TestPMSMetadataCorpus/8/explicit TestPMSMetadataInvariance/8/phases
 8	7.4	3638	d4ad96bb90e4423a7692d0c82ef079b7bb77f9cc4ed48a2b31501271050e5a08	Manager	Use short names for ebuild and exported eclass phases and a hyphen for no phases. Optional legacy cache support is inactive.	TestPMSMetadataCorpus/8/unset TestPMSMetadataCorpus/8/empty TestPMSMetadataCorpus/8/explicit TestPMSMetadataInvariance/8/phases
 8	7.4	3653	fa44b9d72e41aa543d22679690e6ef0e64e19f89ddb4b508be6a00af54fe1287	Author	Forbids variable conditions on inheritance or phase definitions in the recipe.	-
-8	8.1	3953	f1f40766569b0a5380575a166decff3be0fe0725cbfaf4c6992253e05ef37d27	Open	-	-
-8	8.1	3955	9c67c7b1783fbb8ef6ede2b27c8887a9e07bce27c0e5060c091f7d1ab6f8331a	Open	-	-
-8	8.1	3963	05aea7c8a50fe1449f8725c65b88300e6a8a5b149f49b95e1629990542158985	Open	-	-
-8	8.1	3967	91bba56f22f7d3f688e5b9702785d9146af7fe7c36ebae11ef5b31c0d798ca51	Open	-	-
-8	8.1	3972	448184a64001c0e303b5816cd12841c5596b82239f283a974fafa2fc5da99e23	Open	-	-
-8	8.1	3978	38228494f9dd1d7a1e2e4f5abd88f9344a3bfaa0d448f1b094a410135ce8c5f7	Open	-	-
-8	8.1	3984	d0bde1edf5e34ca39f4f220c25c97533b6974ee783270463ba4b36df09339c5e	Open	-	-
-8	8.1	3990	15a47893e332272411c16653018a9468f94ac7efd3657e5660e67f1d7c41f66d	Open	-	-
-8	8.1	4054	85fab115ee211d477c88b630799dd73cbdf0c22e9bc729acd0510a15014a98d0	Open	-	-
-8	8.1	4058	9c824c9e91543ade8861f6dada5c4481d5698d1b38185155a7465315134424a0	Open	-	-
-8	8.2	4069	1f54a5165b82edd79491daa41ca329c163fa3349d42c819759243b4f988cf4c8	Open	-	-
-8	8.2	4074	a8145bf6a62110ab017bdf7acf6ce9762f3a47b256813990d27c69fe6d4fcc2a	Open	-	-
-8	8.2	4082	77b4437b36f80b300f6eb307698f639ba13bcccbf05b1e2f3b9cb2fa4b58511a	Open	-	-
-8	8.2	4096	287f5e0a761b7ad43e7adde3cdc7f1a23721b025f6867c805861bd2f7248768a	Open	-	-
-8	8.2	4099	cdcf36b1e15a4f20365a5b2be74799321d639585705869b76f93fe4924690ddf	Open	-	-
-8	8.2	4103	6f579ee709cce7a2ee09a34155a7cbcd8da691dad9d8decad191871d32560b40	Open	-	-
-8	8.2	4107	95fb9c899fbb36b685d4ffb79f7b9229879e9629e9d7fcc687ad6029f0d1e9a5	Open	-	-
-8	8.2	4111	f417a2d0250c8f12be5b28c1c0ba311ce884df15168cfd31930d855c3f830018	Open	-	-
-8	8.2	4118	2513d6b1235cc532f6c0b4fa76f713ad678f78bff274ab42c8be5eeaeab121ad	Open	-	-
-8	8.2	4133	3b247f051c31b6e0417d318772f97aee2c5152c463aa66744d0b63a0139fdcc7	Open	-	-
-8	8.2	4140	b257ebf6148a635f7bdf91508d3963fdbe4a3f33875bbffee08631e0380d58c1	Open	-	-
-8	8.2	4148	f36922c77d7f3371f2eb710457ca801c2ce3fee73fd114e76969ebe0fa89acb9	Open	-	-
-8	8.2	4158	6036db3525ce6311431386901bcd776f517dd474e6878ac6a8118cc916d4e44e	Open	-	-
-8	8.2.1	4203	9014f5b4747005ec0214ff83eb49b545e0eac55be65a762f50e72831ec10a888	Open	-	-
-8	8.2.2	4208	8e39e3ec303d75a62648310af49c686e0b81fbbc1a2de544ae121461a2c250b0	Open	-	-
-8	8.2.2	4210	ac7cd8c999521976fb216fe68c3e10352deecc567aa8796729b46f8dd8975479	Open	-	-
-8	8.2.3	4218	cd6f6250fbb007cdce6fe56ba88b3da6368ddc177836fbae064175ed7962acce	Open	-	-
-8	8.2.3	4221	5fba5f5feb78c81108ae5f1c8071098ed04f55bb702cdb102236a605994e76cf	Open	-	-
-8	8.2.3	4226	4ae5ee7eed9e226e4f5a817814b484d838838d87b7d6ea073414ae33b64e953a	Open	-	-
-8	8.2.4	4233	495e4c431f5177cc958ce5d887d2d2fbf453f530879e7bdba7f570296c9018e0	Open	-	-
-8	8.2.4	4236	832cb458956d705244f6353fc13295bc43e842e55478be72cf4e5a72d29e52af	Open	-	-
-8	8.2.4	4237	c22f5f886463bed22d2f98e020cb29df3072b4e17f66edfc21169b9fe0c9c2a3	Open	-	-
-8	8.2.5	4284	631d6ad86395402c9b0beaff7207dc524d417155442ba1af678625410e512d4b	Open	-	-
-8	8.2.5	4287	1ed0c18fb57177fda6cf0a605e6e0ea4309f6940a024d6d30f5d4c1bafec832b	Open	-	-
-8	8.3	4292	1552baf5fc8cf1cbe4d288ae365249d1ab8aaf7f0b2386aff9fe2f6398eb00a5	Open	-	-
-8	8.3	4296	91478e2ce31ed7715c156f095819dce00476a4f8b88ac3785cc79e1d09fff75d	Open	-	-
-8	8.3	4299	aa9b8c98edd97f09790d77284ffc79d84b064f753a28ece8f46243aa7e4fdc8d	Open	-	-
-8	8.3	4304	624481cd98e0df51f229b935265ff610e7d40c6f86e8d29ae6a72181b4916c74	Open	-	-
-8	8.3	4315	a65784b53e071a66514eec9e723a9fe72307bb171a2895befbfb5a634bda0192	Open	-	-
-8	8.3	4328	a25fcdc2abd0d90e806f4adddc257c1ea4a483e0aadae62f14e07d273fa1a2f6	Open	-	-
-8	8.3.1	4427	bfc21714e96b83587bace0a05d839d39bffbaf5aca8c001fe172ae6d38d5050d	Open	-	-
-8	8.3.1	4431	dabd3aff769f07eb2965401eb029974ebba3407afd02b26ddb564ea5f8efae72	Open	-	-
-8	8.3.1	4433	ba1a784f303b3d231a61e027e9db4192176f8818b42319a3d97fd38ca1f95a51	Open	-	-
-8	8.3.1	4437	b60080dc8b8982d2a2bff6f8f3715c1939614dc553cd223ef21832b88c815866	Open	-	-
-8	8.3.1	4439	9eeebe35df921e896ca4fecdf971209f9a7bdb057b0f6681919b41b5e739ecea	Open	-	-
-8	8.3.1	4443	380918b946a526640a40df5dced6516794f3d97bbd9e6bb553d037c4439f31c3	Open	-	-
-8	8.3.1	4445	c118d7a60a301a5012c9cf3444c7515329b41e61cb5ded0cbdb9f669cd0b4efb	Open	-	-
-8	8.3.1	4453	7ace431cb61584cb9b8dc7ec08cf38ac0a2d649660be86d349fb43108b542fa4	Open	-	-
-8	8.3.1	4455	f408878ffbaca5a67bd3b040c1d06d79d8aea78db23852caeb2526f17af7dbb7	Open	-	-
-8	8.3.1	4459	92a00d7d91da9f0f06c3f218c49c9b98323469962b291365b85d3c16b6b7f95f	Open	-	-
-8	8.3.1	4461	70e411683155371a978466e389f3f63041e500dd581349db3832fe28cc310488	Open	-	-
-8	8.3.1	4465	62b67e1f685b7fef51102005dddd27774be3fee38c42965c53aab035d0b6b221	Open	-	-
-8	8.3.1	4467	805eafa3f909c77e3cd1ceddd2fb748a8e260ee1ce2431de1fa65657b9b1abf6	Open	-	-
-8	8.3.2	4472	a8531429ff5cfc576877d8f51247722f0cb3402f416286501ec1fd4f506abd9e	Open	-	-
-8	8.3.2	4480	f8f0c0de6ceb972b01d68325684e73b4d37ae0d0562a493cb5066fd80e49d9c6	Open	-	-
-8	8.3.3	4533	0060ed47dd5e91c064f18b369ca8a4d4c659d5d22dac0d68e7e606e7808fae53	Open	-	-
-8	8.3.3	4540	09652ce63877560424cdee618e31a4ff9ac1e922071aab5f674a6025a6bccf16	Open	-	-
-8	8.3.3	4547	8c159eb3f6b7d1e38dbff5a184675ece6d97cb8b156de0420d5ff3690f386e71	Open	-	-
-8	8.3.3	4552	684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1	Open	-	-
-8	8.3.3	4554	17a9de694fcb1f176b84455b4cdabfe2442b90cfd8344d7a842d709cabf1c35a	Open	-	-
-8	8.3.3	4560	380918b946a526640a40df5dced6516794f3d97bbd9e6bb553d037c4439f31c3	Open	-	-
-8	8.3.3	4562	f89448572811368d0973d211525613c42e3e0020cffd8c48b90a12e3db22a1f8	Open	-	-
-8	8.3.3	4570	a0b3657c496b69b2d81dce0bb43b9dc83b0f24b41d6bb1fc84b9fdbaf95e69e8	Open	-	-
-8	8.3.3	4572	249b8e8610a98709259f36a91507c4f2db7b99f8a28464e3fbe3b53569bbc1be	Open	-	-
-8	8.3.3	4574	c4de33bbed923b0f97225bb4505b6a7c37a1e208346d2390b9f5c90f612c3f3f	Open	-	-
-8	8.3.3	4581	d61c3051484d5a711c272cba38831fbdf90b144c281b8b8f98f302c2a44c00a4	Open	-	-
-8	8.3.4	4591	4479488b3cbe4e5af3615c2980641f57d66c5e882da2d6a10835e10507c38a30	Open	-	-
-8	8.3.4	4595	9d41f956e07a988959f22ff18ad882085823360d5a2e36597f12d9d810898bd7	Open	-	-
-8	8.3.4	4597	d5185fe17df935de2b623fd70f59083dfdd3ede4ed71d801175dc00e12c828a7	Open	-	-
-8	8.3.4	4601	2de1b70413750e966f5879416373697ba34b6478ace0ec529acd6c844c22530c	Open	-	-
-8	8.3.4	4603	5815b8a17d11aeb8c3f755e694a5b7b4e0f0e0a7e85cc16a1dc7d7f6241d2d5b	Open	-	-
-8	8.3.4	4608	29b8945c35a5b949f92fd4e470e4db7eacddc05b554a0c41b47c6071ba58606c	Open	-	-
-8	8.3.4	4610	83edca3edc3d92467bb921be4a8cde3abb7712ce2171cccdffa59706f7c572d1	Open	-	-
-8	8.3.4	4615	77bef4a2fe7bfd0c47914c25385d66854fc85ce12871f0244775d5b4c3e9098b	Open	-	-
-8	8.3.4	4617	18c25fe80463d08c520ef0aad6adeb207bc36f3a648248c1d37cf4c4428eaae8	Open	-	-
-8	8.3.4	4621	637da155b62ab6bcd55ff942cbf43cd82b38d91151aedc7eff7dcdee1b0307b9	Open	-	-
-8	8.3.4	4623	ed94acf52053cc1449d689ea2fd5771e4fb9c801c2cae4266cf42babfbb63ed4	Open	-	-
-8	8.3.4	4627	0161779b39b7365d341f1b5f13fb620e1614a8a1da47402f0325b101ea33cffd	Open	-	-
-8	8.3.4	4629	e086fb937e1236fddb6df733db59c3524295bed84b96164809a876c1f363a38e	Open	-	-
-8	8.3.4	4630	293b62ab85d65302f21b73d477c0a9f66b4f02159a4c585fcd47d03a2e5b4aca	Open	-	-
-8	8.3.4	4632	47254fefd52b373f174ef5467b45fba06d5fc27c539417b5eee0dc945de67b6f	Open	-	-
-8	8.3.4	4635	0c4136fd67a84f5ad450782f82803f90fd4f6cf4848e65bd911d01dab49a5546	Open	-	-
-8	8.3.4	4644	82f0d24dd48716186219be2863b16a7ee229ea2b11d12bed4f40247e68bec131	Open	-	-
-8	8.3.4	4652	5bc1a7b179fd8d555008da78cc57417adc8b5a8a80b641d20eea426681d3573e	Open	-	-
-8	8.3.4	4659	03063f56b770e7b827d34eea30ed460b582fec6383ea889d80645f3a1fd1f51f	Open	-	-
+8	8.1	3953	f1f40766569b0a5380575a166decff3be0fe0725cbfaf4c6992253e05ef37d27	Context	Introduces dependency classes and the phase tables reviewed separately.	-
+8	8.1	3955	9c67c7b1783fbb8ef6ede2b27c8887a9e07bce27c0e5060c091f7d1ab6f8331a	Manager	Require build inputs before source phases and through the build. The setup boundary depends on the EAPI. Binary installation can omit build inputs.	TestPMSBuildAvailability/8 TestPMSPhaseAvailability/8/DEPEND TestPMSBinaryBuildOrder/8
+8	8.1	3963	05aea7c8a50fe1449f8725c65b88300e6a8a5b149f49b95e1629990542158985	Manager	Check runtime dependencies before using the merged result, including cycles and replacements.	TestPMSPhaseAvailability/8/RDEPEND TestPMSDependencyCycle/8/runtime TestPMSBatchExecution/8/upgrade
+8	8.1	3967	91bba56f22f7d3f688e5b9702785d9146af7fe7c36ebae11ef5b31c0d798ca51	Manager	Require post dependencies by the end of the transaction.	TestPMSPhaseAvailability/8/PDEPEND TestPMSPostBatch/8
+8	8.1	3972	448184a64001c0e303b5816cd12841c5596b82239f283a974fafa2fc5da99e23	Manager	Keep native build tools in BROOT and target libraries in SYSROOT. Which target binaries may be executed is an ebuild obligation.	TestPMSPhaseAvailability/8/BDEPEND TestPMSPhaseAvailability/8/DEPEND TestPMSBindingRoots/8 TestPMSQueryDomains/8
+8	8.1	3978	38228494f9dd1d7a1e2e4f5abd88f9344a3bfaa0d448f1b094a410135ce8c5f7	Manager	Keep native build tools in BROOT and target libraries in SYSROOT. Which target binaries may be executed is an ebuild obligation.	TestPMSPhaseAvailability/8/BDEPEND TestPMSPhaseAvailability/8/DEPEND TestPMSBindingRoots/8 TestPMSQueryDomains/8
+8	8.1	3984	d0bde1edf5e34ca39f4f220c25c97533b6974ee783270463ba4b36df09339c5e	Manager	Keep native build tools in BROOT and target libraries in SYSROOT. Which target binaries may be executed is an ebuild obligation.	TestPMSPhaseAvailability/8/BDEPEND TestPMSPhaseAvailability/8/DEPEND TestPMSBindingRoots/8 TestPMSQueryDomains/8
+8	8.1	3990	15a47893e332272411c16653018a9468f94ac7efd3657e5660e67f1d7c41f66d	Manager	Check IDEPEND in the native install root for source and binary merges. Removal hooks cannot assume the same tools remain installed.	TestPMSPhaseAvailability/8/IDEPEND TestPMSBinaryBuildOrder/8 TestPMSRemovalAvailability/8
+8	8.1	4054	85fab115ee211d477c88b630799dd73cbdf0c22e9bc729acd0510a15014a98d0	Context	Introduces dependency classes and the phase tables reviewed separately.	-
+8	8.1	4058	9c824c9e91543ade8861f6dada5c4481d5698d1b38185155a7465315134424a0	Manager	Include HOMEPAGE among fields allowing conditional and all-of groups in this edition.	TestPMSGroupSyntax/8 TestPMSHomepage/8/index TestPMSHomepage/8/snapshot TestPMSHomepageCache/8
+8	8.2	4069	1f54a5165b82edd79491daa41ca329c163fa3349d42c819759243b4f988cf4c8	Manager	Enforce token boundaries without splitting punctuation within URIs or USE defaults.	TestPMSDependencySpacing/8 TestPMSGroupSyntax/8 TestPMSAtomGrammar/8 TestPMSSourceGroups TestPMSHomepageCache/8
+8	8.2	4074	a8145bf6a62110ab017bdf7acf6ce9762f3a47b256813990d27c69fe6d4fcc2a	Manager	Parse the supported dependency classes and validate inactive branches.	TestPMSCacheExpressions/8/DEPEND TestPMSCacheExpressions/8/BDEPEND TestPMSCacheExpressions/8/RDEPEND TestPMSCacheExpressions/8/PDEPEND TestPMSCacheExpressions/8/IDEPEND TestPMSAtomGrammar/8
+8	8.2	4082	77b4437b36f80b300f6eb307698f639ba13bcccbf05b1e2f3b9cb2fa4b58511a	Manager	Accept URI elements in both fields but reserve renames for SRC_URI.	TestPMSHomepage/8/index TestPMSHomepage/8/snapshot TestPMSSourceGroups TestPMSFetchRequests/8/full-uri
+8	8.2	4096	287f5e0a761b7ad43e7adde3cdc7f1a23721b025f6867c805861bd2f7248768a	Manager	Accept flat filenames and select the enabled entries for the manifest.	TestPMSSourceGroups TestPMSDistfileNames
+8	8.2	4099	cdcf36b1e15a4f20365a5b2be74799321d639585705869b76f93fe4924690ddf	Manager	Validate license names in every branch and locate their texts.	TestPMSCacheDeclarations/8/license TestPMSLicenseFiles/8/inactive
+8	8.2	4103	6f579ee709cce7a2ee09a34155a7cbcd8da691dad9d8decad191871d32560b40	Manager	Evaluate positive and negative USE assertions and reject malformed tokens.	TestPMSRequiredUse/8 TestPMSGroupSyntax/8 TestPMSCacheExpressions/8/REQUIRED_USE
+8	8.2	4107	95fb9c899fbb36b685d4ffb79f7b9229879e9629e9d7fcc687ad6029f0d1e9a5	Manager	Evaluate simple tokens and conditionals in RESTRICT and PROPERTIES.	TestPMSGroupSyntax/8 TestPMSCacheExpressions/8/PROPERTIES TestPMSCacheExpressions/8/RESTRICT TestPMSProperties/8/inactive
+8	8.2	4111	f417a2d0250c8f12be5b28c1c0ba311ce884df15168cfd31930d855c3f830018	Manager	Require nonempty explicit groups and all members of an enabled conjunction, including nested alternatives.	TestPMSGroupSyntax/8 TestPMSDependencyChoices/8 TestPMSPackageChoices/8/nested TestPMSUseChoices/8/any
+8	8.2	4118	2513d6b1235cc532f6c0b4fa76f713ad678f78bff274ab42c8be5eeaeab121ad	Manager	Permit nonempty alternatives only in package dependencies, licenses and REQUIRED_USE.	TestPMSGroupSyntax/8 TestPMSLicenseAlternatives/8 TestPMSDependencyChoices/8 TestPMSHomepage/8/index
+8	8.2	4133	3b247f051c31b6e0417d318772f97aee2c5152c463aa66744d0b63a0139fdcc7	Manager	Limit exclusive and at-most-one groups to REQUIRED_USE.	TestPMSGroupSyntax/8 TestPMSUseChoices/8/exactly TestPMSUseChoices/8/at-most
+8	8.2	4140	b257ebf6148a635f7bdf91508d3963fdbe4a3f33875bbffee08631e0380d58c1	Manager	Limit exclusive and at-most-one groups to REQUIRED_USE.	TestPMSGroupSyntax/8 TestPMSUseChoices/8/exactly TestPMSUseChoices/8/at-most
+8	8.2	4148	f36922c77d7f3371f2eb710457ca801c2ce3fee73fd114e76969ebe0fa89acb9	Manager	Check positive and negated guards and require all children when enabled.	TestPMSGroupSyntax/8 TestPMSDependencyChoices/8 TestPMSUseChoices/8/any TestPMSSourceGroups
+8	8.2	4158	6036db3525ce6311431386901bcd776f517dd474e6878ac6a8118cc916d4e44e	Manager	Enforce token boundaries without splitting punctuation within URIs or USE defaults.	TestPMSDependencySpacing/8 TestPMSGroupSyntax/8 TestPMSAtomGrammar/8 TestPMSSourceGroups TestPMSHomepageCache/8
+8	8.2.1	4203	9014f5b4747005ec0214ff83eb49b545e0eac55be65a762f50e72831ec10a888	Manager	Require nonempty explicit groups and all members of an enabled conjunction, including nested alternatives.	TestPMSGroupSyntax/8 TestPMSDependencyChoices/8 TestPMSPackageChoices/8/nested TestPMSUseChoices/8/any
+8	8.2.2	4208	8e39e3ec303d75a62648310af49c686e0b81fbbc1a2de544ae121461a2c250b0	Manager	Check positive and negated guards and require all children when enabled.	TestPMSGroupSyntax/8 TestPMSDependencyChoices/8 TestPMSUseChoices/8/any TestPMSSourceGroups
+8	8.2.2	4210	ac7cd8c999521976fb216fe68c3e10352deecc567aa8796729b46f8dd8975479	Manager	Check IUSE_EFFECTIVE even in inactive branches and after a syntax cache hit.	TestPMSDependencyFlagDomain/8 TestPMSMetadataFlagDomain/8 TestPMSHomepage/8/index TestPMSHomepage/8/snapshot
+8	8.2.3	4218	cd6f6250fbb007cdce6fe56ba88b3da6368ddc177836fbae064175ed7962acce	Manager	Exclude inactive direct conditionals, preserve nested conjunctions, and count a blocker when its operand does not match.	TestPMSUseChoices/8/any TestPMSLicenseAlternatives/8 TestPMSDependencyChoices/8 TestPMSVerifyDependencyChoices/8 TestPMSPackageChoices/8/weak TestPMSPackageChoices/8/strong
+8	8.2.3	4221	5fba5f5feb78c81108ae5f1c8071098ed04f55bb702cdb102236a605994e76cf	Manager	Exclude inactive direct conditionals, preserve nested conjunctions, and count a blocker when its operand does not match.	TestPMSUseChoices/8/any TestPMSLicenseAlternatives/8 TestPMSDependencyChoices/8 TestPMSVerifyDependencyChoices/8 TestPMSPackageChoices/8/weak TestPMSPackageChoices/8/strong
+8	8.2.3	4226	4ae5ee7eed9e226e4f5a817814b484d838838d87b7d6ea073414ae33b64e953a	Manager	Legacy empty-choice success is inactive. Reject literal empty groups and fail any-of with no active member.	TestPMSGroupSyntax/8 TestPMSUseChoices/8/any TestPMSDependencyChoices/8
+8	8.2.4	4233	495e4c431f5177cc958ce5d887d2d2fbf453f530879e7bdba7f570296c9018e0	Manager	Count exactly one matching immediate child after excluding inactive direct conditionals. Legacy empty-choice success is inactive.	TestPMSUseChoices/8/exactly TestPMSGroupSyntax/8 TestPMSRequiredUse/8
+8	8.2.4	4236	832cb458956d705244f6353fc13295bc43e842e55478be72cf4e5a72d29e52af	Manager	Count exactly one matching immediate child after excluding inactive direct conditionals. Legacy empty-choice success is inactive.	TestPMSUseChoices/8/exactly TestPMSGroupSyntax/8 TestPMSRequiredUse/8
+8	8.2.4	4237	c22f5f886463bed22d2f98e020cb29df3072b4e17f66edfc21169b9fe0c9c2a3	Manager	Count exactly one matching immediate child after excluding inactive direct conditionals. Legacy empty-choice success is inactive.	TestPMSUseChoices/8/exactly TestPMSGroupSyntax/8 TestPMSRequiredUse/8
+8	8.2.5	4284	631d6ad86395402c9b0beaff7207dc524d417155442ba1af678625410e512d4b	Manager	Allow zero or one matching immediate child, excluding inactive direct conditionals.	TestPMSUseChoices/8/at-most TestPMSRequiredUse/8
+8	8.2.5	4287	1ed0c18fb57177fda6cf0a605e6e0ea4309f6940a024d6d30f5d4c1bafec832b	Manager	Allow zero or one matching immediate child, excluding inactive direct conditionals.	TestPMSUseChoices/8/at-most TestPMSRequiredUse/8
+8	8.3	4292	1552baf5fc8cf1cbe4d288ae365249d1ab8aaf7f0b2386aff9fe2f6398eb00a5	Manager	Require a valid category and package and an operator with a version. Check malformed atoms inside groups as well.	TestPMSAtomGrammar/8 TestPMSPlanAtomGrammar/8 TestPMSBinaryAtomGrammar/8
+8	8.3	4296	91478e2ce31ed7715c156f095819dce00476a4f8b88ac3785cc79e1d09fff75d	Manager	Require a valid category and package and an operator with a version. Check malformed atoms inside groups as well.	TestPMSAtomGrammar/8 TestPMSPlanAtomGrammar/8 TestPMSBinaryAtomGrammar/8
+8	8.3	4299	aa9b8c98edd97f09790d77284ffc79d84b064f753a28ece8f46243aa7e4fdc8d	Manager	Require a valid category and package and an operator with a version. Check malformed atoms inside groups as well.	TestPMSAtomGrammar/8 TestPMSPlanAtomGrammar/8 TestPMSBinaryAtomGrammar/8
+8	8.3	4304	624481cd98e0df51f229b935265ff610e7d40c6f86e8d29ae6a72181b4916c74	Manager	Accept named slots and check historical EAPI limits when reading installed records.	TestPMSAtomGrammar/8 TestPMSSourceSlotRestrictions/8 TestPMSPreservedSlotEAPI/8
+8	8.3	4315	a65784b53e071a66514eec9e723a9fe72307bb171a2895befbfb5a634bda0192	Manager	Enforce one USE list after any slot specification.	TestPMSAtomGrammar/8 TestPMSPlanAtomGrammar/8 TestPMSUseDependencyCorpus/8
+8	8.3	4328	a25fcdc2abd0d90e806f4adddc257c1ea4a483e0aadae62f14e07d273fa1a2f6	Manager	Enforce one USE list after any slot specification.	TestPMSAtomGrammar/8 TestPMSPlanAtomGrammar/8 TestPMSUseDependencyCorpus/8
+8	8.3.1	4427	bfc21714e96b83587bace0a05d839d39bffbaf5aca8c001fe172ae6d38d5050d	Context	Introduces the version operators below.	-
+8	8.3.1	4431	dabd3aff769f07eb2965401eb029974ebba3407afd02b26ddb564ea5f8efae72	Manager	Check inclusive and strict ordering with both accepting and rejecting provider versions.	TestPMSVersionSelection/8 TestPMSVersionedChoices
+8	8.3.1	4433	ba1a784f303b3d231a61e027e9db4192176f8818b42319a3d97fd38ca1f95a51	Manager	Check inclusive and strict ordering with both accepting and rejecting provider versions.	TestPMSVersionSelection/8 TestPMSVersionedChoices
+8	8.3.1	4437	b60080dc8b8982d2a2bff6f8f3715c1939614dc553cd223ef21832b88c815866	Manager	Check inclusive and strict ordering with both accepting and rejecting provider versions.	TestPMSVersionSelection/8 TestPMSVersionedChoices
+8	8.3.1	4439	9eeebe35df921e896ca4fecdf971209f9a7bdb057b0f6681919b41b5e739ecea	Manager	Check inclusive and strict ordering with both accepting and rejecting provider versions.	TestPMSVersionSelection/8 TestPMSVersionedChoices
+8	8.3.1	4443	380918b946a526640a40df5dced6516794f3d97bbd9e6bb553d037c4439f31c3	Manager	Match equality and whole-component prefixes. Require a valid version before the asterisk and reject other operators.	TestPMSVersionSelection/8 TestPMSVersionWildcards TestPMSAtomGrammar/8
+8	8.3.1	4445	c118d7a60a301a5012c9cf3444c7515329b41e61cb5ded0cbdb9f669cd0b4efb	Manager	Match equality and whole-component prefixes. Require a valid version before the asterisk and reject other operators.	TestPMSVersionSelection/8 TestPMSVersionWildcards TestPMSAtomGrammar/8
+8	8.3.1	4453	7ace431cb61584cb9b8dc7ec08cf38ac0a2d649660be86d349fb43108b542fa4	Manager	Ignore revisions for tilde matches while preserving other version components.	TestPMSVersionSelection/8 TestPMSVersionedChoices
+8	8.3.1	4455	f408878ffbaca5a67bd3b040c1d06d79d8aea78db23852caeb2526f17af7dbb7	Manager	Ignore revisions for tilde matches while preserving other version components.	TestPMSVersionSelection/8 TestPMSVersionedChoices
+8	8.3.1	4459	92a00d7d91da9f0f06c3f218c49c9b98323469962b291365b85d3c16b6b7f95f	Manager	Check inclusive and strict ordering with both accepting and rejecting provider versions.	TestPMSVersionSelection/8 TestPMSVersionedChoices
+8	8.3.1	4461	70e411683155371a978466e389f3f63041e500dd581349db3832fe28cc310488	Manager	Check inclusive and strict ordering with both accepting and rejecting provider versions.	TestPMSVersionSelection/8 TestPMSVersionedChoices
+8	8.3.1	4465	62b67e1f685b7fef51102005dddd27774be3fee38c42965c53aab035d0b6b221	Manager	Check inclusive and strict ordering with both accepting and rejecting provider versions.	TestPMSVersionSelection/8 TestPMSVersionedChoices
+8	8.3.1	4467	805eafa3f909c77e3cd1ceddd2fb748a8e260ee1ce2431de1fa65657b9b1abf6	Manager	Check inclusive and strict ordering with both accepting and rejecting provider versions.	TestPMSVersionSelection/8 TestPMSVersionedChoices
+8	8.3.2	4472	a8531429ff5cfc576877d8f51247722f0cb3402f416286501ec1fd4f506abd9e	Manager	Recognize both blocker strengths and exempt weak self blocks only for the same package version.	TestPMSWeakSelfBlock/8 TestPMSBlockCorpus/8/weak-self TestPMSBlockCorpus/8/strong-self TestPMSBlockCorpus/8/other-slot TestPMSVerifyDependencyChoices/8
+8	8.3.2	4480	f8f0c0de6ceb972b01d68325684e73b4d37ae0d0562a493cb5066fd80e49d9c6	Manager	Respect strong blocks at transitions. Permit weak overlap only if the blocked version leaves the final state.	TestPMSStrongBlockTransition/8 TestPMSBlockExecution/8/weak TestPMSBlockExecution/8/strong TestPMSBlockExecution/8/failed-upgrade
+8	8.3.3	4533	0060ed47dd5e91c064f18b369ca8a4d4c659d5d22dac0d68e7e606e7808fae53	Manager	Require a matching named slot and exclude providers with an unsupported EAPI.	TestPMSSlotRanking/8 TestPMSPreservedSlotEAPI/8 TestPMSSourceSlotRestrictions/8
+8	8.3.3	4540	09652ce63877560424cdee618e31a4ff9ac1e922071aab5f674a6025a6bccf16	Manager	Match explicit subslots and use the slot when an installed subslot is implicit.	TestPMSSourceSlotRestrictions/8 TestPMSVersionedChoices TestPMSPredictedSlotBinding/8
+8	8.3.3	4547	8c159eb3f6b7d1e38dbff5a184675ece6d97cb8b156de0420d5ff3690f386e71	Manager	Match any slot for star without recording an ABI binding or forcing a rebuild.	TestPMSSlotRanking/8 TestPMSSourceSlotRestrictions/8 TestPMSBindingSchedules/8
+8	8.3.3	4552	684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1	Manager	Match any slot for star without recording an ABI binding or forcing a rebuild.	TestPMSSlotRanking/8 TestPMSSourceSlotRestrictions/8 TestPMSBindingSchedules/8
+8	8.3.3	4554	17a9de694fcb1f176b84455b4cdabfe2442b90cfd8344d7a842d709cabf1c35a	Manager	Match any slot for star without recording an ABI binding or forcing a rebuild.	TestPMSSlotRanking/8 TestPMSSourceSlotRestrictions/8 TestPMSBindingSchedules/8
+8	8.3.3	4560	380918b946a526640a40df5dced6516794f3d97bbd9e6bb553d037c4439f31c3	Manager	Bind the best matching installed slot pair at build time and recheck availability across transitions.	TestPMSSlotRanking/8 TestPMSBindingSchedules/8 TestPMSPredictedSlotBinding/8 TestPMSRequiredSlotBinding/8
+8	8.3.3	4562	f89448572811368d0973d211525613c42e3e0020cffd8c48b90a12e3db22a1f8	Manager	Bind the best matching installed slot pair at build time and recheck availability across transitions.	TestPMSSlotRanking/8 TestPMSBindingSchedules/8 TestPMSPredictedSlotBinding/8 TestPMSRequiredSlotBinding/8
+8	8.3.3	4570	a0b3657c496b69b2d81dce0bb43b9dc83b0f24b41d6bb1fc84b9fdbaf95e69e8	Manager	Limit named equals to the requested slot and reserve the recorded subslot form for built dependencies.	TestPMSSourceSlotRestrictions/8 TestPMSSlotRanking/8 TestPMSRequiredSlotBinding/8
+8	8.3.3	4572	249b8e8610a98709259f36a91507c4f2db7b99f8a28464e3fbe3b53569bbc1be	Manager	Limit named equals to the requested slot and reserve the recorded subslot form for built dependencies.	TestPMSSourceSlotRestrictions/8 TestPMSSlotRanking/8 TestPMSRequiredSlotBinding/8
+8	8.3.3	4574	c4de33bbed923b0f97225bb4505b6a7c37a1e208346d2390b9f5c90f612c3f3f	Manager	Record both slot components from the best installed match, including implicit subslots and separate roots.	TestPMSRequiredSlotBinding/8 TestPMSSlotRanking/8 TestPMSBindingRoots/8 TestPMSPrefixSlotBindings/8
+8	8.3.3	4581	d61c3051484d5a711c272cba38831fbdf90b144c281b8b8f98f302c2a44c00a4	Manager	Check enabled equals bindings at build time and reject equals in PDEPEND and any-of branches.	TestPMSSourceSlotRestrictions/8 TestPMSRequiredSlotBinding/8 TestPMSBindingSchedules/8
+8	8.3.4	4591	4479488b3cbe4e5af3615c2980641f57d66c5e882da2d6a10835e10507c38a30	Context	Introduces the six forms of USE dependency.	-
+8	8.3.4	4595	9d41f956e07a988959f22ff18ad882085823360d5a2e36597f12d9d810898bd7	Manager	Require the provider flag enabled.	TestPMSUseDependencyCorpus/8 TestPMSUseDependencyRequirements TestPMSProviderFlags/8
+8	8.3.4	4597	d5185fe17df935de2b623fd70f59083dfdd3ede4ed71d801175dc00e12c828a7	Manager	Require the provider flag enabled.	TestPMSUseDependencyCorpus/8 TestPMSUseDependencyRequirements TestPMSProviderFlags/8
+8	8.3.4	4601	2de1b70413750e966f5879416373697ba34b6478ace0ec529acd6c844c22530c	Manager	Match the caller flag value in both directions.	TestPMSUseDependencyCorpus/8 TestPMSUseDependencyRequirements TestPMSProviderFlags/8
+8	8.3.4	4603	5815b8a17d11aeb8c3f755e694a5b7b4e0f0e0a7e85cc16a1dc7d7f6241d2d5b	Manager	Match the caller flag value in both directions.	TestPMSUseDependencyCorpus/8 TestPMSUseDependencyRequirements TestPMSProviderFlags/8
+8	8.3.4	4608	29b8945c35a5b949f92fd4e470e4db7eacddc05b554a0c41b47c6071ba58606c	Manager	Require the opposite of the caller flag value.	TestPMSUseDependencyCorpus/8 TestPMSUseDependencyRequirements TestPMSProviderFlags/8
+8	8.3.4	4610	83edca3edc3d92467bb921be4a8cde3abb7712ce2171cccdffa59706f7c572d1	Manager	Require the opposite of the caller flag value.	TestPMSUseDependencyCorpus/8 TestPMSUseDependencyRequirements TestPMSProviderFlags/8
+8	8.3.4	4615	77bef4a2fe7bfd0c47914c25385d66854fc85ce12871f0244775d5b4c3e9098b	Manager	Require enabled only when the caller enables the flag. An inactive guard imposes no provider requirement.	TestPMSUseDependencyCorpus/8 TestPMSUseDependencyRequirements TestPMSProviderFlags/8
+8	8.3.4	4617	18c25fe80463d08c520ef0aad6adeb207bc36f3a648248c1d37cf4c4428eaae8	Manager	Require enabled only when the caller enables the flag. An inactive guard imposes no provider requirement.	TestPMSUseDependencyCorpus/8 TestPMSUseDependencyRequirements TestPMSProviderFlags/8
+8	8.3.4	4621	637da155b62ab6bcd55ff942cbf43cd82b38d91151aedc7eff7dcdee1b0307b9	Manager	Require disabled only when the caller disables the flag. An inactive guard imposes no provider requirement.	TestPMSUseDependencyCorpus/8 TestPMSUseDependencyRequirements TestPMSProviderFlags/8
+8	8.3.4	4623	ed94acf52053cc1449d689ea2fd5771e4fb9c801c2cae4266cf42babfbb63ed4	Manager	Require disabled only when the caller disables the flag. An inactive guard imposes no provider requirement.	TestPMSUseDependencyCorpus/8 TestPMSUseDependencyRequirements TestPMSProviderFlags/8
+8	8.3.4	4627	0161779b39b7365d341f1b5f13fb620e1614a8a1da47402f0325b101ea33cffd	Manager	Require a declared disabled flag unless an explicit default supplies it.	TestPMSUseDependencyCorpus/8 TestPMSUseDependencyRequirements TestPMSProviderFlags/8
+8	8.3.4	4629	e086fb937e1236fddb6df733db59c3524295bed84b96164809a876c1f363a38e	Manager	Require a declared disabled flag unless an explicit default supplies it.	TestPMSUseDependencyCorpus/8 TestPMSUseDependencyRequirements TestPMSProviderFlags/8
+8	8.3.4	4630	293b62ab85d65302f21b73d477c0a9f66b4f02159a4c585fcd47d03a2e5b4aca	Manager	Conjoin every comma-separated constraint, including repeated and conflicting entries.	TestPMSUseDependencyCorpus/8 TestPMSUseDependencyRequirements TestPMSProviderFlags/8
+8	8.3.4	4632	47254fefd52b373f174ef5467b45fba06d5fc27c539417b5eee0dc945de67b6f	Manager	Conjoin every comma-separated constraint, including repeated and conflicting entries.	TestPMSUseDependencyCorpus/8 TestPMSUseDependencyRequirements TestPMSProviderFlags/8
+8	8.3.4	4635	0c4136fd67a84f5ad450782f82803f90fd4f6cf4848e65bd911d01dab49a5546	Manager	Default an absent flag to the specified polarity without replacing a declared value.	TestPMSUseDependencyCorpus/8 TestPMSUseDependencyRequirements TestPMSProviderFlags/8
+8	8.3.4	4644	82f0d24dd48716186219be2863b16a7ee229ea2b11d12bed4f40247e68bec131	Manager	Reject an applied requirement on an undeclared flag without a default. Inactive conditional requirements are not applied. Compare the documented Portage and pkgcore differences.	TestPMSUseDependencyCorpus/8 TestPMSUseDependencyRequirements TestPMSProviderFlags/8
+8	8.3.4	4652	5bc1a7b179fd8d555008da78cc57417adc8b5a8a80b641d20eea426681d3573e	Author	Authors cannot rely on how legacy providers without profile injection treat implicit flags.	-
+8	8.3.4	4659	03063f56b770e7b827d34eea30ed460b582fec6383ea889d80645f3a1fd1f51f	Manager	Require every caller-relative flag in the effective owner domain, including inactive and blocked atoms.	TestPMSDependencyFlagDomain/8
 8	9.1	4675	18acc99f4640f3119e56865a11f41d5641746ba4b7c702976f4b307994c5b4ca	Open	-	-
 8	9.1	4689	8c69c8693745f7a4b40c46c57908fa64a409f164f896f86171d30274b8972b72	Open	-	-
 8	9.1	4696	4e67e76722f0081b083d84dba82b85e54305d3a567557026901e60c7299e90c7	Open	-	-
@@ -2077,91 +2077,91 @@ EAPI	Section	Line	SHA256	Scope	Review	Cases
 9	7.4	1959	d4ad96bb90e4423a7692d0c82ef079b7bb77f9cc4ed48a2b31501271050e5a08	Manager	Use short names for ebuild and exported eclass phases and a hyphen for no phases. Optional legacy cache support is inactive.	TestPMSMetadataCorpus/9/unset TestPMSMetadataCorpus/9/empty TestPMSMetadataCorpus/9/explicit TestPMSMetadataInvariance/9/phases
 9	7.4	1969	fa44b9d72e41aa543d22679690e6ef0e64e19f89ddb4b508be6a00af54fe1287	Author	Forbids variable conditions on inheritance or phase definitions in the recipe.	-
 9	7.4	1989	d19c42de90cd9a47eb1b4e9f610839e97d3972a19ec947edb8e666319410b791	Manager	Check the EAPI 9 export boundary for magic variables.	TestPMSMagicEclassVariables/9 TestPMSEnvironmentCorpus/9/eclasses/batch TestPMSEnvironmentCorpus/9/eclasses/split
-9	8.1	2100	f1f40766569b0a5380575a166decff3be0fe0725cbfaf4c6992253e05ef37d27	Open	-	-
-9	8.1	2102	9c67c7b1783fbb8ef6ede2b27c8887a9e07bce27c0e5060c091f7d1ab6f8331a	Open	-	-
-9	8.1	2107	05aea7c8a50fe1449f8725c65b88300e6a8a5b149f49b95e1629990542158985	Open	-	-
-9	8.1	2110	91bba56f22f7d3f688e5b9702785d9146af7fe7c36ebae11ef5b31c0d798ca51	Open	-	-
-9	8.1	2112	448184a64001c0e303b5816cd12841c5596b82239f283a974fafa2fc5da99e23	Open	-	-
-9	8.1	2115	38228494f9dd1d7a1e2e4f5abd88f9344a3bfaa0d448f1b094a410135ce8c5f7	Open	-	-
-9	8.1	2119	d0bde1edf5e34ca39f4f220c25c97533b6974ee783270463ba4b36df09339c5e	Open	-	-
-9	8.1	2122	15a47893e332272411c16653018a9468f94ac7efd3657e5660e67f1d7c41f66d	Open	-	-
-9	8.1	2147	85fab115ee211d477c88b630799dd73cbdf0c22e9bc729acd0510a15014a98d0	Open	-	-
-9	8.1	2149	5361446136a68da0f0eb20b1fbeea2f0df3483ce2b48522f566fede40da04565	Open	-	-
-9	8.2	2154	1f54a5165b82edd79491daa41ca329c163fa3349d42c819759243b4f988cf4c8	Open	-	-
-9	8.2	2159	a8145bf6a62110ab017bdf7acf6ce9762f3a47b256813990d27c69fe6d4fcc2a	Open	-	-
-9	8.2	2162	9751e38cd3d7b32740b07395e8eb15239cb3dd6cce3fba9ee67a2f403f04e4ad	Open	-	-
-9	8.2	2166	287f5e0a761b7ad43e7adde3cdc7f1a23721b025f6867c805861bd2f7248768a	Open	-	-
-9	8.2	2168	cdcf36b1e15a4f20365a5b2be74799321d639585705869b76f93fe4924690ddf	Open	-	-
-9	8.2	2170	6f579ee709cce7a2ee09a34155a7cbcd8da691dad9d8decad191871d32560b40	Open	-	-
-9	8.2	2173	95fb9c899fbb36b685d4ffb79f7b9229879e9629e9d7fcc687ad6029f0d1e9a5	Open	-	-
-9	8.2	2175	f417a2d0250c8f12be5b28c1c0ba311ce884df15168cfd31930d855c3f830018	Open	-	-
-9	8.2	2180	2513d6b1235cc532f6c0b4fa76f713ad678f78bff274ab42c8be5eeaeab121ad	Open	-	-
-9	8.2	2186	3b247f051c31b6e0417d318772f97aee2c5152c463aa66744d0b63a0139fdcc7	Open	-	-
-9	8.2	2189	b257ebf6148a635f7bdf91508d3963fdbe4a3f33875bbffee08631e0380d58c1	Open	-	-
-9	8.2	2193	f36922c77d7f3371f2eb710457ca801c2ce3fee73fd114e76969ebe0fa89acb9	Open	-	-
-9	8.2	2201	6036db3525ce6311431386901bcd776f517dd474e6878ac6a8118cc916d4e44e	Open	-	-
-9	8.2.1	2222	9014f5b4747005ec0214ff83eb49b545e0eac55be65a762f50e72831ec10a888	Open	-	-
-9	8.2.2	2226	8e39e3ec303d75a62648310af49c686e0b81fbbc1a2de544ae121461a2c250b0	Open	-	-
-9	8.2.2	2228	ac7cd8c999521976fb216fe68c3e10352deecc567aa8796729b46f8dd8975479	Open	-	-
-9	8.2.3	2233	cd6f6250fbb007cdce6fe56ba88b3da6368ddc177836fbae064175ed7962acce	Open	-	-
-9	8.2.3	2236	5fba5f5feb78c81108ae5f1c8071098ed04f55bb702cdb102236a605994e76cf	Open	-	-
-9	8.2.3	2239	4ae5ee7eed9e226e4f5a817814b484d838838d87b7d6ea073414ae33b64e953a	Open	-	-
-9	8.2.4	2244	495e4c431f5177cc958ce5d887d2d2fbf453f530879e7bdba7f570296c9018e0	Open	-	-
-9	8.2.4	2247	832cb458956d705244f6353fc13295bc43e842e55478be72cf4e5a72d29e52af	Open	-	-
-9	8.2.4	2248	c22f5f886463bed22d2f98e020cb29df3072b4e17f66edfc21169b9fe0c9c2a3	Open	-	-
-9	8.2.5	2269	631d6ad86395402c9b0beaff7207dc524d417155442ba1af678625410e512d4b	Open	-	-
-9	8.2.5	2272	1ed0c18fb57177fda6cf0a605e6e0ea4309f6940a024d6d30f5d4c1bafec832b	Open	-	-
-9	8.3	2276	1552baf5fc8cf1cbe4d288ae365249d1ab8aaf7f0b2386aff9fe2f6398eb00a5	Open	-	-
-9	8.3	2280	91478e2ce31ed7715c156f095819dce00476a4f8b88ac3785cc79e1d09fff75d	Open	-	-
-9	8.3	2282	aa9b8c98edd97f09790d77284ffc79d84b064f753a28ece8f46243aa7e4fdc8d	Open	-	-
-9	8.3	2285	624481cd98e0df51f229b935265ff610e7d40c6f86e8d29ae6a72181b4916c74	Open	-	-
-9	8.3	2289	a65784b53e071a66514eec9e723a9fe72307bb171a2895befbfb5a634bda0192	Open	-	-
-9	8.3	2296	a25fcdc2abd0d90e806f4adddc257c1ea4a483e0aadae62f14e07d273fa1a2f6	Open	-	-
-9	8.3.1	2337	bfc21714e96b83587bace0a05d839d39bffbaf5aca8c001fe172ae6d38d5050d	Open	-	-
-9	8.3.1	2339	dabd3aff769f07eb2965401eb029974ebba3407afd02b26ddb564ea5f8efae72	Open	-	-
-9	8.3.1	2340	ba1a784f303b3d231a61e027e9db4192176f8818b42319a3d97fd38ca1f95a51	Open	-	-
-9	8.3.1	2342	b60080dc8b8982d2a2bff6f8f3715c1939614dc553cd223ef21832b88c815866	Open	-	-
-9	8.3.1	2343	9eeebe35df921e896ca4fecdf971209f9a7bdb057b0f6681919b41b5e739ecea	Open	-	-
-9	8.3.1	2345	380918b946a526640a40df5dced6516794f3d97bbd9e6bb553d037c4439f31c3	Open	-	-
-9	8.3.1	2346	c118d7a60a301a5012c9cf3444c7515329b41e61cb5ded0cbdb9f669cd0b4efb	Open	-	-
-9	8.3.1	2352	7ace431cb61584cb9b8dc7ec08cf38ac0a2d649660be86d349fb43108b542fa4	Open	-	-
-9	8.3.1	2353	f408878ffbaca5a67bd3b040c1d06d79d8aea78db23852caeb2526f17af7dbb7	Open	-	-
-9	8.3.1	2355	92a00d7d91da9f0f06c3f218c49c9b98323469962b291365b85d3c16b6b7f95f	Open	-	-
-9	8.3.1	2356	70e411683155371a978466e389f3f63041e500dd581349db3832fe28cc310488	Open	-	-
-9	8.3.1	2358	62b67e1f685b7fef51102005dddd27774be3fee38c42965c53aab035d0b6b221	Open	-	-
-9	8.3.1	2359	805eafa3f909c77e3cd1ceddd2fb748a8e260ee1ce2431de1fa65657b9b1abf6	Open	-	-
-9	8.3.2	2363	a8531429ff5cfc576877d8f51247722f0cb3402f416286501ec1fd4f506abd9e	Open	-	-
-9	8.3.2	2367	f8f0c0de6ceb972b01d68325684e73b4d37ae0d0562a493cb5066fd80e49d9c6	Open	-	-
-9	8.3.3	2392	ae9f4bd3a65ed8acc041b88f945f807e226e2034fdc8fc23f6515fbebb2882b0	Open	-	-
-9	8.3.3	2396	09652ce63877560424cdee618e31a4ff9ac1e922071aab5f674a6025a6bccf16	Open	-	-
-9	8.3.3	2399	8c159eb3f6b7d1e38dbff5a184675ece6d97cb8b156de0420d5ff3690f386e71	Open	-	-
-9	8.3.3	2402	684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1	Open	-	-
-9	8.3.3	2403	17a9de694fcb1f176b84455b4cdabfe2442b90cfd8344d7a842d709cabf1c35a	Open	-	-
-9	8.3.3	2407	380918b946a526640a40df5dced6516794f3d97bbd9e6bb553d037c4439f31c3	Open	-	-
-9	8.3.3	2408	f89448572811368d0973d211525613c42e3e0020cffd8c48b90a12e3db22a1f8	Open	-	-
-9	8.3.3	2413	a0b3657c496b69b2d81dce0bb43b9dc83b0f24b41d6bb1fc84b9fdbaf95e69e8	Open	-	-
-9	8.3.3	2414	170a465a2474e81c9417adc6e9a7976fc40dfa9c923d60b72c83522aa08d1a48	Open	-	-
-9	8.3.3	2416	cf388fe15b84eb6e5bf4914c08020fbc7599019065ef49fd6456b61d9e390333	Open	-	-
-9	8.3.3	2423	d61c3051484d5a711c272cba38831fbdf90b144c281b8b8f98f302c2a44c00a4	Open	-	-
-9	8.3.4	2431	4479488b3cbe4e5af3615c2980641f57d66c5e882da2d6a10835e10507c38a30	Open	-	-
-9	8.3.4	2433	9d41f956e07a988959f22ff18ad882085823360d5a2e36597f12d9d810898bd7	Open	-	-
-9	8.3.4	2434	d5185fe17df935de2b623fd70f59083dfdd3ede4ed71d801175dc00e12c828a7	Open	-	-
-9	8.3.4	2436	2de1b70413750e966f5879416373697ba34b6478ace0ec529acd6c844c22530c	Open	-	-
-9	8.3.4	2437	5815b8a17d11aeb8c3f755e694a5b7b4e0f0e0a7e85cc16a1dc7d7f6241d2d5b	Open	-	-
-9	8.3.4	2440	29b8945c35a5b949f92fd4e470e4db7eacddc05b554a0c41b47c6071ba58606c	Open	-	-
-9	8.3.4	2441	83edca3edc3d92467bb921be4a8cde3abb7712ce2171cccdffa59706f7c572d1	Open	-	-
-9	8.3.4	2444	77bef4a2fe7bfd0c47914c25385d66854fc85ce12871f0244775d5b4c3e9098b	Open	-	-
-9	8.3.4	2445	18c25fe80463d08c520ef0aad6adeb207bc36f3a648248c1d37cf4c4428eaae8	Open	-	-
-9	8.3.4	2447	637da155b62ab6bcd55ff942cbf43cd82b38d91151aedc7eff7dcdee1b0307b9	Open	-	-
-9	8.3.4	2448	ed94acf52053cc1449d689ea2fd5771e4fb9c801c2cae4266cf42babfbb63ed4	Open	-	-
-9	8.3.4	2450	0161779b39b7365d341f1b5f13fb620e1614a8a1da47402f0325b101ea33cffd	Open	-	-
-9	8.3.4	2451	e086fb937e1236fddb6df733db59c3524295bed84b96164809a876c1f363a38e	Open	-	-
-9	8.3.4	2452	293b62ab85d65302f21b73d477c0a9f66b4f02159a4c585fcd47d03a2e5b4aca	Open	-	-
-9	8.3.4	2453	47254fefd52b373f174ef5467b45fba06d5fc27c539417b5eee0dc945de67b6f	Open	-	-
-9	8.3.4	2454	0c4136fd67a84f5ad450782f82803f90fd4f6cf4848e65bd911d01dab49a5546	Open	-	-
-9	8.3.4	2459	82f0d24dd48716186219be2863b16a7ee229ea2b11d12bed4f40247e68bec131	Open	-	-
-9	8.3.4	2464	5bc1a7b179fd8d555008da78cc57417adc8b5a8a80b641d20eea426681d3573e	Open	-	-
-9	8.3.4	2467	03063f56b770e7b827d34eea30ed460b582fec6383ea889d80645f3a1fd1f51f	Open	-	-
+9	8.1	2100	f1f40766569b0a5380575a166decff3be0fe0725cbfaf4c6992253e05ef37d27	Context	Introduces dependency classes and the phase tables reviewed separately.	-
+9	8.1	2102	9c67c7b1783fbb8ef6ede2b27c8887a9e07bce27c0e5060c091f7d1ab6f8331a	Manager	Require build inputs before source phases and through the build. The setup boundary depends on the EAPI. Binary installation can omit build inputs.	TestPMSBuildAvailability/9 TestPMSPhaseAvailability/9/DEPEND TestPMSBinaryBuildOrder/9
+9	8.1	2107	05aea7c8a50fe1449f8725c65b88300e6a8a5b149f49b95e1629990542158985	Manager	Check runtime dependencies before using the merged result, including cycles and replacements.	TestPMSPhaseAvailability/9/RDEPEND TestPMSDependencyCycle/9/runtime TestPMSBatchExecution/9/upgrade
+9	8.1	2110	91bba56f22f7d3f688e5b9702785d9146af7fe7c36ebae11ef5b31c0d798ca51	Manager	Require post dependencies by the end of the transaction.	TestPMSPhaseAvailability/9/PDEPEND TestPMSPostBatch/9
+9	8.1	2112	448184a64001c0e303b5816cd12841c5596b82239f283a974fafa2fc5da99e23	Manager	Keep native build tools in BROOT and target libraries in SYSROOT. Which target binaries may be executed is an ebuild obligation.	TestPMSPhaseAvailability/9/BDEPEND TestPMSPhaseAvailability/9/DEPEND TestPMSBindingRoots/9 TestPMSQueryDomains/9
+9	8.1	2115	38228494f9dd1d7a1e2e4f5abd88f9344a3bfaa0d448f1b094a410135ce8c5f7	Manager	Keep native build tools in BROOT and target libraries in SYSROOT. Which target binaries may be executed is an ebuild obligation.	TestPMSPhaseAvailability/9/BDEPEND TestPMSPhaseAvailability/9/DEPEND TestPMSBindingRoots/9 TestPMSQueryDomains/9
+9	8.1	2119	d0bde1edf5e34ca39f4f220c25c97533b6974ee783270463ba4b36df09339c5e	Manager	Keep native build tools in BROOT and target libraries in SYSROOT. Which target binaries may be executed is an ebuild obligation.	TestPMSPhaseAvailability/9/BDEPEND TestPMSPhaseAvailability/9/DEPEND TestPMSBindingRoots/9 TestPMSQueryDomains/9
+9	8.1	2122	15a47893e332272411c16653018a9468f94ac7efd3657e5660e67f1d7c41f66d	Manager	Check IDEPEND in the native install root for source and binary merges. Removal hooks cannot assume the same tools remain installed.	TestPMSPhaseAvailability/9/IDEPEND TestPMSBinaryBuildOrder/9 TestPMSRemovalAvailability/9
+9	8.1	2147	85fab115ee211d477c88b630799dd73cbdf0c22e9bc729acd0510a15014a98d0	Context	Introduces dependency classes and the phase tables reviewed separately.	-
+9	8.1	2149	5361446136a68da0f0eb20b1fbeea2f0df3483ce2b48522f566fede40da04565	Manager	Apply the field-specific group grammar. HOMEPAGE in this edition is a URI list.	TestPMSGroupSyntax/9 TestPMSHomepage/9/index TestPMSHomepage/9/snapshot
+9	8.2	2154	1f54a5165b82edd79491daa41ca329c163fa3349d42c819759243b4f988cf4c8	Manager	Enforce token boundaries without splitting punctuation within URIs or USE defaults.	TestPMSDependencySpacing/9 TestPMSGroupSyntax/9 TestPMSAtomGrammar/9 TestPMSSourceGroups TestPMSHomepageCache/9
+9	8.2	2159	a8145bf6a62110ab017bdf7acf6ce9762f3a47b256813990d27c69fe6d4fcc2a	Manager	Parse the supported dependency classes and validate inactive branches.	TestPMSCacheExpressions/9/DEPEND TestPMSCacheExpressions/9/BDEPEND TestPMSCacheExpressions/9/RDEPEND TestPMSCacheExpressions/9/PDEPEND TestPMSCacheExpressions/9/IDEPEND TestPMSAtomGrammar/9
+9	8.2	2162	9751e38cd3d7b32740b07395e8eb15239cb3dd6cce3fba9ee67a2f403f04e4ad	Manager	Allow URI arrows only with a simple target filename.	TestPMSSourceGroups TestPMSFetchRequests/9/full-uri TestPMSFetchRequests/9/implicit-rename
+9	8.2	2166	287f5e0a761b7ad43e7adde3cdc7f1a23721b025f6867c805861bd2f7248768a	Manager	Accept flat filenames and select the enabled entries for the manifest.	TestPMSSourceGroups TestPMSDistfileNames
+9	8.2	2168	cdcf36b1e15a4f20365a5b2be74799321d639585705869b76f93fe4924690ddf	Manager	Validate license names in every branch and locate their texts.	TestPMSCacheDeclarations/9/license TestPMSLicenseFiles/9/inactive
+9	8.2	2170	6f579ee709cce7a2ee09a34155a7cbcd8da691dad9d8decad191871d32560b40	Manager	Evaluate positive and negative USE assertions and reject malformed tokens.	TestPMSRequiredUse/9 TestPMSGroupSyntax/9 TestPMSCacheExpressions/9/REQUIRED_USE
+9	8.2	2173	95fb9c899fbb36b685d4ffb79f7b9229879e9629e9d7fcc687ad6029f0d1e9a5	Manager	Evaluate simple tokens and conditionals in RESTRICT and PROPERTIES.	TestPMSGroupSyntax/9 TestPMSCacheExpressions/9/PROPERTIES TestPMSCacheExpressions/9/RESTRICT TestPMSProperties/9/inactive
+9	8.2	2175	f417a2d0250c8f12be5b28c1c0ba311ce884df15168cfd31930d855c3f830018	Manager	Require nonempty explicit groups and all members of an enabled conjunction, including nested alternatives.	TestPMSGroupSyntax/9 TestPMSDependencyChoices/9 TestPMSPackageChoices/9/nested TestPMSUseChoices/9/any
+9	8.2	2180	2513d6b1235cc532f6c0b4fa76f713ad678f78bff274ab42c8be5eeaeab121ad	Manager	Permit nonempty alternatives only in package dependencies, licenses and REQUIRED_USE.	TestPMSGroupSyntax/9 TestPMSLicenseAlternatives/9 TestPMSDependencyChoices/9 TestPMSHomepage/9/index
+9	8.2	2186	3b247f051c31b6e0417d318772f97aee2c5152c463aa66744d0b63a0139fdcc7	Manager	Limit exclusive and at-most-one groups to REQUIRED_USE.	TestPMSGroupSyntax/9 TestPMSUseChoices/9/exactly TestPMSUseChoices/9/at-most
+9	8.2	2189	b257ebf6148a635f7bdf91508d3963fdbe4a3f33875bbffee08631e0380d58c1	Manager	Limit exclusive and at-most-one groups to REQUIRED_USE.	TestPMSGroupSyntax/9 TestPMSUseChoices/9/exactly TestPMSUseChoices/9/at-most
+9	8.2	2193	f36922c77d7f3371f2eb710457ca801c2ce3fee73fd114e76969ebe0fa89acb9	Manager	Check positive and negated guards and require all children when enabled.	TestPMSGroupSyntax/9 TestPMSDependencyChoices/9 TestPMSUseChoices/9/any TestPMSSourceGroups
+9	8.2	2201	6036db3525ce6311431386901bcd776f517dd474e6878ac6a8118cc916d4e44e	Manager	Enforce token boundaries without splitting punctuation within URIs or USE defaults.	TestPMSDependencySpacing/9 TestPMSGroupSyntax/9 TestPMSAtomGrammar/9 TestPMSSourceGroups TestPMSHomepageCache/9
+9	8.2.1	2222	9014f5b4747005ec0214ff83eb49b545e0eac55be65a762f50e72831ec10a888	Manager	Require nonempty explicit groups and all members of an enabled conjunction, including nested alternatives.	TestPMSGroupSyntax/9 TestPMSDependencyChoices/9 TestPMSPackageChoices/9/nested TestPMSUseChoices/9/any
+9	8.2.2	2226	8e39e3ec303d75a62648310af49c686e0b81fbbc1a2de544ae121461a2c250b0	Manager	Check positive and negated guards and require all children when enabled.	TestPMSGroupSyntax/9 TestPMSDependencyChoices/9 TestPMSUseChoices/9/any TestPMSSourceGroups
+9	8.2.2	2228	ac7cd8c999521976fb216fe68c3e10352deecc567aa8796729b46f8dd8975479	Manager	Check IUSE_EFFECTIVE even in inactive branches and after a syntax cache hit.	TestPMSDependencyFlagDomain/9 TestPMSMetadataFlagDomain/9 TestPMSHomepage/9/index TestPMSHomepage/9/snapshot
+9	8.2.3	2233	cd6f6250fbb007cdce6fe56ba88b3da6368ddc177836fbae064175ed7962acce	Manager	Exclude inactive direct conditionals, preserve nested conjunctions, and count a blocker when its operand does not match.	TestPMSUseChoices/9/any TestPMSLicenseAlternatives/9 TestPMSDependencyChoices/9 TestPMSVerifyDependencyChoices/9 TestPMSPackageChoices/9/weak TestPMSPackageChoices/9/strong
+9	8.2.3	2236	5fba5f5feb78c81108ae5f1c8071098ed04f55bb702cdb102236a605994e76cf	Manager	Exclude inactive direct conditionals, preserve nested conjunctions, and count a blocker when its operand does not match.	TestPMSUseChoices/9/any TestPMSLicenseAlternatives/9 TestPMSDependencyChoices/9 TestPMSVerifyDependencyChoices/9 TestPMSPackageChoices/9/weak TestPMSPackageChoices/9/strong
+9	8.2.3	2239	4ae5ee7eed9e226e4f5a817814b484d838838d87b7d6ea073414ae33b64e953a	Manager	Legacy empty-choice success is inactive. Reject literal empty groups and fail any-of with no active member.	TestPMSGroupSyntax/9 TestPMSUseChoices/9/any TestPMSDependencyChoices/9
+9	8.2.4	2244	495e4c431f5177cc958ce5d887d2d2fbf453f530879e7bdba7f570296c9018e0	Manager	Count exactly one matching immediate child after excluding inactive direct conditionals. Legacy empty-choice success is inactive.	TestPMSUseChoices/9/exactly TestPMSGroupSyntax/9 TestPMSRequiredUse/9
+9	8.2.4	2247	832cb458956d705244f6353fc13295bc43e842e55478be72cf4e5a72d29e52af	Manager	Count exactly one matching immediate child after excluding inactive direct conditionals. Legacy empty-choice success is inactive.	TestPMSUseChoices/9/exactly TestPMSGroupSyntax/9 TestPMSRequiredUse/9
+9	8.2.4	2248	c22f5f886463bed22d2f98e020cb29df3072b4e17f66edfc21169b9fe0c9c2a3	Manager	Count exactly one matching immediate child after excluding inactive direct conditionals. Legacy empty-choice success is inactive.	TestPMSUseChoices/9/exactly TestPMSGroupSyntax/9 TestPMSRequiredUse/9
+9	8.2.5	2269	631d6ad86395402c9b0beaff7207dc524d417155442ba1af678625410e512d4b	Manager	Allow zero or one matching immediate child, excluding inactive direct conditionals.	TestPMSUseChoices/9/at-most TestPMSRequiredUse/9
+9	8.2.5	2272	1ed0c18fb57177fda6cf0a605e6e0ea4309f6940a024d6d30f5d4c1bafec832b	Manager	Allow zero or one matching immediate child, excluding inactive direct conditionals.	TestPMSUseChoices/9/at-most TestPMSRequiredUse/9
+9	8.3	2276	1552baf5fc8cf1cbe4d288ae365249d1ab8aaf7f0b2386aff9fe2f6398eb00a5	Manager	Require a valid category and package and an operator with a version. Check malformed atoms inside groups as well.	TestPMSAtomGrammar/9 TestPMSPlanAtomGrammar/9 TestPMSBinaryAtomGrammar/9
+9	8.3	2280	91478e2ce31ed7715c156f095819dce00476a4f8b88ac3785cc79e1d09fff75d	Manager	Require a valid category and package and an operator with a version. Check malformed atoms inside groups as well.	TestPMSAtomGrammar/9 TestPMSPlanAtomGrammar/9 TestPMSBinaryAtomGrammar/9
+9	8.3	2282	aa9b8c98edd97f09790d77284ffc79d84b064f753a28ece8f46243aa7e4fdc8d	Manager	Require a valid category and package and an operator with a version. Check malformed atoms inside groups as well.	TestPMSAtomGrammar/9 TestPMSPlanAtomGrammar/9 TestPMSBinaryAtomGrammar/9
+9	8.3	2285	624481cd98e0df51f229b935265ff610e7d40c6f86e8d29ae6a72181b4916c74	Manager	Accept named slots and check historical EAPI limits when reading installed records.	TestPMSAtomGrammar/9 TestPMSSourceSlotRestrictions/9 TestPMSPreservedSlotEAPI/9
+9	8.3	2289	a65784b53e071a66514eec9e723a9fe72307bb171a2895befbfb5a634bda0192	Manager	Enforce one USE list after any slot specification.	TestPMSAtomGrammar/9 TestPMSPlanAtomGrammar/9 TestPMSUseDependencyCorpus/9
+9	8.3	2296	a25fcdc2abd0d90e806f4adddc257c1ea4a483e0aadae62f14e07d273fa1a2f6	Manager	Enforce one USE list after any slot specification.	TestPMSAtomGrammar/9 TestPMSPlanAtomGrammar/9 TestPMSUseDependencyCorpus/9
+9	8.3.1	2337	bfc21714e96b83587bace0a05d839d39bffbaf5aca8c001fe172ae6d38d5050d	Context	Introduces the version operators below.	-
+9	8.3.1	2339	dabd3aff769f07eb2965401eb029974ebba3407afd02b26ddb564ea5f8efae72	Manager	Check inclusive and strict ordering with both accepting and rejecting provider versions.	TestPMSVersionSelection/9 TestPMSVersionedChoices
+9	8.3.1	2340	ba1a784f303b3d231a61e027e9db4192176f8818b42319a3d97fd38ca1f95a51	Manager	Check inclusive and strict ordering with both accepting and rejecting provider versions.	TestPMSVersionSelection/9 TestPMSVersionedChoices
+9	8.3.1	2342	b60080dc8b8982d2a2bff6f8f3715c1939614dc553cd223ef21832b88c815866	Manager	Check inclusive and strict ordering with both accepting and rejecting provider versions.	TestPMSVersionSelection/9 TestPMSVersionedChoices
+9	8.3.1	2343	9eeebe35df921e896ca4fecdf971209f9a7bdb057b0f6681919b41b5e739ecea	Manager	Check inclusive and strict ordering with both accepting and rejecting provider versions.	TestPMSVersionSelection/9 TestPMSVersionedChoices
+9	8.3.1	2345	380918b946a526640a40df5dced6516794f3d97bbd9e6bb553d037c4439f31c3	Manager	Match equality and whole-component prefixes. Require a valid version before the asterisk and reject other operators.	TestPMSVersionSelection/9 TestPMSVersionWildcards TestPMSAtomGrammar/9
+9	8.3.1	2346	c118d7a60a301a5012c9cf3444c7515329b41e61cb5ded0cbdb9f669cd0b4efb	Manager	Match equality and whole-component prefixes. Require a valid version before the asterisk and reject other operators.	TestPMSVersionSelection/9 TestPMSVersionWildcards TestPMSAtomGrammar/9
+9	8.3.1	2352	7ace431cb61584cb9b8dc7ec08cf38ac0a2d649660be86d349fb43108b542fa4	Manager	Ignore revisions for tilde matches while preserving other version components.	TestPMSVersionSelection/9 TestPMSVersionedChoices
+9	8.3.1	2353	f408878ffbaca5a67bd3b040c1d06d79d8aea78db23852caeb2526f17af7dbb7	Manager	Ignore revisions for tilde matches while preserving other version components.	TestPMSVersionSelection/9 TestPMSVersionedChoices
+9	8.3.1	2355	92a00d7d91da9f0f06c3f218c49c9b98323469962b291365b85d3c16b6b7f95f	Manager	Check inclusive and strict ordering with both accepting and rejecting provider versions.	TestPMSVersionSelection/9 TestPMSVersionedChoices
+9	8.3.1	2356	70e411683155371a978466e389f3f63041e500dd581349db3832fe28cc310488	Manager	Check inclusive and strict ordering with both accepting and rejecting provider versions.	TestPMSVersionSelection/9 TestPMSVersionedChoices
+9	8.3.1	2358	62b67e1f685b7fef51102005dddd27774be3fee38c42965c53aab035d0b6b221	Manager	Check inclusive and strict ordering with both accepting and rejecting provider versions.	TestPMSVersionSelection/9 TestPMSVersionedChoices
+9	8.3.1	2359	805eafa3f909c77e3cd1ceddd2fb748a8e260ee1ce2431de1fa65657b9b1abf6	Manager	Check inclusive and strict ordering with both accepting and rejecting provider versions.	TestPMSVersionSelection/9 TestPMSVersionedChoices
+9	8.3.2	2363	a8531429ff5cfc576877d8f51247722f0cb3402f416286501ec1fd4f506abd9e	Manager	Recognize both blocker strengths and exempt weak self blocks only for the same package version.	TestPMSWeakSelfBlock/9 TestPMSBlockCorpus/9/weak-self TestPMSBlockCorpus/9/strong-self TestPMSBlockCorpus/9/other-slot TestPMSVerifyDependencyChoices/9
+9	8.3.2	2367	f8f0c0de6ceb972b01d68325684e73b4d37ae0d0562a493cb5066fd80e49d9c6	Manager	Respect strong blocks at transitions. Permit weak overlap only if the blocked version leaves the final state.	TestPMSStrongBlockTransition/9 TestPMSBlockExecution/9/weak TestPMSBlockExecution/9/strong TestPMSBlockExecution/9/failed-upgrade
+9	8.3.3	2392	ae9f4bd3a65ed8acc041b88f945f807e226e2034fdc8fc23f6515fbebb2882b0	Manager	Require a matching named slot and exclude providers with an unsupported EAPI.	TestPMSSlotRanking/9 TestPMSPreservedSlotEAPI/9 TestPMSSourceSlotRestrictions/9
+9	8.3.3	2396	09652ce63877560424cdee618e31a4ff9ac1e922071aab5f674a6025a6bccf16	Manager	Match explicit subslots and use the slot when an installed subslot is implicit.	TestPMSSourceSlotRestrictions/9 TestPMSVersionedChoices TestPMSPredictedSlotBinding/9
+9	8.3.3	2399	8c159eb3f6b7d1e38dbff5a184675ece6d97cb8b156de0420d5ff3690f386e71	Manager	Match any slot for star without recording an ABI binding or forcing a rebuild.	TestPMSSlotRanking/9 TestPMSSourceSlotRestrictions/9 TestPMSBindingSchedules/9
+9	8.3.3	2402	684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1	Manager	Match any slot for star without recording an ABI binding or forcing a rebuild.	TestPMSSlotRanking/9 TestPMSSourceSlotRestrictions/9 TestPMSBindingSchedules/9
+9	8.3.3	2403	17a9de694fcb1f176b84455b4cdabfe2442b90cfd8344d7a842d709cabf1c35a	Manager	Match any slot for star without recording an ABI binding or forcing a rebuild.	TestPMSSlotRanking/9 TestPMSSourceSlotRestrictions/9 TestPMSBindingSchedules/9
+9	8.3.3	2407	380918b946a526640a40df5dced6516794f3d97bbd9e6bb553d037c4439f31c3	Manager	Bind the best matching installed slot pair at build time and recheck availability across transitions.	TestPMSSlotRanking/9 TestPMSBindingSchedules/9 TestPMSPredictedSlotBinding/9 TestPMSRequiredSlotBinding/9
+9	8.3.3	2408	f89448572811368d0973d211525613c42e3e0020cffd8c48b90a12e3db22a1f8	Manager	Bind the best matching installed slot pair at build time and recheck availability across transitions.	TestPMSSlotRanking/9 TestPMSBindingSchedules/9 TestPMSPredictedSlotBinding/9 TestPMSRequiredSlotBinding/9
+9	8.3.3	2413	a0b3657c496b69b2d81dce0bb43b9dc83b0f24b41d6bb1fc84b9fdbaf95e69e8	Manager	Limit named equals to the requested slot and reserve the recorded subslot form for built dependencies.	TestPMSSourceSlotRestrictions/9 TestPMSSlotRanking/9 TestPMSRequiredSlotBinding/9
+9	8.3.3	2414	170a465a2474e81c9417adc6e9a7976fc40dfa9c923d60b72c83522aa08d1a48	Manager	Limit named equals to the requested slot and reserve the recorded subslot form for built dependencies.	TestPMSSourceSlotRestrictions/9 TestPMSSlotRanking/9 TestPMSRequiredSlotBinding/9
+9	8.3.3	2416	cf388fe15b84eb6e5bf4914c08020fbc7599019065ef49fd6456b61d9e390333	Manager	Record both slot components from the best installed match, including implicit subslots and separate roots.	TestPMSRequiredSlotBinding/9 TestPMSSlotRanking/9 TestPMSBindingRoots/9 TestPMSPrefixSlotBindings/9
+9	8.3.3	2423	d61c3051484d5a711c272cba38831fbdf90b144c281b8b8f98f302c2a44c00a4	Manager	Check enabled equals bindings at build time and reject equals in PDEPEND and any-of branches.	TestPMSSourceSlotRestrictions/9 TestPMSRequiredSlotBinding/9 TestPMSBindingSchedules/9
+9	8.3.4	2431	4479488b3cbe4e5af3615c2980641f57d66c5e882da2d6a10835e10507c38a30	Context	Introduces the six forms of USE dependency.	-
+9	8.3.4	2433	9d41f956e07a988959f22ff18ad882085823360d5a2e36597f12d9d810898bd7	Manager	Require the provider flag enabled.	TestPMSUseDependencyCorpus/9 TestPMSUseDependencyRequirements TestPMSProviderFlags/9
+9	8.3.4	2434	d5185fe17df935de2b623fd70f59083dfdd3ede4ed71d801175dc00e12c828a7	Manager	Require the provider flag enabled.	TestPMSUseDependencyCorpus/9 TestPMSUseDependencyRequirements TestPMSProviderFlags/9
+9	8.3.4	2436	2de1b70413750e966f5879416373697ba34b6478ace0ec529acd6c844c22530c	Manager	Match the caller flag value in both directions.	TestPMSUseDependencyCorpus/9 TestPMSUseDependencyRequirements TestPMSProviderFlags/9
+9	8.3.4	2437	5815b8a17d11aeb8c3f755e694a5b7b4e0f0e0a7e85cc16a1dc7d7f6241d2d5b	Manager	Match the caller flag value in both directions.	TestPMSUseDependencyCorpus/9 TestPMSUseDependencyRequirements TestPMSProviderFlags/9
+9	8.3.4	2440	29b8945c35a5b949f92fd4e470e4db7eacddc05b554a0c41b47c6071ba58606c	Manager	Require the opposite of the caller flag value.	TestPMSUseDependencyCorpus/9 TestPMSUseDependencyRequirements TestPMSProviderFlags/9
+9	8.3.4	2441	83edca3edc3d92467bb921be4a8cde3abb7712ce2171cccdffa59706f7c572d1	Manager	Require the opposite of the caller flag value.	TestPMSUseDependencyCorpus/9 TestPMSUseDependencyRequirements TestPMSProviderFlags/9
+9	8.3.4	2444	77bef4a2fe7bfd0c47914c25385d66854fc85ce12871f0244775d5b4c3e9098b	Manager	Require enabled only when the caller enables the flag. An inactive guard imposes no provider requirement.	TestPMSUseDependencyCorpus/9 TestPMSUseDependencyRequirements TestPMSProviderFlags/9
+9	8.3.4	2445	18c25fe80463d08c520ef0aad6adeb207bc36f3a648248c1d37cf4c4428eaae8	Manager	Require enabled only when the caller enables the flag. An inactive guard imposes no provider requirement.	TestPMSUseDependencyCorpus/9 TestPMSUseDependencyRequirements TestPMSProviderFlags/9
+9	8.3.4	2447	637da155b62ab6bcd55ff942cbf43cd82b38d91151aedc7eff7dcdee1b0307b9	Manager	Require disabled only when the caller disables the flag. An inactive guard imposes no provider requirement.	TestPMSUseDependencyCorpus/9 TestPMSUseDependencyRequirements TestPMSProviderFlags/9
+9	8.3.4	2448	ed94acf52053cc1449d689ea2fd5771e4fb9c801c2cae4266cf42babfbb63ed4	Manager	Require disabled only when the caller disables the flag. An inactive guard imposes no provider requirement.	TestPMSUseDependencyCorpus/9 TestPMSUseDependencyRequirements TestPMSProviderFlags/9
+9	8.3.4	2450	0161779b39b7365d341f1b5f13fb620e1614a8a1da47402f0325b101ea33cffd	Manager	Require a declared disabled flag unless an explicit default supplies it.	TestPMSUseDependencyCorpus/9 TestPMSUseDependencyRequirements TestPMSProviderFlags/9
+9	8.3.4	2451	e086fb937e1236fddb6df733db59c3524295bed84b96164809a876c1f363a38e	Manager	Require a declared disabled flag unless an explicit default supplies it.	TestPMSUseDependencyCorpus/9 TestPMSUseDependencyRequirements TestPMSProviderFlags/9
+9	8.3.4	2452	293b62ab85d65302f21b73d477c0a9f66b4f02159a4c585fcd47d03a2e5b4aca	Manager	Conjoin every comma-separated constraint, including repeated and conflicting entries.	TestPMSUseDependencyCorpus/9 TestPMSUseDependencyRequirements TestPMSProviderFlags/9
+9	8.3.4	2453	47254fefd52b373f174ef5467b45fba06d5fc27c539417b5eee0dc945de67b6f	Manager	Conjoin every comma-separated constraint, including repeated and conflicting entries.	TestPMSUseDependencyCorpus/9 TestPMSUseDependencyRequirements TestPMSProviderFlags/9
+9	8.3.4	2454	0c4136fd67a84f5ad450782f82803f90fd4f6cf4848e65bd911d01dab49a5546	Manager	Default an absent flag to the specified polarity without replacing a declared value.	TestPMSUseDependencyCorpus/9 TestPMSUseDependencyRequirements TestPMSProviderFlags/9
+9	8.3.4	2459	82f0d24dd48716186219be2863b16a7ee229ea2b11d12bed4f40247e68bec131	Manager	Reject an applied requirement on an undeclared flag without a default. Inactive conditional requirements are not applied. Compare the documented Portage and pkgcore differences.	TestPMSUseDependencyCorpus/9 TestPMSUseDependencyRequirements TestPMSProviderFlags/9
+9	8.3.4	2464	5bc1a7b179fd8d555008da78cc57417adc8b5a8a80b641d20eea426681d3573e	Author	Authors cannot rely on how legacy providers without profile injection treat implicit flags.	-
+9	8.3.4	2467	03063f56b770e7b827d34eea30ed460b582fec6383ea889d80645f3a1fd1f51f	Manager	Require every caller-relative flag in the effective owner domain, including inactive and blocked atoms.	TestPMSDependencyFlagDomain/9
 9	9.1	2481	d033dbdd0e4407e43afc2726da04e3ab9834a1336afc760b222d536fd1b48155	Open	-	-
 9	9.1	2490	8c69c8693745f7a4b40c46c57908fa64a409f164f896f86171d30274b8972b72	Open	-	-
 9	9.1	2493	4e67e76722f0081b083d84dba82b85e54305d3a567557026901e60c7299e90c7	Open	-	-

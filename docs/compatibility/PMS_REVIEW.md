@@ -240,9 +240,9 @@ specific words. It covers paragraphs, definitions and list items in chapters
 The [reader](../../scripts/pms_passages.py) records each passage’s starting
 line and SHA-256 after joining inline text and collapsing whitespace.
 
-The review covers 826 passages in chapters 2–7 and 10. The 686 manager
-passages cite 907 distinct host tests. Four more require privilege
-checks in a guest, 63 address authors and 73 provide context. The 1,906 open
+The review covers 1,107 passages in chapters 2–8 and 10. The 945 manager
+passages cite 1,081 distinct host tests. Six more require privilege
+checks in a guest, 68 address authors and 88 provide context. The 1,625 open
 passages include examples, repetitions and material already tested elsewhere.
 A passage can contain several rules.
 
@@ -254,19 +254,20 @@ A passage can contain several rules.
 | 5. Profiles | 165 | 0 | 11 | 21 | [Policy](PMS_PROFILE.md) and [stacking](PMS_STACK.md) |
 | 6. Ebuild syntax | 7 | 0 | 5 | 0 | [Shell checks](PMS.md#compare-alternate-environments) |
 | 7. Ebuild metadata | 205 | 4 | 14 | 30 | [Metadata probes](PMS_RESULTS.md#ebuild-metadata) and [userpriv](PMS_RESULTS.md#where-the-tests-ran) |
+| 8. Dependencies | 259 | 2 | 5 | 15 | [USE dependencies](DIFFERENCES.md#use-dependencies) and [selection checks](PMS_RESULTS.md#dependencies) |
 | 10. Eclasses | 34 | 0 | 0 | 3 | [Phase environment](PMS_ENV.md) |
 
-For `RESTRICT=userpriv` in section 7.3.6 of PMS 8 and 9, the `Userpriv` rows
+For `RESTRICT=userpriv` in PMS 7 section 8.2.8 and PMS 8–9 section 7.3.6, the `Userpriv` rows
 cite both ordinary and restricted guest runs. The [full replay](PMS_RESULTS.md#replay-the-evidence)
 requires `--userpriv-log` and checks all six credential probes. A host-only
 run reports the missing guest evidence.
 
-Next, review the 281 passages in chapter 8 on dependencies. Use the
+Next, review the 245 passages in chapter 9 on ebuild phases. Use the
 [frozen editions](#before-claiming-compliance) to read them locally.
-Replace `8` with another chapter number or `all`.
+Replace `9` with another chapter number or `all`.
 
 ```sh
-python3 -B scripts/pms_audit.py --spec-dir spec --show-open 8
+python3 -B scripts/pms_audit.py --spec-dir spec --show-open 9
 ```
 
 Read the surrounding section and check both sides of each rule. Record

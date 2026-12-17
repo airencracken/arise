@@ -1,8 +1,8 @@
 # PMS test results
 
-The [tested source](https://github.com/airencracken/arise/tree/c8356cecb5c7c3c052d50f4e876979e7dbcbf3c6)
+The [tested source](https://github.com/airencracken/arise/tree/b9d6c55e37f75bfbaab9d72e6066f714ce77b3df)
 is a development build for EAPIs 7, 8 and 9. It uses
-[Gentooling a0b5a18](https://github.com/airencracken/gentooling/tree/a0b5a18c8cbaad77c427bafd35da151898c9ac15).
+[Gentooling b2432ff](https://github.com/airencracken/gentooling/tree/b2432fff3444210cff3465fc4c7c2f47acac5db3).
 The [release criteria](PMS.md#release-criteria) still require review of
 the [open passages](PMS_REVIEW.md#review-prose-by-chapter) and indirect
 readers outside the [EAPI audit](PMS_EAPI.md).
@@ -11,7 +11,7 @@ readers outside the [EAPI audit](PMS_EAPI.md).
 
 | Suite | Passed | What it checks |
 | --- | ---: | --- |
-| Gentoo PMS | 3,243 | Package selection, metadata, phases, helpers, merging and removal |
+| Gentoo PMS | 3,259 | Package selection, metadata, phases, helpers, merging and removal |
 | Interoperability | 65 | Exchanges with Portage, pkgcore and their file formats |
 | Recovery | 166 | Repair plans, transaction interruption, rollback and rescue |
 
@@ -31,9 +31,30 @@ The [review inventory](PMS_REVIEW.md) covers 1,056 references, 317 conditional
 phrases, 17 footnotes and 97 other wording matches. The
 [instruction map](pms-steps.tsv) associates 598 algorithm instructions and
 108 variable descriptions with tests. The [passage inventory](pms-passages.tsv)
-tracks prose by chapter. Of 2,732 passages, 826 have been reviewed and
-1,906 remain open. These categories overlap. They
+tracks prose by chapter. Of 2,732 passages, 1,107 have been reviewed and
+1,625 remain open. These categories overlap. They
 cannot be added together to estimate a percentage of compliance.
+
+## Dependencies
+
+The resolver and final-state verifier passed all [378 USE dependency
+cases](pms-use-deps.jsonl). Each EAPI has 126 cases covering the six
+forms, both defaults, declarations, caller state and combined requirements.
+[Compare the results](pms-use-dep-results.json) or
+[inspect the eight differences](DIFFERENCES.md#use-dependencies) that
+repeat across EAPIs.
+
+The index, compact snapshot and build checks now validate `HOMEPAGE`.
+EAPIs 7 and 8 permit all-of and USE-conditional groups. Even an inactive
+condition needs a declared or implicit flag. EAPI 9 expects a URI list.
+The resolver falls back to the full index for older compact snapshots.
+
+`make test-live-dependency-flags` passed on 33,471 Gentoo records,
+86,181 dependency fields and 551,453 flag references. The fetch results
+come from a [separate run](https://github.com/airencracken/arise/commit/e629b4938ce564e5a77e24446c0843ded311646a)
+of the whole fetch package after adding a bare filename case for PMS 7.
+It checks mirror-only downloads, literal percent signs and restrictions.
+All other Go package results come from the full run linked above.
 
 ## Ebuild metadata
 

@@ -139,6 +139,25 @@ def library_rows():
 <td><a href="#library-destinations">Empty and unset values</a></td></tr>'''
 
 
+def use_dependency_rows():
+	"""Combine only identical outcomes across editions, keeping caller state separate."""
+	report = json.loads(SNAPSHOT.with_name("pms-use-dep-results.json").read_text())
+	groups = {}
+	for case in report["rows"]:
+		if case["want"] == case["portage"] == case["pkgcore"]:
+			continue
+		if case["provider"] != "absent" or case["emerge"] != case["portage"] or case["pmerge"] != case["pkgcore"]:
+			raise ValueError("review changed USE dependency observations")
+		state = "on" if case["caller"] else "off"
+		row = dict(kind="usedep", expression=case["atom"], example=f"Caller x {state}, provider lacks x",
+			arise=case["want"], portage=case["portage"], pkgcore=case["pkgcore"], counts={},
+			status="Implementation difference", reason="An inactive condition imposes no requirement."
+			if case["want"] else "A missing flag has no implicit disabled value.")
+		group = groups.setdefault(group_key(row), row)
+		group["counts"][case["eapi"]] = 1
+	return list(groups.values())
+
+
 def difference_matrix(repo, out):
 	from hashlib import sha256
 	from html import escape
@@ -148,7 +167,7 @@ def difference_matrix(repo, out):
 	validate(data)
 	(out / "differences.json").write_text(json.dumps(data, indent=2) + "\n")
 	rows = []
-	for row in data["rows"]:
+	for row in data["rows"] + use_dependency_rows():
 		use = row["kind"] == "use"
 		expr, example = row["expression"], row["example"]
 		if use:
@@ -156,6 +175,10 @@ def difference_matrix(repo, out):
 			pkg, test = "internal/planadapter", "TestPMSUseChoices/{}/" + op
 			labels = ("Reject", "Accept")
 			detail = "USE = " + (example or "none")
+		elif row["kind"] == "usedep":
+			pkg, test = "internal/resolve", "TestPMSUseDependencyCorpus/{}"
+			labels = ("Miss", "Match")
+			detail = example
 		else:
 			pkg, test = "internal/resolve", "TestPMSVersionSelection/{}"
 			labels = ("Miss", "Match")
@@ -165,7 +188,7 @@ def difference_matrix(repo, out):
 			number, url = list(case_references(pkg, test.format(api), api))[-1]
 			refs.append(f'<a href="{url}" title="PMS {api} §{number}">{api}</a>')
 		other = " ".join(t for t in TOOLS[1:] if row[t] != row["arise"])
-		anchor = "diff-" + sha256(json.dumps(group_key(row)).encode()).hexdigest()[:12]
+		anchor = ("usedep-" if row["kind"] == "usedep" else "diff-") + sha256(json.dumps(group_key(row)).encode()).hexdigest()[:12]
 		cells = "".join(f'<td class="answer"><span aria-hidden="true">{name}</span>{labels[row[t]]}</td>'
 			for t, name in zip(TOOLS, ("Arise", "Portage", "pkgcore")))
 		reason = f'<small>{escape(row["reason"])}</small>' if row.get("reason") else ""
@@ -187,14 +210,15 @@ def difference_matrix(repo, out):
 Portage {escape(data["portage"])} · pkgcore {escape(data["pkgcore"])} ·
 <a download href="differences.json">Download USE and version results (JSON)</a></p>
 <div class="diff-stats">{''.join(stats)}</div>
-<p>The totals cover USE and versions. The <a href="#library-destinations">library checks</a>
+<p>The totals cover USE choices and versions. See the separate
+<a href="#use-dependencies">USE dependency results</a>. The <a href="#library-destinations">library checks</a>
 use a separate <a download href="library-destinations.tsv">snapshot (TSV)</a>.
 Each differing check counts once, even when both tools disagree with Arise.
 Rows combine matching examples across EAPIs. Select an expression to link to its row
 or an EAPI to read the applicable rule.</p>
 <div class="matrix-filter" id="diff-filter" hidden>
 <label>Topic<select id="diff-kind"><option value="">All topics</option>
-<option value="use">USE choices</option><option value="version">Version matches</option><option value="library">Library destinations</option></select></label>
+<option value="use">USE choices</option><option value="usedep">USE dependencies</option><option value="version">Version matches</option><option value="library">Library destinations</option></select></label>
 <label>Differs from Arise<select id="diff-tool"><option value="">Either tool</option>
 <option value="portage">Portage</option><option value="pkgcore">pkgcore</option>
 <option value="portage pkgcore">Both tools</option></select></label>

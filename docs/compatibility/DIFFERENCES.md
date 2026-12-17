@@ -21,6 +21,43 @@ We checked all 15 examples and five controls in each edition using
 with the respective libraries. These inputs deliberately exercise edge
 cases. The counts say nothing about their frequency in the tree.
 
+## USE dependencies
+
+What happens when `cat/pkg` has no `x` flag? All eight differences in
+the [378 cases](pms-use-deps.jsonl) involve that situation. Each repeats
+in EAPIs 7, 8 and 9. Choose **USE dependencies** in the matrix above
+to see the individual inputs.
+
+| Requirement | Caller | Arise | Portage | pkgcore |
+| --- | --- | --- | --- | --- |
+| `[x?]` | x disabled | Match | Miss | Match |
+| `[!x?]` | x enabled | Match | Miss | Match |
+| `[-x]` | Either | Miss | Miss | Match |
+| `[x=]`, `[!x?]` or `[x?,!x?]` | x disabled | Miss | Miss | Match |
+| `[!x=]` | x enabled | Miss | Miss | Match |
+
+Arise applies a conditional requirement only when its guard is true.
+Portage checks for the flag even when the guard is false. When a
+requirement applies, Arise requires the flag to be declared unless the
+dependency supplies a default. In the six disabled-flag examples,
+pkgcore treats absence as disabled. These are our interpretations of
+PMS 7 section 8.2.6.4 and PMS 8–9 section 8.3.4.
+
+If a missing flag should count as disabled, write `cat/pkg[-x(-)]`.
+All three matchers agree on every explicit-default case tested.
+
+[Download the recorded observations](pms-use-dep-results.json) for
+Portage 3.0.82.2 and pkgcore 0.12.47. We also ran `emerge` and `pmerge`
+in pretend mode in temporary roots for the eight differences and two
+controls per EAPI. All 60 decisions matched their respective libraries.
+
+```sh
+go run github.com/airencracken/gentooling/cmd/pmsusedeps > use-deps.jsonl &&
+    cmp use-deps.jsonl docs/compatibility/pms-use-deps.jsonl
+go test -count=1 ./internal/resolve ./internal/planvalidate -run '^TestPMSUseDependencyCorpus$'
+python3 -B scripts/compare_use_dependencies.py --commands > use-dep-results.json
+```
+
 ## EAPI headers
 
 The three readers agreed on 42 of 72 source prefixes. The table

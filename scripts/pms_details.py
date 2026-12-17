@@ -228,7 +228,8 @@ def review_cases(rows, packages):
 				raise ValueError(f"unexpected test for {scope} review {row}")
 			continue
 		if scope == "Userpriv":
-			if api not in ("8", "9") or row["Section"] != "7.3.6" or names != [
+			section = "8.2.8" if api == "7" else "7.3.6"
+			if row.get("Section") != section or names != [
 					f"TestPMSGuestUserpriv/{api}/{mode}" for mode in ("ordinary", "restricted")]:
 				raise ValueError(f"invalid userpriv review {row}")
 			continue
