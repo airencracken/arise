@@ -2306,7 +2306,6 @@ func TestPackageExecutionEnvironmentPreservesToolchainLayout(t *testing.T) {
 	want := map[string]string{
 		"ABI": "amd64", "DEFAULT_ABI": "amd64", "MULTILIB_ABIS": "amd64 x86",
 		"LIBDIR_amd64": "lib64", "LIBDIR_x86": "lib32", "SYMLINK_LIB": "yes",
-		"CONF_LIBDIR": "libconf", "CONF_LIBDIR_OVERRIDE": "custom/lib",
 		"KERNEL_ABI": "amd64", "FAKE_TARGETS_x86": "i686-pc-linux-gnu",
 	}
 	cfg := &Config{MakeConf: want}

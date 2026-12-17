@@ -532,7 +532,6 @@ var packageExecutionEnvironmentVariables = map[string]bool{
 	"USE": true, "FEATURES": true, "ACCEPT_KEYWORDS": true, "ACCEPT_LICENSE": true, "ALLOW_TEST": true,
 	"ARCH": true, "CHOST": true, "CBUILD": true, "CTARGET": true,
 	"ABI": true, "DEFAULT_ABI": true, "MULTILIB_ABIS": true,
-	"CONF_LIBDIR": true, "CONF_LIBDIR_OVERRIDE": true,
 	"SYMLINK_LIB": true, "KERNEL_ABI": true,
 	"CFLAGS": true, "CXXFLAGS": true, "CPPFLAGS": true, "FFLAGS": true,
 	"FCFLAGS": true, "ADAFLAGS": true, "GDCFLAGS": true, "RUSTFLAGS": true,
