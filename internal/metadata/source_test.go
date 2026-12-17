@@ -3,7 +3,7 @@ package metadata
 import "testing"
 
 func TestBuildDeclarationOrder(t *testing.T) {
-	for _, key := range []string{"INHERITED", "DEFINED_PHASES"} {
+	for _, key := range []string{"INHERITED", "IUSE"} {
 		if SourceFieldChanged("9", key, "one two", "two one") || !SourceFieldChanged("9", key, "one two", "one") {
 			t.Errorf("%s should allow reordering but detect removal", key)
 		}

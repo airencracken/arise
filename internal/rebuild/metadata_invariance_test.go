@@ -3,6 +3,7 @@ package rebuild
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -19,7 +20,7 @@ func TestPMSMetadataInvariance(t *testing.T) {
 				{"description", "DESCRIPTION", "DESCRIPTION=changed"},
 				{"homepage", "HOMEPAGE", "HOMEPAGE=https://changed.invalid"},
 				{"inherited", "INHERITED", "INHERITED=bogus"},
-				{"phases", "DEFINED_PHASES", "pkg_postinst() { :; }"},
+				{"phases", "", "pkg_postinst() { :; }"},
 				{"stable", "", "RDEPEND='  cat/one   cat/two  '"},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
@@ -44,6 +45,14 @@ func TestPMSMetadataInvariance(t *testing.T) {
 					}
 					if err != nil {
 						t.Fatal(err)
+					}
+					if tc.name == "phases" {
+						raw, err := os.ReadFile(filepath.Join(cfg.VdbDir, cpv, "DEFINED_PHASES"))
+						got := strings.Fields(string(raw))
+						slices.Sort(got)
+						if err != nil || !slices.Equal(got, []string{"install", "postinst"}) {
+							t.Fatalf("saved phases %q %v", raw, err)
+						}
 					}
 					if raw, err := os.ReadFile(filepath.Join(cfg.VdbDir, cpv, "RDEPEND")); err != nil || strings.Join(strings.Fields(string(raw)), " ") != "cat/one cat/two" {
 						t.Fatalf("runtime deps %q %v", raw, err)

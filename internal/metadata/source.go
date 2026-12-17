@@ -16,7 +16,7 @@ var sourceFields = [...]string{
 
 func sourceValue(name, raw string) string {
 	fields := strings.Fields(raw)
-	if name == "IUSE" || name == "INHERITED" || name == "DEFINED_PHASES" {
+	if name == "IUSE" || name == "INHERITED" {
 		slices.Sort(fields)
 	}
 	value := strings.Join(fields, " ")
@@ -47,8 +47,10 @@ func SourceFieldChanged(api, key, old, value string) bool {
 	}
 	// These declarations are available across build phases even though the
 	// resolver does not carry them in the selected recipe fingerprint.
+	// DEFINED_PHASES is derived from the functions currently present. Saved
+	// environments can add or remove hooks after global metadata evaluation.
 	switch key {
-	case "DESCRIPTION", "HOMEPAGE", "INHERITED", "DEFINED_PHASES":
+	case "DESCRIPTION", "HOMEPAGE", "INHERITED":
 	default:
 		if !slices.Contains(sourceFields[:], key) {
 			return false
