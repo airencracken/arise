@@ -152,6 +152,7 @@ test-live-required-use:
 	PORTAGE_REPO="$(PORTAGE_REPO)" $(GO) test -tags=live_portage ./internal/resolve -run '^TestLiveRequiredUse$$' -count=1 -v -timeout 5m
 
 test-live-metadata:
+	PORTAGE_REPO="$(PORTAGE_REPO)" $(GO) test -tags=live_portage ./internal/metadata -run '^TestLiveCacheInheritance$$' -count=1 -v -timeout 3m
 	PORTAGE_REPO="$(PORTAGE_REPO)" ARISE_REQUIRE_METADATA=1 $(GO) test -tags=live_portage ./internal/phaseproto -run '^TestLive(MetadataCache|NativeMetadataMatchesPortage)$$' -count=1 -v -timeout 6m
 
 PORTAGE_REPO ?= /var/db/repos/gentoo

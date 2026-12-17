@@ -1,0 +1,247 @@
+{
+  "corpus_sha256": "d6e9f3c556a54887a7671f1cb0ac87d36e371f4c45d8c8983820d6bc593fb8a2",
+  "pkgcore": "0.12.47",
+  "portage": "3.0.82.2",
+  "rows": [
+    {
+      "eapi": "7",
+      "name": "unset",
+      "pkgcore": {
+        "DEFINED_PHASES": "-",
+        "DEPEND": "cat/build",
+        "DESCRIPTION": "metadata probe",
+        "EAPI": "7",
+        "HOMEPAGE": "https://one.invalid/ https://two.invalid/",
+        "INHERITED": "inner outer",
+        "IUSE": "app +base -outer",
+        "KEYWORDS": "amd64 ~arm64",
+        "SLOT": "3/7"
+      },
+      "portage": {
+        "DEFINED_PHASES": "-",
+        "DEPEND": "cat/build",
+        "DESCRIPTION": "metadata probe",
+        "EAPI": "7",
+        "HOMEPAGE": "https://one.invalid/ https://two.invalid/",
+        "INHERITED": "inner outer",
+        "IUSE": "app +base -outer",
+        "KEYWORDS": "amd64 ~arm64",
+        "SLOT": "3/7"
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "empty",
+      "pkgcore": {
+        "DEFINED_PHASES": "compile",
+        "DEPEND": "cat/build",
+        "DESCRIPTION": "metadata probe",
+        "EAPI": "7",
+        "HOMEPAGE": "https://one.invalid/ https://two.invalid/",
+        "INHERITED": "inner outer",
+        "IUSE": "app +base -outer",
+        "KEYWORDS": "amd64 ~arm64",
+        "SLOT": "3/7"
+      },
+      "portage": {
+        "DEFINED_PHASES": "compile",
+        "DEPEND": "cat/build",
+        "DESCRIPTION": "metadata probe",
+        "EAPI": "7",
+        "HOMEPAGE": "https://one.invalid/ https://two.invalid/",
+        "INHERITED": "inner outer",
+        "IUSE": "app +base -outer",
+        "KEYWORDS": "amd64 ~arm64",
+        "SLOT": "3/7"
+      }
+    },
+    {
+      "eapi": "7",
+      "name": "explicit",
+      "pkgcore": {
+        "DEFINED_PHASES": "compile setup",
+        "DEPEND": "cat/build",
+        "DESCRIPTION": "metadata probe",
+        "EAPI": "7",
+        "HOMEPAGE": "https://one.invalid/ https://two.invalid/",
+        "INHERITED": "inner outer",
+        "IUSE": "app +base -outer",
+        "KEYWORDS": "amd64 ~arm64",
+        "RDEPEND": "cat/runtime",
+        "SLOT": "3/7"
+      },
+      "portage": {
+        "DEFINED_PHASES": "compile setup",
+        "DEPEND": "cat/build",
+        "DESCRIPTION": "metadata probe",
+        "EAPI": "7",
+        "HOMEPAGE": "https://one.invalid/ https://two.invalid/",
+        "INHERITED": "inner outer",
+        "IUSE": "app +base -outer",
+        "KEYWORDS": "amd64 ~arm64",
+        "RDEPEND": "cat/runtime",
+        "SLOT": "3/7"
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "unset",
+      "pkgcore": {
+        "DEFINED_PHASES": "-",
+        "DEPEND": "cat/build",
+        "DESCRIPTION": "metadata probe",
+        "EAPI": "8",
+        "HOMEPAGE": "https://one.invalid/ https://two.invalid/",
+        "INHERITED": "inner outer",
+        "IUSE": "app +base -outer",
+        "KEYWORDS": "amd64 ~arm64",
+        "SLOT": "3/7"
+      },
+      "portage": {
+        "DEFINED_PHASES": "-",
+        "DEPEND": "cat/build",
+        "DESCRIPTION": "metadata probe",
+        "EAPI": "8",
+        "HOMEPAGE": "https://one.invalid/ https://two.invalid/",
+        "INHERITED": "inner outer",
+        "IUSE": "app +base -outer",
+        "KEYWORDS": "amd64 ~arm64",
+        "SLOT": "3/7"
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "empty",
+      "pkgcore": {
+        "DEFINED_PHASES": "compile",
+        "DEPEND": "cat/build",
+        "DESCRIPTION": "metadata probe",
+        "EAPI": "8",
+        "HOMEPAGE": "https://one.invalid/ https://two.invalid/",
+        "INHERITED": "inner outer",
+        "IUSE": "app +base -outer",
+        "KEYWORDS": "amd64 ~arm64",
+        "SLOT": "3/7"
+      },
+      "portage": {
+        "DEFINED_PHASES": "compile",
+        "DEPEND": "cat/build",
+        "DESCRIPTION": "metadata probe",
+        "EAPI": "8",
+        "HOMEPAGE": "https://one.invalid/ https://two.invalid/",
+        "INHERITED": "inner outer",
+        "IUSE": "app +base -outer",
+        "KEYWORDS": "amd64 ~arm64",
+        "SLOT": "3/7"
+      }
+    },
+    {
+      "eapi": "8",
+      "name": "explicit",
+      "pkgcore": {
+        "DEFINED_PHASES": "compile setup",
+        "DEPEND": "cat/build",
+        "DESCRIPTION": "metadata probe",
+        "EAPI": "8",
+        "HOMEPAGE": "https://one.invalid/ https://two.invalid/",
+        "INHERITED": "inner outer",
+        "IUSE": "app +base -outer",
+        "KEYWORDS": "amd64 ~arm64",
+        "RDEPEND": "cat/runtime",
+        "SLOT": "3/7"
+      },
+      "portage": {
+        "DEFINED_PHASES": "compile setup",
+        "DEPEND": "cat/build",
+        "DESCRIPTION": "metadata probe",
+        "EAPI": "8",
+        "HOMEPAGE": "https://one.invalid/ https://two.invalid/",
+        "INHERITED": "inner outer",
+        "IUSE": "app +base -outer",
+        "KEYWORDS": "amd64 ~arm64",
+        "RDEPEND": "cat/runtime",
+        "SLOT": "3/7"
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "unset",
+      "pkgcore": {
+        "DEFINED_PHASES": "-",
+        "DEPEND": "cat/build",
+        "DESCRIPTION": "metadata probe",
+        "EAPI": "9",
+        "HOMEPAGE": "https://one.invalid/ https://two.invalid/",
+        "INHERITED": "inner outer",
+        "IUSE": "app +base -outer",
+        "KEYWORDS": "amd64 ~arm64",
+        "SLOT": "3/7"
+      },
+      "portage": {
+        "DEFINED_PHASES": "-",
+        "DEPEND": "cat/build",
+        "DESCRIPTION": "metadata probe",
+        "EAPI": "9",
+        "HOMEPAGE": "https://one.invalid/ https://two.invalid/",
+        "INHERITED": "inner outer",
+        "IUSE": "app +base -outer",
+        "KEYWORDS": "amd64 ~arm64",
+        "SLOT": "3/7"
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "empty",
+      "pkgcore": {
+        "DEFINED_PHASES": "compile",
+        "DEPEND": "cat/build",
+        "DESCRIPTION": "metadata probe",
+        "EAPI": "9",
+        "HOMEPAGE": "https://one.invalid/ https://two.invalid/",
+        "INHERITED": "inner outer",
+        "IUSE": "app +base -outer",
+        "KEYWORDS": "amd64 ~arm64",
+        "SLOT": "3/7"
+      },
+      "portage": {
+        "DEFINED_PHASES": "compile",
+        "DEPEND": "cat/build",
+        "DESCRIPTION": "metadata probe",
+        "EAPI": "9",
+        "HOMEPAGE": "https://one.invalid/ https://two.invalid/",
+        "INHERITED": "inner outer",
+        "IUSE": "app +base -outer",
+        "KEYWORDS": "amd64 ~arm64",
+        "SLOT": "3/7"
+      }
+    },
+    {
+      "eapi": "9",
+      "name": "explicit",
+      "pkgcore": {
+        "DEFINED_PHASES": "compile setup",
+        "DEPEND": "cat/build",
+        "DESCRIPTION": "metadata probe",
+        "EAPI": "9",
+        "HOMEPAGE": "https://one.invalid/ https://two.invalid/",
+        "INHERITED": "inner outer",
+        "IUSE": "app +base -outer",
+        "KEYWORDS": "amd64 ~arm64",
+        "RDEPEND": "cat/runtime",
+        "SLOT": "3/7"
+      },
+      "portage": {
+        "DEFINED_PHASES": "compile setup",
+        "DEPEND": "cat/build",
+        "DESCRIPTION": "metadata probe",
+        "EAPI": "9",
+        "HOMEPAGE": "https://one.invalid/ https://two.invalid/",
+        "INHERITED": "inner outer",
+        "IUSE": "app +base -outer",
+        "KEYWORDS": "amd64 ~arm64",
+        "RDEPEND": "cat/runtime",
+        "SLOT": "3/7"
+      }
+    }
+  ]
+}
