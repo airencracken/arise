@@ -67,9 +67,9 @@ Updated 2026-12-16. Keep only open work here. See the
 ## Compatibility and operations
 
 - [ ] **Block 0.0.68 until [PMS conformance](docs/compatibility/PMS.md) is reviewed for EAPIs 7–9.**
-  Follow the [review plan](docs/compatibility/PMS_REVIEW.md). Run
-  `python3 -B scripts/pms_review.py` to see outstanding references.
-  Review remaining declarative requirements and dynamic EAPI readers.
+  Follow the [chapter review](docs/compatibility/PMS_REVIEW.md#review-prose-by-chapter).
+  Start with `python3 -B scripts/pms_audit.py --spec-dir spec --show-open 4`.
+  Check indirect EAPI readers outside the [Go audit](docs/compatibility/PMS_EAPI.md).
   Compare the [recorded run](docs/compatibility/PMS_RESULTS.md) with the
   release candidate before lifting the publication hold.
 

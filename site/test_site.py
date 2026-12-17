@@ -300,7 +300,7 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 	def test_review_downloads(self):
 		self.assertIn("pms-review.html", self.pages["evidence.html"].links)
 		for file in ("pms-prior.tsv", "pms-review.tsv", "pms-structures.tsv", "pms-variables.jsonl", "pms-cells.tsv", "pms-assertions.tsv", "pms-conditions.tsv",
-			"pms-footnotes.tsv", "pms-prose.tsv", "pms-steps.tsv", "library-destinations.tsv", "interactive-plans.tsv",
+			"pms-footnotes.tsv", "pms-prose.tsv", "pms-steps.tsv", "pms-passages.tsv", "pms-environments.txt", "library-destinations.tsv", "interactive-plans.tsv",
 			"pms-run.jsonl", "pms-guest.txt", "pms-userpriv.txt"):
 			self.assertIn(file, self.pages["evidence.html"].links)
 			self.assertEqual((OUT / file).read_bytes(), (ROOT / "docs/compatibility" / file).read_bytes())
@@ -308,7 +308,7 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 	def test_recorded_results(self):
 		for name in ("index", "pms", "evidence"):
 			self.assertIn("pms-results.html", self.pages[name + ".html"].links)
-		for file in ("pms-run.jsonl", "pms-guest.txt", "pms-userpriv.txt", "pms-steps.tsv", "library-destinations.tsv", "interactive-plans.tsv"):
+		for file in ("pms-run.jsonl", "pms-guest.txt", "pms-userpriv.txt", "pms-steps.tsv", "pms-passages.tsv", "pms-environments.txt", "library-destinations.tsv", "interactive-plans.tsv"):
 			self.assertIn(file, self.pages["pms-results.html"].links)
 		import csv
 		with (OUT / "library-destinations.tsv").open() as stream:
@@ -319,6 +319,24 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 			self.assertEqual(len({row["Case"] for row in values}), 9)
 			for tool in ("Portage", "pkgcore"):
 				self.assertEqual({row["Case"] for row in values if row[tool] != row["PMS"]}, {"empty-abi", "empty-map"})
+
+	def test_worker_environments(self):
+		import re
+		log = (OUT / "pms-environments.txt").read_text()
+		roots, shells = log.split("  EAPI 7 rejected on Bash 4.1.", 1)
+		checks = re.findall(
+			r"^.*default/linux/amd64/23\.0(\S*) \((split|merged) /usr,.*\n"
+			r"  sys-apps/portage-.*\n  app-shells/bash-.*\n(?:  sys-apps/(openrc|systemd)-.*\n)?"
+			r"  (\d+) global USE flags matched Portage\n  (\d+) installed records checked\n"
+			r"  1115 required worker cases passed$", roots, re.M)
+		self.assertEqual(checks, [
+			("/split-usr/desktop", "split", "", "232", "1293"),
+			("", "merged", "openrc", "153", "292"),
+			("/systemd", "merged", "systemd", "155", "317"),
+		])
+		self.assertIn("368 required worker cases passed", shells)
+		self.assertIn("739 required worker cases passed", shells)
+		self.assertIn("EAPI 9 rejected on Bash 5.0.", shells)
 
 	def test_interactive_plans(self):
 		import csv

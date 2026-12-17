@@ -18,8 +18,8 @@ go test -count=1 ./internal/eapi ./internal/ebuild ./internal/phaseproto ./cmd/a
 python3 -B scripts/pms_review.py EAPI --require-closed
 ```
 
-From Gentooling, export or replay the [72 portable inputs](https://github.com/airencracken/gentooling/blob/3262e7d555af66580735be09608dcb3ae28f8f66/pmscheck/eapi.go).
-The [adapter instructions](https://github.com/airencracken/gentooling/blob/3262e7d555af66580735be09608dcb3ae28f8f66/cmd/pmscheck/README.md#eapi-headers)
+From Gentooling, export or replay the [72 portable inputs](https://github.com/airencracken/gentooling/blob/5e49968456b5dcf1f4d010e7158d90b646f3d85c/pmscheck/eapi.go).
+The [adapter instructions](https://github.com/airencracken/gentooling/blob/5e49968456b5dcf1f4d010e7158d90b646f3d85c/cmd/pmscheck/README.md#eapi-headers)
 describe the JSON Lines format.
 
 ```sh
@@ -39,12 +39,26 @@ go test -count=1 ./pmscheck/eapiaudit
 | §7.3.1, physical header | The [reader tests](../../internal/ebuild/ebuild_test.go) check both a string and a file. Only the first eligible physical line counts. A malformed or empty assignment gives 0. Unknown names retain their exact spelling. |
 | §7.3.1, sourced value | The [worker tests](../../internal/phaseproto/eapi_source_test.go) change the file after selection. A stale request cannot source that version even if the body resets EAPI. A later reassignment, unset or eclass change prevents metadata acceptance and phase dispatch. |
 
-The [comparison checker](https://github.com/airencracken/gentooling/blob/3262e7d555af66580735be09608dcb3ae28f8f66/pmscheck/eapiaudit/audit.go)
-follows assignments, typed direct calls and returns. Its control module
-permits equality and ordinary version ordering. Injected numeric conversion,
-ordering, case folding and string comparison in another package all fail
-the audit. Dynamic dispatch, arbitrary container flows and shell programs
-still need manual review. The worker checks explicit sets of supported names.
+The [comparison checker](https://github.com/airencracken/gentooling/blob/5e49968456b5dcf1f4d010e7158d90b646f3d85c/pmscheck/eapiaudit/audit.go)
+follows typed calls and returns, including closures, interface calls and
+bound methods. It distinguishes fields and constant map keys. The
+[mutation tests](https://github.com/airencracken/gentooling/tree/5e49968456b5dcf1f4d010e7158d90b646f3d85c/pmscheck/eapiaudit)
+exercise indirect ordering, conversion, sorting and normalization. Control
+cases keep ordinary version ordering and unrelated fields valid.
+
+The audit exposed a problem in the [Portage comparison](../../internal/integration/compare.go).
+It trimmed EAPI values, hiding differences such as `9` and `9 `. The
+[regression](../../internal/integration/metadata_identity_test.go) checks
+that whitespace survives parsing. A missing identifier also fails comparison.
+This change affects the comparison harness only.
+
+The checker depends on Go build tags and recognizable sources. Nested
+containers, reflection, pointer aliases and method expressions still need
+manual inspection. The [reviewed shell worker](https://github.com/airencracken/arise/blob/6007e371a7de6106bc674145cea0e6b40efe44dd/internal/phaseproto/worker.sh)
+selects literal names and sets of names. Its version ordering checks apply
+to Bash. After sourcing, the worker compares `EAPI` with `___ARISE_EAPI`
+and rejects changes. External helpers receive the selected dialect via
+`___ARISE_CMD_EAPI`. Repeat this review when those paths change.
 
 ## Other readers
 

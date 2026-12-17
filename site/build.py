@@ -20,7 +20,8 @@ REPO = "https://github.com/airencracken/arise"
 REVIEW_FILES = (
 	"pms-prior.tsv", "pms-review.tsv", "pms-structures.tsv", "pms-variables.jsonl",
 	"pms-cells.tsv", "pms-assertions.tsv", "pms-conditions.tsv", "pms-footnotes.tsv",
-	"pms-prose.tsv", "pms-steps.tsv", "library-destinations.tsv", "interactive-plans.tsv", "pms-run.jsonl", "pms-guest.txt", "pms-userpriv.txt",
+	"pms-prose.tsv", "pms-steps.tsv", "pms-passages.tsv", "pms-environments.txt",
+	"library-destinations.tsv", "interactive-plans.tsv", "pms-run.jsonl", "pms-guest.txt", "pms-userpriv.txt",
 )
 VERSION = re.search(r"^PROJECT_VERSION := ([\d.]+)$", (ROOT / "Makefile").read_text(), re.M)[1]
 README = (ROOT / "README.md").read_text()
@@ -217,8 +218,9 @@ def case_matrix():
 	return f"""
 <h2 id="test-matrix">Test matrix</h2>
 <p><a href="pms-results.html">See the recorded results</a> or download the
-<a download href="pms-run.jsonl">Go events</a>, <a download href="pms-guest.txt">guest checks</a>
-and <a download href="pms-userpriv.txt">userpriv transcript</a>.</p>
+<a download href="pms-run.jsonl">Go events</a>, <a download href="pms-guest.txt">guest checks</a>,
+<a download href="pms-userpriv.txt">userpriv transcript</a> and
+<a download href="pms-environments.txt">split and merged /usr checks</a>.</p>
 <p>Browse {len(rows)} required cases from the three compatibility suites.
 These are the tests each suite must run. For reviewed coverage and open work,
 see <a href="pms.html">PMS conformance</a>. Other includes shared checks
@@ -234,6 +236,7 @@ The file lists required cases and references. Run the suites above to collect re
 <a download href="pms-footnotes.tsv">footnotes</a>,
 <a download href="pms-prose.tsv">guarantees and errors</a>,
 <a download href="pms-steps.tsv">algorithm steps and variable descriptions</a>,
+<a download href="pms-passages.tsv">prose review by chapter</a>,
 <a download href="library-destinations.tsv">library helper comparison</a> and
 <a download href="interactive-plans.tsv">interactive package plans</a> as TSV.
 See the <a href="pms-review.html">conformance review</a> for scope and remaining checks.</p>

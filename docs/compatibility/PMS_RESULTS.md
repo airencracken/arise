@@ -1,17 +1,18 @@
 # PMS test results
 
-The [tested source](https://github.com/airencracken/arise/tree/7c44d014934a009b1f11514bf555d12ba3992fb1)
+The [tested source](https://github.com/airencracken/arise/tree/6007e371a7de6106bc674145cea0e6b40efe44dd)
 is a development build for EAPIs 7, 8 and 9. It uses
-[Gentooling e003576](https://github.com/airencracken/gentooling/tree/e003576da4a4bce77a4927ab622501e29e65da8e).
+[Gentooling 5e49968](https://github.com/airencracken/gentooling/tree/5e49968456b5dcf1f4d010e7158d90b646f3d85c).
 The [release criteria](PMS.md#release-criteria) still require review of
-declarative rules outside the wording inventories and dynamic EAPI readers.
+the [open passages](PMS_REVIEW.md#review-prose-by-chapter) and indirect
+readers outside the [EAPI audit](PMS_EAPI.md).
 
 ## Recorded checks
 
 | Suite | Passed | What it checks |
 | --- | ---: | --- |
 | Gentoo PMS | 3,194 | Package selection, metadata, phases, helpers, merging and removal |
-| Interoperability | 64 | Exchanges with Portage, pkgcore and their file formats |
+| Interoperability | 65 | Exchanges with Portage, pkgcore and their file formats |
 | Recovery | 166 | Repair plans, transaction interruption, rollback and rescue |
 
 [Download the recorded Go events](pms-run.jsonl) and
@@ -21,21 +22,32 @@ build logs and the host environment are omitted. The
 [current matrix](../../COMPATIBILITY.md#test-matrix) lists tests by name
 and links to their source. It can change after a recorded run.
 
+The Portage metadata comparison now checks the exact EAPI string. The
+live comparison passed for GCC, Portage, Python, glibc and OpenSSL. Run
+`go test -tags=live_portage -count=1 -v ./internal/integration -run '^TestAllComparisons$/^CompareMetadata$'`
+on a Gentoo host to repeat it.
+
 The [review inventory](PMS_REVIEW.md) covers 1,056 references, 317 conditional
 phrases, 17 footnotes and 97 other wording matches. The
 [instruction map](pms-steps.tsv) associates 598 algorithm instructions and
-108 variable descriptions with tests. These categories overlap. They
+108 variable descriptions with tests. The [passage inventory](pms-passages.tsv)
+tracks prose by chapter. Of 2,732 passages, 145 have been reviewed and
+2,587 remain open. These categories overlap. They
 cannot be added together to estimate a percentage of compliance.
 
 ## Where the tests ran
 
-The new host run includes 15 [interactive package cases](DIFFERENCES.md#interactive-source-packages)
-on the split-usr desktop. The guest checks also used fresh test binaries. The stage3 and alternate Bash rows describe the
-[previous build](https://github.com/airencracken/arise/tree/dd20bac1c14924c2a271ad3974f013b418c0e32f).
+The full Go suite ran on the split-usr desktop. Each of the three roots
+passed 1,115 worker cases and matched Portage’s global USE flags exactly.
+The merged roots used read-only stage3 filesystems. Neither init system
+booted. [Download the profile and Bash results](pms-environments.txt)
+or [repeat the checks](PMS.md#compare-alternate-environments).
 
 | Environment | Result |
 | --- | --- |
-| OpenRC stage3 and systemd stage3 | 1,115 worker cases per environment |
+| Split `/usr` desktop | 232 flags matched, 1,293 installed records checked |
+| Merged `/usr` OpenRC stage3 | 153 flags matched, 292 installed records checked |
+| Merged `/usr` systemd stage3 | 155 flags matched, 317 installed records checked |
 | Bash 4.1 | Rejected all three EAPIs |
 | Bash 4.2 | 368 cases for EAPI 7, rejected 8 and 9 |
 | Bash 5.0 | 739 cases for EAPIs 7 and 8, rejected 9 |

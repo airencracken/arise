@@ -11,6 +11,7 @@ from pathlib import Path
 from check_compatibility import CHECKS, EAPIS
 import pms_variables
 import pms_details
+import pms_passages
 import pms_evidence
 from pms_evidence import guest_results
 from pms_review import QUEUE, read_queue, validate
@@ -21,6 +22,7 @@ for package, tests in CHECKS["pms"].items():
 	for test in tests:
 		PACKAGES[test].add(package)
 
+PASSAGES_HASH = "9b37b0b38355ae2b2312b4fac49b9d236ee0254bb5e9bda8dd1db22cfca11b4c"
 STEPS_HASH = "f52d39a9930542c3271726ca684827fd864d578cfb880b8a6c1d64acfa5d325b"
 REVIEW_HASH = "8cced4a3023d1a075957ddda6924fbd7f00780eda76f97985416adbb0b94cd40"
 PRIOR_HASH = "2de50abd95e87f4b9c353cd57f0fde7fe0be336bf796c5e9020e2057924c1e02"
@@ -113,7 +115,7 @@ def structures(rows):
 	return headings, cases
 
 
-def sources(directory, headings, cells, conditions, notes, prose, steps):
+def sources(directory, headings, cells, conditions, notes, prose, steps, passages, show):
 	keys = set()
 	for api, digest in SNAPSHOTS.items():
 		data = (directory / f"pms{api}.html").read_bytes()
@@ -122,6 +124,7 @@ def sources(directory, headings, cells, conditions, notes, prose, steps):
 		scan = Source(api)
 		html = data.decode()
 		scan.feed(html)
+		pms_passages.verify(api, html, passages, show)
 		details = pms_details.verify_source(api, html, cells, conditions, prose)
 		checked = pms_details.verify_steps(details, html, steps)
 		print(f"PMS {api}    {checked} algorithm instructions and variable descriptions")
@@ -226,12 +229,18 @@ def userpriv_results(text):
 def main():
 	parser = argparse.ArgumentParser(description=__doc__)
 	parser.add_argument("--spec-dir", type=Path, help="directory holding pms7.html, pms8.html, pms9.html")
+	parser.add_argument("--show-open", metavar="CHAPTER", choices=["all", *map(str, range(2, 15))],
+		help="print unreviewed passages from chapters 2 through 14 or all, using --spec-dir")
+	parser.add_argument("--require-reviewed-prose", action="store_true",
+		help="fail if any prose passages are still open, requires --spec-dir")
 	parser.add_argument("--all-tracks", action="store_true", help="require one success per test and package in all three manifests")
 	parser.add_argument("--events", type=Path, help="full go test -json run")
 	parser.add_argument("--userpriv-log", type=Path, help="verbose conditional userpriv test from a disposable guest")
 	parser.add_argument("--guest-log", type=Path, help="verbose ownership and label tests with enforcement status")
 	parser.add_argument("--observations", type=Path, help="export verified table values as JSON Lines")
 	args = parser.parse_args()
+	if (args.show_open or args.require_reviewed_prose) and not args.spec_dir:
+		parser.error("--show-open and --require-reviewed-prose require --spec-dir")
 	if (args.observations or args.all_tracks) and not args.events:
 		parser.error("--observations and --all-tracks require --events")
 	with PRIOR.open(encoding="utf-8", newline="") as stream:
@@ -266,6 +275,13 @@ def main():
 		steps = list(csv.DictReader(stream, delimiter="\t"))
 	related.update(pms_details.review_cases(steps, PACKAGES))
 	related.update(reviewed)
+	path = QUEUE.with_name("pms-passages.tsv")
+	if hashlib.sha256(path.read_bytes()).hexdigest() != PASSAGES_HASH:
+		raise ValueError("passage inventory or review decisions changed")
+	passages, bindings = pms_passages.load(path, PACKAGES, complete=args.require_reviewed_prose)
+	related.update(bindings)
+	pending = sum(row["Scope"] == "Open" for row in passages)
+	print(f"{len(passages)} prose passages, {len(passages)-pending} reviewed, {pending} open, {len(bindings)} distinct cases cited")
 	families = case_families()
 	related.update(pms_details.verify_inventory(cells, conditions, headings, families))
 	for api, expected in (("7", (194, 102, 13)), ("8", (223, 102, 15)), ("9", (233, 113, 19))):
@@ -279,7 +295,7 @@ def main():
 	print(f"{len(cells)} table values, {len(conditions)} qualifiers and {len(notes)} footnotes across PMS 7, 8 and 9")
 	print(f"Reviews including {len(prose)} prose markers require {len(reviewed)} distinct host cases plus guest ownership checks.")
 	if args.spec_dir:
-		delta = sources(args.spec_dir, headings, cells, conditions, notes, prose, steps) ^ keys
+		delta = sources(args.spec_dir, headings, cells, conditions, notes, prose, steps, passages, args.show_open) ^ keys
 		if delta:
 			raise ValueError(f"{len(delta)} unmatched source locations including {sorted(delta)[0]}")
 	print(f"{len(keys)} references    {dict(counts)}")
@@ -306,7 +322,8 @@ def main():
 		with args.observations.open("x", encoding="utf-8") as out:
 			for row in observations:
 				print(json.dumps(row, ensure_ascii=False), file=out)
-	print("The inventory covers selected wording. Review remaining prose separately before claiming full conformance.")
+	if pending:
+		print(f"Prose review incomplete. {pending} passages still open.")
 
 
 if __name__ == "__main__":

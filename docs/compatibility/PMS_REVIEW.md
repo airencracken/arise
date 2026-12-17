@@ -5,6 +5,8 @@ The [queue](pms-review.tsv) preserves the 175 open references at Arise
 `ed86349`. Repeated wording across editions counts several times. One
 experiment can answer several questions.
 
+Those 175 follow-ups are complete. Continue with the [chapter review](#review-prose-by-chapter).
+
 ## Audits
 
 - [EAPI declarations](PMS_EAPI.md), [repository layout](PMS_TREE.md)
@@ -154,7 +156,7 @@ go test -count=1 ./internal/phaseproto -run '^TestPMS(PatchFailure|QueryDomains|
 The audit verifies locations and test results. Inspect the assertions to
 decide whether they cover each applicable branch.
 
-## Work order
+## Original work order
 
 Each row names a queue filter. The counts describe the starting inventory.
 Finish one behavior across the applicable EAPIs before changing subjects.
@@ -230,13 +232,42 @@ history. For instance, the [library comparison](DIFFERENCES.md#library-destinati
 explains why an EAPI 7 package follows current algorithm 12.4. The EAPI
 still controls features explicitly listed in the tables.
 
+## Review prose by chapter
+
+The [passage inventory](pms-passages.tsv) finds text without searching for
+specific words. It covers paragraphs, definitions and list items in chapters
+2–14. It omits headings, tables, floats, preformatted text and appendices.
+The [reader](../../scripts/pms_passages.py) records each passage’s starting
+line and SHA-256 after joining inline text and collapsing whitespace.
+
+The first review covers 145 passages in chapters 2, 3, 6 and 10. Of these,
+130 cite 100 distinct required tests. Five concern authors and ten provide
+context. The other 2,587 passages await classification. Examples, repeated
+rules and material already checked elsewhere all count. A passage may
+contain several requirements.
+
+Use the [frozen editions](#before-claiming-compliance) to read the next
+chapter locally. Replace `4` with another chapter number or `all`.
+
+```sh
+python3 -B scripts/pms_audit.py --spec-dir spec --show-open 4
+```
+
+Read the surrounding section and check both sides of each rule. Record
+the decision, scope and exact test names in the TSV. Leave unresolved
+passages open. Review the diff before updating `PASSAGES_HASH` in the
+[audit script](../../scripts/pms_audit.py). Replay the [recorded checks](PMS_RESULTS.md#replay-the-evidence)
+to verify that the cited tests ran. The following check fails while any
+passage remains open.
+
+```sh
+python3 -B scripts/pms_audit.py --spec-dir spec --require-reviewed-prose
+```
+
 ## Before claiming compliance
 
-Review remaining declarative rules in chapters 2–14 against the assertions.
-Check unknown EAPI propagation through dynamic calls, containers and shell
-code as described in the [EAPI audit](PMS_EAPI.md).
-Use the hashes below to
-reproduce the source locations.
+Check the remaining prose against assertions and review the limits of the
+[EAPI audit](PMS_EAPI.md). Use these source hashes to reproduce the locations.
 
 | Edition | SHA-256 of the source HTML used for line numbers |
 | --- | --- |

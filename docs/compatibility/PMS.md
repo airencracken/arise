@@ -637,8 +637,8 @@ To check a profile difference by hand, compare `arise info --value USE` with `po
 The global list includes expanded and forced flags and excludes masked
 ones. Individual packages can have different USE selections.
 
-On 2026-12-16 the same Gentoo tree produced these results. Each root
-passed 817 worker cases across EAPIs 7–9. The USE counts are exact set
+On 2026-12-17 the same Gentoo tree produced these
+[results](pms-environments.txt). Each root passed 1,115 worker cases across EAPIs 7–9. The USE counts are exact set
 matches against that root’s Portage. All three installed databases
 passed `doctor vdb`.
 
@@ -648,8 +648,8 @@ passed `doctor vdb`.
 | Base profile, merged OpenRC stage3 of 2026-12-06 | 3.0.83-r1 | 153 | 292 |
 | `systemd`, merged stage3 of 2026-12-13 | 3.0.83-r2 | 155 | 317 |
 
-Each passing cell covers 269 worker cases for EAPI 7, 272 for EAPI 8
-or 276 for EAPI 9. Each refusal reported the required version before
+Each passing cell covers 368 worker cases for EAPI 7, 371 for EAPI 8
+or 376 for EAPI 9. Each refusal reported the required version before
 sourcing the ebuild.
 
 | Bash | EAPI 7 | EAPI 8 | EAPI 9 |
