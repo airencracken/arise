@@ -12,6 +12,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/eapi"
 	"github.com/airencracken/arise/internal/ebuild"
 	"github.com/airencracken/arise/internal/phaseproto"
@@ -22,9 +23,10 @@ import (
 // SavedRemoval binds a standalone removal to its installed environment.
 // Keep only its digest between preview and execution of a large batch.
 type SavedRemoval struct {
-	path   string
-	digest [sha256.Size]byte
-	hooks  []string
+	path        string
+	digest      [sha256.Size]byte
+	hooks       []string
+	recheckMove func() error
 }
 
 func readRemovalFile(dir, name string) ([]byte, error) {
@@ -55,9 +57,11 @@ func readRemovalFile(dir, name string) ([]byte, error) {
 	return data, nil
 }
 
+type removalLookup func(string) ([]portage.RepositoryUpdate, error)
+
 // InspectSavedRemoval checks the VDB as data. Never source a snapshot
 // (or the stored recipe) to discover its functions during --pretend.
-func InspectSavedRemoval(dir, source string, required []string) (*SavedRemoval, error) {
+func InspectSavedRemoval(dir, source string, required []string, lookup removalLookup) (*SavedRemoval, error) {
 	api, err := vdb.ReadKnownEAPI(dir)
 	if err != nil {
 		return nil, err
@@ -104,11 +108,12 @@ func InspectSavedRemoval(dir, source string, required []string) (*SavedRemoval, 
 	} else if err == nil || phaseproto.HasCompleteSavedEnvironment(data) {
 		return nil, fmt.Errorf("incomplete or legacy Arise phase environment")
 	}
-	if err := checkRemovalIdentity(data, dir, api); err != nil {
+	recheck, err := checkRemovalIdentity(data, dir, api, lookup)
+	if err != nil {
 		return nil, err
 	}
 	functions := lifecycleFunctionCounts(data)
-	plan := &SavedRemoval{path: dir, digest: sha256.Sum256(data)}
+	plan := &SavedRemoval{path: dir, digest: sha256.Sum256(data), recheckMove: recheck}
 	for _, name := range []string{"pkg_prerm", "pkg_postrm"} {
 		if functions[name] > 1 || (functions[name] == 1) != declared[name] || header != nil && framed[name] != declared[name] {
 			return nil, fmt.Errorf("saved %s does not match installed DEFINED_PHASES", name)
@@ -123,9 +128,8 @@ func InspectSavedRemoval(dir, source string, required []string) (*SavedRemoval, 
 // Check simple identity declarations emitted by Arise and Portage.
 // The installed database is trusted package-manager state. Matching an
 // identity is a consistency check and cannot authenticate arbitrary Bash.
-func checkRemovalIdentity(data []byte, dir, api string) error {
-	want := map[string]string{"CATEGORY": filepath.Base(filepath.Dir(dir)), "PF": filepath.Base(dir), "EAPI": api}
-	seen := map[string]bool{}
+func savedIdentity(data []byte) (map[string]string, error) {
+	seen := map[string]string{}
 	for line := range bytes.Lines(data) {
 		if !bytes.HasPrefix(line, []byte("export ")) && !bytes.HasPrefix(line, []byte("declare ")) {
 			continue
@@ -135,19 +139,67 @@ func checkRemovalIdentity(data []byte, dir, api string) error {
 			continue
 		}
 		name := key[strings.LastIndexByte(key, ' ')+1:]
-		expected, ok := want[name]
-		if !ok {
+		if name != "CATEGORY" && name != "PF" && name != "EAPI" {
 			continue
 		}
-		if value != expected && value != "'"+expected+"'" && value != "\""+expected+"\"" {
-			return fmt.Errorf("saved %s does not match installed package", name)
+		if len(value) >= 2 && (value[0] == '\'' || value[0] == '"') && value[len(value)-1] == value[0] {
+			value = value[1 : len(value)-1]
 		}
-		seen[name] = true
+		if previous, found := seen[name]; found && previous != value {
+			return nil, fmt.Errorf("conflicting saved %s declarations", name)
+		}
+		seen[name] = value
 	}
-	if len(seen) != len(want) {
-		return fmt.Errorf("missing installed package identity in saved environment")
+	if seen["CATEGORY"] == "" || seen["PF"] == "" || seen["EAPI"] == "" {
+		return nil, fmt.Errorf("missing installed package identity in saved environment")
 	}
-	return nil
+	return seen, nil
+}
+
+// A move renames the VDB directory but leaves the saved shell intact.
+// Only require a live repository for a mismatch, and recheck the evidence
+// under the mutation lock before executing the original snapshot.
+func checkRemovalIdentity(data []byte, dir, api string, lookup removalLookup) (func() error, error) {
+	saved, err := savedIdentity(data)
+	if err != nil {
+		return nil, err
+	}
+	if saved["EAPI"] != api {
+		return nil, fmt.Errorf("saved EAPI does not match installed package")
+	}
+	category, pf := filepath.Base(filepath.Dir(dir)), filepath.Base(dir)
+	if saved["CATEGORY"] == category && saved["PF"] == pf {
+		return nil, nil
+	}
+	oldCat, oldPN, version, err := atom.SplitCPV(saved["CATEGORY"] + "/" + saved["PF"])
+	if err != nil || version == "" || oldCat != saved["CATEGORY"] || lookup == nil {
+		return nil, fmt.Errorf("saved identity does not match installed package")
+	}
+	raw, err := readRemovalFile(dir, "repository")
+	if err != nil {
+		return nil, err
+	}
+	repo := strings.TrimSpace(string(raw))
+	if repo == "" {
+		return nil, fmt.Errorf("missing repository for saved package move")
+	}
+	recheck := func() error {
+		for key, want := range map[string]string{"CATEGORY": category, "PF": pf, "repository": repo, "EAPI": api} {
+			value, err := readRemovalFile(dir, key)
+			if err != nil || strings.TrimSpace(string(value)) != want {
+				return fmt.Errorf("inconsistent %s for installed package move", key)
+			}
+		}
+		rules, err := lookup(repo)
+		if err != nil {
+			return fmt.Errorf("check package move: %w", err)
+		}
+		if portage.MovedPackage(oldCat+"/"+oldPN, rules)+"-"+version != category+"/"+pf {
+			return fmt.Errorf("saved identity does not match installed package or repository move")
+		}
+		return nil
+	}
+	return recheck, recheck()
 }
 
 // Open checks for drift after approval, then gives the worker exactly the
@@ -159,6 +211,11 @@ func (p *SavedRemoval) Open(cfg *RebuildConfig) (*InstalledLifecycle, error) {
 	}
 	if sha256.Sum256(data) != p.digest {
 		return nil, fmt.Errorf("installed removal environment changed after preview")
+	}
+	if p.recheckMove != nil {
+		if err := p.recheckMove(); err != nil {
+			return nil, err
+		}
 	}
 	life, err := openLifecycle(p.path, cfg, true, data)
 	if err != nil {

@@ -475,7 +475,9 @@ CHECKS = {
 		"internal/merge": ["TestPrefixMergePolicy"],
 		"internal/rebuild": ["TestInstallPortageGeneratedBinary", "TestInstallPortagePrefixBinary", "TestPrefixBinaryTargetMismatch", "TestPrefixBinaryVisibility", "TestSignedBinaryHooks/success", "TestSignedBinaryHooks/slot-move",
 			*[f"TestPortagePhaseNames/{eapi}" for eapi in EAPIS]],
-		"cmd/arise": ["TestInspectRepositoryRoots", "TestPrefixCLI", "TestPrefixConfig", "TestPrefixProtectionQueries", "TestInfoUseExpandDescriptions"],
+		"cmd/arise": ["TestInspectRepositoryRoots", "TestPrefixCLI", "TestPrefixConfig", "TestPrefixProtectionQueries", "TestInfoUseExpandDescriptions",
+			*[f"TestMovedSavedRemoval/{mode}" for mode in ("chain", "category", "name", "missing", "foreign", "revision",
+				"api", "partial", "conflicting", "wrong-record", "changed")]],
 	},
 	"recovery": {
 		"internal/oplock": [f"TestPhaseReleaseAcrossFork/{mode}" for mode in ("install", "build", "hook")],

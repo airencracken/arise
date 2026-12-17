@@ -177,6 +177,26 @@ visibility and whether exported values match their shell values.
 Paths can differ between tools. These commands stop at the image and
 do not test the installed package hooks.
 
+## Alternating managers
+
+In [six shared-root runs](PMS_STATE.md#alternating-managers) the following
+differences repeated on EAPIs 7, 8 and 9. Both managers kept the user's
+edit. The table names the tool performing each operation. pkgcore was
+tested separately for [shell replay](PMS_STATE.md#replay-shells-from-portage-and-pkgcore).
+
+| Observation | Arise | Portage 3.0.82.2 |
+| --- | --- | --- |
+| Path recorded for a protected update in `CONTENTS` | Pending `._cfg` file | Intended filename with the pending digest |
+| `REPLACED_BY_VERSION` in standalone removal hooks | Defined and empty | Unset |
+| Selected package after standalone unmerge | Still in world | Removed from world |
+
+Compare the pending file before treating a digest difference as damage.
+To stop selecting a removed package in Arise, use `arise deselect category/package`.
+World selection and pending filenames are tool policies. For hook values
+see the [phase variable audit](PMS_ENV.md#phase-variable-matrix).
+
+[Download the six results (JSON)](manager-handoff.json)
+
 ## Profile policy
 
 All three tools admitted the package and agreed on system membership

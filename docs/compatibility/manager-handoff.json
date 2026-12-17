@@ -1,0 +1,80 @@
+[
+	{
+		"eapi": "7",
+		"first": "arise",
+		"second": "emerge",
+		"hooks": 17,
+		"portage": "3.0.82.2",
+		"world_after_unmerge": [],
+		"replaced_by_version": "[unset]",
+		"pending_after_unmerge": [
+			"._cfg0000_handoff.conf"
+		]
+	},
+	{
+		"eapi": "7",
+		"first": "emerge",
+		"second": "arise",
+		"hooks": 17,
+		"portage": "3.0.82.2",
+		"world_after_unmerge": [
+			"app-test/moved-handoff"
+		],
+		"replaced_by_version": "[]",
+		"pending_after_unmerge": [
+			"._cfg0001_handoff.conf"
+		]
+	},
+	{
+		"eapi": "8",
+		"first": "arise",
+		"second": "emerge",
+		"hooks": 17,
+		"portage": "3.0.82.2",
+		"world_after_unmerge": [],
+		"replaced_by_version": "[unset]",
+		"pending_after_unmerge": [
+			"._cfg0000_handoff.conf"
+		]
+	},
+	{
+		"eapi": "8",
+		"first": "emerge",
+		"second": "arise",
+		"hooks": 17,
+		"portage": "3.0.82.2",
+		"world_after_unmerge": [
+			"app-test/moved-handoff"
+		],
+		"replaced_by_version": "[]",
+		"pending_after_unmerge": [
+			"._cfg0001_handoff.conf"
+		]
+	},
+	{
+		"eapi": "9",
+		"first": "arise",
+		"second": "emerge",
+		"hooks": 17,
+		"portage": "3.0.82.2",
+		"world_after_unmerge": [],
+		"replaced_by_version": "[unset]",
+		"pending_after_unmerge": [
+			"._cfg0000_handoff.conf"
+		]
+	},
+	{
+		"eapi": "9",
+		"first": "emerge",
+		"second": "arise",
+		"hooks": 17,
+		"portage": "3.0.82.2",
+		"world_after_unmerge": [
+			"app-test/moved-handoff"
+		],
+		"replaced_by_version": "[]",
+		"pending_after_unmerge": [
+			"._cfg0001_handoff.conf"
+		]
+	}
+]

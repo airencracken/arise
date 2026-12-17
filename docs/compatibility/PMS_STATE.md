@@ -115,6 +115,55 @@ traces matched. Each shell also passed a separate move from
 `app-misc/probe-1` to `app-test/new-probe-1`. The first post-install
 hook ran from the producer shell. Info reported the same new identity
 after Arise saved and reopened the record. These nine additional cases
-exercise shell interoperability. A complete upgrade
-performed alternately by two managers would also need to exercise their
-database writers, file ownership and transaction handling.
+exercise shell interoperability.
+
+## Alternating managers
+
+On an offline amd64 Gentoo guest, each pair used one empty tmpfs root
+and a minimal profile. The first tool installed version 1. After a local
+edit under `/etc` the second upgraded to 2 and the first downgraded to 1.
+The other tool ran `pkg_config` after each install. The second applied
+the move from `app-misc/handoff` to `app-test/moved-handoff`, both
+configured the renamed package and the second removed it.
+
+Each run checked both tools' installed version queries, the world entry,
+VDB identity, USE, file ownership, symlink and payload digests. All 17
+hook calls had to match in order, including the saved original identity
+and the new identity after the move. The edit survived all six runs.
+See [the differences](DIFFERENCES.md#alternating-managers) for the exact
+world and removal behavior. Full pkgcore transactions, signed binaries
+and interrupted writes are outside this fixture.
+
+### Removing a renamed package
+
+If the saved shell names an earlier package, Arise checks that the
+installed record agrees with the directory and that the recorded
+repository's ordered moves lead to that exact name, version and revision.
+Arise checks again before opening the shell. Preview never executes it.
+An unchanged name needs no move history. If a move cannot be verified,
+restore the matching repository's `profiles/updates` and retry
+`arise --pretend unmerge category/package`. Preserve the saved environment.
+
+### Replay the six transactions
+
+Build the static executable and export the trusted fixtures from this checkout.
+
+```sh
+make static
+go run github.com/airencracken/gentooling/cmd/pmshandoff > handoff.jsonl
+```
+
+Use a disposable offline Gentoo VM with Portage 3.0.82.2, `egencache`,
+`portageq` and Python. For each row from 0 through 5, start with a fresh
+tmpfs root containing the guest's tools, libraries, system accounts,
+`/dev`, `/sys` and `/proc`. Leave `/etc/portage`, `/var/db`, `/var/cache`,
+`/var/lib/portage`, `/opt` and `/var/tmp` empty. Give `/tmp` and
+`/var/tmp` mode 1777 and `/var/log` mode 2775 and owner `root:portage`.
+
+Copy `arise`, `handoff.jsonl` and the [runner](../../scripts/manager_handoff.py)
+to the guest's `/tmp`. As root there, run `python3 -B manager_handoff.py 0`
+with the appropriate row number. The runner disables package sandbox
+features inside the VM. Never run a transaction on the host.
+Combine the console logs and run
+`python3 scripts/manager_handoff.py --collect < guest.log` to check for
+missing or duplicate runs and emit [the JSON results](manager-handoff.json).

@@ -150,6 +150,18 @@ that exact result separately. [PMS 11.1.2](https://projects.gentoo.org/pms/9/pms
 requires a defined value. Arise's [removal tests](internal/rebuild/prefix_test.go)
 require an empty string in both hooks on EAPIs 7, 8 and 9.
 
+## Alternating source transactions
+
+Arise and Portage 3.0.82.2 took turns installing, upgrading, downgrading,
+moving and removing a package on the same amd64 root. Both directions
+passed on EAPIs 7, 8 and 9. Each run checked 17 hooks, installed metadata,
+file ownership, digests, symlinks and a local edit under `/etc`.
+
+[Compare the results](docs/compatibility/DIFFERENCES.md#alternating-managers)
+before switching tools. In particular, `arise unmerge` leaves a selected
+package in world. Use `arise deselect category/package` if you want it to
+stay out of future world updates.
+
 ## What recovered in a Gentoo guest
 
 A development build after 0.0.67 ran in an offline amd64 guest with

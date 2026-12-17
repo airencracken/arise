@@ -69,9 +69,10 @@ The [phase variable audit](PMS_ENV.md#phase-variable-matrix) checks
 955 required values against tables 11.1 (7 and 8) and 11.2 (9).
 The [package move audit](PMS_STATE.md#package-moves-and-binary-installs)
 checks identity and flag consistency when binaries change roots and
-installed packages move. An open interoperability check is to alternate
-managers for a full transaction, including database and payload writes.
-Track that separately from unreviewed PMS table cells and exceptions.
+installed packages move. The [shared root runs](PMS_STATE.md#alternating-managers)
+cover both directions of a source upgrade, downgrade, move and removal
+with Arise and Portage. The six runs count as interoperability evidence.
+They do not change the number of reviewed PMS references.
 
 ## Work order
 

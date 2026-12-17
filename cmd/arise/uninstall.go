@@ -357,7 +357,29 @@ func inspectUninstallVDB(vdbPath string) (*rebuild.SavedRemoval, error) {
 	if len(custom) == 0 && targetPrefix() == "" {
 		return nil, nil
 	}
-	return rebuild.InspectSavedRemoval(vdbPath, source, custom)
+	return rebuild.InspectSavedRemoval(vdbPath, source, custom, removalUpdates)
+}
+
+// A historical shell must match the package's own repository. Never fall
+// back to the primary repository for an absent or ambiguous overlay.
+func removalUpdates(name string) ([]portage.RepositoryUpdate, error) {
+	repos, err := maintainMoveInstRepositories(*repoPath, *portageConfigRoot)
+	if err != nil {
+		return nil, err
+	}
+	var root string
+	for _, repo := range repos {
+		if repo.Name == name {
+			if root != "" && filepath.Clean(root) != filepath.Clean(repo.Root) {
+				return nil, fmt.Errorf("ambiguous move repository %q", name)
+			}
+			root = repo.Root
+		}
+	}
+	if root == "" {
+		return nil, fmt.Errorf("missing move repository %q", name)
+	}
+	return portage.ReadRepositoryUpdates(root)
 }
 
 func validateELFRemovalOrder(vdbDir string, cpvs []string) error {

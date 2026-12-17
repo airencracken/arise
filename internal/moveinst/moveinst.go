@@ -73,12 +73,7 @@ func PendingMoves(packages []vdb.Package, repositories []Repository) (map[string
 		if !ok {
 			rules = commands[master]
 		}
-		cp := pkg.CP()
-		for _, rule := range rules {
-			if rule.Kind == "move" && rule.Package == cp {
-				cp = rule.Destination
-			}
-		}
+		cp := portage.MovedPackage(pkg.CP(), rules)
 		if cp != pkg.CP() {
 			moves[pkg.CPV()] = cp
 		}

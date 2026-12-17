@@ -54,7 +54,7 @@ def link(source, href):
 	path = posixpath.normpath(posixpath.join(posixpath.dirname(source), name))
 	if path == "README.md" and fragment and fragment not in ("install", "use"):
 		return REPO + "/blob/master/" + path + sep + fragment
-	if path in ("docs/compatibility/pms-variables.jsonl", "docs/compatibility/phase-variables.json"):
+	if path in ("docs/compatibility/pms-variables.jsonl", "docs/compatibility/phase-variables.json", "docs/compatibility/manager-handoff.json"):
 		return posixpath.basename(path)
 	if path in ROUTES:
 		return ROUTES[path] + sep + fragment
@@ -266,6 +266,8 @@ def article(name, source):
 		(OUT / variables.name).write_bytes(variables.read_bytes())
 		marker = '<h3 id="variable-visibility">'
 		body = body.replace(marker, '<p><a href="phase-environment.json" download>Download the 24 environment results (JSON)</a></p>' + marker, 1)
+		handoff = phase.with_name("manager-handoff.json")
+		(OUT / handoff.name).write_bytes(handoff.read_bytes())
 		policy = ROOT / "docs/compatibility/profile-policy.json"
 		(OUT / policy.name).write_bytes(policy.read_bytes())
 		marker = '<h2 id="profile-substitutions">'

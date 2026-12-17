@@ -21,6 +21,16 @@ type RepositoryUpdate struct {
 	Constraint                                           *atom.Atom
 }
 
+// MovedPackage follows name changes once in repository update order.
+func MovedPackage(cp string, rules []RepositoryUpdate) string {
+	for _, rule := range rules {
+		if rule.Kind == "move" && rule.Package == cp {
+			cp = rule.Destination
+		}
+	}
+	return cp
+}
+
 var updateQuarter = regexp.MustCompile(`^[1-4]Q-[0-9]{4}$`)
 
 // ReadRepositoryUpdates applies the repository EAPI, independently of the

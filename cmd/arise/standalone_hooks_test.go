@@ -353,3 +353,80 @@ func TestSavedRemovalConsistency(t *testing.T) {
 		})
 	}
 }
+
+// A move renames the installed record and recipe. It must not rewrite
+// historical shell code or let an unrelated record supply removal hooks.
+func TestMovedSavedRemoval(t *testing.T) {
+	const chain = "move app-misc/original app-test/bridge\nmove app-test/bridge app-test/renamed\n"
+	for _, mode := range []string{"chain", "category", "name", "missing", "foreign", "revision", "api", "partial", "conflicting", "wrong-record", "changed"} {
+		t.Run(mode, func(t *testing.T) {
+			root := t.TempDir()
+			repo := filepath.Join(root, "repo")
+			config := filepath.Join(root, "etc/portage")
+			oldRepo, oldConfig := *repoPath, *portageConfigRoot
+			*repoPath, *portageConfigRoot = repo, config
+			t.Cleanup(func() { *repoPath, *portageConfigRoot = oldRepo, oldConfig })
+			write := func(path, text string) {
+				t.Helper()
+				if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(path, []byte(text), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			dir := filepath.Join(root, "var/db/pkg/app-test/renamed-1-r2")
+			write(filepath.Join(config, "repos.conf"), "[DEFAULT]\nmain-repo = local\n[local]\nlocation = "+repo+"\n")
+			write(filepath.Join(repo, "profiles/repo_name"), "local\n")
+			rules := filepath.Join(repo, "profiles/updates/1Q-2026")
+			write(rules, chain)
+			category, pf, api := "app-misc", "original-1-r2", "8"
+			repository, record := "local", "renamed-1-r2"
+			var extra string
+			switch mode {
+			case "category":
+				pf = "renamed-1-r2"
+				write(rules, "move app-misc/renamed app-test/renamed\n")
+			case "name":
+				category = "app-test"
+				write(rules, "move app-test/original app-test/renamed\n")
+			case "missing":
+				write(rules, "")
+			case "foreign":
+				repository = "another"
+			case "revision":
+				pf = "original-1-r1"
+			case "api":
+				api = "7"
+			case "partial":
+				write(rules, "move app-misc/original app-test/bridge\n")
+			case "conflicting":
+				extra = "export PF=other-1-r2\n"
+			case "wrong-record":
+				record = "other-1-r2"
+			}
+			for name, value := range map[string]string{"CATEGORY": "app-test", "PF": record, "repository": repository, "EAPI": "8", "SLOT": "0", "CONTENTS": "", "DEFINED_PHASES": "postrm", "renamed-1-r2.ebuild": "EAPI=8\npkg_postrm() { echo removed; }"} {
+				write(filepath.Join(dir, name), value+"\n")
+			}
+			state := extra + "declare -x CATEGORY=\"" + category + "\"\nexport PF='" + pf + "'\ndeclare -- EAPI=\"" + api + "\"\npkg_postrm ()\n{\n    echo removed\n}\n"
+			removalEnvironment(t, filepath.Join(dir, "environment.bz2"), state)
+			plan, err := inspectUninstallVDB(dir)
+			switch mode {
+			case "chain", "category", "name", "changed":
+				if err != nil || plan == nil {
+					t.Fatalf("valid move refused: %v", err)
+				}
+				if mode == "changed" {
+					write(rules, "")
+					if _, err := plan.Open(nil); err == nil || !strings.Contains(err.Error(), "move") {
+						t.Fatalf("lost proof after preview: %v", err)
+					}
+				}
+			default:
+				if err == nil {
+					t.Fatal("accepted mismatched snapshot")
+				}
+			}
+		})
+	}
+}

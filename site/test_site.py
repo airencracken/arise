@@ -131,6 +131,18 @@ class SiteTests(unittest.TestCase):
 		self.assertIn("tree-audit.html", self.pages["pms.html"].links)
 		self.assertIn("differences.html#repository-versions", self.pages["tree-audit.html"].links)
 
+	def test_manager_handoff(self):
+		for page in ("differences.html", "installed-state.html"):
+			self.assertIn("manager-handoff.json", self.pages[page].links)
+		data = (OUT / "manager-handoff.json").read_bytes()
+		self.assertEqual(data, (ROOT / "docs/compatibility/manager-handoff.json").read_bytes())
+		rows = json.loads(data)
+		self.assertEqual(len(rows), 6)
+		for row in rows:
+			arise = row["second"] == "arise"
+			self.assertEqual(row["replaced_by_version"], "[]" if arise else "[unset]")
+			self.assertEqual(row["world_after_unmerge"], ["app-test/moved-handoff"] if arise else [])
+
 	def test_working_directories(self):
 		from differences import SNAPSHOT
 		page = self.pages["differences.html"]
