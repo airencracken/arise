@@ -1571,10 +1571,14 @@ default_src_test() {
 		if diagnostic=$(LC_ALL=C nonfatal emake "$target" -n 2>&1 >/dev/null); then
 			emake "$target"
 			return
+		elif (( $? == 2 )); then
+			# A recursive $(MAKE) can run even under -n. Its missing
+			# target is followed by the parent's recipe error. Only
+			# the final fatal diagnostic can justify a fallback.
+			case ${diagnostic##*\*\*\* } in
+				"No rule to make target '$target'."*|"No rule to make target \`$target'."*) continue ;;
+			esac
 		fi
-		case $diagnostic in
-			*"*** No rule to make target '$target'."*|*"*** No rule to make target \`$target'."*) continue ;;
-		esac
 		printf '%s\n' "$diagnostic" >&2
 		die "cannot determine whether make $target is available"
 	done

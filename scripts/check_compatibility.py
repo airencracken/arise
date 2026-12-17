@@ -416,6 +416,7 @@ CHECKS = {
 			*[f"TestPMSInstalledState/{eapi}/{mode}" for eapi in EAPIS for mode in ("source", "binary")],
 			*[f"TestPMSInstalledOverlay/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSInstalledDetached/{eapi}" for eapi in EAPIS],
+			*[f"TestPMSSourcePhaseOrder/{eapi}/{mode}" for eapi in EAPIS for mode in ("enabled", "disabled", "restricted")],
 			*[f"TestPMSBinaryBuildOrder/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSPrefixBinaryBuildOrder/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSBinaryReplacementOrder/{eapi}" for eapi in EAPIS],

@@ -80,3 +80,72 @@ func TestPMSGuestUserpriv(t *testing.T) {
 		}
 	}
 }
+
+// TestPMSGuestPhaseAccess probes PMS 9.1 with userpriv and the sandbox
+// enabled. The protected files belong to the guest, never the host.
+func TestPMSGuestPhaseAccess(t *testing.T) {
+	if os.Geteuid() != 0 {
+		t.Fatal("run as root in the disposable Gentoo guest")
+	}
+	for _, api := range []string{"7", "8", "9"} {
+		for _, phase := range []string{"pkg_setup", "pkg_preinst", "pkg_postinst", "pkg_prerm", "pkg_postrm", "pkg_config"} {
+			t.Run(api+"/"+phase, func(t *testing.T) {
+				dir := t.TempDir()
+				work, root, image := filepath.Join(dir, "work"), filepath.Join(dir, "root"), filepath.Join(dir, "image")
+				for _, path := range []string{work, root, image, filepath.Join(work, "temp"), filepath.Join(work, "home")} {
+					if err := os.Mkdir(path, 0700); err != nil {
+						t.Fatal(err)
+					}
+				}
+				paths := []string{filepath.Join(root, "protected")}
+				if phase == "pkg_preinst" {
+					paths = append(paths, filepath.Join(image, "protected"))
+				}
+				if phase == "pkg_setup" {
+					paths = append(paths, filepath.Join(dir, "outside"))
+				}
+				for _, path := range paths {
+					if err := os.WriteFile(path, []byte("initial"), 0600); err != nil {
+						t.Fatal(err)
+					}
+				}
+				ebuild := filepath.Join(dir, "probe-1.ebuild")
+				body := "EAPI=" + api + "\n" + phase + `() {
+	[[ $UID == 0 && $EUID == 0 ]] || die "lost privilege"
+	local dest
+	local -a paths=( "$ROOT/protected" )
+	case $EBUILD_PHASE_FUNC in
+		pkg_preinst) paths+=( "$D/protected" ) ;;
+		pkg_setup) paths+=( "$WORKDIR/../outside" ) ;;
+	esac
+	for dest in "${paths[@]}"; do
+		[[ $(<"$dest") == initial ]] || die "read $dest"
+		printf '%s' "$EBUILD_PHASE_FUNC" > "$dest" || die "write $dest"
+	done
+}`
+				if err := os.WriteFile(ebuild, []byte(body), 0644); err != nil {
+					t.Fatal(err)
+				}
+				request, err := phaseproto.ApplyPackagePolicy(phaseproto.Request{Protocol: phaseproto.Version, ID: "access", Command: "run_phase", Phase: phase, EAPI: api, Ebuild: ebuild}, phaseproto.PackagePolicy{
+					WorkDir: work, RootDir: root, ImageDir: image, HomeDir: filepath.Join(work, "home"), TempDir: filepath.Join(work, "temp"),
+					Repositories: []portage.RepoEntry{{Name: "gentoo", Location: dir}}, Repository: "gentoo",
+					Configuration: &portage.Config{MakeConf: map[string]string{"FEATURES": "userpriv sandbox usersandbox"}},
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+				request = applyPortageLifecyclePolicy(request, phase)
+				events, err := phaseproto.RunBashWorkerWithOptions(t.Context(), request, phaseproto.WorkerOptions{Isolation: phaseproto.IsolationPortage})
+				if err != nil {
+					t.Fatalf("%s: %v, %.500v", phase, err, events)
+				}
+				for _, path := range paths {
+					if data, err := os.ReadFile(path); err != nil || string(data) != phase {
+						t.Fatalf("%s: %q (%v)", path, data, err)
+					}
+				}
+				t.Logf("%s UID and EUID 0, %d protected files updated", phase, len(paths))
+			})
+		}
+	}
+}

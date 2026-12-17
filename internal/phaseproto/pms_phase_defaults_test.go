@@ -157,6 +157,10 @@ func TestPMSDefaultTestTarget(t *testing.T) {
 				{"failed", "check:\n\t@false\n" + alternative, "", true},
 				{"prerequisite", "check: missing-data\n" + alternative, "", true},
 				{"broken fallback", "test: missing-data\n", "", true},
+				// GNU make executes recursive commands even during a dry run.
+				// A missing inner target must not hide a broken outer recipe.
+				{"recursive check", "check:\n\t$(MAKE) -f /dev/null check\n" + alternative, "", true},
+				{"recursive test", "test:\n\t$(MAKE) -f /dev/null test\n", "", true},
 			} {
 				r := phaseStateRequestForEAPI(t, api, "S=$WORKDIR")
 				if err := os.WriteFile(filepath.Join(r.WorkDir, "GNUmakefile"), []byte(tc.makefile), 0644); err != nil {

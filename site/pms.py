@@ -126,6 +126,7 @@ REBUILD_SECTIONS = {
 	"TestPMSBinaryRequiredUse": ("7.3.4",),
 	"TestPMSPrefixBinaryBuildOrder": ("9.1.3", "9.1.10", "9.1.11", "9.2", "11.1.3", "11.1.4"),
 	"TestPMSBinaryStartup": ("6", "11.1", "11.2"),
+	"TestPMSSourcePhaseOrder": ("9.1.2", "9.1.8", "9.2"),
 	"TestPMSBinaryBuildOrder": ("9.1.2", "9.1.3", "9.1.10", "9.1.11", "9.2", "11.1"),
 	"TestPMSPrefixBinaryReplacementOrder": ("9.2", "11.1.2", "11.1.3", "11.3"),
 	"TestPMSBinaryReplacementOrder": ("9.1.2", "9.2", "11.1.2", "11.3"),
