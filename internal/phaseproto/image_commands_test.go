@@ -40,6 +40,46 @@ func TestPMSImageCommands(t *testing.T) {
 	nonfatal fperms 0777 /nested /link && die "accepted invalid second path"
 	[[ $(stat -c %a "$ED/nested") == 755 ]] || die "partial mode change"
 }`,
+			"traversal": `src_install() {
+	dodir /src /other /other/nested
+	printf sentinel > "$ED/other/nested/file" || die
+	chmod 0600 "$ED/other/nested/file" || die
+	local name=$'/src/name\n'
+	printf sentinel > "$ED$name" || die
+	fperms 0600 "$name"
+	[[ $(stat -c %a "$ED$name") == 600 ]] || die "truncated operand"
+	dosym ../other /src/pointer
+	dosym src /alias
+	dosym ../other/nested/file /src/file
+	fowners -RH "$UID" /alias
+	fowners -RL "$UID" /src
+	fperms -RL 0751 /src
+	[[ $(stat -c %a "$ED/other/nested/file") == 751 ]] || die "skipped internal link"
+	dosym "$T" /other/nested/outside
+	nonfatal fowners -RL "$UID" /src && die "followed second hop"
+	nonfatal fperms -RL 0700 /alias && die "followed second hop"
+	[[ $(stat -c %a "$ED/src") == 751 ]] || die "partial update"
+	fowners -RLH "$UID" /alias
+	fowners -RL -P "$UID" /other
+	fowners -RHh "$UID" /other
+	fperms -RH 0755 /alias
+}`,
+			"nofollow": `src_install() {
+	mkdir -p "$T/unrelated" || die
+	printf sentinel > "$T/unrelated/file" || die
+	chmod 0600 "$T/unrelated/file" || die
+	dosym "$T/unrelated" /link
+	nonfatal fperms -Rh 0755 /link && die "walked outside via -Rh"
+	[[ $(stat -c %a "$T/unrelated/file") == 600 ]] || die "outside mode"
+	nonfatal fowners -RhH "$UID" /link && die "walked outside via -RhH"
+	fowners -RPh "$UID" /link
+	dodir /dir
+	dosym "$T/unrelated/file" /dir/file
+	nonfatal fowners -RH "$UID" /dir && die "outside nested reference"
+	nonfatal fperms -RH --dereference 0755 /dir && die "followed nested link"
+	fperms -RH 0755 /dir
+	[[ $(stat -c %a "$T/unrelated/file") == 600 ]] || die "outside file"
+}`,
 			"case": `src_install() {
 	dodir /doc
 	printf '%0300d' 1 > "$ED/doc/Guide" || die

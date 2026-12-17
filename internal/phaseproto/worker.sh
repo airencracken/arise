@@ -744,7 +744,7 @@ ___arise_prepare_commands() {
 			___arise_staged_directory ___arise_install_library ___arise_library_link \
 			___arise_image_path ___arise_safe_name ___arise_install_dir ___arise_install_data_file \
 			___arise_install_data_tree ___arise_special_install ___arise_install_man \
-			___arise_change_attributes ___arise_attribute_path ___arise_resolve_owner ___arise_fowners ___arise_fperms \
+			___arise_change_attributes ___arise_attribute_path ___arise_attribute_tree ___arise_resolve_owner ___arise_fowners ___arise_fperms \
 			___arise_keepdir ___arise_abi_libdir get_libdir "${install_commands[@]}" || return
 		for name in "${install_commands[@]}"; do
 			[[ $name == do* || $name == new* ]] || continue
@@ -1271,23 +1271,43 @@ ___arise_newlib.so() { ___arise_install_library 0755 new "$@"; }
 fperms() { ___arise_fperms "$@" || ___arise_helper_failure; }
 
 ___arise_fperms() { ___arise_change_attributes chmod "$@"; }
-# A command-line link is normally dereferenced by chmod and chown.
-# Check its final referent before invoking either command. For chown -h
-# the link itself is the operand, including when its target is missing.
+# Return the physical target in REPLY, preserving whitespace in file names.
 ___arise_attribute_path() {
-	local path=$1 root
-	if [[ -L $path ]]; then
-		IFS= read -r -d '' root < <(realpath -ez -- "$ED") || return 1
-		IFS= read -r -d '' path < <(realpath -ez -- "$1") || return 1
-		[[ $path == "$root" || $path == "$root"/* ]] || {
-			printf 'attribute path leaves image: %s\n' "$1" >&2
-			return 1
-		}
-	fi
+	local root
+	IFS= read -r -d '' root < <(realpath -ez -- "$ED") || return 1
+	IFS= read -r -d '' REPLY < <(realpath -ez -- "$1") || return 1
+	[[ $REPLY == "$root" || $REPLY == "$root"/* ]] || {
+		printf 'attribute path leaves image: %s\n' "$1" >&2
+		return 1
+	}
+}
+
+# -H may dereference nested links for attributes without traversing them.
+# -L walks linked directories even with -h. Inspect each physical subtree
+# before following any more edges, and require a successful find terminator.
+___arise_attribute_tree() {
+	local directory link REPLY index=0
+	local -a pending=("$1")
+	local -A seen=()
+	while (( index < ${#pending[@]} )); do
+		directory=${pending[index++]}
+		[[ ! ${seen[$directory]+yes} ]] || continue
+		seen[$directory]=1
+		while :; do
+			IFS= read -r -d '' link || return 1
+			[[ $link ]] || break
+			if (( nofollow )) && [[ ! -d $link ]]; then continue; fi
+			___arise_attribute_path "$link" || return 1
+			if [[ $walk == L && -d $REPLY ]]; then pending+=("$REPLY"); fi
+		done < <(find -P "$directory" -type l -print0 && printf '\0')
+	done
 }
 
 ___arise_change_attributes() {
-	local reference='' nofollow=0 recursive=0 logical=0 dereference=0 link
+	local reference='' nofollow=0 recursive=0 dereference=0 walk=P switches REPLY scan=0
+	# External helpers run in their own shell. Keep -h distinct from -H.
+	shopt -u nocasematch
+	[[ $1 != chmod ]] || walk=H
 	local command=$1 option_end=0 operand='' arg path
 	local -a options=() paths=()
 	shift
@@ -1303,7 +1323,8 @@ ___arise_change_attributes() {
 				case $arg in
 					--reference=*)
 						[[ ! $reference && ! $operand ]] || return 1
-						reference=$(___arise_image_path "${arg#*=}" leaf) || return
+						reference=$(___arise_image_path "${arg#*=}" leaf && printf .) || return
+						reference=${reference%.}
 						___arise_attribute_path "$reference" || return
 						continue ;;
 					--recursive) recursive=1 ;;
@@ -1315,7 +1336,8 @@ ___arise_change_attributes() {
 						[[ $arg =~ ^-[RcfvhHLP]+$ ]] || { printf 'unsupported %s option: %s\n' "$command" "$arg" >&2; return 1; }
 						[[ $arg != *R* ]] || recursive=1
 						[[ $arg != *h* ]] || { nofollow=1; dereference=0; }
-						[[ $arg != *L* && $arg != *H* ]] || logical=1 ;;
+						switches=${arg//[!HLP]/}
+						[[ ! $switches ]] || walk=${switches: -1} ;;
 				esac
 				options+=("$arg")
 				continue
@@ -1325,20 +1347,29 @@ ___arise_change_attributes() {
 			[[ $arg ]] || return 1
 			operand=$arg
 		else
-			path=$(___arise_image_path "$arg" leaf) || return
-			paths+=("$path")
+			path=$(___arise_image_path "$arg" leaf && printf .) || return
+			paths+=("${path%.}")
 		fi
 	done
 	(( ${#paths[@]} )) || return 1
-	# Validate the whole argument list before changing any file. When
-	# traversal can follow links below an operand, require a link-free
-	# tree. A check of the top-level referent alone would be insufficient.
+	# Check every operand before changing any of them. Recursive physical
+	# walks leave link targets alone. chown -RH dereferences by default.
+	if [[ $walk == L ]] || (( dereference )) || [[ $command == chown && $nofollow == 0 ]]; then
+		scan=1
+	fi
 	for path in "${paths[@]}"; do
-		if (( recursive && (logical || dereference) )); then
-			link=$(find -P "$path" -type l -printf x -quit) || return
-			[[ ! $link ]] || { printf 'unsafe recursive link traversal in %s\\n' "$command" >&2; return 1; }
-		elif (( ! nofollow )); then
+		if (( ! recursive )); then
+			if (( ! nofollow )) && [[ -L $path ]]; then ___arise_attribute_path "$path" || return; fi
+			continue
+		fi
+		[[ $walk != P ]] || continue
+		if [[ -L $path ]]; then
+			if (( nofollow )) && [[ ! -d $path ]]; then continue; fi
 			___arise_attribute_path "$path" || return
+			path=$REPLY
+		fi
+		if (( scan )) && [[ -d $path ]]; then
+			___arise_attribute_tree "$path" || return
 		fi
 	done
 	if [[ $reference ]]; then
