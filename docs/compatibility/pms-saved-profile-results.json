@@ -1,0 +1,47 @@
+{
+  "portage": "3.0.82.2",
+  "pkgcore": "0.12.47",
+  "local_group": true,
+  "sha256": "aed593bf8aad22fbee15bf937ce03136d1ee0c9718915f6a6e3fbc838a2e8648",
+  "rows": [
+    {
+      "eapi": "7",
+      "arise": "exported",
+      "portage": {
+        "install": "exported",
+        "saved": false,
+        "build_info": false
+      },
+      "pkgcore": {
+        "install": "missing",
+        "saved": false
+      }
+    },
+    {
+      "eapi": "8",
+      "arise": "exported",
+      "portage": {
+        "install": "exported",
+        "saved": false,
+        "build_info": false
+      },
+      "pkgcore": {
+        "install": "missing",
+        "saved": false
+      }
+    },
+    {
+      "eapi": "9",
+      "arise": "shell",
+      "portage": {
+        "install": "shell",
+        "saved": false,
+        "build_info": false
+      },
+      "pkgcore": {
+        "install": "missing",
+        "saved": false
+      }
+    }
+  ]
+}

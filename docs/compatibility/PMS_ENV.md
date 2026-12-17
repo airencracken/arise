@@ -59,6 +59,21 @@ python3 -B scripts/pms_audit.py --spec-dir spec
 go test -count=1 -run '^TestPMS(Phase|Resumed|Connected)Variables$' ./internal/phaseproto ./internal/rebuild
 ```
 
+## Changing profiles
+
+A removal hook should see the flag groups the package was built with,
+even after a profile switch. Arise used to drop `USE_EXPAND` when
+saving the shell after `pkg_prerm`. For a binary install, the list
+could disappear as early as `pkg_postinst`. The worker now saves it
+alongside the group values.
+
+The [profile switch tests](PMS_RESULTS.md#saved-profile-variables)
+check the staged image and the complete hook trace through removal.
+The [flag checks](../../internal/rebuild/pms_iuse_test.go) also change
+the implicit declarations and verify enabled and disabled flags in
+the old package. The fix preserves existing values. It cannot recover
+a group list already missing from a saved environment.
+
 ## What the probes check
 
 - **Profile values (§5.3.2)**. A child sees a copy made before the

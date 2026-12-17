@@ -1,8 +1,8 @@
 # PMS test results
 
-The [tested source](https://github.com/airencracken/arise/tree/06562dea0a9a56a5c1d75806014854e30eb6e089)
+The [tested source](https://github.com/airencracken/arise/tree/3910241ecce4ddf59ea22fe4e7c11fb86292689c)
 is a development build for EAPIs 7, 8 and 9. It uses
-[Gentooling ec0ddb8](https://github.com/airencracken/gentooling/tree/ec0ddb87bc631dd86b1d760536f2cfae260a57d3).
+[Gentooling eeefaf2](https://github.com/airencracken/gentooling/tree/eeefaf251c94c549c73a3c77b196e40e43d28416).
 The [release criteria](PMS.md#release-criteria) still require review of
 the [open passages](PMS_REVIEW.md#review-prose-by-chapter) and indirect
 readers outside the [EAPI audit](PMS_EAPI.md).
@@ -11,7 +11,7 @@ readers outside the [EAPI audit](PMS_EAPI.md).
 
 | Suite | Passed | What it checks |
 | --- | ---: | --- |
-| Gentoo PMS | 3,268 | Package selection, metadata, phases, helpers, merging and removal |
+| Gentoo PMS | 3,274 | Package selection, metadata, phases, helpers, merging and removal |
 | Interoperability | 65 | Exchanges with Portage, pkgcore and their file formats |
 | Recovery | 166 | Repair plans, transaction interruption, rollback and rescue |
 
@@ -31,9 +31,29 @@ The [review inventory](PMS_REVIEW.md) covers 1,056 references, 317 conditional
 phrases, 17 footnotes and 97 other wording matches. The
 [instruction map](pms-steps.tsv) associates 598 algorithm instructions and
 108 variable descriptions with tests. The [passage inventory](pms-passages.tsv)
-tracks prose by chapter. Of 2,732 passages, 1,352 have been reviewed and
-1,380 remain open. These categories overlap. They
+tracks prose by chapter. Of 2,732 passages, 1,503 have been reviewed and
+1,229 remain open. These categories overlap. They
 cannot be added together to estimate a percentage of compliance.
+
+## Saved profile variables
+
+All six [source and signed binary checks](../../internal/rebuild/saved_profile_test.go)
+passed. Each builds with one profile and removes the package under another.
+The binary tests also install into a separate root under the second
+profile. Both paths preserve the build-time `USE_EXPAND` list, its
+visibility to child processes and an ordinary profile value.
+
+[Download the three recipes](pms-saved-profiles.jsonl) and
+[staging results](pms-saved-profile-results.json), or
+[compare the three managers](DIFFERENCES.md#saved-profile-variables).
+The separate [saved environment replay](PMS_STATE.md) passed 18 cases
+using Portage and pkgcore environments, including package moves.
+
+```sh
+go run github.com/airencracken/gentooling/cmd/pmssavedprofile > profiles.jsonl &&
+    cmp profiles.jsonl docs/compatibility/pms-saved-profiles.jsonl
+go test -count=1 ./internal/rebuild -run '^TestPMS(SavedProfile|ImplicitIUSE)$'
+```
 
 ## Ebuild phases
 

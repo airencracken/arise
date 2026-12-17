@@ -203,6 +203,39 @@ an explicit diagnostic for rejection. It runs unprivileged with automatic
 prerequisite phases disabled. Gentooling exports the fixtures with
 `go run ./cmd/pmscwd`.
 
+## Saved profile variables
+
+Does `USE_EXPAND` list the profile’s `PROFILE_PROBE` group inside
+`src_install`? The [three recipes](pms-saved-profiles.jsonl) record the
+answer in the staged image. All three managers provided the ordinary
+profile setting used as a control.
+
+| EAPI | Arise | Portage 3.0.82.2 | pkgcore 0.12.47 |
+| --- | --- | --- | --- |
+| 7 and 8 | Exported | Exported | Not listed |
+| 9 | Shell only | Shell only | Not listed |
+
+**Exported** means the shell lists the group and a child can read
+`USE_EXPAND`. **Shell only** means only the shell has the list.
+**Not listed** means the group was absent from the shell’s list.
+This comparison uses the ebuild’s export rules in PMS section 11.1.
+
+The [runner](../../scripts/compare_saved_profiles.py) also looked for
+a literal `USE_EXPAND` declaration in the two tools’ temporary saved
+shells and Portage’s `build-info/environment.bz2`. None contained one.
+The ordinary variable declaration appeared in every file. These file
+checks cannot tell us what either manager restores at removal time.
+[Arise’s removal tests](PMS_ENV.md#changing-profiles) run the hooks.
+
+Run the comparison unprivileged with `ebuild` and `pebuild` available.
+The [recorded results](pms-saved-profile-results.json) use the caller’s
+group for pkgcore’s temporary build directories.
+
+```sh
+python3 -B scripts/compare_saved_profiles.py --local-group > saved-profiles.json &&
+    cmp saved-profiles.json docs/compatibility/pms-saved-profile-results.json
+```
+
 ## Phase environments
 
 The 24 [environment probes](PMS_ENV.md) ran through Arise in both batch

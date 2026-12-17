@@ -456,56 +456,56 @@ EAPI	Section	Line	SHA256	Scope	Review	Cases
 7	10.3	5519	ffa3b4d5969b7a94a522250d5db3d9e1515e37e63acf2537aa690877d0f1aecd	Manager	Check export selection, overrides, caller restrictions and missing definitions.	TestPMSEclassExports/7/batch TestPMSEclassExports/7/split TestPMSEclassExports/7/outside TestPMSEclassExports/7/missing TestPMSEclassExports/7/unknown
 7	10.3	5558	cceb6a60c80c56f85b35ab17f6b3d3654663d1320f4191142fa7a41c7c4cd1a5	Manager	Check export selection, overrides, caller restrictions and missing definitions.	TestPMSEclassExports/7/batch TestPMSEclassExports/7/split TestPMSEclassExports/7/outside TestPMSEclassExports/7/missing TestPMSEclassExports/7/unknown
 7	10.3	5569	c1ff15be76a2b3883b66d330b8ed0d94b71abb6475edbf7f945e7ba240ae8a89	Manager	Check export selection, overrides, caller restrictions and missing definitions.	TestPMSEclassExports/7/batch TestPMSEclassExports/7/split TestPMSEclassExports/7/outside TestPMSEclassExports/7/missing TestPMSEclassExports/7/unknown
-7	11.1	5585	d125ac05fe468f99c302be9c11a7f59704f8b4054b3541b1dbd433af048dabb2	Open	-	-
-7	11.1	5589	1d01119121665ba36d067470bc4a5a6b631509d37e53209b1dfbb3d87a0bf75b	Open	-	-
-7	11.1	6480	4e1c6fbe2489d96f64f0db06ae2d19fc6cc11158c16ae4b2946356e108ac7ada	Open	-	-
-7	11.1	6489	eb91a9f84f32c69462cbc580f5d538b9f1f96cfa1b8792db82e0c1965fea4b31	Open	-	-
-7	11.1	6493	40fdb9cfcb345a2daedaeb3af25d9210b604d96d5a0c77f6f311f9a08e1abd3a	Open	-	-
-7	11.1	6509	588f3e5f453c25a0e7a3e2727e6a8ca80073089657fa3f5c4f2d2582e21e4373	Open	-	-
-7	11.1.1	6561	60dd2b87c3c75f372fef185264fc5c80d38bef07d6bbd8202ba5a28600eab424	Open	-	-
-7	11.1.1	6564	8491138b871691c00219bb6924694fd8c7849a794e6529e45157ea226012815f	Open	-	-
-7	11.1.1	6565	de2ef930dae7306b26d68fda4f12b4ac068efa06ad39ed2fcb42b428908c4445	Open	-	-
-7	11.1.1	6569	1e5186ef6970c00c6241578f8ada189dc7ec53cd99832b86b7de44461fced51e	Open	-	-
-7	11.1.1	6570	fdadf203aa7ecd43918be753a5f316e2404e56b67ab71a1ed96581139d4b2997	Open	-	-
-7	11.1.1	6578	0582d7397c2e42cfb2029f42244eb4aeca23b4ff8fe92af74837260c37c85cd1	Open	-	-
-7	11.1.1	6579	3e1f3b74f1cb6a7bd904dfe7016263be6c249b5477ff98dbf97c903f5303c261	Open	-	-
-7	11.1.1	6587	b3c2ed23b44e753d6bfc54b1d48ff7d0e4959624ecf1ceb1d0942bac08548634	Open	-	-
-7	11.1.1	6588	a62efe59d5494acd1ecc2d222fe31230debfd2575711d2a76c6a6fff7692bd68	Open	-	-
-7	11.1.1	6590	d36f5b629ee3deb0fb6dc8200960533c89c1529567643a44e080c5e5c8fc9a18	Open	-	-
-7	11.1.1	6594	e3f21aa58c1d113955262194d8d26a5d668ce261fc08dd31bdceb5a1348d4f4f	Open	-	-
-7	11.1.1	6604	990cb4afe778cced9a298243e7b3ce164b6daf20159fc27a4714b56b389227db	Open	-	-
-7	11.1.1	6611	bd4af1b048d5886ebd01301daa7973fad6cc2c39cc65d8895dacaa3ea2b2eeac	Open	-	-
-7	11.1.1	6614	cec3e934fdbda0580beecd628322b7c014d358893a118459ee6b7575fbbec5ff	Open	-	-
-7	11.1.1	6617	06cdb9fca246c55018ae4281df62f13f5d60f608f37428a0a527b8330e69f554	Open	-	-
-7	11.1.1	6622	e96b35615362614d7aa9bb3dea2f8514369d14c4f16c4d7006949c4f96fceaae	Open	-	-
-7	11.1.1	6629	bd4af1b048d5886ebd01301daa7973fad6cc2c39cc65d8895dacaa3ea2b2eeac	Open	-	-
-7	11.1.1	6632	aeb4f58fef983ed3ab955e6c506f660b54abaa6505ad334c6f3c285b2059e506	Open	-	-
-7	11.1.1	6635	21a666c65766b04d946c75e8ef1a8bbf7f9856a403af53f90ff09d4eaea53e10	Open	-	-
-7	11.1.1	6645	90c100a21a62b7b9eeb8926637f4e2a391a3202b6e4914d75f49738f6d33a6e3	Open	-	-
-7	11.1.1	6657	241a1141e153741aceb8eff7107814d9f81c85f15c3d38ddc31ccad7b647e757	Open	-	-
-7	11.1.1	6668	dbdc55bb371a640315d01a90a61acc9ea92ddff50af1970da8902bd888cea9d9	Open	-	-
-7	11.1.1	6676	818426508b5afc36dc7d57ebaa524d889bdca8807430a5f97ff685bdf5aa3b74	Open	-	-
-7	11.1.2	6688	06f961669a30abc794cbcc114d7edf88c689ecf2032a7288ea6ae5612e222f2d	Open	-	-
-7	11.1.2	6700	58fa2418df37f90cf42b132c2f741f07cbfdaf0e7547688e2aac13be817cbe04	Open	-	-
-7	11.1.2	6705	24531521caebb8b3c5baa1d9e0cf0fbcb877d54fc96ad91749ae778007106585	Open	-	-
-7	11.1.3	6755	633ce4cc172662b2d79a511528cd61dc983a44ca836f53087970dc78a4d5568c	Open	-	-
-7	11.1.4	6776	c6b7a29889a8bed0247830113025f4fe8f4238f56b648d59478f177f4fafe96d	Open	-	-
-7	11.1.4	6780	ac8e947e8f7af64cfac3b24df0edbc46f988626f855ac5ff846649ff912de41f	Open	-	-
-7	11.1.4	6787	5b8e918380dd2eb2ee7de6aacf226712459492ea9261196a5bf2b6aa58c33801	Open	-	-
-7	11.2	6842	36eaa2c1168d3bc3d7285a21e1a5383655c5ebddf1e501c1219fef60466c05c7	Open	-	-
-7	11.2	6849	6d12c8d21779458faa1f14b50cb2e1afd5e7b819dc06778e9cc532ece48ccf7e	Open	-	-
-7	11.2	6853	e5aa04e9a50d9df27c9db96fb9c71dea9adf31b49b0f3eb81e7109ed0dda7297	Open	-	-
-7	11.2	6856	e2f5a17e6660880b94568349733363787f699e08c9e7f09ef68a18b86104878c	Open	-	-
-7	11.2	6860	064f78b343a7210f8070a9a41414c755a94e4af82581ef29504249943c5d3e67	Open	-	-
-7	11.3	6909	272fc8b3a2b67850069a5cfc64d0bc3958ec6ee0879af04a36da94793e870f7b	Open	-	-
-7	11.3	6912	a3b856bd5057784adb919e51eebf80e082791d307e038fbb09b3a7e30ae4e7a3	Open	-	-
-7	11.3	6921	459816430688f74605f6ab7946b0ec960fed5c88830f78e299fd0631e82b87bc	Open	-	-
-7	11.3	6924	ba98f18cdbfa1af9a2a7b3f5f135f281a8f5fb4a40682621f5697c4d662446d7	Open	-	-
-7	11.3	6927	317954f6a58a6ca919a630f760a1de42396c8c4096fca342a42de46d778b67fc	Open	-	-
-7	11.3	6930	563b203bc11af77e40f5e3402a50b6b3210fd428be46ed8adc1eaa24b5ae0c38	Open	-	-
-7	11.3	6935	4d624ca468fe59c23b49ccaa74b58cd4270f28004f949fef01108fe7a9dd6bed	Open	-	-
-7	11.3	6940	1ad616f22ebfacacf88f3d163a28849d503c2f074c23b29636b20b2688c50b55	Open	-	-
-7	11.3	6943	d4ca3f13292eb24bb2f36e02ec3797a4ce728a170837bd3d196d35fd18f851b0	Open	-	-
+7	11.1	5585	d125ac05fe468f99c302be9c11a7f59704f8b4054b3541b1dbd433af048dabb2	Manager	Check required variables at global scope and entry to every phase. Leave unspecified values unconstrained.	TestPMSVariableTable/7 TestPMSConnectedVariables/7 TestPMSPhaseVariables/7/global/native TestPMSPhaseVariables/7/global/prefix TestPMSPhaseVariables/7/pkg_pretend/native TestPMSPhaseVariables/7/pkg_pretend/prefix TestPMSPhaseVariables/7/pkg_setup/native TestPMSPhaseVariables/7/pkg_setup/prefix TestPMSPhaseVariables/7/pkg_nofetch/native TestPMSPhaseVariables/7/pkg_nofetch/prefix TestPMSPhaseVariables/7/src_unpack/native TestPMSPhaseVariables/7/src_unpack/prefix TestPMSPhaseVariables/7/src_prepare/native TestPMSPhaseVariables/7/src_prepare/prefix TestPMSPhaseVariables/7/src_configure/native TestPMSPhaseVariables/7/src_configure/prefix TestPMSPhaseVariables/7/src_compile/native TestPMSPhaseVariables/7/src_compile/prefix TestPMSPhaseVariables/7/src_test/native TestPMSPhaseVariables/7/src_test/prefix TestPMSPhaseVariables/7/src_install/native TestPMSPhaseVariables/7/src_install/prefix TestPMSPhaseVariables/7/pkg_preinst/native TestPMSPhaseVariables/7/pkg_preinst/prefix TestPMSPhaseVariables/7/pkg_postinst/native TestPMSPhaseVariables/7/pkg_postinst/prefix TestPMSPhaseVariables/7/pkg_prerm/native TestPMSPhaseVariables/7/pkg_prerm/prefix TestPMSPhaseVariables/7/pkg_postrm/native TestPMSPhaseVariables/7/pkg_postrm/prefix TestPMSPhaseVariables/7/pkg_info/native TestPMSPhaseVariables/7/pkg_info/prefix TestPMSPhaseVariables/7/pkg_config/native TestPMSPhaseVariables/7/pkg_config/prefix
+7	11.1	5589	1d01119121665ba36d067470bc4a5a6b631509d37e53209b1dfbb3d87a0bf75b	Manager	Refresh phase and root values independently of stored state. Derived values are the responsibility of the ebuild.	TestPMSResumedVariables/7/empty TestPMSResumedVariables/7/ordered TestPMSLifecycleEnvironment/7/unmerge TestPMSLifecycleEnvironment/7/replaced TestPMSConnectedVariables/7
+7	11.1	6480	4e1c6fbe2489d96f64f0db06ae2d19fc6cc11158c16ae4b2946356e108ac7ada	Manager	Export profile values and use configured machine tuples or leave them unset.	TestPMSBuildEnvironment/7/native TestPMSBuildEnvironment/7/prefix TestPMSBuildEnvironment/7/installed TestPMSEconfLayout/7/native TestPMSEconfLayout/7/cross TestPMSProfilePhaseEnvironment/7/batch TestPMSProfilePhaseEnvironment/7/split TestPMSSavedProfile/7/source TestPMSSavedProfile/7/binary
+7	11.1	6489	eb91a9f84f32c69462cbc580f5d538b9f1f96cfa1b8792db82e0c1965fea4b31	Manager	Provide a usable PATH to phases and their children, including helper, bin and sbin directories.	TestPMSBuildEnvironment/7/native TestPMSBuildEnvironment/7/prefix TestPMSBuildEnvironment/7/installed
+7	11.1	6493	40fdb9cfcb345a2daedaeb3af25d9210b604d96d5a0c77f6f311f9a08e1abd3a	Manager	Remove prohibited ambient settings and apply ENV_UNSET before sourcing. Check installed and direct workers too.	TestPMSBuildEnvironment/7/native TestPMSBuildEnvironment/7/prefix TestPMSBuildEnvironment/7/installed TestPMSWorkerStartup/7/unset TestPMSDirectEnvironmentUnset/7 TestPMSPhaseBoundary/7/unset TestPMSEnvironmentCorpus/7/forbidden/split TestPMSEnvironmentCorpus/7/unset/batch TestPMSProfileRestoredEnvironment/7
+7	11.1	6509	588f3e5f453c25a0e7a3e2727e6a8ca80073089657fa3f5c4f2d2582e21e4373	Manager	Keep ASCII character classes and ordering consistent with the C locale, including when locale overrides are unset.	TestPMSBuildEnvironment/7/locale TestPMSBuildEnvironment/7/categories TestPMSBuildEnvironment/7/language TestPMSBuildEnvironment/7/installed
+7	11.1.1	6561	60dd2b87c3c75f372fef185264fc5c80d38bef07d6bbd8202ba5a28600eab424	Context	Introduces the four USE domains and their relationships.	-
+7	11.1.1	6564	8491138b871691c00219bb6924694fd8c7849a794e6529e45157ea226012815f	Manager	Combine ebuild and inherited eclass IUSE declarations.	TestPMSMetadataInheritance/7 TestPMSImplicitIUSE/7
+7	11.1.1	6565	de2ef930dae7306b26d68fda4f12b4ac068efa06ad39ed2fcb42b428908c4445	Manager	Combine ebuild and inherited eclass IUSE declarations.	TestPMSMetadataInheritance/7 TestPMSImplicitIUSE/7
+7	11.1.1	6569	1e5186ef6970c00c6241578f8ada189dc7ec53cd99832b86b7de44461fced51e	Manager	Check external USE dependencies against the referenceable domain without exposing it to the ebuild.	TestPMSImplicitIUSE/7 TestPMSPlanEffectiveUse/7/profile TestPMSUseDependencyCorpus/7 TestPMSProfileRestoredEnvironment/7
+7	11.1.1	6570	fdadf203aa7ecd43918be753a5f316e2404e56b67ab71a1ed96581139d4b2997	Manager	Check external USE dependencies against the referenceable domain without exposing it to the ebuild.	TestPMSImplicitIUSE/7 TestPMSPlanEffectiveUse/7/profile TestPMSUseDependencyCorpus/7 TestPMSProfileRestoredEnvironment/7
+7	11.1.1	6578	0582d7397c2e42cfb2029f42244eb4aeca23b4ff8fe92af74837260c37c85cd1	Manager	Use the effective domain for self queries and conditional dependencies. Keep it internal.	TestPMSImplicitIUSE/7 TestPMSPlanEffectiveUse/7/profile TestPMSUseQueryDomain/7 TestPMSDependencyFlagDomain/7 TestPMSProfileRestoredEnvironment/7
+7	11.1.1	6579	3e1f3b74f1cb6a7bd904dfe7016263be6c249b5477ff98dbf97c903f5303c261	Manager	Use the effective domain for self queries and conditional dependencies. Keep it internal.	TestPMSImplicitIUSE/7 TestPMSPlanEffectiveUse/7/profile TestPMSUseQueryDomain/7 TestPMSDependencyFlagDomain/7 TestPMSProfileRestoredEnvironment/7
+7	11.1.1	6587	b3c2ed23b44e753d6bfc54b1d48ff7d0e4959624ecf1ceb1d0942bac08548634	Manager	Set USE from enabled package flags. Deliver it according to the ebuild export rules.	TestPMSImplicitIUSE/7 TestPMSPlanEffectiveUse/7/profile TestPMSPhaseVariables/7/src_compile/native TestPMSPhaseVariables/7/src_compile/prefix
+7	11.1.1	6588	a62efe59d5494acd1ecc2d222fe31230debfd2575711d2a76c6a6fff7692bd68	Manager	Set USE from enabled package flags. Deliver it according to the ebuild export rules.	TestPMSImplicitIUSE/7 TestPMSPlanEffectiveUse/7/profile TestPMSPhaseVariables/7/src_compile/native TestPMSPhaseVariables/7/src_compile/prefix
+7	11.1.1	6590	d36f5b629ee3deb0fb6dc8200960533c89c1529567643a44e080c5e5c8fc9a18	Context	The conceptual flag domains are undefined during metadata generation.	-
+7	11.1.1	6594	e3f21aa58c1d113955262194d8d26a5d668ce261fc08dd31bdceb5a1348d4f4f	Manager	In the supported injection mode the effective and referenceable domains coincide.	TestPMSImplicitIUSE/7 TestPMSPlanEffectiveUse/7/profile TestPMSUseDependencyCorpus/7 TestPMSUseQueryDomain/7
+7	11.1.1	6604	990cb4afe778cced9a298243e7b3ce164b6daf20159fc27a4714b56b389227db	Context	This alternative applies only without profile IUSE injection, outside EAPIs 7–9.	-
+7	11.1.1	6611	bd4af1b048d5886ebd01301daa7973fad6cc2c39cc65d8895dacaa3ea2b2eeac	Context	This alternative applies only without profile IUSE injection, outside EAPIs 7–9.	-
+7	11.1.1	6614	cec3e934fdbda0580beecd628322b7c014d358893a118459ee6b7575fbbec5ff	Context	This alternative applies only without profile IUSE injection, outside EAPIs 7–9.	-
+7	11.1.1	6617	06cdb9fca246c55018ae4281df62f13f5d60f608f37428a0a527b8330e69f554	Context	This alternative applies only without profile IUSE injection, outside EAPIs 7–9.	-
+7	11.1.1	6622	e96b35615362614d7aa9bb3dea2f8514369d14c4f16c4d7006949c4f96fceaae	Manager	Apply profile injection to external and self queries alike.	TestPMSImplicitIUSE/7 TestPMSPlanEffectiveUse/7/profile TestPMSUseDependencyCorpus/7 TestPMSUseQueryDomain/7
+7	11.1.1	6629	bd4af1b048d5886ebd01301daa7973fad6cc2c39cc65d8895dacaa3ea2b2eeac	Manager	Start the domain with the package and eclass IUSE flags, including disabled ones.	TestPMSImplicitIUSE/7 TestPMSPlanEffectiveUse/7/profile TestPMSMetadataInheritance/7
+7	11.1.1	6632	aeb4f58fef983ed3ab955e6c506f660b54abaa6505ad334c6f3c285b2059e506	Manager	Include declarations from IUSE_IMPLICIT.	TestPMSImplicitIUSE/7 TestPMSPlanEffectiveUse/7/profile
+7	11.1.1	6635	21a666c65766b04d946c75e8ef1a8bbf7f9856a403af53f90ff09d4eaea53e10	Manager	Inject declared values for implicit unprefixed groups, including disabled values.	TestPMSImplicitIUSE/7 TestPMSPlanEffectiveUse/7/profile TestPMSProfilePhaseEnvironment/7/split
+7	11.1.1	6645	90c100a21a62b7b9eeb8926637f4e2a391a3202b6e4914d75f49738f6d33a6e3	Manager	For implicit prefixed groups join the lowercase group name and declared value. Reject undeclared suffixes.	TestPMSImplicitIUSE/7 TestPMSPlanEffectiveUse/7/profile TestPMSProfilePhaseEnvironment/7/batch
+7	11.1.1	6657	241a1141e153741aceb8eff7107814d9f81c85f15c3d38ddc31ccad7b647e757	Manager	Exclude unrelated and disabled flags from USE, retaining the installed selection after a profile change.	TestPMSImplicitIUSE/7 TestPMSPlanEffectiveUse/7/profile TestPMSPlanEffectiveUse/7/installed TestPMSRecordedDeclarations/7/commit
+7	11.1.1	6668	dbdc55bb371a640315d01a90a61acc9ea92ddff50af1970da8902bd888cea9d9	Manager	Project selected values into prefixed and unprefixed variables. Keep the build group lists through binary and removal hooks.	TestPMSProfilePhaseEnvironment/7/batch TestPMSProfilePhaseEnvironment/7/split TestPMSSavedProfile/7/source TestPMSSavedProfile/7/binary TestPMSImplicitIUSE/7
+7	11.1.1	6676	818426508b5afc36dc7d57ebaa524d889bdca8807430a5f97ff685bdf5aa3b74	Manager	Write IUSE_EFFECTIVE at install and distinguish empty records from legacy records without the field.	TestPMSImplicitIUSE/7 TestPMSRecordedDeclarations/7/commit TestPMSPlanEffectiveUse/7/installed TestPMSPlanEffectiveUse/7/empty TestPMSPlanEffectiveUse/7/legacy
+7	11.1.2	6688	06f961669a30abc794cbcc114d7edf88c689ecf2032a7288ea6ae5612e222f2d	Manager	Define REPLACING_VERSIONS for both install hooks with the current transaction values.	TestPMSLifecycleEnvironment/7/source TestPMSLifecycleEnvironment/7/binary TestPMSLifecycleEnvironment/7/buildonly TestPMSPrefixLifecycle/7 TestPMSReplacementPhases/7
+7	11.1.2	6700	58fa2418df37f90cf42b132c2f741f07cbfdaf0e7547688e2aac13be817cbe04	Manager	Preserve both predecessors when a version changes slot and displaces a second record.	TestPMSMultipleReplacements/7 TestPMSBinarySlotMoveOrder/7
+7	11.1.2	6705	24531521caebb8b3c5baa1d9e0cf0fbcb877d54fc96ad91749ae778007106585	Manager	Supply one replacing version per predecessor or an empty value during plain removal.	TestPMSMultipleReplacements/7 TestPMSBinarySlotMoveOrder/7 TestPMSPrefixLifecycle/7 TestPMSLifecycleEnvironment/7/unmerge TestPMSLifecycleEnvironment/7/replaced
+7	11.1.3	6755	633ce4cc172662b2d79a511528cd61dc983a44ca836f53087970dc78a4d5568c	Manager	Construct ED and EROOT with empty and nonempty EPREFIX through source and binary lifecycles.	TestPMSRootNormalization/7 TestPMSVariableTable/7 TestPMSPhaseVariables/7/src_install/native TestPMSPhaseVariables/7/src_install/prefix TestPMSPrefixLifecycle/7 TestPMSPrefixBinaryBuildOrder/7
+7	11.1.4	6776	c6b7a29889a8bed0247830113025f4fe8f4238f56b648d59478f177f4fafe96d	Manager	Normalize root and image paths without trailing slashes. Represent the system root by the empty string.	TestPMSRootNormalization/7 TestPMSVariableTable/7 TestPMSPhaseVariables/7/src_install/native TestPMSPhaseVariables/7/src_install/prefix TestPMSEnvironmentCorpus/7/roots/split
+7	11.1.4	6780	ac8e947e8f7af64cfac3b24df0edbc46f988626f855ac5ff846649ff912de41f	Context	The always-trailing-slash convention belongs to older EAPIs.	-
+7	11.1.4	6787	5b8e918380dd2eb2ee7de6aacf226712459492ea9261196a5bf2b6aa58c33801	Manager	Normalize root and image paths without trailing slashes. Represent the system root by the empty string.	TestPMSRootNormalization/7 TestPMSVariableTable/7 TestPMSPhaseVariables/7/src_install/native TestPMSPhaseVariables/7/src_install/prefix TestPMSEnvironmentCorpus/7/roots/split
+7	11.2	6842	36eaa2c1168d3bc3d7285a21e1a5383655c5ebddf1e501c1219fef60466c05c7	Manager	Carry ordinary and exported variables into later phases, including later removal, without leaking function locals.	TestPMSPackageState/7/batch TestPMSPackageState/7/split TestPMSMultilineState/7 TestPMSInstalledState/7/source TestPMSInstalledState/7/binary TestPMSInstalledOverlay/7 TestPMSImplicitIUSE/7
+7	11.2	6849	6d12c8d21779458faa1f14b50cb2e1afd5e7b819dc06778e9cc532ece48ccf7e	Manager	Isolate pretend from the saved build sequence.	TestPMSSourcePhaseOrder/7/enabled TestPMSBinaryBuildOrder/7 TestPMSPrefixBinaryBuildOrder/7
+7	11.2	6853	e5aa04e9a50d9df27c9db96fb9c71dea9adf31b49b0f3eb81e7109ed0dda7297	Manager	Check exported values in real child processes across saved shell boundaries. Reapply manager-specific visibility separately.	TestPMSPackageState/7/batch TestPMSPackageState/7/split TestPMSMultilineState/7 TestPMSInstalledState/7/source TestPMSInstalledState/7/binary TestPMSImplicitIUSE/7 TestPMSSavedProfile/7/source TestPMSSavedProfile/7/binary
+7	11.2	6856	e2f5a17e6660880b94568349733363787f699e08c9e7f09ef68a18b86104878c	Author	Keep global values invariant throughout the sequence.	-
+7	11.2	6860	064f78b343a7210f8070a9a41414c755a94e4af82581ef29504249943c5d3e67	Context	Introduces the example of phase-local and persistent state.	-
+7	11.3	6909	272fc8b3a2b67850069a5cfc64d0bc3958ec6ee0879af04a36da94793e870f7b	Context	Introduces the rules for exclusive phases and related root changes.	-
+7	11.3	6912	a3b856bd5057784adb919e51eebf80e082791d307e038fbb09b3a7e30ae4e7a3	Manager	Treat merges, removals and non-default package hooks as conflicting operations on related roots.	TestPMSPhaseExclusivity/7 TestPMSCrossRootExclusion/7 TestPMSPhaseLock/install TestPMSPhaseLock/hook TestPMSInterruptedUpgrade/7/pkg_prerm
+7	11.3	6921	459816430688f74605f6ab7946b0ec960fed5c88830f78e299fd0631e82b87bc	Context	DISTDIR changes are exempt from the root invariancy requirement.	-
+7	11.3	6924	ba98f18cdbfa1af9a2a7b3f5f135f281a8f5fb4a40682621f5697c4d662446d7	Author	Do not introduce variant changes in pkg_setup.	-
+7	11.3	6927	317954f6a58a6ca919a630f760a1de42396c8c4096fca342a42de46d778b67fc	Context	Introduces the rules for exclusive phases and related root changes.	-
+7	11.3	6930	563b203bc11af77e40f5e3402a50b6b3210fd428be46ed8adc1eaa24b5ae0c38	Manager	Exclude competing Arise writers on related roots from setup until publication.	TestPMSPhaseExclusivity/7 TestPMSCrossRootExclusion/7 TestPMSInterruptedUpgrade/7/pkg_setup TestPMSInterruptedUpgrade/7/src_install TestPMSInterruptedUpgrade/7/pkg_preinst TestPMSPhaseLock/build
+7	11.3	6935	4d624ca468fe59c23b49ccaa74b58cd4270f28004f949fef01108fe7a9dd6bed	Manager	Keep related roots protected through postinst, including replacement hooks.	TestPMSPhaseExclusivity/7 TestPMSCrossRootExclusion/7 TestPMSInterruptedUpgrade/7/pkg_postrm TestPMSInterruptedUpgrade/7/pkg_postinst
+7	11.3	6940	1ad616f22ebfacacf88f3d163a28849d503c2f074c23b29636b20b2688c50b55	Manager	Run non-default package hooks exclusively against other Arise writers. Independent managers do not share the full lock.	TestPMSPhaseExclusivity/7 TestPMSCrossRootExclusion/7 TestPMSPhaseLock/hook TestPMSInterruptedUpgrade/7/pkg_pretend TestPMSInterruptedUpgrade/7/pkg_prerm TestPMSStandaloneHooks/7/arise TestPMSStandaloneHooks/7/prefix
+7	11.3	6943	d4ca3f13292eb24bb2f36e02ec3797a4ce728a170837bd3d196d35fd18f851b0	Manager	Check exact phase counts per build, including interruption and fresh retry.	TestPMSSourcePhaseOrder/7/enabled TestPMSBinaryReplacementOrder/7 TestPMSInterruptedUpgrade/7/pkg_pretend TestPMSInterruptedUpgrade/7/pkg_setup TestPMSInterruptedUpgrade/7/src_unpack TestPMSInterruptedUpgrade/7/src_prepare TestPMSInterruptedUpgrade/7/src_configure TestPMSInterruptedUpgrade/7/src_compile TestPMSInterruptedUpgrade/7/src_test TestPMSInterruptedUpgrade/7/src_install TestPMSInterruptedUpgrade/7/pkg_preinst TestPMSInterruptedUpgrade/7/pkg_prerm TestPMSInterruptedUpgrade/7/pkg_postrm TestPMSInterruptedUpgrade/7/pkg_postinst
 7	12	6953	01193dce9f07da9983d0ba963ed853c152382fb1a81fe1305c3dff64530ddb96	Open	-	-
 7	12	6956	bf1992416e5a7c2327fde8b12693ee992602d84b5257d1e5117319e908dee154	Open	-	-
 7	12.1	6964	249f39e8e1e0de7078139084a35072151a3d3119bf1e5ba8dcdb2c1507cb73c2	Open	-	-
@@ -1347,55 +1347,55 @@ EAPI	Section	Line	SHA256	Scope	Review	Cases
 8	10.3	5960	ffa3b4d5969b7a94a522250d5db3d9e1515e37e63acf2537aa690877d0f1aecd	Manager	Check export selection, overrides, caller restrictions and missing definitions.	TestPMSEclassExports/8/batch TestPMSEclassExports/8/split TestPMSEclassExports/8/outside TestPMSEclassExports/8/missing TestPMSEclassExports/8/unknown
 8	10.3	5997	cceb6a60c80c56f85b35ab17f6b3d3654663d1320f4191142fa7a41c7c4cd1a5	Manager	Check export selection, overrides, caller restrictions and missing definitions.	TestPMSEclassExports/8/batch TestPMSEclassExports/8/split TestPMSEclassExports/8/outside TestPMSEclassExports/8/missing TestPMSEclassExports/8/unknown
 8	10.3	6008	c1ff15be76a2b3883b66d330b8ed0d94b71abb6475edbf7f945e7ba240ae8a89	Manager	Check export selection, overrides, caller restrictions and missing definitions.	TestPMSEclassExports/8/batch TestPMSEclassExports/8/split TestPMSEclassExports/8/outside TestPMSEclassExports/8/missing TestPMSEclassExports/8/unknown
-8	11.1	6026	d125ac05fe468f99c302be9c11a7f59704f8b4054b3541b1dbd433af048dabb2	Open	-	-
-8	11.1	6030	1d01119121665ba36d067470bc4a5a6b631509d37e53209b1dfbb3d87a0bf75b	Open	-	-
-8	11.1	6926	4e1c6fbe2489d96f64f0db06ae2d19fc6cc11158c16ae4b2946356e108ac7ada	Open	-	-
-8	11.1	6935	eb91a9f84f32c69462cbc580f5d538b9f1f96cfa1b8792db82e0c1965fea4b31	Open	-	-
-8	11.1	6939	40fdb9cfcb345a2daedaeb3af25d9210b604d96d5a0c77f6f311f9a08e1abd3a	Open	-	-
-8	11.1	6955	588f3e5f453c25a0e7a3e2727e6a8ca80073089657fa3f5c4f2d2582e21e4373	Open	-	-
-8	11.1.1	7007	60dd2b87c3c75f372fef185264fc5c80d38bef07d6bbd8202ba5a28600eab424	Open	-	-
-8	11.1.1	7011	8491138b871691c00219bb6924694fd8c7849a794e6529e45157ea226012815f	Open	-	-
-8	11.1.1	7013	de2ef930dae7306b26d68fda4f12b4ac068efa06ad39ed2fcb42b428908c4445	Open	-	-
-8	11.1.1	7018	1e5186ef6970c00c6241578f8ada189dc7ec53cd99832b86b7de44461fced51e	Open	-	-
-8	11.1.1	7020	fdadf203aa7ecd43918be753a5f316e2404e56b67ab71a1ed96581139d4b2997	Open	-	-
-8	11.1.1	7029	0582d7397c2e42cfb2029f42244eb4aeca23b4ff8fe92af74837260c37c85cd1	Open	-	-
-8	11.1.1	7031	3e1f3b74f1cb6a7bd904dfe7016263be6c249b5477ff98dbf97c903f5303c261	Open	-	-
-8	11.1.1	7039	b3c2ed23b44e753d6bfc54b1d48ff7d0e4959624ecf1ceb1d0942bac08548634	Open	-	-
-8	11.1.1	7041	a62efe59d5494acd1ecc2d222fe31230debfd2575711d2a76c6a6fff7692bd68	Open	-	-
-8	11.1.1	7043	d36f5b629ee3deb0fb6dc8200960533c89c1529567643a44e080c5e5c8fc9a18	Open	-	-
-8	11.1.1	7047	1f6d003dc3568c4fed71be0a78c90a46cc39be2b2b435c533d34ae44e8858090	Open	-	-
-8	11.1.1	7056	bd4af1b048d5886ebd01301daa7973fad6cc2c39cc65d8895dacaa3ea2b2eeac	Open	-	-
-8	11.1.1	7059	cec3e934fdbda0580beecd628322b7c014d358893a118459ee6b7575fbbec5ff	Open	-	-
-8	11.1.1	7062	06cdb9fca246c55018ae4281df62f13f5d60f608f37428a0a527b8330e69f554	Open	-	-
-8	11.1.1	7067	e9243a13312a38e7c0c18a396d322e172b7299615548f97ffdb38eb3f8f7455b	Open	-	-
-8	11.1.1	7078	bd4af1b048d5886ebd01301daa7973fad6cc2c39cc65d8895dacaa3ea2b2eeac	Open	-	-
-8	11.1.1	7081	aeb4f58fef983ed3ab955e6c506f660b54abaa6505ad334c6f3c285b2059e506	Open	-	-
-8	11.1.1	7084	21a666c65766b04d946c75e8ef1a8bbf7f9856a403af53f90ff09d4eaea53e10	Open	-	-
-8	11.1.1	7092	90c100a21a62b7b9eeb8926637f4e2a391a3202b6e4914d75f49738f6d33a6e3	Open	-	-
-8	11.1.1	7104	241a1141e153741aceb8eff7107814d9f81c85f15c3d38ddc31ccad7b647e757	Open	-	-
-8	11.1.1	7115	dbdc55bb371a640315d01a90a61acc9ea92ddff50af1970da8902bd888cea9d9	Open	-	-
-8	11.1.1	7123	818426508b5afc36dc7d57ebaa524d889bdca8807430a5f97ff685bdf5aa3b74	Open	-	-
-8	11.1.2	7134	06f961669a30abc794cbcc114d7edf88c689ecf2032a7288ea6ae5612e222f2d	Open	-	-
-8	11.1.2	7146	58fa2418df37f90cf42b132c2f741f07cbfdaf0e7547688e2aac13be817cbe04	Open	-	-
-8	11.1.2	7151	24531521caebb8b3c5baa1d9e0cf0fbcb877d54fc96ad91749ae778007106585	Open	-	-
-8	11.1.3	7201	633ce4cc172662b2d79a511528cd61dc983a44ca836f53087970dc78a4d5568c	Open	-	-
-8	11.1.4	7222	22f584356e7f3ad0a7827f7ac0c29f201dd84bcf80af1be51b01b777cbf6d0ba	Open	-	-
-8	11.1.4	7227	ac8e947e8f7af64cfac3b24df0edbc46f988626f855ac5ff846649ff912de41f	Open	-	-
-8	11.1.4	7234	5b8e918380dd2eb2ee7de6aacf226712459492ea9261196a5bf2b6aa58c33801	Open	-	-
-8	11.2	7290	36eaa2c1168d3bc3d7285a21e1a5383655c5ebddf1e501c1219fef60466c05c7	Open	-	-
-8	11.2	7298	6d12c8d21779458faa1f14b50cb2e1afd5e7b819dc06778e9cc532ece48ccf7e	Open	-	-
-8	11.2	7302	e5aa04e9a50d9df27c9db96fb9c71dea9adf31b49b0f3eb81e7109ed0dda7297	Open	-	-
-8	11.2	7305	e2f5a17e6660880b94568349733363787f699e08c9e7f09ef68a18b86104878c	Open	-	-
-8	11.2	7309	064f78b343a7210f8070a9a41414c755a94e4af82581ef29504249943c5d3e67	Open	-	-
-8	11.3	7358	272fc8b3a2b67850069a5cfc64d0bc3958ec6ee0879af04a36da94793e870f7b	Open	-	-
-8	11.3	7361	a3b856bd5057784adb919e51eebf80e082791d307e038fbb09b3a7e30ae4e7a3	Open	-	-
-8	11.3	7370	459816430688f74605f6ab7946b0ec960fed5c88830f78e299fd0631e82b87bc	Open	-	-
-8	11.3	7373	ba98f18cdbfa1af9a2a7b3f5f135f281a8f5fb4a40682621f5697c4d662446d7	Open	-	-
-8	11.3	7376	317954f6a58a6ca919a630f760a1de42396c8c4096fca342a42de46d778b67fc	Open	-	-
-8	11.3	7379	563b203bc11af77e40f5e3402a50b6b3210fd428be46ed8adc1eaa24b5ae0c38	Open	-	-
-8	11.3	7384	4d624ca468fe59c23b49ccaa74b58cd4270f28004f949fef01108fe7a9dd6bed	Open	-	-
-8	11.3	7389	1ad616f22ebfacacf88f3d163a28849d503c2f074c23b29636b20b2688c50b55	Open	-	-
-8	11.3	7392	d4ca3f13292eb24bb2f36e02ec3797a4ce728a170837bd3d196d35fd18f851b0	Open	-	-
+8	11.1	6026	d125ac05fe468f99c302be9c11a7f59704f8b4054b3541b1dbd433af048dabb2	Manager	Check required variables at global scope and entry to every phase. Leave unspecified values unconstrained.	TestPMSVariableTable/8 TestPMSConnectedVariables/8 TestPMSPhaseVariables/8/global/native TestPMSPhaseVariables/8/global/prefix TestPMSPhaseVariables/8/pkg_pretend/native TestPMSPhaseVariables/8/pkg_pretend/prefix TestPMSPhaseVariables/8/pkg_setup/native TestPMSPhaseVariables/8/pkg_setup/prefix TestPMSPhaseVariables/8/pkg_nofetch/native TestPMSPhaseVariables/8/pkg_nofetch/prefix TestPMSPhaseVariables/8/src_unpack/native TestPMSPhaseVariables/8/src_unpack/prefix TestPMSPhaseVariables/8/src_prepare/native TestPMSPhaseVariables/8/src_prepare/prefix TestPMSPhaseVariables/8/src_configure/native TestPMSPhaseVariables/8/src_configure/prefix TestPMSPhaseVariables/8/src_compile/native TestPMSPhaseVariables/8/src_compile/prefix TestPMSPhaseVariables/8/src_test/native TestPMSPhaseVariables/8/src_test/prefix TestPMSPhaseVariables/8/src_install/native TestPMSPhaseVariables/8/src_install/prefix TestPMSPhaseVariables/8/pkg_preinst/native TestPMSPhaseVariables/8/pkg_preinst/prefix TestPMSPhaseVariables/8/pkg_postinst/native TestPMSPhaseVariables/8/pkg_postinst/prefix TestPMSPhaseVariables/8/pkg_prerm/native TestPMSPhaseVariables/8/pkg_prerm/prefix TestPMSPhaseVariables/8/pkg_postrm/native TestPMSPhaseVariables/8/pkg_postrm/prefix TestPMSPhaseVariables/8/pkg_info/native TestPMSPhaseVariables/8/pkg_info/prefix TestPMSPhaseVariables/8/pkg_config/native TestPMSPhaseVariables/8/pkg_config/prefix
+8	11.1	6030	1d01119121665ba36d067470bc4a5a6b631509d37e53209b1dfbb3d87a0bf75b	Manager	Refresh phase and root values independently of stored state. Derived values are the responsibility of the ebuild.	TestPMSResumedVariables/8/empty TestPMSResumedVariables/8/ordered TestPMSLifecycleEnvironment/8/unmerge TestPMSLifecycleEnvironment/8/replaced TestPMSConnectedVariables/8
+8	11.1	6926	4e1c6fbe2489d96f64f0db06ae2d19fc6cc11158c16ae4b2946356e108ac7ada	Manager	Export profile values and use configured machine tuples or leave them unset.	TestPMSBuildEnvironment/8/native TestPMSBuildEnvironment/8/prefix TestPMSBuildEnvironment/8/installed TestPMSEconfLayout/8/native TestPMSEconfLayout/8/cross TestPMSProfilePhaseEnvironment/8/batch TestPMSProfilePhaseEnvironment/8/split TestPMSSavedProfile/8/source TestPMSSavedProfile/8/binary
+8	11.1	6935	eb91a9f84f32c69462cbc580f5d538b9f1f96cfa1b8792db82e0c1965fea4b31	Manager	Provide a usable PATH to phases and their children, including helper, bin and sbin directories.	TestPMSBuildEnvironment/8/native TestPMSBuildEnvironment/8/prefix TestPMSBuildEnvironment/8/installed
+8	11.1	6939	40fdb9cfcb345a2daedaeb3af25d9210b604d96d5a0c77f6f311f9a08e1abd3a	Manager	Remove prohibited ambient settings and apply ENV_UNSET before sourcing. Check installed and direct workers too.	TestPMSBuildEnvironment/8/native TestPMSBuildEnvironment/8/prefix TestPMSBuildEnvironment/8/installed TestPMSWorkerStartup/8/unset TestPMSDirectEnvironmentUnset/8 TestPMSPhaseBoundary/8/unset TestPMSEnvironmentCorpus/8/forbidden/split TestPMSEnvironmentCorpus/8/unset/batch TestPMSProfileRestoredEnvironment/8
+8	11.1	6955	588f3e5f453c25a0e7a3e2727e6a8ca80073089657fa3f5c4f2d2582e21e4373	Manager	Keep ASCII character classes and ordering consistent with the C locale, including when locale overrides are unset.	TestPMSBuildEnvironment/8/locale TestPMSBuildEnvironment/8/categories TestPMSBuildEnvironment/8/language TestPMSBuildEnvironment/8/installed
+8	11.1.1	7007	60dd2b87c3c75f372fef185264fc5c80d38bef07d6bbd8202ba5a28600eab424	Context	Introduces the four USE domains and their relationships.	-
+8	11.1.1	7011	8491138b871691c00219bb6924694fd8c7849a794e6529e45157ea226012815f	Manager	Combine ebuild and inherited eclass IUSE declarations.	TestPMSMetadataInheritance/8 TestPMSImplicitIUSE/8
+8	11.1.1	7013	de2ef930dae7306b26d68fda4f12b4ac068efa06ad39ed2fcb42b428908c4445	Manager	Combine ebuild and inherited eclass IUSE declarations.	TestPMSMetadataInheritance/8 TestPMSImplicitIUSE/8
+8	11.1.1	7018	1e5186ef6970c00c6241578f8ada189dc7ec53cd99832b86b7de44461fced51e	Manager	Check external USE dependencies against the referenceable domain without exposing it to the ebuild.	TestPMSImplicitIUSE/8 TestPMSPlanEffectiveUse/8/profile TestPMSUseDependencyCorpus/8 TestPMSProfileRestoredEnvironment/8
+8	11.1.1	7020	fdadf203aa7ecd43918be753a5f316e2404e56b67ab71a1ed96581139d4b2997	Manager	Check external USE dependencies against the referenceable domain without exposing it to the ebuild.	TestPMSImplicitIUSE/8 TestPMSPlanEffectiveUse/8/profile TestPMSUseDependencyCorpus/8 TestPMSProfileRestoredEnvironment/8
+8	11.1.1	7029	0582d7397c2e42cfb2029f42244eb4aeca23b4ff8fe92af74837260c37c85cd1	Manager	Use the effective domain for self queries and conditional dependencies. Keep it internal.	TestPMSImplicitIUSE/8 TestPMSPlanEffectiveUse/8/profile TestPMSUseQueryDomain/8 TestPMSDependencyFlagDomain/8 TestPMSProfileRestoredEnvironment/8
+8	11.1.1	7031	3e1f3b74f1cb6a7bd904dfe7016263be6c249b5477ff98dbf97c903f5303c261	Manager	Use the effective domain for self queries and conditional dependencies. Keep it internal.	TestPMSImplicitIUSE/8 TestPMSPlanEffectiveUse/8/profile TestPMSUseQueryDomain/8 TestPMSDependencyFlagDomain/8 TestPMSProfileRestoredEnvironment/8
+8	11.1.1	7039	b3c2ed23b44e753d6bfc54b1d48ff7d0e4959624ecf1ceb1d0942bac08548634	Manager	Set USE from enabled package flags. Deliver it according to the ebuild export rules.	TestPMSImplicitIUSE/8 TestPMSPlanEffectiveUse/8/profile TestPMSPhaseVariables/8/src_compile/native TestPMSPhaseVariables/8/src_compile/prefix
+8	11.1.1	7041	a62efe59d5494acd1ecc2d222fe31230debfd2575711d2a76c6a6fff7692bd68	Manager	Set USE from enabled package flags. Deliver it according to the ebuild export rules.	TestPMSImplicitIUSE/8 TestPMSPlanEffectiveUse/8/profile TestPMSPhaseVariables/8/src_compile/native TestPMSPhaseVariables/8/src_compile/prefix
+8	11.1.1	7043	d36f5b629ee3deb0fb6dc8200960533c89c1529567643a44e080c5e5c8fc9a18	Context	The conceptual flag domains are undefined during metadata generation.	-
+8	11.1.1	7047	1f6d003dc3568c4fed71be0a78c90a46cc39be2b2b435c533d34ae44e8858090	Context	This alternative applies only without profile IUSE injection, outside EAPIs 7–9.	-
+8	11.1.1	7056	bd4af1b048d5886ebd01301daa7973fad6cc2c39cc65d8895dacaa3ea2b2eeac	Context	This alternative applies only without profile IUSE injection, outside EAPIs 7–9.	-
+8	11.1.1	7059	cec3e934fdbda0580beecd628322b7c014d358893a118459ee6b7575fbbec5ff	Context	This alternative applies only without profile IUSE injection, outside EAPIs 7–9.	-
+8	11.1.1	7062	06cdb9fca246c55018ae4281df62f13f5d60f608f37428a0a527b8330e69f554	Context	This alternative applies only without profile IUSE injection, outside EAPIs 7–9.	-
+8	11.1.1	7067	e9243a13312a38e7c0c18a396d322e172b7299615548f97ffdb38eb3f8f7455b	Manager	Apply profile injection to external and self queries alike.	TestPMSImplicitIUSE/8 TestPMSPlanEffectiveUse/8/profile TestPMSUseDependencyCorpus/8 TestPMSUseQueryDomain/8
+8	11.1.1	7078	bd4af1b048d5886ebd01301daa7973fad6cc2c39cc65d8895dacaa3ea2b2eeac	Manager	Start the domain with the package and eclass IUSE flags, including disabled ones.	TestPMSImplicitIUSE/8 TestPMSPlanEffectiveUse/8/profile TestPMSMetadataInheritance/8
+8	11.1.1	7081	aeb4f58fef983ed3ab955e6c506f660b54abaa6505ad334c6f3c285b2059e506	Manager	Include declarations from IUSE_IMPLICIT.	TestPMSImplicitIUSE/8 TestPMSPlanEffectiveUse/8/profile
+8	11.1.1	7084	21a666c65766b04d946c75e8ef1a8bbf7f9856a403af53f90ff09d4eaea53e10	Manager	Inject declared values for implicit unprefixed groups, including disabled values.	TestPMSImplicitIUSE/8 TestPMSPlanEffectiveUse/8/profile TestPMSProfilePhaseEnvironment/8/split
+8	11.1.1	7092	90c100a21a62b7b9eeb8926637f4e2a391a3202b6e4914d75f49738f6d33a6e3	Manager	For implicit prefixed groups join the lowercase group name and declared value. Reject undeclared suffixes.	TestPMSImplicitIUSE/8 TestPMSPlanEffectiveUse/8/profile TestPMSProfilePhaseEnvironment/8/batch
+8	11.1.1	7104	241a1141e153741aceb8eff7107814d9f81c85f15c3d38ddc31ccad7b647e757	Manager	Exclude unrelated and disabled flags from USE, retaining the installed selection after a profile change.	TestPMSImplicitIUSE/8 TestPMSPlanEffectiveUse/8/profile TestPMSPlanEffectiveUse/8/installed TestPMSRecordedDeclarations/8/commit
+8	11.1.1	7115	dbdc55bb371a640315d01a90a61acc9ea92ddff50af1970da8902bd888cea9d9	Manager	Project selected values into prefixed and unprefixed variables. Keep the build group lists through binary and removal hooks.	TestPMSProfilePhaseEnvironment/8/batch TestPMSProfilePhaseEnvironment/8/split TestPMSSavedProfile/8/source TestPMSSavedProfile/8/binary TestPMSImplicitIUSE/8
+8	11.1.1	7123	818426508b5afc36dc7d57ebaa524d889bdca8807430a5f97ff685bdf5aa3b74	Manager	Write IUSE_EFFECTIVE at install and distinguish empty records from legacy records without the field.	TestPMSImplicitIUSE/8 TestPMSRecordedDeclarations/8/commit TestPMSPlanEffectiveUse/8/installed TestPMSPlanEffectiveUse/8/empty TestPMSPlanEffectiveUse/8/legacy
+8	11.1.2	7134	06f961669a30abc794cbcc114d7edf88c689ecf2032a7288ea6ae5612e222f2d	Manager	Define REPLACING_VERSIONS for both install hooks with the current transaction values.	TestPMSLifecycleEnvironment/8/source TestPMSLifecycleEnvironment/8/binary TestPMSLifecycleEnvironment/8/buildonly TestPMSPrefixLifecycle/8 TestPMSReplacementPhases/8
+8	11.1.2	7146	58fa2418df37f90cf42b132c2f741f07cbfdaf0e7547688e2aac13be817cbe04	Manager	Preserve both predecessors when a version changes slot and displaces a second record.	TestPMSMultipleReplacements/8 TestPMSBinarySlotMoveOrder/8
+8	11.1.2	7151	24531521caebb8b3c5baa1d9e0cf0fbcb877d54fc96ad91749ae778007106585	Manager	Supply one replacing version per predecessor or an empty value during plain removal.	TestPMSMultipleReplacements/8 TestPMSBinarySlotMoveOrder/8 TestPMSPrefixLifecycle/8 TestPMSLifecycleEnvironment/8/unmerge TestPMSLifecycleEnvironment/8/replaced
+8	11.1.3	7201	633ce4cc172662b2d79a511528cd61dc983a44ca836f53087970dc78a4d5568c	Manager	Construct ED and EROOT with empty and nonempty EPREFIX through source and binary lifecycles.	TestPMSRootNormalization/8 TestPMSVariableTable/8 TestPMSPhaseVariables/8/src_install/native TestPMSPhaseVariables/8/src_install/prefix TestPMSPrefixLifecycle/8 TestPMSPrefixBinaryBuildOrder/8
+8	11.1.4	7222	22f584356e7f3ad0a7827f7ac0c29f201dd84bcf80af1be51b01b777cbf6d0ba	Manager	Normalize root and image paths without trailing slashes. Represent the system root by the empty string.	TestPMSRootNormalization/8 TestPMSVariableTable/8 TestPMSPhaseVariables/8/src_install/native TestPMSPhaseVariables/8/src_install/prefix TestPMSEnvironmentCorpus/8/roots/split
+8	11.1.4	7227	ac8e947e8f7af64cfac3b24df0edbc46f988626f855ac5ff846649ff912de41f	Context	The always-trailing-slash convention belongs to older EAPIs.	-
+8	11.1.4	7234	5b8e918380dd2eb2ee7de6aacf226712459492ea9261196a5bf2b6aa58c33801	Manager	Normalize root and image paths without trailing slashes. Represent the system root by the empty string.	TestPMSRootNormalization/8 TestPMSVariableTable/8 TestPMSPhaseVariables/8/src_install/native TestPMSPhaseVariables/8/src_install/prefix TestPMSEnvironmentCorpus/8/roots/split
+8	11.2	7290	36eaa2c1168d3bc3d7285a21e1a5383655c5ebddf1e501c1219fef60466c05c7	Manager	Carry ordinary and exported variables into later phases, including later removal, without leaking function locals.	TestPMSPackageState/8/batch TestPMSPackageState/8/split TestPMSMultilineState/8 TestPMSInstalledState/8/source TestPMSInstalledState/8/binary TestPMSInstalledOverlay/8 TestPMSImplicitIUSE/8
+8	11.2	7298	6d12c8d21779458faa1f14b50cb2e1afd5e7b819dc06778e9cc532ece48ccf7e	Manager	Isolate pretend from the saved build sequence.	TestPMSSourcePhaseOrder/8/enabled TestPMSBinaryBuildOrder/8 TestPMSPrefixBinaryBuildOrder/8
+8	11.2	7302	e5aa04e9a50d9df27c9db96fb9c71dea9adf31b49b0f3eb81e7109ed0dda7297	Manager	Check exported values in real child processes across saved shell boundaries. Reapply manager-specific visibility separately.	TestPMSPackageState/8/batch TestPMSPackageState/8/split TestPMSMultilineState/8 TestPMSInstalledState/8/source TestPMSInstalledState/8/binary TestPMSImplicitIUSE/8 TestPMSSavedProfile/8/source TestPMSSavedProfile/8/binary
+8	11.2	7305	e2f5a17e6660880b94568349733363787f699e08c9e7f09ef68a18b86104878c	Author	Keep global values invariant throughout the sequence.	-
+8	11.2	7309	064f78b343a7210f8070a9a41414c755a94e4af82581ef29504249943c5d3e67	Context	Introduces the example of phase-local and persistent state.	-
+8	11.3	7358	272fc8b3a2b67850069a5cfc64d0bc3958ec6ee0879af04a36da94793e870f7b	Context	Introduces the rules for exclusive phases and related root changes.	-
+8	11.3	7361	a3b856bd5057784adb919e51eebf80e082791d307e038fbb09b3a7e30ae4e7a3	Manager	Treat merges, removals and non-default package hooks as conflicting operations on related roots.	TestPMSPhaseExclusivity/8 TestPMSCrossRootExclusion/8 TestPMSPhaseLock/install TestPMSPhaseLock/hook TestPMSInterruptedUpgrade/8/pkg_prerm
+8	11.3	7370	459816430688f74605f6ab7946b0ec960fed5c88830f78e299fd0631e82b87bc	Context	DISTDIR changes are exempt from the root invariancy requirement.	-
+8	11.3	7373	ba98f18cdbfa1af9a2a7b3f5f135f281a8f5fb4a40682621f5697c4d662446d7	Author	Do not introduce variant changes in pkg_setup.	-
+8	11.3	7376	317954f6a58a6ca919a630f760a1de42396c8c4096fca342a42de46d778b67fc	Context	Introduces the rules for exclusive phases and related root changes.	-
+8	11.3	7379	563b203bc11af77e40f5e3402a50b6b3210fd428be46ed8adc1eaa24b5ae0c38	Manager	Exclude competing Arise writers on related roots from setup until publication.	TestPMSPhaseExclusivity/8 TestPMSCrossRootExclusion/8 TestPMSInterruptedUpgrade/8/pkg_setup TestPMSInterruptedUpgrade/8/src_install TestPMSInterruptedUpgrade/8/pkg_preinst TestPMSPhaseLock/build
+8	11.3	7384	4d624ca468fe59c23b49ccaa74b58cd4270f28004f949fef01108fe7a9dd6bed	Manager	Keep related roots protected through postinst, including replacement hooks.	TestPMSPhaseExclusivity/8 TestPMSCrossRootExclusion/8 TestPMSInterruptedUpgrade/8/pkg_postrm TestPMSInterruptedUpgrade/8/pkg_postinst
+8	11.3	7389	1ad616f22ebfacacf88f3d163a28849d503c2f074c23b29636b20b2688c50b55	Manager	Run non-default package hooks exclusively against other Arise writers. Independent managers do not share the full lock.	TestPMSPhaseExclusivity/8 TestPMSCrossRootExclusion/8 TestPMSPhaseLock/hook TestPMSInterruptedUpgrade/8/pkg_pretend TestPMSInterruptedUpgrade/8/pkg_prerm TestPMSStandaloneHooks/8/arise TestPMSStandaloneHooks/8/prefix
+8	11.3	7392	d4ca3f13292eb24bb2f36e02ec3797a4ce728a170837bd3d196d35fd18f851b0	Manager	Check exact phase counts per build, including interruption and fresh retry.	TestPMSSourcePhaseOrder/8/enabled TestPMSBinaryReplacementOrder/8 TestPMSInterruptedUpgrade/8/pkg_pretend TestPMSInterruptedUpgrade/8/pkg_setup TestPMSInterruptedUpgrade/8/src_unpack TestPMSInterruptedUpgrade/8/src_prepare TestPMSInterruptedUpgrade/8/src_configure TestPMSInterruptedUpgrade/8/src_compile TestPMSInterruptedUpgrade/8/src_test TestPMSInterruptedUpgrade/8/src_install TestPMSInterruptedUpgrade/8/pkg_preinst TestPMSInterruptedUpgrade/8/pkg_prerm TestPMSInterruptedUpgrade/8/pkg_postrm TestPMSInterruptedUpgrade/8/pkg_postinst
 8	12	7404	01193dce9f07da9983d0ba963ed853c152382fb1a81fe1305c3dff64530ddb96	Open	-	-
 8	12	7407	bf1992416e5a7c2327fde8b12693ee992602d84b5257d1e5117319e908dee154	Open	-	-
 8	12.1	7415	249f39e8e1e0de7078139084a35072151a3d3119bf1e5ba8dcdb2c1507cb73c2	Open	-	-
@@ -2256,58 +2256,58 @@ EAPI	Section	Line	SHA256	Scope	Review	Cases
 9	10.3	3237	cceb6a60c80c56f85b35ab17f6b3d3654663d1320f4191142fa7a41c7c4cd1a5	Manager	Check export selection, overrides, caller restrictions and missing definitions.	TestPMSEclassExports/9/batch TestPMSEclassExports/9/split TestPMSEclassExports/9/outside TestPMSEclassExports/9/missing TestPMSEclassExports/9/unknown
 9	10.3	3241	38a90252959266b819e2f9be63960ec09d70c6fe38cb0bf640549d51696b3a49	Manager	Check export selection, overrides, caller restrictions and missing definitions.	TestPMSEclassExports/9/batch TestPMSEclassExports/9/split TestPMSEclassExports/9/outside TestPMSEclassExports/9/missing TestPMSEclassExports/9/unknown
 9	10.3	3244	ed54098f6ba6bc88acf5f232e88a4119b9eff9f0bb210a0e8374494d995725af	Manager	Check export selection, overrides, caller restrictions and missing definitions.	TestPMSEclassExports/9/batch TestPMSEclassExports/9/split TestPMSEclassExports/9/outside TestPMSEclassExports/9/missing TestPMSEclassExports/9/unknown
-9	11.1	3259	e8ac02a77eab54055fc8432783183cfe363a80ba2ea45f8e8e27d658cac9db66	Open	-	-
-9	11.1	3263	993bf9ae2f4c51eb95aca5a6e29d6d160572a8e42ae41d10e000bef568dc1016	Open	-	-
-9	11.1	3268	7e08aa823c63f54b93560ce389480209cd3c94eeaff15a9b185f006bb0a65b94	Open	-	-
-9	11.1	3273	05aeaafc12d99ab0d498ead882d7da9a424e9a0d309f35cf3561e8c4f8e17140	Open	-	-
-9	11.1	3588	7c759bd490a76bfa01929a1f75a9f8e1439b01d3c41b9e424416a7ad24c488b4	Open	-	-
-9	11.1	3591	eb91a9f84f32c69462cbc580f5d538b9f1f96cfa1b8792db82e0c1965fea4b31	Open	-	-
-9	11.1	3594	3ed34c8b79705385700ed4433f0b32222b7a15560949c965939c70129edd9524	Open	-	-
-9	11.1	3597	53a12ae874417497b36aa67790aec2bf41dc137a36b7f24aff93584cc7606df0	Open	-	-
-9	11.1.1	3622	60dd2b87c3c75f372fef185264fc5c80d38bef07d6bbd8202ba5a28600eab424	Open	-	-
-9	11.1.1	3624	8491138b871691c00219bb6924694fd8c7849a794e6529e45157ea226012815f	Open	-	-
-9	11.1.1	3625	de2ef930dae7306b26d68fda4f12b4ac068efa06ad39ed2fcb42b428908c4445	Open	-	-
-9	11.1.1	3627	1e5186ef6970c00c6241578f8ada189dc7ec53cd99832b86b7de44461fced51e	Open	-	-
-9	11.1.1	3628	00ba120ad222a7c964bf46c37728f2f8b2a36095650ce5430e3a2f19bcf68e0a	Open	-	-
-9	11.1.1	3633	0582d7397c2e42cfb2029f42244eb4aeca23b4ff8fe92af74837260c37c85cd1	Open	-	-
-9	11.1.1	3634	e3d858a88b58d6457b6f1ece57f737e4b1a4600f701fa2de47af4aab73658c99	Open	-	-
-9	11.1.1	3638	b3c2ed23b44e753d6bfc54b1d48ff7d0e4959624ecf1ceb1d0942bac08548634	Open	-	-
-9	11.1.1	3639	a62efe59d5494acd1ecc2d222fe31230debfd2575711d2a76c6a6fff7692bd68	Open	-	-
-9	11.1.1	3641	d36f5b629ee3deb0fb6dc8200960533c89c1529567643a44e080c5e5c8fc9a18	Open	-	-
-9	11.1.1	3643	c3a9979c6ecfb494d4aa9687b5959613ae594ba0c6b9dbcb4c703ceccdd1d820	Open	-	-
-9	11.1.1	3647	bd4af1b048d5886ebd01301daa7973fad6cc2c39cc65d8895dacaa3ea2b2eeac	Open	-	-
-9	11.1.1	3649	cec3e934fdbda0580beecd628322b7c014d358893a118459ee6b7575fbbec5ff	Open	-	-
-9	11.1.1	3651	ae0bb3d8524038c90a36748122f5cc3f2c6d77f6dbc5c88a9795ab00af930629	Open	-	-
-9	11.1.1	3653	5fb924123acdffe9e9371247a94c47c3c4f6f942cdca30f13d150a14834c1f05	Open	-	-
-9	11.1.1	3658	bd4af1b048d5886ebd01301daa7973fad6cc2c39cc65d8895dacaa3ea2b2eeac	Open	-	-
-9	11.1.1	3660	aeb4f58fef983ed3ab955e6c506f660b54abaa6505ad334c6f3c285b2059e506	Open	-	-
-9	11.1.1	3664	21a666c65766b04d946c75e8ef1a8bbf7f9856a403af53f90ff09d4eaea53e10	Open	-	-
-9	11.1.1	3668	66ba4986680cf75aba613a80273ac22a03fce1a17549cfe2aa646f4e397b11e4	Open	-	-
-9	11.1.1	3672	f281b9b2d9e4e2b75e599bd5cb451cff5d6a6688fcd32722840dad51b3178900	Open	-	-
-9	11.1.1	3677	8c4ada30e0f1361f3e19a28bf4e91611cbf25ce5d10e4fae64a6efc5861d1d76	Open	-	-
-9	11.1.1	3680	066dac2a85731ab39195576f79a8030374ad1a516547763fba4bbad142d15375	Open	-	-
-9	11.1.2	3686	a8fca34fca698abb9c6d79c4fe6738969cd248c6c01891a511f6f11df11cf762	Open	-	-
-9	11.1.2	3690	58fa2418df37f90cf42b132c2f741f07cbfdaf0e7547688e2aac13be817cbe04	Open	-	-
-9	11.1.2	3692	bc364eb9742cb2bbe0facb53a70f41ce3c2b1db4e79f6dc6d32426e6699cb5bc	Open	-	-
-9	11.1.3	3716	61c3b555f434fa294576f94d79c0b542764daa013ae9847abac9e74fc56286fe	Open	-	-
-9	11.1.4	3727	5d77d52654d30cdda919eaec59cc7e9c7e1794b9f77d14a273aed4ee0a2bc382	Open	-	-
-9	11.1.4	3731	ac8e947e8f7af64cfac3b24df0edbc46f988626f855ac5ff846649ff912de41f	Open	-	-
-9	11.1.4	3735	5b8e918380dd2eb2ee7de6aacf226712459492ea9261196a5bf2b6aa58c33801	Open	-	-
-9	11.2	3760	36eaa2c1168d3bc3d7285a21e1a5383655c5ebddf1e501c1219fef60466c05c7	Open	-	-
-9	11.2	3766	6d12c8d21779458faa1f14b50cb2e1afd5e7b819dc06778e9cc532ece48ccf7e	Open	-	-
-9	11.2	3768	7c17e6b12754546ea53a07ff54c0ce41fb134dd2eb317bf6afb1595af2a2060f	Open	-	-
-9	11.2	3773	e5aa04e9a50d9df27c9db96fb9c71dea9adf31b49b0f3eb81e7109ed0dda7297	Open	-	-
-9	11.2	3776	48ac4065cd0c136333d46707464919d77cd68615f6f2a178cce18389d9aca78f	Open	-	-
-9	11.2	3779	064f78b343a7210f8070a9a41414c755a94e4af82581ef29504249943c5d3e67	Open	-	-
-9	11.3	3823	272fc8b3a2b67850069a5cfc64d0bc3958ec6ee0879af04a36da94793e870f7b	Open	-	-
-9	11.3	3826	a3b856bd5057784adb919e51eebf80e082791d307e038fbb09b3a7e30ae4e7a3	Open	-	-
-9	11.3	3831	459816430688f74605f6ab7946b0ec960fed5c88830f78e299fd0631e82b87bc	Open	-	-
-9	11.3	3833	ba98f18cdbfa1af9a2a7b3f5f135f281a8f5fb4a40682621f5697c4d662446d7	Open	-	-
-9	11.3	3835	317954f6a58a6ca919a630f760a1de42396c8c4096fca342a42de46d778b67fc	Open	-	-
-9	11.3	3838	563b203bc11af77e40f5e3402a50b6b3210fd428be46ed8adc1eaa24b5ae0c38	Open	-	-
-9	11.3	3842	4d624ca468fe59c23b49ccaa74b58cd4270f28004f949fef01108fe7a9dd6bed	Open	-	-
-9	11.3	3845	1ad616f22ebfacacf88f3d163a28849d503c2f074c23b29636b20b2688c50b55	Open	-	-
-9	11.3	3847	d4ca3f13292eb24bb2f36e02ec3797a4ce728a170837bd3d196d35fd18f851b0	Open	-	-
+9	11.1	3259	e8ac02a77eab54055fc8432783183cfe363a80ba2ea45f8e8e27d658cac9db66	Manager	Check required variables at global scope and entry to every phase. Leave unspecified values unconstrained.	TestPMSVariableTable/9 TestPMSConnectedVariables/9 TestPMSPhaseVariables/9/global/native TestPMSPhaseVariables/9/global/prefix TestPMSPhaseVariables/9/pkg_pretend/native TestPMSPhaseVariables/9/pkg_pretend/prefix TestPMSPhaseVariables/9/pkg_setup/native TestPMSPhaseVariables/9/pkg_setup/prefix TestPMSPhaseVariables/9/pkg_nofetch/native TestPMSPhaseVariables/9/pkg_nofetch/prefix TestPMSPhaseVariables/9/src_unpack/native TestPMSPhaseVariables/9/src_unpack/prefix TestPMSPhaseVariables/9/src_prepare/native TestPMSPhaseVariables/9/src_prepare/prefix TestPMSPhaseVariables/9/src_configure/native TestPMSPhaseVariables/9/src_configure/prefix TestPMSPhaseVariables/9/src_compile/native TestPMSPhaseVariables/9/src_compile/prefix TestPMSPhaseVariables/9/src_test/native TestPMSPhaseVariables/9/src_test/prefix TestPMSPhaseVariables/9/src_install/native TestPMSPhaseVariables/9/src_install/prefix TestPMSPhaseVariables/9/pkg_preinst/native TestPMSPhaseVariables/9/pkg_preinst/prefix TestPMSPhaseVariables/9/pkg_postinst/native TestPMSPhaseVariables/9/pkg_postinst/prefix TestPMSPhaseVariables/9/pkg_prerm/native TestPMSPhaseVariables/9/pkg_prerm/prefix TestPMSPhaseVariables/9/pkg_postrm/native TestPMSPhaseVariables/9/pkg_postrm/prefix TestPMSPhaseVariables/9/pkg_info/native TestPMSPhaseVariables/9/pkg_info/prefix TestPMSPhaseVariables/9/pkg_config/native TestPMSPhaseVariables/9/pkg_config/prefix
+9	11.1	3263	993bf9ae2f4c51eb95aca5a6e29d6d160572a8e42ae41d10e000bef568dc1016	Manager	Refresh phase and root values independently of stored state. Derived values are the responsibility of the ebuild.	TestPMSResumedVariables/9/empty TestPMSResumedVariables/9/ordered TestPMSLifecycleEnvironment/9/unmerge TestPMSLifecycleEnvironment/9/replaced TestPMSConnectedVariables/9
+9	11.1	3268	7e08aa823c63f54b93560ce389480209cd3c94eeaff15a9b185f006bb0a65b94	Manager	Compare shell and child visibility. Export the five exceptions and give external helpers their required inputs.	TestPMSEnvironmentCorpus/9/identity/split TestPMSEnvironmentCorpus/9/roots/batch TestPMSEnvironmentCorpus/9/external/split TestPMSPhaseVariables/9/src_install/prefix
+9	11.1	3273	05aeaafc12d99ab0d498ead882d7da9a424e9a0d309f35cf3561e8c4f8e17140	Manager	Use the ebuild EAPI to hide profile controls and export ordinary make.defaults values.	TestPMSProfilePhaseEnvironment/9/batch TestPMSProfilePhaseEnvironment/9/split TestPMSSavedProfile/9/source TestPMSSavedProfile/9/binary TestPMSEnvironmentCorpus/9/ordinary/split TestPMSPhaseBoundary/9/group
+9	11.1	3588	7c759bd490a76bfa01929a1f75a9f8e1439b01d3c41b9e424416a7ad24c488b4	Manager	Use configured machine tuples and leave unspecified tuples unset.	TestPMSBuildEnvironment/9/native TestPMSBuildEnvironment/9/prefix TestPMSBuildEnvironment/9/installed TestPMSEconfLayout/9/native TestPMSEconfLayout/9/cross TestPMSProfilePhaseEnvironment/9/batch TestPMSProfilePhaseEnvironment/9/split TestPMSSavedProfile/9/source TestPMSSavedProfile/9/binary
+9	11.1	3591	eb91a9f84f32c69462cbc580f5d538b9f1f96cfa1b8792db82e0c1965fea4b31	Manager	Provide a usable PATH to phases and their children, including helper, bin and sbin directories.	TestPMSBuildEnvironment/9/native TestPMSBuildEnvironment/9/prefix TestPMSBuildEnvironment/9/installed
+9	11.1	3594	3ed34c8b79705385700ed4433f0b32222b7a15560949c965939c70129edd9524	Manager	Remove prohibited ambient settings and apply ENV_UNSET before sourcing. Check installed and direct workers too.	TestPMSBuildEnvironment/9/native TestPMSBuildEnvironment/9/prefix TestPMSBuildEnvironment/9/installed TestPMSWorkerStartup/9/unset TestPMSDirectEnvironmentUnset/9 TestPMSPhaseBoundary/9/unset TestPMSEnvironmentCorpus/9/forbidden/split TestPMSEnvironmentCorpus/9/unset/batch TestPMSProfileRestoredEnvironment/9
+9	11.1	3597	53a12ae874417497b36aa67790aec2bf41dc137a36b7f24aff93584cc7606df0	Manager	Keep ASCII character classes and ordering consistent with the C locale, including when locale overrides are unset.	TestPMSBuildEnvironment/9/locale TestPMSBuildEnvironment/9/categories TestPMSBuildEnvironment/9/language TestPMSBuildEnvironment/9/installed
+9	11.1.1	3622	60dd2b87c3c75f372fef185264fc5c80d38bef07d6bbd8202ba5a28600eab424	Context	Introduces the four USE domains and their relationships.	-
+9	11.1.1	3624	8491138b871691c00219bb6924694fd8c7849a794e6529e45157ea226012815f	Manager	Combine ebuild and inherited eclass IUSE declarations.	TestPMSMetadataInheritance/9 TestPMSImplicitIUSE/9
+9	11.1.1	3625	de2ef930dae7306b26d68fda4f12b4ac068efa06ad39ed2fcb42b428908c4445	Manager	Combine ebuild and inherited eclass IUSE declarations.	TestPMSMetadataInheritance/9 TestPMSImplicitIUSE/9
+9	11.1.1	3627	1e5186ef6970c00c6241578f8ada189dc7ec53cd99832b86b7de44461fced51e	Manager	Check external USE dependencies against the referenceable domain without exposing it to the ebuild.	TestPMSImplicitIUSE/9 TestPMSPlanEffectiveUse/9/profile TestPMSUseDependencyCorpus/9 TestPMSProfileRestoredEnvironment/9
+9	11.1.1	3628	00ba120ad222a7c964bf46c37728f2f8b2a36095650ce5430e3a2f19bcf68e0a	Manager	Check external USE dependencies against the referenceable domain without exposing it to the ebuild.	TestPMSImplicitIUSE/9 TestPMSPlanEffectiveUse/9/profile TestPMSUseDependencyCorpus/9 TestPMSProfileRestoredEnvironment/9
+9	11.1.1	3633	0582d7397c2e42cfb2029f42244eb4aeca23b4ff8fe92af74837260c37c85cd1	Manager	Use the effective domain for self queries and conditional dependencies. Keep it internal.	TestPMSImplicitIUSE/9 TestPMSPlanEffectiveUse/9/profile TestPMSUseQueryDomain/9 TestPMSDependencyFlagDomain/9 TestPMSProfileRestoredEnvironment/9
+9	11.1.1	3634	e3d858a88b58d6457b6f1ece57f737e4b1a4600f701fa2de47af4aab73658c99	Manager	Use the effective domain for self queries and conditional dependencies. Keep it internal.	TestPMSImplicitIUSE/9 TestPMSPlanEffectiveUse/9/profile TestPMSUseQueryDomain/9 TestPMSDependencyFlagDomain/9 TestPMSProfileRestoredEnvironment/9
+9	11.1.1	3638	b3c2ed23b44e753d6bfc54b1d48ff7d0e4959624ecf1ceb1d0942bac08548634	Manager	Set USE from enabled package flags. Deliver it according to the ebuild export rules.	TestPMSImplicitIUSE/9 TestPMSPlanEffectiveUse/9/profile TestPMSPhaseVariables/9/src_compile/native TestPMSPhaseVariables/9/src_compile/prefix
+9	11.1.1	3639	a62efe59d5494acd1ecc2d222fe31230debfd2575711d2a76c6a6fff7692bd68	Manager	Set USE from enabled package flags. Deliver it according to the ebuild export rules.	TestPMSImplicitIUSE/9 TestPMSPlanEffectiveUse/9/profile TestPMSPhaseVariables/9/src_compile/native TestPMSPhaseVariables/9/src_compile/prefix
+9	11.1.1	3641	d36f5b629ee3deb0fb6dc8200960533c89c1529567643a44e080c5e5c8fc9a18	Context	The conceptual flag domains are undefined during metadata generation.	-
+9	11.1.1	3643	c3a9979c6ecfb494d4aa9687b5959613ae594ba0c6b9dbcb4c703ceccdd1d820	Context	This alternative applies only without profile IUSE injection, outside EAPIs 7–9.	-
+9	11.1.1	3647	bd4af1b048d5886ebd01301daa7973fad6cc2c39cc65d8895dacaa3ea2b2eeac	Context	This alternative applies only without profile IUSE injection, outside EAPIs 7–9.	-
+9	11.1.1	3649	cec3e934fdbda0580beecd628322b7c014d358893a118459ee6b7575fbbec5ff	Context	This alternative applies only without profile IUSE injection, outside EAPIs 7–9.	-
+9	11.1.1	3651	ae0bb3d8524038c90a36748122f5cc3f2c6d77f6dbc5c88a9795ab00af930629	Context	This alternative applies only without profile IUSE injection, outside EAPIs 7–9.	-
+9	11.1.1	3653	5fb924123acdffe9e9371247a94c47c3c4f6f942cdca30f13d150a14834c1f05	Manager	Apply profile injection to external and self queries alike.	TestPMSImplicitIUSE/9 TestPMSPlanEffectiveUse/9/profile TestPMSUseDependencyCorpus/9 TestPMSUseQueryDomain/9
+9	11.1.1	3658	bd4af1b048d5886ebd01301daa7973fad6cc2c39cc65d8895dacaa3ea2b2eeac	Manager	Start the domain with the package and eclass IUSE flags, including disabled ones.	TestPMSImplicitIUSE/9 TestPMSPlanEffectiveUse/9/profile TestPMSMetadataInheritance/9
+9	11.1.1	3660	aeb4f58fef983ed3ab955e6c506f660b54abaa6505ad334c6f3c285b2059e506	Manager	Include declarations from IUSE_IMPLICIT.	TestPMSImplicitIUSE/9 TestPMSPlanEffectiveUse/9/profile
+9	11.1.1	3664	21a666c65766b04d946c75e8ef1a8bbf7f9856a403af53f90ff09d4eaea53e10	Manager	Inject declared values for implicit unprefixed groups, including disabled values.	TestPMSImplicitIUSE/9 TestPMSPlanEffectiveUse/9/profile TestPMSProfilePhaseEnvironment/9/split
+9	11.1.1	3668	66ba4986680cf75aba613a80273ac22a03fce1a17549cfe2aa646f4e397b11e4	Manager	For implicit prefixed groups join the lowercase group name and declared value. Reject undeclared suffixes.	TestPMSImplicitIUSE/9 TestPMSPlanEffectiveUse/9/profile TestPMSProfilePhaseEnvironment/9/batch
+9	11.1.1	3672	f281b9b2d9e4e2b75e599bd5cb451cff5d6a6688fcd32722840dad51b3178900	Manager	Exclude unrelated and disabled flags from USE, retaining the installed selection after a profile change.	TestPMSImplicitIUSE/9 TestPMSPlanEffectiveUse/9/profile TestPMSPlanEffectiveUse/9/installed TestPMSRecordedDeclarations/9/commit
+9	11.1.1	3677	8c4ada30e0f1361f3e19a28bf4e91611cbf25ce5d10e4fae64a6efc5861d1d76	Manager	Project selected values into prefixed and unprefixed variables. Keep the build group lists through binary and removal hooks.	TestPMSProfilePhaseEnvironment/9/batch TestPMSProfilePhaseEnvironment/9/split TestPMSSavedProfile/9/source TestPMSSavedProfile/9/binary TestPMSImplicitIUSE/9
+9	11.1.1	3680	066dac2a85731ab39195576f79a8030374ad1a516547763fba4bbad142d15375	Manager	Write IUSE_EFFECTIVE at install and distinguish empty records from legacy records without the field.	TestPMSImplicitIUSE/9 TestPMSRecordedDeclarations/9/commit TestPMSPlanEffectiveUse/9/installed TestPMSPlanEffectiveUse/9/empty TestPMSPlanEffectiveUse/9/legacy
+9	11.1.2	3686	a8fca34fca698abb9c6d79c4fe6738969cd248c6c01891a511f6f11df11cf762	Manager	Define REPLACING_VERSIONS for both install hooks with the current transaction values.	TestPMSLifecycleEnvironment/9/source TestPMSLifecycleEnvironment/9/binary TestPMSLifecycleEnvironment/9/buildonly TestPMSPrefixLifecycle/9 TestPMSReplacementPhases/9
+9	11.1.2	3690	58fa2418df37f90cf42b132c2f741f07cbfdaf0e7547688e2aac13be817cbe04	Manager	Preserve both predecessors when a version changes slot and displaces a second record.	TestPMSMultipleReplacements/9 TestPMSBinarySlotMoveOrder/9
+9	11.1.2	3692	bc364eb9742cb2bbe0facb53a70f41ce3c2b1db4e79f6dc6d32426e6699cb5bc	Manager	Supply one replacing version per predecessor or an empty value during plain removal.	TestPMSMultipleReplacements/9 TestPMSBinarySlotMoveOrder/9 TestPMSPrefixLifecycle/9 TestPMSLifecycleEnvironment/9/unmerge TestPMSLifecycleEnvironment/9/replaced
+9	11.1.3	3716	61c3b555f434fa294576f94d79c0b542764daa013ae9847abac9e74fc56286fe	Manager	Construct ED and EROOT with empty and nonempty EPREFIX through source and binary lifecycles.	TestPMSRootNormalization/9 TestPMSVariableTable/9 TestPMSPhaseVariables/9/src_install/native TestPMSPhaseVariables/9/src_install/prefix TestPMSPrefixLifecycle/9 TestPMSPrefixBinaryBuildOrder/9
+9	11.1.4	3727	5d77d52654d30cdda919eaec59cc7e9c7e1794b9f77d14a273aed4ee0a2bc382	Manager	Normalize root and image paths without trailing slashes. Represent the system root by the empty string.	TestPMSRootNormalization/9 TestPMSVariableTable/9 TestPMSPhaseVariables/9/src_install/native TestPMSPhaseVariables/9/src_install/prefix TestPMSEnvironmentCorpus/9/roots/split
+9	11.1.4	3731	ac8e947e8f7af64cfac3b24df0edbc46f988626f855ac5ff846649ff912de41f	Context	The always-trailing-slash convention belongs to older EAPIs.	-
+9	11.1.4	3735	5b8e918380dd2eb2ee7de6aacf226712459492ea9261196a5bf2b6aa58c33801	Manager	Normalize root and image paths without trailing slashes. Represent the system root by the empty string.	TestPMSRootNormalization/9 TestPMSVariableTable/9 TestPMSPhaseVariables/9/src_install/native TestPMSPhaseVariables/9/src_install/prefix TestPMSEnvironmentCorpus/9/roots/split
+9	11.2	3760	36eaa2c1168d3bc3d7285a21e1a5383655c5ebddf1e501c1219fef60466c05c7	Manager	Carry ordinary and exported variables into later phases, including later removal, without leaking function locals.	TestPMSPackageState/9/batch TestPMSPackageState/9/split TestPMSMultilineState/9 TestPMSInstalledState/9/source TestPMSInstalledState/9/binary TestPMSInstalledOverlay/9 TestPMSImplicitIUSE/9
+9	11.2	3766	6d12c8d21779458faa1f14b50cb2e1afd5e7b819dc06778e9cc532ece48ccf7e	Manager	Isolate pretend from the saved build sequence.	TestPMSSourcePhaseOrder/9/enabled TestPMSBinaryBuildOrder/9 TestPMSPrefixBinaryBuildOrder/9
+9	11.2	3768	7c17e6b12754546ea53a07ff54c0ce41fb134dd2eb317bf6afb1595af2a2060f	Author	Avoid assumptions about top-level visibility. Do not use top-level local or declare without -g.	-
+9	11.2	3773	e5aa04e9a50d9df27c9db96fb9c71dea9adf31b49b0f3eb81e7109ed0dda7297	Manager	Check exported values in real child processes across saved shell boundaries. Reapply manager-specific visibility separately.	TestPMSPackageState/9/batch TestPMSPackageState/9/split TestPMSMultilineState/9 TestPMSInstalledState/9/source TestPMSInstalledState/9/binary TestPMSImplicitIUSE/9 TestPMSSavedProfile/9/source TestPMSSavedProfile/9/binary
+9	11.2	3776	48ac4065cd0c136333d46707464919d77cd68615f6f2a178cce18389d9aca78f	Author	Keep global values invariant throughout the sequence.	-
+9	11.2	3779	064f78b343a7210f8070a9a41414c755a94e4af82581ef29504249943c5d3e67	Context	Introduces the example of phase-local and persistent state.	-
+9	11.3	3823	272fc8b3a2b67850069a5cfc64d0bc3958ec6ee0879af04a36da94793e870f7b	Context	Introduces the rules for exclusive phases and related root changes.	-
+9	11.3	3826	a3b856bd5057784adb919e51eebf80e082791d307e038fbb09b3a7e30ae4e7a3	Manager	Treat merges, removals and non-default package hooks as conflicting operations on related roots.	TestPMSPhaseExclusivity/9 TestPMSCrossRootExclusion/9 TestPMSPhaseLock/install TestPMSPhaseLock/hook TestPMSInterruptedUpgrade/9/pkg_prerm
+9	11.3	3831	459816430688f74605f6ab7946b0ec960fed5c88830f78e299fd0631e82b87bc	Context	DISTDIR changes are exempt from the root invariancy requirement.	-
+9	11.3	3833	ba98f18cdbfa1af9a2a7b3f5f135f281a8f5fb4a40682621f5697c4d662446d7	Author	Do not introduce variant changes in pkg_setup.	-
+9	11.3	3835	317954f6a58a6ca919a630f760a1de42396c8c4096fca342a42de46d778b67fc	Context	Introduces the rules for exclusive phases and related root changes.	-
+9	11.3	3838	563b203bc11af77e40f5e3402a50b6b3210fd428be46ed8adc1eaa24b5ae0c38	Manager	Exclude competing Arise writers on related roots from setup until publication.	TestPMSPhaseExclusivity/9 TestPMSCrossRootExclusion/9 TestPMSInterruptedUpgrade/9/pkg_setup TestPMSInterruptedUpgrade/9/src_install TestPMSInterruptedUpgrade/9/pkg_preinst TestPMSPhaseLock/build
+9	11.3	3842	4d624ca468fe59c23b49ccaa74b58cd4270f28004f949fef01108fe7a9dd6bed	Manager	Keep related roots protected through postinst, including replacement hooks.	TestPMSPhaseExclusivity/9 TestPMSCrossRootExclusion/9 TestPMSInterruptedUpgrade/9/pkg_postrm TestPMSInterruptedUpgrade/9/pkg_postinst
+9	11.3	3845	1ad616f22ebfacacf88f3d163a28849d503c2f074c23b29636b20b2688c50b55	Manager	Run non-default package hooks exclusively against other Arise writers. Independent managers do not share the full lock.	TestPMSPhaseExclusivity/9 TestPMSCrossRootExclusion/9 TestPMSPhaseLock/hook TestPMSInterruptedUpgrade/9/pkg_pretend TestPMSInterruptedUpgrade/9/pkg_prerm TestPMSStandaloneHooks/9/arise TestPMSStandaloneHooks/9/prefix
+9	11.3	3847	d4ca3f13292eb24bb2f36e02ec3797a4ce728a170837bd3d196d35fd18f851b0	Manager	Check exact phase counts per build, including interruption and fresh retry.	TestPMSSourcePhaseOrder/9/enabled TestPMSBinaryReplacementOrder/9 TestPMSInterruptedUpgrade/9/pkg_pretend TestPMSInterruptedUpgrade/9/pkg_setup TestPMSInterruptedUpgrade/9/src_unpack TestPMSInterruptedUpgrade/9/src_prepare TestPMSInterruptedUpgrade/9/src_configure TestPMSInterruptedUpgrade/9/src_compile TestPMSInterruptedUpgrade/9/src_test TestPMSInterruptedUpgrade/9/src_install TestPMSInterruptedUpgrade/9/pkg_preinst TestPMSInterruptedUpgrade/9/pkg_prerm TestPMSInterruptedUpgrade/9/pkg_postrm TestPMSInterruptedUpgrade/9/pkg_postinst
 9	12	3858	01193dce9f07da9983d0ba963ed853c152382fb1a81fe1305c3dff64530ddb96	Open	-	-
 9	12	3860	bf1992416e5a7c2327fde8b12693ee992602d84b5257d1e5117319e908dee154	Open	-	-
 9	12.1	3865	249f39e8e1e0de7078139084a35072151a3d3119bf1e5ba8dcdb2c1507cb73c2	Open	-	-

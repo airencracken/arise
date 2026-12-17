@@ -186,6 +186,28 @@ def test_target_rows():
 	return list(groups.values())
 
 
+def profile_rows():
+	"""Only compare live src_install observations. A saved declaration is a different measurement."""
+	from hashlib import sha256
+
+	report = json.loads(SNAPSHOT.with_name("pms-saved-profile-results.json").read_text())
+	raw = SNAPSHOT.with_name("pms-saved-profiles.jsonl").read_bytes()
+	if sha256(raw).hexdigest() != report["sha256"] or [r["eapi"] for r in report["rows"]] != list(EAPIS):
+		raise ValueError("saved profile comparison has incomplete or changed inputs")
+	groups = {}
+	for case in report["rows"]:
+		api = case["eapi"]
+		expected = "shell" if api == "9" else "exported"
+		if (case["arise"] != expected or case["portage"] != dict(install=expected, saved=False, build_info=False)
+				or case["pkgcore"] != dict(install="missing", saved=False)):
+			raise ValueError("review changed saved profile results")
+		row = dict(kind="profile", expression="USE_EXPAND", example="PROFILE_PROBE in src_install",
+			arise=case["arise"], portage=case["portage"]["install"], pkgcore=case["pkgcore"]["install"],
+			counts={}, status="Implementation difference", reason="The ordinary profile variable reached all three.")
+		groups.setdefault(group_key(row), row)["counts"][api] = 1
+	return list(groups.values())
+
+
 def difference_matrix(repo, out):
 	from hashlib import sha256
 	from html import escape
@@ -195,7 +217,7 @@ def difference_matrix(repo, out):
 	validate(data)
 	(out / "differences.json").write_text(json.dumps(data, indent=2) + "\n")
 	rows = []
-	for row in data["rows"] + use_dependency_rows() + test_target_rows():
+	for row in data["rows"] + use_dependency_rows() + test_target_rows() + profile_rows():
 		use = row["kind"] == "use"
 		expr, example = row["expression"], row["example"]
 		if use:
@@ -203,6 +225,10 @@ def difference_matrix(repo, out):
 			pkg, test = "internal/planadapter", "TestPMSUseChoices/{}/" + op
 			labels = ("Reject", "Accept")
 			detail = "USE = " + (example or "none")
+		elif row["kind"] == "profile":
+			pkg, test = "internal/rebuild", "TestPMSSavedProfile/{}/source"
+			labels = {"exported": "Exported", "shell": "Shell only", "missing": "Not listed"}
+			detail = example
 		elif row["kind"] == "target":
 			pkg, test = "internal/phaseproto", "TestPMSDefaultTestTarget/{}"
 			labels = ("Abort", "Run test" if row["outcome"] == "test" else "Skip")
@@ -217,10 +243,12 @@ def difference_matrix(repo, out):
 			detail = example
 		refs = []
 		for api in sorted(row["counts"]):
-			number, url = list(case_references(pkg, test.format(api), api))[-1]
+			references = dict(case_references(pkg, test.format(api), api))
+			number = "11.1" if row["kind"] == "profile" else next(reversed(references))
+			url = references[number]
 			refs.append(f'<a href="{url}" title="PMS {api} §{number}">{api}</a>')
 		other = " ".join(t for t in TOOLS[1:] if row[t] != row["arise"])
-		anchor = {"target": "target-", "usedep": "usedep-"}.get(row["kind"], "diff-") + sha256(json.dumps(group_key(row)).encode()).hexdigest()[:12]
+		anchor = {"target": "target-", "usedep": "usedep-", "profile": "profile-"}.get(row["kind"], "diff-") + sha256(json.dumps(group_key(row)).encode()).hexdigest()[:12]
 		cells = "".join(f'<td class="answer"><span aria-hidden="true">{name}</span>{labels[row[t]]}</td>'
 			for t, name in zip(TOOLS, ("Arise", "Portage", "pkgcore")))
 		reason = f'<small>{escape(row["reason"])}</small>' if row.get("reason") else ""
@@ -250,7 +278,7 @@ Rows combine matching examples across EAPIs. Select an expression to link to its
 or an EAPI to read the applicable rule.</p>
 <div class="matrix-filter" id="diff-filter" hidden>
 <label>Topic<select id="diff-kind"><option value="">All topics</option>
-<option value="use">USE choices</option><option value="usedep">USE dependencies</option><option value="version">Version matches</option><option value="target">Test targets</option><option value="library">Library destinations</option></select></label>
+<option value="use">USE choices</option><option value="usedep">USE dependencies</option><option value="version">Version matches</option><option value="profile">Profile variables</option><option value="target">Test targets</option><option value="library">Library destinations</option></select></label>
 <label>Differs from Arise<select id="diff-tool"><option value="">Either tool</option>
 <option value="portage">Portage</option><option value="pkgcore">pkgcore</option>
 <option value="portage pkgcore">Both tools</option></select></label>

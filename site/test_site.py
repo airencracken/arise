@@ -98,6 +98,19 @@ class SiteTests(unittest.TestCase):
 			for api in row["counts"]:
 				self.assertIn(f'title="PMS {api} §', page.html)
 
+	def test_saved_profiles(self):
+		page = self.pages["differences.html"]
+		self.assertIn('value="profile"', page.html)
+		self.assertIn("saved-profile-variables", page.ids)
+		for apis in ("7 8", "9"):
+			self.assertEqual(page.html.count(f'data-kind="profile" data-tools="pkgcore" data-apis="{apis}"'), 1)
+		for file in ("pms-saved-profiles.jsonl", "pms-saved-profile-results.json"):
+			self.assertIn(file, page.links)
+		cases = [json.loads(line) for line in (OUT / "pms-saved-profiles.jsonl").read_text().splitlines()]
+		self.assertEqual([tc["eapi"] for tc in cases], list("789"))
+		for tc in cases:
+			self.assertEqual(tc["trace"].count("build shell" if tc["eapi"] == "9" else "build exported"), 4)
+
 	def test_source_phases(self):
 		page = self.pages["differences.html"]
 		self.assertIn('value="target"', page.html)
@@ -348,7 +361,7 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 	def test_review_downloads(self):
 		self.assertIn("pms-review.html", self.pages["evidence.html"].links)
 		for file in ("pms-prior.tsv", "pms-review.tsv", "pms-structures.tsv", "pms-variables.jsonl", "pms-cells.tsv", "pms-assertions.tsv", "pms-conditions.tsv",
-			"pms-footnotes.tsv", "pms-prose.tsv", "pms-steps.tsv", "pms-passages.tsv", "pms-environments.txt", "pms-profile-inputs.jsonl", "pms-metadata.jsonl", "pms-metadata-results.json", "pms-use-deps.jsonl", "pms-use-dep-results.json", "pms-phase-order.jsonl", "pms-test-targets.json", "library-destinations.tsv", "interactive-plans.tsv",
+			"pms-footnotes.tsv", "pms-prose.tsv", "pms-steps.tsv", "pms-passages.tsv", "pms-environments.txt", "pms-profile-inputs.jsonl", "pms-metadata.jsonl", "pms-metadata-results.json", "pms-use-deps.jsonl", "pms-use-dep-results.json", "pms-phase-order.jsonl", "pms-test-targets.json", "pms-saved-profiles.jsonl", "pms-saved-profile-results.json", "library-destinations.tsv", "interactive-plans.tsv",
 			"pms-run.jsonl", "pms-guest.txt", "pms-userpriv.txt"):
 			self.assertIn(file, self.pages["evidence.html"].links)
 			self.assertEqual((OUT / file).read_bytes(), (ROOT / "docs/compatibility" / file).read_bytes())
@@ -356,7 +369,7 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 	def test_recorded_results(self):
 		for name in ("index", "pms", "evidence"):
 			self.assertIn("pms-results.html", self.pages[name + ".html"].links)
-		for file in ("pms-run.jsonl", "pms-guest.txt", "pms-userpriv.txt", "pms-steps.tsv", "pms-passages.tsv", "pms-environments.txt", "pms-profile-inputs.jsonl", "pms-metadata.jsonl", "pms-metadata-results.json", "pms-use-deps.jsonl", "pms-use-dep-results.json", "pms-phase-order.jsonl", "pms-test-targets.json", "library-destinations.tsv", "interactive-plans.tsv"):
+		for file in ("pms-run.jsonl", "pms-guest.txt", "pms-userpriv.txt", "pms-steps.tsv", "pms-passages.tsv", "pms-environments.txt", "pms-profile-inputs.jsonl", "pms-metadata.jsonl", "pms-metadata-results.json", "pms-use-deps.jsonl", "pms-use-dep-results.json", "pms-phase-order.jsonl", "pms-test-targets.json", "pms-saved-profiles.jsonl", "pms-saved-profile-results.json", "library-destinations.tsv", "interactive-plans.tsv"):
 			self.assertIn(file, self.pages["pms-results.html"].links)
 		import csv
 		with (OUT / "library-destinations.tsv").open() as stream:
