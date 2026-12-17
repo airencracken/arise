@@ -1169,6 +1169,11 @@ arise \-\-pretend config cat/pkg
 arise config cat/pkg
 .fi
 .PP
+An \fBI\fR in an install plan means the package declares an active
+\fBinteractive\fR property. Source builds run without terminal input.
+Make any required installation media available before starting the build.
+Only the installed \fBpkg_config\fR hook may prompt.
+.PP
 Before running the hook, Arise checks the installed RDEPEND and PDEPEND
 against the target database using the package's recorded USE flags.
 If a dependency is missing, run \fBarise doctor deps\fR before retrying.

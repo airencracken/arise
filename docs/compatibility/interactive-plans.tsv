@@ -5,9 +5,9 @@ EAPI	USE	PROPERTIES	arise	emerge	pmerge
 7	-cdinstall	cdinstall? ( interactive )	-	-	-
 8	-cdinstall	cdinstall? ( interactive )	-	-	-
 9	-cdinstall	cdinstall? ( interactive )	-	-	-
-7	cdinstall	cdinstall? ( interactive )	-	I	-
-8	cdinstall	cdinstall? ( interactive )	-	I	-
-9	cdinstall	cdinstall? ( interactive )	-	I	-
-7	-cdinstall	interactive	-	I	-
-8	-cdinstall	interactive	-	I	-
-9	-cdinstall	interactive	-	I	-
+7	cdinstall	cdinstall? ( interactive )	I	I	-
+8	cdinstall	cdinstall? ( interactive )	I	I	-
+9	cdinstall	cdinstall? ( interactive )	I	I	-
+7	-cdinstall	interactive	I	I	-
+8	-cdinstall	interactive	I	I	-
+9	-cdinstall	interactive	I	I	-

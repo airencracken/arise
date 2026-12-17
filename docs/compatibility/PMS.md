@@ -92,6 +92,7 @@ PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 | 7.3.4, [USE constraints](../../internal/repositoryquery/pms_visibility_test.go) | Reject undeclared flags, hide unsatisfied versions from queries, [search](../../internal/search/search_test.go) and [selection](../../internal/resolve/profile_keyword_test.go) | Same | Same |
 | 7.3.4, [phase execution](../../internal/phaseproto/required_use_test.go) | Stop before the first hook, including pretend and nofetch. Check inherited and restored constraints | Same | Same |
 | 7.3.4, [installed](../../internal/rebuild/required_use_test.go) and [binary packages](../../internal/rebuild/binpkg_test.go) | Check saved flags before installation and removal. Allow replacement without hooks when the saved function list proves both are absent | Same | Same |
+| 7.3.5 and 9.1.14, [interactive packages](DIFFERENCES.md#interactive-source-packages) | Accept conditional and unconditional declarations. Reserve prompting for installed configuration | Same | Same |
 | 7.3.5, [test properties](../../internal/phaseproto/policy_test.go) | Check live sources, conditional test permissions and restricted tests | Same | Same |
 | 7.3.7 and 14.2, [cache evaluation](../../internal/walker/cache_invariance_test.go) | Preserve empty and unset RDEPEND. Ignore stale positional caches and re-evaluate malformed expressions | Same | Same |
 | 7.3.2 and 8.2, SRC_URI | Nested groups, disabled groups, renames and ordered fallback URLs | Same | Same |

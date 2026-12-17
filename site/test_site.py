@@ -320,6 +320,24 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 			for tool in ("Portage", "pkgcore"):
 				self.assertEqual({row["Case"] for row in values if row[tool] != row["PMS"]}, {"empty-abi", "empty-map"})
 
+	def test_interactive_plans(self):
+		import csv
+		with (OUT / "interactive-plans.tsv").open() as stream:
+			rows = list(csv.DictReader(stream, delimiter="\t"))
+		conditional = "cdinstall? ( interactive )"
+		cases = {
+			("-cdinstall", ""): "-",
+			("-cdinstall", conditional): "-",
+			("cdinstall", conditional): "I",
+			("-cdinstall", "interactive"): "I",
+		}
+		self.assertEqual(len(rows), 12)
+		for api in "789":
+			values = [row for row in rows if row["EAPI"] == api]
+			for tool in ("arise", "emerge"):
+				self.assertEqual({(row["USE"], row["PROPERTIES"]): row[tool] for row in values}, cases)
+			self.assertEqual({row["pmerge"] for row in values}, {"-"})
+
 	def test_downloadable_matrix(self):
 		import json
 		from runpy import run_path

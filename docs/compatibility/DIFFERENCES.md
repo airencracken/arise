@@ -283,36 +283,52 @@ python3 -B scripts/compare_library_helpers.py /usr/lib/portage/python3.14 /usr/l
 
 ## Interactive source packages
 
-**Open.** All three managers selected the requested version in all 12
-pretend cases. Only emerge marked active cases with an `I`. Arise refused
-those cases at source preflight, even though the test recipe never
-prompts. This matters when planning an unattended upgrade.
+All three tools selected the requested version in all 12 pretend cases.
+Arise and emerge marked all six active cases with `I`. pmerge selected the
+same packages without a marker. The table groups identical results for
+EAPIs 7, 8 and 9. Only Arise was tested beyond the pretend plan.
 
 | PROPERTIES | USE | Arise plan | emerge plan | pmerge plan | Arise preflight |
 | --- | --- | --- | --- | --- | --- |
 | Empty | `-cdinstall` | Selected | Selected | Selected | Passed |
 | `cdinstall? ( interactive )` | `-cdinstall` | Selected | Selected | Selected | Passed |
-| `cdinstall? ( interactive )` | `cdinstall` | Selected | Selected, I | Selected | Refused |
-| `interactive` | `-cdinstall` | Selected | Selected, I | Selected | Refused |
+| `cdinstall? ( interactive )` | `cdinstall` | Selected, I | Selected, I | Selected | Passed |
+| `interactive` | `-cdinstall` | Selected, I | Selected, I | Selected | Passed |
 
-[PMS §7.3.5](https://projects.gentoo.org/pms/9/pms.html#properties)
-allows a package to declare that it may need a terminal.
-[Section 9.1.14](https://projects.gentoo.org/pms/9/pms.html#pkgconfig)
-reserves prompting for `pkg_config`. The open question is how to handle
-a valid declaration while keeping source phases unattended. The display
-marker is a tool convention. We tested only pretend plans for Portage
-and pkgcore.
+### What the I means
 
-[Download the plans](interactive-plans.tsv). Each row records whether
-the selected package showed an `I` or no marker (`-`). Repeat the comparison
-and the [Arise preflight test](../../internal/rebuild/interactive_test.go)
-for EAPIs 7, 8 and 9 in disposable roots with the following commands.
+The package declares that it may need a terminal under
+[PMS §7.3.5](https://projects.gentoo.org/pms/9/pms.html#properties).
+Only [`pkg_config`](https://projects.gentoo.org/pms/9/pms.html#pkgconfig)
+may prompt. Run `arise --pretend config cat/pkg` to preview a trusted
+installed hook, then `arise config cat/pkg` to run it.
+
+For a package using Gentoo’s `cdrom.eclass`, make the media available
+**before** starting the build. For example, add `games-rpg/comi discs` to
+`/etc/portage/package.env` and put the mounted directories in
+`/etc/portage/env/discs`.
+
+```sh
+CD_ROOT_1="/mnt/disc1"
+CD_ROOT_2="/mnt/disc2"
+```
+
+The [two-disc test](../../internal/rebuild/live_cdrom_test.go) uses
+the real eclass and two temporary directories containing test files.
+It verifies the merged contents. An unpack function that requires a
+reply from standard input gets EOF. The [failure test](../../internal/rebuild/interactive_test.go)
+checks that a failed unpack leaves no installed file or package record.
+
+[Download the plans](interactive-plans.tsv). A dash indicates no `I`
+marker. Run these commands from the checkout with emerge, pmerge and
+a trusted Gentoo repository installed.
 
 ```sh
 make static
 python3 -B scripts/compare_interactive.py ./arise > plans.tsv
 diff -u docs/compatibility/interactive-plans.tsv plans.tsv
-go test -count=1 -v ./internal/rebuild -run '^TestInteractiveSourcePreflight$'
+go test -count=1 -v ./internal/rebuild -run '^TestInteractive'
+go test -tags=live_portage -count=1 -v ./internal/rebuild -run '^TestLiveInteractiveCDROM$'
 ```
 
 ## Reproduce a result

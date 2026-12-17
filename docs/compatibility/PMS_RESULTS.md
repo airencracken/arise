@@ -1,6 +1,6 @@
 # PMS test results
 
-The [tested source](https://github.com/airencracken/arise/tree/dd20bac1c14924c2a271ad3974f013b418c0e32f)
+The [tested source](https://github.com/airencracken/arise/tree/7c44d014934a009b1f11514bf555d12ba3992fb1)
 is a development build for EAPIs 7, 8 and 9. It uses
 [Gentooling e003576](https://github.com/airencracken/gentooling/tree/e003576da4a4bce77a4927ab622501e29e65da8e).
 The [release criteria](PMS.md#release-criteria) still require review of
@@ -10,7 +10,7 @@ declarative rules outside the wording inventories and dynamic EAPI readers.
 
 | Suite | Passed | What it checks |
 | --- | ---: | --- |
-| Gentoo PMS | 3,179 | Package selection, metadata, phases, helpers, merging and removal |
+| Gentoo PMS | 3,194 | Package selection, metadata, phases, helpers, merging and removal |
 | Interoperability | 64 | Exchanges with Portage, pkgcore and their file formats |
 | Recovery | 166 | Repair plans, transaction interruption, rollback and rescue |
 
@@ -29,9 +29,13 @@ cannot be added together to estimate a percentage of compliance.
 
 ## Where the tests ran
 
+The new host run includes 15 [interactive package cases](DIFFERENCES.md#interactive-source-packages)
+on the split-usr desktop. The guest checks also used fresh test binaries. The stage3 and alternate Bash rows describe the
+[previous build](https://github.com/airencracken/arise/tree/dd20bac1c14924c2a271ad3974f013b418c0e32f).
+
 | Environment | Result |
 | --- | --- |
-| Split-usr desktop, OpenRC stage3 and systemd stage3 | 1,115 worker cases per environment |
+| OpenRC stage3 and systemd stage3 | 1,115 worker cases per environment |
 | Bash 4.1 | Rejected all three EAPIs |
 | Bash 4.2 | 368 cases for EAPI 7, rejected 8 and 9 |
 | Bash 5.0 | 739 cases for EAPIs 7 and 8, rejected 9 |
@@ -45,8 +49,6 @@ UID 0. All six cases checked real and effective UIDs.
 [Download the transcript](pms-userpriv.txt) or
 [repeat the probe](PMS.md#verify-userpriv).
 
-The host worker and executor package each timed out during overlapping
-runs. Both passed with less competition for CPU and unchanged time limits.
 A full Gentoo SELinux installation and a bootstrapped Prefix have separate
 [environment checks](PMS.md#compare-alternate-environments).
 
@@ -105,7 +107,8 @@ unset variable and a variable with an empty value.
 [browse the other disagreements](DIFFERENCES.md).
 
 The [interactive package comparison](DIFFERENCES.md#interactive-source-packages)
-found six cases where Arise selected a package and then refused it at
-source preflight. Only emerge flagged those cases in the plan.
-[Download the 12 comparisons](interactive-plans.tsv). This follow-up
-probe is separate from the recorded suite totals.
+checks four USE and PROPERTIES combinations per EAPI. Arise and emerge
+marked the same six active cases. pmerge selected the same versions
+without a marker. All 12 cases passed Arise preflight. Three installed
+configuration tests verified that `pkg_config` could read a reply.
+[Download the 12 comparisons](interactive-plans.tsv).

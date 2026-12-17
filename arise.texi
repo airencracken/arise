@@ -855,6 +855,11 @@ arise --pretend config cat/pkg
 arise config cat/pkg
 @end example
 
+An @code{I} in an install plan means the package declares an active
+@code{interactive} property. Source builds run without terminal input.
+Make any required installation media available before starting the build.
+Only the installed @code{pkg_config} hook may prompt.
+
 Before running the hook, Arise checks the installed @code{RDEPEND}
 and @code{PDEPEND} against the target database using the package's
 recorded USE flags.  If a dependency is missing, run
