@@ -322,7 +322,7 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 	def test_review_downloads(self):
 		self.assertIn("pms-review.html", self.pages["evidence.html"].links)
 		for file in ("pms-prior.tsv", "pms-review.tsv", "pms-structures.tsv", "pms-variables.jsonl", "pms-cells.tsv", "pms-assertions.tsv", "pms-conditions.tsv",
-			"pms-footnotes.tsv", "pms-prose.tsv", "pms-steps.tsv", "pms-passages.tsv", "pms-environments.txt", "pms-profile-inputs.jsonl", "library-destinations.tsv", "interactive-plans.tsv",
+			"pms-footnotes.tsv", "pms-prose.tsv", "pms-steps.tsv", "pms-passages.tsv", "pms-environments.txt", "pms-profile-inputs.jsonl", "pms-metadata.jsonl", "pms-metadata-results.json", "library-destinations.tsv", "interactive-plans.tsv",
 			"pms-run.jsonl", "pms-guest.txt", "pms-userpriv.txt"):
 			self.assertIn(file, self.pages["evidence.html"].links)
 			self.assertEqual((OUT / file).read_bytes(), (ROOT / "docs/compatibility" / file).read_bytes())
@@ -330,7 +330,7 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 	def test_recorded_results(self):
 		for name in ("index", "pms", "evidence"):
 			self.assertIn("pms-results.html", self.pages[name + ".html"].links)
-		for file in ("pms-run.jsonl", "pms-guest.txt", "pms-userpriv.txt", "pms-steps.tsv", "pms-passages.tsv", "pms-environments.txt", "pms-profile-inputs.jsonl", "library-destinations.tsv", "interactive-plans.tsv"):
+		for file in ("pms-run.jsonl", "pms-guest.txt", "pms-userpriv.txt", "pms-steps.tsv", "pms-passages.tsv", "pms-environments.txt", "pms-profile-inputs.jsonl", "pms-metadata.jsonl", "pms-metadata-results.json", "library-destinations.tsv", "interactive-plans.tsv"):
 			self.assertIn(file, self.pages["pms-results.html"].links)
 		import csv
 		with (OUT / "library-destinations.tsv").open() as stream:
@@ -438,6 +438,11 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 				self.assertEqual(set(dict(case_references("internal/planadapter", f"TestPMS{case}/{api}", api))), {"8.1", slot})
 			restrict = "8.2.8" if api == "7" else "7.3.6"
 			self.assertIn(restrict, dict(case_references("internal/rebuild", f"TestPMSPrivilegedTests/{api}", api)))
+			refs = dict(case_references("internal/metadata", f"TestPMSCacheInheritance/{api}", api))
+			self.assertIn("7.4", refs)
+			self.assertEqual("14.3" in refs, api == "9")
+			refs = dict(case_references("internal/integration", f"TestPMSMetadataCorpus/{api}/unset", api))
+			self.assertIn("7.3.3" if api == "7" else "7.3.7", refs)
 			refs = dict(case_references("internal/integration", f"TestPMSTreeReaders/{api}/stale", api))
 			self.assertEqual("14.3" in refs, api == "9")
 			self.assertIn("14.1", refs)

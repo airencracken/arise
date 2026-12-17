@@ -240,21 +240,33 @@ specific words. It covers paragraphs, definitions and list items in chapters
 The [reader](../../scripts/pms_passages.py) records each passage’s starting
 line and SHA-256 after joining inline text and collapsing whitespace.
 
-The review covers 573 passages in chapters 2–6 and 10. The 481 manager
-passages cite 672 distinct required tests. Another 49 address authors and
-43 provide context. The 2,159 open passages include examples, repetitions
-and material already tested elsewhere. A passage can contain several rules.
+The review covers 826 passages in chapters 2–7 and 10. The 686 manager
+passages cite 907 distinct host tests. Four more require privilege
+checks in a guest, 63 address authors and 73 provide context. The 1,906 open
+passages include examples, repetitions and material already tested elsewhere.
+A passage can contain several rules.
 
-| Chapter | Manager | Author | Context | Evidence |
-| --- | ---: | ---: | ---: | --- |
-| 4. Repository layout | 186 | 33 | 12 | [Discovery and updates](PMS_TREE.md) |
-| 5. Profiles | 165 | 11 | 21 | [Policy](PMS_PROFILE.md) and [stacking](PMS_STACK.md) |
+| Chapter | Manager | Guest | Author | Context | Evidence |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 2. EAPIs | 40 | 0 | 0 | 0 | [Header checks](PMS_EAPI.md) |
+| 3. Names and versions | 49 | 0 | 0 | 7 | [Names and versions](PMS.md#check-names-and-versions) |
+| 4. Repository layout | 186 | 0 | 33 | 12 | [Discovery and updates](PMS_TREE.md) |
+| 5. Profiles | 165 | 0 | 11 | 21 | [Policy](PMS_PROFILE.md) and [stacking](PMS_STACK.md) |
+| 6. Ebuild syntax | 7 | 0 | 5 | 0 | [Shell checks](PMS.md#compare-alternate-environments) |
+| 7. Ebuild metadata | 205 | 4 | 14 | 30 | [Metadata probes](PMS_RESULTS.md#ebuild-metadata) and [userpriv](PMS_RESULTS.md#where-the-tests-ran) |
+| 10. Eclasses | 34 | 0 | 0 | 3 | [Phase environment](PMS_ENV.md) |
 
-Use the [frozen editions](#before-claiming-compliance) to read the next
-chapter locally. Replace `7` with another chapter number or `all`.
+For `RESTRICT=userpriv` in section 7.3.6 of PMS 8 and 9, the `Userpriv` rows
+cite both ordinary and restricted guest runs. The [full replay](PMS_RESULTS.md#replay-the-evidence)
+requires `--userpriv-log` and checks all six credential probes. A host-only
+run reports the missing guest evidence.
+
+Next, review the 281 passages in chapter 8 on dependencies. Use the
+[frozen editions](#before-claiming-compliance) to read them locally.
+Replace `8` with another chapter number or `all`.
 
 ```sh
-python3 -B scripts/pms_audit.py --spec-dir spec --show-open 7
+python3 -B scripts/pms_audit.py --spec-dir spec --show-open 8
 ```
 
 Read the surrounding section and check both sides of each rule. Record

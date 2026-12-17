@@ -11,11 +11,11 @@
     userpriv_guest_test.go:78: src_unpack UID and EUID 250
 === RUN   TestPMSGuestUserpriv/9/restricted
     userpriv_guest_test.go:78: src_unpack UID and EUID 0
---- PASS: TestPMSGuestUserpriv (0.98s)
-    --- PASS: TestPMSGuestUserpriv/7/ordinary (0.18s)
-    --- PASS: TestPMSGuestUserpriv/7/restricted (0.17s)
-    --- PASS: TestPMSGuestUserpriv/8/ordinary (0.18s)
-    --- PASS: TestPMSGuestUserpriv/8/restricted (0.15s)
-    --- PASS: TestPMSGuestUserpriv/9/ordinary (0.15s)
-    --- PASS: TestPMSGuestUserpriv/9/restricted (0.14s)
+--- PASS: TestPMSGuestUserpriv (1.27s)
+    --- PASS: TestPMSGuestUserpriv/7/ordinary (0.27s)
+    --- PASS: TestPMSGuestUserpriv/7/restricted (0.20s)
+    --- PASS: TestPMSGuestUserpriv/8/ordinary (0.19s)
+    --- PASS: TestPMSGuestUserpriv/8/restricted (0.20s)
+    --- PASS: TestPMSGuestUserpriv/9/ordinary (0.22s)
+    --- PASS: TestPMSGuestUserpriv/9/restricted (0.19s)
 PASS

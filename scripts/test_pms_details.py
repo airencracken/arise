@@ -91,6 +91,17 @@ an error.<table><tr><td>never</td></tr></table><h2 class='appendixHead'>never</h
 		with self.assertRaises(ValueError):
 			verify_source("9", source.replace("Always", "Usually"), [], [], rows)
 
+	def test_userpriv_needs_both_guest_controls(self):
+		for api in "89":
+			ordinary, restricted = (f"TestPMSGuestUserpriv/{api}/{mode}" for mode in ("ordinary", "restricted"))
+			row = dict(EAPI=api, Section="7.3.6", Scope="Userpriv", Cases=ordinary+" "+restricted,
+				Review="Compare real and effective credentials")
+			self.assertEqual(audit.pms_details.review_cases([row], {}), set())
+			for bad in (dict(Cases=ordinary), dict(Cases=restricted), dict(Cases=ordinary+" "+ordinary),
+					dict(EAPI="8" if api=="9" else "9"), dict(Section="7.3.5")):
+				with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "invalid userpriv"):
+					audit.pms_details.review_cases([row | bad], {})
+
 	def test_exact_cases_and_exclusions(self):
 		review = audit.pms_details.review_cases
 		fingerprint = audit.pms_details.review_fingerprint

@@ -37,6 +37,7 @@ The [repository layout audit](PMS_TREE.md) covers discovery, mounted inspection 
 The [working directory comparison](DIFFERENCES.md#source-phase-directories) explains the retroactive EAPI 7 correction.
 The [installed state audit](PMS_STATE.md) checks saved hooks after repository files disappear, binary installs change roots and packages move.
 The [phase environment audit](PMS_ENV.md) covers profile exports, eclass state and child processes.
+The [metadata comparison](PMS_RESULTS.md#ebuild-metadata) checks inherited declarations, runtime dependencies and defined phases.
 The [profile policy audit](PMS_PROFILE.md) checks parent EAPIs, system packages and stable USE decisions.
 The [profile stacking audit](PMS_STACK.md) covers the nine incremental variables and ordinary replacements.
 

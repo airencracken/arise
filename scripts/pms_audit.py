@@ -22,7 +22,7 @@ for package, tests in CHECKS["pms"].items():
 	for test in tests:
 		PACKAGES[test].add(package)
 
-PASSAGES_HASH = "b860d56a17606dab1676844b9fa4c7ee75128082a3a33559887f3c036562f227"
+PASSAGES_HASH = "d62942c806e5b0242bb7d33e08f6f8291eb8f6775b61761a492893e7f6ca7cac"
 STEPS_HASH = "f52d39a9930542c3271726ca684827fd864d578cfb880b8a6c1d64acfa5d325b"
 REVIEW_HASH = "8cced4a3023d1a075957ddda6924fbd7f00780eda76f97985416adbb0b94cd40"
 PRIOR_HASH = "2de50abd95e87f4b9c353cd57f0fde7fe0be336bf796c5e9020e2057924c1e02"
@@ -233,7 +233,7 @@ def main():
 		help="print unreviewed passages from chapters 2 through 14 or all, using --spec-dir")
 	parser.add_argument("--require-reviewed-prose", action="store_true",
 		help="fail if any prose passages are still open, requires --spec-dir")
-	parser.add_argument("--all-tracks", action="store_true", help="require one success per test and package in all three manifests")
+	parser.add_argument("--all-tracks", action="store_true", help="require all three manifests and --userpriv-log")
 	parser.add_argument("--events", type=Path, help="full go test -json run")
 	parser.add_argument("--userpriv-log", type=Path, help="verbose conditional userpriv test from a disposable guest")
 	parser.add_argument("--guest-log", type=Path, help="verbose ownership and label tests with enforcement status")
@@ -243,6 +243,8 @@ def main():
 		parser.error("--show-open and --require-reviewed-prose require --spec-dir")
 	if (args.observations or args.all_tracks) and not args.events:
 		parser.error("--observations and --all-tracks require --events")
+	if args.all_tracks and not args.userpriv_log:
+		parser.error("--all-tracks requires --userpriv-log for RESTRICT=userpriv")
 	with PRIOR.open(encoding="utf-8", newline="") as stream:
 		prior = list(csv.DictReader(stream, delimiter="\t"))
 	keys, cases, counts = reconcile(prior, read_queue())
@@ -313,6 +315,8 @@ def main():
 	if args.userpriv_log:
 		userpriv_results(args.userpriv_log.read_text(encoding="utf-8"))
 		print("Verified six conditional userpriv probes.")
+	else:
+		print("Userpriv guest evidence was not checked.")
 	if args.guest_log:
 		guest_results(args.guest_log.read_text(encoding="utf-8"))
 		print("Verified six guest ownership and label cases in the supplied log.")

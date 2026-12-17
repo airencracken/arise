@@ -187,69 +187,69 @@ EAPI	Section	Line	SHA256	Scope	Review	Cases
 7	6	2812	5ac81f1a7b252d1c1a78761e53e9979d5fb4eb0949cec14e25cce63e005a2050	Manager	Check interpreter floor, compatibility level and child environment.	TestPMSShell/7/version TestPMSShell/7/compat
 7	6	2821	710835f25c48d51cae7261fca823ffcc82d9ab65e09891e430888d2d3f7554d3	Manager	Fail unmatched filename expansion during sourcing.	TestPMSShell/7/glob
 7	6	2826	05547660abe9bcd156911f5be9b3617362e8c669e268e7689a842550788985d6	Author	Constrains ebuild source and global code. No package manager rejection requirement here.	-
-7	7	2888	16dd584feb7fc398207ac77a6e91dc68c7de2813e74e15de8d4e616f3d99ddbe	Open	-	-
-7	7	2891	fec7dd7f0d690f6c348e61d704d8cb2759af5164d33ec929afebec13f83e3eeb	Open	-	-
-7	7.1	2897	357998f2bc885490c506f2e9d9ca5b79d68fdb067edf187d51d7dee09064829d	Open	-	-
-7	7.1	2902	00251809c4af260d964cbb9913550306ee675367587e88561a0f6c2cf58f6367	Open	-	-
-7	7.2	2908	a99d832e8d69d684140ec1fe02596c049dfb9c91e23c68cc969e415ef510e2f3	Open	-	-
-7	7.2	2911	9cc358405149db607ff830a16f0b4b21f7366e3c99ec00d52800acebe21b231c	Open	-	-
-7	7.2	2912	f0c477d838150b247a48d5e6d49d87c218ac70dd708c74e2713e9466e72e93cc	Open	-	-
-7	7.2	2916	12dd6f102b80ae201ae39be81dfc88a7160e33b81782ace93f7411d37767f7a8	Open	-	-
-7	7.2	2917	1982b2ea458adc6e09f0299a1a6281adb169ae0b5c1fb3dd6d9dea36bfb2d9e2	Open	-	-
-7	7.2	2920	dd5aeb5929b4c0a7d59bc07d64437c8b5dbed94a40b99a1be01746638a2a69f8	Open	-	-
-7	7.3	2936	1e02e74cbab908b37c73a2b3d9a20b4ae314cefefddfea3ee91d0d47a77a5f0f	Open	-	-
-7	7.3	2939	b786e62851df59057ac32e955d2ae85e0fbf9bc0c7b0091e5a30a592f1e6d585	Open	-	-
-7	7.3	2940	1df9f86cd73fcfafbbd680451d90435da4862c82db970cd5efcd3a0d58f726d6	Open	-	-
-7	7.3	2945	68ed6564ebea221cc21edb8f19c66d7663e86ceb485e50c2ecc10c4936452d50	Open	-	-
-7	7.3	2946	ab8c5302c83b51a1e6cd263a4d4fe4a2eba24e1a2eeaf8cf09fa25206ab50c08	Open	-	-
-7	7.3	2951	4f11f895b14f906c86e9c21cce2bcedc9671214f47c865b46f4cba8de8c85e34	Open	-	-
-7	7.3	2952	b8be9ac91ca16b6ba1982c20eba59205730f87b7c4fa0ec19ad1922c99eb6910	Open	-	-
-7	7.3	2964	c693279643b8cd5d248172d9c22cb7cf4ed163a3c98c8a3f69c2717edd3eacb7	Open	-	-
-7	7.3	2965	4517ef399ce2be3ff23d2965355ac1d5ab440670ba375b270ca151fe732a93e1	Open	-	-
-7	7.3	2973	1ecb607ef82c28f11d0f93b22f06e09cfe33b1cdfa12b4c010dfe22e6c1db3d6	Open	-	-
-7	7.3	2974	5e95d31a6fd1f2c953faf9e615259358332a14554be8e0f2a8569847b2e74133	Open	-	-
-7	7.3	2980	8491138b871691c00219bb6924694fd8c7849a794e6529e45157ea226012815f	Open	-	-
-7	7.3	2981	980af51d558c44c3101da222511869ec5599f2746abf6046bbd4faee058aed7c	Open	-	-
-7	7.3	2991	88fa42f8f6669f455b37e062f2134a041d7b68151cee970a45bb96d47cdefcb3	Open	-	-
-7	7.3	3000	3d5986b64cf0244979b3ee8a64e53fcc441189fd5164c82d341f355838b08a1e	Open	-	-
-7	7.3	3003	d0b5774b394d04c38176c413ed662337018ea0176d4186029dac2b08c2e20e81	Open	-	-
-7	7.3	3014	e50c2a53bd2aa45193a61e2f3760114ad35be325c0c25892e424cd58408ff0f0	Open	-	-
-7	7.3	3017	a290e0db2830090117857275c732574826149c605d4396e19d4ee73a75617523	Open	-	-
-7	7.3	3026	bd7a04e6951b15148cb704b9dc12bdffee58d76ff2d8397f538cb49f3ac8bec9	Open	-	-
-7	7.3	3027	6a3a046c85a5d6666ad180f34412f01655fe2ac31b3ff2f9944621265f346c64	Open	-	-
-7	7.3	3033	883ce3e28edc4445a37820d803093aaf0b6c1db9fadf3d6030b5b0e1a29ed619	Open	-	-
-7	7.3	3034	4a3a79e0e3d60184570cca5ae259186d1d09c37074133d789627d7470970061b	Open	-	-
-7	7.3	3038	b140e03fe4032b2d4984a2779fd308e6722f89285f8fcdb78151cd45c7174dd8	Open	-	-
-7	7.3	3039	b104473f1f3c64f1dc5898f81e488c291eb31ab1122b85fe52fc17c42301297a	Open	-	-
-7	7.3	3046	bee8307b5e03a78ff266179eac2e9194b527c2d0bd3304d3af11c2704543ce5b	Open	-	-
-7	7.3	3047	4a3a79e0e3d60184570cca5ae259186d1d09c37074133d789627d7470970061b	Open	-	-
-7	7.3	3051	520ed4205d84851e37448203c80b9e604dec3158fd742983cad0337606a2cf8c	Open	-	-
-7	7.3	3052	4a3a79e0e3d60184570cca5ae259186d1d09c37074133d789627d7470970061b	Open	-	-
-7	7.3.1	3144	c50216834ec3b57e9b23228e39030c2ca31f0ab9f55d5da955c5a524b1aaead5	Open	-	-
-7	7.3.1	3148	51e12374798ee15bb564d45447eb9d8fc28f38a7b70c98d00a0227d568ef96af	Open	-	-
-7	7.3.1	3155	9f05c8c3374cf1e35b1c2e84296c4cc26a96c94d1eac15a7317de6042d9e1d01	Open	-	-
-7	7.3.1	3158	cf2a6d2c8af095ce813bdbcb3820887d92958a50a30286955e698bd077bead1e	Open	-	-
-7	7.3.1	3168	f9505f49f418351b56f696df4cc8038cbce50dda3c4c6ac2b2aa569b1d45c922	Open	-	-
-7	7.3.1	3170	07363142f31d0c8a6ff91d8c9e50b1a5f19d0946d31f5dfc219d6220bff70b8f	Open	-	-
-7	7.3.2	3183	d333a14cc4df0e523e27fd44b59c49ff03da9fbafec98524c3c65e6ede39332f	Open	-	-
-7	7.3.2	3188	d4b9a19a29b042c5eebf62b893cdef470777e46a2d3f042cfb3d8ceb1a745272	Open	-	-
-7	7.3.2	3195	21727636fa59fda08375e93337e3b3eb99957d5bb6c3246466b805cfdcbfba16	Open	-	-
-7	7.3.2	3203	e6302636b92f95dc98dbe6b49e42d2288ca1191c438a5fe99b92066ea7d60d33	Open	-	-
-7	7.3.2	3207	61c85ba05c4989e1883a54a762f201bf4ef37177d68f64e72d9646ed4619479b	Open	-	-
-7	7.3.2	3208	308b3c9538c26ad0764b8741faeac4908c3938ac21025cce93428988d8910acf	Open	-	-
-7	7.3.2	3211	8e0e4e0c7bec5e23379e5041b03f5fc6a448e6dd040ebeb26be1bb37438e906f	Open	-	-
-7	7.3.3	3219	da9d07e414a7c931c355adc3331360f7494a93d993af945bea3014448bb6d56b	Open	-	-
-7	7.3.3	3226	3e5011e96a294b2732030b587bb8765e2bf5400c2c466669b7ddd91a994ecdd6	Open	-	-
-7	7.4	3280	dc0031cd3459165de89195ccafdc7ae95483d97a5a101c696c5beda755b6f8c7	Open	-	-
-7	7.4	3286	c62dcf3ae2eecf875abb4891e811c4f3e8b8bd990de3046974e2884864ca3d39	Open	-	-
-7	7.4	3287	554d0162d31499042d19fc3140420bb809120fe52e0651b5c233de69be479302	Open	-	-
-7	7.4	3292	4e99fb230bfba2c6c97f3dfe8f07a128a0e1cc2af8a1c64d76d9458dcbe2e03e	Open	-	-
-7	7.4	3293	6a467efab4160b9d8f3557824c36f3250cdf00006481e77bd1f1a19603fe3a27	Open	-	-
-7	7.4	3299	742d16be9eff38cad6958eb8f4a276e9e115c3dfc4e3a0a796c77c9b97a735b9	Open	-	-
-7	7.4	3303	d6a225b50473be0efa0d148d6ded3c0e3fceee3e63fe0d89078db5fd1f2ee66f	Open	-	-
-7	7.4	3307	b8f42e97ab6194b9b3c8fb5fdea3e92cc8db9b159583faa5e021ebbb7069aa38	Open	-	-
-7	7.4	3310	4f792a3cc31e32f906de50fba5a8fec62bd3dae1eeba0c6d41e0238a436a76c1	Open	-	-
-7	7.4	3324	fa44b9d72e41aa543d22679690e6ef0e64e19f89ddb4b508be6a00af54fe1287	Open	-	-
+7	7	2888	16dd584feb7fc398207ac77a6e91dc68c7de2813e74e15de8d4e616f3d99ddbe	Context	Introduces the metadata chapter and distinguishes package manager inputs.	-
+7	7	2891	fec7dd7f0d690f6c348e61d704d8cb2759af5164d33ec929afebec13f83e3eeb	Manager	Invalid declarations have undefined behavior. Isolate invalid versions while keeping valid siblings.	TestPMSIndexBoundary/7 TestPMSIndexEAPI/7/versions TestPMSCacheDeclarations/7/slot
+7	7.1	2897	357998f2bc885490c506f2e9d9ca5b79d68fdb067edf187d51d7dee09064829d	Manager	Authors must keep metadata constant. Compare sourced declarations across phases and block publication on drift. A finite run cannot establish independence from every host.	TestPMSMetadataInvariance/7/description TestPMSMetadataInvariance/7/homepage TestPMSMetadataInvariance/7/flags TestPMSMetadataInvariance/7/properties TestPMSMetadataInvariance/7/runtime TestPMSMetadataInvariance/7/clear TestPMSMetadataInvariance/7/stable TestPMSCacheInvariance/7/cached
+7	7.1	2902	00251809c4af260d964cbb9913550306ee675367587e88561a0f6c2cf58f6367	Author	Requires deterministic private global variables in ebuilds.	-
+7	7.2	2908	a99d832e8d69d684140ec1fe02596c049dfb9c91e23c68cc969e415ef510e2f3	Context	Introduces the following variable definitions.	-
+7	7.2	2911	9cc358405149db607ff830a16f0b4b21f7366e3c99ec00d52800acebe21b231c	Manager	Read a nonempty description supplied by an indirect eclass. Supplying it is an author obligation.	TestPMSMetadataCorpus/7/unset TestPMSMetadataInvariance/7/description
+7	7.2	2912	f0c477d838150b247a48d5e6d49d87c218ac70dd708c74e2713e9466e72e93cc	Manager	Read a nonempty description supplied by an indirect eclass. Supplying it is an author obligation.	TestPMSMetadataCorpus/7/unset TestPMSMetadataInvariance/7/description
+7	7.2	2916	12dd6f102b80ae201ae39be81dfc88a7160e33b81782ace93f7411d37767f7a8	Manager	Accept an inherited SLOT. Reject malformed declarations in the cache.	TestPMSMetadataCorpus/7/unset TestPMSSlotNames TestPMSCacheDeclarations/7/slot
+7	7.2	2917	1982b2ea458adc6e09f0299a1a6281adb169ae0b5c1fb3dd6d9dea36bfb2d9e2	Manager	Accept an inherited SLOT. Reject malformed declarations in the cache.	TestPMSMetadataCorpus/7/unset TestPMSSlotNames TestPMSCacheDeclarations/7/slot
+7	7.2	2920	dd5aeb5929b4c0a7d59bc07d64437c8b5dbed94a40b99a1be01746638a2a69f8	Manager	Parse explicit and implicit subslots and schedule consumers of changed bindings.	TestPMSSlotNames TestPMSMetadataCorpus/7/explicit TestPMSBindingSchedules/7
+7	7.3	2936	1e02e74cbab908b37c73a2b3d9a20b4ae314cefefddfea3ee91d0d47a77a5f0f	Context	Introduces the following variable definitions.	-
+7	7.3	2939	b786e62851df59057ac32e955d2ae85e0fbf9bc0c7b0091e5a30a592f1e6d585	Manager	Determine the EAPI before sourcing and compare the resulting declaration.	TestPMSEAPIHeaders/7/bare TestPMSWorkerEAPI/7/valid TestPMSWorkerEAPI/7/reassigned
+7	7.3	2940	1df9f86cd73fcfafbbd680451d90435da4862c82db970cd5efcd3a0d58f726d6	Manager	Determine the EAPI before sourcing and compare the resulting declaration.	TestPMSEAPIHeaders/7/bare TestPMSWorkerEAPI/7/valid TestPMSWorkerEAPI/7/reassigned
+7	7.3	2945	68ed6564ebea221cc21edb8f19c66d7663e86ceb485e50c2ecc10c4936452d50	Manager	Preserve both homepage URIs from an inherited declaration in order.	TestPMSMetadataCorpus/7/empty TestPMSMetadataInvariance/7/homepage
+7	7.3	2946	ab8c5302c83b51a1e6cd263a4d4fe4a2eba24e1a2eeaf8cf09fa25206ab50c08	Manager	Preserve both homepage URIs from an inherited declaration in order.	TestPMSMetadataCorpus/7/empty TestPMSMetadataInvariance/7/homepage
+7	7.3	2951	4f11f895b14f906c86e9c21cce2bcedc9671214f47c865b46f4cba8de8c85e34	Manager	Read supported protocols, named mirrors and restricted local filenames.	TestPMSFetchRequests/7/full-uri TestPMSFTP/7/epsv TestPMSFetchRequests/7/named-rename TestPMSFetchRequests/7/manual TestPMSCacheExpressions/7/SRC_URI
+7	7.3	2952	b8be9ac91ca16b6ba1982c20eba59205730f87b7c4fa0ec19ad1922c99eb6910	Manager	Read supported protocols, named mirrors and restricted local filenames.	TestPMSFetchRequests/7/full-uri TestPMSFTP/7/epsv TestPMSFetchRequests/7/named-rename TestPMSFetchRequests/7/manual TestPMSCacheExpressions/7/SRC_URI
+7	7.3	2964	c693279643b8cd5d248172d9c22cb7cf4ed163a3c98c8a3f69c2717edd3eacb7	Manager	Validate license names and look up license texts through the repository chain.	TestPMSCacheDeclarations/7/license TestPMSLicensePaths/7/missing TestPMSLicensePaths/7/inherit
+7	7.3	2965	4517ef399ce2be3ff23d2965355ac1d5ab440670ba375b270ca151fe732a93e1	Manager	Validate license names and look up license texts through the repository chain.	TestPMSCacheDeclarations/7/license TestPMSLicensePaths/7/missing TestPMSLicensePaths/7/inherit
+7	7.3	2973	1ecb607ef82c28f11d0f93b22f06e09cfe33b1cdfa12b4c010dfe22e6c1db3d6	Manager	Validate keyword declarations and apply architecture selection.	TestPMSCacheDeclarations/7/keyword TestPMSKeywordSelection/7
+7	7.3	2974	5e95d31a6fd1f2c953faf9e615259358332a14554be8e0f2a8569847b2e74133	Manager	Validate keyword declarations and apply architecture selection.	TestPMSCacheDeclarations/7/keyword TestPMSKeywordSelection/7
+7	7.3	2980	8491138b871691c00219bb6924694fd8c7849a794e6529e45157ea226012815f	Manager	Merge flags from nested eclasses with the declarations in the ebuild.	TestPMSMetadataCorpus/7/unset TestPMSMetadataInheritance/7
+7	7.3	2981	980af51d558c44c3101da222511869ec5599f2746abf6046bbd4faee058aed7c	Manager	Merge flags from nested eclasses with the declarations in the ebuild.	TestPMSMetadataCorpus/7/unset TestPMSMetadataInheritance/7
+7	7.3	2991	88fa42f8f6669f455b37e062f2134a041d7b68151cee970a45bb96d47cdefcb3	Manager	Validate flag prefixes and preserve positive and negative defaults from eclasses. Applying suggestions is optional.	TestPMSCacheDeclarations/7/use TestPMSMetadataCorpus/7/explicit
+7	7.3	3000	3d5986b64cf0244979b3ee8a64e53fcc441189fd5164c82d341f355838b08a1e	Manager	Check assertions against the selected USE configuration, including nested and inactive groups.	TestPMSCacheExpressions/7/REQUIRED_USE TestPMSRequiredUse/7 TestPMSPhaseRequiredUse/7/inactive
+7	7.3	3003	d0b5774b394d04c38176c413ed662337018ea0176d4186029dac2b08c2e20e81	Manager	Check assertions against the selected USE configuration, including nested and inactive groups.	TestPMSCacheExpressions/7/REQUIRED_USE TestPMSRequiredUse/7 TestPMSPhaseRequiredUse/7/inactive
+7	7.3	3014	e50c2a53bd2aa45193a61e2f3760114ad35be325c0c25892e424cd58408ff0f0	Manager	Evaluate properties and combine the declarations according to EAPI.	TestPMSMetadataInheritance/7 TestPMSCacheExpressions/7/PROPERTIES TestPMSProperties/7/inactive
+7	7.3	3017	a290e0db2830090117857275c732574826149c605d4396e19d4ee73a75617523	Manager	Evaluate properties and combine the declarations according to EAPI.	TestPMSMetadataInheritance/7 TestPMSCacheExpressions/7/PROPERTIES TestPMSProperties/7/inactive
+7	7.3	3026	bd7a04e6951b15148cb704b9dc12bdffee58d76ff2d8397f538cb49f3ac8bec9	Manager	Parse conditional restrictions and enforce active branches.	TestPMSCacheExpressions/7/RESTRICT TestPMSFetchRequests/7/arch-restrict TestPMSPrivilegedTests/7
+7	7.3	3027	6a3a046c85a5d6666ad180f34412f01655fe2ac31b3ff2f9944621265f346c64	Manager	Parse conditional restrictions and enforce active branches.	TestPMSCacheExpressions/7/RESTRICT TestPMSFetchRequests/7/arch-restrict TestPMSPrivilegedTests/7
+7	7.3	3033	883ce3e28edc4445a37820d803093aaf0b6c1db9fadf3d6030b5b0e1a29ed619	Manager	Read and validate the DEPEND declaration. Dependency semantics are in chapter 8.	TestPMSCacheExpressions/7/DEPEND
+7	7.3	3034	4a3a79e0e3d60184570cca5ae259186d1d09c37074133d789627d7470970061b	Context	Cross-reference to dependency syntax and semantics in chapter 8.	-
+7	7.3	3038	b140e03fe4032b2d4984a2779fd308e6722f89285f8fcdb78151cd45c7174dd8	Manager	Read and validate the RDEPEND declaration. Dependency semantics are in chapter 8.	TestPMSCacheExpressions/7/RDEPEND
+7	7.3	3039	b104473f1f3c64f1dc5898f81e488c291eb31ab1122b85fe52fc17c42301297a	Manager	The historical implicit copy does not apply in this EAPI. Distinguish absent, empty and explicit runtime dependencies, including eclass declarations.	TestPMSCacheInvariance/7/unset TestPMSCacheInvariance/7/empty TestPMSCacheInvariance/7/inherited TestPMSMetadataCorpus/7/unset TestPMSMetadataCorpus/7/empty TestPMSMetadataCorpus/7/explicit
+7	7.3	3046	bee8307b5e03a78ff266179eac2e9194b527c2d0bd3304d3af11c2704543ce5b	Manager	Read and validate the PDEPEND declaration. Dependency semantics are in chapter 8.	TestPMSCacheExpressions/7/PDEPEND
+7	7.3	3047	4a3a79e0e3d60184570cca5ae259186d1d09c37074133d789627d7470970061b	Context	Cross-reference to dependency syntax and semantics in chapter 8.	-
+7	7.3	3051	520ed4205d84851e37448203c80b9e604dec3158fd742983cad0337606a2cf8c	Manager	Read and validate the BDEPEND declaration. Dependency semantics are in chapter 8.	TestPMSCacheExpressions/7/BDEPEND
+7	7.3	3052	4a3a79e0e3d60184570cca5ae259186d1d09c37074133d789627d7470970061b	Context	Cross-reference to dependency syntax and semantics in chapter 8.	-
+7	7.3.1	3144	c50216834ec3b57e9b23228e39030c2ca31f0ab9f55d5da955c5a524b1aaead5	Manager	Treat absent and empty EAPI headers as legacy EAPI 0 and exclude unsupported versions from execution.	TestPMSEAPIHeaders/7/absent TestPMSEAPIHeaders/7/empty TestPMSEAPIHeaders/7/quoted-empty TestPMSIndexEAPI/7/legacy
+7	7.3.1	3148	51e12374798ee15bb564d45447eb9d8fc28f38a7b70c98d00a0227d568ef96af	Manager	Keep the checked header private and discard caller EAPI before sourcing for metadata or a phase.	TestPMSWorkerEAPI/7/valid TestPMSWorkerEAPI/7/missing
+7	7.3.1	3155	9f05c8c3374cf1e35b1c2e84296c4cc26a96c94d1eac15a7317de6042d9e1d01	Manager	Invalid declarations have undefined behavior. Isolate invalid versions while keeping valid siblings.	TestPMSIndexBoundary/7 TestPMSIndexEAPI/7/versions TestPMSCacheDeclarations/7/slot
+7	7.3.1	3158	cf2a6d2c8af095ce813bdbcb3820887d92958a50a30286955e698bd077bead1e	Manager	Match the first assignment with the required quote, comment and whitespace rules. Authors must assign only once.	TestPMSEAPIHeaders/7/single TestPMSEAPIHeaders/7/double TestPMSEAPIHeaders/7/first TestPMSEAPIHeaders/7/unbalanced TestPMSEAPIHeaders/7/late TestPMSEAPIHeaders/7/suffix TestPMSEAPIHeaders/7/semicolon
+7	7.3.1	3168	f9505f49f418351b56f696df4cc8038cbce50dda3c4c6ac2b2aa569b1d45c922	Manager	Match the first assignment with the required quote, comment and whitespace rules. Authors must assign only once.	TestPMSEAPIHeaders/7/single TestPMSEAPIHeaders/7/double TestPMSEAPIHeaders/7/first TestPMSEAPIHeaders/7/unbalanced TestPMSEAPIHeaders/7/late TestPMSEAPIHeaders/7/suffix TestPMSEAPIHeaders/7/semicolon
+7	7.3.1	3170	07363142f31d0c8a6ff91d8c9e50b1a5f19d0946d31f5dfc219d6220bff70b8f	Manager	Compare the header with the exact sourced identifier. Reject changes, including unsets and late assignments.	TestPMSEAPIHeaders/7/first TestPMSEAPIHeaders/7/absent TestPMSWorkerEAPI/7/changed TestPMSWorkerEAPI/7/unset TestPMSWorkerEAPI/7/reassigned TestPMSEAPIEvent/7
+7	7.3.2	3183	d333a14cc4df0e523e27fd44b59c49ff03da9fbafec98524c3c65e6ede39332f	Context	Introduces the keyword conventions for architecture stability.	-
+7	7.3.2	3188	d4b9a19a29b042c5eebf62b893cdef470777e46a2d3f042cfb3d8ceb1a745272	Manager	Recognize stable architecture keywords. The repository sets the stability rating.	TestPMSKeywordSelection/7 TestPMSProfilePolicy/7/stable
+7	7.3.2	3195	21727636fa59fda08375e93337e3b3eb99957d5bb6c3246466b805cfdcbfba16	Manager	Require testing acceptance for testing keywords.	TestPMSKeywordSelection/7 TestPMSProfilePolicy/7/testing TestPMSProfilePolicy/7/also-testing
+7	7.3.2	3203	e6302636b92f95dc98dbe6b49e42d2288ca1191c438a5fe99b92066ea7d60d33	Manager	Distinguish unlisted architectures and empty declarations from stable and testing keywords.	TestPMSKeywordSelection/7 TestPMSProfilePolicy/7/unlisted TestPMSProfilePolicy/7/unrestricted
+7	7.3.2	3207	61c85ba05c4989e1883a54a762f201bf4ef37177d68f64e72d9646ed4619479b	Manager	Honor negative architecture and wildcard declarations alongside explicit keywords.	TestPMSKeywordSelection/7 TestPMSKeywordPolicy
+7	7.3.2	3208	308b3c9538c26ad0764b8741faeac4908c3938ac21025cce93428988d8910acf	Manager	Honor negative architecture and wildcard declarations alongside explicit keywords.	TestPMSKeywordSelection/7 TestPMSKeywordPolicy
+7	7.3.2	3211	8e0e4e0c7bec5e23379e5041b03f5fc6a448e6dd040ebeb26be1bb37438e906f	Manager	Distinguish unlisted architectures and empty declarations from stable and testing keywords.	TestPMSKeywordSelection/7 TestPMSProfilePolicy/7/unlisted TestPMSProfilePolicy/7/unrestricted
+7	7.3.3	3219	da9d07e414a7c931c355adc3331360f7494a93d993af945bea3014448bb6d56b	Manager	The historical implicit copy does not apply in this EAPI. Distinguish absent, empty and explicit runtime dependencies, including eclass declarations.	TestPMSCacheInvariance/7/unset TestPMSCacheInvariance/7/empty TestPMSCacheInvariance/7/inherited TestPMSMetadataCorpus/7/unset TestPMSMetadataCorpus/7/empty TestPMSMetadataCorpus/7/explicit
+7	7.3.3	3226	3e5011e96a294b2732030b587bb8765e2bf5400c2c466669b7ddd91a994ecdd6	Manager	The historical implicit copy does not apply in this EAPI. Distinguish absent, empty and explicit runtime dependencies, including eclass declarations.	TestPMSCacheInvariance/7/unset TestPMSCacheInvariance/7/empty TestPMSCacheInvariance/7/inherited TestPMSMetadataCorpus/7/unset TestPMSMetadataCorpus/7/empty TestPMSMetadataCorpus/7/explicit
+7	7.4	3280	dc0031cd3459165de89195ccafdc7ae95483d97a5a101c696c5beda755b6f8c7	Manager	Maintain and restore ECLASS during nested inherit calls and unset it outside eclasses.	TestPMSMagicEclassVariables/7 TestPMSEnvironmentCorpus/7/eclasses/batch
+7	7.4	3286	c62dcf3ae2eecf875abb4891e811c4f3e8b8bd990de3046974e2884864ca3d39	Manager	Maintain and restore ECLASS during nested inherit calls and unset it outside eclasses.	TestPMSMagicEclassVariables/7 TestPMSEnvironmentCorpus/7/eclasses/batch
+7	7.4	3287	554d0162d31499042d19fc3140420bb809120fe52e0651b5c233de69be479302	Manager	Maintain and restore ECLASS during nested inherit calls and unset it outside eclasses.	TestPMSMagicEclassVariables/7 TestPMSEnvironmentCorpus/7/eclasses/batch
+7	7.4	3292	4e99fb230bfba2c6c97f3dfe8f07a128a0e1cc2af8a1c64d76d9458dcbe2e03e	Manager	Expose nested inherited names and preserve the full closure regardless of cache field order.	TestPMSMagicEclassVariables/7 TestPMSCacheInheritance/7 TestPMSMetadataCorpus/7/explicit TestPMSMetadataInvariance/7/inherited
+7	7.4	3293	6a467efab4160b9d8f3557824c36f3250cdf00006481e77bd1f1a19603fe3a27	Manager	Expose nested inherited names and preserve the full closure regardless of cache field order.	TestPMSMagicEclassVariables/7 TestPMSCacheInheritance/7 TestPMSMetadataCorpus/7/explicit TestPMSMetadataInvariance/7/inherited
+7	7.4	3299	742d16be9eff38cad6958eb8f4a276e9e115c3dfc4e3a0a796c77c9b97a735b9	Author	Forbids variable conditions on inheritance or phase definitions in the recipe.	-
+7	7.4	3303	d6a225b50473be0efa0d148d6ded3c0e3fceee3e63fe0d89078db5fd1f2ee66f	Context	Introduces internal variables whose visibility to the ebuild is optional.	-
+7	7.4	3307	b8f42e97ab6194b9b3c8fb5fdea3e92cc8db9b159583faa5e021ebbb7069aa38	Manager	Use short names for ebuild and exported eclass phases and a hyphen for no phases. Optional legacy cache support is inactive.	TestPMSMetadataCorpus/7/unset TestPMSMetadataCorpus/7/empty TestPMSMetadataCorpus/7/explicit TestPMSMetadataInvariance/7/phases
+7	7.4	3310	4f792a3cc31e32f906de50fba5a8fec62bd3dae1eeba0c6d41e0238a436a76c1	Manager	Use short names for ebuild and exported eclass phases and a hyphen for no phases. Optional legacy cache support is inactive.	TestPMSMetadataCorpus/7/unset TestPMSMetadataCorpus/7/empty TestPMSMetadataCorpus/7/explicit TestPMSMetadataInvariance/7/phases
+7	7.4	3324	fa44b9d72e41aa543d22679690e6ef0e64e19f89ddb4b508be6a00af54fe1287	Author	Forbids variable conditions on inheritance or phase definitions in the recipe.	-
 7	8.1	3565	f1f40766569b0a5380575a166decff3be0fe0725cbfaf4c6992253e05ef37d27	Open	-	-
 7	8.1	3567	c0df84766ef2229c53be54519f9e0fc44bf4ffcb9b61350177d5af0acf6a1a55	Open	-	-
 7	8.1	3573	05aea7c8a50fe1449f8725c65b88300e6a8a5b149f49b95e1629990542158985	Open	-	-
@@ -1076,99 +1076,99 @@ EAPI	Section	Line	SHA256	Scope	Review	Cases
 8	6	2909	710835f25c48d51cae7261fca823ffcc82d9ab65e09891e430888d2d3f7554d3	Manager	Fail unmatched filename expansion during sourcing.	TestPMSShell/8/glob
 8	6	2914	e15210d7115191e823d82ee603839d8c976a9f6fd69971053b4a12f493503806	Author	Constrains ebuild source and global code. No package manager rejection requirement here.	-
 8	6	2916	5b6735edb2b25ea98efa388eb4f6f60ec1119553afdd6fe6a09d09f486f182df	Author	Constrains ebuild source and global code. No package manager rejection requirement here.	-
-8	7	2985	47d374ac4329abd786234f08b3b3ab8146f702fc81ec9c635c24dbd02b1380fb	Open	-	-
-8	7	2988	fec7dd7f0d690f6c348e61d704d8cb2759af5164d33ec929afebec13f83e3eeb	Open	-	-
-8	7.1	2994	357998f2bc885490c506f2e9d9ca5b79d68fdb067edf187d51d7dee09064829d	Open	-	-
-8	7.1	2999	00251809c4af260d964cbb9913550306ee675367587e88561a0f6c2cf58f6367	Open	-	-
-8	7.2	3005	a99d832e8d69d684140ec1fe02596c049dfb9c91e23c68cc969e415ef510e2f3	Open	-	-
-8	7.2	3009	9cc358405149db607ff830a16f0b4b21f7366e3c99ec00d52800acebe21b231c	Open	-	-
-8	7.2	3011	f0c477d838150b247a48d5e6d49d87c218ac70dd708c74e2713e9466e72e93cc	Open	-	-
-8	7.2	3016	12dd6f102b80ae201ae39be81dfc88a7160e33b81782ace93f7411d37767f7a8	Open	-	-
-8	7.2	3018	1982b2ea458adc6e09f0299a1a6281adb169ae0b5c1fb3dd6d9dea36bfb2d9e2	Open	-	-
-8	7.2	3021	dd5aeb5929b4c0a7d59bc07d64437c8b5dbed94a40b99a1be01746638a2a69f8	Open	-	-
-8	7.3	3037	1e02e74cbab908b37c73a2b3d9a20b4ae314cefefddfea3ee91d0d47a77a5f0f	Open	-	-
-8	7.3	3041	b786e62851df59057ac32e955d2ae85e0fbf9bc0c7b0091e5a30a592f1e6d585	Open	-	-
-8	7.3	3043	03f748ffac0a7e921a3a89fcc51a4153e51cc730515dab97fbd352c63ff7a085	Open	-	-
-8	7.3	3048	68ed6564ebea221cc21edb8f19c66d7663e86ceb485e50c2ecc10c4936452d50	Open	-	-
-8	7.3	3050	f4170088860078d89b865ceceda44bd9075356b16ad0ac723ebd71437a8eaf18	Open	-	-
-8	7.3	3056	4f11f895b14f906c86e9c21cce2bcedc9671214f47c865b46f4cba8de8c85e34	Open	-	-
-8	7.3	3058	58caa7d7c96f19e00d49168ff872a9c326b456eae46d924f93fbaabf7e81f5a0	Open	-	-
-8	7.3	3072	c693279643b8cd5d248172d9c22cb7cf4ed163a3c98c8a3f69c2717edd3eacb7	Open	-	-
-8	7.3	3074	7a93e415ab9fe2bdf29a6e9973b7edc70fd484166c7f69775a4bf64b43b9d69e	Open	-	-
-8	7.3	3083	1ecb607ef82c28f11d0f93b22f06e09cfe33b1cdfa12b4c010dfe22e6c1db3d6	Open	-	-
-8	7.3	3085	84dc0f45a6260b0143388e7e1dc804feddb20cd87a8803bb7acf2c78fe57563a	Open	-	-
-8	7.3	3092	8491138b871691c00219bb6924694fd8c7849a794e6529e45157ea226012815f	Open	-	-
-8	7.3	3094	980af51d558c44c3101da222511869ec5599f2746abf6046bbd4faee058aed7c	Open	-	-
-8	7.3	3104	88fa42f8f6669f455b37e062f2134a041d7b68151cee970a45bb96d47cdefcb3	Open	-	-
-8	7.3	3114	3d5986b64cf0244979b3ee8a64e53fcc441189fd5164c82d341f355838b08a1e	Open	-	-
-8	7.3	3120	5450a6713498c0f8ee51bffba64d5020b07670cd31054639783ebad78ad5ba27	Open	-	-
-8	7.3	3131	e50c2a53bd2aa45193a61e2f3760114ad35be325c0c25892e424cd58408ff0f0	Open	-	-
-8	7.3	3135	920264a84e6c3686f622a16ecef252942d0c0847d69dacdc1b59345498d5aeee	Open	-	-
-8	7.3	3145	bd7a04e6951b15148cb704b9dc12bdffee58d76ff2d8397f538cb49f3ac8bec9	Open	-	-
-8	7.3	3147	9521296693412bca101dadb75d8eae29b82cb266ec8e334fa274355dbe47f366	Open	-	-
-8	7.3	3154	883ce3e28edc4445a37820d803093aaf0b6c1db9fadf3d6030b5b0e1a29ed619	Open	-	-
-8	7.3	3156	f820d724890de4f92618f24be46355f8248467765628243bb803df87a54fae0a	Open	-	-
-8	7.3	3161	520ed4205d84851e37448203c80b9e604dec3158fd742983cad0337606a2cf8c	Open	-	-
-8	7.3	3163	f820d724890de4f92618f24be46355f8248467765628243bb803df87a54fae0a	Open	-	-
-8	7.3	3168	b140e03fe4032b2d4984a2779fd308e6722f89285f8fcdb78151cd45c7174dd8	Open	-	-
-8	7.3	3170	ad70b4e5c818bf89147fee2e6ee385de80a1ef58020176a93a2d8a8002ea00d0	Open	-	-
-8	7.3	3178	bee8307b5e03a78ff266179eac2e9194b527c2d0bd3304d3af11c2704543ce5b	Open	-	-
-8	7.3	3180	f820d724890de4f92618f24be46355f8248467765628243bb803df87a54fae0a	Open	-	-
-8	7.3	3185	d03876e972ff212f4c782c9b5ba377efa03bee440254ae3de8783b2cf4480b12	Open	-	-
-8	7.3	3187	f820d724890de4f92618f24be46355f8248467765628243bb803df87a54fae0a	Open	-	-
-8	7.3.1	3279	c50216834ec3b57e9b23228e39030c2ca31f0ab9f55d5da955c5a524b1aaead5	Open	-	-
-8	7.3.1	3283	51e12374798ee15bb564d45447eb9d8fc28f38a7b70c98d00a0227d568ef96af	Open	-	-
-8	7.3.1	3290	9f05c8c3374cf1e35b1c2e84296c4cc26a96c94d1eac15a7317de6042d9e1d01	Open	-	-
-8	7.3.1	3293	cf2a6d2c8af095ce813bdbcb3820887d92958a50a30286955e698bd077bead1e	Open	-	-
-8	7.3.1	3305	07363142f31d0c8a6ff91d8c9e50b1a5f19d0946d31f5dfc219d6220bff70b8f	Open	-	-
-8	7.3.2	3318	fba2c8d96207d3231be68caf734531691e7665cac92f695d0a14f956564ba358	Open	-	-
-8	7.3.2	3325	1393591b49c01bd88ff95219ebf702b34e90f6633b56ca425f7c6bfecb7035a1	Open	-	-
-8	7.3.2	3327	9ece12933052c686ff401db709b3cb7c5ff900a1352c292f94246f171e1c1296	Open	-	-
-8	7.3.2	3330	95aa6be308e5c17e9555c962bf144ef8f6278622bb5f5b18de2819209fe91661	Open	-	-
-8	7.3.2	3337	c8c91e544a1caad147a727dd1a628e1adbdee5087b07ae317d512ce42c68fe4c	Open	-	-
-8	7.3.2	3347	02b7f690d8cdafec3d0a71285c45a05d142fb033081fe63617119b85a60a3dd3	Open	-	-
-8	7.3.3	3410	d333a14cc4df0e523e27fd44b59c49ff03da9fbafec98524c3c65e6ede39332f	Open	-	-
-8	7.3.3	3415	d4b9a19a29b042c5eebf62b893cdef470777e46a2d3f042cfb3d8ceb1a745272	Open	-	-
-8	7.3.3	3422	21727636fa59fda08375e93337e3b3eb99957d5bb6c3246466b805cfdcbfba16	Open	-	-
-8	7.3.3	3430	e6302636b92f95dc98dbe6b49e42d2288ca1191c438a5fe99b92066ea7d60d33	Open	-	-
-8	7.3.3	3434	61c85ba05c4989e1883a54a762f201bf4ef37177d68f64e72d9646ed4619479b	Open	-	-
-8	7.3.3	3435	308b3c9538c26ad0764b8741faeac4908c3938ac21025cce93428988d8910acf	Open	-	-
-8	7.3.3	3438	8e0e4e0c7bec5e23379e5041b03f5fc6a448e6dd040ebeb26be1bb37438e906f	Open	-	-
-8	7.3.4	3445	93368c2b8da99653ee9ce7d89ff421fa1929c91a47a5a1dada0b825cbb65192b	Open	-	-
-8	7.3.4	3450	29bcccf118c0ee55b0947cb81a777783796c5af0d45b1b603969ab2305ebb968	Open	-	-
-8	7.3.4	3454	8f1860a98da31bb7f32f27612d6b0116c7a70e50c8763854ce036b1e55b39ffd	Open	-	-
-8	7.3.5	3460	5880af76bd1e137c7fdbfd9291c172725227943c1b2f07a829220cdc27959d59	Open	-	-
-8	7.3.5	3465	0eb42ac4a5a8a5854f10dee4626428dae886152474ae31a2d2987a50b64a5947	Open	-	-
-8	7.3.5	3467	fd1c3fd584ab0b75e20fef55d791935f121068eaac1a5551e4aa2565c5e0afa6	Open	-	-
-8	7.3.5	3473	247610f4dedd4ab7247d07dbda19c81ca9817f85820742cad49d407ffae9e4ed	Open	-	-
-8	7.3.5	3475	349948d9c08bcd3c6d983f600d2e3b035afa66daf931cb0282e129559e0836fe	Open	-	-
-8	7.3.5	3480	7307dfa1257c1f5d6114f6d997188bfb7635c96db97e1ca53272907a1fc0c6aa	Open	-	-
-8	7.3.5	3482	f9dc13b148b091f2d5ff5c811bad18b473433bd5142d84e645fa6c71c42f8984	Open	-	-
-8	7.3.5	3485	ffbca8707f0073baab9ccf9b138c02eb2a10cd2ab974b848e68f4bfae6000cf7	Open	-	-
-8	7.3.6	3490	302c423c8f1ff0ad442bec420b5494d1ff09a8e0367c070e501c411b46d8592d	Open	-	-
-8	7.3.6	3495	00154761637ca746c354a6d9cfbf1da1a92e79afa6bb127bb8a1c434e9c73170	Open	-	-
-8	7.3.6	3497	fcae498ddab1741181ba225ccac30076531035ccc850a106dffb45fc6e946eb1	Open	-	-
-8	7.3.6	3503	e7d3799ecc09f5cbc446aa0a79bb1fb9d0126395fa19a5903b7425f42e5e92e7	Open	-	-
-8	7.3.6	3505	739cc7725d149418c28968f5978ae8e1b9b891ed3ebfba2d01b9884fce01ae13	Open	-	-
-8	7.3.6	3513	d60384034b77c13c28402a35b432fb2a93a138a839a8f8f4d39d0262fb44651f	Open	-	-
-8	7.3.6	3515	ebaee26292ea2433d36004f35c586e7a237707dcf89f3cd66efeacfa6bf19792	Open	-	-
-8	7.3.6	3523	cfb5589f2eb147bad7e3f2d8f4918dd36ec8fcd432cd77b8e0b6354ae0dd5f1d	Open	-	-
-8	7.3.6	3525	477f2257414384d4fdbc4484037daf55e48d6f4b7e650b66f267e950544c294d	Open	-	-
-8	7.3.6	3529	9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08	Open	-	-
-8	7.3.6	3531	a89401a2d391806c81a75ade3c0fc0d768dd4a1aa464f86234f0690cb954b291	Open	-	-
-8	7.3.6	3533	77464cebc558974ec22a53e622f293522d010ae23c01bebf0838cfd86a496973	Open	-	-
-8	7.3.7	3542	e4f57aea74266c1b6b6397d470a61d10a53e5af43dd1a2dfeaac78b8c1abd273	Open	-	-
-8	7.3.7	3549	3e5011e96a294b2732030b587bb8765e2bf5400c2c466669b7ddd91a994ecdd6	Open	-	-
-8	7.4	3601	dc0031cd3459165de89195ccafdc7ae95483d97a5a101c696c5beda755b6f8c7	Open	-	-
-8	7.4	3608	c62dcf3ae2eecf875abb4891e811c4f3e8b8bd990de3046974e2884864ca3d39	Open	-	-
-8	7.4	3610	554d0162d31499042d19fc3140420bb809120fe52e0651b5c233de69be479302	Open	-	-
-8	7.4	3616	4e99fb230bfba2c6c97f3dfe8f07a128a0e1cc2af8a1c64d76d9458dcbe2e03e	Open	-	-
-8	7.4	3618	6a467efab4160b9d8f3557824c36f3250cdf00006481e77bd1f1a19603fe3a27	Open	-	-
-8	7.4	3625	742d16be9eff38cad6958eb8f4a276e9e115c3dfc4e3a0a796c77c9b97a735b9	Open	-	-
-8	7.4	3629	d6a225b50473be0efa0d148d6ded3c0e3fceee3e63fe0d89078db5fd1f2ee66f	Open	-	-
-8	7.4	3634	b8f42e97ab6194b9b3c8fb5fdea3e92cc8db9b159583faa5e021ebbb7069aa38	Open	-	-
-8	7.4	3638	d4ad96bb90e4423a7692d0c82ef079b7bb77f9cc4ed48a2b31501271050e5a08	Open	-	-
-8	7.4	3653	fa44b9d72e41aa543d22679690e6ef0e64e19f89ddb4b508be6a00af54fe1287	Open	-	-
+8	7	2985	47d374ac4329abd786234f08b3b3ab8146f702fc81ec9c635c24dbd02b1380fb	Context	Introduces the metadata chapter and distinguishes package manager inputs.	-
+8	7	2988	fec7dd7f0d690f6c348e61d704d8cb2759af5164d33ec929afebec13f83e3eeb	Manager	Invalid declarations have undefined behavior. Isolate invalid versions while keeping valid siblings.	TestPMSIndexBoundary/8 TestPMSIndexEAPI/8/versions TestPMSCacheDeclarations/8/slot
+8	7.1	2994	357998f2bc885490c506f2e9d9ca5b79d68fdb067edf187d51d7dee09064829d	Manager	Authors must keep metadata constant. Compare sourced declarations across phases and block publication on drift. A finite run cannot establish independence from every host.	TestPMSMetadataInvariance/8/description TestPMSMetadataInvariance/8/homepage TestPMSMetadataInvariance/8/flags TestPMSMetadataInvariance/8/properties TestPMSMetadataInvariance/8/runtime TestPMSMetadataInvariance/8/clear TestPMSMetadataInvariance/8/stable TestPMSCacheInvariance/8/cached
+8	7.1	2999	00251809c4af260d964cbb9913550306ee675367587e88561a0f6c2cf58f6367	Author	Requires deterministic private global variables in ebuilds.	-
+8	7.2	3005	a99d832e8d69d684140ec1fe02596c049dfb9c91e23c68cc969e415ef510e2f3	Context	Introduces the following variable definitions.	-
+8	7.2	3009	9cc358405149db607ff830a16f0b4b21f7366e3c99ec00d52800acebe21b231c	Manager	Read a nonempty description supplied by an indirect eclass. Supplying it is an author obligation.	TestPMSMetadataCorpus/8/unset TestPMSMetadataInvariance/8/description
+8	7.2	3011	f0c477d838150b247a48d5e6d49d87c218ac70dd708c74e2713e9466e72e93cc	Manager	Read a nonempty description supplied by an indirect eclass. Supplying it is an author obligation.	TestPMSMetadataCorpus/8/unset TestPMSMetadataInvariance/8/description
+8	7.2	3016	12dd6f102b80ae201ae39be81dfc88a7160e33b81782ace93f7411d37767f7a8	Manager	Accept an inherited SLOT. Reject malformed declarations in the cache.	TestPMSMetadataCorpus/8/unset TestPMSSlotNames TestPMSCacheDeclarations/8/slot
+8	7.2	3018	1982b2ea458adc6e09f0299a1a6281adb169ae0b5c1fb3dd6d9dea36bfb2d9e2	Manager	Accept an inherited SLOT. Reject malformed declarations in the cache.	TestPMSMetadataCorpus/8/unset TestPMSSlotNames TestPMSCacheDeclarations/8/slot
+8	7.2	3021	dd5aeb5929b4c0a7d59bc07d64437c8b5dbed94a40b99a1be01746638a2a69f8	Manager	Parse explicit and implicit subslots and schedule consumers of changed bindings.	TestPMSSlotNames TestPMSMetadataCorpus/8/explicit TestPMSBindingSchedules/8
+8	7.3	3037	1e02e74cbab908b37c73a2b3d9a20b4ae314cefefddfea3ee91d0d47a77a5f0f	Context	Introduces the following variable definitions.	-
+8	7.3	3041	b786e62851df59057ac32e955d2ae85e0fbf9bc0c7b0091e5a30a592f1e6d585	Manager	Determine the EAPI before sourcing and compare the resulting declaration.	TestPMSEAPIHeaders/8/bare TestPMSWorkerEAPI/8/valid TestPMSWorkerEAPI/8/reassigned
+8	7.3	3043	03f748ffac0a7e921a3a89fcc51a4153e51cc730515dab97fbd352c63ff7a085	Manager	Determine the EAPI before sourcing and compare the resulting declaration.	TestPMSEAPIHeaders/8/bare TestPMSWorkerEAPI/8/valid TestPMSWorkerEAPI/8/reassigned
+8	7.3	3048	68ed6564ebea221cc21edb8f19c66d7663e86ceb485e50c2ecc10c4936452d50	Manager	Preserve both homepage URIs from an inherited declaration in order.	TestPMSMetadataCorpus/8/empty TestPMSMetadataInvariance/8/homepage
+8	7.3	3050	f4170088860078d89b865ceceda44bd9075356b16ad0ac723ebd71437a8eaf18	Manager	Preserve both homepage URIs from an inherited declaration in order.	TestPMSMetadataCorpus/8/empty TestPMSMetadataInvariance/8/homepage
+8	7.3	3056	4f11f895b14f906c86e9c21cce2bcedc9671214f47c865b46f4cba8de8c85e34	Manager	Read supported protocols, named mirrors and restricted local filenames.	TestPMSFetchRequests/8/full-uri TestPMSFTP/8/epsv TestPMSFetchRequests/8/named-rename TestPMSFetchRequests/8/manual TestPMSCacheExpressions/8/SRC_URI
+8	7.3	3058	58caa7d7c96f19e00d49168ff872a9c326b456eae46d924f93fbaabf7e81f5a0	Manager	Read supported protocols, named mirrors and restricted local filenames.	TestPMSFetchRequests/8/full-uri TestPMSFTP/8/epsv TestPMSFetchRequests/8/named-rename TestPMSFetchRequests/8/manual TestPMSCacheExpressions/8/SRC_URI
+8	7.3	3072	c693279643b8cd5d248172d9c22cb7cf4ed163a3c98c8a3f69c2717edd3eacb7	Manager	Validate license names and look up license texts through the repository chain.	TestPMSCacheDeclarations/8/license TestPMSLicensePaths/8/missing TestPMSLicensePaths/8/inherit
+8	7.3	3074	7a93e415ab9fe2bdf29a6e9973b7edc70fd484166c7f69775a4bf64b43b9d69e	Manager	Validate license names and look up license texts through the repository chain.	TestPMSCacheDeclarations/8/license TestPMSLicensePaths/8/missing TestPMSLicensePaths/8/inherit
+8	7.3	3083	1ecb607ef82c28f11d0f93b22f06e09cfe33b1cdfa12b4c010dfe22e6c1db3d6	Manager	Validate keyword declarations and apply architecture selection.	TestPMSCacheDeclarations/8/keyword TestPMSKeywordSelection/8
+8	7.3	3085	84dc0f45a6260b0143388e7e1dc804feddb20cd87a8803bb7acf2c78fe57563a	Manager	Validate keyword declarations and apply architecture selection.	TestPMSCacheDeclarations/8/keyword TestPMSKeywordSelection/8
+8	7.3	3092	8491138b871691c00219bb6924694fd8c7849a794e6529e45157ea226012815f	Manager	Merge flags from nested eclasses with the declarations in the ebuild.	TestPMSMetadataCorpus/8/unset TestPMSMetadataInheritance/8
+8	7.3	3094	980af51d558c44c3101da222511869ec5599f2746abf6046bbd4faee058aed7c	Manager	Merge flags from nested eclasses with the declarations in the ebuild.	TestPMSMetadataCorpus/8/unset TestPMSMetadataInheritance/8
+8	7.3	3104	88fa42f8f6669f455b37e062f2134a041d7b68151cee970a45bb96d47cdefcb3	Manager	Validate flag prefixes and preserve positive and negative defaults from eclasses. Applying suggestions is optional.	TestPMSCacheDeclarations/8/use TestPMSMetadataCorpus/8/explicit
+8	7.3	3114	3d5986b64cf0244979b3ee8a64e53fcc441189fd5164c82d341f355838b08a1e	Manager	Check assertions against the selected USE configuration, including nested and inactive groups.	TestPMSCacheExpressions/8/REQUIRED_USE TestPMSRequiredUse/8 TestPMSPhaseRequiredUse/8/inactive
+8	7.3	3120	5450a6713498c0f8ee51bffba64d5020b07670cd31054639783ebad78ad5ba27	Manager	Check assertions against the selected USE configuration, including nested and inactive groups.	TestPMSCacheExpressions/8/REQUIRED_USE TestPMSRequiredUse/8 TestPMSPhaseRequiredUse/8/inactive
+8	7.3	3131	e50c2a53bd2aa45193a61e2f3760114ad35be325c0c25892e424cd58408ff0f0	Manager	Evaluate properties and combine the declarations according to EAPI.	TestPMSMetadataInheritance/8 TestPMSCacheExpressions/8/PROPERTIES TestPMSProperties/8/inactive
+8	7.3	3135	920264a84e6c3686f622a16ecef252942d0c0847d69dacdc1b59345498d5aeee	Manager	Evaluate properties and combine the declarations according to EAPI.	TestPMSMetadataInheritance/8 TestPMSCacheExpressions/8/PROPERTIES TestPMSProperties/8/inactive
+8	7.3	3145	bd7a04e6951b15148cb704b9dc12bdffee58d76ff2d8397f538cb49f3ac8bec9	Manager	Parse conditional restrictions and enforce active branches.	TestPMSCacheExpressions/8/RESTRICT TestPMSFetchRequests/8/arch-restrict TestPMSPrivilegedTests/8
+8	7.3	3147	9521296693412bca101dadb75d8eae29b82cb266ec8e334fa274355dbe47f366	Manager	Parse conditional restrictions and enforce active branches.	TestPMSCacheExpressions/8/RESTRICT TestPMSFetchRequests/8/arch-restrict TestPMSPrivilegedTests/8
+8	7.3	3154	883ce3e28edc4445a37820d803093aaf0b6c1db9fadf3d6030b5b0e1a29ed619	Manager	Read and validate the DEPEND declaration. Dependency semantics are in chapter 8.	TestPMSCacheExpressions/8/DEPEND
+8	7.3	3156	f820d724890de4f92618f24be46355f8248467765628243bb803df87a54fae0a	Context	Cross-reference to dependency syntax and semantics in chapter 8.	-
+8	7.3	3161	520ed4205d84851e37448203c80b9e604dec3158fd742983cad0337606a2cf8c	Manager	Read and validate the BDEPEND declaration. Dependency semantics are in chapter 8.	TestPMSCacheExpressions/8/BDEPEND
+8	7.3	3163	f820d724890de4f92618f24be46355f8248467765628243bb803df87a54fae0a	Context	Cross-reference to dependency syntax and semantics in chapter 8.	-
+8	7.3	3168	b140e03fe4032b2d4984a2779fd308e6722f89285f8fcdb78151cd45c7174dd8	Manager	Read and validate the RDEPEND declaration. Dependency semantics are in chapter 8.	TestPMSCacheExpressions/8/RDEPEND
+8	7.3	3170	ad70b4e5c818bf89147fee2e6ee385de80a1ef58020176a93a2d8a8002ea00d0	Manager	The historical implicit copy does not apply in this EAPI. Distinguish absent, empty and explicit runtime dependencies, including eclass declarations.	TestPMSCacheInvariance/8/unset TestPMSCacheInvariance/8/empty TestPMSCacheInvariance/8/inherited TestPMSMetadataCorpus/8/unset TestPMSMetadataCorpus/8/empty TestPMSMetadataCorpus/8/explicit
+8	7.3	3178	bee8307b5e03a78ff266179eac2e9194b527c2d0bd3304d3af11c2704543ce5b	Manager	Read and validate the PDEPEND declaration. Dependency semantics are in chapter 8.	TestPMSCacheExpressions/8/PDEPEND
+8	7.3	3180	f820d724890de4f92618f24be46355f8248467765628243bb803df87a54fae0a	Context	Cross-reference to dependency syntax and semantics in chapter 8.	-
+8	7.3	3185	d03876e972ff212f4c782c9b5ba377efa03bee440254ae3de8783b2cf4480b12	Manager	Read and validate the IDEPEND declaration. Dependency semantics are in chapter 8.	TestPMSCacheExpressions/8/IDEPEND
+8	7.3	3187	f820d724890de4f92618f24be46355f8248467765628243bb803df87a54fae0a	Context	Cross-reference to dependency syntax and semantics in chapter 8.	-
+8	7.3.1	3279	c50216834ec3b57e9b23228e39030c2ca31f0ab9f55d5da955c5a524b1aaead5	Manager	Treat absent and empty EAPI headers as legacy EAPI 0 and exclude unsupported versions from execution.	TestPMSEAPIHeaders/8/absent TestPMSEAPIHeaders/8/empty TestPMSEAPIHeaders/8/quoted-empty TestPMSIndexEAPI/8/legacy
+8	7.3.1	3283	51e12374798ee15bb564d45447eb9d8fc28f38a7b70c98d00a0227d568ef96af	Manager	Keep the checked header private and discard caller EAPI before sourcing for metadata or a phase.	TestPMSWorkerEAPI/8/valid TestPMSWorkerEAPI/8/missing
+8	7.3.1	3290	9f05c8c3374cf1e35b1c2e84296c4cc26a96c94d1eac15a7317de6042d9e1d01	Manager	Invalid declarations have undefined behavior. Isolate invalid versions while keeping valid siblings.	TestPMSIndexBoundary/8 TestPMSIndexEAPI/8/versions TestPMSCacheDeclarations/8/slot
+8	7.3.1	3293	cf2a6d2c8af095ce813bdbcb3820887d92958a50a30286955e698bd077bead1e	Manager	Match the first assignment with the required quote, comment and whitespace rules. Authors must assign only once.	TestPMSEAPIHeaders/8/single TestPMSEAPIHeaders/8/double TestPMSEAPIHeaders/8/first TestPMSEAPIHeaders/8/unbalanced TestPMSEAPIHeaders/8/late TestPMSEAPIHeaders/8/suffix TestPMSEAPIHeaders/8/semicolon
+8	7.3.1	3305	07363142f31d0c8a6ff91d8c9e50b1a5f19d0946d31f5dfc219d6220bff70b8f	Manager	Compare the header with the exact sourced identifier. Reject changes, including unsets and late assignments.	TestPMSEAPIHeaders/8/first TestPMSEAPIHeaders/8/absent TestPMSWorkerEAPI/8/changed TestPMSWorkerEAPI/8/unset TestPMSWorkerEAPI/8/reassigned TestPMSEAPIEvent/8
+8	7.3.2	3318	fba2c8d96207d3231be68caf734531691e7665cac92f695d0a14f956564ba358	Manager	Fetch enabled distfiles and expose the selected filenames in the phase environment.	TestPMSFetchRequests/8/use-on TestPMSFetchRequests/8/use-off TestPMSDistfileNames TestPMSPhaseVariables/8/src_unpack/prefix TestPMSSourceGroups
+8	7.3.2	3325	1393591b49c01bd88ff95219ebf702b34e90f6633b56ca425f7c6bfecb7035a1	Manager	Request the explicit source URL and handle implicit mirror failures.	TestPMSFetchRequests/8/full-uri TestPMSFetchRequests/8/mirror-failure
+8	7.3.2	3327	9ece12933052c686ff401db709b3cb7c5ff900a1352c292f94246f171e1c1296	Manager	Resolve named mirrors and try alternatives.	TestPMSFetchRequests/8/named-rename TestPMSFetchRequests/8/named-fallback
+8	7.3.2	3330	95aa6be308e5c17e9555c962bf144ef8f6278622bb5f5b18de2819209fe91661	Manager	Handle local-only and verified files. Suppress downloads and implicit mirrors under fetch restriction and invoke pkg_nofetch on a miss.	TestPMSFetchRequests/8/manual TestPMSFetchRequests/8/verified TestPMSFetchOnlyNofetch/8 TestPMSFetchRestrictions/8
+8	7.3.2	3337	c8c91e544a1caad147a727dd1a628e1adbdee5087b07ae317d512ce42c68fe4c	Manager	Use the renamed filename in DISTDIR and on implicit mirrors while retaining the named mirror source path.	TestPMSFetchRequests/8/implicit-rename TestPMSFetchRequests/8/named-rename
+8	7.3.2	3347	02b7f690d8cdafec3d0a71285c45a05d142fb033081fe63617119b85a60a3dd3	Manager	Limit fetch+ and mirror+ exceptions to the selected URI.	TestPMSFetchRequests/8/selective-fetch TestPMSFetchRequests/8/selective-mirror TestPMSFetchRequests/8/inactive-exception
+8	7.3.3	3410	d333a14cc4df0e523e27fd44b59c49ff03da9fbafec98524c3c65e6ede39332f	Context	Introduces the keyword conventions for architecture stability.	-
+8	7.3.3	3415	d4b9a19a29b042c5eebf62b893cdef470777e46a2d3f042cfb3d8ceb1a745272	Manager	Recognize stable architecture keywords. The repository sets the stability rating.	TestPMSKeywordSelection/8 TestPMSProfilePolicy/8/stable
+8	7.3.3	3422	21727636fa59fda08375e93337e3b3eb99957d5bb6c3246466b805cfdcbfba16	Manager	Require testing acceptance for testing keywords.	TestPMSKeywordSelection/8 TestPMSProfilePolicy/8/testing TestPMSProfilePolicy/8/also-testing
+8	7.3.3	3430	e6302636b92f95dc98dbe6b49e42d2288ca1191c438a5fe99b92066ea7d60d33	Manager	Distinguish unlisted architectures and empty declarations from stable and testing keywords.	TestPMSKeywordSelection/8 TestPMSProfilePolicy/8/unlisted TestPMSProfilePolicy/8/unrestricted
+8	7.3.3	3434	61c85ba05c4989e1883a54a762f201bf4ef37177d68f64e72d9646ed4619479b	Manager	Honor negative architecture and wildcard declarations alongside explicit keywords.	TestPMSKeywordSelection/8 TestPMSKeywordPolicy
+8	7.3.3	3435	308b3c9538c26ad0764b8741faeac4908c3938ac21025cce93428988d8910acf	Manager	Honor negative architecture and wildcard declarations alongside explicit keywords.	TestPMSKeywordSelection/8 TestPMSKeywordPolicy
+8	7.3.3	3438	8e0e4e0c7bec5e23379e5041b03f5fc6a448e6dd040ebeb26be1bb37438e906f	Manager	Distinguish unlisted architectures and empty declarations from stable and testing keywords.	TestPMSKeywordSelection/8 TestPMSProfilePolicy/8/unlisted TestPMSProfilePolicy/8/unrestricted
+8	7.3.4	3445	93368c2b8da99653ee9ce7d89ff421fa1929c91a47a5a1dada0b825cbb65192b	Manager	Check assertions against the selected USE configuration, including nested and inactive groups.	TestPMSCacheExpressions/8/REQUIRED_USE TestPMSRequiredUse/8 TestPMSPhaseRequiredUse/8/inactive
+8	7.3.4	3450	29bcccf118c0ee55b0947cb81a777783796c5af0d45b1b603969ab2305ebb968	Manager	Treat versions that fail assertions as masked, including during upgrade selection.	TestPMSRequiredUseMask/8 TestPMSVisibleRequiredUse/8 TestPMSUpgradeAssertions/8
+8	7.3.4	3454	8f1860a98da31bb7f32f27612d6b0116c7a70e50c8763854ce036b1e55b39ffd	Manager	Reject references outside the effective flag domain, including inactive branches.	TestPMSMetadataFlagDomain/8 TestPMSPhaseRequiredUse/8/malformed TestPMSVisibleImplicitFlags
+8	7.3.5	3460	5880af76bd1e137c7fdbfd9291c172725227943c1b2f07a829220cdc27959d59	Context	Introduces the recognized tokens listed below.	-
+8	7.3.5	3465	0eb42ac4a5a8a5854f10dee4626428dae886152474ae31a2d2987a50b64a5947	Manager	Determine interactive source requirements before execution, including disabled branches.	TestInteractiveSourcePreflight/8/active TestInteractiveSourcePreflight/8/inactive
+8	7.3.5	3467	fd1c3fd584ab0b75e20fef55d791935f121068eaac1a5551e4aa2565c5e0afa6	Manager	Determine interactive source requirements before execution, including disabled branches.	TestInteractiveSourcePreflight/8/active TestInteractiveSourcePreflight/8/inactive
+8	7.3.5	3473	247610f4dedd4ab7247d07dbda19c81ca9817f85820742cad49d407ffae9e4ed	Manager	Retain the live property without granting a test restriction exception.	TestPMSProperties/8/live TestPMSMetadataInvariance/8/properties
+8	7.3.5	3475	349948d9c08bcd3c6d983f600d2e3b035afa66daf931cb0282e129559e0836fe	Manager	Retain the live property without granting a test restriction exception.	TestPMSProperties/8/live TestPMSMetadataInvariance/8/properties
+8	7.3.5	3480	7307dfa1257c1f5d6114f6d997188bfb7635c96db97e1ca53272907a1fc0c6aa	Manager	Check the network exception against FEATURES, ALLOW_TEST and any additional restrictions.	TestPMSPrivilegedTests/8 TestPMSProperties/8/partial TestPMSProperties/8/both
+8	7.3.5	3482	f9dc13b148b091f2d5ff5c811bad18b473433bd5142d84e645fa6c71c42f8984	Manager	Check the network exception against FEATURES, ALLOW_TEST and any additional restrictions.	TestPMSPrivilegedTests/8 TestPMSProperties/8/partial TestPMSProperties/8/both
+8	7.3.5	3485	ffbca8707f0073baab9ccf9b138c02eb2a10cd2ab974b848e68f4bfae6000cf7	Author	Allows implementation extensions but forbids ebuilds from depending on their presence.	-
+8	7.3.6	3490	302c423c8f1ff0ad442bec420b5494d1ff09a8e0367c070e501c411b46d8592d	Context	Introduces the recognized tokens listed below.	-
+8	7.3.6	3495	00154761637ca746c354a6d9cfbf1da1a92e79afa6bb127bb8a1c434e9c73170	Manager	Skip implicit mirrors for restricted sources while respecting individual URI exceptions.	TestPMSFetchRestrictions/8 TestPMSFetchRequests/8/selective-mirror
+8	7.3.6	3497	fcae498ddab1741181ba225ccac30076531035ccc850a106dffb45fc6e946eb1	Manager	Skip implicit mirrors for restricted sources while respecting individual URI exceptions.	TestPMSFetchRestrictions/8 TestPMSFetchRequests/8/selective-mirror
+8	7.3.6	3503	e7d3799ecc09f5cbc446aa0a79bb1fb9d0126395fa19a5903b7425f42e5e92e7	Manager	Handle local-only and verified files. Suppress downloads and implicit mirrors under fetch restriction and invoke pkg_nofetch on a miss.	TestPMSFetchRequests/8/manual TestPMSFetchRequests/8/verified TestPMSFetchOnlyNofetch/8 TestPMSFetchRestrictions/8
+8	7.3.6	3505	739cc7725d149418c28968f5978ae8e1b9b891ed3ebfba2d01b9884fce01ae13	Manager	Handle local-only and verified files. Suppress downloads and implicit mirrors under fetch restriction and invoke pkg_nofetch on a miss.	TestPMSFetchRequests/8/manual TestPMSFetchRequests/8/verified TestPMSFetchOnlyNofetch/8 TestPMSFetchRestrictions/8
+8	7.3.6	3513	d60384034b77c13c28402a35b432fb2a93a138a839a8f8f4d39d0262fb44651f	Manager	Respect strip restrictions and explicit dostrip selections, including nested exclusions.	TestPMSStripPolicy/8/active TestPMSStripPolicy/8/inactive TestPMSStripPolicy/8/opt-in TestPMSStripPolicy/8/nested
+8	7.3.6	3515	ebaee26292ea2433d36004f35c586e7a237707dcf89f3cd66efeacfa6bf19792	Manager	Respect strip restrictions and explicit dostrip selections, including nested exclusions.	TestPMSStripPolicy/8/active TestPMSStripPolicy/8/inactive TestPMSStripPolicy/8/opt-in TestPMSStripPolicy/8/nested
+8	7.3.6	3523	cfb5589f2eb147bad7e3f2d8f4918dd36ec8fcd432cd77b8e0b6354ae0dd5f1d	Userpriv	Compare ordinary and restricted unpack credentials under userpriv in a disposable guest.	TestPMSGuestUserpriv/8/ordinary TestPMSGuestUserpriv/8/restricted
+8	7.3.6	3525	477f2257414384d4fdbc4484037daf55e48d6f4b7e650b66f267e950544c294d	Userpriv	Compare ordinary and restricted unpack credentials under userpriv in a disposable guest.	TestPMSGuestUserpriv/8/ordinary TestPMSGuestUserpriv/8/restricted
+8	7.3.6	3529	9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08	Manager	Omit src_test under an active test restriction unless an allowed property exception applies.	TestPMSPrivilegedTests/8 TestPMSProperties/8/restricted TestPMSProperties/8/inactive
+8	7.3.6	3531	a89401a2d391806c81a75ade3c0fc0d768dd4a1aa464f86234f0690cb954b291	Manager	Omit src_test under an active test restriction unless an allowed property exception applies.	TestPMSPrivilegedTests/8 TestPMSProperties/8/restricted TestPMSProperties/8/inactive
+8	7.3.6	3533	77464cebc558974ec22a53e622f293522d010ae23c01bebf0838cfd86a496973	Author	Allows implementation extensions but forbids ebuilds from depending on their presence.	-
+8	7.3.7	3542	e4f57aea74266c1b6b6397d470a61d10a53e5af43dd1a2dfeaac78b8c1abd273	Manager	The historical implicit copy does not apply in this EAPI. Distinguish absent, empty and explicit runtime dependencies, including eclass declarations.	TestPMSCacheInvariance/8/unset TestPMSCacheInvariance/8/empty TestPMSCacheInvariance/8/inherited TestPMSMetadataCorpus/8/unset TestPMSMetadataCorpus/8/empty TestPMSMetadataCorpus/8/explicit
+8	7.3.7	3549	3e5011e96a294b2732030b587bb8765e2bf5400c2c466669b7ddd91a994ecdd6	Manager	The historical implicit copy does not apply in this EAPI. Distinguish absent, empty and explicit runtime dependencies, including eclass declarations.	TestPMSCacheInvariance/8/unset TestPMSCacheInvariance/8/empty TestPMSCacheInvariance/8/inherited TestPMSMetadataCorpus/8/unset TestPMSMetadataCorpus/8/empty TestPMSMetadataCorpus/8/explicit
+8	7.4	3601	dc0031cd3459165de89195ccafdc7ae95483d97a5a101c696c5beda755b6f8c7	Manager	Maintain and restore ECLASS during nested inherit calls and unset it outside eclasses.	TestPMSMagicEclassVariables/8 TestPMSEnvironmentCorpus/8/eclasses/batch
+8	7.4	3608	c62dcf3ae2eecf875abb4891e811c4f3e8b8bd990de3046974e2884864ca3d39	Manager	Maintain and restore ECLASS during nested inherit calls and unset it outside eclasses.	TestPMSMagicEclassVariables/8 TestPMSEnvironmentCorpus/8/eclasses/batch
+8	7.4	3610	554d0162d31499042d19fc3140420bb809120fe52e0651b5c233de69be479302	Manager	Maintain and restore ECLASS during nested inherit calls and unset it outside eclasses.	TestPMSMagicEclassVariables/8 TestPMSEnvironmentCorpus/8/eclasses/batch
+8	7.4	3616	4e99fb230bfba2c6c97f3dfe8f07a128a0e1cc2af8a1c64d76d9458dcbe2e03e	Manager	Expose nested inherited names and preserve the full closure regardless of cache field order.	TestPMSMagicEclassVariables/8 TestPMSCacheInheritance/8 TestPMSMetadataCorpus/8/explicit TestPMSMetadataInvariance/8/inherited
+8	7.4	3618	6a467efab4160b9d8f3557824c36f3250cdf00006481e77bd1f1a19603fe3a27	Manager	Expose nested inherited names and preserve the full closure regardless of cache field order.	TestPMSMagicEclassVariables/8 TestPMSCacheInheritance/8 TestPMSMetadataCorpus/8/explicit TestPMSMetadataInvariance/8/inherited
+8	7.4	3625	742d16be9eff38cad6958eb8f4a276e9e115c3dfc4e3a0a796c77c9b97a735b9	Author	Forbids variable conditions on inheritance or phase definitions in the recipe.	-
+8	7.4	3629	d6a225b50473be0efa0d148d6ded3c0e3fceee3e63fe0d89078db5fd1f2ee66f	Context	Introduces internal variables whose visibility to the ebuild is optional.	-
+8	7.4	3634	b8f42e97ab6194b9b3c8fb5fdea3e92cc8db9b159583faa5e021ebbb7069aa38	Manager	Use short names for ebuild and exported eclass phases and a hyphen for no phases. Optional legacy cache support is inactive.	TestPMSMetadataCorpus/8/unset TestPMSMetadataCorpus/8/empty TestPMSMetadataCorpus/8/explicit TestPMSMetadataInvariance/8/phases
+8	7.4	3638	d4ad96bb90e4423a7692d0c82ef079b7bb77f9cc4ed48a2b31501271050e5a08	Manager	Use short names for ebuild and exported eclass phases and a hyphen for no phases. Optional legacy cache support is inactive.	TestPMSMetadataCorpus/8/unset TestPMSMetadataCorpus/8/empty TestPMSMetadataCorpus/8/explicit TestPMSMetadataInvariance/8/phases
+8	7.4	3653	fa44b9d72e41aa543d22679690e6ef0e64e19f89ddb4b508be6a00af54fe1287	Author	Forbids variable conditions on inheritance or phase definitions in the recipe.	-
 8	8.1	3953	f1f40766569b0a5380575a166decff3be0fe0725cbfaf4c6992253e05ef37d27	Open	-	-
 8	8.1	3955	9c67c7b1783fbb8ef6ede2b27c8887a9e07bce27c0e5060c091f7d1ab6f8331a	Open	-	-
 8	8.1	3963	05aea7c8a50fe1449f8725c65b88300e6a8a5b149f49b95e1629990542158985	Open	-	-
@@ -1980,103 +1980,103 @@ EAPI	Section	Line	SHA256	Scope	Review	Cases
 9	6	1574	710835f25c48d51cae7261fca823ffcc82d9ab65e09891e430888d2d3f7554d3	Manager	Fail unmatched filename expansion during sourcing.	TestPMSShell/9/glob
 9	6	1577	e15210d7115191e823d82ee603839d8c976a9f6fd69971053b4a12f493503806	Author	Constrains ebuild source and global code. No package manager rejection requirement here.	-
 9	6	1579	5b6735edb2b25ea98efa388eb4f6f60ec1119553afdd6fe6a09d09f486f182df	Author	Constrains ebuild source and global code. No package manager rejection requirement here.	-
-9	7	1615	47d374ac4329abd786234f08b3b3ab8146f702fc81ec9c635c24dbd02b1380fb	Open	-	-
-9	7	1617	fec7dd7f0d690f6c348e61d704d8cb2759af5164d33ec929afebec13f83e3eeb	Open	-	-
-9	7.1	1623	357998f2bc885490c506f2e9d9ca5b79d68fdb067edf187d51d7dee09064829d	Open	-	-
-9	7.1	1628	00251809c4af260d964cbb9913550306ee675367587e88561a0f6c2cf58f6367	Open	-	-
-9	7.2	1634	a99d832e8d69d684140ec1fe02596c049dfb9c91e23c68cc969e415ef510e2f3	Open	-	-
-9	7.2	1636	9cc358405149db607ff830a16f0b4b21f7366e3c99ec00d52800acebe21b231c	Open	-	-
-9	7.2	1637	f0c477d838150b247a48d5e6d49d87c218ac70dd708c74e2713e9466e72e93cc	Open	-	-
-9	7.2	1640	12dd6f102b80ae201ae39be81dfc88a7160e33b81782ace93f7411d37767f7a8	Open	-	-
-9	7.2	1641	1982b2ea458adc6e09f0299a1a6281adb169ae0b5c1fb3dd6d9dea36bfb2d9e2	Open	-	-
-9	7.2	1643	dd5aeb5929b4c0a7d59bc07d64437c8b5dbed94a40b99a1be01746638a2a69f8	Open	-	-
-9	7.3	1654	e2f8aefad2974651c2c69daaad4d75849b3890344d0167bc4644ac9ce83f97fe	Open	-	-
-9	7.3	1657	b786e62851df59057ac32e955d2ae85e0fbf9bc0c7b0091e5a30a592f1e6d585	Open	-	-
-9	7.3	1658	03f748ffac0a7e921a3a89fcc51a4153e51cc730515dab97fbd352c63ff7a085	Open	-	-
-9	7.3	1660	68ed6564ebea221cc21edb8f19c66d7663e86ceb485e50c2ecc10c4936452d50	Open	-	-
-9	7.3	1661	9429fed3031fc339fdef502062949882285fa1ceb683fe2eacde84562b0fce59	Open	-	-
-9	7.3	1664	4f11f895b14f906c86e9c21cce2bcedc9671214f47c865b46f4cba8de8c85e34	Open	-	-
-9	7.3	1665	58caa7d7c96f19e00d49168ff872a9c326b456eae46d924f93fbaabf7e81f5a0	Open	-	-
-9	7.3	1670	c693279643b8cd5d248172d9c22cb7cf4ed163a3c98c8a3f69c2717edd3eacb7	Open	-	-
-9	7.3	1671	4c557de0af5e9397e0342bad86834d088582559461c421a131a5cb277dfb7b29	Open	-	-
-9	7.3	1675	1ecb607ef82c28f11d0f93b22f06e09cfe33b1cdfa12b4c010dfe22e6c1db3d6	Open	-	-
-9	7.3	1676	2f614f335109688f6ea5b16c45d6b4e299070de24849aa05eba0070ea362a396	Open	-	-
-9	7.3	1679	8491138b871691c00219bb6924694fd8c7849a794e6529e45157ea226012815f	Open	-	-
-9	7.3	1680	980af51d558c44c3101da222511869ec5599f2746abf6046bbd4faee058aed7c	Open	-	-
-9	7.3	1684	88fa42f8f6669f455b37e062f2134a041d7b68151cee970a45bb96d47cdefcb3	Open	-	-
-9	7.3	1689	3d5986b64cf0244979b3ee8a64e53fcc441189fd5164c82d341f355838b08a1e	Open	-	-
-9	7.3	1690	5450a6713498c0f8ee51bffba64d5020b07670cd31054639783ebad78ad5ba27	Open	-	-
-9	7.3	1694	e50c2a53bd2aa45193a61e2f3760114ad35be325c0c25892e424cd58408ff0f0	Open	-	-
-9	7.3	1695	920264a84e6c3686f622a16ecef252942d0c0847d69dacdc1b59345498d5aeee	Open	-	-
-9	7.3	1702	bd7a04e6951b15148cb704b9dc12bdffee58d76ff2d8397f538cb49f3ac8bec9	Open	-	-
-9	7.3	1703	9521296693412bca101dadb75d8eae29b82cb266ec8e334fa274355dbe47f366	Open	-	-
-9	7.3	1706	883ce3e28edc4445a37820d803093aaf0b6c1db9fadf3d6030b5b0e1a29ed619	Open	-	-
-9	7.3	1707	f820d724890de4f92618f24be46355f8248467765628243bb803df87a54fae0a	Open	-	-
-9	7.3	1709	520ed4205d84851e37448203c80b9e604dec3158fd742983cad0337606a2cf8c	Open	-	-
-9	7.3	1710	f820d724890de4f92618f24be46355f8248467765628243bb803df87a54fae0a	Open	-	-
-9	7.3	1712	b140e03fe4032b2d4984a2779fd308e6722f89285f8fcdb78151cd45c7174dd8	Open	-	-
-9	7.3	1713	ad70b4e5c818bf89147fee2e6ee385de80a1ef58020176a93a2d8a8002ea00d0	Open	-	-
-9	7.3	1716	bee8307b5e03a78ff266179eac2e9194b527c2d0bd3304d3af11c2704543ce5b	Open	-	-
-9	7.3	1717	f820d724890de4f92618f24be46355f8248467765628243bb803df87a54fae0a	Open	-	-
-9	7.3	1719	d03876e972ff212f4c782c9b5ba377efa03bee440254ae3de8783b2cf4480b12	Open	-	-
-9	7.3	1720	f820d724890de4f92618f24be46355f8248467765628243bb803df87a54fae0a	Open	-	-
-9	7.3.1	1759	c50216834ec3b57e9b23228e39030c2ca31f0ab9f55d5da955c5a524b1aaead5	Open	-	-
-9	7.3.1	1761	51e12374798ee15bb564d45447eb9d8fc28f38a7b70c98d00a0227d568ef96af	Open	-	-
-9	7.3.1	1765	9f05c8c3374cf1e35b1c2e84296c4cc26a96c94d1eac15a7317de6042d9e1d01	Open	-	-
-9	7.3.1	1768	cf2a6d2c8af095ce813bdbcb3820887d92958a50a30286955e698bd077bead1e	Open	-	-
-9	7.3.1	1778	07363142f31d0c8a6ff91d8c9e50b1a5f19d0946d31f5dfc219d6220bff70b8f	Open	-	-
-9	7.3.1	1784	c355ceea2f9666755ab2391b14c683dae24a112e731d44992d89efc1a3b93a5d	Open	-	-
-9	7.3.2	1789	fba2c8d96207d3231be68caf734531691e7665cac92f695d0a14f956564ba358	Open	-	-
-9	7.3.2	1792	1393591b49c01bd88ff95219ebf702b34e90f6633b56ca425f7c6bfecb7035a1	Open	-	-
-9	7.3.2	1794	9ece12933052c686ff401db709b3cb7c5ff900a1352c292f94246f171e1c1296	Open	-	-
-9	7.3.2	1795	95aa6be308e5c17e9555c962bf144ef8f6278622bb5f5b18de2819209fe91661	Open	-	-
-9	7.3.2	1798	c8c91e544a1caad147a727dd1a628e1adbdee5087b07ae317d512ce42c68fe4c	Open	-	-
-9	7.3.2	1803	02b7f690d8cdafec3d0a71285c45a05d142fb033081fe63617119b85a60a3dd3	Open	-	-
-9	7.3.3	1830	d333a14cc4df0e523e27fd44b59c49ff03da9fbafec98524c3c65e6ede39332f	Open	-	-
-9	7.3.3	1833	d4b9a19a29b042c5eebf62b893cdef470777e46a2d3f042cfb3d8ceb1a745272	Open	-	-
-9	7.3.3	1837	21727636fa59fda08375e93337e3b3eb99957d5bb6c3246466b805cfdcbfba16	Open	-	-
-9	7.3.3	1842	e6302636b92f95dc98dbe6b49e42d2288ca1191c438a5fe99b92066ea7d60d33	Open	-	-
-9	7.3.3	1845	61c85ba05c4989e1883a54a762f201bf4ef37177d68f64e72d9646ed4619479b	Open	-	-
-9	7.3.3	1846	308b3c9538c26ad0764b8741faeac4908c3938ac21025cce93428988d8910acf	Open	-	-
-9	7.3.3	1848	8e0e4e0c7bec5e23379e5041b03f5fc6a448e6dd040ebeb26be1bb37438e906f	Open	-	-
-9	7.3.4	1853	93368c2b8da99653ee9ce7d89ff421fa1929c91a47a5a1dada0b825cbb65192b	Open	-	-
-9	7.3.4	1856	29bcccf118c0ee55b0947cb81a777783796c5af0d45b1b603969ab2305ebb968	Open	-	-
-9	7.3.4	1859	8f1860a98da31bb7f32f27612d6b0116c7a70e50c8763854ce036b1e55b39ffd	Open	-	-
-9	7.3.5	1864	5880af76bd1e137c7fdbfd9291c172725227943c1b2f07a829220cdc27959d59	Open	-	-
-9	7.3.5	1866	0eb42ac4a5a8a5854f10dee4626428dae886152474ae31a2d2987a50b64a5947	Open	-	-
-9	7.3.5	1869	fd1c3fd584ab0b75e20fef55d791935f121068eaac1a5551e4aa2565c5e0afa6	Open	-	-
-9	7.3.5	1871	247610f4dedd4ab7247d07dbda19c81ca9817f85820742cad49d407ffae9e4ed	Open	-	-
-9	7.3.5	1872	349948d9c08bcd3c6d983f600d2e3b035afa66daf931cb0282e129559e0836fe	Open	-	-
-9	7.3.5	1875	7307dfa1257c1f5d6114f6d997188bfb7635c96db97e1ca53272907a1fc0c6aa	Open	-	-
-9	7.3.5	1876	f9dc13b148b091f2d5ff5c811bad18b473433bd5142d84e645fa6c71c42f8984	Open	-	-
-9	7.3.5	1879	b2d7238a5629b745a0047ae046c1a04f6bc081b880d1a30c3fa4fd84f024fcae	Open	-	-
-9	7.3.5	1880	b5cd6b54611ed5a1a7b978ed224caa9b5bc3dd2f4de6c46f0b429832d6291a09	Open	-	-
-9	7.3.5	1882	ffbca8707f0073baab9ccf9b138c02eb2a10cd2ab974b848e68f4bfae6000cf7	Open	-	-
-9	7.3.6	1887	302c423c8f1ff0ad442bec420b5494d1ff09a8e0367c070e501c411b46d8592d	Open	-	-
-9	7.3.6	1889	00154761637ca746c354a6d9cfbf1da1a92e79afa6bb127bb8a1c434e9c73170	Open	-	-
-9	7.3.6	1890	fcae498ddab1741181ba225ccac30076531035ccc850a106dffb45fc6e946eb1	Open	-	-
-9	7.3.6	1893	e7d3799ecc09f5cbc446aa0a79bb1fb9d0126395fa19a5903b7425f42e5e92e7	Open	-	-
-9	7.3.6	1894	739cc7725d149418c28968f5978ae8e1b9b891ed3ebfba2d01b9884fce01ae13	Open	-	-
-9	7.3.6	1897	d60384034b77c13c28402a35b432fb2a93a138a839a8f8f4d39d0262fb44651f	Open	-	-
-9	7.3.6	1898	6cb4664450252c5a937336b09d35b2bf204aeb7b9a537c556a7d793633b2aed7	Open	-	-
-9	7.3.6	1902	cfb5589f2eb147bad7e3f2d8f4918dd36ec8fcd432cd77b8e0b6354ae0dd5f1d	Open	-	-
-9	7.3.6	1903	2dc02363e994c410e92c0986027ec37dcf12e1bed295d53a9c1e167db71fe70c	Open	-	-
-9	7.3.6	1905	9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08	Open	-	-
-9	7.3.6	1906	a89401a2d391806c81a75ade3c0fc0d768dd4a1aa464f86234f0690cb954b291	Open	-	-
-9	7.3.6	1907	77464cebc558974ec22a53e622f293522d010ae23c01bebf0838cfd86a496973	Open	-	-
-9	7.3.7	1914	e4f57aea74266c1b6b6397d470a61d10a53e5af43dd1a2dfeaac78b8c1abd273	Open	-	-
-9	7.3.7	1917	3e5011e96a294b2732030b587bb8765e2bf5400c2c466669b7ddd91a994ecdd6	Open	-	-
-9	7.4	1941	dc0031cd3459165de89195ccafdc7ae95483d97a5a101c696c5beda755b6f8c7	Open	-	-
-9	7.4	1944	c62dcf3ae2eecf875abb4891e811c4f3e8b8bd990de3046974e2884864ca3d39	Open	-	-
-9	7.4	1945	554d0162d31499042d19fc3140420bb809120fe52e0651b5c233de69be479302	Open	-	-
-9	7.4	1948	4e99fb230bfba2c6c97f3dfe8f07a128a0e1cc2af8a1c64d76d9458dcbe2e03e	Open	-	-
-9	7.4	1949	6a467efab4160b9d8f3557824c36f3250cdf00006481e77bd1f1a19603fe3a27	Open	-	-
-9	7.4	1953	742d16be9eff38cad6958eb8f4a276e9e115c3dfc4e3a0a796c77c9b97a735b9	Open	-	-
-9	7.4	1955	fb0df06742eb66e0b305af4b3336c94d731f10cd7dda3866e2fe202302ed3dd3	Open	-	-
-9	7.4	1958	b8f42e97ab6194b9b3c8fb5fdea3e92cc8db9b159583faa5e021ebbb7069aa38	Open	-	-
-9	7.4	1959	d4ad96bb90e4423a7692d0c82ef079b7bb77f9cc4ed48a2b31501271050e5a08	Open	-	-
-9	7.4	1969	fa44b9d72e41aa543d22679690e6ef0e64e19f89ddb4b508be6a00af54fe1287	Open	-	-
-9	7.4	1989	d19c42de90cd9a47eb1b4e9f610839e97d3972a19ec947edb8e666319410b791	Open	-	-
+9	7	1615	47d374ac4329abd786234f08b3b3ab8146f702fc81ec9c635c24dbd02b1380fb	Context	Introduces the metadata chapter and distinguishes package manager inputs.	-
+9	7	1617	fec7dd7f0d690f6c348e61d704d8cb2759af5164d33ec929afebec13f83e3eeb	Manager	Invalid declarations have undefined behavior. Isolate invalid versions while keeping valid siblings.	TestPMSIndexBoundary/9 TestPMSIndexEAPI/9/versions TestPMSCacheDeclarations/9/slot
+9	7.1	1623	357998f2bc885490c506f2e9d9ca5b79d68fdb067edf187d51d7dee09064829d	Manager	Authors must keep metadata constant. Compare sourced declarations across phases and block publication on drift. A finite run cannot establish independence from every host.	TestPMSMetadataInvariance/9/description TestPMSMetadataInvariance/9/homepage TestPMSMetadataInvariance/9/flags TestPMSMetadataInvariance/9/properties TestPMSMetadataInvariance/9/runtime TestPMSMetadataInvariance/9/clear TestPMSMetadataInvariance/9/stable TestPMSCacheInvariance/9/cached
+9	7.1	1628	00251809c4af260d964cbb9913550306ee675367587e88561a0f6c2cf58f6367	Author	Requires deterministic private global variables in ebuilds.	-
+9	7.2	1634	a99d832e8d69d684140ec1fe02596c049dfb9c91e23c68cc969e415ef510e2f3	Context	Introduces the following variable definitions.	-
+9	7.2	1636	9cc358405149db607ff830a16f0b4b21f7366e3c99ec00d52800acebe21b231c	Manager	Read a nonempty description supplied by an indirect eclass. Supplying it is an author obligation.	TestPMSMetadataCorpus/9/unset TestPMSMetadataInvariance/9/description
+9	7.2	1637	f0c477d838150b247a48d5e6d49d87c218ac70dd708c74e2713e9466e72e93cc	Manager	Read a nonempty description supplied by an indirect eclass. Supplying it is an author obligation.	TestPMSMetadataCorpus/9/unset TestPMSMetadataInvariance/9/description
+9	7.2	1640	12dd6f102b80ae201ae39be81dfc88a7160e33b81782ace93f7411d37767f7a8	Manager	Accept an inherited SLOT. Reject malformed declarations in the cache.	TestPMSMetadataCorpus/9/unset TestPMSSlotNames TestPMSCacheDeclarations/9/slot
+9	7.2	1641	1982b2ea458adc6e09f0299a1a6281adb169ae0b5c1fb3dd6d9dea36bfb2d9e2	Manager	Accept an inherited SLOT. Reject malformed declarations in the cache.	TestPMSMetadataCorpus/9/unset TestPMSSlotNames TestPMSCacheDeclarations/9/slot
+9	7.2	1643	dd5aeb5929b4c0a7d59bc07d64437c8b5dbed94a40b99a1be01746638a2a69f8	Manager	Parse explicit and implicit subslots and schedule consumers of changed bindings.	TestPMSSlotNames TestPMSMetadataCorpus/9/explicit TestPMSBindingSchedules/9
+9	7.3	1654	e2f8aefad2974651c2c69daaad4d75849b3890344d0167bc4644ac9ce83f97fe	Context	Introduces the following variable definitions.	-
+9	7.3	1657	b786e62851df59057ac32e955d2ae85e0fbf9bc0c7b0091e5a30a592f1e6d585	Manager	Determine the EAPI before sourcing and compare the resulting declaration.	TestPMSEAPIHeaders/9/bare TestPMSWorkerEAPI/9/valid TestPMSWorkerEAPI/9/reassigned
+9	7.3	1658	03f748ffac0a7e921a3a89fcc51a4153e51cc730515dab97fbd352c63ff7a085	Manager	Determine the EAPI before sourcing and compare the resulting declaration.	TestPMSEAPIHeaders/9/bare TestPMSWorkerEAPI/9/valid TestPMSWorkerEAPI/9/reassigned
+9	7.3	1660	68ed6564ebea221cc21edb8f19c66d7663e86ceb485e50c2ecc10c4936452d50	Manager	Preserve both homepage URIs from an inherited declaration in order.	TestPMSMetadataCorpus/9/empty TestPMSMetadataInvariance/9/homepage
+9	7.3	1661	9429fed3031fc339fdef502062949882285fa1ceb683fe2eacde84562b0fce59	Manager	Preserve both homepage URIs from an inherited declaration in order.	TestPMSMetadataCorpus/9/empty TestPMSMetadataInvariance/9/homepage
+9	7.3	1664	4f11f895b14f906c86e9c21cce2bcedc9671214f47c865b46f4cba8de8c85e34	Manager	Read supported protocols, named mirrors and restricted local filenames.	TestPMSFetchRequests/9/full-uri TestPMSFTP/9/epsv TestPMSFetchRequests/9/named-rename TestPMSFetchRequests/9/manual TestPMSCacheExpressions/9/SRC_URI
+9	7.3	1665	58caa7d7c96f19e00d49168ff872a9c326b456eae46d924f93fbaabf7e81f5a0	Manager	Read supported protocols, named mirrors and restricted local filenames.	TestPMSFetchRequests/9/full-uri TestPMSFTP/9/epsv TestPMSFetchRequests/9/named-rename TestPMSFetchRequests/9/manual TestPMSCacheExpressions/9/SRC_URI
+9	7.3	1670	c693279643b8cd5d248172d9c22cb7cf4ed163a3c98c8a3f69c2717edd3eacb7	Manager	Validate license names and look up license texts through the repository chain.	TestPMSCacheDeclarations/9/license TestPMSLicensePaths/9/missing TestPMSLicensePaths/9/inherit
+9	7.3	1671	4c557de0af5e9397e0342bad86834d088582559461c421a131a5cb277dfb7b29	Manager	Validate license names and look up license texts through the repository chain.	TestPMSCacheDeclarations/9/license TestPMSLicensePaths/9/missing TestPMSLicensePaths/9/inherit
+9	7.3	1675	1ecb607ef82c28f11d0f93b22f06e09cfe33b1cdfa12b4c010dfe22e6c1db3d6	Manager	Validate keyword declarations and apply architecture selection.	TestPMSCacheDeclarations/9/keyword TestPMSKeywordSelection/9
+9	7.3	1676	2f614f335109688f6ea5b16c45d6b4e299070de24849aa05eba0070ea362a396	Manager	Validate keyword declarations and apply architecture selection.	TestPMSCacheDeclarations/9/keyword TestPMSKeywordSelection/9
+9	7.3	1679	8491138b871691c00219bb6924694fd8c7849a794e6529e45157ea226012815f	Manager	Merge flags from nested eclasses with the declarations in the ebuild.	TestPMSMetadataCorpus/9/unset TestPMSMetadataInheritance/9
+9	7.3	1680	980af51d558c44c3101da222511869ec5599f2746abf6046bbd4faee058aed7c	Manager	Merge flags from nested eclasses with the declarations in the ebuild.	TestPMSMetadataCorpus/9/unset TestPMSMetadataInheritance/9
+9	7.3	1684	88fa42f8f6669f455b37e062f2134a041d7b68151cee970a45bb96d47cdefcb3	Manager	Validate flag prefixes and preserve positive and negative defaults from eclasses. Applying suggestions is optional.	TestPMSCacheDeclarations/9/use TestPMSMetadataCorpus/9/explicit
+9	7.3	1689	3d5986b64cf0244979b3ee8a64e53fcc441189fd5164c82d341f355838b08a1e	Manager	Check assertions against the selected USE configuration, including nested and inactive groups.	TestPMSCacheExpressions/9/REQUIRED_USE TestPMSRequiredUse/9 TestPMSPhaseRequiredUse/9/inactive
+9	7.3	1690	5450a6713498c0f8ee51bffba64d5020b07670cd31054639783ebad78ad5ba27	Manager	Check assertions against the selected USE configuration, including nested and inactive groups.	TestPMSCacheExpressions/9/REQUIRED_USE TestPMSRequiredUse/9 TestPMSPhaseRequiredUse/9/inactive
+9	7.3	1694	e50c2a53bd2aa45193a61e2f3760114ad35be325c0c25892e424cd58408ff0f0	Manager	Evaluate properties and combine the declarations according to EAPI.	TestPMSMetadataInheritance/9 TestPMSCacheExpressions/9/PROPERTIES TestPMSProperties/9/inactive
+9	7.3	1695	920264a84e6c3686f622a16ecef252942d0c0847d69dacdc1b59345498d5aeee	Manager	Evaluate properties and combine the declarations according to EAPI.	TestPMSMetadataInheritance/9 TestPMSCacheExpressions/9/PROPERTIES TestPMSProperties/9/inactive
+9	7.3	1702	bd7a04e6951b15148cb704b9dc12bdffee58d76ff2d8397f538cb49f3ac8bec9	Manager	Parse conditional restrictions and enforce active branches.	TestPMSCacheExpressions/9/RESTRICT TestPMSFetchRequests/9/arch-restrict TestPMSPrivilegedTests/9
+9	7.3	1703	9521296693412bca101dadb75d8eae29b82cb266ec8e334fa274355dbe47f366	Manager	Parse conditional restrictions and enforce active branches.	TestPMSCacheExpressions/9/RESTRICT TestPMSFetchRequests/9/arch-restrict TestPMSPrivilegedTests/9
+9	7.3	1706	883ce3e28edc4445a37820d803093aaf0b6c1db9fadf3d6030b5b0e1a29ed619	Manager	Read and validate the DEPEND declaration. Dependency semantics are in chapter 8.	TestPMSCacheExpressions/9/DEPEND
+9	7.3	1707	f820d724890de4f92618f24be46355f8248467765628243bb803df87a54fae0a	Context	Cross-reference to dependency syntax and semantics in chapter 8.	-
+9	7.3	1709	520ed4205d84851e37448203c80b9e604dec3158fd742983cad0337606a2cf8c	Manager	Read and validate the BDEPEND declaration. Dependency semantics are in chapter 8.	TestPMSCacheExpressions/9/BDEPEND
+9	7.3	1710	f820d724890de4f92618f24be46355f8248467765628243bb803df87a54fae0a	Context	Cross-reference to dependency syntax and semantics in chapter 8.	-
+9	7.3	1712	b140e03fe4032b2d4984a2779fd308e6722f89285f8fcdb78151cd45c7174dd8	Manager	Read and validate the RDEPEND declaration. Dependency semantics are in chapter 8.	TestPMSCacheExpressions/9/RDEPEND
+9	7.3	1713	ad70b4e5c818bf89147fee2e6ee385de80a1ef58020176a93a2d8a8002ea00d0	Manager	The historical implicit copy does not apply in this EAPI. Distinguish absent, empty and explicit runtime dependencies, including eclass declarations.	TestPMSCacheInvariance/9/unset TestPMSCacheInvariance/9/empty TestPMSCacheInvariance/9/inherited TestPMSMetadataCorpus/9/unset TestPMSMetadataCorpus/9/empty TestPMSMetadataCorpus/9/explicit
+9	7.3	1716	bee8307b5e03a78ff266179eac2e9194b527c2d0bd3304d3af11c2704543ce5b	Manager	Read and validate the PDEPEND declaration. Dependency semantics are in chapter 8.	TestPMSCacheExpressions/9/PDEPEND
+9	7.3	1717	f820d724890de4f92618f24be46355f8248467765628243bb803df87a54fae0a	Context	Cross-reference to dependency syntax and semantics in chapter 8.	-
+9	7.3	1719	d03876e972ff212f4c782c9b5ba377efa03bee440254ae3de8783b2cf4480b12	Manager	Read and validate the IDEPEND declaration. Dependency semantics are in chapter 8.	TestPMSCacheExpressions/9/IDEPEND
+9	7.3	1720	f820d724890de4f92618f24be46355f8248467765628243bb803df87a54fae0a	Context	Cross-reference to dependency syntax and semantics in chapter 8.	-
+9	7.3.1	1759	c50216834ec3b57e9b23228e39030c2ca31f0ab9f55d5da955c5a524b1aaead5	Manager	Treat absent and empty EAPI headers as legacy EAPI 0 and exclude unsupported versions from execution.	TestPMSEAPIHeaders/9/absent TestPMSEAPIHeaders/9/empty TestPMSEAPIHeaders/9/quoted-empty TestPMSIndexEAPI/9/legacy
+9	7.3.1	1761	51e12374798ee15bb564d45447eb9d8fc28f38a7b70c98d00a0227d568ef96af	Manager	Keep the checked header private and discard caller EAPI before sourcing for metadata or a phase.	TestPMSWorkerEAPI/9/valid TestPMSWorkerEAPI/9/missing
+9	7.3.1	1765	9f05c8c3374cf1e35b1c2e84296c4cc26a96c94d1eac15a7317de6042d9e1d01	Manager	Invalid declarations have undefined behavior. Isolate invalid versions while keeping valid siblings.	TestPMSIndexBoundary/9 TestPMSIndexEAPI/9/versions TestPMSCacheDeclarations/9/slot
+9	7.3.1	1768	cf2a6d2c8af095ce813bdbcb3820887d92958a50a30286955e698bd077bead1e	Manager	Match the first assignment with the required quote, comment and whitespace rules. Authors must assign only once.	TestPMSEAPIHeaders/9/single TestPMSEAPIHeaders/9/double TestPMSEAPIHeaders/9/first TestPMSEAPIHeaders/9/unbalanced TestPMSEAPIHeaders/9/late TestPMSEAPIHeaders/9/suffix TestPMSEAPIHeaders/9/semicolon
+9	7.3.1	1778	07363142f31d0c8a6ff91d8c9e50b1a5f19d0946d31f5dfc219d6220bff70b8f	Manager	Compare the header with the exact sourced identifier. Reject changes, including unsets and late assignments.	TestPMSEAPIHeaders/9/first TestPMSEAPIHeaders/9/absent TestPMSWorkerEAPI/9/changed TestPMSWorkerEAPI/9/unset TestPMSWorkerEAPI/9/reassigned TestPMSEAPIEvent/9
+9	7.3.1	1784	c355ceea2f9666755ab2391b14c683dae24a112e731d44992d89efc1a3b93a5d	Author	Prohibits EAPI changes by eclasses. Sourced identity checks cover a changed result.	-
+9	7.3.2	1789	fba2c8d96207d3231be68caf734531691e7665cac92f695d0a14f956564ba358	Manager	Fetch enabled distfiles and expose the selected filenames in the phase environment.	TestPMSFetchRequests/9/use-on TestPMSFetchRequests/9/use-off TestPMSDistfileNames TestPMSPhaseVariables/9/src_unpack/prefix TestPMSSourceGroups
+9	7.3.2	1792	1393591b49c01bd88ff95219ebf702b34e90f6633b56ca425f7c6bfecb7035a1	Manager	Request the explicit source URL and handle implicit mirror failures.	TestPMSFetchRequests/9/full-uri TestPMSFetchRequests/9/mirror-failure
+9	7.3.2	1794	9ece12933052c686ff401db709b3cb7c5ff900a1352c292f94246f171e1c1296	Manager	Resolve named mirrors and try alternatives.	TestPMSFetchRequests/9/named-rename TestPMSFetchRequests/9/named-fallback
+9	7.3.2	1795	95aa6be308e5c17e9555c962bf144ef8f6278622bb5f5b18de2819209fe91661	Manager	Handle local-only and verified files. Suppress downloads and implicit mirrors under fetch restriction and invoke pkg_nofetch on a miss.	TestPMSFetchRequests/9/manual TestPMSFetchRequests/9/verified TestPMSFetchOnlyNofetch/9 TestPMSFetchRestrictions/9
+9	7.3.2	1798	c8c91e544a1caad147a727dd1a628e1adbdee5087b07ae317d512ce42c68fe4c	Manager	Use the renamed filename in DISTDIR and on implicit mirrors while retaining the named mirror source path.	TestPMSFetchRequests/9/implicit-rename TestPMSFetchRequests/9/named-rename
+9	7.3.2	1803	02b7f690d8cdafec3d0a71285c45a05d142fb033081fe63617119b85a60a3dd3	Manager	Limit fetch+ and mirror+ exceptions to the selected URI.	TestPMSFetchRequests/9/selective-fetch TestPMSFetchRequests/9/selective-mirror TestPMSFetchRequests/9/inactive-exception
+9	7.3.3	1830	d333a14cc4df0e523e27fd44b59c49ff03da9fbafec98524c3c65e6ede39332f	Context	Introduces the keyword conventions for architecture stability.	-
+9	7.3.3	1833	d4b9a19a29b042c5eebf62b893cdef470777e46a2d3f042cfb3d8ceb1a745272	Manager	Recognize stable architecture keywords. The repository sets the stability rating.	TestPMSKeywordSelection/9 TestPMSProfilePolicy/9/stable
+9	7.3.3	1837	21727636fa59fda08375e93337e3b3eb99957d5bb6c3246466b805cfdcbfba16	Manager	Require testing acceptance for testing keywords.	TestPMSKeywordSelection/9 TestPMSProfilePolicy/9/testing TestPMSProfilePolicy/9/also-testing
+9	7.3.3	1842	e6302636b92f95dc98dbe6b49e42d2288ca1191c438a5fe99b92066ea7d60d33	Manager	Distinguish unlisted architectures and empty declarations from stable and testing keywords.	TestPMSKeywordSelection/9 TestPMSProfilePolicy/9/unlisted TestPMSProfilePolicy/9/unrestricted
+9	7.3.3	1845	61c85ba05c4989e1883a54a762f201bf4ef37177d68f64e72d9646ed4619479b	Manager	Honor negative architecture and wildcard declarations alongside explicit keywords.	TestPMSKeywordSelection/9 TestPMSKeywordPolicy
+9	7.3.3	1846	308b3c9538c26ad0764b8741faeac4908c3938ac21025cce93428988d8910acf	Manager	Honor negative architecture and wildcard declarations alongside explicit keywords.	TestPMSKeywordSelection/9 TestPMSKeywordPolicy
+9	7.3.3	1848	8e0e4e0c7bec5e23379e5041b03f5fc6a448e6dd040ebeb26be1bb37438e906f	Manager	Distinguish unlisted architectures and empty declarations from stable and testing keywords.	TestPMSKeywordSelection/9 TestPMSProfilePolicy/9/unlisted TestPMSProfilePolicy/9/unrestricted
+9	7.3.4	1853	93368c2b8da99653ee9ce7d89ff421fa1929c91a47a5a1dada0b825cbb65192b	Manager	Check assertions against the selected USE configuration, including nested and inactive groups.	TestPMSCacheExpressions/9/REQUIRED_USE TestPMSRequiredUse/9 TestPMSPhaseRequiredUse/9/inactive
+9	7.3.4	1856	29bcccf118c0ee55b0947cb81a777783796c5af0d45b1b603969ab2305ebb968	Manager	Treat versions that fail assertions as masked, including during upgrade selection.	TestPMSRequiredUseMask/9 TestPMSVisibleRequiredUse/9 TestPMSUpgradeAssertions/9
+9	7.3.4	1859	8f1860a98da31bb7f32f27612d6b0116c7a70e50c8763854ce036b1e55b39ffd	Manager	Reject references outside the effective flag domain, including inactive branches.	TestPMSMetadataFlagDomain/9 TestPMSPhaseRequiredUse/9/malformed TestPMSVisibleImplicitFlags
+9	7.3.5	1864	5880af76bd1e137c7fdbfd9291c172725227943c1b2f07a829220cdc27959d59	Context	Introduces the recognized tokens listed below.	-
+9	7.3.5	1866	0eb42ac4a5a8a5854f10dee4626428dae886152474ae31a2d2987a50b64a5947	Manager	Determine interactive source requirements before execution, including disabled branches.	TestInteractiveSourcePreflight/9/active TestInteractiveSourcePreflight/9/inactive
+9	7.3.5	1869	fd1c3fd584ab0b75e20fef55d791935f121068eaac1a5551e4aa2565c5e0afa6	Manager	Determine interactive source requirements before execution, including disabled branches.	TestInteractiveSourcePreflight/9/active TestInteractiveSourcePreflight/9/inactive
+9	7.3.5	1871	247610f4dedd4ab7247d07dbda19c81ca9817f85820742cad49d407ffae9e4ed	Manager	Retain the live property without granting a test restriction exception.	TestPMSProperties/9/live TestPMSMetadataInvariance/9/properties
+9	7.3.5	1872	349948d9c08bcd3c6d983f600d2e3b035afa66daf931cb0282e129559e0836fe	Manager	Retain the live property without granting a test restriction exception.	TestPMSProperties/9/live TestPMSMetadataInvariance/9/properties
+9	7.3.5	1875	7307dfa1257c1f5d6114f6d997188bfb7635c96db97e1ca53272907a1fc0c6aa	Manager	Check the network exception against FEATURES, ALLOW_TEST and any additional restrictions.	TestPMSPrivilegedTests/9 TestPMSProperties/9/partial TestPMSProperties/9/both
+9	7.3.5	1876	f9dc13b148b091f2d5ff5c811bad18b473433bd5142d84e645fa6c71c42f8984	Manager	Check the network exception against FEATURES, ALLOW_TEST and any additional restrictions.	TestPMSPrivilegedTests/9 TestPMSProperties/9/partial TestPMSProperties/9/both
+9	7.3.5	1879	b2d7238a5629b745a0047ae046c1a04f6bc081b880d1a30c3fa4fd84f024fcae	Manager	Allow a privileged test exception only under explicit policy and with all requested permissions.	TestPMSPrivilegedTests/9 TestPMSProperties/9/restricted TestPMSProperties/9/privileged TestPMSProperties/9/both
+9	7.3.5	1880	b5cd6b54611ed5a1a7b978ed224caa9b5bc3dd2f4de6c46f0b429832d6291a09	Manager	Allow a privileged test exception only under explicit policy and with all requested permissions.	TestPMSPrivilegedTests/9 TestPMSProperties/9/restricted TestPMSProperties/9/privileged TestPMSProperties/9/both
+9	7.3.5	1882	ffbca8707f0073baab9ccf9b138c02eb2a10cd2ab974b848e68f4bfae6000cf7	Author	Allows implementation extensions but forbids ebuilds from depending on their presence.	-
+9	7.3.6	1887	302c423c8f1ff0ad442bec420b5494d1ff09a8e0367c070e501c411b46d8592d	Context	Introduces the recognized tokens listed below.	-
+9	7.3.6	1889	00154761637ca746c354a6d9cfbf1da1a92e79afa6bb127bb8a1c434e9c73170	Manager	Skip implicit mirrors for restricted sources while respecting individual URI exceptions.	TestPMSFetchRestrictions/9 TestPMSFetchRequests/9/selective-mirror
+9	7.3.6	1890	fcae498ddab1741181ba225ccac30076531035ccc850a106dffb45fc6e946eb1	Manager	Skip implicit mirrors for restricted sources while respecting individual URI exceptions.	TestPMSFetchRestrictions/9 TestPMSFetchRequests/9/selective-mirror
+9	7.3.6	1893	e7d3799ecc09f5cbc446aa0a79bb1fb9d0126395fa19a5903b7425f42e5e92e7	Manager	Handle local-only and verified files. Suppress downloads and implicit mirrors under fetch restriction and invoke pkg_nofetch on a miss.	TestPMSFetchRequests/9/manual TestPMSFetchRequests/9/verified TestPMSFetchOnlyNofetch/9 TestPMSFetchRestrictions/9
+9	7.3.6	1894	739cc7725d149418c28968f5978ae8e1b9b891ed3ebfba2d01b9884fce01ae13	Manager	Handle local-only and verified files. Suppress downloads and implicit mirrors under fetch restriction and invoke pkg_nofetch on a miss.	TestPMSFetchRequests/9/manual TestPMSFetchRequests/9/verified TestPMSFetchOnlyNofetch/9 TestPMSFetchRestrictions/9
+9	7.3.6	1897	d60384034b77c13c28402a35b432fb2a93a138a839a8f8f4d39d0262fb44651f	Manager	Respect strip restrictions and explicit dostrip selections, including nested exclusions.	TestPMSStripPolicy/9/active TestPMSStripPolicy/9/inactive TestPMSStripPolicy/9/opt-in TestPMSStripPolicy/9/nested
+9	7.3.6	1898	6cb4664450252c5a937336b09d35b2bf204aeb7b9a537c556a7d793633b2aed7	Manager	Respect strip restrictions and explicit dostrip selections, including nested exclusions.	TestPMSStripPolicy/9/active TestPMSStripPolicy/9/inactive TestPMSStripPolicy/9/opt-in TestPMSStripPolicy/9/nested
+9	7.3.6	1902	cfb5589f2eb147bad7e3f2d8f4918dd36ec8fcd432cd77b8e0b6354ae0dd5f1d	Userpriv	Compare ordinary and restricted unpack credentials under userpriv in a disposable guest.	TestPMSGuestUserpriv/9/ordinary TestPMSGuestUserpriv/9/restricted
+9	7.3.6	1903	2dc02363e994c410e92c0986027ec37dcf12e1bed295d53a9c1e167db71fe70c	Userpriv	Compare ordinary and restricted unpack credentials under userpriv in a disposable guest.	TestPMSGuestUserpriv/9/ordinary TestPMSGuestUserpriv/9/restricted
+9	7.3.6	1905	9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08	Manager	Omit src_test under an active test restriction unless an allowed property exception applies.	TestPMSPrivilegedTests/9 TestPMSProperties/9/restricted TestPMSProperties/9/inactive
+9	7.3.6	1906	a89401a2d391806c81a75ade3c0fc0d768dd4a1aa464f86234f0690cb954b291	Manager	Omit src_test under an active test restriction unless an allowed property exception applies.	TestPMSPrivilegedTests/9 TestPMSProperties/9/restricted TestPMSProperties/9/inactive
+9	7.3.6	1907	77464cebc558974ec22a53e622f293522d010ae23c01bebf0838cfd86a496973	Author	Allows implementation extensions but forbids ebuilds from depending on their presence.	-
+9	7.3.7	1914	e4f57aea74266c1b6b6397d470a61d10a53e5af43dd1a2dfeaac78b8c1abd273	Manager	The historical implicit copy does not apply in this EAPI. Distinguish absent, empty and explicit runtime dependencies, including eclass declarations.	TestPMSCacheInvariance/9/unset TestPMSCacheInvariance/9/empty TestPMSCacheInvariance/9/inherited TestPMSMetadataCorpus/9/unset TestPMSMetadataCorpus/9/empty TestPMSMetadataCorpus/9/explicit
+9	7.3.7	1917	3e5011e96a294b2732030b587bb8765e2bf5400c2c466669b7ddd91a994ecdd6	Manager	The historical implicit copy does not apply in this EAPI. Distinguish absent, empty and explicit runtime dependencies, including eclass declarations.	TestPMSCacheInvariance/9/unset TestPMSCacheInvariance/9/empty TestPMSCacheInvariance/9/inherited TestPMSMetadataCorpus/9/unset TestPMSMetadataCorpus/9/empty TestPMSMetadataCorpus/9/explicit
+9	7.4	1941	dc0031cd3459165de89195ccafdc7ae95483d97a5a101c696c5beda755b6f8c7	Manager	Maintain and restore ECLASS during nested inherit calls and unset it outside eclasses.	TestPMSMagicEclassVariables/9 TestPMSEnvironmentCorpus/9/eclasses/batch
+9	7.4	1944	c62dcf3ae2eecf875abb4891e811c4f3e8b8bd990de3046974e2884864ca3d39	Manager	Maintain and restore ECLASS during nested inherit calls and unset it outside eclasses.	TestPMSMagicEclassVariables/9 TestPMSEnvironmentCorpus/9/eclasses/batch
+9	7.4	1945	554d0162d31499042d19fc3140420bb809120fe52e0651b5c233de69be479302	Manager	Maintain and restore ECLASS during nested inherit calls and unset it outside eclasses.	TestPMSMagicEclassVariables/9 TestPMSEnvironmentCorpus/9/eclasses/batch
+9	7.4	1948	4e99fb230bfba2c6c97f3dfe8f07a128a0e1cc2af8a1c64d76d9458dcbe2e03e	Manager	Expose nested inherited names and preserve the full closure regardless of cache field order.	TestPMSMagicEclassVariables/9 TestPMSCacheInheritance/9 TestPMSMetadataCorpus/9/explicit TestPMSMetadataInvariance/9/inherited
+9	7.4	1949	6a467efab4160b9d8f3557824c36f3250cdf00006481e77bd1f1a19603fe3a27	Manager	Expose nested inherited names and preserve the full closure regardless of cache field order.	TestPMSMagicEclassVariables/9 TestPMSCacheInheritance/9 TestPMSMetadataCorpus/9/explicit TestPMSMetadataInvariance/9/inherited
+9	7.4	1953	742d16be9eff38cad6958eb8f4a276e9e115c3dfc4e3a0a796c77c9b97a735b9	Author	Forbids variable conditions on inheritance or phase definitions in the recipe.	-
+9	7.4	1955	fb0df06742eb66e0b305af4b3336c94d731f10cd7dda3866e2fe202302ed3dd3	Context	Introduces internal variables whose visibility to the ebuild is optional.	-
+9	7.4	1958	b8f42e97ab6194b9b3c8fb5fdea3e92cc8db9b159583faa5e021ebbb7069aa38	Manager	Use short names for ebuild and exported eclass phases and a hyphen for no phases. Optional legacy cache support is inactive.	TestPMSMetadataCorpus/9/unset TestPMSMetadataCorpus/9/empty TestPMSMetadataCorpus/9/explicit TestPMSMetadataInvariance/9/phases
+9	7.4	1959	d4ad96bb90e4423a7692d0c82ef079b7bb77f9cc4ed48a2b31501271050e5a08	Manager	Use short names for ebuild and exported eclass phases and a hyphen for no phases. Optional legacy cache support is inactive.	TestPMSMetadataCorpus/9/unset TestPMSMetadataCorpus/9/empty TestPMSMetadataCorpus/9/explicit TestPMSMetadataInvariance/9/phases
+9	7.4	1969	fa44b9d72e41aa543d22679690e6ef0e64e19f89ddb4b508be6a00af54fe1287	Author	Forbids variable conditions on inheritance or phase definitions in the recipe.	-
+9	7.4	1989	d19c42de90cd9a47eb1b4e9f610839e97d3972a19ec947edb8e666319410b791	Manager	Check the EAPI 9 export boundary for magic variables.	TestPMSMagicEclassVariables/9 TestPMSEnvironmentCorpus/9/eclasses/batch TestPMSEnvironmentCorpus/9/eclasses/split
 9	8.1	2100	f1f40766569b0a5380575a166decff3be0fe0725cbfaf4c6992253e05ef37d27	Open	-	-
 9	8.1	2102	9c67c7b1783fbb8ef6ede2b27c8887a9e07bce27c0e5060c091f7d1ab6f8331a	Open	-	-
 9	8.1	2107	05aea7c8a50fe1449f8725c65b88300e6a8a5b149f49b95e1629990542158985	Open	-	-

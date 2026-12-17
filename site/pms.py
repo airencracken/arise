@@ -264,7 +264,11 @@ CASE_SECTIONS = {
 	"internal/integration/retry": {
 		"TestPMSInterruptedUpgrade": ("9.2", "11.3"),
 	},
+	"internal/metadata": {
+		"TestPMSCacheInheritance": ("7.4", "14.1"),
+	},
 	"internal/integration": {
+		"TestPMSMetadataCorpus": ("7.2", "7.3", "7.3.7", "7.4"),
 		"TestPMSRemovalExecution": ("8.1", "9.1.12", "9.1.13", "9.2"),
 		"TestPMSBuildAvailability": ("8.1", "11.1.3", "12.3.4"),
 		"TestPMSRecipeTree": ("4.3",),
@@ -593,6 +597,10 @@ def case_references(package, case, eapi):
 			sections += ("14.1",)
 			if eapi == "9":
 				sections += ("14.3",)
+	elif name == "TestPMSCacheInheritance" and eapi == "9":
+		sections += ("14.3",)
+	elif name == "TestPMSMetadataInvariance":
+		sections += {"description": ("7.2",), "homepage": ("7.3",), "inherited": ("7.4",), "phases": ("7.4",)}.get(mode, ())
 	elif name == "TestPMSCacheInvariance":
 		sections += {"legacy": ("14.2",), "inherited": ("10.2",), "cached": ("14.1",), "unknown": ("14.1",)}.get(mode, ())
 		if eapi == "9" and mode in ("cached", "unknown"):

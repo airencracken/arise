@@ -1,8 +1,8 @@
 # PMS test results
 
-The [tested source](https://github.com/airencracken/arise/tree/5d4aec2a5583ac11fb60ad6680f85f971e461d12)
+The [tested source](https://github.com/airencracken/arise/tree/c8356cecb5c7c3c052d50f4e876979e7dbcbf3c6)
 is a development build for EAPIs 7, 8 and 9. It uses
-[Gentooling b736599](https://github.com/airencracken/gentooling/tree/b7365990b8a16f20103ffd794c09f55d1e0919d0).
+[Gentooling a0b5a18](https://github.com/airencracken/gentooling/tree/a0b5a18c8cbaad77c427bafd35da151898c9ac15).
 The [release criteria](PMS.md#release-criteria) still require review of
 the [open passages](PMS_REVIEW.md#review-prose-by-chapter) and indirect
 readers outside the [EAPI audit](PMS_EAPI.md).
@@ -11,7 +11,7 @@ readers outside the [EAPI audit](PMS_EAPI.md).
 
 | Suite | Passed | What it checks |
 | --- | ---: | --- |
-| Gentoo PMS | 3,219 | Package selection, metadata, phases, helpers, merging and removal |
+| Gentoo PMS | 3,243 | Package selection, metadata, phases, helpers, merging and removal |
 | Interoperability | 65 | Exchanges with Portage, pkgcore and their file formats |
 | Recovery | 166 | Repair plans, transaction interruption, rollback and rescue |
 
@@ -27,18 +27,64 @@ inherited rule removal and three Arise tests for repeated parents and
 local overrides. [Compare the results](DIFFERENCES.md#profile-policy) or
 [download the inputs](pms-profile-inputs.jsonl).
 
-The Portage metadata comparison checks the exact EAPI string. The
-live comparison passed for GCC, Portage, Python, glibc and OpenSSL. Run
-`go test -tags=live_portage -count=1 -v ./internal/integration -run '^TestAllComparisons$/^CompareMetadata$'`
-on a Gentoo host to repeat it.
-
 The [review inventory](PMS_REVIEW.md) covers 1,056 references, 317 conditional
 phrases, 17 footnotes and 97 other wording matches. The
 [instruction map](pms-steps.tsv) associates 598 algorithm instructions and
 108 variable descriptions with tests. The [passage inventory](pms-passages.tsv)
-tracks prose by chapter. Of 2,732 passages, 573 have been reviewed and
-2,159 remain open. These categories overlap. They
+tracks prose by chapter. Of 2,732 passages, 826 have been reviewed and
+1,906 remain open. These categories overlap. They
 cannot be added together to estimate a percentage of compliance.
+
+## Ebuild metadata
+
+Arise, Portage 3.0.82.2 and pkgcore 0.12.47 matched the expected values
+on all [nine inputs](pms-metadata.jsonl). A nested eclass supplies the
+description, slot, homepages and build dependency. The three variants
+per EAPI leave `RDEPEND` unset, set it to an empty value or supply an
+explicit runtime dependency. They also check which phases the ebuild
+and its eclasses define, including `-` when there are none.
+
+[Inspect the Portage and pkgcore values](pms-metadata-results.json).
+The comparison reads inherited names from the eclass cache and ignores
+order for `INHERITED`, `IUSE` and `DEFINED_PHASES`. A missing `RDEPEND`
+and an empty one both mean no runtime dependencies here. The Arise
+observations are checked by `TestPMSMetadataCorpus` in the Go events.
+
+Arise now keeps indirect eclasses even when a shorter `INHERITED` list
+follows the cache digest pairs. A separate build test changes the
+description, homepage or inherited names during `src_install`. Arise
+rejects all nine changes before publishing files or installed records.
+The saved environment still tracks lifecycle hooks added or removed
+during installation. These build checks cover Arise only.
+
+Run the [comparison](../../scripts/compare_metadata.py) on a Gentoo host
+with `egencache` and the pkgcore Python module. It sources the checked-in
+ebuilds in temporary repositories. Use trusted inputs only.
+
+```sh
+go run github.com/airencracken/gentooling/cmd/pmsmetadata > metadata.jsonl &&
+    cmp metadata.jsonl docs/compatibility/pms-metadata.jsonl
+go test -count=1 ./internal/metadata ./internal/integration ./internal/rebuild \
+    -run '^TestPMS(CacheInheritance|MetadataCorpus|MetadataInvariance)$'
+python3 -B scripts/compare_metadata.py > metadata-results.json
+```
+
+Run `make test-live-metadata` against a synced Gentoo tree. On the
+2026-12-14 snapshot, Arise and Gentooling read the expected inherited
+names from all 33,471 cache records. The [tree check](../../internal/metadata/cache_live_test.go)
+also passed Arise a shorter legacy list before and after the digest pairs
+for each of the 27,714 entries with multiple eclasses. Both orders
+preserved the full list.
+
+The same target separately evaluated 24 ebuilds per EAPI, including
+each edition’s largest cache entry, and compared a temporary overlay
+with Portage. The full-tree check reads caches. Only the sample and
+overlay checks source ebuilds.
+
+The Portage metadata comparison checks the exact EAPI string. The
+live comparison passed for GCC, Portage, Python, glibc and OpenSSL. Run
+`go test -tags=live_portage -count=1 -v ./internal/integration -run '^TestAllComparisons$/^CompareMetadata$'`
+on a Gentoo host to repeat it.
 
 ## Where the tests ran
 

@@ -1,7 +1,9 @@
+import contextlib
 import csv
 import io
 import json
 import unittest
+from unittest.mock import patch
 
 import pms_audit as audit
 
@@ -11,6 +13,14 @@ class AuditTest(unittest.TestCase):
 		with audit.PRIOR.open(encoding="utf-8", newline="") as stream:
 			self.prior = list(csv.DictReader(stream, delimiter="\t"))
 		self.queue = audit.read_queue()
+
+	def test_all_tracks_requires_userpriv_evidence(self):
+		error = io.StringIO()
+		with patch("sys.argv", ["pms_audit", "--all-tracks", "--events", "events.jsonl"]), \
+				contextlib.redirect_stderr(error), self.assertRaises(SystemExit) as failure:
+			audit.main()
+		self.assertEqual(failure.exception.code, 2)
+		self.assertIn("requires --userpriv-log", error.getvalue())
 
 	def test_full_inventory(self):
 		keys, cases, counts = audit.reconcile(self.prior, self.queue)
