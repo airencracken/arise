@@ -52,6 +52,11 @@ func runMaintainVDB(args []string) int {
 }
 
 func maintainVDB(ctx context.Context, r vdbrepair.Request, check bool) (int, error) {
+	if !check && !*pretend {
+		if err := r.CheckIdle(); err != nil {
+			return 1, err
+		}
+	}
 	doc, err := vdbrepair.Plan(ctx, r)
 	if err != nil {
 		return 1, err

@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
+	"github.com/airencracken/arise/internal/journal"
 	"github.com/airencracken/arise/internal/vdbrepair"
 )
 
@@ -116,4 +118,21 @@ func TestMaintainVDBDeclarationRepairRequiresReviewedPlan(t *testing.T) {
 		t.Fatalf("approved repair exit %d", code)
 	}
 	check("foo bar\n")
+}
+
+func TestMaintainVDBReportsInterruptedOperationBeforeNoOp(t *testing.T) {
+	root, vdb, repo, config := writeMoveInstCommandFixture(t)
+	defer setMoveInstGlobals(t, root, vdb, repo, config)()
+	r := vdbrepair.Request{Root: root, VDB: vdb, Backup: t.TempDir(), Journal: *journalDir}
+	j, err := journal.Begin(r.Journal, r.Root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer j.Rollback()
+	if code, err := maintainVDB(t.Context(), r, false); code != 1 || err == nil || !strings.Contains(err.Error(), "arise recover status") {
+		t.Fatalf("got %d %v", code, err)
+	}
+	if code, err := maintainVDB(t.Context(), r, true); code != 0 || err != nil {
+		t.Fatalf("read-only check: %d %v", code, err)
+	}
 }

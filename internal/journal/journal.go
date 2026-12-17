@@ -61,6 +61,9 @@ type Journal struct {
 	state    State
 	captured map[string]bool
 	io       journalIO
+	// Entries present in state.json before reading the append-only log.
+	inlineEntries int
+	needsActive   bool
 }
 
 type journalFile interface {
@@ -238,6 +241,7 @@ func Open(dir string) (*Journal, error) {
 	if (state.Version < 1 || state.Version > Version) || state.Root == "" || !filepath.IsAbs(state.Root) || (filepath.Clean(state.Root) == string(filepath.Separator) && !state.LiveRoot) || (filepath.Clean(state.Root) != string(filepath.Separator) && state.LiveRoot) {
 		return nil, fmt.Errorf("journal: invalid state")
 	}
+	inlineEntries := len(state.Entries)
 	if state.Version >= 3 && state.Status == "active" {
 		logged, err := readEntryLog(dir)
 		if err != nil {
@@ -248,7 +252,7 @@ func Open(dir string) (*Journal, error) {
 	if err := validateStateEntries(state); err != nil {
 		return nil, err
 	}
-	j := &Journal{dir: dir, state: state, captured: make(map[string]bool), io: systemJournalIO}
+	j := &Journal{dir: dir, state: state, inlineEntries: inlineEntries, captured: make(map[string]bool), io: systemJournalIO}
 	for _, entry := range state.Entries {
 		j.captured[entry.Path] = true
 	}
@@ -308,12 +312,24 @@ func (j *Journal) Status() string { return j.state.Status }
 func (j *Journal) Root() string   { return j.state.Root }
 func (j *Journal) LiveRoot() bool { return j.state.LiveRoot }
 
+// Caller holds j.mu. An uncertain state publication can be retried or
+// rolled back, but additional writes might be hidden by a terminal marker.
+func (j *Journal) canCapture(action string) error {
+	if j.state.Status != "active" {
+		return fmt.Errorf("journal: %s on %s operation", action, j.state.Status)
+	}
+	if j.needsActive {
+		return fmt.Errorf("journal: cannot %s after failed state sync", action)
+	}
+	return nil
+}
+
 // Capture durably records a path's preimage before its first mutation.
 func (j *Journal) Capture(path string) error {
 	j.mu.Lock()
 	defer j.mu.Unlock()
-	if j.state.Status != "active" {
-		return fmt.Errorf("journal: capture on %s operation", j.state.Status)
+	if err := j.canCapture("capture"); err != nil {
+		return err
 	}
 	resolved, relative, err := j.confined(path)
 	if err != nil {
@@ -347,8 +363,8 @@ func (j *Journal) Capture(path string) error {
 func (j *Journal) CaptureBatch(paths []string) error {
 	j.mu.Lock()
 	defer j.mu.Unlock()
-	if j.state.Status != "active" {
-		return fmt.Errorf("journal: capture batch on %s operation", j.state.Status)
+	if err := j.canCapture("capture batch"); err != nil {
+		return err
 	}
 	start := len(j.state.Entries)
 	var entries []Entry
@@ -453,8 +469,8 @@ func (j *Journal) prepareEntry(resolved, relative string, index int) (Entry, boo
 func (j *Journal) CaptureAbsentTree(path string) error {
 	j.mu.Lock()
 	defer j.mu.Unlock()
-	if j.state.Status != "active" {
-		return fmt.Errorf("journal: capture absent tree on %s operation", j.state.Status)
+	if err := j.canCapture("capture absent tree"); err != nil {
+		return err
 	}
 	resolved, relative, err := j.confined(path)
 	if err != nil {
@@ -642,6 +658,13 @@ func (j *Journal) Rollback() error {
 	if j.state.Status == "committed" {
 		return fmt.Errorf("journal: committed operation cannot roll back")
 	}
+	// The last terminal rename may have succeeded even if syncing its
+	// directory failed. Ensure a crash during restore remains recoverable.
+	if j.needsActive {
+		if err := j.persist(); err != nil {
+			return fmt.Errorf("journal: cannot reactivate before rollback: %w", err)
+		}
+	}
 	for index := len(j.state.Entries) - 1; index >= 0; index-- {
 		entry := j.state.Entries[index]
 		target, _, err := j.confined(filepath.Join(j.state.Root, entry.Path))
@@ -738,7 +761,12 @@ func (j *Journal) confined(path string) (string, string, error) {
 }
 
 func (j *Journal) persist() error {
-	data, err := json.MarshalIndent(j.state, "", "  ")
+	state := j.state
+	if state.Status == "active" && state.Version >= 3 {
+		// Open appends the durable log for active journals only.
+		state.Entries = state.Entries[:j.inlineEntries]
+	}
+	data, err := json.MarshalIndent(state, "", "  ")
 	if err != nil {
 		return err
 	}
@@ -759,7 +787,12 @@ func (j *Journal) persist() error {
 	if err := j.io.rename(temporary, filepath.Join(j.dir, "state.json")); err != nil {
 		return fmt.Errorf("journal: publish state: %w", err)
 	}
-	return j.io.syncDirectory(j.dir)
+	if err := j.io.syncDirectory(j.dir); err != nil {
+		j.needsActive = true
+		return err
+	}
+	j.needsActive = false
+	return nil
 }
 
 func syncDirectory(path string) error {

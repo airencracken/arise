@@ -1210,3 +1210,67 @@ func TestRollbackKeepsExistingDirectory(t *testing.T) {
 		})
 	}
 }
+
+// A failed directory fsync can leave the terminal marker visible. A second
+// failure must not allow a partial restore behind a "committed" marker.
+func TestRollbackAfterCommitDirectorySyncFailure(t *testing.T) {
+	root, base := t.TempDir(), t.TempDir()
+	path := filepath.Join(root, "payload")
+	write := func(contents string) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(contents), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(contents string) {
+		t.Helper()
+		got, err := os.ReadFile(path)
+		if err != nil || string(got) != contents {
+			t.Fatalf("payload %q, expected %q: %v", got, contents, err)
+		}
+	}
+	write("old")
+	j, err := Begin(base, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := j.Capture(path); err != nil {
+		t.Fatal(err)
+	}
+	write("new")
+	j.io = faultJournalIO("directory sync")
+	if err := j.Commit(); err == nil {
+		t.Fatal("commit unexpectedly succeeded")
+	}
+	j.io = systemJournalIO
+	if err := j.Capture(path); err == nil {
+		t.Error("capture allowed behind a possibly committed marker")
+	}
+	if err := j.CaptureBatch([]string{path}); err == nil {
+		t.Error("batch allowed behind a possibly committed marker")
+	}
+	if err := j.CaptureAbsentTree(filepath.Join(root, "new")); err == nil {
+		t.Error("tree allowed behind a possibly committed marker")
+	}
+	j.io = faultJournalIO("rename")
+	if err := j.Rollback(); err == nil {
+		t.Fatal("expected reactivation failure")
+	}
+	check("new")
+	j.io = faultJournalIO("directory sync")
+	if err := j.Rollback(); err == nil {
+		t.Fatal("expected reactivation sync failure")
+	}
+	check("new")
+	reopened, err := Open(j.Dir())
+	if err != nil || reopened.Status() != "active" || reopened.Summary().Entries != 1 {
+		t.Fatalf("reopen after interrupted rollback: %v, %v", reopened, err)
+	}
+	if _, err := RecoverActive(base, root); err != nil {
+		t.Fatal(err)
+	}
+	check("old")
+	if ids, err := RecoverActive(base, root); err != nil || len(ids) != 0 {
+		t.Fatalf("retried terminal operation: %v, %v", ids, err)
+	}
+}

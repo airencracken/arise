@@ -224,6 +224,19 @@ func (d *Document) inspect(pkg vdb.Package) error {
 	return nil
 }
 
+// CheckIdle identifies interrupted work before a no-op or digest check
+// can hide it. Apply repeats the check under the VDB lock.
+func (r Request) CheckIdle() error {
+	active, err := journal.ActiveForRoot(r.Journal, "--all-active", r.Root)
+	if err != nil {
+		return err
+	}
+	if len(active) > 0 {
+		return fmt.Errorf("active operation journal found, inspect arise recover status first")
+	}
+	return nil
+}
+
 // Apply rebuilds the plan under Portage's lock. Saved JSON is never executed.
 func Apply(ctx context.Context, r Request, digest string) error {
 	if err := r.validate(); err != nil {
@@ -234,12 +247,8 @@ func Apply(ctx context.Context, r Request, digest string) error {
 		return err
 	}
 	defer lock.Release()
-	active, err := journal.ActiveForRoot(r.Journal, "--all-active", r.Root)
-	if err != nil {
+	if err := r.CheckIdle(); err != nil {
 		return err
-	}
-	if len(active) > 0 {
-		return fmt.Errorf("active operation journal found, inspect arise recover status first")
 	}
 	current, err := Plan(ctx, r)
 	if err != nil {
