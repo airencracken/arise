@@ -226,17 +226,17 @@ eqatag() {
 contains_word() { has "$@"; }
 find0() { find -files0-from - "$@"; }
 ___arise_add_sandbox_path() {
-	local variable=${1-} path
+	local __arise_variable=${1-} __arise_path
 	shift || return 2
-	for path in "$@"; do
-		[[ $path ]] || continue
-		if [[ ${!variable-} ]]; then
-			printf -v "$variable" '%s:%s' "${!variable}" "$path"
+	for __arise_path in "$@"; do
+		[[ $__arise_path ]] || continue
+		if [[ ${!__arise_variable-} ]]; then
+			printf -v "$__arise_variable" '%s:%s' "${!__arise_variable}" "$__arise_path"
 		else
-			printf -v "$variable" '%s' "$path"
+			printf -v "$__arise_variable" '%s' "$__arise_path"
 		fi
 	done
-	export "${variable?}" || return 125
+	export "${__arise_variable?}" || return 125
 }
 addread() { ___arise_add_sandbox_path SANDBOX_READ "$@"; }
 addwrite() { ___arise_add_sandbox_path SANDBOX_WRITE "$@"; }

@@ -14,7 +14,9 @@ func TestPMSSandboxCommands(t *testing.T) {
 	if _, err := exec.LookPath("sandbox"); err != nil {
 		t.Skip("Gentoo sandbox unavailable")
 	}
-	const setup = `src_install() {
+	const setup = `# Ordinary globals must not interfere with any policy update.
+readonly variable=untouched path=untouched
+src_install() {
 	local input="$WORKDIR/input file" output="$WORKDIR/output file"
 	local -x SANDBOX_WRITE="$T:/dev/null" SANDBOX_PREDICT="$T"
 	local -x SANDBOX_READ="/bin:/usr:/lib:/lib64:/etc:/proc:/dev:$T:$S"

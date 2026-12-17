@@ -44,6 +44,7 @@ def worker_cases(eapi):
 			"phase", "global", "metadata", "ifs", "escapes", "partial", "stop", "nul",
 			"decimal", "failure", "redirect", "diagnostic", "marker", "exit",
 		)],
+		f"TestPMSCommandStatus/{eapi}",
 		*[f"TestPMSNonfatalInvocation/{eapi}/{case}" for case in ("function", "external", "leading-dash")],
 		*[f"TestPMSWorkerStartup/{eapi}/{case}" for case in (
 			"metadata", "phase", "unset", "snapshot", "compat", "batch", "split",

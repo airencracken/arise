@@ -35,6 +35,7 @@ WORKER_SECTIONS = {
 	"TestSupportedEAPIDefaultAndLifecycleMatrix": ("9.1",),
 	"TestBashWorkerElogInCommandSubstitution": ("12.3.5",),
 	"TestPMSOutput": ("12.3.5",),
+	"TestPMSCommandStatus": ("12.3.1", "12.3.6"),
 	"TestPMSNonfatalInvocation": ("12.3.1",),
 	"TestPMSInstallFailures": ("12.3.1",),
 	"TestPMSBuildEnvironment": ("11.1",),
