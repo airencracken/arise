@@ -102,3 +102,31 @@ func TestPMSCacheInheritance(t *testing.T) {
 		})
 	}
 }
+
+func TestPMSHomepageCache(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			dir := t.TempDir()
+			path := filepath.Join(dir, "entry")
+			source := []byte("EAPI=" + api + "\nSLOT=0\n")
+			for _, tc := range []struct {
+				value string
+				valid bool
+			}{
+				{"https://one.invalid/ https://two.invalid/", true},
+				{"implicit? ( https://one.invalid/ )", api != "9"},
+				{"( )", false}, {"https://one.invalid/ -> new", false},
+			} {
+				entry := string(source) + "HOMEPAGE=" + tc.value + "\n_md5_=" + SourceDigest(source) + "\n"
+				if err := os.WriteFile(path, []byte(entry), 0644); err != nil {
+					t.Fatal(err)
+				}
+				m := PackageMetadata{EAPI: api, HOMEPAGE: "original"}
+				ok := NewEclassDigests(dir).ReadMD5Cache(path, source, &m)
+				if ok != tc.valid || ok && m.HOMEPAGE != tc.value || !ok && (m.HOMEPAGE != "original" || m.SLOT != "") {
+					t.Errorf("%q: accepted=%t, homepage=%q slot=%q", tc.value, ok, m.HOMEPAGE, m.SLOT)
+				}
+			}
+		})
+	}
+}

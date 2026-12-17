@@ -153,7 +153,7 @@ func ValidateSourceExpressions(fields map[string]string) error {
 	if err := depstring.ValidateDeclarations(fields["IUSE"], fields["KEYWORDS"]); err != nil {
 		return err
 	}
-	if err := depstring.ValidateMetadata(nil, api, fields["LICENSE"], fields["RESTRICT"], fields["PROPERTIES"], fields["SRC_URI"]); err != nil {
+	if err := depstring.ValidateMetadata(nil, api, fields["LICENSE"], fields["RESTRICT"], fields["PROPERTIES"], fields["SRC_URI"], fields["HOMEPAGE"]); err != nil {
 		return err
 	}
 	if raw := fields["REQUIRED_USE"]; raw != "" {

@@ -2408,7 +2408,7 @@ func expandBuiltSlotOperators(metadata map[string]string, cfg *RebuildConfig) er
 				return err
 			}
 		}
-		if err := depstring.ValidateMetadata(domain, eapi, metadata["LICENSE"], metadata["RESTRICT"], metadata["PROPERTIES"], metadata["SRC_URI"]); err != nil {
+		if err := depstring.ValidateMetadata(domain, eapi, metadata["LICENSE"], metadata["RESTRICT"], metadata["PROPERTIES"], metadata["SRC_URI"], metadata["HOMEPAGE"]); err != nil {
 			return err
 		}
 	}

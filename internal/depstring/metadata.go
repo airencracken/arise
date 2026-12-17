@@ -46,7 +46,12 @@ func ValidateDeclarations(iuse, keywords string) error {
 // ValidateMetadata checks the remaining PMS 8.2 specification fields.
 // REQUIRED_USE and package atoms have their own grammars. License choices
 // are validated here and evaluated separately by license policy.
-func ValidateMetadata(domain map[string]bool, eapi, license, restrict, properties, srcURI string) error {
+func ValidateMetadata(domain map[string]bool, eapi, license, restrict, properties, srcURI, homepage string) error {
+	if homepage != "" && (eapi == "7" || eapi == "8" || eapi == "9") {
+		if err := gentooling.ValidateHomepage(homepage, eapi, domain); err != nil {
+			return err
+		}
+	}
 	for _, item := range [...]struct{ field, raw string }{
 		{"LICENSE", license}, {"RESTRICT", restrict}, {"PROPERTIES", properties}, {"SRC_URI", srcURI},
 	} {

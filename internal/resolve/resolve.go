@@ -387,6 +387,7 @@ type VersionInfo struct {
 	RepositoryPath          string
 	EAPIDeprecated          bool
 	SrcURI                  string
+	Homepage                string
 	Restrict                string
 	EAPI                    string
 }
@@ -3548,7 +3549,7 @@ func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo
 					return nil, fmt.Errorf("%s: %w", node.Atom.CP(), err)
 				}
 			}
-			if err := depstring.ValidateMetadata(r.baseUseByVersion[vi], chosenEAPI, vi.License, vi.Restrict, vi.Properties, vi.SrcURI); err != nil {
+			if err := depstring.ValidateMetadata(r.baseUseByVersion[vi], chosenEAPI, vi.License, vi.Restrict, vi.Properties, vi.SrcURI, vi.Homepage); err != nil {
 				return nil, fmt.Errorf("%s: %w", node.Atom.CP(), err)
 			}
 		}

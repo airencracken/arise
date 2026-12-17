@@ -38,6 +38,7 @@ type AvailableRecord struct {
 	LICENSE     string `json:"license,omitempty"`
 	REQUIREDUSE string `json:"required_use,omitempty"`
 	SRCURI      string `json:"src_uri,omitempty"`
+	Homepage    string `json:"homepage,omitempty"`
 }
 
 // Decode validates a captured snapshot before it is admitted to a replay.
@@ -78,7 +79,7 @@ func (snapshot Snapshot) AvailableMetadata() ([]*metadata.PackageMetadata, error
 			DEPEND: record.DEPEND, RDEPEND: record.RDEPEND, BDEPEND: record.BDEPEND,
 			IDEPEND: record.IDEPEND, PDEPEND: record.PDEPEND, IUSE: record.IUSE,
 			KEYWORDS: record.KEYWORDS, LICENSE: record.LICENSE,
-			REQUIRED_USE: record.REQUIREDUSE, SRC_URI: record.SRCURI,
+			REQUIRED_USE: record.REQUIREDUSE, SRC_URI: record.SRCURI, HOMEPAGE: record.Homepage,
 		})
 	}
 	return result, nil
@@ -145,7 +146,7 @@ func capture(db *badger.DB, vdbPath string, snapshot Snapshot) (Snapshot, error)
 			Priority: m.RepositoryPriority, DEPEND: m.DEPEND, RDEPEND: m.RDEPEND,
 			BDEPEND: m.BDEPEND, IDEPEND: m.IDEPEND, PDEPEND: m.PDEPEND,
 			IUSE: m.IUSE, KEYWORDS: m.KEYWORDS, LICENSE: m.LICENSE,
-			REQUIREDUSE: m.REQUIRED_USE, SRCURI: m.SRC_URI,
+			REQUIREDUSE: m.REQUIRED_USE, SRCURI: m.SRC_URI, Homepage: m.HOMEPAGE,
 		})
 		return nil
 	})

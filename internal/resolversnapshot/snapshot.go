@@ -21,7 +21,7 @@ var ErrIncompatible = errors.New("resolver snapshot: incompatible schema")
 const (
 	filename = "resolver.arise"
 	magic    = "ARISE-RESOLVER"
-	schema   = uint32(3)
+	schema   = uint32(4)
 )
 
 type header struct {
@@ -36,7 +36,7 @@ type Record struct {
 	EAPIBanned, EAPIDeprecated                       bool
 	Category, Package, Version                       string
 	Depend, Rdepend, Bdepend, Idepend, Pdepend       string
-	SrcURI, Slot, Subslot, Keywords, Iuse            string
+	Homepage, SrcURI, Slot, Subslot, Keywords, Iuse  string
 	License, RequiredUse, Restrict, Properties, EAPI string
 }
 
@@ -132,7 +132,7 @@ func fromMetadata(m *metadata.PackageMetadata) Record {
 		EAPIBanned: m.EAPIBanned, EAPIDeprecated: m.EAPIDeprecated,
 		Category: m.Category, Package: m.Package, Version: m.Version,
 		Depend: m.DEPEND, Rdepend: m.RDEPEND, Bdepend: m.BDEPEND, Idepend: m.IDEPEND, Pdepend: m.PDEPEND,
-		SrcURI: m.SRC_URI, Slot: m.SLOT, Subslot: m.Subslot, Keywords: m.KEYWORDS, Iuse: m.IUSE,
+		Homepage: m.HOMEPAGE, SrcURI: m.SRC_URI, Slot: m.SLOT, Subslot: m.Subslot, Keywords: m.KEYWORDS, Iuse: m.IUSE,
 		License: m.LICENSE, RequiredUse: m.REQUIRED_USE, Restrict: m.RESTRICT, Properties: m.PROPERTIES, EAPI: m.EAPI,
 	}
 }
@@ -144,7 +144,7 @@ func (r Record) metadata() *metadata.PackageMetadata {
 		EAPIBanned: r.EAPIBanned, EAPIDeprecated: r.EAPIDeprecated,
 		Category: r.Category, Package: r.Package, Version: r.Version,
 		DEPEND: r.Depend, RDEPEND: r.Rdepend, BDEPEND: r.Bdepend, IDEPEND: r.Idepend, PDEPEND: r.Pdepend,
-		SRC_URI: r.SrcURI, SLOT: r.Slot, Subslot: r.Subslot, KEYWORDS: r.Keywords, IUSE: r.Iuse,
+		HOMEPAGE: r.Homepage, SRC_URI: r.SrcURI, SLOT: r.Slot, Subslot: r.Subslot, KEYWORDS: r.Keywords, IUSE: r.Iuse,
 		LICENSE: r.License, REQUIRED_USE: r.RequiredUse, RESTRICT: r.Restrict, PROPERTIES: r.Properties, EAPI: r.EAPI,
 	}
 }

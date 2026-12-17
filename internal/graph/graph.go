@@ -520,7 +520,7 @@ func (nodes ResolverNodes) ToResolveGraph() *resolve.DepGraph {
 			vi.Depend, vi.Rdepend = m.DEPEND, m.RDEPEND
 			vi.Bdepend, vi.Idepend, vi.Pdepend = m.BDEPEND, m.IDEPEND, m.PDEPEND
 			vi.IUse, vi.RequiredUse, vi.License = m.IUSE, m.REQUIRED_USE, m.LICENSE
-			vi.Properties = m.PROPERTIES
+			vi.Properties, vi.Homepage = m.PROPERTIES, m.HOMEPAGE
 			vi.RepositoryPath, vi.SrcURI, vi.Restrict, vi.EAPI = m.RepositoryPath, m.SRC_URI, m.RESTRICT, m.EAPI
 			vi.DependencyMetadataKnown = true
 		}

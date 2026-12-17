@@ -32,7 +32,7 @@ func TestPMSGroupSyntax(t *testing.T) {
 						_, err = ParseRequiredUseFor(expr, domain)
 					default:
 						fields := map[string]string{field: expr}
-						err = ValidateMetadata(domain, api, fields["LICENSE"], fields["RESTRICT"], fields["PROPERTIES"], fields["SRC_URI"])
+						err = ValidateMetadata(domain, api, fields["LICENSE"], fields["RESTRICT"], fields["PROPERTIES"], fields["SRC_URI"], fields["HOMEPAGE"])
 					}
 					if (err == nil) != want {
 						t.Errorf("%s %q: want valid=%v, got %v", field, expr, want, err)

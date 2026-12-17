@@ -39,7 +39,7 @@ func TestLiveDependencyFlags(t *testing.T) {
 		for _, u := range strings.Fields(m.IUSE) {
 			domain[strings.TrimLeft(u, "+-")] = true
 		}
-		if err := depstring.ValidateMetadata(domain, m.EAPI, m.LICENSE, m.RESTRICT, m.PROPERTIES, m.SRC_URI); err != nil {
+		if err := depstring.ValidateMetadata(domain, m.EAPI, m.LICENSE, m.RESTRICT, m.PROPERTIES, m.SRC_URI, m.HOMEPAGE); err != nil {
 			t.Fatalf("%s: %v", cpv, err)
 		}
 		for class, expr := range map[string]string{

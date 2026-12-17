@@ -20,7 +20,7 @@ func TestCapturePreservesAndSortsAllState(t *testing.T) {
 	}
 	defer db.Close()
 	entries := []*metadata.PackageMetadata{
-		{Repository: "local", RepositoryPath: "/repos/local", RepositoryPriority: 10, Category: "app-editors", Package: "vim", Version: "9.1", SLOT: "0", EAPI: "8", RDEPEND: "dev-libs/libfoo", IUSE: "+gtk", REQUIRED_USE: "gtk"},
+		{Repository: "local", RepositoryPath: "/repos/local", RepositoryPriority: 10, Category: "app-editors", Package: "vim", Version: "9.1", SLOT: "0", EAPI: "8", RDEPEND: "dev-libs/libfoo", IUSE: "+gtk", REQUIRED_USE: "gtk", HOMEPAGE: "gtk? ( https://example.org )"},
 		{Repository: "gentoo", RepositoryPath: "/repos/gentoo", Category: "app-editors", Package: "vim", Version: "9.0", SLOT: "0", EAPI: "8"},
 		{Repository: "gentoo", RepositoryPath: "/repos/gentoo", Category: "app-editors", Package: "vim", Version: "9.1", SLOT: "0", EAPI: "8"},
 	}
@@ -100,7 +100,7 @@ func TestCapturePreservesAndSortsAllState(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if availableMetadata[2].RepositoryPath != "repositories/local" || availableMetadata[2].RDEPEND != "dev-libs/libfoo" {
+	if availableMetadata[2].HOMEPAGE != entries[0].HOMEPAGE || availableMetadata[2].RepositoryPath != "repositories/local" || availableMetadata[2].RDEPEND != "dev-libs/libfoo" {
 		t.Fatalf("available replay lost state: %+v", availableMetadata[2])
 	}
 	if installedPackages[0].RDepend != "dev-libs/openssl" || !reflect.DeepEqual(installedPackages[0].Use, []string{"ssl", "threads"}) {
