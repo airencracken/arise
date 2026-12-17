@@ -281,6 +281,40 @@ go test -count=1 ./internal/phaseproto -run '^TestPMSLibraryDestination$'
 python3 -B scripts/compare_library_helpers.py /usr/lib/portage/python3.14 /usr/lib/pkgcore/ebd
 ```
 
+## Interactive source packages
+
+**Open.** All three managers selected the requested version in all 12
+pretend cases. Only emerge marked active cases with an `I`. Arise refused
+those cases at source preflight, even though the test recipe never
+prompts. This matters when planning an unattended upgrade.
+
+| PROPERTIES | USE | Arise plan | emerge plan | pmerge plan | Arise preflight |
+| --- | --- | --- | --- | --- | --- |
+| Empty | `-cdinstall` | Selected | Selected | Selected | Passed |
+| `cdinstall? ( interactive )` | `-cdinstall` | Selected | Selected | Selected | Passed |
+| `cdinstall? ( interactive )` | `cdinstall` | Selected | Selected, I | Selected | Refused |
+| `interactive` | `-cdinstall` | Selected | Selected, I | Selected | Refused |
+
+[PMS §7.3.5](https://projects.gentoo.org/pms/9/pms.html#properties)
+allows a package to declare that it may need a terminal.
+[Section 9.1.14](https://projects.gentoo.org/pms/9/pms.html#pkgconfig)
+reserves prompting for `pkg_config`. The open question is how to handle
+a valid declaration while keeping source phases unattended. The display
+marker is a tool convention. We tested only pretend plans for Portage
+and pkgcore.
+
+[Download the plans](interactive-plans.tsv). Each row records whether
+the selected package showed an `I` or no marker (`-`). Repeat the comparison
+and the [Arise preflight test](../../internal/rebuild/interactive_test.go)
+for EAPIs 7, 8 and 9 in disposable roots with the following commands.
+
+```sh
+make static
+python3 -B scripts/compare_interactive.py ./arise > plans.tsv
+diff -u docs/compatibility/interactive-plans.tsv plans.tsv
+go test -count=1 -v ./internal/rebuild -run '^TestInteractiveSourcePreflight$'
+```
+
 ## Reproduce a result
 
 Run the comparisons from the Arise checkout with Portage and pkgcore
@@ -294,7 +328,9 @@ python3 -B scripts/compare_use_commands.py > use-commands.jsonl
 make compare-version-operators
 python3 -B scripts/compare_profile_stacking.py > profile-results.json
 python3 -I -B scripts/compare_profile_policy.py > policy-results.json
-make static\npython3 -B scripts/compare_blockers.py ./arise > blocker-results.jsonl\npython3 -B scripts/compare_working_directories.py --local-group > cwd-results.json
+make static
+python3 -B scripts/compare_blockers.py ./arise > blocker-results.jsonl
+python3 -B scripts/compare_working_directories.py --local-group > cwd-results.json
 python3 -I -B scripts/compare_phase_environment.py --local-group > environment-results.json
 python3 -B scripts/compare_phase_variables.py --local-group > variable-results.json
 ```

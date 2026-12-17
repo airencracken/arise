@@ -79,6 +79,7 @@ class SiteTests(unittest.TestCase):
 			self.assertIn("differences.html", self.pages[origin].links)
 		self.assertIn("differences.json", page.links)
 		self.assertIn("library-destinations.tsv", page.links)
+		self.assertIn("interactive-plans.tsv", page.links)
 		self.assertIn("#library-empty-abi", page.links)
 		self.assertIn("#library-empty-map", page.links)
 		self.assertIn('value="library"', page.html)
@@ -299,7 +300,7 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 	def test_review_downloads(self):
 		self.assertIn("pms-review.html", self.pages["evidence.html"].links)
 		for file in ("pms-prior.tsv", "pms-review.tsv", "pms-structures.tsv", "pms-variables.jsonl", "pms-cells.tsv", "pms-assertions.tsv", "pms-conditions.tsv",
-			"pms-footnotes.tsv", "pms-prose.tsv", "pms-steps.tsv", "library-destinations.tsv",
+			"pms-footnotes.tsv", "pms-prose.tsv", "pms-steps.tsv", "library-destinations.tsv", "interactive-plans.tsv",
 			"pms-run.jsonl", "pms-guest.txt", "pms-userpriv.txt"):
 			self.assertIn(file, self.pages["evidence.html"].links)
 			self.assertEqual((OUT / file).read_bytes(), (ROOT / "docs/compatibility" / file).read_bytes())
@@ -307,7 +308,7 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 	def test_recorded_results(self):
 		for name in ("index", "pms", "evidence"):
 			self.assertIn("pms-results.html", self.pages[name + ".html"].links)
-		for file in ("pms-run.jsonl", "pms-guest.txt", "pms-userpriv.txt", "pms-steps.tsv", "library-destinations.tsv"):
+		for file in ("pms-run.jsonl", "pms-guest.txt", "pms-userpriv.txt", "pms-steps.tsv", "library-destinations.tsv", "interactive-plans.tsv"):
 			self.assertIn(file, self.pages["pms-results.html"].links)
 		import csv
 		with (OUT / "library-destinations.tsv").open() as stream:

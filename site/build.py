@@ -20,7 +20,7 @@ REPO = "https://github.com/airencracken/arise"
 REVIEW_FILES = (
 	"pms-prior.tsv", "pms-review.tsv", "pms-structures.tsv", "pms-variables.jsonl",
 	"pms-cells.tsv", "pms-assertions.tsv", "pms-conditions.tsv", "pms-footnotes.tsv",
-	"pms-prose.tsv", "pms-steps.tsv", "library-destinations.tsv", "pms-run.jsonl", "pms-guest.txt", "pms-userpriv.txt",
+	"pms-prose.tsv", "pms-steps.tsv", "library-destinations.tsv", "interactive-plans.tsv", "pms-run.jsonl", "pms-guest.txt", "pms-userpriv.txt",
 )
 VERSION = re.search(r"^PROJECT_VERSION := ([\d.]+)$", (ROOT / "Makefile").read_text(), re.M)[1]
 README = (ROOT / "README.md").read_text()
@@ -233,8 +233,9 @@ The file lists required cases and references. Run the suites above to collect re
 <a download href="pms-conditions.tsv">conditional wording</a>,
 <a download href="pms-footnotes.tsv">footnotes</a>,
 <a download href="pms-prose.tsv">guarantees and errors</a>,
-<a download href="pms-steps.tsv">algorithm steps and variable descriptions</a> and
-<a download href="library-destinations.tsv">library helper comparison</a> as TSV.
+<a download href="pms-steps.tsv">algorithm steps and variable descriptions</a>,
+<a download href="library-destinations.tsv">library helper comparison</a> and
+<a download href="interactive-plans.tsv">interactive package plans</a> as TSV.
 See the <a href="pms-review.html">conformance review</a> for scope and remaining checks.</p>
 <p>Download the <a download href="pms-variables.jsonl">phase variable expectations (JSON Lines)</a>
 or see <a href="phase-environment.html">how to check shell and child process values</a>.</p>

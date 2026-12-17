@@ -103,3 +103,9 @@ six differences in 27 inputs. Each involves the distinction between an
 unset variable and a variable with an empty value.
 [Download the inputs and destinations](library-destinations.tsv) or
 [browse the other disagreements](DIFFERENCES.md).
+
+The [interactive package comparison](DIFFERENCES.md#interactive-source-packages)
+found six cases where Arise selected a package and then refused it at
+source preflight. Only emerge flagged those cases in the plan.
+[Download the 12 comparisons](interactive-plans.tsv). This follow-up
+probe is separate from the recorded suite totals.
