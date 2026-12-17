@@ -28,24 +28,25 @@ type dependencyFinding struct {
 }
 
 type dependencyReport struct {
-	slots       map[string]string
-	Schema      int                            `json:"schema"`
-	Records     int                            `json:"records_read"`
-	Without     []string                       `json:"without,omitempty"`
-	Before      int                            `json:"before"`
-	Owners      []string                       `json:"affected_packages"`
-	Findings    []dependencyFinding            `json:"findings"`
-	Rebuild     []string                       `json:"rebuild_preview_targets,omitempty"`
-	Unavailable []string                       `json:"no_visible_source,omitempty"`
-	Scope       string                         `json:"scope"`
-	FlagGaps    []planvalidate.ProviderFlagGap `json:"provider_flag_gaps,omitempty"`
+	slots             map[string]string
+	Schema            int                             `json:"schema"`
+	Records           int                             `json:"records_read"`
+	Without           []string                        `json:"without,omitempty"`
+	Before            int                             `json:"before"`
+	Owners            []string                        `json:"affected_packages"`
+	Findings          []dependencyFinding             `json:"findings"`
+	Rebuild           []string                        `json:"rebuild_preview_targets,omitempty"`
+	Unavailable       []string                        `json:"no_visible_source,omitempty"`
+	Scope             string                          `json:"scope"`
+	FlagGaps          []planvalidate.ProviderFlagGap  `json:"provider_flag_gaps,omitempty"`
+	ProviderConflicts []planvalidate.ProviderConflict `json:"provider_conflicts,omitempty"`
 }
 
 func runDoctorDeps(args []string, index string) int {
 	const usage = "Usage: arise [--json] doctor deps [--suggest | --without category/package-version ...]"
 	if len(args) == 1 && (args[0] == "--help" || args[0] == "-h") {
 		fmt.Println(usage)
-		fmt.Println("Check installed dependencies and group missing USE declarations by provider. Verify the original build before changing metadata.")
+		fmt.Println("Check installed dependencies and group version, subslot and USE problems by provider. Verify the original build before changing metadata.")
 		return 0
 	}
 	suggest := len(args) == 1 && args[0] == "--suggest"
@@ -129,7 +130,7 @@ func diagnoseDependencies(ctx context.Context, path string, without []string, cf
 		existing[item] = true
 	}
 	report := dependencyReport{Schema: 1, Records: len(pkgs), Without: without, Before: len(before), Owners: []string{}, Findings: []dependencyFinding{}, Scope: "Installed RDEPEND, PDEPEND and REQUIRED_USE only. This does not check world selection, file ownership or ELF linkage."}
-	report.FlagGaps = planvalidate.ProviderFlagGaps(state, after)
+	report.FlagGaps, report.ProviderConflicts = planvalidate.ExplainProviders(state, after)
 	owners := map[string]bool{}
 	for _, item := range after {
 		if item.Package != "" && !owners[item.Package] {
@@ -263,6 +264,7 @@ func writeDependencyReport(w io.Writer, r dependencyReport, machine bool) error 
 		fmt.Fprintf(&b, "Simulated without %d records. Original findings: %d. No packages changed.\n", len(r.Without), r.Before)
 	}
 	writeProviderGaps(&b, r.FlagGaps, *verbose)
+	writeProviderConflicts(&b, r.ProviderConflicts, *verbose)
 	for _, f := range r.Findings {
 		if f.Introduced {
 			b.WriteString("NEW ")
@@ -307,4 +309,36 @@ func writeProviderGaps(out *strings.Builder, groups []planvalidate.ProviderFlagG
 func llvmPackage(cpv string) bool {
 	category, name, _, err := atom.SplitCPV(cpv)
 	return err == nil && llvmtargets.Applies(category, name)
+}
+
+func writeProviderConflicts(out *strings.Builder, groups []planvalidate.ProviderConflict, detail bool) {
+	if len(groups) == 0 {
+		return
+	}
+	out.WriteString("\nInstalled providers outside recorded requirements\n")
+	for _, g := range groups {
+		fmt.Fprintf(out, "  %s  |  %s affecting %s\n", reportText(g.Provider), reportCount(g.Findings, "finding"), reportCount(len(g.Consumers), "package"))
+		if n := g.Reasons["version"]; n > 0 {
+			fmt.Fprintf(out, "    No matching installed version for %s.\n", reportCount(n, "requirement"))
+		}
+		if len(g.Subslots) > 0 {
+			fmt.Fprintf(out, "    Required slot/subslot bindings  %s\n", reportText(strings.Join(g.Subslots, ", ")))
+		}
+		if len(g.Flags) > 0 {
+			label := "Undeclared or disabled USE flags"
+			if g.Reasons["disabled"] == 0 {
+				label = "Undeclared USE flags"
+			} else if g.Reasons["undeclared"] == 0 {
+				label = "Disabled USE flags"
+			}
+			fmt.Fprintf(out, "    %s  %s\n", label, reportText(strings.Join(g.Flags, " ")))
+		}
+		if detail || len(g.Installed) == 1 {
+			fmt.Fprintf(out, "    Installed  %s\n", reportText(strings.Join(g.Installed, ", ")))
+		}
+		if detail {
+			fmt.Fprintf(out, "    Required by  %s\n", reportText(strings.Join(g.Consumers, ", ")))
+		}
+	}
+	out.WriteString("Check the affected consumers and alternatives before changing a provider.\n\n")
 }

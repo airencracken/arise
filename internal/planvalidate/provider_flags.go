@@ -18,12 +18,10 @@ type ProviderFlagGap struct {
 	Findings    int      `json:"findings"`
 }
 
-// ProviderFlagGaps explains direct requirements that would match if the
+// providerFlagGaps explains direct requirements that would match if the
 // provider declared enabled flags already recorded in USE. Keep the original
 // findings intact and never feed these hypothetical declarations to a plan.
-func ProviderFlagGaps(installed []Package, findings []Violation) []ProviderFlagGap {
-	var state packageState
-	var owners map[string]*Package
+func providerFlagGaps(state packageState, owners map[string]*Package, findings []Violation) []ProviderFlagGap {
 	groups := map[string]*ProviderFlagGap{}
 	for _, f := range findings {
 		if f.Kind != "unsatisfied-dependency" || !strings.Contains(f.Requirement, "[") {
@@ -32,13 +30,6 @@ func ProviderFlagGaps(installed []Package, findings []Violation) []ProviderFlagG
 		need, err := atom.ParsePackageAtom(f.Requirement)
 		if err != nil || len(need.UseFlags) == 0 {
 			continue
-		}
-		if owners == nil {
-			state = newPackageState(installed)
-			owners = make(map[string]*Package, len(installed))
-			for i := range installed {
-				owners[installed[i].CPV] = &installed[i]
-			}
 		}
 		owner := owners[f.Package]
 		if owner == nil {
@@ -65,10 +56,8 @@ func ProviderFlagGaps(installed []Package, findings []Violation) []ProviderFlagG
 	var result []ProviderFlagGap
 	for _, cpv := range slices.Sorted(maps.Keys(groups)) {
 		g := groups[cpv]
-		slices.Sort(g.Flags)
-		g.Flags = slices.Compact(g.Flags)
-		slices.Sort(g.Consumers)
-		g.Consumers = slices.Compact(g.Consumers)
+		g.Flags = sortedUnique(g.Flags)
+		g.Consumers = sortedUnique(g.Consumers)
 		result = append(result, *g)
 	}
 	return result

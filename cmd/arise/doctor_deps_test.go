@@ -167,3 +167,59 @@ func TestDoctorGroupsUndeclaredProviderFlags(t *testing.T) {
 	// The (+) fallback also needs a provider to match.
 	check([]string{"cat/lib-1"}, 0)
 }
+
+func TestDoctorGroupsRuntimeProviderConflicts(t *testing.T) {
+	db := t.TempDir()
+	addDoctorRecord(t, db, "dev/runtime-5.44", "0/5.44", map[string]string{})
+	addDoctorRecord(t, db, "dev/tool-bin-2", "2", map[string]string{})
+	addDoctorRecord(t, db, "dev/bindings-1", "0", map[string]string{"IUSE_EFFECTIVE": "target_new", "USE": "target_new"})
+	addDoctorRecord(t, db, "cat/one-1", "0", map[string]string{"RDEPEND": "dev/runtime:0/5.42= || ( =dev/runtime-5.42* =dev/runtime-5.40* dev/other )"})
+	addDoctorRecord(t, db, "cat/two-1", "0", map[string]string{"RDEPEND": "dev/runtime:0/5.40= || ( ~dev/tool-1 ~dev/tool-bin-1 ) dev/bindings[target_old(-)]"})
+	r, err := diagnoseDependencies(t.Context(), db, nil, nil)
+	if err != nil || len(r.Findings) != 5 {
+		t.Fatalf("report %+v: %v", r, err)
+	}
+	var raw bytes.Buffer
+	if err := writeDependencyReport(&raw, r, true); err != nil {
+		t.Fatal(err)
+	}
+	var out struct {
+		Conflicts []struct {
+			Provider                   string
+			Findings                   int
+			Reasons                    map[string]int
+			Consumers, Flags, Subslots []string
+		} `json:"provider_conflicts"`
+	}
+	if err := json.Unmarshal(raw.Bytes(), &out); err != nil || len(out.Conflicts) != 3 {
+		t.Fatalf("missing provider groups: %s %v", raw.String(), err)
+	}
+	a, b, c := out.Conflicts[0], out.Conflicts[1], out.Conflicts[2]
+	if a.Provider != "dev/runtime" || a.Findings != 3 || a.Reasons["subslot"] != 2 || a.Reasons["version"] != 1 || len(a.Consumers) != 2 || strings.Join(a.Subslots, " ") != "0/5.40 0/5.42" {
+		t.Fatal(a)
+	}
+	if b.Provider != "dev/bindings" || b.Reasons["undeclared"] != 1 || strings.Join(b.Flags, " ") != "target_old" {
+		t.Fatal(b)
+	}
+	if c.Provider != "dev/tool-bin" || c.Reasons["version"] != 1 {
+		t.Fatal(c)
+	}
+	raw.Reset()
+	if err := writeDependencyReport(&raw, r, false); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"3 findings affecting 2 packages", "0/5.40", "0/5.42", "Undeclared USE flags  target_old", "dev/tool-bin"} {
+		if !strings.Contains(raw.String(), want) {
+			t.Fatalf("missing %q in %s", want, raw.String())
+		}
+	}
+	without, err := diagnoseDependencies(t.Context(), db, []string{"dev/runtime-5.44"}, nil)
+	if err != nil || len(without.ProviderConflicts) != 2 || len(without.Findings) != 5 {
+		t.Fatalf("wrong removal simulation: %+v, %v", without, err)
+	}
+	for _, g := range without.ProviderConflicts {
+		if g.Provider == "dev/runtime" {
+			t.Fatal("excluded provider still diagnosed")
+		}
+	}
+}

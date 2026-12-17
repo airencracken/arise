@@ -32,11 +32,12 @@ func (f rescueFinding) manualReview() bool {
 
 type rescueReport struct {
 	dependencies        []planvalidate.Violation
-	Schema              int                            `json:"schema"`
-	Records             int                            `json:"records_read"`
-	DependenciesChecked bool                           `json:"dependencies_checked"`
-	Findings            []rescueFinding                `json:"findings"`
-	FlagGaps            []planvalidate.ProviderFlagGap `json:"provider_flag_gaps,omitempty"`
+	Schema              int                             `json:"schema"`
+	Records             int                             `json:"records_read"`
+	DependenciesChecked bool                            `json:"dependencies_checked"`
+	Findings            []rescueFinding                 `json:"findings"`
+	FlagGaps            []planvalidate.ProviderFlagGap  `json:"provider_flag_gaps,omitempty"`
+	ProviderConflicts   []planvalidate.ProviderConflict `json:"provider_conflicts,omitempty"`
 }
 
 func (r rescueReport) manualOnly() bool {
@@ -98,7 +99,7 @@ func diagnoseRescue(ctx context.Context, root, db string) (rescueReport, error) 
 	if r.DependenciesChecked {
 		state := planadapter.InstalledState(pkgs)
 		r.dependencies = planvalidate.InstalledFindings(state)
-		r.FlagGaps = planvalidate.ProviderFlagGaps(state, r.dependencies)
+		r.FlagGaps, r.ProviderConflicts = planvalidate.ExplainProviders(state, r.dependencies)
 		for _, f := range r.dependencies {
 			r.Findings = append(r.Findings, rescueFinding{"deps", f.Package, f.Message, "arise doctor deps"})
 		}
