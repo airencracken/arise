@@ -165,7 +165,7 @@ func (p *profilePolicy) variant(stable bool) *profileVariant {
 func (cfg *Config) applyProfilePolicy(layers []*profileLayer) {
 	p := new(profilePolicy)
 	var provided []string
-	for _, l := range layers {
+	for _, l := range stackPackageRules(layers) {
 		cfg.SystemSet = applyOrderedChanges(cfg.SystemSet, l.values("packages"))
 		provided = applyOrderedChanges(provided, l.values("package.provided"))
 		cfg.UseStableMask = applyOrderedChanges(cfg.UseStableMask, l.values("use.stable.mask"))

@@ -181,7 +181,9 @@ CHECKS = {
 		"cmd/arise-pms-adapter": [f"TestPMSProfilePolicy/{api}/{mode}" for api in EAPIS
 			for mode in ("owner-seven", "owner-eight", "owner-nine", "explicit-eight", "explicit-nine",
 				"unknown-parent", "unknown-owner", "unknown-leaf", "system", "disabled", "stable",
-				"testing", "also-testing", "foreign-testing", "foreign-stable", "unlisted", "all-testing", "unrestricted")],
+				"testing", "also-testing", "foreign-testing", "foreign-stable", "unlisted", "all-testing", "unrestricted",
+				"remove-line", "remove-readd", "remove-distinct", "remove-mask", "remove-force",
+				"remove-stable-mask", "remove-stable-force", *(("remove-stable",) if api == "9" else ()))],
 		"internal/eapi": ["TestPMSEAPIIdentity", "TestPMSEAPIComparisons", *[f"TestPMSTableCapabilities/{api}" for api in EAPIS]],
 		"internal/eclass": ["TestPMSEclassNames"],
 		"internal/ebuild": [*[case for api in EAPIS for case in header_cases(api)],
@@ -250,6 +252,7 @@ CHECKS = {
 			"TestPMSKeywordVersionComponents", "TestPMSPolicyVersionComponents", "TestPMSInvalidSystemEntries",
 			"TestProfileListComposition",
 			*[f"TestPMSProfileLists/{eapi}" for eapi in EAPIS],
+			*[f"TestPMSPackageRuleRemoval/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSMaskExplanation/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSUnselectedProfile/{eapi}" for eapi in EAPIS],
 			*[f"TestPMSProfileIncrementalGroups/{eapi}" for eapi in EAPIS],

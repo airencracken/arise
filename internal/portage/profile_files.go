@@ -3,6 +3,7 @@ package portage
 import (
 	"context"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -27,6 +28,7 @@ type profileLayer struct {
 	defaults    []profileAssignment
 	files       map[string][]ProfileContribution
 	rules       map[string][]PackageUseRule
+	removals    bool
 	unsupported []string
 }
 
@@ -348,7 +350,11 @@ func (l *profileLayer) readPolicy(file, name string, eapi string) error {
 			}
 		}
 		if name == "use.stable" || name == "package.use.stable" {
-			if !validStableRule(line.Value, name == "package.use.stable") {
+			value := line.Value
+			if name == "package.use.stable" {
+				value = strings.TrimPrefix(value, "-")
+			}
+			if !validStableRule(value, name == "package.use.stable") {
 				return fmt.Errorf("invalid stable USE rule at %s:%d: %q", line.Source.Path, line.Source.Line, line.Value)
 			}
 		}
@@ -357,14 +363,53 @@ func (l *profileLayer) readPolicy(file, name string, eapi string) error {
 			if len(fields) < 2 {
 				return fmt.Errorf("malformed package flag rule at %s:%d", line.Source.Path, line.Source.Line)
 			}
-			flags := fields[1:]
-			if isRestriction(name) {
-				flags = restrictionFlags(flags)
-			}
-			l.rules[name] = append(l.rules[name], PackageUseRule{Atom: fields[0], Flags: flags})
+			l.removals = l.removals || strings.HasPrefix(line.Value, "-")
+			l.rules[name] = append(l.rules[name], packageProfileRule(name, fields))
 		}
 	}
 	return nil
+}
+
+func packageProfileRule(name string, fields []string) PackageUseRule {
+	flags := fields[1:]
+	if isRestriction(name) {
+		flags = restrictionFlags(flags)
+	}
+	return PackageUseRule{Atom: fields[0], Flags: flags}
+}
+
+// Subtract exact lines before applying algorithm 5.1. The same parent can
+// appear on both sides of a removal. Never edit a cached parent in place.
+func stackPackageRules(layers []*profileLayer) []*profileLayer {
+	if !slices.ContainsFunc(layers, func(l *profileLayer) bool { return l.removals }) {
+		return layers
+	}
+	out := slices.Clone(layers)
+	for _, name := range policyNames {
+		if !strings.HasPrefix(name, "package.use") {
+			continue
+		}
+		lines := make([][]ProfileContribution, len(layers))
+		for i, l := range layers {
+			lines[i] = l.files[name]
+		}
+		for i, kept := range gentooling.StackProfileLines(lines, func(c ProfileContribution) string { return c.Value }) {
+			if len(kept) == len(lines[i]) {
+				continue
+			}
+			if out[i] == layers[i] {
+				layer := *layers[i]
+				layer.rules = maps.Clone(layer.rules)
+				out[i] = &layer
+			}
+			var rules []PackageUseRule
+			for _, line := range kept {
+				rules = append(rules, packageProfileRule(name, strings.Fields(line.Value)))
+			}
+			out[i].rules[name] = rules
+		}
+	}
+	return out
 }
 
 func (l *profileLayer) values(name string) []string {

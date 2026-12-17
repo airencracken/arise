@@ -55,5 +55,6 @@ func policyAnswer(r request) (string, error) {
 			flags = append(flags, flag)
 		}
 	}
+	slices.Sort(flags)
 	return fmt.Sprintf("system=%s stable=%t use=%s", strings.Join(system, ","), status.Stable, strings.Join(flags, ",")), nil
 }

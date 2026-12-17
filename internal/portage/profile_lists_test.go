@@ -159,3 +159,49 @@ func TestProfileListComposition(t *testing.T) {
 		}
 	}
 }
+
+func TestPMSPackageRuleRemoval(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			config, base, leaf := profileInspectionFixture(t)
+			middle := filepath.Join(filepath.Dir(base), "middle")
+			if err := os.Mkdir(middle, 0755); err != nil {
+				t.Fatal(err)
+			}
+			for _, dir := range []string{base, middle, leaf} {
+				writeProfileFixture(t, filepath.Join(dir, "eapi"), api+"\n")
+			}
+			writeProfileFixture(t, filepath.Join(leaf, "parent"), "../base\n../middle\n../base\n")
+			writeProfileFixture(t, filepath.Join(base, "package.use"), "cat/pkg x\ncat/pkg y\ncat/pkg  z\n")
+			writeProfileFixture(t, filepath.Join(middle, "package.use"), "-cat/pkg x\ncat/pkg -x\n")
+			writeProfileFixture(t, filepath.Join(leaf, "package.use"), "-cat/pkg y\n-cat/pkg z\n")
+			check := func(t *testing.T, wantX bool) {
+				t.Helper()
+				cfg, err := LoadEffectiveConfigWithEnvironment(config, nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+				flags := cfg.EffectiveUseForStability("cat/pkg-1", "0", "gentoo", false)
+				if flags["x"] != wantX || flags["y"] || !flags["z"] {
+					t.Fatalf("want x=%t, y disabled and z enabled, got %v", wantX, flags)
+				}
+			}
+			check(t, true)
+			report, err := InspectProfile(t.Context(), config)
+			if err != nil {
+				t.Fatal(err)
+			}
+			rules := reportPolicy(t, report, "package.use")
+			want := []string{"cat/pkg  z", "cat/pkg -x", "cat/pkg x", "cat/pkg  z"}
+			if !slices.Equal(rules.Values, want) || len(rules.Contributions) != 10 {
+				t.Fatalf("effective rules or original sources lost: %+v", rules)
+			}
+			local := filepath.Join(config, "profile")
+			if err := os.Mkdir(local, 0755); err != nil {
+				t.Fatal(err)
+			}
+			writeProfileFixture(t, filepath.Join(local, "package.use"), "-cat/pkg x\n")
+			check(t, false)
+		})
+	}
+}
