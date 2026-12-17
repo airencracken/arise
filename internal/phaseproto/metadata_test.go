@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/airencracken/arise/internal/metadata"
+	"github.com/airencracken/arise/docs/compatibility"
 )
 
 func TestMetadataWorkerEvaluatesEclassesWithoutRunningPhases(t *testing.T) {
@@ -256,6 +257,25 @@ PROPERTIES=test_network
 						break
 					}
 				}
+			}
+			write(name, header+"DEPEND=cat/build\nsrc_compile() { :; }\n")
+			events, err = run()
+			if err != nil {
+				t.Fatal(err)
+			}
+			m, err = evaluatedMetadata(&metadata.PackageMetadata{EAPI: level, Category: "cat", Package: "pkg", Version: "1"}, events)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if m.DEPEND != "cat/build" || m.RDEPEND != "" || m.DEFINED_PHASES != "compile" {
+				t.Fatalf("independent dependencies and phase list: %+v", m)
+			}
+			tabletest.Feature(t, level, "RDEPEND=DEPEND?", tabletest.Yes(m.RDEPEND == m.DEPEND))
+			tabletest.Feature(t, level, "Supports DEFINED_PHASES?", "Yes")
+			tabletest.Feature(t, level, "Supports PROPERTIES?", "Yes")
+			if level != "7" {
+				tabletest.Feature(t, level, "Accumulates PROPERTIES?", "Yes")
+				tabletest.Feature(t, level, "Accumulates RESTRICT?", "Yes")
 			}
 		})
 	}

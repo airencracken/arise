@@ -1,35 +1,18 @@
 package eapi
 
 import (
-	"encoding/csv"
-	"os"
 	"testing"
+
+	"github.com/airencracken/arise/docs/compatibility"
 )
 
 // Use the selected rows of the frozen specifications as an independent
 // oracle. Keep table numbers out of the mapping as they change by edition.
 func TestPMSTableCapabilities(t *testing.T) {
-	file, err := os.Open("../../docs/compatibility/pms-cells.tsv")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer file.Close()
-	r := csv.NewReader(file)
-	r.Comma = '\t'
-	r.FieldsPerRecord = 6
-	rows, err := r.ReadAll()
-	if err != nil {
-		t.Fatal(err)
-	}
 	for _, api := range []string{"7", "8", "9"} {
 		t.Run(api, func(t *testing.T) {
 			f := Lookup(api)
-			yes := func(b bool) string {
-				if b {
-					return "Yes"
-				}
-				return "No"
-			}
+			yes := tabletest.Yes
 			check := map[string]string{
 				"package.mask can be a directory?":                       yes(f.ProfileDirectories),
 				"Supports directories for profile files?":                yes(f.ProfileDirectories),
@@ -71,19 +54,8 @@ func TestPMSTableCapabilities(t *testing.T) {
 					t.Error("missing profile EAPI inheritance")
 				}
 			}
-			for _, row := range rows {
-				if row[0] != api || row[2] != "EAPI" {
-					continue
-				}
-				if got, ok := check[row[3]]; ok {
-					if got != row[4] {
-						t.Errorf("table %s %s got %s, want %s", row[1], row[3], got, row[4])
-					}
-					delete(check, row[3])
-				}
-			}
-			if len(check) > 0 {
-				t.Errorf("missing expected PMS cells: %v", check)
+			for column, value := range check {
+				tabletest.Feature(t, api, column, value)
 			}
 		})
 	}

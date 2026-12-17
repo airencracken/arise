@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/airencracken/arise/docs/compatibility"
 )
 
 // The phase must abort before its next command, snapshot or successor.
@@ -56,6 +58,16 @@ func TestPMSErrorCommands(t *testing.T) {
 			} {
 				t.Run(tc.name, func(t *testing.T) {
 					checkFatalCommand(t, api, tc.command, tc.message, tc.name == "metadata")
+					switch tc.name {
+					case "helper":
+						tabletest.Feature(t, api, "Command failure behaviour", "Aborts")
+					case "subshell":
+						key := "work in subshell?"
+						if api == "9" {
+							key = "die works in subshell?"
+						}
+						tabletest.Feature(t, api, key, "Yes")
+					}
 				})
 			}
 			t.Run("nonfatal", func(t *testing.T) {
@@ -77,6 +89,12 @@ src_install() {
 					t.Fatalf("nonfatal diagnostic: %v %+v", err, events)
 				}
 				checkBuildFile(t, filepath.Join(r.TempDir, "result"), "recovered")
+				key := "support -n?"
+				if api == "9" {
+					key = "Supports die -n?"
+				}
+				tabletest.Feature(t, api, key, "Yes")
+				tabletest.Feature(t, api, "Supports nonfatal?", "Yes")
 			})
 		})
 	}
@@ -147,6 +165,9 @@ src_install() {
 					runPhaseStateSequence(t, r, false, "src_install")
 					checkBuildFile(t, filepath.Join(r.TempDir, "statuses"), tc.want)
 					checkBuildFile(t, filepath.Join(r.TempDir, "code"), tc.code)
+					if tc.name == "last" {
+						tabletest.Feature(t, api, "Supports pipestatus?", "Yes")
+					}
 				})
 			}
 		})

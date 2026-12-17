@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/airencracken/arise/docs/compatibility"
 	"github.com/dsnet/compress/bzip2"
 )
 
@@ -150,6 +151,7 @@ func TestPMSConfigDependencies(t *testing.T) {
 			check("")
 			write("PDEPEND", []byte("${RDEPEND}"))
 			check("PDEPEND")
+			tabletest.Observe(t, eapi, "8.1", "pkg_config", "Satisfied dependency classes", "RDEPEND, PDEPEND", "observed")
 		})
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/airencracken/arise/internal/portage"
+	"github.com/airencracken/arise/docs/compatibility"
 )
 
 func TestPMSImplicitIUSE(t *testing.T) {
@@ -117,6 +118,7 @@ pkg_prerm() {
 			if err := life.Run(t.Context(), "pkg_prerm"); err != nil {
 				t.Fatal(err)
 			}
+			tabletest.Feature(t, eapi, "Supports profile-defined IUSE injection?", "Yes")
 		})
 	}
 }

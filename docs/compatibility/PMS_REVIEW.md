@@ -50,7 +50,8 @@ Go exit status and use the events only after a successful run.
 ```sh
 python3 -B scripts/pms_review.py --require-closed
 go test -count=1 -json -timeout=300s ./... > events.jsonl &&
-    python3 -B scripts/pms_audit.py --spec-dir spec --events events.jsonl
+    python3 -B scripts/pms_audit.py --spec-dir spec --events events.jsonl \
+        --observations observations.jsonl
 python3 -B scripts/compare_profile_stacking.py > profile-results.json
 ```
 
@@ -62,8 +63,16 @@ ownership and label tests. All six subtests must pass once each.
 The review matched all source locations and 271 numbered captions.
 Both guest tests passed on ext4 with a minimal enforcing policy on all
 three EAPIs. A full Gentoo SELinux build is still open. The worker matrix
-passed 1,036 cases on each of the split-usr host and the merged OpenRC and
+passed 1,039 cases on each of the split-usr host and the merged OpenRC and
 systemd stage3 roots. See the [environment checks](PMS.md#compare-alternate-environments).
+
+A separate configuration check selected amd64 23.0 Hardened profiles
+with and without SELinux on copies of both stage3 configurations.
+Arise and Portage agreed on `ARCH`, `CHOST`, `PROFILE_IS_HARDENED`,
+`PAX_MARKINGS` and the sets of `USE` and `BOOTSTRAP_USE` flags in all
+four cases. Portage reported a missing SELinux module in both SELinux
+variants. The [Hardened follow-up](../../PUNCHLIST.md#compatibility-and-operations)
+covers package choices, upgrades and recovery on installed systems.
 
 The [phase variable audit](PMS_ENV.md#phase-variable-matrix) checks
 955 required values against tables 11.1 (7 and 8) and 11.2 (9).
@@ -82,21 +91,41 @@ columns of the variable tables. A split panel can have its own EAPI
 selector. The inventory excludes decorative padding, older EAPI rows
 and prose descriptions. Footnote numbers stay attached to the values.
 
-| Edition | Tables | Values | Direct feature checks | Qualifier occurrences |
-| --- | ---: | ---: | ---: | ---: |
-| 7 | 59 | 194 | 13 | 102 |
-| 8 | 66 | 223 | 15 | 102 |
-| 9 | 71 | 233 | 19 | 113 |
+| Edition | Tables | Values | Observed | Permission | Inactive | Qualifier occurrences |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 7 | 59 | 194 | 169 | 13 | 12 | 102 |
+| 8 | 66 | 223 | 198 | 13 | 12 | 102 |
+| 9 | 71 | 233 | 207 | 13 | 13 | 113 |
 
-With `--spec-dir` the audit compares all 650 values with the frozen HTML.
-[Capability tests](../../internal/eapi/tables_test.go) directly compare
-47 of them with Gentooling's EAPI flags. Look for `TableCapabilities`
-in the Evidence column. Changing each of those values individually in
-a temporary copy caused the corresponding test to fail. Restoring the
-values made the tests pass again. Other names in the column identify related
-test families. Prefix each family with `TestPMS` to find it in the matrix.
-A family can cover multiple rules. Its name alone cannot establish that
-each cell has an assertion.
+Find an entry in the [assertions index](pms-assertions.tsv) by EAPI,
+table, row and column. The last two fields name the Go package and
+test. For example, run `go test -v ./internal/phaseproto -run '^TestPMSQueryDomains$/^9$'`
+to check the three query roots and rejection of unsupported options.
+
+- **Observed** covers 574 values checked through EAPI flags or behavior.
+  For table 8.2 the fixture checks host and target tuple routing and
+  executes native tools. It does not validate every target ABI.
+- **Permission** covers 39 cases where the specification allows values
+  to vary between phases. A constant value can also be valid.
+- **Inactive** covers 36 historical variable entries and the EAPI 9
+  `domo` destination. Tests check that the variable is absent or the
+  command is banned. They cannot exercise an obsolete destination.
+
+The audit compares the inventory with the frozen HTML and requires
+exactly one matching observation from each listed case for each value.
+The optional `--observations` export requires a new output file.
+From the Arise checkout, verify that export with Gentooling's checker.
+
+```sh
+go run github.com/airencracken/gentooling/cmd/pmstables \
+    docs/compatibility/pms-cells.tsv < observations.jsonl
+```
+
+Other implementations can supply their own JSON Lines. Each object
+has the string fields `eapi`, `table`, `row`, `column`, `value` and
+`kind`. The checker compares keys and values, validates the kind and
+rejects missing or repeated entries. Arise additionally verifies the
+kind, package, case and successful test event against its index.
 
 The [conditions inventory](pms-conditions.tsv) tracks occurrences of
 `except`, `exception`, `exceptions`, `excluding`, `unless`, `otherwise`

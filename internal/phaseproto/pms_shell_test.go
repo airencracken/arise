@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/airencracken/arise/docs/compatibility"
 )
 
 // Start the worker with a restrictive inherited mask without changing the
@@ -50,6 +52,8 @@ src_compile() {
 	[[ ${missing[0]} == './no-such-arise-source-*' ]] || die "phase glob"
 }
 `, "LEVEL", level), "")
+			tabletest.Feature(t, eapi, "Bash version", level)
+			tabletest.Feature(t, eapi, "failglob in global scope?", "Yes")
 		})
 		t.Run(eapi+"/umask", func(t *testing.T) {
 			dir := t.TempDir()
@@ -123,6 +127,12 @@ func TestPMSDefaultPrepare(t *testing.T) {
 					t.Errorf("%s: %q, %v", name, got, err)
 				}
 			}
+			format := "8"
+			if eapi == "7" {
+				format = "6"
+			}
+			tabletest.Format(t, eapi, 4, format)
+			tabletest.Feature(t, eapi, "Supports src_prepare?", "Yes")
 		})
 	}
 }

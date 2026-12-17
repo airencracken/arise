@@ -161,3 +161,32 @@ def verify_inventory(cells, conditions, headings, families):
 	if tables != expected:
 		raise ValueError(f"unmapped tables {sorted(tables ^ expected)}")
 	return tests
+
+
+def assertion_index(cells, assertions, packages):
+	"""Bind each edition-specific key to one required test and interpretation."""
+	expected = {tuple(row[k] for k in CELL[:-1]): row["Value"] for row in cells}
+	index = {}
+	for row in assertions:
+		key = tuple(row[k] for k in CELL[:-1])
+		kind, package, test = row["Kind"], row["Package"], row["Test"]
+		if key not in expected or key in index or None in row:
+			raise ValueError(f"unknown or repeated assertion {key}")
+		if kind not in ("observed", "permission", "inactive"):
+			raise ValueError(f"invalid interpretation for {key}")
+		if package not in packages.get(test, ()) or test.split("/")[1:2] != [key[0]]:
+			raise ValueError(f"invalid test for {key}: {package} {test}")
+		index[key] = ((package, test), expected[key], kind)
+	if missing := expected.keys() - index.keys():
+		raise ValueError(f"missing assertion for {min(missing)}")
+	return index
+
+
+def record_observation(index, seen, case, data):
+	fields = ("eapi", "table", "row", "column", "value", "kind")
+	if not isinstance(data, dict) or data.keys() != set(fields) or not all(isinstance(v, str) for v in data.values()):
+		raise ValueError(f"invalid observation from {case}")
+	key = tuple(data[k] for k in fields[:4])
+	if key in seen or index.get(key) != (case, data["value"], data["kind"]):
+		raise ValueError(f"repeated or mismatched observation for {key} from {case}")
+	seen[key] = data

@@ -171,13 +171,21 @@ def reconcile(prior, queue):
 	return keys, cases, counts
 
 
-def results(stream, required):
+def results(stream, required, index=None):
+	index = index or {}
+	required = required | {case for case, _, _ in index.values()}
+	seen = {}
 	passed = collections.Counter()
 	for line in stream:
 		if line.startswith("bash -n "):
 			continue
 		event = json.loads(line)
 		case = event.get("Package", "").removeprefix("github.com/airencracken/arise/"), event.get("Test")
+		if event["Action"] == "output" and "PMS_TABLE " in event.get("Output", ""):
+			match = re.fullmatch(r"\s*[\w.]+_test\.go:\d+: PMS_TABLE (.+)\n?", event["Output"])
+			if not match:
+				raise ValueError(f"malformed table output for {case}")
+			pms_details.record_observation(index, seen, case, json.loads(match[1]))
 		if event["Action"] == "fail" or (event["Action"] == "skip" and case in required):
 			raise ValueError(f"failed or skipped {case}")
 		if event["Action"] == "pass" and case in required:
@@ -185,6 +193,10 @@ def results(stream, required):
 	missing = [case for case in required if passed[case] != 1]
 	if missing:
 		raise ValueError(f"missing or repeated passes for {len(missing)} cases including {sorted(missing)[0]}")
+
+	if absent := index.keys() - seen.keys():
+		raise ValueError(f"missing {len(absent)} observations including {min(absent)}")
+	return [seen[key] for key in sorted(seen)]
 
 
 def guest_results(text):
@@ -205,7 +217,10 @@ def main():
 	parser.add_argument("--spec-dir", type=Path, help="directory holding pms7.html, pms8.html, pms9.html")
 	parser.add_argument("--events", type=Path, help="full go test -json run")
 	parser.add_argument("--guest-log", type=Path, help="verbose ownership and label tests with enforcement status")
+	parser.add_argument("--observations", type=Path, help="export verified table values as JSON Lines")
 	args = parser.parse_args()
+	if args.observations and not args.events:
+		parser.error("--observations requires --events")
 	with PRIOR.open(encoding="utf-8", newline="") as stream:
 		prior = list(csv.DictReader(stream, delimiter="\t"))
 	keys, cases, counts = reconcile(prior, read_queue())
@@ -217,6 +232,8 @@ def main():
 		cells = list(csv.DictReader(stream, delimiter="\t"))
 	with QUEUE.with_name("pms-conditions.tsv").open(encoding="utf-8", newline="") as stream:
 		conditions = list(csv.DictReader(stream, delimiter="\t"))
+	with QUEUE.with_name("pms-assertions.tsv").open(encoding="utf-8", newline="") as stream:
+		index = pms_details.assertion_index(cells, csv.DictReader(stream, delimiter="\t"), PACKAGES)
 	families = case_families()
 	related.update(pms_details.verify_inventory(cells, conditions, headings, families))
 	for api, expected in (("7", (194, 102, 13)), ("8", (223, 102, 15)), ("9", (233, 113, 19))):
@@ -235,13 +252,19 @@ def main():
 	print(f"{len(keys)} references    {dict(counts)}")
 	if args.events:
 		with args.events.open(encoding="utf-8") as stream:
-			results(stream, cases | related)
+			observations = results(stream, cases | related, index)
+		kinds = collections.Counter(row["kind"] for row in observations)
+		print(f"Verified {len(observations)} table comparisons    {dict(kinds)}")
 		print(f"Verified {len(cases)} cited cases and {len(related)} related cases ({len(cases | related)} distinct).")
 	if args.guest_log:
 		guest_results(args.guest_log.read_text(encoding="utf-8"))
 		print("Verified six guest ownership and label cases in the supplied log.")
 	else:
 		print("Guest evidence was not checked.")
+	if args.observations:
+		with args.observations.open("x", encoding="utf-8") as out:
+			for row in observations:
+				print(json.dumps(row, ensure_ascii=False), file=out)
 	print("Related cases do not certify every branch. Check unmarked prose and individual assertions separately.")
 
 

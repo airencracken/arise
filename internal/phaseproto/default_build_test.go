@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/airencracken/arise/docs/compatibility"
 )
 
 func writeBuildFile(t *testing.T, path, content string, mode os.FileMode) {
@@ -100,6 +102,11 @@ install: tested
 					checkBuildFile(t, filepath.Join(doc, "README.txt"), "documentation")
 					if _, err := os.Stat(filepath.Join(doc, "NEWS")); !os.IsNotExist(err) {
 						t.Errorf("empty NEWS installed: %v", err)
+					}
+					if mode == "batch" {
+						tabletest.Format(t, api, 6, "2")
+						tabletest.Format(t, api, 8, "6")
+						tabletest.Feature(t, api, "Supports src_configure?", "Yes")
 					}
 				})
 			}
@@ -245,6 +252,9 @@ src_unpack() {
 	[[ $? == 17 ]] || die "lost status"
 }`)
 			runPhaseStateSequence(t, r, false, "src_unpack")
+			if api == "9" {
+				tabletest.Feature(t, api, "edo?", "Yes")
+			}
 		})
 	}
 	t.Run("9/fatal", func(t *testing.T) {

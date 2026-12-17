@@ -17,6 +17,7 @@ import (
 	"github.com/airencracken/arise/internal/fetch"
 	"github.com/airencracken/arise/internal/rebuild"
 	"github.com/airencracken/arise/internal/resolve"
+	"github.com/airencracken/arise/docs/compatibility"
 	"github.com/airencracken/gentooling/pmscheck"
 )
 
@@ -111,6 +112,14 @@ func TestPMSFetchRequests(t *testing.T) {
 			}
 			if !maps.Equal(files, tc.Files) {
 				t.Errorf("DISTDIR %q want %q", files, tc.Files)
+			}
+			switch tc.Name {
+			case "full-uri":
+				tabletest.Feature(t, tc.EAPI, "Supports SRC_URI arrows?", "Yes")
+			case "selective-fetch":
+				if tc.EAPI != "7" {
+					tabletest.Feature(t, tc.EAPI, "Supports selective URI restrictions?", "Yes")
+				}
 			}
 		})
 	}

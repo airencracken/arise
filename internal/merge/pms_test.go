@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/airencracken/arise/docs/compatibility"
 )
 
 func TestPMSMerge(t *testing.T) {
@@ -82,6 +84,10 @@ func TestPMSMerge(t *testing.T) {
 				if st.Mode().IsRegular() && !st.ModTime().Equal(stamp) {
 					t.Errorf("mtime %v want %v", st.ModTime(), stamp)
 				}
+			}
+			tabletest.Feature(t, eapi, "mtimes preserved?", "Yes")
+			if eapi == "9" {
+				tabletest.Feature(t, eapi, "Rewrite symlinks?", tabletest.Yes(notices > 0))
 			}
 		})
 	}

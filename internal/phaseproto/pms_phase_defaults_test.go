@@ -5,6 +5,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
+
+	"github.com/airencracken/arise/docs/compatibility"
 )
 
 func TestPMSPhaseDirectories(t *testing.T) {
@@ -13,6 +15,10 @@ func TestPMSPhaseDirectories(t *testing.T) {
 			t.Parallel()
 			r := phaseStateRequestForEAPI(t, api, `
 check_dir() {
+	local phase
+	for phase in pkg_nofetch src_unpack src_prepare src_configure src_compile src_test src_install; do
+		declare -F "default_$phase" >/dev/null || die "missing default_$phase"
+	done
 	if [[ $EAPI != 7 ]]; then
 		[[ $PWD != "$WORKDIR" && $PWD != "$T" && $PWD != "$S" ]] || die "not dedicated"
 		[[ -z $(find . -mindepth 1 -print -quit) ]] || die "initial directory not empty"
@@ -39,6 +45,22 @@ pkg_info() { check_dir; }
 			// Neither optional hook has an explicit default implementation.
 			r = phaseStateRequestForEAPI(t, api, "")
 			runPhaseStateSequence(t, r, false, "pkg_info", "pkg_config")
+			last := "src_test, src_install"
+			if api == "7" {
+				last = "src_install, src_test"
+			} else {
+				tabletest.Feature(t, api, "Initial working directory?", "Empty")
+			}
+			tabletest.Feature(t, api, "Supports default_ functions in phases", "pkg_nofetch, src_unpack, src_prepare, src_configure, src_compile, "+last)
+			tabletest.Feature(t, api, "default?", "Yes")
+			tabletest.Feature(t, api, "Supports pkg_pretend?", "Yes")
+			tabletest.Feature(t, api, "Supports pkg_info on non-installed packages?", "Yes")
+			// Run the system-only hooks above without provisioning dependencies.
+			hooks := "pkg_pretend, pkg_info, pkg_nofetch"
+			if api == "7" {
+				hooks = "pkg_pretend, pkg_setup, pkg_info, pkg_nofetch"
+			}
+			tabletest.Observe(t, api, "8.1", hooks, "Satisfied dependency classes", "None (ebuilds can rely only on the packages in the system set)", "observed")
 		})
 		t.Run(api+"/fallback", func(t *testing.T) {
 			t.Parallel()
@@ -58,6 +80,7 @@ pkg_info() { check_dir; }
 					t.Errorf("%q: %v, %+v", tc.source, err, events)
 				}
 			}
+			tabletest.Feature(t, api, "Fallback to WORKDIR permitted?", "Conditional error")
 		})
 	}
 }
@@ -85,6 +108,7 @@ src_prepare() {
 			}
 			r.UserPatchDirs = []string{dir}
 			runPhaseStateSequence(t, r, true, "src_unpack", "src_prepare")
+			tabletest.Feature(t, api, "eapply_user?", "Yes")
 		})
 	}
 }
@@ -110,6 +134,7 @@ src_prepare() {
 	eapply_user
 }`)
 			runPhaseStateSequence(t, r, false, "src_prepare")
+			tabletest.Feature(t, api, "eapply?", "Yes")
 		})
 	}
 }
@@ -146,6 +171,11 @@ func TestPMSDefaultTestTarget(t *testing.T) {
 					t.Errorf("%s: target wrote %q (%v)", tc.name, got, err)
 				}
 			}
+			r := phaseStateRequestForEAPI(t, api, "S=$WORKDIR")
+			r.Env = map[string]string{"MAKEOPTS": "-j3"}
+			writeBuildFile(t, filepath.Join(r.WorkDir, "GNUmakefile"), "check:\n\t@case ' $(MAKEFLAGS) ' in *' -j3 '*) exit 0;; *) exit 1;; esac\n", 0644)
+			runPhaseStateSequence(t, r, false, "src_test")
+			tabletest.Feature(t, api, "Supports parallel tests?", "Yes")
 		})
 	}
 }

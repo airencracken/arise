@@ -5,6 +5,8 @@ import (
 	"os/exec"
 	"testing"
 	"time"
+
+	"github.com/airencracken/arise/docs/compatibility"
 )
 
 // PMS 12.1.1. Exercise real tools inside the phase with a filename which
@@ -16,16 +18,28 @@ func TestPMSSystemCommands(t *testing.T) {
 				mapfile -t values < <(printf '%s\n' one two)
 				[[ ${values[1]} == two ]] || die mapfile`,
 			"sed": `[[ $(printf 'test42\n' | sed -r 's/^([a-z]+)([0-9]+)$/\2-\1/') == 42-test ]] || die sed`,
-			"patch": `printf 'before\n' > sample || die
+			"patch": `local version
+				version=$(patch --version) || die patch
+				[[ $version == "GNU patch "* ]] || die "non-GNU patch"
+				version=${version#GNU patch }
+				ver_test "${version%%$'\n'*}" -ge 2.7 || die "old patch"
+				printf 'before\n' > sample || die
 				printf '%s\n' '--- a/sample' '+++ b/sample' '@@ -1 +1 @@' '-before' '+after' > change || die
 				patch --batch --fuzz=0 -p1 < change || die patch
 				[[ $(<sample) == after ]] || die content`,
-			"find-xargs": `printf 'ok' > 'a b' || die
+			"find-xargs": `[[ $(find --version) == *"GNU findutils"* ]] || die "non-GNU find"
+				printf 'ok' > 'a b' || die
 				[[ $(find . -name 'a b' -print0 | xargs -0 -r printf '<%s>') == '<./a b>' ]] || die find`,
 		} {
 			t.Run(api+"/"+name, func(t *testing.T) {
 				r := phaseStateRequestForEAPI(t, api, "src_unpack() {\n"+body+"\n}")
 				runPhaseStateSequence(t, r, false, "src_unpack")
+				switch name {
+				case "find-xargs":
+					tabletest.Feature(t, api, "GNU find?", "Yes")
+				case "patch":
+					tabletest.Feature(t, api, "GNU patch version", "2.7")
+				}
 			})
 		}
 	}

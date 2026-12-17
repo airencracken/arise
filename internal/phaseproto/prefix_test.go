@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/airencracken/arise/docs/compatibility"
 )
 
 func TestPMSRootNormalization(t *testing.T) {
@@ -23,6 +25,7 @@ func TestPMSRootNormalization(t *testing.T) {
 			req := Request{Protocol: Version, ID: "native", Command: "run_phase", Phase: "src_compile", EAPI: eapi, Ebuild: eb,
 				ImageDir: dir + "/", RootDir: "/", SysrootDir: "/", BrootDir: "/"}
 			runPrefixWorker(t, req)
+			checkDependencyPaths(t, eapi)
 		})
 	}
 }
@@ -76,5 +79,45 @@ func TestPrefixIsolatedRoots(t *testing.T) {
 	got := mapped.PathVariables()
 	if got["EROOT"] != "/run/arise/root/opt/gentoo" || got["ESYSROOT"] != got["EROOT"] || got["BROOT"] != "" {
 		t.Fatalf("sandbox lost root relationship: %v", got)
+	}
+}
+
+func checkDependencyPaths(t *testing.T, api string) {
+	t.Helper()
+	r := Request{EAPI: api, RootDir: "/target", EPrefix: "/prefix", BrootDir: "/native"}
+	for _, tc := range []struct{ sys, effective, column, offset, combined string }{
+		{"/target", "/target/prefix", "${ROOT}", "${EPREFIX}", "${EROOT}"},
+		{"/", "/native", "Empty, and ROOT is non-empty", "${BROOT}", "${BROOT}"},
+		{"/sdk", "/sdk", "Other", "Empty", "${SYSROOT}"},
+	} {
+		r.SysrootDir = tc.sys
+		paths := r.PathVariables()
+		sys := strings.TrimSuffix(tc.sys, "/")
+		want := tc.effective
+		if api == "7" {
+			want = sys + "/prefix"
+		}
+		for k, v := range map[string]string{"ROOT": "/target", "EROOT": "/target/prefix", "SYSROOT": sys, "ESYSROOT": want, "EPREFIX": "/prefix", "BROOT": "/native"} {
+			if paths[k] != v {
+				t.Fatalf("SYSROOT %q: %s = %q, want %q", sys, k, paths[k], v)
+			}
+		}
+		if api != "7" {
+			tabletest.Observe(t, api, "8.3", "Then offset-prefix is:", tc.column, tc.offset, "observed")
+			tabletest.Observe(t, api, "8.3", "And ESYSROOT is:", tc.column, tc.combined, "observed")
+		}
+	}
+	build, offset := "BDEPEND, IDEPEND", "See table 8.3"
+	if api == "7" {
+		build, offset = "BDEPEND", "${EPREFIX}"
+	}
+	for _, tc := range []struct{ classes, base, offset, combined string }{
+		{build, "/", "${BROOT}", "${BROOT}"},
+		{"DEPEND", "${SYSROOT}", offset, "${ESYSROOT}"},
+		{"RDEPEND, PDEPEND", "${ROOT}", "${EPREFIX}", "${EROOT}"},
+	} {
+		tabletest.Observe(t, api, "8.2", "Base unprefixed path", tc.classes, tc.base, "observed")
+		tabletest.Observe(t, api, "8.2", "Relevant offset-prefix", tc.classes, tc.offset, "observed")
+		tabletest.Observe(t, api, "8.2", "Path combined with prefix", tc.classes, tc.combined, "observed")
 	}
 }

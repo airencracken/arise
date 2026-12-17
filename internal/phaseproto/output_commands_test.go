@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/airencracken/arise/docs/compatibility"
 )
 
 // PMS 12.3.5. Check what survives both the shell and the worker protocol.
@@ -116,6 +118,10 @@ die "fatal source"`, []string{"WARN:early", "WARN:warning"}},
 				if tc.name == "exit" && !strings.Contains(eventText(events), "fatal source") {
 					t.Error("lost fatal diagnostic")
 				}
+				if tc.name == "phase" {
+					tabletest.Feature(t, api, "Commands can output to stdout?", "No")
+					tabletest.Feature(t, api, "Supports eqawarn?", "Yes")
+				}
 			})
 		}
 	}
@@ -199,6 +205,9 @@ func TestPMSNonfatalInvocation(t *testing.T) {
 exit 42
 `, 0755)
 				runPhaseStateSequence(t, r, false, "src_unpack")
+				if mode == "external" {
+					tabletest.Feature(t, api, "nonfatal is both a function and an external command?", "Yes")
+				}
 			})
 		}
 	}

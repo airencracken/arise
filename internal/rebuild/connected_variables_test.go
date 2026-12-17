@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/airencracken/arise/docs/compatibility"
 )
 
 // Exercise a real same-version replacement. The two sequences overlap
@@ -73,7 +75,15 @@ pkg_postinst() { check_sequence install; record_paths; }
 			for i, name := range []string{"T", "TMPDIR", "HOME"} {
 				if paths[i] != paths[i+3] || paths[i+6] != paths[i+15] || paths[i+9] != paths[i+12] || paths[i+6] == paths[i+9] {
 					t.Errorf("%s inconsistent or shared: %q", name, paths)
+					continue
 				}
+				table, value := "11.1", "Partially5"
+				if api == "9" {
+					table, value = "11.2", "Partially6"
+				} else if name != "T" {
+					value = "Ditto"
+				}
+				tabletest.Observe(t, api, table, name, "Consistent?", value, "observed")
 			}
 		})
 	}

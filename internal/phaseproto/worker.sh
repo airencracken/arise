@@ -394,14 +394,16 @@ nonfatal() {
 }
 has_version() {
 	local __arise_domain=r
-	while [[ ${1-} == -* ]]; do
+	if [[ ${1-} == -* ]]; then
 		case ${1} in
 			-b) __arise_domain=b ;;
 			-d) __arise_domain=d ;;
 			-r) __arise_domain=r ;;
+			*) return 2 ;;
 		esac
 		shift
-	done
+	fi
+	[[ $# == 1 && $1 != -* ]] || return 2
 	local __arise_query=${1-} __arise_line __arise_answer __arise_key
 	[[ $__arise_query ]] || return 2
 	__arise_key=${__arise_domain}$'\t'${__arise_query}
@@ -429,14 +431,16 @@ has_version() {
 }
 best_version() {
 	local __arise_domain=r __arise_query __arise_line __arise_key __arise_answer
-	while [[ ${1-} == -* ]]; do
+	if [[ ${1-} == -* ]]; then
 		case ${1} in
 			-b) __arise_domain=b ;;
 			-d) __arise_domain=d ;;
 			-r) __arise_domain=r ;;
+			*) return 2 ;;
 		esac
 		shift
-	done
+	fi
+	[[ $# == 1 && $1 != -* ]] || return 2
 	__arise_query=${1-}
 	[[ $__arise_query ]] || return 2
 	__arise_key=${__arise_domain}$'\t'${__arise_query}

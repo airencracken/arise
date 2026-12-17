@@ -79,7 +79,7 @@ func variableRequest(t *testing.T, tc pmscheck.PhaseVariableCase, prefix bool) (
 	return r, want
 }
 
-func checkVariableEvents(t *testing.T, tc pmscheck.PhaseVariableCase, want map[string]string, events []Event) {
+func checkVariableEvents(t *testing.T, tc pmscheck.PhaseVariableCase, want map[string]string, events []Event) map[string]string {
 	t.Helper()
 	shell, child := map[string]string{}, map[string]string{}
 	observations := 0
@@ -111,6 +111,7 @@ func checkVariableEvents(t *testing.T, tc pmscheck.PhaseVariableCase, want map[s
 			t.Errorf("%s shell=%q (set=%t), child=%q (set=%t), want %q (set=%t, exported=%t)", name, v, defined, cv, inherited, value, required, exported)
 		}
 	}
+	return shell
 }
 
 func TestPMSPhaseVariables(t *testing.T) {

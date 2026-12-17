@@ -79,6 +79,7 @@ WORKER_SECTIONS = {
 	"TestPMSProfilePhaseEnvironment": ("11.1",),
 	"TestPMSDirectEnvironmentUnset": ("5.3.2", "11.1"),
 	"TestPMSPhaseBoundary": ("11.1",),
+	"TestPMSVariableTable": ("11.1",),
 	"TestPMSPhaseVariables": ("11.1",),
 	"TestPMSResumedVariables": ("11.1", "11.2"),
 	"TestPMSEnvironmentCorpus": ("11.1",),

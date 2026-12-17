@@ -4,6 +4,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/airencracken/arise/docs/compatibility"
 )
 
 // PMS 12.3.9–10. Observe actual results inside src_install, before compression
@@ -35,6 +37,24 @@ fi
 `, 0755)
 					}
 					runPhaseStateSequence(t, r, false, "src_install")
+					switch name {
+					case "data":
+						tabletest.Feature(t, api, "Supports dodoc -r?", "Yes")
+						tabletest.Feature(t, api, "doins supports symlinks?", "Yes")
+						if api != "9" {
+							tabletest.Feature(t, api, "Destination path", "/usr/share/locale")
+						}
+					case "stdin":
+						tabletest.Feature(t, api, "Supports doheader and newheader?", "Yes")
+						tabletest.Feature(t, api, "new* can read from stdin?", "Yes")
+					case "manual":
+						tabletest.Feature(t, api, "Language detection by filename?", "Yes")
+						tabletest.Feature(t, api, "Option -i18n takes precedence?", "Yes")
+					case "relative":
+						if api != "7" {
+							tabletest.Feature(t, api, "dosym supports creation of relative paths?", "Yes")
+						}
+					}
 				})
 			}
 		})
@@ -43,6 +63,15 @@ fi
 
 var installProbes = map[string]string{
 	"data": `
+	mkdir -p docs/sub || die
+	printf deep > docs/sub/file || die
+	dodoc -r docs
+	[[ $(<"$ED/usr/share/doc/$PF/docs/sub/file") == deep ]] || die "recursive docs"
+	if [[ $EAPI != 9 ]]; then
+		printf translated > fr.mo || die
+		MOPREFIX=probe domo fr.mo
+		[[ $(<"$ED/usr/share/locale/fr/LC_MESSAGES/probe.mo") == translated ]] || die "locale destination"
+	fi
 	printf payload > "$DISTDIR/file" || die
 	mkdir -p tree/.hidden || die
 	ln -s missing tree/.hidden/dangling || die
@@ -132,6 +161,9 @@ var installProbes = map[string]string{
 	done
 	exec 9>&-`,
 	"stdin": `
+	printf header > sample.h || die
+	doheader sample.h
+	[[ $(<"$ED/usr/include/sample.h") == header ]] || die "installed header"
 	insinto /data
 	local spec cmd file
 	for spec in newbin:usr/bin newconfd:etc/conf.d newdoc:usr/share/doc/$PF newenvd:etc/env.d newexe:usr/bin newheader:usr/include newinitd:etc/init.d newins:data newlib.a:usr/lib64 newlib.so:usr/lib64 newman:usr/share/man/man1 newsbin:usr/sbin; do

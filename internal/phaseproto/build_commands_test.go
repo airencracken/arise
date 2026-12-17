@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/airencracken/arise/docs/compatibility"
 )
 
 // Each configure invocation writes its actual argv, including empty arguments.
@@ -86,6 +88,15 @@ func TestPMSEconfLayout(t *testing.T) {
 				slices.Sort(want)
 				if !slices.Equal(got, want) {
 					t.Errorf("defaults %q, want %q", got, want)
+				}
+				if mode == "native" {
+					for _, arg := range got {
+						option, _, _ := strings.Cut(arg, "=")
+						switch option {
+						case "--disable-dependency-tracking", "--disable-silent-rules", "--with-sysroot", "--docdir", "--htmldir", "--datarootdir", "--disable-static":
+							tabletest.Feature(t, api, option, "Yes")
+						}
+					}
 				}
 			})
 		}
@@ -256,6 +267,9 @@ src_install() {
 				runPhaseStateSequence(t, r, true, "src_configure", "src_install")
 				checkBuildFile(t, filepath.Join(r.TempDir, "configured"), want+"|"+want)
 				checkBuildFile(t, filepath.Join(r.TempDir, "installed"), want)
+				if mode == "unset" {
+					tabletest.Feature(t, api, "get_libdir?", "Yes")
+				}
 			})
 		}
 	}

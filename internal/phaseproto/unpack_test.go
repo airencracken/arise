@@ -9,6 +9,8 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+
+	"github.com/airencracken/arise/docs/compatibility"
 )
 
 func TestPMSUnpack(t *testing.T) {
@@ -35,6 +37,8 @@ func TestPMSUnpack(t *testing.T) {
 				runPhaseStateSequence(t, r, false, "src_unpack")
 				checkBuildFile(t, filepath.Join(r.WorkDir, "with space"), "hidden")
 				checkBuildFile(t, filepath.Join(r.WorkDir, "order"), "last")
+				tabletest.Feature(t, api, "Supports absolute and relative paths?", "Yes")
+				tabletest.Feature(t, api, "Case-insensitive matching?", "Yes")
 			})
 			t.Run("permissions", func(t *testing.T) {
 				r := phaseStateRequestForEAPI(t, api, "")
@@ -127,6 +131,9 @@ func TestPMSUnpack(t *testing.T) {
 				for name, suffix := range want {
 					checkBuildFile(t, filepath.Join(r.WorkDir, name), suffix)
 				}
+				tabletest.Feature(t, api, ".xz?", "Yes")
+				tabletest.Feature(t, api, ".tar.xz?", "Yes")
+				tabletest.Feature(t, api, ".txz?", "Yes")
 			})
 			t.Run("ar", func(t *testing.T) {
 				r := phaseStateRequestForEAPI(t, api, `src_unpack() {
@@ -187,6 +194,11 @@ lha() { echo "lha:${!#}" >> "$T/tools"; }`)
 					checkBuildFile(t, log, "7z:"+dist+"/one.7Z\nrar:"+dist+"/two.RaR\nlha:"+dist+"/three.LhA\nlha:"+dist+"/four.lzh\n")
 				} else if _, err := os.Stat(log); !os.IsNotExist(err) {
 					t.Errorf("unexpected legacy extraction: %v", err)
+				}
+				if api != "7" {
+					for _, suffix := range []string{".7z?", ".rar?", ".lha?"} {
+						tabletest.Feature(t, api, suffix, "No")
+					}
 				}
 			})
 			t.Run("corrupt", func(t *testing.T) {

@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/airencracken/arise/docs/compatibility"
 )
 
 // PMS 11.1 and 12.1.1. Check the build host from inside a real phase.
@@ -95,6 +97,9 @@ pkg_setup() {
 						t.Fatal(err)
 					}
 					t.Logf("phase tools\n%s", providers)
+					if mode == "locale" {
+						tabletest.Feature(t, api, "Sane LC_CTYPE and LC_COLLATE?", "Yes")
+					}
 				})
 			}
 		})

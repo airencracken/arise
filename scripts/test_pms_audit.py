@@ -41,6 +41,25 @@ class AuditTest(unittest.TestCase):
 			with self.subTest(data=data), self.assertRaises(ValueError):
 				audit.results(io.StringIO(data), want)
 
+	def test_table_observations(self):
+		case = ("internal/phaseproto", "TestPMSPipeline/9/last")
+		index = {("9", "12.7", "EAPI", "Supports pipestatus?"): (case, "Yes", "observed")}
+		row = dict(eapi="9", table="12.7", row="EAPI", column="Supports pipestatus?", value="Yes", kind="observed")
+
+		def event(action, test=case[1], data=row):
+			line = "  error_commands_test.go:12: PMS_TABLE " + json.dumps(data) + "\n"
+			return json.dumps(dict(Package=case[0], Test=test, Action=action, Output=line)) + "\n"
+
+		passed, probe = event("pass"), event("output")
+		self.assertEqual(audit.results([probe, passed], set(), index), [row])
+		for events in ([probe], [passed], [probe, probe, passed], [event("skip"), probe, passed],
+				[event("output", "TestPMSPipeline/9/success"), passed]):
+			with self.subTest(events=events), self.assertRaises(ValueError):
+				audit.results(events, set(), index)
+		for delta in ({"value": "No"}, {"kind": "inactive"}, {"row": []}, {"other": "unknown"}, {"eapi": "8"}):
+			with self.subTest(delta=delta), self.assertRaises(ValueError):
+				audit.results([event("output", data=row | delta), passed], set(), index)
+
 	def test_section_boundaries_and_occurrences(self):
 		source = audit.Source("7")
 		source.feed('must <a id="x1-120002.1"></a>must <b>shall</b>\nshould'

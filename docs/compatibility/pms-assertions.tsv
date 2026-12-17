@@ -1,0 +1,651 @@
+EAPI	Table	Row	Column	Kind	Package	Test
+7	4.1	EAPI	package.mask can be a directory?	observed	internal/eapi	TestPMSTableCapabilities/7
+7	5.1	EAPI	Supports directories for profile files?	observed	internal/eapi	TestPMSTableCapabilities/7
+7	5.2	EAPI	Supports package.provided?	observed	internal/eapi	TestPMSTableCapabilities/7
+7	5.3	EAPI	Supports masking/forcing use flags in stable versions?	observed	internal/eapi	TestPMSTableCapabilities/7
+7	5.4	EAPI	Supports profile-defined IUSE injection?	observed	internal/rebuild	TestPMSImplicitIUSE/7
+7	5.5	EAPI	Supports ENV_UNSET?	observed	internal/phaseproto	TestPMSDirectEnvironmentUnset/7
+7	6.1	EAPI	Bash version	observed	internal/phaseproto	TestPMSShell/7/compat
+7	6.1	EAPI	failglob in global scope?	observed	internal/phaseproto	TestPMSShell/7/compat
+7	7.1	EAPI	Supports IUSE defaults?	observed	internal/eapi	TestPMSTableCapabilities/7
+7	7.2	EAPI	Supports PROPERTIES?	observed	internal/phaseproto	TestPMSMetadataInheritance/7
+7	7.2	EAPI	Supports REQUIRED_USE?	observed	internal/eapi	TestPMSTableCapabilities/7
+7	7.3	EAPI	RDEPEND=DEPEND?	observed	internal/phaseproto	TestPMSMetadataInheritance/7
+7	7.4	EAPI	Supports DEFINED_PHASES?	observed	internal/phaseproto	TestPMSMetadataInheritance/7
+7	8.1	pkg_pretend, pkg_setup, pkg_info, pkg_nofetch	Satisfied dependency classes	observed	internal/phaseproto	TestPMSPhaseDirectories/7
+7	8.1	src_unpack, src_prepare, src_configure, src_compile, src_test, src_install	Satisfied dependency classes	observed	internal/integration	TestPMSBuildAvailability/7
+7	8.1	pkg_preinst, pkg_postinst, pkg_prerm, pkg_postrm	Satisfied dependency classes	observed	internal/integration	TestPMSBuildAvailability/7
+7	8.1	pkg_config	Satisfied dependency classes	observed	internal/rebuild	TestPMSConfigDependencies/7
+7	8.2	Binary compatible with	BDEPEND	observed	internal/integration	TestPMSBuildAvailability/7
+7	8.2	Binary compatible with	DEPEND	observed	internal/integration	TestPMSBuildAvailability/7
+7	8.2	Binary compatible with	RDEPEND, PDEPEND	observed	internal/integration	TestPMSBuildAvailability/7
+7	8.2	Base unprefixed path	BDEPEND	observed	internal/phaseproto	TestPMSRootNormalization/7
+7	8.2	Base unprefixed path	DEPEND	observed	internal/phaseproto	TestPMSRootNormalization/7
+7	8.2	Base unprefixed path	RDEPEND, PDEPEND	observed	internal/phaseproto	TestPMSRootNormalization/7
+7	8.2	Relevant offset-prefix	BDEPEND	observed	internal/phaseproto	TestPMSRootNormalization/7
+7	8.2	Relevant offset-prefix	DEPEND	observed	internal/phaseproto	TestPMSRootNormalization/7
+7	8.2	Relevant offset-prefix	RDEPEND, PDEPEND	observed	internal/phaseproto	TestPMSRootNormalization/7
+7	8.2	Path combined with prefix	BDEPEND	observed	internal/phaseproto	TestPMSRootNormalization/7
+7	8.2	Path combined with prefix	DEPEND	observed	internal/phaseproto	TestPMSRootNormalization/7
+7	8.2	Path combined with prefix	RDEPEND, PDEPEND	observed	internal/phaseproto	TestPMSRootNormalization/7
+7	8.2	PM query command option	BDEPEND	observed	internal/phaseproto	TestPMSQueryDomains/7
+7	8.2	PM query command option	DEPEND	observed	internal/phaseproto	TestPMSQueryDomains/7
+7	8.2	PM query command option	RDEPEND, PDEPEND	observed	internal/phaseproto	TestPMSQueryDomains/7
+7	8.3	EAPI	Supports BDEPEND?	observed	internal/eapi	TestPMSTableCapabilities/7
+7	8.4	EAPI	Supports SRC_URI arrows?	observed	cmd/arise	TestPMSFetchRequests/7/full-uri
+7	8.5	EAPI	Supports REQUIRED_USE ?? groups?	observed	internal/resolve	TestPMSRequiredUse/7
+7	8.6	EAPI	Empty || and ^^ groups are matched?	observed	internal/eapi	TestPMSTableCapabilities/7
+7	8.7	EAPI	Supports SLOT dependencies?	observed	internal/eapi	TestPMSTableCapabilities/7
+7	8.7	EAPI	Supports sub-slots?	observed	internal/eapi	TestPMSTableCapabilities/7
+7	8.8	EAPI	Supports USE dependencies?	observed	internal/eapi	TestPMSTableCapabilities/7
+7	8.9	EAPI	!	observed	internal/eapi	TestPMSTableCapabilities/7
+7	8.9	EAPI	!!	observed	internal/eapi	TestPMSTableCapabilities/7
+7	9.1	EAPI	Fallback to WORKDIR permitted?	observed	internal/phaseproto	TestPMSPhaseDirectories/7/fallback
+7	9.2	EAPI	Supports pkg_pretend?	observed	internal/phaseproto	TestPMSPhaseDirectories/7
+7	9.3	EAPI	Supports src_prepare?	observed	internal/phaseproto	TestPMSDefaultPrepare/7
+7	9.3	EAPI	Format	observed	internal/phaseproto	TestPMSDefaultPrepare/7
+7	9.4	EAPI	Supports src_configure?	observed	internal/phaseproto	TestPMSDefaultBuild/7/batch
+7	9.5	EAPI	Format	observed	internal/phaseproto	TestPMSDefaultBuild/7/batch
+7	9.6	EAPI	Supports parallel tests?	observed	internal/phaseproto	TestPMSDefaultTestTarget/7
+7	9.7	EAPI	Format	observed	internal/phaseproto	TestPMSDefaultBuild/7/batch
+7	9.8	EAPI	Supports pkg_info on non-installed packages?	observed	internal/phaseproto	TestPMSPhaseDirectories/7
+7	9.9	EAPI	Supports default_ functions in phases	observed	internal/phaseproto	TestPMSPhaseDirectories/7
+7	11.1	P	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	P	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	PF	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	PF	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	PN	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	PN	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	CATEGORY	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	CATEGORY	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	PV	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	PV	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	PR	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	PR	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	PVR	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	PVR	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	A	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	A	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	AA3	Legal in	inactive	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	AA3	Consistent?	inactive	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	FILESDIR	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	FILESDIR	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	DISTDIR	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	DISTDIR	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	WORKDIR	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	WORKDIR	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	S	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	S	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	PORTDIR	Legal in	inactive	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	PORTDIR	Consistent?	inactive	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	ECLASSDIR	Legal in	inactive	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	ECLASSDIR	Consistent?	inactive	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	ROOT	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	ROOT	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	EROOT	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	EROOT	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	SYSROOT	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	SYSROOT	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	ESYSROOT	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	ESYSROOT	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	BROOT	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	BROOT	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	T	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	T	Consistent?	observed	internal/rebuild	TestPMSConnectedVariables/7
+7	11.1	TMPDIR	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	TMPDIR	Consistent?	observed	internal/rebuild	TestPMSConnectedVariables/7
+7	11.1	HOME	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	HOME	Consistent?	observed	internal/rebuild	TestPMSConnectedVariables/7
+7	11.1	EPREFIX	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	EPREFIX	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	D	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	D	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	D (continued)	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	D (continued)	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	ED	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	ED	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	DESTTREE	Legal in	inactive	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	DESTTREE	Consistent?	inactive	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	INSDESTTREE	Legal in	inactive	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	INSDESTTREE	Consistent?	inactive	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	USE	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	USE	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	EBUILD_PHASE	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	EBUILD_PHASE	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	EBUILD_PHASE_FUNC	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	EBUILD_PHASE_FUNC	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	KV	Legal in	inactive	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	KV	Consistent?	inactive	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	MERGE_TYPE	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	MERGE_TYPE	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	REPLACING_VERSIONS	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	REPLACING_VERSIONS	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	REPLACED_BY_VERSION	Legal in	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.1	REPLACED_BY_VERSION	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.2	EAPI	MERGE_TYPE?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.2	EAPI	REPLACING_VERSIONS?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.2	EAPI	REPLACED_BY_VERSION?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.2	EAPI	EBUILD_PHASE_FUNC?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.2	EAPI	SYSROOT?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.2	EAPI	BROOT?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.3	EAPI	AA?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.3	EAPI	KV?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.3	EAPI	PORTDIR?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.3	EAPI	ECLASSDIR?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.3	EAPI	DESTTREE?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.3	EAPI	INSDESTTREE?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.4	EAPI	EPREFIX?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.4	EAPI	EROOT?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.4	EAPI	ED?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.4	EAPI	ESYSROOT?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.5	EAPI	Sane LC_CTYPE and LC_COLLATE?	observed	internal/phaseproto	TestPMSBuildEnvironment/7/locale
+7	11.6	EAPI	Supports offset-prefix?	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.7	EAPI	ROOT, EROOT	observed	internal/phaseproto	TestPMSVariableTable/7
+7	11.7	EAPI	D, ED	observed	internal/phaseproto	TestPMSVariableTable/7
+7	12.1	EAPI	GNU find?	observed	internal/phaseproto	TestPMSSystemCommands/7/find-xargs
+7	12.1	EAPI	GNU patch version	observed	internal/phaseproto	TestPMSSystemCommands/7/patch
+7	12.2	EAPI	Command failure behaviour	observed	internal/phaseproto	TestPMSErrorCommands/7/helper
+7	12.2	EAPI	Supports nonfatal?	observed	internal/phaseproto	TestPMSErrorCommands/7/nonfatal
+7	12.2	EAPI	nonfatal is both a function and an external command?	observed	internal/phaseproto	TestPMSNonfatalInvocation/7/external
+7	12.3	EAPI	dohard	observed	internal/phaseproto	TestPMSBannedCommands/7/dohard
+7	12.3	EAPI	dosed	observed	internal/phaseproto	TestPMSBannedCommands/7/dosed
+7	12.3	EAPI	einstall	observed	internal/phaseproto	TestPMSBannedCommands/7/einstall
+7	12.3	EAPI	dohtml	observed	internal/phaseproto	TestPMSBannedCommands/7/dohtml
+7	12.3	EAPI	dolib	observed	internal/phaseproto	TestPMSBannedCommands/7/dolib
+7	12.3	EAPI	libopts	observed	internal/phaseproto	TestPMSBannedCommands/7/libopts
+7	12.4	EAPI	--host-root?	observed	internal/phaseproto	TestPMSQueryDomains/7
+7	12.4	EAPI	-b?	observed	internal/phaseproto	TestPMSQueryDomains/7
+7	12.4	EAPI	-d?	observed	internal/phaseproto	TestPMSQueryDomains/7
+7	12.4	EAPI	-r?	observed	internal/phaseproto	TestPMSQueryDomains/7
+7	12.5	EAPI	Commands can output to stdout?	observed	internal/phaseproto	TestPMSOutput/7/phase
+7	12.5	EAPI	Supports eqawarn?	observed	internal/phaseproto	TestPMSOutput/7/phase
+7	12.6	EAPI	support -n?	observed	internal/phaseproto	TestPMSErrorCommands/7/nonfatal
+7	12.6	EAPI	work in subshell?	observed	internal/phaseproto	TestPMSErrorCommands/7/subshell
+7	12.7	EAPI	eapply?	observed	internal/phaseproto	TestPMSPatchDirectory/7
+7	12.7	EAPI	eapply_user?	observed	internal/phaseproto	TestPMSUserPatchLocation/7
+7	12.8	EAPI	--disable-dependency-tracking	observed	internal/phaseproto	TestPMSEconfLayout/7/native
+7	12.8	EAPI	--disable-silent-rules	observed	internal/phaseproto	TestPMSEconfLayout/7/native
+7	12.8	EAPI	--docdir	observed	internal/phaseproto	TestPMSEconfLayout/7/native
+7	12.8	EAPI	--htmldir	observed	internal/phaseproto	TestPMSEconfLayout/7/native
+7	12.8	EAPI	--with-sysroot	observed	internal/phaseproto	TestPMSEconfLayout/7/native
+7	12.9	EAPI	Supports dodoc -r?	observed	internal/phaseproto	TestPMSInstallCommands/7/data
+7	12.10	EAPI	Supports doheader and newheader?	observed	internal/phaseproto	TestPMSInstallCommands/7/stdin
+7	12.11	EAPI	doins supports symlinks?	observed	internal/phaseproto	TestPMSInstallCommands/7/data
+7	12.12	EAPI	Language detection by filename?	observed	internal/phaseproto	TestPMSInstallCommands/7/manual
+7	12.12	EAPI	Option -i18n takes precedence?	observed	internal/phaseproto	TestPMSInstallCommands/7/manual
+7	12.13	EAPI	new* can read from stdin?	observed	internal/phaseproto	TestPMSInstallCommands/7/stdin
+7	12.14	EAPI	Destination path	observed	internal/phaseproto	TestPMSInstallCommands/7/data
+7	12.15	EAPI	Supports controllable compression and docompress?	observed	internal/phaseproto	TestPMSStaging/7/prefix
+7	12.15	EAPI	Supports controllable stripping and dostrip?	observed	internal/phaseproto	TestPMSStripPolicy/7/overlap
+7	12.16	EAPI	Behaviour	observed	internal/phaseproto	TestPMSUseQueryDomain/7
+7	12.17	EAPI	Supports empty third argument?	observed	internal/phaseproto	TestPMSUseAndListHelpers/7
+7	12.18	EAPI	usex?	observed	internal/phaseproto	TestPMSUseAndListHelpers/7
+7	12.18	EAPI	in_iuse?	observed	internal/phaseproto	TestPMSUseQueryDomain/7
+7	12.19	EAPI	ver_cut?	observed	internal/phaseproto	TestPMSVersionHelpers/7
+7	12.19	EAPI	ver_rs?	observed	internal/phaseproto	TestPMSVersionHelpers/7
+7	12.19	EAPI	ver_test?	observed	internal/phaseproto	TestPMSVersionHelpers/7
+7	12.20	EAPI	Supports absolute and relative paths?	observed	internal/phaseproto	TestPMSUnpack/7/paths
+7	12.20	EAPI	Case-insensitive matching?	observed	internal/phaseproto	TestPMSUnpack/7/paths
+7	12.21	EAPI	.xz?	observed	internal/phaseproto	TestPMSUnpack/7/formats
+7	12.21	EAPI	.tar.xz?	observed	internal/phaseproto	TestPMSUnpack/7/formats
+7	12.21	EAPI	.txz?	observed	internal/phaseproto	TestPMSUnpack/7/formats
+7	12.22	EAPI	default?	observed	internal/phaseproto	TestPMSPhaseDirectories/7
+7	12.22	EAPI	einstalldocs?	observed	internal/phaseproto	TestPMSInstallDocs/7/array
+7	12.22	EAPI	get_libdir?	observed	internal/phaseproto	TestPMSLibdirLookup/7/unset
+7	13.1	EAPI	mtimes preserved?	observed	internal/merge	TestPMSMerge/7
+8	4.1	EAPI	package.mask can be a directory?	observed	internal/eapi	TestPMSTableCapabilities/8
+8	4.2	EAPI	Files per quarter year?	observed	internal/eapi	TestPMSTableCapabilities/8
+8	5.1	EAPI	Supports directories for profile files?	observed	internal/eapi	TestPMSTableCapabilities/8
+8	5.2	EAPI	Supports package.provided?	observed	internal/eapi	TestPMSTableCapabilities/8
+8	5.3	EAPI	Supports masking/forcing use flags in stable versions?	observed	internal/eapi	TestPMSTableCapabilities/8
+8	5.4	EAPI	Supports profile-defined IUSE injection?	observed	internal/rebuild	TestPMSImplicitIUSE/8
+8	5.5	EAPI	Supports ENV_UNSET?	observed	internal/phaseproto	TestPMSDirectEnvironmentUnset/8
+8	6.1	EAPI	Bash version	observed	internal/phaseproto	TestPMSShell/8/compat
+8	6.1	EAPI	failglob in global scope?	observed	internal/phaseproto	TestPMSShell/8/compat
+8	7.1	EAPI	Supports IUSE defaults?	observed	internal/eapi	TestPMSTableCapabilities/8
+8	7.2	EAPI	Supports PROPERTIES?	observed	internal/phaseproto	TestPMSMetadataInheritance/8
+8	7.2	EAPI	Supports REQUIRED_USE?	observed	internal/eapi	TestPMSTableCapabilities/8
+8	7.3	EAPI	Supports SRC_URI arrows?	observed	cmd/arise	TestPMSFetchRequests/8/full-uri
+8	7.3	EAPI	Supports selective URI restrictions?	observed	cmd/arise	TestPMSFetchRequests/8/selective-fetch
+8	7.4	EAPI	RDEPEND=DEPEND?	observed	internal/phaseproto	TestPMSMetadataInheritance/8
+8	7.5	EAPI	Supports DEFINED_PHASES?	observed	internal/phaseproto	TestPMSMetadataInheritance/8
+8	8.1	pkg_pretend, pkg_info, pkg_nofetch	Satisfied dependency classes	observed	internal/phaseproto	TestPMSPhaseDirectories/8
+8	8.1	pkg_setup	Satisfied dependency classes	observed	internal/integration	TestPMSBuildAvailability/8
+8	8.1	src_unpack, src_prepare, src_configure, src_compile, src_test, src_install	Satisfied dependency classes	observed	internal/integration	TestPMSBuildAvailability/8
+8	8.1	pkg_preinst, pkg_postinst, pkg_prerm, pkg_postrm	Satisfied dependency classes	observed	internal/integration	TestPMSBuildAvailability/8
+8	8.1	pkg_config	Satisfied dependency classes	observed	internal/rebuild	TestPMSConfigDependencies/8
+8	8.2	Binary compatible with	BDEPEND, IDEPEND	observed	internal/integration	TestPMSBuildAvailability/8
+8	8.2	Binary compatible with	DEPEND	observed	internal/integration	TestPMSBuildAvailability/8
+8	8.2	Binary compatible with	RDEPEND, PDEPEND	observed	internal/integration	TestPMSBuildAvailability/8
+8	8.2	Base unprefixed path	BDEPEND, IDEPEND	observed	internal/phaseproto	TestPMSRootNormalization/8
+8	8.2	Base unprefixed path	DEPEND	observed	internal/phaseproto	TestPMSRootNormalization/8
+8	8.2	Base unprefixed path	RDEPEND, PDEPEND	observed	internal/phaseproto	TestPMSRootNormalization/8
+8	8.2	Relevant offset-prefix	BDEPEND, IDEPEND	observed	internal/phaseproto	TestPMSRootNormalization/8
+8	8.2	Relevant offset-prefix	DEPEND	observed	internal/phaseproto	TestPMSRootNormalization/8
+8	8.2	Relevant offset-prefix	RDEPEND, PDEPEND	observed	internal/phaseproto	TestPMSRootNormalization/8
+8	8.2	Path combined with prefix	BDEPEND, IDEPEND	observed	internal/phaseproto	TestPMSRootNormalization/8
+8	8.2	Path combined with prefix	DEPEND	observed	internal/phaseproto	TestPMSRootNormalization/8
+8	8.2	Path combined with prefix	RDEPEND, PDEPEND	observed	internal/phaseproto	TestPMSRootNormalization/8
+8	8.2	PM query command option	BDEPEND, IDEPEND	observed	internal/phaseproto	TestPMSQueryDomains/8
+8	8.2	PM query command option	DEPEND	observed	internal/phaseproto	TestPMSQueryDomains/8
+8	8.2	PM query command option	RDEPEND, PDEPEND	observed	internal/phaseproto	TestPMSQueryDomains/8
+8	8.3	Then offset-prefix is:	${ROOT}	observed	internal/phaseproto	TestPMSRootNormalization/8
+8	8.3	Then offset-prefix is:	Empty, and ROOT is non-empty	observed	internal/phaseproto	TestPMSRootNormalization/8
+8	8.3	Then offset-prefix is:	Other	observed	internal/phaseproto	TestPMSRootNormalization/8
+8	8.3	And ESYSROOT is:	${ROOT}	observed	internal/phaseproto	TestPMSRootNormalization/8
+8	8.3	And ESYSROOT is:	Empty, and ROOT is non-empty	observed	internal/phaseproto	TestPMSRootNormalization/8
+8	8.3	And ESYSROOT is:	Other	observed	internal/phaseproto	TestPMSRootNormalization/8
+8	8.4	EAPI	Supports BDEPEND?	observed	internal/eapi	TestPMSTableCapabilities/8
+8	8.4	EAPI	Supports IDEPEND?	observed	internal/eapi	TestPMSTableCapabilities/8
+8	8.5	EAPI	Supports REQUIRED_USE ?? groups?	observed	internal/resolve	TestPMSRequiredUse/8
+8	8.6	EAPI	Empty || and ^^ groups are matched?	observed	internal/eapi	TestPMSTableCapabilities/8
+8	8.7	EAPI	Supports SLOT dependencies?	observed	internal/eapi	TestPMSTableCapabilities/8
+8	8.7	EAPI	Supports sub-slots?	observed	internal/eapi	TestPMSTableCapabilities/8
+8	8.8	EAPI	Supports USE dependencies?	observed	internal/eapi	TestPMSTableCapabilities/8
+8	8.9	EAPI	!	observed	internal/eapi	TestPMSTableCapabilities/8
+8	8.9	EAPI	!!	observed	internal/eapi	TestPMSTableCapabilities/8
+8	9.1	EAPI	Initial working directory?	observed	internal/phaseproto	TestPMSPhaseDirectories/8
+8	9.2	EAPI	Fallback to WORKDIR permitted?	observed	internal/phaseproto	TestPMSPhaseDirectories/8/fallback
+8	9.3	EAPI	Supports pkg_pretend?	observed	internal/phaseproto	TestPMSPhaseDirectories/8
+8	9.4	EAPI	Supports src_prepare?	observed	internal/phaseproto	TestPMSDefaultPrepare/8
+8	9.4	EAPI	Format	observed	internal/phaseproto	TestPMSDefaultPrepare/8
+8	9.5	EAPI	Supports src_configure?	observed	internal/phaseproto	TestPMSDefaultBuild/8/batch
+8	9.6	EAPI	Format	observed	internal/phaseproto	TestPMSDefaultBuild/8/batch
+8	9.7	EAPI	Supports parallel tests?	observed	internal/phaseproto	TestPMSDefaultTestTarget/8
+8	9.8	EAPI	Format	observed	internal/phaseproto	TestPMSDefaultBuild/8/batch
+8	9.9	EAPI	Supports pkg_info on non-installed packages?	observed	internal/phaseproto	TestPMSPhaseDirectories/8
+8	9.10	EAPI	Supports default_ functions in phases	observed	internal/phaseproto	TestPMSPhaseDirectories/8
+8	10.1	EAPI	Accumulates PROPERTIES?	observed	internal/phaseproto	TestPMSMetadataInheritance/8
+8	10.1	EAPI	Accumulates RESTRICT?	observed	internal/phaseproto	TestPMSMetadataInheritance/8
+8	11.1	P	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	P	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	PF	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	PF	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	PN	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	PN	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	CATEGORY	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	CATEGORY	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	PV	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	PV	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	PR	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	PR	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	PVR	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	PVR	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	A	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	A	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	AA2	Legal in	inactive	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	AA2	Consistent?	inactive	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	FILESDIR	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	FILESDIR	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	DISTDIR	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	DISTDIR	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	WORKDIR	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	WORKDIR	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	S	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	S	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	PORTDIR	Legal in	inactive	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	PORTDIR	Consistent?	inactive	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	ECLASSDIR	Legal in	inactive	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	ECLASSDIR	Consistent?	inactive	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	ROOT	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	ROOT	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	EROOT	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	EROOT	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	SYSROOT	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	SYSROOT	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	ESYSROOT	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	ESYSROOT	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	BROOT	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	BROOT	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	T	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	T	Consistent?	observed	internal/rebuild	TestPMSConnectedVariables/8
+8	11.1	TMPDIR	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	TMPDIR	Consistent?	observed	internal/rebuild	TestPMSConnectedVariables/8
+8	11.1	HOME	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	HOME	Consistent?	observed	internal/rebuild	TestPMSConnectedVariables/8
+8	11.1	EPREFIX	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	EPREFIX	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	D	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	D	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	D (continued)	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	D (continued)	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	ED	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	ED	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	DESTTREE	Legal in	inactive	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	DESTTREE	Consistent?	inactive	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	INSDESTTREE	Legal in	inactive	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	INSDESTTREE	Consistent?	inactive	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	USE	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	USE	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	EBUILD_PHASE	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	EBUILD_PHASE	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	EBUILD_PHASE_FUNC	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	EBUILD_PHASE_FUNC	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	KV	Legal in	inactive	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	KV	Consistent?	inactive	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	MERGE_TYPE	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	MERGE_TYPE	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	REPLACING_VERSIONS	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	REPLACING_VERSIONS	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	REPLACED_BY_VERSION	Legal in	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.1	REPLACED_BY_VERSION	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.2	EAPI	MERGE_TYPE?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.2	EAPI	REPLACING_VERSIONS?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.2	EAPI	REPLACED_BY_VERSION?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.2	EAPI	EBUILD_PHASE_FUNC?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.2	EAPI	SYSROOT?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.2	EAPI	BROOT?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.3	EAPI	AA?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.3	EAPI	KV?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.3	EAPI	PORTDIR?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.3	EAPI	ECLASSDIR?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.3	EAPI	DESTTREE?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.3	EAPI	INSDESTTREE?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.4	EAPI	EPREFIX?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.4	EAPI	EROOT?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.4	EAPI	ED?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.4	EAPI	ESYSROOT?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.5	EAPI	Sane LC_CTYPE and LC_COLLATE?	observed	internal/phaseproto	TestPMSBuildEnvironment/8/locale
+8	11.6	EAPI	Supports offset-prefix?	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.7	EAPI	ROOT, EROOT	observed	internal/phaseproto	TestPMSVariableTable/8
+8	11.7	EAPI	D, ED	observed	internal/phaseproto	TestPMSVariableTable/8
+8	12.1	EAPI	GNU find?	observed	internal/phaseproto	TestPMSSystemCommands/8/find-xargs
+8	12.1	EAPI	GNU patch version	observed	internal/phaseproto	TestPMSSystemCommands/8/patch
+8	12.2	EAPI	Command failure behaviour	observed	internal/phaseproto	TestPMSErrorCommands/8/helper
+8	12.2	EAPI	Supports nonfatal?	observed	internal/phaseproto	TestPMSErrorCommands/8/nonfatal
+8	12.2	EAPI	nonfatal is both a function and an external command?	observed	internal/phaseproto	TestPMSNonfatalInvocation/8/external
+8	12.3	EAPI	dohard	observed	internal/phaseproto	TestPMSBannedCommands/8/dohard
+8	12.3	EAPI	dosed	observed	internal/phaseproto	TestPMSBannedCommands/8/dosed
+8	12.3	EAPI	einstall	observed	internal/phaseproto	TestPMSBannedCommands/8/einstall
+8	12.3	EAPI	dohtml	observed	internal/phaseproto	TestPMSBannedCommands/8/dohtml
+8	12.3	EAPI	dolib	observed	internal/phaseproto	TestPMSBannedCommands/8/dolib
+8	12.3	EAPI	libopts	observed	internal/phaseproto	TestPMSBannedCommands/8/libopts
+8	12.3	EAPI	useq	observed	internal/phaseproto	TestPMSBannedCommands/8/useq
+8	12.3	EAPI	hasv	observed	internal/phaseproto	TestPMSBannedCommands/8/hasv
+8	12.3	EAPI	hasq	observed	internal/phaseproto	TestPMSBannedCommands/8/hasq
+8	12.4	EAPI	--host-root?	observed	internal/phaseproto	TestPMSQueryDomains/8
+8	12.4	EAPI	-b?	observed	internal/phaseproto	TestPMSQueryDomains/8
+8	12.4	EAPI	-d?	observed	internal/phaseproto	TestPMSQueryDomains/8
+8	12.4	EAPI	-r?	observed	internal/phaseproto	TestPMSQueryDomains/8
+8	12.5	EAPI	Commands can output to stdout?	observed	internal/phaseproto	TestPMSOutput/8/phase
+8	12.5	EAPI	Supports eqawarn?	observed	internal/phaseproto	TestPMSOutput/8/phase
+8	12.6	EAPI	support -n?	observed	internal/phaseproto	TestPMSErrorCommands/8/nonfatal
+8	12.6	EAPI	work in subshell?	observed	internal/phaseproto	TestPMSErrorCommands/8/subshell
+8	12.7	EAPI	eapply?	observed	internal/phaseproto	TestPMSPatchDirectory/8
+8	12.7	EAPI	eapply_user?	observed	internal/phaseproto	TestPMSUserPatchLocation/8
+8	12.8	EAPI	--datarootdir	observed	internal/phaseproto	TestPMSEconfLayout/8/native
+8	12.8	EAPI	--docdir	observed	internal/phaseproto	TestPMSEconfLayout/8/native
+8	12.8	EAPI	--htmldir	observed	internal/phaseproto	TestPMSEconfLayout/8/native
+8	12.8	EAPI	--with-sysroot	observed	internal/phaseproto	TestPMSEconfLayout/8/native
+8	12.8	EAPI	--disable-dependency-tracking	observed	internal/phaseproto	TestPMSEconfLayout/8/native
+8	12.8	EAPI	--disable-silent-rules	observed	internal/phaseproto	TestPMSEconfLayout/8/native
+8	12.8	EAPI	--disable-static	observed	internal/phaseproto	TestPMSEconfLayout/8/native
+8	12.9	EAPI	Supports dodoc -r?	observed	internal/phaseproto	TestPMSInstallCommands/8/data
+8	12.10	EAPI	Supports doheader and newheader?	observed	internal/phaseproto	TestPMSInstallCommands/8/stdin
+8	12.11	EAPI	doins supports symlinks?	observed	internal/phaseproto	TestPMSInstallCommands/8/data
+8	12.12	EAPI	Language detection by filename?	observed	internal/phaseproto	TestPMSInstallCommands/8/manual
+8	12.12	EAPI	Option -i18n takes precedence?	observed	internal/phaseproto	TestPMSInstallCommands/8/manual
+8	12.13	EAPI	new* can read from stdin?	observed	internal/phaseproto	TestPMSInstallCommands/8/stdin
+8	12.14	EAPI	Destination path	observed	internal/phaseproto	TestPMSInstallCommands/8/data
+8	12.15	EAPI	dosym supports creation of relative paths?	observed	internal/phaseproto	TestPMSInstallCommands/8/relative
+8	12.16	EAPI	doins?	observed	internal/phaseproto	TestPMSInstallDestinations/8/ordinary
+8	12.16	EAPI	doconfd?	observed	internal/phaseproto	TestPMSInstallDestinations/8/ordinary
+8	12.16	EAPI	doenvd?	observed	internal/phaseproto	TestPMSInstallDestinations/8/ordinary
+8	12.16	EAPI	doheader?	observed	internal/phaseproto	TestPMSInstallDestinations/8/ordinary
+8	12.17	EAPI	doexe?	observed	internal/phaseproto	TestPMSInstallDestinations/8/ordinary
+8	12.17	EAPI	doinitd?	observed	internal/phaseproto	TestPMSInstallDestinations/8/ordinary
+8	12.18	EAPI	Supports controllable compression and docompress?	observed	internal/phaseproto	TestPMSStaging/8/prefix
+8	12.18	EAPI	Supports controllable stripping and dostrip?	observed	internal/phaseproto	TestPMSStripPolicy/8/overlap
+8	12.19	EAPI	Behaviour	observed	internal/phaseproto	TestPMSUseQueryDomain/8
+8	12.20	EAPI	usev has optional second argument?	observed	internal/phaseproto	TestPMSUseAndListHelpers/8
+8	12.20	EAPI	use_with and use_enable support empty third argument?	observed	internal/phaseproto	TestPMSUseAndListHelpers/8
+8	12.21	EAPI	usex?	observed	internal/phaseproto	TestPMSUseAndListHelpers/8
+8	12.21	EAPI	in_iuse?	observed	internal/phaseproto	TestPMSUseQueryDomain/8
+8	12.22	EAPI	ver_cut?	observed	internal/phaseproto	TestPMSVersionHelpers/8
+8	12.22	EAPI	ver_rs?	observed	internal/phaseproto	TestPMSVersionHelpers/8
+8	12.22	EAPI	ver_test?	observed	internal/phaseproto	TestPMSVersionHelpers/8
+8	12.23	EAPI	Supports absolute and relative paths?	observed	internal/phaseproto	TestPMSUnpack/8/paths
+8	12.23	EAPI	Case-insensitive matching?	observed	internal/phaseproto	TestPMSUnpack/8/paths
+8	12.24	EAPI	.xz?	observed	internal/phaseproto	TestPMSUnpack/8/formats
+8	12.24	EAPI	.tar.xz?	observed	internal/phaseproto	TestPMSUnpack/8/formats
+8	12.24	EAPI	.txz?	observed	internal/phaseproto	TestPMSUnpack/8/formats
+8	12.24	EAPI	.7z?	observed	internal/phaseproto	TestPMSUnpack/8/legacy
+8	12.24	EAPI	.rar?	observed	internal/phaseproto	TestPMSUnpack/8/legacy
+8	12.24	EAPI	.lha?	observed	internal/phaseproto	TestPMSUnpack/8/legacy
+8	12.25	EAPI	default?	observed	internal/phaseproto	TestPMSPhaseDirectories/8
+8	12.25	EAPI	einstalldocs?	observed	internal/phaseproto	TestPMSInstallDocs/8/array
+8	12.25	EAPI	get_libdir?	observed	internal/phaseproto	TestPMSLibdirLookup/8/unset
+8	13.1	EAPI	mtimes preserved?	observed	internal/merge	TestPMSMerge/8
+9	4.1	EAPI	package.mask can be a directory?	observed	internal/eapi	TestPMSTableCapabilities/9
+9	4.2	EAPI	Files per quarter year?	observed	internal/eapi	TestPMSTableCapabilities/9
+9	5.1	EAPI	Default EAPI?	observed	internal/eapi	TestPMSTableCapabilities/9
+9	5.2	EAPI	Supports directories for profile files?	observed	internal/eapi	TestPMSTableCapabilities/9
+9	5.3	EAPI	Supports package.provided?	observed	internal/eapi	TestPMSTableCapabilities/9
+9	5.4	EAPI	Supports use.stable?	observed	internal/eapi	TestPMSTableCapabilities/9
+9	5.4	EAPI	Supports package.use.stable?	observed	internal/eapi	TestPMSTableCapabilities/9
+9	5.5	EAPI	Supports masking/forcing use flags in stable versions?	observed	internal/eapi	TestPMSTableCapabilities/9
+9	5.6	EAPI	Supports profile-defined IUSE injection?	observed	internal/rebuild	TestPMSImplicitIUSE/9
+9	5.7	EAPI	Supports ENV_UNSET?	observed	internal/phaseproto	TestPMSDirectEnvironmentUnset/9
+9	6.1	EAPI	Bash version	observed	internal/phaseproto	TestPMSShell/9/compat
+9	6.1	EAPI	failglob in global scope?	observed	internal/phaseproto	TestPMSShell/9/compat
+9	7.1	EAPI	Supports IUSE defaults?	observed	internal/eapi	TestPMSTableCapabilities/9
+9	7.2	EAPI	Supports PROPERTIES?	observed	internal/phaseproto	TestPMSMetadataInheritance/9
+9	7.2	EAPI	Supports REQUIRED_USE?	observed	internal/eapi	TestPMSTableCapabilities/9
+9	7.3	EAPI	Supports SRC_URI arrows?	observed	cmd/arise	TestPMSFetchRequests/9/full-uri
+9	7.3	EAPI	Supports selective URI restrictions?	observed	cmd/arise	TestPMSFetchRequests/9/selective-fetch
+9	7.4	EAPI	RDEPEND=DEPEND?	observed	internal/phaseproto	TestPMSMetadataInheritance/9
+9	7.5	EAPI	Supports DEFINED_PHASES?	observed	internal/phaseproto	TestPMSMetadataInheritance/9
+9	8.1	pkg_pretend, pkg_info, pkg_nofetch	Satisfied dependency classes	observed	internal/phaseproto	TestPMSPhaseDirectories/9
+9	8.1	pkg_setup	Satisfied dependency classes	observed	internal/integration	TestPMSBuildAvailability/9
+9	8.1	src_unpack, src_prepare, src_configure, src_compile, src_test, src_install	Satisfied dependency classes	observed	internal/integration	TestPMSBuildAvailability/9
+9	8.1	pkg_preinst, pkg_postinst, pkg_prerm, pkg_postrm	Satisfied dependency classes	observed	internal/integration	TestPMSBuildAvailability/9
+9	8.1	pkg_config	Satisfied dependency classes	observed	internal/rebuild	TestPMSConfigDependencies/9
+9	8.2	Binary compatible with	BDEPEND, IDEPEND	observed	internal/integration	TestPMSBuildAvailability/9
+9	8.2	Binary compatible with	DEPEND	observed	internal/integration	TestPMSBuildAvailability/9
+9	8.2	Binary compatible with	RDEPEND, PDEPEND	observed	internal/integration	TestPMSBuildAvailability/9
+9	8.2	Base unprefixed path	BDEPEND, IDEPEND	observed	internal/phaseproto	TestPMSRootNormalization/9
+9	8.2	Base unprefixed path	DEPEND	observed	internal/phaseproto	TestPMSRootNormalization/9
+9	8.2	Base unprefixed path	RDEPEND, PDEPEND	observed	internal/phaseproto	TestPMSRootNormalization/9
+9	8.2	Relevant offset-prefix	BDEPEND, IDEPEND	observed	internal/phaseproto	TestPMSRootNormalization/9
+9	8.2	Relevant offset-prefix	DEPEND	observed	internal/phaseproto	TestPMSRootNormalization/9
+9	8.2	Relevant offset-prefix	RDEPEND, PDEPEND	observed	internal/phaseproto	TestPMSRootNormalization/9
+9	8.2	Path combined with prefix	BDEPEND, IDEPEND	observed	internal/phaseproto	TestPMSRootNormalization/9
+9	8.2	Path combined with prefix	DEPEND	observed	internal/phaseproto	TestPMSRootNormalization/9
+9	8.2	Path combined with prefix	RDEPEND, PDEPEND	observed	internal/phaseproto	TestPMSRootNormalization/9
+9	8.2	PM query command option	BDEPEND, IDEPEND	observed	internal/phaseproto	TestPMSQueryDomains/9
+9	8.2	PM query command option	DEPEND	observed	internal/phaseproto	TestPMSQueryDomains/9
+9	8.2	PM query command option	RDEPEND, PDEPEND	observed	internal/phaseproto	TestPMSQueryDomains/9
+9	8.3	Then offset-prefix is:	${ROOT}	observed	internal/phaseproto	TestPMSRootNormalization/9
+9	8.3	Then offset-prefix is:	Empty, and ROOT is non-empty	observed	internal/phaseproto	TestPMSRootNormalization/9
+9	8.3	Then offset-prefix is:	Other	observed	internal/phaseproto	TestPMSRootNormalization/9
+9	8.3	And ESYSROOT is:	${ROOT}	observed	internal/phaseproto	TestPMSRootNormalization/9
+9	8.3	And ESYSROOT is:	Empty, and ROOT is non-empty	observed	internal/phaseproto	TestPMSRootNormalization/9
+9	8.3	And ESYSROOT is:	Other	observed	internal/phaseproto	TestPMSRootNormalization/9
+9	8.4	EAPI	Supports BDEPEND?	observed	internal/eapi	TestPMSTableCapabilities/9
+9	8.4	EAPI	Supports IDEPEND?	observed	internal/eapi	TestPMSTableCapabilities/9
+9	8.5	EAPI	Supports REQUIRED_USE ?? groups?	observed	internal/resolve	TestPMSRequiredUse/9
+9	8.6	EAPI	Empty || and ^^ groups are matched?	observed	internal/eapi	TestPMSTableCapabilities/9
+9	8.7	EAPI	Supports SLOT dependencies?	observed	internal/eapi	TestPMSTableCapabilities/9
+9	8.7	EAPI	Supports sub-slots?	observed	internal/eapi	TestPMSTableCapabilities/9
+9	8.8	EAPI	Supports USE dependencies?	observed	internal/eapi	TestPMSTableCapabilities/9
+9	8.9	EAPI	!	observed	internal/eapi	TestPMSTableCapabilities/9
+9	8.9	EAPI	!!	observed	internal/eapi	TestPMSTableCapabilities/9
+9	9.1	EAPI	Initial working directory?	observed	internal/phaseproto	TestPMSPhaseDirectories/9
+9	9.2	EAPI	Fallback to WORKDIR permitted?	observed	internal/phaseproto	TestPMSPhaseDirectories/9/fallback
+9	9.3	EAPI	Supports pkg_pretend?	observed	internal/phaseproto	TestPMSPhaseDirectories/9
+9	9.4	EAPI	Supports src_prepare?	observed	internal/phaseproto	TestPMSDefaultPrepare/9
+9	9.4	EAPI	Format	observed	internal/phaseproto	TestPMSDefaultPrepare/9
+9	9.5	EAPI	Supports src_configure?	observed	internal/phaseproto	TestPMSDefaultBuild/9/batch
+9	9.6	EAPI	Format	observed	internal/phaseproto	TestPMSDefaultBuild/9/batch
+9	9.7	EAPI	Supports parallel tests?	observed	internal/phaseproto	TestPMSDefaultTestTarget/9
+9	9.8	EAPI	Format	observed	internal/phaseproto	TestPMSDefaultBuild/9/batch
+9	9.9	EAPI	Supports pkg_info on non-installed packages?	observed	internal/phaseproto	TestPMSPhaseDirectories/9
+9	9.10	EAPI	Supports default_ functions in phases	observed	internal/phaseproto	TestPMSPhaseDirectories/9
+9	10.1	EAPI	Accumulates PROPERTIES?	observed	internal/phaseproto	TestPMSMetadataInheritance/9
+9	10.1	EAPI	Accumulates RESTRICT?	observed	internal/phaseproto	TestPMSMetadataInheritance/9
+9	11.1	EAPI	Variables exported?	observed	internal/eapi	TestPMSTableCapabilities/9
+9	11.2	P	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	P	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	PF	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	PF	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	PN	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	PN	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	CATEGORY	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	CATEGORY	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	PV	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	PV	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	PR	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	PR	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	PVR	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	PVR	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	A	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	A	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	AA2	Legal in	inactive	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	AA2	Consistent?	inactive	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	FILESDIR	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	FILESDIR	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	DISTDIR	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	DISTDIR	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	WORKDIR	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	WORKDIR	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	S	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	S	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	PORTDIR	Legal in	inactive	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	PORTDIR	Consistent?	inactive	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	ECLASSDIR	Legal in	inactive	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	ECLASSDIR	Consistent?	inactive	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	ROOT	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	ROOT	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	EROOT	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	EROOT	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	SYSROOT	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	SYSROOT	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	ESYSROOT	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	ESYSROOT	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	BROOT	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	BROOT	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	T	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	T	Consistent?	observed	internal/rebuild	TestPMSConnectedVariables/9
+9	11.2	TMPDIR	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	TMPDIR	Consistent?	observed	internal/rebuild	TestPMSConnectedVariables/9
+9	11.2	HOME	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	HOME	Consistent?	observed	internal/rebuild	TestPMSConnectedVariables/9
+9	11.2	EPREFIX	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	EPREFIX	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	D	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	D	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	D (continued)	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	D (continued)	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	ED	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	ED	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	DESTTREE	Legal in	inactive	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	DESTTREE	Consistent?	inactive	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	INSDESTTREE	Legal in	inactive	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	INSDESTTREE	Consistent?	inactive	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	USE	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	USE	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	EBUILD_PHASE	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	EBUILD_PHASE	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	EBUILD_PHASE_FUNC	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	EBUILD_PHASE_FUNC	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	KV	Legal in	inactive	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	KV	Consistent?	inactive	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	MERGE_TYPE	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	MERGE_TYPE	Consistent?	permission	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	REPLACING_VERSIONS	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	REPLACING_VERSIONS	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	REPLACED_BY_VERSION	Legal in	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.2	REPLACED_BY_VERSION	Consistent?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.3	EAPI	MERGE_TYPE?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.3	EAPI	REPLACING_VERSIONS?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.3	EAPI	REPLACED_BY_VERSION?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.3	EAPI	EBUILD_PHASE_FUNC?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.3	EAPI	SYSROOT?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.3	EAPI	BROOT?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.4	EAPI	AA?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.4	EAPI	KV?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.4	EAPI	PORTDIR?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.4	EAPI	ECLASSDIR?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.4	EAPI	DESTTREE?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.4	EAPI	INSDESTTREE?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.5	EAPI	EPREFIX?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.5	EAPI	EROOT?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.5	EAPI	ED?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.5	EAPI	ESYSROOT?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.6	EAPI	Sane LC_CTYPE and LC_COLLATE?	observed	internal/phaseproto	TestPMSBuildEnvironment/9/locale
+9	11.7	EAPI	Supports offset-prefix?	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.8	EAPI	ROOT, EROOT	observed	internal/phaseproto	TestPMSVariableTable/9
+9	11.8	EAPI	D, ED	observed	internal/phaseproto	TestPMSVariableTable/9
+9	12.1	EAPI	GNU find?	observed	internal/phaseproto	TestPMSSystemCommands/9/find-xargs
+9	12.1	EAPI	GNU patch version	observed	internal/phaseproto	TestPMSSystemCommands/9/patch
+9	12.2	EAPI	Command failure behaviour	observed	internal/phaseproto	TestPMSErrorCommands/9/helper
+9	12.2	EAPI	Supports nonfatal?	observed	internal/phaseproto	TestPMSErrorCommands/9/nonfatal
+9	12.2	EAPI	nonfatal is both a function and an external command?	observed	internal/phaseproto	TestPMSNonfatalInvocation/9/external
+9	12.3	EAPI	dohard	observed	internal/phaseproto	TestPMSBannedCommands/9/dohard
+9	12.3	EAPI	dosed	observed	internal/phaseproto	TestPMSBannedCommands/9/dosed
+9	12.3	EAPI	einstall	observed	internal/phaseproto	TestPMSBannedCommands/9/einstall
+9	12.3	EAPI	dohtml	observed	internal/phaseproto	TestPMSBannedCommands/9/dohtml
+9	12.3	EAPI	dolib	observed	internal/phaseproto	TestPMSBannedCommands/9/dolib
+9	12.3	EAPI	libopts	observed	internal/phaseproto	TestPMSBannedCommands/9/libopts
+9	12.3	EAPI	useq	observed	internal/phaseproto	TestPMSBannedCommands/9/useq
+9	12.3	EAPI	hasv	observed	internal/phaseproto	TestPMSBannedCommands/9/hasv
+9	12.3	EAPI	hasq	observed	internal/phaseproto	TestPMSBannedCommands/9/hasq
+9	12.3	EAPI	assert	observed	internal/phaseproto	TestPMSBannedCommands/9/assert
+9	12.3	EAPI	domo	observed	internal/phaseproto	TestPMSBannedCommands/9/domo
+9	12.4	EAPI	--host-root?	observed	internal/phaseproto	TestPMSQueryDomains/9
+9	12.4	EAPI	-b?	observed	internal/phaseproto	TestPMSQueryDomains/9
+9	12.4	EAPI	-d?	observed	internal/phaseproto	TestPMSQueryDomains/9
+9	12.4	EAPI	-r?	observed	internal/phaseproto	TestPMSQueryDomains/9
+9	12.5	EAPI	Commands can output to stdout?	observed	internal/phaseproto	TestPMSOutput/9/phase
+9	12.5	EAPI	Supports eqawarn?	observed	internal/phaseproto	TestPMSOutput/9/phase
+9	12.6	EAPI	Supports die -n?	observed	internal/phaseproto	TestPMSErrorCommands/9/nonfatal
+9	12.6	EAPI	die works in subshell?	observed	internal/phaseproto	TestPMSErrorCommands/9/subshell
+9	12.7	EAPI	Supports pipestatus?	observed	internal/phaseproto	TestPMSPipeline/9/last
+9	12.8	EAPI	eapply?	observed	internal/phaseproto	TestPMSPatchDirectory/9
+9	12.8	EAPI	eapply_user?	observed	internal/phaseproto	TestPMSUserPatchLocation/9
+9	12.9	EAPI	--datarootdir	observed	internal/phaseproto	TestPMSEconfLayout/9/native
+9	12.9	EAPI	--docdir	observed	internal/phaseproto	TestPMSEconfLayout/9/native
+9	12.9	EAPI	--htmldir	observed	internal/phaseproto	TestPMSEconfLayout/9/native
+9	12.9	EAPI	--with-sysroot	observed	internal/phaseproto	TestPMSEconfLayout/9/native
+9	12.9	EAPI	--disable-dependency-tracking	observed	internal/phaseproto	TestPMSEconfLayout/9/native
+9	12.9	EAPI	--disable-silent-rules	observed	internal/phaseproto	TestPMSEconfLayout/9/native
+9	12.9	EAPI	--disable-static	observed	internal/phaseproto	TestPMSEconfLayout/9/native
+9	12.10	EAPI	Supports dodoc -r?	observed	internal/phaseproto	TestPMSInstallCommands/9/data
+9	12.11	EAPI	Supports doheader and newheader?	observed	internal/phaseproto	TestPMSInstallCommands/9/stdin
+9	12.12	EAPI	doins supports symlinks?	observed	internal/phaseproto	TestPMSInstallCommands/9/data
+9	12.13	EAPI	Language detection by filename?	observed	internal/phaseproto	TestPMSInstallCommands/9/manual
+9	12.13	EAPI	Option -i18n takes precedence?	observed	internal/phaseproto	TestPMSInstallCommands/9/manual
+9	12.14	EAPI	new* can read from stdin?	observed	internal/phaseproto	TestPMSInstallCommands/9/stdin
+9	12.15	EAPI	Destination path	inactive	internal/phaseproto	TestPMSBannedCommands/9/domo
+9	12.16	EAPI	dosym supports creation of relative paths?	observed	internal/phaseproto	TestPMSInstallCommands/9/relative
+9	12.17	EAPI	doins?	observed	internal/phaseproto	TestPMSInstallDestinations/9/ordinary
+9	12.17	EAPI	doconfd?	observed	internal/phaseproto	TestPMSInstallDestinations/9/ordinary
+9	12.17	EAPI	doenvd?	observed	internal/phaseproto	TestPMSInstallDestinations/9/ordinary
+9	12.17	EAPI	doheader?	observed	internal/phaseproto	TestPMSInstallDestinations/9/ordinary
+9	12.18	EAPI	doexe?	observed	internal/phaseproto	TestPMSInstallDestinations/9/ordinary
+9	12.18	EAPI	doinitd?	observed	internal/phaseproto	TestPMSInstallDestinations/9/ordinary
+9	12.19	EAPI	Supports controllable compression and docompress?	observed	internal/phaseproto	TestPMSStaging/9/prefix
+9	12.19	EAPI	Supports controllable stripping and dostrip?	observed	internal/phaseproto	TestPMSStripPolicy/9/overlap
+9	12.20	EAPI	Behaviour	observed	internal/phaseproto	TestPMSUseQueryDomain/9
+9	12.21	EAPI	usev has optional second argument?	observed	internal/phaseproto	TestPMSUseAndListHelpers/9
+9	12.21	EAPI	use_with and use_enable support empty third argument?	observed	internal/phaseproto	TestPMSUseAndListHelpers/9
+9	12.22	EAPI	usex?	observed	internal/phaseproto	TestPMSUseAndListHelpers/9
+9	12.22	EAPI	in_iuse?	observed	internal/phaseproto	TestPMSUseQueryDomain/9
+9	12.23	EAPI	ver_cut?	observed	internal/phaseproto	TestPMSVersionHelpers/9
+9	12.23	EAPI	ver_rs?	observed	internal/phaseproto	TestPMSVersionHelpers/9
+9	12.23	EAPI	ver_test?	observed	internal/phaseproto	TestPMSVersionHelpers/9
+9	12.23	EAPI	ver_replacing?	observed	internal/phaseproto	TestPMSVersionHelpers/9
+9	12.24	EAPI	Supports absolute and relative paths?	observed	internal/phaseproto	TestPMSUnpack/9/paths
+9	12.24	EAPI	Case-insensitive matching?	observed	internal/phaseproto	TestPMSUnpack/9/paths
+9	12.25	EAPI	.xz?	observed	internal/phaseproto	TestPMSUnpack/9/formats
+9	12.25	EAPI	.tar.xz?	observed	internal/phaseproto	TestPMSUnpack/9/formats
+9	12.25	EAPI	.txz?	observed	internal/phaseproto	TestPMSUnpack/9/formats
+9	12.25	EAPI	.7z?	observed	internal/phaseproto	TestPMSUnpack/9/legacy
+9	12.25	EAPI	.rar?	observed	internal/phaseproto	TestPMSUnpack/9/legacy
+9	12.25	EAPI	.lha?	observed	internal/phaseproto	TestPMSUnpack/9/legacy
+9	12.26	EAPI	default?	observed	internal/phaseproto	TestPMSPhaseDirectories/9
+9	12.26	EAPI	einstalldocs?	observed	internal/phaseproto	TestPMSInstallDocs/9/array
+9	12.26	EAPI	get_libdir?	observed	internal/phaseproto	TestPMSLibdirLookup/9/unset
+9	12.26	EAPI	edo?	observed	internal/phaseproto	TestPMSEdo/9
+9	13.1	EAPI	mtimes preserved?	observed	internal/merge	TestPMSMerge/9
+9	13.2	EAPI	Rewrite symlinks?	observed	internal/merge	TestPMSMerge/9

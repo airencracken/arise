@@ -55,7 +55,8 @@ def link(source, href):
 	if path == "README.md" and fragment and fragment not in ("install", "use"):
 		return REPO + "/blob/master/" + path + sep + fragment
 	if path in ("docs/compatibility/pms-variables.jsonl", "docs/compatibility/phase-variables.json", "docs/compatibility/manager-handoff.json",
-			"docs/compatibility/pkgcore-handoff.json", "docs/compatibility/pms-cells.tsv", "docs/compatibility/pms-conditions.tsv"):
+			"docs/compatibility/pkgcore-handoff.json", "docs/compatibility/pms-cells.tsv",
+			"docs/compatibility/pms-assertions.tsv", "docs/compatibility/pms-conditions.tsv"):
 		return posixpath.basename(path)
 	if path in ROUTES:
 		return ROUTES[path] + sep + fragment
@@ -206,7 +207,7 @@ def case_matrix():
 					f'<td><a href="{REPO}/blob/master/{escape(source)}">{escape(case)}</a>'
 					f'<small>{escape(source)}{references}</small></td></tr>')
 		options += f'<option value="{track}">{tracks[track]} ({len(rows) - start})</option>'
-	for file in ("pms-prior.tsv", "pms-review.tsv", "pms-structures.tsv", "pms-variables.jsonl", "pms-cells.tsv", "pms-conditions.tsv"):
+	for file in ("pms-prior.tsv", "pms-review.tsv", "pms-structures.tsv", "pms-variables.jsonl", "pms-cells.tsv", "pms-assertions.tsv", "pms-conditions.tsv"):
 		shutil.copyfile(ROOT / "docs/compatibility" / file, OUT / file)
 	(OUT / "test-matrix.json").write_text(json.dumps({"schema": 1, "cases": manifest}, indent=2) + "\n")
 	return f"""
@@ -220,7 +221,8 @@ The file lists required cases and references. Run the suites above to collect re
 <p>Download the <a download href="pms-prior.tsv">prior inventory</a>,
 <a download href="pms-review.tsv">follow-ups</a>,
 <a download href="pms-structures.tsv">numbered material</a>,
-<a download href="pms-cells.tsv">table values</a> and
+<a download href="pms-cells.tsv">table values</a>,
+<a download href="pms-assertions.tsv">exact tests for each value</a> and
 <a download href="pms-conditions.tsv">conditional wording</a> as TSV.
 See the <a href="pms-review.html">conformance review</a> for scope and remaining checks.</p>
 <p>Download the <a download href="pms-variables.jsonl">phase variable expectations (JSON Lines)</a>

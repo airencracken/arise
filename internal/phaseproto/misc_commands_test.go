@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/airencracken/arise/docs/compatibility"
 )
 
 // PMS 12.3.1, 12.3.15 and 12.3.17. Exercise extraction in the real phase
@@ -177,6 +179,9 @@ func TestPMSInstallDocs(t *testing.T) {
 					return err
 				}); err != nil || count != len(want)+1 {
 					t.Errorf("saw %d files, want %d: %v", count, len(want)+1, err)
+				}
+				if mode == "array" {
+					tabletest.Feature(t, api, "einstalldocs?", "Yes")
 				}
 			})
 		}

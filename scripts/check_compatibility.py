@@ -85,6 +85,7 @@ def worker_cases(eapi):
 		f"TestPMSDebugCommands/{eapi}",
 		f"TestPMSEdo/{eapi}",
 		*(["TestPMSEdo/9/fatal"] if eapi == "9" else []),
+		f"TestPMSVariableTable/{eapi}",
 		f"TestPMSDefaultTestTarget/{eapi}",
 		*[f"TestPMSWorkingDirectory/{eapi}/{case}" for case in (
 			"default", "file", "present", "present-custom", "archive", "custom", "inherited",

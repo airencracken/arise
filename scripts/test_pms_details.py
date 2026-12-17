@@ -53,3 +53,16 @@ class DetailTest(unittest.TestCase):
 		del families["7", "TableCapabilities"]
 		with self.assertRaisesRegex(ValueError, "no evidence"):
 			verify_inventory(cells, branches, headings, families)
+
+
+class AssertionTest(unittest.TestCase):
+	def test_bind_exact_case(self):
+		cell = dict(EAPI="9", Table="12.7", Row="EAPI", Column="Supports pipestatus?", Value="Yes")
+		proof = dict(cell, Kind="observed", Package="internal/phaseproto", Test="TestPMSPipeline/9/last")
+		check = audit.pms_details.assertion_index
+		index = check([cell], [proof], audit.PACKAGES)
+		self.assertEqual(next(iter(index.values())), (("internal/phaseproto", proof["Test"]), "Yes", "observed"))
+		for rows in ([], [proof, proof], [proof | {"Kind": "unknown"}], [proof | {"Column": "Other"}],
+				[proof | {"Package": "other"}], [proof | {"Test": "TestPMSPipeline/7/assert"}]):
+			with self.subTest(rows=rows), self.assertRaises(ValueError):
+				check([cell], rows, audit.PACKAGES)

@@ -3,6 +3,8 @@ package phaseproto
 import (
 	"path/filepath"
 	"testing"
+
+	"github.com/airencracken/arise/docs/compatibility"
 )
 
 // Exercise inputs that a portable ebuild cannot control, including injected
@@ -87,6 +89,7 @@ pkg_setup() {
 }`)
 			r.Env = map[string]string{"USE_EXPAND": "GROUP_CHECK", "GROUP_CHECK": "active", "ENV_UNSET": "USE_EXPAND"}
 			runPhaseStateSequence(t, r, false, "pkg_setup")
+			tabletest.Feature(t, api, "Supports ENV_UNSET?", "Yes")
 		})
 	}
 }

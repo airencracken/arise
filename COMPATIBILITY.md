@@ -12,7 +12,12 @@ one row says nothing about the others.
 Run the checks separately from a source checkout with Go and Python 3.
 The interoperability fixtures also use Python 3.14 with Portage and GnuPG. Each target
 fails on a missing or skipped required case. The [case list](scripts/check_compatibility.py)
-defines the scope. The Portage comparison tests 2,052 combinations of
+defines the scope. The [table index](docs/compatibility/pms-assertions.tsv)
+identifies the exact test for each of 650 selected values. The
+[review](docs/compatibility/PMS_REVIEW.md) explains how to verify the
+results and which entries describe permissions or retired features.
+
+The Portage comparison tests 2,052 combinations of
 USE requirements, defaults and parent settings plus 864 `REQUIRED_USE`
 cases across EAPIs 7, 8 and 9. The [repository comparison](docs/compatibility/PMS.md#check-dependency-choices)
 checks real ebuild expressions separately.

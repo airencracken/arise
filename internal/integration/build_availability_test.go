@@ -8,6 +8,7 @@ import (
 
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/rebuild"
+	"github.com/airencracken/arise/docs/compatibility"
 )
 
 // Exercise PMS 8.1 with distinct host, target sysroot and runtime VDBs.
@@ -24,7 +25,7 @@ func TestPMSBuildAvailability(t *testing.T) {
 				RootDir: root, EPrefix: prefix, BrootDir: filepath.Join(base, "build host"), SysrootDir: filepath.Join(base, "target"),
 				VdbDir: filepath.Join(eroot, "var/db/pkg"), WorkDirBase: filepath.Join(base, "work"),
 				DistfilesDir: filepath.Join(base, "distfiles"), PhaseProtocol: true, PhaseLogDir: filepath.Join(base, "logs"), JournalDir: filepath.Join(base, "journals"),
-				UseFlags: map[string]bool{"test": true}, PortageConfig: &portage.Config{MakeConf: map[string]string{"FEATURES": "test"}},
+				UseFlags: map[string]bool{"test": true}, PortageConfig: &portage.Config{MakeConf: map[string]string{"FEATURES": "test", "CBUILD": "x86_64-pc-linux-gnu", "CHOST": "aarch64-unknown-linux-gnu"}},
 			}
 			for _, dir := range []string{cfg.WorkDirBase, cfg.DistfilesDir, cfg.PhaseLogDir, cfg.JournalDir, filepath.Join(repo, "eclass")} {
 				if err := os.MkdirAll(dir, 0755); err != nil {
@@ -41,6 +42,11 @@ func TestPMSBuildAvailability(t *testing.T) {
 				}
 			}
 			install := func(dir, name string) {
+				tuple := "aarch64-unknown-linux-gnu"
+				if dir == cfg.BrootDir {
+					tuple = "x86_64-pc-linux-gnu"
+				}
+				write(filepath.Join(dir, "var/db/pkg/app-misc", name+"-1", "CHOST"), tuple+"\n", 0644)
 				t.Helper()
 				for field, text := range map[string]string{"EAPI": api, "SLOT": "0", "IUSE": "", "USE": "", "CONTENTS": "", "repository": "test"} {
 					write(filepath.Join(dir, "var/db/pkg/app-misc", name+"-1", field), text+"\n", 0644)
@@ -53,6 +59,7 @@ func TestPMSBuildAvailability(t *testing.T) {
 			install(sysroot, "headers")
 			write(filepath.Join(sysroot, "usr/include/provider.h"), "target\n", 0644)
 			install(eroot, "runtime")
+			install(eroot, "plugin")
 			install(cfg.BrootDir, "builder")
 			write(filepath.Join(cfg.BrootDir, "usr/bin/builder"), "#!/bin/sh\necho \"build-$1\"\n", 0755)
 			extra := ""
@@ -70,7 +77,11 @@ IUSE=test
 BDEPEND=app-misc/builder
 DEPEND=app-misc/headers
 RDEPEND=app-misc/runtime
+PDEPEND=app-misc/plugin
 check_build() {
+	[[ $CBUILD != "$CHOST" ]] || die "host aliases target"
+	[[ $(<"$BROOT/var/db/pkg/app-misc/builder-1/CHOST") == "$CBUILD" ]] || die "wrong builder tuple"
+	[[ $(<"$ESYSROOT/var/db/pkg/app-misc/headers-1/CHOST") == "$CHOST" ]] || die "wrong header tuple"
 	has_version -b app-misc/builder || die "host builder missing"
 	has_version -d app-misc/headers || die "target headers missing"
 	if has_version -r app-misc/headers || has_version -d app-misc/builder; then die "mixed roots"; fi
@@ -88,6 +99,7 @@ check_install() {
 	has_version -r app-misc/runtime || die "missing runtime"
 	if [[ $EAPI != 7 ]]; then
 		has_version -b app-misc/installer || die "missing installer"
+		[[ $(<"$BROOT/var/db/pkg/app-misc/installer-1/CHOST") == "$CBUILD" ]] || die "wrong installer tuple"
 		[[ $("${BROOT}/usr/bin/installer" "$EBUILD_PHASE") == "install-$EBUILD_PHASE" ]] || die "installer unusable"
 	fi
 	echo "$EBUILD_PHASE" >> "$EROOT/installed-phases" || die
@@ -96,6 +108,9 @@ pkg_preinst() { check_install; }
 pkg_postinst() { check_install; }
 pkg_config() {
 	has_version -r app-misc/runtime || die "missing runtime during config"
+	has_version -r app-misc/plugin || die "missing plugin during config"
+	[[ $(<"$EROOT/var/db/pkg/app-misc/runtime-1/CHOST") == "$CHOST" ]] || die "wrong runtime tuple"
+	[[ $(<"$EROOT/var/db/pkg/app-misc/plugin-1/CHOST") == "$CHOST" ]] || die "wrong plugin tuple"
 	echo "$EBUILD_PHASE" >> "$EROOT/installed-phases" || die
 }
 check_remove() {
@@ -135,6 +150,26 @@ pkg_postrm() { check_remove; }
 				t.Fatal(err)
 			}
 			check("installed-phases", "preinst postinst config prerm postrm")
+			checkBuildTables(t, api)
 		})
 	}
+}
+
+// The build above checks tuple routing and executes only native tools.
+// BinaryStartup covers pkg_setup without a source build. DependencyCycle
+// covers the exception for EAPI 7. Removal may proceed without IDEPEND.
+func checkBuildTables(t *testing.T, api string) {
+	t.Helper()
+	build, install := "BDEPEND, IDEPEND", "RDEPEND, IDEPEND"
+	if api == "7" {
+		build = "BDEPEND"
+		install = "RDEPEND (unless the particular dependency results in a circular dependency, in which case it may be installed later)"
+	} else {
+		tabletest.Observe(t, api, "8.1", "pkg_setup", "Satisfied dependency classes", "Same as src_unpack if executed as part of source build, same as pkg_pretend otherwise", "observed")
+	}
+	tabletest.Observe(t, api, "8.1", "src_unpack, src_prepare, src_configure, src_compile, src_test, src_install", "Satisfied dependency classes", "DEPEND, BDEPEND", "observed")
+	tabletest.Observe(t, api, "8.1", "pkg_preinst, pkg_postinst, pkg_prerm, pkg_postrm", "Satisfied dependency classes", install, "observed")
+	tabletest.Observe(t, api, "8.2", "Binary compatible with", build, "CBUILD", "observed")
+	tabletest.Observe(t, api, "8.2", "Binary compatible with", "DEPEND", "CHOST", "observed")
+	tabletest.Observe(t, api, "8.2", "Binary compatible with", "RDEPEND, PDEPEND", "CHOST", "observed")
 }

@@ -72,6 +72,14 @@ Updated 2026-12-16. Keep only open work here. See the
   Start with unknown EAPIs and nested USE choices. Resolve differences
   with Portage and pkgcore against the applicable specification.
 
+- [ ] **Gentoo Hardened interoperability.** Compare the amd64 Hardened
+  profiles with Portage and pkgcore using the same repository snapshot.
+  Check inherited defaults, forced and masked USE flags, system packages,
+  `PROFILE_IS_HARDENED` and the environment seen by ebuilds. Exercise a
+  source upgrade, a binary replacement and recovery on disposable Hardened
+  roots with and without enforcing SELinux. Record disagreements separately
+  from the PMS file and directory label checks.
+
 - [ ] **Gentoo Prefix.** Run a bootstrapped unprivileged Prefix through
   upgrades, protected configuration, unmerge, rollback and Portage handoff.
   Mounted roots support local binaries with matching offsets. Check native

@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/airencracken/arise/docs/compatibility"
 )
 
 func runPMSWorker(t *testing.T, eapi, source string, failure string) {
@@ -44,6 +46,11 @@ func TestPMSBannedCommands(t *testing.T) {
 		for _, command := range banned {
 			t.Run(eapi+"/"+command, func(t *testing.T) {
 				checkFatalCommand(t, eapi, "( "+command+" ) || :", "banned", false)
+				tabletest.Feature(t, eapi, command, "Yes")
+				if command == "domo" {
+					// The historical destination remains in table 12.15 after domo was banned.
+					tabletest.Observe(t, eapi, "12.15", "EAPI", "Destination path", "/usr/share/locale", "inactive")
+				}
 			})
 		}
 		t.Run(eapi+"/global-substitution", func(t *testing.T) {
@@ -73,6 +80,13 @@ src_compile() {
 		[[ $(usev ssl alt) == alt ]] || die alternative
 	fi
 }`, "")
+			tabletest.Feature(t, eapi, "usex?", "Yes")
+			if eapi == "7" {
+				tabletest.Feature(t, eapi, "Supports empty third argument?", "Yes")
+			} else {
+				tabletest.Feature(t, eapi, "usev has optional second argument?", "Yes")
+				tabletest.Feature(t, eapi, "use_with and use_enable support empty third argument?", "Yes")
+			}
 		})
 	}
 	runPMSWorker(t, "7", "IUSE=ssl\nsrc_compile() { USE=ssl; usev ssl alt; }", "usev")
@@ -87,6 +101,19 @@ func TestPMSQueryDomains(t *testing.T) {
 			source := "EAPI=" + eapi + `
 src_compile() {
 	local atom=dev-libs/example
+local cmd
+	for cmd in has_version best_version; do
+		"$cmd" -b
+		[[ $? == 2 ]] || die "accepted missing atom with $cmd"
+		"$cmd" --host-root "$atom"
+		[[ $? == 2 ]] || die "accepted removed --host-root with $cmd"
+		"$cmd" -r -d "$atom"
+		[[ $? == 2 ]] || die "accepted conflicting roots with $cmd"
+		"$cmd" -b "$atom" "$atom"
+		[[ $? == 2 ]] || die "accepted two atoms with $cmd"
+		"$cmd" --invalid "$atom"
+		[[ $? == 2 ]] || die "accepted unknown option with $cmd"
+	done
 	has_version -d "$atom" || die sysroot
 	! has_version -r "$atom" || die root
 	! has_version "$atom" || die default
@@ -105,6 +132,15 @@ src_compile() {
 			if err != nil {
 				t.Fatalf("%v: %v", err, events)
 			}
+			build := "BDEPEND, IDEPEND"
+			if eapi == "7" {
+				build = "BDEPEND"
+			}
+			for option, classes := range map[string]string{"-b": build, "-d": "DEPEND", "-r": "RDEPEND, PDEPEND"} {
+				tabletest.Feature(t, eapi, option+"?", "Yes")
+				tabletest.Observe(t, eapi, "8.2", "PM query command option", classes, option, "observed")
+			}
+			tabletest.Feature(t, eapi, "--host-root?", "No")
 		})
 	}
 }
@@ -137,6 +173,12 @@ src_compile() {
 		! declare -F ver_replacing >/dev/null || die availability
 	fi
 }`, "")
+			for _, cmd := range []string{"ver_cut?", "ver_rs?", "ver_test?"} {
+				tabletest.Feature(t, eapi, cmd, "Yes")
+			}
+			if eapi == "9" {
+				tabletest.Feature(t, eapi, "ver_replacing?", "Yes")
+			}
 		})
 	}
 }
@@ -207,6 +249,8 @@ src_compile() {
 			for _, query := range []string{"use_with '!ssl'", "use_enable '!ssl'", "usex ssl a b c d e", "use_with ssl a b c", "use_enable ssl a b c"} {
 				runPMSWorker(t, eapi, "IUSE=ssl\nsrc_compile() { "+query+" || :; }", "invalid arguments")
 			}
+			tabletest.Feature(t, eapi, "Behaviour", "Error")
+			tabletest.Feature(t, eapi, "in_iuse?", "Yes")
 		})
 	}
 }

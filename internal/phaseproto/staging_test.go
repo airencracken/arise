@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/airencracken/arise/docs/compatibility"
 )
 
 func stagedBuild(t *testing.T, api, body string) Request {
@@ -79,6 +81,14 @@ func TestPMSInstallDestinations(t *testing.T) {
 							if _, err := os.Stat(filepath.Join(r.ImageDir, path)); !os.IsNotExist(err) {
 								t.Errorf("also staged outside Prefix: %s (%v)", path, err)
 							}
+						}
+					}
+					if mode == "ordinary" && api != "7" {
+						for _, cmd := range []string{"doins?", "doexe?"} {
+							tabletest.Feature(t, api, cmd, "Yes")
+						}
+						for _, cmd := range []string{"doconfd?", "doenvd?", "doheader?", "doinitd?"} {
+							tabletest.Feature(t, api, cmd, "No")
 						}
 					}
 				})
@@ -155,6 +165,7 @@ pkg_preinst() {
 }`)
 				r.EPrefix = "/opt/gentoo"
 				runPhaseStateSequence(t, r, true, "src_install", "pkg_preinst")
+				tabletest.Feature(t, api, "Supports controllable compression and docompress?", "Yes")
 			})
 			t.Run("empty", func(t *testing.T) {
 				r := stagedBuild(t, api, `src_install() {
@@ -294,6 +305,7 @@ src_install() {
 				if err != nil || bytes.Equal(data, member) {
 					t.Fatalf("queued object not stripped: %v", err)
 				}
+				tabletest.Feature(t, api, "Supports controllable stripping and dostrip?", "Yes")
 			})
 			for _, tc := range []struct {
 				name, features, metadata, source, use, argument string

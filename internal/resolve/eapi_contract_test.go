@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/airencracken/arise/internal/depstring"
+	"github.com/airencracken/arise/docs/compatibility"
 )
 
 type eapiContract struct {
@@ -196,6 +197,8 @@ func TestPMSRequiredUse(t *testing.T) {
 				{"|| ( off? ( on ) off )", false},
 				{"^^ ( off? ( on ) on )", true},
 				{"?? ( !on? ( off ) on )", true},
+				{"?? ( on !off )", false},
+				{"?? ( !on off )", true},
 				{"^^ ( off? ( off ) !on? ( on ) )", false},
 				{"|| ( on? ( on off ) off )", false},
 				{"^^ ( on? ( on !off ) off )", true},
@@ -209,6 +212,7 @@ func TestPMSRequiredUse(t *testing.T) {
 					t.Errorf("%q: want valid %v, got %v", tc.expr, tc.valid, err)
 				}
 			}
+			tabletest.Feature(t, eapi, "Supports REQUIRED_USE ?? groups?", "Yes")
 		})
 	}
 }
