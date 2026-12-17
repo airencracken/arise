@@ -1,5 +1,6 @@
 """Generate a candidate comparison snapshot from the two live Go tests."""
 from collections import Counter, defaultdict
+import csv
 from datetime import date
 import json
 from pathlib import Path
@@ -118,6 +119,26 @@ Portage {escape(data['portage'])} · pkgcore {escape(data['pkgcore'])} ·
 <tbody>{''.join(rows)}</tbody></table></div></details>"""
 
 
+def library_rows():
+	from html import escape
+
+	results = defaultdict(list)
+	with SNAPSHOT.with_name("library-destinations.tsv").open() as stream:
+		for row in csv.DictReader(stream, delimiter="\t"):
+			values = tuple(row[key] for key in ("PMS", "Portage", "pkgcore"))
+			if len(set(values)) > 1:
+				results[row["Case"], row["Environment"], values].append(row["EAPI"])
+	for (name, inputs, values), apis in results.items():
+		tools = " ".join(tool for tool, value in zip(TOOLS, values) if value != values[0])
+		anchor = "library-" + escape(name)
+		cells = "".join(f'<td class="answer"><span aria-hidden="true">{label}</span>'
+			f'<code>{escape(value)}</code></td>' for label, value in zip(("Arise", "Portage", "pkgcore"), values))
+		yield f'''<tr id="{anchor}" data-kind="library" data-tools="{tools}" data-apis="{escape(" ".join(apis))}">
+<th scope="row"><a href="#{anchor}"><code>{escape(inputs)}</code></a><small>dolib.a under /opt/test</small></th>
+<td><a href="https://projects.gentoo.org/pms/9/pms.html#x1-137035x4">{" · ".join(apis)}</a></td>{cells}
+<td><a href="#library-destinations">Empty and unset values</a></td></tr>'''
+
+
 def difference_matrix(repo, out):
 	from hashlib import sha256
 	from html import escape
@@ -152,6 +173,7 @@ def difference_matrix(repo, out):
 <th scope="row"><a href="#{anchor}"><code>{escape(expr)}</code></a><small>{escape(detail)}</small></th>
 <td><span aria-hidden="true">EAPI </span>{' · '.join(refs)}</td>{cells}<td>{escape(row['status'])}{reason}</td></tr>''')
 
+	rows.extend(library_rows())
 	stats = []
 	for kind, name in (("use", "USE checks differed"), ("version", "version checks differed")):
 		results = summarize(data["rows"], kind)
@@ -163,14 +185,16 @@ def difference_matrix(repo, out):
 	return f'''
 <p class="diff-meta">{escape(data["date"])} · <a href="{repo}/commit/{rev}">Arise {rev[:7]}</a> ·
 Portage {escape(data["portage"])} · pkgcore {escape(data["pkgcore"])} ·
-<a download href="differences.json">Download JSON</a></p>
+<a download href="differences.json">Download USE and version results (JSON)</a></p>
 <div class="diff-stats">{''.join(stats)}</div>
-<p>Totals count each differing check once, even when both tools disagree with Arise.
+<p>The totals cover USE and versions. The <a href="#library-destinations">library checks</a>
+use a separate <a download href="library-destinations.tsv">snapshot (TSV)</a>.
+Each differing check counts once, even when both tools disagree with Arise.
 Rows combine matching examples across EAPIs. Select an expression to link to its row
 or an EAPI to read the applicable rule.</p>
 <div class="matrix-filter" id="diff-filter" hidden>
 <label>Topic<select id="diff-kind"><option value="">All topics</option>
-<option value="use">USE choices</option><option value="version">Version matches</option></select></label>
+<option value="use">USE choices</option><option value="version">Version matches</option><option value="library">Library destinations</option></select></label>
 <label>Differs from Arise<select id="diff-tool"><option value="">Either tool</option>
 <option value="portage">Portage</option><option value="pkgcore">pkgcore</option>
 <option value="portage pkgcore">Both tools</option></select></label>

@@ -1,0 +1,21 @@
+=== RUN   TestPMSGuestUserpriv
+=== RUN   TestPMSGuestUserpriv/7/ordinary
+    userpriv_guest_test.go:78: src_unpack UID and EUID 250
+=== RUN   TestPMSGuestUserpriv/7/restricted
+    userpriv_guest_test.go:78: src_unpack UID and EUID 0
+=== RUN   TestPMSGuestUserpriv/8/ordinary
+    userpriv_guest_test.go:78: src_unpack UID and EUID 250
+=== RUN   TestPMSGuestUserpriv/8/restricted
+    userpriv_guest_test.go:78: src_unpack UID and EUID 0
+=== RUN   TestPMSGuestUserpriv/9/ordinary
+    userpriv_guest_test.go:78: src_unpack UID and EUID 250
+=== RUN   TestPMSGuestUserpriv/9/restricted
+    userpriv_guest_test.go:78: src_unpack UID and EUID 0
+--- PASS: TestPMSGuestUserpriv (0.98s)
+    --- PASS: TestPMSGuestUserpriv/7/ordinary (0.20s)
+    --- PASS: TestPMSGuestUserpriv/7/restricted (0.14s)
+    --- PASS: TestPMSGuestUserpriv/8/ordinary (0.15s)
+    --- PASS: TestPMSGuestUserpriv/8/restricted (0.16s)
+    --- PASS: TestPMSGuestUserpriv/9/ordinary (0.17s)
+    --- PASS: TestPMSGuestUserpriv/9/restricted (0.16s)
+PASS

@@ -6,6 +6,9 @@ tests EAPIs 7, 8 and 9. None has a complete conformance audit. Use the
 [Portage compatibility matrix](PORTAGE_COMPATIBILITY_MATRIX.md) for CLI
 behavior and known limitations.
 
+[Replay the recorded test results](PMS_RESULTS.md) or
+[browse the current test matrix](../../COMPATIBILITY.md#test-matrix).
+
 ## Release criteria
 
 **0.0.68 and later are on hold.** The next release requires a reviewed
@@ -1514,6 +1517,17 @@ with `emerge --pretend --depclean` before cleaning. Investigate unexplained
 differences. See [recovery](../rescue.md) for a damaged system.
 
 ## Verify userpriv
+
+For the conditional `RESTRICT=userpriv` check, build the
+[guest test](../../internal/rebuild/userpriv_guest_test.go) and run it as
+root in a disposable Gentoo guest with `runuser`, `sandbox`, a non-root
+`portage` account and writable `/var/tmp`. The ordinary phase must run as
+the builder. The restricted phase must retain both root IDs.
+
+```sh
+CGO_ENABLED=0 go test -c -tags=pms_guest -o privilege.test ./internal/rebuild
+./privilege.test -test.v -test.run '^TestPMSGuestUserpriv$'
+```
 
 With `userpriv` enabled, eligible build phases drop privileges to the
 `portage` account. A root-only caller directory must not strand the

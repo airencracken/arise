@@ -107,3 +107,21 @@ an error.<table><tr><td>never</td></tr></table><h2 class='appendixHead'>never</h
 		self.assertEqual(fingerprint([row, author]), fingerprint([author, row]))
 		for field, value in (("Section", "12.3.5"), ("Scope", "Guest"), ("Cases", "TestPMSVersionHelpers/8")):
 			self.assertNotEqual(fingerprint([row]), fingerprint([row | {field: value}]))
+
+
+class StepTest(unittest.TestCase):
+	def test_each_instruction_and_description_once(self):
+		details = Details("9")
+		details.feed(HTML)
+		header = """Algorithm 12.1: <span class='ALCitem'>1:</span><span class="ALCitem">2:</span>"""
+		algorithm = dict(EAPI="9", Kind="Algorithm", Item="12.1", Steps="1-2")
+		note = dict(EAPI="9", Kind="Description", Item="2.2", Steps="T")
+		verify = audit.pms_details.verify_steps
+		self.assertEqual(verify(details, header, [algorithm, note]), 3)
+		for rows in ([algorithm], [note], [algorithm, note, note], [dict(algorithm, Steps="2-1"), note],
+				[dict(algorithm, Steps="1-1"), note], [algorithm, dict(note, Steps="HOME")],
+				[dict(algorithm, Item="12.2"), note], [dict(algorithm, EAPI="7"), note]):
+			with self.subTest(rows=rows), self.assertRaises(ValueError):
+				verify(details, header, rows)
+		with self.assertRaises(ValueError):
+			verify(details, header.replace("2:", "1:"), [algorithm, note])

@@ -63,7 +63,7 @@ ownership and label tests. All six subtests must pass once each.
 The review matched all source locations and 271 numbered captions.
 Both guest tests passed on ext4 with a minimal enforcing policy on all
 three EAPIs. A full Gentoo SELinux build is still open. The worker matrix
-passed 1,070 cases on each of the split-usr host and the merged OpenRC and
+passed 1,115 cases on each of the split-usr host and the merged OpenRC and
 systemd stage3 roots. See the [environment checks](PMS.md#compare-alternate-environments).
 
 A separate configuration check selected amd64 23.0 Hardened profiles
@@ -216,14 +216,26 @@ Keep Portage interoperability and Arise recovery results separate.
    chosen filter. Run focused tests per change and the full suite at
    integration checkpoints.
 
+## Algorithms and variable descriptions
+
+The [instruction map](pms-steps.tsv) links 598 numbered instructions in
+38 algorithm entries and 108 variable descriptions to test cases. These
+counts include repetitions across editions. Each instruction belongs
+to exactly one reviewed range. The audit checks the ranges, descriptions
+and test names against the frozen editions and the run.
+
+[PMS 9 §2.2](https://projects.gentoo.org/pms/9/pms.html#defined-eapis)
+applies common rules to all listed EAPIs. Older editions preserve the
+history. For instance, the [library comparison](DIFFERENCES.md#library-destinations)
+explains why an EAPI 7 package follows current algorithm 12.4. The EAPI
+still controls features explicitly listed in the tables.
+
 ## Before claiming compliance
 
-Check the branches of the 38 numbered algorithms across the three editions
-against observable results. Review the 36 variable descriptions per edition
-in table 11.1 (7 and 8) or 11.2 (9). The table checker covers their scope
-and consistency columns. Review declarative rules outside the wording
-inventories in chapters 2–14. Record each gap alongside this baseline and
-check the affected editions independently. Use the hashes below to
+Review remaining declarative rules in chapters 2–14 against the assertions.
+Check unknown EAPI propagation through dynamic calls, containers and shell
+code as described in the [EAPI audit](PMS_EAPI.md).
+Use the hashes below to
 reproduce the source locations.
 
 | Edition | SHA-256 of the source HTML used for line numbers |

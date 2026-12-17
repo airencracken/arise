@@ -17,6 +17,11 @@ SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
 OUT = SITE / "_site"
 REPO = "https://github.com/airencracken/arise"
+REVIEW_FILES = (
+	"pms-prior.tsv", "pms-review.tsv", "pms-structures.tsv", "pms-variables.jsonl",
+	"pms-cells.tsv", "pms-assertions.tsv", "pms-conditions.tsv", "pms-footnotes.tsv",
+	"pms-prose.tsv", "pms-steps.tsv", "library-destinations.tsv", "pms-run.jsonl", "pms-guest.txt", "pms-userpriv.txt",
+)
 VERSION = re.search(r"^PROJECT_VERSION := ([\d.]+)$", (ROOT / "Makefile").read_text(), re.M)[1]
 README = (ROOT / "README.md").read_text()
 BENCHMARKS = (ROOT / "docs/performance-results.md").read_text()
@@ -37,7 +42,7 @@ GUIDES = {
 	"bugs": ("Bug reports", "docs/bug-report.md"),
 }
 NAV = {"docs": "Docs", "commands": "Commands", "rescue": "Rescue", "benchmarks": "Benchmarks", "releases": "Releases"}
-ARTICLES = {**GUIDES, "pms-review": ("Conformance review", "docs/compatibility/PMS_REVIEW.md"), "source-downloads": ("Source download audit", "docs/compatibility/PMS_FETCH.md"), "interrupted-upgrades": ("Interrupted upgrade audit", "docs/compatibility/PMS_RETRY.md"), "standalone-removal": ("Standalone removal audit", "docs/compatibility/PMS_REMOVE.md"), "block-operators": ("Block operator audit", "docs/compatibility/PMS_BLOCK.md"), "installed-state": ("Installed state audit", "docs/compatibility/PMS_STATE.md"), "phase-environment": ("Phase environment audit", "docs/compatibility/PMS_ENV.md"), "profile-policy": ("Profile policy audit", "docs/compatibility/PMS_PROFILE.md"), "use-audit": ("USE assertion audit", "docs/compatibility/PMS_USE.md"), "eapi-audit": ("EAPI audit", "docs/compatibility/PMS_EAPI.md"), "tree-audit": ("Repository layout audit", "docs/compatibility/PMS_TREE.md"), "profile-stacking": ("Profile stacking audit", "docs/compatibility/PMS_STACK.md"), "benchmarks": ("Benchmarks", "docs/performance-results.md"), "releases": ("Releases", "docs/releases/README.md")}
+ARTICLES = {**GUIDES, "pms-results": ("PMS test results", "docs/compatibility/PMS_RESULTS.md"), "pms-review": ("Conformance review", "docs/compatibility/PMS_REVIEW.md"), "source-downloads": ("Source download audit", "docs/compatibility/PMS_FETCH.md"), "interrupted-upgrades": ("Interrupted upgrade audit", "docs/compatibility/PMS_RETRY.md"), "standalone-removal": ("Standalone removal audit", "docs/compatibility/PMS_REMOVE.md"), "block-operators": ("Block operator audit", "docs/compatibility/PMS_BLOCK.md"), "installed-state": ("Installed state audit", "docs/compatibility/PMS_STATE.md"), "phase-environment": ("Phase environment audit", "docs/compatibility/PMS_ENV.md"), "profile-policy": ("Profile policy audit", "docs/compatibility/PMS_PROFILE.md"), "use-audit": ("USE assertion audit", "docs/compatibility/PMS_USE.md"), "eapi-audit": ("EAPI audit", "docs/compatibility/PMS_EAPI.md"), "tree-audit": ("Repository layout audit", "docs/compatibility/PMS_TREE.md"), "profile-stacking": ("Profile stacking audit", "docs/compatibility/PMS_STACK.md"), "benchmarks": ("Benchmarks", "docs/performance-results.md"), "releases": ("Releases", "docs/releases/README.md")}
 for path in (ROOT / "docs/releases").glob("[0-9]*.md"):
 	ARTICLES["release-" + path.stem] = ("Arise " + path.stem, path.relative_to(ROOT).as_posix())
 ROUTES = {path: name + ".html" for name, (_, path) in ARTICLES.items()}
@@ -54,10 +59,8 @@ def link(source, href):
 	path = posixpath.normpath(posixpath.join(posixpath.dirname(source), name))
 	if path == "README.md" and fragment and fragment not in ("install", "use"):
 		return REPO + "/blob/master/" + path + sep + fragment
-	if path in ("docs/compatibility/pms-variables.jsonl", "docs/compatibility/phase-variables.json", "docs/compatibility/manager-handoff.json",
-			"docs/compatibility/pkgcore-handoff.json", "docs/compatibility/pms-cells.tsv",
-			"docs/compatibility/pms-assertions.tsv", "docs/compatibility/pms-conditions.tsv",
-			"docs/compatibility/pms-footnotes.tsv", "docs/compatibility/pms-prose.tsv"):
+	if posixpath.dirname(path) == "docs/compatibility" and posixpath.basename(path) in (
+			*REVIEW_FILES, "phase-variables.json", "manager-handoff.json", "pkgcore-handoff.json"):
 		return posixpath.basename(path)
 	if path in ROUTES:
 		return ROUTES[path] + sep + fragment
@@ -208,12 +211,14 @@ def case_matrix():
 					f'<td><a href="{REPO}/blob/master/{escape(source)}">{escape(case)}</a>'
 					f'<small>{escape(source)}{references}</small></td></tr>')
 		options += f'<option value="{track}">{tracks[track]} ({len(rows) - start})</option>'
-	for file in ("pms-prior.tsv", "pms-review.tsv", "pms-structures.tsv", "pms-variables.jsonl", "pms-cells.tsv", "pms-assertions.tsv", "pms-conditions.tsv",
-			"pms-footnotes.tsv", "pms-prose.tsv"):
+	for file in REVIEW_FILES:
 		shutil.copyfile(ROOT / "docs/compatibility" / file, OUT / file)
 	(OUT / "test-matrix.json").write_text(json.dumps({"schema": 1, "cases": manifest}, indent=2) + "\n")
 	return f"""
 <h2 id="test-matrix">Test matrix</h2>
+<p><a href="pms-results.html">See the recorded results</a> or download the
+<a download href="pms-run.jsonl">Go events</a>, <a download href="pms-guest.txt">guest checks</a>
+and <a download href="pms-userpriv.txt">userpriv transcript</a>.</p>
 <p>Browse {len(rows)} required cases from the three compatibility suites.
 These are the tests each suite must run. For reviewed coverage and open work,
 see <a href="pms.html">PMS conformance</a>. Other includes shared checks
@@ -226,8 +231,10 @@ The file lists required cases and references. Run the suites above to collect re
 <a download href="pms-cells.tsv">table values</a>,
 <a download href="pms-assertions.tsv">exact tests for each value</a>,
 <a download href="pms-conditions.tsv">conditional wording</a>,
-<a download href="pms-footnotes.tsv">footnotes</a> and
-<a download href="pms-prose.tsv">guarantees and errors</a> as TSV.
+<a download href="pms-footnotes.tsv">footnotes</a>,
+<a download href="pms-prose.tsv">guarantees and errors</a>,
+<a download href="pms-steps.tsv">algorithm steps and variable descriptions</a> and
+<a download href="library-destinations.tsv">library helper comparison</a> as TSV.
 See the <a href="pms-review.html">conformance review</a> for scope and remaining checks.</p>
 <p>Download the <a download href="pms-variables.jsonl">phase variable expectations (JSON Lines)</a>
 or see <a href="phase-environment.html">how to check shell and child process values</a>.</p>

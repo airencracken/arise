@@ -11,6 +11,8 @@ from pathlib import Path
 from check_compatibility import CHECKS, EAPIS
 import pms_variables
 import pms_details
+import pms_evidence
+from pms_evidence import guest_results
 from pms_review import QUEUE, read_queue, validate
 
 # A case name may be used in more than one package. Require every match.
@@ -19,6 +21,7 @@ for package, tests in CHECKS["pms"].items():
 	for test in tests:
 		PACKAGES[test].add(package)
 
+STEPS_HASH = "f52d39a9930542c3271726ca684827fd864d578cfb880b8a6c1d64acfa5d325b"
 REVIEW_HASH = "8cced4a3023d1a075957ddda6924fbd7f00780eda76f97985416adbb0b94cd40"
 PRIOR_HASH = "2de50abd95e87f4b9c353cd57f0fde7fe0be336bf796c5e9020e2057924c1e02"
 PRIOR = QUEUE.with_name("pms-prior.tsv")
@@ -110,7 +113,7 @@ def structures(rows):
 	return headings, cases
 
 
-def sources(directory, headings, cells, conditions, notes, prose):
+def sources(directory, headings, cells, conditions, notes, prose, steps):
 	keys = set()
 	for api, digest in SNAPSHOTS.items():
 		data = (directory / f"pms{api}.html").read_bytes()
@@ -119,7 +122,9 @@ def sources(directory, headings, cells, conditions, notes, prose):
 		scan = Source(api)
 		html = data.decode()
 		scan.feed(html)
-		pms_details.verify_source(api, html, cells, conditions, prose)
+		details = pms_details.verify_source(api, html, cells, conditions, prose)
+		checked = pms_details.verify_steps(details, html, steps)
+		print(f"PMS {api}    {checked} algorithm instructions and variable descriptions")
 		pms_details.verify_notes(api, html, notes)
 		count = pms_variables.reconcile(api, html, QUEUE.with_name("pms-variables.jsonl"))
 		print(f"PMS {api}    {count} required phase variables across 16 scopes")
@@ -201,28 +206,34 @@ def results(stream, required, index=None):
 	return [seen[key] for key in sorted(seen)]
 
 
-def guest_results(text):
+def userpriv_results(text):
+	"""Check both credentials recorded by the guest test for every EAPI."""
 	lines = [line.strip() for line in text.splitlines()]
-	if "SELinux enforcing 1" not in lines or lines.count("PASS") != 1:
-		raise ValueError("expected one completed enforcing guest run")
-	if any(line.startswith(("--- FAIL:", "--- SKIP:", "FAIL")) for line in lines):
-		raise ValueError("guest run had failures or skipped tests")
-	for kind in ("Labels", "Ownership"):
-		for api in EAPIS:
-			case = f"TestPMSGuest{kind}/{api}"
-			if sum(line.startswith(f"--- PASS: {case} (") for line in lines) != 1:
-				raise ValueError(f"expected one pass for {case}")
+	if lines.count("PASS") != 1 or any(line.startswith(("--- FAIL:", "--- SKIP:", "FAIL")) for line in lines):
+		raise ValueError("expected one successful privilege probe")
+	for api in EAPIS:
+		for mode in ("ordinary", "restricted"):
+			name = f"TestPMSGuestUserpriv/{api}/{mode}"
+			start = "=== RUN   " + name
+			if lines.count(start) != 1 or sum(line.startswith(f"--- PASS: {name} (") for line in lines) != 1:
+				raise ValueError(f"missing or repeated {name}")
+			pos = lines.index(start) + 1
+			match = pos < len(lines) and re.fullmatch(r"userpriv_guest_test.go:\d+: src_unpack UID and EUID (\d+)", lines[pos])
+			if not match or (int(match[1]) == 0) != (mode == "restricted"):
+				raise ValueError(f"unexpected credentials for {name}")
 
 
 def main():
 	parser = argparse.ArgumentParser(description=__doc__)
 	parser.add_argument("--spec-dir", type=Path, help="directory holding pms7.html, pms8.html, pms9.html")
+	parser.add_argument("--all-tracks", action="store_true", help="require one success per test and package in all three manifests")
 	parser.add_argument("--events", type=Path, help="full go test -json run")
+	parser.add_argument("--userpriv-log", type=Path, help="verbose conditional userpriv test from a disposable guest")
 	parser.add_argument("--guest-log", type=Path, help="verbose ownership and label tests with enforcement status")
 	parser.add_argument("--observations", type=Path, help="export verified table values as JSON Lines")
 	args = parser.parse_args()
-	if args.observations and not args.events:
-		parser.error("--observations requires --events")
+	if (args.observations or args.all_tracks) and not args.events:
+		parser.error("--observations and --all-tracks require --events")
 	with PRIOR.open(encoding="utf-8", newline="") as stream:
 		prior = list(csv.DictReader(stream, delimiter="\t"))
 	keys, cases, counts = reconcile(prior, read_queue())
@@ -248,6 +259,12 @@ def main():
 	reviewed = pms_details.review_cases(rows, PACKAGES)
 	if pms_details.review_fingerprint(rows) != REVIEW_HASH:
 		raise ValueError("review changed source locations, scopes or test assignments")
+	steps_file = QUEUE.with_name("pms-steps.tsv")
+	if hashlib.sha256(steps_file.read_bytes()).hexdigest() != STEPS_HASH:
+		raise ValueError("algorithm or description assignments changed")
+	with steps_file.open(encoding="utf-8", newline="") as stream:
+		steps = list(csv.DictReader(stream, delimiter="\t"))
+	related.update(pms_details.review_cases(steps, PACKAGES))
 	related.update(reviewed)
 	families = case_families()
 	related.update(pms_details.verify_inventory(cells, conditions, headings, families))
@@ -262,16 +279,24 @@ def main():
 	print(f"{len(cells)} table values, {len(conditions)} qualifiers and {len(notes)} footnotes across PMS 7, 8 and 9")
 	print(f"Reviews including {len(prose)} prose markers require {len(reviewed)} distinct host cases plus guest ownership checks.")
 	if args.spec_dir:
-		delta = sources(args.spec_dir, headings, cells, conditions, notes, prose) ^ keys
+		delta = sources(args.spec_dir, headings, cells, conditions, notes, prose, steps) ^ keys
 		if delta:
 			raise ValueError(f"{len(delta)} unmatched source locations including {sorted(delta)[0]}")
 	print(f"{len(keys)} references    {dict(counts)}")
 	if args.events:
 		with args.events.open(encoding="utf-8") as stream:
+			if args.all_tracks:
+				pms_evidence.select(stream, pms_evidence.required_cases())
+				stream.seek(0)
+				for track, packages in CHECKS.items():
+					print(f"{track}    {sum(map(len, packages.values()))} required cases passed")
 			observations = results(stream, cases | related, index)
 		kinds = collections.Counter(row["kind"] for row in observations)
 		print(f"Verified {len(observations)} table comparisons    {dict(kinds)}")
 		print(f"Verified {len(cases)} cited cases and {len(related)} related cases ({len(cases | related)} distinct).")
+	if args.userpriv_log:
+		userpriv_results(args.userpriv_log.read_text(encoding="utf-8"))
+		print("Verified six conditional userpriv probes.")
 	if args.guest_log:
 		guest_results(args.guest_log.read_text(encoding="utf-8"))
 		print("Verified six guest ownership and label cases in the supplied log.")

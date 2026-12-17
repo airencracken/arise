@@ -137,6 +137,7 @@ def verify_source(api, html, cells, conditions, prose=()):
 		if expected != actual:
 			diff = (expected - actual) or (actual - expected)
 			raise ValueError(f"PMS {api} {title} mismatch at {next(iter(diff))}")
+	return source
 
 
 def verify_inventory(cells, conditions, headings, families):
@@ -247,3 +248,43 @@ def verify_notes(api, html, notes):
 	citations = set(re.findall(r"""\bhref=['"]#(fn\d+x\d+)['"]""", html))
 	if targets != want or set(want) != citations or any(n != 1 for n in want.values()):
 		raise ValueError(f"missing, duplicated or unreferenced footnote in PMS {api}")
+
+
+def step_keys(rows):
+	"""Expand the reviewed ranges to one key per instruction or description."""
+	for row in rows:
+		kind, item, span = row["Kind"], row["Item"], row["Steps"]
+		if kind == "Description":
+			yield kind, item, span
+			continue
+		if kind != "Algorithm" or not re.fullmatch(r"[1-9]\d*-[1-9]\d*", span):
+			raise ValueError(f"invalid algorithm range {row}")
+		start, end = map(int, span.split("-"))
+		if not start <= end <= 1000:
+			raise ValueError(f"out-of-range instruction {row}")
+		for number in range(start, end + 1):
+			yield kind, item, str(number)
+
+
+def verify_steps(source, html, rows):
+	"""Check each numbered algorithm instruction and each description once."""
+	keys = []
+	current = None
+	for caption, line in re.findall(
+			r"""Algorithm\s+([0-9]+\.[0-9]+):|<span class=['"]ALCitem['"]>([0-9]+):</span>""", html):
+		if caption:
+			current = caption
+		else:
+			keys.append(("Algorithm", current, line))
+	for table, cells in source.tables.items():
+		if "Description" in cells[0]:
+			index = cells[0].index("Description")
+			for row in cells[1:]:
+				if not row[index]:
+					raise ValueError(f"missing description for {row[0]}")
+				keys.append(("Description", table, row[0]))
+	mapped = list(step_keys(row for row in rows if row["EAPI"] == source.api))
+	if len(keys) != len(set(keys)) or Counter(keys) != Counter(mapped):
+		diff = set(keys) ^ set(mapped)
+		raise ValueError(f"PMS {source.api} repeated or unmapped steps {sorted(diff)[:3]}")
+	return len(keys)

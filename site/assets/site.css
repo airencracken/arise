@@ -113,6 +113,7 @@ p { color: var(--text); }
 .recovery summary::after { color: var(--link); }
 .recovery pre { margin: 14px 0; }
 .recovery p { margin: 12px 0; }
+.standards { border-top: 1px solid var(--line); }
 .safeguards p:first-child { margin-top: 0; }
 .safeguards a { display: inline-block; margin-right: 20px; }
 footer { border-top: 1px solid var(--line); }

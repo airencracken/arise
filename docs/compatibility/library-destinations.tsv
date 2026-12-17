@@ -1,0 +1,28 @@
+EAPI	Case	Environment	PMS	Portage	pkgcore
+7	override	ABI=x LIBDIR_x=libx CONF_LIBDIR_OVERRIDE=custom/lib	libx	libx	libx
+7	blank	ABI=x LIBDIR_x=libx CONF_LIBDIR_OVERRIDE=	libx	libx	libx
+7	configured	CONF_LIBDIR=libconf	lib	lib	lib
+7	fallback	DEFAULT_ABI=x LIBDIR_x=libx CONF_LIBDIR=libconf	lib	lib	lib
+7	active	ABI=a DEFAULT_ABI=x LIBDIR_x=libx LIBDIR_a=liba	liba	liba	liba
+7	default	ABI=default LIBDIR_default=libd CONF_LIBDIR=libconf	libd	libd	libd
+7	unset	LIBDIR_default=ignored	lib	lib	lib
+7	empty-abi	ABI= LIBDIR_=libempty	libempty	lib	lib
+7	empty-map	ABI=x LIBDIR_x=	.	lib	lib
+8	override	ABI=x LIBDIR_x=libx CONF_LIBDIR_OVERRIDE=custom/lib	libx	libx	libx
+8	blank	ABI=x LIBDIR_x=libx CONF_LIBDIR_OVERRIDE=	libx	libx	libx
+8	configured	CONF_LIBDIR=libconf	lib	lib	lib
+8	fallback	DEFAULT_ABI=x LIBDIR_x=libx CONF_LIBDIR=libconf	lib	lib	lib
+8	active	ABI=a DEFAULT_ABI=x LIBDIR_x=libx LIBDIR_a=liba	liba	liba	liba
+8	default	ABI=default LIBDIR_default=libd CONF_LIBDIR=libconf	libd	libd	libd
+8	unset	LIBDIR_default=ignored	lib	lib	lib
+8	empty-abi	ABI= LIBDIR_=libempty	libempty	lib	lib
+8	empty-map	ABI=x LIBDIR_x=	.	lib	lib
+9	override	ABI=x LIBDIR_x=libx CONF_LIBDIR_OVERRIDE=custom/lib	libx	libx	libx
+9	blank	ABI=x LIBDIR_x=libx CONF_LIBDIR_OVERRIDE=	libx	libx	libx
+9	configured	CONF_LIBDIR=libconf	lib	lib	lib
+9	fallback	DEFAULT_ABI=x LIBDIR_x=libx CONF_LIBDIR=libconf	lib	lib	lib
+9	active	ABI=a DEFAULT_ABI=x LIBDIR_x=libx LIBDIR_a=liba	liba	liba	liba
+9	default	ABI=default LIBDIR_default=libd CONF_LIBDIR=libconf	libd	libd	libd
+9	unset	LIBDIR_default=ignored	lib	lib	lib
+9	empty-abi	ABI= LIBDIR_=libempty	libempty	lib	lib
+9	empty-map	ABI=x LIBDIR_x=	.	lib	lib

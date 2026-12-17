@@ -78,6 +78,11 @@ class SiteTests(unittest.TestCase):
 		for origin in ("pms.html", "evidence.html"):
 			self.assertIn("differences.html", self.pages[origin].links)
 		self.assertIn("differences.json", page.links)
+		self.assertIn("library-destinations.tsv", page.links)
+		self.assertIn("#library-empty-abi", page.links)
+		self.assertIn("#library-empty-map", page.links)
+		self.assertIn('value="library"', page.html)
+		self.assertEqual(page.html.count('data-kind="library" data-tools="portage pkgcore" data-apis="7 8 9"'), 2)
 		data = json.loads((OUT / "differences.json").read_text())
 		self.assertEqual(data, json.loads(SNAPSHOT.read_text()))
 		validate(data)
@@ -294,9 +299,25 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 	def test_review_downloads(self):
 		self.assertIn("pms-review.html", self.pages["evidence.html"].links)
 		for file in ("pms-prior.tsv", "pms-review.tsv", "pms-structures.tsv", "pms-variables.jsonl", "pms-cells.tsv", "pms-assertions.tsv", "pms-conditions.tsv",
-			"pms-footnotes.tsv", "pms-prose.tsv"):
+			"pms-footnotes.tsv", "pms-prose.tsv", "pms-steps.tsv", "library-destinations.tsv",
+			"pms-run.jsonl", "pms-guest.txt", "pms-userpriv.txt"):
 			self.assertIn(file, self.pages["evidence.html"].links)
 			self.assertEqual((OUT / file).read_bytes(), (ROOT / "docs/compatibility" / file).read_bytes())
+
+	def test_recorded_results(self):
+		for name in ("index", "pms", "evidence"):
+			self.assertIn("pms-results.html", self.pages[name + ".html"].links)
+		for file in ("pms-run.jsonl", "pms-guest.txt", "pms-userpriv.txt", "pms-steps.tsv", "library-destinations.tsv"):
+			self.assertIn(file, self.pages["pms-results.html"].links)
+		import csv
+		with (OUT / "library-destinations.tsv").open() as stream:
+			rows = list(csv.DictReader(stream, delimiter="\t"))
+		self.assertEqual(len(rows), 27)
+		for api in "789":
+			values = [row for row in rows if row["EAPI"] == api]
+			self.assertEqual(len({row["Case"] for row in values}), 9)
+			for tool in ("Portage", "pkgcore"):
+				self.assertEqual({row["Case"] for row in values if row[tool] != row["PMS"]}, {"empty-abi", "empty-map"})
 
 	def test_downloadable_matrix(self):
 		import json

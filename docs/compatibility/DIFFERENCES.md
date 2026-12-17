@@ -249,6 +249,38 @@ readers can still agree on the final enabled flags.
 The downloadable comparison preserves repeated tokens and ordinary
 string spacing. Each input assignment occupies one layer.
 
+## Library destinations
+
+Arise, Portage 3.0.82.2-r1 and pkgcore 0.12.47 agreed on 21 of 27
+library destinations. The same two inputs differed on EAPIs 7, 8 and 9.
+Here all paths are relative to the staging image.
+
+| Environment | Arise | Portage | pkgcore |
+| --- | --- | --- | --- |
+| `ABI=x LIBDIR_x=libx` | `/opt/test/libx` | `/opt/test/libx` | `/opt/test/libx` |
+| `ABI= LIBDIR_=libempty` | `/opt/test/libempty` | `/opt/test/lib` | `/opt/test/lib` |
+| `ABI=x LIBDIR_x=` | `/opt/test` | `/opt/test/lib` | `/opt/test/lib` |
+
+[Algorithm 12.4](https://projects.gentoo.org/pms/9/pms.html#x1-137035x4)
+tests whether a variable is set. An empty ABI selects `LIBDIR_`. An
+explicitly empty mapping gives the destination itself. If this surprises
+you, unset the variable to use the default. The
+[upstream correction](https://github.com/gentoo/pms/commit/544d28de1b799ffe839bd6d7b5bc15b4d8e5970d)
+removed historical `CONF_LIBDIR`, `CONF_LIBDIR_OVERRIDE` and `DEFAULT_ABI`
+handling for these helpers. [Section 2.2](https://projects.gentoo.org/pms/9/pms.html#defined-eapis)
+applies this rule to earlier EAPIs as well.
+
+[Download all inputs and results](library-destinations.tsv). A dot means
+the destination itself. Arise checks `get_libdir` and installed files for
+all four `dolib` and `newlib` variants. The reference probe checks the
+file installed by Portage’s `dolib.a` and the destination pkgcore’s helper
+would send to its daemon. It does not run a pkgcore merge.
+
+```sh
+go test -count=1 ./internal/phaseproto -run '^TestPMSLibraryDestination$'
+python3 -B scripts/compare_library_helpers.py /usr/lib/portage/python3.14 /usr/lib/pkgcore/ebd
+```
+
 ## Reproduce a result
 
 Run the comparisons from the Arise checkout with Portage and pkgcore
