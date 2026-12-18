@@ -58,6 +58,8 @@ func runRescue(args []string) int {
 		default:
 			err = applyRescue(commandContext, nil)
 		}
+	case args[0] == "cycles":
+		err = rescueCycles(commandContext, args[1:])
 	case args[0] == "verify":
 		return verifyRescueProgram(commandContext, args[1:], os.Stdout)
 	case args[0] == "bootstrap":

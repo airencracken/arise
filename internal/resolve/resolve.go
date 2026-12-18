@@ -36,6 +36,7 @@ type ResolveConfig struct {
 	// AllowWorldHolds enables a partial update only for callers that can
 	// present deferrals. Rescue and analysis must solve the original request.
 	AllowWorldHolds             bool
+	inspectWorldCycles          bool
 	PythonRepair                string   // digest of the Python repair checkpoint owning a package cohort
 	Backtrack                   int      // max backtrack levels (default 10)
 	Deep                        bool     // -D, consider full dependency tree
@@ -139,6 +140,7 @@ type ResolveResult struct {
 	Incomplete         *IncompleteCause `json:"incomplete,omitempty"`
 	retryChoices       []replayDecision
 	worldHolds         map[worldSlot]bool
+	cycleConsumers     []string
 }
 
 // WarningDiagnostic attaches a stable source span to a human warning. Columns
@@ -994,6 +996,9 @@ func ResolveContext(ctx context.Context, g *DepGraph, targets []string, config R
 			result.DecisionHistory = append([]BacktrackDecision(nil), history...)
 			return result, nil
 		}
+		if err == nil && len(result.cycleConsumers) != 0 {
+			return result, nil
+		}
 		// Try one targeted retry before unrelated provider rewinds. Keep
 		// the same roots and the original graph for both verification passes.
 		if err == nil && remaining > 0 && len(overrides) == 0 && result.worldHolds != nil {
@@ -1410,6 +1415,7 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 	}
 	r.snapshotAllocations()
 
+	holds, consumers := r.worldOrderAlternatives(targets, targetAtoms, install, uninstall)
 	return &ResolveResult{
 		Install:            install,
 		Uninstall:          uninstall,
@@ -1428,8 +1434,9 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 			}
 			return VerificationFailed
 		}(),
-		retryChoices: r.replayForConflicts(),
-		worldHolds:   r.worldOrderHolds(targets, targetAtoms, install, uninstall),
+		retryChoices:   r.replayForConflicts(),
+		worldHolds:     holds,
+		cycleConsumers: consumers,
 	}, nil
 }
 
@@ -3695,6 +3702,13 @@ func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo
 	}
 	if vi.Installed && !scheduledVersion {
 		bdepsMode := r.effectiveBdepsMode()
+		// A held package will neither build nor leave in this transaction.
+		// Its historical toolchain may differ from the proposed version's
+		// and introduce unrelated installs. Honor an explicit --with-bdeps=y.
+		if r.config.heldSlots != nil && r.config.WithBdeps == "auto" &&
+			r.config.heldSlots[worldSlot{node.Atom.CP(), vi.Slot}] {
+			bdepsMode = "n"
+		}
 		filtered := deps[:0]
 		for _, dependency := range deps {
 			switch dependency.typ {

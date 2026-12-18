@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 )
@@ -79,3 +81,55 @@ func removalHookCount(ebuild, phase string) int {
 	}
 	return count
 }
+
+// ABI 4 saved exports without functions. Accept only the literal empty
+// postrm override used by e.g. Subversion. The installed lifecycle still
+// runs it. Never treat a newer or function-bearing snapshot as exports.
+func legacyEmptyPostrm(dir, source, phase string) bool {
+	if phase != "pkg_postrm" || removalHookCount(source, phase) != 1 ||
+		!strings.Contains(source, "\npkg_postrm() {\n\t:\n}\n") || removalHookDeclared(source, "pkg_prerm") {
+		return false
+	}
+	abi, err := os.ReadFile(filepath.Join(dir, "ARISE_PHASE_ENV_ABI"))
+	if err != nil || strings.TrimSpace(string(abi)) != "4" {
+		return false
+	}
+	api, err := os.ReadFile(filepath.Join(dir, "EAPI"))
+	if err != nil || strings.TrimSpace(string(api)) != "8" {
+		return false
+	}
+	declared, err := os.ReadFile(filepath.Join(dir, "DEFINED_PHASES"))
+	if err != nil {
+		return false
+	}
+	count := 0
+	for _, name := range strings.Fields(string(declared)) {
+		switch strings.TrimPrefix(name, "pkg_") {
+		case "postrm":
+			count++
+		case "prerm":
+			return false
+		}
+	}
+	if count != 1 {
+		return false
+	}
+	data, framed, ok := removalSnapshot(dir)
+	if !ok || framed {
+		return false
+	}
+	vars := map[string]string{}
+	for line := range strings.SplitSeq(strings.TrimSuffix(data, "\n"), "\n") {
+		m := legacyExport.FindStringSubmatch(line)
+		if m == nil {
+			return false
+		}
+		if _, duplicate := vars[m[1]]; duplicate {
+			return false
+		}
+		vars[m[1]] = m[2]
+	}
+	return vars["CATEGORY"] == filepath.Base(filepath.Dir(dir)) && vars["PF"] == filepath.Base(dir) && vars["EAPI"] == "8"
+}
+
+var legacyExport = regexp.MustCompile(`^export ([a-zA-Z_][a-zA-Z0-9_]*)='([^'\x00]*)'$`)

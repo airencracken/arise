@@ -658,6 +658,12 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 	if result != nil && len(result.Conflicts) != 0 && commandContext.Err() == nil {
 		progress.setStatus("Validating conflict alternatives...")
 		validateConflictAlternatives(resolveCtx, rg, targets, cfg, result)
+		for _, hint := range movedKeywordHints(rg, cfg.PortageConfig, result) {
+			result.Warnings = append(result.Warnings, hint)
+			if !jsonMode && err != nil {
+				fmt.Fprintln(os.Stderr, reportText(hint))
+			}
+		}
 	}
 	solverDuration := time.Since(stageStarted)
 	if closeErr := db.Close(); closeErr != nil {
@@ -1283,6 +1289,9 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 }
 
 func printResolutionWarnings(writer io.Writer, result *resolve.ResolveResult, verbose bool) {
+	if result.DeferredUpdates != nil {
+		fmt.Fprintln(writer, "Run arise rescue cycles for a read-only rehearsal of a staged update.")
+	}
 	if verbose && result.DeferredUpdates != nil {
 		fmt.Fprintln(writer, "\nWhy the full update failed")
 		for _, reason := range result.DeferredUpdates.Reasons {

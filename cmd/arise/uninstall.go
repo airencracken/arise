@@ -40,39 +40,15 @@ func runUninstall(args []string, dbPath, repoDir string) {
 		fmt.Fprintf(os.Stderr, "uninstall: build state graph: %v\n", err)
 		os.Exit(1)
 	}
-	// Removal verifies the installed state that will remain. Repository
-	// candidates cannot satisfy a removal unless they are also planned for
-	// installation, and their unexpanded cache metadata can contaminate a
-	// slotted installed CP with dependencies from a different version.
-	for _, node := range g.Nodes {
-		node.AvailableVersions = nil
-		node.Depends = nil
-		node.RevDepends = nil
-	}
 	portageConfig, configErr := portage.LoadEffectiveConfig(*portageConfigRoot)
 	if configErr != nil {
 		fmt.Fprintf(os.Stderr, "uninstall: load configuration: %v\n", configErr)
 		os.Exit(1)
 	}
-	resolveGraph := g.ToResolveGraph()
 	saved := make(map[string]*rebuild.SavedRemoval)
-	removals, err := prepareUninstallTargets(*vdbDir, resolved, resolveGraph, saved)
+	result, err := checkUninstall(g.Nodes, resolved, portageConfig, saved)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "uninstall: %v\n", err)
-		os.Exit(1)
-	}
-	resolveCfg := resolve.ResolveConfig{PortageConfig: portageConfig, Backtrack: *backtrackVal}
-	baseline, baselineErr := resolve.VerifyTransaction(resolveGraph, nil, nil, resolveCfg)
-	result, err := resolve.VerifyTransaction(resolveGraph, nil, removals, resolveCfg)
-	if baselineErr == nil {
-		removePreexistingUninstallConflicts(result, baseline)
-	}
-	if err != nil || result == nil || !result.Verified || len(result.Conflicts) != 0 {
-		var conflicts []string
-		if result != nil {
-			conflicts = result.Conflicts
-		}
-		fmt.Fprintf(os.Stderr, "uninstall: whole-state verification failed: %v conflicts=%v\n", err, conflicts)
 		os.Exit(1)
 	}
 	// Bind preview, confirmation, recovery and execution to the same order.
@@ -349,7 +325,7 @@ func inspectUninstallVDB(vdbPath string) (*rebuild.SavedRemoval, error) {
 		if !removalHookDeclared(source, phase) {
 			continue
 		}
-		if targetPrefix() == "" && (lifecycleNoopWithLiveRoot(source, phase) || knownGentooRemoval(vdbPath, source, phase)) {
+		if targetPrefix() == "" && (lifecycleNoopWithLiveRoot(source, phase) || knownGentooRemoval(vdbPath, source, phase) || legacyEmptyPostrm(vdbPath, source, phase)) {
 			continue
 		}
 		custom = append(custom, phase)
@@ -426,4 +402,36 @@ func checkConsumerOrder(consumers map[string][]string, cpvs []string) error {
 
 func unsupportedRemovalMessage(command string) string {
 	return fmt.Sprintf("arise: %s execution is experimental and unavailable; rerun with --pretend (live removal remains gated on the P6 journal and reverse-dependency safety)", command)
+}
+
+func checkUninstall(nodes graph.ResolverNodes, resolved []string, portageConfig *portage.Config, saved map[string]*rebuild.SavedRemoval) (*resolve.ResolveResult, error) {
+	// Removal verifies the installed state that will remain. Repository
+	// candidates cannot satisfy a removal unless they are also planned for
+	// installation, and their unexpanded cache metadata can contaminate a
+	// slotted installed CP with dependencies from a different version.
+	installed := make(graph.ResolverNodes)
+	for cp, node := range nodes {
+		if len(node.InstalledVersions) > 0 {
+			installed[cp] = &graph.PkgNode{Atom: node.Atom, InstalledVersions: node.InstalledVersions}
+		}
+	}
+	resolveGraph := installed.ToResolveGraph()
+	removals, err := prepareUninstallTargets(*vdbDir, resolved, resolveGraph, saved)
+	if err != nil {
+		return nil, err
+	}
+	resolveCfg := resolve.ResolveConfig{PortageConfig: portageConfig, Backtrack: *backtrackVal}
+	baseline, baselineErr := resolve.VerifyTransaction(resolveGraph, nil, nil, resolveCfg)
+	result, err := resolve.VerifyTransaction(resolveGraph, nil, removals, resolveCfg)
+	if baselineErr == nil {
+		removePreexistingUninstallConflicts(result, baseline)
+	}
+	if err != nil || result == nil || !result.Verified || len(result.Conflicts) != 0 {
+		var conflicts []string
+		if result != nil {
+			conflicts = result.Conflicts
+		}
+		return nil, fmt.Errorf("whole-state verification failed: %v conflicts=%v", err, conflicts)
+	}
+	return result, nil
 }

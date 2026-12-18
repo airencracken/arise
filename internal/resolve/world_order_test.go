@@ -101,3 +101,57 @@ func TestWorldOrderKeepsCompatibleConsumerAndOtherSlot(t *testing.T) {
 		t.Fatalf("unexpected actions %v", got)
 	}
 }
+
+func TestInspectWorldCycles(t *testing.T) {
+	for _, tc := range []string{"exact", "subslot", "no-hook", "missing-root", "only-cycle"} {
+		t.Run(tc, func(t *testing.T) {
+			dep := "~cat/lib-1"
+			if tc == "subslot" {
+				dep = "cat/lib:0/1="
+			}
+			g, cfg := worldOrderFixture(dep)
+			switch tc {
+			case "no-hook":
+				g.Packages["cat/client"].GetInstalledVersionForSlot("0").InstalledNoRemovalHooks = true
+			case "missing-root":
+				cfg.WorldSet.Entries = append(cfg.WorldSet.Entries, "cat/missing")
+			case "only-cycle":
+				cfg.WorldSet.Entries = cfg.WorldSet.Entries[:1]
+			}
+			r, got, err := InspectWorldCycles(t.Context(), g, cfg)
+			if (err != nil) != (tc == "missing-root") || r == nil || r.DeferredUpdates != nil {
+				t.Fatalf("unexpected inspection: %v %+v", err, r)
+			}
+			if tc == "no-hook" || tc == "missing-root" {
+				if len(got) != 0 || r.Verified != (tc == "no-hook") {
+					t.Fatalf("incorrect alternative %v %+v", got, r)
+				}
+			} else if r.Verified || len(r.Conflicts) == 0 || len(got) != 1 || got[0] != "cat/client-1" {
+				t.Fatalf("expected rejected plan and old client, got %v %+v", got, r)
+			}
+		})
+	}
+}
+
+// A held browser's old compiler choice must not pull an extra package
+// into a strict-subset retry. Explicit --with-bdeps=y still opts in.
+func TestWorldOrderHeldBuildInputs(t *testing.T) {
+	for _, mode := range []string{"auto", "y"} {
+		t.Run(mode, func(t *testing.T) {
+			g, cfg := worldOrderFixture("~cat/lib-1")
+			cfg.WithBdeps = mode
+			cfg.Backtrack = 1
+			old := g.Packages["cat/client"].GetInstalledVersionForSlot("0")
+			old.InstalledBdepend = "cat/obsolete-compiler"
+			compiler := pkg(g, "cat/obsolete-compiler", "1", "0", "0", false, nil)
+			compiler.EAPI, compiler.DependencyMetadataKnown = "8", true
+			res, err := Resolve(g, []string{"@world"}, cfg)
+			if err != nil || res.Verified != (mode == "auto") {
+				t.Fatalf("verified=%v, err=%v, conflicts=%v", res.Verified, err, res.Conflicts)
+			}
+			if res.Verified && (res.DeferredUpdates == nil || len(res.Install) != 1 || res.Install[0].Atom.CP() != "cat/tool") {
+				t.Fatal("unexpected partial plan")
+			}
+		})
+	}
+}

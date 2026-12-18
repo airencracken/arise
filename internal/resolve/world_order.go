@@ -1,6 +1,7 @@
 package resolve
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"sort"
@@ -22,15 +23,28 @@ func (d *WorldDeferral) Summary() string {
 	return fmt.Sprintf("Partial @world update: deferred %d actions because replacement cycles would break phase dependencies: %s", len(d.Packages), strings.Join(d.Packages, ", "))
 }
 
+// InspectWorldCycles returns the rejected proposal and the installed
+// consumers whose removal hooks require a departing provider. It never
+// approves removals or substitutes a partial update.
+func InspectWorldCycles(ctx context.Context, g *DepGraph, cfg ResolveConfig) (*ResolveResult, []string, error) {
+	cfg.AllowWorldHolds = false
+	cfg.inspectWorldCycles = true
+	result, err := ResolveContext(ctx, g, []string{"@world"}, cfg)
+	if result == nil || err != nil {
+		return result, nil, err
+	}
+	return result, result.cycleConsumers, nil
+}
+
 // Only an update of the entire world may retain installed versions on a
 // phase conflict. Never relax an explicit request, repair, or saved plan.
-func (r *resolver) worldOrderHolds(targets []string, roots []*atom.Atom, actions, removals []PkgAction) map[worldSlot]bool {
+func (r *resolver) worldOrderAlternatives(targets []string, roots []*atom.Atom, actions, removals []PkgAction) (map[worldSlot]bool, []string) {
 	c := r.config
-	if !c.AllowWorldHolds || len(r.phaseFailures) == 0 || len(r.phaseFailures) != len(r.conflicts) ||
+	if (!c.AllowWorldHolds && !c.inspectWorldCycles) || len(r.phaseFailures) == 0 || len(r.phaseFailures) != len(r.conflicts) ||
 		len(targets) != 1 || targets[0] != "@world" || len(removals) != 0 ||
 		!c.Update || !c.Deep || !c.CompleteGraph || c.EmptyTree || c.Reinstall || c.Resume ||
 		c.OnlyDeps || c.FetchOnly || c.PythonRepair != "" || c.heldSlots != nil {
-		return nil
+		return nil, nil
 	}
 
 	// A cycle alone is harmless. Require an actual phase failure and
@@ -41,6 +55,7 @@ func (r *resolver) worldOrderHolds(targets []string, roots []*atom.Atom, actions
 		positions[ActionIdentity(a)] = i
 	}
 	blocked := make(map[int][]int)
+	owners := map[int]bool{}
 	for provider, consumers := range r.departureOrder {
 		to, ok := positions[provider]
 		if !ok {
@@ -49,7 +64,10 @@ func (r *resolver) worldOrderHolds(targets []string, roots []*atom.Atom, actions
 		for _, consumer := range consumers {
 			if from, found := positions[consumer]; found && component[from] == component[to] {
 				blocked[component[to]] = append(blocked[component[to]], to)
-				break
+				if !c.inspectWorldCycles {
+					break
+				}
+				owners[from] = true
 			}
 		}
 	}
@@ -57,7 +75,7 @@ func (r *resolver) worldOrderHolds(targets []string, roots []*atom.Atom, actions
 	seen := make(map[int]bool)
 	for _, i := range r.phaseFailures {
 		if i < 0 || i >= len(actions) || len(blocked[component[i]]) == 0 {
-			return nil
+			return nil, nil
 		}
 		group := component[i]
 		if !seen[group] {
@@ -66,9 +84,24 @@ func (r *resolver) worldOrderHolds(targets []string, roots []*atom.Atom, actions
 			members = append(members, groups[group]...)
 		}
 	}
+	if c.inspectWorldCycles {
+		var cpvs []string
+		for _, i := range members {
+			if !owners[i] {
+				continue
+			}
+			a := actions[i]
+			if normalizedActionDomain(a.Domain) != DomainROOT || a.InstalledVersion == "" || a.InstalledSlot != a.Slot || a.AlsoReplacesSlot != "" {
+				return nil, nil
+			}
+			cpvs = append(cpvs, a.Atom.CP()+"-"+a.InstalledVersion)
+		}
+		sort.Strings(cpvs)
+		return nil, cpvs
+	}
 	held := r.holdWorldProviders(actions, providers, members)
 	if len(held) == 0 || len(held) == len(actions) {
-		return nil
+		return nil, nil
 	}
 	for _, root := range roots {
 		for slot := range held {
@@ -77,15 +110,15 @@ func (r *resolver) worldOrderHolds(targets []string, roots []*atom.Atom, actions
 			}
 			node := r.installedNode(slot.cp, DomainROOT)
 			if node == nil {
-				return nil
+				return nil, nil
 			}
 			old := node.GetInstalledVersionForSlot(slot.slot)
 			if old == nil || !versionAtomMatches(node.Atom, root, old, installedFlags(old)) {
-				return nil
+				return nil, nil
 			}
 		}
 	}
-	return held
+	return held, nil
 }
 
 func (r *resolver) holdWorldProviders(actions []PkgAction, providers, members []int) map[worldSlot]bool {

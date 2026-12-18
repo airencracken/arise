@@ -114,7 +114,7 @@ _arise() {
             ;;
         rescue)
             if [[ $cword -eq 2 ]]; then
-                COMPREPLY=($(compgen -W "plan apply bootstrap launchers tools cache work" -- "$cur"))
+                COMPREPLY=($(compgen -W "plan apply cycles verify bootstrap launchers tools cache work" -- "$cur"))
             elif [[ $cword -eq 3 ]]; then
                 case "${words[2]}" in
                     plan) COMPREPLY=($(compgen -W "--binary @world" -- "$cur")) ;;
