@@ -6,7 +6,7 @@ _arise() {
     local cur prev words cword
     _init_completion -n = || return
 
-    local commands="sync index install uninstall unmerge remove select deselect recover rescue query state search installed info inspect profile history audit perl-cleaner python-cleaner maintain bug-report dispatch-conf quickpkg depclean prune env-update ldconfig config news preserved-rebuild revdep-rebuild bench doctor plan-diff why simulate solve"
+    local commands="sync index install uninstall unmerge remove select deselect recover rescue query state search installed info inspect profile history audit perl-cleaner python-cleaner maintain bug-report dispatch-conf quickpkg clean depclean prune env-update ldconfig config news preserved-rebuild revdep-rebuild bench doctor plan-diff why simulate solve"
 
     local audit_sub="python perl"
     local doctor_sub="rescue portage linkage storage vdb deps llvm package-use package-policy world all"
@@ -29,6 +29,15 @@ _arise() {
     local cmd="${words[1]}"
 
     case "$cmd" in
+        clean)
+            if [[ $cword -eq 2 ]]; then
+                COMPREPLY=($(compgen -W "distfiles binpkgs builds cache all" -- "$cur"))
+            elif [[ $prev == --older-than ]]; then
+                COMPREPLY=($(compgen -W "24h 7d 2w" -- "$cur"))
+            else
+                COMPREPLY=($(compgen -W "--older-than --keep --pretend --apply --deep --json --help" -- "$cur"))
+            fi
+            ;;
         config)
             if [[ $cword -eq 2 ]]; then
                 if [[ $cur == -* ]]; then

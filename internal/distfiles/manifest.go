@@ -87,6 +87,22 @@ func visitNamedSources(raw, eapi string, use map[string]bool, visit func(string,
 	})
 }
 
+// AllSourceNames preserves downloads for every USE configuration.
+func AllSourceNames(raw string) ([]string, error) {
+	var names []string
+	err := depstring.VisitAllSources(raw, func(uri, name string) error {
+		if name == "" {
+			name = sourceFilename(uri)
+		}
+		if name == "" || name == "." || name == ".." || name == "/" || strings.Contains(name, "$") {
+			return fmt.Errorf("unresolved distfile %q", name)
+		}
+		names = append(names, name)
+		return nil
+	})
+	return names, err
+}
+
 func sourceFilename(raw string) string {
 	// PMS 11.1 uses the basename of the SRC_URI element. A query
 	// can end in "/archive.tar", and escapes are literal DIST names.

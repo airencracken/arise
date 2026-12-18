@@ -31,6 +31,19 @@ arguments and metadata keys can produce repeated rows.
 - Invalid arguments often exit 2. Keep stderr separate from stdout and
   check the exit status of Arise itself when using a pipeline.
 
+## Cleanup
+
+`arise --json clean all` returns one report in `results`. The mode is
+`preview` unless removal runs with `--apply`. Check `preview` and
+`bytes` on the report. Each member of `sections` contains `kind`,
+`bytes`, and `items` with a path, estimated allocated bytes, and reason.
+An incomplete `clean all` preview reports unavailable sections with
+`error` and exits 1. Its total covers only successful sections.
+
+```sh
+arise --json clean cache | jq '.results[0].sections[] | {kind, bytes}'
+```
+
 ## New reports
 
 | Command | Result fields and behavior |

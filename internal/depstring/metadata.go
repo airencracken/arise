@@ -131,7 +131,16 @@ func VisitSources(raw, eapi string, use map[string]bool, visit func(uri, rename 
 // Whitespace separates elements. In particular, parentheses and question
 // marks within a URL are data. Track each group's enabled state separately
 // so a nested closing parenthesis cannot end its parent.
+// VisitAllSources includes inactive branches when retaining offline sources.
+func VisitAllSources(raw string, visit func(string, string) error) error {
+	return walkBranches("SRC_URI", raw, "", nil, nil, visit, true)
+}
+
 func walkMetadata(field, raw, eapi string, domain, use map[string]bool, visit func(string, string) error) error {
+	return walkBranches(field, raw, eapi, domain, use, visit, false)
+}
+
+func walkBranches(field, raw, eapi string, domain, use map[string]bool, visit func(string, string) error, all bool) error {
 	sources := field == "SRC_URI"
 	if !sources {
 		if err := checkGroupSpacing(raw, false); err != nil {
@@ -195,7 +204,7 @@ func walkMetadata(field, raw, eapi string, domain, use map[string]bool, visit fu
 				rename = tokens[i+2]
 				i += 2
 			}
-			if enabled && visit != nil {
+			if (enabled || all) && visit != nil {
 				if err := visit(token, rename); err != nil {
 					return err
 				}

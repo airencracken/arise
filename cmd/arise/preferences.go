@@ -85,7 +85,7 @@ func effectivePreferences(key string) ([]ariseconfig.Setting, error) {
 	all := []preference{
 		historyPreference("list"), historyPreference("incomplete"), historyPreference("stats"),
 		searchPref, estimatesPref, smartJobsPref, editorPref, mergeToolPref,
-		colorPref, progressPref, effortPref,
+		colorPref, progressPref, effortPref, cleanAge, cleanKeep,
 	}
 	if key == "" {
 		return loadPreferences(all...)

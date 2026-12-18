@@ -87,6 +87,11 @@ func checkPrefixCommand(cmd string, args []string) error {
 			return nil
 		}
 		return fmt.Errorf("config: EPREFIX requires ROOT=/ and the Prefix's own VDB and configuration")
+	case "clean":
+		if filepath.Clean(commandEnv("ROOT", "/")) == "/" || len(args) > 0 && args[0] == "cache" {
+			return nil
+		}
+		return fmt.Errorf("clean: mounted Prefix cleanup is unsupported")
 	case "installed", "search", "history", "query", "index":
 		return nil
 	case "info":

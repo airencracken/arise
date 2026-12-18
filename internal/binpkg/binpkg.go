@@ -447,7 +447,7 @@ func ExtractWithPolicy(ctx context.Context, pkgPath string, destDir string, poli
 	return finishArchive(reader, closeReader, untar(reader, destDir, policy))
 }
 
-func payloadCodec(header []byte, path string) string {
+func compressionMagic(header []byte) string {
 	for _, signature := range []struct{ magic, codec string }{
 		{"BZh", "bzip2"}, {"\x1f\x8b", "gzip"}, {"\xfd7zXZ\x00", "xz"},
 		{"\x28\xb5\x2f\xfd", "zstd"}, {"\x04\x22\x4d\x18", "lz4"},
@@ -456,6 +456,13 @@ func payloadCodec(header []byte, path string) string {
 		if bytes.HasPrefix(header, []byte(signature.magic)) {
 			return signature.codec
 		}
+	}
+	return ""
+}
+
+func payloadCodec(header []byte, path string) string {
+	if codec := compressionMagic(header); codec != "" {
+		return codec
 	}
 	if len(header) == 512 && (string(header[257:262]) == "ustar" || bytes.Equal(header, make([]byte, 512))) {
 		return ""

@@ -16,6 +16,50 @@ Check `arise COMMAND --help` for variants.
 
 See [Python rescue and binary packages](rescue.md) before applying a repair.
 
+## Reclaim disk space
+
+Run `arise clean all` to see estimated savings by category. Run as the
+owner of the build directory for a complete inventory. Use `--quiet`
+before `clean` for totals only. The default minimum age is seven days.
+
+| Task | Preview |
+| --- | --- |
+| Check old downloads like `eclean-dist` | `arise clean distfiles` |
+| Check old binary packages like `eclean-pkg` | `arise clean binpkgs --keep 2` |
+| Inspect abandoned tracked builds | `arise clean builds --older-than 24h` |
+| Inspect your private read-only index copies | `arise clean cache` |
+
+Review the paths before adding `--apply`. Each run checks the current state
+again. `--pretend` always prevents removal, even with `--apply`.
+
+```sh
+arise clean distfiles --older-than 2w
+arise clean distfiles --older-than 2w --apply
+```
+
+The default scan retains downloads listed in repository Manifests and
+binary versions still in the tree. Arise also checks installed package
+records and saved archive names for versions that left the tree. If a
+saved build never recorded those names, review old downloads manually.
+Keep a separate copy of irreplaceable files. Use the configured cache
+directories only, and finish repository syncs and package operations first.
+
+`--deep` also considers available, uninstalled versions. Arise keeps
+downloads for installed package names and protects sources with restricted
+fetching or unverified metadata. Avoid deep cleanup before offline work.
+The newest binary per package, slot, repository, and host tuple stays by
+default. Arise skips recovery sets and unreadable archives. It updates
+matching package indexes together, preserving their compression. Supported
+formats include plain text, gzip, bzip2, xz, zstd, LZ4, lzip, and lzop.
+Keep the corresponding tools installed for external codecs. Signed,
+inconsistent, or unknown companion indexes block binary cleanup.
+
+Build cleanup uses [Arise tracking records](rescue.md#reclaim-abandoned-build-space)
+and leaves untracked directories alone. Cache cleanup only considers
+complete copies owned by the current user. Active readers hold locks.
+Publishing a new copy also trims an overflowing cache from more than
+32 views toward 16. See [retention settings](configuration-layout.md).
+
 ## Installed state
 
 | Reference operation | Native Arise operation |

@@ -33,6 +33,7 @@ var commandExamples = map[string][]string{
 	"doctor":            {"arise doctor rescue", "arise doctor vdb", "ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo arise doctor rescue"},
 	"dispatch-conf":     {"arise --pretend dispatch-conf", "arise dispatch-conf --editor vim --merge-tool 'vimdiff -n -i NONE'", "arise dispatch-conf --history /etc/portage/make.conf"},
 	"quickpkg":          {"arise quickpkg --gpkg app-editors/vim"},
+	"clean":             {"arise clean all", "arise --json clean binpkgs --keep 2", "arise clean distfiles --older-than 2w"},
 	"depclean":          {"arise --pretend depclean"},
 	"prune":             {"arise --pretend prune"},
 	"env-update":        {"arise env-update"},

@@ -41,6 +41,7 @@ var commandHelp = map[string]commandHelpEntry{
 	"doctor":            {"arise doctor <rescue|portage|linkage|storage|vdb|deps|llvm|package-use|package-policy|world|all>", "Check storage, installed packages and configuration."},
 	"dispatch-conf":     {"arise dispatch-conf [[--editor CMD] [--merge-tool CMD] [PATH ...] | --history FILE | --restore FILE [0-9]]", "Review protected updates. Use --editor for e and --merge-tool for v. Save defaults in arise.conf with dispatch-conf.editor and dispatch-conf.merge-tool. Use default to inherit the existing environment and dispatch-conf configuration."},
 	"quickpkg":          {"arise quickpkg [--gpkg] <atom>", "Create a binary package from an installed package."},
+	"clean":             {"arise clean <distfiles|binpkgs|builds|cache|all> [--older-than 7d] [--keep N] [--deep] [--json] [--apply]", "Preview unused downloads, binary packages, abandoned builds, and private index copies. Only --apply removes files. --pretend always wins. --deep also considers uninstalled packages still available. --keep protects the newest N packages per slot and N index copies per cache."},
 	"depclean":          {"arise depclean --pretend [atom ...]", "Preview orphan removal. With targets, keep all packages outside the requested set."},
 	"prune":             {"arise prune", "Plan removal of superseded installed package versions."},
 	"env-update":        {"arise env-update", "Regenerate the system environment."},
@@ -57,7 +58,7 @@ var commandOrder = []string{
 	"sync", "index", "install", "uninstall", "unmerge", "remove", "select", "recover",
 	"query", "state", "search", "installed", "info", "inspect", "profile", "history", "audit", "perl-cleaner",
 	"python-cleaner", "maintain", "bug-report", "plan-diff", "why", "simulate", "solve", "rescue", "doctor", "dispatch-conf", "quickpkg",
-	"depclean", "prune", "env-update", "ldconfig", "config", "news", "deselect",
+	"clean", "depclean", "prune", "env-update", "ldconfig", "config", "news", "deselect",
 	"preserved-rebuild", "revdep-rebuild", "bench",
 }
 

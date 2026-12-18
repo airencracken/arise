@@ -148,7 +148,7 @@ func TestReleasedCLIPreferences(t *testing.T) {
 	write(system, "output.progress = plain\ninstall.smart-jobs = true\n")
 	write(user, "install.show-estimates = yes\ndispatch-conf.editor = vim -n\ndispatch-conf.merge-tool = vimdiff -n\noutput.color = always\nrescue.effort = deep\napprove-plan-sha256 = forbidden\n")
 	out = run(0, "--json", "config", "show")
-	if err := json.Unmarshal([]byte(out), &doc); err != nil || len(doc.Results) != 11 || strings.Contains(out, "forbidden") {
+	if err := json.Unmarshal([]byte(out), &doc); err != nil || len(doc.Results) != 13 || strings.Contains(out, "forbidden") {
 		t.Fatalf("preference inventory: %v %s", err, out)
 	}
 	for _, r := range doc.Results {
@@ -157,6 +157,35 @@ func TestReleasedCLIPreferences(t *testing.T) {
 		}
 	}
 	run(2, "config", "show", "approve-plan-sha256")
+	t.Run("cleanup preview and explicit removal", func(t *testing.T) {
+		cache := t.TempDir()
+		t.Setenv("XDG_CACHE_HOME", cache)
+		t.Setenv("TMPDIR", t.TempDir())
+		view := filepath.Join(cache, "arise", "badger-readonly", strings.Repeat("a", 24))
+		write(filepath.Join(view, ".complete"), "")
+		write(filepath.Join(view, "000001.vlog"), "cached data")
+		for key, want := range map[string]string{"clean.keep": "1", "clean.older-than": "7d"} {
+			output := run(0, "--json", "config", "show", key)
+			if err := json.Unmarshal([]byte(output), &doc); err != nil || len(doc.Results) != 1 || doc.Results[0].Value != want || doc.Results[0].Source != "builtin" {
+				t.Fatalf("%s: %v %s", key, err, output)
+			}
+		}
+		for _, args := range [][]string{{"clean", "cache", "--json", "--older-than=0h", "--keep=0"}, {"--json", "clean", "cache", "--apply", "--pretend", "--older-than=0h", "--keep=0"}} {
+			out := run(0, args...)
+			if !json.Valid([]byte(out)) || !strings.Contains(out, `"mode":"preview"`) || !strings.Contains(out, view) {
+				t.Fatalf("preview %s", out)
+			}
+			if _, err := os.Stat(view); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if out := run(0, "--json", "clean", "cache", "--apply", "--older-than=0h", "--keep=0"); !json.Valid([]byte(out)) || !strings.Contains(out, `"mode":"apply"`) {
+			t.Fatalf("apply %s", out)
+		}
+		if _, err := os.Stat(view); !os.IsNotExist(err) {
+			t.Fatal("view survived cleanup")
+		}
+	})
 	log := filepath.Join(base, "emerge.log")
 	write(log, "100:  >>> emerge (1 of 1) cat/demo-1 to /\n105:  ::: completed emerge (1 of 1) cat/demo-1 to /\n")
 	t.Setenv("NO_COLOR", "")

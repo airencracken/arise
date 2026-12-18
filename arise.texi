@@ -275,6 +275,22 @@ before approving a batch removal.
 arise --pretend uninstall cat/provider cat/client
 @end example
 
+@item clean distfiles|binpkgs|builds|cache|all [--apply]
+Preview old downloads, binary packages, abandoned builds, and private
+index copies. Review the paths before adding @option{--apply}.
+@option{--pretend} always prevents removal.
+Use @option{--older-than} with hours, days, or weeks (default 7d).
+Builds get at least 24 hours. @option{--keep} retains the newest N
+binaries per package, slot, repository, and host tuple, and N index copies
+per cache (default 1). @option{--deep} also considers available,
+uninstalled packages. Preserve offline sources before deep cleanup.
+
+@example
+arise clean all
+arise clean binpkgs --keep 2
+arise --json clean distfiles --older-than 2w
+@end example
+
 @item depclean --pretend [@var{atom} ...]
 Preview orphan removal. With targets, retain all other installed versions
 and explain protected matches. Review recorded dependencies, local uses

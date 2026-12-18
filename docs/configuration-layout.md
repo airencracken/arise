@@ -51,6 +51,10 @@ output.progress = plain
 dispatch-conf.editor = vim -n
 dispatch-conf.merge-tool = vimdiff -n -i NONE
 rescue.effort = auto
+
+# Cleanup retention
+clean.older-than = 7d
+clean.keep = 1
 ```
 
 Use [history fields](history.md#choose-the-output) for the first three
@@ -85,6 +89,12 @@ transaction retains its recorded scheduling policy.
   and tries deep if needed. Choose `quick`, `normal`, `deep`, or `exhaustive`
   for a fixed budget. Binary plans, `solve`, and ordinary installs keep
   their own behavior.
+
+- `clean.older-than` sets the minimum age for [cleanup](tool-equivalents.md#reclaim-disk-space).
+  Use whole hours, days, or weeks. Builds always get at least 24 hours.
+- `clean.keep` protects the newest N binary packages per package, slot,
+  repository, and host tuple, and N index copies per cache. Zero disables
+  this extra protection. Neither setting authorizes deletion.
 
 ### Override a preference for one command
 

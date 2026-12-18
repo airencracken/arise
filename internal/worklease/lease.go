@@ -28,9 +28,10 @@ type identity struct {
 	Device, Inode uint64
 }
 type Finding struct {
-	Path   string `json:"path"`
-	Status string `json:"status"`
-	Bytes  int64  `json:"bytes"`
+	Path      string `json:"path"`
+	Status    string `json:"status"`
+	Bytes     int64  `json:"bytes"`
+	Allocated int64  `json:"-"`
 }
 
 func Track(dir string) (*Lease, error) {
@@ -60,6 +61,11 @@ func Track(dir string) (*Lease, error) {
 func (l *Lease) Close() { _ = os.Remove(l.f.Name()); _ = l.f.Close() }
 
 func Inspect(ctx context.Context, base string, clean bool, now time.Time) ([]Finding, error) {
+	return InspectBefore(ctx, base, clean, now.Add(-24*time.Hour))
+}
+
+// InspectBefore supports longer retention periods for tracked work.
+func InspectBefore(ctx context.Context, base string, clean bool, before time.Time) ([]Finding, error) {
 	tree, err := os.OpenRoot(base)
 	if err != nil {
 		return nil, err
@@ -84,7 +90,7 @@ func Inspect(ctx context.Context, base string, clean bool, now time.Time) ([]Fin
 		if !strings.HasPrefix(d.Name(), prefix) {
 			continue
 		}
-		record, err := inspectOne(ctx, tree, d.Name(), clean, now.Add(-24*time.Hour))
+		record, err := inspectOne(ctx, tree, d.Name(), clean, before)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", d.Name(), err)
 		}
@@ -191,6 +197,9 @@ func inspectTree(ctx context.Context, tree *os.Root, r Finding, dir os.FileInfo,
 		}
 		if item.Mode().IsRegular() {
 			r.Bytes += item.Size()
+			if st := item.Sys().(*syscall.Stat_t); st.Nlink == 1 {
+				r.Allocated += st.Blocks * 512
+			}
 		}
 		return nil
 	})

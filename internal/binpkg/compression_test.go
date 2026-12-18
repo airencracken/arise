@@ -59,6 +59,11 @@ func TestXPAKPayloadCompression(t *testing.T) {
 			if data, err := os.ReadFile(filepath.Join(root, "file")); err != nil || string(data) != "data" {
 				t.Errorf("payload %q %v", data, err)
 			}
+			// Inventory and cleanup must also identify the package without
+			// inferring the payload format from its .tbz2 suffix.
+			if info, err := ReadInfoWithPolicy(t.Context(), path, GPKGPolicy{}); err != nil || info.CPV() != "app-test/demo-1" {
+				t.Fatalf("metadata for %s: %+v, %v", codec, info, err)
+			}
 			cut := len(payload) - 1
 			if codec == "none" {
 				cut = 514

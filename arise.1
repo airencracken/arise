@@ -530,6 +530,23 @@ arise \-\-pretend uninstall cat/provider cat/client
 .fi
 
 .TP
+\fBclean\fR distfiles|binpkgs|builds|cache|all [\fB\-\-apply\fR]
+Preview reclaimable space. Review paths before adding
+\fB\-\-apply\fR. The \fB\-\-pretend\fR flag always prevents removal.
+Use \fB\-\-older\-than\fR with hours, days, or weeks (default 7d).
+Tracked build directories get at least 24 hours.
+\fB\-\-keep\fR retains the newest N binary packages per package, slot,
+repository, and host tuple, and N copies per index cache (default 1).
+\fB\-\-deep\fR also considers available, uninstalled packages.
+Preserve offline sources before deep cleanup.
+.PP
+.nf
+arise clean all
+arise clean binpkgs \-\-keep 2
+arise \-\-json clean distfiles \-\-older\-than 2w
+.fi
+
+.TP
 \fBdepclean \-\-pretend\fR [\fIatom\fR ...]
 Preview orphan removal. With targets, retain all other installed versions
 and explain which matches are protected by selections or consumers.

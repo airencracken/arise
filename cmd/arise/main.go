@@ -405,6 +405,10 @@ func main() {
 		}
 	case "quickpkg":
 		runQuickPkg(cmdArgs)
+	case "clean":
+		if code := runClean(cmdArgs); code != 0 {
+			os.Exit(code)
+		}
 	case "depclean":
 		if len(cmdArgs) == 0 {
 			runDepclean(*dbPath, *repoPath)
@@ -830,7 +834,7 @@ func formatSize(size int64) string {
 // command name. Never silently treat a trailing dry-run flag as an operand.
 func commandPretendArgs(cmd string, args []string, preview *bool) ([]string, error) {
 	switch cmd {
-	case "install", "uninstall", "unmerge", "remove", "recover", "rescue", "why", "simulate", "solve", "sync", "index", "env-update", "ldconfig", "config", "dispatch-conf", "quickpkg", "news", "maintain", "select", "deselect", "depclean", "prune", "revdep-rebuild", "preserved-rebuild", "audit":
+	case "install", "uninstall", "unmerge", "remove", "recover", "rescue", "why", "simulate", "solve", "sync", "index", "env-update", "ldconfig", "config", "dispatch-conf", "quickpkg", "news", "maintain", "select", "deselect", "clean", "depclean", "prune", "revdep-rebuild", "preserved-rebuild", "audit":
 	default:
 		return args, nil
 	}
