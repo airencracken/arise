@@ -60,12 +60,16 @@ _arise() {
         history)
             if [[ $prev == --log ]]; then
                 _filedir
+            elif [[ $prev == --format ]]; then
+                if [[ ${words[2]} != stats ]]; then
+                    COMPREPLY=($(compgen -W "compact" -- "$cur"))
+                fi
             elif [[ $prev == --kind ]]; then
                 COMPREPLY=($(compgen -W "all merge unmerge sync" -- "$cur"))
             elif [[ $cword -eq 2 && $cur != -* ]]; then
                 COMPREPLY=($(compgen -W "list stats incomplete" -- "$cur"))
             elif [[ $cur == -* ]]; then
-                COMPREPLY=($(compgen -W "--log --since --until --kind --limit --utc --json --help" -- "$cur"))
+                COMPREPLY=($(compgen -W "--log --since --until --kind --limit --utc --format --json --help" -- "$cur"))
             else
                 _arise_pkg_atoms "$cur"
             fi

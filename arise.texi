@@ -408,6 +408,17 @@ and positive offsets such as 7d or 12h. A date-only until includes the whole
 day; timestamp until is exclusive. @option{--utc} selects UTC and
 @option{--json} emits @code{arise.history.v1}. Logs must be readable.
 
+Use @option{--format compact} for one line per event or quote a custom
+pattern. Formatted output omits headings and color. Choose either
+@option{--format} or @option{--json}. Run @code{arise help history} for
+all fields. Use @code{<start>} or @code{<end>} for timestamps and
+@code{<seconds>} for elapsed seconds.
+
+@example
+arise history --format '<date>  <compact>  <atom>' firefox
+arise history stats --format '<package> <median> <total>'
+@end example
+
 On install or pretend plans, @option{--show-estimates} shows historical timings
 and dependency-aware parallel estimates, separating total package work from
 modeled elapsed time. Live progress reports remaining time, approximate finish,

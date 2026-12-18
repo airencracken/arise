@@ -27,7 +27,7 @@ var commandHelp = map[string]commandHelpEntry{
 	"info":              {"arise info [--value|--repositories|--repo-path|--repository-config|--masters|--eclasses|--eclass-path|--license-path|--use-desc|--preserved-libs|--is-protected|--filter-protected|--colors] [argument...]", "Show system settings and installed versions named by profiles/info_pkgs. Look up USE descriptions with --use-desc REPO FLAG or REPO CATEGORY/PACKAGE:FLAG. Use --license-path REPO LICENSE to check a license file in the repository or its masters. Use arise --json info for the complete package list. Pass absolute paths under EROOT to --is-protected or pipe one path per line to --filter-protected. For Gentoo Prefix, set EPREFIX and check EROOT and VDB_PATH with --value. Prefix supports inspection, source previews, --buildpkgonly and local config. Use --usepkgonly for matching local binaries on a mounted ROOT. Live Prefix merges are disabled."},
 	"inspect":           {"arise inspect [--json] [--strict] [--locked] [--target-kernel=RELEASE] <atom>", "Compare versions, USE, dependencies and kernel requirements. Inspect omits unsupported or stale metadata and reports diagnostics. Use --strict to reject partial evidence or --json for arise.package-inspect.v2."},
 	"profile":           {"arise profile <show|list|diff> [--explain] [--json] [profile...]", "Compare repository profiles and inherited settings."},
-	"history":           {"arise history [list|stats|incomplete] [--log FILE] [--since DATE] [--until DATE] [--kind KIND] [--limit N] [--utc] [--json] [package|glob...]", "Review merge, removal and sync history."},
+	"history":           {"arise history [list|stats|incomplete] [options] [package|glob...]", "Review merge, removal, and sync history."},
 	"audit":             {"arise audit <python|perl> [options]", "Audit language package state."},
 	"perl-cleaner":      {"arise perl-cleaner <mode> [options]", "Repair packages affected by Perl transitions."},
 	"python-cleaner":    {"arise python-cleaner <--check|--pretend|--fix|--resume> [--probe] [--remove-unavailable]", "Plan or apply validated Python recovery."},
@@ -78,6 +78,11 @@ func writeCommandHelp(writer io.Writer, command string) bool {
 	fmt.Fprintf(writer, "Usage: %s\n\n", helpSynopsis(entry.Usage))
 	for _, sentence := range strings.SplitAfter(entry.Summary, ". ") {
 		fmt.Fprintln(writer, strings.TrimSpace(sentence))
+	}
+	if command == "history" {
+		fmt.Fprintln(writer, "\nFilters  [--log FILE] [--since DATE] [--until DATE] [--kind KIND] [--limit N]")
+		fmt.Fprintln(writer, "Output   [--utc] [--json | --format PATTERN]")
+		writeHistoryFormatHelp(writer)
 	}
 	fmt.Fprintln(writer, "\nExamples")
 	for _, example := range commandExamples[command] {

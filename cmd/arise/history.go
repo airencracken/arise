@@ -56,14 +56,21 @@ func runHistoryWithWriters(ctx context.Context, args []string, stdout, stderr io
 	var logs historyPaths
 	flags.Var(&logs, "log", "log file; repeat for rotated logs (.gz/.bz2 supported)")
 	jsonMode := flags.Bool("json", *jsonOutput, "emit arise.history.v1 JSON")
+	var format historyFormat
+	flags.Func("format", "render each result with a pattern of <fields> or use compact", func(pattern string) error {
+		var err error
+		format, err = parseHistoryFormat(pattern, mode)
+		return err
+	})
 	utc := flags.Bool("utc", false, "display dates in UTC")
 	since := flags.String("since", "", "include actions started at/after DATE or DURATION ago (e.g. 7d)")
 	until := flags.String("until", "", "include actions through DATE, or before RFC3339 timestamp")
 	kind := flags.String("kind", "all", "all, merge, unmerge, or sync")
 	limit := flags.Int("limit", 20, "maximum displayed rows; 0 shows all")
 	flags.Usage = func() {
-		fmt.Fprintln(stderr, "Usage: arise history [list|stats|incomplete] [options] [package|glob...]")
+		fmt.Fprintln(stderr, "Usage: "+commandHelp["history"].Usage)
 		flags.PrintDefaults()
+		writeHistoryFormatHelp(stderr)
 		fmt.Fprintln(stderr, "Examples")
 		for _, example := range commandExamples["history"] {
 			fmt.Fprintln(stderr, "  "+example)
@@ -73,6 +80,10 @@ func runHistoryWithWriters(ctx context.Context, args []string, stdout, stderr io
 		if err == flag.ErrHelp {
 			return 0
 		}
+		return 2
+	}
+	if format != nil && *jsonMode {
+		fmt.Fprintln(stderr, "history: choose either --format or --json")
 		return 2
 	}
 	if *limit < 0 || (*kind != "all" && *kind != "merge" && *kind != "unmerge" && *kind != "sync") {
@@ -154,6 +165,8 @@ func runHistoryWithWriters(ctx context.Context, args []string, stdout, stderr io
 			fmt.Fprintf(stderr, "history: encode: %v\n", err)
 			return 1
 		}
+	} else if format != nil {
+		format.write(&output, document, location)
 	} else {
 		writeHistoryReport(&output, document, location)
 	}
@@ -283,6 +296,28 @@ func compactHistoryDuration(seconds int64) string {
 	return fmt.Sprintf("%ds", rest)
 }
 
+func historyAtom(event mergehistory.Event) string {
+	subject := event.CPV
+	if subject == "" {
+		subject = event.Package
+	}
+	if event.Repository != "" {
+		subject += "::" + event.Repository
+	}
+	return historyText(subject)
+}
+
+func historySubject(event mergehistory.Event) string {
+	row := historyAtom(event)
+	if event.Root != "" && event.Root != "/" {
+		row += "  [root " + historyText(event.Root) + "]"
+	}
+	if event.Status != "completed" {
+		row += "  [" + event.Status + "]"
+	}
+	return row
+}
+
 func writeHistoryReport(writer io.Writer, document historyDocument, location *time.Location) {
 	if document.Mode == "stats" {
 		writeHistoryStatistics(writer, document, location)
@@ -301,21 +336,7 @@ func writeHistoryReport(writer io.Writer, document historyDocument, location *ti
 			if event.DurationSeconds != nil {
 				duration = historyDuration(*event.DurationSeconds)
 			}
-			subject := event.CPV
-			if subject == "" {
-				subject = event.Package
-			}
-			if event.Repository != "" {
-				subject += "::" + event.Repository
-			}
-			row := fmt.Sprintf("  %s  %s", mergehistory.EventTime(event).In(location).Format("2006-01-02 15:04:05"), historyText(subject))
-			if event.Root != "" && event.Root != "/" {
-				row += "  [root " + historyText(event.Root) + "]"
-			}
-			if event.Status != "completed" {
-				row += "  [" + event.Status + "]"
-			}
-			fmt.Fprintln(writer, row)
+			fmt.Fprintf(writer, "  %s  %s\n", mergehistory.EventTime(event).In(location).Format(time.DateTime), historySubject(event))
 			fmt.Fprintf(writer, "       %s time: %s\n", event.Kind, duration)
 		}
 	}
@@ -382,4 +403,14 @@ func writeHistoryNotes(writer io.Writer, document historyDocument, location *tim
 	if document.RecoveredLines > 0 || document.MalformedLines > 0 {
 		fmt.Fprintf(writer, "  Log quality: %d NUL-padded records recovered; %d malformed records skipped.\n", document.RecoveredLines, document.MalformedLines)
 	}
+}
+
+func writeHistoryFormatHelp(w io.Writer) {
+	fmt.Fprintln(w, "\nFormat fields (quote the pattern to protect angle brackets)")
+	fmt.Fprintln(w, "  All modes        "+historyCommonFields)
+	fmt.Fprintln(w, "  List/incomplete  "+historyEventFields)
+	fmt.Fprintln(w, "  Event timings    "+historyTimingFields)
+	fmt.Fprintln(w, "  Stats            "+historyStatsFields)
+	fmt.Fprintln(w, "  Use --format compact for one line per event.")
+	fmt.Fprintln(w, "  Use \\t for tabs, \\n for newlines, and << for <.")
 }

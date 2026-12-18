@@ -63,6 +63,36 @@ JSON and automatically redirected output are uncolored. Text honors the global
 `--color=auto|y|n` policy. Exit codes are 0 for a successful query (including no
 matches), 1 for read/output failures, and 2 for invalid arguments.
 
+## Choose the output
+
+Use `--format compact` for one line per event. For a custom layout,
+quote the pattern so your shell passes the angle brackets to Arise.
+
+```sh
+arise history --format compact firefox
+arise history --format '<date>  <compact>  <atom>' firefox
+arise history --format '<end> >>> <atom>\n       <kind> time: <duration>' firefox
+arise history stats --format '<package>\t<samples>\t<median>\t<total>'
+```
+
+| Mode | Fields |
+| --- | --- |
+| All | `<kind>`, `<package>`, `<repo>`, `<root>` |
+| List and incomplete | `<date>`, `<start>`, `<end>`, `<subject>`, `<atom>`, `<cpv>`, `<status>` |
+| Event duration | `<duration>` in words, `<compact>` as `1h 05m 21s`, or `<seconds>` as `3921` |
+| Stats | `<runs>`, `<samples>`, `<incomplete>`, `<median>`, `<average>`, `<p90>`, `<total>` |
+
+`<date>` uses the same timestamp as the date filters. Use `<end>` for
+completion times. `<atom>` includes the version and repository when known.
+`<subject>` also includes any alternate root and unfinished status.
+Missing timestamps and raw seconds are empty. Missing durations read
+`unknown`. Stats count completed runs and timed samples separately.
+
+Arise prints only matching records, without colors or headings. Each
+record ends with a newline. Use `\t` for a tab, `\n` for a line break,
+`\\` for a backslash, and `<<` for a literal `<`. Use `--json` separately
+when a script needs structured data.
+
 ## Estimates
 
 `--show-estimates` is opt-in. It prefers successful timings for the same CPV,

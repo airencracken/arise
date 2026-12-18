@@ -672,6 +672,15 @@ A date-only until includes that whole day; timestamp until is exclusive.
 Use \fB\-\-utc\fR for UTC and \fB\-\-json\fR for arise.history.v1.
 Options precede package filters. Logs must be readable.
 .PP
+Use \fB\-\-format compact\fR for one line per event or quote a custom
+pattern. Formatted output omits headings and color. Choose either
+\fB\-\-format\fR or \fB\-\-json\fR. Run \fBarise help history\fR for all fields.
+Use <start> or <end> for timestamps and <seconds> for elapsed seconds.
+.EX
+arise history \-\-format '<date>  <compact>  <atom>' firefox
+arise history stats \-\-format '<package> <median> <total>'
+.EE
+.PP
 On install or pretend plans, \fB\-\-show-estimates\fR displays historical
 timings and dependency-aware parallel estimates. Total package work is shown
 separately from modeled elapsed time. Live progress includes remaining and

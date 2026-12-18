@@ -49,6 +49,13 @@ func TestHistoryReleasedCLIReadOnlyRoutesAndColor(t *testing.T) {
 			t.Fatalf("duration missing: %s", output)
 		}
 	}
+	formatted, err := exec.Command(binary, "--color=y", "history", "--log", log, "--format", "<cpv> <seconds>", "demo").CombinedOutput()
+	if err != nil || string(formatted) != "app-misc/demo-1 60\n" {
+		t.Fatalf("formatted history: %v, %q", err, formatted)
+	}
+	if output, err := exec.Command(binary, "--json", "history", "--log", log, "--format", "compact").Output(); err == nil || len(output) != 0 {
+		t.Fatalf("conflicting output modes: %v, %q", err, output)
+	}
 	stats, err := exec.Command(binary, "history", "stats", "--log", log).CombinedOutput()
 	if err != nil || bytes.Count(stats, []byte("1m 00s")) != 4 {
 		t.Fatalf("compact statistics: %v, %s", err, stats)
