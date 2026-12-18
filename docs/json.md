@@ -51,7 +51,7 @@ arguments and metadata keys can produce repeated rows.
 
 ## Configuration and recovery
 
-In 0.0.67, `arise --json recover plan-rollback PATH` is read-only.
+`arise --json recover plan-rollback PATH` is read-only.
 `restore` contains the verified restore plan. `additions` lists the status
 of each planned addition in reverse order. Compare `after_restore_findings`
 and `after_removal_findings` to see projected runtime failures. Review
@@ -83,13 +83,13 @@ update. If present, `packages` lists the omitted package versions and
 that requires every update should stop if this field is present. The
 approval digest covers the deferred versions and reasons.
 
-On 0.0.67 and later, targeted depclean also returns
+Targeted depclean also returns
 `.protected` with reasons, `.targets` with exact proposed versions, and
 `.dependency_findings_before` and `.dependency_findings_after`. The latter
 counts remaining installed runtime dependency findings after the simulated
 cleanup. No package outside the requested list is removed.
 
-In Arise 0.1.0, `arise --json recover inspect-set PATH`
+`arise --json recover inspect-set PATH`
 shows `.artifacts[].original_capture` for linked archives. When a recovery
 set carries updated directory evidence, the affected artifacts also include
 `directory_refresh.payload_sha256` and `directory_refresh.entries[]`.
@@ -109,11 +109,11 @@ For automatic source repair, read the optional `.cleanup` object **before**
 the proposed cleanup and any listed policy changes. Check `.limitations`
 and `.unresolved_checks` before acting. See [targeted cleanup](rescue.md#preview-targeted-cleanup).
 
-In Arise 0.1.0, `arise --pretend --json rescue` on
+`arise --pretend --json rescue` on
 the running system gives the same preview as the untargeted
 `arise --pretend --json rescue apply`. Both commands require an existing index and run without prompts.
 
-Arise 0.1.0 and later support `arise --json rescue bootstrap` with schema 1
+Arise supports `arise --json rescue bootstrap` with schema 1
 and operation `rescue-bootstrap`. A successful preview includes `python`
 (the minor), `portage` (the installed CPV), and either `interpreter` or
 `library`. Only successful creation adds `directory`. Startup still needs
@@ -147,7 +147,7 @@ An optional `earlier_virtual_update` reports `package`, `from_step`, and
 `trial_step` for a local trial. Always inspect `build_order_failure` and
 `verified` before interpreting these hypothetical results.
 
-In Arise 0.1.0, `arise --json rescue launchers` returns schema 1
+`arise --json rescue launchers` returns schema 1
 with operation `rescue-launchers`. The preview includes `root`, optional
 `from_root`, and `actions`. Each action includes `package`, `path`, recorded
 `mtime`, and either `link_target` or the executable's `sha256`. A nonempty
@@ -155,7 +155,7 @@ with operation `rescue-launchers`. The preview includes `root`, optional
 nonempty preview has a `plan_sha256`. Successful execution also reports
 the `restored` count. See [launcher recovery](rescue.md#restore-missing-python-and-portage-launchers).
 
-Arise 0.1.0 and later use the same schema for `arise --json rescue tools`,
+Arise uses the same schema for `arise --json rescue tools`,
 with operation `rescue-tools`. The paths identify physical destinations,
 including on [merged-usr systems](rescue.md#restore-missing-build-tools-from-a-detached-stage3).
 
@@ -205,13 +205,13 @@ can still apply an approved repair with JSON enabled.
 
 ## Read-only dependency analysis
 
-Arise 0.0.67 and later emit schema 1 with global `--json`. Select the report
+Arise emits schema 1 with global `--json`. Select the report
 by the command you invoked. Empty optional collections may be null.
 
 | Command | Fields |
 | --- | --- |
-| `doctor rescue`, `doctor linkage` | Inspect `.findings[]` for `area`, `subject`, `problem`, and `next_check`. Arise 0.1.0 and later use `kernel-source` for missing standalone kernel self-test objects. |
-| `rescue plan` | When only manual checks remain, Arise 0.1.0 and later return status 1 with `.verified` false, `.unresolved_checks` positive, no stages, and zero attempts. See `.problems` and `.limitations`. |
+| `doctor rescue`, `doctor linkage` | Inspect `.findings[]` for `area`, `subject`, `problem`, and `next_check`. Arise uses `kernel-source` for missing standalone kernel self-test objects. |
+| `rescue plan` | When only manual checks remain, Arise returns status 1 with `.verified` false, `.unresolved_checks` positive, no stages, and zero attempts. See `.problems` and `.limitations`. |
 | `why ATOM` | `.results[]` contains `cpv`, `selections`, `path`, `runtime`, and `build`. Check `.limitations` for incomplete selection data. |
 | `simulate --remove ATOM` or a USE change | `.changed`, `.runtime_before`, `.runtime_after`, `.new_runtime`, `.cleared_runtime`, `.findings_on_removed_packages`, `.new_build_requirements`, `.selection_and_linkage_risks` |
 | `simulate @world` | Check `.verified`, `.failure`, `.conflicts`, and `.audit_failures` before interpreting `.actions`, runtime counts, `.new_runtime`, and `.changed_build_bindings`. |
@@ -257,7 +257,7 @@ same targets, `package_use` contains any jointly tested policy lines and
 has `complete: false` and exits unsuccessfully. These fields are for
 review. They do not authorize configuration edits or a transaction.
 
-Arise 0.1.0 and later can also return a separate `reduced-feature-preview`.
+Arise can also return a separate `reduced-feature-preview`.
 Its `use_changes` names the feature disabled on the requested package.
 Each preview contains its own full `package_use` list. Never concatenate
 the two lists. Both kinds can include `downgrades`, an array of display

@@ -28,19 +28,3 @@ frontend. Keep the default static build usable with a broken terminal or
 missing runtime. Measure the dependency and vendoring cost of both builds.
 Test redirected output, narrow terminals, cancellation, restoration of the
 terminal and behavior without a TTY. Neither a flag nor a UI ships today.
-
-## Deferred fresh-stage3 harness
-
-Prefer a disposable QEMU/KVM guest over the single-UID namespace used by current
-smoke tests. Preserve normal package/build-user ownership and isolation features.
-Pin the signed stage3 digest, repository/profile/configuration, distfiles and
-candidate binary. Keep an immutable base disk and discard each test's writable
-copy after exporting evidence.
-
-Start with a small source/binary install–upgrade–unmerge fixture. Then test a real
-world update, cancellation, hard process death and resume in separate restored
-guests. Compare payload hashes, CONTENTS, VDB, world, journals and dependency/
-linkage results; finally boot and check services. A snapshot reset restores a
-fixture, not proof that Arise recovered correctly. Retain serial logs, exact
-commands, before/after state and all failed attempts. No VM or fresh-stage3 run
-is required for the 0.0.42 publication decision.

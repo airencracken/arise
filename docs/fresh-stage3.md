@@ -1,13 +1,9 @@
 # Fresh stage3 maintenance
 
-For the complete installation sequence and reference Git-only repository
-configuration, use the
-[unofficial Gentoo Handbook addendum](handbook-addendum.md). This shorter
-runbook remains the transaction checklist for the G1 acceptance run.
-
-This runbook is for the G1 acceptance case: Arise maintains an existing Gentoo
-stage3. It is not the later stage1-to-stage3 construction claim. Keep Portage
-installed as the reference and recovery path.
+Use this checklist for the first world update on an existing Gentoo
+stage3. The [Handbook addendum](handbook-addendum.md) covers installation
+and Git repository configuration. Keep Portage installed and ensure that
+you can restore the system from outside the target root.
 
 Record the stage3 filename and published digest before changing the system.
 Also record the selected profile, architecture, repository revisions, and the
@@ -115,6 +111,4 @@ services, networking, and dynamic linker. Preserve `/var/log/emerge.log` and
 
 Reboot only after those checks are clean. After reboot, repeat `arise recover
 status`, the four maintenance checks, the preserved-library query, the empty
-deep/newuse pretend plan, and the host-specific runtime probes. Passing this
-workflow is evidence for G1 maintenance; an empty-tree rebuild is the separate
-G2 gate.
+deep/newuse pretend plan, and the host-specific runtime probes.

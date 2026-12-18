@@ -65,3 +65,16 @@ ordinary tests and does not authorize live mutation.
 The [fresh-stage3 runbook](../fresh-stage3.md) is a separate acceptance gate.
 A passing Go suite, a disposable fixture, or an earlier development-host update
 does not replace a recorded clean-image maintenance and recovery run.
+
+## Hardened stage3 regression checks
+
+Preserve installed environments as complete shell programs. Apply effective
+profile policy after IUSE defaults, including a profile that disables
+`dev-libs/libpcre2[jit]`. In the 0.0.23 fixture both managers produced the
+same 65-package `-uDN @world` plan with six new packages, one upgrade, and 58
+reinstalls. Arise passed the previously failing `net-misc/curl` lifecycle
+preflight. Compare versions and actions when repeating the test on a new tree.
+
+Check that `--verbose` retains the complete artifact stream without adding
+ANSI sequences to automatic redirected or JSON output. Automatic color
+honors `NO_COLOR`, Portage's `NOCOLOR`, and `TERM=dumb`.

@@ -24,4 +24,4 @@ unequal outcomes, unexplained tail regressions or costs shifted to unmeasured wo
 
 Acceptance: reproducible equivalent workload improvement beyond noise, bounded
 memory/disk/write amplification, race-free behavior and unchanged complexity
-ratchets. Broader cold/system budgets remain open after the 0.0.42 warm samples.
+ratchets. Measure cold starts and whole-system costs separately.

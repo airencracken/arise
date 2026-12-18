@@ -20,6 +20,8 @@ SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
 OUT = SITE / "_site"
 REPO = "https://github.com/airencracken/arise"
+# Keep published bookmarks working without shipping obsolete instructions.
+HISTORY = "a12aca0fb283224fdefaf54555299e78e5b8f25f"
 REVIEW_FILES = (
 	"pms-prior.tsv", "pms-review.tsv", "pms-structures.tsv", "pms-variables.jsonl",
 	"pms-cells.tsv", "pms-assertions.tsv", "pms-conditions.tsv", "pms-footnotes.tsv",
@@ -431,6 +433,15 @@ def build():
 			description=description if name == "index" else escape(title) + " · Arise documentation for Gentoo Linux.",
 			navigation=links(NAV, nav), repo=REPO, content=content)
 		(OUT / (name + ".html")).write_text(page)
+	# Old URLs point to the historical text, including for users without JS.
+	for patch in range(5, 68):
+		version = f"0.0.{patch}"
+		url = f"{REPO}/blob/{HISTORY}/docs/releases/{version}.md"
+		(OUT / f"release-{version}.html").write_text(
+			f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex">'
+			f'<title>Arise {version}</title><meta http-equiv="refresh" content="0; url={url}">'
+			f'<h1>Arise {version}</h1><a href="{url}">Archived notes</a> · '
+			'<a href="releases.html">Current release</a></html>')
 	print(f"Built {len(pages)} pages in {OUT}")
 
 

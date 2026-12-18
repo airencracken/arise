@@ -13,4 +13,4 @@ These reports explain how to reproduce individual results.
 | How did the repair search behave? | [Search effort](RESCUE_EFFORT_2026-12-14.md) and [guided repair](GUIDED_RESCUE_2026-12-14.md) |
 | What can resume reuse? | [Archive verification](RESUME_REUSE_2026-12-14.md) |
 
-[Raw data](../evidence/README.md) · [Historical records](../archive/README.md)
+[Raw data](../evidence/README.md)

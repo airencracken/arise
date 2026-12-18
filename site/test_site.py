@@ -794,9 +794,19 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 		self.assertIn(newest, self.pages["index.html"].links)
 		self.assertIn(f"{REPO}/releases/tag/v{VERSION}", self.pages[newest].links)
 		self.assertIn(newest, self.pages["releases.html"].links)
-		for name in self.pages:
-			if name.startswith("release-"):
+		from build import HISTORY
+		for name, page in self.pages.items():
+			if name.startswith("release-0.0."):
+				version = name[8:-5]
+				url = f"{REPO}/blob/{HISTORY}/docs/releases/{version}.md"
+				self.assertIn(url, page.links)
+				self.assertIn(f'content="0; url={url}"', page.html)
+				self.assertIn("releases.html", page.links)
+				self.assertNotIn(name, self.pages["releases.html"].links)
+			elif name.startswith("release-"):
 				self.assertIn(name, self.pages["releases.html"].links)
+		for patch in range(5, 68):
+			self.assertIn(f"release-0.0.{patch}.html", self.pages)
 
 	def test_reference(self):
 		page = self.pages["commands.html"]

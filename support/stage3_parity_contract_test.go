@@ -6,8 +6,8 @@ import (
 	"testing"
 )
 
-func TestRelease0023DocumentsStage3ParityFixes(t *testing.T) {
-	data, err := os.ReadFile("../docs/releases/0.0.23.md")
+func TestStage3ParityRegressionChecks(t *testing.T) {
+	data, err := os.ReadFile("../docs/testing/TEST_LANES.md")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -23,7 +23,7 @@ func TestRelease0023DocumentsStage3ParityFixes(t *testing.T) {
 		"honors `NO_COLOR`, Portage's `NOCOLOR`, and `TERM=dumb`",
 	} {
 		if !strings.Contains(release, required) {
-			t.Errorf("0.0.23 release notes lost validated contract %q", required)
+			t.Errorf("stage3 test guide lost validated contract %q", required)
 		}
 	}
 }

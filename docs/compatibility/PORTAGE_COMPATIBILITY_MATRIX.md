@@ -3,7 +3,7 @@
 This is the tracking ledger for Arise's user-visible Portage compatibility.
 The original CLI inventory used the `emerge(1)` manual from Portage 3.0.81.2.
 Help output alone omits options and interaction semantics.
-The [December audit](../archive/audits/RESCUE_2026-12-11.md) used 3.0.82.2-r1
+The [December audit](https://github.com/airencracken/arise/blob/a12aca0fb283224fdefaf54555299e78e5b8f25f/docs/archive/audits/RESCUE_2026-12-11.md) used 3.0.82.2-r1
 for binary cross-reading, package creation, and version checks.
 
 Status values are `supported`, `partial`, `planned`, and `not-applicable`.
