@@ -65,8 +65,10 @@ the [test reports](docs/audits/README.md) for reproducible results.
 - [ ] **S04 — Repeat the 12-package restore across a reboot.** The
   [server tests](docs/testing/TEST_LANES.md#small-server-world-update)
   covered protected edits, retries, and interrupted pruning in smaller
-  sets. Repeat them together on the original workload. Verify dependencies,
-  ELF linkage, and all retained objects after reboot.
+  sets. Repeat them together on the original workload.
+  **Done when:** a second restore preserves local edits without duplicating
+  pending updates, the retained set verifies after reboot, and dependency
+  and ELF checks show no new findings.
 
 - [ ] **S06 — Audit supported claims and diagnostics.** Cover ambiguous targets,
   retained packages, historical build dependencies and pre-existing failures.

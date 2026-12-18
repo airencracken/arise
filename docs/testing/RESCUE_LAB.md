@@ -252,9 +252,41 @@ checks both the service and the link.
 With the fix, Arise saved the backup and committed logrotate. We sent
 SIGTERM after the checkpoint and got exit 130. After reboot, the queue
 was byte-identical. The 241 remaining actions matched the saved preview,
-apart from explanatory text. Arise resumed with the original recovery
-set. This confirms the restart boundary. A successful full workstation
-upgrade still needs a completed build and post-upgrade checks.
+apart from explanatory text. Arise resumed with the original recovery set.
+
+Two more interruptions exposed [Portage compatibility gaps](../compatibility/PMS.md#check-configure-and-make-arguments).
+After 52 commits, Cyrus SASL called `docinto` without arguments. After
+two more commits, Python rejected a native build with `--host` but no
+`--build`. The development build now accepts the reset and defaults an
+unset `CBUILD` to `CHOST`. Both retries kept every pending action and
+prerequisite, even when independent builds changed order. The first
+preview retained 189 actions and 572 prerequisites, the second 187 and
+570. The full upgrade and post-reboot checks are still open.
+
+To check repeated interruptions yourself, save the preview before
+retrying. Run the following from a source checkout on the test system.
+
+```sh
+umask 077
+arise --json --pretend --resume >before.json
+```
+
+If that retry stops, check the journals first. Once the transaction
+has stopped and no journals need recovery, compare the saved queue and
+next preview. Use the same root and options throughout. Substitute the
+actual checkpoint path if you changed it.
+
+```sh
+arise recover status
+cp /var/tmp/arise/resume checkpoint.json
+arise --json --pretend --resume >after.json
+python3 -B scripts/check_resume_plan.py before.json checkpoint.json after.json
+```
+
+The [checker](../../scripts/check_resume_plan.py) compares source-only
+resume plans with distinct ROOT package versions. It rejects ambiguous
+commits, changed preview options, missing actions, and invalid dependency
+order. Review and approve the new plan separately.
 
 ### Before the journal commits
 

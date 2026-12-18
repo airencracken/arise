@@ -34,6 +34,12 @@ test: test-worker
 test-pms test-interop test-recovery:
 	python3 -B scripts/check_compatibility.py --go "$(GO)" $(@:test-%=%)
 
+test-recovery: test-resume-plan
+
+.PHONY: test-resume-plan
+test-resume-plan:
+	python3 -B scripts/test_resume_plan.py
+
 test-v: test-worker
 	$(GO) test ./... -v -count=1 -timeout $(TEST_TIMEOUT)
 
