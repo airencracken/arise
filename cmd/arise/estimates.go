@@ -47,7 +47,15 @@ func (e mergeEstimates) prediction(action resolve.PkgAction) (mergehistory.Predi
 }
 
 func formatEstimate(d time.Duration) string {
-	return historyDuration(int64(max(d, 0).Round(time.Second) / time.Second))
+	// Keep forecasts to two units. Only measured timings warrant full precision.
+	seconds := int64(max(d, 0).Round(time.Second) / time.Second)
+	if seconds >= 86400 {
+		return fmt.Sprintf("%dd %dh", seconds/86400, seconds/3600%24)
+	}
+	if seconds >= 3600 {
+		return fmt.Sprintf("%dh %02dm", seconds/3600, seconds/60%60)
+	}
+	return compactHistoryDuration(seconds)
 }
 
 type portageMergeLog struct {

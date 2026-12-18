@@ -237,15 +237,45 @@ func historyDuration(seconds int64) string {
 	if seconds < 0 {
 		return "unknown"
 	}
+	if seconds == 0 {
+		return "0 seconds"
+	}
+	parts := make([]string, 0, 4)
+	for _, unit := range []struct {
+		size int64
+		name string
+	}{{86400, "day"}, {3600, "hour"}, {60, "minute"}, {1, "second"}} {
+		n := seconds / unit.size
+		seconds %= unit.size
+		if n == 0 {
+			continue
+		}
+		name := unit.name
+		if n != 1 {
+			name += "s"
+		}
+		parts = append(parts, strconv.FormatInt(n, 10)+" "+name)
+	}
+	if len(parts) == 1 {
+		return parts[0]
+	}
+	last := len(parts) - 1
+	return strings.Join(parts[:last], ", ") + " and " + parts[last]
+}
+
+func compactHistoryDuration(seconds int64) string {
+	if seconds < 0 {
+		return "unknown"
+	}
 	days := seconds / 86400
 	hours := seconds / 3600 % 24
 	minutes := seconds / 60 % 60
 	rest := seconds % 60
 	if days > 0 {
-		return fmt.Sprintf("%dd %dh", days, hours)
+		return fmt.Sprintf("%dd %02dh %02dm %02ds", days, hours, minutes, rest)
 	}
 	if hours > 0 {
-		return fmt.Sprintf("%dh %02dm", hours, minutes)
+		return fmt.Sprintf("%dh %02dm %02ds", hours, minutes, rest)
 	}
 	if minutes > 0 {
 		return fmt.Sprintf("%dm %02ds", minutes, rest)
@@ -266,7 +296,6 @@ func writeHistoryReport(writer io.Writer, document historyDocument, location *ti
 	if len(document.Events) == 0 {
 		fmt.Fprintln(writer, "  No matching history.")
 	} else {
-		fmt.Fprintln(writer, color.Bold("  DATE / TIME          ACTION     DURATION    PACKAGE / REPOSITORY"))
 		for _, event := range document.Events {
 			duration := "unknown"
 			if event.DurationSeconds != nil {
@@ -279,7 +308,7 @@ func writeHistoryReport(writer io.Writer, document historyDocument, location *ti
 			if event.Repository != "" {
 				subject += "::" + event.Repository
 			}
-			row := fmt.Sprintf("  %s  %-8s %10s  %s", mergehistory.EventTime(event).In(location).Format("2006-01-02 15:04:05"), event.Kind, duration, historyText(subject))
+			row := fmt.Sprintf("  %s  %s", mergehistory.EventTime(event).In(location).Format("2006-01-02 15:04:05"), historyText(subject))
 			if event.Root != "" && event.Root != "/" {
 				row += "  [root " + historyText(event.Root) + "]"
 			}
@@ -287,6 +316,7 @@ func writeHistoryReport(writer io.Writer, document historyDocument, location *ti
 				row += "  [" + event.Status + "]"
 			}
 			fmt.Fprintln(writer, row)
+			fmt.Fprintf(writer, "       %s time: %s\n", event.Kind, duration)
 		}
 	}
 	writeHistoryNotes(writer, document, location)
@@ -295,12 +325,22 @@ func writeHistoryReport(writer io.Writer, document historyDocument, location *ti
 func writeHistoryStatistics(writer io.Writer, document historyDocument, location *time.Location) {
 	fmt.Fprintf(writer, "%s  %d matching actions\n\n", color.Bold("Timing summary"), document.Matched)
 	width := 24
+	var longest int64
 	for _, stats := range document.Statistics {
 		width = max(width, len(historyText(stats.Package)))
+		// Total work bounds the other durations in the same row.
+		longest = max(longest, stats.TotalSeconds)
 	}
-	fmt.Fprintf(writer, "  %-*s  %-7s %6s %10s %10s %10s %11s\n", width, "PACKAGE / REPOSITORY", "ACTION", "RUNS", "MEDIAN", "P90", "AVERAGE", "TOTAL WORK")
+	timingWidth := max(7, len(compactHistoryDuration(longest)))
+	row := func(pkg, action, runs, median, p90, average, total string) {
+		fmt.Fprintf(writer, "  %-*s  %-7s %6s  %*s  %*s  %*s  %*s\n", width, pkg, action, runs,
+			timingWidth, median, timingWidth, p90, timingWidth, average, max(10, timingWidth), total)
+	}
+	row("PACKAGE / REPOSITORY", "ACTION", "RUNS", "MEDIAN", "P90", "AVERAGE", "TOTAL WORK")
 	for _, stats := range document.Statistics {
-		fmt.Fprintf(writer, "  %-*s  %-7s %6d %10s %10s %10s %11s\n", width, historyText(stats.Package), stats.Kind, stats.Completed, historyStatistic(stats.Samples, stats.MedianSeconds), historyStatistic(stats.Samples, float64(stats.P90Seconds)), historyStatistic(stats.Samples, stats.MeanSeconds), historyStatistic(stats.Samples, float64(stats.TotalSeconds)))
+		row(historyText(stats.Package), stats.Kind, strconv.Itoa(stats.Completed),
+			historyStatistic(stats.Samples, stats.MedianSeconds), historyStatistic(stats.Samples, float64(stats.P90Seconds)),
+			historyStatistic(stats.Samples, stats.MeanSeconds), historyStatistic(stats.Samples, float64(stats.TotalSeconds)))
 		sampleLabel := "samples"
 		if stats.Samples == 1 {
 			sampleLabel = "sample"
@@ -328,9 +368,9 @@ func historyStatistic(samples int, value float64) string {
 		return "unknown"
 	}
 	if value >= float64(math.MaxInt64) {
-		return historyDuration(math.MaxInt64)
+		return compactHistoryDuration(math.MaxInt64)
 	}
-	return historyDuration(int64(math.Round(value)))
+	return compactHistoryDuration(int64(math.Round(value)))
 }
 
 func writeHistoryNotes(writer io.Writer, document historyDocument, location *time.Location) {

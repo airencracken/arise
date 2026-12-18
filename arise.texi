@@ -396,7 +396,8 @@ The @code{unresolved} field lists checks that could not be evaluated.
 
 @item history [list|stats|incomplete] [options] [@var{package|glob}...]
 Read merge, removal, and sync history without an index or package mutation.
-Rows show dates and durations; statistics show median, average, p90, total work,
+Use @code{arise history firefox} to see each recorded duration down to the second.
+Use @code{arise history stats firefox} for the median, average, p90, total work,
 and timed sample counts. An unfinished entry does not prove a build is running.
 Use @option{--log FILE} repeatedly for plain, gzip, or bzip2 logs, which are
 timestamp ordered and deduplicated. Options precede package filters.

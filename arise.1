@@ -658,8 +658,10 @@ and keeps any usable installed record.
 .TP
 \fBhistory\fR [\fBlist|stats|incomplete\fR] [options] [\fIpackage|glob\fR...]
 Read merge, removal, and sync records from Portage-compatible logs, without an
-index or package mutation. Display readable rows or timing statistics (median,
-average, p90, total work, and sample counts). Incomplete records do not prove
+index or package mutation. Use \fBarise history firefox\fR to see each
+recorded duration down to the second. Use \fBarise history stats firefox\fR
+for the median, average, p90, total work, and sample counts.
+Incomplete records do not prove
 that a build is currently running. The default limit is 20; use
 \fB\-\-limit 0\fR for all rows. Repeat \fB\-\-log FILE\fR for plain,
 gzip or bzip2 logs. Overlapping records are deduplicated. Use

@@ -45,9 +45,13 @@ func TestHistoryReleasedCLIReadOnlyRoutesAndColor(t *testing.T) {
 		if colored := bytes.Contains(output, []byte("\x1b[")); colored != (mode == "y") {
 			t.Fatalf("color %s: %q", mode, output)
 		}
-		if !bytes.Contains(output, []byte("1m 00s")) {
+		if !bytes.Contains(output, []byte("merge time: 1 minute")) {
 			t.Fatalf("duration missing: %s", output)
 		}
+	}
+	stats, err := exec.Command(binary, "history", "stats", "--log", log).CombinedOutput()
+	if err != nil || bytes.Count(stats, []byte("1m 00s")) != 4 {
+		t.Fatalf("compact statistics: %v, %s", err, stats)
 	}
 	if output, err := exec.Command(binary, "history", "--help").CombinedOutput(); err != nil || !bytes.Contains(output, []byte("--")) && !bytes.Contains(output, []byte("-since")) {
 		t.Fatalf("help: %v, %s", err, output)

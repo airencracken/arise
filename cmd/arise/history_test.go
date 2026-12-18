@@ -84,7 +84,10 @@ func TestHistoryPlainOutputAndMissingTiming(t *testing.T) {
 		if mode == "incomplete" && !strings.Contains(out.String(), "does not prove a process is still running") {
 			t.Fatal("unfinished history was represented as live status")
 		}
-		if mode == "list" && !strings.Contains(out.String(), "unknown") {
+		if mode == "list" && !strings.Contains(out.String(), "unmerge time: 5 seconds") {
+			t.Fatalf("unmerge duration missing: %s", &out)
+		}
+		if mode == "list" && !strings.Contains(out.String(), "merge time: unknown") {
 			t.Fatal("missing duration was invented")
 		}
 	}
@@ -232,5 +235,71 @@ func TestExecutionEstimateConcurrentUpdates(t *testing.T) {
 	workers.Wait()
 	if status := tracker.status(time.Now()); !strings.Contains(status, "8/8 complete") || !strings.Contains(status, "0 running") {
 		t.Fatalf("concurrent status=%s", status)
+	}
+}
+
+func TestHistoryLongMerge(t *testing.T) {
+	log := filepath.Join(t.TempDir(), "emerge.log")
+	data := `1793138040: >>> emerge (1 of 1) www-client/firefox-153.6.0::gentoo to /
+1793141961: ::: completed emerge (1 of 1) www-client/firefox-153.6.0::gentoo to /
+`
+	if err := os.WriteFile(log, []byte(data), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		mode, want string
+		count      int
+	}{
+		{"list", "merge time: 1 hour, 5 minutes and 21 seconds", 1},
+		{"stats", "1h 05m 21s", 4},
+		{"--json", `"duration_seconds": 3921`, 1},
+	} {
+		var out, stderr bytes.Buffer
+		args := []string{tc.mode, "--log", log, "--utc", "firefox"}
+		if code := runHistoryWithWriters(t.Context(), args, &out, &stderr, time.Now()); code != 0 {
+			t.Fatalf("%v: %d: %s", args, code, &stderr)
+		}
+		if strings.Count(out.String(), tc.want) != tc.count {
+			t.Errorf("want %d occurrences of %q in %s", tc.count, tc.want, &out)
+		}
+		if tc.mode == "list" && !strings.Contains(out.String(), "2026-10-27 21:54:00  www-client/firefox-153.6.0::gentoo\n") {
+			t.Errorf("missing dated package heading: %s", &out)
+		}
+	}
+}
+
+func TestHistoryDurationUnits(t *testing.T) {
+	for _, tc := range []struct {
+		seconds int64
+		want    string
+	}{
+		{-1, "unknown"},
+		{0, "0 seconds"},
+		{1, "1 second"},
+		{60, "1 minute"},
+		{3599, "59 minutes and 59 seconds"},
+		{3600, "1 hour"},
+		{3601, "1 hour and 1 second"},
+		{86400, "1 day"},
+		{90061, "1 day, 1 hour, 1 minute and 1 second"},
+		{172802, "2 days and 2 seconds"},
+	} {
+		if got := historyDuration(tc.seconds); got != tc.want {
+			t.Errorf("%d seconds: got %q, want %q", tc.seconds, got, tc.want)
+		}
+	}
+	if got := historyStatistic(1, 90061); got != "1d 01h 01m 01s" {
+		t.Errorf("multi-day statistic lost precision: %s", got)
+	}
+}
+
+func TestEstimatesKeepTwoUnits(t *testing.T) {
+	for duration, want := range map[time.Duration]string{
+		3921 * time.Second:  "1h 05m",
+		90061 * time.Second: "1d 1h",
+	} {
+		if got := formatEstimate(duration); got != want {
+			t.Errorf("estimate for %s: got %q, want %q", duration, got, want)
+		}
 	}
 }

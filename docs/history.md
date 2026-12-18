@@ -6,6 +6,7 @@ respecting the global `--emerge-log` option. The log must be readable.
 
 ```sh
 arise history
+arise history firefox
 arise history --since 7d --kind merge
 arise history stats firefox
 arise history stats --since 2026-10-01 --until 2026-10-27 'dev-lang/*'
@@ -23,12 +24,20 @@ by total work, and `incomplete` shows unfinished or interrupted actions.
 The default limit is 20 rows; `--limit 0` displays all matching rows.
 Statistics use all matches before the display limit is applied.
 
-Rows show dates, actions, durations, and package/repository identities.
-Summaries show completed runs, timed samples, median, average, p90, and total
-recorded work. The median averages the two middle samples for even counts;
-p90 uses the nearest-rank method. JSON retains fractional seconds for median
-and average; text compacts durations for display. Total work is the sum of package
-durations, so parallel work is not a measurement of elapsed wall time.
+Each entry shows when the action started and how long it took. For example,
+`arise history firefox` can show a merge that lasted 3,921 seconds.
+
+```text
+  2026-10-27 14:54:00  www-client/firefox-153.6.0::gentoo
+       merge time: 1 hour, 5 minutes and 21 seconds
+```
+
+`arise history stats firefox` shows the same duration as `1h 05m 21s`.
+It reports completed runs, timed samples, median, average, p90, and total
+work. The median averages the two middle samples for even counts. The p90
+uses the nearest-rank method. Text rounds to the nearest second. JSON
+retains fractional seconds for the median and average. Total work adds
+package durations, so overlapping builds count toward it separately.
 Groups never combine explicitly different repositories or installation roots.
 
 Dates are local unless `--utc` is selected. `--since` is inclusive and `--until`
