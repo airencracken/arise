@@ -164,6 +164,7 @@ func (d *departureCheck) check(p departingPackage) {
 func (d *departureCheck) require(p departingPackage, dep *DepAtom, provider int) {
 	r, actions := d.r, d.actions
 	if d.position != nil {
+		r.phaseFailures = append(r.phaseFailures, p.index)
 		if provider == p.index {
 			r.conflicts = append(r.conflicts, fmt.Sprintf("phase order: %s-%s still requires %s when %s enters pkg_preinst", p.node.Atom.CP(), p.old.Version.Raw, dep.choiceLabel(), actions[provider].Atom.CPV()))
 			return

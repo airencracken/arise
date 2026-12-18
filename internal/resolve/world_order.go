@@ -1,0 +1,171 @@
+package resolve
+
+import (
+	"fmt"
+	"maps"
+	"sort"
+	"strings"
+
+	"github.com/airencracken/arise/internal/atom"
+)
+
+type worldSlot struct{ cp, slot string }
+
+// WorldDeferral describes the rejected part of an otherwise verified update.
+// Reasons refer to the original proposal, never the executable remainder.
+type WorldDeferral struct {
+	Packages []string `json:"packages"`
+	Reasons  []string `json:"reasons"`
+}
+
+func (d *WorldDeferral) Summary() string {
+	return fmt.Sprintf("Partial @world update: deferred %d actions because replacement cycles would break phase dependencies: %s", len(d.Packages), strings.Join(d.Packages, ", "))
+}
+
+// Only an update of the entire world may retain installed versions on a
+// phase conflict. Never relax an explicit request, repair, or saved plan.
+func (r *resolver) worldOrderHolds(targets []string, roots []*atom.Atom, actions, removals []PkgAction) map[worldSlot]bool {
+	c := r.config
+	if !c.AllowWorldHolds || len(r.phaseFailures) == 0 || len(r.phaseFailures) != len(r.conflicts) ||
+		len(targets) != 1 || targets[0] != "@world" || len(removals) != 0 ||
+		!c.Update || !c.Deep || !c.CompleteGraph || c.EmptyTree || c.Reinstall || c.Resume ||
+		c.OnlyDeps || c.FetchOnly || c.PythonRepair != "" || c.heldSlots != nil {
+		return nil
+	}
+
+	// A cycle alone is harmless. Require an actual phase failure and
+	// an old consumer's wait within the same strongly connected component.
+	component, groups := stronglyConnectedPlanComponents(r.plannedOrderGraph(actions), len(actions))
+	positions := make(map[string]int, len(actions))
+	for i, a := range actions {
+		positions[ActionIdentity(a)] = i
+	}
+	blocked := make(map[int][]int)
+	for provider, consumers := range r.departureOrder {
+		to, ok := positions[provider]
+		if !ok {
+			continue
+		}
+		for _, consumer := range consumers {
+			if from, found := positions[consumer]; found && component[from] == component[to] {
+				blocked[component[to]] = append(blocked[component[to]], to)
+				break
+			}
+		}
+	}
+	var providers, members []int
+	seen := make(map[int]bool)
+	for _, i := range r.phaseFailures {
+		if i < 0 || i >= len(actions) || len(blocked[component[i]]) == 0 {
+			return nil
+		}
+		group := component[i]
+		if !seen[group] {
+			seen[group] = true
+			providers = append(providers, blocked[group]...)
+			members = append(members, groups[group]...)
+		}
+	}
+	held := r.holdWorldProviders(actions, providers, members)
+	if len(held) == 0 || len(held) == len(actions) {
+		return nil
+	}
+	for _, root := range roots {
+		for slot := range held {
+			if slot.cp != root.CP() || root.Slot != "" && root.Slot != slot.slot {
+				continue
+			}
+			node := r.installedNode(slot.cp, DomainROOT)
+			if node == nil {
+				return nil
+			}
+			old := node.GetInstalledVersionForSlot(slot.slot)
+			if old == nil || !versionAtomMatches(node.Atom, root, old, installedFlags(old)) {
+				return nil
+			}
+		}
+	}
+	return held
+}
+
+func (r *resolver) holdWorldProviders(actions []PkgAction, providers, members []int) map[worldSlot]bool {
+	held := make(map[worldSlot]bool)
+	// Retain the departing providers first. Only constrain consumers
+	// that really need their replacements. Rebuilds against an unchanged
+	// ABI and upgrades compatible with the old libraries can still proceed.
+	view := *r
+	view.toInstall = maps.Clone(r.toInstall)
+	hold := func(i int) bool {
+		a := actions[i]
+		if normalizedActionDomain(a.Domain) != DomainROOT || a.InstalledVersion == "" || a.InstalledSlot != a.Slot || a.AlsoReplacesSlot != "" {
+			return false
+		}
+		held[worldSlot{a.Atom.CP(), a.Slot}] = true
+		v, _ := r.versionForAction(&a)
+		delete(view.toInstall, versionActionKey(a.Atom.CP(), v))
+		return true
+	}
+	for _, i := range providers {
+		if !hold(i) {
+			return nil
+		}
+	}
+	p := r.newPhaseOrder(actions)
+	for changed := true; changed; {
+		changed = false
+		for _, i := range members {
+			a := actions[i]
+			if held[worldSlot{a.Atom.CP(), a.Slot}] {
+				continue
+			}
+			for _, edge := range p.needs(i) {
+				if len(edge.AnyOf) > 0 {
+					if view.finalChoiceSatisfied(edgeAnyOfGroups(edge), edge.UseFlags, nil, edge) {
+						continue
+					}
+				} else if edge.DepAtom == nil || view.finalAtomSatisfied(resolveUseDependencies(edge.DepAtom, edge.UseFlags), nil) {
+					continue
+				}
+				if !hold(i) {
+					return nil
+				}
+				changed = true
+				break
+			}
+		}
+	}
+	return held
+}
+
+// Only accept a freshly solved, verified strict subset. This also catches
+// dependencies no longer reached after retaining the old world members.
+func (original *ResolveResult) acceptWorldRetry(next *ResolveResult) bool {
+	if !next.Verified || len(next.Conflicts) != 0 || len(next.Uninstall) != 0 || len(next.Install) == 0 || len(next.Install) >= len(original.Install) {
+		return false
+	}
+	kept := make(map[string]bool, len(next.Install))
+	for _, a := range next.Install {
+		if original.worldHolds[worldSlot{a.Atom.CP(), a.Slot}] {
+			return false
+		}
+		kept[ActionIdentity(a)] = true
+	}
+	var skipped []string
+	for _, a := range original.Install {
+		id := ActionIdentity(a)
+		if kept[id] {
+			delete(kept, id)
+		} else {
+			skipped = append(skipped, a.Atom.CPV())
+		}
+	}
+	if len(kept) != 0 {
+		return false
+	}
+	sort.Strings(skipped)
+	reasons := append([]string(nil), original.Conflicts...)
+	sort.Strings(reasons)
+	next.DeferredUpdates = &WorldDeferral{Packages: skipped, Reasons: reasons}
+	next.Warnings = append(next.Warnings, next.DeferredUpdates.Summary())
+	return true
+}

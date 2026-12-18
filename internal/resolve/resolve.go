@@ -33,6 +33,9 @@ import (
 
 // ResolveConfig holds configuration parameters for the dependency resolver.
 type ResolveConfig struct {
+	// AllowWorldHolds enables a partial update only for callers that can
+	// present deferrals. Rescue and analysis must solve the original request.
+	AllowWorldHolds             bool
 	PythonRepair                string   // digest of the Python repair checkpoint owning a package cohort
 	Backtrack                   int      // max backtrack levels (default 10)
 	Deep                        bool     // -D, consider full dependency tree
@@ -108,6 +111,7 @@ type ResolveConfig struct {
 	// distinguishes an exhausted zero budget from the public zero value, which
 	// retains the historical default of ten backtracks.
 	exactBacktrackBudget bool
+	heldSlots            map[worldSlot]bool
 }
 
 func (c *ResolveConfig) Defaults() {
@@ -118,6 +122,7 @@ func (c *ResolveConfig) Defaults() {
 
 // ResolveResult holds the result of a dependency resolution.
 type ResolveResult struct {
+	DeferredUpdates    *WorldDeferral
 	Install            []PkgAction // packages to install/update
 	Uninstall          []PkgAction // packages to remove (blocks)
 	Conflicts          []string    // list of unresolvable conflicts
@@ -133,6 +138,7 @@ type ResolveResult struct {
 	Verification       string           // verified, failed, skipped-nodeps, or incomplete
 	Incomplete         *IncompleteCause `json:"incomplete,omitempty"`
 	retryChoices       []replayDecision
+	worldHolds         map[worldSlot]bool
 }
 
 // WarningDiagnostic attaches a stable source span to a human warning. Columns
@@ -988,6 +994,27 @@ func ResolveContext(ctx context.Context, g *DepGraph, targets []string, config R
 			result.DecisionHistory = append([]BacktrackDecision(nil), history...)
 			return result, nil
 		}
+		// Try one targeted retry before unrelated provider rewinds. Keep
+		// the same roots and the original graph for both verification passes.
+		if err == nil && remaining > 0 && len(overrides) == 0 && result.worldHolds != nil {
+			remaining--
+			attemptConfig.Backtrack = remaining
+			history = append(history, BacktrackDecision{Kind: "phase-order", Key: "@world", From: "replace", To: "retain installed slots"})
+			attemptConfig.heldSlots = result.worldHolds
+			next, retryErr := resolveAttempt(ctx, g, targets, attemptConfig, nil, chargedDecisions, started, &inputs)
+			if next != nil && next.Incomplete != nil {
+				return next, nil
+			}
+			if next != nil {
+				remaining -= next.BacktrackLevel
+				history = append(history, next.DecisionHistory...)
+				if retryErr == nil && result.acceptWorldRetry(next) {
+					next.BacktrackLevel = limit - remaining
+					next.DecisionHistory = history
+					return next, nil
+				}
+			}
+		}
 		if hasTerminalTargetConflict(result.Conflicts) {
 			// A missing direct set member cannot be repaired by changing an any-of,
 			// provider, or transitive version choice. Preserve the complete first-pass
@@ -1402,6 +1429,7 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 			return VerificationFailed
 		}(),
 		retryChoices: r.replayForConflicts(),
+		worldHolds:   r.worldOrderHolds(targets, targetAtoms, install, uninstall),
 	}, nil
 }
 
@@ -1734,6 +1762,7 @@ type dependencyField struct {
 type resolver struct {
 	bindingCandidates     map[string][]installedSlotOperatorDependent
 	departureOrder        map[string][]string
+	phaseFailures         []int
 	blockOrder            map[string][]string
 	pinnedWorld           map[string]*VersionInfo
 	useIndex              *portage.UseIndex
@@ -6667,6 +6696,9 @@ func (r *resolver) versionsSatisfyingAll(node *PkgNode, slot string, constraints
 func (r *resolver) versionExcluded(node *PkgNode, vi *VersionInfo) bool {
 	if node == nil || node.Atom == nil || vi == nil {
 		return false
+	}
+	if r.config.heldSlots != nil && r.config.heldSlots[worldSlot{node.Atom.CP(), vi.Slot}] {
+		return true
 	}
 	for _, excluded := range r.config.Exclude {
 		if portage.PackageAtomMatches(excluded, versionedCP(node.Atom.CP(), vi), policySlot(vi), vi.Repository) {

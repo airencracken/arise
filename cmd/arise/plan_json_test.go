@@ -181,3 +181,31 @@ func TestPhaseRepairExplainsReinstallAndKeepsSelectionReason(t *testing.T) {
 		t.Fatal("unmarked artifact blamed for reinstall")
 	}
 }
+
+func TestWorldDeferralIsVisibleAndBoundToApproval(t *testing.T) {
+	cfg := resolve.DefaultResolveConfig()
+	cfg.Update = true
+	targets := []string{"@world"}
+	result := &resolve.ResolveResult{Verified: true, Verification: resolve.VerificationVerified}
+	full := canonicalPlanSHA256(targets, cfg, result, "state")
+	d := &resolve.WorldDeferral{Packages: []string{"cat/a-2"}, Reasons: []string{"phase order: cat/a-1 still needs cat/lib-1"}}
+	result.DeferredUpdates = d
+	result.Warnings = []string{d.Summary()}
+	var out bytes.Buffer
+	if err := writePlanJSON(&out, targets, cfg, result, nil, planTimings{StateSHA256: "state"}); err != nil {
+		t.Fatal(err)
+	}
+	var plan jsonPlan
+	if err := json.Unmarshal(out.Bytes(), &plan); err != nil || !reflect.DeepEqual(plan.DeferredUpdates, d) || plan.PlanSHA256 == "" || plan.PlanSHA256 == full {
+		t.Fatalf("missing deferral or authorization: %v %s", err, out.String())
+	}
+	out.Reset()
+	printResolutionWarnings(&out, result, true)
+	if !bytes.Contains(out.Bytes(), []byte(d.Reasons[0])) {
+		t.Fatal(out.String())
+	}
+	d.Packages[0] = "cat/b-2"
+	if canonicalPlanSHA256(targets, cfg, result, "state") == plan.PlanSHA256 {
+		t.Fatal("changing a deferred update reused approval")
+	}
+}

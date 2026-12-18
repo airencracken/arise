@@ -363,6 +363,7 @@ func (r *resolver) validatePlanOrder(actions []PkgAction, removals ...PkgAction)
 		if missing.Type == DepTypeBuild || missing.Type == DepTypeDepend {
 			phase = "pkg_setup"
 		}
+		r.phaseFailures = append(r.phaseFailures, i)
 		r.conflicts = append(r.conflicts, fmt.Sprintf("phase order: %s needs %s %s before %s", a.Atom.CPV(), missing.Type.fieldName(), requirement, phase))
 	}
 }

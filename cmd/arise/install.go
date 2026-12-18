@@ -651,7 +651,9 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 	progress.setStatus("Solving dependency graph...")
 	var result *resolve.ResolveResult
 	if err == nil {
-		result, err = resolve.ResolveContext(resolveCtx, rg, targets, cfg)
+		updateCfg := cfg
+		updateCfg.AllowWorldHolds = true
+		result, err = resolve.ResolveContext(resolveCtx, rg, targets, updateCfg)
 	}
 	if result != nil && len(result.Conflicts) != 0 && commandContext.Err() == nil {
 		progress.setStatus("Validating conflict alternatives...")
@@ -856,6 +858,8 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 			fmt.Fprintln(os.Stdout, warning)
 		}
 		printResolutionWarnings(os.Stdout, result, cfg.Verbose)
+	} else if !jsonMode && result.DeferredUpdates != nil {
+		fmt.Fprintln(os.Stderr, result.DeferredUpdates.Summary())
 	}
 	if *explainOutput {
 		for _, line := range renderExplanationLedger(result.DecisionLedger) {
@@ -1279,6 +1283,12 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 }
 
 func printResolutionWarnings(writer io.Writer, result *resolve.ResolveResult, verbose bool) {
+	if verbose && result.DeferredUpdates != nil {
+		fmt.Fprintln(writer, "\nWhy the full update failed")
+		for _, reason := range result.DeferredUpdates.Reasons {
+			fmt.Fprintf(writer, "  %s\n", reason)
+		}
+	}
 	displayWarnings := warningsForDisplay(result.Warnings, verbose)
 	if len(displayWarnings) == 0 {
 		return

@@ -1,0 +1,103 @@
+package resolve
+
+import (
+	"strings"
+	"testing"
+)
+
+func worldOrderFixture(runtime string) (*DepGraph, ResolveConfig) {
+	g := makeGraph()
+	cfg := DefaultResolveConfig()
+	cfg.AllowWorldHolds = true
+	cfg.Update, cfg.Deep, cfg.CompleteGraph = true, true, true
+	cfg.WorldSet = &WorldSet{Entries: []string{"cat/client", "cat/tool"}}
+	for _, cp := range []string{"cat/client", "cat/lib", "cat/tool"} {
+		old := pkg(g, cp, "1", "0", "1", true, nil)
+		old.InstalledEAPI, old.InstalledDepsKnown = "8", true
+		v := pkg(g, cp, "2", "0", "2", false, nil)
+		v.EAPI, v.DependencyMetadataKnown = "8", true
+		if cp == "cat/client" {
+			old.InstalledRdepend = runtime
+			v.Rdepend = "~cat/lib-2"
+		}
+	}
+	return g, cfg
+}
+
+func TestWorldOrderRetry(t *testing.T) {
+	for _, dep := range []string{"cat/lib:0/1=", "~cat/lib-1"} {
+		t.Run(dep, func(t *testing.T) {
+			g, cfg := worldOrderFixture(dep)
+			res, err := Resolve(g, []string{"@world"}, cfg)
+			if err != nil || !res.Verified || len(res.Install) != 1 || res.Install[0].Atom.CPV() != "cat/tool-2" {
+				t.Fatalf("expected only independent update: %v %+v", err, res)
+			}
+			message := strings.Join(res.Warnings, " ")
+			for _, expected := range []string{"deferred", "cat/client-2", "cat/lib-2"} {
+				if !strings.Contains(message, expected) {
+					t.Errorf("missing %q in %s", expected, message)
+				}
+			}
+			if res.BacktrackLevel != 1 {
+				t.Fatalf("unexpected backtrack count %d", res.BacktrackLevel)
+			}
+		})
+	}
+}
+
+func TestWorldOrderPreservesRequests(t *testing.T) {
+	for _, tc := range []string{"analysis", "explicit", "pinned", "system", "empty remainder", "resume", "repair", "unrelated failure"} {
+		t.Run(tc, func(t *testing.T) {
+			g, c := worldOrderFixture("~cat/lib-1")
+			targets := []string{"@world"}
+			switch tc {
+			case "analysis":
+				c.AllowWorldHolds = false
+			case "explicit":
+				targets = append(targets, "=cat/client-2")
+			case "pinned":
+				c.WorldSet.Entries[0] = "=cat/client-2"
+			case "system":
+				c.SystemSet = &WorldSet{Entries: []string{"=cat/lib-2"}}
+			case "empty remainder":
+				c.WorldSet.Entries = c.WorldSet.Entries[:1]
+			case "resume":
+				c.Resume = true
+			case "repair":
+				c.PythonRepair = "checkpoint"
+			case "unrelated failure":
+				c.WorldSet.Entries = append(c.WorldSet.Entries, "cat/missing")
+			}
+			res, err := Resolve(g, targets, c)
+			if err == nil && (res.Verified || len(res.Conflicts) == 0 || strings.Contains(strings.Join(res.Warnings, " "), "deferred")) {
+				t.Fatalf("unexpected partial success: %+v", res)
+			}
+		})
+	}
+}
+
+func TestWorldOrderKeepsCompatibleConsumerAndOtherSlot(t *testing.T) {
+	g, c := worldOrderFixture("~cat/lib-1")
+	v := pkg(g, "cat/lib", "3", "alt", "3", true, nil)
+	v.InstalledEAPI = "8"
+	pkg(g, "cat/lib", "4", "alt", "4", false, nil).EAPI = "8"
+	c.WorldSet.Entries = append(c.WorldSet.Entries, "cat/lib:alt")
+	// This consumer also waits for the old provider during removal, but
+	// can run the new version with either library.
+	old := pkg(g, "cat/peer", "1", "0", "0", true, nil)
+	old.InstalledEAPI, old.InstalledRdepend, old.InstalledDepsKnown = "8", "cat/lib:0/1=", true
+	next := pkg(g, "cat/peer", "2", "0", "0", false, nil)
+	next.EAPI, next.Rdepend = "8", "cat/lib:0"
+	c.WorldSet.Entries = append(c.WorldSet.Entries, "cat/peer")
+	res, err := Resolve(g, []string{"@world"}, c)
+	if err != nil || !res.Verified {
+		t.Fatalf("plan: %v %+v", err, res)
+	}
+	got := map[string]bool{}
+	for _, a := range res.Install {
+		got[a.Atom.CPV()] = true
+	}
+	if len(got) != 3 || !got["cat/tool-2"] || !got["cat/lib-4"] || !got["cat/peer-2"] {
+		t.Fatalf("unexpected actions %v", got)
+	}
+}

@@ -18,13 +18,14 @@ import (
 )
 
 type canonicalPlanAuthorization struct {
-	Version     int          `json:"version"`
-	StateSHA256 string       `json:"state_sha256"`
-	Operation   string       `json:"operation"`
-	Targets     []string     `json:"targets"`
-	Options     planOptions  `json:"options"`
-	Actions     []jsonAction `json:"actions"`
-	Uninstall   []jsonAction `json:"uninstall"`
+	DeferredUpdates *resolve.WorldDeferral `json:"deferred_updates,omitempty"`
+	Version         int                    `json:"version"`
+	StateSHA256     string                 `json:"state_sha256"`
+	Operation       string                 `json:"operation"`
+	Targets         []string               `json:"targets"`
+	Options         planOptions            `json:"options"`
+	Actions         []jsonAction           `json:"actions"`
+	Uninstall       []jsonAction           `json:"uninstall"`
 }
 
 type planOptions struct {
@@ -122,6 +123,7 @@ func canonicalPlanSHA256(targets []string, cfg resolve.ResolveConfig, result *re
 		Targets: append([]string(nil), targets...),
 		Options: optionsForPlan(cfg),
 		Actions: jsonActions(result.Install), Uninstall: jsonActions(result.Uninstall),
+		DeferredUpdates: result.DeferredUpdates,
 	}
 	encoded, err := json.Marshal(document)
 	if err != nil {

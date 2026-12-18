@@ -12,6 +12,7 @@ import (
 )
 
 type jsonPlan struct {
+	DeferredUpdates       *resolve.WorldDeferral      `json:"deferred_updates,omitempty"`
 	Schedule              *mergehistory.Schedule      `json:"schedule,omitempty"`
 	Schema                int                         `json:"schema"`
 	Operation             string                      `json:"operation"`
@@ -142,7 +143,8 @@ func writePlanJSON(w io.Writer, targets []string, cfg resolve.ResolveConfig, res
 			CandidateCacheMisses: result.Metrics.CandidateCacheMisses,
 		},
 		Actions: jsonActions(result.Install), Uninstall: jsonActions(result.Uninstall),
-		Conflicts: append([]string(nil), result.Conflicts...), Details: append([]resolve.ConflictDetail(nil), result.ConflictDetails...),
+		DeferredUpdates: result.DeferredUpdates,
+		Conflicts:       append([]string(nil), result.Conflicts...), Details: append([]resolve.ConflictDetail(nil), result.ConflictDetails...),
 		Warnings:           append([]string(nil), result.Warnings...),
 		WarningDiagnostics: append([]resolve.WarningDiagnostic(nil), result.WarningDiagnostics...),
 	}
