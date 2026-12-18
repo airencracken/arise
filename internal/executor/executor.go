@@ -270,6 +270,11 @@ func Execute(ctx context.Context, result *resolve.ResolveResult, cfg Config) (re
 					if prepareErr := cfg.PrepareMutation(mutationCtx); prepareErr != nil {
 						return fail(fmt.Errorf("prepare mutation: %w", prepareErr))
 					}
+					// A large recovery set can take minutes. The VDB lock
+					// cannot prevent changes to configuration or sources.
+					if err := cfg.ValidateLocked(); err != nil {
+						return fail(fmt.Errorf("locked state validation after preparation: %w", err))
+					}
 				}
 				preparationComplete = true
 				return release, nil

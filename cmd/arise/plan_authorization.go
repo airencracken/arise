@@ -145,7 +145,6 @@ func mutationStateSHA256(vdbDir, worldPath, configRoot string, actions []resolve
 type mutationStateSnapshot struct {
 	sha256     string
 	policy     string
-	vdb        string
 	vdbEntries map[string]string
 }
 
@@ -172,17 +171,7 @@ func fingerprintMutationState(vdbDir, worldPath, configRoot string, actions []re
 	if entries == nil {
 		return snapshot, nil
 	}
-	installed := sha256.New()
-	paths := make([]string, 0, len(entries))
-	for path := range entries {
-		paths = append(paths, path)
-	}
-	sort.Strings(paths)
-	for _, path := range paths {
-		_, _ = io.WriteString(installed, path+"\x00"+entries[path]+"\x00")
-	}
 	snapshot.policy = hex.EncodeToString(policy.Sum(nil))
-	snapshot.vdb = hex.EncodeToString(installed.Sum(nil))
 	snapshot.vdbEntries = entries
 	return snapshot, nil
 }
@@ -200,6 +189,10 @@ func hashInstalledState(dst, policyWriter io.Writer, vdbDir string, entries map[
 			return err
 		}
 	}
+	return hashInstalledEntries(dst, vdbDir, entries)
+}
+
+func hashInstalledEntries(dst io.Writer, vdbDir string, entries map[string]string) error {
 	resolved, err := filepath.EvalSymlinks(vdbDir)
 	if err == nil {
 		vdbDir = resolved
@@ -263,12 +256,7 @@ func hashStatePath(dst io.Writer, label, path string) error {
 
 func hashStatePathEntries(dst io.Writer, label, path string, entries map[string]string) error {
 	root := filepath.Clean(path)
-	// Hide os.File's WriterTo method and reuse one buffer across the complete
-	// tree. io.Copy's generic file path otherwise allocates a fresh 32 KiB
-	// buffer for every VDB and policy file, creating gigabytes of short-lived
-	// garbage on large installed states.
-	var buffer []byte
-	type readerOnly struct{ io.Reader }
+	var stream stateStream
 	info, err := os.Lstat(root)
 	if os.IsNotExist(err) {
 		_, err = io.WriteString(dst, label+"\x00missing\x00")
@@ -278,47 +266,17 @@ func hashStatePathEntries(dst io.Writer, label, path string, entries map[string]
 		return fmt.Errorf("fingerprint %s: %w", label, err)
 	}
 	writeEntry := func(relative, current string, entry stateEntry) error {
-		info := entry.info
 		writer := dst
 		if entries != nil {
 			digest := sha256.New()
-			writer = io.MultiWriter(dst, digest)
+			if dst == io.Discard {
+				writer = digest
+			} else {
+				writer = io.MultiWriter(dst, digest)
+			}
 			defer func() { entries[filepath.ToSlash(relative)] = hex.EncodeToString(digest.Sum(nil)) }()
 		}
-		if _, err := io.WriteString(writer, label+"\x00"+filepath.ToSlash(relative)+"\x00"+strconv.FormatUint(uint64(info.Mode()), 10)+"\x00"); err != nil {
-			return err
-		}
-		switch {
-		case entry.data != nil:
-			n, err := writer.Write(entry.data)
-			if n != len(entry.data) && err == nil {
-				return io.ErrShortWrite
-			}
-			return err
-		case info.Mode().IsRegular():
-			if buffer == nil {
-				buffer = make([]byte, 128*1024)
-			}
-			file, err := os.Open(current)
-			if err != nil {
-				return err
-			}
-			_, copyErr := io.CopyBuffer(writer, readerOnly{file}, buffer)
-			closeErr := file.Close()
-			if copyErr != nil {
-				return copyErr
-			}
-			return closeErr
-		case info.Mode()&os.ModeSymlink != 0:
-			target, err := os.Readlink(current)
-			if err != nil {
-				return err
-			}
-			_, err = io.WriteString(writer, target)
-			return err
-		default:
-			return nil
-		}
+		return stream.write(writer, label, relative, current, entry)
 	}
 	if !info.IsDir() {
 		return writeEntry(".", root, stateEntry{info: info})
@@ -335,6 +293,9 @@ func hashStatePathEntries(dst io.Writer, label, path string, entries map[string]
 		return nil
 	}); err != nil {
 		return fmt.Errorf("fingerprint %s: %w", label, err)
+	}
+	if entries != nil && dst == io.Discard {
+		return digestStatePaths(root, label, paths, entries)
 	}
 	sort.Strings(paths)
 	return visitStatePaths(paths, func(current string, entry stateEntry) error {

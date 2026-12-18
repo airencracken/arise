@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"io"
 	"maps"
 	"os"
 	"path/filepath"
@@ -344,7 +345,7 @@ func TestDescribeApprovedPlanDifferenceNamesOneshot(t *testing.T) {
 func TestParallelStateFingerprintMatchesSerial(t *testing.T) {
 	root := t.TempDir()
 	// Cross the prefetch threshold and wrap the batch window twice.
-	for i := range 1220 {
+	for i := range 2650 {
 		path := filepath.Join(root, fmt.Sprintf("%04d", i))
 		size := i % 63
 		if i%101 == 0 {
@@ -365,6 +366,13 @@ func TestParallelStateFingerprintMatchesSerial(t *testing.T) {
 		entries := make(map[string]string)
 		if err := hashStatePathEntries(h, "vdb", root, entries); err != nil {
 			t.Fatal(err)
+		}
+		locked := make(map[string]string)
+		if err := hashStatePathEntries(io.Discard, "vdb", root, locked); err != nil {
+			t.Fatal(err)
+		}
+		if !maps.Equal(locked, entries) {
+			t.Fatalf("locked entry digests differ from approval with %d workers", workers)
 		}
 		return hex.EncodeToString(h.Sum(nil)), entries
 	}
@@ -399,5 +407,43 @@ func TestParallelStateFingerprintMatchesSerial(t *testing.T) {
 	paths[501] = filepath.Join(root, "gone")
 	if err := visitStatePaths(paths, func(string, stateEntry) error { return nil }); !os.IsNotExist(err) {
 		t.Fatalf("lost read error: %v", err)
+	}
+	locked := make(map[string]string)
+	if err := digestStatePaths(root, "vdb", paths, locked); !os.IsNotExist(err) || len(locked) != 0 {
+		t.Fatalf("failed read published a partial locked snapshot: %d entries, %v", len(locked), err)
+	}
+}
+
+func TestStateStreamRefusesReplacementAndSizeChange(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "record")
+	if err := os.WriteFile(path, []byte("old"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Lstat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stream stateStream
+	read := func() error {
+		return stream.write(sha256.New(), "vdb", "record", path, stateEntry{info: info})
+	}
+	if err := os.WriteFile(path, []byte("longer"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := read(); err == nil || !strings.Contains(err.Error(), "size changed") {
+		t.Fatalf("accepted a changed file length: %v", err)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "new"), []byte("new"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("new", path); err != nil {
+		t.Fatal(err)
+	}
+	if err := read(); err == nil {
+		t.Fatal("followed a symlink substituted after lstat")
 	}
 }

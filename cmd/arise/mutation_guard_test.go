@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -110,7 +111,7 @@ func TestMutationGuardRejectsRelevantChangesWithoutAdvancingBaseline(t *testing.
 			if err := guard.validate(); err != nil {
 				t.Fatal(err)
 			}
-			before := guard.snapshot.sha256
+			before := guard.snapshot
 			var path, content string
 			switch name {
 			case "dependency USE":
@@ -136,7 +137,7 @@ func TestMutationGuardRejectsRelevantChangesWithoutAdvancingBaseline(t *testing.
 			if err := guard.validate(); err == nil {
 				t.Fatal("relevant change was silently accepted")
 			}
-			if guard.snapshot.sha256 != before {
+			if !reflect.DeepEqual(guard.snapshot, before) {
 				t.Fatal("failed validation advanced the trusted baseline")
 			}
 		})
@@ -171,12 +172,12 @@ func TestMutationGuardRejectsNewReverseDependencyAndBlocker(t *testing.T) {
 			if err := guard.validate(); err != nil {
 				t.Fatal(err)
 			}
-			before := guard.snapshot.sha256
+			before := guard.snapshot
 			writeMutationTestPackage(t, guard.vdbDir, "www-apps/comfyware-1", dependency)
 			if err := guard.validate(); err == nil || !strings.Contains(err.Error(), "invalidate the remaining plan") {
 				t.Fatalf("unsafe new consumer was accepted: %v", err)
 			}
-			if guard.snapshot.sha256 != before {
+			if !reflect.DeepEqual(guard.snapshot, before) {
 				t.Fatal("unsafe state was adopted")
 			}
 			if _, err := os.Stat(filepath.Join(guard.vdbDir, "media-video/ffmpeg-7/CONTENTS")); err != nil {
@@ -340,5 +341,43 @@ func TestMutationGuardStillBindsSelectedSources(t *testing.T) {
 	}
 	if err := guard.validate(); err == nil || !strings.Contains(err.Error(), "selected sources changed") {
 		t.Fatalf("changed recipe accepted for a prepared image: %v", err)
+	}
+}
+
+func TestMutationGuardDoesNotAdoptPolicyChangesAtCommit(t *testing.T) {
+	for _, change := range []string{"configuration", "source", "environment"} {
+		t.Run(change, func(t *testing.T) {
+			g, result := newMutationTestGuardWithDependency(t, true)
+			repo := t.TempDir()
+			g.actions[1].RepositoryPath = repo
+			var err error
+			g.snapshot, err = captureMutationState(g.vdbDir, g.worldPath, g.configRoot, g.actions)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err = g.validate(); err != nil {
+				t.Fatal(err)
+			}
+			// The VDB lock does not serialize repository syncs or configuration editors.
+			switch change {
+			case "environment":
+				t.Setenv("FEATURES", "changed-during-commit")
+			case "configuration":
+				err = os.WriteFile(filepath.Join(g.configRoot, "make.conf"), []byte("USE=ssl\n"), 0644)
+			case "source":
+				err = os.Mkdir(filepath.Join(repo, "eclass"), 0755)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			writeMutationTestPackage(t, g.vdbDir, "dev-libs/codec-2", "")
+			if err := g.record(); err != nil {
+				t.Fatal(err)
+			}
+			g.complete(result.Install[0])
+			if err := g.validate(); err == nil || !strings.Contains(err.Error(), "selected sources changed") {
+				t.Fatalf("next mutation accepted changed %s: %v", change, err)
+			}
+		})
 	}
 }

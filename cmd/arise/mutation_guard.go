@@ -2,9 +2,12 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -34,10 +37,25 @@ type packageMutationGuard struct {
 	onRevalidate                  func()
 }
 
+// Only the initial approval needs a digest of the entire byte stream.
+// Under the VDB lock compare the same policy and individual entry hashes
+// without feeding the installed payload into a second hash.
+func (guard *packageMutationGuard) checkState() (mutationStateSnapshot, error) {
+	policy := sha256.New()
+	entries := make(map[string]string, len(guard.snapshot.vdbEntries))
+	if err := hashInstalledState(io.Discard, policy, guard.vdbDir, entries); err != nil {
+		return mutationStateSnapshot{}, err
+	}
+	if err := hashPlanInputs(io.Discard, policy, guard.worldPath, guard.configRoot, guard.actions); err != nil {
+		return mutationStateSnapshot{}, err
+	}
+	return mutationStateSnapshot{policy: hex.EncodeToString(policy.Sum(nil)), vdbEntries: entries}, nil
+}
+
 func (guard *packageMutationGuard) validate() error {
 	guard.mu.Lock()
 	defer guard.mu.Unlock()
-	current, err := captureMutationState(guard.vdbDir, guard.worldPath, guard.configRoot, guard.actions)
+	current, err := guard.checkState()
 	if err != nil {
 		return err
 	}
@@ -51,8 +69,8 @@ func (guard *packageMutationGuard) validate() error {
 	}
 	// World bookkeeping may be updated by another install after it releases
 	// the VDB lock. It neither changes the frozen actions nor grants new ones.
-	if guard.checked && current.vdb == guard.snapshot.vdb {
-		guard.snapshot = current
+	externalChange := !maps.Equal(current.vdbEntries, guard.snapshot.vdbEntries)
+	if guard.checked && !externalChange {
 		return nil
 	}
 	if guard.audit == nil {
@@ -85,14 +103,13 @@ func (guard *packageMutationGuard) validate() error {
 	}
 	// Non-cooperating writers or policy changes must not be adopted merely
 	// because they happened while the independent validation was running.
-	after, err := captureMutationState(guard.vdbDir, guard.worldPath, guard.configRoot, guard.actions)
+	after, err := guard.checkState()
 	if err != nil {
 		return err
 	}
-	if after.policy != current.policy || after.vdb != current.vdb {
+	if after.policy != current.policy || !maps.Equal(after.vdbEntries, current.vdbEntries) {
 		return &planChangeError{reason: "Package state or settings changed while Arise was checking the remaining plan.", resume: true}
 	}
-	externalChange := current.vdb != guard.snapshot.vdb
 	guard.snapshot, guard.installed, guard.checked = after, pending.fixture.Installed, true
 	if externalChange && guard.onRevalidate != nil {
 		guard.onRevalidate()
@@ -103,8 +120,10 @@ func (guard *packageMutationGuard) validate() error {
 func (guard *packageMutationGuard) record() error {
 	guard.mu.Lock()
 	defer guard.mu.Unlock()
-	current, err := captureMutationState(guard.vdbDir, guard.worldPath, guard.configRoot, guard.actions)
-	if err != nil {
+	// Advance installed records only. A commit does not authorize a new
+	// configuration, command environment, or eclass for later packages.
+	current := mutationStateSnapshot{policy: guard.snapshot.policy, vdbEntries: make(map[string]string, len(guard.snapshot.vdbEntries))}
+	if err := hashInstalledEntries(io.Discard, guard.vdbDir, current.vdbEntries); err != nil {
 		return fmt.Errorf("record committed package state: %w", err)
 	}
 	installed, err := guard.installedState(current)

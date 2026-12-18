@@ -1,10 +1,14 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"runtime"
+	"strconv"
 	"sync"
 	"syscall"
 )
@@ -116,6 +120,105 @@ func (b *stateBatch) visit(fn func(string, stateEntry) error) error {
 		if err := fn(path, b.entries[i]); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// Hide os.File's WriterTo method and reuse one buffer across the complete
+// tree. io.Copy's generic file path otherwise allocates a fresh 32 KiB
+// buffer for every VDB and policy file, creating gigabytes of short-lived
+// garbage on large installed states.
+type stateStream struct {
+	buffer []byte
+}
+
+func (stream *stateStream) write(writer io.Writer, label, relative, current string, entry stateEntry) error {
+	type readerOnly struct{ io.Reader }
+	info := entry.info
+	if _, err := io.WriteString(writer, label+"\x00"+filepath.ToSlash(relative)+"\x00"+strconv.FormatUint(uint64(info.Mode()), 10)+"\x00"); err != nil {
+		return err
+	}
+	switch {
+	case entry.data != nil:
+		n, err := writer.Write(entry.data)
+		if n != len(entry.data) && err == nil {
+			return io.ErrShortWrite
+		}
+		return err
+	case info.Mode().IsRegular():
+		if stream.buffer == nil {
+			stream.buffer = make([]byte, 128*1024)
+		}
+		file, err := os.OpenFile(current, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+		if err != nil {
+			return err
+		}
+		n, copyErr := io.CopyBuffer(writer, readerOnly{file}, stream.buffer)
+		closeErr := file.Close()
+		if copyErr != nil {
+			return copyErr
+		}
+		if n != info.Size() {
+			return fmt.Errorf("file size changed while fingerprinting %s", current)
+		}
+		return closeErr
+	case info.Mode()&os.ModeSymlink != 0:
+		target, err := os.Readlink(current)
+		if err != nil {
+			return err
+		}
+		_, err = io.WriteString(writer, target)
+		return err
+	default:
+		return nil
+	}
+}
+
+// Locked checks need independent entry digests, so workers can hash large
+// files directly without waiting for a single ordered approval writer.
+func digestStatePaths(root, label string, paths []string, entries map[string]string) error {
+	type result struct {
+		relative string
+		sum      [sha256.Size]byte
+	}
+	results := make([]result, len(paths))
+	workers := min(6, runtime.GOMAXPROCS(0), 1+len(paths)/512)
+	errs := make([]error, workers)
+	var group sync.WaitGroup
+	for worker := range workers {
+		group.Go(func() {
+			var stream stateStream
+			digest := sha256.New()
+			for i := worker; i < len(paths); i += workers {
+				path := paths[i]
+				info, err := os.Lstat(path)
+				if err != nil {
+					errs[worker] = err
+					return
+				}
+				relative, err := filepath.Rel(root, path)
+				if err != nil {
+					errs[worker] = err
+					return
+				}
+				digest.Reset()
+				if err := stream.write(digest, label, relative, path, stateEntry{info: info}); err != nil {
+					errs[worker] = fmt.Errorf("fingerprint %s entry %s: %w", label, relative, err)
+					return
+				}
+				results[i].relative = filepath.ToSlash(relative)
+				digest.Sum(results[i].sum[:0])
+			}
+		})
+	}
+	group.Wait()
+	for _, err := range errs {
+		if err != nil {
+			return err
+		}
+	}
+	for _, r := range results {
+		entries[r.relative] = hex.EncodeToString(r.sum[:])
 	}
 	return nil
 }

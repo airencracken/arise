@@ -563,7 +563,7 @@ func TestMultiPackageTransactionAdvancesExpectedStateBetweenLockedCommits(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	if validations != 2 || records != 2 || preparations != 1 || expectedState != 2 {
+	if validations != 3 || records != 2 || preparations != 1 || expectedState != 2 {
 		t.Fatalf("rolling state: validations=%d records=%d preparations=%d expected=%d", validations, records, preparations, expectedState)
 	}
 }
@@ -1295,5 +1295,40 @@ func TestTmpdirReserveNeverWraps(t *testing.T) {
 		if got := tmpdirRequiredBytes(gib, 8); got != ^uint64(0) {
 			t.Fatalf("reserve %d GiB wrapped to %d", gib, got)
 		}
+	}
+}
+
+func TestMutationGuardRechecksAfterBackup(t *testing.T) {
+	result := &resolve.ResolveResult{Verified: true, Verification: resolve.VerificationVerified, Install: []resolve.PkgAction{action(t, "cat/pkg-1")}}
+	prepared, released, entered := false, false, false
+	resume := filepath.Join(t.TempDir(), "resume")
+	err := Execute(t.Context(), result, Config{
+		ResumePath: resume,
+		Rebuild:    rebuild.RebuildConfig{RootDir: "/", VdbDir: filepath.Join(t.TempDir(), "vdb"), AllowLiveRoot: true},
+		Preflight:  func(resolve.PkgAction, *rebuild.RebuildConfig) error { return nil },
+		AcquireMutationLock: func(context.Context, string) (func() error, error) {
+			return func() error { released = true; return nil }, nil
+		},
+		ValidateLocked: func() error {
+			if prepared {
+				return fmt.Errorf("configuration changed during capture")
+			}
+			return nil
+		},
+		PrepareMutation: func(context.Context) error { prepared = true; return nil },
+		Runner: func(ctx context.Context, _ string, cfg *rebuild.RebuildConfig) error {
+			release, err := cfg.BeginMutation(ctx)
+			if err != nil {
+				return err
+			}
+			entered = true
+			return release()
+		},
+	})
+	if err == nil || !strings.Contains(err.Error(), "changed during capture") || entered || !released {
+		t.Fatalf("after backup: err=%v entered=%t released=%t", err, entered, released)
+	}
+	if todo, err := resolve.LoadResume(resume); err != nil || len(todo) != 1 {
+		t.Fatalf("lost pending action: %v %v", todo, err)
 	}
 }

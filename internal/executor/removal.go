@@ -41,6 +41,9 @@ func (removals *blockerRemovals) wrapMutation(action resolve.PkgAction, packageC
 			}
 			if err == nil && release != nil && cfg.PrepareMutation != nil {
 				err = cfg.PrepareMutation(ctx)
+				if err == nil && cfg.ValidateLocked != nil {
+					err = cfg.ValidateLocked()
+				}
 			}
 		}
 		if err == nil && release == nil {

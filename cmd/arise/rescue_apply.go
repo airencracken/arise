@@ -7,6 +7,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -200,7 +201,7 @@ func prepareRescue(ctx context.Context, args, opts []string) (rescueApproval, re
 	if err != nil {
 		return p, before, err
 	}
-	if initial.vdb != before.vdb || initial.extra != before.extra {
+	if !maps.Equal(initial.vdbEntries, before.vdbEntries) || initial.extra != before.extra {
 		return p, before, fmt.Errorf("installed records changed during rescue planning")
 	}
 	p.State = before.digest()
