@@ -72,3 +72,39 @@ func TestSummaryIgnoresOrdinaryVersionedLibraryWithoutRegistry(t *testing.T) {
 		t.Fatalf("unexpected preserved-rebuild advice: %s", out.String())
 	}
 }
+
+func TestReviewInitScriptsBeforeReboot(t *testing.T) {
+	root := t.TempDir()
+	for _, name := range []string{
+		"init.d/._cfg0001_mount-ro", "init.d/._cfg0000_mount-ro",
+		"init.d/._cfg0000_netmount", "init.d/._cfg0000_skip",
+		"init.d/._cfg0000_bad\x1b[2J", "conf.d/._cfg0000_unrelated",
+	} {
+		path := filepath.Join(root, "etc", name)
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte("pending"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cfg := &portage.Config{MakeConf: map[string]string{"CONFIG_PROTECT_MASK": "/etc/init.d/skip"}}
+	var out bytes.Buffer
+	printConfigUpdateSummary(&out, root, cfg)
+	got := out.String()
+	if !strings.Contains(got, "before rebooting") || strings.Count(got, "/etc/init.d/mount-ro") != 1 ||
+		!strings.Contains(got, "/etc/init.d/netmount") || !strings.Contains(got, "arise dispatch-conf") {
+		t.Fatalf("missing targeted warning: %q", got)
+	}
+	for _, hidden := range []string{"skip", "unrelated", "\x1b", "._cfg"} {
+		if strings.Contains(got, hidden) {
+			t.Fatalf("unexpected %q in %q", hidden, got)
+		}
+	}
+	out.Reset()
+	cfg.MakeConf["CONFIG_PROTECT_MASK"] = "/etc/init.d"
+	printConfigUpdateSummary(&out, root, cfg)
+	if strings.Contains(out.String(), "reboot") || !strings.Contains(out.String(), "dispatch-conf") {
+		t.Fatalf("unrelated update: %q", out.String())
+	}
+}

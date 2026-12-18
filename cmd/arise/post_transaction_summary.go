@@ -15,7 +15,15 @@ import (
 	"github.com/airencracken/arise/internal/preserved"
 )
 
-var configUpdateName = regexp.MustCompile(`^\._cfg[0-9]{4}_.+`)
+var configUpdateName = regexp.MustCompile(`(?s)^\._cfg[0-9]{4}_(.+)$`)
+
+func configUpdateTarget(path string) string {
+	match := configUpdateName.FindStringSubmatch(filepath.Base(path))
+	if match == nil || match[1] == "." || match[1] == ".." {
+		return ""
+	}
+	return filepath.Join(filepath.Dir(path), match[1])
+}
 
 // printPostTransactionSummary mirrors Portage's useful end-of-run reminders.
 // Every collector is read-only and best-effort: a reporting problem must not
@@ -123,13 +131,17 @@ func pendingConfigUpdates(root string, cfg *portage.Config) ([]string, error) {
 				}
 				return nil
 			}
-			if entry.IsDir() || !configUpdateName.MatchString(entry.Name()) {
+			if entry.IsDir() || !strings.HasPrefix(entry.Name(), "._cfg") {
 				return nil
 			}
 			display := displayRootPath(root, path)
+			target := configUpdateTarget(display)
+			if target == "" {
+				return nil
+			}
 			for _, excluded := range mask {
 				excluded = "/" + strings.Trim(strings.TrimSpace(excluded), "/")
-				if display == excluded || strings.HasPrefix(display, excluded+"/") {
+				if excluded == "/" || display == excluded || target == excluded || strings.HasPrefix(target, excluded+"/") {
 					return nil
 				}
 			}
@@ -155,6 +167,20 @@ func printConfigUpdateSummary(w io.Writer, root string, cfg *portage.Config) {
 	}
 	if len(pending) != 0 {
 		fmt.Fprintf(w, " * IMPORTANT: %d config files in '/etc' need updating.\n", len(pending))
+		// Old service scripts can reference helpers removed by the upgrade.
+		// Keep CONFIG_PROTECT intact and point to the live paths for review.
+		seen := make(map[string]bool)
+		for _, update := range pending {
+			target := configUpdateTarget(update)
+			if filepath.Dir(target) != "/etc/init.d" || seen[target] {
+				continue
+			}
+			if len(seen) == 0 {
+				fmt.Fprintln(w, " * Review these init scripts before rebooting. Older scripts may use removed helpers.")
+			}
+			seen[target] = true
+			fmt.Fprintf(w, " *   %q\n", target)
+		}
 		fmt.Fprintln(w, " * Run arise dispatch-conf to review protected configuration updates.")
 	}
 }
