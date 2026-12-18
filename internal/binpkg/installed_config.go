@@ -13,7 +13,8 @@ import (
 // changing the original VDB evidence. Ordinary missing payloads are represented
 // explicitly as absent in recovery evidence, rather than treated as read errors.
 func installedCaptureEntries(root string, entries []contentEntry) ([]contentEntry, error) {
-	if err := mapServiceDirectory(root, entries); err != nil {
+	entries, err := mapLayoutDirectories(root, entries)
+	if err != nil {
 		return nil, err
 	}
 	recorded := make(map[string]bool, len(entries))

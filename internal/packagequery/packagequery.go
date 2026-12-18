@@ -358,6 +358,11 @@ func CheckDetailsAt(rootPath, vdbPath, atomStr string) ([]FileIssue, error) {
 			}
 			continue
 		case "dir":
+			if info.Mode()&os.ModeSymlink != 0 {
+				if _, err := contents.LayoutLink(root, entry.Path); err == nil {
+					continue
+				}
+			}
 			if !info.IsDir() {
 				mismatches = append(mismatches, FileIssue{entry.Path, "expected directory"})
 			}

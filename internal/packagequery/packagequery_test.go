@@ -918,3 +918,39 @@ func TestWhichUsesGentooVersionOrderForHyphenatedNames(t *testing.T) {
 		t.Fatalf("got=%q: %v", got, err)
 	}
 }
+
+func TestCheckMergedLayoutDirectory(t *testing.T) {
+	for _, tt := range []struct {
+		link, target string
+		ok           bool
+	}{
+		{"lib64", "usr/lib64", true},
+		{"sbin", "usr/bin", true},
+		{"usr/sbin", "bin", true},
+		{"other", "usr/bin", false},
+		{"bin", "/usr/bin", false},
+		{"lib", "usr/bin", false},
+		{"lib32", "usr/lib32", false},
+		{"libx32", "usr/libx32", false},
+	} {
+		t.Run(tt.link, func(t *testing.T) {
+			root, db := t.TempDir(), t.TempDir()
+			for _, dir := range []string{"usr/bin", "usr/lib64"} {
+				if err := os.MkdirAll(filepath.Join(root, dir), 0755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := os.Symlink("bin", filepath.Join(root, "usr/libx32")); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink(tt.target, filepath.Join(root, tt.link)); err != nil {
+				t.Fatal(err)
+			}
+			makeFlatVDB(t, db, map[string]map[string]string{"cat/pkg-1": {"CONTENTS": "dir /" + tt.link + "\n"}})
+			issues, err := CheckAt(root, db, "cat/pkg")
+			if err != nil || (len(issues) == 0) != tt.ok {
+				t.Fatalf("checked %s -> %s: %v %v", tt.link, tt.target, issues, err)
+			}
+		})
+	}
+}

@@ -20,6 +20,22 @@ func (a directoryAliases) target(rel string) string {
 	return rel
 }
 
+// An existing directory link belongs to the system layout. Neither the
+// link nor its pre-existing target should be removed on unmerge. Children
+// that merely inherited the parent's redirection still belong to the image.
+func (a directoryAliases) linkTargets() map[string]bool {
+	if len(a) == 0 {
+		return nil
+	}
+	targets := make(map[string]bool)
+	for rel, target := range a {
+		if target != filepath.Join(a.target(filepath.Dir(rel)), filepath.Base(rel)) {
+			targets[target] = true
+		}
+	}
+	return targets
+}
+
 func (a directoryAliases) inspect(root, rel string, directory bool) error {
 	target := rel
 	if len(a) != 0 {

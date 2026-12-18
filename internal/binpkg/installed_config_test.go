@@ -288,3 +288,77 @@ func TestCaptureServiceDirectoryAlias(t *testing.T) {
 		})
 	}
 }
+
+func TestCaptureMergedBinDirectories(t *testing.T) {
+	for _, target := range []string{"bin", "/usr/bin", "../usr/bin", "other"} {
+		t.Run(target, func(t *testing.T) {
+			const records = "dir /usr/sbin\ndir /usr/bin\nobj /usr/bin/lighttpd digest 1700000000\ndir /bin\nobj /bin/helper digest 1700000000\n"
+			vdb, root := createCaptureFixture(t, t.TempDir(), records)
+			if err := os.MkdirAll(filepath.Join(root, "usr/bin"), 0755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink(target, filepath.Join(root, "usr/sbin")); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink("usr/bin", filepath.Join(root, "bin")); err != nil {
+				t.Fatal(err)
+			}
+			for _, n := range []string{"lighttpd", "helper"} {
+				if err := os.WriteFile(filepath.Join(root, "usr/bin", n), []byte(n), 0755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			for _, create := range []func(context.Context, string, string, string) (string, error){Create, CreateInstalledGPKG} {
+				artifact, err := create(t.Context(), vdb, root, t.TempDir())
+				if target != "bin" {
+					if err == nil {
+						t.Fatalf("accepted unexpected link %q", target)
+					}
+					continue
+				}
+				if err != nil {
+					t.Fatal(err)
+				}
+				dst := t.TempDir()
+				if err := Extract(t.Context(), artifact, dst); err != nil {
+					t.Fatal(err)
+				}
+				for _, n := range []string{"lighttpd", "helper"} {
+					if data, err := os.ReadFile(filepath.Join(dst, "usr/bin", n)); err != nil || string(data) != n {
+						t.Fatalf("%s payload %q %v", n, data, err)
+					}
+				}
+				for _, n := range []string{"usr/sbin", "bin"} {
+					if _, err := os.Lstat(filepath.Join(dst, n)); !os.IsNotExist(err) {
+						t.Fatalf("archived alias %s: %v", n, err)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestCaptureMergedUsrLayout(t *testing.T) {
+	for _, target := range []string{"usr/lib", "usr/lib32", "usr/lib64", "usr/libx32", "usr/sbin", "usr/bin"} {
+		t.Run(target, func(t *testing.T) {
+			root := t.TempDir()
+			alias := filepath.Base(target)
+			if alias == "bin" {
+				alias = "sbin"
+			}
+			if err := os.MkdirAll(filepath.Join(root, target), 0755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink(target, filepath.Join(root, alias)); err != nil {
+				t.Fatal(err)
+			}
+			entries, err := installedCaptureEntries(root, []contentEntry{
+				{Type: "dir", Path: "/" + alias},
+				{Type: "obj", Path: "/" + alias + "/file"},
+			})
+			if err != nil || len(entries) != 2 || entries[0].Path != "/"+target || entries[1].Path != "/"+target+"/file" {
+				t.Fatalf("capture via %s: %+v %v", alias, entries, err)
+			}
+		})
+	}
+}

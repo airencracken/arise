@@ -200,3 +200,40 @@ func TestDirectoryAliasSharedDestination(t *testing.T) {
 		t.Fatalf("dangling directory link after unmerge: %v", err)
 	}
 }
+
+func TestMergeDoesNotClaimExistingDirectoryLink(t *testing.T) {
+	image, cfg := directoryAliasFixture(t, "8")
+	for _, rel := range []string{"usr/bin", "usr/sbin", "lib/plugins", "usr/lib/plugins"} {
+		if err := os.MkdirAll(filepath.Join(image, rel), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.MkdirAll(filepath.Join(cfg.RootDir, "usr/bin"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("bin", filepath.Join(cfg.RootDir, "usr/sbin")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(image, "usr/sbin/demo"), []byte("tool"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := Merge(t.Context(), image, cfg); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(filepath.Join(cfg.vdbPath(), "CONTENTS"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	record := string(data)
+	if strings.Contains(record, "dir /usr/sbin") || strings.Contains(record, "dir /lib") || !strings.Contains(record, "obj /usr/bin/demo ") || strings.Count(record, "dir /usr/lib/plugins\n") != 1 {
+		t.Fatalf("incorrect merged directory ownership: %s", record)
+	}
+	if err := UnmergeAt(t.Context(), cfg.RootDir, cfg.VdbDir, cfg.vdbPath(), cfg.JournalDir); err != nil {
+		t.Fatal(err)
+	}
+	for _, rel := range []string{"lib", "usr/sbin"} {
+		if st, err := os.Stat(filepath.Join(cfg.RootDir, rel)); err != nil || !st.IsDir() {
+			t.Fatalf("%s dangling after unmerge: %v", rel, err)
+		}
+	}
+}

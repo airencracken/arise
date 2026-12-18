@@ -534,6 +534,7 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 	}
 
 	var lines []string
+	recordedDirs := aliases.linkTargets()
 	type installedHardlink struct {
 		path string
 		md5  string
@@ -690,7 +691,15 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 			// directory already exists. Service packages commonly rely on this
 			// to repair account-created state directories during installation.
 			createdDirectories = append(createdDirectories, createdDirectory{path: targetPath, source: srcPath, info: info})
-			lines = append(lines, formatContentsDir(filepath.Join("/", rel)))
+			// Record descendants at their installed paths once, even when
+			// the image supplies both names of a merged directory.
+			dir := aliases.target(rel)
+			if !recordedDirs[dir] {
+				lines = append(lines, formatContentsDir(filepath.Join("/", dir)))
+				if recordedDirs != nil {
+					recordedDirs[dir] = true
+				}
+			}
 			return nil
 
 		case d.Type()&os.ModeSymlink != 0:
