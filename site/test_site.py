@@ -836,6 +836,7 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 	def test_release_history(self):
 		newest = f"release-{VERSION}.html"
 		self.assertIn(newest, self.pages["index.html"].links)
+		self.assertIn(f"These commands work with Arise {VERSION}", self.pages["index.html"].html)
 		self.assertIn(f"{REPO}/releases/tag/v{VERSION}", self.pages[newest].links)
 		self.assertIn(newest, self.pages["releases.html"].links)
 		from build import HISTORY
