@@ -13,6 +13,7 @@ from markdown_it import MarkdownIt
 
 from differences import difference_matrix, header_matrix, profile_matrix
 from pms import case_references, detailed_sections
+from record_benchmarks import verify
 
 SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
@@ -114,6 +115,27 @@ def chart(label, row, indices):
 	return f'<div><h3>{label}</h3><strong>{times[1]/times[0]:.2f}×</strong> faster{bars}</div>'
 
 
+def replays():
+	figures = []
+	for name, title in (("search", "Three package searches"), ("plan", "A 41-package plan")):
+		base = f"assets/replays/{name}"
+		log = json.loads((SITE / (base + ".json")).read_text())
+		verify(name, log["runs"])
+		times = "".join(
+			f'<span>{escape(tool)} <b>{batch[-1]["end_us"]/1e6:.3f} s</b></span>'
+			for tool, batch in log["runs"].items())
+		figures.append(f"""<figure>
+			<video controls playsinline preload="none" width="1440" height="810" poster="{base}.png"
+				aria-label="{title}" aria-describedby="{name}-times" src="{base}.mp4">
+				<a href="{base}.mp4">Download {title.lower()}</a>
+			</video>
+			<figcaption><strong>{title}</strong><a href="{base}.json">Timing log (JSON)</a>
+				<div id="{name}-times">{times}</div>
+			</figcaption>
+		</figure>""")
+	return '<div class="replays">' + "".join(figures) + "</div>"
+
+
 def home():
 	world = "Workstation control, 132 actions"
 	_, values = benchmark_values(world, (1, 2))
@@ -123,7 +145,7 @@ def home():
 		chart("20 backend choices", "Twenty backend choices, 41 actions", (1, 2)),
 	]
 	return Template((SITE / "home.html").read_text()).substitute(
-		version=VERSION, world_time=escape(values[0]), emerge_time=escape(values[1]), charts="".join(charts))
+		version=VERSION, world_time=escape(values[0]), emerge_time=escape(values[1]), charts="".join(charts), replays=replays())
 
 
 def commands():
@@ -292,6 +314,11 @@ def article(name, source):
 			text += "\n## Earlier releases\n\n" + "\n".join(
 				f"- [{v}]({v}.md)" for v in sorted(earlier, key=lambda v: list(map(int, v.split("."))), reverse=True))
 	body = render(source, text, name in {"stuck-updates", "rescue", "compatibility", "benchmarks", "tools", "json"})
+	if name == "benchmarks":
+		marker = '<h2 id="real-time-comparisons">Real-time comparisons</h2>'
+		if marker not in body:
+			raise ValueError("Missing benchmark replay section")
+		body = body.replace(marker, marker + replays(), 1)
 	if name == "differences":
 		before, after = body.split("<h2 ", 1)
 		body = before + difference_matrix(REPO, OUT) + "<h2 " + after

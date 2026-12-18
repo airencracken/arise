@@ -3,6 +3,43 @@
 These measurements come from controlled Gentoo workloads. Use them to
 compare a specific task. Plan timings exclude downloads and compilation.
 
+## Real-time comparisons
+
+Each silent video aligns three separate runs at process launch. The clocks
+follow the recorded wall time at normal speed. Each stops when its last
+command exits. The panels show the last four matching output lines, with
+a pause before launch and after completion. The timing logs contain every
+matched identity, its arrival time in microseconds and the full commands.
+
+**Search.** Each tool starts three times, once each for Firefox, Chromium
+and Thunderbird. All three returned the same 3, 3 and 4 names respectively,
+including masked results. The frozen Gentoo tree is dated November 18, 2026.
+It has a different repository selection from the seven-result Firefox
+benchmark below. Arise uses an existing index. The programs print different
+amounts of detail.
+
+**Planning.** All three proposed the same 41 new package versions on the
+[20-choice fixture](../support/frozen_world_portage_test.go). We passed
+the same 20 pinned libraries followed by the client to each program.
+This order matters. With its default sorting, pkgcore's `pmerge` selected
+a conflicting library and failed to resolve the original `@world` request.
+The recorded run uses `--disable-resolver-target-sorting`. Arise and
+emerge use `--complete-graph --backtrack=100`. The comparison checks
+package versions and action types. Order and internal checks can differ.
+
+**How to read the times.** These are individual warm runs, separate from
+the medians on this page. We used Arise 0.1.0, Portage 3.0.82.2 and
+pkgcore 0.12.47 on a Ryzen 7 PRO 4750U with an empty installed database
+in isolated roots. Each workload ran once to warm caches and once to
+record. We timed process startup through exit, including output, with
+no downloads, compilation or installation.
+
+To repeat, run the [recorder](../site/record_benchmarks.py) inside each
+prepared root with its matching index. Supply `search` or `plan` and save
+stdout to a JSON file. The [renderer](../site/render_benchmarks.py) reads
+that file and writes a silent MP4 and poster. The recorder rejects failed
+commands, duplicate rows and mismatched results.
+
 ## Planning a world update
 
 | Equivalent pretend plans | Arise | emerge | Speedup |

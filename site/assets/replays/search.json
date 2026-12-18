@@ -1,0 +1,250 @@
+{
+  "workload": "search",
+  "versions": {
+    "emerge": "Portage 3.0.82.2",
+    "pquery": "pkgcore 0.12.47",
+    "arise": "arise 0.1.0"
+  },
+  "runs": {
+    "emerge": [
+      {
+        "argv": [
+          "emerge",
+          "--search",
+          "--quiet",
+          "firefox"
+        ],
+        "start_us": 2,
+        "end_us": 591135,
+        "exit_code": 0,
+        "rows": [
+          [
+            487158,
+            "www-client/firefox"
+          ],
+          [
+            491025,
+            "www-client/firefox-bin"
+          ],
+          [
+            505716,
+            "www-client/firefox-l10n"
+          ]
+        ]
+      },
+      {
+        "argv": [
+          "emerge",
+          "--search",
+          "--quiet",
+          "chromium"
+        ],
+        "start_us": 591172,
+        "end_us": 1156526,
+        "exit_code": 0,
+        "rows": [
+          [
+            981421,
+            "games-action/chromium-bsu"
+          ],
+          [
+            1023522,
+            "media-video/ffmpeg-chromium"
+          ],
+          [
+            1060628,
+            "sec-policy/selinux-chromium"
+          ]
+        ]
+      },
+      {
+        "argv": [
+          "emerge",
+          "--search",
+          "--quiet",
+          "thunderbird"
+        ],
+        "start_us": 1156562,
+        "end_us": 1759199,
+        "exit_code": 0,
+        "rows": [
+          [
+            1590048,
+            "mail-client/thunderbird"
+          ],
+          [
+            1593940,
+            "mail-client/thunderbird-bin"
+          ],
+          [
+            1602280,
+            "mail-client/thunderbird-l10n"
+          ],
+          [
+            1663809,
+            "sec-policy/selinux-thunderbird"
+          ]
+        ]
+      }
+    ],
+    "pquery": [
+      {
+        "argv": [
+          "pquery",
+          "--unfiltered",
+          "-n",
+          "*firefox*"
+        ],
+        "start_us": 3,
+        "end_us": 343756,
+        "exit_code": 0,
+        "rows": [
+          [
+            296658,
+            "www-client/firefox"
+          ],
+          [
+            296669,
+            "www-client/firefox-bin"
+          ],
+          [
+            296672,
+            "www-client/firefox-l10n"
+          ]
+        ]
+      },
+      {
+        "argv": [
+          "pquery",
+          "--unfiltered",
+          "-n",
+          "*chromium*"
+        ],
+        "start_us": 343794,
+        "end_us": 686095,
+        "exit_code": 0,
+        "rows": [
+          [
+            641125,
+            "games-action/chromium-bsu"
+          ],
+          [
+            641135,
+            "media-video/ffmpeg-chromium"
+          ],
+          [
+            641138,
+            "sec-policy/selinux-chromium"
+          ]
+        ]
+      },
+      {
+        "argv": [
+          "pquery",
+          "--unfiltered",
+          "-n",
+          "*thunderbird*"
+        ],
+        "start_us": 686142,
+        "end_us": 1030500,
+        "exit_code": 0,
+        "rows": [
+          [
+            986014,
+            "mail-client/thunderbird"
+          ],
+          [
+            986024,
+            "mail-client/thunderbird-bin"
+          ],
+          [
+            986026,
+            "mail-client/thunderbird-l10n"
+          ],
+          [
+            986029,
+            "sec-policy/selinux-thunderbird"
+          ]
+        ]
+      }
+    ],
+    "arise": [
+      {
+        "argv": [
+          "arise",
+          "search",
+          "firefox"
+        ],
+        "start_us": 3,
+        "end_us": 64704,
+        "exit_code": 0,
+        "rows": [
+          [
+            32738,
+            "www-client/firefox"
+          ],
+          [
+            32765,
+            "www-client/firefox-bin"
+          ],
+          [
+            32796,
+            "www-client/firefox-l10n"
+          ]
+        ]
+      },
+      {
+        "argv": [
+          "arise",
+          "search",
+          "chromium"
+        ],
+        "start_us": 64739,
+        "end_us": 167414,
+        "exit_code": 0,
+        "rows": [
+          [
+            125003,
+            "games-action/chromium-bsu"
+          ],
+          [
+            125053,
+            "media-video/ffmpeg-chromium"
+          ],
+          [
+            125141,
+            "sec-policy/selinux-chromium"
+          ]
+        ]
+      },
+      {
+        "argv": [
+          "arise",
+          "search",
+          "thunderbird"
+        ],
+        "start_us": 167463,
+        "end_us": 202723,
+        "exit_code": 0,
+        "rows": [
+          [
+            198667,
+            "mail-client/thunderbird"
+          ],
+          [
+            198704,
+            "mail-client/thunderbird-bin"
+          ],
+          [
+            198719,
+            "mail-client/thunderbird-l10n"
+          ],
+          [
+            198738,
+            "sec-policy/selinux-thunderbird"
+          ]
+        ]
+      }
+    ]
+  }
+}

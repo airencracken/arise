@@ -1,4 +1,5 @@
 """Contract checks for the generated project site, run after build.py."""
+import hashlib
 import json
 import unittest
 from html.parser import HTMLParser
@@ -13,17 +14,20 @@ class Page(HTMLParser):
 		self.ids = []
 		self.links = []
 		self.headings = 0
+		self.videos = []
 		self.html = path.read_text()
 		self.feed(self.html)
 		self.close()
 
 	def handle_starttag(self, tag, attrs):
+		if tag == "video":
+			self.videos.append(dict(attrs))
 		if tag == "h1":
 			self.headings += 1
 		for key, value in attrs:
 			if key == "id":
 				self.ids.append(value)
-			if key in ("href", "src"):
+			if key in ("href", "src", "poster"):
 				self.links.append(value)
 
 
@@ -815,6 +819,49 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 		self.assertIn("0.0.64", self.pages["rescue.html"].html)
 		self.assertIn("Equivalent pretend plans", self.pages["benchmarks.html"].html)
 		self.assertEqual(self.pages["index.html"].html.count('class="bar"'), 6)
+
+	def test_benchmark_replays(self):
+		from record_benchmarks import verify
+		for page in (self.pages["index.html"], self.pages["benchmarks.html"]):
+			self.assertEqual(len(page.videos), 2)
+			for name, video in zip(("search", "plan"), page.videos):
+				base = "assets/replays/" + name
+				self.assertEqual(video["src"], base + ".mp4")
+				self.assertEqual(video["poster"], base + ".png")
+				self.assertIn("controls", video)
+				self.assertIn("playsinline", video)
+				self.assertNotIn("autoplay", video)
+				self.assertEqual(video["preload"], "none")
+				self.assertIn(video["aria-describedby"], page.ids)
+				self.assertIn(base + ".json", page.links)
+				log = (OUT / (base + ".json")).read_bytes()
+				media = (OUT / video["src"]).read_bytes()
+				self.assertIn(b"sha256:" + hashlib.sha256(log).hexdigest().encode(), media)
+				data = json.loads(log)
+				self.assertEqual(data["workload"], name)
+				verify(name, data["runs"])
+				for batch in data["runs"].values():
+					self.assertIn(f'{batch[-1]["end_us"]/1e6:.3f} s', page.html)
+
+	def test_replay_rejects_bad_evidence(self):
+		from record_benchmarks import verify
+		for name in ("search", "plan"):
+			for fault in ("time", "failure", "missing", "duplicate", "different"):
+				with self.subTest(name=name, fault=fault):
+					runs = json.loads((OUT / "assets/replays" / (name + ".json")).read_bytes())["runs"]
+					first = runs["arise"][0]
+					if fault == "time":
+						first["end_us"] = first["rows"][-1][0] - 1
+					elif fault == "failure":
+						first["exit_code"] = 1
+					elif fault == "missing":
+						first["rows"].pop()
+					elif fault == "duplicate":
+						first["rows"].append(first["rows"][-1])
+					else:
+						first["rows"][0][1] = "cat/other-1"
+					with self.assertRaises(ValueError):
+						verify(name, runs)
 
 	def test_home_tagline(self):
 		intro = self.pages["index.html"].html.split("</h1>", 1)[1].split("</section>", 1)[0]

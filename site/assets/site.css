@@ -248,3 +248,17 @@ dd { margin: 0 0 12px; }
 	#diff-list .answer span { display: block; }
 	#diff-list td { padding: 7px; }
 }
+
+.replay-heading { margin: 38px 0 10px; border-top: 1px solid var(--line); padding-top: 32px; }
+.replays { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; margin: 22px 0 10px; }
+.replays figure { margin: 0; min-width: 0; }
+.replays video { width: 100%; height: auto; display: block; background: #101d24; border-radius: 10px; }
+.replays figcaption, .replays figcaption div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.replays figcaption { margin-top: 12px; justify-content: space-between; color: var(--ink); font-size: 16px; }
+.replays figcaption a { font-size: 14px; }
+.replays figcaption div { width: 100%; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.replays figcaption b { font-weight: 600; color: var(--ink); }
+article .replays { grid-template-columns: 1fr; }
+@media (max-width: 920px) {
+	.replays { grid-template-columns: 1fr; }
+}
