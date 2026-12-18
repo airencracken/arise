@@ -35,7 +35,7 @@ func TestHistoryFormat(t *testing.T) {
 func TestHistoryFormatErrorsBeforeReading(t *testing.T) {
 	for _, args := range [][]string{
 		{"--format", ""}, {"--format", "<bad>"}, {"--format", "<cpv"}, {"--format", "<runs>"},
-		{"stats", "--format", "compact"}, {"stats", "--format", "<duration>"}, {"--json", "--format", "<kind>"},
+		{"stats", "--format", "compact"}, {"stats", "--format", "<duration>"}, {"--json", "--format", "<kind>"}, {"--json", "--format", "default"},
 	} {
 		var out, stderr bytes.Buffer
 		code := runHistoryWithWriters(t.Context(), append(args, "--log", t.TempDir()+"/absent"), &out, &stderr, time.Now())

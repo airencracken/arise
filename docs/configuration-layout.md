@@ -10,11 +10,11 @@ namespace.
 - Work trees, journals, resume state, and named plans default beneath
   `${PORTAGE_TMPDIR:-/var/tmp}/arise`; command-line flags can relocate each.
 - `/var/log/emerge.log` is the default Portage-compatible merge-timing output.
-- Arise-specific system configuration under `/etc/arise` is not yet a
-  generally implemented interface. Arise does write durable native package logs and
-  operation records beneath `/var/log/arise`, but the broader target layout
-  below remains an ownership contract rather than a claim that every namespace
-  and retention policy is complete.
+- `/etc/arise/arise.conf` holds [history display defaults](history.md#save-your-preferred-formats)
+  for the active Prefix. User preferences in `$XDG_CONFIG_HOME/arise/arise.conf`
+  (normally `~/.config/arise/arise.conf`) take precedence per key. A mounted
+  `ROOT` does not supply the operator's preferences.
+- Arise writes native package logs and operation records beneath `/var/log/arise`.
 
 ## Target ownership boundary
 
@@ -42,6 +42,5 @@ Portage itself accepts. If Arise needs richer data, it stores the canonical form
 in an Arise-owned namespace and emits a deliberately degraded, compatible view
 for existing ecosystem tools.
 
-Future user-scoped configuration should follow the same separation through the
-XDG base directories and must not silently override system package policy with
-a second, incompatible copy of `/etc/portage`.
+User preferences affect presentation only. Keep package policy in
+`/etc/portage` so Arise and Portage share the same inputs.

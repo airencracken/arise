@@ -16,6 +16,9 @@ func TestHistoryReleasedCLIReadOnlyRoutesAndColor(t *testing.T) {
 	if output, err := exec.Command("go", "build", "-buildvcs=false", "-o", binary, "../cmd/arise").CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, output)
 	}
+	t.Setenv("ROOT", "/")
+	t.Setenv("EPREFIX", filepath.Join(root, "prefix"))
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(root, "config"))
 	log := filepath.Join(root, "emerge.log")
 	data := []byte("1700000000:  >>> emerge (1 of 1) app-misc/demo-1 to /\n1700000060:  ::: completed emerge (1 of 1) app-misc/demo-1 to /\n")
 	if err := os.WriteFile(log, data, 0600); err != nil {
@@ -63,6 +66,22 @@ func TestHistoryReleasedCLIReadOnlyRoutesAndColor(t *testing.T) {
 	if output, err := exec.Command(binary, "history", "--help").CombinedOutput(); err != nil || !bytes.Contains(output, []byte("--")) && !bytes.Contains(output, []byte("-since")) {
 		t.Fatalf("help: %v, %s", err, output)
 	}
+	t.Run("saved format", func(t *testing.T) {
+		dir := filepath.Join(t.TempDir(), "arise")
+		t.Setenv("XDG_CONFIG_HOME", filepath.Dir(dir))
+		if err := os.Mkdir(dir, 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "arise.conf"), []byte("history.format = <atom>=<seconds>\n"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if out, err := exec.Command(binary, "history", "--log", log).CombinedOutput(); err != nil || string(out) != "app-misc/demo-1=60\n" {
+			t.Fatalf("saved format: %v %q", err, out)
+		}
+		if out, err := exec.Command(binary, "--json", "history", "--log", log).CombinedOutput(); err != nil || !json.Valid(out) {
+			t.Fatalf("global JSON override: %v %q", err, out)
+		}
+	})
 	after, err := os.ReadFile(log)
 	if err != nil || !bytes.Equal(data, after) {
 		t.Fatal("history mutated the input log")

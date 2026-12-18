@@ -419,6 +419,19 @@ arise history --format '<date>  <compact>  <atom>' firefox
 arise history stats --format '<package> <median> <total>'
 @end example
 
+Save unquoted patterns in @file{$XDG_CONFIG_HOME/arise/arise.conf}
+(normally @file{~/.config/arise/arise.conf}). Each key overrides its
+system default in @file{/etc/arise/arise.conf} under the active Prefix.
+
+@example
+history.format = compact
+history.incomplete.format = <date> <status> <atom>
+history.stats.format = <package> <median> <total>
+@end example
+
+An explicit @option{--format} or @option{--json} bypasses both files.
+Use @option{--format default} to see the built-in report.
+
 On install or pretend plans, @option{--show-estimates} shows historical timings
 and dependency-aware parallel estimates, separating total package work from
 modeled elapsed time. Live progress reports remaining time, approximate finish,

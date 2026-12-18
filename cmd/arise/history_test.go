@@ -73,6 +73,7 @@ func TestHistoryFiltersSummariesAndJSON(t *testing.T) {
 }
 
 func TestHistoryPlainOutputAndMissingTiming(t *testing.T) {
+	isolateHistoryConfig(t)
 	for _, mode := range []string{"list", "stats", "incomplete"} {
 		var out, stderr bytes.Buffer
 		if code := runHistoryWithWriters(context.Background(), []string{mode, "--log", historyTestLog(t), "--utc"}, &out, &stderr, time.Now()); code != 0 {
@@ -94,6 +95,7 @@ func TestHistoryPlainOutputAndMissingTiming(t *testing.T) {
 }
 
 func TestHistoryInvalidArgumentsAndAtomicReadFailure(t *testing.T) {
+	isolateHistoryConfig(t)
 	for _, args := range [][]string{{"--limit", "-1"}, {"--kind", "merge|unmerge"}, {"--since", "nonsense"}, {"--since", "2024-01-02", "--until", "2024-01-01"}, {"[invalid"}, {"--unknown"}} {
 		var out, stderr bytes.Buffer
 		if code := runHistoryWithWriters(context.Background(), args, &out, &stderr, time.Now()); code != 2 || out.Len() != 0 {
@@ -239,6 +241,7 @@ func TestExecutionEstimateConcurrentUpdates(t *testing.T) {
 }
 
 func TestHistoryLongMerge(t *testing.T) {
+	isolateHistoryConfig(t)
 	log := filepath.Join(t.TempDir(), "emerge.log")
 	data := `1793138040: >>> emerge (1 of 1) www-client/firefox-153.6.0::gentoo to /
 1793141961: ::: completed emerge (1 of 1) www-client/firefox-153.6.0::gentoo to /

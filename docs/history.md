@@ -93,6 +93,34 @@ record ends with a newline. Use `\t` for a tab, `\n` for a line break,
 `\\` for a backslash, and `<<` for a literal `<`. Use `--json` separately
 when a script needs structured data.
 
+## Save your preferred formats
+
+Put the settings you want in `~/.config/arise/arise.conf`. If you set
+`XDG_CONFIG_HOME`, use `$XDG_CONFIG_HOME/arise/arise.conf` instead.
+
+```ini
+# One line per event, separate layouts for unfinished actions and statistics
+history.format = compact
+history.incomplete.format = <date>  <status>  <atom>
+history.stats.format = <package>\t<samples>\t<median>\t<total>
+```
+
+For a genlop-style view with the completion time, replace the first
+setting with this line.
+
+```ini
+history.format = <end> >>> <atom>\n       <kind> time: <duration>
+```
+
+Each mode uses its own key. Arise checks your file first, then
+`/etc/arise/arise.conf` under the active Prefix, then the built-in layout.
+Use `default` as a value to override a system preference. Use each key
+once per file. Write patterns without shell quotes. Lines beginning with
+`#` are comments. Arise never runs commands or expands shell variables.
+
+An explicit `--format` or `--json` skips both files. To see the built-in
+layout for one run, use `arise history --format default firefox`.
+
 ## Estimates
 
 `--show-estimates` is opt-in. It prefers successful timings for the same CPV,

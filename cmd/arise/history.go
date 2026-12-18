@@ -57,7 +57,9 @@ func runHistoryWithWriters(ctx context.Context, args []string, stdout, stderr io
 	flags.Var(&logs, "log", "log file; repeat for rotated logs (.gz/.bz2 supported)")
 	jsonMode := flags.Bool("json", *jsonOutput, "emit arise.history.v1 JSON")
 	var format historyFormat
-	flags.Func("format", "render each result with a pattern of <fields> or use compact", func(pattern string) error {
+	var explicitFormat bool
+	flags.Func("format", "choose default, compact, or a pattern of <fields>", func(pattern string) error {
+		explicitFormat = true
 		var err error
 		format, err = parseHistoryFormat(pattern, mode)
 		return err
@@ -82,7 +84,7 @@ func runHistoryWithWriters(ctx context.Context, args []string, stdout, stderr io
 		}
 		return 2
 	}
-	if format != nil && *jsonMode {
+	if explicitFormat && *jsonMode {
 		fmt.Fprintln(stderr, "history: choose either --format or --json")
 		return 2
 	}
@@ -112,6 +114,13 @@ func runHistoryWithWriters(ctx context.Context, args []string, stdout, stderr io
 	for _, pattern := range patterns {
 		if _, err := path.Match(pattern, ""); err != nil {
 			fmt.Fprintf(stderr, "history: invalid package glob %q\n", pattern)
+			return 2
+		}
+	}
+	if !explicitFormat && !*jsonMode {
+		format, err = configuredHistoryFormat(mode)
+		if err != nil {
+			fmt.Fprintf(stderr, "history: %v\nUse --format default to ignore saved formats.\n", err)
 			return 2
 		}
 	}
@@ -413,4 +422,8 @@ func writeHistoryFormatHelp(w io.Writer) {
 	fmt.Fprintln(w, "  Stats            "+historyStatsFields)
 	fmt.Fprintln(w, "  Use --format compact for one line per event.")
 	fmt.Fprintln(w, "  Use \\t for tabs, \\n for newlines, and << for <.")
+	fmt.Fprintln(w, "  Use --format default to ignore saved formats for this run.")
+	fmt.Fprintln(w, "  Save unquoted patterns in $XDG_CONFIG_HOME/arise/arise.conf")
+	fmt.Fprintln(w, "  (normally ~/.config/arise/arise.conf) or /etc/arise/arise.conf.")
+	fmt.Fprintln(w, "  Keys: history.format, history.incomplete.format, history.stats.format")
 }

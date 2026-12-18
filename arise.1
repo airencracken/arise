@@ -681,6 +681,17 @@ arise history \-\-format '<date>  <compact>  <atom>' firefox
 arise history stats \-\-format '<package> <median> <total>'
 .EE
 .PP
+Save unquoted patterns in \fI$XDG_CONFIG_HOME/arise/arise.conf\fR
+(normally \fI~/.config/arise/arise.conf\fR). Each key overrides its
+system default in \fI/etc/arise/arise.conf\fR under the active Prefix.
+.EX
+history.format = compact
+history.incomplete.format = <date> <status> <atom>
+history.stats.format = <package> <median> <total>
+.EE
+An explicit \fB\-\-format\fR or \fB\-\-json\fR bypasses both files.
+Use \fB\-\-format default\fR to see the built-in report.
+.PP
 On install or pretend plans, \fB\-\-show-estimates\fR displays historical
 timings and dependency-aware parallel estimates. Total package work is shown
 separately from modeled elapsed time. Live progress includes remaining and

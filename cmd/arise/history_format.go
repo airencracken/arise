@@ -28,6 +28,9 @@ type historyFormat []historyPiece
 // Parse once, before opening any logs. Values read from the logs are always
 // data, even when they look like placeholders or backslash escapes.
 func parseHistoryFormat(pattern, mode string) (historyFormat, error) {
+	if pattern == "default" {
+		return nil, nil
+	}
 	if pattern == "" {
 		return nil, fmt.Errorf("--format requires a nonempty pattern")
 	}

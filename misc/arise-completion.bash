@@ -61,8 +61,10 @@ _arise() {
             if [[ $prev == --log ]]; then
                 _filedir
             elif [[ $prev == --format ]]; then
-                if [[ ${words[2]} != stats ]]; then
-                    COMPREPLY=($(compgen -W "compact" -- "$cur"))
+                if [[ ${words[2]} == stats ]]; then
+                    COMPREPLY=($(compgen -W "default" -- "$cur"))
+                else
+                    COMPREPLY=($(compgen -W "compact default" -- "$cur"))
                 fi
             elif [[ $prev == --kind ]]; then
                 COMPREPLY=($(compgen -W "all merge unmerge sync" -- "$cur"))
