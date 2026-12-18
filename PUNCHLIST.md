@@ -35,10 +35,28 @@ Updated 2026-12-17. Keep only open work here. See the
   **Done when:** every difference is explained or reduced to a regression,
   using [the comparator](internal/plancompare) and identical frozen inputs.
 
-- [ ] **Resolve the [frozen world regression](docs/performance-results.md#planning-a-world-update).**
-  Explain the additional Rust binary and reduce the ten install and removal
-  ordering violations to tests. Recheck both plans before quoting a speedup.
-  Keep the ordering checks enabled.
+- [ ] **Complete the [frozen world update](docs/performance-results.md#planning-a-world-update).**
+  The verified preview defers 13 of 132 actions. Find a safe sequence for
+  the four replacement cycles. Rehearse it in a disposable guest and verify
+  each old removal hook and incoming dependency before claiming parity.
+  Keep the extra Subversion environment rebuild when applicable.
+
+- [ ] **Search local Git history for a safe intermediate package.**
+  Build a tiny Git fixture where upgrading from version 1 to 3 requires
+  version 2, which exists only in an older commit. Limit search by commit
+  count and time. Pin ebuilds, eclasses, profiles, and Manifest digests.
+  **Done when** the preview explains both stages and their trust inputs,
+  handles shallow history, refuses missing distfiles or an unsafe return
+  path, and leaves the active checkout and target untouched.
+
+- [ ] **Compile applicable news into operator-reviewed upgrade steps.**
+  Cite the item ID, revision, and source lines for each recommendation.
+  Parse an allowlist of package operations into structured arguments.
+  Generate optional scripts from those operations with explicit error
+  handling, state checks, and stops for manual review. Never run news text.
+  **Done when** fixtures cover inapplicable or superseded guidance, quoting,
+  shell substitutions, redirects, mixed manual steps, and changed state.
+  Preview and export must leave installed packages and news read state intact.
 
 - [ ] **S03 — Broaden transaction failures.** Extend real source/binary workers
   through config collisions, modified-file retention, unmerge and interruption.
