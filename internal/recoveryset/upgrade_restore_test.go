@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/airencracken/arise/internal/merge"
@@ -247,5 +248,43 @@ func TestRestorePreservesCapturedVDBBytes(t *testing.T) {
 		if err != nil || string(got) != data {
 			t.Errorf("restored %s = %q, want %q, error %v", name, got, data, err)
 		}
+	}
+}
+
+func TestRestoreSplitUsrServiceDirectory(t *testing.T) {
+	base := t.TempDir()
+	root := filepath.Join(base, "root")
+	vdb := createInstalledFixture(t, root, root, "app-misc", "demo", "1", "usr/lib/systemd/system/demo.service")
+	// systemd-utils owns the link. An older provider still records a directory.
+	if err := os.WriteFile(filepath.Join(vdb, "CONTENTS"), []byte("dir /lib/systemd\ndir /lib/systemd/system\nobj /lib/systemd/system/demo.service digest 1700000000\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	dest := filepath.Join(base, "restore")
+	for _, dir := range []string{root, dest} {
+		if err := os.MkdirAll(filepath.Join(dir, "lib"), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink("../usr/lib/systemd", filepath.Join(dir, "lib/systemd")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p := validRequest(base, root, []Package{{VDBEntryPath: vdb}})
+	set, err := Publish(t.Context(), p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := RestoreRequest{SetPath: set, RootDir: dest, VDBDir: filepath.Join(dest, "vdb"), JournalDir: filepath.Join(base, "journals"), CurrentConfiguration: p.ConfigurationFingerprint, CurrentRepository: p.RepositoryFingerprint}
+	if err := Restore(t.Context(), r); err != nil {
+		t.Fatal(err)
+	}
+	if target, err := os.Readlink(filepath.Join(dest, "lib/systemd")); err != nil || target != "../usr/lib/systemd" {
+		t.Fatalf("directory alias changed: %q, %v", target, err)
+	}
+	if data, err := os.ReadFile(filepath.Join(dest, "lib/systemd/system/demo.service")); err != nil || string(data) != "app-misc/demo" {
+		t.Fatalf("service payload: %q, %v", data, err)
+	}
+	data, err := os.ReadFile(filepath.Join(r.VDBDir, "app-misc/demo-1/CONTENTS"))
+	if err != nil || !strings.Contains(string(data), "obj /usr/lib/systemd/system/demo.service ") || strings.Contains(string(data), "sym /lib/systemd ") {
+		t.Fatalf("ownership after restore: %q, %v", data, err)
 	}
 }

@@ -212,3 +212,79 @@ func TestCaptureConfigUpdateRejectsSymlinkParents(t *testing.T) {
 		t.Fatalf("capture followed a parent symlink: %q, %v", artifact, err)
 	}
 }
+
+func TestCaptureServiceDirectoryAlias(t *testing.T) {
+	const service = "usr/lib/systemd/system/demo.service"
+	const contents = "obj /lib/systemd/system/demo.service digest 1700000000\ndir /lib/systemd/system\ndir /lib/systemd\n"
+	for _, mode := range []string{"compat", "absolute", "other", "escape", "redirect", "dangling", "collision", "traversal", "owned"} {
+		t.Run(mode, func(t *testing.T) {
+			base := t.TempDir()
+			record := contents
+			target := "../usr/lib/systemd"
+			switch mode {
+			case "absolute":
+				target = "/usr/lib/systemd"
+			case "other":
+				target = "../usr/lib"
+			case "escape":
+				target = "../../outside"
+			case "collision":
+				record += "obj /" + service + " digest 1700000000\n"
+			case "traversal":
+				record += "dir /lib/systemd/../private\n"
+			case "owned":
+				record = "sym /lib/systemd -> ../usr/lib/systemd 1700000000\n"
+			}
+			vdb, root := createCaptureFixture(t, base, record)
+			if err := os.MkdirAll(filepath.Join(root, "lib"), 0755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink(target, filepath.Join(root, "lib/systemd")); err != nil {
+				t.Fatal(err)
+			}
+			if mode == "redirect" {
+				if err := os.Symlink(base, filepath.Join(root, "usr/lib")); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if mode != "dangling" {
+				file := filepath.Join(root, service)
+				if err := os.MkdirAll(filepath.Dir(file), 0755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(file, []byte("unit"), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			for _, create := range []func(context.Context, string, string, string) (string, error){Create, CreateInstalledGPKG} {
+				artifact, err := create(t.Context(), vdb, root, t.TempDir())
+				if mode != "compat" && mode != "owned" {
+					if err == nil {
+						t.Errorf("accepted unsafe alias: %s", artifact)
+					}
+					continue
+				}
+				if err != nil {
+					t.Fatal(err)
+				}
+				dest := t.TempDir()
+				if err := Extract(t.Context(), artifact, dest); err != nil {
+					t.Fatal(err)
+				}
+				link := filepath.Join(dest, "lib/systemd")
+				if mode == "owned" {
+					if got, err := os.Readlink(link); err != nil || got != target {
+						t.Errorf("owned link: %q %v", got, err)
+					}
+					continue
+				}
+				if _, err := os.Lstat(link); !os.IsNotExist(err) {
+					t.Error("service package captured another package's alias")
+				}
+				if data, err := os.ReadFile(filepath.Join(dest, service)); err != nil || string(data) != "unit" {
+					t.Errorf("missing unit: %v", err)
+				}
+			}
+		})
+	}
+}
