@@ -344,3 +344,98 @@ func TestRestoreRejectsFallbackOccupiedByAnotherSlot(t *testing.T) {
 		t.Fatal("accepted different slot at target path")
 	}
 }
+
+func TestRestoreReconstructsSelectedSources(t *testing.T) {
+	base := t.TempDir()
+	root, repo := filepath.Join(base, "root"), filepath.Join(base, "repo")
+	write := func(path, value string) {
+		t.Helper()
+		dest := filepath.Join(repo, path)
+		if err := os.MkdirAll(filepath.Dir(dest), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(dest, []byte(value), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("profiles/repo_name", "gentoo\n")
+	write("app-misc/original/original-2.ebuild", "EAPI=8")
+	write("app-misc/extra/extra-1.ebuild", "EAPI=8")
+	write("eclass/common.eclass", "# current")
+	vdb := createInstalledFixture(t, base, root, "app-misc", "original", "1", "usr/bin/original")
+	publish := validRequest(base, root, []Package{{VDBEntryPath: vdb}})
+	publish.VDBDir = filepath.Join(base, "vdb")
+	publish.Additions = []Addition{{CPV: "app-misc/extra-1", Slot: "0", Repository: "gentoo"}}
+	config := t.TempDir()
+	var err error
+	publish.ConfigurationFingerprint, err = binpkg.FingerprintConfiguration(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	publish.RepositoryFingerprint, err = binpkg.FingerprintSelectedSourceClosure([]binpkg.FingerprintInput{
+		{Label: "package:gentoo:app-misc/original", Path: filepath.Join(repo, "app-misc/original")},
+		{Label: "package:gentoo:app-misc/extra", Path: filepath.Join(repo, "app-misc/extra")},
+		{Label: "eclasses:gentoo", Path: filepath.Join(repo, "eclass")},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	path, err := Publish(t.Context(), publish)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inspect := func() string {
+		t.Helper()
+		plan, err := InspectRestore(RestoreRequest{
+			SetPath: path, RepositoryDir: repo, ConfigurationDir: config,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(plan.Drift) == 0 && plan.CurrentRepository != publish.RepositoryFingerprint {
+			t.Fatal("accepted incomplete evidence")
+		}
+		return plan.DriftApprovalSHA256
+	}
+	write("app-misc/unrelated/pkg-1.ebuild", "EAPI=8")
+	if inspect() != "" {
+		t.Fatal("unchanged sources require drift approval")
+	}
+	write("app-misc/extra/extra-1.ebuild", "EAPI=7")
+	first := inspect()
+	if first == "" {
+		t.Fatal("accepted changed addition")
+	}
+	write("eclass/common.eclass", "# changed")
+	if second := inspect(); second == "" || second == first {
+		t.Fatal("approval does not bind current eclass bytes")
+	}
+	write("app-misc/extra/extra-1.ebuild", "EAPI=8")
+	if inspect() == "" {
+		t.Fatal("accepted changed eclass")
+	}
+	write("eclass/common.eclass", "# current")
+	write("profiles/repo_name", "different")
+	if inspect() == "" {
+		t.Fatal("accepted wrong repository")
+	}
+	write("profiles/repo_name", "gentoo")
+	if err := os.WriteFile(filepath.Join(config, "make.conf"), []byte("USE=ssl"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if inspect() == "" {
+		t.Fatal("matching sources bypassed configuration drift")
+	}
+	if err := os.Remove(filepath.Join(config, "make.conf")); err != nil {
+		t.Fatal(err)
+	}
+	if inspect() != "" {
+		t.Fatal("unchanged inputs did not recover")
+	}
+	if err := os.RemoveAll(filepath.Join(repo, "app-misc/original")); err != nil {
+		t.Fatal(err)
+	}
+	if inspect() == "" {
+		t.Fatal("accepted missing package directory")
+	}
+}

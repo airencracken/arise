@@ -25,17 +25,19 @@ import (
 )
 
 type RestorePlan struct {
-	Schema               int                     `json:"schema"`
-	SetID                string                  `json:"set_id"`
-	OperationID          string                  `json:"operation_id"`
-	Artifacts            []Artifact              `json:"artifacts"`
-	Drift                []string                `json:"drift,omitempty"`
-	DriftApprovalSHA256  string                  `json:"drift_approval_sha256,omitempty"`
-	CurrentConfiguration binpkg.InputFingerprint `json:"current_configuration"`
-	CurrentRepository    binpkg.InputFingerprint `json:"current_repository"`
+	Schema                     int                     `json:"schema"`
+	SetID                      string                  `json:"set_id"`
+	OperationID                string                  `json:"operation_id"`
+	Artifacts                  []Artifact              `json:"artifacts"`
+	Drift                      []string                `json:"drift,omitempty"`
+	DriftApprovalSHA256        string                  `json:"drift_approval_sha256,omitempty"`
+	CurrentConfiguration       binpkg.InputFingerprint `json:"current_configuration"`
+	CurrentRepository          binpkg.InputFingerprint `json:"current_repository"`
+	ReconstructedSourcesSHA256 string                  `json:"reconstructed_sources_sha256,omitempty"`
 }
 
 type RestoreRequest struct {
+	ConfigurationDir, RepositoryDir  string
 	SetPath                          string
 	RootDir                          string
 	VDBDir                           string
@@ -72,6 +74,20 @@ func inspectRestore(request RestoreRequest, manifest *Manifest) (*RestorePlan, e
 	if err != nil {
 		return nil, err
 	}
+	// Verifying the archives can take minutes. Read the operator's current
+	// inputs after that work, as close as possible to the approval check.
+	if request.ConfigurationDir != "" {
+		request.CurrentConfiguration, err = binpkg.FingerprintConfiguration(request.ConfigurationDir)
+		if err != nil {
+			return nil, fmt.Errorf("fingerprint Portage configuration: %w", err)
+		}
+	}
+	if request.RepositoryDir != "" {
+		request.CurrentRepository, err = binpkg.FingerprintRepositoryIdentity(request.RepositoryDir)
+		if err != nil {
+			return nil, fmt.Errorf("fingerprint repository identity: %w", err)
+		}
+	}
 	artifacts := append([]Artifact(nil), manifest.Artifacts...)
 	sort.Slice(artifacts, func(i, j int) bool {
 		return artifacts[i].CaptureOrder > artifacts[j].CaptureOrder
@@ -84,9 +100,24 @@ func inspectRestore(request RestoreRequest, manifest *Manifest) (*RestorePlan, e
 	if manifest.Capture.ConfigurationFingerprint != request.CurrentConfiguration {
 		plan.Drift = append(plan.Drift, "Portage configuration fingerprint differs from capture")
 	}
-	if captured := manifest.Capture.RepositoryFingerprint; captured.Scope != request.CurrentRepository.Scope {
-		plan.Drift = append(plan.Drift, fmt.Sprintf("cannot compare repository fingerprints from different scopes (captured %q, current %q)", captured.Scope, request.CurrentRepository.Scope))
-	} else if captured != request.CurrentRepository {
+	captured := manifest.Capture.RepositoryFingerprint
+	if captured.Scope == "selected-repository-source-closure" && request.CurrentRepository.Scope == "repository-identity" {
+		if candidate, ok := reconstructSources(request.RepositoryDir, manifest); ok {
+			if candidate == captured {
+				plan.CurrentRepository = candidate
+			} else {
+				// Bind any approval to the actual bytes we could reconstruct,
+				// even when the original selection cannot be inferred.
+				plan.ReconstructedSourcesSHA256 = candidate.SHA256
+			}
+		}
+	}
+	switch {
+	case plan.ReconstructedSourcesSHA256 != "":
+		plan.Drift = append(plan.Drift, "package and eclass fingerprints reconstructed from the recovery set differ from the captured selection")
+	case captured.Scope != plan.CurrentRepository.Scope:
+		plan.Drift = append(plan.Drift, fmt.Sprintf("cannot compare repository fingerprints from different scopes (captured %q, current %q)", captured.Scope, plan.CurrentRepository.Scope))
+	case captured != plan.CurrentRepository:
 		plan.Drift = append(plan.Drift, "repository fingerprint differs from capture")
 	}
 	if len(plan.Drift) > 0 {
@@ -320,17 +351,19 @@ func restoreVDBMetadata(manifest *binpkg.RecoveryManifest) (map[string]string, [
 
 func restoreApprovalSHA256(plan RestorePlan) (string, error) {
 	document := struct {
-		Schema               int                     `json:"schema"`
-		SetID                string                  `json:"set_id"`
-		OperationID          string                  `json:"operation_id"`
-		Artifacts            []Artifact              `json:"artifacts"`
-		Drift                []string                `json:"drift"`
-		CurrentConfiguration binpkg.InputFingerprint `json:"current_configuration"`
-		CurrentRepository    binpkg.InputFingerprint `json:"current_repository"`
+		Schema                     int                     `json:"schema"`
+		SetID                      string                  `json:"set_id"`
+		OperationID                string                  `json:"operation_id"`
+		Artifacts                  []Artifact              `json:"artifacts"`
+		Drift                      []string                `json:"drift"`
+		CurrentConfiguration       binpkg.InputFingerprint `json:"current_configuration"`
+		CurrentRepository          binpkg.InputFingerprint `json:"current_repository"`
+		ReconstructedSourcesSHA256 string                  `json:"reconstructed_sources_sha256,omitempty"`
 	}{
 		Schema: plan.Schema, SetID: plan.SetID, OperationID: plan.OperationID,
 		Artifacts: plan.Artifacts, Drift: plan.Drift,
 		CurrentConfiguration: plan.CurrentConfiguration, CurrentRepository: plan.CurrentRepository,
+		ReconstructedSourcesSHA256: plan.ReconstructedSourcesSHA256,
 	}
 	encoded, err := json.Marshal(document)
 	if err != nil {
@@ -398,4 +431,49 @@ func restoreContents(root, target string, original []byte, absent map[string]str
 		}
 	}
 	return os.WriteFile(path, []byte(out.String()), 0644)
+}
+
+// A signed set records old packages and planned additions, not the original
+// source list. These are only candidates. Moves, removals, or overlays can
+// make the selection ambiguous. Only exact agreement proves equivalence.
+func reconstructSources(root string, manifest *Manifest) (binpkg.InputFingerprint, bool) {
+	if root == "" {
+		return binpkg.InputFingerprint{}, false
+	}
+	data, err := os.ReadFile(filepath.Join(root, "profiles", "repo_name"))
+	name := strings.TrimSpace(string(data))
+	if err != nil || !atom.ValidRepositoryName(name) {
+		return binpkg.InputFingerprint{}, false
+	}
+	var inputs []binpkg.FingerprintInput
+	add := func(cpv, repo string) bool {
+		if repo != name {
+			return false
+		}
+		a, err := atom.ParsePackageAtom("=" + cpv)
+		if err != nil || a.Version == nil || a.CPV() != cpv {
+			return false
+		}
+		// Never use paths from the manifest or follow a substituted directory.
+		for _, dir := range []string{a.Category, a.CP(), "eclass"} {
+			info, err := os.Lstat(filepath.Join(root, dir))
+			if err != nil || !info.IsDir() {
+				return false
+			}
+		}
+		inputs = append(inputs, binpkg.SelectedSourceInputs(name, root, a.CP())...)
+		return true
+	}
+	for _, a := range manifest.Artifacts {
+		if !add(a.CPV, a.Repository) {
+			return binpkg.InputFingerprint{}, false
+		}
+	}
+	for _, a := range manifest.Additions {
+		if !add(a.CPV, a.Repository) {
+			return binpkg.InputFingerprint{}, false
+		}
+	}
+	candidate, err := binpkg.FingerprintSelectedSourceClosure(inputs)
+	return candidate, err == nil
 }

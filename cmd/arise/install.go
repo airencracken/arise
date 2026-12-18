@@ -1130,16 +1130,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 						if action.Atom == nil || action.RepositoryPath == "" {
 							continue
 						}
-						sourceInputs = append(sourceInputs,
-							binpkg.FingerprintInput{
-								Label: "package:" + action.Repository + ":" + action.Atom.CP(),
-								Path:  filepath.Join(action.RepositoryPath, action.Atom.Category, action.Atom.Package),
-							},
-							binpkg.FingerprintInput{
-								Label: "eclasses:" + action.Repository,
-								Path:  filepath.Join(action.RepositoryPath, "eclass"),
-							},
-						)
+						sourceInputs = append(sourceInputs, binpkg.SelectedSourceInputs(action.Repository, action.RepositoryPath, action.Atom.CP())...)
 					}
 					repositoryFingerprint, err := binpkg.FingerprintSelectedSourceClosure(sourceInputs)
 					if err != nil {

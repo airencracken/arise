@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"strconv"
 
-	"github.com/airencracken/arise/internal/binpkg"
 	"github.com/airencracken/arise/internal/journal"
 	"github.com/airencracken/arise/internal/oplock"
 	"github.com/airencracken/arise/internal/recoveryset"
@@ -60,21 +59,11 @@ func runRecover(args []string) {
 		return
 	}
 	if len(args) == 2 && (args[0] == "inspect-set" || args[0] == "restore-set" || args[0] == "plan-rollback") {
-		configurationFingerprint, err := binpkg.FingerprintConfiguration(*portageConfigRoot)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "recover: fingerprint Portage configuration: %v\n", err)
-			os.Exit(1)
-		}
-		repositoryFingerprint, err := binpkg.FingerprintRepositoryIdentity(*repoPath)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "recover: fingerprint repository identity: %v\n", err)
-			os.Exit(1)
-		}
 		root := commandEnv("ROOT", "/")
 		request := recoveryset.RestoreRequest{
 			SetPath: args[1], RootDir: root, VDBDir: *vdbDir, JournalDir: *journalDir,
-			WorkDir:              filepath.Join(*workDir, "restore"),
-			CurrentConfiguration: configurationFingerprint, CurrentRepository: repositoryFingerprint,
+			WorkDir:          filepath.Join(*workDir, "restore"),
+			ConfigurationDir: *portageConfigRoot, RepositoryDir: *repoPath,
 			ApprovedDriftSHA256: *approveRecoveryDriftSHA256,
 			AllowLiveRoot:       filepath.Clean(root) == string(filepath.Separator),
 		}

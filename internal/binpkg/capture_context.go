@@ -90,6 +90,14 @@ func FingerprintRepositoryIdentity(path string) (InputFingerprint, error) {
 	}, nil
 }
 
+// SelectedSourceInputs defines the labels shared by install and restore.
+func SelectedSourceInputs(repo, root, cp string) []FingerprintInput {
+	return []FingerprintInput{
+		{Label: "package:" + repo + ":" + cp, Path: filepath.Join(root, filepath.FromSlash(cp))},
+		{Label: "eclasses:" + repo, Path: filepath.Join(root, "eclass")},
+	}
+}
+
 func FingerprintSelectedSourceClosure(inputs []FingerprintInput) (InputFingerprint, error) {
 	if len(inputs) == 0 {
 		return InputFingerprint{}, fmt.Errorf("binpkg: selected source closure is empty")
