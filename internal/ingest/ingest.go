@@ -621,6 +621,7 @@ func QueryEAPI(db *badger.DB, eapi string) ([]*metadata.PackageMetadata, error) 
 // The callback fn is called for each decoded entry. Iteration stops early if
 // fn returns io.EOF.
 func QueryRange(db *badger.DB, prefix string, fn func(*metadata.PackageMetadata) error) error {
+	var decoder scanDecoder
 	return db.View(func(txn *badger.Txn) error {
 		opts := badger.DefaultIteratorOptions
 		opts.Prefix = scanPrefix(prefix)
@@ -631,7 +632,7 @@ func QueryRange(db *badger.DB, prefix string, fn func(*metadata.PackageMetadata)
 		for it.Seek(opts.Prefix); it.ValidForPrefix(opts.Prefix); it.Next() {
 			item := it.Item()
 			err := item.Value(func(val []byte) error {
-				m, decodeErr := decodeValue(val)
+				m, decodeErr := decoder.decode(val)
 				if decodeErr != nil || !m.KnownEAPI() || !matchesPrefix(m, prefix) {
 					return decodeErr
 				}
@@ -698,6 +699,7 @@ func ScanRangeParallel(db *badger.DB, prefix string, workers int, fn func(*metad
 		err error
 	}
 	batch := make([]record, batchSize)
+	decoders := make([]scanDecoder, min(workers, batchSize))
 	return db.View(func(txn *badger.Txn) error {
 		opts := badger.DefaultIteratorOptions
 		opts.Prefix = scanPrefix(prefix)
@@ -719,7 +721,7 @@ func ScanRangeParallel(db *badger.DB, prefix string, workers int, fn func(*metad
 			for start := range min(workers, n) {
 				wait.Go(func() {
 					for i := start; i < n; i += workers {
-						batch[i].m, batch[i].err = decodeValue(batch[i].raw)
+						batch[i].m, batch[i].err = decoders[start].decode(batch[i].raw)
 					}
 				})
 			}
