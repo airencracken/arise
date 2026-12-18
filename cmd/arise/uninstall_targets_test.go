@@ -90,7 +90,7 @@ func TestUninstallShortNamePretendJSONContract(t *testing.T) {
 		if os.Getenv("ARISE_UNINSTALL_QUERY_TEST_ASK") == "1" {
 			*pretend, *jsonOutput, *ask = false, false, true
 		}
-		runUninstall([]string{"codex"}, filepath.Join(root, "db"), filepath.Join(root, "repo"))
+		runUninstall([]string{"codex"}, filepath.Join(root, "repo"))
 		os.Exit(0)
 	}
 	root := t.TempDir()
@@ -120,6 +120,42 @@ func TestUninstallShortNamePretendJSONContract(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "CONTENTS")); err != nil {
 		t.Fatalf("pretend changed VDB: %v", err)
+	}
+}
+
+func TestUninstallWithoutRepositoryIndex(t *testing.T) {
+	root := t.TempDir()
+	db := filepath.Join(root, "vdb")
+	target := writeConfigTarget(t, db, "dev-util", "codex-1", "0", "gentoo")
+	if err := os.WriteFile(filepath.Join(target, "codex-1.ebuild"), []byte("EAPI=8\nSLOT=0\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	preview := func() (string, error) {
+		command := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestUninstallShortNamePretendJSONContract$")
+		command.Env = append(os.Environ(), "ARISE_UNINSTALL_QUERY_TEST_ROOT="+root)
+		out, err := command.CombinedOutput()
+		return string(out), err
+	}
+	out, err := preview()
+	var plan jsonPlan
+	if err != nil || json.Unmarshal([]byte(out), &plan) != nil || !plan.Resolution.Verified || len(plan.Uninstall) != 1 || plan.Uninstall[0].CPV != "dev-util/codex-1" {
+		t.Fatalf("installed-only preview: %v %s", err, out)
+	}
+	consumer := writeConfigTarget(t, db, "app-misc", "consumer-1", "0", "gentoo")
+	if err := os.WriteFile(filepath.Join(consumer, "RDEPEND"), []byte("dev-util/codex\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := preview(); err == nil || !strings.Contains(out, "app-misc/consumer") {
+		t.Fatalf("expected installed consumer to block removal: %v %s", err, out)
+	}
+	if err := os.WriteFile(filepath.Join(consumer, "EAPI"), []byte("999\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := preview(); err == nil || !strings.Contains(out, "EAPI") {
+		t.Fatalf("unsupported installed EAPI: %v %s", err, out)
+	}
+	if _, err := os.Stat(filepath.Join(root, "db")); !os.IsNotExist(err) {
+		t.Fatalf("unexpected index: %v", err)
 	}
 }
 
@@ -184,7 +220,7 @@ func TestPMSUninstallOrder(t *testing.T) {
 		*worldFile = filepath.Join(root, "world")
 		*portageConfigRoot = filepath.Join(root, "config")
 		*pretend, *jsonOutput = true, true
-		runUninstall([]string{"app-misc/provider", "app-misc/consumer", "app-misc/frontend"}, filepath.Join(root, "db"), filepath.Join(root, "repo"))
+		runUninstall([]string{"app-misc/provider", "app-misc/consumer", "app-misc/frontend"}, filepath.Join(root, "repo"))
 		os.Exit(0)
 	}
 	for _, api := range []string{"7", "8", "9"} {

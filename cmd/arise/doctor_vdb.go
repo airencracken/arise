@@ -6,7 +6,10 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"sync"
+	"sync/atomic"
 
 	"github.com/airencracken/arise/internal/contents"
 	"github.com/airencracken/arise/internal/depstring"
@@ -47,35 +50,58 @@ func diagnoseVDB(ctx context.Context, path string) (vdbReport, error) {
 
 func validateVDBRecords(ctx context.Context, path string, pkgs []vdb.Package) (vdbReport, error) {
 	r := vdbReport{1, len(pkgs), []vdbFinding{}, []string{}}
-	for _, pkg := range pkgs {
-		if err := ctx.Err(); err != nil {
-			return vdbReport{}, err
-		}
+	// A few large CONTENTS files (especially kernel sources) can dominate
+	// a scan. Assign records dynamically but report in inventory order.
+	findings := make([][]vdbFinding, len(pkgs))
+	var next atomic.Int64
+	var group sync.WaitGroup
+	for range min(len(pkgs), runtime.GOMAXPROCS(0), 6) {
+		group.Go(func() {
+			for ctx.Err() == nil {
+				i := int(next.Add(1) - 1)
+				if i >= len(pkgs) {
+					return
+				}
+				findings[i] = validateVDBRecord(path, pkgs[i])
+			}
+		})
+	}
+	group.Wait()
+	if err := ctx.Err(); err != nil {
+		return vdbReport{}, err
+	}
+	for i, pkg := range pkgs {
 		if pkg.PhaseEnvABI != "" && !portage.PhaseEnvironmentABICompatible(pkg.PhaseEnvABI) {
 			r.Rebuilds = append(r.Rebuilds, pkg.CPV())
 		}
-		for _, field := range []struct{ key, value string }{
-			{"BDEPEND", pkg.BDepend}, {"DEPEND", pkg.Depend}, {"IDEPEND", pkg.IDepend},
-			{"RDEPEND", pkg.RDepend}, {"PDEPEND", pkg.PDepend}, {"REQUIRED_USE", pkg.RequiredUse},
-		} {
-			if problem := depstring.MetadataProblem(field.key, field.value, pkg.EAPI); problem != "" {
-				r.Findings = append(r.Findings, vdbFinding{"invalid_dependency", filepath.Join(path, pkg.CPV(), field.key), problem})
-			}
-		}
-		lineNo := 0
-		for line := range strings.SplitSeq(pkg.Contents, "\n") {
-			lineNo++
-			if strings.TrimSpace(line) == "" {
-				continue
-			}
-			e, ok := contents.ParseLine(line)
-			if !ok || filepath.Clean(e.Path) != e.Path || e.Type == "obj" && !contents.ValidDigest(e.MD5) {
-				r.Findings = append(r.Findings, vdbFinding{"invalid_contents", filepath.Join(path, pkg.CPV(), "CONTENTS"), fmt.Sprintf("invalid record at line %d", lineNo)})
-				break
-			}
-		}
+		r.Findings = append(r.Findings, findings[i]...)
 	}
 	return r, nil
+}
+
+func validateVDBRecord(path string, pkg vdb.Package) []vdbFinding {
+	var findings []vdbFinding
+	for _, field := range []struct{ key, value string }{
+		{"BDEPEND", pkg.BDepend}, {"DEPEND", pkg.Depend}, {"IDEPEND", pkg.IDepend},
+		{"RDEPEND", pkg.RDepend}, {"PDEPEND", pkg.PDepend}, {"REQUIRED_USE", pkg.RequiredUse},
+	} {
+		if problem := depstring.MetadataProblem(field.key, field.value, pkg.EAPI); problem != "" {
+			findings = append(findings, vdbFinding{"invalid_dependency", filepath.Join(path, pkg.CPV(), field.key), problem})
+		}
+	}
+	lineNo := 0
+	for line := range strings.SplitSeq(pkg.Contents, "\n") {
+		lineNo++
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		e, ok := contents.ParseLine(line)
+		if !ok || filepath.Clean(e.Path) != e.Path || e.Type == "obj" && !contents.ValidDigest(e.MD5) {
+			findings = append(findings, vdbFinding{"invalid_contents", filepath.Join(path, pkg.CPV(), "CONTENTS"), fmt.Sprintf("invalid record at line %d", lineNo)})
+			break
+		}
+	}
+	return findings
 }
 
 func writeVDBReport(w io.Writer, r vdbReport, machine bool) error {

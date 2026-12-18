@@ -2,11 +2,18 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
+	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/airencracken/arise/internal/vdb"
 )
 
 func TestDoctorVDBWithoutRepositoryOrIndex(t *testing.T) {
@@ -148,5 +155,29 @@ func TestPMSDoctorAtomGrammar(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestVDBValidationRetainsInventoryOrder(t *testing.T) {
+	old := runtime.GOMAXPROCS(1)
+	defer runtime.GOMAXPROCS(old)
+	var pkgs []vdb.Package
+	for i := range 73 {
+		pkgs = append(pkgs, vdb.Package{Category: "cat", Package: fmt.Sprintf("demo%d", i), Version: "1", EAPI: "8", PhaseEnvABI: "1",
+			Depend: "${DEPEND}", Contents: strings.Repeat("dir /usr/bin\n", 2000/(i+1)) + "broken\n"})
+	}
+	serial, err := validateVDBRecords(t.Context(), "/vdb", pkgs)
+	if err != nil || len(serial.Findings) != 2*len(pkgs) || len(serial.Rebuilds) != len(pkgs) {
+		t.Fatalf("serial validation: %d findings, %d rebuilds, %v", len(serial.Findings), len(serial.Rebuilds), err)
+	}
+	runtime.GOMAXPROCS(6)
+	got, err := validateVDBRecords(t.Context(), "/vdb", pkgs)
+	if err != nil || !reflect.DeepEqual(got, serial) {
+		t.Fatalf("parallel validation changed report: %v", err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if partial, err := validateVDBRecords(ctx, "/vdb", pkgs); !errors.Is(err, context.Canceled) || partial.Records != 0 {
+		t.Fatalf("canceled validation returned %d records, %v", partial.Records, err)
 	}
 }

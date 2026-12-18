@@ -262,6 +262,8 @@ Update the selected targets. Use @code{--update --deep @@world} to include depen
 @item uninstall @var{atoms@dots{}}
 Verify and execute journaled package removal. Use @option{--pretend} for a
 read-only proposal.
+Removal uses installed records and works without a search index.
+Resolve active journals and incomplete installed records first.
 Accepts unambiguous package names or category/package atoms, optionally
 restricted by version, slot, or repository. All matching installed versions
 are selected. @code{unmerge} and @code{remove} are aliases.

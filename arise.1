@@ -512,6 +512,8 @@ dependencies.
 [\fIflags\fR] \fBuninstall\fR \fIatoms...\fR
 Verify and execute journaled removal. Use \fB\-\-pretend\fR for a read-only
 proposal.
+Removal uses installed records and works without a search index.
+Resolve active journals and incomplete installed records first.
 Accepts unambiguous package names or category/package atoms, optionally
 restricted by version, slot, or repository. All matching installed versions
 are selected. \fBunmerge\fR and \fBremove\fR are aliases.

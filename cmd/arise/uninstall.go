@@ -12,7 +12,6 @@ import (
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/binpkg"
 	"github.com/airencracken/arise/internal/graph"
-	"github.com/airencracken/arise/internal/ingest"
 	"github.com/airencracken/arise/internal/installedquery"
 	"github.com/airencracken/arise/internal/merge"
 	"github.com/airencracken/arise/internal/oplock"
@@ -21,9 +20,10 @@ import (
 	"github.com/airencracken/arise/internal/rebuild"
 	"github.com/airencracken/arise/internal/recoveryset"
 	"github.com/airencracken/arise/internal/resolve"
+	"github.com/airencracken/arise/internal/vdb"
 )
 
-func runUninstall(args []string, dbPath, repoDir string) {
+func runUninstall(args []string, repoDir string) {
 	if err := checkActiveJournals(commandEnv("ROOT", "/")); err != nil {
 		fmt.Fprintf(os.Stderr, "uninstall: %v\n", err)
 		os.Exit(1)
@@ -33,15 +33,13 @@ func runUninstall(args []string, dbPath, repoDir string) {
 		fmt.Fprintf(os.Stderr, "uninstall: %v\n", err)
 		os.Exit(1)
 	}
-	db, err := ingest.OpenReadOnlyDB(dbPath)
+	installed, issues, err := vdb.ScanWithIssues(commandContext, *vdbDir, false)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "uninstall: open metadata: %v\n", err)
+		fmt.Fprintf(os.Stderr, "uninstall: read installed packages: %v\n", err)
 		os.Exit(1)
 	}
-	defer db.Close()
-	g, err := graph.BuildFromState(db, *vdbDir, 0)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "uninstall: build state graph: %v\n", err)
+	if len(issues) != 0 {
+		fmt.Fprintf(os.Stderr, "uninstall: incomplete installed database: %v. Run arise doctor vdb\n", issues[0])
 		os.Exit(1)
 	}
 	portageConfig, configErr := portage.LoadEffectiveConfig(*portageConfigRoot)
@@ -50,7 +48,7 @@ func runUninstall(args []string, dbPath, repoDir string) {
 		os.Exit(1)
 	}
 	saved := make(map[string]*rebuild.SavedRemoval)
-	result, err := checkUninstall(g.Nodes, resolved, portageConfig, saved)
+	result, err := checkUninstall(installed, resolved, portageConfig, saved)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "uninstall: %v\n", err)
 		os.Exit(1)
@@ -413,16 +411,18 @@ func unsupportedRemovalMessage(command string) string {
 	return fmt.Sprintf("arise: %s execution is experimental and unavailable; rerun with --pretend (live removal remains gated on the P6 journal and reverse-dependency safety)", command)
 }
 
-func checkUninstall(nodes graph.ResolverNodes, resolved []string, portageConfig *portage.Config, saved map[string]*rebuild.SavedRemoval) (*resolve.ResolveResult, error) {
-	// Removal verifies the installed state that will remain. Repository
-	// candidates cannot satisfy a removal unless they are also planned for
-	// installation, and their unexpanded cache metadata can contaminate a
-	// slotted installed CP with dependencies from a different version.
-	installed := make(graph.ResolverNodes)
-	for cp, node := range nodes {
-		if len(node.InstalledVersions) > 0 {
-			installed[cp] = &graph.PkgNode{Atom: node.Atom, InstalledVersions: node.InstalledVersions}
+func checkUninstall(pkgs []vdb.Package, resolved []string, portageConfig *portage.Config, saved map[string]*rebuild.SavedRemoval) (*resolve.ResolveResult, error) {
+	// Only installed versions can satisfy the dependencies left by a removal.
+	// Preserve every slot and its recorded USE, dependencies, and phase state.
+	installed := make(graph.ResolverNodes, len(pkgs))
+	for _, pkg := range pkgs {
+		cp := pkg.CP()
+		node := installed[cp]
+		if node == nil {
+			node = &graph.PkgNode{}
+			installed[cp] = node
 		}
+		node.InstalledVersions = append(node.InstalledVersions, pkg)
 	}
 	resolveGraph := installed.ToResolveGraph()
 	removals, err := prepareUninstallTargets(*vdbDir, resolved, resolveGraph, saved)

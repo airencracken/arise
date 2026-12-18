@@ -162,55 +162,11 @@ func fingerprintMutationState(vdbDir, worldPath, configRoot string, actions []re
 	if entries != nil {
 		policyWriter = io.MultiWriter(hash, policy)
 	}
-	// Command-facing Portage variables are part of the effective policy even
-	// though they are not files. Bind their presence and exact value so an
-	// approval produced with a temporary FEATURES/USE override cannot authorize
-	// a differently configured execution.
-	for _, name := range []string{"FEATURES", "USE", "ACCEPT_KEYWORDS", "ACCEPT_LICENSE", "ARCH", "CHOST", "CBUILD", "CTARGET", "CFLAGS", "CXXFLAGS", "CPPFLAGS", "FFLAGS", "FCFLAGS", "LDFLAGS", "MAKEOPTS", "CC", "CXX", "CPP", "AR", "AS", "LD", "NM", "OBJCOPY", "OBJDUMP", "RANLIB", "READELF", "STRIP"} {
-		value, present := os.LookupEnv(name)
-		if _, err := io.WriteString(policyWriter, "command-env\x00"+name+"\x00"+strconv.FormatBool(present)+"\x00"+value+"\x00"); err != nil {
-			return mutationStateSnapshot{}, err
-		}
+	if err := hashInstalledState(hash, policyWriter, vdbDir, entries); err != nil {
+		return mutationStateSnapshot{}, err
 	}
-	seen := make(map[string]bool)
-	inputs := []struct{ label, path string }{
-		{"vdb", vdbDir}, {"world", worldPath}, {"portage-config", configRoot},
-	}
-	for _, action := range actions {
-		if action.Atom == nil || action.RepositoryPath == "" {
-			continue
-		}
-		packageDir := filepath.Join(action.RepositoryPath, action.Atom.Category, action.Atom.Package)
-		inputs = append(inputs,
-			struct{ label, path string }{"package:" + action.Repository + ":" + action.Atom.CP(), packageDir},
-			struct{ label, path string }{"eclasses:" + action.Repository, filepath.Join(action.RepositoryPath, "eclass")},
-		)
-	}
-	for _, input := range inputs {
-		identity := input.label + "\x00" + filepath.Clean(input.path)
-		if seen[identity] {
-			continue
-		}
-		seen[identity] = true
-		var writer io.Writer = hash
-		var entryDigests map[string]string
-		inputPath := input.path
-		switch input.label {
-		case "vdb":
-			entryDigests = entries
-			resolved, err := filepath.EvalSymlinks(inputPath)
-			if err == nil {
-				inputPath = resolved
-			} else if !os.IsNotExist(err) {
-				return mutationStateSnapshot{}, fmt.Errorf("resolve installed database path: %w", err)
-			}
-		case "world":
-		default:
-			writer = policyWriter
-		}
-		if err := hashStatePathEntries(writer, input.label, inputPath, entryDigests); err != nil {
-			return mutationStateSnapshot{}, err
-		}
+	if err := hashPlanInputs(hash, policyWriter, worldPath, configRoot, actions); err != nil {
+		return mutationStateSnapshot{}, err
 	}
 	snapshot := mutationStateSnapshot{sha256: hex.EncodeToString(hash.Sum(nil))}
 	if entries == nil {
@@ -229,6 +185,76 @@ func fingerprintMutationState(vdbDir, worldPath, configRoot string, actions []re
 	snapshot.vdb = hex.EncodeToString(installed.Sum(nil))
 	snapshot.vdbEntries = entries
 	return snapshot, nil
+}
+
+// Only the installed state is known before the solver selects its inputs.
+// Keep the exact byte order shared with the final, synchronous approval check.
+func hashInstalledState(dst, policyWriter io.Writer, vdbDir string, entries map[string]string) error {
+	// Command-facing Portage variables are part of the effective policy even
+	// though they are not files. Bind their presence and exact value so an
+	// approval produced with a temporary FEATURES/USE override cannot authorize
+	// a differently configured execution.
+	for _, name := range []string{"FEATURES", "USE", "ACCEPT_KEYWORDS", "ACCEPT_LICENSE", "ARCH", "CHOST", "CBUILD", "CTARGET", "CFLAGS", "CXXFLAGS", "CPPFLAGS", "FFLAGS", "FCFLAGS", "LDFLAGS", "MAKEOPTS", "CC", "CXX", "CPP", "AR", "AS", "LD", "NM", "OBJCOPY", "OBJDUMP", "RANLIB", "READELF", "STRIP"} {
+		value, present := os.LookupEnv(name)
+		if _, err := io.WriteString(policyWriter, "command-env\x00"+name+"\x00"+strconv.FormatBool(present)+"\x00"+value+"\x00"); err != nil {
+			return err
+		}
+	}
+	resolved, err := filepath.EvalSymlinks(vdbDir)
+	if err == nil {
+		vdbDir = resolved
+	} else if !os.IsNotExist(err) {
+		return fmt.Errorf("resolve installed database path: %w", err)
+	}
+	return hashStatePathEntries(dst, "vdb", vdbDir, entries)
+}
+
+func hashPlanInputs(dst, policyWriter io.Writer, worldPath, configRoot string, actions []resolve.PkgAction) error {
+	if err := hashStatePath(dst, "world", worldPath); err != nil {
+		return err
+	}
+	seen := make(map[string]bool)
+	inputs := []struct{ label, path string }{
+		{"portage-config", configRoot},
+	}
+	for _, action := range actions {
+		if action.Atom == nil || action.RepositoryPath == "" {
+			continue
+		}
+		packageDir := filepath.Join(action.RepositoryPath, action.Atom.Category, action.Atom.Package)
+		inputs = append(inputs,
+			struct{ label, path string }{"package:" + action.Repository + ":" + action.Atom.CP(), packageDir},
+			struct{ label, path string }{"eclasses:" + action.Repository, filepath.Join(action.RepositoryPath, "eclass")},
+		)
+	}
+	for _, input := range inputs {
+		identity := input.label + "\x00" + filepath.Clean(input.path)
+		if seen[identity] {
+			continue
+		}
+		seen[identity] = true
+		if err := hashStatePath(policyWriter, input.label, input.path); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Start only after loading the installed graph. Never reuse this preview for
+// execution. A failed solve can discard the result without blocking the reader.
+func startPreviewFingerprint(vdbDir string) func(string, string, []resolve.PkgAction) (string, error) {
+	h := sha256.New()
+	done := make(chan error, 1)
+	go func() { done <- hashInstalledState(h, h, vdbDir, nil) }()
+	return func(worldPath, configRoot string, actions []resolve.PkgAction) (string, error) {
+		if err := <-done; err != nil {
+			return "", err
+		}
+		if err := hashPlanInputs(h, h, worldPath, configRoot, actions); err != nil {
+			return "", err
+		}
+		return hex.EncodeToString(h.Sum(nil)), nil
+	}
 }
 
 func hashStatePath(dst io.Writer, label, path string) error {

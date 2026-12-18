@@ -95,7 +95,7 @@ func projectCycles(ctx context.Context, s repairScenario) (cycleProjection, erro
 	if err != nil {
 		return p, err
 	}
-	unmerge, err := checkUninstall(s.nodes, old, cfg.PortageConfig, make(map[string]*rebuild.SavedRemoval))
+	unmerge, err := checkUninstall(s.pkgs, old, cfg.PortageConfig, make(map[string]*rebuild.SavedRemoval))
 	if err != nil {
 		return p, err
 	}

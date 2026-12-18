@@ -351,7 +351,7 @@ func main() {
 	case "install":
 		runInstall(cmdArgs, *dbPath, *repoPath)
 	case "uninstall", "unmerge", "remove":
-		runUninstall(cmdArgs, *dbPath, *repoPath)
+		runUninstall(cmdArgs, *repoPath)
 	case "recover":
 		runRecover(cmdArgs)
 	case "audit":

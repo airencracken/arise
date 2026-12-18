@@ -345,7 +345,7 @@ func runPythonCleanerFix(options pythonCleanerOptions, preferencePath string, re
 			return 1
 		}
 		fmt.Fprintf(os.Stdout, "Removing unavailable orphaned Python consumers: %s\n", strings.Join(removals, ", "))
-		runUninstall(removals, *dbPath, *repoPath)
+		runUninstall(removals, *repoPath)
 		report, plan, err = repairInventory(preferencePath, options.Probe)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "python-cleaner: post-removal inventory failed: %v\n", err)

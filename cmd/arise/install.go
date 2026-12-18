@@ -636,6 +636,13 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 	}
 	stateDuration := time.Since(stageStarted)
 
+	executing := !cfg.Pretend && !*preflightOnly
+	needsFingerprint := jsonMode || *savePlan != "" || *approvePlanSHA256 != "" || *approvePlan != "" || executing
+	var finishPreview func(string, string, []resolve.PkgAction) (string, error)
+	if cfg.Pretend && needsFingerprint {
+		finishPreview = startPreviewFingerprint(*vdbDir)
+	}
+
 	stageStarted = time.Now()
 	progress.setStatus("Constructing resolver graph...")
 	rg := nodes.ToResolveGraph()
@@ -687,9 +694,11 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 	stateSHA256 := ""
 	var executionState mutationStateSnapshot
 	stateFingerprintStarted := time.Now()
-	executing := !cfg.Pretend && !*preflightOnly
-	if result.Verified && (jsonMode || *savePlan != "" || *approvePlanSHA256 != "" || *approvePlan != "" || executing) {
-		if !executing {
+	if result.Verified && needsFingerprint {
+		// This timer covers the time added after solving, excluding overlap.
+		if finishPreview != nil {
+			stateSHA256, err = finishPreview(*worldFile, *portageConfigRoot, result.Install)
+		} else if !executing {
 			stateSHA256, err = mutationStateSHA256(*vdbDir, *worldFile, *portageConfigRoot, result.Install)
 		} else {
 			executionState, err = captureMutationState(*vdbDir, *worldFile, *portageConfigRoot, result.Install)

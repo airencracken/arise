@@ -188,6 +188,13 @@ func TestMutationStateSHA256DetectsPolicyAndVDBChanges(t *testing.T) {
 	if err != nil || full.sha256 != first || full.vdbEntries["cat/pkg-1/SLOT"] == "" || full.policy == "" {
 		t.Fatalf("execution state differs from plan digest or lacks validation data: %+v, %v", full, err)
 	}
+	finish := startPreviewFingerprint(vdb)
+	preview, err := finish(world, config, []resolve.PkgAction{action, action})
+	if err != nil || preview != full.sha256 {
+		t.Fatalf("preview disagrees with execution: %s, %v", preview, err)
+	}
+	// No final policy or selected inputs may be frozen before solving.
+	finish = startPreviewFingerprint(vdb)
 	if err := os.WriteFile(filepath.Join(config, "make.conf"), []byte("USE=\"test\"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -197,6 +204,16 @@ func TestMutationStateSHA256DetectsPolicyAndVDBChanges(t *testing.T) {
 	}
 	if first == second {
 		t.Fatal("policy mutation did not change state fingerprint")
+	}
+	if preview, err := finish(world, config, []resolve.PkgAction{action}); err != nil || preview != second {
+		t.Fatalf("preview missed changed policy: %s, %v", preview, err)
+	}
+	loop := filepath.Join(base, "loop")
+	if err := os.Symlink(loop, loop); err != nil {
+		t.Fatal(err)
+	}
+	if digest, err := startPreviewFingerprint(loop)(world, config, nil); err == nil || digest != "" {
+		t.Fatalf("preview authorized unreadable VDB: %q, %v", digest, err)
 	}
 }
 

@@ -49,6 +49,10 @@ arguments and metadata keys can produce repeated rows.
 | `maintain merges --check`, `maintain resume --check` | Failed merges or saved queue status. JSON cleanup previews require `--pretend`. |
 | `bug-report` | Paths of the written report and optional archive. This still creates the requested files. |
 
+For install previews, `resolution.state_fingerprint_ns` measures the
+time spent finishing the approval digest after resolution. Reading
+installed files can overlap solving. Compare wall time across versions.
+
 ## Configuration and recovery
 
 `arise --json recover plan-rollback PATH` is read-only.
