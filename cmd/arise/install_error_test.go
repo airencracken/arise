@@ -259,3 +259,30 @@ func TestRollbackBackupProgress(t *testing.T) {
 		t.Fatal("output in quiet mode")
 	}
 }
+
+func TestPreflightProgress(t *testing.T) {
+	var output bytes.Buffer
+	progress := &terminalProgress{output: true, writer: &output}
+	pkg, err := atom.Parse("dev-libs/cyrus-sasl-2.1.28-r7")
+	if err != nil {
+		t.Fatal(err)
+	}
+	action := resolve.PkgAction{Atom: pkg, Repository: "gentoo"}
+	progress.preflightStarted(1, 9, action)
+	if output.Len() != 0 {
+		t.Fatal("extra progress for short preflight")
+	}
+	for i := 1; i <= 189; i++ {
+		progress.preflightStarted(i, 189, action)
+	}
+	got := output.String()
+	if !strings.HasPrefix(got, ">>> Checking package (1 of 189) dev-libs/cyrus-sasl-2.1.28-r7::gentoo") || !strings.Contains(got, "(189 of 189)") || strings.Count(got, "\n") > 12 {
+		t.Fatalf("unexpected preflight progress %q", got)
+	}
+	progress.output = false
+	output.Reset()
+	progress.preflightStarted(1, 189, action)
+	if output.Len() != 0 {
+		t.Fatal("output in quiet mode")
+	}
+}

@@ -60,7 +60,13 @@ func TestPreflightAllRejectsEveryInvalidActionWithoutShortCircuiting(t *testing.
 			missingRepository,
 		},
 	}
-	failures := PreflightAll(result, rebuild.RebuildConfig{})
+	var checks []string
+	failures := PreflightAllContext(t.Context(), result, rebuild.RebuildConfig{}, func(index, total int, action resolve.PkgAction) {
+		checks = append(checks, fmt.Sprintf("%d/%d %s", index, total, actionLabel(action)))
+	})
+	if !reflect.DeepEqual(checks, []string{"1/3 <nil>", "2/3 cat/domain-1", "3/3 cat/repository-1"}) {
+		t.Fatalf("incomplete preflight report: %v", checks)
+	}
 	if len(failures) != 3 {
 		t.Fatalf("PreflightAll returned %d failures, want complete set of 3: %#v", len(failures), failures)
 	}
@@ -611,8 +617,14 @@ func TestExecutePreflightsWholePlanBeforeFirstRunner(t *testing.T) {
 	if err := os.MkdirAll(root, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	var preflighted, ran []string
+	var preflighted, ran, announced []string
 	err := Execute(context.Background(), result, Config{Rebuild: rebuild.RebuildConfig{RootDir: root},
+		OnPreflightStart: func(index, total int, action resolve.PkgAction) {
+			if index != len(preflighted)+1 || total != 2 {
+				t.Fatalf("progress %d/%d after %v", index, total, preflighted)
+			}
+			announced = append(announced, actionLabel(action))
+		},
 		Preflight: func(a resolve.PkgAction, _ *rebuild.RebuildConfig) error {
 			label := actionLabel(a)
 			preflighted = append(preflighted, label)
@@ -626,6 +638,9 @@ func TestExecutePreflightsWholePlanBeforeFirstRunner(t *testing.T) {
 			return nil
 		},
 	})
+	if !reflect.DeepEqual(announced, preflighted) {
+		t.Fatalf("announced %v but checked %v", announced, preflighted)
+	}
 	if err == nil || len(ran) != 0 || !reflect.DeepEqual(preflighted, []string{"cat/first-1", "cat/second-1"}) {
 		t.Fatalf("err=%v preflighted=%v ran=%v", err, preflighted, ran)
 	}

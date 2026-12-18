@@ -59,15 +59,20 @@ func (f PreflightFailure) ErrorHeading() string {
 // merge, VDB/world, journal, resume or operation-lock mutation and returns the
 // complete failure set for large-plan compatibility audits.
 func PreflightAll(result *resolve.ResolveResult, base rebuild.RebuildConfig) []PreflightFailure {
-	return PreflightAllContext(context.Background(), result, base)
+	return PreflightAllContext(context.Background(), result, base, nil)
 }
 
-func PreflightAllContext(ctx context.Context, result *resolve.ResolveResult, base rebuild.RebuildConfig) []PreflightFailure {
+type PreflightProgress func(index, total int, action resolve.PkgAction)
+
+func PreflightAllContext(ctx context.Context, result *resolve.ResolveResult, base rebuild.RebuildConfig, onStart PreflightProgress) []PreflightFailure {
 	if result == nil || !result.Verified || result.Verification != resolve.VerificationVerified || len(result.Conflicts) != 0 {
 		return []PreflightFailure{{Err: fmt.Errorf("refusing non-verified plan")}}
 	}
 	var failures []PreflightFailure
-	for _, action := range result.Install {
+	for index, action := range result.Install {
+		if onStart != nil {
+			onStart(index+1, len(result.Install), action)
+		}
 		actionCfg := actionRebuildConfig(base, action)
 		if err := preflightAction(ctx, action, &actionCfg); err != nil {
 			failures = append(failures, PreflightFailure{Action: action, Err: err})
@@ -105,6 +110,7 @@ type Config struct {
 	AcquireMutationLock   MutationLockAcquirer
 	Runner                PackageRunner
 	Preflight             ActionPreflight
+	OnPreflightStart      PreflightProgress
 	OnActionStart         func(index, total int, action resolve.PkgAction)
 	OnActionInstall       func(index, total int, action resolve.PkgAction)
 	OnActionStage         func(index, total int, action resolve.PkgAction, stage string)
@@ -231,6 +237,9 @@ func Execute(ctx context.Context, result *resolve.ResolveResult, cfg Config) (re
 	for index, action := range result.Install {
 		actionCfg := actionRebuildConfig(cfg.Rebuild, action)
 		actionCfg.StageForInstall = !actionCfg.BuildOnly && !actionCfg.BuildPackage && cfg.Jobs > 1 && len(result.Install) > 1 && len(result.Uninstall) == 0 && action.Action == "install" && action.MergeType != "binary"
+		if cfg.OnPreflightStart != nil {
+			cfg.OnPreflightStart(index+1, len(result.Install), action)
+		}
 		if err := cfg.Preflight(action, &actionCfg); err != nil {
 			return fmt.Errorf("executor: %w", PreflightFailure{Action: action, Err: err})
 		}

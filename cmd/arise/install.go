@@ -165,10 +165,22 @@ func reportArchiveReuse(progress *terminalProgress, decisions []recoveryset.Reus
 	}
 }
 
+func (p *terminalProgress) preflightStarted(current, total int, action resolve.PkgAction) {
+	if total < 10 || !progressMilestone(current, total) {
+		return
+	}
+	p.message(fmt.Sprintf(">>> Checking package (%d of %d) %s", current, total, executionActionLabel(action)))
+}
+
+// Show the first and last package and about ten intermediate updates.
+func progressMilestone(current, total int) bool {
+	return total > 0 && (current == 1 || current == total || current%((total+9)/10) == 0)
+}
+
 // Large updates can spend minutes capturing the old packages before
 // the first commit. Keep this separate from installation completion.
 func (p *terminalProgress) backupStarted(current, total int) {
-	if total < 2 || (current != 1 && current != total && current%((total+9)/10) != 0) {
+	if total < 2 || !progressMilestone(current, total) {
 		return
 	}
 	p.message(fmt.Sprintf(">>> Preparing rollback backup (%d of %d)", current, total))
@@ -984,7 +996,8 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 			fmt.Fprintf(os.Stderr, "Preflight could not prepare work directory %s: %v\n", rebuildCfg.WorkDirBase, err)
 			exitAfterRuntimeProfiles(1)
 		}
-		failures := executor.PreflightAllContext(commandContext, result, *rebuildCfg)
+		progress := &terminalProgress{output: !cfg.Quiet && !jsonMode, writer: os.Stderr}
+		failures := executor.PreflightAllContext(commandContext, result, *rebuildCfg, progress.preflightStarted)
 		if len(failures) > 0 {
 			fmt.Fprintf(os.Stderr, "Preflight found %d issue(s) across %d installs and %d blocker removals:\n\n", len(failures), len(result.Install), len(result.Uninstall))
 			for _, failure := range failures {
@@ -1191,6 +1204,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 			Rebuild:      *rebuildCfg, ResumePath: *resumeFile,
 			Jobs: cfg.Jobs, LoadAverage: cfg.LoadAverage, TmpdirRequireFreeGB: resumeOptions.SpaceReserve,
 			ValidateLocked: mutationGuard.validate, RecordLockedMutation: mutationGuard.record, PrepareMutation: prepareMutation,
+			OnPreflightStart: executionProgress.preflightStarted,
 			OnSpaceWait: func(path string, available, required uint64) {
 				executionProgress.message(fmt.Sprintf("%s %s has insufficient free space; package parallelism reduced (free: %s, required: %s)", colorExecutionStage("Warning:"), path, formatSize(int64(available)), formatSize(int64(required))))
 			},
