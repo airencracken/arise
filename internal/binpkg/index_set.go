@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -24,13 +25,31 @@ type IndexSet struct {
 	byPath   map[string]string
 	raw      []byte
 	files    map[string]os.FileInfo
+	handles  map[string]*os.File
 	codecs   map[string]string
 	original map[string][]byte
 }
 
+// Close releases the inodes pinned while the caller inspected the archives.
+func (index *IndexSet) Close() {
+	for _, f := range index.handles {
+		f.Close()
+	}
+	index.handles = nil
+}
+
 // ReadIndexSet also handles a directory with only compressed indexes.
-func ReadIndexSet(ctx context.Context, dir string) (*IndexSet, error) {
-	index := &IndexSet{byPath: map[string]string{}, files: map[string]os.FileInfo{}, codecs: map[string]string{}, original: map[string][]byte{}}
+// The caller must Close the snapshot when done.
+func ReadIndexSet(ctx context.Context, dir string) (_ *IndexSet, err error) {
+	index := &IndexSet{
+		byPath: map[string]string{}, files: map[string]os.FileInfo{},
+		handles: map[string]*os.File{}, codecs: map[string]string{}, original: map[string][]byte{},
+	}
+	defer func() {
+		if err != nil {
+			index.Close()
+		}
+	}()
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil, err
@@ -40,14 +59,21 @@ func ReadIndexSet(ctx context.Context, dir string) (*IndexSet, error) {
 		if name != "Packages" && !strings.HasPrefix(name, "Packages.") {
 			continue
 		}
-		info, err := entry.Info()
+		// An unlink followed by a create can recycle both the inode and
+		// timestamps in one clock tick. Pin the original until publication.
+		f, err := os.OpenFile(filepath.Join(dir, name), os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+		if err != nil {
+			return nil, err
+		}
+		index.handles[name] = f
+		info, err := f.Stat()
 		if err != nil {
 			return nil, err
 		}
 		if !info.Mode().IsRegular() || info.Sys().(*syscall.Stat_t).Nlink != 1 || info.Size() > maxPackagesIndexBytes {
 			return nil, fmt.Errorf("unsafe package index %q", name)
 		}
-		data, err := os.ReadFile(filepath.Join(dir, name))
+		data, err := io.ReadAll(io.LimitReader(f, maxPackagesIndexBytes+1))
 		if err != nil {
 			return nil, err
 		}
@@ -154,6 +180,9 @@ func (index *IndexSet) filter(remove map[string]bool, now time.Time) ([]byte, er
 }
 
 func (index *IndexSet) check(tree *os.Root) error {
+	if index.handles == nil {
+		return fmt.Errorf("closed Packages snapshot")
+	}
 	entries, err := fs.ReadDir(tree.FS(), ".")
 	if err != nil {
 		return err
@@ -170,8 +199,23 @@ func (index *IndexSet) check(tree *os.Root) error {
 		if err != nil {
 			return err
 		}
-		if old == nil || !os.SameFile(old, info) || old.Mode() != info.Mode() || old.Size() != info.Size() || !old.ModTime().Equal(info.ModTime()) || old.Sys().(*syscall.Stat_t).Ctim != info.Sys().(*syscall.Stat_t).Ctim {
+		if old == nil || !os.SameFile(old, info) || old.Mode() != info.Mode() ||
+			old.Size() != info.Size() || !old.ModTime().Equal(info.ModTime()) ||
+			old.Sys().(*syscall.Stat_t).Ctim != info.Sys().(*syscall.Stat_t).Ctim {
 			return fmt.Errorf("%s changed during index update", name)
+		}
+		// In-place changes can also fall within one timestamp tick.
+		want := index.original[name]
+		var buf [32768]byte
+		for offset := 0; offset < len(want); {
+			block := buf[:min(len(want)-offset, len(buf))]
+			if _, err := index.handles[name].ReadAt(block, int64(offset)); err != nil {
+				return err
+			}
+			if !bytes.Equal(block, want[offset:offset+len(block)]) {
+				return fmt.Errorf("%s content changed during index update", name)
+			}
+			offset += len(block)
 		}
 	}
 	if found != len(index.files) {

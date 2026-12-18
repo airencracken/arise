@@ -157,6 +157,9 @@ func Run(ctx context.Context, o Options, now time.Time) (Report, error) {
 			err = p.distfiles(o, files, inv, cutoff)
 		case "binpkgs":
 			err = p.packages(ctx, o, inv, cutoff)
+			if p.index != nil {
+				defer p.index.Close()
+			}
 		case "cache", "builds":
 			err = p.scratch(ctx, o, now, false)
 		}

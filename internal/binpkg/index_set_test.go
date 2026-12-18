@@ -9,7 +9,7 @@ import (
 )
 
 func TestIndexSetRejectsConcurrentChange(t *testing.T) {
-	for _, change := range []string{"added", "removed", "replaced"} {
+	for _, change := range []string{"added", "removed", "replaced", "in-place"} {
 		t.Run(change, func(t *testing.T) {
 			dir := t.TempDir()
 			tree, err := os.OpenRoot(dir)
@@ -35,7 +35,10 @@ func TestIndexSetRejectsConcurrentChange(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if change != "added" {
+			defer set.Close()
+			if change == "in-place" {
+				compressed[len(compressed)-1] ^= 1
+			} else if change != "added" {
 				if err := os.Remove(path + ".gz"); err != nil {
 					t.Fatal(err)
 				}

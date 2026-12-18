@@ -92,6 +92,7 @@ func publishBuiltGPKG(ctx context.Context, cfg *RebuildConfig, builder *imagepol
 	if err != nil {
 		return "", err
 	}
+	defer index.Close()
 	cpv := category + "/" + pf
 	buildID := nextBuildID(index.Parsed, cpv)
 	parsed, err := atom.Parse(cpv)
