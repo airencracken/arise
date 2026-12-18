@@ -62,7 +62,7 @@ func (p *plan) packages(ctx context.Context, o Options, inv *inventory, before t
 	if _, err := os.Lstat(o.Pkgdir); os.IsNotExist(err) {
 		return nil
 	}
-	index, err := readIndex(ctx, o.Pkgdir)
+	index, err := binpkg.ReadIndexSet(ctx, o.Pkgdir)
 	if err != nil {
 		return err
 	}
@@ -119,10 +119,8 @@ func (p *plan) packages(ctx context.Context, o Options, inv *inventory, before t
 		if depth == 2 && !strings.HasPrefix(rel, a.CP()+"/") {
 			return nil
 		}
-		if index != nil {
-			if expected := index.byPath[rel]; expected != "" && expected != meta.CPV() {
-				return fmt.Errorf("Packages identity mismatch for %q", rel)
-			}
+		if expected := index.CPV(rel); expected != "" && expected != meta.CPV() {
+			return fmt.Errorf("Packages identity mismatch for %q", rel)
 		}
 		key := a.CP() + ":" + meta.Slot + "::" + meta.Repository + " " + meta.CHOST
 		groups[key] = append(groups[key], archive{path, meta.CPV(), a.Version, info})
@@ -213,13 +211,18 @@ func (p plan) remove(ctx context.Context, o Options, now time.Time) error {
 		}
 		return name, ctx.Err()
 	}
+	var paths []string
 	for _, c := range p.items {
-		if _, err := check(c); err != nil {
+		path, err := check(c)
+		if err != nil {
 			return err
+		}
+		if p.kind == "binpkgs" {
+			paths = append(paths, path)
 		}
 	}
 	if p.kind == "binpkgs" {
-		if err := p.index.publish(ctx, tree, dir, p.items, now); err != nil {
+		if err := p.index.Remove(ctx, tree, paths, now); err != nil {
 			return err
 		}
 	}

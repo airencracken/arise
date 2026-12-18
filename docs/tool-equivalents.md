@@ -39,8 +39,9 @@ arise clean distfiles --older-than 2w --apply
 
 The default scan retains downloads listed in repository Manifests and
 binary versions still in the tree. Arise also checks installed package
-records and saved archive names for versions that left the tree. If a
-saved build never recorded those names, review old downloads manually.
+records and saved archive names, even if the ebuild changed without a
+version bump. If a build never recorded those names, review old downloads
+manually.
 Keep a separate copy of irreplaceable files. Use the configured cache
 directories only, and finish repository syncs and package operations first.
 
@@ -52,7 +53,7 @@ default. Arise skips recovery sets and unreadable archives. It updates
 matching package indexes together, preserving their compression. Supported
 formats include plain text, gzip, bzip2, xz, zstd, LZ4, lzip, and lzop.
 Keep the corresponding tools installed for external codecs. Signed,
-inconsistent, or unknown companion indexes block binary cleanup.
+inconsistent, or unknown companion indexes block binary cleanup and publication.
 
 Build cleanup uses [Arise tracking records](rescue.md#reclaim-abandoned-build-space)
 and leaves untracked directories alone. Cache cleanup only considers

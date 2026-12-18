@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/airencracken/arise/internal/binpkg"
 	"github.com/airencracken/arise/internal/ingest"
 	"github.com/airencracken/arise/internal/journal"
 	"github.com/airencracken/arise/internal/oplock"
@@ -53,7 +54,7 @@ type plan struct {
 	issue string
 	kind  string
 	items []candidate
-	index *packageIndex
+	index *binpkg.IndexSet
 }
 
 func (p *plan) add(path, reason string, info os.FileInfo) {

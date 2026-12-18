@@ -572,3 +572,80 @@ func TestPMSBinaryRequiredUse(t *testing.T) {
 		})
 	}
 }
+
+func TestPublishBuiltGPKGCompanionIndexes(t *testing.T) {
+	for _, mode := range []string{"matching", "compressed-only", "stale", "signed"} {
+		t.Run(mode, func(t *testing.T) {
+			cfg := &RebuildConfig{PackageDir: t.TempDir()}
+			image := t.TempDir()
+			if err := os.WriteFile(filepath.Join(image, "demo"), []byte("test"), 0644); err != nil {
+				t.Fatal(err)
+			}
+			publish := func() (string, error) {
+				return publishBuiltGPKG(t.Context(), cfg, nil, "app-misc", "demo-1", image, map[string]string{"CATEGORY": "app-misc", "PF": "demo-1", "SLOT": "0", "EAPI": "8"}, nil)
+			}
+			if _, err := publish(); err != nil {
+				t.Fatal(err)
+			}
+			path := filepath.Join(cfg.PackageDir, "Packages")
+			plain, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for suffix, codec := range map[string]string{".gz": "gzip", ".zst": "zstd"} {
+				raw := plain
+				if mode == "stale" && suffix == ".gz" {
+					raw = []byte("PACKAGES: 0\n\n")
+				}
+				data, err := binpkg.EncodeIndex(t.Context(), codec, raw)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(path+suffix, data, 0640); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if mode == "compressed-only" {
+				if err := os.Remove(path); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if mode == "signed" {
+				if err := os.WriteFile(path+".sig", []byte("signature"), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			_, err = publish()
+			if mode == "signed" || mode == "stale" {
+				if err == nil {
+					t.Fatal("published with unsafe index")
+				}
+				if _, err := os.Stat(filepath.Join(cfg.PackageDir, "app-misc/demo/demo-1-2.gpkg.tar")); !os.IsNotExist(err) {
+					t.Fatalf("unexpected artifact: %v", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			index, err := binpkg.ReadPackagesIndex(path)
+			if err != nil || len(index.Packages) != 2 || index.Packages[1]["BUILD_ID"] != "2" {
+				t.Fatalf("index=%+v err=%v", index, err)
+			}
+			want, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, suffix := range []string{".gz", ".zst"} {
+				data, err := os.ReadFile(path + suffix)
+				if err != nil {
+					t.Fatal(err)
+				}
+				got, _, err := binpkg.DecodeIndex(t.Context(), "Packages"+suffix, data)
+				if err != nil || !bytes.Equal(got, want) {
+					t.Errorf("%s stale: %v", suffix, err)
+				}
+			}
+		})
+	}
+}

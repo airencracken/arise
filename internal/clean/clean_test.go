@@ -378,3 +378,38 @@ func TestMissingManifestDoesNotDiscardKnownDownload(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestInstalledArchivesAfterSameVersionRefresh(t *testing.T) {
+	for _, deep := range []bool{false, true} {
+		t.Run(fmt.Sprintf("deep=%t", deep), func(t *testing.T) {
+			o := fixture(t)
+			o.Deep = deep
+			install(t, o, "app-test/foo-1")
+			cmd := exec.CommandContext(t.Context(), "bzip2", "-c")
+			cmd.Stdin = strings.NewReader("declare -x A=\"original.tar.gz\"\nAA='original.tar.gz optional.tar.xz'\n")
+			data, err := cmd.Output()
+			if err != nil {
+				t.Fatal(err)
+			}
+			put(t, o.VDB+"/app-test/foo-1/environment.bz2", string(data))
+			for _, name := range []string{"original.tar.gz", "optional.tar.xz", "foo.tar.gz", "unused.zip"} {
+				put(t, o.Distdir+"/"+name, "offline")
+			}
+			for _, apply := range []bool{false, true} {
+				o.Apply = apply
+				result, err := Run(t.Context(), o, time.Now().Add(time.Hour))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if items := result.Sections[0].Items; len(items) != 1 || filepath.Base(items[0].Path) != "unused.zip" {
+					t.Fatalf("apply=%t: %+v", apply, items)
+				}
+			}
+			for _, name := range []string{"original.tar.gz", "optional.tar.xz", "foo.tar.gz"} {
+				if _, err := os.Stat(o.Distdir + "/" + name); err != nil {
+					t.Fatal(err)
+				}
+			}
+		})
+	}
+}

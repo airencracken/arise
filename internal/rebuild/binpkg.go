@@ -78,12 +78,22 @@ func publishBuiltGPKG(ctx context.Context, cfg *RebuildConfig, builder *imagepol
 	}
 	defer unlockPackageIndex(lock)
 	indexPath := filepath.Join(cfg.PackageDir, "Packages")
-	index, err := readOrCreatePackageIndex(indexPath)
+	portageLock, err := oplock.TryAcquirePath(indexPath)
+	if err != nil {
+		return "", fmt.Errorf("rebuild: lock Packages: %w", err)
+	}
+	defer portageLock.Release()
+	tree, err := os.OpenRoot(cfg.PackageDir)
+	if err != nil {
+		return "", err
+	}
+	defer tree.Close()
+	index, err := binpkg.ReadIndexSet(ctx, cfg.PackageDir)
 	if err != nil {
 		return "", err
 	}
 	cpv := category + "/" + pf
-	buildID := nextBuildID(index, cpv)
+	buildID := nextBuildID(index.Parsed, cpv)
 	parsed, err := atom.Parse(cpv)
 	if err != nil || parsed.Version == nil {
 		return "", fmt.Errorf("rebuild: invalid package identity %s", cpv)
@@ -164,8 +174,7 @@ func publishBuiltGPKG(ctx context.Context, cfg *RebuildConfig, builder *imagepol
 	if err != nil {
 		return "", fmt.Errorf("rebuild: index published GPKG: %w", err)
 	}
-	index.Packages = append(index.Packages, entry)
-	if err := binpkg.WritePackagesIndexContext(ctx, indexPath, index, time.Now().UTC()); err != nil {
+	if err := index.Append(ctx, tree, entry, time.Now().UTC()); err != nil {
 		return "", fmt.Errorf("rebuild: publish Packages index: %w", err)
 	}
 	return destination, nil
@@ -189,17 +198,6 @@ func lockPackageIndex(packageDir string) (*os.File, error) {
 func unlockPackageIndex(lock *os.File) {
 	_ = syscall.Flock(int(lock.Fd()), syscall.LOCK_UN)
 	_ = lock.Close()
-}
-
-func readOrCreatePackageIndex(path string) (*binpkg.PackagesIndex, error) {
-	index, err := binpkg.ReadPackagesIndex(path)
-	if err == nil {
-		return index, nil
-	}
-	if errors.Is(err, os.ErrNotExist) {
-		return &binpkg.PackagesIndex{Header: map[string]string{"VERSION": "0"}}, nil
-	}
-	return nil, fmt.Errorf("rebuild: read Packages index: %w", err)
 }
 
 func nextBuildID(index *binpkg.PackagesIndex, cpv string) uint64 {

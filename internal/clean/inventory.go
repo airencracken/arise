@@ -10,7 +10,9 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
+	"sync"
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/distfiles"
@@ -81,22 +83,11 @@ func inventoryFor(ctx context.Context, o Options, local map[string]bool, backup 
 			return nil, fmt.Errorf("repository %q: %w", repo, err)
 		}
 	}
-	if local != nil {
-		for _, pkg := range pkgs {
-			if inv.available[pkg.CPV()] {
-				continue
-			}
-			if err := ctx.Err(); err != nil {
-				return nil, err
-			}
-			path := filepath.Join(o.VDB, pkg.CPV(), "environment.bz2")
-			names, err := savedDownloads(path)
-			if err != nil {
-				return nil, fmt.Errorf("%s: %w", path, err)
-			}
-			for _, name := range names {
-				inv.downloads[name] = true
-			}
+	// A replacement ebuild (even at the same CPV) can name different
+	// sources. Keep the filenames recorded at installation as well.
+	if len(local) > 0 {
+		if err := inv.keepSavedDownloads(ctx, o.VDB, pkgs); err != nil {
+			return nil, err
 		}
 	}
 	for _, task := range backup {
@@ -285,6 +276,41 @@ func (inv *inventory) canRebuild(cpv string) bool {
 		}
 	}
 	return len(inv.sources[cpv]) > 0
+}
+
+// Decompression is CPU intensive. Bound simultaneous environments and
+// merge in VDB order so errors are deterministic and the map has one writer.
+func (inv *inventory) keepSavedDownloads(ctx context.Context, root string, pkgs []vdb.Package) error {
+	type result struct {
+		names []string
+		err   error
+	}
+	results := make([]result, len(pkgs))
+	workers := min(len(pkgs), runtime.GOMAXPROCS(0), 6)
+	var wg sync.WaitGroup
+	for worker := range workers {
+		wg.Go(func() {
+			for i := worker; i < len(pkgs) && ctx.Err() == nil; i += workers {
+				path := filepath.Join(root, pkgs[i].CPV(), "environment.bz2")
+				names, err := savedDownloads(path)
+				if err != nil {
+					results[i].err = fmt.Errorf("%s: %w", path, err)
+					return
+				}
+				results[i].names = names
+			}
+		})
+	}
+	wg.Wait()
+	for _, r := range results {
+		if r.err != nil {
+			return r.err
+		}
+		for _, name := range r.names {
+			inv.downloads[name] = true
+		}
+	}
+	return ctx.Err()
 }
 
 // Portage often omits SRC_URI from the VDB. A and AA in the saved
