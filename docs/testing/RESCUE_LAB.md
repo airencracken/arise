@@ -280,8 +280,25 @@ through that link. The [regression test](../../internal/phaseproto/staging_test.
 checks the relative link and rejects redirects outside the image for
 EAPIs 7–9, with and without Prefix. After reboot, all 138 remaining
 actions and 288 prerequisites matched. Arise 0.1.1 installed and finalized
-`rust-bin-1.99.1` on the retry. The full upgrade and post-reboot checks
-are still open.
+`rust-bin-1.99.1` on the retry. All 138 remaining actions completed,
+including Firefox and Chrome. The transaction exited 0, cleared its resume
+file, and left the world file unchanged.
+
+After reboot, the VDB check found no invalid records among 1,309 packages.
+PostgreSQL and Redis returned their seeded values. Vim exited successfully,
+Firefox and Subversion reported their versions, Python imported SSL, and
+Clang 23 compiled a program that ran. A verified deep world preview had
+zero actions and zero deferred updates.
+
+The dependency check still exited 1. All 39 findings matched the original
+report individually. The rescue report had one fewer ELF finding and no
+new findings. A clean world preview does not imply a healthy installation.
+
+Three protected OpenRC scripts still sourced a removed helper at shutdown.
+After reviewing the diffs, we used `arise dispatch-conf` on `localmount`,
+`netmount`, and `mount-ro` under `/etc/init.d`. The mount errors cleared.
+The guest lacks a hardware clock, so the separate clock warning remained.
+Review pending init scripts before rebooting.
 
 ### Distinguish savedconfig output from policy changes
 

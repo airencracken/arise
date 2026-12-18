@@ -9,7 +9,7 @@
 | A completed update | [Preview a rollback](#preview-a-rollback) |
 | Local configuration | [Recover a previous file](#recover-a-previous-file) |
 
-These instructions use Arise 0.1.1 unless stated otherwise.
+These instructions use Arise 0.1.2 unless stated otherwise.
 Back up the
 installed database, configuration, resume files, and journals before repair.
 **On 0.0.64 a recovery preview can apply changes.**
@@ -81,7 +81,7 @@ Piped answers cannot approve a repair. For automation, use the
 
 ## Test the repaired program
 
-**Arise 0.1.1** distinguishes static checks from functional tests.
+**Arise 0.1.2** distinguishes static checks from functional tests.
 A clean database can coexist with a broken compiler. Guided rescue prints
 suggested tests for supported packages after a repair. Running them is
 a separate decision.
@@ -336,7 +336,7 @@ arise doctor deps --suggest
 arise doctor deps --without virtual/example-1 virtual/other-2
 ```
 
-Arise 0.1.1 groups version, slot/subslot binding, and USE failures
+Arise 0.1.2 groups version, slot/subslot binding, and USE failures
 under **Installed providers outside recorded requirements**. Use
 `arise --verbose doctor deps` to see the consumers or read
 `provider_conflicts` in the JSON from `doctor deps` or `doctor rescue`.
@@ -1063,7 +1063,7 @@ symbols imported by versioned Clang drivers. It works with a mounted
 Status 1 means the inspection failed or found a problem. Static drivers
 and drivers that delegate registration can require manual verification.
 
-Arise 0.1.1 lists the affected slots in a rebuild preview when
+Arise 0.1.2 lists the affected slots in a rebuild preview when
 inspection finds missing backends. JSON includes `rebuild_preview_targets`
 in that case. A missing file, unreadable driver, or indirect linkage alone
 does not qualify. The preview requires a suitable repository on the
