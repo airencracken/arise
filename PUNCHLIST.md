@@ -122,9 +122,11 @@ the [test reports](docs/audits/README.md) for reproducible results.
   the correct build and dependency closure or fail before changing ROOT,
   the VDB or a usable cached instance.
 
-- [ ] **N11 — Expand Python rescue.** Repeat the CPython 3.14.10 rescue with
-  the full Gentoo Python ebuild and real reverse dependencies on a fresh
-  stage3. Interrupt a multi-package rebuild across a target migration.
+- [ ] **N11 — Expand Python rescue.** Exercise the
+  [six proposed bootstrap levels](ROADMAP.md#proposed-python-bootstrap-levels).
+  Repeat the CPython 3.14.10 rescue with the full Gentoo Python ebuild
+  and real reverse dependencies on a fresh stage3. Interrupt a multi-package
+  rebuild across a target migration.
   Follow the [temporary launcher trials](docs/audits/BOOTSTRAP_2026-12-14.md)
   with permanent package repairs. Resolve the OpenSSH and OpenSSL build
   conflict and test the [blocker rehearsal](docs/audits/BOOTSTRAP_2026-12-14.md#blocker-replacement-rehearsal)

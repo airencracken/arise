@@ -38,6 +38,35 @@ downloads, disk requirements, rebuilds, removals, and configuration changes.
 Revalidate approval, preserve rollback data, and check the result after
 each stage. Stop for new decisions and report outstanding problems.
 
+### Proposed Python bootstrap levels
+
+Start with the least invasive option that can restore a usable interpreter.
+These levels describe a proposed recovery order. The existing
+[launcher and bootstrap commands](docs/rescue.md#start-portage-without-a-backup)
+cover parts of levels 1 and 2. The [six startup trials](docs/audits/BOOTSTRAP_2026-12-14.md)
+required surviving Python libraries and Portage modules.
+
+| Level | Recovery source | What to try |
+|---|---|---|
+| 1 | Installed files | Bypass a broken dispatcher or restore missing links from verified ownership records. |
+| 2 | Installed shared library | Link a temporary interpreter against the matching libpython and use the surviving standard library. |
+| 3 | Local binary packages | Verify cached archives and extract a compatible private runtime with its dependencies. |
+| 4 | Trusted binhost | Fetch signed packages for the target architecture, ABI, and required libraries. |
+| 5 | Detached stage3 | Use a verified, separate runtime to repair a mounted target without relying on its interpreter. |
+| 6 | Verified source | Build a minimal CPython with the surviving native toolchain and no installed Python. |
+
+Preview the required inputs, trust checks, and writes before changing
+levels. Never silently fetch code or relax verification. Keep the temporary
+runtime separate from the target. Use Arise to repair installed packages
+and rebuild consumers, then verify the normal interpreter, imports,
+dispatchers, and emerge. Preserve the original world file and local edits.
+
+**Acceptance test.** In a disposable guest, remove every Python executable,
+libpython, standard library, python-exec, Portage module, and cached Python
+package. Start with static Arise, a trusted repository snapshot, a native
+toolchain, and verified sources. Interrupt the repair, resume it, finish
+a world update, reboot, and verify both package managers.
+
 ## 0.1.3 · Difficult upgrades
 
 Preserve the fast path for routine plans. On difficult graphs, compare
