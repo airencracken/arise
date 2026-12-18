@@ -741,7 +741,7 @@ ___arise_prepare_commands() {
 	[[ $___ARISE_COMMAND_DIR != *:* ]] || { printf 'command directory contains a colon\n' >&2; return 1; }
 	{
 		declare -f ___arise_abort_owner die ___arise_helper_failure ___arise_import_options ___arise_external_command \
-			___arise_staged_directory ___arise_install_library ___arise_library_link \
+			___arise_staged_directory ___arise_doc_destination ___arise_install_library ___arise_library_link \
 			___arise_image_path ___arise_safe_name ___arise_install_dir ___arise_install_data_file \
 			___arise_install_data_tree ___arise_special_install ___arise_install_man \
 			___arise_change_attributes ___arise_attribute_path ___arise_attribute_tree ___arise_resolve_owner ___arise_fowners ___arise_fperms \
@@ -806,12 +806,35 @@ ___arise_queue_paths() {
 }
 docompress() { ___arise_queue_paths docompress "$@"; }
 dostrip() { ___arise_queue_paths dostrip "$@"; }
+# rust-bin links its package documentation directory into /opt before
+# einstalldocs. Resolve only that one relative link. Pass the physical
+# destination to the ordinary image checks, never the link itself.
+___arise_doc_destination() {
+	local __arise_base=/usr/share/doc __arise_link __arise_dir
+	___ARISE_INSDESTTREE=$__arise_base/${PF:-package}
+	__arise_dir=${ED%/}$___ARISE_INSDESTTREE
+	if [[ -L $__arise_dir ]]; then
+		___arise_staged_directory "${__arise_dir%/*}" || return 125
+		IFS= read -r -d '' __arise_link < <(readlink -z -- "$__arise_dir") || return 125
+		[[ $__arise_link != /* ]] || return 125
+		while [[ $__arise_link == ../* && $__arise_base ]]; do
+			__arise_base=${__arise_base%/*}
+			__arise_link=${__arise_link#../}
+		done
+		___ARISE_INSDESTTREE=$__arise_base/$__arise_link
+		__arise_dir=${ED%/}$___ARISE_INSDESTTREE
+		___arise_staged_directory "$__arise_dir" && [[ -d $__arise_dir ]] || return 125
+	fi
+	___ARISE_INSDESTTREE+=${1:+/$1}
+}
 docinto() { ___arise_docinto "$@" || ___arise_helper_failure; }
 ___arise_docinto() {
 	# Portage accepts a bare docinto as a reset (cyrus-sasl, dnsmasq).
 	if (( $# == 0 )); then set -- /; fi
 	(( $# == 1 )) && [[ $1 ]] || { printf 'docinto expects a nonempty path or no arguments to reset\n'; return 1; }
-	___arise_ensure_destination "/usr/share/doc/${PF:-package}/${1#/}" || return
+	local ___ARISE_INSDESTTREE
+	___arise_doc_destination "${1#/}" || { printf 'unsafe documentation directory: %s\n' "$PF" >&2; return 125; }
+	___arise_ensure_destination "$___ARISE_INSDESTTREE" || return
 	___ARISE_DOCDESTTREE=${1#/}
 }
 dobin() { ___arise_dobin "$@" || ___arise_helper_failure; }
@@ -1516,7 +1539,8 @@ ___arise_econf() (
 dodoc() { ___arise_dodoc "$@" || ___arise_helper_failure; }
 
 ___arise_dodoc() {
-	local ___ARISE_INSDESTTREE=/usr/share/doc/${PF:-package}${___ARISE_DOCDESTTREE:+/$___ARISE_DOCDESTTREE}
+	local ___ARISE_INSDESTTREE
+	___arise_doc_destination "$___ARISE_DOCDESTTREE" || { printf 'unsafe documentation directory: %s\n' "$PF" >&2; return 125; }
 	local ___ARISE_COPY_DOCS=1
 	local -a ___ARISE_INSOPTIONS=(-m0644) ___ARISE_DIROPTIONS=(-m0755) options=()
 	[ "${1-}" = -r ] && { options=(-r); shift; }
@@ -1528,7 +1552,10 @@ newdoc() { ___arise_newdoc "$@" || ___arise_helper_failure; }
 ___arise_newdoc() {
   [[ $# == 2 ]] || { printf 'newdoc requires source and name\n'; return 1; }
   ___arise_safe_name "$2" || { printf 'newdoc requires a safe name\n'; return 1; }
-  local old=$___ARISE_INSDESTTREE oldopts=("${___ARISE_INSOPTIONS[@]}") olddiropts=("${___ARISE_DIROPTIONS[@]}"); ___ARISE_INSDESTTREE=/usr/share/doc/${PF:-package}${___ARISE_DOCDESTTREE:+/$___ARISE_DOCDESTTREE}; ___ARISE_INSOPTIONS=(-m0644); ___ARISE_DIROPTIONS=(-m0755); ___arise_newins dereference "$@"; local status=$?; ___ARISE_INSDESTTREE=$old; ___ARISE_INSOPTIONS=("${oldopts[@]}"); ___ARISE_DIROPTIONS=("${olddiropts[@]}"); return "$status"
+  local ___ARISE_INSDESTTREE
+  local -a ___ARISE_INSOPTIONS=(-m0644) ___ARISE_DIROPTIONS=(-m0755)
+  ___arise_doc_destination "$___ARISE_DOCDESTTREE" || { printf 'unsafe documentation directory: %s\n' "$PF" >&2; return 125; }
+  ___arise_newins dereference "$@"
 }
 doman() { ___arise_doman "$@" || ___arise_helper_failure; }
 

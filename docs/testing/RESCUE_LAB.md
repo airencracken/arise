@@ -272,7 +272,15 @@ BusyBox then installed `/etc/portage/savedconfig/sys-apps/busybox-1.36.1-r5`.
 The next commit stopped because the configuration tree had changed.
 The file matched BusyBox’s recorded checksum. After reboot, all 184
 remaining actions and 479 prerequisites matched. The retry committed
-`ca-certificates`. The full upgrade and post-reboot checks are still open.
+`ca-certificates`.
+
+After 46 more commits, `rust-bin-1.99.1` linked its documentation
+directory into `/opt` inside the image. Arise refused to install files
+through that link. The [regression test](../../internal/phaseproto/staging_test.go)
+checks the relative link and rejects redirects outside the image for
+EAPIs 7–9, with and without Prefix. After reboot, all 138 remaining
+actions and 288 prerequisites matched. The full upgrade and post-reboot
+checks are still open.
 
 ### Distinguish savedconfig output from policy changes
 

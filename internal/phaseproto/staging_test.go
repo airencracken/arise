@@ -403,3 +403,46 @@ func TestDocintoPortageReset(t *testing.T) {
 		}
 	}
 }
+
+// rust-bin uses dosym -r before einstalldocs copies the package documentation.
+func TestDocumentationDirectoryLink(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		for _, mode := range []string{"ordinary", "prefix"} {
+			t.Run(api+"/"+mode, func(t *testing.T) {
+				t.Parallel()
+				r := stagedBuild(t, api, `src_install() {
+	local docs=$ED/usr/share/doc/$PF target=/opt/$PF/share/doc/rust
+	dodir "$target" /usr/share/doc
+	if [[ $EAPI == 7 ]]; then
+		ln -s "../../..$target" "$docs" || die
+	else
+		dosym -r "$target" "/usr/share/doc/$PF"
+	fi
+	printf contents > README || die
+	local -a DOCS=( README )
+	einstalldocs
+	docinto "user guide"
+	newdoc README intro
+	[[ -L $docs && $(< "$ED$target/README") == contents && $(< "$ED$target/user guide/intro") == contents ]] || die "misplaced documentation"
+
+	# Changing the link after docinto must not redirect a later write.
+	unlink "$docs" || die
+	ln -s "$T" "$ED/opt/redirect" || die
+	local link
+	for link in ../../../opt/redirect ../../../../outside ../../../missing "$T" "$PF"; do
+		ln -s "$link" "$docs" || die
+		nonfatal newdoc README leaked && die "newdoc accepted $link"
+		nonfatal dodoc README && die "dodoc accepted $link"
+		nonfatal docinto subdir && die "docinto accepted $link"
+		unlink "$docs" || die
+	done
+	[[ ! -e "$T/user guide" && ! -e "$T/subdir" && ! -e "$ED/missing" ]] || die "escaped documentation directory"
+}`)
+				if mode == "prefix" {
+					r.EPrefix = "/opt/gentoo"
+				}
+				runPhaseStateSequence(t, r, false, "src_install")
+			})
+		}
+	}
+}
