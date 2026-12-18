@@ -1,7 +1,7 @@
 # PMS test results
 
-The [tested source](https://github.com/airencracken/arise/tree/8a3d27ab53b3c6c861961e253dc123a8b02ea743)
-is [Arise 0.1.2](https://github.com/airencracken/arise/releases/tag/v0.1.2) for EAPIs 7, 8, and 9. It uses
+The [tested source](https://github.com/airencracken/arise/tree/e9a439c1d0f60c60f0f20eef82e5f43a9602a7ed)
+is [Arise 0.1.3](https://github.com/airencracken/arise/releases/tag/v0.1.3) for EAPIs 7, 8, and 9. It uses
 [Gentooling 4aa7e99](https://github.com/airencracken/gentooling/tree/4aa7e99f9a436ccd6d08046cf54c07c46b51589b).
 The [chapter review](PMS_REVIEW.md#review-prose-by-chapter) is complete.
 The [release criteria](PMS.md#release-criteria) still apply.
@@ -249,7 +249,7 @@ TEST_TIMEOUT=480s GOFLAGS="-race -p=6 -parallel=8 -json" make -s test > events.j
 make test-pms test-interop test-recovery
 ```
 
-The race detector run passed in 89 Go packages. Each package had an
+The race detector run passed in 90 Go packages. Each package had an
 8-minute timeout. The separate guest runs used static test binaries.
 
 Five tests outside the three suites skipped in the race-enabled run. The
@@ -270,14 +270,21 @@ ran the full audit on the release commit and replayed it before tagging.
 Portage tested the source ebuild and installed the binary ebuild in an
 offline namespace. Arise then [built and installed itself](../../internal/rebuild/self_host_live_test.go)
 with `USE=test` in a disposable root. The installed binary reported
-`0.1.2`. The test also checked the completion script and saved environment.
+`0.1.3`. The test also checked the completion script and saved environment.
 
-We previewed `arise -pu sys-apps/arise` with 0.1.0, 0.1.1, and 0.1.2
-against the [verified overlay](https://github.com/airencracken/arise-overlay/tree/2ce69a183c108587d35afcb4a0ff85449e0da682)
+We previewed `arise -pu sys-apps/arise` with versions 0.1.0 through 0.1.3
+against the [verified overlay](https://github.com/airencracken/arise-overlay/tree/eb21ed90f4c8a82f8a52efe0b52bbd7db903d8f3)
 and an installed 0.1.0. With `sys-apps/arise ~amd64` in
-`package.accept_keywords`, all three proposed the single upgrade to 0.1.2.
-With stable keywords alone, all three proposed zero actions. All six
+`package.accept_keywords`, all four proposed the single upgrade to 0.1.3.
+With stable keywords alone, all four proposed zero actions. All eight
 previews reported the same 39 pre-existing dependency findings.
+
+In an isolated [cleanup](../tool-equivalents.md#reclaim-disk-space)
+rehearsal, the static binary kept both source archives after an ebuild
+changed without a version bump. It removed one unused download and
+one obsolete binary package. All seven compressed copies of the index
+matched the 896 remaining entries in the plain file. A second preview
+found no candidates.
 
 [Verify the static download](../rescue.md#get-arise-without-emerge)
 before using it for recovery.

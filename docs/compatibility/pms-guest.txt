@@ -1,10 +1,10 @@
 SELinux enforcing 1
---- PASS: TestPMSGuestOwnership (0.08s)
+--- PASS: TestPMSGuestOwnership (0.06s)
 --- PASS: TestPMSGuestOwnership/7 (0.02s)
 --- PASS: TestPMSGuestOwnership/8 (0.02s)
 --- PASS: TestPMSGuestOwnership/9 (0.02s)
---- PASS: TestPMSGuestLabels (0.08s)
+--- PASS: TestPMSGuestLabels (0.09s)
 --- PASS: TestPMSGuestLabels/7 (0.03s)
---- PASS: TestPMSGuestLabels/8 (0.03s)
---- PASS: TestPMSGuestLabels/9 (0.02s)
+--- PASS: TestPMSGuestLabels/8 (0.04s)
+--- PASS: TestPMSGuestLabels/9 (0.03s)
 PASS
