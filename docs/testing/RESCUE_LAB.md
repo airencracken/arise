@@ -260,8 +260,13 @@ two more commits, Python rejected a native build with `--host` but no
 `--build`. The development build now accepts the reset and defaults an
 unset `CBUILD` to `CHOST`. Both retries kept every pending action and
 prerequisite, even when independent builds changed order. The first
-preview retained 189 actions and 572 prerequisites, the second 187 and
-570. The full upgrade and post-reboot checks are still open.
+preview retained 189 actions and 572 prerequisites. The second retained
+187 actions and 570 prerequisites.
+
+Cyrus SASL 2.1.28-r7 then installed and finalized in the clone. In a
+separate test with the Manifest-verified Python 3.14.10 source, configure
+failed with `--host` alone and succeeded with matching `--host` and
+`--build`. The full upgrade and post-reboot checks are still open.
 
 To check repeated interruptions yourself, save the preview before
 retrying. Run the following from a source checkout on the test system.
