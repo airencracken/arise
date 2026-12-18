@@ -31,9 +31,14 @@ Start with a verified amd64 OpenRC stage3 in a disposable guest. Use its
 world file. Add `www-servers/lighttpd` to world. Set
 `www-servers/lighttpd -brotli -lua` in `package.use` for a static file
 server. Record both choices. Copy the candidate and the check script to
-the guest. Save a baseline with `arise doctor vdb` and `arise doctor deps`.
+the guest. Check the baseline before building. If you exclude the root
+`/dev` tree during extraction, keep nested directories named `dev`. The
+dhcpcd package installs a plugin under `/usr/lib64/dhcpcd/dev/`.
 
 ```sh
+arise doctor vdb
+arise doctor deps
+arise doctor linkage
 arise index
 arise --json --pretend --save-plan server --jobs 2 --compiler-jobs 4 -uDN @world >before.json
 python3 check_server_world.py before.json
@@ -55,6 +60,8 @@ Lighttpd bound to loopback, fetch it with curl, and compare the bytes.
 arise recover status
 arise doctor vdb
 arise doctor deps
+arise doctor linkage
+arise --pretend revdep-rebuild
 arise --json --pretend --jobs 2 --compiler-jobs 4 -uDN @world >after.json
 python3 check_server_world.py --after after.json
 ```
@@ -67,8 +74,37 @@ ordered actions on a fresh copy. Each guest needs its own plan approval.
 stage3 `20261217T134558Z` and Gentoo tree `f33e2216e37c` completed all 11
 source actions in one run with `userpriv usersandbox` requested. The
 guest started with 292 records. After reboot, all 298 records passed
-both doctor checks, world was unchanged, and the next deep preview had
-zero actions. Lighttpd served the exact probe file to curl on loopback.
+the VDB and dependency checks, world was unchanged, and the next deep
+preview had zero actions. Lighttpd served the exact probe file to curl on loopback.
+
+**Rollback and retry.** On a copy of the upgraded disk, we restored the
+five saved packages twice, rebooting and verifying the set after each
+restore. Both runs retained all six additions, a local edit to the new
+Lighttpd configuration, and the original world selection. The next plan
+requested exactly the five rebuilds. After applying them and rebooting,
+the plan was empty again. An edit to `make.conf` blocked restoration
+until we put the original file back.
+
+**Protected configuration.** A separate Lighttpd reinstall stopped during
+backup. The original record listed `/usr/sbin` as a directory on a system
+where it links to `bin`. The [fix](../../internal/contents/layout.go) let
+the saved job resume. We then edited the active config again. Restoration
+kept that edit, removed the outgoing package’s unchanged default, and
+staged the saved version for review. A second restore kept just one copy.
+
+**Interrupted pruning.** With two verified sets, a test build killed its
+own process after retiring the older set and before deleting its contents.
+After reboot, the ordinary binary reclaimed exactly the five unreferenced
+objects from the preview. The next preview was empty. We restored the
+retained Lighttpd set and verified it across another reboot.
+
+**Fixture correction.** The initial 292-package image lacked dhcpcd’s
+`udev.so`. We restored the matching file from the verified stage3 archive
+in the rollback guest and repeated the Lighttpd restore. After reboot,
+all 298 records passed VDB, dependency, and ELF checks. The reverse
+dependency scan, installed checks for both packages, and HTTP probe passed.
+This was a process interruption with an orderly guest shutdown. Sudden
+power loss remains untested.
 
 An earlier run with `-userpriv` committed the first ten packages.
 Lighttpd failed during documentation

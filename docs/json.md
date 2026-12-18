@@ -57,7 +57,12 @@ installed files can overlap solving. Compare wall time across versions.
 
 `arise --json recover plan-rollback PATH` is read-only.
 `restore` contains the verified restore plan. `additions` lists the status
-of each planned addition in reverse order. Compare `after_restore_findings`
+of each planned addition in reverse order. If `restore.drift` is present,
+review its reasons. Only `restore.drift_approval_sha256` authorizes that
+drift. When present, `restore.reconstructed_sources_sha256` identifies a
+candidate source selection that failed to match the saved fingerprint.
+
+Compare `after_restore_findings`
 and `after_removal_findings` to see projected runtime failures. Review
 `blockers` before considering the optional `uninstall_preview_targets`.
 Those exact atoms are for a separate pretend command. An empty list of

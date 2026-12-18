@@ -381,3 +381,60 @@ func TestMutationGuardDoesNotAdoptPolicyChangesAtCommit(t *testing.T) {
 		})
 	}
 }
+
+// BenchmarkLockedMutation uses an operator-provided, read-only root copy
+// and a rescue cycles report. Keep the initial approval outside the loop.
+func BenchmarkLockedMutation(b *testing.B) {
+	root := os.Getenv("ARISE_BENCH_ROOT")
+	if root == "" {
+		b.Skip("set ARISE_BENCH_ROOT to a frozen Gentoo root with cycles.json")
+	}
+	guard := &packageMutationGuard{
+		vdbDir:     filepath.Join(root, "var/db/pkg"),
+		worldPath:  filepath.Join(root, "var/lib/portage/world"),
+		configRoot: filepath.Join(root, "etc/portage"),
+		output:     io.Discard, checked: true,
+	}
+	raw, err := os.ReadFile(filepath.Join(root, "cycles.json"))
+	if err != nil {
+		b.Fatal(err)
+	}
+	var report struct {
+		Actions []jsonAction `json:"projected_actions"`
+	}
+	if err := json.Unmarshal(raw, &report); err != nil {
+		b.Fatal(err)
+	}
+	if len(report.Actions) == 0 {
+		b.Fatal("no projected actions")
+	}
+	for _, path := range []string{guard.worldPath, guard.vdbDir, guard.configRoot} {
+		if _, err := os.Stat(path); err != nil {
+			b.Fatal(err)
+		}
+	}
+	for _, action := range report.Actions {
+		a, err := atom.ParsePackageAtom("=" + action.CPV)
+		if err != nil || !atom.ValidRepositoryName(action.Repository) {
+			b.Fatalf("invalid projected action %q in %q", action.CPV, action.Repository)
+		}
+		repo := filepath.Join(root, "var/db/repos", action.Repository)
+		if _, err := os.Stat(filepath.Join(repo, a.CP())); err != nil {
+			b.Fatal(err)
+		}
+		guard.actions = append(guard.actions, resolve.PkgAction{Atom: a, Repository: action.Repository, RepositoryPath: repo})
+	}
+	guard.snapshot, err = captureMutationState(guard.vdbDir, guard.worldPath, guard.configRoot, guard.actions)
+	if err != nil {
+		b.Fatal(err)
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		if err := guard.validate(); err != nil {
+			b.Fatal(err)
+		}
+		if err := guard.record(); err != nil {
+			b.Fatal(err)
+		}
+	}
+}

@@ -90,11 +90,11 @@ arise doctor deps</code></pre>
 <section class="wrap safeguards" id="safety">
 	<h2>What if an upgrade gets interrupted?</h2>
 	<div>
-		<p>We interrupted a 242-action workstation upgrade after the first commit. After reboot, the development build matched all 241 remaining actions to the preview and resumed. <a href="rescue-lab.html#resume-a-workstation-upgrade-after-reboot">See what we verified →</a></p>
+		<p>We interrupted a 242-action workstation upgrade after the first commit. After reboot, the development build matched all 241 remaining actions to the preview and resumed. <a href="rescue-lab.html#resume-a-workstation-upgrade-after-reboot">Check the resume test →</a></p>
+		<p>On a separate OpenRC server, we restored five packages twice. After each reboot, Lighttpd served the expected file and all 298 installed records passed dependency checks. <a href="test-lanes.html#small-server-world-update">Check the rollback test →</a></p>
 		<p>Keep your own backups. A package rollback can’t undo database migrations or recover lost application data.</p>
 		<a href="rescue.html#preview-a-rollback">Preview a rollback</a>
 		<a href="rescue.html#apply-a-reviewed-repair">Review a repair</a>
-		<a href="benchmarks.html#recovery-speed-and-interruption-testing-in-0067">Read the 0.0.67 rollback test →</a>
 	</div>
 </section>
 <section class="wrap safeguards standards" id="standards">

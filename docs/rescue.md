@@ -1141,6 +1141,20 @@ records by package and slot, then compares runtime dependencies before
 and after excluding matched additions. It never writes the VDB, restores
 files, or removes packages.
 
+**If the preview reports drift**, check the active repository and Portage
+configuration first. For an install from one repository, Arise can use
+the saved packages and planned additions to find the original package
+directories and eclasses. Only an exact fingerprint match clears the
+repository warning. Mixed repositories, missing directories, and package
+moves can leave the comparison inconclusive.
+
+Review the difference before authorizing it. If you accept the risk, use
+the drift digest printed by the latest preview on the same root.
+
+```sh
+arise --approve-recovery-drift-sha256 "$DRIFT_SHA256" recover restore-set "$SET"
+```
+
 | Status | Meaning |
 | --- | --- |
 | `matched` | A signed commit receipt matches the current VDB record. |

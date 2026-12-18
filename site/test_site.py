@@ -89,6 +89,24 @@ class SiteTests(unittest.TestCase):
 				value = median(int(row[key]) for row in group)
 				self.assertIn(f">{value:,} ms</td>", section)
 
+	def test_locked_check_medians(self):
+		import csv
+		import re
+		from statistics import median
+		page = self.pages["benchmarks.html"]
+		self.assertIn("locked-checks.csv", page.links)
+		with (OUT / "locked-checks.csv").open() as sample:
+			rows = list(csv.DictReader(sample))
+		self.assertEqual([int(r["pair"]) for r in rows], list(range(1, 7)))
+		self.assertEqual([r["first"] for r in rows], ["before", "after"] * 3)
+		section = page.html.split('id="checking-installed-state-during-an-update">', 1)[1].split("<h2", 1)[0]
+		for key, scale, unit in (("ns", 1_000_000, "ms"), ("bytes", 1 << 20, "MiB")):
+			values = []
+			for build in ("before", "after"):
+				value = median(int(r[f"{build}_{key}"]) for r in rows) / scale
+				values.append(f"{value:,.0f} {unit}")
+			self.assertIn(values, [re.findall(r"<td[^>]*>([^<]*)</td>", row)[1:] for row in section.split("</tr>")])
+
 	def test_compatibility_tracks(self):
 		self.assertIn("evidence.html", self.pages["docs.html"].links)
 		matrix = self.pages["evidence.html"]
@@ -1062,6 +1080,7 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 		self.assertIn("rescue.html#get-arise-without-emerge", home.links)
 		self.assertIn("rescue.html#apply-a-reviewed-repair", home.links)
 		self.assertIn("rescue.html#preview-a-rollback", home.links)
+		self.assertIn("test-lanes.html#small-server-world-update", home.links)
 		self.assertIn("rescue.html", self.pages["commands.html"].links)
 		guide = self.pages["rescue.html"]
 		self.assertIn("sha256sum -c - &amp;&amp;", guide.html)

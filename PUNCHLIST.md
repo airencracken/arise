@@ -62,11 +62,11 @@ the [test reports](docs/audits/README.md) for reproducible results.
   **Done when:** [executor](internal/executor) and [merge](internal/merge) tests
   verify payload, CONTENTS, VDB, world and journal state at each failure boundary.
 
-- [ ] **S04 — Complete recovery-set restore coverage.** Extend the
-  12-package restore to local
-  configuration changes and interrupted pruning across a real reboot.
-  **Done when:** [recovery tests](internal/recoveryset) prove dependency/linkage
-  correctness, idempotent retry and retention of every required recovery object.
+- [ ] **S04 — Repeat the 12-package restore across a reboot.** The
+  [server tests](docs/testing/TEST_LANES.md#small-server-world-update)
+  covered protected edits, retries, and interrupted pruning in smaller
+  sets. Repeat them together on the original workload. Verify dependencies,
+  ELF linkage, and all retained objects after reboot.
 
 - [ ] **S06 — Audit supported claims and diagnostics.** Cover ambiguous targets,
   retained packages, historical build dependencies and pre-existing failures.

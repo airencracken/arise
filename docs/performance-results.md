@@ -189,6 +189,35 @@ the current index. The cycle analysis used more memory, rising from
 The [guest tests](testing/RESCUE_LAB.md#rehearsing-an-eleven-package-removal)
 cover what happens when applying changes.
 
+## Checking installed state during an update
+
+Arise checks for changes before each package commit and records the
+new installed state afterward. It now hashes installed files in parallel
+and compares each digest directly. It still reads the file contents, even
+if the size and timestamp match. After creating a recovery set, Arise
+checks the approved settings and sources again before committing.
+
+| Per-package check and bookkeeping | Before (7141556) | After (4959ad7) |
+| --- | ---: | ---: |
+| Elapsed | 1,130 ms | 505 ms |
+| Allocated | 256 MiB | 183 MiB |
+
+[Six warm pairs (CSV)](evidence/locked-checks.csv) measured one validation
+and one state refresh on an unchanged copy of 1,293 installed records
+with 242 projected actions. Each sample averages two iterations. The table
+reports medians. We alternated the order on a Ryzen 7 PRO 4750U with six
+Go workers while a guest was building packages. This measures repeated
+checks only. Initial approval, creating backups, building packages, and
+writing changes are outside the timer.
+
+To time your own snapshot, put the JSON from `arise --json rescue cycles`
+in `cycles.json` at its root. Include the installed database, world file,
+Portage configuration, and repositories at their usual paths.
+
+```sh
+ARISE_BENCH_ROOT=/path/to/snapshot GOMAXPROCS=6 go test ./cmd/arise -run '^$' -bench '^BenchmarkLockedMutation$' -benchtime=2x
+```
+
 ## Inspecting a package
 
 `arise --json inspect` reads installed dependencies to find reverse

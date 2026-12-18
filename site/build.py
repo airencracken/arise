@@ -58,8 +58,9 @@ ARTICLES.update({
 for path in (ROOT / "docs/releases").glob("[0-9]*.md"):
 	ARTICLES["release-" + path.stem] = ("Arise " + path.stem, path.relative_to(ROOT).as_posix())
 ROUTES = {path: name + ".html" for name, (_, path) in ARTICLES.items()}
-SAMPLES = "docs/evidence/workstation-previews.csv"
-ROUTES[SAMPLES] = posixpath.basename(SAMPLES)
+SAMPLES = ("docs/evidence/workstation-previews.csv", "docs/evidence/locked-checks.csv")
+for sample in SAMPLES:
+	ROUTES[sample] = posixpath.basename(sample)
 
 
 def section(start, end):
@@ -421,7 +422,8 @@ def build():
 	if OUT.exists():
 		shutil.rmtree(OUT)
 	shutil.copytree(SITE / "assets", OUT / "assets")
-	shutil.copyfile(ROOT / SAMPLES, OUT / ROUTES[SAMPLES])
+	for sample in SAMPLES:
+		shutil.copyfile(ROOT / sample, OUT / ROUTES[sample])
 	template = Template((SITE / "layout.html").read_text())
 	pages = {
 		"index": ("Arise — Package management for Gentoo Linux", home()),
