@@ -535,7 +535,8 @@ CHECKS = {
 			"TestResumeRejectsCheckpointAdvancedDuringPlanning", "TestCheckpointLeaseCoversFinalBookkeeping",
 			*[f"TestPreBuildBlockerFailure/{case}" for case in ("bad-id","preflight","recovery","build")]],
 		"internal/moveinst": ["TestSavedRecipeCollision", "TestApplyIsJournaledAndIdempotent", "TestApplyRollsBackRenameAndMetadataOnFailure"],
-		"cmd/arise": [*[f"TestRemovalToolFailure/{api}" for api in ("8", "9")],
+		"cmd/arise": [*[f"TestMutationGuardSavedConfig/{case}" for case in ("upgrade", "first", "edited", "other", "policy", "rollback", "redirected", "unowned", "mode", "staged", "sibling-slot", "preserved", "postinst", "directory")],
+			*[f"TestRemovalToolFailure/{api}" for api in ("8", "9")],
 			"TestRecoveryPolicyScope", "TestTargetedRecovery", "TestRecoveryPolicyApproval",
 			*[f"TestPMSInstalledDescriptions/{eapi}/{mode}" for eapi in EAPIS
 				for mode in ("annotate", "missing", "fallback", "orphan", "ambiguous")],

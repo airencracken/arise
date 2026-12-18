@@ -133,13 +133,14 @@ type RebuildConfig struct {
 	ElogOutput          io.Writer
 	HasVersion          map[string]bool
 
-	OnUsage      func(buildusage.Cost)
-	OnPhaseStart func(phase string)
-	OnPhaseEnd   func(phase string, err error)
-	OnStage      func(stage string)
-	OnProgress   func(stage string, current, total int)
-	OnNotice     func(class, message string)
-	OnError      func(pkg string, err error)
+	OnUsage       func(buildusage.Cost)
+	OnPhaseStart  func(phase string)
+	OnPhaseEnd    func(phase string, err error)
+	OnStage       func(stage string)
+	OnSavedConfig func(merge.SavedConfigChange)
+	OnProgress    func(stage string, current, total int)
+	OnNotice      func(class, message string)
+	OnError       func(pkg string, err error)
 }
 
 func ensureWorkDirectory(path string) error {
@@ -2187,6 +2188,7 @@ func preflightBestVersions(db queryVDBs) map[string]string {
 }
 
 func (cfg *RebuildConfig) applyMergePolicy(mergeCfg *merge.MergeConfig) {
+	mergeCfg.OnSavedConfig = cfg.OnSavedConfig
 	mergeCfg.AfterPayloadSync = cfg.BeforeJournalCommit
 	mergeCfg.EPrefix = cfg.EPrefix
 	if cfg.Features != nil && cfg.Features.IsEnabled(features.FeatPreserveLibs) {

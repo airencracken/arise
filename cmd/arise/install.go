@@ -1080,6 +1080,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 			validateBuildRoots: validateBuildRoots,
 			onRevalidate:       func() { executionProgress.message(">>> Installed state changed; remaining package plan revalidated") },
 		}
+		rebuildCfg.OnSavedConfig = mutationGuard.savedConfig
 		compatLog, logErr := openPackageExecutionLog(*emergeLog, cfg.BuildPkgOnly)
 		if logErr != nil {
 			executionProgress.stopAndClear()

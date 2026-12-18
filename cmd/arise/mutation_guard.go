@@ -46,10 +46,11 @@ func (guard *packageMutationGuard) checkState() (mutationStateSnapshot, error) {
 	if err := hashInstalledState(io.Discard, policy, guard.vdbDir, entries); err != nil {
 		return mutationStateSnapshot{}, err
 	}
-	if err := hashPlanInputs(io.Discard, policy, guard.worldPath, guard.configRoot, guard.actions); err != nil {
+	config := make(map[string]string, len(guard.snapshot.configEntries))
+	if err := hashPlanInputs(io.Discard, policy, guard.worldPath, guard.configRoot, guard.actions, config); err != nil {
 		return mutationStateSnapshot{}, err
 	}
-	return mutationStateSnapshot{policy: hex.EncodeToString(policy.Sum(nil)), vdbEntries: entries}, nil
+	return mutationStateSnapshot{policy: hex.EncodeToString(policy.Sum(nil)), vdbEntries: entries, configEntries: config}, nil
 }
 
 func (guard *packageMutationGuard) validate() error {
@@ -64,8 +65,12 @@ func (guard *packageMutationGuard) validate() error {
 			return err
 		}
 	}
-	if current.policy != guard.snapshot.policy {
-		return &planChangeError{reason: "Package settings or selected sources changed while this package was building."}
+	if current.policy != guard.snapshot.policy || !maps.Equal(current.configEntries, guard.snapshot.configEntries) {
+		reason := "Package settings or selected sources changed while this package was building."
+		if path := changedConfigPath(guard.snapshot.configEntries, current.configEntries); path != "" {
+			reason += fmt.Sprintf(" Changed configuration path %q.", filepath.Join(guard.configRoot, path))
+		}
+		return &planChangeError{reason: reason}
 	}
 	// World bookkeeping may be updated by another install after it releases
 	// the VDB lock. It neither changes the frozen actions nor grants new ones.
@@ -107,7 +112,7 @@ func (guard *packageMutationGuard) validate() error {
 	if err != nil {
 		return err
 	}
-	if after.policy != current.policy || !maps.Equal(after.vdbEntries, current.vdbEntries) {
+	if after.policy != current.policy || !maps.Equal(after.configEntries, current.configEntries) || !maps.Equal(after.vdbEntries, current.vdbEntries) {
 		return &planChangeError{reason: "Package state or settings changed while Arise was checking the remaining plan.", resume: true}
 	}
 	guard.snapshot, guard.installed, guard.checked = after, pending.fixture.Installed, true
@@ -122,7 +127,7 @@ func (guard *packageMutationGuard) record() error {
 	defer guard.mu.Unlock()
 	// Advance installed records only. A commit does not authorize a new
 	// configuration, command environment, or eclass for later packages.
-	current := mutationStateSnapshot{policy: guard.snapshot.policy, vdbEntries: make(map[string]string, len(guard.snapshot.vdbEntries))}
+	current := mutationStateSnapshot{policy: guard.snapshot.policy, configEntries: guard.snapshot.configEntries, vdbEntries: make(map[string]string, len(guard.snapshot.vdbEntries))}
 	if err := hashInstalledEntries(io.Discard, guard.vdbDir, current.vdbEntries); err != nil {
 		return fmt.Errorf("record committed package state: %w", err)
 	}

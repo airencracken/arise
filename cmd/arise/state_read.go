@@ -133,11 +133,20 @@ type stateStream struct {
 }
 
 func (stream *stateStream) write(writer io.Writer, label, relative, current string, entry stateEntry) error {
-	type readerOnly struct{ io.Reader }
-	info := entry.info
-	if _, err := io.WriteString(writer, label+"\x00"+filepath.ToSlash(relative)+"\x00"+strconv.FormatUint(uint64(info.Mode()), 10)+"\x00"); err != nil {
+	if err := writeStateHeader(writer, label, relative, entry.info.Mode()); err != nil {
 		return err
 	}
+	return stream.writeContent(writer, current, entry)
+}
+
+func writeStateHeader(writer io.Writer, label, relative string, mode os.FileMode) error {
+	_, err := io.WriteString(writer, label+"\x00"+filepath.ToSlash(relative)+"\x00"+strconv.FormatUint(uint64(mode), 10)+"\x00")
+	return err
+}
+
+func (stream *stateStream) writeContent(writer io.Writer, current string, entry stateEntry) error {
+	type readerOnly struct{ io.Reader }
+	info := entry.info
 	switch {
 	case entry.data != nil:
 		n, err := writer.Write(entry.data)

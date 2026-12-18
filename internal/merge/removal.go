@@ -15,27 +15,34 @@ import (
 // Modified payloads and objects that changed type belong to the user now.
 // This rule applies to uninstall and to obsolete files during replacement.
 func removeRecordedPath(operation *journal.Journal, path string, entry contentsEntry) error {
+	_, err := removeRecordedObject(operation, path, entry)
+	return err
+}
+
+func removeRecordedObject(operation *journal.Journal, path string, entry contentsEntry) (bool, error) {
 	info, err := os.Lstat(path)
 	if os.IsNotExist(err) {
-		return nil
+		return false, nil
 	}
 	if err != nil {
-		return err
+		return false, err
 	}
 	matches, err := recordedObjectMatches(path, entry, info)
 	if err != nil || !matches {
-		return err
+		return false, err
 	}
 	if info.IsDir() && !isEmptyDir(path) {
-		return nil
+		return false, nil
 	}
 	if err := operation.Capture(path); err != nil {
-		return err
+		return false, err
 	}
-	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-		return err
+	if err := os.Remove(path); os.IsNotExist(err) {
+		return false, nil
+	} else if err != nil {
+		return false, err
 	}
-	return nil
+	return true, nil
 }
 
 func recordedObjectMatches(path string, entry contentsEntry, info os.FileInfo) (bool, error) {

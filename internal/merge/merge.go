@@ -62,6 +62,7 @@ type MergeConfig struct {
 	BeforeReplacementRemoval func() error
 	AfterReplacementRemoval  func() error
 	BeforeCommit             func() error
+	OnSavedConfig            func(SavedConfigChange)
 	AfterPreimageBatch       func() error // recovery-boundary test/instrumentation hook
 	AfterPayloadSync         func() error // last fallible checkpoint before journal commit
 	AfterCommit              func() error // Portage-compatible lifecycle; failure never rolls back the committed package
@@ -244,6 +245,9 @@ func Merge(ctx context.Context, destDir string, cfg MergeConfig) (returnErr erro
 	}
 	if cfg.OnStage != nil {
 		cfg.OnStage("merge")
+	}
+	if cfg.OnSavedConfig != nil {
+		cfg.trackSavedConfig()
 	}
 	if cfg.JournalDir == "" && cfg.Journal == nil {
 		if err := merge(ctx, destDir, cfg, nil, aliases); err != nil {
@@ -801,6 +805,7 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 			if err != nil {
 				return fmt.Errorf("merge: could not copy %s into the filesystem: %w", srcPath, err)
 			}
+			cfg.savedConfig(targetPath, srcPath, info.Mode(), md5sum)
 			lines = append(lines, formatContentsObj(contentsPathForRoot(cfg.RootDir, targetPath), md5sum, info.ModTime().Unix()))
 			return nil
 		}
@@ -818,6 +823,7 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 			}
 		}
 		mode := directory.info.Mode()
+		cfg.savedConfig(directory.path, directory.source, mode, "")
 		if err := os.Chmod(directory.path, mode.Perm()|mode&os.ModeSetuid|mode&os.ModeSetgid|mode&os.ModeSticky); err != nil {
 			return fmt.Errorf("merge: preserve directory mode %s: %w", directory.path, err)
 		}
@@ -1318,8 +1324,12 @@ func (old *replacementPayload) removeObsolete(operation *journal.Journal, destDi
 		if retained[key] || otherOwners[canonical] || otherOwners[key] || preservedPaths[canonical] || preservedPaths[key] {
 			continue
 		}
-		if err := removeRecordedPath(operation, target, entry); err != nil {
+		removed, err := removeRecordedObject(operation, target, entry)
+		if err != nil {
 			return fmt.Errorf("merge: remove obsolete path %s: %w", target, err)
+		}
+		if removed && (entry.Type == "obj" || entry.Type == "dir") {
+			cfg.savedConfig(target, "", 0, "")
 		}
 	}
 	if len(preservedPaths) != 0 {

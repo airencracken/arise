@@ -143,9 +143,10 @@ func mutationStateSHA256(vdbDir, worldPath, configRoot string, actions []resolve
 }
 
 type mutationStateSnapshot struct {
-	sha256     string
-	policy     string
-	vdbEntries map[string]string
+	sha256        string
+	policy        string
+	vdbEntries    map[string]string
+	configEntries map[string]string
 }
 
 func captureMutationState(vdbDir, worldPath, configRoot string, actions []resolve.PkgAction) (mutationStateSnapshot, error) {
@@ -158,13 +159,15 @@ func fingerprintMutationState(vdbDir, worldPath, configRoot string, actions []re
 	hash := sha256.New()
 	policy := sha256.New()
 	var policyWriter io.Writer = hash
+	var configEntries map[string]string
 	if entries != nil {
 		policyWriter = io.MultiWriter(hash, policy)
+		configEntries = make(map[string]string)
 	}
 	if err := hashInstalledState(hash, policyWriter, vdbDir, entries); err != nil {
 		return mutationStateSnapshot{}, err
 	}
-	if err := hashPlanInputs(hash, policyWriter, worldPath, configRoot, actions); err != nil {
+	if err := hashPlanInputs(hash, policyWriter, worldPath, configRoot, actions, configEntries); err != nil {
 		return mutationStateSnapshot{}, err
 	}
 	snapshot := mutationStateSnapshot{sha256: hex.EncodeToString(hash.Sum(nil))}
@@ -173,6 +176,7 @@ func fingerprintMutationState(vdbDir, worldPath, configRoot string, actions []re
 	}
 	snapshot.policy = hex.EncodeToString(policy.Sum(nil))
 	snapshot.vdbEntries = entries
+	snapshot.configEntries = configEntries
 	return snapshot, nil
 }
 
@@ -202,14 +206,17 @@ func hashInstalledEntries(dst io.Writer, vdbDir string, entries map[string]strin
 	return hashStatePathEntries(dst, "vdb", vdbDir, entries)
 }
 
-func hashPlanInputs(dst, policyWriter io.Writer, worldPath, configRoot string, actions []resolve.PkgAction) error {
+func hashPlanInputs(dst, policyWriter io.Writer, worldPath, configRoot string, actions []resolve.PkgAction, configEntries map[string]string) error {
 	if err := hashStatePath(dst, "world", worldPath); err != nil {
 		return err
 	}
-	seen := make(map[string]bool)
-	inputs := []struct{ label, path string }{
-		{"portage-config", configRoot},
+	// Preserve the approval byte stream. Locked checks compare configuration
+	// entry by entry so only committed savedconfig outputs can advance.
+	if err := hashStatePathEntries(dst, "portage-config", configRoot, configEntries); err != nil {
+		return err
 	}
+	seen := make(map[string]bool)
+	var inputs []struct{ label, path string }
 	for _, action := range actions {
 		if action.Atom == nil || action.RepositoryPath == "" {
 			continue
@@ -243,7 +250,7 @@ func startPreviewFingerprint(vdbDir string) func(string, string, []resolve.PkgAc
 		if err := <-done; err != nil {
 			return "", err
 		}
-		if err := hashPlanInputs(h, h, worldPath, configRoot, actions); err != nil {
+		if err := hashPlanInputs(h, h, worldPath, configRoot, actions, nil); err != nil {
 			return "", err
 		}
 		return hex.EncodeToString(h.Sum(nil)), nil
