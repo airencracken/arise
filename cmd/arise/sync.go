@@ -54,7 +54,7 @@ func runSync(requested []string, dbPath, repoPath, repoURL string) {
 	}
 	started := time.Now()
 	fmt.Printf("%s %s\n", color.Bold("Syncing"), formatRepositoryCount(len(targets)))
-	progress := startTerminalProgressMode("Synchronizing repositories", true, true)
+	progress := startTerminalProgressMode("Synchronizing repositories", !*quiet, true)
 	results := executeSyncTargets(commandContext, targets, 4, sync.Sync, func(name, detail string) {
 		progress.setActivity(formatSyncProgress(name, detail))
 	})

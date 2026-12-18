@@ -121,10 +121,14 @@ once per file. Write patterns without shell quotes. Lines beginning with
 Run `arise config show history.format` to find the file and line that
 selected your layout. Use `arise config show` to inspect all modes.
 
-An explicit `--format` or `--json` skips both files. To see the built-in
+An explicit `--format` or `--json` skips saved formats. To see the built-in
 layout for one run, use `arise history --format default firefox`.
 
 ## Estimates
+
+Save `install.show-estimates = true` or `install.smart-jobs = true` in
+`~/.config/arise/arise.conf` to enable either option by default.
+Use `--show-estimates=false` or `--smart-jobs=false` for a single run.
 
 `--show-estimates` is opt-in. It prefers successful timings for the same CPV,
 then falls back to the same package. It excludes known different roots and

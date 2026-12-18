@@ -31,7 +31,7 @@ var commandExamples = map[string][]string{
 	"solve":             {"arise solve --no-removals --no-downgrades @world"},
 	"rescue":            {"arise --pretend rescue", "arise rescue plan dev-lang/python", "arise rescue tools --from-root /mnt/stage3 sh make tar", "arise --pretend rescue verify clang:19"},
 	"doctor":            {"arise doctor rescue", "arise doctor vdb", "ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo arise doctor rescue"},
-	"dispatch-conf":     {"arise --pretend dispatch-conf", "arise dispatch-conf --history /etc/portage/make.conf"},
+	"dispatch-conf":     {"arise --pretend dispatch-conf", "arise dispatch-conf --editor vim --merge-tool 'vimdiff -n -i NONE'", "arise dispatch-conf --history /etc/portage/make.conf"},
 	"quickpkg":          {"arise quickpkg --gpkg app-editors/vim"},
 	"depclean":          {"arise --pretend depclean"},
 	"prune":             {"arise --pretend prune"},

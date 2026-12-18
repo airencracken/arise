@@ -128,6 +128,7 @@ var (
 	usePkgOnly               = flag.Bool("usepkgonly", false, "-K, only use binary packages")
 	fetchOnly                = flag.Bool("fetchonly", false, "-f, verify source downloads without building. Run pkg_nofetch for missing restricted files")
 	noreplace                = flag.Bool("noreplace", false, "--noreplace, skip packages with exact same version installed")
+	progressMode             = flag.String("progress", "auto", "progress display: auto, plain, or off")
 	colors                   = flag.String("color", "auto", "--color=auto|y|n, control color output")
 	deselectArg              = flag.String("deselect", "", "--deselect, remove atom from world set")
 	binpkgRespectUse         = flag.Bool("binpkg-respect-use", false, "--binpkg-respect-use, respect USE flags when searching binary packages")
@@ -247,6 +248,10 @@ func main() {
 		fmt.Fprintf(os.Stderr, "arise: %v\n", err)
 		os.Exit(2)
 	}
+	if err := validateProgress(*progressMode); err != nil {
+		fmt.Fprintf(os.Stderr, "arise: --progress: %v\n", err)
+		os.Exit(2)
+	}
 	if *jsonOutput {
 		color.UseColor = false
 	}
@@ -277,6 +282,10 @@ func main() {
 			fmt.Fprintln(os.Stderr, "deselect: --json requires --pretend")
 			os.Exit(2)
 		}
+		if err := applyCommandPreferences("deselect", nil, explicitFlags(flag.CommandLine)); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(2)
+		}
 		runDeselect(*deselectArg)
 		return
 	}
@@ -300,6 +309,9 @@ func main() {
 	}
 	var optionErr error
 	cmdArgs, optionErr = commandPretendArgs(cmd, cmdArgs, pretend)
+	if optionErr == nil {
+		optionErr = applyCommandPreferences(cmd, cmdArgs, explicitFlags(flag.CommandLine))
+	}
 	if optionErr == nil {
 		commandContext, cmdArgs, optionErr = commandEffort(commandContext, cmd, cmdArgs)
 	}
@@ -403,10 +415,6 @@ func main() {
 	case "prune":
 		runPrune(*dbPath, *repoPath)
 	case "search":
-		if err := applySearchFormat(); err != nil {
-			fmt.Fprintf(os.Stderr, "search: %v\nUse --format= to ignore the saved format.\n", err)
-			os.Exit(2)
-		}
 		if code := runSearch(cmdArgs, *dbPath); code != 0 {
 			os.Exit(code)
 		}
@@ -472,19 +480,24 @@ func main() {
 }
 
 func configureColorOutput(mode string) error {
+	enabled, err := colorEnabled(mode)
+	if err == nil {
+		color.UseColor = enabled
+	}
+	return err
+}
+
+func colorEnabled(mode string) (bool, error) {
 	switch strings.ToLower(strings.TrimSpace(mode)) {
 	case "auto", "":
-		color.UseColor = stdoutIsTerminal() && os.Getenv("TERM") != "dumb" &&
-			os.Getenv("NO_COLOR") == "" && os.Getenv("NOCOLOR") == ""
-		return nil
+		return stdoutIsTerminal() && os.Getenv("TERM") != "dumb" &&
+			os.Getenv("NO_COLOR") == "" && os.Getenv("NOCOLOR") == "", nil
 	case "y", "yes", "true", "1", "always":
-		color.UseColor = true
-		return nil
+		return true, nil
 	case "n", "no", "false", "0", "never":
-		color.UseColor = false
-		return nil
+		return false, nil
 	default:
-		return fmt.Errorf("invalid --color value %q; use auto, y, or n", mode)
+		return false, fmt.Errorf("invalid --color value %q; use auto, y, or n", mode)
 	}
 }
 

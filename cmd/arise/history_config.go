@@ -1,6 +1,7 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 
 	"github.com/airencracken/arise/internal/ariseconfig"
@@ -15,11 +16,19 @@ func historyOption(mode string) ariseconfig.Option {
 }
 
 func configuredHistoryFormat(mode string) (historyFormat, error) {
-	settings, err := ariseconfig.Load(targetPrefix(), historyOption(mode))
+	options := []ariseconfig.Option{historyOption(mode)}
+	if useSavedColor(explicitFlags(flag.CommandLine)) {
+		options = append(options, colorPref.option)
+	}
+	settings, err := ariseconfig.Load(targetPrefix(), options...)
 	if err != nil {
 		return nil, err
 	}
-	return preferenceHistoryFormat(settings[0], mode)
+	format, err := preferenceHistoryFormat(settings[0], mode)
+	if err == nil && format == nil && len(settings) > 1 {
+		err = applySavedColor(settings[1])
+	}
+	return format, err
 }
 
 func preferenceHistoryFormat(s ariseconfig.Setting, mode string) (historyFormat, error) {

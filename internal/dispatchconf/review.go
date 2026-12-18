@@ -12,8 +12,6 @@ import (
 	"syscall"
 	"unicode"
 	"unicode/utf8"
-
-	shlex "github.com/anmitsu/go-shlex"
 )
 
 const maxReviewBytes = 2 << 20
@@ -85,8 +83,8 @@ func visualMerge(ctx context.Context, opts Options, left, right string) (string,
 	if err := os.WriteFile(incoming, []byte(right), 0400); err != nil {
 		return "", err
 	}
-	parts, err := shlex.Split(opts.MergeEditor, true)
-	if err != nil || len(parts) == 0 {
+	parts, err := editorParts(opts.MergeEditor)
+	if err != nil {
 		return "", errors.New("invalid merge editor")
 	}
 	cmd := exec.CommandContext(ctx, parts[0], append(parts[1:], local, incoming)...)

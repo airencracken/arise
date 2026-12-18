@@ -536,9 +536,10 @@ executable plan. Its limits can exclude valid solutions.
 
 ### Choose how far to search
 
-Source rescue starts at normal effort.
-If no repair verifies, Arise continues at deep effort within the original
-deadline. Specifying a level disables automatic escalation. Try
+Source rescue defaults to `auto`. It starts at normal effort and continues
+at deep effort within the original deadline if no repair verifies.
+Save a fixed level with `rescue.effort = deep` in `~/.config/arise/arise.conf`.
+Use `--effort auto` to restore escalation for one command.
 
 ```sh
 arise rescue --effort quick
@@ -989,15 +990,18 @@ with `:wqa`. Use `:cq` to cancel. Arise only stages the left copy.
 Neither original is passed to the visual editor. The next prompt shows
 the diff against the live file before installation.
 
-To use another editor, add the following setting to `/etc/dispatch-conf.conf`.
+Choose trusted foreground editors for `e` and `v` in `~/.config/arise/arise.conf`.
 
 ```ini
-arise-merge-editor="nvim -d"
+dispatch-conf.editor = vim -n
+dispatch-conf.merge-tool = vimdiff -n -i NONE
 ```
 
-For a single session, use `ARISE_MERGE_EDITOR='vim -d' arise dispatch-conf`.
-The environment overrides the file. Arise appends two paths in local,
-incoming order and waits for the command to exit. Use a foreground editor.
+For one session, use `arise dispatch-conf --editor vim --merge-tool 'vim -d'`.
+These switches override `arise.conf`. With either key unset or set to
+`default`, `e` uses `EDITOR` or nano, and `v` uses `ARISE_MERGE_EDITOR`,
+then `arise-merge-editor` in `/etc/dispatch-conf.conf`, then Vimdiff.
+Arise appends two paths in local, incoming order for `v` and waits for exit.
 The existing `diff` setting controls printed comparisons and `merge`
 controls the manual merge command. These are independent choices.
 

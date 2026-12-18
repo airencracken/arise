@@ -38,8 +38,24 @@ func effortFor(ctx context.Context) effortSettings {
 	return effortSettings{budget: normalSearch, adaptive: true}
 }
 
-func parseEffort(args []string) (effortBudget, []string, error) {
-	var budget effortBudget
+func rescueEffort(value string) (effortBudget, error) {
+	switch value {
+	case "auto":
+		return normalSearch, nil
+	case "quick":
+		return quickSearch, nil
+	case "normal":
+		return normalSearch, nil
+	case "deep":
+		return deepSearch, nil
+	case "exhaustive":
+		return exhaustiveSearch, nil
+	}
+	return effortBudget{}, fmt.Errorf("expected auto, quick, normal, deep, or exhaustive")
+}
+
+func parseEffort(args []string) (string, []string, error) {
+	var level string
 	var rest []string
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
@@ -47,28 +63,20 @@ func parseEffort(args []string) (effortBudget, []string, error) {
 			rest = append(rest, arg)
 			continue
 		}
-		if budget.name != "" {
-			return budget, nil, fmt.Errorf("specify --effort only once")
+		if level != "" {
+			return "", nil, fmt.Errorf("specify --effort only once")
 		}
 		value := strings.TrimPrefix(arg, "--effort=")
 		if arg == "--effort" && i+1 < len(args) {
 			i++
 			value = args[i]
 		}
-		switch value {
-		case "quick":
-			budget = quickSearch
-		case "normal":
-			budget = normalSearch
-		case "deep":
-			budget = deepSearch
-		case "exhaustive":
-			budget = exhaustiveSearch
-		default:
-			return budget, nil, fmt.Errorf("--effort requires quick, normal, deep or exhaustive")
+		if value == "" || value == "--effort" {
+			return "", nil, fmt.Errorf("--effort requires a level")
 		}
+		level = value
 	}
-	return budget, rest, nil
+	return level, rest, nil
 }
 
 func commandEffort(ctx context.Context, cmd string, args []string) (context.Context, []string, error) {
@@ -77,21 +85,38 @@ func commandEffort(ctx context.Context, cmd string, args []string) (context.Cont
 	default:
 		return ctx, args, nil
 	}
-	b, rest, err := parseEffort(args)
+	level, rest, err := parseEffort(args)
 	if err != nil {
 		return ctx, nil, err
 	}
 	if cmd == "rescue" && unsupportedEffort(rest) {
-		if b.name != "" {
+		if level != "" {
 			return ctx, nil, fmt.Errorf("--effort applies to source repairs only")
 		}
 		return ctx, rest, nil
 	}
-	e := effortSettings{budget: b, adaptive: cmd == "rescue" && b.name == ""}
-	if b.name == "" {
-		e.budget = normalSearch
+	if level == "auto" && cmd != "rescue" {
+		return ctx, nil, fmt.Errorf("--effort auto applies to rescue only")
 	}
-	if !*quiet && !*jsonOutput && (*verbose || term.IsTerminal(int(os.Stderr.Fd()))) {
+	if level == "" {
+		level = "normal"
+		if cmd == "rescue" {
+			level = "auto"
+			if len(rest) == 0 || rest[0] == "plan" || rest[0] == "apply" {
+				rows, err := loadPreferences(effortPref)
+				if err != nil {
+					return ctx, nil, err
+				}
+				level = rows[0].Value
+			}
+		}
+	}
+	budget, err := rescueEffort(level)
+	if err != nil {
+		return ctx, nil, fmt.Errorf("--effort: %w", err)
+	}
+	e := effortSettings{budget: budget, adaptive: level == "auto"}
+	if *progressMode != "off" && !*quiet && !*jsonOutput && (*verbose || term.IsTerminal(int(os.Stderr.Fd()))) {
 		e.progress = os.Stderr
 	}
 	return context.WithValue(ctx, effortKey{}, e), rest, nil

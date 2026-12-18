@@ -82,7 +82,7 @@ func restoreResumeOptions(cfg *resolve.ResolveConfig, current, saved *resolve.Re
 	return nil
 }
 
-func explicitResumeFlags(flags *flag.FlagSet) map[string]bool {
+func explicitFlags(flags *flag.FlagSet) map[string]bool {
 	aliases := map[string]string{
 		"b": "buildpkg", "B": "buildpkgonly", "k": "usepkg", "K": "usepkgonly",
 		"g": "getbinpkg", "G": "getbinpkgonly", "j": "jobs", "l": "load-average",

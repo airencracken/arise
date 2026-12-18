@@ -17,7 +17,7 @@ func TestResumeShortOptionsCountAsExplicit(t *testing.T) {
 	if err := flags.Parse([]string{"-B=false", "-j", "2"}); err != nil {
 		t.Fatal(err)
 	}
-	explicit := explicitResumeFlags(flags)
+	explicit := explicitFlags(flags)
 	if !explicit["buildpkgonly"] || !explicit["jobs"] {
 		t.Fatal("short resume flags were ignored", explicit)
 	}

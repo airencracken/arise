@@ -169,7 +169,7 @@ func (p *terminalProgress) preflightStarted(current, total int, action resolve.P
 	if total < 10 || !progressMilestone(current, total) {
 		return
 	}
-	p.message(fmt.Sprintf(">>> Checking package (%d of %d) %s", current, total, executionActionLabel(action)))
+	p.milestone(fmt.Sprintf(">>> Checking package (%d of %d) %s", current, total, executionActionLabel(action)))
 }
 
 // Show the first and last package and about ten intermediate updates.
@@ -183,7 +183,7 @@ func (p *terminalProgress) backupStarted(current, total int) {
 	if total < 2 || !progressMilestone(current, total) {
 		return
 	}
-	p.message(fmt.Sprintf(">>> Preparing rollback backup (%d of %d)", current, total))
+	p.milestone(fmt.Sprintf(">>> Preparing rollback backup (%d of %d)", current, total))
 }
 
 func reportRecoverySet(progress *terminalProgress, path string, installs []resolve.PkgAction) {
@@ -491,7 +491,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 			os.Exit(1)
 		}
 		if savedOptions != nil || cfg.PythonRepair != "" {
-			if err := restoreResumeOptions(&cfg, resumeOptions, savedOptions, explicitResumeFlags(flag.CommandLine)); err != nil {
+			if err := restoreResumeOptions(&cfg, resumeOptions, savedOptions, explicitFlags(flag.CommandLine)); err != nil {
 				printResumeLoadError(os.Stderr, *resumeFile, err)
 				os.Exit(1)
 			}
@@ -996,7 +996,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 			fmt.Fprintf(os.Stderr, "Preflight could not prepare work directory %s: %v\n", rebuildCfg.WorkDirBase, err)
 			exitAfterRuntimeProfiles(1)
 		}
-		progress := &terminalProgress{output: !cfg.Quiet && !jsonMode, writer: os.Stderr}
+		progress := startTerminalProgressWriter("", !cfg.Quiet && !jsonMode, false, false, os.Stderr)
 		failures := executor.PreflightAllContext(commandContext, result, *rebuildCfg, progress.preflightStarted)
 		if len(failures) > 0 {
 			fmt.Fprintf(os.Stderr, "Preflight found %d issue(s) across %d installs and %d blocker removals:\n\n", len(failures), len(result.Install), len(result.Uninstall))
@@ -1228,14 +1228,14 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 				if executionProgress.enabled {
 					executionProgress.setLabel(message)
 				} else {
-					executionProgress.message(message)
+					executionProgress.milestone(message)
 				}
 				if compatLog.event(false, index, total, action) != nil {
 					cancelExecution()
 				}
 			},
 			OnActionInstall: func(index, total int, action resolve.PkgAction) {
-				executionProgress.message(fmt.Sprintf("%s (%d of %d) %s", colorExecutionStage("Installing into staging area"), index, total, colorActionAtom(action)))
+				executionProgress.milestone(fmt.Sprintf("%s (%d of %d) %s", colorExecutionStage("Installing into staging area"), index, total, colorActionAtom(action)))
 			},
 			OnActionStage: func(index, total int, action resolve.PkgAction, stage string) {
 				label := packageStageLabel(stage)
@@ -1245,7 +1245,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 				executionProgress.stage(label, "")
 			},
 			OnActionProgress: func(index, total int, action resolve.PkgAction, stage string, current, stageTotal int) {
-				if stage == "merge" && stageTotal > 0 {
+				if !executionProgress.hidden && stage == "merge" && stageTotal > 0 {
 					executionProgress.setProgress(formatInstallProgress(index, total, action, current, stageTotal), current, stageTotal)
 				}
 			},

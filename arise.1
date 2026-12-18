@@ -305,6 +305,10 @@ Control colored output (default: terminal auto-detect). Automatic mode honors
 \fBNO_COLOR\fR, Portage's \fBNOCOLOR\fR, and \fBTERM=dumb\fR. Explicit
 \fB\-\-color=y\fR overrides those environment conventions; JSON remains uncolored.
 .TP
+\fB\-\-progress\fR \fIauto|plain|off\fR
+Use automatic terminal detection, plain lines without cursor movement,
+or no progress updates. Warnings and recovery information remain visible.
+.TP
 \fB\-\-unordered-display\fR
 Display results in resolution order rather than sorted.
 .TP
@@ -1017,9 +1021,10 @@ remain, rescue exits 1 without requesting an index.
 Use \fB\-\-pretend\fR to preview with an existing index.
 .TP
 \fBrescue \-\-effort\fR \fILEVEL\fR
-For source repairs choose quick, normal, deep or exhaustive.
-The attempt limits are 5, 40, 120 and 400 respectively.
-Omitting the option allows escalation from normal to deep.
+For source repairs choose quick, normal, deep, or exhaustive.
+The attempt limits are 5, 40, 120, and 400 respectively.
+The default, auto, allows escalation from normal to deep.
+Use \fB\-\-effort auto\fR to override a saved level.
 Use the same level for preview and approval.
 An interrupted search may show a verified repair for review only.
 The solve and install commands also accept this option after the command
@@ -1207,9 +1212,14 @@ Session recovery and broader command-level differential parity remain
 under development.
 Press \fBa\fR to stage new key=value options while keeping local values,
 \fBp\fR to pick individual options or \fBv\fR to use Vimdiff.
-Set \fBarise\-merge\-editor\fR in the configuration file or override
-it with \fBARISE_MERGE_EDITOR\fR. Save the left copy, review the diff
-and press \fBu\fR to install the selected file.
+Save the left copy, review the diff, and press \fBu\fR to install it.
+Use trusted foreground programs for edit (e) and visual merge (v).
+The editor receives one path. The merge tool receives local and
+incoming copies. Manual merge (m) keeps its separate command.
+.PP
+.nf
+arise dispatch-conf \-\-editor vim \-\-merge-tool 'vim \-d'
+.fi
 .TP
 \fBdispatch-conf \-\-history\fR \fIfile\fR
 List archived local versions of a protected file. Version 0 is newest.
@@ -1232,7 +1242,7 @@ Delegates to \fB/sbin/ldconfig\fR when available.
 
 .TP
 \fBconfig show\fR [\fB\-\-json\fR] [\fIkey\fR]
-Show Arise display preferences and their sources.
+Show Arise preferences and their sources.
 File settings include the path and line number.
 This works without an installed database and runs no package code.
 .PP
@@ -1241,13 +1251,25 @@ arise config show
 arise \-\-json config show history.format
 .fi
 .PP
-For one package name per line, put the following in
+Save any of these example settings in
 \fI~/.config/arise/arise.conf\fR or \fI$XDG_CONFIG_HOME/arise/arise.conf\fR.
 .PP
 .nf
 search.format = <category>/<name>
+install.show-estimates = true
+install.smart-jobs = true
+output.color = auto
+output.progress = plain
+dispatch-conf.editor = vim \-n
+dispatch-conf.merge-tool = vimdiff \-n \-i NONE
+rescue.effort = auto
 .fi
 .PP
+Command-line options override user settings, system settings, and
+built-in defaults. Both install switches default to false.
+Resume keeps the recorded scheduling policy. Color and progress default
+to auto. Set either editor key to default to inherit the environment
+and dispatch-conf configuration. Preferences cannot approve a plan.
 Use \fBarise search \-\-format= firefox\fR for the built-in layout once.
 Set \fBsearch.format = default\fR to override a system pattern.
 See \fBhistory\fR for the three history format keys.

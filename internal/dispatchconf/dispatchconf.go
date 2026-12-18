@@ -1078,13 +1078,27 @@ func runMerge(ctx context.Context, command, output, oldPath, newPath string) err
 	return syncDir(filepath.Dir(output))
 }
 
-func runEditor(ctx context.Context, editor, path string) error {
+// ValidateEditor checks argument quoting without looking up or running a program.
+func ValidateEditor(editor string) error {
+	_, err := editorParts(editor)
+	return err
+}
+
+func editorParts(editor string) ([]string, error) {
 	parts, err := shlex.Split(editor, true)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if len(parts) == 0 {
-		return errors.New("empty editor")
+	if len(parts) == 0 || parts[0] == "" {
+		return nil, errors.New("empty editor")
+	}
+	return parts, nil
+}
+
+func runEditor(ctx context.Context, editor, path string) error {
+	parts, err := editorParts(editor)
+	if err != nil {
+		return err
 	}
 	parts = append(parts, path)
 	cmd := exec.CommandContext(ctx, parts[0], parts[1:]...)
@@ -1134,7 +1148,7 @@ func printHelp(out io.Writer) {
 	fmt.Fprintln(out, "  p -- pick new options individually")
 	fmt.Fprintln(out, "  v -- edit a private local copy beside the incoming file. Save the left side.")
 	fmt.Fprintln(out, "       Vimdiff: use ]c to jump, do to take a change, :wqa to finish.")
-	fmt.Fprintln(out, "       Configure arise-merge-editor in dispatch-conf.conf or ARISE_MERGE_EDITOR.")
+	fmt.Fprintln(out, "       Set dispatch-conf.merge-tool in arise.conf or use --merge-tool.")
 	fmt.Fprintln(out, "  u -- install the displayed selection and continue")
 	fmt.Fprintln(out, "  z -- zap (delete) new config and continue")
 	fmt.Fprintln(out, "  n -- skip to next config, leave all intact")
@@ -1165,12 +1179,8 @@ func validateOptions(opts Options) error {
 	if _, err := commandParts(opts.MergeCommand, "output", "old", "new"); err != nil {
 		return fmt.Errorf("invalid merge command: %w", err)
 	}
-	editor, err := shlex.Split(opts.Editor, true)
-	if err != nil {
+	if err := ValidateEditor(opts.Editor); err != nil {
 		return fmt.Errorf("invalid editor command: %w", err)
-	}
-	if len(editor) == 0 {
-		return errors.New("invalid editor command: empty command")
 	}
 	return nil
 }

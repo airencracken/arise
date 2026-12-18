@@ -12,6 +12,11 @@ _arise() {
     local doctor_sub="rescue portage linkage storage vdb deps llvm package-use package-policy world all"
     local news_sub="list read display"
 
+    if [[ $prev == --progress ]]; then
+        COMPREPLY=($(compgen -W "auto plain off" -- "$cur"))
+        return
+    fi
+
     if [[ $cword -eq 1 ]]; then
         if [[ $cur == -* ]]; then
             _arise_flags
@@ -38,7 +43,7 @@ _arise() {
                 if [[ $cur == -* ]]; then
                     COMPREPLY=($(compgen -W "--json --help" -- "$cur"))
                 else
-                    COMPREPLY=($(compgen -W "history.format history.incomplete.format history.stats.format search.format" -- "$cur"))
+                    COMPREPLY=($(compgen -W "history.format history.incomplete.format history.stats.format search.format install.show-estimates install.smart-jobs dispatch-conf.editor dispatch-conf.merge-tool output.color output.progress rescue.effort" -- "$cur"))
                 fi
             fi
             ;;
@@ -137,11 +142,16 @@ _arise() {
             fi
             ;;
         rescue)
-            if [[ $cword -eq 2 ]]; then
+            if [[ $prev == --effort ]]; then
+                COMPREPLY=($(compgen -W "auto quick normal deep exhaustive" -- "$cur"))
+            elif [[ $cword -eq 2 && $cur == -* ]]; then
+                COMPREPLY=($(compgen -W "--effort" -- "$cur"))
+            elif [[ $cword -eq 2 ]]; then
                 COMPREPLY=($(compgen -W "plan apply cycles verify bootstrap launchers tools cache work" -- "$cur"))
             elif [[ $cword -eq 3 ]]; then
                 case "${words[2]}" in
-                    plan) COMPREPLY=($(compgen -W "--binary @world" -- "$cur")) ;;
+                    plan) COMPREPLY=($(compgen -W "--binary --effort @world" -- "$cur")) ;;
+                    apply) COMPREPLY=($(compgen -W "--effort" -- "$cur")) ;;
                     bootstrap) COMPREPLY=($(compgen -W "--create --python" -- "$cur")) ;;
                     launchers|tools) COMPREPLY=($(compgen -W "--from-root --fix" -- "$cur")) ;;
                     cache) COMPREPLY=($(compgen -W "--fetch" -- "$cur")) ;;
@@ -181,8 +191,12 @@ _arise() {
             COMPREPLY=($(compgen -W "--value --repositories --repo-path --repository-config --masters --eclasses --eclass-path --license-path --use-desc --preserved-libs --is-protected --filter-protected --colors" -- "$cur"))
             ;;
         dispatch-conf)
-            if [[ $cword -eq 2 && $cur == -* ]]; then
-                COMPREPLY=($(compgen -W "--history --restore --help" -- "$cur"))
+            if [[ $prev == --editor || $prev == --merge-tool ]]; then
+                COMPREPLY=($(compgen -c -- "$cur"))
+            elif [[ $cword -eq 2 && $cur == -* ]]; then
+                COMPREPLY=($(compgen -W "--history --restore --editor --merge-tool --help" -- "$cur"))
+            elif [[ $cur == -* && ( ${words[2]} == --editor* || ${words[2]} == --merge-tool* ) ]]; then
+                COMPREPLY=($(compgen -W "--editor --merge-tool" -- "$cur"))
             elif [[ $cword -eq 4 && ${words[2]} == --restore ]]; then
                 COMPREPLY=($(compgen -W "0 1 2 3 4 5 6 7 8 9" -- "$cur"))
             else
@@ -207,7 +221,7 @@ _arise_flags() {
         --usepkgonly --fetchonly --noreplace --getbinpkg --getbinpkgonly
         --jobs --load-average
         --ask --autounmask-write --backtrack --binpkg-respect-use --buildpkg
-        --buildpkgonly --changed-deps --changed-use --color --compact
+        --buildpkgonly --changed-deps --changed-use --color --progress --compact
         --complete-graph --db --deep --desc --deselect --exact
         --fetchonly --getbinpkg --getbinpkgonly
         --ignore-built-slot-operator-deps --jobs --keep-going --load-average

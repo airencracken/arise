@@ -10,15 +10,15 @@ namespace.
 - Work trees, journals, resume state, and named plans default beneath
   `${PORTAGE_TMPDIR:-/var/tmp}/arise`; command-line flags can relocate each.
 - `/var/log/emerge.log` is the default Portage-compatible merge-timing output.
-- `/etc/arise/arise.conf` holds Arise display preferences
+- `/etc/arise/arise.conf` holds Arise preferences
   for the active Prefix. User preferences in `$XDG_CONFIG_HOME/arise/arise.conf`
   (normally `~/.config/arise/arise.conf`) take precedence per key. A mounted
   `ROOT` does not supply the operator's preferences.
 - Arise writes native package logs and operation records beneath `/var/log/arise`.
 
-## Inspect and set display preferences
+## Inspect and set preferences
 
-Run `arise config show` to see the effective value of each setting. To
+Run `arise config show` to see which file supplies each default. To
 trace one setting, use `arise config show history.format`. For example,
 this output points to line 2 of your user file.
 
@@ -31,7 +31,8 @@ This check works without an installed package database. The separate
 
 Put the lines you want in `~/.config/arise/arise.conf` or the corresponding
 XDG path. Use each key once. Keep angle brackets and omit shell quotes.
-Lines starting with `#` are comments. Arise never executes the file.
+Lines starting with `#` are comments. Arise reads the file as data.
+Use only trusted programs for the two interactive editor settings.
 
 ```ini
 # One package per line
@@ -39,6 +40,17 @@ history.format = compact
 history.incomplete.format = <date>  <status>  <atom>
 history.stats.format = <package>  <median>  <total>
 search.format = <category>/<name>
+
+# Optional defaults for builds and terminal output
+install.show-estimates = true
+install.smart-jobs = true
+output.color = auto
+output.progress = plain
+
+# Interactive tools and repair planning
+dispatch-conf.editor = vim -n
+dispatch-conf.merge-tool = vimdiff -n -i NONE
+rescue.effort = auto
 ```
 
 Use [history fields](history.md#choose-the-output) for the first three
@@ -46,13 +58,47 @@ keys. For search, try `arise search --format '<name>  <description>' vim`
 before saving the pattern. A value of `default` restores a built-in layout
 even if the system file sets a different one.
 
-Explicit output options take precedence. These commands bypass saved formats
-for one run.
+### Builds and output
+
+Both install switches default to `false`. Enable `install.show-estimates`
+for timing estimates from merge history. Enable `install.smart-jobs` to
+prioritize ready builds within your job and resource limits. A resumed
+transaction retains its recorded scheduling policy.
+
+- `output.color` accepts `auto`, `y`, or `n`. Automatic mode detects the
+  terminal. `NO_COLOR` and `NOCOLOR` take precedence over the file.
+  An explicit `--color=y` still forces color for text.
+- `output.progress` defaults to `auto`. Use `plain` for line-oriented logs
+  without cursor movement, or `off` to suppress progress updates while
+  keeping plans, warnings, and recovery messages.
+
+### Editors and rescue
+
+- Press `e` in dispatch-conf to run `dispatch-conf.editor` with one path.
+  Press `v` to run `dispatch-conf.merge-tool` with local and incoming
+  copies. Quote individual arguments containing spaces. Arise passes the
+  arguments directly to the program. The value `default` inherits the
+  existing `EDITOR`, `ARISE_MERGE_EDITOR`, and dispatch-conf settings.
+  Manual merge (`m`) continues to use `merge` in `dispatch-conf.conf`.
+- `rescue.effort` sets the [source repair search](rescue.md#choose-how-far-to-search)
+  for guided rescue, plan, and apply. The built-in `auto` starts at normal
+  and tries deep if needed. Choose `quick`, `normal`, `deep`, or `exhaustive`
+  for a fixed budget. Binary plans, `solve`, and ordinary installs keep
+  their own behavior.
+
+### Override a preference for one command
+
+Command-line options take precedence over user settings, system settings,
+and built-in defaults. Inspect a single setting with
+`arise --json config show output.progress`.
 
 ```sh
 arise history --format default firefox
 arise search --format= firefox
 arise --json search firefox
+arise --pretend --progress=off --show-estimates=false --smart-jobs=false @world
+arise dispatch-conf --editor vim --merge-tool 'vim -d'
+arise rescue plan --effort quick @world
 ```
 
 ## Target ownership boundary
@@ -81,5 +127,6 @@ Portage itself accepts. If Arise needs richer data, it stores the canonical form
 in an Arise-owned namespace and emits a deliberately degraded, compatible view
 for existing ecosystem tools.
 
-User preferences affect presentation only. Keep package policy in
-`/etc/portage` so Arise and Portage share the same inputs.
+Keep package policy in `/etc/portage` so Arise and Portage share the same
+inputs. Preferences cannot approve plans, authorize repairs, or disable
+verification.

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -34,6 +35,16 @@ func runDispatchConf(args []string) int {
 		case "--version":
 			return printVersion()
 		}
+	}
+	editors := flag.NewFlagSet("dispatch-conf", flag.ContinueOnError)
+	editors.String("editor", "", "foreground editor for e")
+	editors.String("merge-tool", "", "visual merge tool for v")
+	editors.Usage = func() { writeCommandHelp(os.Stderr, "dispatch-conf") }
+	if len(args) > 0 && args[0] != "--history" && args[0] != "--restore" {
+		if err := editors.Parse(args); err != nil {
+			return 2
+		}
+		args = editors.Args()
 	}
 	var mode, name string
 	slot := 0
@@ -128,6 +139,10 @@ func runDispatchConf(args []string) int {
 			fmt.Println(candidate.New)
 		}
 		return 0
+	}
+	if err := dispatchEditors(&opts, editors); err != nil {
+		fmt.Fprintf(os.Stderr, "dispatch-conf: %v\n", err)
+		return 2
 	}
 	result, err := dispatchconf.Run(commandContext, opts)
 	if err != nil {

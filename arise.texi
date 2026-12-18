@@ -724,9 +724,9 @@ remain, rescue exits 1 without requesting an index.
 Use @option{--pretend} to preview with an existing index.
 
 For source repairs, @option{--effort} after the command selects
-@code{quick}, @code{normal}, @code{deep} or @code{exhaustive}.
-The default escalates from normal to deep when needed. Explicit levels
-allow at most 5, 40, 120 or 400 attempts. A stopped search may show
+@code{quick}, @code{normal}, @code{deep}, or @code{exhaustive}.
+Use @option{--effort auto} to restore automatic escalation from normal
+to deep. Fixed levels allow at most 5, 40, 120, or 400 attempts. A stopped search may show
 a verified choice for review only. Repeat the effort setting when
 approving. Solve and install default to normal. Install uses effort
 only for conflict advice.
@@ -911,10 +911,15 @@ comparisons use the dedicated performance harness.
 @item dispatch-conf
 Interactively review and merge recursive CONFIG_PROTECT updates with archives
 and conf-update hooks. Press @kbd{a} to add new key=value options to a
-local copy or @kbd{p} to pick them. Press @kbd{v} for Vimdiff, or set
-@code{arise-merge-editor} in @file{/etc/dispatch-conf.conf} or
-@env{ARISE_MERGE_EDITOR}. Save the left copy and review the result before
-@kbd{u} installs the selected file.
+local copy or @kbd{p} to pick them. Press @kbd{v} for visual merge.
+Save the left copy and review the result before @kbd{u} installs it.
+Use trusted foreground programs for edit (@kbd{e}, one path) and visual
+merge (@kbd{v}, local and incoming copies). Manual merge (@kbd{m}) keeps
+its separate command.
+
+@example
+arise dispatch-conf --editor vim --merge-tool 'vim -d'
+@end example
 
 Use @option{--history @var{file}} to inspect local archive versions.
 Use @option{--restore @var{file} [@var{number}]} to review and recover
@@ -929,7 +934,7 @@ Regenerate @file{/etc/profile.env} and @file{/etc/csh.env}.
 Update the shared library linker cache.
 
 @item config show [--json] [@var{key}]
-Show Arise display preferences and their sources. File settings include
+Show Arise preferences and their sources. File settings include
 the path and line number. This works without an installed database and
 runs no package code.
 
@@ -938,13 +943,25 @@ arise config show
 arise --json config show history.format
 @end example
 
-For one package name per line, put the following in
+Save any of these example settings in
 @file{~/.config/arise/arise.conf} or @file{$XDG_CONFIG_HOME/arise/arise.conf}.
 
 @example
 search.format = <category>/<name>
+install.show-estimates = true
+install.smart-jobs = true
+output.color = auto
+output.progress = plain
+dispatch-conf.editor = vim -n
+dispatch-conf.merge-tool = vimdiff -n -i NONE
+rescue.effort = auto
 @end example
 
+Command-line options override user settings, system settings, and
+built-in defaults. Both install switches default to false.
+Resume keeps the recorded scheduling policy. Color and progress default
+to auto. Set either editor key to default to inherit the environment
+and dispatch-conf configuration. Preferences cannot approve a plan.
 Use @code{arise search --format= firefox} for the built-in layout once.
 Set @code{search.format = default} to override a system pattern.
 See @code{history} for the three history format keys.
@@ -1238,6 +1255,9 @@ Control colored output. Automatic mode requires a capable terminal and honors
 @env{NO_COLOR}, Portage's @env{NOCOLOR}, and @code{TERM=dumb}. Explicit
 @option{--color=y} overrides those environment conventions; JSON remains
 uncolored.
+@item --progress auto|plain|off
+Use automatic terminal detection, plain lines without cursor movement,
+or no progress updates. Warnings and recovery information remain visible.
 @item --unordered-display
 Unsorted display.
 @item --load-average @var{LOAD}

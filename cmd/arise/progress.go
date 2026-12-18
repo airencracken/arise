@@ -15,6 +15,7 @@ import (
 )
 
 type terminalProgress struct {
+	hidden            bool // suppress progress only, never notices, warnings, or recovery information
 	output            bool
 	enabled           bool // activity frames are reserved for callers that report real events
 	terminal          bool
@@ -41,7 +42,7 @@ func startTerminalProgress(label string, enabled bool) *terminalProgress {
 
 func startTerminalProgressMode(label string, output, animate bool) *terminalProgress {
 	terminal := false
-	if output && os.Getenv("TERM") != "dumb" {
+	if output && *progressMode == "auto" && os.Getenv("TERM") != "dumb" {
 		width, _, err := term.GetSize(int(os.Stdout.Fd()))
 		terminal = err == nil && width > 1
 	}
@@ -49,7 +50,8 @@ func startTerminalProgressMode(label string, output, animate bool) *terminalProg
 }
 
 func startTerminalProgressWriter(label string, output, animate, terminal bool, writer io.Writer) *terminalProgress {
-	p := &terminalProgress{output: output, enabled: terminal && animate, terminal: terminal, animate: animate, writer: writer, label: label, progressBucket: -1}
+	terminal = terminal && *progressMode == "auto"
+	p := &terminalProgress{hidden: *progressMode == "off", output: output, enabled: terminal && animate, terminal: terminal, animate: animate, writer: writer, label: label, progressBucket: -1}
 	if p.terminal && p.animate {
 		p.writeFrameLocked("")
 	}
@@ -123,7 +125,7 @@ func (p *terminalProgress) advanceActivityLocked() {
 }
 
 func (p *terminalProgress) setLabel(label string) {
-	if p == nil || !p.output {
+	if p == nil || !p.output || p.hidden {
 		return
 	}
 	p.mu.Lock()
@@ -139,7 +141,7 @@ func (p *terminalProgress) setLabel(label string) {
 // line when output is redirected. It is intended for work that has meaningful
 // stages but no measurable item count.
 func (p *terminalProgress) setActivity(activity string) {
-	if p == nil || !p.output {
+	if p == nil || !p.output || p.hidden {
 		return
 	}
 	p.mu.Lock()
@@ -156,7 +158,7 @@ func (p *terminalProgress) setActivity(activity string) {
 }
 
 func (p *terminalProgress) setStatus(status string) {
-	if p == nil || !p.output {
+	if p == nil || !p.output || p.hidden {
 		return
 	}
 	p.mu.Lock()
@@ -188,7 +190,7 @@ func (p *terminalProgress) setConcurrent(concurrent bool) {
 // redirected output it emits only ten-percent milestones and completion, so a
 // large merge does not turn one measurement into thousands of log records.
 func (p *terminalProgress) setProgress(message string, current, total int) {
-	if p == nil || !p.output || total <= 0 {
+	if p == nil || !p.output || p.hidden || total <= 0 {
 		return
 	}
 	p.mu.Lock()
@@ -225,7 +227,7 @@ func (p *terminalProgress) setProgress(message string, current, total int) {
 
 // stage ends the previous measurement and displays the next phase atomically.
 func (p *terminalProgress) stage(message, nextStatus string) {
-	if p == nil || !p.output {
+	if p == nil || !p.output || p.hidden {
 		return
 	}
 	p.mu.Lock()
@@ -242,6 +244,12 @@ func (p *terminalProgress) stage(message, nextStatus string) {
 		}
 	}
 	p.writeFrameLocked(message)
+}
+
+func (p *terminalProgress) milestone(message string) {
+	if p != nil && !p.hidden {
+		p.message(message)
+	}
 }
 
 func (p *terminalProgress) message(message string) {
@@ -310,9 +318,9 @@ type fetchProgress struct {
 }
 
 func newFetchProgress(enabled, verbose bool, writer io.Writer) *fetchProgress {
-	progress := &fetchProgress{writer: writer, verbose: verbose, started: make(map[string]time.Time), last: make(map[string]time.Time)}
+	progress := &fetchProgress{writer: writer, verbose: enabled && verbose && *progressMode != "off", started: make(map[string]time.Time), last: make(map[string]time.Time)}
 	if file, ok := writer.(*os.File); ok {
-		progress.terminal = enabled && term.IsTerminal(int(file.Fd()))
+		progress.terminal = enabled && *progressMode == "auto" && os.Getenv("TERM") != "dumb" && term.IsTerminal(int(file.Fd()))
 	}
 	if !enabled {
 		progress.writer = io.Discard

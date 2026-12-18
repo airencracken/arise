@@ -65,7 +65,7 @@ func runIndex(dbPath, repoPath string) {
 		os.Exit(1)
 	}
 	started := time.Now()
-	interactive := term.IsTerminal(int(os.Stdout.Fd()))
+	interactive := *progressMode == "auto" && !*quiet && os.Getenv("TERM") != "dumb" && term.IsTerminal(int(os.Stdout.Fd()))
 	fmt.Printf("%s Gentoo metadata\n", color.Bold("Indexing"))
 	fmt.Printf("  Repositories: %d\n", len(cacheRoots))
 	if !interactive {

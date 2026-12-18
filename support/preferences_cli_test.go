@@ -124,7 +124,7 @@ func TestReleasedCLIPreferences(t *testing.T) {
 		t.Fatal(err)
 	}
 	packages := make(chan *metadata.PackageMetadata, 1)
-	packages <- &metadata.PackageMetadata{Category: "cat", Package: "demo", Version: "1", Repository: "gentoo", SLOT: "0", KEYWORDS: "amd64"}
+	packages <- &metadata.PackageMetadata{Category: "cat", Package: "demo", Version: "1", EAPI: "8", Repository: "gentoo", RepositoryPath: filepath.Join(prefix, "var/db/repos/gentoo"), SLOT: "0", KEYWORDS: "amd64"}
 	close(packages)
 	_, err = ingest.Ingest(handle, packages)
 	if closeErr := handle.Close(); err != nil || closeErr != nil {
@@ -144,4 +144,107 @@ func TestReleasedCLIPreferences(t *testing.T) {
 	if got := run(0, "--json", "search", "demo"); !json.Valid([]byte(got)) || !strings.Contains(got, "demo") {
 		t.Fatalf("search JSON: %q", got)
 	}
+	// Inspect only supported preferences. Never interpret an approval as a default.
+	write(system, "output.progress = plain\ninstall.smart-jobs = true\n")
+	write(user, "install.show-estimates = yes\ndispatch-conf.editor = vim -n\ndispatch-conf.merge-tool = vimdiff -n\noutput.color = always\nrescue.effort = deep\napprove-plan-sha256 = forbidden\n")
+	out = run(0, "--json", "config", "show")
+	if err := json.Unmarshal([]byte(out), &doc); err != nil || len(doc.Results) != 11 || strings.Contains(out, "forbidden") {
+		t.Fatalf("preference inventory: %v %s", err, out)
+	}
+	for _, r := range doc.Results {
+		if r.Key == "output.progress" && (r.Source != "system" || r.Value != "plain" || r.Path != system || r.Line != 1) {
+			t.Fatalf("progress source: %+v", r)
+		}
+	}
+	run(2, "config", "show", "approve-plan-sha256")
+	log := filepath.Join(base, "emerge.log")
+	write(log, "100:  >>> emerge (1 of 1) cat/demo-1 to /\n105:  ::: completed emerge (1 of 1) cat/demo-1 to /\n")
+	t.Setenv("NO_COLOR", "")
+	t.Setenv("NOCOLOR", "")
+	if got := run(0, "history", "--log", log); !strings.Contains(got, "\x1b[") {
+		t.Fatalf("color preference ignored: %q", got)
+	}
+	if got := run(0, "--color=n", "history", "--log", log); strings.Contains(got, "\x1b[") {
+		t.Fatalf("color override ignored: %q", got)
+	}
+	write(user, "install.show-estimates = true\noutput.progress = off\n")
+	plan := run(0, "--pretend", "--jobs-cpus=2", "--emerge-log", log, "install", "cat/demo")
+	if strings.Contains(plan, "Loading resolver index") || !strings.Contains(plan, "estimate") {
+		t.Fatalf("saved scheduling and display settings: %q", plan)
+	}
+	plan = run(0, "--pretend", "--emerge-log", log, "install", "--progress=plain", "--show-estimates=false", "--smart-jobs=false", "cat/demo")
+	if !strings.Contains(plan, "Loading resolver index") || strings.Contains(plan, "estimate") {
+		t.Fatalf("explicit display settings: %q", plan)
+	}
+	write(user, "output.color = wrong\noutput.progress = wrong\n")
+	if got := run(0, "history", "--json", "--log", log); !json.Valid([]byte(got)) {
+		t.Fatalf("broken color setting affected JSON: %q", got)
+	}
+	if got := run(0, "history", "--format", "<seconds>", "--log", log); got != "5\n" {
+		t.Fatalf("explicit plain layout used a broken color preference: %q", got)
+	}
+	if got := run(0, "search", "--count-only", "demo"); got != "1\n" {
+		t.Fatalf("count-only used a broken color preference: %q", got)
+	}
+	if got := run(2, "config", "show", "output.progress"); !strings.Contains(got, user+":2") {
+		t.Fatalf("expected scoped validation: %q", got)
+	}
+	for _, key := range []string{"install.show-estimates", "install.smart-jobs", "rescue.effort", "output.color", "output.progress", "dispatch-conf.editor", "dispatch-conf.merge-tool"} {
+		write(user, key+" = 'unfinished\n")
+		if got := run(2, "--json", "config", "show", key); !strings.Contains(got, user+":1") || !strings.Contains(got, key) {
+			t.Fatalf("missing source: %s", got)
+		}
+	}
+	testDispatchPreferences(t, binary, base, user, write)
+}
+
+func testDispatchPreferences(t *testing.T, binary, base, user string, write func(string, string)) {
+	t.Helper()
+	root := filepath.Join(base, "review")
+	t.Setenv("ROOT", root)
+	t.Setenv("EROOT", root)
+	t.Setenv("EPREFIX", "")
+	t.Setenv("PORTAGE_CONFIGROOT", root)
+	t.Setenv("CONFIG_PROTECT", "/etc")
+	t.Setenv("CONFIG_PROTECT_MASK", "")
+	write(filepath.Join(root, "etc/portage/make.conf"), "CONFIG_PROTECT=/etc\n")
+	write(filepath.Join(root, "etc/dispatch-conf.conf"), "archive-dir=/archive\ndiff=diff -u %s %s\nreplace-cvs=no\nreplace-wscomments=no\n")
+	live := filepath.Join(root, "etc/value")
+	write(live, "custom=yes\n")
+	write(filepath.Join(root, "etc/._cfg0000_value"), "custom=no\n")
+	editor := filepath.Join(base, "fake editor")
+	write(editor, `#!/bin/sh
+printf '%s %s\n' "$1" "$#" >> "$CALLS" || exit 1
+`)
+	if err := os.Chmod(editor, 0700); err != nil {
+		t.Fatal(err)
+	}
+	calls := filepath.Join(base, "calls")
+	t.Setenv("CALLS", calls)
+	cmd := "'" + editor + "' "
+	t.Setenv("EDITOR", cmd+"legacy")
+	t.Setenv("ARISE_MERGE_EDITOR", cmd+"legacy-visual")
+	review := func(want string, args ...string) {
+		t.Helper()
+		write(calls, "")
+		proc := exec.Command(binary, append([]string{"dispatch-conf"}, args...)...)
+		proc.Stdin = strings.NewReader("evq")
+		out, err := proc.CombinedOutput()
+		if err != nil {
+			t.Fatalf("review: %v %s", err, out)
+		}
+		if got, err := os.ReadFile(calls); err != nil || string(got) != want {
+			t.Fatalf("editor calls %q %v, want %q, output %s", got, err, want, out)
+		}
+		if data, err := os.ReadFile(live); err != nil || string(data) != "custom=yes\n" {
+			t.Fatalf("unexpected change: %q %v", data, err)
+		}
+	}
+	write(user, "dispatch-conf.editor = "+cmd+"'personal editor'\ndispatch-conf.merge-tool = "+cmd+"visual\n")
+	review("", "--pretend")
+	review("personal editor 2\nvisual 3\n")
+	review("override 2\nvisual 3\n", "--editor", cmd+"override")
+	write(user, "dispatch-conf.editor = 'bad\ndispatch-conf.merge-tool = 'bad\n")
+	review("legacy 2\nlegacy-visual 3\n", "--editor=default", "--merge-tool=default")
+	review("direct 2\nother 3\n", "--editor", cmd+"direct", "--merge-tool", cmd+"other")
 }
