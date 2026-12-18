@@ -2660,6 +2660,12 @@ func TestFilesystemSandboxHidesUnboundHostFiles(t *testing.T) {
 	if err != nil {
 		t.Skipf("filesystem isolation unavailable: %v", err)
 	}
+	script, err := workerScript()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer script.Close()
+	command.ExtraFiles = []*os.File{script}
 	events, err := runWorkerCommand(command, isolatedRequest)
 	if err != nil {
 		t.Fatalf("filesystem-isolated worker: %v", err)

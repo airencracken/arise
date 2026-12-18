@@ -298,3 +298,30 @@ src_unpack() { printf ran > "$T/observed"; }`)
 		t.Fatalf("phase ran with overridden isolation controls: %v", err)
 	}
 }
+
+// readme.gentoo-r1 saves and restores the shell flags before subsequent
+// dodoc calls. Bash includes a non-restorable 'c' in $- under bash -c.
+func TestWorkerRestoresGlobFlags(t *testing.T) {
+	for _, mode := range []IsolationMode{IsolationPortage, IsolationBubblewrap} {
+		t.Run(string(mode), func(t *testing.T) {
+			if mode == IsolationBubblewrap {
+				if _, err := exec.LookPath("bwrap"); err != nil {
+					t.Skip(err)
+				}
+			}
+			r := phaseStateRequest(t, `pkg_setup() {
+				local saved_flags=$-
+				set -f
+				set +f -"${saved_flags}" || die "cannot restore shell flags"
+				touch "$T/probe.txt" || die
+				local files=("$T"/*.txt)
+				[[ ${files[0]} == "$T/probe.txt" ]] || die "pathname expansion disabled"
+			}`)
+			r.ID, r.Command, r.Phase = "restore-glob", "run_phase", "pkg_setup"
+			r.Policy.Configured = true
+			if events, err := RunBashWorkerWithOptions(t.Context(), r, WorkerOptions{Isolation: mode}); err != nil {
+				t.Fatalf("%v: %+v", err, events)
+			}
+		})
+	}
+}

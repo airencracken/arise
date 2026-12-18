@@ -30,6 +30,7 @@ import (
 	"github.com/airencracken/arise/internal/ebuild"
 	"github.com/airencracken/arise/internal/imagepolicy"
 	"github.com/airencracken/gentooling"
+	"golang.org/x/sys/unix"
 )
 
 const Version = 1
@@ -359,10 +360,19 @@ func RunBashWorkerWithOptions(ctx context.Context, request Request, options Work
 		options.Namespaces.PID = request.Policy.PIDSandbox
 		options.Namespaces.Mount = request.Policy.MountSandbox
 	}
+	script, err := workerScript()
+	if err != nil {
+		return persistWorkerEvents(request, nil, fmt.Errorf("phase worker: prepare script: %w", err), options)
+	}
+	defer script.Close()
 	switch options.Isolation {
 	case "", IsolationPortage:
 		executable := "/bin/bash"
-		arguments := []string{"--noprofile", "--norc", "-c", bashWorker}
+		path := "/dev/fd/3"
+		if options.Console != nil {
+			path = "/dev/fd/6" // pkg_config uses descriptors 3 through 5.
+		}
+		arguments := []string{"--noprofile", "--norc", path}
 		if !request.Policy.Configured || request.Policy.Sandbox {
 			sandbox, err := exec.LookPath("sandbox")
 			if err != nil {
@@ -413,6 +423,7 @@ func RunBashWorkerWithOptions(ctx context.Context, request Request, options Work
 				return persistWorkerEvents(request, nil, err, options)
 			}
 		}
+		command.ExtraFiles = append(command.ExtraFiles, script)
 		events, runErr := runMeasuredWorker(ctx, command, request, 2*time.Second, options.OnEvent, options.OnUsage)
 		if restore != nil {
 			if err := restore(); err != nil {
@@ -425,6 +436,7 @@ func RunBashWorkerWithOptions(ctx context.Context, request Request, options Work
 		if err != nil {
 			return persistWorkerEvents(request, nil, err, options)
 		}
+		command.ExtraFiles = append(command.ExtraFiles, script)
 		events, runErr := runMeasuredWorker(ctx, command, isolatedRequest, 2*time.Second, options.OnEvent, options.OnUsage)
 		return persistWorkerEvents(request, events, runErr, options)
 	default:
@@ -624,11 +636,10 @@ func isolatedBashCommand(ctx context.Context, request Request, isolateNetwork bo
 		"--ro-bind", "/sbin", "/sbin", "--ro-bind", "/lib", "/lib",
 		"--ro-bind", "/lib64", "/lib64", "--tmpfs", "/tmp", "--proc", "/proc", "--dev", "/dev",
 		"--dir", "/etc", "--dir", "/run", "--dir", "/run/arise", "--ro-bind", request.Ebuild, "/run/arise/ebuild",
-		"--", "bash", "--noprofile", "--norc", "-c", bashWorker,
+		"--ro-bind-data", "3", "/run/arise/worker.sh",
 	}
 	bind := func(mode, source, target string) {
-		insert := len(args) - 6
-		args = append(args[:insert], append([]string{mode, source, target}, args[insert:]...)...)
+		args = append(args, mode, source, target)
 	}
 	filesDir := filepath.Join(filepath.Dir(request.Ebuild), "files")
 	if info, statErr := os.Stat(filesDir); statErr == nil && info.IsDir() {
@@ -648,38 +659,33 @@ func isolatedBashCommand(ctx context.Context, request Request, isolateNetwork bo
 		request.Environment = "/run/arise/environment"
 	}
 	if request.Distfiles != nil {
-		insert := len(args) - 6
 		binding := []string{"--ro-bind", request.Distfiles.Directory, "/run/arise/distfiles"}
-		args = append(args[:insert], append(binding, args[insert:]...)...)
+		args = append(args, binding...)
 		request.Env["DISTDIR"] = "/run/arise/distfiles"
 	}
 	request.EclassDirs = append([]string(nil), request.EclassDirs...)
 	for index, directory := range request.EclassDirs {
 		target := fmt.Sprintf("/run/arise/eclasses/%d", index)
-		insert := len(args) - 6
 		binding := []string{"--ro-bind", directory, target}
-		args = append(args[:insert], append(binding, args[insert:]...)...)
+		args = append(args, binding...)
 		request.EclassDirs[index] = target
 	}
 	request.UserPatchDirs = append([]string(nil), request.UserPatchDirs...)
 	for index, directory := range request.UserPatchDirs {
 		target := fmt.Sprintf("/run/arise/user-patches/%d", index)
-		insert := len(args) - 6
-		args = append(args[:insert], append([]string{"--ro-bind", directory, target}, args[insert:]...)...)
+		args = append(args, "--ro-bind", directory, target)
 		request.UserPatchDirs[index] = target
 	}
 	request.InstallQAChecks = append([]string(nil), request.InstallQAChecks...)
 	for index, check := range request.InstallQAChecks {
 		target := fmt.Sprintf("/run/arise/install-qa/%d", index)
-		insert := len(args) - 6
-		args = append(args[:insert], append([]string{"--ro-bind", check, target}, args[insert:]...)...)
+		args = append(args, "--ro-bind", check, target)
 		request.InstallQAChecks[index] = target
 	}
 	originalWorkDir := request.WorkDir
 	originalSourceDir := request.SourceDir
 	if request.WorkDir != "" {
-		insert := len(args) - 6
-		args = append(args[:insert], append([]string{"--bind", request.WorkDir, "/run/arise/work"}, args[insert:]...)...)
+		args = append(args, "--bind", request.WorkDir, "/run/arise/work")
 		request.WorkDir = "/run/arise/work"
 	}
 	if request.BuildDir == originalWorkDir && originalWorkDir != "" {
@@ -697,13 +703,11 @@ func isolatedBashCommand(ctx context.Context, request Request, isolateNetwork bo
 		if relativeErr == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
 			request.SourceDir = filepath.Join(request.WorkDir, relative)
 		} else {
-			insert := len(args) - 6
-			args = append(args[:insert], append([]string{"--bind", originalSourceDir, "/run/arise/source"}, args[insert:]...)...)
+			args = append(args, "--bind", originalSourceDir, "/run/arise/source")
 			request.SourceDir = "/run/arise/source"
 		}
 	} else if request.SourceDir != "" {
-		insert := len(args) - 6
-		args = append(args[:insert], append([]string{"--bind", request.SourceDir, "/run/arise/source"}, args[insert:]...)...)
+		args = append(args, "--bind", request.SourceDir, "/run/arise/source")
 		request.SourceDir = "/run/arise/source"
 	}
 	if request.ImageDir != "" {
@@ -751,6 +755,7 @@ func isolatedBashCommand(ctx context.Context, request Request, isolateNetwork bo
 	if isolateNetwork {
 		args = append(args[:7], append([]string{"--unshare-net"}, args[7:]...)...)
 	}
+	args = append(args, "--", "bash", "--noprofile", "--norc", "/run/arise/worker.sh")
 	command := exec.CommandContext(ctx, bwrap, args...)
 	// bubblewrap must not inherit an invocation directory that is either
 	// inaccessible after isolation or absent from its filesystem view.
@@ -855,7 +860,7 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 		"PATH=" + workerPath(request), "___ARISE_ID=" + request.ID,
 		"___ARISE_COMMAND=" + request.Command, "___ARISE_PHASE=" + request.Phase, "___ARISE_EAPI=" + request.EAPI, "___ARISE_EBUILD=" + request.Ebuild,
 	}
-	if request.Phase == "pkg_config" && len(command.ExtraFiles) == 3 {
+	if request.Phase == "pkg_config" && len(command.ExtraFiles) == 4 {
 		command.Env = append(command.Env, "___ARISE_CONFIG_CONSOLE=1")
 	}
 	if len(request.ImplicitIUSE) > 0 {
@@ -1274,4 +1279,29 @@ func (d *Decoder) accept(event Event) error {
 
 func (d *Decoder) Finished() bool {
 	return d.finished
+}
+
+// A script file gives eclasses ordinary Bash flags. With bash -c, $-
+// contains a "c" which set cannot restore, leaving pathname expansion
+// disabled in readme.gentoo-r1. Avoid a pathname in a writable build tree.
+func workerScript() (*os.File, error) {
+	fd, err := unix.MemfdCreate("arise-worker", unix.MFD_CLOEXEC|unix.MFD_ALLOW_SEALING)
+	if err != nil {
+		return nil, err
+	}
+	f := os.NewFile(uintptr(fd), "arise-worker")
+	if _, err = f.WriteString(bashWorker); err == nil {
+		_, err = f.Seek(0, io.SeekStart)
+	}
+	if err == nil {
+		err = f.Chmod(0444) // runuser must be able to reopen the descriptor.
+	}
+	if err == nil {
+		_, err = unix.FcntlInt(f.Fd(), unix.F_ADD_SEALS, unix.F_SEAL_WRITE|unix.F_SEAL_GROW|unix.F_SEAL_SHRINK|unix.F_SEAL_SEAL)
+	}
+	if err != nil {
+		f.Close()
+		return nil, err
+	}
+	return f, nil
 }
