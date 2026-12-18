@@ -2932,3 +2932,43 @@ src_compile() {
 		})
 	}
 }
+
+func TestBestVersionSnapshot(t *testing.T) {
+	versions := map[string]string{"r\tcat/a": "cat/a-2", "b\tcat/a": "cat/a-1"}
+	if got := encodeBestVersions(versions, true); got != "b\tcat/a\tcat/a-1\nr\tcat/a\tcat/a-2\n" {
+		t.Fatalf("wrong snapshot order or encoding %q", got)
+	}
+	for _, n := range []int{120*1024 - 1, 120 * 1024, 120*1024 + 1} {
+		const key = "r\tcat/p"
+		value := strings.Repeat("x", n-len(key)-2)
+		snapshot := map[string]string{key: value}
+		want := key + "\t" + value + "\n"
+		if got := encodeBestVersions(snapshot, false); got != want {
+			t.Fatalf("lost %d-byte snapshot without query helper", n)
+		}
+		if n >= 120*1024 {
+			want = ""
+		}
+		if got := encodeBestVersions(snapshot, true); got != want {
+			t.Fatalf("snapshot at %d bytes with helper has length %d, want %d", n, len(got), len(want))
+		}
+	}
+}
+
+func BenchmarkBestVersionSnapshot(b *testing.B) {
+	for _, packages := range []int{200, 1300, 5000} {
+		b.Run(strconv.Itoa(packages), func(b *testing.B) {
+			versions := make(map[string]string, 3*packages)
+			for i := range packages {
+				cp := fmt.Sprintf("dev-libs/package-%04d-probe", i)
+				for _, domain := range []string{"b", "d", "r"} {
+					versions[domain+"\t"+cp] = cp + "-1.2.3"
+				}
+			}
+			b.ReportAllocs()
+			for b.Loop() {
+				encodeBestVersions(versions, true)
+			}
+		})
+	}
+}

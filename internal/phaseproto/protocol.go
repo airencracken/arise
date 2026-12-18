@@ -805,6 +805,37 @@ func remapPhaseEnvironmentPaths(request *Request, original Request, bind func(st
 	}
 }
 
+// Keep the snapshot below Linux's per-string exec limit. Large
+// installed trees can use the same read-only helper as dynamic atoms.
+func encodeBestVersions(versions map[string]string, haveHelper bool) string {
+	if len(versions) == 0 {
+		return ""
+	}
+	// Check the byte budget before allocating or sorting a snapshot
+	// that the worker would discard on every phase of a large install.
+	size := 0
+	for query, version := range versions {
+		size += len(query) + len(version) + 2 // tab and newline
+		if haveHelper && size >= 120*1024 {
+			return ""
+		}
+	}
+	queries := make([]string, 0, len(versions))
+	for query := range versions {
+		queries = append(queries, query)
+	}
+	sort.Strings(queries)
+	var encoded strings.Builder
+	encoded.Grow(size)
+	for _, query := range queries {
+		encoded.WriteString(query)
+		encoded.WriteByte('\t')
+		encoded.WriteString(versions[query])
+		encoded.WriteByte('\n')
+	}
+	return encoded.String()
+}
+
 func runWorkerCommand(command *exec.Cmd, request Request) ([]Event, error) {
 	return runWorkerCommandWithEvents(command, request, nil)
 }
@@ -924,24 +955,8 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 		}
 		command.Env = append(command.Env, "___ARISE_HAS_VERSION="+encoded.String())
 	}
-	if len(request.BestVersion) != 0 {
-		queries := make([]string, 0, len(request.BestVersion))
-		for query := range request.BestVersion {
-			queries = append(queries, query)
-		}
-		sort.Strings(queries)
-		var encoded strings.Builder
-		for _, query := range queries {
-			encoded.WriteString(query)
-			encoded.WriteByte('\t')
-			encoded.WriteString(request.BestVersion[query])
-			encoded.WriteByte('\n')
-		}
-		// Keep the snapshot below Linux's per-string exec limit. Large
-		// installed trees can use the same read-only helper as dynamic atoms.
-		if encoded.Len() < 120*1024 || request.QueryHelper == "" {
-			command.Env = append(command.Env, "___ARISE_BEST_VERSION="+encoded.String())
-		}
+	if snapshot := encodeBestVersions(request.BestVersion, request.QueryHelper != ""); snapshot != "" {
+		command.Env = append(command.Env, "___ARISE_BEST_VERSION="+snapshot)
 	}
 	if request.QueryHelper != "" {
 		sysroot := request.QuerySysrootVDB
