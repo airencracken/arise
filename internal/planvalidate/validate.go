@@ -651,6 +651,11 @@ func validateBlock(raw string, owner Package, packages packageState, violations 
 		*violations = append(*violations, violation("strong-block-order", owner.CPV, raw, owner.CPV, "blocked package can still be installed when the phase starts"))
 		return false
 	}
+	if weak && packages.repairFinal != nil {
+		if final := packages.repairFinal(); final != nil {
+			packages = *final
+		}
+	}
 	if !packages.matchesExceptSelf(constraint, &owner, weak) {
 		return true
 	}
@@ -677,6 +682,7 @@ func newValidationState(fixture Fixture, packages []Package) packageState {
 }
 
 type packageState struct {
+	repairFinal func() *packageState
 	// In a partial installed inventory, missing evidence cannot prove
 	// the absence of a blocked package.
 	uncertain    map[string]error

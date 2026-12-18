@@ -1,12 +1,26 @@
 package planvalidate
 
-import "fmt"
+import (
+	"fmt"
+	"sync"
+)
 
 // ValidateRepairOrder checks bootstrap prerequisites just before each
 // installation. A final graph alone can incorrectly satisfy a build-only
 // cycle with the very package that still needs to be compiled.
 func ValidateRepairOrder(f Fixture, p Plan) error {
 	state := newValidationState(f, f.Installed)
+	// PMS 8.3.2 permits a weak blocker to overlap a package that will
+	// leave later. Only a structurally valid plan can prove its departure.
+	// Distinct build roots do not inherit replacements in ROOT.
+	state.repairFinal = sync.OnceValue(func() *packageState {
+		result := ApplyPlan(f.Installed, p)
+		if len(result.Violations) != 0 {
+			return nil
+		}
+		final := newPackageState(result.State.Packages)
+		return &final
+	})
 	for _, step := range p.Actions {
 		if step.Kind != ActionInstall {
 			return fmt.Errorf("unexpected repair action %s", step.Kind)
