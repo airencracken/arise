@@ -192,6 +192,32 @@ also refuse it and preserve the active journal. Explicit journal rollback
 must recover the files, installed record, and world selections byte for
 byte. Both previews must then work.
 
+### Rehearsing an eleven-package removal
+
+We ran two tests on a private copy of a split-usr OpenRC guest with
+1,290 installed records. The 11 package names came from a workstation
+cycle preview. The guest had newer Vim and Firefox versions and a rebuilt
+Subversion. Both tests used the versions installed in the guest.
+
+- **Interrupted removal.** After VLC, qqc2-desktop-style, and gentoo-syntax
+  committed, a test build sent itself SIGKILL just before the vim-go
+  journal commit. After reboot, the ordinary binary refused uninstall,
+  cycle analysis, and restore previews. We rolled back the unfinished
+  journal, restored the original set, and rebooted.
+- **Complete removal.** We saved and approved a fresh plan, removed all 11
+  packages, checked that their records were absent and world was unchanged,
+  restored the set, and rebooted.
+
+After each restore, 1,723 files and symlinks matched by content or target,
+owner, group, and mode. We also compared nine metadata fields per package
+and the world file. Both `doctor vdb` and `doctor deps` found zero errors.
+The 106 older build markers remained advisory. Vim, Firefox, and Subversion
+answered version queries. PostgreSQL and Redis returned their saved test
+values. We then ran `recover verify-set`.
+
+The guest shut down cleanly between boots. The full workstation update,
+application startup, and sudden power loss still need separate tests.
+
 ### Before the journal commits
 
 Run `--precommit-loss` from a checkout matching the binary. The script

@@ -33,10 +33,12 @@ the [test reports](docs/audits/README.md) for reproducible results.
 
 - [ ] **Complete the [frozen world update](docs/performance-results.md#planning-a-world-update).**
   The staged preview covers all 132 versions plus one plugin reinstall.
-  The 14-package guest passed all 27 phase checks. Next, run the actual
-  packages on a disposable full clone. Verify recovery after an interrupted
-  rebuild, the Subversion environment, application startup, and the next
-  world plan before recommending a live upgrade.
+  The 14-package fixture passed all 27 phase checks. A separate
+  [guest](docs/testing/RESCUE_LAB.md#rehearsing-an-eleven-package-removal)
+  recovered from interrupted and complete removals. Run the full update
+  with matching versions and policy on a disposable clone. Verify recovery
+  after an interrupted rebuild, the Subversion environment, application
+  startup, and the next world plan before recommending a live upgrade.
 
 - [ ] **Search local Git history for a safe intermediate package.**
   Build a tiny Git fixture where upgrading from version 1 to 3 requires

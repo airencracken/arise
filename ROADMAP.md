@@ -9,34 +9,34 @@ criteria. A reproducible failure can change the order.
 
 ## 0.1.1 · Failure recovery
 
-Start with the [rescue lab](docs/testing/RESCUE_LAB.md). Reproduce a
-real dependency report offline. Group findings by the provider or
-constraint that could explain them. Reduce each group to a small
-fixture and check it with Portage and pkgcore before choosing a repair.
+The [rescue lab](docs/testing/RESCUE_LAB.md) covers metadata repairs,
+interrupted builds, and an interrupted uninstall. The [replacement
+cycle fixture](docs/performance-results.md#planning-a-world-update)
+checks which providers are available during removal and installation.
 
-In disposable, bootable guests, interrupt source upgrades, binary
-replacements, and removals at each commit boundary. Exercise disk and
-inode exhaustion, corrupt archives, damaged package records, competing
-operations, and a second interruption during recovery. Alternate Arise
-and Portage. Include upgrades to the compiler, libc, and package manager.
+Before recommending a live world update, test the complete transaction
+on a disposable copy with matching package versions and policy. Interrupt
+a rebuild, recover it, reboot, and check workloads and service data. Compare
+the remaining world plan and installed dependency findings with the
+baseline. Keep the [release checks](misc/RELEASE.md) separate.
 
-For every interruption record what committed, what can resume, what
-requires an administrator, and whether a second recovery is safe. Check
-file contents, ownership, permissions, package records, world selections,
-boot, and service data. Publish the failures as well as the passes.
+Expand fault tests to cover disk and inode exhaustion, damaged archives
+and package records, competing operations, and another interruption during
+recovery. Alternate Arise and Portage across compiler, libc, and package
+manager upgrades. Record what committed, which files and selections changed,
+and when an operator must intervene.
 
 ## 0.1.2 · Guided rescue
 
-Make `arise rescue` useful from a live environment even when the target
-cannot run Python, emerge, or its own shell. Start with a read-only
-diagnosis. Separate missing files, stale metadata, ABI drift, and policy
-conflicts. Show which observations support each conclusion.
+Connect [mounted-root diagnostics and detached stage3 repairs](docs/rescue.md#restore-missing-build-tools-from-a-detached-stage3)
+in one guided session. Start with a read-only diagnosis even if the target
+cannot run Python, emerge, or a shell. Distinguish missing files, stale
+metadata, ABI drift, and policy conflicts.
 
-Propose the smallest repair that satisfies the affected consumers. Show
+Show the smallest repair that satisfies affected consumers, its evidence,
 downloads, disk requirements, rebuilds, removals, and configuration changes.
-Revalidate the approved plan, preserve rollback data, and check the result
-after every stage. Report remaining problems and stop before any new
-unapproved action. Exercise detached stage3 donors and mounted roots.
+Revalidate approval, preserve rollback data, and check the result after
+each stage. Stop for new decisions and report outstanding problems.
 
 ## 0.1.3 · Difficult upgrades
 

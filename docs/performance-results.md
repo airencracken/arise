@@ -141,8 +141,9 @@ time without those applications make this a different operation.
 Nine consumers checked the provider in the installed database and read
 its file in each phase. All 18 removal checks saw version 1, and all nine
 incoming checks saw version 2. The world file was unchanged. The next
-deep update had zero actions. This tests the ordering mechanism. The
-workstation packages were only planned.
+deep update had zero actions. A separate [recovery rehearsal](testing/RESCUE_LAB.md#rehearsing-an-eleven-package-removal)
+tested both interrupted and complete removal of 11 packages on a bootable
+guest. The full workstation update remains a preview.
 
 **Reading the index faster.** Reusing the decoder for matching metadata
 schemas reduced median wall time from **2.107 s to 1.766 s** on the
