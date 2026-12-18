@@ -1,8 +1,12 @@
 # Releases
 
-[Arise 0.1.0](0.1.0.md) covers EAPIs 7–9, guided rescue, and recovery
-after interrupted upgrades. [Download the release](https://github.com/airencracken/arise/releases/tag/v0.1.0)
+[Arise 0.1.1](0.1.1.md) improves interrupted upgrades, configuration
+checks, and recovery from conflicting package replacements.
+[Download the release](https://github.com/airencracken/arise/releases/tag/v0.1.1)
 or [install from the overlay](../../README.md#install).
+
+[Arise 0.1.0](0.1.0.md) covers EAPIs 7–9, guided rescue, and recovery
+after interrupted upgrades.
 
 Before a rollback, [check which binary can read your recovery set](../rescue.md#verify-a-recovery-set).
 Keep the binary that wrote your journals.

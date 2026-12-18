@@ -85,7 +85,7 @@ rebuild scans, sync, index, quickpkg, config, env-update, ldconfig, and
 recovery changes. For example, `arise --json --pretend depclean` returns
 proposed actions with atoms, slots, and reasons. A preview is advisory.
 
-In the development build, check `deferred_updates` on a deep world
+In Arise 0.1.1, check `deferred_updates` on a deep world
 update. If present, `packages` lists the omitted package versions and
 `reasons` explains the phase conflicts in the original proposal.
 `resolution.verified` applies only to the returned actions. Automation

@@ -73,7 +73,7 @@ Neither command changes packages or passes its choices to emerge.
 
 ## Check for deferred updates
 
-With the development build, run `arise --verbose -puDN @world`. A
+With Arise 0.1.1, run `arise --verbose -puDN @world`. A
 **Partial @world update** warning lists the versions left out. Read the
 phase errors above it. An old package may need a specific library during
 removal while its replacement already needs the newer library. Arise
@@ -86,7 +86,7 @@ conflict. Explicit targets and resumed plans cannot use this fallback.
 
 ## Rehearse a replacement cycle
 
-With the development build, use this when the old and new packages need
+Use `arise rescue cycles` in 0.1.1 when the old and new packages need
 different versions of the same library during their install or removal hooks.
 
 ```sh
@@ -106,7 +106,7 @@ before planning removals or restoring a set.
 
 An older installed record can lack the function bodies needed for
 removal. A preview never sources the recipe. Before starting an approved
-uninstall, the development build checks that the stored recipe still
+uninstall, Arise 0.1.1 checks that the stored recipe still
 loads and supplies those hooks. If that fails, keep the package installed
 and [rehearse recovery on a copy](testing/RESCUE_LAB.md#when-a-saved-hook-is-missing).
 

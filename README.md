@@ -13,7 +13,7 @@ If emerge runs but cannot resolve a world update, follow the
 
 Releases are testing-keyworded for `~amd64`. Keep Portage installed for reference
 and recovery. See the [compatibility matrix](COMPATIBILITY.md)
-for supported and incomplete workflows. The [0.1.0 release evidence](https://airencracken.github.io/arise/pms-results.html)
+for supported and incomplete workflows. The [published release evidence](https://airencracken.github.io/arise/pms-results.html)
 covers EAPIs 7–9, Portage interoperability, and recovery.
 
 [Project site](https://airencracken.github.io/arise/) ·
@@ -52,7 +52,7 @@ bootstrap the replacement using Portage:
 
 ```sh
 emaint sync -r arise-overlay
-emerge -1 =sys-apps/arise-0.1.0
+emerge -1 =sys-apps/arise-0.1.1
 arise index
 ```
 
