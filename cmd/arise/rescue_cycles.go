@@ -31,6 +31,9 @@ func rescueCycles(ctx context.Context, args []string) error {
 	if len(args) != 0 || *savePlan != "" || *approvePlan != "" || *approvePlanSHA256 != "" {
 		return fmt.Errorf("rescue cycles only previews a deep source update of @world. It takes no targets or approvals")
 	}
+	if err := checkActiveJournals(commandEnv("ROOT", "/")); err != nil {
+		return err
+	}
 	var p cycleProjection
 	_, err := withRepairScenario(ctx, []string{"@world"}, func(ctx context.Context, s repairScenario) (repairPlan, error) {
 		var err error

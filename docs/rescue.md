@@ -9,7 +9,8 @@
 | A completed update | [Preview a rollback](#preview-a-rollback) |
 | Local configuration | [Recover a previous file](#recover-a-previous-file) |
 
-Use Arise 0.0.65 or later for recovery previews. Keep a copy of the
+These instructions use Arise 0.1.0 unless marked as development features.
+Back up the
 installed database, configuration, resume files, and journals before repair.
 **On 0.0.64 a recovery preview can apply changes.**
 
@@ -39,8 +40,7 @@ No overlay, Python installation, or working chroot is needed for those checks.
 ## Guided repair
 
 **Arise 0.1.0 and later** support one command on a running
-system or inside a prepared chroot. Check `arise rescue --help` for the
-guided mode. With 0.0.67 use the [separate preview and approval](#apply-a-reviewed-repair).
+system or inside a prepared chroot. For scripted repairs, use the [separate preview and approval](#apply-a-reviewed-repair).
 
 ```sh
 arise rescue
@@ -123,8 +123,7 @@ ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo arise doctor rescue
 ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo arise --json doctor portage
 ```
 
-On a running system omit the two environment assignments. On the 0.0.65
-release start with `arise doctor vdb` and the individual checks below.
+On a running system omit the two environment assignments.
 
 - `doctor rescue` reads the installed records once. It checks VDB integrity,
   recorded Portage launchers, Python executables, selected standard library
@@ -146,18 +145,15 @@ release start with `arise doctor vdb` and the individual checks below.
   repeat the original emerge command in pretend mode.
 
 For an interrupted **Arise** install, inspect `arise recover status` first.
-If a journal is active, first check whether the original process is still
-running. For an abandoned operation, [preview the rollback](#preview-a-rollback)
-and inspect the affected paths. Even a package with installed files and
-a VDB entry can still be uncommitted. Resolve the active operation before
-using `arise --resume --pretend` to review the remaining actions. On 0.0.67
-and later, `--resume` restores a saved confirmation prompt. Skipping an action
+If an operation is active, [check its journal](#resolve-an-interrupted-package)
+before using `arise --resume --pretend` to review the remaining actions.
+The command restores a saved confirmation prompt. Skipping an action
 with `--skipfirst` drops its corresponding pending world selection. Check
 the dependency plan again before applying a skip. Mutating resumes refuse
 `--nodeps` and `--onlydeps`. Keep Python repair checkpoints together and
 use the cleaner's own resume command.
 
-Arise 0.0.67 and later preserve an existing checkpoint when starting an
+Arise preserves an existing checkpoint when starting an
 unrelated install. If Arise prints a separate progress path, record it.
 After an interruption use `arise --resume-file PATH --resume --pretend`
 to inspect that job. A successful install retires its own checkpoint
@@ -167,7 +163,7 @@ selections. Inspect the file and its selections before finalizing it.
 
 ## Restore missing build tools from a detached stage3
 
-If the mounted system cannot start a shell, run Arise 0.1.0 or later
+If the mounted system cannot start a shell, run Arise
 from the live environment. Mount the damaged installation at `/mnt/gentoo`
 including its own `/usr` and `/var`. Keep a verified, extracted stage3 or
 matching backup separate at `/mnt/stage3`, preferably read-only. Back up
@@ -206,7 +202,7 @@ need separate repair before the shell can be trusted to run.
 
 ## Restore missing Python and Portage launchers
 
-**Arise 0.1.0 and later.** If both `python3` and `emerge`
+If both `python3` and `emerge`
 fail, start with the shared dispatchers. A missing `python-exec2` can
 leave a perfectly good `emerge` link pointing nowhere. On older systems
 a source rebuild can also require changing Python targets while installed
@@ -260,8 +256,7 @@ On the running system or inside a trusted target environment, check
 ### Start Portage without a backup
 
 If python-exec is broken or you lost the Python executable or emerge
-script, check whether enough of the installation survives. This feature
-requires Arise 0.1.0 or later.
+script, check whether enough of the installation survives.
 
 ```sh
 arise rescue bootstrap
@@ -381,7 +376,7 @@ metadata alone cannot tell whether a package is still wanted.
 
 ## Rehearse a change
 
-These commands in 0.0.67 are read-only. Start with the installed database
+These checks are read-only. Start with the installed database
 even if Python, emerge, or the repository index is unavailable.
 
 ```sh
@@ -446,7 +441,7 @@ independent audit failures, and changes to recorded build bindings.
 Use global `--deep` for a deep update. A historical binding alone cannot
 justify an action. Exit 1 means the complete preview could not be verified.
 
-In Arise 0.1.0, `arise --deep simulate @world` can also rehearse
+`arise --deep simulate @world` can also rehearse
 a migration when the projected update breaks installed consumers.
 It shows blocker removals separately from build order failures.
 Arise can try one additional request for consumers with a matching slot
@@ -506,7 +501,7 @@ payload. These reports cannot authorize `rescue apply`.
 
 ## Plan a repair without changing the target
 
-These commands require Arise 0.0.66 or later. Keep `ROOT` and
+Keep `ROOT` and
 `PORTAGE_CONFIGROOT` set for a mounted system. For source plans also point
 `--db` at an index built for the target repositories.
 
@@ -541,7 +536,7 @@ executable plan. Its limits can exclude valid solutions.
 
 ### Choose how far to search
 
-**Arise 0.1.0 and later** start source rescue at normal effort.
+Source rescue starts at normal effort.
 If no repair verifies, Arise continues at deep effort within the original
 deadline. Specifying a level disables automatic escalation. Try
 
@@ -638,7 +633,7 @@ installs, automatic rescue, binary recovery, or profile interpretation.
 
 ### Preview targeted cleanup
 
-**Arise 0.0.67 and later** can check a specific group of installed
+Check a specific group of installed
 packages together. Both commands below are read-only.
 
 ```sh
@@ -668,7 +663,7 @@ with findings and older slots with a newer installed sibling. Related old
 slots must be connected to a finding. A missing recipe alone is insufficient.
 Explicit repair targets and binary plans never request cleanup.
 
-In Arise 0.1.0, automatic rescue cleanup preserves
+Automatic rescue cleanup preserves
 `sys-kernel/*-sources` packages. A missing standalone ELF object in a
 kernel self-test directory is reported for manual review. Check the
 tree with, for example, `arise installed --check sys-kernel/gentoo-sources`.
@@ -686,7 +681,7 @@ reviewed change. Do not feed the results directly to an uninstall command.
 
 ### Apply a reviewed repair
 
-On 0.0.67 and later, use the same root, index, profile,
+Use the same root, index, profile,
 environment, and targets for preview and execution. Check for unfinished
 transactions first. Keep a separate backup of important files. Arise can
 recover packaged files and metadata, but local state changed by a package
@@ -797,7 +792,7 @@ On a copy of a workstation, emerge stopped on a broken LLVM dependency.
 The recording shows how we inspected the damage, applied a reviewed repair,
 and repeated the same preview.
 
-Arise 0.0.67 and later group damaged fields by package. Older build markers
+Arise groups damaged fields by package. Older build markers
 appear as a separate rebuild advisory. Run `arise --verbose doctor vdb`
 to see individual paths, errors, and every candidate. For a repair preview,
 add `--verbose` before `maintain` for reasons or `--json` for replacement
@@ -824,7 +819,7 @@ leaves the VDB untouched. Applying rechecks the evidence under Portage's
 lock, refuses active journals, and journals the batch. Missing or invalid
 replacement data stops the entire selection.
 
-On 0.0.66 and later, an exact installed CPV with
+An exact installed CPV with
 `--from-vdb` also compares missing or empty fields with the same build.
 Review these replacements carefully. Empty fields can be intentional.
 The untargeted scan and repository mode leave empty fields alone.
@@ -887,16 +882,16 @@ or linked library versions. Review dependency and ABI checks even if
    It creates or updates the python-exec preference only after validation.
 4. After interruption use `arise python-cleaner --resume` with the same
    ROOT, VDB, target policy, and probe setting. Keep the executor checkpoint
-   and its `.python-cleaner` companion together. Arise 0.0.67 and later bind
+   and its `.python-cleaner` companion together. Arise binds
    both to the same repair group. Preserve older checkpoints and use the
    original version to inspect them if Arise cannot establish ownership.
 5. If a consumer has no ebuild, check for missing or stale repositories.
    Prefer restoring the repository or selecting a replacement. Only use
    `--resume --remove-unavailable` after reviewing the entire group.
    Arise requires each package to qualify as an orphan in a separate
-   depclean check. The flag also works with `--fix`. Arise 0.0.67 and later
-   check that the installed package's repository and category are readable
-   and look for a restored ebuild before considering removal.
+   depclean check. The flag also works with `--fix`. Before considering
+   removal, Arise checks that the installed package's repository and
+   category are readable and looks for a restored ebuild.
 6. Run the check again. Old interpreters and unowned files remain for
    manual review. A successful repair can still leave findings.
    `arise --verbose python-cleaner --check` shows up to 1,000 paths and
@@ -925,7 +920,7 @@ For a signed-only install, supply both `--binpkg-require-signature` and
 `gpgv`. Legacy XPAK cannot meet this policy. A remote preview checks index
 metadata only. Payload verification requires the actual archive.
 
-Arise 0.0.67 and later compare RDEPEND, PDEPEND, and IDEPEND with the planned
+Arise compares RDEPEND, PDEPEND, and IDEPEND with the planned
 source metadata. Whitespace differences are allowed. Different token order,
 including a different provider preference, can cause source fallback or
 a binary-only refusal. A matching older build may be selected. The plan
@@ -956,7 +951,7 @@ Unsupported lifecycle hooks can still require a source build. See the
 
 ## Merge and restore protected configuration
 
-On 0.0.66 and later, use `arise dispatch-conf /etc/example.conf`
+Use `arise dispatch-conf /etc/example.conf`
 to review one file. Omit the path to scan CONFIG_PROTECT. Existing automatic
 rules in `/etc/dispatch-conf.conf` still apply. Use `arise --pretend dispatch-conf`
 to list pending files without running the session.
@@ -1095,6 +1090,29 @@ failed to compile C. Replacing the compiler and backend libraries with a
 source build restored all 19 requested targets. Native C and C++ worked
 after reboot. The 19 unrelated dependency findings stayed unchanged.
 
+## Resolve an interrupted package
+
+Run `arise recover status` with the original root and journal directory.
+If the package manager is still running, let it finish. For an abandoned
+operation, copy the active journal ID from the first column and preview
+that one operation.
+
+```sh
+arise --pretend recover rollback "$ID"
+```
+
+Check the ID, root, and entry count. If they match the interrupted
+operation and you want to undo it, run `arise recover rollback "$ID"`.
+Check `arise recover status` again. Repeat for any other abandoned
+operations. Preserve the journal store if a rollback fails.
+
+An interrupted uninstall can leave a package missing from disk and the
+installed database before removal commits. Journal rollback undoes that
+unfinished step. Earlier committed removals stay in effect. To recover
+those packages, [preview the original recovery set](#preview-a-rollback)
+after resolving the journals. Review any new plan against the resulting
+system.
+
 ## Preview a rollback
 
 **Keep the binary that wrote your transaction journals.** Arise 0.1.0
@@ -1105,12 +1123,11 @@ transaction. Keep the journal store intact. Format 6 preserves timestamps
 outside the range of a single nanosecond counter and records whether the
 extended attribute list was complete.
 
-**Keep the 0.0.67 binary with your rescue tools before downgrading.**
-Version 0.0.67 can restore sets from 0.0.66. The older reader rejects
-manifests containing `additions` or `original_capture`. Preserve the entire
-recovery store and its trust files. Editing a signed manifest invalidates it.
+Keep the entire recovery store and its trust files. Editing a signed
+manifest invalidates it. Check [reader compatibility](#verify-a-recovery-set)
+before downgrading.
 
-Arise 0.0.67 and later can project a restore and a separate cleanup. Use the
+Preview the restore and any cleanup separately. Use the
 original pre-update set printed by the install or resume command. Keep the
 same root, VDB, world file, repository, and configuration options.
 
@@ -1147,7 +1164,7 @@ introduced new targets.
 
 ## Verify a recovery set
 
-Arise 0.0.67 and later use built-in zstd for the payloads of automatic
+Arise uses built-in zstd for the payloads of automatic
 recovery sets. Older bzip2 sets remain readable. The XPAK filename
 can still end in `.tbz2`. Inspect the set through Arise. Capturing
 original files requires read access even when recipe preflight passes.
@@ -1160,8 +1177,10 @@ the first set is pruned. A changed or missing file, changed permissions,
 or a changed VDB record can require a fresh archive. Allow space for
 those captures. A damaged matching archive stops publication.
 
-**Arise 0.1.0 and later** report the number and size of
-archives linked on resume. Use `arise --verbose --resume` for each
+Arise reports the number and size of archives linked on resume.
+The manifest’s `original_capture` field identifies a reused archive.
+Keep it with the set so Arise can verify its provenance.
+Use `arise --verbose --resume` for each
 decision and the first difference found. This runs the pending job.
 Use `arise --json recover inspect-set PATH` for read-only inspection
 of an already published set.

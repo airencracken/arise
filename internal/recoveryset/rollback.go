@@ -27,6 +27,9 @@ func PlanRollback(ctx context.Context, request RestoreRequest) (*RollbackPlan, e
 	if request.VDBDir == "" {
 		return nil, fmt.Errorf("recovery set: rollback preview requires a VDB")
 	}
+	if err := checkRestoreJournal(request); err != nil {
+		return nil, err
+	}
 	projection := restoration{replaced: map[string]bool{}}
 	manifest, err := readVerified(request.SetPath, projection.add)
 	if err != nil {

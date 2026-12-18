@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/airencracken/arise/internal/ingest"
+	"github.com/airencracken/arise/internal/journal"
 )
 
 func TestResolveUninstallTargets(t *testing.T) {
@@ -81,6 +82,7 @@ func TestUninstallAliasRoutes(t *testing.T) {
 
 func TestUninstallShortNamePretendJSONContract(t *testing.T) {
 	if root := os.Getenv("ARISE_UNINSTALL_QUERY_TEST_ROOT"); root != "" {
+		*journalDir = filepath.Join(root, "journals")
 		*vdbDir = filepath.Join(root, "vdb")
 		*worldFile = filepath.Join(root, "world")
 		*portageConfigRoot = filepath.Join(root, "config")
@@ -118,6 +120,24 @@ func TestUninstallShortNamePretendJSONContract(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "CONTENTS")); err != nil {
 		t.Fatalf("pretend changed VDB: %v", err)
+	}
+}
+
+func TestUninstallRefusesInterruptedStateBeforeResolvingTargets(t *testing.T) {
+	root := t.TempDir()
+	j, err := journal.Begin(filepath.Join(root, "journals"), root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	command := exec.Command(os.Args[0], "-test.run=^TestUninstallShortNamePretendJSONContract$")
+	command.Env = append(os.Environ(), "ARISE_UNINSTALL_QUERY_TEST_ROOT="+root, "ROOT="+root)
+	output, err := command.CombinedOutput()
+	if err == nil || !strings.Contains(string(output), "arise recover status") {
+		t.Fatalf("expected recovery instructions before reading the missing VDB: %v\n%s", err, output)
+	}
+	active, err := journal.ActiveForRoot(filepath.Join(root, "journals"), "--all-active", root)
+	if err != nil || len(active) != 1 || active[0].Summary().ID != j.Summary().ID {
+		t.Fatalf("preview changed active journal: %v, %v", active, err)
 	}
 }
 
@@ -159,6 +179,7 @@ func TestUninstallAskDeclineDoesNotMutate(t *testing.T) {
 
 func TestPMSUninstallOrder(t *testing.T) {
 	if root := os.Getenv("ARISE_TEST_ORDER_ROOT"); root != "" {
+		*journalDir = filepath.Join(root, "journals")
 		*vdbDir = filepath.Join(root, "vdb")
 		*worldFile = filepath.Join(root, "world")
 		*portageConfigRoot = filepath.Join(root, "config")

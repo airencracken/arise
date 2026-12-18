@@ -127,6 +127,20 @@ func (j *Journal) Summary() Summary {
 	return Summary{ID: filepath.Base(j.dir), Path: j.dir, Root: j.Root(), Status: j.Status(), Entries: len(j.state.Entries)}
 }
 
+// CheckIdle guards decisions based on the installed state. Recovering an
+// active journal after reading the VDB can invalidate a replacement plan.
+// Mutating callers must repeat this check while holding the VDB lock.
+func CheckIdle(base, root string) error {
+	active, err := ActiveForRoot(base, "--all-active", root)
+	if err != nil {
+		return err
+	}
+	if len(active) > 0 {
+		return fmt.Errorf("active package journal. Run arise recover status and review the pending operation before continuing")
+	}
+	return nil
+}
+
 // ActiveForRoot opens the requested journals without modifying them. Check
 // every root before the first write, even when the store is shared.
 func ActiveForRoot(base, id, root string) ([]*Journal, error) {

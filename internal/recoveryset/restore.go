@@ -18,6 +18,7 @@ import (
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/binpkg"
 	"github.com/airencracken/arise/internal/contents"
+	"github.com/airencracken/arise/internal/journal"
 	"github.com/airencracken/arise/internal/merge"
 	"github.com/airencracken/arise/internal/oplock"
 	"github.com/airencracken/arise/internal/vdb"
@@ -48,7 +49,17 @@ type RestoreRequest struct {
 	Merge                            func(context.Context, string, merge.MergeConfig) error
 }
 
+func checkRestoreJournal(request RestoreRequest) error {
+	if request.JournalDir == "" {
+		return nil
+	}
+	return journal.CheckIdle(request.JournalDir, request.RootDir)
+}
+
 func InspectRestore(request RestoreRequest) (*RestorePlan, error) {
+	if err := checkRestoreJournal(request); err != nil {
+		return nil, err
+	}
 	manifest, err := Read(request.SetPath)
 	if err != nil {
 		return nil, err
@@ -124,6 +135,9 @@ func Restore(ctx context.Context, request RestoreRequest) error {
 		return fmt.Errorf("recovery set: acquire restore VDB lock: %w", err)
 	}
 	defer lock.Release()
+	if err := checkRestoreJournal(request); err != nil {
+		return err
+	}
 	// The preview may be stale. Check every replacement under the VDB lock
 	// before recording a rollback or merging the first artifact.
 	if err := checkRestoreSlots(request.VDBDir, plan.Artifacts); err != nil {

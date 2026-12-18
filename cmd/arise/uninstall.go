@@ -24,6 +24,10 @@ import (
 )
 
 func runUninstall(args []string, dbPath, repoDir string) {
+	if err := checkActiveJournals(commandEnv("ROOT", "/")); err != nil {
+		fmt.Fprintf(os.Stderr, "uninstall: %v\n", err)
+		os.Exit(1)
+	}
 	resolved, err := resolveUninstallTargets(*vdbDir, args)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "uninstall: %v\n", err)
@@ -112,6 +116,11 @@ func runUninstall(args []string, dbPath, repoDir string) {
 		os.Exit(1)
 	}
 	defer lock.Release()
+	if err := checkActiveJournals(commandEnv("ROOT", "/")); err != nil {
+		fmt.Fprintf(os.Stderr, "uninstall: %v\n", err)
+		os.Exit(1)
+	}
+
 	locked, err := mutationStateSHA256(*vdbDir, *worldFile, *portageConfigRoot, result.Uninstall)
 	if err != nil || locked != stateSHA256 {
 		fmt.Fprintln(os.Stderr, "uninstall: package state or policy changed after approval")

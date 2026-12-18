@@ -179,6 +179,19 @@ package is in `pkg_postinst`. Expect both replay and resume cleanup to
 refuse that checkpoint. Inspect the installed files and the unfinished
 hook before deciding how to proceed.
 
+### During package removal
+
+```sh
+python3 -B scripts/check-parallel-resume.py ./arise --removal-loss
+```
+
+This kills the coordinator in `pkg_postrm`, after both the payload and
+installed record disappear. The test checks that uninstall, cycle analysis,
+and recovery-set previews refuse the incomplete state. A real restore must
+also refuse it and preserve the active journal. Explicit journal rollback
+must recover the files, installed record, and world selections byte for
+byte. Both previews must then work.
+
 ### Before the journal commits
 
 Run `--precommit-loss` from a checkout matching the binary. The script

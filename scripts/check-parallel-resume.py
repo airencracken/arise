@@ -608,6 +608,59 @@ END
     assert not list(root.rglob(".arise-jobs-*"))
 
 
+def check_removal_loss(root, binary):
+    """Kill the coordinator after VDB removal, before the journal commits."""
+    prepare(root)
+    write(root / "var/db/repos/gentoo/app-misc/alpha/alpha-1.ebuild", EBUILD + r'''
+pkg_postrm() {
+    : > "${T}/arise-removing" || die
+    sleep 45
+}
+''')
+    run = isolated_runner(root, binary)
+    run(["/arise", "index"], 0)
+    run(["/arise", "install", ATOMS[0]], 0)
+    world = root / "var/lib/portage/world"
+    payload = root / "opt/arise-test/alpha.o"
+    record = root / "var/db/pkg/app-misc/alpha-1/CONTENTS"
+    saved = {p: p.read_bytes() for p in (world, payload, record)}
+    remove = ["uninstall", ATOMS[0]]
+    run(["/arise", "--pretend", "--save-plan", "/remove.json", *remove], 0)
+    output = run(["/bin/bash", "-c", r'''
+/arise --approve-plan /remove.json uninstall app-misc/alpha &
+worker=$!
+for ((n=0;n<800;n++)); do
+    if [[ -n $(find /var/tmp/arise -name arise-removing -print -quit 2>/dev/null) ]]; then
+        kill -KILL "$worker" || exit 2
+        wait "$worker"
+        exit "$?"
+    fi
+    kill -0 "$worker" 2>/dev/null || break
+    sleep .05
+done
+exit 3
+'''], 137)
+    path, = [line.split()[-1] for line in output.splitlines()
+             if line.startswith("Published complete pre-removal recovery set ")]
+    assert not payload.exists() and not record.exists(), output
+    status = run(["/arise", "recover", "status"], 0)
+    assert "\tactive\t" in status, status
+    restore = ["recover", "restore-set", path]
+    for args in [["--pretend", *remove], ["rescue", "cycles"], ["--pretend", *restore], restore]:
+        refusal = run(["/arise", *args], 1)
+        assert "arise recover status" in refusal, refusal
+        assert run(["/arise", "recover", "status"], 0) == status
+        assert not payload.exists() and not record.exists()
+    rollback = ["recover", "rollback", "--all-active"]
+    run(["/arise", "--pretend", *rollback], 0)
+    assert not payload.exists() and not record.exists()
+    run(["/arise", *rollback], 0)
+    assert all(p.read_bytes() == content for p, content in saved.items())
+    run(["/arise", "--pretend", *restore], 0)
+    run(["/arise", "--pretend", *remove], 0)
+    print("Interrupted removal blocked unsafe plans and restore. Explicit rollback restored the original files.")
+
+
 if __name__ == "__main__":
     if not __debug__:
         sys.exit("Run without Python optimization so assertions are enabled")
@@ -631,6 +684,9 @@ if __name__ == "__main__":
                 for usepkg in (False, True):
                     root = directory / ("binary" if usepkg else "source")
                     check_precommit_loss(root, binary, inject, usepkg, finalizing)
+    elif sys.argv[2:] == ["--removal-loss"]:
+        with tempfile.TemporaryDirectory(prefix="arise-removal-") as tmp:
+            check_removal_loss(Path(tmp), binary)
     elif sys.argv[2:] == ["--commit-loss"]:
         with tempfile.TemporaryDirectory(prefix="arise-commit-") as tmp:
             check_commit_loss(Path(tmp), binary)
@@ -638,7 +694,7 @@ if __name__ == "__main__":
         with tempfile.TemporaryDirectory(prefix="arise-worker-") as tmp:
             check_worker_loss(Path(tmp), binary)
     elif sys.argv[2:]:
-        sys.exit("Usage: check-parallel-resume.py BINARY [--schedule|--resources|--compilers|--worker-loss|--commit-loss|--precommit-loss]")
+        sys.exit("Usage: check-parallel-resume.py BINARY [--schedule|--resources|--compilers|--worker-loss|--commit-loss|--precommit-loss|--removal-loss]")
     else:
         with tempfile.TemporaryDirectory(prefix="arise-parallel-") as tmp:
             check(Path(tmp), binary)

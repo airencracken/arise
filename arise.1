@@ -543,6 +543,10 @@ state-bound mutation.
 .TP
 \fBrecover status\fR
 List durable package transaction journals and their states.
+If the original process has stopped, preview its active journal with
+\fBarise \-\-pretend recover rollback\fR \fIid\fR.
+Resolve active journals before planning removals or restoring a set.
+Rolling back one journal leaves earlier committed packages in place.
 .TP
 \fBrecover rollback\fR \fIid\fR
 The global \fB\-\-pretend\fR option previews rollback, restoration,

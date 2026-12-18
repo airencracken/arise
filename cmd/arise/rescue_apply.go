@@ -277,14 +277,7 @@ func (p rescueApproval) snapshot() (rescueState, error) {
 }
 
 func checkActiveJournals(root string) error {
-	active, err := journal.ActiveForRoot(*journalDir, "--all-active", root)
-	if err != nil {
-		return err
-	}
-	if len(active) > 0 {
-		return fmt.Errorf("active package journal. Run arise recover status and review the pending operation before continuing")
-	}
-	return nil
+	return journal.CheckIdle(*journalDir, root)
 }
 
 func checkRescueQueues(root string) error {

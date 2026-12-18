@@ -289,7 +289,11 @@ Add exactly one installed package atom to @@world using locked, state-bound
 world-file mutation.
 
 @item recover status
-List durable package journals and their state.
+List durable package journals and their state. If the original process
+has stopped, preview its active journal with
+@code{arise --pretend recover rollback @var{id}}. Resolve active journals
+before planning removals or restoring a set. Rolling back one journal
+leaves earlier committed packages in place.
 
 @item recover rollback @var{id}
 Global @option{--pretend} previews rollback, restoration, verification and

@@ -7,16 +7,13 @@ You can diagnose the problem, repair the system, and finish the update
 with Arise. Returning to Portage is optional. If Portage already has an
 active queue, resolve that interruption first.
 
-These commands use Arise 0.0.67 or later on the running system. If emerge
-cannot start, use the [static binary and recovery checks](rescue.md#start-when-emerge-cannot-run).
-You can get the amd64 binary from [GitHub releases](https://github.com/airencracken/arise/releases/latest).
-
-**Using Arise 0.1.0?** Run [`arise rescue`](rescue.md#guided-repair)
+Run [`arise rescue`](rescue.md#guided-repair)
 in a terminal to diagnose the installed system and review a repair in one
 session. It asks before making package changes. If the installed system
 checks pass, [investigate the proposed update](#find-the-first-blocker).
 
-If Python or emerge cannot start, Arise 0.1.0 and later can also
+If Python or emerge cannot start, [get the static binary](rescue.md#get-arise-without-emerge)
+and [check the runtime](rescue.md#start-when-emerge-cannot-run). You can
 [restore missing launchers](rescue.md#restore-missing-python-and-portage-launchers)
 before you attempt an upgrade. Without a backup, run
 [`arise rescue bootstrap`](rescue.md#start-portage-without-a-backup)
@@ -104,6 +101,9 @@ update again with those packages absent and pins their replacements by
 version, slot, and repository. If any install from the original proposal
 disappears, the rehearsal fails.
 
+If Arise reports an active journal, [check the interrupted package](rescue.md#resolve-an-interrupted-package)
+before planning removals or restoring a set.
+
 **Try this on a disposable clone first.** The two transactions are separate.
 An interrupted build can leave applications missing. Check your backup,
 boot media, disk space, and distfiles before considering removal. Keep the
@@ -127,7 +127,7 @@ the new package before transferring any keyword.
 
 ## Spend more time on a difficult conflict
 
-In Arise 0.1.0, give the solver more room to try
+Give the solver more room to try
 lifting version holds or search for a staged repair.
 
 ```sh
@@ -141,7 +141,7 @@ different package blocks it, inspect `arise doctor deps` and try
 
 ## Review coordinated USE changes
 
-With Arise 0.1.0, try a blocked package on its own.
+Try a blocked package on its own.
 Use the same version and slot constraints that failed.
 
 ```sh
