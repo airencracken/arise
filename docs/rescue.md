@@ -1077,6 +1077,12 @@ printf 'int main(void) { return 0; }\n' > check.c
 /usr/lib/llvm/19/bin/clang check.c -o check && ./check
 ```
 
+In a [disposable guest](testing/RESCUE_LAB.md#separate-metadata-from-a-working-compiler),
+restoring two declarations cleared 20 dependency findings. Clang 19 still
+failed to compile C. Replacing the compiler and backend libraries with a
+source build restored all 19 requested targets. Native C and C++ worked
+after reboot. The 19 unrelated dependency findings stayed unchanged.
+
 ## Preview a rollback
 
 **Keep the binary that wrote your transaction journals.** Arise 0.1.0

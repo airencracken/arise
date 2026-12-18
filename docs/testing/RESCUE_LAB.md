@@ -120,6 +120,17 @@ native workload that failed originally. Compare the exact enabled target
 list with the slot's `llvm-config --targets-built`. Test a second target
 with a freestanding object file if that backend was requested.
 
+On December 17, 2026, we tested that sequence in a disconnected guest
+with an LLVM and Clang 19.1.7 build. We built the drivers and libraries
+directly with CMake, using matching prebuilt table generators. The guest
+copied the compiler, libraries, headers and target list onto its scratch
+disk. With the build disk detached after reboot, the same slot passed
+native C and C++ tests and produced AArch64, eBPF, RISC-V and WebAssembly
+objects. Both target warnings cleared. The installed dependency report
+matched the report before compiler replacement byte for byte. This checks
+the compiler in isolation. The Gentoo ebuild transaction remains untested
+in this rehearsal.
+
 ## Interrupt a metadata repair
 
 Use a fresh writable copy for each case. The following regression tests
