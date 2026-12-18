@@ -276,13 +276,20 @@ func (p rescueApproval) snapshot() (rescueState, error) {
 	return rescueState{state, fmt.Sprintf("%x", h.Sum(nil))}, nil
 }
 
-func checkRescueQueues(root string) error {
+func checkActiveJournals(root string) error {
 	active, err := journal.ActiveForRoot(*journalDir, "--all-active", root)
 	if err != nil {
 		return err
 	}
 	if len(active) > 0 {
-		return fmt.Errorf("active package journal. Run arise recover status")
+		return fmt.Errorf("active package journal. Run arise recover status and review the pending operation before continuing")
+	}
+	return nil
+}
+
+func checkRescueQueues(root string) error {
+	if err := checkActiveJournals(root); err != nil {
+		return err
 	}
 	tree, err := os.OpenRoot(root)
 	if err != nil {

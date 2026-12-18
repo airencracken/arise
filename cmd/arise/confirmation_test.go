@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/airencracken/arise/internal/atom"
+	"github.com/airencracken/arise/internal/journal"
 	"github.com/airencracken/arise/internal/resolve"
 )
 
@@ -74,5 +75,28 @@ func TestSkipDoesNotSelectSkippedFavorite(t *testing.T) {
 	left, favorites, err := loadResumeRequest(path, true)
 	if err != nil || len(left) != 1 || len(favorites) != 1 || favorites[0] != "cat/other" {
 		t.Fatalf("%v %v %v", left, favorites, err)
+	}
+}
+
+func TestActiveJournalBlocksPlanningUntilRollback(t *testing.T) {
+	previous := *journalDir
+	*journalDir = t.TempDir()
+	t.Cleanup(func() { *journalDir = previous })
+	root := t.TempDir()
+	j, err := journal.Begin(*journalDir, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := checkActiveJournals(root); err == nil || !strings.Contains(err.Error(), "arise recover status") {
+		t.Fatalf("missing recovery guidance: %v", err)
+	}
+	if err := checkActiveJournals(t.TempDir()); err == nil {
+		t.Fatal("accepted active journal from a different root")
+	}
+	if err := j.Rollback(); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkActiveJournals(root); err != nil {
+		t.Fatalf("rolled-back journal blocked planning: %v", err)
 	}
 }

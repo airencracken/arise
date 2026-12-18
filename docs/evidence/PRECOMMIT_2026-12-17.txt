@@ -1,0 +1,125 @@
+December 17, 2026   |   Arise coordinator loss
+
+Selected serial console lines from two independent disposable guest disks.
+Each trial used one source and one binary package root. A zero LAB exit means
+all checks in that boot passed. SHA-256 values identify the complete private logs.
+
+After payload sync
+------------------
+
+Boot 1   SHA-256 a29939f5111d49c0918d617bae45f96d203bb269de5d2d797af34c4164444e1c
+BOOT 4cf2874f-79be-42a5-9106-9509a37c03ae
+Trial source
+Test interruption after payload sync, before journal commit
+operation-1298848785	committed	root=/	entries=4
+operation-703646686	active	root=/	entries=5
+Trial binary
+Test interruption after payload sync, before journal commit
+operation-2459218330	active	root=/	entries=5
+operation-316861689	committed	root=/	entries=4
+LAB exit 0
+
+Boot 2   SHA-256 7fa1e9258ab7c9e510cd306888e1858a3007e3cf8c32a8f0de3bd66b51bd3af7
+BOOT df24bcae-f001-480a-86d4-7c5392025db0
+Trial source
+operation-1298848785	committed	root=/	entries=4
+operation-703646686	active	root=/	entries=5
+recent "app-misc-bravo-1-1730957468" 0 bytes
+recent "app-misc-bravo-1-dest-3837890793" 0 bytes
+arise: cannot resume: active package journal. Run arise recover status and review the pending operation before continuing
+Would roll back operation-703646686 (5 entries) under /.
+Recovered operation-703646686 (5 entries); status=rolled-back
+Resuming 2 packages...
+  [ebuild  N     ] app-misc/bravo-1:0::gentoo 0 KiB
+  [ebuild  N     ] app-misc/charlie-1:0::gentoo 0 KiB
+Resuming 2 packages...
+  [ebuild  N     ] app-misc/bravo-1:0::gentoo 0 KiB
+  [ebuild  N     ] app-misc/charlie-1:0::gentoo 0 KiB
+All package transactions committed successfully.
+Trial binary
+operation-2459218330	active	root=/	entries=5
+operation-316861689	committed	root=/	entries=4
+recent "binary-bravo-246248193" 0 bytes
+arise: cannot resume: active package journal. Run arise recover status and review the pending operation before continuing
+Would roll back operation-2459218330 (5 entries) under /.
+Recovered operation-2459218330 (5 entries); status=rolled-back
+Resuming 2 packages...
+  [binary  N     ] app-misc/bravo-1:0::gentoo 0 KiB
+  [binary  N     ] app-misc/charlie-1:0::gentoo 0 KiB
+Resuming 2 packages...
+  [binary  N     ] app-misc/bravo-1:0::gentoo 0 KiB
+  [binary  N     ] app-misc/charlie-1:0::gentoo 0 KiB
+All package transactions committed successfully.
+LAB exit 0
+
+Boot 3   SHA-256 9d53383f7a66868e3506798a5e36f58ed63582709f0ea13dde8d387db9f1ce42
+BOOT d4e3b08d-d59b-4e01-ae54-8d9c53c59c36
+Trial source
+operation-1298848785	committed	root=/	entries=4
+operation-327691304	committed	root=/	entries=5
+operation-3717793126	committed	root=/	entries=5
+operation-703646686	rolled-back	root=/	entries=5
+Installed database  |  3 records checked
+No invalid records found.
+Trial binary
+operation-2459218330	rolled-back	root=/	entries=5
+operation-2824756863	committed	root=/	entries=5
+operation-306418395	committed	root=/	entries=5
+operation-316861689	committed	root=/	entries=4
+Installed database  |  3 records checked
+No invalid records found.
+LAB exit 0
+
+After finalizing checkpoint
+---------------------------
+
+Boot 1   SHA-256 e483af192b2f26d8b6fe84690840087ac0f804b302acbfc93942f0e236dac969
+BOOT 4615c0ce-3b0c-41cb-acb5-ad47810c6442
+Trial source
+Test interruption after payload sync, before journal commit
+operation-2852278541	committed	root=/	entries=4
+operation-3749422267	active	root=/	entries=5
+Trial binary
+Test interruption after payload sync, before journal commit
+operation-279078777	committed	root=/	entries=4
+operation-4180326312	active	root=/	entries=5
+LAB exit 0
+
+Boot 2   SHA-256 408ba0c7fa893c692491c9b0611db05da294e1bd0554d828b3bf08b0de2ea756
+BOOT 687b44d6-bdc4-494c-b14d-d0de87b0e6ae
+Trial source
+operation-2852278541	committed	root=/	entries=4
+operation-3749422267	active	root=/	entries=5
+recent "app-misc-bravo-1-2176357495" 0 bytes
+recent "app-misc-bravo-1-dest-4258949617" 0 bytes
+arise: could not resume from "/var/tmp/arise/resume": package finalization could not be confirmed for "app-misc/bravo-1:0". Preserve the checkpoint, check 'arise recover status' and inspect the installed package before planning a new transaction
+Would roll back operation-3749422267 (5 entries) under /.
+Recovered operation-3749422267 (5 entries); status=rolled-back
+arise: could not resume from "/var/tmp/arise/resume": package finalization could not be confirmed for "app-misc/bravo-1:0". Preserve the checkpoint, check 'arise recover status' and inspect the installed package before planning a new transaction
+Arise resume paused: package finalization could not be confirmed for "app-misc/bravo-1:0". Preserve the checkpoint, check 'arise recover status' and inspect the installed package before planning a new transaction
+Trial binary
+operation-279078777	committed	root=/	entries=4
+operation-4180326312	active	root=/	entries=5
+recent "binary-bravo-1396455334" 0 bytes
+arise: could not resume from "/var/tmp/arise/resume": package finalization could not be confirmed for "app-misc/bravo-1:0". Preserve the checkpoint, check 'arise recover status' and inspect the installed package before planning a new transaction
+Would roll back operation-4180326312 (5 entries) under /.
+Recovered operation-4180326312 (5 entries); status=rolled-back
+arise: could not resume from "/var/tmp/arise/resume": package finalization could not be confirmed for "app-misc/bravo-1:0". Preserve the checkpoint, check 'arise recover status' and inspect the installed package before planning a new transaction
+Arise resume paused: package finalization could not be confirmed for "app-misc/bravo-1:0". Preserve the checkpoint, check 'arise recover status' and inspect the installed package before planning a new transaction
+LAB exit 0
+
+Boot 3   SHA-256 09e9d09e2d4a8f11400de2b64e0672a776315bec21c7a7c374a24bbf93e4a4e7
+BOOT 7b57ff67-c257-48a4-a598-286014ae7277
+Trial source
+operation-2852278541	committed	root=/	entries=4
+operation-3749422267	rolled-back	root=/	entries=5
+arise: could not resume from "/var/tmp/arise/resume": package finalization could not be confirmed for "app-misc/bravo-1:0". Preserve the checkpoint, check 'arise recover status' and inspect the installed package before planning a new transaction
+Installed database  |  1 record checked
+No invalid records found.
+Trial binary
+operation-279078777	committed	root=/	entries=4
+operation-4180326312	rolled-back	root=/	entries=5
+arise: could not resume from "/var/tmp/arise/resume": package finalization could not be confirmed for "app-misc/bravo-1:0". Preserve the checkpoint, check 'arise recover status' and inspect the installed package before planning a new transaction
+Installed database  |  1 record checked
+No invalid records found.
+LAB exit 0

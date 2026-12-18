@@ -168,6 +168,7 @@ The fixtures bind system tools read-only and use a temporary package database.
 CGO_ENABLED=0 go build -o ./arise ./cmd/arise
 python3 -B scripts/check-parallel-resume.py ./arise
 python3 -B scripts/check-parallel-resume.py ./arise --worker-loss
+python3 -B scripts/check-parallel-resume.py ./arise --precommit-loss
 python3 -B scripts/check-parallel-resume.py ./arise --commit-loss
 ```
 
@@ -177,3 +178,37 @@ a compiler worker. The last kills the coordinator while the committed
 package is in `pkg_postinst`. Expect both replay and resume cleanup to
 refuse that checkpoint. Inspect the installed files and the unfinished
 hook before deciding how to proceed.
+
+### Before the journal commits
+
+Run `--precommit-loss` from a checkout matching the binary. The script
+builds an instrumented executable with a temporary Go overlay. Only the
+test executable sends itself SIGKILL during `app-misc/bravo`. The script
+builds two variants to interrupt the coordinator on either side of the
+finalizing checkpoint. The ordinary binary handles all recovery commands.
+
+The December 17 test passed for source and local binary packages.
+In the first variant, the kill happened just after the payload sync. Alpha had committed, Bravo had files and a VDB entry under an
+active journal, and Charlie was pending. Before the fix, the preview
+proposed reinstalling Bravo. Both preview and execution now refuse the
+active journal without replacing the checkpoint. The test previews
+rollback, rolls back Bravo, rejects mismatched roots, job counts and
+Python repair ownership, then installs Bravo and Charlie. It checks all
+three world selections, ELF files and CONTENTS entries. It also tests the
+24-hour cleanup rule by aging only fixture directories. The interrupted
+source log and its marker remain available for inspection.
+
+We repeated the crash, rollback and resume on two disposable roots in
+a Firecracker guest with read-only Gentoo tools. Boot one killed the
+coordinator in each root and rebooted. Boot two checked refusal, rollback
+and resume. A third boot checked world, CONTENTS, payloads and
+`arise doctor vdb` on the same disk. Each guest shutdown flushed the
+disk. Sudden power loss remains untested.
+
+In the second variant, SIGKILL arrived after the finalizing checkpoint,
+immediately before the journal commit. We repeated both package modes
+on a fresh disk. Rollback removed Bravo, but the checkpoint still marked
+its finalization as uncertain. The CLI refused automatic replay and cleanup
+and preserved the checkpoint byte for byte. The third boot confirmed both
+roots still had only Alpha installed and no pending world selections had
+been written. [Guest console excerpts](../evidence/PRECOMMIT_2026-12-17.txt)

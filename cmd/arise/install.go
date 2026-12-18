@@ -476,6 +476,13 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 			}
 			resumeOptions = savedOptions
 		}
+		// A synced VDB entry may still belong to an uncommitted merge.
+		// Resolving against it could drop an action or misplan a reinstall
+		// before automatic rollback at the next merge boundary.
+		if err := checkActiveJournals(rootDir); err != nil {
+			fmt.Fprintf(os.Stderr, "arise: cannot resume: %v\n", err)
+			os.Exit(1)
+		}
 		if !cfg.Oneshot && !cfg.OnlyDeps && !cfg.BuildPkgOnly {
 			resumeSelections = selections
 		}

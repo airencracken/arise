@@ -146,7 +146,11 @@ release start with `arise doctor vdb` and the individual checks below.
   repeat the original emerge command in pretend mode.
 
 For an interrupted **Arise** install, inspect `arise recover status` first.
-Use `arise --resume --pretend` to review the remaining actions. On 0.0.67
+If a journal is active, first check whether the original process is still
+running. For an abandoned operation, [preview the rollback](#preview-a-rollback)
+and inspect the affected paths. Even a package with installed files and
+a VDB entry can still be uncommitted. Resolve the active operation before
+using `arise --resume --pretend` to review the remaining actions. On 0.0.67
 and later, `--resume` restores a saved confirmation prompt. Skipping an action
 with `--skipfirst` drops its corresponding pending world selection. Check
 the dependency plan again before applying a skip. Mutating resumes refuse

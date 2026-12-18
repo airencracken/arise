@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise CLI checkpoints and guided repair in a disposable Gentoo root. Requires bwrap and script."""
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -341,6 +342,124 @@ END
             assert (max(a[0], b[0]) < min(a[1], b[1])) == (memory == 512), output
 
 
+def build_interruption_binary(directory, finalizing=False):
+    """Instrument only a temporary test binary, never the recovery CLI."""
+    repo = Path(__file__).resolve().parents[1]
+    original = repo / "internal/merge/merge.go"
+    source = original.read_text()
+    point = "if err := j.Commit(); err != nil {" if finalizing else "if cfg.AfterPayloadSync != nil {"
+    assert source.count(point) == 1, "review the payload sync boundary"
+    hook = '''if cfg.Category == "app-misc" && cfg.Package == "bravo" {
+            fmt.Fprintln(os.Stderr, "Test interruption after payload sync, before journal commit")
+            panic(syscall.Kill(os.Getpid(), syscall.SIGKILL))
+        }
+        '''
+    replacement = directory / "merge.go"
+    replacement.write_text(source.replace(point, hook + point))
+    overlay = directory / "overlay.json"
+    overlay.write_text(json.dumps({"Replace": {str(original): str(replacement)}}))
+    binary = directory / "inject"
+    subprocess.run(["go", "build", "-overlay", str(overlay), "-o", str(binary), "./cmd/arise"],
+                   cwd=repo, env=dict(os.environ, CGO_ENABLED="0"), check=True)
+    return binary
+
+
+def prepare_interruption(root, binary, inject, usepkg):
+    prepare(root)
+    shutil.copy(inject, root / "inject")
+    run = isolated_runner(root, binary)
+    atoms = ATOMS[:3]
+    run(["/arise", "index"], 0)
+    options = ["--jobs=1", "--jobs-tmpdir-require-free-gb=0"]
+    if usepkg:
+        for atom in atoms:
+            run(["/arise", "--buildpkgonly", "install", atom], 0)
+        options.append("--usepkgonly")
+    return run, [*options, "install", *atoms]
+
+
+def check_precommit_loss(root, binary, inject, usepkg, finalizing=False):
+    run, args = prepare_interruption(root, binary, inject, usepkg)
+    out = run(["/bin/bash", "-c", '/inject "$@"', "crash", *args], 137)
+    assert "Test interruption after payload sync" in out, out
+    atoms = ATOMS[:3]
+    tmp = root / "var/tmp/arise"
+    resume = tmp / "resume"
+    world = root / "var/lib/portage/world"
+    db = root / "var/db/pkg"
+    payload = root / "opt/arise-test"
+    original = resume.read_bytes()
+    state = json.loads(original)
+    assert state["world_selections"] == atoms and state["options"]["jobs"] == 1, state
+    assert state["options"]["usepkgonly"] == usepkg and state["options"]["root"] == "/", state
+    assert [(p["cpv"], p["completed"], p.get("finalizing", False)) for p in state["packages"]] == [
+        (atom + "-1", i == 0, finalizing and i == 1) for i, atom in enumerate(atoms)], state
+    assert not world.read_bytes() and not (payload / "charlie.o").exists()
+    files = [db / (a + "-1/CONTENTS") for a in atoms[:2]] + [payload / "alpha.o", payload / "bravo.o"]
+    saved = {p: p.read_bytes() for p in [*files, world, resume]}
+    markers = list((root / "var/log/portage").glob("*.active"))
+    assert len(markers) == (0 if usepkg else 1), markers
+    for marker in markers:
+        assert "bravo-1" in marker.name and marker.read_text().strip() == "/" + marker.with_suffix("").relative_to(root).as_posix()
+        assert marker.with_suffix("").is_file()
+    work = json.loads(run(["/arise", "--json", "rescue", "work", "--clean"], 0))
+    assert len(work) == (1 if usepkg else 2) and all(row["status"] == "recent" for row in work), work
+    status = run(["/arise", "recover", "status"], 0)
+    assert status.count("\tactive\t") == status.count("\tcommitted\t") == 1, status
+    for flags in [["--pretend"], ["--skipfirst"], []]:
+        out = run(["/arise", *flags, "--resume"], 1)
+        assert ("finalization" if finalizing else "arise recover status") in out and "Proposed actions" not in out, out
+    rollback = ["recover", "rollback", "--all-active"]
+    assert "Would roll back" in run(["/arise", "--pretend", *rollback], 0)
+    assert run(["/arise", "recover", "status"], 0) == status
+    assert all(p.read_bytes() == data for p, data in saved.items())
+    assert "status=rolled-back" in run(["/arise", *rollback], 0)
+    assert not (db / "app-misc/bravo-1").exists() and not (payload / "bravo.o").exists()
+    assert not world.read_bytes() and resume.read_bytes() == original
+    if finalizing:
+        # Once BeginResumeCommit is durable, a generic resume cannot
+        # distinguish a missing commit from an interrupted postinstall.
+        for flags in [["--resume"], ["maintain", "resume", "--fix"]]:
+            out = run(["/arise", *flags], 1)
+            assert "finalization" in out and "app-misc/bravo" in out, out
+            assert resume.read_bytes() == original and not world.read_bytes()
+            assert not (payload / "bravo.o").exists() and not (payload / "charlie.o").exists()
+        print("Preserved finalizing checkpoint after rollback:", "binary" if usepkg else "source")
+        return
+    assert "conflicts" in run(["/arise", "--jobs=2", "--resume"], 1)
+    assert "different ROOT" in run(["/usr/bin/env", "ROOT=/other", "/arise",
+                                    "--resume-file", "/var/tmp/arise/resume", "--resume"], 1)
+    state["options"]["python_repair"] = "a" * 64
+    foreign = tmp / "foreign"
+    foreign.write_text(json.dumps(state))
+    assert "Python repair cohort" in run(["/arise", "--resume-file", "/var/tmp/arise/foreign", "--resume"], 1)
+    assert json.loads(foreign.read_bytes()) == state and resume.read_bytes() == original
+    plan = json.loads(run(["/arise", "--pretend", "--json", "--resume"], 0))
+    assert plan["complete"] and plan["options"]["world_selections"] == atoms and plan["options"]["jobs"] == 1
+    assert plan["targets"] == ["=" + a + "-1:0" for a in atoms[1:]]
+    assert [(a["cpv"], a["action"], a["merge_type"]) for a in plan["actions"]] == [
+        (atom + "-1", "install", "binary" if usepkg else "source") for atom in atoms[1:]], plan["actions"]
+    run(["/arise", "--resume"], 0)
+    assert not resume.exists() and world.read_text().splitlines() == atoms
+    assert files[0].read_bytes() == saved[files[0]] and files[2].read_bytes() == saved[files[2]]
+    for atom in atoms:
+        obj = payload / (Path(atom).name + ".o")
+        assert obj.read_bytes().startswith(b"\x7fELF")
+        assert str(obj.relative_to(root)) in (db / (atom + "-1/CONTENTS")).read_text()
+    assert "\tactive\t" not in run(["/arise", "recover", "status"], 0)
+    # Age only the tracked fixture trees. Keep the interrupted build log as evidence.
+    for row in work:
+        tree = tmp / row["path"]
+        for path in [*tree.rglob("*"), tree, tmp / (".arise-work-" + tree.name)]:
+            os.utime(path, (1, 1), follow_symlinks=False)
+    assert "abandoned" in run(["/arise", "--pretend", "rescue", "work", "--clean"], 0)
+    assert run(["/arise", "rescue", "work", "--clean"], 0).count("removed") == len(work)
+    assert not any((tmp / row["path"]).exists() for row in work)
+    assert list((root / "var/log/portage").glob("*.active")) == markers
+    assert all(m.with_suffix("").is_file() for m in markers)
+    print("Verified rollback and exact resume after precommit loss:", "binary" if usepkg else "source")
+
+
 def check_commit_loss(root, binary):
     """Lose the coordinator after commit and before postinst completes."""
     prepare(root)
@@ -503,6 +622,15 @@ if __name__ == "__main__":
     elif sys.argv[2:] == ["--compilers"]:
         with tempfile.TemporaryDirectory(prefix="arise-compilers-") as tmp:
             check_compilers(Path(tmp), binary)
+    elif sys.argv[2:] == ["--precommit-loss"]:
+        with tempfile.TemporaryDirectory(prefix="arise-precommit-") as tmp:
+            for finalizing in (False, True):
+                directory = Path(tmp) / ("finalizing" if finalizing else "synced")
+                directory.mkdir()
+                inject = build_interruption_binary(directory, finalizing)
+                for usepkg in (False, True):
+                    root = directory / ("binary" if usepkg else "source")
+                    check_precommit_loss(root, binary, inject, usepkg, finalizing)
     elif sys.argv[2:] == ["--commit-loss"]:
         with tempfile.TemporaryDirectory(prefix="arise-commit-") as tmp:
             check_commit_loss(Path(tmp), binary)
@@ -510,7 +638,7 @@ if __name__ == "__main__":
         with tempfile.TemporaryDirectory(prefix="arise-worker-") as tmp:
             check_worker_loss(Path(tmp), binary)
     elif sys.argv[2:]:
-        sys.exit("Usage: check-parallel-resume.py BINARY [--schedule|--resources|--compilers|--worker-loss|--commit-loss]")
+        sys.exit("Usage: check-parallel-resume.py BINARY [--schedule|--resources|--compilers|--worker-loss|--commit-loss|--precommit-loss]")
     else:
         with tempfile.TemporaryDirectory(prefix="arise-parallel-") as tmp:
             check(Path(tmp), binary)
