@@ -263,10 +263,10 @@ prerequisite, even when independent builds changed order. The first
 preview retained 189 actions and 572 prerequisites. The second retained
 187 actions and 570 prerequisites.
 
-Cyrus SASL 2.1.28-r7 then installed and finalized in the clone. In a
-separate test with the Manifest-verified Python 3.14.10 source, configure
-failed with `--host` alone and succeeded with matching `--host` and
-`--build`. The full upgrade and post-reboot checks are still open.
+Cyrus SASL 2.1.28-r7 and Python 3.14.10_p1 both installed and finalized
+in the clone. In a separate test with the Manifest-verified Python 3.14.10
+source, configure failed with `--host` alone and succeeded with matching
+`--host` and `--build`. The full upgrade and post-reboot checks are still open.
 
 To check repeated interruptions yourself, save the preview before
 retrying. Run the following from a source checkout on the test system.
