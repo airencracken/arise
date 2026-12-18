@@ -118,6 +118,9 @@ Use `default` as a value to override a system preference. Use each key
 once per file. Write patterns without shell quotes. Lines beginning with
 `#` are comments. Arise never runs commands or expands shell variables.
 
+Run `arise config show history.format` to find the file and line that
+selected your layout. Use `arise config show` to inspect all modes.
+
 An explicit `--format` or `--json` skips both files. To see the built-in
 layout for one run, use `arise history --format default firefox`.
 

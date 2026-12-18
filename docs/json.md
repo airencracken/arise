@@ -80,9 +80,15 @@ A restore preview reports whether the file would change. These operations
 do not print configuration contents or run viewers and hooks. Interactive
 review and restoration require text mode.
 
+Use `arise --json config show` to inspect Arise preferences, or append a
+key such as `history.format`. The schema 1 report has `command` set to
+`config` and `mode` set to `show`. Each entry in `results` has a `key`,
+a `value`, and a `source` of `user`, `system`, or `builtin`. File settings
+also include `path` and a one-based `line`.
+
 Use `--json --pretend` for package and world changes, removal previews,
-rebuild scans, sync, index, quickpkg, config, env-update, ldconfig, and
-recovery changes. For example, `arise --json --pretend depclean` returns
+rebuild scans, sync, index, quickpkg, `config ATOM`, env-update, ldconfig,
+and recovery changes. For example, `arise --json --pretend depclean` returns
 proposed actions with atoms, slots, and reasons. A preview is advisory.
 
 In Arise 0.1.1, check `deferred_updates` on a deep world

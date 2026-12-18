@@ -51,7 +51,12 @@ func TestCommandCompletion(t *testing.T) {
 		{name: "history command", words: []string{"arise", "hist"}, want: []string{"history"}},
 		{name: "history modes", words: []string{"arise", "history", ""}, want: []string{"list", "stats", "incomplete"}},
 		{name: "history kind", words: []string{"arise", "history", "list", "--kind", ""}, want: []string{"all", "merge", "unmerge", "sync"}},
-		{name: "history options", words: []string{"arise", "history", "stats", "--"}, want: []string{"--log", "--since", "--until", "--kind", "--limit", "--utc", "--json", "--help"}},
+		{name: "preferences", words: []string{"arise", "config", "show", "history."}, want: []string{"history.format", "history.incomplete.format", "history.stats.format"}},
+		{name: "search format", words: []string{"arise", "config", "show", "--json", "se"}, want: []string{"search.format"}},
+		{name: "preferences JSON", words: []string{"arise", "config", "show", "--j"}, want: []string{"--json"}},
+		{name: "history layouts", words: []string{"arise", "history", "--format", ""}, want: []string{"compact", "default"}},
+		{name: "history stats layout", words: []string{"arise", "history", "stats", "--format", ""}, want: []string{"default"}},
+		{name: "history options", words: []string{"arise", "history", "stats", "--"}, want: []string{"--log", "--since", "--until", "--kind", "--limit", "--utc", "--format", "--json", "--help"}},
 		{name: "profile list options", words: []string{"arise", "profile", "list", "--"}, want: []string{"--all", "--json", "--help"}},
 		{name: "profile diff options", words: []string{"arise", "profile", "diff", "--"}, want: []string{"--explain", "--json", "--help"}},
 	}

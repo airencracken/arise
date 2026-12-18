@@ -15,6 +15,8 @@ func TestManualExamplesUseCurrentCLI(t *testing.T) {
 		text := strings.NewReplacer(`\-`, "-", "@@", "@").Replace(string(raw))
 		for _, line := range []string{
 			"arise installed --owner /usr/bin/python3",
+			"arise config show",
+			"arise --json config show history.format",
 			"arise --pretend --update --deep --newuse @world",
 			"arise --ask install app-editors/vim",
 			"arise --pretend --resume",

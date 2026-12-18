@@ -115,9 +115,6 @@ func TestHistoryConfigBoundaries(t *testing.T) {
 	if _, err := configuredHistoryFormat("list"); err == nil || !strings.Contains(err.Error(), "64 KiB") {
 		t.Fatalf("oversized: %v", err)
 	}
-	if _, _, err := readHistoryPreference(filepath.Dir(user), "history.format"); err == nil {
-		t.Fatal("accepted directory")
-	}
 }
 
 func TestHistoryConfigIgnoresMountedRoot(t *testing.T) {

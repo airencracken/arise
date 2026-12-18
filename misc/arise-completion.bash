@@ -24,7 +24,25 @@ _arise() {
     local cmd="${words[1]}"
 
     case "$cmd" in
-        install|uninstall|unmerge|remove|config|select|deselect|quickpkg)
+        config)
+            if [[ $cword -eq 2 ]]; then
+                if [[ $cur == -* ]]; then
+                    _arise_flags
+                else
+                    _arise_pkg_atoms "$cur"
+                    if [[ show == "$cur"* ]]; then
+                        COMPREPLY+=(show)
+                    fi
+                fi
+            elif [[ ${words[2]} == show && ( $cword -eq 3 || ( $cword -eq 4 && $prev == --json ) ) ]]; then
+                if [[ $cur == -* ]]; then
+                    COMPREPLY=($(compgen -W "--json --help" -- "$cur"))
+                else
+                    COMPREPLY=($(compgen -W "history.format history.incomplete.format history.stats.format search.format" -- "$cur"))
+                fi
+            fi
+            ;;
+        install|uninstall|unmerge|remove|select|deselect|quickpkg)
             if [[ $cur == -* ]]; then
                 _arise_flags
             else
@@ -228,7 +246,7 @@ _arise_pkg_atoms() {
 
     if [[ -f $db/MANIFEST ]]; then
         local pkgs
-        pkgs=$($arise_cmd search --name-only --search-name "$cur" 2>/dev/null | head -200)
+        pkgs=$($arise_cmd search --name-only --format '<category>/<name>' --search-name "$cur" 2>/dev/null | head -200)
         if [[ -n $pkgs ]]; then
             local IFS=$'\n'
             COMPREPLY=($(compgen -W "$pkgs" -- "$cur"))

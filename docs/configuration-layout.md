@@ -10,11 +10,50 @@ namespace.
 - Work trees, journals, resume state, and named plans default beneath
   `${PORTAGE_TMPDIR:-/var/tmp}/arise`; command-line flags can relocate each.
 - `/var/log/emerge.log` is the default Portage-compatible merge-timing output.
-- `/etc/arise/arise.conf` holds [history display defaults](history.md#save-your-preferred-formats)
+- `/etc/arise/arise.conf` holds Arise display preferences
   for the active Prefix. User preferences in `$XDG_CONFIG_HOME/arise/arise.conf`
   (normally `~/.config/arise/arise.conf`) take precedence per key. A mounted
   `ROOT` does not supply the operator's preferences.
 - Arise writes native package logs and operation records beneath `/var/log/arise`.
+
+## Inspect and set display preferences
+
+Run `arise config show` to see the effective value of each setting. To
+trace one setting, use `arise config show history.format`. For example,
+this output points to line 2 of your user file.
+
+```text
+history.format = compact  (user /home/alex/.config/arise/arise.conf:2)
+```
+
+This check works without an installed package database. The separate
+`arise config CATEGORY/PACKAGE` command runs a package's configuration hook.
+
+Put the lines you want in `~/.config/arise/arise.conf` or the corresponding
+XDG path. Use each key once. Keep angle brackets and omit shell quotes.
+Lines starting with `#` are comments. Arise never executes the file.
+
+```ini
+# One package per line
+history.format = compact
+history.incomplete.format = <date>  <status>  <atom>
+history.stats.format = <package>  <median>  <total>
+search.format = <category>/<name>
+```
+
+Use [history fields](history.md#choose-the-output) for the first three
+keys. For search, try `arise search --format '<name>  <description>' vim`
+before saving the pattern. A value of `default` restores a built-in layout
+even if the system file sets a different one.
+
+Explicit output options take precedence. These commands bypass saved formats
+for one run.
+
+```sh
+arise history --format default firefox
+arise search --format= firefox
+arise --json search firefox
+```
 
 ## Target ownership boundary
 

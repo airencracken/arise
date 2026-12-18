@@ -310,6 +310,13 @@ func main() {
 		fmt.Fprintln(os.Stderr, optionErr)
 		os.Exit(2)
 	}
+	// Preference inspection needs no installed root, locks, or package hooks.
+	if cmd == "config" && len(cmdArgs) > 0 && cmdArgs[0] == "show" {
+		if code := runConfigShow(cmdArgs[1:]); code != 0 {
+			os.Exit(code)
+		}
+		return
+	}
 	if err := checkPrefixCommand(cmd, cmdArgs); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
@@ -396,6 +403,10 @@ func main() {
 	case "prune":
 		runPrune(*dbPath, *repoPath)
 	case "search":
+		if err := applySearchFormat(); err != nil {
+			fmt.Fprintf(os.Stderr, "search: %v\nUse --format= to ignore the saved format.\n", err)
+			os.Exit(2)
+		}
 		if code := runSearch(cmdArgs, *dbPath); code != 0 {
 			os.Exit(code)
 		}

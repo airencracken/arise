@@ -928,6 +928,27 @@ Regenerate @file{/etc/profile.env} and @file{/etc/csh.env}.
 @item ldconfig
 Update the shared library linker cache.
 
+@item config show [--json] [@var{key}]
+Show Arise display preferences and their sources. File settings include
+the path and line number. This works without an installed database and
+runs no package code.
+
+@example
+arise config show
+arise --json config show history.format
+@end example
+
+For one package name per line, put the following in
+@file{~/.config/arise/arise.conf} or @file{$XDG_CONFIG_HOME/arise/arise.conf}.
+
+@example
+search.format = <category>/<name>
+@end example
+
+Use @code{arise search --format= firefox} for the built-in layout once.
+Set @code{search.format = default} to override a system pattern.
+See @code{history} for the three history format keys.
+
 @item config @var{atom}
 Run a trusted installed package's @code{pkg_config} hook.  It can
 prompt for input and change files on the system.  Preview the target

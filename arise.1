@@ -1231,6 +1231,28 @@ Update the shared library linker cache.
 Delegates to \fB/sbin/ldconfig\fR when available.
 
 .TP
+\fBconfig show\fR [\fB\-\-json\fR] [\fIkey\fR]
+Show Arise display preferences and their sources.
+File settings include the path and line number.
+This works without an installed database and runs no package code.
+.PP
+.nf
+arise config show
+arise \-\-json config show history.format
+.fi
+.PP
+For one package name per line, put the following in
+\fI~/.config/arise/arise.conf\fR or \fI$XDG_CONFIG_HOME/arise/arise.conf\fR.
+.PP
+.nf
+search.format = <category>/<name>
+.fi
+.PP
+Use \fBarise search \-\-format= firefox\fR for the built-in layout once.
+Set \fBsearch.format = default\fR to override a system pattern.
+See \fBhistory\fR for the three history format keys.
+
+.TP
 \fBconfig\fR \fIatom\fR
 Run a trusted installed package's \fBpkg_config\fR hook.
 It can prompt for input and change files on the system.
