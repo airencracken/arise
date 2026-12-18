@@ -106,6 +106,10 @@ Arise checks that workers wait for dependencies before starting a package.
 Reusing the dependency graph cut median ordering and validation time from
 5.74 ms to 3.42 ms in a [synthetic 512-action plan](docs/performance-results.md#ordering-package-actions).
 
+On a [1,293-package workstation](docs/performance-results.md#checking-a-damaged-workstation),
+the development build cut the median time to preview 11 removals from
+1,193 to 547 ms. Median peak memory fell from 373 to 44 MiB.
+
 Arise also keeps runtime providers available during removal hooks.
 Ordering a [synthetic chain of 2,048 removals](docs/performance-results.md#ordering-removals)
 took a median of 9.24 ms with the installed graph in memory.

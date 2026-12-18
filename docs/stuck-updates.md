@@ -104,6 +104,12 @@ disappears, the rehearsal fails.
 If Arise reports an active journal, [check the interrupted package](rescue.md#resolve-an-interrupted-package)
 before planning removals or restoring a set.
 
+An older installed record can lack the function bodies needed for
+removal. A preview never sources the recipe. Before starting an approved
+uninstall, the development build checks that the stored recipe still
+loads and supplies those hooks. If that fails, keep the package installed
+and [rehearse recovery on a copy](testing/RESCUE_LAB.md#when-a-saved-hook-is-missing).
+
 **Try this on a disposable clone first.** The two transactions are separate.
 An interrupted build can leave applications missing. Check your backup,
 boot media, disk space, and distfiles before considering removal. Keep the

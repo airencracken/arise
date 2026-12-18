@@ -215,8 +215,46 @@ The 106 older build markers remained advisory. Vim, Firefox, and Subversion
 answered version queries. PostgreSQL and Redis returned their saved test
 values. We then ran `recover verify-set`.
 
-The guest shut down cleanly between boots. The full workstation update,
-application startup, and sudden power loss still need separate tests.
+The guest shut down cleanly between boots. This test covers removal and
+restoration. It does not simulate sudden power loss.
+
+### When a saved hook is missing
+
+A separate split-usr OpenRC clone had 1,293 installed records and 39
+dependency findings. The 11-package uninstall preview succeeded, but
+Firefox 153.6.0 had an older Arise environment without hook bodies.
+Its stored recipe inherited `llvm-r1`. The current Rust eclass also
+loaded `llvm-r2`, so `pkg_postrm` failed after the removal committed.
+
+We restored the signed set. All 1,822 payload and metadata comparisons
+matched, including file contents, symlink targets, owners, and modes.
+World and the rescue report matched the baseline. With the development
+fix, repeating the approved request failed before the first removal.
+The journal list and payload were unchanged.
+
+For a separate experiment in that guest, we mounted a frozen September
+Rust eclass read-only for the removal boot. All 11 packages then left
+cleanly. After rebooting with the current tree, the ordered list of
+242 proposed actions matched the projection. This tests a particular
+archived eclass on a disposable copy. Mixing repository snapshots on a
+live system can change other packages’ behavior.
+
+### Resume a workstation upgrade after reboot
+
+On the same clone, the 242-action plan passed recipe and policy preflight.
+The rollback backup then stopped before the first commit. Cyrus SASL
+recorded `/lib/systemd` as a directory. Another package owned the link
+from that path to `../usr/lib/systemd`. The development build now archives
+those service files under `/usr/lib/systemd` and leaves the link with its
+owner. The [restore test](../../internal/recoveryset/upgrade_restore_test.go)
+checks both the service and the link.
+
+With the fix, Arise saved the backup and committed logrotate. We sent
+SIGTERM after the checkpoint and got exit 130. After reboot, the queue
+was byte-identical. The 241 remaining actions matched the saved preview,
+apart from explanatory text. Arise resumed with the original recovery
+set. This confirms the restart boundary. A successful full workstation
+upgrade still needs a completed build and post-upgrade checks.
 
 ### Before the journal commits
 

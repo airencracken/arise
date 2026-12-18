@@ -143,7 +143,9 @@ its file in each phase. All 18 removal checks saw version 1, and all nine
 incoming checks saw version 2. The world file was unchanged. The next
 deep update had zero actions. A separate [recovery rehearsal](testing/RESCUE_LAB.md#rehearsing-an-eleven-package-removal)
 tested both interrupted and complete removal of 11 packages on a bootable
-guest. The full workstation update remains a preview.
+guest. The [workstation restart test](testing/RESCUE_LAB.md#resume-a-workstation-upgrade-after-reboot)
+compared 241 pending actions across a reboot. The [small server test](testing/TEST_LANES.md#small-server-world-update)
+completed all 11 source actions and served a file after reboot.
 
 **Reading the index faster.** Reusing the decoder for matching metadata
 schemas reduced median wall time from **2.107 s to 1.766 s** on the
@@ -156,6 +158,36 @@ and [original audit](audits/FROZEN_WORLD_2026-12-11.md).
 In a separate ten-choice case, both tools selected the same 21 package versions.
 Arise needed no retries. Portage needed 30 and stopped at the default limit
 of 20. [Conflict test](audits/PORTAGE_RESCUE_2026-12-11.md)
+
+## Checking a damaged workstation
+
+Arise can plan a removal using the installed database alone. That helps
+when the repository index is missing. The table compares two development
+builds on the same amd64 split-usr OpenRC workstation with 1,293 installed
+records and 39 existing dependency findings. Both builds used the same
+local keyword correction for a moved package.
+
+| Read-only JSON operation | Before (f5660e8) | After (6c4a031) |
+| --- | ---: | ---: |
+| `doctor vdb` | 548 ms | 265 ms |
+| Preview 11 removals, current index | 1,193 ms | 547 ms |
+| Preview the same removals, legacy index | 1,575 ms | 514 ms |
+| `-puDN @world`, 226 actions | 1,522 ms | 1,338 ms |
+| `rescue cycles`, 11 temporary removals | 2,273 ms | 1,981 ms |
+| Preview 242 actions on a copy with those 11 removed and replacements requested | 1,255 ms | 1,057 ms |
+
+[Download the five pairs per operation (CSV)](evidence/workstation-previews.csv).
+Each entry is the median of five warm runs after one warmup per build.
+We alternated the order within pairs and timed the whole command,
+including the isolated launcher. Both static binaries ran with the
+same inputs. JSON and diagnostics matched after excluding timing and
+allocation counters, including plan and state hashes where present.
+
+Median peak memory for removal previews fell from 373 to 44 MiB with
+the current index. The cycle analysis used more memory, rising from
+566 to 644 MiB. These are local measurements of planning and inspection.
+The [guest tests](testing/RESCUE_LAB.md#rehearsing-an-eleven-package-removal)
+cover what happens when applying changes.
 
 ## Inspecting a package
 

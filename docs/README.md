@@ -28,4 +28,6 @@ include examples you can use offline.
 
 Compare [compatibility and recovery checks](../COMPATIBILITY.md), [supported behavior](compatibility/PORTAGE_COMPATIBILITY_MATRIX.md),
 [measurements](performance-results.md), and [release notes](releases/README.md).
-For project setup, tests, and design notes see the [development guide](development.md).
+To investigate a failure, [reproduce it on a copy](testing/RESCUE_LAB.md)
+or [run a small server update in a guest](testing/TEST_LANES.md#small-server-world-update).
+See the [development guide](development.md) for project setup and design notes.

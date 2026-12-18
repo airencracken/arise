@@ -120,7 +120,8 @@ footer { border-top: 1px solid var(--line); }
 footer .wrap { gap: 26px; flex-wrap: wrap; padding: 33px 0; font-size: 14px; }
 footer .brand { font-size: 21px; margin-right: auto; }
 .docs { display: flex; justify-content: center; align-items: start; gap: 6%; padding: 58px 0 86px; }
-.guides { width: 197px; position: sticky; top: 24px; flex: none; font-size: 15px; }
+.guides summary { display: none; }
+details.guides { padding: 0; border: none; width: 197px; position: sticky; top: 24px; flex: none; font-size: 15px; }
 .guides a { display: block; padding: 8px 14px; color: var(--text); }
 .guides [aria-current] { background: var(--tint); color: var(--link); border-radius: 6px; }
 article, .reference { max-width: 890px; min-width: 0; overflow-wrap: anywhere; font-size: 17px; line-height: 1.72; color: var(--text); }
@@ -193,8 +194,10 @@ dd { margin: 0 0 12px; }
 	.recovery, .safeguards { grid-template-columns: 100%; gap: 28px; }
 	.recovery summary { font-size: 17px; }
 	.docs { display: block; }
-	.guides { position: static; width: 100%; display: flex; flex-wrap: wrap; padding-bottom: 20px; border-bottom: 1px solid var(--line); margin-bottom: 26px; }
-	.guides a { padding: 6px 9px; font-size: 14px; }
+	details.guides { position: static; width: 100%; border-bottom: 1px solid var(--line); margin-bottom: 26px; }
+	.guides summary { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; color: var(--link); font-weight: 600; }
+	.guides nav { display: flex; flex-wrap: wrap; padding-bottom: 12px; }
+	.guides a { padding: 10px 9px; font-size: 14px; }
 	summary { grid-template-columns: 1fr 20px; gap: 5px; }
 	summary span { grid-row: 2; }
 	footer .wrap { gap: 12px 18px; }
@@ -239,7 +242,7 @@ dd { margin: 0 0 12px; }
 #diff-list td span { display: none; }
 #diff-list thead th { white-space: nowrap; }
 @media (max-width: 740px) {
-	#diff-list thead { position: absolute; clip-path: inset(50%); }
+	#diff-list thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 	#diff-list :is(table, tbody) { display: block; }
 	#diff-list tbody tr { display: grid; grid-template-columns: repeat(3, 1fr); }
 	#diff-list tbody th { grid-column: 1 / -1; background: var(--shade); }

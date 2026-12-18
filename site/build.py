@@ -51,9 +51,15 @@ GUIDES = {
 }
 NAV = {"docs": "Docs", "commands": "Commands", "rescue": "Rescue", "benchmarks": "Benchmarks", "releases": "Releases"}
 ARTICLES = {**GUIDES, "pms-results": ("PMS test results", "docs/compatibility/PMS_RESULTS.md"), "pms-review": ("Conformance review", "docs/compatibility/PMS_REVIEW.md"), "source-downloads": ("Source download audit", "docs/compatibility/PMS_FETCH.md"), "interrupted-upgrades": ("Interrupted upgrade audit", "docs/compatibility/PMS_RETRY.md"), "standalone-removal": ("Standalone removal audit", "docs/compatibility/PMS_REMOVE.md"), "block-operators": ("Block operator audit", "docs/compatibility/PMS_BLOCK.md"), "installed-state": ("Installed state audit", "docs/compatibility/PMS_STATE.md"), "phase-environment": ("Phase environment audit", "docs/compatibility/PMS_ENV.md"), "profile-policy": ("Profile policy audit", "docs/compatibility/PMS_PROFILE.md"), "use-audit": ("USE assertion audit", "docs/compatibility/PMS_USE.md"), "eapi-audit": ("EAPI audit", "docs/compatibility/PMS_EAPI.md"), "tree-audit": ("Repository layout audit", "docs/compatibility/PMS_TREE.md"), "profile-stacking": ("Profile stacking audit", "docs/compatibility/PMS_STACK.md"), "benchmarks": ("Benchmarks", "docs/performance-results.md"), "releases": ("Releases", "docs/releases/README.md")}
+ARTICLES.update({
+	"rescue-lab": ("Reproduce a dependency problem", "docs/testing/RESCUE_LAB.md"),
+	"test-lanes": ("Test execution lanes", "docs/testing/TEST_LANES.md"),
+})
 for path in (ROOT / "docs/releases").glob("[0-9]*.md"):
 	ARTICLES["release-" + path.stem] = ("Arise " + path.stem, path.relative_to(ROOT).as_posix())
 ROUTES = {path: name + ".html" for name, (_, path) in ARTICLES.items()}
+SAMPLES = "docs/evidence/workstation-previews.csv"
+ROUTES[SAMPLES] = posixpath.basename(SAMPLES)
 
 
 def section(start, end):
@@ -405,7 +411,9 @@ def article(name, source):
 		body += f'<p><a href="{REPO}/releases/tag/v{VERSION}">Download Arise {VERSION} on GitHub ↗</a></p>'
 	side = ""
 	if name in GUIDES:
-		side = '<nav class="guides" aria-label="Documentation">' + links({k: v[0] for k, v in GUIDES.items()}, name) + '</nav>'
+		items = links({k: v[0] for k, v in GUIDES.items()}, name)
+		side = ('<details class="guides" open><summary>Documentation</summary>'
+			f'<nav aria-label="Documentation">{items}</nav></details>')
 	return f'<div class="wrap docs">{side}<article>{body}<a class="source" href="{REPO}/blob/master/{source}">View source on GitHub ↗</a></article></div>'
 
 
@@ -413,6 +421,7 @@ def build():
 	if OUT.exists():
 		shutil.rmtree(OUT)
 	shutil.copytree(SITE / "assets", OUT / "assets")
+	shutil.copyfile(ROOT / SAMPLES, OUT / ROUTES[SAMPLES])
 	template = Template((SITE / "layout.html").read_text())
 	pages = {
 		"index": ("Arise — Package management for Gentoo Linux", home()),

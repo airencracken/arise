@@ -111,3 +111,30 @@ test("shared controls wait for all videos and cancel pending starts", async () =
 	assert.match(controls['[role="status"]'].textContent, /transcript/);
 	assert.ok(videos.every(v => v.paused));
 });
+
+test("guides collapse on phones and reopen on desktop without the main menu", () => {
+	const media = {matches: true};
+	const elements = {
+		"#menu": {setAttribute(k, v) { this[k] = v; }},
+		"#links": {},
+		".guides": {open: true},
+	};
+	const document = {querySelector: id => elements[id]};
+	const script = fs.readFileSync(path.join(__dirname, "assets", "site.js"), "utf8");
+	vm.runInNewContext(script.slice(script.indexOf("const menu ="), script.indexOf("if (navigator.clipboard)")), {
+		document, matchMedia: () => media,
+	});
+	assert.equal(elements[".guides"].open, false);
+	elements[".guides"].open = true;
+	elements["#menu"].onclick();
+	assert.equal(elements[".guides"].open, true);
+	assert.equal(elements["#links"].hidden, false);
+	elements[".guides"].open = false;
+	media.matches = false;
+	media.onchange();
+	assert.equal(elements[".guides"].open, true);
+	media.matches = true;
+	media.onchange();
+	assert.equal(elements[".guides"].open, false);
+	assert.equal(elements["#links"].hidden, true);
+});

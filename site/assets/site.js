@@ -30,8 +30,13 @@ function updateMenu(open) {
 }
 menu.hidden = false;
 menu.onclick = () => updateMenu(links.hidden);
-mobile.onchange = () => updateMenu(false);
-updateMenu(false);
+const guides = document.querySelector(".guides");
+function resetNavigation() {
+	updateMenu(false);
+	if (guides) guides.open = !mobile.matches;
+}
+mobile.onchange = resetNavigation;
+resetNavigation();
 
 if (navigator.clipboard) {
 	for (const pre of document.querySelectorAll("pre")) {

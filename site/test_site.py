@@ -63,6 +63,32 @@ class SiteTests(unittest.TestCase):
 		self.assertIn("docs/performance-results.md", self.pages["benchmarks.html"].html)
 		self.assertNotIn("make static", self.pages["install.html"].html)
 
+	def test_recovery_navigation(self):
+		self.assertIn("rescue.html#resolve-an-interrupted-package", self.pages["index.html"].links)
+		docs = self.pages["docs.html"]
+		self.assertIn("rescue-lab.html#resume-a-workstation-upgrade-after-reboot", self.pages["index.html"].links)
+		self.assertIn("rescue-lab.html", docs.links)
+		self.assertIn("test-lanes.html#small-server-world-update", docs.links)
+		self.assertIn("rescue-lab.html#check-the-package-checkpoint", self.pages["benchmarks.html"].links)
+		self.assertIn('<details class="guides" open>', self.pages["rescue.html"].html)
+
+	def test_workstation_medians(self):
+		import csv
+		from statistics import median
+		page = self.pages["benchmarks.html"]
+		self.assertIn("workstation-previews.csv", page.links)
+		with (OUT / "workstation-previews.csv").open() as sample:
+			groups = {}
+			for row in csv.DictReader(sample):
+				groups.setdefault((row["task"], row["index"]), []).append(row)
+		self.assertEqual(len(groups), 6)
+		section = page.html.split('id="checking-a-damaged-workstation">', 1)[1].split("<h2", 1)[0]
+		for group in groups.values():
+			self.assertEqual([int(row["pair"]) for row in group], list(range(1, 6)))
+			for key in ("before_ms", "after_ms"):
+				value = median(int(row[key]) for row in group)
+				self.assertIn(f">{value:,} ms</td>", section)
+
 	def test_compatibility_tracks(self):
 		self.assertIn("evidence.html", self.pages["docs.html"].links)
 		matrix = self.pages["evidence.html"]
