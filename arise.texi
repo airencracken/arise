@@ -3,7 +3,7 @@
 @setfilename arise.info
 @settitle arise -- Gentoo Package Manager
 @documentencoding UTF-8
-@set VERSION 0.1.2
+@set VERSION 0.1.3
 
 @copying
 arise is an experimental recovery-oriented package manager for Gentoo Linux.

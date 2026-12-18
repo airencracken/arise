@@ -718,7 +718,7 @@ spaces and a scalar for patterns such as `docs/*.txt`. `einstalldocs`
 restores the previous `docinto` directory even after a nonfatal failure.
 
 Use `docinto /` to reset the documentation destination. PMS §12.3.10
-specifies one argument. Arise 0.1.2 also accepts Portage’s
+specifies one argument. Arise 0.1.3 also accepts Portage’s
 bare `docinto` shorthand used by Cyrus SASL and dnsmasq. The
 [Portage comparison](../../internal/phaseproto/live_portage_test.go)
 checks both forms on EAPIs 7, 8, and 9.
