@@ -3,6 +3,7 @@ package rebuild
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -15,8 +16,8 @@ import (
 	"github.com/airencracken/arise/internal/vdb"
 )
 
-// InstalledLifecycle executes package hooks from the environment persisted in
-// an installed VDB entry. It deliberately does not re-source current eclasses.
+// InstalledLifecycle prefers the saved environment. Only incomplete legacy
+// records may need to load the stored recipe and current eclasses.
 type InstalledLifecycle struct {
 	record            string
 	request           phaseproto.Request
@@ -272,6 +273,49 @@ func (l *InstalledLifecycle) requestForPhase(phase string) phaseproto.Request {
 		request.Environment = ""
 	}
 	return request
+}
+
+// PreflightRemovalRecipe is for approved operations only. Discovery can
+// execute ebuild global scope, so never call it from a read-only preview.
+func PreflightRemovalRecipe(ctx context.Context, path string, cfg *RebuildConfig) error {
+	life, err := prepareInstalledLifecycle(path, cfg, true, nil)
+	if err != nil {
+		return err
+	}
+	return errors.Join(life.CheckRemovalRecipe(ctx), life.Close())
+}
+
+// CheckRemovalRecipe catches eclass drift before committing a removal.
+// Discover functions without running the hooks. A missing legacy hook
+// must not silently turn into a no-op default.
+func (l *InstalledLifecycle) CheckRemovalRecipe(ctx context.Context) error {
+	var missing []string
+	for _, phase := range []string{"pkg_prerm", "pkg_postrm"} {
+		if l.phases[phase] && !l.environmentPhases[phase] {
+			missing = append(missing, phase)
+		}
+	}
+	if len(missing) == 0 {
+		return nil
+	}
+	r := installedLifecycleDiscoveryRequest(l.requestForPhase(missing[0]))
+	r.ID, r.Command, r.Phase = "legacy-removal-discovery", "discover_phases", ""
+	events, err := runPhaseWorker(ctx, r, l.cfg, phaseproto.WorkerOptions{Isolation: phaseproto.IsolationPortage})
+	if err != nil {
+		return fmt.Errorf("cannot load stored removal recipe with current eclasses: %w", phaseExecutionError(r.Package.PF, "discover_phases", events, "", err))
+	}
+	found := make(map[string]bool)
+	for _, event := range events {
+		if event.Kind == "phase" {
+			found[event.Message] = true
+		}
+	}
+	for _, phase := range missing {
+		if !found[phase] {
+			return fmt.Errorf("stored removal recipe with current eclasses no longer defines %s", phase)
+		}
+	}
+	return nil
 }
 
 func (l *InstalledLifecycle) skipRemovalPhase(phase string) bool {

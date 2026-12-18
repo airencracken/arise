@@ -225,3 +225,43 @@ pkg_postrm() {
 		})
 	}
 }
+
+// An old installed ebuild calls an eclass whose dependencies have since
+// changed. Loading it must fail before any package in the batch is removed.
+func TestLegacyRemovalRecipeDiscovery(t *testing.T) {
+	t.Parallel()
+	cfg, _ := prefixFixture(t)
+	dir := filepath.Join(cfg.VdbDir, "app-misc/probe-1")
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	write := func(path, s string) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(s), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, text := range map[string]string{"EAPI": "8", "SLOT": "0", "repository": "test", "USE": "", "IUSE": "", "DEFINED_PHASES": "postrm", "CONTENTS": ""} {
+		write(filepath.Join(dir, name), text+"\n")
+	}
+	state := filepath.Join(t.TempDir(), "legacy")
+	write(state, "export EAPI=8\n")
+	if err := saveInstalledProtocolEnvironment(dir, phaseproto.Request{EnvironmentOverlay: state}); err != nil {
+		t.Fatal(err)
+	}
+	write(filepath.Join(dir, "probe-1.ebuild"), "EAPI=8\nSLOT=0\ninherit helper\n")
+	helper := filepath.Join(cfg.RepoDir, "eclass/helper.eclass")
+	for _, tc := range []struct{ name, source, want string }{
+		{"broken", "die 'incompatible helper'\n", "incompatible helper"},
+		{"missing", ":\n", "pkg_postrm"},
+		{"valid", "helper_pkg_postrm() { die 'ran hook during discovery'; }\nEXPORT_FUNCTIONS pkg_postrm\n", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			write(helper, tc.source)
+			err := PreflightRemovalRecipe(t.Context(), dir, &cfg)
+			if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)) {
+				t.Fatalf("want %q, got %v", tc.want, err)
+			}
+		})
+	}
+}

@@ -1299,6 +1299,9 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 				return fmt.Errorf("rebuild: installed replacement lifecycle: %w", openErr)
 			}
 			defer installed.Close()
+			if err := installed.CheckRemovalRecipe(ctx); err != nil {
+				return fmt.Errorf("rebuild: check replacement removal for %s: %w", path, err)
+			}
 			oldBase := installed.request
 			versions = append(versions, oldBase.Package.PVR)
 			base, oldBase = replacementLifecycleRequests(base, oldBase, strings.Join(versions, " "), pvr)

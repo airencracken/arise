@@ -226,6 +226,9 @@ func removeInstalledPackage(ctx context.Context, action resolve.PkgAction, cfg *
 		return err
 	}
 	defer func() { returnErr = errors.Join(returnErr, lifecycle.Close()) }()
+	if err := lifecycle.CheckRemovalRecipe(ctx); err != nil {
+		return fmt.Errorf("check removal recipe for %s: %w", action.Atom, err)
+	}
 	var hookErrors []error
 	runHook := func(phase string) func() error {
 		return func() error {

@@ -124,6 +124,19 @@ func runUninstall(args []string, repoDir string) {
 		fmt.Fprintln(os.Stderr, "uninstall: package state or policy changed after approval")
 		os.Exit(1)
 	}
+	// Check the whole batch before removing its first package. A legacy
+	// postrm may depend on an eclass which has changed since installation.
+	for index, path := range vdbPaths {
+		if saved[path] != nil {
+			continue // InspectSavedRemoval already verified the saved hook bodies.
+		}
+		cfg := buildRebuildConfig(repoDir, 0, nil, nil)
+		cfg.AllowLiveRoot = true
+		if err := rebuild.PreflightRemovalRecipe(commandContext, path, cfg); err != nil {
+			fmt.Fprintf(os.Stderr, "uninstall: no packages removed: %s: %v\n", result.Uninstall[index].Atom, err)
+			os.Exit(1)
+		}
+	}
 	recoverySetID, err := recoveryset.NewID()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "uninstall: initialize recovery set: %v\n", err)

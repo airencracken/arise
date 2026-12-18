@@ -85,6 +85,32 @@ for key,prefix in [("temporary_removals","="),("restore_targets","")]:
 CHECK
 test ! -s /var/log/witness && cmp /world.before /var/lib/portage/world || exit 1
 mapfile -t old < /temporary_removals && mapfile -t next < /restore_targets || exit 1
+# Simulate the last installed package losing its saved hook bodies.
+# A preview must stay read-only. Approval must discover the broken
+# eclass before even the first consumer's removal hook can run.
+last=/var/db/pkg/${old[-1]#=}
+cp -a "$last" /original-record || exit 1
+python3 - "$last" <<'CHECK' || exit 1
+from pathlib import Path
+import bz2, sys
+record = Path(sys.argv[1])
+next(record.glob("*.ebuild")).write_text("EAPI=8\nSLOT=0/1\ninherit historical\n")
+(record / "environment.bz2").write_bytes(bz2.compress(b"export EAPI=8\n"))
+helper = Path("/var/db/repos/gentoo/eclass/historical.eclass")
+helper.parent.mkdir(exist_ok=True)
+helper.write_text('echo checked >> /var/log/discovery || die\ndie "incompatible historical eclass"\n')
+CHECK
+arise --db /missing-index --pretend --save-plan /legacy.json uninstall "${old[@]}" &&
+test ! -e /var/log/discovery || exit 1
+arise --db /missing-index --approve-plan /legacy.json uninstall "${old[@]}" > /legacy.log 2>&1
+rc=$?
+cat /legacy.log
+[[ $rc == 1 ]] && grep -q 'no packages removed: .*incompatible historical eclass' /legacy.log &&
+test -s /var/log/discovery && test ! -s /var/log/witness && cmp /world.before /var/lib/portage/world || exit 1
+for atom in "${old[@]}"; do
+    test -f "/var/db/pkg/${atom#=}/CONTENTS" || exit 1
+done
+mv "$last" /legacy-record && mv /original-record "$last" || exit 1
 arise --pretend --save-plan /remove.json uninstall "${old[@]}" &&
 arise --approve-plan /remove.json uninstall "${old[@]}" || exit 1
 opts=(--oneshot --update --deep --newuse @world "${next[@]}")
