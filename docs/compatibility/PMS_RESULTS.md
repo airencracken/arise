@@ -1,7 +1,7 @@
 # PMS test results
 
-The [tested source](https://github.com/airencracken/arise/tree/db7f5400c460fd4e65145d7367108b5e05411289)
-is [Arise 0.1.1](https://github.com/airencracken/arise/releases/tag/v0.1.1) for EAPIs 7, 8, and 9. It uses
+The [tested source](https://github.com/airencracken/arise/tree/8a3d27ab53b3c6c861961e253dc123a8b02ea743)
+is [Arise 0.1.2](https://github.com/airencracken/arise/releases/tag/v0.1.2) for EAPIs 7, 8, and 9. It uses
 [Gentooling 4aa7e99](https://github.com/airencracken/gentooling/tree/4aa7e99f9a436ccd6d08046cf54c07c46b51589b).
 The [chapter review](PMS_REVIEW.md#review-prose-by-chapter) is complete.
 The [release criteria](PMS.md#release-criteria) still apply.
@@ -34,6 +34,11 @@ covers 2,732 reviewed passages with none open. These inventories overlap.
 Their counts cannot measure a percentage of compliance.
 
 ## Command helpers
+
+The [live comparison](../../internal/phaseproto/version_live_test.go) found
+one difference in 5,598 version helper results per EAPI. For `ver_cut 0- ___`,
+Arise prints an empty line because the input has no components. Portage
+prints `___`. [Compare both with pkgcore](PMS.md#compare-list-and-version-helpers).
 
 The [image tests](../../internal/phaseproto/image_commands_test.go) check
 installed bytes, modes, and destinations with and without a Prefix.
@@ -240,12 +245,12 @@ suite and [guest checks](PMS.md#check-installed-files) run separately.
 ```sh
 go mod verify &&
 make build test-worker &&
-TEST_TIMEOUT=1200s GOFLAGS="-race -p=6 -parallel=8 -json" make -s test > events.jsonl &&
+TEST_TIMEOUT=480s GOFLAGS="-race -p=6 -parallel=8 -json" make -s test > events.jsonl &&
 make test-pms test-interop test-recovery
 ```
 
-The race detector run passed in 88 Go packages. Each package had a
-20-minute timeout. The separate guest runs used static test binaries.
+The race detector run passed in 89 Go packages. Each package had an
+8-minute timeout. The separate guest runs used static test binaries.
 
 Five tests outside the three suites skipped in the race-enabled run. The
 external binhost and package cache tests passed separately against
@@ -265,14 +270,14 @@ ran the full audit on the release commit and replayed it before tagging.
 Portage tested the source ebuild and installed the binary ebuild in an
 offline namespace. Arise then [built and installed itself](../../internal/rebuild/self_host_live_test.go)
 with `USE=test` in a disposable root. The installed binary reported
-`0.1.1`. The test also checked the completion script and saved environment.
+`0.1.2`. The test also checked the completion script and saved environment.
 
-We previewed `arise -pu sys-apps/arise` with both 0.1.0 and 0.1.1 against
-the [verified overlay](https://github.com/airencracken/arise-overlay/tree/292d59c95133506a667d032b628e43e8c5538366)
+We previewed `arise -pu sys-apps/arise` with 0.1.0, 0.1.1, and 0.1.2
+against the [verified overlay](https://github.com/airencracken/arise-overlay/tree/2ce69a183c108587d35afcb4a0ff85449e0da682)
 and an installed 0.1.0. With `sys-apps/arise ~amd64` in
-`package.accept_keywords`, both proposed the single upgrade to 0.1.1.
-With stable keywords alone, both proposed zero actions. All four previews
-reported the same 39 pre-existing dependency findings.
+`package.accept_keywords`, all three proposed the single upgrade to 0.1.2.
+With stable keywords alone, all three proposed zero actions. All six
+previews reported the same 39 pre-existing dependency findings.
 
 [Verify the static download](../rescue.md#get-arise-without-emerge)
 before using it for recovery.

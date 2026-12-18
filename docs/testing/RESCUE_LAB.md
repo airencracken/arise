@@ -297,6 +297,9 @@ new findings. A clean world preview does not imply a healthy installation.
 Three protected OpenRC scripts still sourced a removed helper at shutdown.
 After reviewing the diffs, we used `arise dispatch-conf` on `localmount`,
 `netmount`, and `mount-ro` under `/etc/init.d`. The mount errors cleared.
+We rebooted again and repeated the checks with the packaged 0.1.2
+binary. The two services retained their data, all 39 dependency findings
+still matched, and the world plan again had no actions or deferrals.
 The guest lacks a hardware clock, so the separate clock warning remained.
 Review pending init scripts before rebooting.
 
