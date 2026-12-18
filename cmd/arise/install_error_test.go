@@ -237,3 +237,25 @@ func TestRecoverySetNoticeSeparatesNewSlots(t *testing.T) {
 		t.Fatalf("upgrade-only notice = %q", got)
 	}
 }
+
+func TestRollbackBackupProgress(t *testing.T) {
+	var output bytes.Buffer
+	progress := &terminalProgress{output: true, writer: &output}
+	progress.backupStarted(1, 1)
+	if output.Len() != 0 {
+		t.Fatal("extra progress for one package")
+	}
+	for i := 1; i <= 242; i++ {
+		progress.backupStarted(i, 242)
+	}
+	got := output.String()
+	if !strings.HasPrefix(got, ">>> Preparing rollback backup (1 of 242)") || !strings.HasSuffix(got, "(242 of 242)\n") || strings.Count(got, "\n") > 12 {
+		t.Fatalf("unexpected backup progress %q", got)
+	}
+	output.Reset()
+	progress.output = false
+	progress.backupStarted(1, 242)
+	if output.Len() != 0 {
+		t.Fatal("output in quiet mode")
+	}
+}

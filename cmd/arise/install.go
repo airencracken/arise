@@ -165,6 +165,15 @@ func reportArchiveReuse(progress *terminalProgress, decisions []recoveryset.Reus
 	}
 }
 
+// Large updates can spend minutes capturing the old packages before
+// the first commit. Keep this separate from installation completion.
+func (p *terminalProgress) backupStarted(current, total int) {
+	if total < 2 || (current != 1 && current != total && current%((total+9)/10) != 0) {
+		return
+	}
+	p.message(fmt.Sprintf(">>> Preparing rollback backup (%d of %d)", current, total))
+}
+
 func reportRecoverySet(progress *terminalProgress, path string, installs []resolve.PkgAction) {
 	var lines []string
 	for _, action := range installs {
@@ -1138,8 +1147,9 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 					}
 					var decisions []recoveryset.ReuseDecision
 					path, err := recoveryset.Publish(ctx, recoveryset.Request{
-						ReportReuse: func(d recoveryset.ReuseDecision) { decisions = append(decisions, d) },
-						Directory:   store, ReuseSetID: previousID,
+						OnCaptureStart: executionProgress.backupStarted,
+						ReportReuse:    func(d recoveryset.ReuseDecision) { decisions = append(decisions, d) },
+						Directory:      store, ReuseSetID: previousID,
 						VDBDir: *vdbDir, Additions: plannedAdditions(result.Install),
 						SetID: recoverySetID, OperationID: recoverySetID, PlanSHA256: planSHA256,
 						RootDir: rebuildCfg.RootDir, Packages: recoveryPackages,

@@ -21,9 +21,14 @@ func TestPublishAtomicallyCreatesCompleteVerifiedSet(t *testing.T) {
 	second := createInstalledFixture(t, base, root, "app-misc", "second", "2", "usr/bin/second")
 	request := validRequest(base, root, []Package{{VDBEntryPath: first}, {VDBEntryPath: second}})
 
+	var progress [][2]int
+	request.OnCaptureStart = func(current, total int) { progress = append(progress, [2]int{current, total}) }
 	path, err := Publish(context.Background(), request)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if len(progress) != 2 || progress[0] != [2]int{1, 2} || progress[1] != [2]int{2, 2} {
+		t.Fatalf("capture progress: %v", progress)
 	}
 	manifest, err := Read(path)
 	if err != nil {

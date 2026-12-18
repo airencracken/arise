@@ -32,6 +32,7 @@ type Request struct {
 	VDBDir                   string
 	ReuseSetID               string
 	ReportReuse              func(ReuseDecision)
+	OnCaptureStart           func(current, total int)
 	Directory                string
 	SetID                    string
 	OperationID              string
@@ -124,6 +125,9 @@ func Publish(ctx context.Context, request Request) (string, error) {
 	for captureOrder, pkg := range request.Packages {
 		if err := ctx.Err(); err != nil {
 			return "", fmt.Errorf("recovery set: capture cancelled: %w", err)
+		}
+		if request.OnCaptureStart != nil {
+			request.OnCaptureStart(captureOrder+1, len(request.Packages))
 		}
 		var reused *Artifact
 		var decision ReuseDecision
