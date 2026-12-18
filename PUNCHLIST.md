@@ -35,13 +35,10 @@ Updated 2026-12-17. Keep only open work here. See the
   **Done when:** every difference is explained or reduced to a regression,
   using [the comparator](internal/plancompare) and identical frozen inputs.
 
-- [ ] **S02 — Resume after abrupt termination.** Extend the
-  [worker and post-install interruption tests](docs/testing/RESCUE_LAB.md#check-the-package-checkpoint)
-  to coordinator death before a source or binary package commit. Check
-  abandoned work and log markers. Repeat on a rebooted guest.
-  **Done when:** [CLI tests](scripts/check-parallel-resume.py) verify exact
-  remaining actions, selections, options and exit status on the original
-  root, and reject mismatched executor and cleaner checkpoints.
+- [ ] **Resolve the [frozen world regression](docs/performance-results.md#planning-a-world-update).**
+  Explain the additional Rust binary and reduce the ten install and removal
+  ordering violations to tests. Recheck both plans before quoting a speedup.
+  Keep the ordering checks enabled.
 
 - [ ] **S03 — Broaden transaction failures.** Extend real source/binary workers
   through config collisions, modified-file retention, unmerge and interruption.
@@ -161,7 +158,7 @@ Updated 2026-12-17. Keep only open work here. See the
   **Done when:** [versioned artifacts](internal/binpkg) allow verified,
   reproducible construction and interrupted remote operations can resume.
 
-- [ ] **L03 — Planning assistance.** Start after S01/S02/S06.
+- [ ] **L03 — Planning assistance.** Start after S01/S06.
   **Done when:** [diagnostics](docs/planning/DIAGNOSTIC_INTELLIGENCE_PLAN.md)
   provide inspectable provenance, pretend output and stale/conflicting-input tests.
 

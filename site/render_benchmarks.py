@@ -46,7 +46,7 @@ def frame(screen, title, chapter):
 
 
 def frames(events, version, chapter, poster):
-	trigger = "Invalid atom" if chapter == "World recovery" else "real  "
+	trigger = {"World recovery": "Invalid atom", "Interrupted install": "arise: cannot resume"}.get(chapter, "real  ")
 	screen = pyte.Screen(COLUMNS, ROWS)
 	terminal = pyte.Stream(screen)
 	i = 0
@@ -72,7 +72,9 @@ def render(folder, only=None):
 	for key, version, sessions, _ in recordings(folder):
 		if only and key != only:
 			continue
-		chapters = ("World recovery",) if key == "recovery" else ("Package searches", "Pretend plan")
+		chapters = ("Package searches", "Pretend plan")
+		if len(sessions) == 1:
+			chapters = ("World recovery" if key == "recovery" else "Interrupted install",)
 		command = ["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
 			"-s", "1440x864", "-r", str(FPS), "-i", "-", "-an", "-c:v", "libx264",
 			"-preset", "veryfast", "-threads", "4", "-crf", "15", "-pix_fmt", "yuv420p",

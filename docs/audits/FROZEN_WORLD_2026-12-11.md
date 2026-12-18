@@ -1,5 +1,9 @@
 # Frozen world comparisons, December 11, 2026
 
+The [December 17 recheck](../performance-results.md#planning-a-world-update)
+found a different candidate set and a failed ordering check. The world
+timings below apply only to the December 11 builds.
+
 ## Why the plans differed
 
 Both package managers ran pretend updates against read-only copies of six

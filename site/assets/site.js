@@ -55,12 +55,12 @@ if (navigator.clipboard) {
 	}
 }
 
-const replays = document.querySelector(".replays");
-if (replays) {
-	const choices = replays.querySelectorAll("[aria-controls]");
-	const rates = replays.querySelectorAll("[data-rate]");
-	const videos = replays.querySelectorAll("video");
+function setupReplays(row) {
+	const rates = row.querySelectorAll("[data-rate]");
+	const videos = Array.from(row.querySelectorAll("video"));
+	const status = row.querySelector('[role="status"]');
 	let speed = 1;
+	let pending;
 	function setSpeed(rate) {
 		speed = rate;
 		for (const button of rates) {
@@ -71,52 +71,63 @@ if (replays) {
 			if (video.playbackRate !== rate) video.playbackRate = rate;
 		}
 	}
-	function selectFilm(id) {
-		for (const button of choices) {
-			const figure = document.getElementById(button.getAttribute("aria-controls"));
-			figure.hidden = figure.id !== id;
-			if (figure.hidden) figure.querySelector("video").pause();
-			button.setAttribute("aria-pressed", String(!figure.hidden));
+	function pause() {
+		pending?.abort();
+		status.textContent = "";
+		for (const video of videos) video.pause();
+	}
+	function ready(video, time, signal) {
+		return new Promise((resolve, reject) => {
+			signal.addEventListener("abort", reject, {once: true});
+			video.addEventListener("error", reject, {once: true, signal});
+			function seek() {
+				video.currentTime = time;
+				if (video.readyState >= 3 && !video.seeking) resolve();
+				else video.addEventListener("canplay", resolve, {once: true, signal});
+			}
+			if (video.readyState >= 1) seek();
+			else {
+				video.addEventListener("loadedmetadata", seek, {once: true, signal});
+				video.load();
+			}
+		});
+	}
+	async function play(time) {
+		pause();
+		pending = new AbortController();
+		const signal = pending.signal;
+		status.textContent = "Loading recordings…";
+		try {
+			await Promise.all(videos.map(video => ready(video, time, signal)));
+			if (signal.aborted) return;
+			status.textContent = "";
+			await Promise.all(videos.map(video => video.play()));
+		} catch {
+			if (signal.aborted) return;
+			pause();
+			status.textContent = "Could not start playback. Try an individual video or its transcript.";
 		}
 	}
-	function linkedFilm() {
-		return Array.from(choices, button => button.getAttribute("aria-controls"))
-			.find(id => location.hash === "#" + id);
-	}
-	for (const button of choices) {
-		button.onclick = () => {
-			const id = button.getAttribute("aria-controls");
-			selectFilm(id);
-			history.replaceState(null, "", "#" + id);
-		};
+	row.querySelector("[data-play]").onclick = () => {
+		const first = videos[0];
+		play(first.ended ? 0 : first.currentTime);
+	};
+	row.querySelector("[data-pause]").onclick = pause;
+	for (const button of row.querySelectorAll("[data-seek]")) {
+		button.onclick = () => play(Number(button.dataset.seek));
 	}
 	for (const button of rates) {
 		button.onclick = () => setSpeed(Number(button.dataset.rate));
 	}
 	for (const video of videos) {
-		const figure = video.closest("figure");
 		video.onratechange = () => {
-			if (!figure.hidden && video.playbackRate !== speed) setSpeed(video.playbackRate);
+			if (video.playbackRate !== speed) setSpeed(video.playbackRate);
 		};
-		for (const button of figure.querySelectorAll("[data-seek]")) {
-			button.onclick = () => {
-				video.currentTime = Number(button.dataset.seek);
-				video.play().catch(() => video.focus());
-			};
-		}
-		figure.querySelector(".chapters").hidden = false;
 	}
-	window.addEventListener("hashchange", () => {
-		const id = linkedFilm();
-		if (id) {
-			selectFilm(id);
-			replays.scrollIntoView();
-		}
-	});
-	selectFilm(linkedFilm() || choices[0].getAttribute("aria-controls"));
 	setSpeed(1);
-	replays.querySelector(".replay-controls").hidden = false;
+	row.querySelector(".replay-controls").hidden = false;
 }
+document.querySelectorAll(".replays").forEach(setupReplays);
 
 const search = document.querySelector("#command-filter");
 if (search) {

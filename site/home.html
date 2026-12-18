@@ -18,7 +18,7 @@
 	<div class="wrap">
 		<section>
 			<h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19a10 10 0 1 1 16 0H4ZM5.5 12H7m10 0h1.5M12 5.5V7M7.5 7.5l1 1M12 15l5-7"/><circle cx="12" cy="15" r="1.3"/></svg>Speed</h2>
-			<p>On one Gentoo workstation, Arise planned a 132-action world update in $world_time. The same plan took emerge $emerge_time.</p>
+			<p>Arise planned 41 packages in $plan_time on our conflict test. The same versions took emerge $emerge_time.</p>
 			<a href="#speed">Compare timings <span aria-hidden="true">→</span></a>
 		</section>
 		<section>
@@ -74,16 +74,16 @@ arise doctor deps</code></pre>
 <section class="comparison" id="speed">
 	<div class="wrap">
 		<div class="heading">
-			<h2>Arise vs. emerge</h2>
+			<h2>Arise, pkgcore and Portage</h2>
 			<a href="benchmarks.html">View benchmarks <span aria-hidden="true">→</span></a>
 		</div>
 		<div class="charts">$charts</div>
-		<p class="note">Median times on one Gentoo workstation for a matching search and two equivalent pretend plans. Build and install time excluded.</p>
+		<p class="note">Five warm runs per tool on the same inputs. Search times cover three queries. Planning excludes building and installing packages. <a href="benchmarks.html#planning-a-world-update">Why the world update failed validation</a>.</p>
 		<div class="heading replay-heading" id="replays">
 			<h2>Watch the terminal sessions</h2>
 			<a href="benchmarks.html#real-time-comparisons">How we recorded them <span aria-hidden="true">→</span></a>
 		</div>
-		<p class="note">Compare three searches and a 41-package plan, or watch Arise repair a real workstation copy so emerge can plan a world update again. Bash shows elapsed time at any playback speed.</p>
+		<p class="note">Each recording shows a single run. Command output plays in real time at 1×. The charts use separate measurements.</p>
 		$replays
 	</div>
 </section>

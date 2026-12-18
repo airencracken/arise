@@ -823,12 +823,14 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 	def test_benchmark_replays(self):
 		from record_benchmarks import recording_digest, recordings, transcript
 		clips = list(recordings(OUT / "assets/replays"))
-		self.assertEqual([name for name, *_ in clips], ["arise", "portage", "pkgcore", "recovery"])
+		self.assertEqual([name for name, *_ in clips], ["arise", "portage", "pkgcore", "source", "binary", "recovery"])
 		for page in (self.pages["index.html"], self.pages["benchmarks.html"]):
-			self.assertEqual(len(page.videos), 4)
+			self.assertEqual(len(page.videos), 6)
+			self.assertEqual(page.html.count('class="films"'), 3)
+			self.assertEqual(page.html.count('data-play>Play together'), 2)
 			for speed in ("1", "0.5", "0.25"):
 				self.assertIn(f'data-rate="{speed}"', page.html)
-			for log in ("search", "plan", "recovery"):
+			for log in ("search", "plan", "source", "binary", "recovery"):
 				self.assertIn(f"assets/replays/{log}.json", page.links)
 			for (name, version, sessions, chapters), video in zip(clips, page.videos):
 				base = "assets/replays/" + name
@@ -840,7 +842,7 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 				self.assertEqual(video["preload"], "none")
 				self.assertIn(video["aria-describedby"], page.ids)
 				self.assertIn(f"film-{name}", page.ids)
-				self.assertIn(f'aria-controls="film-{name}"', page.html)
+				self.assertIn("muted", video)
 				self.assertIn(base + ".txt", page.links)
 				text = (OUT / (base + ".txt")).read_text()
 				self.assertNotIn("\x1b", text)
@@ -857,6 +859,81 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 					for line in text.splitlines():
 						if line.startswith("real  "):
 							self.assertIn(line[6:], page.html)
+
+	def test_pacing_aligns_enter_and_preserves_response_times(self):
+		from record_benchmarks import KEY_US, exchanges, paced_sessions
+		for name in ("search", "plan"):
+			data = json.loads((OUT / f"assets/replays/{name}.json").read_bytes())
+			originals = list(data["sessions"].values())
+			paced, _ = paced_sessions(originals)
+			def commands(events):
+				stream = exchanges([event for event in events if event[1]])
+				next(stream)
+				return list(stream)
+			groups = list(zip(*(commands(events) for events in paced), strict=True))
+			for group in groups:
+				self.assertEqual(len({response[0][0] for _, response in group}), 1)
+			self.assertEqual(len({events[-1][0] for events in paced}), 1)
+			for original, aligned in zip(originals, paced):
+				for (_, before), (typing, after) in zip(commands(original), commands(aligned), strict=True):
+					self.assertGreaterEqual(KEY_US, 80000)
+					self.assertTrue(all(b[0] - a[0] == KEY_US for a, b in zip(typing, typing[1:])))
+					self.assertEqual([(t-before[0][0], s) for t, s in before],
+						[(t-after[0][0], s) for t, s in after])
+
+	def test_measurements_reverse_order_and_reject_bad_results(self):
+		from unittest.mock import patch
+		from subprocess import CompletedProcess
+		from record_benchmarks import commands, samples
+		batch = commands("search")
+		seen = []
+		def measure(args, **kwargs):
+			seen.append(args[0])
+			name = args[-1].strip("*")
+			return CompletedProcess(args, 0, stdout="cat/" + name + "\n")
+		with patch("record_benchmarks.subprocess.run", side_effect=measure):
+			rows = samples("search", batch)
+		self.assertEqual(len(rows), 6)
+		self.assertEqual(seen[::3], (list(batch) + list(reversed(batch))) * 3)
+		for bad in ("", "cat/firefox\ncat/firefox\n", "cat/unrelated\n"):
+			def mismatch(args, **kwargs):
+				result = measure(args)
+				if args[0] == "arise":
+					result.stdout = bad
+				return result
+			with patch("record_benchmarks.subprocess.run", side_effect=mismatch), self.assertRaises(ValueError):
+				samples("search", batch)
+
+	def test_interruption_rejects_wrong_phase_or_status(self):
+		from record_benchmarks import interruption_session
+		for name in ("source", "binary"):
+			data = json.loads((OUT / f"assets/replays/{name}.json").read_bytes())
+			with self.assertRaises(ValueError):
+				interruption_session(data, "binary" if name == "source" else "source")
+			data["commands"][0][2] = 0
+			with self.assertRaises(ValueError):
+				interruption_session(data, name)
+
+	def test_chart_also_displays_slower_arise_results(self):
+		from unittest.mock import patch
+		from build import chart
+		with patch("build.BENCHMARKS", "| Test | 6 ms | 1 ms | 3 ms |"):
+			html = chart("Example", "Test", (1, 2, 3))
+			self.assertNotIn("faster", html)
+			self.assertIn("2.0×</strong> as long", html)
+			self.assertEqual(html.count('class="bar"'), 3)
+
+	def test_chart_medians_match_recorded_samples(self):
+		from statistics import median
+		data = json.loads((ROOT / "docs/evidence/RECHECK_2026-12-17.json").read_bytes())
+		for name, row, tool in (("search", "Three searches, 10 names", "pquery"), ("plan", "Pinned plan, 41 packages", "pmerge")):
+			samples = data[name][1:]
+			self.assertEqual(len(samples), 5)
+			times, _ = benchmark_values(row, (1, 2, 3))
+			for label, value in zip(("arise", tool, "emerge"), times):
+				self.assertAlmostEqual(value, median(sum(r[label]) for r in samples))
+		self.assertNotIn("132-action", self.pages["index.html"].html)
+		self.assertNotIn("14.37×", self.pages["benchmarks.html"].html)
 
 	def test_replay_rejects_mismatched_terminal(self):
 		from record_benchmarks import recovery_session, verify_session
@@ -909,7 +986,7 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 
 	def test_home_goals_and_rescue_shortcuts(self):
 		home = self.pages["index.html"]
-		_, values = benchmark_values("Workstation control, 132 actions", (1, 2))
+		_, values = benchmark_values("Pinned plan, 41 packages", (1, 3))
 		for value in values:
 			self.assertEqual(home.html.count(value), 2)
 		for key in ("speed", "safety", "rescue"):

@@ -5,13 +5,26 @@ compare a specific task. Plan timings exclude downloads and compilation.
 
 ## Real-time comparisons
 
-Pick Arise, Portage or pkgcore to watch the same two workloads in a
-Bash terminal. Each `real` line gives the elapsed time for one command.
-Playback starts at 1×. Use ½× or ¼× to follow fast output, or jump to a
-chapter. The videos include scripted typing and reading pauses outside
-the timed commands. Each transcript and JSON log is available below its video.
+Use **Play together** to start a row. Choose **Plan** to skip the searches.
+Each row has shared speed controls and each video has its own full screen
+control and transcript. We paced the scripted typing at about 12 characters
+per second and aligned Enter across each row. The quicker programs wait at
+the prompt. At 1× the time from Enter to output follows each original
+recording. Read Bash's `real` lines for elapsed time. Video length includes
+typing, reading pauses and waiting for the other tools.
 
-**World recovery.** The fourth recording uses a copy of the
+**Interrupted installs.** In two isolated test roots, a disposable Arise
+build called `/inject` kills itself after syncing package two of three,
+before the final checkpoint and journal commit. The development build
+refuses to resume over an active journal. After previewing and rolling
+back that operation, it resumes exactly two packages. The videos show
+the [CLI test](../scripts/check-parallel-resume.py) scenario. We also
+[verified it across reboots](testing/RESCUE_LAB.md#check-the-package-checkpoint)
+in a separate guest. Interrupting just after the finalizing checkpoint
+instead leaves recovery paused for inspection, even after rollback.
+[Guest console excerpts](evidence/PRECOMMIT_2026-12-17.txt)
+
+**World recovery.** The last recording uses a copy of the
 [frozen workstation](audits/FROZEN_WORLD_2026-12-11.md) with 1,292 installed
 records. The original world preview exited 1. Portage reported a literal
 `${LLVM_MAJOR}` in LLVM's dependencies and a slot conflict. Arise found
@@ -62,20 +75,42 @@ FFmpeg. Rendering the recovery log requires no access to the workstation.
 The comparison recorder rejects failed commands, duplicate rows and
 mismatched results.
 
+## Equivalent pretend plans and searches
+
+| December 17 recheck | Arise | pkgcore | emerge |
+|---|---:|---:|---:|
+| Three searches, 10 names | 106.114 ms | 1040.166 ms | 1760.165 ms |
+| Pinned plan, 41 packages | 24.241 ms | 287.222 ms | 1972.796 ms |
+
+These are medians of five rounds after one warm-up, reversing tool order
+each round. We timed process startup through exit with output captured by
+pipe. For search we summed the three processes in each round before taking
+the median. Every round matched the names or new package versions for the
+commands above. The [samples](evidence/RECHECK_2026-12-17.json) use the
+development build, separate from the 0.1.0 terminal recordings. The
+pinned plan differs from the world request in the older audit.
+Run the recorder with `--samples search` or `--samples plan` in the
+corresponding prepared root. Discard round zero. Each row lists the
+commands' elapsed milliseconds in execution order.
+
 ## Planning a world update
 
-| Equivalent pretend plans | Arise | emerge | Speedup |
-|---|---:|---:|---:|
-| Workstation control, 132 actions | 1.382 s | 19.853 s | 14.37× |
-| Twenty backend choices, 41 actions | 46 ms | 1,647 ms | 35.80× |
+**The December 11 world speedup did not reproduce.** On the same frozen
+workstation control with eight damaged records excluded and 24 older
+build markers hidden, emerge planned 132 actions. The development build
+of Arise also selected `dev-lang/rust-bin-1.97.1` for a Firefox dependency
+alternative and rejected its
+133-action plan. Validation reported one dependency ordering issue for
+Firefox and nine removal ordering issues involving Vim, Qt, Subversion,
+KGuiAddons and VLC. There is no comparable speedup for this run.
+The [original audit](audits/FROZEN_WORLD_2026-12-11.md) preserves the
+older measurements and the differences on the unmodified system.
 
-The workstation comparison used a frozen copy with eight damaged records
-excluded and 24 old build markers hidden. Those markers explained 24 extra
-reinstalls. On the original snapshot, emerge stopped on malformed LLVM
-metadata, so there is no comparable time for that run.
-
-The second case tests conflict resolution. Both rows show warm medians,
-from three and five pairs respectively. [Setup and samples](audits/FROZEN_WORLD_2026-12-11.md)
+Reusing parsed dependencies, profile decisions and candidate lists
+across retries reduced median time to **report that failure** from
+9.564 s to 6.396 s in three alternating pairs after warm-up. Both builds
+used all 20 retries and returned the same actions, decisions and validation
+findings. [Raw measurements](evidence/RECHECK_2026-12-17.json)
 
 In a separate ten-choice case, both tools selected the same 21 package versions.
 Arise needed no retries. Portage needed 30 and stopped at the default limit
@@ -236,6 +271,8 @@ For example, the old cache for `dev-util/biodiff-1.2.1-r1` required Rust
 1.74.1 or newer. Both managers found a minimum of 1.90.0 on reevaluation.
 
 ## Finding packages
+
+These December 11 results use an older build and a different repository set.
 
 | Warm query | Arise | Reference | Other tools |
 |---|---:|---:|---|

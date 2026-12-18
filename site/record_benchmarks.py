@@ -217,21 +217,27 @@ def recording_digest(version, sessions):
 	return hashlib.sha256(json.dumps([version, sessions]).encode()).hexdigest()
 
 
-def recovery_session(data):
+def verified_terminal(data):
 	events = data["events"]
 	stamps = [stamp for stamp, _ in events]
 	if not stamps or stamps != sorted(stamps) or stamps[0] < 0:
 		raise ValueError("Invalid recovery timeline")
 	commands = data["commands"]
-	world = "time emerge -puDN --complete-graph --backtrack=20 @world"
-	checks = [(command, code) for _, command, code in commands if command.startswith("time emerge")]
-	if checks != [(world + " > before 2>&1", 1), (world + " > after 2>&1", 0)]:
-		raise ValueError("Expected the same failed and successful world preview")
 	for i, (start, command, code) in enumerate(commands):
 		end = commands[i + 1][0] if i + 1 < len(commands) else stamps[-1] + 1
 		output = "".join(s for t, s in events if start <= t < end)
 		if not output.startswith(command + "\r\n") or not confirmed_status(output, code):
 			raise ValueError("Recovery command disagrees with the terminal capture")
+	return events
+
+
+def recovery_session(data):
+	events = verified_terminal(data)
+	commands = data["commands"]
+	world = "time emerge -puDN --complete-graph --backtrack=20 @world"
+	checks = [(command, code) for _, command, code in commands if command.startswith("time emerge")]
+	if checks != [(world + " > before 2>&1", 1), (world + " > after 2>&1", 0)]:
+		raise ValueError("Expected the same failed and successful world preview")
 	text = transcript(events)
 	for evidence in ("emerge exit 1", "Invalid atom", "${LLVM_MAJOR}", "arise doctor vdb",
 			"18 invalid dependency fields in 8 packages", "--pretend --save-plan ./repair.json",
@@ -244,7 +250,89 @@ def recovery_session(data):
 	return events
 
 
-def recovery_chapters(commands):
+def interruption_session(data, name):
+	events = verified_terminal(data)
+	kind = "binary" if name == "binary" else "ebuild"
+	if [code for _, _, code in data["commands"]] != [137, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]:
+		raise ValueError("Unexpected interruption or recovery status")
+	if ("--usepkgonly" in data["commands"][0][1]) != (name == "binary"):
+		raise ValueError("Wrong package mode")
+	text = transcript(events)
+	for item in ("Test interruption after payload sync, before journal commit", "\tactive\t",
+			"cannot resume: active package journal", "Would roll back", "status=rolled-back",
+			"Resuming 2 packages", f"[{kind}  N",
+			"app-misc/bravo-1:0::gentoo", "app-misc/charlie-1:0::gentoo",
+			"All package transactions committed successfully.", "app-misc/alpha\napp-misc/bravo\napp-misc/charlie",
+			"3 records checked", "No invalid records found"):
+		_, marker, text = text.partition(item)
+		if not marker:
+			raise ValueError(f"Missing or out-of-order {name} evidence: {item}")
+	return events
+
+
+KEY_US = 85_000
+
+
+def exchanges(events):
+	"""Split Bash prompt, character echoes, and Enter through the next prompt."""
+	prompt = []
+	iterator = iter(events)
+	for event in iterator:
+		prompt.append(event)
+		if "".join(s for _, s in prompt).endswith(PROMPT):
+			break
+	yield prompt
+	for first in iterator:
+		typing, response = [first], []
+		for event in iterator:
+			if event[1].startswith("\r\n"):
+				response.append(event)
+				break
+			typing.append(event)
+		if not response:
+			raise ValueError("Missing Enter in terminal session")
+		while not "".join(s for _, s in response).endswith(PROMPT):
+			event = next(iterator, None)
+			if event is None:
+				raise ValueError("Incomplete terminal response")
+			response.append(event)
+		yield typing, response
+
+
+def paced_sessions(sessions):
+	"""Synchronize Enter across a row. Never stretch a command's response."""
+	streams = [exchanges(events) for events in sessions]
+	output = [next(stream) for stream in streams]
+	ends = [events[-1][0] for events in output]
+	starts = []
+	for group in zip(*streams, strict=True):
+		# Each shell echoes one character at a time. Longer commands begin
+		# typing earlier. Keep at least 1.5 seconds to read the last output.
+		pause = 500_000
+		if starts:
+			gaps = [typing[0][0] - previous for (typing, _), previous in zip(group, ends)]
+			pause = max(1_500_000, *gaps)
+		start = max(events[-1][0] for events in output) + pause
+		enter = start + max(len(typing) for typing, _ in group) * KEY_US
+		starts.append(start)
+		ends = []
+		for events, (typing, response) in zip(output, group):
+			for i, (_, char) in enumerate(typing):
+				if len(char) != 1:
+					raise ValueError("Expected one echoed keystroke")
+				events.append([enter - (len(typing)-i)*KEY_US, char])
+			events.extend([enter + stamp - response[0][0], chunk] for stamp, chunk in response)
+			ends.append(response[-1][0])
+	# Hold the quicker tools on their final prompt until all are done.
+	finish = max(events[-1][0] for events in output)
+	for events in output:
+		if events[-1][0] != finish:
+			events.append([finish, ""])
+	return output, starts
+
+
+def recovery_chapters(commands, starts):
+	commands = [(t, line, code) for t, (_, line, code) in zip(starts, commands, strict=True)]
 	exits = [t for t, line, _ in commands if line == 'echo "emerge exit $?"']
 	diagnosis = next(t for t, line, _ in commands if line.startswith("arise doctor vdb"))
 	return [("Failure", exits[0]/1e6), ("Repair", diagnosis/1e6), ("Retry result", exits[1]/1e6)]
@@ -256,21 +344,63 @@ def recordings(folder):
 		if part["workload"] != name:
 			raise ValueError("Unexpected recording")
 		verify_session(part)
+		aligned, _ = paced_sessions(part["sessions"].values())
+		part["sessions"] = dict(zip(part["sessions"], aligned))
 	for key, tools in TOOLS.items():
 		versions = [part["versions"][tool] for tool, part in zip(tools, parts)]
 		if versions[0] != versions[1]:
 			raise ValueError(f"Inconsistent versions for {key}")
 		sessions = [part["sessions"][tool] for tool, part in zip(tools, parts)]
 		yield key, versions[0], sessions, [("Search", 0), ("Plan", chapter_frames(sessions[0])/FPS)]
+	trials = {name: json.loads((folder / f"{name}.json").read_bytes()) for name in ("source", "binary")}
+	aligned, starts = paced_sessions(interruption_session(data, name) for name, data in trials.items())
+	for name, events in zip(trials, aligned):
+		yield name, trials[name]["version"], [events], [
+			("Interruption", 0), ("Rollback", starts[4]/1e6), ("Resume", starts[6]/1e6)]
 	recovery = json.loads((folder / "recovery.json").read_bytes())
-	yield "recovery", recovery["version"], [recovery_session(recovery)], recovery_chapters(recovery["commands"])
+	sessions, starts = paced_sessions([recovery_session(recovery)])
+	yield "recovery", recovery["version"], sessions, recovery_chapters(recovery["commands"], starts)
+
+
+def samples(workload, batches):
+	"""Repeat the video workload without a terminal or scripted typing."""
+	rounds = []
+	reference = None
+	for i in range(6):
+		order = list(batches)
+		if i % 2:
+			order.reverse()
+		elapsed = {}
+		results = {}
+		for tool in order:
+			elapsed[tool], results[tool] = [], []
+			for args in batches[tool]:
+				start = time.monotonic_ns()
+				proc = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=True)
+				duration = time.monotonic_ns() - start
+				rows = [item for _, item in parse_output(workload, [(0, proc.stdout)])]
+				if not rows or len(rows) != len(set(rows)):
+					raise ValueError(f"Missing or duplicate output from {tool}")
+				elapsed[tool].append(round(duration / 1e6, 3))
+				results[tool].append(set(rows))
+		if reference is None:
+			reference = results["emerge"] if workload == "search" else [PLAN]
+		if any(rows != reference for rows in results.values()):
+			raise ValueError(f"Mismatched {workload} results in round {i}")
+		rounds.append(elapsed)
+	return rounds
 
 
 def main():
 	parser = argparse.ArgumentParser(description=__doc__)
 	parser.add_argument("workload", choices=["search", "plan"])
-	workload = parser.parse_args().workload
+	parser.add_argument("--samples", action="store_true", help="one warm-up and five rounds, milliseconds per process")
+	args = parser.parse_args()
+	workload = args.workload
 	batches = commands(workload)
+	if args.samples:
+		print(json.dumps(samples(workload, batches), indent=2))
+		return
 	versions = {}
 	for tool in batches:
 		version = subprocess.check_output([tool, "--version"], text=True)

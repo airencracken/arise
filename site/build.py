@@ -1,6 +1,7 @@
 """Build static GitHub Pages content using only the checked-in project docs."""
 import csv
 import json
+import math
 import posixpath
 import re
 import shutil
@@ -102,7 +103,7 @@ def benchmark_values(row, indices):
 	cells = [s.strip() for s in line.strip("|").split("|")]
 	values = [cells[i].removeprefix("emerge ") for i in indices]
 	times = [float(value.split()[0].replace(",", "")) for value in values]
-	if values[0].split()[1:] != values[1].split()[1:] or not 0 < times[0] < times[1]:
+	if any(value.split()[1:] != values[0].split()[1:] for value in values) or not all(math.isfinite(t) and t > 0 for t in times):
 		raise ValueError(f"Recheck the benchmark units or comparison for {row}")
 	return times, values
 
@@ -110,63 +111,89 @@ def benchmark_values(row, indices):
 def chart(label, row, indices):
 	times, values = benchmark_values(row, indices)
 	bars = ""
-	for name, time, value in zip(("Arise", "emerge"), times, values):
-		bars += f'<div class="bar"><span>{name}</span><i style="width:{time/times[1]:.3%}"></i><b>{escape(value)}</b></div>'
-	return f'<div><h3>{label}</h3><strong>{times[1]/times[0]:.2f}×</strong> faster{bars}</div>'
+	for name, time, value in zip(("Arise", "pkgcore", "emerge"), times, values):
+		bars += f'<div class="bar"><span>{name}</span><i style="width:{time/max(times):.3%}"></i><b>{escape(value)}</b></div>'
+	ratio = times[2] / times[0]
+	if round(ratio, 1) == 1:
+		comparison = "Similar to emerge"
+	elif ratio > 1:
+		comparison = f"<strong>{ratio:.1f}×</strong> faster than emerge"
+	else:
+		comparison = f"<strong>{1/ratio:.1f}×</strong> as long as emerge"
+	return f'<div><h3>{label}</h3>{comparison}{bars}</div>'
+
 
 
 def replays():
-	titles = {"arise": "Arise", "portage": "Portage", "pkgcore": "pkgcore", "recovery": "World recovery"}
-	figures, choices = [], []
-	for name, version, sessions, chapters in recordings(SITE / "assets/replays"):
-		base = f"assets/replays/{name}"
-		title = titles[name]
-		choices.append(f'<button aria-controls="film-{name}">{title}</button>')
-		text = "\n\n".join(transcript(events) for events in sessions)
-		(OUT / (base + ".txt")).write_text(version + "\n\n" + text + "\n")
-		if name == "recovery":
-			caption = "On a workstation copy, emerge failed on damaged metadata. After Arise repaired 18 fields in eight packages, the same world preview succeeded. Those packages still need rebuilding."
-			logs = '<a href="assets/replays/recovery.json">Recovery log</a>'
-		else:
-			times = re.findall(r"^real  ([0-9]+\.[0-9]{3}) s$", text, re.M)
-			caption = " · ".join(f"{label} {value} s" for label, value in zip(
-				("Firefox", "Chromium", "Thunderbird", "41-package plan"), times, strict=True))
-			logs = '<a href="assets/replays/search.json">Search log</a><a href="assets/replays/plan.json">Plan log</a>'
-		jumps = "".join(f'<button data-seek="{stamp:.4f}">{label}</button>' for label, stamp in chapters)
-		figures.append(f"""<figure id="film-{name}">
-			<video controls playsinline preload="none" width="1440" height="864" poster="{base}.png"
-				aria-label="{title}" aria-describedby="{name}-summary" src="{base}.mp4">
-				<a href="{base}.mp4">Download {title}</a>
-			</video>
-			<figcaption>
-				<div><strong>{escape(version)}</strong>
-					<div class="chapters" hidden>Play from {jumps}</div>
+	titles = {"arise": "Arise", "portage": "Portage", "pkgcore": "pkgcore",
+		"source": "Source install", "binary": "Binary install", "recovery": "World recovery"}
+	rows = (
+		("Search and dependency planning", ("arise", "portage", "pkgcore"),
+			"Watch the three tools start each task together. Bash shows elapsed time. Use full screen or the transcripts for detail."),
+		("Recover an interrupted install", ("source", "binary"),
+			"We killed a test build after it wrote the second package. Watch Arise roll it back and resume the two remaining installs."),
+		("Unblock a world update", ("recovery",),
+			"On a workstation copy, emerge failed on damaged metadata. After Arise repaired 18 fields in eight packages, the same preview succeeded. Those packages still need rebuilding."),
+	)
+	clips = {key: (version, sessions, chapters) for key, version, sessions, chapters in recordings(SITE / "assets/replays")}
+	groups = []
+	for heading, names, description in rows:
+		figures = []
+		chapters = clips[names[0]][2]
+		for name in names:
+			version, sessions, jumps = clips[name]
+			if jumps != chapters:
+				raise ValueError(f"Unaligned playback chapters for {name}")
+			base = f"assets/replays/{name}"
+			text = "\n\n".join(transcript(events) for events in sessions)
+			(OUT / (base + ".txt")).write_text(version + "\n\n" + text + "\n")
+			if len(names) == 3:
+				times = re.findall(r"^real  ([0-9]+\.[0-9]{3}) s$", text, re.M)
+				caption = "".join(f"<span>{label} {value} s</span>" for label, value in zip(
+					("Firefox", "Chromium", "Thunderbird", "Plan"), times, strict=True))
+				logs = '<a href="assets/replays/search.json">Search log</a><a href="assets/replays/plan.json">Plan log</a>'
+			else:
+				caption = escape(version)
+				logs = f'<a href="{base}.json">Recording log</a>'
+			figures.append(f"""<figure id="film-{name}">
+				<strong>{titles[name]}</strong>
+				<video controls muted playsinline preload="none" width="1440" height="864" poster="{base}.png"
+					aria-label="{titles[name]}" aria-describedby="{name}-summary" src="{base}.mp4">
+					<a href="{base}.mp4">Download {titles[name]}</a>
+				</video>
+				<figcaption>
+					<div id="{name}-summary">{caption}</div>
+					<div><a href="{base}.txt">Transcript</a><a href="{base}.mp4">MP4</a>{logs}</div>
+				</figcaption>
+			</figure>""")
+		buttons = "".join(f'<button data-seek="{stamp:.4f}">{label}</button>' for label, stamp in chapters)
+		label = "Play together" if len(names) > 1 else "Play"
+		groups.append(f"""<section class="replays" aria-label="{heading}">
+			<h3>{heading}</h3><p class="note">{description}</p>
+			<div class="replay-controls" hidden>
+				<div role="group" aria-label="Playback">
+					<button data-play>{label}</button><button data-pause>Pause</button>
 				</div>
-				<div id="{name}-summary">{caption}</div>
-				<div><a href="{base}.txt">Transcript</a><a href="{base}.mp4">MP4</a>{logs}</div>
-			</figcaption>
-		</figure>""")
-	return f"""<div class="replays">
-		<div class="replay-controls" hidden>
-			<div role="group" aria-label="Recording">{"".join(choices)}</div>
-			<div role="group" aria-label="Playback speed">Speed
-				<button data-rate="1">1×</button><button data-rate="0.5">½×</button><button data-rate="0.25">¼×</button>
+				<div role="group" aria-label="Play from chapter">{buttons}</div>
+				<div role="group" aria-label="Playback speed">Speed
+					<button data-rate="1">1×</button><button data-rate="0.5">½×</button><button data-rate="0.25">¼×</button>
+				</div>
 			</div>
-		</div>
-		{"".join(figures)}
-	</div>"""
+			<div role="status"></div>
+			<div class="films">{"".join(figures)}</div>
+		</section>""")
+	return "".join(groups)
 
 
 def home():
-	world = "Workstation control, 132 actions"
-	_, values = benchmark_values(world, (1, 2))
+	plan = "Pinned plan, 41 packages"
+	_, values = benchmark_values(plan, (1, 3))
 	charts = [
-		chart("Firefox search", "Firefox names, 7 packages", (1, 2)),
-		chart("World update plan", world, (1, 2)),
-		chart("20 backend choices", "Twenty backend choices, 41 actions", (1, 2)),
+		chart("Three package searches", "Three searches, 10 names", (1, 2, 3)),
+		chart("41-package plan", plan, (1, 2, 3)),
 	]
 	return Template((SITE / "home.html").read_text()).substitute(
-		version=VERSION, world_time=escape(values[0]), emerge_time=escape(values[1]), charts="".join(charts), replays=replays())
+		version=VERSION, plan_time=escape(values[0]), emerge_time=escape(values[1]), charts="".join(charts), replays=replays())
 
 
 def commands():

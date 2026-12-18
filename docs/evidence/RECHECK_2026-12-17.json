@@ -1,0 +1,231 @@
+{
+  "date": "2026-12-17",
+  "platform": "Gentoo amd64, Ryzen 7 PRO 4750U",
+  "arise": "cd896e7 plus the resume guard and resolver input reuse",
+  "arise_sha256": "32aa36b739acb16248fa2eb94951897c460a4b0a36c8df2ad7e485f2ea487bc8",
+  "resolver_sha256": "e8a0422621499002808e9ea53a74cb24c596d873d6a58bbc0a16d07c3707c2d2",
+  "portage": "3.0.82.2",
+  "pkgcore": "0.12.47",
+  "units": "milliseconds",
+  "warmup_round": 0,
+  "search": [
+    {
+      "emerge": [
+        598.742,
+        562.59,
+        571.837
+      ],
+      "pquery": [
+        350.679,
+        352.541,
+        346.244
+      ],
+      "arise": [
+        43.611,
+        32.308,
+        35.127
+      ]
+    },
+    {
+      "arise": [
+        37.279,
+        32.768,
+        33.78
+      ],
+      "pquery": [
+        346.874,
+        341.545,
+        344.681
+      ],
+      "emerge": [
+        594.242,
+        581.381,
+        589.202
+      ]
+    },
+    {
+      "emerge": [
+        611.352,
+        564.253,
+        600.356
+      ],
+      "pquery": [
+        353.502,
+        338.606,
+        350.054
+      ],
+      "arise": [
+        44.705,
+        32.187,
+        42.624
+      ]
+    },
+    {
+      "arise": [
+        38.507,
+        33.113,
+        33.968
+      ],
+      "pquery": [
+        356.389,
+        346.818,
+        336.959
+      ],
+      "emerge": [
+        594.846,
+        579.626,
+        585.693
+      ]
+    },
+    {
+      "emerge": [
+        593.633,
+        560.548,
+        591.834
+      ],
+      "pquery": [
+        353.266,
+        353.044,
+        344.516
+      ],
+      "arise": [
+        44.339,
+        35.285,
+        37.675
+      ]
+    },
+    {
+      "arise": [
+        36.744,
+        36.052,
+        33.318
+      ],
+      "pquery": [
+        340.903,
+        348.935,
+        345.044
+      ],
+      "emerge": [
+        583.873,
+        570.051,
+        588.787
+      ]
+    }
+  ],
+  "plan": [
+    {
+      "emerge": [
+        1974.937
+      ],
+      "pmerge": [
+        300.401
+      ],
+      "arise": [
+        35.314
+      ]
+    },
+    {
+      "arise": [
+        23.617
+      ],
+      "pmerge": [
+        282.457
+      ],
+      "emerge": [
+        1986.367
+      ]
+    },
+    {
+      "emerge": [
+        1972.796
+      ],
+      "pmerge": [
+        294.91
+      ],
+      "arise": [
+        34.433
+      ]
+    },
+    {
+      "arise": [
+        22.85
+      ],
+      "pmerge": [
+        296.624
+      ],
+      "emerge": [
+        1964.945
+      ]
+    },
+    {
+      "emerge": [
+        2055.84
+      ],
+      "pmerge": [
+        287.222
+      ],
+      "arise": [
+        31.928
+      ]
+    },
+    {
+      "arise": [
+        24.241
+      ],
+      "pmerge": [
+        282.718
+      ],
+      "emerge": [
+        1958.194
+      ]
+    }
+  ],
+  "workstation": {
+    "reference": "FROZEN_WORLD_2026-12-11.json",
+    "arise_actions": 133,
+    "arise_exit": 1,
+    "portage_actions": 132,
+    "portage_exit": 0,
+    "additional_candidate": "dev-lang/rust-bin-1.97.1",
+    "violations": {
+      "phase-order": 1,
+      "removal-phase-order": 9
+    },
+    "retry_budget": 20,
+    "before_after": [
+      {
+        "after": 6426
+      },
+      {
+        "before": 9446
+      },
+      {
+        "before": 9724
+      },
+      {
+        "after": 6396
+      },
+      {
+        "after": 6397
+      },
+      {
+        "before": 9550
+      },
+      {
+        "before": 9564
+      },
+      {
+        "after": 6374
+      }
+    ],
+    "additional_candidate_reason": "any-of dependency of www-client/firefox",
+    "warmup_runs": 2,
+    "matched_outputs": [
+      "actions",
+      "targets",
+      "options",
+      "retry decisions",
+      "independent validation result"
+    ]
+  }
+}

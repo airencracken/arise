@@ -126,8 +126,10 @@ Streaming a 64 MiB sparse image into a binary package cut total Go
 allocations from 188 MB to 20.4 MB per archive in the
 [package creation benchmark](docs/performance-results.md#creating-a-binary-package).
 
-In a frozen 132-action world update, Arise produced the same verified plan
-as emerge in **1.38 s versus 19.85 s**. This measures planning only.
+On a [41-package conflict test](docs/performance-results.md#equivalent-pretend-plans-and-searches),
+Arise took **24 ms**, pkgcore 287 ms and emerge 1,973 ms to plan the same
+versions. The [workstation world test](docs/performance-results.md#planning-a-world-update)
+currently fails ordering validation in Arise.
 
 On a separate six-repository test, a warm index refresh fell from
 22.34 s to 7.02 s across 37,636 entries. The new index caught 21 stale
