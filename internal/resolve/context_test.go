@@ -100,3 +100,36 @@ func TestResolveContextDeadlineReportsTimeout(t *testing.T) {
 		t.Fatalf("incomplete cause = %#v, want timeout", result.Incomplete)
 	}
 }
+
+func TestSerialReplayReevaluatesChoicesAndDoesNotLeakMetadataBetweenSolves(t *testing.T) {
+	graph := makeGraph()
+	client := pkg(graph, "app-misc/client", "1", "0", "0", false, nil)
+	client.Rdepend = "|| ( app-misc/first app-misc/second )"
+	first := pkg(graph, "app-misc/first", "1", "0", "0", false, nil)
+	second := pkg(graph, "app-misc/second", "1", "0", "0", false, nil)
+	for _, v := range []string{"1", "2"} {
+		pkg(graph, "dev-libs/shared", v, "0", "0", false, nil)
+	}
+	cfg := DefaultResolveConfig()
+	cfg.Jobs = 1
+	for i, wanted := range []string{"app-misc/second", "app-misc/first", "app-misc/second"} {
+		if i == 1 {
+			first.Rdepend = "=dev-libs/shared-2"
+			second.Rdepend = "=dev-libs/shared-1"
+		} else {
+			first.Rdepend = "=dev-libs/shared-1"
+			second.Rdepend = "=dev-libs/shared-2"
+		}
+		result, err := Resolve(graph, []string{"app-misc/client", "=dev-libs/shared-2"}, cfg)
+		if err != nil || !result.Verified || len(result.Install) != 3 {
+			t.Fatalf("solve %d: %v, result %+v", i, err, result)
+		}
+		found := false
+		for _, action := range result.Install {
+			found = found || action.Atom.CP() == wanted
+		}
+		if !found || i != 1 && len(result.DecisionHistory) == 0 {
+			t.Fatalf("solve %d: wanted %s, got %v (%v)", i, wanted, result.Install, result.DecisionHistory)
+		}
+	}
+}

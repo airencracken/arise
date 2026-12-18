@@ -963,6 +963,7 @@ func ResolveContext(ctx context.Context, g *DepGraph, targets []string, config R
 	overrides := make(map[string]int)
 	chargedDecisions := make(map[string]bool)
 	visitedReplayStates := make(map[string]bool)
+	var inputs replayInputs
 	var history []BacktrackDecision
 	remaining := limit
 	for {
@@ -970,7 +971,7 @@ func ResolveContext(ctx context.Context, g *DepGraph, targets []string, config R
 		attemptConfig := config
 		attemptConfig.Backtrack = remaining
 		attemptConfig.exactBacktrackBudget = true
-		result, err := resolveAttempt(ctx, g, targets, attemptConfig, overrides, chargedDecisions, started)
+		result, err := resolveAttempt(ctx, g, targets, attemptConfig, overrides, chargedDecisions, started, &inputs)
 		if result == nil {
 			return result, err
 		}
@@ -1099,7 +1100,7 @@ func speculateReplayAlternatives(ctx context.Context, g *DepGraph, targets []str
 				branchOverrides[decision.depKey] = option
 				branchConfig := config
 				branchConfig.Backtrack = budget - 1
-				result, err := resolveAttempt(ctx, g, targets, branchConfig, branchOverrides, chargedDecisions, started)
+				result, err := resolveAttempt(ctx, g, targets, branchConfig, branchOverrides, chargedDecisions, started, &replayInputs{})
 				results <- speculativeReplayResult{option: option, result: result, err: err}
 			}
 		}()
@@ -1145,7 +1146,18 @@ func speculateReplayAlternatives(ctx context.Context, g *DepGraph, targets []str
 	return nil, 0, 0, evaluations, false
 }
 
-func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config ResolveConfig, choiceOverrides map[string]int, chargedDecisions map[string]bool, started time.Time) (*ResolveResult, error) {
+// replayInputs belongs to one ResolveContext and its immutable graph and
+// profile. Speculative goroutines each get a private instance. Never share
+// chosen versions, USE overrides or evaluated edges across attempts.
+type replayInputs struct {
+	fields    map[dependencyField]compiledField
+	baseUSE   map[*VersionInfo]map[string]bool
+	masks     map[*VersionInfo]portage.MaskStatus
+	keywords  map[*VersionInfo]portage.KeywordStatus
+	consumers map[string][]installedSlotOperatorDependent
+}
+
+func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config ResolveConfig, choiceOverrides map[string]int, chargedDecisions map[string]bool, started time.Time, inputs *replayInputs) (*ResolveResult, error) {
 	if g == nil {
 		return nil, fmt.Errorf("resolve: no dependency graph provided (internal error)")
 	}
@@ -1153,7 +1165,16 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 		config.Backtrack = 10
 	}
 
+	if inputs.fields == nil {
+		inputs.fields = make(map[dependencyField]compiledField)
+		inputs.baseUSE = make(map[*VersionInfo]map[string]bool)
+		inputs.masks = make(map[*VersionInfo]portage.MaskStatus)
+		inputs.keywords = make(map[*VersionInfo]portage.KeywordStatus)
+		inputs.consumers = make(map[string][]installedSlotOperatorDependent)
+	}
 	r := &resolver{
+		parsedDependencies:    inputs.fields,
+		bindingCandidates:     inputs.consumers,
 		ctx:                   ctx,
 		started:               started,
 		phase:                 "target-expansion",
@@ -1177,10 +1198,10 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 		constraintCauses:      make(map[string][]ConflictRequirement),
 		useOverrides:          make(map[string]map[string]bool),
 		useChangeSeen:         make(map[string]bool),
-		baseUseByVersion:      make(map[*VersionInfo]map[string]bool),
+		baseUseByVersion:      inputs.baseUSE,
 		effectiveNodeUseCache: make(map[string]map[string]bool),
-		maskCache:             make(map[*VersionInfo]portage.MaskStatus),
-		keywordCache:          make(map[*VersionInfo]portage.KeywordStatus),
+		maskCache:             inputs.masks,
+		keywordCache:          inputs.keywords,
 		candidateCache:        make(map[string]candidateCacheEntry),
 		implicitUsePrefixes:   normalizedImplicitUsePrefixes(config.PortageConfig),
 		portageConfig:         config.PortageConfig,
@@ -1188,6 +1209,9 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 		chargedDecisions:      chargedDecisions,
 		worldSet:              config.WorldSet,
 		systemSet:             config.SystemSet,
+	}
+	if len(inputs.baseUSE) > 0 && config.PortageConfig != nil {
+		r.implicitIUSE = config.PortageConfig.ImplicitIUSE()
 	}
 	var allocationStart runtime.MemStats
 	runtime.ReadMemStats(&allocationStart)
@@ -1708,6 +1732,7 @@ type dependencyField struct {
 }
 
 type resolver struct {
+	bindingCandidates     map[string][]installedSlotOperatorDependent
 	departureOrder        map[string][]string
 	blockOrder            map[string][]string
 	pinnedWorld           map[string]*VersionInfo
@@ -3450,7 +3475,7 @@ type compiledField struct {
 	refs []string
 }
 
-// Cache syntax only within a solve attempt. Selection, flags, domains and
+// Cache syntax across attempts within one solve. Selection, flags, domains and
 // dependency-class filtering can change after a transaction rollback.
 func (r *resolver) parseDependencyField(raw, eapi string, node *PkgNode, typ DepType, origin depstring.DependencyOrigin) (compiledField, error) {
 	key := dependencyField{raw, eapi, origin, typ == DepTypePost}
@@ -4933,8 +4958,13 @@ type installedSlotOperatorDependent struct {
 	cp        string
 }
 
-func (r *resolver) installedSlotOperatorDependents(providerCP, providerSlot string) []installedSlotOperatorDependent {
-	var result []installedSlotOperatorDependent
+// Cache only the literal prefilter. An installed package scheduled for
+// replacement can have different build dependencies on the next attempt.
+func (r *resolver) installedBindingCandidates(providerCP string) []installedSlotOperatorDependent {
+	if candidates, ok := r.bindingCandidates[providerCP]; ok {
+		return candidates
+	}
+	var candidates []installedSlotOperatorDependent
 	for _, dependent := range r.graph.Packages {
 		if dependent == nil || !dependent.Installed {
 			continue
@@ -4949,35 +4979,47 @@ func (r *resolver) installedSlotOperatorDependents(providerCP, providerSlot stri
 			if installed.DependencyMetadataKnown && !installedDependenciesContain(installed, providerCP) {
 				continue
 			}
-			edges, err := r.dependenciesForInstalledVersion(dependent, installed)
-			if err != nil {
+			candidates = append(candidates, installedSlotOperatorDependent{node: dependent, installed: installed, cp: dependent.Atom.CP()})
+		}
+	}
+	if r.bindingCandidates != nil {
+		r.bindingCandidates[providerCP] = candidates
+	}
+	return candidates
+}
+
+func (r *resolver) installedSlotOperatorDependents(providerCP, providerSlot string) []installedSlotOperatorDependent {
+	var result []installedSlotOperatorDependent
+	for _, candidate := range r.installedBindingCandidates(providerCP) {
+		dependent, installed := candidate.node, candidate.installed
+		edges, err := r.dependenciesForInstalledVersion(dependent, installed)
+		if err != nil {
+			continue
+		}
+		flags := installedFlags(installed)
+		matched := false
+		for _, edge := range edges {
+			if edge.UseCond != "" && !conditionsEnabled(flags, edge.UseCond) {
 				continue
 			}
-			flags := installedFlags(installed)
-			matched := false
-			for _, edge := range edges {
-				if edge.UseCond != "" && !conditionsEnabled(flags, edge.UseCond) {
-					continue
+			atoms := []*atom.Atom{edge.DepAtom}
+			for _, member := range edge.AnyOf {
+				if !member.Block && (member.UseCond == "" || conditionsEnabled(flags, member.UseCond)) {
+					atoms = append(atoms, member.Atom)
 				}
-				atoms := []*atom.Atom{edge.DepAtom}
-				for _, member := range edge.AnyOf {
-					if !member.Block && (member.UseCond == "" || conditionsEnabled(flags, member.UseCond)) {
-						atoms = append(atoms, member.Atom)
-					}
-				}
-				for _, dep := range atoms {
-					if dep != nil && dep.CP() == providerCP && dep.SlotOp == atom.SlotOpEq && dep.Subslot != "" && (dep.Slot == "" || dep.Slot == providerSlot) {
-						matched = true
-						break
-					}
-				}
-				if matched {
+			}
+			for _, dep := range atoms {
+				if dep != nil && dep.CP() == providerCP && dep.SlotOp == atom.SlotOpEq && dep.Subslot != "" && (dep.Slot == "" || dep.Slot == providerSlot) {
+					matched = true
 					break
 				}
 			}
 			if matched {
-				result = append(result, installedSlotOperatorDependent{node: dependent, installed: installed, cp: dependent.Atom.CP()})
+				break
 			}
+		}
+		if matched {
+			result = append(result, candidate)
 		}
 	}
 	sortInstalledSlotOperatorDependents(result)
