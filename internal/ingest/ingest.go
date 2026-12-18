@@ -2,6 +2,7 @@ package ingest
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/gob"
 	"fmt"
@@ -13,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/metadata"
@@ -67,13 +69,14 @@ func OpenDB(path string) (*badger.DB, error) {
 // writer lock. Read-only commands must use this path so an index maintained by
 // root remains usable by ordinary users.
 func OpenReadOnlyDB(path string) (*badger.DB, error) {
-	valueDir, err := prepareReadOnlyValueDir(path)
+	pin, err := pinView(path)
 	if err != nil {
 		return nil, fmt.Errorf("ingest: prepare private read-only value-log view: %w", err)
 	}
+	defer pin.Close()
 	opts := badger.DefaultOptions(path).
 		WithReadOnly(true).
-		WithValueDir(valueDir).
+		WithValueDir(pin.Name()).
 		WithLogger(nil)
 	db, err := badger.Open(opts)
 	if err != nil {
@@ -105,7 +108,7 @@ func prepareReadOnlyValueDir(path string) (string, error) {
 	}
 	root := filepath.Join(cacheBase, "arise", "badger-readonly")
 	if err := os.MkdirAll(root, 0700); err != nil {
-		root = filepath.Join(os.TempDir(), "arise-badger-readonly-"+strconv.Itoa(os.Geteuid()))
+		root = tempViewRoot()
 		if fallbackErr := os.MkdirAll(root, 0700); fallbackErr != nil {
 			return "", fmt.Errorf("cache directory: %v; temporary fallback: %w", err, fallbackErr)
 		}
@@ -116,7 +119,7 @@ func prepareReadOnlyValueDir(path string) (string, error) {
 	}
 	temporary, err := os.MkdirTemp(root, ".build-")
 	if err != nil {
-		root = filepath.Join(os.TempDir(), "arise-badger-readonly-"+strconv.Itoa(os.Geteuid()))
+		root = tempViewRoot()
 		if fallbackErr := os.MkdirAll(root, 0700); fallbackErr != nil {
 			return "", fmt.Errorf("user cache: %v; temporary fallback: %w", err, fallbackErr)
 		}
@@ -157,6 +160,8 @@ func prepareReadOnlyValueDir(path string) (string, error) {
 		}
 	} else {
 		cleanup = false
+		// A failed eviction must not make the published index unavailable.
+		_, _ = inspectViews(context.Background(), root, time.Now(), 15, true, filepath.Base(target))
 	}
 	return target, nil
 }
