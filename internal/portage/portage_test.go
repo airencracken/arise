@@ -2484,3 +2484,43 @@ func TestUseIndexPreservesOrderedCandidatePolicy(t *testing.T) {
 		}
 	}
 }
+
+// Passing --host alone leaves Autoconf's cross_compiling=maybe. Python
+// refuses to configure in this state even when the guessed build matches.
+func TestNativeBuildTuple(t *testing.T) {
+	const native = "x86_64-pc-linux-gnu"
+	const cross = "aarch64-unknown-linux-gnu"
+	for _, test := range []struct {
+		name, conf string
+		env        []string
+		want       string
+		present    bool
+	}{
+		{"unset", "", nil, "", false},
+		{"native", "CHOST=" + native, nil, native, true},
+		{"override-host", "CHOST=" + cross, []string{"CHOST=" + native}, native, true},
+		{"cross", "CHOST=" + cross + "\nCBUILD=" + native, nil, native, true},
+		{"override-build", "CHOST=" + cross, []string{"CBUILD=" + native}, native, true},
+		{"empty", "CHOST=" + native + "\nCBUILD=\"\"", nil, "", true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			root := t.TempDir()
+			if err := os.WriteFile(filepath.Join(root, "make.conf"), []byte(test.conf+"\n"), 0644); err != nil {
+				t.Fatal(err)
+			}
+			cfg, err := LoadEffectiveConfigWithEnvironment(root, test.env)
+			if err != nil {
+				t.Fatal(err)
+			}
+			env, err := cfg.PackageExecutionEnvironmentFor("dev-lang/python-3.14.10_p1", "3.14", "gentoo", nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for source, vars := range map[string]map[string]string{"config": cfg.MakeConf, "worker": env} {
+				if got, ok := vars["CBUILD"]; ok != test.present || got != test.want {
+					t.Errorf("%s CBUILD = %q, present=%v, want %q, present=%v", source, got, ok, test.want, test.present)
+				}
+			}
+		})
+	}
+}

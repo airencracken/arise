@@ -739,6 +739,7 @@ runs without a Portage installation.
 
 | Symptom | Check | Test |
 | --- | --- | --- |
+| Native build reports cross-compilation | Check `CBUILD` and `CHOST`. Arise defaults an unset `CBUILD` to the effective `CHOST`, as Portage does. An explicit empty `CBUILD` suppresses `--build`. | `TestNativeBuildTuple`, `TestNativeEconfBuildTuple` |
 | Wrong install path | Check `EPREFIX`, `ESYSROOT`, `CBUILD`, `CHOST`, and `CTARGET`. Caller arguments follow the defaults. | `TestPMSEconfLayout` |
 | Unexpected configure flag | Inspect `configure --help` in `ECONF_SOURCE`. Feature names are case-sensitive. EAPIs 8 and 9 require both shared and static support before disabling static libraries. | `TestPMSEconfContext` |
 | Wrong library directory | Check whether `ABI` is set and whether `LIBDIR_$ABI` exists. An explicitly empty ABI selects `LIBDIR_`. An absent mapping leaves configure to choose and makes `get_libdir` return `lib`. An empty mapping suppresses the default configure argument and prints an empty value. | `TestPMSEconfOptions`, `TestPMSLibdirLookup` |

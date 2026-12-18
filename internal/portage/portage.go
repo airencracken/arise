@@ -219,6 +219,13 @@ func LoadEffectiveConfigWithEnvironment(portageConfigRoot string, environ []stri
 		return nil, err
 	}
 	cfg.ApplyCommandEnvironment(environ)
+	// Match Portage's native build default after profile, make.conf,
+	// and command overrides. Keep explicit cross and empty values.
+	if _, set := cfg.MakeConf["CBUILD"]; !set {
+		if host, ok := cfg.MakeConf["CHOST"]; ok {
+			cfg.MakeConf["CBUILD"] = host
+		}
+	}
 	return cfg, nil
 }
 

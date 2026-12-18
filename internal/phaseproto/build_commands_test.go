@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/airencracken/arise/docs/compatibility"
+	"github.com/airencracken/arise/internal/portage"
 )
 
 // Each configure invocation writes its actual argv, including empty arguments.
@@ -272,5 +273,40 @@ src_install() {
 				}
 			})
 		}
+	}
+}
+
+// Python's configure rejects an indeterminate cross build when only --host
+// is supplied. Exercise the effective configuration and the real worker.
+func TestNativeEconfBuildTuple(t *testing.T) {
+	const host = "x86_64-pc-linux-gnu"
+	root := t.TempDir()
+	profile := filepath.Join(root, "repo", "profiles", "native")
+	if err := os.MkdirAll(profile, 0755); err != nil {
+		t.Fatal(err)
+	}
+	writeBuildFile(t, filepath.Join(profile, "make.defaults"), "CHOST="+host+"\n", 0644)
+	if err := os.Symlink(profile, filepath.Join(root, "make.profile")); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := portage.LoadEffectiveConfigWithEnvironment(root, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			r := buildCommandRequest(t, api, "src_configure() { econf; }", "")
+			delete(r.Env, "CHOST")
+			env, err := cfg.PackageExecutionEnvironmentFor("dev-lang/python-3.14.10_p1", "3.14", "gentoo", r.Env)
+			if err != nil {
+				t.Fatal(err)
+			}
+			r.Env = env
+			runPhaseStateSequence(t, r, false, "src_configure")
+			args := buildCommandArgs(t, r, "arguments")
+			if !slices.Contains(args, "--host="+host) || !slices.Contains(args, "--build="+host) {
+				t.Fatalf("incomplete native configure arguments %q", args)
+			}
+		})
 	}
 }

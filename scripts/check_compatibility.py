@@ -481,12 +481,14 @@ CHECKS = {
 			*[f"TestPMSSourceSlotRestrictions/{eapi}" for eapi in EAPIS]],
 	},
 	"interop": {
-		"internal/phaseproto": [f"TestDocintoPortageReset/{api}/{mode}" for api in EAPIS for mode in ("ordinary", "prefix")],
+		"internal/phaseproto": [*[f"TestNativeEconfBuildTuple/{api}" for api in EAPIS],
+			*[f"TestDocintoPortageReset/{api}/{mode}" for api in EAPIS for mode in ("ordinary", "prefix")]],
 		"internal/integration": ["TestPortageMetadataEAPIIdentity"],
 		"internal/oplock": ["TestPortageLockHandoff", "TestRecordPathIdentity"],
 		"internal/planvalidate": ["TestFrozenKeywordPolicy"],
 		"internal/planadapter": ["TestFreezeSubslotPolicy"],
-		"internal/portage": ["TestKeywordChanges", "TestLocalProfilePolicy", "TestLocalProfileErrors", "TestGeneratedProtection", "TestRescueProtectionEnvironment"],
+		"internal/portage": [*[f"TestNativeBuildTuple/{mode}" for mode in ("unset", "native", "override-host", "cross", "override-build", "empty")],
+			"TestKeywordChanges", "TestLocalProfilePolicy", "TestLocalProfileErrors", "TestGeneratedProtection", "TestRescueProtectionEnvironment"],
 		"internal/repositoryquery": ["TestBinaryRequiredUse", *[f"TestRepeatedIUSE/{eapi}" for eapi in EAPIS]],
 		"internal/resolve": ["TestRepeatedIUSE", "TestPortageUseDependencyAgreement", "TestPortageRequiredUseAgreement"],
 		"internal/binpkg": [
