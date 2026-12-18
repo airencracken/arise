@@ -279,8 +279,9 @@ directory into `/opt` inside the image. Arise refused to install files
 through that link. The [regression test](../../internal/phaseproto/staging_test.go)
 checks the relative link and rejects redirects outside the image for
 EAPIs 7–9, with and without Prefix. After reboot, all 138 remaining
-actions and 288 prerequisites matched. The full upgrade and post-reboot
-checks are still open.
+actions and 288 prerequisites matched. Arise 0.1.1 installed and finalized
+`rust-bin-1.99.1` on the retry. The full upgrade and post-reboot checks
+are still open.
 
 ### Distinguish savedconfig output from policy changes
 

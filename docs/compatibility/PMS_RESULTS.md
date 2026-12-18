@@ -1,7 +1,7 @@
 # PMS test results
 
-The [tested source](https://github.com/airencracken/arise/tree/d7fbbdf26261eb0a24ae90c13ea61cfb1d863ba9)
-is [Arise 0.1.0](https://github.com/airencracken/arise/releases/tag/v0.1.0) for EAPIs 7, 8, and 9. It uses
+The [tested source](https://github.com/airencracken/arise/tree/db7f5400c460fd4e65145d7367108b5e05411289)
+is [Arise 0.1.1](https://github.com/airencracken/arise/releases/tag/v0.1.1) for EAPIs 7, 8, and 9. It uses
 [Gentooling 4aa7e99](https://github.com/airencracken/gentooling/tree/4aa7e99f9a436ccd6d08046cf54c07c46b51589b).
 The [chapter review](PMS_REVIEW.md#review-prose-by-chapter) is complete.
 The [release criteria](PMS.md#release-criteria) still apply.
@@ -11,8 +11,8 @@ The [release criteria](PMS.md#release-criteria) still apply.
 | Suite | Passed | What it checks |
 | --- | ---: | --- |
 | Gentoo PMS | 3,305 | Package selection, metadata, phases, helpers, merging, and removal |
-| Interoperability | 65 | Exchanges with Portage, pkgcore, and their file formats |
-| Recovery | 166 | Repair plans, transaction interruption, rollback, and rescue |
+| Interoperability | 80 | Exchanges with Portage, pkgcore, and their file formats |
+| Recovery | 180 | Repair plans, transaction interruption, rollback, and rescue |
 
 [Download the recorded Go events](pms-run.jsonl) and
 [guest results](pms-guest.txt). The events include a successful result for
@@ -240,12 +240,12 @@ suite and [guest checks](PMS.md#check-installed-files) run separately.
 ```sh
 go mod verify &&
 make build test-worker &&
-GORACE=atexit_sleep_ms=0 GOFLAGS="-race -p=6 -parallel=8 -json" make -s test > events.jsonl &&
+TEST_TIMEOUT=1200s GOFLAGS="-race -p=6 -parallel=8 -json" make -s test > events.jsonl &&
 make test-pms test-interop test-recovery
 ```
 
-The recorded Go run enabled the race detector and allowed 480 seconds
-per package. The separate guest runs used static test binaries.
+The race detector run passed in 88 Go packages. Each package had a
+20-minute timeout. The separate guest runs used static test binaries.
 
 Five tests outside the three suites skipped in the race-enabled run. The
 external binhost and package cache tests passed separately against
@@ -265,38 +265,17 @@ ran the full audit on the release commit and replayed it before tagging.
 Portage tested the source ebuild and installed the binary ebuild in an
 offline namespace. Arise then [built and installed itself](../../internal/rebuild/self_host_live_test.go)
 with `USE=test` in a disposable root. The installed binary reported
-`0.1.0`. The test also checked the completion script and saved environment.
+`0.1.1`. The test also checked the completion script and saved environment.
 
-The first self-install stopped when the temporary filesystem dropped
-below Arise’s 1 GiB safety floor. The publisher now removes its private
-Portage build directory before running the self-install. The retry
-passed with the same artifacts and storage policy.
+We previewed `arise -pu sys-apps/arise` with both 0.1.0 and 0.1.1 against
+the [verified overlay](https://github.com/airencracken/arise-overlay/tree/292d59c95133506a667d032b628e43e8c5538366)
+and an installed 0.1.0. With `sys-apps/arise ~amd64` in
+`package.accept_keywords`, both proposed the single upgrade to 0.1.1.
+With stable keywords alone, both proposed zero actions. All four previews
+reported the same 39 pre-existing dependency findings.
 
 [Verify the static download](../rescue.md#get-arise-without-emerge)
 before using it for recovery.
-
-### Upgrade rehearsal before tagging
-
-The [rehearsal build](https://github.com/airencracken/arise/tree/42c0c71b5c28010b6d9ef7a5fbc57bb4ddc93f04)
-used an EAPI 8 ebuild staged locally for `0.1.0`. Two builds of the
-dependency archive produced identical bytes.
-
-We also tested a source upgrade with two build drivers. The
-[0.0.67 driver](https://github.com/airencracken/arise/tree/v0.0.67)
-and the candidate each installed `0.0.67` into a fresh root and
-replaced it with the staged `0.1.0`. We verified the four source and
-dependency archives against the overlay manifests. Both runs checked
-`--version` after each install, the completion script, `CONTENTS`, and
-the saved environment. Both removed the old database record.
-These upgrades used the rebuild API directly with `USE="-test"`.
-
-We repeated the selection check on the final release with `arise -pu sys-apps/arise`, the
-host’s installed database, an isolated configuration, and the
-[verified overlay](https://github.com/airencracken/arise-overlay/tree/52e922d38abca14c332fb5a9005c500d8eef606c). Both CLIs selected only the upgrade with
-`sys-apps/arise ~amd64` in `package.accept_keywords`. Without that
-entry, both proposed zero actions. The same 39 existing dependency
-findings appeared in all four previews. No preview modified the host’s
-installed packages.
 
 ## Where implementations differ
 
