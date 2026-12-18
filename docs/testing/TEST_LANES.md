@@ -18,6 +18,65 @@ ROOT/VDB paths to the host to bypass an isolation failure.
 `go test -race ./cmd/arise`. Coverage commands and dated measurements are in
 [COVERAGE.md](COVERAGE.md); percentages from different lanes are not comparable.
 
+## Small server world update
+
+Use this for frequent full updates. Keep a separate desktop guest for
+compiler changes, GUI packages, and replacement cycles. Always run a whole
+plan. If the [server check](../../scripts/check_server_world.py) flags a
+large build, move the entire run to the longer test queue. Keep the
+profile and package selection intact.
+
+Start with a verified amd64 OpenRC stage3 in a disposable guest. Use its
+`default/linux/amd64/23.0` profile, a pinned Gentoo tree, and an empty
+world file. Add `www-servers/lighttpd` to world. Set
+`www-servers/lighttpd -brotli -lua` in `package.use` for a static file
+server. Record both choices. Copy the candidate and the check script to
+the guest. Save a baseline with `arise doctor vdb` and `arise doctor deps`.
+
+```sh
+arise index
+arise --json --pretend --save-plan server --jobs 2 --compiler-jobs 4 -uDN @world >before.json
+python3 check_server_world.py before.json
+```
+
+Review the complete plan. Verify the sources with `arise --fetchonly -uDN @world`.
+Only on the disposable guest, apply the reviewed plan.
+
+```sh
+arise --preflight-only --approve-plan server --jobs 2 --compiler-jobs 4 -uDN @world &&
+arise --approve-plan server --jobs 2 --compiler-jobs 4 -uDN @world
+```
+
+Reboot the same disk and compare world with the original selection.
+Check the journals and installed dependencies. Serve a known file with
+Lighttpd bound to loopback, fetch it with curl, and compare the bytes.
+
+```sh
+arise recover status
+arise doctor vdb
+arise doctor deps
+arise --json --pretend --jobs 2 --compiler-jobs 4 -uDN @world >after.json
+python3 check_server_world.py --after after.json
+```
+
+The checker requires a verified plan without conflicts, removals, or
+deferred updates. Use `--reference before.json` to compare options and
+ordered actions on a fresh copy. Each guest needs its own plan approval.
+
+**December 17 guest results.** A fresh guest with the verified OpenRC
+stage3 `20261217T134558Z` and Gentoo tree `f33e2216e37c` completed all 11
+source actions in one run with `userpriv usersandbox` requested. The
+guest started with 292 records. After reboot, all 298 records passed
+both doctor checks, world was unchanged, and the next deep preview had
+zero actions. Lighttpd served the exact probe file to curl on loopback.
+
+An earlier run with `-userpriv` committed the first ten packages.
+Lighttpd failed during documentation
+installation because the worker’s Bash invocation prevented an eclass
+from restoring pathname expansion. With the corrected worker, the resume
+preview matched the sole remaining package. After applying it and
+rebooting, the same checks passed.
+
 ## Live Portage comparisons
 
 `make test-integration` enables the `live_portage` tag for host-tree reference
