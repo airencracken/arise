@@ -1,4 +1,4 @@
-"""Render recorded Bash output with pyte, Pillow, fontconfig and FFmpeg."""
+"""Render recorded Bash output with pyte, Pillow, fontconfig, and FFmpeg."""
 from functools import cache
 from itertools import groupby
 from pathlib import Path
@@ -46,7 +46,8 @@ def frame(screen, title, chapter):
 
 
 def frames(events, version, chapter, poster):
-	trigger = {"World recovery": "Invalid atom", "Interrupted install": "arise: cannot resume"}.get(chapter, "real  ")
+	trigger = {"World preview": "Invalid atom", "Partial world plan": "  Partial @world",
+		"Metadata repair": "No invalid records", "Interrupted install": "arise: cannot resume"}.get(chapter, "real  ")
 	screen = pyte.Screen(COLUMNS, ROWS)
 	terminal = pyte.Stream(screen)
 	i = 0
@@ -74,7 +75,8 @@ def render(folder, only=None):
 			continue
 		chapters = ("Package searches", "Pretend plan")
 		if len(sessions) == 1:
-			chapters = ("World recovery" if key == "recovery" else "Interrupted install",)
+			chapters = ({"recovery": "World preview", "world": "Partial world plan",
+				"repair": "Metadata repair"}.get(key, "Interrupted install"),)
 		command = ["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
 			"-s", "1440x864", "-r", str(FPS), "-i", "-", "-an", "-c:v", "libx264",
 			"-preset", "veryfast", "-threads", "4", "-crf", "15", "-pix_fmt", "yuv420p",

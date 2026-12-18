@@ -92,6 +92,41 @@ function setupReplays(row) {
 			}
 		});
 	}
+	function failed(signal) {
+		if (signal.aborted) return;
+		pause();
+		status.textContent = "Could not start playback. Try an individual video or its transcript.";
+	}
+	function synchronize(signal) {
+		// Each decoder has its own clock. Hold leaders during stalls instead
+		// of skipping frames of a short command or changing the measured rate.
+		const held = new Set();
+		function tick() {
+			if (signal.aborted || videos.every(v => v.ended)) return;
+			if (videos.some(v => v.error)) return failed(signal);
+			const active = videos.filter(v => !v.ended);
+			const slowest = Math.min(...active.map(v => v.currentTime));
+			for (const video of active) {
+				const lead = video.currentTime - slowest;
+				if (held.has(video)) {
+					if (lead <= 1 / 60) {
+						held.delete(video);
+						video.play().catch(() => failed(signal));
+					}
+				} else if (video.paused) {
+					return pause();
+				} else if (lead > 2 / 60) {
+					held.add(video);
+					video.pause();
+				}
+			}
+			requestAnimationFrame(tick);
+		}
+		for (const video of videos) {
+			video.addEventListener("seeking", () => play(video.currentTime), {signal});
+		}
+		requestAnimationFrame(tick);
+	}
 	async function play(time) {
 		pause();
 		pending = new AbortController();
@@ -102,15 +137,13 @@ function setupReplays(row) {
 			if (signal.aborted) return;
 			status.textContent = "";
 			await Promise.all(videos.map(video => video.play()));
+			if (!signal.aborted && videos.length > 1) synchronize(signal);
 		} catch {
-			if (signal.aborted) return;
-			pause();
-			status.textContent = "Could not start playback. Try an individual video or its transcript.";
+			failed(signal);
 		}
 	}
 	row.querySelector("[data-play]").onclick = () => {
-		const first = videos[0];
-		play(first.ended ? 0 : first.currentTime);
+		play(videos.every(v => v.ended) ? 0 : Math.min(...videos.map(v => v.currentTime)));
 	};
 	row.querySelector("[data-pause]").onclick = pause;
 	for (const button of row.querySelectorAll("[data-seek]")) {

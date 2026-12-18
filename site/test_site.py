@@ -820,17 +820,27 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 		self.assertIn("Equivalent pretend plans", self.pages["benchmarks.html"].html)
 		self.assertEqual(self.pages["index.html"].html.count('class="bar"'), 6)
 
+	def test_world_recheck_uses_matched_samples(self):
+		from statistics import median
+		data = json.loads((ROOT / "docs/evidence/WORLD_ORDER_2026-12-17.json").read_text())
+		self.assertEqual(data["arise_actions"] + data["arise_deferred"], data["portage_full"])
+		for decoder in ("per_record", "per_worker"):
+			samples = [r["ms"] for r in data["runs"] if r["round"] != data["warmup_round"] and r["decoder"] == decoder]
+			self.assertEqual(len(samples), 5)
+			self.assertEqual(median(samples), data["median_ms"][decoder])
+			self.assertIn(f"{median(samples)/1000:.3f} s", self.pages["benchmarks.html"].html)
+
 	def test_benchmark_replays(self):
 		from record_benchmarks import recording_digest, recordings, transcript
 		clips = list(recordings(OUT / "assets/replays"))
-		self.assertEqual([name for name, *_ in clips], ["arise", "portage", "pkgcore", "source", "binary", "recovery"])
+		self.assertEqual([name for name, *_ in clips], ["arise", "portage", "pkgcore", "source", "binary", "recovery", "world", "repair"])
 		for page in (self.pages["index.html"], self.pages["benchmarks.html"]):
-			self.assertEqual(len(page.videos), 6)
-			self.assertEqual(page.html.count('class="films"'), 3)
-			self.assertEqual(page.html.count('data-play>Play together'), 2)
+			self.assertEqual(len(page.videos), 8)
+			self.assertEqual(page.html.count('class="films"'), 4)
+			self.assertEqual(page.html.count('data-play>Play together'), 3)
 			for speed in ("1", "0.5", "0.25"):
 				self.assertIn(f'data-rate="{speed}"', page.html)
-			for log in ("search", "plan", "source", "binary", "recovery"):
+			for log in ("search", "plan", "source", "binary", "recovery", "world", "repair"):
 				self.assertIn(f"assets/replays/{log}.json", page.links)
 			for (name, version, sessions, chapters), video in zip(clips, page.videos):
 				base = "assets/replays/" + name
@@ -853,8 +863,19 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 				media = (OUT / video["src"]).read_bytes()
 				self.assertIn(b"sha256:" + recording_digest(version, sessions).encode(), media)
 				if name == "recovery":
-					self.assertLess(text.index("emerge exit 1"), text.index("emerge exit 0"))
-					self.assertIn("18 invalid dependency fields in 8 packages", text)
+					self.assertIn("emerge exit 1", text)
+					self.assertIn("Invalid atom", text)
+					self.assertNotIn("arise doctor", text)
+					full = json.loads((OUT / (base + ".json")).read_bytes())
+					raw = transcript(full["events"])
+					self.assertLess(raw.index("emerge exit 1"), raw.index("emerge exit 0"))
+				elif name in ("world", "repair"):
+					self.assertNotIn("emerge", text)
+					self.assertIn("arise exit 0", text)
+					self.assertIn("Partial @world update: deferred 13 actions", text)
+					if name == "repair":
+						self.assertIn("18 invalid dependency fields in 8 packages", text)
+						self.assertLess(text.index("No invalid records found"), text.index("time arise"))
 				else:
 					for line in text.splitlines():
 						if line.startswith("real  "):
@@ -872,12 +893,14 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 				return list(stream)
 			groups = list(zip(*(commands(events) for events in paced), strict=True))
 			for group in groups:
+				self.assertEqual(len({typing[0][0] for typing, _ in group}), 1)
+				self.assertEqual(len({typing[-1][0] for typing, _ in group}), 1)
 				self.assertEqual(len({response[0][0] for _, response in group}), 1)
 			self.assertEqual(len({events[-1][0] for events in paced}), 1)
 			for original, aligned in zip(originals, paced):
 				for (_, before), (typing, after) in zip(commands(original), commands(aligned), strict=True):
 					self.assertGreaterEqual(KEY_US, 80000)
-					self.assertTrue(all(b[0] - a[0] == KEY_US for a, b in zip(typing, typing[1:])))
+					self.assertTrue(all(b[0] - a[0] >= KEY_US for a, b in zip(typing, typing[1:])))
 					self.assertEqual([(t-before[0][0], s) for t, s in before],
 						[(t-after[0][0], s) for t, s in after])
 
@@ -960,6 +983,15 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 				with self.assertRaises(ValueError):
 					recovery_session(data)
 
+	def test_world_rejects_changed_commands_and_hidden_deferrals(self):
+		from record_benchmarks import arise_world_session
+		for name in ("world", "repair"):
+			for old, new in (("time arise", "time emerge"), ("deferred 13", "deferred 0")):
+				raw = (OUT / f"assets/replays/{name}.json").read_text()
+				data = json.loads(raw.replace(old, new))
+				with self.assertRaises(ValueError):
+					arise_world_session(data, repair=name == "repair")
+
 	def test_replay_rejects_bad_evidence(self):
 		from record_benchmarks import verify
 		for name in ("search", "plan"):
@@ -1018,6 +1050,9 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 		self.assertIn("rescue.html#start-when-emerge-cannot-run", guide.links)
 		self.assertIn("arise solve --no-removals --no-downgrades @world", guide.html)
 		self.assertIn("arise doctor package-policy", guide.html)
+		self.assertIn("--save-plan world-review-1 @world", guide.html)
+		self.assertIn("--approve-plan world-review-1 @world", guide.html)
+		self.assertLess(guide.html.index("--approve-plan world-review-1"), guide.html.index("emerge --pretend"))
 		self.assertIn("emerge --pretend", guide.html)
 		# Every preformatted block gets a one-click copy button.
 		for block in guide.html.split("<pre>")[1:]:

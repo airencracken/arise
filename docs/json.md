@@ -19,12 +19,12 @@ exits 1 and writes one document to stdout.
 {"schema":1,"command":"installed","mode":"has","results":[{"atom":"cat/pkg","installed":false}]}
 ```
 
-For these new reports, check the schema, command and mode before consuming
+For these new reports, check the schema, command, and mode before consuming
 rows. Ignore unfamiliar fields. An empty result list is `[]`. Repeated
 arguments and metadata keys can produce repeated rows.
 
 - Exit 0 means the command succeeded. A successful inventory can be empty.
-- Exit 1 can indicate a negative answer, a diagnostic finding or a failure.
+- Exit 1 can indicate a negative answer, a diagnostic finding, or a failure.
   For example, `installed --match` emits an empty array on a miss, and
   `installed --check` reports each mismatch. An unreadable database can
   instead produce only an error on stderr.
@@ -39,13 +39,13 @@ arguments and metadata keys can produce repeated rows.
 | `installed` | One `cp` per installed version. Add `--versions` for `cpv`. Selectors such as `no-repo` also include versions. `--null` conflicts with JSON. |
 | `installed --match`, `--best`, `--has` | Matches have `cpv`. Best results include the requested `atom` for each hit. Existence queries return an `installed` boolean. |
 | `installed --owner`, `--contents`, `--size`, `--uses`, `--check` | Owners have `package` and `path`. Contents have `type` and `path`. Sizes use integer `bytes`. USE flags are arrays in `iuse` and `active`. Checks return `ok` and `mismatches` with separate `path` and `problem` fields. |
-| `--verbose installed --uses` | Adds `cpv`, `repository`, `iuse_from_index`, `use_recorded` and `flags`. Each flag has `name`, `declared` and `enabled` (null for unknown), plus `description`, `path` and `line` when available. `description_error` reports an unavailable repository. |
-| `info --use-desc` | Each row gives the requested `query`, matched `name`, `description`, source `path` and one-based `line`. A global fallback for `cat/pkg:ssl` has `name` equal to `ssl`. |
-| `query` | Package description, homepage, license, CPV and repository. Version lists include `cpv` and `repository`. Best matches pair `atom` with `cpv`. Metadata returns ordered `name` and `value` pairs for ebuild, installed and binary queries. Ebuild lookups return a `path`, virtual expansion returns provider atoms. |
+| `--verbose installed --uses` | Adds `cpv`, `repository`, `iuse_from_index`, `use_recorded`, and `flags`. Each flag has `name`, `declared`, and `enabled` (null for unknown), plus `description`, `path`, and `line` when available. `description_error` reports an unavailable repository. |
+| `info --use-desc` | Each row gives the requested `query`, matched `name`, `description`, source `path`, and one-based `line`. A global fallback for `cat/pkg:ssl` has `name` equal to `ssl`. |
+| `query` | Package description, homepage, license, CPV, and repository. Version lists include `cpv` and `repository`. Best matches pair `atom` with `cpv`. Metadata returns ordered `name` and `value` pairs for ebuild, installed, and binary queries. Ebuild lookups return a `path`, virtual expansion returns provider atoms. |
 | `state installed`, `state available` | Sorted `cpv` and `repository` rows. The `-cpv` modes omit the repository. |
-| `info` | Platform, build settings including full USE flags, profile and repository details. All inspection modes support JSON. `--value` and `--colors` use `name` and `value` pairs. Only request variables you intend to disclose. |
-| `audit python`, `audit perl` | Package paths, obsolete versions and affected files. Use `--pretend` with `--fix`. |
-| `news list` | Item number, path, title, date, revision and unread status. Use `--pretend` with `display` and `read` to leave read markers alone. |
+| `info` | Platform, build settings including full USE flags, profile, and repository details. All inspection modes support JSON. `--value` and `--colors` use `name` and `value` pairs. Only request variables you intend to disclose. |
+| `audit python`, `audit perl` | Package paths, obsolete versions, and affected files. Use `--pretend` with `--fix`. |
+| `news list` | Item number, path, title, date, revision, and unread status. Use `--pretend` with `display` and `read` to leave read markers alone. |
 | `maintain merges --check`, `maintain resume --check` | Failed merges or saved queue status. JSON cleanup previews require `--pretend`. |
 | `bug-report` | Paths of the written report and optional archive. This still creates the requested files. |
 
@@ -65,16 +65,23 @@ arise --json dispatch-conf --history /etc/portage/make.conf
 arise --json --pretend dispatch-conf --restore /etc/portage/make.conf 1
 ```
 
-Pending updates include `current`, `new`, `sequence` and `masked`. History
-lists `slot`, `path`, `modified`, `bytes` and `manual_only`. Slot 0 is newest.
+Pending updates include `current`, `new`, `sequence`, and `masked`. History
+lists `slot`, `path`, `modified`, `bytes`, and `manual_only`. Slot 0 is newest.
 A restore preview reports whether the file would change. These operations
 do not print configuration contents or run viewers and hooks. Interactive
 review and restoration require text mode.
 
 Use `--json --pretend` for package and world changes, removal previews,
-rebuild scans, sync, index, quickpkg, config, env-update, ldconfig and
+rebuild scans, sync, index, quickpkg, config, env-update, ldconfig, and
 recovery changes. For example, `arise --json --pretend depclean` returns
-proposed actions with atoms, slots and reasons. A preview is advisory.
+proposed actions with atoms, slots, and reasons. A preview is advisory.
+
+In the development build, check `deferred_updates` on a deep world
+update. If present, `packages` lists the omitted package versions and
+`reasons` explains the phase conflicts in the original proposal.
+`resolution.verified` applies only to the returned actions. Automation
+that requires every update should stop if this field is present. The
+approval digest covers the deferred versions and reasons.
 
 On 0.0.67 and later, targeted depclean also returns
 `.protected` with reasons, `.targets` with exact proposed versions, and
@@ -86,7 +93,7 @@ In Arise 0.1.0, `arise --json recover inspect-set PATH`
 shows `.artifacts[].original_capture` for linked archives. When a recovery
 set carries updated directory evidence, the affected artifacts also include
 `directory_refresh.payload_sha256` and `directory_refresh.entries[]`.
-Each entry has a relative `path`, `size` and `mtime_unix_nano`. The outer
+Each entry has a relative `path`, `size`, and `mtime_unix_nano`. The outer
 report version is independent of the [signed set format](rescue.md#verify-a-recovery-set).
 
 For explicit source repairs, `arise --json rescue plan --recovery-policy=targeted dev-lang/python:3.13`
@@ -108,32 +115,32 @@ the running system gives the same preview as the untargeted
 
 Arise 0.1.0 and later support `arise --json rescue bootstrap` with schema 1
 and operation `rescue-bootstrap`. A successful preview includes `python`
-(the minor), `portage` (the installed CPV) and either `interpreter` or
+(the minor), `portage` (the installed CPV), and either `interpreter` or
 `library`. Only successful creation adds `directory`. Startup still needs
 a separate check inside the target.
 
 With `--deep simulate @world`, optional `blocker_removals` and
 `build_order_failure` explain why a projection is unsafe. The optional
 `migration` object describes a separate rehearsal. Check its `failure`,
-`pending_moves`, `extra_targets`, `blocker_removals` and `build_order_failure`
+`pending_moves`, `extra_targets`, `blocker_removals`, and `build_order_failure`
 before comparing `runtime_before_cleanup` with `runtime_after_cleanup`.
 Entries in `review_after_update` can include a `protected_now` reason.
 Neither these entries nor the counts authorize removals.
 
 In either projection, `blocker_transitions` lists the proposed `removed`
-package, `requester` and one-based `install_step`. A shared blocker appears
+package, `requester`, and one-based `install_step`. A shared blocker appears
 once, with its earliest listed requester. `new_during_removal` lists
 only findings introduced at that boundary.
 `still_broken_after_merge` is the subset persisting after the requester
 merges. Missing arrays indicate no such findings within that transition.
-An optional `earlier_virtual_update` reports `package`, `from_step` and
+An optional `earlier_virtual_update` reports `package`, `from_step`, and
 `trial_step` for a local trial. Always inspect `build_order_failure` and
 `verified` before interpreting these hypothetical results.
 
 In Arise 0.1.0, `arise --json rescue launchers` returns schema 1
 with operation `rescue-launchers`. The preview includes `root`, optional
-`from_root` and `actions`. Each action includes `package`, `path`, recorded
-`mtime` and either `link_target` or the executable's `sha256`. A nonempty
+`from_root`, and `actions`. Each action includes `package`, `path`, recorded
+`mtime`, and either `link_target` or the executable's `sha256`. A nonempty
 `blocked` list prevents approval and returns status 1. Only a complete
 nonempty preview has a `plan_sha256`. Successful execution also reports
 the `restored` count. See [launcher recovery](rescue.md#restore-missing-python-and-portage-launchers).
@@ -143,7 +150,7 @@ with operation `rescue-tools`. The paths identify physical destinations,
 including on [merged-usr systems](rescue.md#restore-missing-build-tools-from-a-detached-stage3).
 
 With `--json --pretend --smart-jobs`, a verified install plan can include
-`schedule`. Its `mode` is `plan`, `critical-path` or `shortest-first`.
+`schedule`. Its `mode` is `plan`, `critical-path`, or `shortest-first`.
 `known` and `total` report timing coverage. Compare `plan_elapsed_ns` with
 `elapsed_ns` and `plan_mean_finish_ns` with `mean_finish_ns`. When `reason`
 is present no comparison was made. Ignore zero timings in that case.
@@ -165,19 +172,19 @@ can still let smaller jobs ahead of a job waiting for resources.
 Source repair plans can include `.search`. Its `effort` and
 `attempt_limit` describe the final level. `adaptive` and `escalated` are
 omitted when false. The top-level `attempts` includes earlier levels.
-`strategy`, `downgrades` and `reason` explain the recommended stages.
+`strategy`, `downgrades`, and `reason` explain the recommended stages.
 When `.search.installed_dependencies` is true, the plan uses recorded
 dependencies for retained packages and current recipes for builds.
 The field is omitted otherwise. This choice enters the approval digest.
 Each item in `alternatives` has separate stages, an action count in
-`actions` and any policy changes and downgrades. Cleanup is shared.
+`actions`, and any policy changes and downgrades. Cleanup is shared.
 A nonempty `.search.stopped` indicates an interrupted search. Even if
 `.verified` is true, the displayed result is for review only and the
 command exits 1. Elapsed progress stays out of JSON and approval hashes.
 
 Use `arise --pretend --json rescue apply` for approval evidence. This adds
 `operation` (`rescue`), `complete`, `root`, `options`, `targets`,
-`recovery_packages`, `state_sha256` and `plan_sha256` to the repair plan.
+`recovery_packages`, `state_sha256`, and `plan_sha256` to the repair plan.
 An empty plan has no approval digest. The preview can disclose local
 paths and package details. Store it privately. Execution uses human output.
 See [applying a reviewed repair](rescue.md#apply-a-reviewed-repair).
@@ -193,11 +200,11 @@ by the command you invoked. Empty optional collections may be null.
 
 | Command | Fields |
 | --- | --- |
-| `doctor rescue`, `doctor linkage` | Inspect `.findings[]` for `area`, `subject`, `problem` and `next_check`. Arise 0.1.0 and later use `kernel-source` for missing standalone kernel self-test objects. |
-| `rescue plan` | When only manual checks remain, Arise 0.1.0 and later return status 1 with `.verified` false, `.unresolved_checks` positive, no stages and zero attempts. See `.problems` and `.limitations`. |
-| `why ATOM` | `.results[]` contains `cpv`, `selections`, `path`, `runtime` and `build`. Check `.limitations` for incomplete selection data. |
+| `doctor rescue`, `doctor linkage` | Inspect `.findings[]` for `area`, `subject`, `problem`, and `next_check`. Arise 0.1.0 and later use `kernel-source` for missing standalone kernel self-test objects. |
+| `rescue plan` | When only manual checks remain, Arise 0.1.0 and later return status 1 with `.verified` false, `.unresolved_checks` positive, no stages, and zero attempts. See `.problems` and `.limitations`. |
+| `why ATOM` | `.results[]` contains `cpv`, `selections`, `path`, `runtime`, and `build`. Check `.limitations` for incomplete selection data. |
 | `simulate --remove ATOM` or a USE change | `.changed`, `.runtime_before`, `.runtime_after`, `.new_runtime`, `.cleared_runtime`, `.findings_on_removed_packages`, `.new_build_requirements`, `.selection_and_linkage_risks` |
-| `simulate @world` | Check `.verified`, `.failure`, `.conflicts` and `.audit_failures` before interpreting `.actions`, runtime counts, `.new_runtime` and `.changed_build_bindings`. |
+| `simulate @world` | Check `.verified`, `.failure`, `.conflicts`, and `.audit_failures` before interpreting `.actions`, runtime counts, `.new_runtime`, and `.changed_build_bindings`. |
 | `solve` | `.options`, ranked `.solutions[]` and `.rejected`. Each solution includes `.plan`, counts, `.strategy` and any `.hold_versions` or `.existing_slots_only` restriction. |
 
 A successful installed simulation can still report damage. An unverified
@@ -213,7 +220,7 @@ arise --json inspect --strict llvm-core/clang
 ```
 
 The [v2 report](schemas/package-inspect-v2.schema.json) lists installed
-versions, candidates and reverse dependencies. Check `diagnostics` before
+versions, candidates, and reverse dependencies. Check `diagnostics` before
 acting on a partial report. An unsupported EAPI or stale metadata can
 exclude a version. Use `--strict` to fail on incomplete inventory data.
 
@@ -225,7 +232,7 @@ kernel settings to change. Empty requirement lists can be `null`.
 
 Search, doctor, rescue, inspect, history, profile, the language cleaners,
 benchmark comparisons, saved plans, plan diffs, recovery status, state
-snapshots and other existing JSON reports retain their command-specific
+snapshots, and other existing JSON reports retain their command-specific
 formats. For example, `arise --json doctor rescue` exposes `.findings`,
 while `arise --json --pretend install sys-apps/arise` exposes `.actions`.
 Search results set `InstalledOnly` to true when the installed record is
@@ -247,4 +254,4 @@ the two lists. Both kinds can include `downgrades`, an array of display
 strings such as `dev-libs/libfmt:0 12.1.0 -> 11.1.4`. Replan with the
 chosen policy to inspect the actual actions.
 
-Help, prompts and error diagnostics are human-readable.
+Help, prompts, and error diagnostics are human-readable.

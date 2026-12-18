@@ -2,11 +2,11 @@
 
 Arise is an experimental package manager for Gentoo Linux. It combines search,
 dependency resolution, repository sync, installed-package inspection, source
-builds and recovery in a statically linked Go binary. It reads your existing
+builds, and recovery in a statically linked Go binary. It reads your existing
 `/etc/portage` configuration and uses familiar package atoms.
 
 **Make easy things trivial. Make hard things possible.** Arise aims for
-speed, accuracy, safety and utility. If Python breaks, you can start with
+speed, accuracy, safety, and utility. If Python breaks, you can start with
 the [recovery guide](docs/rescue.md) even on a system managed entirely by Portage.
 If emerge runs but cannot resolve a world update, follow the
 [stuck update walkthrough](docs/stuck-updates.md).
@@ -14,7 +14,7 @@ If emerge runs but cannot resolve a world update, follow the
 Releases are testing-keyworded for `~amd64`. Keep Portage installed for reference
 and recovery. See the [compatibility matrix](COMPATIBILITY.md)
 for supported and incomplete workflows. The [0.1.0 release evidence](https://airencracken.github.io/arise/pms-results.html)
-covers EAPIs 7–9, Portage interoperability and recovery.
+covers EAPIs 7–9, Portage interoperability, and recovery.
 
 [Project site](https://airencracken.github.io/arise/) ·
 [Documentation](https://airencracken.github.io/arise/docs.html) ·
@@ -88,7 +88,7 @@ ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo arise doctor rescue
 ```
 
 Follow the [recovery guide](docs/rescue.md) before changing packages.
-For more examples, use `arise help install`, `man arise`, `info arise`
+For more examples, use `arise help install`, `man arise`, `info arise`,
 or the [documentation index](docs/README.md).
 
 ## Correctness and performance
@@ -127,19 +127,20 @@ allocations from 188 MB to 20.4 MB per archive in the
 [package creation benchmark](docs/performance-results.md#creating-a-binary-package).
 
 On a [41-package conflict test](docs/performance-results.md#equivalent-pretend-plans-and-searches),
-Arise took **24 ms**, pkgcore 287 ms and emerge 1,973 ms to plan the same
+Arise took **24 ms**, pkgcore 287 ms, and emerge 1,973 ms to plan the same
 versions. The [workstation world test](docs/performance-results.md#planning-a-world-update)
-currently fails ordering validation in Arise.
+now verifies 119 actions in the development build and defers 13. Faster
+index reads reduced the median for that preview from 2.107 s to 1.766 s.
 
 On a separate six-repository test, a warm index refresh fell from
 22.34 s to 7.02 s across 37,636 entries. The new index caught 21 stale
 records and matched Portage’s fresh evaluation of all 21.
 See the [performance results](docs/performance-results.md) for test conditions,
-search comparisons, compiler scheduling and recovery checks.
+search comparisons, compiler scheduling, and recovery checks.
 
 ## Contributing
 
 See the [development guide](docs/development.md) for `make build`,
-`make static` and tests, or browse the [roadmap](ROADMAP.md) and [open work](PUNCHLIST.md).
+`make static`, and tests, or browse the [roadmap](ROADMAP.md) and [open work](PUNCHLIST.md).
 
 GPL-3.0. See [LICENSE](LICENSE).

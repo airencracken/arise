@@ -10,7 +10,7 @@
 | Local configuration | [Recover a previous file](#recover-a-previous-file) |
 
 Use Arise 0.0.65 or later for recovery previews. Keep a copy of the
-installed database, configuration, resume files and journals before repair.
+installed database, configuration, resume files, and journals before repair.
 **On 0.0.64 a recovery preview can apply changes.**
 
 If emerge starts but cannot resolve a world update, follow the
@@ -34,7 +34,7 @@ Stop if verification or extraction fails. After a successful check, use
 `./arise-bin-0.1.0-linux-amd64/arise` in place of `arise` in the
 [read-only checks](#start-when-emerge-cannot-run). On a live USB, mount
 the target filesystems first and set both roots to the mount point.
-No overlay, Python installation or working chroot is needed for those checks.
+No overlay, Python installation, or working chroot is needed for those checks.
 
 ## Guided repair
 
@@ -48,7 +48,7 @@ arise rescue
 
 Run this in a terminal as root. Stop other package managers first and
 back up important files and application data. Arise starts with installed
-records, Python, Portage, LLVM, ELF and dependency checks. You can see
+records, Python, Portage, LLVM, ELF, and dependency checks. You can see
 these findings even if the profile or repository index is missing.
 
 - **No findings** means no repair was indicated by these checks. If
@@ -65,12 +65,12 @@ these findings even if the profile or repository index is missing.
   backups. Press Enter to decline. Accepting the index prompt alone
   never authorizes a package change.
 - **After confirmation** Arise rechecks the reviewed state, captures a
-  recovery set, applies the verified source plan and checks the result.
+  recovery set, applies the verified source plan, and checks the result.
   Keep the first set path. Earlier changes can remain if a stage fails.
   Check `arise recover status` before [reviewing rollback](#preview-a-rollback).
 
-An active transaction, incomplete installed records or an unverified
-repair stops the process. Alternate roots, installed databases and
+An active transaction, incomplete installed records, or an unverified
+repair stops the process. Alternate roots, installed databases, and
 configuration roots get diagnosis only. Arise does not change policy
 or perform a world upgrade. It cannot prove that every service starts.
 Check any remaining findings and test the affected programs.
@@ -99,7 +99,7 @@ arise rescue verify python-cffi:3.14
 arise rescue verify rust-bin:1.98.1
 ```
 
-Clang and Rust must compile, link and run a native program in a private
+Clang and Rust must compile, link, and run a native program in a private
 temporary directory. If execution fails with permission denied, check
 whether `TMPDIR` permits execution. The Perl test parses an option with
 `Getopt::Long`. The Python test imports CFFI and allocates a native integer.
@@ -115,7 +115,7 @@ the original failing workload and [check the repaired system](#check-the-repaire
 
 **Arise 0.0.66 and later** include read-only recovery checks. Copy the
 static Arise binary to a trusted rescue environment. The target can be a
-Portage-only system with no working Python, repository, profile or Arise
+Portage-only system with no working Python, repository, profile, or Arise
 index. For a mounted system with the standard layout, run
 
 ```sh
@@ -128,9 +128,9 @@ release start with `arise doctor vdb` and the individual checks below.
 
 - `doctor rescue` reads the installed records once. It checks VDB integrity,
   recorded Portage launchers, Python executables, selected standard library
-  files and native extension headers, and LLVM targets. It withholds the
+  files, and native extension headers, and LLVM targets. It withholds the
   dependency check if installed metadata is incomplete. The text shows counts, one
-  example per area and a follow-up command. Use `arise --verbose doctor rescue`
+  example per area, and a follow-up command. Use `arise --verbose doctor rescue`
   for all findings or `--json` for structured output. A clean static check cannot prove imports work.
 - `doctor portage` reads the active and backup queues from the target's
   `/var/cache/edb/mtimedb` even when the VDB is unreadable. Compare the CPVs
@@ -198,10 +198,10 @@ ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo arise rescue tools sh make tar z
 ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo arise doctor rescue
 ```
 
-Arise rechecks the plan under the installed database lock, stages the files
+Arise rechecks the plan under the installed database lock, stages the files,
 and publishes programs before their links. An interruption can leave some
 files restored. Preview again before retrying. The checks cover selected
-files only. Missing libraries, a damaged loader or broken installed records
+files only. Missing libraries, a damaged loader, or broken installed records
 need separate repair before the shell can be trusted to run.
 
 ## Restore missing Python and Portage launchers
@@ -219,7 +219,7 @@ arise rescue launchers
 
 The second command previews a file repair without running Python or
 opening a repository index. It checks the recorded Python 3 interpreters,
-python-exec dispatchers, emerge scripts and their entry links. Arise can
+python-exec dispatchers, emerge scripts, and their entry links. Arise can
 recreate recognized missing links from the VDB alone. For a missing
 executable, mount a **trusted matching backup** and preview again.
 Point at the backup root containing `usr/`, not its bin directory.
@@ -228,7 +228,7 @@ Point at the backup root containing `usr/`, not its bin directory.
 arise rescue launchers --from-root /mnt/backup
 ```
 
-Check each package, path, link target and executable SHA-256. Arise
+Check each package, path, link target, and executable SHA-256. Arise
 compares the backup bytes with the MD5 in the installed CONTENTS.
 That check cannot establish the origin or trustworthiness of a backup.
 If any path is blocked, there is no approval digest. Existing files and
@@ -250,7 +250,7 @@ Arise checks for pending package operations and rebuilds the plan under
 the VDB lock. It stages all files first, then publishes each missing
 path without replacing an existing one. A crash can leave a subset
 restored. Repeat the checks and review a fresh preview. The command
-leaves the VDB, world and Python preferences alone. It cannot reconstruct
+leaves the VDB, world, and Python preferences alone. It cannot reconstruct
 lost modules or migrate retired consumers. For missing modules, review
 `arise rescue plan` and local binary packages.
 
@@ -275,7 +275,7 @@ a small temporary interpreter with `/usr/bin/cc`. Select a specific
 minor with `--python 3.11` if needed.
 
 Only proceed on a trusted system with a trusted installed database,
-toolchain and libraries. These checks cover selected files. They cannot
+toolchain, and libraries. These checks cover selected files. They cannot
 authenticate the installation or guarantee that every import works.
 Run the following inside the target system or its prepared chroot.
 A mounted target supports preview only.
@@ -284,7 +284,7 @@ A mounted target supports preview only.
 arise rescue bootstrap --create
 ```
 
-Arise rechecks the files, creates a private directory under `/var/tmp`
+Arise rechecks the files, creates a private directory under `/var/tmp`,
 and prints two commands to test Portage imports and `emerge --version`.
 The directory must permit execution. Use those exact paths to avoid
 the damaged dispatchers. Arise never runs the generated commands.
@@ -293,7 +293,7 @@ the damaged dispatchers. Arise never runs the generated commands.
 The temporary commands leave installed entry points unchanged. Build
 phases may still use the broken paths, and even a Portage preview can
 process repository moves. Preserve the VDB first. Repair the installed
-packages, rerun `arise doctor rescue`, check the normal commands and
+packages, rerun `arise doctor rescue`, check the normal commands, and
 delete the private directory when finished.
 
 ## Find the first failing layer
@@ -303,9 +303,9 @@ delete the private directory when finished.
 | Interrupted install | `arise recover status` | Inspect the affected journal before starting another transaction. |
 | VDB entry without CONTENTS | `arise doctor vdb` | Restore ownership evidence from a matching backup or package. An empty file loses ownership data. |
 | Invalid installed dependency or literal shell variable | `arise doctor vdb` | Inspect the reported package and field. Restore the exact installed metadata from a trusted backup or rebuild. Never evaluate the damaged text. |
-| Pre-existing validation issues | `arise doctor deps` | Inspect the exact requirements, candidates and consumer versions. Add `--suggest` to look up rebuild targets. |
-| Python missing or damaged | `arise python-cleaner --check` | Look for missing slots, unusable executables and consumer rebuilds. |
-| Executable present but Python fails to start | `arise python-cleaner --check --probe` | On a trusted system, check startup, standard library imports, version and free-threaded ABI. |
+| Pre-existing validation issues | `arise doctor deps` | Inspect the exact requirements, candidates, and consumer versions. Add `--suggest` to look up rebuild targets. |
+| Python missing or damaged | `arise python-cleaner --check` | Look for missing slots, unusable executables, and consumer rebuilds. |
+| Executable present but Python fails to start | `arise python-cleaner --check --probe` | On a trusted system, check startup, standard library imports, version, and free-threaded ABI. |
 | Source build unavailable | `arise --pretend --usepkgonly --binpkg-respect-use dev-lang/python:3.14` | Substitute the policy slot and review the selected local binary and dependencies. |
 
 For a mounted system, set both roots for a static check. The examples assume
@@ -324,12 +324,12 @@ matching backup before planning package repairs.
 
 A mounted root does not isolate execution. Use a trusted, appropriately
 prepared environment such as a chroot for runtime checks and repairs.
-Check repository, index, world, work and resume paths before mutation.
+Check repository, index, world, work, and resume paths before mutation.
 See [configuration paths](configuration-layout.md).
 
 ## Trace installed dependency failures
 
-`arise doctor deps` checks installed RDEPEND, PDEPEND and REQUIRED_USE using
+`arise doctor deps` checks installed RDEPEND, PDEPEND, and REQUIRED_USE using
 only the VDB. It skips historical build tools. Use it on a mounted root
 with `ROOT=/mnt/gentoo` or point `--vdb-dir` at an isolated copy. An
 incomplete inventory stops the check. Inspect `arise doctor vdb` first in
@@ -341,7 +341,7 @@ arise doctor deps --suggest
 arise doctor deps --without virtual/example-1 virtual/other-2
 ```
 
-Development builds group version, slot/subslot binding and USE failures
+Development builds group version, slot/subslot binding, and USE failures
 under **Installed providers outside recorded requirements**. Use
 `arise --verbose doctor deps` to see the consumers or read
 `provider_conflicts` in the JSON from `doctor deps` or `doctor rescue`.
@@ -352,7 +352,7 @@ alternative may allow a different package, so review the original expression.
 
 **Check installed provider metadata** groups
 direct requirements by the installed package that could satisfy them.
-It appears when the version, slot and repository match and declaring
+It appears when the version, slot, and repository match and declaring
 flags already enabled in the provider's USE would satisfy the entire
 atom. The check uses IUSE_EFFECTIVE when recorded and IUSE otherwise.
 An old record may lack implicit declarations. Check the original build
@@ -365,10 +365,10 @@ A metadata repair can clear a dependency warning while the installed
 program still fails. For LLVM and Clang, check `arise doctor llvm` even
 after `arise doctor deps` stops reporting the toolchain.
 
-The optional source lookup uses the configured repository index, masks
+The optional source lookup uses the configured repository index, masks,
 and keyword policy. Review the suggested same-slot targets with
 `arise --pretend --oneshot --complete-graph`. A visible ebuild may still
-have unsatisfied dependencies. Check repository freshness, binary builds
+have unsatisfied dependencies. Check repository freshness, binary builds,
 and policy before treating an unavailable version as obsolete.
 
 Replace the example versions with exact installed CPVs. The simulation
@@ -382,7 +382,7 @@ metadata alone cannot tell whether a package is still wanted.
 ## Rehearse a change
 
 These commands in 0.0.67 are read-only. Start with the installed database
-even if Python, emerge or the repository index is unavailable.
+even if Python, emerge, or the repository index is unavailable.
 
 ```sh
 arise why llvm-core/llvm:19
@@ -406,7 +406,7 @@ Removal previews also consult protected selections and recorded ELF
 consumers. They require the profile and world files. A USE experiment
 changes the effective flags of installed packages declaring the flag,
 optionally limited to matching atoms. It cannot predict ebuild changes,
-rebuilt files, profile overrides or provider substitutions. Check the
+rebuilt files, profile overrides, or provider substitutions. Check the
 results even when the command exits successfully.
 
 ### When a single package update would break its consumers
@@ -427,7 +427,10 @@ The proposal can be larger than necessary. Review outstanding
 
 ### Comparing world updates
 
-For a world update or a repair search, use a current index and profile.
+Use a current index and profile. Choose `arise -puDN @world` to preview
+the transaction Arise would run. Choose `arise --deep simulate @world` to
+check the projected installed system for new problems. Here `--deep`
+is a global switch, `simulate` is the command, and `@world` is the target.
 
 ```sh
 arise simulate @world
@@ -439,7 +442,7 @@ arise solve sys-apps/portage dev-lang/python
 ```
 
 `simulate @world` projects an update and reports new runtime issues,
-independent audit failures and changes to recorded build bindings.
+independent audit failures, and changes to recorded build bindings.
 Use global `--deep` for a deep update. A historical binding alone cannot
 justify an action. Exit 1 means the complete preview could not be verified.
 
@@ -463,13 +466,13 @@ requirements.
 
 If an installed virtual still needs the removed package, Arise can test
 its planned upgrade immediately after the replacement. This local trial
-checks prerequisites, build dependencies and new runtime failures. It
+checks prerequisites, build dependencies, and new runtime failures. It
 assumes the earlier steps succeeded. It does not reorder the installation
-or validate later builds, parallel jobs, services or file ownership.
+or validate later builds, parallel jobs, services, or file ownership.
 
 `solve` with no targets compares automatic repairs, including targeted
 cleanup when necessary. Explicit package targets request installation
-only. The search ranks options by policy edits, removals, version holds
+only. The search ranks options by policy edits, removals, version holds,
 and then action counts. When an update breaks a runtime dependency
 and changes a separate build binding, Arise can try an explicit build
 consumer alongside a narrower set of holds. The summary lists every proposed removal and each stage's targets.
@@ -492,7 +495,7 @@ stages in order and replan after each one.
 `solve @world` first checks the direct update. If installed dependencies
 are already broken it can preview targeted cleanup and a repair stage.
 This search handles dependency damage. Use `doctor rescue` for damaged files.
-It can request affected consumers, hold providers or restrict packages
+It can request affected consumers, hold providers, or restrict packages
 already installed to their existing slots. It tries relaxing up to six
 version holds and rechecks the resulting plan each time. Review deferred
 updates separately. Ordinary installs do not inherit the constraints.
@@ -518,15 +521,15 @@ inside the target. It checks ELF headers and executable permissions, matches
 recorded ABI and SONAME, and looks in common library directories for
 unrecorded providers. It never runs the loader or a target executable.
 Machine and class checks cover x86 and x86-64. This is a diagnostic scan.
-Private search paths, unrecorded objects, stale records and unreadable files
+Private search paths, unrecorded objects, stale records, and unreadable files
 can affect the result. Recheck reported files against package ownership.
-`doctor rescue` also checks recorded GCC, Perl and glibc entry points.
+`doctor rescue` also checks recorded GCC, Perl, and glibc entry points.
 
 With no atom, `rescue plan` looks for installed packages with broken
 dependencies or damaged runtime files. Supply explicit atoms when the
 provider is unknown. Fix invalid VDB records first. For source plans Arise
-tries the current policy, intermediate upgrades and then possible USE,
-keyword or unmask changes. It never edits policy. Review every suggested
+tries the current policy, intermediate upgrades, and then possible USE,
+keyword, or unmask changes. It never edits policy. Review every suggested
 exception, especially a masked version.
 
 A verified stage satisfies the modeled build prerequisites in order and
@@ -551,8 +554,8 @@ arise --resolver-timeout=15m rescue plan --effort exhaustive dev-lang/python
 
 The first command is interactive and can apply a repair after confirmation.
 The other three only plan. Put `--effort` after the command. The level
-applies to guided rescue, source plans and `rescue apply`. Binary plans,
-cache and work commands do not take it.
+applies to guided rescue, source plans, and `rescue apply`. Binary plans,
+cache, and work commands do not take it.
 
 | Effort | Attempts | Install stages | Independent policy entries | Coordinated USE entries |
 | --- | ---: | ---: | ---: | ---: |
@@ -582,13 +585,13 @@ each action before it can apply the repair.
 
 Deep and exhaustive compare up to three verified choices in the report.
 Arise prefers a plan under existing policy. Within a search it ranks fewer
-same-slot downgrades, fewer edits, fewer package actions and fewer stages,
+same-slot downgrades, fewer edits, fewer package actions, and fewer stages,
 in that order. The cleanup scope stays fixed. Automatic planning can drop
 a rebuild only if the remaining actions pass the full repair check. It
 keeps explicit requests and packages with damaged files. Review the
 alternatives separately. They are not extra steps in the recommendation.
 
-Terminal progress shows elapsed time, attempts and improvements. Use
+Terminal progress shows elapsed time, attempts, and improvements. Use
 `--verbose` for progress when redirecting output and for the full lists.
 During planning, Ctrl+C or the deadline can leave a verified candidate
 for review. A stopped search exits 1 and cannot authorize execution.
@@ -616,10 +619,10 @@ arise --pretend --save-plan python-repair rescue apply --recovery-policy=targete
 
 Check every `Deferred` line before approving. With `--json` the plan
 records `recovery_policy` and each affected stage lists `deferred_findings`.
-Only pre-existing, unchanged missing dependencies, unsatisfied alternatives
+Only pre-existing, unchanged missing dependencies, unsatisfied alternatives,
 and REQUIRED_USE failures outside the repair can remain. A broken build
-or runtime prerequisite, blocker, incomplete VDB or new failure still
-stops the repair. The usual approval, backup and rollback rules apply.
+or runtime prerequisite, blocker, incomplete VDB, or new failure still
+stops the repair. The usual approval, backup, and rollback rules apply.
 
 ```sh
 arise --approve-plan python-repair rescue apply --recovery-policy=targeted dev-lang/python:3.13
@@ -631,7 +634,7 @@ remaining findings after each stage. A successful targeted repair can
 leave work for `doctor deps`. Use `--recovery-policy=strict` or omit
 the option for the whole-system check. The switch requires explicit source
 atoms and only applies to this invocation. It cannot change ordinary
-installs, automatic rescue, binary recovery or profile interpretation.
+installs, automatic rescue, binary recovery, or profile interpretation.
 
 ### Preview targeted cleanup
 
@@ -643,19 +646,19 @@ arise --pretend depclean llvm-core/llvm:19 llvm-core/clang:19
 arise --json rescue plan
 ```
 
-Targeted depclean uses the installed database, Portage profile and world
+Targeted depclean uses the installed database, Portage profile, and world
 selections. It does not need a repository index. Specify a slot, a version
-such as `=category/name-1.2`, a repository qualifier or an unambiguous
+such as `=category/name-1.2`, a repository qualifier, or an unambiguous
 installed name. A broad name selects all matching installed versions for
 consideration. Unmatched or ambiguous targets stop the entire preview.
 Omitting all targets runs the older, unrestricted orphan preview.
 
 Arise keeps everything outside your list. It protects the newest installed
 match for each world and system selection, follows enabled dependency
-branches and checks recorded shared-library consumers. It considers installed
+branches, and checks recorded shared-library consumers. It considers installed
 build dependencies conservatively. A missing world file, an unresolved
-world set or invalid installed metadata can prevent a preview. Check local
-scripts, services and private binaries separately. The VDB cannot describe
+world set, or invalid installed metadata can prevent a preview. Check local
+scripts, services, and private binaries separately. The VDB cannot describe
 all local uses. The JSON report separates `results` from `protected` and
 gives the reason for each decision.
 
@@ -684,7 +687,7 @@ reviewed change. Do not feed the results directly to an uninstall command.
 ### Apply a reviewed repair
 
 On 0.0.67 and later, use the same root, index, profile,
-environment and targets for preview and execution. Check for unfinished
+environment, and targets for preview and execution. Check for unfinished
 transactions first. Keep a separate backup of important files. Arise can
 recover packaged files and metadata, but local state changed by a package
 hook may need separate recovery.
@@ -694,8 +697,8 @@ arise recover status
 arise --pretend --save-plan repair-1 rescue apply
 ```
 
-Read the exact removal list, rebuilds and any unresolved checks. Verify
-that local services, scripts and private binaries can do without the old
+Read the exact removal list, rebuilds, and any unresolved checks. Verify
+that local services, scripts, and private binaries can do without the old
 slots. Explicit targets such as `rescue apply dev-lang/python:3.13`
 limit planning to rebuilds and their prerequisites. The automatic form
 may also remove retired packages. A saved name must be new.
@@ -709,7 +712,7 @@ arise doctor rescue
 
 Alternatively, supply `--approve-plan-sha256` with the preview digest.
 A plain `rescue plan` cannot authorize execution. The approved plan must
-use source packages, require no policy changes and have an installed
+use source packages, require no policy changes, and have an installed
 predecessor in each affected slot. Stop other package managers and avoid
 changing configuration until the run finishes. Arise checks active journals
 and Portage's pending queue. It uses a private checkpoint for each rebuild
@@ -719,7 +722,7 @@ Arise signs a recovery set covering the original packages before starting
 the first stage. Save the **first** set path, which covers the whole repair.
 Individual transactions can publish additional sets. Allow time and space
 for those backups. Arise recalculates each stage against installed state,
-checks the ordered actions and runs the normal journaled transactions.
+checks the ordered actions, and runs the normal journaled transactions.
 It checks the resulting installed records and dependencies after each stage
 and runs the rescue checks again at the end. Unreadable files and unresolved
 linkage still need separate investigation.
@@ -758,17 +761,17 @@ Set `BINHOST` to an HTTPS repository for the target profile. The local
 preview reads archives. The remote preview reads only the Packages index.
 Both model installed packages and the newest usable build per version and
 repository using recorded USE and runtime and install dependencies.
-Check architecture, ABI, profile, provenance and freshness independently.
+Check architecture, ABI, profile, provenance, and freshness independently.
 An index alone cannot authenticate an archive. Only `--fetch` downloads
-archives, requires a trusted keyring and verifies signatures. A later
+archives, requires a trusted keyring, and verifies signatures. A later
 failure can leave earlier verified downloads in the cache. No rescue
 command installs these packages. Use `--pretend` to suppress downloads.
 
 For a normal binary installation, `--binpkg-require-signature` with
 `--binpkg-trusted-keyring` allows pre-install and post-install hooks
 from a signed Arise GPKG with the current phase ABI, matching declarations,
-stored ebuild and complete saved environment. Only trust signers you would
-allow to run package code. Other required setup, pretend and removal
+stored ebuild, and complete saved environment. Only trust signers you would
+allow to run package code. Other required setup, pretend, and removal
 hooks still need a source build. A post-install failure can leave the
 package committed. Check the VDB and journal before retrying.
 
@@ -782,21 +785,21 @@ arise rescue work --clean
 
 Select a different parent with `--work-dir`. Only the last command deletes
 anything. Arise checks its own tracking record, exclusive lock, directory
-identity, mount and ages of the tracked tree. The parent must be owned by
+identity, mount, and ages of the tracked tree. The parent must be owned by
 the caller and protected from other writers. Active work, files less than
-24 hours old and untracked directories are left alone. This does not
+24 hours old, and untracked directories are left alone. This does not
 repair journals or remove failed builds intentionally kept for debugging.
 
 ## Repair installed dependencies
 
 [Watch a world update recovery](https://airencracken.github.io/arise/#film-recovery).
 On a copy of a workstation, emerge stopped on a broken LLVM dependency.
-The recording shows how we inspected the damage, applied a reviewed repair
+The recording shows how we inspected the damage, applied a reviewed repair,
 and repeated the same preview.
 
 Arise 0.0.67 and later group damaged fields by package. Older build markers
 appear as a separate rebuild advisory. Run `arise --verbose doctor vdb`
-to see individual paths, errors and every candidate. For a repair preview,
+to see individual paths, errors, and every candidate. For a repair preview,
 add `--verbose` before `maintain` for reasons or `--json` for replacement
 values. The preview and the applied plan use the same approval digest.
 
@@ -818,7 +821,7 @@ filename. Append exact installed versions such as `llvm-core/llvm-19.1.7`
 to each maintenance command to limit the selection. Check mode returns 1
 for pending repairs or an error and 0 for a clean selection. The preview
 leaves the VDB untouched. Applying rechecks the evidence under Portage's
-lock, refuses active journals and journals the batch. Missing or invalid
+lock, refuses active journals, and journals the batch. Missing or invalid
 replacement data stops the entire selection.
 
 On 0.0.66 and later, an exact installed CPV with
@@ -826,18 +829,18 @@ On 0.0.66 and later, an exact installed CPV with
 Review these replacements carefully. Empty fields can be intentional.
 The untargeted scan and repository mode leave empty fields alone.
 
-By default, only malformed BDEPEND, DEPEND, IDEPEND, PDEPEND, RDEPEND and
+By default, only malformed BDEPEND, DEPEND, IDEPEND, PDEPEND, RDEPEND, and
 REQUIRED_USE files qualify. An unsatisfied, syntactically valid USE
 constraint requires investigation and stays intact.
 A backup must match build evidence including COUNTER, BUILD_TIME, USE, IUSE,
-SLOT and CONTENTS. This command cannot recover a missing ownership database.
+SLOT, and CONTENTS. This command cannot recover a missing ownership database.
 Use real directories and regular files, without symlinks.
 
 If no healthy backup exists, substitute `--from-repo /archive/gentoo` in
 all three maintenance commands to reconstruct declarations. Use a trusted
 snapshot with the same repository name, identical saved and repository
-ebuilds and matching md5-cache fingerprint, EAPI and SLOT. The ebuild
-header, cache and installed EAPI must agree exactly. If they differ, find
+ebuilds and matching md5-cache fingerprint, EAPI, and SLOT. The ebuild
+header, cache, and installed EAPI must agree exactly. If they differ, find
 the matching snapshot or use a backup. The snapshot
 must contain all recorded eclasses with matching checksums. If an overlay
 needs a missing master eclass, use a matching VDB backup. Checksums cannot
@@ -848,7 +851,7 @@ requires a backup.
 If you have independently established that installed IUSE declarations are
 incomplete, you can request an additive reconstruction on exact versions.
 This mode requires a matching trusted repository and an approved plan.
-Review each proposed addition. The installed USE file, existing declarations
+Review each proposed addition. The installed USE file, existing declarations,
 and their defaults stay intact. Missing or conflicting declarations in
 the source block the repair. The preview also includes malformed dependency
 fields on the selected versions.
@@ -870,7 +873,7 @@ or linked library versions. Review dependency and ABI checks even if
 ## Repair Python in stages
 
 1. Run `arise python-cleaner --check`. This reads Portage configuration, VDB
-   records and files without executing Python. Exit 0 means clean. Exit 1
+   records, and files without executing Python. Exit 0 means clean. Exit 1
    means findings or an inspection error. Exit 2 means invalid usage.
    With incomplete VDB records, resolve the reported issues first. The
    cleaner withholds the plan and orphan scan.
@@ -880,10 +883,10 @@ or linked library versions. Review dependency and ABI checks even if
    with `-I -B`. Isolation flags do not sandbox imports.
 3. Review the plan before `arise python-cleaner --fix`. Repeat `--probe` if
    the preview depended on it. Arise repairs interpreters first, regroups
-   consumers after each transaction and checks rebuilt native extensions.
+   consumers after each transaction, and checks rebuilt native extensions.
    It creates or updates the python-exec preference only after validation.
 4. After interruption use `arise python-cleaner --resume` with the same
-   ROOT, VDB, target policy and probe setting. Keep the executor checkpoint
+   ROOT, VDB, target policy, and probe setting. Keep the executor checkpoint
    and its `.python-cleaner` companion together. Arise 0.0.67 and later bind
    both to the same repair group. Preserve older checkpoints and use the
    original version to inspect them if Arise cannot establish ownership.
@@ -901,7 +904,7 @@ or linked library versions. Review dependency and ABI checks even if
 
 For automation use `arise --json python-cleaner --check` and the
 [version 2 schema](schemas/python-cleaner-report-v2.schema.json).
-`complete` describes inventory integrity, `needs_work` describes findings
+`complete` describes inventory integrity, `needs_work` describes findings,
 and `probe_requested` records whether execution was requested. Both JSON
 check and JSON pretend report the inventory and proposed stages only.
 `resolution_checked` is false. Use text pretend for resolver validation.
@@ -922,7 +925,7 @@ For a signed-only install, supply both `--binpkg-require-signature` and
 `gpgv`. Legacy XPAK cannot meet this policy. A remote preview checks index
 metadata only. Payload verification requires the actual archive.
 
-Arise 0.0.67 and later compare RDEPEND, PDEPEND and IDEPEND with the planned
+Arise 0.0.67 and later compare RDEPEND, PDEPEND, and IDEPEND with the planned
 source metadata. Whitespace differences are allowed. Different token order,
 including a different provider preference, can cause source fallback or
 a binary-only refusal. A matching older build may be selected. The plan
@@ -959,7 +962,7 @@ rules in `/etc/dispatch-conf.conf` still apply. Use `arise --pretend dispatch-co
 to list pending files without running the session.
 
 For example, your file sets `port=8079` and disables an option with
-`# log_level=debug`. The package ships `port=80`, `log_level=verbose` and
+`# log_level=debug`. The package ships `port=80`, `log_level=verbose`, and
 a new `workers=4`. Pressing `a` stages just `workers=4` on your local copy.
 
 | Key | What happens |
@@ -977,10 +980,10 @@ The automatic three-way merge still uses the previous vendor file when
 available. The `a` and `p` paths start with local contents, even if a
 three-way merge is available. They recognize simple single-line
 `key=value` files and INI sections. Names are compared case-insensitively
-within each section. Existing values, commented-out keys and keys in the
+within each section. Existing values, commented-out keys, and keys in the
 previous vendor file are skipped. Without a vendor baseline, a locally
 deleted key can look new. Use `p` when in doubt. Order-sensitive files,
-shell expressions, repeated keys, multiline settings and other complex
+shell expressions, repeated keys, multiline settings, and other complex
 formats need manual review. Always inspect the resulting diff.
 
 ### Choose a merge editor
@@ -1029,9 +1032,9 @@ Individual replacements are atomic. There is no session-wide rollback.
 
 ## Check the repaired system
 
-Run `arise doctor vdb`, `arise doctor deps` and
+Run `arise doctor vdb`, `arise doctor deps`, and
 `arise --pretend revdep-rebuild`. Then run a small workload with the
-affected interpreter, compiler or service. A clean linkage scan can miss
+affected interpreter, compiler, or service. A clean linkage scan can miss
 a missing compiler backend.
 
 `arise info --preserved-libs` and `arise --pretend preserved-rebuild` use
@@ -1063,14 +1066,14 @@ and drivers that delegate registration can require manual verification.
 
 Development builds list the affected slots in a rebuild preview when
 inspection finds missing backends. JSON includes `rebuild_preview_targets`
-in that case. A missing file, unreadable driver or indirect linkage alone
+in that case. A missing file, unreadable driver, or indirect linkage alone
 does not qualify. The preview requires a suitable repository on the
 affected system. Check `LLVM_TARGETS` before proceeding.
 
 Updating Arise cannot change an installed compiler. On a trusted system,
 check for a matching source first. For example, preview the affected
 slot with `arise -p1 llvm-core/llvm:19 llvm-core/clang:19`. Check the
-selected versions, target flags and dependencies. If that slot has been
+selected versions, target flags, and dependencies. If that slot has been
 retired, resolve its consumers before migrating or removing it. A current
 repository may have no 19.x ebuilds. Editing USE or IUSE in the VDB does
 not enable a compiler backend.
@@ -1109,7 +1112,7 @@ recovery store and its trust files. Editing a signed manifest invalidates it.
 
 Arise 0.0.67 and later can project a restore and a separate cleanup. Use the
 original pre-update set printed by the install or resume command. Keep the
-same root, VDB, world file, repository and configuration options.
+same root, VDB, world file, repository, and configuration options.
 
 ```sh
 arise recover plan-rollback "$SET"
@@ -1119,7 +1122,7 @@ arise --json recover plan-rollback "$SET"
 The preview verifies the signed set, substitutes the saved installed
 records by package and slot, then compares runtime dependencies before
 and after excluding matched additions. It never writes the VDB, restores
-files or removes packages.
+files, or removes packages.
 
 | Status | Meaning |
 | --- | --- |
@@ -1130,7 +1133,7 @@ files or removes packages.
 
 Only matched additions can appear in the suggested `--pretend uninstall`
 command. The preview withholds it for new runtime failures, direct world
-selections or unsafe current ELF removal order. It conservatively keeps
+selections, or unsafe current ELF removal order. It conservatively keeps
 selected slots across USE and subslot changes. Check system and custom sets
 separately. A receipt checks package metadata and cannot detect every local
 payload edit. Back up local data and review protected files before removal.
@@ -1153,7 +1156,7 @@ Each package gets a fresh comparison of installed files and VDB evidence.
 Matching archives are hard-linked after checking their original provenance
 and verified before publication. The new set signs both the original
 capture inputs and the new plan's fingerprints. It remains restorable if
-the first set is pruned. A changed or missing file, changed permissions
+the first set is pruned. A changed or missing file, changed permissions,
 or a changed VDB record can require a fresh archive. Allow space for
 those captures. A damaged matching archive stops publication.
 
@@ -1168,7 +1171,7 @@ as `/usr/bin`. When only directory timestamps or sizes differ, Arise signs
 the current values and the new payload digest in the set manifest and
 links the original archive. During restore it checks the evidence and
 applies the timestamps in staging before merging. The filesystem determines
-directory sizes. File data, ownership, permissions, extended attributes
+directory sizes. File data, ownership, permissions, extended attributes,
 and VDB records still have to match.
 
 **Keep a compatible static binary with your backups.** Sets that use this

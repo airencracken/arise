@@ -7,11 +7,11 @@ compare a specific task. Plan timings exclude downloads and compilation.
 
 Use **Play together** to start a row. Choose **Plan** to skip the searches.
 Each row has shared speed controls and each video has its own full screen
-control and transcript. We paced the scripted typing at about 12 characters
-per second and aligned Enter across each row. The quicker programs wait at
+control and transcript. Scripted typing starts together and runs at up to
+10 characters per second. Each row presses Enter together. The quicker programs wait at
 the prompt. At 1× the time from Enter to output follows each original
 recording. Read Bash's `real` lines for elapsed time. Video length includes
-typing, reading pauses and waiting for the other tools.
+typing, reading pauses, and waiting for the other tools.
 
 **Interrupted installs.** In two isolated test roots, a disposable Arise
 build called `/inject` kills itself after syncing package two of three,
@@ -24,27 +24,36 @@ in a separate guest. Interrupting just after the finalizing checkpoint
 instead leaves recovery paused for inspection, even after rollback.
 [Guest console excerpts](evidence/PRECOMMIT_2026-12-17.txt)
 
-**World recovery.** The last recording uses a copy of the
-[frozen workstation](audits/FROZEN_WORLD_2026-12-11.md) with 1,292 installed
-records. The original world preview exited 1. Portage reported a literal
-`${LLVM_MAJOR}` in LLVM's dependencies and a slot conflict. Arise found
-18 invalid fields in eight packages. The earlier audit counted 17.
-This run also checked Clang's `REQUIRED_USE`.
-We checked the repair plan against a reviewed copy before applying it.
-`/mnt` held a trusted snapshot with matching ebuilds. The same emerge
-command then exited 0 and listed 131 ebuilds. We show excerpts from the
-redirected output to keep the installed package list private. Comparing
-the installed databases showed exactly 18 changed files. A second repair
-on another copy produced byte-identical files.
+**World previews on a damaged system.** Two copies of the same
+[frozen workstation](audits/FROZEN_WORLD_2026-12-11.md) started with
+1,292 installed records. Select **Details** to compare the results.
+Portage reported an invalid `${LLVM_MAJOR}` atom and a slot conflict.
+The Arise development build proposed **142 actions and deferred 13**.
+Both ran `-puDN --complete-graph --backtrack=20 @world`. A successful
+preview does not establish that the packages will build or install.
 
-This is one recovery, separate from the speed tests. No packages were
-installed or removed. Rebuild the eight packages to restore USE and ABI
-bindings. The 145 older build markers are a separate advisory.
+**Arise-only repair.** On the Arise copy, `doctor vdb` found 18 invalid
+fields across eight packages. We compared the saved plan with a reviewed
+copy before applying it. The trusted snapshot at `/mnt` had matching
+ebuilds. The repair changed only those 18 metadata files. The result
+matched the earlier repair byte for byte. Arise repeated the preview
+without invoking emerge. The same 142 actions passed independent validation.
+Terminal excerpts omit the workstation's package list.
+
+The database was readable again. The dependency audit went from 27 to
+39 findings. Eight parse errors disappeared and 20 Clang requirements
+became visible. Rebuild the eight reconstructed packages to recover USE
+and ABI bindings. The 145 older build markers are a separate advisory.
 [Read the repair guide](rescue.md#repair-installed-dependencies) before
 working on your own system.
 
-**Search.** Each tool starts three times, once each for Firefox, Chromium
-and Thunderbird. All three returned the same 3, 3 and 4 names respectively,
+The full Portage recording log also preserves a separate handoff test.
+After Arise 0.1.0 repaired that copy, the original emerge command exited
+successfully and listed 131 ebuilds. No packages were installed or removed
+in either test.
+
+**Search.** Each tool starts three times, once each for Firefox, Chromium,
+and Thunderbird. All three returned the same 3, 3, and 4 names respectively,
 including masked results. The frozen Gentoo tree is dated November 18, 2026.
 It has a different repository selection from the seven-result Firefox
 benchmark below. Arise uses an existing index. The programs print different
@@ -60,19 +69,19 @@ emerge use `--complete-graph --backtrack=100`. The comparison checks
 package versions and action types. Order and internal checks can differ.
 
 **How to read the times.** Search and planning show individual warm runs, separate from
-the medians on this page. We used Arise 0.1.0, Portage 3.0.82.2 and
+the medians on this page. We used Arise 0.1.0, Portage 3.0.82.2, and
 pkgcore 0.12.47 on a Ryzen 7 PRO 4750U with an empty installed database
 in isolated roots. Each workload ran once to warm caches and once to
 record. We timed process startup through exit, including output, with
-no downloads, compilation or installation.
+no downloads, compilation, or installation.
 
 To repeat, run the [recorder](../site/record_benchmarks.py) inside each
 prepared root with its matching index. Supply `search` or `plan` and save
 stdout to a JSON file. The [renderer](../site/render_benchmarks.py) reads
 the checked-in logs in `site/assets/replays/` and writes silent 60 fps
-MP4s and posters using pyte, Pillow, DejaVu Sans Mono, fontconfig and
+MP4s and posters using pyte, Pillow, DejaVu Sans Mono, fontconfig, and
 FFmpeg. Rendering the recovery log requires no access to the workstation.
-The comparison recorder rejects failed commands, duplicate rows and
+The comparison recorder rejects failed commands, duplicate rows, and
 mismatched results.
 
 ## Equivalent pretend plans and searches
@@ -95,22 +104,38 @@ commands' elapsed milliseconds in execution order.
 
 ## Planning a world update
 
-**The December 11 world speedup did not reproduce.** On the same frozen
-workstation control with eight damaged records excluded and 24 older
-build markers hidden, emerge planned 132 actions. The development build
-of Arise also selected `dev-lang/rust-bin-1.97.1` for a Firefox dependency
-alternative and rejected its
-133-action plan. Validation reported one dependency ordering issue for
-Firefox and nine removal ordering issues involving Vim, Qt, Subversion,
-KGuiAddons and VLC. There is no comparable speedup for this run.
-The [original audit](audits/FROZEN_WORLD_2026-12-11.md) preserves the
-older measurements and the differences on the unmodified system.
+**The development build verified 119 of the 132 actions in the Portage
+preview.** This control excluded eight damaged records and hid 24 older
+Arise build markers. It differs from the recordings above. There is no
+like-for-like speed comparison for the unrestricted request.
 
-Reusing parsed dependencies, profile decisions and candidate lists
-across retries reduced median time to **report that failure** from
-9.564 s to 6.396 s in three alternating pairs after warm-up. Both builds
-used all 20 retries and returned the same actions, decisions and validation
-findings. [Raw measurements](evidence/RECHECK_2026-12-17.json)
+The [earlier recheck](evidence/RECHECK_2026-12-17.json) failed ten ordering
+checks. Repeated retries selected an additional Rust binary through a
+Firefox alternative. The new retry keeps installed providers available
+when removal hooks still need them. It resolves the same world and system
+requests again and checks the resulting plan independently.
+
+| Replacement cycle | Actions deferred |
+| --- | ---: |
+| Vim and vim-core | 2 |
+| Firefox and its language packs | 2 |
+| Qt libraries, tools, translations, and the VLC rebuild | 8 |
+| libutf8proc | 1 |
+
+With the eleven affected slots excluded in emerge, the managers agreed
+on 118 package versions. Arise also rebuilt Subversion for an outdated
+phase environment marker. Hiding only that additional marker in a
+disposable control produced identical sets of 118 versions. No removal
+check was disabled. The original request still needs a safe sequence for
+the remaining 13 actions.
+
+**Reading the index faster.** Reusing the decoder for matching metadata
+schemas reduced median wall time from **2.107 s to 1.766 s** on the
+119-action preview. Five pairs alternated execution order after one warm-up
+pair. Both builds produced identical ordered actions, warnings, retry
+decisions, and validation results. The 25 existing dependency findings
+remained unchanged. [Samples and controls](evidence/WORLD_ORDER_2026-12-17.json)
+and [original audit](audits/FROZEN_WORLD_2026-12-11.md).
 
 In a separate ten-choice case, both tools selected the same 21 package versions.
 Arise needed no retries. Portage needed 30 and stopped at the default limit
@@ -192,7 +217,7 @@ checks one file against 250 packages with 400 paths each and a
 | Find other owners before removal | 140.8 ms | 26.4 ms | 58.1 → 14.3 MB |
 
 These are scan times only. Both operations read installed metadata.
-They exclude fixture setup, payload changes and journal writes.
+They exclude fixture setup, payload changes, and journal writes.
 
 ```sh
 go test ./internal/merge -run '^$' -bench '^Benchmark(CollisionPreflight|RemovalOwners)$' -benchtime=6x -count=7 -benchmem -cpu=1
@@ -217,7 +242,7 @@ be available when a package needs them.
 [BenchmarkPhaseSchedule](../internal/resolve/phase_order_bench_test.go)
 orders and checks synthetic EAPI 8 actions with a runtime dependency chain
 and a tree of build dependencies. It excludes repository loading, package
-selection, saved plan validation and all build work. Run it with one Go
+selection, saved plan validation, and all build work. Run it with one Go
 execution thread and take the median of five samples.
 
 ```sh
@@ -245,7 +270,7 @@ a possible provider becomes available.
 Five samples on December 15, 2026, with Arise `1fc75f9`, Go 1.27.5
 and a Ryzen 7 PRO 4750U on Linux amd64. The graph was already in memory.
 Timings exclude reading the installed database, scanning ELF files,
-validating the saved plan and running hooks. All package identities and
+validating the saved plan, and running hooks. All package identities and
 positions were checked separately.
 
 ```sh
@@ -257,7 +282,7 @@ go test ./internal/resolve -run '^$' -bench '^BenchmarkUnmergeChain$' -benchtime
 Across six repositories with 37,636 versions, a warm `arise index` refresh
 fell from **22.34 s to 7.02 s** (3.18×). These are the medians of three
 unchanged refreshes per development build on a Ryzen 7 PRO 4750U, with
-`GOMAXPROCS=8`, separate indexes and the same local repositories.
+`GOMAXPROCS=8`, separate indexes, and the same local repositories.
 
 | Build | Three refreshes in seconds |
 | --- | --- |
@@ -293,7 +318,7 @@ before and 52.8 ms after. These are medians of three runs with three
 iterations each on a Ryzen 7 PRO 4750U, with `GOMAXPROCS=6`. The baseline
 was `69e6ad7` with the benchmark added. The file compresses unusually well.
 This measures total Go allocations and archive creation time. Peak memory,
-compilation and installation are outside the measurement.
+compilation, and installation are outside the measurement.
 
 ```sh
 GOMAXPROCS=6 go test ./internal/binpkg -run '^$' -bench '^BenchmarkGPKGCreation$' -benchtime=3x -count=3
@@ -320,13 +345,13 @@ slots until late in the build. The test measures overlap. Actual compile times d
 
 An offline Gentoo guest rebooted after the first commit of a 95-action
 update. All 94 remaining actions matched the preview. After completion
-and another reboot, dependency, installed database and LLVM checks passed.
+and another reboot, dependency, installed database, and LLVM checks passed.
 Eight existing ELF findings and eight protected configuration updates
 remained. Rollback restored 80 predecessors. Fifteen new installations
 needed separate review. [Interruption and rollback test](audits/STABILIZATION_0.0.67.md)
 
 Dependency-aware parallel preparation with serialized commits, installed
-lifecycle execution, durable journals and recovery all have separate
+lifecycle execution, durable journals, and recovery all have separate
 failure tests. General Portage execution parity is not claimed.
 Read the [compatibility guide](compatibility/PORTAGE_COMPATIBILITY_MATRIX.md)
 before relying on a repair.

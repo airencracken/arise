@@ -27,7 +27,7 @@ test("PMS section search distinguishes 8.2.1 from 8.2.10", () => {
 	assert.equal(matches("2.1").length, 0);
 });
 
-test("disagreement filters combine tools, topic, EAPI and literal input", () => {
+test("disagreement filters combine tools, topic, EAPI, and literal input", () => {
 	const rows = [
 		{dataset: {kind: "use", tools: "pkgcore", apis: "7 8"}, textContent: "^^ ( a? ( b ) )"},
 		{dataset: {kind: "version", tools: "portage pkgcore", apis: "7 9"}, textContent: "=cat/lib-1.01*"},
@@ -68,10 +68,11 @@ test("shared controls wait for all videos and cancel pending starts", async () =
 	const controls = {"[data-play]": {}, "[data-pause]": {}, ".replay-controls": {}, '[role="status"]': {}};
 	const lists = {"[data-rate]": rates, "[data-seek]": [jump], video: videos};
 	const row = {querySelector: key => controls[key], querySelectorAll: key => lists[key]};
+	let tick;
 	const document = {querySelectorAll: () => [row]};
 	const script = fs.readFileSync(path.join(__dirname, "assets", "site.js"), "utf8");
 	vm.runInNewContext(script.slice(script.indexOf("function setupReplays"), script.indexOf("const search =")),
-		{document, AbortController});
+		{document, AbortController, requestAnimationFrame: fn => { tick = fn; }});
 	rates[2].onclick();
 	videos[2].readyState = 1;
 	const pending = jump.onclick();
@@ -84,8 +85,23 @@ test("shared controls wait for all videos and cancel pending starts", async () =
 	videos[1].onratechange();
 	assert.equal(rates[1]["aria-pressed"], "true");
 	assert.ok(videos.every(v => v.playbackRate === 0.5));
+	// Simulate one decoder stalling, then catching up without a seek.
+	videos[0].currentTime += 0.01;
+	videos[1].currentTime += 0.15;
+	tick();
+	assert.deepEqual(videos.map(v => v.paused), [false, true, false]);
+	videos[0].currentTime = videos[2].currentTime = 12.64;
+	tick();
+	assert.ok(videos.every(v => !v.paused && v.playbackRate === 0.5));
+	assert.equal(videos[1].currentTime, 12.65);
+	videos[1].currentTime = 16;
+	videos[1].dispatchEvent(new Event("seeking"));
+	videos[2].dispatchEvent(new Event("canplay"));
+	await new Promise(resolve => setImmediate(resolve));
+	assert.ok(videos.every(v => v.currentTime === 16 && !v.paused));
 	const cancelled = jump.onclick();
 	controls["[data-pause]"].onclick();
+	tick();
 	videos[2].dispatchEvent(new Event("canplay"));
 	await cancelled;
 	assert.ok(videos.every(v => v.paused));

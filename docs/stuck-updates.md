@@ -1,9 +1,11 @@
 # When Portage can’t update world
 
-If `emerge` reports a slot conflict, a masked dependency or an unsatisfied
+If `emerge` reports a slot conflict, a masked dependency, or an unsatisfied
 requirement, start by separating two questions. **Is the installed system
 already inconsistent? Which change would break the proposed update?**
-You can use Arise to investigate both and still have Portage do the upgrade.
+You can diagnose the problem, repair the system, and finish the update
+with Arise. Returning to Portage is optional. If Portage already has an
+active queue, resolve that interruption first.
 
 These commands use Arise 0.0.67 or later on the running system. If emerge
 cannot start, use the [static binary and recovery checks](rescue.md#start-when-emerge-cannot-run).
@@ -71,6 +73,19 @@ arise --verbose solve @world
 Look for an additional consumer rebuild, a version held back, or repairs
 needed before the world stage. A hold only applies to that proposal.
 Neither command changes packages or passes its choices to emerge.
+
+## Check for deferred updates
+
+With the development build, run `arise --verbose -puDN @world`. A
+**Partial @world update** warning lists the versions left out. Read the
+phase errors above it. An old package may need a specific library during
+removal while its replacement already needs the newer library. Arise
+can retain those slots and verify the remaining actions separately.
+
+Review the omitted versions for security updates before proceeding.
+Rerun the preview after the independent upgrades. For a package still
+held back, request its exact version with `--pretend` to inspect the
+conflict. Explicit targets and resumed plans cannot use this fallback.
 
 ## Spend more time on a difficult conflict
 
@@ -140,7 +155,7 @@ to see which constraints remain.
 
 ## Preview the smallest repair
 
-After correcting a rule, try the original emerge preview again. If the
+After correcting a rule, repeat the Arise preview. If the
 installed system itself needs repair, inspect the proposed stages.
 
 ```sh
@@ -148,7 +163,7 @@ arise doctor deps --suggest
 arise --verbose rescue plan
 ```
 
-Check every proposed removal against your world selections, services and
+Check every proposed removal against your world selections, services, and
 local software. Use `arise why` on a package before considering its removal.
 If you only need to rebuild one consumer, preview that slot and its
 prerequisites separately. For the example above, use
@@ -158,29 +173,48 @@ arise --pretend --oneshot --complete-graph install sci-ml/llama-cpp:0
 ```
 
 **Stop if the plan is unverified.** A bounded search can run out of
-options. Recheck the named package, profile, masks and USE requirements.
+options. Recheck the named package, profile, masks, and USE requirements.
 If the failure persists, include both previews in a [bug report](bug-report.md).
 Avoid forcing a merge with `--nodeps` or uninstalling a list copied from
 solver output.
 
 For a verified repair, back up the installed database, world files,
-configuration and application data. Check `arise recover status` for
+configuration, and application data. Check `arise recover status` for
 unfinished Arise transactions. Follow the [review and approval steps](rescue.md#apply-a-reviewed-repair)
 to preview exactly what Arise would execute. A solver report alone cannot
 authorize a repair. Keep the first recovery set path for
 [rollback review](rescue.md#preview-a-rollback).
 
-## Hand the update back to Portage
+## Finish the update with Arise
 
-After each change, compare the findings with your starting point.
-Repeat your original emerge command with `--pretend` and the same options.
-For a deep world update with USE changes, run
+After each repair, compare the findings with your starting point. Once
+the blocking issue is resolved, save a fresh preview under an unused name.
 
 ```sh
 arise doctor rescue
+arise --pretend --update --deep --newuse --save-plan world-review-1 @world
+```
+
+Review the package versions, rebuilds, removals, USE changes, and warnings.
+Stop if verification fails. If Arise defers an update, decide whether the
+remaining changes are useful on their own. Check whether a deferred
+package needs a security fix before proceeding.
+
+To run the reviewed transaction, use
+`arise --ask --update --deep --newuse --approve-plan world-review-1 @world`.
+If the plan changes, save a new preview and review it again. After the
+update, run `arise doctor rescue`, check affected services, and repeat
+`arise -puDN @world` to see what remains.
+
+## Hand the update back to Portage
+
+**Optional.** If you normally use Portage, you can return to it after
+the repair instead. Finish any active Arise transaction first. Repeat
+your original emerge command in pretend mode and review its own proposal.
+
+```sh
 emerge --pretend --verbose --update --deep --newuse @world
 ```
 
-Check that the original blocker is gone and that the proposed rebuilds,
-downgrades and USE changes make sense before proceeding with Portage.
-If a different conflict appears, trace that consumer next.
+Check that the original blocker is gone. The package managers can choose
+different updates. An Arise approval applies only to the Arise plan.

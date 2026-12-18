@@ -270,7 +270,7 @@ def interruption_session(data, name):
 	return events
 
 
-KEY_US = 85_000
+KEY_US = 100_000
 
 
 def exchanges(events):
@@ -299,43 +299,71 @@ def exchanges(events):
 		yield typing, response
 
 
-def paced_sessions(sessions):
+def paced_sessions(sessions, *, reading_us=0):
 	"""Synchronize Enter across a row. Never stretch a command's response."""
 	streams = [exchanges(events) for events in sessions]
 	output = [next(stream) for stream in streams]
 	ends = [events[-1][0] for events in output]
 	starts = []
 	for group in zip(*streams, strict=True):
-		# Each shell echoes one character at a time. Longer commands begin
-		# typing earlier. Keep at least 1.5 seconds to read the last output.
+		# Each shell echoes one character at a time. Stretch shorter commands
+		# over the same typing window. Keep at least 1.5 seconds to read the last output.
 		pause = 500_000
 		if starts:
 			gaps = [typing[0][0] - previous for (typing, _), previous in zip(group, ends)]
 			pause = max(1_500_000, *gaps)
 		start = max(events[-1][0] for events in output) + pause
 		enter = start + max(len(typing) for typing, _ in group) * KEY_US
+		span = enter - start - KEY_US
 		starts.append(start)
 		ends = []
 		for events, (typing, response) in zip(output, group):
 			for i, (_, char) in enumerate(typing):
 				if len(char) != 1:
 					raise ValueError("Expected one echoed keystroke")
-				events.append([enter - (len(typing)-i)*KEY_US, char])
+				events.append([start + i * span // max(1, len(typing)-1), char])
 			events.extend([enter + stamp - response[0][0], chunk] for stamp, chunk in response)
 			ends.append(response[-1][0])
 	# Hold the quicker tools on their final prompt until all are done.
-	finish = max(events[-1][0] for events in output)
+	finish = max(events[-1][0] for events in output) + reading_us
 	for events in output:
 		if events[-1][0] != finish:
 			events.append([finish, ""])
 	return output, starts
 
 
-def recovery_chapters(commands, starts):
-	commands = [(t, line, code) for t, (_, line, code) in zip(starts, commands, strict=True)]
-	exits = [t for t, line, _ in commands if line == 'echo "emerge exit $?"']
-	diagnosis = next(t for t, line, _ in commands if line.startswith("arise doctor vdb"))
-	return [("Failure", exits[0]/1e6), ("Repair", diagnosis/1e6), ("Retry result", exits[1]/1e6)]
+def arise_world_session(data, *, repair):
+	"""Verify operator commands, exit codes, and the limits of each preview."""
+	events = verified_terminal(data)
+	log = "after" if repair else "before"
+	expected = []
+	evidence = []
+	if repair:
+		expected = [
+			("arise doctor vdb > diagnosis", 1),
+			("sed -n '1,3p; /llvm-core/p' diagnosis", 0),
+			("arise --pretend --save-plan ./review-plan.json maintain vdb --fix --from-repo /mnt", 0),
+			("arise --approve-plan ./review-plan.json maintain vdb --fix --from-repo /mnt > result", 0),
+			("tail -1 result", 0),
+			("arise doctor vdb", 0),
+		]
+		evidence.extend(["18 invalid dependency fields in 8 packages", "18 fields across 8 packages",
+			"Rebuild each reconstructed package", "No invalid records found"])
+	expected.extend([
+		(f"time arise -puDN --complete-graph --backtrack=20 @world > {log} 2>&1", 0),
+		('echo "arise exit $?"', 0),
+		(f"sed -n '/^Proposed/p;/^Total/p;/pre-existing/p;s/ actions because.*/ actions/p' {log}", 0),
+	])
+	if [(cmd, code) for _, cmd, code in data["commands"]] != expected:
+		raise ValueError("Unexpected commands in Arise world preview")
+	evidence.extend(["arise exit 0", "142 install, 0 uninstall, 0 conflicts",
+		f"{39 if repair else 27} pre-existing validation issues remain", "Partial @world update: deferred 13 actions"])
+	text = transcript(events)
+	for line in evidence:
+		_, found, text = text.partition(line)
+		if not found:
+			raise ValueError(f"Missing world evidence: {line}")
+	return events
 
 
 def recordings(folder):
@@ -358,8 +386,23 @@ def recordings(folder):
 		yield name, trials[name]["version"], [events], [
 			("Interruption", 0), ("Rollback", starts[4]/1e6), ("Resume", starts[6]/1e6)]
 	recovery = json.loads((folder / "recovery.json").read_bytes())
-	sessions, starts = paced_sessions([recovery_session(recovery)])
-	yield "recovery", recovery["version"], sessions, recovery_chapters(recovery["commands"], starts)
+	# Cut at the first prompt before any repair. Preserve the full earlier
+	# capture as downloadable evidence of the separate Portage retry.
+	before = [event for event in recovery_session(recovery) if event[0] < recovery["commands"][3][0]]
+	world = json.loads((folder / "world.json").read_bytes())
+	aligned, _ = paced_sessions([before, arise_world_session(world, repair=False)], reading_us=5_000_000)
+	# Jump to the results, skipping the commands used to extract them.
+	commands = exchanges([event for event in aligned[1] if event[1]])
+	next(commands)
+	_, status, details = [response[0][0] for _, response in commands]
+	jumps = [("Preview", 0), ("Exit codes", status/1e6), ("Details", details/1e6)]
+	yield "recovery", recovery["version"].split(" / ")[-1].strip(), [aligned[0]], jumps
+	yield "world", world["version"], [aligned[1]], jumps
+	repair = json.loads((folder / "repair.json").read_bytes())
+	sessions, starts = paced_sessions([arise_world_session(repair, repair=True)], reading_us=5_000_000)
+	yield "repair", repair["version"], sessions, [
+		("Diagnosis", 0), ("Preview repair", starts[2]/1e6), ("Apply", starts[3]/1e6),
+		("Recheck", starts[5]/1e6), ("World plan", starts[6]/1e6)]
 
 
 def samples(workload, batches):

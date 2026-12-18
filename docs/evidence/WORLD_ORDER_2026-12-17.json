@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-17",
+  "platform": "Gentoo amd64, Ryzen 7 PRO 4750U",
+  "GOMAXPROCS": 6,
+  "CGO_ENABLED": 0,
+  "installed_records": 1284,
+  "build_sha256": {
+    "per_record": "5565bb2aa06aacf8fee6480868c44a436db140d4c16d27f2a6d263fbd67ee63c",
+    "per_worker": "cb7f06def5a503ef9da31fabead8c32ace2d0f2e5479937eb1da49e490cf6222"
+  },
+  "arguments": "--json --include-validation-fixture --complete-graph --pretend --update --deep --newuse --backtrack=20 @world",
+  "warmup_round": 0,
+  "runs": [
+    {
+      "round": 0,
+      "decoder": "per_record",
+      "ms": 2292
+    },
+    {
+      "round": 0,
+      "decoder": "per_worker",
+      "ms": 1855
+    },
+    {
+      "round": 1,
+      "decoder": "per_worker",
+      "ms": 1774
+    },
+    {
+      "round": 1,
+      "decoder": "per_record",
+      "ms": 2158
+    },
+    {
+      "round": 2,
+      "decoder": "per_record",
+      "ms": 2107
+    },
+    {
+      "round": 2,
+      "decoder": "per_worker",
+      "ms": 1785
+    },
+    {
+      "round": 3,
+      "decoder": "per_worker",
+      "ms": 1766
+    },
+    {
+      "round": 3,
+      "decoder": "per_record",
+      "ms": 2072
+    },
+    {
+      "round": 4,
+      "decoder": "per_record",
+      "ms": 2155
+    },
+    {
+      "round": 4,
+      "decoder": "per_worker",
+      "ms": 1766
+    },
+    {
+      "round": 5,
+      "decoder": "per_worker",
+      "ms": 1759
+    },
+    {
+      "round": 5,
+      "decoder": "per_record",
+      "ms": 2077
+    }
+  ],
+  "median_ms": {
+    "per_record": 2107,
+    "per_worker": 1766
+  },
+  "arise_actions": 119,
+  "arise_deferred": 13,
+  "arise_preexisting": 25,
+  "arise_backtracks": 1,
+  "ordered_actions_sha256": "d149f054428a74a466abcfb06c1955f7fe872632f284b490448ce1a95a2b84ee",
+  "validated": true,
+  "portage_version": "3.0.82.2",
+  "portage_full": 132,
+  "portage_exclude": [
+    "dev-libs/libutf8proc:0",
+    "app-editors/vim-core:0",
+    "app-editors/vim:0",
+    "dev-qt/qtbase:6",
+    "dev-qt/qtshadertools:6",
+    "dev-qt/qtsvg:6",
+    "dev-qt/qtdeclarative:6",
+    "dev-qt/qt5compat:6",
+    "dev-qt/qttools:6",
+    "www-client/firefox:esr",
+    "www-client/firefox-l10n:0"
+  ],
+  "portage_restricted": 118,
+  "arise_only_rebuild": "dev-vcs/subversion-1.14.5-r3",
+  "matched_cpvs_without_subversion_marker": 118,
+  "matched_sorted_cpvs_sha256": "34250558e10b574f659b53fe3773c05eec3f1fe22b779c71791500463eb85155"
+}

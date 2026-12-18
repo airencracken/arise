@@ -126,14 +126,17 @@ def chart(label, row, indices):
 
 def replays():
 	titles = {"arise": "Arise", "portage": "Portage", "pkgcore": "pkgcore",
-		"source": "Source install", "binary": "Binary install", "recovery": "World recovery"}
+		"source": "Source install", "binary": "Binary install", "recovery": "emerge · exit 1",
+		"world": "Arise · partial plan", "repair": "Arise · metadata repair"}
 	rows = (
 		("Search and dependency planning", ("arise", "portage", "pkgcore"),
 			"Watch the three tools start each task together. Bash shows elapsed time. Use full screen or the transcripts for detail."),
 		("Recover an interrupted install", ("source", "binary"),
 			"We killed a test build after it wrote the second package. Watch Arise roll it back and resume the two remaining installs."),
-		("Unblock a world update", ("recovery",),
-			"On a workstation copy, emerge failed on damaged metadata. After Arise repaired 18 fields in eight packages, the same preview succeeded. Those packages still need rebuilding."),
+		("One broken workstation, two world previews", ("recovery", "world"),
+			"Both start with the same damaged records. Jump to Details to see emerge stop on an invalid LLVM dependency and Arise propose 142 actions with 13 deferred. Neither run installs packages."),
+		("Repair the records with Arise alone", ("repair",),
+			"Arise finds 18 invalid fields, previews a repair from a trusted snapshot, and applies the reviewed plan. It checks the database and plans @world again without calling emerge. Eight packages still need rebuilding."),
 	)
 	clips = {key: (version, sessions, chapters) for key, version, sessions, chapters in recordings(SITE / "assets/replays")}
 	groups = []
@@ -154,7 +157,8 @@ def replays():
 				logs = '<a href="assets/replays/search.json">Search log</a><a href="assets/replays/plan.json">Plan log</a>'
 			else:
 				caption = escape(version)
-				logs = f'<a href="{base}.json">Recording log</a>'
+				label = "Full log including Portage retry" if name == "recovery" else "Recording log"
+				logs = f'<a href="{base}.json">{label}</a>'
 			figures.append(f"""<figure id="film-{name}">
 				<strong>{titles[name]}</strong>
 				<video controls muted playsinline preload="none" width="1440" height="864" poster="{base}.png"
@@ -232,8 +236,8 @@ def commands():
 		<h1>Command reference</h1>
 		<p>Browse all {len(entries)} commands from <code>arise help</code>. Brackets show optional arguments. Replace placeholders before running a command.</p>
 		<div id="filter" hidden>
-			<label for="command-filter">Filter by command, option or Gentoo tool</label>
-			<input id="command-filter" type="search" placeholder="Try doctor, --owner or genlop" autocomplete="off">
+			<label for="command-filter">Filter by command, option, or Gentoo tool</label>
+			<input id="command-filter" type="search" placeholder="Try doctor, --owner, or genlop" autocomplete="off">
 			<p role="status"></p>
 		</div>
 		{"".join(items)}
@@ -295,7 +299,7 @@ def case_matrix():
 <h2 id="test-matrix">Test matrix</h2>
 <p><a href="pms-results.html">See the recorded results</a> or download the
 <a download href="pms-run.jsonl">Go events</a>, <a download href="pms-guest.txt">guest checks</a>,
-<a download href="pms-userpriv.txt">privilege transcript</a> and
+<a download href="pms-userpriv.txt">privilege transcript</a>, and
 <a download href="pms-environments.txt">split and merged /usr checks</a>.
 Replay the <a download href="pms-profile-inputs.jsonl">76 profile inputs</a> or the
 <a download href="pms-metadata.jsonl">nine ebuild metadata inputs</a> with Gentooling.
@@ -325,12 +329,12 @@ The file lists required cases and references. Run the suites above to collect re
 <a download href="pms-prose.tsv">guarantees and errors</a>,
 <a download href="pms-steps.tsv">algorithm steps and variable descriptions</a>,
 <a download href="pms-passages.tsv">prose review by chapter</a>,
-<a download href="library-destinations.tsv">library helper comparison</a> and
+<a download href="library-destinations.tsv">library helper comparison</a>, and
 <a download href="interactive-plans.tsv">interactive package plans</a> as TSV.
 See the <a href="pms-review.html">conformance review</a> for scope and remaining checks.</p>
 <p>Download the <a download href="pms-variables.jsonl">phase variable expectations (JSON Lines)</a>
 or see <a href="phase-environment.html">how to check shell and child process values</a>.</p>
-<p>Each PMS case labeled 7, 8 or 9 links to its edition of the specification.
+<p>Each PMS case labeled 7, 8, or 9 links to its edition of the specification.
 Select an EAPI and search for <code>13.3.3</code> to check configuration
 protection, or <code>11.1.3</code> for Prefix paths.</p>
 <p>For chapters 2–14 we count the lowest-level sections that have at least
@@ -343,7 +347,7 @@ covers {reviewed:,} of {len(passages):,} recorded passages. See the
 <label>Suite<select id="case-track"><option value="">All suites</option>{options}</select></label>
 <label>EAPI<select id="case-eapi"><option value="">All</option>
 <option>7</option><option>8</option><option>9</option><option>Other</option></select></label>
-<label>Section, test or source file<input type="search" id="case-query" placeholder="Try RequiredUse"></label>
+<label>Section, test, or source file<input type="search" id="case-query" placeholder="Try RequiredUse"></label>
 <output id="case-count" aria-live="polite"></output>
 </div>
 <div class="table" id="case-list" tabindex="0" role="region" aria-label="Compatibility test cases">
@@ -422,7 +426,7 @@ def build():
 			nav = "docs"
 		elif name.startswith("release-"):
 			nav = "releases"
-		description = "Arise is an experimental Gentoo package manager for fast searches, reviewed repairs and system rescue even when Python or emerge cannot start."
+		description = "Arise is an experimental Gentoo package manager for fast searches, reviewed repairs, and system rescue even when Python or emerge cannot start."
 		page = template.substitute(title=escape(title if name == "index" else title + " · Arise"),
 			description=description if name == "index" else escape(title) + " · Arise documentation for Gentoo Linux.",
 			navigation=links(NAV, nav), repo=REPO, content=content)
