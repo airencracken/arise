@@ -250,15 +250,23 @@ dd { margin: 0 0 12px; }
 }
 
 .replay-heading { margin: 38px 0 10px; border-top: 1px solid var(--line); padding-top: 32px; }
-.replays { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; margin: 22px 0 10px; }
-.replays figure { margin: 0; min-width: 0; }
-.replays video { width: 100%; height: auto; display: block; background: #101d24; border-radius: 10px; }
-.replays figcaption, .replays figcaption div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
-.replays figcaption { margin-top: 12px; justify-content: space-between; color: var(--ink); font-size: 16px; }
-.replays figcaption a { font-size: 14px; }
-.replays figcaption div { width: 100%; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.replays figcaption b { font-weight: 600; color: var(--ink); }
-article .replays { grid-template-columns: 1fr; }
-@media (max-width: 920px) {
-	.replays { grid-template-columns: 1fr; }
+.replays { width: min(100%, 960px); margin: 24px auto 10px; font-size: 15px; color: var(--muted); }
+.replay-controls, .replay-controls > div, .replays figcaption div {
+	display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+}
+.replay-controls, .replays figcaption > div:first-child { justify-content: space-between; }
+.replays button { font-weight: 600; padding: 7px 12px; color: var(--ink); border-radius: 7px; }
+.replays button:hover { color: var(--link); background: var(--tint); }
+.replays [aria-pressed=true] { color: var(--paper); background: var(--ink); }
+.replays figure { margin: 12px 0 28px; scroll-margin-top: 100px; }
+.replays video { width: 100%; height: auto; display: block; background: #101b22; border-radius: 10px; }
+.replays figcaption { margin-top: 10px; display: grid; gap: 6px; font-variant-numeric: tabular-nums; }
+.replays figcaption > div { gap: 4px 16px; }
+.replays figcaption strong { color: var(--ink); font-size: 16px; }
+.replays .chapters button { color: var(--link); background: var(--tint); }
+.replays .chapters button:hover { text-decoration: underline; }
+@media (max-width: 620px) {
+	.replays { font-size: 14px; }
+	.replays button { padding: 8px; }
+	.replay-controls > div { gap: 2px; }
 }

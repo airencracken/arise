@@ -55,6 +55,69 @@ if (navigator.clipboard) {
 	}
 }
 
+const replays = document.querySelector(".replays");
+if (replays) {
+	const choices = replays.querySelectorAll("[aria-controls]");
+	const rates = replays.querySelectorAll("[data-rate]");
+	const videos = replays.querySelectorAll("video");
+	let speed = 1;
+	function setSpeed(rate) {
+		speed = rate;
+		for (const button of rates) {
+			button.setAttribute("aria-pressed", String(Number(button.dataset.rate) === rate));
+		}
+		for (const video of videos) {
+			if (video.defaultPlaybackRate !== rate) video.defaultPlaybackRate = rate;
+			if (video.playbackRate !== rate) video.playbackRate = rate;
+		}
+	}
+	function selectFilm(id) {
+		for (const button of choices) {
+			const figure = document.getElementById(button.getAttribute("aria-controls"));
+			figure.hidden = figure.id !== id;
+			if (figure.hidden) figure.querySelector("video").pause();
+			button.setAttribute("aria-pressed", String(!figure.hidden));
+		}
+	}
+	function linkedFilm() {
+		return Array.from(choices, button => button.getAttribute("aria-controls"))
+			.find(id => location.hash === "#" + id);
+	}
+	for (const button of choices) {
+		button.onclick = () => {
+			const id = button.getAttribute("aria-controls");
+			selectFilm(id);
+			history.replaceState(null, "", "#" + id);
+		};
+	}
+	for (const button of rates) {
+		button.onclick = () => setSpeed(Number(button.dataset.rate));
+	}
+	for (const video of videos) {
+		const figure = video.closest("figure");
+		video.onratechange = () => {
+			if (!figure.hidden && video.playbackRate !== speed) setSpeed(video.playbackRate);
+		};
+		for (const button of figure.querySelectorAll("[data-seek]")) {
+			button.onclick = () => {
+				video.currentTime = Number(button.dataset.seek);
+				video.play().catch(() => video.focus());
+			};
+		}
+		figure.querySelector(".chapters").hidden = false;
+	}
+	window.addEventListener("hashchange", () => {
+		const id = linkedFilm();
+		if (id) {
+			selectFilm(id);
+			replays.scrollIntoView();
+		}
+	});
+	selectFilm(linkedFilm() || choices[0].getAttribute("aria-controls"));
+	setSpeed(1);
+	replays.querySelector(".replay-controls").hidden = false;
+}
+
 const search = document.querySelector("#command-filter");
 if (search) {
 	const rows = Array.from(document.querySelectorAll("details"));

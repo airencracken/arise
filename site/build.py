@@ -13,7 +13,7 @@ from markdown_it import MarkdownIt
 
 from differences import difference_matrix, header_matrix, profile_matrix
 from pms import case_references, detailed_sections
-from record_benchmarks import verify
+from record_benchmarks import recordings, transcript
 
 SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
@@ -116,24 +116,45 @@ def chart(label, row, indices):
 
 
 def replays():
-	figures = []
-	for name, title in (("search", "Three package searches"), ("plan", "A 41-package plan")):
+	titles = {"arise": "Arise", "portage": "Portage", "pkgcore": "pkgcore", "recovery": "World recovery"}
+	figures, choices = [], []
+	for name, version, sessions, chapters in recordings(SITE / "assets/replays"):
 		base = f"assets/replays/{name}"
-		log = json.loads((SITE / (base + ".json")).read_text())
-		verify(name, log["runs"])
-		times = "".join(
-			f'<span>{escape(tool)} <b>{batch[-1]["end_us"]/1e6:.3f} s</b></span>'
-			for tool, batch in log["runs"].items())
-		figures.append(f"""<figure>
-			<video controls playsinline preload="none" width="1440" height="810" poster="{base}.png"
-				aria-label="{title}" aria-describedby="{name}-times" src="{base}.mp4">
-				<a href="{base}.mp4">Download {title.lower()}</a>
+		title = titles[name]
+		choices.append(f'<button aria-controls="film-{name}">{title}</button>')
+		text = "\n\n".join(transcript(events) for events in sessions)
+		(OUT / (base + ".txt")).write_text(version + "\n\n" + text + "\n")
+		if name == "recovery":
+			caption = "On a workstation copy, emerge failed on damaged metadata. After Arise repaired 18 fields in eight packages, the same world preview succeeded. Those packages still need rebuilding."
+			logs = '<a href="assets/replays/recovery.json">Recovery log</a>'
+		else:
+			times = re.findall(r"^real  ([0-9]+\.[0-9]{3}) s$", text, re.M)
+			caption = " · ".join(f"{label} {value} s" for label, value in zip(
+				("Firefox", "Chromium", "Thunderbird", "41-package plan"), times, strict=True))
+			logs = '<a href="assets/replays/search.json">Search log</a><a href="assets/replays/plan.json">Plan log</a>'
+		jumps = "".join(f'<button data-seek="{stamp:.4f}">{label}</button>' for label, stamp in chapters)
+		figures.append(f"""<figure id="film-{name}">
+			<video controls playsinline preload="none" width="1440" height="864" poster="{base}.png"
+				aria-label="{title}" aria-describedby="{name}-summary" src="{base}.mp4">
+				<a href="{base}.mp4">Download {title}</a>
 			</video>
-			<figcaption><strong>{title}</strong><a href="{base}.json">Timing log (JSON)</a>
-				<div id="{name}-times">{times}</div>
+			<figcaption>
+				<div><strong>{escape(version)}</strong>
+					<div class="chapters" hidden>Play from {jumps}</div>
+				</div>
+				<div id="{name}-summary">{caption}</div>
+				<div><a href="{base}.txt">Transcript</a><a href="{base}.mp4">MP4</a>{logs}</div>
 			</figcaption>
 		</figure>""")
-	return '<div class="replays">' + "".join(figures) + "</div>"
+	return f"""<div class="replays">
+		<div class="replay-controls" hidden>
+			<div role="group" aria-label="Recording">{"".join(choices)}</div>
+			<div role="group" aria-label="Playback speed">Speed
+				<button data-rate="1">1×</button><button data-rate="0.5">½×</button><button data-rate="0.25">¼×</button>
+			</div>
+		</div>
+		{"".join(figures)}
+	</div>"""
 
 
 def home():

@@ -14,20 +14,20 @@
           "--quiet",
           "firefox"
         ],
-        "start_us": 2,
-        "end_us": 591135,
+        "start_us": 1208007,
+        "end_us": 1901632,
         "exit_code": 0,
         "rows": [
           [
-            487158,
+            1748053,
             "www-client/firefox"
           ],
           [
-            491025,
+            1756907,
             "www-client/firefox-bin"
           ],
           [
-            505716,
+            1773970,
             "www-client/firefox-l10n"
           ]
         ]
@@ -39,20 +39,20 @@
           "--quiet",
           "chromium"
         ],
-        "start_us": 591172,
-        "end_us": 1156526,
+        "start_us": 4079272,
+        "end_us": 5710452,
         "exit_code": 0,
         "rows": [
           [
-            981421,
+            5180070,
             "games-action/chromium-bsu"
           ],
           [
-            1023522,
+            5296519,
             "media-video/ffmpeg-chromium"
           ],
           [
-            1060628,
+            5405568,
             "sec-policy/selinux-chromium"
           ]
         ]
@@ -64,24 +64,24 @@
           "--quiet",
           "thunderbird"
         ],
-        "start_us": 1156562,
-        "end_us": 1759199,
+        "start_us": 7954460,
+        "end_us": 9710422,
         "exit_code": 0,
         "rows": [
           [
-            1590048,
+            9206446,
             "mail-client/thunderbird"
           ],
           [
-            1593940,
+            9219522,
             "mail-client/thunderbird-bin"
           ],
           [
-            1602280,
+            9246953,
             "mail-client/thunderbird-l10n"
           ],
           [
-            1663809,
+            9418186,
             "sec-policy/selinux-thunderbird"
           ]
         ]
@@ -95,20 +95,20 @@
           "-n",
           "*firefox*"
         ],
-        "start_us": 3,
-        "end_us": 343756,
+        "start_us": 1271904,
+        "end_us": 2332985,
         "exit_code": 0,
         "rows": [
           [
-            296658,
+            2184032,
             "www-client/firefox"
           ],
           [
-            296669,
+            2184032,
             "www-client/firefox-bin"
           ],
           [
-            296672,
+            2184032,
             "www-client/firefox-l10n"
           ]
         ]
@@ -120,20 +120,20 @@
           "-n",
           "*chromium*"
         ],
-        "start_us": 343794,
-        "end_us": 686095,
+        "start_us": 4571390,
+        "end_us": 5532374,
         "exit_code": 0,
         "rows": [
           [
-            641125,
+            5413717,
             "games-action/chromium-bsu"
           ],
           [
-            641135,
+            5413717,
             "media-video/ffmpeg-chromium"
           ],
           [
-            641138,
+            5413717,
             "sec-policy/selinux-chromium"
           ]
         ]
@@ -145,24 +145,24 @@
           "-n",
           "*thunderbird*"
         ],
-        "start_us": 686142,
-        "end_us": 1030500,
+        "start_us": 7840628,
+        "end_us": 8796074,
         "exit_code": 0,
         "rows": [
           [
-            986014,
+            8636620,
             "mail-client/thunderbird"
           ],
           [
-            986024,
+            8636620,
             "mail-client/thunderbird-bin"
           ],
           [
-            986026,
+            8636620,
             "mail-client/thunderbird-l10n"
           ],
           [
-            986029,
+            8636620,
             "sec-policy/selinux-thunderbird"
           ]
         ]
@@ -175,20 +175,20 @@
           "search",
           "firefox"
         ],
-        "start_us": 3,
-        "end_us": 64704,
+        "start_us": 959683,
+        "end_us": 1017022,
         "exit_code": 0,
         "rows": [
           [
-            32738,
+            1008386,
             "www-client/firefox"
           ],
           [
-            32765,
+            1008450,
             "www-client/firefox-bin"
           ],
           [
-            32796,
+            1008591,
             "www-client/firefox-l10n"
           ]
         ]
@@ -199,20 +199,20 @@
           "search",
           "chromium"
         ],
-        "start_us": 64739,
-        "end_us": 167414,
+        "start_us": 2944829,
+        "end_us": 2994874,
         "exit_code": 0,
         "rows": [
           [
-            125003,
+            2985797,
             "games-action/chromium-bsu"
           ],
           [
-            125053,
+            2985797,
             "media-video/ffmpeg-chromium"
           ],
           [
-            125141,
+            2985901,
             "sec-policy/selinux-chromium"
           ]
         ]
@@ -223,28 +223,1586 @@
           "search",
           "thunderbird"
         ],
-        "start_us": 167463,
-        "end_us": 202723,
+        "start_us": 4988609,
+        "end_us": 5043934,
         "exit_code": 0,
         "rows": [
           [
-            198667,
+            5029194,
             "mail-client/thunderbird"
           ],
           [
-            198704,
+            5029194,
             "mail-client/thunderbird-bin"
           ],
           [
-            198719,
+            5029256,
             "mail-client/thunderbird-l10n"
           ],
           [
-            198738,
+            5029330,
             "sec-policy/selinux-thunderbird"
           ]
         ]
       }
+    ]
+  },
+  "columns": 96,
+  "rows": 24,
+  "sessions": {
+    "emerge": [
+      [
+        4030,
+        "\u001b]133;D;0\u0007\u001b[1;36mgentoo\u001b[0m \u001b[1;34m~\u001b[0m $ "
+      ],
+      [
+        404466,
+        "t"
+      ],
+      [
+        426673,
+        "i"
+      ],
+      [
+        448929,
+        "m"
+      ],
+      [
+        471292,
+        "e"
+      ],
+      [
+        493782,
+        " "
+      ],
+      [
+        515993,
+        "e"
+      ],
+      [
+        538402,
+        "m"
+      ],
+      [
+        560640,
+        "e"
+      ],
+      [
+        582881,
+        "r"
+      ],
+      [
+        605119,
+        "g"
+      ],
+      [
+        627587,
+        "e"
+      ],
+      [
+        649823,
+        " "
+      ],
+      [
+        672361,
+        "-"
+      ],
+      [
+        694677,
+        "-"
+      ],
+      [
+        717038,
+        "s"
+      ],
+      [
+        739340,
+        "e"
+      ],
+      [
+        761911,
+        "a"
+      ],
+      [
+        784184,
+        "r"
+      ],
+      [
+        806435,
+        "c"
+      ],
+      [
+        828884,
+        "h"
+      ],
+      [
+        851127,
+        " "
+      ],
+      [
+        873400,
+        "-"
+      ],
+      [
+        895674,
+        "-"
+      ],
+      [
+        917922,
+        "q"
+      ],
+      [
+        940254,
+        "u"
+      ],
+      [
+        962901,
+        "i"
+      ],
+      [
+        985203,
+        "e"
+      ],
+      [
+        1007734,
+        "t"
+      ],
+      [
+        1029969,
+        " "
+      ],
+      [
+        1052296,
+        "f"
+      ],
+      [
+        1074774,
+        "i"
+      ],
+      [
+        1097015,
+        "r"
+      ],
+      [
+        1119258,
+        "e"
+      ],
+      [
+        1141492,
+        "f"
+      ],
+      [
+        1163683,
+        "o"
+      ],
+      [
+        1185910,
+        "x"
+      ],
+      [
+        1208087,
+        "\r\n"
+      ],
+      [
+        1472080,
+        "\u001b]0;gentoo: emerge\u0007"
+      ],
+      [
+        1482689,
+        "\b\b  \r\n[ Results for search key : \u001b[01mfirefox\u001b[39;49;00m ]\r\nSearching...\r\n\r\n"
+      ],
+      [
+        1748053,
+        "\u001b[32;01m*\u001b[39;49;00m  \u001b[01mwww-client/firefox\u001b[39;49;00m\r\n"
+      ],
+      [
+        1756907,
+        "\u001b[32;01m*\u001b[39;49;00m  \u001b[01mwww-client/firefox-bin\u001b[39;49;00m\r\n"
+      ],
+      [
+        1773970,
+        "\u001b[32;01m*\u001b[39;49;00m  \u001b[01mwww-client/firefox-l10n\u001b[39;49;00m\r\n"
+      ],
+      [
+        1791896,
+        "[ Applications found : \u001b[01m3\u001b[39;49;00m ]\r\n\r\n"
+      ],
+      [
+        1807752,
+        "\u001b]133;D;0\u0007"
+      ],
+      [
+        1901581,
+        "\u001b[1;33mreal  0.693 s\u001b[0m\r\n"
+      ],
+      [
+        1901632,
+        "\u001b]133;D;0\u0007\u001b[1;36mgentoo\u001b[0m \u001b[1;34m~\u001b[0m $ "
+      ],
+      [
+        3251996,
+        "t"
+      ],
+      [
+        3274206,
+        "i"
+      ],
+      [
+        3296396,
+        "m"
+      ],
+      [
+        3318592,
+        "e"
+      ],
+      [
+        3340783,
+        " "
+      ],
+      [
+        3362980,
+        "e"
+      ],
+      [
+        3385438,
+        "m"
+      ],
+      [
+        3407636,
+        "e"
+      ],
+      [
+        3429831,
+        "r"
+      ],
+      [
+        3452029,
+        "g"
+      ],
+      [
+        3474319,
+        "e"
+      ],
+      [
+        3496560,
+        " "
+      ],
+      [
+        3518776,
+        "-"
+      ],
+      [
+        3543434,
+        "-"
+      ],
+      [
+        3565643,
+        "s"
+      ],
+      [
+        3587852,
+        "e"
+      ],
+      [
+        3610088,
+        "a"
+      ],
+      [
+        3632306,
+        "r"
+      ],
+      [
+        3654500,
+        "c"
+      ],
+      [
+        3677113,
+        "h"
+      ],
+      [
+        3699348,
+        " "
+      ],
+      [
+        3721582,
+        "-"
+      ],
+      [
+        3743778,
+        "-"
+      ],
+      [
+        3765991,
+        "q"
+      ],
+      [
+        3788204,
+        "u"
+      ],
+      [
+        3810388,
+        "i"
+      ],
+      [
+        3834694,
+        "e"
+      ],
+      [
+        3856945,
+        "t"
+      ],
+      [
+        3879155,
+        " "
+      ],
+      [
+        3901331,
+        "c"
+      ],
+      [
+        3923524,
+        "h"
+      ],
+      [
+        3945721,
+        "r"
+      ],
+      [
+        3967929,
+        "o"
+      ],
+      [
+        3990439,
+        "m"
+      ],
+      [
+        4012725,
+        "i"
+      ],
+      [
+        4034973,
+        "u"
+      ],
+      [
+        4057158,
+        "m"
+      ],
+      [
+        4079359,
+        "\r\n"
+      ],
+      [
+        4796133,
+        "\u001b]0;gentoo: emerge\u0007"
+      ],
+      [
+        4814992,
+        "\b\b  \r\n[ Results for search key : \u001b[01mchromium\u001b[39;49;00m ]\r\nSearching...\r\n\r\n"
+      ],
+      [
+        5180070,
+        "\u001b[32;01m*\u001b[39;49;00m  \u001b[01mgames-action/chromium-bsu\u001b[39;49;00m \u001b[31;01m[ Masked ]\u001b[39;49;00m\r\n"
+      ],
+      [
+        5296519,
+        "\u001b[32;01m*\u001b[39;49;00m  \u001b[01mmedia-video/ffmpeg-chromium\u001b[39;49;00m\r\n"
+      ],
+      [
+        5405568,
+        "\u001b[32;01m*\u001b[39;49;00m  \u001b[01msec-policy/selinux-chromium\u001b[39;49;00m\r\n"
+      ],
+      [
+        5488230,
+        "[ Applications found : \u001b[01m3\u001b[39;49;00m ]\r\n\r\n"
+      ],
+      [
+        5521364,
+        "\u001b]133;D;0\u0007"
+      ],
+      [
+        5710371,
+        "\u001b[1;33mreal  1.631 s\u001b[0m\r\n"
+      ],
+      [
+        5710452,
+        "\u001b]133;D;0\u0007\u001b[1;36mgentoo\u001b[0m \u001b[1;34m~\u001b[0m $ "
+      ],
+      [
+        7060786,
+        "t"
+      ],
+      [
+        7083002,
+        "i"
+      ],
+      [
+        7105185,
+        "m"
+      ],
+      [
+        7127369,
+        "e"
+      ],
+      [
+        7149575,
+        " "
+      ],
+      [
+        7171805,
+        "e"
+      ],
+      [
+        7194129,
+        "m"
+      ],
+      [
+        7216336,
+        "e"
+      ],
+      [
+        7239742,
+        "r"
+      ],
+      [
+        7261943,
+        "g"
+      ],
+      [
+        7284145,
+        "e"
+      ],
+      [
+        7309996,
+        " "
+      ],
+      [
+        7332174,
+        "-"
+      ],
+      [
+        7354360,
+        "-"
+      ],
+      [
+        7376575,
+        "s"
+      ],
+      [
+        7398783,
+        "e"
+      ],
+      [
+        7420998,
+        "a"
+      ],
+      [
+        7443174,
+        "r"
+      ],
+      [
+        7465390,
+        "c"
+      ],
+      [
+        7488293,
+        "h"
+      ],
+      [
+        7510479,
+        " "
+      ],
+      [
+        7532672,
+        "-"
+      ],
+      [
+        7554897,
+        "-"
+      ],
+      [
+        7577105,
+        "q"
+      ],
+      [
+        7599281,
+        "u"
+      ],
+      [
+        7621486,
+        "i"
+      ],
+      [
+        7643692,
+        "e"
+      ],
+      [
+        7665920,
+        "t"
+      ],
+      [
+        7688167,
+        " "
+      ],
+      [
+        7710367,
+        "t"
+      ],
+      [
+        7732586,
+        "h"
+      ],
+      [
+        7754800,
+        "u"
+      ],
+      [
+        7776991,
+        "n"
+      ],
+      [
+        7799195,
+        "d"
+      ],
+      [
+        7821391,
+        "e"
+      ],
+      [
+        7843603,
+        "r"
+      ],
+      [
+        7865822,
+        "b"
+      ],
+      [
+        7887984,
+        "i"
+      ],
+      [
+        7910160,
+        "r"
+      ],
+      [
+        7932333,
+        "d"
+      ],
+      [
+        7959161,
+        "\r\n"
+      ],
+      [
+        8736947,
+        "\u001b]0;gentoo: emerge\u0007"
+      ],
+      [
+        8759826,
+        "\b\b  \r\n[ Results for search key : \u001b[01mthunderbird\u001b[39;49;00m ]\r\n"
+      ],
+      [
+        8759887,
+        "Searching...\r\n\r\n"
+      ],
+      [
+        9206446,
+        "\u001b[32;01m*\u001b[39;49;00m  \u001b[01mmail-client/thunderbird\u001b[39;49;00m\r\n"
+      ],
+      [
+        9219522,
+        "\u001b[32;01m*\u001b[39;49;00m  \u001b[01mmail-client/thunderbird-bin\u001b[39;49;00m\r\n"
+      ],
+      [
+        9246953,
+        "\u001b[32;01m*\u001b[39;49;00m  \u001b[01mmail-client/thunderbird-l10n\u001b[39;49;00m\r\n"
+      ],
+      [
+        9418186,
+        "\u001b[32;01m*\u001b[39;49;00m  \u001b[01msec-policy/selinux-thunderbird\u001b[39;49;00m\r\n"
+      ],
+      [
+        9494399,
+        "[ Applications found : \u001b[01m4\u001b[39;49;00m ]\r\n\r\n"
+      ],
+      [
+        9528615,
+        "\u001b]133;D;0\u0007"
+      ],
+      [
+        9710357,
+        "\u001b[1;33mreal  1.751 s\u001b[0m\r\n"
+      ],
+      [
+        9710422,
+        "\u001b]133;D;0\u0007\u001b[1;36mgentoo\u001b[0m \u001b[1;34m~\u001b[0m $ "
+      ]
+    ],
+    "pquery": [
+      [
+        4966,
+        "\u001b]133;D;0\u0007\u001b[1;36mgentoo\u001b[0m \u001b[1;34m~\u001b[0m $ "
+      ],
+      [
+        405290,
+        "t"
+      ],
+      [
+        427477,
+        "i"
+      ],
+      [
+        449684,
+        "m"
+      ],
+      [
+        471889,
+        "e"
+      ],
+      [
+        494068,
+        " "
+      ],
+      [
+        516271,
+        "p"
+      ],
+      [
+        538489,
+        "q"
+      ],
+      [
+        560740,
+        "u"
+      ],
+      [
+        582957,
+        "e"
+      ],
+      [
+        605522,
+        "r"
+      ],
+      [
+        627693,
+        "y"
+      ],
+      [
+        649879,
+        " "
+      ],
+      [
+        672099,
+        "-"
+      ],
+      [
+        694295,
+        "-"
+      ],
+      [
+        716514,
+        "u"
+      ],
+      [
+        738684,
+        "n"
+      ],
+      [
+        760896,
+        "f"
+      ],
+      [
+        783084,
+        "i"
+      ],
+      [
+        805264,
+        "l"
+      ],
+      [
+        827460,
+        "t"
+      ],
+      [
+        849706,
+        "e"
+      ],
+      [
+        871919,
+        "r"
+      ],
+      [
+        894329,
+        "e"
+      ],
+      [
+        916595,
+        "d"
+      ],
+      [
+        938941,
+        " "
+      ],
+      [
+        961129,
+        "-"
+      ],
+      [
+        983320,
+        "n"
+      ],
+      [
+        1005578,
+        " "
+      ],
+      [
+        1027784,
+        "'"
+      ],
+      [
+        1049994,
+        "*"
+      ],
+      [
+        1072199,
+        "f"
+      ],
+      [
+        1094417,
+        "i"
+      ],
+      [
+        1116631,
+        "r"
+      ],
+      [
+        1138813,
+        "e"
+      ],
+      [
+        1160997,
+        "f"
+      ],
+      [
+        1183178,
+        "o"
+      ],
+      [
+        1205377,
+        "x"
+      ],
+      [
+        1227588,
+        "*"
+      ],
+      [
+        1249779,
+        "'"
+      ],
+      [
+        1271980,
+        "\r\n"
+      ],
+      [
+        2184032,
+        "www-client/firefox\r\nwww-client/firefox-bin\r\nwww-client/firefox-l10n\r\n"
+      ],
+      [
+        2332931,
+        "\u001b[1;33mreal  1.061 s\u001b[0m\r\n"
+      ],
+      [
+        2332985,
+        "\u001b]133;D;0\u0007\u001b[1;36mgentoo\u001b[0m \u001b[1;34m~\u001b[0m $ "
+      ],
+      [
+        3683224,
+        "t"
+      ],
+      [
+        3705421,
+        "i"
+      ],
+      [
+        3727651,
+        "m"
+      ],
+      [
+        3749885,
+        "e"
+      ],
+      [
+        3772089,
+        " "
+      ],
+      [
+        3794290,
+        "p"
+      ],
+      [
+        3816491,
+        "q"
+      ],
+      [
+        3838674,
+        "u"
+      ],
+      [
+        3860926,
+        "e"
+      ],
+      [
+        3883645,
+        "r"
+      ],
+      [
+        3905836,
+        "y"
+      ],
+      [
+        3928008,
+        " "
+      ],
+      [
+        3950183,
+        "-"
+      ],
+      [
+        3972372,
+        "-"
+      ],
+      [
+        3994549,
+        "u"
+      ],
+      [
+        4016753,
+        "n"
+      ],
+      [
+        4038924,
+        "f"
+      ],
+      [
+        4061107,
+        "i"
+      ],
+      [
+        4083279,
+        "l"
+      ],
+      [
+        4105457,
+        "t"
+      ],
+      [
+        4127667,
+        "e"
+      ],
+      [
+        4149853,
+        "r"
+      ],
+      [
+        4172044,
+        "e"
+      ],
+      [
+        4194246,
+        "d"
+      ],
+      [
+        4216469,
+        " "
+      ],
+      [
+        4238661,
+        "-"
+      ],
+      [
+        4260843,
+        "n"
+      ],
+      [
+        4283034,
+        " "
+      ],
+      [
+        4305203,
+        "'"
+      ],
+      [
+        4327424,
+        "*"
+      ],
+      [
+        4349598,
+        "c"
+      ],
+      [
+        4371793,
+        "h"
+      ],
+      [
+        4393985,
+        "r"
+      ],
+      [
+        4416150,
+        "o"
+      ],
+      [
+        4438318,
+        "m"
+      ],
+      [
+        4460513,
+        "i"
+      ],
+      [
+        4482691,
+        "u"
+      ],
+      [
+        4504878,
+        "m"
+      ],
+      [
+        4527087,
+        "*"
+      ],
+      [
+        4549277,
+        "'"
+      ],
+      [
+        4571467,
+        "\r\n"
+      ],
+      [
+        5413717,
+        "games-action/chromium-bsu\r\nmedia-video/ffmpeg-chromium\r\nsec-policy/selinux-chromium\r\n"
+      ],
+      [
+        5532311,
+        "\u001b[1;33mreal  0.961 s\u001b[0m\r\n"
+      ],
+      [
+        5532374,
+        "\u001b]133;D;0\u0007\u001b[1;36mgentoo\u001b[0m \u001b[1;34m~\u001b[0m $ "
+      ],
+      [
+        6882695,
+        "t"
+      ],
+      [
+        6904911,
+        "i"
+      ],
+      [
+        6927150,
+        "m"
+      ],
+      [
+        6949352,
+        "e"
+      ],
+      [
+        6971606,
+        " "
+      ],
+      [
+        6993835,
+        "p"
+      ],
+      [
+        7016162,
+        "q"
+      ],
+      [
+        7038397,
+        "u"
+      ],
+      [
+        7060618,
+        "e"
+      ],
+      [
+        7082851,
+        "r"
+      ],
+      [
+        7105089,
+        "y"
+      ],
+      [
+        7127330,
+        " "
+      ],
+      [
+        7149758,
+        "-"
+      ],
+      [
+        7171975,
+        "-"
+      ],
+      [
+        7194335,
+        "u"
+      ],
+      [
+        7216582,
+        "n"
+      ],
+      [
+        7238775,
+        "f"
+      ],
+      [
+        7260983,
+        "i"
+      ],
+      [
+        7283205,
+        "l"
+      ],
+      [
+        7305415,
+        "t"
+      ],
+      [
+        7327710,
+        "e"
+      ],
+      [
+        7350112,
+        "r"
+      ],
+      [
+        7372526,
+        "e"
+      ],
+      [
+        7394707,
+        "d"
+      ],
+      [
+        7416939,
+        " "
+      ],
+      [
+        7439341,
+        "-"
+      ],
+      [
+        7463295,
+        "n"
+      ],
+      [
+        7485490,
+        " "
+      ],
+      [
+        7507682,
+        "'"
+      ],
+      [
+        7529810,
+        "*"
+      ],
+      [
+        7552011,
+        "t"
+      ],
+      [
+        7574182,
+        "h"
+      ],
+      [
+        7596454,
+        "u"
+      ],
+      [
+        7618665,
+        "n"
+      ],
+      [
+        7640957,
+        "d"
+      ],
+      [
+        7663135,
+        "e"
+      ],
+      [
+        7685317,
+        "r"
+      ],
+      [
+        7707496,
+        "b"
+      ],
+      [
+        7729719,
+        "i"
+      ],
+      [
+        7751933,
+        "r"
+      ],
+      [
+        7774109,
+        "d"
+      ],
+      [
+        7796300,
+        "*"
+      ],
+      [
+        7818479,
+        "'"
+      ],
+      [
+        7840722,
+        "\r\n"
+      ],
+      [
+        8636620,
+        "mail-client/thunderbird\r\nmail-client/thunderbird-bin\r\nmail-client/thunderbird-l10n\r\nsec-policy/selinux-thunderbird\r\n"
+      ],
+      [
+        8796074,
+        "\u001b[1;33mreal  0.955 s\u001b[0m\r\n\u001b]133;D;0\u0007\u001b[1;36mgentoo\u001b[0m \u001b[1;34m~\u001b[0m $ "
+      ]
+    ],
+    "arise": [
+      [
+        4001,
+        "\u001b]133;D;0\u0007\u001b[1;36mgentoo\u001b[0m \u001b[1;34m~\u001b[0m $ "
+      ],
+      [
+        404352,
+        "t"
+      ],
+      [
+        426564,
+        "i"
+      ],
+      [
+        448742,
+        "m"
+      ],
+      [
+        470981,
+        "e"
+      ],
+      [
+        493155,
+        " "
+      ],
+      [
+        515342,
+        "a"
+      ],
+      [
+        537585,
+        "r"
+      ],
+      [
+        559803,
+        "i"
+      ],
+      [
+        582008,
+        "s"
+      ],
+      [
+        604292,
+        "e"
+      ],
+      [
+        626507,
+        " "
+      ],
+      [
+        648705,
+        "s"
+      ],
+      [
+        670923,
+        "e"
+      ],
+      [
+        693112,
+        "a"
+      ],
+      [
+        715281,
+        "r"
+      ],
+      [
+        737462,
+        "c"
+      ],
+      [
+        759671,
+        "h"
+      ],
+      [
+        781867,
+        " "
+      ],
+      [
+        804096,
+        "f"
+      ],
+      [
+        826309,
+        "i"
+      ],
+      [
+        848484,
+        "r"
+      ],
+      [
+        870956,
+        "e"
+      ],
+      [
+        893139,
+        "f"
+      ],
+      [
+        915356,
+        "o"
+      ],
+      [
+        937562,
+        "x"
+      ],
+      [
+        959755,
+        "\r\n"
+      ],
+      [
+        1008386,
+        "\u001b[32m*\u001b[0m www-client/\u001b[1mfirefox\u001b[0m\r\n     \u001b[32mAvailable versions:\u001b[0m   \u001b[1m\u001b[31m(esr)\u001b[0m \u001b[32m153.6.0\u001b[0m\u001b[31m^t\u001b[0m \u001b[32m153.7.0\u001b[0m\u001b[31m^t\u001b[0m  \u001b[1m\u001b[31m(rapid)\u001b[0m \u001b[33m~159.0\u001b[0m\u001b[31m^t\u001b[0m \u001b[33m~159.0.1\u001b[0m\u001b[31m^t\u001b[0m \u001b[33m~160.0\u001b[0m\u001b[31m^t\u001b[0m \u001b[33m~160.0.1\u001b[0m\u001b[31m^t\u001b[0m"
+      ],
+      [
+        1008450,
+        " \u001b[1m\u001b[33m{\u001b[0m+X +clang dbus debug eme-free +gmp-autoupdate gnome-shell hardened hwaccel jack jpegxl +jumbo-build libproxy openh264 pgo pulseaudio selinux sndio +system-av1 +system-harfbuzz +system-icu +system-jpeg +system-libevent +system-libvpx system-pipewire system-png +system-webp +telemetry test valgrind wasm-sandbox wayland wifi LLVM_SLOT=\"+22 23\"\u001b[1m\u001b[33m}\u001b[0m\r\n     \u001b[32mHomepage:\u001b[0m            https://www.firefox.com\r\n     \u001b[32mDescription:\u001b[0m         Firefox Web Browser\r\n\r\n\u001b[32m*\u001b[0m www-client/\u001b[1mfirefox-bin\u001b[0m\r\n     \u001b[32mAvailable versions:\u001b[0m "
+      ],
+      [
+        1008479,
+        "  \u001b[1m\u001b[31m(esr)\u001b[0m \u001b[32m153.6.0\u001b[0m\u001b[31m^s\u001b[0m \u001b[32m153.7.0\u001b[0m\u001b[31m^s\u001b[0m  \u001b[1m\u001b[31m(rapid)\u001b[0m \u001b[32m159.0\u001b[0m\u001b[31m^s\u001b[0m \u001b[32m159.0.1\u001b[0m\u001b[31m^s\u001b[0m \u001b[32m160.0\u001b[0m\u001b[31m^s\u001b[0m \u001b[32m160.0.1\u001b[0m\u001b[31m^s\u001b[0m"
+      ],
+      [
+        1008591,
+        " \u001b[1m\u001b[33m{\u001b[0m+gmp-autoupdate selinux wayland L10N=\"ach af an ar ast az be bg bn br bs ca ca-valencia cak cs cy da de dsb el en-CA en-GB eo es-AR es-CL es-ES es-MX et eu fa ff fi fr fy ga gd gl gn gu he hi hr hsb hu hy ia id is it ja ka kab kk km kn ko lij lt lv mk mr ms my nb ne nl nn oc pa pl pt-BR pt-PT rm ro ru sco si sk skr sl son sq sr sv ta te th tl tr trs uk ur uz vi xh zh-CN zh-TW\"\u001b[1m\u001b[33m}\u001b[0m\r\n     \u001b[32mHomepage:\u001b[0m            https://www.firefox.com\r\n     \u001b[32mDescription:\u001b[0m         Firefox Web Browser\r\n\r\n\u001b[32m*\u001b[0m www-client/\u001b[1mfirefox-l10n\u001b[0m\r\n     \u001b[32mAvailable versions:\u001b[0m  \u001b[32m153.6.0\u001b[0m \u001b[32m153.7.0\u001b[0m \u001b[33m~159.0\u001b[0m \u001b[33m~159.0.1\u001b[0m \u001b[33m~160.0\u001b[0m"
+      ],
+      [
+        1008620,
+        " \u001b[33m~160.0.1\u001b[0m"
+      ],
+      [
+        1008697,
+        " \u001b[1m\u001b[33m{\u001b[0mL10N=\"ach af an ar ast az be bg bn br bs ca ca-valencia cak cs cy da de dsb el en-CA en-GB eo es-AR es-CL es-ES es-MX et eu fa ff fi fr fur fy ga gd gl gn gu he hi hr hsb hu hy ia id is it ja ka kab kk km kn ko lij lt lv mk mr ms my nb ne nl nn oc pa pl pt-BR pt-PT rm ro ru sc sco si sk skr sl son sq sr sv szl ta te th tl tr trs uk ur uz vi xh zh-CN zh-TW\"\u001b[1m\u001b[33m}\u001b[0m\r\n     \u001b[32mHomepage:\u001b[0m            https://www.firefox.com\r\n     \u001b[32mDescription:\u001b[0m         Firefox Web Browser's translation files\r\n\r\nFound 3 matches\r\n"
+      ],
+      [
+        1016979,
+        "\u001b[1;33mreal  0.057 s\u001b[0m\r\n"
+      ],
+      [
+        1017022,
+        "\u001b]133;D;0\u0007\u001b[1;36mgentoo\u001b[0m \u001b[1;34m~\u001b[0m $ "
+      ],
+      [
+        2367406,
+        "t"
+      ],
+      [
+        2389577,
+        "i"
+      ],
+      [
+        2411806,
+        "m"
+      ],
+      [
+        2434000,
+        "e"
+      ],
+      [
+        2456173,
+        " "
+      ],
+      [
+        2478345,
+        "a"
+      ],
+      [
+        2500527,
+        "r"
+      ],
+      [
+        2522748,
+        "i"
+      ],
+      [
+        2544953,
+        "s"
+      ],
+      [
+        2567129,
+        "e"
+      ],
+      [
+        2589344,
+        " "
+      ],
+      [
+        2611517,
+        "s"
+      ],
+      [
+        2633691,
+        "e"
+      ],
+      [
+        2655919,
+        "a"
+      ],
+      [
+        2678108,
+        "r"
+      ],
+      [
+        2700284,
+        "c"
+      ],
+      [
+        2722989,
+        "h"
+      ],
+      [
+        2745186,
+        " "
+      ],
+      [
+        2767381,
+        "c"
+      ],
+      [
+        2789562,
+        "h"
+      ],
+      [
+        2811734,
+        "r"
+      ],
+      [
+        2833925,
+        "o"
+      ],
+      [
+        2856132,
+        "m"
+      ],
+      [
+        2878330,
+        "i"
+      ],
+      [
+        2900520,
+        "u"
+      ],
+      [
+        2922709,
+        "m"
+      ],
+      [
+        2944924,
+        "\r\n"
+      ],
+      [
+        2985797,
+        "\u001b[32m*\u001b[0m games-action/\u001b[1mchromium-bsu\u001b[0m\r\n     \u001b[32mAvailable versions:\u001b[0m  \u001b[33m~0.9.16.1\u001b[0m \u001b[1m\u001b[33m{\u001b[0mopenal\u001b[1m\u001b[33m}\u001b[0m\r\n     \u001b[32mHomepage:\u001b[0m            https://chromium-bsu.sourceforge.io\r\n     \u001b[32mDescription:\u001b[0m         Fast paced, arcade-style, top-scrolling space shooter\r\n\r\n\u001b[32m*\u001b[0m media-video/\u001b[1mffmpeg-chromium\u001b[0m\r\n     \u001b[32mAvailable versions:\u001b[0m   \u001b[1m\u001b[31m(150)\u001b[0m \u001b[32m150.0.7871.124\u001b[0m\u001b[31m^t\u001b[0m  \u001b[1m\u001b[31m(151)\u001b[0m \u001b[32m151\u001b[0m\u001b[31m^t\u001b[0m  \u001b[1m\u001b[31m(152)\u001b[0m \u001b[32m152\u001b[0m\u001b[31m^t\u001b[0m"
+      ],
+      [
+        2985836,
+        "  \u001b[1m\u001b[31m(153)\u001b[0m \u001b[32m153\u001b[0m\u001b[31m^t\u001b[0m  \u001b[1m\u001b[31m(154)\u001b[0m \u001b[32m154\u001b[0m\u001b[31m^t\u001b[0m  \u001b[1m\u001b[31m(155)\u001b[0m \u001b[32m155.0.8059.85\u001b[0m\u001b[31m^t\u001b[0m  \u001b[1m\u001b[31m(156)\u001b[0m \u001b[32m156.0.8078.35\u001b[0m\u001b[31m^t\u001b[0m  \u001b[1m\u001b[31m(157)\u001b[0m \u001b[32m157.0.8103.39\u001b[0m\u001b[31m^t\u001b[0m  \u001b[1m\u001b[31m(158)\u001b[0m \u001b[32m158.0.8105.1\u001b[0m\u001b[31m^t\u001b[0m  \u001b[1m\u001b[31m(9999)\u001b[0m \u001b[31m**9999\u001b[0m\u001b[36m*l\u001b[0m\u001b[31m^t\u001b[0m"
+      ],
+      [
+        2985901,
+        " \u001b[1m\u001b[33m{\u001b[0mcpu_flags_arm_asimddp cpu_flags_arm_i8mm cpu_flags_arm_neon cpu_flags_arm_thumb cpu_flags_arm_thumb2 cpu_flags_arm_v6 cpu_flags_arm_v8 cpu_flags_arm_vfp cpu_flags_arm_vfpv3 cpudetection debug +gpl nvenc +threads vaapi vdpau vulkan CPU_FLAGS_X86=\"3dnow 3dnowext aes avx avx2 fma3 fma4 mmx mmxext sse sse2 sse3 sse4_1 sse4_2 ssse3 xop\"\u001b[1m\u001b[33m}\u001b[0m\r\n     \u001b[32mHomepage:\u001b[0m            https://ffmpeg.org/\r\n     \u001b[32mDescription:\u001b[0m         FFmpeg built specifically for codec support in Chromium-based browsers\r\n\r\n\u001b[32m*\u001b[0m sec-policy/\u001b[1mselinux-chromium\u001b[0m\r\n     \u001b[32mAvailable versions:\u001b[0m  \u001b[32m2.20250618_p1\u001b[0m \u001b[32m2.20260312_p1\u001b[0m \u001b[32m2.20260616_p1\u001b[0m"
+      ],
+      [
+        2985922,
+        " \u001b[33m~2.20260922_p1\u001b[0m \u001b[31m**9999\u001b[0m\u001b[36m*l\u001b[0m"
+      ],
+      [
+        2985958,
+        " \u001b[1m\u001b[33m{\u001b[0malsa SELINUX_POLICY_TYPES=\"+mcs +mls +strict +targeted\"\u001b[1m\u001b[33m}\u001b[0m\r\n     \u001b[32mHomepage:\u001b[0m            https://wiki.gentoo.org/wiki/Project:SELinux\r\n     \u001b[32mDescription:\u001b[0m         SELinux policy for chromium\r\n\r\nFound 3 matches\r\n"
+      ],
+      [
+        2994816,
+        "\u001b[1;33mreal  0.050 s\u001b[0m\r\n"
+      ],
+      [
+        2994874,
+        "\u001b]133;D;0\u0007\u001b[1;36mgentoo\u001b[0m \u001b[1;34m~\u001b[0m $ "
+      ],
+      [
+        4345334,
+        "t"
+      ],
+      [
+        4367489,
+        "i"
+      ],
+      [
+        4389660,
+        "m"
+      ],
+      [
+        4411809,
+        "e"
+      ],
+      [
+        4433982,
+        " "
+      ],
+      [
+        4456153,
+        "a"
+      ],
+      [
+        4478381,
+        "r"
+      ],
+      [
+        4500560,
+        "i"
+      ],
+      [
+        4522757,
+        "s"
+      ],
+      [
+        4544970,
+        "e"
+      ],
+      [
+        4567147,
+        " "
+      ],
+      [
+        4589313,
+        "s"
+      ],
+      [
+        4611482,
+        "e"
+      ],
+      [
+        4633659,
+        "a"
+      ],
+      [
+        4655843,
+        "r"
+      ],
+      [
+        4677979,
+        "c"
+      ],
+      [
+        4700175,
+        "h"
+      ],
+      [
+        4722366,
+        " "
+      ],
+      [
+        4744591,
+        "t"
+      ],
+      [
+        4766777,
+        "h"
+      ],
+      [
+        4788963,
+        "u"
+      ],
+      [
+        4811170,
+        "n"
+      ],
+      [
+        4833353,
+        "d"
+      ],
+      [
+        4855536,
+        "e"
+      ],
+      [
+        4877718,
+        "r"
+      ],
+      [
+        4899907,
+        "b"
+      ],
+      [
+        4922109,
+        "i"
+      ],
+      [
+        4944288,
+        "r"
+      ],
+      [
+        4966482,
+        "d"
+      ],
+      [
+        4988695,
+        "\r\n"
+      ],
+      [
+        5029194,
+        "\u001b[32m*\u001b[0m mail-client/\u001b[1mthunderbird\u001b[0m\r\n     \u001b[32mAvailable versions:\u001b[0m  \u001b[32m153.6.0\u001b[0m \u001b[32m153.7.0\u001b[0m \u001b[33m~159.0\u001b[0m \u001b[33m~160.0\u001b[0m \u001b[1m\u001b[33m{\u001b[0m+X +clang debug eme-free hardened hwaccel jack +jumbo-build libproxy pgo pulseaudio selinux sndio +system-av1 +system-harfbuzz +system-icu +system-jpeg +system-libevent +system-librnp +system-libvpx system-pipewire system-png +system-webp wayland wifi LLVM_SLOT=\"+22 23\"\u001b[1m\u001b[33m}\u001b[0m\r\n     \u001b[32mHomepage:\u001b[0m            https://www.thunderbird.net/\r\n     \u001b[32mDescription:\u001b[0m         Thunderbird Mail Client\r\n\r\n\u001b[32m*\u001b[0m mail-client/\u001b[1mthunderbird-bin\u001b[0m\r\n     \u001b[32mAvailable versions:\u001b[0m "
+      ],
+      [
+        5029256,
+        " \u001b[32m153.6.0\u001b[0m\u001b[31m^s\u001b[0m \u001b[32m153.7.0\u001b[0m\u001b[31m^s\u001b[0m \u001b[32m159.0\u001b[0m\u001b[31m^s\u001b[0m \u001b[32m160.0\u001b[0m\u001b[31m^s\u001b[0m \u001b[1m\u001b[33m{\u001b[0mselinux wayland L10N=\"af ar ast be bg br ca cak cs cy da de dsb el en-CA en-GB es-AR es-ES es-MX et eu fi fr fy ga gd gl he hr hsb hu id is it ja ka kab kk ko lt lv ms nb nl nn pa pl pt-BR pt-PT rm ro ru sk sl sq sr sv th tr uk uz vi zh-CN zh-TW\"\u001b[1m\u001b[33m}\u001b[0m\r\n     \u001b[32mHomepage:\u001b[0m            https://www.thunderbird.net/\r\n     \u001b[32mDescription:\u001b[0m         Thunderbird Mail Client\r\n\r\n\u001b[32m*\u001b[0m mail-client/\u001b[1mthunderbird-l10n\u001b[0m\r\n     \u001b[32mAvailable versions:\u001b[0m "
+      ],
+      [
+        5029275,
+        " \u001b[32m153.6.0\u001b[0m \u001b[32m153.7.0\u001b[0m \u001b[33m~159.0\u001b[0m \u001b[33m~160.0\u001b[0m"
+      ],
+      [
+        5029330,
+        " \u001b[1m\u001b[33m{\u001b[0mL10N=\"af ar ast be bg br ca cak cs cy da de dsb el en-CA en-GB es-AR es-ES et eu fi fr fy ga gd gl he hr hsb hu id is it ja ka kab kk ko lt lv ms nb nl nn pa pl pt-BR pt-PT rm ro ru sk sl sq sr sv th tr uk uz vi zh-CN zh-TW\"\u001b[1m\u001b[33m}\u001b[0m\r\n     \u001b[32mHomepage:\u001b[0m            https://www.thunderbird.net/\r\n     \u001b[32mDescription:\u001b[0m         Thunderbird mail client's translation files\r\n\r\n\u001b[32m*\u001b[0m sec-policy/\u001b[1mselinux-thunderbird\u001b[0m\r\n     \u001b[32mAvailable versions:\u001b[0m  \u001b[32m2.20250618_p1\u001b[0m"
+      ],
+      [
+        5029348,
+        " \u001b[32m2.20260312_p1\u001b[0m \u001b[32m2.20260616_p1\u001b[0m \u001b[33m~2.20260922_p1\u001b[0m \u001b[31m**9999\u001b[0m\u001b[36m*l\u001b[0m"
+      ],
+      [
+        5029386,
+        " \u001b[1m\u001b[33m{\u001b[0mSELINUX_POLICY_TYPES=\"+mcs +mls +strict +targeted\"\u001b[1m\u001b[33m}\u001b[0m\r\n     \u001b[32mHomepage:\u001b[0m            https://wiki.gentoo.org/wiki/Project:SELinux\r\n     \u001b[32mDescription:\u001b[0m         SELinux policy for thunderbird\r\n\r\nFound 4 matches\r\n"
+      ],
+      [
+        5043876,
+        "\u001b[1;33mreal  0.055 s\u001b[0m\r\n\u001b]133;D;0\u0007"
+      ],
+      [
+        5043934,
+        "\u001b[1;36mgentoo\u001b[0m \u001b[1;34m~\u001b[0m $ "
+      ]
     ]
   }
 }

@@ -5,11 +5,30 @@ compare a specific task. Plan timings exclude downloads and compilation.
 
 ## Real-time comparisons
 
-Each silent video aligns three separate runs at process launch. The clocks
-follow the recorded wall time at normal speed. Each stops when its last
-command exits. The panels show the last four matching output lines, with
-a pause before launch and after completion. The timing logs contain every
-matched identity, its arrival time in microseconds and the full commands.
+Pick Arise, Portage or pkgcore to watch the same two workloads in a
+Bash terminal. Each `real` line gives the elapsed time for one command.
+Playback starts at 1×. Use ½× or ¼× to follow fast output, or jump to a
+chapter. The videos include scripted typing and reading pauses outside
+the timed commands. Each transcript and JSON log is available below its video.
+
+**World recovery.** The fourth recording uses a copy of the
+[frozen workstation](audits/FROZEN_WORLD_2026-12-11.md) with 1,292 installed
+records. The original world preview exited 1. Portage reported a literal
+`${LLVM_MAJOR}` in LLVM's dependencies and a slot conflict. Arise found
+18 invalid fields in eight packages. The earlier audit counted 17.
+This run also checked Clang's `REQUIRED_USE`.
+We checked the repair plan against a reviewed copy before applying it.
+`/mnt` held a trusted snapshot with matching ebuilds. The same emerge
+command then exited 0 and listed 131 ebuilds. We show excerpts from the
+redirected output to keep the installed package list private. Comparing
+the installed databases showed exactly 18 changed files. A second repair
+on another copy produced byte-identical files.
+
+This is one recovery, separate from the speed tests. No packages were
+installed or removed. Rebuild the eight packages to restore USE and ABI
+bindings. The 145 older build markers are a separate advisory.
+[Read the repair guide](rescue.md#repair-installed-dependencies) before
+working on your own system.
 
 **Search.** Each tool starts three times, once each for Firefox, Chromium
 and Thunderbird. All three returned the same 3, 3 and 4 names respectively,
@@ -27,7 +46,7 @@ The recorded run uses `--disable-resolver-target-sorting`. Arise and
 emerge use `--complete-graph --backtrack=100`. The comparison checks
 package versions and action types. Order and internal checks can differ.
 
-**How to read the times.** These are individual warm runs, separate from
+**How to read the times.** Search and planning show individual warm runs, separate from
 the medians on this page. We used Arise 0.1.0, Portage 3.0.82.2 and
 pkgcore 0.12.47 on a Ryzen 7 PRO 4750U with an empty installed database
 in isolated roots. Each workload ran once to warm caches and once to
@@ -37,8 +56,11 @@ no downloads, compilation or installation.
 To repeat, run the [recorder](../site/record_benchmarks.py) inside each
 prepared root with its matching index. Supply `search` or `plan` and save
 stdout to a JSON file. The [renderer](../site/render_benchmarks.py) reads
-that file and writes a silent MP4 and poster. The recorder rejects failed
-commands, duplicate rows and mismatched results.
+the checked-in logs in `site/assets/replays/` and writes silent 60 fps
+MP4s and posters using pyte, Pillow, DejaVu Sans Mono, fontconfig and
+FFmpeg. Rendering the recovery log requires no access to the workstation.
+The comparison recorder rejects failed commands, duplicate rows and
+mismatched results.
 
 ## Planning a world update
 

@@ -785,6 +785,11 @@ repair journals or remove failed builds intentionally kept for debugging.
 
 ## Repair installed dependencies
 
+[Watch a world update recovery](https://airencracken.github.io/arise/#film-recovery).
+On a copy of a workstation, emerge stopped on a broken LLVM dependency.
+The recording shows how we inspected the damage, applied a reviewed repair
+and repeated the same preview.
+
 Arise 0.0.67 and later group damaged fields by package. Older build markers
 appear as a separate rebuild advisory. Run `arise --verbose doctor vdb`
 to see individual paths, errors and every candidate. For a repair preview,

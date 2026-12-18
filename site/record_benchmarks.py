@@ -5,8 +5,11 @@ Use the frozen Gentoo tree for search and the 20-choice fixture for plan.
 Writes a portable event log to stdout only after cross-checking results.
 """
 import argparse
+import hashlib
 import json
+import math
 import re
+import shlex
 import subprocess
 import time
 
@@ -33,30 +36,43 @@ def commands(workload):
 	}
 
 
-def record(workload, batch):
-	events = []
-	start = time.perf_counter_ns()
+COLUMNS, ROWS = 96, 24
+FPS = 60
+HOLD = 2 * FPS
 
-	def elapsed():
-		return (time.perf_counter_ns() - start) // 1000
 
-	for args in batch:
-		lines = []
-		begin = elapsed()
-		with subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as child:
-			for line in child.stdout:
-				lines.append((elapsed(), line.decode().strip()))
-			status = child.wait()
-			end = elapsed()
-		if status:
-			raise RuntimeError(f"{args[0]} exited {status}: {lines[-5:]}")
-		events.append((args, begin, end, status, lines))
+def chapter_frames(events):
+	# Include the frame that displays the final prompt and a reading pause.
+	return math.ceil(events[-1][0] * FPS / 1_000_000) + 1 + HOLD
 
-	# Parse outside the measurement. Save identities and receipt times only.
-	runs = []
-	for args, begin, end, status, lines in events:
-		rows = []
-		for stamp, line in lines:
+
+PROMPT = "\033[1;36mgentoo\033[0m \033[1;34m~\033[0m $ "
+STATUS = re.compile(r"\x1b\]133;D;(\d+)\x07")
+CSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+ASSIGN = "targets=(=dev-libs/shared{0..19}-2 app-misc/client)"
+
+
+def confirmed_status(data, code):
+	# Some tools also emit OSC 133. Require Bash's marker at the prompt
+	# and reject conflicting statuses earlier in the command output.
+	return data.endswith(f"\033]133;D;{code}\007" + PROMPT) and set(STATUS.findall(data)) == {str(code)}
+
+
+def shell_line(workload, args):
+	if workload == "search":
+		return "time " + shlex.join(args)
+	return "time " + shlex.join(args[:-len(TARGETS)]) + ' "${targets[@]}"'
+
+
+def parse_output(workload, events):
+	"""Reassemble split PTY reads. Keep the receipt timestamp of each line."""
+	rows = []
+	data = ""
+	for stamp, chunk in events:
+		data += chunk
+		while "\n" in data:
+			line, data = data.split("\n", 1)
+			line = CSI.sub("", line).strip()
 			if workload == "plan":
 				match = ACTION.match(line)
 				if not match and line.startswith("["):
@@ -65,8 +81,79 @@ def record(workload, batch):
 				match = SEARCH.fullmatch(line)
 			if match:
 				rows.append([stamp, match[1]])
-		runs.append(dict(argv=args, start_us=begin, end_us=end, exit_code=status, rows=rows))
-	return runs
+	return rows
+
+
+def record(workload, batch, warmup):
+	"""Use a real interactive Bash. Record only bytes received from its PTY."""
+	import codecs
+	import os
+	import pty
+	import select
+	import termios
+
+	pid, fd = pty.fork()
+	if pid == 0:
+		termios.tcsetwinsize(0, (ROWS, COLUMNS))
+		os.environ.update(TERM="xterm-256color", HISTFILE="/dev/null", PS1=PROMPT,
+			PROMPT_COMMAND=r"""printf '\033]133;D;%s\007' "$?" """,
+			TIMEFORMAT="\033[1;33mreal  %3R s\033[0m")
+		os.execlp("bash", "bash", "--noprofile", "--norc", "--noediting", "-i")
+	decoder = codecs.getincrementaldecoder("utf8")()
+	start = time.monotonic_ns()
+
+	def elapsed():
+		return (time.monotonic_ns() - start) // 1000
+
+	def read():
+		if not select.select([fd], [], [], 60)[0]:
+			raise TimeoutError("shell did not respond")
+		chunk = os.read(fd, 65536)
+		if not chunk:
+			raise EOFError("shell closed")
+		return [elapsed(), decoder.decode(chunk)]
+
+	def prompt():
+		output = []
+		data = ""
+		while not data.endswith(PROMPT):
+			event = read()
+			output.append(event)
+			data += event[1]
+		if not confirmed_status(data, 0):
+			raise RuntimeError(f"Terminal command failed: {data[-600:]}")
+		return output
+
+	def type_line(line):
+		# Wait only while entering text. From Enter to the prompt, capture
+		# every output event immediately, including carriage returns.
+		for char in line:
+			os.write(fd, char.encode())
+			events.append(read())
+			if not warmup:
+				time.sleep(.022)
+		begin = elapsed()
+		os.write(fd, b"\n")
+		response = prompt()
+		events.extend(response)
+		return begin, response
+
+	try:
+		events = prompt()
+		if workload == "plan":
+			type_line(ASSIGN)
+		runs = []
+		for args in batch:
+			if not warmup:
+				time.sleep(1.35 if runs else .4)
+			begin, response = type_line(shell_line(workload, args))
+			rows = parse_output(workload, response)
+			runs.append(dict(argv=args, start_us=begin, end_us=response[-1][0],
+				exit_code=0, rows=rows))
+		return runs, events
+	finally:
+		os.close(fd)
+		os.waitpid(pid, 0)
 
 
 def verify(workload, runs):
@@ -89,6 +176,96 @@ def verify(workload, runs):
 				raise ValueError(f"Unexpected names for {tool}")
 
 
+TOOLS = {"arise": ("arise", "arise"), "portage": ("emerge", "emerge"), "pkgcore": ("pquery", "pmerge")}
+OSC = re.compile(r"\x1b\][^\x07]*\x07")
+
+
+def transcript(events):
+	"""Strip terminal styling and titles from the complete shell session."""
+	raw = "".join(chunk for _, chunk in events)
+	# Keep the final line when a progress spinner is overwritten.
+	plain = CSI.sub("", OSC.sub("", raw)).replace("\r\n", "\n")
+	return "\n".join(line.rsplit("\r", 1)[-1].rstrip() for line in plain.split("\n")).rstrip()
+
+
+def verify_session(data):
+	name = data["workload"]
+	verify(name, data["runs"])
+	if (data["columns"], data["rows"]) != (COLUMNS, ROWS):
+		raise ValueError("Unexpected terminal dimensions")
+	for tool, batch in data["runs"].items():
+		events = data["sessions"][tool]
+		times = [stamp for stamp, _ in events]
+		if not times or times != sorted(times) or times[0] < 0 or times[-1] != batch[-1]["end_us"]:
+			raise ValueError(f"Invalid terminal timeline for {tool}")
+		if name == "plan" and ASSIGN not in transcript(events):
+			raise ValueError("Missing target list")
+		previous = 0
+		for run in batch:
+			start, end = run["start_us"], run["end_us"]
+			entered = transcript([(t, s) for t, s in events if previous < t < start])
+			output = [(t, s) for t, s in events if start <= t <= end]
+			raw = "".join(s for _, s in output)
+			if not entered.endswith(shell_line(name, run["argv"])) or not confirmed_status(raw, 0):
+				raise ValueError(f"Unexpected command or exit status for {tool}")
+			if parse_output(name, output) != run["rows"] or not re.search(r"real  [0-9]+\.[0-9]{3} s", transcript(output)):
+				raise ValueError(f"Terminal output mismatch for {tool}")
+			previous = end
+
+
+def recording_digest(version, sessions):
+	return hashlib.sha256(json.dumps([version, sessions]).encode()).hexdigest()
+
+
+def recovery_session(data):
+	events = data["events"]
+	stamps = [stamp for stamp, _ in events]
+	if not stamps or stamps != sorted(stamps) or stamps[0] < 0:
+		raise ValueError("Invalid recovery timeline")
+	commands = data["commands"]
+	world = "time emerge -puDN --complete-graph --backtrack=20 @world"
+	checks = [(command, code) for _, command, code in commands if command.startswith("time emerge")]
+	if checks != [(world + " > before 2>&1", 1), (world + " > after 2>&1", 0)]:
+		raise ValueError("Expected the same failed and successful world preview")
+	for i, (start, command, code) in enumerate(commands):
+		end = commands[i + 1][0] if i + 1 < len(commands) else stamps[-1] + 1
+		output = "".join(s for t, s in events if start <= t < end)
+		if not output.startswith(command + "\r\n") or not confirmed_status(output, code):
+			raise ValueError("Recovery command disagrees with the terminal capture")
+	text = transcript(events)
+	for evidence in ("emerge exit 1", "Invalid atom", "${LLVM_MAJOR}", "arise doctor vdb",
+			"18 invalid dependency fields in 8 packages", "--pretend --save-plan ./repair.json",
+			"Rebuild each reconstructed package", "--approve-plan ./repair.json",
+			"Repaired metadata for 8 packages", "No invalid records found", "emerge exit 0",
+			"These are the packages that would be merged", "\n131\n"):
+		_, marker, text = text.partition(evidence)
+		if not marker:
+			raise ValueError(f"Missing or out-of-order recovery evidence: {evidence}")
+	return events
+
+
+def recovery_chapters(commands):
+	exits = [t for t, line, _ in commands if line == 'echo "emerge exit $?"']
+	diagnosis = next(t for t, line, _ in commands if line.startswith("arise doctor vdb"))
+	return [("Failure", exits[0]/1e6), ("Repair", diagnosis/1e6), ("Retry result", exits[1]/1e6)]
+
+
+def recordings(folder):
+	parts = [json.loads((folder / f"{name}.json").read_bytes()) for name in ("search", "plan")]
+	for name, part in zip(("search", "plan"), parts):
+		if part["workload"] != name:
+			raise ValueError("Unexpected recording")
+		verify_session(part)
+	for key, tools in TOOLS.items():
+		versions = [part["versions"][tool] for tool, part in zip(tools, parts)]
+		if versions[0] != versions[1]:
+			raise ValueError(f"Inconsistent versions for {key}")
+		sessions = [part["sessions"][tool] for tool, part in zip(tools, parts)]
+		yield key, versions[0], sessions, [("Search", 0), ("Plan", chapter_frames(sessions[0])/FPS)]
+	recovery = json.loads((folder / "recovery.json").read_bytes())
+	yield "recovery", recovery["version"], [recovery_session(recovery)], recovery_chapters(recovery["commands"])
+
+
 def main():
 	parser = argparse.ArgumentParser(description=__doc__)
 	parser.add_argument("workload", choices=["search", "plan"])
@@ -98,10 +275,15 @@ def main():
 	for tool in batches:
 		version = subprocess.check_output([tool, "--version"], text=True)
 		versions[tool] = version.splitlines()[0].split(" (")[0]
-	for _ in range(2):  # One warm-up, then one recorded take per tool.
-		runs = {tool: record(workload, batch) for tool, batch in batches.items()}
+	for warmup in (True, False):
+		runs, sessions = {}, {}
+		for tool, batch in batches.items():
+			runs[tool], sessions[tool] = record(workload, batch, warmup)
 		verify(workload, runs)
-	print(json.dumps(dict(workload=workload, versions=versions, runs=runs), indent=2))
+	data = dict(workload=workload, versions=versions, runs=runs,
+		columns=COLUMNS, rows=ROWS, sessions=sessions)
+	verify_session(data)
+	print(json.dumps(data, indent=2))
 
 
 if __name__ == "__main__":

@@ -821,10 +821,16 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 		self.assertEqual(self.pages["index.html"].html.count('class="bar"'), 6)
 
 	def test_benchmark_replays(self):
-		from record_benchmarks import verify
+		from record_benchmarks import recording_digest, recordings, transcript
+		clips = list(recordings(OUT / "assets/replays"))
+		self.assertEqual([name for name, *_ in clips], ["arise", "portage", "pkgcore", "recovery"])
 		for page in (self.pages["index.html"], self.pages["benchmarks.html"]):
-			self.assertEqual(len(page.videos), 2)
-			for name, video in zip(("search", "plan"), page.videos):
+			self.assertEqual(len(page.videos), 4)
+			for speed in ("1", "0.5", "0.25"):
+				self.assertIn(f'data-rate="{speed}"', page.html)
+			for log in ("search", "plan", "recovery"):
+				self.assertIn(f"assets/replays/{log}.json", page.links)
+			for (name, version, sessions, chapters), video in zip(clips, page.videos):
 				base = "assets/replays/" + name
 				self.assertEqual(video["src"], base + ".mp4")
 				self.assertEqual(video["poster"], base + ".png")
@@ -833,15 +839,49 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 				self.assertNotIn("autoplay", video)
 				self.assertEqual(video["preload"], "none")
 				self.assertIn(video["aria-describedby"], page.ids)
-				self.assertIn(base + ".json", page.links)
-				log = (OUT / (base + ".json")).read_bytes()
+				self.assertIn(f"film-{name}", page.ids)
+				self.assertIn(f'aria-controls="film-{name}"', page.html)
+				self.assertIn(base + ".txt", page.links)
+				text = (OUT / (base + ".txt")).read_text()
+				self.assertNotIn("\x1b", text)
+				for events in sessions:
+					self.assertIn(transcript(events), text)
+				for label, start in chapters:
+					self.assertIn(f'data-seek="{start:.4f}">{label}</button>', page.html)
 				media = (OUT / video["src"]).read_bytes()
-				self.assertIn(b"sha256:" + hashlib.sha256(log).hexdigest().encode(), media)
-				data = json.loads(log)
-				self.assertEqual(data["workload"], name)
-				verify(name, data["runs"])
-				for batch in data["runs"].values():
-					self.assertIn(f'{batch[-1]["end_us"]/1e6:.3f} s', page.html)
+				self.assertIn(b"sha256:" + recording_digest(version, sessions).encode(), media)
+				if name == "recovery":
+					self.assertLess(text.index("emerge exit 1"), text.index("emerge exit 0"))
+					self.assertIn("18 invalid dependency fields in 8 packages", text)
+				else:
+					for line in text.splitlines():
+						if line.startswith("real  "):
+							self.assertIn(line[6:], page.html)
+
+	def test_replay_rejects_mismatched_terminal(self):
+		from record_benchmarks import recovery_session, verify_session
+		for name in ("search", "plan"):
+			data = json.loads((OUT / f"assets/replays/{name}.json").read_bytes())
+			data["runs"]["arise"][0]["rows"][0][0] -= 1
+			with self.assertRaisesRegex(ValueError, "Terminal output mismatch"):
+				verify_session(data)
+		for fault in ("missing failure", "different retry", "false success", "missing diagnosis", "out of order"):
+			with self.subTest(fault=fault):
+				data = json.loads((OUT / "assets/replays/recovery.json").read_bytes())
+				if fault == "missing failure":
+					data["commands"][0][2] = 0
+				elif fault == "different retry":
+					retry = next(row for row in data["commands"] if "> after" in row[1])
+					retry[1] = retry[1].replace("@world", "@system")
+				elif fault == "false success":
+					data["events"][-1][1] = ""
+				elif fault == "missing diagnosis":
+					for event in data["events"]:
+						event[1] = event[1].replace("LLVM_MAJOR", "OTHER")
+				else:
+					data["events"].reverse()
+				with self.assertRaises(ValueError):
+					recovery_session(data)
 
 	def test_replay_rejects_bad_evidence(self):
 		from record_benchmarks import verify

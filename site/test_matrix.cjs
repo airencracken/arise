@@ -55,3 +55,46 @@ test("disagreement filters combine tools, topic, EAPI and literal input", () => 
 	assert.match(elements["#diff-count"].textContent, /No matching/);
 	assert.deepEqual(matches("tool", "portage"), [rows[2]]);
 });
+
+test("terminal player shares speed, pauses hidden recordings and seeks within the selected clip", () => {
+	function button(dataset = {}) {
+		return {dataset, setAttribute(key, value) { this[key] = value; }, getAttribute(key) { return this[key]; }};
+	}
+	const figures = ["film-arise", "film-recovery"].map(id => {
+		const jump = button({seek: "12.5"});
+		const video = {
+			closest: () => figure, pause() { this.paused = true; }, play() { this.paused = false; return Promise.resolve(); },
+		};
+		const figure = {
+			id, jump, video, querySelector: key => key === "video" ? video : {}, querySelectorAll: () => [jump],
+		};
+		return figure;
+	});
+	const choices = figures.map(f => Object.assign(button(), {"aria-controls": f.id}));
+	const rates = ["1", "0.5", "0.25"].map(rate => button({rate}));
+	const nodes = {"[aria-controls]": choices, "[data-rate]": rates, video: figures.map(f => f.video)};
+	const player = {querySelectorAll: key => nodes[key], querySelector: () => ({})};
+	const document = {querySelector: () => player, getElementById: id => figures.find(f => f.id === id)};
+	const location = {hash: "#film-recovery"};
+	const history = {replaceState(state, title, hash) { location.hash = hash; }};
+	const script = fs.readFileSync(path.join(__dirname, "assets", "site.js"), "utf8");
+	vm.runInNewContext(script.slice(script.indexOf("const replays ="), script.indexOf("const search =")),
+		{document, location, history, window: {addEventListener() {}}});
+	const [arise, recovery] = figures;
+	assert.ok(arise.hidden && !recovery.hidden);
+	rates[2].onclick();
+	recovery.jump.onclick();
+	assert.equal(recovery.video.currentTime, 12.5);
+	assert.equal(recovery.video.paused, false);
+	assert.equal(recovery.video.playbackRate, 0.25);
+	choices[0].onclick();
+	assert.equal(location.hash, "#film-arise");
+	assert.ok(recovery.hidden && recovery.video.paused && !arise.hidden);
+	assert.equal(arise.video.defaultPlaybackRate, 0.25);
+	assert.equal(arise.video.playbackRate, 0.25);
+	arise.video.playbackRate = 0.5;
+	arise.video.onratechange();
+	assert.equal(rates[1]["aria-pressed"], "true");
+	assert.equal(rates[2]["aria-pressed"], "false");
+	assert.equal(recovery.video.playbackRate, 0.5);
+});
