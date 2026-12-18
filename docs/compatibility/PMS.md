@@ -1,6 +1,6 @@
 # Package Manager Specification
 
-Arise executes EAPIs 7, 8 and 9. The [chapter review](PMS_REVIEW.md#review-prose-by-chapter)
+Arise executes EAPIs 7, 8, and 9. The [chapter review](PMS_REVIEW.md#review-prose-by-chapter)
 covers all 2,732 recorded passages. See the [verified results](PMS_RESULTS.md)
 and [packaging rehearsal](PMS_RESULTS.md#packaging-rehearsal).
 Use the [Gentoo PMS](https://projects.gentoo.org/pms/) for the rules and the
@@ -15,154 +15,154 @@ behavior and known limitations.
 **Starting with 0.1.0**, each release requires a reviewed
 audit against all three specifications.
 [7](https://projects.gentoo.org/pms/7/pms.html),
-[8](https://projects.gentoo.org/pms/8/pms.html) and
+[8](https://projects.gentoo.org/pms/8/pms.html), and
 [9](https://projects.gentoo.org/pms/9/pms.html) each cover EAPIs, names,
 versions, repository layout, profiles, ebuild syntax, variables,
 dependencies, functions, eclasses, environment, commands, merges,
-unmerges and metadata caches.
+unmerges, and metadata caches.
 
 Before publication, map every applicable package manager requirement to
 its section and passing tests. Review exclusions with a reason and a
 reference to the relevant version. An unreviewed requirement, missing
-test, skipped prerequisite or unresolved violation blocks publication.
-`arise-release` checks the three test manifests, frozen specifications
+test, skipped prerequisite, or unresolved violation blocks publication.
+`arise-release` checks the three test manifests, frozen specifications,
 and guest results against the pinned source before publishing. Command parity, binhost trust,
-rollback and switching back to Portage need separate testing.
+rollback, and switching back to Portage need separate testing.
 
 Browse [where the tools disagree](DIFFERENCES.md) and the
 [review plan](PMS_REVIEW.md).
 
-The [USE assertion audit](PMS_USE.md) covers selection, plan replay, recovery and phase entry.
-The [EAPI audit](PMS_EAPI.md) covers identifier handling, header extraction and worker checks.
-The [repository layout audit](PMS_TREE.md) covers discovery, mounted inspection and installed slot changes.
+The [USE assertion audit](PMS_USE.md) covers selection, plan replay, recovery, and phase entry.
+The [EAPI audit](PMS_EAPI.md) covers identifier handling, header extraction, and worker checks.
+The [repository layout audit](PMS_TREE.md) covers discovery, mounted inspection, and installed slot changes.
 The [command probes](DIFFERENCES.md#command-exit-status) compare child exit codes and pipeline failures.
 The [profile comparison](DIFFERENCES.md#saved-profile-variables) checks group visibility in the staged image.
 The [test target comparison](DIFFERENCES.md#recursive-make) shows how a failed submake can hide broken tests.
 The [working directory comparison](DIFFERENCES.md#source-phase-directories) explains the retroactive EAPI 7 correction.
-The [installed state audit](PMS_STATE.md) checks saved hooks after repository files disappear, binary installs change roots and packages move.
-The [phase environment audit](PMS_ENV.md) covers profile exports, eclass state and child processes.
+The [installed state audit](PMS_STATE.md) checks saved hooks after repository files disappear, binary installs change roots, and packages move.
+The [phase environment audit](PMS_ENV.md) covers profile exports, eclass state, and child processes.
 The [dependency comparison](DIFFERENCES.md#use-dependencies) shows how the three managers handle missing provider flags.
-The [metadata comparison](PMS_RESULTS.md#ebuild-metadata) checks inherited declarations, runtime dependencies and defined phases.
-The [profile policy audit](PMS_PROFILE.md) checks parent EAPIs, system packages and stable USE decisions.
+The [metadata comparison](PMS_RESULTS.md#ebuild-metadata) checks inherited declarations, runtime dependencies, and defined phases.
+The [profile policy audit](PMS_PROFILE.md) checks parent EAPIs, system packages, and stable USE decisions.
 The [profile stacking audit](PMS_STACK.md) covers the nine incremental variables and ordinary replacements.
 
 ## Coverage by EAPI
 
 Section numbers follow PMS 9 unless marked otherwise. In PMS 7 and 8,
-license, keyword and EAPI names appear in §§3.1.6–8. In PMS 7, look up
+license, keyword, and EAPI names appear in §§3.1.6–8. In PMS 7, look up
 `RDEPEND` in §7.3.3, `REQUIRED_USE` in §8.2.7, `RESTRICT` in §8.2.8,
 `PROPERTIES` in §8.2.9 and `SRC_URI` in §8.2.10.
-The operators, blockers, slot and USE rules in §§8.3.1–4 correspond to
+The operators, blockers, slot, and USE rules in §§8.3.1–4 correspond to
 PMS 7 §§8.2.6.1–4. Only PMS 9 defines the md5-dict format in §14.3.
 
 | PMS section | EAPI 7 | EAPI 8 | EAPI 9 |
 | --- | --- | --- | --- |
-| 2.1, unknown EAPI | Candidate fallback, installed inventory, binary selection, moves, merge and unmerge | Same | Same |
+| 2.1, unknown EAPI | Candidate fallback, installed inventory, binary selection, moves, merge, and unmerge | Same | Same |
 | 2.2–3 and 7.3.1, EAPI | Check the header before using the cache. Ignore unsupported EAPIs even with a matching digest | Same | Same |
-| 3.1 and 7, [names](../../internal/walker/names_test.go) | Check category, package and repository names. Re-evaluate the ebuild if cached SLOT, IUSE, KEYWORDS or LICENSE is malformed | Same | Same |
-| 3.1–2, [index limits](../../internal/ingest/long_names_test.go) | Preserve full names and versions across refreshes, prefix searches and removal when a database key exceeds 65,000 bytes | Same | Same |
+| 3.1 and 7, [names](../../internal/walker/names_test.go) | Check category, package, and repository names. Re-evaluate the ebuild if cached SLOT, IUSE, KEYWORDS, or LICENSE is malformed | Same | Same |
+| 3.1–2, [index limits](../../internal/ingest/long_names_test.go) | Preserve full names and versions across refreshes, prefix searches, and removal when a database key exceeds 65,000 bytes | Same | Same |
 | 3.3, [version equality](../../internal/resolve/dependency_flags_test.go) | `--noreplace` skips `1.0` → `01.000-r00` and still allows an update to `1.0-r1` | Same | Same |
 | 3.2–4, [versions](../../internal/ingest/ingest_test.go) | Long components and chained suffixes. Reject equivalent versions within one tree without changing the index | Same | Same |
-| 4.1–3, layout | Linked categories, packages, ebuilds and caches, ignored support files | Same | Same |
+| 4.1–3, layout | Linked categories, packages, ebuilds, and caches, ignored support files | Same | Same |
 | 4.1 and 4.6, [repository lookup](../../internal/walker/names_test.go) | Keep categories and eclasses local to each checkout. If two trees claim a requested master name, report both paths | Same | Same |
-| 4.1–4, [repository changes](../../internal/integration/tree_readers_test.go) | Compare the index, direct lookup, inspection and preflight after a category, symlink, master EAPI or cache entry changes | Same | Same |
+| 4.1–4, [repository changes](../../internal/integration/tree_readers_test.go) | Compare the index, direct lookup, inspection, and preflight after a category, symlink, master EAPI, or cache entry changes | Same | Same |
 | 4.4, repository profiles | Reject unsupported profile EAPIs, inherit named mirrors | Same | Same |
-| 4.4 and 5.1, [repository masks](../../internal/repositoryquery/pms_visibility_test.go) | Respect repository masks and user exceptions without an active profile in source queries, binary selection and resolution | Same | Same |
-| 4.4.1, [advertised profiles](../../cmd/arise/profile_compare_test.go) | Preserve arbitrary status names, architecture and source lines. Reject malformed and escaping paths even without an active profile | Same | Same |
+| 4.4 and 5.1, [repository masks](../../internal/repositoryquery/pms_visibility_test.go) | Respect repository masks and user exceptions without an active profile in source queries, binary selection, and resolution | Same | Same |
+| 4.4.1, [advertised profiles](../../cmd/arise/profile_compare_test.go) | Preserve arbitrary status names, architecture, and source lines. Reject malformed and escaping paths even without an active profile | Same | Same |
 | 4.4, system information | Installed versions selected by profiles/info_pkgs, including slots | Same | Same |
 | 4.4.2, [named mirrors](../../internal/fetch/mirror_pms_test.go) | Inherit and override mirror groups. Append paths and try another supported endpoint after a digest mismatch | Same | Same |
 | 4.4.3, [USE descriptions](../../cmd/arise/info_assets_test.go) | Look up global and package-specific descriptions in overlays and masters, including symlinks | Same | Same |
-| 4.5, [license files](../../cmd/arise/info_assets_test.go) | Resolve batches through masters. Reject missing names, empty files, broken links and special files without printing partial results | Same | Same |
+| 4.5, [license files](../../cmd/arise/info_assets_test.go) | Resolve batches through masters. Reject missing names, empty files, broken links, and special files without printing partial results | Same | Same |
 | 4.5 and 7.3, [source builds](../../internal/executor/source_metadata_test.go) | Check all referenced files before a planned source phase, including inactive USE branches and alternatives | Same | Same |
-| 4.4.4, package updates | Quarterly files, ordered moves and versioned slot changes | All visible regular files | Same as 8 |
+| 4.4.4, package updates | Quarterly files, ordered moves, and versioned slot changes | All visible regular files | Same as 8 |
 | 4.4 and 5.2.1–3, [profile selection](../../internal/portage/profile_root_test.go) | Follow links before resolving `..` and check the repository EAPI even without repos.conf | Same | Only the repository root supplies the EAPI default, even under a subdirectory named profiles |
-| 5.2.1–2, [parents](../../internal/portage/profile_pms_test.go) | Depth first, repeated parents, unsupported EAPI refusal and fallback to 0 | Same | Top-level EAPI 9 changes fallback to 9 |
+| 5.2.1–2, [parents](../../internal/portage/profile_pms_test.go) | Depth first, repeated parents, unsupported EAPI refusal, and fallback to 0 | Same | Top-level EAPI 9 changes fallback to 9 |
 | 5.2.3, [deprecation](../../cmd/arise/profile_test.go) | Selected profile only, including empty notices | Same | Same |
-| 5.2.4–5, [profile files](../../internal/portage/profile_files_test.go) | Quoted newlines, continuations, ordered fragments and exclusions | Same | Also stable defaults |
+| 5.2.4–5, [profile files](../../internal/portage/profile_files_test.go) | Quoted newlines, continuations, ordered fragments, and exclusions | Same | Also stable defaults |
 | 5.2.5, [inherited lists](../../internal/portage/profile_lists_test.go) | Apply repeated parents and directory fragments in order. Remove all earlier copies of an exact mask and retain the source of a later addition | Same | Same |
 | 5.2.6–7, [system set](../../internal/search/sets_test.go) | Inherited entries and removals, version and slot limits, ignore legacy entries and Catalyst’s `packages.build` | Same | Same |
 | 5.2.8–9, [package policy](../../internal/portage/profile_files_test.go) | Mask removal and ignoring `package.provided` in this layer | Same | Same |
 | 5.2.10, [USE defaults](../../internal/portage/profile_pms_test.go) | Per-package defaults | Same | Also §5.2.11, `use.stable` and `package.use.stable` |
 | [USE masks and forces](../../internal/portage/profile_pms_test.go) | §5.2.11, positive flag wins within a global file or package rule, later rules override earlier ones | Same | §5.2.12, same behavior |
 | Algorithm 5.1, [two-layer decisions](../../internal/portage/profile_order_test.go) | All 65,536 two-layer patterns per restriction, with stable and testing keywords and two package versions | Same | Same |
-| 5.3, [variables](../../internal/portage/profile_files_test.go) | Group changes, CONFIG_PROTECT removals and environment expansion | Same | Same |
+| 5.3, [variables](../../internal/portage/profile_files_test.go) | Group changes, CONFIG_PROTECT removals, and environment expansion | Same | Same |
 | 5.3.1–2, [profile stacking](../../internal/portage/profile_stacking_test.go) | Check substitutions for all nine incremental variables in Arise and Gentooling configuration and inspection | Same | Same |
-| 5.2.12 and 5.3.2, [global USE](../../cmd/arise/info_assets_test.go) | Compare masked and re-enabled `split-usr`, forced flags and USE_EXPAND through text and JSON queries | Same | Same |
-| 6, shell setup | Bash 4.2 compatibility and failglob | Bash 5.0 compatibility and failglob | Bash 5.3 compatibility, failglob and umask |
-| 6, 7.3.1 and 11.1, [worker startup](../../internal/phaseproto/startup_test.go) | Ignore incoming EAPI, apply ENV_UNSET and restore the shell compatibility level without exporting it | Same | Same |
+| 5.2.12 and 5.3.2, [global USE](../../cmd/arise/info_assets_test.go) | Compare masked and re-enabled `split-usr`, forced flags, and USE_EXPAND through text and JSON queries | Same | Same |
+| 6, shell setup | Bash 4.2 compatibility and failglob | Bash 5.0 compatibility and failglob | Bash 5.3 compatibility, failglob, and umask |
+| 6, 7.3.1, and 11.1, [worker startup](../../internal/phaseproto/startup_test.go) | Ignore incoming EAPI, apply ENV_UNSET, and restore the shell compatibility level without exporting it | Same | Same |
 | 11.2, [saved variables](../../internal/phaseproto/startup_test.go) | Resume with multiline scalars and arrays, exported and traced functions. Follow exports through [signed binary replacement](../../internal/rebuild/binary_order_test.go) | Same | Same |
-| 7.4 and 10, [eclass variables](../../internal/phaseproto/profile_environment_test.go) | Nested ECLASS scope, INHERITED during sourcing and short phase names | Same | Also check export attributes |
+| 7.4 and 10, [eclass variables](../../internal/phaseproto/profile_environment_test.go) | Nested ECLASS scope, INHERITED during sourcing, and short phase names | Same | Also check export attributes |
 | 3.1.8 and 7.3.3, [keywords](../../internal/portage/keyword_policy_test.go) | Preserve named architectures alongside `-*`, check case and testing status | Same | Same |
 | 5.2 and 7.3.3, [stable restrictions](../../internal/repositoryquery/pms_visibility_test.go) | Test all parent and child profile EAPI pairs with stable and testing acceptance | Same | Same |
 | 7.1, [source plans](../../internal/executor/source_metadata_test.go) | Compare declarations before hooks, including with `--nodeps`. [Stop on changes](../../internal/rebuild/metadata_invariance_test.go) before recording the build | Same | Same |
-| 7.3.4, [USE constraints](../../internal/repositoryquery/pms_visibility_test.go) | Reject undeclared flags, hide unsatisfied versions from queries, [search](../../internal/search/search_test.go) and [selection](../../internal/resolve/profile_keyword_test.go) | Same | Same |
+| 7.3.4, [USE constraints](../../internal/repositoryquery/pms_visibility_test.go) | Reject undeclared flags, hide unsatisfied versions from queries, [search](../../internal/search/search_test.go), and [selection](../../internal/resolve/profile_keyword_test.go) | Same | Same |
 | 7.3.4, [phase execution](../../internal/phaseproto/required_use_test.go) | Stop before the first hook, including pretend and nofetch. Check inherited and restored constraints | Same | Same |
 | 7.3.4, [installed](../../internal/rebuild/required_use_test.go) and [binary packages](../../internal/rebuild/binpkg_test.go) | Check saved flags before installation and removal. Allow replacement without hooks when the saved function list proves both are absent | Same | Same |
 | 7.3.5 and 9.1.14, [interactive packages](DIFFERENCES.md#interactive-source-packages) | Accept conditional and unconditional declarations. Reserve prompting for installed configuration | Same | Same |
-| 7.3.5, [test properties](../../internal/phaseproto/policy_test.go) | Check live sources, conditional test permissions and restricted tests | Same | Same |
+| 7.3.5, [test properties](../../internal/phaseproto/policy_test.go) | Check live sources, conditional test permissions, and restricted tests | Same | Same |
 | 7.3.7 and 14.2, [cache evaluation](../../internal/walker/cache_invariance_test.go) | Preserve empty and unset RDEPEND. Ignore stale positional caches and re-evaluate malformed expressions | Same | Same |
-| 7.3.2 and 8.2, SRC_URI | Nested groups, disabled groups, renames and ordered fallback URLs | Same | Same |
+| 7.3.2 and 8.2, SRC_URI | Nested groups, disabled groups, renames, and ordered fallback URLs | Same | Same |
 | 7.3.2 and 7.3.6, fetch restrictions | Reject selective prefixes | Allow `fetch+` and `mirror+` per URI | Same as 8 |
 | 7.3.2, transfers | HTTP and anonymous passive FTP via loopback, HTTPS via test transport | Same | Same |
 | 9.1.16 and 11, manual downloads | Default and custom `pkg_nofetch`, ordered `A` | Same | Same |
 | 8.1, [dependency timing](../../internal/integration/phase_order_test.go) | Source build prerequisites, runtime prerequisites with a circular exception, post dependencies by batch end | Add IDEPEND and require runtime dependencies before pkg_preinst even in cycles | Same as 8 |
 | 8.1 and 9.2, [removal hooks](../../internal/integration/departure_test.go) | Run both hooks with the old provider or a committed alternative on native and Prefix roots. Check that strongly blocked arrivals wait for removal | Same | Same |
-| 8.2, groups | All 16 provider subsets for six package expressions, spacing, [frozen LICENSE choices](../../internal/planvalidate/license_audit_test.go), RESTRICT and PROPERTIES. [All three REQUIRED_USE choice operators](../../internal/planadapter/use_choices_test.go) across 32 flag selections and eight expressions each | Same | Same |
-| 8.3.4 and 11.1.1, USE dependencies | [Source and installed plans](../../cmd/arise/effective_iuse_test.go), disabled implicit flags, defaults and [empty or absent declarations](../../internal/planadapter/effective_iuse_test.go) | Same | Same |
-| 8.3, package atoms | [Slot and USE order, wildcard operands](../../internal/depstring/atom_grammar_test.go) and [source versus binary plans](../../internal/planvalidate/atom_grammar_test.go), including disabled branches | Same | Same |
-| 8.3.1–2, operators and blockers | [Inclusive and exclusive bounds, equality, revisions and wildcards](../../internal/resolve/dependency_flags_test.go), weak self-blocks and blocked alternatives | Same | Same |
+| 8.2, groups | All 16 provider subsets for six package expressions, spacing, [frozen LICENSE choices](../../internal/planvalidate/license_audit_test.go), RESTRICT, and PROPERTIES. [All three REQUIRED_USE choice operators](../../internal/planadapter/use_choices_test.go) across 32 flag selections and eight expressions each | Same | Same |
+| 8.3.4 and 11.1.1, USE dependencies | [Source and installed plans](../../cmd/arise/effective_iuse_test.go), disabled implicit flags, defaults, and [empty or absent declarations](../../internal/planadapter/effective_iuse_test.go) | Same | Same |
+| 8.3, package atoms | [Slot and USE order, wildcard operands](../../internal/depstring/atom_grammar_test.go), and [source versus binary plans](../../internal/planvalidate/atom_grammar_test.go), including disabled branches | Same | Same |
+| 8.3.1–2, operators and blockers | [Inclusive and exclusive bounds, equality, revisions, and wildcards](../../internal/resolve/dependency_flags_test.go), weak self-blocks, and blocked alternatives | Same | Same |
 | 8.1 and 8.2, simultaneous removals | [All six orders for 125 three-package graphs](../../internal/planadapter/departure_test.go), [alternative providers and cycles](../../internal/resolve/departure_test.go), [native and Prefix hooks](../../internal/integration/departure_test.go) | Same | Same |
-| 8.1 and 8.3.2, strong blockers | Build and merge timing, in-place conflicts and [four parallel jobs](../../internal/planadapter/departure_test.go) with all 24 display orders, 64 sets of waits and four dependency expressions | Also IDEPEND | Same as 8 |
-| 8.3.3, slot operators | [Active bindings](../../internal/rebuild/prefix_test.go), implicit sub-slots and [parallel upgrades](../../internal/planadapter/slot_barrier_test.go) | Also IDEPEND | Also IDEPEND |
-| 8.3.1, version operators | Equivalent numeric components across masks, keywords, installed and binary queries | Same | Same |
+| 8.1 and 8.3.2, strong blockers | Build and merge timing, in-place conflicts, and [four parallel jobs](../../internal/planadapter/departure_test.go) with all 24 display orders, 64 sets of waits, and four dependency expressions | Also IDEPEND | Same as 8 |
+| 8.3.3, slot operators | [Active bindings](../../internal/rebuild/prefix_test.go), implicit sub-slots, and [parallel upgrades](../../internal/planadapter/slot_barrier_test.go) | Also IDEPEND | Also IDEPEND |
+| 8.3.1, version operators | Equivalent numeric components across masks, keywords, installed, and binary queries | Same | Same |
 | 8.2.2 and 8.3.4, USE dependencies | Flag declarations in source dependencies, conditional and equality matching | Same | Same |
 | 8 and 11, Prefix dependency roots | SYSROOT plus EPREFIX | Three SYSROOT cases | Three SYSROOT cases |
-| 11, package identity | Prefix builds with explicit, zero-padded and 36-digit revisions | Same | Same |
+| 11, package identity | Prefix builds with explicit, zero-padded, and 36-digit revisions | Same | Same |
 | 5.3.2 and 11.1, [profile environment](../../internal/phaseproto/profile_environment_test.go) | Profile controls exported, ENV_UNSET filtering, case-sensitive USE projection | Same | Controls stay in the shell, ordinary defaults reach child processes |
-| 9.2 and 11.1, [binary lifecycle](#check-a-binary-replacement) | Build-only and signed installs, upgrade, downgrade, reinstall and two predecessors | Same | Same |
-| 11.1.2, replacements | Old USE, revision, [two predecessors](#check-a-slot-change) and hook order | Same | Same |
+| 9.2 and 11.1, [binary lifecycle](#check-a-binary-replacement) | Build-only and signed installs, upgrade, downgrade, reinstall, and two predecessors | Same | Same |
+| 11.1.2, replacements | Old USE, revision, [two predecessors](#check-a-slot-change), and hook order | Same | Same |
 | 11.1.3–4 and 12, installation paths | Staging and hooks | Also relative dosym | Also relative dosym |
-| 9 and 11, [default phases](../../internal/phaseproto/protocol_test.go) | Run the default build, install and removal functions with an empty source tree | Same | Same |
+| 9 and 11, [default phases](../../internal/phaseproto/protocol_test.go) | Run the default build, install, and removal functions with an empty source tree | Same | Same |
 | 9.1, [installed state](PMS_STATE.md) | Saved info and config, removal during source and signed binary upgrades | Same | Same |
 | 9.1.1, [working directories](../../internal/phaseproto/pms_phase_defaults_test.go) | Unpack in WORKDIR, use S for later source phases, check the conditional fallback | Also start package hooks in a dedicated empty directory | Same as 8 |
 | 7.3.6 and 9.1.8, [restricted tests](../../internal/rebuild/rebuild_test.go) | Skip restricted tests | Allow a declared network exception | Also allow a declared privilege exception |
 | 9.1.8, [default tests](../../internal/phaseproto/pms_phase_defaults_test.go) | Prefer check, then test. Fail on broken prerequisites and failing recipes | Same | Same |
 | 8.1 and 9.1.14, installed configuration | [Check runtime and post dependencies](../../internal/rebuild/phase_names_test.go) before dispatch, [allow prompts](../../cmd/arise/config_phase_test.go) only in [standalone pkg_config](../../internal/phaseproto/config_console_test.go) | Same | Same |
 | 9.1.14–15, [optional hooks](../../internal/phaseproto/pms_phase_defaults_test.go) | No action when pkg_config or pkg_info is absent | Same | Same |
-| 9.1.3–10, [default build](../../internal/phaseproto/default_build_test.go) | Preserve setup state, run configure, make and check, then stage the program and docs. Stop on failure | Same | Same |
+| 9.1.3–10, [default build](../../internal/phaseproto/default_build_test.go) | Preserve setup state, run configure, make, and check, then stage the program and docs. Stop on failure | Same | Same |
 | 9.1.5, default patching | Options in PATCHES | Leading dash in filename | Leading dash in filename |
-| 10.1–2, nested eclasses | Accumulate dependency fields, IUSE and REQUIRED_USE | Also RESTRICT and PROPERTIES | Same as 8 |
-| 10.1–3, [repeated inheritance](../../internal/phaseproto/eclass_exports_test.go) | Source each request in order. Check the last phase export, ebuild overrides and saved environments | Same | Same |
+| 10.1–2, nested eclasses | Accumulate dependency fields, IUSE, and REQUIRED_USE | Also RESTRICT and PROPERTIES | Same as 8 |
+| 10.1–3, [repeated inheritance](../../internal/phaseproto/eclass_exports_test.go) | Source each request in order. Check the last phase export, ebuild overrides, and saved environments | Same | Same |
 | 9.1.13, 11.1.1 and 11.2, installed state | Implicit flags and [legacy post-removal hooks](../../internal/rebuild/required_use_test.go) on removal and replacement | Same | Same |
 | 11.3, stable package state | [Phase exclusion](../../internal/rebuild/exclusivity_test.go) and [parallel installs](../../internal/executor/exclusivity_test.go) | Same | Same |
-| 11.1 and 12.1.1, [build environment](../../internal/phaseproto/build_environment_test.go) | Verify the build host’s GNU tool versions, child search path, writable temporary storage and locale after profile filtering and snapshot restore | Same | Same |
-| 12.1.1, [system commands](../../internal/phaseproto/command_scope_test.go) | Run Bash builtins, sed, patch and a NUL-delimited find and xargs pipeline inside src_unpack | Same | Same |
+| 11.1 and 12.1.1, [build environment](../../internal/phaseproto/build_environment_test.go) | Verify the build host’s GNU tool versions, child search path, writable temporary storage, and locale after profile filtering and snapshot restore | Same | Same |
+| 12.1.1, [system commands](../../internal/phaseproto/command_scope_test.go) | Run Bash builtins, sed, patch, and a NUL-delimited find and xargs pipeline inside src_unpack | Same | Same |
 | 12.2, [dependency commands](../../internal/integration/phase_order_test.go) | Install an RDEPEND tool and invoke it under EROOT in pkg_preinst and pkg_postinst | Same | Same |
 | 12.3.1, [nonfatal](../../internal/phaseproto/output_commands_test.go) | Check arguments and exit codes for both forms, including executable names starting with a dash | Same | Same |
-| 12.3.2, [banned commands](../../internal/phaseproto/pms_test.go) | Check all six bans stop the current phase, snapshot and next phase | Also useq, hasq, hasv | Also assert, domo |
-| 12.3.3, [sandbox commands](../../internal/phaseproto/sandbox_commands_test.go) | Check real reads and writes with addread, addwrite, adddeny and addpredict against denied controls | Same | Same |
+| 12.3.2, [banned commands](../../internal/phaseproto/pms_test.go) | Check all six bans stop the current phase, snapshot, and next phase | Also useq, hasq, hasv | Also assert, domo |
+| 12.3.3, [sandbox commands](../../internal/phaseproto/sandbox_commands_test.go) | Check real reads and writes with addread, addwrite, adddeny, and addpredict against denied controls | Same | Same |
 | 12.3.4, package queries | Check three roots and match package names and root options exactly even with `nocasematch` | Same | Same |
-| 12.3.5, [output](../../internal/phaseproto/output_commands_test.go) | Check message classes, escapes, partial lines, redirection and eend status | Same | Also require shell functions callable in global scope |
-| 12.3.6, [errors](../../internal/phaseproto/error_commands_test.go) | Abort on subshell failures, preserve nonfatal status and check the entire pipeline with assert | Same | Check the last nonzero status and verbose output from pipestatus |
-| 12.3.7, [patches](../../internal/phaseproto/pms_phase_defaults_test.go) | Sort directory entries, follow linked patches, preserve patch failure status and avoid replaying a partially applied user patch set after a nonfatal failure | Same | Same |
+| 12.3.5, [output](../../internal/phaseproto/output_commands_test.go) | Check message classes, escapes, partial lines, redirection, and eend status | Same | Also require shell functions callable in global scope |
+| 12.3.6, [errors](../../internal/phaseproto/error_commands_test.go) | Abort on subshell failures, preserve nonfatal status, and check the entire pipeline with assert | Same | Check the last nonzero status and verbose output from pipestatus |
+| 12.3.7, [patches](../../internal/phaseproto/pms_phase_defaults_test.go) | Sort directory entries, follow linked patches, preserve patch failure status, and avoid replaying a partially applied user patch set after a nonfatal failure | Same | Same |
 | 12.3.1 and 12.3.8–9, [external commands](../../internal/phaseproto/external_commands_test.go) | Run emake and install helpers through xargs. Exercise both forms of nonfatal and restored install options | Same | Pass private command state without exporting ED or PF. Exclude domo |
-| 12.3.8, [build commands](../../internal/phaseproto/build_commands_test.go) | Check native, Prefix and cross configure arguments, make options and failures | Also test datarootdir and static library detection | Same as 8 |
-| 12.3.15, [get_libdir](../../internal/phaseproto/library_layout_test.go) | Check unset, empty and nested ABI directories through configure and installation | Same | Same |
-| 12.3.9–10, [install commands](../../internal/phaseproto/install_commands_test.go) | Check symlinks, modes, manual languages, redirected input and destination changes. Reject dosym -r | Compare dosym -r with listing 12.2 in native and Prefix images | Same as 8 |
+| 12.3.8, [build commands](../../internal/phaseproto/build_commands_test.go) | Check native, Prefix, and cross configure arguments, make options, and failures | Also test datarootdir and static library detection | Same as 8 |
+| 12.3.15, [get_libdir](../../internal/phaseproto/library_layout_test.go) | Check unset, empty, and nested ABI directories through configure and installation | Same | Same |
+| 12.3.9–10, [install commands](../../internal/phaseproto/install_commands_test.go) | Check symlinks, modes, manual languages, redirected input, and destination changes. Reject dosym -r | Compare dosym -r with listing 12.2 in native and Prefix images | Same as 8 |
 | 12.3.1 and 12.3.9–10, [install failures](../../internal/phaseproto/install_failure_test.go) | Check recovery under nonfatal and immediate abort on the same failure for 35 helpers | Same | 34 helpers because domo is banned |
-| 12.3.10, [destinations](../../internal/phaseproto/staging_test.go) | Create directories immediately. Apply insopts to doconfd, doenvd and doheader and exeopts to doinitd | Use fixed modes for those four helpers | Same as 8 |
-| 12.3.11, [staging](../../internal/phaseproto/staging_test.go) | Check phase limits, overlapping paths, links, compression and selective stripping under Prefix | Same | Same |
-| 12.3.12–13, [USE and list helpers](../../internal/phaseproto/list_version_test.go) | Check exact words, case and temporary USE changes. Check undeclared flags, argument counts and single argument usev | Also alternate output | Same as 8 |
-| 12.3.15, [unpack](../../internal/phaseproto/unpack_test.go) | Check paths, archive members, modes and failure handling. Exercise 7z, RAR and LHA command selection with stand-ins | Skip those legacy extensions | Same as 8 |
-| 12.3.15, [unpack and einstalldocs](../../internal/phaseproto/misc_commands_test.go) | Check input order, output links, nonfatal failures, DOCS defaults, arrays, globs and docinto restoration | Same | Same |
-| 12.3.15–16, shell helpers | Check quiet global and phase calls and trace argument forwarding in a phase. No edo | Same | Check edo arguments, stderr, fatal and nonfatal failures |
-| 12.3.17, [reserved names](../../internal/phaseproto/command_scope_test.go) | Check that readonly ebuild globals leave event delivery, package queries, USE helpers and failure status intact | Same | Same |
-| 3.3 and 12.3.14, [versions](../../internal/phaseproto/list_version_test.go) | Test decimal indices, empty slices, overlapping replacements and large numbers | Same | Also check ver_replacing with a custom field separator |
+| 12.3.10, [destinations](../../internal/phaseproto/staging_test.go) | Create directories immediately. Apply insopts to doconfd, doenvd, and doheader and exeopts to doinitd | Use fixed modes for those four helpers | Same as 8 |
+| 12.3.11, [staging](../../internal/phaseproto/staging_test.go) | Check phase limits, overlapping paths, links, compression, and selective stripping under Prefix | Same | Same |
+| 12.3.12–13, [USE and list helpers](../../internal/phaseproto/list_version_test.go) | Check exact words, case, and temporary USE changes. Check undeclared flags, argument counts, and single argument usev | Also alternate output | Same as 8 |
+| 12.3.15, [unpack](../../internal/phaseproto/unpack_test.go) | Check paths, archive members, modes, and failure handling. Exercise 7z, RAR, and LHA command selection with stand-ins | Skip those legacy extensions | Same as 8 |
+| 12.3.15, [unpack and einstalldocs](../../internal/phaseproto/misc_commands_test.go) | Check input order, output links, nonfatal failures, DOCS defaults, arrays, globs, and docinto restoration | Same | Same |
+| 12.3.15–16, shell helpers | Check quiet global and phase calls and trace argument forwarding in a phase. No edo | Same | Check edo arguments, stderr, fatal, and nonfatal failures |
+| 12.3.17, [reserved names](../../internal/phaseproto/command_scope_test.go) | Check that readonly ebuild globals leave event delivery, package queries, USE helpers, and failure status intact | Same | Same |
+| 3.3 and 12.3.14, [versions](../../internal/phaseproto/list_version_test.go) | Test decimal indices, empty slices, overlapping replacements, and large numbers | Same | Also check ver_replacing with a custom field separator |
 | 13.1, 13.2.2 and 13.6, [image checks](../../internal/merge/image_boundary_test.go) | Keep empty directories until the last owner leaves. Reject staged pipes and sockets before installation, including in Prefix | Same | Same |
-| 13.2–3, files and directories | [Directory links, modes, ownership and SELinux](#check-installed-files), CONFIG_PROTECT, mtimes with gzip, bzip2, xz and zstd | Same | Same |
+| 13.2–3, files and directories | [Directory links, modes, ownership, and SELinux](#check-installed-files), CONFIG_PROTECT, mtimes with gzip, bzip2, xz, and zstd | Same | Same |
 | 13.4.1, symlinks | Strip only the literal image prefix | Same | Targets unchanged |
-| 13.5, hard links | Preserve links where possible. Copy contents, mode and mtime across filesystems | Same | Same |
-| 14, repository cache | Deleted source, changed ebuild and indirect eclasses | Same | Same |
+| 13.5, hard links | Preserve links where possible. Copy contents, mode, and mtime across filesystems | Same | Same |
+| 14, repository cache | Deleted source, changed ebuild, and indirect eclasses | Same | Same |
 | Complete requirements audit | Open | Open | Open |
 
 ### Installed and cached package names
@@ -181,7 +181,7 @@ user overrides. Bare declarations preserve any earlier default.
 
 [EAPI names](../../internal/eapi/eapi_test.go) match exactly. For example,
 `09` does not select the EAPI 9 worker. Arise can read legacy dialects
-0 through 6 for inspection. It runs phases for 7, 8 and 9.
+0 through 6 for inspection. It runs phases for 7, 8, and 9.
 
 * [Repository tests](../../internal/resolve/unknown_eapi_test.go) check
   that an unknown version cannot supply dependencies or displace a usable one.
@@ -189,7 +189,7 @@ user overrides. Bare declarations preserve any earlier default.
   identifier before accepting installed metadata. Listings omit unknown
   records. Diagnostics report the path and resolution stops to avoid
   treating an installed package as absent. This also applies when a broken
-  `SLOT`, repository name or build counter would otherwise hide the EAPI
+  `SLOT`, repository name, or build counter would otherwise hide the EAPI
   error. Healthy records remain available to `arise doctor vdb`.
 * [Archive tests](../../internal/binpkg/unknown_eapi_test.go) cover GPKG
   and XPAK. [Predecessor](../../internal/rebuild/unknown_eapi_test.go)
@@ -198,29 +198,29 @@ user overrides. Bare declarations preserve any earlier default.
   replacement of installed files.
 
 An [exact diagnostic query](../../internal/repositoryquery/query_test.go)
-can report an unknown identifier without using its dependencies, slot or
+can report an unknown identifier without using its dependencies, slot, or
 USE metadata. For example, `arise query --metadata=EAPI =cat/pkg-2`
 can explain why a package was omitted. Normal index lookups, file ownership,
-offline ebuild selection and missing IUSE recovery skip unknown EAPIs.
+offline ebuild selection, and missing IUSE recovery skip unknown EAPIs.
 An omitted EAPI in a legacy installed record still defaults to 0.
 
 #### Where an unknown EAPI changes a decision
 
 The [PMS 7](https://projects.gentoo.org/pms/7/pms.html#x1-120002.1),
-[PMS 8](https://projects.gentoo.org/pms/8/pms.html#x1-120002.1) and
+[PMS 8](https://projects.gentoo.org/pms/8/pms.html#x1-120002.1), and
 [PMS 9](https://projects.gentoo.org/pms/9/pms.html#x1-120002.1)
 rules in §2.1 apply to each package version. A different version with a
 recognized identifier remains eligible.
 
 | Path | Expected result | Regression |
 | --- | --- | --- |
-| Package inspection | Exclude unsupported consumers and module owners. Check the selected cache against the ebuild header, source digest and inherited eclasses before reporting visibility. | [Inspection tests](../../internal/packageinspect/eapi_test.go) |
+| Package inspection | Exclude unsupported consumers and module owners. Check the selected cache against the ebuild header, source digest, and inherited eclasses before reporting visibility. | [Inspection tests](../../internal/packageinspect/eapi_test.go) |
 | Search | Skip unknown EAPIs when expanding versions or reading installed metadata. A known header alone can identify a source version. Only a verified cache supplies its flags and visibility. | [Version and VDB cases](../../internal/search/eapi_test.go), [cache opens and master eclasses](../../internal/walker/versions_linux_test.go) |
 | World maintenance | Keep the selection if an unknown EAPI or unverified cache prevents a decision. Report `unverified` separately from safe repairs. A verified visible sibling can satisfy the selection. | [World cases](../../internal/worldmaint/eapi_test.go), [repair plans](../../cmd/arise/maintain_test.go) |
-| Installed listings and phase queries | Omit the version. The live query and precomputed `best_version` agree in ROOT, SYSROOT and BROOT. | [Text and JSON](../../cmd/arise/installed_eapi_test.go), [worker](../../internal/rebuild/query_eapi_test.go) |
-| Matching with slot, repository or USE constraints | Check EAPI before opening other metadata. | [File open events](../../internal/installedquery/eapi_linux_test.go) |
+| Installed listings and phase queries | Omit the version. The live query and precomputed `best_version` agree in ROOT, SYSROOT, and BROOT. | [Text and JSON](../../cmd/arise/installed_eapi_test.go), [worker](../../internal/rebuild/query_eapi_test.go) |
+| Matching with slot, repository, or USE constraints | Check EAPI before opening other metadata. | [File open events](../../internal/installedquery/eapi_linux_test.go) |
 | Collision checks and unmerge | Stop if shared ownership cannot be established. Keep the original files and VDB record. | [Ownership](../../internal/merge/unknown_eapi_test.go) |
-| ELF linkage, Python and Perl | Report the affected record before suggesting repairs from an incomplete scan. | [ELF](../../internal/preserved/eapi_test.go), [cleaners](../../internal/audit/eapi_test.go) |
+| ELF linkage, Python, and Perl | Report the affected record before suggesting repairs from an incomplete scan. | [ELF](../../internal/preserved/eapi_test.go), [cleaners](../../internal/audit/eapi_test.go) |
 | Recovery | Verify the captured EAPI against the manifest. Reject an unknown predecessor or addition before recording a receipt. | [Captured identity](../../internal/binpkg/recovery_manifest_test.go), [rollback](../../internal/recoveryset/rollback_test.go) |
 | Repository repair | Compare the actual ebuild header with the installed and cached identifiers before planning and again under the VDB lock, even if the cache fingerprint matches. | [Repair approval](../../internal/vdbrepair/eapi_test.go) |
 | XPAK | Reject unknown EAPIs in both the standard and legacy formats before extracting files. | [Extract and read metadata](../../internal/binpkg/extraction_eapi_test.go) |
@@ -249,10 +249,10 @@ answer and section. Live adapters receive only the question.
 
 | Rule under review | Evidence and scope |
 |---|---|
-| 2.1, unknown identifiers cannot supply package metadata | [Index tests](../../internal/ingest/eapi_test.go) exercise single and bulk readers, secondary indexes, old schemas and EAPI transitions. [Offline tests](../../internal/packagequery/eapi_test.go) keep the known version usable. |
-| 2.1–2.3, support requires exact equality | [Feature tests](../../internal/eapi/eapi_test.go) and [header tests](../../internal/ebuild/ebuild_test.go) separate spelling, recognition and worker support. Reserved identifiers confer no capabilities. |
-| 3.1, name alphabets and length | The portable suite checks every ASCII byte at the beginning, middle and end of a name. It also tries 65,537-character names. The EAPI name test checks syntax only. The eclass grammar applies to PMS 9. |
-| 3.2–3.3, component syntax and order | [Version tests](../../internal/atom/atom_test.go) cover optional letters, zero-prefixed components, chained suffixes, missing revisions and large integers. [Shell tests](../../internal/phaseproto/command_scope_test.go) exercise version functions with read-only package globals. |
+| 2.1, unknown identifiers cannot supply package metadata | [Index tests](../../internal/ingest/eapi_test.go) exercise single and bulk readers, secondary indexes, old schemas, and EAPI transitions. [Offline tests](../../internal/packagequery/eapi_test.go) keep the known version usable. |
+| 2.1–2.3, support requires exact equality | [Feature tests](../../internal/eapi/eapi_test.go) and [header tests](../../internal/ebuild/ebuild_test.go) separate spelling, recognition, and worker support. Reserved identifiers confer no capabilities. |
+| 3.1, name alphabets and length | The portable suite checks every ASCII byte at the beginning, middle, and end of a name. It also tries 65,537-character names. The EAPI name test checks syntax only. The eclass grammar applies to PMS 9. |
+| 3.2–3.3, component syntax and order | [Version tests](../../internal/atom/atom_test.go) cover optional letters, zero-prefixed components, chained suffixes, missing revisions, and large integers. [Shell tests](../../internal/phaseproto/command_scope_test.go) exercise version functions with read-only package globals. |
 | 3.4, equal versions in one repository | [Index reconciliation](../../internal/ingest/ingest_test.go) checks equal spellings before publication and keeps distinct repository trees separate. |
 | 8.3.3, slot and subslot | `source-atom` distinguishes `:2=` in source from `:2/2=` saved after installation. `slot-match` checks ten constraints against five provider slots. |
 | 8.3.4, USE dependencies | `use-match` checks six forms alone and in every ordered pair on one or two flags. [Resolver tests](../../internal/resolve/dependency_flags_test.go) also check which version can be repaired. |
@@ -267,7 +267,7 @@ For `cat/lib[x,-y]`, enabling `x` cannot repair a version missing `y`.
 Arise can suggest a version declaring both flags instead. With
 `cat/lib[x,-y(-)]` the default allows the version missing `y`. A repair
 must satisfy every requirement and respect exclusions, masks, forced
-flags and `REQUIRED_USE`.
+flags, and `REQUIRED_USE`.
 
 For `cat/lib[x?]` with `x` disabled on the requester, Arise treats the
 condition as inactive. If the library omits `x` entirely, Portage 3.0.82.2's
@@ -285,7 +285,7 @@ and actual merges need separate tests.
 ### Inspect a damaged profile selection
 
 If `make.profile` is missing, Arise still checks repository masks, license
-groups and user exceptions. It leaves profile-specific defaults unset.
+groups, and user exceptions. It leaves profile-specific defaults unset.
 A broken link or unreadable selected profile stops normal configuration
 loading. Inspect the [advertised profiles](../profile-inspection.md)
 before choosing a replacement.
@@ -308,15 +308,15 @@ checks those decisions separately, including versions hidden by keywords.
 | `x86/23.0/i686` | 0 | 0 | 95 | 0 |
 
 Numbers count differences per profile. The Portage column covers keyword
-acceptance, stable status and `REQUIRED_USE`. The pkgcore comparison checks
+acceptance, stable status, and `REQUIRED_USE`. The pkgcore comparison checks
 keyword acceptance and evaluates constraints twice, first with pkgcore’s
 flags and then with Portage’s. For example, `app-benchmarks/wrk-4.2.0`
 suggests `+lua_single_target_luajit`. Arise and Portage enabled it on the
 desktop profile. pkgcore did not. All three agreed on the constraint
 when the flag was enabled. PMS §7.3 permits different default choices.
 
-Each run used Portage 3.0.82.2, pkgcore 0.12.47 and the same September 8,
-2026 snapshot of Gentoo, GURU, arise-overlay and mndz. Counts cover
+Each run used Portage 3.0.82.2, pkgcore 0.12.47, and the same September 8,
+2026 snapshot of Gentoo, GURU, arise-overlay, and mndz. Counts cover
 available md5-cache entries, including masked versions.
 
 | EAPI | Versions per profile | With `REQUIRED_USE` |
@@ -346,14 +346,14 @@ The root contains `etc/portage`. Repository paths and profile links must
 resolve from the host. Both targets fail for missing EAPI samples or a
 Portage difference. The second reports pkgcore differences for review.
 These runs exercise metadata and policy on one host. They do not verify
-cache freshness, package builds on the target CPUs or complete update plans.
+cache freshness, package builds on the target CPUs, or complete update plans.
 
 ### Compare inspection with repository queries
 
 Run `make test-live-inspection` or
 `ARISE_PROFILE_ROOT=/mnt/gentoo make test-live-inspection` to compare how
 `arise inspect` and repository queries evaluate `REQUIRED_USE`. The check
-includes keyword-masked versions and requires samples for EAPIs 7, 8 and 9.
+includes keyword-masked versions and requires samples for EAPIs 7, 8, and 9.
 It reads the configured metadata caches, reporting repositories without a
 cache. Run `make compare-profiles` on the same root to compare the query
 decisions with Portage and pkgcore.
@@ -375,22 +375,22 @@ restrictions no longer apply. EAPI 9 profiles can set defaults in
 `use.stable` and `package.use.stable`.
 
 The [profile directory tests](../../internal/portage/profile_files_test.go)
-check filename ordering, hidden entries and subdirectories. The resolver,
-profile inspector and profile comparison read the same fragments.
+check filename ordering, hidden entries, and subdirectories. The resolver,
+profile inspector, and profile comparison read the same fragments.
 The [installed state tests](../../internal/rebuild/pms_iuse_test.go)
 change the profile after a Prefix build. Removal hooks must still see the
-original enabled flags, disabled implicit flags and saved package variables.
+original enabled flags, disabled implicit flags, and saved package variables.
 
 The [shell tests](../../internal/phaseproto/pms_shell_test.go) check
 unmatched globs in global scope, reset the file creation mask between
-phases and apply real patches. To repeat the same worker checks on
+phases, and apply real patches. To repeat the same worker checks on
 the actual minimum shell versions, see [alternate environments](#compare-alternate-environments).
 
 The [worker cases](../../internal/phaseproto/pms_test.go)
 and [phase fixtures](../../internal/phaseproto/protocol_test.go) cover
 the behaviors named in the table. Review the rest of each section
 independently. For example, the query fixture asks about the same package
-in ROOT, SYSROOT and BROOT. The output fixture checks that diagnostics
+in ROOT, SYSROOT, and BROOT. The output fixture checks that diagnostics
 cannot become build arguments inside a command substitution.
 
 The [build root tests](../../cmd/arise/build_roots_test.go) resolve a
@@ -400,7 +400,7 @@ the target cannot satisfy a host requirement. Changing the host database
 invalidates plan approval.
 
 The [phase lock tests](../../internal/oplock/phases_test.go) cover Arise
-workers and processes sharing any target, host or SDK database, including
+workers and processes sharing any target, host, or SDK database, including
 aliased paths and missing directories. A [source install](../../internal/rebuild/exclusivity_test.go)
 holds these locks from before `pkg_setup` through `pkg_postinst`.
 Build-only jobs with default setup can share them. Arise takes Portage’s
@@ -408,12 +408,12 @@ VDB lock on the target at mutation time. Avoid running emerge in any of
 these roots during an Arise build. It does not take Arise’s phase locks.
 
 The [Prefix cases](../../internal/rebuild/prefix_test.go) check a disposable
-root, including configure arguments, staged files, installed paths and a
+root, including configure arguments, staged files, installed paths, and a
 removal hook. [Signed binary installs](../../internal/rebuild/binary_order_test.go)
 check ED and EROOT after the source ebuild is gone. Each EAPI also runs
-an upgrade, reinstall and downgrade with saved removal hooks.
+an upgrade, reinstall, and downgrade with saved removal hooks.
 [Merge tests](../../internal/merge/prefix_test.go) check parent permissions,
-protected settings, redirected paths and rollback. Separate [Portage
+protected settings, redirected paths, and rollback. Separate [Portage
 fixtures](../../internal/rebuild/binpkg_test.go) create native and Prefix
 GPKGs in eight compression modes. The [handoff test](../../COMPATIBILITY.md#test-a-prefix-upgrade)
 checks GPKG upgrades and saved `pkg_config` hooks with a Prefix build
@@ -427,7 +427,7 @@ be ready for `pkg_preinst`. The [resolver](../../internal/resolve/phase_order_te
 orders the provider first. The [saved plan check](../../internal/planvalidate/phase_order_test.go)
 also requires a direct or transitive wait so parallel workers respect that order.
 An installed version can satisfy the dependency during an upgrade when its
-version, slot and USE flags match. An impossible branch of `|| ( ... )`
+version, slot, and USE flags match. An impossible branch of `|| ( ... )`
 cannot justify the EAPI 7 circular runtime exception.
 
 During an EAPI 7 runtime cycle, the first package can be installed while
@@ -453,19 +453,19 @@ and check the installed package and log before making a fresh plan.
 
 The [cross-build test](../../internal/integration/build_availability_test.go)
 runs a host tool through every required source phase, reads target
-headers from a separate sysroot and checks runtime dependencies in a
+headers from a separate sysroot, and checks runtime dependencies in a
 Prefix. It also checks host install tools in EAPIs 8 and 9, runs the
 saved configuration hook and checks removal hooks during an upgrade.
 
 [Standalone removal](../../cmd/arise/standalone_hooks_test.go) checks
 the installed snapshot before running a custom hook. The tests cover
-setup, installation, configuration and removal on EAPIs 7–9. They check
-the saved build state, payload order and access to protected files when
+setup, installation, configuration, and removal on EAPIs 7–9. They check
+the saved build state, payload order, and access to protected files when
 run as root. The Portage-style snapshots are synthetic.
 
 On EAPIs 8 and 9 a standalone unmerge can run after an `IDEPEND` tool
 has left the system. The [removal audit](PMS_REMOVE.md) covers actual
-removals with Arise, Portage and pkgcore, including the two hook traces
+removals with Arise, Portage, and pkgcore, including the two hook traces
 and the interpretation of table 8.1.
 
 For `cat/lib:=`, a sub-slot change also makes the consumer wait for
@@ -516,7 +516,7 @@ names and metadata without running programs from the target.
 
 Run `make compare-phase-order` with Portage and pkgcore installed to compare
 pretend plans in an empty temporary root. Arise, emerge 3.0.82.2 and
-pmerge 0.12.47 placed the tool first on EAPIs 7, 8 and 9. This reproduces
+pmerge 0.12.47 placed the tool first on EAPIs 7, 8, and 9. This reproduces
 the dependency pattern in `dev-perl/Template-Toolkit-3.102.0`, which lists
 `dev-perl/Text-Autoformat` in both fields. The test uses a two-package
 fixture. Run `make test-pms` to check the actual merge phases with Arise.
@@ -536,7 +536,7 @@ consumer to break the cycle. Preview again before removing anything.
 ### When an upgrade needs the old provider
 
 If a plan reports a missing dependency for `pkg_prerm` or `pkg_postrm`,
-check the **installed** package’s `RDEPEND`, `USE` and `DEFINED_PHASES`.
+check the **installed** package’s `RDEPEND`, `USE`, and `DEFINED_PHASES`.
 An old hook can still need a tool that the new ebuild no longer mentions.
 Arise keeps the matching version available through cleanup. A complete
 phase list without removal hooks avoids the extra wait.
@@ -564,11 +564,11 @@ with `--nodeps`.
 
 | Chapters | Start with | Remaining checks |
 | --- | --- | --- |
-| 2–3 | [EAPI checks](../../internal/phaseproto/protocol_test.go) and [names and versions](../../internal/atom/) | Alternate metadata inputs, saved environments and wildcard edge cases |
-| 4–5 | [Repository configuration](../../internal/portage/) and [profiles](../../internal/profile/) | Repository precedence, profile migration and profile overrides in package environments |
-| 6–7 and 14 | [Ebuilds](../../internal/ebuild/) and [cache reader](../../internal/metadata/) | Variable defaults, live repository changes during indexing and wider uncached evaluation |
-| 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | [Nested choices](#compare-use-constraints), simultaneous replacements, cross-root execution and binary upgrades |
-| 9–12 | [Worker](../../internal/phaseproto/) | Mixed-manager interference, environment and command failures |
+| 2–3 | [EAPI checks](../../internal/phaseproto/protocol_test.go) and [names and versions](../../internal/atom/) | Alternate metadata inputs, saved environments, and wildcard edge cases |
+| 4–5 | [Repository configuration](../../internal/portage/) and [profiles](../../internal/profile/) | Repository precedence, profile migration, and profile overrides in package environments |
+| 6–7 and 14 | [Ebuilds](../../internal/ebuild/) and [cache reader](../../internal/metadata/) | Variable defaults, live repository changes during indexing, and wider uncached evaluation |
+| 8 | [Installed slot bindings](../../internal/rebuild/rebuild_test.go) and [graph transitions](../../internal/resolve/resolve_test.go) | [Nested choices](#compare-use-constraints), simultaneous replacements, cross-root execution, and binary upgrades |
+| 9–12 | [Worker](../../internal/phaseproto/) | Mixed-manager interference, environment, and command failures |
 | 13 | [Merge tests](../../internal/merge/) | Full ebuild installs under Gentoo SELinux policy and cross-slot library preservation |
 
 For example, when a provider changes from slot `0/1` to `0/2`, a consumer
@@ -579,7 +579,7 @@ shared library for an existing ELF consumer is a separate operation.
 ### Shell requirements by edition
 
 Chapter 6 of [PMS 7](https://projects.gentoo.org/pms/7/pms.html#x1-580006),
-[PMS 8](https://projects.gentoo.org/pms/8/pms.html#x1-580006) and
+[PMS 8](https://projects.gentoo.org/pms/8/pms.html#x1-580006), and
 [PMS 9](https://projects.gentoo.org/pms/9/pms.html#x1-600006) sets the
 interpreter rules. Run the [shell tests](../../internal/phaseproto/pms_shell_test.go)
 and [startup tests](../../internal/phaseproto/startup_test.go) with the
@@ -591,9 +591,9 @@ commands below. Use the case names to find each check in the matrix.
 | Select the exact compatibility level where possible | 7, 8, 9 | `TestPMSShell/*/compat` checks global and phase scope. `TestPMSWorkerStartup` changes the level between phases and in saved state. |
 | Keep compatibility settings out of child processes | 7, 8, 9 | `TestPMSWorkerStartup` checks the export attribute and a child environment. `TestPMSBinaryStartup` repeats this through a binary upgrade. |
 | Fail on unmatched global filename patterns | 7, 8, 9 | `TestPMSShell/*/glob` requires the expansion error even if later commands succeed. `compat` also checks that the option is off in a phase. |
-| Start with `umask 022` and reset it for each phase | 9 | `TestPMSShell/*/umask` starts at `077`, changes the mask twice and checks a file created after restoring state. Arise also runs this control for 7 and 8. |
+| Start with `umask 022` and reset it for each phase | 9 | `TestPMSShell/*/umask` starts at `077`, changes the mask twice, and checks a file created after restoring state. Arise also runs this control for 7 and 8. |
 
-Encoding, line endings and restrictions on global ebuild code apply to
+Encoding, line endings, and restrictions on global ebuild code apply to
 ebuild authors. PMS 8 and 9 also limit name references to local scope.
 These checks cover the manager’s shell setup. They do not certify ebuild
 contents or require that the manager reject every invalid script.
@@ -615,8 +615,8 @@ python3 -B scripts/check_pms_environments.py --old-bash /opt/bash-4.1/bin/bash
 The stage3 checks require Bubblewrap and unprivileged user namespaces.
 They mount the extracted system and `/var/db/repos/gentoo` read-only.
 Use `--repo DIR` for a different Gentoo tree. The root supplies Bash,
-Portage, its own profile selection and the installed database. The test
-compares Arise with Portage on architecture, CHOST, global USE and selected
+Portage, its own profile selection, and the installed database. The test
+compares Arise with Portage on architecture, CHOST, global USE, and selected
 installed versions, then runs `doctor vdb` and the phase fixtures. A
 skipped fixture or missing result fails the check. No init system boots.
 
@@ -629,14 +629,14 @@ The fixtures cover startup, nested eclass metadata, USE projection, phase
 state, patch application, version helpers, system commands, archive
 extraction, documentation installation, debug calls, `edo`, output,
 pipeline status, fatal errors, banned commands, external helpers, USE and version queries.
-Each root needs GNU sed 4 or later, GNU patch 2.7 or later and GNU
+Each root needs GNU sed 4 or later, GNU patch 2.7 or later, and GNU
 findutils 4.4 or later for this check. It verifies the actual providers
 inside a phase. Substitute implementations need separate validation.
 The runner selects all per-EAPI worker cases in the
 [compatibility manifest](../../scripts/check_compatibility.py). This
-includes `econf` argument ordering, `emake`, sandbox commands and
+includes `econf` argument ordering, `emake`, sandbox commands, and
 stripping compiled objects. Provide Gentoo sandbox, a C compiler,
-binutils, file, GNU make, GNU tar, gzip, bzip2, xz, unzip and zstd.
+binutils, file, GNU make, GNU tar, gzip, bzip2, xz, unzip, and zstd.
 The tests use stand-ins for the EAPI 7 legacy archive tools.
 
 To check a profile difference by hand, compare `arise info --value USE` with `portageq envvar USE`.
@@ -654,7 +654,7 @@ passed `doctor vdb`.
 | Base profile, merged OpenRC stage3 of 2026-12-06 | 3.0.83-r1 | 153 | 292 |
 | `systemd`, merged stage3 of 2026-12-13 | 3.0.83-r2 | 155 | 317 |
 
-Each passing cell covers 378 worker cases for EAPI 7, 381 for EAPI 8
+Each passing cell covers 378 worker cases for EAPI 7, 381 for EAPI 8,
 or 386 for EAPI 9. Each refusal reported the required version before
 sourcing the ebuild.
 
@@ -670,7 +670,7 @@ sourcing the ebuild.
 Run `make test-pms` with loopback available for the transfer fixtures.
 The sandbox tests require Gentoo's `sandbox` executable. They deliberately
 attempt denied operations on temporary files and check for violations.
-Install GNU tar, GNU ar, gzip, bzip2, xz, unzip and zstd for the archive
+Install GNU tar, GNU ar, gzip, bzip2, xz, unzip, and zstd for the archive
 checks. Shared tests count once. Run
 `make test-live-phase-contract` on a Gentoo test machine with Portage and
 a multilib toolchain to compare reference behavior. The
@@ -680,14 +680,14 @@ per EAPI against the installed Portage helpers. See the
 [three test tracks](../../COMPATIBILITY.md) for the other checks.
 
 Run `make test-live-builds` for a comparison of source builds on EAPIs
-7, 8 and 9. It requires Portage and the tools in the
+7, 8, and 9. It requires Portage and the tools in the
 [build fixtures](../../internal/phaseproto/build_system_live_test.go).
 The tests compare staged trees in temporary directories, run sample
-binaries and check protected configuration. A missing tool fails this
+binaries, and check protected configuration. A missing tool fails this
 target. No packages are merged into the host.
 
 Report a discrepancy with the EAPI, profile, minimal ebuild, selected USE
-flags, expected PMS behavior and actual result. Include the relevant PMS
+flags, expected PMS behavior, and actual result. Include the relevant PMS
 section. If Portage differs from the specification, record both outcomes.
 Keep each requirement open until positive and negative cases pass on each
 applicable EAPI.
@@ -726,14 +726,14 @@ passed to a configure script and a make program for each EAPI.
 go test ./internal/phaseproto -count=1 -run 'TestPMS(Econf|Emake|Libdir|ExternalCommands)|TestLibraryHelpers'
 ```
 
-Run `make test-live-autoconf` with Autoconf, GCC and GNU Make installed.
+Run `make test-live-autoconf` with Autoconf, GCC, and GNU Make installed.
 The [fixture](../../internal/phaseproto/autoconf_live_test.go) generates a
 configure script and checks installation paths in temporary images. It
 runs without a Portage installation.
 
 | Symptom | Check | Test |
 | --- | --- | --- |
-| Wrong install path | Check `EPREFIX`, `ESYSROOT`, `CBUILD`, `CHOST` and `CTARGET`. Caller arguments follow the defaults. | `TestPMSEconfLayout` |
+| Wrong install path | Check `EPREFIX`, `ESYSROOT`, `CBUILD`, `CHOST`, and `CTARGET`. Caller arguments follow the defaults. | `TestPMSEconfLayout` |
 | Unexpected configure flag | Inspect `configure --help` in `ECONF_SOURCE`. Feature names are case-sensitive. EAPIs 8 and 9 require both shared and static support before disabling static libraries. | `TestPMSEconfContext` |
 | Wrong library directory | Check whether `ABI` is set and whether `LIBDIR_$ABI` exists. An explicitly empty ABI selects `LIBDIR_`. An absent mapping leaves configure to choose and makes `get_libdir` return `lib`. An empty mapping suppresses the default configure argument and prints an empty value. | `TestPMSEconfOptions`, `TestPMSLibdirLookup` |
 | Lost make options | Check all lines of `MAKEOPTS`. The external `emake` passes user options before ebuild arguments. | `TestPMSEmakeInvocation`, `TestPMSExternalCommands` |
@@ -773,10 +773,10 @@ to `app-misc/state-probe/state-probe-1.ebuild` in a disposable repository.
 Use a fresh build directory and update the Manifest for each EAPI.
 Run `ebuild state-probe-1.ebuild unpack` from the package directory or
 `pebuild app-misc/state-probe unpack`. Check `state.result` in the
-package’s temporary directory. Each row gives the name, shell value
+package’s temporary directory. Each row gives the name, shell value,
 and child process value.
 
-On 2026-12-16 each manager gave the same results on EAPIs 7, 8 and 9.
+On 2026-12-16 each manager gave the same results on EAPIs 7, 8, and 9.
 The probe deliberately uses names
 that resemble session or compiler settings.
 
@@ -820,8 +820,8 @@ An explicit `die` still aborts the build unless called with `-n` under
 
 Run `make compare-pipestatus` with Bash 5.3 and Python 3 installations
 of Portage and pkgcore. The [probe](../../internal/phaseproto/pipeline_live_test.go)
-runs pipelines of one to four commands with exit codes 0, 1, 17 and 255.
-It checks the last nonzero status, quiet output and verbose output with
+runs pipelines of one to four commands with exit codes 0, 1, 17, and 255.
+It checks the last nonzero status, quiet output, and verbose output with
 both standard and custom field separators. Arise, Portage 3.0.82.2 and
 pkgcore 0.12.47 each matched all 1,020 expected results.
 
@@ -842,12 +842,12 @@ eend "$?" "Generated files are stale" || die "Regenerate the files"
 ```
 
 Run `go test -count=1 ./internal/phaseproto -run '^TestPMSOutput/9/'`
-to check the messages from global scope, metadata evaluation and phases.
+to check the messages from global scope, metadata evaluation, and phases.
 
 Run `make compare-output` to compare [nine calls](../../internal/phaseproto/output_live_test.go)
-on EAPIs 7, 8 and 9. The probe runs an Arise phase and sources the installed
+on EAPIs 7, 8, and 9. The probe runs an Arise phase and sources the installed
 Portage and pkgcore shell helpers directly. It checks the message within
-stderr, stdout, exit status and selected newline behavior. The results
+stderr, stdout, exit status, and selected newline behavior. The results
 below were identical across all three EAPIs on Bash 5.3.20.
 
 | Helpers | Matches per EAPI | Observed differences |
@@ -908,7 +908,7 @@ arise query --metadata=EAPI,SLOT --type=binary cat/pkg
 
 * **2.1–2.2**. The [capability table](../../internal/eapi/eapi.go) recognizes
   EAPIs 0 through 9 for historical metadata and profiles. Arise executes
-  EAPIs 7, 8 and 9. The [resolver](../../internal/resolve/unknown_eapi_test.go)
+  EAPIs 7, 8, and 9. The [resolver](../../internal/resolve/unknown_eapi_test.go)
   can fall back to a recognized version. An unknown installed EAPI stops
   [graph construction](../../internal/graph/graph.go) and
   [package moves](../../internal/moveinst/moveinst_test.go). Preserve the
@@ -928,7 +928,7 @@ arise query --metadata=EAPI,SLOT --type=binary cat/pkg
 
 Run `make test-live-versions PORTAGE_REPO=/var/db/repos/gentoo` with
 Python 3.14 and Portage. The [comparison](../../internal/resolve/version_live_test.go)
-checks how each cached package name splits into category, name, version and
+checks how each cached package name splits into category, name, version, and
 revision. It compares every pair of versions of the same package. Portage
 3.0.82.2 agreed on 33,471 identities, 34,805 repository pairs and 31,626
 synthetic pairs on the snapshot below.
@@ -958,7 +958,7 @@ the same two expressions repeated across EAPIs 7–9.
   [final plan check](../../internal/planvalidate/planvalidate_test.go)
   use the same comparison.
 * **11**. [Prefix tests](../../internal/rebuild/prefix_test.go) check that
-  `probe-1_rc-r01` supplies `PV=1_rc`, `PR=r01` and `PF=probe-1_rc-r01`
+  `probe-1_rc-r01` supplies `PV=1_rc`, `PR=r01`, and `PF=probe-1_rc-r01`
   to the build.
 
 ## Check repository layout and moves
@@ -1005,14 +1005,14 @@ before it prints results.
 
 A planned source build checks the evaluated `LICENSE` against the selected
 repository and its declared masters before running each phase. An absent
-name can come from a master. Fix an empty file, broken link or special
+name can come from a master. Fix an empty file, broken link, or special
 file in the overlay itself. Relative links must stay within the repository.
 Restoring the file alone needs no reindex. A changed declaration requires
 a fresh plan. The [Prefix test](../../cmd/arise/prefix_test.go) also checks
 that a local binary can still be installed with the source license offline.
 
 The installed view pairs recorded USE flags with current descriptions.
-`+` means enabled, `-` disabled and `?` unknown because the installed
+`+` means enabled, `-` disabled, and `?` unknown because the installed
 USE record is missing. An absent repository leaves recorded states
 available. If IUSE comes from the index, Arise labels it and checks
 the recorded origin. With no origin it skips ambiguous matches.
@@ -1049,7 +1049,7 @@ For a source build, review the package’s `package.use` entry and preview
 again. For a binary, choose a build with suitable flags or rebuild from
 source. Changing local defaults cannot change its recorded selection.
 For an installed hook, run `arise doctor vdb` and inspect the package’s
-`USE`, `IUSE`, `IUSE_EFFECTIVE` and `REQUIRED_USE` files. A missing
+`USE`, `IUSE`, `IUSE_EFFECTIVE`, and `REQUIRED_USE` files. A missing
 `USE` file cannot prove that a constraint is satisfied. Preserve the record
 before restoring it from a matching backup. Repository metadata alone
 cannot recover the original USE selection.
@@ -1088,7 +1088,7 @@ A plain `cat/lib[foo]` only requires the flag on the library.
 
 Run `make test-live-dependency-flags PORTAGE_REPO=/var/db/repos/gentoo`
 to check the five package dependency fields, `LICENSE`, `PROPERTIES`,
-`RESTRICT` and `SRC_URI` against the active profile and each ebuild's
+`RESTRICT`, and `SRC_URI` against the active profile and each ebuild's
 IUSE. This verifies cache digests without sourcing ebuilds. On 2026-12-15,
 the five package dependency fields accounted for 551,453 flag references
 across 86,181 nonempty fields in 33,471 package versions on one profile.
@@ -1111,13 +1111,13 @@ make compare-required-use PORTAGE_REPO=/var/db/repos/gentoo
 ```
 
 The first command requires Portage. The second adds pkgcore. Each checks
-the ebuild and eclass digests, validates flags against the active profile
+the ebuild and eclass digests, validates flags against the active profile,
 and compares Arise’s resolver and phase checks with the other managers.
-A stale record, missing EAPI sample or different answer fails the run.
+A stale record, missing EAPI sample, or different answer fails the run.
 
 All three agreed on the December 14, 2026 Gentoo snapshot. Each package
 version with a nonempty `REQUIRED_USE` was tested four times using
-no flags, declared defaults, all declared flags and every other declared
+no flags, declared defaults, all declared flags, and every other declared
 flag in sorted order. The counts include repeated selections when these
 sets coincide.
 
@@ -1136,7 +1136,7 @@ each manager chooses its own flags.
 
 Run `make compare-use-choices` to compare the three managers on
 [synthetic expressions](../../internal/planadapter/use_choices_test.go).
-The test checks the resolver, pre-phase checks and installed-state audit
+The test checks the resolver, pre-phase checks, and installed-state audit
 against a truth table. The comparison reports differences separately.
 
 | Test set | Selections | Portage 3.0.82.2 differences | pkgcore 0.12.47 differences |
@@ -1152,7 +1152,7 @@ is a direct child, so Arise excludes it and requires `c`.
 
 [Section 8.2.3](https://projects.gentoo.org/pms/9/pms.html#x1-780008.2.3)
 specifies the direct-child rule. Arise applies it to package dependencies,
-`REQUIRED_USE` and `LICENSE`. In `|| ( ( a? ( cat/lib ) ) cat/other )`,
+`REQUIRED_USE`, and `LICENSE`. In `|| ( ( a? ( cat/lib ) ) cat/other )`,
 disabling `a` leaves a satisfied conjunction. In
 `|| ( a? ( cat/lib ) cat/other )` it leaves `cat/other` as the only
 choice. If every immediate alternative is disabled, the choice fails in
@@ -1185,7 +1185,7 @@ Run `make test-live-license` to check the resolver against frozen plan
 validation on [grouped LICENSE records](../../internal/resolve/license_live_test.go).
 The test reads verified cache records and the active profile. It exercises
 four USE selections and three sets of accepted names per record. These
-sets contain no names, all names or every other name in sorted order.
+sets contain no names, all names, or every other name in sorted order.
 
 To replay the answers, choose a new output path and run the following
 commands with Arise and Gentooling checked out side by side.
@@ -1198,10 +1198,10 @@ go run ./cmd/pmscheck -cases ../arise/licenses.jsonl -- python3 cmd/pmscheck/ref
 go run ./cmd/pmscheck -cases ../arise/licenses.jsonl -- python3 cmd/pmscheck/reference.py pkgcore
 ```
 
-On the December 14, 2026 tree, Gentooling, Portage 3.0.82.2 and pkgcore
+On the December 14, 2026 tree, Gentooling, Portage 3.0.82.2, and pkgcore
 0.12.47 matched Arise for all 41,112 selections. These include 8,181
 distinct inputs when counting the edition, expression, declarations,
-enabled flags and accepted licenses. Repeated inputs count once per run
+enabled flags, and accepted licenses. Repeated inputs count once per run
 on each package version.
 
 | EAPI | Grouped records | Selections | Differences |
@@ -1234,7 +1234,7 @@ the name after `->`. For an overlay, check its `profiles/thirdpartymirrors`
 and then its masters for a missing group.
 
 Run `make test-live-source-groups` with Portage available to Python 3.14.
-It compares source order, renames and filenames and checks the selected
+It compares source order, renames, and filenames and checks the selected
 files against each package's Manifest without downloading them. On
 2026-12-16, all 36,947 selections across 30,325 versions agreed with
 Portage 3.0.82.2. The 3,311 versions with parentheses in `SRC_URI` used
@@ -1269,9 +1269,9 @@ version's `pkg_preinst`. Arise reports a conflict if a strong blocker makes
 that overlap illegal. It does not silently remove the installed version.
 
 The [phase tests](../../internal/executor/removal_test.go) compare the VDB,
-`has_version` and `best_version` through setup, installation and pre-merge
+`has_version`, and `best_version` through setup, installation, and pre-merge
 with a second slot still installed. The [resolver tests](../../internal/resolve/blocker_order_test.go)
-check ordered replacements, impossible cycles and separate build roots.
+check ordered replacements, impossible cycles, and separate build roots.
 The [independent validator](../../internal/planvalidate/block_order.go)
 checks the timing of incoming strong blockers against the frozen plan.
 Both the independent audit and the executor reject plans that would write
@@ -1287,14 +1287,14 @@ run the following with your own package name.
 arise --pretend '=app-misc/demo-1'
 ```
 
-Look for `D`, the installed version in brackets and a downgrade in the
+Look for `D`, the installed version in brackets, and a downgrade in the
 total. A same-slot downgrade must retire the old version. A different
 version in an unoccupied slot can be a new install. With `--emptytree`,
 installed packages cannot satisfy dependencies during selection, but
 their removal hooks still need to run during replacement.
 
 The [resolver tests](../../internal/resolve/replacement_action_test.go)
-cover source and signed binary selection, separate roots and `--nodeps`.
+cover source and signed binary selection, separate roots, and `--nodeps`.
 The [execution tests](../../internal/executor/upgrade_execution_test.go)
 check that the old VDB entry and obsolete files disappear in both modes.
 
@@ -1328,7 +1328,7 @@ upgrade with all hooks defined is
 4. Commit the new package and run its `pkg_postinst`.
 
 If a predecessor needs removal hooks, check its `EAPI`, `DEFINED_PHASES`,
-`ARISE_PHASE_ENV_ABI` and `environment.bz2`. A missing or inconsistent
+`ARISE_PHASE_ENV_ABI`, and `environment.bz2`. A missing or inconsistent
 snapshot can prevent a binary replacement. Use a source build if the
 installed environment is from an older release. Never edit the ABI marker
 to force acceptance. A failed removal hook rolls back the journaled
@@ -1354,7 +1354,7 @@ and `pkg_postrm`, even if they were built differently.
 
 For an ordinary uninstall, both removal hooks get an empty
 `REPLACED_BY_VERSION`. The [phase tests](../../internal/phaseproto/profile_environment_test.go)
-check that profile defaults, `package.env`, `ENV_UNSET` and saved build
+check that profile defaults, `package.env`, `ENV_UNSET`, and saved build
 settings cannot change which packages the current transaction replaces.
 They also check the child process environment for each EAPI.
 
@@ -1375,15 +1375,15 @@ reject the new `moved_to_slot` field.
 ## Check installed files
 
 The [merge fixtures](../../internal/merge/pms_test.go) check regular file
-mtimes, special permission bits, protected updates and symlink targets.
+mtimes, special permission bits, protected updates, and symlink targets.
 The [protection tests](../../internal/merge/protection_test.go) check exact
-paths, directory boundaries and mask precedence under native and Prefix
-roots for EAPIs 7, 8 and 9. They verify the installed bytes, permissions,
-timestamps and recorded ownership in `CONTENTS`.
+paths, directory boundaries, and mask precedence under native and Prefix
+roots for EAPIs 7, 8, and 9. They verify the installed bytes, permissions,
+timestamps, and recorded ownership in `CONTENTS`.
 [Portage interoperability tests](../../internal/portage/protection_env_test.go)
 check the target's generated protection rules separately from PMS. Arise
 reads only the two protection variables from `etc/profile.env` under EROOT.
-It refuses links, nonregular files and files over 1 MiB.
+It refuses links, nonregular files, and files over 1 MiB.
 In a Prefix, an unset policy defaults to `/etc`. An explicit
 `CONFIG_PROTECT="-*"` clears inherited paths, including that default.
 A normal upgrade takes the next available `._cfg` name even when an older
@@ -1399,7 +1399,7 @@ unmerge. Both spellings participate in ownership and configuration checks.
 A mounted root rejects absolute links to avoid following them into the host.
 
 PMS §§13.2.2 and 13.6 constrain ebuilds. Arise accepts empty directories
-and rejects pipes, sockets and devices in the staged image. These are
+and rejects pipes, sockets, and devices in the staged image. These are
 [Arise policy checks](../../internal/merge/image_boundary_test.go).
 Uninstall and replacement keep directories that have another owner or
 contain local files. A second package can share a directory but cannot
@@ -1424,7 +1424,7 @@ go test -tags=pms_guest ./internal/merge -run '^TestPMSGuestOwnership$' -count=1
 The [ownership test](../../internal/merge/ownership_guest_test.go) passed
 on ext4 in a Firecracker guest for both direct and GPKG installs on all
 three EAPIs. It checks the build user's UID and primary GID independently,
-service ownership, special mode bits and regular file mtimes. It uses
+service ownership, special mode bits, and regular file mtimes. It uses
 staged files.
 
 For the [label test](../../internal/merge/selinux_guest_test.go), use a
@@ -1438,8 +1438,8 @@ go test -tags=pms_guest,pms_selinux ./internal/merge -run '^TestPMSGuest' -count
 ```
 
 Both install paths preserved the test context and a regular file mtime in
-2300 down to the nanosecond on EAPIs 7, 8 and 9. An injected failure
-restored the shared directory's original context, attributes and mtime.
+2300 down to the nanosecond on EAPIs 7, 8, and 9. An injected failure
+restored the shared directory's original context, attributes, and mtime.
 This run used a minimal enforcing policy. A full ebuild build under a
 Gentoo SELinux policy remains open. The guest tests run separately from
 `make test-pms`.
@@ -1449,29 +1449,29 @@ Gentoo SELinux policy remains open. The guest tests run separately from
 `arise index` starts with the ebuilds in each repository. It reads the
 EAPI from the first statement and skips unsupported versions without
 sourcing them. A cache record needs a matching EAPI, an ebuild digest,
-a slot and matching digests for the listed eclasses. Arise looks up
+a slot, and matching digests for the listed eclasses. Arise looks up
 eclasses in the same order as the build worker. On a miss, the sandboxed
 worker evaluates global scope. If evaluation fails, the previous index stays
 active. [Regression cases](../../internal/walker/verified_test.go) cover
 a changed master eclass and a new overlay override.
 
 Arise ignores legacy positional caches and checks the syntax of dependency,
-USE, source and policy expressions in md5-dict records. A syntax error
+USE, source, and policy expressions in md5-dict records. A syntax error
 triggers a fresh evaluation. An empty or unset `RDEPEND` stays empty.
 
 If a build reports **Source metadata changed**, run `arise index` and review
 `arise --pretend CATEGORY/PACKAGE` before retrying. For indexed source
 packages, the worker checks EAPI, SLOT, IUSE, REQUIRED_USE, KEYWORDS,
-LICENSE, RESTRICT, PROPERTIES, SRC_URI and dependency fields against
+LICENSE, RESTRICT, PROPERTIES, SRC_URI, and dependency fields against
 the plan. This also applies with `--nodeps`. If the error persists, check
 the ebuild and its eclasses for declarations that vary by phase or host.
 Refreshing the index leaves installed records alone.
 
 Run `make test-live-metadata` on a trusted Gentoo checkout with Portage,
-`egencache` and `sandbox`. The [sample](../../internal/phaseproto/md5dict_live_test.go)
+`egencache`, and `sandbox`. The [sample](../../internal/phaseproto/md5dict_live_test.go)
 compares 18 fields in 24 packages per EAPI, including each EAPI’s largest
 cache record. It normalizes whitespace and ignores ordering for IUSE,
-INHERITED and DEFINED_PHASES. Seven [overlay fixtures](../../internal/phaseproto/metadata_live_test.go)
+INHERITED, and DEFINED_PHASES. Seven [overlay fixtures](../../internal/phaseproto/metadata_live_test.go)
 compare directly with fresh Portage output. Three load the same eclass
 indirectly and then directly, once per EAPI. An unguarded eclass can
 contribute dependencies twice even though its name appears once in
@@ -1496,9 +1496,9 @@ Interactive builds remain unsupported.
 
 Run `make audit-repo PORTAGE_REPO=/var/db/repos/gentoo` for a static
 scan. Inspect `/tmp/arise-repository-compatibility.json` for parse
-errors, invalid cached dependencies and differences between literal
+errors, invalid cached dependencies, and differences between literal
 `inherit` calls and the parser. The dependency check uses records whose
-EAPI, ebuild digest and recorded eclass digests match the tree. Review skipped records separately.
+EAPI, ebuild digest, and recorded eclass digests match the tree. Review skipped records separately.
 Conditional calls can give different lists. Check the evaluated result
 in an isolated test root before treating a difference as a bug.
 
@@ -1528,9 +1528,9 @@ differences. See [recovery](../rescue.md) for a damaged system.
 For `RESTRICT=userpriv` and privileged phase access, build the
 [guest test](../../internal/rebuild/userpriv_guest_test.go) and run it as
 root in a disposable Gentoo guest with `runuser`, `sandbox`, a non-root
-`portage` account and writable `/var/tmp`. The ordinary phase must run as
+`portage` account, and writable `/var/tmp`. The ordinary phase must run as
 the builder. The restricted phase must retain both root IDs. The other probes use
-root-owned test files for setup, merge, removal and config.
+root-owned test files for setup, merge, removal, and config.
 
 ```sh
 CGO_ENABLED=0 go test -c -tags=pms_guest -o privilege.test ./internal/rebuild
@@ -1545,7 +1545,7 @@ and effective UIDs against the local account and creates directories in
 the worker's private `HOME`.
 
 Build as a regular user. Copy the test binary to a disposable Gentoo
-guest with a `portage` account, `runuser`, `sandbox` and writable
+guest with a `portage` account, `runuser`, `sandbox`, and writable
 `/var/tmp`. Run the second command as root inside the guest.
 
 ```sh

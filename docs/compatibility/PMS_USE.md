@@ -30,14 +30,14 @@ does not expose its internal count.
 
 ## From search to installation
 
-Each row runs on EAPIs 7, 8 and 9.
+Each row runs on EAPIs 7, 8, and 9.
 
 | Boundary | Required checks and observations |
 | --- | --- |
 | Inspection and search | `TestPMSInspectRequiredUse` and `TestPMSVisibleRequiredUse` retain diagnostic records while filtering invalid choices. `TestPMSUpgradeAssertions` catches a masked upgrade even without ARCH or a loaded profile. |
-| Resolution | `TestPMSUseChoices` applies the shared tables to the resolver, installed audit and pre-phase check. `TestPMSRequiredUseMask` selects an older eligible version and rejects an exact request for the masked one. |
-| Saved plans | `TestPMSUseReplay` serializes a valid plan and changes both the action and its authority record. Install, nodeps and build-only validation reject a second match or a reference to an undeclared flag. |
-| Phase entry | `TestPMSPhaseRequiredUse` records actual calls to `pkg_pretend`. The direct choice runs once. The wrapped choice leaves no marker. Other cases cover nofetch, setup, preinst, inherited metadata, batches and restored environments. `TestPMSBuildRequiredUse` checks the build and VDB. |
+| Resolution | `TestPMSUseChoices` applies the shared tables to the resolver, installed audit, and pre-phase check. `TestPMSRequiredUseMask` selects an older eligible version and rejects an exact request for the masked one. |
+| Saved plans | `TestPMSUseReplay` serializes a valid plan and changes both the action and its authority record. Install, nodeps, and build-only validation reject a second match or a reference to an undeclared flag. |
+| Phase entry | `TestPMSPhaseRequiredUse` records actual calls to `pkg_pretend`. The direct choice runs once. The wrapped choice leaves no marker. Other cases cover nofetch, setup, preinst, inherited metadata, batches, and restored environments. `TestPMSBuildRequiredUse` checks the build and VDB. |
 | Binary packages | `TestPMSBinaryUseIndex` round-trips multiline assertions and explicitly empty USE. It rejects missing USE and undeclared flags while preserving metadata lookup. `TestPMSBinaryRequiredUse` checks GPKG preflight and installation against the archive. Rejected images leave no payload. |
 | Repair | `TestPMSUseRecovery` keeps an unrelated installed violation visible and lets a helper install proceed. Rebuilding the affected package must correct its selection. |
 
@@ -69,5 +69,5 @@ go run ./cmd/pmscheck -op required-use -- /path/to/arise-pms-adapter
 
 The search and index regressions failed before the fixes. Separate Go
 overlays counted disabled children, omitted final-state validation,
-ignored the worker rejection or bypassed the archive check. Each change
+ignored the worker rejection, or bypassed the archive check. Each change
 failed its corresponding test on all three EAPIs.

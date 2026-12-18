@@ -32,7 +32,7 @@ Individual tokens and long source paths are preserved without truncation.
 Section headings and variable names use Arise's cyan palette, source locations
 use blue, positive USE tokens use green, and negative tokens use red. Global
 USE masks and package masks use red. Colors supplement the policy names and
-token signs. Automatic colors respect terminal detection, `NO_COLOR`, `NOCOLOR`
+token signs. Automatic colors respect terminal detection, `NO_COLOR`, `NOCOLOR`,
 and `TERM=dumb`. Use the global color option to override automatic detection:
 
 ```sh
@@ -52,7 +52,7 @@ The report covers these profile settings.
 - Ordered package USE defaults, masks, and forces, including stable-only rules.
 
 `--explain` adds the contributions in evaluation order with their physical file
-and line number. Earlier assignments, removals and overrides remain visible.
+and line number. Earlier assignments, removals, and overrides remain visible.
 Backslash continuations point to the first physical line. For example:
 
 ```text
@@ -65,7 +65,7 @@ Backslash continuations point to the first physical line. For example:
 
 Negative USE tokens in merged defaults retain explicit disable requests.
 Package USE sections contain ordered rules: the final flag state depends on a
-package's version, slot, repository, stability and IUSE. Use `arise inspect ATOM`
+package's version, slot, repository, stability, and IUSE. Use `arise inspect ATOM`
 for package-specific effective USE and visibility on the configured system.
 
 For EAPIs 7–9, `arise inspect` keeps candidates with failed `REQUIRED_USE`
@@ -99,14 +99,14 @@ order, ignoring hidden names and subdirectories. EAPI 9 also supports
 
 JSON output always includes provenance, with or without `--explain`. It uses
 the [`arise.profile.v1` schema](schemas/profile-v1.schema.json), with defaults
-sorted by variable name, layers and contributions in evaluation order, and
+sorted by variable name, layers, and contributions in evaluation order, and
 empty lists represented as arrays. `scope` is always `profile`. Policy `kind`
 distinguishes effective entries from `ordered_rules` requiring package context.
 
 The command only reads configuration and does not need an Arise index or root
 privileges. Exit status is 0 on success, 1 for inspection or output failure,
 and 2 for invalid arguments. Missing profiles, parent cycles, invalid parent
-paths and unreadable policy fail the command without emitting a partial report.
+paths, and unreadable policy fail the command without emitting a partial report.
 
 ## Finding comparison candidates
 
@@ -118,7 +118,7 @@ arise profile list --json
 
 `list` reads the configured repositories' `profiles/profiles.desc` catalogs.
 It filters entries by the active profile's `ARCH`, and shows the repository,
-profile path, advertised status, selected marker and leaf deprecation marker.
+profile path, advertised status, selected marker, and leaf deprecation marker.
 `--all` includes every advertised architecture. Status strings are retained as
 published by each repository. This file format is defined by the
 [Gentoo Package Manager Specification](https://projects.gentoo.org/pms/9/pms.html).
@@ -128,14 +128,14 @@ the repository’s profiles directory. The selector keeps the advertised
 name. Arise follows the link to compare it with the active directory, so
 an alias can still appear as selected.
 The target's full inheritance graph and policy are loaded when it is compared.
-Check libc, ABI, init system and filesystem layout before switching.
+Check libc, ABI, init system, and filesystem layout before switching.
 Malformed catalog entries or inaccessible advertised directories stop the
 listing. Missing catalog files contribute no entries.
 
 ### When the active profile is broken
 
 Use `--all` to list candidates even when `make.profile` is missing,
-dangling or unreadable. Arise reports the error and leaves every candidate
+dangling, or unreadable. Arise reports the error and leaves every candidate
 unselected. If the profile has no `ARCH`, `--all` also avoids guessing
 the architecture. To compare two candidates, name both explicitly.
 
@@ -149,7 +149,7 @@ These commands leave the selection untouched. Repository locations must
 resolve on the host. Check the selectors against your own catalog.
 
 JSON uses the [`arise.profile-catalog.v1` schema](schemas/profile-catalog-v1.schema.json).
-When selection fails, `active_error` gives the reason, `active_path` and
+When selection fails, `active_error` gives the reason, `active_path`, and
 `architecture` are empty, and `all_architectures` is true.
 
 ## Comparing profiles
@@ -170,7 +170,7 @@ paths require repository qualification. Unlisted custom profiles inside configur
 repositories can also be compared.
 
 The text diff uses red `-` rows and green `+` rows for changed inheritance,
-defaults, global USE policy, system packages, package visibility policy and
+defaults, global USE policy, system packages, package visibility policy, and
 package USE rules. Scalar values retain quotes, and `(unset)` distinguishes an
 absent assignment from an empty string. Incremental variables show token
 changes; order-sensitive expressions such as `ACCEPT_LICENSE` retain full values.
@@ -187,7 +187,7 @@ configuration-root options. Exit status is 0 for a successful comparison,
 including when differences exist, 1 for inspection/output failure, and 2 for
 invalid arguments. Failures do not emit a partial report.
 
-Gentooling owns profile evaluation, discovery, comparison and source provenance;
+Gentooling owns profile evaluation, discovery, comparison, and source provenance;
 Arise adapts repository configuration and renders its versioned report documents.
 Comparison loads both profiles with the same evaluator as `show`. It isolates
 profile contributions, leaves the active selection and configuration untouched,
@@ -197,7 +197,7 @@ outside supported report policy remain listed for each side.
 
 Targeted `why` queries are not implemented yet.
 
-Gentooling's `ExplainVariable` API additionally exposes the expression, expansion
+Gentooling's `ExplainVariable` API additionally exposes the expression, expansion,
 and before/after value for each inherited assignment. `ExplainPolicy` preserves
 policy contributions, including those later removed. Its profile-scoped effective
 configuration reuses package USE and visibility evaluators for flag decisions and

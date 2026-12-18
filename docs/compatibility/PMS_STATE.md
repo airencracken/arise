@@ -36,17 +36,17 @@ checks cover the values each hook receives.
 
 The [transition tests](../../internal/rebuild/identity_transition_test.go)
 install `app-misc/probe-1.2-r3`, remove its source recipe, change the
-current profile flags and apply a repository update. Each EAPI runs a
-category change, a rename and a two-step move. Each runs once from source
+current profile flags, and apply a repository update. Each EAPI runs a
+category change, a rename, and a two-step move. Each runs once from source
 and once from a signed GPKG built under a different root. The category
 case uses native paths. The other two use a Prefix containing a space.
 
 | Change | Required observation |
 | --- | --- |
 | Binary installation | Setup sees the target root. The Prefix stays fixed. The payload reaches the target through the installation image. |
-| Category or name change | `CATEGORY`, `PN`, `P` and `PF` reflect the final name. `PV`, `PR`, `PVR` and an exported copy of the original identity survive. |
+| Category or name change | `CATEGORY`, `PN`, `P`, and `PF` reflect the final name. `PV`, `PR`, `PVR`, and an exported copy of the original identity survive. |
 | Changed profile | Installed hooks still see the build-time USE selection, including the implicit architecture. |
-| Unmerge | Info, config and both removal hooks each report the expected identity once. The installed record and payload disappear. |
+| Unmerge | Info, config, and both removal hooks each report the expected identity once. The installed record and payload disappear. |
 
 Previously, when the caller supplied `amd64` only through `ARCH`,
 the build saw that flag but the binary and installed USE records omitted
@@ -66,7 +66,7 @@ go test -count=1 ./internal/rebuild -run '^TestPMS(IdentityTransition|Architectu
 
 Keep the installed database entry, including the stored ebuild and
 `environment.bz2`. A saved function can run after its repository disappears.
-Arise still uses the current transaction roots, execution controls and
+Arise still uses the current transaction roots, execution controls, and
 installed database for queries such as `has_version`.
 
 Some legacy entries saved only part of the shell. A missing function
@@ -78,7 +78,7 @@ snapshot defines exactly which hooks exist.
 ## Reproduce
 
 Run the [lifecycle tests](../../internal/rebuild/installed_state_test.go)
-from the Arise checkout with Go, Bash and GnuPG.
+from the Arise checkout with Go, Bash, and GnuPG.
 
 ```sh
 go test -count=1 ./internal/rebuild -run '^Test(PMSInstalled(State|Overlay|Detached)|InstalledMixedLegacyState)$'
@@ -91,7 +91,7 @@ Arise results only for these probes.
 
 ## Replay shells from Portage and pkgcore
 
-With `ebuild`, `pebuild` and their Python modules installed, run this
+With `ebuild`, `pebuild`, and their Python modules installed, run this
 as an unprivileged user from the Arise checkout.
 
 ```sh
@@ -110,7 +110,7 @@ group for these build directories. Each producer root disappears before
 | pkgcore 0.12.47 `temp/environment` | Pass | Pass | Pass |
 
 Arise ran `pkg_postinst`, saved and reopened a synthetic installed
-record, then ran info twice, config and both removal hooks. All nine
+record, then ran info twice, config, and both removal hooks. All nine
 traces matched. Each shell also passed a separate move from
 `app-misc/probe-1` to `app-test/new-probe-1`. The first post-install
 hook ran from the producer shell. Info reported the same new identity
@@ -128,7 +128,7 @@ to `app-test/moved-handoff`. Arise applied it in both pkgcore directions.
 Both tools configured the renamed package and the second removed it.
 
 Each run checked both tools' installed version queries, the world entry,
-VDB identity, USE, file ownership, symlink and payload digests. All 17
+VDB identity, USE, file ownership, symlink, and payload digests. All 17
 hook calls had to match in order, including the saved original identity
 and the new identity after the move. The edit survived all 12 runs.
 See [the differences](DIFFERENCES.md#alternating-managers) for the exact
@@ -139,7 +139,7 @@ Signed binaries and interrupted writes need separate tests.
 
 pkgcore 0.12.51 omits `CATEGORY` and `PF` from both the installed shell
 and the original VDB files. Arise checks the numeric `PKGMANAGER` release
-marker, directory identity and matching stored ebuild before recovering
+marker, directory identity, and matching stored ebuild before recovering
 the missing pair. A move can add the two explicit fields. If either
 conflicts with the directory, stop and inspect the record. Arise creates
 the archive with explicit identity and leaves the installed files alone.
@@ -152,7 +152,7 @@ package manager supplies its own temporary directory when replaying hooks.
 
 If the saved shell names an earlier package, Arise checks that the
 installed record agrees with the directory and that the recorded
-repository's ordered moves lead to that exact name, version and revision.
+repository's ordered moves lead to that exact name, version, and revision.
 Arise checks again before opening the shell. Preview never executes it.
 An unchanged name needs no move history. If a move cannot be verified,
 restore the matching repository's `profiles/updates` and retry
@@ -168,10 +168,10 @@ go run github.com/airencracken/gentooling/cmd/pmshandoff > handoff.jsonl
 ```
 
 Use a disposable offline Gentoo VM with Portage 3.0.82.2, `egencache`,
-`portageq` and Python. For each row from 0 through 5, start with a fresh
+`portageq`, and Python. For each row from 0 through 5, start with a fresh
 tmpfs root containing the guest's tools, libraries, system accounts,
-`/dev`, `/sys` and `/proc`. Leave `/etc/portage`, `/var/db`, `/var/cache`,
-`/var/lib/portage`, `/opt` and `/var/tmp` empty. Give `/tmp` and
+`/dev`, `/sys`, and `/proc`. Leave `/etc/portage`, `/var/db`, `/var/cache`,
+`/var/lib/portage`, `/opt`, and `/var/tmp` empty. Give `/tmp` and
 `/var/tmp` mode 1777 and `/var/log` mode 2775 and owner `root:portage`.
 
 Copy `arise`, `handoff.jsonl` and the [runner](../../scripts/manager_handoff.py)

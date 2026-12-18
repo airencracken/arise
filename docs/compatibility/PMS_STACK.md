@@ -2,7 +2,7 @@
 
 **Scope** — The 18 STACK references in [the queue](pms-review.tsv) cover
 §5.3.1 in [PMS 7](https://projects.gentoo.org/pms/7/pms.html#x1-560005.3.1),
-[PMS 8](https://projects.gentoo.org/pms/8/pms.html#x1-560005.3.1) and
+[PMS 8](https://projects.gentoo.org/pms/8/pms.html#x1-560005.3.1), and
 [PMS 9](https://projects.gentoo.org/pms/9/pms.html#x1-580005.3.1).
 Each edition has six references. All three support profile-defined IUSE
 and ENV_UNSET. The final profile values are checked in each edition.
@@ -23,15 +23,15 @@ requires all 342 individual outcomes. Empty assignments must be present.
 
 | §5.3.1 reference in each edition | Evidence under `TestPMSProfileCorpus/<EAPI>` |
 | --- | --- |
-| Combine parent-first, remove earlier tokens and reset | Each incremental variable has `append`, `empty`, `remove`, `readd`, `reset`, `clear`, `repeat`, `remove-all`, `early-minus`, `self` and `self-remove` controls. |
-| Stack the five unconditional variables | USE, USE_EXPAND, USE_EXPAND_HIDDEN, CONFIG_PROTECT and CONFIG_PROTECT_MASK have 55 cases per edition. |
-| Stack implicit and unprefixed declarations | IUSE_IMPLICIT, USE_EXPAND_IMPLICIT and USE_EXPAND_UNPREFIXED have 33 cases. |
+| Combine parent-first, remove earlier tokens, and reset | Each incremental variable has `append`, `empty`, `remove`, `readd`, `reset`, `clear`, `repeat`, `remove-all`, `early-minus`, `self`, and `self-remove` controls. |
+| Stack the five unconditional variables | USE, USE_EXPAND, USE_EXPAND_HIDDEN, CONFIG_PROTECT, and CONFIG_PROTECT_MASK have 55 cases per edition. |
+| Stack implicit and unprefixed declarations | IUSE_IMPLICIT, USE_EXPAND_IMPLICIT, and USE_EXPAND_UNPREFIXED have 33 cases. |
 | Stack ENV_UNSET | Eleven cases check its list. Actual suppression in phase environments belongs to ENV. |
-| Exclude ordinary variables from incremental handling | `ordinary/literal` retains whitespace, `-*` and negative-looking text. `ordinary/values` replaces a USE_EXPAND_VALUES list. |
-| Later ordinary assignments replace earlier ones | `ordinary/replace`, `ordinary/empty` and `ordinary/reference` distinguish replacement from explicitly referring to the previous value. |
+| Exclude ordinary variables from incremental handling | `ordinary/literal` retains whitespace, `-*`, and negative-looking text. `ordinary/values` replaces a USE_EXPAND_VALUES list. |
+| Later ordinary assignments replace earlier ones | `ordinary/replace`, `ordinary/empty`, and `ordinary/reference` distinguish replacement from explicitly referring to the previous value. |
 
 Six `groups` cases cover prefixed and unprefixed groups,
-late declaration, removal and overlapping membership. Four more cases cover explicit self-references, repeats, resets and embedded references. The fixtures isolate
+late declaration, removal, and overlapping membership. Four more cases cover explicit self-references, repeats, resets, and embedded references. The fixtures isolate
 one rule at a time. They do not validate a whole profile or manager-specific
 variables such as FEATURES.
 
@@ -56,13 +56,13 @@ faults below. Each count is the number of failing examples out of the original 9
 | Append ordinary assignments | 5 |
 | Skip group reclassification | 2 |
 | Substitute USE policy decisions | 3 |
-| Omit ENV_UNSET, IUSE_IMPLICIT or CONFIG_PROTECT from the incremental list, tested separately | 9 each |
+| Omit ENV_UNSET, IUSE_IMPLICIT, or CONFIG_PROTECT from the incremental list, tested separately | 9 each |
 
 ## How references expand
 
 A child can copy a value assigned earlier in the file or inherited from
 a parent. See §5.2.4 in [PMS 7](https://projects.gentoo.org/pms/7/pms.html#x1-470005.2.4),
-[PMS 8](https://projects.gentoo.org/pms/8/pms.html#x1-470005.2.4) and
+[PMS 8](https://projects.gentoo.org/pms/8/pms.html#x1-470005.2.4), and
 [PMS 9](https://projects.gentoo.org/pms/9/pms.html#x1-480005.2.4).
 Section 5.3.1 describes parent-first stacking. Neither section explicitly
 defines when a subsequent substitution observes the combined list.
@@ -73,7 +73,7 @@ reference to the same list supplies its inherited tokens once. Previously
 double the inherited list again. Explicit repeats such as `USE="$USE $USE"`
 still supply two copies. Embedded references still form new tokens.
 A 64-step test checks that carrying the list forward preserves explicit
-duplicates, disables and the original expansion shown by inspection.
+duplicates, disables, and the original expansion shown by inspection.
 
 The [comparison](DIFFERENCES.md#profile-substitutions) checks what a
 later assignment reads. It does not decide which manager implements the
@@ -92,4 +92,4 @@ go run ./cmd/pmscheck -cases profiles.jsonl -- /path/to/adapter
 
 The [adapter protocol](https://github.com/airencracken/gentooling/blob/f70593c73f815462911cdc5013041070a5d08cb0/cmd/pmscheck/README.md#profile-stacking)
 uses JSON Lines. The evaluator and the Go corpus need no installed Gentoo
-tree, Python runtime or root privileges.
+tree, Python runtime, or root privileges.

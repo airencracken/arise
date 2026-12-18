@@ -1,6 +1,6 @@
 # Where the tools disagree
 
-Compare Arise, Portage and pkgcore on the same synthetic inputs. Each row
+Compare Arise, Portage, and pkgcore on the same synthetic inputs. Each row
 shows a reproducible difference. **Open** means the interpretation is still
 under review. Agreement between two tools alone cannot settle a PMS question.
 
@@ -25,7 +25,7 @@ cases. The counts say nothing about their frequency in the tree.
 
 What happens when `cat/pkg` has no `x` flag? All eight differences in
 the [378 cases](pms-use-deps.jsonl) involve that situation. Each repeats
-in EAPIs 7, 8 and 9. Choose **USE dependencies** in the matrix above
+in EAPIs 7, 8, and 9. Choose **USE dependencies** in the matrix above
 to see the individual inputs.
 
 | Requirement | Caller | Arise | Portage | pkgcore |
@@ -65,7 +65,7 @@ shows the other 30. These results cover header extraction only.
 
 - On 24 malformed assignments or invalid names, pkgcore reported a
   metadata error. Arise and Portage returned 0 for a malformed line
-  or kept the literal `+7`, `+8` or `+9`. Section 7.3.1 permits a leading
+  or kept the literal `+7`, `+8`, or `+9`. Section 7.3.1 permits a leading
   plus in the capture. The separate name rule in chapter 3 forbids
   it. Arise cannot run those identifiers.
 - On six inputs Portage and pkgcore read the edition number while
@@ -75,13 +75,13 @@ shows the other 30. These results cover header extraction only.
   strict interpretation for these malformed inputs.
 
 The [EAPI audit](PMS_EAPI.md) covers the separate checks at worker
-startup, after sourcing and during an index refresh.
+startup, after sourcing, and during an index refresh.
 
 ## Repository versions
 
-Arise, Portage 3.0.82.2 and pkgcore 0.12.47 listed versions of `cat/pkg`
+Arise, Portage 3.0.82.2, and pkgcore 0.12.47 listed versions of `cat/pkg`
 in 11 temporary layouts per edition. They agreed on 24 of 33 inputs.
-These three differences repeated in EAPIs 7, 8 and 9. The columns show
+These three differences repeated in EAPIs 7, 8, and 9. The columns show
 version strings from direct lookup before dependency resolution.
 
 | Layout under `cat/` | Arise | Portage | pkgcore |
@@ -106,7 +106,7 @@ See the [repository audit](PMS_TREE.md) and
 
 We ran `-p -u -D cat/app` in disposable roots with `cat/lib-1:0` installed
 and empty world and system sets. Each tool gave the same answers across
-EAPIs 7, 8 and 9. The 90 previews cover ten RDEPEND scenarios per edition.
+EAPIs 7, 8, and 9. The 90 previews cover ten RDEPEND scenarios per edition.
 These are solver decisions. They do not show the order of real package hooks.
 
 | Blocker or choice | Arise | Portage 3.0.82.2 | pkgcore 0.12.47 |
@@ -120,7 +120,7 @@ These are solver decisions. They do not show the order of real package hooks.
 | `!!<cat/lib-2` with only a newer parallel slot | Remove | Remove | Reject |
 | `!cat/lib` or `!!cat/lib` | Remove | Remove | Reject |
 
-**Keep**, **upgrade** and **remove** describe the installed library.
+**Keep**, **upgrade**, and **remove** describe the installed library.
 **Reject** means the solver reported a blocker conflict. The successor is
 `cat/lib-2:0`. The two direct upgrade cases and the missing alternative
 also offer `cat/lib-3:1`. Installing that parallel slot alone would leave
@@ -146,7 +146,7 @@ child makes the parent recipe fail.
 | Recursive check fails, test works | Abort | Run test | Run test |
 | Recursive test fails, no check | Abort | Skip | Skip |
 
-The results repeated in EAPIs 7, 8 and 9. Arise previously continued
+The results repeated in EAPIs 7, 8, and 9. Arise previously continued
 in both failure cases. We interpret
 [PMS §9.1.8](https://projects.gentoo.org/pms/9/pms.html#srctest) to
 require stopping when the selected target exists and fails. Look for
@@ -154,7 +154,7 @@ the outer make error after the child’s missing-target message.
 
 [Download the Makefiles and results](pms-test-targets.json). The
 [Arise test](../../internal/phaseproto/pms_phase_defaults_test.go)
-checks the implicit default, exit status and file written by the target.
+checks the implicit default, exit status, and file written by the target.
 The [comparison runner](../../scripts/compare_test_targets.py) marks
 entry and return around `default` in `ebuild` and `pebuild` and records
 the executed target. Run it as a normal user. We used `--local-group`
@@ -180,8 +180,8 @@ retroactively for EAPI 4 and later. Apply the
 to `src_test` and count a defined test phase when checking `src_install`.
 
 The [probes](../../internal/phaseproto/working_directory_test.go) produced
-the same outcomes in EAPIs 7, 8 and 9. Each row isolates phase entry.
-Unless specified, `S` is absent, `A` is empty and there are no other
+the same outcomes in EAPIs 7, 8, and 9. Each row isolates phase entry.
+Unless specified, `S` is absent, `A` is empty, and there are no other
 source phase definitions. **Reject** means a directory error before the
 phase body runs.
 
@@ -191,7 +191,7 @@ phase body runs.
 | Default test, absent S or a regular file | WORKDIR | WORKDIR | WORKDIR |
 | Default test, only install defined | WORKDIR | WORKDIR | WORKDIR |
 | Default test, nonempty A | Reject | Reject | Reject |
-| Default test, unpack, prepare, configure or compile defined separately | Reject | Reject | Reject |
+| Default test, unpack, prepare, configure, or compile defined separately | Reject | Reject | Reject |
 | Test defined directly or exported by an eclass | Reject | Reject | WORKDIR |
 | Default install, test defined | Reject | Reject | Reject |
 
@@ -208,7 +208,7 @@ prerequisite phases disabled. Gentooling exports the fixtures with
 The [three recipes](pms-command-status.jsonl) write the results of
 `nonfatal` and pipeline checks into the staged image. A successful build
 can hide an incorrect return value. Compare the [recorded files](pms-command-results.json)
-from Arise, Portage 3.0.82.2 and pkgcore 0.12.47.
+from Arise, Portage 3.0.82.2, and pkgcore 0.12.47.
 
 | Probe | EAPI | Arise | Portage | pkgcore |
 | --- | --- | --- | --- | --- |
@@ -218,7 +218,7 @@ from Arise, Portage 3.0.82.2 and pkgcore 0.12.47.
 | Direct `nonfatal assert -n` after a clean pipeline | 7–8 | Success | Failure | Success |
 
 The child prints a marker before exiting. All three managers recorded it,
-preserved status 37 for a shell function and ran `nonfatal` through `xargs`.
+preserved status 37 for a shell function, and ran `nonfatal` through `xargs`.
 In EAPI 9, `assert` is banned. All three printed `6 0 19 0` with
 `pipestatus -v` and returned the last failure, 19. A clean pipeline returned 0.
 
@@ -273,8 +273,8 @@ python3 -B scripts/compare_saved_profiles.py --local-group > saved-profiles.json
 ## Phase environments
 
 The 24 [environment probes](PMS_ENV.md) ran through Arise in both batch
-and split mode, Portage 3.0.82.2 `ebuild` and pkgcore 0.12.47 `pebuild`.
-Arise completed all 24 in each mode, Portage completed 20 and pkgcore 14.
+and split mode, Portage 3.0.82.2 `ebuild`, and pkgcore 0.12.47 `pebuild`.
+Arise completed all 24 in each mode, Portage completed 20, and pkgcore 14.
 The table shows the first failed assertion per fixture. A dash means
 that the fixture passed.
 
@@ -296,7 +296,7 @@ The results describe these versions and fixtures only.
 ### Variable visibility
 
 A second run checks every required variable at setup, unpack, prepare,
-configure, compile and install, including the two inaccessible destination
+configure, compile, and install, including the two inaccessible destination
 variables. Each tool had 437 observations. Arise passed the native worker
 cases. The table lists differences from the [phase variable matrix](PMS_ENV.md#phase-variable-matrix)
 for Portage 3.0.82.2 and pkgcore 0.12.47.
@@ -304,8 +304,8 @@ for Portage 3.0.82.2 and pkgcore 0.12.47.
 | EAPI | Phase | Portage `ebuild` | pkgcore `pebuild` |
 | --- | --- | --- | --- |
 | 7 and 8 | All six | — | Child lacked `EBUILD_PHASE` and `EBUILD_PHASE_FUNC` |
-| 9 | All six | — | Child received `PF`, `CATEGORY` and `T` |
-| 9 | All five source phases | Child received `S` | Child received `WORKDIR`, `S`, `D` and `ED` |
+| 9 | All six | — | Child received `PF`, `CATEGORY`, and `T` |
+| 9 | All five source phases | Child received `S` | Child received `WORKDIR`, `S`, `D`, and `ED` |
 | 9 | Configure and compile | Child also received `D` | Included above |
 
 Rows overlap in EAPI 9. Counting each variable once per phase gives
@@ -318,7 +318,7 @@ do not test the installed package hooks.
 ## Alternating managers
 
 In [12 shared-root runs](PMS_STATE.md#alternating-managers), Arise traded
-places with each peer on EAPIs 7, 8 and 9. Every run preserved the local
+places with each peer on EAPIs 7, 8, and 9. Every run preserved the local
 edit. Each column describes the tool performing the operation.
 
 | Observation | Arise | Portage 3.0.82.2 | pkgcore 0.12.51 |
@@ -396,7 +396,7 @@ a separate effect. On the split-usr desktop, all 108 differences in
 ## Profile substitutions
 
 Read `OBSERVED="$USE"` in the child after its assignment. The
-results below hold for EAPIs 7, 8 and 9. Tokens are sorted for comparison.
+results below hold for EAPIs 7, 8, and 9. Tokens are sorted for comparison.
 
 | Parent USE | Child USE | Arise | Portage 3.0.82.2 | pkgcore 0.12.47 |
 | --- | --- | --- | --- | --- |
@@ -414,8 +414,8 @@ string spacing. Each input assignment occupies one layer.
 
 ## Library destinations
 
-Arise, Portage 3.0.82.2-r1 and pkgcore 0.12.47 agreed on 21 of 27
-library destinations. The same two inputs differed on EAPIs 7, 8 and 9.
+Arise, Portage 3.0.82.2-r1, and pkgcore 0.12.47 agreed on 21 of 27
+library destinations. The same two inputs differed on EAPIs 7, 8, and 9.
 Here all paths are relative to the staging image.
 
 | Environment | Arise | Portage | pkgcore |
@@ -429,7 +429,7 @@ tests whether a variable is set. An empty ABI selects `LIBDIR_`. An
 explicitly empty mapping gives the destination itself. If this surprises
 you, unset the variable to use the default. The
 [upstream correction](https://github.com/gentoo/pms/commit/544d28de1b799ffe839bd6d7b5bc15b4d8e5970d)
-removed historical `CONF_LIBDIR`, `CONF_LIBDIR_OVERRIDE` and `DEFAULT_ABI`
+removed historical `CONF_LIBDIR`, `CONF_LIBDIR_OVERRIDE`, and `DEFAULT_ABI`
 handling for these helpers. [Section 2.2](https://projects.gentoo.org/pms/9/pms.html#defined-eapis)
 applies this rule to earlier EAPIs as well.
 
@@ -449,7 +449,7 @@ python3 -B scripts/compare_library_helpers.py /usr/lib/portage/python3.14 /usr/l
 All three tools selected the requested version in all 12 pretend cases.
 Arise and emerge marked all six active cases with `I`. pmerge selected the
 same packages without a marker. The table groups identical results for
-EAPIs 7, 8 and 9. Only Arise was tested beyond the pretend plan.
+EAPIs 7, 8, and 9. Only Arise was tested beyond the pretend plan.
 
 | PROPERTIES | USE | Arise plan | emerge plan | pmerge plan | Arise preflight |
 | --- | --- | --- | --- | --- | --- |
@@ -483,7 +483,7 @@ reply from standard input gets EOF. The [failure test](../../internal/rebuild/in
 checks that a failed unpack leaves no installed file or package record.
 
 [Download the plans](interactive-plans.tsv). A dash indicates no `I`
-marker. Run these commands from the checkout with emerge, pmerge and
+marker. Run these commands from the checkout with emerge, pmerge, and
 a trusted Gentoo repository installed.
 
 ```sh
@@ -532,7 +532,7 @@ Compare `profile-results.json` with [the profile snapshot](profile-stacking.json
 before updating it. For USE and version examples, run `python3 -B site/differences.py > /tmp/arise-differences.json` from
 a clean checkout of the revision being compared. Review the changes against
 [the saved snapshot](differences.json) before replacing it. The generator
-retains review notes for identical inputs, outcomes and EAPIs. Investigate
+retains review notes for identical inputs, outcomes, and EAPIs. Investigate
 disappearing differences and record the resolution in the
 [review plan](PMS_REVIEW.md). When changing a row’s `status`, add a
 `reason` with the relevant PMS section or regression test.

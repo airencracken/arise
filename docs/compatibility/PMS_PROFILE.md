@@ -1,7 +1,7 @@
 # Profile policy audit
 
 The 17 PROFILE references in the [review queue](pms-review.tsv) cover
-parent profiles, system packages and effective USE. The [portable corpus](pms-profile-inputs.jsonl)
+parent profiles, system packages, and effective USE. The [portable corpus](pms-profile-inputs.jsonl)
 has 25 cases each for EAPIs 7 and 8 and 26 for EAPI 9. All 76 pass in
 Arise and Gentooling. The
 [profile stacking audit](PMS_STACK.md) explains how variable references
@@ -15,7 +15,7 @@ With no explicit parent EAPI, the owning repository supplies the default
 only when its top-level EAPI supports inheritance. Top-level 7 and 8
 give the parent EAPI 0. Top-level 9 gives it 9. An explicit parent
 EAPI wins. The fixtures require rejection of unsupported EAPIs in the
-owner, parent or leaf.
+owner, parent, or leaf.
 
 See [PMS 7 §5.2.2](https://projects.gentoo.org/pms/7/pms.html#x1-450005.2.2),
 [PMS 8 §5.2.2](https://projects.gentoo.org/pms/8/pms.html#x1-450005.2.2)
@@ -69,6 +69,6 @@ python3 -B scripts/pms_review.py PROFILE --require-closed
 
 Four temporary mutations of the original 54 cases detected incorrect
 inheritance (3 failures), legacy system entries (45), omitted stable
-defaults (10) and treating every visible package as stable (15).
+defaults (10), and treating every visible package as stable (15).
 See the [tool comparison](DIFFERENCES.md#profile-policy) for the 67
 supported profiles. The nine rejection cases are internal checks only.

@@ -35,7 +35,7 @@ and compare the resulting filenames and bytes with an independent
 expectation. A mirror can return 404 or the right length with a bad
 digest. No failed file may be published. Arise checks hashed and flat
 mirror paths in a fixed order. Other managers may choose a different
-layout, order or retry count.
+layout, order, or retry count.
 
 The tests reproduced two problems. When the action omitted an implicit
 architecture flag, `--fetchonly` could contact both mirror and origin

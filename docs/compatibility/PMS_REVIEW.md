@@ -1,6 +1,6 @@
 # Finishing the PMS audit
 
-Target EAPIs 7, 8 and 9. See the [release criteria](PMS.md#release-criteria).
+Target EAPIs 7, 8, and 9. See the [release criteria](PMS.md#release-criteria).
 The [queue](pms-review.tsv) preserves the 175 open references at Arise
 `ed86349`. Repeated wording across editions counts several times. One
 experiment can answer several questions.
@@ -27,7 +27,7 @@ still apply.
 ## Conformance review
 
 The [prior inventory](pms-prior.tsv) accounts for 881 other occurrences
-of `must`, `shall` and `should`. Together the two files cover 1,056
+of `must`, `shall`, and `should`. Together the two files cover 1,056
 locations. Line and occurrence identify a word in the frozen HTML,
 including repeated words in the same line.
 
@@ -40,7 +40,7 @@ including repeated words in the same line.
 Of these references, 589 cite ordinary tests. Another 24 require
 [guest checks](PMS.md#check-installed-files) for ownership or security
 labels. The other 443 have separate dispositions, including rules for
-ebuild and repository authors, legacy behavior and explanatory wording.
+ebuild and repository authors, legacy behavior, and explanatory wording.
 The [numbered material](pms-structures.tsv) maps each caption to related
 test families by edition. A range like `3.1-7` means `3.1` through `3.7`.
 A dash means the item is absent from that edition.
@@ -71,17 +71,17 @@ systemd stage3 roots. See the [environment checks](PMS.md#compare-alternate-envi
 A separate configuration check selected amd64 23.0 Hardened profiles
 with and without SELinux on copies of both stage3 configurations.
 Arise and Portage agreed on `ARCH`, `CHOST`, `PROFILE_IS_HARDENED`,
-`PAX_MARKINGS` and the sets of `USE` and `BOOTSTRAP_USE` flags in all
+`PAX_MARKINGS`, and the sets of `USE` and `BOOTSTRAP_USE` flags in all
 four cases. Portage reported a missing SELinux module in both SELinux
 variants. The [Hardened follow-up](../../PUNCHLIST.md#compatibility-and-operations)
-covers package choices, upgrades and recovery on installed systems.
+covers package choices, upgrades, and recovery on installed systems.
 
 The [phase variable audit](PMS_ENV.md#phase-variable-matrix) checks
 955 required values against tables 11.1 (7 and 8) and 11.2 (9).
 The [package move audit](PMS_STATE.md#package-moves-and-binary-installs)
 checks identity and flag consistency when binaries change roots and
 installed packages move. The [shared root runs](PMS_STATE.md#alternating-managers)
-cover both directions of a source upgrade, downgrade, move and removal
+cover both directions of a source upgrade, downgrade, move, and removal
 with Arise and each of Portage and pkgcore. The 12 runs count as interoperability evidence.
 They do not change the number of reviewed PMS references.
 
@@ -90,7 +90,7 @@ They do not change the number of reviewed PMS references.
 The [table inventory](pms-cells.tsv) records the active row in each
 EAPI panel, the dependency and root tables, and the scope and consistency
 columns of the variable tables. A split panel can have its own EAPI
-selector. The inventory excludes decorative padding, older EAPI rows
+selector. The inventory excludes decorative padding, older EAPI rows,
 and prose descriptions. Footnote numbers stay attached to the values.
 
 | Edition | Tables | Values | Observed | Permission | Inactive | Qualifier occurrences |
@@ -100,7 +100,7 @@ and prose descriptions. Footnote numbers stay attached to the values.
 | 9 | 71 | 233 | 207 | 13 | 13 | 113 |
 
 Find an entry in the [assertions index](pms-assertions.tsv) by EAPI,
-table, row and column. The last two fields name the Go package and
+table, row, and column. The last two fields name the Go package and
 test. For example, run `go test -v ./internal/phaseproto -run '^TestPMSQueryDomains$/^9$'`
 to check the three query roots and rejection of unsupported options.
 
@@ -124,24 +124,24 @@ go run github.com/airencracken/gentooling/cmd/pmstables \
 ```
 
 Other implementations can supply their own JSON Lines. Each object
-has the string fields `eapi`, `table`, `row`, `column`, `value` and
-`kind`. The checker compares keys and values, validates the kind and
+has the string fields `eapi`, `table`, `row`, `column`, `value`, and
+`kind`. The checker compares keys and values, validates the kind, and
 rejects missing or repeated entries. Arise additionally verifies the
-kind, package, case and successful test event against its index.
+kind, package, case, and successful test event against its index.
 
 The [conditions inventory](pms-conditions.tsv) tracks occurrences of
-`except`, `exception`, `exceptions`, `excluding`, `unless`, `otherwise`
+`except`, `exception`, `exceptions`, `excluding`, `unless`, `otherwise`,
 and `however` in chapters 2 through 14. Several words can point to the
 same rule. Of 317 occurrences, 260 concern the manager, six need guest
-ownership checks, 29 address ebuild authors and 22 provide context.
+ownership checks, 29 address ebuild authors, and 22 provide context.
 For example, the cycle allowance in table 8.1 of PMS 7 has a runtime
 cycle test. Editions 8 and 9 instead distinguish source and binary
 prerequisites for `pkg_setup`.
 
 The [footnotes](pms-footnotes.tsv) cover all 17 notes in the three
 editions. The [prose inventory](pms-prose.tsv) covers 97 occurrences
-of `always`, `never`, `guarantee` and its inflections, `forbidden`,
-`prohibited` and `is an error` outside numbered tables. These inventories
+of `always`, `never`, `guarantee`, and its inflections, `forbidden`,
+`prohibited`, and `is an error` outside numbered tables. These inventories
 overlap. Several entries can describe the same behavior.
 
 Read `Review` for the interpretation and `Cases` for the exact tests.
@@ -164,17 +164,17 @@ Finish one behavior across the applicable EAPIs before changing subjects.
 | Work | References | Experiment and observable result |
 | --- | ---: | --- |
 | EAPI | 30 | Run the sentinel fixture. Trace comparisons through helper calls and external readers. Introduce a numeric ordering check and show the audit detects it. |
-| USE | 15 | Compare nested and inactive alternatives. Follow a failed assertion through search, resolver, replay and binary install. Verify that no phase starts. |
+| USE | 15 | Compare nested and inactive alternatives. Follow a failed assertion through search, resolver, replay, and binary install. Verify that no phase starts. |
 | TREE | 36 | Repeat [tree changes](../../internal/integration/tree_readers_test.go) with a mounted root, a link before `..` and a missing master. Check ordered, version-limited slot moves against the resulting VDB and world. |
-| PROFILE | 17 | Vary the owning repository, unsupported parents and stable keywords. Compare the system set and final forced, masked and default flags with algorithm 5.1. |
-| STACK | 18 | Challenge [both profile readers](../../internal/portage/profile_stacking_test.go) with removal, reset, redeclaration and delayed expansion groups. Verify the value at substitution time. |
-| ENV | 17 | Capture the shell and child process environment at phase entry. Change `ENV_UNSET`, reserved names and nested eclasses. Check exports and absence independently. |
-| FETCH | 18 | Log requests to a local mirror and origin. Toggle restrictions, USE, renames and failed mirrors. Check requested paths, forbidden requests and final DISTDIR bytes. |
-| BLOCK | 6 | Replay weak and strong blockers with the same installed versions. Record removal, build and merge order, including a failed replacement. |
-| RETRY | 12 | Stop after each phase boundary. Race a related-root writer and an unrelated one. Verify exclusion, persisted state and invocation counts on resume. |
-| STATE | 3 | Compare source and binary upgrades with the original ebuild removed. Check saved functions and variables in config, info and removal hooks. |
+| PROFILE | 17 | Vary the owning repository, unsupported parents, and stable keywords. Compare the system set and final forced, masked, and default flags with algorithm 5.1. |
+| STACK | 18 | Challenge [both profile readers](../../internal/portage/profile_stacking_test.go) with removal, reset, redeclaration, and delayed expansion groups. Verify the value at substitution time. |
+| ENV | 17 | Capture the shell and child process environment at phase entry. Change `ENV_UNSET`, reserved names, and nested eclasses. Check exports and absence independently. |
+| FETCH | 18 | Log requests to a local mirror and origin. Toggle restrictions, USE, renames, and failed mirrors. Check requested paths, forbidden requests, and final DISTDIR bytes. |
+| BLOCK | 6 | Replay weak and strong blockers with the same installed versions. Record removal, build, and merge order, including a failed replacement. |
+| RETRY | 12 | Stop after each phase boundary. Race a related-root writer and an unrelated one. Verify exclusion, persisted state, and invocation counts on resume. |
+| STATE | 3 | Compare source and binary upgrades with the original ebuild removed. Check saved functions and variables in config, info, and removal hooks. |
 | REMOVE | 2 | For EAPIs 8–9, remove an IDEPEND provider after preinst. Exercise a real standalone removal in a disposable guest and reconcile §8.1 with table 8.1. A preview cannot exercise the hook. |
-| CWD | 1 | For EAPI 7, omit S and toggle the conditions in §9.1.1. Record whether src_test runs, its working directory and exit status. Resolve §9.1.8 explicitly. |
+| CWD | 1 | For EAPI 7, omit S and toggle the conditions in §9.1.1. Record whether src_test runs, its working directory, and exit status. Resolve §9.1.8 explicitly. |
 
 ## Investigate differences
 
@@ -191,14 +191,14 @@ the following examples in each supported EAPI. The USE fixture declares
 | `=cat/lib-1.01*` against `cat/lib-1.010-r1` | match | miss | miss |
 
 `make compare-use-choices` prints a JSON example with the fewest enabled
-flags for each distinct expression, edition and outcome. Of 2,376 selections,
+flags for each distinct expression, edition, and outcome. Of 2,376 selections,
 96 differed with Portage and 300 with pkgcore. All 96 overlapped.
 For versions, vary the trailing zero and revision independently. Check PMS
 §3.2 and the operator rules in §8.2.6.1 (7) or §8.3.1 (8–9).
 
 For each difference, save the smallest input, tool revisions, exact outputs,
-PMS section and reasoning. Classify it as an Arise defect, a difference
-in another implementation, permitted variation, a fixture error or an
+PMS section, and reasoning. Classify it as an Arise defect, a difference
+in another implementation, permitted variation, a fixture error, or an
 unresolved interpretation. Keep unresolved cases open. Repeat significant
 library differences through the corresponding commands in disposable roots.
 Keep Portage interoperability and Arise recovery results separate.
@@ -206,12 +206,12 @@ Keep Portage interoperability and Arise recovery results separate.
 ## Closing a review
 
 1. Use `probe` for an existing test to challenge, `missing` for a coverage
-   gap and `interpret` for unresolved wording. The case is a starting point.
+   gap, and `interpret` for unresolved wording. The case is a starting point.
 2. Read the applicable edition. Derive expected behavior independently.
    Run a positive and a negative control. Show that the original defect or
    an intentionally altered implementation fails the test.
 3. Add the regression to the [required cases](../../scripts/check_compatibility.py).
-   Record the case, command, result, interpretation and evidence in a
+   Record the case, command, result, interpretation, and evidence in a
    tracked test or review note. Set `Evidence` to the repository-relative path and `Status` to
    `checked` only for the references actually demonstrated.
 4. Run `python3 -B scripts/pms_review.py WORK --require-closed` with the
@@ -223,7 +223,7 @@ Keep Portage interoperability and Arise recovery results separate.
 The [instruction map](pms-steps.tsv) links 598 numbered instructions in
 38 algorithm entries and 108 variable descriptions to test cases. These
 counts include repetitions across editions. Each instruction belongs
-to exactly one reviewed range. The audit checks the ranges, descriptions
+to exactly one reviewed range. The audit checks the ranges, descriptions,
 and test names against the frozen editions and the run.
 
 [PMS 9 §2.2](https://projects.gentoo.org/pms/9/pms.html#defined-eapis)
@@ -235,14 +235,14 @@ still controls features explicitly listed in the tables.
 ## Review prose by chapter
 
 The [passage inventory](pms-passages.tsv) finds text without searching for
-specific words. It covers paragraphs, definitions and list items in chapters
-2–14. It omits headings, tables, floats, preformatted text and appendices.
+specific words. It covers paragraphs, definitions, and list items in chapters
+2–14. It omits headings, tables, floats, preformatted text, and appendices.
 The [reader](../../scripts/pms_passages.py) records each passage’s starting
 line and SHA-256 after joining inline text and collapsing whitespace.
 
 All 2,732 passages have a recorded decision. The 1,863 manager passages
 cite 2,157 distinct host tests. Another 48 cite guest checks, 162 address
-authors and 659 provide context. One passage can contain several rules.
+authors, and 659 provide context. One passage can contain several rules.
 The last section in each edition also captures trailing glossary and
 reference text. Those 42 entries count as context.
 
@@ -282,7 +282,7 @@ python3 -B scripts/pms_audit.py --spec-dir spec --show-open 12.3.9
 ```
 
 Read the surrounding section and check both sides of each rule. Record
-the decision, scope and exact test names in the TSV. Leave unresolved
+the decision, scope, and exact test names in the TSV. Leave unresolved
 passages open. Review the diff before updating `PASSAGES_HASH` in the
 [audit script](../../scripts/pms_audit.py). Replay the [recorded checks](PMS_RESULTS.md#replay-the-evidence)
 to verify that the cited tests ran. The following check fails while any
@@ -305,7 +305,7 @@ Use these source hashes to reproduce the locations.
 | [9](https://projects.gentoo.org/pms/9/pms.html) | `0aa364715238d4f6b4a844c47805199e217f264bae874d36fa146634e7ed0f78` |
 
 Recheck the candidate from a clean checkout with a fetchable Gentooling
-revision. Run `make test`, `make test-pms`, `make test-interop` and
-`make test-recovery`. Repeat the worker matrix on split-usr, merged OpenRC
+revision. Run `make test`, `make test-pms`, `make test-interop`, and
+`make test-recovery`. Repeat the worker matrix on split-usr, merged OpenRC,
 and merged systemd, plus Prefix lifecycle checks and the relevant Bash
-versions. Publish results, skips and unresolved questions separately.
+versions. Publish results, skips, and unresolved questions separately.

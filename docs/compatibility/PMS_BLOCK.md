@@ -38,7 +38,7 @@ use four workers and disposable roots. A strong build blocker leaves before
 strong replacement commits before the requester starts.
 
 If the replacement fails in `pkg_preinst`, the old files and installed
-record remain, neither new package is installed and both actions stay
+record remain, neither new package is installed, and both actions stay
 pending. A separate removal committed before compilation can survive a
 later build failure. [Check the plan and resume state](PMS.md#check-a-blocked-upgrade)
 before retrying.

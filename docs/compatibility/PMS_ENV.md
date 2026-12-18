@@ -14,14 +14,14 @@ profile EAPI.
 See [PMS 7 §11.1](https://projects.gentoo.org/pms/7/pms.html#x1-10900011.1),
 [PMS 8 §11.1](https://projects.gentoo.org/pms/8/pms.html#x1-10900011.1)
 and [PMS 9 §11.1](https://projects.gentoo.org/pms/9/pms.html#x1-11100011.1).
-`HOME`, `TMPDIR`, `BROOT`, `SYSROOT` and `ESYSROOT` stay exported.
+`HOME`, `TMPDIR`, `BROOT`, `SYSROOT`, and `ESYSROOT` stay exported.
 
 ## Phase variable matrix
 
 The [source package cases](pms-variables.jsonl) cover global scope
 when sourcing for `pkg_setup` and entry to all 15 phase functions.
 Each observation runs twice, once with native roots and once with a
-Prefix and distinct target, build and dependency roots.
+Prefix and distinct target, build, and dependency roots.
 
 | EAPI | Exported | Shell only | Required values |
 | --- | ---: | ---: | ---: |
@@ -43,7 +43,7 @@ unspecified values alone, permits `REPLACING_VERSIONS` in setup and
 pretend, and checks that `DESTTREE` and `INSDESTTREE` are inaccessible.
 
 A separate [reinstall test](../../internal/rebuild/connected_variables_test.go)
-checks that `T`, `TMPDIR` and `HOME` retain files and paths across
+checks that `T`, `TMPDIR`, and `HOME` retain files and paths across
 each connected sequence. It replaces the same version in a disposable
 Prefix and checks that the new install and old removal use distinct paths.
 The [installed state checks](PMS_STATE.md#package-moves-and-binary-installs)
@@ -83,14 +83,14 @@ a group list already missing from a saved environment.
   still follow the ebuild’s export rules.
 - **Inheritance (§7.4)**. A nested eclass sees its own name, then the
   outer name returns. Outside inheritance `ECLASS` is absent and
-  `INHERITED` records both names. EAPI 9 keeps `ECLASS`, `INHERITED`
+  `INHERITED` records both names. EAPI 9 keeps `ECLASS`, `INHERITED`,
   and `DEFINED_PHASES` out of child processes.
 - **Phase entry (§11.1)**. Six phases from setup through install check
-  package identity, phase names, root exports and prohibited inputs.
+  package identity, phase names, root exports, and prohibited inputs.
   An external `doins` must write the expected bytes into the private
   image even when `ED` is hidden from ordinary child processes.
   Existing [phase tests](../../internal/phaseproto/profile_environment_test.go)
-  also cover pretend, nofetch, test, install hooks, config, info and
+  also cover pretend, nofetch, test, install hooks, config, info, and
   restored removal hooks.
 
 ## Repeat the checks
@@ -117,6 +117,6 @@ an exported `SLOT` while sourcing an EAPI 9 ebuild, and leaked expansion
 groups. The `SLOT` check enforces Arise’s own consistency during sourcing.
 
 Four temporary mutations broke nested eclass identity, removed `BROOT`
-from the child environment, hid the ordinary profile copy and made
+from the child environment, hid the ordinary profile copy, and made
 `doins` return success without writing the file. Each mutation failed its
 corresponding batch probe on all three EAPIs.

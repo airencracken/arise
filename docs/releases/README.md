@@ -1,10 +1,10 @@
 # Releases
 
-[0.0.67](0.0.67.md) adds rollback previews, verified recovery archive reuse and targeted rescue execution.
+[0.0.67](0.0.67.md) adds rollback previews, verified recovery archive reuse, and targeted rescue execution.
 
-[0.0.66](0.0.66.md) adds system rescue plans, protected configuration recovery and wider JSON support.
+[0.0.66](0.0.66.md) adds system rescue plans, protected configuration recovery, and wider JSON support.
 
-[0.0.65](0.0.65.md) adds LLVM target checks, safer recovery and faster conflict and binary planning.
+[0.0.65](0.0.65.md) adds LLVM target checks, safer recovery, and faster conflict and binary planning.
 
 [0.0.64](0.0.64.md) speeds up search and dependency planning and fixes version selection and plan validation.
 
@@ -34,7 +34,7 @@ blocking updates and makes execution errors explain the cause and next step.
 adds multilib release checks, and advances the execution ABI to 7 for repairs.
 
 [0.0.52](0.0.52.md) fixes thin-archive finalization, preserves regular-archive
-symbols and supplies the verbose helper used by Portage executable QA checks.
+symbols, and supplies the verbose helper used by Portage executable QA checks.
 
 [0.0.51](0.0.51.md) revalidates unrelated concurrent installs and isolates
 resume checkpoints between Arise transactions.
@@ -68,7 +68,7 @@ It remains experimental and `~amd64`; the full fresh-stage3 acceptance run
 remains deferred.
 
 [0.0.42](0.0.42.md) covers world-update correctness and latency, resume,
-replacement/recovery and remote binary planning.
+replacement/recovery, and remote binary planning.
 
 Earlier version notes remain in this directory. They describe their original
 release, not current compatibility. Use the [compatibility matrix](../compatibility/PORTAGE_COMPATIBILITY_MATRIX.md)

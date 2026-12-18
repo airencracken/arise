@@ -23,8 +23,8 @@ by total work, and `incomplete` shows unfinished or interrupted actions.
 The default limit is 20 rows; `--limit 0` displays all matching rows.
 Statistics use all matches before the display limit is applied.
 
-Rows show dates, actions, durations and package/repository identities.
-Summaries show completed runs, timed samples, median, average, p90 and total
+Rows show dates, actions, durations, and package/repository identities.
+Summaries show completed runs, timed samples, median, average, p90, and total
 recorded work. The median averages the two middle samples for even counts;
 p90 uses the nearest-rank method. JSON retains fractional seconds for median
 and average; text compacts durations for display. Total work is the sum of package
@@ -37,9 +37,9 @@ calendar day. `today`, `yesterday`, positive Go durations such as `12h`, and
 calendar-day/week offsets such as `7d` or `2w` are also accepted. Filtering uses
 the start time, or the completion time when the start is missing.
 
-Repeat `--log` to combine plain, gzip and bzip2 files. Overlapping records are
+Repeat `--log` to combine plain, gzip, and bzip2 files. Overlapping records are
 deduplicated and timestamp ordered. NUL-padded recoverable records and malformed
-recognized records are counted in the report. Read, decompression and oversized
+recognized records are counted in the report. Read, decompression, and oversized
 line failures return an error without a partial report. Missing starts retain
 the successful event with unknown duration. Interrupted attempts never become
 successful timing samples. An unfinished log entry does not prove a process
@@ -58,21 +58,21 @@ matches), 1 for read/output failures, and 2 for invalid arguments.
 
 `--show-estimates` is opt-in. It prefers successful timings for the same CPV,
 then falls back to the same package. It excludes known different roots and
-repositories, incomplete attempts, zero durations and durations of seven days
+repositories, incomplete attempts, zero durations, and durations of seven days
 or longer. Repository identity is unknown in many existing Portage records.
 Binary-install estimates are unavailable rather than borrowing source-build
-durations. These logs do not reliably record USE, toolchain, hardware or cache
+durations. These logs do not reliably record USE, toolchain, hardware, or cache
 compatibility; the report discloses that limitation.
 
 The plan shows total package work separately from modeled elapsed time, with
 history coverage and the dependency chain length. The model follows the exact
 planned prerequisite graph and an ordered queue with up to the configured job
 count. Unknown tasks contribute no invented duration and make the estimate
-partial. Load, temporary-space admission, serialized merges and contention can
+partial. Load, temporary-space admission, serialized merges, and contention can
 make actual execution longer than the model; removal time is not included.
 
 During execution, the display updates elapsed time, active jobs, historical
-coverage, estimated remaining time and approximate finish time. Active-package
+coverage, estimated remaining time, and approximate finish time. Active-package
 elapsed time uses Go's monotonic clock. When a package exceeds its estimate,
 remaining time becomes unknown rather than reporting a negative value or an
 unjustified zero. Interactive terminals refresh every five seconds; redirected
@@ -93,7 +93,7 @@ either way, starting the two one-minute packages first makes them available
 seven minutes sooner than starting both eight-minute packages first.
 
 With `--smart-jobs`, Arise simulates plan order, longest remaining dependency
-chain first and shortest build first. It minimizes modeled elapsed time,
+chain first, and shortest build first. It minimizes modeled elapsed time,
 then mean finish time. A tie with plan order keeps that order. For this
 comparison alone, missing times use the median of measured actions in the
 plan. The ETA still shows partial coverage. Check the history count before
@@ -101,7 +101,7 @@ relying on a prediction. This model cannot predict compiler contention.
 
 The default stays in plan order. Smart jobs keeps plan priority if timing
 history is unavailable. Blocker removals and single-worker plans keep the
-original queue. Prerequisites, load and disk checks, serialized commits and
+original queue. Prerequisites, load and disk checks, serialized commits, and
 compiler settings still apply.
 
 ## Memory and CPU budgets
@@ -122,7 +122,7 @@ estimates. In a parallel plan without blocker removals, the scheduler starts
 the highest-priority ready build that fits beside the running builds. It
 tries smaller packages while a larger one waits. If a single build exceeds
 a budget, it can run alone. These estimates cannot prevent an out-of-memory
-failure. They never change MAKEOPTS, kill jobs or enforce process limits.
+failure. They never change MAKEOPTS, kill jobs, or enforce process limits.
 
 Only actual source builds with `--smart-jobs` train the estimates, including
 serial builds. The first run and binary installs reserve 256 MiB and one
@@ -130,7 +130,7 @@ CPU per unknown action. The latest successful sample for each package and
 repository lives under the target root in `/var/cache/arise/build-usage-v1/`.
 A preview never creates the cache. Missing or unreadable records fall back
 to the unknown cost. Rebuilding a package refreshes its sample, including
-after version, USE or toolchain changes.
+after version, USE, or toolchain changes.
 
 Arise samples the worker process tree every half second and also checks
 the largest individual resident set reported at exit. Adding resident sets
@@ -139,7 +139,7 @@ be missed. CPU estimates use the highest phase average of user and system
 CPU time divided by wall time, with a one-second minimum denominator and
 a 0.1 CPU minimum estimate. Averages can hide bursts.
 
-The approval digest includes priorities, budget and per-action estimates.
+The approval digest includes priorities, budget, and per-action estimates.
 Preview again if they change. Resume retains the chosen flags and evaluates
 the remaining actions with current measurements.
 
@@ -164,5 +164,5 @@ The remaining phase gets the spare slots back when the other finishes.
 Use [GNU Make 4.4](https://www.gnu.org/s/make/manual/make.pdf#page=166) or later through `emake`, or [Ninja 1.13](https://ninja-build.org/manual.html) or later without
 an explicit job count. A smaller configured `MAKEOPTS` job count caps a
 phase. Explicit ebuild overrides, multiple independent build tools in one
-phase and tools that ignore the FIFO can exceed the pool. Use a work
+phase, and tools that ignore the FIFO can exceed the pool. Use a work
 directory without whitespace. Omit the option or use zero to disable it.
