@@ -126,8 +126,23 @@ With the eleven affected slots excluded in emerge, the managers agreed
 on 118 package versions. Arise also rebuilt Subversion for an outdated
 phase environment marker. Hiding only that additional marker in a
 disposable control produced identical sets of 118 versions. No removal
-check was disabled. The original request still needs a safe sequence for
-the remaining 13 actions.
+check was disabled.
+
+**Staged preview.** On that same 1,284-record control, [arise rescue
+cycles](stuck-updates.md#rehearse-a-replacement-cycle) found six old
+consumers and five more packages that would lose a dependency. Removing
+those 11 in the model yielded all 132 Portage package versions plus a
+reinstall of `app-vim/vim-go-1.26`. The 25 existing findings remained.
+This compares package versions. The removal order, extra reinstall, and
+time without those applications make this a different operation.
+
+**Execution test.** A disposable Firecracker guest ran the
+[14-package fixture](../scripts/check-world-cycles.py) with real ebuilds.
+Nine consumers checked the provider in the installed database and read
+its file in each phase. All 18 removal checks saw version 1, and all nine
+incoming checks saw version 2. The world file was unchanged. The next
+deep update had zero actions. This tests the ordering mechanism. The
+workstation packages were only planned.
 
 **Reading the index faster.** Reusing the decoder for matching metadata
 schemas reduced median wall time from **2.107 s to 1.766 s** on the

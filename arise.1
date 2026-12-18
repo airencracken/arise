@@ -1017,6 +1017,17 @@ Check remaining damage with \fBarise doctor deps\fR.
 arise rescue plan \-\-recovery\-policy=targeted dev\-lang/python:3.13
 .fi
 .TP
+\fBrescue cycles\fR
+Rehearse a deep source update of @world when old removal hooks and new
+install hooks require different providers. Print temporary removals and
+a second preview with exact replacements. This command is read-only.
+Test on a disposable clone with a backup. A failed rebuild can leave
+packages missing. Review and approve each transaction separately.
+.nf
+arise rescue cycles
+arise \-\-json rescue cycles > cycles.json
+.fi
+.TP
 \fBrescue verify\fR \fITARGET\fR
 Run one functional test as an unprivileged user on a trusted local system.
 This executes installed code. Guided repair only suggests tests.

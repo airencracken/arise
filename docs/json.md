@@ -119,6 +119,16 @@ and operation `rescue-bootstrap`. A successful preview includes `python`
 `library`. Only successful creation adds `directory`. Startup still needs
 a separate check inside the target.
 
+The development command `arise --json rescue cycles` returns schema 1.
+`cycle_consumers` lists the old packages involved directly.
+`temporary_removals` includes their affected dependents in uninstall order.
+`restore_targets` pins replacements for the full `@world` update.
+`projected_actions` uses the install plan's action format, and
+`pre_existing_violations` counts existing findings in that projection.
+An empty or null removal list means no staging is proposed. Check the
+exit status before reading the document. A [rehearsal](stuck-updates.md#rehearse-a-replacement-cycle)
+cannot authorize either transaction.
+
 With `--deep simulate @world`, optional `blocker_removals` and
 `build_order_failure` explain why a projection is unsafe. The optional
 `migration` object describes a separate rehearsal. Check its `failure`,

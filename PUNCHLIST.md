@@ -36,10 +36,11 @@ Updated 2026-12-17. Keep only open work here. See the
   using [the comparator](internal/plancompare) and identical frozen inputs.
 
 - [ ] **Complete the [frozen world update](docs/performance-results.md#planning-a-world-update).**
-  The verified preview defers 13 of 132 actions. Find a safe sequence for
-  the four replacement cycles. Rehearse it in a disposable guest and verify
-  each old removal hook and incoming dependency before claiming parity.
-  Keep the extra Subversion environment rebuild when applicable.
+  The staged preview covers all 132 versions plus one plugin reinstall.
+  The 14-package guest passed all 27 phase checks. Next, run the actual
+  packages on a disposable full clone. Verify recovery after an interrupted
+  rebuild, the Subversion environment, application startup, and the next
+  world plan before recommending a live upgrade.
 
 - [ ] **Search local Git history for a safe intermediate package.**
   Build a tiny Git fixture where upgrading from version 1 to 3 requires

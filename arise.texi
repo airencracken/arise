@@ -719,6 +719,22 @@ arise rescue plan --recovery-policy=targeted dev-lang/python:3.13
 Review the deferred findings in each stage. Repeat the policy when
 approving a saved plan. Run @code{arise doctor deps} after the repair.
 
+@item rescue cycles
+Rehearse a blocked deep source update of @code{@@world}. Arise checks
+the temporary removal order and plans exact replacements against the
+remaining installed database. Both examples are read-only.
+
+@example
+arise rescue cycles
+arise --json rescue cycles > cycles.json
+@end example
+
+Use a disposable clone first. Check that recovery tools remain available
+and keep the backup. A failed rebuild can leave applications missing.
+Review each transaction separately and repeat the second preview after
+removal. Check @code{arise doctor rescue} and @code{arise -puDN @@world}
+after installation.
+
 @item rescue verify @var{target}
 Run one functional test with your permissions on a trusted local system.
 Use an unprivileged account. Guided repair only suggests tests. For mounted

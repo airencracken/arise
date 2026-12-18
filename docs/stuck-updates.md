@@ -87,6 +87,44 @@ Rerun the preview after the independent upgrades. For a package still
 held back, request its exact version with `--pretend` to inspect the
 conflict. Explicit targets and resumed plans cannot use this fallback.
 
+## Rehearse a replacement cycle
+
+With the development build, use this when the old and new packages need
+different versions of the same library during their install or removal hooks.
+
+```sh
+arise rescue cycles
+arise --json rescue cycles > cycles.json
+```
+
+Both commands are read-only. Arise checks which old packages must leave
+while their providers are still installed. It includes dependents that
+would lose their last working alternative. It then solves the full source
+update again with those packages absent and pins their replacements by
+version, slot, and repository. If any install from the original proposal
+disappears, the rehearsal fails.
+
+**Try this on a disposable clone first.** The two transactions are separate.
+An interrupted build can leave applications missing. Check your backup,
+boot media, disk space, and distfiles before considering removal. Keep the
+same root, profile, and repositories throughout.
+
+1. Review the printed uninstall preview. Stop if you need any listed program
+   to build, boot, log in, or restore the system.
+2. On the clone, save and approve the removal plan separately. Keep the
+   recovery set. Leave the world file intact.
+3. Run the printed `--oneshot` preview against the changed database. Check
+   every replacement against `restore_targets` and compare the complete
+   plan with `projected_actions`. Use `--preflight-only` to check recipes
+   and policy. Stop on any difference and investigate before proceeding.
+4. After installing the reviewed plan, run `arise doctor rescue` and
+   `arise -puDN @world`. Test the affected programs.
+
+If a slot conflict appears first, check whether a repository moved a
+consumer while its local `package.accept_keywords` rule kept the old
+name. Confirm the move in the repository's `profiles/updates` and review
+the new package before transferring any keyword.
+
 ## Spend more time on a difficult conflict
 
 In Arise 0.1.0, give the solver more room to try
