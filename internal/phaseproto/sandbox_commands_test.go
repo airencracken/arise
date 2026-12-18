@@ -44,6 +44,10 @@ src_install() {
 }`)
 					writeBuildFile(t, filepath.Join(r.WorkDir, "input file"), "original", 0644)
 					r.ID, r.Command, r.Phase = "sandbox-probe", "run_phase", "src_install"
+					// This raw request bypasses ApplyPackagePolicy. Allow the
+					// worker to create its sequence file in T even outside /tmp.
+					// Leave WORKDIR under the controls exercised above.
+					r.Env = map[string]string{"SANDBOX_WRITE": r.TempDir}
 					events, err := RunBashWorker(t.Context(), r)
 					if tc.denied != "" {
 						if err == nil || !strings.Contains(err.Error(), filepath.Join(r.WorkDir, tc.denied)) {
