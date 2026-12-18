@@ -266,7 +266,29 @@ preview retained 189 actions and 572 prerequisites. The second retained
 Cyrus SASL 2.1.28-r7 and Python 3.14.10_p1 both installed and finalized
 in the clone. In a separate test with the Manifest-verified Python 3.14.10
 source, configure failed with `--host` alone and succeeded with matching
-`--host` and `--build`. The full upgrade and post-reboot checks are still open.
+`--host` and `--build`.
+
+BusyBox then installed `/etc/portage/savedconfig/sys-apps/busybox-1.36.1-r5`.
+The next commit stopped because the configuration tree had changed.
+The file matched BusyBox’s recorded checksum. After reboot, all 184
+remaining actions and 479 prerequisites matched. The retry committed
+`ca-certificates`. The full upgrade and post-reboot checks are still open.
+
+### Distinguish savedconfig output from policy changes
+
+On a separate OpenRC server clone, an EAPI 8 package used Gentoo’s
+`save_config` in `src_install`. Upgrading it from version 1 to 2 replaced
+its versioned settings and installed a dependent in the same approved
+plan. After reboot, both file checks passed, world was unchanged, and
+all 300 installed records passed VDB and dependency checks.
+
+A second fixture wrote an unrelated `package.use` file in `pkg_postinst`.
+Arise named the changed path and stopped before installing the dependent.
+After moving the edit aside, we reviewed a fresh one-package resume plan
+and approved it. All 302 records passed both checks. Run
+`go test ./cmd/arise -run '^TestMutationGuardSavedConfig$'` for the
+[regressions](../../cmd/arise/savedconfig_guard_test.go), including
+rollback, redirected files, local edits, and changed file modes.
 
 To check repeated interruptions yourself, save the preview before
 retrying. Run the following from a source checkout on the test system.
