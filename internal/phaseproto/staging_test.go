@@ -99,7 +99,11 @@ func TestPMSInstallDestinations(t *testing.T) {
 	insopts -m 0600
 	for cmd in into insinto exeinto docinto; do
 		nonfatal "$cmd" /bad extra && die "accepted extra argument to $cmd"
-		nonfatal "$cmd" && die "accepted missing argument to $cmd"
+		if [[ $cmd == docinto ]]; then
+			nonfatal docinto "" && die "accepted empty docinto path"
+		else
+			nonfatal "$cmd" && die "accepted missing argument to $cmd"
+		fi
 	done
 	echo sample > file
 	doins file
@@ -355,5 +359,47 @@ src_install() {
 				})
 			}
 		})
+	}
+}
+
+// Cyrus SASL and dnsmasq use Portage's no-argument shorthand for docinto /.
+func TestDocintoPortageReset(t *testing.T) {
+	for _, api := range []string{"7", "8", "9"} {
+		for _, mode := range []string{"ordinary", "prefix"} {
+			t.Run(api+"/"+mode, func(t *testing.T) {
+				t.Parallel()
+				r := stagedBuild(t, api, `src_install() {
+	docinto
+	[[ -d $ED/usr/share/doc/$PF ]] || die "missing default destination"
+	docinto "user guide"
+	# A failed reset must not follow an image link or lose the old setting.
+	local docs=$ED/usr/share/doc/$PF
+	mv "$docs" "$docs.saved" || die
+	ln -s "$T" "$docs" || die
+	nonfatal docinto && die "accepted redirected documentation directory"
+	unlink "$docs" && mv "$docs.saved" "$docs" || die
+	printf contents > guide
+	dodoc guide
+	docinto
+	dodoc guide
+	newdoc guide README
+	docinto html
+	newdoc guide index.html
+}`)
+				if mode == "prefix" {
+					r.EPrefix = "/opt/gentoo"
+				}
+				runPhaseStateSequence(t, r, false, "src_install")
+				base := filepath.Join(r.ImageDir, r.EPrefix, "usr/share/doc/state-probe-1")
+				for _, rel := range []string{"user guide/guide", "guide", "README", "html/index.html"} {
+					if data, err := os.ReadFile(filepath.Join(base, rel)); err != nil || string(data) != "contents" {
+						t.Errorf("%s: got %q, %v", rel, data, err)
+					}
+				}
+				if _, err := os.Lstat(filepath.Join(base, "user guide/README")); !os.IsNotExist(err) {
+					t.Fatalf("stale docinto destination after reset: %v", err)
+				}
+			})
+		}
 	}
 }

@@ -808,7 +808,9 @@ docompress() { ___arise_queue_paths docompress "$@"; }
 dostrip() { ___arise_queue_paths dostrip "$@"; }
 docinto() { ___arise_docinto "$@" || ___arise_helper_failure; }
 ___arise_docinto() {
-	(( $# == 1 )) && [[ $1 ]] || { printf 'docinto requires one path\n'; return 1; }
+	# Portage accepts a bare docinto as a reset (cyrus-sasl, dnsmasq).
+	if (( $# == 0 )); then set -- /; fi
+	(( $# == 1 )) && [[ $1 ]] || { printf 'docinto expects a nonempty path or no arguments to reset\n'; return 1; }
 	___arise_ensure_destination "/usr/share/doc/${PF:-package}/${1#/}" || return
 	___ARISE_DOCDESTTREE=${1#/}
 }

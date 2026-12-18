@@ -481,6 +481,7 @@ CHECKS = {
 			*[f"TestPMSSourceSlotRestrictions/{eapi}" for eapi in EAPIS]],
 	},
 	"interop": {
+		"internal/phaseproto": [f"TestDocintoPortageReset/{api}/{mode}" for api in EAPIS for mode in ("ordinary", "prefix")],
 		"internal/integration": ["TestPortageMetadataEAPIIdentity"],
 		"internal/oplock": ["TestPortageLockHandoff", "TestRecordPathIdentity"],
 		"internal/planvalidate": ["TestFrozenKeywordPolicy"],

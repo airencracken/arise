@@ -310,6 +310,9 @@ src_install() {
   doenvd data
   docinto html
   newdoc data README.probe
+  docinto
+  newdoc data README.reset
+  docinto html
   docinto /
   dodoc guide.txt
   doman probe.1 -i18n=nl probe.1 -i18n= probe.1

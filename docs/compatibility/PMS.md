@@ -717,6 +717,12 @@ or empty array disables those defaults. Use an array for filenames with
 spaces and a scalar for patterns such as `docs/*.txt`. `einstalldocs`
 restores the previous `docinto` directory even after a nonfatal failure.
 
+Use `docinto /` to reset the documentation destination. PMS §12.3.10
+specifies one argument. The development build also accepts Portage’s
+bare `docinto` shorthand used by Cyrus SASL and dnsmasq. The
+[Portage comparison](../../internal/phaseproto/live_portage_test.go)
+checks both forms on EAPIs 7, 8, and 9.
+
 ### Check configure and make arguments
 
 Run these tests from the source tree. They record the actual arguments
