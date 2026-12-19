@@ -24,13 +24,41 @@ the independent validator; live correctness-equivalent comparisons against
 `emerge` remain release gates. See
 [`testing/TEST_LANES.md`](testing/TEST_LANES.md).
 
-## Actionable execution errors
+## Diagnostic standard
 
-An execution error should explain the failed operation, identify the affected
-package or path, preserve the actual cause and log location, and give a concrete
-next step. Internal wrapper names belong in verbose output. Add a typed error
-implementing `diagnostic.Reporter` where the cause and recovery action are known;
-preserve underlying errors with `%w` or `errors.Join`.
+Make difficult problems understandable. Apply these questions to every
+command, including successful checks, partial results, and recovery previews.
+
+1. **What happened?** Lead with the outcome and whether the user needs to
+   act. Name the affected package, file, or setting. Say what changed and
+   what remains pending.
+2. **Why?** Show the evidence that explains the result. If the cause is
+   uncertain, say what the check could establish and what it could not.
+3. **What can I safely do next?** Give the smallest useful check or preview.
+   Preserve the user's target root and configuration. Test a proposed fix
+   against the current state when possible. Say which checks passed and
+   disclose removals, deferred work, and unresolved issues.
+4. **How will I know it worked?** Give a follow-up check and describe the
+   expected result. A successful preview only establishes that a plan
+   passed its checks.
+
+For example, if `doctor linkage` cannot read a library, name the path and
+explain the permission error. Ask the user to check access and rerun
+`arise doctor linkage` against the same root. The path should disappear
+from the unreadable list. Only then can the scan assess that file.
+
+Keep essential risks and new failures visible by default. Group repeated
+findings and offer `--verbose` for the full evidence. Give scripts a stable
+[JSON contract](json.md) and exit status. When reviewing output changes,
+check the normal, verbose, and JSON forms where supported. Include a case
+where incomplete evidence would make a confident recommendation unsafe.
+
+### Actionable execution errors
+
+Preserve the actual cause and log location. Internal wrapper names belong
+in verbose output. Add a typed error implementing `diagnostic.Reporter`
+where the cause and recovery action are known. Preserve underlying errors
+with `%w` or `errors.Join`.
 
 Do not suggest rerunning an installation when its files and database have
 already been committed. Report failed follow-up work as such. If automatic

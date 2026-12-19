@@ -502,17 +502,25 @@ All searches are bounded. Exit 1 can mean no verified solution was found.
 Dependency validation does not guarantee a successful build or working
 payload. These reports cannot authorize `rescue apply`.
 
-## Plan a repair without changing the target
+## Check shared libraries
 
-Keep `ROOT` and
-`PORTAGE_CONFIGROOT` set for a mounted system. For source plans also point
-`--db` at an index built for the target repositories.
+If a program reports a missing shared library, start with `arise doctor linkage`.
+You can also check a mounted system without starting any of its programs.
 
 ```sh
-arise --json doctor linkage
-arise rescue plan sys-apps/portage dev-lang/python
-arise --json rescue plan @world
+ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo arise doctor linkage
 ```
+
+- **Unreadable file.** Check permissions on the file and its parent directories.
+  The scan needs read access to tell whether the file is usable.
+- **No usable provider found.** Note the program, library name, and ABI.
+  Check any unreadable files first. Use `arise --pretend revdep-rebuild` to
+  list potential rebuilds. This separate check relies on installed package
+  records and can miss a damaged library that still exists on disk.
+
+After a repair, rerun `arise --verbose doctor linkage` with the same root.
+Confirm that Arise can read the file and that the original library finding
+is gone. On a trusted, running system, try the affected program again.
 
 `doctor linkage` inspects recorded `NEEDED.ELF.2` objects and providers
 inside the target. It checks ELF headers and executable permissions, matches
@@ -522,6 +530,17 @@ Machine and class checks cover x86 and x86-64. This is a diagnostic scan.
 Private search paths, unrecorded objects, stale records, and unreadable files
 can affect the result. Recheck reported files against package ownership.
 `doctor rescue` also checks recorded GCC, Perl, and glibc entry points.
+
+## Plan a repair without changing the target
+
+Keep `ROOT` and `PORTAGE_CONFIGROOT` set for a mounted system. For source
+plans also point `--db` at an index built for the target repositories.
+
+```sh
+arise --json doctor linkage
+arise rescue plan sys-apps/portage dev-lang/python
+arise --json rescue plan @world
+```
 
 With no atom, `rescue plan` looks for installed packages with broken
 dependencies or damaged runtime files. Supply explicit atoms when the

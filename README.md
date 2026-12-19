@@ -6,8 +6,12 @@ builds, and recovery in a statically linked Go binary. It reads your existing
 `/etc/portage` configuration and uses familiar package atoms.
 
 **Make easy things trivial. Make hard things possible.** Arise aims for
-speed, accuracy, safety, and utility. If Python breaks, you can start with
-the [recovery guide](docs/rescue.md) even on a system managed entirely by Portage.
+speed, accuracy, safety, and utility. Clear diagnostics are part of that
+promise. When something goes wrong, Arise should explain what happened,
+why, what you can safely do next, and how to check that it worked.
+
+If Python breaks, you can start with the [recovery guide](docs/rescue.md)
+even on a system managed entirely by Portage.
 If emerge runs but cannot resolve a world update, follow the
 [stuck update walkthrough](docs/stuck-updates.md).
 
@@ -74,6 +78,7 @@ the overlay. Installing Arise does not refresh that index automatically.
 | Preview a world update | `arise --pretend --update --deep --newuse @world` |
 | Review protected configuration files | `arise --pretend dispatch-conf` |
 | See recent changes | `arise history --since 7d` |
+| Check shared libraries without running installed programs | `arise doctor linkage` |
 | Check for an interrupted transaction | `arise recover status` |
 
 Put global options before the command. Use `--ask` to confirm an install.
@@ -144,6 +149,7 @@ search comparisons, compiler scheduling, and recovery checks.
 
 ## Contributing
 
+When changing command output, follow the [diagnostic standard](docs/development.md#diagnostic-standard).
 See the [development guide](docs/development.md) for `make build`,
 `make static`, and tests, or browse the [roadmap](ROADMAP.md) and [open work](PUNCHLIST.md).
 

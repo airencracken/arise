@@ -17,9 +17,14 @@ include examples you can use offline.
 
 ## When something breaks
 
+Start with the first check below. Use `--verbose` to see the evidence behind
+a summary. After a repair, repeat the same check against the same root and
+confirm the original finding is gone.
+
 | Symptom | First check |
 | --- | --- |
 | Portage rejects an update | [Trace the conflict](stuck-updates.md) |
+| A program cannot load a shared library | [Check library files and providers](rescue.md#check-shared-libraries) |
 | Python or emerge cannot start | [Run the static binary](rescue.md#get-arise-without-emerge) |
 | A mounted root has no working shell | [Check missing build tools](rescue.md#restore-missing-build-tools-from-a-detached-stage3) |
 | An upgrade stopped midway | [Identify the interrupted operation](rescue.md#find-the-first-failing-layer) |
