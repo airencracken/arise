@@ -307,7 +307,10 @@ Add exactly one installed package atom to @@world using locked, state-bound
 world-file mutation.
 
 @item recover status
-List durable package journals and their state. If the original process
+List active operations first. Committed and rolled-back journals need
+no rollback. Package names come from recorded installed database paths.
+Use @code{arise --verbose recover status} to see every recorded path.
+If the original process
 has stopped, preview its active journal with
 @code{arise --pretend recover rollback @var{id}}. Resolve active journals
 before planning removals or restoring a set. Rolling back one journal
@@ -852,7 +855,8 @@ suppresses deletion.
 
 @item doctor linkage
 Inspect recorded ELF objects and providers under ROOT without running
-the target loader or executables. Findings give status 1.
+the target loader or executables. Use @code{arise --verbose doctor linkage}
+for every file. Findings give status 1.
 
 @item doctor rescue
 Inspect installed records, the Portage queue and launchers, Python files
@@ -882,7 +886,8 @@ Use the @code{provider_conflicts} groups in JSON to trace version,
 subslot and USE requirements to installed providers. Several consumers
 might need rebuilding against a newer interpreter. Check the original
 alternatives before changing a provider.
-Use @code{arise --verbose doctor deps} to see enabled flags missing
+Use @code{arise --verbose doctor deps} to see every requirement, including
+repeated failures and enabled flags missing
 from provider declarations. Check installed features independently.
 For example, @code{arise doctor llvm} can still find missing compiler
 backends after a metadata repair.
@@ -899,7 +904,9 @@ Read-only audit of effective ordered @file{package.use} policy. Reports invalid
 and stale atoms, duplicate rules, contradictory flags, and later exact-atom
 reversals. Package-policy mode audits package.accept_keywords, package.license,
 package.env, package.mask and package.unmask for invalid, stale and duplicate
-entries; all combines both passes. Global @option{--json} emits a versioned
+entries. Use @code{arise --verbose doctor all} to include every finding.
+Check the source path before changing local policy. Masks can come from
+the repository or profile. Global @option{--json} emits a versioned
 report. World mode reports invalid, duplicate and obsolete selected targets
 without treating package-set references as package atoms.
 

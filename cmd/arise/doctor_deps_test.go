@@ -223,3 +223,36 @@ func TestDoctorGroupsRuntimeProviderConflicts(t *testing.T) {
 		}
 	}
 }
+
+func TestDependencySummaryKeepsNewFailuresAndFullEvidence(t *testing.T) {
+	var r dependencyReport
+	for i := range 10 {
+		var f dependencyFinding
+		f.Kind = "unsatisfied-dependency"
+		f.Package = "cat/client-1"
+		f.Requirement = "cat/lib:0/1="
+		f.Providers = []string{"cat/lib-2:0/2"}
+		f.Introduced = i == 9
+		r.Findings = append(r.Findings, f)
+	}
+	saved := *verbose
+	defer func() { *verbose = saved }()
+	for _, detail := range []bool{false, true} {
+		*verbose = detail
+		var out bytes.Buffer
+		if err := writeDependencyReport(&out, r, false); err != nil {
+			t.Fatal(err)
+		}
+		want := 2
+		if detail {
+			want = 10
+		}
+		if strings.Count(out.String(), "cat/lib:0/1=") != want || !strings.Contains(out.String(), "NEW cat/client-1") || (!detail && !strings.Contains(out.String(), "8 additional findings")) {
+			t.Fatal(out.String())
+		}
+	}
+	var out bytes.Buffer
+	if err := writeDependencyReport(&out, r, true); err != nil || strings.Count(out.String(), "cat/lib:0/1=") != 10 {
+		t.Fatal(err, out.String())
+	}
+}

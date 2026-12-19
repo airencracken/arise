@@ -159,7 +159,7 @@ func vdbRepairSummary(doc vdbrepair.Document, check, preview, detail bool) strin
 
 var rescueAreas = map[string]string{
 	"vdb": "Installed database", "portage": "Portage queue", "llvm": "LLVM targets", "python": "Python runtime", "launcher": "Runtime files",
-	"kernel-source": "Kernel self-tests (manual review)", "elf": "ELF files", "unreadable": "Unreadable files", "linkage": "Library providers", "deps": "Installed dependencies",
+	"kernel-source": "Kernel self-tests", "elf": "ELF files", "unreadable": "Unreadable files", "linkage": "Library providers", "deps": "Installed dependencies",
 }
 
 func rescueSummary(r rescueReport, detail bool) string {
@@ -169,9 +169,31 @@ func rescueSummary(r rescueReport, detail bool) string {
 func (r rescueReport) summary(detail, suggestPlan bool) string {
 	var out strings.Builder
 	fmt.Fprintf(&out, "Rescue check  |  %s  |  %s\n", reportCount(r.Records, "installed record"), reportCount(len(r.Findings), "finding"))
-	if !r.DependenciesChecked {
-		out.WriteString("Resolve the installed database issues first. Dependency checks were skipped.\n")
+	order, groups := r.groupedFindings()
+	switch {
+	case !r.DependenciesChecked:
+		out.WriteString("Start with arise doctor vdb. Dependency checks were skipped until the installed database is readable.\n")
+	case len(groups["portage"]) > 0:
+		out.WriteString("Review pending work with arise doctor portage before planning repairs.\n")
+	case len(r.Findings) == 0:
+		out.WriteString("No problems found by these checks. Installed programs were not run.\n")
+	case r.manualOnly():
+		out.WriteString("Review the files below before deciding whether to rebuild anything.\n")
+	case suggestPlan:
+		out.WriteString("Preview repairs with arise rescue plan. No packages will be changed.\n")
 	}
+	for _, key := range order {
+		writeRescueGroup(&out, key, groups[key], detail)
+	}
+	writeProviderGaps(&out, r.FlagGaps, detail)
+	writeProviderConflicts(&out, r.ProviderConflicts, detail)
+	if !detail && len(order) < len(r.Findings) {
+		out.WriteString("\nShowing one example per group. Run arise --verbose doctor rescue for all findings.\n")
+	}
+	return out.String()
+}
+
+func (r rescueReport) groupedFindings() ([]string, map[string][]rescueFinding) {
 	groups := map[string][]rescueFinding{}
 	var order []string
 	for _, f := range r.Findings {
@@ -180,36 +202,34 @@ func (r rescueReport) summary(detail, suggestPlan bool) string {
 		}
 		groups[f.Area] = append(groups[f.Area], f)
 	}
-	for _, key := range order {
-		items := groups[key]
-		label := rescueAreas[key]
-		if label == "" {
-			label = reportText(key)
-		}
-		fmt.Fprintf(&out, "\n%s (%s)\n", label, reportCount(len(items), "finding"))
-		if !detail {
-			items = items[:1]
-		}
-		for _, f := range items {
-			problem := f.Problem
-			if !detail && (key == "elf" || key == "unreadable" || key == "kernel-source") {
-				// os.PathError repeats the path and includes the syscall name.
-				if path, raw, ok := strings.Cut(problem, " (openat "); ok {
-					if reason, ok := strings.CutPrefix(raw, strings.TrimPrefix(path, "/")+": "); ok {
-						problem = path + " (" + reason
-					}
+	return order, groups
+}
+
+func writeRescueGroup(out *strings.Builder, key string, items []rescueFinding, detail bool) {
+	label := rescueAreas[key]
+	if label == "" {
+		label = reportText(key)
+	}
+	fmt.Fprintf(out, "\n%s (%s)\n", label, reportCount(len(items), "finding"))
+	switch key {
+	case "unreadable":
+		out.WriteString("  Arise could not read these files. Check permissions before treating them as missing.\n")
+	case "kernel-source":
+		out.WriteString("  These are test files in the kernel sources. Check the source tree before rebuilding.\n")
+	}
+	if !detail {
+		items = items[:1]
+	}
+	for _, f := range items {
+		problem := f.Problem
+		if !detail && (key == "elf" || key == "unreadable" || key == "kernel-source") {
+			// os.PathError repeats the path and includes the syscall name.
+			if path, raw, ok := strings.Cut(problem, " (openat "); ok {
+				if reason, ok := strings.CutPrefix(raw, strings.TrimPrefix(path, "/")+": "); ok {
+					problem = path + " (" + reason
 				}
 			}
-			fmt.Fprintf(&out, "  %s\n    %s\n    Try %s\n", reportText(f.Subject), reportText(problem), reportText(f.Next))
 		}
+		fmt.Fprintf(out, "  %s\n    %s\n    Try %s\n", reportText(f.Subject), reportText(problem), reportText(f.Next))
 	}
-	writeProviderGaps(&out, r.FlagGaps, detail)
-	writeProviderConflicts(&out, r.ProviderConflicts, detail)
-	if suggestPlan && r.DependenciesChecked && len(groups["portage"]) == 0 && len(groups["deps"])+len(groups["llvm"])+len(groups["elf"])+len(groups["python"])+len(groups["launcher"]) > 0 {
-		out.WriteString("\nPreview repairs with arise rescue plan. No packages will be changed.\n")
-	}
-	if !detail && len(order) < len(r.Findings) {
-		out.WriteString("\nShowing one example per group. Run arise --verbose doctor rescue for all findings.\n")
-	}
-	return out.String()
 }

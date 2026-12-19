@@ -226,16 +226,29 @@ func runPortageDoctor(w io.Writer, root string, machine bool) int {
 		err = json.NewEncoder(w).Encode(queues)
 	} else if err == nil {
 		var text strings.Builder
+		switch {
+		case len(queues.Active) > 0:
+			text.WriteString("Portage has pending work. Check which versions are installed before planning repairs.\n")
+		case len(queues.Backup) > 0:
+			text.WriteString("No active Portage queue. The backup below may be stale.\n")
+		default:
+			text.WriteString("No pending Portage actions or saved backup queue.\n")
+		}
 		for _, q := range []struct {
 			name  string
 			items []resumemaint.PortageTask
 		}{{"Active", queues.Active}, {"Backup", queues.Backup}} {
-			fmt.Fprintf(&text, "%s Portage queue (%d)\n", q.name, len(q.items))
+			if len(q.items) == 0 {
+				continue
+			}
+			fmt.Fprintf(&text, "\n%s Portage queue  |  %s\n", q.name, reportCount(len(q.items), "action"))
 			for _, item := range q.items {
-				fmt.Fprintf(&text, "  %s %s %s in %q\n", item.Action, item.Type, item.CPV, item.Root)
+				fmt.Fprintf(&text, "  %s %s %s in %q\n", reportText(item.Action), reportText(item.Type), reportText(item.CPV), item.Root)
 			}
 		}
-		text.WriteString("Saved Portage actions may be stale. Check installed versions before planning repairs. Arise --resume only accepts Arise checkpoints.\n")
+		if len(queues.Active)+len(queues.Backup) > 0 {
+			text.WriteString("Arise --resume only accepts Arise checkpoints.\n")
+		}
 		_, err = io.WriteString(w, text.String())
 	}
 	if err != nil {

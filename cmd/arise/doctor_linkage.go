@@ -198,13 +198,33 @@ func runLinkageDoctor() int {
 			return 1
 		}
 	} else {
-		fmt.Printf("Checked ELF records for %d packages. %d findings.\n", len(pkgs), len(r.Findings))
-		for _, f := range r.Findings {
-			fmt.Printf("%s %q\n  %s\n", f.Subject, f.Problem, f.Next)
-		}
+		fmt.Print(linkageSummary(r, *verbose))
 	}
 	if len(r.Findings) > 0 {
 		return 1
 	}
 	return 0
+}
+
+func linkageSummary(r rescueReport, detail bool) string {
+	var out strings.Builder
+	fmt.Fprintf(&out, "Library check  |  %s  |  %s\n", reportCount(r.Records, "package"), reportCount(len(r.Findings), "finding"))
+	if len(r.Findings) == 0 {
+		if r.Records == 0 {
+			out.WriteString("No installed records found. Check ROOT and --vdb-dir.\n")
+		} else {
+			out.WriteString("No problems found in the recorded ELF dependencies.\n")
+		}
+	}
+	order, groups := r.groupedFindings()
+	if len(groups["vdb"]) > 0 {
+		out.WriteString("Start with arise doctor vdb. Missing records can hide library providers.\n")
+	}
+	for _, key := range order {
+		writeRescueGroup(&out, key, groups[key], detail)
+	}
+	if !detail && len(order) < len(r.Findings) {
+		out.WriteString("\nShowing one example per group. Run arise --verbose doctor linkage for all files.\n")
+	}
+	return out.String()
 }

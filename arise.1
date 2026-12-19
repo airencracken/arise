@@ -565,7 +565,9 @@ Add exactly one installed package atom to the @world set using locked,
 state-bound mutation.
 .TP
 \fBrecover status\fR
-List durable package transaction journals and their states.
+List active operations first. Committed and rolled-back journals need
+no rollback. Package names come from recorded installed database paths.
+Use \fBarise \-\-verbose recover status\fR to see every recorded path.
 If the original process has stopped, preview its active journal with
 \fBarise \-\-pretend recover rollback\fR \fIid\fR.
 Resolve active journals before planning removals or restoring a set.
@@ -1143,7 +1145,8 @@ Global \fB\-\-pretend\fR suppresses deletion.
 .TP
 \fBdoctor linkage\fR
 Inspect installed NEEDED.ELF.2 objects, ELF headers and providers in ROOT
-without invoking a target binary. Findings return status 1.
+without invoking a target binary. Use \fBarise \-\-verbose doctor linkage\fR
+for every file. Findings return status 1.
 .TP
 \fBdoctor rescue\fR
 Check installed metadata, Portage entry points and pending queue, Python
@@ -1171,8 +1174,8 @@ Report installed RDEPEND, PDEPEND and REQUIRED_USE findings. Check
 flag names against IUSE_EFFECTIVE when present. Review installed
 providers grouped by version, subslot and USE requirements. Check
 the original alternatives before changing a provider.
-Inspect groups of enabled
-provider flags missing from stored declarations with
+Show all requirements, including repeated failures and enabled provider
+flags missing from stored declarations, with
 .BR "arise \-\-verbose doctor deps" .
 Verify the original build before changing metadata. Use
 \fB\-\-suggest\fR to look up visible sources for each affected slot.
@@ -1188,7 +1191,9 @@ Read-only audit of effective ordered package.use policy. Reports invalid and
 stale atoms, duplicate rules, contradictory flags, and later exact-atom
 reversals. Package-policy mode audits package.accept_keywords, package.license,
 package.env, package.mask, and package.unmask for invalid, stale, and duplicate
-entries; all combines both passes. The global \fB\-\-json\fR option emits a
+entries. Use \fBarise \-\-verbose doctor all\fR to include every finding.
+Check the source path before changing local policy. Masks can come from
+the repository or profile. The global \fB\-\-json\fR option emits a
 versioned report. World mode reports invalid, duplicate, and obsolete selected
 targets without treating package-set references as package atoms.
 

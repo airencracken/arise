@@ -59,12 +59,13 @@ func runStorageDoctor() int {
 			return 1
 		}
 	} else {
+		fmt.Println(storageSummary(report))
 		fmt.Printf("Work directory thresholds: %s serial, %s for a second job.\n", humansize.Bytes(report.Serial), humansize.Bytes(report.Second))
 		for _, entry := range report.Paths {
 			detail := humansize.Bytes(entry.Available) + " free"
 			switch {
 			case entry.Error != "":
-				detail = entry.Error
+				detail = reportText(entry.Error)
 			case entry.Available == 0:
 				detail += " (full)"
 			case entry.Role == "work" && entry.Available < report.Serial:
@@ -80,4 +81,16 @@ func runStorageDoctor() int {
 		return 1
 	}
 	return 0
+}
+
+func storageSummary(r storageReport) string {
+	if r.Blocked {
+		return "Storage check failed. Check free space and permissions on the paths below before building."
+	}
+	for _, p := range r.Paths {
+		if p.Role == "work" && p.Available < r.Second {
+			return "Arise can build one package at a time. Free " + humansize.Bytes(r.Second-p.Available) + " more in the work directory to allow a second job."
+		}
+	}
+	return "Free space meets the thresholds for parallel builds."
 }

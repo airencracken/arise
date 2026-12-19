@@ -51,12 +51,22 @@ func runLLVMDoctor(w io.Writer, root, db string, machine bool) int {
 			return 1
 		}
 	} else {
-		fmt.Fprintf(w, "Checked %d LLVM and Clang packages.\n", len(report.Checked))
+		fmt.Fprintf(w, "LLVM targets  |  %s checked  |  %s\n", reportCount(len(report.Checked), "package"), reportCount(len(report.Findings), "finding"))
+		switch {
+		case len(issues) > 0:
+			fmt.Fprintln(w, "Check the installed database with arise doctor vdb first.")
+		case len(report.Checked) == 0:
+			fmt.Fprintln(w, "No installed LLVM or Clang packages found.")
+		case len(report.Findings) == 0:
+			fmt.Fprintln(w, "No target problems found.")
+		case len(report.Rebuild) > 0:
+			fmt.Fprintln(w, "The installed tools lack expected targets. Restoring metadata cannot add missing backends.")
+		}
 		for _, issue := range report.Findings {
 			fmt.Fprintf(w, "%s: %s\n", reportText(issue.Path), reportText(issue.Message))
 		}
 		if len(report.Rebuild) > 0 {
-			fmt.Fprintln(w, "Check LLVM_TARGETS and source availability on the affected system. Restoring metadata cannot add missing backends.")
+			fmt.Fprintln(w, "Check LLVM_TARGETS and source availability on the affected system.")
 			fmt.Fprintf(w, "Preview a rebuild with arise --pretend --oneshot %s\n", strings.Join(report.Rebuild, " "))
 		}
 	}

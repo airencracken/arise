@@ -259,22 +259,62 @@ func writeDependencyReport(w io.Writer, r dependencyReport, machine bool) error 
 		return json.NewEncoder(w).Encode(r)
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "Installed records: %d. Findings: %d across %d packages.\n", r.Records, len(r.Findings), len(r.Owners))
-	if len(r.Without) > 0 {
-		fmt.Fprintf(&b, "Simulated without %d records. Original findings: %d. No packages changed.\n", len(r.Without), r.Before)
+	fmt.Fprintf(&b, "Installed dependencies  |  %s  |  %s across %s\n", reportCount(r.Records, "record"), reportCount(len(r.Findings), "finding"), reportCount(len(r.Owners), "package"))
+	switch {
+	case len(r.Without) > 0:
+		fmt.Fprintf(&b, "Simulated without %s. Original findings: %d. No packages changed.\n", reportCount(len(r.Without), "record"), r.Before)
+	case r.Records == 0:
+		b.WriteString("No installed records found. Check ROOT and --vdb-dir.\n")
+	case len(r.Findings) == 0:
+		b.WriteString("No broken installed dependencies found.\n")
+	case len(r.Rebuild)+len(r.Unavailable) == 0 && len(r.Owners) > 0:
+		b.WriteString("Run arise doctor deps --suggest to look for source packages in the affected slots.\n")
 	}
 	writeProviderGaps(&b, r.FlagGaps, *verbose)
 	writeProviderConflicts(&b, r.ProviderConflicts, *verbose)
+	type group struct{ class, kind, providers string }
+	seen := map[group]bool{}
+	skipped := 0
 	for _, f := range r.Findings {
+		// Keep every new failure in a removal simulation, and every finding
+		// for which we cannot identify an installed provider.
+		key := group{f.DependencyClass, f.Kind, strings.Join(f.Providers, ", ")}
+		if !*verbose && len(r.Findings) > 8 && !f.Introduced && len(f.Providers) > 0 && (f.Kind == "unsatisfied-dependency" || f.Kind == "unsatisfied-any-of") {
+			if seen[key] {
+				skipped++
+				continue
+			}
+			seen[key] = true
+		}
 		if f.Introduced {
 			b.WriteString("NEW ")
 		}
-		fmt.Fprintf(&b, "%s %s %q\n", f.Package, strings.TrimSpace(f.DependencyClass+" "+f.Kind), f.Requirement)
-		if len(f.Providers) > 0 {
-			fmt.Fprintf(&b, "  Installed candidates: %s\n", strings.Join(f.Providers, ", "))
-		} else {
-			fmt.Fprintf(&b, "  %s\n", f.Message)
+		label := f.Message
+		if !*verbose {
+			switch f.Kind {
+			case "unsatisfied-dependency":
+				label = "The installed packages do not satisfy this requirement."
+			case "unsatisfied-any-of":
+				label = "None of the installed alternatives satisfies this requirement."
+			}
 		}
+		if label == "" || *verbose || f.Kind == "invalid-required-use" {
+			label = strings.TrimSpace(f.Kind + " " + label)
+		}
+		fmt.Fprintf(&b, "%s  %s\n  %s\n", reportText(f.Package), reportText(f.DependencyClass), reportText(label))
+		if f.Requirement != "" {
+			fmt.Fprintf(&b, "  Required  %s\n", reportText(f.Requirement))
+		}
+		if len(f.Providers) > 0 {
+			if len(f.Providers) > 2 && !*verbose {
+				fmt.Fprintf(&b, "  Installed  %s and %d more (use --verbose for all)\n", reportText(strings.Join(f.Providers[:2], ", ")), len(f.Providers)-2)
+			} else {
+				fmt.Fprintf(&b, "  Installed  %s\n", reportText(key.providers))
+			}
+		}
+	}
+	if skipped > 0 {
+		fmt.Fprintf(&b, "\n%s with the same installed providers omitted. Repeat with --verbose for every requirement.\n", reportCount(skipped, "additional finding"))
 	}
 	if len(r.Rebuild) > 0 {
 		fmt.Fprintf(&b, "Preview same-slot rebuilds with arise --pretend --oneshot --complete-graph %s\n", strings.Join(r.Rebuild, " "))
@@ -299,11 +339,12 @@ func writeProviderGaps(out *strings.Builder, groups []planvalidate.ProviderFlagG
 			flags = fmt.Sprintf("%s and %d more (use --verbose for all)", reportText(strings.Join(g.Flags[:4], " ")), len(g.Flags)-4)
 		}
 		fmt.Fprintf(out, "    Enabled in USE but absent from %s: %s\n", g.Declaration, flags)
+		writeConsumers(out, g.Consumers, detail)
 		if llvmPackage(g.Provider) {
 			out.WriteString("    Run arise doctor llvm to check compiler targets separately.\n")
 		}
 	}
-	out.WriteString("Verify the original build before restoring declarations. Metadata alone cannot enable a feature.\n\n")
+	out.WriteString("Verify the original build before restoring declarations. Metadata alone cannot enable a feature.\n")
 }
 
 func llvmPackage(cpv string) bool {
@@ -336,9 +377,22 @@ func writeProviderConflicts(out *strings.Builder, groups []planvalidate.Provider
 		if detail || len(g.Installed) == 1 {
 			fmt.Fprintf(out, "    Installed  %s\n", reportText(strings.Join(g.Installed, ", ")))
 		}
-		if detail {
-			fmt.Fprintf(out, "    Required by  %s\n", reportText(strings.Join(g.Consumers, ", ")))
-		}
+		writeConsumers(out, g.Consumers, detail)
 	}
 	out.WriteString("Check the affected consumers and alternatives before changing a provider.\n\n")
+}
+
+func writeConsumers(out *strings.Builder, consumers []string, detail bool) {
+	if len(consumers) == 0 {
+		return
+	}
+	show := len(consumers)
+	if !detail {
+		show = min(show, 2)
+	}
+	fmt.Fprintf(out, "    Required by  %s", reportText(strings.Join(consumers[:show], ", ")))
+	if n := len(consumers) - show; n > 0 {
+		fmt.Fprintf(out, " and %d more (use --verbose for all)", n)
+	}
+	out.WriteByte('\n')
 }

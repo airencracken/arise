@@ -329,6 +329,9 @@ only the VDB. It skips historical build tools. Use it on a mounted root
 with `ROOT=/mnt/gentoo` or point `--vdb-dir` at an isolated copy. An
 incomplete inventory stops the check. Inspect `arise doctor vdb` first in
 that case. A syntax check alone cannot detect a missing runtime provider.
+For long reports, Arise shows examples of repeated failures involving the
+same installed providers. Run `arise --verbose doctor deps` for every
+requirement. Removal simulations always show newly introduced failures.
 
 ```sh
 arise --json doctor deps
@@ -1098,12 +1101,34 @@ failed to compile C. Replacing the compiler and backend libraries with a
 source build restored all 19 requested targets. Native C and C++ worked
 after reboot. The 19 unrelated dependency findings stayed unchanged.
 
+## Trace a slot conflict after a package move
+
+Start with `arise -puDN @world`. Look at the packages requesting incompatible
+versions. A package may have changed categories while a local keyword rule
+still names its old category. When Arise can trace a unique rule to the
+installed package's repository, it shows the file, line, and proposed edit.
+For example, a rule for `sci-misc/llama-cpp ~amd64` may need to become
+`sci-ml/llama-cpp ~amd64`.
+
+A verified preview tests the edit in memory. Review any deferred updates,
+edit only the indicated rule if it still reflects your policy, and rerun
+`arise -puDN @world`. No policy files are changed by the preview.
+Use `arise doctor all` to check for other stale rules. Inherited masks
+may be intentional. Check their source before changing local policy.
+
 ## Resolve an interrupted package
 
 Run `arise recover status` with the original root and journal directory.
-If the package manager is still running, let it finish. For an abandoned
-operation, copy the active journal ID from the first column and preview
-that one operation.
+A committed operation finished. A rolled-back operation was already undone.
+Neither needs a rollback. The count is the number of filesystem paths
+recorded for recovery, including paths that did not exist before the change.
+Package names come from recorded paths in the installed database. A journal
+can cover both the old and new versions. Its update time is the last change
+to a journal file.
+
+An active operation may still be running. Let it finish if it is. Otherwise,
+use `arise --verbose recover status` to inspect the paths, set `ID` to
+the abandoned operation's journal ID, and preview that one operation.
 
 ```sh
 arise --pretend recover rollback "$ID"
