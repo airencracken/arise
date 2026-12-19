@@ -10,7 +10,7 @@ what a person has to decide and how much evidence an agent has to read.
 | Priority | Work |
 | --- | --- |
 | P0 | Include the doctor and recovery improvements. Verify and rank repair suggestions, expose structured diagnostic evidence, and benchmark administrator effort. |
-| P1 | Build a health overview that shares scans, add transaction history with native logfmt events alongside Portage logs, and start the [long-lived installation rehearsals](#long-lived-installations). |
+| P1 | Start with `arise doctor health`, review `arise history transactions`, and repeat the [five-step upgrade rehearsal](docs/testing/RESCUE_LAB.md#five-step-upgrade-rehearsal) on both [long-lived installations](#long-lived-installations). |
 | P2 | Explain changes since the last successful upgrade and search pinned local Git history for intermediate versions. |
 
 Start with the [blocked upgrade guide](docs/stuck-updates.md#example--an-openmp-conflict),

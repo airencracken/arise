@@ -6,6 +6,50 @@ analysis machine and an Arise binary with schema 1 JSON diagnostics.
 A mounted target needs neither. Use an idle system or a read-only
 filesystem snapshot. Stop any package jobs first.
 
+## Five-step upgrade rehearsal
+
+Run `make test-long-lived` on an amd64 Gentoo development machine with
+Python 3, Bubblewrap, unprivileged user namespaces, Bash, GCC, and the
+usual build tools. This runs real package operations in an isolated,
+temporary root with read-only system tools and a synthetic repository.
+It copies the host's glibc environment and sandbox and linker configuration.
+The target requires no network. A passing run prints five `PASS` lines.
+
+1. Install a package, select it in world, edit its protected configuration,
+   and save data for the installed program.
+2. Change profile, move the package, and repair its installed name and
+   world selection using reviewed plans. Check that an empty world preview
+   warns about a skipped update. Run the suggested exact preview, verify
+   the proposed USE rule change, move one rule, and merge a new setting
+   while keeping the local edit.
+3. Skip from version 2 to 6. Interrupt the build and check for saved progress.
+4. Preview and resume the upgrade. The fixture sets
+   `ignore-previously-merged=yes` so unchanged defaults need no second
+   answer. Check that the checkpoint is gone.
+5. Run the installed program, verify the selection, effective flags,
+   settings, and data, and install and remove a separate one-shot package.
+   Verify native history and the Portage log. Require two consecutive
+   complete world previews without installs, removals, or deferrals.
+
+To reboot between steps, first run `make build`. Supply a static
+Firecracker binary, a compatible kernel with virtio block and ext4,
+a clean ext4 Gentoo tools image, its existing coordination lock file,
+and a directory containing `bin/busybox`, `bin/sh`, and any required
+`lib64` runtime. Use a host with KVM access and `mke2fs`.
+
+```sh
+python3 -B scripts/check-long-lived.py ./arise \
+  --firecracker "$FIRECRACKER" --kernel "$KERNEL" \
+  --tools-disk "$TOOLS_IMAGE" --tools-lock "$TOOLS_LOCK" \
+  --init-tools "$BUSYBOX_ROOT"
+```
+
+The guest mounts the tools image read-only and keeps a fresh 3 GiB
+temporary disk across five distinct boots. Each boot must pass its own
+step and shut down cleanly. This exercises a minimal init and a small
+workload. Testing full OpenRC and systemd installations across pinned
+Gentoo snapshots remains [open](../../PUNCHLIST.md).
+
 ## Capture
 
 Run from the Arise checkout as a user who can read the metadata.

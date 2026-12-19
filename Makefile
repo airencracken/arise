@@ -46,9 +46,14 @@ test-v: test-worker
 test-worker:
 	bash -n internal/phaseproto/worker.sh
 
+.PHONY: test-long-lived
+test-long-lived: build
+	python3 -B scripts/check-long-lived.py ./$(BINARY)
+
 # Optional richer analysis; unlike test-worker, this requires shellcheck.
 test-shellcheck:
 	shellcheck -s bash internal/phaseproto/worker.sh
+	shellcheck scripts/long-lived-init.sh scripts/long-lived-trial.sh
 
 test-unit:
 	$(GO) test $$($(GO) list ./internal/... | grep -v /integration$$) -run 'Test[^P]|TestP[a-ln-z]' -count=1 -timeout 60s

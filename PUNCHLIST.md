@@ -8,6 +8,12 @@ the [test reports](docs/audits/README.md) for reproducible results.
 
 ## Next fixes and validation
 
+- [ ] **Refresh the performance evidence after this pass.** Recheck plan
+  parity and recovery outcomes on pinned inputs, profile the slow cases,
+  and measure improvements against the same baseline. Then re-record the
+  synchronized, side-by-side terminal videos for Arise, emerge, and pkgcore.
+  Verify the displayed commands, results, and elapsed times at each speed.
+
 - [ ] **Rehearse [years of in-place upgrades](ROADMAP.md#long-lived-installations).**
   Use the [rescue lab](docs/testing/RESCUE_LAB.md) to keep a split-usr
   OpenRC guest and a merged-usr systemd guest across pinned snapshots.
