@@ -58,6 +58,10 @@ test-git-rescue: build
 test-news-plan: build
 	python3 -B scripts/check-news-plan.py ./$(BINARY)
 
+.PHONY: test-keepdir-upgrade
+test-keepdir-upgrade: build
+	python3 -B scripts/check-keepdir-upgrade.py ./$(BINARY)
+
 # Optional richer analysis; unlike test-worker, this requires shellcheck.
 test-shellcheck:
 	shellcheck -s bash internal/phaseproto/worker.sh

@@ -176,6 +176,18 @@ after updating world. A failed world update leaves it available for
 retry. On an older system a completed job can still have pending world
 selections. Inspect the file and its selections before finalizing it.
 
+If an older Arise stopped at a `.keep_` file, leave the files in place.
+Earlier versions used an underscore before the slot where Portage uses a
+hyphen. The development build can reuse an empty marker when the package
+still owns its unchanged older counterpart and the incoming file matches.
+Check any remaining collision with `arise installed --owner PATH` before
+making changes. A preview checks the queue. File checks happen after staging.
+
+Warnings about processes running older executables can follow a partial
+upgrade. Each line identifies an executable and its affected processes.
+Use `--verbose` during a transaction to include every PID. Restart services
+and relaunch applications when safe.
+
 ## Restore missing build tools from a detached stage3
 
 If the mounted system cannot start a shell, run Arise

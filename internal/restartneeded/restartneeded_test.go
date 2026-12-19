@@ -17,7 +17,7 @@ func TestSnapshotAndNewlyDeletedContract(t *testing.T) {
 	if len(got) != 1 || got[0].PID != 2739 || got[0].Name != "sshd" {
 		t.Fatalf("newly deleted processes = %#v", got)
 	}
-	warning := Warning(got)
+	warning := Warning(got, false)
 	for _, required := range []string{"critical", "pid 2739 (sshd)", "sshd -t", "kill -HUP", "test a second connection"} {
 		if !strings.Contains(warning, required) {
 			t.Errorf("warning missing %q: %s", required, warning)
@@ -42,8 +42,31 @@ func TestNewlyDeletedRejectsUnrelatedAndAdversarialRecords(t *testing.T) {
 	if got := NewlyDeleted(before, after); len(got) != 0 {
 		t.Fatalf("unrelated records reported: %#v", got)
 	}
-	if got := Warning(nil); got != "" {
+	if got := Warning(nil, false); got != "" {
 		t.Fatalf("empty warning = %q", got)
+	}
+}
+
+func TestGroupedWarning(t *testing.T) {
+	procs := []Process{
+		{PID: 12, Executable: "/usr/bin/bash (deleted)", Name: "bash"},
+		{PID: 15, Executable: "/bin/bash (deleted)", Name: "bash"},
+		{PID: 18, Executable: "/bin/bash (deleted)", Name: "sh\n\x1b[2J"},
+		{PID: 22, Executable: "/usr/sbin/sshd (deleted)", Name: "listener"},
+		{PID: 23, Executable: "/usr/sbin/sshd (deleted)", Name: "sshd"},
+	}
+	summary := Warning(procs, false)
+	for _, want := range []string{"critical: 5 processes", "/bin/bash  2 processes\n  /usr/sbin/sshd  2 processes\n  /usr/bin/bash  pid 12", "sshd -t", "test a second connection"} {
+		if !strings.Contains(summary, want) {
+			t.Fatal(summary)
+		}
+	}
+	if strings.Contains(summary, "pid 18") || strings.Contains(summary, "(deleted)") {
+		t.Fatal(summary)
+	}
+	full := Warning(procs, true)
+	if strings.Count(full, "pid ") != len(procs) || !strings.Contains(full, "pid 18") || strings.Contains(full, "\x1b") || strings.Count(full, "/usr/sbin/sshd") != 1 {
+		t.Fatal(full)
 	}
 }
 

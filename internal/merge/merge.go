@@ -74,6 +74,7 @@ type MergeConfig struct {
 	OnNotice                 func(class, message string)
 	OnStage                  func(stage string)
 	OnProgress               func(stage string, current, total int)
+	keepMarkers              map[string]os.FileInfo // validated existing keepdir markers, keyed by image path
 }
 
 // PostCommitError reports lifecycle work that failed after payload and VDB
@@ -156,7 +157,7 @@ func (cfg MergeConfig) checkSlotReplacement() error {
 	return nil
 }
 
-func (cfg MergeConfig) validateLiveTargets(destDir string) error {
+func (cfg *MergeConfig) validateLiveTargets(destDir string) error {
 	if filepath.Clean(cfg.RootDir) == string(filepath.Separator) && cfg.AllowLiveRoot {
 		if _, err := os.Lstat(cfg.vdbPath()); err == nil && !cfg.AllowLiveReplacement {
 			return fmt.Errorf("merge: live new-install canary refuses existing VDB entry %s", cfg.vdbPath())
@@ -174,7 +175,7 @@ func (cfg MergeConfig) validateLiveTargets(destDir string) error {
 			if cfg.SameCPV != nil {
 				additional = []string{cfg.vdbPath()}
 			}
-			if err := validateLiveReplacementTargetsWithConfig(destDir, cfg.RootDir, replacedVDB, cfg.ConfigProtect, cfg.ConfigProtectMask, additional...); err != nil {
+			if err := cfg.validateReplacementTargets(destDir, replacedVDB, additional...); err != nil {
 				return err
 			}
 		} else if err := validateLiveNewInstallTargets(destDir, cfg.RootDir, cfg.ConfigProtect, cfg.ConfigProtectMask, cfg.VDBMetadata["EAPI"]); err != nil {
@@ -315,7 +316,15 @@ func validateLiveReplacementTargets(destDir, rootDir, vdbPath string) error {
 }
 
 func validateLiveReplacementTargetsWithConfig(destDir, rootDir, vdbPath string, configProtect, configProtectMask []string, additional ...string) error {
+	cfg := MergeConfig{RootDir: rootDir, ConfigProtect: configProtect, ConfigProtectMask: configProtectMask}
+	return cfg.validateReplacementTargets(destDir, vdbPath, additional...)
+}
+
+func (cfg *MergeConfig) validateReplacementTargets(destDir, vdbPath string, additional ...string) error {
+	rootDir := cfg.RootDir
+	cfg.keepMarkers = nil
 	var entries []contentsEntry
+	var primary []contentsEntry
 	for _, path := range append([]string{vdbPath}, additional...) {
 		data, err := readInstalledFile(filepath.Join(path, "CONTENTS"))
 		if err != nil {
@@ -325,7 +334,11 @@ func validateLiveReplacementTargetsWithConfig(destDir, rootDir, vdbPath string, 
 		if err != nil {
 			return fmt.Errorf("merge: parse live replacement ownership: %w", err)
 		}
-		entries = append(entries, records...)
+		if path == vdbPath {
+			primary, entries = records, records
+		} else {
+			entries = append(entries, records...)
+		}
 	}
 	owned := make(map[string]bool, len(entries))
 	for _, entry := range entries {
@@ -363,10 +376,13 @@ func validateLiveReplacementTargetsWithConfig(destDir, rootDir, vdbPath string, 
 			canonical = resolved
 		}
 		if !owned[filepath.Clean(canonical)] {
-			if protectedLivePath(rootDir, relative, configProtect, configProtectMask) && ownsPendingConfigUpdate(owned, canonical) {
+			if protectedLivePath(rootDir, relative, cfg.ConfigProtect, cfg.ConfigProtectMask) && ownsPendingConfigUpdate(owned, canonical) {
 				return nil
 			}
 			if generatedInfoDirectoryIndex(destDir, relative, entry, info) {
+				return nil
+			}
+			if strings.HasPrefix(entry.Name(), ".keep_") && cfg.adoptKeepMarker(vdbPath, primary, relative, source, target, info) {
 				return nil
 			}
 			return &ownershipConflict{reason: "merge: live replacement target is not owned by replaced package", details: []string{fmt.Sprintf("%s already exists and is not owned by the package being replaced", target)}}
@@ -578,7 +594,7 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 			}
 			totalPaths++
 			targetPath := filepath.Join(cfg.RootDir, aliases.target(rel))
-			if insideAbsentSubtree(targetPath) {
+			if cfg.keepMarkers[rel] != nil || insideAbsentSubtree(targetPath) {
 				return nil
 			}
 			info, statErr := os.Lstat(targetPath)
@@ -665,6 +681,15 @@ func merge(ctx context.Context, destDir string, cfg MergeConfig, operation *jour
 
 		if err := validateImageType(rel, info.Mode()); err != nil {
 			return err
+		}
+		if original := cfg.keepMarkers[rel]; original != nil {
+			// No write or journal preimage for a marker adopted in place.
+			live, err := os.Lstat(targetPath)
+			if err != nil || !os.SameFile(original, live) || !cfg.sameKeepMarker(srcPath, targetPath, live) {
+				return fmt.Errorf("merge: keepdir marker changed during replacement: %s", targetPath)
+			}
+			lines = append(lines, formatContentsObj(contentsPathForRoot(cfg.RootDir, targetPath), emptyObjectMD5, live.ModTime().Unix()))
+			return nil
 		}
 		switch {
 		case d.IsDir():

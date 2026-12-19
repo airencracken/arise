@@ -1309,7 +1309,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 		// already have committed a replacement executable used by a critical
 		// daemon. The operator must see this before deciding whether to resume.
 		if processesBefore != nil {
-			if warning := restartneeded.Warning(restartneeded.NewlyDeleted(processesBefore, restartneeded.Snapshot("/proc"))); warning != "" {
+			if warning := restartneeded.Warning(restartneeded.NewlyDeleted(processesBefore, restartneeded.Snapshot("/proc")), *verbose); warning != "" {
 				fmt.Fprint(os.Stderr, warning)
 			}
 		}

@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 const deletedSuffix = " (deleted)"
@@ -81,30 +82,62 @@ func NewlyDeleted(before, after map[int]Process) []Process {
 
 // Warning formats operator guidance without attempting a potentially unsafe
 // automatic restart of a remote-access or other critical service.
-func Warning(processes []Process) string {
+func Warning(processes []Process, verbose bool) string {
 	if len(processes) == 0 {
 		return ""
 	}
 	var output strings.Builder
-	severity, noun := "warning", "processes"
+	severity, noun := "warning", "processes are"
 	if len(processes) == 1 {
-		noun = "process"
+		noun = "process is"
 	}
-	sshAffected := false
+	groups := make(map[string][]Process)
+	var paths []string
 	for _, process := range processes {
-		if process.Name == "sshd" || filepath.Base(strings.TrimSuffix(process.Executable, deletedSuffix)) == "sshd" {
-			sshAffected, severity = true, "critical"
+		path := strings.TrimSuffix(process.Executable, deletedSuffix)
+		if process.Name == "sshd" || filepath.Base(path) == "sshd" {
+			severity = "critical"
+		}
+		if len(groups[path]) == 0 {
+			paths = append(paths, path)
+		}
+		groups[path] = append(groups[path], process)
+	}
+	sort.Slice(paths, func(i, j int) bool {
+		if len(groups[paths[i]]) != len(groups[paths[j]]) {
+			return len(groups[paths[i]]) > len(groups[paths[j]])
+		}
+		return paths[i] < paths[j]
+	})
+	fmt.Fprintf(&output, "arise: %s: %d %s still running older executables.\n", severity, len(processes), noun)
+	for _, path := range paths {
+		group := groups[path]
+		if len(group) == 1 {
+			fmt.Fprintf(&output, "  %s  pid %d (%s)\n", printable(path), group[0].PID, printable(group[0].Name))
+			continue
+		}
+		fmt.Fprintf(&output, "  %s  %d processes\n", printable(path), len(group))
+		if verbose {
+			for _, process := range group {
+				fmt.Fprintf(&output, "    pid %d (%s)\n", process.PID, printable(process.Name))
+			}
 		}
 	}
-	fmt.Fprintf(&output, "arise: %s: %d running %s still use replaced executables:\n", severity, len(processes), noun)
-	for _, process := range processes {
-		fmt.Fprintf(&output, "  pid %d (%s): %s\n", process.PID, process.Name, process.Executable)
-	}
-	output.WriteString("Restart or relaunch the affected processes to use the new executable.\n")
-	if sshAffected {
+	output.WriteString("Restart affected services or relaunch applications when safe.\n")
+	if severity == "critical" {
 		output.WriteString("For sshd, validate the new binary with `sshd -t`, keep this session open, then reload the existing listener (for example `kill -HUP <pid>`) and test a second connection.\n")
 	}
 	return output.String()
+}
+
+// Both comm and the executable path can contain terminal control bytes.
+func printable(s string) string {
+	for _, r := range s {
+		if !unicode.IsPrint(r) {
+			return strconv.Quote(s)
+		}
+	}
+	return s
 }
 
 func parseStartTime(stat string) (string, bool) {

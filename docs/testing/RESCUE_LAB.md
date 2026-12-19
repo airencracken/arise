@@ -6,6 +6,17 @@ analysis machine and an Arise binary with schema 1 JSON diagnostics.
 A mounted target needs neither. Use an idle system or a read-only
 filesystem snapshot. Stop any package jobs first.
 
+## Legacy keepdir markers
+
+Run `make test-keepdir-upgrade` with the Gentoo setup below. This
+[fixture](../../scripts/check-keepdir-upgrade.py) recreates the four
+`svxlink` marker pairs in a disposable root. It checks that a file with
+local data stops the transaction, then resumes after the fixture restores
+the empty marker. Both an upgrade and a same-version reinstall must keep
+the existing inodes, retire the old names, and record the current ones.
+To test a checkpoint from 0.1.4, run
+`python3 -B scripts/check-keepdir-upgrade.py ./arise /path/to/arise-0.1.4`.
+
 ## News migration rehearsal
 
 Use `make test-news-plan` with the Gentoo setup below. The
