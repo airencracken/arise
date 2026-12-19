@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 func TestConcurrentTransactions(t *testing.T) {
@@ -26,9 +27,10 @@ func TestConcurrentTransactions(t *testing.T) {
 			var workers sync.WaitGroup
 			for i := 1; i <= 12; i++ {
 				workers.Go(func() {
-					for _, done := range []bool{false, true} {
-						l.Package(i, "install", fmt.Sprintf("cat/pkg%d-1", i), done)
-					}
+					cpv := fmt.Sprintf("cat/pkg%d-1", i)
+					l.Package(i, "install", cpv, false)
+					l.RecordCompile(i, "gentoo", time.Duration(i)*time.Millisecond)
+					l.Package(i, "install", cpv, true)
 				})
 			}
 			workers.Wait()
@@ -43,6 +45,11 @@ func TestConcurrentTransactions(t *testing.T) {
 		t.Fatal(r, err)
 	}
 	for _, row := range r.Transactions {
+		for _, p := range row.Packages {
+			if p.CompileMillis == nil || *p.CompileMillis != int64(p.Index) || p.Repository != "gentoo" {
+				t.Fatalf("mixed up compile records %+v", p)
+			}
+		}
 		if row.Completed != 12 || len(row.Packages) != 12 || row.Status != "completed" || row.Finished == nil {
 			t.Fatalf("%+v", row)
 		}
@@ -58,6 +65,20 @@ func TestConcurrentTransactions(t *testing.T) {
 	cancel()
 	if _, err := Read(ctx, root, "/prefix", nil); err == nil {
 		t.Fatal("ignored cancellation")
+	}
+}
+
+func TestCompileHistoryRejectsInvalidSamples(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "log")
+	const prefix = "v=1 time=2026-12-10T03:00:01Z tx=one event="
+	const end = prefix + "complete index=1 action=install package=cat/p-1"
+	data := prefix + "begin operation=install total=1\n" + prefix + "start index=1 action=install package=cat/p-1\n" + end + " compile_ms=-1\n" + end + " compile_ms=9999999999999999\n" + end + " compile_ms=oops\n" + end + "\n"
+	if err := os.WriteFile(file, []byte(data), 0600); err != nil {
+		t.Fatal(err)
+	}
+	r, err := Read(t.Context(), "/", "", []string{file})
+	if err != nil || r.Malformed != 3 || r.Matched != 1 || r.Transactions[0].Completed != 1 || r.Transactions[0].Packages[0].CompileMillis != nil {
+		t.Fatalf("%+v %v", r, err)
 	}
 }
 

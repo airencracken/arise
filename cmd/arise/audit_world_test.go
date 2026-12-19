@@ -15,6 +15,9 @@ import (
 
 func TestAuditWorld(t *testing.T) {
 	db := cleanupFixture(t)
+	oldCache := *binpkgDir
+	*binpkgDir = t.TempDir()
+	t.Cleanup(func() { *binpkgDir = oldCache })
 	root := commandRootPath("/")
 	write := func(name, data string) {
 		t.Helper()
@@ -63,6 +66,9 @@ func TestAuditWorld(t *testing.T) {
 		return r
 	}
 	r := read("--limit", "1")
+	if one := read("--sort", "rebuild", "client").Rows[0]; one.Rebuild.Packages != 2 || one.Rebuild.Seconds != 50 || one.Rebuild.Dependencies != 40 {
+		t.Fatal(one)
+	}
 	if r.Matched != 2 || len(r.Rows) != 1 || r.Rows[0].CPV != "cat/new-2" || r.Rows[0].Seconds != 250 {
 		t.Fatalf("%+v", r)
 	}
@@ -95,11 +101,49 @@ func TestAuditWorld(t *testing.T) {
 		}
 	}
 	run(1, "--log", *emergeLog)
+	tx := filepath.Join(root, "tx")
+	data := ""
+	for i, ms := range []int{900000, 1100000, 9900000} {
+		prefix := fmt.Sprintf("v=1 time=2023-11-14T22:15:00Z tx=run%d event=", i)
+		data += prefix + "begin operation=update total=1\n" + prefix + "start index=1 action=install package=cat/old-1\n" + prefix + fmt.Sprintf("complete index=1 action=install package=cat/old-1 compile_ms=%d repository=gentoo\n", ms)
+	}
+	write(tx, data)
+	r = read("--sort", "compile", "--transaction-log", tx)
+	if r.Sort != "compile" || r.Rows[0].CPV != "cat/client-1" || r.Rows[0].Compile.Seconds != 1100 || r.Rows[0].Compile.Dependencies != 1100 || r.Rows[0].Seconds != 50 {
+		t.Fatal(r)
+	}
+	r = read("--sort", "review", "--transaction-log", tx)
+	if r.Matched != 2 || len(r.Rows[0].Review) != 1 || len(r.Rows[1].Review) != 1 {
+		t.Fatal(r)
+	}
+	out = run(0, "--sort", "review", "--transaction-log", tx, "client")
+	if !strings.Contains(out, "at least 15 min compiling") || !strings.Contains(out, "arise simulate --remove =cat/client-1") || !strings.Contains(out, "arise audit binary cat/old-1") {
+		t.Fatal(out)
+	}
+	r = read("--sort", "review", "--transaction-log", tx, "--binaries", "client")
+	if len(r.Rows) != 1 || len(r.Rows[0].Binaries) != 2 || r.Rows[0].Binaries[1].Installed != "cat/old-1" {
+		t.Fatal(r)
+	}
+	if r := read("--sort", "compile", "--transaction-log", tx, "--since", "1m"); r.Sort != "deps" || r.Rows[0].Compile.Packages != 0 {
+		t.Fatal(r)
+	}
+	run(1, "--transaction-log", *emergeLog)
 	for _, args := range [][]string{{"--fix"}, {"--limit", "-1"}, {"--exclude", "["}, {"--sort", "bad"}, {"--since", "bad"}, {"client", "--fix"}} {
 		run(2, args...)
 	}
 	write(filepath.Join(filepath.Dir(*worldFile), "world_sets"), "@unresolved\n")
 	run(1)
+}
+
+func TestAuditWorldReviewThresholds(t *testing.T) {
+	r := worldAuditReport{Sort: "review", Rows: []worldAuditRow{
+		{CPV: "cat/big-1", Bytes: 1 << 30, Compile: worldEstimate{Seconds: 900, Packages: 1}, Rebuild: worldEstimate{Seconds: 3600, Packages: 1}},
+		{CPV: "cat/slow-1", Direct: 1, Rebuild: worldEstimate{Seconds: 900, Packages: 1}},
+		{CPV: "cat/shared-1", Direct: 1, Bytes: 1<<30 - 1, Rebuild: worldEstimate{Seconds: 899.5, Packages: 1}},
+	}}
+	if err := r.rank(t.Context(), 0, nil); err != nil || r.Matched != 2 || r.Rows[0].CPV != "cat/big-1" || len(r.Rows[0].Review) != 3 || r.Rows[1].CPV != "cat/slow-1" {
+		t.Fatal(r, err)
+	}
 }
 
 func TestAuditWorldSlotHistory(t *testing.T) {
@@ -119,7 +163,7 @@ func TestAuditWorldSlotHistory(t *testing.T) {
 	}
 	r := worldAuditReport{}
 	times, err := r.readTimes(t.Context(), worldAuditOptions{logs: historyPaths{file}, now: time.Unix(500, 0)}, pkgs)
-	if err != nil || len(times) != 2 || times["cat/pkg-2"] != 2 || times["cat/pkg-3"] != 3 {
+	if err != nil || len(times) != 2 || times["cat/pkg-2"].total != 2 || times["cat/pkg-3"].total != 3 {
 		t.Fatalf("%v %v", times, err)
 	}
 }

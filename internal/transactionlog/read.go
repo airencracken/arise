@@ -17,11 +17,13 @@ import (
 )
 
 type Package struct {
-	Index     int        `json:"index"`
-	Action    string     `json:"action"`
-	CPV       string     `json:"cpv"`
-	Started   time.Time  `json:"started"`
-	Completed *time.Time `json:"completed,omitempty"`
+	Index         int        `json:"index"`
+	Action        string     `json:"action"`
+	CPV           string     `json:"cpv"`
+	Started       time.Time  `json:"started"`
+	Completed     *time.Time `json:"completed,omitempty"`
+	CompileMillis *int64     `json:"compile_ms,omitempty"`
+	Repository    string     `json:"repository,omitempty"`
 }
 
 type Transaction struct {
@@ -178,6 +180,14 @@ func (tx *Transaction) packageEvent(fields map[string]string, at time.Time) bool
 		p := &tx.Packages[pos]
 		if p.CPV != cpv || p.Action != fields["action"] || p.Completed != nil {
 			return false
+		}
+		if value, ok := fields["compile_ms"]; ok {
+			ms, err := strconv.ParseInt(value, 10, 64)
+			if err != nil || ms < 0 || ms > int64((time.Duration(1<<63-1))/time.Millisecond) || p.Action == "uninstall" {
+				return false
+			}
+			p.CompileMillis = &ms
+			p.Repository = fields["repository"]
 		}
 		p.Completed = &at
 		tx.Completed++

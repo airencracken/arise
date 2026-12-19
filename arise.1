@@ -945,12 +945,28 @@ Review world selections without recorded consumers. The default shows ten
 rows by completed merge time over 180 days, including exclusive dependencies.
 Use \fB\-\-sort indirect\fR for dependency time alone, \fBdeps\fR for their
 count, or \fBsize\fR for logical file sizes. A star marks partial sizes.
+Use \fBrebuild\fR for typical whole merges, \fBcompile\fR for measured
+src_compile phases, or \fBreview\fR to shortlist groups with at least
+1 GiB, 15 minutes of work, or no recorded direct dependencies.
+Use \fB\-\-transaction\-log FILE\fR for copied Arise phase timings.
 Repeat \fB\-\-log FILE\fR oldest first. Missing timings can cause a fallback
 to dependency counts. Use \fB\-\-verbose\fR for dependency lists or
 \fB\-\-json\fR for structured output. No usage tracking or package changes.
 .EX
 arise audit world \-\-sort indirect \-\-since 90d
+arise audit world \-\-sort review \-\-binhost configured
 arise audit world \-\-sort size \-\-exclude firefox,clang \-\-limit 5
+.EE
+
+.TP
+\fBaudit binary\fR [\fB\-\-binaries\fR] [\fB\-\-binhost\fR \fIURL|configured\fR] \fIname\fR ...
+Compare installed USE and build settings with cached binaries or hosted
+metadata. Repeat \fB\-\-binhost\fR with HTTPS base URLs or use
+\fBconfigured\fR for PORTAGE_BINHOST. Add \fB\-\-binaries\fR to include
+the local cache. These options also apply to audit world. Hosted comparisons
+fetch indexes only. Missing compiler flags remain unknown.
+.EX
+arise audit binary \-\-binaries \-\-binhost configured firefox gcc
 .EE
 
 .TP

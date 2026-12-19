@@ -10,12 +10,18 @@ import (
 
 func runAudit(args []string, repoDir string) {
 	if len(args) == 0 {
-		fmt.Fprintln(os.Stderr, "Usage: arise audit <world|python|perl> [options]")
+		fmt.Fprintln(os.Stderr, "Usage: arise audit <world|binary|python|perl> [options]")
 		os.Exit(1)
 	}
 
 	auditType := args[0]
 	auditArgs := args[1:]
+	if auditType == "binary" {
+		if code := runBinaryAudit(commandContext, auditArgs, os.Stdout, os.Stderr); code != 0 {
+			os.Exit(code)
+		}
+		return
+	}
 	if auditType == "world" {
 		if code := runWorldAudit(commandContext, auditArgs, os.Stdout, os.Stderr, time.Now()); code != 0 {
 			os.Exit(code)
@@ -52,7 +58,7 @@ func runAudit(args []string, repoDir string) {
 	case "perl":
 		results, err = audit.AuditPerl(vdbPath)
 	default:
-		fmt.Fprintf(os.Stderr, "audit: unknown subcommand %q; expected world, python, or perl\n", auditType)
+		fmt.Fprintf(os.Stderr, "audit: unknown subcommand %q; expected world, binary, python, or perl\n", auditType)
 		os.Exit(1)
 	}
 

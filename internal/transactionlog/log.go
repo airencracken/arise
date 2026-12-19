@@ -17,10 +17,11 @@ import (
 const Path = "var/log/arise/transactions.log"
 
 type Log struct {
-	mu   sync.Mutex
-	file *os.File
-	id   string
-	err  error
+	mu      sync.Mutex
+	file    *os.File
+	id      string
+	err     error
+	compile map[int]string
 }
 
 // Open under ROOT so an absolute link in a mounted system cannot redirect
@@ -87,6 +88,24 @@ func (l *Log) write(event, fields string) {
 	}
 }
 
+// Hold the measurement until the corresponding package completes. Failed
+// and interrupted installations must never contribute a timing sample.
+func (l *Log) RecordCompile(index int, repository string, elapsed time.Duration) {
+	if l == nil || elapsed < 0 || index < 1 {
+		return
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.compile == nil {
+		l.compile = map[int]string{}
+	}
+	fields := fmt.Sprintf(" compile_ms=%d", elapsed.Milliseconds())
+	if token(repository) {
+		fields += " repository=" + repository
+	}
+	l.compile[index] = fields
+}
+
 func (l *Log) Package(index int, action, cpv string, done bool) {
 	if l == nil {
 		return
@@ -98,10 +117,13 @@ func (l *Log) Package(index int, action, cpv string, done bool) {
 		return
 	}
 	event := "start"
+	fields := fmt.Sprintf("index=%d action=%s package=%s", index, action, cpv)
 	if done {
 		event = "complete"
+		fields += l.compile[index]
 	}
-	l.write(event, fmt.Sprintf("index=%d action=%s package=%s", index, action, cpv))
+	delete(l.compile, index)
+	l.write(event, fields)
 }
 
 func (l *Log) Finish(status string) error {

@@ -669,13 +669,29 @@ Review world selections with no recorded consumers. The default shows ten
 rows by total merge time over 180 days. Use @option{--sort indirect} to
 rank by exclusive dependency time alone, @option{--sort deps} for the count,
 or @option{--sort size} for logical file sizes. A star marks partial sizes.
+Use @option{--sort rebuild} for typical whole merges or @option{--sort compile}
+for measured @code{src_compile} phases. Use @option{--sort review} for groups
+of at least 1 GiB, 15 minutes of work, or no recorded direct dependencies.
+Use @option{--transaction-log FILE} for copied Arise phase timings.
 Repeat @option{--log FILE} oldest first for rotated logs. When timings are
 unavailable, Arise can rank by dependency count instead. Use @option{--verbose}
 for dependency lists or @option{--json} for structured output. The audit
 does not record program launches or change packages.
 @example
 arise audit world --sort indirect --since 90d
+arise audit world --sort review --binhost configured
 arise audit world --sort size --exclude firefox,clang --limit 5
+@end example
+
+@item audit binary [--binaries] [--binhost @var{URL|configured}] @var{name} @dots{}
+Compare installed USE and build settings with cached binaries or hosted
+metadata. Repeat @option{--binhost} with HTTPS base URLs or use
+@option{--binhost configured} for @code{PORTAGE_BINHOST}. Add
+@option{--binaries} to include the local cache. These options also work
+with @code{audit world}. Hosted comparisons fetch indexes only.
+Missing compiler flags remain unknown.
+@example
+arise audit binary --binaries --binhost configured firefox gcc
 @end example
 
 @item audit @var{python|perl} [--fix]

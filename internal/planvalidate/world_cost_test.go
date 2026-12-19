@@ -20,7 +20,11 @@ func TestWorldCosts(t *testing.T) {
 	}
 	elf := map[string][]string{"cat/external-1": {"cat/outside-1"}, "cat/elf-1": {"cat/a-1"}, "cat/a-1": {"cat/app-1"}}
 	got, err := WorldCosts(pkgs, []string{"cat/app", "cat/second", "cat/kept", "cat/system", "cat/inactive", "cat/external"}, []string{"cat/system"}, elf)
-	want := map[string][]string{"cat/app-1": {"cat/a-1", "cat/b-1", "cat/elf-1", "cat/leaf-1", "cat/tool-1"}, "cat/second-1": {}, "cat/inactive-1": {}}
+	want := map[string]WorldGroup{
+		"cat/app-1":      {Direct: 8, Exclusive: []string{"cat/a-1", "cat/b-1", "cat/elf-1", "cat/leaf-1", "cat/tool-1"}},
+		"cat/second-1":   {Direct: 1, Exclusive: []string{}},
+		"cat/inactive-1": {Exclusive: []string{}},
+	}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("groups = %#v, %v", got, err)
 	}
@@ -33,7 +37,7 @@ func TestWorldCostsAlternativesAndSlots(t *testing.T) {
 		{CPV: "cat/lib-1", Slot: "1"}, {CPV: "cat/lib-2", Slot: "2"},
 	}
 	got, err := WorldCosts(pkgs, []string{"cat/app", "cat/second", "cat/lib:1"}, []string{"cat/lib:2"}, nil)
-	if err != nil || !reflect.DeepEqual(got, map[string][]string{"cat/app-1": {"cat/first-1"}}) {
+	if err != nil || !reflect.DeepEqual(got, map[string]WorldGroup{"cat/app-1": {Direct: 4, Exclusive: []string{"cat/first-1"}}}) {
 		t.Fatalf("groups = %#v, %v", got, err)
 	}
 	if _, err := WorldCosts(pkgs, []string{"@unknown"}, nil, nil); err == nil {

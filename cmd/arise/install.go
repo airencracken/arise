@@ -1221,10 +1221,11 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 				}
 				return nil
 			},
-			ReadyRank:    cfg.ReadyRank,
-			Resources:    cfg.Resources,
-			OnBuildUsage: usageRecorder(cfg.SmartJobs, rootDir, executionProgress),
-			Rebuild:      *rebuildCfg, ResumePath: *resumeFile,
+			ReadyRank:       cfg.ReadyRank,
+			Resources:       cfg.Resources,
+			OnBuildUsage:    usageRecorder(cfg.SmartJobs, rootDir, executionProgress),
+			OnActionCompile: history.RecordCompile,
+			Rebuild:         *rebuildCfg, ResumePath: *resumeFile,
 			Jobs: cfg.Jobs, LoadAverage: cfg.LoadAverage, TmpdirRequireFreeGB: resumeOptions.SpaceReserve,
 			ValidateLocked: mutationGuard.validate, RecordLockedMutation: mutationGuard.record, PrepareMutation: prepareMutation,
 			OnPreflightStart: executionProgress.preflightStarted,

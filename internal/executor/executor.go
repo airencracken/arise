@@ -13,6 +13,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"syscall"
+	"time"
 
 	"github.com/airencracken/arise/internal/buildusage"
 	"github.com/airencracken/arise/internal/fetch"
@@ -113,6 +114,7 @@ type Config struct {
 	OnPreflightStart      PreflightProgress
 	OnActionStart         func(index, total int, action resolve.PkgAction)
 	OnActionInstall       func(index, total int, action resolve.PkgAction)
+	OnActionCompile       func(index int, repository string, elapsed time.Duration)
 	OnActionStage         func(index, total int, action resolve.PkgAction, stage string)
 	OnActionProgress      func(index, total int, action resolve.PkgAction, stage string, current, stageTotal int)
 	OnActionNotice        func(index, total int, action resolve.PkgAction, class, message string)
@@ -467,6 +469,11 @@ func (cfg *Config) bindActionProgress(actionCfg *rebuild.RebuildConfig, number, 
 		}
 	}
 	installReported := false
+	if cfg.OnActionCompile != nil && action.MergeType != "binary" {
+		bindCompileTimer(actionCfg, func(elapsed time.Duration) {
+			cfg.OnActionCompile(number, action.Repository, elapsed)
+		})
+	}
 	phaseStart := actionCfg.OnPhaseStart
 	actionCfg.OnPhaseStart = func(phase string) {
 		if phaseStart != nil {
@@ -475,6 +482,32 @@ func (cfg *Config) bindActionProgress(actionCfg *rebuild.RebuildConfig, number, 
 		if phase == "src_install" && !installReported && cfg.OnActionInstall != nil {
 			installReported = true
 			cfg.OnActionInstall(number, totalActions, action)
+		}
+	}
+}
+
+// Each worker owns its timer. Keep existing progress callbacks intact, and
+// never infer a compile duration from the rest of the package transaction.
+func bindCompileTimer(run *rebuild.RebuildConfig, report func(time.Duration)) {
+	start, end := run.OnPhaseStart, run.OnPhaseEnd
+	var began time.Time
+	run.OnPhaseStart = func(phase string) {
+		if start != nil {
+			start(phase)
+		}
+		if phase == "src_compile" {
+			began = time.Now()
+		}
+	}
+	run.OnPhaseEnd = func(phase string, err error) {
+		if phase == "src_compile" && !began.IsZero() {
+			if err == nil {
+				report(time.Since(began))
+			}
+			began = time.Time{}
+		}
+		if end != nil {
+			end(phase, err)
 		}
 	}
 }

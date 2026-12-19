@@ -28,7 +28,7 @@ var commandHelp = map[string]commandHelpEntry{
 	"inspect":           {"arise inspect [--json] [--strict] [--locked] [--target-kernel=RELEASE] <atom>", "Compare versions, USE, dependencies and kernel requirements. Inspect omits unsupported or stale metadata and reports diagnostics. Use --strict to reject partial evidence or --json for arise.package-inspect.v2."},
 	"profile":           {"arise profile <show|list|diff> [--explain] [--json] [profile...]", "Compare repository profiles and inherited settings."},
 	"history":           {"arise history [list|current|stats|incomplete|transactions|changes] [options] [package|glob...]", "Use history current or history -c for live merge times and estimates. Add --details for distributions or --within 15m for historical completion counts. Review package timings, Arise transactions, and changes since the last recorded world update."},
-	"audit":             {"arise audit <world|python|perl> [options]", "Rank world selections by merge time, exclusive dependencies, or size. Check Python or Perl package state."},
+	"audit":             {"arise audit <world|binary|python|perl> [options]", "Review costly world selections and compare local or hosted binaries. Check Python or Perl package state."},
 	"perl-cleaner":      {"arise perl-cleaner <mode> [options]", "Repair packages affected by Perl transitions."},
 	"python-cleaner":    {"arise python-cleaner <--check|--pretend|--fix|--resume> [--probe] [--remove-unavailable]", "Plan or apply validated Python recovery."},
 	"maintain":          {"arise maintain <world|moveinst|merges|resume|vdb> ...", "Run installed-state maintenance operations."},

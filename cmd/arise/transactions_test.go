@@ -39,14 +39,23 @@ func TestTransactionHistoryCLI(t *testing.T) {
 	}
 	l := beginInstallHistory(resolve.ResolveConfig{Update: true}, 2)
 	l.Package(1, "update", "cat/pkg-2", false)
+	l.RecordCompile(1, "gentoo", 90*time.Second)
 	l.Package(1, "update", "cat/pkg-2", true)
 	l.Package(2, "install", "cat/next-1", false)
+	l.RecordCompile(2, "gentoo", 10*time.Minute)
 	finishHistory(l, context.Canceled)
 	l = beginInstallHistory(resolve.ResolveConfig{Resume: true}, 1)
 	l.Package(1, "install", "cat/next-1", false)
 	l.Package(1, "install", "cat/next-1", true)
 	finishHistory(l, errors.New("do not log this"))
 	text := read(0, "--since", "1d", "pkg")
+	prev := *verbose
+	*verbose = true
+	detailed := read(0, "pkg")
+	*verbose = prev
+	if !strings.Contains(detailed, "src_compile 1m30s") || strings.Contains(detailed, "10m0s") {
+		t.Fatal(detailed)
+	}
 	for _, want := range []string{"update", "interrupted", "1 of 2", "cat/next-1", "completion not recorded", "arise doctor health"} {
 		if !strings.Contains(text, want) {
 			t.Fatal(text)

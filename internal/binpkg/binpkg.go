@@ -92,25 +92,27 @@ var DefaultExtractionPolicy = ExtractionPolicy{
 }
 
 type BinPkgInfo struct {
-	Category      string
-	Package       string
-	Version       string
-	Slot          string
-	Subslot       string
-	Use           string
-	EAPI          string
-	BuildTime     int64
-	BuildID       string
-	Repository    string
-	CHOST         string
-	ABI           string
-	PhaseEnvABI   string
-	EPrefix       string
-	IUse          string
-	DefinedPhases string
-	RuntimeDeps   RuntimeDependencies
-	Size          int64
-	Path          string
+	Category   string
+	Package    string
+	Version    string
+	Slot       string
+	Subslot    string
+	Use        string
+	EAPI       string
+	BuildTime  int64
+	BuildID    string
+	Repository string
+	CHOST      string
+	// Advisory metadata only. Compiler flags never authorize installation.
+	CFLAGS, CXXFLAGS, LDFLAGS, RUSTFLAGS string `json:"-"`
+	ABI                                  string
+	PhaseEnvABI                          string
+	EPrefix                              string
+	IUse                                 string
+	DefinedPhases                        string
+	RuntimeDeps                          RuntimeDependencies
+	Size                                 int64
+	Path                                 string
 }
 
 func (b *BinPkgInfo) CPV() string {
@@ -212,6 +214,7 @@ func readArchiveInfo(ctx context.Context, path string, gpkg bool, policy GPKGPol
 	}
 	info.BuildID, info.Repository = meta["BUILD_ID"], meta["repository"]
 	info.CHOST, info.ABI, info.IUse = meta["CHOST"], meta["ABI"], meta["IUSE"]
+	info.CFLAGS, info.CXXFLAGS, info.LDFLAGS, info.RUSTFLAGS = meta["CFLAGS"], meta["CXXFLAGS"], meta["LDFLAGS"], meta["RUSTFLAGS"]
 	info.PhaseEnvABI, err = capturedPhaseEnvironmentABI(meta)
 	if err != nil {
 		return nil, err
@@ -1947,6 +1950,7 @@ func (pkg *GPKG) Info() (*BinPkgInfo, error) {
 	result.BuildTime, _ = strconv.ParseInt(meta["BUILD_TIME"], 10, 64)
 	result.BuildID, result.Repository = meta["BUILD_ID"], meta["repository"]
 	result.CHOST, result.ABI, result.IUse = meta["CHOST"], meta["ABI"], meta["IUSE"]
+	result.CFLAGS, result.CXXFLAGS, result.LDFLAGS, result.RUSTFLAGS = meta["CFLAGS"], meta["CXXFLAGS"], meta["LDFLAGS"], meta["RUSTFLAGS"]
 	result.PhaseEnvABI = meta["ARISE_PHASE_ENV_ABI"]
 	if result.Package == "" || result.Version == "" {
 		pf := meta["PF"]

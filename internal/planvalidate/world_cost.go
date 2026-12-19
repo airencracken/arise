@@ -2,11 +2,16 @@ package planvalidate
 
 import "slices"
 
+type WorldGroup struct {
+	Direct    int
+	Exclusive []string
+}
+
 // WorldCosts groups installed world selections without recorded consumers
 // with the dependencies exclusive to each one. Account for every installed
 // alternative and matching slot, even on a root with inconsistent USE flags.
 // This is an attribution report, never a removal plan.
-func WorldCosts(installed []Package, world, system []string, elf map[string][]string) (map[string][]string, error) {
+func WorldCosts(installed []Package, world, system []string, elf map[string][]string) (map[string]WorldGroup, error) {
 	g, err := newCleanupGraph(installed, nil, true)
 	if err != nil {
 		return nil, err
@@ -39,10 +44,10 @@ func WorldCosts(installed []Package, world, system []string, elf map[string][]st
 			users[dep]++
 		}
 	}
-	result := map[string][]string{}
+	result := map[string]WorldGroup{}
 	for id := range roots {
 		if users[id] == 0 {
-			result[id] = exclusiveDeps(id, g.providers, users, protected)
+			result[id] = WorldGroup{Direct: len(g.providers[id]), Exclusive: exclusiveDeps(id, g.providers, users, protected)}
 		}
 	}
 	return result, nil

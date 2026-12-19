@@ -111,6 +111,8 @@ func writeTransactions(ctx context.Context, w io.Writer, logs, patterns []string
 			fmt.Fprintf(&out, "  %s %s", pkg.Action, pkg.CPV)
 			if pkg.Completed == nil {
 				fmt.Fprint(&out, "  (completion not recorded)")
+			} else if detail && pkg.CompileMillis != nil {
+				fmt.Fprintf(&out, "  (src_compile %s)", time.Duration(*pkg.CompileMillis)*time.Millisecond)
 			}
 			fmt.Fprintln(&out)
 		}

@@ -8,7 +8,7 @@ _arise() {
 
     local commands="sync index install uninstall unmerge remove select deselect recover rescue query state search installed info inspect profile history audit perl-cleaner python-cleaner maintain bug-report dispatch-conf quickpkg clean depclean prune env-update ldconfig config news preserved-rebuild revdep-rebuild bench doctor plan-diff why simulate solve"
 
-    local audit_sub="world python perl"
+    local audit_sub="world binary python perl"
     local doctor_sub="health rescue portage linkage storage vdb deps llvm package-use package-policy world all"
     local news_sub="list read display plan"
 
@@ -134,9 +134,15 @@ _arise() {
                 COMPREPLY=($(compgen -W "$audit_sub" -- "$cur"))
             elif [[ ${words[2]} == world ]]; then
                 case "$prev" in
-                    --sort) COMPREPLY=($(compgen -W "time indirect deps size" -- "$cur")) ;;
-                    --log) _filedir ;;
-                    *) COMPREPLY=($(compgen -W "--sort --limit --exclude --since --log --json --verbose --help" -- "$cur")) ;;
+                    --sort) COMPREPLY=($(compgen -W "time indirect deps size compile rebuild review" -- "$cur")) ;;
+                    --log|--transaction-log) _filedir ;;
+                    --binhost) COMPREPLY=($(compgen -W "configured" -- "$cur")) ;;
+                    *) COMPREPLY=($(compgen -W "--sort --limit --exclude --since --log --transaction-log --binaries --binhost --json --verbose --help" -- "$cur")) ;;
+                esac
+            elif [[ ${words[2]} == binary ]]; then
+                case "$prev" in
+                    --binhost) COMPREPLY=($(compgen -W "configured" -- "$cur")) ;;
+                    *) COMPREPLY=($(compgen -W "--binaries --binhost --json --help" -- "$cur")) ;;
                 esac
             fi
             ;;

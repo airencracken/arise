@@ -67,9 +67,12 @@ matches), 1 for read/output failures, and 2 for invalid arguments.
 
 `arise audit world` shows installed world selections with no recorded consumers.
 It runs on demand and never records which programs you launch. Start with
-`indirect` to find small applications with expensive dependencies.
+`review` for a shortlist or `indirect` for applications with costly dependencies.
 
 ```sh
+arise audit world --sort review
+arise audit world --sort rebuild --since 90d
+arise audit world --sort compile
 arise audit world --sort indirect
 arise audit world --since 90d --exclude firefox,gcc,clang,rust,glibc
 arise audit world --sort size --limit 5
@@ -81,7 +84,31 @@ The default ranks ten selections by total recorded merge time over 180 days.
 `--sort indirect` ranks only the dependency portion. `--sort deps` ranks by
 exclusive dependency count. `--sort size` measures logical regular file sizes
 for all matching groups, counting hard links once per group. Other rankings
-measure only the displayed groups. A star marks a partial size.
+measure only the displayed groups, except `review` which needs every size.
+A star marks a partial size.
+
+`--sort review` counts one reason each for at least 1 GiB, at least 15 minutes
+of typical compile or rebuild work, and zero recorded direct dependencies.
+A selection that depends on shared libraries can have zero exclusive
+dependencies and still have direct dependencies. Groups with more reasons
+come first, with larger groups first on ties. If you no longer need a
+selection, run its suggested `arise simulate --remove` check. Review any
+system role, local scripts, services, and consumers outside the package
+database before deciding to remove it.
+
+`--sort rebuild` sums one median whole merge per package, preferring the
+installed version. `--sort compile` sums median `src_compile` wall times for
+the exact installed versions. Phase time can include jobserver waits.
+Each estimate includes exclusive dependencies once. Fractions such as
+`2/5` show partial coverage. Parallel work can overlap. The audit never
+adds compilation time to the whole merge.
+
+New Arise source installations record `compile_ms` on package completion in
+the private transaction log. Older logs have no phase breakdown. Inspect
+individual measurements with `arise --verbose history transactions`.
+For rotated transaction logs, repeat `--transaction-log FILE` oldest first.
+Supplying `--log FILE` disables implicit transaction history so a copied
+merge log won't be combined with this machine's measurements.
 
 Arise follows installed build and runtime dependencies, active alternatives,
 and recorded ELF consumers. It counts a dependency only when every recorded
@@ -100,6 +127,42 @@ Arise falls back to dependency count. An unreadable explicit `--log` fails.
 These figures describe historical work and current files. They cannot
 establish whether you still need a package or how much a removal would save.
 Check `arise maintain world --check` separately for stale world entries.
+
+## Compare binary packages
+
+Use `audit binary` for any installed package, including shared toolchains.
+Use the same options with `audit world` to compare the displayed selections
+and individual exclusive dependencies that take at least 15 minutes.
+Both commands stay offline unless you supply `--binhost`.
+
+```sh
+arise audit binary firefox
+arise audit binary --binaries --binhost configured firefox gcc clang
+arise audit world --sort review --binhost configured
+# Example for the Gentoo amd64 23.0 x86-64 host
+host=https://distfiles.gentoo.org/releases/amd64/binpackages/23.0/x86-64
+arise audit binary --binhost "$host" firefox
+```
+
+`audit binary` defaults to the local package cache. `--binhost configured`
+uses `PORTAGE_BINHOST` from make.conf. You can repeat `--binhost` with HTTPS
+base URLs. Add `--binaries` to check the cache too. Arise reads each hosted
+`Packages` index once and matches names locally. It sends no package list
+and downloads no package archives.
+
+Each source shows one same-slot build at the installed version or newer.
+Arise prefers candidates that pass its metadata checks, then fewer enabled
+USE differences, then newer versions and build times. `+flag` means the
+binary enables the flag and `-flag` means it drops it. Check the version too,
+as flags can change between versions.
+
+For CHOST, ABI, CFLAGS, CXXFLAGS, LDFLAGS, and RUSTFLAGS, Arise compares
+recorded installed fields or, when absent, current package configuration.
+The output labels that fallback. A missing binary field stays unknown.
+Arise never runs saved shell environments. Hosted indexes may omit compiler
+flags entirely. An advertised candidate still needs dependency resolution,
+signature checks, and archive verification. A lifecycle blocker means
+Arise cannot currently use that build under the selected policy.
 
 ## Choose the output
 

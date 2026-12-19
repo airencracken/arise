@@ -94,7 +94,7 @@ func ParsePackagesIndex(reader io.Reader) (*PackagesIndex, error) {
 		return nil, fmt.Errorf("binpkg: Packages index is empty")
 	}
 	index := &PackagesIndex{Header: records[0]}
-	inherited := []string{"ARCH", "CHOST", "CBUILD", "CONFIG_PROTECT", "CONFIG_PROTECT_MASK", "repository"}
+	inherited := []string{"ARCH", "CHOST", "CBUILD", "CONFIG_PROTECT", "CONFIG_PROTECT_MASK", "repository", "CFLAGS", "CXXFLAGS", "LDFLAGS", "RUSTFLAGS"}
 	seenInstances := make(map[string]struct{})
 	for _, record := range records[1:] {
 		// Version 0 Portage indexes omit fields equal to their defaults.

@@ -64,6 +64,7 @@ func PackageInfoFromIndex(entry PackageIndexEntry, destination string) (*BinPkgI
 		Category: parsed.Category, Package: parsed.Package, Version: parsed.Version.Raw,
 		Slot: slot, Subslot: subslot, EAPI: entry["EAPI"], Use: entry["USE"], IUse: entry["IUSE"],
 		Repository: entry["repository"], CHOST: entry["CHOST"], ABI: entry["ABI"],
+		CFLAGS: entry["CFLAGS"], CXXFLAGS: entry["CXXFLAGS"], LDFLAGS: entry["LDFLAGS"], RUSTFLAGS: entry["RUSTFLAGS"],
 		PhaseEnvABI: entry["ARISE_PHASE_ENV_ABI"], EPrefix: entry["EPREFIX"],
 		BuildID: entry["BUILD_ID"], BuildTime: buildTime, Size: size,
 		DefinedPhases: entry["DEFINED_PHASES"], RuntimeDeps: runtimeDependencies(entry),

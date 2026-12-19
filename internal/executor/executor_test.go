@@ -43,6 +43,36 @@ func commitPreparedTestAction(ctx context.Context, cfg *rebuild.RebuildConfig) e
 	return release()
 }
 
+func TestCompileTimerPerAction(t *testing.T) {
+	var calls []int
+	cfg := Config{OnActionCompile: func(index int, repo string, elapsed time.Duration) {
+		if repo != "test" || elapsed < 0 {
+			t.Errorf("invalid sample %q %s", repo, elapsed)
+		}
+		calls = append(calls, index)
+	}}
+	starts, ends := 0, 0
+	runs := make([]rebuild.RebuildConfig, 3)
+	for i := range runs {
+		a := action(t, "cat/tool-1")
+		if i == 2 {
+			a.MergeType = "binary"
+		}
+		runs[i].OnPhaseStart = func(string) { starts++ }
+		runs[i].OnPhaseEnd = func(string, error) { ends++ }
+		cfg.bindActionProgress(&runs[i], i+1, 3, a)
+		runs[i].OnPhaseStart("src_compile")
+	}
+	runs[1].OnPhaseEnd("src_compile", nil)
+	runs[0].OnPhaseEnd("src_compile", errors.New("failed"))
+	runs[2].OnPhaseEnd("src_compile", nil)
+	runs[0].OnPhaseStart("src_install")
+	runs[0].OnPhaseEnd("src_install", nil)
+	if !reflect.DeepEqual(calls, []int{2}) || starts != 4 || ends != 4 {
+		t.Fatalf("calls %v starts %d ends %d", calls, starts, ends)
+	}
+}
+
 func TestPreflightAllRejectsEveryInvalidActionWithoutShortCircuiting(t *testing.T) {
 	valid := action(t, "cat/valid-1")
 	wrongDomain := valid
