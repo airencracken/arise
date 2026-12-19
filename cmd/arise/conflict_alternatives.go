@@ -223,6 +223,21 @@ func printResolutionChoices(w io.Writer, result *resolve.ResolveResult, cfg reso
 				if detail.Message != c {
 					continue
 				}
+				if !cfg.Verbose && detail.Kind == "slot-conflict" {
+					seen := make(map[resolve.ConflictRequirement]bool)
+					for _, req := range detail.Requirements {
+						owner, ok := strings.CutPrefix(req.Reason, "dependency of ")
+						if !ok || seen[req] {
+							continue
+						}
+						if len(seen) == 4 {
+							fmt.Fprintln(w, "    Use --verbose for all constraints.")
+							break
+						}
+						seen[req] = true
+						fmt.Fprintf(w, "    %s requires %s\n", reportText(owner), reportText(req.Atom))
+					}
+				}
 				for _, alternative := range detail.Alternatives {
 					if !alternative.Validated {
 						continue

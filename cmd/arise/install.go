@@ -683,15 +683,12 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 		updateCfg.AllowWorldHolds = true
 		result, err = resolve.ResolveContext(resolveCtx, rg, targets, updateCfg)
 	}
+	var keywordHints []string
 	if result != nil && len(result.Conflicts) != 0 && commandContext.Err() == nil {
 		progress.setStatus("Validating conflict alternatives...")
 		validateConflictAlternatives(resolveCtx, rg, targets, cfg, result)
-		for _, hint := range movedKeywordHints(rg, cfg.PortageConfig, result) {
-			result.Warnings = append(result.Warnings, hint)
-			if !jsonMode && err != nil {
-				fmt.Fprintln(os.Stderr, reportText(hint))
-			}
-		}
+		keywordHints = movedKeywordHints(resolveCtx, rg, targets, cfg, result)
+		result.Warnings = append(result.Warnings, keywordHints...)
 	}
 	solverDuration := time.Since(stageStarted)
 	if closeErr := db.Close(); closeErr != nil {
@@ -805,6 +802,11 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 	printResolutionChoices(os.Stdout, result, cfg)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "%v\n", err)
+		if !jsonMode {
+			for _, hint := range keywordHints {
+				fmt.Fprintln(os.Stderr, hint)
+			}
+		}
 
 		// --autounmask-write: generate unmask/license entries on failure
 		if cfg.AutoUnmaskWrite {

@@ -8,6 +8,7 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/depstring"
+	"github.com/airencracken/arise/internal/planvalidate"
 	"github.com/airencracken/arise/internal/resolve"
 )
 
@@ -165,11 +166,22 @@ func previewSupported(cfg resolve.ResolveConfig) bool {
 }
 
 func validPreviewPlan(ctx context.Context, graph *resolve.DepGraph, candidate *resolve.ResolveResult, targets []string, cfg resolve.ResolveConfig) bool {
-	if len(candidate.Install) == 0 {
-		return false
+	return validatedPreview(ctx, graph, candidate, targets, cfg) != nil
+}
+
+func validatedPreview(ctx context.Context, graph *resolve.DepGraph, candidate *resolve.ResolveResult, targets []string, cfg resolve.ResolveConfig) *planvalidate.ValidationResult {
+	if candidate == nil || len(candidate.Install) == 0 || ctx.Err() != nil {
+		return nil
 	}
 	audit, err := prepareIndependentPlanAudit(graph, candidate, targets, cfg)
-	return err == nil && audit != nil && audit.validate().Valid && ctx.Err() == nil
+	if err != nil || audit == nil {
+		return nil
+	}
+	check := audit.validate()
+	if !check.Valid || ctx.Err() != nil {
+		return nil
+	}
+	return &check
 }
 
 func previewAdvice(target string, count int, lines []string) *resolve.ConflictAlternative {

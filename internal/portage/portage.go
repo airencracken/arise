@@ -1912,30 +1912,57 @@ func ReadConfigFile(path string) ([]string, error) {
 	return allLines, nil
 }
 
-func readFileLines(path string) ([]string, error) {
-	f, err := os.Open(path)
+// ConfigLine identifies a physical line in a file or ordered policy directory.
+type ConfigLine struct {
+	Path   string
+	Number int
+	Text   string
+}
+
+// ReadConfigLines uses the same file selection and filtering as ReadConfigFile.
+// Read locations only when needed for diagnostics.
+func ReadConfigLines(path string) ([]ConfigLine, error) {
+	files, _, err := configInputFiles(path)
 	if err != nil {
 		return nil, err
 	}
-	defer func() {
-		if cerr := f.Close(); cerr != nil {
-			/* Best effort */
+	var lines []ConfigLine
+	for _, file := range files {
+		if err := scanConfigLines(file, func(n int, text string) {
+			lines = append(lines, ConfigLine{file, n, text})
+		}); err != nil {
+			return nil, err
 		}
-	}()
-
-	var lines []string
-	scanner := configScanner(f)
-	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-		lines = append(lines, line)
-	}
-	if err := scanner.Err(); err != nil {
-		return nil, fmt.Errorf("portage: could not read %s: %w", path, err)
 	}
 	return lines, nil
+}
+
+func readFileLines(path string) ([]string, error) {
+	var lines []string
+	err := scanConfigLines(path, func(_ int, text string) { lines = append(lines, text) })
+	if err != nil {
+		return nil, err
+	}
+	return lines, nil
+}
+
+func scanConfigLines(path string, visit func(int, string)) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	scanner := configScanner(f)
+	for n := 1; scanner.Scan(); n++ {
+		line := strings.TrimSpace(scanner.Text())
+		if line != "" && !strings.HasPrefix(line, "#") {
+			visit(n, line)
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		return fmt.Errorf("portage: could not read %s: %w", path, err)
+	}
+	return nil
 }
 
 func splitShWords(s string) []string {

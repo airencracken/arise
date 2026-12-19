@@ -78,8 +78,8 @@ func projectCycles(ctx context.Context, s repairScenario) (cycleProjection, erro
 	before := s.nodes.ToResolveGraph()
 	original, seeds, err := resolve.InspectWorldCycles(ctx, before, cfg)
 	if err != nil {
-		if hints := movedKeywordHints(before, cfg.PortageConfig, original); len(hints) > 0 {
-			return p, fmt.Errorf("%w\n%s", err, reportText(strings.Join(hints, " ")))
+		if hints := movedKeywordHints(ctx, before, []string{"@world"}, cfg, original); len(hints) > 0 {
+			return p, fmt.Errorf("%w\n%s", err, strings.Join(hints, "\n"))
 		}
 		return p, err
 	}

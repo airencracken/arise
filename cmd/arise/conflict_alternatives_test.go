@@ -375,3 +375,17 @@ func TestPreviewDisclosesDowngradeAndPrefersAvoidingIt(t *testing.T) {
 		t.Fatal("preferred downgrade to an extra edit")
 	}
 }
+
+func TestSlotConflictShowsConstraintsByDefault(t *testing.T) {
+	req := resolve.ConflictRequirement{Reason: "dependency of sci-ml/llama-cpp", Atom: "llvm-runtimes/openmp:0/22.1="}
+	r := &resolve.ResolveResult{Conflicts: []string{"slot conflict"}, ConflictDetails: []resolve.ConflictDetail{{
+		Kind: "slot-conflict", Message: "slot conflict", Requirements: []resolve.ConflictRequirement{
+			req, req, {Reason: "dependency of llvm-runtimes/clang-runtime", Atom: ">=llvm-runtimes/openmp-23"},
+		},
+	}}}
+	var out strings.Builder
+	printResolutionChoices(&out, r, resolve.ResolveConfig{})
+	if strings.Count(out.String(), "sci-ml/llama-cpp requires llvm-runtimes/openmp:0/22.1=") != 1 || !strings.Contains(out.String(), "llvm-runtimes/clang-runtime requires >=llvm-runtimes/openmp-23") {
+		t.Fatal(out.String())
+	}
+}
