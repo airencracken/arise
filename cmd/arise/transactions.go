@@ -111,8 +111,13 @@ func writeTransactions(ctx context.Context, w io.Writer, logs, patterns []string
 			fmt.Fprintf(&out, "  %s %s", pkg.Action, pkg.CPV)
 			if pkg.Completed == nil {
 				fmt.Fprint(&out, "  (completion not recorded)")
-			} else if detail && pkg.CompileMillis != nil {
-				fmt.Fprintf(&out, "  (src_compile %s)", time.Duration(*pkg.CompileMillis)*time.Millisecond)
+			} else {
+				if pkg.MergeType != "" {
+					fmt.Fprintf(&out, "  (%s, %s)", pkg.MergeType, transactionDuration(pkg))
+				}
+				if detail && pkg.CompileMillis != nil {
+					fmt.Fprintf(&out, "  (src_compile %s)", time.Duration(*pkg.CompileMillis)*time.Millisecond)
+				}
 			}
 			fmt.Fprintln(&out)
 		}
@@ -128,4 +133,15 @@ func writeTransactions(ctx context.Context, w io.Writer, logs, patterns []string
 	}
 	_, err = out.WriteTo(w)
 	return err
+}
+
+func transactionDuration(pkg transactionlog.Package) string {
+	d := pkg.Completed.Sub(pkg.Started)
+	if d < 0 {
+		return "unknown duration"
+	}
+	if d < time.Second {
+		return "under 1 second"
+	}
+	return historyDuration(int64(d.Round(time.Second) / time.Second))
 }

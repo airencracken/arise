@@ -95,6 +95,13 @@ and cannot authorize package changes.
 | `maintain merges --check`, `maintain resume --check` | Failed merges or saved queue status. JSON cleanup previews require `--pretend`. |
 | `bug-report` | Paths of the written report and optional archive. This still creates the requested files. |
 
+For hosted candidates in `audit binary` and `audit world`,
+`.timing.break_even_mbps` is the estimated rate where transfer plus
+binary installation takes as long as a source merge. It requires
+comparable samples and a faster binary install. The field can appear
+without `--download-mbps`. In that case `estimated_seconds_saved` stays
+absent for hosted candidates.
+
 For install previews, `resolution.state_fingerprint_ns` measures the
 time spent finishing the approval digest after resolution. Reading
 installed files can overlap solving. Compare wall time across versions.
@@ -303,7 +310,10 @@ comparison point. See [what gets recorded](stuck-updates.md#what-changed-since-t
 `transactions` is newest first. Each transaction has `id`, `operation`,
 `status`, `started`, optional `finished`, `total`, `completed`, and
 `packages`. Each package has `index`, `action`, `cpv`, `started`, and
-an optional `completed` timestamp. Package filters select whole runs.
+an optional `completed` timestamp. Completed packages can also include
+`merge_type` (`source` or `binary`), `repository`, and the source compile
+duration `compile_ms`. A missing compile duration cannot identify a
+binary install. Package filters select whole runs.
 The outcomes are `completed`, `interrupted`, `failed`, and `open`.
 An open run lacks a valid finish record. A failed run may include
 committed packages. Use the recovery journal to decide what can be undone.

@@ -15,6 +15,27 @@ import (
 	"github.com/airencracken/arise/internal/transactionlog"
 )
 
+func TestTransactionPackageTiming(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("ROOT", root)
+	t.Setenv("EPREFIX", "")
+	log := beginHistory("install", 3)
+	for i, name := range []string{"cat/src-1", "cat/bin-1", "cat/legacy-1"} {
+		log.Package(i+1, "install", name, false)
+		log.CompleteMerge(i+1, "install", name, []string{"source", "binary", ""}[i], "gentoo")
+	}
+	finishHistory(log, nil)
+	var out bytes.Buffer
+	if err := writeTransactions(t.Context(), &out, nil, nil, time.Time{}, time.Time{}, time.UTC, 0, false, false); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"cat/src-1  (source, ", "cat/bin-1  (binary, ", "cat/legacy-1\n"} {
+		if !strings.Contains(out.String(), want) {
+			t.Fatal(out.String())
+		}
+	}
+}
+
 func TestTransactionHistoryCLI(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("ROOT", root)

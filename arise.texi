@@ -470,8 +470,10 @@ arise history transactions --since 7d firefox
 arise --verbose history transactions --limit 1
 @end example
 
-An open transaction has no recorded finish. Check for running jobs and
-use @code{arise doctor health} before retrying. The private logfmt file
+New records show the merge type and elapsed time for completed source
+and binary installs. An open transaction has no recorded finish. Check
+for running jobs and use @code{arise doctor health} before retrying.
+The private logfmt file
 @file{/var/log/arise/transactions.log} supplements Portage logs. Repeat
 @option{--log} oldest first for plain rotated files. @option{--json}
 emits @code{arise.transactions.v1}.
@@ -696,6 +698,8 @@ Missing compiler flags remain unknown. With both signature flags,
 signed GPKG metadata via HTTPS ranges. It skips the package image.
 Use @option{--download-mbps} to estimate transfer time.
 Estimated savings require matching source and binary merge history.
+When the binary install is faster, the audit also shows the break-even
+download speed without requiring a rate estimate.
 @example
 arise audit binary --binaries --binhost configured firefox gcc
 arise --binpkg-require-signature \

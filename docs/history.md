@@ -106,6 +106,9 @@ adds compilation time to the whole merge.
 New Arise source installations record `compile_ms` on package completion in
 the private transaction log. Older logs have no phase breakdown. Inspect
 individual measurements with `arise --verbose history transactions`.
+Use `arise history transactions --since 30d clang` to see the merge
+type and duration for each completed package in matching runs. Earlier
+records without a merge type retain their original display.
 For rotated transaction logs, repeat `--transaction-log FILE` oldest first.
 Supplying `--log FILE` disables implicit transaction history so a copied
 merge log won't be combined with this machine's measurements.
@@ -202,8 +205,17 @@ New Arise transactions distinguish source and binary merges. A time saving
 requires both kinds of completed observations for the same installed version
 and repository, matching enabled USE, and no reported blocker. For hosted
 builds it also requires `--download-mbps`. Arise subtracts the median binary
-install and estimated transfer from the median source merge. The transfer
-estimate uses the advertised archive size and excludes network overhead.
+install and estimated transfer from the median source merge. Arise fetches
+and checks hosted archives before starting the binary install timer.
+The transfer estimate uses the advertised archive size and excludes
+network overhead and verification time.
+
+When the binary install is quicker, the audit shows the break-even
+download speed even without `--download-mbps`. For example, a 12.5 MB
+archive and a 10-second advantage before transfer break even at 10 Mbps.
+At 20 Mbps the download takes 5 seconds, leaving 5 seconds saved.
+Use the sustained speed you see from that host.
+
 Different machines, flags, and concurrent work can change actual times.
 Older merge logs may mix sources and binaries. They supply context only.
 

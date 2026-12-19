@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -10,6 +11,55 @@ import (
 	"github.com/airencracken/arise/internal/vdb"
 	"github.com/airencracken/gentooling"
 )
+
+func TestAuditBinaryBreakEven(t *testing.T) {
+	const id = "cat/demo-1"
+	for _, test := range []struct {
+		name          string
+		host          string
+		seconds, rate float64
+		blocked       bool
+		wantSpeed     bool
+		wantText      string
+	}{
+		{"no rate", "https://example.org", 10, 0, false, true, "10 Mbps"},
+		{"tie", "https://example.org", 10, 10, false, true, "same time"},
+		{"slow connection", "https://example.org", 10, 5, false, true, "Estimated extra time"},
+		{"fast connection", "https://example.org", 10, 20, false, true, "Estimated time saved"},
+		{"local", "local", 10, 0, false, false, "Estimated time saved"},
+		{"slower binary", "https://example.org", 21, 0, false, false, "Keep the source"},
+		{"no binary timing", "https://example.org", 0, 0, false, false, "Median source merge"},
+		{"blocked", "https://example.org", 10, 0, true, false, "Resolve the blockers"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			c := auditBinary{CPV: id, Installed: id, Source: test.host, Size: 12500000}
+			if test.blocked {
+				c.Blockers = []string{"ABI"}
+			}
+			d := mergeDurations{source: []float64{20}}
+			if test.seconds > 0 {
+				d.binary = []float64{test.seconds}
+			}
+			c.recommend(mergehistory.Prediction{}, 0, map[string]mergeDurations{id: d}, test.rate)
+			raw, err := json.Marshal(c.Timing)
+			var fields map[string]float64
+			if err != nil || json.Unmarshal(raw, &fields) != nil {
+				t.Fatal(err, string(raw))
+			}
+			if n, ok := fields["break_even_mbps"]; ok != test.wantSpeed || ok && n != 10 {
+				t.Fatal(string(raw))
+			}
+			if test.host != "local" && test.rate == 0 && c.Timing.Saved != nil {
+				t.Fatal("assumed a download rate")
+			}
+			var out strings.Builder
+			c.write(&out)
+			if !strings.Contains(out.String(), test.wantText) || !test.wantSpeed && strings.Contains(out.String(), "Break-even") {
+				t.Fatal(out.String())
+			}
+		})
+	}
+}
 
 func TestAuditBinaryEstimates(t *testing.T) {
 	now := time.Unix(200000, 0)

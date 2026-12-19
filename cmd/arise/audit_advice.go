@@ -23,6 +23,7 @@ type binaryTiming struct {
 	Binary        float64                  `json:"binary_seconds,omitempty"`
 	BinarySamples int                      `json:"binary_samples,omitempty"`
 	Mbps          float64                  `json:"download_mbps,omitempty"`
+	BreakEvenMbps float64                  `json:"break_even_mbps,omitempty"`
 	Transfer      *float64                 `json:"transfer_seconds,omitempty"`
 	Saved         *float64                 `json:"estimated_seconds_saved,omitempty"`
 }
@@ -73,7 +74,7 @@ func (c *auditBinary) recommend(history mergehistory.Prediction, compile float64
 	if history.Samples > 0 {
 		t.Merge = &history
 	}
-	if c.Source != "local" && mbps > 0 {
+	if c.Source != "local" && c.Size > 0 && mbps > 0 {
 		seconds := float64(c.Size) * 8 / (mbps * 1e6)
 		t.Transfer, t.Mbps = &seconds, mbps
 	}
@@ -94,6 +95,9 @@ func (c auditBinary) savings(t *binaryTiming) *float64 {
 	}
 	saved := t.Source - t.Binary
 	if c.Source != "local" {
+		if saved > 0 && c.Size > 0 {
+			t.BreakEvenMbps = float64(c.Size) * 8 / (saved * 1e6)
+		}
 		if t.Transfer == nil {
 			return nil
 		}
@@ -108,7 +112,8 @@ func (c auditBinary) advice() string {
 		return "Resolve the blockers before switching to this build."
 	case len(c.USE) > 0:
 		return "Keep the source build to preserve enabled USE flags."
-	case c.Timing.Saved != nil && *c.Timing.Saved <= 0:
+	case c.Timing.SourceSamples > 0 && c.Timing.BinarySamples > 0 && c.Timing.Binary >= c.Timing.Source,
+		c.Timing.Saved != nil && *c.Timing.Saved <= 0:
 		return "Keep the source build for speed based on the recorded timings."
 	case c.Verification == "index":
 		return "Check the signed build settings with --inspect before deciding."
@@ -176,7 +181,14 @@ func (t binaryTiming) write(b *strings.Builder) {
 	if t.Transfer != nil {
 		fmt.Fprintf(b, "  Estimated transfer %s at %g Mbps\n", auditSeconds(*t.Transfer), t.Mbps)
 	}
+	if t.BreakEvenMbps > 0 {
+		fmt.Fprintf(b, "  Break-even download speed %.3g Mbps. Faster transfers favor the binary.\n", t.BreakEvenMbps)
+	}
 	if t.Saved != nil {
+		if *t.Saved == 0 {
+			fmt.Fprintln(b, "  Both options take the same time at this estimate.")
+			return
+		}
 		label := "Estimated time saved"
 		if *t.Saved < 0 {
 			label = "Estimated extra time"

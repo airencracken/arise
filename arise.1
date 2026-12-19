@@ -722,8 +722,10 @@ updates leave it intact.
 Review Arise installs, updates, resumes, and removals, newest first.
 Run \fBarise history transactions \-\-since 7d firefox\fR to find whole runs
 involving Firefox. Use \fBarise \-\-verbose history transactions \-\-limit 1\fR
-for the latest run with its ID and all packages. An open run lacks a
-recorded finish. Check for running jobs and use \fBarise doctor health\fR
+for the latest run with its ID and all packages. New records show the
+merge type and elapsed time for completed source and binary installs.
+An open run lacks a recorded finish. Check for running jobs and use
+\fBarise doctor health\fR
 before retrying. The private logfmt file
 \fI/var/log/arise/transactions.log\fR supplements Portage logs.
 Repeat \fB\-\-log\fR oldest first for plain rotated files.
@@ -970,6 +972,8 @@ With both signature flags, \fB\-\-inspect\fR requests the selected archive
 paths and verifies signed GPKG metadata via HTTPS ranges. It skips the
 package image. Use \fB\-\-download\-mbps\fR to estimate transfer time.
 Estimated savings require matching source and binary merge history.
+When the binary install is faster, the audit also shows the break-even
+download speed without requiring a rate estimate.
 .EX
 arise audit binary \-\-binaries \-\-binhost configured firefox gcc
 arise \-\-binpkg\-require\-signature \e
