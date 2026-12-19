@@ -123,6 +123,7 @@ func (c *ResolveConfig) Defaults() {
 
 // ResolveResult holds the result of a dependency resolution.
 type ResolveResult struct {
+	ReplacementCycle   bool // A phase failure involves a departing provider in the same cycle.
 	DeferredUpdates    *WorldDeferral
 	Install            []PkgAction // packages to install/update
 	Uninstall          []PkgAction // packages to remove (blocks)
@@ -234,17 +235,20 @@ type ConflictDetail struct {
 // resolver records provenance-backed candidates; callers must re-resolve and
 // independently validate them before setting Validated.
 type ConflictAlternative struct {
-	Downgrades     []string `json:"downgrades,omitempty"`
-	PreviewOptions []string `json:"preview_options,omitempty"`
-	PackageUse     []string `json:"package_use,omitempty"`
-	ActionCount    int      `json:"action_count,omitempty"`
-	Kind           string   `json:"kind"`
-	Package        string   `json:"package"`
-	UseChanges     []string `json:"use_changes,omitempty"`
-	Requester      string   `json:"requester,omitempty"`
-	Validated      bool     `json:"validated"`
-	Command        string   `json:"command,omitempty"`
-	Summary        string   `json:"summary,omitempty"`
+	RequiresApproval bool     `json:"requires_approval,omitempty"`
+	RemovedPackages  []string `json:"removed_packages,omitempty"`
+	PreExisting      int      `json:"pre_existing_violations,omitempty"`
+	Downgrades       []string `json:"downgrades,omitempty"`
+	PreviewOptions   []string `json:"preview_options,omitempty"`
+	PackageUse       []string `json:"package_use,omitempty"`
+	ActionCount      int      `json:"action_count,omitempty"`
+	Kind             string   `json:"kind"`
+	Package          string   `json:"package"`
+	UseChanges       []string `json:"use_changes,omitempty"`
+	Requester        string   `json:"requester,omitempty"`
+	Validated        bool     `json:"validated"`
+	Command          string   `json:"command,omitempty"`
+	Summary          string   `json:"summary,omitempty"`
 }
 
 type ConflictRequirement struct {
@@ -1280,49 +1284,7 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 	}
 
 	if config.NoDeps {
-		for _, target := range targetAtoms {
-			cp := target.CP()
-			node := g.Packages[cp]
-			if node == nil && !config.KeepGoing {
-				return nil, fmt.Errorf("resolve: package %s is not available in the repository", cp)
-			}
-			if node != nil {
-				vi := r.findMatchingVersion(node, target)
-				if vi == nil {
-					if !config.KeepGoing {
-						return nil, fmt.Errorf("resolve: no installable version found for %s", target)
-					}
-					continue
-				}
-				if r.versionExcluded(node, vi) {
-					continue
-				}
-				action := mergeAction(vi.Version, node.GetInstalledVersionForSlot(vi.Slot))
-				reason := "explicit (nodeps)"
-				if config.Oneshot {
-					reason = "explicit (oneshot, nodeps)"
-				}
-				selection, selectErr := r.selectMergeType(node, vi)
-				if selectErr != nil {
-					if !config.KeepGoing {
-						return nil, fmt.Errorf("resolve: %w", selectErr)
-					}
-					r.conflicts = append(r.conflicts, selectErr.Error())
-					continue
-				}
-				r.setInstall(versionActionKey(cp, vi), &PkgAction{
-					Atom:   bestVersionAtom(node.Atom, vi),
-					Action: action,
-					Reason: reason,
-					Slot:   vi.Slot, Subslot: vi.Subslot, Repository: vi.Repository,
-					RepositoryPath: vi.RepositoryPath, EAPI: vi.EAPI, SrcURI: vi.SrcURI, Restrict: vi.Restrict, Properties: vi.Properties,
-					SourceMetadataSHA256: vi.sourceFingerprint(), IUse: vi.IUse, UseFlags: r.candidateUseFlags(node, vi),
-					MergeType: selection.kind, BinaryPath: selection.path, RemoteBinary: selection.remote,
-					BinaryMetadataSHA256: selection.metadata,
-				})
-			}
-		}
-		return r.buildResult()
+		return r.planExplicitTargetsOnly(targetAtoms, config.Oneshot)
 	}
 
 	targetCPs := make(map[string]bool)
@@ -1415,7 +1377,7 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 	}
 	r.snapshotAllocations()
 
-	holds, consumers := r.worldOrderAlternatives(targets, targetAtoms, install, uninstall)
+	order := r.worldOrderAlternatives(targets, targetAtoms, install, uninstall)
 	return &ResolveResult{
 		Install:            install,
 		Uninstall:          uninstall,
@@ -1434,10 +1396,61 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 			}
 			return VerificationFailed
 		}(),
-		retryChoices:   r.replayForConflicts(),
-		worldHolds:     holds,
-		cycleConsumers: consumers,
+		retryChoices:     r.replayForConflicts(),
+		worldHolds:       order.holds,
+		cycleConsumers:   order.consumers,
+		ReplacementCycle: order.cycle,
 	}, nil
+}
+
+// --nodeps selects only explicit targets and never enters whole-graph
+// verification or replacement cycle recovery.
+func (r *resolver) planExplicitTargetsOnly(targetAtoms []*atom.Atom, oneshot bool) (*ResolveResult, error) {
+	for _, target := range targetAtoms {
+		cp := target.CP()
+		node := r.graph.Packages[cp]
+		if node == nil {
+			if r.config.KeepGoing {
+				continue
+			}
+			return nil, fmt.Errorf("resolve: package %s is not available in the repository", cp)
+		}
+
+		vi := r.findMatchingVersion(node, target)
+		if vi == nil {
+			if !r.config.KeepGoing {
+				return nil, fmt.Errorf("resolve: no installable version found for %s", target)
+			}
+			continue
+		}
+		if r.versionExcluded(node, vi) {
+			continue
+		}
+		action := mergeAction(vi.Version, node.GetInstalledVersionForSlot(vi.Slot))
+		reason := "explicit (nodeps)"
+		if oneshot {
+			reason = "explicit (oneshot, nodeps)"
+		}
+		selection, selectErr := r.selectMergeType(node, vi)
+		if selectErr != nil {
+			if !r.config.KeepGoing {
+				return nil, fmt.Errorf("resolve: %w", selectErr)
+			}
+			r.conflicts = append(r.conflicts, selectErr.Error())
+			continue
+		}
+		r.setInstall(versionActionKey(cp, vi), &PkgAction{
+			Atom:   bestVersionAtom(node.Atom, vi),
+			Action: action,
+			Reason: reason,
+			Slot:   vi.Slot, Subslot: vi.Subslot, Repository: vi.Repository,
+			RepositoryPath: vi.RepositoryPath, EAPI: vi.EAPI, SrcURI: vi.SrcURI, Restrict: vi.Restrict, Properties: vi.Properties,
+			SourceMetadataSHA256: vi.sourceFingerprint(), IUse: vi.IUse, UseFlags: r.candidateUseFlags(node, vi),
+			MergeType: selection.kind, BinaryPath: selection.path, RemoteBinary: selection.remote,
+			BinaryMetadataSHA256: selection.metadata,
+		})
+	}
+	return r.buildResult()
 }
 
 // warnSkippedUpdatesDueToConstraints reports repository updates which were

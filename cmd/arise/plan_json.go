@@ -12,6 +12,8 @@ import (
 )
 
 type jsonPlan struct {
+	NextCheckArgs         []string                    `json:"next_check_args,omitempty"`
+	RepairSuggestions     []repairSuggestion          `json:"repair_suggestions,omitempty"`
 	DeferredUpdates       *resolve.WorldDeferral      `json:"deferred_updates,omitempty"`
 	Schedule              *mergehistory.Schedule      `json:"schedule,omitempty"`
 	Schema                int                         `json:"schema"`
@@ -93,6 +95,7 @@ type jsonAction struct {
 }
 
 type planTimings struct {
+	Suggestions                        []repairSuggestion
 	Schedule                           *mergehistory.Schedule
 	Total, Index, State, Graph, Solver time.Duration
 	StateFingerprint                   time.Duration
@@ -113,7 +116,7 @@ func writePlanJSON(w io.Writer, targets []string, cfg resolve.ResolveConfig, res
 	if timings.Operation != "" {
 		operation = timings.Operation
 	}
-	document := jsonPlan{Schedule: timings.Schedule,
+	document := jsonPlan{RepairSuggestions: timings.Suggestions, Schedule: timings.Schedule,
 		Schema: 1, Operation: operation, Targets: append([]string{}, targets...),
 		Options: optionsForPlan(cfg),
 		Complete: resolveErr == nil && result.Verified && len(result.Conflicts) == 0 &&
@@ -147,6 +150,9 @@ func writePlanJSON(w io.Writer, targets []string, cfg resolve.ResolveConfig, res
 		Conflicts:       append([]string(nil), result.Conflicts...), Details: append([]resolve.ConflictDetail(nil), result.ConflictDetails...),
 		Warnings:           append([]string(nil), result.Warnings...),
 		WarningDiagnostics: append([]resolve.WarningDiagnostic(nil), result.WarningDiagnostics...),
+	}
+	if recommendCycleCheck(result, cfg) {
+		document.NextCheckArgs = []string{"rescue", "cycles"}
 	}
 	if warning := existingIssueWarning(timings.ValidationResult); warning != "" {
 		document.Warnings = append(document.Warnings, warning)

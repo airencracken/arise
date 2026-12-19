@@ -1,9 +1,11 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	"github.com/airencracken/arise/internal/atom"
@@ -19,7 +21,7 @@ func validateConflictAlternatives(ctx context.Context, graph *resolve.DepGraph, 
 		return
 	}
 	preview, reduced := combinedPreviews(ctx, graph, targets, cfg, result)
-	checked := make(map[string]string)
+	checked := make(map[string]*alternativeEvidence)
 	for detailIndex := range result.ConflictDetails {
 		detail := &result.ConflictDetails[detailIndex]
 		validated := make([]resolve.ConflictAlternative, 0, len(detail.Alternatives))
@@ -30,15 +32,23 @@ func validateConflictAlternatives(ctx context.Context, graph *resolve.DepGraph, 
 				continue
 			}
 			key := alternative.Kind + "\x00" + alternative.Package + "\x00" + strings.Join(alternative.UseChanges, "\x00")
-			command, known := checked[key]
+			evidence, known := checked[key]
 			if !known {
-				command = validatedCommand(ctx, graph, targets, cfg, alternative)
-				checked[key] = command
+				evidence = validateAlternative(ctx, graph, targets, cfg, alternative)
+				checked[key] = evidence
 			}
-			if command == "" {
+			if evidence == nil {
 				continue
 			}
-			alternative.Command = command
+			alternative.Command = evidence.command
+			alternative.RequiresApproval = true
+			alternative.ActionCount = evidence.impact.Installs + evidence.impact.Removals
+			alternative.RemovedPackages = evidence.impact.Removed
+			alternative.Downgrades = evidence.impact.Downgrades
+			alternative.PreExisting = evidence.impact.Existing
+			if alternative.Kind != "remove-requester" {
+				alternative.PreviewOptions = []string{"--pretend"}
+			}
 			alternative.Validated = true
 			validated = append(validated, alternative)
 		}
@@ -51,9 +61,19 @@ func validateConflictAlternatives(ctx context.Context, graph *resolve.DepGraph, 
 			first.Alternatives = append(first.Alternatives, *reduced)
 		}
 	}
+	for i := range result.ConflictDetails {
+		slices.SortStableFunc(result.ConflictDetails[i].Alternatives, func(a, b resolve.ConflictAlternative) int {
+			return cmp.Or(cmp.Compare(len(a.RemovedPackages), len(b.RemovedPackages)), cmp.Compare(len(a.Downgrades), len(b.Downgrades)))
+		})
+	}
 }
 
-func validatedCommand(ctx context.Context, graph *resolve.DepGraph, targets []string, cfg resolve.ResolveConfig, alternative resolve.ConflictAlternative) string {
+type alternativeEvidence struct {
+	command string
+	impact  *repairImpact
+}
+
+func validateAlternative(ctx context.Context, graph *resolve.DepGraph, targets []string, cfg resolve.ResolveConfig, alternative resolve.ConflictAlternative) *alternativeEvidence {
 	var command string
 	var candidate *resolve.ResolveResult
 	var candidateTargets []string
@@ -63,47 +83,48 @@ func validatedCommand(ctx context.Context, graph *resolve.DepGraph, targets []st
 		candidateCfg.PortageConfig = configWithPackageUse(cfg.PortageConfig, alternative.Package, alternative.UseChanges)
 		candidateTargets = append([]string(nil), targets...)
 		resolved, err := resolve.ResolveContext(ctx, graph, candidateTargets, candidateCfg)
-		if err != nil || resolved == nil || !resolved.Verified || len(resolved.Conflicts) != 0 {
-			return ""
+		if err != nil || resolved == nil || !resolved.Verified || len(resolved.Conflicts) != 0 || len(resolved.Install) == 0 {
+			return nil
 		}
 		candidate = resolved
 		command = fmt.Sprintf("%s %s", alternative.Package, strings.Join(alternative.UseChanges, " "))
 	case "remove-requester":
 		if !explicitRemovalCandidate(targets, cfg.WorldSet, alternative.Package) {
-			return ""
+			return nil
 		}
 		removal, ok := exactInstalledRemoval(graph, alternative.Package)
 		if !ok {
-			return ""
+			return nil
 		}
 		removal.Reason = "validated conflict alternative"
 		candidateTargets = targetsWithoutPackage(targets, alternative.Package)
 		if len(candidateTargets) == 0 {
-			return ""
+			return nil
 		}
 		verified, err := resolve.ResolveContext(ctx, graph, candidateTargets, candidateCfg)
-		if err != nil || verified == nil || !verified.Verified || len(verified.Conflicts) != 0 {
-			return ""
+		if err != nil || verified == nil || !verified.Verified || len(verified.Conflicts) != 0 || verified.Incomplete != nil || len(verified.Uninstall) != 0 {
+			return nil
 		}
 		transaction, verifyErr := resolve.VerifyTransaction(graph, verified.Install, []resolve.PkgAction{removal}, candidateCfg)
-		if verifyErr != nil || transaction == nil {
-			return ""
+		// A removal needs both the resolver's exact transaction check and
+		// the independent audit. Never promote a rejected transaction.
+		if verifyErr != nil || transaction == nil || !transaction.Verified {
+			return nil
 		}
-		// The independent validator classifies unchanged baseline
-		// breakage separately; it remains the authority for whether
-		// this alternative introduces any new invalid state.
-		transaction.Verified = true
-		transaction.Verification = resolve.VerificationVerified
 		candidate = transaction
 		command = fmt.Sprintf("arise deselect %s && arise uninstall %s", alternative.Package, removal.Atom.String())
 	default:
-		return ""
+		return nil
 	}
 	audit, err := prepareIndependentPlanAudit(graph, candidate, candidateTargets, candidateCfg)
-	if err != nil || audit == nil || !audit.validate().Valid || ctx.Err() != nil {
-		return ""
+	if err != nil || audit == nil || candidate.Incomplete != nil || ctx.Err() != nil {
+		return nil
 	}
-	return command
+	check := audit.validate()
+	if !check.Valid || ctx.Err() != nil {
+		return nil
+	}
+	return &alternativeEvidence{command, impactOf(candidate, check.PreExisting)}
 }
 
 func exactInstalledRemoval(graph *resolve.DepGraph, cp string) (resolve.PkgAction, bool) {
@@ -191,6 +212,10 @@ func printResolutionChoices(w io.Writer, result *resolve.ResolveResult, cfg reso
 	}
 	if len(result.Conflicts) > 0 {
 		fmt.Fprintln(w, "\nConflicts:")
+		if recommendCycleCheck(result, cfg) {
+			fmt.Fprintln(w, "  An installed package still needs a library or tool that the update would replace.")
+			fmt.Fprintln(w, "  Run arise rescue cycles with the same paths to check temporary removals and reinstalls. This check makes no changes.")
+		}
 		if !cfg.Verbose && printGroupedUseConflicts(w, result) {
 			return
 		}
@@ -248,8 +273,14 @@ func printResolutionChoices(w io.Writer, result *resolve.ResolveResult, cfg reso
 						printPreview(w, &alternative, cfg.Verbose)
 					case "package-use", "requester-use":
 						fmt.Fprintf(w, "      add to package.use: %s\n", alternative.Command)
+						for _, d := range alternative.Downgrades {
+							fmt.Fprintf(w, "      Downgrade %s\n", reportText(d))
+						}
+						if len(alternative.RemovedPackages) > 0 {
+							fmt.Fprintf(w, "      Would remove %s\n", reportText(strings.Join(alternative.RemovedPackages, ", ")))
+						}
 					case "remove-requester":
-						fmt.Fprintf(w, "      command: %s\n", alternative.Command)
+						fmt.Fprintf(w, "      Would remove %s. Review the removal separately before changing world.\n", reportText(strings.Join(alternative.RemovedPackages, ", ")))
 					}
 				}
 			}

@@ -27,6 +27,12 @@ type cycleProjection struct {
 	Existing  int          `json:"pre_existing_violations"`
 }
 
+func recommendCycleCheck(r *resolve.ResolveResult, cfg resolve.ResolveConfig) bool {
+	return (r.ReplacementCycle || r.DeferredUpdates != nil) && r.Incomplete == nil &&
+		previewSupported(cfg) && !cfg.UsePkg && !cfg.UsePkgOnly && !cfg.GetBinPkg && !cfg.GetBinPkgOnly &&
+		cfg.IgnoreBuiltSlotOperatorDeps != "y"
+}
+
 func rescueCycles(ctx context.Context, args []string) error {
 	if len(args) != 0 || *savePlan != "" || *approvePlan != "" || *approvePlanSHA256 != "" {
 		return fmt.Errorf("rescue cycles only previews a deep source update of @world. It takes no targets or approvals")
@@ -78,7 +84,7 @@ func projectCycles(ctx context.Context, s repairScenario) (cycleProjection, erro
 	before := s.nodes.ToResolveGraph()
 	original, seeds, err := resolve.InspectWorldCycles(ctx, before, cfg)
 	if err != nil {
-		if hints := movedKeywordHints(ctx, before, []string{"@world"}, cfg, original); len(hints) > 0 {
+		if hints := repairHints(repairSuggestions(ctx, nil, before, []string{"@world"}, cfg, original), []string{"@world"}, cfg); len(hints) > 0 {
 			return p, fmt.Errorf("%w\n%s", err, strings.Join(hints, "\n"))
 		}
 		return p, err

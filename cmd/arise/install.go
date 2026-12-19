@@ -469,6 +469,45 @@ func printResolveTargets(targets []string, cfg resolve.ResolveConfig) {
 	fmt.Printf("Resolving dependencies for: %s%s\n", strings.Join(targets, ", "), flagStr)
 }
 
+func diagnoseConflicts(ctx context.Context, progress *terminalProgress, nodes graph.ResolverNodes, g *resolve.DepGraph, targets []string, cfg resolve.ResolveConfig, r *resolve.ResolveResult) ([]repairSuggestion, []string) {
+	if r == nil || len(r.Conflicts) == 0 || ctx.Err() != nil {
+		return nil, nil
+	}
+	progress.setStatus("Validating conflict alternatives...")
+	validateConflictAlternatives(ctx, g, targets, cfg, r)
+	cfg.AllowWorldHolds = true
+	items := repairSuggestions(ctx, nodes, g, targets, cfg, r)
+	hints := repairHints(items, targets, cfg)
+	r.Warnings = append(r.Warnings, hints...)
+	return items, hints
+}
+
+func reportResolutionFailure(err error, repairMessages []string, cfg resolve.ResolveConfig, result *resolve.ResolveResult) {
+	fmt.Fprintf(os.Stderr, "%v\n", err)
+	if !*jsonOutput {
+		for _, hint := range repairMessages {
+			fmt.Fprintln(os.Stderr, hint)
+		}
+	}
+
+	// --autounmask-write: generate unmask/license entries on failure
+	if cfg.AutoUnmaskWrite && *autoUnmaskW {
+		if err := resolve.AutoUnmask(result.Conflicts, *portageConfigRoot); err != nil {
+			fmt.Fprintf(os.Stderr, "auto-unmask: %v\n", err)
+		} else {
+			fmt.Printf("Auto-unmask entries written to %s/package.unmask/\n", *portageConfigRoot)
+		}
+		if err := resolve.AutoAcceptLicense(result.Conflicts, *portageConfigRoot); err != nil {
+			fmt.Fprintf(os.Stderr, "autounmask-write: %v\n", err)
+		} else {
+			fmt.Printf("Auto-accept-license entries written to %s/package.license/\n", *portageConfigRoot)
+		}
+		if err := resolve.AutoUseChanges(result.Conflicts, *portageConfigRoot); err != nil {
+			fmt.Fprintf(os.Stderr, "autounmask-write USE: %v\n", err)
+		}
+	}
+}
+
 func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveConfig) {
 	jsonMode := *jsonOutput
 	rootDir := commandEnv("ROOT", "/")
@@ -678,17 +717,13 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 	stageStarted = time.Now()
 	progress.setStatus("Solving dependency graph...")
 	var result *resolve.ResolveResult
+	var suggestions []repairSuggestion
+	var repairMessages []string
 	if err == nil {
 		updateCfg := cfg
 		updateCfg.AllowWorldHolds = true
 		result, err = resolve.ResolveContext(resolveCtx, rg, targets, updateCfg)
-	}
-	var keywordHints []string
-	if result != nil && len(result.Conflicts) != 0 && commandContext.Err() == nil {
-		progress.setStatus("Validating conflict alternatives...")
-		validateConflictAlternatives(resolveCtx, rg, targets, cfg, result)
-		keywordHints = movedKeywordHints(resolveCtx, rg, targets, cfg, result)
-		result.Warnings = append(result.Warnings, keywordHints...)
+		suggestions, repairMessages = diagnoseConflicts(resolveCtx, progress, nodes, rg, targets, cfg, result)
 	}
 	solverDuration := time.Since(stageStarted)
 	if closeErr := db.Close(); closeErr != nil {
@@ -754,7 +789,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 	if jsonMode || *savePlan != "" {
 		var encoded bytes.Buffer
 		if jsonErr := writePlanJSON(&encoded, targets, cfg, result, err, planTimings{
-			Schedule: schedule, Total: resolutionDuration, Index: openDuration, State: stateDuration, Graph: graphDuration, Solver: solverDuration,
+			Suggestions: suggestions, Schedule: schedule, Total: resolutionDuration, Index: openDuration, State: stateDuration, Graph: graphDuration, Solver: solverDuration,
 			StateFingerprint: stateFingerprintDuration, StateSHA256: stateSHA256,
 			Validation: func() *independentPlanAudit {
 				if *includeValidationFixture {
@@ -801,31 +836,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 	}
 	printResolutionChoices(os.Stdout, result, cfg)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "%v\n", err)
-		if !jsonMode {
-			for _, hint := range keywordHints {
-				fmt.Fprintln(os.Stderr, hint)
-			}
-		}
-
-		// --autounmask-write: generate unmask/license entries on failure
-		if cfg.AutoUnmaskWrite {
-			if *autoUnmaskW {
-				if err := resolve.AutoUnmask(result.Conflicts, *portageConfigRoot); err != nil {
-					fmt.Fprintf(os.Stderr, "auto-unmask: %v\n", err)
-				} else {
-					fmt.Printf("Auto-unmask entries written to %s/package.unmask/\n", *portageConfigRoot)
-				}
-				if err := resolve.AutoAcceptLicense(result.Conflicts, *portageConfigRoot); err != nil {
-					fmt.Fprintf(os.Stderr, "autounmask-write: %v\n", err)
-				} else {
-					fmt.Printf("Auto-accept-license entries written to %s/package.license/\n", *portageConfigRoot)
-				}
-				if err := resolve.AutoUseChanges(result.Conflicts, *portageConfigRoot); err != nil {
-					fmt.Fprintf(os.Stderr, "autounmask-write USE: %v\n", err)
-				}
-			}
-		}
+		reportResolutionFailure(err, repairMessages, cfg, result)
 		exitAfterRuntimeProfiles(1)
 	}
 	if planAudit != nil {

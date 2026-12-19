@@ -1,8 +1,6 @@
 package main
 
 import (
-	"context"
-	"fmt"
 	"maps"
 	"path/filepath"
 	"slices"
@@ -12,39 +10,38 @@ import (
 	"github.com/airencracken/arise/internal/resolve"
 )
 
-// The installed record may have moved while a local keyword rule still
-// names the original package. Only report evidence from its own repository.
-func movedKeywordHints(ctx context.Context, g *resolve.DepGraph, targets []string, request resolve.ResolveConfig, r *resolve.ResolveResult) []string {
-	cfg := request.PortageConfig
-	if r == nil || cfg == nil || len(cfg.PackageAcceptKeywords) == 0 {
-		return nil
-	}
-	owners := map[string]bool{}
-	for _, detail := range r.ConflictDetails {
-		if detail.Kind != "slot-conflict" {
-			continue
-		}
-		for _, req := range detail.Requirements {
-			if cp, ok := strings.CutPrefix(req.Reason, "dependency of "); ok {
-				owners[cp] = true
+// Only use names traced to this specific conflict. A similarly named
+// package in another category or repository is not evidence of a move.
+func conflictOwners(r *resolve.ResolveResult, kinds ...string) []string {
+	var names []string
+	for _, d := range r.ConflictDetails {
+		if slices.Contains(kinds, d.Kind) {
+			names = append(names, d.Package)
+			for _, req := range d.Requirements {
+				if cp, ok := strings.CutPrefix(req.Reason, "dependency of "); ok {
+					names = append(names, cp)
+				}
 			}
 		}
 	}
-	if len(owners) == 0 {
-		return nil
+	slices.Sort(names)
+	return slices.Compact(names)
+}
+
+func (s *suggestionSearch) moves(owners []string) {
+	cfg := s.cfg.PortageConfig
+	if cfg == nil || len(owners) == 0 || len(cfg.PackageAcceptKeywords)+len(cfg.PackageUse) == 0 {
+		return
 	}
 	repos, err := maintainMoveInstRepositories(*repoPath, *portageConfigRoot)
 	if err != nil {
-		return nil
+		return
 	}
-	var hints []string
-	var lines []portage.ConfigLine
-	loaded := false
-	tried := false
+	sources := map[string][]portage.ConfigLine{}
 	for _, repo := range repos {
 		installed := map[string]bool{}
-		for cp := range owners {
-			if n := g.Packages[cp]; n != nil {
+		for _, cp := range owners {
+			if n := s.g.Packages[cp]; n != nil {
 				for _, v := range n.Versions {
 					if v.Installed && v.Repository == repo.Name {
 						installed[cp] = true
@@ -56,51 +53,55 @@ func movedKeywordHints(ctx context.Context, g *resolve.DepGraph, targets []strin
 			continue
 		}
 		rules, err := portage.ReadRepositoryUpdates(repo.Root)
-		if err != nil {
+		if err != nil || len(rules) == 0 {
 			continue
 		}
-		for _, old := range slices.Sorted(maps.Keys(cfg.PackageAcceptKeywords)) {
-			cp := portage.MovedPackage(old, rules)
-			if old == cp || !installed[cp] {
-				continue
+		for _, family := range []string{"package.accept_keywords", "package.use"} {
+			var names []string
+			if family == "package.use" {
+				names = slices.Sorted(maps.Keys(cfg.PackageUse))
+			} else {
+				names = slices.Sorted(maps.Keys(cfg.PackageAcceptKeywords))
 			}
-			if _, ok := cfg.PackageAcceptKeywords[cp]; ok {
-				continue
-			}
-			if !loaded {
-				lines, _ = portage.ReadConfigLines(filepath.Join(*portageConfigRoot, "package.accept_keywords"))
-				loaded = true
-			}
-			hint := fmt.Sprintf("%s moved %s to %s. Review package.accept_keywords for %s.", reportText(repo.Name), reportText(old), reportText(cp), reportText(old))
-			if line, policy := movedKeywordPolicy(cfg, lines, old, cp); policy != nil {
-				current := strings.Join(strings.Fields(line.Text), " ")
-				hint = fmt.Sprintf("%s moved %s to %s. The old keyword rule no longer applies.\n  Review   %s:%d\n  Replace  %s\n  With     %s",
-					reportText(repo.Name), reportText(old), reportText(cp), reportText(line.Path), line.Number, reportText(current), reportText(cp+current[len(old):]))
-				if !tried && len(targets) > 0 && previewSupported(request) && ctx.Err() == nil {
-					// Bound extra work to one independent attempt, even if several rules are stale.
-					tried = true
-					trial := request
-					trial.PortageConfig = policy
-					hint += previewMovedKeyword(ctx, g, targets, trial, cp)
+			for _, old := range names {
+				cp := portage.MovedPackage(old, rules)
+				if _, exists := slices.BinarySearch(names, cp); old == cp || !installed[cp] || exists {
+					continue
 				}
-				hint += "\n  " + keywordPreviewCommand(targets, request)
+				if _, ok := sources[family]; !ok {
+					sources[family], _ = portage.ReadConfigLines(filepath.Join(*portageConfigRoot, family))
+				}
+				item := repairSuggestion{Kind: "stale-keyword-rule", Package: cp, PreviousPackage: old, Repository: repo.Name, Status: "ambiguous"}
+				if family == "package.use" {
+					item.Kind = "stale-use-rule"
+				}
+				trial := s.cfg
+				line, policy := movedRulePolicy(cfg, sources[family], family, old, cp)
+				if policy != nil {
+					item.Status = "not-checked"
+					item.Source = &ruleSource{Path: line.Path, Line: line.Number}
+					item.Change = &policyChange{Family: family, Before: line.Text, After: cp + line.Text[len(old):]}
+					trial.PortageConfig = policy
+				}
+				s.check(item, trial, s.targets)
 			}
-			hints = append(hints, hint)
 		}
 	}
-	slices.Sort(hints)
-	return slices.Compact(hints)
 }
 
 // A map loses incremental changes and their order. Only offer a one-line
 // edit if the physical source still matches one unambiguous loaded rule.
-func movedKeywordPolicy(cfg *portage.Config, lines []portage.ConfigLine, old, cp string) (portage.ConfigLine, *portage.Config) {
+func movedRulePolicy(cfg *portage.Config, lines []portage.ConfigLine, family, old, cp string) (portage.ConfigLine, *portage.Config) {
 	var empty portage.ConfigLine
-	if len(lines) != len(cfg.PackageAcceptKeywordRules) {
+	rules := cfg.PackageAcceptKeywordRules
+	if family == "package.use" {
+		rules = cfg.PackageUseRules
+	}
+	if len(lines) != len(rules) {
 		return empty, nil
 	}
 	index := -1
-	for i, rule := range cfg.PackageAcceptKeywordRules {
+	for i, rule := range rules {
 		fields := strings.Fields(lines[i].Text)
 		if len(fields) == 0 || fields[0] != rule.Atom || !slices.Equal(fields[1:], rule.Flags) || rule.Atom == cp {
 			return empty, nil
@@ -112,42 +113,30 @@ func movedKeywordPolicy(cfg *portage.Config, lines []portage.ConfigLine, old, cp
 			index = i
 		}
 	}
-	if index < 0 || strings.TrimSpace(lines[index].Text[len(old):]) != cfg.PackageAcceptKeywords[old] {
+	if index < 0 {
 		return empty, nil
 	}
 	policy := *cfg
+	if family == "package.use" {
+		if !slices.Equal(rules[index].Flags, cfg.PackageUse[old]) {
+			return empty, nil
+		}
+		policy.PackageUse = maps.Clone(cfg.PackageUse)
+		delete(policy.PackageUse, old)
+		policy.PackageUse[cp] = cfg.PackageUse[old]
+		policy.PackageUseRules = slices.Clone(rules)
+		policy.PackageUseRules[index].Atom = cp
+		return lines[index], &policy
+	}
+	if strings.TrimSpace(lines[index].Text[len(old):]) != cfg.PackageAcceptKeywords[old] {
+		return empty, nil
+	}
 	policy.PackageAcceptKeywords = maps.Clone(cfg.PackageAcceptKeywords)
 	delete(policy.PackageAcceptKeywords, old)
 	policy.PackageAcceptKeywords[cp] = cfg.PackageAcceptKeywords[old]
 	policy.PackageAcceptKeywordRules = slices.Clone(cfg.PackageAcceptKeywordRules)
 	policy.PackageAcceptKeywordRules[index].Atom = cp
 	return lines[index], &policy
-}
-
-func previewMovedKeyword(ctx context.Context, g *resolve.DepGraph, targets []string, cfg resolve.ResolveConfig, cp string) string {
-	cfg.Pretend, cfg.AllowWorldHolds = true, true
-	plan, err := resolve.ResolveContext(ctx, g, targets, cfg)
-	const unresolved = "\n  Could not verify a plan with this change alone."
-	if err != nil || plan == nil || !plan.Verified || len(plan.Conflicts) != 0 {
-		return unresolved
-	}
-	check := validatedPreview(ctx, g, plan, targets, cfg)
-	if check == nil {
-		return unresolved
-	}
-	for _, action := range plan.Install {
-		if action.Atom != nil && action.Atom.CP() == cp {
-			summary := fmt.Sprintf("\n  Verified preview with %s  |  %s  |  %s", reportText(action.Atom.CPV()), reportCount(len(plan.Install), "install"), reportCount(len(plan.Uninstall), "removal"))
-			if d := plan.DeferredUpdates; d != nil {
-				summary += "  |  " + reportCount(len(d.Packages), "deferred update")
-			}
-			if warning := existingIssueWarning(check); warning != "" {
-				summary += "\n  " + warning
-			}
-			return summary
-		}
-	}
-	return ""
 }
 
 func keywordPreviewCommand(targets []string, cfg resolve.ResolveConfig) string {

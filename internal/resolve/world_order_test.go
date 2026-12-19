@@ -69,6 +69,9 @@ func TestWorldOrderPreservesRequests(t *testing.T) {
 				c.WorldSet.Entries = append(c.WorldSet.Entries, "cat/missing")
 			}
 			res, err := Resolve(g, targets, c)
+			if res != nil && res.ReplacementCycle != (tc == "pinned" || tc == "system" || tc == "empty remainder") {
+				t.Fatalf("unexpected replacement cycle evidence: %v", res.ReplacementCycle)
+			}
 			if err == nil && (res.Verified || len(res.Conflicts) == 0 || strings.Contains(strings.Join(res.Warnings, " "), "deferred")) {
 				t.Fatalf("unexpected partial success: %+v", res)
 			}

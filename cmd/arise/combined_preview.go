@@ -186,7 +186,7 @@ func validatedPreview(ctx context.Context, graph *resolve.DepGraph, candidate *r
 
 func previewAdvice(target string, count int, lines []string) *resolve.ConflictAlternative {
 	return &resolve.ConflictAlternative{
-		Kind: "combined-preview", Package: target, Validated: true,
+		Kind: "combined-preview", Package: target, Validated: true, RequiresApproval: true,
 		Summary:        fmt.Sprintf("Preview the same targets with --pretend --update --complete-graph (%d actions, %d package.use entries)", count, len(lines)),
 		PreviewOptions: []string{"--pretend", "--update", "--complete-graph"}, PackageUse: lines, ActionCount: count,
 	}

@@ -36,15 +36,23 @@ func InspectWorldCycles(ctx context.Context, g *DepGraph, cfg ResolveConfig) (*R
 	return result, result.cycleConsumers, nil
 }
 
+// A confirmed replacement cycle can block the entire request. Keep that
+// evidence separate from permission to retry or to inspect removal targets.
+type worldOrderEvidence struct {
+	holds     map[worldSlot]bool
+	consumers []string
+	cycle     bool
+}
+
 // Only an update of the entire world may retain installed versions on a
 // phase conflict. Never relax an explicit request, repair, or saved plan.
-func (r *resolver) worldOrderAlternatives(targets []string, roots []*atom.Atom, actions, removals []PkgAction) (map[worldSlot]bool, []string) {
+func (r *resolver) worldOrderAlternatives(targets []string, roots []*atom.Atom, actions, removals []PkgAction) worldOrderEvidence {
 	c := r.config
 	if (!c.AllowWorldHolds && !c.inspectWorldCycles) || len(r.phaseFailures) == 0 || len(r.phaseFailures) != len(r.conflicts) ||
 		len(targets) != 1 || targets[0] != "@world" || len(removals) != 0 ||
 		!c.Update || !c.Deep || !c.CompleteGraph || c.EmptyTree || c.Reinstall || c.Resume ||
 		c.OnlyDeps || c.FetchOnly || c.PythonRepair != "" || c.heldSlots != nil {
-		return nil, nil
+		return worldOrderEvidence{}
 	}
 
 	// A cycle alone is harmless. Require an actual phase failure and
@@ -75,7 +83,7 @@ func (r *resolver) worldOrderAlternatives(targets []string, roots []*atom.Atom, 
 	seen := make(map[int]bool)
 	for _, i := range r.phaseFailures {
 		if i < 0 || i >= len(actions) || len(blocked[component[i]]) == 0 {
-			return nil, nil
+			return worldOrderEvidence{}
 		}
 		group := component[i]
 		if !seen[group] {
@@ -92,16 +100,16 @@ func (r *resolver) worldOrderAlternatives(targets []string, roots []*atom.Atom, 
 			}
 			a := actions[i]
 			if normalizedActionDomain(a.Domain) != DomainROOT || a.InstalledVersion == "" || a.InstalledSlot != a.Slot || a.AlsoReplacesSlot != "" {
-				return nil, nil
+				return worldOrderEvidence{}
 			}
 			cpvs = append(cpvs, a.Atom.CP()+"-"+a.InstalledVersion)
 		}
 		sort.Strings(cpvs)
-		return nil, cpvs
+		return worldOrderEvidence{consumers: cpvs}
 	}
 	held := r.holdWorldProviders(actions, providers, members)
 	if len(held) == 0 || len(held) == len(actions) {
-		return nil, nil
+		return worldOrderEvidence{cycle: true}
 	}
 	for _, root := range roots {
 		for slot := range held {
@@ -110,15 +118,15 @@ func (r *resolver) worldOrderAlternatives(targets []string, roots []*atom.Atom, 
 			}
 			node := r.installedNode(slot.cp, DomainROOT)
 			if node == nil {
-				return nil, nil
+				return worldOrderEvidence{cycle: true}
 			}
 			old := node.GetInstalledVersionForSlot(slot.slot)
 			if old == nil || !versionAtomMatches(node.Atom, root, old, installedFlags(old)) {
-				return nil, nil
+				return worldOrderEvidence{cycle: true}
 			}
 		}
 	}
-	return held, nil
+	return worldOrderEvidence{holds: held, cycle: true}
 }
 
 func (r *resolver) holdWorldProviders(actions []PkgAction, providers, members []int) map[worldSlot]bool {

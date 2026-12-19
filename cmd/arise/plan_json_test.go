@@ -196,7 +196,7 @@ func TestWorldDeferralIsVisibleAndBoundToApproval(t *testing.T) {
 		t.Fatal(err)
 	}
 	var plan jsonPlan
-	if err := json.Unmarshal(out.Bytes(), &plan); err != nil || !reflect.DeepEqual(plan.DeferredUpdates, d) || plan.PlanSHA256 == "" || plan.PlanSHA256 == full {
+	if err := json.Unmarshal(out.Bytes(), &plan); err != nil || !reflect.DeepEqual(plan.DeferredUpdates, d) || !reflect.DeepEqual(plan.NextCheckArgs, []string{"rescue", "cycles"}) || plan.PlanSHA256 == "" || plan.PlanSHA256 == full {
 		t.Fatalf("missing deferral or authorization: %v %s", err, out.String())
 	}
 	out.Reset()

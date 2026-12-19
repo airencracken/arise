@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -121,4 +122,8 @@ func TestMovedKeywordCommandPreservesConfigRoot(t *testing.T) {
 	if strings.Contains(command(), "@world") {
 		t.Fatal(command())
 	}
+}
+
+func movedKeywordHints(ctx context.Context, g *resolve.DepGraph, targets []string, cfg resolve.ResolveConfig, r *resolve.ResolveResult) []string {
+	return repairHints(repairSuggestions(ctx, nil, g, targets, cfg, r), targets, cfg)
 }

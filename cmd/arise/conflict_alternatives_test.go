@@ -35,7 +35,7 @@ func TestValidateConflictAlternativesReResolvesAndIndependentlyValidates(t *test
 		t.Fatalf("validated alternatives = %#v", result.ConflictDetails)
 	}
 	for _, alternative := range result.ConflictDetails[0].Alternatives {
-		if !alternative.Validated || alternative.Command == "" {
+		if !alternative.Validated || alternative.Command == "" || !alternative.RequiresApproval || alternative.ActionCount == 0 || !slices.Equal(alternative.PreviewOptions, []string{"--pretend"}) {
 			t.Fatalf("unvalidated advice escaped: %#v", alternative)
 		}
 	}
@@ -387,5 +387,30 @@ func TestSlotConflictShowsConstraintsByDefault(t *testing.T) {
 	printResolutionChoices(&out, r, resolve.ResolveConfig{})
 	if strings.Count(out.String(), "sci-ml/llama-cpp requires llvm-runtimes/openmp:0/22.1=") != 1 || !strings.Contains(out.String(), "llvm-runtimes/clang-runtime requires >=llvm-runtimes/openmp-23") {
 		t.Fatal(out.String())
+	}
+}
+
+func TestRemovalAlternativeNamesPackageAndProtectsConsumers(t *testing.T) {
+	_, cfg := effortFixture(0)
+	g := resolve.NewDepGraph()
+	old := g.AddVersionFromRepository("cat/old", "1", "0", "0", true, nil, "amd64", "gentoo")
+	newPkg := g.AddVersionFromRepository("cat/new", "1", "0", "0", false, nil, "amd64", "gentoo")
+	old.InstalledEAPI, old.InstalledDepsKnown = "8", true
+	newPkg.EAPI, newPkg.DependencyMetadataKnown = "8", true
+	test := func() []resolve.ConflictAlternative {
+		result := &resolve.ResolveResult{ConflictDetails: []resolve.ConflictDetail{{
+			Kind: "use-change", Alternatives: []resolve.ConflictAlternative{{Kind: "remove-requester", Package: "cat/old"}},
+		}}}
+		validateConflictAlternatives(t.Context(), g, []string{"cat/old", "cat/new"}, cfg, result)
+		return result.ConflictDetails[0].Alternatives
+	}
+	got := test()
+	if len(got) != 1 || !got[0].RequiresApproval || !slices.Equal(got[0].RemovedPackages, []string{"cat/old-1"}) || got[0].ActionCount != 2 {
+		t.Fatalf("missing removal impact: %+v", got)
+	}
+	client := g.AddVersionFromRepository("cat/client", "1", "0", "0", true, nil, "amd64", "gentoo")
+	client.InstalledEAPI, client.InstalledDepsKnown, client.InstalledRdepend = "8", true, "cat/old"
+	if got := test(); len(got) > 0 {
+		t.Fatalf("offered removal despite a retained consumer: %+v", got)
 	}
 }
