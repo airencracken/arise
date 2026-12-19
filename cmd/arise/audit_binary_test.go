@@ -83,6 +83,64 @@ func TestAuditBinaryHosted(t *testing.T) {
 	}
 }
 
+func TestAuditBinaryInstalledHookBlocker(t *testing.T) {
+	root := cleanupFixture(t)
+	db, err := os.OpenRoot(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	cfg, err := portage.LoadEffectiveConfig(*portageConfigRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := vdb.Package{Category: "cat", Package: "client", Version: "1", Slot: "0", Repository: "gentoo", PhaseEnvABI: "4"}
+	src := auditSource{name: "local", lookup: func(string) ([]*binpkg.BinPkgInfo, error) {
+		return []*binpkg.BinPkgInfo{{Category: "cat", Package: "client", Version: "2", Slot: "0", Repository: "gentoo", EAPI: "8"}}, nil
+	}}
+	for phases, blocked := range map[string]bool{"pkg_postrm": true, "setup postinst": true, "compile install": false} {
+		if err := os.WriteFile(filepath.Join(root, p.CPV(), "DEFINED_PHASES"), []byte(phases), 0644); err != nil {
+			t.Fatal(err)
+		}
+		var row worldAuditRow
+		if err := row.appendBinaries(db, cfg, p, []auditSource{src}); err != nil {
+			t.Fatal(err)
+		}
+		c := row.Binaries[0]
+		if (c.Preview == "") != blocked || strings.Contains(strings.Join(c.Blockers, " "), "phase ABI 4") != blocked {
+			t.Fatalf("phases %s: %+v", phases, c)
+		}
+	}
+}
+
+func TestAuditBinarySignedPreview(t *testing.T) {
+	required, keyring := *binpkgRequireSignature, *binpkgTrustedKeyring
+	defer func() { *binpkgRequireSignature, *binpkgTrustedKeyring = required, keyring }()
+	p := vdb.Package{Category: "cat", Package: "demo", Version: "2", Slot: "0", Repository: "gentoo"}
+	b := &binpkg.BinPkgInfo{Category: "cat", Package: "demo", Version: "2", Slot: "0", Repository: "gentoo", EAPI: "8", DefinedPhases: "postinst", Path: "/cache/demo-2-1.gpkg.tar"}
+	h := auditSource{name: "https://example.org", configured: true}
+	check := func(want string) {
+		t.Helper()
+		c := h.compare(p, nil, []*binpkg.BinPkgInfo{b})
+		if c.Preview != want || (len(c.Blockers) > 0) != (want == "") {
+			t.Fatalf("unexpected audit result %+v", c)
+		}
+	}
+	*binpkgRequireSignature = false
+	check("")
+	*binpkgRequireSignature = true
+	for _, invalid := range []string{"", "relative", "/bad\npath"} {
+		*binpkgTrustedKeyring = invalid
+		check("")
+	}
+	*binpkgTrustedKeyring = "/keys/user's trust.gpg"
+	check(`arise --pretend --getbinpkgonly --binpkg-respect-use --binpkg-require-signature --binpkg-trusted-keyring '/keys/user'\''s trust.gpg' =cat/demo-2`)
+	h.name = "local"
+	check(`arise --pretend --usepkgonly --binpkg-respect-use --binpkg-require-signature --binpkg-trusted-keyring '/keys/user'\''s trust.gpg' =cat/demo-2`)
+	b.PhaseEnvABI = "legacy"
+	check("")
+}
+
 func TestAuditBinarySelection(t *testing.T) {
 	p := vdb.Package{Category: "cat", Package: "demo", Version: "2", Slot: "0", Subslot: "0", Repository: "gentoo", Use: []string{"one"}}
 	b := binpkg.BinPkgInfo{Category: "cat", Package: "demo", Version: "2", Slot: "0", Repository: "gentoo", EAPI: "8", Use: "one", CHOST: "target"}
@@ -126,7 +184,7 @@ func TestAuditWorldLocalBinary(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out, stderr bytes.Buffer
-	if code := runWorldAudit(t.Context(), []string{"--binaries", "new"}, &out, &stderr, time.Now()); code != 0 || !strings.Contains(out.String(), "arise --pretend --usepkgonly --binpkg-respect-use =cat/new-2") {
+	if code := runWorldAudit(t.Context(), []string{"--binaries", "new"}, &out, &stderr, time.Now()); code != 0 || !strings.Contains(out.String(), "arise --pretend --usepkgonly --binpkg-respect-use --binpkg-dir '"+cache+"' =cat/new-2") {
 		t.Fatalf("%d %s %s", code, out.String(), stderr.String())
 	}
 	if err := os.Symlink("/etc/passwd", filepath.Join(db, "cat/new-2/CFLAGS")); err != nil {

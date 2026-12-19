@@ -533,8 +533,9 @@ func PreflightBinaryPackageContext(ctx context.Context, atomStr string, cfg *Reb
 }
 
 type binaryPredecessor struct {
-	path, eapi string
-	snapshot   []byte
+	path, eapi    string
+	snapshot      []byte
+	portagePhases string
 }
 
 func (cfg *RebuildConfig) binaryReplacements(info *binpkg.BinPkgInfo, slot string) ([]binaryPredecessor, error) {
@@ -585,30 +586,30 @@ func (old *binaryPredecessor) inspect(trusted bool) error {
 	if err != nil {
 		return err
 	}
-	phases, err := os.ReadFile(filepath.Join(path, "DEFINED_PHASES"))
+	phases, err := readRemovalFile(path, "DEFINED_PHASES")
 	if err != nil && !os.IsNotExist(err) {
 		return err
 	}
 	old.eapi = api
 	declared := binpkg.BinaryLifecycleError(string(phases))
-	current := trusted && strings.TrimSpace(readInstalledValue(path, "ARISE_PHASE_ENV_ABI")) == portage.PhaseEnvironmentABI
-	if declared != nil && !current {
+	marker, err := readRemovalFile(path, "ARISE_PHASE_ENV_ABI")
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	current := trusted && strings.TrimSpace(string(marker)) == portage.PhaseEnvironmentABI
+	unmarked := trusted && os.IsNotExist(err)
+	if declared != nil && !current && !unmarked {
 		return declared
 	}
-	file, err := os.Open(filepath.Join(path, "environment.bz2"))
+	environment, err := readRemovalFile(path, "environment.bz2")
 	if os.IsNotExist(err) {
 		return declared
 	}
 	if err != nil {
-		return err
-	}
-	defer file.Close()
-	environment, err := io.ReadAll(io.LimitReader(bzip2.NewReader(file), maxBinaryEnvironmentBytes+1))
-	if err != nil {
 		return fmt.Errorf("rebuild: inspect installed binary replacement environment: %w", err)
 	}
-	if len(environment) > maxBinaryEnvironmentBytes {
-		return fmt.Errorf("rebuild: installed binary replacement environment exceeds limits")
+	if unmarked && declared != nil {
+		return old.inspectPortage(string(phases), environment)
 	}
 	header, functions, err := phaseproto.ParseSavedEnvironmentHeader(environment)
 	if err != nil {

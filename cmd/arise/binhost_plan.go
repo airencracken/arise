@@ -12,6 +12,7 @@ import (
 type remoteBinaryArchive struct {
 	host  string
 	entry binpkg.PackageIndexEntry
+	size  int64
 }
 
 func loadRemoteBinaryCandidates(ctx context.Context, cfg *resolve.ResolveConfig) (map[string]remoteBinaryArchive, error) {
@@ -38,7 +39,7 @@ func loadRemoteBinaryCandidates(ctx context.Context, cfg *resolve.ResolveConfig)
 			if _, exists := archives[info.Path]; exists {
 				continue
 			}
-			archives[info.Path] = remoteBinaryArchive{host: host, entry: entry}
+			archives[info.Path] = remoteBinaryArchive{host: host, entry: entry, size: info.Size}
 			cfg.RemoteBinpkgs = append(cfg.RemoteBinpkgs, info)
 		}
 	}

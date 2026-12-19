@@ -2596,6 +2596,11 @@ if (( ___ARISE_STATUS == 0 )) && [[ $___ARISE_COMMAND == discover_phases ]]; the
   for phase in pkg_pretend pkg_setup src_unpack src_prepare src_configure src_compile src_test src_install pkg_preinst pkg_postinst pkg_prerm pkg_postrm pkg_config pkg_info pkg_nofetch; do
     declare -F "$phase" >/dev/null && ___arise_emit '"kind":"phase","message":"'"$phase"'"'
   done
+	# During a verified binary install, import the Portage shell without
+	# dispatching a hook. Normal discovery has no output path.
+	if [[ ${___ARISE_SAVE_ENVIRONMENT-} ]]; then
+		___arise_save_phase_environment >>"$___ARISE_LOG_FILE" 2>&1 || ___ARISE_STATUS=$?
+	fi
 elif (( ___ARISE_STATUS == 0 )) && [[ $___ARISE_COMMAND == run_phase ]]; then
 	  (
 		___arise_run_one_phase "$___ARISE_PHASE" || exit $?

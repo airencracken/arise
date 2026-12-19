@@ -93,8 +93,10 @@ arise --pretend -K --binpkg-require-signature \
   --binpkg-trusted-keyring /etc/portage/trusted.gpg app-editors/vim
 @end example
 
-To run package hooks, Arise requires a trusted signed GPKG with a current
-Arise build environment. The incoming package supplies its setup and install
+To run binary package hooks, Arise requires a trusted signed GPKG with
+a matching Portage or current Arise saved environment.
+Only trust signers whose package code you would run as root.
+The incoming package supplies its setup and install
 hooks. Each departing package supplies its own saved removal hooks. If a
 replacement lacks usable removal hooks, review a source build.
 

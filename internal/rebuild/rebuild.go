@@ -287,6 +287,14 @@ func (c *RebuildConfig) fireProgress(stage string, current, total int) {
 	}
 }
 
+func (c *RebuildConfig) phaseNotices(events []phaseproto.Event) {
+	for _, event := range events {
+		if event.Kind == "elog" && strings.TrimSpace(event.Message) != "" {
+			c.fireNotice(event.Class, strings.TrimSpace(event.Message))
+		}
+	}
+}
+
 func (c *RebuildConfig) fireNotice(class, message string) {
 	if c.CallbackLock != nil {
 		c.CallbackLock.Lock()
@@ -746,11 +754,7 @@ func PreflightPackageContext(ctx context.Context, atomStr string, cfg *RebuildCo
 	cfg.defaultSetup, cfg.hookFree = false, false
 	cfg.firePhaseStart("pkg_pretend")
 	events, pretendErr := runPhaseWorker(ctx, pretend, cfg, phaseproto.WorkerOptions{Isolation: phaseproto.IsolationPortage})
-	for _, event := range events {
-		if event.Kind == "elog" && strings.TrimSpace(event.Message) != "" {
-			cfg.fireNotice(event.Class, strings.TrimSpace(event.Message))
-		}
-	}
+	cfg.phaseNotices(events)
 	cfg.firePhaseEnd("pkg_pretend", pretendErr)
 	if pretend.EmitMetadata && pretendErr == nil {
 		for _, event := range events {
@@ -1110,11 +1114,7 @@ func runPackageNofetch(ctx context.Context, atomStr string, eb *ebuild.Ebuild, e
 	request.SourceMetadataSHA256 = cfg.SourceMetadataSHA256
 	cfg.firePhaseStart("pkg_nofetch")
 	events, phaseErr := runPhaseWorker(ctx, request, cfg, phaseproto.WorkerOptions{Isolation: phaseproto.IsolationPortage})
-	for _, event := range events {
-		if event.Kind == "elog" && strings.TrimSpace(event.Message) != "" {
-			cfg.fireNotice(event.Class, strings.TrimSpace(event.Message))
-		}
-	}
+	cfg.phaseNotices(events)
 	cfg.firePhaseEnd("pkg_nofetch", phaseErr)
 	if phaseErr != nil {
 		diagnostics := phaseFailureDiagnostics(events, 20)
@@ -1265,11 +1265,7 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 		cfg.firePhaseStart(phaseName)
 		events, phaseErr := runPhaseWorker(phaseCtx, request, cfg, phaseproto.WorkerOptions{Isolation: phaseproto.IsolationPortage, DurableLog: packageLog})
 		packageEvents = append(packageEvents, events...)
-		for _, event := range events {
-			if event.Kind == "elog" && strings.TrimSpace(event.Message) != "" {
-				cfg.fireNotice(event.Class, strings.TrimSpace(event.Message))
-			}
-		}
+		cfg.phaseNotices(events)
 		cfg.firePhaseEnd(phaseName, phaseErr)
 		if phaseErr != nil {
 			return phaseExecutionError(cat+"/"+pf, phaseName, events, base.LogFile, phaseErr)
@@ -1324,11 +1320,7 @@ func rebuildWithPhaseProtocol(ctx context.Context, atomStr string, eb *ebuild.Eb
 				}
 				events, phaseErr := runPhaseWorker(phaseCtx, request, cfg, phaseproto.WorkerOptions{Isolation: phaseproto.IsolationPortage, DurableLog: packageLog})
 				packageEvents = append(packageEvents, events...)
-				for _, event := range events {
-					if event.Kind == "elog" && strings.TrimSpace(event.Message) != "" {
-						cfg.fireNotice(event.Class, strings.TrimSpace(event.Message))
-					}
-				}
+				cfg.phaseNotices(events)
 				cfg.firePhaseEnd(phaseName, phaseErr)
 				if phaseErr != nil {
 					return phaseExecutionError(cat+"/"+filepath.Base(path), phaseName, events, base.LogFile, phaseErr)

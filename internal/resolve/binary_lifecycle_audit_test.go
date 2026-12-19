@@ -27,6 +27,22 @@ func TestBinaryLifecycleCandidateFallsBackOrRejects(t *testing.T) {
 	}
 }
 
+func TestPortageGPKGNeedsSignedHookPolicy(t *testing.T) {
+	g := makeGraph()
+	pkg(g, "app-misc/demo", "1", "0", "0", false, nil)
+	cfg := DefaultResolveConfig()
+	cfg.UsePkgOnly, cfg.BinpkgDir = true, t.TempDir()
+	cfg.RemoteBinpkgs = []*binpkg.BinPkgInfo{{EAPI: "8", Category: "app-misc", Package: "demo", Version: "1", Slot: "0", DefinedPhases: "postinst postrm setup", Path: "/cache/demo-1-1.gpkg.tar"}}
+	if _, err := Resolve(g, []string{"app-misc/demo"}, cfg); err == nil || !strings.Contains(err.Error(), "--binpkg-require-signature") {
+		t.Fatalf("unsigned hook policy: %v", err)
+	}
+	cfg.SignedBinaryHooks = true
+	r, err := Resolve(g, []string{"app-misc/demo"}, cfg)
+	if err != nil || !r.Verified || len(r.Install) != 1 || !r.Install[0].RemoteBinary || r.Install[0].BinaryMetadataSHA256 == "" {
+		t.Fatalf("signed selection: %+v %v", r, err)
+	}
+}
+
 func TestBinaryOnlyUsesOlderRunnableBuildOfSameVersion(t *testing.T) {
 	g := makeGraph()
 	pkg(g, "app-misc/demo", "1", "0", "0", false, nil)

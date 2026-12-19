@@ -268,6 +268,9 @@ func (opts Options) packageFromVersion(cp string, version *resolve.VersionInfo, 
 	}
 	if action != nil && !installed {
 		pkg.MergeType = action.MergeType
+		if deps := action.BinaryRuntime; action.MergeType == "binary" && deps != nil {
+			dependencies["RDEPEND"], dependencies["IDEPEND"], dependencies["PDEPEND"] = deps.RDepend, deps.IDepend, deps.PDepend
+		}
 	}
 	// Package policy is consumed only by validateActionPolicy, so freeze it
 	// only for selected install actions. Evaluating every package.mask,

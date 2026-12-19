@@ -159,10 +159,23 @@ as flags can change between versions.
 For CHOST, ABI, CFLAGS, CXXFLAGS, LDFLAGS, and RUSTFLAGS, Arise compares
 recorded installed fields or, when absent, current package configuration.
 The output labels that fallback. A missing binary field stays unknown.
-Arise never runs saved shell environments. Hosted indexes may omit compiler
+The audit never runs saved shell environments. Hosted indexes may omit compiler
 flags entirely. An advertised candidate still needs dependency resolution,
 signature checks, and archive verification. A lifecycle blocker means
 Arise cannot currently use that build under the selected policy.
+
+To include signed Portage GPKGs with package hooks in your comparison, use
+the same trust settings you would use for installation.
+
+```sh
+arise --binpkg-require-signature --binpkg-trusted-keyring /etc/portage/trusted.gpg \
+  audit binary --binhost configured firefox clang
+```
+
+Suggested previews keep those settings and the selected local cache path.
+An index match cannot prove the
+archive is signed or that its saved environment is usable. Arise verifies
+both before running package hooks.
 
 ## Choose the output
 

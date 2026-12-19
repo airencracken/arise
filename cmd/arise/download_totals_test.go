@@ -12,6 +12,22 @@ import (
 	"github.com/airencracken/arise/internal/resolve"
 )
 
+func TestPlanActionDownloadSizesBinary(t *testing.T) {
+	a, err := atom.Parse("app-misc/example-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	archives := map[string]remoteBinaryArchive{"chosen": {size: 204800}, "other": {size: 42}}
+	action := resolve.PkgAction{Atom: a, BinaryPath: "chosen", MergeType: "binary"}
+	for remote, want := range map[bool]int64{true: 204800, false: 0} {
+		action.RemoteBinary = remote
+		sizes := planActionDownloadSizes([]resolve.PkgAction{action}, "", false, archives)
+		if got := sizes[resolve.ActionIdentity(action)]; got != want {
+			t.Fatalf("remote=%t got %d bytes, want %d", remote, got, want)
+		}
+	}
+}
+
 func TestPlanActionDownloadSizesDoesNotVerifyCachedContents(t *testing.T) {
 	repo, cache := t.TempDir(), t.TempDir()
 	dir := filepath.Join(repo, "app-misc", "example")
@@ -30,7 +46,7 @@ func TestPlanActionDownloadSizesDoesNotVerifyCachedContents(t *testing.T) {
 		t.Fatal(err)
 	}
 	actions := []resolve.PkgAction{{Atom: parsed, RepositoryPath: repo, SrcURI: "https://example/pkg.tar"}}
-	for _, size := range planActionDownloadSizes(actions, cache, false) {
+	for _, size := range planActionDownloadSizes(actions, cache, false, nil) {
 		if size != 0 {
 			t.Fatalf("display verified cache contents instead of estimating missing bytes: %d", size)
 		}
@@ -68,7 +84,7 @@ func BenchmarkPlanActionDownloadSizesCachedArtifact(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 	for range b.N {
-		for _, size := range planActionDownloadSizes(actions, cache, false) {
+		for _, size := range planActionDownloadSizes(actions, cache, false, nil) {
 			if size != 0 {
 				b.Fatal("cached download size changed")
 			}
@@ -93,7 +109,7 @@ func TestPlanActionDownloadSizesDeduplicatesSharedArtifact(t *testing.T) {
 		}
 		actions = append(actions, resolve.PkgAction{Atom: parsed, RepositoryPath: repo, SrcURI: "https://example/binutils.tar"})
 	}
-	sizes := planActionDownloadSizes(actions, "", false)
+	sizes := planActionDownloadSizes(actions, "", false, nil)
 	var total int64
 	for _, size := range sizes {
 		total += size

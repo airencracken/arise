@@ -10,6 +10,7 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/binpkg"
+	"github.com/airencracken/arise/internal/ebuild"
 	"github.com/airencracken/arise/internal/merge"
 	"github.com/airencracken/arise/internal/phaseproto"
 	"github.com/airencracken/arise/internal/portage"
@@ -17,12 +18,12 @@ import (
 
 func (cfg *RebuildConfig) trustedBinaryHooks(info *binpkg.BinPkgInfo) bool {
 	return cfg.BinaryPackageRequireSignature && filepath.IsAbs(cfg.BinaryPackageTrustedKeyring) &&
-		binpkg.IsGPKG(info.Path) && info.PhaseEnvABI == portage.PhaseEnvironmentABI && cfg.PhaseProtocol
+		binpkg.IsGPKG(info.Path) && binpkg.BinaryExecutionABIError(info.PhaseEnvABI) == nil && cfg.PhaseProtocol
 }
 
 func verifyBinaryHooks(info *binpkg.BinPkgInfo, metadata map[string]string, environment []byte, cfg *RebuildConfig) error {
-	if !cfg.trustedBinaryHooks(info) || metadata["ARISE_PHASE_ENV_ABI"] != portage.PhaseEnvironmentABI {
-		return fmt.Errorf("binary hooks require a trusted signed Arise GPKG and phase protocol")
+	if !cfg.trustedBinaryHooks(info) || metadata["ARISE_PHASE_ENV_ABI"] != info.PhaseEnvABI {
+		return fmt.Errorf("binary hooks require a trusted signed GPKG and phase protocol")
 	}
 	if metadata["CATEGORY"] != info.Category || metadata["PF"] != info.Package+"-"+info.Version || metadata["DEFINED_PHASES"] != info.DefinedPhases {
 		return fmt.Errorf("binary hook identity mismatch")
@@ -34,6 +35,15 @@ func verifyBinaryHooks(info *binpkg.BinPkgInfo, metadata map[string]string, envi
 	}
 	if strings.TrimSpace(metadata["repository"]) != info.Repository || metadata["EAPI"] != info.EAPI {
 		return fmt.Errorf("binary hook repository or EAPI mismatch")
+	}
+	if ebuild.HeaderEAPI(metadata[metadata["PF"]+".ebuild"]) != info.EAPI {
+		return fmt.Errorf("stored ebuild EAPI differs from binary metadata")
+	}
+	if info.PhaseEnvABI == "" {
+		if _, ok := metadata["ARISE_PHASE_ENV_ABI"]; ok {
+			return fmt.Errorf("empty binary phase ABI")
+		}
+		return verifyPortageHooks(metadata, environment)
 	}
 	header, phases, err := phaseproto.ParseSavedEnvironmentHeader(environment)
 	if err != nil || header == nil {
@@ -79,7 +89,7 @@ func prepareBinaryHooks(ctx context.Context, cfg *RebuildConfig, info *binpkg.Bi
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return nil, err
 	}
-	for _, name := range []string{pf + ".ebuild", "environment.bz2", "repository", "USE", "SLOT", "DEFINED_PHASES"} {
+	for _, name := range []string{pf + ".ebuild", "EAPI", "repository", "USE", "SLOT", "DEFINED_PHASES"} {
 		if len(files[name]) == 0 && name != "USE" {
 			return nil, fmt.Errorf("binary lifecycle requires %s", name)
 		}
@@ -93,7 +103,7 @@ func prepareBinaryHooks(ctx context.Context, cfg *RebuildConfig, info *binpkg.Bi
 			return nil, err
 		}
 	}
-	l, err := OpenInstalledLifecycle(dir, cfg)
+	l, err := openLifecycle(dir, cfg, false, m.Environment)
 	if err != nil {
 		return nil, err
 	}
@@ -112,7 +122,6 @@ func prepareBinaryHooks(ctx context.Context, cfg *RebuildConfig, info *binpkg.Bi
 	if err := os.WriteFile(l.request.Ebuild, files[pf+".ebuild"], 0600); err != nil {
 		return nil, err
 	}
-	l.requireBinaryHooks()
 	l.request.ImageDir = image
 	l.request.Env["MERGE_TYPE"] = "binary"
 	l.request.Env["REPLACING_VERSIONS"] = ""
@@ -126,6 +135,16 @@ func prepareBinaryHooks(ctx context.Context, cfg *RebuildConfig, info *binpkg.Bi
 			l.request.Env["REPLACING_VERSIONS"] = info.Version + " " + old.Version.Raw
 		}
 	}
+	if info.PhaseEnvABI == "" {
+		if err := l.importPortageHooks(ctx, info.DefinedPhases); err != nil {
+			return nil, err
+		}
+		if err := checkWorkDirSymlinks(image, l.workDir); err != nil {
+			return nil, err
+		}
+		m.VDBMetadata["ARISE_PHASE_ENV_ABI"] = portage.PhaseEnvironmentABI
+	}
+	l.requireBinaryHooks()
 	// PMS 9.2. Binary installs omit the source phases. A declared setup
 	// can change the environment even when there is no pre-install hook.
 	for _, phase := range []string{"pkg_pretend", "pkg_setup", "pkg_preinst"} {
@@ -177,11 +196,16 @@ func (cfg *RebuildConfig) binaryRemovalHooks(ctx context.Context, old binaryPred
 	if l.request.Package.PF != filepath.Base(old.path) || l.request.EAPI != old.eapi {
 		return nil, errors.Join(fmt.Errorf("installed binary removal identity or environment changed for %s", old.path), l.Close())
 	}
-	l.requireBinaryHooks()
 	// The hook belongs to the departing package, but MERGE_TYPE
 	// describes the incoming install, even for the second predecessor.
 	l.request.Env["MERGE_TYPE"] = "binary"
 	l.request.Env["REPLACED_BY_VERSION"] = version
+	if old.portagePhases != "" {
+		if err := l.importPortageHooks(ctx, old.portagePhases); err != nil {
+			return nil, errors.Join(err, l.Close())
+		}
+	}
+	l.requireBinaryHooks()
 	if l.HasPhase("pkg_prerm") {
 		target.BeforeRemoval = func() error { return l.Run(ctx, "pkg_prerm") }
 	}

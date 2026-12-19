@@ -38,7 +38,7 @@ For ebuild semantics, see [PMS conformance and remaining checks](PMS.md).
 | `-O`, `--nodeps` | same | partial | emits an unverified diagnostic plan with `skipped-nodeps`; CLI returns nonzero and refuses uncertified execution; command-level tests preserve world/resume |
 | `-o`, `--onlydeps` | same | supported | root/dependency action tests |
 | `--root-deps=VALUE` | same | partial | domain policy tested; full value matrix open |
-| `-k`, `--usepkg` | same | partial | compatible local XPAK/GPKG selection and transactional install/upgrade; trusted signed Arise GPKGs with current environments support [setup, install, and removal hooks](PMS.md#check-a-binary-replacement). Legacy hook environments and binary dependency coverage remain open |
+| `-k`, `--usepkg` | same | partial | Compatible local XPAK/GPKG selection and transactional upgrades. Trusted signed Portage and current Arise GPKGs support [setup, install, and removal hooks](PMS.md#check-a-binary-replacement). Legacy Arise environments and changed dependency alternatives remain unsupported |
 | `-K`, `--usepkgonly` | same | partial | compatible local selection rejects absent candidates or unsupported required lifecycle hooks before ROOT mutation |
 | `-g`, `--getbinpkg` | same | partial | one `Packages` index per host supplies planning candidates; source fallback during selection; archives acquired after confirmation; full binary lifecycle support remains open |
 | `-G`, `--getbinpkgonly` | same | partial | metadata-only pretend/declined-ask; confirmed dependency-plus-target acquisition and binary execution tested; unsupported required lifecycle hooks reject |

@@ -370,6 +370,7 @@ func (l *InstalledLifecycle) run(ctx context.Context, phase string, console *pha
 	request = applyPortageLifecyclePolicy(request, phase)
 	l.cfg.firePhaseStart(phase)
 	events, err := runPhaseWorker(ctx, request, l.cfg, phaseproto.WorkerOptions{Isolation: phaseproto.IsolationPortage, DurableLog: l.log, Console: console})
+	l.cfg.phaseNotices(events)
 	l.cfg.firePhaseEnd(phase, err)
 	if err != nil {
 		var details []string

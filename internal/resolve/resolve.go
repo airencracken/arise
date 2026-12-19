@@ -322,11 +322,12 @@ type PkgAction struct {
 	MaskedUseFlags       map[string]bool
 	MergeType            string // source or binary
 	BinaryPath           string
-	SourceMetadataSHA256 string           `json:",omitempty"`
-	BinaryMetadataSHA256 string           `json:",omitempty"`
-	RemoteBinary         bool             `json:",omitempty"`
-	Unsorted             bool             // if true, exclude from topological sort
-	Domain               DependencyDomain // filesystem domain receiving/removing this package
+	SourceMetadataSHA256 string                      `json:",omitempty"`
+	BinaryMetadataSHA256 string                      `json:",omitempty"`
+	BinaryRuntime        *binpkg.RuntimeDependencies `json:",omitempty"`
+	RemoteBinary         bool                        `json:",omitempty"`
+	Unsorted             bool                        // if true, exclude from topological sort
+	Domain               DependencyDomain            // filesystem domain receiving/removing this package
 	// Prerequisites are exact planned-action identities that must commit before
 	// this action may run. Edges within an unavoidable dependency cycle are
 	// omitted so a scheduler can treat the SCC as an ordered serial component.
@@ -1447,7 +1448,7 @@ func (r *resolver) planExplicitTargetsOnly(targetAtoms []*atom.Atom, oneshot boo
 			RepositoryPath: vi.RepositoryPath, EAPI: vi.EAPI, SrcURI: vi.SrcURI, Restrict: vi.Restrict, Properties: vi.Properties,
 			SourceMetadataSHA256: vi.sourceFingerprint(), IUse: vi.IUse, UseFlags: r.candidateUseFlags(node, vi),
 			MergeType: selection.kind, BinaryPath: selection.path, RemoteBinary: selection.remote,
-			BinaryMetadataSHA256: selection.metadata,
+			BinaryMetadataSHA256: selection.metadata, BinaryRuntime: selection.runtime,
 		})
 	}
 	return r.buildResult()
@@ -3108,8 +3109,8 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 			IUse:                 vi.IUse,
 			UseFlags:             r.candidateUseFlags(node, vi),
 			MergeType:            selection.kind, BinaryPath: selection.path, RemoteBinary: selection.remote,
-			BinaryMetadataSHA256: selection.metadata,
-			Domain:               actionDomain,
+			BinaryMetadataSHA256: selection.metadata, BinaryRuntime: selection.runtime,
+			Domain: actionDomain,
 		})
 		if vi.EAPIDeprecated {
 			warning := fmt.Sprintf("selected %s from %s uses deprecated EAPI %s", resolvedAtom, vi.Repository, vi.EAPI)
@@ -3332,6 +3333,7 @@ func (r *resolver) retractSupersededParent(cp, keepOwner string) {
 type mergeSelection struct {
 	kind, path, metadata string
 	remote               bool
+	runtime              *binpkg.RuntimeDependencies
 }
 
 func (r *resolver) selectMergeType(node *PkgNode, version *VersionInfo) (mergeSelection, error) {
@@ -3355,6 +3357,9 @@ func (r *resolver) selectMergeType(node *PkgNode, version *VersionInfo) (mergeSe
 		RespectUse: r.config.BinpkgRespectUse, CHOST: chost, ABI: abi,
 		Repository: version.Repository, Slot: version.Slot, Subslot: version.Subslot,
 	}
+	policy.MatchBuiltRuntime = func(info *binpkg.BinPkgInfo, builtUse map[string]bool) bool {
+		return version.DependencyMetadataKnown && matchesPortageRuntime(info, version.EAPI, *policy.ExpectedRuntime, policy.UseFlags, builtUse)
+	}
 	local, err := r.config.localBinaries(node.Atom.CP())
 	var binary *binpkg.BinPkgInfo
 	remote := false
@@ -3373,7 +3378,12 @@ func (r *resolver) selectMergeType(node *PkgNode, version *VersionInfo) (mergeSe
 		return mergeSelection{}, fmt.Errorf("binary-only: inspect %s: %w", exact, err)
 	}
 	if binary != nil && (version.Slot == "" || binary.Slot == "" || binary.Slot == version.Slot) {
-		return mergeSelection{kind: "binary", path: binary.Path, remote: remote, metadata: binary.SelectionSHA256()}, nil
+		selection := mergeSelection{kind: "binary", path: binary.Path, remote: remote, metadata: binary.SelectionSHA256()}
+		if binary.RuntimeDeps != *policy.ExpectedRuntime {
+			deps := binary.RuntimeDeps
+			selection.runtime = &deps
+		}
+		return selection, nil
 	}
 	if r.config.UsePkgOnly {
 		return mergeSelection{}, fmt.Errorf("binary-only: no usable binary package for %s", exact)
@@ -3611,7 +3621,7 @@ func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo
 	chosenEAPI := vi.EAPI
 	fields := vi.recipeDependencyFields()
 	scheduledVersion := r.packageVersionScheduled(node, vi)
-	scheduledMergeType := r.mergeTypeForVersion(node, vi)
+	scheduledMergeType, runtime := r.mergeTypeForVersion(node, vi)
 	useInstalledMetadata := purpose == inspectInstalledBindings || vi.Installed && !scheduledVersion && (!r.config.DynamicDeps || !vi.Available)
 	if useInstalledMetadata && vi.InstalledEAPI != "" {
 		chosenEAPI = vi.InstalledEAPI
@@ -3626,6 +3636,9 @@ func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo
 		fields = vi.installedDependencyFields()
 	} else {
 		flags = r.candidateUseFlags(node, vi)
+		if scheduledMergeType == "binary" && runtime != nil {
+			fields[1], fields[3], fields[4] = runtime.RDepend, runtime.IDepend, runtime.PDepend
+		}
 		if scheduledMergeType != "binary" && features.Executable {
 			if err := depstring.ValidateDeclarations(vi.IUse, vi.Keywords); err != nil {
 				return nil, fmt.Errorf("%s: %w", node.Atom.CP(), err)
@@ -4248,15 +4261,15 @@ func (r *resolver) packageVersionScheduledInDomain(node *PkgNode, vi *VersionInf
 		(action.Slot == "" || action.Slot == vi.Slot)
 }
 
-func (r *resolver) mergeTypeForVersion(node *PkgNode, vi *VersionInfo) string {
+func (r *resolver) mergeTypeForVersion(node *PkgNode, vi *VersionInfo) (string, *binpkg.RuntimeDependencies) {
 	if node == nil || node.Atom == nil || vi == nil {
-		return ""
+		return "", nil
 	}
 	action := r.toInstall[versionActionKey(node.Atom.CP(), vi)]
 	if action == nil {
-		return ""
+		return "", nil
 	}
-	return action.MergeType
+	return action.MergeType, action.BinaryRuntime
 }
 
 func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, decisionKey string, depth int) error {
@@ -4901,6 +4914,7 @@ func (r *resolver) selectRepairMerge(node *PkgNode, candidate *VersionInfo, acti
 	}
 	action.MergeType, action.BinaryPath = selection.kind, selection.path
 	action.RemoteBinary, action.BinaryMetadataSHA256 = selection.remote, selection.metadata
+	action.BinaryRuntime = selection.runtime
 	return nil
 }
 

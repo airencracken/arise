@@ -1489,14 +1489,17 @@ type CompatibilityPolicy struct {
 	RequireSupportedLifecycle bool
 	SignedHooks               bool
 	ExpectedRuntime           *RuntimeDependencies
-	UseFlags                  map[string]bool
-	IUse                      string
-	RespectUse                bool
-	CHOST                     string
-	ABI                       string
-	Repository                string
-	Slot                      string
-	Subslot                   string
+	// MatchBuiltRuntime is available only to planners that carry the
+	// archive's concrete runtime constraints through final validation.
+	MatchBuiltRuntime func(*BinPkgInfo, map[string]bool) bool
+	UseFlags          map[string]bool
+	IUse              string
+	RespectUse        bool
+	CHOST             string
+	ABI               string
+	Repository        string
+	Slot              string
+	Subslot           string
 }
 
 func FindCompatiblePackage(pkgDir string, atomStr string, policy CompatibilityPolicy) (*BinPkgInfo, error) {
@@ -1600,7 +1603,7 @@ func FindCompatibleCandidate(pkgs []*BinPkgInfo, atomStr string, policy Compatib
 			continue
 		}
 		if policy.ExpectedRuntime != nil {
-			if err := c.pkg.RuntimeDeps.check(*policy.ExpectedRuntime); err != nil {
+			if err := c.pkg.RuntimeDeps.check(*policy.ExpectedRuntime); err != nil && !policy.acceptsBuiltRuntime(c.pkg, c.useOk) {
 				rejected = err
 				continue
 			}
@@ -1620,6 +1623,11 @@ func FindCompatibleCandidate(pkgs []*BinPkgInfo, atomStr string, policy Compatib
 		return c.pkg, nil
 	}
 	return nil, rejected
+}
+
+func (p CompatibilityPolicy) acceptsBuiltRuntime(info *BinPkgInfo, sameUse bool) bool {
+	return sameUse && p.SignedHooks && p.MatchBuiltRuntime != nil &&
+		IsGPKG(info.Path) && info.PhaseEnvABI == "" && p.MatchBuiltRuntime(info, parseUseFlags(info.Use))
 }
 
 func useFlagsCompatibleInDomain(binary, selected map[string]bool, iuse string) bool {
@@ -1901,17 +1909,25 @@ func (w *brokenWriter) Close() error {
 	return w.err
 }
 
-// CheckLifecycle permits install hooks only when execution will require a
-// trusted signature and the current Arise environment format. The executor
-// must also verify the signed snapshot and its declared function table.
+// CheckLifecycle checks planning eligibility only. A Portage GPKG has no
+// Arise ABI. The executor must verify the signature, package identity, and
+// saved functions before any lifecycle code can run.
 func (b *BinPkgInfo) CheckLifecycle(signed bool) error {
 	// Archive inspection can return an absent EAPI. Never let that
 	// record bypass the execution boundary, even without package hooks.
 	if !eapis.Lookup(b.EAPI).Executable {
 		return fmt.Errorf("binpkg: unsupported EAPI %q", b.EAPI)
 	}
-	if !signed || !IsGPKG(b.Path) || b.PhaseEnvABI != portage.PhaseEnvironmentABI {
-		return BinaryLifecycleError(b.DefinedPhases)
+	if err := BinaryExecutionABIError(b.PhaseEnvABI); err != nil {
+		return err
+	}
+	if err := BinaryLifecycleError(b.DefinedPhases); err != nil {
+		if !IsGPKG(b.Path) {
+			return err
+		}
+		if !signed {
+			return fmt.Errorf("unsupported lifecycle hooks without signature verification. Use --binpkg-require-signature and --binpkg-trusted-keyring /absolute/path/to/trusted.gpg or rebuild from source")
+		}
 	}
 	return nil
 }

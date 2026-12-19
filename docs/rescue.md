@@ -819,12 +819,20 @@ archives, requires a trusted keyring, and verifies signatures. A later
 failure can leave earlier verified downloads in the cache. No rescue
 command installs these packages. Use `--pretend` to suppress downloads.
 
-For a normal binary installation, `--binpkg-require-signature` with
-`--binpkg-trusted-keyring` allows pre-install and post-install hooks
-from a signed Arise GPKG with the current phase ABI, matching declarations,
-stored ebuild, and complete saved environment. Only trust signers you would
-allow to run package code. Other required setup, pretend, and removal
-hooks still need a source build. A post-install failure can leave the
+For a normal binary installation, require signatures and supply an absolute
+path to a trusted keyring. Only trust signers whose code you would run as root.
+
+```sh
+arise --pretend --getbinpkgonly --binpkg-respect-use \
+  --binpkg-require-signature --binpkg-trusted-keyring /etc/portage/trusted.gpg \
+  sys-apps/portage
+```
+
+The preview uses your configured binhost. During installation, Arise verifies
+the archive and checks the stored ebuild, package identity, and declared hooks.
+It accepts matching Portage and current Arise environments. Removal hooks come
+from each departing package’s installed record. If that record has an older
+Arise phase ABI, review a source build. A failed `pkg_postinst` can leave the
 package committed. Check the VDB and journal before retrying.
 
 ### Reclaim abandoned build space

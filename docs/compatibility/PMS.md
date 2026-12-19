@@ -1310,7 +1310,7 @@ check that the old VDB entry and obsolete files disappear in both modes.
 Run the lifecycle tests with Go and `gpgv`. They use disposable keys and roots.
 
 ```sh
-go test ./internal/rebuild -run '^Test(PMSBinary.*Order|BinaryLifecycleRefusal|BinaryReplacementRollback)$' -count=1 -v
+go test ./internal/rebuild -run '^Test(PMSBinary.*Order|BinaryLifecycleRefusal|BinaryReplacementRollback|PortageBinary.*)$' -count=1 -v
 ```
 
 A build-only job sets `MERGE_TYPE=buildonly` starting at `pkg_pretend`.
@@ -1325,9 +1325,32 @@ arise --pretend -K --binpkg-require-signature \
   --binpkg-trusted-keyring /etc/portage/trusted.gpg app-editors/vim
 ```
 
-For hooks in a binary, require signature verification with a trusted
-keyring and a current Arise GPKG environment. The expected order for an
-upgrade with all hooks defined is
+For hooks in a binary, require signature verification with a trusted keyring.
+Arise checks Portage’s saved declarations against the GPKG metadata without
+executing them during preflight. During installation it checks the imported
+function table and saves the result in the current Arise format. A package
+with an explicit Arise ABI must already use the current version.
+
+For signed Portage builds, the [resolver](../../internal/resolve/portage_runtime.go)
+recognizes enabled dependency branches, resolved USE requirements, bound
+subslots, and an added minimum glibc or musl version. It plans and independently
+validates the concrete binary requirements. Changed alternatives, missing
+requirements, and unrelated extra dependencies still block the match.
+
+To repeat the [archive check](../../cmd/arise/portage_gpkg_test.go), put signed
+Portage GPKGs with hooks in one directory. Supply the matching `Packages` file
+to replay acquisition over loopback, or omit that variable for preflight only.
+
+```sh
+ARISE_TEST_PORTAGE_GPKGS=/tmp/archives \
+ARISE_TEST_PORTAGE_KEYRING=/etc/portage/trusted.gpg \
+ARISE_TEST_PORTAGE_INDEX=/tmp/Packages \
+  go test ./cmd/arise -run '^TestPortageGPKGArchivePreflight$' -count=1 -v
+```
+
+Only in a disposable, isolated system, add `ARISE_TEST_INSTALL_PORTAGE_GPKGS=1`
+to install and reinstall each package. Hooks can invoke system tools even
+with a temporary ROOT. An upgrade with all hooks defined follows this order.
 
 1. Run the incoming `pkg_pretend` independently. Discard its variable changes.
 2. Run the incoming `pkg_setup` and `pkg_preinst`.
@@ -1335,7 +1358,7 @@ upgrade with all hooks defined is
 4. Commit the new package and run its `pkg_postinst`.
 
 If a predecessor needs removal hooks, check its `EAPI`, `DEFINED_PHASES`,
-`ARISE_PHASE_ENV_ABI`, and `environment.bz2`. A missing or inconsistent
+`ARISE_PHASE_ENV_ABI` (when present), and `environment.bz2`. A missing or inconsistent
 snapshot can prevent a binary replacement. Use a source build if the
 installed environment is from an older release. Never edit the ABI marker
 to force acceptance. A failed removal hook rolls back the journaled

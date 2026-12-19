@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"syscall"
+	"unicode"
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/binpkg"
@@ -169,14 +170,37 @@ func (row *worldAuditRow) appendBinaries(db *os.Root, cfg *portage.Config, p vdb
 	if err != nil {
 		return err
 	}
+	blocker, err := installedHookBlocker(db, p)
+	if err != nil {
+		return err
+	}
 	for _, source := range sources {
 		items, err := source.lookup(p.CP())
 		if err != nil {
 			return err
 		}
-		row.Binaries = append(row.Binaries, source.compare(p, settings, items))
+		result := source.compare(p, settings, items)
+		if result.CPV != "" && blocker != "" {
+			result.Blockers = append(result.Blockers, blocker)
+			result.Preview = ""
+		}
+		row.Binaries = append(row.Binaries, result)
 	}
 	return nil
+}
+
+func installedHookBlocker(db *os.Root, p vdb.Package) (string, error) {
+	if binpkg.BinaryExecutionABIError(p.PhaseEnvABI) == nil {
+		return "", nil
+	}
+	phases, err := installedSetting(db, p.CPV(), "DEFINED_PHASES")
+	if err != nil && !os.IsNotExist(err) {
+		return "", err
+	}
+	if binpkg.BinaryLifecycleError(phases) == nil {
+		return "", nil
+	}
+	return fmt.Sprintf("installed %s has hooks saved with Arise phase ABI %s. Review a source rebuild before switching to binaries", p.CPV(), p.PhaseEnvABI), nil
 }
 
 func localSettings(db *os.Root, cfg *portage.Config, p vdb.Package) ([]auditSetting, error) {
@@ -263,13 +287,30 @@ func (src auditSource) compare(p vdb.Package, settings []auditSetting, items []*
 	if best == nil || len(result.Blockers) > 0 || len(result.USE) > 0 {
 		return result
 	}
+	mode := "--getbinpkgonly"
 	switch {
 	case src.name == "local":
-		result.Preview = "arise --pretend --usepkgonly --binpkg-respect-use =" + result.CPV
-	case src.configured:
-		result.Preview = "arise --pretend --getbinpkgonly --binpkg-respect-use =" + result.CPV
+		mode = "--usepkgonly"
+	case !src.configured:
+		return result
 	}
+	options := ""
+	if src.name == "local" && *binpkgDir != flag.Lookup("binpkg-dir").DefValue {
+		if strings.IndexFunc(*binpkgDir, unicode.IsControl) >= 0 {
+			result.Blockers = append(result.Blockers, "choose a binary cache path without control characters")
+			return result
+		}
+		options += " --binpkg-dir " + auditPath(*binpkgDir)
+	}
+	if *binpkgRequireSignature {
+		options += " --binpkg-require-signature --binpkg-trusted-keyring " + auditPath(*binpkgTrustedKeyring)
+	}
+	result.Preview = "arise --pretend " + mode + " --binpkg-respect-use" + options + " =" + result.CPV
 	return result
+}
+
+func auditPath(path string) string {
+	return "'" + strings.ReplaceAll(path, "'", "'\\''") + "'"
 }
 
 func preferBuild(a, b auditBinary, version int, at, bt int64) bool {
@@ -288,7 +329,10 @@ func preferBuild(a, b auditBinary, version int, at, bt int64) bool {
 func compareBuild(p vdb.Package, info *binpkg.BinPkgInfo, settings []auditSetting) auditBinary {
 	c := auditBinary{CPV: info.CPV(), BuildID: info.BuildID, Size: info.Size, USE: useChanges(p.Use, info.Use), Settings: slices.Clone(settings)}
 	values := map[string]string{"CHOST": info.CHOST, "ABI": info.ABI, "CFLAGS": info.CFLAGS, "CXXFLAGS": info.CXXFLAGS, "LDFLAGS": info.LDFLAGS, "RUSTFLAGS": info.RUSTFLAGS}
-	policy := binpkg.CompatibilityPolicy{EPrefix: targetPrefix(), Slot: p.Slot, Repository: p.Repository, RequireSupportedLifecycle: true, SignedHooks: *binpkgRequireSignature && *binpkgTrustedKeyring != ""}
+	if *binpkgRequireSignature && (!filepath.IsAbs(*binpkgTrustedKeyring) || strings.IndexFunc(*binpkgTrustedKeyring, unicode.IsControl) >= 0) {
+		c.Blockers = append(c.Blockers, "provide --binpkg-trusted-keyring with an absolute path without control characters")
+	}
+	policy := binpkg.CompatibilityPolicy{EPrefix: targetPrefix(), Slot: p.Slot, Repository: p.Repository, RequireSupportedLifecycle: true, SignedHooks: *binpkgRequireSignature}
 	for i, s := range settings {
 		c.Settings[i].Binary = values[s.Name]
 		switch s.Name {
@@ -338,6 +382,9 @@ func (c auditBinary) write(b *strings.Builder) {
 	}
 	if len(unknown) > 0 {
 		fmt.Fprintf(b, "  Cannot compare %s (missing metadata).\n", strings.Join(unknown, ", "))
+	}
+	if c.Source != "local" && len(c.Blockers) == 0 {
+		fmt.Fprintln(b, "  Index only. The archive and its signature have not been checked.")
 	}
 	for _, why := range c.Blockers {
 		fmt.Fprintf(b, "  Blocked by %q\n", why)

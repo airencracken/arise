@@ -2,11 +2,13 @@ package planadapter
 
 import (
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/airencracken/arise/internal/atom"
+	"github.com/airencracken/arise/internal/binpkg"
 	"github.com/airencracken/arise/internal/planvalidate"
 	"github.com/airencracken/arise/internal/resolve"
 )
@@ -39,6 +41,27 @@ func TestFreezeProducesIndependentlyValidUpgrade(t *testing.T) {
 	if plan.Actions[0].ID == "" || plan.Actions[0].Package.Policy.Masked ||
 		plan.Actions[0].Package.Policy.MaskSource != "package.unmask" {
 		t.Fatalf("action identity or policy provenance missing: %#v", plan.Actions[0])
+	}
+}
+
+func TestFreezeChecksBinaryRuntime(t *testing.T) {
+	graph, result := upgradeGraph(t)
+	result.Install[0].MergeType = "binary"
+	result.Install[0].BinaryRuntime = &binpkg.RuntimeDependencies{
+		RDepend: ">=sys-libs/glibc-2.43", IDepend: "sys-libs/libcap", PDepend: "app-misc/post",
+	}
+	fixture, plan, err := Freeze(graph, result, Options{Operation: "update", DomainsAliasToRoot: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, pkg := range []planvalidate.Package{fixture.Available[0], plan.Actions[0].Package} {
+		d := pkg.Dependencies
+		if d["RDEPEND"] != ">=sys-libs/glibc-2.43" || d["IDEPEND"] != "sys-libs/libcap" || d["PDEPEND"] != "app-misc/post" {
+			t.Fatal("missing concrete binary constraints", d)
+		}
+	}
+	if v := planvalidate.ValidateFinalState(fixture, plan); v.Valid || !strings.Contains(fmt.Sprint(v.Violations), "glibc") {
+		t.Fatalf("missing runtime provider passed independent validation: %+v", v)
 	}
 }
 
