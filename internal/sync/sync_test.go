@@ -11,10 +11,27 @@ import (
 	"testing"
 	"time"
 
+	"github.com/airencracken/arise/internal/oplock"
 	"github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/config"
 	"github.com/go-git/go-git/v5/plumbing/object"
 )
+
+func TestSyncCannotRaceGitCleanup(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := git.PlainInit(dir, false); err != nil {
+		t.Fatal(err)
+	}
+	lock, err := oplock.LockRepository(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lock.Close()
+	err = Sync(t.Context(), SyncConfig{TargetDir: dir, RepoURL: "file://" + t.TempDir()})
+	if err == nil || !strings.Contains(err.Error(), "lock repository") {
+		t.Fatal(err)
+	}
+}
 
 func TestRemoteURL(t *testing.T) {
 	dir := t.TempDir()

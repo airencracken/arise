@@ -291,6 +291,17 @@ arise clean binpkgs --keep 2
 arise --json clean distfiles --older-than 2w
 @end example
 
+@item clean git [--apply]
+Preview trimming one dedicated Git package checkout to its current HEAD.
+Finish package and Git jobs first. Applying discards older objects, reflogs,
+and recovery refs. The branch and working files stay in place. This needs
+system Git and temporary pack space on the same filesystem.
+@code{clean all} excludes Git history.
+
+@example
+arise --repo /var/db/repos/gentoo clean git
+@end example
+
 @item depclean --pretend [@var{atom} ...]
 Preview orphan removal. With targets, retain all other installed versions
 and explain protected matches. Review recorded dependencies, local uses
@@ -816,11 +827,15 @@ Preview an upgrade through a version that has left the tree. Supply an
 exact target at HEAD. Arise checks the direct path first, then searches up
 to 512 local first-parent commits with a 15-second budget. It keeps current
 policy, verifies local distfiles, and checks the return to HEAD. A shallow
-clone can limit the search. Review the pinned inputs on a disposable copy
+clone can limit the search. Add @option{--fetch} to retrieve missing
+ancestors temporarily from a trusted HTTPS origin or local mirror. Use
+@option{--repo-url} before @code{rescue} to override origin. The download
+limit is 128 MiB per pack. Review the pinned inputs on a disposable copy
 of the system before approving each stage separately.
 
 @example
 arise rescue history =app-misc/tool-3
+arise rescue history --fetch =app-misc/tool-3
 arise --json rescue history --commits 2000 --timeout 45s =app-misc/tool-3
 @end example
 

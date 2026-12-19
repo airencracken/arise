@@ -55,7 +55,7 @@ var (
 	showVersion             = flag.Bool("version", false, "print version and exit")
 	dbPath                  = flag.String("db", prefixDefault("/var/lib/arise/data"), "database path")
 	repoPath                = flag.String("repo", commandEnv("PORTDIR", prefixDefault("/var/db/repos/gentoo")), "repository path")
-	repoURL                 = flag.String("repo-url", "", "remote repository URL for sync")
+	repoURL                 = flag.String("repo-url", "", "remote repository URL for sync or rescue history --fetch")
 
 	// Filesystem path configuration
 	distfilesDir               = flag.String("distfiles-dir", commandEnv("DISTDIR", prefixDefault("/var/cache/distfiles")), "path to distfiles directory")

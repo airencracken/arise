@@ -148,6 +148,15 @@ func TestGitRescueStages(t *testing.T) {
 	if p = f.preview(1, "=cat/tool-3"); p.Search.Stop != "shallow" || !p.Search.Shallow || p.Search.Visited != 1 {
 		t.Fatal(p)
 	}
+	if !strings.Contains(p.text(), "arise rescue history --fetch =cat/tool-3") {
+		t.Fatal(p.text())
+	}
+	if p = f.preview(1, "--fetch", "--commits", "1", "=cat/tool-3"); p.Search.Stop != "commit-limit" || p.Search.Fetch != nil {
+		t.Fatal(p)
+	}
+	if p = f.preview(1, "--fetch", "=cat/tool-3"); p.Status != "error" || !strings.Contains(p.text(), "--repo-url") {
+		t.Fatal(p)
+	}
 }
 
 func TestGitRescueRefusesDeadEnds(t *testing.T) {
@@ -159,6 +168,9 @@ func TestGitRescueRefusesDeadEnds(t *testing.T) {
 		t.Fatal(p)
 	}
 	f.commit(3, "# direct\n")
+	if p = f.preview(0, "--fetch", "=cat/tool-3"); p.Search.Fetch != nil {
+		t.Fatal("contacted a remote for a direct upgrade")
+	}
 	if p = f.preview(0, "=cat/tool-3::gentoo"); p.Status != "direct" || len(p.Steps) != 1 || p.Search.Visited != 1 {
 		t.Fatal(p)
 	}
@@ -244,11 +256,11 @@ func TestGitRescueLongerChain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	normal, err := previewGitUpgrade(withEffort(t.Context(), normalSearch), target, 10, time.Minute)
+	normal, err := previewGitUpgrade(withEffort(t.Context(), normalSearch), target, 10, time.Minute, nil)
 	if err != nil || len(normal.Steps) != 0 || normal.StageLimit != 2 {
 		t.Fatal(normal, err)
 	}
-	p, err := previewGitUpgrade(ctx, target, 10, time.Minute)
+	p, err := previewGitUpgrade(ctx, target, 10, time.Minute, nil)
 	if err != nil || len(p.Steps) != 3 || p.Steps[0].Target != "=cat/tool-2::gentoo" || p.Steps[1].Target != "=cat/tool-3::gentoo" {
 		t.Fatal(p, err)
 	}

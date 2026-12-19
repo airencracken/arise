@@ -33,10 +33,11 @@ type Item struct {
 }
 
 type Section struct {
-	Error string `json:"error,omitempty"`
-	Kind  string `json:"kind"`
-	Items []Item `json:"items"`
-	Bytes int64  `json:"bytes"`
+	Git   *GitSummary `json:"git,omitempty"`
+	Error string      `json:"error,omitempty"`
+	Kind  string      `json:"kind"`
+	Items []Item      `json:"items"`
+	Bytes int64       `json:"bytes"`
 }
 
 type Report struct {
@@ -94,6 +95,9 @@ func (o Options) checkIdle() ([]resumemaint.PortageTask, error) {
 
 func Run(ctx context.Context, o Options, now time.Time) (Report, error) {
 	r := Report{Preview: !o.Apply}
+	if o.Target == "git" {
+		return cleanGit(ctx, o)
+	}
 	if o.Age < 0 || o.Keep < 0 {
 		return r, fmt.Errorf("negative retention")
 	}

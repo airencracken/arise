@@ -31,7 +31,9 @@ _arise() {
     case "$cmd" in
         clean)
             if [[ $cword -eq 2 ]]; then
-                COMPREPLY=($(compgen -W "distfiles binpkgs builds cache all" -- "$cur"))
+                COMPREPLY=($(compgen -W "distfiles binpkgs builds cache git all" -- "$cur"))
+            elif [[ ${words[2]} == git ]]; then
+                COMPREPLY=($(compgen -W "--pretend --apply --json --help" -- "$cur"))
             elif [[ $prev == --older-than ]]; then
                 COMPREPLY=($(compgen -W "24h 7d 2w" -- "$cur"))
             else
@@ -165,7 +167,7 @@ _arise() {
                 case "${words[2]}" in
                     plan) COMPREPLY=($(compgen -W "--binary --effort @world" -- "$cur")) ;;
                     apply) COMPREPLY=($(compgen -W "--effort" -- "$cur")) ;;
-                    history) COMPREPLY=($(compgen -W "--commits --timeout --effort --help" -- "$cur")) ;;
+                    history) COMPREPLY=($(compgen -W "--fetch --commits --timeout --effort --help" -- "$cur")) ;;
                     bootstrap) COMPREPLY=($(compgen -W "--create --python" -- "$cur")) ;;
                     launchers|tools) COMPREPLY=($(compgen -W "--from-root --fix" -- "$cur")) ;;
                     cache) COMPREPLY=($(compgen -W "--fetch" -- "$cur")) ;;

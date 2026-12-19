@@ -1,5 +1,5 @@
-// Package githistory inspects pinned local Git trees without checking out,
-// fetching, or executing repository contents.
+// Package githistory inspects pinned Git trees without checking out or
+// executing repository contents. Fetching older objects requires explicit opt-in.
 package githistory
 
 import (
@@ -19,11 +19,12 @@ import (
 )
 
 type Search struct {
-	Head    string `json:"head"`
-	Limit   int    `json:"commit_limit"`
-	Visited int    `json:"commits_examined"`
-	Shallow bool   `json:"shallow"`
-	Stop    string `json:"stop"`
+	Head    string     `json:"head"`
+	Limit   int        `json:"commit_limit"`
+	Visited int        `json:"commits_examined"`
+	Shallow bool       `json:"shallow"`
+	Stop    string     `json:"stop"`
+	Fetch   *FetchInfo `json:"fetch,omitempty"`
 }
 
 type Revision struct {
@@ -32,9 +33,9 @@ type Revision struct {
 	repo   *git.Repository
 }
 
-// Walk visits HEAD first. Never walk through a shallow boundary even if
-// another local branch happens to have objects beyond it.
-func (s *Search) Walk(ctx context.Context, path string, visit func(Revision) (bool, error)) error {
+// Walk visits HEAD first. Only fetch if the local walk reaches a shallow
+// boundary with budget left. Continue from its original first parent.
+func (s *Search) Walk(ctx context.Context, path string, fetch *FetchOptions, visit func(Revision) (bool, error)) (err error) {
 	*s = Search{Limit: s.Limit}
 	if s.Limit < 1 {
 		return errors.New("positive commit limit required")
@@ -43,7 +44,8 @@ func (s *Search) Walk(ctx context.Context, path string, visit func(Revision) (bo
 	if err != nil {
 		return fmt.Errorf("open local Git repository: %w", err)
 	}
-	head, err := repo.Head()
+	local := repo
+	head, err := local.Head()
 	if err != nil {
 		return err
 	}
@@ -78,20 +80,30 @@ func (s *Search) Walk(ctx context.Context, path string, visit func(Revision) (bo
 			s.Stop = "found"
 			break
 		}
-		if slices.Contains(boundary, id) {
-			s.Stop = "shallow"
-			break
-		}
 		if len(c.ParentHashes) == 0 {
 			s.Stop = "root"
 			break
+		}
+		if slices.Contains(boundary, id) && s.Visited < s.Limit {
+			if fetch == nil || s.Fetch != nil {
+				s.Stop = "shallow"
+				break
+			}
+			var cleanup func() error
+			repo, boundary, cleanup, err = s.extend(ctx, fetch, local, id)
+			if cleanup != nil {
+				defer func() { err = errors.Join(err, cleanup()) }()
+			}
+			if err != nil {
+				return err
+			}
 		}
 		id = c.ParentHashes[0]
 	}
 	if s.Stop == "" {
 		s.Stop = "commit-limit"
 	}
-	current, err := repo.Head()
+	current, err := local.Head()
 	if err != nil {
 		return err
 	}

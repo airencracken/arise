@@ -40,6 +40,12 @@ arguments and metadata keys can produce repeated rows.
 An incomplete `clean all` preview reports unavailable sections with
 `error` and exits 1. Its total covers only successful sections.
 
+`arise --json clean git` returns a single `git` section with an empty
+`items` array. Read `.results[0].sections[0].git` for `path`, `branch`,
+`head`, `before_bytes`, `after_bytes`, and `changed`. The preview estimates
+the size after packing. Applying reports measured object storage. Git
+history is excluded from `clean all`.
+
 ```sh
 arise --json clean cache | jq '.results[0].sections[] | {kind, bytes}'
 ```
@@ -155,6 +161,9 @@ digests of the recipe and available metadata, and `verified_distfiles`.
 Exit 1 means `no-path` or `error` with empty `stages`. Inspect `search.stop`,
 `search.shallow`, `search.commits_examined`, and the sample of `rejected`
 reasons. A bounded search can miss a usable path. Usage errors exit 2.
+With `--fetch`, `search.fetch` appears only when the search attempts to
+extend a shallow boundary. It includes `source`, `anchor`, `depth` (including
+the anchor), and `pack_bytes`. A local mirror needs no pack transfer.
 This [preview](stuck-updates.md#find-a-missing-intermediate-version)
 cannot be approved or applied as a plan.
 

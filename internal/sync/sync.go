@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/airencracken/arise/internal/atom"
+	"github.com/airencracken/arise/internal/oplock"
 	"github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
@@ -173,6 +174,13 @@ func Sync(ctx context.Context, cfg SyncConfig) error {
 	}
 	if err := ctx.Err(); err != nil {
 		return err
+	}
+	if isGitRepo(cfg.TargetDir) {
+		lock, err := oplock.LockRepository(cfg.TargetDir)
+		if err != nil {
+			return err
+		}
+		defer lock.Close()
 	}
 	if err := repairExistingRepositoryAccess(cfg.TargetDir); err != nil {
 		return err

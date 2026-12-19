@@ -13,6 +13,15 @@ func TestCleanOptions(t *testing.T) {
 	if err != nil || o.Apply || o.Keep != 3 || o.Age != 7*24*time.Hour {
 		t.Fatalf("defaults %+v %v", o, err)
 	}
+	o, _, err = cleanOptions([]string{"git"})
+	if err != nil || o.Apply || o.Target != "git" || len(o.Repositories) != 1 || o.Repositories[0] != *repoPath {
+		t.Fatalf("git defaults %+v %v", o, err)
+	}
+	for _, option := range []string{"--deep", "--keep=1", "--older-than=7d"} {
+		if _, _, err := cleanOptions([]string{"git", option}); err == nil {
+			t.Errorf("accepted %s for git", option)
+		}
+	}
 	o, js, err := cleanOptions([]string{"cache", "--keep", "0", "--older-than", "2w", "--apply", "--json"})
 	if err != nil || !js || !o.Apply || o.Keep != 0 || o.Age != 14*24*time.Hour {
 		t.Fatalf("explicit %+v %v", o, err)

@@ -28,6 +28,7 @@ before `clean` for totals only. The default minimum age is seven days.
 | Check old binary packages like `eclean-pkg` | `arise clean binpkgs --keep 2` |
 | Inspect abandoned tracked builds | `arise clean builds --older-than 24h` |
 | Inspect your private read-only index copies | `arise clean cache` |
+| Estimate space held by old commits in one Git mirror (development build) | `arise clean git` |
 
 Review the paths before adding `--apply`. Each run checks the current state
 again. `--pretend` always prevents removal, even with `--apply`.
@@ -36,6 +37,23 @@ again. `--pretend` always prevents removal, even with `--apply`.
 arise clean distfiles --older-than 2w
 arise clean distfiles --older-than 2w --apply
 ```
+
+**Trimming a Git mirror is separate from `clean all`.** Use this only for a
+dedicated Gentoo package checkout. Finish package jobs, syncs, and Git
+operations first. Preview the current HEAD and estimated savings with
+`arise clean git`. Use `--repo /path/to/checkout` before `clean` to select
+another repository. Back up any history you need to keep.
+
+`arise clean git --apply` keeps the current branch, HEAD, index, and files.
+It discards older objects, reflogs, and saved fetch and reset references.
+It neither syncs nor advances the branch. The branch must match its local
+`origin` tracking ref. Arise refuses dirty or detached checkouts, extra refs
+(including tags and stashes), shared objects, and linked worktrees.
+It uses system Git to pack and check the retained snapshot before exchanging
+Git metadata atomically. Allow space for a second pack on the same filesystem.
+Repacking changes compression, so actual savings can differ from the preview.
+[Search older history temporarily](stuck-updates.md#find-a-missing-intermediate-version)
+with `arise rescue history --fetch` while the upstream still has the commits.
 
 The default scan retains downloads listed in repository Manifests and
 binary versions still in the tree. Arise also checks installed package

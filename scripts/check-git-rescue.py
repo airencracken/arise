@@ -94,10 +94,32 @@ def check(root, binary):
 
     verify_head()
     print("Verified both pins and unchanged checkout, payload, installed versions, and world")
+    mirror = root / "mirror"
+    git(repo, "clone", "-q", "--no-local", "--bare", str(repo), str(mirror))
+    git(repo, "remote", "add", "origin", "/mirror")
+    git(repo, "update-ref", "refs/remotes/origin/master", head)
+    git(repo, "branch", "--set-upstream-to=origin/master", "master")
+    clean = ["/arise", "--json", "clean", "git"]
+    report = json.loads(run([*clean, "--pretend", "--apply"], 0))["results"][0]
+    if not report["preview"] or git(repo, "rev-list", "--count", "HEAD") != "3":
+        raise RuntimeError(report)
+    report = json.loads(run([*clean, "--apply"], 0))["results"][0]
+    if report["preview"] or git(repo, "rev-list", "--count", "HEAD") != "1":
+        raise RuntimeError(report)
+    verify_head()
+    offline = json.loads(run(["/arise", "--json", "rescue", "history", target], 1))
+    if offline["search"]["stop"] != "shallow" or offline["stages"]:
+        raise RuntimeError(offline)
+    deeper = json.loads(run(["/arise", "--json", "rescue", "history", "--fetch", target], 0))
+    if deeper["stages"] != preview["stages"] or git(repo, "rev-list", "--count", "HEAD") != "1":
+        raise RuntimeError(deeper)
+    verify(1)
+    verify_head()
+    print("Trimmed to one commit and recovered identical stages from a mirror without deepening the checkout")
     # Only the generated fixture is trusted here. Never execute a preview as a script.
     clone = root.parent / "clone"
     original = root.parent / "original"
-    git(repo, "clone", "-q", "--no-local", "--no-checkout", str(repo), str(clone))
+    git(repo, "clone", "-q", "--no-local", "--no-checkout", str(mirror), str(clone))
     git(clone, "checkout", "--detach", "-q", middle)
     repo.rename(original)
     clone.rename(repo)

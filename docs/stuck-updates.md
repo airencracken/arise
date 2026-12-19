@@ -93,7 +93,8 @@ to the installed database. Start with the exact version you want at HEAD.
 
 ```sh
 arise rescue history =app-misc/tool-3
-arise --json rescue history --commits 2000 --timeout 45s =app-misc/tool-3
+arise rescue history --fetch =app-misc/tool-3
+arise --json rescue history --fetch --commits 2000 --timeout 45s =app-misc/tool-3
 ```
 
 Read the direct failure first. A two-stage result names the commit that
@@ -102,11 +103,20 @@ stage against the projected installed packages under **current policy**.
 It checks the return to HEAD without exposing the older recipe to the
 solver. A failed return leaves the stage list empty.
 
-* Use `--repo /path/to/repo` before `rescue` to select a local Git tree.
-  A shallow clone may have just one commit. Increasing `--commits` cannot
-  recover missing objects. Try a separate, trusted clone with more history
-  and the same HEAD. The default search covers up to 512 first-parent
-  commits, including HEAD, with a 15-second budget.
+* Use `--repo /path/to/repo` before `rescue` to select the active tree.
+  The default search covers up to 512 first-parent commits, including
+  HEAD, with a 15-second budget for the entire preview.
+* If the search hits a shallow boundary and you trust the configured
+  `origin`, add `--fetch`. Arise asks for ancestors of that exact commit
+  only when it still has search budget. It reuses local objects, limits the
+  incoming pack to 128 MiB, and removes temporary storage on exit. It leaves
+  the branch, refs, index, and shallow boundaries alone. This fetch gets Git
+  history only. You still need the selected source archives.
+* Use an HTTPS origin without embedded credentials or redirects, or an
+  absolute local mirror path. If the server refuses to serve an older
+  commit, supply another trusted mirror containing it. For example,
+  `arise --repo-url /mnt/mirror/gentoo.git rescue history --fetch =app-misc/tool-3`
+  reads the local mirror directly. Arise never substitutes the mirror's tip.
 * Use `--effort quick` to test the direct path alone. Normal allows two
   stages, deep three, and exhaustive five. Auto starts at normal and can
   extend to deep. All stages must upgrade the same package in the same

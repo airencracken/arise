@@ -48,11 +48,13 @@ const gitReview = "Dependency preview only. Current policy applies to every stag
 func runGitRescue(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	f := flag.NewFlagSet("rescue history", flag.ContinueOnError)
 	f.SetOutput(stderr)
+	fetch := f.Bool("fetch", false, "extend shallow history from origin or --repo-url in temporary storage")
 	count := f.Int("commits", 512, "maximum local first-parent commits including HEAD (1 to 10000)")
 	timeout := f.Duration("timeout", 15*time.Second, "search time limit (at most 5m)")
 	f.Usage = func() {
-		fmt.Fprintln(stderr, "Usage: arise rescue history [--effort LEVEL] [--commits N] [--timeout DURATION] =category/package-version[::repo]")
-		fmt.Fprintln(stderr, "Preview staged upgrades from local Git objects. No checkout, fetch, ebuild execution, or package changes.")
+		fmt.Fprintln(stderr, "Usage: arise rescue history [--fetch] [--effort LEVEL] [--commits N] [--timeout DURATION] =category/package-version[::repo]")
+		fmt.Fprintln(stderr, "Preview staged upgrades offline by default. No checkout, ebuild execution, or package changes.")
+		fmt.Fprintln(stderr, "With --fetch, trust only an HTTPS origin or local mirror. Set --repo-url before rescue to override origin.")
 		fmt.Fprintln(stderr, "Use quick for a direct check, normal for two stages, deep for three, or exhaustive for five. Auto tries normal, then deep.")
 		f.PrintDefaults()
 	}
@@ -73,7 +75,14 @@ func runGitRescue(ctx context.Context, args []string, stdout, stderr io.Writer) 
 	}
 	ctx, cancel := context.WithTimeout(ctx, *timeout)
 	defer cancel()
-	report, err := previewGitUpgrade(ctx, target, *count, *timeout)
+	var source *githistory.FetchOptions
+	if *fetch {
+		source = &githistory.FetchOptions{URL: *repoURL}
+	} else if *repoURL != "" {
+		fmt.Fprintln(stderr, "rescue history requires --fetch to use --repo-url")
+		return 2
+	}
+	report, err := previewGitUpgrade(ctx, target, *count, *timeout, source)
 	if err != nil {
 		report.Steps = []gitStep{}
 		report.Status = "error"
@@ -114,7 +123,10 @@ func gitBlocker(err error) string {
 
 func (p gitPreview) text() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "Local Git upgrade preview  |  %s  |  %s examined (limit %d)\n", reportText(p.Target), reportCount(p.Search.Visited, "commit"), p.Search.Limit)
+	fmt.Fprintf(&b, "Git upgrade preview  |  %s  |  %s examined (limit %d)\n", reportText(p.Target), reportCount(p.Search.Visited, "commit"), p.Search.Limit)
+	if f := p.Search.Fetch; f != nil && f.Source != "" {
+		fmt.Fprintf(&b, "History source  %s  |  pinned at %s  |  %d bytes received\n", reportText(f.Source), f.Anchor, f.Bytes)
+	}
 	if p.Profile != "" {
 		fmt.Fprintf(&b, "Current profile  %s\n", reportText(p.Profile))
 	}
@@ -124,7 +136,11 @@ func (p gitPreview) text() string {
 	if len(p.Steps) == 0 {
 		fmt.Fprintln(&b, "No complete upgrade path verified.")
 		if p.Search.Stop == "shallow" {
-			b.WriteString("Reached the shallow boundary. Retry with a repository containing older local commits.\n")
+			if p.Search.Fetch == nil {
+				fmt.Fprintf(&b, "Reached the shallow boundary. If you trust origin, try arise rescue history --fetch %s\n", reportText(p.Target))
+			} else {
+				b.WriteString("The mirror is also shallow. Try --repo-url with a deeper mirror.\n")
+			}
 		}
 		if p.Search.Stop == "commit-limit" {
 			b.WriteString("Increase --commits to search farther back.\n")
@@ -185,7 +201,7 @@ type gitPlanner struct {
 	seen       map[string]bool
 }
 
-func previewGitUpgrade(ctx context.Context, target *atom.Atom, count int, timeout time.Duration) (gitPreview, error) {
+func previewGitUpgrade(ctx context.Context, target *atom.Atom, count int, timeout time.Duration, source *githistory.FetchOptions) (gitPreview, error) {
 	budget := effortFor(ctx).budget
 	p := gitPreview{Schema: "arise.rescue-history.v1", Target: target.String(), Search: githistory.Search{Limit: count, Stop: "error"}, Timeout: timeout.String(), StageLimit: budget.stages, Status: "no-path", Steps: []gitStep{}, Review: gitReview}
 	if err := checkRescueQueues(commandEnv("ROOT", "/")); err != nil {
@@ -212,7 +228,7 @@ func previewGitUpgrade(ctx context.Context, target *atom.Atom, count int, timeou
 	if s.nodes[target.CP()] == nil {
 		return p, errors.New("target is not installed")
 	}
-	err = p.Search.Walk(ctx, *repoPath, s.visit)
+	err = p.Search.Walk(ctx, *repoPath, source, s.visit)
 	if err != nil {
 		return p, err
 	}

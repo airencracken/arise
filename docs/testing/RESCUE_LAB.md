@@ -14,10 +14,17 @@ installs version 1 and commits versions 2 and 3 in succession. Only
 version 3 remains at HEAD. Its build dependency blocks the direct upgrade.
 The test checks the preview's two exact targets and commits, the branch,
 the worktree, the installed version, the payload, and world selections.
-It builds version 2 from a detached clone and version 3 from the original
+It saves a local mirror, trims the active checkout to HEAD, and checks that
+an offline preview stops at the shallow boundary. With `--fetch` the plan
+must match the original and leave the checkout shallow. The test builds
+version 2 from a detached clone and version 3 from the original
 checkout, with fresh plans and approvals, then checks the final VDB.
 This exercises synthetic recipes in a disposable root. It cannot establish
 the safety of arbitrary historical commits.
+
+Run `go test ./internal/githistory -run TestFetchHTTPS` to exercise
+Git's upload-pack service over local TLS with a remote branch that has
+advanced since the clone. No public network access is required.
 
 ## Five-step upgrade rehearsal
 
