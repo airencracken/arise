@@ -45,8 +45,8 @@ func openLifecycle(vdbPath string, cfg *RebuildConfig, removalOnly bool, snapsho
 		return nil, fmt.Errorf("installed lifecycle: absolute VDB, work and log paths are required")
 	}
 	life, err := prepareInstalledLifecycle(vdbPath, cfg, removalOnly, snapshot)
-	if err != nil {
-		return nil, err
+	if err != nil || life.workDir == "" {
+		return life, err
 	}
 	life.log, err = phaseproto.NewPackageLog(phaseproto.PackageLogOptions{
 		Root: cfg.PhaseLogDir, TempDir: life.request.TempDir, Category: life.request.Package.Category,
@@ -65,6 +65,15 @@ func openLifecycle(vdbPath string, cfg *RebuildConfig, removalOnly bool, snapsho
 func prepareInstalledLifecycle(vdbPath string, cfg *RebuildConfig, removalOnly bool, snapshot []byte) (*InstalledLifecycle, error) {
 	if err := vdb.RequireKnownEAPI(vdbPath); err != nil {
 		return nil, err
+	}
+	if removalOnly && snapshot == nil && IsHooklessBinary(vdbPath) {
+		category, pf := filepath.Base(filepath.Dir(vdbPath)), filepath.Base(vdbPath)
+		_, _, version, _ := atom.SplitCPV(category + "/" + pf)
+		// Preserve the predecessor in REPLACING_VERSIONS even though
+		// there is no worker, scratch directory, or phase log to open.
+		life := &InstalledLifecycle{record: vdbPath, cfg: cfg, noRemovalHooks: true}
+		life.request.Package = phaseproto.PackageIdentity{Category: category, PF: pf, PVR: version}
+		return life, nil
 	}
 	storedEbuilds, err := filepath.Glob(filepath.Join(vdbPath, "*.ebuild"))
 	if err != nil || len(storedEbuilds) != 1 {
@@ -422,6 +431,9 @@ func lifecycleDetails(lines []string) string {
 }
 
 func (l *InstalledLifecycle) Close() error {
+	if l.workDir == "" {
+		return nil
+	}
 	var logErr error
 	if l.log != nil {
 		logErr = l.log.Finalize(l.cfg.CompressLogs)

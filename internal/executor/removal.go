@@ -161,6 +161,9 @@ func preflightRemoval(action resolve.PkgAction, cfg *rebuild.RebuildConfig) erro
 			return fmt.Errorf("installed %s changed for %s", name, actionLabel(action))
 		}
 	}
+	if rebuild.IsHooklessBinary(path) {
+		return nil
+	}
 	for _, name := range []string{"CONTENTS", "environment.bz2", action.Atom.Package + "-" + action.Atom.Version.Raw + ".ebuild"} {
 		info, err := os.Lstat(filepath.Join(path, name))
 		if err != nil {

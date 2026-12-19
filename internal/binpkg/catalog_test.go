@@ -25,6 +25,11 @@ func TestLocalLookupLazyConcurrentAndPlanScoped(t *testing.T) {
 	}
 	path := write("cat/demo/demo-1-r2-10.gpkg.tar", "demo-1-r2")
 	write("cat/flat-2.gpkg.tar", "flat-2")
+	write("binhost-1.gpkg.tar", "binhost-1")
+	write(".hidden-1.gpkg.tar", "binhost-1")
+	if err := os.Symlink(path, filepath.Join(root, "alias.gpkg.tar")); err != nil {
+		t.Fatal(err)
+	}
 	write("cat/custom/custom-test.gpkg.tar", "custom-1")
 	write("cat/fake/fake-1-1.gpkg.tar", "other-1")
 	write("cat/.hidden/demo-2.gpkg.tar", "demo-2")
@@ -47,7 +52,7 @@ func TestLocalLookupLazyConcurrentAndPlanScoped(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	lookup := NewLocalLookup(ctx, root)
-	for _, cp := range []string{"cat/flat", "cat/custom"} {
+	for _, cp := range []string{"cat/flat", "cat/custom", "cat/binhost"} {
 		if got, err := lookup(cp); err != nil || len(got) != 1 || got[0].CP() != cp {
 			t.Fatalf("fallback %s: %v %v", cp, got, err)
 		}

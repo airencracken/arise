@@ -173,6 +173,35 @@ func TestExecuteBlockerRemovalAndBinaryInstall(t *testing.T) {
 	}
 }
 
+func TestExecuteHooklessBinaryBlocker(t *testing.T) {
+	plan, cfg, old := blockerRemovalFixture(t, "!")
+	for _, file := range []string{"Test-Harness-3.500.0.ebuild", "environment.bz2"} {
+		if err := os.Remove(filepath.Join(old, file)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, value := range map[string]string{"CATEGORY": "perl-core", "PF": "Test-Harness-3.500.0", "DEFINED_PHASES": "-"} {
+		if err := os.WriteFile(filepath.Join(old, name), []byte(value+"\n"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := preflightRemoval(plan.Uninstall[0], &cfg.Rebuild); err == nil {
+		t.Fatal("missing lifecycle files alone allowed removal")
+	}
+	if err := os.WriteFile(filepath.Join(old, "ARISE_BINARY_NO_HOOKS"), []byte("1 perl-core/Test-Harness-3.500.0 8\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := Execute(t.Context(), plan, cfg); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Lstat(old); !os.IsNotExist(err) {
+		t.Fatalf("old binary record still present: %v", err)
+	}
+	if data, err := os.ReadFile(filepath.Join(cfg.Rebuild.RootDir, "usr/share/harness/current")); err != nil || string(data) != "new\n" {
+		t.Fatalf("replacement payload = %q, %v", data, err)
+	}
+}
+
 func TestExecuteSourceBlockerRemovalBeforePreinst(t *testing.T) {
 	if _, err := exec.LookPath("sandbox"); err != nil {
 		t.Skip("Portage sandbox is unavailable")

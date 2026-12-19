@@ -1383,6 +1383,11 @@ func parseSlot(raw string) (slot, subslot string) {
 	return slot, subslot
 }
 
+func archiveName(name string) bool {
+	return strings.HasSuffix(name, ".tbz2") || strings.HasSuffix(name, ".txz") ||
+		strings.HasSuffix(name, ".xpak") || IsGPKG(name)
+}
+
 func walkPackageFiles(ctx context.Context, pkgDir string, visit func(string)) error {
 	catDirs, err := os.ReadDir(pkgDir)
 	if err != nil {
@@ -1393,8 +1398,8 @@ func walkPackageFiles(ctx context.Context, pkgDir string, visit func(string)) er
 	}
 
 	for _, catEntry := range catDirs {
-		if !catEntry.IsDir() {
-			continue
+		if err := ctx.Err(); err != nil {
+			return err
 		}
 		catName := catEntry.Name()
 		if strings.HasPrefix(catName, ".") {
@@ -1402,6 +1407,14 @@ func walkPackageFiles(ctx context.Context, pkgDir string, visit func(string)) er
 		}
 
 		catPath := filepath.Join(pkgDir, catName)
+		if !catEntry.IsDir() {
+			// A binhost PATH may be just the archive name. Acquisition
+			// preserves that layout in the cache.
+			if catEntry.Type().IsRegular() && archiveName(catName) {
+				visit(catPath)
+			}
+			continue
+		}
 		err = filepath.WalkDir(catPath, func(pkgPath string, entry os.DirEntry, walkErr error) error {
 			if err := ctx.Err(); err != nil {
 				return err
@@ -1415,9 +1428,7 @@ func walkPackageFiles(ctx context.Context, pkgDir string, visit func(string)) er
 				}
 				return nil
 			}
-			name := entry.Name()
-			if !strings.HasSuffix(name, ".tbz2") && !strings.HasSuffix(name, ".txz") &&
-				!strings.HasSuffix(name, ".xpak") && !IsGPKG(name) {
+			if !archiveName(entry.Name()) {
 				return nil
 			}
 			if entry.Type().IsRegular() || entry.Type()&os.ModeSymlink != 0 {

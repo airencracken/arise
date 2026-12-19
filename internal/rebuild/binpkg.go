@@ -679,6 +679,6 @@ func checkedBinaryMetadata(ctx context.Context, info *binpkg.BinPkgInfo, cfg *Re
 	} else if err := binaryEnvironmentLifecycleError(environment); err != nil {
 		return nil, nil, false, err
 	}
-
+	recordHooklessBinary(metadata, metadataBytes)
 	return metadata, environment, hasHooks, nil
 }

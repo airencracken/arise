@@ -327,6 +327,9 @@ func inspectUninstallVDB(vdbPath string) (*rebuild.SavedRemoval, error) {
 			return nil, fmt.Errorf("invalid installed directory %q", dir)
 		}
 	}
+	if rebuild.IsHooklessBinary(vdbPath) {
+		return nil, nil
+	}
 	storedEbuilds, err := filepath.Glob(filepath.Join(vdbPath, "*.ebuild"))
 	if err != nil || len(storedEbuilds) != 1 || filepath.Base(storedEbuilds[0]) != filepath.Base(vdbPath)+".ebuild" {
 		return nil, fmt.Errorf("expected exactly one matching stored ebuild")

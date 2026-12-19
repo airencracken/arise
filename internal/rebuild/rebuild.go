@@ -689,6 +689,9 @@ func PreflightPackageContext(ctx context.Context, atomStr string, cfg *RebuildCo
 				return fmt.Errorf("rebuild: preflight installed replacement: %w", err)
 			}
 			for _, replaced := range predecessors {
+				if IsHooklessBinary(replaced) {
+					continue
+				}
 				oldDir, err := os.MkdirTemp(preflightDir, "predecessor-")
 				if err != nil {
 					return err

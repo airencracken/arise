@@ -10,6 +10,68 @@ import (
 	"github.com/airencracken/arise/internal/binpkg"
 )
 
+func TestHooklessBinaryReceipt(t *testing.T) {
+	for _, name := range []string{"demo-1.ebuild", "environment.bz2", "ARISE_PHASE_ENV_ABI", "environment", "DEFINED_PHASES"} {
+		t.Run("archive "+name, func(t *testing.T) {
+			metadata := map[string]string{binaryReceipt: "forged", name: "postrm"}
+			recordHooklessBinary(metadata, map[string][]byte{name: []byte("postrm")})
+			if _, ok := metadata[binaryReceipt]; ok {
+				t.Fatal("accepted receipt from archive with lifecycle state")
+			}
+		})
+	}
+	for _, change := range []string{"missing marker", "wrong marker", "wrong PF", "new phases", "new recipe", "new environment", "linked marker", "missing contents"} {
+		t.Run(change, func(t *testing.T) {
+			dir := filepath.Join(t.TempDir(), "app-misc/demo-1")
+			if err := os.MkdirAll(dir, 0755); err != nil {
+				t.Fatal(err)
+			}
+			write := func(name, data string) {
+				t.Helper()
+				if err := os.WriteFile(filepath.Join(dir, name), []byte(data+"\n"), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			const receipt = "1 app-misc/demo-1 8"
+			write("EAPI", "8")
+			write("CATEGORY", "app-misc")
+			write("PF", "demo-1")
+			write("DEFINED_PHASES", "-")
+			if change != "missing contents" {
+				write("CONTENTS", "")
+			}
+			switch change {
+			case "missing marker":
+			case "wrong marker":
+				write(binaryReceipt, "1 app-misc/demo-2 8")
+			case "linked marker":
+				write("target", receipt)
+				if err := os.Symlink("target", filepath.Join(dir, binaryReceipt)); err != nil {
+					t.Fatal(err)
+				}
+			default:
+				write(binaryReceipt, receipt)
+				switch change {
+				case "wrong PF":
+					write("PF", "demo-2")
+				case "new phases":
+					write("DEFINED_PHASES", "prerm")
+				case "new recipe":
+					write("demo-1.ebuild", "EAPI=8")
+				case "new environment":
+					write("environment.bz2", "changed")
+				}
+			}
+			if IsHooklessBinary(dir) {
+				t.Fatal("accepted damaged or contradictory installed record")
+			}
+			if err := PreflightRemovalRecipe(t.Context(), dir, &RebuildConfig{WorkDirBase: t.TempDir()}); err == nil {
+				t.Fatal("missing removal state was accepted")
+			}
+		})
+	}
+}
+
 func TestBinaryRequiredLifecycleRejectsBeforeRootMutation(t *testing.T) {
 	for _, fixture := range []struct{ name, declared, environment string }{
 		{"Portage phase names", "postinst", ""},

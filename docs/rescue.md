@@ -1014,6 +1014,13 @@ the XPAK trailer out of the decoder. A damaged stream must be reacquired.
 Unsupported lifecycle hooks can still require a source build. See the
 [compatibility matrix](compatibility/PORTAGE_COMPATIBILITY_MATRIX.md).
 
+When a binary ships without an ebuild, phase state, or declared hooks,
+Arise records `ARISE_BINARY_NO_HOOKS` in its installed package directory.
+This lets you remove the package or reinstall it from source. Keep the
+record with the rest of the VDB. If an older installation lacks its ebuild
+and saved environment, restore matching metadata from a trusted backup.
+Never add the marker by hand to bypass a missing recipe.
+
 ## Merge and restore protected configuration
 
 Use `arise dispatch-conf /etc/example.conf`
