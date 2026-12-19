@@ -13,19 +13,20 @@ import (
 )
 
 type Current struct {
-	Package    string      `json:"package"`
-	CPV        string      `json:"cpv"`
-	Repository string      `json:"repository,omitempty"`
-	Root       string      `json:"root"`
-	Position   int         `json:"position,omitempty"`
-	Total      int         `json:"total,omitempty"`
-	Started    time.Time   `json:"started_at"`
-	Elapsed    int64       `json:"elapsed_seconds"`
-	Remaining  *int64      `json:"remaining_seconds"`
-	Prediction *Prediction `json:"prediction,omitempty"`
-	Overdue    bool        `json:"overdue"`
-	Minimum    int64       `json:"minimum_seconds,omitempty"`
-	Maximum    int64       `json:"maximum_seconds,omitempty"`
+	Package    string           `json:"package"`
+	CPV        string           `json:"cpv"`
+	Repository string           `json:"repository,omitempty"`
+	Root       string           `json:"root"`
+	Position   int              `json:"position,omitempty"`
+	Total      int              `json:"total,omitempty"`
+	Started    time.Time        `json:"started_at"`
+	Elapsed    int64            `json:"elapsed_seconds"`
+	Remaining  *int64           `json:"remaining_seconds"`
+	Prediction *Prediction      `json:"prediction,omitempty"`
+	Overdue    bool             `json:"overdue"`
+	Minimum    int64            `json:"minimum_seconds,omitempty"`
+	Maximum    int64            `json:"maximum_seconds,omitempty"`
+	Details    *EstimateDetails `json:"details,omitempty"`
 }
 
 func mergePosition(body string) (int, int) {
@@ -119,14 +120,17 @@ func collectWriters(dir string, live map[string]bool) bool {
 	return limited
 }
 
-func currentEstimate(events []Event, e Event, now time.Time) Current {
+func currentEstimate(events []Event, e Event, now time.Time, opts EstimateOptions) Current {
 	job := Current{Package: e.Package, CPV: e.CPV, Repository: e.Repository, Root: e.Root, Position: e.Position, Total: e.Total, Started: *e.StartedAt, Elapsed: now.Unix() - e.StartedAt.Unix()}
-	p, low, high := predictionRange(events, e.Package, e.CPV, e.Repository, e.Root)
+	p, values := predictionSamples(events, e.Package, e.CPV, e.Repository, e.Root)
 	if p.Samples == 0 {
 		return job
 	}
-	job.Minimum, job.Maximum = low, high
+	job.Minimum, job.Maximum = values[0], values[len(values)-1]
 	job.Prediction = &p
+	if opts.Details || opts.WithinSeconds > 0 {
+		job.Details = estimateDetails(values, p.Seconds, job.Elapsed, opts.WithinSeconds)
+	}
 	left := int64(math.Ceil(p.Seconds)) - job.Elapsed
 	if left > 0 {
 		job.Remaining = &left
@@ -138,7 +142,7 @@ func currentEstimate(events []Event, e Event, now time.Time) Current {
 
 // CurrentMerges checks the newest start per package against Linux process
 // evidence. A newer completion or interruption invalidates older open starts.
-func CurrentMerges(ctx context.Context, proc string, events []Event, now time.Time) ([]Current, bool, error) {
+func CurrentMerges(ctx context.Context, proc string, events []Event, now time.Time, opts EstimateOptions) ([]Current, bool, error) {
 	live, limited, err := logWriters(ctx, proc)
 	if err != nil {
 		return nil, false, fmt.Errorf("inspect build processes: %w", err)
@@ -153,7 +157,7 @@ func CurrentMerges(ctx context.Context, proc string, events []Event, now time.Ti
 		if e.Status != "incomplete" || e.StartedAt == nil || e.StartedAt.After(now) {
 			continue
 		}
-		jobs = append(jobs, currentEstimate(events[:i], e, now))
+		jobs = append(jobs, currentEstimate(events[:i], e, now, opts))
 	}
 	slices.Reverse(jobs)
 	return jobs, limited, nil

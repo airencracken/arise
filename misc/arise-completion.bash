@@ -105,7 +105,11 @@ _arise() {
             elif [[ $cword -eq 2 && $cur != -* ]]; then
                 COMPREPLY=($(compgen -W "list current stats incomplete transactions changes" -- "$cur"))
             elif [[ ${words[2]} == current || ${words[2]} == -c ]]; then
-                COMPREPLY=($(compgen -W "--log --json --help" -- "$cur"))
+                if [[ $prev == --within ]]; then
+                    COMPREPLY=($(compgen -W "5m 15m 30m 1h" -- "$cur"))
+                else
+                    COMPREPLY=($(compgen -W "--details --within --log --json --help" -- "$cur"))
+                fi
             elif [[ ${words[2]} == changes ]]; then
                 COMPREPLY=($(compgen -W "--json --help" -- "$cur"))
             elif [[ ${words[2]} == transactions && $cur == -* ]]; then

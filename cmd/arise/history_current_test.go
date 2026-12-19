@@ -65,6 +65,39 @@ func TestHistoryCurrent(t *testing.T) {
 	if text := run(900, "old"); !strings.Contains(text, "No active merges confirmed") {
 		t.Fatal(text)
 	}
+	if strings.Contains(text, "Mean") || strings.Contains(run(900, "--json"), `"details"`) {
+		t.Fatal("details should be opt-in")
+	}
+	details := run(900, "--within", "150s", "clang")
+	for _, want := range []string{"Mean     5m 00s", "Mode     No repeated duration", "1m 40s median absolute deviation", "1 of 2 finished within the next 2 minutes and 30 seconds", "4m 10s median", "5m 50s 90th percentile"} {
+		if !strings.Contains(details, want) {
+			t.Fatal(want, details)
+		}
+	}
+	if text := run(1050, "--details", "clang"); !strings.Contains(text, "Only one merge lasted longer. It took another 3m 20s") {
+		t.Fatal(text)
+	}
+	if text := run(1250, "--details", "clang"); !strings.Contains(text, "Time left is unknown") {
+		t.Fatal(text)
+	}
+	raw := run(1050, "--json", "--within=1m")
+	var report currentReport
+	if err := json.Unmarshal([]byte(raw), &report); err != nil || len(report.Jobs) != 2 || report.Jobs[1].Details != nil {
+		t.Fatal(raw, err)
+	}
+	d := report.Jobs[0].Details
+	if d == nil || d.LongerRuns != 1 || *d.MedianLeft != 200 || d.WithinSeconds != 60 || d.FinishedWithin == nil || *d.FinishedWithin != 0 || d.ModeSeconds != nil {
+		t.Fatal(raw)
+	}
+}
+
+func TestHistoryCurrentInvalidWindow(t *testing.T) {
+	for _, v := range []string{"", "0s", "-1m", "0.5s", "15", "5000000000h"} {
+		var out, diag bytes.Buffer
+		if code := runHistoryCurrent(t.Context(), []string{"--within=" + v}, &out, &diag, time.Now(), ""); code != 2 || !strings.Contains(diag.String(), "positive duration") {
+			t.Fatal(v, code, diag.String())
+		}
+	}
 }
 
 func TestHistoryCurrentRealWriter(t *testing.T) {

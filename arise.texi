@@ -428,10 +428,18 @@ The @code{unresolved} field lists checks that could not be evaluated.
 Check live package timings from another terminal. Unfinished merges need a
 matching build log writer visible in @file{/proc}. Check elapsed time, the
 historical median, and the sample range. Estimates cover individual jobs.
+Use @option{--details} to see the mean, mode, median absolute deviation,
+and 90th percentile. Arise also shows time remaining among past runs that
+were still going at this point. @option{--within 15m} includes details and
+counts how many of those runs finished in the next 15 minutes. Supply a
+positive duration in whole seconds, such as @code{90s}, @code{15m}, or
+@code{1h}.
 
 @example
 arise history current
 arise history -c clang
+arise history current --details clang
+arise history -c --within 15m
 arise --json history current
 @end example
 

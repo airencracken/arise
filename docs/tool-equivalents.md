@@ -102,6 +102,7 @@ Publishing a new copy also trims an overflowing cache from more than
 | genlop/qlop package history | `arise history [package]` |
 | genlop/qlop timing summaries | `arise history stats [package]` |
 | genlop -c or qlop -r | [`arise history current`](history.md#check-a-running-merge) |
+| How often did a merge this far along finish in 15 minutes? | [`arise history current --within 15m`](history.md#how-much-longer-could-this-take) |
 | merge/removal/sync date filters | `arise history --kind KIND --since DATE --until DATE` |
 | upgrade-time prediction | `arise --show-estimates -pvuDN @world` |
 | active Arise upgrade progress | `arise --show-estimates -avuDN @world` |

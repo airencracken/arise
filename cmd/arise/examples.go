@@ -19,7 +19,7 @@ var commandExamples = map[string][]string{
 	"info":              {"arise info --repo-path gentoo", "arise info --use-desc gentoo X www-client/firefox:clang", "arise info --preserved-libs", "EPREFIX=/opt/gentoo arise info --value EROOT VDB_PATH"},
 	"inspect":           {"arise inspect sys-devel/gcc"},
 	"profile":           {"arise profile show --explain", "arise profile list"},
-	"history":           {"arise history current", "arise history changes", "arise history transactions --since 7d", "arise history --since 7d", "arise history --format compact firefox", "arise history --format '<date>  <atom>  <duration>' firefox", "arise history stats --format '<package> <median> <total>'"},
+	"history":           {"arise history current", "arise history -c --details clang", "arise history current --within 15m", "arise history changes", "arise history transactions --since 7d", "arise history --since 7d", "arise history --format compact firefox", "arise history --format '<date>  <atom>  <duration>' firefox", "arise history stats --format '<package> <median> <total>'"},
 	"audit":             {"arise audit python"},
 	"perl-cleaner":      {"arise --pretend perl-cleaner --modules"},
 	"python-cleaner":    {"arise python-cleaner --check", "arise python-cleaner --pretend"},

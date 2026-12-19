@@ -59,6 +59,17 @@ and `overdue`. When a prediction exists, `prediction` contains the median
 in seconds, sample count, and basis. `minimum_seconds` and `maximum_seconds`
 are observed total times for that sample.
 
+With `history current --details`, jobs with timings also have `details`.
+Use `prediction.seconds` for the median and `details.mean_seconds`,
+`mad_seconds` (median absolute deviation), and `p90_seconds` for the
+other total-time statistics. `mode_count` is the highest frequency.
+`mode_seconds` is null for ties or no repeats. `longer_runs` counts
+durations strictly greater than `elapsed_seconds`. The conditional
+`median_remaining_seconds` and `p90_remaining_seconds` are null when
+that count is zero. `--within 15m` implies details and sets `within_seconds`
+to 900. When `longer_runs` is positive, `finished_within` counts runs
+with at most that many seconds left, including a count of zero.
+
 `arise --json news plan` returns `arise.news-plan.v1`. Check `blocked` even
 on exit 0. Each item includes its ID, revision, source hash, conditions, and
 ordered `steps` with inclusive source lines. Only `install` and `depclean`

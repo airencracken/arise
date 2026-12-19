@@ -60,7 +60,7 @@ func Summarize(events []Event) []Statistics {
 		if len(g.values) > 0 {
 			g.stats.MedianSeconds = median(g.values)
 			g.stats.MeanSeconds = float64(g.stats.TotalSeconds) / float64(len(g.values))
-			g.stats.P90Seconds = g.values[(len(g.values)*9+9)/10-1]
+			g.stats.P90Seconds = p90(g.values)
 		}
 		result = append(result, g.stats)
 	}
@@ -82,7 +82,12 @@ func Summarize(events []Event) []Statistics {
 	return result
 }
 
-func median(values []int64) float64 {
+// Nearest rank for a nonempty, sorted sample.
+func p90(values []int64) int64 {
+	return values[len(values)-1-len(values)/10]
+}
+
+func median[T int64 | float64](values []T) float64 {
 	n := len(values)
 	if n%2 == 1 {
 		return float64(values[n/2])
@@ -108,11 +113,11 @@ type Prediction struct {
 // not claims of build-configuration compatibility. Unknown roots/repos match
 // only when the log itself omitted them.
 func Predict(events []Event, cp, cpv, repository, root string) (Prediction, bool) {
-	p, _, _ := predictionRange(events, cp, cpv, repository, root)
+	p, _ := predictionSamples(events, cp, cpv, repository, root)
 	return p, p.Samples != 0
 }
 
-func predictionRange(events []Event, cp, cpv, repository, root string) (Prediction, int64, int64) {
+func predictionSamples(events []Event, cp, cpv, repository, root string) (Prediction, []int64) {
 	var exact, fallback []int64
 	for _, event := range events {
 		if event.Kind != "merge" || event.Status != "completed" || event.Package != cp || event.DurationSeconds == nil {
@@ -138,8 +143,8 @@ func predictionRange(events []Event, cp, cpv, repository, root string) (Predicti
 		values, basis = fallback, "same package"
 	}
 	if len(values) == 0 {
-		return Prediction{}, 0, 0
+		return Prediction{}, nil
 	}
 	sort.Slice(values, func(i, j int) bool { return values[i] < values[j] })
-	return Prediction{Seconds: median(values), Samples: len(values), Basis: basis}, values[0], values[len(values)-1]
+	return Prediction{Seconds: median(values), Samples: len(values), Basis: basis}, values
 }

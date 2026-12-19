@@ -6,7 +6,9 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"math"
 	"path"
+	"strings"
 	"time"
 
 	"github.com/airencracken/arise/internal/mergehistory"
@@ -24,10 +26,21 @@ func runHistoryCurrent(ctx context.Context, args []string, out, diag io.Writer, 
 	f.SetOutput(diag)
 	var logs historyPaths
 	f.Var(&logs, "log", "Portage-compatible timing log (repeat oldest first)")
+	var opts mergehistory.EstimateOptions
+	f.BoolVar(&opts.Details, "details", false, "show timing statistics and time left among runs lasting this long")
+	f.Func("within", "count comparable runs that finished in the next duration, e.g. 15m (implies --details)", func(value string) error {
+		d, err := time.ParseDuration(value)
+		if err != nil || d <= 0 || d%time.Second != 0 {
+			return fmt.Errorf("expected a positive duration in whole seconds, e.g. 15m")
+		}
+		opts.WithinSeconds = int64(d / time.Second)
+		return nil
+	})
 	machine := f.Bool("json", *jsonOutput, "emit versioned JSON")
 	f.Usage = func() {
-		fmt.Fprintln(diag, "Usage: arise history current [--log FILE] [--json] [package|glob...]")
+		fmt.Fprintln(diag, "Usage: arise history current [--details] [--within DURATION] [--log FILE] [--json] [package|glob...]")
 		fmt.Fprintln(diag, "Show active merges with open build logs, elapsed time, and estimated time left for each package.")
+		f.PrintDefaults()
 	}
 	if err := f.Parse(args); err == flag.ErrHelp {
 		return 0
@@ -48,7 +61,7 @@ func runHistoryCurrent(ctx context.Context, args []string, out, diag io.Writer, 
 		fmt.Fprintln(diag, "history current:", err)
 		return 1
 	}
-	jobs, limited, err := mergehistory.CurrentMerges(ctx, proc, events.Events, now)
+	jobs, limited, err := mergehistory.CurrentMerges(ctx, proc, events.Events, now, opts)
 	if err != nil {
 		fmt.Fprintln(diag, "history current:", err)
 		return 1
@@ -107,9 +120,47 @@ func writeCurrentETA(out io.Writer, at time.Time, j mergehistory.Current) {
 		fmt.Fprintf(out, "  ETA      %s left  (finish around %s)\n", historyDuration(*j.Remaining), at.Add(time.Duration(*j.Remaining)*time.Second).Local().Format("15:04:05"))
 	}
 	if p := j.Prediction; p != nil {
-		fmt.Fprintf(out, "  Median   %s across %s for the %s\n", compactHistoryDuration(int64(p.Seconds)), reportCount(p.Samples, "merge"), p.Basis)
+		fmt.Fprintf(out, "  Median   %s across %s for the %s\n", compactEstimate(p.Seconds), reportCount(p.Samples, "merge"), p.Basis)
 		if j.Minimum != j.Maximum {
 			fmt.Fprintf(out, "  Range    %s to %s\n", compactHistoryDuration(j.Minimum), compactHistoryDuration(j.Maximum))
 		}
+		if j.Details != nil {
+			writeEstimateDetails(out, j.Details, p.Samples)
+		}
+	}
+}
+
+func compactEstimate(seconds float64) string {
+	tenths := int64(math.Round(seconds * 10))
+	value := compactHistoryDuration(tenths / 10)
+	if tenths%10 == 0 {
+		return value
+	}
+	return fmt.Sprintf("%s.%ds", strings.TrimSuffix(value, "s"), tenths%10)
+}
+
+func writeEstimateDetails(out io.Writer, d *mergehistory.EstimateDetails, samples int) {
+	fmt.Fprintf(out, "  Mean     %s\n", compactEstimate(d.MeanSeconds))
+	switch {
+	case d.ModeSeconds != nil:
+		fmt.Fprintf(out, "  Mode     %s (%d of %d merges)\n", compactHistoryDuration(*d.ModeSeconds), d.ModeCount, samples)
+	case d.ModeCount > 1:
+		fmt.Fprintf(out, "  Mode     Tied at %d merges each\n", d.ModeCount)
+	default:
+		fmt.Fprintln(out, "  Mode     No repeated duration")
+	}
+	fmt.Fprintf(out, "  Spread   %s median absolute deviation, %s 90th percentile\n", compactEstimate(d.MADSeconds), compactHistoryDuration(d.P90Seconds))
+	switch d.LongerRuns {
+	case 0:
+		fmt.Fprintln(out, "  No previous merge lasted longer. Time left is unknown.")
+		return
+	case 1:
+		fmt.Fprintf(out, "  Only one merge lasted longer. It took another %s.\n", compactEstimate(*d.MedianLeft))
+	default:
+		fmt.Fprintf(out, "  %d of %d merges were still running at this point.\n", d.LongerRuns, samples)
+		fmt.Fprintf(out, "  Time left in those runs   %s median, %s 90th percentile\n", compactEstimate(*d.MedianLeft), compactHistoryDuration(*d.P90Left))
+	}
+	if d.FinishedWithin != nil {
+		fmt.Fprintf(out, "  %d of %d finished within the next %s.\n", *d.FinishedWithin, d.LongerRuns, historyDuration(d.WithinSeconds))
 	}
 }

@@ -132,6 +132,8 @@ merge. No special flag is needed when starting the upgrade.
 ```sh
 arise history current
 arise history -c clang
+arise history -c --details clang
+arise history current --within 15m
 arise --json history current
 ```
 
@@ -146,6 +148,29 @@ The estimate subtracts elapsed time from the median of successful merges,
 preferring the same version. Check the sample count and range before
 relying on it. The range covers observed **total** times. Once the median
 has passed, Arise shows that explicitly. Missing samples give no ETA.
+
+### How much longer could this take?
+
+Add `--details` to see the mean, median, mode, median absolute deviation,
+and 90th percentile of total build times. The mode requires a unique
+most frequent duration, repeated to the second. The median absolute
+deviation measures a typical distance from the median. It can be small
+even when an occasional build takes hours longer.
+
+Arise also looks at **only the runs still going at the current elapsed
+time**. It reports their median and 90th percentile of time left. The
+90th percentile uses the nearest rank, so for fewer than ten runs it
+equals the longest observation. With one run Arise reports just that
+observation. Once the current run reaches the longest recorded time,
+there is no historical estimate left.
+
+Use `--within 25m` to include details and count how many of those runs
+finished in the next 25 minutes. For example, consider eight 50-minute
+builds, one 20-minute build, and one five-hour build. After 26 minutes
+the 20-minute build has already finished. Arise reports **8 of 9**
+finished within the next 25 minutes. That fraction describes the sample.
+Compiler flags, hardware, and competing jobs can change the outcome.
+The headline ETA still uses the original median across all ten builds.
 
 ### Why the estimates differ
 

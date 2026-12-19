@@ -690,14 +690,21 @@ and keeps any usable installed record.
 \fB\-\-json\fR emits the \fBarise.package-inspect.v2\fR contract.
 
 .TP
-\fBhistory current\fR [\-\-log FILE] [\-\-json] [\fIpackage|glob\fR ...]
+\fBhistory current\fR [\-\-details] [\-\-within DURATION] [\-\-log FILE] [\-\-json] [\fIpackage|glob\fR ...]
 Show elapsed and estimated remaining time per merge from another terminal.
 Arise matches unfinished log entries with build log writers visible in
 /proc. Missing permissions or disabled logs can hide jobs. The estimate
 uses the median of successful timings, preferring the same version.
+Add \fB\-\-details\fR for the mean, mode, median absolute deviation,
+90th percentile, and time left in runs that lasted longer than the
+current elapsed time. \fB\-\-within\fR includes details and counts how
+many of those runs finished within the specified positive duration
+(whole seconds, such as 90s, 15m, or 1h).
 .nf
 arise history current
 arise history \-c clang
+arise history current \-\-details clang
+arise history \-c \-\-within 15m
 .fi
 .TP
 \fBhistory changes\fR
