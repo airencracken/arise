@@ -1,9 +1,12 @@
 # Releases
 
+[Arise 0.1.4](0.1.4.md) speeds up the preserved-library summary and
+removes a redundant prefix from package messages.
+[Download the release](https://github.com/airencracken/arise/releases/tag/v0.1.4)
+or [install from the overlay](../../README.md#install).
+
 [Arise 0.1.3](0.1.3.md) previews disk cleanup, protects installed source
 archives, and keeps compressed binary package indexes in sync.
-[Download the release](https://github.com/airencracken/arise/releases/tag/v0.1.3)
-or [install from the overlay](../../README.md#install).
 
 [Arise 0.1.2](0.1.2.md) adds exact merge times, saved preferences,
 and reminders to review updated init scripts before rebooting.
