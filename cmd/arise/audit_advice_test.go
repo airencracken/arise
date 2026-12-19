@@ -90,6 +90,12 @@ func TestAuditBinaryEstimates(t *testing.T) {
 		}
 	}
 	c = base
+	c.Cached, c.Verification = true, "signed_archive"
+	c.recommend(h, 0, samples, 0)
+	if c.Timing.Transfer != nil || c.Timing.BreakEvenMbps != 0 || c.Timing.Saved == nil || *c.Timing.Saved != 85 {
+		t.Fatalf("cached hosted archive: %+v", c.Timing)
+	}
+	c = base
 	c.Source = "local"
 	c.recommend(h, 0, samples, 10)
 	if c.Timing.Transfer != nil || *c.Timing.Saved != 85 {

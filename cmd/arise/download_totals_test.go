@@ -17,7 +17,7 @@ func TestPlanActionDownloadSizesBinary(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	archives := map[string]remoteBinaryArchive{"chosen": {size: 204800}, "other": {size: 42}}
+	archives := map[string]int64{"chosen": 204800, "other": 42}
 	action := resolve.PkgAction{Atom: a, BinaryPath: "chosen", MergeType: "binary"}
 	for remote, want := range map[bool]int64{true: 204800, false: 0} {
 		action.RemoteBinary = remote

@@ -62,6 +62,16 @@ func TestLocalLookupLazyConcurrentAndPlanScoped(t *testing.T) {
 	}
 	// The earlier lookups must not have tried to read the unrelated file.
 	replace(data)
+	t.Run("hosted path does not hide a separate local build", func(t *testing.T) {
+		other := write("cat/demo/demo-1-r2-12.gpkg.tar", "demo-1-r2")
+		plan := NewLocalLookupForPlan(ctx, root, []*BinPkgInfo{{Path: path}})
+		if got, err := plan("cat/demo"); err != nil || len(got) != 1 || got[0].Path != other {
+			t.Fatalf("independent local archives: %v %v", got, err)
+		}
+		if err := os.Remove(other); err != nil {
+			t.Fatal(err)
+		}
+	})
 	results := make(chan *BinPkgInfo, 8)
 	for range cap(results) {
 		go func() {

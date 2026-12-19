@@ -982,8 +982,16 @@ Replace ATOM with a package atom. The first three commands preview
 the plan.
 For a signed-only install, supply both `--binpkg-require-signature` and
 `--binpkg-trusted-keyring=/absolute/path/to/keyring.gpg`. Verification uses
-`gpgv`. Legacy XPAK cannot meet this policy. A remote preview checks index
-metadata only. Payload verification requires the actual archive.
+`gpgv`. Legacy XPAK cannot meet this policy.
+
+A hosted install preview reads the current `Packages` index. A selected
+file at the advertised path under `--binpkg-dir` counts as `0 KiB (verified
+cache)` only after its size, advertised SHA512 and BLAKE2B digests, package
+metadata, and requested signature checks pass. Arise checks again after
+confirmation. It downloads missing or stale files and verifies replacements
+before publishing them. If the file matches the index digests but fails
+metadata or signature checks, acquisition stops. For an offline preview,
+use `--usepkgonly`.
 
 Arise compares RDEPEND, PDEPEND, and IDEPEND with the planned
 source metadata. Whitespace differences are allowed. Different token order,

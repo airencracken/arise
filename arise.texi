@@ -691,15 +691,17 @@ arise audit world --sort size --exclude firefox,clang --limit 5
 Compare installed USE and build settings with cached binaries or hosted
 metadata. Repeat @option{--binhost} with HTTPS base URLs or use
 @option{--binhost configured} for @code{PORTAGE_BINHOST}. Add
-@option{--binaries} to include the local cache. These options also work
+@option{--binaries} to include independent local builds. These options also work
 with @code{audit world}. By default only the index is fetched.
-Missing compiler flags remain unknown. With both signature flags,
-@option{--inspect} requests the selected archive paths and verifies
+Missing compiler flags remain unknown. Arise checks selected cached
+archives against the index and signature policy. A match supplies local
+build settings and needs no transfer. With both signature flags,
+@option{--inspect} requests uncached archive paths and verifies
 signed GPKG metadata via HTTPS ranges. It skips the package image.
 Use @option{--download-mbps} to estimate transfer time.
 Estimated savings require matching source and binary merge history.
-When the binary install is faster, the audit also shows the break-even
-download speed without requiring a rate estimate.
+When a download is needed and the binary install is faster, the audit
+shows the break-even download speed without requiring a rate estimate.
 @example
 arise audit binary --binaries --binhost configured firefox gcc
 arise --binpkg-require-signature \

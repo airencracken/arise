@@ -198,6 +198,32 @@ func TestAuditInspect(t *testing.T) {
 		!strings.Contains(out.String(), "cat/client-1") || strings.Contains(out.String(), "Median merge") {
 		t.Fatalf("slot filtering %d: %s %s", code, stderr.String(), out.String())
 	}
+	path := filepath.Join(*binpkgDir, "client-1.gpkg.tar")
+	if err := os.WriteFile(path, data, 0644); err != nil {
+		t.Fatal(err)
+	}
+	before := reads.Load()
+	doc.Rows = nil
+	if err := json.Unmarshal([]byte(run(true, "--json", "--inspect", "--download-mbps", "100")), &doc); err != nil {
+		t.Fatal(err)
+	}
+	c = doc.Rows[0].Binaries[0]
+	if !c.Cached || c.Verification != "signed_archive" || c.InspectedBytes != 0 || c.Timing.Transfer != nil ||
+		!strings.Contains(c.Preview, "--usepkgonly") || !strings.Contains(c.Preview, "--binpkg-dir") || !strings.Contains(c.Advice, "CFLAGS") {
+		t.Fatalf("cached comparison: %+v", c)
+	}
+	if text := run(true); !strings.Contains(text, "No archive download needed") || reads.Load() != before {
+		t.Fatalf("read %d extra bytes: %s", reads.Load()-before, text)
+	}
+	out.Reset()
+	args = []string{"--binhost", host.URL, "--inspect", "--json", "client"}
+	if code := runWorldAudit(t.Context(), args, &out, &stderr, time.Now()); code != 0 ||
+		!strings.Contains(out.String(), "signed_archive") || reads.Load() != before {
+		t.Fatalf("cached world audit %d: %s %s", code, stderr.String(), out.String())
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
 	for _, m := range []int32{1, 2, 3, 4, 5} {
 		mode.Store(m)
 		run(false, "--inspect")

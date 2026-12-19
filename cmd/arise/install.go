@@ -848,7 +848,8 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 	}
 	if !cfg.Quiet {
 		fmt.Printf("\n%s\n", planHeading(result, cfg.FetchOnly))
-		downloadSizes := planActionDownloadSizes(result.Install, *distfilesDir, cfg.Verbose, remoteArchives)
+		binarySizes := binaryDownloadSizes(commandContext, result.Install, remoteArchives, cfg.BinpkgDir, resumeOptions)
+		downloadSizes := planActionDownloadSizes(result.Install, *distfilesDir, cfg.Verbose, binarySizes)
 
 		if cfg.Tree && !cfg.FetchOnly {
 			fmt.Print(resolve.FormatTree(result.Install, rg))
@@ -870,7 +871,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 				if use := portageUseDisplayForVerbosity(a, cfg.Verbose); use != "" {
 					fmt.Printf(" %s", use)
 				}
-				fmt.Printf(" %s KiB", formatInteger((downloadSizes[resolve.ActionIdentity(a)]+1023)/1024))
+				fmt.Print(" ", actionDownloadLabel(a, downloadSizes))
 				fmt.Println()
 				if reason := displayedActionReason(a); reason != "" && (*debugOutput || cfg.Verbose && reason != a.Reason) {
 					fmt.Printf("           reason: %s\n", reason)
@@ -2004,7 +2005,7 @@ func sortedUseFlags(flags map[string]bool) ([]string, []string) {
 	return enabled, disabled
 }
 
-func planActionDownloadSizes(actions []resolve.PkgAction, distdir string, verbose bool, archives map[string]remoteBinaryArchive) map[string]int64 {
+func planActionDownloadSizes(actions []resolve.PkgAction, distdir string, verbose bool, binarySizes map[string]int64) map[string]int64 {
 	var sizer distfiles.DownloadSizer
 	sizes := make(map[string]int64, len(actions))
 	for _, action := range actions {
@@ -2012,8 +2013,8 @@ func planActionDownloadSizes(actions []resolve.PkgAction, distdir string, verbos
 			continue
 		}
 		if action.MergeType == "binary" {
-			if action.RemoteBinary {
-				sizes[resolve.ActionIdentity(action)] = archives[action.BinaryPath].size
+			if size, known := binarySizes[action.BinaryPath]; action.RemoteBinary && known {
+				sizes[resolve.ActionIdentity(action)] = size
 			}
 			continue
 		}

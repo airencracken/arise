@@ -5,8 +5,8 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
-	"crypto/sha512"
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
@@ -32,7 +32,6 @@ import (
 	"github.com/airencracken/arise/internal/vdb"
 	"github.com/airencracken/gentooling"
 	"github.com/klauspost/compress/zstd"
-	"golang.org/x/crypto/blake2b"
 )
 
 const xpakMagic = "XPAKSTOP"
@@ -160,11 +159,7 @@ func SignaturePolicy(required bool, keyring string) GPKGPolicy {
 }
 
 func ReadInfoWithPolicy(ctx context.Context, path string, policy GPKGPolicy) (*BinPkgInfo, error) {
-	return readArchiveInfo(ctx, path, IsGPKG(path), policy)
-}
-
-func readArchiveInfo(ctx context.Context, path string, gpkg bool, policy GPKGPolicy) (*BinPkgInfo, error) {
-	if gpkg {
+	if IsGPKG(path) {
 		pkg, err := ReadGPKGWithPolicy(ctx, path, policy)
 		if err != nil {
 			return nil, err
@@ -188,14 +183,18 @@ func readArchiveInfo(ctx context.Context, path string, gpkg bool, policy GPKGPol
 		}
 	}()
 
-	meta, err := readXPAKMetadata(f, fi.Size())
+	return readXPAKInfo(f, path, fi.Size())
+}
+
+func readXPAKInfo(f *os.File, path string, size int64) (*BinPkgInfo, error) {
+	meta, err := readXPAKMetadata(f, size)
 	if err != nil {
 		return nil, fmt.Errorf("binpkg: could not read package metadata from %s: %w", path, err)
 	}
 
 	info := &BinPkgInfo{
 		Path: path,
-		Size: fi.Size(),
+		Size: size,
 	}
 	info.Category = meta["CATEGORY"]
 	info.Package = meta["PACKAGE"]
@@ -1782,11 +1781,22 @@ func downloadFromBinhost(ctx context.Context, httpClient *http.Client, binhostUR
 }
 
 func downloadIndexedPackage(ctx context.Context, client *http.Client, binhostURL, destinationRoot string, entry PackageIndexEntry, policy GPKGPolicy) (string, error) {
-	relative := filepath.FromSlash(entry["PATH"])
-	destination := filepath.Join(destinationRoot, relative)
-	if err := os.MkdirAll(filepath.Dir(destination), 0755); err != nil {
+	cached, err := VerifiedCachedPackage(ctx, destinationRoot, entry, policy)
+	if err != nil {
 		return "", err
 	}
+	if cached != nil {
+		return cached.Path, nil
+	}
+	want, err := PackageInfoFromIndex(entry, destinationRoot)
+	if err != nil {
+		return "", err
+	}
+	dir, err := indexedDirectory(destinationRoot, entry["PATH"])
+	if err != nil {
+		return "", err
+	}
+	defer dir.Close()
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(binhostURL, "/")+"/"+entry["PATH"], nil)
 	if err != nil {
 		return "", err
@@ -1799,71 +1809,67 @@ func downloadIndexedPackage(ctx context.Context, client *http.Client, binhostURL
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
 		return "", fmt.Errorf("binpkg: package %s returned HTTP %d", entry["PATH"], response.StatusCode)
 	}
-	expectedSize, sizeErr := strconv.ParseInt(entry["SIZE"], 10, 64)
-	if sizeErr != nil || expectedSize <= 0 || expectedSize > maxGPKGContainerMember {
-		return "", fmt.Errorf("binpkg: Packages entry for %s has invalid SIZE", entry["PATH"])
-	}
-	if entry["SHA512"] == "" && entry["BLAKE2B"] == "" {
-		return "", fmt.Errorf("binpkg: Packages entry for %s has no supported digest", entry["PATH"])
-	}
-	temporary, err := os.CreateTemp(filepath.Dir(destination), "."+filepath.Base(destination)+".part-*")
+	tmp := ".arise-" + rand.Text() + ".part"
+	temporary, err := dir.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_RDWR, 0600)
 	if err != nil {
 		return "", err
 	}
-	temporaryPath := temporary.Name()
 	published := false
 	defer func() {
 		if !published {
-			_ = os.Remove(temporaryPath)
+			_ = temporary.Close()
+			_ = dir.Remove(tmp)
 		}
 	}()
-	shaHash := sha512.New()
-	blakeHash, _ := blake2b.New512(nil)
-	written, copyErr := io.Copy(io.MultiWriter(temporary, shaHash, blakeHash), io.LimitReader(response.Body, expectedSize+1))
-	if copyErr != nil {
-		_ = temporary.Close()
-		return "", copyErr
-	}
-	if written != expectedSize {
-		_ = temporary.Close()
-		return "", fmt.Errorf("binpkg: downloaded size mismatch for %s", entry["PATH"])
-	}
-	if digest := entry["SHA512"]; digest != "" && !strings.EqualFold(digest, hex.EncodeToString(shaHash.Sum(nil))) {
-		_ = temporary.Close()
-		return "", fmt.Errorf("binpkg: downloaded SHA512 mismatch for %s", entry["PATH"])
-	}
-	if digest := entry["BLAKE2B"]; digest != "" && !strings.EqualFold(digest, hex.EncodeToString(blakeHash.Sum(nil))) {
-		_ = temporary.Close()
-		return "", fmt.Errorf("binpkg: downloaded BLAKE2B mismatch for %s", entry["PATH"])
-	}
-	if err := temporary.Sync(); err != nil {
-		_ = temporary.Close()
+	r := newIndexedReader(ctx, response.Body, want.Size, entry)
+	if _, err := io.Copy(temporary, r); err != nil {
 		return "", err
 	}
-	if err := temporary.Close(); err != nil {
+	if mismatch := r.mismatch(entry); mismatch != "" {
+		return "", fmt.Errorf("binpkg: downloaded %s mismatch for %s", mismatch, entry["PATH"])
+	}
+	if _, err := temporary.Seek(0, io.SeekStart); err != nil {
 		return "", err
 	}
-	info, err := readArchiveInfo(ctx, temporaryPath, IsGPKG(entry["PATH"]), policy)
+	var pkg *GPKG
+	if IsGPKG(want.Path) {
+		pkg, _, err = readGPKGStream(ctx, temporary, want.Path, want.Size, policy, false, "")
+		if err != nil {
+			return "", fmt.Errorf("binpkg: downloaded package validation failed: %w", err)
+		}
+	}
+	info, err := indexedArchiveInfo(temporary, want, pkg, policy)
 	if err != nil {
 		return "", fmt.Errorf("binpkg: downloaded package validation failed: %w", err)
 	}
 	if err := validateIndexedArchive(info, entry); err != nil {
 		return "", err
 	}
+	if err := temporary.Chmod(0644); err != nil {
+		return "", err
+	}
+	if err := temporary.Sync(); err != nil {
+		return "", err
+	}
+	if err := temporary.Close(); err != nil {
+		return "", err
+	}
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	if err := os.Chmod(temporaryPath, 0644); err != nil {
-		return "", err
-	}
-	if err := os.Rename(temporaryPath, destination); err != nil {
+	if err := dir.Rename(tmp, filepath.Base(want.Path)); err != nil {
 		return "", err
 	}
 	published = true
-	if err := syncBinpkgDirectory(filepath.Dir(destination)); err != nil {
+	parent, err := dir.Open(".")
+	if err != nil {
 		return "", err
 	}
-	return destination, nil
+	defer parent.Close()
+	if err := parent.Sync(); err != nil {
+		return "", err
+	}
+	return want.Path, nil
 }
 
 func cleanup(closers ...io.Closer) {

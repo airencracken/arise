@@ -95,12 +95,18 @@ and cannot authorize package changes.
 | `maintain merges --check`, `maintain resume --check` | Failed merges or saved queue status. JSON cleanup previews require `--pretend`. |
 | `bug-report` | Paths of the written report and optional archive. This still creates the requested files. |
 
-For hosted candidates in `audit binary` and `audit world`,
+In `audit binary` and `audit world`, `.cached: true` means the complete
+file matched the selected binhost entry under the requested signature policy.
+`.source` still names the host. Check `.verification` for signature status.
+Cached builds omit transfer and break-even estimates and can report savings
+without a download rate.
+
+For hosted candidates that need a download,
 `.timing.break_even_mbps` is the estimated rate where transfer plus
 binary installation takes as long as a source merge. It requires
 comparable samples and a faster binary install. The field can appear
 without `--download-mbps`. In that case `estimated_seconds_saved` stays
-absent for hosted candidates.
+absent.
 
 For install previews, `resolution.state_fingerprint_ns` measures the
 time spent finishing the approval digest after resolution. Reading

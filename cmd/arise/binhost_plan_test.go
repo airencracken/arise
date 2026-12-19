@@ -46,7 +46,7 @@ func TestRemoteBinaryPlanningProcess(t *testing.T) {
 }
 
 func TestRemoteBinaryPlanningAcquiresOnlyAfterConfirmation(t *testing.T) {
-	for _, mode := range []string{"pretend", "decline", "execute", "collision"} {
+	for _, mode := range []string{"pretend", "decline", "execute", "collision", "cached", "stale"} {
 		t.Run(mode, func(t *testing.T) {
 			root, hostRoot := t.TempDir(), t.TempDir()
 			for _, dir := range []string{"config", "repo", "var/db/pkg"} {
@@ -87,6 +87,20 @@ func TestRemoteBinaryPlanningAcquiresOnlyAfterConfirmation(t *testing.T) {
 					t.Fatal(err)
 				}
 				index.Packages = append(index.Packages, entry)
+				if mode == "cached" || mode == "stale" {
+					old := filepath.Join(root, "packages", filepath.Base(archive))
+					if err := os.MkdirAll(filepath.Dir(old), 0755); err != nil {
+						t.Fatal(err)
+					}
+					if mode == "stale" && name == "demo" {
+						// Same package and metadata, different image.
+						if err := binpkg.CreateGPKG(t.Context(), binpkg.GPKGCreateRequest{Path: old, Basename: name + "-1", ImageRoot: t.TempDir(), Metadata: meta}); err != nil {
+							t.Fatal(err)
+						}
+					} else if err := os.Link(archive, old); err != nil {
+						t.Fatal(err)
+					}
+				}
 				if mode == "collision" && name == "demo" {
 					meta["PF"] = []byte("other-1")
 					old := filepath.Join(root, "packages", filepath.Base(archive))
@@ -129,7 +143,8 @@ func TestRemoteBinaryPlanningAcquiresOnlyAfterConfirmation(t *testing.T) {
 			command := exec.Command(os.Args[0], "-test.run=^TestRemoteBinaryPlanningProcess$")
 			command.Env = append(os.Environ(), "ARISE_REMOTE_BINARY_TEST_ROOT="+root, "ARISE_REMOTE_BINARY_TEST_MODE="+mode, "ROOT="+root)
 			answer := "no\n"
-			if mode == "execute" || mode == "collision" {
+			execute := mode != "pretend" && mode != "decline"
+			if execute {
 				answer = "yes\n"
 			}
 			command.Stdin = strings.NewReader(answer)
@@ -140,9 +155,11 @@ func TestRemoteBinaryPlanningAcquiresOnlyAfterConfirmation(t *testing.T) {
 			if indexRequests.Load() != 1 {
 				t.Errorf("Packages fetched %d times, want once", indexRequests.Load())
 			}
-			if mode == "execute" || mode == "collision" {
-				if archiveRequests.Load() != 2 {
-					t.Fatalf("acquired %d archives, want dependency and target", archiveRequests.Load())
+			if execute {
+				hits := map[string]int32{"cached": 2, "stale": 1}[mode]
+				if archiveRequests.Load() != 2-hits || strings.Count(string(output), "(verified cache)") != int(hits) ||
+					strings.Contains(string(output), "Size of downloads: 0 KiB") != (hits == 2) {
+					t.Fatalf("acquired %d archives, expected %d cache hits\n%s", archiveRequests.Load(), hits, output)
 				}
 				for _, name := range []string{"demo", "dependency"} {
 					if data, err := os.ReadFile(filepath.Join(root, "usr/share/audit", name)); err != nil || string(data) != name {

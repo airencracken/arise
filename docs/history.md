@@ -149,9 +149,15 @@ arise audit binary --binhost "$host" firefox
 
 `audit binary` defaults to the local package cache. `--binhost configured`
 uses `PORTAGE_BINHOST` from make.conf. You can repeat `--binhost` with HTTPS
-base URLs. Add `--binaries` to check the cache too. Arise reads each hosted
+base URLs. Add `--binaries` to compare independent local builds too. Arise reads each hosted
 `Packages` index once and matches names locally. By default it sends no
 package names and downloads no package archives.
+
+If the selected archive is already at the path advertised by the host,
+Arise checks the entire file against the index and your signature policy.
+A match supplies the build settings locally, even without `--inspect`.
+The audit retains the host name and suggests `--usepkgonly` for a compatible
+cached build. A digest match alone does not establish who signed the package.
 
 Each source shows one same-slot build at the installed version or newer.
 Arise prefers candidates that pass its metadata checks, then fewer enabled
@@ -189,7 +195,7 @@ arise --binpkg-require-signature --binpkg-trusted-keyring /etc/portage/trusted.g
   audit binary --binhost configured --inspect --download-mbps 100 clang firefox
 ```
 
-`--inspect` reveals the selected archive paths to the host. It uses HTTPS
+For uncached packages, `--inspect` reveals the selected archive paths to the host. It uses HTTPS
 byte ranges to read GPKG headers, metadata, and the signed Manifest. It checks
 the metadata digest and identity against the index. It skips the image, runs
 no package code, and leaves the cache alone. A host without range support,
@@ -203,14 +209,14 @@ to include Arise measurements. The default window is 180 days.
 
 New Arise transactions distinguish source and binary merges. A time saving
 requires both kinds of completed observations for the same installed version
-and repository, matching enabled USE, and no reported blocker. For hosted
-builds it also requires `--download-mbps`. Arise subtracts the median binary
+and repository, matching enabled USE, and no reported blocker. Only builds
+that need downloading require `--download-mbps`. Arise subtracts the median binary
 install and estimated transfer from the median source merge. Arise fetches
 and checks hosted archives before starting the binary install timer.
 The transfer estimate uses the advertised archive size and excludes
 network overhead and verification time.
 
-When the binary install is quicker, the audit shows the break-even
+When a download is needed and the binary install is quicker, the audit shows the break-even
 download speed even without `--download-mbps`. For example, a 12.5 MB
 archive and a 10-second advantage before transfer break even at 10 Mbps.
 At 20 Mbps the download takes 5 seconds, leaving 5 seconds saved.

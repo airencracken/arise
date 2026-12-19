@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 
 	"github.com/airencracken/arise/internal/binpkg"
 	"github.com/airencracken/arise/internal/resolve"
@@ -50,6 +51,39 @@ func loadRemoteBinaryCandidates(ctx context.Context, cfg *resolve.ResolveConfig)
 		return nil, fmt.Errorf("no usable remote binary metadata: %w", errors.Join(failures...))
 	}
 	return archives, nil
+}
+
+// Only inspect selected archives. The estimate is never an authorization to
+// skip verification when acquiring a plan after confirmation.
+func binaryDownloadSizes(ctx context.Context, actions []resolve.PkgAction, archives map[string]remoteBinaryArchive, destination string, options *resolve.ResumeOptions) map[string]int64 {
+	sizes := make(map[string]int64)
+	for _, action := range actions {
+		if action.MergeType != "binary" || !action.RemoteBinary {
+			continue
+		}
+		path := action.BinaryPath
+		remote, exists := archives[path]
+		if _, seen := sizes[path]; seen || !exists {
+			continue
+		}
+		sizes[path] = remote.size
+		policy := binpkg.SignaturePolicy(options.RequireSignature, options.TrustedKeyring)
+		info, err := binpkg.VerifiedCachedPackage(ctx, destination, remote.entry, policy)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Cannot verify cached %s: %v\n", action.Atom, err)
+		} else if info != nil {
+			sizes[path] = 0
+		}
+	}
+	return sizes
+}
+
+func actionDownloadLabel(action resolve.PkgAction, sizes map[string]int64) string {
+	size, known := sizes[resolve.ActionIdentity(action)]
+	if action.RemoteBinary && known && size == 0 {
+		return "0 KiB (verified cache)"
+	}
+	return formatInteger((size+1023)/1024) + " KiB"
 }
 
 func acquirePlannedBinaries(ctx context.Context, archives map[string]remoteBinaryArchive, actions []resolve.PkgAction, destination string, options *resolve.ResumeOptions) error {

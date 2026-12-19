@@ -1839,6 +1839,20 @@ func TestDownloadFromBinhostPackagesIndexVerifiesAndPublishesGPKG(t *testing.T) 
 		t.Fatalf("published GPKG: %v", err)
 	}
 
+	t.Run("reuse with fresh index", func(t *testing.T) {
+		indexOnly := testHTTPClient(func(request *http.Request) (int, []byte) {
+			if request.URL.Path != "/Packages" {
+				t.Errorf("unexpected archive request %q", request.URL.Path)
+				return http.StatusNotFound, nil
+			}
+			return http.StatusOK, indexBytes
+		})
+		got, err := downloadFromBinhost(t.Context(), indexOnly, "https://binhost.invalid", []string{"app-misc/demo"}, destination)
+		if err != nil || len(got) != 1 || got[0] != want {
+			t.Fatalf("cached paths %v: %v", got, err)
+		}
+	})
+
 	t.Run("digest mismatch leaves no artifact", func(t *testing.T) {
 		corrupt := append([]byte(nil), packageBytes...)
 		corrupt[len(corrupt)/2] ^= 0xff

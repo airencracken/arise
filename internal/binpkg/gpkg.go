@@ -202,9 +202,6 @@ func ReadGPKGWithPolicy(ctx context.Context, path string, policy GPKGPolicy) (*G
 // Capture metadata and, for extraction, the compressed image while hashing the
 // container. Nothing consumes these bytes until the manifest has been verified.
 func readVerifiedGPKG(ctx context.Context, path string, policy GPKGPolicy, captureImage bool, scratch string) (pkg *GPKG, image *os.File, returnErr error) {
-	if policy.Extraction.MaxEntries == 0 {
-		policy.Extraction = DefaultExtractionPolicy
-	}
 	file, err := os.Open(path)
 	if err != nil {
 		return nil, nil, err
@@ -213,6 +210,13 @@ func readVerifiedGPKG(ctx context.Context, path string, policy GPKGPolicy, captu
 	stat, err := file.Stat()
 	if err != nil {
 		return nil, nil, err
+	}
+	return readGPKGStream(ctx, file, path, stat.Size(), policy, captureImage, scratch)
+}
+
+func readGPKGStream(ctx context.Context, source io.Reader, path string, size int64, policy GPKGPolicy, captureImage bool, scratch string) (pkg *GPKG, image *os.File, returnErr error) {
+	if policy.Extraction.MaxEntries == 0 {
+		policy.Extraction = DefaultExtractionPolicy
 	}
 	defer func() {
 		if returnErr != nil && image != nil {
@@ -242,6 +246,7 @@ func readVerifiedGPKG(ctx context.Context, path string, policy GPKGPolicy, captu
 			}
 			imageName, imageCodec = header.Name, codec
 			if captureImage {
+				var err error
 				image, err = os.CreateTemp(scratch, "arise-gpkg-image-*")
 				if err != nil {
 					return nil, err
@@ -255,7 +260,7 @@ func readVerifiedGPKG(ctx context.Context, path string, policy GPKGPolicy, captu
 		}
 		return nil, nil
 	}
-	_, prefix, _, signed, err := inspectGPKG(ctx, file, policy, capture)
+	_, prefix, _, signed, err := inspectGPKG(ctx, source, policy, capture)
 	if err != nil {
 		return nil, image, err
 	}
@@ -267,7 +272,7 @@ func readVerifiedGPKG(ctx context.Context, path string, policy GPKGPolicy, captu
 		return nil, image, err
 	}
 	return &GPKG{
-		Path: path, size: stat.Size(), Prefix: prefix, Metadata: metadata,
+		Path: path, size: size, Prefix: prefix, Metadata: metadata,
 		ImageName: imageName, ImageCodec: imageCodec, Signed: signed,
 	}, image, nil
 }

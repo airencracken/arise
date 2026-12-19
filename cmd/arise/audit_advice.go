@@ -65,6 +65,10 @@ func medianMerge(samples []float64) float64 {
 	return (samples[(len(samples)-1)/2] + samples[len(samples)/2]) / 2
 }
 
+func (c auditBinary) needsDownload() bool {
+	return c.Source != "local" && !c.Cached
+}
+
 func (c *auditBinary) recommend(history mergehistory.Prediction, compile float64, samples map[string]mergeDurations, mbps float64) {
 	if c.CPV == "" {
 		return
@@ -74,7 +78,7 @@ func (c *auditBinary) recommend(history mergehistory.Prediction, compile float64
 	if history.Samples > 0 {
 		t.Merge = &history
 	}
-	if c.Source != "local" && c.Size > 0 && mbps > 0 {
+	if c.needsDownload() && c.Size > 0 && mbps > 0 {
 		seconds := float64(c.Size) * 8 / (mbps * 1e6)
 		t.Transfer, t.Mbps = &seconds, mbps
 	}
@@ -94,7 +98,7 @@ func (c auditBinary) savings(t *binaryTiming) *float64 {
 		return nil
 	}
 	saved := t.Source - t.Binary
-	if c.Source != "local" {
+	if c.needsDownload() {
 		if saved > 0 && c.Size > 0 {
 			t.BreakEvenMbps = float64(c.Size) * 8 / (saved * 1e6)
 		}
@@ -141,6 +145,9 @@ func auditSeconds(seconds float64) string {
 }
 
 func (c auditBinary) writeEvidence(b *strings.Builder) {
+	if c.Cached {
+		fmt.Fprintln(b, "  Cached file matches the binhost index. No archive download needed.")
+	}
 	switch c.Verification {
 	case "index":
 		fmt.Fprintln(b, "  Index only. The archive and its signature have not been checked.")

@@ -21,10 +21,29 @@ func NewLocalLookup(ctx context.Context, root string) func(string) ([]*BinPkgInf
 // NewLocalLookupWithPolicy uses the same lazy catalog for signature-aware
 // previews. Never follow a package symlink outside the selected cache.
 func NewLocalLookupWithPolicy(ctx context.Context, root string, policy GPKGPolicy) func(string) ([]*BinPkgInfo, error) {
+	return newLocalLookup(ctx, root, policy, nil)
+}
+
+// NewLocalLookupForPlan leaves paths claimed by a binhost to remote selection.
+// An older build at that path may have identical metadata but a different image.
+func NewLocalLookupForPlan(ctx context.Context, root string, remote []*BinPkgInfo) func(string) ([]*BinPkgInfo, error) {
+	advertised := make(map[string]bool, len(remote))
+	for _, info := range remote {
+		if info != nil {
+			advertised[info.Path] = true
+		}
+	}
+	return newLocalLookup(ctx, root, SignaturePolicy(false, ""), advertised)
+}
+
+func newLocalLookup(ctx context.Context, root string, policy GPKGPolicy, advertised map[string]bool) func(string) ([]*BinPkgInfo, error) {
 	type bucket func() ([]*BinPkgInfo, error)
 	index := sync.OnceValues(func() (map[string]bucket, error) {
 		paths := make(map[string][]string)
 		err := walkPackageFiles(ctx, root, func(path string) {
+			if advertised[path] {
+				return
+			}
 			cp := archiveGroup(root, path)
 			paths[cp] = append(paths[cp], path)
 		})

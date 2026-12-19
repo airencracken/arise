@@ -178,7 +178,7 @@ func rescueCache(ctx context.Context, args []string) error {
 				return err
 			}
 		}
-		p.Limits = append(p.Limits, "Selected archives downloaded and signatures verified. No packages installed.")
+		p.Limits = append(p.Limits, "Selected archives are cached and signatures verified. No packages installed.")
 	} else {
 		p.Limits = append(p.Limits, "Index preview only. No payloads or signatures verified.")
 	}

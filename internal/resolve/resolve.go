@@ -958,7 +958,7 @@ func ResolveContext(ctx context.Context, g *DepGraph, targets []string, config R
 		if directory == "" {
 			directory = "/var/cache/binpkgs"
 		}
-		config.localBinaries = binpkg.NewLocalLookup(ctx, directory)
+		config.localBinaries = binpkg.NewLocalLookupForPlan(ctx, directory, config.RemoteBinpkgs)
 		if inventory := config.BinaryInventory; inventory != nil {
 			config.localBinaries = func(cp string) ([]*binpkg.BinPkgInfo, error) { return inventory[cp], ctx.Err() }
 		}

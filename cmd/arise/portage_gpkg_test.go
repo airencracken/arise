@@ -107,6 +107,13 @@ func acquirePortageFixture(t *testing.T, index *binpkg.PackagesIndex, file, keyr
 		if err != nil {
 			t.Fatal(err)
 		}
+		// A second acquisition must verify the saved archive without
+		// needing the original host to be reachable.
+		host.Close()
+		reused, err := binpkg.AcquireIndexedPackage(t.Context(), host.URL, cache, entry, binpkg.SignaturePolicy(true, keyring))
+		if err != nil || reused != path {
+			t.Fatalf("offline cache reuse: %q %v", reused, err)
+		}
 		return path, info.SelectionSHA256()
 	}
 	t.Fatalf("no matching index entry for %s", file)

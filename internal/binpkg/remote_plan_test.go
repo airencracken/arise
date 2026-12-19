@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -56,6 +57,11 @@ func TestCompatibleCandidatesSelectNewestUsableBuild(t *testing.T) {
 
 func TestAdvertisedBinaryRejectsUnusableAcquisitionMetadata(t *testing.T) {
 	valid := PackageIndexEntry{"CPV": "app-misc/demo-1", "PATH": "app-misc/demo/demo-1.gpkg.tar", "SIZE": "12", "SHA512": strings.Repeat("a", 128), "SLOT": "0", "EAPI": "8"}
+	oversized := cloneStringMap(valid)
+	oversized["SIZE"] = strconv.FormatInt(maxGPKGContainerMember+1, 10)
+	if _, err := PackageInfoFromIndex(oversized, t.TempDir()); err == nil {
+		t.Fatal("accepted an archive too large to acquire")
+	}
 	for key, value := range map[string]string{"CPV": "invalid", "PATH": "../escape", "SIZE": "0", "SHA512": "", "SLOT": "", "EAPI": ""} {
 		t.Run(key, func(t *testing.T) {
 			entry := cloneStringMap(valid)

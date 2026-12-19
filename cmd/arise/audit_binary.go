@@ -56,6 +56,7 @@ func (o binaryAuditOptions) validate() error {
 
 type auditBinary struct {
 	selected       *binpkg.BinPkgInfo
+	Cached         bool           `json:"cached,omitempty"`
 	Verification   string         `json:"verification,omitempty"`
 	InspectedBytes int64          `json:"inspected_bytes,omitempty"`
 	Advice         string         `json:"advice,omitempty"`
@@ -145,16 +146,18 @@ func hostedAuditSource(ctx context.Context, inspect bool, name string, configure
 		}
 		if info, err := binpkg.PackageInfoFromIndex(entry, *binpkgDir); err == nil {
 			items[info.CP()] = append(items[info.CP()], info)
-			if inspect {
-				entries[info] = entry
-			}
+			entries[info] = entry
 		}
 	}
 	src := auditSource{name: name, configured: configured, lookup: func(cp string) ([]*binpkg.BinPkgInfo, error) { return items[cp], nil }}
-	if inspect {
-		src.inspect = func(info *binpkg.BinPkgInfo) (*binpkg.BinPkgInfo, int64, error) {
-			return binpkg.InspectHostedMetadata(ctx, name, entries[info], *binpkgTrustedKeyring)
+	policy := binpkg.SignaturePolicy(*binpkgRequireSignature, *binpkgTrustedKeyring)
+	src.inspect = func(info *binpkg.BinPkgInfo) (*binpkg.BinPkgInfo, int64, error) {
+		entry := entries[info]
+		cached, err := binpkg.VerifiedCachedPackage(ctx, *binpkgDir, entry, policy)
+		if err != nil || cached != nil || !inspect {
+			return cached, 0, err
 		}
+		return binpkg.InspectHostedMetadata(ctx, name, entry, *binpkgTrustedKeyring)
 	}
 	return src
 }
@@ -226,8 +229,14 @@ func (row *worldAuditRow) appendBinaries(db *os.Root, cfg *portage.Config, p vdb
 			if err != nil {
 				return fmt.Errorf("inspect %s from %s: %w", result.CPV, source.name, err)
 			}
-			result = source.compare(p, settings, []*binpkg.BinPkgInfo{info})
-			result.Verification, result.InspectedBytes = "signed_metadata", n
+			switch {
+			case n > 0:
+				result = source.compare(p, settings, []*binpkg.BinPkgInfo{info})
+				result.Verification, result.InspectedBytes = "signed_metadata", n
+			case info != nil:
+				result = (auditSource{name: "local"}).compare(p, settings, []*binpkg.BinPkgInfo{info})
+				result.Source, result.Cached = source.name, true
+			}
 		}
 		result.selected = nil
 		if result.CPV != "" && blocker != "" {
@@ -457,7 +466,7 @@ func (c auditBinary) write(b *strings.Builder) {
 	}
 	if c.Preview != "" {
 		fmt.Fprintln(b, "  Preview with", c.Preview)
-	} else if c.Source != "local" && len(c.Blockers) == 0 && len(c.USE) == 0 {
+	} else if c.needsDownload() && len(c.Blockers) == 0 && len(c.USE) == 0 {
 		fmt.Fprintln(b, "  Configure the host in PORTAGE_BINHOST before previewing.")
 	}
 }

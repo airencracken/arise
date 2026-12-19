@@ -46,7 +46,7 @@ func PackageInfoFromIndex(entry PackageIndexEntry, destination string) (*BinPkgI
 		return nil, fmt.Errorf("binpkg: unsafe advertised PATH %q", path)
 	}
 	size, err := strconv.ParseInt(entry["SIZE"], 10, 64)
-	if err != nil || size <= 0 || (entry["SHA512"] == "" && entry["BLAKE2B"] == "") {
+	if err != nil || size <= 0 || size > maxGPKGContainerMember || (entry["SHA512"] == "" && entry["BLAKE2B"] == "") {
 		return nil, fmt.Errorf("binpkg: advertised %s lacks usable size or digest", entry["CPV"])
 	}
 	if entry["SLOT"] == "" || entry["EAPI"] == "" {
@@ -83,15 +83,9 @@ func BinaryLifecycleError(phases string) error {
 	return nil
 }
 
-// AcquireIndexedPackage downloads the exact instance selected during planning.
-// It preserves size, digest, container and atomic publication checks.
+// AcquireIndexedPackage verifies an existing copy or downloads and atomically
+// publishes the exact instance selected during planning.
 func AcquireIndexedPackage(ctx context.Context, host, destination string, entry PackageIndexEntry, policy GPKGPolicy) (string, error) {
-	if err := ctx.Err(); err != nil {
-		return "", err
-	}
-	if _, err := PackageInfoFromIndex(entry, destination); err != nil {
-		return "", err
-	}
 	return downloadIndexedPackage(ctx, &http.Client{Timeout: 120 * time.Second}, host, destination, entry, policy)
 }
 
