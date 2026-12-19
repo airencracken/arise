@@ -22,7 +22,7 @@ func runRecover(args []string) {
 					mustEmitResults("recover", "verify-set", []resultFields{{"path": args[1], "preview": true}})
 					return
 				}
-				fmt.Printf("Would mark %s verified.\n", args[1])
+				fmt.Printf("Would mark %s verified.\n", reportText(args[1]))
 				return
 			}
 		} else if err == nil {
@@ -32,7 +32,7 @@ func runRecover(args []string) {
 			fmt.Fprintf(os.Stderr, "recover: verify set: %v\n", err)
 			os.Exit(1)
 		}
-		fmt.Printf("Verified recovery set %s after a subsequent boot.\n", args[1])
+		fmt.Printf("Verified recovery set %s after a subsequent boot.\n", reportText(args[1]))
 		return
 	}
 	if len(args) == 2 && args[0] == "prune-sets" {
@@ -54,8 +54,8 @@ func runRecover(args []string) {
 			mustEmitResults("recover", "prune-sets", []resultFields{{"preview": true, "remove_sets": nonNilRows(result.Removed), "remove_objects": nonNilRows(result.RemovedObjects), "preserve_sets": nonNilRows(result.Preserved)}})
 			return
 		}
-		fmt.Printf("%s %d verified recovery set(s) and %d unreferenced object(s), keeping %d set(s).\n", verb,
-			len(result.Removed), len(result.RemovedObjects), len(result.Preserved))
+		fmt.Printf("%s %s and %s, keeping %s.\n", verb,
+			reportCount(len(result.Removed), "verified recovery set"), reportCount(len(result.RemovedObjects), "unreferenced object"), reportCount(len(result.Preserved), "set"))
 		return
 	}
 	if len(args) == 2 && (args[0] == "inspect-set" || args[0] == "restore-set" || args[0] == "plan-rollback") {
@@ -94,16 +94,17 @@ func runRecover(args []string) {
 				}
 				return
 			}
-			fmt.Printf("Recovery set %s: %d artifact(s), reverse capture order\n", plan.SetID, len(plan.Artifacts))
+			fmt.Printf("Restore preview  |  %s  |  No changes made\n", reportText(plan.SetID))
+			fmt.Printf("Restore %s in reverse capture order\n", reportCount(len(plan.Artifacts), "saved package"))
 			for _, artifact := range plan.Artifacts {
-				fmt.Printf("  %s\n", artifact.Identity)
+				fmt.Printf("  %s\n", reportText(artifact.Identity))
 			}
 			fmt.Println("Restoring these packages leaves new installations in place.")
 			for _, drift := range plan.Drift {
-				fmt.Printf("Drift: %s\n", drift)
+				fmt.Printf("Changed since capture  %s\n", reportText(drift))
 			}
 			if plan.DriftApprovalSHA256 != "" {
-				fmt.Printf("Drift approval SHA-256: %s\n", plan.DriftApprovalSHA256)
+				fmt.Printf("Review these differences before approving the restore.\nDrift approval SHA-256: %s\n", reportText(plan.DriftApprovalSHA256))
 			}
 			return
 		}
@@ -116,28 +117,23 @@ func runRecover(args []string) {
 			fmt.Fprintf(os.Stderr, "recover: restore set: %v\n", err)
 			os.Exit(1)
 		}
-		fmt.Printf("Restored recovery set %s; verification remains pending.\n", args[1])
+		fmt.Printf("Restored recovery set %s. After reboot, check the system before marking the set verified with arise recover verify-set.\n", reportText(args[1]))
 		return
 	}
 	if len(args) == 0 || args[0] == "status" {
-		summaries, err := journal.List(*journalDir)
+		var err error
+		if *jsonOutput {
+			var summaries []journal.Summary
+			summaries, err = journal.List(*journalDir)
+			if err == nil {
+				err = json.NewEncoder(os.Stdout).Encode(summaries)
+			}
+		} else {
+			err = writeRecoveryStatus(os.Stdout, *journalDir, *vdbDir, *verbose)
+		}
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "recover: %v\n", err)
 			os.Exit(1)
-		}
-		if *jsonOutput {
-			if err := json.NewEncoder(os.Stdout).Encode(summaries); err != nil {
-				fmt.Fprintf(os.Stderr, "recover: encode status: %v\n", err)
-				os.Exit(1)
-			}
-			return
-		}
-		if len(summaries) == 0 {
-			fmt.Println("No operation journals found.")
-			return
-		}
-		for _, summary := range summaries {
-			fmt.Printf("%s\t%s\troot=%s\tentries=%d\n", summary.ID, summary.Status, summary.Root, summary.Entries)
 		}
 		return
 	}
@@ -176,14 +172,15 @@ func recoverJournals(id string, preview bool) error {
 	for _, op := range selected {
 		operation := op.Summary()
 		if preview {
-			fmt.Printf("Would roll back %s (%d entries) under %s.\n", operation.ID, operation.Entries, root)
+			fmt.Printf("Would roll back %s under %s. No files changed.\n", reportText(operation.ID), reportText(root))
+			writeJournalContext(os.Stdout, describeJournal(op, *vdbDir, *verbose), *verbose)
 			continue
 		}
 		if err := op.Rollback(); err != nil {
 			return err
 		}
 		summary := op.Summary()
-		fmt.Printf("Recovered %s (%d entries); status=%s\n", summary.ID, summary.Entries, summary.Status)
+		fmt.Printf("Recovered %s. Rolled back %s under %s.\n", reportText(summary.ID), reportCount(summary.Entries, "recorded path"), reportText(root))
 	}
 	if len(selected) == 0 {
 		fmt.Println("No active operation journals found.")

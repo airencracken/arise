@@ -69,6 +69,9 @@ func TestRescueRootCommands(t *testing.T) {
 	run(true, id, "recover", "rollback", "--all-active", "-p")
 	run(false, "recover:", "--pretend", "recover", "rollback", "missing")
 	run(true, "active", "recover", "status")
+	run(true, "1 recorded path", "recover", "status")
+	run(true, "etc/test", "--verbose", "recover", "status")
+	run(true, `"entries":1`, "--json", "recover", "status")
 	check("etc/test", "changed")
 	run(true, "Would", "recover", "prune-sets", "0", "--pretend")
 	run(true, "thing-1", "--pretend", "quickpkg", "cat/thing")
@@ -77,6 +80,7 @@ func TestRescueRootCommands(t *testing.T) {
 		t.Fatalf("pretend created store: %v", err)
 	}
 	run(true, "Recovered", "recover", "rollback", id)
+	run(true, "No active journals", "recover", "status")
 	check("etc/test", "original")
 
 	write("etc/env.d/10local", "TEST=one\n")

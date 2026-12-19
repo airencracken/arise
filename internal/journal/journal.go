@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+	"time"
 	"unicode/utf8"
 
 	"golang.org/x/sys/unix"
@@ -97,30 +98,59 @@ type Summary struct {
 // List returns deterministic journal metadata without modifying recovery
 // state. Invalid journal directories fail visibly instead of being skipped.
 func List(base string) ([]Summary, error) {
+	summaries := []Summary{}
+	err := Visit(base, func(j *Journal) { summaries = append(summaries, j.Summary()) })
+	if err != nil {
+		return nil, err
+	}
+	return summaries, nil
+}
+
+// Visit opens one operation at a time in journal ID order. Callers must
+// discard partial results if a later operation cannot be read.
+func Visit(base string, visit func(*Journal)) error {
 	entries, err := os.ReadDir(base)
 	if os.IsNotExist(err) {
-		return []Summary{}, nil
+		return nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("journal: list operations: %w", err)
+		return fmt.Errorf("journal: list operations: %w", err)
 	}
-	var summaries []Summary
 	for _, entry := range entries {
 		if !entry.IsDir() {
 			continue
 		}
-		path := filepath.Join(base, entry.Name())
-		operation, err := Open(path)
+		operation, err := Open(filepath.Join(base, entry.Name()))
 		if err != nil {
-			return nil, err
+			return err
 		}
-		summaries = append(summaries, operation.Summary())
+		visit(operation)
 	}
-	sort.Slice(summaries, func(i, j int) bool { return summaries[i].ID < summaries[j].ID })
-	if summaries == nil {
-		summaries = []Summary{}
+	return nil
+}
+
+// Paths yields captured paths relative to the journal root, in capture order.
+func (j *Journal) Paths(yield func(string) bool) {
+	for _, entry := range j.state.Entries {
+		if !yield(entry.Path) {
+			return
+		}
 	}
-	return summaries, nil
+}
+
+// Updated is the last observed journal file modification, not a transaction timestamp.
+func (j *Journal) Updated() time.Time {
+	var latest time.Time
+	files := []string{"state.json"}
+	if j.Status() == "active" && j.state.Version >= 3 {
+		files = append(files, entriesLogName)
+	}
+	for _, file := range files {
+		if info, err := os.Lstat(filepath.Join(j.dir, file)); err == nil && info.ModTime().After(latest) {
+			latest = info.ModTime()
+		}
+	}
+	return latest
 }
 
 func (j *Journal) Summary() Summary {
