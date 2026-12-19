@@ -1,0 +1,16 @@
+[
+	{"cpv":"llvm-core/clang-23.1.6-r1","duration_seconds":3333},
+	{"cpv":"llvm-core/clang-22.1.8","duration_seconds":3074},
+	{"cpv":"www-client/firefox-153.6.0","duration_seconds":3921},
+	{"cpv":"www-client/firefox-153.5.1","duration_seconds":3713},
+	{"cpv":"sys-process/htop-3.5.3","duration_seconds":20},
+	{"cpv":"www-client/firefox-140.13.0","duration_seconds":3428},
+	{"cpv":"www-client/firefox-140.12.0","duration_seconds":3424},
+	{"cpv":"llvm-core/clang-22.1.8","duration_seconds":3226},
+	{"cpv":"llvm-core/clang-22.1.8","duration_seconds":3110},
+	{"cpv":"llvm-core/clang-22.1.8","duration_seconds":3202},
+	{"cpv":"llvm-core/clang-22.1.8","duration_seconds":5000},
+	{"cpv":"llvm-core/clang-21.1.8","duration_seconds":5155},
+	{"cpv":"sys-process/htop-3.5.1","duration_seconds":17},
+	{"cpv":"sys-process/htop-3.5.1","duration_seconds":14}
+]
