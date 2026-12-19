@@ -158,6 +158,7 @@ func vdbRepairSummary(doc vdbrepair.Document, check, preview, detail bool) strin
 }
 
 var rescueAreas = map[string]string{
+	"journal": "Operation journals", "checkpoint": "Arise checkpoint", "config": "Protected configuration", "storage": "Build space",
 	"vdb": "Installed database", "portage": "Portage queue", "llvm": "LLVM targets", "python": "Python runtime", "launcher": "Runtime files",
 	"kernel-source": "Kernel self-tests", "elf": "ELF files", "unreadable": "Unreadable files", "linkage": "Library providers", "deps": "Installed dependencies",
 }

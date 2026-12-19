@@ -522,7 +522,7 @@ func writeUsage(w io.Writer, fs *flag.FlagSet) {
 	fmt.Fprintln(w, "\nCommon tasks")
 	fmt.Fprintln(w, "  Find a package        arise search firefox")
 	fmt.Fprintln(w, "  Preview an update     arise --pretend --update --deep @world")
-	fmt.Fprintln(w, "  Check system health   arise doctor rescue")
+	fmt.Fprintln(w, "  Check system health   arise doctor health")
 	fmt.Fprintln(w, "  Check an interruption arise recover status")
 	fmt.Fprintln(w, "\nCommands:")
 	for _, command := range commandOrder {

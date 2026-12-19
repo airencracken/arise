@@ -86,10 +86,13 @@ mismatched results.
 
 ## Administrator effort
 
-Run `make bench-admin` for 11 disposable tasks. They cover a clean install
+Run `make bench-admin` for 12 disposable tasks. They cover a clean install
 preview, the OpenMP move and a blocked variant, keyword and mask exceptions,
 a USE change, an intermediate upgrade, a replacement cycle, damaged VDB
 metadata, an active journal, and a protected configuration update.
+The last task combines the three recovery problems. One `doctor health`
+call must identify all three, recommend checking the journal first, and
+withhold dependency analysis until the installed records are readable.
 No package is installed. Policy edits use fixed test data in temporary
 roots. To compare with an installed Arise and the two reference tools, run
 

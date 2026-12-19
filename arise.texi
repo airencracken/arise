@@ -413,6 +413,22 @@ and keeps any usable installed record. JSON output uses the
 @code{kernel_requirements.complete} before relying on the results.
 The @code{unresolved} field lists checks that could not be evaluated.
 
+@item history transactions [options] [@var{package|glob}...]
+Review Arise installs, updates, resumes, and removals, newest first.
+Package filters select entire runs. For example, find runs involving
+Firefox, then inspect the most recent run in full.
+
+@example
+arise history transactions --since 7d firefox
+arise --verbose history transactions --limit 1
+@end example
+
+An open transaction has no recorded finish. Check for running jobs and
+use @code{arise doctor health} before retrying. The private logfmt file
+@file{/var/log/arise/transactions.log} supplements Portage logs. Repeat
+@option{--log} oldest first for plain rotated files. @option{--json}
+emits @code{arise.transactions.v1}.
+
 @item history [list|stats|incomplete] [options] [@var{package|glob}...]
 Read merge, removal, and sync history without an index or package mutation.
 Use @code{arise history firefox} to see each recorded duration down to the second.
@@ -696,6 +712,14 @@ again before embedding it in the private JSON report and archive.
 Compare package actions in two bounded, strictly decoded saved Arise plans.
 Version and USE changes appear as changes to one stable package action rather
 than an artificial removal and addition.
+
+@item doctor health
+Run @code{arise doctor health} for one recommended starting point.
+It shares the installed inventory across the rescue checks and also checks
+journal state, checkpoints, build space, and pending configuration updates
+under @file{/etc}. Run @code{arise --verbose doctor health} for all
+findings. Let running jobs finish before attempting recovery.
+Exit 1 indicates findings or an inspection error.
 
 @item doctor storage
 Check available space on the work, root, VDB, downloads, packages and journal

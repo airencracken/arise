@@ -98,7 +98,7 @@ class Trial:
             self.cmd = ["pmerge", "--config", fixture.config, "--color", "false"]
         else:
             self.cmd = [binary, "--db", fixture.root / "db", "--journal-dir", fixture.root / "journal"]
-            if scenario not in ("journal", "vdb", "config"):
+            if scenario not in ("journal", "vdb", "config", "health"):
                 result = fixture.run(*self.cmd, "index")
                 require(result.returncode == 0, f"fixture indexing failed: {result.stderr[:400]}")
             if mode == "json":
@@ -224,7 +224,18 @@ def policy(t, case):
 
 def recovery(t, case):
     root = t.f.root
-    if case == "journal":
+    if case == "health":
+        write(root / "journal/operation-123/state.json",
+              json.dumps(dict(version=2, status="active", root=str(root))))
+        write(t.f.vdb / "app-misc/anchor-1/RDEPEND", "${DEPEND}\n")
+        write(root / "etc/._cfg0000_example", "x=1\n")
+        report = t.call(1, "doctor", "health")
+        require(report["status"] == "attention" and not report["dependencies_checked"]
+                and report["next_check"] == "arise recover status"
+                and [f["area"] for f in report["findings"]] == ["journal", "vdb", "config"],
+                "missing or misordered health checks")
+        t.row["outcome"] = "prioritized journal before damaged metadata and configuration"
+    elif case == "journal":
         record = root / "journal/operation-123/state.json"
         state = json.dumps(dict(version=2, status="active", root=str(root),
                                 entries=[dict(path="etc/example", kind="absent")]))
@@ -300,7 +311,7 @@ def measure(binary, tool, mode, case):
             t.row["outcome"] = "identified verified stages"
         elif case == "clean":
             t.finish(["-p", "app-misc/demo"], ["app-misc/demo-2"])
-        elif case in ("config", "vdb", "journal"):
+        elif case in ("config", "vdb", "journal", "health"):
             recovery(t, case)
         else:
             raise ValueError(f"unknown task {case}")
@@ -315,7 +326,7 @@ def main():
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
     rows = [measure(args.arise.resolve(), "arise", "json", case) for case in
-            ("clean", "openmp", "blocked", "keyword", "mask", "use", "ladder", "cycle", "vdb", "journal", "config")]
+            ("clean", "openmp", "blocked", "keyword", "mask", "use", "ladder", "cycle", "vdb", "journal", "config", "health")]
     rows.append(measure(args.arise.resolve(), "arise", "text", "openmp"))
     if args.baseline:
         for mode in ("text", "json"):

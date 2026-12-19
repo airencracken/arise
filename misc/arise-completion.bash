@@ -9,7 +9,7 @@ _arise() {
     local commands="sync index install uninstall unmerge remove select deselect recover rescue query state search installed info inspect profile history audit perl-cleaner python-cleaner maintain bug-report dispatch-conf quickpkg clean depclean prune env-update ldconfig config news preserved-rebuild revdep-rebuild bench doctor plan-diff why simulate solve"
 
     local audit_sub="python perl"
-    local doctor_sub="rescue portage linkage storage vdb deps llvm package-use package-policy world all"
+    local doctor_sub="health rescue portage linkage storage vdb deps llvm package-use package-policy world all"
     local news_sub="list read display"
 
     if [[ $prev == --progress ]]; then
@@ -101,7 +101,9 @@ _arise() {
             elif [[ $prev == --kind ]]; then
                 COMPREPLY=($(compgen -W "all merge unmerge sync" -- "$cur"))
             elif [[ $cword -eq 2 && $cur != -* ]]; then
-                COMPREPLY=($(compgen -W "list stats incomplete" -- "$cur"))
+                COMPREPLY=($(compgen -W "list stats incomplete transactions" -- "$cur"))
+            elif [[ ${words[2]} == transactions && $cur == -* ]]; then
+                COMPREPLY=($(compgen -W "--log --since --until --limit --utc --json --help" -- "$cur"))
             elif [[ $cur == -* ]]; then
                 COMPREPLY=($(compgen -W "--log --since --until --kind --limit --utc --format --json --help" -- "$cur"))
             else

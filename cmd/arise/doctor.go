@@ -18,6 +18,9 @@ import (
 )
 
 func runDoctor(args []string, dbPath string) int {
+	if len(args) == 1 && args[0] == "health" {
+		return runHealthDoctor(os.Stdout, os.Stderr)
+	}
 	if len(args) == 1 && args[0] == "linkage" {
 		return runLinkageDoctor()
 	}
@@ -51,7 +54,7 @@ func runDoctor(args []string, dbPath string) int {
 		return 0
 	}
 	if len(args) != 1 || (args[0] != "package-use" && args[0] != "package-policy" && args[0] != "world" && args[0] != "all") {
-		fmt.Fprintln(os.Stderr, "doctor: expected rescue, portage, linkage, storage, vdb, deps, llvm, package-use, package-policy, world, or all")
+		fmt.Fprintln(os.Stderr, "doctor: expected health, rescue, portage, linkage, storage, vdb, deps, llvm, package-use, package-policy, world, or all")
 		return 2
 	}
 	config, err := portage.LoadEffectiveConfig(*portageConfigRoot)

@@ -125,6 +125,20 @@ ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo arise --json doctor portage
 
 On a running system omit the two environment assignments.
 
+- `arise doctor health` includes the checks below in one installed-package
+  scan. It also checks operation journal headers, saved Arise progress,
+  build space, and pending `._cfg` files under `/etc`. Start with the
+  first suggested check. A running job can have both a journal and a
+  checkpoint. Let it finish before attempting recovery. Use `--verbose`
+  for every finding. Exit 0 means these checks found nothing, and exit 1
+  means a finding or a failed inspection. For Gentoo Prefix, use the
+  separate `doctor vdb`, `doctor deps`, and `doctor linkage` checks.
+- `arise --verbose history transactions --limit 1` shows the last recorded
+  Arise run and which package completions it recorded. An `open` run has
+  no recorded finish. The process may still be running, or the log may
+  be incomplete. Check `arise recover status` and `arise maintain resume
+  --check` before deciding what to do. For earlier package timings,
+  including emerge runs, use `arise history --since 7d`.
 - `doctor rescue` reads the installed records once. It checks VDB integrity,
   recorded Portage launchers, Python executables, selected standard library
   files, and native extension headers, and LLVM targets. It withholds the

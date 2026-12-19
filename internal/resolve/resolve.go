@@ -7988,6 +7988,29 @@ func readResumeState(path string) (ResumeState, error) {
 		return ResumeState{}, err
 	}
 	defer f.Close()
+	return decodeResumeState(f)
+}
+
+// InspectResume uses the normal checkpoint rules without reopening a path
+// that a mounted root could redirect outside the target.
+func InspectResume(reader io.Reader) (int, error) {
+	state, err := decodeResumeState(reader)
+	if err != nil {
+		return 0, err
+	}
+	if err := state.checkReplay(); err != nil {
+		return 0, err
+	}
+	remaining := 0
+	for _, p := range state.Packages {
+		if !p.Completed {
+			remaining++
+		}
+	}
+	return remaining, nil
+}
+
+func decodeResumeState(f io.Reader) (ResumeState, error) {
 	decoder := json.NewDecoder(f)
 	decoder.DisallowUnknownFields()
 	var state ResumeState

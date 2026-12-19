@@ -231,6 +231,28 @@ See [applying a reviewed repair](rescue.md#apply-a-reviewed-repair).
 want a read-only operation. Existing commands such as `maintain vdb --fix`
 can still apply an approved repair with JSON enabled.
 
+## Transaction history
+
+`arise --json history transactions --since 7d` returns
+`arise.transactions.v1`. The `matched` count precedes `--limit`.
+`transactions` is newest first. Each transaction has `id`, `operation`,
+`status`, `started`, optional `finished`, `total`, `completed`, and
+`packages`. Each package has `index`, `action`, `cpv`, `started`, and
+an optional `completed` timestamp. Package filters select whole runs.
+The outcomes are `completed`, `interrupted`, `failed`, and `open`.
+An open run lacks a valid finish record. A failed run may include
+committed packages. Use the recovery journal to decide what can be undone.
+
+Arise appends private logfmt events to `/var/log/arise/transactions.log`
+under the target root and Prefix. Lines carry `v=1`, a UTC `time`,
+`tx`, and `event` (`begin`, `start`, `complete`, or `end`). The log omits
+command lines, environment variables, and error text. Logging failures
+warn and allow execution to continue. Read rotated plain files by repeating
+`--log FILE` oldest first. Check `malformed_lines` for skipped events.
+Missing default history returns an empty list. An unreadable log or a
+missing explicit file fails the command. Ordinary `arise --json history`
+still reads Portage logs and returns `arise.history.v1`.
+
 ## Read-only dependency analysis
 
 Arise emits schema 1 with global `--json`. Select the report
@@ -238,6 +260,7 @@ by the command you invoked. Empty optional collections may be null.
 
 | Command | Fields |
 | --- | --- |
+| `doctor health` | Check `.status` (`clear` or `attention`), optional `.next_check`, `.records_read`, `.dependencies_checked`, and `.findings[]`. Unfinished work comes first. Build space appears in `.work_free_bytes` when available. `.serial_only` indicates reduced parallelism. |
 | `doctor rescue`, `doctor linkage` | Inspect `.findings[]` for `area`, `subject`, `problem`, and `next_check`. Arise uses `kernel-source` for missing standalone kernel self-test objects. |
 | `rescue plan` | When only manual checks remain, Arise returns status 1 with `.verified` false, `.unresolved_checks` positive, no stages, and zero attempts. See `.problems` and `.limitations`. |
 | `why ATOM` | `.results[]` contains `cpv`, `selections`, `path`, `runtime`, and `build`. Check `.limitations` for incomplete selection data. |

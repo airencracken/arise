@@ -82,6 +82,8 @@ the overlay. Installing Arise does not refresh that index automatically.
 | Preview an install | `arise --pretend install app-editors/vim` |
 | Preview a world update | `arise --pretend --update --deep --newuse @world` |
 | Review protected configuration files | `arise --pretend dispatch-conf` |
+| Find the first issue to investigate | `arise doctor health` |
+| See which packages finished in the last Arise run | `arise --verbose history transactions --limit 1` |
 | See recent changes | `arise history --since 7d` |
 | Check shared libraries without running installed programs | `arise doctor linkage` |
 | Check for an interrupted transaction | `arise recover status` |

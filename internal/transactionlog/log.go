@@ -1,0 +1,122 @@
+// Package transactionlog records optional package history. Recovery must
+// always use the durable journal and checkpoint, never this event stream.
+package transactionlog
+
+import (
+	"crypto/rand"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+)
+
+const Path = "var/log/arise/transactions.log"
+
+type Log struct {
+	mu   sync.Mutex
+	file *os.File
+	id   string
+	err  error
+}
+
+// Open under ROOT so an absolute link in a mounted system cannot redirect
+// writes to a host log. Keep each event in one append, including for -j.
+func Begin(root, prefix, operation string, total int) (*Log, error) {
+	if !token(operation) || total < 0 {
+		return nil, errors.New("invalid transaction")
+	}
+	tree, err := os.OpenRoot(root)
+	if err != nil {
+		return nil, err
+	}
+	defer tree.Close()
+	name := filepath.Join(strings.TrimPrefix(prefix, "/"), Path)
+	if err := tree.MkdirAll(filepath.Dir(name), 0700); err != nil {
+		return nil, err
+	}
+	f, err := tree.OpenFile(name, os.O_CREATE|os.O_RDWR|os.O_APPEND|syscall.O_NONBLOCK|syscall.O_NOFOLLOW, 0600)
+	if err != nil {
+		return nil, err
+	}
+	st, err := f.Stat()
+	if err == nil && (!st.Mode().IsRegular() || st.Mode().Perm()&0077 != 0 || st.Sys().(*syscall.Stat_t).Nlink != 1) {
+		err = fmt.Errorf("%s must be a private regular file with a single link", name)
+	}
+	if err == nil && st.Size() > 0 {
+		// Isolate a torn tail without turning a partial end into a valid
+		// completion. A later begin must still be readable.
+		var last [1]byte
+		if _, err = f.ReadAt(last[:], st.Size()-1); err == nil && last[0] != '\n' {
+			_, err = f.WriteString(" incomplete\n")
+		}
+	}
+	if err != nil {
+		f.Close()
+		return nil, err
+	}
+	l := &Log{file: f, id: rand.Text()}
+	l.write("begin", fmt.Sprintf("operation=%s total=%d", operation, total))
+	if l.err != nil {
+		f.Close()
+		return nil, l.err
+	}
+	return l, nil
+}
+
+// Use only plain logfmt tokens. Never include command lines, environment,
+// repository URLs, raw error strings or untrusted output from ebuilds.
+func token(s string) bool {
+	if s == "" {
+		return false
+	}
+	for _, c := range s {
+		if c < '!' || c > '~' || c == '=' || c == '"' || c == '\\' {
+			return false
+		}
+	}
+	return true
+}
+
+func (l *Log) write(event, fields string) {
+	if l.err == nil {
+		_, l.err = fmt.Fprintf(l.file, "v=1 time=%s tx=%s event=%s %s\n", time.Now().UTC().Format(time.RFC3339Nano), l.id, event, fields)
+	}
+}
+
+func (l *Log) Package(index int, action, cpv string, done bool) {
+	if l == nil {
+		return
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if index < 1 || !token(action) || !token(cpv) {
+		l.err = errors.New("invalid package event")
+		return
+	}
+	event := "start"
+	if done {
+		event = "complete"
+	}
+	l.write(event, fmt.Sprintf("index=%d action=%s package=%s", index, action, cpv))
+}
+
+func (l *Log) Finish(status string) error {
+	if l == nil {
+		return nil
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if !validStatus(status) {
+		l.err = errors.New("invalid transaction outcome")
+	}
+	l.write("end", "status="+status)
+	return errors.Join(l.err, l.file.Close())
+}
+
+func validStatus(s string) bool {
+	return s == "completed" || s == "failed" || s == "interrupted"
+}

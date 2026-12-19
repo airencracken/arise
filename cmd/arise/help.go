@@ -27,7 +27,7 @@ var commandHelp = map[string]commandHelpEntry{
 	"info":              {"arise info [--value|--repositories|--repo-path|--repository-config|--masters|--eclasses|--eclass-path|--license-path|--use-desc|--preserved-libs|--is-protected|--filter-protected|--colors] [argument...]", "Show system settings and installed versions named by profiles/info_pkgs. Look up USE descriptions with --use-desc REPO FLAG or REPO CATEGORY/PACKAGE:FLAG. Use --license-path REPO LICENSE to check a license file in the repository or its masters. Use arise --json info for the complete package list. Pass absolute paths under EROOT to --is-protected or pipe one path per line to --filter-protected. For Gentoo Prefix, set EPREFIX and check EROOT and VDB_PATH with --value. Prefix supports inspection, source previews, --buildpkgonly and local config. Use --usepkgonly for matching local binaries on a mounted ROOT. Live Prefix merges are disabled."},
 	"inspect":           {"arise inspect [--json] [--strict] [--locked] [--target-kernel=RELEASE] <atom>", "Compare versions, USE, dependencies and kernel requirements. Inspect omits unsupported or stale metadata and reports diagnostics. Use --strict to reject partial evidence or --json for arise.package-inspect.v2."},
 	"profile":           {"arise profile <show|list|diff> [--explain] [--json] [profile...]", "Compare repository profiles and inherited settings."},
-	"history":           {"arise history [list|stats|incomplete] [options] [package|glob...]", "Review merge, removal, and sync history."},
+	"history":           {"arise history [list|stats|incomplete|transactions] [options] [package|glob...]", "Review merge, removal, and sync history or group Arise package work by transaction."},
 	"audit":             {"arise audit <python|perl> [options]", "Audit language package state."},
 	"perl-cleaner":      {"arise perl-cleaner <mode> [options]", "Repair packages affected by Perl transitions."},
 	"python-cleaner":    {"arise python-cleaner <--check|--pretend|--fix|--resume> [--probe] [--remove-unavailable]", "Plan or apply validated Python recovery."},
@@ -38,7 +38,7 @@ var commandHelp = map[string]commandHelpEntry{
 	"simulate":          {"arise simulate <--remove ATOM ...|--enable-use FLAG [ATOM ...]|--disable-use FLAG [ATOM ...]|@world>", "Preview a change and check affected packages."},
 	"solve":             {"arise solve [--effort LEVEL] [--keep ATOM] [--no-removals] [--no-downgrades] [--minimize-rebuilds] [--prefer-binary] [ATOM ...|@world]", "Compare repair plans without changing the system."},
 	"rescue":            {"arise rescue [--effort LEVEL] [plan [--binary] [ATOM ...]|apply [ATOM ...]|cycles|verify TARGET|bootstrap [--python 3.X] [--create]|launchers [--from-root DIR] [--fix]|tools [--from-root DIR] [--fix] [NAME ...]|cache [--fetch] URL ATOM ...|work [--clean]]", "Diagnose installed packages and review a repair. Repairs can remove obsolete packages. Use rescue cycles to rehearse temporary removals and exact reinstalls for a blocked @world update. This check is read-only. Use --pretend to preview only. See rescue verify --help to test installed programs separately on a trusted system. Scripted package changes require a reviewed rescue apply plan. Check missing build tools against a trusted stage3 with rescue tools --from-root DIR. Preview missing Python and Portage entry points with rescue launchers. Restoring files requires --fix and --approve-plan-sha256. Use rescue bootstrap to check for temporary entry points without a backup. Add --create to create them in a private directory. Save rescue.effort as auto, quick, normal, deep, or exhaustive. Use --effort auto to escalate from normal to deep if needed. For rescue plan or apply with explicit source atoms, --recovery-policy=strict (default) requires clean dependencies. Use --recovery-policy=targeted to defer unchanged, unrelated dependency findings. Review them with arise doctor deps."},
-	"doctor":            {"arise doctor <rescue|portage|linkage|storage|vdb|deps|llvm|package-use|package-policy|world|all>", "Start with arise doctor rescue for installed packages or arise doctor all for configuration. Use --verbose for every finding or --json for scripts. Run arise doctor deps --suggest to look up rebuild targets."},
+	"doctor":            {"arise doctor <health|rescue|portage|linkage|storage|vdb|deps|llvm|package-use|package-policy|world|all>", "Start with arise doctor health for pending work, installed packages, build space, and protected updates. Use arise doctor rescue for installed packages or arise doctor all for configuration. Use --verbose for every finding or --json for scripts. Run arise doctor deps --suggest to look up rebuild targets."},
 	"dispatch-conf":     {"arise dispatch-conf [[--editor CMD] [--merge-tool CMD] [PATH ...] | --history FILE | --restore FILE [0-9]]", "Review protected updates. Use --editor for e and --merge-tool for v. Save defaults in arise.conf with dispatch-conf.editor and dispatch-conf.merge-tool. Use default to inherit the existing environment and dispatch-conf configuration."},
 	"quickpkg":          {"arise quickpkg [--gpkg] <atom>", "Create a binary package from an installed package."},
 	"clean":             {"arise clean <distfiles|binpkgs|builds|cache|all> [--older-than 7d] [--keep N] [--deep] [--json] [--apply]", "Preview unused downloads, binary packages, abandoned builds, and private index copies. Only --apply removes files. --pretend always wins. --deep also considers uninstalled packages still available. --keep protects the newest N packages per slot and N index copies per cache."},
@@ -71,6 +71,12 @@ func isHelpRequest(args []string) bool {
 	return len(args) == 1 && (args[0] == "--help" || args[0] == "-h" || args[0] == "help")
 }
 
+func writeTransactionHelp(writer io.Writer) {
+	fmt.Fprintln(writer, "\nUse transactions for Arise runs in /var/log/arise/transactions.log.")
+	fmt.Fprintln(writer, "An open run has no recorded finish. Check for active jobs before recovery.")
+	fmt.Fprintln(writer, "Use --verbose for IDs and every package. --kind and --format apply only to Portage logs.")
+}
+
 func writeCommandHelp(writer io.Writer, command string) bool {
 	entry, ok := commandHelp[command]
 	if !ok {
@@ -81,6 +87,7 @@ func writeCommandHelp(writer io.Writer, command string) bool {
 		fmt.Fprintln(writer, strings.TrimSpace(sentence))
 	}
 	if command == "history" {
+		writeTransactionHelp(writer)
 		fmt.Fprintln(writer, "\nFilters  [--log FILE] [--since DATE] [--until DATE] [--kind KIND] [--limit N]")
 		fmt.Fprintln(writer, "Output   [--utc] [--json | --format PATTERN]")
 		writeHistoryFormatHelp(writer)

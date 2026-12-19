@@ -10,6 +10,7 @@ import (
 	"math"
 	"os"
 	"path"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -48,31 +49,37 @@ func runHistory(args []string) int {
 
 func runHistoryWithWriters(ctx context.Context, args []string, stdout, stderr io.Writer, now time.Time) int {
 	mode := "list"
-	if len(args) > 0 && (args[0] == "list" || args[0] == "stats" || args[0] == "incomplete") {
+	if len(args) > 0 && slices.Contains([]string{"list", "stats", "incomplete", "transactions"}, args[0]) {
 		mode, args = args[0], args[1:]
 	}
 	flags := flag.NewFlagSet("history", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	var logs historyPaths
-	flags.Var(&logs, "log", "log file; repeat for rotated logs (.gz/.bz2 supported)")
-	jsonMode := flags.Bool("json", *jsonOutput, "emit arise.history.v1 JSON")
+	flags.Var(&logs, "log", "log file, repeat oldest first (gzip/bzip2 for Portage logs only)")
+	jsonMode := flags.Bool("json", *jsonOutput, "emit versioned JSON")
 	var format historyFormat
 	var explicitFormat bool
-	flags.Func("format", "choose default, compact, or a pattern of <fields>", func(pattern string) error {
-		explicitFormat = true
-		var err error
-		format, err = parseHistoryFormat(pattern, mode)
-		return err
-	})
+	kind := "all"
+	if mode != "transactions" {
+		flags.StringVar(&kind, "kind", "all", "all, merge, unmerge, or sync")
+		flags.Func("format", "choose default, compact, or a pattern of <fields>", func(pattern string) error {
+			explicitFormat = true
+			var err error
+			format, err = parseHistoryFormat(pattern, mode)
+			return err
+		})
+	}
 	utc := flags.Bool("utc", false, "display dates in UTC")
 	since := flags.String("since", "", "include actions started at/after DATE or DURATION ago (e.g. 7d)")
 	until := flags.String("until", "", "include actions through DATE, or before RFC3339 timestamp")
-	kind := flags.String("kind", "all", "all, merge, unmerge, or sync")
 	limit := flags.Int("limit", 20, "maximum displayed rows; 0 shows all")
 	flags.Usage = func() {
 		fmt.Fprintln(stderr, "Usage: "+commandHelp["history"].Usage)
+		writeTransactionHelp(stderr)
 		flags.PrintDefaults()
-		writeHistoryFormatHelp(stderr)
+		if mode != "transactions" {
+			writeHistoryFormatHelp(stderr)
+		}
 		fmt.Fprintln(stderr, "Examples")
 		for _, example := range commandExamples["history"] {
 			fmt.Fprintln(stderr, "  "+example)
@@ -88,7 +95,7 @@ func runHistoryWithWriters(ctx context.Context, args []string, stdout, stderr io
 		fmt.Fprintln(stderr, "history: choose either --format or --json")
 		return 2
 	}
-	if *limit < 0 || (*kind != "all" && *kind != "merge" && *kind != "unmerge" && *kind != "sync") {
+	if *limit < 0 || !slices.Contains([]string{"all", "merge", "unmerge", "sync"}, kind) {
 		fmt.Fprintln(stderr, "history: invalid --limit or --kind")
 		return 2
 	}
@@ -117,6 +124,13 @@ func runHistoryWithWriters(ctx context.Context, args []string, stdout, stderr io
 			return 2
 		}
 	}
+	if mode == "transactions" {
+		if err := writeTransactions(ctx, stdout, logs, patterns, from, to, location, *limit, *jsonMode, *verbose); err != nil {
+			fmt.Fprintln(stderr, "history transactions:", err)
+			return 1
+		}
+		return 0
+	}
 	if !explicitFormat && !*jsonMode {
 		format, err = configuredHistoryFormat(mode)
 		if err != nil {
@@ -136,7 +150,7 @@ func runHistoryWithWriters(ctx context.Context, args []string, stdout, stderr io
 	}
 	selected := make([]mergehistory.Event, 0)
 	for _, event := range report.Events {
-		if *kind != "all" && event.Kind != *kind {
+		if kind != "all" && event.Kind != kind {
 			continue
 		}
 		if mode == "incomplete" && event.Status == "completed" {

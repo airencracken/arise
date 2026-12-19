@@ -1197,6 +1197,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 		}
 		executionResumePath := *resumeFile
 		var bookkeepingErr error
+		history := beginInstallHistory(cfg, len(result.Install)+len(result.Uninstall))
 		executionErr := executor.Execute(execCtx, result, executor.Config{
 			WorldSelections: worldSelections,
 			Resume:          cfg.Resume,
@@ -1247,6 +1248,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 				} else {
 					executionProgress.milestone(message)
 				}
+				history.Package(index, action.Action, action.Atom.CPV(), false)
 				if compatLog.event(false, index, total, action) != nil {
 					cancelExecution()
 				}
@@ -1286,6 +1288,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 					status += "    Load avg: " + load
 				}
 				executionProgress.stage(fmt.Sprintf("%s (%d of %d) %s", colorExecutionStage("Completed package"), index, total, colorActionAtom(action)), status)
+				history.Package(index, action.Action, action.Atom.CPV(), true)
 				if compatLog.event(true, index, total, action) != nil {
 					cancelExecution()
 				}
@@ -1295,6 +1298,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 		executionProgress.stop()
 		mutationDiagnostics.WriteTo(os.Stderr)
 		executionErr = finishExecutionLog(compatLog, executionErr)
+		finishHistory(history, executionErr)
 		if publishedRecoverySet != "" {
 			if statusErr := markRecoverySetOutcome(publishedRecoverySet, executionErr); statusErr != nil {
 				executionProgress.message(" * warning: recovery set remains conservatively active: " + statusErr.Error())

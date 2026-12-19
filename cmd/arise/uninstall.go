@@ -164,7 +164,10 @@ func runUninstall(args []string, repoDir string) {
 		os.Exit(1)
 	}
 	fmt.Printf("Published complete pre-removal recovery set %s\n", recoveryPath)
+	history := beginHistory("uninstall", len(vdbPaths))
 	for index, path := range vdbPaths {
+		cpv := result.Uninstall[index].Atom.CPV()
+		history.Package(index+1, "uninstall", cpv, false)
 		rebuildCfg := buildRebuildConfig(repoDir, 0, nil, nil)
 		rebuildCfg.AllowLiveRoot = true
 		var lifecycle *rebuild.InstalledLifecycle
@@ -177,6 +180,7 @@ func runUninstall(args []string, repoDir string) {
 			if statusErr := markRecoverySetOutcome(recoveryPath, err); statusErr != nil {
 				fmt.Fprintf(os.Stderr, "uninstall: recovery set remains active: %v\n", statusErr)
 			}
+			finishHistory(history, err)
 			fmt.Fprintf(os.Stderr, "uninstall: prepare installed lifecycle for %s: %v\n", result.Uninstall[index].Atom, err)
 			os.Exit(1)
 		}
@@ -208,6 +212,8 @@ func runUninstall(args []string, repoDir string) {
 			}
 			var committed *merge.PostCommitError
 			if errors.As(err, &committed) {
+				history.Package(index+1, "uninstall", cpv, true)
+				finishHistory(history, err)
 				if statusErr := markRecoverySetOutcome(recoveryPath, committed); statusErr != nil {
 					fmt.Fprintf(os.Stderr, "uninstall: recovery set remains active: %v\n", statusErr)
 				}
@@ -217,11 +223,14 @@ func runUninstall(args []string, repoDir string) {
 			if statusErr := markRecoverySetOutcome(recoveryPath, err); statusErr != nil {
 				fmt.Fprintf(os.Stderr, "uninstall: recovery set remains active: %v\n", statusErr)
 			}
+			finishHistory(history, err)
 			fmt.Fprintf(os.Stderr, "uninstall: after %d/%d committed removals: %v\n", index, len(vdbPaths), err)
 			os.Exit(1)
 		}
+		history.Package(index+1, "uninstall", cpv, true)
 		fmt.Printf("Removed %s with a committed package journal.\n", result.Uninstall[index].Atom)
 	}
+	finishHistory(history, nil)
 	if err := markRecoverySetOutcome(recoveryPath, nil); err != nil {
 		fmt.Fprintf(os.Stderr, "uninstall: recovery set remains active pending explicit verification: %v\n", err)
 	}

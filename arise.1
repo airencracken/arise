@@ -679,6 +679,17 @@ and keeps any usable installed record.
 \fB\-\-json\fR emits the \fBarise.package-inspect.v2\fR contract.
 
 .TP
+\fBhistory transactions\fR [options] [\fIpackage|glob\fR...]
+Review Arise installs, updates, resumes, and removals, newest first.
+Run \fBarise history transactions \-\-since 7d firefox\fR to find whole runs
+involving Firefox. Use \fBarise \-\-verbose history transactions \-\-limit 1\fR
+for the latest run with its ID and all packages. An open run lacks a
+recorded finish. Check for running jobs and use \fBarise doctor health\fR
+before retrying. The private logfmt file
+\fI/var/log/arise/transactions.log\fR supplements Portage logs.
+Repeat \fB\-\-log\fR oldest first for plain rotated files.
+JSON uses arise.transactions.v1.
+.TP
 \fBhistory\fR [\fBlist|stats|incomplete\fR] [options] [\fIpackage|glob\fR...]
 Read merge, removal, and sync records from Portage-compatible logs, without an
 index or package mutation. Use \fBarise history firefox\fR to see each
@@ -996,6 +1007,13 @@ Compare package actions in two saved Arise JSON plans. Version and USE changes
 are reported as changes to one stable package action rather than an artificial
 removal and addition. Inputs are bounded and strictly decoded.
 
+.TP
+\fBdoctor health\fR
+Run the read-only rescue checks and inspect journal state, checkpoints,
+build space, and pending configuration updates under /etc.
+Run \fBarise doctor health\fR for the first recommended check or
+\fBarise \-\-verbose doctor health\fR for every finding. Let running
+jobs finish before recovery. Returns 1 for findings or inspection errors.
 .TP
 \fBdoctor storage\fR
 Check the work directory, root, installed database, downloads, binary packages
