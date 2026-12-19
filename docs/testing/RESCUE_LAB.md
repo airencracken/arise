@@ -6,6 +6,14 @@ analysis machine and an Arise binary with schema 1 JSON diagnostics.
 A mounted target needs neither. Use an idle system or a read-only
 filesystem snapshot. Stop any package jobs first.
 
+## News migration rehearsal
+
+Use `make test-news-plan` with the Gentoo setup below. The
+[test](../../scripts/check-news-plan.py) installs a fixture, checks a
+versioned package instruction, and runs an exported review script. It
+checks manual stops, rejects changed articles, world, and policy, and
+compares installed records and read markers before and after review.
+
 ## Git upgrade rehearsal
 
 Run `make test-git-rescue` with Git and the same Gentoo setup as the

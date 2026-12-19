@@ -424,6 +424,17 @@ and keeps any usable installed record. JSON output uses the
 @code{kernel_requirements.complete} before relying on the results.
 The @code{unresolved} field lists checks that could not be evaluated.
 
+@item history current
+Check live package timings from another terminal. Unfinished merges need a
+matching build log writer visible in @file{/proc}. Check elapsed time, the
+historical median, and the sample range. Estimates cover individual jobs.
+
+@example
+arise history current
+arise history -c clang
+arise --json history current
+@end example
+
 @item history changes
 Compare installed packages, profile and policy, world selections, indexed
 ebuilds, and applicable news with the last recorded world update.
@@ -1075,6 +1086,17 @@ Before running the hook, Arise checks the installed @code{RDEPEND}
 and @code{PDEPEND} against the target database using the package's
 recorded USE flags.  If a dependency is missing, run
 @command{arise doctor deps} before retrying.
+
+@item news plan
+Review applicable unread items with source line numbers and independent
+package previews. Include read items with @option{--since} or @option{--item}.
+An exported review script rechecks the plan and stops at manual steps.
+It never runs news text, changes packages, or marks news read.
+
+@example
+arise news plan --since 1y
+arise news plan --export migration.sh
+@end example
 
 @item news list
 List Gentoo news items (GLEP 42) with stable selection numbers and unread

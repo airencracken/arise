@@ -56,15 +56,6 @@ the [test reports](docs/audits/README.md) for reproducible results.
   after an interrupted rebuild, the Subversion environment, application
   startup, and the next world plan before recommending a live upgrade.
 
-- [ ] **Compile applicable news into operator-reviewed upgrade steps.**
-  Cite the item ID, revision, and source lines for each recommendation.
-  Parse an allowlist of package operations into structured arguments.
-  Generate optional scripts from those operations with explicit error
-  handling, state checks, and stops for manual review. Never run news text.
-  **Done when** fixtures cover inapplicable or superseded guidance, quoting,
-  shell substitutions, redirects, mixed manual steps, and changed state.
-  Preview and export must leave installed packages and news read state intact.
-
 - [ ] **S03 — Broaden transaction failures.** Extend real source/binary workers
   through config collisions, modified-file retention, unmerge and interruption.
   **Done when:** [executor](internal/executor) and [merge](internal/merge) tests

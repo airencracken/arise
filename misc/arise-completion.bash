@@ -10,7 +10,7 @@ _arise() {
 
     local audit_sub="python perl"
     local doctor_sub="health rescue portage linkage storage vdb deps llvm package-use package-policy world all"
-    local news_sub="list read display"
+    local news_sub="list read display plan"
 
     if [[ $prev == --progress ]]; then
         COMPREPLY=($(compgen -W "auto plain off" -- "$cur"))
@@ -103,7 +103,9 @@ _arise() {
             elif [[ $prev == --kind ]]; then
                 COMPREPLY=($(compgen -W "all merge unmerge sync" -- "$cur"))
             elif [[ $cword -eq 2 && $cur != -* ]]; then
-                COMPREPLY=($(compgen -W "list stats incomplete transactions changes" -- "$cur"))
+                COMPREPLY=($(compgen -W "list current stats incomplete transactions changes" -- "$cur"))
+            elif [[ ${words[2]} == current || ${words[2]} == -c ]]; then
+                COMPREPLY=($(compgen -W "--log --json --help" -- "$cur"))
             elif [[ ${words[2]} == changes ]]; then
                 COMPREPLY=($(compgen -W "--json --help" -- "$cur"))
             elif [[ ${words[2]} == transactions && $cur == -* ]]; then
@@ -152,6 +154,10 @@ _arise() {
         news)
             if [[ $cword -eq 2 ]]; then
                 COMPREPLY=($(compgen -W "$news_sub" -- "$cur"))
+            elif [[ $prev == --export ]]; then
+                _filedir
+            elif [[ ${words[2]} == plan ]]; then
+                COMPREPLY=($(compgen -W "--item --since --export --json --help" -- "$cur"))
             elif [[ $cword -eq 3 && ${words[2]} == read ]]; then
                 COMPREPLY=($(compgen -W "all" -- "$cur"))
             fi

@@ -690,6 +690,16 @@ and keeps any usable installed record.
 \fB\-\-json\fR emits the \fBarise.package-inspect.v2\fR contract.
 
 .TP
+\fBhistory current\fR [\-\-log FILE] [\-\-json] [\fIpackage|glob\fR ...]
+Show elapsed and estimated remaining time per merge from another terminal.
+Arise matches unfinished log entries with build log writers visible in
+/proc. Missing permissions or disabled logs can hide jobs. The estimate
+uses the median of successful timings, preferring the same version.
+.nf
+arise history current
+arise history \-c clang
+.fi
+.TP
 \fBhistory changes\fR
 Compare installed packages, profile and policy, world selections,
 indexed ebuilds, and applicable news with the last recorded world update.
@@ -1383,6 +1393,17 @@ Mark one numbered news item, or every item, as read.
 .TP
 \fBdisplay\fR \fInumber\fR
 Display one numbered news item and mark it read.
+.TP
+\fBplan\fR [\-\-since DATE|\-\-item ID] [\-\-export FILE] [\-\-json]
+Review applicable unread items without marking them read. A date,
+duration, or item ID also includes read items. Each recognized package
+instruction gets an independent preview. Inspect the source conditions.
+Export creates a private review script that checks state at each step
+and stops for manual review. It never installs or removes packages.
+.nf
+arise news plan \-\-since 1y
+arise news plan \-\-export migration.sh
+.fi
 .RE
 
 .SS Binary Packages

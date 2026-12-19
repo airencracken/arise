@@ -124,6 +124,56 @@ selected your layout. Use `arise config show` to inspect all modes.
 An explicit `--format` or `--json` skips saved formats. To see the built-in
 layout for one run, use `arise history --format default firefox`.
 
+## Check a running merge
+
+Use the development build from another terminal during an Arise or Portage
+merge. No special flag is needed when starting the upgrade.
+
+```sh
+arise history current
+arise history -c clang
+arise --json history current
+```
+
+Arise matches unfinished entries in `emerge.log` to writable build logs
+visible through Linux `/proc`. It shows each confirmed package, queue
+position, elapsed time, and estimated time left **for that package**.
+Restricted process access, disabled build logs, and gaps between phases
+can hide a running job. Use `arise history incomplete` to inspect unmatched
+starts. They may also come from an interrupted run.
+
+The estimate subtracts elapsed time from the median of successful merges,
+preferring the same version. Check the sample count and range before
+relying on it. The range covers observed **total** times. Once the median
+has passed, Arise shows that explicitly. Missing samples give no ETA.
+
+### Why the estimates differ
+
+Run `python3 -B scripts/compare-current.py ./arise` with genlop and qlop
+installed. The [fixture](../scripts/compare-current.py) supplies identical
+synthetic Clang timings and a ten-minute elapsed time. It simulates the
+process listing genlop expects. These are estimates, without a measured
+completion time to score them against.
+
+| Previous total times | Arise remaining | genlop -c | qlop -r |
+| --- | ---: | ---: | ---: |
+| Ten runs of 50 minutes | 40 min | 40 min | 40 min |
+| Nine runs of 50 minutes, then one of 5 hours | 40 min | 40 min | 97 min |
+| Eight runs of 50 minutes, then 20 minutes and 5 hours | 40 min | 71 min | 95 min |
+| 800, 1,200, 2,000, 3,600, and 4,500 seconds | 23 min | 30 min | 35 min |
+
+Arise uses the median. In the two rows with a five-hour build, it stays
+at 50 minutes. The other tools handle that build differently.
+
+- **qlop -r (portage-utils 0.97.1)** adds one-seventh of the gap between
+  the mean and the longest run to the mean. In the second row that gives
+  `75 + (300 − 75) / 7` minutes in total, or about 97 minutes left.
+  Once that estimate passes, qlop switches to the longest run.
+- **genlop -c (0.30.12)** averages up to ten recent runs. With ten it
+  sorts the durations in seconds as strings and drops the first and last.
+  In the third row `18000` sorts between `1200` and `3000`. That keeps
+  the five-hour run and drops a 50-minute run, leaving about 71 minutes.
+
 ## Estimates
 
 Save `install.show-estimates = true` or `install.smart-jobs = true` in

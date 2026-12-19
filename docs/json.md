@@ -52,6 +52,20 @@ arise --json clean cache | jq '.results[0].sections[] | {kind, bytes}'
 
 ## New reports
 
+`arise --json history current` returns `arise.history-current.v1`. Check
+`limited_process_access` and `jobs`. Each job includes `position` and
+`total` when recorded, `elapsed_seconds`, nullable `remaining_seconds`,
+and `overdue`. When a prediction exists, `prediction` contains the median
+in seconds, sample count, and basis. `minimum_seconds` and `maximum_seconds`
+are observed total times for that sample.
+
+`arise --json news plan` returns `arise.news-plan.v1`. Check `blocked` even
+on exit 0. Each item includes its ID, revision, source hash, conditions, and
+ordered `steps` with inclusive source lines. Only `install` and `depclean`
+are package checks. `review` text is untrusted. Never run it. A blocked
+check has an `issue`. The `plan_sha256` binds this review to its inputs
+and cannot authorize package changes.
+
 | Command | Result fields and behavior |
 | --- | --- |
 | `--version` | The Arise `version` string. |

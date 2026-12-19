@@ -208,7 +208,7 @@ Look for a profile switch, a local policy edit, or a change to the slot,
 USE requirements, or dependencies of an indexed ebuild. A package move
 can leave a rule under the old name. Check `arise maintain moveinst --check`
 and review the named rule before editing. For a newly applicable news item,
-run `arise news display ID` using the ID in the report. A change in
+run `arise --pretend news display ID` using the ID in the report. A change in
 applicability can bring an older item into the list.
 
 Arise keeps one private comparison point after a successful, verified
@@ -221,6 +221,38 @@ The comparison shows net differences. Edits later reverted disappear.
 It covers indexed versions of package names installed at the comparison
 point. A missing ebuild in that index does not prove a package is obsolete.
 Check the preview before deciding which changes explain a conflict.
+
+## Review a news migration
+
+In the development build, check whether an update needs work described
+in a Gentoo news item. Start with relevant unread items. Use a date or
+an item ID to include news you have already read.
+
+```sh
+arise news plan
+arise news plan --since 1y
+arise --verbose news plan --item 2026-04-16-python3-14
+arise news plan --since 2026-01-01 --export migration.sh
+```
+
+Each step cites the English article, revision, and source lines. Check the
+architecture, profile, and installed package conditions. Arise also honors
+an explicit `Supersedes:` header naming an older item. It cannot infer
+replacements or choose between alternatives described in prose.
+
+Arise checks recognized package installs, updates, and untargeted depclean
+instructions against the current installation. Each preview stands alone.
+Run `arise index` if the package index is missing. The planner checks up to
+32 distinct operations per report. Use `--item` to narrow a large review.
+Configuration edits, environment overrides, pipelines, removal commands,
+and unsupported syntax need manual review. Use `--verbose` for full text.
+
+Inspect `migration.sh` before running `sh migration.sh` in the same environment.
+This private script rechecks the plan before each step and runs previews
+only. It pauses at manual instructions. Type `reviewed` to continue or
+anything else to stop. It never executes article text or marks news read.
+After changing packages or policy, generate a fresh plan and review the
+remaining instructions. Export requires a new filename.
 
 ## Spend more time on a difficult conflict
 

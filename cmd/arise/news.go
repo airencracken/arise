@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"time"
 
 	"github.com/airencracken/arise/internal/color"
 	"github.com/airencracken/arise/internal/news"
@@ -21,6 +22,10 @@ func runNews(args []string) {
 	}
 
 	switch subCmd {
+	case "plan":
+		if code := runNewsPlan(commandContext, args, os.Stdout, os.Stderr, time.Now()); code != 0 {
+			os.Exit(code)
+		}
 	case "list":
 		items, err := news.ReadNews(newsDir)
 		if err != nil {
@@ -131,7 +136,7 @@ func runNews(args []string) {
 		}
 	default:
 		fmt.Fprintf(os.Stderr, "news: unknown subcommand %q\n", subCmd)
-		fmt.Fprintf(os.Stderr, "Usage: arise news [list|read|display]\n")
+		fmt.Fprintf(os.Stderr, "Usage: arise news [list|read|display|plan]\n")
 		os.Exit(1)
 	}
 }

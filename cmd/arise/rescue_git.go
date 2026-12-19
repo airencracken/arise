@@ -114,8 +114,8 @@ func (p *gitPreview) reject(reason string) {
 }
 
 // The ordinary resolver may append shell commands to relax package policy.
-// A historical recipe is not a reason to change today's acceptance rules.
-func gitBlocker(err error) string {
+// Reviewing recipes or news should leave package policy decisions separate.
+func previewBlocker(err error) string {
 	message, _, _ := strings.Cut(err.Error(), "\nTo apply ")
 	message = strings.TrimPrefix(message, "resolve: dependency resolution failed: ")
 	return strings.ReplaceAll(message, "\nbest matching candidate: ", ". Best matching candidate is ")
@@ -302,7 +302,7 @@ func (s *gitPlanner) start(rev githistory.Revision) (bool, error) {
 		s.report.Steps = []gitStep{step}
 		return true, nil
 	}
-	s.report.DirectProblem = gitBlocker(err)
+	s.report.DirectProblem = previewBlocker(err)
 	return s.budget.stages < 2, nil
 }
 
@@ -391,7 +391,7 @@ func (s *gitPlanner) trial(nodes graph.ResolverNodes, recipe *githistory.Recipe)
 func (s *gitPlanner) path(nodes graph.ResolverNodes, prefix []gitStep, mid *githistory.Recipe) bool {
 	step, audit, err := s.trial(nodes, mid)
 	if err != nil {
-		s.report.reject(mid.Record.CPV() + ": " + gitBlocker(err))
+		s.report.reject(mid.Record.CPV() + ": " + previewBlocker(err))
 		return false
 	}
 	next, err := projectRepair(nodes, audit)
@@ -404,7 +404,7 @@ func (s *gitPlanner) path(nodes graph.ResolverNodes, prefix []gitStep, mid *gith
 		s.report.Steps = append(slices.Clone(prefix), step, last)
 		return true
 	}
-	s.report.reject("Return from " + mid.Record.CPV() + " to HEAD failed: " + gitBlocker(err))
+	s.report.reject("Return from " + mid.Record.CPV() + " to HEAD failed: " + previewBlocker(err))
 	if len(prefix) > 0 && len(prefix)+2 < s.budget.stages {
 		v, _ := atom.ParseVersion(mid.Record.Version)
 		return s.longerPaths(next, append(prefix, step), v)

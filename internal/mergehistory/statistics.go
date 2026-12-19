@@ -108,6 +108,11 @@ type Prediction struct {
 // not claims of build-configuration compatibility. Unknown roots/repos match
 // only when the log itself omitted them.
 func Predict(events []Event, cp, cpv, repository, root string) (Prediction, bool) {
+	p, _, _ := predictionRange(events, cp, cpv, repository, root)
+	return p, p.Samples != 0
+}
+
+func predictionRange(events []Event, cp, cpv, repository, root string) (Prediction, int64, int64) {
 	var exact, fallback []int64
 	for _, event := range events {
 		if event.Kind != "merge" || event.Status != "completed" || event.Package != cp || event.DurationSeconds == nil {
@@ -133,8 +138,8 @@ func Predict(events []Event, cp, cpv, repository, root string) (Prediction, bool
 		values, basis = fallback, "same package"
 	}
 	if len(values) == 0 {
-		return Prediction{}, false
+		return Prediction{}, 0, 0
 	}
 	sort.Slice(values, func(i, j int) bool { return values[i] < values[j] })
-	return Prediction{Seconds: median(values), Samples: len(values), Basis: basis}, true
+	return Prediction{Seconds: median(values), Samples: len(values), Basis: basis}, values[0], values[len(values)-1]
 }

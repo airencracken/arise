@@ -104,13 +104,9 @@ exercises `arise rescue history` with a blocked upgrade from 1 to 3 through
 version 2. The preview checks increasing versions within one slot and
 repository. Broader migrations still need manual review.
 
-**Turn relevant Gentoo news into a checklist.** Show the source item,
-applicability, and suggested order of operations. Translate recognized
-package operations into a preview against the target root. Leave prose,
-configuration edits, and unrecognized commands for manual review. Offer a
-reviewable plan or an optional script that the operator can inspect and run.
-Generate the script from validated operations. Never evaluate shell text
-from news. Stop at manual steps and recheck state before continuing.
+**Turn relevant Gentoo news into a checklist.** [News planning](docs/stuck-updates.md#review-a-news-migration)
+checks recognized package commands independently. The [rehearsal](docs/testing/RESCUE_LAB.md#news-migration-rehearsal)
+tests exported review scripts against changed inputs and manual instructions.
 
 ## 0.1.4 · Time to a usable system
 

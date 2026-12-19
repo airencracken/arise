@@ -19,6 +19,7 @@ import (
 )
 
 type Event struct {
+	Position, Total int        `json:"-"`
 	Kind            string     `json:"kind"`
 	Package         string     `json:"package"`
 	CPV             string     `json:"cpv,omitempty"`
@@ -309,6 +310,9 @@ func (s *logScan) parseLine(line string) (entry, bool, error) {
 		return entry{stamp: time.Unix(unix, 0).UTC(), terminate: true}, true, nil
 	}
 	event := Event{Kind: kind, Package: subject, Root: root, Status: "incomplete"}
+	if kind == "merge" && !finish {
+		event.Position, event.Total = mergePosition(body)
+	}
 	if kind != "sync" {
 		id, ok := s.packages[subject]
 		if !ok {
