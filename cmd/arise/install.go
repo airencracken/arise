@@ -834,14 +834,15 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 			fmt.Println(line)
 		}
 	}
-	printResolutionChoices(os.Stdout, result, cfg)
 	if err != nil {
+		printResolutionChoices(os.Stdout, result, cfg)
 		reportResolutionFailure(err, repairMessages, cfg, result)
 		exitAfterRuntimeProfiles(1)
 	}
 	if planAudit != nil {
 		reportIndependentPlanAudit(os.Stderr, "post-resolution", *planAuditResult)
 		if !planAuditResult.Valid {
+			printResolutionChoices(os.Stdout, result, cfg)
 			exitAfterRuntimeProfiles(1)
 		}
 	}
@@ -916,6 +917,9 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 		}
 	}
 
+	// Keep the reason for a rejected plan next to the refusal, even
+	// when a long action list and unrelated warnings precede it.
+	printResolutionChoices(os.Stdout, result, cfg)
 	if len(result.Conflicts) > 0 {
 		if cfg.Quiet {
 			for _, c := range result.Conflicts {
@@ -1872,16 +1876,17 @@ func executionActionLabel(action resolve.PkgAction) string {
 }
 
 func planHeading(result *resolve.ResolveResult, fetchOnly bool) string {
+	conflicts := reportCount(len(result.Conflicts), "conflict")
 	if fetchOnly {
 		word := "packages"
 		if len(result.Install) == 1 {
 			word = "package"
 		}
-		return fmt.Sprintf("Fetch plan (%d %s, %d conflicts, backtrack %d):",
-			len(result.Install), word, len(result.Conflicts), result.BacktrackLevel)
+		return fmt.Sprintf("Fetch plan (%d %s, %s, backtrack %d):",
+			len(result.Install), word, conflicts, result.BacktrackLevel)
 	}
-	return fmt.Sprintf("Proposed actions (%d install, %d uninstall, %d conflicts, backtrack %d):",
-		len(result.Install), len(result.Uninstall), len(result.Conflicts), result.BacktrackLevel)
+	return fmt.Sprintf("Proposed actions (%d install, %d uninstall, %s, backtrack %d):",
+		len(result.Install), len(result.Uninstall), conflicts, result.BacktrackLevel)
 }
 
 func displayedActionLabel(action string, fetchOnly bool) string {

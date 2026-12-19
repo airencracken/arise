@@ -328,6 +328,21 @@ cleanly. After rebooting with the current tree, the ordered list of
 archived eclass on a disposable copy. Mixing repository snapshots on a
 live system can change other packages’ behavior.
 
+### Resume with a library held back
+
+Run `make test-resume-provider` in the same Bubblewrap setup. The
+[test](../../scripts/check-resume-provider.py) reproduces a Subversion
+rebuild that needs the installed libutf8proc subslot during removal.
+The fixture offers a newer library and gives the installed one an old
+Arise build marker. The world update retains the library, then stops
+while rebuilding its consumer.
+
+The preview must preserve the checkpoint and contain only the saved
+consumer. An explicit request to replace both must still show the
+phase conflict after the action list. On resume, the fixture checks
+the provider from `pkg_preinst`, `pkg_prerm`, and `pkg_postrm`, then
+checks the final slot binding, world selections, and checkpoint cleanup.
+
 ### Resume a workstation upgrade after reboot
 
 On the same clone, the 242-action plan passed recipe and policy preflight.

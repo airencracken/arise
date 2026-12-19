@@ -3920,17 +3920,19 @@ func (r *resolver) processEdge(edge *DepEdge, depth int) error {
 		}
 	}
 	if installed != nil {
-		// dep satisfied by installed package
-		// check for slot operator rebuilds
-		ignoreSlotOps := r.config.IgnoreBuiltSlotOperatorDeps == "y"
-		if edge.DepAtom != nil && edge.DepAtom.SlotOp == atom.SlotOpEq {
+		// A satisfied := edge binds to the provider used for the build.
+		// On resume, probing a newer subslot here can turn an old worker
+		// marker into an unsaved upgrade that the original plan held back.
+		// Saved targets, unsatisfied constraints, stale bindings and explicit
+		// deep updates are still processed independently.
+		if !r.config.Resume && edge.DepAtom != nil && edge.DepAtom.SlotOp == atom.SlotOpEq {
 			// Slot-operator rebuilds must use the same visibility, keyword, atom,
 			// repository and USE-aware selector as ordinary dependency planning.
 			// GetBestVersion includes raw masked/live records and can invent an
 			// uninstallable rebuild target.
 			best := r.findMatchingVersion(toNode, depAtom)
 			if best != nil && atom.EffectiveSubslot(installed.Slot, installed.Subslot) != atom.EffectiveSubslot(best.Slot, best.Subslot) {
-				if ignoreSlotOps {
+				if r.config.IgnoreBuiltSlotOperatorDeps == "y" {
 					// Update dep without triggering dependent rebuilds
 					reason := fmt.Sprintf("dependency of %s", edge.From.Atom.CP())
 					return r.planDependencyInDomain(bestVersionAtom(toNode.Atom, best), depAtom, reason, depth, edge.Domain)

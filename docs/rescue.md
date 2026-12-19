@@ -168,6 +168,13 @@ the dependency plan again before applying a skip. Mutating resumes refuse
 `--nodeps` and `--onlydeps`. Keep Python repair checkpoints together and
 use the cleaner's own resume command.
 
+If the original world update held back a library, its consumers may
+still be queued for rebuilds. The development build keeps an installed
+library that already satisfies a `:=` dependency on resume. A newer
+subslot in the repository alone does not require an upgrade. A saved
+library replacement or a newly required version still goes through the
+normal dependency and removal checks.
+
 Arise preserves an existing checkpoint when starting an
 unrelated install. If Arise prints a separate progress path, record it.
 After an interruption use `arise --resume-file PATH --resume --pretend`
