@@ -6,6 +6,10 @@
 Reusable Go libraries for Gentoo system and package tooling.
 Arise and Maize should become peer applications over cohesive public APIs.
 
+`gentooling.CompareBuilds` compares enabled USE and ordered build settings.
+Arise supplies installed or configured values and identifies their origin.
+The same comparison can review a [remote build receipt](planning/TINDERBOX.md).
+
 The first extracted surface provides explicit system paths and root-aware
 inventory. Consumers choose partial inspection with typed issues or strict
 validation. Arise consumes this API for its VDB scans.

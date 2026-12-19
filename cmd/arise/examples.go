@@ -20,7 +20,7 @@ var commandExamples = map[string][]string{
 	"inspect":           {"arise inspect sys-devel/gcc"},
 	"profile":           {"arise profile show --explain", "arise profile list"},
 	"history":           {"arise history current", "arise history -c --details clang", "arise history current --within 15m", "arise history changes", "arise history transactions --since 7d", "arise history --since 7d", "arise history --format compact firefox", "arise history --format '<date>  <atom>  <duration>' firefox", "arise history stats --format '<package> <median> <total>'"},
-	"audit":             {"arise audit world --sort review", "arise audit world --sort compile --since 90d", "arise audit world --sort rebuild --binhost configured", "arise audit binary --binaries --binhost configured firefox", "arise audit python"},
+	"audit":             {"arise audit world --sort review", "arise audit world --sort compile --since 90d", "arise audit world --sort rebuild --binhost configured", "arise audit binary --binaries --binhost configured firefox", "arise --binpkg-require-signature --binpkg-trusted-keyring /etc/portage/trusted.gpg audit binary --binhost configured --inspect clang", "arise audit python"},
 	"perl-cleaner":      {"arise --pretend perl-cleaner --modules"},
 	"python-cleaner":    {"arise python-cleaner --check", "arise python-cleaner --pretend"},
 	"maintain":          {"arise maintain merges --check", "arise maintain world --check"},

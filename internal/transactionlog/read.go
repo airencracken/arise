@@ -17,6 +17,7 @@ import (
 )
 
 type Package struct {
+	MergeType     string     `json:"merge_type,omitempty"`
 	Index         int        `json:"index"`
 	Action        string     `json:"action"`
 	CPV           string     `json:"cpv"`
@@ -181,14 +182,18 @@ func (tx *Transaction) packageEvent(fields map[string]string, at time.Time) bool
 		if p.CPV != cpv || p.Action != fields["action"] || p.Completed != nil {
 			return false
 		}
+		kind := fields["merge_type"]
+		if kind != "" && (kind != "binary" && kind != "source" || p.Action == "uninstall" || kind == "binary" && fields["compile_ms"] != "") {
+			return false
+		}
 		if value, ok := fields["compile_ms"]; ok {
 			ms, err := strconv.ParseInt(value, 10, 64)
 			if err != nil || ms < 0 || ms > int64((time.Duration(1<<63-1))/time.Millisecond) || p.Action == "uninstall" {
 				return false
 			}
 			p.CompileMillis = &ms
-			p.Repository = fields["repository"]
 		}
+		p.Repository, p.MergeType = fields["repository"], kind
 		p.Completed = &at
 		tx.Completed++
 	default:

@@ -68,6 +68,32 @@ func TestConcurrentTransactions(t *testing.T) {
 	}
 }
 
+func TestMergeKindRoundTrip(t *testing.T) {
+	root := t.TempDir()
+	l, err := Begin(root, "", "install", 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l.Package(1, "install", "cat/source-1", false)
+	l.RecordCompile(1, "gentoo", time.Second)
+	l.CompleteMerge(1, "install", "cat/source-1", "source", "gentoo")
+	l.Package(2, "update", "cat/binary-2", false)
+	l.CompleteMerge(2, "update", "cat/binary-2", "binary", "gentoo")
+	l.Package(3, "uninstall", "cat/old-1", false)
+	l.CompleteMerge(3, "uninstall", "cat/old-1", "source", "gentoo")
+	if err := l.Finish("completed"); err != nil {
+		t.Fatal(err)
+	}
+	r, err := Read(t.Context(), root, "", nil)
+	if err != nil || r.Malformed != 0 || r.Matched != 1 {
+		t.Fatal(r, err)
+	}
+	p := r.Transactions[0].Packages
+	if p[0].MergeType != "source" || p[0].Repository != "gentoo" || p[0].CompileMillis == nil || p[1].MergeType != "binary" || p[1].Repository != "gentoo" || p[1].CompileMillis != nil || p[2].MergeType != "" {
+		t.Fatal(p)
+	}
+}
+
 func TestCompileHistoryRejectsInvalidSamples(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "log")
 	const prefix = "v=1 time=2026-12-10T03:00:01Z tx=one event="

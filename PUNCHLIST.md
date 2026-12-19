@@ -176,6 +176,8 @@ the [test reports](docs/audits/README.md) for reproducible results.
   contracts without CLI state; generic solver code stays separate from Gentoo policy.
 
 - [ ] **L02 — Remote builds and images.** Start after S03–S05 and N06.
+  First [round-trip a sanitized build request](docs/planning/TINDERBOX.md)
+  between disposable roots and explain configuration drift before building.
   **Done when:** [versioned artifacts](internal/binpkg) allow verified,
   reproducible construction and interrupted remote operations can resume.
 

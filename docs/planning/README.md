@@ -14,6 +14,7 @@ commands and providers are not implemented support claims.
 | Phase queries | [State-bound static/runtime queries](PHASE_QUERY_PREFLIGHT_PLAN.md) |
 | Performance | [Equivalent inputs, profiles and budgets](PERFORMANCE_IMPROVEMENT_PLAN.md) |
 | Libraries | [Pure-Go solver boundary](SOLVER_LIBRARY_PLAN.md) |
+| Remote builds | [Tinderbox requests, signed receipts, and self-hosted workers](TINDERBOX.md) |
 | Gentoo listing | [Separately authorized listing request](OVERLAY_LISTING_READINESS.md) |
 
 ## Optional terminal UI under consideration

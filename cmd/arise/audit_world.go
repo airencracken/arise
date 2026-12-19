@@ -35,13 +35,14 @@ type worldAuditOptions struct {
 }
 
 type worldAuditReport struct {
-	Schema   string          `json:"schema"`
-	From     time.Time       `json:"from"`
-	Until    time.Time       `json:"until"`
-	Sort     string          `json:"sort"`
-	Matched  int             `json:"matched"`
-	Warnings []string        `json:"warnings"`
-	Rows     []worldAuditRow `json:"rows"`
+	durations map[string]mergeDurations
+	Schema    string          `json:"schema"`
+	From      time.Time       `json:"from"`
+	Until     time.Time       `json:"until"`
+	Sort      string          `json:"sort"`
+	Matched   int             `json:"matched"`
+	Warnings  []string        `json:"warnings"`
+	Rows      []worldAuditRow `json:"rows"`
 }
 
 type worldAuditRow struct {
@@ -110,6 +111,9 @@ func runWorldAudit(ctx context.Context, args []string, out, stderr io.Writer, no
 }
 
 func (o *worldAuditOptions) validate(since string) error {
+	if err := o.binaries.validate(); err != nil {
+		return err
+	}
 	if !slices.Contains([]string{"time", "indirect", "deps", "size", "rebuild", "compile", "review"}, o.sort) {
 		return fmt.Errorf("--sort must be time, indirect, deps, size, rebuild, compile, or review")
 	}
@@ -179,7 +183,7 @@ func auditWorld(ctx context.Context, o worldAuditOptions) (worldAuditReport, err
 	if err != nil {
 		return r, err
 	}
-	err = r.compareBinaries(ctx, o.binaries, cfg, installed)
+	err = r.compareBinaries(ctx, o.binaries, cfg, installed, times, compile)
 	return r, err
 }
 

@@ -690,10 +690,17 @@ Compare installed USE and build settings with cached binaries or hosted
 metadata. Repeat @option{--binhost} with HTTPS base URLs or use
 @option{--binhost configured} for @code{PORTAGE_BINHOST}. Add
 @option{--binaries} to include the local cache. These options also work
-with @code{audit world}. Hosted comparisons fetch indexes only.
-Missing compiler flags remain unknown.
+with @code{audit world}. By default only the index is fetched.
+Missing compiler flags remain unknown. With both signature flags,
+@option{--inspect} requests the selected archive paths and verifies
+signed GPKG metadata via HTTPS ranges. It skips the package image.
+Use @option{--download-mbps} to estimate transfer time.
+Estimated savings require matching source and binary merge history.
 @example
 arise audit binary --binaries --binhost configured firefox gcc
+arise --binpkg-require-signature \
+  --binpkg-trusted-keyring /etc/portage/trusted.gpg \
+  audit binary --binhost configured --inspect --download-mbps 100 clang
 @end example
 
 @item audit @var{python|perl} [--fix]

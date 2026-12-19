@@ -59,7 +59,7 @@ func (e worldEstimate) display(total int) string {
 // Keep phase measurements independent from emerge.log. A supplied merge
 // log may belong to another system, so don't mix in private host history.
 func (r *worldAuditReport) readCompile(ctx context.Context, o worldAuditOptions, installed map[string]vdb.Package) (map[string]float64, error) {
-	if len(o.transactions) == 0 && (len(o.logs) > 0 || !slices.Contains([]string{"review", "compile", "rebuild"}, o.sort)) {
+	if len(o.transactions) == 0 && (len(o.logs) > 0 || !o.binaries.local && len(o.binaries.hosts) == 0 && !slices.Contains([]string{"review", "compile", "rebuild"}, o.sort)) {
 		return nil, nil
 	}
 	report, err := transactionlog.Read(ctx, commandRootPath("/"), targetPrefix(), o.transactions)
@@ -72,6 +72,9 @@ func (r *worldAuditReport) readCompile(ctx context.Context, o worldAuditOptions,
 	}
 	if report.Malformed > 0 {
 		r.Warnings = append(r.Warnings, fmt.Sprintf("Skipped %d malformed transaction records.", report.Malformed))
+	}
+	if o.binaries.local || len(o.binaries.hosts) > 0 {
+		r.durations = o.mergeDurations(report, installed)
 	}
 	return o.compileMedians(report, installed), nil
 }

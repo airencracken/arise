@@ -262,21 +262,29 @@ func readVerifiedGPKG(ctx context.Context, path string, policy GPKGPolicy, captu
 	if metadataName == "" || imageName == "" {
 		return nil, image, fmt.Errorf("binpkg: GPKG is missing its metadata or image archive")
 	}
-	metadataReader, closeReader, err := decodeArchiveReader(ctx, &metadataBlob, metadataCodec)
+	metadata, err := decodeGPKGMetadata(ctx, &metadataBlob, metadataCodec)
 	if err != nil {
-		return nil, image, err
-	}
-	metadata, metadataErr := readGPKGMetadata(metadataReader)
-	if err := finishArchive(metadataReader, closeReader, metadataErr); err != nil {
-		return nil, image, err
-	}
-	if _, err := gpkgEAPI(metadata); err != nil {
 		return nil, image, err
 	}
 	return &GPKG{
 		Path: path, size: stat.Size(), Prefix: prefix, Metadata: metadata,
 		ImageName: imageName, ImageCodec: imageCodec, Signed: signed,
 	}, image, nil
+}
+
+func decodeGPKGMetadata(ctx context.Context, blob io.Reader, codec string) (map[string][]byte, error) {
+	metadataReader, closeReader, err := decodeArchiveReader(ctx, blob, codec)
+	if err != nil {
+		return nil, err
+	}
+	metadata, metadataErr := readGPKGMetadata(metadataReader)
+	if err := finishArchive(metadataReader, closeReader, metadataErr); err != nil {
+		return nil, err
+	}
+	if _, err := gpkgEAPI(metadata); err != nil {
+		return nil, err
+	}
+	return metadata, nil
 }
 
 func ExtractGPKG(ctx context.Context, path, destination string, policy GPKGPolicy) error {
@@ -419,10 +427,7 @@ func inspectGPKG(ctx context.Context, source io.Reader, policy GPKGPolicy, captu
 	}
 	for _, member := range members {
 		record, exists := records[member.Base]
-		if !exists || record.Size != member.Size ||
-			(record.SHA512 == "" && record.BLAKE2B == "") ||
-			(record.SHA512 != "" && !strings.EqualFold(record.SHA512, member.SHA512)) ||
-			(record.BLAKE2B != "" && !strings.EqualFold(record.BLAKE2B, member.BLAKE2B)) {
+		if !exists || !record.matches(member) {
 			return nil, "", nil, false, fmt.Errorf("binpkg: GPKG Manifest mismatch for %s", member.Base)
 		}
 		delete(records, member.Base)
@@ -431,6 +436,12 @@ func inspectGPKG(ctx context.Context, source io.Reader, policy GPKGPolicy, captu
 		return nil, "", nil, false, fmt.Errorf("binpkg: GPKG Manifest references missing members")
 	}
 	return members, prefix, records, signed, nil
+}
+
+func (r gpkgManifestRecord) matches(m gpkgMember) bool {
+	return r.Size == m.Size && (r.SHA512 != "" || r.BLAKE2B != "") &&
+		(r.SHA512 == "" || strings.EqualFold(r.SHA512, m.SHA512)) &&
+		(r.BLAKE2B == "" || strings.EqualFold(r.BLAKE2B, m.BLAKE2B))
 }
 
 func verifyGPKGManifest(ctx context.Context, data []byte, policy GPKGPolicy) ([]byte, bool, error) {

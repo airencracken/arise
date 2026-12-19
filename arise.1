@@ -964,10 +964,17 @@ arise audit world \-\-sort size \-\-exclude firefox,clang \-\-limit 5
 Compare installed USE and build settings with cached binaries or hosted
 metadata. Repeat \fB\-\-binhost\fR with HTTPS base URLs or use
 \fBconfigured\fR for PORTAGE_BINHOST. Add \fB\-\-binaries\fR to include
-the local cache. These options also apply to audit world. Hosted comparisons
-fetch indexes only. Missing compiler flags remain unknown.
+the local cache. These options also apply to audit world. By default only
+the index is fetched. Missing compiler flags remain unknown.
+With both signature flags, \fB\-\-inspect\fR requests the selected archive
+paths and verifies signed GPKG metadata via HTTPS ranges. It skips the
+package image. Use \fB\-\-download\-mbps\fR to estimate transfer time.
+Estimated savings require matching source and binary merge history.
 .EX
 arise audit binary \-\-binaries \-\-binhost configured firefox gcc
+arise \-\-binpkg\-require\-signature \e
+  \-\-binpkg\-trusted\-keyring /etc/portage/trusted.gpg \e
+  audit binary \-\-binhost configured \-\-inspect \-\-download\-mbps 100 clang
 .EE
 
 .TP

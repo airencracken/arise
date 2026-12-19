@@ -147,8 +147,8 @@ arise audit binary --binhost "$host" firefox
 `audit binary` defaults to the local package cache. `--binhost configured`
 uses `PORTAGE_BINHOST` from make.conf. You can repeat `--binhost` with HTTPS
 base URLs. Add `--binaries` to check the cache too. Arise reads each hosted
-`Packages` index once and matches names locally. It sends no package list
-and downloads no package archives.
+`Packages` index once and matches names locally. By default it sends no
+package names and downloads no package archives.
 
 Each source shows one same-slot build at the installed version or newer.
 Arise prefers candidates that pass its metadata checks, then fewer enabled
@@ -173,9 +173,43 @@ arise --binpkg-require-signature --binpkg-trusted-keyring /etc/portage/trusted.g
 ```
 
 Suggested previews keep those settings and the selected local cache path.
-An index match cannot prove the
-archive is signed or that its saved environment is usable. Arise verifies
-both before running package hooks.
+An index match cannot prove the archive is signed or that its saved
+environment is usable. Arise verifies both before running package hooks.
+
+### Inspect compiler settings on a binhost
+
+When the index lacks compiler flags, request the selected packages’ signed
+metadata. Supply a keyring you trust and an optional download rate in Mbps.
+
+```sh
+arise --binpkg-require-signature --binpkg-trusted-keyring /etc/portage/trusted.gpg \
+  audit binary --binhost configured --inspect --download-mbps 100 clang firefox
+```
+
+`--inspect` reveals the selected archive paths to the host. It uses HTTPS
+byte ranges to read GPKG headers, metadata, and the signed Manifest. It checks
+the metadata digest and identity against the index. It skips the image, runs
+no package code, and leaves the cache alone. A host without range support,
+an unsupported archive, or a failed check stops inspection. Omit `--inspect`
+to return to index comparison. Installation still verifies the full archive.
+
+Both audits report measured compile times and merge history when available.
+Use `--since 90d`, `--log FILE`, and `--transaction-log FILE` to select
+history. With an explicit merge log, provide the matching transaction log
+to include Arise measurements. The default window is 180 days.
+
+New Arise transactions distinguish source and binary merges. A time saving
+requires both kinds of completed observations for the same installed version
+and repository, matching enabled USE, and no reported blocker. For hosted
+builds it also requires `--download-mbps`. Arise subtracts the median binary
+install and estimated transfer from the median source merge. The transfer
+estimate uses the advertised archive size and excludes network overhead.
+Different machines, flags, and concurrent work can change actual times.
+Older merge logs may mix sources and binaries. They supply context only.
+
+Add `--json` for per-setting comparison status, verification scope,
+sample counts, timing estimates, and advice. Missing savings mean there is
+insufficient evidence for a comparison.
 
 ## Choose the output
 

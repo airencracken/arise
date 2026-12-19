@@ -107,6 +107,16 @@ func (l *Log) RecordCompile(index int, repository string, elapsed time.Duration)
 }
 
 func (l *Log) Package(index int, action, cpv string, done bool) {
+	l.packageEvent(index, action, cpv, done, "", "")
+}
+
+// CompleteMerge records how the installed package was produced. A missing
+// compile measurement alone cannot distinguish a binary from a source merge.
+func (l *Log) CompleteMerge(index int, action, cpv, kind, repository string) {
+	l.packageEvent(index, action, cpv, true, kind, repository)
+}
+
+func (l *Log) packageEvent(index int, action, cpv string, done bool, kind, repository string) {
 	if l == nil {
 		return
 	}
@@ -121,6 +131,12 @@ func (l *Log) Package(index int, action, cpv string, done bool) {
 	if done {
 		event = "complete"
 		fields += l.compile[index]
+		if action != "uninstall" && (kind == "source" || kind == "binary") {
+			fields += " merge_type=" + kind
+			if token(repository) && !strings.Contains(l.compile[index], " repository=") {
+				fields += " repository=" + repository
+			}
+		}
 	}
 	delete(l.compile, index)
 	l.write(event, fields)
