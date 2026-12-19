@@ -420,3 +420,17 @@ func TestArchiveReuseProgress(t *testing.T) {
 		}
 	}
 }
+
+func TestPackageNoticesKeepOnlyDiagnosticPrefixes(t *testing.T) {
+	var out bytes.Buffer
+	p := &terminalProgress{writer: &out, output: true}
+	p.notice("LOG", "Remember this\nsecond line")
+	p.notice("INFO", "starting")
+	p.notice("WARN", "review this")
+	p.notice("ERROR", "failed")
+	p.notice("QA", "check this")
+	want := " * Remember this\n * second line\n * starting\n * warn: review this\n * error: failed\n * qa: check this\n"
+	if out.String() != want {
+		t.Fatalf("package notices = %q", out.String())
+	}
+}

@@ -263,7 +263,7 @@ func (p *terminalProgress) message(message string) {
 
 func (p *terminalProgress) notice(class, message string) {
 	prefix := " *"
-	if class != "" && class != "INFO" {
+	if class != "" && class != "INFO" && class != "LOG" {
 		prefix += " " + strings.ToLower(class) + ":"
 	}
 	var notice []string

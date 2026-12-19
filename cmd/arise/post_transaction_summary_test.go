@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"debug/elf"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -9,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/airencracken/arise/internal/portage"
+	"github.com/airencracken/arise/internal/preserved"
 )
 
 func TestPrintSavedPackageMessagesSummary(t *testing.T) {
@@ -106,5 +109,67 @@ func TestReviewInitScriptsBeforeReboot(t *testing.T) {
 	printConfigUpdateSummary(&out, root, cfg)
 	if strings.Contains(out.String(), "reboot") || !strings.Contains(out.String(), "dispatch-conf") {
 		t.Fatalf("unrelated update: %q", out.String())
+	}
+}
+
+func TestSummaryChecksOnlyRecordedConsumers(t *testing.T) {
+	root := t.TempDir()
+	vdb := filepath.Join(root, "var/db/pkg")
+	binary, err := os.ReadFile("/bin/sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	file, err := elf.NewFile(bytes.NewReader(binary))
+	if err != nil {
+		t.Skip("needs a dynamically linked /bin/sh")
+	}
+	defer file.Close()
+	names, err := file.ImportedLibraries()
+	if err != nil || len(names) == 0 {
+		t.Skip("needs a dynamically linked /bin/sh")
+	}
+	name := names[0]
+	write := func(path string, data []byte) {
+		t.Helper()
+		path = filepath.Join(root, path)
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, data, 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	lib := "/usr/lib/" + name
+	write(lib, []byte("preserved"))
+	write("var/lib/portage/preserved_libs_registry", []byte(fmt.Sprintf(`{"dev-libs/example:0":["dev-libs/example-1","7",[%q]]}`, lib)))
+	write("/bin/tool", binary)
+	write("/bin/unindexed", binary)
+	write("/bin/stale", []byte("changed"))
+	if err := os.Symlink("/bin/sh", filepath.Join(root, "bin/escape")); err != nil {
+		t.Fatal(err)
+	}
+	// A summary must not probe every file listed in CONTENTS. Full rebuild
+	// selection must still discover real consumers missing from NEEDED.ELF.2.
+	write("var/db/pkg/cat/unindexed-1/CONTENTS", []byte("obj /bin/unindexed abc 1\n"))
+	write("var/db/pkg/cat/client-1/CONTENTS", []byte("obj /bin/tool abc 1\n"))
+	row := func(path string) string { return "X86_64;" + path + ";;;other.so," + name + ";x86_64\n" }
+	write("var/db/pkg/cat/client-1/NEEDED.ELF.2", []byte(row("/bin/tool")+row("/bin/tool")))
+	write("var/db/pkg/cat/stale-1/NEEDED.ELF.2", []byte(row("/bin/missing")+row("/bin/stale")+row("/bin/escape")))
+	write("var/db/pkg/cat/other-1/NEEDED.ELF.2", []byte("X86_64;/bin/tool;;;"+name+".extra;x86_64\n"))
+	var out bytes.Buffer
+	printPreservedLibrarySummary(&out, root, vdb)
+	got := out.String()
+	if strings.Count(got, "cat/client-1") != 1 || strings.Contains(got, "cat/unindexed-1") || strings.Contains(got, "cat/stale-1") || strings.Contains(got, "cat/other-1") || !strings.Contains(got, "@preserved-rebuild") {
+		t.Fatalf("summary = %q", got)
+	}
+	gotFull, err := preserved.RebuildNeeded(root, vdb)
+	if err != nil || !reflect.DeepEqual(gotFull, []string{"cat/client-1", "cat/unindexed-1"}) {
+		t.Fatalf("full scan = %v, %v", gotFull, err)
+	}
+	write("var/db/pkg/cat/stale-1/NEEDED.ELF.2", []byte("broken\n"))
+	out.Reset()
+	printPreservedLibrarySummary(&out, root, vdb)
+	if !strings.Contains(out.String(), "warning") || !strings.Contains(out.String(), lib) {
+		t.Fatalf("incomplete inventory = %q", out.String())
 	}
 }

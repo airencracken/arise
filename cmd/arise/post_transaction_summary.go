@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/airencracken/arise/internal/merge"
 	"github.com/airencracken/arise/internal/news"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/preserved"
@@ -62,41 +63,26 @@ func printPreservedLibrarySummary(w io.Writer, root, vdbRoot string) {
 	if len(libs) == 0 {
 		return
 	}
-	reasons, reasonErr := preserved.RebuildReasonsFor(root, vdbRoot, libs)
-	consumers := make(map[string][]string)
-	if reasonErr == nil {
-		for _, reason := range reasons {
-			if reason.Kind == "preserved-library" {
-				consumers[reason.PreservedPath] = appendUniqueString(consumers[reason.PreservedPath], reason.Package)
-			}
-		}
+	fmt.Fprintln(w, "!!! existing preserved libs (recorded consumers):")
+	libraries := make(map[string]string, len(libs))
+	for _, lib := range libs {
+		libraries[lib.Path] = lib.Soname
 	}
-	fmt.Fprintln(w, "!!! existing preserved libs:")
+	consumers, err := merge.RecordedLibraryConsumers(root, vdbRoot, libraries)
 	for _, lib := range libs {
 		owner := lib.OwningPkg
 		if owner == "" {
 			owner = "unknown owner"
 		}
 		fmt.Fprintf(w, ">>> package: %s\n *  - %s\n", owner, displayRootPath(root, lib.Path))
-		for _, consumer := range consumers[lib.Path] {
+		for _, consumer := range consumers[lib.Soname] {
 			fmt.Fprintf(w, " *      used by %s\n", consumer)
 		}
 	}
-	if reasonErr != nil {
-		fmt.Fprintf(w, " * warning: could not inspect preserved-library consumers: %v\n", reasonErr)
+	if err != nil {
+		fmt.Fprintf(w, " * warning: could not inspect preserved-library consumers: %v\n", err)
 	}
-	fmt.Fprintln(w, "Use arise @preserved-rebuild to rebuild packages using these libraries")
-}
-
-func appendUniqueString(values []string, value string) []string {
-	for _, existing := range values {
-		if existing == value {
-			return values
-		}
-	}
-	values = append(values, value)
-	sort.Strings(values)
-	return values
+	fmt.Fprintln(w, "Run arise --pretend @preserved-rebuild for a full scan and rebuild plan.")
 }
 
 func displayRootPath(root, path string) string {

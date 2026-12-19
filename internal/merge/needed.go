@@ -8,8 +8,10 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
+	"syscall"
 )
 
 // nativeNeededMetadata reads ELF dynamic sections without executing target
@@ -180,4 +182,75 @@ func installedNeeds(vdbRoot string, excluded ...string) (map[string]bool, error)
 		})
 	})
 	return needed, err
+}
+
+// RecordedLibraryConsumers is a reporting shortcut only. The input maps
+// preserved paths to SONAMEs. Packages without NEEDED.ELF.2 are invisible
+// here, so never use this result to select rebuilds or remove libraries.
+func RecordedLibraryConsumers(root, vdbRoot string, libraries map[string]string) (map[string][]string, error) {
+	tree, err := os.OpenRoot(root)
+	if err != nil {
+		return nil, err
+	}
+	defer tree.Close()
+	wanted := make(map[string]bool)
+	for _, name := range libraries {
+		if name != "" {
+			wanted[name] = true
+		}
+	}
+	users := make(map[string][]string)
+	err = walkVDBPackages(vdbRoot, func(pkg string) error {
+		cpv := filepath.Base(filepath.Dir(pkg)) + "/" + filepath.Base(pkg)
+		return visitNeeded(filepath.Join(pkg, "NEEDED.ELF.2"), func(fields []string) {
+			var imports []string
+			for raw := range strings.SplitSeq(fields[4], ",") {
+				name := strings.TrimSpace(raw)
+				if !wanted[name] {
+					continue
+				}
+				// walkVDBPackages visits each package once, in sorted order.
+				if recorded := users[name]; len(recorded) > 0 && recorded[len(recorded)-1] == cpv {
+					continue
+				}
+				if imports == nil {
+					path := fields[1]
+					if !filepath.IsAbs(path) || filepath.Clean(path) != path || libraries[filepath.Join(root, path)] != "" {
+						return
+					}
+					imports = installedImports(tree, strings.TrimPrefix(path, "/"))
+					if len(imports) == 0 {
+						return
+					}
+				}
+				if slices.Contains(imports, name) {
+					users[name] = append(users[name], cpv)
+				}
+			}
+		})
+	})
+	return users, err
+}
+
+// Confirm candidate edges against the installed ELF. A stale row can
+// point at a deleted, replaced, or non-regular file in a mounted root.
+func installedImports(tree *os.Root, path string) []string {
+	f, err := tree.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+	if err != nil {
+		return nil
+	}
+	defer f.Close()
+	if info, err := f.Stat(); err != nil || !info.Mode().IsRegular() {
+		return nil
+	}
+	file, err := elf.NewFile(f)
+	if err != nil {
+		return nil
+	}
+	defer file.Close()
+	needed, err := file.ImportedLibraries()
+	if err != nil {
+		return nil
+	}
+	return needed
 }
