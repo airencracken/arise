@@ -123,6 +123,22 @@ accounting, profile migration previews, and three-way configuration merges.
 Keep results accessible through plain text and versioned JSON. Consider an
 optional terminal interface for reviewing complex plans and merges.
 
+## Long-lived installations
+
+A Gentoo system accumulates years of decisions. When a package moves, a
+profile retires, or a default changes, show which local choices still work
+and which need attention. Carry forward the choices that still apply. For
+the rest, explain the consequences and let the administrator decide.
+
+Test the same installation through successive repository snapshots, then
+skip several snapshots to simulate a long gap between updates. Keep a
+record of the administrator's decisions. A later update should only ask
+the same question again if something relevant has changed.
+
+Measure the work people do alongside the time Arise takes. Count repeated
+prompts, manual edits, and steps that require another tool. After a reboot,
+check that the administrator can still use the system as before.
+
 ## Across releases
 
 - Move reusable parsing, profile evaluation, repository and installed

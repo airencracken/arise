@@ -10,6 +10,11 @@ speed, accuracy, safety, and utility. Clear diagnostics are part of that
 promise. When something goes wrong, Arise should explain what happened,
 why, what you can safely do next, and how to check that it worked.
 
+Our [long-term goal](ROADMAP.md#long-lived-installations) is to make it
+pleasant to run the same Gentoo installation for a decade or more. An
+upgrade should preserve your choices, explain what needs to change, and
+give you a way back if it goes wrong.
+
 If Python breaks, you can start with the [recovery guide](docs/rescue.md)
 even on a system managed entirely by Portage.
 If emerge runs but cannot resolve a world update, follow the

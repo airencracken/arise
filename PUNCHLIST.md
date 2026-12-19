@@ -8,6 +8,16 @@ the [test reports](docs/audits/README.md) for reproducible results.
 
 ## Next fixes and validation
 
+- [ ] **Rehearse [years of in-place upgrades](ROADMAP.md#long-lived-installations).**
+  Use the [rescue lab](docs/testing/RESCUE_LAB.md) to keep a split-usr
+  OpenRC guest and a merged-usr systemd guest across pinned snapshots.
+  Include a package move, a profile migration, a protected configuration
+  edit, and a gap between updates. Interrupt one upgrade and resume it.
+  After each reboot, verify the intended world selections, effective USE
+  settings, local edits, service data, and a representative workload.
+  Repeat the preview on unchanged inputs and record any unexplained work,
+  repeated decisions, or manual fixes.
+
 - [ ] **Expand the [schema 2 guest rehearsal](docs/audits/USE_AND_REBOOT_2026-12-14.md#reboot-and-rollback).**
   Repeat the [95-action workload](docs/audits/STABILIZATION_0.0.67.md)
   with the new format, including service package changes. Check archive
