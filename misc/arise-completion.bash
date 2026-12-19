@@ -101,7 +101,9 @@ _arise() {
             elif [[ $prev == --kind ]]; then
                 COMPREPLY=($(compgen -W "all merge unmerge sync" -- "$cur"))
             elif [[ $cword -eq 2 && $cur != -* ]]; then
-                COMPREPLY=($(compgen -W "list stats incomplete transactions" -- "$cur"))
+                COMPREPLY=($(compgen -W "list stats incomplete transactions changes" -- "$cur"))
+            elif [[ ${words[2]} == changes ]]; then
+                COMPREPLY=($(compgen -W "--json --help" -- "$cur"))
             elif [[ ${words[2]} == transactions && $cur == -* ]]; then
                 COMPREPLY=($(compgen -W "--log --since --until --limit --utc --json --help" -- "$cur"))
             elif [[ $cur == -* ]]; then

@@ -231,6 +231,24 @@ See [applying a reviewed repair](rescue.md#apply-a-reviewed-repair).
 want a read-only operation. Existing commands such as `maintain vdb --fix`
 can still apply an approved repair with JSON enabled.
 
+## Changes since a world update
+
+`arise --json history changes` returns `arise.changes.v1`. A missing
+`baseline` means no comparison point has been saved. With a `baseline`
+timestamp, an empty `changes` array means no differences were detected.
+Exit 1 indicates an inspection error. The optional `next_check` is a
+suggestion for the operator.
+
+Each change has an `area` (`policy`, `config`, `world`, `installed`,
+`recipe`, `news`, or `move`), `subject`, and `kind` (`added`, `removed`,
+`changed`, or `review`). `field`, `before`, and `after` are optional.
+For a move, `subject` is the old name and `after` is the destination.
+Configuration files and dependency expressions are compared by digest.
+Their contents and digests are omitted from the report.
+
+The target's `/var/lib/arise/history/last-world.json` stores the private
+comparison point. See [what gets recorded](stuck-updates.md#what-changed-since-the-last-world-update).
+
 ## Transaction history
 
 `arise --json history transactions --since 7d` returns

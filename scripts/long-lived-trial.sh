@@ -56,7 +56,11 @@ interrupt_upgrade() {
 
 case "$phase" in
 	1)
-		/arise index && accept_plan initial install app-misc/ledger &&
+		printf 'app-misc/ledger\n' > "$world" &&
+		/arise index && accept_plan initial -uDN @world &&
+		/arise --json history changes > /initial-changes.json &&
+		grep -q '"baseline":' /initial-changes.json &&
+		grep -q '"changes":\[\]' /initial-changes.json &&
 		printf 'region=local\n' > /etc/ledger.conf &&
 		printf 'preserved\n' > /var/lib/ledger-state &&
 		verify_state 1 app-misc audit && check_idle || exit 1
@@ -66,8 +70,20 @@ case "$phase" in
 		mv "$repo/app-misc/ledger" /retired &&
 		mv /snapshot2/ledger "$repo/app-admin/" &&
 		mv /snapshot2/updates "$repo/profiles/" &&
-		ln -sfn "$repo/profiles/current" "$config/make.profile" &&
+		ln -sfn "$repo/profiles/current" "$config/make.profile" || exit 1
+		news="$repo/metadata/news/2026-12-01-ledger"
+		mkdir -p "$news" &&
+		printf '%s\n' 'Title: Ledger migration' 'Revision: 1' 'News-Item-Format: 2.0' \
+			'Display-If-Installed: app-misc/ledger' 'Display-If-Keyword: amd64' \
+			'Display-If-Profile: current' '' 'touch /news-executed' > "$news/2026-12-01-ledger.en.txt" &&
 		/arise index &&
+		/arise --json history changes > /before-move.json &&
+		grep -q 'Ledger migration' /before-move.json &&
+		[[ ! -e /news-executed ]] &&
+		grep -q '"subject":"profile","kind":"changed"' /before-move.json &&
+		grep -q '"subject":"app-misc/ledger","kind":"review".*"after":"app-admin/ledger"' /before-move.json &&
+		/arise history changes > /before-move.txt &&
+		grep -q 'review the old name in package.use' /before-move.txt &&
 		accept_plan move maintain moveinst --fix &&
 		accept_plan world maintain world --fix || exit 1
 		/arise --json -puDN @world > /skipped.json &&
@@ -94,7 +110,10 @@ case "$phase" in
 		grep -qx 'rotation=7' /etc/ledger.conf &&
 		mv "$repo/app-admin/ledger" /previous &&
 		mv /snapshot6/ledger "$repo/app-admin/" &&
-		/arise index && interrupt_upgrade && verify_state 2 app-admin audit+trace || exit 1
+		/arise index && interrupt_upgrade && verify_state 2 app-admin audit+trace &&
+		/arise --json history changes > /after-interruption.json &&
+		grep -q '"subject":"app-admin/ledger-2::gentoo","kind":"removed"' /after-interruption.json &&
+		grep -q '"subject":"app-admin/ledger-6::gentoo","kind":"added"' /after-interruption.json || exit 1
 		;;
 	4)
 		verify_state 2 app-admin audit+trace &&
@@ -110,6 +129,8 @@ case "$phase" in
 		accept_plan remove uninstall app-misc/alpha &&
 		[[ ! -e /opt/arise-test/alpha.o ]] &&
 		verify_state 6 app-admin audit+trace && check_idle &&
+		/arise --json history changes > /final-changes.json &&
+		grep -q '"area":"installed","subject":"app-admin/ledger-6","kind":"added"' /final-changes.json &&
 		/arise --json history transactions alpha > /removed.json &&
 		grep -q '"matched":2,' /removed.json &&
 		grep -q '"operation":"uninstall","status":"completed"' /removed.json &&

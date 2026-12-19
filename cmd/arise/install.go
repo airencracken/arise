@@ -1304,6 +1304,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 				executionProgress.message(" * warning: recovery set remains conservatively active: " + statusErr.Error())
 			}
 		}
+		recordWorldUpdate(executionErr, targets, cfg, result, mutationGuard, nodes)
 		// Report this even when a later package failed: an earlier transaction may
 		// already have committed a replacement executable used by a critical
 		// daemon. The operator must see this before deciding whether to resume.

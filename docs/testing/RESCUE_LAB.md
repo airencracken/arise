@@ -15,20 +15,26 @@ temporary root with read-only system tools and a synthetic repository.
 It copies the host's glibc environment and sandbox and linker configuration.
 The target requires no network. A passing run prints five `PASS` lines.
 
-1. Install a package, select it in world, edit its protected configuration,
-   and save data for the installed program.
-2. Change profile, move the package, and repair its installed name and
-   world selection using reviewed plans. Check that an empty world preview
+1. Select a package in world, install it through a world update, and
+   verify that `arise history changes` has a baseline with no differences.
+   Edit its protected configuration and save data for the installed program.
+2. Change profile and move the package. Check that the report identifies the
+   old USE rule and the applicable news item without running its shell text.
+   Repair the installed name and world selection using reviewed plans.
+   Check that an empty world preview
    warns about a skipped update. Run the suggested exact preview, verify
    the proposed USE rule change, move one rule, and merge a new setting
    while keeping the local edit.
 3. Skip from version 2 to 6. Interrupt the build and check for saved progress.
+   Verify that the comparison still shows version 2 leaving the index
+   and version 6 entering it.
 4. Preview and resume the upgrade. The fixture sets
    `ignore-previously-merged=yes` so unchanged defaults need no second
    answer. Check that the checkpoint is gone.
 5. Run the installed program, verify the selection, effective flags,
    settings, and data, and install and remove a separate one-shot package.
-   Verify native history and the Portage log. Require two consecutive
+   Verify native history, the Portage log, and the installed version change
+   since the last uninterrupted update. Require two consecutive
    complete world previews without installs, removals, or deferrals.
 
 To reboot between steps, first run `make build`. Supply a static

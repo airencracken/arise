@@ -48,6 +48,9 @@ func runHistory(args []string) int {
 }
 
 func runHistoryWithWriters(ctx context.Context, args []string, stdout, stderr io.Writer, now time.Time) int {
+	if len(args) > 0 && args[0] == "changes" {
+		return runHistoryChanges(ctx, args[1:], stdout, stderr)
+	}
 	mode := "list"
 	if len(args) > 0 && slices.Contains([]string{"list", "stats", "incomplete", "transactions"}, args[0]) {
 		mode, args = args[0], args[1:]

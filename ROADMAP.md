@@ -11,7 +11,7 @@ what a person has to decide and how much evidence an agent has to read.
 | --- | --- |
 | P0 | Include the doctor and recovery improvements. Verify and rank repair suggestions, expose structured diagnostic evidence, and benchmark administrator effort. |
 | P1 | Start with `arise doctor health`, review `arise history transactions`, and repeat the [five-step upgrade rehearsal](docs/testing/RESCUE_LAB.md#five-step-upgrade-rehearsal) on both [long-lived installations](#long-lived-installations). |
-| P2 | Explain changes since the last successful upgrade and search pinned local Git history for intermediate versions. |
+| P2 | Explain changes with `arise history changes`, then search pinned local Git history for staged upgrades, then turn applicable news into reviewable steps and optional scripts. |
 
 Start with the [blocked upgrade guide](docs/stuck-updates.md#example--an-openmp-conflict),
 [JSON evidence](docs/json.md#repair-suggestions), and
@@ -92,6 +92,12 @@ with pinned inputs and explicit trust decisions. Measure solved cases,
 invalid plans, time, and memory against the same inputs in other managers.
 
 ### Proposed rescue tools
+
+Start with [what changed since the last recorded world update](docs/stuck-updates.md#what-changed-since-the-last-world-update).
+Use those differences to narrow the search for an intermediate version.
+Test the old and current trees in separate directories, including a
+detached Git checkout. Keep the administrator's active branch and local
+edits intact. Recheck the installed state and obtain approval at each stage.
 
 **Find an intermediate version in Git.** If the current tree has no safe
 upgrade path, let the operator opt into a bounded search of local Gentoo

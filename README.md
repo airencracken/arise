@@ -85,6 +85,7 @@ the overlay. Installing Arise does not refresh that index automatically.
 | Find the first issue to investigate | `arise doctor health` |
 | See which packages finished in the last Arise run | `arise --verbose history transactions --limit 1` |
 | See recent changes | `arise history --since 7d` |
+| Compare this installation with its [last recorded world update](docs/stuck-updates.md#what-changed-since-the-last-world-update) | `arise history changes` |
 | Check shared libraries without running installed programs | `arise doctor linkage` |
 | Check for an interrupted transaction | `arise recover status` |
 

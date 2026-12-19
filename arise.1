@@ -679,6 +679,16 @@ and keeps any usable installed record.
 \fB\-\-json\fR emits the \fBarise.package-inspect.v2\fR contract.
 
 .TP
+\fBhistory changes\fR
+Compare installed packages, profile and policy, world selections,
+indexed ebuilds, and applicable news with the last recorded world update.
+Run \fBarise history changes\fR before investigating a blocked upgrade.
+Use \fBarise \-\-verbose history changes\fR for every change or
+\fBarise \-\-json history changes\fR for arise.changes.v1.
+A verified, successful update of @world with package installs saves a
+private comparison point. Previews, resumes, exclusions, and deferred
+updates leave it intact.
+.TP
 \fBhistory transactions\fR [options] [\fIpackage|glob\fR...]
 Review Arise installs, updates, resumes, and removals, newest first.
 Run \fBarise history transactions \-\-since 7d firefox\fR to find whole runs

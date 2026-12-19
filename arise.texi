@@ -413,6 +413,21 @@ and keeps any usable installed record. JSON output uses the
 @code{kernel_requirements.complete} before relying on the results.
 The @code{unresolved} field lists checks that could not be evaluated.
 
+@item history changes
+Compare installed packages, profile and policy, world selections, indexed
+ebuilds, and applicable news with the last recorded world update.
+For example, investigate a blocked upgrade with the same index and root.
+
+@example
+arise history changes
+arise --verbose history changes
+arise -puDN @@world
+@end example
+
+A successful verified @code{-u @@world} run with package installs records
+one private comparison point. Previews, resumes, exclusions, and deferred
+updates leave it intact. @option{--json} emits @code{arise.changes.v1}.
+
 @item history transactions [options] [@var{package|glob}...]
 Review Arise installs, updates, resumes, and removals, newest first.
 Package filters select entire runs. For example, find runs involving

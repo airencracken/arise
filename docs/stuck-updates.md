@@ -138,6 +138,36 @@ preview in the warning to see the constraint. If a move left a local
 `package.use` rule behind, review the suggested replacement and repeat
 the world preview after editing.
 
+## What changed since the last world update?
+
+Use the same root, configuration, repositories, and index as the update.
+If another tool synced the repositories, refresh the index with `arise index`
+first. These checks leave the comparison point intact.
+
+```sh
+arise history changes
+arise --verbose history changes
+arise -puDN @world
+```
+
+Look for a profile switch, a local policy edit, or a change to the slot,
+USE requirements, or dependencies of an indexed ebuild. A package move
+can leave a rule under the old name. Check `arise maintain moveinst --check`
+and review the named rule before editing. For a newly applicable news item,
+run `arise news display ID` using the ID in the report. A change in
+applicability can bring an older item into the list.
+
+Arise keeps one private comparison point after a successful, verified
+`-u @world` run with installs. Previews, no-op plans, failed runs, resumes,
+explicit exclusions, and deferred updates leave the previous point intact.
+If none exists yet, use `arise history transactions` for recent Arise work
+or `arise history` for package timings from the Portage log.
+
+The comparison shows net differences. Edits later reverted disappear.
+It covers indexed versions of package names installed at the comparison
+point. A missing ebuild in that index does not prove a package is obsolete.
+Check the preview before deciding which changes explain a conflict.
+
 ## Spend more time on a difficult conflict
 
 Give the solver more room to try
