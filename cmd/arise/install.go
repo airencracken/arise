@@ -962,7 +962,11 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 				}
 			}
 			if !cfg.Quiet {
-				fmt.Println("\nNothing to do.")
+				if len(result.Warnings) != 0 {
+					fmt.Println("\nNo package changes planned.")
+				} else {
+					fmt.Println("\nNothing to do.")
+				}
 			}
 			if cfg.Resume {
 				removeNoopResume(*resumeFile, cfg.Pretend, *preflightOnly)

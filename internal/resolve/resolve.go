@@ -2689,6 +2689,21 @@ func (r *resolver) resolveTargets(targetAtoms []*atom.Atom) error {
 	return nil
 }
 
+// A valid installed fallback can hide the conflict that an exact preview
+// would explain. Reuse the visible candidates already checked for the target.
+func (r *resolver) warnSkippedRequiredUse(node *PkgNode, match candidateCacheEntry, depth int) {
+	next, current := match.requiredUseRejected, match.version
+	if depth != 0 || !r.config.Update || next == nil || !next.Available || current == nil || !current.Installed ||
+		next.Slot != current.Slot || next.Version.Compare(current.Version) <= 0 {
+		return
+	}
+	cpv := node.Atom.CP() + "-" + next.Version.Raw
+	if next.Repository != "" {
+		cpv += "::" + next.Repository
+	}
+	r.warnings = append(r.warnings, fmt.Sprintf("Skipped %s because its REQUIRED_USE check failed. Review with arise --pretend =%s", cpv, cpv))
+}
+
 func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) error {
 	if err := r.checkContext(); err != nil {
 		return err
@@ -2733,6 +2748,7 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 		matchTarget = node.Atom
 	}
 	match := r.matchingCandidate(node, matchTarget)
+	r.warnSkippedRequiredUse(node, match, depth)
 	vi = match.version
 	if vi == nil && match.requiredUseRejected != nil {
 		rejected := match.requiredUseRejected

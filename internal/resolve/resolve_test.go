@@ -7325,6 +7325,44 @@ func TestDependenciesForVersionKeepsInstalledEAPISeparateFromRepositoryCandidate
 	}
 }
 
+func TestWorldUpdateExplainsSkippedRequiredUse(t *testing.T) {
+	for _, tc := range []struct {
+		name, slot, selection   string
+		masked, available, want bool
+	}{
+		{"retired recipe", "0", "app-admin/ledger", false, false, true},
+		{"current recipe", "0", "app-admin/ledger", false, true, true},
+		{"masked upgrade", "0", "app-admin/ledger", true, false, false},
+		{"unrelated slot", "1", "app-admin/ledger", false, false, false},
+		{"pinned selection", "0", "=app-admin/ledger-1", false, false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			g := makeGraph()
+			const cp = "app-admin/ledger"
+			old := pkg(g, cp, "1", "0", "0", true, nil)
+			old.Available = tc.available
+			next := g.AddVersionFromRepository(cp, "2", tc.slot, "0", false, map[string]bool{"audit": false}, "amd64", "gentoo")
+			next.EAPI, next.IUse, next.RequiredUse = "8", "audit", "audit"
+			cfg := DefaultResolveConfig()
+			cfg.Update, cfg.Deep = true, true
+			cfg.WorldSet = &WorldSet{Entries: []string{tc.selection}}
+			if tc.masked {
+				cfg.PortageConfig = &portage.Config{PackageMask: []string{"=app-admin/ledger-2"}}
+			}
+			result, err := Resolve(g, []string{"@world"}, cfg)
+			if err != nil || !result.Verified || len(result.Install)+len(result.Uninstall) != 0 {
+				t.Fatalf("expected a verified no-op: %+v %v", result, err)
+			}
+			warnings := strings.Join(result.Warnings, "\n")
+			for _, want := range []string{"REQUIRED_USE", "arise --pretend =app-admin/ledger-2::gentoo"} {
+				if strings.Contains(warnings, want) != tc.want {
+					t.Errorf("want %q present=%v in %q", want, tc.want, warnings)
+				}
+			}
+		})
+	}
+}
+
 func TestResolve_SetRetainsInstalledVersionWithoutRepositoryCandidate(t *testing.T) {
 	g := makeGraph()
 	installed := pkg(g, "llvm-core/llvm", "23.0.0.9999", "23", "23.0", true, nil)

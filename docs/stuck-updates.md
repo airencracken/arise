@@ -131,6 +131,13 @@ consumer while its local `package.accept_keywords` rule kept the old
 name. Confirm the move in the repository's `profiles/updates` and review
 the new package before transferring any keyword.
 
+An update can also keep an installed package when a newer version fails
+its `REQUIRED_USE` check. Look for a skipped version even when the plan
+has no actions. Run the exact `arise --pretend =category/package-version::repo`
+preview in the warning to see the constraint. If a move left a local
+`package.use` rule behind, review the suggested replacement and repeat
+the world preview after editing.
+
 ## Spend more time on a difficult conflict
 
 Give the solver more room to try
