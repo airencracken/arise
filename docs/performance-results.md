@@ -84,6 +84,47 @@ FFmpeg. Rendering the recovery log requires no access to the workstation.
 The comparison recorder rejects failed commands, duplicate rows, and
 mismatched results.
 
+## Administrator effort
+
+Run `make bench-admin` for 11 disposable tasks. They cover a clean install
+preview, the OpenMP move and a blocked variant, keyword and mask exceptions,
+a USE change, an intermediate upgrade, a replacement cycle, damaged VDB
+metadata, an active journal, and a protected configuration update.
+No package is installed. Policy edits use fixed test data in temporary
+roots. To compare with an installed Arise and the two reference tools, run
+
+```sh
+python3 -B scripts/bench_admin.py ./arise --baseline /usr/bin/arise --references --json
+```
+
+In the OpenMP replay, each workflow ran two previews and reviewed one
+policy edit. Each reached the same three packages with zero removals.
+The additional evidence increased output size and eliminated separate
+lookups in this scripted workflow.
+
+| OpenMP workflow | Diagnostic file reads | Output bytes in one run |
+| --- | ---: | ---: |
+| 0.1.4 text | 1 | 1,298 |
+| Development text | 0 | 1,701 |
+| 0.1.4 JSON | 2 | 11,658 |
+| Development JSON | 0 | 12,805 |
+
+The old text named the move. The script read the keyword file to find
+the rule. The JSON workflow also read the repository move because it
+doesn't interpret warning prose. Both workflows check the original file
+again as part of writing. The blocked variant stops before editing.
+
+On the shared text tasks, Arise, Portage 3.0.82.2-r1, and pkgcore 0.12.47
+each needed one clean preview, then two previews and one edit for a
+separate testing keyword case. The pkgcore script also read the ebuild
+to identify the keyword. The OpenMP fixture is specific to Arise.
+
+Counts exclude setup and indexing. Output bytes include stdout and stderr
+and vary with paths and timings. Decisions count scripted review points.
+These noninteractive tasks cannot measure time spent thinking, prompts
+during a live install, or agent token use. See the
+[repair evidence fields](json.md#repair-suggestions).
+
 ## Equivalent pretend plans and searches
 
 | December 17 recheck | Arise | pkgcore | emerge |

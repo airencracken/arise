@@ -198,6 +198,13 @@ test-coverage-html: test-coverage
 bench:
 	$(GO) test ./internal/benchmark/ -bench=. -benchtime=1s -count=1 -timeout 10m
 
+.PHONY: bench-admin test-bench-admin
+bench-admin: build test-bench-admin
+	python3 -B scripts/bench_admin.py ./$(BINARY)
+
+test-bench-admin:
+	python3 -B scripts/test_bench_admin.py
+
 bench-quick:
 	$(GO) test ./internal/benchmark/ -bench=. -benchtime=100ms -count=1 -timeout 5m
 

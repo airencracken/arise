@@ -2,10 +2,22 @@
 
 **Make easy things trivial. Make hard things possible.**
 
-The next milestone is a system that an administrator can interrupt,
-inspect, and recover with confidence. These are proposed release themes.
-The [punchlist](PUNCHLIST.md) tracks individual tasks and acceptance
-criteria. A reproducible failure can change the order.
+## 0.1.5 priorities
+
+Reduce the work required to diagnose, review, and verify an upgrade. Measure
+what a person has to decide and how much evidence an agent has to read.
+
+| Priority | Work |
+| --- | --- |
+| P0 | Include the doctor and recovery improvements. Verify and rank repair suggestions, expose structured diagnostic evidence, and benchmark administrator effort. |
+| P1 | Build a health overview that shares scans, add transaction history with native logfmt events alongside Portage logs, and start the [long-lived installation rehearsals](#long-lived-installations). |
+| P2 | Explain changes since the last successful upgrade and search pinned local Git history for intermediate versions. |
+
+Start with the [blocked upgrade guide](docs/stuck-updates.md#example--an-openmp-conflict),
+[JSON evidence](docs/json.md#repair-suggestions), and
+[administrator effort benchmark](docs/performance-results.md#administrator-effort).
+The [punchlist](PUNCHLIST.md) tracks individual tasks. The older themes
+below give background on the work still in progress.
 
 ## 0.1.1 · Failure recovery
 
@@ -109,7 +121,7 @@ error, and work lost on interruption. Include small updates, large compiler
 graphs, desktop stacks, and pathological resolver cases. Keep planning
 benchmarks separate from actual build times.
 
-## 0.1.5 · Platform and administration coverage
+## Platform and administration coverage
 
 Prioritize Hardened, musl, arm64, and booted OpenRC and systemd guests.
 Expand Prefix, enforcing Gentoo SELinux, and cross-compilation coverage.

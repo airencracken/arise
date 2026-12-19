@@ -278,6 +278,47 @@ absent from the repository index. In that case `Version` comes from the VDB
 and there is no available `BestVersion`. Use `arise search --repo-only`
 to exclude those results.
 
+## Repair suggestions
+
+A blocked source request can return `repair_suggestions`. Capture stdout
+even on exit 1. Check the exit status, schema, and `complete` before
+using the document. To read only the evidence from a saved JSON report,
+run the following command.
+
+```sh
+jq '.repair_suggestions[]? | {kind, status, source, proposed_change, selected, impact, remaining_conflict, preview_options, stage_targets}' plan.json
+```
+
+- `status` is `verified`, `unverified`, `not-checked`, or `ambiguous`.
+  A verified trial passed resolution and independent validation. The
+  original request remains blocked. A confirmed move can still appear
+  without a verified repair. Check `remaining_conflict` for a blocker from
+  that trial. Ambiguous sources have no proposed edit.
+- `stale-keyword-rule` and `stale-use-rule` can identify a file and
+  one-based line in `source`. Check the current rule against
+  `proposed_change.before` before considering `after`. Keep comments
+  and surrounding entries. `mask-exception` identifies the effective mask
+  and its reason when known. Mask and keyword exceptions are limited to
+  one version and repository.
+- `impact` counts installs and removals. Check `removed_packages`,
+  `downgrades`, `deferred_updates`, and `pre_existing_violations` before
+  choosing an option. Verified trials come first, favoring fewer removals,
+  downgrades, deferrals, policy changes, and installs. Search is bounded.
+- Use `preview_options` with the original paths and options. Each
+  `stage_targets` array replaces the target list for one preview.
+  `update-consumer` adds an installed consumer to the request.
+  `intermediate-upgrade` projects subsequent stages. Preview again after
+  each real change. `requires_approval` marks a decision for the operator.
+  No suggestion authorizes a write or grants a plan hash.
+- For a blocked or partial world update, `next_check_args` can be
+  `["rescue", "cycles"]`. This identifies a read-only rehearsal.
+  Review `temporary_removals` and `restore_targets` on a clone.
+
+Single USE changes and requester removals stay in
+`.conflict_details[].alternatives[]`. Review `validated`, `action_count`,
+and any `removed_packages` and `downgrades`. Treat all command text as
+display data. Never execute it from a report.
+
 A blocked install can include a validated `combined-preview` in
 `.conflict_details[].alternatives[]`. Its `preview_options` apply to the
 same targets, `package_use` contains any jointly tested policy lines and

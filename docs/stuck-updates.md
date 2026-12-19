@@ -174,28 +174,35 @@ arise --portage-config-root /path/to/portage-copy --pretend --update --complete-
 
 ## Example — an OpenMP conflict
 
-One update needed OpenMP 23, but the installed llama-cpp still required
-`llvm-runtimes/openmp:0/22.1=`. Before removing a compiler or changing
-keywords, trace the requirement. Substitute the provider and consumer
-from your own error.
+One update needed OpenMP 23. The installed llama-cpp still required
+`llvm-runtimes/openmp:0/22.1=`. Its old ebuild was gone. A local
+keyword rule still used the name from before a repository move.
+
+Start with `arise -puDN @world`. Here is the relevant part of a
+[small reproduction](performance-results.md#administrator-effort).
+
+```text
+gentoo moved sci-misc/llama-cpp to sci-ml/llama-cpp. The old keyword rule no longer applies.
+  Review   /etc/portage/package.accept_keywords/llama:2
+  Replace  sci-misc/llama-cpp ~amd64
+  With     sci-ml/llama-cpp ~amd64
+  Verified preview with sci-ml/llama-cpp-1.1.1  |  3 installs  |  0 removals
+```
+
+Arise tested that edit in memory. Check the file, including any pending
+[configuration updates](rescue.md#merge-and-restore-protected-configuration).
+If you still want the testing keyword, change only the package name and
+repeat the preview. Package counts, repository, and path vary by system.
+
+If the change is unverified, another dependency may still prevent the
+upgrade. Inspect the installed consumer, the available versions, and
+the local policy before changing anything.
 
 ```sh
 arise why llvm-runtimes/openmp:0
 arise inspect sci-ml/llama-cpp
 arise doctor package-policy
 ```
-
-1. `why` showed llama-cpp among the packages using OpenMP.
-2. `inspect` showed llama-cpp 0.7.0 installed and 1.1.1 marked
-   `keyword_masked`. Rebuilding the old version was also blocked because
-   its ebuild was gone.
-3. `doctor package-policy` flagged a stale `package.accept_keywords`
-   entry for `sci-misc/llama-cpp`. The package had moved to `sci-ml`.
-
-Check pending [configuration updates](rescue.md#merge-and-restore-protected-configuration)
-against the repository move. Only carry a rule forward if you still
-want that package on the testing keyword. Rerun `arise solve @world`
-to see which constraints remain.
 
 ## Preview the smallest repair
 
