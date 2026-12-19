@@ -3,19 +3,25 @@ package main
 import (
 	"fmt"
 	"os"
+	"time"
 
 	"github.com/airencracken/arise/internal/audit"
 )
 
 func runAudit(args []string, repoDir string) {
 	if len(args) == 0 {
-		fmt.Fprintf(os.Stderr, "audit: expected subcommand: python or perl\n")
-		fmt.Fprintf(os.Stderr, "Usage: arise audit <python|perl> [--fix] [--pretend] [--jobs N]\n")
+		fmt.Fprintln(os.Stderr, "Usage: arise audit <world|python|perl> [options]")
 		os.Exit(1)
 	}
 
 	auditType := args[0]
 	auditArgs := args[1:]
+	if auditType == "world" {
+		if code := runWorldAudit(commandContext, auditArgs, os.Stdout, os.Stderr, time.Now()); code != 0 {
+			os.Exit(code)
+		}
+		return
+	}
 
 	fix := false
 	dryRun := *pretend
@@ -46,7 +52,7 @@ func runAudit(args []string, repoDir string) {
 	case "perl":
 		results, err = audit.AuditPerl(vdbPath)
 	default:
-		fmt.Fprintf(os.Stderr, "audit: unknown subcommand %q; expected python or perl\n", auditType)
+		fmt.Fprintf(os.Stderr, "audit: unknown subcommand %q; expected world, python, or perl\n", auditType)
 		os.Exit(1)
 	}
 

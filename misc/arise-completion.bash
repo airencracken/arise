@@ -8,7 +8,7 @@ _arise() {
 
     local commands="sync index install uninstall unmerge remove select deselect recover rescue query state search installed info inspect profile history audit perl-cleaner python-cleaner maintain bug-report dispatch-conf quickpkg clean depclean prune env-update ldconfig config news preserved-rebuild revdep-rebuild bench doctor plan-diff why simulate solve"
 
-    local audit_sub="python perl"
+    local audit_sub="world python perl"
     local doctor_sub="health rescue portage linkage storage vdb deps llvm package-use package-policy world all"
     local news_sub="list read display plan"
 
@@ -132,6 +132,12 @@ _arise() {
         audit)
             if [[ $cword -eq 2 ]]; then
                 COMPREPLY=($(compgen -W "$audit_sub" -- "$cur"))
+            elif [[ ${words[2]} == world ]]; then
+                case "$prev" in
+                    --sort) COMPREPLY=($(compgen -W "time indirect deps size" -- "$cur")) ;;
+                    --log) _filedir ;;
+                    *) COMPREPLY=($(compgen -W "--sort --limit --exclude --since --log --json --verbose --help" -- "$cur")) ;;
+                esac
             fi
             ;;
         perl-cleaner)

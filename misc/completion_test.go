@@ -50,6 +50,8 @@ func TestCommandCompletion(t *testing.T) {
 		{name: "plan diff modes", words: []string{"arise", "plan-diff", "--"}, want: []string{"--json"}},
 		{name: "profile commands", words: []string{"arise", "profile", ""}, want: []string{"show", "list", "diff", "--help"}},
 		{name: "history command", words: []string{"arise", "hist"}, want: []string{"history"}},
+		{name: "world audit", words: []string{"arise", "audit", "w"}, want: []string{"world"}},
+		{name: "world ranking", words: []string{"arise", "audit", "world", "--sort", ""}, want: []string{"time", "indirect", "deps", "size"}},
 		{name: "history modes", words: []string{"arise", "history", ""}, want: []string{"list", "current", "stats", "incomplete", "transactions", "changes"}},
 		{name: "history current", words: []string{"arise", "history", "current", "--"}, want: []string{"--details", "--within", "--log", "--json", "--help"}},
 		{name: "history current window", words: []string{"arise", "history", "-c", "--within", "1"}, want: []string{"15m", "1h"}},

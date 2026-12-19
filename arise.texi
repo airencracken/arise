@@ -664,6 +664,20 @@ If evaluation fails, the previous index stays active.
 arise --verbose index
 @end example
 
+@item audit world [@var{options}] [@var{name or glob} @dots{}]
+Review world selections with no recorded consumers. The default shows ten
+rows by total merge time over 180 days. Use @option{--sort indirect} to
+rank by exclusive dependency time alone, @option{--sort deps} for the count,
+or @option{--sort size} for logical file sizes. A star marks partial sizes.
+Repeat @option{--log FILE} oldest first for rotated logs. When timings are
+unavailable, Arise can rank by dependency count instead. Use @option{--verbose}
+for dependency lists or @option{--json} for structured output. The audit
+does not record program launches or change packages.
+@example
+arise audit world --sort indirect --since 90d
+arise audit world --sort size --exclude firefox,clang --limit 5
+@end example
+
 @item audit @var{python|perl} [--fix]
 Audit installed packages for outdated Python or Perl site-packages paths.
 @option{--fix --pretend} lists the affected rebuild set. Non-pretend

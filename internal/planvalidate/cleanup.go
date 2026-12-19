@@ -17,6 +17,7 @@ type CleanupGraph struct {
 	full, outside packageState
 	atoms         map[string]*atom.Atom
 	providers     map[string][]string
+	allProviders  bool
 }
 
 type CleanupResult struct {
@@ -28,7 +29,11 @@ type CleanupResult struct {
 // Prefer already installed providers outside the candidate pool. A later
 // selection may narrow that pool, but must never expand it implicitly.
 func NewCleanupGraph(installed []Package, pool []string) (*CleanupGraph, error) {
-	g := &CleanupGraph{installed: installed, full: newPackageState(installed), atoms: map[string]*atom.Atom{}, providers: map[string][]string{}}
+	return newCleanupGraph(installed, pool, false)
+}
+
+func newCleanupGraph(installed []Package, pool []string, allProviders bool) (*CleanupGraph, error) {
+	g := &CleanupGraph{installed: installed, full: newPackageState(installed), atoms: map[string]*atom.Atom{}, providers: map[string][]string{}, allProviders: allProviders}
 	candidates := map[string]bool{}
 	for _, id := range pool {
 		candidates[id] = true
@@ -84,6 +89,14 @@ func (g *CleanupGraph) best(state packageState, a *atom.Atom, owner *Package, ch
 	return best
 }
 
+func (g *CleanupGraph) allMatches(a *atom.Atom, visit func(string)) {
+	for _, p := range g.full.byCP[a.CP()] {
+		if matches(g.atoms[p.CPV], p, a) {
+			visit(p.CPV)
+		}
+	}
+}
+
 func (g *CleanupGraph) track(p Package, node depstring.DepNode) error {
 	var children []depstring.DepNode
 	switch n := node.(type) {
@@ -91,6 +104,14 @@ func (g *CleanupGraph) track(p Package, node depstring.DepNode) error {
 		a, err := atom.ParsePackageAtom(n.Atom)
 		if err != nil {
 			return err
+		}
+		if g.allProviders {
+			g.allMatches(a, func(id string) {
+				if id != p.CPV {
+					g.providers[p.CPV] = append(g.providers[p.CPV], id)
+				}
+			})
+			return nil
 		}
 		id := g.best(g.outside, a, &p, true)
 		if id == "" {
@@ -110,6 +131,10 @@ func (g *CleanupGraph) track(p Package, node depstring.DepNode) error {
 	case *depstring.AllOfGroup:
 		children = n.Children
 	case *depstring.AnyOfGroup:
+		if g.allProviders {
+			children = n.Children
+			break
+		}
 		for _, state := range []packageState{g.outside, g.full} {
 			for _, child := range n.Children {
 				if depstring.InactiveChoice(child, p.Use) {
@@ -175,6 +200,10 @@ func (g *CleanupGraph) protect(roots []string, group string, keep func(string, s
 		a, err := atom.ParsePackageAtom(raw)
 		if err != nil || a.Category == "" || len(a.UseFlags) != 0 {
 			return fmt.Errorf("invalid or unsupported %s selection %q", group, raw)
+		}
+		if g.allProviders {
+			g.allMatches(a, func(id string) { keep(id, group+" selection "+raw) })
+			continue
 		}
 		// An unslotted world selection follows its newest installed match.
 		if id := g.best(g.full, a, nil, true); id != "" {

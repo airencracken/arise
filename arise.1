@@ -940,6 +940,20 @@ entries. It evaluates missing or stale entries in a sandbox.
 If evaluation fails, the previous index stays active.
 
 .TP
+\fBaudit world\fR [\fIoptions\fR] [\fIname or glob\fR ...]
+Review world selections without recorded consumers. The default shows ten
+rows by completed merge time over 180 days, including exclusive dependencies.
+Use \fB\-\-sort indirect\fR for dependency time alone, \fBdeps\fR for their
+count, or \fBsize\fR for logical file sizes. A star marks partial sizes.
+Repeat \fB\-\-log FILE\fR oldest first. Missing timings can cause a fallback
+to dependency counts. Use \fB\-\-verbose\fR for dependency lists or
+\fB\-\-json\fR for structured output. No usage tracking or package changes.
+.EX
+arise audit world \-\-sort indirect \-\-since 90d
+arise audit world \-\-sort size \-\-exclude firefox,clang \-\-limit 5
+.EE
+
+.TP
 \fBaudit\fR \fIpython|perl\fR [\fIflags\fR]
 Audit installed packages for outdated Python or Perl site-packages.
 With \fB\-\-fix \-\-pretend\fR, list the affected rebuild set. Non-pretend

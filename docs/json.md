@@ -89,6 +89,7 @@ and cannot authorize package changes.
 | `state installed`, `state available` | Sorted `cpv` and `repository` rows. The `-cpv` modes omit the repository. |
 | `info` | Platform, build settings including full USE flags, profile, and repository details. All inspection modes support JSON. `--value` and `--colors` use `name` and `value` pairs. Only request variables you intend to disclose. |
 | `audit python`, `audit perl` | Package paths, obsolete versions, and affected files. Use `--pretend` with `--fix`. |
+| `audit world` | `arise.audit-world.v1` reports the effective `.sort`, window, warnings, and `.matched` before limiting. Each `.rows[]` includes `.cpv`, `.exclusive_dependencies`, `.merge_seconds` (including `.dependency_merge_seconds`), `.logical_bytes`, and `.unmeasured_files`. Check `.timed_packages` and `.timed_dependencies` before interpreting zero durations. |
 | `news list` | Item number, path, title, date, revision, and unread status. Use `--pretend` with `display` and `read` to leave read markers alone. |
 | `maintain merges --check`, `maintain resume --check` | Failed merges or saved queue status. JSON cleanup previews require `--pretend`. |
 | `bug-report` | Paths of the written report and optional archive. This still creates the requested files. |

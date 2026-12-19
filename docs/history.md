@@ -63,6 +63,44 @@ JSON and automatically redirected output are uncolored. Text honors the global
 `--color=auto|y|n` policy. Exit codes are 0 for a successful query (including no
 matches), 1 for read/output failures, and 2 for invalid arguments.
 
+## Review world selections
+
+`arise audit world` shows installed world selections with no recorded consumers.
+It runs on demand and never records which programs you launch. Start with
+`indirect` to find small applications with expensive dependencies.
+
+```sh
+arise audit world --sort indirect
+arise audit world --since 90d --exclude firefox,gcc,clang,rust,glibc
+arise audit world --sort size --limit 5
+arise --verbose audit world 'games-*/*'
+arise --json audit world --sort deps --limit 0
+```
+
+The default ranks ten selections by total recorded merge time over 180 days.
+`--sort indirect` ranks only the dependency portion. `--sort deps` ranks by
+exclusive dependency count. `--sort size` measures logical regular file sizes
+for all matching groups, counting hard links once per group. Other rankings
+measure only the displayed groups. A star marks a partial size.
+
+Arise follows installed build and runtime dependencies, active alternatives,
+and recorded ELF consumers. It counts a dependency only when every recorded
+consumer belongs to the same group. Shared packages, other world selections,
+profile system packages, and dependency cycles stay out of that count.
+Filters change the display without changing ownership. Put options before
+names or quoted globs. Use `--verbose` to inspect the group.
+
+Time includes successful merges, including binary installs. A `Timed` value
+of `2/5` means only two packages in the group had timings. When a package has
+multiple installed versions, only exact version matches count. Otherwise
+older versions of the same package count too. Repeat `--log FILE` oldest
+first for rotated logs. With no usable timings for the requested ranking,
+Arise falls back to dependency count. An unreadable explicit `--log` fails.
+
+These figures describe historical work and current files. They cannot
+establish whether you still need a package or how much a removal would save.
+Check `arise maintain world --check` separately for stale world entries.
+
 ## Choose the output
 
 Use `--format compact` for one line per event. For a custom layout,

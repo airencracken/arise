@@ -88,6 +88,7 @@ the overlay. Installing Arise does not refresh that index automatically.
 | Compare this installation with its [last recorded world update](docs/stuck-updates.md#what-changed-since-the-last-world-update) | `arise history changes` |
 | [Find missed migration instructions](docs/stuck-updates.md#review-a-news-migration) (development build) | `arise news plan --since 1y` |
 | [Check live merge times](docs/history.md#check-a-running-merge) from another terminal (development build) | `arise history current` |
+| [Find world selections with costly dependencies](docs/history.md#review-world-selections) (development build) | `arise audit world --sort indirect` |
 | [Find a missing intermediate version](docs/stuck-updates.md#find-a-missing-intermediate-version) in local Git history (development build) | `arise rescue history =app-misc/tool-3` |
 | Check shared libraries without running installed programs | `arise doctor linkage` |
 | Check for an interrupted transaction | `arise recover status` |
