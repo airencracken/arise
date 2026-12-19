@@ -50,6 +50,10 @@ test-worker:
 test-long-lived: build
 	python3 -B scripts/check-long-lived.py ./$(BINARY)
 
+.PHONY: test-git-rescue
+test-git-rescue: build
+	python3 -B scripts/check-git-rescue.py ./$(BINARY)
+
 # Optional richer analysis; unlike test-worker, this requires shellcheck.
 test-shellcheck:
 	shellcheck -s bash internal/phaseproto/worker.sh

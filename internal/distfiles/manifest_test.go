@@ -1,6 +1,7 @@
 package distfiles
 
 import (
+	"context"
 	"crypto/sha512"
 	"encoding/hex"
 	"os"
@@ -24,6 +25,11 @@ func TestParseManifestAndVerify(t *testing.T) {
 	}
 	if err := Verify(path, artifact); err != nil {
 		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if err := VerifyContext(ctx, path, artifact); err != context.Canceled {
+		t.Fatalf("canceled verification returned %v", err)
 	}
 	set := VerifiedSet{Directory: filepath.Dir(path), Artifacts: []Artifact{artifact}}
 	if got := set.Paths(); len(got) != 1 || got[0] != path {

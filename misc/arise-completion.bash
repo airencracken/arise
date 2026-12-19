@@ -160,11 +160,12 @@ _arise() {
             elif [[ $cword -eq 2 && $cur == -* ]]; then
                 COMPREPLY=($(compgen -W "--effort" -- "$cur"))
             elif [[ $cword -eq 2 ]]; then
-                COMPREPLY=($(compgen -W "plan apply cycles verify bootstrap launchers tools cache work" -- "$cur"))
+                COMPREPLY=($(compgen -W "plan apply cycles history verify bootstrap launchers tools cache work" -- "$cur"))
             elif [[ $cword -eq 3 ]]; then
                 case "${words[2]}" in
                     plan) COMPREPLY=($(compgen -W "--binary --effort @world" -- "$cur")) ;;
                     apply) COMPREPLY=($(compgen -W "--effort" -- "$cur")) ;;
+                    history) COMPREPLY=($(compgen -W "--commits --timeout --effort --help" -- "$cur")) ;;
                     bootstrap) COMPREPLY=($(compgen -W "--create --python" -- "$cur")) ;;
                     launchers|tools) COMPREPLY=($(compgen -W "--from-root --fix" -- "$cur")) ;;
                     cache) COMPREPLY=($(compgen -W "--fetch" -- "$cur")) ;;

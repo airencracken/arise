@@ -5,6 +5,7 @@
 | Python or emerge | [Check the runtime](#start-when-emerge-cannot-run) |
 | The shell on a mounted system | [Check files against a detached stage3](#restore-missing-build-tools-from-a-detached-stage3) |
 | An interrupted upgrade | [Check queues and journals](#find-the-first-failing-layer) |
+| An upgrade needs a version that left the tree | [Search local Git history](stuck-updates.md#find-a-missing-intermediate-version) (development build) |
 | Installed metadata | [Review dependency repairs](#repair-installed-dependencies) |
 | A completed update | [Preview a rollback](#preview-a-rollback) |
 | Local configuration | [Recover a previous file](#recover-a-previous-file) |

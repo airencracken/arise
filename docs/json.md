@@ -147,6 +147,17 @@ and operation `rescue-bootstrap`. A successful preview includes `python`
 `library`. Only successful creation adds `directory`. Startup still needs
 a separate check inside the target.
 
+The development command `arise --json rescue history =app-misc/tool-3`
+returns `arise.rescue-history.v1`. Exit 0 means `status` is `direct` or
+`staged`. Inspect `direct_problem`, `active_profile`, and the ordered
+`stages`. Each `target` has `inputs` with the commit, tree IDs, SHA256
+digests of the recipe and available metadata, and `verified_distfiles`.
+Exit 1 means `no-path` or `error` with empty `stages`. Inspect `search.stop`,
+`search.shallow`, `search.commits_examined`, and the sample of `rejected`
+reasons. A bounded search can miss a usable path. Usage errors exit 2.
+This [preview](stuck-updates.md#find-a-missing-intermediate-version)
+cannot be approved or applied as a plan.
+
 The development command `arise --json rescue cycles` returns schema 1.
 `cycle_consumers` lists the old packages involved directly.
 `temporary_removals` includes their affected dependents in uninstall order.

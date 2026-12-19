@@ -60,6 +60,8 @@ func runRescue(args []string) int {
 		}
 	case args[0] == "cycles":
 		err = rescueCycles(commandContext, args[1:])
+	case args[0] == "history":
+		return runGitRescue(commandContext, args[1:], os.Stdout, os.Stderr)
 	case args[0] == "verify":
 		return verifyRescueProgram(commandContext, args[1:], os.Stdout)
 	case args[0] == "bootstrap":

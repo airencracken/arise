@@ -2,6 +2,7 @@ package distfiles
 
 import (
 	"bufio"
+	"context"
 	"crypto/sha256"
 	"crypto/sha512"
 	"encoding/hex"
@@ -196,6 +197,26 @@ func sameIdentity(left, right Artifact) bool {
 // Verify checks size and every supported digest recorded for an artifact. It
 // fails closed when the Manifest contains no digest Arise can verify.
 func Verify(path string, artifact Artifact) error {
+	return VerifyContext(context.Background(), path, artifact)
+}
+
+type contextReader struct {
+	ctx context.Context
+	r   io.Reader
+}
+
+func (r contextReader) Read(p []byte) (int, error) {
+	if err := r.ctx.Err(); err != nil {
+		return 0, err
+	}
+	return r.r.Read(p)
+}
+
+// VerifyContext checks cancellation between blocks of large local distfiles.
+func VerifyContext(ctx context.Context, path string, artifact Artifact) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if artifact.Name == "" || filepath.Base(artifact.Name) != artifact.Name || artifact.Name == "." || artifact.Name == ".." {
 		return fmt.Errorf("distfile: unsafe artifact name %q", artifact.Name)
 	}
@@ -250,7 +271,7 @@ func Verify(path string, artifact Artifact) error {
 	for i := range verifiers {
 		writers = append(writers, verifiers[i].hash)
 	}
-	if _, err := io.Copy(io.MultiWriter(writers...), file); err != nil {
+	if _, err := io.Copy(io.MultiWriter(writers...), contextReader{ctx, file}); err != nil {
 		return err
 	}
 	for _, verifier := range verifiers {

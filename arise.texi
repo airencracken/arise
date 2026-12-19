@@ -811,6 +811,19 @@ arise rescue plan --recovery-policy=targeted dev-lang/python:3.13
 Review the deferred findings in each stage. Repeat the policy when
 approving a saved plan. Run @code{arise doctor deps} after the repair.
 
+@item rescue history
+Preview an upgrade through a version that has left the tree. Supply an
+exact target at HEAD. Arise checks the direct path first, then searches up
+to 512 local first-parent commits with a 15-second budget. It keeps current
+policy, verifies local distfiles, and checks the return to HEAD. A shallow
+clone can limit the search. Review the pinned inputs on a disposable copy
+of the system before approving each stage separately.
+
+@example
+arise rescue history =app-misc/tool-3
+arise --json rescue history --commits 2000 --timeout 45s =app-misc/tool-3
+@end example
+
 @item rescue cycles
 Rehearse a blocked deep source update of @code{@@world}. Arise checks
 the temporary removal order and plans exact replacements against the

@@ -56,14 +56,6 @@ the [test reports](docs/audits/README.md) for reproducible results.
   after an interrupted rebuild, the Subversion environment, application
   startup, and the next world plan before recommending a live upgrade.
 
-- [ ] **Search local Git history for a safe intermediate package.**
-  Build a tiny Git fixture where upgrading from version 1 to 3 requires
-  version 2, which exists only in an older commit. Limit search by commit
-  count and time. Pin ebuilds, eclasses, profiles, and Manifest digests.
-  **Done when** the preview explains both stages and their trust inputs,
-  handles shallow history, refuses missing distfiles or an unsafe return
-  path, and leaves the active checkout and target untouched.
-
 - [ ] **Compile applicable news into operator-reviewed upgrade steps.**
   Cite the item ID, revision, and source lines for each recommendation.
   Parse an allowlist of package operations into structured arguments.

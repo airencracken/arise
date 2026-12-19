@@ -84,6 +84,50 @@ Rerun the preview after the independent upgrades. For a package still
 held back, request its exact version with `--pretend` to inspect the
 conflict. Explicit targets and resumed plans cannot use this fallback.
 
+## Find a missing intermediate version
+
+Suppose version 1 is installed, version 3 needs version 2 to build, and
+version 2 has left the tree. The development build can search local Git
+history without fetching, changing branches, executing ebuilds, or writing
+to the installed database. Start with the exact version you want at HEAD.
+
+```sh
+arise rescue history =app-misc/tool-3
+arise --json rescue history --commits 2000 --timeout 45s =app-misc/tool-3
+```
+
+Read the direct failure first. A two-stage result names the commit that
+still has version 2 and the HEAD commit for version 3. Arise checks each
+stage against the projected installed packages under **current policy**.
+It checks the return to HEAD without exposing the older recipe to the
+solver. A failed return leaves the stage list empty.
+
+* Use `--repo /path/to/repo` before `rescue` to select a local Git tree.
+  A shallow clone may have just one commit. Increasing `--commits` cannot
+  recover missing objects. Try a separate, trusted clone with more history
+  and the same HEAD. The default search covers up to 512 first-parent
+  commits, including HEAD, with a 15-second budget.
+* Use `--effort quick` to test the direct path alone. Normal allows two
+  stages, deep three, and exhaustive five. Auto starts at normal and can
+  extend to deep. All stages must upgrade the same package in the same
+  slot and repository. Other dependencies must already be installed.
+* Dynamic ebuilds need a committed `metadata/md5-cache` entry matching
+  the ebuild and its eclasses. Without one, Arise accepts only simple
+  literal metadata assignments and comments. Selected distfiles must
+  already pass their Manifest checks in the local cache.
+
+**Before installing anything**, review the pinned commits, package files,
+eclasses, profile differences, and security advisories. Hashes identify
+the inputs. They cannot tell you whether an old build script is trustworthy.
+Use a disposable copy of the system and a separate detached checkout of
+each reviewed commit. Keep the same profile and policy. Rebuild the index
+with `arise index` and preview each exact target with
+`arise --pretend --oneshot install =app-misc/tool-2::gentoo`, substituting
+the target for that stage. Stop if the plan differs. Review and approve
+each install separately. After the return to HEAD, check `arise doctor
+rescue` and `arise -puDN @world`. See the
+[isolated rehearsal](testing/RESCUE_LAB.md#git-upgrade-rehearsal).
+
 ## Rehearse a replacement cycle
 
 Use `arise rescue cycles` in 0.1.4 when the old and new packages need

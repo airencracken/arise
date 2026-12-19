@@ -1100,6 +1100,17 @@ Check remaining damage with \fBarise doctor deps\fR.
 arise rescue plan \-\-recovery\-policy=targeted dev\-lang/python:3.13
 .fi
 .TP
+\fBrescue history\fR [\-\-commits N] [\-\-timeout DURATION] =CPV
+Check a direct upgrade, then search local Git history for intermediate
+versions of the same package in the installed slot and repository.
+The default limit is 512 first-parent commits and 15 seconds.
+This read-only preview keeps current policy and requires local distfiles.
+Review the pinned inputs and rehearse each step on a disposable clone.
+.nf
+arise rescue history =app\-misc/tool\-3
+arise \-\-json rescue history \-\-effort deep \-\-timeout 45s =app\-misc/tool\-3
+.fi
+.TP
 \fBrescue cycles\fR
 Rehearse a deep source update of @world when old removal hooks and new
 install hooks require different providers. Print temporary removals and

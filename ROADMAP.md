@@ -11,7 +11,7 @@ what a person has to decide and how much evidence an agent has to read.
 | --- | --- |
 | P0 | Include the doctor and recovery improvements. Verify and rank repair suggestions, expose structured diagnostic evidence, and benchmark administrator effort. |
 | P1 | Start with `arise doctor health`, review `arise history transactions`, and repeat the [five-step upgrade rehearsal](docs/testing/RESCUE_LAB.md#five-step-upgrade-rehearsal) on both [long-lived installations](#long-lived-installations). |
-| P2 | Explain changes with `arise history changes`, then search pinned local Git history for staged upgrades, then turn applicable news into reviewable steps and optional scripts. |
+| P2 | Explain changes with `arise history changes`, find [intermediate versions](docs/stuck-updates.md#find-a-missing-intermediate-version) with `arise rescue history`, and turn applicable news into reviewable steps and optional scripts. |
 
 Start with the [blocked upgrade guide](docs/stuck-updates.md#example--an-openmp-conflict),
 [JSON evidence](docs/json.md#repair-suggestions), and
@@ -99,12 +99,10 @@ Test the old and current trees in separate directories, including a
 detached Git checkout. Keep the administrator's active branch and local
 edits intact. Recheck the installed state and obtain approval at each stage.
 
-**Find an intermediate version in Git.** If the current tree has no safe
-upgrade path, let the operator opt into a bounded search of local Gentoo
-history. Inspect a pinned repository snapshot in isolation, leaving the
-active checkout untouched. Show why the older version helps, what trust
-and security checks it needs, and how the next stage returns to the current
-tree. Reject dead ends before recommending a downgrade.
+**Find an intermediate version in Git.** The [Git rehearsal](docs/testing/RESCUE_LAB.md#git-upgrade-rehearsal)
+exercises `arise rescue history` with a blocked upgrade from 1 to 3 through
+version 2. The preview checks increasing versions within one slot and
+repository. Broader migrations still need manual review.
 
 **Turn relevant Gentoo news into a checklist.** Show the source item,
 applicability, and suggested order of operations. Translate recognized

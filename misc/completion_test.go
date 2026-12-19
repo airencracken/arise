@@ -52,6 +52,8 @@ func TestCommandCompletion(t *testing.T) {
 		{name: "history command", words: []string{"arise", "hist"}, want: []string{"history"}},
 		{name: "history modes", words: []string{"arise", "history", ""}, want: []string{"list", "stats", "incomplete", "transactions", "changes"}},
 		{name: "history changes options", words: []string{"arise", "history", "changes", "--"}, want: []string{"--json", "--help"}},
+		{name: "rescue history", words: []string{"arise", "rescue", "hist"}, want: []string{"history"}},
+		{name: "rescue history options", words: []string{"arise", "rescue", "history", "--"}, want: []string{"--commits", "--timeout", "--effort", "--help"}},
 		{name: "transaction filters", words: []string{"arise", "history", "transactions", "--"}, want: []string{"--log", "--since", "--until", "--limit", "--utc", "--json", "--help"}},
 		{name: "history kind", words: []string{"arise", "history", "list", "--kind", ""}, want: []string{"all", "merge", "unmerge", "sync"}},
 		{name: "output preferences", words: []string{"arise", "config", "show", "output."}, want: []string{"output.color", "output.progress"}},

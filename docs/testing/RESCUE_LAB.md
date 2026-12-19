@@ -6,6 +6,19 @@ analysis machine and an Arise binary with schema 1 JSON diagnostics.
 A mounted target needs neither. Use an idle system or a read-only
 filesystem snapshot. Stop any package jobs first.
 
+## Git upgrade rehearsal
+
+Run `make test-git-rescue` with Git and the same Gentoo setup as the
+five-step test below. The [fixture](../../scripts/check-git-rescue.py)
+installs version 1 and commits versions 2 and 3 in succession. Only
+version 3 remains at HEAD. Its build dependency blocks the direct upgrade.
+The test checks the preview's two exact targets and commits, the branch,
+the worktree, the installed version, the payload, and world selections.
+It builds version 2 from a detached clone and version 3 from the original
+checkout, with fresh plans and approvals, then checks the final VDB.
+This exercises synthetic recipes in a disposable root. It cannot establish
+the safety of arbitrary historical commits.
+
 ## Five-step upgrade rehearsal
 
 Run `make test-long-lived` on an amd64 Gentoo development machine with
