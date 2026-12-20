@@ -943,6 +943,22 @@ entries. It evaluates missing or stale entries in a sandbox.
 If evaluation fails, the previous index stays active.
 
 .TP
+\fBaudit plan\fR [\fIoptions\fR] [\fI@world|category/name\fR ...]
+Compare a source \fB\-uDN\fR update with selected binaries. Defaults to
+@world and the local cache. No packages or settings change. Arise keeps
+the planned USE and configured build settings and resolves the mixed
+plan again. Use the audit binary options below for hosted builds.
+Savings require paired source and binary timings. A named previous
+version supplies an estimate when the target lacks paired history.
+Elapsed estimates include downloads before parallel jobs start and
+require complete source timings and no removals.
+.EX
+arise audit plan
+arise \-\-jobs 4 \-\-binpkg\-require\-signature \e
+  \-\-binpkg\-trusted\-keyring /etc/portage/trusted.gpg \e
+  audit plan \-\-binhost configured \-\-inspect \-\-download\-mbps 100 @world
+.EE
+.TP
 \fBaudit world\fR [\fIoptions\fR] [\fIname or glob\fR ...]
 Review world selections without recorded consumers. The default shows ten
 rows by completed merge time over 180 days, including exclusive dependencies.

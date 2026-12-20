@@ -668,6 +668,22 @@ If evaluation fails, the previous index stays active.
 arise --verbose index
 @end example
 
+@item audit plan [@var{options}] [@var{@@world|category/name} @dots{}]
+Compare a source @option{-uDN} update with selected binaries. Defaults
+to @code{@@world} and the local cache. No packages or settings change.
+Arise keeps the planned USE and configured build settings and resolves
+the mixed plan again. Use the @code{audit binary} options below for
+hosted builds. Savings require paired source and binary timings. A
+named previous version supplies an estimate when the target lacks
+paired history. Elapsed estimates include downloads before parallel
+jobs start and require complete source timings and no removals.
+@example
+arise audit plan
+arise --jobs 4 --binpkg-require-signature \
+  --binpkg-trusted-keyring /etc/portage/trusted.gpg \
+  audit plan --binhost configured --inspect --download-mbps 100 @@world
+@end example
+
 @item audit world [@var{options}] [@var{name or glob} @dots{}]
 Review world selections with no recorded consumers. The default shows ten
 rows by total merge time over 180 days. Use @option{--sort indirect} to

@@ -61,7 +61,7 @@ type auditBinary struct {
 	InspectedBytes int64          `json:"inspected_bytes,omitempty"`
 	Advice         string         `json:"advice,omitempty"`
 	Timing         *binaryTiming  `json:"timing,omitempty"`
-	Installed      string         `json:"installed"`
+	Installed      string         `json:"installed,omitempty"`
 	Source         string         `json:"source"`
 	CPV            string         `json:"cpv,omitempty"`
 	BuildID        string         `json:"build_id,omitempty"`
@@ -81,6 +81,7 @@ type auditSetting struct {
 }
 
 type auditSource struct {
+	advertised map[string]bool
 	inspect    func(*binpkg.BinPkgInfo) (*binpkg.BinPkgInfo, int64, error)
 	name       string
 	configured bool
@@ -138,6 +139,7 @@ func (o binaryAuditOptions) hostURLs(configured []string) ([]string, error) {
 // request, after the caller selects a candidate.
 func hostedAuditSource(ctx context.Context, inspect bool, name string, configured bool, idx *binpkg.PackagesIndex, wanted map[string]bool) auditSource {
 	items := map[string][]*binpkg.BinPkgInfo{}
+	advertised := map[string]bool{}
 	entries := map[*binpkg.BinPkgInfo]binpkg.PackageIndexEntry{}
 	for _, entry := range idx.Packages {
 		cat, pn, _, err := atom.SplitCPV(entry["CPV"])
@@ -146,10 +148,11 @@ func hostedAuditSource(ctx context.Context, inspect bool, name string, configure
 		}
 		if info, err := binpkg.PackageInfoFromIndex(entry, *binpkgDir); err == nil {
 			items[info.CP()] = append(items[info.CP()], info)
+			advertised[info.Path] = true
 			entries[info] = entry
 		}
 	}
-	src := auditSource{name: name, configured: configured, lookup: func(cp string) ([]*binpkg.BinPkgInfo, error) { return items[cp], nil }}
+	src := auditSource{name: name, configured: configured, advertised: advertised, lookup: func(cp string) ([]*binpkg.BinPkgInfo, error) { return items[cp], nil }}
 	policy := binpkg.SignaturePolicy(*binpkgRequireSignature, *binpkgTrustedKeyring)
 	src.inspect = func(info *binpkg.BinPkgInfo) (*binpkg.BinPkgInfo, int64, error) {
 		entry := entries[info]
@@ -224,19 +227,8 @@ func (row *worldAuditRow) appendBinaries(db *os.Root, cfg *portage.Config, p vdb
 			return err
 		}
 		result := source.compare(p, settings, items)
-		if result.selected != nil && source.inspect != nil {
-			info, n, err := source.inspect(result.selected)
-			if err != nil {
-				return fmt.Errorf("inspect %s from %s: %w", result.CPV, source.name, err)
-			}
-			switch {
-			case n > 0:
-				result = source.compare(p, settings, []*binpkg.BinPkgInfo{info})
-				result.Verification, result.InspectedBytes = "signed_metadata", n
-			case info != nil:
-				result = (auditSource{name: "local"}).compare(p, settings, []*binpkg.BinPkgInfo{info})
-				result.Source, result.Cached = source.name, true
-			}
+		if err := source.inspectSelection(p, settings, &result); err != nil {
+			return err
 		}
 		result.selected = nil
 		if result.CPV != "" && blocker != "" {
@@ -244,6 +236,25 @@ func (row *worldAuditRow) appendBinaries(db *os.Root, cfg *portage.Config, p vdb
 			result.Preview = ""
 		}
 		row.Binaries = append(row.Binaries, result)
+	}
+	return nil
+}
+
+func (source auditSource) inspectSelection(p vdb.Package, settings []auditSetting, result *auditBinary) error {
+	if result.selected == nil || source.inspect == nil {
+		return nil
+	}
+	info, n, err := source.inspect(result.selected)
+	if err != nil {
+		return fmt.Errorf("inspect %s from %s: %w", result.CPV, source.name, err)
+	}
+	switch {
+	case n > 0:
+		*result = source.compare(p, settings, []*binpkg.BinPkgInfo{info})
+		result.Verification, result.InspectedBytes = "signed_metadata", n
+	case info != nil:
+		*result = (auditSource{name: "local"}).compare(p, settings, []*binpkg.BinPkgInfo{info})
+		result.Source, result.Cached = source.name, true
 	}
 	return nil
 }
@@ -262,15 +273,26 @@ func installedHookBlocker(db *os.Root, p vdb.Package) (string, error) {
 	return fmt.Sprintf("installed %s has hooks saved with Arise phase ABI %s. Review a source rebuild before switching to binaries", p.CPV(), p.PhaseEnvABI), nil
 }
 
-func localSettings(db *os.Root, cfg *portage.Config, p vdb.Package) ([]auditSetting, error) {
+func configuredSettings(cfg *portage.Config, p vdb.Package) ([]auditSetting, error) {
 	env, err := cfg.PackageExecutionEnvironmentFor(p.CPV(), p.Slot, p.Repository, nil)
 	if err != nil {
 		return nil, err
 	}
 	var result []auditSetting
 	for _, name := range []string{"CHOST", "ABI", "CFLAGS", "CXXFLAGS", "LDFLAGS", "RUSTFLAGS"} {
-		s := auditSetting{Name: name, Local: env[name], Basis: "configured"}
-		value, err := installedSetting(db, p.CPV(), name)
+		result = append(result, auditSetting{Name: name, Local: env[name], Basis: "configured"})
+	}
+	return result, nil
+}
+
+func localSettings(db *os.Root, cfg *portage.Config, p vdb.Package) ([]auditSetting, error) {
+	result, err := configuredSettings(cfg, p)
+	if err != nil {
+		return nil, err
+	}
+	for i := range result {
+		s := &result[i]
+		value, err := installedSetting(db, p.CPV(), s.Name)
 		if err == nil {
 			s.Local, s.Basis = value, "installed"
 		} else if !os.IsNotExist(err) {
@@ -279,7 +301,6 @@ func localSettings(db *os.Root, cfg *portage.Config, p vdb.Package) ([]auditSett
 		if s.Local == "" {
 			s.Basis = "unknown"
 		}
-		result = append(result, s)
 	}
 	return result, nil
 }

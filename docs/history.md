@@ -131,6 +131,48 @@ These figures describe historical work and current files. They cannot
 establish whether you still need a package or how much a removal would save.
 Check `arise maintain world --check` separately for stale world entries.
 
+## Compare an update plan
+
+Run `arise audit plan` before a deep update. It previews `-uDN @world`
+and checks the local binary cache. Supply a category-qualified atom to
+focus on one update and its dependencies. No packages or settings change.
+
+```sh
+arise audit plan
+arise --verbose audit plan dev-lang/python
+arise --jobs 4 --binpkg-require-signature \
+  --binpkg-trusted-keyring /etc/portage/trusted.gpg \
+  audit plan --binhost configured --inspect --download-mbps 100 @world
+```
+
+Use a keyring you trust and your sustained download rate. Add `--binaries`
+to compare independent local builds alongside a host. A hosted index alone
+can identify candidates. A switch requires a complete cached build or signed
+metadata. `--inspect` discloses matching package paths to the host. It skips
+the package image. Check [binary inspection](#inspect-compiler-settings-on-a-binhost)
+for the trust and network details.
+
+Arise checks the planned version, slot, repository, EAPI, enabled USE, and
+configured build settings. A changed or missing configured value keeps the
+package on source. Arise solves the update again with just the proposed
+binaries and validates the resulting dependencies. The report excludes
+deferred updates and flags any build dependencies that drop out. A general
+`--getbinpkg` install can choose other builds. Review its preview separately.
+
+**Package time saved** adds up faster installs after transfer. **Elapsed
+time** accounts for dependencies, the job limit, and downloads before
+builds start. With parallel jobs, switching a package can lengthen the
+update even if that package installs faster. Elapsed time needs a source
+estimate for every action and no removals. Both figures exclude verification,
+network overhead, and changes in machine load.
+
+Savings require source and binary observations for the same version and
+repository. If the target lacks paired timings, Arise can use the version
+being replaced in the same slot and repository. The report names that
+version. Supply `--transaction-log FILE` and `--since 90d` to choose the
+history window. A plain `--log FILE` can mix source and binary merges and
+provides context only. Pass both logs together to use both.
+
 ## Compare binary packages
 
 Use `audit binary` for any installed package, including shared toolchains.

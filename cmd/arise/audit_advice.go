@@ -73,6 +73,15 @@ func (c *auditBinary) recommend(history mergehistory.Prediction, compile float64
 	if c.CPV == "" {
 		return
 	}
+	d := samples[c.Installed]
+	if c.Installed != c.CPV {
+		d.binary = nil
+	}
+	c.measure(history, compile, d, mbps)
+	c.Advice = c.advice()
+}
+
+func (c *auditBinary) measure(history mergehistory.Prediction, compile float64, d mergeDurations, mbps float64) {
 	t := &binaryTiming{Compile: compile}
 	c.Timing = t
 	if history.Samples > 0 {
@@ -82,15 +91,11 @@ func (c *auditBinary) recommend(history mergehistory.Prediction, compile float64
 		seconds := float64(c.Size) * 8 / (mbps * 1e6)
 		t.Transfer, t.Mbps = &seconds, mbps
 	}
-	d := samples[c.Installed]
 	t.Source, t.SourceSamples = medianMerge(d.source), len(d.source)
-	if c.Installed == c.CPV {
-		t.Binary, t.BinarySamples = medianMerge(d.binary), len(d.binary)
-	}
+	t.Binary, t.BinarySamples = medianMerge(d.binary), len(d.binary)
 	if len(c.Blockers) == 0 && len(c.USE) == 0 {
 		t.Saved = c.savings(t)
 	}
-	c.Advice = c.advice()
 }
 
 func (c auditBinary) savings(t *binaryTiming) *float64 {

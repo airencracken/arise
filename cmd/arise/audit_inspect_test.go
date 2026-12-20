@@ -16,7 +16,9 @@ import (
 	"time"
 
 	"github.com/airencracken/arise/internal/binpkg"
+	"github.com/airencracken/arise/internal/mergehistory"
 	"github.com/airencracken/arise/internal/testgpg"
+	"github.com/airencracken/arise/internal/vdb"
 )
 
 func TestAuditInspect(t *testing.T) {
@@ -198,11 +200,29 @@ func TestAuditInspect(t *testing.T) {
 		!strings.Contains(out.String(), "cat/client-1") || strings.Contains(out.String(), "Median merge") {
 		t.Fatalf("slot filtering %d: %s %s", code, stderr.String(), out.String())
 	}
+	checkPlan := func(cached bool) {
+		t.Helper()
+		o := binaryAuditOptions{hosts: []string{host.URL}, inspect: true, local: true}
+		sources, err := o.sources(t.Context(), nil, map[string]bool{"cat/client": true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := vdb.Package{Category: "cat", Package: "client", Version: "1", Slot: "0", Repository: "gentoo", EAPI: "8"}
+		var row planChoice
+		settings := []auditSetting{{Name: "CFLAGS", Local: "-O2 -march=x86-64"}}
+		d := mergeDurations{source: []float64{120}, binary: []float64{5}}
+		err = row.choose(p, vdb.Package{}, settings, sources, "", mergehistory.Prediction{}, d, 100)
+		if err != nil || !row.Switch || row.Candidate.Source != host.URL || row.Candidate.Cached != cached || (row.Candidate.Timing.Transfer == nil) != cached {
+			t.Fatalf("plan cache=%t: %+v %v", cached, row, err)
+		}
+	}
+	checkPlan(false)
 	path := filepath.Join(*binpkgDir, "client-1.gpkg.tar")
 	if err := os.WriteFile(path, data, 0644); err != nil {
 		t.Fatal(err)
 	}
 	before := reads.Load()
+	checkPlan(true)
 	doc.Rows = nil
 	if err := json.Unmarshal([]byte(run(true, "--json", "--inspect", "--download-mbps", "100")), &doc); err != nil {
 		t.Fatal(err)

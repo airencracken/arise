@@ -89,13 +89,21 @@ and cannot authorize package changes.
 | `state installed`, `state available` | Sorted `cpv` and `repository` rows. The `-cpv` modes omit the repository. |
 | `info` | Platform, build settings including full USE flags, profile, and repository details. All inspection modes support JSON. `--value` and `--colors` use `name` and `value` pairs. Only request variables you intend to disclose. |
 | `audit python`, `audit perl` | Package paths, obsolete versions, and affected files. Use `--pretend` with `--fix`. |
+| `audit plan` | `arise.audit-plan.v1` lists one row per source action. Check `.rows[].switch`, `.reason`, `.candidate`, and `.timing_cpv`. A different timing CPV identifies an estimate based on the replaced version. `.omitted` marks actions absent from the mixed plan. `.deferred_updates` is outside the comparison. |
 | `audit world` | `arise.audit-world.v1` reports the effective `.sort`, window, warnings, and `.matched` before limiting. Check `.timed_packages` for cumulative `.merge_seconds` and `.compile.packages` and `.rebuild.packages` for estimate coverage. Rows include `.direct_dependencies`, `.exclusive_dependencies`, `.logical_bytes`, `.unmeasured_files`, and optional `.review_reasons` and `.binaries`. |
 | `audit binary` | `arise.audit-binary.v1` reports `.rows[].binaries[]` by source. Missing `.cpv` means no match. Check `.use_changes`, `.settings[].local_basis`, `.settings[].status`, and `.blockers`. `.verification` distinguishes `index`, `signed_metadata`, `local_unverified`, and `signed_archive`. Only `signed_archive` verifies the image. `.preview` and `.timing.estimated_seconds_saved` are optional. A negative saving means extra time. |
 | `news list` | Item number, path, title, date, revision, and unread status. Use `--pretend` with `display` and `read` to leave read markers alone. |
 | `maintain merges --check`, `maintain resume --check` | Failed merges or saved queue status. JSON cleanup previews require `--pretend`. |
 | `bug-report` | Paths of the written report and optional archive. This still creates the requested files. |
 
-In `audit binary` and `audit world`, `.cached: true` means the complete
+For `audit plan`, `.package_seconds_saved` sums only the accepted switches
+after transfer. Check `.source_timed` against the number of rows.
+`.elapsed` is omitted without full source timing coverage or when the plan
+includes removals. Negative `.elapsed.seconds_saved` favors the source plan.
+`.download_bytes` and `.transfer_seconds` cover the selected binary downloads.
+The report cannot authorize an installation.
+
+In binary comparisons, `.cached: true` means the complete
 file matched the selected binhost entry under the requested signature policy.
 `.source` still names the host. Check `.verification` for signature status.
 Cached builds omit transfer and break-even estimates and can report savings
