@@ -2521,6 +2521,7 @@ func TestPortageWorkerStartsOutsideInaccessibleCallerDirectory(t *testing.T) {
 	ebuild := filepath.Join(work, "pkg-1.ebuild")
 	contents := "EAPI=8\nsrc_unpack() {\n" +
 		"  echo \"$UID $EUID\" > \"$WORKDIR/phase-uid\" || die 'cannot record worker UID'\n" +
+		"  [[ ! -x $WORKDIR/../caller/arise ]] || die 'build user can reach private launcher by path'\n" +
 		"  has_version -b dev-build/automake || die 'cannot query from userpriv'\n" +
 		"  [[ ${HOME} == \"${WORKDIR}/home\" ]] || die \"unexpected HOME: ${HOME}\"\n" +
 		"  mkdir -p \"${HOME}/.local\" \"${HOME}/.cache\" || die \"HOME is not writable\"\n" +

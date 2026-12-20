@@ -84,10 +84,18 @@ def prepare(root):
 def isolated_runner(root, binary):
     base = ["bwrap", "--unshare-all", "--uid", "0", "--gid", "0", "--die-with-parent",
             "--new-session", "--clearenv", "--bind", str(root), "/", "--dev", "/dev",
-            "--proc", "/proc", "--tmpfs", "/dev/shm", "--ro-bind", str(binary), "/arise",
+            "--proc", "/proc", "--tmpfs", "/dev/shm",
             "--chdir", "/root"]
     for path in ("/usr", "/bin", "/lib", "/lib64", "/sbin"):
         base.extend(["--ro-bind", path, path])
+    if binary is not None:
+        base.extend(["--ro-bind", str(binary), "/arise"])
+    else:
+        # A standalone launch must have no working fallback on the host PATH.
+        for directory in ("/usr/sbin", "/usr/bin", "/sbin", "/bin"):
+            installed = Path(directory) / "arise"
+            if installed.is_file():
+                base.extend(["--ro-bind", "/dev/null", str(installed)])
     for key, value in dict(PATH="/usr/sbin:/usr/bin:/sbin:/bin", SHELL="/bin/bash",
                            HOME="/root", USER="root", LOGNAME="root", LANG="C", NOCOLOR="true").items():
         base.extend(["--setenv", key, value])

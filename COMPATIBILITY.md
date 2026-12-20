@@ -9,6 +9,10 @@ one row says nothing about the others.
 | **Portage interoperability** — Can both managers use the same system? | `make test-interop` exercises both directions for GPKG, XPAK, and the Packages index, and installs a Portage package with Arise. [Portage behavior](docs/compatibility/PORTAGE_COMPATIBILITY_MATRIX.md) lists support by command and file. | Alternate managers through upgrades and removals. Check VDB fields, world, protected configuration, preserved libraries, and signatures after each change. |
 | **Arise guarantees** — Can I trust a reviewed repair after an interruption? | `make test-recovery` checks plan drift, journal faults, pinned replacements, repeatable recovery, local edits, and missing runtime files. | Interrupt parallel builds at different commit points. Verify reboot, resume, rollback, and service data on each affected filesystem. |
 
+For static binaries, also run `make test-rescue-launch` and the separate
+`make test-rescue-userpriv` guest check. See the [standalone rescue
+fixture](docs/testing/RESCUE_LAB.md#standalone-rescue-binary) for prerequisites.
+
 Run the checks separately from a source checkout with Go and Python 3.
 The interoperability fixtures also use Python 3.14 with Portage and GnuPG. Each target
 fails on a missing or skipped required case. The [case list](scripts/check_compatibility.py)

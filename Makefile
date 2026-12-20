@@ -31,10 +31,14 @@ test: test-worker
 
 # Focused evidence only. A skipped fixture or missing test fails its track.
 .PHONY: test-pms test-interop test-recovery test-live-metadata test-live-required-use test-live-license test-live-dependency-flags test-live-source-groups test-live-versions test-live-layout test-live-info test-live-sets test-live-profile test-live-inspection compare-profiles compare-required-use compare-use-choices
-test-pms test-interop test-recovery:
+.PHONY: test-rescue-launch test-rescue-query test-rescue-userpriv
+test-pms test-interop test-recovery test-rescue-query test-rescue-userpriv:
 	python3 -B scripts/check_compatibility.py --go "$(GO)" $(@:test-%=%)
 
-test-recovery: test-resume-plan
+test-recovery: test-resume-plan test-rescue-query
+
+test-rescue-launch: build test-rescue-query
+	python3 -B scripts/rescue_launch.py ./$(BINARY)
 
 .PHONY: test-resume-plan
 test-resume-plan:

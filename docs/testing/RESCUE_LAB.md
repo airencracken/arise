@@ -6,6 +6,39 @@ analysis machine and an Arise binary with schema 1 JSON diagnostics.
 A mounted target needs neither. Use an idle system or a read-only
 filesystem snapshot. Stop any package jobs first.
 
+## Standalone rescue binary
+
+Run `make test-rescue-launch` on the Gentoo setup described under
+[Five-step upgrade rehearsal](#five-step-upgrade-rehearsal). To check only
+the read-only path with an existing static binary, run
+`python3 -B scripts/rescue_launch.py --detached-only ./arise`. This needs
+Python 3 and Bubblewrap with user namespaces on the test host.
+Both `make test-recovery` and `make test-rescue-launch` include
+`make test-rescue-query`, which checks dynamic queries after losing
+directory access and verifies execution errors stop the phase.
+
+The [launch fixture](../../scripts/rescue_launch.py) exposes two runners
+for other tests. Both take an executable and a directory as `Path` objects.
+
+- `detached_runner(binary, target)` mounts the target and rescue media
+  read-only, sets `ROOT` and the VDB path, and exposes no host tools.
+  Call `run = detached_runner(binary, target)`, then
+  `run(["--json", "doctor", "rescue"], expected=1)` for a damaged target.
+  The fixture checks the report with a missing Python launcher, a dangling
+  link, and an executable stub. This checks file inspection only.
+- `standalone_runner(binary, root)` needs a writable, disposable root from
+  `prepare` in `scripts/check-parallel-resume.py`. It launches from a private
+  directory and masks installed copies of Arise. After indexing the fixture,
+  call `run(["install", atom], loss="replace")` or use `loss="unlink"`.
+  The test fails if the requested event never fires at `src_prepare`.
+  The sample checks dynamic version queries in two workers, the installed
+  payload, and the VDB. It uses real Gentoo build tools with userpriv off.
+
+Run `make test-rescue-userpriv` as root in a disposable Gentoo guest with
+`runuser`, Portage sandbox, and a `portage` account. This checks both worker
+UIDs, a writable home, and a query through a helper inside a directory the
+worker cannot traverse. A skipped test fails this target.
+
 ## Legacy keepdir markers
 
 Run `make test-keepdir-upgrade` with the Gentoo setup below. This

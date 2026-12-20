@@ -556,6 +556,20 @@ CHECKS = {
 }
 
 
+# Keep the three published evidence manifests replayable. Launch checks run
+# independently, and only the userpriv fixture requires a privileged guest.
+TARGETS = {
+	**CHECKS,
+	"rescue-query": {
+		"cmd/arise": ["TestPhaseQueryPrivateExecutable"],
+		"internal/phaseproto": [f"TestBashWorkerQueryExecFailure/{query}" for query in ("has_version", "best_version")],
+	},
+	"rescue-userpriv": {
+		"internal/phaseproto": ["TestPortageWorkerStartsOutsideInaccessibleCallerDirectory"],
+	},
+}
+
+
 def discrepancies(events, required):
 	passed, failed = set(), set()
 	for event in events:
@@ -586,8 +600,8 @@ def check(go, package, required):
 
 if __name__ == "__main__":
 	parser = argparse.ArgumentParser(description=__doc__)
-	parser.add_argument("track", choices=CHECKS)
+	parser.add_argument("track", choices=TARGETS)
 	parser.add_argument("--go", default="go")
 	args = parser.parse_args()
-	results = [check(args.go, pkg, cases) for pkg, cases in CHECKS[args.track].items()]
+	results = [check(args.go, pkg, cases) for pkg, cases in TARGETS[args.track].items()]
 	sys.exit(0 if all(results) else 1)
