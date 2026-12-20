@@ -1,18 +1,22 @@
 # Phase queries
 
-Current design combines deterministic static eclass-closure query collection
-with the constrained read-only `__phase-query` fallback. It answers only
-`has-version`/`best-version` for validated atoms and dependency domains against
-the plan-bound ROOT/BROOT VDB. It never probes lifecycle phases or invokes Portage.
+Arise collects version queries from the ebuild and its inherited eclasses.
+For dynamic atoms, `has_version` and `best_version` call the read-only
+`__phase-query` helper against the plan's ROOT, SYSROOT, or BROOT database.
+Neither path needs Portage Python.
 
-Remaining work: classify current repository call sites, add hermetic finite
-expansion fixtures and expose static coverage/runtime fallback counts. Preserve
-repository precedence, transitive inheritance, negative answers and distinct
-query domains. Toolchain, Wine, Java, PHP and CUDA substitutions need broader
-repository evidence; historical coverage tables are not current certification.
+Arise opens its running executable before dropping privileges. Workers inherit
+the descriptor, so the build user can run queries during a self-upgrade or from
+a private launch directory. The build user still needs execute permission on
+the binary. If the worker cannot execute it, the phase stops before an eclass
+can mistake the failure for a missing package.
 
-Acceptance: literal/operator/slot/repository/USE atoms, arrays/loops/brace ranges,
-wrappers, nested inheritance, absent candidates, malformed helpers and ROOT/BROOT
-separation. Safe dynamic calls must not fail merely because they cannot be
-statically enumerated; fallback cannot escape approved roots or run arbitrary
-commands. Both layers remain available without Portage Python.
+## Remaining work
+
+- Classify current toolchain, Wine, Java, PHP, and CUDA queries. Add isolated
+  fixtures for finite expansions and report static and runtime query counts.
+- Check operators, slots, repositories, USE dependencies, arrays, loops, brace
+  ranges, wrappers, nested inheritance, missing candidates, and malformed
+  answers. Preserve repository precedence and keep the three roots distinct.
+- Keep dynamic queries limited to validated atoms and approved roots. Never
+  execute arbitrary commands or probe lifecycle phases to answer a query.

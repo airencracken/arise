@@ -1430,6 +1430,31 @@ esac
 	}
 }
 
+func TestBashWorkerQueryExecFailure(t *testing.T) {
+	for _, query := range []string{"has_version", "best_version"} {
+		t.Run(query, func(t *testing.T) {
+			r := phaseStateRequest(t, `pkg_setup() {
+	if `+query+` -b dev-build/automake; then :; fi
+	echo continued-after-query
+}`)
+			r.ID, r.Command, r.Phase = "query-exec", "run_phase", "pkg_setup"
+			r.QueryRootVDB, r.QueryBrootVDB = t.TempDir(), t.TempDir()
+			r.QueryHelper = filepath.Join(t.TempDir(), "arise")
+			if _, err := RunBashWorker(t.Context(), r); !errors.Is(err, os.ErrNotExist) {
+				t.Fatalf("missing helper: %v", err)
+			}
+			if err := os.WriteFile(r.QueryHelper, []byte("#!/bin/sh\nexit 0\n"), 0644); err != nil {
+				t.Fatal(err)
+			}
+			events, err := RunBashWorker(t.Context(), r)
+			log := fmt.Sprint(events)
+			if err == nil || !strings.Contains(log, "cannot execute the Arise version query helper for dev-build/automake") || strings.Contains(log, "continued-after-query") {
+				t.Fatalf("unexecutable helper: %v\n%s", err, log)
+			}
+		})
+	}
+}
+
 func TestBashWorkerRejectsInvalidRuntimeVersionHelperAnswer(t *testing.T) {
 	tmp := t.TempDir()
 	ebuild := filepath.Join(tmp, "dynamic-1.ebuild")
@@ -2448,6 +2473,7 @@ func TestPortageWorkerStartsOutsideInaccessibleCallerDirectory(t *testing.T) {
 		request := Request{
 			Protocol: Version, ID: "inaccessible-cwd", Command: "run_phase",
 			Phase: "src_unpack", EAPI: "8", Ebuild: ebuild, WorkDir: work,
+			QueryHelper: filepath.Join(filepath.Dir(work), "caller", "arise"), QueryRootVDB: work, QueryBrootVDB: work,
 			HomeDir: filepath.Join(work, "home"),
 			Policy:  ExecutionPolicy{Configured: true, Sandbox: true, DropPrivileges: true},
 		}
@@ -2486,12 +2512,16 @@ func TestPortageWorkerStartsOutsideInaccessibleCallerDirectory(t *testing.T) {
 	if err := os.Mkdir(caller, 0o700); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.WriteFile(filepath.Join(caller, "arise"), []byte("#!/bin/sh\necho 1\n"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.Mkdir(work, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	ebuild := filepath.Join(work, "pkg-1.ebuild")
 	contents := "EAPI=8\nsrc_unpack() {\n" +
 		"  echo \"$UID $EUID\" > \"$WORKDIR/phase-uid\" || die 'cannot record worker UID'\n" +
+		"  has_version -b dev-build/automake || die 'cannot query from userpriv'\n" +
 		"  [[ ${HOME} == \"${WORKDIR}/home\" ]] || die \"unexpected HOME: ${HOME}\"\n" +
 		"  mkdir -p \"${HOME}/.local\" \"${HOME}/.cache\" || die \"HOME is not writable\"\n" +
 		"}\n"

@@ -959,12 +959,22 @@ func runMeasuredWorker(ctx context.Context, command *exec.Cmd, request Request, 
 		command.Env = append(command.Env, "___ARISE_BEST_VERSION="+snapshot)
 	}
 	if request.QueryHelper != "" {
+		// Pin the executable before runuser and the sandbox. O_PATH leaves
+		// execute permission checks to the worker and grants no read access.
+		// Append after the script and optional pkg_config console streams.
+		helper, err := os.OpenFile(request.QueryHelper, unix.O_PATH, 0)
+		if err != nil {
+			return nil, fmt.Errorf("phase worker: open version query helper: %w", err)
+		}
+		defer helper.Close()
+		helperFD := 3 + len(command.ExtraFiles)
+		command.ExtraFiles = append(command.ExtraFiles, helper)
 		sysroot := request.QuerySysrootVDB
 		if sysroot == "" {
 			sysroot = request.QueryRootVDB
 		}
 		command.Env = append(command.Env,
-			"___ARISE_QUERY_HELPER="+request.QueryHelper,
+			fmt.Sprintf("___ARISE_QUERY_FD=%d", helperFD),
 			"___ARISE_QUERY_ROOT_VDB="+request.QueryRootVDB,
 			"___ARISE_QUERY_SYSROOT_VDB="+sysroot,
 			"___ARISE_QUERY_BROOT_VDB="+request.QueryBrootVDB,

@@ -241,16 +241,10 @@ func (cfg *RebuildConfig) enterPhases(ctx context.Context, mode oplock.PhaseMode
 }
 
 func runPhaseWorker(ctx context.Context, request phaseproto.Request, cfg *RebuildConfig, options phaseproto.WorkerOptions) ([]phaseproto.Event, error) {
-	helper, err := os.Executable()
-	if err != nil {
-		return nil, fmt.Errorf("phase runtime query helper: %w", err)
-	}
-	helper, err = filepath.Abs(helper)
-	if err != nil {
-		return nil, fmt.Errorf("phase runtime query helper path: %w", err)
-	}
 	db := cfg.queryVDBs(request.EAPI)
-	request.QueryHelper = helper
+	// The launcher opens this in Arise, before exec or a userpriv switch.
+	// A self-upgrade can replace or remove our original pathname.
+	request.QueryHelper = "/proc/self/exe"
 	request.QueryRootVDB = db.root
 	request.QuerySysrootVDB = db.sysroot
 	request.QueryBrootVDB = db.broot

@@ -2,6 +2,7 @@ package phaseproto
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -12,6 +13,8 @@ func TestPMSConfigConsole(t *testing.T) {
 			r := phaseStateRequestForEAPI(t, eapi, `
 if read -r stray; then die 'global scope received input'; fi
 pkg_config() {
+	exec 7</dev/null || die
+	has_version -b dev-build/automake || die 'version query failed'
 	IFS= read -r reply || die 'missing input'
 	[[ $reply == allow ]] || die 'unexpected reply'
 	echo '{"required_use":"spoof"}'
@@ -19,6 +22,11 @@ pkg_config() {
 }`)
 			r.ID, r.Command, r.Phase = "config-console", "run_phase", "pkg_config"
 			r.Policy.Configured = true
+			r.QueryRootVDB, r.QueryBrootVDB = t.TempDir(), t.TempDir()
+			r.QueryHelper = filepath.Join(t.TempDir(), "arise")
+			if err := os.WriteFile(r.QueryHelper, []byte("#!/bin/sh\necho 1\n"), 0755); err != nil {
+				t.Fatal(err)
+			}
 			input, err := os.CreateTemp(t.TempDir(), "stdin")
 			if err != nil {
 				t.Fatal(err)

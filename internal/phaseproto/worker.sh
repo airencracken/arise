@@ -5,6 +5,13 @@ if [[ ${___ARISE_CONFIG_CONSOLE-} == 1 ]]; then
 	exec {___ARISE_CONFIG_INPUT}<&3 {___ARISE_CONFIG_OUTPUT}>&4 {___ARISE_CONFIG_ERROR}>&5 4>&- 5>&- || exit 1
 	unset ___ARISE_CONFIG_CONSOLE
 fi
+# Leave low descriptors free for eclasses. Keep the executable open across
+# command substitutions even if the launch directory is private to root.
+if [[ ${___ARISE_QUERY_FD-} ]]; then
+	exec {___ARISE_QUERY_EXEC}<&"$___ARISE_QUERY_FD"- || exit 1
+	unset ___ARISE_QUERY_FD
+	readonly ___ARISE_QUERY_HELPER=/proc/self/fd/$___ARISE_QUERY_EXEC
+fi
 # Keep the control channel separate from package stdin, including while
 # sourcing eclasses. Close it before calling any package phase.
 exec 3>&1 {___ARISE_DECISION_FD}<&0 </dev/null || exit 1
@@ -403,6 +410,14 @@ ___arise_query_domain() {
 	fi
 	[[ $# == 1 && $1 && $1 != -* ]] || return 2
 }
+___arise_query_version() {
+	# Keep an execution failure distinct from a valid negative answer.
+	__arise_answer=$("$___ARISE_QUERY_HELPER" __phase-query "$1" "$__arise_domain" "$__arise_query" "${USE-}") && return 0
+	case $? in
+		126|127) die "cannot execute the Arise version query helper for $__arise_query. Check that the build user can execute the Arise binary." ;;
+	esac
+	return 2
+}
 has_version() {
 	local __arise_domain=r
 	___arise_query_domain "$@" || return 2
@@ -421,7 +436,7 @@ has_version() {
 		return
 	done <<< "${___ARISE_HAS_VERSION-}"
 	if [[ ${___ARISE_QUERY_HELPER-} ]]; then
-		__arise_answer=$("$___ARISE_QUERY_HELPER" __phase-query has-version "$__arise_domain" "$__arise_query" "${USE-}") || return 2
+		___arise_query_version has-version || return 2
 		case $__arise_answer in
 			1) ___ARISE_HAS_VERSION+="${__arise_key}"$'\t1\n'; return 0 ;;
 			0) ___ARISE_HAS_VERSION+="${__arise_key}"$'\t0\n'; return 1 ;;
@@ -443,7 +458,7 @@ best_version() {
 		return 0
 	done <<< "${___ARISE_BEST_VERSION-}"
 	if [[ ${___ARISE_QUERY_HELPER-} ]]; then
-		__arise_answer=$("$___ARISE_QUERY_HELPER" __phase-query best-version "$__arise_domain" "$__arise_query" "${USE-}") || return 2
+		___arise_query_version best-version || return 2
 		___ARISE_BEST_VERSION+="${__arise_key}"$'\t'"${__arise_answer}"$'\n'
 		printf '%s\n' "$__arise_answer"
 		return 0
