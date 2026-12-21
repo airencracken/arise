@@ -258,8 +258,13 @@ def interruption_session(data, name):
 	if ("--usepkgonly" in data["commands"][0][1]) != (name == "binary"):
 		raise ValueError("Wrong package mode")
 	text = transcript(events)
-	for item in ("Test interruption after payload sync, before journal commit", "\tactive\t",
-			"cannot resume: active package journal", "Would roll back", "status=rolled-back",
+	active = re.search(r"^Active  \|  (operation-\d+)\n  Package records  app-misc/bravo-1$", text, re.M)
+	if not active:
+		raise ValueError("Expected the interrupted package in the active journal")
+	journal = active[1]
+	for item in ("Test interruption after payload sync, before journal commit", "1 active journal.", active[0],
+			"cannot resume: active package journal", f"Would roll back {journal} under /. No files changed.",
+			f"Recovered {journal}. Rolled back 5 recorded paths under /.",
 			"Resuming 2 packages", f"[{kind}  N",
 			"app-misc/bravo-1:0::gentoo", "app-misc/charlie-1:0::gentoo",
 			"All package transactions committed successfully.", "app-misc/alpha\napp-misc/bravo\napp-misc/charlie",
@@ -344,11 +349,12 @@ def arise_world_session(data, *, repair):
 			("sed -n '1,3p; /llvm-core/p' diagnosis", 0),
 			("arise --pretend --save-plan ./review-plan.json maintain vdb --fix --from-repo /mnt", 0),
 			("arise --approve-plan ./review-plan.json maintain vdb --fix --from-repo /mnt > result", 0),
-			("tail -1 result", 0),
+			("tail -2 result", 0),
 			("arise doctor vdb", 0),
 		]
 		evidence.extend(["18 invalid dependency fields in 8 packages", "18 fields across 8 packages",
-			"Rebuild each reconstructed package", "No invalid records found"])
+			"Rebuild each reconstructed package", "Repaired metadata for 8 packages",
+			"Restoring metadata cannot add missing backends.", "No invalid records found"])
 	expected.extend([
 		(f"time arise -puDN --complete-graph --backtrack=20 @world > {log} 2>&1", 0),
 		('echo "arise exit $?"', 0),

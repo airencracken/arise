@@ -885,6 +885,15 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 			self.assertEqual(median(samples), data["median_ms"][decoder])
 			self.assertIn(f"{median(samples)/1000:.3f} s", self.pages["benchmarks.html"].html)
 
+	def test_rollback_must_match_the_active_journal(self):
+		from record_benchmarks import interruption_session
+		data = json.loads((OUT / "assets/replays/source.json").read_bytes())
+		interruption_session(data, "source")
+		data["events"] = [(t, chunk.replace("Recovered operation-", "Recovered operation-0"))
+			for t, chunk in data["events"]]
+		with self.assertRaisesRegex(ValueError, "Recovered operation-"):
+			interruption_session(data, "source")
+
 	def test_benchmark_replays(self):
 		from record_benchmarks import recording_digest, recordings, transcript
 		clips = list(recordings(OUT / "assets/replays"))

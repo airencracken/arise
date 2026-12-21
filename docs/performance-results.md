@@ -15,24 +15,25 @@ typing, reading pauses, and waiting for the other tools.
 
 **Interrupted installs.** In two isolated test roots, a disposable Arise
 build called `/inject` kills itself after syncing package two of three,
-before the final checkpoint and journal commit. The development build
-refuses to resume over an active journal. After previewing and rolling
-back that operation, it resumes exactly two packages. The videos show
+before the final checkpoint and journal commit. Arise 0.1.5 identifies
+the interrupted package and refuses to resume over an active journal.
+After previewing and rolling back that operation, it resumes exactly
+two packages. The videos show
 the [CLI test](../scripts/check-parallel-resume.py) scenario. We also
 [verified it across reboots](testing/RESCUE_LAB.md#check-the-package-checkpoint)
 in a separate guest. Interrupting just after the finalizing checkpoint
 instead leaves recovery paused for inspection, even after rollback.
 [Guest console excerpts](evidence/PRECOMMIT_2026-12-17.txt)
 
-**World previews on a damaged system.** Two copies of the same
+**World previews on a damaged system.** Isolated copies of the same
 [frozen workstation](audits/FROZEN_WORLD_2026-12-11.md) started with
 1,292 installed records. Select **Details** to compare the results.
-Portage reported an invalid `${LLVM_MAJOR}` atom and a slot conflict.
-The Arise development build proposed **142 actions and deferred 13**.
+Portage 3.0.83 reported an invalid `${LLVM_MAJOR}` atom and a slot conflict.
+Arise 0.1.5 proposed **142 actions and deferred 13**.
 Both ran `-puDN --complete-graph --backtrack=20 @world`. A successful
 preview does not establish that the packages will build or install.
 
-**Arise-only repair.** On the Arise copy, `doctor vdb` found 18 invalid
+**Arise-only repair.** On a fresh copy, `doctor vdb` found 18 invalid
 fields across eight packages. We compared the saved plan with a reviewed
 copy before applying it. The trusted snapshot at `/mnt` had matching
 ebuilds. The repair changed only those 18 metadata files. The result
@@ -48,9 +49,11 @@ and ABI bindings. The 145 older build markers are a separate advisory.
 working on your own system.
 
 The full Portage recording log also preserves a separate handoff test.
-After Arise 0.1.0 repaired that copy, the original emerge command exited
+After Arise 0.1.5 repaired that copy, the original emerge command exited
 successfully and listed 131 ebuilds. No packages were installed or removed
-in either test.
+in either test. The recovery videos show what each tool could do. Other
+tests were running during capture, so use the separate timing trials
+below for speed comparisons.
 
 **Search.** Each tool starts three times, once each for Firefox, Chromium,
 and Thunderbird. All three returned the same 3, 3, and 4 names respectively,

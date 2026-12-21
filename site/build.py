@@ -143,7 +143,7 @@ def replays():
 		("Recover an interrupted install", ("source", "binary"),
 			"We killed a test build after it wrote the second package. Watch Arise roll it back and resume the two remaining installs."),
 		("One broken workstation, two world previews", ("recovery", "world"),
-			"Both start with the same damaged records. Jump to Details to see emerge stop on an invalid LLVM dependency and Arise propose 142 actions with 13 deferred. Neither run installs packages."),
+			"Jump to Details to see emerge stop on an invalid LLVM dependency and Arise propose 142 actions with 13 deferred. Both previews used copies of the same damaged records. System load varied, so compare the plans here and use the timing trials for speed."),
 		("Repair the records with Arise alone", ("repair",),
 			"Arise finds 18 invalid fields, previews a repair from a trusted snapshot, and applies the reviewed plan. It checks the database and plans @world again without calling emerge. Eight packages still need rebuilding."),
 	)
