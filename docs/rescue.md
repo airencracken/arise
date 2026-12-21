@@ -10,7 +10,7 @@
 | A completed update | [Preview a rollback](#preview-a-rollback) |
 | Local configuration | [Recover a previous file](#recover-a-previous-file) |
 
-These instructions use Arise 0.1.5 unless stated otherwise.
+These instructions use Arise 0.1.6 unless stated otherwise.
 Back up the
 installed database, configuration, resume files, and journals before repair.
 **On 0.0.64 a recovery preview can apply changes.**
@@ -21,19 +21,19 @@ If emerge starts but cannot resolve a world update, follow the
 ## Get Arise without emerge
 
 On amd64, you can run Arise directly from a trusted live environment.
-Download the [static 0.1.5 archive for Linux amd64](https://github.com/airencracken/arise/releases/download/v0.1.5/arise-bin-0.1.5-linux-amd64.tar.xz)
-from the [GitHub release](https://github.com/airencracken/arise/releases/tag/v0.1.5)
+Download the [static 0.1.6 archive for Linux amd64](https://github.com/airencracken/arise/releases/download/v0.1.6/arise-bin-0.1.6-linux-amd64.tar.xz)
+from the [GitHub release](https://github.com/airencracken/arise/releases/tag/v0.1.6)
 on a working machine. Transfer it to a fresh directory on the rescue
 system. In that directory, verify the archive before extracting it.
 
 ```sh
-printf '%s  %s\n' 2d8eaef22d01fe8bf75a71f80ceab9e00fff0aeef0369e9f713308d4d44adbd5 arise-bin-0.1.5-linux-amd64.tar.xz | sha256sum -c - &&
-tar -xJf arise-bin-0.1.5-linux-amd64.tar.xz arise-bin-0.1.5-linux-amd64/arise &&
-./arise-bin-0.1.5-linux-amd64/arise --version
+printf '%s  %s\n' 3652c2473884e616b9aa88fa4a64f4a82d3c585fcff76e853cdb16f5d5844fd9 arise-bin-0.1.6-linux-amd64.tar.xz | sha256sum -c - &&
+tar -xJf arise-bin-0.1.6-linux-amd64.tar.xz arise-bin-0.1.6-linux-amd64/arise &&
+./arise-bin-0.1.6-linux-amd64/arise --version
 ```
 
 Stop if verification or extraction fails. After a successful check, use
-`./arise-bin-0.1.5-linux-amd64/arise` in place of `arise` in the
+`./arise-bin-0.1.6-linux-amd64/arise` in place of `arise` in the
 [read-only checks](#start-when-emerge-cannot-run). On a live USB, mount
 the target filesystems first and set both roots to the mount point.
 No overlay, Python installation, or working chroot is needed for those checks.
@@ -82,7 +82,7 @@ Piped answers cannot approve a repair. For automation, use the
 
 ## Test the repaired program
 
-**Arise 0.1.5** distinguishes static checks from functional tests.
+**Arise 0.1.6** distinguishes static checks from functional tests.
 A clean database can coexist with a broken compiler. Guided rescue prints
 suggested tests for supported packages after a repair. Running them is
 a separate decision.
@@ -373,7 +373,7 @@ arise doctor deps --suggest
 arise doctor deps --without virtual/example-1 virtual/other-2
 ```
 
-Arise 0.1.5 groups version, slot/subslot binding, and USE failures
+Arise 0.1.6 groups version, slot/subslot binding, and USE failures
 under **Installed providers outside recorded requirements**. Use
 `arise --verbose doctor deps` to see the consumers or read
 `provider_conflicts` in the JSON from `doctor deps` or `doctor rescue`.
@@ -1146,7 +1146,7 @@ symbols imported by versioned Clang drivers. It works with a mounted
 Status 1 means the inspection failed or found a problem. Static drivers
 and drivers that delegate registration can require manual verification.
 
-Arise 0.1.5 lists the affected slots in a rebuild preview when
+Arise 0.1.6 lists the affected slots in a rebuild preview when
 inspection finds missing backends. JSON includes `rebuild_preview_targets`
 in that case. A missing file, unreadable driver, or indirect linkage alone
 does not qualify. The preview requires a suitable repository on the
