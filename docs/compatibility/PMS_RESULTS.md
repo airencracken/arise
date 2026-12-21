@@ -1,8 +1,8 @@
 # PMS test results
 
-The [tested source](https://github.com/airencracken/arise/tree/7193350051bf196f6e88cf9051a5fced440d2567)
-is [Arise 0.1.4](https://github.com/airencracken/arise/releases/tag/v0.1.4) for EAPIs 7, 8, and 9. It uses
-[Gentooling 4aa7e99](https://github.com/airencracken/gentooling/tree/4aa7e99f9a436ccd6d08046cf54c07c46b51589b).
+We tested [Arise 0.1.5 at 0c20c80](https://github.com/airencracken/arise/tree/0c20c8078cb0f4a61e07d97a59fc036d237bd6b7)
+with [Gentooling a83c448](https://github.com/airencracken/gentooling/tree/a83c44802d202a8a7a0340a93e01979edc6809ae)
+for EAPIs 7, 8, and 9.
 The [chapter review](PMS_REVIEW.md#review-prose-by-chapter) is complete.
 The [release criteria](PMS.md#release-criteria) still apply.
 
@@ -218,7 +218,7 @@ Use the audit scripts and manifests from the same revision as this report. Put t
 [7](https://projects.gentoo.org/pms/7/pms.html),
 [8](https://projects.gentoo.org/pms/8/pms.html), and
 [9](https://projects.gentoo.org/pms/9/pms.html) in `spec/` as `pms7.html`,
-`pms8.html` and `pms9.html`. The [source hashes](PMS_REVIEW.md#before-claiming-compliance)
+`pms8.html`, and `pms9.html`. The [source hashes](PMS_REVIEW.md#before-claiming-compliance)
 identify the snapshots. Choose a new output filename for each replay.
 
 ```sh
@@ -245,18 +245,21 @@ suite and [guest checks](PMS.md#check-installed-files) run separately.
 ```sh
 go mod verify &&
 make build test-worker &&
-TEST_TIMEOUT=480s GOFLAGS="-race -p=6 -parallel=8 -json" make -s test > events.jsonl &&
+TEST_TIMEOUT=900s GOFLAGS="-race -p=6 -parallel=8 -json" make -s test > events.jsonl &&
 make test-pms test-interop test-recovery
 ```
 
-The race detector run passed in 90 Go packages. Each package had an
-8-minute timeout. The separate guest runs used static test binaries.
+The race detector run passed in 93 Go packages with a 15-minute timeout
+per package. The separate guest runs used static test binaries.
 
-Five tests outside the three suites skipped in the race-enabled run. The
-external binhost and package cache tests passed separately against
-18,770 index entries and one local archive. The unprivileged worker passed
-inside the guest. The other two entries were a subprocess helper and a
-retired test for a relocated rebuild function.
+Six tests outside the three suites skipped in the race run. Three passed
+separately with a saved binhost index of 18,958 entries and three signed
+archives for Clang, Firefox, and htop. The tests verified the signatures,
+compared local lookups with a full inventory, and checked the install plans.
+They did not install those archives. The unprivileged worker passed in a
+guest where the `portage` user could not traverse the launch directory.
+The other two entries were a subprocess helper and a retired test for
+a relocated rebuild function.
 
 Use [the exporter](../../scripts/pms_evidence.py) with `events.jsonl`,
 the verbose guest log, and a new, empty output directory. It rejects failed
@@ -266,23 +269,26 @@ files before sharing them.
 ## Packaging rehearsal
 
 The [publisher](https://github.com/airencracken/arise-release/tree/dee3bc5d6c37b65f7c6bee0c424f309e0ae7f1d4)
-ran the full audit on the release commit and replayed it before tagging.
-Portage tested the source ebuild and installed the binary ebuild in an
-offline namespace. Arise then [built and installed itself](../../internal/rebuild/self_host_live_test.go)
-with `USE=test` in a disposable root. The installed binary reported
-`0.1.4`. The test also checked the completion script and saved environment.
+ran the full audit on the pinned commit. We replayed the exported events
+and guest logs separately. Portage tested the source ebuild and installed
+the binary ebuild in an offline Bubblewrap namespace. Portage could not
+create additional nested namespaces inside it.
 
-We previewed `arise -pu sys-apps/arise` with versions 0.1.0 through 0.1.4
-against the [verified overlay](https://github.com/airencracken/arise-overlay/tree/5fc6ac4a8cbc192b0a84753a5de99f5afef5c058)
-and an installed 0.1.3. With `sys-apps/arise ~amd64` in
-`package.accept_keywords`, all five proposed the single upgrade to 0.1.4.
-With stable keywords alone, all five proposed zero actions. All ten
+Arise then [built and installed itself](../../internal/rebuild/self_host_live_test.go)
+with `USE=test` in a disposable root. The installed binary reported
+`0.1.5`. The test also checked the completion script and saved environment.
+
+We previewed `arise -pu sys-apps/arise` with versions 0.1.0 through 0.1.5
+against overlay commit `56c1c3f` and an installed 0.1.4.
+With `sys-apps/arise ~amd64` in `package.accept_keywords`, all six
+proposed the single upgrade to 0.1.5. With stable keywords alone,
+all six proposed zero actions. All twelve
 previews reported the same 39 pre-existing dependency findings.
 
-The [0.1.4 release notes](../releases/0.1.4.md) compare the old and
-new post-install lookups on the same eight preserved library paths.
-A separate regression test checks that the full scan still finds
-consumers missing from the installed linkage records.
+The [rescue launcher checks](../../scripts/rescue_launch.py) ran the
+extracted binary with Python missing, with a broken Python symlink, and
+with a working launcher. Phase queries also worked after the launcher
+was replaced or removed during a build.
 
 [Verify the static download](../rescue.md#get-arise-without-emerge)
 before using it for recovery.
