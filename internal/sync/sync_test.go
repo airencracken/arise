@@ -1077,6 +1077,27 @@ func TestDescriptionFromMetadataHandlesQuotedAndAdversarialValues(t *testing.T) 
 	}
 }
 
+func TestPackageChangeKindTracksDisplayedReleaseWithLiveEbuild(t *testing.T) {
+	before := []string{"0.1.3", "0.1.4", "9999"}
+	after := []string{"0.1.4", "0.1.5", "9999"}
+	for _, tc := range []struct {
+		name          string
+		before, after []string
+		want          string
+	}{
+		{"rolling upgrade", before, after, "upgrade"},
+		{"rolling downgrade", after, before, "downgrade"},
+		{"older release replaced", before, []string{"0.1.2", "0.1.4", "9999"}, "changed"},
+		{"live only", []string{"9999"}, []string{"9999"}, "changed"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := packageChangeKind(tc.before, tc.after); got != tc.want {
+				t.Fatalf("%v -> %v: got %q, want %q", tc.before, tc.after, got, tc.want)
+			}
+		})
+	}
+}
+
 func TestPackageChangeKindHandlesLiveEbuildAlongsideReleaseGrowth(t *testing.T) {
 	before := []string{"0.0.2", "9999"}
 	after := []string{"0.0.2", "0.0.3", "9999"}

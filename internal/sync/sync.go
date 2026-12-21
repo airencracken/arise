@@ -467,7 +467,7 @@ func treePackageDescription(newTree, oldTree *object.Tree, cp string, before, af
 	if tree == nil || len(versions) == 0 {
 		return ""
 	}
-	version := preferredDisplayVersion(versions)
+	version := DisplayVersion(versions)
 	for _, path := range []string{
 		"metadata/md5-cache/" + cp + "-" + version,
 		packageEbuildPath(cp, version),
@@ -592,8 +592,8 @@ func packageChangeKind(before, after []string) string {
 	case versionsContain(before, after):
 		return "worse"
 	default:
-		oldBest, oldErr := atom.ParseVersion(before[len(before)-1])
-		newBest, newErr := atom.ParseVersion(after[len(after)-1])
+		oldBest, oldErr := atom.ParseVersion(DisplayVersion(before))
+		newBest, newErr := atom.ParseVersion(DisplayVersion(after))
 		if oldErr == nil && newErr == nil {
 			if comparison := newBest.Compare(oldBest); comparison > 0 {
 				return "upgrade"
@@ -925,10 +925,12 @@ func snapshotPackageDescription(snapshot repositoryEbuildSnapshot, cp string, ve
 	if len(versions) == 0 {
 		return ""
 	}
-	return snapshot.Description[cp+"-"+preferredDisplayVersion(versions)]
+	return snapshot.Description[cp+"-"+DisplayVersion(versions)]
 }
 
-func preferredDisplayVersion(versions []string) string {
+// DisplayVersion selects the highest release from an ascending version list,
+// falling back to the live 9999 ebuild only when no release exists.
+func DisplayVersion(versions []string) string {
 	for index := len(versions) - 1; index >= 0; index-- {
 		if versions[index] != "9999" {
 			return versions[index]

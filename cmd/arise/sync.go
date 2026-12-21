@@ -284,7 +284,7 @@ func printPackageChanges(w io.Writer, changes sync.ChangeSummary) {
 		tag := formatEixTag("C", color.BoldYellow)
 		cp := formatEixPackageName(change.CP)
 		relation := color.Yellow("==")
-		versions := bestVersion(change.After)
+		versions := sync.DisplayVersion(change.After)
 		switch change.Kind {
 		case "new":
 			tag = formatEixTag("N", color.BoldGreen)
@@ -292,7 +292,7 @@ func printPackageChanges(w io.Writer, changes sync.ChangeSummary) {
 		case "removed":
 			tag = formatEixTag("D", color.BoldRed)
 			relation = color.BoldRed("<<")
-			versions = bestVersion(change.Before)
+			versions = sync.DisplayVersion(change.Before)
 		case "upgrade":
 			tag = formatEixTag("U", color.ReverseBoldCyan)
 			versions = formatBestVersionTransition(change.Before, change.After)
@@ -331,19 +331,7 @@ func formatEixPackageName(cp string) string {
 }
 
 func formatBestVersionTransition(before, after []string) string {
-	return bestVersion(before) + " -> " + bestVersion(after)
-}
-
-func bestVersion(versions []string) string {
-	for index := len(versions) - 1; index >= 0; index-- {
-		if versions[index] != "9999" {
-			return versions[index]
-		}
-	}
-	if len(versions) == 0 {
-		return ""
-	}
-	return versions[len(versions)-1]
+	return sync.DisplayVersion(before) + " -> " + sync.DisplayVersion(after)
 }
 
 func selectSyncTargets(targets []repositorySyncTarget, requested []string) ([]repositorySyncTarget, error) {
