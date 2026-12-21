@@ -1,6 +1,7 @@
 # PMS test results
 
-We tested [Arise 0.1.5 at 0c20c80](https://github.com/airencracken/arise/tree/0c20c8078cb0f4a61e07d97a59fc036d237bd6b7)
+We tested [Arise 0.1.5](https://github.com/airencracken/arise/releases/tag/v0.1.5)
+at [0c20c80](https://github.com/airencracken/arise/tree/0c20c8078cb0f4a61e07d97a59fc036d237bd6b7)
 with [Gentooling a83c448](https://github.com/airencracken/gentooling/tree/a83c44802d202a8a7a0340a93e01979edc6809ae)
 for EAPIs 7, 8, and 9.
 The [chapter review](PMS_REVIEW.md#review-prose-by-chapter) is complete.
@@ -279,7 +280,8 @@ with `USE=test` in a disposable root. The installed binary reported
 `0.1.5`. The test also checked the completion script and saved environment.
 
 We previewed `arise -pu sys-apps/arise` with versions 0.1.0 through 0.1.5
-against overlay commit `56c1c3f` and an installed 0.1.4.
+against [overlay commit 56c1c3f](https://github.com/airencracken/arise-overlay/tree/56c1c3f8a4a07eb3fee166894a7611383f043f3c)
+and an installed 0.1.4.
 With `sys-apps/arise ~amd64` in `package.accept_keywords`, all six
 proposed the single upgrade to 0.1.5. With stable keywords alone,
 all six proposed zero actions. All twelve

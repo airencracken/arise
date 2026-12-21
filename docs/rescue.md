@@ -21,19 +21,19 @@ If emerge starts but cannot resolve a world update, follow the
 ## Get Arise without emerge
 
 On amd64, you can run Arise directly from a trusted live environment.
-Download the [static 0.1.4 archive for Linux amd64](https://github.com/airencracken/arise/releases/download/v0.1.4/arise-bin-0.1.4-linux-amd64.tar.xz)
-from the [GitHub release](https://github.com/airencracken/arise/releases/tag/v0.1.4)
+Download the [static 0.1.5 archive for Linux amd64](https://github.com/airencracken/arise/releases/download/v0.1.5/arise-bin-0.1.5-linux-amd64.tar.xz)
+from the [GitHub release](https://github.com/airencracken/arise/releases/tag/v0.1.5)
 on a working machine. Transfer it to a fresh directory on the rescue
 system. In that directory, verify the archive before extracting it.
 
 ```sh
-printf '%s  %s\n' 83c43dea92691099a160f72ac6c9a354b2b109267b522057f7d2ddaff2a16b13 arise-bin-0.1.4-linux-amd64.tar.xz | sha256sum -c - &&
-tar -xJf arise-bin-0.1.4-linux-amd64.tar.xz arise-bin-0.1.4-linux-amd64/arise &&
-./arise-bin-0.1.4-linux-amd64/arise --version
+printf '%s  %s\n' 2d8eaef22d01fe8bf75a71f80ceab9e00fff0aeef0369e9f713308d4d44adbd5 arise-bin-0.1.5-linux-amd64.tar.xz | sha256sum -c - &&
+tar -xJf arise-bin-0.1.5-linux-amd64.tar.xz arise-bin-0.1.5-linux-amd64/arise &&
+./arise-bin-0.1.5-linux-amd64/arise --version
 ```
 
 Stop if verification or extraction fails. After a successful check, use
-`./arise-bin-0.1.4-linux-amd64/arise` in place of `arise` in the
+`./arise-bin-0.1.5-linux-amd64/arise` in place of `arise` in the
 [read-only checks](#start-when-emerge-cannot-run). On a live USB, mount
 the target filesystems first and set both roots to the mount point.
 No overlay, Python installation, or working chroot is needed for those checks.
