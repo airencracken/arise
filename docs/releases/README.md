@@ -1,9 +1,12 @@
 # Releases
 
+[Arise 0.1.6](0.1.6.md) fixes upgrade and downgrade markers in `arise sync`
+for packages with a live `9999` ebuild.
+[Download the release](https://github.com/airencracken/arise/releases/tag/v0.1.6)
+or [install from the overlay](../../README.md#install).
+
 [Arise 0.1.5](0.1.5.md) explains blocked updates, compares build costs,
 and keeps version queries working from private rescue directories.
-[Download the release](https://github.com/airencracken/arise/releases/tag/v0.1.5)
-or [install from the overlay](../../README.md#install).
 
 [Arise 0.1.4](0.1.4.md) speeds up the preserved-library summary and
 removes a redundant prefix from package messages.

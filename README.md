@@ -61,7 +61,7 @@ bootstrap the replacement using Portage:
 
 ```sh
 emaint sync -r arise-overlay
-emerge -1 =sys-apps/arise-0.1.5
+emerge -1 =sys-apps/arise-0.1.6
 arise index
 ```
 
