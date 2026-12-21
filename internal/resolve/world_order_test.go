@@ -45,6 +45,69 @@ func TestWorldOrderRetry(t *testing.T) {
 	}
 }
 
+// Firefox's compiler choice cannot repair a conflict between the old
+// Firefox removal hooks and the new language pack. Rewinding that choice
+// used to add an unrelated Rust build to the rejected proposal.
+func TestWorldCycleKeepsUnrelatedCompiler(t *testing.T) {
+	g, c := worldOrderFixture("~cat/lib-1")
+	c.WorldSet.Entries = []string{"cat/client"}
+	compiler := pkg(g, "cat/prebuilt", "1", "0", "0", true, nil)
+	compiler.InstalledEAPI, compiler.InstalledDepsKnown = "8", true
+	pkg(g, "cat/source", "1", "0", "0", false, nil).EAPI = "8"
+	for _, v := range g.Packages["cat/client"].Versions {
+		if !v.Installed {
+			v.Rdepend += " || ( cat/prebuilt cat/source )"
+		}
+	}
+	res, err := Resolve(g, []string{"@world"}, c)
+	if err != nil || res.Verified || !res.ReplacementCycle || len(res.Conflicts) == 0 {
+		t.Fatalf("lost replacement conflict: %v %+v", err, res)
+	}
+	if len(res.Install) != 2 || res.BacktrackLevel != 0 {
+		t.Fatalf("unexpected proposals after cycle: %d actions, decisions %+v", len(res.Install), res.DecisionHistory)
+	}
+}
+
+func TestWorldCycleRetriesLinkedProvider(t *testing.T) {
+	g, c := worldOrderFixture("~cat/lib-1")
+	c.WorldSet.Entries = []string{"cat/client"}
+	pkg(g, "cat/alternative", "1", "0", "0", false, nil).EAPI = "8"
+	for _, v := range g.Packages["cat/client"].Versions {
+		if !v.Installed {
+			v.Rdepend = "|| ( ~cat/lib-2 cat/alternative )"
+		}
+	}
+	res, err := Resolve(g, []string{"@world"}, c)
+	if err != nil || !res.Verified || len(res.Install) != 2 || res.Install[0].Atom.CP() != "cat/alternative" || res.BacktrackLevel == 0 {
+		t.Fatalf("missed provider that avoids replacement: %v %+v", err, res)
+	}
+}
+
+// Replacing the editor with another alternative does not change a
+// separate, pinned pair. Both conflicts must remain visible for rescue.
+func TestWorldCycleIndependentPairs(t *testing.T) {
+	g, c := worldOrderFixture("~cat/lib-1")
+	c.WorldSet.Entries = []string{"cat/client", "cat/editor"}
+	for _, cp := range []string{"cat/editor", "cat/core"} {
+		old := pkg(g, cp, "1", "0", "1", true, nil)
+		old.InstalledEAPI, old.InstalledDepsKnown = "8", true
+		next := pkg(g, cp, "2", "0", "2", false, nil)
+		next.EAPI, next.DependencyMetadataKnown = "8", true
+		if cp == "cat/editor" {
+			old.InstalledRdepend = "~cat/core-1"
+			next.Rdepend = "|| ( ~cat/core-2 cat/other )"
+		}
+	}
+	pkg(g, "cat/other", "1", "0", "0", false, nil).EAPI = "8"
+	res, err := Resolve(g, []string{"@world"}, c)
+	if err != nil || res.Verified || !res.ReplacementCycle || len(res.Conflicts) != 2 || len(res.Install) != 4 {
+		t.Fatalf("lost independent conflicts: %v %+v", err, res)
+	}
+	if res.BacktrackLevel != 0 {
+		t.Fatalf("rewound an independent choice: %+v", res.DecisionHistory)
+	}
+}
+
 func TestWorldOrderPreservesRequests(t *testing.T) {
 	for _, tc := range []string{"analysis", "explicit", "pinned", "system", "empty remainder", "resume", "repair", "unrelated failure"} {
 		t.Run(tc, func(t *testing.T) {

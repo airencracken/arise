@@ -1397,7 +1397,7 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 			}
 			return VerificationFailed
 		}(),
-		retryChoices:     r.replayForConflicts(),
+		retryChoices:     r.replayForConflicts(order.subjects),
 		worldHolds:       order.holds,
 		cycleConsumers:   order.consumers,
 		ReplacementCycle: order.cycle,
@@ -7530,7 +7530,7 @@ func (r *resolver) buildResult() (*ResolveResult, error) {
 		ConflictDetails:    r.conflictDetails,
 		DecisionLedger:     r.buildDecisionLedger(install, uninstall),
 		Verification:       verification,
-		retryChoices:       r.replayForConflicts(),
+		retryChoices:       r.replayForConflicts(nil),
 	}, nil
 }
 

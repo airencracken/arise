@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"slices"
 	"sort"
 	"strings"
 
@@ -42,6 +43,7 @@ type worldOrderEvidence struct {
 	holds     map[worldSlot]bool
 	consumers []string
 	cycle     bool
+	subjects  map[string]bool
 }
 
 // Only an update of the entire world may retain installed versions on a
@@ -107,9 +109,10 @@ func (r *resolver) worldOrderAlternatives(targets []string, roots []*atom.Atom, 
 		sort.Strings(cpvs)
 		return worldOrderEvidence{consumers: cpvs}
 	}
+	order := worldOrderEvidence{cycle: true, subjects: r.cycleChoices(actions, component, groups)}
 	held := r.holdWorldProviders(actions, providers, members)
 	if len(held) == 0 || len(held) == len(actions) {
-		return worldOrderEvidence{cycle: true}
+		return order
 	}
 	for _, root := range roots {
 		for slot := range held {
@@ -118,15 +121,74 @@ func (r *resolver) worldOrderAlternatives(targets []string, roots []*atom.Atom, 
 			}
 			node := r.installedNode(slot.cp, DomainROOT)
 			if node == nil {
-				return worldOrderEvidence{cycle: true}
+				return order
 			}
 			old := node.GetInstalledVersionForSlot(slot.slot)
 			if old == nil || !versionAtomMatches(node.Atom, root, old, installedFlags(old)) {
-				return worldOrderEvidence{cycle: true}
+				return order
 			}
 		}
 	}
-	return worldOrderEvidence{holds: held, cycle: true}
+	order.holds = held
+	return order
+}
+
+// Every failed component must be resolved. Start with the one with the
+// fewest remaining choices, then recompute after each replay. Walk only
+// planned parents: following every installed reverse dependency can turn
+// an unrelated compiler or libc choice into a candidate for every cycle.
+func (r *resolver) cycleChoices(actions []PkgAction, component []int, groups [][]int) map[string]bool {
+	planned := make(map[string]bool, len(actions))
+	for _, a := range actions {
+		planned[a.Atom.CP()] = true
+	}
+	var best map[string]bool
+	fewest := len(r.replayChoices) + 1
+	seen := make(map[int]bool)
+	for _, i := range r.phaseFailures {
+		id := component[i]
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		related := make(map[string]bool)
+		var queue []string
+		for _, j := range groups[id] {
+			cp := actions[j].Atom.CP()
+			queue = append(queue, cp)
+			related[cp] = true
+		}
+		for len(queue) > 0 {
+			cp := queue[0]
+			queue = queue[1:]
+			for _, origin := range r.dependencyProvenance[cp] {
+				if planned[origin.parent] && !related[origin.parent] {
+					related[origin.parent] = true
+					queue = append(queue, origin.parent)
+				}
+			}
+		}
+		count := 0
+		for _, choice := range r.replayChoices {
+			pos := slices.Index(choice.order, choice.chosen)
+			if pos < 0 || pos+1 == len(choice.order) {
+				continue
+			}
+			for _, cp := range choice.subjects {
+				if related[cp] {
+					count++
+					break
+				}
+			}
+		}
+		if count < fewest {
+			best, fewest = related, count
+		}
+		if fewest == 0 {
+			break
+		}
+	}
+	return best
 }
 
 func (r *resolver) holdWorldProviders(actions []PkgAction, providers, members []int) map[worldSlot]bool {
