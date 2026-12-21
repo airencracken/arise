@@ -5,12 +5,12 @@
 | Python or emerge | [Check the runtime](#start-when-emerge-cannot-run) |
 | The shell on a mounted system | [Check files against a detached stage3](#restore-missing-build-tools-from-a-detached-stage3) |
 | An interrupted upgrade | [Check queues and journals](#find-the-first-failing-layer) |
-| An upgrade needs a version that left the tree | [Search local Git history](stuck-updates.md#find-a-missing-intermediate-version) (development build) |
+| An upgrade needs a version that left the tree | [Search local Git history](stuck-updates.md#find-a-missing-intermediate-version) |
 | Installed metadata | [Review dependency repairs](#repair-installed-dependencies) |
 | A completed update | [Preview a rollback](#preview-a-rollback) |
 | Local configuration | [Recover a previous file](#recover-a-previous-file) |
 
-These instructions use Arise 0.1.4 unless stated otherwise.
+These instructions use Arise 0.1.5 unless stated otherwise.
 Back up the
 installed database, configuration, resume files, and journals before repair.
 **On 0.0.64 a recovery preview can apply changes.**
@@ -82,7 +82,7 @@ Piped answers cannot approve a repair. For automation, use the
 
 ## Test the repaired program
 
-**Arise 0.1.4** distinguishes static checks from functional tests.
+**Arise 0.1.5** distinguishes static checks from functional tests.
 A clean database can coexist with a broken compiler. Guided rescue prints
 suggested tests for supported packages after a repair. Running them is
 a separate decision.
@@ -169,7 +169,7 @@ the dependency plan again before applying a skip. Mutating resumes refuse
 use the cleaner's own resume command.
 
 If the original world update held back a library, its consumers may
-still be queued for rebuilds. The development build keeps an installed
+still be queued for rebuilds. Arise keeps an installed
 library that already satisfies a `:=` dependency on resume. A newer
 subslot in the repository alone does not require an upgrade. A saved
 library replacement or a newly required version still goes through the
@@ -185,7 +185,7 @@ selections. Inspect the file and its selections before finalizing it.
 
 If an older Arise stopped at a `.keep_` file, leave the files in place.
 Earlier versions used an underscore before the slot where Portage uses a
-hyphen. The development build can reuse an empty marker when the package
+hyphen. Arise can reuse an empty marker when the package
 still owns its unchanged older counterpart and the incoming file matches.
 Check any remaining collision with `arise installed --owner PATH` before
 making changes. A preview checks the queue. File checks happen after staging.
@@ -373,7 +373,7 @@ arise doctor deps --suggest
 arise doctor deps --without virtual/example-1 virtual/other-2
 ```
 
-Arise 0.1.4 groups version, slot/subslot binding, and USE failures
+Arise 0.1.5 groups version, slot/subslot binding, and USE failures
 under **Installed providers outside recorded requirements**. Use
 `arise --verbose doctor deps` to see the consumers or read
 `provider_conflicts` in the JSON from `doctor deps` or `doctor rescue`.
@@ -1146,7 +1146,7 @@ symbols imported by versioned Clang drivers. It works with a mounted
 Status 1 means the inspection failed or found a problem. Static drivers
 and drivers that delegate registration can require manual verification.
 
-Arise 0.1.4 lists the affected slots in a rebuild preview when
+Arise 0.1.5 lists the affected slots in a rebuild preview when
 inspection finds missing backends. JSON includes `rebuild_preview_targets`
 in that case. A missing file, unreadable driver, or indirect linkage alone
 does not qualify. The preview requires a suitable repository on the

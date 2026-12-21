@@ -61,7 +61,7 @@ bootstrap the replacement using Portage:
 
 ```sh
 emaint sync -r arise-overlay
-emerge -1 =sys-apps/arise-0.1.4
+emerge -1 =sys-apps/arise-0.1.5
 arise index
 ```
 
@@ -86,13 +86,13 @@ the overlay. Installing Arise does not refresh that index automatically.
 | See which packages finished in the last Arise run | `arise --verbose history transactions --limit 1` |
 | See recent changes | `arise history --since 7d` |
 | Compare this installation with its [last recorded world update](docs/stuck-updates.md#what-changed-since-the-last-world-update) | `arise history changes` |
-| [Find missed migration instructions](docs/stuck-updates.md#review-a-news-migration) (development build) | `arise news plan --since 1y` |
-| [Check live merge times](docs/history.md#check-a-running-merge) from another terminal (development build) | `arise history current` |
-| [Find world selections with costly dependencies](docs/history.md#review-world-selections) (development build) | `arise audit world --sort indirect` |
-| [Review large or slow builds](docs/history.md#review-world-selections) (development build) | `arise audit world --sort review` |
-| [Estimate binary savings for the next update](docs/history.md#compare-an-update-plan) (development build) | `arise audit plan @world` |
-| [Compare cached and hosted binaries](docs/history.md#compare-binary-packages) (development build) | `arise audit binary --binaries --binhost configured firefox` |
-| [Find a missing intermediate version](docs/stuck-updates.md#find-a-missing-intermediate-version) in local Git history (development build) | `arise rescue history =app-misc/tool-3` |
+| [Find missed migration instructions](docs/stuck-updates.md#review-a-news-migration) | `arise news plan --since 1y` |
+| [Check live merge times](docs/history.md#check-a-running-merge) from another terminal | `arise history current` |
+| [Find world selections with costly dependencies](docs/history.md#review-world-selections) | `arise audit world --sort indirect` |
+| [Review large or slow builds](docs/history.md#review-world-selections) | `arise audit world --sort review` |
+| [Estimate binary savings for the next update](docs/history.md#compare-an-update-plan) | `arise audit plan @world` |
+| [Compare cached and hosted binaries](docs/history.md#compare-binary-packages) | `arise audit binary --binaries --binhost configured firefox` |
+| [Find a missing intermediate version](docs/stuck-updates.md#find-a-missing-intermediate-version) in local Git history | `arise rescue history =app-misc/tool-3` |
 | Check shared libraries without running installed programs | `arise doctor linkage` |
 | Check for an interrupted transaction | `arise recover status` |
 

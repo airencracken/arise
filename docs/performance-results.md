@@ -69,8 +69,8 @@ emerge use `--complete-graph --backtrack=100`. The comparison checks
 package versions and action types. Order and internal checks can differ.
 
 **How to read the times.** Search and planning show individual warm runs, separate from
-the medians on this page. We used Arise 0.1.0, Portage 3.0.82.2, and
-pkgcore 0.12.47 on a Ryzen 7 PRO 4750U with an empty installed database
+the medians on this page. We used Arise 0.1.5, Portage 3.0.83, and
+pkgcore 0.12.51 on a Ryzen 7 PRO 4750U with an empty installed database
 in isolated roots. Each workload ran once to warm caches and once to
 record. We timed process startup through exit, including output, with
 no downloads, compilation, or installation.
@@ -108,16 +108,16 @@ lookups in this scripted workflow.
 | OpenMP workflow | Diagnostic file reads | Output bytes in one run |
 | --- | ---: | ---: |
 | 0.1.4 text | 1 | 1,298 |
-| Development text | 0 | 1,701 |
-| 0.1.4 JSON | 2 | 11,658 |
-| Development JSON | 0 | 12,805 |
+| 0.1.5 text | 0 | 1,701 |
+| 0.1.4 JSON | 2 | 11,656 |
+| 0.1.5 JSON | 0 | 12,805 |
 
 The old text named the move. The script read the keyword file to find
 the rule. The JSON workflow also read the repository move because it
 doesn't interpret warning prose. Both workflows check the original file
 again as part of writing. The blocked variant stops before editing.
 
-On the shared text tasks, Arise, Portage 3.0.82.2-r1, and pkgcore 0.12.47
+On the shared text tasks, Arise, Portage 3.0.83-r2, and pkgcore 0.12.51
 each needed one clean preview, then two previews and one edit for a
 separate testing keyword case. The pkgcore script also read the ebuild
 to identify the keyword. The OpenMP fixture is specific to Arise.
@@ -130,18 +130,18 @@ during a live install, or agent token use. See the
 
 ## Equivalent pretend plans and searches
 
-| December 17 recheck | Arise | pkgcore | emerge |
+| December 20 recheck | Arise | pkgcore | emerge |
 |---|---:|---:|---:|
-| Three searches, 10 names | 106.114 ms | 1040.166 ms | 1760.165 ms |
-| Pinned plan, 41 packages | 24.241 ms | 287.222 ms | 1972.796 ms |
+| Three searches, 10 names | 108.831 ms | 1037.201 ms | 1771.070 ms |
+| Pinned plan, 41 packages | 25.111 ms | 291.054 ms | 2008.426 ms |
 
 These are medians of five rounds after one warm-up, reversing tool order
 each round. We timed process startup through exit with output captured by
 pipe. For search we summed the three processes in each round before taking
 the median. Every round matched the names or new package versions for the
-commands above. The [samples](evidence/RECHECK_2026-12-17.json) use the
-development build, separate from the 0.1.0 terminal recordings. The
-pinned plan differs from the world request in the older audit.
+commands above. The [samples](evidence/RECHECK_2026-12-20.json) use
+the same builds and inputs as the search and planning videos.
+The pinned plan differs from the world request in the older audit.
 Run the recorder with `--samples search` or `--samples plan` in the
 corresponding prepared root. Discard round zero. Each row lists the
 commands' elapsed milliseconds in execution order.

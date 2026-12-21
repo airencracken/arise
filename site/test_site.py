@@ -1003,8 +1003,10 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 
 	def test_chart_medians_match_recorded_samples(self):
 		from statistics import median
-		data = json.loads((ROOT / "docs/evidence/RECHECK_2026-12-17.json").read_bytes())
+		data = json.loads((ROOT / "docs/evidence/RECHECK_2026-12-20.json").read_bytes())
 		for name, row, tool in (("search", "Three searches, 10 names", "pquery"), ("plan", "Pinned plan, 41 packages", "pmerge")):
+			capture = json.loads((OUT / f"assets/replays/{name}.json").read_bytes())
+			self.assertEqual(data["versions"][name], capture["versions"])
 			samples = data[name][1:]
 			self.assertEqual(len(samples), 5)
 			times, _ = benchmark_values(row, (1, 2, 3))

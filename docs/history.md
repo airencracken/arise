@@ -334,7 +334,7 @@ layout for one run, use `arise history --format default firefox`.
 
 ## Check a running merge
 
-Use the development build from another terminal during an Arise or Portage
+Open another terminal during an Arise or Portage
 merge. No special flag is needed when starting the upgrade.
 
 ```sh
@@ -437,7 +437,7 @@ logs update on actual package events and do not receive timer spam.
 
 Use `--show-estimates` alone to see timings without changing job order.
 
-## Parallel build order (development)
+## Parallel build order
 
 ```sh
 arise --pretend --jobs=2 --smart-jobs --show-estimates --update --deep @world

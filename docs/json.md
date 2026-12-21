@@ -158,7 +158,7 @@ rebuild scans, sync, index, quickpkg, `config ATOM`, env-update, ldconfig,
 and recovery changes. For example, `arise --json --pretend depclean` returns
 proposed actions with atoms, slots, and reasons. A preview is advisory.
 
-In Arise 0.1.4, check `deferred_updates` on a deep world
+In Arise 0.1.5, check `deferred_updates` on a deep world
 update. If present, `packages` lists the omitted package versions and
 `reasons` explains the phase conflicts in the original proposal.
 `resolution.verified` applies only to the returned actions. Automation
@@ -201,7 +201,7 @@ and operation `rescue-bootstrap`. A successful preview includes `python`
 `library`. Only successful creation adds `directory`. Startup still needs
 a separate check inside the target.
 
-The development command `arise --json rescue history =app-misc/tool-3`
+The command `arise --json rescue history =app-misc/tool-3`
 returns `arise.rescue-history.v1`. Exit 0 means `status` is `direct` or
 `staged`. Inspect `direct_problem`, `active_profile`, and the ordered
 `stages`. Each `target` has `inputs` with the commit, tree IDs, SHA256
@@ -215,7 +215,7 @@ the anchor), and `pack_bytes`. A local mirror needs no pack transfer.
 This [preview](stuck-updates.md#find-a-missing-intermediate-version)
 cannot be approved or applied as a plan.
 
-The development command `arise --json rescue cycles` returns schema 1.
+The command `arise --json rescue cycles` returns schema 1.
 `cycle_consumers` lists the old packages involved directly.
 `temporary_removals` includes their affected dependents in uninstall order.
 `restore_targets` pins replacements for the full `@world` update.
