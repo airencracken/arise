@@ -3,6 +3,10 @@
 Pick the question you need answered. Each row has its own tests. A pass in
 one row says nothing about the others.
 
+The PMS phase-ordering results cover `--strictness=pms`. Since 0.1.7,
+Arise defaults to `portage`. See [when the two modes differ](docs/compatibility/PMS.md#which-mode-these-results-cover)
+before comparing plans.
+
 | Question | Evidence in this tree | Open work |
 | --- | --- | --- |
 | **PMS conformance** — Will an ebuild behave as specified? | `make test-pms` checks profile rules, shell settings, implicit USE flags, and phase behavior separately for EAPIs 7, 8, and 9, plus shared slot and database tests. | Verify the release candidate against the [completed chapter review](docs/compatibility/PMS_REVIEW.md#review-prose-by-chapter) and [recorded tests](docs/compatibility/PMS_RESULTS.md). |

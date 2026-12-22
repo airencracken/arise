@@ -100,6 +100,7 @@ arise doctor deps</code></pre>
 <section class="wrap safeguards standards" id="standards">
 	<h2>How closely does Arise follow Gentoo’s specification?</h2>
 	<div>
+		<p>Arise uses Portage-style ordering by default to handle more rebuild cycles. Use <code>--strictness=pms</code> for the phase ordering tested in the PMS audit. <a href="config.html#plan-strictness">Compare the two modes</a></p>
 		<p>Explore the checks for EAPIs 7, 8, and 9. Trace each result to a test, compare Arise with Portage and pkgcore, and replay the audit on your own machine.</p>
 		<a href="pms-results.html">Review the results</a>
 		<a href="differences.html">See where the tools disagree</a>
