@@ -270,9 +270,10 @@ func (state packageState) available(need *atom.Atom, owner *Package, provider Pa
 		return true
 	}
 	j, installing := t.incoming[packageIdentity(*owner)]
-	// While probing for a forced order, an upgrade can still be queued
-	// unless something else puts it before this consumer.
-	if t.queued != nil && t.priorMatches(i, need, owner) {
+	// Only a deferred or blocked provider can need the old version
+	// instead of the incoming one. Testing whether it can stay queued
+	// walks the whole plan for each distinct provider.
+	if t.queued != nil && (t.blocked[i] || t.deferred[i] != nil) && t.priorMatches(i, need, owner) {
 		at := j
 		if t.consumer != nil {
 			at = *t.consumer

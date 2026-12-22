@@ -34,6 +34,7 @@ type departureCheck struct {
 	flags       map[string]bool
 	incoming    map[string][]int
 	out         map[int][]int
+	prior       map[int][]int // removal prerequisites chosen while planning
 	barriers    *planPrecedence
 	phases      *phaseOrder
 	forced      map[int][]bool
@@ -41,8 +42,7 @@ type departureCheck struct {
 	owners      []departingPackage
 	keep        func(int) bool // hypothetical availability during an ordering probe
 	retirements map[int][]int
-	fixed       bool // order providers without an alternative first
-	choices     bool // then the choices, which can follow those orders
+	choices     []removalNeed // choose providers after fixed requirements
 }
 
 func (d *departureCheck) commits() *planPrecedence {
@@ -171,20 +171,16 @@ func (d *departureCheck) check(p departingPackage) {
 		if p.old.InstalledNoRemovalHooks && !strings.Contains(dep.choiceLabel(), "!!") {
 			continue
 		}
-		if d.fixed && len(dep.choices) > 0 || d.choices && len(dep.choices) == 0 {
+		if positions == nil && p.index >= 0 && len(dep.choices) > 0 {
+			d.choices = append(d.choices, removalNeed{p, dep})
 			continue
 		}
 		waits, ok := d.option([]*DepAtom{dep}, d.provider)
 		if !ok {
 			continue // no usable installed branch to preserve
 		}
-		if p.index >= 0 && len(waits) > 0 && len(dep.choices) > 0 {
-			if positions == nil {
-				waits = d.preferInstalled(dep, waits)
-			}
-			if d.switchProvider(dep, waits) {
-				continue
-			}
+		if p.index >= 0 && len(waits) > 0 && len(dep.choices) > 0 && d.switchProvider(dep, waits) {
+			continue
 		}
 		if positions == nil && p.index < 0 && len(waits) > 0 {
 			rank := d.rank[p.old]
@@ -406,6 +402,10 @@ func (d *departureCheck) order(first, last int) {
 	id, before := ActionIdentity(d.actions[last]), ActionIdentity(d.actions[first])
 	if !slices.Contains(r.departureOrder[id], before) {
 		r.departureOrder[id] = append(r.departureOrder[id], before)
+		if d.prior == nil {
+			d.prior = map[int][]int{}
+		}
+		d.prior[last] = append(d.prior[last], first)
 		if d.out != nil {
 			d.out[first] = append(d.out[first], last)
 		}
@@ -582,23 +582,65 @@ func (d *departureCheck) removedFirst(owner, provider int, old *VersionInfo) boo
 	return true
 }
 
+// Settle choices with only one viable branch before deciding which
+// providers to keep for the flexible ones. A later build requirement
+// can otherwise invalidate a wait that several choices were sharing.
+func (d *departureCheck) orderAlternatives() {
+	pending := d.choices
+	for _, final := range []bool{false, true} {
+		next := pending[:0]
+		for _, need := range pending {
+			p, dep := need.owner, need.dep
+			d.current, d.owner, d.flags = p.old, p.index, installedFlags(p.old)
+			waits, ok := d.option([]*DepAtom{dep}, d.provider)
+			if !ok || len(waits) == 0 {
+				continue
+			}
+			waits, covered := d.preferInstalled(dep, waits)
+			if !covered && !final && len(pending) > 1 && d.anotherProvider(dep, waits) {
+				next = append(next, need)
+				continue
+			}
+			if !d.switchProvider(dep, waits) {
+				for _, i := range waits {
+					d.require(p, dep, i)
+				}
+			}
+		}
+		pending = next
+	}
+}
+
+func (d *departureCheck) anotherProvider(dep *DepAtom, waits []int) bool {
+	_, ok := d.option([]*DepAtom{dep}, func(need *atom.Atom, leaf *DepAtom) ([]int, bool) {
+		w, valid := d.provider(need, leaf)
+		for _, i := range w {
+			if slices.Contains(waits, i) || d.reaches(i, d.owner) && d.forcedBefore(i, d.owner) {
+				return nil, false
+			}
+		}
+		return w, valid
+	})
+	return ok
+}
+
 // A shortest branch can force a cycle even when another installed
 // branch can simply wait. Keep the entire alternative together.
-func (d *departureCheck) preferInstalled(dep *DepAtom, waits []int) []int {
+func (d *departureCheck) preferInstalled(dep *DepAtom, waits []int) ([]int, bool) {
 	if d.out == nil {
 		d.out = d.r.plannedOrderGraph(d.actions)
 	}
 	forced := func(i int) bool {
-		return i < len(d.actions) && (d.departsFirst(i, d.owner) || d.requires(i, d.owner))
+		return d.forcedBefore(i, d.owner)
 	}
 	free := func(i int) bool {
-		return i < len(d.actions) && d.departsFirst(d.owner, i) && !forced(i)
+		return i < len(d.actions) && reachesAction(d.prior, i, func(j int) bool { return j == d.owner }) && !forced(i)
 	}
 	if alternative, ok := d.option([]*DepAtom{dep}, func(need *atom.Atom, leaf *DepAtom) ([]int, bool) {
 		w, ok := d.provider(need, leaf)
 		return w, ok && !slices.ContainsFunc(w, func(i int) bool { return !free(i) })
 	}); ok {
-		return alternative // another requirement already imposes this order
+		return alternative, true // another requirement already imposes this order
 	}
 	// The planned graph includes every possible edge. If each branch looks
 	// circular there, one that the new owner does not need can still wait.
@@ -607,36 +649,29 @@ func (d *departureCheck) preferInstalled(dep *DepAtom, waits []int) []int {
 		forced,
 	} {
 		if !slices.ContainsFunc(waits, circular) {
-			return waits
+			return waits, false
 		}
 		alternative, ok := d.option([]*DepAtom{dep}, func(need *atom.Atom, leaf *DepAtom) ([]int, bool) {
 			w, ok := d.provider(need, leaf)
 			return w, ok && !slices.ContainsFunc(w, circular)
 		})
 		if ok {
-			return alternative
+			return alternative, false
 		}
 	}
-	return waits
+	return waits, false
 }
 
-// departsFirst follows the removal orders already imposed on this plan.
-func (d *departureCheck) departsFirst(first, last int) bool {
-	want := ActionIdentity(d.actions[first])
-	stack := []string{ActionIdentity(d.actions[last])}
-	seen := map[string]bool{}
-	for len(stack) > 0 {
-		id := stack[len(stack)-1]
-		stack = stack[:len(stack)-1]
-		if id == want {
-			return true
-		}
-		if !seen[id] {
-			seen[id] = true
-			stack = append(stack, d.r.departureOrder[id]...)
-		}
-	}
-	return false
+// A provider needed by any predecessor must also arrive before the
+// owner. Use the chosen waits for planning only. Both auditors still
+// derive necessity independently of these scheduling decisions.
+func (d *departureCheck) forcedBefore(first, last int) bool {
+	return first < len(d.actions) && reachesAction(d.prior, last, func(i int) bool {
+		// An old package may itself lose a provider. Its requested
+		// wait cannot bring its own build dependencies ahead of that
+		// provider when the build requires the opposite order.
+		return i == first || d.requires(first, i) && (i == last || !d.requires(last, i))
+	})
 }
 
 // A replacement may need to build against the very upgrade that removes
@@ -705,18 +740,23 @@ func (d *departureCheck) earlier(i, j int) bool {
 }
 
 func (d *departureCheck) reaches(from, to int) bool {
+	return reachesAction(d.out, from, func(i int) bool { return i == to })
+}
+
+func reachesAction(edges map[int][]int, from int, match func(int) bool) bool {
 	stack := []int{from}
 	seen := map[int]bool{}
 	for len(stack) > 0 {
 		i := stack[len(stack)-1]
 		stack = stack[:len(stack)-1]
-		if i == to {
+		if seen[i] {
+			continue
+		}
+		if match(i) {
 			return true
 		}
-		if !seen[i] {
-			seen[i] = true
-			stack = append(stack, d.out[i]...)
-		}
+		seen[i] = true
+		stack = append(stack, edges[i]...)
 	}
 	return false
 }

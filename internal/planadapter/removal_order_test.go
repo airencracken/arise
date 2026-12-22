@@ -1,6 +1,7 @@
 package planadapter
 
 import (
+	"fmt"
 	"math/rand"
 	"slices"
 	"strings"
@@ -14,25 +15,28 @@ import (
 type upgrade struct{ eapi, old, run, build string }
 
 type upgradeSet struct {
-	t       *testing.T
+	t       testing.TB
 	g       *resolve.DepGraph
 	targets []string
 	cfg     resolve.ResolveConfig
 	recipe  []upgrade
 }
 
-func newUpgradeSet(t *testing.T, mode resolve.Strictness, recipe []upgrade) *upgradeSet {
+func newUpgradeSet(t testing.TB, mode resolve.Strictness, recipe []upgrade) *upgradeSet {
 	s := &upgradeSet{t: t, g: resolve.NewDepGraph(), cfg: resolve.DefaultResolveConfig(), recipe: recipe}
 	s.cfg.Update, s.cfg.Strictness = true, mode
 	for i, u := range recipe {
-		cp := upgradeName(i)
-		old := s.g.AddVersionFromRepository(cp, "1", "0", "1", true, nil, "amd64", "test")
-		old.InstalledEAPI, old.InstalledDepsKnown, old.InstalledRdepend = "8", true, u.old
-		next := s.g.AddVersionFromRepository(cp, "2", "0", "2", false, nil, "amd64", "test")
-		next.EAPI, next.DependencyMetadataKnown, next.Rdepend, next.Depend = u.eapi, true, u.run, u.build
-		s.targets = append(s.targets, "="+cp+"-2")
+		s.add(upgradeName(i), u)
 	}
 	return s
+}
+
+func (s *upgradeSet) add(cp string, u upgrade) {
+	old := s.g.AddVersionFromRepository(cp, "1", "0", "1", true, nil, "amd64", "test")
+	old.InstalledEAPI, old.InstalledDepsKnown, old.InstalledRdepend = "8", true, u.old
+	next := s.g.AddVersionFromRepository(cp, "2", "0", "2", false, nil, "amd64", "test")
+	next.EAPI, next.DependencyMetadataKnown, next.Rdepend, next.Depend = u.eapi, true, u.run, u.build
+	s.targets = append(s.targets, "="+cp+"-2")
 }
 
 func upgradeName(i int) string { return "cat/" + string(rune('a'+i)) }
@@ -115,6 +119,30 @@ func TestRemovalOrders(t *testing.T) {
 		{"choices that pick each other", both, 0, []upgrade{{"8", "cat/b || ( =cat/c-1 =cat/b-1 )", "cat/b", ""}, {"7", "cat/a", "", ""}, {"8", "|| ( =cat/a-1 =cat/b-1 )", "", ""}}},
 		// a cannot build until c's deferred requirement on b is met.
 		{"EAPI 7 deferral", []resolve.Strictness{resolve.StrictnessPortage}, 1, []upgrade{{"8", "=cat/b-1", "", "=cat/c-2"}, {"7", "", "=cat/c-2", ""}, {"7", "", "=cat/b-2", ""}}},
+		// Both of b's providers look circular. The build edge a -> d
+		// and the old hook wait d -> b rule out keeping a, but c can wait.
+		{"overlapping runtime cycles", []resolve.Strictness{resolve.StrictnessPortage}, 0, []upgrade{
+			{"7", "", "=cat/b-2 =cat/d-2", ""},
+			{"7", "|| ( =cat/a-1 =cat/c-1 ) || ( =cat/c-1 =cat/a-1 ) cat/d", "=cat/a-2 =cat/c-2", ""},
+			{"7", "", "=cat/d-2", ""},
+			{"8", "|| ( =cat/b-1 =cat/a-1 ) =cat/c-1", "|| ( =cat/c-2 =cat/a-1 )", "=cat/a-2"},
+		}},
+		// A's fixed wait already covers its choice. Reconsidering it
+		// after C loses its provider can incorrectly delay D past C.
+		{"fixed wait covers a flexible choice", []resolve.Strictness{resolve.StrictnessPortage}, 1, []upgrade{
+			{"8", "=cat/b-1 || ( =cat/d-1 =cat/b-1 )", "=cat/b-2 =cat/c-2", ""},
+			{"7", "|| ( =cat/a-1 =cat/c-1 ) =cat/c-1", "=cat/a-2", ""},
+			{"8", "|| ( =cat/a-1 =cat/b-1 )", "cat/a =cat/b-2", ""},
+			{"8", "cat/a =cat/c-1", "cat/b", ""},
+		}},
+		// A cannot keep its old provider. Its requested wait must not
+		// force C ahead of D, which can still keep C until its hooks finish.
+		{"unavoidable loss leaves another choice", []resolve.Strictness{resolve.StrictnessPortage}, 1, []upgrade{
+			{"8", "|| ( =cat/b-1 =cat/d-1 ) cat/c", "", "=cat/c-2 =cat/d-2"},
+			{"8", "=cat/c-1 =cat/d-1", "=cat/a-2 cat/c cat/d", ""},
+			{"8", "cat/b", "cat/b", ""},
+			{"8", "|| ( =cat/b-1 =cat/c-1 )", "cat/c", ""},
+		}},
 		// Saving b's hooks first would cost c its own.
 		{"one of two losses", []resolve.Strictness{resolve.StrictnessPortage}, 1, []upgrade{
 			{"8", "cat/c cat/d", "cat/b", "=cat/e-2"}, {"8", "=cat/e-1", "=cat/a-2", ""}, {"8", "=cat/a-1", "cat/b =cat/d-2", ""},
@@ -238,4 +266,72 @@ func randomUpgrades(rng *rand.Rand) []upgrade {
 		}
 	}
 	return recipe
+}
+
+// D builds against A-2, so its old hooks must keep B-1. That forces
+// A before B, even though B's own new recipe doesn't require A. Keep
+// C-1 for B, including when two expressions list the choices differently.
+func TestOverlappingRemovalChoices(t *testing.T) {
+	for _, mode := range []resolve.Strictness{resolve.StrictnessPMS, resolve.StrictnessPortage} {
+		for _, extra := range []string{"", " || ( <cat/c-2 <cat/a-2 )"} {
+			s := newUpgradeSet(t, mode, []upgrade{
+				{"8", "", "", ""},
+				{"8", "|| ( =cat/a-1 =cat/c-1 )" + extra, "", ""},
+				{"8", "", "", ""},
+				{"8", "|| ( =cat/b-1 =cat/a-1 )", "", "=cat/a-2"},
+			})
+			r, err := resolve.Resolve(s.g, s.targets, s.cfg)
+			if err != nil || !r.Verified || hookWarnings(r) != 0 {
+				t.Errorf("%s %q: %v %v %v", mode, extra, err, r.Conflicts, r.Warnings)
+				continue
+			}
+			if ok, n := s.audit(r.Install); !ok || n != 0 {
+				t.Errorf("%s: missing provider protection", mode)
+			}
+			// Display order alone cannot protect B's remaining provider.
+			steps := slices.Clone(r.Install)
+			for i := range steps {
+				if steps[i].Atom.CP() == "cat/c" {
+					steps[i].Prerequisites = nil
+				}
+			}
+			if ok, _ := s.audit(steps); ok {
+				t.Errorf("%s: accepted C racing B", mode)
+			}
+		}
+	}
+}
+
+// Hold the indirect replacement cycle constant while growing a separate
+// chain of upgrades whose old and new providers are interchangeable.
+func BenchmarkIndirectRemovalOrder(b *testing.B) {
+	for _, size := range []int{128, 512, 1024} {
+		b.Run(fmt.Sprint(size), func(b *testing.B) {
+			s := newUpgradeSet(b, resolve.StrictnessPortage, []upgrade{
+				{"8", "=cat/b-1", "", "=cat/c-2"},
+				{"8", "", "", ""},
+				{"8", "", "", "=cat/b-2"},
+			})
+			previous := ""
+			for i := range size {
+				cp := fmt.Sprintf("cat/pkg%d", i)
+				s.add(cp, upgrade{eapi: "8", run: previous})
+				previous = cp
+			}
+			r, err := resolve.Resolve(s.g, s.targets, s.cfg)
+			if err != nil || !r.Verified || len(r.Install) != size+3 || hookWarnings(r) != 1 {
+				b.Fatalf("unexpected plan: %v %+v", err, r)
+			}
+			f, p, err := Freeze(s.g, r, Options{Strictness: s.cfg.Strictness, Targets: s.targets, DomainsAliasToRoot: true})
+			if err != nil {
+				b.Fatal(err)
+			}
+			b.ReportAllocs()
+			for b.Loop() {
+				if check := planvalidate.ValidatePlanImpact(f, p); !check.Valid {
+					b.Fatal(check.Violations)
+				}
+			}
+		})
+	}
 }

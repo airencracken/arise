@@ -1,6 +1,10 @@
 package planvalidate
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/airencracken/arise/internal/depstring"
+)
 
 func TestPMSPhaseAvailability(t *testing.T)     { checkPhaseAvailability(t, "pms") }
 func TestRelaxedPhaseAvailability(t *testing.T) { checkPhaseAvailability(t, "portage") }
@@ -107,5 +111,37 @@ func checkPhaseAlternatives(t *testing.T, mode string) {
 			f.Installed[0].Slot = "1"
 			check("other slot", false)
 		})
+	}
+}
+
+// A single indirect loss must not trigger a second full validation for
+// every unrelated, already usable upgrade in the plan.
+func TestOrdinaryUpgradeSkipsQueueProbe(t *testing.T) {
+	old := pkg("cat/lib-1", nil)
+	lib, client := pkg("cat/lib-2", nil), pkg("cat/client-2", nil)
+	f := Fixture{Installed: []Package{old}}
+	order := indexPhaseTransitions(&f, []Action{
+		{Kind: ActionInstall, Package: lib, Replaces: old.CPV},
+		{Kind: ActionInstall, Package: client},
+	})
+	state := newPackageState([]Package{lib, client})
+	state.phaseClass, state.order = "RDEPEND", order
+	order.withheld = []bool{false, false}
+	calls := 0
+	order.queued = func(provider, consumer int) bool { calls++; return true }
+	node, err := depstring.Parse("cat/lib")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var issues []Violation
+	if !validateNode(node, client, state, &issues) || calls != 0 {
+		t.Fatalf("ordinary provider: %v, %d queue probes", issues, calls)
+	}
+	// A blocked member of a deferred cycle really can need the probe.
+	at := 1
+	order.consumer = &at
+	order.blocked = map[int]bool{0: true}
+	if !validateNode(node, client, state, &issues) || calls != 1 {
+		t.Fatalf("queued old provider: %v, %d queue probes", issues, calls)
 	}
 }
