@@ -20,7 +20,6 @@ func checkRemovalAvailability(t *testing.T, mode string) {
 			b := Action{ID: "lib", Kind: ActionInstall, Package: lib, Replaces: "cat/lib-1"}
 			check := func(label string, want bool, steps ...Action) {
 				t.Helper()
-				want = want || mode == "portage"
 				result := ValidatePlanImpact(f, Plan{Schema: SchemaVersion, Actions: steps, Decisions: testDecisionLedger(t, steps)})
 				if result.Valid != want || !want && !hasViolation(result, "removal-phase-order") {
 					t.Errorf("%s: want valid=%v got %+v", label, want, result)

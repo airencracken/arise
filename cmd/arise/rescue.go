@@ -165,6 +165,12 @@ func (s repairScenario) plan(ctx context.Context) (repairPlan, error) {
 	return solveRepairs(ctx, s.nodes, s.targets, s.cfg, s.baseline)
 }
 
+func defaultRepairConfig() resolve.ResolveConfig {
+	cfg := resolve.DefaultResolveConfig()
+	cfg.Strictness = resolve.Strictness(*strictnessMode)
+	return cfg
+}
+
 func planRepairs(ctx context.Context, args []string) (repairPlan, error) {
 	return withRepairScenario(ctx, args, func(ctx context.Context, s repairScenario) (repairPlan, error) { return s.plan(ctx) })
 }
@@ -252,7 +258,7 @@ func withRepairScenario(ctx context.Context, args []string, plan func(context.Co
 			return p, nil
 		}
 	}
-	cfg := resolve.DefaultResolveConfig()
+	cfg := defaultRepairConfig()
 	cfg.CompleteGraph = true
 	cfg.ExplicitReinstall = true
 	cfg.Backtrack = *backtrackVal

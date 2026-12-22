@@ -49,12 +49,11 @@ The [profile stacking audit](PMS_STACK.md) covers the nine incremental variables
 ## Which mode these results cover
 
 The phase ordering results in this audit describe `--strictness=pms`.
-**The default, `portage`, departs from PMS 8.1 and 9.2 in two cases**, and
-only when no order meets every requirement:
-
-- A circular `RDEPEND` can be deferred in EAPIs 8 and 9, as well as 7.
-- An old package can lose a runtime provider, or meet a package it blocks,
-  before its `pkg_prerm` and `pkg_postrm` finish.
+The default, `portage`, extends the PMS 8.1 circular `RDEPEND` exception
+to EAPIs 8 and 9 when the scheduler cannot find a complete order. Both
+policies enforce removal ordering under PMS 9.2 and reject strong blocker
+overlap. Run `make test-strictness` on Gentoo to exercise both modes in
+disposable roots.
 
 Tests named `TestPMS...` check the full rules. Their `TestRelaxed...`
 counterparts run the same dependency ordering and removal cases with the

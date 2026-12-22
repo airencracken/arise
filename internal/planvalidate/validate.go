@@ -44,9 +44,7 @@ func ValidateFinalState(fixture Fixture, plan Plan) ValidationResult {
 	validateActionAuthority(fixture.Available, plan.Actions, &violations)
 	validateActionPolicy(fixture.Policy, plan.Actions, &violations)
 	validateActionOrder(plan.Actions, &violations)
-	if !fixture.Request.portageOrder() {
-		finalRoot.order.checkDepartures(&violations)
-	}
+	finalRoot.order.checkDepartures(&violations)
 	finalRoot.order.findDeferred(finalRoot)
 	validateDecisionLedger(plan, &violations)
 	installing := make(map[string]bool, len(plan.Actions))

@@ -53,7 +53,7 @@ func checkDeparture(t *testing.T, mode Strictness) {
 						t.Errorf("unnecessary wait: %v", last.Prerequisites)
 					}
 					first.Prerequisites, last.Prerequisites = nil, nil
-					refused := tc.protect && mode == StrictnessPMS
+					refused := tc.protect
 					for _, steps := range [][]PkgAction{{first, last}, {last, first}} {
 						check, err := VerifyTransaction(g, steps, nil, cfg)
 						if err != nil || check.Verified == refused || refused && !strings.Contains(strings.Join(check.Conflicts, " "), "pkg_prerm") {
@@ -81,7 +81,7 @@ func checkDepartureConflict(t *testing.T, mode Strictness) {
 				next := pkg(g, "cat/client", "2", "0", "0", false, nil)
 				next.EAPI, next.Rdepend = api, ">=cat/lib-2"
 				result, err := Resolve(g, []string{"=cat/client-2", "=cat/lib-2"}, strictnessConfig(mode))
-				accepted := none || mode == StrictnessPortage
+				accepted := none
 				if err != nil || result.Verified != accepted {
 					t.Fatalf("no hooks=%v: %v %+v", none, err, result)
 				}

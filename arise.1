@@ -245,10 +245,11 @@ to find the directory for manual downloads, then repeat the fetch.
 .TP
 \fB\-\-strictness\fR \fIMODE\fR
 Choose which phase\-ordering rules can reject a plan. The default,
-\fBportage\fR, accepts the cycles that emerge accepts when no complete order
-exists. Use \fBpms\fR to refuse them. Neither mode accepts a missing build
-dependency, a broken final state, or an unresolved blocker. The option
-overrides \fBARISE_STRICTNESS\fR, which overrides
+\fBportage\fR, allows circular RDEPEND deferrals in any supported EAPI.
+Use \fBpms\fR to limit them to EAPI 7. Both modes keep runtime providers
+available for removal hooks and enforce blockers and build dependencies.
+For replacement cycles, preview a staged update with \fBarise rescue cycles\fR.
+The option overrides \fBARISE_STRICTNESS\fR, which overrides
 \fBresolver.strictness\fR in arise.conf.
 .TP
 \fB\-\-backtrack\fR \fIN\fR

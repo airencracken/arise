@@ -74,12 +74,36 @@ func TestStrictnessBindsPlansAndResume(t *testing.T) {
 }
 
 func TestStrictnessHint(t *testing.T) {
-	order := []string{"phase order: a needs b"}
+	order := []string{"phase order: a needs RDEPEND b before pkg_preinst"}
+	for _, problem := range []string{"a needs DEPEND b before pkg_setup", "a needs RDEPEND b through pkg_prerm and pkg_postrm before c can retire its provider", "a still requires !!b when b enters pkg_preinst"} {
+		if hint := strictnessHint(resolve.ResolveConfig{}, []string{"phase order: " + problem}); hint != "" {
+			t.Errorf("wrong suggestion for %q: %s", problem, hint)
+		}
+	}
 	if strictnessHint(resolve.ResolveConfig{}, order) == "" {
 		t.Error("missing hint")
 	}
 	if strictnessHint(resolve.ResolveConfig{Strictness: resolve.StrictnessPortage}, order) != "" ||
 		strictnessHint(resolve.ResolveConfig{}, append(order, "package masked: c")) != "" {
 		t.Error("the hint would not help here")
+	}
+}
+
+func TestLegacyCheckpointKeepsStrictness(t *testing.T) {
+	cfg := resolve.ResolveConfig{Strictness: resolve.StrictnessPortage}
+	current := &resolve.ResumeOptions{Strictness: "portage", Jobs: 3}
+	if err := restoreResumeOptions(&cfg, current, nil, map[string]bool{"strictness": true}); err == nil {
+		t.Fatal("accepted an explicit change of policy")
+	}
+	if err := restoreResumeOptions(&cfg, current, nil, nil); err != nil || cfg.Strictness != resolve.StrictnessPMS || current.Strictness != "" || current.Jobs != 3 {
+		t.Fatalf("legacy resume changed settings: %v %+v", err, current)
+	}
+}
+
+func TestEmptyTreeSuggestsSeparateCycleCheck(t *testing.T) {
+	cfg := resolve.ResolveConfig{EmptyTree: true, IgnoreBuiltSlotOperatorDeps: "n"}
+	if !recommendCycleCheck(&resolve.ResolveResult{ReplacementCycle: true}, cfg) ||
+		recommendCycleCheck(&resolve.ResolveResult{}, cfg) {
+		t.Fatal("empty-tree preview should suggest staged updates only for replacement cycles")
 	}
 }

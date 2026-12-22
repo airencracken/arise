@@ -44,6 +44,13 @@ func restoreResumeOptions(cfg *resolve.ResolveConfig, current, saved *resolve.Re
 		return fmt.Errorf("missing executor ownership for python-cleaner checkpoint")
 	}
 	if saved == nil {
+		// Legacy checkpoints predate selectable ordering. Retain the other
+		// current options and record PMS on the next checkpoint too.
+		if explicit["strictness"] && current.Strictness != "" {
+			return fmt.Errorf("--strictness conflicts with the saved resume options (legacy checkpoint uses pms)")
+		}
+		cfg.Strictness = resolve.StrictnessPMS
+		current.Strictness = cfg.Strictness.Recorded()
 		return nil
 	}
 	if saved.PythonRepair != current.PythonRepair {

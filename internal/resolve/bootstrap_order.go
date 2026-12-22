@@ -56,21 +56,17 @@ func (b *buildOrder) arrange(component []int, relaxed bool) ([]int, bool) {
 	complete := true
 	remaining := make(map[int]bool, len(component))
 	blocked := make(map[int][]int)
-	departing := make(map[int][]int)
 	if len(b.phases.r.blockOrder)+len(b.phases.r.departureOrder) > 0 {
 		local := make(map[string]int, len(component))
 		for _, i := range component {
 			local[ActionIdentity(b.phases.actions[i])] = i
 		}
 		for id, after := range local {
-			for _, pre := range b.phases.r.blockOrder[id] {
-				if before, ok := local[pre]; ok {
-					blocked[after] = append(blocked[after], before)
-				}
-			}
-			for _, pre := range b.phases.r.departureOrder[id] {
-				if before, ok := local[pre]; ok {
-					departing[after] = append(departing[after], before)
+			for _, orders := range []map[string][]string{b.phases.r.blockOrder, b.phases.r.departureOrder} {
+				for _, pre := range orders[id] {
+					if before, ok := local[pre]; ok {
+						blocked[after] = append(blocked[after], before)
+					}
 				}
 			}
 		}
@@ -113,14 +109,6 @@ func (b *buildOrder) arrange(component []int, relaxed bool) ([]int, bool) {
 			score := scores[member]
 			if waitsFor(blocked[member], remaining) {
 				score = 2
-			} else if waitsFor(departing[member], remaining) {
-				// Portage mode may retire a provider early, but only when
-				// nothing else in the cycle is ready.
-				if relaxed {
-					score = max(score, 1)
-				} else {
-					score = 2
-				}
 			}
 			if score == 0 && degree[member] == 0 {
 				chosen, best = member, score

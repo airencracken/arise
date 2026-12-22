@@ -221,3 +221,25 @@ func TestWorldOrderHeldBuildInputs(t *testing.T) {
 		})
 	}
 }
+
+func TestEmptyTreeWorldCycleKeepsAllRebuilds(t *testing.T) {
+	for _, mode := range []Strictness{StrictnessPortage, StrictnessPMS} {
+		g, cfg := worldOrderFixture("~cat/lib-1")
+		cfg.Strictness, cfg.EmptyTree = mode, true
+		cfg.Update, cfg.Deep, cfg.CompleteGraph, cfg.AllowWorldHolds = false, false, false, false
+		// An unrelated alternative cannot resolve the pinned pair.
+		for _, name := range []string{"cat/first", "cat/second"} {
+			pkg(g, name, "1", "0", "0", false, nil).EAPI = "8"
+		}
+		for _, v := range g.Packages["cat/tool"].Versions {
+			if !v.Installed {
+				v.Rdepend = "|| ( cat/first cat/second )"
+			}
+		}
+		result, err := Resolve(g, []string{"@world"}, cfg)
+		if err != nil || result.Verified || !result.ReplacementCycle || result.DeferredUpdates != nil ||
+			result.BacktrackLevel != 0 || len(result.Install) != 4 || !actionForCP(result.Install, "cat/first") {
+			t.Fatalf("%s lost rebuilds or retried an unrelated choice: %v %+v", mode, err, result)
+		}
+	}
+}

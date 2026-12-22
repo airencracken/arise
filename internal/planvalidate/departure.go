@@ -115,10 +115,10 @@ func (t *phaseTransitions) checkDepartures(violations *[]Violation) {
 			i, leaves = rank, true
 		}
 		raw := old.Dependencies["RDEPEND"]
-		if !leaves || old.NoRemovalHooks || raw == "" || !eapi.Lookup(old.EAPI).Executable {
+		if !leaves || raw == "" || !eapi.Lookup(old.EAPI).Executable {
 			continue
 		}
-		if len(d.replaced)+len(d.rank) == 1 && !strings.Contains(raw, "!!") {
+		if (old.NoRemovalHooks || len(d.replaced)+len(d.rank) == 1) && !strings.Contains(raw, "!!") {
 			continue
 		}
 		node, err := depstring.Parse(raw)
@@ -149,6 +149,9 @@ func checkRemovalNode(node depstring.DepNode, owner Package, before, during pack
 		}
 		children = n.Children
 	default:
+		if owner.NoRemovalHooks && !strings.Contains(node.String(), "!!") {
+			return
+		}
 		var issues []Violation
 		if !validateNode(node, owner, during, &issues) && validateNode(node, owner, before, &issues) && !continuousAlternative(node, owner, during) {
 			v := violation("removal-phase-order", owner.CPV, node.String(), owner.CPV, "RDEPEND may disappear before pkg_prerm or pkg_postrm finishes")

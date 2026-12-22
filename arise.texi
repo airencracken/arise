@@ -1357,9 +1357,11 @@ and repeat the fetch to verify them against the Manifest.
 @cindex strictness
 @vindex ARISE_STRICTNESS
 Choose which phase-ordering rules can reject a plan. The default,
-@code{portage}, accepts the cycles that @command{emerge} accepts when no
-complete order exists. Use @code{pms} to refuse them. Neither mode accepts
-a missing build dependency, a broken final state, or an unresolved blocker.
+@code{portage}, allows circular @code{RDEPEND} deferrals in any supported
+EAPI. Use @code{pms} to limit them to EAPI 7. Both modes keep runtime
+providers available for removal hooks and enforce blockers and build
+dependencies. For replacement cycles, preview a staged update with
+@command{arise rescue cycles}.
 Set @env{ARISE_STRICTNESS} or save @code{resolver.strictness} in
 @file{arise.conf} to change the default. The option overrides the
 environment, which overrides the file.

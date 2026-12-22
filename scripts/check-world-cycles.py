@@ -74,7 +74,7 @@ python3 - <<'CHECK' || exit 1
 import json
 p=json.load(open("/projection"))
 expected={"editor","plugin","browser","client","tool","player","theme","icons","style"}
-assert {x.split("/")[1][:-2] for x in p["temporary_removals"]} == expected,p["temporary_removals"]
+assert {x.split("/")[1][:-2] for x in p["temporary_removals"] or []} == expected,p["temporary_removals"]
 assert len(p["restore_targets"])==len(expected)
 assert len(p["projected_actions"])==13
 assert p["pre_existing_violations"]==0
@@ -135,8 +135,14 @@ CHECK
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory() as path:
-        root = Path(path)
-        prepare(root)
-        run = helpers["isolated_runner"](root, Path(sys.argv[1]).resolve())
-        print(run(["/bin/bash", "/trial"], 0))
+    for mode in ("default", "pms"):
+        with tempfile.TemporaryDirectory() as path:
+            root = Path(path)
+            prepare(root)
+            run = helpers["isolated_runner"](root, Path(sys.argv[1]).resolve())
+            # The isolated runner clears the host environment.
+            args = ["/bin/bash", "/trial"]
+            if mode == "pms":
+                args = ["/usr/bin/env", "ARISE_STRICTNESS=pms", *args]
+            print(f"Ordering policy: {mode}")
+            print(run(args, 0))

@@ -52,7 +52,6 @@ func TestPMSMixedDeparture(t *testing.T)     { checkMixedDeparture(t, resolve.St
 func TestRelaxedMixedDeparture(t *testing.T) { checkMixedDeparture(t, resolve.StrictnessPortage) }
 
 func checkMixedDeparture(t *testing.T, mode resolve.Strictness) {
-	relaxed := mode == resolve.StrictnessPortage // removal hooks may lose their provider
 	for _, api := range []string{"7", "8", "9"} {
 		for _, removed := range []string{"client", "lib"} {
 			t.Run(api+"/"+removed, func(t *testing.T) {
@@ -100,11 +99,11 @@ func checkMixedDeparture(t *testing.T, mode resolve.Strictness) {
 				}
 				plan.Actions[1].Prerequisites = nil
 				check := planvalidate.ValidatePlanImpact(f, plan)
-				if relaxed != check.Valid || !relaxed && !slices.ContainsFunc(check.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
+				if check.Valid || !slices.ContainsFunc(check.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
 					t.Errorf("missing barrier: %+v", check)
 				}
 				result.Install[1].Prerequisites = nil
-				if verified, err := resolve.VerifyTransaction(g, result.Install, result.Uninstall, cfg); err != nil || verified.Verified != relaxed {
+				if verified, err := resolve.VerifyTransaction(g, result.Install, result.Uninstall, cfg); err != nil || verified.Verified {
 					t.Errorf("unprotected transaction: %v %+v", err, verified)
 				}
 			})
@@ -118,7 +117,6 @@ func TestPMSJointRemoval(t *testing.T)     { checkJointRemoval(t, resolve.Strict
 func TestRelaxedJointRemoval(t *testing.T) { checkJointRemoval(t, resolve.StrictnessPortage) }
 
 func checkJointRemoval(t *testing.T, mode resolve.Strictness) {
-	relaxed := mode == resolve.StrictnessPortage // removal hooks may lose their provider
 	for _, api := range []string{"7", "8", "9"} {
 		for _, kind := range []string{"explicit", "merge", "build", "split", "chain"} {
 			t.Run(api+"/"+kind, func(t *testing.T) {
@@ -147,7 +145,7 @@ func checkJointRemoval(t *testing.T, mode resolve.Strictness) {
 				if kind == "explicit" {
 					opts.Operation = "remove"
 					opts.Targets = []string{"cat/lib", "cat/zclient", "cat/zzfront"}
-					if bad, err := resolve.VerifyTransaction(g, nil, removals, cfg); err != nil || bad.Verified != relaxed {
+					if bad, err := resolve.VerifyTransaction(g, nil, removals, cfg); err != nil || bad.Verified {
 						t.Errorf("accepted provider-first explicit order: %v %+v", err, bad)
 					}
 					slices.Reverse(removals)
@@ -208,17 +206,17 @@ func checkJointRemoval(t *testing.T, mode resolve.Strictness) {
 					}
 					original := p.Actions[index].BeforeBuildRemovals
 					p.Actions[index].BeforeBuildRemovals = short
-					if check := planvalidate.ValidatePlanImpact(f, p); relaxed != check.Valid || !relaxed && !slices.ContainsFunc(check.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
+					if check := planvalidate.ValidatePlanImpact(f, p); check.Valid || !slices.ContainsFunc(check.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
 						t.Errorf("missed late client unmerge: %+v", check)
 					}
 					p.Actions[index].BeforeBuildRemovals = original
 				}
 				slices.Reverse(p.Actions[len(result.Install):])
-				if check := planvalidate.ValidatePlanImpact(f, p); relaxed != check.Valid || !relaxed && !slices.ContainsFunc(check.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
+				if check := planvalidate.ValidatePlanImpact(f, p); check.Valid || !slices.ContainsFunc(check.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
 					t.Errorf("missed reversed removals: %+v", check)
 				}
 				slices.Reverse(result.Uninstall)
-				if check, err := resolve.VerifyTransaction(g, result.Install, result.Uninstall, cfg); err != nil || check.Verified != relaxed {
+				if check, err := resolve.VerifyTransaction(g, result.Install, result.Uninstall, cfg); err != nil || check.Verified {
 					t.Errorf("accepted reversed plan: %v %+v", err, check)
 				}
 			})
@@ -235,7 +233,6 @@ func TestRelaxedUnmergePermutations(t *testing.T) {
 }
 
 func checkUnmergePermutations(t *testing.T, mode resolve.Strictness) {
-	relaxed := mode == resolve.StrictnessPortage // removal hooks may lose their provider
 	for _, api := range []string{"7", "8", "9"} {
 		t.Run(api, func(t *testing.T) {
 			names := [3]string{"cat/a", "cat/b", "cat/c"}
@@ -273,7 +270,6 @@ func checkUnmergePermutations(t *testing.T, mode resolve.Strictness) {
 					if ok {
 						valid[key] = true
 					}
-					ok = ok || relaxed
 					r, err := resolve.VerifyTransaction(g, nil, removals, cfg)
 					if err != nil || r.Verified != ok {
 						t.Fatalf("verification graph %v order %v want %t: %v %+v", kind, perm, ok, err, r)
@@ -308,7 +304,6 @@ func TestPMSInheritedRemoval(t *testing.T)     { checkInheritedRemoval(t, resolv
 func TestRelaxedInheritedRemoval(t *testing.T) { checkInheritedRemoval(t, resolve.StrictnessPortage) }
 
 func checkInheritedRemoval(t *testing.T, mode resolve.Strictness) {
-	relaxed := mode == resolve.StrictnessPortage // removal hooks may lose their provider
 	for _, api := range []string{"7", "8", "9"} {
 		t.Run(api, func(t *testing.T) {
 			g := resolve.NewDepGraph()
@@ -353,7 +348,7 @@ func checkInheritedRemoval(t *testing.T, mode resolve.Strictness) {
 			for i := 1; i <= 2; i++ {
 				original := p.Actions[i].Prerequisites
 				p.Actions[i].Prerequisites = nil
-				if check := planvalidate.ValidatePlanImpact(f, p); check.Valid != relaxed {
+				if check := planvalidate.ValidatePlanImpact(f, p); check.Valid {
 					t.Errorf("unprotected requester %d accepted", i)
 				}
 				p.Actions[i].Prerequisites = original
@@ -370,7 +365,6 @@ func TestRelaxedRemovalAlternative(t *testing.T) {
 }
 
 func checkRemovalAlternative(t *testing.T, mode resolve.Strictness) {
-	relaxed := mode == resolve.StrictnessPortage // removal hooks may lose their provider
 	for _, api := range []string{"7", "8", "9"} {
 		for _, tc := range []struct {
 			name, branch string
@@ -419,11 +413,11 @@ func checkRemovalAlternative(t *testing.T, mode resolve.Strictness) {
 				cfg.Strictness = mode
 				cfg.Update = true
 				result, err := resolve.Resolve(g, targets, cfg)
-				if err != nil || result.Verified == (tc.invalid && !relaxed) {
+				if err != nil || result.Verified == tc.invalid {
 					t.Fatalf("resolution: %v %+v", err, result)
 				}
 				if tc.invalid {
-					if len(result.Conflicts) == 0 && !relaxed {
+					if len(result.Conflicts) == 0 {
 						t.Fatal("missing phase conflict")
 					}
 					return
@@ -447,12 +441,6 @@ func checkRemovalAlternative(t *testing.T, mode resolve.Strictness) {
 				if v, err := resolve.VerifyTransaction(g, result.Install, nil, cfg); err != nil || !v.Verified {
 					t.Fatalf("replay: %v %+v", err, v)
 				}
-				// Losing a wait that a build also needs is never acceptable.
-				relaxed := relaxed && (tc.name == "independent" || tc.name == "unblocked")
-				lost := "removal-phase-order"
-				if mode == resolve.StrictnessPortage {
-					lost = "phase-order"
-				}
 				// Keep display order, lose only the new provider's guarantee.
 				cp := "cat/new"
 				if tc.name == "same-slot" {
@@ -468,10 +456,10 @@ func checkRemovalAlternative(t *testing.T, mode resolve.Strictness) {
 					result.Install[j].Prerequisites = slices.DeleteFunc(result.Install[j].Prerequisites, remove)
 					plan.Actions[j].Prerequisites = slices.DeleteFunc(plan.Actions[j].Prerequisites, remove)
 				}
-				if check := planvalidate.ValidatePlanImpact(f, plan); relaxed != check.Valid || !relaxed && !slices.ContainsFunc(check.Violations, func(v planvalidate.Violation) bool { return v.Kind == lost }) {
+				if check := planvalidate.ValidatePlanImpact(f, plan); check.Valid || !slices.ContainsFunc(check.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
 					t.Errorf("lost wait accepted: %+v", check)
 				}
-				if v, err := resolve.VerifyTransaction(g, result.Install, nil, cfg); err != nil || v.Verified != relaxed {
+				if v, err := resolve.VerifyTransaction(g, result.Install, nil, cfg); err != nil || v.Verified {
 					t.Errorf("lost wait replay: %v %+v", err, v)
 				}
 			})
@@ -483,7 +471,6 @@ func TestPMSDepartingBlock(t *testing.T)     { checkDepartingBlock(t, resolve.St
 func TestRelaxedDepartingBlock(t *testing.T) { checkDepartingBlock(t, resolve.StrictnessPortage) }
 
 func checkDepartingBlock(t *testing.T, mode resolve.Strictness) {
-	relaxed := mode == resolve.StrictnessPortage // removal hooks may lose their provider
 	for _, api := range []string{"7", "8", "9"} {
 		t.Run(api, func(t *testing.T) {
 			g := resolve.NewDepGraph()
@@ -515,10 +502,10 @@ func checkDepartingBlock(t *testing.T, mode resolve.Strictness) {
 			}
 			plan.Actions[2].RemovalBefore = []string{"cat/trigger"}
 			result.Uninstall[0].RemovalBefore = []string{"cat/trigger"}
-			if check := planvalidate.ValidatePlanImpact(f, plan); relaxed != check.Valid || !relaxed && !slices.ContainsFunc(check.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
+			if check := planvalidate.ValidatePlanImpact(f, plan); check.Valid || !slices.ContainsFunc(check.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
 				t.Errorf("missing deadline: %+v", check)
 			}
-			if v, err := resolve.VerifyTransaction(g, result.Install, result.Uninstall, cfg); err != nil || v.Verified != relaxed {
+			if v, err := resolve.VerifyTransaction(g, result.Install, result.Uninstall, cfg); err != nil || v.Verified {
 				t.Errorf("missing deadline replay: %v %+v", err, v)
 			}
 		})
@@ -533,7 +520,6 @@ func TestRelaxedUpgradePermutations(t *testing.T) {
 }
 
 func checkUpgradePermutations(t *testing.T, mode resolve.Strictness) {
-	relaxed := mode == resolve.StrictnessPortage // removal hooks may lose their provider
 	orders := fourCommitOrders()
 	if len(orders) != 24 {
 		t.Fatal("expected all 24 commit orders")
@@ -568,7 +554,7 @@ func checkUpgradePermutations(t *testing.T, mode resolve.Strictness) {
 					}
 					for mask := 0; mask < 64; mask++ {
 						edges := applyUpgradeWaits(actions[:], mask)
-						want := relaxed || safeUpgradeOrders(branch, actions[:], orders, edges)
+						want := safeUpgradeOrders(branch, actions[:], orders, edges)
 						got, err := resolve.VerifyTransaction(g, actions[:], nil, cfg)
 						if err != nil {
 							t.Fatal(err)
@@ -662,33 +648,39 @@ func TestPMSReplacementBlock(t *testing.T)     { checkReplacementBlock(t, resolv
 func TestRelaxedReplacementBlock(t *testing.T) { checkReplacementBlock(t, resolve.StrictnessPortage) }
 
 func checkReplacementBlock(t *testing.T, mode resolve.Strictness) {
-	relaxed := mode == resolve.StrictnessPortage // removal hooks may lose their provider
-	for _, api := range []string{"7", "8", "9"} {
-		t.Run(api, func(t *testing.T) {
-			g := resolve.NewDepGraph()
-			old := g.AddVersionFromRepository("cat/client", "1", "0", "0", true, nil, "amd64", "test")
-			old.InstalledEAPI, old.InstalledDepsKnown = api, true
-			next := g.AddVersionFromRepository("cat/client", "2", "0", "0", false, nil, "amd64", "test")
-			next.EAPI, next.DependencyMetadataKnown = api, true
-			targets := []string{"=cat/client-2"}
-			cfg := resolve.DefaultResolveConfig()
-			cfg.Strictness = mode
-			cfg.Update = true
-			old.InstalledRdepend = "|| ( !!=cat/client-2 cat/absent )"
-			got, err := resolve.Resolve(g, targets, cfg)
-			if err != nil || len(got.Install) != 1 {
-				t.Fatalf("resolution: %v %+v", err, got)
-			}
-			if got.Verified != relaxed {
-				t.Error("approved an in-place replacement blocked by its predecessor")
-			}
-			f, p, err := Freeze(g, got, Options{Strictness: mode, Targets: targets, DomainsAliasToRoot: true})
-			if err != nil {
-				t.Fatal(err)
-			}
-			if checked := planvalidate.ValidatePlanImpact(f, p); relaxed != checked.Valid || !relaxed && !slices.ContainsFunc(checked.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
-				t.Errorf("missing conflict: %+v", checked)
-			}
-		})
+	for _, noHooks := range []bool{false, true} {
+		name := "with-hooks"
+		if noHooks {
+			name = "without-hooks"
+		}
+		for _, api := range []string{"7", "8", "9"} {
+			t.Run(name+"/"+api, func(t *testing.T) {
+				g := resolve.NewDepGraph()
+				old := g.AddVersionFromRepository("cat/client", "1", "0", "0", true, nil, "amd64", "test")
+				old.InstalledEAPI, old.InstalledDepsKnown = api, true
+				next := g.AddVersionFromRepository("cat/client", "2", "0", "0", false, nil, "amd64", "test")
+				next.EAPI, next.DependencyMetadataKnown = api, true
+				targets := []string{"=cat/client-2"}
+				cfg := resolve.DefaultResolveConfig()
+				cfg.Strictness = mode
+				cfg.Update = true
+				old.InstalledNoRemovalHooks = noHooks
+				old.InstalledRdepend = "|| ( !!=cat/client-2 cat/absent )"
+				got, err := resolve.Resolve(g, targets, cfg)
+				if err != nil || len(got.Install) != 1 {
+					t.Fatalf("resolution: %v %+v", err, got)
+				}
+				if got.Verified {
+					t.Error("approved an in-place replacement blocked by its predecessor")
+				}
+				f, p, err := Freeze(g, got, Options{Strictness: mode, Targets: targets, DomainsAliasToRoot: true})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if checked := planvalidate.ValidatePlanImpact(f, p); checked.Valid || !slices.ContainsFunc(checked.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
+					t.Errorf("missing conflict: %+v", checked)
+				}
+			})
+		}
 	}
 }

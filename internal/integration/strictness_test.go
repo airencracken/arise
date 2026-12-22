@@ -6,11 +6,13 @@ import (
 	"testing"
 
 	"github.com/airencracken/arise/internal/executor"
+	"github.com/airencracken/arise/internal/graph"
 	"github.com/airencracken/arise/internal/planadapter"
 	"github.com/airencracken/arise/internal/planvalidate"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/rebuild"
 	"github.com/airencracken/arise/internal/resolve"
+	"github.com/airencracken/arise/internal/vdb"
 )
 
 // Portage merges a runtime cycle in any EAPI. Install one through the real
@@ -31,13 +33,19 @@ func TestPortageStrictnessExecutesRuntimeCycle(t *testing.T) {
 	}
 	needs := map[string]string{"app-misc/left": "app-misc/right", "app-misc/right": "app-misc/left"}
 	for _, version := range []string{"1", "2"} {
-		g := resolve.NewDepGraph()
+		// Use the actual saved phases so only hookless replacements can
+		// bootstrap with the old runtime providers gone.
+		installed, err := vdb.ScanResolverState(cfg.VdbDir)
+		if err != nil || version == "2" && len(installed) != 2 {
+			t.Fatalf("installed state: %v %v", installed, err)
+		}
+		nodes := graph.ResolverNodes{}
+		for _, p := range installed {
+			nodes[p.CP()] = &graph.PkgNode{InstalledVersions: []vdb.Package{p}}
+		}
+		g := nodes.ToResolveGraph()
 		for cp, need := range needs {
 			need = "=" + need + "-" + version
-			if version == "2" {
-				old := g.AddVersionFromRepository(cp, "1", "0", "0", true, nil, "amd64", "test")
-				old.InstalledEAPI, old.InstalledDepsKnown, old.InstalledRdepend = "8", true, "="+needs[cp]+"-1"
-			}
 			v := g.AddVersionFromRepository(cp, version, "0", "0", false, nil, "amd64", "test")
 			v.EAPI, v.DependencyMetadataKnown, v.RepositoryPath, v.Rdepend = "8", true, repo, need
 			name := filepath.Base(cp)

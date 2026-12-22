@@ -50,9 +50,12 @@ type worldOrderEvidence struct {
 // phase conflict. Never relax an explicit request, repair, or saved plan.
 func (r *resolver) worldOrderAlternatives(targets []string, roots []*atom.Atom, actions, removals []PkgAction) worldOrderEvidence {
 	c := r.config
-	if (!c.AllowWorldHolds && !c.inspectWorldCycles) || len(r.phaseFailures) == 0 || len(r.phaseFailures) != len(r.conflicts) ||
+	// Empty-tree rebuilds can use cycle evidence to avoid unrelated
+	// backtracking, but must never silently omit a requested rebuild.
+	update := (c.AllowWorldHolds || c.inspectWorldCycles) && c.Update && c.Deep && c.CompleteGraph
+	if (!update && !c.EmptyTree) || len(r.phaseFailures) == 0 || len(r.phaseFailures) != len(r.conflicts) ||
 		len(targets) != 1 || targets[0] != "@world" || len(removals) != 0 ||
-		!c.Update || !c.Deep || !c.CompleteGraph || c.EmptyTree || c.Reinstall || c.Resume ||
+		c.Reinstall || c.Resume ||
 		c.OnlyDeps || c.FetchOnly || c.PythonRepair != "" || c.heldSlots != nil {
 		return worldOrderEvidence{}
 	}
@@ -110,6 +113,9 @@ func (r *resolver) worldOrderAlternatives(targets []string, roots []*atom.Atom, 
 		return worldOrderEvidence{consumers: cpvs}
 	}
 	order := worldOrderEvidence{cycle: true, subjects: r.cycleChoices(actions, component, groups)}
+	if c.EmptyTree {
+		return order
+	}
 	held := r.holdWorldProviders(actions, providers, members)
 	if len(held) == 0 || len(held) == len(actions) {
 		return order

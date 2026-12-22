@@ -42,7 +42,8 @@ func (d *departureCheck) commits() *planPrecedence {
 }
 
 func hasRemovalDependencies(old *VersionInfo) bool {
-	return old.InstalledRdepend != "" && !old.InstalledNoRemovalHooks && eapi.Lookup(old.InstalledEAPI).Executable
+	return old.InstalledRdepend != "" && eapi.Lookup(old.InstalledEAPI).Executable &&
+		(!old.InstalledNoRemovalHooks || strings.Contains(old.InstalledRdepend, "!!"))
 }
 
 func (r *resolver) departures(actions, removals []PkgAction, positions map[string]int) *departureCheck {
@@ -152,6 +153,11 @@ func (d *departureCheck) check(p departingPackage) {
 		return
 	}
 	for _, dep := range field.deps {
+		// A strong blocker forbids overlap even without removal hooks.
+		// Preserve the entire choice containing it, including alternatives.
+		if p.old.InstalledNoRemovalHooks && !strings.Contains(dep.choiceLabel(), "!!") {
+			continue
+		}
 		waits, ok := d.option([]*DepAtom{dep}, d.provider)
 		if !ok {
 			continue // no usable installed branch to preserve

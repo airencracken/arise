@@ -12,10 +12,8 @@ const (
 	// full. It is the zero value so that library callers and plans saved
 	// before this setting existed keep the rules they were verified with.
 	StrictnessPMS Strictness = "pms"
-	// StrictnessPortage orders the same requirements as well as possible,
-	// then accepts what emerge accepts: a circular RDEPEND in any EAPI, and
-	// a replaced package whose old runtime providers leave before its
-	// removal hooks run.
+	// StrictnessPortage permits a circular RDEPEND in any supported EAPI.
+	// Neither mode may retire a provider needed by removal hooks.
 	StrictnessPortage Strictness = "portage"
 )
 

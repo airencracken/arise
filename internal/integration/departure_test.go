@@ -219,7 +219,7 @@ src_install() { :; }
 		plan.Actions[1].Prerequisites = nil
 	}
 	f.Installed = planadapter.InstalledState(old)
-	if check := planvalidate.ValidatePlanImpact(f, plan); check.Valid != (mode == resolve.StrictnessPortage && !switching) {
+	if check := planvalidate.ValidatePlanImpact(f, plan); check.Valid {
 		t.Fatalf("unprotected plan: %+v", check)
 	}
 	cfg.AllowLiveUpgrade = true

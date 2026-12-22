@@ -333,9 +333,7 @@ func (r *resolver) validatePlanOrder(actions []PkgAction, removals ...PkgAction)
 	for i, a := range actions {
 		pos[ActionIdentity(a)] = i
 	}
-	if !r.config.portageOrder() {
-		r.departures(actions, removals, pos)
-	}
+	r.departures(actions, removals, pos)
 	if len(actions) == 0 {
 		return
 	}

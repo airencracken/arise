@@ -48,7 +48,8 @@ func runUninstall(args []string, repoDir string) {
 		os.Exit(1)
 	}
 	saved := make(map[string]*rebuild.SavedRemoval)
-	result, err := checkUninstall(installed, resolved, portageConfig, saved)
+	resolveCfg := uninstallConfig(portageConfig)
+	result, err := checkUninstall(installed, resolved, resolveCfg, saved)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "uninstall: %v\n", err)
 		os.Exit(1)
@@ -64,11 +65,11 @@ func runUninstall(args []string, repoDir string) {
 		fmt.Fprintf(os.Stderr, "uninstall: fingerprint state: %v\n", err)
 		os.Exit(1)
 	}
-	planSHA256 := canonicalPlanSHA256(args, resolve.ResolveConfig{Backtrack: *backtrackVal}, result, stateSHA256)
+	planSHA256 := canonicalPlanSHA256(args, resolveCfg, result, stateSHA256)
 	if *pretend {
 		if *jsonOutput || *savePlan != "" {
 			var encoded bytes.Buffer
-			if err := writePlanJSON(&encoded, args, resolve.ResolveConfig{Backtrack: *backtrackVal}, result, nil, planTimings{StateSHA256: stateSHA256, Operation: "uninstall"}); err != nil {
+			if err := writePlanJSON(&encoded, args, resolveCfg, result, nil, planTimings{StateSHA256: stateSHA256, Operation: "uninstall"}); err != nil {
 				fmt.Fprintf(os.Stderr, "uninstall: encode plan: %v\n", err)
 				os.Exit(1)
 			}
@@ -436,7 +437,11 @@ func unsupportedRemovalMessage(command string) string {
 	return fmt.Sprintf("arise: %s execution is experimental and unavailable; rerun with --pretend (live removal remains gated on the P6 journal and reverse-dependency safety)", command)
 }
 
-func checkUninstall(pkgs []vdb.Package, resolved []string, portageConfig *portage.Config, saved map[string]*rebuild.SavedRemoval) (*resolve.ResolveResult, error) {
+func uninstallConfig(config *portage.Config) resolve.ResolveConfig {
+	return resolve.ResolveConfig{Strictness: resolve.Strictness(*strictnessMode), PortageConfig: config, Backtrack: *backtrackVal}
+}
+
+func checkUninstall(pkgs []vdb.Package, resolved []string, resolveCfg resolve.ResolveConfig, saved map[string]*rebuild.SavedRemoval) (*resolve.ResolveResult, error) {
 	// Only installed versions can satisfy the dependencies left by a removal.
 	// Preserve every slot and its recorded USE, dependencies, and phase state.
 	installed := make(graph.ResolverNodes, len(pkgs))
@@ -454,7 +459,6 @@ func checkUninstall(pkgs []vdb.Package, resolved []string, portageConfig *portag
 	if err != nil {
 		return nil, err
 	}
-	resolveCfg := resolve.ResolveConfig{Strictness: resolve.Strictness(*strictnessMode), PortageConfig: portageConfig, Backtrack: *backtrackVal}
 	baseline, baselineErr := resolve.VerifyTransaction(resolveGraph, nil, nil, resolveCfg)
 	result, err := resolve.VerifyTransaction(resolveGraph, nil, removals, resolveCfg)
 	if baselineErr == nil {

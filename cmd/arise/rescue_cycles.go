@@ -28,6 +28,9 @@ type cycleProjection struct {
 }
 
 func recommendCycleCheck(r *resolve.ResolveResult, cfg resolve.ResolveConfig) bool {
+	// The suggested command checks a separate ordinary update before
+	// retrying the rebuild. Never preview a partial empty-tree plan.
+	cfg.EmptyTree = false
 	return (r.ReplacementCycle || r.DeferredUpdates != nil) && r.Incomplete == nil &&
 		previewSupported(cfg) && !cfg.UsePkg && !cfg.UsePkgOnly && !cfg.GetBinPkg && !cfg.GetBinPkgOnly &&
 		cfg.IgnoreBuiltSlotOperatorDeps != "y"
@@ -101,7 +104,7 @@ func projectCycles(ctx context.Context, s repairScenario) (cycleProjection, erro
 	if err != nil {
 		return p, err
 	}
-	unmerge, err := checkUninstall(s.pkgs, old, cfg.PortageConfig, make(map[string]*rebuild.SavedRemoval))
+	unmerge, err := checkUninstall(s.pkgs, old, uninstallConfig(cfg.PortageConfig), make(map[string]*rebuild.SavedRemoval))
 	if err != nil {
 		return p, err
 	}

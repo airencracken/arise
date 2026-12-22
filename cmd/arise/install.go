@@ -531,11 +531,11 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 			printResumeLoadError(os.Stderr, *resumeFile, err)
 			os.Exit(1)
 		}
-		if savedOptions != nil || cfg.PythonRepair != "" {
-			if err := restoreResumeOptions(&cfg, resumeOptions, savedOptions, explicitFlags(flag.CommandLine)); err != nil {
-				printResumeLoadError(os.Stderr, *resumeFile, err)
-				os.Exit(1)
-			}
+		if err := restoreResumeOptions(&cfg, resumeOptions, savedOptions, explicitFlags(flag.CommandLine)); err != nil {
+			printResumeLoadError(os.Stderr, *resumeFile, err)
+			os.Exit(1)
+		}
+		if savedOptions != nil {
 			resumeOptions = savedOptions
 		}
 		// A synced VDB entry may still belong to an uncommitted merge.

@@ -213,7 +213,11 @@ func printResolutionChoices(w io.Writer, result *resolve.ResolveResult, cfg reso
 	if len(result.Conflicts) > 0 {
 		fmt.Fprintln(w, "\nConflicts:")
 		if recommendCycleCheck(result, cfg) {
-			fmt.Fprintln(w, "  An installed package still needs a library or tool that the update would replace.")
+			if cfg.EmptyTree {
+				fmt.Fprintln(w, "  An installed package needs its old provider during removal. Check a staged update before retrying the full rebuild.")
+			} else {
+				fmt.Fprintln(w, "  An installed package still needs a library or tool that the update would replace.")
+			}
 			fmt.Fprintln(w, "  Run arise rescue cycles with the same paths to check temporary removals and reinstalls. This check makes no changes.")
 		}
 		if !cfg.Verbose && printGroupedUseConflicts(w, result) {

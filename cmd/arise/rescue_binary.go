@@ -160,7 +160,7 @@ func rescueCache(ctx context.Context, args []string) error {
 	if len(report.Findings) > 0 {
 		return fmt.Errorf("invalid installed metadata at %s. Run arise doctor vdb before planning", report.Findings[0].Path)
 	}
-	cfg := resolve.DefaultResolveConfig()
+	cfg := defaultRepairConfig()
 	cfg.SignedBinaryHooks = *binpkgTrustedKeyring != ""
 	cfg.BinpkgDir = *binpkgDir
 	cfg.Pretend = true

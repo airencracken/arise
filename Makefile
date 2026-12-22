@@ -44,6 +44,11 @@ test-rescue-launch: build test-rescue-query
 test-resume-plan:
 	python3 -B scripts/test_resume_plan.py
 
+.PHONY: test-strictness
+test-strictness: build
+	python3 -B scripts/check-strictness.py ./$(BINARY)
+	python3 -B scripts/check-world-cycles.py ./$(BINARY)
+
 .PHONY: test-resume-provider
 test-resume-provider: build
 	python3 -B scripts/check-resume-provider.py ./$(BINARY)

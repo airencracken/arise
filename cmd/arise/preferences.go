@@ -97,7 +97,7 @@ func strictnessHint(cfg resolve.ResolveConfig, conflicts []string) string {
 		return ""
 	}
 	for _, conflict := range conflicts {
-		if !strings.HasPrefix(conflict, "phase order:") {
+		if !strings.HasPrefix(conflict, "phase order:") || !strings.Contains(conflict, " needs RDEPEND ") || !strings.HasSuffix(conflict, " before pkg_preinst") {
 			return ""
 		}
 	}

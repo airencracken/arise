@@ -211,7 +211,7 @@ func previewGitUpgrade(ctx context.Context, target *atom.Atom, count int, timeou
 	if err != nil {
 		return p, err
 	}
-	cfg := resolve.DefaultResolveConfig()
+	cfg := defaultRepairConfig()
 	cfg.Pretend, cfg.CompleteGraph, cfg.Oneshot, cfg.ExplicitReinstall = true, true, true, true
 	cfg.PortageConfig, err = portage.LoadEffectiveConfig(*portageConfigRoot)
 	if err != nil {

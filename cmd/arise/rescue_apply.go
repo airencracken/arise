@@ -49,7 +49,7 @@ func rescueOptions() ([]string, error) {
 	var bad string
 	flag.Visit(func(f *flag.Flag) {
 		switch f.Name {
-		case "pretend", "p", "json", "verbose", "v", "color", "save-plan", "plan-dir", "approve-plan", "approve-plan-sha256", "backtrack", "resolver-timeout", "jobs", "j", "fetch-jobs", "db", "repo", "distfiles-dir", "vdb-dir", "work-dir", "binpkg-dir", "portage-config-root", "world-file", "journal-dir", "emerge-log":
+		case "pretend", "p", "json", "verbose", "v", "color", "save-plan", "plan-dir", "approve-plan", "approve-plan-sha256", "strictness", "backtrack", "resolver-timeout", "jobs", "j", "fetch-jobs", "db", "repo", "distfiles-dir", "vdb-dir", "work-dir", "binpkg-dir", "portage-config-root", "world-file", "journal-dir", "emerge-log":
 		default:
 			bad = f.Name
 		}
@@ -65,7 +65,7 @@ func rescueOptions() ([]string, error) {
 		}
 		options = append(options, "--"+name+"="+path)
 	}
-	for _, name := range []string{"backtrack", "resolver-timeout", "jobs", "fetch-jobs"} {
+	for _, name := range []string{"strictness", "backtrack", "resolver-timeout", "jobs", "fetch-jobs"} {
 		options = append(options, "--"+name+"="+flag.Lookup(name).Value.String())
 	}
 	return options, nil

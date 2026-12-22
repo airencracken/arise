@@ -50,8 +50,8 @@ type Request struct {
 	Targets         []string `json:"targets"`
 	OriginalTargets []string `json:"original_targets,omitempty"`
 	PartialMode     string   `json:"partial_mode,omitempty"`
-	// Strictness is "portage" when the user accepts Portage's phase
-	// ordering. An empty value or "pms" applies every PMS ordering rule.
+	// "portage" permits circular runtime deferrals beyond EAPI 7.
+	// An empty value or "pms" applies every PMS ordering rule.
 	Strictness string `json:"strictness,omitempty"`
 }
 
