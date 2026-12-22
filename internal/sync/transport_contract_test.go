@@ -11,6 +11,7 @@ import (
 	"reflect"
 	"sort"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -287,6 +288,28 @@ func TestUnchangedRepositoryDoesNotWalkOrRejectDirtyWorktree(t *testing.T) {
 	}
 }
 
+func TestGitDaemonCleanupClosesListener(t *testing.T) {
+	gitPath, err := exec.LookPath("git")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var address string
+	if !t.Run("serve", func(t *testing.T) {
+		url := startTestGitDaemon(t, gitPath, initSyncRemote(t))
+		address, _, _ = strings.Cut(strings.TrimPrefix(url, "git://"), "/")
+	}) {
+		return
+	}
+	conn, err := net.DialTimeout("tcp", address, time.Second)
+	if err == nil {
+		conn.Close()
+		t.Fatalf("test daemon still listening on %s after cleanup", address)
+	}
+	if !errors.Is(err, syscall.ECONNREFUSED) {
+		t.Fatalf("could not confirm listener cleanup on %s: %v", address, err)
+	}
+}
+
 func startTestGitDaemon(t testing.TB, gitPath, repository string) string {
 	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
@@ -298,15 +321,25 @@ func startTestGitDaemon(t testing.TB, gitPath, repository string) string {
 		t.Fatal(err)
 	}
 	base := filepath.Dir(repository)
+	// Start the actual server so Wait reaps it, rather than a git wrapper.
+	execPath, err := exec.Command(gitPath, "--exec-path").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
 	command := exec.Command(
-		gitPath, "daemon", "--reuseaddr", "--export-all",
+		filepath.Join(strings.TrimSpace(string(execPath)), "git-daemon"), "--reuseaddr", "--export-all",
 		"--base-path="+base, "--listen=127.0.0.1", fmt.Sprintf("--port=%d", port), base,
 	)
+	// Include any connection workers still running when a test fails.
+	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	if err := command.Start(); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_ = command.Process.Kill()
+		if err := syscall.Kill(-command.Process.Pid, syscall.SIGKILL); err != nil && !errors.Is(err, syscall.ESRCH) {
+			t.Errorf("stop git daemon group: %v", err)
+			_ = command.Process.Kill()
+		}
 		_ = command.Wait()
 	})
 	address := fmt.Sprintf("127.0.0.1:%d", port)
