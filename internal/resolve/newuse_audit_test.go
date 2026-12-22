@@ -70,13 +70,14 @@ func TestCompleteGraphConsumerUpgradeUsesUpdateLifecycle(t *testing.T) {
 	if result.Verified || !strings.Contains(strings.Join(result.Conflicts, " "), "phase order") {
 		t.Fatalf("expected an ABI ordering conflict: %+v", result)
 	}
-	// Relaxing runtime cycles must not invalidate removal hooks.
+	// Portage's rules replace the library, then its consumer.
 	relaxed := cfg
 	relaxed.Strictness = StrictnessPortage
 	result, err = Resolve(g, []string{"dev-libs/provider"}, relaxed)
-	if err != nil || result.Verified || !strings.Contains(strings.Join(result.Conflicts, " "), "phase order") {
+	if err != nil || !result.Verified || !hasAction(result.Install, "app-misc/consumer-2", "update") {
 		t.Fatalf("relaxed: %v %+v", err, result)
 	}
+	checkConsumerPrerequisites(t, result.Install)
 	old.InstalledNoRemovalHooks = true
 	result, err = Resolve(g, []string{"dev-libs/provider"}, cfg)
 	if err != nil {

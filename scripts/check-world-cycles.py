@@ -61,7 +61,30 @@ pkg_postrm() {{ check_provider; }}
             base = repo / "app-misc" if v == 1 else root / "incoming"
             write(base / name / f"{name}-{v}.ebuild", recipe)
     write(root / "trial", TRIAL)
+    write(root / "default-trial", DEFAULT_TRIAL)
 
+
+# The default follows emerge: one transaction updates every cycle, with a
+# warning for each old package whose provider is replaced first.
+DEFAULT_TRIAL = r'''export PATH=/usr/bin:/usr/sbin:/bin:/sbin NOCOLOR=true LOGNAME=root
+cd /root || exit 1
+arise() { /arise --jobs=1 --jobs-tmpdir-require-free-gb=0 "$@"; }
+arise index && arise install app-misc/{anchor,plugin,browser,client,player,icons,style} || exit 1
+cp -r /incoming/* /var/db/repos/gentoo/app-misc/ && arise index || exit 1
+arise -uDN @world > /world.log 2>&1 || { cat /world.log; exit 1; }
+grep -q 'deferred' /world.log && { cat /world.log; exit 1; }
+for name in editor browser client tool player; do
+    grep -q "removal hooks of app-misc/$name-1 may need" /world.log || { echo "no warning for $name"; cat /world.log; exit 1; }
+done
+for name in editor-core editor language browser library graphics tool theme icons style; do
+    [[ -d /var/db/pkg/app-misc/$name-2 && ! -e /var/db/pkg/app-misc/$name-1 ]] || { echo "not updated: $name"; exit 1; }
+done
+for binding in client:library player:graphics; do
+    grep -q "app-misc/${binding#*:}:0/2=" /var/db/pkg/app-misc/${binding%:*}-1/RDEPEND || { echo "stale binding: $binding"; exit 1; }
+done
+arise --pretend -uDN @world | grep -q 'ebuild ' && { echo "world is not settled"; exit 1; }
+echo "The default updated every cycle in one transaction"
+'''
 
 TRIAL = r'''export PATH=/usr/bin:/usr/sbin:/bin:/sbin NOCOLOR=true LOGNAME=root
 cd /root || exit 1
@@ -141,8 +164,8 @@ if __name__ == "__main__":
             prepare(root)
             run = helpers["isolated_runner"](root, Path(sys.argv[1]).resolve())
             # The isolated runner clears the host environment.
-            args = ["/bin/bash", "/trial"]
+            args = ["/bin/bash", "/default-trial"]
             if mode == "pms":
-                args = ["/usr/bin/env", "ARISE_STRICTNESS=pms", *args]
+                args = ["/usr/bin/env", "ARISE_STRICTNESS=pms", "/bin/bash", "/trial"]
             print(f"Ordering policy: {mode}")
             print(run(args, 0))

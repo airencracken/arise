@@ -46,9 +46,10 @@ func TestStrictnessSelectsPhaseRules(t *testing.T) {
 }
 
 // The old client needs the old library for its removal hooks, while the new
-// client needs the new library first. No order can honor both.
+// client needs the new library first. No order can honor both. Portage mode
+// accepts the plan only while it still puts the library first.
 func TestStrictnessDeparture(t *testing.T) {
-	for _, s := range []Strictness{StrictnessPMS, StrictnessPortage} {
+	for s, want := range map[Strictness]bool{StrictnessPMS: false, StrictnessPortage: true} {
 		g := makeGraph()
 		for _, cp := range []string{"cat/lib", "cat/client"} {
 			old := pkg(g, cp, "1", "0", "1", true, nil)
@@ -62,8 +63,19 @@ func TestStrictnessDeparture(t *testing.T) {
 		cfg := strictnessConfig(s)
 		cfg.Update = true
 		plan, err := Resolve(g, []string{"=cat/lib-2", "=cat/client-2"}, cfg)
-		if err != nil || plan.Verified || !strings.Contains(strings.Join(plan.Conflicts, " "), "phase order") {
-			t.Fatalf("%s: accepted early retirement or lost conflict: %v %+v", s, err, plan)
+		if err != nil || plan.Verified != want || !want && !strings.Contains(strings.Join(plan.Conflicts, " "), "phase order") {
+			t.Fatalf("%s: verified=%v want %v: %v %v", s, plan.Verified, want, err, plan.Conflicts)
+		}
+		if !want {
+			continue
+		}
+		if plan.Install[0].Atom.CP() != "cat/lib" {
+			t.Errorf("new client merged before its own dependency: %v", collectCPV(plan.Install))
+		}
+		plan.Install[1].Prerequisites = nil
+		check, err := VerifyTransaction(g, plan.Install, nil, cfg)
+		if err != nil || check.Verified || !strings.Contains(strings.Join(check.Conflicts, " "), "pkg_prerm") {
+			t.Errorf("accepted an unordered provider loss: %v %v", err, check.Conflicts)
 		}
 	}
 }
@@ -270,19 +282,8 @@ func TestRelaxedKeepsCompleteOrder(t *testing.T) {
 			relaxedOnly++
 		default:
 			refused++
-			// Without removal barriers only a build cycle can still block
-			// these graphs. Check that we didn't lose a runtime bootstrap.
-			for _, node := range g.Packages {
-				node.GetInstalledVersionForSlot("0").InstalledNoRemovalHooks = true
-			}
-			cfg := strictnessConfig(StrictnessPortage)
-			cfg.Update = true
-			control, err := Resolve(g, targets, cfg)
-			if err != nil || !control.Verified && !strings.Contains(strings.Join(control.Conflicts, " "), " DEPEND ") {
-				t.Fatalf("trial %d refused without a build cycle: %q %v %+v", trial, recipe, err, control)
-			}
-			if control.Verified && !strings.Contains(strings.Join(relaxed.Conflicts, " "), "phase order:") {
-				t.Fatalf("trial %d missing removal conflict: %q %v", trial, recipe, relaxed.Conflicts)
+			if !strings.Contains(strings.Join(relaxed.Conflicts, " "), " DEPEND ") {
+				t.Fatalf("trial %d refused without a build cycle: %q %v", trial, recipe, relaxed.Conflicts)
 			}
 		}
 	}
@@ -316,8 +317,14 @@ func TestSystemUpdatesPinnedFamily(t *testing.T) {
 		cfg.Update, cfg.Deep, cfg.RebuildConsumers, cfg.CompleteGraph = true, true, true, true // as the CLI does for -uD @system
 		cfg.SystemSet = &WorldSet{Entries: []string{"app/prompt"}}
 		plan, err := Resolve(g, []string{"@system"}, cfg)
-		if err != nil || plan.Verified || !strings.Contains(strings.Join(plan.Conflicts, " "), "phase order") {
+		if err != nil || plan.Verified != (mode == StrictnessPortage) || !plan.Verified && !strings.Contains(strings.Join(plan.Conflicts, " "), "phase order") {
 			t.Fatalf("%s: %v %+v", mode, err, plan)
+		}
+		if plan.Verified {
+			checkPinnedFamily(t, plan)
+			if warnings := strings.Join(plan.Warnings, " "); !strings.Contains(warnings, "removal hooks of kde/theme-1") {
+				t.Errorf("missing hook warning: %v", plan.Warnings)
+			}
 		}
 		// With no removal hooks, both modes can move the whole family.
 		for _, node := range g.Packages {
@@ -327,29 +334,34 @@ func TestSystemUpdatesPinnedFamily(t *testing.T) {
 		if err != nil || !plan.Verified {
 			t.Fatalf("no hooks %s: %v %+v", mode, err, plan)
 		}
-		got := collectCPV(plan.Install)
-		for _, want := range []string{"dev-qt/base-2", "dev-qt/tools-2", "dev-qt/extra-2", "kde/theme-1"} {
-			if !strings.Contains(strings.Join(got, " ")+" ", want+" ") {
-				t.Errorf("missing %s: %v", want, got)
-			}
-		}
-		if len(got) != 4 || got[0] != "dev-qt/base-2" {
-			t.Errorf("unexpected plan: %v", got)
-		}
+		checkPinnedFamily(t, plan)
 	}
 }
 
-// Both policies must identify consumers that need a staged removal.
-func TestRelaxedWorldProtectsReplacementCycle(t *testing.T) {
+func checkPinnedFamily(t *testing.T, plan *ResolveResult) {
+	t.Helper()
+	got := collectCPV(plan.Install)
+	for _, want := range []string{"dev-qt/base-2", "dev-qt/tools-2", "dev-qt/extra-2", "kde/theme-1"} {
+		if !strings.Contains(strings.Join(got, " ")+" ", want+" ") {
+			t.Errorf("missing %s: %v", want, got)
+		}
+	}
+	if len(got) != 4 || got[0] != "dev-qt/base-2" {
+		t.Errorf("unexpected plan: %v", got)
+	}
+}
+
+// A replacement cycle holds back part of @world only under the full rules.
+func TestRelaxedWorldUpdatesReplacementCycle(t *testing.T) {
 	for _, dep := range []string{"cat/lib:0/1=", "~cat/lib-1"} {
 		g, cfg := worldOrderFixture(dep)
 		cfg.Strictness = StrictnessPortage
 		plan, err := Resolve(g, []string{"@world"}, cfg)
-		if err != nil || !plan.Verified || plan.DeferredUpdates == nil || len(plan.Install) != 1 || plan.Install[0].Atom.CP() != "cat/tool" {
+		if err != nil || !plan.Verified || plan.DeferredUpdates != nil || len(plan.Install) != 3 {
 			t.Fatalf("%s: %v %+v", dep, err, plan)
 		}
-		if result, consumers, err := InspectWorldCycles(t.Context(), g, cfg); err != nil || result.Verified || len(consumers) != 1 || consumers[0] != "cat/client-1" {
-			t.Fatalf("%s: rescue missed a removal: %v %v", dep, consumers, err)
+		if result, consumers, err := InspectWorldCycles(t.Context(), g, cfg); err != nil || !result.Verified || len(consumers) != 0 {
+			t.Fatalf("%s: rescue suggested a removal: %v %v", dep, consumers, err)
 		}
 	}
 }

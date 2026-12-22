@@ -38,7 +38,7 @@ func checkRemovalAvailability(t *testing.T, mode string) {
 			check("incomplete alternative", false, b, a)
 			old.Dependencies["RDEPEND"] = "|| ( =cat/lib-1 ( =cat/lib-2 !!=cat/lib-2 ) )"
 			a.Prerequisites = []string{"lib"}
-			check("replacement also blocked", false, b, a)
+			check("replacement also blocked", mode == "portage", b, a) // lib is ordered first
 			old.Dependencies["RDEPEND"] = "|| ( =cat/lib-1 ( =cat/lib-2 !!cat/absent ) )"
 			check("absent blocker", true, b, a)
 			a.Prerequisites = nil

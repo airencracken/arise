@@ -32,6 +32,7 @@ type departureCheck struct {
 	incoming map[string][]int
 	out      map[int][]int
 	barriers *planPrecedence
+	relaxed  bool // accept a provider that the plan must replace first
 }
 
 func (d *departureCheck) commits() *planPrecedence {
@@ -152,6 +153,7 @@ func (d *departureCheck) check(p departingPackage) {
 		}
 		return
 	}
+	var lost []string
 	for _, dep := range field.deps {
 		// A strong blocker forbids overlap even without removal hooks.
 		// Preserve the entire choice containing it, including alternatives.
@@ -170,10 +172,42 @@ func (d *departureCheck) check(p departingPackage) {
 			d.needs[rank] = append(d.needs[rank], removalNeed{p, dep})
 			continue
 		}
+		if len(waits) > 0 && d.mayLoseProvider(p, dep) {
+			lost = append(lost, d.lostProviders(waits)...)
+			continue
+		}
 		for _, provider := range waits {
 			d.require(p, dep, provider)
 		}
 	}
+	if len(lost) > 0 {
+		slices.Sort(lost)
+		r.warnings = append(r.warnings, fmt.Sprintf("The removal hooks of %s-%s may need packages that are replaced first: %s", p.node.Atom.CP(), p.old.Version.Raw, strings.Join(slices.Compact(lost), ", ")))
+	}
+}
+
+// Portage replaces a provider before the old consumer when the new consumer
+// needs the new provider. Accept that only between two replacements that the
+// plan puts in that order. An unordered worker, an unmerge, and a strong
+// blocker never qualify.
+func (d *departureCheck) mayLoseProvider(p departingPackage, dep *DepAtom) bool {
+	if d.position == nil || p.index < 0 || !d.r.config.portageOrder() {
+		return false
+	}
+	d.relaxed = true
+	waits, ok := d.option([]*DepAtom{dep}, d.provider)
+	d.relaxed = false
+	return ok && len(waits) == 0
+}
+
+func (d *departureCheck) lostProviders(waits []int) []string {
+	var lost []string
+	for _, i := range waits {
+		if i < len(d.actions) {
+			lost = append(lost, d.actions[i].Atom.CPV())
+		}
+	}
+	return lost
 }
 
 // Waits use install indices followed by unmerge indices. The latter are
@@ -197,7 +231,22 @@ func (d *departureCheck) require(p departingPackage, dep *DepAtom, provider int)
 	}
 	if provider != d.owner {
 		d.order(d.owner, provider)
+		if strings.Contains(dep.choiceLabel(), "!!") || d.unmergesFor(provider) {
+			if r.firmDepartures == nil {
+				r.firmDepartures = map[[2]string]bool{}
+			}
+			r.firmDepartures[[2]string{ActionIdentity(actions[d.owner]), ActionIdentity(actions[provider])}] = true
+		}
 	}
+}
+
+func (d *departureCheck) unmergesFor(i int) bool {
+	for _, requesters := range d.removed {
+		if slices.Contains(requesters, i) {
+			return true
+		}
+	}
+	return false
 }
 
 func (d *departureCheck) order(first, last int) {
@@ -294,7 +343,7 @@ func (d *departureCheck) installedProvider(need *atom.Atom, block bool) ([]int, 
 		if (need.Repo == "" || need.Repo == next.Repository) && atomMatches(next.Atom, need, next.Slot, next.Subslot, next.UseFlags, next.Atom.Version) {
 			return nil, true
 		}
-		if d.protected(i) {
+		if d.protected(i) || d.relaxed && d.commits().precedes(i, d.owner) {
 			return nil, true
 		}
 		if len(waits) != 1 || i < waits[0] {

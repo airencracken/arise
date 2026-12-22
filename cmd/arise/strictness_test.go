@@ -75,7 +75,7 @@ func TestStrictnessBindsPlansAndResume(t *testing.T) {
 
 func TestStrictnessHint(t *testing.T) {
 	order := []string{"phase order: a needs RDEPEND b before pkg_preinst"}
-	for _, problem := range []string{"a needs DEPEND b before pkg_setup", "a needs RDEPEND b through pkg_prerm and pkg_postrm before c can retire its provider", "a still requires !!b when b enters pkg_preinst"} {
+	for _, problem := range []string{"a needs DEPEND b before pkg_setup", "a needs RDEPEND || ( b !!c ) through pkg_prerm and pkg_postrm before c can retire its provider", "a still requires !!b when b enters pkg_preinst"} {
 		if hint := strictnessHint(resolve.ResolveConfig{}, []string{"phase order: " + problem}); hint != "" {
 			t.Errorf("wrong suggestion for %q: %s", problem, hint)
 		}

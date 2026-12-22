@@ -81,9 +81,12 @@ func checkDepartureConflict(t *testing.T, mode Strictness) {
 				next := pkg(g, "cat/client", "2", "0", "0", false, nil)
 				next.EAPI, next.Rdepend = api, ">=cat/lib-2"
 				result, err := Resolve(g, []string{"=cat/client-2", "=cat/lib-2"}, strictnessConfig(mode))
-				accepted := none
+				accepted := none || mode == StrictnessPortage
 				if err != nil || result.Verified != accepted {
 					t.Fatalf("no hooks=%v: %v %+v", none, err, result)
+				}
+				if warned := strings.Contains(strings.Join(result.Warnings, " "), "removal hooks of cat/client-1"); warned != (accepted && !none) {
+					t.Fatalf("no hooks=%v: warnings %v", none, result.Warnings)
 				}
 				if accepted && result.Install[0].Atom.CP() != "cat/lib" {
 					t.Fatal("client must see new provider")

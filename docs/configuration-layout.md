@@ -82,12 +82,18 @@ transaction retains its recorded scheduling policy.
 `resolver.strictness` decides which phase-ordering rules can reject a plan.
 
 - `portage` (default) first looks for a complete order. If a runtime cycle
-  prevents one, it can defer a circular `RDEPEND` in any supported EAPI.
-- `pms` limits that exception to EAPI 7 (PMS 8.1).
+  prevents one, it does what `emerge` does: defer a circular `RDEPEND` in
+  any supported EAPI, or replace a library before an old package that uses
+  it. The old package's removal hooks then run without that version. The
+  plan warns about each package this affects.
+- `pms` refuses both. Only EAPI 7 may defer a circular `RDEPEND` (PMS 8.1),
+  and old packages keep their runtime providers through `pkg_prerm` and
+  `pkg_postrm` (PMS 9.2).
 
-Both modes protect an installed package’s runtime providers through
-`pkg_prerm` and `pkg_postrm`. Both reject missing build dependencies,
-unresolved blockers, and broken final states. If a full rebuild stops on
+Both modes protect removal hooks when a provider is unmerged or when the
+plan does not fix the order of two replacements. Both reject missing build
+dependencies, unresolved blockers, strong blocker overlap, and broken final
+states. If a full rebuild in `pms` mode stops on
 a replacement cycle, use `arise rescue cycles` to preview a separate staged
 update before retrying `arise -pe @world`.
 

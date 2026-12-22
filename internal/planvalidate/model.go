@@ -50,7 +50,8 @@ type Request struct {
 	Targets         []string `json:"targets"`
 	OriginalTargets []string `json:"original_targets,omitempty"`
 	PartialMode     string   `json:"partial_mode,omitempty"`
-	// "portage" permits circular runtime deferrals beyond EAPI 7.
+	// "portage" permits circular runtime deferrals beyond EAPI 7, and a
+	// provider replaced before its old consumer when the plan orders both.
 	// An empty value or "pms" applies every PMS ordering rule.
 	Strictness string `json:"strictness,omitempty"`
 }

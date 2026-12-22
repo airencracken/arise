@@ -1798,6 +1798,7 @@ type dependencyField struct {
 type resolver struct {
 	bindingCandidates    map[string][]installedSlotOperatorDependent
 	departureOrder       map[string][]string
+	firmDepartures       map[[2]string]bool // removal waits that Portage mode must also keep
 	phaseFailures        []int
 	blockOrder           map[string][]string
 	pinnedWorld          map[string]*VersionInfo

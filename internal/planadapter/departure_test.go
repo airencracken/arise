@@ -365,6 +365,8 @@ func TestRelaxedRemovalAlternative(t *testing.T) {
 }
 
 func checkRemovalAlternative(t *testing.T, mode resolve.Strictness) {
+	// The new client builds against lib-2, so the plan replaces lib first.
+	relaxed := mode == resolve.StrictnessPortage
 	for _, api := range []string{"7", "8", "9"} {
 		for _, tc := range []struct {
 			name, branch string
@@ -413,11 +415,11 @@ func checkRemovalAlternative(t *testing.T, mode resolve.Strictness) {
 				cfg.Strictness = mode
 				cfg.Update = true
 				result, err := resolve.Resolve(g, targets, cfg)
-				if err != nil || result.Verified == tc.invalid {
+				if err != nil || result.Verified == (tc.invalid && !relaxed) {
 					t.Fatalf("resolution: %v %+v", err, result)
 				}
 				if tc.invalid {
-					if len(result.Conflicts) == 0 {
+					if len(result.Conflicts) == 0 && !relaxed {
 						t.Fatal("missing phase conflict")
 					}
 					return
@@ -441,6 +443,12 @@ func checkRemovalAlternative(t *testing.T, mode resolve.Strictness) {
 				if v, err := resolve.VerifyTransaction(g, result.Install, nil, cfg); err != nil || !v.Verified {
 					t.Fatalf("replay: %v %+v", err, v)
 				}
+				// A build can need the lost wait too. That stays an error.
+				lost := "removal-phase-order"
+				relaxed := relaxed && (tc.name == "independent" || tc.name == "unblocked")
+				if mode == resolve.StrictnessPortage && tc.name != "overlap" {
+					lost = "phase-order"
+				}
 				// Keep display order, lose only the new provider's guarantee.
 				cp := "cat/new"
 				if tc.name == "same-slot" {
@@ -456,10 +464,10 @@ func checkRemovalAlternative(t *testing.T, mode resolve.Strictness) {
 					result.Install[j].Prerequisites = slices.DeleteFunc(result.Install[j].Prerequisites, remove)
 					plan.Actions[j].Prerequisites = slices.DeleteFunc(plan.Actions[j].Prerequisites, remove)
 				}
-				if check := planvalidate.ValidatePlanImpact(f, plan); check.Valid || !slices.ContainsFunc(check.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
+				if check := planvalidate.ValidatePlanImpact(f, plan); check.Valid != relaxed || !relaxed && !slices.ContainsFunc(check.Violations, func(v planvalidate.Violation) bool { return v.Kind == lost }) {
 					t.Errorf("lost wait accepted: %+v", check)
 				}
-				if v, err := resolve.VerifyTransaction(g, result.Install, nil, cfg); err != nil || v.Verified {
+				if v, err := resolve.VerifyTransaction(g, result.Install, nil, cfg); err != nil || v.Verified != relaxed {
 					t.Errorf("lost wait replay: %v %+v", err, v)
 				}
 			})
@@ -554,7 +562,8 @@ func checkUpgradePermutations(t *testing.T, mode resolve.Strictness) {
 					}
 					for mask := 0; mask < 64; mask++ {
 						edges := applyUpgradeWaits(actions[:], mask)
-						want := safeUpgradeOrders(branch, actions[:], orders, edges)
+						want := safeUpgradeOrders(branch, actions[:], orders, edges) ||
+							mode == resolve.StrictnessPortage && libraryFirst(actions[:], orders, edges)
 						got, err := resolve.VerifyTransaction(g, actions[:], nil, cfg)
 						if err != nil {
 							t.Fatal(err)
@@ -605,6 +614,26 @@ func applyUpgradeWaits(actions []resolve.PkgAction, mask int) [][2]int {
 		}
 	}
 	return edges
+}
+
+// libraryFirst reports whether the waits always replace lib before client.
+func libraryFirst(actions []resolve.PkgAction, orders [][4]int, edges [][2]int) bool {
+	at := func(cp string) int {
+		return slices.IndexFunc(actions, func(a resolve.PkgAction) bool { return a.Atom.CP() == cp })
+	}
+	lib, client := at("cat/lib"), at("cat/client")
+next:
+	for _, times := range orders {
+		for _, edge := range edges {
+			if times[edge[0]] > times[edge[1]] {
+				continue next
+			}
+		}
+		if times[client] < times[lib] {
+			return false
+		}
+	}
+	return true
 }
 
 func safeUpgradeOrders(branch string, actions []resolve.PkgAction, orders [][4]int, edges [][2]int) bool {

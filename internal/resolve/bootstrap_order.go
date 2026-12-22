@@ -56,17 +56,27 @@ func (b *buildOrder) arrange(component []int, relaxed bool) ([]int, bool) {
 	complete := true
 	remaining := make(map[int]bool, len(component))
 	blocked := make(map[int][]int)
+	departing := make(map[int][]int)
 	if len(b.phases.r.blockOrder)+len(b.phases.r.departureOrder) > 0 {
 		local := make(map[string]int, len(component))
 		for _, i := range component {
 			local[ActionIdentity(b.phases.actions[i])] = i
 		}
 		for id, after := range local {
-			for _, orders := range []map[string][]string{b.phases.r.blockOrder, b.phases.r.departureOrder} {
-				for _, pre := range orders[id] {
-					if before, ok := local[pre]; ok {
-						blocked[after] = append(blocked[after], before)
-					}
+			for _, pre := range b.phases.r.blockOrder[id] {
+				if before, ok := local[pre]; ok {
+					blocked[after] = append(blocked[after], before)
+				}
+			}
+			for _, pre := range b.phases.r.departureOrder[id] {
+				before, ok := local[pre]
+				if !ok {
+					continue
+				}
+				if relaxed && !b.phases.r.firmDepartures[[2]string{pre, id}] {
+					departing[after] = append(departing[after], before)
+				} else {
+					blocked[after] = append(blocked[after], before)
 				}
 			}
 		}
@@ -109,6 +119,9 @@ func (b *buildOrder) arrange(component []int, relaxed bool) ([]int, bool) {
 			score := scores[member]
 			if waitsFor(blocked[member], remaining) {
 				score = 2
+			} else if waitsFor(departing[member], remaining) {
+				// Replace a provider early only if nothing else is ready.
+				score = max(score, 1)
 			}
 			if score == 0 && degree[member] == 0 {
 				chosen, best = member, score

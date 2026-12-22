@@ -22,6 +22,7 @@ type departureState struct {
 	owner    int
 	record   *[]int
 	until    []int
+	relaxed  bool // the old owner may lose a provider that must be replaced first
 }
 
 func (d *departureState) survives(old Package, need *atom.Atom, owner *Package) bool {
@@ -41,7 +42,7 @@ func (d *departureState) survives(old Package, need *atom.Atom, owner *Package) 
 		return true
 	}
 	i, changes := d.replaced[old.CPV]
-	if !changes || i == d.owner || d.retiredBy(owner.CPV, i, -1) {
+	if !changes || i == d.owner || d.retiredBy(owner.CPV, i, -1) || d.relaxed && d.order.precedes(i, d.owner) {
 		return true
 	}
 	if d.record != nil {
@@ -130,6 +131,8 @@ func (t *phaseTransitions) checkDepartures(violations *[]Violation) {
 			before = newPackageState(t.fixture.Installed)
 		}
 		d.owner = i
+		_, unmerged := d.rank[old.CPV]
+		d.relaxed = t.fixture.Request.portageOrder() && !unmerged
 		during := before
 		during.departure = &d
 		checkRemovalNode(node, old, before, during, violations)

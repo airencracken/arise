@@ -34,7 +34,12 @@ func TestStrictnessPhaseRules(t *testing.T) {
 	first := Action{ID: "lib", Kind: ActionInstall, Package: lib, Replaces: "cat/lib-1"}
 	second := Action{ID: "client", Kind: ActionInstall, Package: client, Replaces: old.CPV, Prerequisites: []string{"lib"}}
 	check("departure", "pms", false, "removal-phase-order", f, first, second)
-	check("departure", "portage", false, "removal-phase-order", f, first, second)
+	check("departure", "portage", true, "", f, first, second)
+	unordered := second
+	unordered.Prerequisites = nil
+	client.Dependencies["RDEPEND"] = ""
+	check("unordered departure", "portage", false, "removal-phase-order", f, first, unordered)
+	client.Dependencies["RDEPEND"] = "=cat/lib-2"
 	// The relaxed policy must still reject a missing library.
 	second.Prerequisites = nil
 	check("broken final state", "portage", false, "unsatisfied-dependency", f, second)

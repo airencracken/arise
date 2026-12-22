@@ -237,7 +237,8 @@ func TestEmptyTreeWorldCycleKeepsAllRebuilds(t *testing.T) {
 			}
 		}
 		result, err := Resolve(g, []string{"@world"}, cfg)
-		if err != nil || result.Verified || !result.ReplacementCycle || result.DeferredUpdates != nil ||
+		refused := mode == StrictnessPMS
+		if err != nil || result.Verified == refused || result.ReplacementCycle != refused || result.DeferredUpdates != nil ||
 			result.BacktrackLevel != 0 || len(result.Install) != 4 || !actionForCP(result.Install, "cat/first") {
 			t.Fatalf("%s lost rebuilds or retried an unrelated choice: %v %+v", mode, err, result)
 		}

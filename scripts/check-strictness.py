@@ -69,8 +69,9 @@ pkg_prerm() { has_version =app-misc/charlie-1 || die "lost old provider"; }''')
     recipe("bravo", 2, 'RDEPEND="=app-misc/charlie-2"')
     recipe("charlie", 2)
     arise("index")
-    for targets in (["app-misc/alpha"], ["app-misc/bravo", "app-misc/charlie"]):
-        for flags in (["--pretend"], []):
+    pair = ["app-misc/bravo", "app-misc/charlie"]
+    for mode, targets in (("portage", ["app-misc/alpha"]), ("pms", ["app-misc/alpha"]), ("pms", pair)):
+        for flags in (["--strictness=" + mode, "--pretend"], ["--strictness=" + mode]):
             output = arise(*flags, "--update", *targets, status=1)
             if "phase order:" not in output or "package transaction failed" in output:
                 raise RuntimeError(output)
@@ -78,6 +79,16 @@ pkg_prerm() { has_version =app-misc/charlie-1 || die "lost old provider"; }''')
         vdb = root / "var/db/pkg/app-misc"
         if not (vdb / f"{name}-1/CONTENTS").exists() or (vdb / f"{name}-2").exists():
             raise RuntimeError(f"unsafe replacement attempted for {name}")
+    # The default follows emerge: warn first, replace the provider, and finish
+    # the upgrade even though the old package's removal hook then fails.
+    warning = "removal hooks of app-misc/bravo-1 may need packages that are replaced first: app-misc/charlie-2"
+    for flags in (["--pretend"], []):
+        output = arise(*flags, "--update", *pair)
+        if warning not in output or not flags and "lost old provider" not in output:
+            raise RuntimeError(output)
+    for name in ("bravo", "charlie"):
+        if (vdb / f"{name}-1").exists() or not (vdb / f"{name}-2/CONTENTS").exists():
+            raise RuntimeError(f"incomplete default upgrade of {name}")
     print("Verified strictness across install, solve, rescue, uninstall, and legacy resume")
 
 
