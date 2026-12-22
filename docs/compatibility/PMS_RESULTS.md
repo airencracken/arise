@@ -1,7 +1,7 @@
 # PMS test results
 
-We tested [Arise 0.1.6](https://github.com/airencracken/arise/releases/tag/v0.1.6)
-at [a64223b](https://github.com/airencracken/arise/tree/a64223b2641037608939e1beee05f3453ce20f2e)
+We tested [Arise 0.1.7](https://github.com/airencracken/arise/releases/tag/v0.1.7)
+at [4f79fe5](https://github.com/airencracken/arise/tree/4f79fe512c6c204e9afffcbce3413078f68941c8)
 with [Gentooling a83c448](https://github.com/airencracken/gentooling/tree/a83c44802d202a8a7a0340a93e01979edc6809ae)
 for EAPIs 7, 8, and 9.
 The [chapter review](PMS_REVIEW.md#review-prose-by-chapter) is complete.
@@ -33,6 +33,25 @@ phrases, 17 footnotes, and 97 other wording matches. The
 108 variable descriptions with tests. The [passage inventory](pms-passages.tsv)
 covers 2,732 reviewed passages with none open. These inventories overlap.
 Their counts cannot measure a percentage of compliance.
+
+## World update and rebuild previews
+
+The PMS ordering tests use `--strictness=pms`. Arise 0.1.7 defaults to
+[`portage` ordering](PMS.md#which-mode-these-results-cover). We compared
+both modes with Portage 3.0.83 on the amd64 23.0 split-usr desktop profile
+at Gentoo revision `5e8d5cca04e4d8957394fea48a0f5e61f166d95b`.
+
+| Preview | Default Arise and emerge | Arise with PMS ordering |
+| --- | --- | --- |
+| `-puDN @world` | Same 74 package versions | 46 actions, 28 deferred |
+| `-pe @world` | Same 1,062 package versions | Refused with 14 ordering conflicts |
+
+Both default Arise plans warned about ten packages whose removal hooks
+could lose a dependency. We compared package versions only. Neither
+preview executed the plan. In a [disposable root](../../scripts/check-world-cycles.py)
+the default completed the upgrade in one transaction. PMS mode staged
+the upgrade by removing nine packages, restoring them as part of a
+13-action plan, and verifying that no replacement cycles remained.
 
 ## Command helpers
 
@@ -277,14 +296,14 @@ create additional nested namespaces inside it.
 
 Arise then [built and installed itself](../../internal/rebuild/self_host_live_test.go)
 with `USE=test` in a disposable root. The installed binary reported
-`0.1.6`. The test also checked the completion script and saved environment.
+`0.1.7`. The test also checked the completion script and saved environment.
 
-We previewed `arise -pu sys-apps/arise` with versions 0.1.0 through 0.1.6
-against [overlay commit 1198380](https://github.com/airencracken/arise-overlay/tree/1198380f93604a7badf7d8040fe6e56224dd1894)
-and an installed 0.1.4.
-With `sys-apps/arise ~amd64` in `package.accept_keywords`, all seven
-proposed the single upgrade to 0.1.6. With stable keywords alone,
-all seven proposed zero actions. All fourteen
+We previewed `arise -pu sys-apps/arise` with versions 0.1.0 through 0.1.7
+against [overlay commit 55a2af8](https://github.com/airencracken/arise-overlay/tree/55a2af827c0c2fd63e32e7fff0913a133660ddde)
+and an installed 0.1.6.
+With `sys-apps/arise ~amd64` in `package.accept_keywords`, all eight
+proposed the single upgrade to 0.1.7. With stable keywords alone,
+all eight proposed zero actions. All sixteen
 previews reported the same 39 pre-existing dependency findings.
 
 The [rescue launcher checks](../../scripts/rescue_launch.py) ran the

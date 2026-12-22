@@ -73,7 +73,7 @@ Neither command changes packages or passes its choices to emerge.
 
 ## Check for deferred updates
 
-With Arise 0.1.5, run `arise --verbose -puDN @world`. A
+Run `arise --verbose -puDN @world`. A
 **Partial @world update** warning lists the versions left out. Read the
 phase errors above it. An old package may need a specific library during
 removal while its replacement already needs the newer library. Arise
@@ -140,12 +140,19 @@ rescue` and `arise -puDN @world`. See the
 
 ## Rehearse a replacement cycle
 
-Use `arise rescue cycles` in 0.1.5 when the old and new packages need
-different versions of the same library during their install or removal hooks.
+If a plan warns that removal hooks could lose a library, compare it with
+`arise --strictness=pms -puDN @world`. The [default ordering policy](configuration-layout.md#plan-strictness)
+can allow an upgrade that replaces the library first. PMS ordering can
+defer part of the update or reject the plan.
+
+To look for a staged upgrade that keeps the old library through removal,
+run these previews with permission to read the target’s transaction journal.
+If the journal is root-only, run them as root. Keep the real journal in
+place so Arise can detect interrupted work.
 
 ```sh
-arise rescue cycles
-arise --json rescue cycles > cycles.json
+arise --strictness=pms rescue cycles
+arise --strictness=pms --json rescue cycles > cycles.json
 ```
 
 Both commands are read-only. Arise checks which old packages must leave
@@ -158,7 +165,7 @@ disappears, the rehearsal fails.
 For example, a Firefox update can need a matching language pack before
 `pkg_preinst` while the old Firefox still needs its old language pack
 during removal. Changing the compiler cannot fix that ordering conflict.
-Arise 0.1.5 focuses retries on the blocked packages and their planned
+Arise focuses retries on the blocked packages and their planned
 dependents. If holding the providers leaves nothing to update, Arise
 reports the conflict and points to `arise rescue cycles`.
 
@@ -167,7 +174,7 @@ before planning removals or restoring a set.
 
 An older installed record can lack the function bodies needed for
 removal. A preview never sources the recipe. Before starting an approved
-uninstall, Arise 0.1.5 checks that the stored recipe still
+uninstall, Arise checks that the stored recipe still
 loads and supplies those hooks. If that fails, keep the package installed
 and [rehearse recovery on a copy](testing/RESCUE_LAB.md#when-a-saved-hook-is-missing).
 

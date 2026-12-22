@@ -12,12 +12,12 @@
 === RUN   TestPMSGuestUserpriv/9/restricted
     userpriv_guest_test.go:78: src_unpack UID and EUID 0
 --- PASS: TestPMSGuestUserpriv (0.78s)
-    --- PASS: TestPMSGuestUserpriv/7/ordinary (0.17s)
+    --- PASS: TestPMSGuestUserpriv/7/ordinary (0.16s)
     --- PASS: TestPMSGuestUserpriv/7/restricted (0.13s)
     --- PASS: TestPMSGuestUserpriv/8/ordinary (0.13s)
-    --- PASS: TestPMSGuestUserpriv/8/restricted (0.11s)
+    --- PASS: TestPMSGuestUserpriv/8/restricted (0.13s)
     --- PASS: TestPMSGuestUserpriv/9/ordinary (0.12s)
-    --- PASS: TestPMSGuestUserpriv/9/restricted (0.12s)
+    --- PASS: TestPMSGuestUserpriv/9/restricted (0.10s)
 === RUN   TestPMSGuestPhaseAccess
 === RUN   TestPMSGuestPhaseAccess/7/pkg_setup
     userpriv_guest_test.go:147: pkg_setup UID and EUID 0, 2 protected files updated
@@ -55,16 +55,16 @@
     userpriv_guest_test.go:147: pkg_postrm UID and EUID 0, 1 protected files updated
 === RUN   TestPMSGuestPhaseAccess/9/pkg_config
     userpriv_guest_test.go:147: pkg_config UID and EUID 0, 1 protected files updated
---- PASS: TestPMSGuestPhaseAccess (1.02s)
+--- PASS: TestPMSGuestPhaseAccess (1.04s)
     --- PASS: TestPMSGuestPhaseAccess/7/pkg_setup (0.05s)
-    --- PASS: TestPMSGuestPhaseAccess/7/pkg_preinst (0.04s)
-    --- PASS: TestPMSGuestPhaseAccess/7/pkg_postinst (0.04s)
-    --- PASS: TestPMSGuestPhaseAccess/7/pkg_prerm (0.06s)
-    --- PASS: TestPMSGuestPhaseAccess/7/pkg_postrm (0.06s)
+    --- PASS: TestPMSGuestPhaseAccess/7/pkg_preinst (0.06s)
+    --- PASS: TestPMSGuestPhaseAccess/7/pkg_postinst (0.06s)
+    --- PASS: TestPMSGuestPhaseAccess/7/pkg_prerm (0.05s)
+    --- PASS: TestPMSGuestPhaseAccess/7/pkg_postrm (0.04s)
     --- PASS: TestPMSGuestPhaseAccess/7/pkg_config (0.05s)
     --- PASS: TestPMSGuestPhaseAccess/8/pkg_setup (0.05s)
-    --- PASS: TestPMSGuestPhaseAccess/8/pkg_preinst (0.05s)
-    --- PASS: TestPMSGuestPhaseAccess/8/pkg_postinst (0.05s)
+    --- PASS: TestPMSGuestPhaseAccess/8/pkg_preinst (0.06s)
+    --- PASS: TestPMSGuestPhaseAccess/8/pkg_postinst (0.06s)
     --- PASS: TestPMSGuestPhaseAccess/8/pkg_prerm (0.06s)
     --- PASS: TestPMSGuestPhaseAccess/8/pkg_postrm (0.06s)
     --- PASS: TestPMSGuestPhaseAccess/8/pkg_config (0.06s)
