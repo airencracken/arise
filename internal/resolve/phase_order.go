@@ -20,6 +20,9 @@ type phaseOrder struct {
 	components [][]int
 	blocked    map[int]bool
 	fullRules  bool // look for an order that needs no relaxation
+	// queued reports whether an upgrade that is not usable yet might not
+	// have started, leaving its old version in place. Nil means it has.
+	queued func(int) bool
 }
 
 func (r *resolver) newPhaseOrder(actions []PkgAction) *phaseOrder {
@@ -123,7 +126,7 @@ func (p *phaseOrder) supplied(need *atom.Atom, ready func(int) bool) bool {
 		return p.bindingReady(need, ready)
 	}
 	for _, i := range plannedDependencyIndices(p.actions, p.index, need, DomainROOT) {
-		if !p.blocked[i] && (ready(i) || p.r.installedBuildProvider(p.actions[i], need) != nil) {
+		if !p.blocked[i] && ready(i) || p.keepsOld(i) && p.r.installedBuildProvider(p.actions[i], need) != nil {
 			return true
 		}
 	}
@@ -141,6 +144,10 @@ func (p *phaseOrder) supplied(need *atom.Atom, ready func(int) bool) bool {
 		}
 	}
 	return false
+}
+
+func (p *phaseOrder) keepsOld(i int) bool {
+	return !p.blocked[i] || p.queued != nil && p.queued(i)
 }
 
 // An unbound := records the best matching provider at build time. An
@@ -165,9 +172,9 @@ func (p *phaseOrder) bindingReady(need *atom.Atom, ready func(int) bool) bool {
 	for _, i := range plannedDependencyIndices(p.actions, p.index, need, DomainROOT) {
 		action := p.actions[i]
 		floor := action.Atom.Version
-		if p.blocked[i] {
+		if !p.keepsOld(i) {
 			floor = nil
-		} else if !ready(i) {
+		} else if p.blocked[i] || !ready(i) {
 			if old := p.r.installedBuildProvider(action, need); old == nil {
 				floor = nil
 			} else if old.Version.Compare(floor) < 0 {

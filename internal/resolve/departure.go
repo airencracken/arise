@@ -37,9 +37,12 @@ type departureCheck struct {
 	barriers    *planPrecedence
 	phases      *phaseOrder
 	forced      map[int][]bool
+	strict      map[int][]bool // forced, without counting unusable deferrals
 	owners      []departingPackage
 	keep        func(int) bool // hypothetical availability during an ordering probe
 	retirements map[int][]int
+	fixed       bool // order providers without an alternative first
+	choices     bool // then the choices, which can follow those orders
 }
 
 func (d *departureCheck) commits() *planPrecedence {
@@ -168,6 +171,9 @@ func (d *departureCheck) check(p departingPackage) {
 		if p.old.InstalledNoRemovalHooks && !strings.Contains(dep.choiceLabel(), "!!") {
 			continue
 		}
+		if d.fixed && len(dep.choices) > 0 || d.choices && len(dep.choices) == 0 {
+			continue
+		}
 		waits, ok := d.option([]*DepAtom{dep}, d.provider)
 		if !ok {
 			continue // no usable installed branch to preserve
@@ -235,7 +241,7 @@ func (d *departureCheck) mayLoseProvider(dep *DepAtom, waits []int) bool {
 func (d *departureCheck) requires(first, last int) bool {
 	if d.phases == nil {
 		d.phases = d.r.newPhaseOrder(d.actions)
-		d.forced = make(map[int][]bool)
+		d.forced, d.strict = make(map[int][]bool), make(map[int][]bool)
 	}
 	if blocked := d.forced[first]; blocked != nil {
 		return blocked[last]
@@ -248,6 +254,20 @@ func (d *departureCheck) requires(first, last int) bool {
 	if d.retirements == nil {
 		d.indexRetirements()
 	}
+	return d.withhold(first, true)[last]
+}
+
+func (d *departureCheck) withhold(first int, deferrals bool) []bool {
+	cache := d.strict
+	if deferrals {
+		cache = d.forced
+	}
+	if blocked := cache[first]; blocked != nil {
+		return blocked
+	}
+	outer, queued := d.phases.blocked, d.phases.queued
+	defer func() { d.phases.blocked, d.phases.queued = outer, queued }()
+	d.phases.blocked, d.phases.queued = nil, nil
 	blocked := make([]bool, len(d.actions))
 	blocked[first] = true
 	ready := func(i int) bool { return !blocked[i] }
@@ -269,7 +289,11 @@ func (d *departureCheck) requires(first, last int) bool {
 		for i := range d.actions {
 			if !blocked[i] {
 				// Withheld actions have not committed. Their installed
-				// versions can still bootstrap an outside consumer.
+				// versions can still bootstrap an outside consumer. So
+				// can those of a cycle that need not start before it.
+				if deferrals {
+					d.phases.queued = func(j int) bool { return !d.withhold(j, false)[i] }
+				}
 				d.phases.checkBootstrap(i, pending, func(j, k int) bool {
 					if j == i {
 						return blocked[k]
@@ -279,7 +303,7 @@ func (d *departureCheck) requires(first, last int) bool {
 				switch score, _ := d.phases.readiness(i, ready); score {
 				case 1:
 					group := d.phases.cycles[i]
-					if pending[group] == nil {
+					if deferrals && pending[group] == nil {
 						pending[group] = d.phases.components[group]
 						changed = true
 					}
@@ -289,9 +313,8 @@ func (d *departureCheck) requires(first, last int) bool {
 			}
 		}
 	}
-	d.phases.blocked = nil
-	d.forced[first] = blocked
-	return blocked[last]
+	cache[first] = blocked
+	return blocked
 }
 
 // Only a unique old provider creates a mandatory retirement edge.
@@ -565,8 +588,27 @@ func (d *departureCheck) preferInstalled(dep *DepAtom, waits []int) []int {
 	if d.out == nil {
 		d.out = d.r.plannedOrderGraph(d.actions)
 	}
-	circular := func(i int) bool { return d.reaches(i, d.owner) }
-	if slices.ContainsFunc(waits, circular) {
+	forced := func(i int) bool {
+		return i < len(d.actions) && (d.departsFirst(i, d.owner) || d.requires(i, d.owner))
+	}
+	free := func(i int) bool {
+		return i < len(d.actions) && d.departsFirst(d.owner, i) && !forced(i)
+	}
+	if alternative, ok := d.option([]*DepAtom{dep}, func(need *atom.Atom, leaf *DepAtom) ([]int, bool) {
+		w, ok := d.provider(need, leaf)
+		return w, ok && !slices.ContainsFunc(w, func(i int) bool { return !free(i) })
+	}); ok {
+		return alternative // another requirement already imposes this order
+	}
+	// The planned graph includes every possible edge. If each branch looks
+	// circular there, one that the new owner does not need can still wait.
+	for _, circular := range []func(int) bool{
+		func(i int) bool { return d.reaches(i, d.owner) },
+		forced,
+	} {
+		if !slices.ContainsFunc(waits, circular) {
+			return waits
+		}
 		alternative, ok := d.option([]*DepAtom{dep}, func(need *atom.Atom, leaf *DepAtom) ([]int, bool) {
 			w, ok := d.provider(need, leaf)
 			return w, ok && !slices.ContainsFunc(w, circular)
@@ -576,6 +618,25 @@ func (d *departureCheck) preferInstalled(dep *DepAtom, waits []int) []int {
 		}
 	}
 	return waits
+}
+
+// departsFirst follows the removal orders already imposed on this plan.
+func (d *departureCheck) departsFirst(first, last int) bool {
+	want := ActionIdentity(d.actions[first])
+	stack := []string{ActionIdentity(d.actions[last])}
+	seen := map[string]bool{}
+	for len(stack) > 0 {
+		id := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if id == want {
+			return true
+		}
+		if !seen[id] {
+			seen[id] = true
+			stack = append(stack, d.r.departureOrder[id]...)
+		}
+	}
+	return false
 }
 
 // A replacement may need to build against the very upgrade that removes

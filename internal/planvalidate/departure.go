@@ -26,6 +26,7 @@ type departureState struct {
 	probe       bool
 	final       packageState
 	forced      map[int][]bool
+	strict      map[int][]bool // forced, without counting unusable deferrals
 	retirements map[int][]int
 }
 
@@ -275,21 +276,11 @@ func (d *departureState) requires(first, last int) bool {
 	if blocked := d.forced[first]; blocked != nil {
 		return blocked[last]
 	}
-	t := *d.order
-	state := d.final
-	state.order = &t
-	t.withheld = make([]bool, len(t.actions))
-	t.withheld[first] = true
-	late := func(i int) bool {
-		var issues []Violation
-		validatePackageDependencies(*t.fixture, t.actions[i].Package, true, state, &issues)
-		return slices.ContainsFunc(issues, func(v Violation) bool { return v.Kind == "phase-order" })
-	}
-	if late(last) {
+	if t, state := d.probeWithout(first); t.late(last, state) {
 		return true
 	}
 	if d.forced == nil {
-		d.forced = map[int][]bool{}
+		d.forced, d.strict = map[int][]bool{}, map[int][]bool{}
 		d.retirements = map[int][]int{}
 		before := newPackageState(d.order.fixture.Installed)
 		for _, p := range d.order.fixture.Installed {
@@ -301,6 +292,40 @@ func (d *departureState) requires(first, last int) bool {
 				d.oldConstraints(i, p, n, before)
 			}
 		}
+	}
+	return d.withhold(first, true)[last]
+}
+
+// probeWithout copies the plan state with one action held back. The
+// dependency graph does not change, so build it only once.
+func (d *departureState) probeWithout(first int) (*phaseTransitions, packageState) {
+	cpv := d.order.actions[first].Package.CPV
+	d.order.runtimeCycle(d.final, cpv, cpv)
+	t := *d.order
+	t.withheld = make([]bool, len(t.actions))
+	t.withheld[first] = true
+	state := d.final
+	state.order = &t
+	return &t, state
+}
+
+func (t *phaseTransitions) late(i int, state packageState) bool {
+	var issues []Violation
+	validatePackageDependencies(*t.fixture, t.actions[i].Package, true, state, &issues)
+	return slices.ContainsFunc(issues, func(v Violation) bool { return v.Kind == "phase-order" })
+}
+
+func (d *departureState) withhold(first int, deferrals bool) []bool {
+	cache := d.strict
+	if deferrals {
+		cache = d.forced
+	}
+	if blocked := cache[first]; blocked != nil {
+		return blocked
+	}
+	t, state := d.probeWithout(first)
+	if deferrals {
+		t.queued = func(provider, consumer int) bool { return !d.withhold(provider, false)[consumer] }
 	}
 	for changed := true; changed; {
 		changed = false
@@ -316,16 +341,18 @@ func (d *departureState) requires(first, last int) bool {
 		if changed {
 			continue
 		}
-		t.deferred = nil
-		t.findDeferred(state)
+		if deferrals {
+			t.deferred = nil
+			t.findDeferred(state)
+		}
 		for i, a := range t.actions {
-			if a.Kind == ActionInstall && !t.withheld[i] && late(i) {
+			if a.Kind == ActionInstall && !t.withheld[i] && t.late(i, state) {
 				t.withheld[i], changed = true, true
 			}
 		}
 	}
-	d.forced[first] = t.withheld
-	return t.withheld[last]
+	cache[first] = t.withheld
+	return t.withheld
 }
 
 // A direct old dependency on a unique, incompatible provider also orders

@@ -162,8 +162,11 @@ func (r *resolver) planDepartures(actions []PkgAction) []PkgAction {
 			d.removed[old] = d.requesters(d.removals[i])
 		}
 	}
-	for _, p := range d.upgrades {
-		d.check(p)
+	for _, choices := range []bool{false, true} {
+		d.fixed, d.choices = !choices, choices
+		for _, p := range d.upgrades {
+			d.check(p)
+		}
 	}
 	return ordered
 }

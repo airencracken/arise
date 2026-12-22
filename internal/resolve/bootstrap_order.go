@@ -40,19 +40,30 @@ func (b *buildOrder) order(component []int) []int {
 	sort.Ints(component)
 	if b.phases.r.config.portageOrder() {
 		b.phases.fullRules = true
-		ordered, complete := b.arrange(component, false)
+		ordered, complete := b.arrange(component, false, false)
 		b.phases.fullRules = false
 		if complete {
 			return ordered
 		}
+		first, complete := b.arrange(component, true, false)
+		if complete {
+			return first
+		}
+		// Deferring a dependency can leave no way to spare a later hook.
+		// Accepting a forced loss before that deferral may still work.
+		if ordered, complete = b.arrange(component, true, true); complete {
+			return ordered
+		}
+		return first
 	}
-	ordered, _ := b.arrange(component, b.phases.r.config.portageOrder())
+	ordered, _ := b.arrange(component, false, false)
 	return ordered
 }
 
-// arrange reports whether each package was ready when placed. While looking
-// for a complete order it stops at the first one that was not.
-func (b *buildOrder) arrange(component []int, relaxed bool) ([]int, bool) {
+// arrange reports whether each package was ready when placed, with no hook
+// loss that looks avoidable. While looking for a complete order it stops at
+// the first package that was not ready.
+func (b *buildOrder) arrange(component []int, relaxed, lossFirst bool) ([]int, bool) {
 	complete := true
 	remaining := make(map[int]bool, len(component))
 	blocked := make(map[int][]int)
@@ -100,7 +111,7 @@ func (b *buildOrder) arrange(component []int, relaxed bool) ([]int, bool) {
 	// the members that mention the package placed last.
 	watchers := b.watchers(component)
 	scores := make([]int, len(b.phases.actions))
-	unfinished := b.phases.unfinishedCycles(component, relaxed)
+	unfinished := b.phases.unfinishedCycles(component)
 	refresh := func(member int) {
 		// A consumer outside the cycle can use a committed member
 		// as soon as its runtime closure is ready.
@@ -135,7 +146,7 @@ func (b *buildOrder) arrange(component []int, relaxed bool) ([]int, bool) {
 				// Even a deferred runtime edge (1) is preferable to
 				// running removal hooks without their providers.
 				score += forcedLoss
-				if best >= forcedLoss {
+				if lossFirst || best >= forcedLoss {
 					if losses == nil {
 						losses = b.phases.r.departures(b.phases.actions, nil, nil)
 					}
@@ -147,6 +158,9 @@ func (b *buildOrder) arrange(component []int, relaxed bool) ([]int, bool) {
 					}
 				}
 			}
+			if lossFirst && (score == 1 || score == forcedLoss) {
+				score = 1 + forcedLoss - score
+			}
 			if score == 0 && degree[member] == 0 {
 				chosen, best = member, score
 				break
@@ -155,7 +169,7 @@ func (b *buildOrder) arrange(component []int, relaxed bool) ([]int, bool) {
 				chosen, best = member, score
 			}
 		}
-		if best == notReady {
+		if best >= unprovenLoss {
 			complete = false
 			if b.phases.fullRules {
 				return nil, false
@@ -183,6 +197,7 @@ func (b *buildOrder) arrange(component []int, relaxed bool) ([]int, bool) {
 	return ordered, complete
 }
 
+// Every policy can defer something, since PMS allows it for EAPI 7.
 // A deferral can affect even an earlier member that used an installed
 // provider. Recheck the whole committed portion until the cycle closes.
 type cycleProgress struct {
@@ -192,12 +207,9 @@ type cycleProgress struct {
 	pending map[int][]int
 }
 
-func (p *phaseOrder) unfinishedCycles(component []int, relaxed bool) *cycleProgress {
+func (p *phaseOrder) unfinishedCycles(component []int) *cycleProgress {
 	c := &cycleProgress{phases: p, left: map[int]int{}, placed: map[int][]int{}, pending: map[int][]int{}}
 	p.blocked = nil
-	if !relaxed {
-		return c
-	}
 	for _, i := range component {
 		p.circular(i, i)
 		c.left[p.cycles[i]]++
@@ -207,9 +219,6 @@ func (p *phaseOrder) unfinishedCycles(component []int, relaxed bool) *cycleProgr
 
 // place returns the packages whose availability changed.
 func (c *cycleProgress) place(i int, deferred bool) []int {
-	if len(c.left) == 0 {
-		return []int{i}
-	}
 	group := c.phases.cycles[i]
 	c.left[group]--
 	c.placed[group] = append(c.placed[group], i)

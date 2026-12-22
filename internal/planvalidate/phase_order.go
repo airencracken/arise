@@ -22,6 +22,7 @@ type phaseTransitions struct {
 	blocked   map[int]bool
 	ancestors []uint64
 	withheld  []bool // hypothetical phase availability, independent of supplied waits
+	queued    func(provider, consumer int) bool
 }
 
 func indexPhaseTransitions(f *Fixture, actions []Action) *phaseTransitions {
@@ -269,6 +270,17 @@ func (state packageState) available(need *atom.Atom, owner *Package, provider Pa
 		return true
 	}
 	j, installing := t.incoming[packageIdentity(*owner)]
+	// While probing for a forced order, an upgrade can still be queued
+	// unless something else puts it before this consumer.
+	if t.queued != nil && t.priorMatches(i, need, owner) {
+		at := j
+		if t.consumer != nil {
+			at = *t.consumer
+		}
+		if at == i || t.queued(i, at) {
+			return true
+		}
+	}
 	if t.consumer != nil {
 		return !t.blocked[i] && (i == j || t.precedes(i, j) || t.precedes(i, *t.consumer) || t.priorMatches(i, need, owner))
 	}
