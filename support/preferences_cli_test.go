@@ -148,7 +148,7 @@ func TestReleasedCLIPreferences(t *testing.T) {
 	write(system, "output.progress = plain\ninstall.smart-jobs = true\n")
 	write(user, "install.show-estimates = yes\ndispatch-conf.editor = vim -n\ndispatch-conf.merge-tool = vimdiff -n\noutput.color = always\nrescue.effort = deep\napprove-plan-sha256 = forbidden\n")
 	out = run(0, "--json", "config", "show")
-	if err := json.Unmarshal([]byte(out), &doc); err != nil || len(doc.Results) != 13 || strings.Contains(out, "forbidden") {
+	if err := json.Unmarshal([]byte(out), &doc); err != nil || len(doc.Results) != 14 || strings.Contains(out, "forbidden") {
 		t.Fatalf("preference inventory: %v %s", err, out)
 	}
 	for _, r := range doc.Results {

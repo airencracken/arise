@@ -46,6 +46,23 @@ The [metadata comparison](PMS_RESULTS.md#ebuild-metadata) checks inherited decla
 The [profile policy audit](PMS_PROFILE.md) checks parent EAPIs, system packages, and stable USE decisions.
 The [profile stacking audit](PMS_STACK.md) covers the nine incremental variables and ordinary replacements.
 
+## Which mode these results cover
+
+The phase ordering results in this audit describe `--strictness=pms`.
+**The default, `portage`, departs from PMS 8.1 and 9.2 in two cases**, and
+only when no order meets every requirement:
+
+- A circular `RDEPEND` can be deferred in EAPIs 8 and 9, as well as 7.
+- An old package can lose a runtime provider, or meet a package it blocks,
+  before its `pkg_prerm` and `pkg_postrm` finish.
+
+Tests named `TestPMS...` check the full rules. Their `TestRelaxed...`
+counterparts run the same dependency ordering and removal cases with the
+default. A [randomized comparison](../../internal/resolve/strictness_test.go)
+checks that the default finds a plan whenever `pms` does, in an order that
+`pms` accepts. Everything outside plan ordering is the same in both modes.
+See [plan strictness](../configuration-layout.md#plan-strictness) to choose one.
+
 ## Coverage by EAPI
 
 Section numbers follow PMS 9 unless marked otherwise. In PMS 7 and 8,

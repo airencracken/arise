@@ -10,19 +10,21 @@ import (
 
 	"github.com/airencracken/arise/internal/ariseconfig"
 	"github.com/airencracken/arise/internal/dispatchconf"
+	"github.com/airencracken/arise/internal/resolve"
 )
 
 type preference struct {
 	option   ariseconfig.Option
 	validate func(string) error
+	env      string // overrides both files when set
 }
 
 func newPreference(key, fallback string, validate func(string) error) preference {
-	return preference{ariseconfig.Option{Key: key, Default: fallback}, validate}
+	return preference{option: ariseconfig.Option{Key: key, Default: fallback}, validate: validate}
 }
 
 func historyPreference(mode string) preference {
-	return preference{historyOption(mode), func(value string) error {
+	return preference{option: historyOption(mode), validate: func(value string) error {
 		_, err := parseHistoryFormat(value, mode)
 		return err
 	}}
@@ -46,6 +48,10 @@ var (
 		_, err := colorEnabled(value)
 		return err
 	})
+	strictnessPref = preference{
+		option:   ariseconfig.Option{Key: "resolver.strictness", Default: string(resolve.StrictnessPortage)},
+		validate: validateStrictness, env: "ARISE_STRICTNESS",
+	}
 	progressPref = newPreference("output.progress", "auto", validateProgress)
 	effortPref   = newPreference("rescue.effort", "auto", func(value string) error {
 		_, err := rescueEffort(value)
@@ -71,6 +77,33 @@ func validateBool(value string) error {
 	return nil
 }
 
+func validateStrictness(value string) error {
+	_, err := resolve.ParseStrictness(value)
+	return err
+}
+
+// Plans and checkpoints without a policy were verified with the PMS rules.
+func strictnessName(recorded string) string {
+	if recorded == "" {
+		return string(resolve.StrictnessPMS)
+	}
+	return recorded
+}
+
+// strictnessHint names the setting when only a PMS ordering rule stands
+// between the user and the plan Portage would accept.
+func strictnessHint(cfg resolve.ResolveConfig, conflicts []string) string {
+	if cfg.Strictness == resolve.StrictnessPortage || len(conflicts) == 0 {
+		return ""
+	}
+	for _, conflict := range conflicts {
+		if !strings.HasPrefix(conflict, "phase order:") {
+			return ""
+		}
+	}
+	return "PMS strictness rejected this order. Portage's rules may accept it. Preview with --pretend --strictness=portage."
+}
+
 func validateProgress(value string) error {
 	switch value {
 	case "auto", "plain", "off":
@@ -85,7 +118,7 @@ func effectivePreferences(key string) ([]ariseconfig.Setting, error) {
 	all := []preference{
 		historyPreference("list"), historyPreference("incomplete"), historyPreference("stats"),
 		searchPref, estimatesPref, smartJobsPref, editorPref, mergeToolPref,
-		colorPref, progressPref, effortPref, cleanAge, cleanKeep,
+		colorPref, progressPref, strictnessPref, effortPref, cleanAge, cleanKeep,
 	}
 	if key == "" {
 		return loadPreferences(all...)
@@ -109,6 +142,11 @@ func loadPreferences(selected ...preference) ([]ariseconfig.Setting, error) {
 	rows, err := ariseconfig.Load(targetPrefix(), options...)
 	if err != nil {
 		return nil, err
+	}
+	for i, pref := range selected {
+		if value := os.Getenv(pref.env); pref.env != "" && value != "" {
+			rows[i] = ariseconfig.Setting{Key: pref.option.Key, Value: value, Source: "environment " + pref.env}
+		}
 	}
 	for i, s := range rows {
 		if err := selected[i].validate(s.Value); err != nil {
@@ -157,6 +195,13 @@ func applyCommandPreferences(cmd string, args []string, explicit map[string]bool
 			selected = append(selected, progressPref)
 		}
 	}
+	if usesResolver(cmd) {
+		if !explicit["strictness"] {
+			selected = append(selected, strictnessPref)
+		} else if err := validateStrictness(*strictnessMode); err != nil {
+			return fmt.Errorf("--strictness: %w", err)
+		}
+	}
 	switch cmd {
 	case "install", "update":
 		if !explicit["show-estimates"] && !machine && !*quiet && !*fetchOnly {
@@ -182,6 +227,8 @@ func applyCommandPreferences(cmd string, args []string, explicit map[string]bool
 			}
 		case progressPref.option.Key:
 			*progressMode = s.Value
+		case strictnessPref.option.Key:
+			*strictnessMode = s.Value
 		case estimatesPref.option.Key:
 			*showEstimates, _ = parsePreferenceBool(s.Value)
 		case smartJobsPref.option.Key:
@@ -193,6 +240,16 @@ func applyCommandPreferences(cmd string, args []string, explicit map[string]bool
 		}
 	}
 	return nil
+}
+
+// Commands that never plan a transaction must not fail on this setting.
+func usesResolver(cmd string) bool {
+	switch cmd {
+	case "install", "update", "solve", "rescue", "audit", "maintain", "python-cleaner", "perl-cleaner",
+		"uninstall", "unmerge", "remove", "depclean", "prune", "rebuild":
+		return true
+	}
+	return false
 }
 
 func runConfigShow(args []string) int {

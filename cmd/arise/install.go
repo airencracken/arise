@@ -380,9 +380,11 @@ func runRebuild(ctx context.Context, atoms []string, cfg *rebuild.RebuildConfig,
 
 func resolveFlagsToConfig(update, deepParam bool) resolve.ResolveConfig {
 	return resolve.ResolveConfig{
+		Strictness:                  resolve.Strictness(*strictnessMode),
 		Backtrack:                   *backtrackVal,
 		Deep:                        deepParam || *deep,
 		CompleteGraph:               *completeGraph,
+		RebuildConsumers:            true,
 		NewUse:                      *newuse,
 		Update:                      update,
 		Oneshot:                     *oneshot,
@@ -939,6 +941,9 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 				}
 			}
 			if !jsonMode {
+				if hint := strictnessHint(cfg, result.Conflicts); hint != "" {
+					fmt.Println("\n" + hint)
+				}
 				fmt.Println("\nCannot proceed with unresolved conflicts.")
 			}
 			exitAfterRuntimeProfiles(1)

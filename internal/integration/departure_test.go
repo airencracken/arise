@@ -15,18 +15,21 @@ import (
 	"github.com/airencracken/arise/internal/vdb"
 )
 
-func TestPMSRemovalExecution(t *testing.T) {
+func TestPMSRemovalExecution(t *testing.T)     { checkRemovalExecution(t, resolve.StrictnessPMS) }
+func TestRelaxedRemovalExecution(t *testing.T) { checkRemovalExecution(t, resolve.StrictnessPortage) }
+
+func checkRemovalExecution(t *testing.T, mode resolve.Strictness) {
 	for _, api := range []string{"7", "8", "9"} {
 		for _, label := range []string{"native", "prefix", "blocker", "joint", "early", "switch", "switch-prefix", "reverse-block"} {
 			t.Run(api+"/"+label, func(t *testing.T) {
 				t.Parallel()
-				checkRemovalUpgrade(t, api, label)
+				checkRemovalUpgrade(t, api, label, mode)
 			})
 		}
 	}
 }
 
-func checkRemovalUpgrade(t *testing.T, api, label string) {
+func checkRemovalUpgrade(t *testing.T, api, label string, mode resolve.Strictness) {
 	t.Helper()
 	prefix := ""
 	switching := label == "switch" || label == "switch-prefix"
@@ -187,11 +190,12 @@ src_install() { :; }
 	}
 	options := resolve.DefaultResolveConfig()
 	options.Update = true
+	options.Strictness = mode
 	result, err := resolve.Resolve(g, targets, options)
 	if err != nil || !result.Verified || len(result.Install) != len(targets) || result.Install[0].Atom.CP() != first {
 		t.Fatalf("resolution: %v %+v", err, result)
 	}
-	f, plan, err := planadapter.Freeze(g, result, planadapter.Options{Targets: targets, DomainsAliasToRoot: true})
+	f, plan, err := planadapter.Freeze(g, result, planadapter.Options{Strictness: mode, Targets: targets, DomainsAliasToRoot: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -215,8 +219,8 @@ src_install() { :; }
 		plan.Actions[1].Prerequisites = nil
 	}
 	f.Installed = planadapter.InstalledState(old)
-	if check := planvalidate.ValidatePlanImpact(f, plan); check.Valid {
-		t.Fatal("saved plan lost the protected provider")
+	if check := planvalidate.ValidatePlanImpact(f, plan); check.Valid != (mode == resolve.StrictnessPortage && !switching) {
+		t.Fatalf("unprotected plan: %+v", check)
 	}
 	cfg.AllowLiveUpgrade = true
 	if err := executor.Execute(t.Context(), result, executor.Config{Rebuild: cfg, Jobs: 2, ResumePath: filepath.Join(base, "resume.json")}); err != nil {

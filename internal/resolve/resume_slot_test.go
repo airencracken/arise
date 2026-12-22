@@ -55,6 +55,11 @@ func TestResumeSatisfiedSlotOperator(t *testing.T) {
 			if result.Verified || result.DeferredUpdates != nil || !strings.Contains(strings.Join(result.Conflicts, " "), "pkg_postrm") {
 				t.Fatalf("expected saved provider conflict, got %+v", result)
 			}
+			cfg.Strictness = StrictnessPortage
+			result, err = Resolve(resumeSlotGraph(), tc.targets, cfg)
+			if err != nil || !result.Verified || len(result.Install) != 2 || result.Install[0].Atom.CP() != "dev-libs/libutf8proc" {
+				t.Fatalf("relaxed resume: %v %+v", err, result)
+			}
 		})
 	}
 }

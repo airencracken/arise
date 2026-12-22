@@ -54,7 +54,7 @@ func prepareIndependentPlanEvidence(graph *resolve.DepGraph, result *resolve.Res
 		ImplicitIUSE: cfg.PortageConfig.ImplicitIUSE(),
 		BuildOnly:    cfg.BuildPkgOnly,
 		Operation:    operation, Targets: expandedTargets, OriginalTargets: targets,
-		PartialMode: partialMode,
+		PartialMode: partialMode, Strictness: cfg.Strictness,
 		Policy:      policy, PackagePolicy: packagePolicy,
 		// A mounted target may share just one domain with the build host.
 		DomainsAliasToRoot: true, InstalledByDomain: cfg.InstalledByDomain,

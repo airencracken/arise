@@ -30,6 +30,7 @@ type canonicalPlanAuthorization struct {
 
 type planOptions struct {
 	BuildRootsSHA256  string           `json:"build_roots_sha256,omitempty"`
+	Strictness        string           `json:"strictness,omitempty"`
 	Update            bool             `json:"update"`
 	Deep              bool             `json:"deep"`
 	CompleteGraph     bool             `json:"complete_graph"`
@@ -60,7 +61,7 @@ type planOptions struct {
 func optionsForPlan(cfg resolve.ResolveConfig) planOptions {
 	selections := append([]string(nil), cfg.WorldSelections...)
 	sort.Strings(selections)
-	return planOptions{BuildRootsSHA256: cfg.BuildRootsSHA256, Update: cfg.Update, Deep: cfg.Deep, CompleteGraph: cfg.CompleteGraph, NewUse: cfg.NewUse,
+	return planOptions{BuildRootsSHA256: cfg.BuildRootsSHA256, Strictness: cfg.Strictness.Recorded(), Update: cfg.Update, Deep: cfg.Deep, CompleteGraph: cfg.CompleteGraph, NewUse: cfg.NewUse,
 		ChangedUse: cfg.ChangedUse, ChangedDeps: cfg.ChangedDeps, EmptyTree: cfg.EmptyTree, Reinstall: cfg.Reinstall,
 		ExplicitReinstall: cfg.ExplicitReinstall,
 		WorldSelections:   selections,
@@ -425,6 +426,9 @@ func describeApprovedPlanDifference(reference, directory string, current resolve
 	boolOption("onlydeps", saved.Options.OnlyDeps, want.OnlyDeps)
 	boolOption("nodeps", saved.Options.NoDeps, want.NoDeps)
 	boolOption("oneshot", saved.Options.Oneshot, want.Oneshot)
+	if saved.Options.Strictness != want.Strictness {
+		differences = append(differences, fmt.Sprintf("strictness (saved=%s, current=%s)", strictnessName(saved.Options.Strictness), strictnessName(want.Strictness)))
+	}
 	if saved.Options.WithBdeps != want.WithBdeps {
 		differences = append(differences, fmt.Sprintf("with-bdeps (saved=%q, current=%q)", saved.Options.WithBdeps, want.WithBdeps))
 	}

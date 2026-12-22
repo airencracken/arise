@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -37,10 +38,12 @@ type ResolveConfig struct {
 	// present deferrals. Rescue and analysis must solve the original request.
 	AllowWorldHolds             bool
 	inspectWorldCycles          bool
-	PythonRepair                string   // digest of the Python repair checkpoint owning a package cohort
+	PythonRepair                string // digest of the Python repair checkpoint owning a package cohort
+	Strictness                  Strictness
 	Backtrack                   int      // max backtrack levels (default 10)
 	Deep                        bool     // -D, consider full dependency tree
 	CompleteGraph               bool     // rebuild reverse deps when packages change
+	RebuildConsumers            bool     // rebuild := consumers of providers changed by this plan, as Portage does
 	NewUse                      bool     // -N, rebuild when USE flags changed
 	Update                      bool     // -u, update packages
 	Oneshot                     bool     // -1, install without adding to world
@@ -785,6 +788,16 @@ func (r *resolver) installedNode(cp string, domain DependencyDomain) *PkgNode {
 	return graph.Packages[cp]
 }
 
+// occupantNode returns the packages really present before the transaction. An
+// empty-tree solve hides them from candidate selection, but they still run
+// builds and still leave the slot when their replacement merges.
+func (r *resolver) occupantNode(cp string, domain DependencyDomain) *PkgNode {
+	if r.config.replacementGraph != nil && r.config.InstalledByDomain[normalizedActionDomain(domain)] == nil {
+		return r.config.replacementGraph.Packages[cp]
+	}
+	return r.installedNode(cp, domain)
+}
+
 func (r *resolver) matchingInstalledVersionInDomain(node *PkgNode, constraint *atom.Atom, domain DependencyDomain) *VersionInfo {
 	if node == nil || node.Atom == nil {
 		return nil
@@ -1256,6 +1269,7 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 	for _, target := range targets {
 		if target == "@world" || target == "@system" {
 			r.setScoped = true
+			r.worldScoped = r.worldScoped || target == "@world"
 		}
 	}
 
@@ -1340,8 +1354,9 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 		}
 	}
 
-	// step 5: CompleteGraph — rebuild reverse deps when packages change
-	if config.CompleteGraph {
+	// step 5: rebuild := consumers when their provider's sub-slot changes.
+	// CompleteGraph also repairs bindings that were stale before this request.
+	if config.CompleteGraph || config.RebuildConsumers && !config.EmptyTree && !config.OnlyDeps && !config.BuildPkgOnly && !config.FetchOnly {
 		r.phase = "complete-graph"
 		phaseStarted = time.Now()
 		r.processCompleteGraph()
@@ -1781,26 +1796,32 @@ type dependencyField struct {
 }
 
 type resolver struct {
-	bindingCandidates     map[string][]installedSlotOperatorDependent
-	departureOrder        map[string][]string
-	phaseFailures         []int
-	blockOrder            map[string][]string
-	pinnedWorld           map[string]*VersionInfo
-	useIndex              *portage.UseIndex
-	parsedDependencies    map[dependencyField]compiledField
-	ctx                   context.Context
-	started               time.Time
-	phase                 string
-	allocationStartCount  uint64
-	allocationStartBytes  uint64
-	graph                 *DepGraph
-	config                ResolveConfig
-	worldSet              *WorldSet
-	systemSet             *WorldSet
-	targetAtoms           []*atom.Atom
-	installed             map[string]*PkgAction      // CPV -> action
-	toInstall             map[string]*PkgAction      // CPV -> action
-	toUninstall           map[string]*PkgAction      // CPV -> action
+	bindingCandidates    map[string][]installedSlotOperatorDependent
+	departureOrder       map[string][]string
+	phaseFailures        []int
+	blockOrder           map[string][]string
+	pinnedWorld          map[string]*VersionInfo
+	useIndex             *portage.UseIndex
+	parsedDependencies   map[dependencyField]compiledField
+	ctx                  context.Context
+	started              time.Time
+	phase                string
+	allocationStartCount uint64
+	allocationStartBytes uint64
+	graph                *DepGraph
+	config               ResolveConfig
+	worldSet             *WorldSet
+	systemSet            *WorldSet
+	targetAtoms          []*atom.Atom
+	installed            map[string]*PkgAction // CPV -> action
+	toInstall            map[string]*PkgAction // CPV -> action
+	toUninstall          map[string]*PkgAction // CPV -> action
+	// installKeys lists every key ever scheduled for a package. Deleted and
+	// rolled-back entries remain, so check each one against toInstall.
+	installKeys           map[string][]string
+	constraintText        map[*atom.Atom]string
+	licenseAccepted       map[licenseKey]bool
+	owners                ownerIndex
 	actionOwners          map[string]map[string]bool // action key -> parent version dependency keys
 	rootActionKeys        map[string]bool            // exact actions selected at target depth
 	conflicts             []string
@@ -1843,6 +1864,7 @@ type resolver struct {
 	metrics               ResolveMetrics
 	transactions          []*resolverTransaction
 	setScoped             bool // @world/@system excludes unrelated installed orphans
+	worldScoped           bool // other sets must still protect the rest of @world
 	exactTransaction      bool // certify supplied actions without repairs or depclean waivers
 }
 
@@ -2201,6 +2223,14 @@ func (r *resolver) setInstall(key string, value *PkgAction) {
 		}
 	}
 	r.toInstall[key] = value
+	if value != nil && value.Atom != nil {
+		if r.installKeys == nil {
+			r.installKeys = make(map[string][]string)
+		}
+		if cp := value.Atom.CP(); !slices.Contains(r.installKeys[cp], key) {
+			r.installKeys[cp] = append(r.installKeys[cp], key)
+		}
+	}
 	if len(r.dependencyPath) > 0 {
 		r.addActionOwner(key, r.dependencyPath[len(r.dependencyPath)-1])
 	}
@@ -2237,6 +2267,7 @@ func (r *resolver) setActionOwners(key string, owners map[string]bool) {
 func (r *resolver) addActionOwner(key, owner string) {
 	owners := cloneBoolMap(r.actionOwners[key])
 	owners[owner] = true
+	r.owners.add(owner, key)
 	r.setActionOwners(key, owners)
 }
 
@@ -2832,8 +2863,9 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 		}
 		constraintKey := cp + "|" + vi.Slot
 		existingVersion := ""
-		for _, action := range r.toInstall {
-			if action.Atom != nil && action.Atom.CP() == cp && action.Slot == vi.Slot && action.Atom.Version != nil {
+		for _, key := range r.installKeys[cp] {
+			action := r.toInstall[key]
+			if action != nil && action.Atom != nil && action.Slot == vi.Slot && action.Atom.Version != nil {
 				existingVersion = action.Atom.Version.Raw
 				break
 			}
@@ -2842,9 +2874,14 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 		if r.pendingConstraint != nil && r.pendingConstraint.CP() == cp {
 			constraint = r.pendingConstraint
 		}
-		r.setConstraints(constraintKey, append(r.constraints[constraintKey], constraint))
+		text := r.constraintString(constraint)
+		// Hundreds of packages can repeat one requirement. Keep every cause
+		// for diagnostics, but match each distinct requirement only once.
+		if !slices.ContainsFunc(r.constraints[constraintKey], func(a *atom.Atom) bool { return r.constraintString(a) == text }) {
+			r.setConstraints(constraintKey, append(r.constraints[constraintKey], constraint))
+		}
 		r.setConstraintCauses(constraintKey, append(r.constraintCauses[constraintKey], ConflictRequirement{
-			Atom: constraint.String(), Reason: r.pendingReason,
+			Atom: text, Reason: r.pendingReason,
 		}))
 		versionChoices := r.versionsSatisfyingAll(node, vi.Slot, r.constraints[constraintKey])
 		if len(versionChoices) > 0 {
@@ -2911,7 +2948,8 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 	}
 
 	// Check license
-	if vi.License != "" {
+	licenseCheck := licenseKey{vi, r.useOverrideGeneration}
+	if vi.License != "" && !r.licenseAccepted[licenseCheck] {
 		var acceptLicenses []string
 		if r.portageConfig != nil {
 			acceptLicenses = append([]string(nil), r.portageConfig.ACCEPT_LICENSE...)
@@ -2946,6 +2984,10 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 			}
 			return fmt.Errorf("%s", msg)
 		}
+		if r.licenseAccepted == nil {
+			r.licenseAccepted = make(map[licenseKey]bool)
+		}
+		r.licenseAccepted[licenseCheck] = true
 	}
 
 	// check if already installed and satisfies constraints
@@ -3029,8 +3071,9 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 					actionDomain = DomainROOT
 				}
 				keepOwner := dependencyVersionKey(cp, installed.Version, installed.Slot, installed.Repository)
-				r.retractSupersededParent(cp, keepOwner)
-				for key, planned := range r.toInstall {
+				r.retractSupersededParent(cp, installed.Slot, keepOwner)
+				for _, key := range r.installKeys[cp] {
+					planned := r.toInstall[key]
 					if planned == nil || planned.Atom == nil || planned.Atom.CP() != cp || planned.Slot != installed.Slot || normalizedActionDomain(planned.Domain) != actionDomain {
 						continue
 					}
@@ -3082,9 +3125,10 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 		actionDomain = DomainROOT
 	}
 	actionKey := domainActionKey(versionActionKey(cp, vi), actionDomain)
-	r.retractSupersededParent(cp, dependencyVersionKey(cp, vi.Version, vi.Slot, vi.Repository))
-	for key, existingAction := range r.toInstall {
-		if existingAction.Atom != nil && existingAction.Atom.CP() == cp && existingAction.Slot == vi.Slot && normalizedActionDomain(existingAction.Domain) == actionDomain && key != actionKey {
+	r.retractSupersededParent(cp, vi.Slot, dependencyVersionKey(cp, vi.Version, vi.Slot, vi.Repository))
+	for _, key := range r.installKeys[cp] {
+		existingAction := r.toInstall[key]
+		if existingAction != nil && existingAction.Slot == vi.Slot && key != actionKey && normalizedActionDomain(existingAction.Domain) == actionDomain {
 			r.deleteInstall(key)
 		}
 	}
@@ -3286,46 +3330,84 @@ func actionDependencyVersionKey(action *PkgAction) string {
 	return dependencyVersionKey(action.Atom.CP(), action.Atom.Version, action.Slot, action.Repository)
 }
 
-// retractSupersededParent removes provenance contributed by older versions of
-// a selected CP. Actions with another owner or a root target remain. Removing
-// a newly orphaned action recursively retracts dependencies introduced solely
-// by that action's version.
-func (r *resolver) retractSupersededParent(cp, keepOwner string) {
-	queue := []string{}
-	removeOwner := func(owner string) {
-		for key, action := range r.toInstall {
+// A USE override can select a different license branch, so the result holds
+// only for one generation of overrides.
+type licenseKey struct {
+	version    *VersionInfo
+	generation uint64
+}
+
+// parentVersion identifies the package slot named by a dependency version key.
+type parentVersion struct{ cp, slot string }
+
+// ownerIndex narrows owner retraction to the affected package slot. Entries
+// are never removed, so a rollback needs no undo record. Callers must check
+// each candidate against actionOwners.
+type ownerIndex struct {
+	versions map[parentVersion][]string // package slot -> owner keys
+	actions  map[string]map[string]bool // owner key -> action keys
+}
+
+func (x *ownerIndex) add(owner, action string) {
+	if x.actions == nil {
+		x.versions, x.actions = make(map[parentVersion][]string), make(map[string]map[string]bool)
+	}
+	owned := x.actions[owner]
+	if owned == nil {
+		owned = make(map[string]bool)
+		x.actions[owner] = owned
+		parent := splitDependencyVersionKey(owner)
+		x.versions[parent] = append(x.versions[parent], owner)
+	}
+	owned[action] = true
+}
+
+func splitDependencyVersionKey(key string) parentVersion {
+	cpv, rest, _ := strings.Cut(key, ":")
+	slot, _, _ := strings.Cut(rest, "::")
+	if parsed, err := atom.ParsePackageAtom("=" + cpv); err == nil {
+		return parentVersion{parsed.CP(), slot}
+	}
+	return parentVersion{cpv, slot}
+}
+
+// retractSupersededParent removes provenance contributed by other versions of
+// a selected package slot. Parallel slots and packages whose name merely
+// extends this one keep their dependencies. Actions with another owner or a
+// root target remain. Removing a newly orphaned action recursively retracts
+// dependencies introduced solely by that action's version.
+func (r *resolver) retractSupersededParent(cp, slot, keepOwner string) {
+	var queue []string
+	for _, owner := range r.owners.versions[parentVersion{cp, slot}] {
+		if owner != keepOwner {
+			queue = append(queue, owner)
+		}
+	}
+	sort.Strings(queue)
+	superseded := len(queue)
+	for i := 0; i < len(queue); i++ {
+		owner := queue[i]
+		found := false
+		for _, key := range slices.Sorted(maps.Keys(r.owners.actions[owner])) {
 			owners := r.actionOwners[key]
-			if !owners[owner] {
+			action := r.toInstall[key]
+			if !owners[owner] || action == nil {
 				continue
 			}
+			found = true
 			updated := cloneBoolMap(owners)
 			delete(updated, owner)
 			r.setActionOwners(key, updated)
 			if len(updated) == 0 && !r.rootActionKeys[key] {
-				queue = append(queue, actionDependencyVersionKey(action))
+				if orphan := actionDependencyVersionKey(action); orphan != "" {
+					queue = append(queue, orphan)
+				}
 				r.deleteInstall(key)
 			}
 		}
-		r.deleteSeenDep(owner)
-	}
-	var oldOwners []string
-	for _, owners := range r.actionOwners {
-		for owner := range owners {
-			if owner != keepOwner && strings.HasPrefix(owner, cp+"-") {
-				oldOwners = append(oldOwners, owner)
-			}
-		}
-	}
-	sort.Strings(oldOwners)
-	oldOwners = slices.Compact(oldOwners)
-	for _, owner := range oldOwners {
-		removeOwner(owner)
-	}
-	for len(queue) > 0 {
-		owner := queue[0]
-		queue = queue[1:]
-		if owner != "" {
-			removeOwner(owner)
+		// The index can still name owners that a rollback already removed.
+		if found || i >= superseded {
+			r.deleteSeenDep(owner)
 		}
 	}
 }
@@ -4375,7 +4457,7 @@ func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, decisionKey string
 			// Version-pinned virtuals can require a new slot of an existing
 			// provider. Keep that provider even before its upgrade is scheduled.
 			providerAtom := &atom.Atom{Category: resolvedOpt.Atom.Category, Package: resolvedOpt.Atom.Package}
-			candidate.providerInstalled = candidate.providerInstalled || r.matchingInstalledVersionInDomain(toNode, providerAtom, edge.Domain) != nil
+			candidate.providerInstalled = candidate.providerInstalled || matchingInstalledVersion(r.occupantNode(toNode.Atom.CP(), edge.Domain), providerAtom) != nil
 			candidate.scheduled = candidate.scheduled || r.packageScheduled(toNode)
 			candidate.members = append(candidate.members, member{depAtom: &resolvedOpt, installedVI: inst, best: best, needsUseChange: needsUseChange})
 		}
@@ -4785,7 +4867,7 @@ func (r *resolver) processCompleteGraph() {
 	// whose subslot operators trigger a rebuild
 
 	ignoreSlotOps := r.config.IgnoreBuiltSlotOperatorDeps == "y"
-	if !ignoreSlotOps {
+	if !ignoreSlotOps && r.config.CompleteGraph {
 		// A provider may have been committed by an earlier transaction while a
 		// consumer rebuild was interrupted or deferred.  In that state there is
 		// no provider action for the loop below to inspect, but the installed
@@ -5392,8 +5474,8 @@ func (r *resolver) verifyPlannedStatePass() (bool, []string) {
 			return false, repairs
 		}
 		node := r.graph.Packages[cp]
-		if r.setScoped && r.config.CompleteGraph && !changed[cp] && !r.selectedCPs[cp] && node != nil && node.GetBestVersion() != nil {
-			// Portage completes the selected @world/@system graph, not every
+		if r.worldScoped && r.config.CompleteGraph && !changed[cp] && !r.selectedCPs[cp] && node != nil && node.GetBestVersion() != nil {
+			// Portage completes the selected @world graph, not every
 			// installed package on the machine. Available-but-unselected orphans
 			// are depclean territory and must not be rebuilt into the transaction.
 			continue
@@ -5408,7 +5490,7 @@ func (r *resolver) verifyPlannedStatePass() (bool, []string) {
 			}
 			parentChanging := r.packageVersionScheduled(node, vi)
 			versionKey := dependencyVersionKey(cp, vi.Version, vi.Slot, vi.Repository)
-			if r.setScoped && r.config.CompleteGraph && !parentChanging {
+			if r.worldScoped && r.config.CompleteGraph && !parentChanging {
 				if !r.seenDeps[versionKey] {
 					// Selection is version/slot-specific. Updating one Python, LLVM,
 					// Ruby, or similar slot must not pull unrelated installed slots
@@ -6708,13 +6790,26 @@ func (r *resolver) findVersionSatisfyingAll(node *PkgNode, slot string, constrai
 	return choices[0]
 }
 
+// constraintString formats a parsed atom once. Atoms never change after parsing.
+func (r *resolver) constraintString(a *atom.Atom) string {
+	text, ok := r.constraintText[a]
+	if !ok {
+		if r.constraintText == nil {
+			r.constraintText = make(map[*atom.Atom]string)
+		}
+		text = a.String()
+		r.constraintText[a] = text
+	}
+	return text
+}
+
 func (r *resolver) versionsSatisfyingAll(node *PkgNode, slot string, constraints []*atom.Atom) []*VersionInfo {
 	if node == nil {
 		return nil
 	}
 	keyParts := []string{"all", node.Atom.CP(), slot, strconv.FormatUint(r.useOverrideGeneration, 10)}
 	for _, constraint := range constraints {
-		keyParts = append(keyParts, constraint.String())
+		keyParts = append(keyParts, r.constraintString(constraint))
 	}
 	cacheKey := strings.Join(keyParts, "\x00")
 	if r.candidateCache == nil {
@@ -7543,10 +7638,7 @@ func (r *resolver) enrichInstalledActionContext(actions []PkgAction) {
 		if action.Atom == nil {
 			continue
 		}
-		node := r.installedNode(action.Atom.CP(), action.Domain)
-		if r.config.replacementGraph != nil && r.config.InstalledByDomain[normalizedActionDomain(action.Domain)] == nil {
-			node = r.config.replacementGraph.Packages[action.Atom.CP()]
-		}
+		node := r.occupantNode(action.Atom.CP(), action.Domain)
 		// A package present in ROOT can be entirely absent in BROOT.
 		var versions map[string]*VersionInfo
 		if node != nil {

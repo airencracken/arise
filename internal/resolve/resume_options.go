@@ -23,6 +23,7 @@ type ResumeOptions struct {
 	ConfigRoot       string  `json:"config_root"`
 	WorldFile        string  `json:"world_file"`
 	BinpkgDir        string  `json:"binpkg_dir"`
+	Strictness       string  `json:"strictness,omitempty"`
 	BuildPkg         bool    `json:"buildpkg"`
 	BuildPkgOnly     bool    `json:"buildpkgonly"`
 	UsePkg           bool    `json:"usepkg"`
@@ -48,6 +49,11 @@ func validateResumeOptions(o *ResumeOptions) error {
 	if o.RecoverySetID != "" {
 		if id, err := hex.DecodeString(o.RecoverySetID); err != nil || len(id) != 16 {
 			return fmt.Errorf("invalid recovery set ID in saved resume options")
+		}
+	}
+	if o.Strictness != "" {
+		if _, err := ParseStrictness(o.Strictness); err != nil {
+			return fmt.Errorf("invalid strictness in saved resume options: %w", err)
 		}
 	}
 	if err := buildusage.CheckLimits(o.SmartJobs, o.JobsMemoryMiB, o.JobsCPUs); err != nil {

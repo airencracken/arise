@@ -31,6 +31,14 @@ type departureCheck struct {
 	flags    map[string]bool
 	incoming map[string][]int
 	out      map[int][]int
+	barriers *planPrecedence
+}
+
+func (d *departureCheck) commits() *planPrecedence {
+	if d.barriers == nil {
+		d.barriers = newPlanPrecedence(d.actions, d.position)
+	}
+	return d.barriers
 }
 
 func hasRemovalDependencies(old *VersionInfo) bool {
@@ -65,7 +73,7 @@ func (d *departureCheck) predecessors() []departingPackage {
 		if a.Atom == nil || normalizedActionDomain(a.Domain) != DomainROOT {
 			continue
 		}
-		node := r.installedNode(a.Atom.CP(), DomainROOT)
+		node := r.occupantNode(a.Atom.CP(), DomainROOT)
 		if node == nil {
 			continue
 		}
@@ -91,7 +99,7 @@ func (d *departureCheck) predecessors() []departingPackage {
 			if removal.Atom == nil || normalizedActionDomain(removal.Domain) != DomainROOT {
 				continue
 			}
-			node := r.installedNode(removal.Atom.CP(), DomainROOT)
+			node := r.occupantNode(removal.Atom.CP(), DomainROOT)
 			if node == nil {
 				continue
 			}
@@ -132,6 +140,9 @@ func exactDeparture(node *PkgNode, a PkgAction) *VersionInfo {
 
 func (d *departureCheck) check(p departingPackage) {
 	r, positions := d.r, d.position
+	if _, unmerged := d.rank[p.old]; unmerged && p.index >= 0 {
+		return // it leaves by its own unmerge, which is checked separately
+	}
 	d.current, d.owner, d.flags = p.old, p.index, installedFlags(p.old)
 	field, err := r.parseDependencyField(p.old.InstalledRdepend, p.old.InstalledEAPI, p.node, DepTypeRuntime, depstring.InstalledDependencies)
 	if err != nil {
@@ -243,7 +254,7 @@ func (d *departureCheck) provider(need *atom.Atom, dep *DepAtom) ([]int, bool) {
 }
 
 func (d *departureCheck) installedProvider(need *atom.Atom, block bool) ([]int, bool) {
-	node := d.r.installedNode(need.CP(), DomainROOT)
+	node := d.r.occupantNode(need.CP(), DomainROOT)
 	if node == nil {
 		return nil, block
 	}
@@ -295,10 +306,10 @@ func (d *departureCheck) protected(i int) bool {
 		return false
 	}
 	if d.owner >= 0 {
-		return i > d.owner && dependsOnAction(d.actions, d.position, i, d.owner)
+		return d.commits().precedes(d.owner, i)
 	}
 	for _, prior := range d.removed[d.current] {
-		if i > prior && dependsOnAction(d.actions, d.position, i, prior) {
+		if d.commits().precedes(prior, i) {
 			return true
 		}
 	}
@@ -410,7 +421,7 @@ func (d *departureCheck) beforeCleanup(need *atom.Atom, dep *DepAtom, retirement
 
 func (d *departureCheck) earlier(i, j int) bool {
 	if d.position != nil {
-		return i < j && dependsOnAction(d.actions, d.position, j, i)
+		return d.commits().precedes(i, j)
 	}
 	return i != j && d.reaches(i, j) && !d.reaches(j, i)
 }

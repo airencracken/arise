@@ -20,6 +20,7 @@ type Options struct {
 	Targets            []string
 	OriginalTargets    []string
 	PartialMode        string
+	Strictness         resolve.Strictness
 	Policy             planvalidate.Policy
 	PackagePolicy      func(cpv, slot, repository string) planvalidate.PackagePolicy
 	DomainsAliasToRoot bool
@@ -107,6 +108,7 @@ func Freeze(graph *resolve.DepGraph, result *resolve.ResolveResult, opts Options
 			Targets:         append([]string(nil), opts.Targets...),
 			OriginalTargets: append([]string(nil), opts.OriginalTargets...),
 			PartialMode:     opts.PartialMode,
+			Strictness:      opts.Strictness.Recorded(),
 		},
 		Installed: installed,
 		Available: available,

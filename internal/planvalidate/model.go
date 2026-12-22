@@ -50,7 +50,12 @@ type Request struct {
 	Targets         []string `json:"targets"`
 	OriginalTargets []string `json:"original_targets,omitempty"`
 	PartialMode     string   `json:"partial_mode,omitempty"`
+	// Strictness is "portage" when the user accepts Portage's phase
+	// ordering. An empty value or "pms" applies every PMS ordering rule.
+	Strictness string `json:"strictness,omitempty"`
 }
+
+func (r Request) portageOrder() bool { return r.Strictness == "portage" }
 
 type Package struct {
 	NoRemovalHooks bool              `json:"no_removal_hooks,omitempty"`

@@ -101,6 +101,7 @@ var (
 	keepGoing                = flag.Bool("keep-going", false, "continue on errors")
 	deep                     = flag.Bool("deep", false, "-D, consider full dependency tree")
 	completeGraph            = flag.Bool("complete-graph", false, "rebuild reverse deps when packages change")
+	strictnessMode           = flag.String("strictness", "portage", "plan ordering rules: portage or pms")
 	backtrackVal             = flag.Int("backtrack", 20, "--backtrack=INT, max backtrack levels")
 	resolverTimeout          = flag.Duration("resolver-timeout", 5*time.Minute, "wall-clock resolver limit (0 disables)")
 	jobsVal                  = flag.Int("jobs", 0, "-j, parallel jobs")

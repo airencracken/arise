@@ -243,6 +243,14 @@ Use
 .B arise info \\-\\-value DISTDIR
 to find the directory for manual downloads, then repeat the fetch.
 .TP
+\fB\-\-strictness\fR \fIMODE\fR
+Choose which phase\-ordering rules can reject a plan. The default,
+\fBportage\fR, accepts the cycles that emerge accepts when no complete order
+exists. Use \fBpms\fR to refuse them. Neither mode accepts a missing build
+dependency, a broken final state, or an unresolved blocker. The option
+overrides \fBARISE_STRICTNESS\fR, which overrides
+\fBresolver.strictness\fR in arise.conf.
+.TP
 \fB\-\-backtrack\fR \fIN\fR
 Maximum backtracking decisions for dependency resolution (default: 20).
 .TP
@@ -1411,6 +1419,7 @@ Save any of these example settings in
 search.format = <category>/<name>
 install.show-estimates = true
 install.smart-jobs = true
+resolver.strictness = portage
 output.color = auto
 output.progress = plain
 dispatch-conf.editor = vim \-n

@@ -19,6 +19,7 @@ type phaseOrder struct {
 	cycles     []int
 	components [][]int
 	blocked    map[int]bool
+	fullRules  bool // look for an order that needs no relaxation
 }
 
 func (r *resolver) newPhaseOrder(actions []PkgAction) *phaseOrder {
@@ -127,7 +128,7 @@ func (p *phaseOrder) supplied(need *atom.Atom, ready func(int) bool) bool {
 		}
 	}
 	// A different installed slot can also supply an unqualified dependency.
-	node := p.r.installedNode(need.CP(), DomainROOT)
+	node := p.r.occupantNode(need.CP(), DomainROOT)
 	if node == nil {
 		return false
 	}
@@ -160,7 +161,7 @@ func (p *phaseOrder) bindingReady(need *atom.Atom, ready func(int) bool) bool {
 			best = provider{slot, floor}
 		}
 	}
-	node := p.r.installedNode(need.CP(), DomainROOT)
+	node := p.r.occupantNode(need.CP(), DomainROOT)
 	for _, i := range plannedDependencyIndices(p.actions, p.index, need, DomainROOT) {
 		action := p.actions[i]
 		floor := action.Atom.Version
@@ -206,7 +207,7 @@ func (r *resolver) orderRetiringSlots(actions []PkgAction, indices []int, need *
 	if len(indices) == 0 || need.Subslot != "" || need.Slot != "" {
 		return
 	}
-	node := r.installedNode(need.CP(), DomainROOT)
+	node := r.occupantNode(need.CP(), DomainROOT)
 	if node == nil {
 		return
 	}
@@ -264,15 +265,21 @@ func (p *phaseOrder) satisfied(e *DepEdge, ready func(int) bool) bool {
 	return e.DepAtom == nil || match(resolveUseDependencies(e.DepAtom, e.UseFlags))
 }
 
-// Prefer an immediately runnable action. Use the EAPI 7 exception only if
-// every remaining action in the component needs a deferred provider.
+// deferrable reports whether a cycle may leave this requirement for later.
+// PMS allows that for EAPI 7 RDEPEND only. Portage does not check the EAPI.
+func (p *phaseOrder) deferrable(e *DepEdge) bool {
+	return e.Type == DepTypeRuntime && (e.EAPI == "7" || p.r.config.portageOrder() && !p.fullRules)
+}
+
+// Prefer an immediately runnable action. Use the runtime-cycle exception only
+// if every remaining action in the component needs a deferred provider.
 func (p *phaseOrder) readiness(i int, ready func(int) bool) (int, *DepEdge) {
 	score := 0
 	for _, e := range p.needs(i) {
 		if p.satisfied(e, ready) {
 			continue
 		}
-		if e.Type == DepTypeRuntime && e.EAPI == "7" && (e.DepAtom == nil || e.DepAtom.SlotOp != atom.SlotOpEq) && p.satisfied(e, func(j int) bool { return ready(j) || p.circular(i, j) }) {
+		if p.deferrable(e) && (e.DepAtom == nil || e.DepAtom.SlotOp != atom.SlotOpEq) && p.satisfied(e, func(j int) bool { return ready(j) || p.circular(i, j) }) {
 			score = 1
 			continue
 		}
@@ -281,7 +288,7 @@ func (p *phaseOrder) readiness(i int, ready func(int) bool) (int, *DepEdge) {
 	return score, nil
 }
 
-// Only an EAPI 7 bootstrap can leave a committed action waiting for a
+// Only a permitted runtime cycle can leave a committed action waiting for a
 // runtime provider. Within that component retain the normal bootstrap
 // rules. Outside it, repeatedly drop packages with unmet RDEPEND until
 // all remaining packages can be used together. This also handles a chain
@@ -326,18 +333,20 @@ func (r *resolver) validatePlanOrder(actions []PkgAction, removals ...PkgAction)
 	for i, a := range actions {
 		pos[ActionIdentity(a)] = i
 	}
-	r.departures(actions, removals, pos)
+	if !r.config.portageOrder() {
+		r.departures(actions, removals, pos)
+	}
 	if len(actions) == 0 {
 		return
 	}
 	p := r.newPhaseOrder(actions)
-	precedes := func(j, i int) bool { return j < i && dependsOnAction(actions, pos, i, j) }
+	precedes := newPlanPrecedence(actions, pos).precedes
 	// Discover deferred edges first. An unrelated worker can run ahead
 	// of an upgrade even when listed after it, or vice versa.
 	pending := map[int][]int{}
 	for i := range actions {
 		for _, e := range p.needs(i) {
-			if e.EAPI != "7" || e.Type != DepTypeRuntime {
+			if !p.deferrable(e) {
 				continue
 			}
 			if score, _ := p.readiness(i, func(j int) bool { return precedes(j, i) }); score == 1 {

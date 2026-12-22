@@ -11,7 +11,7 @@ import (
 
 func currentResumeOptions(cfg resolve.ResolveConfig, root string) (*resolve.ResumeOptions, error) {
 	o := &resolve.ResumeOptions{
-		Version: 1, PythonRepair: cfg.PythonRepair, Ask: cfg.Ask, BuildPkg: cfg.BuildPkg, BuildPkgOnly: cfg.BuildPkgOnly,
+		Version: 1, Strictness: cfg.Strictness.Recorded(), PythonRepair: cfg.PythonRepair, Ask: cfg.Ask, BuildPkg: cfg.BuildPkg, BuildPkgOnly: cfg.BuildPkgOnly,
 		UsePkg: cfg.UsePkg, UsePkgOnly: cfg.UsePkgOnly, GetBinPkg: cfg.GetBinPkg, GetBinPkgOnly: cfg.GetBinPkgOnly,
 		RespectUse: cfg.BinpkgRespectUse, RequireSignature: *binpkgRequireSignature, Jobs: cfg.Jobs, SmartJobs: cfg.SmartJobs,
 		CompilerJobs: cfg.CompilerJobs, JobsMemoryMiB: cfg.JobsMemoryMiB, JobsCPUs: cfg.JobsCPUs,
@@ -56,6 +56,7 @@ func restoreResumeOptions(cfg *resolve.ResolveConfig, current, saved *resolve.Re
 		name    string
 		changed bool
 	}{
+		{"strictness", current.Strictness != saved.Strictness},
 		{"buildpkg", current.BuildPkg != saved.BuildPkg}, {"buildpkgonly", current.BuildPkgOnly != saved.BuildPkgOnly},
 		{"usepkg", current.UsePkg != saved.UsePkg}, {"usepkgonly", current.UsePkgOnly != saved.UsePkgOnly},
 		{"getbinpkg", current.GetBinPkg != saved.GetBinPkg}, {"getbinpkgonly", current.GetBinPkgOnly != saved.GetBinPkgOnly},
@@ -72,6 +73,7 @@ func restoreResumeOptions(cfg *resolve.ResolveConfig, current, saved *resolve.Re
 		}
 	}
 	cfg.Ask = cfg.Ask || saved.Ask
+	cfg.Strictness = resolve.Strictness(strictnessName(saved.Strictness))
 	cfg.BuildPkg, cfg.BuildPkgOnly = saved.BuildPkg, saved.BuildPkgOnly
 	cfg.UsePkg, cfg.UsePkgOnly = saved.UsePkg, saved.UsePkgOnly
 	cfg.GetBinPkg, cfg.GetBinPkgOnly = saved.GetBinPkg, saved.GetBinPkgOnly

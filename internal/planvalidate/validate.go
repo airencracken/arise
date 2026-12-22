@@ -36,10 +36,17 @@ func ValidateFinalState(fixture Fixture, plan Plan) ValidationResult {
 		fixture.Request.PartialMode != "onlydeps" {
 		violations = append(violations, violation("unsupported-partial-mode", "", fixture.Request.PartialMode, "", "request partial-plan mode is unsupported"))
 	}
+	switch fixture.Request.Strictness {
+	case "", "pms", "portage":
+	default:
+		violations = append(violations, violation("unsupported-strictness", "", fixture.Request.Strictness, "", "request strictness is unsupported"))
+	}
 	validateActionAuthority(fixture.Available, plan.Actions, &violations)
 	validateActionPolicy(fixture.Policy, plan.Actions, &violations)
 	validateActionOrder(plan.Actions, &violations)
-	finalRoot.order.checkDepartures(&violations)
+	if !fixture.Request.portageOrder() {
+		finalRoot.order.checkDepartures(&violations)
+	}
 	finalRoot.order.findDeferred(finalRoot)
 	validateDecisionLedger(plan, &violations)
 	installing := make(map[string]bool, len(plan.Actions))
@@ -181,12 +188,13 @@ func validateActionJustification(fixture Fixture, plan Plan, finalRoot []Package
 			decisionRequirements[decision.ActionID] = decision.Requirements
 		}
 	}
+	requested := requestAtoms(fixture.Request)
 	for _, action := range plan.Actions {
 		if action.ID != "" {
 			byID[action.ID] = action
 		}
 		if action.Kind == ActionInstall &&
-			(actionMatchesRequest(action, fixture.Request) ||
+			(actionMatchesRequest(action, requested) ||
 				requirementsJustifyAction(action, decisionRequirements[action.ID]) ||
 				actionRepairsRuntimeDependency(fixture.Installed, finalRoot, action)) {
 			required[action.ID] = true
@@ -277,10 +285,20 @@ func requirementsJustifyAction(action Action, requirements []string) bool {
 	return false
 }
 
-func actionMatchesRequest(action Action, request Request) bool {
+// requestAtoms parses the targets once, grouped by package.
+func requestAtoms(request Request) map[string][]*atom.Atom {
+	result := make(map[string][]*atom.Atom, len(request.Targets))
 	for _, target := range request.Targets {
-		constraint, err := atom.ParsePackageAtom(target)
-		if err == nil && stateMatches([]Package{action.Package}, constraint, nil) {
+		if constraint, err := atom.ParsePackageAtom(target); err == nil {
+			result[constraint.CP()] = append(result[constraint.CP()], constraint)
+		}
+	}
+	return result
+}
+
+func actionMatchesRequest(action Action, requested map[string][]*atom.Atom) bool {
+	for _, constraint := range requested[cpFromPackage(action.Package.CPV)] {
+		if stateMatches([]Package{action.Package}, constraint, nil) {
 			return true
 		}
 	}
@@ -328,7 +346,7 @@ func ValidatePlanImpact(fixture Fixture, plan Plan) ValidationResult {
 	baselineFixture := fixture
 	baselineFixture.Request = Request{
 		Operation: "install", Targets: []string{},
-		PartialMode: fixture.Request.PartialMode,
+		PartialMode: fixture.Request.PartialMode, Strictness: fixture.Request.Strictness,
 	}
 	baseline := ValidateFinalState(baselineFixture, Plan{Schema: plan.Schema})
 	if len(plan.Actions) == 0 {
@@ -416,7 +434,7 @@ func baselineStatePackages(fixture Fixture) []Package {
 
 func nonWaivableViolation(kind string) bool {
 	switch kind {
-	case "unsupported-fixture-schema", "unsupported-plan-schema",
+	case "unsupported-fixture-schema", "unsupported-plan-schema", "unsupported-strictness",
 		"invalid-request-target", "unsupported-atom-semantics",
 		"unsatisfied-request-target", "retained-removal-target",
 		"unsupported-operation":
@@ -462,6 +480,13 @@ func dependencyDomainState(fixture Fixture, class, rawEAPI string, finalRoot pac
 }
 
 func validateActionAuthority(available []Package, actions []Action, violations *[]Violation) {
+	first := make(map[string]int, len(available)) // package identity -> index
+	for i, candidate := range available {
+		id := packageIdentity(candidate)
+		if _, seen := first[id]; !seen {
+			first[id] = i
+		}
+	}
 	for _, action := range actions {
 		if action.Kind != ActionInstall {
 			continue
@@ -469,19 +494,15 @@ func validateActionAuthority(available []Package, actions []Action, violations *
 		if action.Package.MergeType != "" && action.Package.MergeType != "source" && action.Package.MergeType != "binary" {
 			*violations = append(*violations, violation("unsupported-merge-type", action.Package.CPV, action.Package.MergeType, "", "install action has an unsupported merge type"))
 		}
-		foundIdentity := false
-		for _, candidate := range available {
-			if packageIdentity(candidate) != packageIdentity(action.Package) {
-				continue
-			}
-			foundIdentity = true
+		index, foundIdentity := first[packageIdentity(action.Package)]
+		if foundIdentity {
+			candidate := available[index]
 			if !reflect.DeepEqual(candidate, action.Package) {
 				*violations = append(*violations, violation("non-authoritative-package-metadata", action.Package.CPV, packageIdentity(action.Package), "", "plan package metadata differs from frozen available metadata"))
 			}
 			if candidate.Authority != AuthorityMD5Cache && candidate.Authority != AuthorityEvaluated {
 				*violations = append(*violations, violation("non-authoritative-package-source", action.Package.CPV, string(candidate.Authority), "", "install target lacks authoritative evaluated repository metadata"))
 			}
-			break
 		}
 		if !foundIdentity {
 			*violations = append(*violations, violation("unavailable-package", action.Package.CPV, packageIdentity(action.Package), "", "install target is absent from frozen available state"))

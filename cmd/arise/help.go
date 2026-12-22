@@ -104,6 +104,7 @@ func writeCommandHelp(writer io.Writer, command string) bool {
 		fmt.Fprintln(writer, "  --smart-jobs       Use past timings, memory, and CPU to choose ready builds.")
 		fmt.Fprintln(writer, "  --show-estimates   Show timing coverage and estimated completion.")
 		fmt.Fprintln(writer, "  --progress=MODE    Use auto, plain lines, or off.")
+		fmt.Fprintln(writer, "  --strictness=MODE  Use portage ordering rules (default) or full pms rules.")
 		fmt.Fprintln(writer, "Save install.smart-jobs and install.show-estimates in arise.conf.")
 		fmt.Fprintln(writer, "Use --smart-jobs=false or --show-estimates=false to override them.")
 	}

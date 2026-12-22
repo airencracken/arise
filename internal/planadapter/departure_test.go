@@ -9,7 +9,10 @@ import (
 	"github.com/airencracken/arise/internal/resolve"
 )
 
-func TestPMSFreezeBlocker(t *testing.T) {
+func TestPMSFreezeBlocker(t *testing.T)     { checkFreezeBlocker(t, resolve.StrictnessPMS) }
+func TestRelaxedFreezeBlocker(t *testing.T) { checkFreezeBlocker(t, resolve.StrictnessPortage) }
+
+func checkFreezeBlocker(t *testing.T, mode resolve.Strictness) {
 	for _, api := range []string{"7", "8", "9"} {
 		t.Run(api, func(t *testing.T) {
 			g := resolve.NewDepGraph()
@@ -20,11 +23,11 @@ func TestPMSFreezeBlocker(t *testing.T) {
 				v := g.AddVersionFromRepository(cp, "1", "0", "0", false, nil, "amd64", "test")
 				v.EAPI, v.DependencyMetadataKnown, v.Bdepend = api, true, "!!cat/old"
 			}
-			result, err := resolve.Resolve(g, targets, resolve.DefaultResolveConfig())
+			result, err := resolve.Resolve(g, targets, resolve.ResolveConfig{Strictness: mode})
 			if err != nil || !result.Verified || len(result.Uninstall) != 1 {
 				t.Fatalf("resolution: %v %+v", err, result)
 			}
-			f, plan, err := Freeze(g, result, Options{Targets: targets, DomainsAliasToRoot: true})
+			f, plan, err := Freeze(g, result, Options{Strictness: mode, Targets: targets, DomainsAliasToRoot: true})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -45,7 +48,11 @@ func TestPMSFreezeBlocker(t *testing.T) {
 
 // Both directions matter: replacing a provider too early can break an
 // explicit unmerge, and an early unmerge can break a replacement.
-func TestPMSMixedDeparture(t *testing.T) {
+func TestPMSMixedDeparture(t *testing.T)     { checkMixedDeparture(t, resolve.StrictnessPMS) }
+func TestRelaxedMixedDeparture(t *testing.T) { checkMixedDeparture(t, resolve.StrictnessPortage) }
+
+func checkMixedDeparture(t *testing.T, mode resolve.Strictness) {
+	relaxed := mode == resolve.StrictnessPortage // removal hooks may lose their provider
 	for _, api := range []string{"7", "8", "9"} {
 		for _, removed := range []string{"client", "lib"} {
 			t.Run(api+"/"+removed, func(t *testing.T) {
@@ -67,6 +74,7 @@ func TestPMSMixedDeparture(t *testing.T) {
 				trigger := g.AddVersionFromRepository("cat/trigger", "1", "0", "0", false, nil, "amd64", "test")
 				trigger.EAPI, trigger.DependencyMetadataKnown, trigger.Bdepend = api, true, "!!cat/"+removed
 				cfg := resolve.DefaultResolveConfig()
+				cfg.Strictness = mode
 				cfg.Update = true
 				result, err := resolve.Resolve(g, targets, cfg)
 				if err != nil || !result.Verified || len(result.Install) != 2 || len(result.Uninstall) != 1 {
@@ -79,7 +87,7 @@ func TestPMSMixedDeparture(t *testing.T) {
 				} else if result.Install[0].Atom.CP() != "cat/client" || !slices.Contains(result.Install[1].Prerequisites, resolve.ActionIdentity(result.Install[0])) {
 					t.Errorf("unsafe order: %v, %v", result.Install[0].Atom, result.Install[1].Prerequisites)
 				}
-				f, plan, err := Freeze(g, result, Options{Targets: targets, DomainsAliasToRoot: true})
+				f, plan, err := Freeze(g, result, Options{Strictness: mode, Targets: targets, DomainsAliasToRoot: true})
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -92,11 +100,11 @@ func TestPMSMixedDeparture(t *testing.T) {
 				}
 				plan.Actions[1].Prerequisites = nil
 				check := planvalidate.ValidatePlanImpact(f, plan)
-				if check.Valid || !slices.ContainsFunc(check.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
+				if relaxed != check.Valid || !relaxed && !slices.ContainsFunc(check.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
 					t.Errorf("missing barrier: %+v", check)
 				}
 				result.Install[1].Prerequisites = nil
-				if verified, err := resolve.VerifyTransaction(g, result.Install, result.Uninstall, cfg); err != nil || verified.Verified {
+				if verified, err := resolve.VerifyTransaction(g, result.Install, result.Uninstall, cfg); err != nil || verified.Verified != relaxed {
 					t.Errorf("unprotected transaction: %v %+v", err, verified)
 				}
 			})
@@ -106,7 +114,11 @@ func TestPMSMixedDeparture(t *testing.T) {
 
 // Make lexical order unsafe. Neither scripts nor data dependencies have an
 // ELF edge that could otherwise catch a missing provider.
-func TestPMSJointRemoval(t *testing.T) {
+func TestPMSJointRemoval(t *testing.T)     { checkJointRemoval(t, resolve.StrictnessPMS) }
+func TestRelaxedJointRemoval(t *testing.T) { checkJointRemoval(t, resolve.StrictnessPortage) }
+
+func checkJointRemoval(t *testing.T, mode resolve.Strictness) {
+	relaxed := mode == resolve.StrictnessPortage // removal hooks may lose their provider
 	for _, api := range []string{"7", "8", "9"} {
 		for _, kind := range []string{"explicit", "merge", "build", "split", "chain"} {
 			t.Run(api+"/"+kind, func(t *testing.T) {
@@ -128,13 +140,14 @@ func TestPMSJointRemoval(t *testing.T) {
 					removals = append(removals, resolve.PkgAction{Action: "uninstall", Atom: id})
 				}
 				cfg := resolve.DefaultResolveConfig()
+				cfg.Strictness = mode
 				var result *resolve.ResolveResult
 				var err error
-				opts := Options{DomainsAliasToRoot: true}
+				opts := Options{Strictness: mode, DomainsAliasToRoot: true}
 				if kind == "explicit" {
 					opts.Operation = "remove"
 					opts.Targets = []string{"cat/lib", "cat/zclient", "cat/zzfront"}
-					if bad, err := resolve.VerifyTransaction(g, nil, removals, cfg); err != nil || bad.Verified {
+					if bad, err := resolve.VerifyTransaction(g, nil, removals, cfg); err != nil || bad.Verified != relaxed {
 						t.Errorf("accepted provider-first explicit order: %v %+v", err, bad)
 					}
 					slices.Reverse(removals)
@@ -191,21 +204,21 @@ func TestPMSJointRemoval(t *testing.T) {
 					changed := slices.Clone(result.Install)
 					changed[index].BeforeBuildRemovals = short
 					if check, err := resolve.VerifyTransaction(g, changed, result.Uninstall, cfg); err != nil || check.Verified {
-						t.Errorf("accepted late client removal: %v %+v", err, check)
+						t.Errorf("accepted late client removal: %v %v", err, check.Conflicts)
 					}
 					original := p.Actions[index].BeforeBuildRemovals
 					p.Actions[index].BeforeBuildRemovals = short
-					if check := planvalidate.ValidatePlanImpact(f, p); check.Valid || !slices.ContainsFunc(check.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
+					if check := planvalidate.ValidatePlanImpact(f, p); relaxed != check.Valid || !relaxed && !slices.ContainsFunc(check.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
 						t.Errorf("missed late client unmerge: %+v", check)
 					}
 					p.Actions[index].BeforeBuildRemovals = original
 				}
 				slices.Reverse(p.Actions[len(result.Install):])
-				if check := planvalidate.ValidatePlanImpact(f, p); check.Valid || !slices.ContainsFunc(check.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
+				if check := planvalidate.ValidatePlanImpact(f, p); relaxed != check.Valid || !relaxed && !slices.ContainsFunc(check.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
 					t.Errorf("missed reversed removals: %+v", check)
 				}
 				slices.Reverse(result.Uninstall)
-				if check, err := resolve.VerifyTransaction(g, result.Install, result.Uninstall, cfg); err != nil || check.Verified {
+				if check, err := resolve.VerifyTransaction(g, result.Install, result.Uninstall, cfg); err != nil || check.Verified != relaxed {
 					t.Errorf("accepted reversed plan: %v %+v", err, check)
 				}
 			})
@@ -216,12 +229,19 @@ func TestPMSJointRemoval(t *testing.T) {
 // Enumerate all 125 graphs where each of three packages requires neither,
 // either, both, or one particular other package. Check every permutation
 // against a model that knows only which of the other two packages remain.
-func TestPMSUnmergePermutations(t *testing.T) {
+func TestPMSUnmergePermutations(t *testing.T) { checkUnmergePermutations(t, resolve.StrictnessPMS) }
+func TestRelaxedUnmergePermutations(t *testing.T) {
+	checkUnmergePermutations(t, resolve.StrictnessPortage)
+}
+
+func checkUnmergePermutations(t *testing.T, mode resolve.Strictness) {
+	relaxed := mode == resolve.StrictnessPortage // removal hooks may lose their provider
 	for _, api := range []string{"7", "8", "9"} {
 		t.Run(api, func(t *testing.T) {
 			names := [3]string{"cat/a", "cat/b", "cat/c"}
 			permutations := [][3]int{{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}}
 			cfg := resolve.DefaultResolveConfig()
+			cfg.Strictness = mode
 			for n := 0; n < 125; n++ {
 				g := resolve.NewDepGraph()
 				kind := [3]int{n % 5, n / 5 % 5, n / 25}
@@ -253,11 +273,12 @@ func TestPMSUnmergePermutations(t *testing.T) {
 					if ok {
 						valid[key] = true
 					}
+					ok = ok || relaxed
 					r, err := resolve.VerifyTransaction(g, nil, removals, cfg)
 					if err != nil || r.Verified != ok {
 						t.Fatalf("verification graph %v order %v want %t: %v %+v", kind, perm, ok, err, r)
 					}
-					f, p, err := Freeze(g, r, Options{Operation: "remove", Targets: names[:], DomainsAliasToRoot: true})
+					f, p, err := Freeze(g, r, Options{Strictness: mode, Operation: "remove", Targets: names[:], DomainsAliasToRoot: true})
 					if err != nil {
 						t.Fatal(err)
 					}
@@ -283,7 +304,11 @@ func TestPMSUnmergePermutations(t *testing.T) {
 
 // Replacing a client must finish before either job can take away its
 // provider, including a deadline inherited from another unmerge.
-func TestPMSInheritedRemoval(t *testing.T) {
+func TestPMSInheritedRemoval(t *testing.T)     { checkInheritedRemoval(t, resolve.StrictnessPMS) }
+func TestRelaxedInheritedRemoval(t *testing.T) { checkInheritedRemoval(t, resolve.StrictnessPortage) }
+
+func checkInheritedRemoval(t *testing.T, mode resolve.Strictness) {
+	relaxed := mode == resolve.StrictnessPortage // removal hooks may lose their provider
 	for _, api := range []string{"7", "8", "9"} {
 		t.Run(api, func(t *testing.T) {
 			g := resolve.NewDepGraph()
@@ -309,6 +334,7 @@ func TestPMSInheritedRemoval(t *testing.T) {
 				}
 			}
 			cfg := resolve.DefaultResolveConfig()
+			cfg.Strictness = mode
 			cfg.Update = true
 			result, err := resolve.Resolve(g, targets, cfg)
 			if err != nil || !result.Verified || len(result.Install) != 3 || len(result.Uninstall) != 2 {
@@ -317,7 +343,7 @@ func TestPMSInheritedRemoval(t *testing.T) {
 			if result.Install[0].Atom.CP() != "cat/client" {
 				t.Fatalf("missing client replacement: %+v", result.Install)
 			}
-			f, p, err := Freeze(g, result, Options{Targets: targets, DomainsAliasToRoot: true})
+			f, p, err := Freeze(g, result, Options{Strictness: mode, Targets: targets, DomainsAliasToRoot: true})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -327,7 +353,7 @@ func TestPMSInheritedRemoval(t *testing.T) {
 			for i := 1; i <= 2; i++ {
 				original := p.Actions[i].Prerequisites
 				p.Actions[i].Prerequisites = nil
-				if check := planvalidate.ValidatePlanImpact(f, p); check.Valid {
+				if check := planvalidate.ValidatePlanImpact(f, p); check.Valid != relaxed {
 					t.Errorf("unprotected requester %d accepted", i)
 				}
 				p.Actions[i].Prerequisites = original
@@ -338,7 +364,13 @@ func TestPMSInheritedRemoval(t *testing.T) {
 
 // The old client can switch providers, but the new client cannot build
 // until lib-1 is gone. A branch must be ready as a whole before cleanup.
-func TestPMSRemovalAlternative(t *testing.T) {
+func TestPMSRemovalAlternative(t *testing.T) { checkRemovalAlternative(t, resolve.StrictnessPMS) }
+func TestRelaxedRemovalAlternative(t *testing.T) {
+	checkRemovalAlternative(t, resolve.StrictnessPortage)
+}
+
+func checkRemovalAlternative(t *testing.T, mode resolve.Strictness) {
+	relaxed := mode == resolve.StrictnessPortage // removal hooks may lose their provider
 	for _, api := range []string{"7", "8", "9"} {
 		for _, tc := range []struct {
 			name, branch string
@@ -384,13 +416,14 @@ func TestPMSRemovalAlternative(t *testing.T) {
 				}
 				targets := []string{"=cat/lib-2", "=cat/zclient-2", "cat/new"}
 				cfg := resolve.DefaultResolveConfig()
+				cfg.Strictness = mode
 				cfg.Update = true
 				result, err := resolve.Resolve(g, targets, cfg)
-				if err != nil || result.Verified == tc.invalid {
+				if err != nil || result.Verified == (tc.invalid && !relaxed) {
 					t.Fatalf("resolution: %v %+v", err, result)
 				}
 				if tc.invalid {
-					if len(result.Conflicts) == 0 {
+					if len(result.Conflicts) == 0 && !relaxed {
 						t.Fatal("missing phase conflict")
 					}
 					return
@@ -404,7 +437,7 @@ func TestPMSRemovalAlternative(t *testing.T) {
 						}
 					}
 				}
-				f, plan, err := Freeze(g, result, Options{Targets: targets, DomainsAliasToRoot: true})
+				f, plan, err := Freeze(g, result, Options{Strictness: mode, Targets: targets, DomainsAliasToRoot: true})
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -413,6 +446,12 @@ func TestPMSRemovalAlternative(t *testing.T) {
 				}
 				if v, err := resolve.VerifyTransaction(g, result.Install, nil, cfg); err != nil || !v.Verified {
 					t.Fatalf("replay: %v %+v", err, v)
+				}
+				// Losing a wait that a build also needs is never acceptable.
+				relaxed := relaxed && (tc.name == "independent" || tc.name == "unblocked")
+				lost := "removal-phase-order"
+				if mode == resolve.StrictnessPortage {
+					lost = "phase-order"
 				}
 				// Keep display order, lose only the new provider's guarantee.
 				cp := "cat/new"
@@ -429,10 +468,10 @@ func TestPMSRemovalAlternative(t *testing.T) {
 					result.Install[j].Prerequisites = slices.DeleteFunc(result.Install[j].Prerequisites, remove)
 					plan.Actions[j].Prerequisites = slices.DeleteFunc(plan.Actions[j].Prerequisites, remove)
 				}
-				if check := planvalidate.ValidatePlanImpact(f, plan); check.Valid || !slices.ContainsFunc(check.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
+				if check := planvalidate.ValidatePlanImpact(f, plan); relaxed != check.Valid || !relaxed && !slices.ContainsFunc(check.Violations, func(v planvalidate.Violation) bool { return v.Kind == lost }) {
 					t.Errorf("lost wait accepted: %+v", check)
 				}
-				if v, err := resolve.VerifyTransaction(g, result.Install, nil, cfg); err != nil || v.Verified {
+				if v, err := resolve.VerifyTransaction(g, result.Install, nil, cfg); err != nil || v.Verified != relaxed {
 					t.Errorf("lost wait replay: %v %+v", err, v)
 				}
 			})
@@ -440,7 +479,11 @@ func TestPMSRemovalAlternative(t *testing.T) {
 	}
 }
 
-func TestPMSDepartingBlock(t *testing.T) {
+func TestPMSDepartingBlock(t *testing.T)     { checkDepartingBlock(t, resolve.StrictnessPMS) }
+func TestRelaxedDepartingBlock(t *testing.T) { checkDepartingBlock(t, resolve.StrictnessPortage) }
+
+func checkDepartingBlock(t *testing.T, mode resolve.Strictness) {
+	relaxed := mode == resolve.StrictnessPortage // removal hooks may lose their provider
 	for _, api := range []string{"7", "8", "9"} {
 		t.Run(api, func(t *testing.T) {
 			g := resolve.NewDepGraph()
@@ -455,6 +498,7 @@ func TestPMSDepartingBlock(t *testing.T) {
 				}
 			}
 			cfg := resolve.DefaultResolveConfig()
+			cfg.Strictness = mode
 			result, err := resolve.Resolve(g, targets, cfg)
 			if err != nil || !result.Verified || len(result.Uninstall) != 1 || len(result.Install) != 2 {
 				t.Fatalf("resolution: %v %+v", err, result)
@@ -462,7 +506,7 @@ func TestPMSDepartingBlock(t *testing.T) {
 			if !slices.Equal(result.Uninstall[0].RemovalBefore, targets) {
 				t.Errorf("blocked package could arrive during removal: %v", result.Uninstall[0].RemovalBefore)
 			}
-			f, plan, err := Freeze(g, result, Options{Targets: targets, DomainsAliasToRoot: true})
+			f, plan, err := Freeze(g, result, Options{Strictness: mode, Targets: targets, DomainsAliasToRoot: true})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -471,10 +515,10 @@ func TestPMSDepartingBlock(t *testing.T) {
 			}
 			plan.Actions[2].RemovalBefore = []string{"cat/trigger"}
 			result.Uninstall[0].RemovalBefore = []string{"cat/trigger"}
-			if check := planvalidate.ValidatePlanImpact(f, plan); check.Valid || !slices.ContainsFunc(check.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
+			if check := planvalidate.ValidatePlanImpact(f, plan); relaxed != check.Valid || !relaxed && !slices.ContainsFunc(check.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
 				t.Errorf("missing deadline: %+v", check)
 			}
-			if v, err := resolve.VerifyTransaction(g, result.Install, result.Uninstall, cfg); err != nil || v.Verified {
+			if v, err := resolve.VerifyTransaction(g, result.Install, result.Uninstall, cfg); err != nil || v.Verified != relaxed {
 				t.Errorf("missing deadline replay: %v %+v", err, v)
 			}
 		})
@@ -483,7 +527,13 @@ func TestPMSDepartingBlock(t *testing.T) {
 
 // Try each display order with all 64 subsets of the six possible waits.
 // A plan must work for every commit order its workers can actually take.
-func TestPMSUpgradePermutations(t *testing.T) {
+func TestPMSUpgradePermutations(t *testing.T) { checkUpgradePermutations(t, resolve.StrictnessPMS) }
+func TestRelaxedUpgradePermutations(t *testing.T) {
+	checkUpgradePermutations(t, resolve.StrictnessPortage)
+}
+
+func checkUpgradePermutations(t *testing.T, mode resolve.Strictness) {
+	relaxed := mode == resolve.StrictnessPortage // removal hooks may lose their provider
 	orders := fourCommitOrders()
 	if len(orders) != 24 {
 		t.Fatal("expected all 24 commit orders")
@@ -505,6 +555,7 @@ func TestPMSUpgradePermutations(t *testing.T) {
 					v.EAPI, v.DependencyMetadataKnown = api, true
 				}
 				cfg := resolve.DefaultResolveConfig()
+				cfg.Strictness = mode
 				cfg.Update = true
 				base, err := resolve.Resolve(g, targets, cfg)
 				if err != nil || !base.Verified || len(base.Install) != 4 {
@@ -517,12 +568,12 @@ func TestPMSUpgradePermutations(t *testing.T) {
 					}
 					for mask := 0; mask < 64; mask++ {
 						edges := applyUpgradeWaits(actions[:], mask)
-						want := safeUpgradeOrders(branch, actions[:], orders, edges)
+						want := relaxed || safeUpgradeOrders(branch, actions[:], orders, edges)
 						got, err := resolve.VerifyTransaction(g, actions[:], nil, cfg)
 						if err != nil {
 							t.Fatal(err)
 						}
-						f, p, err := Freeze(g, got, Options{Targets: targets, DomainsAliasToRoot: true})
+						f, p, err := Freeze(g, got, Options{Strictness: mode, Targets: targets, DomainsAliasToRoot: true})
 						if err != nil {
 							t.Fatal(err)
 						}
@@ -607,7 +658,11 @@ next:
 
 // A replacement cannot wait for its own removal phases. The old instance
 // is still present at pkg_preinst, even in a one-action plan.
-func TestPMSReplacementBlock(t *testing.T) {
+func TestPMSReplacementBlock(t *testing.T)     { checkReplacementBlock(t, resolve.StrictnessPMS) }
+func TestRelaxedReplacementBlock(t *testing.T) { checkReplacementBlock(t, resolve.StrictnessPortage) }
+
+func checkReplacementBlock(t *testing.T, mode resolve.Strictness) {
+	relaxed := mode == resolve.StrictnessPortage // removal hooks may lose their provider
 	for _, api := range []string{"7", "8", "9"} {
 		t.Run(api, func(t *testing.T) {
 			g := resolve.NewDepGraph()
@@ -617,20 +672,21 @@ func TestPMSReplacementBlock(t *testing.T) {
 			next.EAPI, next.DependencyMetadataKnown = api, true
 			targets := []string{"=cat/client-2"}
 			cfg := resolve.DefaultResolveConfig()
+			cfg.Strictness = mode
 			cfg.Update = true
 			old.InstalledRdepend = "|| ( !!=cat/client-2 cat/absent )"
 			got, err := resolve.Resolve(g, targets, cfg)
 			if err != nil || len(got.Install) != 1 {
 				t.Fatalf("resolution: %v %+v", err, got)
 			}
-			if got.Verified {
+			if got.Verified != relaxed {
 				t.Error("approved an in-place replacement blocked by its predecessor")
 			}
-			f, p, err := Freeze(g, got, Options{Targets: targets, DomainsAliasToRoot: true})
+			f, p, err := Freeze(g, got, Options{Strictness: mode, Targets: targets, DomainsAliasToRoot: true})
 			if err != nil {
 				t.Fatal(err)
 			}
-			if checked := planvalidate.ValidatePlanImpact(f, p); checked.Valid || !slices.ContainsFunc(checked.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
+			if checked := planvalidate.ValidatePlanImpact(f, p); relaxed != checked.Valid || !relaxed && !slices.ContainsFunc(checked.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
 				t.Errorf("missing conflict: %+v", checked)
 			}
 		})

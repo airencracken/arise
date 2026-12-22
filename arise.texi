@@ -1120,6 +1120,7 @@ Save any of these example settings in
 search.format = <category>/<name>
 install.show-estimates = true
 install.smart-jobs = true
+resolver.strictness = portage
 output.color = auto
 output.progress = plain
 dispatch-conf.editor = vim -n
@@ -1352,6 +1353,16 @@ $ arise info --value DISTDIR
 For a restricted download, follow the @code{pkg_nofetch} instructions.
 Place the requested files in @code{DISTDIR} under the exact names shown
 and repeat the fetch to verify them against the Manifest.
+@item --strictness @var{mode}
+@cindex strictness
+@vindex ARISE_STRICTNESS
+Choose which phase-ordering rules can reject a plan. The default,
+@code{portage}, accepts the cycles that @command{emerge} accepts when no
+complete order exists. Use @code{pms} to refuse them. Neither mode accepts
+a missing build dependency, a broken final state, or an unresolved blocker.
+Set @env{ARISE_STRICTNESS} or save @code{resolver.strictness} in
+@file{arise.conf} to change the default. The option overrides the
+environment, which overrides the file.
 @item --backtrack @var{N}
 Maximum backtracking decisions (default 20).
 @item --resolver-timeout @var{duration}

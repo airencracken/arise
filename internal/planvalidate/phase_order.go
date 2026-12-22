@@ -1,8 +1,6 @@
 package planvalidate
 
 import (
-	"slices"
-
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/eapi"
@@ -22,6 +20,7 @@ type phaseTransitions struct {
 	consumer  *int
 	probing   map[string]bool
 	blocked   map[int]bool
+	ancestors []uint64
 }
 
 func indexPhaseTransitions(f *Fixture, actions []Action) *phaseTransitions {
@@ -41,40 +40,30 @@ func indexPhaseTransitions(f *Fixture, actions []Action) *phaseTransitions {
 	return t
 }
 
+// precedes accepts only an explicit prerequisite chain. Each action's
+// ancestors are collected once because every dependency edge asks.
 func (t *phaseTransitions) precedes(provider, owner int) bool {
-	if provider >= owner {
+	if provider >= owner || t.actions[provider].ID == "" {
 		return false
 	}
-	id := t.actions[provider].ID
-	if id == "" {
-		return false
-	}
-	if slices.Contains(t.actions[owner].Prerequisites, id) {
-		return true
-	}
-	seen := map[int]bool{}
-	stack := []int{owner}
-	for len(stack) > 0 {
-		i := stack[len(stack)-1]
-		stack = stack[:len(stack)-1]
-		if seen[i] {
-			continue
-		}
-		seen[i] = true
-		for _, required := range t.actions[i].Prerequisites {
-			j, ok := t.positions[required]
-			if !ok || j >= i {
-				continue
-			}
-			if j == provider {
-				return true
-			}
-			if j > provider {
-				stack = append(stack, j)
+	words := (len(t.actions) + 63) / 64
+	if t.ancestors == nil {
+		t.ancestors = make([]uint64, words*len(t.actions))
+		for i, a := range t.actions {
+			row := t.ancestors[i*words : (i+1)*words]
+			for _, id := range a.Prerequisites {
+				j, ok := t.positions[id]
+				if !ok || j >= i {
+					continue
+				}
+				row[j/64] |= 1 << (j % 64)
+				for w, bits := range t.ancestors[j*words : (j+1)*words] {
+					row[w] |= bits
+				}
 			}
 		}
 	}
-	return false
+	return t.ancestors[owner*words+provider/64]&(1<<(provider%64)) != 0
 }
 
 func (t *phaseTransitions) previous(cpv string) (Package, bool) {
@@ -106,8 +95,13 @@ func (t *phaseTransitions) priorMatches(provider int, need *atom.Atom, owner *Pa
 	return err == nil && matches(v, old, need) && useDependenciesMatch(old, need.UseFlags, owner)
 }
 
+// PMS 8.1 defers a circular RDEPEND in EAPI 7 only. Portage does so in any.
+func (t *phaseTransitions) deferrable(p Package) bool {
+	return p.EAPI == "7" || t.fixture.Request.portageOrder()
+}
+
 // Even an upgrade listed after its consumer can run first. Discover
-// possible EAPI 7 deferrals before checking consumers in canonical order.
+// possible runtime-cycle deferrals before checking consumers in canonical order.
 func (t *phaseTransitions) findDeferred(state packageState) {
 	if t == nil || t.fixture.Request.PartialMode == "nodeps" {
 		return
@@ -116,7 +110,7 @@ func (t *phaseTransitions) findDeferred(state packageState) {
 	t.probing = map[string]bool{}
 	for _, i := range t.incoming {
 		p := t.actions[i].Package
-		if raw := p.Dependencies["RDEPEND"]; p.EAPI == "7" && raw != "" {
+		if raw := p.Dependencies["RDEPEND"]; t.deferrable(p) && raw != "" {
 			if node, err := parseDependencyField(raw, "RDEPEND", p, true); err == nil {
 				var ignored []Violation
 				validateNode(node, p, state, &ignored)
@@ -273,7 +267,7 @@ func (state packageState) available(need *atom.Atom, owner *Package, provider Pa
 	if t.precedes(i, j) || t.priorMatches(i, need, owner) {
 		return t.usable(state, i, j)
 	}
-	cycle := need.SlotOp != atom.SlotOpEq && owner.EAPI == "7" && state.phaseClass == "RDEPEND" && t.runtimeCycle(state, provider.CPV, owner.CPV)
+	cycle := need.SlotOp != atom.SlotOpEq && t.deferrable(*owner) && state.phaseClass == "RDEPEND" && t.runtimeCycle(state, provider.CPV, owner.CPV)
 	if cycle && t.probing != nil {
 		t.probing[owner.CPV] = true
 	}

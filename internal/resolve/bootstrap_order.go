@@ -1,6 +1,7 @@
 package resolve
 
 import (
+	"slices"
 	"sort"
 
 	"github.com/airencracken/arise/internal/atom"
@@ -15,7 +16,7 @@ type buildOrder struct {
 }
 
 func (r *resolver) installedBuildProvider(action PkgAction, need *atom.Atom) *VersionInfo {
-	node := r.installedNode(action.Atom.CP(), DomainROOT)
+	node := r.occupantNode(action.Atom.CP(), DomainROOT)
 	if node == nil || normalizedActionDomain(action.Domain) != DomainROOT {
 		return nil
 	}
@@ -33,21 +34,43 @@ func (r *resolver) installedBuildProvider(action PkgAction, need *atom.Atom) *Ve
 // Within a runtime cycle prefer the complete build order. If that stalls,
 // break only edges whose old providers satisfy the build whenever possible.
 // The normal final-state and independent build-order checks still apply.
+//
+// Portage's policy relaxes a cycle only after the full rules find no order.
 func (b *buildOrder) order(component []int) []int {
 	sort.Ints(component)
+	if b.phases.r.config.portageOrder() {
+		b.phases.fullRules = true
+		ordered, complete := b.arrange(component, false)
+		b.phases.fullRules = false
+		if complete {
+			return ordered
+		}
+	}
+	ordered, _ := b.arrange(component, b.phases.r.config.portageOrder())
+	return ordered
+}
+
+// arrange reports whether each package was ready when placed. While looking
+// for a complete order it stops at the first one that was not.
+func (b *buildOrder) arrange(component []int, relaxed bool) ([]int, bool) {
+	complete := true
 	remaining := make(map[int]bool, len(component))
 	blocked := make(map[int][]int)
+	departing := make(map[int][]int)
 	if len(b.phases.r.blockOrder)+len(b.phases.r.departureOrder) > 0 {
 		local := make(map[string]int, len(component))
 		for _, i := range component {
 			local[ActionIdentity(b.phases.actions[i])] = i
 		}
 		for id, after := range local {
-			for _, orders := range []map[string][]string{b.phases.r.blockOrder, b.phases.r.departureOrder} {
-				for _, pre := range orders[id] {
-					if before, ok := local[pre]; ok {
-						blocked[after] = append(blocked[after], before)
-					}
+			for _, pre := range b.phases.r.blockOrder[id] {
+				if before, ok := local[pre]; ok {
+					blocked[after] = append(blocked[after], before)
+				}
+			}
+			for _, pre := range b.phases.r.departureOrder[id] {
+				if before, ok := local[pre]; ok {
+					departing[after] = append(departing[after], before)
 				}
 			}
 		}
@@ -67,6 +90,19 @@ func (b *buildOrder) order(component []int) []int {
 			}
 		}
 	}
+	// A score depends only on which providers have been placed. Refresh just
+	// the members that mention the package placed last.
+	watchers := b.watchers(component)
+	scores := make([]int, len(b.phases.actions))
+	unfinished := b.phases.unfinishedCycles(component, relaxed)
+	refresh := func(member int) {
+		defer unfinished.exempt(member)()
+		score, _ := b.phases.readiness(member, func(i int) bool { return !remaining[i] })
+		scores[member] = score
+	}
+	for _, member := range component {
+		refresh(member)
+	}
 	ordered := make([]int, 0, len(component))
 	for len(remaining) > 0 {
 		chosen, best := -1, 3
@@ -74,23 +110,41 @@ func (b *buildOrder) order(component []int) []int {
 			if !remaining[member] {
 				continue
 			}
-			score, _ := b.phases.readiness(member, func(i int) bool { return !remaining[i] })
-			for _, before := range blocked[member] {
-				if remaining[before] {
+			score := scores[member]
+			if waitsFor(blocked[member], remaining) {
+				score = 2
+			} else if waitsFor(departing[member], remaining) {
+				// Portage mode may retire a provider early, but only when
+				// nothing else in the cycle is ready.
+				if relaxed {
+					score = max(score, 1)
+				} else {
 					score = 2
-					break
 				}
 			}
 			if score == 0 && degree[member] == 0 {
-				chosen = member
+				chosen, best = member, score
 				break
 			}
 			if score < best || score == best && required[member] < required[chosen] {
 				chosen, best = member, score
 			}
 		}
+		if best == 2 {
+			complete = false
+			if b.phases.fullRules {
+				return nil, false
+			}
+		}
 		delete(remaining, chosen)
 		ordered = append(ordered, chosen)
+		for _, placed := range unfinished.place(chosen) {
+			for _, member := range watchers[b.phases.actions[placed].Atom.CP()] {
+				if remaining[member] {
+					refresh(member)
+				}
+			}
+		}
 		for _, after := range b.out[chosen] {
 			if remaining[after] {
 				degree[after]--
@@ -100,5 +154,103 @@ func (b *buildOrder) order(component []int) []int {
 			}
 		}
 	}
-	return ordered
+	b.phases.blocked = nil
+	return ordered, complete
+}
+
+// cycleProgress tracks runtime cycles that have been only partly placed.
+// A package outside such a cycle cannot use its members yet, because their
+// own runtime dependencies are still queued. Schedule the rest of the cycle
+// first, as emerge does and as checkBootstrap requires.
+type cycleProgress struct {
+	phases *phaseOrder
+	left   map[int]int
+	placed map[int][]int
+}
+
+func (p *phaseOrder) unfinishedCycles(component []int, relaxed bool) *cycleProgress {
+	c := &cycleProgress{phases: p, left: map[int]int{}, placed: map[int][]int{}}
+	p.blocked = nil
+	if !relaxed {
+		return c
+	}
+	p.blocked = make(map[int]bool)
+	for _, i := range component {
+		p.circular(i, i)
+		c.left[p.cycles[i]]++
+	}
+	return c
+}
+
+// exempt lets a member of a cycle use the others while its score is computed.
+func (c *cycleProgress) exempt(member int) func() {
+	if len(c.left) == 0 {
+		return func() {}
+	}
+	own := c.placed[c.phases.cycles[member]]
+	for _, i := range own {
+		delete(c.phases.blocked, i)
+	}
+	return func() {
+		for _, i := range own {
+			c.phases.blocked[i] = true
+		}
+	}
+}
+
+// place returns the packages whose availability changed.
+func (c *cycleProgress) place(i int) []int {
+	if len(c.left) == 0 {
+		return []int{i}
+	}
+	group := c.phases.cycles[i]
+	c.left[group]--
+	c.placed[group] = append(c.placed[group], i)
+	if c.left[group] > 0 {
+		c.phases.blocked[i] = true
+		return []int{i}
+	}
+	done := c.placed[group]
+	for _, j := range done {
+		delete(c.phases.blocked, j)
+	}
+	delete(c.placed, group)
+	return done
+}
+
+func waitsFor(before []int, remaining map[int]bool) bool {
+	return slices.ContainsFunc(before, func(i int) bool { return remaining[i] })
+}
+
+// watchers maps each package to the members whose phase requirements could
+// change when it is placed, including through an old-style virtual.
+func (b *buildOrder) watchers(component []int) map[string][]int {
+	result := make(map[string][]int)
+	for _, member := range component {
+		var atoms []*atom.Atom
+		for _, e := range b.phases.needs(member) {
+			if e.DepAtom != nil {
+				atoms = append(atoms, e.DepAtom)
+			}
+			if len(e.AnyOf) > 0 {
+				for _, leaf := range appendChoiceLeaves(nil, edgeAnyOfGroups(e), "") {
+					if leaf.Atom != nil {
+						atoms = append(atoms, leaf.Atom)
+					}
+				}
+			}
+		}
+		add := func(cp string) {
+			if list := result[cp]; len(list) == 0 || list[len(list)-1] != member {
+				result[cp] = append(list, member)
+			}
+		}
+		for _, a := range atoms {
+			add(a.CP())
+			for _, provider := range b.phases.r.graph.ProvidersOf[a.CP()] {
+				add(provider)
+			}
+		}
+	}
+	return result
 }

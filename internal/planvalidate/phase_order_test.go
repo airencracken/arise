@@ -2,7 +2,10 @@ package planvalidate
 
 import "testing"
 
-func TestPMSPhaseAvailability(t *testing.T) {
+func TestPMSPhaseAvailability(t *testing.T)     { checkPhaseAvailability(t, "pms") }
+func TestRelaxedPhaseAvailability(t *testing.T) { checkPhaseAvailability(t, "portage") }
+
+func checkPhaseAvailability(t *testing.T, mode string) {
 	for _, api := range []string{"7", "8", "9"} {
 		t.Run(api, func(t *testing.T) {
 			for _, class := range []string{"DEPEND", "BDEPEND", "IDEPEND", "RDEPEND", "PDEPEND"} {
@@ -16,7 +19,7 @@ func TestPMSPhaseAvailability(t *testing.T) {
 						p.EAPI = api
 						p.Authority = AuthorityEvaluated
 					}
-					f := Fixture{Schema: SchemaVersion, Request: Request{Operation: "install", Targets: []string{"cat/tool", "cat/client"}}, DomainsAliasToRoot: true, Available: []Package{tool, client}}
+					f := Fixture{Schema: SchemaVersion, Request: Request{Operation: "install", Targets: []string{"cat/tool", "cat/client"}, Strictness: mode}, DomainsAliasToRoot: true, Available: []Package{tool, client}}
 					assert := func(label string, want bool, steps ...Action) {
 						t.Helper()
 						result := ValidateFinalState(f, Plan{Schema: SchemaVersion, Actions: steps, Decisions: testDecisionLedger(t, steps)})
@@ -39,10 +42,10 @@ func TestPMSPhaseAvailability(t *testing.T) {
 					b.Package.Dependencies = map[string]string{"RDEPEND": "cat/client"}
 					f.Available[0] = b.Package
 					b.Prerequisites = []string{"client"}
-					assert("cycle", class == "PDEPEND" || class == "RDEPEND" && api == "7", a, b)
+					assert("cycle", class == "PDEPEND" || class == "RDEPEND" && (api == "7" || mode == "portage"), a, b)
 					b.Package.Dependencies = map[string]string{"IDEPEND": "cat/client"}
 					f.Available[0] = b.Package
-					assert("install tool cannot create an EAPI 7 back edge", class == "PDEPEND", a, b)
+					assert("install tool cannot create an EAPI 7 back edge", class == "PDEPEND" || class == "RDEPEND" && api != "7" && mode == "portage", a, b)
 					b.Package.Dependencies = map[string]string{"PDEPEND": "cat/client"}
 					f.Available[0] = b.Package
 					assert("only post points back", class == "PDEPEND", a, b)
@@ -58,7 +61,10 @@ func TestPMSPhaseAvailability(t *testing.T) {
 	}
 }
 
-func TestPMSPhaseAlternatives(t *testing.T) {
+func TestPMSPhaseAlternatives(t *testing.T)     { checkPhaseAlternatives(t, "pms") }
+func TestRelaxedPhaseAlternatives(t *testing.T) { checkPhaseAlternatives(t, "portage") }
+
+func checkPhaseAlternatives(t *testing.T, mode string) {
 	for _, api := range []string{"7", "8", "9"} {
 		t.Run(api, func(t *testing.T) {
 			client := pkg("cat/client-1", map[string]string{"RDEPEND": "enabled? ( || ( ( cat/tool:0[ready] cat/bridge ) cat/missing ) )"})
@@ -71,7 +77,7 @@ func TestPMSPhaseAlternatives(t *testing.T) {
 			for _, p := range []*Package{&client, &tool, &bridge} {
 				p.EAPI, p.Authority = api, AuthorityEvaluated
 			}
-			f := Fixture{Schema: SchemaVersion, Request: Request{Operation: "install", Targets: []string{"cat/client", "cat/bridge", "cat/tool"}}, DomainsAliasToRoot: true, Available: []Package{tool, bridge, client}}
+			f := Fixture{Schema: SchemaVersion, Request: Request{Operation: "install", Targets: []string{"cat/client", "cat/bridge", "cat/tool"}, Strictness: mode}, DomainsAliasToRoot: true, Available: []Package{tool, bridge, client}}
 			steps := []Action{
 				{ID: "t", Kind: ActionInstall, Package: tool},
 				{ID: "b", Kind: ActionInstall, Package: bridge, Prerequisites: []string{"t"}},

@@ -454,7 +454,7 @@ func checkUninstall(pkgs []vdb.Package, resolved []string, portageConfig *portag
 	if err != nil {
 		return nil, err
 	}
-	resolveCfg := resolve.ResolveConfig{PortageConfig: portageConfig, Backtrack: *backtrackVal}
+	resolveCfg := resolve.ResolveConfig{Strictness: resolve.Strictness(*strictnessMode), PortageConfig: portageConfig, Backtrack: *backtrackVal}
 	baseline, baselineErr := resolve.VerifyTransaction(resolveGraph, nil, nil, resolveCfg)
 	result, err := resolve.VerifyTransaction(resolveGraph, nil, removals, resolveCfg)
 	if baselineErr == nil {

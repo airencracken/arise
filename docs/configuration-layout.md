@@ -44,6 +44,7 @@ search.format = <category>/<name>
 # Optional defaults for builds and terminal output
 install.show-estimates = true
 install.smart-jobs = true
+resolver.strictness = portage
 output.color = auto
 output.progress = plain
 
@@ -75,6 +76,29 @@ transaction retains its recorded scheduling policy.
 - `output.progress` defaults to `auto`. Use `plain` for line-oriented logs
   without cursor movement, or `off` to suppress progress updates while
   keeping plans, warnings, and recovery messages.
+
+### Plan strictness
+
+`resolver.strictness` decides which phase-ordering rules can reject a plan.
+
+- `portage` (default) accepts the orders that `emerge` accepts. Arise still
+  looks for an order that meets every requirement. When a cycle makes that
+  impossible, it can defer a circular `RDEPEND` in any EAPI, or replace a
+  provider before an old package's removal hooks have run.
+- `pms` refuses those plans. Only EAPI 7 may defer a circular `RDEPEND`
+  (PMS 8.1), and an old package keeps its runtime providers until
+  `pkg_prerm` and `pkg_postrm` finish (PMS 9.2).
+
+Neither setting accepts a missing build dependency, a broken final state, or
+an unresolved blocker. Choose a mode in any of these ways. The first one set
+wins:
+
+1. `--strictness=pms` for one command
+2. `ARISE_STRICTNESS=pms` in the environment
+3. `resolver.strictness = pms` in the user file, then the system file
+
+Plan approval covers the setting, and a resumed transaction keeps the one it
+started with. Plans saved before this setting existed used the `pms` rules.
 
 ### Editors and rescue
 

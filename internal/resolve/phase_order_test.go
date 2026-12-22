@@ -6,7 +6,10 @@ import (
 	"testing"
 )
 
-func TestPMSPhaseOrder(t *testing.T) {
+func TestPMSPhaseOrder(t *testing.T)     { checkPhaseOrder(t, StrictnessPMS) }
+func TestRelaxedPhaseOrder(t *testing.T) { checkPhaseOrder(t, StrictnessPortage) }
+
+func checkPhaseOrder(t *testing.T, mode Strictness) {
 	for _, api := range []string{"7", "8", "9"} {
 		t.Run(api, func(t *testing.T) {
 			for _, class := range []string{"DEPEND", "BDEPEND", "IDEPEND", "RDEPEND"} {
@@ -29,7 +32,7 @@ func TestPMSPhaseOrder(t *testing.T) {
 					case "RDEPEND":
 						app.Rdepend = "cat/tool"
 					}
-					cfg := DefaultResolveConfig()
+					cfg := strictnessConfig(mode)
 					result, err := Resolve(g, []string{"cat/app"}, cfg)
 					if err != nil || !result.Verified || len(result.Install) != 2 {
 						t.Fatalf("failed to resolve: %v %+v", err, result)
@@ -64,7 +67,10 @@ func TestPMSPhaseOrder(t *testing.T) {
 	}
 }
 
-func TestPMSDependencyCycle(t *testing.T) {
+func TestPMSDependencyCycle(t *testing.T)     { checkDependencyCycle(t, StrictnessPMS) }
+func TestRelaxedDependencyCycle(t *testing.T) { checkDependencyCycle(t, StrictnessPortage) }
+
+func checkDependencyCycle(t *testing.T, mode Strictness) {
 	for _, api := range []string{"7", "8", "9"} {
 		t.Run(api, func(t *testing.T) {
 			for _, kind := range []string{"runtime", "build", "mixed", "old", "alternative", "partial-alternative"} {
@@ -74,7 +80,7 @@ func TestPMSDependencyCycle(t *testing.T) {
 					b := pkg(g, "cat/b", "2", "0", "0", false, nil)
 					a.EAPI, b.EAPI = api, api
 					a.Rdepend, b.Rdepend = "cat/b", "cat/a"
-					want := api == "7"
+					want := api == "7" || mode == StrictnessPortage
 					switch kind {
 					case "build":
 						a.Bdepend, b.Depend = a.Rdepend, b.Rdepend
@@ -93,7 +99,7 @@ func TestPMSDependencyCycle(t *testing.T) {
 							want = true
 						}
 					}
-					cfg := DefaultResolveConfig()
+					cfg := strictnessConfig(mode)
 					cfg.Update = true
 					result, err := Resolve(g, []string{"=cat/a-2", "=cat/b-2"}, cfg)
 					if err != nil || result.Verified != want || len(result.Install) != 2 {
@@ -113,7 +119,10 @@ func TestPMSDependencyCycle(t *testing.T) {
 
 // A syntactically present back edge in an impossible alternative cannot
 // turn an ordinary RDEPEND into a circular one.
-func TestPMSFalseCycle(t *testing.T) {
+func TestPMSFalseCycle(t *testing.T)     { checkFalseCycle(t, StrictnessPMS) }
+func TestRelaxedFalseCycle(t *testing.T) { checkFalseCycle(t, StrictnessPortage) }
+
+func checkFalseCycle(t *testing.T, mode Strictness) {
 	for _, api := range []string{"7", "8", "9"} {
 		t.Run(api, func(t *testing.T) {
 			g := makeGraph()
@@ -123,7 +132,7 @@ func TestPMSFalseCycle(t *testing.T) {
 			a.EAPI, b.EAPI = api, api
 			a.Rdepend = "cat/b"
 			b.Rdepend = "|| ( cat/c ( cat/a cat/missing ) )"
-			cfg := DefaultResolveConfig()
+			cfg := strictnessConfig(mode)
 			plan, err := Resolve(g, []string{"cat/a"}, cfg)
 			if err != nil || !plan.Verified || len(plan.Install) != 2 {
 				t.Fatalf("resolve: %v %+v", err, plan)

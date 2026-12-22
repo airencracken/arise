@@ -6,7 +6,10 @@ import (
 	"testing"
 )
 
-func TestPMSDeparture(t *testing.T) {
+func TestPMSDeparture(t *testing.T)     { checkDeparture(t, StrictnessPMS) }
+func TestRelaxedDeparture(t *testing.T) { checkDeparture(t, StrictnessPortage) }
+
+func checkDeparture(t *testing.T, mode Strictness) {
 	for _, api := range []string{"7", "8", "9"} {
 		t.Run(api, func(t *testing.T) {
 			for _, tc := range []struct {
@@ -36,7 +39,7 @@ func TestPMSDeparture(t *testing.T) {
 							old.InstalledRdepend = tc.expr
 						}
 					}
-					cfg := DefaultResolveConfig()
+					cfg := strictnessConfig(mode)
 					cfg.Update = true
 					plan, err := Resolve(g, []string{"=cat/lib-2", "=cat/zclient-2"}, cfg)
 					if err != nil || !plan.Verified || len(plan.Install) != 2 {
@@ -50,9 +53,10 @@ func TestPMSDeparture(t *testing.T) {
 						t.Errorf("unnecessary wait: %v", last.Prerequisites)
 					}
 					first.Prerequisites, last.Prerequisites = nil, nil
+					refused := tc.protect && mode == StrictnessPMS
 					for _, steps := range [][]PkgAction{{first, last}, {last, first}} {
 						check, err := VerifyTransaction(g, steps, nil, cfg)
-						if err != nil || check.Verified == tc.protect || tc.protect && !strings.Contains(strings.Join(check.Conflicts, " "), "pkg_prerm") {
+						if err != nil || check.Verified == refused || refused && !strings.Contains(strings.Join(check.Conflicts, " "), "pkg_prerm") {
 							t.Errorf("unprotected replay %v: %v %v", collectCPV(steps), err, check.Conflicts)
 						}
 					}
@@ -62,7 +66,10 @@ func TestPMSDeparture(t *testing.T) {
 	}
 }
 
-func TestPMSDepartureConflict(t *testing.T) {
+func TestPMSDepartureConflict(t *testing.T)     { checkDepartureConflict(t, StrictnessPMS) }
+func TestRelaxedDepartureConflict(t *testing.T) { checkDepartureConflict(t, StrictnessPortage) }
+
+func checkDepartureConflict(t *testing.T, mode Strictness) {
 	for _, api := range []string{"7", "8", "9"} {
 		t.Run(api, func(t *testing.T) {
 			for _, none := range []bool{false, true} {
@@ -73,14 +80,15 @@ func TestPMSDepartureConflict(t *testing.T) {
 				old.InstalledEAPI, old.InstalledRdepend, old.InstalledNoRemovalHooks = api, "cat/lib:0/1=", none
 				next := pkg(g, "cat/client", "2", "0", "0", false, nil)
 				next.EAPI, next.Rdepend = api, ">=cat/lib-2"
-				result, err := Resolve(g, []string{"=cat/client-2", "=cat/lib-2"}, DefaultResolveConfig())
-				if err != nil || result.Verified != none {
+				result, err := Resolve(g, []string{"=cat/client-2", "=cat/lib-2"}, strictnessConfig(mode))
+				accepted := none || mode == StrictnessPortage
+				if err != nil || result.Verified != accepted {
 					t.Fatalf("no hooks=%v: %v %+v", none, err, result)
 				}
-				if none && result.Install[0].Atom.CP() != "cat/lib" {
+				if accepted && result.Install[0].Atom.CP() != "cat/lib" {
 					t.Fatal("client must see new provider")
 				}
-				if !none && !strings.Contains(strings.Join(result.Conflicts, " "), "phase order") {
+				if !accepted && !strings.Contains(strings.Join(result.Conflicts, " "), "phase order") {
 					t.Fatalf("missing conflict: %v", result.Conflicts)
 				}
 			}
@@ -90,7 +98,10 @@ func TestPMSDepartureConflict(t *testing.T) {
 
 // The old hook can use either slot. An arbitrary map order must not change
 // the chosen provider, the worker barriers or the approved plan digest.
-func TestPMSDepartureSlots(t *testing.T) {
+func TestPMSDepartureSlots(t *testing.T)     { checkDepartureSlots(t, StrictnessPMS) }
+func TestRelaxedDepartureSlots(t *testing.T) { checkDepartureSlots(t, StrictnessPortage) }
+
+func checkDepartureSlots(t *testing.T, mode Strictness) {
 	for _, api := range []string{"7", "8", "9"} {
 		t.Run(api, func(t *testing.T) {
 			var signature string
@@ -103,7 +114,7 @@ func TestPMSDepartureSlots(t *testing.T) {
 				client := pkg(g, "cat/client", "1", "0", "0", true, nil)
 				client.InstalledEAPI, client.InstalledRdepend = api, "<cat/lib-3"
 				pkg(g, "cat/client", "2", "0", "0", false, nil).EAPI = api
-				result, err := Resolve(g, []string{"=cat/lib-3:1", "=cat/lib-4:2", "=cat/client-2"}, DefaultResolveConfig())
+				result, err := Resolve(g, []string{"=cat/lib-3:1", "=cat/lib-4:2", "=cat/client-2"}, strictnessConfig(mode))
 				if err != nil || !result.Verified || len(result.Install) != 3 {
 					t.Fatalf("resolution: %v %+v", err, result)
 				}
@@ -122,10 +133,13 @@ func TestPMSDepartureSlots(t *testing.T) {
 	}
 }
 
-func TestPMSUnmergeChoices(t *testing.T) {
+func TestPMSUnmergeChoices(t *testing.T)     { checkUnmergeChoices(t, StrictnessPMS) }
+func TestRelaxedUnmergeChoices(t *testing.T) { checkUnmergeChoices(t, StrictnessPortage) }
+
+func checkUnmergeChoices(t *testing.T, mode Strictness) {
 	for _, api := range []string{"7", "8", "9"} {
-		for _, mode := range []string{"alternative", "elf", "cycle", "damaged", "inactive", "hookless", "retained"} {
-			t.Run(api+"/"+mode, func(t *testing.T) {
+		for _, kind := range []string{"alternative", "elf", "cycle", "damaged", "inactive", "hookless", "retained"} {
+			t.Run(api+"/"+kind, func(t *testing.T) {
 				g := makeGraph()
 				var actions []PkgAction
 				add := func(cp, ver string, remove bool) *VersionInfo {
@@ -138,11 +152,11 @@ func TestPMSUnmergeChoices(t *testing.T) {
 				}
 				a := add("cat/a", "1", true)
 				b := add("cat/b", "1", true)
-				add("cat/c", "1", mode != "retained")
+				add("cat/c", "1", kind != "retained")
 				b.InstalledRdepend = "cat/a"
 				want := "cat/b-1 cat/a-1 cat/c-1"
 				var elf map[string][]string
-				switch mode {
+				switch kind {
 				case "cycle":
 					a.InstalledRdepend = "cat/b"
 				case "alternative":
@@ -165,7 +179,7 @@ func TestPMSUnmergeChoices(t *testing.T) {
 					want = "cat/a-1 cat/b-1"
 				}
 				ordered, err := OrderUninstalls(g, actions, elf)
-				if mode == "cycle" {
+				if kind == "cycle" {
 					if err == nil || !strings.Contains(err.Error(), "cyclic") {
 						t.Fatalf("accepted cycle: %v %+v", err, ordered)
 					}
@@ -181,7 +195,7 @@ func TestPMSUnmergeChoices(t *testing.T) {
 				if got := strings.Join(ids, " "); got != want {
 					t.Errorf("want %s, got %s", want, got)
 				}
-				if r, err := VerifyTransaction(g, nil, ordered, DefaultResolveConfig()); err != nil || !r.Verified {
+				if r, err := VerifyTransaction(g, nil, ordered, strictnessConfig(mode)); err != nil || !r.Verified {
 					t.Fatalf("replay: %v %+v", err, r)
 				}
 			})
