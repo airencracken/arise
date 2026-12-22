@@ -20,6 +20,19 @@ class EvidenceTest(unittest.TestCase):
 			with self.subTest(bad=bad), self.assertRaises(ValueError):
 				run(*bad)
 
+	def test_reports_the_missing_or_repeated_result(self):
+		required = {("pkg", "TestExample/7")}
+		package = dict(Package="pkg", Action="pass")
+		case = dict(package, Test="TestExample/7")
+		for events, detail in (
+			([package], "pkg TestExample/7 passed 0 times"),
+			([package, case, case], "pkg TestExample/7 passed 2 times"),
+			([case], "pkg (package) passed 0 times"),
+		):
+			with self.subTest(events=events), self.assertRaises(ValueError) as failure:
+				select(map(json.dumps, events), required)
+			self.assertIn(detail, str(failure.exception))
+
 	def test_privilege_transcript_requires_matching_credentials(self):
 		text = QUEUE.with_name("pms-userpriv.txt").read_text()
 		userpriv_results(text)

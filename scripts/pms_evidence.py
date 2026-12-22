@@ -33,8 +33,11 @@ def select(events, required):
 			continue
 		selected.append({field: event[field] for field in ("Time", "Action", "Package", "Test", "Elapsed", "Output")
 			if field in event and (field != "Output" or action == "output")})
-	if counts != Counter(needed):
-		raise ValueError("missing or repeated required test or package result")
+	mismatches = sorted(f"{pkg} {name or '(package)'} passed {counts[pkg, name]} times"
+		for pkg, name in needed if counts[pkg, name] != 1)
+	if mismatches:
+		raise ValueError(f"{len(mismatches)} required results missing or repeated. Expected one pass each. "
+			+ ", ".join(mismatches[:5]))
 	return selected
 
 

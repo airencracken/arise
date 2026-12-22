@@ -657,40 +657,43 @@ func TestPMSReplacementBlock(t *testing.T)     { checkReplacementBlock(t, resolv
 func TestRelaxedReplacementBlock(t *testing.T) { checkReplacementBlock(t, resolve.StrictnessPortage) }
 
 func checkReplacementBlock(t *testing.T, mode resolve.Strictness) {
-	for _, noHooks := range []bool{false, true} {
-		name := "with-hooks"
-		if noHooks {
-			name = "without-hooks"
-		}
-		for _, api := range []string{"7", "8", "9"} {
-			t.Run(name+"/"+api, func(t *testing.T) {
-				g := resolve.NewDepGraph()
-				old := g.AddVersionFromRepository("cat/client", "1", "0", "0", true, nil, "amd64", "test")
-				old.InstalledEAPI, old.InstalledDepsKnown = api, true
-				next := g.AddVersionFromRepository("cat/client", "2", "0", "0", false, nil, "amd64", "test")
-				next.EAPI, next.DependencyMetadataKnown = api, true
-				targets := []string{"=cat/client-2"}
-				cfg := resolve.DefaultResolveConfig()
-				cfg.Strictness = mode
-				cfg.Update = true
-				old.InstalledNoRemovalHooks = noHooks
-				old.InstalledRdepend = "|| ( !!=cat/client-2 cat/absent )"
-				got, err := resolve.Resolve(g, targets, cfg)
-				if err != nil || len(got.Install) != 1 {
-					t.Fatalf("resolution: %v %+v", err, got)
+	// Keep the per-EAPI result used by the published PMS evidence manifest.
+	for _, api := range []string{"7", "8", "9"} {
+		t.Run(api, func(t *testing.T) {
+			for _, noHooks := range []bool{false, true} {
+				name := "with-hooks"
+				if noHooks {
+					name = "without-hooks"
 				}
-				if got.Verified {
-					t.Error("approved an in-place replacement blocked by its predecessor")
-				}
-				f, p, err := Freeze(g, got, Options{Strictness: mode, Targets: targets, DomainsAliasToRoot: true})
-				if err != nil {
-					t.Fatal(err)
-				}
-				if checked := planvalidate.ValidatePlanImpact(f, p); checked.Valid || !slices.ContainsFunc(checked.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
-					t.Errorf("missing conflict: %+v", checked)
-				}
-			})
-		}
+				t.Run(name, func(t *testing.T) {
+					g := resolve.NewDepGraph()
+					old := g.AddVersionFromRepository("cat/client", "1", "0", "0", true, nil, "amd64", "test")
+					old.InstalledEAPI, old.InstalledDepsKnown = api, true
+					next := g.AddVersionFromRepository("cat/client", "2", "0", "0", false, nil, "amd64", "test")
+					next.EAPI, next.DependencyMetadataKnown = api, true
+					targets := []string{"=cat/client-2"}
+					cfg := resolve.DefaultResolveConfig()
+					cfg.Strictness = mode
+					cfg.Update = true
+					old.InstalledNoRemovalHooks = noHooks
+					old.InstalledRdepend = "|| ( !!=cat/client-2 cat/absent )"
+					got, err := resolve.Resolve(g, targets, cfg)
+					if err != nil || len(got.Install) != 1 {
+						t.Fatalf("resolution: %v %+v", err, got)
+					}
+					if got.Verified {
+						t.Error("approved an in-place replacement blocked by its predecessor")
+					}
+					f, p, err := Freeze(g, got, Options{Strictness: mode, Targets: targets, DomainsAliasToRoot: true})
+					if err != nil {
+						t.Fatal(err)
+					}
+					if checked := planvalidate.ValidatePlanImpact(f, p); checked.Valid || !slices.ContainsFunc(checked.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
+						t.Errorf("missing conflict: %+v", checked)
+					}
+				})
+			}
+		})
 	}
 }
 
