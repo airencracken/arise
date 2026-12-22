@@ -130,7 +130,10 @@ On a [1,293-package workstation](docs/performance-results.md#checking-a-damaged-
 the development build cut the median time to preview 11 removals from
 1,193 to 547 ms. Median peak memory fell from 373 to 44 MiB.
 
-Arise also keeps runtime providers available during removal hooks.
+Arise orders upgrades to keep runtime providers available during removal
+hooks. If a cycle forces an early replacement, the default policy warns
+you. Use [`--strictness=pms`](docs/configuration-layout.md#plan-strictness)
+to reject that plan.
 Ordering a [synthetic chain of 2,048 removals](docs/performance-results.md#ordering-removals)
 took a median of 9.24 ms with the installed graph in memory.
 

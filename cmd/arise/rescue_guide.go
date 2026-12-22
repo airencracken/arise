@@ -115,6 +115,7 @@ func (p rescueApproval) reviewSummary() string {
 	p.printSearch(&b)
 	for i, step := range p.steps() {
 		fmt.Fprintf(&b, "\nStage %d  |  %s  |  %s\n", i+1, step.operation, reportCount(len(step.Actions), "package"))
+		printStageWarnings(&b, step.Warnings)
 		for j, a := range step.Actions {
 			fmt.Fprintf(&b, "  %s  %s:%s::%s\n", reportText(a.Action), reportText(a.CPV), reportText(a.Slot), reportText(a.Repository))
 			reason := a.Reason

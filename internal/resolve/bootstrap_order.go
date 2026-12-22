@@ -102,7 +102,10 @@ func (b *buildOrder) arrange(component []int, relaxed bool) ([]int, bool) {
 	scores := make([]int, len(b.phases.actions))
 	unfinished := b.phases.unfinishedCycles(component, relaxed)
 	refresh := func(member int) {
-		defer unfinished.exempt(member)()
+		// A consumer outside the cycle can use a committed member
+		// as soon as its runtime closure is ready.
+		b.phases.blocked = nil
+		b.phases.checkBootstrap(member, unfinished.pending, func(i, j int) bool { return !remaining[i] })
 		score, _ := b.phases.readiness(member, func(i int) bool { return !remaining[i] })
 		scores[member] = score
 	}
@@ -110,18 +113,39 @@ func (b *buildOrder) arrange(component []int, relaxed bool) ([]int, bool) {
 		refresh(member)
 	}
 	ordered := make([]int, 0, len(component))
+	// Keep the two readiness scores (ready, deferred) in that order
+	// both with and without a forced provider loss. A speculative
+	// loss still has to pass both audits before execution.
+	const (
+		forcedLoss   = 2
+		unprovenLoss = 4
+		notReady     = 5
+	)
+	var losses *departureCheck
 	for len(remaining) > 0 {
-		chosen, best := -1, 3
+		chosen, best := -1, notReady+1
 		for _, member := range component {
 			if !remaining[member] {
 				continue
 			}
 			score := scores[member]
-			if waitsFor(blocked[member], remaining) {
-				score = 2
+			if score == 2 || waitsFor(blocked[member], remaining) {
+				score = notReady
 			} else if waitsFor(departing[member], remaining) {
-				// Replace a provider early only if nothing else is ready.
-				score = max(score, 1)
+				// Even a deferred runtime edge (1) is preferable to
+				// running removal hooks without their providers.
+				score += forcedLoss
+				if best >= forcedLoss {
+					if losses == nil {
+						losses = b.phases.r.departures(b.phases.actions, nil, nil)
+					}
+					for _, owner := range departing[member] {
+						if remaining[owner] && !losses.requires(member, owner) {
+							score = unprovenLoss
+							break
+						}
+					}
+				}
 			}
 			if score == 0 && degree[member] == 0 {
 				chosen, best = member, score
@@ -131,7 +155,7 @@ func (b *buildOrder) arrange(component []int, relaxed bool) ([]int, bool) {
 				chosen, best = member, score
 			}
 		}
-		if best == 2 {
+		if best == notReady {
 			complete = false
 			if b.phases.fullRules {
 				return nil, false
@@ -139,7 +163,7 @@ func (b *buildOrder) arrange(component []int, relaxed bool) ([]int, bool) {
 		}
 		delete(remaining, chosen)
 		ordered = append(ordered, chosen)
-		for _, placed := range unfinished.place(chosen) {
+		for _, placed := range unfinished.place(chosen, scores[chosen] == 1) {
 			for _, member := range watchers[b.phases.actions[placed].Atom.CP()] {
 				if remaining[member] {
 					refresh(member)
@@ -159,23 +183,21 @@ func (b *buildOrder) arrange(component []int, relaxed bool) ([]int, bool) {
 	return ordered, complete
 }
 
-// cycleProgress tracks runtime cycles that have been only partly placed.
-// A package outside such a cycle cannot use its members yet, because their
-// own runtime dependencies are still queued. Schedule the rest of the cycle
-// first, as emerge does and as checkBootstrap requires.
+// A deferral can affect even an earlier member that used an installed
+// provider. Recheck the whole committed portion until the cycle closes.
 type cycleProgress struct {
-	phases *phaseOrder
-	left   map[int]int
-	placed map[int][]int
+	phases  *phaseOrder
+	left    map[int]int
+	placed  map[int][]int
+	pending map[int][]int
 }
 
 func (p *phaseOrder) unfinishedCycles(component []int, relaxed bool) *cycleProgress {
-	c := &cycleProgress{phases: p, left: map[int]int{}, placed: map[int][]int{}}
+	c := &cycleProgress{phases: p, left: map[int]int{}, placed: map[int][]int{}, pending: map[int][]int{}}
 	p.blocked = nil
 	if !relaxed {
 		return c
 	}
-	p.blocked = make(map[int]bool)
 	for _, i := range component {
 		p.circular(i, i)
 		c.left[p.cycles[i]]++
@@ -183,40 +205,23 @@ func (p *phaseOrder) unfinishedCycles(component []int, relaxed bool) *cycleProgr
 	return c
 }
 
-// exempt lets a member of a cycle use the others while its score is computed.
-func (c *cycleProgress) exempt(member int) func() {
-	if len(c.left) == 0 {
-		return func() {}
-	}
-	own := c.placed[c.phases.cycles[member]]
-	for _, i := range own {
-		delete(c.phases.blocked, i)
-	}
-	return func() {
-		for _, i := range own {
-			c.phases.blocked[i] = true
-		}
-	}
-}
-
 // place returns the packages whose availability changed.
-func (c *cycleProgress) place(i int) []int {
+func (c *cycleProgress) place(i int, deferred bool) []int {
 	if len(c.left) == 0 {
 		return []int{i}
 	}
 	group := c.phases.cycles[i]
 	c.left[group]--
 	c.placed[group] = append(c.placed[group], i)
-	if c.left[group] > 0 {
-		c.phases.blocked[i] = true
+	if !deferred && c.pending[group] == nil {
 		return []int{i}
 	}
-	done := c.placed[group]
-	for _, j := range done {
-		delete(c.phases.blocked, j)
+	if c.left[group] > 0 {
+		c.pending[group] = c.placed[group]
+	} else {
+		delete(c.pending, group)
 	}
-	delete(c.placed, group)
-	return done
+	return c.placed[group]
 }
 
 func waitsFor(before []int, remaining map[int]bool) bool {

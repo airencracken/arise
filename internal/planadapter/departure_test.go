@@ -366,7 +366,6 @@ func TestRelaxedRemovalAlternative(t *testing.T) {
 
 func checkRemovalAlternative(t *testing.T, mode resolve.Strictness) {
 	// The new client builds against lib-2, so the plan replaces lib first.
-	relaxed := mode == resolve.StrictnessPortage
 	for _, api := range []string{"7", "8", "9"} {
 		for _, tc := range []struct {
 			name, branch string
@@ -415,6 +414,8 @@ func checkRemovalAlternative(t *testing.T, mode resolve.Strictness) {
 				cfg.Strictness = mode
 				cfg.Update = true
 				result, err := resolve.Resolve(g, targets, cfg)
+				// A choice containing a strong blocker cannot be waived.
+				relaxed := mode == resolve.StrictnessPortage && tc.name != "blocked"
 				if err != nil || result.Verified == (tc.invalid && !relaxed) {
 					t.Fatalf("resolution: %v %+v", err, result)
 				}
@@ -445,8 +446,8 @@ func checkRemovalAlternative(t *testing.T, mode resolve.Strictness) {
 				}
 				// A build can need the lost wait too. That stays an error.
 				lost := "removal-phase-order"
-				relaxed := relaxed && (tc.name == "independent" || tc.name == "unblocked")
-				if mode == resolve.StrictnessPortage && tc.name != "overlap" {
+
+				if mode == resolve.StrictnessPortage && (tc.name == "same-slot" || tc.name == "transitive") {
 					lost = "phase-order"
 				}
 				// Keep display order, lose only the new provider's guarantee.
@@ -464,10 +465,10 @@ func checkRemovalAlternative(t *testing.T, mode resolve.Strictness) {
 					result.Install[j].Prerequisites = slices.DeleteFunc(result.Install[j].Prerequisites, remove)
 					plan.Actions[j].Prerequisites = slices.DeleteFunc(plan.Actions[j].Prerequisites, remove)
 				}
-				if check := planvalidate.ValidatePlanImpact(f, plan); check.Valid != relaxed || !relaxed && !slices.ContainsFunc(check.Violations, func(v planvalidate.Violation) bool { return v.Kind == lost }) {
+				if check := planvalidate.ValidatePlanImpact(f, plan); check.Valid || !slices.ContainsFunc(check.Violations, func(v planvalidate.Violation) bool { return v.Kind == lost }) {
 					t.Errorf("lost wait accepted: %+v", check)
 				}
-				if v, err := resolve.VerifyTransaction(g, result.Install, nil, cfg); err != nil || v.Verified != relaxed {
+				if v, err := resolve.VerifyTransaction(g, result.Install, nil, cfg); err != nil || v.Verified {
 					t.Errorf("lost wait replay: %v %+v", err, v)
 				}
 			})
@@ -562,8 +563,7 @@ func checkUpgradePermutations(t *testing.T, mode resolve.Strictness) {
 					}
 					for mask := 0; mask < 64; mask++ {
 						edges := applyUpgradeWaits(actions[:], mask)
-						want := safeUpgradeOrders(branch, actions[:], orders, edges) ||
-							mode == resolve.StrictnessPortage && libraryFirst(actions[:], orders, edges)
+						want := safeUpgradeOrders(branch, actions[:], orders, edges)
 						got, err := resolve.VerifyTransaction(g, actions[:], nil, cfg)
 						if err != nil {
 							t.Fatal(err)
@@ -614,26 +614,6 @@ func applyUpgradeWaits(actions []resolve.PkgAction, mask int) [][2]int {
 		}
 	}
 	return edges
-}
-
-// libraryFirst reports whether the waits always replace lib before client.
-func libraryFirst(actions []resolve.PkgAction, orders [][4]int, edges [][2]int) bool {
-	at := func(cp string) int {
-		return slices.IndexFunc(actions, func(a resolve.PkgAction) bool { return a.Atom.CP() == cp })
-	}
-	lib, client := at("cat/lib"), at("cat/client")
-next:
-	for _, times := range orders {
-		for _, edge := range edges {
-			if times[edge[0]] > times[edge[1]] {
-				continue next
-			}
-		}
-		if times[client] < times[lib] {
-			return false
-		}
-	}
-	return true
 }
 
 func safeUpgradeOrders(branch string, actions []resolve.PkgAction, orders [][4]int, edges [][2]int) bool {
@@ -708,6 +688,85 @@ func checkReplacementBlock(t *testing.T, mode resolve.Strictness) {
 				}
 				if checked := planvalidate.ValidatePlanImpact(f, p); checked.Valid || !slices.ContainsFunc(checked.Violations, func(v planvalidate.Violation) bool { return v.Kind == "removal-phase-order" }) {
 					t.Errorf("missing conflict: %+v", checked)
+				}
+			})
+		}
+	}
+}
+
+// Both auditors must derive necessity from the packages, even if a supplied
+// plan explicitly serializes every worker in an unsafe order.
+func TestProviderLossNeedsARealCycle(t *testing.T) {
+	for _, tc := range []struct {
+		name, old, a, b, z   string
+		pms, portage, forced bool
+	}{
+		{"unnecessary", "=cat/a-1", "", "", "", true, true, false},
+		{"deferrable", "=cat/a-1", "=cat/b-2", "=cat/a-2", "", false, true, false},
+		{"alternative", "|| ( =cat/a-1 =cat/z-1 )", "", "=cat/a-2", "", true, true, false},
+		{"reversed choice", "|| ( =cat/z-1 =cat/a-1 )", "", "=cat/a-2", "", true, true, false},
+		{"mixed blocker", "|| ( !!cat/z =cat/a-1 )", "", "=cat/a-2 =cat/z-2", "", false, false, false},
+		{"transitive", "=cat/a-1", "", "=cat/z-2", "=cat/a-2", false, true, true},
+	} {
+		for _, mode := range []resolve.Strictness{resolve.StrictnessPMS, resolve.StrictnessPortage} {
+			t.Run(tc.name+"/"+string(mode), func(t *testing.T) {
+				g := resolve.NewDepGraph()
+				targets := []string{"=cat/a-2", "=cat/b-2", "=cat/z-2"}
+				for cp, run := range map[string]string{"cat/a": tc.a, "cat/b": tc.b, "cat/z": tc.z} {
+					if tc.name != "mixed blocker" || cp != "cat/z" {
+						old := g.AddVersionFromRepository(cp, "1", "0", "1", true, nil, "amd64", "test")
+						old.InstalledEAPI, old.InstalledDepsKnown = "8", true
+						if cp == "cat/b" {
+							old.InstalledRdepend = tc.old
+						}
+					}
+					v := g.AddVersionFromRepository(cp, "2", "0", "2", false, nil, "amd64", "test")
+					v.EAPI, v.DependencyMetadataKnown, v.Rdepend = "8", true, run
+				}
+				cfg := resolve.DefaultResolveConfig()
+				cfg.Update, cfg.Strictness = true, mode
+				r, err := resolve.Resolve(g, targets, cfg)
+				if err != nil || len(r.Install) != 3 {
+					t.Fatalf("resolve: %v %+v", err, r)
+				}
+				want, forced := tc.pms, false
+				if mode == resolve.StrictnessPortage {
+					want, forced = tc.portage, tc.forced
+				}
+				if r.Verified != want || (len(r.Warnings) > 0) != forced {
+					t.Fatalf("generated plan: %v %v", r.Conflicts, r.Warnings)
+				}
+				check := func(steps []resolve.PkgAction, want bool) {
+					t.Helper()
+					replay, err := resolve.VerifyTransaction(g, steps, nil, cfg)
+					if err != nil {
+						t.Fatal(err)
+					}
+					f, p, err := Freeze(g, replay, Options{Strictness: mode, Targets: targets, DomainsAliasToRoot: true})
+					if err != nil {
+						t.Fatal(err)
+					}
+					independent := planvalidate.ValidatePlanImpact(f, p)
+					if replay.Verified != want || independent.Valid != want {
+						t.Fatalf("want %v, replay %v %v, independent %v %v", want, replay.Verified, replay.Conflicts, independent.Valid, independent.Violations)
+					}
+				}
+				if want {
+					check(r.Install, true)
+				}
+				byCP := map[string]resolve.PkgAction{}
+				for _, a := range r.Install {
+					a.Prerequisites = nil
+					byCP[a.Atom.CP()] = a
+				}
+				a, b, z := byCP["cat/a"], byCP["cat/b"], byCP["cat/z"]
+				z.Prerequisites = []string{resolve.ActionIdentity(a)}
+				b.Prerequisites = []string{resolve.ActionIdentity(z)}
+				check([]resolve.PkgAction{a, z, b}, forced)
+				if tc.name == "alternative" || tc.name == "reversed choice" {
+					z.Prerequisites = nil
+					b.Prerequisites = []string{resolve.ActionIdentity(a)}
+					check([]resolve.PkgAction{a, b, z}, false)
 				}
 			})
 		}

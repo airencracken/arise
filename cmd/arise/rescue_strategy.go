@@ -169,7 +169,11 @@ func (s *repairSearch) done() bool {
 }
 
 func stageFor(targets []string, result *resolve.ResolveResult, audit *independentPlanAudit) rescueStage {
-	return rescueStage{sources: result.Install, Targets: targets, Actions: jsonActions(result.Install), Deferred: audit.deferred}
+	stage := rescueStage{sources: result.Install, Targets: targets, Actions: jsonActions(result.Install), Warnings: warningsForDisplay(result.Warnings, false)}
+	if audit != nil {
+		stage.Deferred = audit.deferred
+	}
+	return stage
 }
 
 func (s *repairSearch) explore(nodes graph.ResolverNodes, g *resolve.DepGraph, result *resolve.ResolveResult) error {

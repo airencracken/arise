@@ -205,3 +205,23 @@ func checkUnmergeChoices(t *testing.T, mode Strictness) {
 		}
 	}
 }
+
+func TestDepartureCanKeepAnotherSlot(t *testing.T) {
+	for _, mode := range []Strictness{StrictnessPMS, StrictnessPortage} {
+		for _, required := range []string{"=cat/lib-3:1", "=cat/lib-4:2"} {
+			g := makeGraph()
+			for _, pair := range [][2]string{{"1", "3"}, {"2", "4"}} {
+				pkg(g, "cat/lib", pair[0], pair[0], pair[0], true, nil).InstalledEAPI = "8"
+				pkg(g, "cat/lib", pair[1], pair[0], pair[0], false, nil).EAPI = "8"
+			}
+			old := pkg(g, "cat/client", "1", "0", "0", true, nil)
+			old.InstalledEAPI, old.InstalledRdepend = "8", "<cat/lib-3"
+			client := pkg(g, "cat/client", "2", "0", "0", false, nil)
+			client.EAPI, client.Depend = "8", required
+			r, err := Resolve(g, []string{"=cat/lib-3:1", "=cat/lib-4:2", "=cat/client-2"}, strictnessConfig(mode))
+			if err != nil || !r.Verified || len(r.Warnings) > 0 || len(r.Install) != 3 || r.Install[1].Atom.CP() != "cat/client" {
+				t.Errorf("%s %s: %v %v %v", mode, required, err, r.Conflicts, r.Warnings)
+			}
+		}
+	}
+}

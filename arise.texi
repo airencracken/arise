@@ -1356,12 +1356,13 @@ and repeat the fetch to verify them against the Manifest.
 @item --strictness @var{mode}
 @cindex strictness
 @vindex ARISE_STRICTNESS
-Choose which phase-ordering rules can reject a plan. The default,
-@code{portage}, accepts two things when no complete order exists: a circular
-@code{RDEPEND} in any supported EAPI, and a library replaced before the
-removal hooks of an old package that uses it. The plan warns about each
-affected package. Use @code{pms} to refuse both, apart from a circular
-@code{RDEPEND} in EAPI 7. Both modes enforce blockers and build
+The default, @code{portage}, tries a complete order first, then allows
+deferring a circular @code{RDEPEND} in any supported EAPI. If a cycle
+still forces a provider to be replaced before an old package's removal
+hooks run, the plan names both packages. Review these warnings in the
+install preview or the affected rescue stage. Use @code{pms} to keep
+the old providers and allow deferral only in EAPI 7.
+Both modes enforce blockers and build
 dependencies. For replacement cycles in @code{pms} mode, preview a staged
 update with @command{arise rescue cycles}.
 Set @env{ARISE_STRICTNESS} or save @code{resolver.strictness} in

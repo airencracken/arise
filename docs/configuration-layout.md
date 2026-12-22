@@ -81,12 +81,15 @@ transaction retains its recorded scheduling policy.
 
 `resolver.strictness` decides which phase-ordering rules can reject a plan.
 
-- `portage` (default) first looks for a complete order. If a runtime cycle
-  prevents one, it does what `emerge` does: defer a circular `RDEPEND` in
-  any supported EAPI, or replace a library before an old package that uses
-  it. The old package's removal hooks then run without that version. The
-  plan warns about each package this affects.
-- `pms` refuses both. Only EAPI 7 may defer a circular `RDEPEND` (PMS 8.1),
+- `portage` (default) first looks for a complete order. If a cycle
+  prevents one, Arise can defer a circular `RDEPEND` in any supported
+  EAPI. It tries to keep an installed provider or stage an alternative
+  before running removal hooks. If the upgrade requires replacing a
+  provider first, the plan names the old package and the replacement.
+  Check these warnings in `arise solve`, `arise rescue plan`, or
+  `arise --pretend rescue apply`. With `--json`, each affected stage
+  has a `warnings` array.
+- `pms` allows only EAPI 7 to defer a circular `RDEPEND` (PMS 8.1),
   and old packages keep their runtime providers through `pkg_prerm` and
   `pkg_postrm` (PMS 9.2).
 

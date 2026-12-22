@@ -10,29 +10,36 @@ import (
 	"github.com/airencracken/arise/internal/eapi"
 )
 
+// RemovalWarningPrefix identifies provider losses in reviewed rescue plans.
+const RemovalWarningPrefix = "The removal hooks of "
+
 // PMS 8.1 and 9.2: removal hooks belong to the installed instance. Keep
 // its runtime providers until both hooks finish, even if the new recipe
 // drops the dependency or changes USE. The same slot may be replaced in
 // place, or the installed CPV may move to a different slot.
 type departureCheck struct {
-	r        *resolver
-	actions  []PkgAction
-	replaced map[*VersionInfo]int
-	removed  map[*VersionInfo][]int
-	removals []PkgAction
-	rank     map[*VersionInfo]int
-	upgrades []departingPackage
-	needs    map[int][]removalNeed
-	missing  []int          // candidates that could satisfy the current dependency
-	placed   []bool         // later unmerges already chosen while building the order backwards
-	position map[string]int // non-nil when auditing the actual waits
-	current  *VersionInfo
-	owner    int
-	flags    map[string]bool
-	incoming map[string][]int
-	out      map[int][]int
-	barriers *planPrecedence
-	relaxed  bool // accept a provider that the plan must replace first
+	r           *resolver
+	actions     []PkgAction
+	replaced    map[*VersionInfo]int
+	removed     map[*VersionInfo][]int
+	removals    []PkgAction
+	rank        map[*VersionInfo]int
+	upgrades    []departingPackage
+	needs       map[int][]removalNeed
+	missing     []int          // candidates that could satisfy the current dependency
+	placed      []bool         // later unmerges already chosen while building the order backwards
+	position    map[string]int // non-nil when auditing the actual waits
+	current     *VersionInfo
+	owner       int
+	flags       map[string]bool
+	incoming    map[string][]int
+	out         map[int][]int
+	barriers    *planPrecedence
+	phases      *phaseOrder
+	forced      map[int][]bool
+	owners      []departingPackage
+	keep        func(int) bool // hypothetical availability during an ordering probe
+	retirements map[int][]int
 }
 
 func (d *departureCheck) commits() *planPrecedence {
@@ -52,7 +59,8 @@ func (r *resolver) departures(actions, removals []PkgAction, positions map[strin
 	if r.config.NoDeps || r.config.BuildPkgOnly || len(actions) == 0 && len(removals) < 2 {
 		return d
 	}
-	for _, p := range d.predecessors() {
+	d.owners = d.predecessors()
+	for _, p := range d.owners {
 		if positions == nil && p.index >= 0 {
 			d.upgrades = append(d.upgrades, p)
 			continue
@@ -164,15 +172,20 @@ func (d *departureCheck) check(p departingPackage) {
 		if !ok {
 			continue // no usable installed branch to preserve
 		}
-		if p.index >= 0 && len(waits) > 0 && len(dep.choices) > 0 && d.switchProvider(dep, waits) {
-			continue
+		if p.index >= 0 && len(waits) > 0 && len(dep.choices) > 0 {
+			if positions == nil {
+				waits = d.preferInstalled(dep, waits)
+			}
+			if d.switchProvider(dep, waits) {
+				continue
+			}
 		}
 		if positions == nil && p.index < 0 && len(waits) > 0 {
 			rank := d.rank[p.old]
 			d.needs[rank] = append(d.needs[rank], removalNeed{p, dep})
 			continue
 		}
-		if len(waits) > 0 && d.mayLoseProvider(p, dep) {
+		if d.mayLoseProvider(dep, waits) {
 			lost = append(lost, d.lostProviders(waits)...)
 			continue
 		}
@@ -182,22 +195,135 @@ func (d *departureCheck) check(p departingPackage) {
 	}
 	if len(lost) > 0 {
 		slices.Sort(lost)
-		r.warnings = append(r.warnings, fmt.Sprintf("The removal hooks of %s-%s may need packages that are replaced first: %s", p.node.Atom.CP(), p.old.Version.Raw, strings.Join(slices.Compact(lost), ", ")))
+		r.warnings = append(r.warnings, fmt.Sprintf(RemovalWarningPrefix+"%s-%s may need packages that are replaced first: %s", p.node.Atom.CP(), p.old.Version.Raw, strings.Join(slices.Compact(lost), ", ")))
 	}
 }
 
-// Portage replaces a provider before the old consumer when the new consumer
-// needs the new provider. Accept that only between two replacements that the
-// plan puts in that order. An unordered worker, an unmerge, and a strong
-// blocker never qualify.
-func (d *departureCheck) mayLoseProvider(p departingPackage, dep *DepAtom) bool {
-	if d.position == nil || p.index < 0 || !d.r.config.portageOrder() {
+// A supplied prerequisite is evidence of order, never of necessity.
+// Try every installed and incoming alternative before accepting the loss.
+func (d *departureCheck) mayLoseProvider(dep *DepAtom, waits []int) bool {
+	if len(waits) == 0 || d.position == nil || d.owner < 0 || !d.r.config.portageOrder() || strings.Contains(dep.choiceLabel(), "!!") {
 		return false
 	}
-	d.relaxed = true
-	waits, ok := d.option([]*DepAtom{dep}, d.provider)
-	d.relaxed = false
-	return ok && len(waits) == 0
+	for _, i := range waits {
+		if i >= len(d.actions) || !d.commits().precedes(i, d.owner) || d.unmergesFor(i) || !d.requires(i, d.owner) {
+			return false
+		}
+	}
+	d.keep = func(i int) bool { return !d.requires(i, d.owner) }
+	defer func() { d.keep = nil }()
+	_, possible := d.option([]*DepAtom{dep}, func(need *atom.Atom, leaf *DepAtom) ([]int, bool) {
+		if w, ok := d.provider(need, leaf); ok && len(w) == 0 {
+			return nil, true
+		}
+		if !leaf.Block {
+			for _, i := range d.candidates(need) {
+				if i != d.owner && !d.requires(d.owner, i) {
+					return nil, true
+				}
+			}
+		}
+		return nil, false
+	})
+	return !possible
+}
+
+// Withhold one replacement and propagate the resulting phase failures.
+// Other actions are optimistically available, even if the supplied plan
+// scheduled them late. Independent removal obligations also constrain
+// the order (two old packages can pin one another).
+func (d *departureCheck) requires(first, last int) bool {
+	if d.phases == nil {
+		d.phases = d.r.newPhaseOrder(d.actions)
+		d.forced = make(map[int][]bool)
+	}
+	if blocked := d.forced[first]; blocked != nil {
+		return blocked[last]
+	}
+	// The usual case is a direct ABI or version pin. Avoid walking
+	// the entire world for each such warning.
+	if score, _ := d.phases.readiness(last, func(i int) bool { return i != first }); score == 2 {
+		return true
+	}
+	if d.retirements == nil {
+		d.indexRetirements()
+	}
+	blocked := make([]bool, len(d.actions))
+	blocked[first] = true
+	ready := func(i int) bool { return !blocked[i] }
+	pending := map[int][]int{}
+	for changed := true; changed; {
+		changed = false
+		for i, after := range d.retirements {
+			if blocked[i] {
+				for _, j := range after {
+					if !blocked[j] {
+						blocked[j], changed = true, true
+					}
+				}
+			}
+		}
+		if changed {
+			continue
+		}
+		for i := range d.actions {
+			if !blocked[i] {
+				// Withheld actions have not committed. Their installed
+				// versions can still bootstrap an outside consumer.
+				d.phases.checkBootstrap(i, pending, func(j, k int) bool {
+					if j == i {
+						return blocked[k]
+					}
+					return ready(j) && k == i
+				})
+				switch score, _ := d.phases.readiness(i, ready); score {
+				case 1:
+					group := d.phases.cycles[i]
+					if pending[group] == nil {
+						pending[group] = d.phases.components[group]
+						changed = true
+					}
+				case 2:
+					blocked[i], changed = true, true
+				}
+			}
+		}
+	}
+	d.phases.blocked = nil
+	d.forced[first] = blocked
+	return blocked[last]
+}
+
+// Only a unique old provider creates a mandatory retirement edge.
+// Other slots and alternatives must not manufacture a replacement cycle.
+func (d *departureCheck) indexRetirements() {
+	d.retirements = map[int][]int{}
+	old := *d
+	old.position = nil
+	for _, p := range d.owners {
+		if p.index < 0 || p.old.InstalledNoRemovalHooks {
+			continue
+		}
+		field, err := d.r.parseDependencyField(p.old.InstalledRdepend, p.old.InstalledEAPI, p.node, DepTypeRuntime, depstring.InstalledDependencies)
+		if err != nil {
+			continue
+		}
+		old.owner, old.current, old.flags = p.index, p.old, installedFlags(p.old)
+		for _, dep := range field.deps {
+			if dep.Block || len(dep.choices) > 0 {
+				continue
+			}
+			old.keep = nil
+			waits, ok := old.option([]*DepAtom{dep}, old.provider)
+			if !ok || len(waits) != 1 || d.unmergesFor(waits[0]) {
+				continue
+			}
+			old.keep = func(i int) bool { return i != waits[0] }
+			if remaining, _ := old.option([]*DepAtom{dep}, old.provider); len(remaining) > 0 {
+				d.retirements[p.index] = append(d.retirements[p.index], waits[0])
+			}
+		}
+	}
 }
 
 func (d *departureCheck) lostProviders(waits []int) []string {
@@ -343,8 +469,22 @@ func (d *departureCheck) installedProvider(need *atom.Atom, block bool) ([]int, 
 		if (need.Repo == "" || need.Repo == next.Repository) && atomMatches(next.Atom, need, next.Slot, next.Subslot, next.UseFlags, next.Atom.Version) {
 			return nil, true
 		}
-		if d.protected(i) || d.relaxed && d.commits().precedes(i, d.owner) {
+		if d.protected(i) {
 			return nil, true
+		}
+		// An unqualified atom can match several installed slots.
+		// Prefer a slot whose upgrade can wait for the owner.
+		if len(waits) == 1 && d.position == nil && d.owner >= 0 && i != waits[0] {
+			if d.out == nil {
+				d.out = d.r.plannedOrderGraph(d.actions)
+			}
+			first, second := d.reaches(waits[0], d.owner), d.reaches(i, d.owner)
+			if first != second {
+				if first {
+					waits[0] = i
+				}
+				continue
+			}
 		}
 		if len(waits) != 1 || i < waits[0] {
 			waits = []int{i}
@@ -357,6 +497,9 @@ func (d *departureCheck) installedProvider(need *atom.Atom, block bool) ([]int, 
 }
 
 func (d *departureCheck) protected(i int) bool {
+	if d.keep != nil {
+		return d.keep(i)
+	}
 	if d.position == nil {
 		return false
 	}
@@ -414,6 +557,25 @@ func (d *departureCheck) removedFirst(owner, provider int, old *VersionInfo) boo
 		}
 	}
 	return true
+}
+
+// A shortest branch can force a cycle even when another installed
+// branch can simply wait. Keep the entire alternative together.
+func (d *departureCheck) preferInstalled(dep *DepAtom, waits []int) []int {
+	if d.out == nil {
+		d.out = d.r.plannedOrderGraph(d.actions)
+	}
+	circular := func(i int) bool { return d.reaches(i, d.owner) }
+	if slices.ContainsFunc(waits, circular) {
+		alternative, ok := d.option([]*DepAtom{dep}, func(need *atom.Atom, leaf *DepAtom) ([]int, bool) {
+			w, ok := d.provider(need, leaf)
+			return w, ok && !slices.ContainsFunc(w, circular)
+		})
+		if ok {
+			return alternative
+		}
+	}
+	return waits
 }
 
 // A replacement may need to build against the very upgrade that removes

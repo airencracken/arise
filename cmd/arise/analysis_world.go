@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"os"
 	"slices"
 	"strings"
 
@@ -23,6 +24,7 @@ type worldSimulation struct {
 	Conflicts    []resolve.ConflictDetail `json:"conflicts,omitempty"`
 	Schema       int                      `json:"schema"`
 	Verified     bool                     `json:"verified"`
+	Warnings     []string                 `json:"warnings,omitempty"`
 	Actions      []jsonAction             `json:"actions"`
 	Before       int                      `json:"runtime_before"`
 	After        int                      `json:"runtime_after"`
@@ -96,6 +98,7 @@ func worldProjection(ctx context.Context, s repairScenario, inspect bool) (world
 		return w, nil
 	}
 	w.Actions = jsonActions(result.Install)
+	w.Warnings = warningsForDisplay(result.Warnings, false)
 	w.requesters = newSlotConsumers(result.Install, s.pkgs)
 	w.Failure = ""
 	projected := planvalidate.ApplyPlan(audit.fixture.Installed, audit.plan)
@@ -144,6 +147,7 @@ func (w *worldSimulation) auditProjection(audit *independentPlanAudit, final []p
 
 func (w worldSimulation) print() {
 	fmt.Printf("World simulation  |  %d proposed actions  |  fully verified %t\n", len(w.Actions), w.Verified)
+	printStageWarnings(os.Stdout, w.Warnings)
 	if w.Actions != nil {
 		fmt.Printf("Runtime findings  %d -> %d  |  %d new\n", w.Before, w.After, len(w.Added))
 		for _, v := range w.Rejected {
@@ -207,7 +211,7 @@ func (r *solutionReport) world(ctx context.Context, s repairScenario, original g
 	}
 	if probe.Verified {
 		p.Verified = true
-		p.Stages = append(p.Stages, rescueStage{Targets: s.targets, Actions: probe.Actions})
+		p.Stages = append(p.Stages, rescueStage{Targets: s.targets, Actions: probe.Actions, Warnings: probe.Warnings})
 		r.add("World update", p, s.pkgs)
 		return nil
 	}
@@ -271,7 +275,7 @@ func prependRepairs(ctx context.Context, s *repairScenario, p *repairPlan, targe
 	for _, node := range s.nodes {
 		s.pkgs = append(s.pkgs, node.InstalledVersions...)
 	}
-	p.Stages = append(p.Stages, rescueStage{sources: result.Install, Targets: targets, Actions: jsonActions(result.Install)})
+	p.Stages = append(p.Stages, stageFor(targets, result, nil))
 	p.Limits = append(p.Limits, "Repair dependencies first. Re-resolve after each stage. File damage is outside this world projection.")
 	return nil
 }
@@ -368,7 +372,7 @@ func (r *solutionReport) worldTrial(ctx context.Context, s repairScenario, p rep
 	}
 	p.Verified = true
 	p.Limits = append(slices.Clone(p.Limits), "World alternatives are conditional previews. A normal update will not apply these constraints.")
-	p.Stages = append(slices.Clone(p.Stages), rescueStage{sources: result.Install, Targets: s.targets, Actions: jsonActions(result.Install)})
+	p.Stages = append(slices.Clone(p.Stages), stageFor(s.targets, result, nil))
 	i := len(r.Solutions)
 	r.add(name, p, s.pkgs)
 	if i < len(r.Solutions) {

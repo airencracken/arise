@@ -28,12 +28,19 @@ def check(root, binary):
     (repo / "library/library-1.ebuild").unlink()
     (root / "incoming/library/library-2.ebuild").rename(repo / "library/library-2.ebuild")
     run(["/arise", "index"], 0)
-    plan = json.loads(run(["/arise", "--json", "-puDN", "@world"], 0))
+    default = json.loads(run(["/arise", "--json", "-puDN", "@world"], 0))
+    if (not default["complete"] or default.get("deferred_updates")
+            or not any("removal hooks of app-misc/client-1" in w for w in default["warnings"])):
+        raise RuntimeError(default)
+    # Only the PMS policy holds the provider. Resume must recover that
+    # policy from the checkpoint without an environment or flag override.
+    strict = ["/arise", "--strictness=pms"]
+    plan = json.loads(run([*strict, "--json", "-puDN", "@world"], 0))
     if plan.get("deferred_updates", {}).get("packages") != ["app-misc/library-2"]:
         raise RuntimeError(plan)
     hold = root / "hold"
     hold.touch()
-    failure = run(["/arise", "-uDN", "@world"], 1)
+    failure = run([*strict, "-uDN", "@world"], 1)
     if "pause client rebuild" not in failure:
         raise RuntimeError(failure)
     hold.unlink()
@@ -43,12 +50,15 @@ def check(root, binary):
     if targets != ["app-misc/client-1"]:
         raise RuntimeError(targets)
     # An explicit request for both actions still has an actual phase conflict.
-    blocked = run(["/arise", "--pretend", "=app-misc/client-1", "=app-misc/library-2"], 1)
+    blocked = run([*strict, "--pretend", "=app-misc/client-1", "=app-misc/library-2"], 1)
     if not (0 <= blocked.find("Total:") < blocked.find("Conflicts:") < blocked.find("pkg_postrm")
             < blocked.find("Cannot proceed") and "1 conflict," in blocked):
         raise RuntimeError(blocked)
+    mismatch = run(["/arise", "--strictness=portage", "--pretend", "--resume"], 1)
+    if "--strictness conflicts" not in mismatch or checkpoint.read_bytes() != saved:
+        raise RuntimeError(mismatch)
     preview = json.loads(run(["/arise", "--json", "--pretend", "--resume"], 0))
-    if (not preview["resolution"]["verified"] or preview["conflicts"] or preview.get("deferred_updates")
+    if (preview["options"].get("strictness", "pms") != "pms" or not preview["resolution"]["verified"] or preview["conflicts"] or preview.get("deferred_updates")
             or [a["cpv"] for a in preview["actions"]] != targets or checkpoint.read_bytes() != saved):
         raise RuntimeError(preview)
     run(["/arise", "--resume"], 0)

@@ -61,6 +61,20 @@ func (p rescueApproval) command(ctx context.Context, s rescueStep, flags ...stri
 	return cmd
 }
 
+// The native preview also includes diagnostics about pre-existing damage.
+// Compare the hook risks separately so an unrelated diagnostic cannot
+// invalidate the review or mask a newly endangered package.
+func removalWarnings(warnings []string) []string {
+	var result []string
+	for _, w := range warningsForDisplay(warnings, false) {
+		if strings.HasPrefix(w, resolve.RemovalWarningPrefix) {
+			result = append(result, w)
+		}
+	}
+	slices.Sort(result)
+	return result
+}
+
 func (s rescueStep) matches(plan jsonPlan) error {
 	if !plan.Complete || !plan.Resolution.Verified || plan.Resolution.Verification != resolve.VerificationVerified || len(plan.Conflicts) > 0 || plan.Error != "" || plan.Operation != s.operation || !slices.Equal(s.Targets, plan.Targets) {
 		return fmt.Errorf("no complete verified %s plan for the reviewed targets", s.operation)
@@ -71,6 +85,9 @@ func (s rescueStep) matches(plan jsonPlan) error {
 	}
 	if len(extra) != 0 || !reflect.DeepEqual(actions, s.Actions) {
 		return fmt.Errorf("%s actions differ from the reviewed rescue stage. Replan before continuing", s.operation)
+	}
+	if !slices.Equal(removalWarnings(plan.Warnings), removalWarnings(s.Warnings)) {
+		return fmt.Errorf("removal hook warnings differ from the reviewed rescue stage. Replan before continuing")
 	}
 	if len(plan.PlanSHA256) != 64 {
 		return fmt.Errorf("missing stage approval digest")

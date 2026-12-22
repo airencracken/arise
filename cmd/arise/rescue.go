@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"slices"
 	"strings"
@@ -22,7 +23,14 @@ import (
 	"github.com/airencracken/arise/internal/world"
 )
 
+func printStageWarnings(w io.Writer, warnings []string) {
+	for _, warning := range warnings {
+		fmt.Fprintf(w, "  Warning  %s\n", reportText(warning))
+	}
+}
+
 type rescueStage struct {
+	Warnings []string                 `json:"warnings,omitempty"`
 	Deferred []planvalidate.Violation `json:"deferred_findings,omitempty"`
 	sources  []resolve.PkgAction
 	Targets  []string     `json:"targets"`
@@ -135,6 +143,7 @@ func printRepairPlan(p repairPlan) {
 	for i, s := range p.Stages {
 		fmt.Printf("\nRebuild stage %d  |  %d actions\n", i+1, len(s.Actions))
 		fmt.Printf("  Targets  %s\n", strings.Join(s.Targets, " "))
+		printStageWarnings(os.Stdout, s.Warnings)
 		for _, v := range s.Deferred {
 			fmt.Printf("  Deferred  %s  %s  %s  %s\n", reportText(v.Package), v.Kind, reportText(v.DependencyClass), reportText(v.Requirement))
 		}

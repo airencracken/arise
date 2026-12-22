@@ -241,7 +241,7 @@ func (r *solutionReport) reduce(ctx context.Context, s repairScenario, base, bes
 		result, _, err := checkedStage(ctx, g, trial, s.cfg)
 		if err == nil && len(result.Install) < count {
 			targets, count = trial, len(result.Install)
-			base.Stages = []rescueStage{{sources: result.Install, Targets: trial, Actions: jsonActions(result.Install)}}
+			base.Stages = []rescueStage{stageFor(trial, result, nil)}
 			base.Verified = true
 		}
 	}
@@ -361,6 +361,7 @@ func (x solution) printStages() {
 	}
 	for i, stage := range x.Plan.Stages {
 		fmt.Printf("  Stage %d  |  Actions  %d  |  %s\n", i+1, len(stage.Actions), reportText(strings.Join(stage.Targets, " ")))
+		printStageWarnings(os.Stdout, stage.Warnings)
 	}
 	for _, limit := range x.Plan.Limits {
 		fmt.Println("  ", reportText(limit))
@@ -404,7 +405,7 @@ func (r *solutionReport) binary(ctx context.Context, s repairScenario, p repairP
 	p.Source = "binary preferred"
 	p.Attempts++
 	p.Limits = append(p.Limits, "Mixed preview limited to selected build candidates. Check architecture and trust before installing.")
-	p.Stages = []rescueStage{{sources: result.Install, Targets: s.targets, Actions: jsonActions(result.Install)}}
+	p.Stages = []rescueStage{stageFor(s.targets, result, nil)}
 	r.add("Binary preferred"+suffix, p, s.pkgs)
 }
 

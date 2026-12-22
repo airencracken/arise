@@ -82,7 +82,13 @@ done
 for binding in client:library player:graphics; do
     grep -q "app-misc/${binding#*:}:0/2=" /var/db/pkg/app-misc/${binding%:*}-1/RDEPEND || { echo "stale binding: $binding"; exit 1; }
 done
-arise --pretend -uDN @world | grep -q 'ebuild ' && { echo "world is not settled"; exit 1; }
+arise --json -puDN @world > /remaining || exit 1
+python3 - <<'CHECK' || exit 1
+import json
+r=json.load(open("/remaining"))
+if not r["complete"] or r["actions"] or r.get("uninstall") or r.get("deferred_updates"):
+    raise RuntimeError(r)
+CHECK
 echo "The default updated every cycle in one transaction"
 '''
 

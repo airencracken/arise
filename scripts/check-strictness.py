@@ -82,6 +82,15 @@ pkg_prerm() { has_version =app-misc/charlie-1 || die "lost old provider"; }''')
     # The default follows emerge: warn first, replace the provider, and finish
     # the upgrade even though the old package's removal hook then fails.
     warning = "removal hooks of app-misc/bravo-1 may need packages that are replaced first: app-misc/charlie-2"
+    exact = ["=app-misc/bravo-2", "=app-misc/charlie-2"]
+    for command in (["solve"], ["rescue", "plan"], ["--pretend", "rescue", "apply"]):
+        text = run(["/arise", *command, *exact], 0)
+        document = json.loads(run(["/arise", "--json", *command, *exact], 0))
+        if command == ["solve"]:
+            document = document["solutions"][0]["plan"]
+        warnings = document["stages"][0].get("warnings", [])
+        if warning not in text or warnings.count("The " + warning) != 1:
+            raise RuntimeError((text, warnings))
     for flags in (["--pretend"], []):
         output = arise(*flags, "--update", *pair)
         if warning not in output or not flags and "lost old provider" not in output:
@@ -89,6 +98,18 @@ pkg_prerm() { has_version =app-misc/charlie-1 || die "lost old provider"; }''')
     for name in ("bravo", "charlie"):
         if (vdb / f"{name}-1").exists() or not (vdb / f"{name}-2/CONTENTS").exists():
             raise RuntimeError(f"incomplete default upgrade of {name}")
+    # A circular RDEPEND can be deferred without sacrificing a hook.
+    # Sort the provider first to exercise the old scheduler tie-break.
+    recipe("apple", 1)
+    recipe("berry", 1, 'RDEPEND="=app-misc/apple-1"\npkg_prerm() { has_version =app-misc/apple-1 || die "lost apple"; }')
+    arise("index")
+    arise("install", "app-misc/berry")
+    recipe("apple", 2, 'RDEPEND="=app-misc/berry-2"')
+    recipe("berry", 2, 'RDEPEND="=app-misc/apple-2"')
+    arise("index")
+    output = arise("-u", "=app-misc/apple-2", "=app-misc/berry-2")
+    if "lost apple" in output or "removal hooks of app-misc/berry" in output:
+        raise RuntimeError(output)
     print("Verified strictness across install, solve, rescue, uninstall, and legacy resume")
 
 

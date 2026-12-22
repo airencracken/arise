@@ -21,6 +21,7 @@ type phaseTransitions struct {
 	probing   map[string]bool
 	blocked   map[int]bool
 	ancestors []uint64
+	withheld  []bool // hypothetical phase availability, independent of supplied waits
 }
 
 func indexPhaseTransitions(f *Fixture, actions []Action) *phaseTransitions {
@@ -43,6 +44,9 @@ func indexPhaseTransitions(f *Fixture, actions []Action) *phaseTransitions {
 // precedes accepts only an explicit prerequisite chain. Each action's
 // ancestors are collected once because every dependency edge asks.
 func (t *phaseTransitions) precedes(provider, owner int) bool {
+	if t.withheld != nil {
+		return !t.withheld[provider]
+	}
 	if provider >= owner || t.actions[provider].ID == "" {
 		return false
 	}
@@ -215,11 +219,18 @@ func (t *phaseTransitions) reaches(from, to string) bool {
 	return false
 }
 
+func (t *phaseTransitions) pendingAfter(i, consumer int) bool {
+	if t.withheld != nil {
+		return t.withheld[i]
+	}
+	return t.precedes(consumer, i)
+}
+
 // Check the runtime closure at the external consumer's guaranteed start
 // time. A provider's own earlier start time may have used the EAPI 7
 // exception. Keep alternative branches intact when a candidate falls out.
 func (t *phaseTransitions) usable(state packageState, provider, consumer int) bool {
-	if t.deferred[provider] == nil || t.precedes(consumer, provider) {
+	if t.deferred[provider] == nil || t.pendingAfter(provider, consumer) {
 		return true
 	}
 	start := t.actions[provider].Package.CPV
@@ -233,7 +244,7 @@ func (t *phaseTransitions) usable(state packageState, provider, consumer int) bo
 	for changed := true; changed; {
 		changed = false
 		for i, node := range t.deferred {
-			if probe.blocked[i] || t.precedes(consumer, i) {
+			if probe.blocked[i] || t.pendingAfter(i, consumer) {
 				continue
 			}
 			var issues []Violation

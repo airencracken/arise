@@ -41,6 +41,7 @@ func TestRescueSavedApprovalAndDrift(t *testing.T) {
 		t.Fatalf("saved approval: %s %v", hash, err)
 	}
 	for name, change := range map[string]func(*rescueApproval){
+		"warning": func(p *rescueApproval) { p.Stages[0].Warnings = []string{"provider replaced first"} },
 		"root":    func(p *rescueApproval) { p.Root = "/other" },
 		"policy":  func(p *rescueApproval) { p.State = "xyz" },
 		"stage":   func(p *rescueApproval) { p.Stages[0].Actions[0].UseEnabled = nil },
@@ -95,6 +96,11 @@ func TestRescueStepRefusesUnexpectedActions(t *testing.T) {
 			t.Fatal(err)
 		}
 		bad := native
+		bad.Warnings = []string{"The removal hooks of cat/pkg-1 may need packages that are replaced first: cat/lib-2"}
+		if s.matches(bad) == nil {
+			t.Fatal("accepted an unreviewed hook risk")
+		}
+		bad = native
 		bad.Resolution.Verified = false
 		if s.matches(bad) == nil {
 			t.Fatal("accepted unverified native plan")
