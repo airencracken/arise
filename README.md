@@ -111,6 +111,24 @@ Follow the [recovery guide](docs/rescue.md) before changing packages.
 For more examples, use `arise help install`, `man arise`, `info arise`,
 or the [documentation index](docs/README.md).
 
+### Sync an overlay from an archive
+
+For an overlay that publishes ZIP snapshots, add an entry like this to
+`/etc/portage/repos.conf/example.conf`. Match the section name to the
+archive’s `profiles/repo_name` and use a dedicated, empty location.
+
+```ini
+[example]
+location = /var/db/repos/example
+sync-type = zipfile
+sync-uri = https://example.org/overlay.zip
+```
+
+Run `arise sync example`. Arise shares Portage’s ZIP update marker and
+checks the new tree before replacing the old one. Keep local edits elsewhere.
+For a direct tar URL, use `sync-type = tarball` in Arise. Use only trusted
+sources. Archive sync does not verify signatures.
+
 ## Correctness and performance
 
 Arise validates a proposed package plan against an independently constructed

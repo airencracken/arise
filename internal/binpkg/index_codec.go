@@ -10,12 +10,14 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/airencracken/arise/internal/archivecodec"
 )
 
 // DecodeIndex checks the actual stream before selecting a decoder. Never
 // treat an unknown or signed companion as an independent plaintext index.
 func DecodeIndex(ctx context.Context, name string, data []byte) ([]byte, string, error) {
-	codec := compressionMagic(data)
+	codec := archivecodec.Detect(data)
 	if name != "Packages" {
 		expected := map[string]string{".gz": "gzip", ".bz2": "bzip2", ".xz": "xz", ".zst": "zstd", ".zstd": "zstd", ".lz4": "lz4", ".lz": "lzip", ".lzo": "lzop"}
 		want, ok := expected[filepath.Ext(name)]

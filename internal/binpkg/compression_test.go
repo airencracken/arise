@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"testing"
 	"time"
+
+	"github.com/airencracken/arise/internal/archivecodec"
 )
 
 // Portage can keep a .tbz2 filename regardless of BINPKG_COMPRESS.
@@ -115,7 +117,7 @@ func TestImagePrefixPreservesHardlinksAndRejectsEscapes(t *testing.T) {
 
 func TestCompressedTarRejectsExtraDataAndBoundsPadding(t *testing.T) {
 	for _, extra := range [][]byte{{1}, make([]byte, (1<<20)+1)} {
-		if err := checkArchivePadding(bytes.NewReader(extra)); err == nil {
+		if err := archivecodec.CheckPadding(bytes.NewReader(extra)); err == nil {
 			t.Errorf("accepted %d bytes", len(extra))
 		}
 	}

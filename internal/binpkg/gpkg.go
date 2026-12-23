@@ -4,8 +4,6 @@ import (
 	"archive/tar"
 	"bufio"
 	"bytes"
-	"compress/bzip2"
-	"compress/gzip"
 	"context"
 	"crypto/sha512"
 	"encoding/hex"
@@ -21,6 +19,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/airencracken/arise/internal/archivecodec"
 	"github.com/airencracken/arise/internal/imagepolicy"
 	"github.com/klauspost/compress/zstd"
 	"golang.org/x/crypto/blake2b"
@@ -283,7 +282,7 @@ func decodeGPKGMetadata(ctx context.Context, blob io.Reader, codec string) (map[
 		return nil, err
 	}
 	metadata, metadataErr := readGPKGMetadata(metadataReader)
-	if err := finishArchive(metadataReader, closeReader, metadataErr); err != nil {
+	if err := archivecodec.FinishTar(metadataReader, closeReader, metadataErr); err != nil {
 		return nil, err
 	}
 	if _, err := gpkgEAPI(metadata); err != nil {
@@ -345,7 +344,7 @@ func (c *CapturedGPKG) Extract(ctx context.Context, destination string) error {
 		return err
 	}
 	extractErr := untarPrefixed(reader, destination, c.extraction, "image")
-	return finishArchive(reader, closeReader, extractErr)
+	return archivecodec.FinishTar(reader, closeReader, extractErr)
 }
 
 func inspectGPKG(ctx context.Context, source io.Reader, policy GPKGPolicy, captureMember func(*tar.Header) (io.Writer, error)) ([]gpkgMember, string, map[string]gpkgManifestRecord, bool, error) {
@@ -551,46 +550,7 @@ func parseGPKGInnerName(name string) (string, string, bool) {
 }
 
 func decodeArchiveReader(ctx context.Context, source io.Reader, codec string) (io.Reader, func() error, error) {
-	switch codec {
-	case "":
-		return source, func() error { return nil }, nil
-	case "gzip":
-		reader, err := gzip.NewReader(source)
-		if err != nil {
-			return nil, nil, err
-		}
-		return reader, reader.Close, nil
-	case "bzip2":
-		return bzip2.NewReader(source), func() error { return nil }, nil
-	case "zstd":
-		reader, err := zstd.NewReader(source, zstd.WithDecoderMaxMemory(uint64(DefaultExtractionPolicy.MaxTotalBytes)))
-		if err != nil {
-			return nil, nil, err
-		}
-		return reader, func() error { reader.Close(); return nil }, nil
-	case "xz", "lz4", "lzip", "lzop":
-		commands := map[string][]string{
-			"xz": {"xz", "-d", "-c"}, "lz4": {"lz4", "-d", "-c"},
-			"lzip": {"lzip", "-d", "-c"}, "lzop": {"lzop", "-d", "-c"},
-		}
-		arguments := commands[codec]
-		command := exec.CommandContext(ctx, arguments[0], arguments[1:]...)
-		command.Stdin = source
-		output, err := command.StdoutPipe()
-		if err != nil {
-			return nil, nil, err
-		}
-		if err := command.Start(); err != nil {
-			return nil, nil, err
-		}
-		return output, func() error {
-			// A rejected archive may have left the child blocked writing output.
-			_ = output.Close()
-			return command.Wait()
-		}, nil
-	default:
-		return nil, nil, fmt.Errorf("binpkg: unsupported GPKG compression %q", codec)
-	}
+	return archivecodec.Open(ctx, source, codec, uint64(DefaultExtractionPolicy.MaxTotalBytes))
 }
 
 func readGPKGMetadata(reader io.Reader) (map[string][]byte, error) {
@@ -629,42 +589,6 @@ func readGPKGMetadata(reader io.Reader) (map[string][]byte, error) {
 		metadata[name] = data
 	}
 	return metadata, nil
-}
-
-// Tar EOF can precede a codec checksum, a truncated trailer, or an external
-// decoder failure. Accept bounded zero padding and finish the stream before
-// treating extraction as successful. Abort promptly on any extraction error.
-func finishArchive(reader io.Reader, closeReader func() error, archiveErr error) error {
-	if archiveErr == nil {
-		archiveErr = checkArchivePadding(reader)
-	}
-	closeErr := closeReader()
-	if archiveErr != nil {
-		return archiveErr
-	}
-	return closeErr
-}
-
-func checkArchivePadding(reader io.Reader) error {
-	const maxPadding = 1 << 20
-	var buf [8192]byte
-	for total := 0; total <= maxPadding; {
-		n, err := reader.Read(buf[:])
-		total += n
-		if total > maxPadding || len(bytes.Trim(buf[:n], "\x00")) != 0 {
-			return fmt.Errorf("binpkg: invalid trailing data after tar archive")
-		}
-		if err == io.EOF {
-			return nil
-		}
-		if err != nil {
-			return fmt.Errorf("binpkg: finish compressed archive: %w", err)
-		}
-		if n == 0 {
-			return io.ErrNoProgress
-		}
-	}
-	return nil
 }
 
 // Rewrite only the names. Preserve the original header and stream the file

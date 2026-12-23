@@ -938,14 +938,36 @@ arise state json
 .TP
 \fBsync\fR [\fIrepository\fR ...]
 Synchronize all configured repositories, or only the repositories named as
-arguments. Uses \fBgit\fR(1) as primary method with \fBrsync\fR(1) fallback,
-then atomically publishes the refreshed resolver index. Git repositories whose
+arguments. The repository's \fBsync-type\fR selects Git (default), rsync,
+zipfile, or tarball. Arise then atomically publishes the refreshed
+resolver index. Git repositories whose
 fetched branch has not changed are left untouched. Default output summarizes
 package/version-set changes with eix-style tags; \fB\-v\fR includes transport
 and per-ebuild diagnostics. Independent repositories synchronize concurrently,
 while final reports retain configured order. Per-repository \fBclone-depth\fR
 and \fBsync-depth\fR values are read from \fBrepos.conf\fR; the default is 1,
 and 0 requests full history. Success means both stages completed.
+.PP
+For a ZIP overlay, set the following in
+\fI/etc/portage/repos.conf/example.conf\fR and run \fBarise sync example\fR.
+.EX
+[example]
+location = /var/db/repos/example
+sync-type = zipfile
+sync-uri = https://example.org/overlay.zip
+.EE
+.PP
+Use a dedicated empty location or an existing archive tree with a matching
+\fIprofiles/repo_name\fR and Portage-style \fI.info\fR. Each update replaces
+the whole tree, including local edits. Arise accepts one repository, optionally
+wrapped in a directory, containing regular files and directories only.
+It validates the staged tree before swapping it into place.
+.PP
+Use \fBzipfile\fR for Portage compatibility or \fBtarball\fR for direct tar
+snapshots in Arise. Plain tar, gzip, bzip2, zstd, and xz (requires
+\fBxz\fR) are supported. Use trusted HTTPS or local \fBfile:///\fR sources.
+HTTP is also accepted. The download limit is 256 MiB. ETags skip unchanged
+downloads. Archive sync does not verify signatures or implement webrsync.
 
 .TP
 \fBindex\fR
