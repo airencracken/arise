@@ -34,6 +34,10 @@ func runSync(requested []string, dbPath, repoPath, repoURL string) {
 		fmt.Fprintln(os.Stderr, "sync: no repositories are configured")
 		os.Exit(1)
 	}
+	if err := configureArchiveSync(targets, *portageConfigRoot); err != nil {
+		fmt.Fprintf(os.Stderr, "sync: %v\n", err)
+		os.Exit(2)
+	}
 	if *pretend {
 		if *jsonOutput {
 			var rows []resultFields
@@ -122,7 +126,7 @@ func executeSyncTargets(ctx context.Context, targets []repositorySyncTarget, lim
 			timings := newSyncStageTimings(started)
 			err := runner(ctx, sync.SyncConfig{
 				RepoURL: target.URL, TargetDir: target.Location,
-				RepositoryName: target.Name, SyncType: target.SyncType,
+				RepositoryName: target.Name, SyncType: target.SyncType, Archive: target.Archive,
 				CloneDepth: target.CloneDepth, SyncDepth: target.SyncDepth,
 				Output: &transport,
 				Progress: func(stage, detail string) {
@@ -364,13 +368,15 @@ func selectSyncTargets(targets []repositorySyncTarget, requested []string) ([]re
 }
 
 type repositorySyncTarget struct {
-	Name       string
-	Location   string
-	URL        string
-	SyncType   string
-	CloneDepth *int
-	SyncDepth  *int
-	Primary    bool
+	Name        string
+	Location    string
+	URL         string
+	SyncType    string
+	SyncOptions map[string]string
+	Archive     sync.ArchiveOptions
+	CloneDepth  *int
+	SyncDepth   *int
+	Primary     bool
 }
 
 func configuredSyncTargets(repoPath, repoURL string, repositories []portage.RepoEntry) []repositorySyncTarget {
@@ -389,6 +395,7 @@ func configuredSyncTargets(repoPath, repoURL string, repositories []portage.Repo
 		}
 		primary.Name = repository.Name
 		primary.SyncType = repository.SyncType
+		primary.SyncOptions = repository.SyncOptions
 		primary.CloneDepth = repository.CloneDepth
 		primary.SyncDepth = repository.SyncDepth
 		if primary.URL == "" {
@@ -413,7 +420,7 @@ func configuredSyncTargets(repoPath, repoURL string, repositories []portage.Repo
 			url = sync.RemoteURL(location)
 		}
 		additional = append(additional, repositorySyncTarget{
-			Name: repository.Name, Location: location, URL: url, SyncType: repository.SyncType,
+			Name: repository.Name, Location: location, URL: url, SyncType: repository.SyncType, SyncOptions: repository.SyncOptions,
 			CloneDepth: repository.CloneDepth, SyncDepth: repository.SyncDepth,
 		})
 		seenLocations[location] = true

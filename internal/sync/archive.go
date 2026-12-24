@@ -36,9 +36,22 @@ func syncArchive(ctx context.Context, cfg SyncConfig, isZip bool) error {
 		return err
 	}
 	defer os.RemoveAll(work)
+	signed := cfg.SyncType == "webrsync" || cfg.Archive.KeyPath != "" || cfg.Archive.SignatureURI != ""
+	if signed {
+		cfg.Archive.keys, err = archiveKeys(cfg)
+		if err != nil {
+			return fmt.Errorf("sync: load sync-openpgp-key-path: %w", err)
+		}
+		if cfg.SyncType == "webrsync" {
+			return syncWebRsync(ctx, cfg, old, work)
+		}
+		// A Portage .info tag proves neither the origin nor the contents of
+		// an existing checkout. This also covers enabling or rotating a key.
+		etag = ""
+	}
 	cfg.progress("download", "Fetching repository archive")
 	archive := filepath.Join(work, "download")
-	tag, unchanged, err := downloadArchive(ctx, cfg, archive, etag)
+	tag, unchanged, err := downloadArchive(ctx, cfg, archive, etag, maxArchiveBytes)
 	if err != nil {
 		return fmt.Errorf("sync: fetch repository archive: %w", err)
 	}
@@ -47,6 +60,11 @@ func syncArchive(ctx context.Context, cfg SyncConfig, isZip bool) error {
 		return nil
 	}
 
+	if signed {
+		if err := verifyDirectArchive(ctx, cfg, archive); err != nil {
+			return err
+		}
+	}
 	cfg.progress("extract", "Unpacking repository archive")
 	tree, err := unpackOverlay(ctx, archive, filepath.Join(work, "tree"), isZip)
 	if err != nil {
@@ -65,6 +83,10 @@ func syncArchive(ctx context.Context, cfg SyncConfig, isZip bool) error {
 	if err := os.WriteFile(filepath.Join(tree, ".info"), []byte(info), 0644); err != nil {
 		return err
 	}
+	return publishArchive(ctx, cfg, old, tree)
+}
+
+func publishArchive(ctx context.Context, cfg SyncConfig, old os.FileInfo, tree string) error {
 	var changes ChangeSummary
 	if cfg.Changes != nil {
 		cfg.progress("changes", "Calculating package changes")
@@ -128,11 +150,6 @@ func archiveTarget(cfg *SyncConfig) (os.FileInfo, string, error) {
 			return nil, "", errors.New("refusing to replace a version-controlled checkout, choose an empty location")
 		}
 	}
-	path := filepath.Join(dir, ".info")
-	fi, err := os.Lstat(path)
-	if err != nil || !fi.Mode().IsRegular() || fi.Size() > 4096 {
-		return nil, "", errors.New("missing or invalid archive .info, choose an empty location to keep local files safe")
-	}
 	profiles, err := os.Lstat(filepath.Join(dir, "profiles"))
 	if err != nil || !profiles.IsDir() {
 		return nil, "", errors.New("missing or invalid profiles directory")
@@ -154,6 +171,15 @@ func archiveTarget(cfg *SyncConfig) (os.FileInfo, string, error) {
 	} else if err := validateRepositoryIdentity(*cfg); err != nil {
 		return nil, "", err
 	}
+	if cfg.SyncType == "webrsync" {
+		// syncWebRsync checks metadata/timestamp.x before contacting a mirror.
+		return old, "", nil
+	}
+	path := filepath.Join(dir, ".info")
+	fi, err := os.Lstat(path)
+	if err != nil || !fi.Mode().IsRegular() || fi.Size() > 4096 {
+		return nil, "", errors.New("missing or invalid archive .info, choose an empty location to keep local files safe")
+	}
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, "", err
@@ -168,7 +194,7 @@ func archiveTarget(cfg *SyncConfig) (os.FileInfo, string, error) {
 	return old, fields[1], nil
 }
 
-func downloadArchive(ctx context.Context, cfg SyncConfig, path, etag string) (string, bool, error) {
+func downloadArchive(ctx context.Context, cfg SyncConfig, path, etag string, limit int64) (string, bool, error) {
 	u, err := url.Parse(cfg.RepoURL)
 	if err != nil {
 		return "", false, err
@@ -177,73 +203,89 @@ func downloadArchive(ctx context.Context, cfg SyncConfig, path, etag string) (st
 	var tag string
 	switch u.Scheme {
 	case "file":
-		if (u.Host != "" && u.Host != "localhost") || !filepath.IsAbs(u.Path) || u.User != nil {
-			return "", false, errors.New("expected a local file:///absolute/path URI")
-		}
-		file, err := filepath.EvalSymlinks(u.Path)
-		if err != nil {
-			return "", false, err
-		}
-		if dir, err := filepath.EvalSymlinks(cfg.TargetDir); err == nil {
-			dir, err = filepath.Abs(dir)
-			if err != nil || strings.HasPrefix(file, dir+"/") {
-				return "", false, errors.New("keep the source archive outside the repository being replaced")
-			}
-		}
-		fi, err := os.Stat(file)
-		if err != nil || !fi.Mode().IsRegular() {
-			return "", false, errors.New("expected a regular archive file")
-		}
-		src, err = os.Open(file)
-		if err != nil {
-			return "", false, err
-		}
+		src, err = openLocalArchive(u, cfg.TargetDir)
 	case "https", "http":
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, cfg.RepoURL, nil)
-		if err != nil {
-			return "", false, err
-		}
-		req.Header.Set("Accept-Encoding", "identity")
-		if etag != "" {
-			req.Header.Set("If-None-Match", etag)
-		}
-		client := http.Client{Timeout: 10 * time.Minute, CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			if len(via) >= 10 || (via[len(via)-1].URL.Scheme == "https" && req.URL.Scheme != "https") {
-				return errors.New("too many redirects or insecure archive redirect")
-			}
-			return nil
-		}}
-		resp, err := client.Do(req)
-		if err != nil {
-			return "", false, err
-		}
-		if resp.StatusCode != http.StatusOK {
-			resp.Body.Close()
-			if resp.StatusCode == http.StatusNotModified && etag != "" {
-				return "", true, nil
-			}
-			return "", false, fmt.Errorf("unexpected HTTP response %s", resp.Status)
-		}
-		src = resp.Body
-		if value := resp.Header.Get("ETag"); len(value) <= 4000 && !strings.ContainsAny(value, " \r\n\t") {
-			tag = value
-		}
+		src, tag, err = requestArchive(ctx, cfg.RepoURL, etag)
 	default:
 		return "", false, errors.New("use https://, http://, or file:/// for an archive sync-uri")
+	}
+	if err != nil {
+		return "", false, err
+	}
+	if src == nil {
+		return "", true, nil
 	}
 	defer src.Close()
 	dst, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 	if err != nil {
 		return "", false, err
 	}
-	n, err := io.Copy(dst, io.LimitReader(archiveReader{ctx, src}, maxArchiveBytes+1))
+	n, err := io.Copy(dst, io.LimitReader(archiveReader{ctx, src}, limit+1))
 	if err = errors.Join(err, dst.Close()); err != nil {
 		return "", false, err
 	}
-	if n > maxArchiveBytes {
-		return "", false, errors.New("repository archive exceeds 256 MiB")
+	if n > limit {
+		return "", false, fmt.Errorf("download exceeds %d bytes", limit)
 	}
 	return tag, false, nil
+}
+
+func openLocalArchive(u *url.URL, target string) (io.ReadCloser, error) {
+	if (u.Host != "" && u.Host != "localhost") || !filepath.IsAbs(u.Path) || u.User != nil {
+		return nil, errors.New("expected a local file:///absolute/path URI")
+	}
+	file, err := filepath.EvalSymlinks(u.Path)
+	if err != nil {
+		return nil, err
+	}
+	if dir, err := filepath.EvalSymlinks(target); err == nil {
+		dir, err = filepath.Abs(dir)
+		if err != nil || strings.HasPrefix(file, dir+"/") {
+			return nil, errors.New("keep the source archive outside the repository being replaced")
+		}
+	}
+	fi, err := os.Stat(file)
+	if err != nil || !fi.Mode().IsRegular() {
+		return nil, errors.New("expected a regular archive file")
+	}
+	return os.Open(file)
+}
+
+// A nil body without an error means the server confirmed the supplied ETag.
+func requestArchive(ctx context.Context, uri, etag string) (io.ReadCloser, string, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	if err != nil {
+		return nil, "", err
+	}
+	req.Header.Set("Accept-Encoding", "identity")
+	if etag != "" {
+		req.Header.Set("If-None-Match", etag)
+	}
+	client := http.Client{Timeout: 10 * time.Minute, CheckRedirect: func(req *http.Request, via []*http.Request) error {
+		if len(via) >= 10 || (via[len(via)-1].URL.Scheme == "https" && req.URL.Scheme != "https") {
+			return errors.New("too many redirects or insecure archive redirect")
+		}
+		return nil
+	}}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, "", err
+	}
+	if resp.StatusCode != http.StatusOK {
+		resp.Body.Close()
+		if resp.StatusCode == http.StatusNotModified && etag != "" {
+			return nil, "", nil
+		}
+		if resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone {
+			return nil, "", fmt.Errorf("HTTP %s: %w", resp.Status, os.ErrNotExist)
+		}
+		return nil, "", fmt.Errorf("unexpected HTTP response %s", resp.Status)
+	}
+	var tag string
+	if value := resp.Header.Get("ETag"); len(value) <= 4000 && !strings.ContainsAny(value, " \r\n\t") {
+		tag = value
+	}
+	return resp.Body, tag, nil
 }
 
 type archiveReader struct {

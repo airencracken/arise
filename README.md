@@ -126,8 +126,39 @@ sync-uri = https://example.org/overlay.zip
 
 Run `arise sync example`. Arise shares Portage’s ZIP update marker and
 checks the new tree before replacing the old one. Keep local edits elsewhere.
-For a direct tar URL, use `sync-type = tarball` in Arise. Use only trusted
-sources. Archive sync does not verify signatures.
+For a direct tar URL, use `sync-type = tarball` in Arise.
+
+If the publisher signs the archive, add these settings to the same section.
+Obtain the public key independently and keep it outside the repository.
+
+```ini
+sync-archive-verify-signature = yes
+sync-openpgp-key-path = /etc/portage/keys/example.asc
+sync-archive-signature-uri = https://example.org/overlay.zip.sig
+```
+
+Arise checks the detached OpenPGP signature before extraction. Omit the
+signature URI for the default `.asc` suffix. Direct downloads without these
+settings are unsigned. Use Arise for each sync when relying on this policy.
+
+### Bootstrap Gentoo from a signed daily snapshot
+
+With the Gentoo release public key installed, configure the following in
+`repos.conf` and run `arise sync gentoo`. Start with an empty location or
+an existing webrsync tree. Keep an existing Git checkout separate.
+
+```ini
+[gentoo]
+location = /var/db/repos/gentoo
+sync-type = webrsync
+sync-webrsync-verify-signature = yes
+sync-openpgp-key-path = /usr/share/openpgp-keys/gentoo-release.asc
+```
+
+Arise checks `DISTDIR` and then `GENTOO_MIRRORS`. It verifies the checksum,
+signature, repository name, and timestamp before replacing the tree.
+Set `sync-webrsync-keep-snapshots = yes` to save the signed files for reuse.
+The bzip2 path works without Python, GnuPG, rsync, or xz.
 
 ## Correctness and performance
 

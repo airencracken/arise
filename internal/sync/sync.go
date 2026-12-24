@@ -29,6 +29,7 @@ var (
 
 // SyncConfig holds configuration for syncing a repository.
 type SyncConfig struct {
+	Archive ArchiveOptions
 	// RepoURL is the URL of the remote repository.
 	RepoURL string
 
@@ -179,7 +180,8 @@ func Sync(ctx context.Context, cfg SyncConfig) error {
 	switch transport {
 	case "zipfile", "zip":
 		return syncArchive(ctx, cfg, true)
-	case "tarball", "tar", "tarfile":
+	case "tarball", "tar", "tarfile", "webrsync":
+		cfg.SyncType = transport
 		return syncArchive(ctx, cfg, false)
 	}
 	if isGitRepo(cfg.TargetDir) {
