@@ -36,9 +36,10 @@ func runHistoryCurrent(ctx context.Context, args []string, out, diag io.Writer, 
 		opts.WithinSeconds = int64(d / time.Second)
 		return nil
 	})
+	interactive := f.Bool("tui", false, "watch current merges and recent completions (make tui)")
 	machine := f.Bool("json", *jsonOutput, "emit versioned JSON")
 	f.Usage = func() {
-		fmt.Fprintln(diag, "Usage: arise history current [--details] [--within DURATION] [--log FILE] [--json] [package|glob...]")
+		fmt.Fprintln(diag, "Usage: arise history current [--tui] [--details] [--within DURATION] [--log FILE] [--json] [package|glob...]")
 		fmt.Fprintln(diag, "Show active merges with open build logs, elapsed time, and estimated time left for each package.")
 		f.PrintDefaults()
 	}
@@ -55,6 +56,14 @@ func runHistoryCurrent(ctx context.Context, args []string, out, diag io.Writer, 
 	}
 	if len(logs) == 0 {
 		logs = historyPaths{*emergeLog}
+	}
+	if *interactive {
+		if *machine {
+			fmt.Fprintln(diag, "history current: choose --tui or --json")
+			return 2
+		}
+		opts.Details = true
+		return runMonitor(ctx, out, diag, proc, logs, f.Args(), opts)
 	}
 	events, err := mergehistory.Read(ctx, logs)
 	if err != nil {

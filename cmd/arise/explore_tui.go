@@ -262,7 +262,7 @@ func (m *explorer) render() string {
 		left = min(40, w*2/5)
 	}
 	title := m.paneTitle(flags, wide, left)
-	lines = append(lines, color.BoldCyan(title))
+	lines = append(lines, terminalSection(w, title))
 	rows := h - 10
 	var details []string
 	if wide || !flags {
@@ -277,7 +277,7 @@ func (m *explorer) render() string {
 		if flags || wide {
 			line = m.flagRow(i, rows, flags)
 			if wide {
-				line = explorePad(line, left) + "  "
+				line = terminalCell(line, left) + paint(terminalMuted, "│ ")
 			}
 		}
 		if i < len(details) {
@@ -286,15 +286,7 @@ func (m *explorer) render() string {
 		lines = append(lines, line)
 	}
 	lines = append(lines, m.footer(flags)...)
-	for i, line := range lines {
-		lines[i] = ansi.Truncate(line, w, "…")
-	}
-	return strings.Join(lines, "\n")
-}
-
-func explorePad(s string, width int) string {
-	s = ansi.Truncate(s, width, "…")
-	return s + strings.Repeat(" ", max(0, width-ansi.StringWidth(s)))
+	return terminalFrame(lines, w, h)
 }
 
 func (m *explorer) searchKey(k string) {
@@ -381,11 +373,11 @@ func (m *explorer) header() []string {
 	}
 	cflags := m.compilerDraft()
 	lines := []string{
-		color.BoldCyan("ARISE") + "  read-only  " + state + "  " + reportText(m.session.target),
-		"           Builds, removals, download, serial merge time (known/total)",
-		"Original   " + exploreSummary(m.base),
-		"Preview    " + summary,
-		"CFLAGS draft only  " + reportText(cflags),
+		terminalTitle(m.width, "EXPLORE  "+reportText(m.session.target), state+"   read-only"),
+		paint(terminalMuted, "          Builds, removals, download, serial merge time (known/total)"),
+		paint(terminalMuted, " Original  ") + exploreSummary(m.base),
+		paint(terminalAccent, " Preview   ") + summary,
+		paint(terminalMuted, " CFLAGS draft only  ") + reportText(cflags),
 	}
 	return lines
 }
@@ -395,7 +387,7 @@ func (m *explorer) paneTitle(flags, wide bool, left int) string {
 	if flags || wide {
 		title = fmt.Sprintf("USE %d/%d  %s", m.group+1, len(m.groups), reportText(m.groups[m.group][0].key.atom))
 		if wide {
-			title = explorePad(title, left) + "  Changes and plan"
+			title = terminalCell(title, left) + "  Changes and plan"
 		}
 	}
 	return title
@@ -421,7 +413,7 @@ func (m *explorer) flagRow(i, rows int, flags bool) string {
 		}
 		line += reportText(c.key.flag) + " " + c.lock
 		if idx == m.row && flags {
-			line = color.ReverseBoldCyan(">" + line[1:])
+			line = paint(terminalSelection, ">"+line[1:])
 		}
 	}
 	return line
@@ -445,13 +437,13 @@ func (m *explorer) footer(flags bool) []string {
 			status = "No match  /" + m.query
 		}
 	}
-	exportHint := "g DOT   m Mermaid   Export exits this snapshot"
+	exportHint := terminalKeys("g", "DOT", "m", "Mermaid") + paint(terminalMuted, "   Export ends the session")
 	if !m.pending && m.next.Removals > 0 {
 		exportHint = "Graph export unavailable for removals"
 	}
 	lines = append(lines, color.BoldYellow(status),
-		"h/l package  j/k move  / find  Space toggle  Tab switch pane",
-		"q quit  u undo  y redo  r reset  c CFLAGS",
+		terminalKeys("h/l", "package", "j/k", "move", "/", "find", "Space", "toggle", "Tab", "pane"),
+		terminalKeys("q", "quit", "u", "undo", "y", "redo", "r", "reset", "c", "CFLAGS"),
 		exportHint)
 	return lines
 }

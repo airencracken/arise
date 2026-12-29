@@ -460,6 +460,11 @@ and keeps any usable installed record. JSON output uses the
 The @code{unresolved} field lists checks that could not be evaluated.
 
 @item history current
+Run @code{./arise-tui history --tui} in the optional terminal build to
+watch active merges and scroll through recent completions. The bar
+compares elapsed time with the historical median. Use Tab to switch
+panes, @kbd{j} and @kbd{k} to move, and @kbd{q} to quit.
+
 Check live package timings from another terminal. Unfinished merges need a
 matching build log writer visible in @file{/proc}. Check elapsed time, the
 historical median, and the sample range. Estimates cover individual jobs.

@@ -68,3 +68,35 @@ Run `make test-tui` for the tagged CLI tests and `make test-explore` for
 a Bubblewrap comparison with fresh previews in a disposable root. Before
 packaging, evaluate long repair plans, blocked originals with no editable
 actions, input changes during a session, and the offline vendor cost.
+
+## Watch a build
+
+In another terminal, run `./arise-tui history --tui`. Use Tab to switch
+between active merges and recent completions. Use j and k to move, Home
+to return to the top, and q to quit. To follow one package and see how
+many comparable builds finished in the next 15 minutes, run
+
+```sh
+./arise-tui history current --tui --within 15m clang
+```
+
+The monitor checks open build logs after each two-second pause. The bar
+compares elapsed time with the historical median. It cannot measure
+compiler progress. Past the median, the monitor shows how much longer
+previous runs took at that point, if any. Host load covers the whole
+machine. Use `arise --json history current` for a single sample.
+
+## Packaging measurements
+
+On amd64 with Go 1.27.5, the stripped static UI adds about 1.46 MiB
+to a 26.67 MiB binary. The default build excludes Bubble Tea and Lip
+Gloss. Both builds currently share a vendor archive, since Go vendors
+dependencies across build tags. A local trial grew from 2.26 to 3.06 MB
+compressed. Excluding go-colorful's test snapshot before generating
+the vendor manifest brought it to 2.63 MB and produced identical binaries
+in the offline build comparison.
+
+Before packaging the prototype, repeat the comparison with the release
+toolchain. Preserve the complete website in Git. A separate package
+source archive could omit the site replays, which accounted for 8.58 MB
+of a local 11.50 MB gzip archive of the 0.1.9 source.

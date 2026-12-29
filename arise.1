@@ -733,7 +733,7 @@ and keeps any usable installed record.
 \fB\-\-json\fR emits the \fBarise.package-inspect.v2\fR contract.
 
 .TP
-\fBhistory current\fR [\-\-details] [\-\-within DURATION] [\-\-log FILE] [\-\-json] [\fIpackage|glob\fR ...]
+\fBhistory current\fR [\-\-tui] [\-\-details] [\-\-within DURATION] [\-\-log FILE] [\-\-json] [\fIpackage|glob\fR ...]
 Show elapsed and estimated remaining time per merge from another terminal.
 Arise matches unfinished log entries with build log writers visible in
 /proc. Missing permissions or disabled logs can hide jobs. The estimate
@@ -743,7 +743,12 @@ Add \fB\-\-details\fR for the mean, mode, median absolute deviation,
 current elapsed time. \fB\-\-within\fR includes details and counts how
 many of those runs finished within the specified positive duration
 (whole seconds, such as 90s, 15m, or 1h).
+.PP
+In the optional terminal build, watch active merges and recent completions
+with \fBhistory \-\-tui\fR. The bar compares elapsed time with the historical
+median. Use Tab to switch panes, j and k to move, and q to quit.
 .nf
+\&./arise\-tui history \-\-tui
 arise history current
 arise history \-c clang
 arise history current \-\-details clang

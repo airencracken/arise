@@ -104,18 +104,28 @@ _arise() {
                 COMPREPLY=($(compgen -W "all merge unmerge sync" -- "$cur"))
             elif [[ $cword -eq 2 && $cur != -* ]]; then
                 COMPREPLY=($(compgen -W "list current stats incomplete transactions changes" -- "$cur"))
+            elif [[ ${words[2]} == --tui ]]; then
+                if [[ $prev == --within ]]; then
+                    COMPREPLY=($(compgen -W "5m 15m 30m 1h" -- "$cur"))
+                else
+                    COMPREPLY=($(compgen -W "--within --log --help" -- "$cur"))
+                fi
             elif [[ ${words[2]} == current || ${words[2]} == -c ]]; then
                 if [[ $prev == --within ]]; then
                     COMPREPLY=($(compgen -W "5m 15m 30m 1h" -- "$cur"))
                 else
-                    COMPREPLY=($(compgen -W "--details --within --log --json --help" -- "$cur"))
+                    COMPREPLY=($(compgen -W "--tui --details --within --log --json --help" -- "$cur"))
                 fi
             elif [[ ${words[2]} == changes ]]; then
                 COMPREPLY=($(compgen -W "--json --help" -- "$cur"))
             elif [[ ${words[2]} == transactions && $cur == -* ]]; then
                 COMPREPLY=($(compgen -W "--log --since --until --limit --utc --json --help" -- "$cur"))
             elif [[ $cur == -* ]]; then
-                COMPREPLY=($(compgen -W "--log --since --until --kind --limit --utc --format --json --help" -- "$cur"))
+                local history_options="--log --since --until --kind --limit --utc --format --json --help"
+                if [[ $cword -eq 2 ]]; then
+                    history_options="--tui $history_options"
+                fi
+                COMPREPLY=($(compgen -W "$history_options" -- "$cur"))
             else
                 _arise_pkg_atoms "$cur"
             fi
