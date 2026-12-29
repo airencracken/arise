@@ -109,10 +109,11 @@ cycle ordering, and are unavailable for plans with removals.
 ./arise-tui explore media-video/ffmpeg --graph mermaid > plan.mmd
 ```
 
-Run `make test-tui` for the tagged CLI and config review tests and `make test-explore` for
-a Bubblewrap comparison with fresh previews in a disposable root. Before
-packaging, evaluate long repair plans, blocked originals with no editable
-actions, input changes during a session, and the offline vendor cost.
+Run `make test-tui` for the tagged CLI and config review tests. Use
+`make test-explore` on Gentoo with Bubblewrap and Python 3.11 or newer
+to compare USE edits with fresh previews in a disposable root. It drives
+the terminal to check news acknowledgement, a read-only draft, a selective
+merge, and both archived files.
 
 ## Watch a build
 

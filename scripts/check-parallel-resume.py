@@ -81,7 +81,7 @@ def prepare(root):
         write(repo / atom / (Path(atom).name + "-1.ebuild"), EBUILD)
 
 
-def isolated_runner(root, binary):
+def isolated_command(root, binary):
     base = ["bwrap", "--unshare-all", "--uid", "0", "--gid", "0", "--die-with-parent",
             "--new-session", "--clearenv", "--bind", str(root), "/", "--dev", "/dev",
             "--proc", "/proc", "--tmpfs", "/dev/shm",
@@ -99,6 +99,12 @@ def isolated_runner(root, binary):
     for key, value in dict(PATH="/usr/sbin:/usr/bin:/sbin:/bin", SHELL="/bin/bash",
                            HOME="/root", USER="root", LOGNAME="root", LANG="C", NOCOLOR="true").items():
         base.extend(["--setenv", key, value])
+
+    return base
+
+
+def isolated_runner(root, binary):
+    base = isolated_command(root, binary)
 
     def run(args, expected, answer=None):
         result = subprocess.run(base + args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,

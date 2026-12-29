@@ -1,9 +1,78 @@
-"""Compare an in-memory USE edit with two fresh pretend runs in a disposable root."""
+"""Verify USE previews and terminal review actions in a disposable Gentoo root."""
 
 import json
+import os
 from pathlib import Path
+import pty
 import runpy
+import select
+import subprocess
 import tempfile
+import termios
+import time
+
+
+def interact(command, steps):
+    """Wait for each prompt before sending input. No sleeps or live-root fallback."""
+    master, slave = pty.openpty()
+    with os.fdopen(master, "r+b", buffering=0) as terminal, os.fdopen(slave, "r+b", buffering=0) as screen:
+        termios.tcsetwinsize(screen, (30, 130))
+        with subprocess.Popen(command, stdin=screen, stdout=screen, stderr=screen) as child:
+            screen.close()
+            try:
+                for prompt, keys in steps:
+                    output = bytearray()
+                    deadline = time.monotonic() + 15
+                    while prompt not in output:
+                        delay = deadline - time.monotonic()
+                        if delay <= 0 or not select.select([terminal], [], [], delay)[0]:
+                            raise RuntimeError(f"waiting for {prompt!r}, last output {output[-512:]!r}")
+                        chunk = terminal.read(65536)
+                        if not chunk:
+                            raise RuntimeError(f"terminal closed before {prompt!r}")
+                        output.extend(chunk)
+                    terminal.write(keys)
+                if child.wait(timeout=10) != 0:
+                    raise RuntimeError(f"terminal exited with {child.returncode}")
+            finally:
+                if child.poll() is None:
+                    child.kill()
+
+
+def check_dashboard(lab, root, binary):
+    write = lab["write"]
+    base = lab["isolated_command"](root, binary) + ["--setenv", "TERM", "xterm-256color", "/arise"]
+    item = "2026-12-01-test"
+    article = root / "var/db/repos/gentoo/metadata/news" / item / (item + ".en.txt")
+    write(article, "Title: Local migration\nNews-Item-Format: 2.0\nRevision: 1\n\n$(touch /bad)\n")
+    marker = root / "var/lib/gentoo/news/news-gentoo.unread"
+    write(marker, item + "\n")
+    news = base + ["news", "--tui"]
+    interact(news, [(b"Local migration", b"a"), (b"as read?", b"n"), (b"mark read", b"q")])
+    assert marker.read_text() == item + "\n"
+    interact(news, [(b"Local migration", b"a"), (b"as read?", b"y"), (b"impact Tab details", b"q")])
+    assert marker.read_text() == "" and not (root / "bad").exists()
+
+    config = root / "etc/portage/make.conf"
+    write(config, config.read_text() + 'CONFIG_PROTECT="/etc"\n')
+    write(root / "etc/dispatch-conf.conf",
+          "archive-dir=/etc/config-archive\ndiff=diff -u %s %s\nreplace-cvs=no\nreplace-wscomments=no\n")
+    local = root / "etc/service.conf"
+    original = "port=9\n# keep this\n"
+    update = "port=10\nskip=1\nextra=2\n"
+    incoming = root / "etc/._cfg0000_service.conf"
+    write(local, original)
+    write(incoming, update)
+    review = [(b"service.conf", b"\r"), (b"Proposed file", b"\x1b[F"), (b"New option", b" "),
+              (b"1 addition", b"u")]
+    interact(base + ["--pretend", "dispatch-conf", "--tui"], review + [(b"Review only", b"q")])
+    assert local.read_text() == original and incoming.read_text() == update
+    interact(base + ["dispatch-conf", "--tui"],
+             review + [(b"apply", b"u"), (b"save with backup", b"y"), (b"No entries", b"q")])
+    assert local.read_text() == original + "extra=2\n" and not incoming.exists()
+    assert (root / "etc/config-archive/etc/service.conf").read_text() == original
+    assert (root / "etc/config-archive/etc/service.conf.dist").read_text() == update
+    print("Terminal news, draft, and archive checks passed in the isolated root.")
 
 
 def main():
@@ -13,7 +82,8 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         lab["prepare"](root)
-        run = lab["isolated_runner"](root, Path("arise-tui").resolve())
+        binary = Path("arise-tui").resolve()
+        run = lab["isolated_runner"](root, binary)
         repo = root / "var/db/repos/gentoo"
         write(repo / app / "alpha-1.ebuild",
               lab["EBUILD"] + f'\nIUSE="extra"\nRDEPEND="extra? ( {extra} )"\n')
@@ -50,6 +120,7 @@ def main():
         assert len(edited["actions"]) == 2
         assert preview["preview"]["actions"] == edited["actions"]
         print("Original and edited actions match fresh previews in the isolated root.")
+        check_dashboard(lab, root, binary)
 
 
 if __name__ == "__main__":
