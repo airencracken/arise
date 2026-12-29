@@ -1,7 +1,7 @@
 # PMS test results
 
-We tested [Arise 0.1.7](https://github.com/airencracken/arise/releases/tag/v0.1.7)
-at [4f79fe5](https://github.com/airencracken/arise/tree/4f79fe512c6c204e9afffcbce3413078f68941c8)
+We tested [Arise 0.1.8](https://github.com/airencracken/arise/releases/tag/v0.1.8)
+at [2b5b9e2](https://github.com/airencracken/arise/tree/2b5b9e280c9cedacbd6d1af9f02bbb0c3df02b7c)
 with [Gentooling a83c448](https://github.com/airencracken/gentooling/tree/a83c44802d202a8a7a0340a93e01979edc6809ae)
 for EAPIs 7, 8, and 9.
 The [chapter review](PMS_REVIEW.md#review-prose-by-chapter) is complete.
@@ -36,7 +36,7 @@ Their counts cannot measure a percentage of compliance.
 
 ## World update and rebuild previews
 
-The PMS ordering tests use `--strictness=pms`. Arise 0.1.7 defaults to
+The PMS ordering tests use `--strictness=pms`. Arise 0.1.8 defaults to
 [`portage` ordering](PMS.md#which-mode-these-results-cover). We compared
 both modes with Portage 3.0.83 on the amd64 23.0 split-usr desktop profile
 at Gentoo revision `5e8d5cca04e4d8957394fea48a0f5e61f166d95b`.
@@ -265,14 +265,17 @@ suite and [guest checks](PMS.md#check-installed-files) run separately.
 ```sh
 go mod verify &&
 make build test-worker &&
-TEST_TIMEOUT=900s GOFLAGS="-race -p=6 -parallel=8 -json" make -s test > events.jsonl &&
+TEST_TIMEOUT=480s GOFLAGS="-race -p=6 -parallel=8 -json" make -s test > events.jsonl &&
 make test-pms test-interop test-recovery
 ```
 
-The race detector run passed in 93 Go packages with a 15-minute timeout
+The race detector run passed in 93 Go packages with an 8-minute timeout
 per package. The separate guest runs used static test binaries.
 
-Six tests outside the three suites skipped in the race run. Three passed
+Fourteen tests and subtests outside the three suites skipped in the race run.
+Eight passed separately under the race detector with lzip and lzop available.
+These covered index cleanup, XPAK payloads, and Portage binary installation
+with and without a Prefix. Three more passed
 separately with a saved binhost index of 18,958 entries and three signed
 archives for Clang, Firefox, and htop. The tests verified the signatures,
 compared local lookups with a full inventory, and checked the install plans.
@@ -286,6 +289,17 @@ the verbose guest log, and a new, empty output directory. It rejects failed
 runs and missing, duplicate, or skipped required cases. Review the resulting
 files before sharing them.
 
+## Cleanup and recovery
+
+The [disposable-root rehearsal](../../scripts/check-cleanup.py) removed an
+application and its private dependency while keeping a shared dependency
+and an older orphan with broken metadata. It rejected stale approval and
+checked that install-only flags left world selections and payloads intact.
+We interrupted a removal, rolled back the active journal, and restored the
+batch. A separate undo preserved a later world edit. After a world update,
+the recorded cleanup scope removed one new orphan and left the older one
+for a separate review.
+
 ## Packaging rehearsal
 
 The [publisher](https://github.com/airencracken/arise-release/tree/dee3bc5d6c37b65f7c6bee0c424f309e0ae7f1d4)
@@ -296,14 +310,14 @@ create additional nested namespaces inside it.
 
 Arise then [built and installed itself](../../internal/rebuild/self_host_live_test.go)
 with `USE=test` in a disposable root. The installed binary reported
-`0.1.7`. The test also checked the completion script and saved environment.
+`0.1.8`. The test also checked the completion script and saved environment.
 
-We previewed `arise -pu sys-apps/arise` with versions 0.1.0 through 0.1.7
-against [overlay commit 55a2af8](https://github.com/airencracken/arise-overlay/tree/55a2af827c0c2fd63e32e7fff0913a133660ddde)
+We previewed `arise -pu sys-apps/arise` with versions 0.1.0 through 0.1.8
+against [overlay commit d1d2dc4](https://github.com/airencracken/arise-overlay/tree/d1d2dc468dc595f52cc41bfbab4c5c72a0e463f5)
 and an installed 0.1.6.
-With `sys-apps/arise ~amd64` in `package.accept_keywords`, all eight
-proposed the single upgrade to 0.1.7. With stable keywords alone,
-all eight proposed zero actions. All sixteen
+With `sys-apps/arise ~amd64` in `package.accept_keywords`, all nine
+proposed the single upgrade to 0.1.8. With stable keywords alone,
+all nine proposed zero actions. All eighteen
 previews reported the same 39 pre-existing dependency findings.
 
 The [rescue launcher checks](../../scripts/rescue_launch.py) ran the

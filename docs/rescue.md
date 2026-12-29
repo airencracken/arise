@@ -21,19 +21,19 @@ If emerge starts but cannot resolve a world update, follow the
 ## Get Arise without emerge
 
 On amd64, you can run Arise directly from a trusted live environment.
-Download the [static 0.1.7 archive for Linux amd64](https://github.com/airencracken/arise/releases/download/v0.1.7/arise-bin-0.1.7-linux-amd64.tar.xz)
-from the [GitHub release](https://github.com/airencracken/arise/releases/tag/v0.1.7)
+Download the [static 0.1.8 archive for Linux amd64](https://github.com/airencracken/arise/releases/download/v0.1.8/arise-bin-0.1.8-linux-amd64.tar.xz)
+from the [GitHub release](https://github.com/airencracken/arise/releases/tag/v0.1.8)
 on a working machine. Transfer it to a fresh directory on the rescue
 system. In that directory, verify the archive before extracting it.
 
 ```sh
-printf '%s  %s\n' 7b9685ce452e2a23301281ef877192f03f94d623a647d52e47e38bbe2e421aa1 arise-bin-0.1.7-linux-amd64.tar.xz | sha256sum -c - &&
-tar -xJf arise-bin-0.1.7-linux-amd64.tar.xz arise-bin-0.1.7-linux-amd64/arise &&
-./arise-bin-0.1.7-linux-amd64/arise --version
+printf '%s  %s\n' b31e0c55021faa586fda3d90debffbd00cd73c228daf0254f13d1dda956b66b1 arise-bin-0.1.8-linux-amd64.tar.xz | sha256sum -c - &&
+tar -xJf arise-bin-0.1.8-linux-amd64.tar.xz arise-bin-0.1.8-linux-amd64/arise &&
+./arise-bin-0.1.8-linux-amd64/arise --version
 ```
 
 Stop if verification or extraction fails. After a successful check, use
-`./arise-bin-0.1.7-linux-amd64/arise` in place of `arise` in the
+`./arise-bin-0.1.8-linux-amd64/arise` in place of `arise` in the
 [read-only checks](#start-when-emerge-cannot-run). On a live USB, mount
 the target filesystems first and set both roots to the mount point.
 No overlay, Python installation, or working chroot is needed for those checks.
@@ -82,7 +82,7 @@ Piped answers cannot approve a repair. For automation, use the
 
 ## Test the repaired program
 
-**Arise 0.1.7** distinguishes static checks from functional tests.
+**Arise 0.1.8** distinguishes static checks from functional tests.
 A clean database can coexist with a broken compiler. Guided rescue prints
 suggested tests for supported packages after a repair. Running them is
 a separate decision.
@@ -373,7 +373,7 @@ arise doctor deps --suggest
 arise doctor deps --without virtual/example-1 virtual/other-2
 ```
 
-Arise 0.1.7 groups version, slot/subslot binding, and USE failures
+Arise 0.1.8 groups version, slot/subslot binding, and USE failures
 under **Installed providers outside recorded requirements**. Use
 `arise --verbose doctor deps` to see the consumers or read
 `provider_conflicts` in the JSON from `doctor deps` or `doctor rescue`.
@@ -1228,7 +1228,7 @@ symbols imported by versioned Clang drivers. It works with a mounted
 Status 1 means the inspection failed or found a problem. Static drivers
 and drivers that delegate registration can require manual verification.
 
-Arise 0.1.7 lists the affected slots in a rebuild preview when
+Arise 0.1.8 lists the affected slots in a rebuild preview when
 inspection finds missing backends. JSON includes `rebuild_preview_targets`
 in that case. A missing file, unreadable driver, or indirect linkage alone
 does not qualify. The preview requires a suitable repository on the

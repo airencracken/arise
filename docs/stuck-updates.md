@@ -231,6 +231,11 @@ explicit exclusions, and deferred updates leave the previous point intact.
 If none exists yet, use `arise history transactions` for recent Arise work
 or `arise history` for package timings from the Portage log.
 
+To check what became unused during that update, run
+`arise --pretend depclean --since-last-update`. Review the timestamp and
+each proposed removal. [Scoped cleanup and undo](rescue.md#preview-targeted-cleanup)
+explain how to keep unrelated orphans and restore a reviewed cleanup.
+
 The comparison shows net differences. Edits later reverted disappear.
 It covers indexed versions of package names installed at the comparison
 point. A missing ebuild in that index does not prove a package is obsolete.
