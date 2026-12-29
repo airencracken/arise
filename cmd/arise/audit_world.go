@@ -343,6 +343,11 @@ func (r *worldAuditReport) rank(ctx context.Context, limit int, installed map[st
 // Read metadata only. Count a hard-linked inode once per group. These are
 // logical file lengths, not estimates of blocks freed by removal.
 func (r *worldAuditReport) measure(ctx context.Context, installed map[string]vdb.Package) error {
+	return r.measureFiles(ctx, installed, nil)
+}
+
+// Aggregated cleanup estimates share one inode set across rows.
+func (r *worldAuditReport) measureFiles(ctx context.Context, installed map[string]vdb.Package, shared map[[2]uint64]bool) error {
 	root, err := os.OpenRoot(commandRootPath("/"))
 	if err != nil {
 		return err
@@ -350,7 +355,10 @@ func (r *worldAuditReport) measure(ctx context.Context, installed map[string]vdb
 	defer root.Close()
 	for i := range r.Rows {
 		row := &r.Rows[i]
-		seen := map[[2]uint64]bool{}
+		seen := shared
+		if seen == nil {
+			seen = map[[2]uint64]bool{}
+		}
 		for _, id := range append(slices.Clone(row.Deps), row.CPV) {
 			if err := ctx.Err(); err != nil {
 				return err

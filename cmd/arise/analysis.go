@@ -63,6 +63,7 @@ func runAnalysis(ctx context.Context, cmd string, args []string) int {
 }
 
 type whyReport struct {
+	Keep    []keepReview               `json:"keep,omitempty"`
 	Schema  int                        `json:"schema"`
 	Results []planvalidate.Explanation `json:"results"`
 	Limits  []string                   `json:"limitations,omitempty"`
@@ -70,7 +71,8 @@ type whyReport struct {
 
 func explainInstalled(ctx context.Context, args []string) (whyReport, error) {
 	r := whyReport{Schema: 1}
-	if len(args) > 0 && args[0] == "--installed" {
+	keep := len(args) > 0 && args[0] == "--keep"
+	if keep || len(args) > 0 && args[0] == "--installed" {
 		args = args[1:]
 	}
 	if len(args) != 1 {
@@ -93,7 +95,19 @@ func explainInstalled(ctx context.Context, args []string) (whyReport, error) {
 	if err != nil {
 		r.Limits = append(r.Limits, "Incomplete selection history. "+err.Error())
 	}
-	r.Results, err = planvalidate.ExplainInstalled(planadapter.InstalledState(pkgs), roots, system, ids)
+	all := make([]string, len(pkgs))
+	for i, p := range pkgs {
+		all[i] = p.CPV()
+	}
+	elf, linkErr := cleanupELF(ctx, *vdbDir, pkgs, all)
+	if linkErr != nil {
+		r.Limits = append(r.Limits, "Cannot check recorded ELF consumers. "+linkErr.Error())
+	}
+	state := planadapter.InstalledState(pkgs)
+	r.Results, err = planvalidate.ExplainLinked(state, roots, system, ids, elf)
+	if err == nil && keep {
+		err = r.reviewRetention(ctx, pkgs, cfg, state)
+	}
 	return r, err
 }
 
@@ -106,7 +120,16 @@ func (r whyReport) print() {
 		for _, edge := range x.Path {
 			fmt.Printf("  %s -> %s  %s\n", edge.From, edge.To, edgeLabel(edge))
 		}
-		for _, edges := range [][]planvalidate.Edge{x.Runtime, x.Build} {
+		if len(x.WorldPath) > 0 && !slices.EqualFunc(x.WorldPath, x.Path, func(a, b planvalidate.Edge) bool { return a.From == b.From && a.To == b.To }) {
+			fmt.Println("  Shortest path from world")
+			for _, edge := range x.WorldPath {
+				fmt.Printf("    %s -> %s  %s\n", edge.From, edge.To, edgeLabel(edge))
+			}
+		}
+		if len(x.ELF) > 0 {
+			fmt.Printf("  %d recorded ELF consumers\n", len(x.ELF))
+		}
+		for _, edges := range [][]planvalidate.Edge{x.Runtime, x.Build, x.ELF} {
 			limit := len(edges)
 			if !*verbose {
 				limit = min(limit, 4)
@@ -119,10 +142,13 @@ func (r whyReport) print() {
 			}
 		}
 	}
+	for _, review := range r.Keep {
+		review.print()
+	}
 	for _, msg := range r.Limits {
 		fmt.Println(reportText(msg))
 	}
-	fmt.Println("Current installed metadata only. Build requirements describe the recorded build.")
+	fmt.Println("Build requirements describe the recorded build. ELF references come from installed linkage records.")
 }
 
 func edgeLabel(e planvalidate.Edge) string {

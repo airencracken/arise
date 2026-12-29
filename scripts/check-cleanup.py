@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Check reviewed removal, interruption, and recovery in disposable Gentoo roots."""
+import json
+from pathlib import Path
+import runpy
+import sys
+import tempfile
+
+lab = runpy.run_path(str(Path(__file__).with_name("check-parallel-resume.py")))
+write = lab["write"]
+app, private, shared, other = lab["ATOMS"][:4]
+remove = ["remove", "--with-deps", app]
+approved = ["/arise", "--approve-plan", "/review.json"]
+interrupt = r'''
+/arise --approve-plan /review.json remove --with-deps app-misc/alpha &
+worker=$!
+for ((n=0;n<800;n++)); do
+    if [[ -n $(find /var/tmp/arise -name arise-removing -print -quit) ]]; then
+        kill -KILL "$worker" || exit 2
+        wait "$worker"
+        exit "$?"
+    fi
+    kill -0 "$worker" 2>/dev/null || break
+    sleep .05
+done
+exit 3
+'''
+
+
+def check(root, binary, kill):
+    lab["prepare"](root)
+    repo = root / "var/db/repos/gentoo"
+    world = root / "var/lib/portage/world"
+    db = root / "var/db/pkg"
+    write(repo / "profiles/local/packages", "*" + shared + "\n")
+    write(repo / app / "alpha-1.ebuild", lab["EBUILD"] + f'\nRDEPEND="{private} {shared}"\n')
+    if kill:
+        write(repo / private / "bravo-1.ebuild", lab["EBUILD"] + r'''
+pkg_postrm() {
+    : > "$T/arise-removing" || die
+    sleep 45
+}
+''')
+    run = lab["isolated_runner"](root, binary)
+    run(["/arise", "index"], 0)
+    run(["/arise", "install", app, other], 0)
+    run(["/arise", "deselect", other], 0)
+    dep = db / (other + "-1") / "RDEPEND"
+    write(dep, "app-misc/missing\n")
+    run(["/arise", *remove], 1)
+    run(["/arise", "--pretend", "--save-plan", "/review.json", *remove], 0)
+    plan = json.loads((root / "review.json").read_text())
+    assert plan["complete"] and plan["targets"] == ["=" + p + "-1" for p in [app, private]], plan
+    assert plan["dependency_findings_before"] == plan["dependency_findings_after"] > 0
+    assert plan["impact"]["logical_bytes"] > 0
+    if kill:
+        out = run(["/bin/bash", "-c", interrupt], 137)
+        assert world.read_text().strip() == app
+    else:
+        run([*approved, "depclean"], 1)
+        write(dep, private + "\n")
+        run([*approved, *remove], 1)
+        assert world.read_text().strip() == app and (db / (app + "-1")).exists()
+        write(dep, "app-misc/missing\n")
+        run(["/arise", "--pretend", "--save-plan", "/final.json", *remove], 0)
+        out = run(["/arise", "--approve-plan", "/final.json", *remove], 0)
+        assert not world.read_text().strip(), out
+    packages = [app, private, shared, other]
+    assert all((db / (p + "-1")).exists() == (p in [shared, other]) for p in packages)
+    if kill:
+        run(["/arise", "recover", "rollback", "--all-active"], 0)
+        assert (db / (private + "-1")).exists()
+    path, = [line.split()[-1] for line in out.splitlines()
+             if line.startswith("Published complete pre-removal recovery set ")]
+    run(["/arise", "--pretend", "recover", "restore-set", path], 0)
+    run(["/arise", "recover", "restore-set", path], 0)
+    assert all((db / (p + "-1")).exists() for p in packages)
+    print("Verified interrupted cleanup and recovery" if kill else
+          "Verified scope, stale approval refusal, cleanup on a broken root, and restoration")
+
+
+def check_world(root, binary):
+    lab["prepare"](root)
+    repo = root / "var/db/repos/gentoo"
+    write(repo / "profiles/local/packages", "*" + shared + "\n")
+    write(repo / app / "alpha-1.ebuild", lab["EBUILD"] + f'\nRDEPEND="{private} {shared}"\n')
+    run = lab["isolated_runner"](root, binary)
+    run(["/arise", "index"], 0)
+    run(["/arise", "install", app, other], 0)
+    run(["/arise", "deselect", other], 0)
+    write(repo / app / "alpha-2.ebuild", lab["EBUILD"] + f'\nRDEPEND="{shared}"\n')
+    run(["/arise", "index"], 0)
+    result = run(["/arise", "-uDN", "@world"], 0)
+    assert "Newly orphaned packages 1." in result and "arise --pretend depclean =" + private + "-1" in result, result
+    for args, name in [([private], private), ([], other)]:
+        command = ["depclean", *args]
+        plan = json.loads(run(["/arise", "--json", "--pretend", *command], 0))
+        assert plan["targets"] == ["=" + name + "-1"], plan
+        run(["/arise", "--approve-plan-sha256", plan["plan_sha256"], *command], 0)
+        assert not (root / "var/db/pkg" / (name + "-1")).exists()
+        assert (root / "var/lib/portage/world").read_text().strip() == app
+    print("Verified world update, new orphan detection, targeted cleanup, and full cleanup")
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as work:
+        binary = Path(sys.argv[1]).resolve(strict=True)
+        check(Path(work) / "normal", binary, False)
+        check(Path(work) / "interrupted", binary, True)
+        check_world(Path(work) / "world", binary)

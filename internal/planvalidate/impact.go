@@ -21,11 +21,13 @@ type Edge struct {
 }
 
 type Explanation struct {
-	CPV     string `json:"cpv"`
-	Roots   []Edge `json:"selections"`
-	Path    []Edge `json:"path"`
-	Runtime []Edge `json:"runtime"`
-	Build   []Edge `json:"build"`
+	ELF       []Edge `json:"elf,omitempty"`
+	WorldPath []Edge `json:"world_path,omitempty"`
+	CPV       string `json:"cpv"`
+	Roots     []Edge `json:"selections"`
+	Path      []Edge `json:"path"`
+	Runtime   []Edge `json:"runtime"`
+	Build     []Edge `json:"build"`
 }
 
 type installedGraph struct {
@@ -139,6 +141,12 @@ func (g installedGraph) paths(roots []Edge, build bool) map[string]Edge {
 }
 
 func ExplainInstalled(installed []Package, world, system, targets []string) ([]Explanation, error) {
+	return ExplainLinked(installed, world, system, targets, nil)
+}
+
+// ExplainLinked incorporates recorded library users in the same traversal.
+// Keep the runtime-first path and also show the shortest world-only path.
+func ExplainLinked(installed []Package, world, system, targets []string, elf map[string][]string) ([]Explanation, error) {
 	g := installedGraph{newPackageState(installed), map[string]*atom.Atom{}, map[string][]Edge{}}
 	for _, p := range installed {
 		id, err := parseCPV(p.CPV)
@@ -160,6 +168,12 @@ func ExplainInstalled(installed []Package, world, system, targets []string) ([]E
 	if err != nil {
 		return nil, err
 	}
+	for _, p := range installed {
+		for _, consumer := range elf[p.CPV] {
+			g.edges[consumer] = append(g.edges[consumer], Edge{From: consumer, To: p.CPV, Class: "ELF", Requirement: "NEEDED.ELF.2"})
+		}
+	}
+	worldPaths := g.paths(roots, true)
 	roots = append(roots, base...)
 	runtime, all := g.paths(roots, false), g.paths(roots, true)
 	var result []Explanation
@@ -178,7 +192,9 @@ func ExplainInstalled(installed []Package, world, system, targets []string) ([]E
 				if e.To != id {
 					continue
 				}
-				if mergeTimeDependency(e.Class) {
+				if e.Class == "ELF" {
+					x.ELF = append(x.ELF, e)
+				} else if mergeTimeDependency(e.Class) {
 					x.Build = append(x.Build, e)
 				} else {
 					x.Runtime = append(x.Runtime, e)
@@ -193,6 +209,10 @@ func ExplainInstalled(installed []Package, world, system, targets []string) ([]E
 			x.Path = append(x.Path, e)
 		}
 		slices.Reverse(x.Path)
+		for e := worldPaths[id]; e.To != ""; e = worldPaths[e.From] {
+			x.WorldPath = append(x.WorldPath, e)
+		}
+		slices.Reverse(x.WorldPath)
 		result = append(result, x)
 	}
 	return result, nil
@@ -246,4 +266,15 @@ func ChangedBuildBindings(installed, final []Package) []Violation {
 	}
 	sortViolations(result)
 	return result
+}
+
+// DependencyProbe checks hypothetical source declarations against one
+// installed snapshot. It cannot predict the contents of a rebuilt image.
+func DependencyProbe(installed []Package) func(Package) bool {
+	state := newPackageState(installed)
+	return func(candidate Package) bool {
+		var issues []Violation
+		validatePackageDependencies(Fixture{DomainsAliasToRoot: true}, candidate, true, state, &issues)
+		return len(issues) == 0
+	}
 }

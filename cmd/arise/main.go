@@ -371,6 +371,13 @@ func main() {
 	case "install":
 		runInstall(cmdArgs, *dbPath, *repoPath)
 	case "uninstall", "unmerge", "remove":
+		if len(cmdArgs) > 0 && cmdArgs[0] == "--with-deps" {
+			if err := runDepclean(commandContext, append([]string{"--after-deselect"}, cmdArgs[1:]...)); err != nil {
+				fmt.Fprintf(os.Stderr, "remove: %v\n", err)
+				os.Exit(1)
+			}
+			return
+		}
 		runUninstall(cmdArgs, *repoPath)
 	case "recover":
 		runRecover(cmdArgs)

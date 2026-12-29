@@ -10,12 +10,19 @@ import (
 
 func runAudit(args []string, repoDir string) {
 	if len(args) == 0 {
-		fmt.Fprintln(os.Stderr, "Usage: arise audit <plan|world|binary|python|perl> [options]")
+		fmt.Fprintln(os.Stderr, "Usage: arise audit <cleanup|dependencies|plan|world|binary|python|perl> [options]")
 		os.Exit(1)
 	}
 
 	auditType := args[0]
 	auditArgs := args[1:]
+	if auditType == "cleanup" || auditType == "dependencies" {
+		if err := auditCleanup(commandContext, auditType, auditArgs); err != nil {
+			fmt.Fprintf(os.Stderr, "audit %s: %v\n", auditType, err)
+			os.Exit(1)
+		}
+		return
+	}
 	if auditType == "plan" {
 		if code := runPlanAudit(commandContext, auditArgs, os.Stdout, os.Stderr); code != 0 {
 			os.Exit(code)

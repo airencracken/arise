@@ -370,3 +370,9 @@ func runtimeArch() string {
 		return strings.TrimSpace(runtime.GOARCH)
 	}
 }
+
+// SourceFlags returns the same enabled and declared flags as visibility queries.
+func SourceFlags(record *metadata.PackageMetadata, cfg *portage.Config) (map[string]bool, map[string]bool) {
+	slot := sourceSlot(record)
+	return sourceFlags(record, cfg, slot, cfg.StableKeywordFor(record.CPV(), slot, record.Repository, record.KEYWORDS, cfg.MakeConf["ARCH"]))
+}

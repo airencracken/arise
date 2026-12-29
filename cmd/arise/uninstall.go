@@ -125,6 +125,19 @@ func runUninstall(args []string, repoDir string) {
 		fmt.Fprintln(os.Stderr, "uninstall: package state or policy changed after approval")
 		os.Exit(1)
 	}
+	if err := executeUninstall(repoDir, vdbPaths, saved, result, planSHA256, nil); err != nil {
+		var committed *merge.PostCommitError
+		if errors.As(err, &committed) {
+			fmt.Fprintln(os.Stderr, err)
+		} else {
+			printCommandError(os.Stderr, "uninstall", err, *verbose)
+		}
+		os.Exit(1)
+	}
+}
+
+// Both callers hold the operation lock and have verified the complete order.
+func executeUninstall(repoDir string, vdbPaths []string, saved map[string]*rebuild.SavedRemoval, result *resolve.ResolveResult, planSHA256 string, cleanup *cleanupCommit) error {
 	// Check the whole batch before removing its first package. A legacy
 	// postrm may depend on an eclass which has changed since installation.
 	for index, path := range vdbPaths {
@@ -134,37 +147,38 @@ func runUninstall(args []string, repoDir string) {
 		cfg := buildRebuildConfig(repoDir, 0, nil, nil)
 		cfg.AllowLiveRoot = true
 		if err := rebuild.PreflightRemovalRecipe(commandContext, path, cfg); err != nil {
-			fmt.Fprintf(os.Stderr, "uninstall: no packages removed: %s: %v\n", result.Uninstall[index].Atom, err)
-			os.Exit(1)
+			return fmt.Errorf("no packages removed: %s: %v", result.Uninstall[index].Atom, err)
 		}
 	}
 	recoverySetID, err := recoveryset.NewID()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "uninstall: initialize recovery set: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("initialize recovery set: %v", err)
 	}
 	configurationFingerprint, err := binpkg.FingerprintConfiguration(*portageConfigRoot)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "uninstall: fingerprint Portage configuration: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("fingerprint Portage configuration: %v", err)
 	}
 	repositoryFingerprint, err := binpkg.FingerprintRepositoryIdentity(repoDir)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "uninstall: fingerprint repository identity: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("fingerprint repository identity: %v", err)
 	}
 	recoveryPath, err := publishUninstallRecoverySet(context.Background(), vdbPaths, recoveryset.Request{
-		Directory: filepath.Join(*binpkgDir, ".arise-recovery"),
-		SetID:     recoverySetID, OperationID: recoverySetID, PlanSHA256: planSHA256,
+		RequireRestorable: cleanup != nil,
+		Directory:         filepath.Join(*binpkgDir, ".arise-recovery"),
+		SetID:             recoverySetID, OperationID: recoverySetID, PlanSHA256: planSHA256,
 		RootDir:                  commandEnv("ROOT", "/"),
 		ConfigurationFingerprint: configurationFingerprint,
 		RepositoryFingerprint:    repositoryFingerprint,
 	}, recoveryset.Publish)
 	if err != nil {
-		printCommandError(os.Stderr, "uninstall: could not save rollback backups", err, *verbose)
-		os.Exit(1)
+		return fmt.Errorf("could not save rollback backups: %w", err)
 	}
 	fmt.Printf("Published complete pre-removal recovery set %s\n", recoveryPath)
+	if cleanup != nil {
+		if err := cleanup.recheck(); err != nil {
+			return errors.Join(fmt.Errorf("no packages removed after backup: %w", err), markRecoverySetOutcome(recoveryPath, err))
+		}
+	}
 	history := beginHistory("uninstall", len(vdbPaths))
 	for index, path := range vdbPaths {
 		cpv := result.Uninstall[index].Atom.CPV()
@@ -182,8 +196,7 @@ func runUninstall(args []string, repoDir string) {
 				fmt.Fprintf(os.Stderr, "uninstall: recovery set remains active: %v\n", statusErr)
 			}
 			finishHistory(history, err)
-			fmt.Fprintf(os.Stderr, "uninstall: prepare installed lifecycle for %s: %v\n", result.Uninstall[index].Atom, err)
-			os.Exit(1)
+			return fmt.Errorf("prepare installed lifecycle for %s: %v", result.Uninstall[index].Atom, err)
 		}
 		closed := false
 		var lifecycleErrors []error
@@ -218,23 +231,28 @@ func runUninstall(args []string, repoDir string) {
 				if statusErr := markRecoverySetOutcome(recoveryPath, committed); statusErr != nil {
 					fmt.Fprintf(os.Stderr, "uninstall: recovery set remains active: %v\n", statusErr)
 				}
-				fmt.Fprintf(os.Stderr, "Removed %s with a committed package journal, but lifecycle finalization failed: %v\n", result.Uninstall[index].Atom, committed)
-				os.Exit(1)
+				return fmt.Errorf("Removed %s with a committed package journal, but lifecycle finalization failed: %w", result.Uninstall[index].Atom, committed)
 			}
 			if statusErr := markRecoverySetOutcome(recoveryPath, err); statusErr != nil {
 				fmt.Fprintf(os.Stderr, "uninstall: recovery set remains active: %v\n", statusErr)
 			}
 			finishHistory(history, err)
-			fmt.Fprintf(os.Stderr, "uninstall: after %d/%d committed removals: %v\n", index, len(vdbPaths), err)
-			os.Exit(1)
+			return fmt.Errorf("after %d/%d committed removals: %v", index, len(vdbPaths), err)
 		}
 		history.Package(index+1, "uninstall", cpv, true)
 		fmt.Printf("Removed %s with a committed package journal.\n", result.Uninstall[index].Atom)
+	}
+	if cleanup != nil {
+		if err := cleanup.finish(); err != nil {
+			finishHistory(history, err)
+			return errors.Join(fmt.Errorf("packages removed, check world and recovery set %s: %w", recoveryPath, err), markRecoverySetOutcome(recoveryPath, err))
+		}
 	}
 	finishHistory(history, nil)
 	if err := markRecoverySetOutcome(recoveryPath, nil); err != nil {
 		fmt.Fprintf(os.Stderr, "uninstall: recovery set remains active pending explicit verification: %v\n", err)
 	}
+	return nil
 }
 
 // Resolve against installed state only. A package selects all matching
@@ -442,19 +460,7 @@ func uninstallConfig(config *portage.Config) resolve.ResolveConfig {
 }
 
 func checkUninstall(pkgs []vdb.Package, resolved []string, resolveCfg resolve.ResolveConfig, saved map[string]*rebuild.SavedRemoval) (*resolve.ResolveResult, error) {
-	// Only installed versions can satisfy the dependencies left by a removal.
-	// Preserve every slot and its recorded USE, dependencies, and phase state.
-	installed := make(graph.ResolverNodes, len(pkgs))
-	for _, pkg := range pkgs {
-		cp := pkg.CP()
-		node := installed[cp]
-		if node == nil {
-			node = &graph.PkgNode{}
-			installed[cp] = node
-		}
-		node.InstalledVersions = append(node.InstalledVersions, pkg)
-	}
-	resolveGraph := installed.ToResolveGraph()
+	resolveGraph := uninstallGraph(pkgs)
 	removals, err := prepareUninstallTargets(*vdbDir, resolved, resolveGraph, saved)
 	if err != nil {
 		return nil, err
@@ -472,4 +478,20 @@ func checkUninstall(pkgs []vdb.Package, resolved []string, resolveCfg resolve.Re
 		return nil, fmt.Errorf("whole-state verification failed: %v conflicts=%v", err, conflicts)
 	}
 	return result, nil
+}
+
+func uninstallGraph(pkgs []vdb.Package) *resolve.DepGraph {
+	// Only installed versions can satisfy the dependencies left by a removal.
+	// Preserve every slot and its recorded USE, dependencies, and phase state.
+	installed := make(graph.ResolverNodes, len(pkgs))
+	for _, pkg := range pkgs {
+		cp := pkg.CP()
+		node := installed[cp]
+		if node == nil {
+			node = &graph.PkgNode{}
+			installed[cp] = node
+		}
+		node.InstalledVersions = append(node.InstalledVersions, pkg)
+	}
+	return installed.ToResolveGraph()
 }

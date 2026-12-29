@@ -187,6 +187,14 @@ func TestAuditWorldLocalBinary(t *testing.T) {
 	if code := runWorldAudit(t.Context(), []string{"--binaries", "new"}, &out, &stderr, time.Now()); code != 0 || !strings.Contains(out.String(), "arise --pretend --usepkgonly --binpkg-respect-use --binpkg-dir '"+cache+"' =cat/new-2") {
 		t.Fatalf("%d %s %s", code, out.String(), stderr.String())
 	}
+	plan, pkgs, cfg, err := reviewCleanup(t.Context(), []string{"--after-deselect", "cat/new"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	impact, err := measureCleanup(t.Context(), pkgs, cfg, plan.Results)
+	if err != nil || impact.Cached != 1 {
+		t.Fatalf("exact local binary: %+v %v", impact, err)
+	}
 	if err := os.Symlink("/etc/passwd", filepath.Join(db, "cat/new-2/CFLAGS")); err != nil {
 		t.Fatal(err)
 	}

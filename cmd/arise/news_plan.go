@@ -192,7 +192,7 @@ func (p newsPlan) needsPreview() bool {
 	return false
 }
 
-func newsGraph(pkgs []vdb.Package) (graph.ResolverNodes, error) {
+func installedRecipeSnapshot(pkgs []vdb.Package) (graph.ResolverNodes, error) {
 	db, err := ingest.OpenReadOnlyDB(*dbPath)
 	if err != nil {
 		return nil, fmt.Errorf("open the package index (run arise index): %w", err)
@@ -241,7 +241,7 @@ func (p *newsPlan) preview(ctx context.Context, cfg *portage.Config, pkgs []vdb.
 					}
 				} else {
 					if nodes == nil && indexErr == nil {
-						nodes, indexErr = newsGraph(pkgs)
+						nodes, indexErr = installedRecipeSnapshot(pkgs)
 					}
 					if err = indexErr; err == nil {
 						actions, err = previewNewsOperation(ctx, base, nodes, *s)

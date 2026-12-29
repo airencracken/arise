@@ -159,6 +159,47 @@ func (ws *WorldSet) Save(path string) error {
 		return fmt.Errorf("world: cannot save nil WorldSet")
 	}
 
+	sorted := append([]string(nil), ws.Atoms...)
+	sort.Strings(sorted)
+	var text strings.Builder
+	for _, a := range sorted {
+		fmt.Fprintln(&text, a)
+	}
+	return saveText(path, text.String())
+}
+
+// DeselectLocked preserves comments, ordering, whitespace and unrelated
+// duplicates. The caller must hold the world lock until after the save.
+func DeselectLocked(path string, entries []string) error {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	remove := map[string]bool{}
+	for _, entry := range entries {
+		if entry == "" || strings.HasPrefix(entry, "#") {
+			return fmt.Errorf("invalid world selection %q", entry)
+		}
+		remove[entry] = false
+	}
+	var kept strings.Builder
+	for line := range strings.SplitAfterSeq(string(raw), "\n") {
+		entry := strings.TrimSpace(line)
+		if _, ok := remove[entry]; ok {
+			remove[entry] = true
+		} else {
+			kept.WriteString(line)
+		}
+	}
+	for _, entry := range entries {
+		if !remove[entry] {
+			return fmt.Errorf("missing world selection %q", entry)
+		}
+	}
+	return saveText(path, kept.String())
+}
+
+func saveText(path, text string) error {
 	directory := filepath.Dir(path)
 	mode := os.FileMode(0o644)
 	uid, gid := -1, -1
@@ -189,14 +230,8 @@ func (ws *WorldSet) Save(path string) error {
 		}
 	}
 
-	sorted := make([]string, len(ws.Atoms))
-	copy(sorted, ws.Atoms)
-	sort.Strings(sorted)
-
-	for _, a := range sorted {
-		if _, err := fmt.Fprintln(f, a); err != nil {
-			return fmt.Errorf("world: could not write to file %s: %w", path, err)
-		}
+	if _, err := f.WriteString(text); err != nil {
+		return fmt.Errorf("world: could not write to file %s: %w", path, err)
 	}
 	if err := f.Sync(); err != nil {
 		return fmt.Errorf("world: could not sync temporary file: %w", err)

@@ -702,3 +702,21 @@ func TestLongWorldUpdate(t *testing.T) {
 		t.Fatalf("world did not preserve both entries: %v", err)
 	}
 }
+
+func TestDeselectLockedPreservesUnrelatedLines(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "world")
+	raw := "# retained\ncat/app:1\n cat/app \n\ncat/app\ncat/other"
+	if err := os.WriteFile(path, []byte(raw), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := DeselectLocked(path, []string{"cat/app", "cat/missing"}); err == nil {
+		t.Fatal("missing entry accepted")
+	}
+	if err := DeselectLocked(path, []string{"cat/app"}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(path)
+	if err != nil || string(got) != "# retained\ncat/app:1\n\ncat/other" {
+		t.Fatalf("%q %v", got, err)
+	}
+}

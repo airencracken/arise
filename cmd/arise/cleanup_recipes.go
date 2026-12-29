@@ -15,6 +15,12 @@ import (
 // error. Only use a matching cache as a veto. Never source an ebuild or
 // require an index, a successful update, or even a surviving recipe.
 func guardCleanupRecipes(ctx context.Context, g *planvalidate.CleanupGraph, pkgs []vdb.Package) (int, error) {
+	return visitCleanupRecipes(ctx, pkgs, func(p vdb.Package, m metadata.PackageMetadata) {
+		g.GuardRecipe(p.CPV(), m.RDEPEND, m.PDEPEND, m.DEPEND, m.BDEPEND, m.IDEPEND)
+	})
+}
+
+func visitCleanupRecipes(ctx context.Context, pkgs []vdb.Package, visit func(vdb.Package, metadata.PackageMetadata)) (int, error) {
 	type cache struct {
 		path    string
 		digests *metadata.EclassDigests
@@ -61,7 +67,7 @@ func guardCleanupRecipes(ctx context.Context, g *planvalidate.CleanupGraph, pkgs
 			continue
 		}
 		matches++
-		g.GuardRecipe(p.CPV(), m.RDEPEND, m.PDEPEND, m.DEPEND, m.BDEPEND, m.IDEPEND)
+		visit(p, m)
 	}
 	return matches, nil
 }

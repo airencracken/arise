@@ -44,6 +44,10 @@ test-rescue-launch: build test-rescue-query
 test-resume-plan:
 	python3 -B scripts/test_resume_plan.py
 
+.PHONY: test-cleanup
+test-cleanup: build
+	python3 -B scripts/check-cleanup.py ./$(BINARY)
+
 .PHONY: test-strictness
 test-strictness: build
 	python3 -B scripts/check-strictness.py ./$(BINARY)

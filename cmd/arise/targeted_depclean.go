@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -246,6 +245,11 @@ func planDepclean(ctx context.Context, args []string) (cleanupPreview, error) {
 	if err != nil {
 		return cleanupPreview{}, err
 	}
+	return selectCleanup(ctx, args, pkgs, cfg)
+}
+
+func selectCleanup(ctx context.Context, args []string, pkgs []vdb.Package, cfg *portage.Config) (cleanupPreview, error) {
+
 	if len(args) == 0 {
 		return installedCleanupPreview(ctx, pkgs, cfg, nil)
 	}
@@ -271,25 +275,4 @@ func planDepclean(ctx context.Context, args []string) (cleanupPreview, error) {
 	p.Recipes = n
 	p.Scope = "targeted"
 	return p, err
-}
-
-func runDepclean(ctx context.Context, args []string) error {
-	if !*pretend {
-		return fmt.Errorf("cleanup is read-only. Use arise --pretend depclean [atom ...]")
-	}
-	p, err := planDepclean(ctx, args)
-	if err != nil {
-		return err
-	}
-	if *jsonOutput {
-		return json.NewEncoder(os.Stdout).Encode(struct {
-			Schema  int    `json:"schema"`
-			Command string `json:"command"`
-			Mode    string `json:"mode"`
-			cleanupPreview
-		}{1, "depclean", "preview", p})
-	}
-	p.print()
-	fmt.Println("Preview only. No packages or world entries were changed.")
-	return nil
 }

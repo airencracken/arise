@@ -38,7 +38,6 @@ import (
 	"github.com/airencracken/arise/internal/recoveryset"
 	"github.com/airencracken/arise/internal/resolve"
 	"github.com/airencracken/arise/internal/resolvertrace"
-	"github.com/airencracken/arise/internal/restartneeded"
 	"github.com/airencracken/arise/internal/world"
 )
 
@@ -1204,10 +1203,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 		if firstSet != "" {
 			executionProgress.message(">>> Original recovery set for this resume: " + firstSet)
 		}
-		var processesBefore map[int]restartneeded.Process
-		if filepath.Clean(rebuildCfg.RootDir) == string(filepath.Separator) {
-			processesBefore = restartneeded.Snapshot("/proc")
-		}
+		health := beginWorldHealth(execCtx, targets, cfg, rebuildCfg.RootDir)
 		executionResumePath := *resumeFile
 		var bookkeepingErr error
 		history := beginInstallHistory(cfg, len(result.Install)+len(result.Uninstall))
@@ -1322,11 +1318,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 		// Report this even when a later package failed: an earlier transaction may
 		// already have committed a replacement executable used by a critical
 		// daemon. The operator must see this before deciding whether to resume.
-		if processesBefore != nil {
-			if warning := restartneeded.Warning(restartneeded.NewlyDeleted(processesBefore, restartneeded.Snapshot("/proc")), *verbose); warning != "" {
-				fmt.Fprint(os.Stderr, warning)
-			}
-		}
+		health.checkProcesses(executionErr == nil)
 		if executionErr != nil {
 			if bookkeepingErr != nil {
 				printCommandError(os.Stderr, "arise: package transaction bookkeeping failed", &merge.PostCommitError{Err: executionErr}, *verbose)
@@ -1339,10 +1331,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 			printExecutionErrorWithOptions(os.Stderr, executionErr, *verbose)
 			os.Exit(1)
 		}
-		if cfg.BuildPkgOnly {
-			printSuccessfulExecution(os.Stdout, cfg, rebuildCfg, repoDir)
-			return
-		}
+		health.report(commandContext, os.Stdout)
 		printSuccessfulExecution(os.Stdout, cfg, rebuildCfg, repoDir)
 		return
 	}
@@ -1353,7 +1342,12 @@ func printResolutionWarnings(writer io.Writer, result *resolve.ResolveResult, ve
 	if result.DeferredUpdates != nil {
 		fmt.Fprintln(writer, "Run arise rescue cycles for a read-only rehearsal of a staged update.")
 	}
-	if verbose && result.DeferredUpdates != nil {
+	if d := result.DeferredUpdates; d != nil {
+		for _, id := range d.Packages {
+			if cause := d.Causes[id]; cause != "" {
+				fmt.Fprintf(writer, "  %s  %s\n", id, cause)
+			}
+		}
 		fmt.Fprintln(writer, "\nWhy the full update failed")
 		for _, reason := range result.DeferredUpdates.Reasons {
 			fmt.Fprintf(writer, "  %s\n", reason)
