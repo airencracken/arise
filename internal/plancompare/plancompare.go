@@ -18,26 +18,28 @@ type ariseJSONPlan struct {
 	Uninstall []ariseJSONAction `json:"uninstall"`
 }
 type ariseJSONAction struct {
-	Action      string   `json:"action"`
-	CPV         string   `json:"cpv"`
-	Slot        string   `json:"slot"`
-	Subslot     string   `json:"subslot"`
-	Repository  string   `json:"repository"`
-	MergeType   string   `json:"merge_type"`
-	UseEnabled  []string `json:"use_enabled"`
-	UseDisabled []string `json:"use_disabled"`
+	PhaseEnvRepair bool     `json:"phase_env_repair"`
+	Action         string   `json:"action"`
+	CPV            string   `json:"cpv"`
+	Slot           string   `json:"slot"`
+	Subslot        string   `json:"subslot"`
+	Repository     string   `json:"repository"`
+	MergeType      string   `json:"merge_type"`
+	UseEnabled     []string `json:"use_enabled"`
+	UseDisabled    []string `json:"use_disabled"`
 }
 
 type Action struct {
-	CP           string              `json:"cp"`
-	Version      string              `json:"version"`
-	Slot         string              `json:"slot,omitempty"`
-	Subslot      string              `json:"subslot,omitempty"`
-	Repository   string              `json:"repository,omitempty"`
-	Kind         string              `json:"kind"`
-	MergeType    string              `json:"merge_type,omitempty"`
-	Use          map[string][]string `json:"use,omitempty"`
-	EffectiveUse map[string]bool     `json:"effective_use,omitempty"`
+	PhaseEnvRepair bool                `json:"phase_env_repair,omitempty"`
+	CP             string              `json:"cp"`
+	Version        string              `json:"version"`
+	Slot           string              `json:"slot,omitempty"`
+	Subslot        string              `json:"subslot,omitempty"`
+	Repository     string              `json:"repository,omitempty"`
+	Kind           string              `json:"kind"`
+	MergeType      string              `json:"merge_type,omitempty"`
+	Use            map[string][]string `json:"use,omitempty"`
+	EffectiveUse   map[string]bool     `json:"effective_use,omitempty"`
 }
 
 func (a Action) Identity() string {
@@ -102,6 +104,7 @@ func ParseAriseJSON(output string) ([]Action, error) {
 			return nil, err
 		}
 		action.Kind = item.Action
+		action.PhaseEnvRepair = item.PhaseEnvRepair && item.Action == "reinstall"
 		action.MergeType = item.MergeType
 		if item.Slot != "" {
 			action.Slot = item.Slot

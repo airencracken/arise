@@ -16,6 +16,7 @@ import (
 // Store command outcomes alongside their normalized actions. An empty plan
 // from a failed command must stay inconclusive when replayed offline.
 type comparisonInputs struct {
+	SerialEmerge    bool                 `json:"serial_emerge,omitempty"`
 	AriseVerified   bool                 `json:"arise_verified"`
 	PortageResolved bool                 `json:"portage_resolved"`
 	Arise           []plancompare.Action `json:"arise"`
@@ -95,6 +96,10 @@ func replayCapture(dir string) (report, error) {
 func classifyCapture(inputs comparisonInputs, arise, portage plancompare.StateAssessment, policy plancompare.ClassificationPolicy) (plancompare.ClassifiedComparison, error) {
 	if !inputs.PortageResolved || !inputs.AriseVerified {
 		return plancompare.ClassifiedComparison{Class: plancompare.ClassInconclusive}, nil
+	}
+	// Legacy captures alphabetized actions. We cannot infer a serial order.
+	if !inputs.SerialEmerge && len(inputs.Portage) > 1 {
+		portage.Validated = false
 	}
 	return plancompare.ClassifyFinalStates(arise, portage, policy, plancompare.Compare(inputs.Arise, inputs.Portage))
 }

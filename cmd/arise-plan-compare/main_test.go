@@ -188,3 +188,65 @@ func TestComparisonUsesExecutableOperationRoutes(t *testing.T) {
 		}
 	}
 }
+
+// Reduced from the two pre-upgrade Mordor previews. Both tools rebuild
+// Eigen and Caddy. Only the extra Arise reinstalls count toward the gap.
+func TestMordorRepairReview(t *testing.T) {
+	a, err := plancompare.ParseAriseJSON(`{"schema":1,"actions":[
+		{"cpv":"dev-cpp/eigen-3.4.1-r1","slot":"3","subslot":"3.4","repository":"gentoo","action":"reinstall","phase_env_repair":true,"use_enabled":["llvm_slot_23"],"use_disabled":["llvm_slot_22"]},
+		{"cpv":"www-servers/caddy-2.11.9","repository":"gentoo","action":"reinstall"},
+		{"cpv":"dev-lang/rust-bin-1.99.1","slot":"1.99.1","repository":"gentoo","action":"install"},
+		{"cpv":"sys-apps/less-710","repository":"gentoo","action":"reinstall","phase_env_repair":true},
+		{"cpv":"sys-process/htop-3.5.3","repository":"gentoo","action":"reinstall","phase_env_repair":true}
+	]}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, err := plancompare.ParseEmerge(`[ebuild  rR    ] www-servers/caddy-2.11.9::gentoo
+[ebuild   R    ] dev-cpp/eigen-3.4.1-r1:3/3.4::gentoo LLVM_SLOT="23* -22*"
+[ebuild  NS    ] dev-lang/rust-bin-1.99.1:1.99.1::gentoo`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inputs := comparisonInputs{SerialEmerge: true, AriseVerified: true, PortageResolved: true, Arise: a, Portage: e}
+	state := plancompare.StateAssessment{Validated: true, Valid: true}
+	check := func(want string, repairs, unknown int) {
+		t.Helper()
+		c, err := classifyCapture(inputs, state, state, plancompare.ClassificationPolicy{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := buildReport(inputs, c, state, state)
+		if got.Review != want || got.IntentionalRepairs != repairs || got.UnexplainedActions != unknown {
+			t.Errorf("want %s, got %+v", want, got)
+		}
+	}
+	check("intentional", 2, 0)
+	inputs.SerialEmerge = false
+	check("inconclusive", 2, 0)
+	inputs.SerialEmerge = true
+	e[1].EffectiveUse["llvm_slot_23"] = false
+	check("unexplained", 2, 1)
+	for i := range a {
+		a[i].PhaseEnvRepair = false
+	}
+	check("unexplained", 0, 3)
+}
+
+func TestComparisonReviewRejectsUnprovenParity(t *testing.T) {
+	for _, tc := range []struct {
+		r    report
+		want string
+	}{
+		{report{Equivalent: true}, "match"},
+		{report{Equivalent: true, ActionDiagnosticsTruncated: true}, "inconclusive"},
+		{report{Equivalent: true, AriseCount: 1}, "unexplained"},
+		{report{ComparisonClass: plancompare.ClassAriseInvalidPortageValid}, "regression-candidate"},
+		{report{ComparisonClass: plancompare.ClassValidDivergence}, "unexplained"},
+	} {
+		tc.r.reviewDifferences(true)
+		if tc.r.Review != tc.want {
+			t.Errorf("want %s, got %+v", tc.want, tc.r)
+		}
+	}
+}

@@ -16,6 +16,9 @@ import (
 )
 
 type report struct {
+	Review                      string                        `json:"review"`
+	IntentionalRepairs          int                           `json:"intentional_repairs"`
+	UnexplainedActions          int                           `json:"unexplained_actions"`
 	ArisePreExisting            int                           `json:"arise_pre_existing"`
 	PortagePreExisting          int                           `json:"portage_pre_existing"`
 	AriseCount                  int                           `json:"arise_count"`
@@ -54,6 +57,7 @@ func main() {
 	withBdeps := flag.String("with-bdeps", "auto", "build dependency mode: y, n, or auto")
 	backtrack := flag.Int("backtrack", 20, "backtrack limit for both resolvers")
 	jsonOutput := flag.Bool("json", false, "emit JSON")
+	check := flag.Bool("check-differences", false, "require equivalent validated states and no unexplained action differences")
 	ariseStatePath := flag.String("arise-state", "", "versioned frozen Arise fixture and plan for independent final-state validation")
 	portageStatePath := flag.String("portage-state", "", "versioned frozen Portage fixture and plan for independent final-state validation")
 	policyPath := flag.String("classification-policy", "", "versioned required/optional/policy-equivalent classification policy")
@@ -63,7 +67,7 @@ func main() {
 	if *replayDir != "" {
 		flag.Visit(func(f *flag.Flag) {
 			switch f.Name {
-			case "json", "replay-dir":
+			case "json", "replay-dir", "check-differences":
 			default:
 				fatal(fmt.Errorf("--%s cannot be used with --replay-dir", f.Name))
 			}
@@ -75,7 +79,7 @@ func main() {
 		if err != nil {
 			fatal(err)
 		}
-		printReport(result, *jsonOutput)
+		printReport(result, *jsonOutput, *check)
 		return
 	}
 	if *withBdeps != "auto" && *withBdeps != "y" && *withBdeps != "n" {
@@ -144,7 +148,7 @@ func main() {
 	differences := plancompare.Compare(arisePlan, emergePlan)
 	ariseVerified := ariseResult.err == nil && parseAriseVerified(ariseResult.stdout)
 	portageResolved := emergeResult.err == nil && !looksUnresolved(emergeResult.stderr)
-	inputs := comparisonInputs{AriseVerified: ariseVerified, PortageResolved: portageResolved, Arise: arisePlan, Portage: emergePlan}
+	inputs := comparisonInputs{SerialEmerge: true, AriseVerified: ariseVerified, PortageResolved: portageResolved, Arise: arisePlan, Portage: emergePlan}
 	fixture, ariseValidationPlan, captured, captureErr := plancompare.ParseAriseValidation(ariseResult.stdout)
 	if captureErr != nil {
 		fatal(captureErr)
@@ -190,11 +194,11 @@ func main() {
 		fatal(err)
 	}
 	classified = requireResolvedCommands(classified, ariseVerified, portageResolved)
-	printReport(buildReport(inputs, classified, ariseAssessment, portageAssessment), *jsonOutput)
+	printReport(buildReport(inputs, classified, ariseAssessment, portageAssessment), *jsonOutput, *check)
 }
 
 func buildReport(inputs comparisonInputs, classified plancompare.ClassifiedComparison, ariseAssessment, portageAssessment plancompare.StateAssessment) report {
-	return report{
+	r := report{
 		ArisePreExisting: ariseAssessment.PreExisting, PortagePreExisting: portageAssessment.PreExisting,
 		AriseCount: len(inputs.Arise), EmergeCount: len(inputs.Portage),
 		AriseVerified: inputs.AriseVerified, PortageResolved: inputs.PortageResolved,
@@ -208,9 +212,36 @@ func buildReport(inputs comparisonInputs, classified plancompare.ClassifiedCompa
 		AriseValidationViolations:   ariseAssessment.Violations,
 		PortageValidationViolations: portageAssessment.Violations,
 	}
+	r.reviewDifferences(ariseAssessment.Validated && portageAssessment.Validated)
+	return r
 }
 
-func printReport(r report, jsonOutput bool) {
+func (r *report) reviewDifferences(validated bool) {
+	for _, d := range r.Differences {
+		if d.Kind == "only-arise" && d.Arise != nil && d.Arise.Kind == "reinstall" && d.Arise.PhaseEnvRepair {
+			r.IntentionalRepairs++
+		} else {
+			r.UnexplainedActions++
+		}
+	}
+	switch {
+	case !validated || r.ComparisonClass == plancompare.ClassInconclusive || r.ActionDiagnosticsTruncated || r.StateComparisonTruncated:
+		r.Review = "inconclusive"
+	case r.ComparisonClass == plancompare.ClassAriseInvalidPortageValid:
+		r.Review = "regression-candidate"
+	case !r.Equivalent || r.UnexplainedActions > 0 || r.AriseCount != r.EmergeCount+r.IntentionalRepairs:
+		r.Review = "unexplained"
+	case r.IntentionalRepairs > 0:
+		r.Review = "intentional"
+	default:
+		r.Review = "match"
+	}
+}
+
+func printReport(r report, jsonOutput, check bool) {
+	if check {
+		r.Accepted = r.Accepted && (r.Review == "match" || r.Review == "intentional")
+	}
 	if jsonOutput {
 		encoder := json.NewEncoder(os.Stdout)
 		encoder.SetIndent("", "  ")
@@ -221,6 +252,7 @@ func printReport(r report, jsonOutput bool) {
 		fmt.Printf("Arise actions: %d (verified: %t)\nPortage actions: %d (resolved: %t)\nClass: %s\nAccepted: %t\nAction diagnostics: %d\nFinal-state differences: %d\n",
 			r.AriseCount, r.AriseVerified, r.EmergeCount, r.PortageResolved,
 			r.ComparisonClass, r.Accepted, len(r.Differences), len(r.StateDifferences))
+		fmt.Printf("Review: %s (%d Arise build repairs, %d unexplained actions)\n", r.Review, r.IntentionalRepairs, r.UnexplainedActions)
 		if r.ArisePreExisting > 0 || r.PortagePreExisting > 0 {
 			fmt.Printf("Pre-existing validation issues remaining: Arise %d, Portage %d\n", r.ArisePreExisting, r.PortagePreExisting)
 		}
@@ -228,6 +260,9 @@ func printReport(r report, jsonOutput bool) {
 			fmt.Printf("  %-12s %s", difference.Kind, difference.Identity)
 			if difference.Arise != nil {
 				fmt.Printf("  arise=%s (%s)", difference.Arise.CPV(), difference.Arise.Kind)
+				if difference.Arise.PhaseEnvRepair {
+					fmt.Print(" [Arise build repair]")
+				}
 			}
 			if difference.Emerge != nil {
 				fmt.Printf("  emerge=%s (%s)", difference.Emerge.CPV(), difference.Emerge.Kind)

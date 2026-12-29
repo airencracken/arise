@@ -1,5 +1,38 @@
 # Test execution lanes
 
+## Compare installed systems with emerge
+
+Use an idle Gentoo root with a current Arise index. Repeat on each profile
+you support. Keep captures private since they include installed packages,
+USE flags, and selection policy. Choose a fresh directory each time.
+
+```sh
+make build
+go build -o ./arise-plan-compare ./cmd/arise-plan-compare
+./arise-plan-compare --arise ./arise --deep --newuse --check-differences --capture-dir ./world-before
+./arise-plan-compare --arise ./arise --deep --newuse --check-differences --target @system
+./arise-plan-compare --replay-dir ./world-before --check-differences --json
+```
+
+Both live commands run pretend plans. Offline replay verifies the capture
+and reruns validation without launching either manager. The comparison
+models the serial merge sequence printed by emerge with one job. It cannot
+establish what a parallel scheduler would do. Recapture older multi-action
+previews that lost the original order.
+
+With `--check-differences`, only `match` and `intentional` pass. Both require
+equivalent, independently validated final states. An intentional difference
+is an extra same-version Arise rebuild with a structured `phase_env_repair`
+marker. A shared reinstall never counts as extra. Older Arise binaries
+without the marker leave extra actions unexplained.
+
+Inspect `differences`, `state_differences`, and the validation violations
+in JSON for other results. A `regression-candidate` means only Arise failed
+independent validation. Confirm it against an earlier build on the same
+snapshot. A failed command, missing validation, or truncated comparison is
+inconclusive. Without the extra check, the existing acceptance policy can
+allow valid plans with different selections.
+
 ## Ordinary regression suite
 
 `make test` runs `go test ./...` and Bash worker syntax checks. It does not

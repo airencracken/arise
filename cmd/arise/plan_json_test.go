@@ -172,11 +172,17 @@ func TestPlanWarnsAboutPreExistingIssuesWithoutFixture(t *testing.T) {
 
 func TestPhaseRepairExplainsReinstallAndKeepsSelectionReason(t *testing.T) {
 	action := resolve.PkgAction{Atom: planTestAtom(t, "app-misc/demo-1"), Reason: "world target", Action: "reinstall", InstalledPhaseEnvABI: "4"}
+	if !previewActions([]resolve.PkgAction{action})[0].PhaseEnvRepair || jsonActions([]resolve.PkgAction{action})[0].PhaseEnvRepair {
+		t.Fatal("expected a repair annotation only in preview output")
+	}
 	got := jsonActions([]resolve.PkgAction{action})
 	if len(got) != 1 || !bytes.Contains([]byte(got[0].Reason), []byte("phase environment ABI")) || action.Reason != "world target" {
 		t.Fatalf("lost reason: %+v", got)
 	}
 	action.InstalledPhaseEnvABI = ""
+	if previewActions([]resolve.PkgAction{action})[0].PhaseEnvRepair {
+		t.Fatal("unmarked package reported as a repair")
+	}
 	if displayedActionReason(action) != action.Reason {
 		t.Fatal("unmarked artifact blamed for reinstall")
 	}
