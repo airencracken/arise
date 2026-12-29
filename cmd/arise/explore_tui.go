@@ -11,8 +11,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
-
-	"github.com/airencracken/arise/internal/color"
 )
 
 type experiment struct {
@@ -23,6 +21,7 @@ type experiment struct {
 var optimizations = []string{"", "-O2", "-O3", "-Os", "-Og"}
 
 type explorer struct {
+	terminalTheme
 	ctx                context.Context
 	session            *exploreSession
 	base, next         explorePlan
@@ -49,7 +48,7 @@ type previewReady struct {
 }
 
 func newExplorer(ctx context.Context, s *exploreSession, groups [][]useChoice, base, next explorePlan, draft useDraft) *explorer {
-	m := &explorer{ctx: ctx, session: s, base: base, next: next, groups: groups, width: 80, height: 24, edits: []experiment{{use: useDraft{}}}}
+	m := &explorer{terminalTheme: preferredTheme(), ctx: ctx, session: s, base: base, next: next, groups: groups, width: 80, height: 24, edits: []experiment{{use: useDraft{}}}}
 	if len(draft) > 0 {
 		m.edits = append(m.edits, experiment{use: draft})
 		m.index++
@@ -115,6 +114,8 @@ func (m *explorer) key(k string) tea.Cmd {
 	prev := m.draft()
 	edit := prev
 	switch k {
+	case "t":
+		m.cycle()
 	case "ctrl+c", "q", "esc":
 		if m.cancel != nil {
 			m.cancel()
@@ -229,12 +230,12 @@ func exploreSummary(p explorePlan) string {
 
 func (m *explorer) detailRows(width, rows int) []string {
 	if m.pending {
-		return []string{color.Yellow("Resolving changes...")}
+		return []string{m.warning("Resolving changes...")}
 	}
 	var lines []string
 	for _, line := range m.details {
 		for _, part := range strings.Split(ansi.Wrap(reportText(line), width, "/"), "\n") {
-			part = styleDetail(line, part)
+			part = m.styleDetail(line, part)
 			lines = append(lines, part)
 		}
 	}
@@ -262,7 +263,7 @@ func (m *explorer) render() string {
 		left = min(40, w*2/5)
 	}
 	title := m.paneTitle(flags, wide, left)
-	lines = append(lines, terminalSection(w, title))
+	lines = append(lines, m.terminalSection(w, title))
 	rows := h - 10
 	var details []string
 	if wide || !flags {
@@ -277,7 +278,7 @@ func (m *explorer) render() string {
 		if flags || wide {
 			line = m.flagRow(i, rows, flags)
 			if wide {
-				line = terminalCell(line, left) + paint(terminalMuted, "│ ")
+				line = terminalCell(line, left) + m.muted("│ ")
 			}
 		}
 		if i < len(details) {
@@ -363,21 +364,21 @@ func (m *explorer) compilerDraft() string {
 }
 
 func (m *explorer) header() []string {
-	state := color.BoldGreen(fmt.Sprintf("verified %d ms", m.next.ElapsedMS))
+	state := m.positive(fmt.Sprintf("verified %d ms", m.next.ElapsedMS))
 	summary := exploreSummary(m.next)
 	if m.pending {
-		state = color.Yellow("solving")
+		state = m.warning("solving")
 		summary = "..."
 	} else if m.next.Problem != "" {
-		state = color.BoldRed("blocked")
+		state = m.danger("blocked")
 	}
 	cflags := m.compilerDraft()
 	lines := []string{
-		terminalTitle(m.width, "EXPLORE  "+reportText(m.session.target), state+"   read-only"),
-		paint(terminalMuted, "          Builds, removals, download, serial merge time (known/total)"),
-		paint(terminalMuted, " Original  ") + exploreSummary(m.base),
-		paint(terminalAccent, " Preview   ") + summary,
-		paint(terminalMuted, " CFLAGS draft only  ") + reportText(cflags),
+		m.terminalTitle(m.width, "EXPLORE  "+reportText(m.session.target), state+"   read-only"),
+		m.muted("          Builds, removals, download, serial merge time (known/total)"),
+		m.muted(" Original  ") + exploreSummary(m.base),
+		m.accent(" Preview   ") + summary,
+		m.muted(" CFLAGS draft only  ") + reportText(cflags),
 	}
 	return lines
 }
@@ -413,7 +414,7 @@ func (m *explorer) flagRow(i, rows int, flags bool) string {
 		}
 		line += reportText(c.key.flag) + " " + c.lock
 		if idx == m.row && flags {
-			line = paint(terminalSelection, ">"+line[1:])
+			line = m.selected(">" + line[1:])
 		}
 	}
 	return line
@@ -437,13 +438,13 @@ func (m *explorer) footer(flags bool) []string {
 			status = "No match  /" + m.query
 		}
 	}
-	exportHint := terminalKeys("g", "DOT", "m", "Mermaid") + paint(terminalMuted, "   Export ends the session")
+	exportHint := m.terminalKeys("g", "DOT", "m", "Mermaid") + m.muted("   Export ends the session")
 	if !m.pending && m.next.Removals > 0 {
 		exportHint = "Graph export unavailable for removals"
 	}
-	lines = append(lines, color.BoldYellow(status),
-		terminalKeys("h/l", "package", "j/k", "move", "/", "find", "Space", "toggle", "Tab", "pane"),
-		terminalKeys("q", "quit", "u", "undo", "y", "redo", "r", "reset", "c", "CFLAGS"),
+	lines = append(lines, m.warning(status),
+		m.terminalKeys("h/l", "package", "j/k", "move", "/", "find", "Space", "toggle", "Tab", "pane"),
+		m.terminalKeys("q", "quit", "t", m.palette().name, "u", "undo", "y", "redo", "r", "reset", "c", "CFLAGS"),
 		exportHint)
 	return lines
 }
@@ -474,14 +475,14 @@ func (m *explorer) changes() []string {
 	return lines
 }
 
-func styleDetail(line, part string) string {
+func (m terminalTheme) styleDetail(line, part string) string {
 	switch {
 	case strings.HasPrefix(line, "Blocked"), strings.HasPrefix(line, "- "):
-		part = color.BoldRed(part)
+		part = m.danger(part)
 	case strings.HasPrefix(line, "+ "):
-		part = color.Green(part)
+		part = m.positive(part)
 	case strings.HasPrefix(line, "Warning"), strings.HasPrefix(line, "~ "):
-		part = color.Yellow(part)
+		part = m.warning(part)
 	}
 	return part
 }

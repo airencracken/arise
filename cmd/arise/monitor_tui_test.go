@@ -128,7 +128,7 @@ func TestMonitorRejectsRedirectAndMixedJSON(t *testing.T) {
 }
 
 func TestMonitorPermissionGuidance(t *testing.T) {
-	lines := monitorError(&os.PathError{Op: "open", Path: "/var/log/emerge.log", Err: os.ErrPermission}, 42)
+	lines := terminalTheme(0).monitorError(&os.PathError{Op: "open", Path: "/var/log/emerge.log", Err: os.ErrPermission}, 42)
 	text := strings.Join(lines, " ")
 	for _, phrase := range []string{"permission denied", "--log", "log access"} {
 		if !strings.Contains(text, phrase) {

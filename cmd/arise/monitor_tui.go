@@ -16,7 +16,6 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"golang.org/x/term"
 
-	"github.com/airencracken/arise/internal/color"
 	"github.com/airencracken/arise/internal/mergehistory"
 )
 
@@ -28,7 +27,7 @@ func runMonitor(ctx context.Context, out, diag io.Writer, proc string, logs, pat
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	source := &monitorSource{proc: proc, logs: logs, patterns: patterns, opts: opts}
-	m := &mergeMonitor{ctx: ctx, source: source, width: 80, height: 24}
+	m := &mergeMonitor{terminalTheme: preferredTheme(), ctx: ctx, source: source, width: 80, height: 24}
 	if _, err := tea.NewProgram(m, tea.WithContext(ctx)).Run(); err != nil {
 		fmt.Fprintln(diag, "history:", err)
 		return 1
@@ -110,12 +109,14 @@ func (s *monitorSource) sample(ctx context.Context, at time.Time) monitorFrame {
 }
 
 type mergeMonitor struct {
+	terminalTheme
 	ctx              context.Context
 	source           *monitorSource
 	width, height    int
 	frame            monitorFrame
 	selected, offset int
 	history          bool
+	chart            *timingChart
 }
 
 func (m *mergeMonitor) refresh(delay time.Duration) tea.Cmd {
@@ -142,9 +143,16 @@ func (m *mergeMonitor) accept(f monitorFrame) {
 	}
 	m.frame = f
 	m.move(0)
+	if m.chart != nil {
+		m.chart.update(f.recent)
+	}
 }
 
 func (m *mergeMonitor) move(step int) {
+	if m.chart != nil && step != 0 {
+		m.chart.scroll(step)
+		return
+	}
 	if m.history || len(m.frame.jobs) == 0 {
 		m.offset += step
 	} else {
@@ -163,16 +171,30 @@ func (m *mergeMonitor) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, m.refresh(2 * time.Second)
 	case tea.KeyPressMsg:
 		switch v.String() {
-		case "esc", "ctrl+c", "q":
+		case "t":
+			m.cycle()
+		case "enter":
+			m.toggleChart()
+		case "esc":
+			if m.chart == nil {
+				return m, tea.Quit
+			}
+			m.chart = nil
+		case "ctrl+c", "q":
 			return m, tea.Quit
 		case "tab":
+			m.chart = nil
 			m.history = !m.history
 		case "j", "down":
 			m.move(1)
 		case "k", "up":
 			m.move(-1)
 		case "home":
-			m.offset, m.selected = 0, 0
+			if m.chart != nil {
+				m.chart.offset = 0
+			} else {
+				m.offset, m.selected = 0, 0
+			}
 		case "pgdown":
 			m.move(max(1, m.height/2))
 		case "pgup":
@@ -194,38 +216,41 @@ func (m *mergeMonitor) render() string {
 		return ansi.Truncate("Resize to 42x14 or larger. q quits", max(w, 0), "")
 	}
 	f := m.frame
+	if m.chart != nil && f.err == nil {
+		return m.renderChart()
+	}
 	header := "LIVE MERGES"
 	if len(m.source.patterns) > 0 {
 		header += "  " + reportText(strings.Join(m.source.patterns, " "))
 	}
-	lines := []string{terminalTitle(w, header, monitorClock(f))}
+	lines := []string{m.terminalTitle(w, header, m.monitorClock(f))}
 	if f.load != "" {
-		lines = append(lines, paint(terminalMuted, " Host load   "+f.load))
+		lines = append(lines, m.muted(" Host load   "+f.load))
 	}
 	lines = append(lines, m.activeRows()...)
 	if f.limited {
-		lines = append(lines, color.Yellow(" Limited process access. Some jobs may be hidden."))
+		lines = append(lines, m.warning(" Limited process access. Some jobs may be hidden."))
 	}
 	lines = append(lines, m.recentRows(h-len(lines)-1)...)
 	for len(lines) < h-1 {
 		lines = append(lines, "")
 	}
-	lines = append(lines, terminalKeys("q", "quit", "j/k", "move", "Tab", "pane", "Home", "top"))
+	lines = append(lines, m.terminalKeys("q", "quit", "t", m.palette().name, "Enter", "chart", "j/k", "move", "Tab", "pane", "Home", "top"))
 	return terminalFrame(lines, w, h)
 }
 
-func monitorClock(f monitorFrame) string {
+func (m terminalTheme) monitorClock(f monitorFrame) string {
 	if f.at.IsZero() {
 		return "loading"
 	}
 	if f.err != nil {
-		return color.BoldRed("retrying")
+		return m.danger("retrying")
 	}
 	return f.at.Local().Format("15:04:05") + "   read-only"
 }
 
-func monitorError(err error, width int) []string {
-	lines := []string{color.BoldRed(" Could not refresh. Retrying in 2s.")}
+func (m terminalTheme) monitorError(err error, width int) []string {
+	lines := []string{m.danger(" Could not refresh. Retrying in 2s.")}
 	message := reportText(err.Error())
 	var pathErr *os.PathError
 	if errors.As(err, &pathErr) {
@@ -246,7 +271,7 @@ func (m *mergeMonitor) activeRows() []string {
 	f := m.frame
 	switch {
 	case f.err != nil:
-		return monitorError(f.err, m.width)
+		return m.monitorError(f.err, m.width)
 	case f.at.IsZero():
 		return []string{" Reading merge history and active build logs…"}
 	case len(f.jobs) == 0:
@@ -257,18 +282,18 @@ func (m *mergeMonitor) activeRows() []string {
 		title = "> " + title
 	}
 	job := f.jobs[m.selected]
-	lines := []string{terminalSection(m.width, title)}
+	lines := []string{m.terminalSection(m.width, title)}
 	// Always leave space for timing details and the quit binding.
 	count := min(len(f.jobs), max(1, (m.height-12)/2))
 	start := max(0, min(m.selected-count/2, len(f.jobs)-count))
 	for i := start; i < start+count; i++ {
-		lines = append(lines, jobRow(f.jobs[i], m.width, i == m.selected))
+		lines = append(lines, m.jobRow(f.jobs[i], m.width, i == m.selected))
 	}
-	lines = append(lines, jobTiming(job, f.at, m.width)...)
+	lines = append(lines, m.jobTiming(job, f.at, m.width)...)
 	return lines
 }
 
-func jobRow(job mergehistory.Current, width int, selected bool) string {
+func (m terminalTheme) jobRow(job mergehistory.Current, width int, selected bool) string {
 	label := job.CPV
 	if job.Repository != "" {
 		label += "::" + job.Repository
@@ -286,18 +311,18 @@ func jobRow(job mergehistory.Current, width int, selected bool) string {
 	}
 	row := terminalCell(marker+reportText(label), max(1, width-len(position))) + position
 	if selected {
-		return paint(terminalSelection, row)
+		return m.selected(row)
 	}
 	return row
 }
 
-func jobTiming(j mergehistory.Current, at time.Time, width int) []string {
+func (m terminalTheme) jobTiming(j mergehistory.Current, at time.Time, width int) []string {
 	elapsed := " Elapsed  " + compactHistoryDuration(j.Elapsed)
 	if j.Prediction == nil {
 		return []string{elapsed, " No previous successful timing. ETA unknown."}
 	}
 	p := j.Prediction
-	eta := jobETA(j, at)
+	eta := m.jobETA(j, at)
 	lines := []string{elapsed + "    " + eta}
 	if ansi.StringWidth(lines[0]) > width {
 		lines = []string{elapsed, " " + eta}
@@ -310,7 +335,7 @@ func jobTiming(j mergehistory.Current, at time.Time, width int) []string {
 	}
 	lines = append(lines, median)
 	if !j.Overdue && p.Seconds > 0 {
-		lines = append(lines, " "+timingBar(width-20, float64(j.Elapsed)/p.Seconds)+"  elapsed / median")
+		lines = append(lines, " "+m.timingBar(width-20, float64(j.Elapsed)/p.Seconds)+"  elapsed / median")
 	}
 	if d := j.Details; d != nil {
 		lines = append(lines, " Mean  "+compactEstimate(d.MeanSeconds)+"    P90  "+compactHistoryDuration(d.P90Seconds))
@@ -321,20 +346,20 @@ func jobTiming(j mergehistory.Current, at time.Time, width int) []string {
 	return lines
 }
 
-func jobETA(j mergehistory.Current, at time.Time) string {
+func (m terminalTheme) jobETA(j mergehistory.Current, at time.Time) string {
 	if j.Remaining != nil {
 		end := at.Add(time.Duration(*j.Remaining) * time.Second).Local()
-		return color.Green("~"+compactHistoryDuration(*j.Remaining)+" left") + "   finish near " + end.Format("15:04:05")
+		return m.positive("~"+compactHistoryDuration(*j.Remaining)+" left") + "   finish near " + end.Format("15:04:05")
 	}
 	if d := j.Details; d != nil && d.MedianLeft != nil {
-		return color.Yellow("Past median") + "   " + compactEstimate(*d.MedianLeft) + " left in " + reportCount(d.LongerRuns, "longer run") + " (median)"
+		return m.warning("Past median") + "   " + compactEstimate(*d.MedianLeft) + " left in " + reportCount(d.LongerRuns, "longer run") + " (median)"
 	}
-	return color.Yellow("Past median. ETA unknown.")
+	return m.warning("Past median. ETA unknown.")
 }
 
-func timingBar(width int, fraction float64) string {
+func (m terminalTheme) timingBar(width int, fraction float64) string {
 	full := min(width, max(0, int(fraction*float64(width))))
-	return paint(terminalAccent, strings.Repeat("━", full)) + paint(terminalMuted, strings.Repeat("─", width-full))
+	return m.accent(strings.Repeat("━", full)) + m.muted(strings.Repeat("─", width-full))
 }
 
 func (m *mergeMonitor) recentRows(room int) []string {
@@ -352,21 +377,15 @@ func (m *mergeMonitor) recentRows(room int) []string {
 	if len(entries) > 0 {
 		title += fmt.Sprintf("   %d of %d", m.offset+1, len(entries))
 	}
-	lines := []string{terminalSection(m.width, title)}
+	lines := []string{m.terminalSection(m.width, title)}
 	if len(entries) == 0 {
 		return append(lines, " No matching completions.")
 	}
-	for _, e := range entries[m.offset:min(len(entries), m.offset+room-1)] {
-		lines = append(lines, completionRow(m.width, e))
+	visible := entries[m.offset:min(len(entries), m.offset+room-1)]
+	peak := maxTiming(visible)
+	for i, e := range visible {
+		focus := i == 0 && (m.history || len(m.frame.jobs) == 0)
+		lines = append(lines, m.completionRow(m.width, e, peak, focus))
 	}
 	return lines
-}
-
-func completionRow(width int, e mergehistory.Event) string {
-	stamp := e.FinishedAt.Local().Format("Jan 02 15:04")
-	dur := "unknown"
-	if e.DurationSeconds != nil {
-		dur = compactHistoryDuration(*e.DurationSeconds)
-	}
-	return paint(terminalMuted, " "+stamp+"  ") + terminalCell(reportText(e.CPV), width-len(stamp)-len(dur)-4) + dur
 }

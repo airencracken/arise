@@ -464,6 +464,14 @@ Run @code{./arise-tui history --tui} in the optional terminal build to
 watch active merges and scroll through recent completions. The bar
 compares elapsed time with the historical median. Use Tab to switch
 panes, @kbd{j} and @kbd{k} to move, and @kbd{q} to quit.
+Press Enter to chart the selected package across versions in the same
+root and repository. Press Esc to return. In the monitor or explorer,
+press @kbd{t} to switch palettes. Choose a starting palette with
+@env{ARISE_TUI_THEME} (tide, ember, iris, paper, or mono).
+
+@example
+ARISE_TUI_THEME=iris ./arise-tui history --tui
+@end example
 
 Check live package timings from another terminal. Unfinished merges need a
 matching build log writer visible in @file{/proc}. Check elapsed time, the

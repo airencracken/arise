@@ -747,8 +747,12 @@ many of those runs finished within the specified positive duration
 In the optional terminal build, watch active merges and recent completions
 with \fBhistory \-\-tui\fR. The bar compares elapsed time with the historical
 median. Use Tab to switch panes, j and k to move, and q to quit.
+Press Enter for a chart of past merges of the selected package across
+versions in the same root and repository. Press Esc to return.
+Press t in the monitor or explorer to switch palettes. Choose a starting
+palette with ARISE_TUI_THEME (tide, ember, iris, paper, or mono).
 .nf
-\&./arise\-tui history \-\-tui
+ARISE_TUI_THEME=iris ./arise\-tui history \-\-tui
 arise history current
 arise history \-c clang
 arise history current \-\-details clang

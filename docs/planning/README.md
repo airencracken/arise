@@ -86,9 +86,20 @@ compiler progress. Past the median, the monitor shows how much longer
 previous runs took at that point, if any. Host load covers the whole
 machine. Use `arise --json history current` for a single sample.
 
+Select a job or completion and press Enter to chart that package across
+versions. The chart uses the same repository, root, and history filters.
+The trend runs from oldest to newest. Rows show the newest runs first,
+with durations scaled to the longest run. A gap means timing data is
+missing. Press Esc or Enter to return.
+
+Press `t` in the explorer or monitor to cycle through `tide` (default),
+`ember`, `iris`, `paper` (light background), and `mono`. To choose a
+starting palette, run `ARISE_TUI_THEME=iris ./arise-tui history --tui`.
+The palette respects `NO_COLOR` and `--color=n`.
+
 ## Packaging measurements
 
-On amd64 with Go 1.27.5, the stripped static UI adds about 1.46 MiB
+On amd64 with Go 1.27.5, the stripped static UI adds about 1.53 MiB
 to a 26.67 MiB binary. The default build excludes Bubble Tea and Lip
 Gloss. Both builds currently share a vendor archive, since Go vendors
 dependencies across build tags. A local trial grew from 2.26 to 3.06 MB
