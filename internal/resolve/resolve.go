@@ -309,6 +309,9 @@ type PkgAction struct {
 	IUse                 string // resolver-selected repository IUSE domain for VDB serialization
 	UseFlags             map[string]bool
 	InstalledPhaseEnvABI string `json:",omitempty"`
+	// NewSlot distinguishes a parallel install from the first install of
+	// this package in the action's root. It does not replace an occupant.
+	NewSlot bool `json:"-"`
 	// AlsoReplacesSlot names the old slot at this exact CPV when a
 	// distinct version already occupies the destination slot (PMS 11.1.2).
 	AlsoReplacesSlot     string
@@ -7646,11 +7649,13 @@ func (r *resolver) enrichInstalledActionContext(actions []PkgAction) {
 			versions = node.Versions
 		}
 		var selected, sameCPV *VersionInfo
+		otherSlot := false
 		for _, candidate := range versions {
 			if candidate == nil || !candidate.Installed || candidate.Version == nil {
 				continue
 			}
 			if action.Slot != "" && candidate.Slot != action.Slot {
+				otherSlot = true
 				if action.Atom.Version != nil && candidate.Version.Raw == action.Atom.Version.Raw {
 					sameCPV = candidate
 				}
@@ -7672,6 +7677,7 @@ func (r *resolver) enrichInstalledActionContext(actions []PkgAction) {
 				action.Action = "update"
 			}
 		}
+		action.NewSlot = action.Action == "install" && selected == nil && otherSlot
 		if selected == nil {
 			continue
 		}
@@ -8515,6 +8521,10 @@ func formatTreeRecurse(buf *strings.Builder, node *PkgNode, graph *DepGraph, pla
 
 	status := "N     "
 	switch action.Action {
+	case "install":
+		if action.NewSlot {
+			status = "NS    "
+		}
 	case "reinstall":
 		status = " R    "
 	case "update":

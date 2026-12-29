@@ -6,6 +6,7 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/color"
+	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/resolve"
 )
 
@@ -203,6 +204,44 @@ func TestPortageDowngradeTotals(t *testing.T) {
 		})
 		if !strings.Contains(got, tc.want) {
 			t.Errorf("totals %q, want %q", got, tc.want)
+		}
+	}
+}
+
+func TestActionTotalsDistinguishNewSlotsAndMarkedReinstalls(t *testing.T) {
+	install := resolve.PkgAction{Atom: planTestAtom(t, "cat/new-1"), Action: "install"}
+	slot := resolve.PkgAction{Atom: planTestAtom(t, "cat/kernel-2"), Action: "install", NewSlot: true}
+	if got := portageActionHeader(slot, false); got != "[ebuild  NS    ]" {
+		t.Errorf("new slot header %q", got)
+	}
+	graph := &resolve.DepGraph{Packages: map[string]*resolve.PkgNode{slot.Atom.CP(): {Atom: slot.Atom}}}
+	if got := resolve.FormatTree([]resolve.PkgAction{slot}, graph); !strings.HasPrefix(got, "[ebuild  NS    ] ") {
+		t.Errorf("new slot in tree %q", got)
+	}
+	reinstall := func(cpv, abi string) resolve.PkgAction {
+		return resolve.PkgAction{Atom: planTestAtom(t, cpv), Action: "reinstall", InstalledPhaseEnvABI: abi}
+	}
+	upgrade := outputTestAction(t)
+	upgrade.InstalledPhaseEnvABI = "7"
+	actions := []resolve.PkgAction{install, slot, upgrade, reinstall("cat/a-1", "4"), reinstall("cat/b-1", "7"),
+		reinstall("cat/c-1", ""), reinstall("cat/d-1", portage.PhaseEnvironmentABI)}
+	for _, tc := range []struct {
+		actions []resolve.PkgAction
+		fetch   bool
+		total   string
+		repairs string
+	}{
+		{actions, false, "7 packages (1 new, 1 upgrade, 1 in a new slot, 4 reinstalls)", "2 of 4 reinstalls"},
+		{actions[3:4], false, "1 package (1 reinstall)", "This reinstall replaces"},
+		{actions[5:], false, "2 packages (2 reinstalls)", ""},
+		{actions, true, "7 packages to fetch", ""},
+	} {
+		got, _ := captureInfoOutput(t, func() int {
+			printActionTotals(tc.actions, nil, tc.fetch)
+			return 0
+		})
+		if !strings.Contains(got, tc.total) || !strings.Contains(got, tc.repairs) || strings.Contains(got, "could skip patches") != (tc.repairs != "") {
+			t.Errorf("expected %q and %q, got %q", tc.total, tc.repairs, got)
 		}
 	}
 }

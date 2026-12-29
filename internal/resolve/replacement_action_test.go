@@ -38,6 +38,9 @@ func TestPMSDowngradePlan(t *testing.T) {
 				if oldSlot != "0" {
 					want, version = "install", ""
 				}
+				if got.NewSlot != (kind == "parallel-slot") {
+					t.Errorf("%s: new slot = %t", kind, got.NewSlot)
+				}
 				if got.Action != want || got.InstalledVersion != version || got.Atom.CPV() != "app-misc/demo-1-r1" || (got.MergeType == "binary") != (kind == "binary") {
 					t.Errorf("%s: %s %s [%s] via %s, want %s [%s]", kind, got.Action, got.Atom.CPV(), got.InstalledVersion, got.MergeType, want, version)
 				}
@@ -61,7 +64,7 @@ func TestPMSReplacementDomain(t *testing.T) {
 		}
 		r.enrichInstalledActionContext(actions)
 		a := actions[0]
-		if a.InstalledVersion != want || want != "" && a.Action != "update" || want == "" && a.Action != "install" {
+		if a.NewSlot || a.InstalledVersion != want || want != "" && a.Action != "update" || want == "" && a.Action != "install" {
 			t.Errorf("%s got %s [%s], want predecessor %q", domain, a.Action, a.InstalledVersion, want)
 		}
 	}

@@ -225,3 +225,28 @@ func TestDepartureCanKeepAnotherSlot(t *testing.T) {
 		}
 	}
 }
+
+func TestVimRemovalWarningDistinguishesInstalledNeedFromIncomingCore(t *testing.T) {
+	g := makeGraph()
+	for _, cp := range []string{"app-editors/vim", "app-editors/vim-core"} {
+		old := pkg(g, cp, "9.2.1275", "0", "0", true, nil)
+		old.InstalledEAPI, old.InstalledDepsKnown = "8", true
+		next := pkg(g, cp, "9.2.1342", "0", "0", false, nil)
+		next.EAPI, next.DependencyMetadataKnown = "8", true
+		if cp == "app-editors/vim" {
+			old.InstalledRdepend = "~app-editors/vim-core-9.2.1275"
+			next.Depend = "~app-editors/vim-core-9.2.1342"
+			next.Rdepend = next.Depend
+		}
+	}
+	cfg := strictnessConfig(StrictnessPortage)
+	cfg.Update, cfg.Deep, cfg.NewUse = true, true, true
+	plan, err := Resolve(g, []string{"app-editors/vim"}, cfg)
+	if err != nil || !plan.Verified || len(plan.Install) != 2 || plan.Install[0].Atom.CP() != "app-editors/vim-core" {
+		t.Fatalf("expected a verified core-first upgrade: %v %+v", err, plan)
+	}
+	const want = "The removal hooks of app-editors/vim-9.2.1275 may need ~app-editors/vim-core-9.2.1275. This plan installs app-editors/vim-core-9.2.1342 first."
+	if !slices.Equal(plan.Warnings, []string{want}) {
+		t.Fatalf("misleading Vim warning: %v", plan.Warnings)
+	}
+}

@@ -81,7 +81,7 @@ pkg_prerm() { has_version =app-misc/charlie-1 || die "lost old provider"; }''')
             raise RuntimeError(f"unsafe replacement attempted for {name}")
     # The default follows emerge: warn first, replace the provider, and finish
     # the upgrade even though the old package's removal hook then fails.
-    warning = "removal hooks of app-misc/bravo-1 may need packages that are replaced first: app-misc/charlie-2"
+    warning = "removal hooks of app-misc/bravo-1 may need =app-misc/charlie-1. This plan installs app-misc/charlie-2 first."
     exact = ["=app-misc/bravo-2", "=app-misc/charlie-2"]
     for command in (["solve"], ["rescue", "plan"], ["--pretend", "rescue", "apply"]):
         text = run(["/arise", *command, *exact], 0)
@@ -91,9 +91,17 @@ pkg_prerm() { has_version =app-misc/charlie-1 || die "lost old provider"; }''')
         warnings = document["stages"][0].get("warnings", [])
         if warning not in text or warnings.count("The " + warning) != 1:
             raise RuntimeError((text, warnings))
+    footer = "Preview complete. No packages were changed."
+    if footer in arise("--quiet", "--pretend", "--update", *pair):
+        raise RuntimeError("quiet preview printed the footer")
+    preview = json.loads(arise("--json", "--pretend", "--update", *pair))
+    if not preview["complete"] or preview["warnings"].count("The " + warning) != 1:
+        raise RuntimeError(preview)
     for flags in (["--pretend"], []):
         output = arise(*flags, "--update", *pair)
         if warning not in output or not flags and "lost old provider" not in output:
+            raise RuntimeError(output)
+        if output.rstrip().endswith(footer) != bool(flags):
             raise RuntimeError(output)
     for name in ("bravo", "charlie"):
         if (vdb / f"{name}-1").exists() or not (vdb / f"{name}-2/CONTENTS").exists():

@@ -1038,6 +1038,9 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 
 	// Pretend is a read-only operation and must work for unprivileged users.
 	if cfg.Pretend {
+		if !cfg.Quiet {
+			fmt.Println("\nPreview complete. No packages were changed.")
+		}
 		return
 	}
 	if err := planExecutionVerificationError(result); err != nil {
@@ -1576,6 +1579,9 @@ func portageActionHeader(action resolve.PkgAction, fetchOnly bool) string {
 	switch action.Action {
 	case "install":
 		attributes[1] = color.PortageGreen("N")
+		if action.NewSlot {
+			attributes[2] = color.PortageGreen("S")
+		}
 	case "reinstall":
 		attributes[2] = color.PortageYellow("R")
 	case "update":
@@ -2037,11 +2043,17 @@ func planActionDownloadSizes(actions []resolve.PkgAction, distdir string, verbos
 
 func printActionTotals(actions []resolve.PkgAction, downloadSizes map[string]int64, fetchOnly bool) {
 	counts := make(map[string]int)
+	repairs := 0
 	var downloadBytes int64
 	for _, action := range actions {
 		kind := action.Action
-		if kind == "update" && actionIsDowngrade(action) {
+		switch {
+		case kind == "update" && actionIsDowngrade(action):
 			kind = "downgrade"
+		case kind == "install" && action.NewSlot:
+			kind = "slot"
+		case hasIncompatibleBuildMarker(action):
+			repairs++
 		}
 		counts[kind]++
 		if !fetchOnly && action.Interactive() {
@@ -2054,9 +2066,20 @@ func printActionTotals(actions []resolve.PkgAction, downloadSizes map[string]int
 		packageWord = "package"
 	}
 	var details []string
-	for _, entry := range []struct{ action, label string }{{"install", "new"}, {"update", "upgrade"}, {"downgrade", "downgrade"}, {"reinstall", "reinstall"}, {"interactive", "interactive"}} {
+	for _, entry := range []struct{ action, singular, plural string }{
+		{"install", "new", "new"},
+		{"update", "upgrade", "upgrades"},
+		{"downgrade", "downgrade", "downgrades"},
+		{"slot", "in a new slot", "in new slots"},
+		{"reinstall", "reinstall", "reinstalls"},
+		{"interactive", "interactive", "interactive"},
+	} {
 		if count := counts[entry.action]; count > 0 {
-			details = append(details, fmt.Sprintf("%d %s", count, entry.label))
+			label := entry.plural
+			if count == 1 {
+				label = entry.singular
+			}
+			details = append(details, fmt.Sprintf("%d %s", count, label))
 		}
 	}
 	fmt.Printf("Total: %d %s", len(actions), packageWord)
@@ -2066,6 +2089,14 @@ func printActionTotals(actions []resolve.PkgAction, downloadSizes map[string]int
 		fmt.Printf(" (%s)", strings.Join(details, ", "))
 	}
 	fmt.Printf(", Size of downloads: %s KiB\n", formatInteger((downloadBytes+1023)/1024))
+	if !fetchOnly && repairs > 0 {
+		if counts["reinstall"] == 1 {
+			fmt.Print("This reinstall replaces a package built by an incompatible Arise worker.")
+		} else {
+			fmt.Printf("%d of %d reinstalls replace packages built by incompatible Arise workers.", repairs, counts["reinstall"])
+		}
+		fmt.Println(" Older workers could skip patches or install steps.")
+	}
 }
 
 func formatInteger(value int64) string {
@@ -2088,13 +2119,17 @@ func printSuccessfulExecution(writer io.Writer, cfg resolve.ResolveConfig, rebui
 	fmt.Fprintln(writer, "All package transactions committed successfully.")
 }
 
+func hasIncompatibleBuildMarker(action resolve.PkgAction) bool {
+	abi := action.InstalledPhaseEnvABI
+	return action.Action == "reinstall" && abi != "" && !portage.PhaseEnvironmentABICompatible(abi)
+}
+
 // Preserve the original target reason for selection and world bookkeeping.
 func displayedActionReason(action resolve.PkgAction) string {
-	abi := action.InstalledPhaseEnvABI
-	if action.Action != "reinstall" || abi == "" || portage.PhaseEnvironmentABICompatible(abi) {
+	if !hasIncompatibleBuildMarker(action) {
 		return action.Reason
 	}
-	detail := fmt.Sprintf("Arise phase environment ABI %q differs from %s", abi, portage.PhaseEnvironmentABI)
+	detail := fmt.Sprintf("Arise phase environment ABI %q differs from %s", action.InstalledPhaseEnvABI, portage.PhaseEnvironmentABI)
 	if action.Reason == "" {
 		return detail
 	}

@@ -164,7 +164,7 @@ func (d *departureCheck) check(p departingPackage) {
 		}
 		return
 	}
-	var lost []string
+	var requirements, replacements []string
 	for _, dep := range field.deps {
 		// A strong blocker forbids overlap even without removal hooks.
 		// Preserve the entire choice containing it, including alternatives.
@@ -188,16 +188,19 @@ func (d *departureCheck) check(p departingPackage) {
 			continue
 		}
 		if d.mayLoseProvider(dep, waits) {
-			lost = append(lost, d.lostProviders(waits)...)
+			requirements = append(requirements, dep.choiceLabel())
+			replacements = append(replacements, d.lostProviders(waits)...)
 			continue
 		}
 		for _, provider := range waits {
 			d.require(p, dep, provider)
 		}
 	}
-	if len(lost) > 0 {
-		slices.Sort(lost)
-		r.warnings = append(r.warnings, fmt.Sprintf(RemovalWarningPrefix+"%s-%s may need packages that are replaced first: %s", p.node.Atom.CP(), p.old.Version.Raw, strings.Join(slices.Compact(lost), ", ")))
+	if len(replacements) > 0 {
+		slices.Sort(requirements)
+		slices.Sort(replacements)
+		r.warnings = append(r.warnings, fmt.Sprintf(RemovalWarningPrefix+"%s-%s may need %s. This plan installs %s first.",
+			p.node.Atom.CP(), p.old.Version.Raw, strings.Join(slices.Compact(requirements), ", "), strings.Join(slices.Compact(replacements), ", ")))
 	}
 }
 
