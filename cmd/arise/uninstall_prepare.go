@@ -78,3 +78,15 @@ func removePreexistingUninstallConflicts(result, baseline *resolve.ResolveResult
 		result.Warnings = append(result.Warnings, fmt.Sprintf("%d pre-existing verification conflict(s) unchanged by removal", len(baseline.Conflicts)))
 	}
 }
+
+// A flag promising a non-installing operation must never fall through to
+// the normal removal path, including when a saved approval is present.
+func checkRemovalMode(command string) error {
+	switch command {
+	case "uninstall", "unmerge", "remove", "depclean":
+		if *preflightOnly || *fetchOnly || *buildPkgOnly || *onlydeps {
+			return fmt.Errorf("%s: --preflight-only, --fetchonly, --buildpkgonly, and --onlydeps are install options. Use --pretend to preview removal", command)
+		}
+	}
+	return nil
+}

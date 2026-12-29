@@ -334,6 +334,10 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
+	if err := checkRemovalMode(cmd); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
 	if *jsonOutput && cmd == "search" {
 		*searchJSON = true
 	}

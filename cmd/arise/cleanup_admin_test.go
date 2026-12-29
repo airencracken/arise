@@ -157,3 +157,19 @@ func TestWhyKeepAlreadyBrokenChoice(t *testing.T) {
 		t.Fatalf("confused old damage with new requirements: %+v %v", r, err)
 	}
 }
+
+func TestRemovalNeverIgnoresInstallOnlyModes(t *testing.T) {
+	for _, value := range []*bool{preflightOnly, fetchOnly, buildPkgOnly, onlydeps} {
+		before := *value
+		*value = true
+		for _, cmd := range []string{"uninstall", "unmerge", "remove", "depclean"} {
+			if err := checkRemovalMode(cmd); err == nil || !strings.Contains(err.Error(), "--pretend") {
+				t.Errorf("%s: %v", cmd, err)
+			}
+		}
+		if err := checkRemovalMode("install"); err != nil {
+			t.Error(err)
+		}
+		*value = before
+	}
+}

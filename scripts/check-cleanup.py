@@ -48,6 +48,9 @@ pkg_postrm() {
     dep = db / (other + "-1") / "RDEPEND"
     write(dep, "app-misc/missing\n")
     run(["/arise", *remove], 1)
+    for flag in ["--preflight-only", "--fetchonly", "--buildpkgonly", "--onlydeps"]:
+        refusal = run(["/arise", flag, "uninstall", other], 2)
+        assert "--pretend" in refusal and (db / (other + "-1")).exists(), refusal
     run(["/arise", "--pretend", "--save-plan", "/review.json", *remove], 0)
     plan = json.loads((root / "review.json").read_text())
     assert plan["complete"] and plan["targets"] == ["=" + p + "-1" for p in [app, private]], plan
@@ -58,6 +61,8 @@ pkg_postrm() {
         assert world.read_text().strip() == app
     else:
         run([*approved, "depclean"], 1)
+        run([*approved, "--preflight-only", *remove], 2)
+        assert world.read_text().strip() == app and (db / (app + "-1")).exists()
         write(dep, private + "\n")
         run([*approved, *remove], 1)
         assert world.read_text().strip() == app and (db / (app + "-1")).exists()
