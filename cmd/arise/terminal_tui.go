@@ -62,6 +62,8 @@ func (t terminalTheme) palette() palette {
 	return palettes[t]
 }
 
+func (t terminalTheme) themeLabel() string { return "Theme: " + t.palette().name }
+
 func (t terminalTheme) paint(style lipgloss.Style, text string) string {
 	if t.palette().name == "mono" {
 		return text
@@ -83,7 +85,7 @@ func terminalCell(s string, width int) string {
 
 func (t terminalTheme) terminalTitle(width int, name, status string) string {
 	logo := t.paint(t.palette().brand, " ARISE ") + "  " + t.accent(name)
-	return terminalCell(logo, width-ansi.StringWidth(status)-1) + status
+	return terminalCell(logo, width-ansi.StringWidth(status)-1) + " " + status
 }
 
 func (t terminalTheme) terminalSection(width int, title string) string {
@@ -92,11 +94,15 @@ func (t terminalTheme) terminalSection(width int, title string) string {
 }
 
 func (t terminalTheme) terminalKeys(bindings ...string) string {
+	return t.keyLine("   ", bindings...)
+}
+
+func (t terminalTheme) keyLine(gap string, bindings ...string) string {
 	var items []string
 	for i := 0; i+1 < len(bindings); i += 2 {
 		items = append(items, t.accent(bindings[i])+" "+bindings[i+1])
 	}
-	return " " + strings.Join(items, "   ")
+	return " " + strings.Join(items, gap)
 }
 
 func terminalFrame(lines []string, width, height int) string {
@@ -157,6 +163,6 @@ func (t terminalTheme) shortcuts(w, h int, title string, keys ...string) string 
 	for len(lines) < h-1 {
 		lines = append(lines, "")
 	}
-	lines = append(lines, t.terminalKeys("Esc", "back", "t", t.palette().name, "q", "quit"))
+	lines = append(lines, t.terminalKeys("Esc", "back", "t", t.themeLabel(), "q", "quit"))
 	return terminalFrame(lines, w, h)
 }

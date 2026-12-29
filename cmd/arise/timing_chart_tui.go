@@ -175,6 +175,6 @@ func (m *mergeMonitor) renderChart() string {
 	for len(lines) < h-1 {
 		lines = append(lines, "")
 	}
-	lines = append(lines, m.terminalKeys("Esc", "back", "?", "help", "q", "quit", "t", m.palette().name, "j/k", "scroll"))
+	lines = append(lines, m.terminalKeys("Esc", "back", "?", "help", "q", "quit", "t", m.themeLabel(), "j/k", "scroll"))
 	return terminalFrame(lines, w, h)
 }

@@ -6,11 +6,13 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/airencracken/arise/internal/mergehistory"
+	"github.com/airencracken/arise/internal/vdb"
 	"golang.org/x/term"
 )
 
@@ -27,6 +29,11 @@ type deskAction struct {
 	target     screenRequest
 }
 type deskPage struct {
+	ranked                   []int
+	pinned                   int
+	order                    deskOrder
+	columns                  []sortColumn
+	builds                   map[string]vdb.Package
 	comparison               *diffLayout
 	overview                 string
 	recent                   []deskPage
@@ -87,7 +94,11 @@ func (p *deskPage) refilter() {
 	p.visible = p.visible[:0]
 	q := strings.ToLower(p.filter)
 	var buckets [4][]int
-	for i, r := range p.rows {
+	for i := range p.rows {
+		if p.ranked != nil {
+			i = p.ranked[i]
+		}
+		r := &p.rows[i]
 		if p.localOnly && !r.local {
 			continue
 		}
@@ -96,6 +107,12 @@ func (p *deskPage) refilter() {
 			continue
 		}
 		name := strings.ToLower(r.name)
+		if p.ranked != nil {
+			if strings.Contains(name, q) || p.request.name != "search" && (strings.Contains(strings.ToLower(r.tag), q) || strings.Contains(strings.ToLower(r.text), q)) {
+				p.visible = append(p.visible, i)
+			}
+			continue
+		}
 		_, suffix, _ := strings.Cut(name, "/")
 		switch {
 		case name == q || suffix == q:
@@ -205,7 +222,23 @@ func (m *dashboard) open(req screenRequest) tea.Cmd {
 	return m.load(req, false)
 }
 func (m *dashboard) load(req screenRequest, fetch bool) tea.Cmd {
+	var order deskOrder
+	if m.page.request == req {
+		order = m.page.order
+	}
+	return m.loadOrdered(req, fetch, order)
+}
+
+func (m *dashboard) loadOrdered(req screenRequest, fetch bool, order deskOrder) tea.Cmd {
 	catalog := m.catalog
+	var snapshot *deskPage
+	if m.page.request == req && order != m.page.order {
+		page := m.page
+		page.columns = slices.Clone(page.columns)
+		page.visible = nil
+		page.recent = nil
+		snapshot = &page
+	}
 	m.stop()
 	m.notice = ""
 	ctx, cancel := context.WithCancel(m.ctx)
@@ -228,7 +261,9 @@ func (m *dashboard) load(req screenRequest, fetch bool) tea.Cmd {
 		if req.name == "explore" {
 			out.explorer, out.err = deskExplore(ctx, req)
 		} else {
-			if req.name == "overlays" {
+			if snapshot != nil {
+				out.page = *snapshot
+			} else if req.name == "overlays" {
 				if fetch {
 					catalog, out.err = fetchOverlayCatalog(ctx)
 					if out.err != nil {
@@ -245,6 +280,11 @@ func (m *dashboard) load(req screenRequest, fetch bool) tea.Cmd {
 			case "search", "overlays", "commands", "libraries", "alternatives", "use":
 				out.page.filter = req.arg
 			}
+			out.page.order = order
+			if out.err == nil {
+				out.err = out.page.prepareOrder(ctx)
+			}
+			out.page.applyOrder()
 			out.page.refilter()
 		}
 		return out
@@ -290,9 +330,13 @@ func (m *dashboard) accept(r deskLoaded) tea.Cmd {
 	}
 	if m.page.title != "" && m.page.request != r.page.request {
 		m.stack = append(m.stack, m.page)
-	} else if m.page.title != "" && m.page.scopeLabel() != "" {
+	} else if m.page.title != "" && m.page.sortable() {
 		r.page.localOnly, r.page.filter = m.page.localOnly, m.page.filter
-		r.page.refilterKeeping(m.page.current())
+		if m.page.order == r.page.order {
+			r.page.refilterKeeping(m.page.current())
+		} else {
+			r.page.refilter()
+		}
 	}
 	if r.catalog != nil {
 		m.catalog = r.catalog
@@ -359,7 +403,7 @@ func (m *dashboard) update(msg tea.Msg) tea.Cmd {
 		m.point(v.Mouse(), true)
 	case tea.PasteMsg:
 		if m.menu != nil {
-			if !m.menu.themes {
+			if !m.menu.themes && !m.menu.sorting {
 				appendQuery(&m.menu.query, v.Content)
 				m.menu.cursor = 0
 			}
@@ -452,6 +496,19 @@ func (m *dashboard) navigate(k string) tea.Cmd {
 		m.menu = &deskMenu{}
 	case "T":
 		m.menu = &deskMenu{themes: true, original: m.terminalTheme, cursor: int(m.terminalTheme)}
+	case "s":
+		if p.sortable() {
+			m.menu = &deskMenu{sorting: true}
+			for i, o := range p.orders() {
+				if o.key == p.order.key {
+					m.menu.cursor = i
+				}
+			}
+		}
+	case "S":
+		if p.order.key != "" {
+			return m.sortPage(deskOrder{p.order.key, !p.order.desc})
+		}
 	case "M":
 		m.mouse = !m.mouse
 	case "esc", "backspace":

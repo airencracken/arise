@@ -14,6 +14,7 @@ import (
 
 func deskBrowse(b browseList) deskPage {
 	p := deskPage{title: b.title, summary: b.summary, column: b.column}
+	p.browseColumns(b)
 	for _, item := range b.rows {
 		r := p.add(item.Name, item.Status, item.text)
 		if abi, ok := item.Data["abi"].(string); ok {
@@ -113,4 +114,40 @@ func deskLibraryMembers(ctx context.Context, req screenRequest) (deskPage, error
 		return p, nil
 	}
 	return p, fmt.Errorf("%s (%s) is no longer in the installed records. Refresh the list", req.arg, req.flag)
+}
+
+// Sort the typed report data, never the truncated labels in the list.
+func (p *deskPage) browseColumns(b browseList) {
+	if len(b.rows) == 0 {
+		return
+	}
+	data := b.rows[0].Data
+	switch {
+	case data["consumer_packages"] != nil:
+		consumers, abi := p.sortColumn("Consumers", true), p.sortColumn("ABI", false)
+		for i, r := range b.rows {
+			consumers[i] = sortCount(r.Data["consumer_packages"].(int))
+			abi[i] = sortValue{label: r.Data["abi"].(string)}
+		}
+	case data["paths"] != nil:
+		owners, paths := p.sortColumn("Owner", false), p.sortColumn("Paths", true)
+		for i, r := range b.rows {
+			if r.owner != "" {
+				owners[i] = sortValue{label: r.owner}
+			}
+			paths[i] = sortCount(len(r.Data["paths"].([]fileEvidence)))
+		}
+	case data["enabled"] != nil:
+		packages, enabled, disabled := p.sortColumn("Packages", true), p.sortColumn("Enabled", true), p.sortColumn("Disabled", true)
+		for i, r := range b.rows {
+			on, off, unknown := r.Data["enabled"].(int), r.Data["disabled"].(int), r.Data["unknown"].(int)
+			packages[i] = sortCount(on + off + unknown)
+			enabled[i], disabled[i] = sortCount(on), sortCount(off)
+		}
+	case data["installed"] != nil:
+		totals := p.sortColumn("Packages", true)
+		for i, r := range b.rows {
+			totals[i] = sortCount(len(r.Data["installed"].([]string)))
+		}
+	}
 }

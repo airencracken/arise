@@ -152,6 +152,7 @@ func deskJournals(ctx context.Context, id string) (deskPage, error) {
 		}
 		return b.updated.Compare(a.updated)
 	})
+	updated := p.sortColumn("Updated", true)
 	active := 0
 	for _, r := range rows {
 		name := strings.Join(r.packages, ", ")
@@ -165,6 +166,9 @@ func deskJournals(ctx context.Context, id string) (deskPage, error) {
 			active++
 			text.WriteString("\n! Check for running operations before recovery.\nInspect with arise recover status.")
 		}
+		if !r.updated.IsZero() {
+			updated[len(p.rows)] = sortDate(r.updated)
+		}
 		p.add(name, r.Status, text.String(), screenRequest{name: "recover", arg: r.ID})
 	}
 	p.summary = fmt.Sprintf("%d active   %d total   Enter shows recorded paths", active, len(rows))
@@ -173,6 +177,7 @@ func deskJournals(ctx context.Context, id string) (deskPage, error) {
 
 func deskStorage(ctx context.Context, target string) (deskPage, error) {
 	p := deskPage{title: "STORAGE"}
+	sizes := p.sortColumn("Size", true)
 	if target != "" {
 		o, _, err := cleanOptions([]string{target})
 		if err != nil {
@@ -189,6 +194,7 @@ func deskStorage(ctx context.Context, target string) (deskPage, error) {
 				p.add(section.Kind, "blocked", section.Error)
 			}
 			for _, i := range section.Items {
+				sizes[len(p.rows)] = sortValue{number: i.Bytes, label: formatSize(i.Bytes)}
 				p.add(filepath.Base(i.Path), formatSize(i.Bytes), i.Path+"\n\n"+i.Reason)
 			}
 		}
@@ -206,6 +212,8 @@ func deskStorage(ctx context.Context, target string) (deskPage, error) {
 		tag := formatSize(u.Bytes)
 		if u.Error != "" {
 			tag = "partial"
+		} else {
+			sizes[len(p.rows)] = sortValue{number: u.Bytes, label: tag}
 		}
 		p.add(u.Role, tag, u.Path+"\n"+u.Error)
 	}
@@ -235,16 +243,32 @@ func deskDepclean(ctx context.Context, target string) (deskPage, error) {
 		p.add("Measurement", "warning", warning)
 	}
 	evidence := map[string][]string{}
+	byCPV := map[string]cleanupCost{}
 	for _, c := range costs.Rows {
+		byCPV[c.CPV] = c
 		evidence[c.CPV] = append(evidence[c.CPV], fmt.Sprintf("Size   %s   %d unmeasured files\nCompile   %s\nLocal binary   %s", formatSize(c.Bytes), c.Skipped, c.Compile.display(1), c.Binary))
 	}
 	for _, e := range plan.edges {
 		evidence[e.from] = append(evidence[e.from], "→ "+e.to+"   "+e.kind)
 		evidence[e.to] = append(evidence[e.to], "← "+e.from+"   "+e.kind)
 	}
+	p.pinned = len(p.rows)
+	sizes, compiles, rebuilds := p.sortColumn("Size", true), p.sortColumn(sortCompile, true), p.sortColumn(sortRebuild, true)
 	for _, list := range [][]cleanupItem{plan.Results, plan.Protected} {
 		for _, i := range list {
 			text := fmt.Sprintf("# %s   %s\n%s\n\n→ needs    ← used by\n%s", i.CPV, i.Action, i.Reason, strings.Join(evidence[i.CPV], "\n"))
+			if c, ok := byCPV[i.CPV]; ok {
+				idx := len(p.rows)
+				if c.Skipped == 0 {
+					sizes[idx] = sortValue{number: c.Bytes, label: formatSize(c.Bytes)}
+				}
+				if c.Compile.Packages > 0 {
+					compiles[idx] = sortSeconds(c.Compile.Seconds)
+				}
+				if c.Rebuild.Packages > 0 {
+					rebuilds[idx] = sortSeconds(c.Rebuild.Seconds)
+				}
+			}
 			r := p.add(i.CPV, i.Action, text, screenRequest{name: "why", arg: "=" + i.CPV})
 			r.action("p", "check alone", screenRequest{name: "depclean", arg: "=" + i.CPV})
 		}

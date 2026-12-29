@@ -24,6 +24,7 @@ var deskCLI = map[string]string{
 
 type deskMenu struct {
 	themes   bool
+	sorting  bool
 	original terminalTheme
 	query    string
 	cursor   int
@@ -31,9 +32,13 @@ type deskMenu struct {
 type deskOption struct {
 	name, hint, key string
 	target          screenRequest
+	order           deskOrder
 }
 
 func (m *dashboard) options() []deskOption {
+	if m.menu.sorting {
+		return m.page.sortOptions()
+	}
 	var items []deskOption
 	if m.menu.themes {
 		for _, c := range palettes {
@@ -64,6 +69,9 @@ func (m *dashboard) options() []deskOption {
 			add(deskOption{name: a.label + "  ·  " + row.name, hint: a.key, key: a.key}, a.target.name)
 		}
 	}
+	if m.page.sortable() {
+		add(deskOption{name: "Sort this list", hint: "s", key: "s"}, "order rank")
+	}
 	if label := m.page.scopeLabel(); label != "" {
 		add(deskOption{name: "Toggle " + label + " only", hint: "i", key: "i"}, "filter")
 	}
@@ -86,6 +94,18 @@ func (m *dashboard) menuKey(k string) tea.Cmd {
 	d := m.menu
 	options := m.options()
 	switch k {
+	case "S":
+		if d.sorting {
+			order := options[d.cursor].order
+			if order.key != "" {
+				m.menu = nil
+				order.desc = !order.desc
+				return m.sortPage(order)
+			}
+		} else if !d.themes {
+			appendQuery(&d.query, k)
+			d.cursor = 0
+		}
 	case "esc", "ctrl+p":
 		if d.themes {
 			m.terminalTheme = d.original
@@ -109,6 +129,9 @@ func (m *dashboard) menuKey(k string) tea.Cmd {
 			return nil
 		}
 		option := options[d.cursor]
+		if d.sorting {
+			return m.sortPage(option.order)
+		}
 		if option.key != "" {
 			return m.key(option.key)
 		}
@@ -117,7 +140,7 @@ func (m *dashboard) menuKey(k string) tea.Cmd {
 		}
 		return m.open(option.target)
 	default:
-		if !d.themes && editQuery(&d.query, k) {
+		if !d.themes && !d.sorting && editQuery(&d.query, k) {
 			d.cursor = 0
 		}
 	}
@@ -132,9 +155,15 @@ func (m *dashboard) menuView(base string) string {
 	w := min(74, m.width-6)
 	items := m.options()
 	n := min(m.height-8, 10)
-	start := max(0, min(d.cursor-n/2, len(items)-n))
+
 	title := "Find a tool or action"
 	prompt := "› " + d.query + "▏"
+	if d.sorting {
+		title = "Sort by"
+		prompt = "S reverses order · Unknown last"
+		n = min(n, len(items))
+
+	}
 	if d.themes {
 		title = "Color schemes"
 		prompt = "ARISE_TUI_THEME=" + palettes[d.cursor].name
@@ -142,6 +171,7 @@ func (m *dashboard) menuView(base string) string {
 			prompt = "Color disabled by terminal settings"
 		}
 	}
+	start := max(0, min(d.cursor-n/2, len(items)-n))
 	lines := []string{m.terminalSection(w, title), m.accent(terminalCell(prompt, w))}
 	for i := start; i < start+n; i++ {
 		row := ""

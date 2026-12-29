@@ -113,6 +113,7 @@ func deskPackages(ctx context.Context, repo string) (deskPage, error) {
 			r.action("l", "libraries", screenRequest{name: "libraries", flag: cp})
 		}
 	}
+	p.packageColumns(pkgs, repo)
 	return p, nil
 }
 func deskVersions(cp, repo string) (deskPage, error) {
@@ -145,11 +146,14 @@ func deskVersions(cp, repo string) (deskPage, error) {
 		}
 		return 0
 	})
+	origins, iuse := p.sortColumn("Repository", false), p.sortColumn("IUSE flags", true)
 	for _, v := range versions {
 		if !v.Complete() || (repo != "" && v.Repository != repo) {
 			continue
 		}
 		text := fmt.Sprintf("%s\n%s\n\n# Recipe\n%s   EAPI %s   Slot %s\n%s\n\n# Keywords\n%s\n\n# IUSE\n%s\n\n# Runtime dependencies\n%s\n\n# Build dependencies\n%s\n%s", v.DESCRIPTION, v.HOMEPAGE, v.Repository, v.EAPI, v.SLOT, v.LICENSE, v.KEYWORDS, v.IUSE, v.RDEPEND, v.DEPEND, v.BDEPEND)
+		origins[len(p.rows)] = sortValue{label: v.Repository}
+		iuse[len(p.rows)] = sortCount(len(strings.Fields(v.IUSE)))
 		r := p.add(v.Version+"::"+v.Repository, v.SLOT, text)
 		r.action("p", "preview package", screenRequest{name: "explore", arg: scopedPackage(cp, repo)})
 	}

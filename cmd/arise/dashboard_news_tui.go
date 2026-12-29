@@ -51,6 +51,7 @@ func deskNews(ctx context.Context) (deskPage, error) {
 		}
 		return 1
 	})
+	dates := p.sortColumn("Date", true)
 	for _, i := range state.Items {
 		tag := "read"
 		if unread[i.ID] {
@@ -66,6 +67,9 @@ func deskNews(ctx context.Context) (deskPage, error) {
 			status = "Outside the current profile or installed package selection"
 		}
 		text := fmt.Sprintf("%s\n%s   %s   revision %d\n%s\n%s\n\n%s", i.Title, i.Date, i.Author, i.Revision, status, i.ID, i.Body)
+		if i.Date != "" {
+			dates[len(p.rows)] = sortValue{label: i.Date}
+		}
 		r := p.add(i.Title, tag, text)
 		if known && applicable[i.ID] {
 			r.action("p", "impact", screenRequest{name: "news-plan", arg: i.ID, flag: newsIdentity(i)})

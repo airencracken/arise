@@ -30,6 +30,7 @@ func (m *dashboard) render() string {
 		return m.shortcuts(w, h, "DASHBOARD",
 			"Ctrl+P", "Find tool or action",
 			"T", "Preview color schemes",
+			"s / S", "Sort list / reverse sort",
 			"M", "Toggle mouse and wheel",
 			"Enter", "Open item or focus details",
 			"Tab", "Switch list and details",
@@ -42,23 +43,30 @@ func (m *dashboard) render() string {
 			"f", "Fetch Gentoo overlay catalog",
 			"r", "Refresh from disk",
 			"Esc", "Back or clear filter",
-			"t", "Cycle palette",
+			"t", "Cycle theme",
 		)
 	}
 	mode := "browse"
 	if !allowDashboardWrites() {
 		mode = "read only"
 	}
-	if m.mouse {
+	if m.mouse && w >= 55 {
 		mode += "  mouse"
 	}
-	status := m.muted(mode) + "   " + m.accent(m.palette().name)
+	status := m.muted(mode) + "   " + m.accent(m.themeLabel())
+	if w < 55 {
+		status = m.muted(mode) + " " + m.accent(m.themeLabel())
+	}
 	if m.loading {
 		status = m.warning("Loading…   Esc cancel")
 	}
 	title := p.title
 	if p.localOnly {
-		title = strings.ToUpper(p.scopeLabel()) + " / " + title
+		scope := strings.ToUpper(p.scopeLabel())
+		title = scope + " / " + title
+		if w < 55 {
+			title = scope
+		}
 	}
 	if title == "" {
 		title = "DASHBOARD"
@@ -74,6 +82,12 @@ func (m *dashboard) render() string {
 	head := "Items   " + count
 	if p.filter != "" {
 		head = "Find   " + count + "  " + reportText(p.filter)
+	}
+	if p.order.key != "" {
+		head = p.order.label() + "  " + count
+		if p.filter != "" {
+			head += "  " + reportText(p.filter)
+		}
 	}
 	if !p.focus {
 		head = "> " + head
@@ -140,6 +154,9 @@ func (m *dashboard) render() string {
 }
 func (m *dashboard) listHeading(head string, width int) string {
 	column := m.page.column
+	if m.page.activeColumn() != nil {
+		column = ""
+	}
 	space := width
 	if column != "" {
 		space -= ansi.StringWidth(column) + 2
@@ -166,7 +183,18 @@ func (m *dashboard) listLine(i, w int) string {
 		return ""
 	}
 	r := p.rows[p.visible[i]]
-	tag := ansi.Truncate(reportText(r.tag), w/3, "…")
+	value := r.tag
+	if col := p.activeColumn(); col != nil && p.visible[i] >= p.pinned {
+		value = col.values[p.visible[i]].label
+		if value == "" {
+			value = "unknown"
+		}
+		switch p.request.name {
+		case "depclean", "news", "recover", "overlays":
+			value = r.tag + " " + value
+		}
+	}
+	tag := ansi.Truncate(reportText(value), w/3, "…")
 	prefix := "  "
 	if i == p.cursor {
 		prefix = "> "
@@ -206,7 +234,7 @@ func (m *dashboard) notes(width, room int) []string {
 	if p.body == nil || p.bodyWidth != width {
 		p.body = nil
 		p.bodyWidth = width
-		for _, s := range strings.Split(p.detailText(r), "\n") {
+		for _, s := range strings.Split(p.sortDetail(r)+p.detailText(r), "\n") {
 			line := reportText(strings.ReplaceAll(s, "\t", "    "))
 			p.body = append(p.body, strings.Split(ansi.Wrap(line, width, "/"), "\n")...)
 		}
@@ -241,13 +269,17 @@ func (m *dashboard) notes(width, room int) []string {
 func (m *dashboard) footer() []string {
 	p, w := &m.page, m.width
 	line := m.muted(strings.Repeat("─", w))
-	keys := m.terminalKeys("?", "help", "Esc", "back", "/", "find", "q", "quit")
+	keys := []string{"?", "help", "Esc", "back", "/", "find", "q", "quit"}
+	if p.sortable() {
+		keys = append(keys, "s", "sort")
+	}
 	if w >= 55 {
-		keys += m.terminalKeys("Ctrl+P", "tools")
+		keys = append(keys, "Ctrl+P", "tools")
 	}
 	if w >= 75 {
-		keys += m.terminalKeys("r", "refresh", "T", "themes")
+		keys = append(keys, "r", "refresh", "T", "themes")
 	}
+	shortcuts := m.keyLine("  ", keys...)
 	if m.loading {
 		return []string{line, " Reading system state…", " Esc cancel   q quit"}
 	}
@@ -266,7 +298,7 @@ func (m *dashboard) footer() []string {
 		if len(text) > 1 {
 			b = strings.Join(text[1:], " ")
 		}
-		return []string{m.warning(" " + a), m.muted(" " + b), keys}
+		return []string{m.warning(" " + a), m.muted(" " + b), shortcuts}
 	}
 	actions := ""
 	if label := p.scopeLabel(); label != "" {
@@ -322,5 +354,5 @@ func (m *dashboard) footer() []string {
 			actions += m.muted("  Review only")
 		}
 	}
-	return []string{line, actions, keys}
+	return []string{line, actions, shortcuts}
 }

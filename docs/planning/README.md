@@ -58,6 +58,22 @@ back. Press Ctrl+P or `:` to find a tool or a contextual action. Press `T`
 to preview themes with the arrow keys, Enter to keep one for this session,
 or Esc to cancel. Press `M` to toggle mouse selection and wheel scrolling.
 Use `r` to reload, `?` for help, and `q` to quit.
+
+Press `s` in a list to choose a sort and `S` to reverse it. Select
+**Default order** to restore the original order and search ranking.
+Sorting changes the display only. Unknown values stay last in both directions.
+Refresh with `r` to reread the data and keep your sort.
+
+In Packages, try `i` and sort by **Compile time** for the longest median
+compilation recorded by Arise, or **Rebuild ETA** for a forecast from merge
+history. **Built** uses the recorded build date. **USE flags** counts
+enabled flags, and **CFLAGS** groups identical recorded compiler settings.
+For multiple installed versions the list uses the latest build timestamp,
+breaking ties by installation counter. The details identify that version.
+Open Libraries and sort by **Consumers** to see which libraries have the
+most direct users. In Depclean, sort by **Size** to review large candidates.
+The plan keeps its original execution order.
+
 At 84 columns or wider, the list and details appear side by side. Narrow
 terminals show package, overlay, and profile previews below the list.
 
@@ -69,7 +85,7 @@ terminals show package, overlay, and profile previews below the list.
 | `commands --tui` | Search paths, names, and owners. Enter opens a unique owner. |
 | `libraries --tui` | Enter opens providers and consumers for the selected ABI. Select a package and press `w` to see why it is installed. |
 | `use --tui [FLAG or PACKAGE]` | Packages counts installed records declaring the flag. Press Enter to see which were built with it and compare current policy. Use `p` to preview a slot, or `+` and `-` on a flag to compare temporary global settings against `@world`. |
-| `search --tui [NAME]` | Press `i` to show installed packages only or return to all matches. Highlight a package for its description, installed version, and indexed recipes. Enter opens individual versions. Preview a build with `p`, or follow an installed package with `w` for dependency paths `u` for USE flags, `c` for commands, and `l` for libraries. |
+| `search --tui [NAME]` | Press `i` to show installed packages only or return to all matches. Highlight a package for its description, installed version, and indexed recipes. Enter opens individual versions. Preview a build with `p`, or follow an installed package with `w` for dependency paths, `u` for USE flags, `c` for commands, and `l` for libraries. |
 | `overlays --tui [FILTER]` | Browse configured repositories, former sources of installed packages, and Gentoo catalog entries. Press `i` to hide catalog-only entries. Enter opens a local repository’s packages, where `i` filters by installed origin. |
 | `news --tui` | Search titles and bodies. Press `p` on a relevant article for independent migration checks. Arise never runs article text. |
 | `profile --tui` | Highlight a profile for changes to USE, defaults, and policy rules. Enter opens the sources. The comparison excludes local overrides and does not predict rebuilds. |

@@ -23,6 +23,14 @@ func TestDeskPalette(t *testing.T) {
 		color.UseColor = enabled
 		for _, wh := range [][2]int{{42, 13}, {80, 24}, {120, 32}} {
 			m.width, m.height = wh[0], wh[1]
+			want := "Theme: tide"
+			if !enabled {
+				want = "Theme: mono"
+			}
+			header, _, _ := strings.Cut(ansi.Strip(m.render()), "\n")
+			if !strings.Contains(header, want) {
+				t.Fatalf("dashboard header %q does not identify %q", header, want)
+			}
 			m.key("T")
 			m.key("down")
 			if m.terminalTheme != 1 {

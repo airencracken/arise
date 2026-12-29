@@ -49,6 +49,9 @@ def check_dashboard(lab, root, binary):
     # package pane and an inherited USE change in the wide profile pane.
     interact(base + ["search", "--tui", "alpha"], [(b"Parallel checkpoint fixture", b"i"),
              (b"No installed matches", b"i"), (b"Parallel checkpoint fixture", b"q")], width=80)
+    interact(base + ["search", "--tui", "alpha"], [
+        (b"Theme: mono", b"s"), (b"Sort by", b"\x1b[F\r"),
+        (b"unknown", b"S"), ("↓".encode(), b"q")], width=80)
     write(root / "root/.cache/eselect-repo/repositories.xml",
           "<repositories><repo><name>fixture-overlay</name></repo></repositories>")
     interact(base + ["overlays", "--tui"], [(b"fixture-overlay", b"\r"),

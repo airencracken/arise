@@ -315,11 +315,11 @@ func (m *mergeMonitor) render() string {
 	for len(lines) < h-1 {
 		lines = append(lines, "")
 	}
-	keys := m.terminalKeys("?", "help", "/", "find", "b", "time", "q", "quit", "Enter", "chart")
+	keys := []string{"?", "help", "/", "find", "b", "time", "q", "quit", "Enter", "chart"}
 	if w >= 72 {
-		keys += m.terminalKeys("Tab", "pane", "t", m.palette().name)
+		keys = append(keys, "Tab", "pane", "t", m.themeLabel())
 	}
-	lines = append(lines[:min(len(lines), h-1)], keys)
+	lines = append(lines[:min(len(lines), h-1)], m.keyLine("  ", keys...))
 	return terminalFrame(lines, w, h)
 }
 

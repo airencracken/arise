@@ -32,7 +32,7 @@ func TestTerminalPalettes(t *testing.T) {
 	seen := map[string]bool{}
 	for range palettes {
 		view := m.render()
-		if seen[view] || !strings.Contains(view, m.palette().name) {
+		if seen[view] || !strings.Contains(ansi.Strip(view), "Theme: "+m.palette().name) {
 			t.Fatal("theme not identified or repeated")
 		}
 		if strings.Contains(view, "\x1b") == (m.palette().name == "mono") {

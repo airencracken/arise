@@ -42,6 +42,10 @@ func deskConfig(ctx context.Context, current string) (deskPage, error) {
 	if err != nil {
 		return p, err
 	}
+	var archives map[int]sortValue
+	if current == "" {
+		archives = p.sortColumn("Backups", true)
+	}
 	for _, c := range list {
 		if c.Masked {
 			continue
@@ -71,6 +75,7 @@ func deskConfig(ctx context.Context, current string) (deskPage, error) {
 		for _, v := range versions {
 			text += v.Modified.Local().Format("2006-01-02 15:04") + "   " + v.Path + "\n"
 		}
+		archives[len(p.rows)] = sortCount(len(versions))
 		p.add("/"+rel, "pending", text, screenRequest{name: "dispatch-conf", arg: c.Current})
 	}
 	if current != "" {

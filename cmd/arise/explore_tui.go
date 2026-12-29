@@ -511,12 +511,12 @@ func (m *explorer) footer(flags bool) []string {
 		lines[0] = m.danger(" Blocked  " + reportText(m.next.Problem))
 		lines[1] = m.muted(" Undo with u or change another flag.")
 	}
-	bindings := m.terminalKeys("?", "help", "/", "find", "q", "quit", "t", m.palette().name, "Tab", "pane")
+	keys := []string{"?", "help", "/", "find", "q", "quit", "t", m.themeLabel(), "Tab", "pane"}
 	if m.width >= 79 {
-		bindings += "   " + m.terminalKeys("Space", "toggle", "u", "undo", "y", "redo")
+		keys = append(keys, "Space", "toggle", "u", "undo", "y", "redo")
 	}
 	if m.width >= 102 {
-		bindings += "   " + m.terminalKeys("c", "CFLAGS", "r", "reset")
+		keys = append(keys, "c", "CFLAGS", "r", "reset")
 	}
 	export := m.terminalKeys("g", "DOT", "m", "Mermaid") + m.muted("   Export and exit")
 	switch {
@@ -531,7 +531,7 @@ func (m *explorer) footer(flags bool) []string {
 		impact := m.impact()
 		export = terminalCell(export, m.width-ansi.StringWidth(impact)-1) + impact
 	}
-	return append(lines, bindings, export)
+	return append(lines, m.keyLine("  ", keys...), export)
 }
 
 // A partial sum can change just because coverage changed. Compare only

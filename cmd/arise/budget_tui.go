@@ -234,7 +234,7 @@ func (m *mergeMonitor) renderBudget() string {
 	for len(lines) < h-2 {
 		lines = append(lines, "")
 	}
-	lines = append(lines, m.terminalKeys("h/l", "range", "s", "sort", "j/k", "move", "Enter", "chart"), m.terminalKeys("Esc", "live", "/", "find", "?", "help", "q", "quit", "t", m.palette().name))
+	lines = append(lines, m.terminalKeys("h/l", "range", "s", "sort", "j/k", "move", "Enter", "chart"), m.terminalKeys("Esc", "live", "/", "find", "?", "help", "q", "quit", "t", m.themeLabel()))
 	return terminalFrame(lines, w, h)
 }
 
