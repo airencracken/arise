@@ -317,6 +317,16 @@ targets, the preview includes unrelated orphans. Check local scripts and
 services separately. The preview estimates installed file size, historical
 compile time, merge time, and local binary availability.
 
+Use @option{--graph dot} or @option{--graph mermaid} to write a read-only
+graph to standard output. Arrows point from consumers to providers.
+System-wide graphs show proposed removals and their direct neighbors.
+Use a separate preview for JSON or saved plans.
+
+@example
+arise --pretend depclean --graph dot llvm-core/llvm:19 > cleanup.dot
+arise --pretend depclean --graph mermaid llvm-core/llvm:19 > cleanup.mmd
+@end example
+
 @item remove --with-deps @var{world-entry} ...
 Limit cleanup to the selected applications and their unused dependencies.
 Save the preview and review the whole list before running the second command.
@@ -404,7 +414,15 @@ Mark a pending recovery set verified only after the kernel reports a different
 boot identity from the capture boot and, for new records, the boot on which
 the set entered pending verification.
 
-@item recover prune-sets @var{keep}
+@item recover pin-set @var{ID}
+@itemx recover unpin-set @var{ID}
+Use the set directory name to protect a backup from pruning or release
+that protection. Unpinning leaves the backup in place.
+
+@item recover prune-sets @var{keep} | configured
+Run @code{arise --pretend recover prune-sets configured} to preview
+@code{recovery.keep} (default 3). A numeric count overrides this setting.
+Pinned sets are additional and survive even a count of zero.
 Retain the newest requested number of verified recovery sets. Every non-verified
 or unreadable set is preserved.
 @end table
@@ -938,6 +956,9 @@ Check available space on the work, root, VDB, downloads, packages and journal
 filesystems. At the default reserve a serial job needs 1 GiB free. Each
 additional job requires 18 GiB plus 1 GiB per running job. Paths may share
 a filesystem and individual packages can require more.
+The report includes allocated space for resolver indexes, private caches,
+journals, and recovery sets. Hard links count once. Review eligible cache
+files with @code{arise --pretend clean cache}.
 
 @item doctor vdb
 Check installed records and @file{CONTENTS} syntax without opening a

@@ -20,6 +20,9 @@ func TestCommandCompletion(t *testing.T) {
 		words []string
 		want  []string
 	}{
+		{name: "graph formats", words: []string{"arise", "depclean", "--graph", ""}, want: []string{"dot", "mermaid"}},
+		{name: "retention", words: []string{"arise", "recover", "prune-sets", "c"}, want: []string{"configured"}},
+		{name: "pin", words: []string{"arise", "recover", "pi"}, want: []string{"pin-set"}},
 		{name: "command", words: []string{"arise", "mai"}, want: []string{"maintain"}},
 		{name: "unmerge alias", words: []string{"arise", "unm"}, want: []string{"unmerge"}},
 		{name: "remove alias", words: []string{"arise", "remo"}, want: []string{"remove"}},

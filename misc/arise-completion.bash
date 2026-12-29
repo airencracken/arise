@@ -12,6 +12,11 @@ _arise() {
     local doctor_sub="health rescue portage linkage storage vdb deps llvm package-use package-policy world all"
     local news_sub="list read display plan"
 
+    if [[ $prev == --graph ]]; then
+        COMPREPLY=($(compgen -W "dot mermaid" -- "$cur"))
+        return
+    fi
+
     if [[ $prev == --progress ]]; then
         COMPREPLY=($(compgen -W "auto plain off" -- "$cur"))
         return
@@ -54,7 +59,7 @@ _arise() {
                 if [[ $cur == -* ]]; then
                     COMPREPLY=($(compgen -W "--json --help" -- "$cur"))
                 else
-                    COMPREPLY=($(compgen -W "history.format history.incomplete.format history.stats.format search.format install.show-estimates install.smart-jobs dispatch-conf.editor dispatch-conf.merge-tool output.color output.progress resolver.strictness rescue.effort" -- "$cur"))
+                    COMPREPLY=($(compgen -W "history.format history.incomplete.format history.stats.format search.format install.show-estimates install.smart-jobs dispatch-conf.editor dispatch-conf.merge-tool output.color output.progress resolver.strictness rescue.effort recovery.keep clean.keep clean.older-than" -- "$cur"))
                 fi
             fi
             ;;
@@ -242,15 +247,16 @@ _arise() {
             fi
             ;;
         depclean)
-            COMPREPLY=($(compgen -W "--pretend --since-last-update --after-deselect" -- "$cur"))
+            COMPREPLY=($(compgen -W "--pretend --since-last-update --after-deselect --graph" -- "$cur"))
             ;;
         sync|index|state|bug-report|prune|env-update|ldconfig|preserved-rebuild|revdep-rebuild|bench)
             _arise_flags
             ;;
         recover)
             case "$prev" in
+                prune-sets) COMPREPLY=($(compgen -W "configured" -- "$cur")) ;;
                 inspect-set|plan-rollback|restore-set|undo-cleanup|verify-set) _filedir -d ;;
-                *) COMPREPLY=($(compgen -W "status rollback --all-active inspect-set plan-rollback restore-set undo-cleanup verify-set prune-sets" -- "$cur")) ;;
+                *) COMPREPLY=($(compgen -W "status rollback --all-active inspect-set plan-rollback restore-set undo-cleanup verify-set pin-set unpin-set prune-sets" -- "$cur")) ;;
             esac
             ;;
     esac
@@ -266,7 +272,7 @@ _arise_flags() {
         --jobs --load-average
         --ask --autounmask-write --backtrack --binpkg-respect-use --buildpkg
         --buildpkgonly --changed-deps --changed-use --color --progress --compact
-        --complete-graph --db --deep --desc --deselect --exact
+        --complete-graph --graph --db --deep --desc --deselect --exact
         --fetchonly --getbinpkg --getbinpkgonly
         --ignore-built-slot-operator-deps --jobs --keep-going --load-average
         --name-only --newuse --nodeps --noreplace --oneshot --onlydeps --pretend

@@ -582,6 +582,10 @@ Use \fB\-\-since\-last\-update\fR to recheck only the versions newly orphaned
 by the last recorded complete Arise world update.
 Missing history stops the command.
 Without targets, the preview includes unrelated orphans.
+Use \fB\-\-graph dot\fR or \fB\-\-graph mermaid\fR to export a read-only
+graph to standard output. Arrows point from consumers to providers.
+System-wide graphs show proposed removals and direct neighbors.
+Use a separate preview for JSON or saved plans.
 Check services and local scripts separately. The preview estimates logical
 bytes, compile and merge times, and local binary availability.
 Use \fBremove \-\-with\-deps\fR with an exact world entry for the same
@@ -597,6 +601,7 @@ arise \-\-pretend \-\-save\-plan ./remove.json remove \-\-with\-deps games\-engi
 arise \-\-approve\-plan ./remove.json remove \-\-with\-deps games\-engines/minetest
 arise \-\-pretend depclean \-\-since\-last\-update
 arise \-\-pretend depclean llvm\-core/llvm:19
+arise \-\-pretend depclean \-\-graph dot llvm\-core/llvm:19 > cleanup.dot
 .fi
 
 .TP
@@ -666,7 +671,14 @@ Mark a pending recovery set verified only after the kernel reports a different
 boot identity from the capture boot and, for new records, the boot on which
 the set entered pending verification.
 .TP
-\fBrecover prune-sets\fR \fIkeep\fR
+\fBrecover pin-set\fR \fIID\fR | \fBrecover unpin-set\fR \fIID\fR
+Protect a recovery set from pruning or release that protection.
+Use the set directory name as its ID. Unpinning keeps the backup in place.
+.TP
+\fBrecover prune-sets\fR \fIkeep\fR | \fBconfigured\fR
+Use \fBarise \-\-pretend recover prune-sets configured\fR to preview
+the recovery.keep preference (default 3). Pinned sets are additional
+and survive even a count of zero. A number overrides the preference.
 Retain the newest requested number of verified recovery sets. Active, failed,
 pending-verification, pending-rollback, missing-status, and malformed sets are
 preserved.
@@ -1231,6 +1243,9 @@ Check the work directory, root, installed database, downloads, binary packages
 and journals without creating directories. The default work threshold is
 1 GiB for a serial job and 18 GiB plus 1 GiB per running job for additional
 jobs. The first job still needs nonzero free space if the reserve is disabled.
+Also show allocated space for resolver indexes, caches, journals, and
+recovery sets. Shared files count once. Check eligible cache files with
+\fBarise \-\-pretend clean cache\fR.
 .TP
 \fBdoctor vdb\fR
 Report missing, interrupted and malformed installed package records without
