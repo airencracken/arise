@@ -34,6 +34,10 @@ var palettes = []palette{
 	newPalette("ember", "#25140c", "#ffaf67", "#783922", "#bca99c", "#c2e88b", "#ffda87", "#ff808b"),
 	newPalette("iris", "#1f1233", "#c9acff", "#513883", "#aaa4c9", "#73dfcf", "#ffd580", "#ff88b7"),
 	newPalette("paper", "#ffffff", "#2f467e", "#315b93", "#48586e", "#006446", "#884500", "#ad193d"),
+	newPalette("fjord", "#051d32", "#7dcfff", "#254875", "#a1b6d4", "#7deac7", "#ffd787", "#ff8f9b"),
+	newPalette("grove", "#132613", "#b5df79", "#315b3d", "#a4bca9", "#81ead5", "#ffce75", "#ff907d"),
+	newPalette("neon", "#28102b", "#ff94e2", "#722768", "#bdb3db", "#75f5d3", "#f6ea81", "#ff8d97"),
+	newPalette("linen", "#ffffff", "#803e19", "#72462e", "#675849", "#176245", "#764f00", "#a31d44"),
 	{name: "mono"},
 }
 

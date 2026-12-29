@@ -92,7 +92,7 @@ func checkPrefixCommand(cmd string, args []string) error {
 			return nil
 		}
 		return fmt.Errorf("clean: mounted Prefix cleanup is unsupported")
-	case "installed", "search", "history", "query", "index":
+	case "commands", "libraries", "use", "alternatives", "overlays", "installed", "search", "history", "query", "index":
 		return nil
 	case "info":
 		if len(args) > 0 && (args[0] == "--value" || args[0] == "--is-protected" || args[0] == "--filter-protected") {

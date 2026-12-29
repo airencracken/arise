@@ -16,6 +16,9 @@ func (m *dashboard) View() tea.View {
 	}
 	v := tea.NewView(m.render())
 	v.AltScreen = true
+	if m.mouse {
+		v.MouseMode = tea.MouseModeCellMotion
+	}
 	return v
 }
 func (m *dashboard) render() string {
@@ -25,6 +28,9 @@ func (m *dashboard) render() string {
 	}
 	if m.help {
 		return m.shortcuts(w, h, "DASHBOARD",
+			"Ctrl+P", "Find tool or action",
+			"T", "Preview color schemes",
+			"M", "Toggle mouse and wheel",
 			"Enter", "Open item or focus details",
 			"Tab", "Switch list and details",
 			"j/k  ↑/↓", "Move one row",
@@ -42,6 +48,9 @@ func (m *dashboard) render() string {
 	mode := "browse"
 	if !allowDashboardWrites() {
 		mode = "read only"
+	}
+	if m.mouse {
+		mode += "  mouse"
 	}
 	status := m.muted(mode) + "   " + m.accent(m.palette().name)
 	if m.loading {
@@ -88,7 +97,7 @@ func (m *dashboard) render() string {
 	if wide {
 		width -= left + 1
 	}
-	stacked := !wide && !p.focus && (p.previewTarget().name != "" || p.showingDiff() || (p.request.name == "overlays" && p.current() != nil))
+	stacked := !wide && !p.focus && p.stacked()
 	detailsRoom := room
 	if stacked {
 		detailsRoom = min(9, room/2)
@@ -102,7 +111,11 @@ func (m *dashboard) render() string {
 			line = m.listLine(start+i, left)
 		}
 		if wide {
-			line = terminalCell(line, left) + m.muted("│")
+			bar := m.muted("│")
+			if n > room && i == p.cursor*(room-1)/max(1, n-1) {
+				bar = m.accent("┃")
+			}
+			line = terminalCell(line, left) + bar
 		}
 		if (p.focus || wide) && i < len(rows) {
 			line += " " + rows[i]
@@ -119,7 +132,11 @@ func (m *dashboard) render() string {
 			lines = append(lines, line)
 		}
 	}
-	return terminalFrame(append(lines, m.footer()...), w, h)
+	frame := terminalFrame(append(lines, m.footer()...), w, h)
+	if m.menu != nil {
+		return m.menuView(frame)
+	}
+	return frame
 }
 func (m *dashboard) listHeading(head string, width int) string {
 	column := m.page.column
@@ -175,7 +192,7 @@ func (m *dashboard) listLine(i, w int) string {
 	if p.draft != nil && r.tag == "add" {
 		return m.positive(label + " " + tag)
 	}
-	return label + " " + m.muted(tag)
+	return label + " " + m.statusTag(tag)
 }
 func (m *dashboard) notes(width, room int) []string {
 	p := &m.page
@@ -201,8 +218,15 @@ func (m *dashboard) notes(width, room int) []string {
 		switch {
 		case p.request.name == "news" || (p.request.name == "dispatch-conf" && p.request.arg != "" && r.diff == nil):
 			// Display the original file, including comment markers.
+		case strings.HasPrefix(s, "$ "):
+			s = m.positive(s)
 		case strings.HasPrefix(s, "# "):
-			s = m.accent(s[2:])
+			switch p.request.name {
+			case "tui", "rescue", "python-cleaner", "perl-cleaner", "libraries", "library-members", "commands", "overlays":
+				s = m.terminalSection(width, s[2:])
+			default:
+				s = m.accent(s[2:])
+			}
 		case strings.HasPrefix(s, "! "):
 			s = m.warning(s)
 		case strings.HasPrefix(s, "+ "):
@@ -218,8 +242,11 @@ func (m *dashboard) footer() []string {
 	p, w := &m.page, m.width
 	line := m.muted(strings.Repeat("─", w))
 	keys := m.terminalKeys("?", "help", "Esc", "back", "/", "find", "q", "quit")
-	if w >= 65 {
-		keys += m.terminalKeys("r", "refresh", "t", "theme")
+	if w >= 55 {
+		keys += m.terminalKeys("Ctrl+P", "tools")
+	}
+	if w >= 75 {
+		keys += m.terminalKeys("r", "refresh", "T", "themes")
 	}
 	if m.loading {
 		return []string{line, " Reading system state…", " Esc cancel   q quit"}
@@ -259,6 +286,8 @@ func (m *dashboard) footer() []string {
 				label = "packages"
 			case "versions":
 				label = "versions"
+			case "library-members":
+				label = "packages"
 			case "profile-diff":
 				label = "sources"
 			}
@@ -267,7 +296,9 @@ func (m *dashboard) footer() []string {
 		for _, a := range r.extra {
 			actions += m.terminalKeys(a.key, a.label)
 		}
-		actions += m.terminalKeys("Tab", "details")
+		if ansi.StringWidth(actions)+13 <= w {
+			actions += m.terminalKeys("Tab", "details")
+		}
 		if p.limit > 0 {
 			actions += m.muted(fmt.Sprintf("   %d/%d", p.scroll+1, p.limit+1))
 		}

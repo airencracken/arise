@@ -17,6 +17,28 @@ commands and providers are not implemented support claims.
 | Remote builds | [Tinderbox requests, signed receipts, and self-hosted workers](TINDERBOX.md) |
 | Gentoo listing | [Separately authorized listing request](OVERLAY_LISTING_READINESS.md) |
 
+## Inspect installed software
+
+These reports run in the standard build. Each also accepts `--json` for
+scripts. Use `--verbose` for full evidence on every match. An exact name
+wins over partial matches.
+
+| Question | Command |
+|---|---|
+| Which package installed a command or symlink? | `arise commands emerge` |
+| Which commands came with a package? | `arise commands --package sys-apps/coreutils` |
+| Who provides this library, and which files use it directly? | `arise libraries libssl.so.3` |
+| Which libraries does a package provide or use? | `arise libraries --package net-misc/openssh` |
+| Which packages were built with a flag, and what sets it today? | `arise use --flag ssl` |
+| Which repositories have installed packages? | `arise overlays --verbose` |
+| Where do the system selection links point? | `arise alternatives` |
+
+Commands searches ownership records in standard command directories. It
+doesn't evaluate aliases, check executable permissions, or resolve the
+shell's PATH. Libraries groups recorded SONAMEs and direct consumers by ABI.
+Missing ELF records, runtime loading, and local files can affect the result.
+Run `arise doctor linkage` to check the installed files.
+
 ## System dashboard
 
 Build the optional Bubble Tea prototype from source. The default binary
@@ -32,14 +54,22 @@ make tui
 ```
 
 Press `/` to search, Enter to open, Tab to scroll details, and Esc to go
-back. Use `r` to reload, `?` for help, `t` for themes, and `q` to quit.
+back. Press Ctrl+P or `:` to find a tool or a contextual action. Press `T`
+to preview themes with the arrow keys, Enter to keep one for this session,
+or Esc to cancel. Press `M` to toggle mouse selection and wheel scrolling.
+Use `r` to reload, `?` for help, and `q` to quit.
 At 84 columns or wider, the list and details appear side by side. Narrow
 terminals show package, overlay, and profile previews below the list.
 
 | Direct entry | What to try |
 |---|---|
+| `rescue --tui` | Choose a health check, inspect journals, or open either cleaner. |
+| `python-cleaner --tui` | Inspect policy, interpreter problems, rebuild reasons, and proposed stages. No import probes or dependency resolution run. |
+| `perl-cleaner --tui` | Inspect the active ABI, rebuild reasons, and leftover paths. No cleanup runs. |
+| `commands --tui` | Search paths, names, and owners. Enter opens a unique owner. |
+| `libraries --tui` | Enter opens providers and consumers for the selected ABI. Select a package and press `w` to see why it is installed. |
 | `use --tui [FLAG or PACKAGE]` | Packages counts installed records declaring the flag. Press Enter to see which were built with it and compare current policy. Use `p` to preview a slot, or `+` and `-` on a flag to compare temporary global settings against `@world`. |
-| `search --tui [NAME]` | Press `i` to show installed packages only or return to all matches. Highlight a package for its description, installed version, and indexed recipes. Enter opens individual versions. Preview a build with `p`, or follow an installed package with `w` for dependency paths and `u` for USE flags. |
+| `search --tui [NAME]` | Press `i` to show installed packages only or return to all matches. Highlight a package for its description, installed version, and indexed recipes. Enter opens individual versions. Preview a build with `p`, or follow an installed package with `w` for dependency paths `u` for USE flags, `c` for commands, and `l` for libraries. |
 | `overlays --tui [FILTER]` | Browse configured repositories, former sources of installed packages, and Gentoo catalog entries. Press `i` to hide catalog-only entries. Enter opens a local repository’s packages, where `i` filters by installed origin. |
 | `news --tui` | Search titles and bodies. Press `p` on a relevant article for independent migration checks. Arise never runs article text. |
 | `profile --tui` | Highlight a profile for changes to USE, defaults, and policy rules. Enter opens the sources. The comparison excludes local overrides and does not predict rebuilds. |
@@ -62,6 +92,23 @@ article. From a focused config draft, `u` then `y` backs up the local file,
 runs the normal hooks, installs the selection, and consumes the pending
 update, including skipped options. Use the regular `arise dispatch-conf`
 for multiple pending versions, existing manual merges, or complex syntax.
+
+## Remote review
+
+Use an existing SSH login on a running host with the terminal build.
+Allocate a terminal for the dashboard. Use a normal pipe for JSON.
+
+```sh
+ssh -t host 'arise --pretend rescue --tui'
+ssh host 'arise --json python-cleaner --check'
+ssh host 'arise --json --pretend perl-cleaner --all'
+```
+
+The first command opens a review session. The other two work with the
+standard build. The remote account needs permission to read the relevant
+files. A static binary can help when the system Python is broken. If SSH,
+the login shell, or the host itself is unavailable, use a console or rescue
+environment. Arise does not start a network service.
 
 ## Try the read-only plan explorer
 
@@ -105,16 +152,17 @@ don't trigger rebuilds or change the estimates. Restart after external
 changes. Review the suggested `package.use` lines and run a fresh
 `--pretend` before installing.
 
-For scripts, put the target first. Repeat `--use` to combine choices.
+The standard build supports `--plain`, `--json`, and `--graph`. Repeat `--use` to combine choices.
 JSON includes the original and edited actions. A blocked result has a
 `problem` and no comparison. Graph arrows run from prerequisite to
 dependent build. Graphs omit already satisfied dependencies, include
 cycle ordering, and are unavailable for plans with removals.
 
 ```sh
-./arise-tui --json explore @world --use=media-video/ffmpeg:0:-x265
-./arise-tui explore media-video/ffmpeg --use=-x265 --graph dot > plan.dot
-./arise-tui explore media-video/ffmpeg --graph mermaid > plan.mmd
+arise explore media-video/ffmpeg --use=-x265 --plain
+arise --json explore @world --use=media-video/ffmpeg:0:-x265
+arise explore media-video/ffmpeg --use=-x265 --graph dot > plan.dot
+arise explore media-video/ffmpeg --graph mermaid > plan.mmd
 ```
 
 Run `make test-tui` for the tagged CLI and config review tests. Use
@@ -147,7 +195,7 @@ with durations scaled to the longest run. A gap means timing data is
 missing. Press Esc or Enter to return.
 
 Press `t` in the explorer or monitor to cycle through `tide` (default),
-`ember`, `iris`, `paper` (light background), and `mono`. To choose a
+`ember`, `iris`, `paper` (light), `fjord`, `grove`, `neon`, `linen` (light), and `mono`. To choose a
 starting palette, run `ARISE_TUI_THEME=iris ./arise-tui history --tui`.
 The palette respects `NO_COLOR` and `--color=n`.
 
@@ -156,10 +204,10 @@ Press Esc to go back one screen.
 
 ## Packaging measurements
 
-With Go 1.27.5 on amd64, the stripped static binary measured 26.76 MiB
-by default and 28.68 MiB with the UI. The default build excludes Bubble
+With Go 1.27.5 on amd64, the stripped static binary measured 26.92 MiB
+by default and 28.86 MiB with the UI. The default build excludes Bubble
 Tea and Lip Gloss. DOT and Mermaid export for depclean uses plain text
-in both builds. The explorer requires the UI build.
+in both builds. Interactive editing requires the UI build.
 
 Go vendors dependencies across build tags. The shared compressed vendor
 archive measured 2.63 MB after excluding one upstream test fixture

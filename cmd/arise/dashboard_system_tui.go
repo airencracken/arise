@@ -5,13 +5,12 @@ package main
 import (
 	"context"
 	"fmt"
-	"io"
-	"io/fs"
+
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
-	"syscall"
+
 	"time"
 
 	"github.com/airencracken/arise/internal/clean"
@@ -28,6 +27,11 @@ func loadDesk(ctx context.Context, r screenRequest) (deskPage, error) {
 		return deskNews(ctx)
 	case "news-plan":
 		return deskImpact(ctx, r)
+	case "library-members":
+		return deskLibraryMembers(ctx, r)
+	case "commands", "libraries":
+		b, err := browseFiles(ctx, r.name, r.flag)
+		return deskBrowse(b), err
 	case "use":
 		return deskUse(ctx, "")
 	case "flag":
@@ -46,6 +50,16 @@ func loadDesk(ctx context.Context, r screenRequest) (deskPage, error) {
 		return deskProfileDiff(ctx, r.arg)
 	case "alternatives":
 		return deskAlternatives()
+	case "rescue":
+		return deskRescue(), nil
+	case "python-cleaner":
+		report, plan, err := inspectPythonCleanerContext(ctx, commandRootPath("/etc/python-exec/python-exec.conf"), false)
+		if err != nil {
+			return deskPage{}, err
+		}
+		return pythonReview(report, plan), ctx.Err()
+	case "perl-cleaner":
+		return deskPerl(ctx)
 	case "doctor":
 		return deskDoctor(ctx)
 	case "recover":
@@ -61,7 +75,7 @@ func loadDesk(ctx context.Context, r screenRequest) (deskPage, error) {
 }
 
 func deskHome(ctx context.Context) (deskPage, error) {
-	p := deskPage{title: "SYSTEM", summary: "Enter opens a view. Checks run on demand."}
+	p := deskPage{title: "SYSTEM", summary: "Ctrl+P  Find a tool     T  Themes     M  Mouse", column: "Area"}
 	host, _ := os.Hostname()
 	status := "# " + host + "   " + commandEnv("ROOT", "/") + "\n"
 	pkgs, issues, err := vdb.ScanWithIssues(ctx, *vdbDir, false)
@@ -76,26 +90,12 @@ func deskHome(ctx context.Context) (deskPage, error) {
 	if profile, err := filepath.EvalSymlinks(filepath.Join(*portageConfigRoot, "make.profile")); err == nil {
 		status += "Profile   " + profile + "\n"
 	}
-	for _, item := range []struct{ name, title, group, help string }{
-		{"search", "Packages", "Explore", "Browse indexed and installed packages. Follow installed dependency paths or preview a build."},
-		{"overlays", "Overlays", "Explore", "Browse local repositories and the Gentoo overlay catalog. Inspect packages by origin."},
-		{"use", "USE flags", "Explore", "Search flag descriptions and see which installed packages declare each flag. Compare world plans with a temporary USE setting."},
-		{"explore", "World plan", "Explore", "Preview deep world updates and experiment with USE flags. Changes stay in memory."},
-		{"history", "Merge history", "Watch", "Watch live builds. Press b to rank packages by total or median merge time."},
-		{"news", "News", "Review", "Read articles without marking them read. Preview independent migration steps with p."},
-		{"dispatch-conf", "Configuration", "Review", "Compare protected files and stage new settings. Review archived versions."},
-		{"profile", "Profiles", "Review", "Compare a profile with your active profile, including inherited sources."},
-		{"alternatives", "System selections", "Review", "Inspect toolchain and system links without executing selection modules."},
-		{"depclean", "Dependency cleanup", "Inspect", "Review proposed removals, retained packages, reverse dependencies, and measured costs."},
-		{"clean", "Storage", "Inspect", "Measure retained data and preview cleanup without removing files."},
-		{"doctor", "System health", "Rescue", "Inspect installed records, linkages, and dependencies. No target programs are run."},
-		{"recover", "Recovery", "Rescue", "Check interrupted transactions first. Inspect recorded paths without initiating rollback."},
-	} {
+	for _, item := range deskViews {
 		req := screenRequest{name: item.name}
 		if item.name == "explore" {
 			req.arg = "@world"
 		}
-		p.add(item.title, item.group, status+"\n# "+item.title+"\n"+item.help+"\n\n/   Find a screen\n?   Keyboard shortcuts\nEsc   Back one screen", req)
+		p.add(item.title, item.group, item.help+"\n\n# Try in the shell\n$ "+deskCLI[item.name]+"\n\n"+status+"\n# Shortcuts\nCtrl+P   Find a tool or action\nT        Preview themes\nM        Toggle mouse and wheel", req)
 	}
 	return p, ctx.Err()
 }
@@ -314,97 +314,6 @@ func deskProfileDiff(ctx context.Context, target string) (deskPage, error) {
 	return p, nil
 }
 
-func deskAlternatives() (deskPage, error) {
-	p := deskPage{title: "SYSTEM SELECTIONS", summary: "Filesystem evidence only. No modules or target programs run."}
-	root, err := os.OpenRoot(commandStatePath("/"))
-	if err != nil {
-		return p, err
-	}
-	defer root.Close()
-	for _, s := range []struct{ name, link, dir, prefix string }{
-		{"Kernel sources", "usr/src/linux", "usr/src", "linux-"},
-		{"Rust", "usr/bin/rustc", "etc/env.d/rust", "provider-"},
-		{"Java", "etc/java-config-2/current-system-vm", "usr/lib/jvm", ""},
-		{"GCC", "usr/bin/gcc", "etc/env.d/gcc", ""},
-		{"Python", "usr/bin/python", "usr/bin", "python3."},
-	} {
-		dest, err := root.Readlink(s.link)
-		tag := "link"
-		if err != nil {
-			tag = "unknown"
-			dest = "No selection link detected at this path"
-		}
-		text := "# Link\n/" + s.link + "\n" + dest + "\n\n# Related entries\n"
-		entries, err := fs.ReadDir(root.FS(), s.dir)
-		if err != nil {
-			text += err.Error()
-		}
-		for _, e := range entries {
-			if strings.HasPrefix(e.Name(), s.prefix) {
-				text += "/" + s.dir + "/" + e.Name() + "\n"
-			}
-		}
-		p.add(s.name, tag, text)
-	}
-	for _, item := range []struct{ name, key, tools string }{
-		{"Editor", "EDITOR", "nano emacs ex mg vi vim nvim xemacs"},
-		{"Pager", "PAGER", "less more most"},
-	} {
-		path := "etc/env.d/99" + strings.ToLower(item.key)
-		value, err := envSelection(root, path, item.key)
-		tag := "env.d"
-		if err != nil {
-			tag = "unknown"
-			value = err.Error()
-		}
-		text := "# /" + path + "\n" + value + "\n\n# Installed commands\n"
-		for _, tool := range strings.Fields(item.tools) {
-			for _, dir := range []string{"usr/bin/", "bin/"} {
-				if info, err := root.Stat(dir + tool); err == nil && info.Mode().IsRegular() && info.Mode().Perm()&0111 != 0 {
-					text += "/" + dir + tool + "\n"
-					break
-				}
-			}
-		}
-		p.add(item.name, tag, text)
-	}
-	p.add("Repository profiles", "browse", "Compare profile settings.", screenRequest{name: "profile"})
-	return p, nil
-}
-
-// Show the stored assignment literally. Never source an env.d file.
-func envSelection(root *os.Root, path, key string) (string, error) {
-	f, err := root.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
-	if err != nil {
-		return "", err
-	}
-	defer f.Close()
-	info, err := f.Stat()
-	if err != nil {
-		return "", err
-	}
-	if !info.Mode().IsRegular() || info.Size() > 32768 {
-		return "", fmt.Errorf("expected a small regular file")
-	}
-	data, err := io.ReadAll(io.LimitReader(f, 32769))
-	if err != nil {
-		return "", err
-	}
-	if len(data) > 32768 {
-		return "", fmt.Errorf("file grew during review")
-	}
-	var value string
-	for line := range strings.SplitSeq(string(data), "\n") {
-		if line = strings.TrimSpace(line); strings.HasPrefix(line, key+"=") {
-			value = line
-		}
-	}
-	if value == "" {
-		return "", fmt.Errorf("no %s assignment", key)
-	}
-	return value, nil
-}
-
 // Report policy changes separately from an effective rebuild plan. Package
 // overrides, the active environment and repository visibility can all differ.
 func profileOverview(d portage.ProfileDiff) string {
@@ -450,4 +359,23 @@ func profileOverview(d portage.ProfileDiff) string {
 		}
 	}
 	return strings.TrimSpace(out.String())
+}
+
+var deskViews = []struct{ name, title, group, help string }{
+	{"search", "Packages", "Explore", "Browse indexed and installed packages. Follow installed dependency paths or preview a build."},
+	{"overlays", "Overlays", "Explore", "Browse local repositories and the Gentoo overlay catalog. Inspect packages by origin."},
+	{"commands", "Commands", "Explore", "Which package installed this command? Search for a command, symlink target, path, or package."},
+	{"libraries", "Shared libraries", "Explore", "Which programs depend on this library? Browse recorded providers and direct consumers by ABI."},
+	{"use", "USE flags", "Explore", "Search flag descriptions and see which installed packages declare each flag. Compare world plans with a temporary USE setting."},
+	{"explore", "World plan", "Explore", "Preview deep world updates and experiment with USE flags. Changes stay in memory."},
+	{"history", "Merge history", "Watch", "Watch live builds. Press b to rank packages by total or median merge time."},
+	{"news", "News", "Review", "Read articles without marking them read. Preview independent migration steps with p."},
+	{"dispatch-conf", "Configuration", "Review", "Compare protected files and stage new settings. Review archived versions."},
+	{"profile", "Profiles", "Review", "Compare a profile with your active profile, including inherited sources."},
+	{"alternatives", "System selections", "Review", "Inspect toolchain and system links without executing selection modules."},
+	{"depclean", "Dependency cleanup", "Inspect", "Review proposed removals, retained packages, reverse dependencies, and measured costs."},
+	{"clean", "Storage", "Inspect", "Measure retained data and preview cleanup without removing files."},
+	{"rescue", "Rescue", "Rescue", "Review system health, interrupted work, and Python and Perl repair plans without running repairs."},
+	{"doctor", "System health", "Rescue", "Inspect installed records, linkages, and dependencies. No target programs are run."},
+	{"recover", "Recovery", "Rescue", "Check interrupted transactions first. Inspect recorded paths without initiating rollback."},
 }

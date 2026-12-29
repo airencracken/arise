@@ -6,8 +6,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
-	"os"
-	"path/filepath"
+
 	"slices"
 	"strings"
 	"time"
@@ -16,7 +15,6 @@ import (
 	"github.com/airencracken/arise/internal/ingest"
 	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/planvalidate"
-	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/search"
 	"github.com/airencracken/arise/internal/vdb"
 )
@@ -111,6 +109,8 @@ func deskPackages(ctx context.Context, repo string) (deskPage, error) {
 		if tag != "" {
 			r.action("w", "why", screenRequest{name: "why", arg: cp})
 			r.action("u", "USE", screenRequest{name: "use", arg: cp})
+			r.action("c", "commands", screenRequest{name: "commands", flag: cp})
+			r.action("l", "libraries", screenRequest{name: "libraries", flag: cp})
 		}
 	}
 	return p, nil
@@ -197,120 +197,6 @@ func deskWhy(ctx context.Context, cp string) (deskPage, error) {
 	return p, nil
 }
 
-func deskUse(ctx context.Context, flag string) (deskPage, error) {
-	p := deskPage{title: "USE FLAGS", column: "Packages"}
-	pkgs, issues, err := vdb.ScanWithIssues(ctx, *vdbDir, false)
-	if err != nil {
-		return p, err
-	}
-	groups := map[string][]int{}
-	for i, pkg := range pkgs {
-		for _, raw := range pkg.IUse {
-			f := strings.TrimLeft(raw, "+-")
-			if flag == "" || f == flag {
-				groups[f] = append(groups[f], i)
-			}
-		}
-	}
-	repos, repoErr := portage.EffectiveRepositoryPolicyOrder(*portageConfigRoot)
-	cfg, cfgErr := portage.LoadEffectiveConfig(*portageConfigRoot)
-	p.summary = fmt.Sprintf("%d declared flags   %d installed records   Enter for packages", len(groups), len(pkgs))
-	if flag != "" {
-		p.column = "Built with flag"
-		p.title = "USE  /  " + reportText(flag)
-		p.summary = "Installed state   p opens a fresh package preview"
-	}
-	if len(issues) > 0 {
-		p.summary = "Partial installed inventory. Check arise doctor vdb."
-	}
-	if repoErr != nil || cfgErr != nil {
-		p.summary = "Incomplete policy or descriptions. Check the profile and repositories."
-	}
-	desc := installedDescriptions(ctx, pkgs, groups, repos)
-	if err := ctx.Err(); err != nil {
-		return p, err
-	}
-
-	known := make([]bool, len(pkgs))
-	for i, pkg := range pkgs {
-		st, err := os.Lstat(filepath.Join(*vdbDir, pkg.CPV(), "USE"))
-		known[i] = err == nil && st.Mode().IsRegular()
-	}
-	for _, f := range slices.Sorted(maps.Keys(groups)) {
-		var on, unknown int
-		var names, meanings []string
-		seen := map[string]bool{}
-		for _, idx := range groups[f] {
-			pkg := pkgs[idx]
-			state := "off"
-			if !known[idx] {
-				unknown++
-				state = "unknown"
-			} else if slices.Contains(pkg.Use, f) {
-				on++
-				state = "on"
-			}
-			d := desc[pkg.Repository+" "+pkg.CP()+":"+f]
-			if flag != "" {
-				text := fmt.Sprintf("# %s   %s\nInstalled   %s   Slot %s   %s\n", f, state, pkg.CPV(), pkg.Slot, pkg.Repository)
-				if d.Description != "" {
-					text += fmt.Sprintf("\n%s\n%s:%d\n", d.Description, d.Path, d.Line)
-				}
-				text += useInputs(cfg, pkg, f)
-				r := p.add(pkg.CPV(), state, text)
-				r.action("p", "preview", screenRequest{name: "explore", arg: pkg.CP() + ":" + pkg.Slot, flag: f})
-				r.action("w", "why", screenRequest{name: "why", arg: "=" + pkg.CPV()})
-				continue
-			}
-			if d.Description != "" && !seen[d.Description] {
-				seen[d.Description] = true
-				meanings = append(meanings, pkg.CP()+"   "+d.Description)
-			}
-			names = append(names, pkg.CPV()+"   "+state)
-		}
-		if flag == "" {
-			text := fmt.Sprintf("# Declared by %s\n%d on   %d off   %d unknown\n", reportCount(len(names), "installed package"), on, len(names)-unknown-on, unknown)
-			if len(meanings) > 0 {
-				text += "\n# Meanings by package (examples)\n" + strings.Join(meanings, "\n") + "\n"
-			}
-			text += "\n# Packages\n" + strings.Join(names, "\n")
-			r := p.add(f, fmt.Sprint(len(names)), text, screenRequest{name: "flag", arg: f})
-			r.action("+", "world on", screenRequest{name: "world-flag", arg: f, flag: "+"})
-			r.action("-", "world off", screenRequest{name: "world-flag", arg: f, flag: "-"})
-		}
-	}
-	return p, nil
-}
-func useInputs(cfg *portage.Config, pkg vdb.Package, f string) string {
-	if cfg == nil {
-		return "\nPolicy unavailable."
-	}
-	text := "\n# Current inputs (installed flags may differ)\n"
-	for _, layer := range []struct {
-		name  string
-		flags []string
-	}{
-		{"Installed IUSE", pkg.IUse}, {"Global USE", cfg.USE}, {"User USE", cfg.UserUSE}, {"Package USE", cfg.PackageUseFor(pkg.CPV(), pkg.Slot, pkg.Repository)}, {"Command USE", cfg.CommandUSE}} {
-		for _, raw := range layer.flags {
-			if strings.TrimLeft(raw, "+-") == f {
-				text += layer.name + "   " + raw + "\n"
-			}
-		}
-	}
-	for _, stable := range []bool{false, true} {
-		label := "Profile"
-		if stable {
-			label = "Stable profile"
-		}
-		if cfg.UseMaskedFor(pkg.CPV(), pkg.Slot, pkg.Repository, f, stable) {
-			text += label + "   masked\n"
-		}
-		if cfg.UseForcedFor(pkg.CPV(), pkg.Slot, pkg.Repository, f, stable) {
-			text += label + "   forced\n"
-		}
-	}
-	return text
-}
 func deskWorldFlag(ctx context.Context, req screenRequest) (deskPage, error) {
 	s, err := openExplorer("@world")
 	p := deskPage{title: "WORLD  /  " + req.flag + req.arg}
@@ -349,31 +235,4 @@ func compareWorldFlag(ctx context.Context, s *exploreSession, req screenRequest)
 		p.add(line, "change", line)
 	}
 	return p, nil
-}
-
-// Resolve all requested declarations in one pass per repository.
-func installedDescriptions(ctx context.Context, pkgs []vdb.Package, groups map[string][]int, repos []portage.RepoEntry) map[string]portage.UseDescription {
-	desc := map[string]portage.UseDescription{}
-	queries := map[string][]string{}
-	for f, indices := range groups {
-		for _, idx := range indices {
-			pkg := pkgs[idx]
-			queries[pkg.Repository] = append(queries[pkg.Repository], pkg.CP()+":"+f)
-		}
-	}
-	for repo, keys := range queries {
-		if ctx.Err() != nil {
-			return nil
-		}
-		rows, err := portage.UseDescriptions(repos, repo, keys)
-		if err != nil {
-			continue
-		}
-		for _, d := range rows {
-			if d.Description != "" {
-				desc[repo+" "+d.Query] = d
-			}
-		}
-	}
-	return desc
 }

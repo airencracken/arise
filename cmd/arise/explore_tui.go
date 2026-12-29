@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"os"
 	"strings"
 	"time"
 
@@ -602,4 +603,15 @@ func (m terminalTheme) styleDetail(line, part string) string {
 		part = m.warning(part)
 	}
 	return part
+}
+func launchExplorer(ctx context.Context, session *exploreSession, groups [][]useChoice, base, next explorePlan, draft useDraft) error {
+	m := newExplorer(ctx, session, groups, base, next, draft)
+	_, err := tea.NewProgram(m, tea.WithContext(m.ctx)).Run()
+	if err != nil {
+		return err
+	}
+	if m.export != "" {
+		return exportOrder(os.Stdout, m.export, m.next)
+	}
+	return nil
 }

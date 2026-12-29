@@ -75,7 +75,7 @@ func (p *deskPage) refilterKeeping(selected *deskRow) {
 	p.refilter()
 	if selected != nil {
 		for i, idx := range p.visible {
-			if p.rows[idx].name == selected.name {
+			if p.rows[idx].name == selected.name && p.rows[idx].next == selected.next {
 				p.cursor = i
 				break
 			}
@@ -127,6 +127,8 @@ type deskLoaded struct {
 	explorer *explorer
 }
 type dashboard struct {
+	menu    *deskMenu
+	mouse   bool
 	catalog *overlayCatalog
 	pending *deskPreview
 	terminalTheme
@@ -152,7 +154,7 @@ func dashboardRequest(cmd string, args []string) (screenRequest, error) {
 		if len(args) == 1 {
 			return r, nil
 		}
-		if len(args) == 2 && (cmd == "use" || cmd == "overlays" || cmd == "search" || cmd == "depclean") && !strings.HasPrefix(args[1], "-") {
+		if len(args) == 2 && (cmd == "commands" || cmd == "libraries" || cmd == "alternatives" || cmd == "use" || cmd == "overlays" || cmd == "search" || cmd == "depclean") && !strings.HasPrefix(args[1], "-") {
 			r.arg = args[1]
 			return r, nil
 		}
@@ -239,7 +241,8 @@ func (m *dashboard) load(req screenRequest, fetch bool) tea.Cmd {
 				out.page, out.err = loadDesk(ctx, req)
 			}
 			out.page.request = req
-			if req.name == "search" || req.name == "overlays" || req.name == "use" {
+			switch req.name {
+			case "search", "overlays", "commands", "libraries", "alternatives", "use":
 				out.page.filter = req.arg
 			}
 			out.page.refilter()
@@ -350,8 +353,17 @@ func (m *dashboard) update(msg tea.Msg) tea.Cmd {
 	switch v := msg.(type) {
 	case tea.KeyPressMsg:
 		return m.key(v.String())
+	case tea.MouseClickMsg:
+		m.point(v.Mouse(), false)
+	case tea.MouseWheelMsg:
+		m.point(v.Mouse(), true)
 	case tea.PasteMsg:
-		if m.page.search {
+		if m.menu != nil {
+			if !m.menu.themes {
+				appendQuery(&m.menu.query, v.Content)
+				m.menu.cursor = 0
+			}
+		} else if m.page.search {
 			appendQuery(&m.page.filter, v.Content)
 			m.page.refilter()
 		}
@@ -362,6 +374,9 @@ func (m *dashboard) key(k string) tea.Cmd {
 	p := &m.page
 	if k == "ctrl+c" {
 		return tea.Quit
+	}
+	if m.menu != nil {
+		return m.menuKey(k)
 	}
 	if m.loading {
 		if k == "q" {
@@ -428,7 +443,17 @@ func (m *dashboard) key(k string) tea.Cmd {
 		return nil
 	}
 	m.notice = ""
+	return m.navigate(k)
+}
+func (m *dashboard) navigate(k string) tea.Cmd {
+	p := &m.page
 	switch k {
+	case "ctrl+p", ":":
+		m.menu = &deskMenu{}
+	case "T":
+		m.menu = &deskMenu{themes: true, original: m.terminalTheme, cursor: int(m.terminalTheme)}
+	case "M":
+		m.mouse = !m.mouse
 	case "esc", "backspace":
 		if p.focus {
 			p.focus = false
@@ -469,6 +494,17 @@ func (m *dashboard) key(k string) tea.Cmd {
 		}
 	case "tab":
 		p.focus = !p.focus
+	case "right":
+		if p.focus {
+			return m.activate("enter")
+		}
+		p.focus = true
+	case "left":
+		if p.focus {
+			p.focus = false
+		} else {
+			return m.key("esc")
+		}
 	case "j", "down", "k", "up", "pgup", "pgdown", "home", "end":
 		p.move(k, m.height)
 	default:

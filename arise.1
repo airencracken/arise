@@ -779,7 +779,8 @@ sort by total or median. Parallel jobs contribute their full durations.
 Press Enter for a chart of past merges of the selected package across
 versions in the same root and repository. Press Esc to return.
 Press t in the monitor or explorer to switch palettes. Choose a starting
-palette with ARISE_TUI_THEME (tide, ember, iris, paper, or mono).
+palette with ARISE_TUI_THEME (tide, ember, iris, paper, fjord, grove,
+neon, linen, or mono).
 .nf
 ARISE_TUI_THEME=iris ./arise\-tui history \-\-tui
 arise history current
@@ -1290,10 +1291,39 @@ after any rebuild.
 arise why \-\-keep dev\-lang/python:3.12
 .fi
 .TP
+\fBcommands\fR | \fBlibraries\fR [\-\-package CATEGORY/PACKAGE] [filter]
+Find command owners in standard command directories or inspect recorded
+library providers and direct consumers by ABI.
+An exact name takes priority. Use \fB\-\-verbose\fR for all paths.
+Ownership records do not predict shell command selection.
+Run \fBarise doctor linkage\fR for a live linkage check.
+.PP
+.nf
+arise commands emerge
+arise commands \-\-package sys\-apps/coreutils
+arise libraries libssl.so.3
+arise \-\-json libraries \-\-package net\-misc/openssh
+.fi
+.TP
+\fBuse\fR | \fBoverlays\fR | \fBalternatives\fR [filter]
+Review installed flags, repositories, or system selections.
+These commands accept \fB\-\-json\fR in the standard build.
+.PP
+.nf
+arise use \-\-flag ssl
+arise overlays \-\-fetch guru
+arise alternatives GCC
+.fi
+.TP
 \fBtui\fR
 Open the optional system dashboard built by \fBmake tui\fR.
 Press / to search, Enter to open, Tab to focus details, and Esc to go back.
-Press ? for help, t for themes, and q to quit.
+Press Ctrl+P to search tools and actions, T to preview themes,
+M to toggle the mouse, ? for help, and q to quit.
+From an installed package, press c for commands or l for libraries.
+Enter on a library shows providers and consumers for the selected ABI.
+Use rescue \-\-tui to inspect Python and Perl repair candidates.
+The cleaner views never run repairs.
 .PP
 .nf
 \&./arise\-tui \-\-pretend tui
@@ -1301,6 +1331,9 @@ Press ? for help, t for themes, and q to quit.
 \&./arise\-tui search \-\-tui ffmpeg
 \&./arise\-tui overlays \-\-tui
 \&./arise\-tui depclean \-\-tui
+\&./arise\-tui rescue \-\-tui
+\&./arise\-tui python\-cleaner \-\-tui
+\&./arise\-tui perl\-cleaner \-\-tui
 .fi
 .PP
 In Packages, press \fBi\fR to toggle installed packages in this search.
@@ -1332,7 +1365,8 @@ file, runs update hooks, and consumes the update including skipped options.
 Put \fB\-\-pretend\fR before the command to disable both writes.
 .TP
 \fBexplore\fR \fIcategory/package\fR | \fB@world\fR [\fB\-\-use\fR \fIflag\fR] [\fB\-\-graph\fR dot|mermaid]
-Preview source builds with temporary USE changes in the optional
+Use \fB\-\-plain\fR, \fB\-\-json\fR, or \fB\-\-graph\fR with either build.
+Edit temporary USE changes interactively in the optional
 \fBmake tui\fR build. Press ? for shortcuts or / to search flags,
 package names, and USE descriptions. Use Up and Down to preview matches,
 Enter to select, and Esc to cancel. Press n or N to revisit matches.
@@ -1344,7 +1378,8 @@ prerequisite order of a verified plan without removals.
 .PP
 .nf
 \&./arise\-tui explore media\-video/ffmpeg
-\&./arise\-tui \-\-json explore media\-video/ffmpeg \-\-use=\-x265
+arise explore media\-video/ffmpeg \-\-plain
+arise \-\-json explore media\-video/ffmpeg \-\-use=\-x265
 \&./arise\-tui explore @world \-\-graph dot > plan.dot
 .fi
 .TP

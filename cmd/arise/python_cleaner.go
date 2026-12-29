@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -152,6 +153,9 @@ func loadPythonCleanerState(preferencePath string) (pythoncleaner.Report, python
 }
 
 func inspectPythonCleaner(preferencePath string, probe bool) (pythoncleaner.Report, pythoncleaner.Plan, error) {
+	return inspectPythonCleanerContext(commandContext, preferencePath, probe)
+}
+func inspectPythonCleanerContext(ctx context.Context, preferencePath string, probe bool) (pythoncleaner.Report, pythoncleaner.Plan, error) {
 	cfg, err := portage.LoadEffectiveConfig(*portageConfigRoot)
 	if err != nil {
 		return pythoncleaner.Report{}, pythoncleaner.Plan{}, fmt.Errorf("load Portage configuration: %w. Use 'arise doctor rescue' for checks without a profile", err)
@@ -167,13 +171,13 @@ func inspectPythonCleaner(preferencePath string, probe bool) (pythoncleaner.Repo
 		Targets:      strings.Fields(cfg.MakeConf["PYTHON_TARGETS"]),
 		SingleTarget: cfg.MakeConf["PYTHON_SINGLE_TARGET"], Preference: preference,
 	}
-	report, err := pythoncleaner.CheckContext(commandContext, *vdbDir, commandEnv("ROOT", "/"), policy)
+	report, err := pythoncleaner.CheckContext(ctx, *vdbDir, commandEnv("ROOT", "/"), policy)
 	if err != nil {
 		return pythoncleaner.Report{}, pythoncleaner.Plan{}, err
 	}
 	if probe {
-		report.ProbePolicy(commandContext, commandEnv("ROOT", "/"), 30*time.Second)
-		if err := commandContext.Err(); err != nil {
+		report.ProbePolicy(ctx, commandEnv("ROOT", "/"), 30*time.Second)
+		if err := ctx.Err(); err != nil {
 			return report, pythoncleaner.Plan{}, err
 		}
 	}

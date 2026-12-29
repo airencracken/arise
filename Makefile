@@ -27,7 +27,7 @@ static: build
 tui:
 	CGO_ENABLED=0 $(GO) build $(GOFLAGS) -tags tui -o arise-tui ./cmd/arise/
 
-test-explore: tui
+test-explore: tui build
 	python3 -B scripts/check-explore.py
 
 test-tui:

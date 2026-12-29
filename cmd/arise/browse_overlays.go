@@ -1,5 +1,3 @@
-//go:build tui
-
 package main
 
 import (
@@ -152,19 +150,10 @@ func (o *deskOverlay) details() string {
 			b.WriteString("\n")
 		}
 		b.WriteString("# Gentoo overlay catalog\n")
-		var desc string
-		for _, d := range l.Descriptions {
-			if desc == "" || d.Lang == "en" {
-				desc = d.Text
-			}
-			if d.Lang == "en" {
-				break
-			}
-		}
-		fmt.Fprintln(&b, strings.Join(strings.Fields(desc), " "))
+		fmt.Fprintln(&b, l.description())
 		fmt.Fprintln(&b, strings.TrimSpace(l.Status+"   "+l.Quality))
-		if u, err := url.Parse(strings.TrimSpace(l.Homepage)); err == nil && (u.Scheme == "https" || u.Scheme == "http") && u.Host != "" {
-			fmt.Fprintln(&b, u.Scheme+"://"+u.Host+u.EscapedPath())
+		if home := l.homepage(); home != "" {
+			fmt.Fprintln(&b, home)
 		}
 		if o.group() == 2 {
 			b.WriteString("\nListed only. Review the source and maintainers before enabling.\n")
@@ -177,8 +166,8 @@ func (o *deskOverlay) details() string {
 	return b.String()
 }
 
-func deskOverlays(ctx context.Context, catalog *overlayCatalog) (deskPage, error) {
-	p := deskPage{title: "OVERLAYS", column: "Status"}
+func browseOverlays(ctx context.Context, catalog *overlayCatalog) (browseList, error) {
+	p := browseList{title: "OVERLAYS", column: "Status"}
 	repos, err := portage.ReadEffectiveReposConf(*portageConfigRoot)
 	if err != nil {
 		return p, err
@@ -221,18 +210,52 @@ func deskOverlays(ctx context.Context, catalog *overlayCatalog) (deskPage, error
 		group := o.group()
 		counts[group]++
 		tag := []string{"configured", "former", "listed"}[group]
-		r := p.add(name, tag, o.details())
-		if group != 2 {
-			r.local = true
-			r.next = screenRequest{name: "search", flag: name}
-		}
+		p.add(name, tag, o.details(), o.fields())
+
 	}
 	p.summary = fmt.Sprintf("%s   %d configured   %d listed only", catalog.label, counts[0], counts[2])
 	if counts[1] > 0 {
 		p.summary += fmt.Sprintf("   %d former sources", counts[1])
 	}
 	if len(issues) > 0 {
+		p.incomplete = true
 		p.summary = "Incomplete installed database. Check arise doctor vdb.   " + catalog.label
 	}
 	return p, ctx.Err()
+}
+func (l overlayListing) description() string {
+	var desc string
+	for _, d := range l.Descriptions {
+		if desc == "" || d.Lang == "en" {
+			desc = d.Text
+		}
+		if d.Lang == "en" {
+			break
+		}
+	}
+	return strings.Join(strings.Fields(desc), " ")
+}
+func (l overlayListing) homepage() string {
+	if u, err := url.Parse(strings.TrimSpace(l.Homepage)); err == nil && (u.Scheme == "https" || u.Scheme == "http") && u.Host != "" {
+		return u.Scheme + "://" + u.Host + u.EscapedPath()
+	}
+	return ""
+}
+
+func (o *deskOverlay) fields() map[string]any {
+	data := map[string]any{"installed": o.installed, "configured": o.configured != nil}
+	if r := o.configured; r != nil {
+		data["location"] = r.Location
+		data["sync_type"] = r.SyncType
+		if u, err := url.Parse(r.SyncURI); err == nil {
+			data["host"] = u.Hostname()
+		}
+	}
+	if l := o.listing; l != nil {
+		data["quality"] = l.Quality
+		data["status"] = l.Status
+		data["description"] = l.description()
+		data["homepage"] = l.homepage()
+	}
+	return data
 }

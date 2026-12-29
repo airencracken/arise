@@ -87,7 +87,7 @@ active builds. The recent list scales its bars to the longest visible merge.
 | h/l | Choose 7, 30, or 90 local calendar days, or the entire log |
 | s | Rank by total or median time. The bars still show share of total time |
 | Enter | Chart the selected package across versions in the same root and repository |
-| t | Cycle through tide, ember, iris, paper (light), and mono |
+| t | Cycle through tide, ember, iris, paper (light), fjord, grove, neon, linen (light), and mono |
 | Esc, q | Go back one screen or quit |
 
 Try `b`, type `/firefox`, and press Enter to select Firefox. Press Enter

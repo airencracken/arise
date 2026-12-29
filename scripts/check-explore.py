@@ -42,6 +42,9 @@ def interact(command, steps, width=130):
 def check_dashboard(lab, root, binary):
     write = lab["write"]
     base = lab["isolated_command"](root, binary) + ["--setenv", "TERM", "xterm-256color", "/arise"]
+    interact(base + ["--pretend", "rescue", "--tui"], [
+        (b"Python cleaner", b"\x10"), (b"Find a tool", b"scheme"),
+        (b"Color schemes", b"\r"), (b"Color disabled by terminal settings", b"\x1b"), (b"inspect", b"q")])
     # No Enter keystroke before either preview. Check the narrow stacked
     # package pane and an inherited USE change in the wide profile pane.
     interact(base + ["search", "--tui", "alpha"], [(b"Parallel checkpoint fixture", b"i"),
@@ -112,6 +115,12 @@ def main():
         original = json.loads(run(args, 0))
         before = snapshot()
         preview = json.loads(run(["/arise", "--json", "explore", app, "--use", "extra"], 0))
+        cli = lab["isolated_runner"](root, Path("arise").resolve())
+        compare = json.loads(cli(["/arise", "--json", "explore", app, "--use", "extra"], 0))
+        assert compare["preview"]["actions"] == preview["preview"]["actions"]
+        assert "Preview 2 builds" in cli(["/arise", "explore", app, "--use", "extra", "--plain"], 0)
+        for cmd in ["commands", "libraries", "overlays", "alternatives", "use"]:
+            assert json.loads(cli(["/arise", "--json", cmd], 0)) == json.loads(run(["/arise", "--json", cmd], 0))
         run(["/arise", "explore", app], 1)  # redirected, no terminal
         run(["/arise", "--json", "explore", app, "--use", "unknown"], 1)
         for view in [["tui"], ["depclean", "--tui"], ["news", "--tui"],
@@ -122,6 +131,7 @@ def main():
             run(["/arise", *invalid], 2)
         for fmt, header in [("dot", "digraph plan"), ("mermaid", "flowchart LR")]:
             graph = run(["/arise", "explore", app, "--use", "extra", "--graph", fmt], 0)
+            assert graph == cli(["/arise", "explore", app, "--use", "extra", "--graph", fmt], 0)
             assert graph.startswith(header) and graph.count("->") == 1, graph
             assert app + "-1" in graph and extra + "-1" in graph, graph
         assert before == snapshot(), "exploration changed state"

@@ -70,11 +70,16 @@ the overlay. Installing Arise does not refresh that index automatically.
 
 ## Use
 
+To find a command’s owner, run `arise commands emerge`. To see who uses a
+library, try `arise libraries libssl.so.3`. Both searches read installed
+package records and support `--json`. Compare a temporary USE change with
+`arise explore media-video/ffmpeg --use=-x265 --plain`.
+
 With the optional terminal build, try `arise explore @world` for read-only
 USE experiments and `arise history --tui` for [live builds and timing
 charts](docs/history.md#watch-merges-and-compare-build-times). From a source
 checkout, run `make tui` and use `./arise-tui`. See the
-[explorer controls](docs/planning/README.md#try-the-read-only-plan-explorer).
+[dashboard and remote review guide](docs/planning/README.md#system-dashboard).
 
 | Goal | Command |
 | --- | --- |

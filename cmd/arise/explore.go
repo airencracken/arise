@@ -1,8 +1,7 @@
-//go:build tui
-
 package main
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"flag"
@@ -11,7 +10,6 @@ import (
 	"os"
 	"strings"
 
-	tea "charm.land/bubbletea/v2"
 	"golang.org/x/term"
 
 	"github.com/airencracken/arise/internal/atom"
@@ -38,6 +36,8 @@ func explore(ctx context.Context, args []string) error {
 	}
 	fs := flag.NewFlagSet("explore", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
+	machine := fs.Bool("json", false, "JSON preview")
+	plainText := fs.Bool("plain", false, "print a single text preview")
 	var flags []string
 	fs.Func("use", "temporary USE change", func(value string) error { flags = append(flags, value); return nil })
 	format := fs.String("graph", "", "action order in dot or mermaid")
@@ -47,10 +47,15 @@ func explore(ctx context.Context, args []string) error {
 	if fs.NArg() > 0 {
 		return fmt.Errorf("unexpected argument %q", fs.Arg(0))
 	}
-	if *format != "" && (*jsonOutput || (*format != "dot" && *format != "mermaid")) {
+	plain := *plainText
+	jsonMode := *jsonOutput || *machine
+	if plain && (jsonMode || *format != "") {
+		return fmt.Errorf("choose one output format")
+	}
+	if *format != "" && (jsonMode || (*format != "dot" && *format != "mermaid")) {
 		return fmt.Errorf("choose --json, --graph dot, or --graph mermaid")
 	}
-	interactive := !*jsonOutput && *format == ""
+	interactive := !plain && !jsonMode && *format == ""
 	if interactive {
 		if !term.IsTerminal(int(os.Stdin.Fd())) || !term.IsTerminal(int(os.Stdout.Fd())) {
 			return fmt.Errorf("interactive mode needs a terminal. Use 'arise --json explore %s' for a single preview", target)
@@ -79,11 +84,13 @@ func explore(ctx context.Context, args []string) error {
 	if interactive {
 		ctx, cancel := context.WithCancel(ctx)
 		defer cancel()
-		return runExplorerUI(newExplorer(ctx, session, groups, base, next, draft))
-
+		return launchExplorer(ctx, session, groups, base, next, draft)
 	}
 	if *format != "" {
 		return exportOrder(os.Stdout, *format, next)
+	}
+	if plain {
+		return writeExploreText(os.Stdout, target, base, next, draft)
 	}
 	return writeExploreJSON(os.Stdout, session, base, next, draft)
 }
@@ -193,17 +200,6 @@ func writeExploreJSON(w io.Writer, session *exploreSession, base, next explorePl
 	})
 }
 
-func runExplorerUI(m *explorer) error {
-	_, err := tea.NewProgram(m, tea.WithContext(m.ctx)).Run()
-	if err != nil {
-		return err
-	}
-	if m.export != "" {
-		return exportOrder(os.Stdout, m.export, m.next)
-	}
-	return nil
-}
-
 func safeOrderLabel(label string) string {
 	// Labels are data. Keep graph syntax, HTML, and directives out.
 	return strings.Map(func(r rune) rune {
@@ -212,4 +208,25 @@ func safeOrderLabel(label string) string {
 		}
 		return '_'
 	}, label)
+}
+
+func writeExploreText(w io.Writer, target string, base, next explorePlan, draft useDraft) error {
+	out := bufio.NewWriter(w)
+	fmt.Fprintf(out, "%s   Original %d builds, %d removals   Preview %d builds, %d removals\n", target, base.Builds, base.Removals, next.Builds, next.Removals)
+	for _, line := range draft.lines() {
+		fmt.Fprintln(out, "  USE", reportText(line))
+	}
+	if !next.Verified {
+		if err := out.Flush(); err != nil {
+			return err
+		}
+		return fmt.Errorf("preview blocked: %s", next.Problem)
+	}
+	for _, a := range next.plan.Actions {
+		fmt.Fprintln(out, " ", a.Kind, reportText(a.Package.CPV+":"+a.Package.Slot))
+	}
+	for _, warning := range next.Warnings {
+		fmt.Fprintln(out, "  Warning", reportText(warning))
+	}
+	return out.Flush()
 }

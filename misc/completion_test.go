@@ -22,6 +22,10 @@ func TestCommandCompletion(t *testing.T) {
 	}{
 		{name: "dashboard", words: []string{"arise", "tu"}, want: []string{"tui"}},
 		{name: "overlay browser", words: []string{"arise", "overl"}, want: []string{"overlays"}},
+		{name: "command paths", words: []string{"arise", "commands", "--pa"}, want: []string{"--package"}},
+		{name: "library records", words: []string{"arise", "libraries", "--js"}, want: []string{"--json"}},
+		{name: "plain preview", words: []string{"arise", "explore", "--pl"}, want: []string{"--plain"}},
+		{name: "rescue browser", words: []string{"arise", "rescue", "--tu"}, want: []string{"--tui"}},
 		{name: "overlay options", words: []string{"arise", "overlays", "--tu"}, want: []string{"--tui"}},
 		{name: "news reader", words: []string{"arise", "news", "--tu"}, want: []string{"--tui"}},
 		{name: "graph formats", words: []string{"arise", "depclean", "--graph", ""}, want: []string{"dot", "mermaid"}},

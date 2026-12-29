@@ -12,10 +12,12 @@ type commandHelpEntry struct {
 }
 
 var commandHelp = map[string]commandHelpEntry{
+	"commands":          {"arise commands [--tui|--package CATEGORY/PACKAGE] [filter]", "Find recorded command names, symlinks, and owning packages in standard command directories. Search by package or path. Use --verbose or --json for details."},
+	"libraries":         {"arise libraries [--tui|--package CATEGORY/PACKAGE] [filter]", "Find shared library providers and direct consumers by SONAME and ABI in installed ELF records. Use --verbose or --json for paths. Run doctor linkage to verify live files."},
 	"tui":               {"arise tui", "Open the optional system dashboard (make tui). Search with / and press ? for keys."},
-	"use":               {"arise use --tui [FLAG|PACKAGE]", "Browse installed flags, their descriptions and policy sources, and preview changes."},
-	"overlays":          {"arise overlays --tui [filter]", "Browse configured repositories, installed packages, and the cached Gentoo overlay catalog. Press i for local repositories or f to fetch the catalog for this session."},
-	"alternatives":      {"arise alternatives --tui", "Inspect selected system links and available toolchains without running eselect modules."},
+	"use":               {"arise use [--tui|--flag NAME] [filter]", "Browse installed flags, their descriptions and policy sources, and preview changes."},
+	"overlays":          {"arise overlays [--tui|--fetch] [filter]", "Browse configured repositories, installed packages, and the cached Gentoo overlay catalog. Use --fetch for a fresh list. In the dashboard press i for local repositories or f to fetch."},
+	"alternatives":      {"arise alternatives [--tui] [filter]", "Inspect selected system links and available toolchains without running eselect modules."},
 	"sync":              {"arise sync [repository...]", "Synchronize repositories and refresh the resolver index. Set sync-type in repos.conf to git, rsync, zipfile, tarball, or webrsync. Set sync-openpgp-key-path to verify signed archives. Webrsync requires signed daily snapshots. Use an empty location for a new archive overlay."},
 	"index":             {"arise index", "Refresh the index and reevaluate missing or stale metadata."},
 	"install":           {"arise install [--effort LEVEL] [options] <atom|set>...", "Resolve and install packages. --effort controls advice on conflicts only."},
@@ -41,7 +43,7 @@ var commandHelp = map[string]commandHelpEntry{
 	"why":               {"arise why [--installed|--keep] ATOM", "Trace selection paths, active USE conditions, and recorded ELF consumers. With --keep, check each installed version separately and look for rebuild or upgrade candidates."},
 	"simulate":          {"arise simulate <--remove ATOM ...|--enable-use FLAG [ATOM ...]|--disable-use FLAG [ATOM ...]|@world>", "Preview a change and check affected packages."},
 	"solve":             {"arise solve [--effort LEVEL] [--keep ATOM] [--no-removals] [--no-downgrades] [--minimize-rebuilds] [--prefer-binary] [ATOM ...|@world]", "Compare repair plans without changing the system."},
-	"explore":           {"arise explore CATEGORY/PACKAGE|@world [--use FLAG] [--graph dot|mermaid]", "Explore USE changes in a read-only terminal session (make tui). Use --json for a single preview."},
+	"explore":           {"arise explore CATEGORY/PACKAGE|@world [--use FLAG] [--plain|--json|--graph dot|mermaid]", "Compare temporary USE changes with --plain, global --json, or --graph. Explore USE changes in a read-only terminal session (make tui). Use --json for a single preview."},
 	"rescue":            {"arise rescue [--effort LEVEL] [plan [--binary] [ATOM ...]|apply [ATOM ...]|cycles|history [--fetch] [--commits N] [--timeout DURATION] =CPV|verify TARGET|bootstrap [--python 3.X] [--create]|launchers [--from-root DIR] [--fix]|tools [--from-root DIR] [--fix] [NAME ...]|cache [--fetch] URL ATOM ...|work [--clean]]", "Diagnose installed packages and review a repair. Repairs can remove obsolete packages. Use rescue history to check an intermediate upgrade in local Git history without changing the checkout. Add --fetch to extend shallow history temporarily. Use rescue cycles to rehearse temporary removals and exact reinstalls for a blocked @world update. This check is read-only. Use --pretend to preview only. See rescue verify --help to test installed programs separately on a trusted system. Scripted package changes require a reviewed rescue apply plan. Check missing build tools against a trusted stage3 with rescue tools --from-root DIR. Preview missing Python and Portage entry points with rescue launchers. Restoring files requires --fix and --approve-plan-sha256. Use rescue bootstrap to check for temporary entry points without a backup. Add --create to create them in a private directory. Save rescue.effort as auto, quick, normal, deep, or exhaustive. Use --effort auto to escalate from normal to deep if needed. For rescue plan or apply with explicit source atoms, --recovery-policy=strict (default) requires clean dependencies. Use --recovery-policy=targeted to defer unchanged, unrelated dependency findings. Review them with arise doctor deps."},
 	"doctor":            {"arise doctor <health|rescue|portage|linkage|storage|vdb|deps|llvm|package-use|package-policy|world|all>", "Start with arise doctor health for pending work, installed packages, build space, and protected updates. Use arise doctor rescue for installed packages or arise doctor all for configuration. Use --verbose for every finding or --json for scripts. Run arise doctor storage for index, cache, journal, and recovery usage. Run arise doctor deps --suggest to look up rebuild targets."},
 	"dispatch-conf":     {"arise dispatch-conf [[--editor CMD] [--merge-tool CMD] [PATH ...] | --history FILE | --restore FILE [0-9]]", "Review protected updates. Use --editor for e and --merge-tool for v. Save defaults in arise.conf with dispatch-conf.editor and dispatch-conf.merge-tool. Use default to inherit the existing environment and dispatch-conf configuration."},
@@ -60,7 +62,7 @@ var commandHelp = map[string]commandHelpEntry{
 }
 
 var commandOrder = []string{
-	"tui", "use", "alternatives", "overlays",
+	"tui", "commands", "libraries", "use", "alternatives", "overlays",
 	"sync", "index", "install", "uninstall", "unmerge", "remove", "select", "recover",
 	"query", "state", "search", "installed", "info", "inspect", "profile", "history", "audit", "perl-cleaner",
 	"python-cleaner", "maintain", "bug-report", "plan-diff", "why", "simulate", "solve", "explore", "rescue", "doctor", "dispatch-conf", "quickpkg",
@@ -94,7 +96,7 @@ func writeCommandHelp(writer io.Writer, command string) bool {
 		fmt.Fprintln(writer, strings.TrimSpace(sentence))
 	}
 	switch command {
-	case "news", "search", "doctor", "recover", "depclean", "clean", "profile", "dispatch-conf":
+	case "rescue", "python-cleaner", "perl-cleaner", "news", "search", "doctor", "recover", "depclean", "clean", "profile", "dispatch-conf":
 		fmt.Fprintf(writer, "\nOptional terminal view   arise %s --tui (make tui)\n", command)
 	}
 	if command == "history" {

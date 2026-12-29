@@ -4,9 +4,11 @@ package main
 // first whenever the command supports one.
 var commandExamples = map[string][]string{
 	"tui":               {"arise tui"},
-	"use":               {"arise use --tui wayland"},
-	"overlays":          {"arise overlays --tui", "arise overlays --tui guru"},
-	"alternatives":      {"arise alternatives --tui"},
+	"use":               {"arise use --flag ssl", "arise --json use wayland", "arise use --tui wayland"},
+	"overlays":          {"arise overlays", "arise overlays --fetch guru", "arise overlays --tui", "arise overlays --tui guru"},
+	"commands":          {"arise commands gcc", "arise --json commands sys-apps/coreutils"},
+	"libraries":         {"arise libraries libssl.so.3", "arise --json libraries libpng"},
+	"alternatives":      {"arise alternatives", "arise alternatives --tui"},
 	"sync":              {"arise sync gentoo"},
 	"index":             {"arise index"},
 	"install":           {"arise --pretend install app-editors/vim", "arise --pretend --update --deep --newuse install @world", "arise --pretend --jobs=2 --compiler-jobs=8 --update install @world"},
