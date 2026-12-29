@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -109,21 +108,22 @@ func writeRecoveryStatus(w io.Writer, base, vdb string, verbose bool) error {
 		fmt.Fprintf(&out, "%s. Let any running operation finish.\nOnly preview a rollback if the operation stopped before it finished.\n", reportCount(active, "active journal"))
 	}
 	labels := map[string]string{"active": "Active", "committed": "Completed (committed)", "rolled-back": "Rolled back"}
+	const recentFinished = 3
+	if !verbose && len(rows) > active+recentFinished {
+		hidden := len(rows) - active - recentFinished
+		fmt.Fprintf(&out, "Showing the %d most recent finished operations. Use arise --json recover status to include %s.\n", recentFinished, reportCount(hidden, "older journal"))
+		rows = rows[:active+recentFinished]
+	}
 	for _, row := range rows {
 		label := labels[row.Status]
 		fmt.Fprintf(&out, "\n%s  |  %s\n", label, reportText(row.ID))
 		writeJournalContext(&out, row, verbose)
 		if row.Status == "active" {
-			id := row.ID
-			suffix, ok := strings.CutPrefix(id, "operation-")
-			if _, err := strconv.ParseUint(suffix, 10, 64); !ok || err != nil {
-				id = "ID"
-			}
-			fmt.Fprintf(&out, "  Use the original root and journal directory to preview the rollback.\n    arise --pretend recover rollback %s\n", id)
+			fmt.Fprintf(&out, "  Use the original root and journal directory to preview the rollback.\n    %s\n", journal.RollbackPreviewCommand(row.ID))
 		}
 	}
 	if !verbose {
-		out.WriteString("\nRun arise --verbose recover status to list every recorded path.\n")
+		out.WriteString("\nRun arise --verbose recover status to list every journal and recorded path.\n")
 	}
 	_, err := io.WriteString(w, out.String())
 	return err

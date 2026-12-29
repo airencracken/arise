@@ -1277,6 +1277,8 @@ may be intentional. Check their source before changing local policy.
 ## Resolve an interrupted package
 
 Run `arise recover status` with the original root and journal directory.
+It shows all active journals and the three most recently updated finished
+journals. Use `arise --json recover status` for the full list of summaries.
 A committed operation finished. A rolled-back operation was already undone.
 Neither needs a rollback. The count is the number of filesystem paths
 recorded for recovery, including paths that did not exist before the change.
@@ -1285,8 +1287,8 @@ can cover both the old and new versions. Its update time is the last change
 to a journal file.
 
 An active operation may still be running. Let it finish if it is. Otherwise,
-use `arise --verbose recover status` to inspect the paths, set `ID` to
-the abandoned operation's journal ID, and preview that one operation.
+set `ID` to the abandoned operation's journal ID and preview that one
+operation. Add `--verbose` to inspect just its recorded paths.
 
 ```sh
 arise --pretend recover rollback "$ID"

@@ -65,3 +65,50 @@ func TestRecoveryStatusExplainsEvidenceAndPrioritizesActive(t *testing.T) {
 		t.Fatalf("misleading partial output %q, err %v", out.String(), err)
 	}
 }
+
+func TestRecoveryStatusLimitsOnlyFinishedHistory(t *testing.T) {
+	base, root := t.TempDir(), t.TempDir()
+	db := filepath.Join(root, "var/db/pkg")
+	var ids []string
+	for i := range 10 {
+		j, err := journal.Begin(base, root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, j.Summary().ID)
+		if i < 4 {
+			continue
+		}
+		if i%2 == 0 {
+			err = j.Commit()
+		} else {
+			err = j.Rollback()
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		when := time.Unix(1700000000+int64(i), 0)
+		if err := os.Chtimes(filepath.Join(j.Dir(), "state.json"), when, when); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	for _, verbose := range []bool{false, true} {
+		var out strings.Builder
+		if err := writeRecoveryStatus(&out, base, db, verbose); err != nil {
+			t.Fatal(err)
+		}
+		text := out.String()
+		for i, id := range ids {
+			if strings.Contains(text, "|  "+id+"\n") != (verbose || i < 4 || i >= 7) {
+				t.Fatalf("unexpected history for %s, verbose=%t:\n%s", id, verbose, text)
+			}
+			if strings.Contains(text, "arise --pretend recover rollback "+id+"\n") != (i < 4) {
+				t.Fatalf("incorrect preview for %s:\n%s", id, text)
+			}
+		}
+		if strings.Contains(text, "3 older journals") == verbose {
+			t.Fatalf("incorrect summary: %s", text)
+		}
+	}
+}

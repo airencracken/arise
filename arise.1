@@ -612,9 +612,11 @@ Add exactly one installed package atom to the @world set using locked,
 state-bound mutation.
 .TP
 \fBrecover status\fR
-List active operations first. Committed and rolled-back journals need
-no rollback. Package names come from recorded installed database paths.
-Use \fBarise \-\-verbose recover status\fR to see every recorded path.
+List all active operations, then the three most recently updated
+committed or rolled-back journals. These finished operations need no
+rollback. Package names come from recorded installed database paths.
+Use \fBarise \-\-json recover status\fR for all journal summaries or
+\fBarise \-\-verbose recover status\fR for every journal and recorded path.
 If the original process has stopped, preview its active journal with
 \fBarise \-\-pretend recover rollback\fR \fIid\fR.
 Resolve active journals before planning removals or restoring a set.

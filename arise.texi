@@ -343,9 +343,11 @@ Add exactly one installed package atom to @@world using locked, state-bound
 world-file mutation.
 
 @item recover status
-List active operations first. Committed and rolled-back journals need
-no rollback. Package names come from recorded installed database paths.
-Use @code{arise --verbose recover status} to see every recorded path.
+List all active operations, then the three most recently updated
+committed or rolled-back journals. These finished operations need no
+rollback. Package names come from recorded installed database paths.
+Use @code{arise --json recover status} for all journal summaries or
+@code{arise --verbose recover status} for every journal and recorded path.
 If the original process
 has stopped, preview its active journal with
 @code{arise --pretend recover rollback @var{id}}. Resolve active journals

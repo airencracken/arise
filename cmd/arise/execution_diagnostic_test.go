@@ -68,13 +68,19 @@ func TestFailedRollbackRequiresRecoveryAndRetainsBothCauses(t *testing.T) {
 	}
 	var output bytes.Buffer
 	printExecutionError(&output, err)
-	for _, want := range []string{"automatic rollback could not finish", "arise recover status", "/journals/operation-1", first.Error(), second.Error()} {
+	for _, want := range []string{"automatic rollback could not finish", "arise recover status", "arise --pretend recover rollback operation-1", "/journals/operation-1", first.Error(), second.Error()} {
 		if !strings.Contains(output.String(), want) {
 			t.Fatalf("recovery guidance lost %q:\n%s", want, output.String())
 		}
 	}
 	if strings.Contains(output.String(), "rerun the original command") {
 		t.Fatalf("incomplete rollback was presented as safe to retry:\n%s", output.String())
+	}
+	err.Directory = "/journals/operation-1; echo unsafe"
+	output.Reset()
+	printExecutionError(&output, err)
+	if !strings.Contains(output.String(), "arise --pretend recover rollback ID") || strings.Contains(output.String(), "rollback operation-1;") {
+		t.Fatalf("unsafe journal name in suggested command:\n%s", output.String())
 	}
 }
 
