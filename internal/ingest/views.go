@@ -32,6 +32,58 @@ func ViewRoots() []string {
 	return []string{filepath.Join(base, "arise", "badger-readonly"), tempViewRoot()}
 }
 
+// A home directory can become read-only after a view has been published.
+// Badger opens DISCARD read/write even for readers and can terminate the
+// process if that fails. Probe the private copy before handing it to Badger.
+func checkCachedView(target string) error {
+	marker, err := os.Lstat(filepath.Join(target, ".complete"))
+	if err != nil {
+		return err
+	}
+	if !marker.Mode().IsRegular() {
+		return fmt.Errorf("invalid cache marker in %q", target)
+	}
+	f, err := os.OpenFile(filepath.Join(target, "DISCARD"), os.O_RDWR|unix.O_NOFOLLOW|unix.O_NONBLOCK, 0)
+	if err != nil {
+		return fmt.Errorf("unusable cached DISCARD: %w", err)
+	}
+	return f.Close()
+}
+
+// locateView returns a completed view or a private staging directory for
+// creating it. Only fall back before starting a potentially large copy.
+func locateView(id string) (string, string, error) {
+	var failures []error
+	for _, root := range ViewRoots() {
+		target := filepath.Join(root, id)
+		temporary, err := stageView(root, target)
+		if err == nil {
+			return target, temporary, nil
+		}
+		failures = append(failures, err)
+	}
+	return "", "", fmt.Errorf("prepare index cache: %w", errors.Join(failures...))
+}
+
+func stageView(root, target string) (string, error) {
+	if err := os.MkdirAll(root, 0700); err != nil {
+		return "", err
+	}
+	for _, dir := range []string{root, target} {
+		info, err := os.Lstat(dir)
+		if dir == target && os.IsNotExist(err) {
+			return os.MkdirTemp(root, ".build-")
+		}
+		if err != nil {
+			return "", err
+		}
+		if !privateDir(info) {
+			return "", fmt.Errorf("unsafe index cache %q", dir)
+		}
+	}
+	return "", checkCachedView(target)
+}
+
 type View struct {
 	Path    string
 	Bytes   int64

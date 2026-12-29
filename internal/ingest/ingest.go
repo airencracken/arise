@@ -102,36 +102,11 @@ func prepareReadOnlyValueDir(path string) (string, error) {
 		return "", err
 	}
 	identity := sha256.Sum256([]byte(resolved + "\x00" + strconv.FormatInt(info.ModTime().UnixNano(), 10)))
-	cacheBase, err := os.UserCacheDir()
-	if err != nil || cacheBase == "" {
-		cacheBase = os.TempDir()
+	target, temporary, err := locateView(fmt.Sprintf("%x", identity[:12]))
+	if err != nil || temporary == "" {
+		return target, err
 	}
-	root := filepath.Join(cacheBase, "arise", "badger-readonly")
-	if err := os.MkdirAll(root, 0700); err != nil {
-		root = tempViewRoot()
-		if fallbackErr := os.MkdirAll(root, 0700); fallbackErr != nil {
-			return "", fmt.Errorf("cache directory: %v; temporary fallback: %w", err, fallbackErr)
-		}
-	}
-	target := filepath.Join(root, fmt.Sprintf("%x", identity[:12]))
-	if _, err := os.Stat(filepath.Join(target, ".complete")); err == nil {
-		return target, nil
-	}
-	temporary, err := os.MkdirTemp(root, ".build-")
-	if err != nil {
-		root = tempViewRoot()
-		if fallbackErr := os.MkdirAll(root, 0700); fallbackErr != nil {
-			return "", fmt.Errorf("user cache: %v; temporary fallback: %w", err, fallbackErr)
-		}
-		target = filepath.Join(root, fmt.Sprintf("%x", identity[:12]))
-		if _, statErr := os.Stat(filepath.Join(target, ".complete")); statErr == nil {
-			return target, nil
-		}
-		temporary, err = os.MkdirTemp(root, ".build-")
-		if err != nil {
-			return "", err
-		}
-	}
+	root := filepath.Dir(target)
 	cleanup := true
 	defer func() {
 		if cleanup {
@@ -155,7 +130,7 @@ func prepareReadOnlyValueDir(path string) (string, error) {
 		return "", err
 	}
 	if err := os.Rename(temporary, target); err != nil {
-		if _, statErr := os.Stat(filepath.Join(target, ".complete")); statErr != nil {
+		if statErr := checkCachedView(target); statErr != nil {
 			return "", err
 		}
 	} else {

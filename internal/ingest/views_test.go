@@ -79,3 +79,69 @@ func TestInspectViewsPreservesOpenAndUnrecognized(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestCompletedViewNeedsWritableDiscard(t *testing.T) {
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	t.Setenv("TMPDIR", t.TempDir())
+	path := filepath.Join(t.TempDir(), "index")
+	db, err := OpenDB(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	first, err := prepareReadOnlyValueDir(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	restrict := func(view string) {
+		file := filepath.Join(view, "DISCARD")
+		if err := os.Chmod(file, 0400); err != nil {
+			t.Fatal(err)
+		}
+		// Privileged tests can still open 0400 files. Make the cache unusable
+		// for them as well, without changing the authoritative index.
+		if f, err := os.OpenFile(file, os.O_RDWR, 0); err == nil {
+			f.Close()
+			if err := os.Rename(file, file+".saved"); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Mkdir(file, 0700); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	restrict(first)
+	fallback, err := prepareReadOnlyValueDir(path)
+	if err != nil || filepath.Dir(fallback) != tempViewRoot() {
+		t.Fatalf("expected temporary view, got %q: %v", fallback, err)
+	}
+	reader, err := OpenReadOnlyDB(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := reader.Close(); err != nil {
+		t.Fatal(err)
+	}
+	restrict(fallback)
+	if _, err := prepareReadOnlyValueDir(path); err == nil {
+		t.Fatal("reused an unusable fallback")
+	}
+}
+
+func TestReadOnlyViewRejectsSharedFallback(t *testing.T) {
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	t.Setenv("TMPDIR", t.TempDir())
+	for _, dir := range ViewRoots() {
+		if err := os.MkdirAll(dir, 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(dir, 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, _, err := locateView("fixture"); err == nil {
+		t.Fatal("created a cache view inside a shared directory")
+	}
+}
