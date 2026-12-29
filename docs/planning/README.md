@@ -32,16 +32,17 @@ make tui
 
 Press `/` to search, Enter to open, Tab to scroll details, and Esc to go
 back. Use `r` to reload, `?` for help, `t` for themes, and `q` to quit.
-At 84 columns the list and details share the screen.
+At 84 columns or wider, the list and details appear side by side. Narrow
+terminals show package and profile previews below the list.
 
 | Direct entry | What to try |
 |---|---|
-| `use --tui [FLAG or PACKAGE]` | Enter shows the installed state and current policy for each package. Use `p` to preview a slot, or `+` and `-` on a flag to compare temporary global settings against `@world`. |
-| `search --tui [NAME]` | Open versions with Enter, preview a package with `p`, or follow an installed package with `w` for dependency paths and `u` for USE flags. |
+| `use --tui [FLAG or PACKAGE]` | Packages counts installed records declaring the flag. Press Enter to see which were built with it and compare current policy. Use `p` to preview a slot, or `+` and `-` on a flag to compare temporary global settings against `@world`. |
+| `search --tui [NAME]` | Highlight a package for its description, installed version, and indexed recipes. Enter opens individual versions. Preview a build with `p`, or follow an installed package with `w` for dependency paths and `u` for USE flags. |
 | `news --tui` | Search titles and bodies. Press `p` on a relevant article for independent migration checks. Arise never runs article text. |
-| `profile --tui` | Compare inherited defaults and policies with the active profile. Local overrides are excluded. |
+| `profile --tui` | Highlight a profile for changes to USE, defaults, and policy rules. Enter opens the sources. The comparison excludes local overrides and does not predict rebuilds. |
 | `alternatives --tui` | Inspect selected links, editor and pager settings, and available tools without running eselect modules. |
-| `dispatch-conf --tui` | Open an update to compare files. Use Space to include new simple settings and `u` to review the proposed file. |
+| `dispatch-conf --tui` | Open an update, press Tab to expand the diff, and use `n` or `N` to jump between changes. Use Space to include new simple settings and `u` to review the proposed file. |
 | `depclean --tui [ATOM]` | Check dependency edges, costs, and retained packages. Press `p` to check one package in isolation. |
 | `clean --tui` | Inspect storage and preview eligible cleanup by category. |
 | `doctor --tui` and `recover --tui` | Review health findings and recommended checks, or inspect the recorded paths of an interrupted operation. |
@@ -112,8 +113,8 @@ cycle ordering, and are unavailable for plans with removals.
 Run `make test-tui` for the tagged CLI and config review tests. Use
 `make test-explore` on Gentoo with Bubblewrap and Python 3.11 or newer
 to compare USE edits with fresh previews in a disposable root. It drives
-the terminal to check news acknowledgement, a read-only draft, a selective
-merge, and both archived files.
+the terminal to check package and profile previews, news acknowledgement,
+a read-only draft, a selective merge, and both archived files.
 
 ## Watch a build
 
@@ -149,7 +150,7 @@ Press Esc to go back one screen.
 ## Packaging measurements
 
 With Go 1.27.5 on amd64, the stripped static binary measured 26.76 MiB
-by default and 28.60 MiB with the UI. The default build excludes Bubble
+by default and 28.64 MiB with the UI. The default build excludes Bubble
 Tea and Lip Gloss. DOT and Mermaid export for depclean uses plain text
 in both builds. The explorer requires the UI build.
 

@@ -12,11 +12,11 @@ import termios
 import time
 
 
-def interact(command, steps):
+def interact(command, steps, width=130):
     """Wait for each prompt before sending input. No sleeps or live-root fallback."""
     master, slave = pty.openpty()
     with os.fdopen(master, "r+b", buffering=0) as terminal, os.fdopen(slave, "r+b", buffering=0) as screen:
-        termios.tcsetwinsize(screen, (30, 130))
+        termios.tcsetwinsize(screen, (30, width))
         with subprocess.Popen(command, stdin=screen, stdout=screen, stderr=screen) as child:
             screen.close()
             try:
@@ -42,6 +42,15 @@ def interact(command, steps):
 def check_dashboard(lab, root, binary):
     write = lab["write"]
     base = lab["isolated_command"](root, binary) + ["--setenv", "TERM", "xterm-256color", "/arise"]
+    # No Enter keystroke before either preview. Check the narrow stacked
+    # package pane and an inherited USE change in the wide profile pane.
+    interact(base + ["search", "--tui", "alpha"], [(b"Parallel checkpoint fixture", b"q")], width=80)
+    profiles = root / "var/db/repos/gentoo/profiles"
+    write(profiles / "profiles.desc", "amd64 local stable\namd64 other stable\n")
+    write(profiles / "other/parent", "../local\n")
+    write(profiles / "other/eapi", "8\n")
+    write(profiles / "other/make.defaults", 'USE="fixture-change"\n')
+    interact(base + ["profile", "--tui"], [(b"active", b"j"), (b"fixture-change", b"q")])
     item = "2026-12-01-test"
     article = root / "var/db/repos/gentoo/metadata/news" / item / (item + ".en.txt")
     write(article, "Title: Local migration\nNews-Item-Format: 2.0\nRevision: 1\n\n$(touch /bad)\n")
@@ -72,7 +81,7 @@ def check_dashboard(lab, root, binary):
     assert local.read_text() == original + "extra=2\n" and not incoming.exists()
     assert (root / "etc/config-archive/etc/service.conf").read_text() == original
     assert (root / "etc/config-archive/etc/service.conf.dist").read_text() == update
-    print("Terminal news, draft, and archive checks passed in the isolated root.")
+    print("Package and profile previews, news, drafts, and archives passed in the isolated terminal.")
 
 
 def main():

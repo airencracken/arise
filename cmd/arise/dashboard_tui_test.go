@@ -10,8 +10,12 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/airencracken/arise/internal/color"
 	"github.com/airencracken/arise/internal/dispatchconf"
+	"github.com/airencracken/arise/internal/ingest"
 	"github.com/airencracken/arise/internal/journal"
+	"github.com/airencracken/arise/internal/metadata"
+	"github.com/airencracken/arise/internal/nameindex"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -281,8 +285,18 @@ func TestDeskProfileComparison(t *testing.T) {
 	if err != nil || len(p.rows) != 2 || p.rows[0].tag != "active" {
 		t.Fatal(p.rows, err)
 	}
+	p.refilter()
+	m := &dashboard{ctx: t.Context(), page: p, width: 110, height: 24}
+	_, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	if cmd == nil {
+		t.Fatal("highlight did not request profile comparison")
+	}
+	m.Update(cmd())
+	if view := ansi.Strip(m.render()); !strings.Contains(view, "codec") || !strings.Contains(view, "Local overrides excluded") {
+		t.Fatal(view)
+	}
 	diff, err := loadDesk(t.Context(), p.rows[1].next)
-	if err != nil || len(diff.rows) < 2 || !strings.Contains(diff.rows[0].text, "local") {
+	if err != nil || len(diff.rows) < 2 || !strings.Contains(diff.rows[len(diff.rows)-1].text, "local") || !strings.Contains(diff.rows[0].text, "codec") {
 		t.Fatal(diff.rows, err)
 	}
 	for _, r := range diff.rows {
@@ -310,5 +324,127 @@ func TestDeskHomeAndDoctor(t *testing.T) {
 	m.key("esc")
 	if m.page.current().name != "System health" {
 		t.Fatal("lost dashboard position")
+	}
+}
+
+func TestDeskPackageHighlight(t *testing.T) {
+	f := gitTestFixture(t)
+	original := *dbPath
+	t.Cleanup(func() { *dbPath = original })
+	*dbPath = filepath.Join(f.root, "db")
+	db, err := ingest.OpenDB(*dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	records := make(chan *metadata.PackageMetadata, 4)
+	for _, v := range []string{"1.9", "9999", "1.10"} {
+		records <- &metadata.PackageMetadata{Category: "cat", Package: "tool", Version: v, Repository: "gentoo", EAPI: "8", SLOT: "0", DESCRIPTION: "Utility version " + v, HOMEPAGE: "https://example.org"}
+	}
+	records <- &metadata.PackageMetadata{Category: "cat", Package: "other", Version: "2", Repository: "gentoo", EAPI: "8", SLOT: "0", DESCRIPTION: "Other package"}
+	close(records)
+	if _, err = ingest.Ingest(db, records); err != nil {
+		t.Fatal(err)
+	}
+	if err = db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err = nameindex.Write(nameindex.Path(*dbPath), []string{"cat/other", "cat/tool"}); err != nil {
+		t.Fatal(err)
+	}
+	m := &dashboard{ctx: t.Context(), width: 120, height: 24, page: deskPage{request: screenRequest{name: "search"}}}
+	_, first := m.Update(m.Init()())
+	if first == nil {
+		t.Fatal("no preview on initial load", m.notice)
+	}
+	stale := first()
+	_, second := m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	if second == nil {
+		t.Fatal("no preview on movement")
+	}
+	m.Update(stale)
+	if strings.Contains(ansi.Strip(m.render()), "Other package") {
+		t.Fatal("stale preview replaced selection")
+	}
+	m.Update(second())
+	for _, width := range []int{42, 80, 120} {
+		m.width = width
+		view := ansi.Strip(m.render())
+		for _, want := range []string{"Utility version 1.10", "Installed   1:0", "1.10::gentoo"} {
+			if !strings.Contains(view, want) {
+				t.Fatalf("%d missing %s\n%s", width, want, view)
+			}
+		}
+	}
+	if _, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter}); cmd != nil || m.page.current().name != "1.10::gentoo" || len(m.page.rows) != 3 {
+		t.Fatal(m.page.title)
+	}
+	m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+	_, up := m.Update(tea.KeyPressMsg{Code: tea.KeyUp})
+	if up == nil {
+		t.Fatal("stale result cached")
+	}
+	_, down := m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	if down != nil || up() != nil {
+		t.Fatal("preview did not cancel or reuse cached result")
+	}
+	m.key("/")
+	_, cmd := m.Update(tea.PasteMsg{Content: "other"})
+	if cmd == nil {
+		t.Fatal("no preview during filter")
+	}
+	m.Update(cmd())
+	if !strings.Contains(ansi.Strip(m.render()), "Other package") {
+		t.Fatal(m.render())
+	}
+}
+
+func TestDeskUseHeadings(t *testing.T) {
+	gitTestFixture(t)
+	healthWrite(t, filepath.Join(*vdbDir, "cat/tool-1/IUSE"), "codec\n")
+	for flag, want := range map[string]string{"": "Packages", "codec": "Built with flag"} {
+		p, err := deskUse(t.Context(), flag)
+		if err != nil {
+			t.Fatal(err)
+		}
+		p.refilter()
+		for _, width := range []int{42, 84, 120} {
+			m := &dashboard{ctx: t.Context(), page: p, width: width, height: 15}
+			if header := strings.Split(ansi.Strip(m.render()), "\n")[2]; !strings.Contains(header, want) {
+				t.Fatal(header)
+			}
+		}
+	}
+}
+
+func TestDeskVisualDiff(t *testing.T) {
+	old := color.UseColor
+	t.Cleanup(func() { color.UseColor = old })
+	color.UseColor = true
+	middle := strings.Repeat("shared=ok\n", 16)
+	p := deskPage{title: "COMPARE"}
+	r := p.add("Changes", "compare", "")
+	r.diff = configDiff("port=9\n"+middle+"old=1\n", "port=10\n"+middle+"extra=2\n")
+	p.refilter()
+	m := &dashboard{ctx: t.Context(), width: 120, height: 17, page: p}
+	view := m.render()
+	if !strings.Contains(view, m.danger(terminalCell(" 1 - port=9", m.page.comparison.column))) || !strings.Contains(view, m.positive(" 1 + port=10")) {
+		t.Fatal(view)
+	}
+	m.key("tab")
+	m.key("n")
+	m.key("n")
+	view = ansi.Strip(m.render())
+	if strings.Contains(view, "Items") || !strings.Contains(view, "18 - old=1") || !strings.Contains(view, "18 + extra=2") || !strings.Contains(view, "2/2") {
+		t.Fatal(view)
+	}
+	m.width = 44
+	color.UseColor = false
+	view = m.render()
+	if strings.Contains(view, "\x1b") || !strings.Contains(view, "18 + extra=2") {
+		t.Fatal(view)
+	}
+	m.key("N")
+	if !strings.Contains(m.render(), "1 - port=9") {
+		t.Fatal(m.render())
 	}
 }

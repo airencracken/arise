@@ -1302,7 +1302,12 @@ Press ? for help, t for themes, and q to quit.
 \&./arise\-tui depclean \-\-tui
 .fi
 .PP
-In USE flags, press Enter for installed settings and current policy.
+Highlight a package to see its description and versions. Press Enter to
+inspect each recipe. Highlight a profile to see changes to inherited USE
+flags, defaults, and policy rules. Enter shows the sources. This comparison
+excludes local overrides.
+In USE flags, Packages counts installed records declaring the flag.
+Press Enter for the recorded build settings and current policy.
 Press + or \- on a flag to compare temporary global settings against @world.
 From package search use p to preview, w for installed dependency paths,
 and u for installed flags.
@@ -1311,8 +1316,10 @@ or clean to inspect that area directly.
 .PP
 In \fBnews \-\-tui\fR, p previews relevant migration steps.
 Only a followed by y marks an article read.
-In \fBdispatch\-conf \-\-tui\fR, press Space to pick additions and u to
-review the draft. From that draft, u followed by y backs up the local
+In \fBdispatch\-conf \-\-tui\fR, press Tab to expand the diff and n or N
+to jump between changes. Tab returns to the list.
+Press Space to pick additions and u to review the draft.
+From that draft, u followed by y backs up the local
 file, runs update hooks, and consumes the update including skipped options.
 Put \fB\-\-pretend\fR before the command to disable both writes.
 .TP

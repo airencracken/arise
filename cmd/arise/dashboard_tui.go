@@ -26,6 +26,10 @@ type deskAction struct {
 	target     screenRequest
 }
 type deskPage struct {
+	comparison            *diffLayout
+	overview              string
+	recent                []deskPage
+	column                string
 	draft                 *deskDraft
 	title, summary        string
 	rows                  []deskRow
@@ -74,6 +78,9 @@ func (p *deskPage) refilter() {
 			buckets[1] = append(buckets[1], i)
 		case strings.Contains(name, q):
 			buckets[2] = append(buckets[2], i)
+		case p.request.name == "search":
+			// Package search matches names, independent of the displayed metadata.
+			continue
 		case strings.Contains(strings.ToLower(r.tag), q) || strings.Contains(strings.ToLower(r.text), q):
 			buckets[3] = append(buckets[3], i)
 		}
@@ -84,7 +91,7 @@ func (p *deskPage) refilter() {
 	p.cursor = 0
 	p.reset()
 }
-func (p *deskPage) reset() { p.body = nil; p.scroll = 0; p.limit = 0 }
+func (p *deskPage) reset() { p.body = nil; p.comparison = nil; p.scroll = 0; p.limit = 0 }
 
 type deskLoaded struct {
 	id       int
@@ -93,6 +100,7 @@ type deskLoaded struct {
 	explorer *explorer
 }
 type dashboard struct {
+	pending *deskPreview
 	terminalTheme
 	ctx           context.Context
 	width, height int
@@ -155,6 +163,7 @@ func runDashboard(ctx context.Context, cmd string, args []string) int {
 
 func (m *dashboard) Init() tea.Cmd { return m.open(m.page.request) }
 func (m *dashboard) stop() {
+	m.cancelPreview()
 	if m.cancel != nil {
 		m.cancel()
 	}
@@ -264,30 +273,41 @@ func (m *dashboard) childUpdate(msg tea.Msg) tea.Cmd {
 }
 
 func (m *dashboard) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	cmd := m.update(msg)
+	if cmd == nil && !m.loading && m.child == nil {
+		cmd = m.previewSelection()
+	}
+	return m, cmd
+}
+
+func (m *dashboard) update(msg tea.Msg) tea.Cmd {
 	switch v := msg.(type) {
+	case previewResult:
+		m.receivePreview(v)
+		return nil
 	case deskLoaded:
-		return m, m.accept(v)
+		return m.accept(v)
 	case deskChild:
 		if v.id != m.id || m.child == nil {
-			return m, nil
+			return nil
 		}
 		msg = v.msg
 	case tea.WindowSizeMsg:
 		m.width, m.height = v.Width, v.Height
 	}
 	if m.child != nil {
-		return m, m.childUpdate(msg)
+		return m.childUpdate(msg)
 	}
 	switch v := msg.(type) {
 	case tea.KeyPressMsg:
-		return m, m.key(v.String())
+		return m.key(v.String())
 	case tea.PasteMsg:
 		if m.page.search {
 			appendQuery(&m.page.filter, v.Content)
 			m.page.refilter()
 		}
 	}
-	return m, nil
+	return nil
 }
 func (m *dashboard) key(k string) tea.Cmd {
 	p := &m.page
@@ -384,6 +404,10 @@ func (m *dashboard) key(k string) tea.Cmd {
 		p.focus = false
 	case "r":
 		return m.open(p.request)
+	case "n", "N":
+		if p.showingDiff() {
+			p.jumpDiff(k == "N")
+		}
 	case "tab":
 		p.focus = !p.focus
 	case "j", "down", "k", "up", "pgup", "pgdown", "home", "end":
@@ -423,6 +447,11 @@ func (m *dashboard) activate(k string) tea.Cmd {
 	}
 	if k == "enter" {
 		if r.next.name != "" {
+			if saved := p.cached(r.next); saved != nil && len(saved.rows) > 0 {
+				m.stack = append(m.stack, *p)
+				m.page = *saved
+				return nil
+			}
 			return m.open(r.next)
 		}
 		p.focus = !p.focus

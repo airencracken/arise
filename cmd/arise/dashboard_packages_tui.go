@@ -14,6 +14,7 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/ingest"
+	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/planvalidate"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/search"
@@ -71,10 +72,10 @@ func deskPackages(ctx context.Context) (deskPage, error) {
 		p.summary = "Incomplete installed database. Check arise doctor vdb."
 	}
 	for _, cp := range names {
-		tag, text := "", "Enter shows repository metadata."
+		tag, text := "", "Installed   none recorded"
 		if vs := installed[cp]; len(vs) > 0 {
 			tag = "installed"
-			text = "# Installed versions and slots\n" + strings.Join(vs, "\n") + "\n\nEnter shows repository metadata."
+			text = "Installed   " + strings.Join(vs, "  ")
 		}
 		r := p.add(cp, tag, text, screenRequest{name: "versions", arg: cp})
 		r.action("p", "preview", screenRequest{name: "explore", arg: cp})
@@ -96,6 +97,25 @@ func deskVersions(cp string) (deskPage, error) {
 	if err != nil {
 		return p, err
 	}
+	// Match the sync summary by preferring a release over live sources.
+	live := func(v *metadata.PackageMetadata) bool {
+		return v.Version == "9999" || slices.Contains(strings.Fields(v.PROPERTIES), "live")
+	}
+	slices.SortStableFunc(versions, func(a, b *metadata.PackageMetadata) int {
+		if live(a) != live(b) {
+			if live(a) {
+				return 1
+			}
+			return -1
+		}
+		if ingest.PreferMetadata(a, b) {
+			return -1
+		}
+		if ingest.PreferMetadata(b, a) {
+			return 1
+		}
+		return 0
+	})
 	for _, v := range versions {
 		if !v.Complete() {
 			continue
@@ -106,6 +126,15 @@ func deskVersions(cp string) (deskPage, error) {
 	}
 	if len(p.rows) == 0 {
 		p.summary = "No complete indexed recipe for " + cp
+		p.overview = p.summary
+	} else {
+		first := p.rows[0]
+		var indexed []string
+		for _, row := range p.rows {
+			indexed = append(indexed, row.name)
+		}
+		description, rest, _ := strings.Cut(first.text, "\n")
+		p.overview = description + "\nIndexed   " + strings.Join(indexed, "  ") + "\n\n# " + first.name + "\n" + rest
 	}
 	return p, nil
 }
@@ -140,7 +169,7 @@ func deskWhy(ctx context.Context, cp string) (deskPage, error) {
 }
 
 func deskUse(ctx context.Context, flag string) (deskPage, error) {
-	p := deskPage{title: "USE FLAGS"}
+	p := deskPage{title: "USE FLAGS", column: "Packages"}
 	pkgs, issues, err := vdb.ScanWithIssues(ctx, *vdbDir, false)
 	if err != nil {
 		return p, err
@@ -158,6 +187,7 @@ func deskUse(ctx context.Context, flag string) (deskPage, error) {
 	cfg, cfgErr := portage.LoadEffectiveConfig(*portageConfigRoot)
 	p.summary = fmt.Sprintf("%d declared flags   %d installed records   Enter for packages", len(groups), len(pkgs))
 	if flag != "" {
+		p.column = "Built with flag"
 		p.title = "USE  /  " + reportText(flag)
 		p.summary = "Installed state   p opens a fresh package preview"
 	}
@@ -210,7 +240,7 @@ func deskUse(ctx context.Context, flag string) (deskPage, error) {
 			names = append(names, pkg.CPV()+"   "+state)
 		}
 		if flag == "" {
-			text := fmt.Sprintf("# Installed state\n%d on   %d off   %d unknown\n", on, len(names)-unknown-on, unknown)
+			text := fmt.Sprintf("# Declared by %s\n%d on   %d off   %d unknown\n", reportCount(len(names), "installed package"), on, len(names)-unknown-on, unknown)
 			if len(meanings) > 0 {
 				text += "\n# Meanings by package (examples)\n" + strings.Join(meanings, "\n") + "\n"
 			}

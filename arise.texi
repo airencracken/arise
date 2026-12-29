@@ -1020,7 +1020,12 @@ with Esc. Press @kbd{?} for help, @kbd{t} for themes, or @kbd{q} to quit.
 ./arise-tui depclean --tui
 @end example
 
-In USE flags, press Enter for installed packages and current policy.
+Highlight a package to see its description and versions. Press Enter to
+inspect each recipe. Highlight a profile to see changes to inherited USE
+flags, defaults, and policy rules. Enter shows the sources. This comparison
+excludes local overrides.
+In USE flags, Packages counts installed records declaring the flag.
+Press Enter for the recorded build settings and current policy.
 Press @kbd{+} or @kbd{-} on a flag to preview its effect on @@world.
 In search, press @kbd{p} to preview, @kbd{w} for installed dependency
 paths, or @kbd{u} for installed flags. The @option{--tui} option also opens
@@ -1029,7 +1034,9 @@ paths, or @kbd{u} for installed flags. The @option{--tui} option also opens
 
 With @code{news --tui}, press @kbd{p} to preview relevant migration steps.
 Only @kbd{a} then @kbd{y} marks an article read. In @code{dispatch-conf --tui},
-use Space to pick additions and @kbd{u} to review the draft. From that
+press Tab to expand the diff and @kbd{n} or @kbd{N} to jump between
+changes. Tab returns to the list. Use Space to pick additions and
+@kbd{u} to review the draft. From that
 draft, @kbd{u} then @kbd{y} backs up the original, runs update hooks, and
 consumes the update including skipped options. Use @option{--pretend}
 before the command to disable both write actions.

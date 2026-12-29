@@ -272,7 +272,7 @@ func deskProfiles(ctx context.Context) (deskPage, error) {
 		if i.Selected {
 			tag = "active"
 		}
-		p.add(i.Selector, tag, fmt.Sprintf("%s\n%s   %s\n%s:%d\n\nEnter compares inherited settings. Local overrides are excluded.", i.Path, i.Arch, i.Status, i.Source.Path, i.Source.Line), screenRequest{name: "profile-diff", arg: i.Selector})
+		p.add(i.Selector, tag, fmt.Sprintf("%s\n%s   %s\n%s:%d", i.Path, i.Arch, i.Status, i.Source.Path, i.Source.Line), screenRequest{name: "profile-diff", arg: i.Selector})
 		if i.Selected && len(p.rows) > 1 {
 			last := len(p.rows) - 1
 			selected := p.rows[last]
@@ -288,7 +288,8 @@ func deskProfileDiff(ctx context.Context, target string) (deskPage, error) {
 	if err != nil {
 		return p, err
 	}
-	p.add("Inheritance", "layers", "# Before\n"+strings.Join(d.Before.Layers, "\n")+"\n\n# After\n"+strings.Join(d.After.Layers, "\n")+"\n\nUnsupported files\n"+strings.Join(append(slices.Clone(d.Before.Unsupported), d.After.Unsupported...), "\n"))
+	p.overview = profileOverview(d)
+	p.add("Changes", "summary", p.overview)
 	sources := func(c []portage.ProfileContribution) string {
 		var s strings.Builder
 		for _, v := range c {
@@ -308,6 +309,7 @@ func deskProfileDiff(ctx context.Context, target string) (deskPage, error) {
 	for _, c := range d.Policies {
 		p.add(c.Name, c.Kind, "- "+strings.Join(c.Before, " ")+"\n+ "+strings.Join(c.After, " ")+"\n\n# Before\n"+sources(c.BeforeSources)+"\n# After\n"+sources(c.AfterSources))
 	}
+	p.add("Inheritance", "layers", "# Before\n"+strings.Join(d.Before.Layers, "\n")+"\n\n# After\n"+strings.Join(d.After.Layers, "\n")+"\n\nUnsupported files\n"+strings.Join(append(slices.Clone(d.Before.Unsupported), d.After.Unsupported...), "\n"))
 	return p, nil
 }
 
@@ -400,4 +402,51 @@ func envSelection(root *os.Root, path, key string) (string, error) {
 		return "", fmt.Errorf("no %s assignment", key)
 	}
 	return value, nil
+}
+
+// Report policy changes separately from an effective rebuild plan. Package
+// overrides, the active environment and repository visibility can all differ.
+func profileOverview(d portage.ProfileDiff) string {
+	var out strings.Builder
+	fmt.Fprintf(&out, "# %s and %s changed\nProfile only. Local overrides excluded.\n", reportCount(len(d.Defaults), "default"), reportCount(len(d.Policies), "policy section"))
+	if n := len(d.Before.Unsupported) + len(d.After.Unsupported); n > 0 {
+		out.WriteString("! Partial comparison. See Inheritance for unsupported files.\n")
+	}
+	if len(d.Defaults)+len(d.Policies) == 0 {
+		out.WriteString("No default or policy changes.\n")
+	}
+	// USE changes should be visible before potentially long variable values.
+	for _, use := range []bool{true, false} {
+		for _, c := range d.Defaults {
+			if (c.Name == "USE") != use {
+				continue
+			}
+			fmt.Fprintf(&out, "\n# %s\n", c.Name)
+			if c.Kind == "tokens" && c.Before != nil && c.After != nil {
+				a, b := strings.Fields(c.Before.Value), strings.Fields(c.After.Value)
+				if removed := profileSetDifference(a, b); len(removed) > 0 {
+					fmt.Fprintln(&out, "-", strings.Join(removed, " "))
+				}
+				if added := profileSetDifference(b, a); len(added) > 0 {
+					fmt.Fprintln(&out, "+", strings.Join(added, " "))
+				}
+			} else {
+				fmt.Fprintf(&out, "- %s\n+ %s\n", profileDiffValue(c.Before), profileDiffValue(c.After))
+			}
+		}
+	}
+	for _, c := range d.Policies {
+		fmt.Fprintf(&out, "\n# %s\n", c.Name)
+		removed, added := profileSetDifference(c.Before, c.After), profileSetDifference(c.After, c.Before)
+		if c.Kind == "ordered_rules" {
+			out.WriteString("Rule order matters. Open this section for both sequences.\n")
+		}
+		for _, line := range removed {
+			fmt.Fprintln(&out, "-", line)
+		}
+		for _, line := range added {
+			fmt.Fprintln(&out, "+", line)
+		}
+	}
+	return strings.TrimSpace(out.String())
 }

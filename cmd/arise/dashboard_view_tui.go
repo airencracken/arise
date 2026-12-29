@@ -52,7 +52,7 @@ func (m *dashboard) render() string {
 	lines := []string{m.terminalTitle(w, title, status), m.muted(" " + reportText(p.summary))}
 	n := len(p.visible)
 	left := w
-	wide := w >= 84
+	wide := w >= 84 && !(p.focus && p.showingDiff())
 	if wide {
 		left = min(54, w*2/5)
 	}
@@ -71,20 +71,25 @@ func (m *dashboard) render() string {
 	if r := p.current(); r != nil {
 		detail += "   " + reportText(r.name)
 	}
+	header := m.listHeading(head, left)
 	if wide {
-		lines = append(lines, m.terminalSection(left, ansi.Truncate(head, left-2, "…"))+m.muted("│")+m.terminalSection(w-left-1, detail))
-	} else {
-		if p.focus {
-			head = detail
-		}
-		lines = append(lines, m.terminalSection(w, head))
+		header += m.muted("│") + m.terminalSection(w-left-1, detail)
+	} else if p.focus {
+		header = m.terminalSection(w, detail)
 	}
+	lines = append(lines, header)
 	room := h - len(lines) - 3
 	width := w - 2
 	if wide {
 		width -= left + 1
 	}
-	rows := m.notes(width, room)
+	stacked := !wide && !p.focus && (p.previewTarget().name != "" || p.showingDiff())
+	detailsRoom := room
+	if stacked {
+		detailsRoom = min(9, room/2)
+		room -= detailsRoom + 1
+	}
+	rows := m.notes(width, detailsRoom)
 	start := max(0, min(p.cursor-room/2, n-room))
 	for i := 0; i < room; i++ {
 		line := ""
@@ -99,8 +104,31 @@ func (m *dashboard) render() string {
 		}
 		lines = append(lines, line)
 	}
+	if stacked {
+		lines = append(lines, m.terminalSection(w, detail))
+		for i := 0; i < detailsRoom; i++ {
+			line := ""
+			if i < len(rows) {
+				line = " " + rows[i]
+			}
+			lines = append(lines, line)
+		}
+	}
 	return terminalFrame(append(lines, m.footer()...), w, h)
 }
+func (m *dashboard) listHeading(head string, width int) string {
+	column := m.page.column
+	space := width
+	if column != "" {
+		space -= ansi.StringWidth(column) + 2
+	}
+	label := m.terminalSection(space, ansi.Truncate(head, space-2, "…"))
+	if column != "" {
+		label += m.accent(" " + column + " ")
+	}
+	return label
+}
+
 func (m *dashboard) listLine(i, w int) string {
 	p := &m.page
 	if len(p.visible) == 0 && i == 0 && !m.loading {
@@ -118,9 +146,26 @@ func (m *dashboard) listLine(i, w int) string {
 	if i == p.cursor {
 		prefix = "> "
 	}
-	label := terminalCell(prefix+reportText(r.name), w-ansi.StringWidth(tag)-2)
+	available := w - ansi.StringWidth(tag) - 2
+	name := reportText(r.name)
+	if r.next.name == "profile-diff" {
+		// The rightmost components distinguish variants of the same profile.
+		if cut := ansi.StringWidth(name) + 3 - available; cut > 0 {
+			name = ansi.TruncateLeft(name, cut, "…")
+		}
+	}
+	if p.draft != nil && r.tag == "skip" {
+		name = "[ ] " + name
+	}
+	if p.draft != nil && r.tag == "add" {
+		name = "[x] " + name
+	}
+	label := terminalCell(prefix+name, available)
 	if i == p.cursor {
 		return m.selected(label + " " + tag + " ")
+	}
+	if p.draft != nil && r.tag == "add" {
+		return m.positive(label + " " + tag)
 	}
 	return label + " " + m.muted(tag)
 }
@@ -130,16 +175,15 @@ func (m *dashboard) notes(width, room int) []string {
 	if r == nil {
 		return nil
 	}
+	if r.diff != nil {
+		return m.diffNotes(r.diff, width, room)
+	}
 	if p.body == nil || p.bodyWidth != width {
 		p.body = nil
 		p.bodyWidth = width
-		if r.diff != nil {
-			p.body = configLines(r.diff, width)
-		} else {
-			for _, s := range strings.Split(r.text, "\n") {
-				line := reportText(strings.ReplaceAll(s, "\t", "    "))
-				p.body = append(p.body, strings.Split(ansi.Wrap(line, width, "/"), "\n")...)
-			}
+		for _, s := range strings.Split(p.detailText(r), "\n") {
+			line := reportText(strings.ReplaceAll(s, "\t", "    "))
+			p.body = append(p.body, strings.Split(ansi.Wrap(line, width, "/"), "\n")...)
 		}
 	}
 	p.limit = max(0, len(p.body)-room)
@@ -192,7 +236,14 @@ func (m *dashboard) footer() []string {
 	actions := ""
 	if r := p.current(); r != nil {
 		if r.next.name != "" {
-			actions = m.terminalKeys("Enter", "open")
+			label := "open"
+			switch r.next.name {
+			case "versions":
+				label = "versions"
+			case "profile-diff":
+				label = "sources"
+			}
+			actions = m.terminalKeys("Enter", label)
 		}
 		for _, a := range r.extra {
 			actions += m.terminalKeys(a.key, a.label)
@@ -202,7 +253,16 @@ func (m *dashboard) footer() []string {
 			actions += m.muted(fmt.Sprintf("   %d/%d", p.scroll+1, p.limit+1))
 		}
 	}
-	if p.draft != nil {
+	if p.showingDiff() {
+		label := "expand"
+		if p.focus {
+			label = "list"
+		}
+		actions = m.terminalKeys("n/N", "changes", "Tab", label)
+		if p.draft != nil && w >= 54 {
+			actions += m.terminalKeys("u", "draft")
+		}
+	} else if p.draft != nil {
 		actions = m.terminalKeys("Space", "pick", "Tab", "view")
 		if !p.focus || p.current() == nil || p.visible[p.cursor] != p.draft.proposed {
 			actions += m.terminalKeys("u", "draft")
