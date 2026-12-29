@@ -189,8 +189,8 @@ the [test reports](docs/audits/README.md) for reproducible results.
   **Done when:** a musl lane passes the same platform, phase, ELF,
   [preserved-library](internal/preserved) and recovery contracts.
 
-- [ ] **L05 — Evaluate an optional terminal UI.** Compare a read-only
-  Bubble Tea prototype with existing CLI output on long repair plans.
+- [ ] **L05 — Evaluate an optional terminal UI.** Compare the read-only
+  `make tui` explorer with existing CLI output on long repair plans.
   **Done when:** the [design review](docs/planning/README.md) records
   usability, startup, binary size, offline build cost and a go/no-go decision.
 

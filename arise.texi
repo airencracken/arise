@@ -956,6 +956,20 @@ candidates to rebuild consumers. Recheck linkage after rebuilding.
 arise why --keep dev-lang/python:3.12
 @end example
 
+@item explore @var{category/package} | @@world [--use @var{flag}] [--graph dot|mermaid]
+Build the optional read-only explorer with @code{make tui}. Search with
+@kbd{/}, press Enter, and toggle a USE flag with Space. Compare the
+verified source plans, undo with @kbd{u}, and discard with @kbd{q}.
+The @kbd{c} key drafts CFLAGS without changing dependencies or estimates.
+Restart after external changes. Use JSON for a single comparison or
+export the prerequisite order of a verified plan without removals.
+
+@example
+./arise-tui explore media-video/ffmpeg
+./arise-tui --json explore media-video/ffmpeg --use=-x265
+./arise-tui explore @@world --graph mermaid > plan.mmd
+@end example
+
 @item simulate --remove @var{atom} ... | --enable-use @var{flag} [@var{atom} ...] | --disable-use @var{flag} [@var{atom} ...] | @@world
 Compare installed requirements before and after a hypothetical change.
 An installed simulation can succeed with findings. A world update preview

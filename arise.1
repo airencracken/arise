@@ -1249,6 +1249,20 @@ after any rebuild.
 arise why \-\-keep dev\-lang/python:3.12
 .fi
 .TP
+\fBexplore\fR \fIcategory/package\fR | \fB@world\fR [\fB\-\-use\fR \fIflag\fR] [\fB\-\-graph\fR dot|mermaid]
+Preview source builds with temporary USE changes in the optional
+\fBmake tui\fR build. Search with /, press Enter, toggle with Space,
+and press u to undo or q to discard. The c key drafts CFLAGS only.
+Restart after configuration or installed state changes.
+Use global \fB\-\-json\fR for a single comparison or export the
+prerequisite order of a verified plan without removals.
+.PP
+.nf
+\&./arise\-tui explore media\-video/ffmpeg
+\&./arise\-tui \-\-json explore media\-video/ffmpeg \-\-use=\-x265
+\&./arise\-tui explore @world \-\-graph dot > plan.dot
+.fi
+.TP
 \fBsimulate\fR \fB\-\-remove\fR \fIatom\fR ... | \fB\-\-enable\-use\fR \fIflag\fR [\fIatom\fR ...] | \fB\-\-disable\-use\fR \fIflag\fR [\fIatom\fR ...] | \fB@world\fR
 Compare installed requirements under hypothetical removal or USE changes.
 An installed simulation can report damage and still exit successfully.

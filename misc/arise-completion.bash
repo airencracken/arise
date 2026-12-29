@@ -6,7 +6,7 @@ _arise() {
     local cur prev words cword
     _init_completion -n = || return
 
-    local commands="sync index install uninstall unmerge remove select deselect recover rescue query state search installed info inspect profile history audit perl-cleaner python-cleaner maintain bug-report dispatch-conf quickpkg clean depclean prune env-update ldconfig config news preserved-rebuild revdep-rebuild bench doctor plan-diff why simulate solve"
+    local commands="sync index install uninstall unmerge remove select deselect recover rescue query state search installed info inspect profile history audit perl-cleaner python-cleaner maintain bug-report dispatch-conf quickpkg clean depclean prune env-update ldconfig config news preserved-rebuild revdep-rebuild bench doctor plan-diff why simulate solve explore"
 
     local audit_sub="world binary python perl cleanup dependencies plan"
     local doctor_sub="health rescue portage linkage storage vdb deps llvm package-use package-policy world all"
@@ -211,6 +211,9 @@ _arise() {
             ;;
         simulate)
             COMPREPLY=($(compgen -W "--remove --enable-use --disable-use @world" -- "$cur"))
+            ;;
+        explore)
+            COMPREPLY=($(compgen -W "--use --graph @world" -- "$cur"))
             ;;
         solve)
             COMPREPLY=($(compgen -W "--keep --no-removals --no-downgrades --minimize-rebuilds --prefer-binary @world" -- "$cur"))

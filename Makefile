@@ -22,6 +22,16 @@ build:
 
 static: build
 
+.PHONY: tui test-tui test-explore
+tui:
+	CGO_ENABLED=0 $(GO) build $(GOFLAGS) -tags tui -o arise-tui ./cmd/arise/
+
+test-explore: tui
+	python3 -B scripts/check-explore.py
+
+test-tui:
+	$(GO) test -tags tui ./cmd/arise -timeout $(TEST_TIMEOUT)
+
 #
 # Tests
 #
@@ -284,7 +294,7 @@ lint:
 #
 
 clean:
-	rm -f $(BINARY) arise-perf arise-perf-table arise.info
+	rm -f $(BINARY) arise-tui arise-perf arise-perf-table arise.info
 	rm -f /tmp/arise-coverage.out /tmp/arise-coverage.html
 	$(GO) clean -testcache
 
