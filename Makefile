@@ -31,7 +31,7 @@ test-explore: tui
 	python3 -B scripts/check-explore.py
 
 test-tui:
-	$(GO) test -tags tui ./cmd/arise -timeout $(TEST_TIMEOUT)
+	$(GO) test -tags tui ./cmd/arise ./internal/dispatchconf -timeout $(TEST_TIMEOUT)
 
 #
 # Tests

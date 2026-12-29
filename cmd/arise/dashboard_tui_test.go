@@ -1,0 +1,314 @@
+//go:build tui
+
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/airencracken/arise/internal/dispatchconf"
+	"github.com/airencracken/arise/internal/journal"
+	"github.com/charmbracelet/x/ansi"
+)
+
+func TestDeskRoutes(t *testing.T) {
+	for _, name := range []string{"clean", "doctor", "news", "depclean", "dispatch-conf", "profile", "recover", "search", "use", "alternatives"} {
+		args := []string{"--tui"}
+		if r, err := dashboardRequest(name, args); !terminalRoute(name, args) || err != nil || r.name != name {
+			t.Fatalf("%s: %v %v", name, r, err)
+		}
+		if _, err := dashboardRequest(name, append(args, "--apply")); err == nil {
+			t.Fatal("accepted mutation", name)
+		}
+	}
+	if terminalRoute("clean", []string{"all", "--apply"}) || terminalRoute("history", []string{"--tui"}) {
+		t.Fatal("intercepted existing handler")
+	}
+	if r, err := dashboardRequest("search", []string{"--tui", "cat/tool"}); r.arg != "cat/tool" || err != nil {
+		t.Fatal(r, err)
+	}
+}
+
+func TestDeskNavigation(t *testing.T) {
+	m := &dashboard{ctx: t.Context(), width: 120, height: 24, page: deskPage{title: "Test"}}
+	m.page.add("unrelated", "", "wayland in body")
+	m.page.add("wayland-protocols", "", "prefix")
+	m.page.add("dev-libs/wayland", "", "# Title\n"+strings.Repeat("abc\x1b[2J\n", 40))
+	m.page.refilter()
+	m.key("/")
+	m.Update(tea.PasteMsg{Content: "Wayland"})
+	if !slices.Equal(m.page.visible, []int{2, 1, 0}) {
+		t.Fatal(m.page.visible)
+	}
+	m.key("enter")
+	m.key("tab")
+	for _, w := range []int{42, 83, 84, 120} {
+		m.Update(tea.WindowSizeMsg{Width: w, Height: 13})
+		view := ansi.Strip(m.render())
+		if !strings.Contains(view, "Title") || !strings.Contains(view, "\\x1b") || strings.Count(view, "\n") > 13 {
+			t.Fatal(view)
+		}
+		for _, l := range strings.Split(view, "\n") {
+			if ansi.StringWidth(l) > w {
+				t.Fatal(w, l)
+			}
+		}
+	}
+	m.key("end")
+	if m.page.scroll == 0 {
+		t.Fatal("details did not scroll")
+	}
+	m.key("esc")
+	m.key("/")
+	m.key("z")
+	m.key("esc")
+	if m.page.current().name != "dev-libs/wayland" {
+		t.Fatal(m.page.current())
+	}
+	m.key("esc")
+	if m.page.filter != "" || m.page.current().name != "unrelated" {
+		t.Fatal(m.page.current())
+	}
+	m.loading = true
+	id := m.id
+	m.key("esc")
+	m.accept(deskLoaded{id: id, page: deskPage{title: "Late"}})
+	if m.page.title != "Test" || m.loading {
+		t.Fatal("stale result accepted")
+	}
+	m.accept(deskLoaded{id: m.id, page: deskPage{title: "New", request: screenRequest{name: "news"}}})
+	m.key("esc")
+	if m.page.title != "Test" {
+		t.Fatal("lost parent")
+	}
+	m.child = testExplorer(t)
+	m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+	if m.child != nil {
+		t.Fatal("stuck in child")
+	}
+}
+
+func TestDeskNews(t *testing.T) {
+	f := gitTestFixture(t)
+	prevWorld, prevDB := *worldFile, *dbPath
+	*worldFile, *dbPath = filepath.Join(f.root, "world"), filepath.Join(f.root, "missing")
+	t.Cleanup(func() { *worldFile, *dbPath = prevWorld, prevDB })
+	healthWrite(t, *worldFile, "cat/tool\n")
+	id := "2026-03-12-tool"
+	article := filepath.Join(f.repo, "metadata/news", id, id+".en.txt")
+	marker := filepath.Join(f.root, "var/lib/gentoo/news/news-gentoo.unread")
+	healthWrite(t, marker, id+"\n")
+	probe := filepath.Join(f.root, "executed")
+	body := "Title: Upgrade\nRevision: 1\nNews-Item-Format: 2.0\nDisplay-If-Installed: cat/tool\n\nInspect your settings\nemerge cat/tool\n$(touch " + probe + ")\n"
+	healthWrite(t, article, body)
+	p, err := deskNews(t.Context())
+	if err != nil || len(p.rows) != 1 || p.rows[0].tag != "unread" || len(p.rows[0].extra) != 1 {
+		t.Fatalf("%+v %v", p.rows, err)
+	}
+	req := p.rows[0].extra[0].target
+	impact, err := deskImpact(t.Context(), req)
+	if err != nil || len(impact.rows) == 0 {
+		t.Fatal(impact.summary, err)
+	}
+	if _, err := os.Stat(probe); !os.IsNotExist(err) {
+		t.Fatal("ran news")
+	}
+	if err := acknowledge(t.Context(), req); err == nil {
+		t.Fatal("acknowledged on mounted root")
+	}
+	if got, err := os.ReadFile(marker); err != nil || string(got) != id+"\n" {
+		t.Fatal(string(got), err)
+	}
+	healthWrite(t, article, body+"updated\n")
+	if _, err := checkArticle(t.Context(), req); err == nil {
+		t.Fatal("stale article accepted")
+	}
+}
+
+func TestDeskUse(t *testing.T) {
+	f := gitTestFixture(t)
+	pkg := filepath.Join(*vdbDir, "cat/tool-1")
+	healthWrite(t, filepath.Join(pkg, "IUSE"), "audio codec\n")
+	healthWrite(t, filepath.Join(f.repo, "profiles/use.local.desc"), "cat/tool:codec - Enable my codec\n")
+	healthWrite(t, filepath.Join(*portageConfigRoot, "package.use"), "cat/tool -codec\n")
+	p, err := deskUse(t.Context(), "codec")
+	if err != nil || len(p.rows) != 1 || p.rows[0].tag != "unknown" {
+		t.Fatalf("missing USE: %+v %v", p.rows, err)
+	}
+	healthWrite(t, filepath.Join(pkg, "USE"), "codec\n")
+	p, err = deskUse(t.Context(), "codec")
+	if err != nil || len(p.rows) != 1 || p.rows[0].tag != "on" || !strings.Contains(p.rows[0].text, "Enable my codec") || !strings.Contains(p.rows[0].text, "Package USE   -codec") {
+		t.Fatalf("current vs installed: %+v %v", p.rows, err)
+	}
+	m := testExplorer(t)
+	change, err := compareWorldFlag(t.Context(), m.session, screenRequest{arg: "codec", flag: "+"})
+	if err != nil || !strings.Contains(change.summary, "1 → 2 builds") || m.session.solve(t.Context(), nil).Builds != 1 {
+		t.Fatal(change.summary, err)
+	}
+	if _, err := compareWorldFlag(t.Context(), m.session, screenRequest{arg: "broken", flag: "+"}); err == nil {
+		t.Fatal("accepted conflict")
+	}
+}
+
+func TestDeskDepclean(t *testing.T) {
+	db := cleanupFixture(t)
+	p, err := deskDepclean(t.Context(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range p.rows {
+		if r.name == "cat/client-1" && strings.Contains(r.text, "→ cat/old-1") && r.next.arg == "=cat/client-1" {
+			if _, err := os.Stat(filepath.Join(db, r.name)); err != nil {
+				t.Fatal(err)
+			}
+			return
+		}
+	}
+	t.Fatalf("expected dependency: %+v", p.rows)
+}
+
+func TestDeskReview(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("ROOT", root)
+	opts := dispatchconf.DefaultOptions()
+	opts.Root = root
+	opts.ArchiveDir = filepath.Join(root, "archive")
+	opts.Protect = []string{"/etc"}
+	current := filepath.Join(root, "etc/test")
+	healthWrite(t, current, "# keep\na=1\n")
+	healthWrite(t, filepath.Join(root, "etc/._cfg0001_test"), "# keep\na=2\nb=3\n")
+	found, err := dispatchconf.Discover(opts)
+	if err != nil || len(found) != 1 {
+		t.Fatal(found, err)
+	}
+	s, err := dispatchconf.ReviewOptions(opts, found[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := &dashboard{ctx: t.Context(), width: 130, height: 24, page: selectionPage(s, current, nil)}
+	m.page.request = screenRequest{name: "dispatch-conf", arg: current}
+	m.page.refilter()
+	for _, w := range []int{130, 84, 60} {
+		m.width = w
+		m.page.focus = true
+		view := ansi.Strip(m.render())
+		for _, want := range []string{"# keep", "- a=1", "+ a=2", "+ b=3"} {
+			if !strings.Contains(view, want) {
+				t.Fatal(view)
+			}
+		}
+	}
+	m.page.focus = false
+	m.key("end")
+	m.key("space")
+	m.key("u")
+	if !m.page.focus || m.page.current().text != "# keep\na=1\nb=3\n" || m.confirm != nil || !strings.Contains(ansi.Strip(m.render()), "# keep") {
+		t.Fatal(m.render())
+	}
+	m.key("u")
+	if m.confirm != nil {
+		t.Fatal("write allowed on alternate root")
+	}
+}
+
+func TestDeskAlternatives(t *testing.T) {
+	f := gitTestFixture(t)
+	probe := filepath.Join(f.root, "sourced")
+	healthWrite(t, filepath.Join(f.root, "etc/env.d/99editor"), "EDITOR=$(touch "+probe+")\n")
+	p, err := deskAlternatives()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(probe); !os.IsNotExist(err) {
+		t.Fatal("executed env.d")
+	}
+	for _, r := range p.rows {
+		if r.name == "Editor" && strings.Contains(r.text, "EDITOR=$(touch") {
+			return
+		}
+	}
+	t.Fatal("missing stored editor")
+}
+
+func TestDeskRecoveryAndStorage(t *testing.T) {
+	f := gitTestFixture(t)
+	old := *journalDir
+	*journalDir = filepath.Join(f.root, "var/tmp/arise/journal")
+	t.Cleanup(func() { *journalDir = old })
+	j, err := journal.Begin(*journalDir, f.root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(f.root, "etc/probe")
+	if err = j.Capture(path); err != nil {
+		t.Fatal(err)
+	}
+	healthWrite(t, path, "mine")
+	p, err := deskJournals(t.Context(), "")
+	if err != nil || len(p.rows) != 1 || p.rows[0].tag != "active" {
+		t.Fatalf("%+v %v", p.rows, err)
+	}
+	paths, err := loadDesk(t.Context(), p.rows[0].next)
+	if err != nil || len(paths.rows) != 1 || paths.rows[0].name != "etc/probe" {
+		t.Fatal(paths.rows, err)
+	}
+	if got, err := os.ReadFile(path); err != nil || string(got) != "mine" {
+		t.Fatal("unexpected rollback", err)
+	}
+	if err := j.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	p, err = deskStorage(t.Context(), "journals")
+	if err != nil || !strings.Contains(p.summary, "Preview only") {
+		t.Fatal(p.summary, err)
+	}
+	if _, err := journal.Open(j.Dir()); err != nil {
+		t.Fatal("removed journal", err)
+	}
+}
+
+func TestDeskProfileComparison(t *testing.T) {
+	f := gitTestFixture(t)
+	healthWrite(t, filepath.Join(f.repo, "profiles/profiles.desc"), "amd64 other stable\namd64 local stable\n")
+	healthWrite(t, filepath.Join(f.repo, "profiles/other/parent"), "../local\n")
+	healthWrite(t, filepath.Join(f.repo, "profiles/other/eapi"), "8\n")
+	healthWrite(t, filepath.Join(f.repo, "profiles/other/make.defaults"), "USE=\"codec\"\n")
+	p, err := deskProfiles(t.Context())
+	if err != nil || len(p.rows) != 2 || p.rows[0].tag != "active" {
+		t.Fatal(p.rows, err)
+	}
+	diff, err := loadDesk(t.Context(), p.rows[1].next)
+	if err != nil || len(diff.rows) < 2 || !strings.Contains(diff.rows[0].text, "local") {
+		t.Fatal(diff.rows, err)
+	}
+	for _, r := range diff.rows {
+		if r.name == "USE" && strings.Contains(r.text, "codec") && strings.Contains(r.text, "make.defaults:1") {
+			return
+		}
+	}
+	t.Fatal(diff.rows)
+}
+
+func TestDeskHomeAndDoctor(t *testing.T) {
+	f := gitTestFixture(t)
+	healthWrite(t, filepath.Join(f.root, "var/db/pkg/cat/tool-1/RDEPEND"), "${DEPEND}\n")
+	m := &dashboard{ctx: t.Context(), width: 120, height: 24, page: deskPage{request: screenRequest{name: "tui"}}}
+	m.Update(m.Init()())
+	if m.notice != "" || len(m.page.rows) != 12 {
+		t.Fatal(m.notice, m.page.title)
+	}
+	m.page.filter = "system health"
+	m.page.refilter()
+	m.Update(m.key("enter")())
+	if m.notice != "" || len(m.page.rows) == 0 || !strings.Contains(m.page.summary, "unchecked") {
+		t.Fatal(m.notice, m.page.summary)
+	}
+	m.key("esc")
+	if m.page.current().name != "System health" {
+		t.Fatal("lost dashboard position")
+	}
+}

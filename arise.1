@@ -1290,6 +1290,32 @@ after any rebuild.
 arise why \-\-keep dev\-lang/python:3.12
 .fi
 .TP
+\fBtui\fR
+Open the optional system dashboard built by \fBmake tui\fR.
+Press / to search, Enter to open, Tab to focus details, and Esc to go back.
+Press ? for help, t for themes, and q to quit.
+.PP
+.nf
+\&./arise\-tui \-\-pretend tui
+\&./arise\-tui use \-\-tui wayland
+\&./arise\-tui search \-\-tui ffmpeg
+\&./arise\-tui depclean \-\-tui
+.fi
+.PP
+In USE flags, press Enter for installed settings and current policy.
+Press + or \- on a flag to compare temporary global settings against @world.
+From package search use p to preview, w for installed dependency paths,
+and u for installed flags.
+Append \fB\-\-tui\fR to profile, alternatives, history, doctor, recover,
+or clean to inspect that area directly.
+.PP
+In \fBnews \-\-tui\fR, p previews relevant migration steps.
+Only a followed by y marks an article read.
+In \fBdispatch\-conf \-\-tui\fR, press Space to pick additions and u to
+review the draft. From that draft, u followed by y backs up the local
+file, runs update hooks, and consumes the update including skipped options.
+Put \fB\-\-pretend\fR before the command to disable both writes.
+.TP
 \fBexplore\fR \fIcategory/package\fR | \fB@world\fR [\fB\-\-use\fR \fIflag\fR] [\fB\-\-graph\fR dot|mermaid]
 Preview source builds with temporary USE changes in the optional
 \fBmake tui\fR build. Press ? for shortcuts or / to search flags,

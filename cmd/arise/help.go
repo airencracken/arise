@@ -12,6 +12,9 @@ type commandHelpEntry struct {
 }
 
 var commandHelp = map[string]commandHelpEntry{
+	"tui":               {"arise tui", "Open the optional system dashboard (make tui). Search with / and press ? for keys."},
+	"use":               {"arise use --tui [FLAG|PACKAGE]", "Browse installed flags, their descriptions and policy sources, and preview changes."},
+	"alternatives":      {"arise alternatives --tui", "Inspect selected system links and available toolchains without running eselect modules."},
 	"sync":              {"arise sync [repository...]", "Synchronize repositories and refresh the resolver index. Set sync-type in repos.conf to git, rsync, zipfile, tarball, or webrsync. Set sync-openpgp-key-path to verify signed archives. Webrsync requires signed daily snapshots. Use an empty location for a new archive overlay."},
 	"index":             {"arise index", "Refresh the index and reevaluate missing or stale metadata."},
 	"install":           {"arise install [--effort LEVEL] [options] <atom|set>...", "Resolve and install packages. --effort controls advice on conflicts only."},
@@ -56,6 +59,7 @@ var commandHelp = map[string]commandHelpEntry{
 }
 
 var commandOrder = []string{
+	"tui", "use", "alternatives",
 	"sync", "index", "install", "uninstall", "unmerge", "remove", "select", "recover",
 	"query", "state", "search", "installed", "info", "inspect", "profile", "history", "audit", "perl-cleaner",
 	"python-cleaner", "maintain", "bug-report", "plan-diff", "why", "simulate", "solve", "explore", "rescue", "doctor", "dispatch-conf", "quickpkg",
@@ -87,6 +91,10 @@ func writeCommandHelp(writer io.Writer, command string) bool {
 	fmt.Fprintf(writer, "Usage: %s\n\n", helpSynopsis(entry.Usage))
 	for _, sentence := range strings.SplitAfter(entry.Summary, ". ") {
 		fmt.Fprintln(writer, strings.TrimSpace(sentence))
+	}
+	switch command {
+	case "news", "search", "doctor", "recover", "depclean", "clean", "profile", "dispatch-conf":
+		fmt.Fprintf(writer, "\nOptional terminal view   arise %s --tui (make tui)\n", command)
 	}
 	if command == "history" {
 		writeTransactionHelp(writer)

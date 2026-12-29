@@ -1008,6 +1008,32 @@ candidates to rebuild consumers. Recheck linkage after rebuilding.
 arise why --keep dev-lang/python:3.12
 @end example
 
+@item tui
+Build the optional dashboard with @code{make tui}. Search with @kbd{/},
+open with Enter, scroll details with Tab and the arrow keys, and return
+with Esc. Press @kbd{?} for help, @kbd{t} for themes, or @kbd{q} to quit.
+
+@example
+./arise-tui --pretend tui
+./arise-tui use --tui wayland
+./arise-tui search --tui ffmpeg
+./arise-tui depclean --tui
+@end example
+
+In USE flags, press Enter for installed packages and current policy.
+Press @kbd{+} or @kbd{-} on a flag to preview its effect on @@world.
+In search, press @kbd{p} to preview, @kbd{w} for installed dependency
+paths, or @kbd{u} for installed flags. The @option{--tui} option also opens
+@code{profile}, @code{alternatives}, @code{history}, @code{doctor},
+@code{recover}, and @code{clean} for inspection.
+
+With @code{news --tui}, press @kbd{p} to preview relevant migration steps.
+Only @kbd{a} then @kbd{y} marks an article read. In @code{dispatch-conf --tui},
+use Space to pick additions and @kbd{u} to review the draft. From that
+draft, @kbd{u} then @kbd{y} backs up the original, runs update hooks, and
+consumes the update including skipped options. Use @option{--pretend}
+before the command to disable both write actions.
+
 @item explore @var{category/package} | @@world [--use @var{flag}] [--graph dot|mermaid]
 Build the optional read-only explorer with @code{make tui}.
 Press @kbd{?} for shortcuts or @kbd{/} to search flags, package names,

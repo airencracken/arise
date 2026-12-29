@@ -328,6 +328,12 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
+	if terminalRoute(cmd, cmdArgs) {
+		if code := runDashboard(commandContext, cmd, cmdArgs); code != 0 {
+			os.Exit(code)
+		}
+		return
+	}
 	if *jsonOutput && cmd == "search" {
 		*searchJSON = true
 	}
@@ -668,6 +674,20 @@ func writeRuntimeProfile(path, name string) {
 	if err := output.Close(); err != nil {
 		fmt.Fprintf(os.Stderr, "profile: close %s profile: %v\n", name, err)
 	}
+}
+
+func terminalRoute(cmd string, args []string) bool {
+	switch cmd {
+	case "tui", "use", "alternatives":
+		return true
+	case "search", "news", "profile", "dispatch-conf", "depclean", "recover", "doctor", "clean":
+		for _, a := range args {
+			if a == "--tui" {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func selectCommand(args []string) (string, []string) {

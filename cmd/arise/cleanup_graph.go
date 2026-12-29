@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"io"
@@ -52,10 +53,22 @@ func cleanupGraphOptions(cmd string, args []string) ([]string, error) {
 
 type graphEdge struct{ from, to, kind string }
 
+type cleanupViewKey struct{}
+
+func previewEdges(ctx context.Context, g *planvalidate.CleanupGraph, elf map[string][]string) []graphEdge {
+	if ctx.Value(cleanupViewKey{}) == true {
+		return collectCleanupEdges(g, elf)
+	}
+	return cleanupEdges(g, elf)
+}
 func cleanupEdges(g *planvalidate.CleanupGraph, elf map[string][]string) []graphEdge {
 	if graphFormat == "" {
 		return nil
 	}
+	return collectCleanupEdges(g, elf)
+}
+
+func collectCleanupEdges(g *planvalidate.CleanupGraph, elf map[string][]string) []graphEdge {
 	var edges []graphEdge
 	g.VisitCleanupEdges(elf, func(src, dst, kind string) {
 		if src != dst {

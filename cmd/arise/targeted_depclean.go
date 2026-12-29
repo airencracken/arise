@@ -132,7 +132,7 @@ func previewCleanup(ctx context.Context, pkgs []vdb.Package, g *planvalidate.Cle
 		return p, err
 	}
 	p = describeCleanup(pkgs, result, reasons)
-	p.edges = cleanupEdges(g, elf)
+	p.edges = previewEdges(ctx, g, elf)
 	return p, nil
 }
 
@@ -237,7 +237,7 @@ func installedCleanupPreview(ctx context.Context, pkgs []vdb.Package, cfg *porta
 		return cleanupPreview{}, err
 	}
 	p := describeCleanup(pkgs, result, reasons)
-	p.edges = cleanupEdges(g, elf)
+	p.edges = previewEdges(ctx, g, elf)
 	p.Recipes = n
 	p.Scope = "installed"
 	if len(deselect) != 0 {

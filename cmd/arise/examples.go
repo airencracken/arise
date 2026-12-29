@@ -3,6 +3,9 @@ package main
 // Command help and the web reference share these examples. Put a preview
 // first whenever the command supports one.
 var commandExamples = map[string][]string{
+	"tui":               {"arise tui"},
+	"use":               {"arise use --tui wayland"},
+	"alternatives":      {"arise alternatives --tui"},
 	"sync":              {"arise sync gentoo"},
 	"index":             {"arise index"},
 	"install":           {"arise --pretend install app-editors/vim", "arise --pretend --update --deep --newuse install @world", "arise --pretend --jobs=2 --compiler-jobs=8 --update install @world"},

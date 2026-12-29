@@ -36,7 +36,8 @@ type Step struct {
 	Issue   string   `json:"issue,omitempty"`
 }
 
-func unreadIDs(state gentooling.NewsState) (map[string]bool, error) {
+// UnreadIDs respects Portage unread state and legacy per-article markers.
+func UnreadIDs(state gentooling.NewsState) (map[string]bool, error) {
 	_, err := os.Stat(state.UnreadPath)
 	useMarkers := os.IsNotExist(err)
 	if err != nil && !useMarkers {
@@ -61,7 +62,7 @@ func unreadIDs(state gentooling.NewsState) (map[string]bool, error) {
 // Select always intersects the unread list with current relevance. An
 // explicit date or ID includes read items so a missed migration can be replayed.
 func Select(state gentooling.NewsState, since, id string) ([]Guidance, error) {
-	selected, err := unreadIDs(state)
+	selected, err := UnreadIDs(state)
 	if err != nil {
 		return nil, err
 	}

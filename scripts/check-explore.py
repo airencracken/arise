@@ -30,6 +30,12 @@ def main():
         preview = json.loads(run(["/arise", "--json", "explore", app, "--use", "extra"], 0))
         run(["/arise", "explore", app], 1)  # redirected, no terminal
         run(["/arise", "--json", "explore", app, "--use", "unknown"], 1)
+        for view in [["tui"], ["depclean", "--tui"], ["news", "--tui"],
+                     ["use", "--tui", "extra"], ["alternatives", "--tui"]]:
+            run(["/arise", *view], 2)  # refuse redirected input
+        for invalid in [["--json", "tui"], ["clean", "--tui", "--apply"],
+                        ["--pretend", "depclean", "--graph", "dot", "--tui"]]:
+            run(["/arise", *invalid], 2)
         for fmt, header in [("dot", "digraph plan"), ("mermaid", "flowchart LR")]:
             graph = run(["/arise", "explore", app, "--use", "extra", "--graph", fmt], 0)
             assert graph.startswith(header) and graph.count("->") == 1, graph

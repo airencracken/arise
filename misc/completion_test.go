@@ -20,6 +20,8 @@ func TestCommandCompletion(t *testing.T) {
 		words []string
 		want  []string
 	}{
+		{name: "dashboard", words: []string{"arise", "tu"}, want: []string{"tui"}},
+		{name: "news reader", words: []string{"arise", "news", "--tu"}, want: []string{"--tui"}},
 		{name: "graph formats", words: []string{"arise", "depclean", "--graph", ""}, want: []string{"dot", "mermaid"}},
 		{name: "retention", words: []string{"arise", "recover", "prune-sets", "c"}, want: []string{"configured"}},
 		{name: "pin", words: []string{"arise", "recover", "pi"}, want: []string{"pin-set"}},

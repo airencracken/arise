@@ -51,7 +51,7 @@ GOMODCACHE="$work/modcache" GOCACHE="$work/gocache" GOPROXY=off GOFLAGS=-buildvc
 	fail "offline tests failed"
 
 GOMODCACHE="$work/modcache" GOCACHE="$work/gocache" GOPROXY=off GOFLAGS=-buildvcs=false \
-	go test -mod=vendor -tags tui ./cmd/arise -count=1 -timeout "${TEST_TIMEOUT:-480s}" ||
+	go test -mod=vendor -tags tui ./cmd/arise ./internal/dispatchconf -count=1 -timeout "${TEST_TIMEOUT:-480s}" ||
 	fail "offline terminal UI tests failed"
 
 printf '%s\n' "Vendor artifact is reproducible, verified, and builds offline."

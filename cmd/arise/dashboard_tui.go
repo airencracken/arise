@@ -1,0 +1,488 @@
+//go:build tui
+
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"strings"
+	"sync"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/airencracken/arise/internal/mergehistory"
+	"golang.org/x/term"
+)
+
+type screenRequest struct{ name, arg, flag string }
+type deskRow struct {
+	name, tag, text string
+	diff            []configPair
+	next            screenRequest
+	extra           []deskAction
+}
+type deskAction struct {
+	key, label string
+	target     screenRequest
+}
+type deskPage struct {
+	draft                 *deskDraft
+	title, summary        string
+	rows                  []deskRow
+	request               screenRequest
+	filter, original      string
+	visible               []int
+	cursor, scroll, limit int
+	focus, search         bool
+	before                int
+	body                  []string
+	bodyWidth             int
+}
+
+func (p *deskPage) add(name, tag, text string, next ...screenRequest) *deskRow {
+	r := deskRow{name: name, tag: tag, text: text}
+	if len(next) > 0 {
+		r.next = next[0]
+	}
+	p.rows = append(p.rows, r)
+	return &p.rows[len(p.rows)-1]
+}
+func (r *deskRow) action(key, label string, target screenRequest) {
+	r.extra = append(r.extra, deskAction{key, label, target})
+}
+func (p *deskPage) current() *deskRow {
+	if len(p.visible) == 0 {
+		return nil
+	}
+	return &p.rows[p.visible[p.cursor]]
+}
+func (p *deskPage) refilter() {
+	p.visible = p.visible[:0]
+	q := strings.ToLower(p.filter)
+	var buckets [4][]int
+	for i, r := range p.rows {
+		if q == "" {
+			p.visible = append(p.visible, i)
+			continue
+		}
+		name := strings.ToLower(r.name)
+		_, suffix, _ := strings.Cut(name, "/")
+		switch {
+		case name == q || suffix == q:
+			buckets[0] = append(buckets[0], i)
+		case strings.HasPrefix(name, q) || strings.HasPrefix(suffix, q):
+			buckets[1] = append(buckets[1], i)
+		case strings.Contains(name, q):
+			buckets[2] = append(buckets[2], i)
+		case strings.Contains(strings.ToLower(r.tag), q) || strings.Contains(strings.ToLower(r.text), q):
+			buckets[3] = append(buckets[3], i)
+		}
+	}
+	for _, matches := range buckets {
+		p.visible = append(p.visible, matches...)
+	}
+	p.cursor = 0
+	p.reset()
+}
+func (p *deskPage) reset() { p.body = nil; p.scroll = 0; p.limit = 0 }
+
+type deskLoaded struct {
+	id       int
+	page     deskPage
+	err      error
+	explorer *explorer
+}
+type dashboard struct {
+	terminalTheme
+	ctx           context.Context
+	width, height int
+	page          deskPage
+	stack         []deskPage
+	loading, help bool
+	notice        string
+	cancel        context.CancelFunc
+	id            int
+	child         tea.Model
+	worker        sync.Mutex
+	confirm       *screenRequest
+}
+
+func dashboardRequest(cmd string, args []string) (screenRequest, error) {
+	r := screenRequest{name: cmd}
+	if cmd == "tui" && len(args) == 0 {
+		return r, nil
+	}
+	if cmd != "tui" && len(args) > 0 && args[0] == "--tui" {
+		if len(args) == 1 {
+			return r, nil
+		}
+		if len(args) == 2 && (cmd == "use" || cmd == "search" || cmd == "depclean") && !strings.HasPrefix(args[1], "-") {
+			r.arg = args[1]
+			return r, nil
+		}
+	}
+	return r, fmt.Errorf("unexpected arguments. Try 'arise help %s'", cmd)
+}
+func runDashboard(ctx context.Context, cmd string, args []string) int {
+	req, err := dashboardRequest(cmd, args)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 2
+	}
+	if *jsonOutput || *searchJSON || graphFormat != "" || *approvePlan != "" || *approvePlanSHA256 != "" || *savePlan != "" || *resume || *autoUnmaskW || *nodeps {
+		fmt.Fprintln(os.Stderr, "Choose an interactive view without JSON, graph output, approvals, or transaction options.")
+		return 2
+	}
+	if !term.IsTerminal(int(os.Stdin.Fd())) || !term.IsTerminal(int(os.Stdout.Fd())) {
+		fmt.Fprintln(os.Stderr, "The interactive view requires a terminal on stdin and stdout.")
+		return 2
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	m := &dashboard{ctx: ctx, width: 80, height: 24, terminalTheme: preferredTheme(), page: deskPage{request: req}}
+	_, err = tea.NewProgram(m, tea.WithContext(ctx)).Run()
+	if err == nil {
+		if e, ok := m.child.(*explorer); ok && e.export != "" {
+			err = exportOrder(os.Stdout, e.export, e.next)
+		}
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "tui:", err)
+		return 1
+	}
+	return 0
+}
+
+func (m *dashboard) Init() tea.Cmd { return m.open(m.page.request) }
+func (m *dashboard) stop() {
+	if m.cancel != nil {
+		m.cancel()
+	}
+	m.id++
+	m.loading = false
+	m.child = nil
+}
+func (m *dashboard) open(req screenRequest) tea.Cmd {
+	m.stop()
+	m.notice = ""
+	ctx, cancel := context.WithCancel(m.ctx)
+	m.cancel = cancel
+	if req.name == "history" {
+		m.child = &mergeMonitor{ctx: ctx, terminalTheme: m.terminalTheme, width: m.width, height: m.height, source: &monitorSource{proc: "/proc", logs: []string{*emergeLog}, opts: mergehistory.EstimateOptions{Details: true}}}
+		return m.wrap(m.child.Init())
+	}
+	m.loading = true
+	id := m.id
+	return func() tea.Msg {
+		// Several readers share resolver caches. Serialize loads even if the
+		// previous page hasn't observed cancellation yet.
+		m.worker.Lock()
+		defer m.worker.Unlock()
+		out := deskLoaded{id: id}
+		if ctx.Err() != nil {
+			return nil
+		}
+		if req.name == "explore" {
+			out.explorer, out.err = deskExplore(ctx, req)
+		} else {
+			out.page, out.err = loadDesk(ctx, req)
+			out.page.request = req
+			if req.name == "search" || req.name == "use" {
+				out.page.filter = req.arg
+			}
+			out.page.refilter()
+		}
+		return out
+	}
+}
+
+type deskChild struct {
+	id  int
+	msg tea.Msg
+}
+
+func (m *dashboard) wrap(cmd tea.Cmd) tea.Cmd {
+	if cmd == nil {
+		return nil
+	}
+	id := m.id
+	return func() tea.Msg {
+		msg := cmd()
+		if _, ok := msg.(tea.QuitMsg); ok {
+			return msg
+		}
+		return deskChild{id, msg}
+	}
+}
+func (m *dashboard) accept(r deskLoaded) tea.Cmd {
+	if r.id != m.id {
+		return nil
+	}
+	m.loading = false
+	if r.err != nil {
+		m.notice = r.err.Error()
+		if m.page.title == "" {
+			m.page.title = strings.ToUpper(m.page.request.name)
+			m.page.summary = "Could not open view"
+		}
+		return nil
+	}
+	if r.explorer != nil {
+		e := r.explorer
+		e.width, e.height, e.terminalTheme = m.width, m.height, m.terminalTheme
+		m.child = e
+		return m.wrap(e.Init())
+	}
+	if m.page.title != "" && m.page.request != r.page.request {
+		m.stack = append(m.stack, m.page)
+	}
+	m.page = r.page
+	return nil
+}
+func (m *dashboard) childUpdate(msg tea.Msg) tea.Cmd {
+	if key, ok := msg.(tea.KeyPressMsg); ok && key.String() == "esc" {
+		back := false
+		switch c := m.child.(type) {
+		case *explorer:
+			back = !c.searching && !c.help
+		case *mergeMonitor:
+			back = c.find == nil && c.chart == nil && c.budget == nil && !c.help
+		}
+		if back {
+			m.stop()
+			return nil
+		}
+	}
+	_, cmd := m.child.Update(msg)
+	switch c := m.child.(type) {
+	case *explorer:
+		m.terminalTheme = c.terminalTheme
+	case *mergeMonitor:
+		m.terminalTheme = c.terminalTheme
+	}
+	return m.wrap(cmd)
+}
+
+func (m *dashboard) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch v := msg.(type) {
+	case deskLoaded:
+		return m, m.accept(v)
+	case deskChild:
+		if v.id != m.id || m.child == nil {
+			return m, nil
+		}
+		msg = v.msg
+	case tea.WindowSizeMsg:
+		m.width, m.height = v.Width, v.Height
+	}
+	if m.child != nil {
+		return m, m.childUpdate(msg)
+	}
+	switch v := msg.(type) {
+	case tea.KeyPressMsg:
+		return m, m.key(v.String())
+	case tea.PasteMsg:
+		if m.page.search {
+			appendQuery(&m.page.filter, v.Content)
+			m.page.refilter()
+		}
+	}
+	return m, nil
+}
+func (m *dashboard) key(k string) tea.Cmd {
+	p := &m.page
+	if k == "ctrl+c" {
+		return tea.Quit
+	}
+	if m.loading {
+		if k == "q" {
+			return tea.Quit
+		}
+		if k == "esc" {
+			m.stop()
+			if p.title == "" {
+				return tea.Quit
+			}
+		}
+		return nil
+	}
+	if m.confirm != nil {
+		req := *m.confirm
+		m.confirm = nil
+		if k == "y" && req.name == "apply" {
+			if *pretend || p.draft == nil || !allowDashboardWrites() {
+				m.notice = "Review only."
+				return nil
+			}
+			if err := p.draft.selection.Apply(m.ctx, p.draft.keep); err != nil {
+				m.notice = err.Error()
+				return nil
+			}
+			if n := len(m.stack); n > 0 {
+				m.page = m.stack[n-1]
+				m.stack = m.stack[:n-1]
+			}
+			return m.open(screenRequest{name: "dispatch-conf"})
+		}
+		if k == "y" {
+			if err := acknowledge(m.ctx, req); err != nil {
+				m.notice = err.Error()
+				return nil
+			}
+			return m.open(p.request)
+		}
+		return nil
+	}
+	if p.search {
+		p.searchKey(k)
+		return nil
+	}
+	if k == "?" || (m.help && k == "esc") {
+		m.help = !m.help
+		return nil
+	}
+	if k == "q" {
+		return tea.Quit
+	}
+	if k == "t" {
+		m.cycle()
+		return nil
+	}
+	if m.help {
+		return nil
+	}
+	if m.notice != "" && k == "esc" {
+		m.notice = ""
+		if len(p.rows) == 0 && len(m.stack) == 0 {
+			return tea.Quit
+		}
+		return nil
+	}
+	m.notice = ""
+	switch k {
+	case "esc", "backspace":
+		if p.focus {
+			p.focus = false
+			return nil
+		}
+		if p.filter != "" {
+			p.filter = ""
+			p.refilter()
+			return nil
+		}
+		if n := len(m.stack); n > 0 {
+			m.page = m.stack[n-1]
+			m.stack[n-1] = deskPage{}
+			m.stack = m.stack[:n-1]
+			return nil
+		}
+		return tea.Quit
+	case "/":
+		p.search = true
+		p.original = p.filter
+		p.before = p.cursor
+		p.focus = false
+	case "r":
+		return m.open(p.request)
+	case "tab":
+		p.focus = !p.focus
+	case "j", "down", "k", "up", "pgup", "pgdown", "home", "end":
+		p.move(k, m.height)
+	default:
+		return m.activate(k)
+	}
+	return nil
+}
+func (m *dashboard) activate(k string) tea.Cmd {
+	p := &m.page
+	r := p.current()
+	if r == nil {
+		return nil
+	}
+	if p.draft != nil {
+		if k == "space" || k == " " {
+			p.toggleOption()
+			return nil
+		}
+		if k == "u" {
+			switch {
+			case len(p.draft.keep) == 0:
+				m.notice = "Select additions with Space first."
+			case !p.focus || p.visible[p.cursor] != p.draft.proposed:
+				p.filter = ""
+				p.refilter()
+				p.cursor = p.draft.proposed
+				p.focus = true
+			case !allowDashboardWrites():
+				m.notice = "Review only. No files changed."
+			default:
+				m.confirm = &screenRequest{name: "apply"}
+			}
+			return nil
+		}
+	}
+	if k == "enter" {
+		if r.next.name != "" {
+			return m.open(r.next)
+		}
+		p.focus = !p.focus
+		return nil
+	}
+	for _, a := range r.extra {
+		if a.key != k {
+			continue
+		}
+		if a.target.name == "ack" {
+			if *pretend {
+				m.notice = "Pretend mode leaves news unread."
+				return nil
+			}
+			m.confirm = &a.target
+			return nil
+		}
+		return m.open(a.target)
+	}
+	return nil
+}
+func (p *deskPage) searchKey(k string) {
+	switch k {
+	case "esc":
+		p.filter = p.original
+		p.refilter()
+		p.cursor = p.before
+		p.search = false
+	case "enter":
+		if len(p.visible) > 0 || p.filter == "" {
+			p.search = false
+		}
+	case "down", "up":
+		p.move(k, 0)
+	default:
+		if editQuery(&p.filter, k) {
+			p.refilter()
+		}
+	}
+}
+func (p *deskPage) move(k string, height int) {
+	pos, limit := &p.cursor, len(p.visible)-1
+	if p.focus {
+		pos, limit = &p.scroll, p.limit
+	} else {
+		p.reset()
+	}
+	switch k {
+	case "j", "down":
+		*pos++
+	case "k", "up":
+		*pos--
+	case "home":
+		*pos = 0
+	case "end":
+		*pos = limit
+	case "pgup":
+		*pos -= max(1, height-9)
+	case "pgdown":
+		*pos += max(1, height-9)
+	}
+	*pos = max(0, min(*pos, limit))
+}
