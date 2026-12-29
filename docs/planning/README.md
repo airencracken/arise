@@ -20,7 +20,8 @@ commands and providers are not implemented support claims.
 ## Try the read-only plan explorer
 
 Build the optional Bubble Tea prototype from source. The default binary
-doesn't link the UI. There is no ebuild USE flag yet.
+doesn't link the UI. In source ebuilds that offer the `tui` USE flag,
+enable it and use `arise` in place of `./arise-tui`.
 
 ```sh
 make tui
@@ -97,17 +98,22 @@ Press `t` in the explorer or monitor to cycle through `tide` (default),
 starting palette, run `ARISE_TUI_THEME=iris ./arise-tui history --tui`.
 The palette respects `NO_COLOR` and `--color=n`.
 
+Press `b` for the [merge time dashboard](../history.md#watch-merges-and-compare-build-times).
+Press Esc to go back one screen.
+
 ## Packaging measurements
 
-On amd64 with Go 1.27.5, the stripped static UI adds about 1.53 MiB
-to a 26.67 MiB binary. The default build excludes Bubble Tea and Lip
-Gloss. Both builds currently share a vendor archive, since Go vendors
-dependencies across build tags. A local trial grew from 2.26 to 3.06 MB
-compressed. Excluding go-colorful's test snapshot before generating
-the vendor manifest brought it to 2.63 MB and produced identical binaries
-in the offline build comparison.
+With Go 1.27.5 on amd64, the stripped static binary measured 26.75 MiB
+by default and 28.32 MiB with the UI. The default build excludes Bubble
+Tea and Lip Gloss. DOT and Mermaid export for depclean uses plain text
+in both builds. The explorer requires the UI build.
 
-Before packaging the prototype, repeat the comparison with the release
-toolchain. Preserve the complete website in Git. A separate package
-source archive could omit the site replays, which accounted for 8.58 MB
-of a local 11.50 MB gzip archive of the 0.1.9 source.
+Go vendors dependencies across build tags. The shared compressed vendor
+archive measured 2.63 MB after excluding one upstream test fixture
+before manifest generation. The previous archive measured 2.26 MB.
+Use `make test-vendor-artifact` to compare two archives and run the
+default suite and tagged CLI tests offline.
+
+Keep the complete website in Git. A separate source archive could omit
+the site replays, which accounted for 8.58 MB of a local 11.50 MB gzip
+archive of the 0.1.9 source.

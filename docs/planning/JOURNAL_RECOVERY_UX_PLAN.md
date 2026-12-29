@@ -10,10 +10,11 @@ per-entry synchronization. Status must distinguish interruption from corruption;
 one malformed historical record cannot hide another active operation. Report
 unreadable records and lock ownership, and preserve failed-rollback evidence.
 
-Retention may reclaim eligible successful payloads but never active, failed,
-malformed, recovery-incomplete or explicitly retained records. Bound age/count/
-bytes, retain compact metadata, provide usage and pretend pruning, and require
-explicit destructive action. Never suggest manual deletion as recovery.
+New merges and removals release disposable copies after commit and
+successful finalization. [Explicit cleanup](../rescue.md#reclaim-committed-journal-space)
+handles older committed backups by age and count. Keep failed and
+incomplete operations protected. Consider a separate byte budget for
+archived metadata after measuring the compact records on long-lived systems.
 
 Acceptance: hundreds of historical entries cannot bury one active operation;
 healthy status is concise. Test old schemas, process death, corrupt records,

@@ -126,9 +126,10 @@ started with. Plans saved before this setting existed used the `pms` rules.
   their own behavior.
 
 - `clean.older-than` sets the minimum age for [cleanup](tool-equivalents.md#reclaim-disk-space).
-  Use whole hours, days, or weeks. Builds always get at least 24 hours.
+  Use whole hours, days, or weeks. Builds and journals get at least 24 hours.
 - `clean.keep` protects the newest N binary packages per package, slot,
-  repository, and host tuple, and N index copies per cache. Zero disables
+  repository, and host tuple, N index copies per cache, and N committed
+  journals for the selected root. Zero disables
   this extra protection. Neither setting authorizes deletion.
 
 - `recovery.keep` sets how many recent verified, unpinned recovery sets to

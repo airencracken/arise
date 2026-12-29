@@ -563,6 +563,19 @@ arise \-\-json clean distfiles \-\-older\-than 2w
 .fi
 
 .TP
+\fBclean journals\fR | \fBclean failed\-builds\fR [\fB\-\-apply\fR]
+Preview old committed backup files or tracked failed builds.
+Both commands are separate from \fBclean all\fR and enforce a minimum age
+of 24 hours. Review the list before adding \fB\-\-apply\fR.
+Journal cleanup keeps operation history, protects the newest N commits
+with \fB\-\-keep N\fR, and refuses active operations and pending queues.
+New merges release temporary backups after successful finalization.
+.nf
+arise clean journals \-\-older\-than 2w \-\-keep 10
+arise clean failed\-builds
+.fi
+
+.TP
 \fBclean git\fR [\fB\-\-apply\fR]
 Estimate space recoverable by keeping only HEAD in one dedicated Git
 package checkout. This operation is excluded from \fBclean all\fR.
@@ -759,6 +772,8 @@ many of those runs finished within the specified positive duration
 In the optional terminal build, watch active merges and recent completions
 with \fBhistory \-\-tui\fR. The bar compares elapsed time with the historical
 median. Use Tab to switch panes, j and k to move, and q to quit.
+Press b for time by package. Use h and l to change the range, and s to
+sort by total or median. Parallel jobs contribute their full durations.
 Press Enter for a chart of past merges of the selected package across
 versions in the same root and repository. Press Esc to return.
 Press t in the monitor or explorer to switch palettes. Choose a starting

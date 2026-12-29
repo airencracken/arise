@@ -2059,6 +2059,10 @@ pkg_postinst() { printf 'postinst failure\n'; die 'postinst failed'; }
 			if len(summaries) != 1 || summaries[0].Status != "committed" || summaries[0].Entries == 0 {
 				t.Fatalf("failure journal = %#v", summaries)
 			}
+			markers, err := filepath.Glob(filepath.Join(work, ".arise-failed-*"))
+			if err != nil || len(markers) != 1 {
+				t.Fatalf("retained build markers %v, %v", markers, err)
+			}
 			logPaths, err := filepath.Glob(filepath.Join(logs, "app-misc:failure-test-1:*.log"))
 			if err != nil || len(logPaths) != 1 {
 				t.Fatalf("durable logs = %v, %v", logPaths, err)

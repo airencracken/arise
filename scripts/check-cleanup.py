@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Check reviewed removal, interruption, and recovery in disposable Gentoo roots."""
 import json
+import os
 from pathlib import Path
 import runpy
 import sys
 import tempfile
+import time
 
 lab = runpy.run_path(str(Path(__file__).with_name("check-parallel-resume.py")))
 write = lab["write"]
@@ -125,6 +127,38 @@ pkg_postrm() {
           "Verified scope, stale approval refusal, cleanup on a broken root, and restoration")
 
 
+def check_journal_space(root, run):
+    store = root / "var/tmp/arise/journal"
+    commits = [p for p in store.glob("operation-*/state.json")
+               if json.loads(p.read_text()).get("package_commit")]
+    assert commits, "no durable package commits"
+    for state in commits:
+        assert not (state.parent / "entries.jsonl").exists(), state
+        assert not (state.parent / "backups").exists(), state
+
+    # A legacy package journal contains one regular-file preimage.
+    legacy = store / "operation-1234567890123"
+    legacy.mkdir(mode=0o700)
+    payload = legacy / "backups/00000000"
+    write(payload, "before" * 8192)
+    state = legacy / "state.json"
+    write(state, json.dumps(dict(version=5, root="/", live_root=True, status="committed",
+                                 entries=[dict(path="opt/old", kind="file", backup="backups/00000000")])))
+    stamp = time.time() - 30 * 86400
+    for path in (payload, state):
+        os.utime(path, (stamp, stamp))
+    status = ["/arise", "--json", "recover", "status"]
+    before = json.loads(run(status, 0))
+    cmd = ["clean", "journals", "--keep", "1", "--older-than", "2w"]
+    preview = json.loads(run(["/arise", "--json", "--pretend", *cmd, "--apply"], 0))
+    report = preview["results"][0]
+    assert report["preview"] and report["bytes"] == payload.stat().st_blocks * 512, report
+    assert len(report["sections"][0]["items"]) == 1
+    run(["/arise", *cmd, "--apply"], 0)
+    assert not payload.exists() and json.loads(run(status, 0)) == before
+    print("Verified automatic package cleanup, explicit legacy pruning, and preserved history")
+
+
 def check_world(root, binary):
     lab["prepare"](root)
     repo = root / "var/db/repos/gentoo"
@@ -152,6 +186,7 @@ def check_world(root, binary):
         assert again["targets"] == [] and not again["complete"], again
         assert not (root / "var/db/pkg" / (name + "-1")).exists()
         assert (root / "var/lib/portage/world").read_text().strip() == app
+    check_journal_space(root, run)
     print("Verified world update, new orphan detection, targeted cleanup, and full cleanup")
 
 

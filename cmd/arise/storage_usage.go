@@ -148,6 +148,9 @@ func (r storageFootprint) print(w io.Writer) {
 		if row.Error != "" {
 			fmt.Fprintln(w, "              Partial count.", reportText(row.Error))
 		}
+		if row.Role == "journals" && row.Bytes > 0 {
+			fmt.Fprintln(w, "              Preview old committed backups with arise clean journals. Recovery history stays available.")
+		}
 		if row.EmptyTables != 0 {
 			fmt.Fprintf(w, "              Found %s, including %q. ", reportCount(row.EmptyTables, "empty database table"), row.FirstEmpty)
 			if row.Role == "active index" {

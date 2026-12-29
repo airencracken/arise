@@ -70,6 +70,10 @@ func (o Options) checkIdle() ([]resumemaint.PortageTask, error) {
 	if err := journal.CheckIdle(o.Journal, o.Root); err != nil {
 		return nil, err
 	}
+	return o.checkQueues()
+}
+
+func (o Options) checkQueues() ([]resumemaint.PortageTask, error) {
 	entries, err := os.ReadDir(filepath.Dir(o.Resume))
 	if err != nil && !os.IsNotExist(err) {
 		return nil, err
@@ -102,9 +106,12 @@ func Run(ctx context.Context, o Options, now time.Time) (Report, error) {
 	if o.Age < 0 || o.Keep < 0 || o.KeepVersions < 0 {
 		return r, fmt.Errorf("negative retention")
 	}
+	if o.Target == "journals" {
+		return cleanJournals(ctx, o, now)
+	}
 	targets := []string{"distfiles", "binpkgs", "builds", "cache"}
 	if o.Target != "all" {
-		if !slices.Contains(targets, o.Target) {
+		if o.Target != "failed-builds" && !slices.Contains(targets, o.Target) {
 			return r, fmt.Errorf("expected distfiles, binpkgs, builds, cache or all")
 		}
 		targets = []string{o.Target}
@@ -165,7 +172,7 @@ func Run(ctx context.Context, o Options, now time.Time) (Report, error) {
 			if p.index != nil {
 				defer p.index.Close()
 			}
-		case "cache", "builds":
+		case "cache", "builds", "failed-builds":
 			err = p.scratch(ctx, o, now, false)
 		}
 		if err != nil {
@@ -193,7 +200,7 @@ func Run(ctx context.Context, o Options, now time.Time) (Report, error) {
 		}
 		if o.Apply && len(p.items) > 0 {
 			var err error
-			if p.kind == "cache" || p.kind == "builds" {
+			if p.kind == "cache" || p.kind == "builds" || p.kind == "failed-builds" {
 				p.items = nil
 				err = p.scratch(ctx, o, now, true)
 			} else {
@@ -215,17 +222,21 @@ func Run(ctx context.Context, o Options, now time.Time) (Report, error) {
 }
 
 func (p *plan) scratch(ctx context.Context, o Options, now time.Time, apply bool) error {
-	if p.kind == "builds" {
+	if p.kind == "builds" || p.kind == "failed-builds" {
 		if _, err := os.Lstat(o.Workdir); os.IsNotExist(err) {
 			return nil
 		}
-		rows, err := worklease.InspectBefore(ctx, o.Workdir, apply, now.Add(-max(o.Age, 24*time.Hour)))
+		inspect, reason := worklease.InspectBefore, "abandoned build"
+		if p.kind == "failed-builds" {
+			inspect, reason = worklease.InspectFailedBefore, "retained failed build"
+		}
+		rows, err := inspect(ctx, o.Workdir, apply, now.Add(-max(o.Age, 24*time.Hour)))
 		if err != nil {
 			return err
 		}
 		for _, row := range rows {
 			if row.Status == "removed" || row.Status == "abandoned" {
-				p.items = append(p.items, candidate{item: Item{filepath.Join(o.Workdir, row.Path), row.Allocated, "abandoned build"}})
+				p.items = append(p.items, candidate{item: Item{filepath.Join(o.Workdir, row.Path), row.Allocated, reason}})
 			}
 		}
 		return nil

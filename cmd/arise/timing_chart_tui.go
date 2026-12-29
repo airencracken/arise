@@ -19,6 +19,13 @@ type timingChart struct {
 	offset                int
 }
 
+func (m *mergeMonitor) chartEvents() []mergehistory.Event {
+	if m.budget != nil {
+		return m.budget.events
+	}
+	return m.frame.recent
+}
+
 func (m *mergeMonitor) toggleChart() {
 	if m.chart != nil {
 		m.chart = nil
@@ -30,6 +37,12 @@ func (m *mergeMonitor) toggleChart() {
 	}
 	var c timingChart
 	switch {
+	case m.budget != nil:
+		if len(m.budget.rows) == 0 {
+			return
+		}
+		r := m.budget.rows[m.budget.cursor]
+		c.pkg, c.repository, c.root = r.Package, r.Repository, r.Root
 	case !m.history && len(f.jobs) > 0:
 		j := f.jobs[m.selected]
 		c.pkg, c.repository, c.root = j.Package, j.Repository, j.Root
@@ -39,7 +52,7 @@ func (m *mergeMonitor) toggleChart() {
 	default:
 		return
 	}
-	c.update(f.recent)
+	c.update(m.chartEvents())
 	m.chart = &c
 }
 

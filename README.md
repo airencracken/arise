@@ -70,6 +70,12 @@ the overlay. Installing Arise does not refresh that index automatically.
 
 ## Use
 
+With the optional terminal build, try `arise explore @world` for read-only
+USE experiments and `arise history --tui` for [live builds and timing
+charts](docs/history.md#watch-merges-and-compare-build-times). From a source
+checkout, run `make tui` and use `./arise-tui`. See the
+[explorer controls](docs/planning/README.md#try-the-read-only-plan-explorer).
+
 | Goal | Command |
 | --- | --- |
 | Refresh repositories and index | `arise sync` |
@@ -94,6 +100,8 @@ the overlay. Installing Arise does not refresh that index automatically.
 | [Compare cached and hosted binaries](docs/history.md#compare-binary-packages) | `arise audit binary --binaries --binhost configured firefox` |
 | [Find a missing intermediate version](docs/stuck-updates.md#find-a-missing-intermediate-version) in local Git history | `arise rescue history =app-misc/tool-3` |
 | [Remove an app and review only its unused dependencies](docs/rescue.md#preview-targeted-cleanup) | `arise --pretend remove --with-deps games-engines/minetest` |
+| Export a removal preview | `arise --pretend depclean --after-deselect cat/pkg --graph mermaid` |
+| Inspect old committed backup files | `arise clean journals` |
 | Review new orphans from the last recorded world update | `arise --pretend depclean --since-last-update` |
 | Preview restoring a cleanup and its world entries | `arise --pretend recover undo-cleanup PATH` |
 | Check which packages still need a slot | `arise why --keep dev-lang/python:3.12` |

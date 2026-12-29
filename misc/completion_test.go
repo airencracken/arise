@@ -65,6 +65,7 @@ func TestCommandCompletion(t *testing.T) {
 		{name: "history changes options", words: []string{"arise", "history", "changes", "--"}, want: []string{"--json", "--help"}},
 		{name: "rescue history", words: []string{"arise", "rescue", "hist"}, want: []string{"history"}},
 		{name: "rescue history options", words: []string{"arise", "rescue", "history", "--"}, want: []string{"--fetch", "--commits", "--timeout", "--effort", "--help"}},
+		{name: "retained data", words: []string{"arise", "clean", ""}, want: []string{"distfiles", "binpkgs", "builds", "failed-builds", "journals", "cache", "git", "all"}},
 		{name: "clean git", words: []string{"arise", "clean", "g"}, want: []string{"git"}},
 		{name: "clean git options", words: []string{"arise", "clean", "git", "--"}, want: []string{"--pretend", "--apply", "--json", "--help"}},
 		{name: "transaction filters", words: []string{"arise", "history", "transactions", "--"}, want: []string{"--log", "--since", "--until", "--limit", "--utc", "--json", "--help"}},

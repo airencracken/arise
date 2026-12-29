@@ -74,38 +74,7 @@ func runRecover(args []string) {
 		return
 	}
 	if len(args) == 2 && args[0] == "prune-sets" {
-		keep, err := recoveryRetention(args[1])
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "recover:", err)
-			os.Exit(2)
-		}
-		prune, verb := recoveryset.PruneVerified, "Pruned"
-		if *pretend {
-			prune, verb = recoveryset.PreviewPruneVerified, "Would prune"
-		}
-		result, err := prune(filepath.Join(*binpkgDir, ".arise-recovery"), keep)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "recover: prune sets: %v\n", err)
-			os.Exit(1)
-		}
-		if *jsonOutput {
-			mustEmitResults("recover", "prune-sets", []resultFields{{"preview": true, "keep": keep, "pinned_sets": nonNilRows(result.Pinned), "unreadable_sets": nonNilRows(result.Unreadable), "remove_sets": nonNilRows(result.Removed), "remove_objects": nonNilRows(result.RemovedObjects), "preserve_sets": nonNilRows(result.Preserved)}})
-			return
-		}
-		fmt.Printf("%s %s and %s, keeping %s.\n", verb,
-			reportCount(len(result.Removed), "verified recovery set"), reportCount(len(result.RemovedObjects), "unreferenced object"), reportCount(len(result.Preserved), "set"))
-		if *pretend && len(result.Removed) > 0 {
-			fmt.Println("Protect any of these backups with arise recover pin-set ID before pruning.")
-			for _, id := range result.Removed {
-				fmt.Printf("  Would remove %q\n", id)
-			}
-		}
-		for _, id := range result.Pinned {
-			fmt.Printf("  Pinned %q\n", id)
-		}
-		if len(result.Unreadable) > 0 {
-			fmt.Printf("Kept %d sets with unreadable or inconsistent records. Check permissions and set metadata.\n", len(result.Unreadable))
-		}
+		runPruneSets(args[1])
 		return
 	}
 	if len(args) == 2 && (args[0] == "inspect-set" || args[0] == "restore-set" || args[0] == "undo-cleanup" || args[0] == "plan-rollback") {
@@ -243,4 +212,39 @@ func recoverJournals(id string, preview bool) error {
 		fmt.Println("No active operation journals found.")
 	}
 	return nil
+}
+
+func runPruneSets(value string) {
+	keep, err := recoveryRetention(value)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "recover:", err)
+		os.Exit(2)
+	}
+	prune, verb := recoveryset.PruneVerified, "Pruned"
+	if *pretend {
+		prune, verb = recoveryset.PreviewPruneVerified, "Would prune"
+	}
+	result, err := prune(filepath.Join(*binpkgDir, ".arise-recovery"), keep)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "recover: prune sets: %v\n", err)
+		os.Exit(1)
+	}
+	if *jsonOutput {
+		mustEmitResults("recover", "prune-sets", []resultFields{{"preview": true, "keep": keep, "pinned_sets": nonNilRows(result.Pinned), "unreadable_sets": nonNilRows(result.Unreadable), "remove_sets": nonNilRows(result.Removed), "remove_objects": nonNilRows(result.RemovedObjects), "preserve_sets": nonNilRows(result.Preserved)}})
+		return
+	}
+	fmt.Printf("%s %s and %s, keeping %s.\n", verb,
+		reportCount(len(result.Removed), "verified recovery set"), reportCount(len(result.RemovedObjects), "unreferenced object"), reportCount(len(result.Preserved), "set"))
+	if *pretend && len(result.Removed) > 0 {
+		fmt.Println("Protect any of these backups with arise recover pin-set ID before pruning.")
+		for _, id := range result.Removed {
+			fmt.Printf("  Would remove %q\n", id)
+		}
+	}
+	for _, id := range result.Pinned {
+		fmt.Printf("  Pinned %q\n", id)
+	}
+	if len(result.Unreadable) > 0 {
+		fmt.Printf("Kept %d sets with unreadable or inconsistent records. Check permissions and set metadata.\n", len(result.Unreadable))
+	}
 }

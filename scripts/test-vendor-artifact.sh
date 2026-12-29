@@ -37,6 +37,8 @@ tar -xf "$work/source.tar" -C "$work/source" ||
 tar -xJf "$first" -C "$work/source" ||
 	fail "cannot unpack vendor artifact"
 
+[[ ! -e $work/source/vendor/github.com/lucasb-eyer/go-colorful/hsluv-snapshot-rev4.json ]] ||
+	fail "offline archive includes upstream color test data"
 commit=$(git rev-parse HEAD) || fail "cannot determine source commit"
 cd "$work/source" || fail "cannot enter exported source tree"
 GOMODCACHE="$work/modcache" GOCACHE="$work/gocache" GOPROXY=off \
@@ -47,5 +49,9 @@ GOMODCACHE="$work/modcache" GOCACHE="$work/gocache" GOPROXY=off \
 GOMODCACHE="$work/modcache" GOCACHE="$work/gocache" GOPROXY=off GOFLAGS=-buildvcs=false \
 	go test -mod=vendor ./... -count=1 -timeout "${TEST_TIMEOUT:-480s}" ||
 	fail "offline tests failed"
+
+GOMODCACHE="$work/modcache" GOCACHE="$work/gocache" GOPROXY=off GOFLAGS=-buildvcs=false \
+	go test -mod=vendor -tags tui ./cmd/arise -count=1 -timeout "${TEST_TIMEOUT:-480s}" ||
+	fail "offline terminal UI tests failed"
 
 printf '%s\n' "Vendor artifact is reproducible, verified, and builds offline."

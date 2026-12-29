@@ -294,7 +294,7 @@ func Merge(ctx context.Context, destDir string, cfg MergeConfig) (returnErr erro
 	if cfg.OnStage != nil {
 		cfg.OnStage("commit")
 	}
-	if err := j.Commit(); err != nil {
+	if err := j.CommitPackage(); err != nil {
 		if rollbackErr := j.Rollback(); rollbackErr != nil {
 			return fmt.Errorf("merge: commit journal %s: %v; rollback: %w", j.Dir(), err, rollbackErr)
 		}
@@ -307,6 +307,9 @@ func Merge(ctx context.Context, destDir string, cfg MergeConfig) (returnErr erro
 		if err := cfg.AfterCommit(); err != nil {
 			return &PostCommitError{Err: err}
 		}
+	}
+	if err := j.ReleasePackagePayload(); err != nil && cfg.OnNotice != nil {
+		cfg.OnNotice("WARN", fmt.Sprintf("Kept journal data in %q after commit (%v)", j.Dir(), err))
 	}
 	return nil
 }
@@ -1851,7 +1854,7 @@ func UnmergeWithConfig(ctx context.Context, cfg UnmergeConfig) (returnErr error)
 			return rollback(fmt.Errorf("unmerge: pre-commit: %w", err))
 		}
 	}
-	if err := operation.Commit(); err != nil {
+	if err := operation.CommitPackage(); err != nil {
 		return rollback(fmt.Errorf("unmerge: commit journal: %w", err))
 	}
 	if cfg.AfterCommit != nil {
@@ -1859,6 +1862,8 @@ func UnmergeWithConfig(ctx context.Context, cfg UnmergeConfig) (returnErr error)
 			return &PostCommitError{Err: err}
 		}
 	}
+	// A cleanup failure cannot invalidate an already durable unmerge.
+	_ = operation.ReleasePackagePayload()
 	return nil
 }
 

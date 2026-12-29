@@ -34,7 +34,7 @@ var commandExamples = map[string][]string{
 	"doctor":            {"arise doctor health", "arise doctor storage", "arise doctor rescue", "arise doctor vdb", "ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo arise doctor rescue"},
 	"dispatch-conf":     {"arise --pretend dispatch-conf", "arise dispatch-conf --editor vim --merge-tool 'vimdiff -n -i NONE'", "arise dispatch-conf --history /etc/portage/make.conf"},
 	"quickpkg":          {"arise quickpkg --gpkg app-editors/vim"},
-	"clean":             {"arise clean all", "arise clean git", "arise --json clean binpkgs --keep 2", "arise clean distfiles --older-than 2w"},
+	"clean":             {"arise clean all", "arise clean journals --keep 10", "arise clean failed-builds", "arise clean git", "arise --json clean binpkgs --keep 2", "arise clean distfiles --older-than 2w"},
 	"depclean":          {"arise --pretend --save-plan cleanup.json depclean llvm-core/llvm:19", "arise --pretend depclean --after-deselect games-engines/minetest", "arise --pretend depclean --graph dot --after-deselect games-engines/minetest > cleanup.dot", "arise --pretend depclean llvm-core/llvm:19", "arise --pretend depclean --since-last-update", "arise --pretend depclean"},
 	"prune":             {"arise --pretend prune"},
 	"env-update":        {"arise env-update"},

@@ -948,6 +948,34 @@ the caller and protected from other writers. Active work, files less than
 24 hours old, and untracked directories are left alone. This does not
 repair journals or remove failed builds intentionally kept for debugging.
 
+Use `arise clean failed-builds` to review failed builds separately. Add
+`--apply` only after saving anything needed for debugging. Older failures
+without tracking records are left alone. To discard future failed build
+trees immediately, enable `fail-clean` in Portage's `FEATURES`.
+
+### Reclaim committed journal space
+
+```sh
+arise doctor storage
+arise clean journals --older-than 2w --keep 10
+```
+
+New package merges and removals use temporary copies for rollback.
+Arise releases those copies and the duplicate capture log once commit
+and finalization succeed. The path history remains available through
+`arise --verbose recover status`. A failed finalizer keeps its evidence.
+Recovery sets used by `recover restore-set` are stored separately.
+
+For older operations, review the listed backup paths and counts before
+repeating the exact command with `--apply`. Arise leaves the journal
+metadata intact. Older commits do not identify failed finalizers.
+To protect a specific operation, put a file named `.keep` in its
+operation directory. Cleanup refuses active journals and pending queues.
+Shared filesystem extents can reduce the space actually freed.
+
+Both cleanup targets default to seven days, enforce at least 24 hours,
+and stay separate from `clean all`. Use `--json` for structured previews.
+
 ## Repair installed dependencies
 
 [Watch a world update recovery](https://airencracken.github.io/arise/#film-recovery).

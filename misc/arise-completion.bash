@@ -36,11 +36,15 @@ _arise() {
     case "$cmd" in
         clean)
             if [[ $cword -eq 2 ]]; then
-                COMPREPLY=($(compgen -W "distfiles binpkgs builds cache git all" -- "$cur"))
+                COMPREPLY=($(compgen -W "distfiles binpkgs builds failed-builds journals cache git all" -- "$cur"))
             elif [[ ${words[2]} == git ]]; then
                 COMPREPLY=($(compgen -W "--pretend --apply --json --help" -- "$cur"))
             elif [[ $prev == --older-than ]]; then
                 COMPREPLY=($(compgen -W "24h 7d 2w" -- "$cur"))
+            elif [[ ${words[2]} == journals ]]; then
+                COMPREPLY=($(compgen -W "--older-than --keep --pretend --apply --json --help" -- "$cur"))
+            elif [[ ${words[2]} == failed-builds ]]; then
+                COMPREPLY=($(compgen -W "--older-than --pretend --apply --json --help" -- "$cur"))
             else
                 COMPREPLY=($(compgen -W "--older-than --keep --pretend --apply --deep --json --help" -- "$cur"))
             fi

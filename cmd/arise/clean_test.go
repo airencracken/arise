@@ -41,7 +41,13 @@ func TestCleanOptions(t *testing.T) {
 	if err != nil || o.Apply {
 		t.Fatalf("pretend lost %+v %v", o, err)
 	}
-	for _, args := range [][]string{{}, {"cache", "--keep=-1"}, {"cache", "--older-than=99999999999w"}, {"cache", "--older-than=-1h"}, {"cache", "--apply", "path"}, {"builds", "--keep=2"}, {"cache", "--older-than=1"}} {
+	for _, target := range []string{"journals", "failed-builds"} {
+		o, js, err := cleanOptions([]string{target, "--json", "--apply"})
+		if err != nil || !js || o.Apply || o.Target != target || o.Age != 7*24*time.Hour || target == "journals" && o.Keep != 3 {
+			t.Fatal(o, err)
+		}
+	}
+	for _, args := range [][]string{{"failed-builds", "--keep=2"}, {"journals", "--deep"}, {}, {"cache", "--keep=-1"}, {"cache", "--older-than=99999999999w"}, {"cache", "--older-than=-1h"}, {"cache", "--apply", "path"}, {"builds", "--keep=2"}, {"cache", "--older-than=1"}} {
 		if _, _, err := cleanOptions(args); err == nil {
 			t.Errorf("accepted %q", args)
 		}

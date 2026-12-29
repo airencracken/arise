@@ -20,6 +20,7 @@ import (
 	"golang.org/x/sys/unix"
 )
 
+const failedPrefix = ".arise-failed-"
 const prefix = ".arise-work-"
 
 type Lease struct{ f *os.File }
@@ -60,12 +61,36 @@ func Track(dir string) (*Lease, error) {
 
 func (l *Lease) Close() { _ = os.Remove(l.f.Name()); _ = l.f.Close() }
 
+// RetainFailed transfers a still-locked marker to a separate namespace.
+// Old cleaners and ordinary abandoned-work sweeps cannot select it.
+func (l *Lease) RetainFailed() error {
+	path := l.f.Name()
+	dst := filepath.Join(filepath.Dir(path), failedPrefix+strings.TrimPrefix(filepath.Base(path), prefix))
+	if err := unix.Futimes(int(l.f.Fd()), nil); err != nil {
+		l.Close()
+		return err
+	}
+	if err := unix.Renameat2(unix.AT_FDCWD, path, unix.AT_FDCWD, dst, unix.RENAME_NOREPLACE); err != nil {
+		l.Close()
+		return err
+	}
+	return l.f.Close()
+}
+
 func Inspect(ctx context.Context, base string, clean bool, now time.Time) ([]Finding, error) {
 	return InspectBefore(ctx, base, clean, now.Add(-24*time.Hour))
 }
 
 // InspectBefore supports longer retention periods for tracked work.
 func InspectBefore(ctx context.Context, base string, clean bool, before time.Time) ([]Finding, error) {
+	return inspectBefore(ctx, base, clean, before, prefix)
+}
+
+func InspectFailedBefore(ctx context.Context, base string, clean bool, before time.Time) ([]Finding, error) {
+	return inspectBefore(ctx, base, clean, before, failedPrefix)
+}
+
+func inspectBefore(ctx context.Context, base string, clean bool, before time.Time, markerPrefix string) ([]Finding, error) {
 	tree, err := os.OpenRoot(base)
 	if err != nil {
 		return nil, err
@@ -87,10 +112,10 @@ func InspectBefore(ctx context.Context, base string, clean bool, before time.Tim
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		if !strings.HasPrefix(d.Name(), prefix) {
+		if !strings.HasPrefix(d.Name(), markerPrefix) {
 			continue
 		}
-		record, err := inspectOne(ctx, tree, d.Name(), clean, before)
+		record, err := inspectOne(ctx, tree, d.Name(), markerPrefix, clean, before)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", d.Name(), err)
 		}
@@ -103,8 +128,8 @@ var generated = regexp.MustCompile(`^[A-Za-z0-9_+.-]+-[0-9]+$`)
 
 func owned(info os.FileInfo) bool { return info.Sys().(*syscall.Stat_t).Uid == uint32(os.Geteuid()) }
 
-func inspectOne(ctx context.Context, tree *os.Root, marker string, clean bool, before time.Time) (Finding, error) {
-	name := strings.TrimPrefix(marker, prefix)
+func inspectOne(ctx context.Context, tree *os.Root, marker, markerPrefix string, clean bool, before time.Time) (Finding, error) {
+	name := strings.TrimPrefix(marker, markerPrefix)
 	r := Finding{Path: name, Status: "unverified"}
 	if !generated.MatchString(name) || strings.HasPrefix(name, ".") {
 		return r, nil

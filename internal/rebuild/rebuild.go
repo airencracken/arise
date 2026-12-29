@@ -396,7 +396,6 @@ func rebuildPackage(ctx context.Context, atomStr string, cfg *RebuildConfig) (er
 		os.RemoveAll(workDir)
 		return fmt.Errorf("track scratch directory: %w", err)
 	}
-	defer workDirLease.Close()
 	defer func() {
 		failClean := cfg.Features != nil && cfg.Features.IsEnabled(features.FeatFailClean)
 		// A signal-driven cancellation is an operator request, not a failed build
@@ -404,6 +403,9 @@ func rebuildPackage(ctx context.Context, atomStr string, cfg *RebuildConfig) (er
 		// otherwise repeated SIGTERM interruptions strand arbitrarily large trees.
 		if err == nil || failClean || ctx.Err() != nil {
 			os.RemoveAll(workDir)
+			workDirLease.Close()
+		} else if leaseErr := workDirLease.RetainFailed(); leaseErr != nil {
+			err = errors.Join(err, fmt.Errorf("track retained build for cleanup: %w", leaseErr))
 		}
 	}()
 

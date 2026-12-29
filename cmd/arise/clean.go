@@ -43,11 +43,11 @@ func retentionAge(value string) (time.Duration, error) {
 func cleanOptions(args []string) (clean.Options, bool, error) {
 	var o clean.Options
 	if len(args) == 0 {
-		return o, false, fmt.Errorf("choose distfiles, binpkgs, builds, cache, git, or all")
+		return o, false, fmt.Errorf("choose distfiles, binpkgs, builds, failed-builds, journals, cache, git, or all")
 	}
 	o.Target = args[0]
 	switch o.Target {
-	case "cache", "distfiles", "binpkgs", "all", "builds", "git":
+	case "cache", "distfiles", "binpkgs", "all", "builds", "git", "journals", "failed-builds":
 	default:
 		return o, false, fmt.Errorf("unknown cleanup target %q", o.Target)
 	}
@@ -69,6 +69,9 @@ func cleanOptions(args []string) (clean.Options, bool, error) {
 	if explicit["keep-versions"] && (o.Target != "binpkgs" && o.Target != "all" || o.KeepVersions < 0) {
 		return o, false, fmt.Errorf("--keep-versions requires a nonnegative count for binpkgs or all")
 	}
+	if (o.Target == "journals" || o.Target == "failed-builds") && (o.Deep || explicit["deep"]) {
+		return o, false, fmt.Errorf("--deep does not apply to %s", o.Target)
+	}
 	if o.Target == "git" {
 		if explicit["older-than"] || explicit["keep"] || explicit["deep"] || o.Deep {
 			return o, false, fmt.Errorf("clean git keeps only HEAD. Age, keep, and deep options do not apply")
@@ -83,7 +86,7 @@ func cleanOptions(args []string) (clean.Options, bool, error) {
 	if !explicit["older-than"] {
 		defaults = append(defaults, cleanAge)
 	}
-	usesKeep := o.Target == "all" || o.Target == "binpkgs" || o.Target == "cache"
+	usesKeep := o.Target == "all" || o.Target == "binpkgs" || o.Target == "cache" || o.Target == "journals"
 	if !explicit["keep"] && usesKeep {
 		defaults = append(defaults, cleanKeep)
 	}
@@ -99,7 +102,7 @@ func cleanOptions(args []string) (clean.Options, bool, error) {
 		}
 	}
 	if !usesKeep && explicit["keep"] {
-		return o, false, fmt.Errorf("--keep applies to binpkgs, cache or all")
+		return o, false, fmt.Errorf("--keep applies to binpkgs, journals, cache, or all")
 	}
 	if usesKeep {
 		if err := cleanKeep.validate(*keep); err != nil {

@@ -49,6 +49,8 @@ type Entry struct {
 }
 
 type State struct {
+	// Package commits keep the capture log until finalization succeeds.
+	Package  bool    `json:"package_commit,omitempty"`
 	Version  int     `json:"version"`
 	Status   string  `json:"status"`
 	Root     string  `json:"root"`
@@ -65,6 +67,7 @@ type Journal struct {
 	// Entries present in state.json before reading the append-only log.
 	inlineEntries int
 	needsActive   bool
+	committedFile os.FileInfo
 }
 
 type journalFile interface {
@@ -273,7 +276,12 @@ func begin(base, root string, allowLiveRoot bool) (*Journal, error) {
 	return j, nil
 }
 
-func Open(dir string) (*Journal, error) {
+func Open(dir string) (*Journal, error) { return openOperation(dir, false) }
+
+// OpenFinished rejects active transactions before touching their capture log.
+func OpenFinished(dir string) (*Journal, error) { return openOperation(dir, true) }
+
+func openOperation(dir string, finishedOnly bool) (*Journal, error) {
 	data, err := os.ReadFile(filepath.Join(dir, "state.json"))
 	if err != nil {
 		return nil, fmt.Errorf("journal: read state: %w", err)
@@ -284,6 +292,9 @@ func Open(dir string) (*Journal, error) {
 	}
 	if (state.Version < 1 || state.Version > Version) || state.Root == "" || !filepath.IsAbs(state.Root) || (filepath.Clean(state.Root) == string(filepath.Separator) && !state.LiveRoot) || (filepath.Clean(state.Root) != string(filepath.Separator) && state.LiveRoot) {
 		return nil, fmt.Errorf("journal: invalid state")
+	}
+	if finishedOnly && state.Status == "active" {
+		return nil, fmt.Errorf("active package journal. Run arise recover status before cleanup")
 	}
 	inlineEntries := len(state.Entries)
 	if state.Version >= 3 && state.Status == "active" {
@@ -487,7 +498,7 @@ func (j *Journal) prepareEntry(resolved, relative string, index int) (Entry, boo
 		case info.Mode().IsRegular():
 			entry.Kind = "file"
 			entry.Backup = fmt.Sprintf("backups/%08d", index)
-			if err := copyFile(resolved, filepath.Join(j.dir, entry.Backup), info.Mode()); err != nil {
+			if err := copyFile(resolved, filepath.Join(j.dir, entry.Backup), info.Mode(), info.Size() >= 65536); err != nil {
 				return Entry{}, false, fmt.Errorf("journal: back up %s: %w", resolved, err)
 			}
 			backupCreated = true
@@ -663,16 +674,26 @@ func (j *Journal) RemoveTree(path string) error {
 	return nil
 }
 
-func (j *Journal) Commit() error {
+func (j *Journal) Commit() error { return j.commit(false) }
+
+// CommitPackage keeps the preimages until the caller completes its hooks.
+func (j *Journal) CommitPackage() error { return j.commit(true) }
+
+func (j *Journal) commit(pkg bool) error {
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	if j.state.Status != "active" {
 		return fmt.Errorf("journal: commit on %s operation", j.state.Status)
 	}
+	j.state.Package = pkg
 	j.state.Status = "committed"
 	if err := j.persist(); err != nil {
 		j.state.Status = "active"
+		j.state.Package = false
 		return err
+	}
+	if pkg {
+		j.committedFile, _ = os.Lstat(filepath.Join(j.dir, "state.json"))
 	}
 	return nil
 }
@@ -810,7 +831,7 @@ func (j *Journal) persist() error {
 		// Open appends the durable log for active journals only.
 		state.Entries = state.Entries[:j.inlineEntries]
 	}
-	data, err := json.MarshalIndent(state, "", "  ")
+	data, err := json.Marshal(state)
 	if err != nil {
 		return err
 	}
@@ -930,7 +951,7 @@ func restore(journalDir, target string, entry Entry) error {
 			return err
 		}
 	case "file":
-		if err := copyFile(filepath.Join(journalDir, entry.Backup), target, entry.Mode); err != nil {
+		if err := copyFile(filepath.Join(journalDir, entry.Backup), target, entry.Mode, false); err != nil {
 			return err
 		}
 	default:
@@ -1047,7 +1068,7 @@ func writeXattrs(path string, attributes []Xattr, complete bool) error {
 	return nil
 }
 
-func copyFile(source, destination string, mode os.FileMode) error {
+func copyFile(source, destination string, mode os.FileMode, clone bool) error {
 	if err := os.MkdirAll(filepath.Dir(destination), 0o700); err != nil {
 		return err
 	}
@@ -1059,6 +1080,11 @@ func copyFile(source, destination string, mode os.FileMode) error {
 	out, err := os.OpenFile(destination, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, mode.Perm())
 	if err != nil {
 		return err
+	}
+	// Reflinks preserve independent contents even if the original inode is
+	// subsequently modified in place. Never hard-link a live payload.
+	if clone && unix.IoctlFileClone(int(out.Fd()), int(in.Fd())) == nil {
+		return out.Close()
 	}
 	_, copyErr := io.Copy(out, in)
 	closeErr := out.Close()

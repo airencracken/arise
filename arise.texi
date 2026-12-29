@@ -296,6 +296,19 @@ arise clean binpkgs --keep-versions 2
 arise --json clean distfiles --older-than 2w
 @end example
 
+@item clean journals | clean failed-builds [--apply]
+Preview old committed backup files or tracked failed builds.
+Both commands are separate from @code{clean all} and enforce a minimum
+age of 24 hours. Review the paths before adding @option{--apply}.
+Journal cleanup preserves history, protects the newest N commits with
+@option{--keep N}, and refuses active operations and pending queues.
+New merges release temporary backups after successful finalization.
+
+@example
+arise clean journals --older-than 2w --keep 10
+arise clean failed-builds
+@end example
+
 @item clean git [--apply]
 Preview trimming one dedicated Git package checkout to its current HEAD.
 Finish package and Git jobs first. Applying discards older objects, reflogs,
@@ -482,6 +495,9 @@ Run @code{./arise-tui history --tui} in the optional terminal build to
 watch active merges and scroll through recent completions. The bar
 compares elapsed time with the historical median. Use Tab to switch
 panes, @kbd{j} and @kbd{k} to move, and @kbd{q} to quit.
+Press @kbd{b} for time by package. Use @kbd{h} and @kbd{l} to change
+the range, and @kbd{s} to sort by total or median. Parallel jobs
+contribute their full durations.
 Press Enter to chart the selected package across versions in the same
 root and repository. Press Esc to return. In the monitor or explorer,
 press @kbd{t} to switch palettes. Choose a starting palette with

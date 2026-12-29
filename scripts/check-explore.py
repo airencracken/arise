@@ -30,6 +30,10 @@ def main():
         preview = json.loads(run(["/arise", "--json", "explore", app, "--use", "extra"], 0))
         run(["/arise", "explore", app], 1)  # redirected, no terminal
         run(["/arise", "--json", "explore", app, "--use", "unknown"], 1)
+        for fmt, header in [("dot", "digraph plan"), ("mermaid", "flowchart LR")]:
+            graph = run(["/arise", "explore", app, "--use", "extra", "--graph", fmt], 0)
+            assert graph.startswith(header) and graph.count("->") == 1, graph
+            assert app + "-1" in graph and extra + "-1" in graph, graph
         assert before == snapshot(), "exploration changed state"
         assert preview["package_use"] == [f"{app}:0 extra"]
         assert preview["baseline"]["actions"] == original["actions"]

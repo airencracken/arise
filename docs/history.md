@@ -63,6 +63,36 @@ JSON and automatically redirected output are uncolored. Text honors the global
 `--color=auto|y|n` policy. Exit codes are 0 for a successful query (including no
 matches), 1 for read/output failures, and 2 for invalid arguments.
 
+## Watch merges and compare build times
+
+Use the optional `tui` source build in a terminal with access to the merge log.
+For a local checkout, run `make tui` and substitute `./arise-tui` for `arise`.
+
+```sh
+arise history --tui
+ARISE_TUI_THEME=iris arise history --tui --within 15m clang firefox
+```
+
+The monitor refreshes every two seconds. Its live bar compares elapsed time
+with the median of previous runs. A restricted view of `/proc` can hide
+active builds. The recent list scales its bars to the longest visible merge.
+
+| Key | What it does |
+| --- | --- |
+| Tab, j/k, Home | Change panes, move through rows, or jump to the top |
+| b | See where merge time went, ranked by package |
+| h/l | Choose 7, 30, or 90 local calendar days, or the entire log |
+| s | Rank by total or median time. The bars still show share of total time |
+| Enter | Chart the selected package across versions in the same root and repository |
+| t | Cycle through tide, ember, iris, paper (light), and mono |
+| Esc, q | Go back one screen or quit |
+
+The time view counts each completed merge on its finish date. The initial
+range is 30 days, or all history for an older log. Parallel jobs overlap,
+so the sum can exceed elapsed wall time. Missing timings count toward
+completions only. Press Enter from the ranking to keep its time range
+while comparing versions. The trend reads from oldest to newest.
+
 ## Review world selections
 
 `arise audit world` shows installed world selections with no recorded consumers.

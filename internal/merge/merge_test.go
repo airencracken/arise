@@ -2596,3 +2596,52 @@ func TestPMSMergeRequiredUse(t *testing.T) {
 		})
 	}
 }
+
+func TestJournalPayloadLifetime(t *testing.T) {
+	for _, fail := range []bool{false, true} {
+		t.Run(fmt.Sprint(fail), func(t *testing.T) {
+			base := t.TempDir()
+			root, image := base+"/root", base+"/image"
+			cfg := MergeConfig{RootDir: root, VdbDir: root + "/var/db/pkg", Category: "cat", Package: "tool", Version: "1", JournalDir: base + "/journal"}
+			if err := makeDestDir(image, map[string]string{"usr/bin/tool": "first"}); err != nil {
+				t.Fatal(err)
+			}
+			if err := Merge(t.Context(), image, cfg); err != nil {
+				t.Fatal(err)
+			}
+			cfg.JournalDir = base + "/replacement"
+			if err := makeDestDir(image, map[string]string{"usr/bin/tool": "second"}); err != nil {
+				t.Fatal(err)
+			}
+			payloads := func() int {
+				t.Helper()
+				files, err := filepath.Glob(cfg.JournalDir + "/operation-*/backups/*")
+				if err != nil {
+					t.Fatal(err)
+				}
+				return len(files)
+			}
+			cfg.AfterCommit = func() error {
+				if payloads() == 0 {
+					t.Fatal("preimages dropped before finalization")
+				}
+				if fail {
+					return fmt.Errorf("finalization failed")
+				}
+				return nil
+			}
+			err := Merge(t.Context(), image, cfg)
+			if (err != nil) != fail {
+				t.Fatalf("merge: %v", err)
+			}
+			rows, err := journal.List(cfg.JournalDir)
+			if err != nil || len(rows) != 1 || rows[0].Status != "committed" || rows[0].Entries == 0 {
+				t.Fatal(rows, err)
+			}
+			_, err = os.Stat(rows[0].Path + "/entries.jsonl")
+			if (payloads() > 0) != fail || os.IsNotExist(err) == fail {
+				t.Fatalf("backups=%d log error=%v", payloads(), err)
+			}
+		})
+	}
+}

@@ -117,6 +117,7 @@ type mergeMonitor struct {
 	selected, offset int
 	history          bool
 	chart            *timingChart
+	budget           *mergeBudget
 }
 
 func (m *mergeMonitor) refresh(delay time.Duration) tea.Cmd {
@@ -141,16 +142,23 @@ func (m *mergeMonitor) accept(f monitorFrame) {
 			}
 		}
 	}
+	if m.budget != nil && (len(f.recent) != len(m.frame.recent) || len(f.recent) > 0 && &f.recent[0] != &m.frame.recent[0] || historyDay(f.at) != historyDay(m.frame.at)) {
+		m.budget.update(f)
+	}
 	m.frame = f
 	m.move(0)
 	if m.chart != nil {
-		m.chart.update(f.recent)
+		m.chart.update(m.chartEvents())
 	}
 }
 
 func (m *mergeMonitor) move(step int) {
 	if m.chart != nil && step != 0 {
 		m.chart.scroll(step)
+		return
+	}
+	if m.budget != nil && step != 0 {
+		m.budget.cursor = max(0, min(len(m.budget.rows)-1, m.budget.cursor+step))
 		return
 	}
 	if m.history || len(m.frame.jobs) == 0 {
@@ -171,18 +179,25 @@ func (m *mergeMonitor) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, m.refresh(2 * time.Second)
 	case tea.KeyPressMsg:
 		switch v.String() {
+		case "b", "s", "h", "l", "left", "right", "[", "]":
+			m.budgetKey(v.String())
 		case "t":
 			m.cycle()
 		case "enter":
 			m.toggleChart()
 		case "esc":
-			if m.chart == nil {
+			switch {
+			case m.chart != nil:
+				m.chart = nil
+			case m.budget != nil:
+				m.budget = nil
+			default:
 				return m, tea.Quit
 			}
-			m.chart = nil
 		case "ctrl+c", "q":
 			return m, tea.Quit
 		case "tab":
+			m.budget = nil
 			m.chart = nil
 			m.history = !m.history
 		case "j", "down":
@@ -192,6 +207,8 @@ func (m *mergeMonitor) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "home":
 			if m.chart != nil {
 				m.chart.offset = 0
+			} else if m.budget != nil {
+				m.budget.cursor = 0
 			} else {
 				m.offset, m.selected = 0, 0
 			}
@@ -219,6 +236,9 @@ func (m *mergeMonitor) render() string {
 	if m.chart != nil && f.err == nil {
 		return m.renderChart()
 	}
+	if m.budget != nil && f.err == nil {
+		return m.renderBudget()
+	}
 	header := "LIVE MERGES"
 	if len(m.source.patterns) > 0 {
 		header += "  " + reportText(strings.Join(m.source.patterns, " "))
@@ -235,7 +255,7 @@ func (m *mergeMonitor) render() string {
 	for len(lines) < h-1 {
 		lines = append(lines, "")
 	}
-	lines = append(lines, m.terminalKeys("q", "quit", "t", m.palette().name, "Enter", "chart", "j/k", "move", "Tab", "pane", "Home", "top"))
+	lines = append(lines, m.terminalKeys("b", "time", "Enter", "chart", "t", m.palette().name, "q", "quit", "j/k", "move", "Tab", "pane", "Home", "top"))
 	return terminalFrame(lines, w, h)
 }
 
