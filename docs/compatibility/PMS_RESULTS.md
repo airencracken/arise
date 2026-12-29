@@ -1,7 +1,7 @@
 # PMS test results
 
-We tested [Arise 0.1.8](https://github.com/airencracken/arise/releases/tag/v0.1.8)
-at [2b5b9e2](https://github.com/airencracken/arise/tree/2b5b9e280c9cedacbd6d1af9f02bbb0c3df02b7c)
+We tested [Arise 0.1.9](https://github.com/airencracken/arise/releases/tag/v0.1.9)
+at [a509c2d](https://github.com/airencracken/arise/tree/a509c2d2a0417bc8be576d2977a18500f02efbb5)
 with [Gentooling a83c448](https://github.com/airencracken/gentooling/tree/a83c44802d202a8a7a0340a93e01979edc6809ae)
 for EAPIs 7, 8, and 9.
 The [chapter review](PMS_REVIEW.md#review-prose-by-chapter) is complete.
@@ -36,7 +36,7 @@ Their counts cannot measure a percentage of compliance.
 
 ## World update and rebuild previews
 
-The PMS ordering tests use `--strictness=pms`. Arise 0.1.8 defaults to
+The PMS ordering tests use `--strictness=pms`. Arise 0.1.9 defaults to
 [`portage` ordering](PMS.md#which-mode-these-results-cover). We compared
 both modes with Portage 3.0.83 on the amd64 23.0 split-usr desktop profile
 at Gentoo revision `5e8d5cca04e4d8957394fea48a0f5e61f166d95b`.
@@ -289,6 +289,25 @@ the verbose guest log, and a new, empty output directory. It rejects failed
 runs and missing, duplicate, or skipped required cases. Review the resulting
 files before sharing them.
 
+## Large kernel merges and interrupted updates
+
+The [descriptor limit regression](../../internal/merge/needed_limit_test.go)
+forces a failure after ELF inspection, checks rollback, and retries the
+merge. We also copied 4,034 real kernel modules into a disposable image.
+With a limit of 48 open files, 0.1.9 rolled back the forced failure and
+then recorded all 4,034 modules in both dependency files on retry.
+
+In a separate three-package install rehearsal, 0.1.7 ran out of file
+descriptors on the second package, which contained 256 ELF objects.
+Automatic rollback failed. We previewed and rolled back its journal in a
+fresh 0.1.7 process. Under the same 96-file limit, the static 0.1.9
+binary resumed the two remaining packages. The first package stayed in
+place, all three world selections were saved, and no active journal remained.
+
+With one active journal and 300 finished operations, `recover status`
+went from 1,210 lines to 23. Verbose output included all 301 journals,
+and the JSON summaries were byte-for-byte identical.
+
 ## Cleanup and recovery
 
 The [disposable-root rehearsal](../../scripts/check-cleanup.py) removed an
@@ -310,14 +329,14 @@ create additional nested namespaces inside it.
 
 Arise then [built and installed itself](../../internal/rebuild/self_host_live_test.go)
 with `USE=test` in a disposable root. The installed binary reported
-`0.1.8`. The test also checked the completion script and saved environment.
+`0.1.9`. The test also checked the completion script and saved environment.
 
-We previewed `arise -pu sys-apps/arise` with versions 0.1.0 through 0.1.8
-against [overlay commit d1d2dc4](https://github.com/airencracken/arise-overlay/tree/d1d2dc468dc595f52cc41bfbab4c5c72a0e463f5)
+We previewed `arise -pu sys-apps/arise` with versions 0.1.0 through 0.1.9
+against [overlay commit 0e8f1fe](https://github.com/airencracken/arise-overlay/tree/0e8f1fe8e1fa61300947781d228f581e1fa21c1a)
 and an installed 0.1.6.
-With `sys-apps/arise ~amd64` in `package.accept_keywords`, all nine
-proposed the single upgrade to 0.1.8. With stable keywords alone,
-all nine proposed zero actions. All eighteen
+With `sys-apps/arise ~amd64` in `package.accept_keywords`, all ten
+proposed the single upgrade to 0.1.9. With stable keywords alone,
+all ten proposed zero actions. All twenty
 previews reported the same 39 pre-existing dependency findings.
 
 The [rescue launcher checks](../../scripts/rescue_launch.py) ran the
