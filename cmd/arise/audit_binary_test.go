@@ -207,3 +207,19 @@ func TestAuditWorldLocalBinary(t *testing.T) {
 		t.Fatal("followed symlink")
 	}
 }
+
+func TestInstalledSettingRejectsLinkedMetadata(t *testing.T) {
+	dir := t.TempDir()
+	healthWrite(t, filepath.Join(dir, "cat/pkg-1/USE"), "ssl")
+	if err := os.Symlink("USE", filepath.Join(dir, "cat/pkg-1/CFLAGS")); err != nil {
+		t.Fatal(err)
+	}
+	db, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if s, err := installedSetting(db, "cat/pkg-1", "CFLAGS"); err == nil || s != "" {
+		t.Fatalf("unrelated metadata accepted: %q %v", s, err)
+	}
+}

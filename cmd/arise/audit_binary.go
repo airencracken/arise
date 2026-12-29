@@ -306,13 +306,23 @@ func localSettings(db *os.Root, cfg *portage.Config, p vdb.Package) ([]auditSett
 }
 
 func installedSetting(db *os.Root, id, name string) (string, error) {
-	f, err := db.OpenFile(filepath.Join(id, name), os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+	// Root.OpenFile can resolve a symlink within the root even with O_NOFOLLOW.
+	// Require the actual metadata entry and the opened file to agree.
+	path := filepath.Join(id, name)
+	entry, err := db.Lstat(path)
+	if err != nil {
+		return "", err
+	}
+	if !entry.Mode().IsRegular() {
+		return "", fmt.Errorf("invalid installed %s for %s", name, id)
+	}
+	f, err := db.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
 	if err != nil {
 		return "", err
 	}
 	defer f.Close()
 	info, err := f.Stat()
-	if err != nil || !info.Mode().IsRegular() || info.Size() > 65536 {
+	if err != nil || !os.SameFile(entry, info) || !info.Mode().IsRegular() || info.Size() > 65536 {
 		return "", fmt.Errorf("invalid installed %s for %s", name, id)
 	}
 	data, err := io.ReadAll(io.LimitReader(f, 65537))
