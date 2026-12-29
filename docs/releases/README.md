@@ -1,9 +1,12 @@
 # Releases
 
+[Arise 0.1.9](0.1.9.md) fixes file descriptor exhaustion during large kernel
+merges and makes interrupted operations easier to find and recover.
+[Download the release](https://github.com/airencracken/arise/releases/tag/v0.1.9)
+or [install from the overlay](../../README.md#install).
+
 [Arise 0.1.8](0.1.8.md) adds scoped dependency cleanup, signed cleanup undo,
 archive sync, and more detailed upgrade previews.
-[Download the release](https://github.com/airencracken/arise/releases/tag/v0.1.8)
-or [install from the overlay](../../README.md#install).
 
 [Arise 0.1.7](0.1.7.md) handles more rebuild cycles, warns when removal
 hooks could lose a library, and adds a choice of ordering rules.
