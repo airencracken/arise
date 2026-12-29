@@ -772,6 +772,8 @@ many of those runs finished within the specified positive duration
 In the optional terminal build, watch active merges and recent completions
 with \fBhistory \-\-tui\fR. The bar compares elapsed time with the historical
 median. Use Tab to switch panes, j and k to move, and q to quit.
+Press ? for shortcuts or / to find a completion or ranked package.
+Use the arrow keys to preview matches, Enter to select, and Esc to cancel.
 Press b for time by package. Use h and l to change the range, and s to
 sort by total or median. Parallel jobs contribute their full durations.
 Press Enter for a chart of past merges of the selected package across
@@ -1290,8 +1292,11 @@ arise why \-\-keep dev\-lang/python:3.12
 .TP
 \fBexplore\fR \fIcategory/package\fR | \fB@world\fR [\fB\-\-use\fR \fIflag\fR] [\fB\-\-graph\fR dot|mermaid]
 Preview source builds with temporary USE changes in the optional
-\fBmake tui\fR build. Search with /, press Enter, toggle with Space,
-and press u to undo or q to discard. The c key drafts CFLAGS only.
+\fBmake tui\fR build. Press ? for shortcuts or / to search flags,
+package names, and USE descriptions. Use Up and Down to preview matches,
+Enter to select, and Esc to cancel. Press n or N to revisit matches.
+Toggle with Space, undo with u, and discard with q.
+The c key drafts CFLAGS only.
 Restart after configuration or installed state changes.
 Use global \fB\-\-json\fR for a single comparison or export the
 prerequisite order of a verified plan without removals.

@@ -17,7 +17,10 @@ import (
 
 var budgetDays = [...]int{7, 30, 90, 0}
 
+type timingGroup struct{ pkg, repo, root string }
+
 type mergeBudget struct {
+	recent         map[timingGroup][]int
 	period, cursor int
 	byMedian       bool
 	events         []mergehistory.Event
@@ -42,6 +45,7 @@ func (b *mergeBudget) update(f monitorFrame) {
 		focus = b.rows[b.cursor]
 	}
 	b.events = nil
+	b.recent = make(map[timingGroup][]int)
 	b.total, b.timed = 0, 0
 	b.last = historyDay(f.at)
 	days := budgetDays[b.period]
@@ -59,6 +63,11 @@ func (b *mergeBudget) update(f monitorFrame) {
 				b.last = date
 			}
 			b.first = date
+		}
+		key := timingGroup{e.Package, e.Repository, e.Root}
+		// Only the most recent runs fit in the detail pane.
+		if len(b.recent[key]) < 32 {
+			b.recent[key] = append(b.recent[key], len(b.events))
 		}
 		b.events = append(b.events, e)
 		if d := e.DurationSeconds; d != nil && *d >= 0 {
@@ -172,16 +181,20 @@ func (m *mergeMonitor) budgetRow(r mergehistory.Statistics, focus bool) string {
 		label += "  " + r.Root
 	}
 	share := float64(r.TotalSeconds) / float64(max(1, b.total))
-	metric := "unknown"
+	total, median := "unknown", "unknown"
 	if r.Samples > 0 {
-		metric = compactHistoryDuration(r.TotalSeconds)
-		if b.byMedian {
-			metric = compactEstimate(r.MedianSeconds)
-		}
+		total = compactHistoryDuration(r.TotalSeconds)
+		median = compactEstimate(r.MedianSeconds)
 	}
-	tail := fmt.Sprintf("%5d %14s", r.Samples, metric)
+	tail := fmt.Sprintf("%5d", r.Samples)
+	if !b.byMedian || m.width >= 93 {
+		tail += fmt.Sprintf("%14s", total)
+	}
+	if b.byMedian || m.width >= 93 {
+		tail += fmt.Sprintf("%14s", median)
+	}
 	if m.width >= 64 {
-		size := min(30, (m.width-40)/2)
+		size := min(30, (m.width-len(tail)-19)/2)
 		bar, percent := strings.Repeat(" ", size), "      —"
 		if r.Samples > 0 && b.total > 0 {
 			bar = m.durationBar(&r.TotalSeconds, b.total, size)
@@ -210,30 +223,84 @@ func (m *mergeMonitor) renderBudget() string {
 		ranges = append(ranges, label)
 	}
 	lines := []string{m.terminalTitle(w, "MERGE TIME", strings.Join(ranges, "  ")),
-		" " + m.positive(compactHistoryDuration(b.total)) + fmt.Sprintf("   %d/%d timed   %d packages", b.timed, len(b.events), len(b.rows)),
+		" " + m.positive(compactHistoryDuration(b.total)) + fmt.Sprintf("   %d/%d timed   %s", b.timed, len(b.events), reportCount(len(b.rows), "package")),
 		m.muted(" Merge totals include overlapping jobs.")}
 	if len(b.rows) == 0 {
 		lines = append(lines, " No completions here. Use h/l to change range.")
 	} else {
 		lines = append(lines, m.activityRows(min(5, max(1, h/5-1)))...)
-		order := "Total"
-		if b.byMedian {
-			order = "Median"
-		}
-		header := "Runs          " + order
-		if w >= 64 {
-			header = "Time share     " + header
-		}
-		lines = append(lines, m.accent(terminalCell(fmt.Sprintf(" Package   %d/%d", b.cursor+1, len(b.rows)), w-len(header)-1)+header))
-		room := h - len(lines) - 2
-		start := max(0, min(b.cursor-room/2, len(b.rows)-room))
-		for i := start; i < min(start+room, len(b.rows)); i++ {
-			lines = append(lines, m.budgetRow(b.rows[i], i == b.cursor))
-		}
+		lines = append(lines, m.ranking(h-len(lines)-2)...)
 	}
 	for len(lines) < h-2 {
 		lines = append(lines, "")
 	}
-	lines = append(lines, m.terminalKeys("h/l", "range", "s", "sort", "j/k", "move", "Enter", "chart"), m.terminalKeys("Esc", "live", "t", m.palette().name, "q", "quit"))
+	lines = append(lines, m.terminalKeys("h/l", "range", "s", "sort", "j/k", "move", "Enter", "chart"), m.terminalKeys("Esc", "live", "/", "find", "?", "help", "q", "quit", "t", m.palette().name))
 	return terminalFrame(lines, w, h)
+}
+
+func (m mergeMonitor) ranking(room int) []string {
+	b, w := m.budget, m.width
+	var side []string
+	if w >= 118 && room >= 9 {
+		width := min(48, w/3)
+		side = m.packageSummary(width)
+		m.width -= width + 3
+	}
+	header := "Timed"
+	column := func(name string, active bool) string {
+		if active {
+			name += " ↓"
+		}
+		return fmt.Sprintf("%14s", name)
+	}
+	if !b.byMedian || m.width >= 93 {
+		header += column("Total", !b.byMedian)
+	}
+	if b.byMedian || m.width >= 93 {
+		header += column("Median", b.byMedian)
+	}
+	if m.width >= 64 {
+		header = "Time share  " + header
+	}
+	title := fmt.Sprintf(" Package   %d/%d", b.cursor+1, len(b.rows))
+	lines := []string{m.accent(terminalCell(title, m.width-ansi.StringWidth(header)-1) + header)}
+	start := max(0, min(b.cursor-(room-1)/2, len(b.rows)-room+1))
+	for i := start; i < min(start+room-1, len(b.rows)); i++ {
+		lines = append(lines, m.budgetRow(b.rows[i], i == b.cursor))
+	}
+	for i, line := range side[:min(room, len(side))] {
+		if i == len(lines) {
+			lines = append(lines, "")
+		}
+		lines[i] = terminalCell(lines[i], m.width) + m.muted(" │ ") + line
+	}
+	return lines
+}
+
+func (m *mergeMonitor) packageSummary(width int) []string {
+	b := m.budget
+	r := b.rows[b.cursor]
+	lines := []string{m.terminalSection(width, "Selected package"), m.accent(reportText(r.Package)), m.muted(reportText(r.Repository + "   " + r.Root))}
+	if r.Samples == 0 {
+		return append(lines, "No measured durations.")
+	}
+	lines = append(lines, fmt.Sprintf("%d/%d timed   Total %s", r.Samples, r.Completed, compactHistoryDuration(r.TotalSeconds)),
+		"Median  "+m.positive(compactEstimate(r.MedianSeconds)),
+		"Mean    "+compactEstimate(r.MeanSeconds),
+		"P90     "+compactHistoryDuration(r.P90Seconds))
+	var events []mergehistory.Event
+	for _, i := range b.recent[timingGroup{r.Package, r.Repository, r.Root}] {
+		events = append(events, b.events[i])
+	}
+	peak := maxTiming(events)
+	lines = append(lines, m.terminalSection(width, "Newest runs"), m.muted("Oldest → newest   ")+m.accent(timingTrend(events[:min(len(events), width-18)], peak)))
+	for _, e := range events {
+		d := "unknown"
+		if e.DurationSeconds != nil && *e.DurationSeconds >= 0 {
+			d = compactHistoryDuration(*e.DurationSeconds)
+		}
+		v := strings.TrimPrefix(e.CPV, e.Package+"-")
+		lines = append(lines, terminalCell(reportText(v), width-24)+m.durationBar(e.DurationSeconds, peak, 10)+fmt.Sprintf("%14s", d))
+	}
+	return lines
 }

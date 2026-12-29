@@ -29,17 +29,19 @@ type explorer struct {
 	group, row, scroll int
 	width, height      int
 	detail             bool
-	searching          bool
-	query              string
-	missed             bool
-	maxScroll          int
-	edits              []experiment
-	index              int
-	cancel             context.CancelFunc
-	serial             int
-	pending            bool
-	export             string
-	details            []string
+	flagSearch
+	descriptions flagDescriptions
+	help         bool
+	wrapped      []planRow
+	wrapWidth    int
+	maxScroll    int
+	edits        []experiment
+	index        int
+	cancel       context.CancelFunc
+	serial       int
+	pending      bool
+	export       string
+	details      []string
 }
 
 type previewReady struct {
@@ -57,7 +59,6 @@ func newExplorer(ctx context.Context, s *exploreSession, groups [][]useChoice, b
 	return m
 }
 
-func (m *explorer) Init() tea.Cmd     { return nil }
 func (m *explorer) draft() experiment { return m.edits[m.index] }
 
 func (m *explorer) schedule() tea.Cmd {
@@ -93,12 +94,30 @@ func (m *explorer) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 		m.scroll = 0
+	case flagDescriptions:
+		m.descriptions = msg
+		if m.searching {
+			hadHit := len(m.hits) > 0
+			selected := flagPosition{m.group, m.row}
+			m.findChoices()
+			for i, p := range m.hits {
+				if hadHit && p == selected {
+					m.selectHit(i)
+					break
+				}
+			}
+		}
 	case previewReady:
 		if msg.serial == m.serial {
 			m.pending = false
 			m.next = msg.plan
 			m.scroll = 0
 			m.refreshDetails()
+		}
+	case tea.PasteMsg:
+		if m.searching {
+			appendQuery(&m.query, msg.Content)
+			m.findChoices()
 		}
 	case tea.KeyPressMsg:
 		return m, m.key(msg.String())
@@ -111,8 +130,13 @@ func (m *explorer) key(k string) tea.Cmd {
 		m.searchKey(k)
 		return nil
 	}
-	prev := m.draft()
-	edit := prev
+	if k == "?" || (m.help && k == "esc") {
+		m.help = !m.help
+		return nil
+	}
+	if m.help && k != "t" && k != "q" && k != "ctrl+c" {
+		return nil
+	}
 	switch k {
 	case "t":
 		m.cycle()
@@ -126,16 +150,35 @@ func (m *explorer) key(k string) tea.Cmd {
 			m.export = map[string]string{"g": "dot", "m": "mermaid"}[k]
 			return tea.Quit
 		}
+	case "u", "y", "r", "c", "space", " ":
+		return m.editDraft(k)
+	default:
+		m.navigate(k)
+	}
+	return nil
+}
+
+func (m *explorer) navigate(k string) {
+	switch k {
 	case "/":
-		m.searching = true
-		m.query = ""
-		m.missed = false
+		m.flagSearch = flagSearch{searching: true, origin: flagPosition{m.group, m.row}, fromDetail: m.detail}
+	case "n":
+		m.selectHit(1)
+	case "N":
+		m.selectHit(-1)
 	case "tab":
 		m.detail = !m.detail
 	case "left", "h", "right", "l":
 		m.changePackage(k)
 	case "up", "k", "down", "j", "pgup", "pgdown":
 		m.moveCursor(k)
+	}
+}
+
+func (m *explorer) editDraft(k string) tea.Cmd {
+	prev := m.draft()
+	edit := prev
+	switch k {
 	case "u":
 		if m.index > 0 {
 			m.index--
@@ -150,7 +193,6 @@ func (m *explorer) key(k string) tea.Cmd {
 		edit.opt = (prev.opt + 1) % len(optimizations)
 	case "space", " ":
 		edit.use = m.toggleFlag(prev.use)
-
 	}
 	if edit.opt != prev.opt || !maps.Equal(edit.use, prev.use) {
 		m.edits = append(m.edits[:m.index+1], edit)
@@ -160,26 +202,6 @@ func (m *explorer) key(k string) tea.Cmd {
 		return m.schedule()
 	}
 	return nil
-}
-
-// A package match jumps to the first flag for that package. For a flag
-// search, prefer an exact match and start in the current group.
-func (m *explorer) findChoice() bool {
-	if m.query == "" {
-		return true
-	}
-	for _, exact := range []bool{true, false} {
-		for i := range m.groups {
-			index := (m.group + i) % len(m.groups)
-			for row, c := range m.groups[index] {
-				if c.key.flag == m.query || (!exact && strings.Contains(c.key.atom+" "+c.key.flag, m.query)) {
-					m.group, m.row, m.detail = index, row, false
-					return true
-				}
-			}
-		}
-	}
-	return false
 }
 
 func (m *explorer) refreshDetails() {
@@ -205,43 +227,34 @@ func (m *explorer) refreshDetails() {
 		}
 	}
 	m.details = lines
+	m.wrapWidth = 0
+	m.wrapped = nil
 }
 
-func exploreCount(n int, word string) string {
-	if n != 1 {
-		word += "s"
-	}
-	return fmt.Sprintf("%d %s", n, word)
-}
+type planRow struct{ source, text string }
 
-func exploreSummary(p explorePlan) string {
-	if p.Problem != "" {
-		return "blocked"
-	}
-	size, estimate := "unknown", "unknown"
-	if p.Sized > 0 || p.Builds == 0 {
-		size = formatSize(p.DownloadBytes)
-	}
-	if p.Timed > 0 || p.Builds == 0 {
-		estimate = formatEstimate(time.Duration(p.MergeSeconds) * time.Second)
-	}
-	return fmt.Sprintf("%s  %s  %s (%d/%d)  %s (%d/%d)", exploreCount(p.Builds, "build"), exploreCount(p.Removals, "removal"), size, p.Sized, p.Builds, estimate, p.Timed, p.Builds)
-}
-
+// Reflow only on a new solve or a resize. Theme and cursor changes
+// need to style only the visible part of a large world plan.
 func (m *explorer) detailRows(width, rows int) []string {
 	if m.pending {
 		return []string{m.warning("Resolving changes...")}
 	}
-	var lines []string
-	for _, line := range m.details {
-		for _, part := range strings.Split(ansi.Wrap(reportText(line), width, "/"), "\n") {
-			part = m.styleDetail(line, part)
-			lines = append(lines, part)
+	if m.wrapWidth != width {
+		m.wrapped = nil
+		for _, line := range m.details {
+			for _, part := range strings.Split(ansi.Wrap(reportText(line), width, "/"), "\n") {
+				m.wrapped = append(m.wrapped, planRow{line, part})
+			}
 		}
+		m.wrapWidth = width
 	}
-	m.maxScroll = max(0, len(lines)-rows)
-	offset := min(m.scroll, m.maxScroll)
-	return lines[offset:min(len(lines), offset+rows)]
+	m.maxScroll = max(0, len(m.wrapped)-rows)
+	m.scroll = min(m.scroll, m.maxScroll)
+	var lines []string
+	for _, r := range m.wrapped[m.scroll:min(len(m.wrapped), m.scroll+rows)] {
+		lines = append(lines, m.styleDetail(r.source, r.text))
+	}
+	return lines
 }
 
 func (m *explorer) View() tea.View {
@@ -255,6 +268,20 @@ func (m *explorer) render() string {
 	if w < 42 || h < 13 {
 		return ansi.Truncate("Resize to 42x13 or larger. q quits", max(0, w), "")
 	}
+	if m.help {
+		return m.shortcuts(w, h, "EXPLORE",
+			"h/l  j/k", "Package and flag",
+			"/", "Find flag, package, or text",
+			"n/N", "Next or previous match",
+			"Space", "Toggle unlocked flag",
+			"Tab", "Switch USE and plan",
+			"PgUp/PgDn", "Scroll focused pane",
+			"u/y/r", "Undo, redo, reset",
+			"c", "Cycle CFLAGS draft only",
+			"g/m", "Exit with DOT or Mermaid",
+			"*", "Edited in this preview",
+		)
+	}
 	lines := m.header()
 	wide := w >= 78 && len(m.groups) > 0
 	flags := !m.detail && len(m.groups) > 0
@@ -262,9 +289,8 @@ func (m *explorer) render() string {
 	if wide {
 		left = min(40, w*2/5)
 	}
-	title := m.paneTitle(flags, wide, left)
-	lines = append(lines, m.terminalSection(w, title))
-	rows := h - 10
+	footer := m.footer(flags)
+	rows := h - len(lines) - len(footer) - 1
 	var details []string
 	if wide || !flags {
 		width := w
@@ -273,10 +299,11 @@ func (m *explorer) render() string {
 		}
 		details = m.detailRows(width, rows)
 	}
+	lines = append(lines, m.paneTitle(flags, wide, left))
 	for i := 0; i < rows; i++ {
 		line := ""
 		if flags || wide {
-			line = m.flagRow(i, rows, flags)
+			line = m.flagRow(i, rows, flags, left)
 			if wide {
 				line = terminalCell(line, left) + m.muted("│ ")
 			}
@@ -286,24 +313,8 @@ func (m *explorer) render() string {
 		}
 		lines = append(lines, line)
 	}
-	lines = append(lines, m.footer(flags)...)
+	lines = append(lines, footer...)
 	return terminalFrame(lines, w, h)
-}
-
-func (m *explorer) searchKey(k string) {
-	switch k {
-	case "enter", "esc":
-		m.searching = false
-	case "backspace":
-		m.query = m.query[:max(0, len(m.query)-1)]
-	default:
-		if len(k) == 1 && k[0] >= 33 && k[0] <= 126 && len(m.query) < 100 {
-			m.query += k
-		}
-	}
-	if m.searching {
-		m.missed = !m.findChoice()
-	}
 }
 
 func (m *explorer) changePackage(k string) {
@@ -321,7 +332,7 @@ func (m *explorer) changePackage(k string) {
 func (m *explorer) moveCursor(k string) {
 	step := 1
 	if k == "pgup" || k == "pgdown" {
-		step = max(1, m.height-12)
+		step = max(1, m.height-10)
 	}
 	if k == "up" || k == "k" || k == "pgup" {
 		step = -step
@@ -365,88 +376,192 @@ func (m *explorer) compilerDraft() string {
 
 func (m *explorer) header() []string {
 	state := m.positive(fmt.Sprintf("verified %d ms", m.next.ElapsedMS))
-	summary := exploreSummary(m.next)
 	if m.pending {
 		state = m.warning("solving")
-		summary = "..."
-	} else if m.next.Problem != "" {
-		state = m.danger("blocked")
+	} else if !m.next.Verified {
+		state = m.danger("Blocked")
 	}
-	cflags := m.compilerDraft()
-	lines := []string{
-		m.terminalTitle(m.width, "EXPLORE  "+reportText(m.session.target), state+"   read-only"),
-		m.muted("          Builds, removals, download, serial merge time (known/total)"),
-		m.muted(" Original  ") + exploreSummary(m.base),
-		m.accent(" Preview   ") + summary,
-		m.muted(" CFLAGS draft only  ") + reportText(cflags),
+	lines := []string{m.terminalTitle(m.width, "EXPLORE  "+reportText(m.session.target), state+"   read-only")}
+	if m.width >= 72 {
+		lines = append(lines, m.muted(m.columns("", "Builds", "Removals", "Download   known", "Serial time   known")))
 	}
-	return lines
+	lines = append(lines, m.muted(m.planLine("Original", m.base, false)))
+	if m.pending {
+		lines = append(lines, m.warning(" Preview    Resolving…"))
+	} else {
+		lines = append(lines, m.planLine("Preview", m.next, true))
+	}
+	return append(lines, m.muted(" CFLAGS draft only  ")+reportText(m.compilerDraft()))
+}
+
+func (m *explorer) columns(label, builds, removals, size, duration string) string {
+	cost := min(30, (m.width-29)/2)
+	return " " + terminalCell(label, 10) + terminalCell(builds, 9) + terminalCell(removals, 10) + terminalCell(size, cost) + duration
+}
+
+func (m *explorer) planLine(label string, p explorePlan, preview bool) string {
+	if p.Problem != "" {
+		return m.danger(" " + label + "   Blocked")
+	}
+	if m.width < 72 {
+		return fmt.Sprintf(" %-9s %s   %s", label, reportCount(p.Builds, "build"), reportCount(p.Removals, "removal"))
+	}
+	size, duration := "unknown", "unknown"
+	if p.Sized > 0 || p.Builds == 0 {
+		size = formatSize(p.DownloadBytes)
+	}
+	if p.Timed > 0 || p.Builds == 0 {
+		duration = formatEstimate(time.Duration(p.MergeSeconds) * time.Second)
+	}
+	if p.Builds > 0 {
+		size += fmt.Sprintf("  %d/%d", p.Sized, p.Builds)
+		duration += fmt.Sprintf("  %d/%d", p.Timed, p.Builds)
+	}
+	count := func(n, old int) string {
+		if preview && m.base.Verified && n != old {
+			return m.warning(fmt.Sprintf("%d (%+d)", n, n-old))
+		}
+		return fmt.Sprint(n)
+	}
+	if preview {
+		label = m.accent(label)
+	}
+	return m.columns(label, count(p.Builds, m.base.Builds), count(p.Removals, m.base.Removals), size, duration)
 }
 
 func (m *explorer) paneTitle(flags, wide bool, left int) string {
-	title := "Changes and plan"
-	if flags || wide {
-		title = fmt.Sprintf("USE %d/%d  %s", m.group+1, len(m.groups), reportText(m.groups[m.group][0].key.atom))
-		if wide {
-			title = terminalCell(title, left) + "  Changes and plan"
-		}
+	plan := "Changes and plan"
+	if !flags {
+		plan = "> " + plan
 	}
-	return title
+	if m.maxScroll > 0 && !m.pending {
+		plan += fmt.Sprintf("  %d/%d", m.scroll+1, m.maxScroll+1)
+	}
+	if !wide && !flags {
+		return m.terminalSection(m.width, plan)
+	}
+	title := fmt.Sprintf("USE %d/%d  %s", m.group+1, len(m.groups), reportText(m.groups[m.group][0].key.atom))
+	if flags {
+		title = "> " + title
+	}
+	if !wide {
+		return m.terminalSection(left, title)
+	}
+	return m.terminalSection(left, ansi.Truncate(title, left-2, "…")) + m.muted("│") + m.terminalSection(m.width-left-1, plan)
 }
 
-func (m *explorer) flagRow(i, rows int, flags bool) string {
-	line := ""
-	d := m.draft()
+func (m *explorer) flagRow(i, rows int, flags bool, width int) string {
 	group := m.groups[m.group]
 	idx := max(0, min(m.row-rows/2, len(group)-rows)) + i
-	if idx < len(group) {
-		c := group[idx]
-		on, changed := d.use[c.key]
-		if !changed {
-			on = c.on
-		}
-		line = "  [ ] "
-		if on {
-			line = "  [x] "
-		}
-		if changed {
-			line = " *" + line[2:]
-		}
-		line += reportText(c.key.flag) + " " + c.lock
-		if idx == m.row && flags {
-			line = m.selected(">" + line[1:])
-		}
+	if idx >= len(group) {
+		return ""
 	}
-	return line
+	c := group[idx]
+	on, changed := m.draft().use[c.key]
+	if !changed {
+		on = c.on
+	}
+	marker := "   "
+	if changed {
+		marker = " * "
+	}
+	state := "off  "
+	if on {
+		state = "on   "
+	}
+	text := reportText(c.key.flag)
+	if c.lock != "" {
+		text += "  " + c.lock
+	}
+	if idx == m.row && flags {
+		return m.selected(terminalCell(">"+marker[1:]+state+text, width))
+	}
+	if c.lock != "" {
+		return m.muted(marker + state + text)
+	}
+	if on {
+		state = m.positive(state)
+	} else {
+		state = m.muted(state)
+	}
+	if changed {
+		marker = m.warning(marker)
+	}
+	return marker + state + text
 }
 
 func (m *explorer) footer(flags bool) []string {
-	var lines []string
-	status := "Tab  focus plan     * draft USE change"
-	if !flags {
-		status = "Tab  focus USE     j/k scroll plan"
-	}
-	if m.next.Problem != "" && !m.pending {
-		status = "Blocked  " + reportText(m.next.Problem)
-	}
-	if len(m.groups) == 0 && m.next.Problem == "" {
-		status = "No editable flags here. Try a single package."
-	}
 	if m.searching {
-		status = "/" + m.query + "   Enter select   Esc close"
-		if m.missed {
-			status = "No match  /" + m.query
+		count := fmt.Sprintf("%d/%d", m.hit+1, len(m.hits))
+		if m.query == "" {
+			count = "Flag, package, or text"
+		} else if len(m.hits) == 0 {
+			count = "No match"
+		}
+		return append(m.flagInfo(), m.searchLine(m.width, m.query, count), m.terminalKeys("↑/↓", "match", "Enter", "select", "Esc", "cancel"))
+	}
+	lines := m.flagInfo()
+	if len(m.groups) == 0 {
+		lines[1] = m.muted(" j/k scroll   PgUp/PgDn page")
+	} else if !flags {
+		lines = []string{m.muted(" Plan   j/k scroll   PgUp/PgDn page   Tab back to USE"), m.muted(" Estimates cover known builds only. Times assume a serial build.")}
+	}
+	if !m.pending && m.next.Problem != "" {
+		lines[0] = m.danger(" Blocked  " + reportText(m.next.Problem))
+		lines[1] = m.muted(" Undo with u or change another flag.")
+	}
+	bindings := m.terminalKeys("?", "help", "/", "find", "q", "quit", "t", m.palette().name, "Tab", "pane")
+	if m.width >= 79 {
+		bindings += "   " + m.terminalKeys("Space", "toggle", "u", "undo", "y", "redo")
+	}
+	if m.width >= 102 {
+		bindings += "   " + m.terminalKeys("c", "CFLAGS", "r", "reset")
+	}
+	export := m.terminalKeys("g", "DOT", "m", "Mermaid") + m.muted("   Export and exit")
+	switch {
+	case m.pending:
+		export = m.warning(" Resolving changes…")
+	case !m.next.Verified:
+		export = m.warning(" Resolve conflicts to export.")
+	case m.next.Removals > 0:
+		export = m.warning(" Graph export unavailable for removals")
+	}
+	if m.width >= 72 {
+		impact := m.impact()
+		export = terminalCell(export, m.width-ansi.StringWidth(impact)-1) + impact
+	}
+	return append(lines, bindings, export)
+}
+
+// A partial sum can change just because coverage changed. Compare only
+// complete estimates from the same session.
+func (m *explorer) impact() string {
+	before, after := m.base, m.next
+	edits := m.accent(reportCount(len(m.draft().use), "USE edit"))
+	if m.pending || !before.Verified || !after.Verified {
+		return edits
+	}
+	var parts []string
+	delta := func(n int64, format func(int64) string, unit string) {
+		if n > 0 {
+			parts = append(parts, "+"+format(n)+" "+unit)
+		}
+		if n < 0 {
+			parts = append(parts, "-"+format(-n)+" "+unit)
 		}
 	}
-	exportHint := m.terminalKeys("g", "DOT", "m", "Mermaid") + m.muted("   Export ends the session")
-	if !m.pending && m.next.Removals > 0 {
-		exportHint = "Graph export unavailable for removals"
+	if before.Sized == before.Builds && after.Sized == after.Builds {
+		delta(after.DownloadBytes-before.DownloadBytes, formatSize, "download")
 	}
-	lines = append(lines, m.warning(status),
-		m.terminalKeys("h/l", "package", "j/k", "move", "/", "find", "Space", "toggle", "Tab", "pane"),
-		m.terminalKeys("q", "quit", "t", m.palette().name, "u", "undo", "y", "redo", "r", "reset", "c", "CFLAGS"),
-		exportHint)
-	return lines
+	if before.Timed == before.Builds && after.Timed == after.Builds {
+		delta(after.MergeSeconds-before.MergeSeconds, compactHistoryDuration, "serial")
+	}
+	for _, part := range parts {
+		if ansi.StringWidth(edits)+len(part)+3 <= m.width-39 {
+			edits += "   " + part
+		}
+	}
+	return edits
 }
 
 func (m *explorer) changes() []string {
@@ -477,6 +592,8 @@ func (m *explorer) changes() []string {
 
 func (m terminalTheme) styleDetail(line, part string) string {
 	switch {
+	case line == "Plan", strings.HasPrefix(line, "package.use"):
+		part = m.accent(part)
 	case strings.HasPrefix(line, "Blocked"), strings.HasPrefix(line, "- "):
 		part = m.danger(part)
 	case strings.HasPrefix(line, "+ "):

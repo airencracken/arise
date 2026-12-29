@@ -495,6 +495,8 @@ Run @code{./arise-tui history --tui} in the optional terminal build to
 watch active merges and scroll through recent completions. The bar
 compares elapsed time with the historical median. Use Tab to switch
 panes, @kbd{j} and @kbd{k} to move, and @kbd{q} to quit.
+Press @kbd{?} for shortcuts or @kbd{/} to find a completion or ranked
+package. Use Up and Down to preview matches, Enter to select, and Esc to cancel.
 Press @kbd{b} for time by package. Use @kbd{h} and @kbd{l} to change
 the range, and @kbd{s} to sort by total or median. Parallel jobs
 contribute their full durations.
@@ -1007,8 +1009,11 @@ arise why --keep dev-lang/python:3.12
 @end example
 
 @item explore @var{category/package} | @@world [--use @var{flag}] [--graph dot|mermaid]
-Build the optional read-only explorer with @code{make tui}. Search with
-@kbd{/}, press Enter, and toggle a USE flag with Space. Compare the
+Build the optional read-only explorer with @code{make tui}.
+Press @kbd{?} for shortcuts or @kbd{/} to search flags, package names,
+and USE descriptions. Use Up and Down to preview matches, Enter to
+select, and Esc to cancel. Press @kbd{n} or @kbd{N} to revisit matches.
+Toggle a USE flag with Space. Compare the
 verified source plans, undo with @kbd{u}, and discard with @kbd{q}.
 The @kbd{c} key drafts CFLAGS without changing dependencies or estimates.
 Restart after external changes. Use JSON for a single comparison or

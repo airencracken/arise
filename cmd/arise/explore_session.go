@@ -155,6 +155,7 @@ func exploreDiff(base, next explorePlan) (*plandiff.Diff, error) {
 func actionScope(a resolve.PkgAction) string { return a.Atom.CP() + ":" + a.Slot }
 
 type useChoice struct {
+	repo string
 	key  useEdit
 	on   bool
 	lock string
@@ -171,7 +172,7 @@ func exploreChoices(base explorePlan, target string) [][]useChoice {
 			if name == "" {
 				continue
 			}
-			c := useChoice{key: useEdit{actionScope(a), name}, on: a.UseFlags[name]}
+			c := useChoice{repo: a.Repository, key: useEdit{actionScope(a), name}, on: a.UseFlags[name]}
 			switch {
 			case a.MaskedUseFlags[name]:
 				c.lock = "masked"
@@ -183,7 +184,15 @@ func exploreChoices(base explorePlan, target string) [][]useChoice {
 		if len(choices) == 0 {
 			continue
 		}
-		slices.SortFunc(choices, func(a, b useChoice) int { return strings.Compare(a.key.flag, b.key.flag) })
+		slices.SortFunc(choices, func(a, b useChoice) int {
+			if (a.lock == "") != (b.lock == "") {
+				if a.lock == "" {
+					return -1
+				}
+				return 1
+			}
+			return strings.Compare(a.key.flag, b.key.flag)
+		})
 		groups = append(groups, slices.Compact(choices))
 		if a.Atom.CP() == target {
 			last := len(groups) - 1

@@ -32,11 +32,16 @@ make tui
 Type `/x265`, press Enter, then Space. Compare the original plan with the
 preview. A dropped build leaves the plan. An unmerge removes an installed
 package. Download and serial merge estimates count only known costs. The
-fractions show coverage. Build times depend on readable merge history.
+fractions show coverage. The footer compares costs only when both
+plans have complete data for that metric. Build times depend on readable
+merge history.
 
 | Key | Action |
 |---|---|
-| `/`, Enter | Find a flag or package in the original plan |
+| `?` | Show shortcuts without interrupting the current solve |
+| `/` | Find a flag, package, or phrase in a USE description |
+| Up / Down, Enter, Esc | Cycle matches, accept, or return to the original row |
+| `n` / `N` | Jump to the next or previous match after accepting |
 | `h` / `l`, `j` / `k` | Switch packages and move between flags |
 | Space | Toggle a flag unless the profile locks it |
 | Tab | Switch between USE and the scrollable plan |
@@ -44,6 +49,12 @@ fractions show coverage. Build times depend on readable merge history.
 | `c` | Cycle a proposed optimization option to append to CFLAGS |
 | `g`, `m` | Exit and print DOT or Mermaid for a verified build plan |
 | `q` | Discard the session |
+
+Editable flags come first. Profile locks remain visible and searchable.
+The selected flag shows its original state, proposed state, and description
+when the repository supplies one. Try searching for `HEVC` to find an
+encoder without knowing its flag name. Paste text after `/` and use
+Ctrl+U to clear the search.
 
 Each session loads the index, installed state, and configuration once.
 A package preview enables new USE checks. A world preview also enables
@@ -104,7 +115,7 @@ Press Esc to go back one screen.
 ## Packaging measurements
 
 With Go 1.27.5 on amd64, the stripped static binary measured 26.75 MiB
-by default and 28.32 MiB with the UI. The default build excludes Bubble
+by default and 28.39 MiB with the UI. The default build excludes Bubble
 Tea and Lip Gloss. DOT and Mermaid export for depclean uses plain text
 in both builds. The explorer requires the UI build.
 

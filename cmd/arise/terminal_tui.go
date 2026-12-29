@@ -5,6 +5,8 @@ package main
 import (
 	"os"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -99,4 +101,58 @@ func terminalFrame(lines []string, width, height int) string {
 		lines[i] = ansi.Truncate(line, width, "…")
 	}
 	return strings.Join(lines, "\n")
+}
+
+// A bracketed paste is always text. Never dispatch its characters as
+// commands, including newlines, quit keys, and graph export shortcuts.
+func appendQuery(query *string, text string) {
+	remaining := 100 - utf8.RuneCountInString(*query)
+	var b strings.Builder
+	for _, r := range text {
+		if remaining <= 0 {
+			break
+		}
+		if unicode.IsPrint(r) {
+			b.WriteRune(r)
+			remaining--
+		}
+	}
+	*query += b.String()
+}
+
+func editQuery(query *string, k string) bool {
+	switch {
+	case k == "backspace":
+		_, n := utf8.DecodeLastRuneInString(*query)
+		*query = (*query)[:len(*query)-n]
+	case k == "ctrl+u":
+		*query = ""
+	case k == "space":
+		appendQuery(query, " ")
+	case utf8.RuneCountInString(k) == 1:
+		appendQuery(query, k)
+	default:
+		return false
+	}
+	return true
+}
+
+func (t terminalTheme) searchLine(width int, q string, count string) string {
+	w := max(2, width-ansi.StringWidth(count)-6)
+	if size := ansi.StringWidth(q); size > w {
+		q = ansi.TruncateLeft(q, size-w+1, "…")
+	}
+	return t.accent(" / ") + terminalCell(q+"▏", w+1) + " " + t.warning(count)
+}
+
+func (t terminalTheme) shortcuts(w, h int, title string, keys ...string) string {
+	lines := []string{t.terminalTitle(w, title, "read-only"), t.terminalSection(w, "Keyboard shortcuts")}
+	for i := 0; i < len(keys); i += 2 {
+		lines = append(lines, " "+t.accent(terminalCell(keys[i], 12))+keys[i+1])
+	}
+	for len(lines) < h-1 {
+		lines = append(lines, "")
+	}
+	lines = append(lines, t.terminalKeys("Esc", "back", "t", t.palette().name, "q", "quit"))
+	return terminalFrame(lines, w, h)
 }

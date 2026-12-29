@@ -79,6 +79,9 @@ active builds. The recent list scales its bars to the longest visible merge.
 
 | Key | What it does |
 | --- | --- |
+| ? | Show shortcuts while monitoring continues |
+| / | Find a completed version or a package in the ranking |
+| Up / Down, Enter, Esc | Preview matches, accept a selection, or cancel the search |
 | Tab, j/k, Home | Change panes, move through rows, or jump to the top |
 | b | See where merge time went, ranked by package |
 | h/l | Choose 7, 30, or 90 local calendar days, or the entire log |
@@ -86,6 +89,11 @@ active builds. The recent list scales its bars to the longest visible merge.
 | Enter | Chart the selected package across versions in the same root and repository |
 | t | Cycle through tide, ember, iris, paper (light), and mono |
 | Esc, q | Go back one screen or quit |
+
+Try `b`, type `/firefox`, and press Enter to select Firefox. Press Enter
+again for its timing chart. Searching leaves the totals and date range
+intact. On wide terminals, the ranking also shows the selected package’s
+recent versions, mean, median, and 90th percentile beside the table.
 
 The time view counts each completed merge on its finish date. The initial
 range is 30 days, or all history for an older log. Parallel jobs overlap,

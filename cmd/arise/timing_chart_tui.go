@@ -57,11 +57,19 @@ func (m *mergeMonitor) toggleChart() {
 }
 
 func (c *timingChart) update(entries []mergehistory.Event) {
+	var anchor *mergehistory.Event
+	if c.offset > 0 && c.offset < len(c.events) {
+		e := c.events[c.offset]
+		anchor = &e
+	}
 	c.events = c.events[:0]
 	for _, e := range entries {
 		if e.Package == c.pkg && e.Repository == c.repository && e.Root == c.root {
 			c.events = append(c.events, e)
 		}
+	}
+	if anchor != nil {
+		c.offset = max(0, completionIndex(c.events, *anchor))
 	}
 	c.peak = maxTiming(c.events)
 	c.scroll(0)
@@ -167,6 +175,6 @@ func (m *mergeMonitor) renderChart() string {
 	for len(lines) < h-1 {
 		lines = append(lines, "")
 	}
-	lines = append(lines, m.terminalKeys("Esc", "back", "t", m.palette().name, "j/k", "scroll", "q", "quit"))
+	lines = append(lines, m.terminalKeys("Esc", "back", "?", "help", "q", "quit", "t", m.palette().name, "j/k", "scroll"))
 	return terminalFrame(lines, w, h)
 }

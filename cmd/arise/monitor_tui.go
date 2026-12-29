@@ -118,6 +118,8 @@ type mergeMonitor struct {
 	history          bool
 	chart            *timingChart
 	budget           *mergeBudget
+	help             bool
+	find             *monitorFind
 }
 
 func (m *mergeMonitor) refresh(delay time.Duration) tea.Cmd {
@@ -132,22 +134,40 @@ func (m *mergeMonitor) refresh(delay time.Duration) tea.Cmd {
 }
 func (m *mergeMonitor) Init() tea.Cmd { return m.refresh(0) }
 
-func (m *mergeMonitor) accept(f monitorFrame) {
+func (m *mergeMonitor) trackJob(f monitorFrame) {
 	if m.selected < len(m.frame.jobs) {
 		job := m.frame.jobs[m.selected]
 		for i, next := range f.jobs {
-			if next.CPV == job.CPV && next.Started.Equal(job.Started) {
+			if next.CPV == job.CPV && next.Repository == job.Repository && next.Root == job.Root && next.Started.Equal(job.Started) {
 				m.selected = i
 				break
 			}
 		}
 	}
-	if m.budget != nil && (len(f.recent) != len(m.frame.recent) || len(f.recent) > 0 && &f.recent[0] != &m.frame.recent[0] || historyDay(f.at) != historyDay(m.frame.at)) {
+}
+
+func (m *mergeMonitor) accept(f monitorFrame) {
+	m.trackJob(f)
+	changed := !sameCompletions(m.frame.recent, f.recent) || (m.budget != nil && historyDay(f.at) != historyDay(m.frame.at))
+	var restore func()
+	if changed && m.find != nil {
+		restore = m.findAnchor()
+	}
+	if changed && (m.history || m.offset > 0) && m.offset < len(m.frame.recent) {
+		m.offset = max(0, completionIndex(f.recent, m.frame.recent[m.offset]))
+	}
+	if m.budget != nil && changed {
 		m.budget.update(f)
 	}
 	m.frame = f
 	m.move(0)
-	if m.chart != nil {
+	if changed && m.find != nil {
+		m.findRows()
+		if restore != nil {
+			restore()
+		}
+	}
+	if changed && m.chart != nil {
 		m.chart.update(m.chartEvents())
 	}
 }
@@ -177,10 +197,33 @@ func (m *mergeMonitor) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case monitorFrame:
 		m.accept(v)
 		return m, m.refresh(2 * time.Second)
+	case tea.PasteMsg:
+		if m.find != nil {
+			appendQuery(&m.find.query, v.Content)
+			m.find.hit = 0
+			m.findRows()
+		}
 	case tea.KeyPressMsg:
-		switch v.String() {
+		k := v.String()
+		switch {
+		case k == "ctrl+c":
+			return m, tea.Quit
+		case m.find != nil:
+			m.findKey(k)
+			return m, nil
+		case k == "?" || (m.help && k == "esc"):
+			m.help = !m.help
+			return m, nil
+		case m.help && k != "q" && k != "t":
+			return m, nil
+		}
+		switch k {
+		case "/":
+			if m.chart == nil && m.frame.err == nil {
+				m.find = &monitorFind{}
+			}
 		case "b", "s", "h", "l", "left", "right", "[", "]":
-			m.budgetKey(v.String())
+			m.budgetKey(k)
 		case "t":
 			m.cycle()
 		case "enter":
@@ -194,7 +237,7 @@ func (m *mergeMonitor) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			default:
 				return m, tea.Quit
 			}
-		case "ctrl+c", "q":
+		case "q":
 			return m, tea.Quit
 		case "tab":
 			m.budget = nil
@@ -232,6 +275,23 @@ func (m *mergeMonitor) render() string {
 	if w < 42 || h < 14 {
 		return ansi.Truncate("Resize to 42x14 or larger. q quits", max(w, 0), "")
 	}
+	if m.help {
+		return m.shortcuts(w, h, "HISTORY",
+			"Tab", "Active or completed jobs",
+			"/", "Find completion or package",
+			"j/k", "Move through rows",
+			"PgUp/PgDn", "Move half a screen",
+			"Home", "Return to the top",
+			"Enter", "Open or close timing chart",
+			"b", "Merge time dashboard",
+			"h/l", "Dashboard date range",
+			"s", "Sort by total or median",
+			"Esc", "Back one screen",
+		)
+	}
+	if m.find != nil {
+		return m.renderFind()
+	}
 	f := m.frame
 	if m.chart != nil && f.err == nil {
 		return m.renderChart()
@@ -255,7 +315,11 @@ func (m *mergeMonitor) render() string {
 	for len(lines) < h-1 {
 		lines = append(lines, "")
 	}
-	lines = append(lines, m.terminalKeys("b", "time", "Enter", "chart", "t", m.palette().name, "q", "quit", "j/k", "move", "Tab", "pane", "Home", "top"))
+	keys := m.terminalKeys("?", "help", "/", "find", "b", "time", "q", "quit", "Enter", "chart")
+	if w >= 72 {
+		keys += m.terminalKeys("Tab", "pane", "t", m.palette().name)
+	}
+	lines = append(lines[:min(len(lines), h-1)], keys)
 	return terminalFrame(lines, w, h)
 }
 
