@@ -32,6 +32,8 @@ func (m *dashboard) render() string {
 			"Home/End", "First or last row",
 			"/", "Search this list",
 			"Ctrl+U", "Clear search text",
+			"i", "Installed packages / local repos",
+			"f", "Fetch Gentoo overlay catalog",
 			"r", "Refresh from disk",
 			"Esc", "Back or clear filter",
 			"t", "Cycle palette",
@@ -46,6 +48,9 @@ func (m *dashboard) render() string {
 		status = m.warning("Loading…   Esc cancel")
 	}
 	title := p.title
+	if p.localOnly {
+		title = strings.ToUpper(p.scopeLabel()) + " / " + title
+	}
 	if title == "" {
 		title = "DASHBOARD"
 	}
@@ -83,7 +88,7 @@ func (m *dashboard) render() string {
 	if wide {
 		width -= left + 1
 	}
-	stacked := !wide && !p.focus && (p.previewTarget().name != "" || p.showingDiff())
+	stacked := !wide && !p.focus && (p.previewTarget().name != "" || p.showingDiff() || (p.request.name == "overlays" && p.current() != nil))
 	detailsRoom := room
 	if stacked {
 		detailsRoom = min(9, room/2)
@@ -132,6 +137,9 @@ func (m *dashboard) listHeading(head string, width int) string {
 func (m *dashboard) listLine(i, w int) string {
 	p := &m.page
 	if len(p.visible) == 0 && i == 0 && !m.loading {
+		if p.localOnly && !p.search {
+			return m.warning(" No " + p.scopeLabel() + " matches. i shows all.")
+		}
 		if p.filter != "" {
 			return m.warning(" No matches. Esc clears the filter.")
 		}
@@ -234,16 +242,27 @@ func (m *dashboard) footer() []string {
 		return []string{m.warning(" " + a), m.muted(" " + b), keys}
 	}
 	actions := ""
+	if label := p.scopeLabel(); label != "" {
+		if p.localOnly {
+			label = "all"
+		}
+		actions = m.terminalKeys("i", label)
+	}
+	if p.request.name == "overlays" {
+		actions += m.terminalKeys("f", "fetch")
+	}
 	if r := p.current(); r != nil {
 		if r.next.name != "" {
 			label := "open"
 			switch r.next.name {
+			case "search":
+				label = "packages"
 			case "versions":
 				label = "versions"
 			case "profile-diff":
 				label = "sources"
 			}
-			actions = m.terminalKeys("Enter", label)
+			actions += m.terminalKeys("Enter", label)
 		}
 		for _, a := range r.extra {
 			actions += m.terminalKeys(a.key, a.label)

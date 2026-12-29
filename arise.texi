@@ -1017,8 +1017,16 @@ with Esc. Press @kbd{?} for help, @kbd{t} for themes, or @kbd{q} to quit.
 ./arise-tui --pretend tui
 ./arise-tui use --tui wayland
 ./arise-tui search --tui ffmpeg
+./arise-tui overlays --tui
 ./arise-tui depclean --tui
 @end example
+
+In Packages, press @kbd{i} to toggle installed packages within the current search.
+In Overlays, press @kbd{i} to show only configured repositories and former
+sources of installed packages. Press Enter on either to browse packages by
+origin. Arise reads the local eselect repository catalog if available.
+Press @kbd{f} to fetch the Gentoo catalog for this session. This leaves
+repository configuration and the cache unchanged.
 
 Highlight a package to see its description and versions. Press Enter to
 inspect each recipe. Highlight a profile to see changes to inherited USE

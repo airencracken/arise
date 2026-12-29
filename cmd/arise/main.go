@@ -678,7 +678,7 @@ func writeRuntimeProfile(path, name string) {
 
 func terminalRoute(cmd string, args []string) bool {
 	switch cmd {
-	case "tui", "use", "alternatives":
+	case "tui", "use", "alternatives", "overlays":
 		return true
 	case "search", "news", "profile", "dispatch-conf", "depclean", "recover", "doctor", "clean":
 		for _, a := range args {

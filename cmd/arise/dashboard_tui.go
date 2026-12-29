@@ -17,6 +17,7 @@ import (
 type screenRequest struct{ name, arg, flag string }
 type deskRow struct {
 	name, tag, text string
+	local           bool
 	diff            []configPair
 	next            screenRequest
 	extra           []deskAction
@@ -26,21 +27,21 @@ type deskAction struct {
 	target     screenRequest
 }
 type deskPage struct {
-	comparison            *diffLayout
-	overview              string
-	recent                []deskPage
-	column                string
-	draft                 *deskDraft
-	title, summary        string
-	rows                  []deskRow
-	request               screenRequest
-	filter, original      string
-	visible               []int
-	cursor, scroll, limit int
-	focus, search         bool
-	before                int
-	body                  []string
-	bodyWidth             int
+	comparison               *diffLayout
+	overview                 string
+	recent                   []deskPage
+	column                   string
+	draft                    *deskDraft
+	title, summary           string
+	rows                     []deskRow
+	request                  screenRequest
+	filter, original         string
+	visible                  []int
+	cursor, scroll, limit    int
+	focus, search, localOnly bool
+	before                   int
+	body                     []string
+	bodyWidth                int
 }
 
 func (p *deskPage) add(name, tag, text string, next ...screenRequest) *deskRow {
@@ -60,11 +61,36 @@ func (p *deskPage) current() *deskRow {
 	}
 	return &p.rows[p.visible[p.cursor]]
 }
+func (p *deskPage) scopeLabel() string {
+	switch p.request.name {
+	case "search":
+		return "installed"
+	case "overlays":
+		return "local"
+	}
+	return ""
+}
+
+func (p *deskPage) refilterKeeping(selected *deskRow) {
+	p.refilter()
+	if selected != nil {
+		for i, idx := range p.visible {
+			if p.rows[idx].name == selected.name {
+				p.cursor = i
+				break
+			}
+		}
+	}
+}
+
 func (p *deskPage) refilter() {
 	p.visible = p.visible[:0]
 	q := strings.ToLower(p.filter)
 	var buckets [4][]int
 	for i, r := range p.rows {
+		if p.localOnly && !r.local {
+			continue
+		}
 		if q == "" {
 			p.visible = append(p.visible, i)
 			continue
@@ -94,12 +120,14 @@ func (p *deskPage) refilter() {
 func (p *deskPage) reset() { p.body = nil; p.comparison = nil; p.scroll = 0; p.limit = 0 }
 
 type deskLoaded struct {
+	catalog  *overlayCatalog
 	id       int
 	page     deskPage
 	err      error
 	explorer *explorer
 }
 type dashboard struct {
+	catalog *overlayCatalog
 	pending *deskPreview
 	terminalTheme
 	ctx           context.Context
@@ -124,7 +152,7 @@ func dashboardRequest(cmd string, args []string) (screenRequest, error) {
 		if len(args) == 1 {
 			return r, nil
 		}
-		if len(args) == 2 && (cmd == "use" || cmd == "search" || cmd == "depclean") && !strings.HasPrefix(args[1], "-") {
+		if len(args) == 2 && (cmd == "use" || cmd == "overlays" || cmd == "search" || cmd == "depclean") && !strings.HasPrefix(args[1], "-") {
 			r.arg = args[1]
 			return r, nil
 		}
@@ -172,6 +200,10 @@ func (m *dashboard) stop() {
 	m.child = nil
 }
 func (m *dashboard) open(req screenRequest) tea.Cmd {
+	return m.load(req, false)
+}
+func (m *dashboard) load(req screenRequest, fetch bool) tea.Cmd {
+	catalog := m.catalog
 	m.stop()
 	m.notice = ""
 	ctx, cancel := context.WithCancel(m.ctx)
@@ -194,9 +226,20 @@ func (m *dashboard) open(req screenRequest) tea.Cmd {
 		if req.name == "explore" {
 			out.explorer, out.err = deskExplore(ctx, req)
 		} else {
-			out.page, out.err = loadDesk(ctx, req)
+			if req.name == "overlays" {
+				if fetch {
+					catalog, out.err = fetchOverlayCatalog(ctx)
+					if out.err != nil {
+						return out
+					}
+					out.catalog = catalog
+				}
+				out.page, out.err = deskOverlays(ctx, catalog)
+			} else {
+				out.page, out.err = loadDesk(ctx, req)
+			}
 			out.page.request = req
-			if req.name == "search" || req.name == "use" {
+			if req.name == "search" || req.name == "overlays" || req.name == "use" {
 				out.page.filter = req.arg
 			}
 			out.page.refilter()
@@ -244,6 +287,12 @@ func (m *dashboard) accept(r deskLoaded) tea.Cmd {
 	}
 	if m.page.title != "" && m.page.request != r.page.request {
 		m.stack = append(m.stack, m.page)
+	} else if m.page.title != "" && m.page.scopeLabel() != "" {
+		r.page.localOnly, r.page.filter = m.page.localOnly, m.page.filter
+		r.page.refilterKeeping(m.page.current())
+	}
+	if r.catalog != nil {
+		m.catalog = r.catalog
 	}
 	m.page = r.page
 	return nil
@@ -402,6 +451,16 @@ func (m *dashboard) key(k string) tea.Cmd {
 		p.original = p.filter
 		p.before = p.cursor
 		p.focus = false
+	case "i":
+		if p.scopeLabel() != "" {
+			p.focus = false
+			p.localOnly = !p.localOnly
+			p.refilterKeeping(p.current())
+		}
+	case "f":
+		if p.request.name == "overlays" {
+			return m.load(p.request, true)
+		}
 	case "r":
 		return m.open(p.request)
 	case "n", "N":

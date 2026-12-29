@@ -35,9 +35,9 @@ func loadDesk(ctx context.Context, r screenRequest) (deskPage, error) {
 	case "world-flag":
 		return deskWorldFlag(ctx, r)
 	case "search":
-		return deskPackages(ctx)
+		return deskPackages(ctx, r.flag)
 	case "versions":
-		return deskVersions(r.arg)
+		return deskVersions(r.arg, r.flag)
 	case "why":
 		return deskWhy(ctx, r.arg)
 	case "profile":
@@ -78,6 +78,7 @@ func deskHome(ctx context.Context) (deskPage, error) {
 	}
 	for _, item := range []struct{ name, title, group, help string }{
 		{"search", "Packages", "Explore", "Browse indexed and installed packages. Follow installed dependency paths or preview a build."},
+		{"overlays", "Overlays", "Explore", "Browse local repositories and the Gentoo overlay catalog. Inspect packages by origin."},
 		{"use", "USE flags", "Explore", "Search flag descriptions and see which installed packages declare each flag. Compare world plans with a temporary USE setting."},
 		{"explore", "World plan", "Explore", "Preview deep world updates and experiment with USE flags. Changes stay in memory."},
 		{"history", "Merge history", "Watch", "Watch live builds. Press b to rank packages by total or median merge time."},

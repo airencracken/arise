@@ -28,17 +28,19 @@ make tui
 ./arise-tui --pretend tui
 ./arise-tui use --tui wayland
 ./arise-tui search --tui ffmpeg
+./arise-tui overlays --tui
 ```
 
 Press `/` to search, Enter to open, Tab to scroll details, and Esc to go
 back. Use `r` to reload, `?` for help, `t` for themes, and `q` to quit.
 At 84 columns or wider, the list and details appear side by side. Narrow
-terminals show package and profile previews below the list.
+terminals show package, overlay, and profile previews below the list.
 
 | Direct entry | What to try |
 |---|---|
 | `use --tui [FLAG or PACKAGE]` | Packages counts installed records declaring the flag. Press Enter to see which were built with it and compare current policy. Use `p` to preview a slot, or `+` and `-` on a flag to compare temporary global settings against `@world`. |
-| `search --tui [NAME]` | Highlight a package for its description, installed version, and indexed recipes. Enter opens individual versions. Preview a build with `p`, or follow an installed package with `w` for dependency paths and `u` for USE flags. |
+| `search --tui [NAME]` | Press `i` to show installed packages only or return to all matches. Highlight a package for its description, installed version, and indexed recipes. Enter opens individual versions. Preview a build with `p`, or follow an installed package with `w` for dependency paths and `u` for USE flags. |
+| `overlays --tui [FILTER]` | Browse configured repositories, former sources of installed packages, and Gentoo catalog entries. Press `i` to hide catalog-only entries. Enter opens a local repository’s packages, where `i` filters by installed origin. |
 | `news --tui` | Search titles and bodies. Press `p` on a relevant article for independent migration checks. Arise never runs article text. |
 | `profile --tui` | Highlight a profile for changes to USE, defaults, and policy rules. Enter opens the sources. The comparison excludes local overrides and does not predict rebuilds. |
 | `alternatives --tui` | Inspect selected links, editor and pager settings, and available tools without running eselect modules. |
@@ -47,6 +49,11 @@ terminals show package and profile previews below the list.
 | `clean --tui` | Inspect storage and preview eligible cleanup by category. |
 | `doctor --tui` and `recover --tui` | Review health findings and recommended checks, or inspect the recorded paths of an interrupted operation. |
 | `history --tui` | Watch merges, chart past runs, and rank build costs. |
+
+The Overlays page reads the current user’s `eselect-repo/repositories.xml` cache
+under `$XDG_CACHE_HOME` (normally `~/.cache`). Press `f` to fetch Gentoo’s
+catalog for this session. Browsing works offline and never enables an overlay.
+A catalog entry by itself says nothing about whether to trust its contents.
 
 The dashboard never installs, removes, or rolls back packages. Use
 `--pretend` before the command to disable both write actions. On the live
@@ -150,7 +157,7 @@ Press Esc to go back one screen.
 ## Packaging measurements
 
 With Go 1.27.5 on amd64, the stripped static binary measured 26.76 MiB
-by default and 28.64 MiB with the UI. The default build excludes Bubble
+by default and 28.68 MiB with the UI. The default build excludes Bubble
 Tea and Lip Gloss. DOT and Mermaid export for depclean uses plain text
 in both builds. The explorer requires the UI build.
 

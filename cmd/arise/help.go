@@ -14,6 +14,7 @@ type commandHelpEntry struct {
 var commandHelp = map[string]commandHelpEntry{
 	"tui":               {"arise tui", "Open the optional system dashboard (make tui). Search with / and press ? for keys."},
 	"use":               {"arise use --tui [FLAG|PACKAGE]", "Browse installed flags, their descriptions and policy sources, and preview changes."},
+	"overlays":          {"arise overlays --tui [filter]", "Browse configured repositories, installed packages, and the cached Gentoo overlay catalog. Press i for local repositories or f to fetch the catalog for this session."},
 	"alternatives":      {"arise alternatives --tui", "Inspect selected system links and available toolchains without running eselect modules."},
 	"sync":              {"arise sync [repository...]", "Synchronize repositories and refresh the resolver index. Set sync-type in repos.conf to git, rsync, zipfile, tarball, or webrsync. Set sync-openpgp-key-path to verify signed archives. Webrsync requires signed daily snapshots. Use an empty location for a new archive overlay."},
 	"index":             {"arise index", "Refresh the index and reevaluate missing or stale metadata."},
@@ -25,7 +26,7 @@ var commandHelp = map[string]commandHelpEntry{
 	"recover":           {"arise recover <status|rollback|inspect-set|plan-rollback|restore-set|undo-cleanup|verify-set|pin-set|unpin-set|prune-sets> ...", "Start with arise recover status to see all active operations and the last three finished journals. If an active operation has stopped, preview it with arise --pretend recover rollback ID. Use arise --verbose recover status for every journal and recorded path. Preview recover undo-cleanup PATH to restore removed packages and their original world selections. Preview recover prune-sets configured or specify a count. Protect a set with recover pin-set ID and release it with recover unpin-set ID."},
 	"query":             {"arise query [--versions|--ebuild [--local|--include-masked]|--best-visible [--type=...]|--all-best-visible|--metadata=KEY,... [--type=ebuild|binary|installed]|--expand-virtual] [atom...]", "Query indexed repository metadata."},
 	"state":             {"arise state [json|fixture|installed|installed-cpv|available|available-cpv]", "Inspect installed and repository state."},
-	"search":            {"arise search [--system|--world] [options] [term]", "Search the index and installed packages. Use --system for profile roots or --world to include your selections. Save a pattern in search.format or use --format= to ignore it for one search."},
+	"search":            {"arise search [--system|--world] [options] [term]", "Search the index and installed packages. In search --tui, press i to toggle installed packages only. Use --system for profile roots or --world to include your selections. Save a pattern in search.format or use --format= to ignore it for one search."},
 	"installed":         {"arise installed [--versions|--match|--has|--best|--contents|--owner|--uses|--size|--check] [argument...]", "Inspect installed packages. If a record is missing from the list, run arise doctor vdb. Use --verbose installed --uses ATOM to show recorded flags and their descriptions."},
 	"info":              {"arise info [--value|--repositories|--repo-path|--repository-config|--masters|--eclasses|--eclass-path|--license-path|--use-desc|--preserved-libs|--is-protected|--filter-protected|--colors] [argument...]", "Show system settings and installed versions named by profiles/info_pkgs. Look up USE descriptions with --use-desc REPO FLAG or REPO CATEGORY/PACKAGE:FLAG. Use --license-path REPO LICENSE to check a license file in the repository or its masters. Use arise --json info for the complete package list. Pass absolute paths under EROOT to --is-protected or pipe one path per line to --filter-protected. For Gentoo Prefix, set EPREFIX and check EROOT and VDB_PATH with --value. Prefix supports inspection, source previews, --buildpkgonly and local config. Use --usepkgonly for matching local binaries on a mounted ROOT. Live Prefix merges are disabled."},
 	"inspect":           {"arise inspect [--json] [--strict] [--locked] [--target-kernel=RELEASE] <atom>", "Compare versions, USE, dependencies and kernel requirements. Inspect omits unsupported or stale metadata and reports diagnostics. Use --strict to reject partial evidence or --json for arise.package-inspect.v2."},
@@ -59,7 +60,7 @@ var commandHelp = map[string]commandHelpEntry{
 }
 
 var commandOrder = []string{
-	"tui", "use", "alternatives",
+	"tui", "use", "alternatives", "overlays",
 	"sync", "index", "install", "uninstall", "unmerge", "remove", "select", "recover",
 	"query", "state", "search", "installed", "info", "inspect", "profile", "history", "audit", "perl-cleaner",
 	"python-cleaner", "maintain", "bug-report", "plan-diff", "why", "simulate", "solve", "explore", "rescue", "doctor", "dispatch-conf", "quickpkg",

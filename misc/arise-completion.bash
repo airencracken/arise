@@ -6,7 +6,7 @@ _arise() {
     local cur prev words cword
     _init_completion -n = || return
 
-    local commands="sync index install uninstall unmerge remove select deselect recover rescue query state search installed info inspect profile history audit perl-cleaner python-cleaner maintain bug-report dispatch-conf quickpkg clean depclean prune env-update ldconfig config news preserved-rebuild revdep-rebuild bench doctor plan-diff why simulate solve explore tui use alternatives"
+    local commands="sync index install uninstall unmerge remove select deselect recover rescue query state search installed info inspect profile history audit perl-cleaner python-cleaner maintain bug-report dispatch-conf quickpkg clean depclean prune env-update ldconfig config news preserved-rebuild revdep-rebuild bench doctor plan-diff why simulate solve explore tui use alternatives overlays"
 
     local audit_sub="world binary python perl cleanup dependencies plan"
     local doctor_sub="health rescue portage linkage storage vdb deps llvm package-use package-policy world all"
@@ -35,7 +35,7 @@ _arise() {
 
     if [[ $cword -eq 2 && $cur == --t* ]]; then
         case "$cmd" in
-            use|alternatives|news|dispatch-conf|search|recover|doctor|profile|depclean|clean)
+            use|alternatives|overlays|news|dispatch-conf|search|recover|doctor|profile|depclean|clean)
                 COMPREPLY=($(compgen -W "--tui" -- "$cur"))
                 return ;;
         esac

@@ -5,6 +5,7 @@ package main
 var commandExamples = map[string][]string{
 	"tui":               {"arise tui"},
 	"use":               {"arise use --tui wayland"},
+	"overlays":          {"arise overlays --tui", "arise overlays --tui guru"},
 	"alternatives":      {"arise alternatives --tui"},
 	"sync":              {"arise sync gentoo"},
 	"index":             {"arise index"},

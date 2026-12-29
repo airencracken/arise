@@ -44,7 +44,12 @@ def check_dashboard(lab, root, binary):
     base = lab["isolated_command"](root, binary) + ["--setenv", "TERM", "xterm-256color", "/arise"]
     # No Enter keystroke before either preview. Check the narrow stacked
     # package pane and an inherited USE change in the wide profile pane.
-    interact(base + ["search", "--tui", "alpha"], [(b"Parallel checkpoint fixture", b"q")], width=80)
+    interact(base + ["search", "--tui", "alpha"], [(b"Parallel checkpoint fixture", b"i"),
+             (b"No installed matches", b"i"), (b"Parallel checkpoint fixture", b"q")], width=80)
+    write(root / "root/.cache/eselect-repo/repositories.xml",
+          "<repositories><repo><name>fixture-overlay</name></repo></repositories>")
+    interact(base + ["overlays", "--tui"], [(b"fixture-overlay", b"\r"),
+             (b"Parallel checkpoint fixture", b"p"), (b"verified", b"q")])
     profiles = root / "var/db/repos/gentoo/profiles"
     write(profiles / "profiles.desc", "amd64 local stable\namd64 other stable\n")
     write(profiles / "other/parent", "../local\n")
@@ -81,7 +86,7 @@ def check_dashboard(lab, root, binary):
     assert local.read_text() == original + "extra=2\n" and not incoming.exists()
     assert (root / "etc/config-archive/etc/service.conf").read_text() == original
     assert (root / "etc/config-archive/etc/service.conf.dist").read_text() == update
-    print("Package and profile previews, news, drafts, and archives passed in the isolated terminal.")
+    print("Package filters, overlays, profile previews, news, drafts, and archives passed in the isolated terminal.")
 
 
 def main():
@@ -110,7 +115,7 @@ def main():
         run(["/arise", "explore", app], 1)  # redirected, no terminal
         run(["/arise", "--json", "explore", app, "--use", "unknown"], 1)
         for view in [["tui"], ["depclean", "--tui"], ["news", "--tui"],
-                     ["use", "--tui", "extra"], ["alternatives", "--tui"]]:
+                     ["use", "--tui", "extra"], ["alternatives", "--tui"], ["overlays", "--tui"]]:
             run(["/arise", *view], 2)  # refuse redirected input
         for invalid in [["--json", "tui"], ["clean", "--tui", "--apply"],
                         ["--pretend", "depclean", "--graph", "dot", "--tui"]]:

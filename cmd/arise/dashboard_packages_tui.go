@@ -24,7 +24,7 @@ import (
 func deskExplore(ctx context.Context, req screenRequest) (*explorer, error) {
 	if req.arg != "@world" {
 		a, err := atom.ParsePackageAtom(req.arg)
-		if err != nil || a.Category == "" || (a.CP() != req.arg && (a.Slot == "" || a.CP()+":"+a.Slot != req.arg)) {
+		if err != nil || a.Category == "" || (scopedPackage(a.CP(), a.Repo) != req.arg && (a.Slot == "" || a.CP()+":"+a.Slot != req.arg)) {
 			return nil, fmt.Errorf("invalid package selection")
 		}
 	}
@@ -33,7 +33,8 @@ func deskExplore(ctx context.Context, req screenRequest) (*explorer, error) {
 		return nil, err
 	}
 	base := s.solve(ctx, nil)
-	groups := exploreChoices(base, req.arg)
+	cp, _, _ := strings.Cut(req.arg, ":")
+	groups := exploreChoices(base, cp)
 	m := newExplorer(ctx, s, groups, base, base, nil)
 	if req.flag != "" {
 		if base.Problem != "" {
@@ -52,7 +53,26 @@ func deskExplore(ctx context.Context, req screenRequest) (*explorer, error) {
 	return m, nil
 }
 
-func deskPackages(ctx context.Context) (deskPage, error) {
+func scopedPackage(cp, repo string) string {
+	if repo != "" {
+		return cp + "::" + repo
+	}
+	return cp
+}
+
+func deskIndexedNames(ctx context.Context, repo string) ([]string, error) {
+	if repo == "" {
+		return search.IndexedNames(*dbPath, *vdbDir, "", false, true)
+	}
+	db, err := ingest.OpenReadOnlyDB(*dbPath)
+	if err != nil {
+		return nil, err
+	}
+	defer db.Close()
+	return ingest.RepositoryNames(ctx, db, repo)
+}
+
+func deskPackages(ctx context.Context, repo string) (deskPage, error) {
 	p := deskPage{title: "PACKAGES"}
 	installed := map[string][]string{}
 	pkgs, issues, err := vdb.ScanWithIssues(ctx, *vdbDir, false)
@@ -60,12 +80,20 @@ func deskPackages(ctx context.Context) (deskPage, error) {
 		return p, err
 	}
 	for _, pkg := range pkgs {
+		if repo != "" && pkg.Repository != repo {
+			continue
+		}
 		installed[pkg.CP()] = append(installed[pkg.CP()], pkg.Version+":"+pkg.Slot)
 	}
-	names, err := search.IndexedNames(*dbPath, *vdbDir, "", false, false)
-	p.summary = fmt.Sprintf("%d names   %d installed packages   / filter by name", len(names), len(installed))
+	names, err := deskIndexedNames(ctx, repo)
+	if repo != "" {
+		p.title += "  ::" + repo
+	}
+	names = slices.AppendSeq(names, maps.Keys(installed))
+	slices.Sort(names)
+	names = slices.Compact(names)
+	p.summary = reportCount(len(names), "name") + "   " + reportCount(len(installed), "installed package") + "   / filter by name"
 	if err != nil {
-		names = slices.Sorted(maps.Keys(installed))
 		p.summary = "Installed packages only. Run arise index for repository search."
 	}
 	if len(issues) > 0 {
@@ -77,8 +105,9 @@ func deskPackages(ctx context.Context) (deskPage, error) {
 			tag = "installed"
 			text = "Installed   " + strings.Join(vs, "  ")
 		}
-		r := p.add(cp, tag, text, screenRequest{name: "versions", arg: cp})
-		r.action("p", "preview", screenRequest{name: "explore", arg: cp})
+		r := p.add(cp, tag, text, screenRequest{name: "versions", arg: cp, flag: repo})
+		r.local = tag != ""
+		r.action("p", "preview", screenRequest{name: "explore", arg: scopedPackage(cp, repo)})
 		if tag != "" {
 			r.action("w", "why", screenRequest{name: "why", arg: cp})
 			r.action("u", "USE", screenRequest{name: "use", arg: cp})
@@ -86,8 +115,8 @@ func deskPackages(ctx context.Context) (deskPage, error) {
 	}
 	return p, nil
 }
-func deskVersions(cp string) (deskPage, error) {
-	p := deskPage{title: "VERSIONS", summary: cp + "   Indexed recipes"}
+func deskVersions(cp, repo string) (deskPage, error) {
+	p := deskPage{title: "VERSIONS", summary: scopedPackage(cp, repo) + "   Indexed recipes"}
 	db, err := ingest.OpenReadOnlyDB(*dbPath)
 	if err != nil {
 		return p, err
@@ -117,15 +146,15 @@ func deskVersions(cp string) (deskPage, error) {
 		return 0
 	})
 	for _, v := range versions {
-		if !v.Complete() {
+		if !v.Complete() || (repo != "" && v.Repository != repo) {
 			continue
 		}
 		text := fmt.Sprintf("%s\n%s\n\n# Recipe\n%s   EAPI %s   Slot %s\n%s\n\n# Keywords\n%s\n\n# IUSE\n%s\n\n# Runtime dependencies\n%s\n\n# Build dependencies\n%s\n%s", v.DESCRIPTION, v.HOMEPAGE, v.Repository, v.EAPI, v.SLOT, v.LICENSE, v.KEYWORDS, v.IUSE, v.RDEPEND, v.DEPEND, v.BDEPEND)
 		r := p.add(v.Version+"::"+v.Repository, v.SLOT, text)
-		r.action("p", "preview package", screenRequest{name: "explore", arg: cp})
+		r.action("p", "preview package", screenRequest{name: "explore", arg: scopedPackage(cp, repo)})
 	}
 	if len(p.rows) == 0 {
-		p.summary = "No complete indexed recipe for " + cp
+		p.summary = "No complete indexed recipe for " + scopedPackage(cp, repo)
 		p.overview = p.summary
 	} else {
 		first := p.rows[0]

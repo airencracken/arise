@@ -20,7 +20,7 @@ import (
 )
 
 func TestDeskRoutes(t *testing.T) {
-	for _, name := range []string{"clean", "doctor", "news", "depclean", "dispatch-conf", "profile", "recover", "search", "use", "alternatives"} {
+	for _, name := range []string{"clean", "doctor", "news", "depclean", "dispatch-conf", "profile", "recover", "search", "use", "alternatives", "overlays"} {
 		args := []string{"--tui"}
 		if r, err := dashboardRequest(name, args); !terminalRoute(name, args) || err != nil || r.name != name {
 			t.Fatalf("%s: %v %v", name, r, err)
@@ -312,7 +312,7 @@ func TestDeskHomeAndDoctor(t *testing.T) {
 	healthWrite(t, filepath.Join(f.root, "var/db/pkg/cat/tool-1/RDEPEND"), "${DEPEND}\n")
 	m := &dashboard{ctx: t.Context(), width: 120, height: 24, page: deskPage{request: screenRequest{name: "tui"}}}
 	m.Update(m.Init()())
-	if m.notice != "" || len(m.page.rows) != 12 {
+	if m.notice != "" || len(m.page.rows) != 13 {
 		t.Fatal(m.notice, m.page.title)
 	}
 	m.page.filter = "system health"

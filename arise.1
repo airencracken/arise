@@ -1299,8 +1299,16 @@ Press ? for help, t for themes, and q to quit.
 \&./arise\-tui \-\-pretend tui
 \&./arise\-tui use \-\-tui wayland
 \&./arise\-tui search \-\-tui ffmpeg
+\&./arise\-tui overlays \-\-tui
 \&./arise\-tui depclean \-\-tui
 .fi
+.PP
+In Packages, press \fBi\fR to toggle installed packages in this search.
+In Overlays, press \fBi\fR to show only configured repositories and former
+sources of installed packages. Press Enter on either to browse packages by
+origin. Arise reads the local eselect repository catalog if available.
+Press \fBf\fR to fetch the Gentoo catalog for this session. This leaves
+repository configuration and the cache unchanged.
 .PP
 Highlight a package to see its description and versions. Press Enter to
 inspect each recipe. Highlight a profile to see changes to inherited USE
