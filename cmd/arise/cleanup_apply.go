@@ -49,6 +49,9 @@ func runDepclean(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
+	if graphFormat != "" {
+		return writeCleanupGraph(os.Stdout, p, graphFormat)
+	}
 	if len(p.Results) > 0 {
 		p.Impact, err = measureCleanup(ctx, pkgs, cfg, p.Results)
 		if err != nil {

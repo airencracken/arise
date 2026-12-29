@@ -440,3 +440,23 @@ func (g *CleanupGraph) deselectedProviders(entries []string, elf map[string][]st
 	}
 	return queue, reasons, nil
 }
+
+// VisitCleanupEdges reports consumer-to-provider edges used by Select.
+// ELF records are keyed in the opposite direction. Order is unspecified.
+func (g *CleanupGraph) VisitCleanupEdges(elf map[string][]string, visit func(string, string, string)) {
+	for src, providers := range g.providers {
+		for _, dst := range providers {
+			visit(src, dst, "installed")
+		}
+	}
+	for src, providers := range g.recipeGuards {
+		for _, dst := range providers {
+			visit(src, dst, "recipe")
+		}
+	}
+	for dst, consumers := range elf {
+		for _, src := range consumers {
+			visit(src, dst, "ELF")
+		}
+	}
+}
