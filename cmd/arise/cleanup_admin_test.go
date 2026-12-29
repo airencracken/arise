@@ -8,12 +8,14 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/airencracken/arise/internal/graph"
 	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/planvalidate"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/resolve"
+	"github.com/airencracken/arise/internal/upgradehistory"
 	"github.com/airencracken/arise/internal/vdb"
 )
 
@@ -158,18 +160,67 @@ func TestWhyKeepAlreadyBrokenChoice(t *testing.T) {
 	}
 }
 
-func TestRemovalNeverIgnoresInstallOnlyModes(t *testing.T) {
+func TestCommandsNeverIgnoreInstallOnlyModes(t *testing.T) {
 	for _, value := range []*bool{preflightOnly, fetchOnly, buildPkgOnly, onlydeps} {
 		before := *value
 		*value = true
-		for _, cmd := range []string{"uninstall", "unmerge", "remove", "depclean"} {
-			if err := checkRemovalMode(cmd); err == nil || !strings.Contains(err.Error(), "--pretend") {
+		for cmd := range commandHelp {
+			if cmd == "install" {
+				continue
+			}
+			if err := checkInstallModes(cmd); err == nil || !strings.Contains(err.Error(), "--pretend") {
 				t.Errorf("%s: %v", cmd, err)
 			}
 		}
-		if err := checkRemovalMode("install"); err != nil {
+		if err := checkInstallModes("install"); err != nil {
 			t.Error(err)
 		}
 		*value = before
+	}
+}
+
+func TestSinceLastUpdateNeverWidens(t *testing.T) {
+	db := cleanupFixture(t)
+	root := commandEnv("ROOT", "/")
+	args := []string{"--since-last-update"}
+	preview := func() (cleanupPreview, error) { return planDepclean(t.Context(), args) }
+	if _, err := preview(); err == nil {
+		t.Fatal("missing history accepted")
+	}
+	s := upgradehistory.Snapshot{Version: 1, At: time.Now(), Policy: upgradehistory.Rows{}, World: upgradehistory.Rows{}, News: upgradehistory.Rows{}, Config: upgradehistory.Rows{}, Recipes: upgradehistory.Rows{}, Installed: upgradehistory.Rows{"cat/new-2": {"slot": "0", "repository": "gentoo"}}}
+	save := func() {
+		t.Helper()
+		if err := upgradehistory.Save(root, targetPrefix(), s); err != nil {
+			t.Fatal(err)
+		}
+	}
+	save()
+	if _, err := preview(); err == nil {
+		t.Fatal("legacy history accepted")
+	}
+	s.Cleanup = &upgradehistory.Cleanup{VDB: db, World: *worldFile, Orphans: []string{}}
+	save()
+	check := func(want ...string) {
+		t.Helper()
+		got, err := preview()
+		if err != nil || got.Scope != "since-last-update" || !slices.Equal(got.Targets, want) {
+			t.Fatalf("wanted %v, got %+v, %v", want, got, err)
+		}
+	}
+	check()
+	s.Cleanup.Orphans = []string{"cat/new-2"}
+	save()
+	check() // selected in world after the update
+	healthWrite(t, *worldFile, "")
+	check("=cat/new-2")
+	healthWrite(t, filepath.Join(db, "cat/client-1/RDEPEND"), "cat/new\n")
+	check() // even an unrelated orphan still depends on it
+	healthWrite(t, filepath.Join(db, "cat/client-1/RDEPEND"), "")
+	healthWrite(t, filepath.Join(db, "cat/new-2/repository"), "different\n")
+	check()
+	s.Cleanup.World += "-other"
+	save()
+	if _, err := preview(); err == nil {
+		t.Fatal("other world accepted")
 	}
 }

@@ -10,9 +10,7 @@
 | A completed update | [Preview a rollback](#preview-a-rollback) |
 | Local configuration | [Recover a previous file](#recover-a-previous-file) |
 
-These instructions use Arise 0.1.7 unless stated otherwise.
-The cleanup workflow, the new dependency and cleanup audits, and
-`why --keep` require the development build.
+These instructions use Arise 0.1.8 unless stated otherwise.
 Back up the
 installed database, configuration, resume files, and journals before repair.
 **On 0.0.64 a recovery preview can apply changes.**
@@ -755,11 +753,21 @@ before the first removal and drops the named world entries only after
 every removal succeeds. If the plan changes, preview it again.
 
 **If cleanup stops**, run `arise recover status`. Resolve active journals
-before previewing `arise --pretend recover restore-set PATH` with the
-printed recovery path. Packages commit individually. A journal rollback
-covers the interrupted package. The recovery set also covers earlier
-commits. After restoring a completed removal, review and reselect any
-desired world entries with `arise select CATEGORY/PACKAGE`.
+before undoing the cleanup. A journal rollback covers the interrupted
+package. The recovery set covers the whole batch, including earlier commits.
+
+Use the recovery path printed before removal. Check the saved versions and
+world selections in the first command before running the second.
+
+```sh
+arise --pretend recover undo-cleanup PATH
+arise recover undo-cleanup PATH
+```
+
+Undo restores the packages first, then adds missing selections without
+overwriting later world edits. It refuses to replace a different version
+in the same slot. For package-only recovery or an older set, review
+`arise --pretend recover restore-set PATH` separately.
 
 ### Review installed costs and missing dependencies
 
@@ -781,7 +789,12 @@ changing anything. This audit never rewrites installed metadata.
 After a successful world update, review the installed dependency count,
 newly orphaned packages, replaced executables, preserved libraries, and
 protected configuration reminders. The cleanup suggestion scopes the
-preview to newly orphaned versions. Nothing is removed automatically.
+preview to newly orphaned versions. To revisit it later, run
+`arise --pretend depclean --since-last-update`. The date identifies the last
+recorded, complete Arise update of `@world`. Resumes, partial updates, and
+other package managers do not refresh it. Arise rechecks protections for
+those exact versions. Missing history stops the command. An empty list
+stays empty. Nothing is removed automatically.
 
 With a current index, `arise rescue plan` can also identify retired packages
 before it tries rebuilds. Automatic cleanup is limited to empty virtuals
@@ -1387,7 +1400,8 @@ and VDB records still have to match.
 
 **Keep a compatible static binary with your backups.** Sets that use this
 feature require a schema 2 reader. Arise 0.0.67 cannot restore them.
-Unchanged and freshly captured packages alone still produce schema 1 sets.
+Cleanup sets use schema 3 to sign the world selections and require
+Arise 0.1.8 or later. Other sets without directory updates use schema 1.
 Keep the whole set and its trusted public key. An individual archive
 lacks the updated directory records. Review drift separately for
 each recovery set, including sets captured on resume.

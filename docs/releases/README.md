@@ -1,9 +1,12 @@
 # Releases
 
+[Arise 0.1.8](0.1.8.md) adds scoped dependency cleanup, signed cleanup undo,
+archive sync, and more detailed upgrade previews.
+[Download the release](https://github.com/airencracken/arise/releases/tag/v0.1.8)
+or [install from the overlay](../../README.md#install).
+
 [Arise 0.1.7](0.1.7.md) handles more rebuild cycles, warns when removal
 hooks could lose a library, and adds a choice of ordering rules.
-[Download the release](https://github.com/airencracken/arise/releases/tag/v0.1.7)
-or [install from the overlay](../../README.md#install).
 
 [Arise 0.1.6](0.1.6.md) fixes upgrade and downgrade markers in `arise sync`
 for packages with a live `9999` ebuild.

@@ -3,7 +3,7 @@
 @setfilename arise.info
 @settitle arise -- Gentoo Package Manager
 @documentencoding UTF-8
-@set VERSION 0.1.7
+@set VERSION 0.1.8
 
 @copying
 arise is an experimental recovery-oriented package manager for Gentoo Linux.
@@ -307,9 +307,11 @@ system Git and temporary pack space on the same filesystem.
 arise --repo /var/db/repos/gentoo clean git
 @end example
 
-@item depclean --pretend [@var{atom} ... | --after-deselect @var{world-entry} ...]
+@item depclean --pretend [@var{atom} ... | --since-last-update | --after-deselect @var{world-entry} ...]
 Use installed records to preview cleanup even when @@world cannot update.
-Pass atoms to check just those installed versions. Use @option{--after-deselect}
+Use @option{--since-last-update} to recheck only versions newly orphaned
+by the last recorded complete Arise world update. Missing history stops
+the command. Pass atoms to check just those installed versions. Use @option{--after-deselect}
 with exact world entries to include their unused dependencies. Without
 targets, the preview includes unrelated orphans. Check local scripts and
 services separately. The preview estimates installed file size, historical
@@ -326,6 +328,7 @@ start with @code{arise recover status}.
 @example
 arise --pretend --save-plan ./remove.json remove --with-deps games-engines/minetest
 arise --approve-plan ./remove.json remove --with-deps games-engines/minetest
+arise --pretend depclean --since-last-update
 arise --pretend depclean llvm-core/llvm:19
 @end example
 
@@ -372,6 +375,14 @@ whose signed receipts match the current installed records. Direct world
 selections, new dependency failures or unsafe current ELF removal order
 withhold the separate uninstall preview. Repeat after restoration.
 Use @option{--json} for the complete report.
+
+@item recover undo-cleanup @var{path}
+Preview the signed cleanup set before restoring packages and reselecting
+missing world entries. Later world edits stay in place. A different
+installed version in the same slot stops undo.
+@example
+arise --pretend recover undo-cleanup /path/to/set
+@end example
 
 @item recover restore-set @var{path}
 Restore every verified artifact through journaled package merges while holding

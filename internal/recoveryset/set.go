@@ -21,6 +21,7 @@ import (
 )
 
 const Schema = 1
+const cleanupSchema = 3
 
 type Package struct {
 	VDBEntryPath string
@@ -28,6 +29,7 @@ type Package struct {
 }
 
 type Request struct {
+	Cleanup                  *Cleanup
 	Additions                []Addition
 	VDBDir                   string
 	ReuseSetID               string
@@ -46,6 +48,7 @@ type Request struct {
 }
 
 type Manifest struct {
+	Cleanup            *Cleanup                 `json:"cleanup,omitempty"`
 	Additions          []Addition               `json:"additions,omitempty"`
 	Schema             int                      `json:"schema"`
 	State              string                   `json:"state"`
@@ -119,6 +122,7 @@ func Publish(ctx context.Context, request Request) (string, error) {
 	provenance := requestProvenance(request)
 	objectProvenance := recoveryObjectProvenance(request)
 	manifest := Manifest{
+		Cleanup:   request.Cleanup,
 		Additions: request.Additions, Schema: Schema, State: "complete", SetID: request.SetID,
 		OperationID: request.OperationID, PlanSHA256: request.PlanSHA256, Capture: provenance,
 	}
@@ -168,6 +172,9 @@ func Publish(ctx context.Context, request Request) (string, error) {
 		artifact.CaptureOrder = captureOrder
 		artifact.MovedToSlot = pkg.MovedToSlot
 		manifest.Artifacts = append(manifest.Artifacts, artifact)
+	}
+	if manifest.Cleanup != nil {
+		manifest.Schema = cleanupSchema
 	}
 	sort.Slice(manifest.Artifacts, func(i, j int) bool { return manifest.Artifacts[i].Identity < manifest.Artifacts[j].Identity })
 	privateKey, publicKey, err := loadOrCreateStoreSigner(request.Directory)
@@ -339,7 +346,10 @@ func recoveryObjectProvenance(request Request) binpkg.CaptureProvenance {
 
 func validateManifest(manifest Manifest, expected int) error {
 	planDigest, planErr := hex.DecodeString(manifest.PlanSHA256)
-	if (manifest.Schema != Schema && manifest.Schema != directorySchema) || manifest.State != "complete" || manifest.SetID == "" ||
+	if (manifest.Schema == cleanupSchema) != (manifest.Cleanup != nil) {
+		return fmt.Errorf("recovery set: cleanup record requires schema 3")
+	}
+	if (manifest.Schema != Schema && manifest.Schema != directorySchema && manifest.Schema != cleanupSchema) || manifest.State != "complete" || manifest.SetID == "" ||
 		manifest.OperationID == "" || len(manifest.Artifacts) == 0 || len(manifest.Artifacts) != expected ||
 		planErr != nil || len(planDigest) != sha256.Size {
 		return fmt.Errorf("recovery set: incomplete set manifest")
@@ -358,6 +368,9 @@ func validateManifest(manifest Manifest, expected int) error {
 	}
 	if err := binpkg.ValidateCaptureProvenance(manifest.Capture); err != nil {
 		return fmt.Errorf("recovery set: invalid manifest capture provenance: %w", err)
+	}
+	if err := manifest.Cleanup.validate(manifest.Artifacts); err != nil {
+		return err
 	}
 	if err := validateAdditions(manifest.Additions, ""); err != nil {
 		return err

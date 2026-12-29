@@ -46,7 +46,7 @@ func TestHistoryChangesCapture(t *testing.T) {
 	cfg := resolve.ResolveConfig{Update: true, PortageConfig: policy}
 	result := &resolve.ResolveResult{Verified: true, Install: []resolve.PkgAction{{}}}
 	targets := []string{"@world"}
-	recordWorldUpdate(nil, targets, cfg, result, guard, nodes)
+	recordWorldUpdate(nil, targets, cfg, result, guard, nodes, nil)
 	original, err := upgradehistory.Load(root, "")
 	if err != nil || original == nil || len(original.News) != 1 || original.News["2026-12-01-hit"]["revision"] != "2" {
 		t.Fatalf("%+v %v", original, err)
@@ -55,14 +55,14 @@ func TestHistoryChangesCapture(t *testing.T) {
 	if err != nil || strings.Contains(string(data), "secret-token") || strings.Contains(string(data), "sensitive-url") || strings.Contains(string(data), "touch") {
 		t.Fatal(string(data), err)
 	}
-	recordWorldUpdate(errors.New("interrupted"), targets, cfg, result, guard, nodes)
-	recordWorldUpdate(nil, []string{"cat/old"}, cfg, result, guard, nodes)
+	recordWorldUpdate(errors.New("interrupted"), targets, cfg, result, guard, nodes, nil)
+	recordWorldUpdate(nil, []string{"cat/old"}, cfg, result, guard, nodes, nil)
 	result.DeferredUpdates = &resolve.WorldDeferral{}
-	recordWorldUpdate(nil, targets, cfg, result, guard, nodes)
+	recordWorldUpdate(nil, targets, cfg, result, guard, nodes, nil)
 	result.DeferredUpdates = nil
 	for _, partial := range []resolve.ResolveConfig{{Update: true, Exclude: []string{"cat/pkg"}}, {Update: true, Pretend: true}, {Update: true, Resume: true}, {Update: true, BuildPkgOnly: true}} {
 		partial.PortageConfig = policy
-		recordWorldUpdate(nil, targets, partial, result, guard, nodes)
+		recordWorldUpdate(nil, targets, partial, result, guard, nodes, nil)
 	}
 	after, err := upgradehistory.Load(root, "")
 	if err != nil || after == nil || !original.At.Equal(after.At) {

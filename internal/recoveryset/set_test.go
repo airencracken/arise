@@ -340,7 +340,8 @@ func TestManifestSchemaValidation(t *testing.T) {
 		mutate func(*Manifest)
 	}{
 		{"schema 2 without directory updates", func(value *Manifest) { value.Schema++ }},
-		{"future schema", func(value *Manifest) { value.Schema = directorySchema + 1 }},
+		{"missing cleanup record", func(value *Manifest) { value.Schema = cleanupSchema }},
+		{"future schema", func(value *Manifest) { value.Schema = cleanupSchema + 1 }},
 		{"incomplete state", func(value *Manifest) { value.State = "staging" }},
 		{"plan mismatch", func(value *Manifest) { value.Capture.PlanSHA256 = strings.Repeat("d", 64) }},
 		{"set mismatch", func(value *Manifest) { value.Capture.RecoverySetID = "other" }},

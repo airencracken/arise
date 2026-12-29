@@ -26,7 +26,16 @@ const (
 type Fields map[string]string
 type Rows map[string]Fields
 
+// Cleanup is absent on older snapshots or when either inventory failed.
+// A recorded empty list is a successful update with no new orphans.
+type Cleanup struct {
+	VDB     string   `json:"vdb"`
+	World   string   `json:"world"`
+	Orphans []string `json:"orphans"`
+}
+
 type Snapshot struct {
+	Cleanup   *Cleanup  `json:"cleanup,omitempty"`
 	Version   int       `json:"version"`
 	At        time.Time `json:"at"`
 	Policy    Rows      `json:"policy"`

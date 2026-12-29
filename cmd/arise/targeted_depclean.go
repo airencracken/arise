@@ -7,12 +7,14 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/planadapter"
 	"github.com/airencracken/arise/internal/planvalidate"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/resolve"
+	"github.com/airencracken/arise/internal/upgradehistory"
 	"github.com/airencracken/arise/internal/vdb"
 	"github.com/airencracken/arise/internal/world"
 )
@@ -27,6 +29,7 @@ type cleanupItem struct {
 	Reason     string `json:"reason"`
 }
 type cleanupPreview struct {
+	Update    string        `json:"world_update,omitempty"`
 	Recipes   int           `json:"matched_recipes,omitempty"`
 	Scope     string        `json:"scope,omitempty"`
 	Deselect  []string      `json:"after_deselect,omitempty"`
@@ -171,6 +174,9 @@ func (p cleanupPreview) removals() ([]resolve.PkgAction, error) {
 func (p cleanupPreview) print() {
 	heading := "Targeted cleanup preview"
 	switch p.Scope {
+	case "since-last-update":
+		heading = "New orphans from the world update at " + p.Update
+		fmt.Println("Only packages orphaned by that recorded update are candidates. Current protections still apply.")
 	case "installed":
 		heading = "System-wide cleanup preview"
 		fmt.Println("This includes older orphans. To isolate one change, use arise --pretend depclean --after-deselect CATEGORY/PACKAGE.")
@@ -259,11 +265,53 @@ func selectCleanup(ctx context.Context, args []string, pkgs []vdb.Package, cfg *
 		}
 		return installedCleanupPreview(ctx, pkgs, cfg, args[1:])
 	}
-	targets, err := resolveUninstallTargets(*vdbDir, args)
-	if err != nil {
-		return cleanupPreview{}, err
+	var targets []string
+	var update string
+	if args[0] == "--since-last-update" {
+		if len(args) != 1 {
+			return cleanupPreview{}, fmt.Errorf("--since-last-update cannot be combined with other targets")
+		}
+		snapshot, err := upgradehistory.Load(commandEnv("ROOT", "/"), targetPrefix())
+		if err != nil {
+			return cleanupPreview{}, err
+		}
+		if snapshot == nil || snapshot.Cleanup == nil || snapshot.Cleanup.Orphans == nil || snapshot.Cleanup.VDB != *vdbDir || snapshot.Cleanup.World != *worldFile {
+			return cleanupPreview{}, fmt.Errorf("no matching orphan list from a completed Arise @world update. Review arise audit cleanup for system-wide candidates")
+		}
+		update = snapshot.At.Format(time.RFC3339Nano)
+		// Never pass an empty list back through argument parsing. It means
+		// no candidates here, whereas bare depclean means every orphan.
+		wanted := map[string]bool{}
+		for _, id := range snapshot.Cleanup.Orphans {
+			if _, ok := snapshot.Installed[id]; !ok {
+				return cleanupPreview{}, fmt.Errorf("inconsistent orphan history for %q", id)
+			}
+			wanted[id] = true
+		}
+		for _, pkg := range pkgs {
+			id := pkg.CPV()
+			row := snapshot.Installed[id]
+			if wanted[id] && row["slot"] == historySlot(pkg.Slot, pkg.Subslot) && row["repository"] == pkg.Repository {
+				targets = append(targets, id)
+			}
+		}
+	} else {
+		var err error
+		targets, err = resolveUninstallTargets(*vdbDir, args)
+		if err != nil {
+			return cleanupPreview{}, err
+		}
 	}
-	g, err := planvalidate.NewCleanupGraph(planadapter.InstalledState(pkgs), targets)
+	var g *planvalidate.CleanupGraph
+	var err error
+	installed := planadapter.InstalledState(pkgs)
+	if update != "" {
+		// A historical list must still protect every current matching
+		// provider, just like the system-wide check that produced it.
+		g, err = planvalidate.NewInstalledCleanupGraph(installed)
+	} else {
+		g, err = planvalidate.NewCleanupGraph(installed, targets)
+	}
 	if err != nil {
 		return cleanupPreview{}, err
 	}
@@ -274,5 +322,8 @@ func selectCleanup(ctx context.Context, args []string, pkgs []vdb.Package, cfg *
 	p, err := previewCleanup(ctx, pkgs, g, targets, cfg, nil)
 	p.Recipes = n
 	p.Scope = "targeted"
+	if update != "" {
+		p.Scope, p.Update = "since-last-update", update
+	}
 	return p, err
 }

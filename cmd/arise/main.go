@@ -26,7 +26,7 @@ import (
 )
 
 // version is replaced by release builds with -ldflags "-X main.version=...".
-var version = "0.1.7"
+var version = "0.1.8"
 var commandContext = context.Background()
 var stdoutIsTerminal = func() bool { return term.IsTerminal(int(os.Stdout.Fd())) }
 
@@ -271,24 +271,11 @@ func main() {
 		os.Exit(2)
 	}
 	if *deselectArg != "" {
-		if err := checkPrefixCommand("deselect", nil); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(2)
-		}
 		if len(args) > 0 {
 			fmt.Fprintln(os.Stderr, "--deselect: unexpected additional arguments")
 			os.Exit(2)
 		}
-		if *jsonOutput && !*pretend {
-			fmt.Fprintln(os.Stderr, "deselect: --json requires --pretend")
-			os.Exit(2)
-		}
-		if err := applyCommandPreferences("deselect", nil, explicitFlags(flag.CommandLine)); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(2)
-		}
-		runDeselect(*deselectArg)
-		return
+		args = []string{"deselect", *deselectArg}
 	}
 
 	if args[0] == "help" {
@@ -307,6 +294,10 @@ func main() {
 		if writeCommandHelp(os.Stdout, cmd) {
 			return
 		}
+	}
+	if err := checkInstallModes(cmd); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
 	}
 	var optionErr error
 	cmdArgs, optionErr = commandPretendArgs(cmd, cmdArgs, pretend)
@@ -331,10 +322,6 @@ func main() {
 		return
 	}
 	if err := checkPrefixCommand(cmd, cmdArgs); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(2)
-	}
-	if err := checkRemovalMode(cmd); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
@@ -867,4 +854,13 @@ func commandPretendArgs(cmd string, args []string, preview *bool) ([]string, err
 		}
 	}
 	return operands, nil
+}
+
+// Only the install dispatcher implements these modes. Reject them before
+// any other command, including a legacy alias, can perform a default write.
+func checkInstallModes(command string) error {
+	if command != "install" && (*preflightOnly || *fetchOnly || *buildPkgOnly || *onlydeps) {
+		return fmt.Errorf("%s: --preflight-only, --fetchonly, --buildpkgonly, and --onlydeps are install options. Use --pretend for commands that support previews", command)
+	}
+	return nil
 }

@@ -439,3 +439,63 @@ func TestRestoreReconstructsSelectedSources(t *testing.T) {
 		t.Fatal("accepted missing package directory")
 	}
 }
+
+func TestCleanupUndoRequiresSignedMatchingScopeAndAllMerges(t *testing.T) {
+	base := t.TempDir()
+	root := filepath.Join(base, "root")
+	vdb := createInstalledFixture(t, base, root, "app-misc", "demo", "1", "usr/bin/demo")
+	path := filepath.Join(root, "world")
+	if err := os.WriteFile(path, []byte("# unchanged\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	req := validRequest(base, root, []Package{{VDBEntryPath: vdb}})
+	db := filepath.Join(base, "vdb")
+	req.Cleanup = &Cleanup{World: path, VDB: db, Entries: []string{"app-misc/demo:0"}}
+	set, err := Publish(t.Context(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := RestoreRequest{SetPath: set, RootDir: root, VDBDir: db, WorldFile: path, JournalDir: filepath.Join(base, "journal"), CurrentConfiguration: req.ConfigurationFingerprint, CurrentRepository: req.RepositoryFingerprint}
+	plan, err := InspectRestore(r)
+	if err != nil || plan.Cleanup != nil {
+		t.Fatal(plan, err)
+	}
+	r.UndoCleanup = true
+	r.WorldFile += ".wrong"
+	if _, err := InspectRestore(r); err == nil {
+		t.Fatal("accepted different world")
+	}
+	r.WorldFile = path
+	injected := errors.New("merge failed")
+	r.Merge = func(context.Context, string, merge.MergeConfig) error { return injected }
+	if err := Restore(t.Context(), r); !errors.Is(err, injected) {
+		t.Fatal(err)
+	}
+	if got, err := os.ReadFile(path); err != nil || string(got) != "# unchanged\n" {
+		t.Fatal(string(got), err)
+	}
+	manifest := filepath.Join(set, "manifest.json")
+	raw, err := os.ReadFile(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(manifest, []byte(strings.Replace(string(raw), "app-misc/demo:0", "app-misc/demo", 1)), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := InspectRestore(r); err == nil || !strings.Contains(err.Error(), "signature") {
+		t.Fatal(err)
+	}
+}
+
+func TestUndoDoesNotReplaceLaterVersion(t *testing.T) {
+	base := t.TempDir()
+	createInstalledFixture(t, base, filepath.Join(base, "root"), "app-misc", "demo", "2", "usr/bin/demo")
+	r := RestoreRequest{VDBDir: filepath.Join(base, "vdb"), UndoCleanup: true}
+	artifacts := []Artifact{{CPV: "app-misc/demo-1", Slot: "0"}}
+	if err := r.checkSlots(artifacts); err == nil || !strings.Contains(err.Error(), "would replace") {
+		t.Fatal(err)
+	}
+	if err := checkRestoreSlots(r.VDBDir, artifacts); err != nil {
+		t.Fatal(err)
+	}
+}

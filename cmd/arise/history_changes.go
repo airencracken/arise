@@ -31,12 +31,15 @@ import (
 
 // Record the final locked inventory and the inputs used by the solver.
 // Never infer a complete world update from the last package in a resume.
-func recordWorldUpdate(err error, targets []string, cfg resolve.ResolveConfig, result *resolve.ResolveResult, guard *packageMutationGuard, nodes graph.ResolverNodes) {
+func recordWorldUpdate(err error, targets []string, cfg resolve.ResolveConfig, result *resolve.ResolveResult, guard *packageMutationGuard, nodes graph.ResolverNodes, orphans []string) {
 	if err != nil || !isWorldBaseline(targets, cfg, result) {
 		return
 	}
 	s, err := upgradeSnapshot(commandContext, cfg.PortageConfig, guard.installed, guard.snapshot.configEntries, nodes, nil)
 	if err == nil {
+		if orphans != nil {
+			s.Cleanup = &upgradehistory.Cleanup{VDB: *vdbDir, World: *worldFile, Orphans: orphans}
+		}
 		err = upgradehistory.Save(commandEnv("ROOT", "/"), targetPrefix(), s)
 	}
 	if err != nil {

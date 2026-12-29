@@ -162,7 +162,12 @@ func executeUninstall(repoDir string, vdbPaths []string, saved map[string]*rebui
 	if err != nil {
 		return fmt.Errorf("fingerprint repository identity: %v", err)
 	}
-	recoveryPath, err := publishUninstallRecoverySet(context.Background(), vdbPaths, recoveryset.Request{
+	var undo *recoveryset.Cleanup
+	if cleanup != nil {
+		undo = &recoveryset.Cleanup{World: *worldFile, VDB: *vdbDir, Entries: cleanup.entries}
+	}
+	recoveryPath, err := publishUninstallRecoverySet(commandContext, vdbPaths, recoveryset.Request{
+		Cleanup:           undo,
 		RequireRestorable: cleanup != nil,
 		Directory:         filepath.Join(*binpkgDir, ".arise-recovery"),
 		SetID:             recoverySetID, OperationID: recoverySetID, PlanSHA256: planSHA256,
@@ -181,6 +186,10 @@ func executeUninstall(repoDir string, vdbPaths []string, saved map[string]*rebui
 	}
 	history := beginHistory("uninstall", len(vdbPaths))
 	for index, path := range vdbPaths {
+		if err := commandContext.Err(); err != nil {
+			finishHistory(history, err)
+			return errors.Join(fmt.Errorf("interrupted after %d committed removals: %w", index, err), markRecoverySetOutcome(recoveryPath, err))
+		}
 		cpv := result.Uninstall[index].Atom.CPV()
 		history.Package(index+1, "uninstall", cpv, false)
 		rebuildCfg := buildRebuildConfig(repoDir, 0, nil, nil)
@@ -247,6 +256,9 @@ func executeUninstall(repoDir string, vdbPaths []string, saved map[string]*rebui
 			finishHistory(history, err)
 			return errors.Join(fmt.Errorf("packages removed, check world and recovery set %s: %w", recoveryPath, err), markRecoverySetOutcome(recoveryPath, err))
 		}
+	}
+	if cleanup != nil {
+		fmt.Printf("To preview undo, run arise --pretend recover undo-cleanup %q\n", recoveryPath)
 	}
 	finishHistory(history, nil)
 	if err := markRecoverySetOutcome(recoveryPath, nil); err != nil {

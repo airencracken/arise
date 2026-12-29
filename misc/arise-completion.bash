@@ -8,7 +8,7 @@ _arise() {
 
     local commands="sync index install uninstall unmerge remove select deselect recover rescue query state search installed info inspect profile history audit perl-cleaner python-cleaner maintain bug-report dispatch-conf quickpkg clean depclean prune env-update ldconfig config news preserved-rebuild revdep-rebuild bench doctor plan-diff why simulate solve"
 
-    local audit_sub="world binary python perl"
+    local audit_sub="world binary python perl cleanup dependencies plan"
     local doctor_sub="health rescue portage linkage storage vdb deps llvm package-use package-policy world all"
     local news_sub="list read display plan"
 
@@ -241,11 +241,17 @@ _arise() {
                 _filedir
             fi
             ;;
-        sync|index|state|bug-report|depclean|prune|env-update|ldconfig|preserved-rebuild|revdep-rebuild|bench)
+        depclean)
+            COMPREPLY=($(compgen -W "--pretend --since-last-update --after-deselect" -- "$cur"))
+            ;;
+        sync|index|state|bug-report|prune|env-update|ldconfig|preserved-rebuild|revdep-rebuild|bench)
             _arise_flags
             ;;
         recover)
-            COMPREPLY=($(compgen -W "status rollback --all-active" -- "$cur"))
+            case "$prev" in
+                inspect-set|plan-rollback|restore-set|undo-cleanup|verify-set) _filedir -d ;;
+                *) COMPREPLY=($(compgen -W "status rollback --all-active inspect-set plan-rollback restore-set undo-cleanup verify-set prune-sets" -- "$cur")) ;;
+            esac
             ;;
     esac
     return 0

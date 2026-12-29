@@ -22,9 +22,11 @@ import (
 	"github.com/airencracken/arise/internal/merge"
 	"github.com/airencracken/arise/internal/oplock"
 	"github.com/airencracken/arise/internal/vdb"
+	"github.com/airencracken/arise/internal/world"
 )
 
 type RestorePlan struct {
+	Cleanup                    *Cleanup                `json:"undo_cleanup,omitempty"`
 	Schema                     int                     `json:"schema"`
 	SetID                      string                  `json:"set_id"`
 	OperationID                string                  `json:"operation_id"`
@@ -37,6 +39,8 @@ type RestorePlan struct {
 }
 
 type RestoreRequest struct {
+	UndoCleanup                      bool
+	WorldFile                        string
 	ConfigurationDir, RepositoryDir  string
 	SetPath                          string
 	RootDir                          string
@@ -97,6 +101,12 @@ func inspectRestore(request RestoreRequest, manifest *Manifest) (*RestorePlan, e
 		Artifacts: artifacts, CurrentConfiguration: request.CurrentConfiguration,
 		CurrentRepository: request.CurrentRepository,
 	}
+	if request.UndoCleanup {
+		if err := request.checkCleanup(manifest.Cleanup); err != nil {
+			return nil, err
+		}
+		plan.Cleanup = manifest.Cleanup
+	}
 	if manifest.Capture.ConfigurationFingerprint != request.CurrentConfiguration {
 		plan.Drift = append(plan.Drift, "Portage configuration fingerprint differs from capture")
 	}
@@ -127,7 +137,7 @@ func inspectRestore(request RestoreRequest, manifest *Manifest) (*RestorePlan, e
 		}
 	}
 	if request.VDBDir != "" {
-		if err := checkRestoreSlots(request.VDBDir, artifacts); err != nil {
+		if err := request.checkSlots(artifacts); err != nil {
 			return nil, err
 		}
 	}
@@ -171,7 +181,17 @@ func Restore(ctx context.Context, request RestoreRequest) error {
 	}
 	// The preview may be stale. Check every replacement under the VDB lock
 	// before recording a rollback or merging the first artifact.
-	if err := checkRestoreSlots(request.VDBDir, plan.Artifacts); err != nil {
+	if request.UndoCleanup && len(plan.Cleanup.Entries) > 0 {
+		selection, err := oplock.TryAcquirePath(request.WorldFile)
+		if err != nil {
+			return err
+		}
+		defer selection.Release()
+		if err := request.checkCleanup(plan.Cleanup); err != nil {
+			return err
+		}
+	}
+	if err := request.checkSlots(plan.Artifacts); err != nil {
 		return err
 	}
 	if err := ctx.Err(); err != nil {
@@ -241,6 +261,11 @@ func Restore(ctx context.Context, request RestoreRequest) error {
 			return restoreErr
 		}
 	}
+	if request.UndoCleanup && len(plan.Cleanup.Entries) > 0 {
+		if err := world.ChangeSelectionsLocked(request.RootDir, request.JournalDir, request.WorldFile, plan.Cleanup.Entries, true); err != nil {
+			return fmt.Errorf("packages restored but world update failed: %w", err)
+		}
+	}
 	if err := MarkStatus(request.SetPath, StatusPendingVerification, ""); err != nil {
 		return fmt.Errorf("recovery set: packages restored but status update failed: %w", err)
 	}
@@ -248,13 +273,23 @@ func Restore(ctx context.Context, request RestoreRequest) error {
 }
 
 func checkRestoreSlots(vdbDir string, artifacts []Artifact) error {
+	return (RestoreRequest{VDBDir: vdbDir}).checkSlots(artifacts)
+}
+
+func (r RestoreRequest) checkSlots(artifacts []Artifact) error {
+	vdbDir := r.VDBDir
 	for _, artifact := range artifacts {
 		parsed, err := atom.Parse("=" + artifact.CPV)
 		if err != nil || parsed.Version == nil || artifact.Slot == "" {
 			return fmt.Errorf("recovery set: invalid restore identity %s", artifact.CPV)
 		}
-		if _, err := restoreReplacementForMove(vdbDir, parsed.Category, parsed.Package, artifact.Slot, filepath.Join(vdbDir, artifact.CPV), artifact.MovedToSlot); err != nil {
+		target := filepath.Join(vdbDir, artifact.CPV)
+		existing, err := restoreReplacementForMove(vdbDir, parsed.Category, parsed.Package, artifact.Slot, target, artifact.MovedToSlot)
+		if err != nil {
 			return err
+		}
+		if r.UndoCleanup && existing != "" && existing != target {
+			return fmt.Errorf("undo would replace %s with %s. Review recover restore-set separately", existing, artifact.CPV)
 		}
 	}
 	return nil
@@ -351,6 +386,7 @@ func restoreVDBMetadata(manifest *binpkg.RecoveryManifest) (map[string]string, [
 
 func restoreApprovalSHA256(plan RestorePlan) (string, error) {
 	document := struct {
+		Cleanup                    *Cleanup                `json:"undo_cleanup,omitempty"`
 		Schema                     int                     `json:"schema"`
 		SetID                      string                  `json:"set_id"`
 		OperationID                string                  `json:"operation_id"`
@@ -360,7 +396,7 @@ func restoreApprovalSHA256(plan RestorePlan) (string, error) {
 		CurrentRepository          binpkg.InputFingerprint `json:"current_repository"`
 		ReconstructedSourcesSHA256 string                  `json:"reconstructed_sources_sha256,omitempty"`
 	}{
-		Schema: plan.Schema, SetID: plan.SetID, OperationID: plan.OperationID,
+		Cleanup: plan.Cleanup, Schema: plan.Schema, SetID: plan.SetID, OperationID: plan.OperationID,
 		Artifacts: plan.Artifacts, Drift: plan.Drift,
 		CurrentConfiguration: plan.CurrentConfiguration, CurrentRepository: plan.CurrentRepository,
 		ReconstructedSourcesSHA256: plan.ReconstructedSourcesSHA256,

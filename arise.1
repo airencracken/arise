@@ -574,10 +574,12 @@ arise \-\-repo /var/db/repos/gentoo clean git
 .fi
 
 .TP
-\fBdepclean \-\-pretend\fR [\fIatom\fR ... | \fB\-\-after\-deselect\fR \fIworld-entry\fR ...]
+\fBdepclean \-\-pretend\fR [\fIatom\fR ... | \fB\-\-since\-last\-update\fR | \fB\-\-after\-deselect\fR \fIworld-entry\fR ...]
 Preview orphans using installed records even when a world update fails.
 An atom limits the preview to installed matches. To see which dependencies
 would also become unused, simulate dropping an exact world entry.
+Use \fB\-\-since\-last\-update\fR to recheck only the versions newly orphaned
+by the last recorded complete Arise world update. Missing history stops the command.
 Without targets, the preview includes unrelated orphans.
 Check services and local scripts separately. The preview estimates logical
 bytes, compile and merge times, and local binary availability.
@@ -592,6 +594,7 @@ entries change only after all removals succeed. On interruption, check
 .nf
 arise \-\-pretend \-\-save\-plan ./remove.json remove \-\-with\-deps games\-engines/minetest
 arise \-\-approve\-plan ./remove.json remove \-\-with\-deps games\-engines/minetest
+arise \-\-pretend depclean \-\-since\-last\-update
 arise \-\-pretend depclean llvm\-core/llvm:19
 .fi
 
@@ -637,6 +640,11 @@ system. Compare projected runtime findings with and without additions
 whose signed receipts match the current installed records. Direct world
 selections, new dependency failures or unsafe current ELF removal order
 withhold the separate uninstall preview. Repeat after restoration.
+.TP
+\fBrecover undo-cleanup\fR \fIpath\fR
+Restore saved packages and reselect missing world entries. Other world
+edits remain intact. A different installed version in the same slot stops undo.
+Preview with \fBarise \-\-pretend recover undo-cleanup /path/to/set\fR.
 .TP
 \fBrecover restore-set\fR \fIpath\fR
 Restore every verified artifact through journaled package merges while holding

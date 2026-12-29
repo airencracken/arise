@@ -169,7 +169,7 @@ update. If present, `packages` lists the omitted package versions and
 that requires every update should stop if this field is present. The
 approval digest covers the deferred versions and reasons.
 
-Depclean returns `scope` (`targeted`, `installed`, or `after-deselect`),
+Depclean returns `scope` (`targeted`, `installed`, `since-last-update`, or `after-deselect`),
 `results` in proposed removal order, `protected` with retention reasons,
 `targets` with exact proposed versions, and `dependency_findings_before`
 and `dependency_findings_after` for the installed state. `after_deselect`
@@ -180,6 +180,11 @@ and `plan_sha256` to identify a reviewable plan. An empty proposal or
 `blocker` provides no approval. `impact` estimates costs separately from
 the approval digest. Execution repeats verification and can still refuse
 unusable removal hooks, state changes, or incomplete recovery backups.
+
+For `since-last-update`, `world_update` is the recorded UTC timestamp.
+A preview of `recover undo-cleanup PATH` includes `undo_cleanup` with
+`world`, `vdb`, and `entries` to reselect. An empty or null list leaves
+the world file unchanged.
 
 In an install or update preview, `actions[].phase_env_repair` marks
 reinstalls with an incompatible Arise build marker. Other rebuild reasons

@@ -20,10 +20,11 @@ type worldHealth struct {
 	processes map[int]restartneeded.Process
 	stale     []restartneeded.Process
 	world     bool
+	quiet     bool
 }
 
 func beginWorldHealth(ctx context.Context, targets []string, cfg resolve.ResolveConfig, root string) worldHealth {
-	h := worldHealth{world: cfg.Update && slices.Contains(targets, "@world") && !cfg.Quiet && !cfg.BuildPkgOnly}
+	h := worldHealth{world: cfg.Update && slices.Contains(targets, "@world") && !cfg.BuildPkgOnly, quiet: cfg.Quiet}
 	if h.world {
 		h.before, h.err = planDepclean(ctx, nil)
 	}
@@ -38,7 +39,7 @@ func (h *worldHealth) checkProcesses(success bool) {
 		return
 	}
 	now := restartneeded.Snapshot("/proc")
-	if h.world && success {
+	if h.world && success && !h.quiet {
 		for pid, p := range now {
 			if pid != os.Getpid() && strings.HasSuffix(p.Executable, " (deleted)") {
 				h.stale = append(h.stale, p)
@@ -74,10 +75,14 @@ func newlyOrphaned(before, after cleanupPreview) []string {
 	return added
 }
 
-func (h worldHealth) report(ctx context.Context, w io.Writer) {
+func (h worldHealth) report(ctx context.Context, w io.Writer) []string {
 	if !h.world {
-		return
+		return nil
 	}
+	if h.quiet {
+		w = io.Discard
+	}
+	var added []string
 	fmt.Fprintln(w, "\nAfter the world update")
 	after, err := planDepclean(ctx, nil)
 	if err != nil {
@@ -91,7 +96,7 @@ func (h worldHealth) report(ctx context.Context, w io.Writer) {
 		if h.err != nil {
 			fmt.Fprintf(w, "  Cannot identify new orphans. Before the update, %s. Review arise audit cleanup.\n", reportText(h.err.Error()))
 		} else {
-			added := newlyOrphaned(h.before, after)
+			added = append([]string{}, newlyOrphaned(h.before, after)...)
 			fmt.Fprintf(w, "  Newly orphaned packages %d.\n", len(added))
 			if len(added) > 0 {
 				fmt.Fprint(w, "  Review with arise --pretend depclean")
@@ -109,4 +114,5 @@ func (h worldHealth) report(ctx context.Context, w io.Writer) {
 			fmt.Fprint(w, restartneeded.Warning(h.stale, *verbose))
 		}
 	}
+	return added
 }

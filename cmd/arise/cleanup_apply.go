@@ -4,14 +4,13 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
-	"errors"
+
 	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 
-	"github.com/airencracken/arise/internal/journal"
 	"github.com/airencracken/arise/internal/oplock"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/rebuild"
@@ -250,24 +249,8 @@ func (c *cleanupCommit) finish() error {
 	if now != c.before {
 		return fmt.Errorf("world changed during removal")
 	}
-	root := commandEnv("ROOT", "/")
-	var j *journal.Journal
-	if root == "/" {
-		j, err = journal.BeginLiveRoot(*journalDir)
-	} else {
-		j, err = journal.Begin(*journalDir, root)
-	}
-	if err != nil {
+	if err := world.ChangeSelectionsLocked(commandEnv("ROOT", "/"), *journalDir, *worldFile, c.entries, false); err != nil {
 		return err
-	}
-	if err = j.Capture(*worldFile); err == nil {
-		err = world.DeselectLocked(*worldFile, c.entries)
-	}
-	if err == nil {
-		err = j.Commit()
-	}
-	if err != nil {
-		return errors.Join(err, j.Rollback())
 	}
 	fmt.Printf("Removed from world after successful cleanup: %s\n", reportText(strings.Join(c.entries, ", ")))
 	return nil

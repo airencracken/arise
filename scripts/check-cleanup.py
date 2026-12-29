@@ -45,6 +45,14 @@ pkg_postrm() {
     run(["/arise", "index"], 0)
     run(["/arise", "install", app, other], 0)
     run(["/arise", "deselect", other], 0)
+    original = world.read_bytes()
+    payload = root / "opt/arise-test/alpha.o"
+    before = payload.read_bytes()
+    for command in [["deselect", app], ["--deselect", app], ["select", other],
+                    ["remove", app], ["unmerge", app], ["depclean"], ["recover", "rollback", "--all-active"]]:
+        run(["/arise", "--preflight-only", *command], 2)
+        assert world.read_bytes() == original and payload.read_bytes() == before
+        assert (db / (app + "-1")).exists()
     dep = db / (other + "-1") / "RDEPEND"
     write(dep, "app-misc/missing\n")
     run(["/arise", *remove], 1)
@@ -78,7 +86,15 @@ pkg_postrm() {
     path, = [line.split()[-1] for line in out.splitlines()
              if line.startswith("Published complete pre-removal recovery set ")]
     run(["/arise", "--pretend", "recover", "restore-set", path], 0)
-    run(["/arise", "recover", "restore-set", path], 0)
+    if not kill:
+        write(world, "# edited after cleanup\n" + other)
+    old = world.read_bytes()
+    undo = ["recover", "undo-cleanup", path]
+    preview = json.loads(run(["/arise", "--json", "--pretend", *undo], 0))
+    assert preview["undo_cleanup"]["entries"] == [app] and world.read_bytes() == old
+    run(["/arise", *undo], 0)
+    assert world.read_text() == (app + "\n" if kill else "# edited after cleanup\n" + other + "\n" + app + "\n")
+    assert payload.read_bytes() == before
     assert all((db / (p + "-1")).exists() for p in packages)
     print("Verified interrupted cleanup and recovery" if kill else
           "Verified scope, stale approval refusal, cleanup on a broken root, and restoration")
@@ -97,11 +113,18 @@ def check_world(root, binary):
     run(["/arise", "index"], 0)
     result = run(["/arise", "-uDN", "@world"], 0)
     assert "Newly orphaned packages 1." in result and "arise --pretend depclean =" + private + "-1" in result, result
-    for args, name in [([private], private), ([], other)]:
+    since = ["depclean", "--since-last-update"]
+    run(["/arise", "--pretend", *since, other], 1)
+    for args, name in [(["--since-last-update"], private), ([], other)]:
         command = ["depclean", *args]
         plan = json.loads(run(["/arise", "--json", "--pretend", *command], 0))
         assert plan["targets"] == ["=" + name + "-1"], plan
+        if args:
+            assert plan["scope"] == "since-last-update" and plan["world_update"]
+            run(["/arise", "--approve-plan-sha256", plan["plan_sha256"], "depclean"], 1)
         run(["/arise", "--approve-plan-sha256", plan["plan_sha256"], *command], 0)
+        again = json.loads(run(["/arise", "--pretend", "--json", *since], 0))
+        assert again["targets"] == [] and not again["complete"], again
         assert not (root / "var/db/pkg" / (name + "-1")).exists()
         assert (root / "var/lib/portage/world").read_text().strip() == app
     print("Verified world update, new orphan detection, targeted cleanup, and full cleanup")

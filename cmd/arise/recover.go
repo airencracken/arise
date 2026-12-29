@@ -58,9 +58,10 @@ func runRecover(args []string) {
 			reportCount(len(result.Removed), "verified recovery set"), reportCount(len(result.RemovedObjects), "unreferenced object"), reportCount(len(result.Preserved), "set"))
 		return
 	}
-	if len(args) == 2 && (args[0] == "inspect-set" || args[0] == "restore-set" || args[0] == "plan-rollback") {
+	if len(args) == 2 && (args[0] == "inspect-set" || args[0] == "restore-set" || args[0] == "undo-cleanup" || args[0] == "plan-rollback") {
 		root := commandEnv("ROOT", "/")
 		request := recoveryset.RestoreRequest{
+			UndoCleanup: args[0] == "undo-cleanup", WorldFile: *worldFile,
 			SetPath: args[1], RootDir: root, VDBDir: *vdbDir, JournalDir: *journalDir,
 			WorkDir:          filepath.Join(*workDir, "restore"),
 			ConfigurationDir: *portageConfigRoot, RepositoryDir: *repoPath,
@@ -99,7 +100,13 @@ func runRecover(args []string) {
 			for _, artifact := range plan.Artifacts {
 				fmt.Printf("  %s\n", reportText(artifact.Identity))
 			}
-			fmt.Println("Restoring these packages leaves new installations in place.")
+			if plan.Cleanup != nil {
+				for _, entry := range plan.Cleanup.Entries {
+					fmt.Printf("  Ensure selected in world  %s\n", reportText(entry))
+				}
+			} else {
+				fmt.Println("Restoring these packages leaves new installations in place.")
+			}
 			for _, drift := range plan.Drift {
 				fmt.Printf("Changed since capture  %s\n", reportText(drift))
 			}
@@ -138,7 +145,7 @@ func runRecover(args []string) {
 		return
 	}
 	if args[0] != "rollback" || len(args) != 2 {
-		fmt.Fprintln(os.Stderr, "Usage: arise recover status | arise recover rollback <journal-id> | arise recover rollback --all-active | arise recover inspect-set <path> | arise recover plan-rollback <path> | arise recover restore-set <path> | arise recover verify-set <path> | arise recover prune-sets <keep>")
+		fmt.Fprintln(os.Stderr, "Usage: arise recover status | arise recover rollback <journal-id> | arise recover rollback --all-active | arise recover inspect-set <path> | arise recover plan-rollback <path> | arise recover restore-set <path> | arise recover undo-cleanup <path> | arise recover verify-set <path> | arise recover prune-sets <keep>")
 		os.Exit(2)
 	}
 	if err := recoverJournals(args[1], *pretend); err != nil {

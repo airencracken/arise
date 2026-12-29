@@ -61,7 +61,7 @@ bootstrap the replacement using Portage:
 
 ```sh
 emaint sync -r arise-overlay
-emerge -1 =sys-apps/arise-0.1.7
+emerge -1 =sys-apps/arise-0.1.8
 arise index
 ```
 
@@ -94,14 +94,15 @@ the overlay. Installing Arise does not refresh that index automatically.
 | [Compare cached and hosted binaries](docs/history.md#compare-binary-packages) | `arise audit binary --binaries --binhost configured firefox` |
 | [Find a missing intermediate version](docs/stuck-updates.md#find-a-missing-intermediate-version) in local Git history | `arise rescue history =app-misc/tool-3` |
 | [Remove an app and review only its unused dependencies](docs/rescue.md#preview-targeted-cleanup) | `arise --pretend remove --with-deps games-engines/minetest` |
+| Review new orphans from the last recorded world update | `arise --pretend depclean --since-last-update` |
+| Preview restoring a cleanup and its world entries | `arise --pretend recover undo-cleanup PATH` |
 | Check which packages still need a slot | `arise why --keep dev-lang/python:3.12` |
 | Rank orphans and protected retired slots by size | `arise audit cleanup` |
 | Check for missing installed dependency declarations | `arise audit dependencies` |
 | Check shared libraries without running installed programs | `arise doctor linkage` |
 | Check for an interrupted transaction | `arise recover status` |
 
-The new `remove --with-deps`, `why --keep`, `audit cleanup`, and
-`audit dependencies` commands require the development build.
+Cleanup requires approval of an exact preview and saves a signed recovery set before removal.
 
 Put global options before the command. Use `--ask` to confirm an install.
 Without `--ask` or `--pretend`, Arise can apply a verified plan immediately.
