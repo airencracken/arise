@@ -12,7 +12,7 @@ type commandHelpEntry struct {
 }
 
 var commandHelp = map[string]commandHelpEntry{
-	"sync":              {"arise sync [repository...]", "Synchronize repositories and refresh the resolver index."},
+	"sync":              {"arise sync [repository...]", "Synchronize repositories and refresh the resolver index. Set sync-type in repos.conf to git, rsync, zipfile, tarball, or webrsync. Set sync-openpgp-key-path to verify signed archives. Webrsync requires signed daily snapshots. Use an empty location for a new archive overlay."},
 	"index":             {"arise index", "Refresh the index and reevaluate missing or stale metadata."},
 	"install":           {"arise install [--effort LEVEL] [options] <atom|set>...", "Resolve and install packages. --effort controls advice on conflicts only."},
 	"uninstall":         {"arise uninstall [options] <name|atom>...", "Verify and remove matching installed packages. Use --pretend to review the order. Consumers may move ahead of their providers. Short names must be unambiguous. Atoms may restrict version, slot, or repository."},

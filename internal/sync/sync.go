@@ -2,6 +2,7 @@ package sync
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"io"
@@ -28,11 +29,11 @@ var (
 
 // SyncConfig holds configuration for syncing a repository.
 type SyncConfig struct {
-	// RepoURL is the URL of the remote repository (git clone URL or rsync URL).
+	Archive ArchiveOptions
+	// RepoURL is the URL of the remote repository.
 	RepoURL string
 
-	// SyncType selects the configured transport. Empty and "git" use the Git
-	// path; "rsync" bypasses Git probing and invokes rsync directly.
+	// SyncType selects the configured transport. Empty defaults to Git.
 	SyncType string
 
 	// TargetDir is the local directory to sync into.
@@ -165,7 +166,7 @@ func (c SyncConfig) progress(stage, detail string) {
 
 // Sync clones a fresh repository or updates an existing one. The in-process
 // Git transport is primary; the system Git executable is a compatibility
-// fallback. Rsync is used only when explicitly configured.
+// fallback. Other transports require an explicit sync type.
 func Sync(ctx context.Context, cfg SyncConfig) error {
 	cfg.defaults()
 
@@ -174,6 +175,14 @@ func Sync(ctx context.Context, cfg SyncConfig) error {
 	}
 	if err := ctx.Err(); err != nil {
 		return err
+	}
+	transport := strings.ToLower(strings.TrimSpace(cfg.SyncType))
+	switch transport {
+	case "zipfile", "zip":
+		return syncArchive(ctx, cfg, true)
+	case "tarball", "tar", "tarfile", "webrsync":
+		cfg.SyncType = transport
+		return syncArchive(ctx, cfg, false)
 	}
 	if isGitRepo(cfg.TargetDir) {
 		lock, err := oplock.LockRepository(cfg.TargetDir)
@@ -185,7 +194,7 @@ func Sync(ctx context.Context, cfg SyncConfig) error {
 	if err := repairExistingRepositoryAccess(cfg.TargetDir); err != nil {
 		return err
 	}
-	switch strings.ToLower(strings.TrimSpace(cfg.SyncType)) {
+	switch transport {
 	case "rsync":
 		if err := syncRsync(ctx, cfg); err != nil {
 			return err
@@ -496,7 +505,7 @@ func packageEbuildPath(cp, version string) string {
 }
 
 func descriptionFromMetadata(content string) string {
-	for _, line := range strings.Split(content, "\n") {
+	for line := range strings.SplitSeq(content, "\n") {
 		key, value, ok := strings.Cut(strings.TrimSpace(line), "=")
 		if !ok || key != "DESCRIPTION" {
 			continue
@@ -859,7 +868,9 @@ func snapshotRepositoryEbuilds(root string) (repositoryEbuildSnapshot, error) {
 		if err != nil {
 			return err
 		}
-		snapshot.Files[cpv] = string(content)
+		// Keep only the digest and description across the two snapshots.
+		digest := sha256.Sum256(content)
+		snapshot.Files[cpv] = string(digest[:])
 		cp, ok := cpFromCPV(cpv)
 		if !ok {
 			return nil
@@ -867,7 +878,7 @@ func snapshotRepositoryEbuilds(root string) (repositoryEbuildSnapshot, error) {
 		version := strings.TrimPrefix(cpv, cp+"-")
 		snapshot.Versions[cp] = append(snapshot.Versions[cp], version)
 		if description := descriptionFromMetadata(string(content)); description != "" {
-			snapshot.Description[cpv] = description
+			snapshot.Description[cpv] = strings.Clone(description)
 		}
 		return nil
 	})

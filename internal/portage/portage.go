@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"os"
 	"path/filepath"
@@ -2037,13 +2038,14 @@ func unquote(s string) string {
 
 // RepoEntry holds a single repository configuration from repos.conf.
 type RepoEntry struct {
-	Name       string
-	Location   string
-	SyncURI    string
-	SyncType   string
-	CloneDepth *int
-	SyncDepth  *int
-	Masters    []string
+	Name        string
+	Location    string
+	SyncURI     string
+	SyncType    string
+	SyncOptions map[string]string
+	CloneDepth  *int
+	SyncDepth   *int
+	Masters     []string
 }
 
 // EclassLookupDirectories returns the selected repository followed by its
@@ -2185,7 +2187,13 @@ func ReadEffectiveReposConf(portageConfigRoot string) ([]RepoEntry, error) {
 	}
 	result := make([]RepoEntry, 0, len(order))
 	for _, name := range order {
-		result = append(result, byName[name])
+		entry := byName[name]
+		if defaults := byName["DEFAULT"].SyncOptions; len(defaults) > 0 && name != "DEFAULT" {
+			options := maps.Clone(defaults)
+			maps.Copy(options, entry.SyncOptions)
+			entry.SyncOptions = options
+		}
+		result = append(result, entry)
 	}
 	return result, nil
 }
@@ -2200,6 +2208,12 @@ func mergeRepoEntry(base, override RepoEntry) RepoEntry {
 	}
 	if override.SyncType != "" {
 		base.SyncType = override.SyncType
+	}
+	if len(override.SyncOptions) > 0 {
+		if base.SyncOptions == nil {
+			base.SyncOptions = make(map[string]string)
+		}
+		maps.Copy(base.SyncOptions, override.SyncOptions)
 	}
 	if override.CloneDepth != nil {
 		base.CloneDepth = override.CloneDepth
@@ -2412,8 +2426,15 @@ func parseReposConfFile(path string) ([]RepoEntry, error) {
 		if idx < 0 {
 			continue
 		}
-		key := strings.TrimSpace(line[:idx])
+		key := strings.ToLower(strings.TrimSpace(line[:idx]))
 		val := strings.TrimSpace(line[idx+1:])
+		if key == "sync-openpgp-key-path" || strings.HasPrefix(key, "sync-archive-") || strings.HasPrefix(key, "sync-webrsync-") {
+			if current.SyncOptions == nil {
+				current.SyncOptions = make(map[string]string)
+			}
+			current.SyncOptions[key] = val
+			continue
+		}
 		switch key {
 		case "location":
 			current.Location = val

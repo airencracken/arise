@@ -670,14 +670,73 @@ source distribution.
 @table @command
 @item sync [@var{repository}...]
 Synchronize all configured repositories, or only the repositories named as
-arguments, via git (primary) or rsync (fallback), then atomically publish the
-refreshed resolver index. Git repositories whose fetched branch has not
+arguments. The repository's @code{sync-type} selects Git (default), rsync,
+zipfile, tarball, or webrsync. Arise then atomically publishes the refreshed
+resolver index. Git repositories whose fetched branch has not
 changed are left untouched. The default output summarizes package/version-set
 changes with eix-style tags; @option{-v} includes transport and per-ebuild
 diagnostics. Independent repositories synchronize concurrently, while final
 reports retain configured order. Per-repository @option{clone-depth} and
 @option{sync-depth} values are read from @file{repos.conf}; the default is 1,
 and 0 requests full history. Success means both stages completed.
+
+For a ZIP overlay, put this entry in @file{/etc/portage/repos.conf/example.conf}
+and run @command{arise sync example}.
+@example
+[example]
+location = /var/db/repos/example
+sync-type = zipfile
+sync-uri = https://example.org/overlay.zip
+@end example
+
+Choose an empty location or an existing archive tree with a matching
+@file{profiles/repo_name} and Portage-style @file{.info}. Each update replaces
+the whole tree, including local edits. Arise accepts one repository, optionally
+wrapped in a directory, containing regular files and directories only.
+It validates the staged tree before swapping it into place.
+
+Use @code{zipfile} for Portage compatibility or @code{tarball} for direct
+tar snapshots in Arise. Plain tar, gzip, bzip2, zstd, and xz (requires
+@command{xz}) are supported. Use trusted HTTPS or local @code{file:///}
+sources. HTTP is also accepted. The download limit is 256 MiB. ETags skip
+unchanged unsigned downloads. For signed ZIP or tar archives, add the
+following to the same repository section.
+@example
+sync-archive-verify-signature = yes
+sync-openpgp-key-path = /etc/portage/keys/example.asc
+sync-archive-signature-uri = https://example.org/overlay.zip.sig
+@end example
+
+Use a trusted local public key outside the repository. Supplying the key
+enables verification. The signature URI defaults to the archive URL with
+.asc appended to its path. Arise downloads the full archive every time
+and checks its detached OpenPGP signature before unpacking. Both binary and
+ASCII-armored keys and signatures work. Use Arise for every sync to enforce
+this policy. Unsigned direct archives remain supported.
+
+For signed daily Gentoo snapshots, use an empty location or an existing
+webrsync tree with metadata/timestamp.x. Keep Git checkouts separate.
+Arise refuses to replace trees containing top-level distfiles, packages,
+or local paths. Choose a separate location for these legacy layouts.
+Run arise sync gentoo after configuring the repository.
+@example
+[gentoo]
+location = /var/db/repos/gentoo
+sync-type = webrsync
+sync-webrsync-verify-signature = yes
+sync-openpgp-key-path = /usr/share/openpgp-keys/gentoo-release.asc
+sync-webrsync-keep-snapshots = yes
+@end example
+
+Arise checks DISTDIR before trying GENTOO_MIRRORS. A direct HTTPS, HTTP,
+or file mirror in sync-uri overrides the mirror list. The default is
+https://distfiles.gentoo.org. Arise looks under snapshots/ for up to
+40 days of dated xz or bzip2 archives. Without xz it uses bzip2.
+The checksum and OpenPGP signature are mandatory, including for cached
+snapshots. Arise rejects mismatched names, older trees, and timestamps
+outside the expected date range. Keep the local release key up to date.
+Snapshot retention is optional and defaults to off. Delta transfers and
+unsigned webrsync are unsupported.
 
 @item index
 Refresh metadata for supported ebuilds in configured repositories.
