@@ -26,12 +26,13 @@ before `clean` for totals only. The default minimum age is seven days.
 | --- | --- |
 | Check old downloads like `eclean-dist` | `arise clean distfiles` |
 | Preview old binaries and retain two distinct versions | `arise clean binpkgs --keep-versions 2` |
-| Preview one world removal and its unused dependencies | `arise --pretend depclean --after-deselect category/package` |
+| Preview one world removal and its unused dependencies (development build) | `arise --pretend remove --with-deps category/package` |
 | Inspect abandoned tracked builds | `arise clean builds --older-than 24h` |
 | Inspect your private read-only index copies | `arise clean cache` |
 | Estimate space held by old commits in one Git mirror (development build) | `arise clean git` |
 
-Review the paths before adding `--apply`. Each run checks the current state
+For installed packages, use the [reviewed cleanup workflow](rescue.md#preview-targeted-cleanup).
+For cached files, review the paths before adding `--apply`. Each run checks the current state
 again. `--pretend` always prevents removal, even with `--apply`.
 
 ```sh

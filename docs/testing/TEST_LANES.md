@@ -1,5 +1,12 @@
 # Test execution lanes
 
+## Verify package cleanup
+
+Run `make test-cleanup` on a Gentoo host with Bubblewrap. The disposable
+roots exercise a broken dependency baseline, stale approvals, a kill in
+the second removal, journal rollback, package restoration, and the
+difference between newly orphaned and previously unused packages.
+
 ## Compare installed systems with emerge
 
 Use an idle Gentoo root with a current Arise index. Repeat on each profile
@@ -19,6 +26,13 @@ and reruns validation without launching either manager. The comparison
 models the serial merge sequence printed by emerge with one job. It cannot
 establish what a parallel scheduler would do. Recapture older multi-action
 previews that lost the original order.
+
+When emerge skips updates, inspect `portage_skipped` and
+`absent_from_partial_portage_plan`. The separate
+`requirements_lost_if_skipped_providers_change` field tests which installed
+consumers would break if only the named providers changed. It excludes
+existing failures. The comparison stays inconclusive even when every extra
+action has an explanation.
 
 With `--check-differences`, only `match` and `intentional` pass. Both require
 equivalent, independently validated final states. An intentional difference

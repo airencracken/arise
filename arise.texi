@@ -312,10 +312,20 @@ Use installed records to preview cleanup even when @@world cannot update.
 Pass atoms to check just those installed versions. Use @option{--after-deselect}
 with exact world entries to include their unused dependencies. Without
 targets, the preview includes unrelated orphans. Check local scripts and
-services separately. No packages or selections change.
+services separately. The preview estimates installed file size, historical
+compile time, merge time, and local binary availability.
+
+@item remove --with-deps @var{world-entry} ...
+Limit cleanup to the selected applications and their unused dependencies.
+Save the preview and review the whole list before running the second command.
+The same approval options apply to @code{depclean}. Arise rechecks state
+under lock and saves a recovery set. Packages commit individually and
+world entries change only after all removals succeed. After interruption
+start with @code{arise recover status}.
 
 @example
-arise --pretend depclean --after-deselect games-engines/minetest
+arise --pretend --save-plan ./remove.json remove --with-deps games-engines/minetest
+arise --approve-plan ./remove.json remove --with-deps games-engines/minetest
 arise --pretend depclean llvm-core/llvm:19
 @end example
 
@@ -678,6 +688,20 @@ If evaluation fails, the previous index stays active.
 arise --verbose index
 @end example
 
+@item audit cleanup
+Rank installed orphans and protected retired slots by logical file size.
+Check timing coverage and cached binary candidates before removal.
+
+@item audit dependencies
+Compare installed dependency names with active declarations in matching
+cached recipes. Eclasses may have changed since installation. Inspect
+differences before rebuilding.
+
+@example
+arise audit cleanup
+arise --verbose audit dependencies
+@end example
+
 @item audit plan [@var{options}] [@var{@@world|category/name} @dots{}]
 Compare a source @option{-uDN} update with selected binaries. Defaults
 to @code{@@world} and the local cache. No packages or settings change.
@@ -850,9 +874,15 @@ phase ABI markers are counted separately. Use @option{--verbose} for the
 full package list and error paths. Both storage and VDB diagnostics
 support global @option{--json}.
 
-@item why [--installed] @var{atom}
-Explain installed runtime and build dependencies, active USE guards and a
-path from known world or system selections.
+@item why [--installed | --keep] @var{atom}
+Explain installed runtime and build dependencies, active USE guards,
+recorded ELF consumers, and paths from world and system selections.
+With @option{--keep}, check each version separately and find recipe
+candidates to rebuild consumers. Recheck linkage after rebuilding.
+
+@example
+arise why --keep dev-lang/python:3.12
+@end example
 
 @item simulate --remove @var{atom} ... | --enable-use @var{flag} [@var{atom} ...] | --disable-use @var{flag} [@var{atom} ...] | @@world
 Compare installed requirements before and after a hypothetical change.

@@ -90,6 +90,9 @@ and cannot authorize package changes.
 | `info` | Platform, build settings including full USE flags, profile, and repository details. All inspection modes support JSON. `--value` and `--colors` use `name` and `value` pairs. Only request variables you intend to disclose. |
 | `audit python`, `audit perl` | Package paths, obsolete versions, and affected files. Use `--pretend` with `--fix`. |
 | `audit plan` | `arise.audit-plan.v1` lists one row per source action. Check `.rows[].switch`, `.reason`, `.candidate`, and `.timing_cpv`. A different timing CPV identifies an estimate based on the replaced version. `.omitted` marks actions absent from the mixed plan. `.deferred_updates` is outside the comparison. |
+| `audit cleanup` | `arise.audit-cleanup.v1` ranks `packages` by logical bytes. `status` distinguishes protected retired slots from orphans. `local_binary` is `candidate`, `mismatch`, `none`, or `unknown`. Check `unmeasured_files`, timing sample coverage, and `warnings`. |
+| `audit dependencies` | `arise.audit-dependencies.v1` counts `installed` and `matched_recipes`. Each possible omission in `results` names the CPV, class, and atom. |
+| `why --installed` and `why --keep` | Schema 1 adds `world_path` and recorded `elf` edges to `results`. The optional `keep` array shows protection, `new_runtime_findings`, `new_build_findings`, and consumers for each version. A `recipe_candidate` is a hint for another preview. |
 | `audit world` | `arise.audit-world.v1` reports the effective `.sort`, window, warnings, and `.matched` before limiting. Check `.timed_packages` for cumulative `.merge_seconds` and `.compile.packages` and `.rebuild.packages` for estimate coverage. Rows include `.direct_dependencies`, `.exclusive_dependencies`, `.logical_bytes`, `.unmeasured_files`, and optional `.review_reasons` and `.binaries`. |
 | `audit binary` | `arise.audit-binary.v1` reports `.rows[].binaries[]` by source. Missing `.cpv` means no match. Check `.use_changes`, `.settings[].local_basis`, `.settings[].status`, and `.blockers`. `.verification` distinguishes `index`, `signed_metadata`, `local_unverified`, and `signed_archive`. Only `signed_archive` verifies the image. `.preview` and `.timing.estimated_seconds_saved` are optional. A negative saving means extra time. |
 | `news list` | Item number, path, title, date, revision, and unread status. Use `--pretend` with `display` and `read` to leave read markers alone. |
@@ -158,9 +161,10 @@ rebuild scans, sync, index, quickpkg, `config ATOM`, env-update, ldconfig,
 and recovery changes. For example, `arise --json --pretend depclean` returns
 proposed actions with atoms, slots, and reasons. A preview is advisory.
 
-In Arise 0.1.5, check `deferred_updates` on a deep world
+Check `deferred_updates` on a deep world
 update. If present, `packages` lists the omitted package versions and
 `reasons` explains the phase conflicts in the original proposal.
+`causes` maps deferred CPVs to holds or changes in the retried solution.
 `resolution.verified` applies only to the returned actions. Automation
 that requires every update should stop if this field is present. The
 approval digest covers the deferred versions and reasons.
@@ -171,6 +175,11 @@ Depclean returns `scope` (`targeted`, `installed`, or `after-deselect`),
 and `dependency_findings_after` for the installed state. `after_deselect`
 lists simulated world changes. `matched_recipes` counts additional cached
 recipes checked when available. Missing optional counts mean zero.
+`remove --with-deps` produces the same `depclean` document. Use `complete`
+and `plan_sha256` to identify a reviewable plan. An empty proposal or
+`blocker` provides no approval. `impact` estimates costs separately from
+the approval digest. Execution repeats verification and can still refuse
+unusable removal hooks, state changes, or incomplete recovery backups.
 
 In an install or update preview, `actions[].phase_env_repair` marks
 reinstalls with an incompatible Arise build marker. Other rebuild reasons

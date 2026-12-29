@@ -579,10 +579,19 @@ Preview orphans using installed records even when a world update fails.
 An atom limits the preview to installed matches. To see which dependencies
 would also become unused, simulate dropping an exact world entry.
 Without targets, the preview includes unrelated orphans.
-Check services and local scripts separately. No packages or selections change.
+Check services and local scripts separately. The preview estimates logical
+bytes, compile and merge times, and local binary availability.
+Use \fBremove \-\-with\-deps\fR with an exact world entry for the same
+scope as \fBdepclean \-\-after\-deselect\fR.
+Execution requires an approved preview. Review the saved removal order before
+running the second command. Arise rechecks installed state under lock and
+saves a recovery set before removal. Packages commit individually. World
+entries change only after all removals succeed. On interruption, check
+\fBarise recover status\fR before recovery.
 .PP
 .nf
-arise \-\-pretend depclean \-\-after\-deselect games\-engines/minetest
+arise \-\-pretend \-\-save\-plan ./remove.json remove \-\-with\-deps games\-engines/minetest
+arise \-\-approve\-plan ./remove.json remove \-\-with\-deps games\-engines/minetest
 arise \-\-pretend depclean llvm\-core/llvm:19
 .fi
 
@@ -965,6 +974,18 @@ entries. It evaluates missing or stale entries in a sandbox.
 If evaluation fails, the previous index stays active.
 
 .TP
+\fBaudit cleanup\fR | \fBaudit dependencies\fR
+Rank orphans and protected retired slots by logical size. Check historical
+compile times, estimated merge times, and local binary candidates.
+Use \fBaudit dependencies\fR to find active declarations missing from
+installed metadata compared with matching cached recipes. Eclasses can
+change independently. Inspect findings before rebuilding.
+.PP
+.nf
+arise audit cleanup
+arise \-\-verbose audit dependencies
+.fi
+.TP
 \fBaudit plan\fR [\fIoptions\fR] [\fI@world|category/name\fR ...]
 Compare a source \fB\-uDN\fR update with selected binaries. Defaults to
 @world and the local cache. No packages or settings change. Arise keeps
@@ -1147,9 +1168,16 @@ an index or profile. Findings return status 1. Old phase ABI markers are
 counted separately. Use \fB\-\-verbose\fR for the list and individual paths.
 Both diagnostics accept global \fB\-\-json\fR.
 .TP
-\fBwhy\fR [\fB\-\-installed\fR] \fIatom\fR
+\fBwhy\fR [\fB\-\-installed\fR | \fB\-\-keep\fR] \fIatom\fR
 Trace a path from world or system selections to an installed package.
-Show active USE guards and separate runtime from build requirements.
+Show active USE guards, recorded ELF users, and runtime and build references.
+With \fB\-\-keep\fR, simulate losing each matching version and look for
+same-slot recipes that could rebuild consumers without it. Recheck linkage
+after any rebuild.
+.PP
+.nf
+arise why \-\-keep dev\-lang/python:3.12
+.fi
 .TP
 \fBsimulate\fR \fB\-\-remove\fR \fIatom\fR ... | \fB\-\-enable\-use\fR \fIflag\fR [\fIatom\fR ...] | \fB\-\-disable\-use\fR \fIflag\fR [\fIatom\fR ...] | \fB@world\fR
 Compare installed requirements under hypothetical removal or USE changes.

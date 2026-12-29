@@ -11,6 +11,8 @@
 | Local configuration | [Recover a previous file](#recover-a-previous-file) |
 
 These instructions use Arise 0.1.7 unless stated otherwise.
+The cleanup workflow, the new dependency and cleanup audits, and
+`why --keep` require the development build.
 Back up the
 installed database, configuration, resume files, and journals before repair.
 **On 0.0.64 a recovery preview can apply changes.**
@@ -417,7 +419,7 @@ These checks are read-only. Start with the installed database
 even if Python, emerge, or the repository index is unavailable.
 
 ```sh
-arise why llvm-core/llvm:19
+arise why --keep llvm-core/llvm:19
 arise --verbose why --installed dev-lang/rust-bin
 arise simulate --remove llvm-core/llvm:19
 arise simulate --disable-use ssl
@@ -425,7 +427,13 @@ arise simulate --enable-use ssl net-misc/curl
 ```
 
 `why` follows active dependencies from world and system selections. It
-prefers an entirely runtime path and shows direct consumers separately.
+prefers an entirely runtime path and shows the shortest path from world
+when it differs. It includes active USE conditions and recorded ELF users.
+With `--keep`, each matching version gets its own removal simulation.
+Arise checks visible same-slot recipes from the same repository against
+the remaining installed providers. A recipe can suggest a rebuild or
+upgrade. Preview it first, then recheck linkage and cleanup after the
+change. A source declaration cannot predict the resulting ELF links.
 An alternative is another currently satisfied choice. The path explains
 current metadata, which cannot tell you who originally installed a package.
 Missing selection history limits the result. A missing path never proves
@@ -723,9 +731,57 @@ can stop a preview.
 Use `--verbose` for retention reasons. Existing broken dependencies may
 remain, but a new installed dependency finding stops the preview. Check
 local scripts, services, and private binaries separately. Dependency
-records cannot describe all local uses. Review exact versions with
-`arise --pretend uninstall =category/name-1.2` before any actual removal.
-Depclean never removes packages or edits world.
+records cannot describe all local uses.
+
+To retire one application, save and inspect the plan before approving it.
+`remove --with-deps` uses the same scope as `depclean --after-deselect`.
+Keep the plan outside the installed database and Portage configuration.
+
+```sh
+arise --pretend --save-plan ./remove.json remove --with-deps games-engines/minetest
+```
+
+Check every removal and the exact world entry. If you want all of them,
+repeat the same command with approval.
+
+```sh
+arise --approve-plan ./remove.json remove --with-deps games-engines/minetest
+```
+
+The same approval options work with targeted or system-wide `depclean`.
+A bare `depclean` refuses to run. Arise checks the order, dependencies,
+library consumers, and removal hooks under lock. It saves a recovery set
+before the first removal and drops the named world entries only after
+every removal succeeds. If the plan changes, preview it again.
+
+**If cleanup stops**, run `arise recover status`. Resolve active journals
+before previewing `arise --pretend recover restore-set PATH` with the
+printed recovery path. Packages commit individually. A journal rollback
+covers the interrupted package. The recovery set also covers earlier
+commits. After restoring a completed removal, review and reselect any
+desired world entries with `arise select CATEGORY/PACKAGE`.
+
+### Review installed costs and missing dependencies
+
+`arise audit cleanup` ranks installed orphans and protected retired slots
+by logical file size. A retired slot has a newer installed sibling and
+no matching slot in the available index. Check its retention reason.
+Use `--verbose` for all rows. Hard links count once across the report.
+Skipped files, retained shared files, and recovery backups affect actual
+free space. Compile times use Arise phase history. Remerge estimates use
+completed merge history. An exact local binary candidate can still have
+different build flags or files. Check `arise audit binary --binaries ATOM`.
+
+`arise audit dependencies` checks active package names in each dependency
+class against matching cached recipes, including inherited declarations.
+It skips optional alternatives and reports coverage. A changed eclass
+can explain a difference. Inspect the record and preview a rebuild before
+changing anything. This audit never rewrites installed metadata.
+
+After a successful world update, review the installed dependency count,
+newly orphaned packages, replaced executables, preserved libraries, and
+protected configuration reminders. The cleanup suggestion scopes the
+preview to newly orphaned versions. Nothing is removed automatically.
 
 With a current index, `arise rescue plan` can also identify retired packages
 before it tries rebuilds. Automatic cleanup is limited to empty virtuals
