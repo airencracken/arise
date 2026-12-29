@@ -81,8 +81,10 @@ func TestMergePublishesNativeNeededMetadata(t *testing.T) {
 
 func TestNativeNeededMetadataIgnoresNonELF(t *testing.T) {
 	image := t.TempDir()
-	if err := os.WriteFile(filepath.Join(image, "text"), []byte("not an elf"), 0o644); err != nil {
-		t.Fatal(err)
+	for name, content := range map[string]string{"text": "not an elf", "empty": "", "short": "\x7fEL"} {
+		if err := os.WriteFile(filepath.Join(image, name), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
 	legacy, elf2, err := nativeNeededMetadata(image)
 	if err != nil || legacy != "" || elf2 != "" {

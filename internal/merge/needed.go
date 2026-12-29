@@ -22,7 +22,7 @@ func nativeNeededMetadata(imageDir string) (string, string, error) {
 		needed                           []string
 	}
 	var records []record
-	err := filepath.WalkDir(imageDir, func(path string, entry fs.DirEntry, walkErr error) error {
+	err := filepath.WalkDir(imageDir, func(path string, entry fs.DirEntry, walkErr error) (err error) {
 		if walkErr != nil {
 			return walkErr
 		}
@@ -36,19 +36,25 @@ func nativeNeededMetadata(imageDir string) (string, string, error) {
 		if err != nil {
 			return fmt.Errorf("open candidate ELF %s: %w", path, err)
 		}
+		// elf.NewFile borrows its ReaderAt. Release the descriptor on every
+		// return from this visit, even for objects with no dynamic section.
+		defer func() {
+			if closeErr := raw.Close(); closeErr != nil && err == nil {
+				err = fmt.Errorf("close candidate ELF %s: %w", path, closeErr)
+			}
+		}()
 		var magic [4]byte
-		_, magicErr := io.ReadFull(raw, magic[:])
-		if magicErr != nil || string(magic[:]) != "\x7fELF" {
-			raw.Close()
-			return nil
+		if _, err := io.ReadFull(raw, magic[:]); err != nil {
+			if err == io.EOF || err == io.ErrUnexpectedEOF {
+				return nil
+			}
+			return fmt.Errorf("read candidate ELF %s: %w", path, err)
 		}
-		if _, err := raw.Seek(0, io.SeekStart); err != nil {
-			raw.Close()
-			return fmt.Errorf("rewind candidate ELF %s: %w", path, err)
+		if string(magic[:]) != "\x7fELF" {
+			return nil
 		}
 		file, err := elf.NewFile(raw)
 		if err != nil {
-			raw.Close()
 			var format *elf.FormatError
 			if errors.As(err, &format) {
 				return nil
@@ -57,7 +63,6 @@ func nativeNeededMetadata(imageDir string) (string, string, error) {
 		}
 		needed, err := file.ImportedLibraries()
 		if err != nil {
-			file.Close()
 			return fmt.Errorf("read ELF dependencies %s: %w", path, err)
 		}
 		soname := firstDynamicString(file, elf.DT_SONAME)
@@ -70,9 +75,6 @@ func nativeNeededMetadata(imageDir string) (string, string, error) {
 			return err
 		}
 		arch, abi := portageELFArch(file)
-		if err := file.Close(); err != nil {
-			return fmt.Errorf("close ELF %s: %w", path, err)
-		}
 		records = append(records, record{path: filepath.Join("/", relative), arch: arch, abi: abi, soname: soname, runpath: runpath, needed: needed})
 		return nil
 	})
