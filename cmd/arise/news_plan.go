@@ -159,7 +159,7 @@ func buildNewsPlan(ctx context.Context, since, id string) (newsPlan, error) {
 		return p, err
 	}
 	var actions []resolve.PkgAction
-	if p.needsIndex() {
+	if p.needsPreview() {
 		actions, err = p.preview(ctx, cfg, pkgs)
 		if err != nil {
 			return p, err
@@ -181,7 +181,7 @@ func (p newsPlan) fingerprint(actions []resolve.PkgAction) (string, error) {
 	return fmt.Sprintf("%x", sha256.Sum256(data)), nil
 }
 
-func (p newsPlan) needsIndex() bool {
+func (p newsPlan) needsPreview() bool {
 	for _, item := range p.Items {
 		for _, step := range item.Steps {
 			if step.Kind != "review" {
@@ -204,7 +204,8 @@ func newsGraph(pkgs []vdb.Package) (graph.ResolverNodes, error) {
 // Previews are independent. A manual migration can change package policy
 // between commands, so never assume the result of an earlier instruction.
 func (p *newsPlan) preview(ctx context.Context, cfg *portage.Config, pkgs []vdb.Package) ([]resolve.PkgAction, error) {
-	nodes, indexErr := newsGraph(pkgs)
+	var nodes graph.ResolverNodes
+	var indexErr error
 	base := resolve.DefaultResolveConfig()
 	base.PortageConfig = cfg
 	base.SystemSet = &resolve.WorldSet{Entries: cfg.SystemSet}
@@ -229,12 +230,22 @@ func (p *newsPlan) preview(ctx context.Context, cfg *portage.Config, pkgs []vdb.
 			v, found := cache[key]
 			if !found {
 				var actions []resolve.PkgAction
-				err := indexErr
-				if err == nil && len(cache) >= 32 {
+				var err error
+				if len(cache) >= 32 {
 					err = errors.New("preview limit reached. Select a single article with --item")
-				}
-				if err == nil {
-					actions, err = previewNewsOperation(ctx, base, nodes, *s)
+				} else if s.Kind == "depclean" {
+					var cleanup cleanupPreview
+					cleanup, err = installedCleanupPreview(ctx, pkgs, cfg, nil)
+					if err == nil {
+						actions, err = cleanup.removals()
+					}
+				} else {
+					if nodes == nil && indexErr == nil {
+						nodes, indexErr = newsGraph(pkgs)
+					}
+					if err = indexErr; err == nil {
+						actions, err = previewNewsOperation(ctx, base, nodes, *s)
+					}
 				}
 				if err != nil {
 					v.issue = previewBlocker(err)
@@ -258,17 +269,12 @@ func (p *newsPlan) preview(ctx context.Context, cfg *portage.Config, pkgs []vdb.
 
 func previewNewsOperation(ctx context.Context, cfg resolve.ResolveConfig, nodes graph.ResolverNodes, s news.Step) ([]resolve.PkgAction, error) {
 	g := nodes.ToResolveGraph()
-	if s.Kind == "depclean" || slices.Contains(s.Targets, "@world") {
+	if slices.Contains(s.Targets, "@world") {
 		set, err := world.LoadWorld(*worldFile)
 		if err != nil {
 			return nil, err
 		}
 		cfg.WorldSet = &resolve.WorldSet{Entries: set.Atoms}
-	}
-	if s.Kind == "depclean" {
-		actions, err := resolve.Depclean(g, cfg.WorldSet)
-		slices.SortFunc(actions, func(a, b resolve.PkgAction) int { return strings.Compare(a.Atom.String(), b.Atom.String()) })
-		return actions, err
 	}
 	cfg = newsInstallConfig(cfg, s.Flags)
 	result, _, err := checkedStage(ctx, g, s.Targets, cfg)

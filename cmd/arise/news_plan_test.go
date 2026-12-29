@@ -8,7 +8,26 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/airencracken/arise/internal/news"
+	"github.com/airencracken/arise/internal/portage"
 )
+
+func TestNewsDepcleanUsesInstalledPreviewWithoutIndex(t *testing.T) {
+	db := cleanupFixture(t)
+	original := *dbPath
+	t.Cleanup(func() { *dbPath = original })
+	*dbPath = filepath.Join(t.TempDir(), "missing")
+	pkgs, err := checkedRescueInventory(t.Context(), db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := newsPlan{Items: []news.Guidance{{Steps: []news.Step{{Kind: "depclean"}}}}}
+	actions, err := p.preview(t.Context(), &portage.Config{SystemSet: []string{"cat/base"}}, pkgs)
+	if err != nil || p.Blocked != 0 || len(actions) != 2 || actions[0].Atom.CPV() != "cat/client-1" || actions[1].Atom.CPV() != "cat/old-1" {
+		t.Fatalf("news actions %v, plan %+v: %v", actions, p, err)
+	}
+}
 
 func TestNewsPlanExportAndStaleState(t *testing.T) {
 	f := gitTestFixture(t)

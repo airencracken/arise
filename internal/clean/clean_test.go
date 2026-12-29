@@ -413,3 +413,37 @@ func TestInstalledArchivesAfterSameVersionRefresh(t *testing.T) {
 		})
 	}
 }
+
+func TestKeepVersionsPreservesDistinctRollbackBuilds(t *testing.T) {
+	o := fixture(t)
+	o.Target, o.Keep = "binpkgs", 2
+	oldest := pkg(t, o, "foo-8")
+	rollback := pkg(t, o, "foo-9")
+	newest := pkg(t, o, "foo-10")
+	data, err := os.ReadFile(filepath.Join(o.Pkgdir, newest))
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, filepath.Join(o.Pkgdir, "app-test/foo/foo-10-2.gpkg.tar"), string(data))
+	now := time.Now().Add(time.Hour)
+	preview, err := Run(t.Context(), o, now)
+	if err != nil || len(preview.Sections[0].Items) != 2 {
+		t.Fatalf("archive count %+v: %v", preview, err)
+	}
+	o.KeepVersions = 2
+	for _, apply := range []bool{false, true} {
+		o.Apply = apply
+		r, err := Run(t.Context(), o, now)
+		if err != nil || len(r.Sections[0].Items) != 1 || r.Sections[0].Items[0].Path != filepath.Join(o.Pkgdir, oldest) {
+			t.Fatalf("apply %v: %+v %v", apply, r, err)
+		}
+	}
+	for _, kept := range []string{rollback, newest, "app-test/foo/foo-10-2.gpkg.tar"} {
+		if _, err := os.Stat(filepath.Join(o.Pkgdir, kept)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(o.Pkgdir, oldest)); !os.IsNotExist(err) {
+		t.Fatalf("old copy survived: %v", err)
+	}
+}

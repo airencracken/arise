@@ -550,11 +550,14 @@ Use \fB\-\-older\-than\fR with hours, days, or weeks (default 7d).
 Tracked build directories get at least 24 hours.
 \fB\-\-keep\fR retains the newest N binary packages per package, slot,
 repository, and host tuple, and N copies per index cache (default 1).
+For binpkgs and all, \fB\-\-keep\-versions N\fR additionally protects
+every build of the newest N distinct versions in each group.
 \fB\-\-deep\fR also considers available, uninstalled packages.
 Preserve offline sources before deep cleanup.
 .PP
 .nf
 arise clean all
+arise clean binpkgs \-\-keep\-versions 2
 arise clean binpkgs \-\-keep 2
 arise \-\-json clean distfiles \-\-older\-than 2w
 .fi
@@ -571,10 +574,17 @@ arise \-\-repo /var/db/repos/gentoo clean git
 .fi
 
 .TP
-\fBdepclean \-\-pretend\fR [\fIatom\fR ...]
-Preview orphan removal. With targets, retain all other installed versions
-and explain which matches are protected by selections or consumers.
-This command never removes packages.
+\fBdepclean \-\-pretend\fR [\fIatom\fR ... | \fB\-\-after\-deselect\fR \fIworld-entry\fR ...]
+Preview orphans using installed records even when a world update fails.
+An atom limits the preview to installed matches. To see which dependencies
+would also become unused, simulate dropping an exact world entry.
+Without targets, the preview includes unrelated orphans.
+Check services and local scripts separately. No packages or selections change.
+.PP
+.nf
+arise \-\-pretend depclean \-\-after\-deselect games\-engines/minetest
+arise \-\-pretend depclean llvm\-core/llvm:19
+.fi
 
 .TP
 \fBprune\fR [\fIflags\fR]

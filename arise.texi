@@ -285,11 +285,14 @@ Use @option{--older-than} with hours, days, or weeks (default 7d).
 Builds get at least 24 hours. @option{--keep} retains the newest N
 binaries per package, slot, repository, and host tuple, and N index copies
 per cache (default 1). @option{--deep} also considers available,
-uninstalled packages. Preserve offline sources before deep cleanup.
+uninstalled packages. For binpkgs and all, @option{--keep-versions N}
+additionally retains all builds of the newest N distinct versions per
+group. Preserve offline sources before deep cleanup.
 
 @example
 arise clean all
 arise clean binpkgs --keep 2
+arise clean binpkgs --keep-versions 2
 arise --json clean distfiles --older-than 2w
 @end example
 
@@ -304,10 +307,17 @@ system Git and temporary pack space on the same filesystem.
 arise --repo /var/db/repos/gentoo clean git
 @end example
 
-@item depclean --pretend [@var{atom} ...]
-Preview orphan removal. With targets, retain all other installed versions
-and explain protected matches. Review recorded dependencies, local uses
-and world selections before removing anything.
+@item depclean --pretend [@var{atom} ... | --after-deselect @var{world-entry} ...]
+Use installed records to preview cleanup even when @@world cannot update.
+Pass atoms to check just those installed versions. Use @option{--after-deselect}
+with exact world entries to include their unused dependencies. Without
+targets, the preview includes unrelated orphans. Check local scripts and
+services separately. No packages or selections change.
+
+@example
+arise --pretend depclean --after-deselect games-engines/minetest
+arise --pretend depclean llvm-core/llvm:19
+@end example
 
 @item prune [flags]
 Propose old-version removal without mutation.

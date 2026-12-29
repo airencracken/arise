@@ -131,3 +131,36 @@ func TestInactiveAlternativesInstalledFindings(t *testing.T) {
 		}
 	}
 }
+
+func TestDeselectProtectsSharedSlotsAlternativesAndRoot(t *testing.T) {
+	pkgs := []Package{
+		{CPV: "cat/tool-1", Slot: "1", Dependencies: map[string]string{"RDEPEND": "cat/lib:1 || ( cat/one cat/two )"}},
+		{CPV: "cat/tool-2", Slot: "2", Dependencies: map[string]string{"RDEPEND": "cat/lib:2 || ( cat/one cat/two )"}},
+		{CPV: "cat/lib-1", Slot: "1"}, {CPV: "cat/lib-2", Slot: "2"},
+		{CPV: "cat/one-1", Slot: "0"}, {CPV: "cat/two-1", Slot: "0"},
+		{CPV: "cat/unused-1", Slot: "0"}, {CPV: "cat/elf-1", Slot: "0"},
+		{CPV: "acct-user/root-1", Slot: "0"}, {CPV: "acct-group/root-1", Slot: "0"},
+	}
+	world := []string{"cat/tool:1", "cat/tool:2"}
+	elf := map[string][]string{"cat/elf-1": {"cat/tool-1"}}
+	g, err := NewInstalledCleanupGraph(pkgs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, _, err := g.InstalledCleanup(world, nil, nil, elf)
+	if err != nil || !slices.Equal(got.Remove, []string{"cat/unused-1"}) {
+		t.Fatalf("%+v %v", got, err)
+	}
+	g.GuardRecipe("cat/tool-1", "cat/unused")
+	got, _, err = g.InstalledCleanup(world, nil, world[:1], elf)
+	if err != nil || !slices.Equal(got.Remove, []string{"cat/tool-1", "cat/elf-1", "cat/lib-1"}) || len(got.Kept) != 2 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	both, _, err := g.InstalledCleanup(world, nil, world, elf)
+	if err != nil || len(both.Remove) != 7 || slices.Contains(both.Remove, "cat/unused-1") {
+		t.Fatalf("%+v %v", both, err)
+	}
+	if !slices.Equal(world, []string{"cat/tool:1", "cat/tool:2"}) {
+		t.Fatalf("mutated world %v", world)
+	}
+}

@@ -165,11 +165,16 @@ update. If present, `packages` lists the omitted package versions and
 that requires every update should stop if this field is present. The
 approval digest covers the deferred versions and reasons.
 
-Targeted depclean also returns
-`.protected` with reasons, `.targets` with exact proposed versions, and
-`.dependency_findings_before` and `.dependency_findings_after`. The latter
-counts remaining installed runtime dependency findings after the simulated
-cleanup. No package outside the requested list is removed.
+Depclean returns `scope` (`targeted`, `installed`, or `after-deselect`),
+`results` in proposed removal order, `protected` with retention reasons,
+`targets` with exact proposed versions, and `dependency_findings_before`
+and `dependency_findings_after` for the installed state. `after_deselect`
+lists simulated world changes. `matched_recipes` counts additional cached
+recipes checked when available. Missing optional counts mean zero.
+
+In an install or update preview, `actions[].phase_env_repair` marks
+reinstalls with an incompatible Arise build marker. Other rebuild reasons
+can apply to the same package.
 
 `arise --json recover inspect-set PATH`
 shows `.artifacts[].original_capture` for linked archives. When a recovery

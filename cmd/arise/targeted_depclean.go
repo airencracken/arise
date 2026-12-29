@@ -9,9 +9,11 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/planadapter"
 	"github.com/airencracken/arise/internal/planvalidate"
 	"github.com/airencracken/arise/internal/portage"
+	"github.com/airencracken/arise/internal/resolve"
 	"github.com/airencracken/arise/internal/vdb"
 	"github.com/airencracken/arise/internal/world"
 )
@@ -26,6 +28,9 @@ type cleanupItem struct {
 	Reason     string `json:"reason"`
 }
 type cleanupPreview struct {
+	Recipes   int           `json:"matched_recipes,omitempty"`
+	Scope     string        `json:"scope,omitempty"`
+	Deselect  []string      `json:"after_deselect,omitempty"`
 	Targets   []string      `json:"targets"`
 	Before    int           `json:"dependency_findings_before"`
 	After     int           `json:"dependency_findings_after"`
@@ -123,7 +128,11 @@ func previewCleanup(ctx context.Context, pkgs []vdb.Package, g *planvalidate.Cle
 	if err != nil {
 		return p, err
 	}
-	p.Before, p.After = result.Before, result.After
+	return describeCleanup(pkgs, result, reasons), nil
+}
+
+func describeCleanup(pkgs []vdb.Package, result planvalidate.CleanupResult, reasons map[string]string) cleanupPreview {
+	p := cleanupPreview{Targets: []string{}, Results: []cleanupItem{}, Protected: []cleanupItem{}, Before: result.Before, After: result.After}
 	byID := map[string]vdb.Package{}
 	for _, pkg := range pkgs {
 		byID[pkg.CPV()] = pkg
@@ -144,45 +153,131 @@ func previewCleanup(ctx context.Context, pkgs []vdb.Package, g *planvalidate.Cle
 		p.Protected = append(p.Protected, item(id, "keep", why))
 	}
 	slices.SortFunc(p.Protected, func(a, b cleanupItem) int { return strings.Compare(a.CPV, b.CPV) })
-	return p, nil
+	return p
+}
+
+func (p cleanupPreview) removals() ([]resolve.PkgAction, error) {
+	actions := make([]resolve.PkgAction, 0, len(p.Results))
+	for _, item := range p.Results {
+		a, err := atom.Parse(item.CPV)
+		if err != nil {
+			return nil, err
+		}
+		actions = append(actions, resolve.PkgAction{Atom: a, Action: "uninstall", Slot: item.Slot,
+			Subslot: item.Subslot, Repository: item.Repository, Reason: item.Reason})
+	}
+	return actions, nil
 }
 
 func (p cleanupPreview) print() {
-	fmt.Printf("Targeted cleanup preview  |  %d proposed removals  |  %d protected\n", len(p.Results), len(p.Protected))
+	heading := "Targeted cleanup preview"
+	switch p.Scope {
+	case "installed":
+		heading = "System-wide cleanup preview"
+		fmt.Println("This includes older orphans. To isolate one change, use arise --pretend depclean --after-deselect CATEGORY/PACKAGE.")
+	case "after-deselect":
+		heading = "Cleanup after deselecting " + reportText(strings.Join(p.Deselect, ", "))
+		fmt.Println("Only the named selections and their dependencies are candidates. Unrelated orphans stay installed.")
+	}
+	fmt.Printf("%s  |  %d proposed removals  |  %d protected\n", heading, len(p.Results), len(p.Protected))
 	for _, item := range p.Results {
 		fmt.Printf("  Remove  %-48s  %s\n", reportText(item.Atom), reportText(item.Reason))
 	}
+	shown := 0
 	for _, item := range p.Protected {
-		fmt.Printf("  Keep    %-48s  %s\n", reportText(item.Atom), reportText(item.Reason))
+		if *verbose || p.Scope == "targeted" || p.Scope == "" || strings.HasPrefix(item.Reason, "matching ebuild") {
+			fmt.Printf("  Keep    %-48s  %s\n", reportText(item.Atom), reportText(item.Reason))
+			shown++
+		}
+	}
+	if shown < len(p.Protected) {
+		fmt.Println("Use --verbose to see why packages are protected.")
+	}
+	if p.Scope != "" {
+		fmt.Printf("Checked installed records and %d matching cached recipes. Check local scripts and services before removing packages.\n", p.Recipes)
 	}
 	fmt.Printf("Installed dependency findings before %d, after cleanup %d.\n", p.Before, p.After)
-	if *verbose && len(p.Targets) > 0 {
+	if *verbose && (p.Scope == "" || p.Scope == "targeted") && len(p.Targets) > 0 {
 		fmt.Println("Repeat this preview with exact versions")
 		fmt.Printf("  arise --pretend depclean %s\n", strings.Join(p.Targets, " "))
 	}
 }
 
-func runTargetedDepclean(ctx context.Context, args []string) error {
-	if !*pretend {
-		return fmt.Errorf("targeted cleanup is read-only. Use arise --pretend depclean [atom ...]")
-	}
-	targets, err := resolveUninstallTargets(*vdbDir, args)
+func installedCleanupPreview(ctx context.Context, pkgs []vdb.Package, cfg *portage.Config, deselect []string) (cleanupPreview, error) {
+	roots, err := cleanupRoots(*worldFile, cfg)
 	if err != nil {
-		return err
+		return cleanupPreview{}, err
 	}
+	ids := make([]string, len(pkgs))
+	for i, pkg := range pkgs {
+		ids[i] = pkg.CPV()
+	}
+	elf, err := cleanupELF(ctx, *vdbDir, pkgs, ids)
+	if err != nil {
+		return cleanupPreview{}, err
+	}
+	g, err := planvalidate.NewInstalledCleanupGraph(planadapter.InstalledState(pkgs))
+	if err != nil {
+		return cleanupPreview{}, err
+	}
+	n, err := guardCleanupRecipes(ctx, g, pkgs)
+	if err != nil {
+		return cleanupPreview{}, err
+	}
+	result, reasons, err := g.InstalledCleanup(roots, cfg.SystemSet, deselect, elf)
+	if err != nil {
+		return cleanupPreview{}, err
+	}
+	p := describeCleanup(pkgs, result, reasons)
+	p.Recipes = n
+	p.Scope = "installed"
+	if len(deselect) != 0 {
+		p.Scope, p.Deselect = "after-deselect", deselect
+	}
+	return p, nil
+}
+
+func planDepclean(ctx context.Context, args []string) (cleanupPreview, error) {
 	pkgs, err := checkedRescueInventory(ctx, *vdbDir)
 	if err != nil {
-		return err
+		return cleanupPreview{}, err
 	}
 	cfg, err := portage.LoadEffectiveConfig(*portageConfigRoot)
 	if err != nil {
-		return err
+		return cleanupPreview{}, err
+	}
+	if len(args) == 0 {
+		return installedCleanupPreview(ctx, pkgs, cfg, nil)
+	}
+	if args[0] == "--after-deselect" {
+		if len(args) == 1 {
+			return cleanupPreview{}, fmt.Errorf("--after-deselect requires at least one world entry")
+		}
+		return installedCleanupPreview(ctx, pkgs, cfg, args[1:])
+	}
+	targets, err := resolveUninstallTargets(*vdbDir, args)
+	if err != nil {
+		return cleanupPreview{}, err
 	}
 	g, err := planvalidate.NewCleanupGraph(planadapter.InstalledState(pkgs), targets)
 	if err != nil {
-		return err
+		return cleanupPreview{}, err
+	}
+	n, err := guardCleanupRecipes(ctx, g, pkgs)
+	if err != nil {
+		return cleanupPreview{}, err
 	}
 	p, err := previewCleanup(ctx, pkgs, g, targets, cfg, nil)
+	p.Recipes = n
+	p.Scope = "targeted"
+	return p, err
+}
+
+func runDepclean(ctx context.Context, args []string) error {
+	if !*pretend {
+		return fmt.Errorf("cleanup is read-only. Use arise --pretend depclean [atom ...]")
+	}
+	p, err := planDepclean(ctx, args)
 	if err != nil {
 		return err
 	}
@@ -195,5 +290,6 @@ func runTargetedDepclean(ctx context.Context, args []string) error {
 		}{1, "depclean", "preview", p})
 	}
 	p.print()
+	fmt.Println("Preview only. No packages or world entries were changed.")
 	return nil
 }

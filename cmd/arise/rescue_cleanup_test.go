@@ -59,7 +59,7 @@ func TestTargetedDepcleanCLI(t *testing.T) {
 	preview := func(args ...string) cleanupPreview {
 		t.Helper()
 		out, _ := captureInfoOutput(t, func() int {
-			if err := runTargetedDepclean(t.Context(), args); err != nil {
+			if err := runDepclean(t.Context(), args); err != nil {
 				t.Errorf("preview: %v", err)
 			}
 			return 0
@@ -78,24 +78,24 @@ func TestTargetedDepcleanCLI(t *testing.T) {
 		t.Fatalf("outside consumer: %+v", p)
 	}
 	for _, bad := range []string{"cat/absent", "@world", "!cat/old", "cat/old:1", "--unknown"} {
-		if err := runTargetedDepclean(t.Context(), []string{"cat/old", bad}); err == nil {
+		if err := runDepclean(t.Context(), []string{"cat/old", bad}); err == nil {
 			t.Errorf("accepted %q", bad)
 		}
 	}
 	if err := os.WriteFile(filepath.Join(filepath.Dir(*worldFile), "world_sets"), []byte("@custom\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := runTargetedDepclean(t.Context(), args); err == nil || !strings.Contains(err.Error(), "@custom") {
+	if err := runDepclean(t.Context(), args); err == nil || !strings.Contains(err.Error(), "@custom") {
 		t.Fatalf("unexpanded selection %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(db, "cat/new-2/RDEPEND"), []byte("${DEPEND}"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := runTargetedDepclean(t.Context(), args); err == nil || !strings.Contains(err.Error(), "doctor vdb") {
+	if err := runDepclean(t.Context(), args); err == nil || !strings.Contains(err.Error(), "doctor vdb") {
 		t.Fatalf("invalid inventory: %v", err)
 	}
 	*pretend = false
-	if err := runTargetedDepclean(t.Context(), args); err == nil || !strings.Contains(err.Error(), "read-only") {
+	if err := runDepclean(t.Context(), args); err == nil || !strings.Contains(err.Error(), "read-only") {
 		t.Fatalf("live depclean: %v", err)
 	}
 	if got, err := os.ReadFile(filepath.Join(db, "cat/client-1/RDEPEND")); err != nil || string(got) != "cat/old:0\n" {
@@ -185,7 +185,7 @@ func TestTargetedDepcleanChecksRecordedLinkage(t *testing.T) {
 	write("cat/old-1/NEEDED.ELF.2", "X86_64;/lib64/libdemo.so;libdemo.so;;;x86_64\n")
 	write("cat/client-1/NEEDED.ELF.2", "X86_64;/usr/bin/app;;;libdemo.so\n")
 	out, _ := captureInfoOutput(t, func() int {
-		if err := runTargetedDepclean(t.Context(), []string{"cat/old"}); err != nil {
+		if err := runDepclean(t.Context(), []string{"cat/old"}); err != nil {
 			t.Error(err)
 		}
 		return 0
@@ -195,7 +195,7 @@ func TestTargetedDepcleanChecksRecordedLinkage(t *testing.T) {
 		t.Fatalf("lost consumer: %s %v", out, err)
 	}
 	write("cat/client-1/NEEDED.ELF.2", "corrupt\n")
-	if err := runTargetedDepclean(t.Context(), []string{"cat/old"}); err == nil || !strings.Contains(err.Error(), "NEEDED.ELF.2") {
+	if err := runDepclean(t.Context(), []string{"cat/old"}); err == nil || !strings.Contains(err.Error(), "NEEDED.ELF.2") {
 		t.Fatalf("bad linkage accepted: %v", err)
 	}
 }
@@ -222,5 +222,91 @@ func TestCleanupOnlyAndIrreplaceableInstallations(t *testing.T) {
 	}
 	if _, err := cleanupRoots(*worldFile, cfg.PortageConfig); err == nil {
 		t.Fatal("missing world treated as empty")
+	}
+}
+
+func TestDepcleanAfterDeselectExcludesExistingOrphans(t *testing.T) {
+	db := cleanupFixture(t)
+	*pretend, *jsonOutput = true, true
+	write := func(name, text string) {
+		t.Helper()
+		if err := os.WriteFile(name, []byte(text), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(*worldFile, "cat/client\n")
+	preview := func(args ...string) cleanupPreview {
+		t.Helper()
+		out, _ := captureInfoOutput(t, func() int {
+			if err := runDepclean(t.Context(), args); err != nil {
+				t.Errorf("preview: %v", err)
+			}
+			return 0
+		})
+		var p cleanupPreview
+		if err := json.Unmarshal([]byte(out), &p); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	if p := preview("--after-deselect", "cat/client"); !slices.Equal(p.Targets, []string{"=cat/client-1", "=cat/old-1"}) {
+		t.Fatalf("unrelated orphan included or dependency lost: %+v", p)
+	}
+	if p := preview(); !slices.Equal(p.Targets, []string{"=cat/new-2"}) {
+		t.Fatalf("global preview lost system/world protection: %+v", p)
+	}
+	write(filepath.Join(db, "cat/new-2/RDEPEND"), "cat/old\n")
+	if p := preview("--after-deselect", "cat/client"); !slices.Equal(p.Targets, []string{"=cat/client-1"}) || len(p.Protected) != 1 || !strings.Contains(p.Protected[0].Reason, "cat/new-2") {
+		t.Fatalf("existing orphan lost its dependency: %+v", p)
+	}
+	write(filepath.Join(db, "cat/base-1/NEEDED.ELF.2"), "X86_64;/usr/bin/base;;;libclient.so\n")
+	write(filepath.Join(db, "cat/client-1/NEEDED.ELF.2"), "X86_64;/lib64/libclient.so;libclient.so;;;x86_64\n")
+	if p := preview("--after-deselect", "cat/client"); len(p.Results) != 0 {
+		t.Fatalf("broke system linkage: %+v", p)
+	}
+	for _, args := range [][]string{{"--after-deselect"}, {"--after-deselect", "cat/new"}, {"--after-deselect", "cat/client", "cat/base"}} {
+		if err := runDepclean(t.Context(), args); err == nil {
+			t.Errorf("unexpected success %q", args)
+		}
+	}
+	if got, err := os.ReadFile(*worldFile); err != nil || string(got) != "cat/client\n" {
+		t.Fatalf("changed world: %q %v", got, err)
+	}
+}
+
+func TestDepcleanInstalledStateWithBrokenWorldAndRecipeGuard(t *testing.T) {
+	db := cleanupFixture(t)
+	orig := *dbPath
+	t.Cleanup(func() { *dbPath = orig })
+	*dbPath = filepath.Join(t.TempDir(), "no-index")
+	healthWrite(t, *worldFile, "cat/client\ncat/missing\n")
+	healthWrite(t, filepath.Join(db, "cat/client-1/RDEPEND"), "cat/broken\n")
+	const source = "EAPI=8\nSLOT=0\n"
+	healthWrite(t, filepath.Join(db, "cat/client-1/client-1.ebuild"), source)
+	check := func(want bool) {
+		t.Helper()
+		for _, args := range [][]string{nil, {"cat/old"}} {
+			p, err := planDepclean(t.Context(), args)
+			if err != nil || p.Before != 1 || p.After != 1 || slices.Contains(p.Targets, "=cat/old-1") == want {
+				t.Fatalf("want recipe protection %t for %v: %+v %v", want, args, p, err)
+			}
+			if want && !slices.ContainsFunc(p.Protected, func(item cleanupItem) bool {
+				return item.CPV == "cat/old-1" && strings.Contains(item.Reason, "matching ebuild for cat/client-1")
+			}) {
+				t.Fatalf("missing reason: %+v", p)
+			}
+		}
+	}
+	check(false)
+	cache := filepath.Join(*repoPath, "metadata/md5-cache/cat/client-1")
+	for _, test := range []struct {
+		source, slot string
+		match        bool
+	}{{source, "0", true}, {source + "# changed", "0", false}, {source, "1", false}} {
+		healthWrite(t, cache, "EAPI=8\nSLOT="+test.slot+"\nRDEPEND=cat/old\n_md5_="+metadata.SourceDigest([]byte(test.source))+"\n")
+		check(test.match)
+	}
+	if _, err := os.Stat(*dbPath); !os.IsNotExist(err) {
+		t.Fatal("created an index during depclean")
 	}
 }

@@ -22,6 +22,11 @@ func TestCleanOptions(t *testing.T) {
 			t.Errorf("accepted %s for git", option)
 		}
 	}
+	for _, args := range [][]string{{"binpkgs", "--keep-versions=-1"}, {"distfiles", "--keep-versions=2"}, {"git", "--keep-versions=0"}, {"cache", "--keep-versions=1"}} {
+		if _, _, err := cleanOptions(args); err == nil {
+			t.Errorf("accepted %v", args)
+		}
+	}
 	o, js, err := cleanOptions([]string{"cache", "--keep", "0", "--older-than", "2w", "--apply", "--json"})
 	if err != nil || !js || !o.Apply || o.Keep != 0 || o.Age != 14*24*time.Hour {
 		t.Fatalf("explicit %+v %v", o, err)

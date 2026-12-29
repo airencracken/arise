@@ -25,7 +25,8 @@ before `clean` for totals only. The default minimum age is seven days.
 | Task | Preview |
 | --- | --- |
 | Check old downloads like `eclean-dist` | `arise clean distfiles` |
-| Check old binary packages like `eclean-pkg` | `arise clean binpkgs --keep 2` |
+| Preview old binaries and retain two distinct versions | `arise clean binpkgs --keep-versions 2` |
+| Preview one world removal and its unused dependencies | `arise --pretend depclean --after-deselect category/package` |
 | Inspect abandoned tracked builds | `arise clean builds --older-than 24h` |
 | Inspect your private read-only index copies | `arise clean cache` |
 | Estimate space held by old commits in one Git mirror (development build) | `arise clean git` |

@@ -139,8 +139,12 @@ func (p *plan) packages(ctx context.Context, o Options, inv *inventory, before t
 			}
 			return strings.Compare(a.path, b.path)
 		})
+		versions := 0
 		for i, v := range group {
-			if i < o.Keep || !v.info.ModTime().Before(before) || inv.installed[v.cpv] {
+			if i == 0 || v.version.Compare(group[i-1].version) != 0 {
+				versions++
+			}
+			if i < o.Keep || versions <= o.KeepVersions || !v.info.ModTime().Before(before) || inv.installed[v.cpv] {
 				continue
 			}
 			if inv.available[v.cpv] && (!o.Deep || !inv.canRebuild(v.cpv)) {

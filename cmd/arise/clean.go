@@ -58,6 +58,7 @@ func cleanOptions(args []string) (clean.Options, bool, error) {
 	flags.BoolVar(&o.Deep, "deep", *deep, "also consider packages still available")
 	age := flags.String("older-than", "", "minimum age")
 	keep := flags.String("keep", "", "minimum number to keep")
+	flags.IntVar(&o.KeepVersions, "keep-versions", 0, "keep all builds of the newest N distinct binary versions")
 	if err := flags.Parse(args[1:]); err != nil {
 		return o, false, err
 	}
@@ -65,6 +66,9 @@ func cleanOptions(args []string) (clean.Options, bool, error) {
 		return o, false, fmt.Errorf("unexpected argument %q", flags.Arg(0))
 	}
 	explicit := explicitFlags(flags)
+	if explicit["keep-versions"] && (o.Target != "binpkgs" && o.Target != "all" || o.KeepVersions < 0) {
+		return o, false, fmt.Errorf("--keep-versions requires a nonnegative count for binpkgs or all")
+	}
 	if o.Target == "git" {
 		if explicit["older-than"] || explicit["keep"] || explicit["deep"] || o.Deep {
 			return o, false, fmt.Errorf("clean git keeps only HEAD. Age, keep, and deep options do not apply")

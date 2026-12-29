@@ -34,7 +34,7 @@ var commandExamples = map[string][]string{
 	"dispatch-conf":     {"arise --pretend dispatch-conf", "arise dispatch-conf --editor vim --merge-tool 'vimdiff -n -i NONE'", "arise dispatch-conf --history /etc/portage/make.conf"},
 	"quickpkg":          {"arise quickpkg --gpkg app-editors/vim"},
 	"clean":             {"arise clean all", "arise clean git", "arise --json clean binpkgs --keep 2", "arise clean distfiles --older-than 2w"},
-	"depclean":          {"arise --pretend depclean"},
+	"depclean":          {"arise --pretend depclean --after-deselect games-engines/minetest", "arise --pretend depclean llvm-core/llvm:19", "arise --pretend depclean"},
 	"prune":             {"arise --pretend prune"},
 	"env-update":        {"arise env-update"},
 	"ldconfig":          {"arise ldconfig"},

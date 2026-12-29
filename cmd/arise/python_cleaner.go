@@ -440,7 +440,21 @@ func pythonCleanerUnavailableRemovals(unavailable []string) ([]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("classify orphaned packages: %w", err)
 	}
-	return pythonCleanerSelectUnavailableRemovals(unavailable, depclean)
+	// An orphan in the full graph can still supply another package that
+	// Python recovery will leave installed. Check the exact cohort too.
+	targets, err := pythonCleanerSelectUnavailableRemovals(unavailable, depclean)
+	if err != nil || len(targets) == 0 {
+		return nil, err
+	}
+	preview, err := planDepclean(commandContext, targets)
+	if err != nil {
+		return nil, err
+	}
+	if len(preview.Protected) != 0 {
+		kept := preview.Protected[0]
+		return nil, fmt.Errorf("keeping %s: %s", kept.CPV, kept.Reason)
+	}
+	return targets, nil
 }
 
 func pythonCleanerSelectUnavailableRemovals(unavailable []string, depclean []resolve.PkgAction) ([]string, error) {

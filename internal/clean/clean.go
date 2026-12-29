@@ -23,6 +23,7 @@ type Options struct {
 	Repositories, Caches                                         []string
 	Age                                                          time.Duration
 	Keep                                                         int
+	KeepVersions                                                 int
 	Deep, Apply                                                  bool
 }
 
@@ -98,7 +99,7 @@ func Run(ctx context.Context, o Options, now time.Time) (Report, error) {
 	if o.Target == "git" {
 		return cleanGit(ctx, o)
 	}
-	if o.Age < 0 || o.Keep < 0 {
+	if o.Age < 0 || o.Keep < 0 || o.KeepVersions < 0 {
 		return r, fmt.Errorf("negative retention")
 	}
 	targets := []string{"distfiles", "binpkgs", "builds", "cache"}

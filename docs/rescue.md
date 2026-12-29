@@ -690,29 +690,42 @@ installs, automatic rescue, binary recovery, or profile interpretation.
 
 ### Preview targeted cleanup
 
-Check a specific group of installed
-packages together. Both commands below are read-only.
+Before uninstalling an application, use its exact entry from the world file
+to see which dependencies would become unused. This works even when
+`@world` cannot resolve. All three commands are read-only.
 
 ```sh
+arise --pretend depclean --after-deselect games-engines/minetest
 arise --pretend depclean llvm-core/llvm:19 llvm-core/clang:19
-arise --json rescue plan
+arise --json --pretend depclean
 ```
 
-Targeted depclean uses the installed database, Portage profile, and world
-selections. It does not need a repository index. Specify a slot, a version
-such as `=category/name-1.2`, a repository qualifier, or an unambiguous
-installed name. A broad name selects all matching installed versions for
-consideration. Unmatched or ambiguous targets stop the entire preview.
-Omitting all targets runs the older, unrestricted orphan preview.
+- **After deselection** limits candidates to the named world entries and
+  their installed dependencies, including recorded library providers.
+  Unrelated orphans stay installed and still protect their dependencies.
+  Give multiple entries together to check shared dependencies. The world
+  file stays unchanged.
+- **Targeted cleanup** considers only the named packages. Specify a slot,
+  version such as `=category/name-1.2`, repository, or unambiguous installed
+  name. Unmatched or ambiguous targets stop the preview.
+- **System-wide cleanup** includes older orphans. Review it separately.
+  A shorter list after deselection is expected.
 
-Arise keeps everything outside your list. It protects the newest installed
-match for each world and system selection, follows enabled dependency
-branches, and checks recorded shared-library consumers. It considers installed
-build dependencies conservatively. A missing world file, an unresolved
-world set, or invalid installed metadata can prevent a preview. Check local
-scripts, services, and private binaries separately. The VDB cannot describe
-all local uses. The JSON report separates `results` from `protected` and
-gives the reason for each decision.
+Arise uses installed dependency bindings, enabled USE branches, world and
+system selections, and recorded shared-library users. System-wide and
+after-deselection checks conservatively protect all matching providers of
+active alternatives for retained packages. A matching cached recipe can
+protect a dependency missing from installed metadata. It cannot expand
+the removal list. No resolver index, working Python, or ebuild execution
+is required. Missing world data, unsupported world sets, or invalid records
+can stop a preview.
+
+Use `--verbose` for retention reasons. Existing broken dependencies may
+remain, but a new installed dependency finding stops the preview. Check
+local scripts, services, and private binaries separately. Dependency
+records cannot describe all local uses. Review exact versions with
+`arise --pretend uninstall =category/name-1.2` before any actual removal.
+Depclean never removes packages or edits world.
 
 With a current index, `arise rescue plan` can also identify retired packages
 before it tries rebuilds. Automatic cleanup is limited to empty virtuals

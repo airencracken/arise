@@ -411,9 +411,7 @@ func main() {
 			os.Exit(code)
 		}
 	case "depclean":
-		if len(cmdArgs) == 0 {
-			runDepclean(*dbPath, *repoPath)
-		} else if err := runTargetedDepclean(commandContext, cmdArgs); err != nil {
+		if err := runDepclean(commandContext, cmdArgs); err != nil {
 			fmt.Fprintf(os.Stderr, "depclean: %v\n", err)
 			os.Exit(1)
 		}

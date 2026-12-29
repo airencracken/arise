@@ -17,6 +17,7 @@ type CleanupGraph struct {
 	full, outside packageState
 	atoms         map[string]*atom.Atom
 	providers     map[string][]string
+	recipeGuards  map[string][]string
 	allProviders  bool
 }
 
@@ -213,6 +214,50 @@ func (g *CleanupGraph) protect(roots []string, group string, keep func(string, s
 	return nil
 }
 
+// GuardRecipe can add reasons to retain a provider. It never changes the
+// installed closure, USE state, removal candidates or dependency findings.
+func (g *CleanupGraph) GuardRecipe(owner string, expressions ...string) {
+	a := g.atoms[owner]
+	if a == nil {
+		return
+	}
+	if g.recipeGuards == nil {
+		g.recipeGuards = map[string][]string{}
+	}
+	guard := *g
+	guard.providers, guard.allProviders = g.recipeGuards, true
+	for _, p := range g.full.byCP[a.CP()] {
+		if p.CPV != owner {
+			continue
+		}
+		// Do not turn ordinary recorded alternatives into extra vetoes in
+		// targeted mode, which can prefer a provider outside the target set.
+		recorded := g.providers[owner]
+		if !g.allProviders {
+			existing := guard
+			existing.providers = map[string][]string{}
+			for _, raw := range p.Dependencies {
+				if n, err := depstring.Parse(raw); err == nil && n != nil {
+					_ = existing.track(p, n)
+				}
+			}
+			recorded = existing.providers[owner]
+		}
+		for _, raw := range expressions {
+			if strings.TrimSpace(raw) == "" {
+				continue
+			}
+			if n, err := depstring.Parse(raw); err == nil {
+				// Partial extra evidence can only keep more packages.
+				_ = guard.track(p, n)
+			}
+		}
+		g.recipeGuards[owner] = slices.DeleteFunc(g.recipeGuards[owner], func(id string) bool {
+			return slices.Contains(recorded, id)
+		})
+	}
+}
+
 // Select takes a fixed point over all retained consumers, including those
 // outside world. ELF edges are supplied as provider -> installed consumers.
 func (g *CleanupGraph) Select(targets, world, system []string, elf map[string][]string) (CleanupResult, error) {
@@ -236,6 +281,12 @@ func (g *CleanupGraph) Select(targets, world, system []string, elf map[string][]
 	if err := g.protect(system, "system", keep); err != nil {
 		return r, err
 	}
+	for _, id := range targets {
+		switch g.atoms[id].CP() {
+		case "acct-user/root", "acct-group/root":
+			keep(id, "root account")
+		}
+	}
 	for {
 		count := len(remove)
 		for _, p := range g.installed {
@@ -244,6 +295,9 @@ func (g *CleanupGraph) Select(targets, world, system []string, elf map[string][]
 			}
 			for _, dep := range g.providers[p.CPV] {
 				keep(dep, "required by "+p.CPV)
+			}
+			for _, dep := range g.recipeGuards[p.CPV] {
+				keep(dep, "matching ebuild for "+p.CPV+" declares this dependency")
 			}
 		}
 		for _, id := range targets {
@@ -309,4 +363,80 @@ func (g *CleanupGraph) removalOrder(remove map[string]bool, elf map[string][]str
 		}
 	}
 	return order, nil
+}
+
+// NewInstalledCleanupGraph considers all installed matches for each active dependency,
+// including alternatives and older slots. A tree update or an already missing
+// dependency must not make another installed provider look disposable.
+func NewInstalledCleanupGraph(installed []Package) (*CleanupGraph, error) {
+	return newCleanupGraph(installed, nil, true)
+}
+
+func (g *CleanupGraph) InstalledCleanup(world, system, deselect []string, elf map[string][]string) (CleanupResult, map[string]string, error) {
+	if !g.allProviders {
+		return CleanupResult{}, nil, fmt.Errorf("cannot widen a targeted cleanup to all installed packages")
+	}
+	targets := slices.Sorted(maps.Keys(g.atoms))
+	var reasons map[string]string
+	if len(deselect) != 0 {
+		world = slices.Clone(world)
+		for _, raw := range deselect {
+			i := slices.Index(world, raw)
+			if i < 0 {
+				return CleanupResult{}, nil, fmt.Errorf("%q is not an exact world entry. Use the spelling in the world file", raw)
+			}
+			world = slices.Delete(world, i, i+1)
+		}
+		var err error
+		targets, reasons, err = g.deselectedProviders(deselect, elf)
+		if err != nil {
+			return CleanupResult{}, nil, err
+		}
+	}
+	result, err := g.Select(targets, world, system, elf)
+	return result, reasons, err
+}
+
+// Restrict the candidate pool before testing the effect on retained packages.
+// An unrelated orphan remains installed and can still need a shared provider.
+func (g *CleanupGraph) deselectedProviders(entries []string, elf map[string][]string) ([]string, map[string]string, error) {
+	var queue []string
+	reasons := map[string]string{}
+	visit := func(id, why string) {
+		if reasons[id] == "" {
+			reasons[id] = why
+			queue = append(queue, id)
+		}
+	}
+	for _, raw := range entries {
+		matched := false
+		err := g.protect([]string{raw}, "world", func(id, _ string) {
+			matched = true
+			visit(id, "would leave world after deselecting "+raw)
+		})
+		if err != nil {
+			return nil, nil, err
+		}
+		if !matched {
+			return nil, nil, fmt.Errorf("no installed package matches world entry %q", raw)
+		}
+	}
+	libraries := map[string][]string{}
+	for provider, consumers := range elf {
+		for _, id := range consumers {
+			libraries[id] = append(libraries[id], provider)
+		}
+	}
+	slices.Sort(queue)
+	for i := 0; i < len(queue); i++ {
+		owner := queue[i]
+		for _, dep := range g.providers[owner] {
+			visit(dep, "dependency of "+owner)
+		}
+		slices.Sort(libraries[owner])
+		for _, dep := range libraries[owner] {
+			visit(dep, "library used by "+owner)
+		}
+	}
+	return queue, reasons, nil
 }
