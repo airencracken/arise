@@ -21,6 +21,7 @@ build:
 	@echo "static build: OK"
 
 static: build
+	bash scripts/report-binary-size.sh "$(BINARY)" "$$($(GO) env GOOS)/$$($(GO) env GOARCH)"
 
 .PHONY: tui test-tui test-explore
 tui:

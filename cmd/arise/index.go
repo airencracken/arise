@@ -161,6 +161,10 @@ func runIndex(dbPath, repoPath string) {
 			os.Exit(1)
 		}
 	}
+	if shared := candidate.ShareClosedFiles(); *verbose && shared > 0 {
+		fmt.Printf("Shared %s of unchanged index files with the previous generation.\n", formatSize(shared))
+	}
+	exitIfIndexInterrupted(commandContext)
 	if err := candidate.Publish(); err != nil {
 		fmt.Fprintf(os.Stderr, "index: publish snapshot: %v\n", err)
 		os.Exit(1)

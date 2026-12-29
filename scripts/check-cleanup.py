@@ -53,6 +53,20 @@ pkg_postrm() {
         run(["/arise", "--preflight-only", *command], 2)
         assert world.read_bytes() == original and payload.read_bytes() == before
         assert (db / (app + "-1")).exists()
+    if not kill:
+        preview = ["depclean", "--after-deselect", app]
+        args = ["/arise", "--pretend", "--json", *preview]
+        original_plan = json.loads(run(args, 0))
+        for fmt, header in [("dot", "digraph cleanup"), ("mermaid", "flowchart LR")]:
+            graph = run(["/arise", "--pretend", "--graph=" + fmt, *preview], 0)
+            assert graph.startswith(header) and graph == run(
+                ["/arise", *preview, "--graph", fmt, "--pretend"], 0), graph
+            assert all(name + "-1" in graph for name in (app, private, shared)), graph
+            assert other + "-1" not in graph and graph.count("->") == 2, graph
+            assert json.loads(run(args, 0)) == original_plan
+            for flags in [[], ["--pretend", "--json"], ["--pretend", "--save-plan", "/unsafe"]]:
+                run(["/arise", *flags, "--graph", fmt, *preview], 2)
+        assert not (root / "unsafe").exists() and world.read_bytes() == original
     dep = db / (other + "-1") / "RDEPEND"
     write(dep, "app-misc/missing\n")
     run(["/arise", *remove], 1)
@@ -85,6 +99,17 @@ pkg_postrm() {
         assert (db / (private + "-1")).exists()
     path, = [line.split()[-1] for line in out.splitlines()
              if line.startswith("Published complete pre-removal recovery set ")]
+    if not kill:
+        set_id = Path(path).name
+        def pins():
+            return json.loads(run(["/arise", "--json", "--pretend", "recover",
+                                   "prune-sets", "configured"], 0))["results"][0]["pinned_sets"]
+        run(["/arise", "recover", "pin-set", set_id, "--pretend"], 0)
+        assert set_id not in pins()
+        run(["/arise", "recover", "pin-set", set_id], 0)
+        assert set_id in pins()
+        run(["/arise", "recover", "unpin-set", set_id], 0)
+        assert set_id not in pins()
     run(["/arise", "--pretend", "recover", "restore-set", path], 0)
     if not kill:
         write(world, "# edited after cleanup\n" + other)

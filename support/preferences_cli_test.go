@@ -148,7 +148,7 @@ func TestReleasedCLIPreferences(t *testing.T) {
 	write(system, "output.progress = plain\ninstall.smart-jobs = true\n")
 	write(user, "install.show-estimates = yes\ndispatch-conf.editor = vim -n\ndispatch-conf.merge-tool = vimdiff -n\noutput.color = always\nrescue.effort = deep\napprove-plan-sha256 = forbidden\n")
 	out = run(0, "--json", "config", "show")
-	if err := json.Unmarshal([]byte(out), &doc); err != nil || len(doc.Results) != 14 || strings.Contains(out, "forbidden") {
+	if err := json.Unmarshal([]byte(out), &doc); err != nil || len(doc.Results) != 15 || strings.Contains(out, "forbidden") {
 		t.Fatalf("preference inventory: %v %s", err, out)
 	}
 	for _, r := range doc.Results {
@@ -164,7 +164,7 @@ func TestReleasedCLIPreferences(t *testing.T) {
 		view := filepath.Join(cache, "arise", "badger-readonly", strings.Repeat("a", 24))
 		write(filepath.Join(view, ".complete"), "")
 		write(filepath.Join(view, "000001.vlog"), "cached data")
-		for key, want := range map[string]string{"clean.keep": "1", "clean.older-than": "7d"} {
+		for key, want := range map[string]string{"clean.keep": "1", "clean.older-than": "7d", "recovery.keep": "3"} {
 			output := run(0, "--json", "config", "show", key)
 			if err := json.Unmarshal([]byte(output), &doc); err != nil || len(doc.Results) != 1 || doc.Results[0].Value != want || doc.Results[0].Source != "builtin" {
 				t.Fatalf("%s: %v %s", key, err, output)

@@ -29,6 +29,7 @@ type cleanupItem struct {
 	Reason     string `json:"reason"`
 }
 type cleanupPreview struct {
+	edges     []graphEdge   // Optional presentation data, excluded from plans and their digests.
 	Update    string        `json:"world_update,omitempty"`
 	Recipes   int           `json:"matched_recipes,omitempty"`
 	Scope     string        `json:"scope,omitempty"`
@@ -130,7 +131,9 @@ func previewCleanup(ctx context.Context, pkgs []vdb.Package, g *planvalidate.Cle
 	if err != nil {
 		return p, err
 	}
-	return describeCleanup(pkgs, result, reasons), nil
+	p = describeCleanup(pkgs, result, reasons)
+	p.edges = cleanupEdges(g, elf)
+	return p, nil
 }
 
 func describeCleanup(pkgs []vdb.Package, result planvalidate.CleanupResult, reasons map[string]string) cleanupPreview {
@@ -234,6 +237,7 @@ func installedCleanupPreview(ctx context.Context, pkgs []vdb.Package, cfg *porta
 		return cleanupPreview{}, err
 	}
 	p := describeCleanup(pkgs, result, reasons)
+	p.edges = cleanupEdges(g, elf)
 	p.Recipes = n
 	p.Scope = "installed"
 	if len(deselect) != 0 {

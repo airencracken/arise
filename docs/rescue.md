@@ -717,6 +717,22 @@ arise --json --pretend depclean
 - **System-wide cleanup** includes older orphans. Review it separately.
   A shorter list after deselection is expected.
 
+To see why a shared dependency stays, export the preview in either format.
+
+```sh
+arise --pretend depclean --graph dot --after-deselect games-engines/minetest > cleanup.dot
+arise --pretend depclean --graph mermaid llvm-core/llvm:19 > cleanup.mmd
+```
+
+Arise writes plain text. If Graphviz is installed, render the first file
+with `dot -Tsvg cleanup.dot -o cleanup.svg`. Open the second in a Mermaid
+viewer. Arrows point from consumers to providers. Labels identify installed
+dependencies, matching cached recipes, and ELF links. **Selected** marks
+the world entry proposed for removal, **remove** its unused dependencies,
+**keep** protected candidates, and **retained** other installed neighbors.
+System-wide graphs focus on proposed removals and their direct neighbors.
+Use a separate preview for JSON, cost estimates, or a saved approval plan.
+
 Arise uses installed dependency bindings, enabled USE branches, world and
 system selections, and recorded shared-library users. System-wide and
 after-deselection checks conservatively protect all matching providers of
@@ -1425,3 +1441,36 @@ After a restore, reboot and
 check the system before running `arise recover verify-set PATH`. New
 records require a boot different from both capture and the transition to
 pending verification. Older records only contain the capture boot ID.
+
+## Protect a rollback point
+
+Run `arise doctor storage` to check free space and see what the index,
+private caches, journals, and recovery backups occupy. Shared files count
+once. Permission errors make the total a lower bound. A warning about empty
+index tables means that the affected generation may be unreadable. If the
+active index works, a successful `arise index` with the fix replaces the old
+rollback generation. Recovery sets are separate from the resolver index.
+
+```sh
+arise --pretend clean cache
+arise config show recovery.keep
+arise --pretend recover prune-sets configured
+```
+
+The last command lists verified sets eligible for removal. To protect one,
+use its ID (the final directory name) and review the updated preview.
+
+```sh
+arise recover pin-set "$ID"
+arise --pretend recover prune-sets configured
+```
+
+Run `arise recover prune-sets configured` only when satisfied with the
+preview. It rechecks the store under lock and keeps the newest three
+verified sets by default, plus all pinned, unverified, and unreadable
+sets. A numeric count overrides the preference, including zero. Unpin
+with `arise recover unpin-set "$ID"`. This makes a verified set eligible
+for future pruning. It leaves the backup in place. Keep a current rescue
+binary. Older versions reject the extra status field on pinned sets.
+Only unreferenced
+objects can be collected. No automatic pruning runs during upgrades.

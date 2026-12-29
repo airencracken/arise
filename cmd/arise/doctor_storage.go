@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"github.com/airencracken/arise/internal/executor"
 	"github.com/airencracken/arise/internal/humansize"
@@ -17,11 +18,12 @@ type storagePath struct {
 }
 
 type storageReport struct {
-	Schema  int           `json:"schema"`
-	Serial  uint64        `json:"serial_floor_bytes"`
-	Second  uint64        `json:"second_job_reserve_bytes"`
-	Paths   []storagePath `json:"paths"`
-	Blocked bool          `json:"blocked"`
+	Footprint storageFootprint `json:"footprint"`
+	Schema    int              `json:"schema"`
+	Serial    uint64           `json:"serial_floor_bytes"`
+	Second    uint64           `json:"second_job_reserve_bytes"`
+	Paths     []storagePath    `json:"paths"`
+	Blocked   bool             `json:"blocked"`
 }
 
 func inspectStorage(reserve int, available executor.FreeSpace) storageReport {
@@ -53,6 +55,10 @@ func runStorageDoctor() int {
 		return 2
 	}
 	report := inspectStorage(*jobsTmpdirRequireFreeGB, executor.FilesystemAvailableBytes)
+	report.Footprint = inspectFootprint(commandContext, *dbPath, filepath.Join(*binpkgDir, ".arise-recovery"), *journalDir)
+	if commandContext.Err() != nil {
+		return 130
+	}
 	if *jsonOutput {
 		if err := json.NewEncoder(os.Stdout).Encode(report); err != nil {
 			fmt.Fprintln(os.Stderr, err)
@@ -76,6 +82,7 @@ func runStorageDoctor() int {
 			fmt.Printf("%-10s %q  %s\n", entry.Role, entry.Path, detail)
 		}
 		fmt.Println("Paths can share a filesystem. Individual builds may require more space.")
+		report.Footprint.print(os.Stdout)
 	}
 	if report.Blocked {
 		return 1

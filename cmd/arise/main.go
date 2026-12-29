@@ -302,6 +302,9 @@ func main() {
 	var optionErr error
 	cmdArgs, optionErr = commandPretendArgs(cmd, cmdArgs, pretend)
 	if optionErr == nil {
+		cmdArgs, optionErr = cleanupGraphOptions(cmd, cmdArgs)
+	}
+	if optionErr == nil {
 		optionErr = applyCommandPreferences(cmd, cmdArgs, explicitFlags(flag.CommandLine))
 	}
 	if optionErr == nil {

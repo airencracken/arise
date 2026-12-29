@@ -68,7 +68,7 @@ func TestAbandonedCandidateDoesNotAffectReaders(t *testing.T) {
 	}
 }
 
-func TestSeedHardLinksImmutableTablesAndCopiesMutableFiles(t *testing.T) {
+func TestSeedIsolatesTablesAndMutableFiles(t *testing.T) {
 	root := t.TempDir()
 	logical := filepath.Join(root, "data")
 	if err := os.MkdirAll(logical, 0755); err != nil {
@@ -95,8 +95,8 @@ func TestSeedHardLinksImmutableTablesAndCopiesMutableFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !os.SameFile(sourceInfo, seedInfo) {
-		t.Fatal("immutable SSTable was not hard-linked")
+	if os.SameFile(sourceInfo, seedInfo) {
+		t.Fatal("writable SSTable shared with active generation")
 	}
 	if err := os.WriteFile(filepath.Join(candidate.GenerationPath, "MANIFEST"), []byte("new manifest"), 0644); err != nil {
 		t.Fatal(err)
@@ -332,5 +332,72 @@ func TestAdversarialPruneRejectsNonPositiveRetentionWithoutMutation(t *testing.T
 		if readErr != nil || string(value) != "active" {
 			t.Fatalf("Prune(%d) changed active generation: value=%q err=%v", keep, value, readErr)
 		}
+	}
+}
+
+func TestOnlyClosedIdenticalTablesAndLogsAreShared(t *testing.T) {
+	logical := filepath.Join(t.TempDir(), "data")
+	seed := func() *Candidate {
+		t.Helper()
+		c, err := Prepare(logical)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := c.SeedFromActive(); err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	write := func(c *Candidate, name, data string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(c.GenerationPath, name), []byte(data), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	same := func(a, b *Candidate, name string, want bool) {
+		t.Helper()
+		x, err := os.Stat(filepath.Join(a.GenerationPath, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		y, err := os.Stat(filepath.Join(b.GenerationPath, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if os.SameFile(x, y) != want {
+			t.Fatalf("%s shared, want %v", name, want)
+		}
+	}
+	first := seed()
+	data := strings.Repeat("x", 150000)
+	for _, name := range []string{"1.vlog", "2.vlog", "3.vlog", "DISCARD", "1.sst"} {
+		write(first, name, data)
+	}
+	if err := first.Publish(); err != nil {
+		t.Fatal(err)
+	}
+	second := seed()
+	same(first, second, "1.vlog", false)
+	write(second, "2.vlog", data[:len(data)-1]+"y")
+	write(second, "3.vlog", "shorter")
+	second.ShareClosedFiles()
+	same(first, second, "1.vlog", true)
+	same(first, second, "1.sst", true)
+	for _, name := range []string{"2.vlog", "3.vlog", "DISCARD"} {
+		same(first, second, name, false)
+	}
+	if err := second.Publish(); err != nil {
+		t.Fatal(err)
+	}
+	third := seed()
+	same(second, third, "1.vlog", false)
+	same(second, third, "1.sst", false)
+	write(third, "1.vlog", "changed")
+	if err := second.Prune(2); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(filepath.Join(logical, "1.vlog"))
+	if err != nil || string(got) != data {
+		t.Fatalf("active generation changed: %v", err)
 	}
 }
