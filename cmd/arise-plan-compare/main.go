@@ -16,6 +16,9 @@ import (
 )
 
 type report struct {
+	Lost                        map[string][]string           `json:"requirements_lost_if_skipped_providers_change,omitempty"`
+	Missing                     []string                      `json:"absent_from_partial_portage_plan,omitempty"`
+	Skipped                     []skippedUpdate               `json:"portage_skipped,omitempty"`
 	Review                      string                        `json:"review"`
 	IntentionalRepairs          int                           `json:"intentional_repairs"`
 	UnexplainedActions          int                           `json:"unexplained_actions"`
@@ -147,8 +150,10 @@ func main() {
 
 	differences := plancompare.Compare(arisePlan, emergePlan)
 	ariseVerified := ariseResult.err == nil && parseAriseVerified(ariseResult.stdout)
-	portageResolved := emergeResult.err == nil && !looksUnresolved(emergeResult.stderr)
-	inputs := comparisonInputs{SerialEmerge: true, AriseVerified: ariseVerified, PortageResolved: portageResolved, Arise: arisePlan, Portage: emergePlan}
+	diagnostics := emergeResult.stderr + "\n" + emergeResult.stdout
+	skipped := skippedUpdates(diagnostics)
+	portageResolved := emergeResult.err == nil && !looksUnresolved(emergeResult.stderr) && len(skipped) == 0
+	inputs := comparisonInputs{Skipped: skipped, SerialEmerge: true, AriseVerified: ariseVerified, PortageResolved: portageResolved, Arise: arisePlan, Portage: emergePlan}
 	fixture, ariseValidationPlan, captured, captureErr := plancompare.ParseAriseValidation(ariseResult.stdout)
 	if captureErr != nil {
 		fatal(captureErr)
@@ -168,6 +173,9 @@ func main() {
 			planvalidate.ValidatePlanImpact(fixture, ariseValidationPlan),
 			planvalidate.ApplyPlan(fixture.Installed, ariseValidationPlan).State,
 		)
+		if !portageResolved && ariseVerified {
+			inputs.Lost = skippedProviderImpact(fixture.Installed, ariseValidationPlan, skipped)
+		}
 		if portageResolved {
 			portageAssessment, portageValidationFixture, portageValidationPlan, err = plancompare.AssessmentFromExternalActions(fixture, emergePlan)
 			if err != nil {
@@ -212,6 +220,11 @@ func buildReport(inputs comparisonInputs, classified plancompare.ClassifiedCompa
 		AriseValidationViolations:   ariseAssessment.Violations,
 		PortageValidationViolations: portageAssessment.Violations,
 	}
+	r.Skipped = inputs.Skipped
+	r.Lost = inputs.Lost
+	if inputs.AriseVerified && !inputs.PortageResolved {
+		r.Missing = missingActions(inputs)
+	}
 	r.reviewDifferences(ariseAssessment.Validated && portageAssessment.Validated)
 	return r
 }
@@ -252,7 +265,12 @@ func printReport(r report, jsonOutput, check bool) {
 		fmt.Printf("Arise actions: %d (verified: %t)\nPortage actions: %d (resolved: %t)\nClass: %s\nAccepted: %t\nAction diagnostics: %d\nFinal-state differences: %d\n",
 			r.AriseCount, r.AriseVerified, r.EmergeCount, r.PortageResolved,
 			r.ComparisonClass, r.Accepted, len(r.Differences), len(r.StateDifferences))
-		fmt.Printf("Review: %s (%d Arise build repairs, %d unexplained actions)\n", r.Review, r.IntentionalRepairs, r.UnexplainedActions)
+		if !r.PortageResolved || !r.AriseVerified {
+			fmt.Printf("Review: %s (partial plans)\n", r.Review)
+		} else {
+			fmt.Printf("Review: %s (%d Arise build repairs, %d unexplained actions)\n", r.Review, r.IntentionalRepairs, r.UnexplainedActions)
+		}
+		r.printSkips()
 		if r.ArisePreExisting > 0 || r.PortagePreExisting > 0 {
 			fmt.Printf("Pre-existing validation issues remaining: Arise %d, Portage %d\n", r.ArisePreExisting, r.PortagePreExisting)
 		}
@@ -404,7 +422,7 @@ func parseAriseVerified(output string) bool {
 }
 
 func looksUnresolved(stderr string) bool {
-	return strings.Contains(stderr, "resulting in a slot conflict") || strings.Contains(stderr, "impossible to satisfy simultaneously") || strings.Contains(stderr, "unsatisfied")
+	return strings.Contains(stderr, "skipped due to a dependency conflict") || strings.Contains(stderr, "resulting in a slot conflict") || strings.Contains(stderr, "impossible to satisfy simultaneously") || strings.Contains(stderr, "unsatisfied")
 }
 
 func withoutNews(environment []string) []string {

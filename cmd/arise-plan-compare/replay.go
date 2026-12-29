@@ -16,6 +16,8 @@ import (
 // Store command outcomes alongside their normalized actions. An empty plan
 // from a failed command must stay inconclusive when replayed offline.
 type comparisonInputs struct {
+	Lost            map[string][]string  `json:"requirements_lost_if_skipped_providers_change,omitempty"`
+	Skipped         []skippedUpdate      `json:"portage_skipped,omitempty"`
 	SerialEmerge    bool                 `json:"serial_emerge,omitempty"`
 	AriseVerified   bool                 `json:"arise_verified"`
 	PortageResolved bool                 `json:"portage_resolved"`
@@ -79,6 +81,9 @@ func replayCapture(dir string) (report, error) {
 	policy, err := plancompare.DecodePolicyDocument(bytes.NewReader(data["classification-policy.json"]))
 	if err != nil {
 		return report{}, err
+	}
+	if len(inputs.Skipped) > 0 {
+		inputs.PortageResolved = false
 	}
 	if !inputs.PortageResolved {
 		portage = plancompare.StateAssessment{}

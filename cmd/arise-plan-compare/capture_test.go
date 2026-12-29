@@ -102,3 +102,36 @@ func TestOfflineReplayRevalidatesAndRejectsMixedEvidence(t *testing.T) {
 		}
 	}
 }
+
+func TestSkippedUpdatesKeepOnlyEvidence(t *testing.T) {
+	text := "WARNING: One or more updates/rebuilds have been skipped due to a dependency conflict:\n\ndev-qt/lib:6\n  ~dev-qt/lib-6.11:6 required by (dev-qt/app-6.11:6/6.11::gentoo, installed) USE=\"private\"\n!!! The following update(s) have been skipped due to unsatisfied dependencies\n!!! triggered by backtracking:\n\ndev-qt/app:6\n!!! unrelated\ncat/other:0"
+	got := skippedUpdates(text)
+	if len(got) != 2 || got[0].Slot != "dev-qt/lib:6" || len(got[0].Requirements) != 1 || got[0].Requirements[0] != "dev-qt/app-6.11 requires ~dev-qt/lib-6.11:6" || got[1].Slot != "dev-qt/app:6" {
+		t.Fatalf("%+v", got)
+	}
+	doc := plancompare.CaptureDocument(planvalidate.Fixture{Schema: 1, Request: planvalidate.Request{Operation: "update"}, Installed: []planvalidate.Package{}, Available: []planvalidate.Package{}}, planvalidate.Plan{Schema: 1, Actions: []planvalidate.Action{}})
+	dir := filepath.Join(t.TempDir(), "capture")
+	inputs := comparisonInputs{Skipped: got, AriseVerified: true, Arise: []plancompare.Action{{CP: "dev-qt/lib", Version: "6.12", Slot: "6"}}}
+	if err := writeComparisonCapture(dir, "@system", "update", plancompare.ClassifiedComparison{Class: plancompare.ClassInconclusive}, doc, doc, plancompare.ClassificationPolicy{}, inputs); err != nil {
+		t.Fatal(err)
+	}
+	r, err := replayCapture(dir)
+	if err != nil || r.Accepted || r.Review != "inconclusive" || len(r.Skipped) != 2 || len(r.Missing) != 1 || r.Missing[0] != "dev-qt/lib-6.12:6" {
+		t.Fatalf("%+v %v", r, err)
+	}
+}
+
+func TestSkippedProviderImpactExcludesOldDamage(t *testing.T) {
+	before := []planvalidate.Package{
+		{CPV: "cat/lib-1", Slot: "6", Subslot: "1", EAPI: "8"},
+		{CPV: "cat/app-1", Slot: "0", EAPI: "8", Dependencies: map[string]string{"RDEPEND": "cat/lib:6/1= cat/missing"}},
+	}
+	plan := planvalidate.Plan{Actions: []planvalidate.Action{
+		{Package: planvalidate.Package{CPV: "cat/lib-2", Slot: "6", Subslot: "2", EAPI: "8"}, Replaces: "cat/lib-1"},
+		{Package: planvalidate.Package{CPV: "cat/app-1", Slot: "0", EAPI: "8"}, Replaces: "cat/app-1"},
+	}}
+	got := skippedProviderImpact(before, plan, []skippedUpdate{{Slot: "cat/lib:6"}})
+	if len(got) != 1 || len(got["cat/app-1:0"]) != 1 || got["cat/app-1:0"][0] != "cat/lib:6/1=" {
+		t.Fatalf("%+v", got)
+	}
+}

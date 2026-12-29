@@ -16,8 +16,9 @@ type worldSlot struct{ cp, slot string }
 // WorldDeferral describes the rejected part of an otherwise verified update.
 // Reasons refer to the original proposal, never the executable remainder.
 type WorldDeferral struct {
-	Packages []string `json:"packages"`
-	Reasons  []string `json:"reasons"`
+	Causes   map[string]string `json:"causes,omitempty"`
+	Packages []string          `json:"packages"`
+	Reasons  []string          `json:"reasons"`
 }
 
 func (d *WorldDeferral) Summary() string {
@@ -260,12 +261,18 @@ func (original *ResolveResult) acceptWorldRetry(next *ResolveResult) bool {
 		kept[ActionIdentity(a)] = true
 	}
 	var skipped []string
+	causes := map[string]string{}
 	for _, a := range original.Install {
 		id := ActionIdentity(a)
 		if kept[id] {
 			delete(kept, id)
 		} else {
 			skipped = append(skipped, a.Atom.CPV())
+			cause := "no longer selected after resolving with the held packages"
+			if original.worldHolds[worldSlot{a.Atom.CP(), a.Slot}] {
+				cause = "held to preserve removal dependencies in the replacement cycle"
+			}
+			causes[a.Atom.CPV()] = cause
 		}
 	}
 	if len(kept) != 0 {
@@ -274,7 +281,7 @@ func (original *ResolveResult) acceptWorldRetry(next *ResolveResult) bool {
 	sort.Strings(skipped)
 	reasons := append([]string(nil), original.Conflicts...)
 	sort.Strings(reasons)
-	next.DeferredUpdates = &WorldDeferral{Packages: skipped, Reasons: reasons}
+	next.DeferredUpdates = &WorldDeferral{Causes: causes, Packages: skipped, Reasons: reasons}
 	next.Warnings = append(next.Warnings, next.DeferredUpdates.Summary())
 	return true
 }

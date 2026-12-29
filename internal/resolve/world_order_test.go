@@ -32,6 +32,9 @@ func TestWorldOrderRetry(t *testing.T) {
 			if err != nil || !res.Verified || len(res.Install) != 1 || res.Install[0].Atom.CPV() != "cat/tool-2" {
 				t.Fatalf("expected only independent update: %v %+v", err, res)
 			}
+			if d := res.DeferredUpdates; d == nil || len(d.Causes) != 2 || !strings.Contains(d.Causes["cat/lib-2"], "held") || d.Causes["cat/client-2"] == "" {
+				t.Fatalf("missing per-action deferrals: %+v", d)
+			}
 			message := strings.Join(res.Warnings, " ")
 			for _, expected := range []string{"deferred", "cat/client-2", "cat/lib-2"} {
 				if !strings.Contains(message, expected) {
