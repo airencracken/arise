@@ -108,7 +108,7 @@ func main() {
 	ariseArgs = append(ariseArgs, operationArgs...)
 	// Verbose output is required for Portage to retain slot, repository and USE
 	// information in each action line.
-	emergeArgs := []string{"--pretend", "--verbose", "--color=n", fmt.Sprintf("--backtrack=%d", *backtrack)}
+	emergeArgs := []string{"--pretend", "--verbose", "--color=n", "--jobs=1", fmt.Sprintf("--backtrack=%d", *backtrack)}
 	if *operation == "update" {
 		emergeArgs = append(emergeArgs, "--update")
 	}

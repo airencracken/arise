@@ -127,6 +127,8 @@ func ParseAriseJSON(output string) ([]Action, error) {
 	return result, nil
 }
 
+// ParseEmerge retains the printed merge order. Compare sorts identities
+// independently, but the phase validator needs the original sequence.
 func ParseEmerge(output string) ([]Action, error) {
 	return parseLines(output, func(line string) (Action, bool, error) {
 		match := emergeLineRE.FindStringSubmatch(strings.TrimSpace(ansiRE.ReplaceAllString(line, "")))
@@ -147,7 +149,7 @@ func ParseEmerge(output string) ([]Action, error) {
 		}
 		flags := match[2]
 		switch {
-		case strings.Contains(flags, "U"):
+		case strings.ContainsAny(flags, "UD"):
 			action.Kind = "update"
 		case strings.Contains(flags, "R"):
 			action.Kind = "reinstall"
@@ -176,7 +178,6 @@ func parseLines(output string, parse func(string) (Action, bool, error)) ([]Acti
 	if err := scanner.Err(); err != nil {
 		return nil, fmt.Errorf("scan plan: %w", err)
 	}
-	sort.Slice(result, func(i, j int) bool { return result[i].Identity() < result[j].Identity() })
 	return result, nil
 }
 

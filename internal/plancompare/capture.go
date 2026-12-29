@@ -67,6 +67,9 @@ func AssessmentFromExternalActions(fixture planvalidate.Fixture, actions []Actio
 func PlanFromActions(fixture planvalidate.Fixture, actions []Action) (planvalidate.Plan, error) {
 	plan := planvalidate.Plan{Schema: planvalidate.SchemaVersion}
 	seen := make(map[string]bool, len(actions))
+	// Replay the serial emerge preview as printed. A single predecessor
+	// per merge supplies the transitive order without quadratic edge lists.
+	previous := ""
 	for _, action := range actions {
 		identity := action.Identity()
 		if seen[identity] {
@@ -95,11 +98,27 @@ func PlanFromActions(fixture planvalidate.Fixture, actions []Action) (planvalida
 				break
 			}
 		}
-		plan.Actions = append(plan.Actions, planvalidate.Action{
-			Kind: planvalidate.ActionInstall, Package: candidate, Replaces: replaces,
-		})
+		merge := planvalidate.Action{ID: identity, Kind: planvalidate.ActionInstall, Package: candidate, Replaces: replaces}
+		if previous != "" {
+			merge.Prerequisites = []string{previous}
+		}
+		plan.Actions = append(plan.Actions, merge)
+		previous = identity
+		record := planvalidate.DecisionRecord{
+			ID: identity, ActionID: identity, Outcome: "selected", State: "available",
+			CPV: candidate.CPV, Slot: candidate.Slot, Subslot: candidate.Subslot,
+			Repository: candidate.Repository, Reasons: []string{"selected by emerge --pretend"},
+		}
+		data, err := json.Marshal(record)
+		if err != nil {
+			return planvalidate.Plan{}, err
+		}
+		plan.Decisions.EncodedBytes += len(data)
+		plan.Decisions.Records = append(plan.Decisions.Records, record)
 	}
-	plan.Decisions.Records = []planvalidate.DecisionRecord{}
+	sort.Slice(plan.Decisions.Records, func(i, j int) bool {
+		return plan.Decisions.Records[i].ID < plan.Decisions.Records[j].ID
+	})
 	return plan, nil
 }
 

@@ -163,3 +163,36 @@ func TestImplicitProviderSubslot(t *testing.T) {
 		}
 	}
 }
+
+func TestEmergeOrderSurvivesValidationAndReplay(t *testing.T) {
+	fixture := captureFixture()
+	fixture.Request.Targets = append(fixture.Request.Targets, "app-misc/client")
+	fixture.Available = append(fixture.Available, planvalidate.Package{
+		CPV: "app-misc/client-1", Slot: "0", Repository: "gentoo",
+		Authority: planvalidate.AuthorityEvaluated, EAPI: "8",
+		Dependencies: map[string]string{"DEPEND": ">=dev-libs/library-2"},
+	})
+	const provider = "[ebuild U ] dev-libs/library-2::gentoo [1]\n"
+	const consumer = "[ebuild N ] app-misc/client-1::gentoo\n"
+	for _, tc := range []struct {
+		lines string
+		valid bool
+	}{{provider + consumer, true}, {consumer + provider, false}} {
+		actions, err := ParseEmerge(tc.lines)
+		if err != nil {
+			t.Fatal(err)
+		}
+		state, f, p, err := AssessmentFromExternalActions(fixture, actions)
+		if err != nil || state.Valid != tc.valid {
+			t.Fatalf("order %q: %v, %v", tc.lines, state.Violations, err)
+		}
+		data, err := EncodeStateDocument(CaptureDocument(f, p))
+		if err != nil {
+			t.Fatal(err)
+		}
+		saved, err := DecodeStateDocument(bytes.NewReader(data))
+		if err != nil || saved.Valid != tc.valid || !reflect.DeepEqual(saved.Violations, state.Violations) {
+			t.Fatalf("replayed order %q: %v, %v", tc.lines, saved.Violations, err)
+		}
+	}
+}

@@ -52,7 +52,8 @@ func normalizedStateDependencies(source map[string]string) map[string]string {
 func validationMessages(violations []planvalidate.Violation) []string {
 	result := make([]string, len(violations))
 	for index, violation := range violations {
-		result[index] = violation.Kind + ": " + violation.Message
+		context := strings.TrimSpace(violation.Package + " " + violation.Requirement)
+		result[index] = strings.TrimSpace(violation.Kind + " " + context) + ": " + violation.Message
 	}
 	return result
 }
