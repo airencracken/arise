@@ -19,11 +19,16 @@ type Candidate struct {
 	generationRoot string
 }
 
+// GenerationRoot returns the directory containing the published snapshots.
+func GenerationRoot(logicalPath string) string {
+	path := filepath.Clean(logicalPath)
+	return filepath.Join(filepath.Dir(path), "."+filepath.Base(path)+".generations")
+}
+
 // Prepare creates an unpublished generation beside logicalPath.
 func Prepare(logicalPath string) (*Candidate, error) {
 	logicalPath = filepath.Clean(logicalPath)
-	parent, base := filepath.Dir(logicalPath), filepath.Base(logicalPath)
-	generationRoot := filepath.Join(parent, "."+base+".generations")
+	generationRoot := GenerationRoot(logicalPath)
 	if err := os.MkdirAll(generationRoot, 0755); err != nil {
 		return nil, fmt.Errorf("snapshot: create generation root: %w", err)
 	}
@@ -35,8 +40,8 @@ func Prepare(logicalPath string) (*Candidate, error) {
 }
 
 // SeedFromActive clones the active immutable generation into the candidate.
-// Badger SSTables are immutable and therefore safe to hard-link; mutable logs,
-// manifests, and sidecars are copied.
+// Even SSTables need private inodes while the writer is open. Badger
+// truncates retired files before unlinking them during compaction.
 func (c *Candidate) SeedFromActive() error {
 	source, err := filepath.EvalSymlinks(c.LogicalPath)
 	if os.IsNotExist(err) {
@@ -55,11 +60,6 @@ func (c *Candidate) SeedFromActive() error {
 		}
 		src := filepath.Join(source, entry.Name())
 		dst := filepath.Join(c.GenerationPath, entry.Name())
-		if filepath.Ext(entry.Name()) == ".sst" {
-			if err := os.Link(src, dst); err == nil {
-				continue
-			}
-		}
 		if err := copyFile(src, dst); err != nil {
 			return err
 		}
@@ -81,7 +81,11 @@ func copyFile(src, dst string) error {
 	if err != nil {
 		return fmt.Errorf("snapshot: create %s: %w", dst, err)
 	}
-	_, copyErr := io.Copy(out, in)
+	// Prefer copy-on-write on filesystems that support it.
+	var copyErr error
+	if unix.IoctlFileClone(int(out.Fd()), int(in.Fd())) != nil {
+		_, copyErr = io.Copy(out, in)
+	}
 	if copyErr == nil {
 		copyErr = out.Sync()
 	}
