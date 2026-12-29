@@ -166,3 +166,45 @@ func (t terminalTheme) shortcuts(w, h int, title string, keys ...string) string 
 	lines = append(lines, t.terminalKeys("Esc", "back", "t", t.themeLabel(), "q", "quit"))
 	return terminalFrame(lines, w, h)
 }
+
+// Only normalize navigation after text-entry and confirmation handlers.
+// In particular, Ctrl+U still clears a query and ordinary letters type it.
+func navigationKey(k string) string {
+	switch k {
+	case "j":
+		return "down"
+	case "k":
+		return "up"
+	case "J", "ctrl+f":
+		return "pgdown"
+	case "K", "ctrl+b":
+		return "pgup"
+	case "g":
+		return "home"
+	case "G":
+		return "end"
+	}
+	return k
+}
+
+func movePosition(pos, limit, page int, k string) int {
+	switch k {
+	case "down":
+		pos++
+	case "up":
+		pos--
+	case "home":
+		pos = 0
+	case "end":
+		pos = limit
+	case "pgup":
+		pos -= max(1, page)
+	case "pgdown":
+		pos += max(1, page)
+	case "ctrl+u":
+		pos -= max(1, page/2)
+	case "ctrl+d":
+		pos += max(1, page/2)
+	}
+	return max(0, min(pos, limit))
+}

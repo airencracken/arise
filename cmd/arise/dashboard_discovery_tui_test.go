@@ -145,7 +145,7 @@ func TestDeskPackageTools(t *testing.T) {
 		t.Fatal(m.render())
 	}
 	m.key("esc")
-	m.Update(m.key("l")())
+	m.Update(m.key("L")())
 	if len(m.page.rows) != 2 || m.page.current().name != "libtest.so" {
 		t.Fatal(m.render())
 	}

@@ -68,7 +68,7 @@ func TestExploreHistoryAndStaleResults(t *testing.T) {
 		m.key(k)
 	}
 	first := m.key("space")
-	if !m.pending || m.key("g") != nil {
+	if !m.pending || m.key("D") != nil {
 		t.Fatal("pending plan export")
 	}
 	m.key("u")

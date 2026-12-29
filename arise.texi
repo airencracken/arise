@@ -1036,13 +1036,16 @@ Build the optional dashboard with @code{make tui}. Search with @kbd{/},
 open with Enter, scroll details with Tab and the arrow keys, and return
 with Esc. Press @kbd{Ctrl+P} to search tools and actions, @kbd{T} to
 preview themes, @kbd{M} to toggle mouse input, and @kbd{q} to quit.
+Use @kbd{j/k} for rows, @kbd{J/K} for pages, and @kbd{g/G} for the
+first or last row. Press @kbd{l} to open an item and @kbd{h} to return.
+The same keys work in the sort and theme menus.
 Press @kbd{s} to choose a sort and @kbd{S} to reverse it.
 Unknown values stay last. Choose Default order to restore search ranking.
 In Packages, press @kbd{i} for installed packages. Sort by Compile time
 for median compilation duration, Rebuild ETA for the merge history
 forecast, or Built for the build date. USE flags counts enabled flags.
 CFLAGS groups recorded compiler settings. Sorting only changes the display.
-From an installed package press @kbd{c} for commands or @kbd{l} for
+From an installed package press @kbd{c} for commands or @kbd{L} for
 libraries. Enter on a library shows providers and consumers for that ABI.
 The rescue menu includes Python and Perl cleaner reviews. Neither runs
 repairs.
@@ -1095,6 +1098,9 @@ select, and Esc to cancel. Press @kbd{n} or @kbd{N} to revisit matches.
 Toggle a USE flag with Space. Compare the
 verified source plans, undo with @kbd{u}, and discard with @kbd{q}.
 The @kbd{c} key drafts CFLAGS without changing dependencies or estimates.
+Use @kbd{g} and @kbd{G} to jump to the first and last row. On a verified
+build plan without removals, press @kbd{D} for DOT or @kbd{m} for Mermaid
+to export and exit.
 Restart after external changes. Use JSON for a single comparison or
 export the prerequisite order of a verified plan without removals.
 

@@ -72,11 +72,7 @@ func (c *timingChart) update(entries []mergehistory.Event) {
 		c.offset = max(0, completionIndex(c.events, *anchor))
 	}
 	c.peak = maxTiming(c.events)
-	c.scroll(0)
-}
-
-func (c *timingChart) scroll(step int) {
-	c.offset = max(0, min(c.offset+step, len(c.events)-1))
+	c.offset = max(0, min(c.offset, len(c.events)-1))
 }
 
 func maxTiming(events []mergehistory.Event) int64 {

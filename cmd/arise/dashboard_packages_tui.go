@@ -110,7 +110,7 @@ func deskPackages(ctx context.Context, repo string) (deskPage, error) {
 			r.action("w", "why", screenRequest{name: "why", arg: cp})
 			r.action("u", "USE", screenRequest{name: "use", arg: cp})
 			r.action("c", "commands", screenRequest{name: "commands", flag: cp})
-			r.action("l", "libraries", screenRequest{name: "libraries", flag: cp})
+			r.action("L", "libraries", screenRequest{name: "libraries", flag: cp})
 		}
 	}
 	p.packageColumns(pkgs, repo)

@@ -160,7 +160,8 @@ func (m *mergeMonitor) accept(f monitorFrame) {
 		m.budget.update(f)
 	}
 	m.frame = f
-	m.move(0)
+	m.selected = max(0, min(m.selected, len(f.jobs)-1))
+	m.offset = max(0, min(m.offset, len(f.recent)-1))
 	if changed && m.find != nil {
 		m.findRows()
 		if restore != nil {
@@ -170,24 +171,6 @@ func (m *mergeMonitor) accept(f monitorFrame) {
 	if changed && m.chart != nil {
 		m.chart.update(m.chartEvents())
 	}
-}
-
-func (m *mergeMonitor) move(step int) {
-	if m.chart != nil && step != 0 {
-		m.chart.scroll(step)
-		return
-	}
-	if m.budget != nil && step != 0 {
-		m.budget.cursor = max(0, min(len(m.budget.rows)-1, m.budget.cursor+step))
-		return
-	}
-	if m.history || len(m.frame.jobs) == 0 {
-		m.offset += step
-	} else {
-		m.selected += step
-	}
-	m.selected = max(0, min(m.selected, len(m.frame.jobs)-1))
-	m.offset = max(0, min(m.offset, len(m.frame.recent)-1))
 }
 
 func (m *mergeMonitor) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -217,6 +200,7 @@ func (m *mergeMonitor) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case m.help && k != "q" && k != "t":
 			return m, nil
 		}
+		k = navigationKey(k)
 		switch k {
 		case "/":
 			if m.chart == nil && m.frame.err == nil {
@@ -243,25 +227,25 @@ func (m *mergeMonitor) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.budget = nil
 			m.chart = nil
 			m.history = !m.history
-		case "j", "down":
-			m.move(1)
-		case "k", "up":
-			m.move(-1)
-		case "home":
-			if m.chart != nil {
-				m.chart.offset = 0
-			} else if m.budget != nil {
-				m.budget.cursor = 0
-			} else {
-				m.offset, m.selected = 0, 0
-			}
-		case "pgdown":
-			m.move(max(1, m.height/2))
-		case "pgup":
-			m.move(-max(1, m.height/2))
+		case "down", "up", "pgup", "pgdown", "home", "end", "ctrl+d", "ctrl+u":
+			m.navigate(k)
 		}
 	}
 	return m, nil
+}
+
+func (m *mergeMonitor) navigate(k string) {
+	pos, n := &m.selected, len(m.frame.jobs)
+	switch {
+	case m.chart != nil:
+		pos, n = &m.chart.offset, len(m.chart.events)
+	case m.budget != nil:
+		pos, n = &m.budget.cursor, len(m.budget.rows)
+	case m.history || len(m.frame.jobs) == 0:
+		pos, n = &m.offset, len(m.frame.recent)
+	}
+	// History shares the screen with live jobs and summary charts.
+	*pos = movePosition(*pos, n-1, m.height/2, k)
 }
 
 func (m *mergeMonitor) View() tea.View {
@@ -280,8 +264,8 @@ func (m *mergeMonitor) render() string {
 			"Tab", "Active or completed jobs",
 			"/", "Find completion or package",
 			"j/k", "Move through rows",
-			"PgUp/PgDn", "Move half a screen",
-			"Home", "Return to the top",
+			"J/K  PgDn/Up", "Move half a screen",
+			"g/G", "First or last row",
 			"Enter", "Open or close timing chart",
 			"b", "Merge time dashboard",
 			"h/l", "Dashboard date range",

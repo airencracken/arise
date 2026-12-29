@@ -487,7 +487,7 @@ func (m *dashboard) key(k string) tea.Cmd {
 		return nil
 	}
 	m.notice = ""
-	return m.navigate(k)
+	return m.navigate(navigationKey(k))
 }
 func (m *dashboard) navigate(k string) tea.Cmd {
 	p := &m.page
@@ -551,6 +551,16 @@ func (m *dashboard) navigate(k string) tea.Cmd {
 		}
 	case "tab":
 		p.focus = !p.focus
+	case "h":
+		if !p.focus && len(m.stack) == 0 && p.filter == "" {
+			return nil
+		}
+		return m.key("esc")
+	case "l":
+		if r := p.current(); r != nil && r.next.name != "" {
+			return m.activate("enter")
+		}
+		p.focus = true
 	case "right":
 		if p.focus {
 			return m.activate("enter")
@@ -562,8 +572,8 @@ func (m *dashboard) navigate(k string) tea.Cmd {
 		} else {
 			return m.key("esc")
 		}
-	case "j", "down", "k", "up", "pgup", "pgdown", "home", "end":
-		p.move(k, m.height)
+	case "down", "up", "pgup", "pgdown", "home", "end", "ctrl+u", "ctrl+d":
+		p.move(k, m.pageRows())
 	default:
 		return m.activate(k)
 	}
@@ -644,26 +654,11 @@ func (p *deskPage) searchKey(k string) {
 		}
 	}
 }
-func (p *deskPage) move(k string, height int) {
-	pos, limit := &p.cursor, len(p.visible)-1
+func (p *deskPage) move(k string, page int) {
 	if p.focus {
-		pos, limit = &p.scroll, p.limit
-	} else {
-		p.reset()
+		p.scroll = movePosition(p.scroll, p.limit, page, k)
+		return
 	}
-	switch k {
-	case "j", "down":
-		*pos++
-	case "k", "up":
-		*pos--
-	case "home":
-		*pos = 0
-	case "end":
-		*pos = limit
-	case "pgup":
-		*pos -= max(1, height-9)
-	case "pgdown":
-		*pos += max(1, height-9)
-	}
-	*pos = max(0, min(*pos, limit))
+	p.reset()
+	p.cursor = movePosition(p.cursor, len(p.visible)-1, page, k)
 }

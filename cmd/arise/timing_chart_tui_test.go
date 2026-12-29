@@ -101,7 +101,10 @@ func TestMonitorCharts(t *testing.T) {
 			}
 		}
 	}
-	m.move(100)
+	m.Update(tea.KeyPressMsg{Code: tea.KeyEnd})
+	if m.chart.offset != len(m.chart.events)-1 {
+		t.Fatal("End did not select the last chart row")
+	}
 	m.accept(monitorFrame{at: now})
 	if m.chart.offset != 0 || !strings.Contains(m.render(), "No matching") {
 		t.Fatal("stale selection")

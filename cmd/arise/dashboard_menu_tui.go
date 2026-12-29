@@ -93,6 +93,15 @@ func (m *dashboard) options() []deskOption {
 func (m *dashboard) menuKey(k string) tea.Cmd {
 	d := m.menu
 	options := m.options()
+	if d.sorting || d.themes {
+		k = navigationKey(k)
+		switch k {
+		case "h":
+			k = "esc"
+		case "l":
+			k = "enter"
+		}
+	}
 	switch k {
 	case "S":
 		if d.sorting {
@@ -112,14 +121,18 @@ func (m *dashboard) menuKey(k string) tea.Cmd {
 		}
 		m.menu = nil
 		return nil
-	case "up", "ctrl+k", "shift+tab":
+	case "ctrl+k", "shift+tab":
 		d.cursor = max(0, d.cursor-1)
-	case "down", "ctrl+j", "tab":
+	case "ctrl+j", "tab":
 		d.cursor = max(0, min(d.cursor+1, len(options)-1))
-	case "home":
-		d.cursor = 0
-	case "end":
-		d.cursor = max(0, len(options)-1)
+	case "up", "down", "pgdown", "pgup", "home", "end":
+		d.cursor = movePosition(d.cursor, len(options)-1, min(m.height-8, 10), k)
+	case "ctrl+u", "ctrl+d":
+		if d.themes || d.sorting {
+			d.cursor = movePosition(d.cursor, len(options)-1, min(m.height-8, 10), k)
+		} else if editQuery(&d.query, k) {
+			d.cursor = 0
+		}
 	case "enter":
 		if len(options) == 0 {
 			return nil
@@ -200,7 +213,11 @@ func (m *dashboard) menuView(base string) string {
 		}
 		lines = append(lines, terminalCell(row, w))
 	}
-	lines = append(lines, m.terminalKeys("↑↓", "move", "Enter", "select", "Esc", "back"))
+	move := "↑↓"
+	if d.themes || d.sorting {
+		move = "j/k"
+	}
+	lines = append(lines, m.keyLine("  ", move, "move", "Enter", "select", "Esc", "back"))
 	style := lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).Padding(0, 1).Width(w + 4)
 	if m.palette().name != "mono" {
 		style = style.BorderForeground(m.palette().accent.GetForeground())
@@ -242,7 +259,7 @@ func (m *dashboard) point(e tea.Mouse, wheel bool) {
 	if !m.mouse || m.menu != nil || m.confirm != nil || m.loading || m.help || p.search || m.width < 42 || m.height < 13 || e.Y < 3 || e.Y >= m.height-3 {
 		return
 	}
-	room := m.height - 6
+	room := m.pageRows()
 	wide := m.width >= 84
 	details := p.focus
 	if wide {
@@ -251,7 +268,6 @@ func (m *dashboard) point(e tea.Mouse, wheel bool) {
 			details = true
 		}
 	} else if !p.focus && p.stacked() {
-		room -= min(9, room/2) + 1
 		details = e.Y >= room+3
 	}
 	if wheel {
@@ -264,7 +280,7 @@ func (m *dashboard) point(e tea.Mouse, wheel bool) {
 			key = "up"
 		}
 		for range 3 {
-			p.move(key, m.height)
+			p.move(key, room)
 		}
 	} else if e.Button == tea.MouseLeft {
 		p.focus = details

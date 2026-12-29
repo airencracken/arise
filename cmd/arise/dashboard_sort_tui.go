@@ -43,7 +43,7 @@ func (p *deskPage) sortColumn(key string, desc bool) map[int]sortValue {
 
 func (p *deskPage) sortable() bool {
 	switch p.request.name {
-	case "search", "use", "flag", "commands", "libraries", "library-members", "overlays", "alternatives", "profile", "doctor", "news", "depclean", "recover", "clean", "dispatch-conf", "versions", "why":
+	case "tui", "search", "use", "flag", "commands", "libraries", "library-members", "overlays", "alternatives", "profile", "doctor", "news", "depclean", "recover", "clean", "dispatch-conf", "versions", "why":
 		return p.request.name != "dispatch-conf" || p.request.arg == ""
 	}
 	return false
@@ -52,6 +52,8 @@ func (p *deskPage) sortable() bool {
 func (p *deskPage) orders() []deskOrder {
 	orders := []deskOrder{{}, {key: "Name"}}
 	switch p.request.name {
+	case "tui":
+		orders = append(orders, deskOrder{key: "Area"})
 	case "search":
 		orders = append(orders, deskOrder{"Category", false}, deskOrder{"Installed", true})
 	case "flag", "library-members", "depclean":
@@ -143,7 +145,7 @@ func (p *deskPage) applyOrder() {
 			keys[i].label = strings.ToLower(name)
 		case "Category":
 			keys[i].label = strings.ToLower(r.name)
-		case "Status":
+		case "Status", "Area":
 			keys[i].label = strings.ToLower(r.tag)
 		case "Installed":
 			keys[i].label = "no"

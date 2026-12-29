@@ -32,11 +32,13 @@ func (m *dashboard) render() string {
 			"T", "Preview color schemes",
 			"s / S", "Sort list / reverse sort",
 			"M", "Toggle mouse and wheel",
+			"h/l", "Back / open or focus details",
 			"Enter", "Open item or focus details",
 			"Tab", "Switch list and details",
 			"j/k  ↑/↓", "Move one row",
-			"PgUp/PgDn", "Move by page",
-			"Home/End", "First or last row",
+			"J/K", "Page down / up",
+			"Ctrl+D/U", "Half a page down / up",
+			"g/G", "First / last row",
 			"/", "Search this list",
 			"Ctrl+U", "Clear search text",
 			"i", "Installed packages / local repos",
@@ -106,7 +108,7 @@ func (m *dashboard) render() string {
 		header = m.terminalSection(w, detail)
 	}
 	lines = append(lines, header)
-	room := h - len(lines) - 3
+	room := m.pageRows()
 	width := w - 2
 	if wide {
 		width -= left + 1
@@ -114,8 +116,7 @@ func (m *dashboard) render() string {
 	stacked := !wide && !p.focus && p.stacked()
 	detailsRoom := room
 	if stacked {
-		detailsRoom = min(9, room/2)
-		room -= detailsRoom + 1
+		detailsRoom = h - 7 - room
 	}
 	rows := m.notes(width, detailsRoom)
 	start := max(0, min(p.cursor-room/2, n-room))
@@ -152,6 +153,16 @@ func (m *dashboard) render() string {
 	}
 	return frame
 }
+
+// Paging and pointer hit testing use the same viewport as the renderer.
+func (m *dashboard) pageRows() int {
+	room := m.height - 6
+	if m.width < 84 && !m.page.focus && m.page.stacked() {
+		room -= min(9, room/2) + 1
+	}
+	return max(1, room)
+}
+
 func (m *dashboard) listHeading(head string, width int) string {
 	column := m.page.column
 	if m.page.activeColumn() != nil {
@@ -270,9 +281,6 @@ func (m *dashboard) footer() []string {
 	p, w := &m.page, m.width
 	line := m.muted(strings.Repeat("─", w))
 	keys := []string{"?", "help", "Esc", "back", "/", "find", "q", "quit"}
-	if p.sortable() {
-		keys = append(keys, "s", "sort")
-	}
 	if w >= 55 {
 		keys = append(keys, "Ctrl+P", "tools")
 	}
@@ -354,5 +362,24 @@ func (m *dashboard) footer() []string {
 			actions += m.muted("  Review only")
 		}
 	}
-	return []string{line, actions, shortcuts}
+	return []string{m.navigationLine(), actions, shortcuts}
+}
+
+func (m *dashboard) navigationLine() string {
+	p := &m.page
+	var keys []string
+	if p.sortable() {
+		keys = append(keys, "s", "Sort")
+		if p.order.key != "" {
+			keys = append(keys, "S", "Reverse")
+		}
+	}
+	keys = append(keys, "j/k", "row", "J/K", "page")
+	left := m.keyLine("  ", keys...)
+	right := m.keyLine("  ", "g/G", "ends", "h/l", "back/open")
+	if ansi.StringWidth(left)+ansi.StringWidth(right)+4 > m.width {
+		right = ""
+	}
+	space := m.width - ansi.StringWidth(left) - ansi.StringWidth(right) - 2
+	return left + " " + m.muted(strings.Repeat("─", max(0, space))) + right + " "
 }

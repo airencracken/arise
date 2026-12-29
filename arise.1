@@ -1320,11 +1320,14 @@ Open the optional system dashboard built by \fBmake tui\fR.
 Press / to search, Enter to open, Tab to focus details, and Esc to go back.
 Press Ctrl+P to search tools and actions, T to preview themes,
 M to toggle the mouse, ? for help, and q to quit.
+Use j/k for rows, J/K for pages, and g/G for the first or last row.
+Press l to open an item and h to return. The same keys work in the
+sort and theme menus.
 Press s to choose a sort and S to reverse it. Unknown values stay last.
 In Packages, press i for installed packages and sort by median compile
 time, estimated rebuild time, build date, enabled USE count, or CFLAGS.
 Choose Default order to restore the original list and search ranking.
-From an installed package, press c for commands or l for libraries.
+From an installed package, press c for commands or L for libraries.
 Enter on a library shows providers and consumers for the selected ABI.
 Use rescue \-\-tui to inspect Python and Perl repair candidates.
 The cleaner views never run repairs.
@@ -1376,6 +1379,8 @@ package names, and USE descriptions. Use Up and Down to preview matches,
 Enter to select, and Esc to cancel. Press n or N to revisit matches.
 Toggle with Space, undo with u, and discard with q.
 The c key drafts CFLAGS only.
+Use g and G to jump to the first and last row. On a verified build plan
+without removals, press D for DOT or m for Mermaid to export and exit.
 Restart after configuration or installed state changes.
 Use global \fB\-\-json\fR for a single comparison or export the
 prerequisite order of a verified plan without removals.

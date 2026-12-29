@@ -146,15 +146,15 @@ func (m *explorer) key(k string) tea.Cmd {
 			m.cancel()
 		}
 		return tea.Quit
-	case "g", "m":
+	case "D", "m":
 		if !m.pending && m.next.Verified && m.next.Removals == 0 {
-			m.export = map[string]string{"g": "dot", "m": "mermaid"}[k]
+			m.export = map[string]string{"D": "dot", "m": "mermaid"}[k]
 			return tea.Quit
 		}
 	case "u", "y", "r", "c", "space", " ":
 		return m.editDraft(k)
 	default:
-		m.navigate(k)
+		m.navigate(navigationKey(k))
 	}
 	return nil
 }
@@ -171,7 +171,7 @@ func (m *explorer) navigate(k string) {
 		m.detail = !m.detail
 	case "left", "h", "right", "l":
 		m.changePackage(k)
-	case "up", "k", "down", "j", "pgup", "pgdown":
+	case "up", "down", "pgup", "pgdown", "home", "end", "ctrl+d", "ctrl+u":
 		m.moveCursor(k)
 	}
 }
@@ -276,10 +276,10 @@ func (m *explorer) render() string {
 			"n/N", "Next or previous match",
 			"Space", "Toggle unlocked flag",
 			"Tab", "Switch USE and plan",
-			"PgUp/PgDn", "Scroll focused pane",
+			"J/K  g/G", "Page down/up, first/last",
 			"u/y/r", "Undo, redo, reset",
 			"c", "Cycle CFLAGS draft only",
-			"g/m", "Exit with DOT or Mermaid",
+			"D/m", "Exit with DOT or Mermaid",
 			"*", "Edited in this preview",
 		)
 	}
@@ -331,17 +331,12 @@ func (m *explorer) changePackage(k string) {
 }
 
 func (m *explorer) moveCursor(k string) {
-	step := 1
-	if k == "pgup" || k == "pgdown" {
-		step = max(1, m.height-10)
-	}
-	if k == "up" || k == "k" || k == "pgup" {
-		step = -step
-	}
+	// Four footer rows and one pane heading follow the responsive header.
+	page := m.height - len(m.header()) - 5
 	if m.detail || len(m.groups) == 0 {
-		m.scroll = min(m.maxScroll, max(0, m.scroll+step))
+		m.scroll = movePosition(m.scroll, m.maxScroll, page, k)
 	} else {
-		m.row = max(0, min(m.row+step, len(m.groups[m.group])-1))
+		m.row = movePosition(m.row, len(m.groups[m.group])-1, page, k)
 	}
 }
 
@@ -503,9 +498,9 @@ func (m *explorer) footer(flags bool) []string {
 	}
 	lines := m.flagInfo()
 	if len(m.groups) == 0 {
-		lines[1] = m.muted(" j/k scroll   PgUp/PgDn page")
+		lines[1] = m.muted(" j/k scroll   J/K page")
 	} else if !flags {
-		lines = []string{m.muted(" Plan   j/k scroll   PgUp/PgDn page   Tab back to USE"), m.muted(" Estimates cover known builds only. Times assume a serial build.")}
+		lines = []string{m.muted(" Plan   j/k scroll   J/K page   Tab back to USE"), m.muted(" Estimates cover known builds only. Times assume a serial build.")}
 	}
 	if !m.pending && m.next.Problem != "" {
 		lines[0] = m.danger(" Blocked  " + reportText(m.next.Problem))
@@ -518,7 +513,7 @@ func (m *explorer) footer(flags bool) []string {
 	if m.width >= 102 {
 		keys = append(keys, "c", "CFLAGS", "r", "reset")
 	}
-	export := m.terminalKeys("g", "DOT", "m", "Mermaid") + m.muted("   Export and exit")
+	export := m.terminalKeys("D", "DOT", "m", "Mermaid") + m.muted("   Export and exit")
 	switch {
 	case m.pending:
 		export = m.warning(" Resolving changes…")
