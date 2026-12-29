@@ -331,3 +331,64 @@ func TestPruneResumesAfterInterruptedRemoval(t *testing.T) {
 		t.Fatal("accepted reserved ID")
 	}
 }
+
+func TestPinnedSetSurvivesVerificationAndPruning(t *testing.T) {
+	base := t.TempDir()
+	root := filepath.Join(base, "root")
+	vdb := createInstalledFixture(t, base, root, "sys-devel", "first", "1", "usr/bin/first")
+	request := validRequest(base, root, []Package{{VDBEntryPath: vdb}})
+	dir := request.Directory
+	for _, id := range []string{"important", "recent"} {
+		request.SetID = id
+		path, err := Publish(t.Context(), request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if id == "important" {
+			if err := SetPinned(dir, id, true, true); err != nil {
+				t.Fatal(err)
+			}
+			if st, err := ReadStatus(path); err != nil || st.Pinned {
+				t.Fatalf("preview changed status %v: %v", st, err)
+			}
+			if err := SetPinned(dir, id, true, false); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := MarkStatus(path, StatusPendingVerification, ""); err != nil {
+			t.Fatal(err)
+		}
+		if err := VerifyAfterReboot(path, "test-next-boot"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, bad := range []string{"", "..", "../important", "a/b", ".hidden"} {
+		if SetPinned(dir, bad, true, false) == nil {
+			t.Fatalf("accepted %q", bad)
+		}
+	}
+	r, err := PreviewPruneVerified(dir, 1)
+	if err != nil || len(r.Removed) != 0 || len(r.Pinned) != 1 || r.Pinned[0] != "important" {
+		t.Fatalf("preview %+v %v", r, err)
+	}
+	r, err = PruneVerified(dir, 0)
+	if err != nil || len(r.Removed) != 1 || r.Removed[0] != "recent" || len(r.RemovedObjects) != 0 {
+		t.Fatalf("prune %+v %v", r, err)
+	}
+	path := filepath.Join(dir, "sets", "important")
+	before, err := ReadStatus(path)
+	if err != nil || !before.Pinned {
+		t.Fatalf("pin lost %v: %v", before, err)
+	}
+	if err := SetPinned(dir, "important", false, false); err != nil {
+		t.Fatal(err)
+	}
+	after, err := ReadStatus(path)
+	if err != nil || after.Pinned || !before.UpdatedAt.Equal(after.UpdatedAt) {
+		t.Fatalf("unpin %v: %v", after, err)
+	}
+	r, err = PruneVerified(dir, 0)
+	if err != nil || len(r.Removed) != 1 || len(r.RemovedObjects) != 1 {
+		t.Fatalf("final prune %+v %v", r, err)
+	}
+}

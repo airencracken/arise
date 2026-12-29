@@ -12,7 +12,45 @@ import (
 	"github.com/airencracken/arise/internal/recoveryset"
 )
 
+var recoveryKeep = newPreference("recovery.keep", "3", cleanKeep.validate)
+
+// Require an explicit count or the word "configured" on destructive runs.
+func recoveryRetention(value string) (int, error) {
+	if value == "configured" {
+		prefs, err := loadPreferences(recoveryKeep)
+		if err != nil {
+			return 0, err
+		}
+		value = prefs[0].Value
+	}
+	if err := recoveryKeep.validate(value); err != nil {
+		return 0, fmt.Errorf("expected a nonnegative verified set count or configured")
+	}
+	return strconv.Atoi(value)
+}
+
 func runRecover(args []string) {
+	if len(args) == 2 && (args[0] == "pin-set" || args[0] == "unpin-set") {
+		pin := args[0] == "pin-set"
+		if err := recoveryset.SetPinned(filepath.Join(*binpkgDir, ".arise-recovery"), args[1], pin, *pretend); err != nil {
+			fmt.Fprintf(os.Stderr, "recover: %s: %v\n", args[0], err)
+			os.Exit(1)
+		}
+		if *jsonOutput {
+			mustEmitResults("recover", args[0], []resultFields{{"preview": true, "set_id": args[1], "pinned": pin}})
+			return
+		}
+		state := "protected from pruning"
+		if !pin {
+			state = "subject to normal retention"
+		}
+		verb := "is"
+		if *pretend {
+			verb = "would be"
+		}
+		fmt.Printf("Recovery set %q %s %s.\n", args[1], verb, state)
+		return
+	}
 	if len(args) == 2 && args[0] == "verify-set" {
 		bootID, err := recoveryset.CurrentBootID()
 		if err == nil && *pretend {
@@ -36,9 +74,9 @@ func runRecover(args []string) {
 		return
 	}
 	if len(args) == 2 && args[0] == "prune-sets" {
-		keep, err := strconv.Atoi(args[1])
-		if err != nil || keep < 0 {
-			fmt.Fprintln(os.Stderr, "recover: retained verified count must be a non-negative integer")
+		keep, err := recoveryRetention(args[1])
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "recover:", err)
 			os.Exit(2)
 		}
 		prune, verb := recoveryset.PruneVerified, "Pruned"
@@ -51,11 +89,23 @@ func runRecover(args []string) {
 			os.Exit(1)
 		}
 		if *jsonOutput {
-			mustEmitResults("recover", "prune-sets", []resultFields{{"preview": true, "remove_sets": nonNilRows(result.Removed), "remove_objects": nonNilRows(result.RemovedObjects), "preserve_sets": nonNilRows(result.Preserved)}})
+			mustEmitResults("recover", "prune-sets", []resultFields{{"preview": true, "keep": keep, "pinned_sets": nonNilRows(result.Pinned), "unreadable_sets": nonNilRows(result.Unreadable), "remove_sets": nonNilRows(result.Removed), "remove_objects": nonNilRows(result.RemovedObjects), "preserve_sets": nonNilRows(result.Preserved)}})
 			return
 		}
 		fmt.Printf("%s %s and %s, keeping %s.\n", verb,
 			reportCount(len(result.Removed), "verified recovery set"), reportCount(len(result.RemovedObjects), "unreferenced object"), reportCount(len(result.Preserved), "set"))
+		if *pretend && len(result.Removed) > 0 {
+			fmt.Println("Protect any of these backups with arise recover pin-set ID before pruning.")
+			for _, id := range result.Removed {
+				fmt.Printf("  Would remove %q\n", id)
+			}
+		}
+		for _, id := range result.Pinned {
+			fmt.Printf("  Pinned %q\n", id)
+		}
+		if len(result.Unreadable) > 0 {
+			fmt.Printf("Kept %d sets with unreadable or inconsistent records. Check permissions and set metadata.\n", len(result.Unreadable))
+		}
 		return
 	}
 	if len(args) == 2 && (args[0] == "inspect-set" || args[0] == "restore-set" || args[0] == "undo-cleanup" || args[0] == "plan-rollback") {
@@ -145,7 +195,7 @@ func runRecover(args []string) {
 		return
 	}
 	if args[0] != "rollback" || len(args) != 2 {
-		fmt.Fprintln(os.Stderr, "Usage: arise recover status | arise recover rollback <journal-id> | arise recover rollback --all-active | arise recover inspect-set <path> | arise recover plan-rollback <path> | arise recover restore-set <path> | arise recover undo-cleanup <path> | arise recover verify-set <path> | arise recover prune-sets <keep>")
+		fmt.Fprintln(os.Stderr, "Usage: arise recover status | arise recover rollback <journal-id> | arise recover rollback --all-active | arise recover inspect-set <path> | arise recover plan-rollback <path> | arise recover restore-set <path> | arise recover undo-cleanup <path> | arise recover verify-set <path> | arise recover pin-set ID | arise recover unpin-set ID | arise recover prune-sets <keep|configured>")
 		os.Exit(2)
 	}
 	if err := recoverJournals(args[1], *pretend); err != nil {

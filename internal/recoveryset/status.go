@@ -28,6 +28,7 @@ const (
 )
 
 type Status struct {
+	Pinned         bool       `json:"pinned,omitempty"`
 	Schema         int        `json:"schema"`
 	SetID          string     `json:"set_id"`
 	Status         StatusName `json:"status"`
@@ -39,6 +40,8 @@ type Status struct {
 }
 
 type PruneResult struct {
+	Pinned         []string
+	Unreadable     []string
 	Removed        []string
 	Preserved      []string
 	RemovedObjects []string
@@ -66,7 +69,7 @@ func MarkStatus(setPath string, status StatusName, failureReason string) error {
 	if err != nil {
 		return err
 	}
-	record := Status{Schema: StatusSchema, SetID: current.SetID, Status: status, UpdatedAt: time.Now().UTC(), FailureReason: failureReason, CaptureBootID: current.CaptureBootID}
+	record := Status{Pinned: current.Pinned, Schema: StatusSchema, SetID: current.SetID, Status: status, UpdatedAt: time.Now().UTC(), FailureReason: failureReason, CaptureBootID: current.CaptureBootID}
 	if status == StatusPendingVerification {
 		record.PendingBootID, err = CurrentBootID()
 		if err != nil {
@@ -217,6 +220,50 @@ func readStatusForManifest(setPath string, manifest *Manifest) (*Status, error) 
 	return &status, nil
 }
 
+// SetPinned protects a set independently of its verification state. Pin
+// changes must not refresh verification time or reorder the retention queue.
+func SetPinned(directory, id string, pinned, preview bool) error {
+	if directory == "" || id == "" || strings.HasPrefix(id, ".") || strings.ContainsAny(id, `/\`+"\x00\r\n") {
+		return fmt.Errorf("expected a recovery set ID")
+	}
+	path := filepath.Join(directory, "sets", id)
+	check := func() error {
+		info, err := os.Lstat(path)
+		if err != nil {
+			return err
+		}
+		if !info.IsDir() {
+			return fmt.Errorf("expected a recovery set directory")
+		}
+		return nil
+	}
+	if err := check(); err != nil {
+		return err
+	}
+	if !preview {
+		lock, err := acquireStoreLock(directory)
+		if err != nil {
+			return err
+		}
+		defer lock.close()
+		if err := check(); err != nil {
+			return err
+		}
+	}
+	status, err := ReadStatus(path)
+	if err != nil {
+		return err
+	}
+	if status.SetID != id {
+		return fmt.Errorf("recovery set ID mismatch")
+	}
+	if preview || status.Pinned == pinned {
+		return nil
+	}
+	status.Pinned = pinned
+	return writeStatusLocked(path, *status)
+}
+
 func PruneVerified(directory string, keep int) (PruneResult, error) {
 	return pruneVerified(directory, keep, true)
 }
@@ -280,7 +327,13 @@ func pruneVerified(directory string, keep int, apply bool) (PruneResult, error) 
 		}
 		path := filepath.Join(setsDir, entry.Name())
 		status, err := ReadStatus(path)
-		if err != nil || status.Status != StatusVerified {
+		badStatus := err != nil || status.SetID != entry.Name()
+		if badStatus {
+			result.Unreadable = append(result.Unreadable, entry.Name())
+		} else if status.Pinned {
+			result.Pinned = append(result.Pinned, entry.Name())
+		}
+		if badStatus || status.Pinned || status.Status != StatusVerified {
 			result.Preserved = append(result.Preserved, entry.Name())
 			continue
 		}

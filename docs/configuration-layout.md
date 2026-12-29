@@ -56,6 +56,7 @@ rescue.effort = auto
 # Cleanup retention
 clean.older-than = 7d
 clean.keep = 1
+recovery.keep = 3
 ```
 
 Use [history fields](history.md#choose-the-output) for the first three
@@ -129,6 +130,11 @@ started with. Plans saved before this setting existed used the `pms` rules.
 - `clean.keep` protects the newest N binary packages per package, slot,
   repository, and host tuple, and N index copies per cache. Zero disables
   this extra protection. Neither setting authorizes deletion.
+
+- `recovery.keep` sets how many recent verified, unpinned recovery sets to
+  keep with `recover prune-sets configured`. The default is three. A numeric
+  count overrides this preference. Pruning is always explicit. See
+  [protect a rollback point](rescue.md#protect-a-rollback-point).
 
 ### Override a preference for one command
 
