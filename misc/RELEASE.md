@@ -11,6 +11,11 @@ make deps VERSION=x.y.z
 make test-vendor-artifact VERSION=x.y.z
 ```
 
+`make static` reports the stripped executable size. Linux amd64 builds also
+show the change from 0.1.9 (27,963,552 bytes) and warn above 5% growth.
+Record the size in the release notes. After publication, update the baseline
+and version in `scripts/report-binary-size.sh` and its test.
+
 The final live-system installation is always a separate manual canary.
 
 Before publication, the release tool must also pass `make test-live-self-host`
