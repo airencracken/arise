@@ -28,15 +28,31 @@ func ReducedDependency(raw string, use map[string]bool) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return reducedDependency(node, use, false)
+	group, err := reduceDependency(node, use)
+	return group.render(false), err
 }
 
-// Evaluate both sides with installed USE. A := binding records the provider
-// at build time. Ignore that binding but retain literal slot restrictions,
-// blockers, alternative order, and conjunctions within alternatives.
-func reducedDependency(node DepNode, use map[string]bool, inChoice bool) (string, error) {
+// Delay wrapping a group until the parent knows how many children
+// survived USE reduction. A single remaining child inherits no grouping.
+type reducedGroup struct {
+	body     string
+	choice   bool
+	multiple bool
+}
+
+func (g reducedGroup) render(parentChoice bool) string {
+	if g.multiple && g.choice != parentChoice {
+		if g.choice {
+			return "|| ( " + g.body + " )"
+		}
+		return "( " + g.body + " )"
+	}
+	return g.body
+}
+
+func reduceDependency(node DepNode, use map[string]bool) (reducedGroup, error) {
 	if node == nil || InactiveChoice(node, use) {
-		return "", nil
+		return reducedGroup{}, nil
 	}
 	var children []DepNode
 	choice := false
@@ -51,39 +67,40 @@ func reducedDependency(node DepNode, use map[string]bool, inChoice bool) (string
 	default:
 		raw := node.String()
 		if !strings.ContainsAny(raw, ":[") {
-			return raw, nil
+			return reducedGroup{body: raw}, nil
 		}
 		body := strings.TrimLeft(raw, "!")
 		a, err := atom.ParsePackageAtom(body)
 		if err != nil {
-			return "", err
+			return reducedGroup{}, err
 		}
+		// Ignore a recorded := provider but preserve literal slots and blockers.
 		if a.SlotOp == atom.SlotOpEq && a.Slot != "" {
 			a.Slot, a.Subslot = "", ""
 		}
-		return strings.TrimSuffix(raw, body) + atom.ResolveUseDependencies(a, use).String(), nil
+		return reducedGroup{body: strings.TrimSuffix(raw, body) + atom.ResolveUseDependencies(a, use).String()}, nil
 	}
+	var first reducedGroup
 	var parts []string
 	for _, child := range children {
-		part, err := reducedDependency(child, use, choice || (inChoice && len(children) == 1))
+		part, err := reduceDependency(child, use)
 		if err != nil {
-			return "", err
+			return reducedGroup{}, err
 		}
-		if part != "" {
-			parts = append(parts, part)
+		if part.body == "" {
+			continue
 		}
+		if first.body == "" {
+			first = part
+			continue
+		}
+		if len(parts) == 0 {
+			parts = append(parts, first.render(choice))
+		}
+		parts = append(parts, part.render(choice))
 	}
-	result := strings.Join(parts, " ")
-	if len(parts) > 1 {
-		if choice && inChoice {
-			return result, nil
-		}
-		if choice {
-			return "|| ( " + result + " )", nil
-		}
-		if inChoice {
-			return "( " + result + " )", nil
-		}
+	if len(parts) == 0 {
+		return first, nil
 	}
-	return result, nil
+	return reducedGroup{body: strings.Join(parts, " "), choice: choice, multiple: true}, nil
 }

@@ -52,9 +52,11 @@ def compare(f, binary, references):
         if name == "set":
             data = json.loads(run(f, [*arise, "sets", "@changed-deps"]))
             targets = [cpv.removeprefix("=") for cpv in data["items"][0]["data"]["members"]]
-        else:
-            data = json.loads(run(f, [*arise, *args]))
-            targets = [a["cpv"] for a in data["actions"]]
+            require(sorted(targets) == [f"app-misc/{p}-1" for p in expected], f"members: {targets}")
+        data = json.loads(run(f, [*arise, *args]))
+        require(data["complete"] and data["resolution"]["verified"] and not data.get("uninstall"), name)
+        require(all(a["action"] == "reinstall" for a in data["actions"]), name)
+        targets = [a["cpv"] for a in data["actions"]]
         require(sorted(targets) == [f"app-misc/{p}-1" for p in expected], f"{name}: {targets}")
         print("arise", name, sorted(targets))
     if not references:
