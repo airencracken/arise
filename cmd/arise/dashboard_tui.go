@@ -150,6 +150,7 @@ type deskLoaded struct {
 	explorer *explorer
 }
 type dashboard struct {
+	queue   pendingQueue
 	menu    *deskMenu
 	mouse   bool
 	catalog *overlayCatalog
@@ -201,6 +202,7 @@ func runDashboard(ctx context.Context, cmd string, args []string) int {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	m := &dashboard{ctx: ctx, width: 80, height: 24, terminalTheme: preferredTheme(), page: deskPage{request: req}}
+	defer m.queue.invalidate()
 	_, err = tea.NewProgram(m, tea.WithContext(ctx)).Run()
 	if err == nil {
 		if e, ok := m.child.(*explorer); ok && e.export != "" {
@@ -331,6 +333,7 @@ func (m *dashboard) accept(r deskLoaded) tea.Cmd {
 	if r.explorer != nil {
 		e := r.explorer
 		e.width, e.height, e.terminalTheme = m.width, m.height, m.terminalTheme
+		e.embedded = true
 		m.child = e
 		return m.wrap(e.Init())
 	}
@@ -354,7 +357,16 @@ func (m *dashboard) accept(r deskLoaded) tea.Cmd {
 	return nil
 }
 func (m *dashboard) childUpdate(msg tea.Msg) tea.Cmd {
-	if key, ok := msg.(tea.KeyPressMsg); ok && key.String() == "esc" {
+	if key, ok := msg.(tea.KeyPressMsg); ok && key.String() == "P" {
+		if e, ok := m.child.(*explorer); ok && !e.searching && !e.help && e.draft().opt == 0 {
+			item := pendingItem{target: e.session.target, use: e.draft().use}
+			m.stop()
+			cmd := m.stage(item)
+			m.pendingToggle()
+			return cmd
+		}
+	}
+	if key, ok := msg.(tea.KeyPressMsg); ok && (key.String() == "esc" || key.String() == "q" && len(m.queue.current()) > 0) {
 		back := false
 		switch c := m.child.(type) {
 		case *explorer:
@@ -364,6 +376,9 @@ func (m *dashboard) childUpdate(msg tea.Msg) tea.Cmd {
 		}
 		if back {
 			m.stop()
+			if key.String() == "q" {
+				return m.quitDashboard()
+			}
 			return nil
 		}
 	}
@@ -387,6 +402,19 @@ func (m *dashboard) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (m *dashboard) update(msg tea.Msg) tea.Cmd {
 	switch v := msg.(type) {
+	case pendingReady:
+		q := &m.queue
+		if v.serial == q.serial && q.cancel != nil {
+			q.cancel()
+			q.cancel = nil
+			q.result = v.result
+			if m.page.request.name == "pending" {
+				m.page = m.pendingPage()
+			}
+		}
+		return nil
+	case pendingDone:
+		return m.finishPending(v.err)
 	case previewResult:
 		m.receivePreview(v)
 		return nil
@@ -399,6 +427,9 @@ func (m *dashboard) update(msg tea.Msg) tea.Cmd {
 		msg = v.msg
 	case tea.WindowSizeMsg:
 		m.width, m.height = v.Width, v.Height
+		if v.Width < 42 || v.Height < 13 {
+			m.confirm = nil
+		}
 	}
 	if m.child != nil {
 		return m.childUpdate(msg)
@@ -425,6 +456,9 @@ func (m *dashboard) update(msg tea.Msg) tea.Cmd {
 }
 func (m *dashboard) key(k string) tea.Cmd {
 	p := &m.page
+	if m.queue.applying {
+		return nil
+	}
 	if k == "ctrl+c" {
 		return tea.Quit
 	}
@@ -433,7 +467,8 @@ func (m *dashboard) key(k string) tea.Cmd {
 	}
 	if m.loading {
 		if k == "q" {
-			return tea.Quit
+			m.stop()
+			return m.quitDashboard()
 		}
 		if k == "esc" {
 			m.stop()
@@ -444,31 +479,7 @@ func (m *dashboard) key(k string) tea.Cmd {
 		return nil
 	}
 	if m.confirm != nil {
-		req := *m.confirm
-		m.confirm = nil
-		if k == "y" && req.name == "apply" {
-			if *pretend || p.draft == nil || !allowDashboardWrites() {
-				m.notice = "Review only."
-				return nil
-			}
-			if err := p.draft.selection.Apply(m.ctx, p.draft.keep); err != nil {
-				m.notice = err.Error()
-				return nil
-			}
-			if n := len(m.stack); n > 0 {
-				m.page = m.stack[n-1]
-				m.stack = m.stack[:n-1]
-			}
-			return m.open(screenRequest{name: "dispatch-conf"})
-		}
-		if k == "y" {
-			if err := acknowledge(m.ctx, req); err != nil {
-				m.notice = err.Error()
-				return nil
-			}
-			return m.open(p.request)
-		}
-		return nil
+		return m.confirmKey(k)
 	}
 	if p.search {
 		p.searchKey(k)
@@ -479,7 +490,7 @@ func (m *dashboard) key(k string) tea.Cmd {
 		return nil
 	}
 	if k == "q" {
-		return tea.Quit
+		return m.quitDashboard()
 	}
 	if k == "t" {
 		m.cycle()
@@ -491,16 +502,69 @@ func (m *dashboard) key(k string) tea.Cmd {
 	if m.notice != "" && k == "esc" {
 		m.notice = ""
 		if len(p.rows) == 0 && len(m.stack) == 0 {
-			return tea.Quit
+			return m.quitDashboard()
 		}
 		return nil
 	}
 	m.notice = ""
 	return m.navigate(navigationKey(k))
 }
+func (m *dashboard) confirmKey(k string) tea.Cmd {
+	req := *m.confirm
+	m.confirm = nil
+	if k != "y" {
+		return nil
+	}
+	switch req.name {
+	case "pending":
+		return m.applyPending(req.arg)
+	case "discard":
+		return tea.Quit
+	case "apply":
+		p := &m.page
+		if *pretend || p.draft == nil || !allowDashboardWrites() {
+			m.notice = "Review only."
+			return nil
+		}
+		if err := p.draft.selection.Apply(m.ctx, p.draft.keep); err != nil {
+			m.notice = err.Error()
+			return nil
+		}
+		if n := len(m.stack); n > 0 {
+			m.page = m.stack[n-1]
+			m.stack = m.stack[:n-1]
+		}
+		return m.open(screenRequest{name: "dispatch-conf"})
+
+	case "ack":
+		if err := acknowledge(m.ctx, req); err != nil {
+			m.notice = err.Error()
+			return nil
+		}
+		return m.open(m.page.request)
+	}
+	return nil
+}
+
 func (m *dashboard) navigate(k string) tea.Cmd {
 	p := &m.page
+	if p.request.name == "pending" {
+		switch k {
+		case "A", "x", "r":
+			return m.pendingKey(k)
+		case "esc", "backspace", "h":
+			if !p.focus {
+				return m.pendingKey("P")
+			}
+		case "/", "ctrl+p", ":":
+			return nil
+		}
+	}
 	switch k {
+	case "P", "U", "Y":
+		return m.pendingKey(k)
+	case "+", "-":
+		return m.stagePackage(k)
 	case "ctrl+p", ":":
 		m.menu = &deskMenu{}
 	case "T":
@@ -536,7 +600,7 @@ func (m *dashboard) navigate(k string) tea.Cmd {
 			m.stack = m.stack[:n-1]
 			return nil
 		}
-		return tea.Quit
+		return m.quitDashboard()
 	case "/":
 		p.search = true
 		p.original = p.filter

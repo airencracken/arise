@@ -46,6 +46,12 @@ func (p rescueApproval) digest() (string, error) {
 }
 
 func rescueOptions() ([]string, error) {
+	return transactionOptions("rescue apply")
+}
+
+// Re-executed transactions must use the same paths and resolver settings
+// for preview and approval. Reject switches we cannot reproduce.
+func transactionOptions(caller string) ([]string, error) {
 	var bad string
 	flag.Visit(func(f *flag.Flag) {
 		switch f.Name {
@@ -55,7 +61,7 @@ func rescueOptions() ([]string, error) {
 		}
 	})
 	if bad != "" {
-		return nil, fmt.Errorf("--%s is unsupported with rescue apply", bad)
+		return nil, fmt.Errorf("--%s is unsupported with %s", bad, caller)
 	}
 	var options []string
 	for _, name := range []string{"db", "repo", "distfiles-dir", "vdb-dir", "work-dir", "binpkg-dir", "portage-config-root", "world-file", "journal-dir", "emerge-log"} {

@@ -14,7 +14,7 @@ type commandHelpEntry struct {
 var commandHelp = map[string]commandHelpEntry{
 	"commands":          {"arise commands [--tui|--package CATEGORY/PACKAGE] [filter]", "Find recorded command names, symlinks, and owning packages in standard command directories. Search by package or path. Use --verbose or --json for details."},
 	"libraries":         {"arise libraries [--tui|--package CATEGORY/PACKAGE] [filter]", "Find shared library providers and direct consumers by SONAME and ABI in installed ELF records. Use --verbose or --json for paths. Run doctor linkage to verify live files."},
-	"tui":               {"arise tui", "Open the optional system dashboard (make tui). Press s to sort, S to reverse, j/k to move, J/K to page, / to search, and ? for more keys."},
+	"tui":               {"arise tui", "Open the optional system dashboard (make tui). Press s to sort, S to reverse, j/k to move, J/K to page, / to search, and ? for more keys. In Packages, stage installs with + and removals with -. Press P to review pending changes. Use --pretend tui for review only."},
 	"use":               {"arise use [--tui|--flag NAME] [filter]", "Browse installed flags, their descriptions and policy sources, and preview changes."},
 	"overlays":          {"arise overlays [--tui|--fetch] [filter]", "Browse configured repositories, installed packages, and the cached Gentoo overlay catalog. Use --fetch for a fresh list. In the dashboard press i for local repositories or f to fetch."},
 	"alternatives":      {"arise alternatives [--tui] [filter]", "Inspect selected system links and available toolchains without running eselect modules."},

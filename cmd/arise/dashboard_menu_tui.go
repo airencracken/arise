@@ -69,6 +69,7 @@ func (m *dashboard) options() []deskOption {
 			add(deskOption{name: a.label + "  ·  " + row.name, hint: a.key, key: a.key}, a.target.name)
 		}
 	}
+	add(deskOption{name: "Pending changes", hint: "P", key: "P"}, "staged queue undo redo")
 	if m.page.sortable() {
 		add(deskOption{name: "Sort this list", hint: "s", key: "s"}, "order rank")
 	}
@@ -250,7 +251,7 @@ func (p *deskPage) stacked() bool {
 		return false
 	}
 	switch p.request.name {
-	case "tui", "rescue", "commands", "libraries", "library-members", "overlays", "python-cleaner", "perl-cleaner", "use", "flag", "alternatives":
+	case "pending", "tui", "rescue", "commands", "libraries", "library-members", "overlays", "python-cleaner", "perl-cleaner", "use", "flag", "alternatives":
 		return true
 	}
 	return p.previewTarget().name != "" || p.showingDiff()

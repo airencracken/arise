@@ -1090,7 +1090,17 @@ changes. Tab returns to the list. Use Space to pick additions and
 @kbd{u} to review the draft. From that
 draft, @kbd{u} then @kbd{y} backs up the original, runs update hooks, and
 consumes the update including skipped options. Use @option{--pretend}
-before the command to disable both write actions.
+before the command to disable writes.
+
+Try @code{./arise-tui --pretend search --tui ffmpeg}. In Packages, use
+@kbd{+} to stage an install or @kbd{-} to remove all matching installed
+versions. Press @kbd{p} to preview USE changes and @kbd{P} to stage them.
+While browsing, @kbd{P} opens pending changes. Press @kbd{x} to unstage
+a request, @kbd{U} to undo, @kbd{Y} to redo, and @kbd{r} to refresh.
+On the live system, root can press @kbd{A} then @kbd{y} to approve one
+stage. A new @file{package.use} fragment, installation, and requested
+removals each require separate approval. Earlier stages persist if a
+later stage fails. Uninstall leaves world selections intact.
 
 @item explore @var{category/package} | @@world [--use @var{flag}] [--graph dot|mermaid]
 Use @option{--plain}, @option{--json}, or @option{--graph} with either

@@ -386,14 +386,14 @@ func profileOverview(d portage.ProfileDiff) string {
 }
 
 var deskViews = []struct{ name, title, group, help string }{
-	{"search", "Packages", "Explore", "Browse indexed and installed packages. Follow installed dependency paths or preview a build."},
+	{"search", "Packages", "Explore", "Browse indexed and installed packages. Preview with p, stage with + or -, and review with P."},
 	{"overlays", "Overlays", "Explore", "Browse local repositories and the Gentoo overlay catalog. Inspect packages by origin."},
 	{"commands", "Commands", "Explore", "Which package installed this command? Search for a command, symlink target, path, or package."},
 	{"libraries", "Shared libraries", "Explore", "Which programs depend on this library? Browse recorded providers and direct consumers by ABI."},
 	{"use", "USE flags", "Explore", "Search flag descriptions and see which installed packages declare each flag. Compare world plans with a temporary USE setting."},
-	{"explore", "World plan", "Explore", "Preview deep world updates and experiment with USE flags. Changes stay in memory."},
+	{"explore", "World plan", "Explore", "Preview deep world updates and experiment with USE flags. Press P to stage a preview."},
 	{"history", "Merge history", "Watch", "Watch live builds. Press b to rank packages by total or median merge time."},
-	{"news", "News", "Review", "Read articles without marking them read. Preview independent migration steps with p."},
+	{"news", "News", "Review", "Read current articles without marking them read. Press i for the archive or p for migration steps."},
 	{"dispatch-conf", "Configuration", "Review", "Compare protected files and stage new settings. Review archived versions."},
 	{"profile", "Profiles", "Review", "Compare a profile with your active profile, including inherited sources."},
 	{"alternatives", "System selections", "Review", "Inspect toolchain and system links without executing selection modules."},

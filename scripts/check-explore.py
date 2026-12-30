@@ -26,12 +26,12 @@ def interact(command, steps, width=130):
                     while prompt not in output:
                         delay = deadline - time.monotonic()
                         if delay <= 0 or not select.select([terminal], [], [], delay)[0]:
-                            raise RuntimeError(f"waiting for {prompt!r}, last output {output[-512:]!r}")
+                            raise RuntimeError(f"waiting for {prompt!r}, last output {output[-1900:]!r}")
                         chunk = terminal.read(65536)
                         if not chunk:
                             raise RuntimeError(f"terminal closed before {prompt!r}")
                         output.extend(chunk)
-                    terminal.write(keys)
+                    terminal.write(keys() if callable(keys) else keys)
                 if child.wait(timeout=10) != 0:
                     raise RuntimeError(f"terminal exited with {child.returncode}")
             finally:
@@ -74,7 +74,7 @@ def check_dashboard(lab, root, binary):
     write(article.parent.parent / archived / (archived + ".en.txt"),
           "Title: Past migration\nNews-Item-Format: 2.0\nRevision: 1\nDisplay-If-Installed: cat/absent\n\nHistory\n")
     news = base + ["news", "--tui"]
-    interact(news, [(b"i all", b"i"), (b"Past migration", b"i"), (b"i all", b"q")])
+    interact(news, [(b"i all", b"i"), (b"Past migration", b"i"), (b"CURRENT / NEWS", b"q")])
     assert marker.read_text() == item + "\n"
     interact(news, [(b"Local migration", b"a"), (b"as read?", b"n"), (b"mark read", b"q")])
     assert marker.read_text() == item + "\n"
@@ -100,6 +100,41 @@ def check_dashboard(lab, root, binary):
     assert local.read_text() == original + "extra=2\n" and not incoming.exists()
     assert (root / "etc/config-archive/etc/service.conf").read_text() == original
     assert (root / "etc/config-archive/etc/service.conf.dist").read_text() == update
+    packages = ["search", "--tui", "alpha"]
+    stage = [(b"Parallel checkpoint fixture", b"+P"), (b"Review install", b"A")]
+    interact(base + ["--pretend", *packages], stage + [
+        (b"Review only", b"q"), (b"Discard pending", b"y")])
+    installed = root / "var/db/pkg/app-misc/alpha-1"
+    assert not installed.exists()
+    use_stage = [(b"Parallel checkpoint fixture", b"p"), (b"stage   D DOT", b" P"),
+                 (b"Review package.use", b"A")]
+
+    def change_policy():
+        write(config, config.read_text() + "# edit after review\n")
+        return b"y"
+
+    interact(base + packages, use_stage + [
+        (b"Apply package.use", change_policy), (b"state changed", b"q"), (b"Discard pending", b"y")])
+    assert not installed.exists() and not list((root / "etc/portage/package.use").glob("zzzz-arise-*"))
+    interact(base + packages, use_stage + [
+        (b"Apply package.use", b"y"),
+        (b"Review install", b"A"), (b"Apply install", b"y"), (b"Completed install", b"q")])
+    fragments = list((root / "etc/portage/package.use").glob("zzzz-arise-*"))
+    assert len(fragments) == 1 and fragments[0].read_text() == "app-misc/alpha:0 -extra\n"
+    assert installed.exists() and not (root / "var/db/pkg/app-misc/bravo-1").exists()
+    world = root / "var/lib/portage/world"
+    assert "app-misc/alpha" in world.read_text().splitlines()
+    interact(base + packages, [
+        (b"Parallel checkpoint fixture", b"-P"), (b"Review uninstall", b"A"),
+        (b"Apply uninstall", b"y"), (b"Completed uninstall", b"q")])
+    assert not installed.exists() and "app-misc/alpha" in world.read_text().splitlines()
+    # Standalone uninstall keeps the selection. @world should propose
+    # reinstalling it, and staging the result must stay read-only.
+    interact(base + ["--pretend", "tui"], [
+        (b"s Sort", b"\x10"), (b"Find a tool", b"world plan\r"), (b"verified", b"P"),
+        (b"Review install", b"q"), (b"Discard pending", b"y")])
+    assert not installed.exists()
+    print("Pending USE edits, installs, removals, and world previews passed in the isolated terminal.")
     print("Package filters, overlays, profile previews, news, drafts, and archives passed in the isolated terminal.")
 
 

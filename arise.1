@@ -1372,7 +1372,17 @@ to jump between changes. Tab returns to the list.
 Press Space to pick additions and u to review the draft.
 From that draft, u followed by y backs up the local
 file, runs update hooks, and consumes the update including skipped options.
-Put \fB\-\-pretend\fR before the command to disable both writes.
+Put \fB\-\-pretend\fR before the command to disable writes.
+.PP
+Try \fB./arise\-tui \-\-pretend search \-\-tui ffmpeg\fR.
+In Packages, stage an install with + or remove all matching installed
+versions with \-. Press p to preview USE edits and P to stage that draft.
+Press P while browsing to review pending changes. Use x to drop a request,
+U to undo, Y to redo, and r to refresh.
+On the live system, root can press A then y to apply one reviewed stage.
+A new package.use fragment, installation, and requested removals each need
+separate approval. Earlier stages persist if a later stage fails.
+Uninstall leaves world selections intact.
 .TP
 \fBexplore\fR \fIcategory/package\fR | \fB@world\fR [\fB\-\-use\fR \fIflag\fR] [\fB\-\-graph\fR dot|mermaid]
 Use \fB\-\-plain\fR, \fB\-\-json\fR, or \fB\-\-graph\fR with either build.

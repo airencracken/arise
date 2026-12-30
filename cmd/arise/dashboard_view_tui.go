@@ -29,6 +29,10 @@ func (m *dashboard) render() string {
 	if m.help {
 		return m.shortcuts(w, h, "DASHBOARD",
 			"Ctrl+P", "Find tool or action",
+			"+ / -", "Stage install / removal in Packages",
+			"P", "Review pending changes or return",
+			"U / Y", "Undo / redo staged requests",
+			"x / A", "Unstage / apply reviewed step",
 			"T", "Preview color schemes",
 			"s / S", "Sort list / reverse sort",
 			"M", "Toggle mouse and wheel",
@@ -48,34 +52,7 @@ func (m *dashboard) render() string {
 			"t", "Cycle theme",
 		)
 	}
-	mode := "browse"
-	if !allowDashboardWrites() {
-		mode = "read only"
-	}
-	if m.mouse && w >= 55 {
-		mode += "  mouse"
-	}
-	status := m.muted(mode) + "   " + m.accent(m.themeLabel())
-	if w < 55 {
-		status = m.muted(mode) + " " + m.accent(m.themeLabel())
-	}
-	if m.loading {
-		status = m.warning("Loading…   Esc cancel")
-	}
-	title := p.title
-	if p.request.name == "news" && !p.localOnly {
-		title = "ALL / NEWS"
-	}
-	if p.localOnly {
-		scope := strings.ToUpper(p.scopeLabel())
-		title = scope + " / " + title
-		if w < 55 {
-			title = scope
-		}
-	}
-	if title == "" {
-		title = "DASHBOARD"
-	}
+	status, title := m.dashboardStatus(w), p.displayTitle(w)
 	lines := []string{m.terminalTitle(w, title, status), m.muted(" " + reportText(p.summary))}
 	n := len(p.visible)
 	left := w
@@ -158,6 +135,48 @@ func (m *dashboard) render() string {
 }
 
 // Paging and pointer hit testing use the same viewport as the renderer.
+func (m *dashboard) dashboardStatus(w int) string {
+	mode := "browse"
+	if !allowDashboardWrites() {
+		mode = "read only"
+	}
+	if m.mouse && w >= 55 {
+		mode += "  mouse"
+	}
+	status := m.muted(mode) + "   " + m.accent(m.themeLabel())
+	if w < 55 {
+		status = m.muted(mode) + " " + m.accent(m.themeLabel())
+	}
+	if n := len(m.queue.current()); n > 0 {
+		if !allowPendingWrites() {
+			mode = "review only"
+		}
+		status = m.accent(m.queue.label(n, w)) + "  " + m.muted(mode)
+	}
+	if m.loading {
+		status = m.warning("Loading…   Esc cancel")
+	}
+	return status
+}
+
+func (p *deskPage) displayTitle(w int) string {
+	title := p.title
+	if p.request.name == "news" && !p.localOnly {
+		title = "ALL / NEWS"
+	}
+	if p.localOnly {
+		scope := strings.ToUpper(p.scopeLabel())
+		title = scope + " / " + title
+		if w < 55 {
+			title = scope
+		}
+	}
+	if title == "" {
+		title = "DASHBOARD"
+	}
+	return title
+}
+
 func (m *dashboard) pageRows() int {
 	room := m.height - 6
 	if m.width < 84 && !m.page.focus && m.page.stacked() {
@@ -215,6 +234,13 @@ func (m *dashboard) listLine(i, w int) string {
 	}
 	available := w - ansi.StringWidth(tag) - 2
 	name := reportText(r.name)
+	if item, ok := m.queue.current()[r.name]; ok && p.request.name == "search" {
+		if item.remove {
+			name = "- " + name
+		} else {
+			name = "+ " + name
+		}
+	}
 	if r.next.name == "profile-diff" {
 		// The rightmost components distinguish variants of the same profile.
 		if cut := ansi.StringWidth(name) + 3 - available; cut > 0 {
@@ -283,7 +309,7 @@ func (m *dashboard) notes(width, room int) []string {
 func (m *dashboard) footer() []string {
 	p, w := &m.page, m.width
 	line := m.muted(strings.Repeat("─", w))
-	keys := []string{"?", "help", "Esc", "back", "/", "find", "q", "quit"}
+	keys := []string{"P", "pending", "?", "help", "Esc", "back", "/", "find", "q", "quit"}
 	if w >= 55 {
 		keys = append(keys, "Ctrl+P", "tools")
 	}
@@ -297,26 +323,64 @@ func (m *dashboard) footer() []string {
 	if p.search {
 		return []string{line, m.searchLine(w, p.filter, fmt.Sprintf("%d found", len(p.visible))), m.terminalKeys("↑/↓", "move", "Enter", "keep", "Esc", "cancel")}
 	}
-	if m.confirm != nil && m.confirm.name == "apply" {
-		return []string{line, m.warning(" Apply draft and consume this update?"), " y save with backup   Other keys cancel"}
+	if m.queue.applying {
+		return []string{line, m.warning(" Applying reviewed changes…"), ""}
 	}
 	if m.confirm != nil {
-		return []string{line, m.warning(" Mark this news item as read?"), " y confirm   Any other key cancels"}
+		return m.confirmFooter(line)
 	}
 	if m.notice != "" {
-		text := strings.Split(ansi.Wrap(reportText(m.notice), w-2, "/"), "\n")
-		a, b := text[0], ""
-		if len(text) > 1 {
-			b = strings.Join(text[1:], " ")
-		}
-		return []string{m.warning(" " + a), m.muted(" " + b), shortcuts}
+		return m.noticeFooter(shortcuts)
 	}
+	if p.request.name == "pending" {
+		return m.pendingFooter()
+	}
+	return []string{m.navigationLine(), m.actionKeys(), shortcuts}
+}
+
+func (m *dashboard) confirmFooter(line string) []string {
+	switch m.confirm.name {
+	case "pending":
+		return []string{line, m.warning(" Apply " + m.confirm.arg + " only?"), " y confirm   Any other key cancels"}
+	case "discard":
+		return []string{line, m.warning(" Discard pending changes and quit?"), " y discard   Any other key cancels"}
+	case "apply":
+		return []string{line, m.warning(" Apply draft and consume this update?"), " y save with backup   Other keys cancel"}
+	default:
+		return []string{line, m.warning(" Mark this news item as read?"), " y confirm   Any other key cancels"}
+	}
+}
+
+func (m *dashboard) noticeFooter(shortcuts string) []string {
+	w := m.width
+	text := strings.Split(ansi.Wrap(reportText(m.notice), w-2, "/"), "\n")
+	a, b := text[0], ""
+	if len(text) > 1 {
+		b = strings.Join(text[1:], " ")
+	}
+	return []string{m.warning(" " + a), m.muted(" " + b), shortcuts}
+}
+func (m *dashboard) pendingFooter() []string {
+	keys := m.keyLine("  ", "P", "back", "Tab", "details", "q", "quit")
+	if !allowPendingWrites() {
+		keys += "  " + m.muted("Review only")
+	} else if m.queue.result != nil && m.queue.result.problem == "" {
+		keys += "  " + m.warning("A apply")
+	}
+	return []string{m.navigationLine(), m.keyLine("  ", "x", "unstage", "U", "undo", "Y", "redo", "r", "refresh"), keys}
+}
+
+func (m *dashboard) actionKeys() string {
+	p, w := &m.page, m.width
 	actions := ""
 	if label := p.scopeLabel(); label != "" {
 		if p.localOnly {
 			label = "all"
 		}
 		actions = m.terminalKeys("i", label)
+	}
+	if p.request.name == "search" {
+		actions += m.terminalKeys("+", "install", "-", "remove")
 	}
 	if p.request.name == "overlays" {
 		actions += m.terminalKeys("f", "fetch")
@@ -365,7 +429,7 @@ func (m *dashboard) footer() []string {
 			actions += m.muted("  Review only")
 		}
 	}
-	return []string{m.navigationLine(), actions, shortcuts}
+	return actions
 }
 
 func (m *dashboard) navigationLine() string {

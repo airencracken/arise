@@ -22,6 +22,7 @@ type experiment struct {
 var optimizations = []string{"", "-O2", "-O3", "-Os", "-Og"}
 
 type explorer struct {
+	embedded bool
 	terminalTheme
 	ctx                context.Context
 	session            *exploreSession
@@ -521,6 +522,13 @@ func (m *explorer) footer(flags bool) []string {
 		export = m.warning(" Resolve conflicts to export.")
 	case m.next.Removals > 0:
 		export = m.warning(" Graph export unavailable for removals")
+	}
+	if m.embedded {
+		if m.draft().opt != 0 {
+			export = m.warning(" CFLAGS are preview only. Cycle c to reset before staging.")
+		} else {
+			export = m.terminalKeys("P", "stage") + "  " + export
+		}
 	}
 	if m.width >= 72 {
 		impact := m.impact()

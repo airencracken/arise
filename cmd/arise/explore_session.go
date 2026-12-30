@@ -97,7 +97,11 @@ func (d useDraft) rules() []portage.PackageUseRule {
 	return rules
 }
 
-func (s *exploreSession) solve(ctx context.Context, draft useDraft) (p explorePlan) {
+func (s *exploreSession) solve(ctx context.Context, draft useDraft) explorePlan {
+	return s.solveTargets(ctx, []string{s.target}, draft)
+}
+
+func (s *exploreSession) solveTargets(ctx context.Context, targets []string, draft useDraft) (p explorePlan) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	start := time.Now()
@@ -111,7 +115,6 @@ func (s *exploreSession) solve(ctx context.Context, draft useDraft) (p explorePl
 		return explorePlan{Problem: err.Error()}
 	}
 	cfg := s.withDraft(draft)
-	targets := []string{s.target}
 	result, err := resolve.ResolveContext(ctx, s.graph, targets, cfg)
 	if result != nil {
 		p.choices = result.Install
