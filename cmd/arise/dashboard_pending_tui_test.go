@@ -9,8 +9,10 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/airencracken/arise/internal/resolve"
 	"github.com/charmbracelet/x/ansi"
 )
@@ -289,5 +291,60 @@ func TestPendingBuildCosts(t *testing.T) {
 	page := m.pendingPage()
 	if page.rows[2].name != "cat/first-1" || !strings.Contains(page.rows[3].text, "Merge estimate   unknown") || !strings.Contains(page.rows[4].text, "1h 01m") {
 		t.Fatal("changed order or misreported missing time", page.rows)
+	}
+}
+
+// Exercise the real preview scheduling with a draft rejected before any I/O.
+// The virtual clock distinguishes deliberate batching from process latency.
+func TestPendingExplicitReviewSkipsEditDelay(t *testing.T) {
+	for _, action := range []string{"edit", "P", "r"} {
+		t.Run(action, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				m := &dashboard{ctx: t.Context()}
+				defer m.queue.invalidate()
+				m.page.request.name = "search"
+				cmd := m.stage(pendingItem{target: "cat/tool", use: useDraft{{atom: "invalid", flag: "extra"}: true}})
+				start := time.Now()
+				ready := make(chan tea.Msg, 1)
+				go func() { ready <- cmd() }()
+				synctest.Wait()
+				select {
+				case <-ready:
+					t.Fatal("a rapid edit started a preview immediately")
+				default:
+				}
+				if action != "edit" {
+					m.key("P")
+				}
+				if action == "r" {
+					refresh := m.key("r")
+					m.update(refresh())
+					m.update(<-ready)
+				} else {
+					m.update(<-ready)
+				}
+				if m.queue.result == nil || !strings.Contains(m.queue.result.problem, "invalid USE edit") {
+					t.Fatal("missing preview result")
+				}
+				if elapsed := time.Since(start); (elapsed == 0) != (action != "edit") {
+					t.Fatalf("unexpected delay for %s: %v", action, elapsed)
+				}
+			})
+		})
+	}
+}
+
+func TestPendingLateResultCannotReplaceReviewedPlan(t *testing.T) {
+	m := &dashboard{ctx: t.Context(), width: 120, height: 30}
+	defer m.queue.invalidate()
+	m.stage(pendingItem{target: "cat/first"})
+	m.key("P")
+	old := pendingReady{m.queue.serial, &pendingReview{stage: "install", digest: "obsolete"}}
+	m.key("r")
+	fresh := &pendingReview{stage: "install", digest: "reviewed"}
+	m.update(pendingReady{m.queue.serial, fresh})
+	m.update(old)
+	if m.queue.result != fresh || !strings.Contains(m.page.current().text, "reviewed") {
+		t.Fatal("a late result replaced the plan or its displayed digest")
 	}
 }

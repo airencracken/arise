@@ -27,12 +27,13 @@ type pendingItem struct {
 type pendingSet map[string]pendingItem
 
 type pendingQueue struct {
-	history  []pendingSet
-	cursor   int
-	serial   uint64
-	cancel   context.CancelFunc
-	result   *pendingReview
-	applying bool
+	history   []pendingSet
+	cursor    int
+	serial    uint64
+	cancel    context.CancelFunc
+	reviewNow chan struct{}
+	result    *pendingReview
+	applying  bool
 }
 
 func (q *pendingQueue) label(n, w int) string {
@@ -76,12 +77,22 @@ func (q *pendingQueue) replace(cp string, item pendingItem) {
 }
 
 func (q *pendingQueue) invalidate() {
+	q.reviewNow = nil
 	if q.cancel != nil {
 		q.cancel()
 		q.cancel = nil
 	}
 	q.serial++
 	q.result = nil
+}
+
+// Only the UI closes this channel. Opening Pending wakes the queued solve
+// without cancelling work that has already passed the edit delay.
+func (q *pendingQueue) expedite() {
+	if q.reviewNow != nil {
+		close(q.reviewNow)
+		q.reviewNow = nil
+	}
 }
 
 type pendingReady struct {
@@ -149,10 +160,19 @@ func (m *dashboard) saveRequest(item pendingItem, toggle bool) tea.Cmd {
 		item = pendingItem{}
 	}
 	m.queue.replace(cp, item)
+	if toggle {
+		return m.schedulePending()
+	}
 	return m.refreshPending()
 }
 
 func (m *dashboard) refreshPending() tea.Cmd {
+	cmd := m.schedulePending()
+	m.queue.expedite()
+	return cmd
+}
+
+func (m *dashboard) schedulePending() tea.Cmd {
 	q := &m.queue
 	q.invalidate()
 	if m.page.request.name == "pending" {
@@ -165,8 +185,11 @@ func (m *dashboard) refreshPending() tea.Cmd {
 	ctx, cancel := context.WithCancel(m.ctx)
 	q.cancel = cancel
 	id := q.serial
+	reviewNow := make(chan struct{})
+	q.reviewNow = reviewNow
 	return func() tea.Msg {
 		select {
+		case <-reviewNow:
 		case <-time.After(120 * time.Millisecond):
 		case <-ctx.Done():
 			return nil
@@ -202,6 +225,7 @@ func (m *dashboard) pendingToggle() {
 		return
 	}
 	m.cancelPreview()
+	m.queue.expedite()
 	m.stack = append(m.stack, m.page)
 	m.page = m.pendingPage()
 }
@@ -222,7 +246,7 @@ func (m *dashboard) pendingKey(k string) tea.Cmd {
 		}
 		if next >= 0 && next < len(q.history) {
 			q.cursor = next
-			return m.refreshPending()
+			return m.schedulePending()
 		}
 	case "n", "N":
 		if !m.page.nextConcern(k == "N") {
@@ -233,7 +257,7 @@ func (m *dashboard) pendingKey(k string) tea.Cmd {
 	case "x":
 		if r := m.page.current(); r != nil && r.id != "" {
 			q.replace(r.id, pendingItem{})
-			return m.refreshPending()
+			return m.schedulePending()
 		}
 	case "r":
 		return m.refreshPending()

@@ -412,6 +412,7 @@ func (m *dashboard) update(msg tea.Msg) tea.Cmd {
 	case pendingReady:
 		q := &m.queue
 		if v.serial == q.serial && q.cancel != nil {
+			q.reviewNow = nil
 			q.cancel()
 			q.cancel = nil
 			q.result = v.result
