@@ -361,6 +361,25 @@ Missing default history returns an empty list. An unreadable log or a
 missing explicit file fails the command. Ordinary `arise --json history`
 still reads Portage logs and returns `arise.history.v1`.
 
+## Named drafts
+
+Use `arise --json draft list` to get the current user's draft names.
+The `show NAME` and `save NAME TARGET...` forms return a schema 1
+document with `.requests[]`. Only `save` writes a file.
+`preview NAME` resolves the requests again. Inspect `.stage`, `.use`,
+`.actions`, `.uninstall`, `.later`, and `.warnings` before deciding
+whether to proceed. Separately requested removals appear in `.later`
+when an install or USE stage comes first.
+
+To see which builds disappear and which take their place, compare
+a saved draft with one request omitted. A null `.estimated_seconds`
+means the build has no timing estimate.
+
+```sh
+arise --json draft preview desktop --without www-client/firefox |
+  jq '{dropped: [.dropped[].action.cpv], added: [.added[].action.cpv]}'
+```
+
 ## Read-only dependency analysis
 
 Arise emits schema 1 with global `--json`. Select the report

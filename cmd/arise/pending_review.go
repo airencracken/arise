@@ -1,12 +1,9 @@
-//go:build tui
-
 package main
 
 import (
 	"bytes"
 	"cmp"
 	"context"
-	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -23,9 +20,17 @@ import (
 	"github.com/airencracken/arise/internal/distfiles"
 	"github.com/airencracken/arise/internal/ingest"
 	"github.com/airencracken/arise/internal/mergehistory"
-	"github.com/airencracken/arise/internal/oplock"
 	"github.com/airencracken/arise/internal/resolve"
 )
+
+// Each edit replaces the request for one package. Immutable snapshots also
+// keep a running preview isolated from undo, redo, and subsequent key presses.
+type pendingItem struct {
+	target string
+	remove bool
+	use    useDraft
+}
+type pendingSet map[string]pendingItem
 
 const useStage = "package.use"
 
@@ -55,7 +60,7 @@ func (r *pendingReview) collect(set pendingSet) error {
 				return fmt.Errorf("invalid USE edit %q %q", key.atom, key.flag)
 			}
 			if prev, ok := r.use[key]; ok && prev != on {
-				return fmt.Errorf("conflicting edits for %s %s. Remove one request with x", key.atom, key.flag)
+				return fmt.Errorf("conflicting edits for %s %s. Remove one of the conflicting requests", key.atom, key.flag)
 			}
 			r.use[key] = on
 		}
@@ -332,6 +337,11 @@ func (r *pendingReview) previewUse(ctx context.Context) error {
 		return err
 	}
 	s.cfg.CompleteGraph = true
+	// A draft can outlive the profile or recipe that exposed these controls.
+	base := s.solveTargets(ctx, r.targets, nil)
+	if err := validateDraft(exploreChoices(base, ""), r.use); err != nil {
+		return err
+	}
 	p := s.solveTargets(ctx, r.targets, r.use)
 	if !p.Verified {
 		return fmt.Errorf("USE preview blocked: %s", p.Problem)
@@ -353,87 +363,20 @@ func (r *pendingReview) previewUse(ctx context.Context) error {
 	return ctx.Err()
 }
 
-// The reviewed file is a new fragment. Never follow a package.use symlink,
-// replace a user's file, or approve the resulting package plan implicitly.
-func (r *pendingReview) publishUse(ctx context.Context) error {
-	if !allowPendingWrites() || r.stage != useStage || len(r.use) == 0 {
-		return fmt.Errorf("USE writes disabled")
-	}
-	lock, err := oplock.TryAcquireVDB(*vdbDir, commandBuildRoots().PhaseDependencies()...)
-	if err != nil {
-		return err
-	}
-	defer lock.Release()
-	if err := checkActiveJournals(commandEnv("ROOT", "/")); err != nil {
-		return err
-	}
-	state, err := mutationStateSHA256(*vdbDir, *worldFile, *portageConfigRoot, r.sources)
-	if err != nil {
-		return err
-	}
-	if state != r.digest {
-		return fmt.Errorf("state changed since review")
-	}
-	if ctx.Err() != nil {
-		return ctx.Err()
-	}
-	return publishUseFragment(r.file, strings.Join(r.use.lines(), "\n")+"\n")
-}
-
-func publishUseFragment(path, data string) error {
-	dir := filepath.Dir(path)
-	info, err := os.Lstat(dir)
-	if err != nil || !info.IsDir() {
-		return fmt.Errorf("requires an existing package.use directory. Keep your current configuration and review the rules manually")
-	}
-	root, err := os.OpenRoot(dir)
-	if err != nil {
-		return err
-	}
-	defer root.Close()
-	d, err := root.Open(".")
-	if err != nil {
-		return err
-	}
-	defer d.Close()
-	opened, err := d.Stat()
-	if err != nil || !os.SameFile(info, opened) {
-		return fmt.Errorf("package.use changed while opening")
-	}
-	entries, err := d.ReadDir(-1)
-	if err != nil {
-		return err
-	}
-	for _, e := range entries {
-		if e.Name() >= filepath.Base(path) {
-			return fmt.Errorf("cannot put this rule after %q without changing existing priority", e.Name())
+// A saved edit might no longer refer to a flag in the current profile.
+func validateDraft(groups [][]useChoice, draft useDraft) error {
+	available := map[useEdit]bool{}
+	for _, group := range groups {
+		for _, c := range group {
+			if _, ok := available[c.key]; !ok || c.lock != "" {
+				available[c.key] = c.lock == ""
+			}
 		}
 	}
-	tmp := ".arise-use-" + rand.Text()
-	f, err := root.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
-	if err != nil {
-		return err
-	}
-	defer root.Remove(tmp)
-	_, err = f.WriteString(data)
-	if err == nil {
-		err = f.Chmod(0644)
-	}
-	if err == nil {
-		err = f.Sync()
-	}
-	closeErr := f.Close()
-	if err != nil {
-		return err
-	}
-	if closeErr != nil {
-		return closeErr
-	}
-	if err := root.Link(tmp, filepath.Base(path)); err != nil {
-		return err
-	}
-	if err := d.Sync(); err != nil {
-		return fmt.Errorf("published %s but directory sync failed: %w", path, err)
+	for key := range draft {
+		if !available[key] {
+			return fmt.Errorf("%s %s is unavailable or locked. Remove the stale edit and preview again", key.atom, key.flag)
+		}
 	}
 	return nil
 }

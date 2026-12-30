@@ -18,7 +18,7 @@ var deskCLI = map[string]string{
 	"use": "arise use --flag ssl", "explore": "arise explore @world --plain", "history": "arise history current --details",
 	"news": "arise news list", "dispatch-conf": "arise --pretend dispatch-conf", "profile": "arise profile list",
 	"alternatives": "arise alternatives", "depclean": "arise --pretend depclean", "clean": "arise --pretend clean all",
-	"doctor": "arise doctor rescue", "recover": "arise recover status", "rescue": "arise rescue plan",
+	"doctor": "arise doctor health", "recover": "arise recover status", "rescue": "arise rescue plan",
 	"python-cleaner": "arise python-cleaner --check", "perl-cleaner": "arise --pretend perl-cleaner --all",
 }
 
@@ -234,11 +234,11 @@ func (m *dashboard) menuView(base string) string {
 
 func (m *dashboard) statusTag(s string) string {
 	switch s {
-	case "installed", "on", "configured", "Review":
+	case "clear", "installed", "on", "configured", "Review":
 		return m.positive(s)
 	case "broken", "blocked", "missing", "Rescue":
 		return m.danger(s)
-	case "former", "rebuild", "unknown", "orphan", "Watch":
+	case "attention", "former", "rebuild", "unknown", "orphan", "Watch":
 		return m.warning(s)
 	case "Explore", "proposed":
 		return m.accent(s)
@@ -251,7 +251,7 @@ func (p *deskPage) stacked() bool {
 		return false
 	}
 	switch p.request.name {
-	case "pending", "tui", "rescue", "commands", "libraries", "library-members", "overlays", "python-cleaner", "perl-cleaner", "use", "flag", "alternatives":
+	case "pending", "decision", "tui", "rescue", "commands", "libraries", "library-members", "overlays", "python-cleaner", "perl-cleaner", "use", "flag", "alternatives":
 		return true
 	}
 	return p.previewTarget().name != "" || p.showingDiff()
@@ -261,7 +261,7 @@ func (p *deskPage) stacked() bool {
 // activate a row, mark news read, or confirm a configuration change.
 func (m *dashboard) point(e tea.Mouse, wheel bool) {
 	p := &m.page
-	if !m.mouse || m.menu != nil || m.confirm != nil || m.loading || m.help || p.search || m.width < 42 || m.height < 13 || e.Y < 3 || e.Y >= m.height-3 {
+	if !m.mouse || m.prompt != nil || m.menu != nil || m.confirm != nil || m.loading || m.help || p.search || m.width < 42 || m.height < 13 || e.Y < 3 || e.Y >= m.height-3 {
 		return
 	}
 	room := m.pageRows()

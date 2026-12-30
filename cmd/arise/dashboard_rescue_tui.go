@@ -14,7 +14,7 @@ import (
 func deskRescue() deskPage {
 	p := deskPage{title: "RESCUE", summary: "Choose a check. Nothing here applies a repair."}
 	for _, v := range []struct{ name, title, check, why string }{
-		{"doctor", "System health", "arise doctor rescue", "Start with the installed database, runtime linkage, and dependency checks."},
+		{"doctor", "System health", "arise doctor health", "Start with the installed database, runtime linkage, and dependency checks."},
 		{"recover", "Recovery journals", "arise recover status", "Review interrupted work before attempting another merge."},
 		{"python-cleaner", "Python cleaner", "arise python-cleaner --check", "Compare interpreters with policy and python-exec. Inspect affected scripts and extensions without importing them."},
 		{"perl-cleaner", "Perl cleaner", "arise --pretend perl-cleaner --all", "Compare the active Perl ABI with installed modules and libperl consumers. Review leftovers separately."},

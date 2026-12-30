@@ -55,22 +55,6 @@ func deskExplore(ctx context.Context, req screenRequest, draft useDraft) (*explo
 	return m, nil
 }
 
-// A saved edit might no longer refer to a flag in the current profile.
-func validateDraft(groups [][]useChoice, draft useDraft) error {
-	available := map[useEdit]bool{}
-	for _, group := range groups {
-		for _, c := range group {
-			available[c.key] = c.lock == ""
-		}
-	}
-	for key := range draft {
-		if !available[key] {
-			return fmt.Errorf("%s %s is unavailable or locked. Drop the request with x and preview again", key.atom, key.flag)
-		}
-	}
-	return nil
-}
-
 func scopedPackage(cp, repo string) string {
 	if repo != "" {
 		return cp + "::" + repo

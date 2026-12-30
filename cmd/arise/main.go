@@ -400,6 +400,11 @@ func main() {
 		if code := runPlanDiff(cmdArgs); code != 0 {
 			os.Exit(code)
 		}
+	case "draft":
+		if err := runDraft(commandContext, os.Stdout, cmdArgs); err != nil {
+			fmt.Fprintln(os.Stderr, "draft:", reportText(err.Error()))
+			os.Exit(1)
+		}
 	case "explore":
 		if code := runExplore(commandContext, cmdArgs); code != 0 {
 			os.Exit(code)
@@ -864,7 +869,7 @@ func formatSize(size int64) string {
 // command name. Never silently treat a trailing dry-run flag as an operand.
 func commandPretendArgs(cmd string, args []string, preview *bool) ([]string, error) {
 	switch cmd {
-	case "install", "uninstall", "unmerge", "remove", "recover", "rescue", "why", "simulate", "solve", "explore", "sync", "index", "env-update", "ldconfig", "config", "dispatch-conf", "quickpkg", "news", "maintain", "select", "deselect", "clean", "depclean", "prune", "revdep-rebuild", "preserved-rebuild", "audit":
+	case "install", "uninstall", "unmerge", "remove", "recover", "rescue", "why", "simulate", "solve", "explore", "draft", "sync", "index", "env-update", "ldconfig", "config", "dispatch-conf", "quickpkg", "news", "maintain", "select", "deselect", "clean", "depclean", "prune", "revdep-rebuild", "preserved-rebuild", "audit":
 	default:
 		return args, nil
 	}

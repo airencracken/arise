@@ -1109,6 +1109,26 @@ stage. A new @file{package.use} fragment, installation, and requested
 removals each require separate approval. Earlier stages persist if a
 later stage fails. Uninstall leaves world selections intact.
 
+Press @kbd{d} on an install or update request to compare builds without it.
+Use @kbd{w} to save requests under a new name and @kbd{o} to reopen them.
+The home screen runs @code{arise doctor health} in the background.
+
+@item draft list | show NAME | save NAME TARGET... | preview NAME [--without CATEGORY/PACKAGE]
+Save requests under @file{$XDG_CONFIG_HOME/arise/drafts} or
+@file{~/.config/arise/drafts}. Use @option{--use 'category/package:slot flags'}
+after an install target or @option{--remove '=category/package-version'}
+for a separate removal. Saving requires a new name and is disabled in
+pretend mode. Drafts never store approvals or apply changes.
+
+@example
+arise draft save desktop www-client/firefox sys-process/htop
+arise draft preview desktop
+arise --json draft preview desktop --without www-client/firefox
+@end example
+
+The comparison lists builds dropped and added. If any lack a timing,
+the net estimate remains unknown.
+
 @item explore @var{category/package} | @@world [--use @var{flag}] [--graph dot|mermaid]
 Use @option{--plain}, @option{--json}, or @option{--graph} with either
 build. To select a recipe, substitute an available version in

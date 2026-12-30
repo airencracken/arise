@@ -113,6 +113,40 @@ def check_dashboard(lab, root, binary):
     use_stage = [(b"Parallel checkpoint fixture", b"p"), (b"stage   D DOT", b" P"),
                  (b"Review package.use", b"A")]
 
+    # Persist only requests. The CLI and dashboard can read each other's
+    # drafts, and changes to local policy must be visible on the next solve.
+    cli = lab["isolated_runner"](root, Path("arise").resolve())
+    interact(base + packages, use_stage[:-1] + [
+        (b"Review package.use", b"w"), (b"Save requests", b"minimal\r"),
+        (b"draft minimal. Press o", b"q"), (b"Discard pending", b"y")])
+    saved = json.loads(cli(["/arise", "--json", "draft", "show", "minimal"], 0))
+    assert saved == {"schema": 1, "requests": [{"target": "app-misc/alpha", "use": ["app-misc/alpha:0 -extra"]}]}
+    preview_cmd = ["/arise", "--json", "draft", "preview"]
+    reviewed = json.loads(cli(preview_cmd + ["minimal"], 0))
+    assert reviewed["stage"] == "package.use" and len(reviewed["actions"]) == 1
+    # A previously editable flag is no longer available after a profile change.
+    mask = profiles / "local/use.mask"
+    write(mask, "extra\n")
+    assert "unavailable or locked" in cli(preview_cmd + ["minimal"], 1)
+    write(mask, "")
+    cli(["/arise", "draft", "save", "pair", "app-misc/alpha", "app-misc/bravo"], 0)
+    pair = preview_cmd + ["pair", "--without", "app-misc/alpha"]
+    diff = json.loads(cli(pair, 0))
+    assert [b["action"]["cpv"] for b in diff["dropped"]] == ["app-misc/alpha-1"] and not diff["added"]
+    assert json.loads(cli(preview_cmd + ["pair", "--without", "app-misc/bravo"], 0))["dropped"] == []
+    policy = root / "etc/portage/package.use/preview"
+    prior = policy.read_text()
+    write(policy, "app-misc/alpha:0 -extra\n")
+    delta = json.loads(cli(preview_cmd + ["pair", "--without", "app-misc/bravo"], 0))
+    assert [b["action"]["cpv"] for b in delta["dropped"]] == ["app-misc/bravo-1"]
+    write(policy, prior)
+    interact(base + ["--pretend", *packages], [
+        (b"Parallel checkpoint fixture", b"P"), (b"Nothing staged", b"o"),
+        (b"Open draft", b"pair\r"), (b"Review install", b"gd"),
+        (b"Build comparison", b"P"), (b"Review install", b"q"), (b"Discard pending", b"y")])
+    assert not installed.exists() and not list((root / "etc/portage/package.use").glob("zzzz-arise-*"))
+    print("Shared CLI and dashboard drafts, policy changes, and per-request costs passed.")
+
     def change_policy():
         write(config, config.read_text() + "# edit after review\n")
         return b"y"

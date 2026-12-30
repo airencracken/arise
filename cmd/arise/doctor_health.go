@@ -32,8 +32,12 @@ type healthPaths struct {
 	reserve                          int
 }
 
+func currentHealthPaths() healthPaths {
+	return healthPaths{commandEnv("ROOT", "/"), *vdbDir, *journalDir, *resumeFile, *workDir, *jobsTmpdirRequireFreeGB}
+}
+
 func runHealthDoctor(stdout, stderr io.Writer) int {
-	paths := healthPaths{commandEnv("ROOT", "/"), *vdbDir, *journalDir, *resumeFile, *workDir, *jobsTmpdirRequireFreeGB}
+	paths := currentHealthPaths()
 	if paths.reserve < 0 {
 		fmt.Fprintln(stderr, "doctor health: negative space reserve")
 		return 2
@@ -59,6 +63,9 @@ func runHealthDoctor(stdout, stderr io.Writer) int {
 // Reuse the rescue inventory and all checks derived from it. No profile,
 // index, target runtime, or extra inventory for a summary count.
 func diagnoseHealth(ctx context.Context, p healthPaths) (healthReport, error) {
+	if p.reserve < 0 {
+		return healthReport{}, fmt.Errorf("negative space reserve")
+	}
 	tree, err := os.OpenRoot(p.root)
 	if err != nil {
 		return healthReport{}, err

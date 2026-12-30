@@ -79,7 +79,9 @@ With the optional terminal build, try `arise explore @world` for read-only
 USE experiments and `arise history --tui` for [live builds and timing
 charts](docs/history.md#watch-merges-and-compare-build-times). From a source
 checkout, run `make tui` and try `./arise-tui --pretend tui`. In Packages,
-press `+` or `-` to stage changes and `P` to review them. See the
+press `+` or `-` to stage changes and `P` to review them. Select a request
+and press `d` to see which builds it adds. Both builds support
+`arise draft preview NAME --without CATEGORY/PACKAGE`. See the
 [dashboard and remote review guide](docs/dashboard.md).
 
 | Goal | Command |

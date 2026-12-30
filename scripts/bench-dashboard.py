@@ -112,10 +112,16 @@ def benchmark(root, cli, tui, runs):
         step(b"", r"Preview\s+65 builds")
         step(b" ", r"Preview\s+129 builds")
         assert step(b"D") == graph, "dashboard and CLI build graphs differ"
-    samples = {k: [] for k in ("home", "explore", "enable", "reset", "queue", "refresh")}
+    samples = {k: [] for k in ("home", "health", "explore", "enable", "reset", "queue", "refresh")}
     for _ in range(runs):
         with terminal(root, tui, 120, "tui") as (step, screen):
-            samples["home"].append(step(b"", "128 installed records"))
+            samples["home"].append(step(b"", "s Sort"))
+            # Rendering the menu and finishing doctor health are separate milestones.
+            # Both times start at process launch, including sandbox setup.
+            if "128 installed records" in "\n".join(screen.display):
+                samples["health"].append(samples["home"][-1])
+            else:
+                samples["health"].append(step(b"", "128 installed records"))
             step(b"q")
         with terminal(root, tui, 120, "explore", TARGET) as (step, screen):
             samples["explore"].append(step(b"", r"Preview\s+65\s"))

@@ -88,15 +88,6 @@ func deskHome(ctx context.Context) (deskPage, error) {
 	p := deskPage{title: "SYSTEM", summary: "Ctrl+P  Find a tool     T  Themes     M  Mouse", column: "Area"}
 	host, _ := os.Hostname()
 	status := "# " + host + "   " + commandEnv("ROOT", "/") + "\n"
-	pkgs, issues, err := vdb.ScanWithIssues(ctx, *vdbDir, false)
-	if err == nil {
-		status += reportCount(len(pkgs), "installed record") + "\n"
-		if len(issues) > 0 {
-			status += "! " + reportCount(len(issues), "inventory issue") + "\n"
-		}
-	} else {
-		status += "! " + err.Error() + "\n"
-	}
 	if profile, err := filepath.EvalSymlinks(filepath.Join(*portageConfigRoot, "make.profile")); err == nil {
 		status += "Profile   " + profile + "\n"
 	}
@@ -111,11 +102,15 @@ func deskHome(ctx context.Context) (deskPage, error) {
 }
 
 func deskDoctor(ctx context.Context) (deskPage, error) {
-	p := deskPage{title: "SYSTEM HEALTH"}
-	r, err := diagnoseRescue(ctx, commandEnv("ROOT", "/"), *vdbDir)
+	r, err := diagnoseHealth(ctx, currentHealthPaths())
 	if err != nil {
-		return p, err
+		return deskPage{}, err
 	}
+	return healthPage(r), nil
+}
+func healthPage(r healthReport) deskPage {
+	p := deskPage{title: "SYSTEM HEALTH"}
+	p.add("Overview", r.Status, r.text(false))
 	p.summary = fmt.Sprintf("%d installed records   %d findings", r.Records, len(r.Findings))
 	if !r.DependenciesChecked {
 		p.summary += "   Dependencies unchecked"
@@ -123,7 +118,7 @@ func deskDoctor(ctx context.Context) (deskPage, error) {
 	for _, f := range r.Findings {
 		p.add(f.Subject, f.Area, "# "+f.Subject+"\n"+f.Problem+"\n\n# Next check\n"+f.Next)
 	}
-	return p, nil
+	return p
 }
 
 func deskJournals(ctx context.Context, id string) (deskPage, error) {

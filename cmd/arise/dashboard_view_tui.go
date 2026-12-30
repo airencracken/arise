@@ -33,6 +33,8 @@ func (m *dashboard) render() string {
 			"P", "Review pending changes or return",
 			"U / Y", "Undo / redo staged requests",
 			"x / A", "Unstage / apply reviewed step",
+			"w / o", "Save / open draft in Pending",
+			"d", "Compare without selected request",
 			"T", "Preview color schemes",
 			"s / S", "Sort list / reverse sort",
 			"M", "Toggle mouse and wheel",
@@ -53,7 +55,14 @@ func (m *dashboard) render() string {
 		)
 	}
 	status, title := m.dashboardStatus(w), p.displayTitle(w)
-	lines := []string{m.terminalTitle(w, title, status), m.muted(" " + reportText(p.summary))}
+	summary := p.summary
+	if p.request.name == "tui" && m.health != nil {
+		summary = m.health.summary
+		if w >= 92 {
+			summary += "   ·   " + p.summary
+		}
+	}
+	lines := []string{m.terminalTitle(w, title, status), m.muted(" " + reportText(summary))}
 	n := len(p.visible)
 	left := w
 	wide := w >= 84 && !(p.focus && p.showingDiff())
@@ -281,7 +290,11 @@ func (m *dashboard) notes(width, room int) []string {
 	if p.body == nil || p.bodyWidth != width {
 		p.body = nil
 		p.bodyWidth = width
-		for _, s := range strings.Split(p.sortDetail(r)+p.detailText(r), "\n") {
+		body := p.sortDetail(r) + p.detailText(r)
+		if p.request.name == "tui" && m.health != nil && m.health.detail != "" {
+			body += "\n\n# System health\n" + m.health.detail
+		}
+		for _, s := range strings.Split(body, "\n") {
 			line := reportText(strings.ReplaceAll(s, "\t", "    "))
 			p.body = append(p.body, strings.Split(ansi.Wrap(line, width, "/"), "\n")...)
 		}
@@ -333,6 +346,9 @@ func (m *dashboard) footer() []string {
 	if m.queue.applying {
 		return []string{line, m.warning(" Applying reviewed changes…"), ""}
 	}
+	if m.prompt != nil {
+		return m.draftFooter()
+	}
 	if m.confirm != nil {
 		return m.confirmFooter(line)
 	}
@@ -342,11 +358,16 @@ func (m *dashboard) footer() []string {
 	if p.request.name == "pending" {
 		return m.pendingFooter()
 	}
+	if p.request.name == "decision" {
+		return []string{line, " j/k select   Tab details   / search", " P return to Pending   r compare again"}
+	}
 	return []string{m.navigationLine(), m.actionKeys(), shortcuts}
 }
 
 func (m *dashboard) confirmFooter(line string) []string {
 	switch m.confirm.name {
+	case "draft":
+		return []string{" Open draft " + m.confirm.arg + "?", m.warning(" Replace staged requests? U undoes this."), " y open   Any other key cancels"}
 	case "pending":
 		return []string{line, m.warning(" Apply " + m.confirm.arg + " only?"), " y confirm   Any other key cancels"}
 	case "discard":
@@ -377,8 +398,11 @@ func (m *dashboard) pendingFooter() []string {
 		keys += "  " + m.warning("A apply")
 	}
 	review := m.keyLine("  ", "/", "find", "e", "edit USE", "n/N", "warnings/removals")
-	if m.width >= 67 {
-		review += m.keyLine("  ", "j/k", "row", "J/K", "page")
+	drafts := m.keyLine("  ", "w", "save", "o", "open", "d", "cost")
+	if m.width >= 75 {
+		review += "  " + drafts
+	} else {
+		review = drafts + m.keyLine("  ", "e", "USE", "/", "find")
 	}
 	return []string{review, m.keyLine("  ", "x", "unstage", "U", "undo", "Y", "redo", "r", "refresh"), keys}
 }

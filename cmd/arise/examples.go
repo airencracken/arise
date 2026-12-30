@@ -35,6 +35,7 @@ var commandExamples = map[string][]string{
 	"why":               {"arise why --installed dev-libs/boost", "arise why --keep dev-lang/python:3.12"},
 	"simulate":          {"arise simulate @world", "arise simulate --remove app-editors/vim"},
 	"solve":             {"arise solve --no-removals --no-downgrades @world"},
+	"draft":             {"arise draft save desktop www-client/firefox sys-process/htop", "arise draft preview desktop --without www-client/firefox", "arise --json draft show desktop"},
 	"explore":           {"arise explore media-video/ffmpeg", "arise --json explore media-video/ffmpeg --use x265", "arise explore @world --graph dot"},
 	"rescue":            {"arise --pretend rescue", "arise rescue plan dev-lang/python", "arise rescue tools --from-root /mnt/stage3 sh make tar", "arise rescue history --fetch =app-misc/tool-3", "arise --pretend rescue verify clang:19"},
 	"doctor":            {"arise doctor health", "arise doctor storage", "arise doctor rescue", "arise doctor vdb", "ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo arise doctor rescue"},

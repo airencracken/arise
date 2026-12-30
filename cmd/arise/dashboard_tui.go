@@ -154,6 +154,8 @@ type deskLoaded struct {
 }
 type dashboard struct {
 	queue   pendingQueue
+	prompt  *draftPrompt
+	health  *homeHealth
 	menu    *deskMenu
 	mouse   bool
 	catalog *overlayCatalog
@@ -244,7 +246,14 @@ func (m *dashboard) loadOrdered(req screenRequest, fetch bool, order deskOrder) 
 	catalog := m.catalog
 	inventory := m.page.inventory
 	draft := m.queue.draft(req)
+	set := m.queue.current()
 	var snapshot *deskPage
+	// Reuse the completed home scan only for the initial drill-down.
+	// An explicit refresh in System health always reads the current root.
+	var health *healthReport
+	if req.name == "doctor" && m.page.request.name == "tui" && m.health != nil {
+		health = m.health.report
+	}
 	if m.page.request == req && order != m.page.order {
 		page := m.page
 		page.columns = slices.Clone(page.columns)
@@ -276,6 +285,10 @@ func (m *dashboard) loadOrdered(req screenRequest, fetch bool, order deskOrder) 
 		} else {
 			if snapshot != nil {
 				out.page = *snapshot
+			} else if health != nil {
+				out.page = healthPage(*health)
+			} else if req.name == "decision" {
+				out.page, out.err = decisionPage(ctx, set, req.arg)
 			} else if req.name == "overlays" {
 				if fetch {
 					catalog, out.err = fetchOverlayCatalog(ctx)
@@ -404,11 +417,14 @@ func (m *dashboard) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if cmd == nil && !m.loading && m.child == nil {
 		cmd = m.previewSelection()
 	}
-	return m, cmd
+	return m, tea.Batch(cmd, m.homeCheck())
 }
 
 func (m *dashboard) update(msg tea.Msg) tea.Cmd {
 	switch v := msg.(type) {
+	case healthReady:
+		m.receiveHealth(v)
+		return nil
 	case pendingReady:
 		q := &m.queue
 		if v.serial == q.serial && q.cancel != nil {
@@ -450,7 +466,10 @@ func (m *dashboard) update(msg tea.Msg) tea.Cmd {
 	case tea.MouseWheelMsg:
 		m.point(v.Mouse(), true)
 	case tea.PasteMsg:
-		if m.menu != nil {
+		if m.prompt != nil {
+			appendQuery(&m.prompt.name, v.Content)
+			m.prompt.cursor = 0
+		} else if m.menu != nil {
 			if !m.menu.themes && !m.menu.sorting {
 				appendQuery(&m.menu.query, v.Content)
 				m.menu.cursor = 0
@@ -469,6 +488,9 @@ func (m *dashboard) key(k string) tea.Cmd {
 	}
 	if k == "ctrl+c" {
 		return tea.Quit
+	}
+	if m.prompt != nil {
+		return m.draftKey(k)
 	}
 	if m.menu != nil {
 		return m.menuKey(k)
@@ -524,6 +546,8 @@ func (m *dashboard) confirmKey(k string) tea.Cmd {
 		return nil
 	}
 	switch req.name {
+	case "draft":
+		return m.reopenDraft(req.arg)
 	case "pending":
 		return m.applyPending(req.arg)
 	case "discard":
@@ -556,9 +580,19 @@ func (m *dashboard) confirmKey(k string) tea.Cmd {
 
 func (m *dashboard) navigate(k string) tea.Cmd {
 	p := &m.page
+	if p.request.name == "decision" {
+		switch k {
+		case "P":
+			p.focus = false
+			p.filter = ""
+			k = "esc"
+		case "U", "Y", "ctrl+p", ":":
+			return nil
+		}
+	}
 	if p.request.name == "pending" {
 		switch k {
-		case "A", "x", "r", "e", "n", "N":
+		case "A", "x", "r", "e", "n", "N", "w", "o", "d":
 			return m.pendingKey(k)
 		case "esc", "backspace", "h":
 			if !p.focus && p.filter == "" {

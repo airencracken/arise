@@ -13,6 +13,12 @@ make tui
 ./arise-tui overlays --tui
 ```
 
+The home screen opens immediately. Stay there for a moment to see the
+result of `arise doctor health`, including the installed record count
+and the first recommended check. Open System health to see the same
+findings and available build space. Press `r` to repeat the scan. Leaving home
+cancels the check. A failed or incomplete check cannot show Healthy.
+
 ## Review pending changes
 
 Try a change without installing anything.
@@ -35,7 +41,7 @@ Try a change without installing anything.
    longest estimates. Highlight a package for its own forecast and
    download size. Unknown costs are excluded from the totals.
    Use Tab to scroll details.
-4. Quit with `q` to discard the session. The queue lives in memory.
+4. Quit with `q` to discard unsaved requests. Saved drafts stay on disk.
    For the same experiment without a dashboard, run
    `arise explore media-video/ffmpeg --use=-x265 --plain`.
 
@@ -62,9 +68,49 @@ arise --json explore '=media-video/ffmpeg-8.1.4::gentoo' --use=-x265
 | `/` | Search targets, reasons, USE flags, and warnings. Press Esc to restore the full plan before approval. |
 | `n` / `N` | Jump forward or back through warnings, removals, and blocking errors. |
 | `e` | Reopen an install or world request with its staged USE flags. Press `P` to save the revision, or Esc to leave it unchanged. |
+| `d` | Compare the plan with and without the selected install or update. |
+| `w` | Save requests under a new name. Omit `--pretend` to enable saving. |
+| `o` | Open a draft. Type a prefix or use the arrow keys, then press Enter. |
 | `x` | Drop the selected request. |
 | `U` / `Y` | Undo or redo a request change. |
 | `r` | Resolve again against the current system. |
+
+### Save a draft and compare costs
+
+Suppose you want to install Firefox and htop. How much work goes away
+if you leave Firefox out? Stage both packages, press `P`, highlight the
+Firefox request at the top, and press `d`. Press `P` to return unchanged.
+
+Arise resolves both sets against the current system. Shared dependencies
+stay out of the comparison. A changed version or USE configuration appears
+under both **No longer built** and **Built instead**. The estimate adds
+serial merge times from local history. If any changed build lacks a timing,
+Arise shows the known estimates and leaves net time unknown. Separately
+requested removals have their own review.
+
+Either build supports the same experiment from the shell.
+
+```sh
+arise draft save desktop www-client/firefox sys-process/htop
+arise draft list
+arise draft show desktop
+arise draft preview desktop
+arise --json draft preview desktop --without www-client/firefox
+```
+
+After an install target you can add `--use 'media-video/ffmpeg:0 -x265'`
+for a slot-specific edit. Use `--remove '=category/package-version'` for
+a separate removal. Use `@world` for a world update.
+
+Drafts contain requests and USE edits only. Opening one in Pending
+replaces the queue after confirmation if necessary. Press `U` to undo.
+Each preview checks the current system and requires fresh approval in
+Pending before each stage. The CLI draft commands never apply a plan.
+
+Use the same account to save and reopen a draft. Files live in
+`$XDG_CONFIG_HOME/arise/drafts/` or `~/.config/arise/drafts/` by default.
+Names start with a letter or digit and can include dots, underscores, and
+hyphens, up to 64 characters. Choose a new name for each revision.
 
 ### What gets applied
 
@@ -93,7 +139,7 @@ arise --resume-file PATH --pretend --resume
 
 Review the remaining packages before repeating the command without
 `--pretend`. Separately staged removals stay out of the install checkpoint.
-Quitting discards those requests. Stage them again only if still needed.
+Quitting discards unsaved requests. Stage them again only if still needed.
 
 ## Navigate the dashboard
 

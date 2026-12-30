@@ -17,15 +17,6 @@ import (
 	"github.com/airencracken/arise/internal/atom"
 )
 
-// Each edit replaces the request for one package. Immutable snapshots also
-// keep a running preview isolated from undo, redo, and subsequent key presses.
-type pendingItem struct {
-	target string
-	remove bool
-	use    useDraft
-}
-type pendingSet map[string]pendingItem
-
 type pendingQueue struct {
 	history   []pendingSet
 	cursor    int
@@ -62,15 +53,22 @@ func (q *pendingQueue) current() pendingSet {
 }
 
 func (q *pendingQueue) replace(cp string, item pendingItem) {
-	if len(q.history) == 0 {
-		q.history = []pendingSet{{}}
-	}
 	next := maps.Clone(q.current())
+	if next == nil {
+		next = pendingSet{}
+	}
 	if item.target == "" {
 		delete(next, cp)
 	} else {
 		item.use = maps.Clone(item.use)
 		next[cp] = item
+	}
+	q.record(next)
+}
+
+func (q *pendingQueue) record(next pendingSet) {
+	if len(q.history) == 0 {
+		q.history = []pendingSet{{}}
 	}
 	q.history = append(q.history[:q.cursor+1], next)
 	q.cursor++
@@ -252,6 +250,10 @@ func (m *dashboard) pendingKey(k string) tea.Cmd {
 		if !m.page.nextConcern(k == "N") {
 			m.notice = "No warnings or removals in this view."
 		}
+	case "o", "w":
+		m.promptDraft(k == "w")
+	case "d":
+		return m.compareRequest()
 	case "e":
 		return m.editRequest()
 	case "x":
@@ -395,7 +397,7 @@ func (m *dashboard) pendingPage() deskPage {
 
 	set, r := m.queue.current(), m.queue.result
 	if len(set) == 0 {
-		p.summary = "Nothing staged. P returns to browsing."
+		p.summary = "Nothing staged. o opens a draft. P returns to browsing."
 		p.add("Stage packages", "help", "In Packages, press + to install or - to remove. In a build preview, P stages the target and USE edits.")
 		p.refilter()
 		return p
@@ -413,7 +415,7 @@ func (m *dashboard) pendingPage() deskPage {
 		row := p.add(item.target, label, "# Staged request\n"+label+" "+item.target+"\n"+strings.Join(item.use.lines(), "\n")+"\n\nx removes this request from Pending.")
 		row.id = cp
 		if !item.remove {
-			row.text += "\ne reopens this USE draft."
+			row.text += "\ne reopens this USE draft. d compares builds without this request."
 		}
 	}
 	if r == nil {

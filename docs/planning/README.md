@@ -72,6 +72,14 @@ Keep the 120 ms delay for rapid queue edits. Opening Pending wakes the
 waiting preview. Explicit refresh and stage completion start a fresh
 preview immediately. Late results cannot replace a newer review.
 
+With background health checks enabled, the benchmark times the menu and
+the installed count separately. On the same fixture, seven launches on
+December 29 gave a median of 37 ms to navigate and 183 ms to display the
+health result. That includes a 150 ms delay before scanning, so opening
+another view immediately skips the scan. Staging 128 requests took 190 ms
+and refreshing took 73 ms. Run `make test-explore` to check shared
+dependencies, policy changes, and draft exchange between builds.
+
 ## Packaging measurements
 
 Keep the dashboard optional. The source ebuild adds 14 linked Go modules

@@ -1389,6 +1389,21 @@ On the live system, root can press A then y to apply one reviewed stage.
 A new package.use fragment, installation, and requested removals each need
 separate approval. Earlier stages persist if a later stage fails.
 Uninstall leaves world selections intact.
+Press d on an install or update request to compare builds without it.
+Use w to save requests under a new name and o to reopen them.
+The home screen runs arise doctor health in the background.
+.TP
+\fBdraft\fR list | show NAME | save NAME TARGET... | preview NAME [\-\-without CATEGORY/PACKAGE]
+Save requests in $XDG_CONFIG_HOME/arise/drafts or ~/.config/arise/drafts.
+For example, run
+\fBarise draft save desktop www\-client/firefox sys\-process/htop\fR,
+then \fBarise draft preview desktop \-\-without www\-client/firefox\fR.
+Use \fB\-\-use 'category/package:slot flags'\fR after an install target
+or \fB\-\-remove '=category/package\-version'\fR for a separate removal.
+The comparison lists builds dropped and added.
+Unknown times prevent a net estimate.
+Saving requires a new name and is disabled in pretend mode.
+Drafts never store approvals or apply changes. Use \fB\-\-json\fR for scripts.
 .TP
 \fBexplore\fR \fIcategory/package\fR | \fB@world\fR [\fB\-\-use\fR \fIflag\fR] [\fB\-\-graph\fR dot|mermaid]
 Use \fB\-\-plain\fR, \fB\-\-json\fR, or \fB\-\-graph\fR with either build.

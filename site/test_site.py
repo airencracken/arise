@@ -42,6 +42,8 @@ class SiteTests(unittest.TestCase):
 		self.assertIn("./arise-tui --pretend tui", home.html)
 		guide = self.pages["dashboard.html"]
 		self.assertIn("what-gets-applied", guide.ids)
+		self.assertIn("dashboard.html#save-a-draft-and-compare-costs", home.links)
+		self.assertIn("draft preview desktop --without www-client/firefox", guide.html)
 		self.assertIn("dashboard.html#choose-a-version", home.links)
 		self.assertIn("find-and-revise-a-request", guide.ids)
 		for phrase in ("one request", "single installed version", "longest estimates", "world entries", "current news"):
