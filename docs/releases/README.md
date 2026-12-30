@@ -1,9 +1,12 @@
 # Releases
 
+[Arise 0.1.11](0.1.11.md) compares conflict fixes, checks slot retirement,
+and shows how package sets, profiles, overlays, and binary builds affect an update.
+[Download the release](https://github.com/airencracken/arise/releases/tag/v0.1.11)
+or [install from the overlay](../../README.md#install).
+
 [Arise 0.1.10](0.1.10.md) adds an optional terminal dashboard, named drafts,
 build cost comparisons, and storage cleanup.
-[Download the release](https://github.com/airencracken/arise/releases/tag/v0.1.10)
-or [install from the overlay](../../README.md#install).
 
 [Arise 0.1.9](0.1.9.md) fixes file descriptor exhaustion during large kernel
 merges and makes interrupted operations easier to find and recover.
