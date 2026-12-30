@@ -25,6 +25,8 @@ func TestCommandCompletion(t *testing.T) {
 		{name: "command paths", words: []string{"arise", "commands", "--pa"}, want: []string{"--package"}},
 		{name: "library records", words: []string{"arise", "libraries", "--js"}, want: []string{"--json"}},
 		{name: "keyword previews", words: []string{"arise", "explore", "--key"}, want: []string{"--keywords", "--keyword"}},
+		{name: "pending fixes", words: []string{"arise", "draft", "preview", "desktop", "--fi"}, want: []string{"--fixes"}},
+		{name: "cleanup retention", words: []string{"arise", "depclean", "--ke"}, want: []string{"--keep"}},
 		{name: "conflict previews", words: []string{"arise", "explore", "--fix"}, want: []string{"--fixes"}},
 		{name: "plain preview", words: []string{"arise", "explore", "--pl"}, want: []string{"--plain"}},
 		{name: "rescue browser", words: []string{"arise", "rescue", "--tu"}, want: []string{"--tui"}},

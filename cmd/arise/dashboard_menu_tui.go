@@ -251,7 +251,7 @@ func (p *deskPage) stacked() bool {
 		return false
 	}
 	switch p.request.name {
-	case "pending", "decision", "tui", "rescue", "commands", "libraries", "library-members", "overlays", "python-cleaner", "perl-cleaner", "use", "flag", "alternatives":
+	case "pending", "pending-fixes", "decision", "tui", "rescue", "commands", "libraries", "library-members", "overlays", "python-cleaner", "perl-cleaner", "use", "flag", "alternatives":
 		return true
 	}
 	return p.previewTarget().name != "" || p.showingDiff()

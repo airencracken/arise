@@ -10,13 +10,13 @@ See the [deferred dashboard and recovery work](ROADMAP.md#deferred-beyond-0110).
 
 ## Next fixes and validation
 
-- [ ] **Extend [interactive resolution](docs/planning/INTERACTIVE_RESOLUTION.md) to mixed Pending requests.**
-  Replay a multi-package conflict from CLI and dashboard drafts. Show which
-  blockers changed and require a fresh combined validation before approval.
-  Test undo, cancellation, stale results, and edits that introduce new blockers.
-- [ ] **Preview depclean retention choices.** Keep a shared dependency while
-  either consumer is retained. Compare every removal with a fresh CLI preview
-  and measure warmed edit latency on desktop and server snapshots.
+- [ ] **Try mixed USE fixes in [interactive resolution](docs/planning/INTERACTIVE_RESOLUTION.md).**
+  Cover a pair of blockers that requires enabling one provider flag and
+  disabling one requesting feature. Keep the trial budget visible and
+  compare results with independent CLI previews.
+- [ ] **Show the cost of toggling a USE flag.** Compare build count,
+  download size, and merge time. Separate unknown costs and cancelled
+  previews from zero-cost changes.
 
 - [ ] **Refresh the performance evidence after this pass.** Recheck plan
   parity and recovery outcomes on pinned inputs, profile the slow cases,

@@ -4,10 +4,11 @@
 
 ## Next · Interactive resolution
 
-Start with verified USE fixes and per-recipe keyword comparisons. Then
-make depclean interactive, show the cost of each flag, follow dependencies
-in both directions, and compare alternative drafts side by side. Keep every
-experiment reproducible from the CLI. The [design notes](docs/planning/INTERACTIVE_RESOLUTION.md)
+[Compare USE fixes across Pending requests](docs/dashboard.md#resolve-conflicts-together),
+inspect keyword differences, and [try keeping packages during depclean](docs/dashboard.md#keep-packages-during-a-cleanup-preview).
+Next, show the cost of each flag, follow dependencies in both directions,
+and compare drafts side by side. Keep every experiment reproducible
+from the CLI. The [design notes](docs/planning/INTERACTIVE_RESOLUTION.md)
 cover goal-driven searches, rescue, history, and performance targets.
 
 ## 0.1.10 · Review changes before committing

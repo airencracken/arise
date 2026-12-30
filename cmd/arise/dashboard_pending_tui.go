@@ -256,6 +256,12 @@ func (m *dashboard) pendingKey(k string) tea.Cmd {
 		return m.compareRequest()
 	case "e":
 		return m.editRequest()
+	case "f":
+		if !q.result.canSearch() || m.page.filter != "" {
+			m.notice = "Open an unfiltered, blocked install or update review first."
+			return nil
+		}
+		return m.open(screenRequest{name: "pending-fixes"})
 	case "x":
 		if r := m.page.current(); r != nil && r.id != "" {
 			q.replace(r.id, pendingItem{})
@@ -428,8 +434,8 @@ func (m *dashboard) pendingPage() deskPage {
 			p.summary = "Install interrupted · Check recovery"
 		}
 		text := r.problem
-		if !r.interrupted && len(r.targets) == 1 && (r.stage == "install" || r.stage == useStage) {
-			text += "\n\nSelect the install request and press e to explore it. If blocked, press f to compare USE fixes."
+		if r.canSearch() {
+			text += "\n\nPress f to compare USE fixes across all install and update requests."
 		}
 		p.add("Cannot proceed", "blocked", text)
 		p.refilter()

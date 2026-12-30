@@ -85,7 +85,7 @@ func fixDraft(groups [][]useChoice, original, changes useDraft) (useDraft, []str
 
 // Only combine dependency requirements. REQUIRED_USE alternatives can be
 // mutually exclusive, and contradictory assignments have no combined draft.
-func combinedDependencyEdits(ctx context.Context, groups [][]useChoice, details []resolve.ConflictDetail) useDraft {
+func combinedDependencyEdits(ctx context.Context, groups [][]useChoice, details []resolve.ConflictDetail, kind string) useDraft {
 	combined := useDraft{}
 	count := 0
 	for _, detail := range details {
@@ -96,7 +96,7 @@ func combinedDependencyEdits(ctx context.Context, groups [][]useChoice, details 
 			continue
 		}
 		for _, a := range detail.Alternatives {
-			if a.Kind != "package-use" {
+			if a.Kind != kind {
 				continue
 			}
 			edits := fixEdits(groups, detail, a)
@@ -110,6 +110,7 @@ func combinedDependencyEdits(ctx context.Context, groups [][]useChoice, details 
 				}
 				combined[key] = enabled
 			}
+			break
 		}
 	}
 	if count < 2 {
@@ -119,18 +120,35 @@ func combinedDependencyEdits(ctx context.Context, groups [][]useChoice, details 
 }
 
 func (s *exploreSession) checkFixes(ctx context.Context, groups [][]useChoice, current explorePlan, original useDraft) (fixReport, error) {
+	return s.checkTargetFixes(ctx, groups, current, original, []string{s.target}, nil)
+}
+
+func conflictSummary(problem string) string {
 	// The resolver can append a configuration hint to each diagnostic.
 	// Present only the cause alongside independently checked alternatives.
-	problems := strings.Split(current.Problem, " | ")
+	problems := strings.Split(problem, " | ")
 	for i, problem := range problems {
 		problems[i], _, _ = strings.Cut(problem, "\n")
 	}
-	out := fixReport{Target: s.target, Problem: strings.Join(problems, " | "), Fixes: []useFix{}}
+	return strings.Join(problems, " | ")
+}
+
+func (s *exploreSession) checkTargetFixes(ctx context.Context, groups [][]useChoice, current explorePlan, original useDraft, targets []string, blocked *[]blockedTrial) (fixReport, error) {
+	out := fixReport{Target: s.target, Problem: conflictSummary(current.Problem), Fixes: []useFix{}}
 	seen := map[string]bool{}
 	try := func(summary string, changes useDraft) {
 		d, args, ok := fixDraft(groups, original, changes)
+		// A resolver suggestion may already match the configured value.
+		// Report the actual difference, including reversions of draft edits.
+		for key := range changes {
+			before, wasEdited := original[key]
+			after, nowEdited := d[key]
+			if wasEdited == nowEdited && before == after {
+				delete(changes, key)
+			}
+		}
 		key := strings.Join(args, " ")
-		if !ok || seen[key] || ctx.Err() != nil {
+		if !ok || len(changes) == 0 || seen[key] || ctx.Err() != nil {
 			return
 		}
 		if out.Checked >= maxFixTrials {
@@ -139,14 +157,20 @@ func (s *exploreSession) checkFixes(ctx context.Context, groups [][]useChoice, c
 		}
 		seen[key] = true
 		out.Checked++
-		p := s.solve(ctx, d)
+		p := s.solveTargets(ctx, targets, d)
+		if blocked != nil && !p.Verified && len(p.conflicts) > 0 {
+			*blocked = append(*blocked, compareBlockers(out.Problem, conflictSummary(p.Problem), changes))
+		}
 		if !p.Verified || p.deferred || p.Removals != 0 || len(previewDowngrades(p.choices)) != 0 {
 			return
 		}
 		out.Fixes = append(out.Fixes, useFix{Summary: summary, Changes: changes.lines(), UseArgs: args, Builds: p.Builds, Warnings: p.Warnings, draft: d})
 	}
-	if combined := combinedDependencyEdits(ctx, groups, current.conflicts); len(combined) > 0 {
+	if combined := combinedDependencyEdits(ctx, groups, current.conflicts, "package-use"); len(combined) > 0 {
 		try("Satisfy dependency flags together", combined)
+	}
+	if combined := combinedDependencyEdits(ctx, groups, current.conflicts, "requester-use"); len(combined) > 0 {
+		try("Disable the requesting features together", combined)
 	}
 	for _, detail := range current.conflicts {
 		for _, a := range detail.Alternatives {

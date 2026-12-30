@@ -5,7 +5,7 @@ blocked, and how to reproduce the result without the dashboard. See the
 [explorer guide](../dashboard.md#try-the-read-only-plan-explorer) for
 controls and the [punchlist](../../PUNCHLIST.md) for acceptance checks.
 
-## First experiments
+## Available previews
 
 - **Can I keep this feature?** Compare enabling the flag on a dependency
   with disabling the feature on its requester. Try compatible dependency
@@ -14,6 +14,12 @@ controls and the [punchlist](../../PUNCHLIST.md) for acceptance checks.
 - **What would accepting testing buy me?** Compare KEYWORDS within a
   repository and slot. Try one exact version on the local architecture
   and show the resulting plan. Leave dependencies under existing policy.
+- **Can I fix several blockers at once?** [Compare USE fixes in Pending](../dashboard.md#resolve-conflicts-together)
+  or run `arise draft preview NAME --fixes`. Inspect remaining conflicts and
+  newly introduced ones. Try a verified option and recheck the entire queue.
+- **What can I safely remove?** [Pin packages during depclean](../dashboard.md#keep-packages-during-a-cleanup-preview)
+  to see which dependencies stay installed. Recheck with `--pretend` and
+  one `--keep` per pinned version.
 
 Keep trials in memory. Check each suggested fix against the full request
 and independently validate the plan. Exclude removals, downgrades, and
@@ -24,8 +30,6 @@ a dropped build from an unmerge. Keep verification separate from approval.
 
 | Question | Proposed interaction |
 |---|---|
-| Can I fix several blockers at once? | Branch from Pending, combine requests and edits, and compare cleared, remaining, and newly introduced conflicts. Keep partial progress visibly unverified. |
-| What can I safely remove? | Toggle packages to retain during depclean. Recompute reachability and show shared dependencies, retained owners, and space saved. |
 | Which flag is expensive? | Show changes in build count, download size, installed space, and estimated time beside flags. Mark missing costs and distinguish serial work from the critical path. |
 | What keeps Qt 5, Python 3.12, X11, or a third LLVM slot installed? | Follow requirements and reverse dependencies to their roots with breadcrumbs, cycle boundaries, and an explanation of each edge. |
 | Which draft should I keep? | Pin two branches beside the current system. Compare effective policy, build order, and risk, then return to either draft. |

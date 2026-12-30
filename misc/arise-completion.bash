@@ -256,7 +256,7 @@ _arise() {
             COMPREPLY=($(compgen -W "--flag --verbose --json --tui --help" -- "$cur"))
             ;;
         draft)
-            COMPREPLY=($(compgen -W "list show save preview --without --remove --use @world" -- "$cur"))
+            COMPREPLY=($(compgen -W "list show save preview --fixes --without --remove --use @world" -- "$cur"))
             ;;
         explore)
             COMPREPLY=($(compgen -W "--use --fixes --keywords --keyword --graph --json --plain @world" -- "$cur"))
@@ -291,7 +291,7 @@ _arise() {
             fi
             ;;
         depclean)
-            COMPREPLY=($(compgen -W "--pretend --since-last-update --after-deselect --graph" -- "$cur"))
+            COMPREPLY=($(compgen -W "--pretend --keep --since-last-update --after-deselect --graph" -- "$cur"))
             ;;
         sync|index|state|bug-report|prune|env-update|ldconfig|preserved-rebuild|revdep-rebuild|bench)
             _arise_flags

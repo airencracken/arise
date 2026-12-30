@@ -239,7 +239,7 @@ func deskDepclean(ctx context.Context, target string) (deskPage, error) {
 	if err != nil {
 		return p, err
 	}
-	p.summary = fmt.Sprintf("%d proposed   %d retained   %s logical   Preview only", len(plan.Results), len(plan.Protected), formatSize(costs.Bytes))
+	p.summary = fmt.Sprintf("%d proposed   %d retained   %s   Preview only", len(plan.Results), len(plan.Protected), cleanupLogicalSize(costs.Bytes, costs.Skipped))
 	if plan.Blocker != "" {
 		p.summary = "Blocked   " + plan.Blocker
 		p.add("Ordering conflict", "blocked", plan.Blocker)
@@ -277,6 +277,9 @@ func deskDepclean(ctx context.Context, target string) (deskPage, error) {
 			r := p.add(i.CPV, i.Action, text, screenRequest{name: "why", arg: "=" + i.CPV})
 			r.action("p", "check alone", screenRequest{name: "depclean", arg: "=" + i.CPV})
 		}
+	}
+	if plan.Complete && plan.Scope == "installed" {
+		p.retention = newCleanupRetention(&p, plan.cleanupPreview, byCPV)
 	}
 	return p, nil
 }

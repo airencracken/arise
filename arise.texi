@@ -320,7 +320,7 @@ system Git and temporary pack space on the same filesystem.
 arise --repo /var/db/repos/gentoo clean git
 @end example
 
-@item depclean --pretend [@var{atom} ... | --since-last-update | --after-deselect @var{world-entry} ...]
+@item depclean --pretend [@var{atom} ... | --keep =CPV ... | --since-last-update | --after-deselect @var{world-entry} ...]
 Use installed records to preview cleanup even when @@world cannot update.
 Use @option{--since-last-update} to recheck only versions newly orphaned
 by the last recorded complete Arise world update. Missing history stops
@@ -330,12 +330,19 @@ targets, the preview includes unrelated orphans. Check local scripts and
 services separately. The preview estimates installed file size, historical
 compile time, merge time, and local binary availability.
 
+Repeat @option{--keep =category/package-version} to retain exact installed
+versions and their dependencies for this system-wide cleanup only. In
+@code{arise depclean --tui} press Space to pin or release a proposed
+removal and @kbd{u} to clear pins. Recheck with the displayed CLI command.
+Repeat the same pins when applying. Pins leave world unchanged.
+
 Use @option{--graph dot} or @option{--graph mermaid} to write a read-only
 graph to standard output. Arrows point from consumers to providers.
 System-wide graphs show proposed removals and their direct neighbors.
 Use a separate preview for JSON or saved plans.
 
 @example
+arise --pretend depclean --keep '=sys-process/htop-3.5.3'
 arise --pretend depclean --graph dot llvm-core/llvm:19 > cleanup.dot
 arise --pretend depclean --graph mermaid llvm-core/llvm:19 > cleanup.mmd
 @end example
@@ -1113,7 +1120,7 @@ Press @kbd{d} on an install or update request to compare builds without it.
 Use @kbd{w} to save requests under a new name and @kbd{o} to reopen them.
 The home screen runs @code{arise doctor health} in the background.
 
-@item draft list | show NAME | save NAME TARGET... | preview NAME [--without CATEGORY/PACKAGE]
+@item draft list | show NAME | save NAME TARGET... | preview NAME [--fixes | --without CATEGORY/PACKAGE]
 Save requests under @file{$XDG_CONFIG_HOME/arise/drafts} or
 @file{~/.config/arise/drafts}. Use @option{--use 'category/package:slot flags'}
 after an install target or @option{--remove '=category/package-version'}
@@ -1123,10 +1130,16 @@ pretend mode. Drafts never store approvals or apply changes.
 @example
 arise draft save desktop www-client/firefox sys-process/htop
 arise draft preview desktop
+arise draft preview desktop --fixes
 arise --json draft preview desktop --without www-client/firefox
 @end example
 
-The comparison lists builds dropped and added. If any lack a timing,
+Use @option{--fixes} to compare USE changes across all install and update
+requests. Press @kbd{f} in blocked Pending reviews, then Enter to try a
+verified option. @kbd{U} undoes the change. Arise reviews the entire queue
+again and keeps requested removals separate.
+
+The comparison with @option{--without} lists builds dropped and added. If any lack a timing,
 the net estimate remains unknown.
 
 @item explore @var{category/package} | @@world [--use @var{flag}] [--graph dot|mermaid]

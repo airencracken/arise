@@ -68,12 +68,31 @@ arise --json explore '=media-video/ffmpeg-8.1.4::gentoo' --use=-x265
 | `/` | Search targets, reasons, USE flags, and warnings. Press Esc to restore the full plan before approval. |
 | `n` / `N` | Jump forward or back through warnings, removals, and blocking errors. |
 | `e` | Reopen an install or world request with its staged USE flags. Press `P` to save the revision, or Esc to leave it unchanged. |
+| `f` | Compare USE fixes for all blocked install and update requests together. |
 | `d` | Compare the plan with and without the selected install or update. |
 | `w` | Save requests under a new name. Omit `--pretend` to enable saving. |
 | `o` | Open a draft. Type a prefix or use the arrow keys, then press Enter. |
 | `x` | Drop the selected request. |
 | `U` / `Y` | Undo or redo a request change. |
 | `r` | Resolve again against the current system. |
+
+### Resolve conflicts together
+
+In a blocked Pending review, clear any search and press `f`. Use `j/k`
+to compare the options. Arise tries up to six USE drafts against the
+combined request. A verified option shows the changes, build count,
+warnings, and which request owns each edit. Removals stay separate.
+Blocked trials show cleared, remaining, and new conflicts when the solver
+has evidence for them. Only verified options can enter Pending.
+
+Press Enter to try an option. Arise checks the whole queue again before
+you can approve anything. Press `U` to undo the entire change or `Y` to
+redo it. To leave the requests unchanged, press Esc from the option list.
+
+For a saved draft, run `arise draft preview desktop --fixes`. The text
+report shows how to save a separate draft for review. With `--json`,
+each entry in `fixes` includes a complete `draft`. The `blocked` entries
+are diagnostic only. Neither command writes configuration.
 
 ### Save a draft and compare costs
 
@@ -186,7 +205,7 @@ terminals show package, overlay, and profile previews below the list.
 | `profile --tui` | Highlight a profile for changes to USE, defaults, and policy rules. Enter opens the sources. The comparison excludes local overrides and does not predict rebuilds. |
 | `alternatives --tui` | Inspect selected links, editor and pager settings, and available tools without running eselect modules. |
 | `dispatch-conf --tui` | Open an update, press Tab to expand the diff, and use `n` or `N` to jump between changes. Use Space to include new simple settings and `u` to review the proposed file. |
-| `depclean --tui [ATOM]` | Check dependency edges, costs, and retained packages. Press `p` to check one package in isolation. |
+| `depclean --tui [ATOM]` | Check dependency edges, costs, and retained packages. Press Space to keep a candidate, `u` to clear pins, or `p` to check one package in isolation. |
 | `clean --tui` | Inspect storage and preview eligible cleanup by category. |
 | `doctor --tui` and `recover --tui` | Review health findings and recommended checks, or inspect the recorded paths of an interrupted operation. |
 | `history --tui` | Watch merges, chart past runs, and rank build costs. |
@@ -219,6 +238,28 @@ standard build. The remote account needs permission to read the relevant
 files. A static binary can help when the system Python is broken. If SSH,
 the login shell, or the host itself is unavailable, use a console or rescue
 environment. Arise does not start a network service.
+
+## Keep packages during a cleanup preview
+
+Open `arise depclean --tui` without a target. On a proposed removal,
+press Space to pin that version. Its dependencies change to **needed**,
+including shared libraries known from installed ELF records and providers
+protected by a matching recipe. A shared provider stays protected while
+any pinned consumer needs it. Space again releases a pin. Press `u` to
+clear all pins. Refreshing with `r` starts a fresh preview.
+
+The list updates from the loaded graph. Logical bytes are estimates based
+on the original measurements, especially for files with multiple hard
+links. The details pane shows the equivalent command for a fresh check.
+Use an exact installed version for each `--keep`.
+
+```sh
+arise --pretend depclean --keep '=sys-process/htop-3.5.3'
+```
+
+Pins apply to that system-wide cleanup only. They leave world unchanged.
+The dashboard cannot authorize cleanup. Review the fresh CLI preview
+and repeat the same pins for any approved removal.
 
 ## Try the read-only plan explorer
 

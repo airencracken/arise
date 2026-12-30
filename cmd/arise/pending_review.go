@@ -36,6 +36,7 @@ const useStage = "package.use"
 
 type pendingReview struct {
 	interrupted                       bool
+	previewConflict                   bool
 	stage, problem, digest            string
 	options, targets, later, warnings []string
 	plan                              jsonPlan
@@ -121,6 +122,7 @@ func (r *pendingReview) previewError(data []byte, diag string, err error) error 
 	var problem jsonPlan
 	if json.Unmarshal(data, &problem) == nil {
 		if len(problem.Conflicts) > 0 {
+			r.previewConflict = true
 			return fmt.Errorf("conflicts: %s", strings.Join(problem.Conflicts, "\n"))
 		}
 		if problem.Error != "" {
@@ -328,15 +330,10 @@ func (r *pendingReview) previewUse(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	target := r.targets[0]
-	if slices.Contains(r.targets, "@world") {
-		target = "@world"
-	}
-	s, err := openExplorer(target)
+	s, err := r.explorer()
 	if err != nil {
 		return err
 	}
-	s.cfg.CompleteGraph = true
 	// A draft can outlive the profile or recipe that exposed these controls.
 	base := s.solveTargets(ctx, r.targets, nil)
 	if err := validateDraft(exploreChoices(base, ""), r.use); err != nil {
@@ -344,6 +341,7 @@ func (r *pendingReview) previewUse(ctx context.Context) error {
 	}
 	p := s.solveTargets(ctx, r.targets, r.use)
 	if !p.Verified {
+		r.previewConflict = len(p.conflicts) > 0
 		return fmt.Errorf("USE preview blocked: %s", p.Problem)
 	}
 	r.plan.Actions, r.plan.Uninstall = p.Actions, p.Uninstall

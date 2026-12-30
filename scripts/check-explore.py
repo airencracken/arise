@@ -213,6 +213,9 @@ def check_alternatives(lab, root):
     write(repo / lib / "bravo-1.ebuild", recipe + '\nIUSE="fast"\n')
     write(repo / other / "charlie-2.ebuild",
           recipe.replace('KEYWORDS="amd64"', 'KEYWORDS="~amd64"') + f'\nRDEPEND="{extra}"\n')
+    stream, audio = lab["ATOMS"][4:]
+    write(repo / stream / "echo-1.ebuild", recipe + f'\nIUSE="+sound"\nRDEPEND="sound? ( {audio}[opus] )"\n')
+    write(repo / audio / "foxtrot-1.ebuild", recipe + '\nIUSE="opus"\n')
     binary = Path("arise-tui").resolve()
     lab["isolated_runner"](root, binary)(["/arise", "index"], 0)
 
@@ -224,8 +227,11 @@ def check_alternatives(lab, root):
     before = snapshot()
     args = ["/arise", "--json", "explore"]
     exact = f"={other}-2::gentoo"
+    lab["isolated_runner"](root, binary)(["/arise", "draft", "save", "pair", app, stream], 0)
     for path in [binary, Path("arise").resolve()]:
         run = lab["isolated_runner"](root, path)
+        pair = json.loads(run(["/arise", "--json", "draft", "preview", "pair", "--fixes"], 0))
+        assert [f["builds"] for f in pair["fixes"]] == [4, 2] and len(pair["blocked"]) == 4, pair
         fixes = json.loads(run([*args, app, "--fixes"], 0))
         assert [f["builds"] for f in fixes["fixes"]] == [2, 1], fixes
         for f in fixes["fixes"]:
@@ -242,10 +248,15 @@ def check_alternatives(lab, root):
         run([*args, other, "--fixes", "--keywords"], 1)
     base = lab["isolated_command"](root, binary) + ["--setenv", "TERM", "xterm-256color",
                                                   "/arise", "--pretend", "explore"]
+    interact(base[:-1] + ["search", "--tui", "alpha"], [
+        (b"Parallel checkpoint fixture", b"Po"), (b"Open draft", b"pair\r"),
+        (b"Cannot proceed", b"f"), (b"2 verified options", b"\r"),
+        (b"Review package.use", b"U"), (b"Cannot proceed", b"Y"),
+        (b"Review package.use", b"q"), (b"Discard pending", b"y")])
     interact(base[:-1] + ["search", "--tui", "charlie"], [(b"Added ~amd64", b"q")])
     interact(base[:-1] + ["search", "--tui", "alpha"], [
         (b"Parallel checkpoint fixture", b"+P"), (b"Cannot proceed", b"ge"),
-        (b"compare USE fixes", b"f"), (b"Option 1/2", b"\r"),
+        (b"EXPLORE  app-misc/alpha", b"f"), (b"Option 1/2", b"\r"),
         (b"app-misc/bravo:0 fast", b"P"), (b"Review package.use", b"q"),
         (b"Discard pending", b"y")])
     interact(base + [app], [(b"compare USE fixes", b"f"), (b"Option 1/2", b"\r"),
@@ -256,10 +267,46 @@ def check_alternatives(lab, root):
     print("Verified two conflict alternatives and an exact keyword trial in both builds.")
 
 
+def check_retention(lab, root):
+    lab["prepare"](root)
+    app, lib, other, core = lab["ATOMS"][:4]
+    repo = root / "var/db/repos/gentoo"
+    lab["write"](repo / "profiles/local/packages", "*" + core + "\n")
+    for cp in [app, other]:
+        lab["write"](repo / cp / (Path(cp).name + "-1.ebuild"), lab["EBUILD"] + f'\nRDEPEND="{lib}"\n')
+    binary = Path("arise-tui").resolve()
+    cli = lab["isolated_runner"](root, Path("arise").resolve())
+    cli(["/arise", "index"], 0)
+    cli(["/arise", "install", app, other], 0)
+    for cp in [app, other]:
+        cli(["/arise", "deselect", cp], 0)
+    world = root / "var/lib/portage/world"
+    before = world.read_bytes()
+    keep = ["--keep", "=" + app + "-1"]
+    cmd = ["/arise", "--json", "--pretend", "depclean"]
+    plan = json.loads(cli([*cmd, *keep], 0))
+    assert plan["targets"] == ["=" + other + "-1"] and plan["complete"], plan
+    base = lab["isolated_command"](root, binary) + ["--setenv", "TERM", "xterm-256color",
+                                                  "/arise", "--pretend", "depclean", "--tui"]
+    interact(base, [(b"3 proposed", b"/alpha\r "), (b"--keep =app-misc/alpha-1", b"u"),
+                    (b"uninstall", b"q")])
+    assert world.read_bytes() == before
+    digest = plan["plan_sha256"]
+    approved = ["/arise", "--approve-plan-sha256", digest, "depclean"]
+    cli(approved, 1)
+    cli([*approved, *keep], 0)
+    db = root / "var/db/pkg"
+    assert world.read_bytes() == before and not (db / (other + "-1")).exists()
+    assert all((db / (cp + "-1")).exists() for cp in [app, lib])
+    print("Retention matched a fresh reviewed cleanup. The shared dependency and world file survived.")
+
+
 def main():
     lab = runpy.run_path(str(Path(__file__).with_name("check-parallel-resume.py")))
     with tempfile.TemporaryDirectory() as tmp:
         check_alternatives(lab, Path(tmp))
+    with tempfile.TemporaryDirectory() as tmp:
+        check_retention(lab, Path(tmp))
     app, extra = lab["ATOMS"][:2]
     write = lab["write"]
     with tempfile.TemporaryDirectory() as tmp:

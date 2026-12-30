@@ -587,7 +587,7 @@ arise \-\-repo /var/db/repos/gentoo clean git
 .fi
 
 .TP
-\fBdepclean \-\-pretend\fR [\fIatom\fR ... | \fB\-\-since\-last\-update\fR | \fB\-\-after\-deselect\fR \fIworld-entry\fR ...]
+\fBdepclean \-\-pretend\fR [\fIatom\fR ... | \fB\-\-keep\fR =CPV ... | \fB\-\-since\-last\-update\fR | \fB\-\-after\-deselect\fR \fIworld-entry\fR ...]
 Preview orphans using installed records even when a world update fails.
 An atom limits the preview to installed matches. To see which dependencies
 would also become unused, simulate dropping an exact world entry.
@@ -595,6 +595,11 @@ Use \fB\-\-since\-last\-update\fR to recheck only the versions newly orphaned
 by the last recorded complete Arise world update.
 Missing history stops the command.
 Without targets, the preview includes unrelated orphans.
+Repeat \fB\-\-keep =category/package\-version\fR to retain exact installed
+versions and their dependencies for this system-wide cleanup only.
+In \fBarise depclean \-\-tui\fR press Space to pin or release a proposed
+removal and u to clear pins. Recheck with the displayed CLI command.
+Repeat the same pins when applying. Pins leave world unchanged.
 Use \fB\-\-graph dot\fR or \fB\-\-graph mermaid\fR to export a read-only
 graph to standard output. Arrows point from consumers to providers.
 System-wide graphs show proposed removals and direct neighbors.
@@ -612,6 +617,7 @@ entries change only after all removals succeed. On interruption, check
 .nf
 arise \-\-pretend \-\-save\-plan ./remove.json remove \-\-with\-deps games\-engines/minetest
 arise \-\-approve\-plan ./remove.json remove \-\-with\-deps games\-engines/minetest
+arise \-\-pretend depclean \-\-keep '=sys\-process/htop\-3.5.3'
 arise \-\-pretend depclean \-\-since\-last\-update
 arise \-\-pretend depclean llvm\-core/llvm:19
 arise \-\-pretend depclean \-\-graph dot llvm\-core/llvm:19 > cleanup.dot
@@ -1393,14 +1399,18 @@ Press d on an install or update request to compare builds without it.
 Use w to save requests under a new name and o to reopen them.
 The home screen runs arise doctor health in the background.
 .TP
-\fBdraft\fR list | show NAME | save NAME TARGET... | preview NAME [\-\-without CATEGORY/PACKAGE]
+\fBdraft\fR list | show NAME | save NAME TARGET... | preview NAME [\-\-fixes | \-\-without CATEGORY/PACKAGE]
 Save requests in $XDG_CONFIG_HOME/arise/drafts or ~/.config/arise/drafts.
 For example, run
 \fBarise draft save desktop www\-client/firefox sys\-process/htop\fR,
 then \fBarise draft preview desktop \-\-without www\-client/firefox\fR.
 Use \fB\-\-use 'category/package:slot flags'\fR after an install target
 or \fB\-\-remove '=category/package\-version'\fR for a separate removal.
-The comparison lists builds dropped and added.
+Run \fBarise draft preview desktop \-\-fixes\fR to compare USE changes
+across all install and update requests. Press f in blocked Pending reviews,
+then Enter to try a verified option. U undoes the change. Arise reviews
+the entire queue again and keeps requested removals separate.
+The comparison with \fB\-\-without\fR lists builds dropped and added.
 Unknown times prevent a net estimate.
 Saving requires a new name and is disabled in pretend mode.
 Drafts never store approvals or apply changes. Use \fB\-\-json\fR for scripts.

@@ -291,6 +291,9 @@ func (m *dashboard) notes(width, room int) []string {
 		p.body = nil
 		p.bodyWidth = width
 		body := p.sortDetail(r) + p.detailText(r)
+		if p.retention != nil && len(p.retention.pins) > 0 {
+			body += "\n\n# Recheck against current state\n$ " + p.retention.command()
+		}
 		if p.request.name == "tui" && m.health != nil && m.health.detail != "" {
 			body += "\n\n# System health\n" + m.health.detail
 		}
@@ -358,6 +361,13 @@ func (m *dashboard) footer() []string {
 	if p.request.name == "pending" {
 		return m.pendingFooter()
 	}
+	if p.fixes != nil {
+		try := " Unverified trial · read only"
+		if p.current() != nil && p.visible[p.cursor] < len(p.fixes.options) {
+			try = " Enter try in Pending · U undoes there"
+		}
+		return []string{try, " j/k select   Tab details   / search", " Esc back   r compare again"}
+	}
 	if p.request.name == "decision" {
 		return []string{line, " j/k select   Tab details   / search", " P return to Pending   r compare again"}
 	}
@@ -404,12 +414,21 @@ func (m *dashboard) pendingFooter() []string {
 	} else {
 		review = drafts + m.keyLine("  ", "e", "USE", "/", "find")
 	}
+	if m.queue.result.canSearch() && m.page.filter == "" {
+		review = m.keyLine("  ", "f", "compare USE fixes", "e", "edit", "/", "find")
+		if m.width >= 75 {
+			review += "  " + drafts
+		}
+	}
 	return []string{review, m.keyLine("  ", "x", "unstage", "U", "undo", "Y", "redo", "r", "refresh"), keys}
 }
 
 func (m *dashboard) actionKeys() string {
 	p, w := &m.page, m.width
 	actions := ""
+	if p.retention != nil {
+		actions = m.keyLine("  ", "Space", "keep/release", "u", "clear pins")
+	}
 	if label := p.scopeLabel(); label != "" {
 		if p.localOnly {
 			label = "all"

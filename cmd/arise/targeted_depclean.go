@@ -33,6 +33,7 @@ type cleanupPreview struct {
 	Update    string        `json:"world_update,omitempty"`
 	Recipes   int           `json:"matched_recipes,omitempty"`
 	Scope     string        `json:"scope,omitempty"`
+	Keep      []string      `json:"keep,omitempty"`
 	Deselect  []string      `json:"after_deselect,omitempty"`
 	Targets   []string      `json:"targets"`
 	Before    int           `json:"dependency_findings_before"`
@@ -188,6 +189,9 @@ func (p cleanupPreview) print() {
 		fmt.Println("Only the named selections and their dependencies are candidates. Unrelated orphans stay installed.")
 	}
 	fmt.Printf("%s  |  %d proposed removals  |  %d protected\n", heading, len(p.Results), len(p.Protected))
+	for _, id := range p.Keep {
+		fmt.Println("  Keep by request ", reportText(id))
+	}
 	for _, item := range p.Results {
 		fmt.Printf("  Remove  %-48s  %s\n", reportText(item.Atom), reportText(item.Reason))
 	}
@@ -212,6 +216,12 @@ func (p cleanupPreview) print() {
 }
 
 func installedCleanupPreview(ctx context.Context, pkgs []vdb.Package, cfg *portage.Config, deselect []string) (cleanupPreview, error) {
+	return installedCleanupWithPins(ctx, pkgs, cfg, deselect, nil)
+}
+
+// Pins narrow the candidate set before normal installed, recipe, and ELF
+// checks. They never become world selections or alter targeted cleanup.
+func installedCleanupWithPins(ctx context.Context, pkgs []vdb.Package, cfg *portage.Config, deselect, keep []string) (cleanupPreview, error) {
 	roots, err := cleanupRoots(*worldFile, cfg)
 	if err != nil {
 		return cleanupPreview{}, err
@@ -232,12 +242,36 @@ func installedCleanupPreview(ctx context.Context, pkgs []vdb.Package, cfg *porta
 	if err != nil {
 		return cleanupPreview{}, err
 	}
-	result, reasons, err := g.InstalledCleanup(roots, cfg.SystemSet, deselect, elf)
+	var result planvalidate.CleanupResult
+	var reasons map[string]string
+	if len(keep) == 0 {
+		result, reasons, err = g.InstalledCleanup(roots, cfg.SystemSet, deselect, elf)
+	} else {
+		if len(deselect) != 0 {
+			return cleanupPreview{}, fmt.Errorf("--keep requires a system-wide preview")
+		}
+		pinned := map[string]bool{}
+		for _, raw := range keep {
+			pinned[raw] = true
+		}
+		targets := slices.DeleteFunc(ids, func(id string) bool { return pinned["="+id] })
+		slices.Sort(targets)
+		if len(targets)+len(keep) != len(pkgs) {
+			return cleanupPreview{}, fmt.Errorf("--keep requires distinct, exact installed versions")
+		}
+		result, err = g.Select(targets, roots, cfg.SystemSet, elf)
+		if err == nil {
+			for _, raw := range keep {
+				result.Kept[strings.TrimPrefix(raw, "=")] = "kept by request"
+			}
+		}
+	}
 	if err != nil {
 		return cleanupPreview{}, err
 	}
 	p := describeCleanup(pkgs, result, reasons)
 	p.edges = previewEdges(ctx, g, elf)
+	p.Keep = keep
 	p.Recipes = n
 	p.Scope = "installed"
 	if len(deselect) != 0 {
@@ -262,6 +296,17 @@ func selectCleanup(ctx context.Context, args []string, pkgs []vdb.Package, cfg *
 
 	if len(args) == 0 {
 		return installedCleanupPreview(ctx, pkgs, cfg, nil)
+	}
+	if slices.Contains(args, "--keep") {
+		var keep []string
+		for len(args) > 0 {
+			if len(args) < 2 || args[0] != "--keep" || !strings.HasPrefix(args[1], "=") {
+				return cleanupPreview{}, fmt.Errorf("use depclean --keep =category/package-version, repeating --keep for each version without other targets")
+			}
+			keep = append(keep, args[1])
+			args = args[2:]
+		}
+		return installedCleanupWithPins(ctx, pkgs, cfg, nil, keep)
 	}
 	if args[0] == "--after-deselect" {
 		if len(args) == 1 {

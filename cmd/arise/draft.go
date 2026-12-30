@@ -272,7 +272,7 @@ func runDraft(ctx context.Context, w io.Writer, args []string) error {
 		return nil
 	}
 	if len(args) < 2 {
-		return fmt.Errorf("use draft list, save NAME TARGET..., show NAME, or preview NAME [--without CATEGORY/PACKAGE]")
+		return fmt.Errorf("use draft list, save NAME TARGET..., show NAME, or preview NAME [--fixes | --without CATEGORY/PACKAGE]")
 	}
 	name := args[1]
 	if args[0] == "save" {
@@ -289,12 +289,20 @@ func runDraft(ctx context.Context, w io.Writer, args []string) error {
 		fmt.Fprintf(w, "Saved %s. Review with arise draft preview %s\n", name, name)
 		return nil
 	}
-	if !(args[0] == "show" && len(args) == 2 || args[0] == "preview" && (len(args) == 2 || len(args) == 4 && args[2] == "--without")) {
-		return fmt.Errorf("use draft show NAME or draft preview NAME [--without CATEGORY/PACKAGE]")
+	fixes := args[0] == "preview" && len(args) == 3 && args[2] == "--fixes"
+	if !fixes && !(args[0] == "show" && len(args) == 2 || args[0] == "preview" && (len(args) == 2 || len(args) == 4 && args[2] == "--without")) {
+		return fmt.Errorf("use draft show NAME or draft preview NAME [--fixes | --without CATEGORY/PACKAGE]")
 	}
 	set, err := loadDraft(name)
 	if err != nil {
 		return err
+	}
+	if fixes {
+		report, err := searchPending(ctx, set)
+		if err != nil {
+			return err
+		}
+		return report.write(w, *jsonOutput)
 	}
 	if args[0] == "show" {
 		d := set.document()

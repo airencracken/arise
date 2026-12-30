@@ -32,6 +32,8 @@ type deskAction struct {
 	target     screenRequest
 }
 type deskPage struct {
+	retention                *cleanupRetention
+	fixes                    *pendingChoices
 	inventory                deskInventory
 	newsUnknown              bool
 	ranked                   []int
@@ -247,6 +249,7 @@ func (m *dashboard) loadOrdered(req screenRequest, fetch bool, order deskOrder) 
 	inventory := m.page.inventory
 	draft := m.queue.draft(req)
 	set := m.queue.current()
+	serial := m.queue.serial
 	var snapshot *deskPage
 	// Reuse the completed home scan only for the initial drill-down.
 	// An explicit refresh in System health always reads the current root.
@@ -287,6 +290,12 @@ func (m *dashboard) loadOrdered(req screenRequest, fetch bool, order deskOrder) 
 				out.page = *snapshot
 			} else if health != nil {
 				out.page = healthPage(*health)
+			} else if req.name == "pending-fixes" {
+				report, err := searchPending(ctx, set)
+				out.err = err
+				if err == nil {
+					out.page = pendingFixPage(report, serial)
+				}
 			} else if req.name == "decision" {
 				out.page, out.err = decisionPage(ctx, set, req.arg)
 			} else if req.name == "overlays" {
@@ -580,7 +589,16 @@ func (m *dashboard) confirmKey(k string) tea.Cmd {
 
 func (m *dashboard) navigate(k string) tea.Cmd {
 	p := &m.page
-	if p.request.name == "decision" {
+	if p.retention != nil && (k == "space" || k == " " || k == "u") {
+		if !p.toggleRetention(k == "u") {
+			m.notice = "Only proposed removals can be pinned."
+		}
+		return nil
+	}
+	if p.fixes != nil && k == "enter" {
+		return m.tryPendingFix()
+	}
+	if p.request.name == "decision" || p.fixes != nil {
 		switch k {
 		case "P":
 			p.focus = false
@@ -592,7 +610,7 @@ func (m *dashboard) navigate(k string) tea.Cmd {
 	}
 	if p.request.name == "pending" {
 		switch k {
-		case "A", "x", "r", "e", "n", "N", "w", "o", "d":
+		case "A", "x", "r", "f", "e", "n", "N", "w", "o", "d":
 			return m.pendingKey(k)
 		case "esc", "backspace", "h":
 			if !p.focus && p.filter == "" {
@@ -607,6 +625,11 @@ func (m *dashboard) navigate(k string) tea.Cmd {
 			return nil
 		}
 	}
+	return m.navigatePage(k)
+}
+
+func (m *dashboard) navigatePage(k string) tea.Cmd {
+	p := &m.page
 	switch k {
 	case "P", "U", "Y":
 		return m.pendingKey(k)
