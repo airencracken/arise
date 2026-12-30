@@ -54,14 +54,15 @@ emerge --ask sys-apps/arise-bin
 ```
 
 The two packages are mutually exclusive. Source releases build offline from a
-verified vendor archive. The optional `pie` USE flag selects a PIE build.
+verified vendor archive. Enable `tui` on `sys-apps/arise` for the terminal
+dashboard. The optional `pie` USE flag selects a PIE build.
 
 To update a source installation from an older Arise with broken phase state,
 bootstrap the replacement using Portage:
 
 ```sh
 emaint sync -r arise-overlay
-emerge -1 =sys-apps/arise-0.1.9
+emerge -1 =sys-apps/arise-0.1.10
 arise index
 ```
 

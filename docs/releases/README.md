@@ -1,9 +1,12 @@
 # Releases
 
+[Arise 0.1.10](0.1.10.md) adds an optional terminal dashboard, named drafts,
+build cost comparisons, and storage cleanup.
+[Download the release](https://github.com/airencracken/arise/releases/tag/v0.1.10)
+or [install from the overlay](../../README.md#install).
+
 [Arise 0.1.9](0.1.9.md) fixes file descriptor exhaustion during large kernel
 merges and makes interrupted operations easier to find and recover.
-[Download the release](https://github.com/airencracken/arise/releases/tag/v0.1.9)
-or [install from the overlay](../../README.md#install).
 
 [Arise 0.1.8](0.1.8.md) adds scoped dependency cleanup, signed cleanup undo,
 archive sync, and more detailed upgrade previews.
