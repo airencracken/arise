@@ -5,7 +5,7 @@ Isolated example with sample packages, merge times, and settings. Steps pause fo
 1. [Start] Find the photo browser
 
  ARISE   PACKAGES                                                        read only   Theme: tide
- 9 names   0 installed packages   / filter by name
+ 14 names   3 installed packages   / filter by name
  > Find   1 / 1  lantern ─────────────│ Details   app-misc/lantern ─────────────────────────────
 > app-misc/lantern                    │ A terminal photo browser
                                       │ Installed   none recorded
@@ -24,16 +24,16 @@ Isolated example with sample packages, merge times, and settings. Steps pause fo
                                       │      IUSE
                                       │          avif +jpeg +png
  s Sort  j/k row  J/K page ──────────────────────────────────────────── g/G ends  h/l back/open
- i installed + install   - remove Enter versions p preview Tab details   1/8
+ i installed B bugs + install   - remove Enter versions p preview v slots Tab details   1/8
  P pending  ? help  Esc back  / find  q quit  Ctrl+P tools  r refresh  T themes
 
 2. [p] Preview the build with the default flags
 
- ARISE   EXPLORE  app-misc/lantern                                     verified 0 ms   read-only
+ ARISE   EXPLORE  app-misc/lantern                                     verified 1 ms   read-only
            Builds   Removals  Download   known              Serial time   known
  Original  1        0         0 B  1/1                      30s  1/1
  Preview   1        0         0 B  1/1                      30s  1/1
- CFLAGS draft only  (unset)
+ CFLAGS draft only  -O2
  > USE 1/1  app-misc/lantern:0 ───────│ Changes and plan ───────────────────────────────────────
 >  off  avif                          │ Plan
    on   jpeg                          │   install app-misc/lantern-1  explicit target
@@ -49,16 +49,16 @@ Isolated example with sample packages, merge times, and settings. Steps pause fo
                                       │
  avif  off   Decode AVIF images
 
- ? help  / find  q quit  t Theme: tide  Tab pane  Space toggle  u undo  y redo
+ b costs  v keywords  ? help  / find  q quit  t Theme: tide  Tab pane  Space toggle  u undo  y …
  P stage   D DOT   m Mermaid   Export and exit                                      0 USE edits
 
 3. [Space] Enable AVIF and check the extra dependencies
 
- ARISE   EXPLORE  app-misc/lantern                                     verified 0 ms   read-only
+ ARISE   EXPLORE  app-misc/lantern                                     verified 1 ms   read-only
            Builds   Removals  Download   known              Serial time   known
  Original  1        0         0 B  1/1                      30s  1/1
  Preview   3 (+2)   0         0 B  3/3                      2m 30s  3/3
- CFLAGS draft only  (unset)
+ CFLAGS draft only  -O2
  > USE 1/1  app-misc/lantern:0 ───────│ Changes and plan ───────────────────────────────────────
 >* on   avif                          │ package.use  app-misc/lantern:0 avif
    on   jpeg                          │ + Added  app-misc/avif-codec-1
@@ -74,16 +74,16 @@ Isolated example with sample packages, merge times, and settings. Steps pause fo
                                       │
  avif  off → on   Decode AVIF images
 
- ? help  / find  q quit  t Theme: tide  Tab pane  Space toggle  u undo  y redo
+ b costs  v keywords  ? help  / find  q quit  t Theme: tide  Tab pane  Space toggle  u undo  y …
  P stage   D DOT   m Mermaid   Export and exit                      1 USE edit   +2m 00s serial
 
 4. [u] Undo the flag change and compare plans
 
- ARISE   EXPLORE  app-misc/lantern                                     verified 0 ms   read-only
+ ARISE   EXPLORE  app-misc/lantern                                     verified 1 ms   read-only
            Builds   Removals  Download   known              Serial time   known
  Original  1        0         0 B  1/1                      30s  1/1
  Preview   1        0         0 B  1/1                      30s  1/1
- CFLAGS draft only  (unset)
+ CFLAGS draft only  -O2
  > USE 1/1  app-misc/lantern:0 ───────│ Changes and plan ───────────────────────────────────────
 >  off  avif                          │ Plan
    on   jpeg                          │ + Ad  install app-misc/lantern-1  explicit target
@@ -99,7 +99,7 @@ Isolated example with sample packages, merge times, and settings. Steps pause fo
                                       │
  avif  off   Decode AVIF images
 
- ? help  / find  q quit  t Theme: tide  Tab pane  Space toggle  u undo  y redo
+ b costs  v keywords  ? help  / find  q quit  t Theme: tide  Tab pane  Space toggle  u undo  y …
  P stage   D DOT   m Mermaid   Export and exit                                      0 USE edits
 
 5. [y] Bring the AVIF plan back
@@ -108,7 +108,7 @@ Isolated example with sample packages, merge times, and settings. Steps pause fo
            Builds   Removals  Download   known              Serial time   known
  Original  1        0         0 B  1/1                      30s  1/1
  Preview   3 (+2)   0         0 B  3/3                      2m 30s  3/3
- CFLAGS draft only  (unset)
+ CFLAGS draft only  -O2
  > USE 1/1  app-misc/lantern:0 ───────│ Changes and plan ───────────────────────────────────────
 >* on   avif                          │ package.use  app-misc/lantern:0 avif
    on   jpeg                          │ + Added  app-misc/avif-codec-1
@@ -124,7 +124,7 @@ Isolated example with sample packages, merge times, and settings. Steps pause fo
                                       │
  avif  off → on   Decode AVIF images
 
- ? help  / find  q quit  t Theme: tide  Tab pane  Space toggle  u undo  y redo
+ b costs  v keywords  ? help  / find  q quit  t Theme: tide  Tab pane  Space toggle  u undo  y …
  P stage   D DOT   m Mermaid   Export and exit                      1 USE edit   +2m 00s serial
 
 6. [P] Review the USE edit before installing
@@ -134,7 +134,7 @@ Isolated example with sample packages, merge times, and settings. Steps pause fo
  > Items   2 / 5 ─────────────────────│ Details   Review package.use ───────────────────────────
   app-misc/lantern            install │ Save USE settings only
 > Review package.use             next │ Create /etc/portage/package.use/zzzz-arise-
-  app-misc/pixels-1           install │ 1798594698431752088
+  app-misc/pixels-1           install │ 1798665734380401497
   app-misc/avif-codec-1       install │ app-misc/lantern:0 avif
   app-misc/lantern-1          install │ The file persists. Review the new package plan before
                                       │ starting builds.
@@ -147,7 +147,7 @@ Isolated example with sample packages, merge times, and settings. Steps pause fo
                                       │ 0 warnings · Scroll through all proposed actions before
                                       │ applying.
                                       │ System state SHA-256
-                                      │ 113e18d25c12a4b3471c6bdf4be0e20375d28a6cd92e866c3d02f02
- / find  e edit USE  n/N warnings/removals j/k row  J/K page
+                                      │ dd22f109d8d788947bb7c1cd6ef2397993005c0f8751bcdc1c19388
+ / find  e edit USE  n/N warnings/removals   w save  o open  d cost  D compare
  x unstage  U undo  Y redo  r refresh
  P back  Tab details  q quit  Review only

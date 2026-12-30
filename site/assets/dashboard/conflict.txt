@@ -1,0 +1,128 @@
+./arise-tui --pretend explore app-misc/viewer
+
+Isolated example with sample packages, merge times, and settings. Steps pause for reading.
+
+1. [Start] Video needs a decoder built with fast support
+
+ ARISE   EXPLORE  app-misc/viewer                                            Blocked   read-only
+           Builds   Removals  Download   known              Serial time   known
+ Original   Blocked
+ Preview   Blocked
+ CFLAGS draft only  -O2
+ > USE 1/2  app-misc/viewer:0 ────────│ Changes and plan ───────────────────────────────────────
+>  on   video                         │ Blocked  USE changes are necessary to proceed: app-misc/
+                                      │ decoder fast
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+ Blocked  USE changes are necessary to proceed: app-misc/decoder fast
+ f compare USE fixes   u undo
+ b costs  v keywords  ? help  / find  q quit  t Theme: tide  Tab pane  Space toggle  u undo  y …
+ Resolve conflicts to export.                                                       0 USE edits
+
+2. [f] Keep video and rebuild the decoder
+
+ ARISE   USE FIXES                                                                     read-only
+ app-misc/viewer
+ 2 verified USE fixes from 2 trials
+ Option 1/2   2 builds   0 removals ────────────────────────────────────────────────────────────
+ change USE for app-misc/decoder
+ app-misc/decoder:0 fast
+ Blocked by
+ USE changes are necessary to proceed: app-misc/decoder fast
+
+
+
+
+
+
+
+
+
+
+
+
+ J/K scroll · u undoes a trial in Explore
+ j/k option  Enter try  Esc back
+
+3. [j] Compare the cost of disabling video instead
+
+ ARISE   USE FIXES                                                                     read-only
+ app-misc/viewer
+ 2 verified USE fixes from 2 trials
+ Option 2/2   1 build   0 removals ─────────────────────────────────────────────────────────────
+ disable the dependency in app-misc/viewer
+ app-misc/viewer:0 -video
+ Blocked by
+ USE changes are necessary to proceed: app-misc/decoder fast
+
+
+
+
+
+
+
+
+
+
+
+
+ J/K scroll · u undoes a trial in Explore
+ j/k option  Enter try  Esc back
+
+4. [Enter] Try the one-build plan in memory
+
+ ARISE   EXPLORE  app-misc/viewer                                      verified 0 ms   read-only
+           Builds   Removals  Download   known              Serial time   known
+ Original   Blocked
+ Preview   1        0         0 B  1/1                      unknown  0/1
+ CFLAGS draft only  -O2
+ USE 1/2  app-misc/viewer:0 ──────────│ > Changes and plan ─────────────────────────────────────
+ * off  video                         │ package.use  app-misc/viewer:0 -video
+                                      │ Plan
+                                      │   install app-misc/viewer-1  explicit target
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+ Plan   j/k scroll   J/K page   Tab back to USE
+ Estimates cover known builds only. Times assume a serial build.
+ v keywords  ? help  / find  q quit  t Theme: tide  Tab pane  Space toggle  u undo  y redo
+ D DOT   m Mermaid   Export and exit                                                 1 USE edit
+
+5. [u] Undo the trial and return to the conflict
+
+ ARISE   EXPLORE  app-misc/viewer                                            Blocked   read-only
+           Builds   Removals  Download   known              Serial time   known
+ Original   Blocked
+ Preview   Blocked
+ CFLAGS draft only  -O2
+ USE 1/2  app-misc/viewer:0 ──────────│ > Changes and plan ─────────────────────────────────────
+   on   video                         │ Blocked  USE changes are necessary to proceed: app-misc/
+                                      │ decoder fast
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+ Blocked  USE changes are necessary to proceed: app-misc/decoder fast
+ f compare USE fixes   u undo
+ v keywords  ? help  / find  q quit  t Theme: tide  Tab pane  Space toggle  u undo  y redo
+ Resolve conflicts to export.                                                       0 USE edits

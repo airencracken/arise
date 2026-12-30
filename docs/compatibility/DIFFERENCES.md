@@ -1,6 +1,6 @@
 # Where the tools disagree
 
-Compare Arise, Portage, and pkgcore on the same synthetic inputs. Each row
+Compare Arise, Portage, and pkgcore on shared fixtures and local checks. Each row
 shows a reproducible difference. **Open** means the interpretation is still
 under review. Agreement between two tools alone cannot settle a PMS question.
 
@@ -14,10 +14,10 @@ Its indexed recipe also required `acct-user/root`.
 Portage’s `strip_slots` updates its input in place. Its set implementation
 compared the return values, which were both `None`. The
 [live set check](../../scripts/test_live_sets.py) evaluates RDEPEND,
-IDEPEND, and PDEPEND with Portage’s own USE and slot helpers and compares the resulting
-lists. Of the 396 matches, 344 had runtime or post-install changes and
-52 had only install-time changes. Membership signals a difference in the
-recipe, not necessarily a broken installation. This test covers the named
+IDEPEND, and PDEPEND with Portage’s own USE and slot helpers and compares
+the resulting lists. Of the 396 matches, 344 had runtime or post-install changes and
+52 had only install-time changes. A match points to a changed recipe. Check
+the impact before deciding to rebuild. This test covers the named
 set. The resolver option `--changed-deps` has a separate code path. Run
 `make test-live-sets` on a Gentoo host to check the local result. This
 difference concerns package manager behavior outside the PMS.
@@ -37,7 +37,15 @@ slot binding. Every package stayed at version 1.
 Both resolvers picked up the RDEPEND, IDEPEND, and PDEPEND changes. Enabling
 build dependencies added the DEPEND and BDEPEND changes. Neither selected
 a control. The ordinary deep update scheduled no work in either tool.
-On this fixture, the empty set problem is specific to Portage’s named set.
+We also ran the four pretend requests with the Portage 3.0.84 sources
+and [revision a5ae61645](https://github.com/gentoo/portage/commit/a5ae616454b8a7d93817969ead6c3e0b3ba9b390).
+Both returned the same results as 3.0.83-r2.
+
+As a separate control, we evaluated the same eight pairs of expressions
+with pkgcore’s `DepSet` library. Our script removed recorded slot bindings
+and compared the active atoms. It detected all five changes and left the
+three controls alone. The script supplies the comparison policy. There
+is no equivalent built-in pmerge result on the tested configuration.
 
 Run `make compare-changed-deps` with emerge and pmerge installed. The
 [comparison](../../scripts/compare_changed_deps.py) checks Arise against

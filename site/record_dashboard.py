@@ -34,6 +34,25 @@ SESSIONS = {
 		("y", "Bring the AVIF plan back", "app-misc/avif-codec"),
 		("P", "Review the USE edit before installing", "Review package.use"),
 	]),
+	"conflict": (["explore", "app-misc/viewer"], [
+		("", "Video needs a decoder built with fast support", "compare USE fixes"),
+		("f", "Keep video and rebuild the decoder", "Option 1/2"),
+		("j", "Compare the cost of disabling video instead", "Option 2/2"),
+		("Enter", "Try the one-build plan in memory", "package.use  app-misc/viewer:0 -video"),
+		("u", "Undo the trial and return to the conflict", "compare USE fixes"),
+	]),
+	"slots": (["slots", "--tui", "app-misc/render"], [
+		("", "Studio still uses slot 1", "app-misc/render:1/1="),
+		("j", "Slot 2 is also installed", "Slot 2   Subslot 2"),
+		("k", "Select the older version", "Slot 1   Subslot 1"),
+		("d", "Check removal before breaking Studio", "required by app-misc/studio-1"),
+	]),
+	"binary": (["slots", "--tui", "app-misc/paint"], [
+		("", "Start from the installed build of Paint", "app-misc/paint-1::gentoo"),
+		("b", "The cached build adds JPEG support", "+ jpeg"),
+		("Tab", "Compare the installed and cached compiler flags", ' + "-O2"'),
+		("End", "Check what the archive can actually prove", "Keep the source build"),
+	]),
 	"config": (["dispatch-conf", "--tui"], [
 		("", "Find the protected configuration update", "lantern.conf"),
 		("Enter", "Compare the local file with the incoming defaults", "Proposed file"),
@@ -55,6 +74,8 @@ def prepare(root):
 		("lantern", "A terminal photo browser", "avif +jpeg +png", "avif? ( app-misc/avif-codec )"),
 		("avif-codec", "AVIF decoder", "", "app-misc/pixels"),
 		("pixels", "Pixel utilities", "", ""),
+		("viewer", "Video player", "+video", "video? ( app-misc/decoder[fast] )"),
+		("decoder", "Video decoder", "fast", ""),
 	]:
 		write(repo / "app-misc" / package / (package + "-1.ebuild"),
 			'EAPI=8\nSLOT="0"\nLICENSE="MIT"\nKEYWORDS="amd64"\nHOMEPAGE="https://example.org"\n'
@@ -72,7 +93,22 @@ def prepare(root):
 		"archive-dir=/etc/config-archive\ndiff=diff -u %s %s\nreplace-cvs=no\nreplace-wscomments=no\n")
 	write(root / "etc/lantern.conf", "port=9090\nworkers=4\ncache_dir=/var/cache/lantern\n")
 	write(root / "etc/._cfg0000_lantern.conf", "port=8080\nworkers=8\ncache_dir=/var/cache/lantern\ncompression=yes\n")
-	LAB["isolated_runner"](root, BINARY)(["/arise", "index"], 0)
+	write(repo / "app-misc/paint/paint-1.ebuild", LAB["EBUILD"] + '\nIUSE="+png +jpeg"\n')
+	write(config, config.read_text() + 'CFLAGS="-O2"\n')
+	for pkg, slot, deps in [
+		("render-1", "1/1", ""), ("render-2", "2/2", ""),
+		("studio-1", "0", "app-misc/render:1/1="), ("paint-1", "0", ""),
+	]:
+		fields = dict(EAPI="8", SLOT=slot, repository="gentoo", CONTENTS="", RDEPEND=deps)
+		if pkg == "paint-1":
+			fields.update(IUSE="png jpeg", USE="amd64 png", CFLAGS="-O3", CHOST="x86_64-pc-linux-gnu")
+		for key, value in fields.items():
+			write(root / "var/db/pkg/app-misc" / pkg / key, value + "\n")
+	write(repo / "profiles/local/packages", "*app-misc/studio\n")
+	write(root / "var/lib/portage/world", "app-misc/studio\n")
+	run = LAB["isolated_runner"](root, BINARY)
+	run(["/arise", "index"], 0)
+	run(["/arise", "--buildpkgonly", "install", "app-misc/paint"], 0)
 
 
 def capture(root, args, steps):
@@ -193,7 +229,7 @@ def record(root, output, name, args, steps):
 		images.append(frame(screen, key, caption, i+1, len(steps)))
 	transcript = ("\n\n".join(text) + "\n").encode()
 	encode(images, output / (name + ".mp4"), hashlib.sha256(transcript).hexdigest())
-	images[2].save(output / (name + ".png"))
+	images[3 if name == "slots" else 2].save(output / (name + ".png"))
 	(output / (name + ".txt")).write_bytes(transcript)
 
 

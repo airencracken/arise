@@ -46,6 +46,7 @@ GUIDES = {
 	"history": ("Package history", "docs/history.md"),
 	"evidence": ("Compatibility and recovery", "COMPATIBILITY.md"),
 	"pms": ("PMS conformance", "docs/compatibility/PMS.md"),
+	"research": ("Research and findings", "docs/research.md"),
 	"differences": ("Tool disagreements", "docs/compatibility/DIFFERENCES.md"),
 	"compatibility": ("Portage compatibility", "docs/compatibility/PORTAGE_COMPATIBILITY_MATRIX.md"),
 	"bugs": ("Bug reports", "docs/bug-report.md"),
@@ -204,6 +205,12 @@ def walkthroughs():
 	for name, title, summary in [
 		("use", "What does one USE flag add?",
 			"Turn on AVIF support, inspect the two extra builds, undo the change, and stage it for review."),
+		("conflict", "Keep video or skip a build?",
+			"Compare two verified USE fixes, try disabling video in memory, and undo the change."),
+		("slots", "Can the old slot go?",
+			"Check why Studio still needs slot 1 even with slot 2 installed. Preview the effect of removing just that version."),
+		("binary", "What would a binary change?",
+			"Inspect a local archive. It adds JPEG support and uses a different optimization level. Check what information is missing."),
 		("config", "Keep your port and add compression",
 			"Compare both files in dispatch-conf and pick one new setting. The preview keeps port 9090 and four workers."),
 	]:
@@ -230,7 +237,7 @@ def walkthroughs():
 		</section>""")
 	return f"""<section id="dashboard-demos">
 		<h2>Watch the dashboard in action</h2>
-		<p>Both recordings use <code>--pretend</code> on an isolated system with sample packages, build times, and settings.
+		<p>These recordings use <code>--pretend</code> on an isolated system with sample packages, build times, and settings.
 		Each step pauses so you can read the result.</p>
 		<div class="walkthroughs">{"".join(clips)}</div>
 	</section>"""

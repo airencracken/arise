@@ -29,7 +29,7 @@ TARGET = "app-misc/viewer"
 PACKAGES = [f"app-misc/leaf{i:03}" for i in range(SIZE)]
 
 
-def prepare(root, run):
+def prepare(root, run, conflicts):
     LAB["prepare"](root)
     repo = root / "var/db/repos/gentoo"
     write = LAB["write"]
@@ -44,6 +44,10 @@ def prepare(root, run):
     optional = " ".join(">=" + cp + "-2" for cp in PACKAGES[SIZE//2:])
     write(repo / TARGET / "viewer-1.ebuild", LAB["EBUILD"] +
           f'IUSE="extra"\nRDEPEND="{required} extra? ( {optional} )"\n')
+    if conflicts:
+        write(repo / "app-misc/decoder/decoder-1.ebuild", LAB["EBUILD"] + 'IUSE="fast"\n')
+        write(repo / "app-misc/player/player-1.ebuild", LAB["EBUILD"] +
+              'IUSE="+video"\nRDEPEND="video? ( app-misc/decoder[fast] )"\n')
     write(root / "var/lib/portage/world", "\n".join(PACKAGES) + "\n")
     run(["/arise", "index"], 0)
 
@@ -96,9 +100,9 @@ def terminal(root, binary, width, *args, height=30):
                     proc.kill()
 
 
-def benchmark(root, cli, tui, runs):
+def benchmark(root, cli, tui, runs, conflicts=False):
     run = LAB["isolated_runner"](root, cli)
-    prepare(root, run)
+    prepare(root, run, conflicts)
     reference = json.loads(run(["/arise", "--json", "--pretend", "--newuse", "--complete-graph",
                                 "install", *PACKAGES], 0))
     actions = [a["cpv"] for a in reference["actions"]]
@@ -113,7 +117,20 @@ def benchmark(root, cli, tui, runs):
         step(b" ", r"Preview\s+129 builds")
         assert step(b"D") == graph, "dashboard and CLI build graphs differ"
     samples = {k: [] for k in ("home", "health", "explore", "enable", "reset", "queue", "refresh")}
+    if conflicts:
+        report = json.loads(run(["/arise", "--json", "explore", "app-misc/player", "--fixes"], 0))
+        assert [f["builds"] for f in report["fixes"]] == [2, 1]
+        samples.update(blocked=[], fixes=[], trial=[])
     for _ in range(runs):
+        if conflicts:
+            with terminal(root, tui, 120, "explore", "app-misc/player") as (step, screen):
+                samples["blocked"].append(step(b"", "compare USE fixes"))
+                samples["fixes"].append(step(b"f", r"Option 1/2\s+2 builds\s+0 removals"))
+                step(b"j", r"Option 2/2\s+1 build\s+0 removals")
+                samples["trial"].append(step(b"\r", r"package\.use  app-misc/player:0 -video"))
+                assert re.search(r"Preview\s+1\s", "\n".join(screen.display))
+                step(b"u", "compare USE fixes")
+                step(b"q")
         with terminal(root, tui, 120, "tui") as (step, screen):
             samples["home"].append(step(b"", "s Sort"))
             # Rendering the menu and finishing doctor health are separate milestones.
@@ -157,6 +174,7 @@ def benchmark(root, cli, tui, runs):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--conflicts", action="store_true", help="also time two verified USE alternatives")
     parser.add_argument("--runs", type=int, default=5)
     parser.add_argument("--cli", type=Path, default=Path("arise"))
     parser.add_argument("--tui", type=Path, default=Path("arise-tui"))
@@ -166,4 +184,4 @@ if __name__ == "__main__":
     if args.runs < 1:
         parser.error("--runs must be positive")
     with tempfile.TemporaryDirectory() as tmp:
-        print(json.dumps(benchmark(Path(tmp), args.cli.resolve(), args.tui.resolve(), args.runs), indent=2))
+        print(json.dumps(benchmark(Path(tmp), args.cli.resolve(), args.tui.resolve(), args.runs, args.conflicts), indent=2))

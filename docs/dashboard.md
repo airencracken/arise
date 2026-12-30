@@ -128,7 +128,10 @@ follow Portage's default BDEPEND evaluation, which can omit optional tools.
 The changed-dependency comparison uses installed USE and ignores recorded
 `:=` bindings. Portage 3.0.83 can show an empty set because it compares
 return values from an in-place helper. Run `make test-live-sets` to compare
-the reduced dependency lists directly.
+the reduced dependency lists directly. To check an update graph, use
+`arise -puD --changed-deps --with-bdeps=n @world`. Choose
+`--with-bdeps=y` to include build dependencies. Compare the
+[set and flag results](compatibility/DIFFERENCES.md#does-the-resolver-flag-behave-the-same-way).
 
 In **Packages**, press `v` to compare slots. In **Slots**, press Enter
 on a package to inspect it. Two versions in different slots can coexist

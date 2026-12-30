@@ -178,6 +178,25 @@ go from 65 to 129 builds was 90.8 ms on 0.1.10 and 91.4 ms on the branch
 (30 toggles each). Returning to 65 builds took 7.6 and 8.1 ms respectively
 (24 resets each). These runs shared the host with other tests.
 
+### How quickly can I try a fix?
+
+Run `python3 -B scripts/bench-dashboard.py --conflicts --runs 6` after
+`make build tui`. On the same 128-package fixture, a video player needs a
+decoder with an inactive USE flag. The script checks both alternatives
+against the JSON results and times the terminal from input to matching
+output. It also verifies that undo restores the conflict.
+
+| Action | Median over six sessions |
+| --- | ---: |
+| Launch the isolated terminal and show the conflict | 144 ms |
+| Press `f` to compare two verified alternatives | 29 ms |
+| Press Enter to try the one-build alternative | 75 ms |
+
+These December 30 measurements include concurrent test load. In the same
+run, adding 64 builds took a median of 104 ms across 30 toggles. These
+figures describe preview latency. No packages were built during the
+timed interactions.
+
 ## Planning a world update
 
 **The development build verified 119 of the 132 actions in the Portage

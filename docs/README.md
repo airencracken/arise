@@ -32,6 +32,7 @@ confirm the original finding is gone.
 | A completed upgrade broke a package | [Review recovery options](rescue.md#preview-a-rollback) |
 | Arise itself failed | [Collect a local bug report](bug-report.md) |
 
+Browse [research and findings](research.md) for reproducible comparisons.
 Compare [compatibility and recovery checks](../COMPATIBILITY.md), [supported behavior](compatibility/PORTAGE_COMPATIBILITY_MATRIX.md),
 [measurements](performance-results.md), and [release notes](releases/README.md).
 To investigate a failure, [reproduce it on a copy](testing/RESCUE_LAB.md)

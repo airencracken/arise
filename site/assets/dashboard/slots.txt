@@ -1,0 +1,103 @@
+./arise-tui --pretend slots --tui app-misc/render
+
+Isolated example with sample packages, merge times, and settings. Steps pause for reading.
+
+1. [Start] Studio still uses slot 1
+
+ ARISE   SLOTS  /  app-misc/render                                       read only   Theme: tide
+ Different slots can coexist. A new subslot can require rebuilding packages bound to the old on…
+ > Items   1 / 2 ───────────── Effect │ Details   app-misc/render-1 ────────────────────────────
+> app-misc/render-1         installed │ Slot 1   Subslot 1
+  app-misc/render-2         installed │ app-misc/render-1::gentoo
+                                      │   app-misc/studio-1   RDEPEND app-misc/render:1/1=
+                                      │ Review removal with arise slots --retire =app-misc/
+                                      │ render-1
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+ s Sort  j/k row  J/K page ──────────────────────────────────────────── g/G ends  h/l back/open
+ Enter open d retirement b binaries Tab details
+ P pending  ? help  Esc back  / find  q quit  Ctrl+P tools  r refresh  T themes
+
+2. [j] Slot 2 is also installed
+
+ ARISE   SLOTS  /  app-misc/render                                       read only   Theme: tide
+ Different slots can coexist. A new subslot can require rebuilding packages bound to the old on…
+ > Items   2 / 2 ───────────── Effect │ Details   app-misc/render-2 ────────────────────────────
+  app-misc/render-1         installed │ Slot 2   Subslot 2
+> app-misc/render-2         installed │ app-misc/render-2::gentoo
+                                      │ No matching recorded subslot bindings.
+                                      │ Review removal with arise slots --retire =app-misc/
+                                      │ render-2
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+ s Sort  j/k row  J/K page ──────────────────────────────────────────── g/G ends  h/l back/open
+ Enter open d retirement b binaries Tab details
+ P pending  ? help  Esc back  / find  q quit  Ctrl+P tools  r refresh  T themes
+
+3. [k] Select the older version
+
+ ARISE   SLOTS  /  app-misc/render                                       read only   Theme: tide
+ Different slots can coexist. A new subslot can require rebuilding packages bound to the old on…
+ > Items   1 / 2 ───────────── Effect │ Details   app-misc/render-1 ────────────────────────────
+> app-misc/render-1         installed │ Slot 1   Subslot 1
+  app-misc/render-2         installed │ app-misc/render-1::gentoo
+                                      │   app-misc/studio-1   RDEPEND app-misc/render:1/1=
+                                      │ Review removal with arise slots --retire =app-misc/
+                                      │ render-1
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+ s Sort  j/k row  J/K page ──────────────────────────────────────────── g/G ends  h/l back/open
+ Enter open d retirement b binaries Tab details
+ P pending  ? help  Esc back  / find  q quit  Ctrl+P tools  r refresh  T themes
+
+4. [d] Check removal before breaking Studio
+
+ ARISE   SLOT RETIREMENT                                                 read only   Theme: tide
+ Read-only check of one installed version. Check active services, selected tools, and boot entr…
+ > Items   1 / 2 ───────────── Review │ Details   =app-misc/render-1 ───────────────────────────
+> =app-misc/render-1             keep │ required by app-misc/studio-1
+  app-misc/studio-1          consumer │ Check the consumers below before retiring this version.
+                                      │ Removing this version adds 1 runtime and 0 build
+                                      │ findings.
+                                      │
+                                      │ app-misc/studio-1   runtime dependency breaks
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+ s Sort  j/k row  J/K page ──────────────────────────────────────────── g/G ends  h/l back/open
+ Enter open Tab details
+ P pending  ? help  Esc back  / find  q quit  Ctrl+P tools  r refresh  T themes

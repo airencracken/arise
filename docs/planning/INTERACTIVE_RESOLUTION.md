@@ -48,10 +48,11 @@ and independently validate the plan. Exclude removals, downgrades, and
 deferred upgrades from suggested USE fixes. Show warnings and distinguish
 a dropped build from an unmerge. Keep verification separate from approval.
 
-## Next questions
+## Deferred work after 0.1.11
 
 | Question | Proposed interaction |
 |---|---|
+| Could I review a remote rescue? | Explore a read-only SSH session with explicit authentication, target identity, and a separate approval boundary for writes. |
 | How much time and space would this save? | Compare installed space and the build critical path with the serial estimate. |
 | Which other sets need support? | Check security and binary sets against frozen repositories. Extend the live set comparison to multiple profiles. Keep custom set classes outside the process. |
 | Would switching packages save time? | Estimate annual savings for switches such as firefox-bin from observed merge history. |

@@ -91,7 +91,7 @@ arise doctor deps</code></pre>
 	<div>
 		<h2>What would a USE change cost?</h2>
 		<p>Enable <code>tui</code> on <code>sys-apps/arise</code> and run <code>arise --pretend tui</code>. In a checkout, build with <code>make tui</code>. Start in review mode with <code>./arise-tui --pretend tui</code>.</p>
-		<a href="#dashboard-demos">Watch two short demos ↓</a>
+		<a href="#dashboard-demos">Watch five short demos ↓</a>
 		<a href="dashboard.html">Explore the terminal dashboard →</a>
 	</div>
 	<div>
@@ -99,6 +99,12 @@ arise doctor deps</code></pre>
 			<summary>Compare a build before you commit</summary>
 			<p>In Packages, highlight <code>media-video/ffmpeg</code> and press <kbd>p</kbd>. Search for <code>x265</code>, press Enter, and toggle it with Space. See which dependencies change and how much build time your history can account for.</p>
 			<a href="dashboard.html#try-the-read-only-plan-explorer">Compare plans from the command line →</a>
+		</details>
+		<details>
+			<summary>Compare fixes for a blocked update</summary>
+			<p>From a blocked preview, press <kbd>f</kbd> to see which USE changes let the whole plan resolve. Compare the builds, try an option with Enter, and undo it with <kbd>u</kbd>.</p>
+			<p>For text output, run <code>arise explore PACKAGE --fixes</code>. Add <code>--json</code> to inspect the same alternatives in a script.</p>
+			<a href="#demo-conflict">Compare both fixes →</a>
 		</details>
 		<details>
 			<summary>Review pending changes</summary>
@@ -111,6 +117,11 @@ arise doctor deps</code></pre>
 			<summary>Remove one version and keep the others</summary>
 			<p>Press <kbd>v</kbd> on a package to compare slots. Select an installed version and press <kbd>d</kbd> to check what would break if it went away. Back in Packages, press Enter, then <kbd>i</kbd> to see installed versions across slots and repositories. Choose one and press <kbd>−</kbd> to stage its removal. You can still inspect an installed version after its recipe leaves the tree.</p>
 			<a href="dashboard.html#choose-a-version">Choose an exact version →</a>
+		</details>
+		<details>
+			<summary>Check a binary before switching</summary>
+			<p>Press <kbd>b</kbd> on an installed package to compare USE flags and compiler settings. Missing metadata leaves a question open. Run <code>arise audit binary PACKAGE</code> or <code>arise --json audit binary PACKAGE</code> for the same local review.</p>
+			<a href="#demo-binary">Inspect a cached build →</a>
 		</details>
 		<details>
 			<summary>Find the packages worth investigating</summary>

@@ -912,8 +912,8 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 			page = self.pages[name]
 			self.assertIn("dashboard-demos", page.ids)
 			self.assertIn("sample packages, build times, and settings", page.html)
-			self.assertEqual(len(page.videos), 10 if name == "index.html" else 2)
-			for key, video in zip(("use", "config"), page.videos[-2:], strict=True):
+			self.assertEqual(len(page.videos), 13 if name == "index.html" else 5)
+			for key, video in zip(("use", "conflict", "slots", "binary", "config"), page.videos[-5:], strict=True):
 				base = "assets/dashboard/" + key
 				self.assertEqual(video["src"], base + ".mp4")
 				self.assertEqual(video["poster"], base + ".png")
@@ -934,6 +934,18 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 					self.assertIn("app-misc/avif-codec-1", text)
 					self.assertIn("Review package.use", text)
 					self.assertNotIn("app-misc/pixels-1", text.split("[u]")[1].split("[y]")[0])
+				elif key == "conflict":
+					for phrase in ("Option 1/2   2 builds", "Option 2/2   1 build", "app-misc/viewer:0 -video"):
+						self.assertIn(phrase, text)
+					self.assertIn("compare USE fixes", text.split("[u]")[-1])
+					self.assertNotIn("printf", text)
+				elif key == "slots":
+					self.assertIn("app-misc/render:1/1=", text)
+					self.assertIn("Slot 2   Subslot 2", text)
+					self.assertIn("required by app-misc/studio-1", text.split("[d]")[-1])
+				elif key == "binary":
+					for phrase in ("+ jpeg", 'CFLAGS (installed)', '- "-O3"', '+ "-O2"', 'Keep the source build'):
+						self.assertIn(phrase, text)
 				else:
 					draft = text.split("[u]")[-1]
 					self.assertIn("port=8080", text)

@@ -1,0 +1,103 @@
+./arise-tui --pretend slots --tui app-misc/paint
+
+Isolated example with sample packages, merge times, and settings. Steps pause for reading.
+
+1. [Start] Start from the installed build of Paint
+
+ ARISE   SLOTS  /  app-misc/paint                                        read only   Theme: tide
+ Different slots can coexist. A new subslot can require rebuilding packages bound to the old on…
+ > Items   1 / 1 ───────────── Effect │ Details   app-misc/paint-1 ─────────────────────────────
+> app-misc/paint-1          installed │ Slot 0   Subslot 0
+                                      │ app-misc/paint-1::gentoo
+                                      │ No matching recorded subslot bindings.
+                                      │ Review removal with arise slots --retire =app-misc/
+                                      │ paint-1
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+ s Sort  j/k row  J/K page ──────────────────────────────────────────── g/G ends  h/l back/open
+ Enter open d retirement b binaries Tab details
+ P pending  ? help  Esc back  / find  q quit  Ctrl+P tools  r refresh  T themes
+
+2. [b] The cached build adds JPEG support
+
+ ARISE   BINARY PACKAGES                                                 read only   Theme: tide
+ Compared with installed builds   Preview dependencies separately   Local cache
+ > Items   1 / 1 ─────────── Metadata │ Details   app-misc/paint-1   local ─────────────────────
+> app-misc/paint-1   local   USE diff │  Installed   app-misc/paint-1 ─────────────────────────
+                                      │  Binary   app-misc/paint-1 ────────────────────────────
+                                      │ local   Build 1   8.0 KiB
+                                      │
+                                      │  USE ──────────────────────────────────────────────────
+                                      │ + jpeg
+                                      │
+                                      │  Build settings ───────────────────────────────────────
+                                      │ Match   CHOST
+                                      │ ! Missing metadata   ABI, CXXFLAGS, LDFLAGS, RUSTFLAGS
+                                      │ CFLAGS (installed)
+                                      │ - "-O3"
+                                      │ + "-O2"
+                                      │
+                                      │  Evidence ─────────────────────────────────────────────
+                                      │   Local archive. Signature verification was not
+ s Sort  j/k row  J/K page ──────────────────────────────────────────── g/G ends  h/l back/open
+ i candidates H fetch configured indexes Tab details   1/4
+ P pending  ? help  Esc back  / find  q quit  Ctrl+P tools  r refresh  T themes
+
+3. [Tab] Compare the installed and cached compiler flags
+
+ ARISE   BINARY PACKAGES                                                 read only   Theme: tide
+ Compared with installed builds   Preview dependencies separately   Local cache
+ Items   1 / 1 ───────────── Metadata │ > Details   app-misc/paint-1   local ───────────────────
+> app-misc/paint-1   local   USE diff │  Installed   app-misc/paint-1 ─────────────────────────
+                                      │  Binary   app-misc/paint-1 ────────────────────────────
+                                      │ local   Build 1   8.0 KiB
+                                      │
+                                      │  USE ──────────────────────────────────────────────────
+                                      │ + jpeg
+                                      │
+                                      │  Build settings ───────────────────────────────────────
+                                      │ Match   CHOST
+                                      │ ! Missing metadata   ABI, CXXFLAGS, LDFLAGS, RUSTFLAGS
+                                      │ CFLAGS (installed)
+                                      │ - "-O3"
+                                      │ + "-O2"
+                                      │
+                                      │  Evidence ─────────────────────────────────────────────
+                                      │   Local archive. Signature verification was not
+ s Sort  j/k row  J/K page ──────────────────────────────────────────── g/G ends  h/l back/open
+ i candidates H fetch configured indexes Tab details   1/4
+ P pending  ? help  Esc back  / find  q quit  Ctrl+P tools  r refresh  T themes
+
+4. [End] Check what the archive can actually prove
+
+ ARISE   BINARY PACKAGES                                                 read only   Theme: tide
+ Compared with installed builds   Preview dependencies separately   Local cache
+ Items   1 / 1 ───────────── Metadata │ > Details   app-misc/paint-1   local ───────────────────
+> app-misc/paint-1   local   USE diff │  Installed   app-misc/paint-1 ─────────────────────────
+                                      │  Binary   app-misc/paint-1 ────────────────────────────
+                                      │ local   Build 1   8.0 KiB
+                                      │
+                                      │  USE ──────────────────────────────────────────────────
+                                      │ + jpeg
+                                      │
+                                      │  Build settings ───────────────────────────────────────
+                                      │ Match   CHOST
+                                      │ ! Missing metadata   ABI, CXXFLAGS, LDFLAGS, RUSTFLAGS
+                                      │ CFLAGS (installed)
+                                      │ - "-O3"
+                                      │ + "-O2"
+                                      │ required.
+                                      │   Keep the source build to preserve enabled USE flags.─
+                                      │   Local archive. Signature verification was not
+ s Sort  j/k row  J/K page ──────────────────────────────────────────── g/G ends  h/l back/open
+ i candidates H fetch configured indexes Tab details   4/4
+ P pending  ? help  Esc back  / find  q quit  Ctrl+P tools  r refresh  T themes
