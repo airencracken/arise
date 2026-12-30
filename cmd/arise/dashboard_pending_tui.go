@@ -90,7 +90,7 @@ type pendingDone struct{ err error }
 
 func (m *dashboard) stagePackage(k string) tea.Cmd {
 	p := &m.page
-	if p.request.name != "search" {
+	if p.request.name != "search" && p.request.name != "versions" {
 		return m.activate(k)
 	}
 	row := p.current()
@@ -101,10 +101,36 @@ func (m *dashboard) stagePackage(k string) tea.Cmd {
 		m.notice = "This package is not installed."
 		return nil
 	}
-	return m.stage(pendingItem{target: scopedPackage(row.name, p.request.flag), remove: k == "-"})
+	target := scopedPackage(row.name, p.request.flag)
+	if p.request.name == "versions" {
+		if k == "+" && !row.hasRecipe() {
+			m.notice = "No indexed recipe for this version."
+			return nil
+		}
+		target = row.id
+	} else if versions := p.inventory[row.name]; k == "-" && len(versions) == 1 {
+		target = versionTarget(row.name, versions[0].version, versions[0].repo)
+	} else if k == "-" && len(versions) > 1 {
+		m.notice = "Several versions are installed. Press Enter, then i to choose one version to remove."
+		return nil
+	}
+	return m.stage(pendingItem{target: target, remove: k == "-"})
 }
 
-func (m *dashboard) stage(item pendingItem) tea.Cmd {
+func (q *pendingQueue) draft(req screenRequest) useDraft {
+	if req.name == "explore" {
+		for _, item := range q.current() {
+			if item.target == req.arg {
+				return item.use
+			}
+		}
+	}
+	return nil
+}
+
+func (m *dashboard) stage(item pendingItem) tea.Cmd { return m.saveRequest(item, true) }
+
+func (m *dashboard) saveRequest(item pendingItem, toggle bool) tea.Cmd {
 	cp := item.target
 	if cp != "@world" {
 		a, err := atom.ParsePackageAtom(cp)
@@ -115,6 +141,9 @@ func (m *dashboard) stage(item pendingItem) tea.Cmd {
 		cp = a.CP()
 	}
 	if old, ok := m.queue.current()[cp]; ok && old.target == item.target && old.remove == item.remove && maps.Equal(old.use, item.use) {
+		if !toggle {
+			return nil
+		}
 		item = pendingItem{}
 	}
 	m.queue.replace(cp, item)
@@ -193,6 +222,12 @@ func (m *dashboard) pendingKey(k string) tea.Cmd {
 			q.cursor = next
 			return m.refreshPending()
 		}
+	case "n", "N":
+		if !m.page.nextConcern(k == "N") {
+			m.notice = "No warnings or removals in this view."
+		}
+	case "e":
+		return m.editRequest()
 	case "x":
 		if r := m.page.current(); r != nil && r.id != "" {
 			q.replace(r.id, pendingItem{})
@@ -210,11 +245,50 @@ func (m *dashboard) pendingKey(k string) tea.Cmd {
 	return nil
 }
 
+func (m *dashboard) editRequest() tea.Cmd {
+	set := m.queue.current()
+	var item pendingItem
+	if row := m.page.current(); row != nil {
+		item = set[row.id]
+	}
+	if item.target == "" && len(set) == 1 {
+		for _, only := range set {
+			item = only
+		}
+	}
+	if item.target == "" || item.remove {
+		m.notice = "Select an install or update request at the top of Pending to edit USE flags."
+		return nil
+	}
+	return m.open(screenRequest{name: "explore", arg: item.target})
+}
+
+func (p *deskPage) nextConcern(reverse bool) bool {
+	step := 1
+	if reverse {
+		step = -1
+	}
+	for n := 1; n <= len(p.visible); n++ {
+		i := (p.cursor + n*step + len(p.visible)) % len(p.visible)
+		switch p.rows[p.visible[i]].tag {
+		case "blocked", "warning", "uninstall", "remove":
+			p.cursor = i
+			p.focus = false
+			p.reset()
+			return true
+		}
+	}
+	return false
+}
+
 func allowPendingWrites() bool {
 	return allowDashboardWrites() && os.Geteuid() == 0 && *vdbDir == "/var/db/pkg" && *worldFile == "/var/lib/portage/world"
 }
 
 func (m *dashboard) canApplyPending() error {
+	if m.page.filter != "" || m.page.search {
+		return fmt.Errorf("Clear the search with Esc to review the full plan before applying.")
+	}
 	if !allowPendingWrites() {
 		return fmt.Errorf("Review only. Applying requires root on the live system without --pretend.")
 	}
@@ -300,6 +374,9 @@ func (m *dashboard) pendingPage() deskPage {
 		}
 		row := p.add(item.target, label, "# Staged request\n"+label+" "+item.target+"\n"+strings.Join(item.use.lines(), "\n")+"\n\nx removes this request from Pending.")
 		row.id = cp
+		if !item.remove {
+			row.text += "\ne reopens this USE draft."
+		}
 	}
 	if r == nil {
 		p.refilter()
@@ -317,8 +394,14 @@ func (m *dashboard) pendingPage() deskPage {
 	for _, w := range r.warnings {
 		p.add("Warning", "warning", w)
 	}
-	for _, a := range slices.Concat(r.plan.Actions, r.plan.Uninstall) {
-		text := fmt.Sprintf("%s %s:%s::%s\n%s\n\nUSE enabled   %s\nUSE disabled   %s", a.Action, a.CPV, a.Slot, a.Repository, a.Reason, strings.Join(a.UseEnabled, " "), strings.Join(a.UseDisabled, " "))
+	for i, a := range slices.Concat(r.plan.Actions, r.plan.Uninstall) {
+		text := fmt.Sprintf("%s %s:%s::%s\n%s", a.Action, a.CPV, a.Slot, a.Repository, a.Reason)
+		if i < len(r.cost.costs) {
+			text += "\n\n" + r.cost.costs[i].details()
+		}
+		if len(a.UseEnabled)+len(a.UseDisabled) > 0 {
+			text += "\n\nUSE enabled   " + strings.Join(a.UseEnabled, " ") + "\nUSE disabled   " + strings.Join(a.UseDisabled, " ")
+		}
 		p.add(a.CPV, a.Action, text)
 	}
 	p.refilter()

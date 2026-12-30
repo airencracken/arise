@@ -41,7 +41,17 @@ func loadDesk(ctx context.Context, r screenRequest) (deskPage, error) {
 	case "search":
 		return deskPackages(ctx, r.flag)
 	case "versions":
-		return deskVersions(r.arg, r.flag)
+		pkgs, _, err := vdb.ScanWithIssues(ctx, *vdbDir, false)
+		if err != nil {
+			return deskPage{}, err
+		}
+		inventory := deskInventory{}
+		for _, pkg := range pkgs {
+			if pkg.CP() == r.arg && (r.flag == "" || pkg.Repository == r.flag) {
+				inventory.add(pkg)
+			}
+		}
+		return inventory.load(ctx, r)
 	case "why":
 		return deskWhy(ctx, r.arg)
 	case "profile":

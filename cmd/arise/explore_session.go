@@ -28,7 +28,14 @@ type exploreSession struct {
 	estimates mergeEstimates
 }
 
+type buildCost struct {
+	elapsed      time.Duration
+	bytes        int64
+	timed, sized bool
+}
+
 type explorePlan struct {
+	costs         []buildCost
 	Verified      bool         `json:"verified"`
 	ElapsedMS     int64        `json:"elapsed_ms"`
 	Problem       string       `json:"problem,omitempty"`
@@ -227,10 +234,16 @@ func (p *explorePlan) estimate(result *resolve.ResolveResult, estimates mergeEst
 	for _, size := range sizes {
 		p.DownloadBytes += size
 	}
-	for _, a := range result.Install {
-		if duration, ok := estimates.forAction(a); ok {
+	p.costs = make([]buildCost, len(result.Install))
+	for i, a := range result.Install {
+		c := &p.costs[i]
+		if a.Atom != nil {
+			c.bytes, c.sized = sizes[resolve.ActionIdentity(a)]
+		}
+		c.elapsed, c.timed = estimates.forAction(a)
+		if c.timed {
 			p.Timed++
-			p.MergeSeconds += int64(duration / time.Second)
+			p.MergeSeconds += int64(c.elapsed / time.Second)
 		}
 	}
 }

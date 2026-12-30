@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/airencracken/arise/internal/resolve"
 	"github.com/charmbracelet/x/ansi"
@@ -165,5 +166,104 @@ func TestPendingUSEFragment(t *testing.T) {
 	}
 	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 1 {
 		t.Fatal("temporary files left behind", err)
+	}
+}
+
+func TestPendingSearchAndWarnings(t *testing.T) {
+	m := &dashboard{ctx: t.Context(), width: 85, height: 20}
+	m.queue.replace("cat/tool", pendingItem{target: "cat/tool"})
+	m.queue.result = &pendingReview{stage: "install", warnings: []string{"needs attention"}, plan: jsonPlan{
+		Actions:   []jsonAction{{CPV: "cat/tool-1", Action: "install", Reason: "selected build"}},
+		Uninstall: []jsonAction{{CPV: "cat/old-1", Action: "uninstall"}},
+	}}
+	m.page = m.pendingPage()
+	m.key("n")
+	if m.page.current().tag != "warning" {
+		t.Fatal(m.page.current())
+	}
+	m.key("n")
+	if m.page.current().name != "cat/old-1" {
+		t.Fatal(m.page.current())
+	}
+	m.key("N")
+	if m.page.current().tag != "warning" {
+		t.Fatal(m.page.current())
+	}
+	m.key("/")
+	for _, r := range "selected build" {
+		m.key(string(r))
+	}
+	m.key("enter")
+	if len(m.page.visible) != 1 || m.page.current().name != "cat/tool-1" {
+		t.Fatal(m.render())
+	}
+	m.key("A")
+	if m.confirm != nil || !strings.Contains(m.notice, "Clear the search") {
+		t.Fatal("approval offered for filtered actions", m.notice)
+	}
+	m.key("esc")
+	if m.page.request.name != "pending" || len(m.page.visible) != 5 || m.page.filter != "" {
+		t.Fatal(m.render())
+	}
+}
+
+func TestPendingSaveDraftIsIdempotent(t *testing.T) {
+	m := &dashboard{ctx: t.Context()}
+	defer m.queue.invalidate()
+	key := useEdit{"cat/player:0", "codec"}
+	item := pendingItem{target: "=cat/player-1::test", use: useDraft{key: true}}
+	m.stage(item)
+	serial := m.queue.serial
+	m.saveRequest(item, false)
+	if m.queue.serial != serial || !m.queue.draft(screenRequest{name: "explore", arg: item.target})[key] {
+		t.Fatal("reopening removed the draft")
+	}
+	if m.queue.draft(screenRequest{name: "explore", arg: "cat/player"}) != nil {
+		t.Fatal("unexpected draft on another target")
+	}
+	groups := testExplorer(t).groups
+	if err := validateDraft(groups, item.use); err != nil {
+		t.Fatal(err)
+	}
+	if validateDraft(nil, item.use) == nil || validateDraft([][]useChoice{{{key: key, lock: "masked"}}}, item.use) == nil {
+		t.Fatal("silently reused unavailable edit")
+	}
+	m.saveRequest(pendingItem{target: item.target}, false)
+	m.key("U")
+	if !m.queue.current()["cat/player"].use[key] {
+		t.Fatal("undo lost staged edit")
+	}
+}
+
+func TestPendingBoundedRemoval(t *testing.T) {
+	r := &pendingReview{targets: []string{"=cat/a-1::gentoo", "=cat/b-1::local"}}
+	r.plan.Uninstall = []jsonAction{{CPV: "cat/b-1", Repository: "local"}, {CPV: "cat/a-1", Repository: "gentoo"}}
+	if !r.matchesRemovals() {
+		t.Fatal("dependency order should not affect the selection")
+	}
+	for _, a := range []jsonAction{{CPV: "cat/a-1", Repository: "local"}, {CPV: "cat/a-2", Repository: "gentoo"}, {CPV: "cat/b-1", Repository: "local"}} {
+		r.plan.Uninstall[1] = a
+		if r.matchesRemovals() {
+			t.Fatal("unexpected version, repository, or duplicate", a)
+		}
+	}
+}
+
+func TestPendingBuildCosts(t *testing.T) {
+	r := pendingReview{stage: "install"}
+	for i, seconds := range []int{10, 0, 3700, 70, 50} {
+		r.plan.Actions = append(r.plan.Actions, jsonAction{CPV: []string{"cat/first-1", "cat/unknown-1", "cat/slow-1", "cat/mid-1", "cat/last-1"}[i], Action: "install"})
+		r.cost.costs = append(r.cost.costs, buildCost{elapsed: time.Duration(seconds) * time.Second, timed: seconds > 0})
+	}
+	lines := r.longestBuilds()
+	if len(lines) != 4 || !strings.Contains(lines[1], "cat/slow-1") || !strings.Contains(lines[2], "cat/mid-1") || !strings.Contains(lines[3], "cat/last-1") {
+		t.Fatal(lines)
+	}
+	m := dashboard{}
+	m.queue.replace("cat/first", pendingItem{target: "cat/first"})
+	m.queue.result = &r
+	page := m.pendingPage()
+	if page.rows[2].name != "cat/first-1" || !strings.Contains(page.rows[3].text, "Merge estimate   unknown") || !strings.Contains(page.rows[4].text, "1h 01m") {
+		t.Fatal("changed order or misreported missing time", page.rows)
 	}
 }

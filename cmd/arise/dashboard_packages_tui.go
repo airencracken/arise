@@ -6,7 +6,6 @@ import (
 	"context"
 	"fmt"
 	"maps"
-
 	"slices"
 	"strings"
 	"time"
@@ -19,21 +18,26 @@ import (
 	"github.com/airencracken/arise/internal/vdb"
 )
 
-func deskExplore(ctx context.Context, req screenRequest) (*explorer, error) {
-	if req.arg != "@world" {
-		a, err := atom.ParsePackageAtom(req.arg)
-		if err != nil || a.Category == "" || (scopedPackage(a.CP(), a.Repo) != req.arg && (a.Slot == "" || a.CP()+":"+a.Slot != req.arg)) {
-			return nil, fmt.Errorf("invalid package selection")
-		}
+func deskExplore(ctx context.Context, req screenRequest, draft useDraft) (*explorer, error) {
+	cp, err := explorePackage(req.arg)
+	if err != nil {
+		return nil, err
 	}
 	s, err := openExplorer(req.arg)
 	if err != nil {
 		return nil, err
 	}
 	base := s.solve(ctx, nil)
-	cp, _, _ := strings.Cut(req.arg, ":")
+
 	groups := exploreChoices(base, cp)
-	m := newExplorer(ctx, s, groups, base, base, nil)
+	next := base
+	if len(draft) > 0 {
+		if err := validateDraft(groups, draft); err != nil {
+			return nil, err
+		}
+		next = s.solve(ctx, draft)
+	}
+	m := newExplorer(ctx, s, groups, base, next, draft)
 	if req.flag != "" {
 		if base.Problem != "" {
 			return nil, fmt.Errorf("preview blocked: %s", base.Problem)
@@ -49,6 +53,22 @@ func deskExplore(ctx context.Context, req screenRequest) (*explorer, error) {
 		return nil, fmt.Errorf("the current plan has no %s flag on %s", req.flag, req.arg)
 	}
 	return m, nil
+}
+
+// A saved edit might no longer refer to a flag in the current profile.
+func validateDraft(groups [][]useChoice, draft useDraft) error {
+	available := map[useEdit]bool{}
+	for _, group := range groups {
+		for _, c := range group {
+			available[c.key] = c.lock == ""
+		}
+	}
+	for key := range draft {
+		if !available[key] {
+			return fmt.Errorf("%s %s is unavailable or locked. Drop the request with x and preview again", key.atom, key.flag)
+		}
+	}
+	return nil
 }
 
 func scopedPackage(cp, repo string) string {
@@ -72,7 +92,7 @@ func deskIndexedNames(ctx context.Context, repo string) ([]string, error) {
 
 func deskPackages(ctx context.Context, repo string) (deskPage, error) {
 	p := deskPage{title: "PACKAGES"}
-	installed := map[string][]string{}
+	p.inventory = deskInventory{}
 	pkgs, issues, err := vdb.ScanWithIssues(ctx, *vdbDir, false)
 	if err != nil {
 		return p, err
@@ -81,16 +101,16 @@ func deskPackages(ctx context.Context, repo string) (deskPage, error) {
 		if repo != "" && pkg.Repository != repo {
 			continue
 		}
-		installed[pkg.CP()] = append(installed[pkg.CP()], pkg.Version+":"+pkg.Slot)
+		p.inventory.add(pkg)
 	}
 	names, err := deskIndexedNames(ctx, repo)
 	if repo != "" {
 		p.title += "  ::" + repo
 	}
-	names = slices.AppendSeq(names, maps.Keys(installed))
+	names = slices.AppendSeq(names, maps.Keys(p.inventory))
 	slices.Sort(names)
 	names = slices.Compact(names)
-	p.summary = reportCount(len(names), "name") + "   " + reportCount(len(installed), "installed package") + "   / filter by name"
+	p.summary = reportCount(len(names), "name") + "   " + reportCount(len(p.inventory), "installed package") + "   / filter by name"
 	if err != nil {
 		p.summary = "Installed packages only. Run arise index for repository search."
 	}
@@ -99,7 +119,11 @@ func deskPackages(ctx context.Context, repo string) (deskPage, error) {
 	}
 	for _, cp := range names {
 		tag, text := "", "Installed   none recorded"
-		if vs := installed[cp]; len(vs) > 0 {
+		if records := p.inventory[cp]; len(records) > 0 {
+			vs := make([]string, len(records))
+			for i, record := range records {
+				vs[i] = record.version + ":" + record.slot
+			}
 			tag = "installed"
 			text = "Installed   " + strings.Join(vs, "  ")
 		}
@@ -116,16 +140,47 @@ func deskPackages(ctx context.Context, repo string) (deskPage, error) {
 	p.packageColumns(pkgs, repo)
 	return p, nil
 }
-func deskVersions(cp, repo string) (deskPage, error) {
-	p := deskPage{title: "VERSIONS", summary: scopedPackage(cp, repo) + "   Indexed recipes"}
+
+// Reuse the package list's installed snapshot on every cursor movement.
+type installedVersion struct{ version, repo, slot, use string }
+type deskInventory map[string][]installedVersion
+
+func (inv deskInventory) add(pkg vdb.Package) {
+	inv[pkg.CP()] = append(inv[pkg.CP()], installedVersion{pkg.Version, pkg.Repository, pkg.Slot, strings.Join(pkg.Use, " ")})
+}
+
+func (r *deskRow) hasRecipe() bool {
+	return slices.ContainsFunc(r.extra, func(a deskAction) bool { return a.target.name == "explore" })
+}
+
+func (inv deskInventory) load(ctx context.Context, req screenRequest) (deskPage, error) {
+	if req.name == "versions" && inv != nil {
+		return deskVersions(req.arg, req.flag, inv[req.arg])
+	}
+	return loadDesk(ctx, req)
+}
+
+func indexedVersions(cp string) ([]*metadata.PackageMetadata, error) {
 	db, err := ingest.OpenReadOnlyDB(*dbPath)
 	if err != nil {
-		return p, err
+		return nil, err
 	}
 	defer db.Close()
-	versions, err := ingest.QueryVersions(db, cp)
+	return ingest.QueryVersions(db, cp)
+}
+
+func versionTarget(cp, version, repo string) string {
+	return scopedPackage("="+cp+"-"+version, repo)
+}
+
+func deskVersions(cp, repo string, installed []installedVersion) (deskPage, error) {
+	p := deskPage{title: "VERSIONS", summary: scopedPackage(cp, repo) + "   Indexed recipes"}
+	versions, err := indexedVersions(cp)
 	if err != nil {
-		return p, err
+		if len(installed) == 0 {
+			return p, err
+		}
+		p.summary = "Index unavailable. Showing installed versions only."
 	}
 	// Match the sync summary by preferring a release over live sources.
 	live := func(v *metadata.PackageMetadata) bool {
@@ -155,9 +210,12 @@ func deskVersions(cp, repo string) (deskPage, error) {
 		origins[len(p.rows)] = sortValue{label: v.Repository}
 		iuse[len(p.rows)] = sortCount(len(strings.Fields(v.IUSE)))
 		r := p.add(v.Version+"::"+v.Repository, v.SLOT, text)
-		r.action("p", "preview package", screenRequest{name: "explore", arg: scopedPackage(cp, repo)})
+		r.id = versionTarget(cp, v.Version, v.Repository)
+		r.action("p", "preview", screenRequest{name: "explore", arg: r.id})
 	}
-	if len(p.rows) == 0 {
+	if err != nil {
+		p.overview = p.summary
+	} else if len(p.rows) == 0 {
 		p.summary = "No complete indexed recipe for " + scopedPackage(cp, repo)
 		p.overview = p.summary
 	} else {
@@ -169,8 +227,35 @@ func deskVersions(cp, repo string) (deskPage, error) {
 		description, rest, _ := strings.Cut(first.text, "\n")
 		p.overview = description + "\nIndexed   " + strings.Join(indexed, "  ") + "\n\n# " + first.name + "\n" + rest
 	}
+	for _, record := range installed {
+		if repo != "" && record.repo != repo {
+			continue
+		}
+		p.addInstalledVersion(cp, record, origins)
+	}
+	if len(installed) > 0 {
+		p.summary += "   " + reportCount(len(installed), "installed version")
+	}
 	return p, nil
 }
+
+func (p *deskPage) addInstalledVersion(cp string, record installedVersion, origins map[int]sortValue) {
+	target := versionTarget(cp, record.version, record.repo)
+	i := slices.IndexFunc(p.rows, func(r deskRow) bool { return r.id == target })
+	if i < 0 {
+		i = len(p.rows)
+		origins[i] = sortValue{label: record.repo}
+		name := scopedPackage(record.version, record.repo)
+		r := p.add(name, "", "No matching indexed recipe. Only the installed record is available.")
+		r.id = target
+	}
+	row := &p.rows[i]
+	row.local = true
+	row.tag = "installed"
+	row.text = fmt.Sprintf("# Installed   %s   slot %s\nUSE   %s\n\n%s", target, record.slot, record.use, row.text)
+	row.action("w", "why", screenRequest{name: "why", arg: target})
+}
+
 func deskWhy(ctx context.Context, cp string) (deskPage, error) {
 	p := deskPage{title: "DEPENDENCY PATHS", summary: "Installed evidence for " + cp}
 	report, err := explainInstalled(ctx, []string{cp})

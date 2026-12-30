@@ -4,6 +4,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -135,11 +136,35 @@ func (r *pendingReview) verify() error {
 		!p.Complete || p.Resolution.Incomplete != nil || !p.Resolution.Verified || p.Resolution.Verification != resolve.VerificationVerified || p.Error != "" || len(p.Conflicts) > 0 {
 		return fmt.Errorf("no complete verified %s plan for these targets", operation)
 	}
-	if operation == "uninstall" && (len(p.Actions) > 0 || len(p.Uninstall) == 0) {
-		return fmt.Errorf("unexpected uninstall plan")
+	if operation == "uninstall" && !r.matchesRemovals() {
+		return fmt.Errorf("removal would affect a different version or additional packages. Refresh Packages and select each version explicitly")
 	}
 	r.digest = p.PlanSHA256
 	return nil
+}
+
+// Even if the installed database changed after browsing, a request for a
+// single version must never expand to other slots or equivalent revisions.
+func (r *pendingReview) matchesRemovals() bool {
+	if len(r.plan.Actions) != 0 || len(r.targets) == 0 || len(r.plan.Uninstall) != len(r.targets) {
+		return false
+	}
+	expected := map[string]string{}
+	for _, target := range r.targets {
+		a, err := atom.ParsePackageAtom(target)
+		if err != nil || a.Op != atom.OpEq || a.Version == nil {
+			return false
+		}
+		expected[a.CPV()] = a.Repo
+	}
+	for _, a := range r.plan.Uninstall {
+		repo, ok := expected[a.CPV]
+		if !ok || (repo != "" && a.Repository != repo) {
+			return false
+		}
+		delete(expected, a.CPV)
+	}
+	return true
 }
 
 func (r *pendingReview) command(ctx context.Context, flags ...string) *exec.Cmd {
@@ -161,20 +186,24 @@ func (r *pendingReview) estimate(ctx context.Context) {
 	}
 	estimates := loadMergeEstimates(*emergeLog)
 	var sizes distfiles.DownloadSizer
-	for _, a := range r.plan.Actions {
+	r.cost.costs = make([]buildCost, len(r.plan.Actions))
+	for i, a := range r.plan.Actions {
+		c := &r.cost.costs[i]
 		if ctx.Err() != nil {
 			return
 		}
 		cat, name, version, e := atom.SplitCPV(a.CPV)
-		if e != nil {
+		if e != nil || a.MergeType == "binary" {
 			continue
 		}
 		cp := cat + "/" + name
 		if t, ok := mergehistory.Predict(estimates.events[cp], cp, a.CPV, a.Repository, commandEnv("ROOT", "/")); ok {
+			c.timed = true
+			c.elapsed = time.Duration(t.Seconds * float64(time.Second))
 			r.cost.MergeSeconds += int64(t.Seconds)
 			r.cost.Timed++
 		}
-		if err != nil || a.MergeType == "binary" {
+		if err != nil {
 			continue
 		}
 		versions, e := ingest.QueryVersions(db, cp)
@@ -190,6 +219,7 @@ func (r *pendingReview) estimate(ctx context.Context) {
 				use[flag] = true
 			}
 			if size, e := sizes.EstimateSize(v.RepositoryPath, cat, name, v.SRC_URI, *distfilesDir, use); e == nil {
+				c.bytes, c.sized = size, true
 				r.cost.DownloadBytes += size
 				r.cost.Sized++
 			}
@@ -238,9 +268,31 @@ func (r *pendingReview) details() string {
 	}
 	if n := len(r.plan.Actions); n > 0 {
 		lines = append(lines, r.costDetails(n))
+		lines = append(lines, r.longestBuilds()...)
 	}
 	lines = append(lines, fmt.Sprintf("%d warnings · Scroll through all proposed actions before applying.", len(r.warnings)), digestLabel+"   "+r.digest)
 	return strings.Join(lines, "\n")
+}
+
+func (r *pendingReview) longestBuilds() []string {
+	if len(r.plan.Actions) < 2 {
+		return nil
+	}
+	var timed []int
+	for i, c := range r.cost.costs {
+		if c.timed {
+			timed = append(timed, i)
+		}
+	}
+	if len(timed) == 0 {
+		return nil
+	}
+	slices.SortStableFunc(timed, func(a, b int) int { return cmp.Compare(r.cost.costs[b].elapsed, r.cost.costs[a].elapsed) })
+	lines := []string{"# Longest estimated builds"}
+	for _, i := range timed[:min(3, len(timed))] {
+		lines = append(lines, formatEstimate(r.cost.costs[i].elapsed)+"   "+r.plan.Actions[i].CPV)
+	}
+	return lines
 }
 
 func (r *pendingReview) costDetails(n int) string {
@@ -253,6 +305,18 @@ func (r *pendingReview) costDetails(n int) string {
 	}
 	return fmt.Sprintf("Download   %s (%d/%d known)\nSerial merge estimate   %s (%d/%d timed)", download, r.cost.Sized, n, eta, r.cost.Timed, n)
 }
+
+func (c buildCost) details() string {
+	download, eta := "unknown", "unknown"
+	if c.sized {
+		download = formatSize(c.bytes)
+	}
+	if c.timed {
+		eta = formatEstimate(c.elapsed)
+	}
+	return "Download   " + download + "\nMerge estimate   " + eta
+}
+
 func (r *pendingReview) previewUse(ctx context.Context) error {
 	before, err := mutationStateSHA256(*vdbDir, *worldFile, *portageConfigRoot, nil)
 	if err != nil {

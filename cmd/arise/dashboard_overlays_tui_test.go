@@ -83,7 +83,11 @@ func TestDeskRepositoryPackages(t *testing.T) {
 			t.Fatal(repo, m.notice, row)
 		}
 		versions, err := loadDesk(t.Context(), row.next)
-		if err != nil || len(versions.rows) != 1 || !strings.HasSuffix(versions.rows[0].name, "::"+repo) {
+		want := 1
+		if repo == "gentoo" {
+			want = 2
+		}
+		if err != nil || len(versions.rows) != want || !strings.HasSuffix(versions.rows[0].name, "::"+repo) {
 			t.Fatal(repo, err, versions.summary)
 		}
 		m.key("i")
@@ -198,5 +202,69 @@ func TestDeskCatalogFetch(t *testing.T) {
 		if _, err := readOverlayCatalog(strings.NewReader(bad), ""); err == nil {
 			t.Fatal("invalid catalog accepted")
 		}
+	}
+}
+
+func TestDeskSelectInstalledVersion(t *testing.T) {
+	f := gitTestFixture(t)
+	old := *dbPath
+	t.Cleanup(func() { *dbPath = old })
+	*dbPath = filepath.Join(f.root, "db")
+	for field, value := range map[string]string{"EAPI": "8", "repository": "former", "SLOT": "2", "CONTENTS": "dir /opt", "USE": "jpeg png"} {
+		healthWrite(t, filepath.Join(*vdbDir, "cat/tool-2", field), value+"\n")
+	}
+	db, err := ingest.OpenDB(*dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	records := make(chan *metadata.PackageMetadata, 2)
+	for _, repo := range []string{"gentoo", "overlay"} {
+		records <- &metadata.PackageMetadata{Repository: repo, Category: "cat", Package: "tool", Version: "1", EAPI: "8", SLOT: "0", DESCRIPTION: "recipe"}
+	}
+	close(records)
+	if _, err := ingest.Ingest(db, records); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	m := &dashboard{ctx: t.Context(), width: 100, height: 25, page: deskPage{request: screenRequest{name: "search", arg: "cat/tool"}}}
+	defer m.queue.invalidate()
+	m.accept(m.Init()().(deskLoaded))
+	m.key("-")
+	if len(m.queue.current()) != 0 || !strings.Contains(m.notice, "version") {
+		t.Fatal("multi-slot removal staged without choosing a version", m.notice)
+	}
+	m.accept(m.key("enter")().(deskLoaded))
+	if len(m.page.rows) != 3 {
+		t.Fatalf("expected two recipes and one installed-only row, got %d", len(m.page.rows))
+	}
+	for _, row := range m.page.rows {
+		if row.name == "1::overlay" {
+			if row.local || row.extra[0].target.arg != "=cat/tool-1::overlay" {
+				t.Fatal(row)
+			}
+		}
+	}
+	m.key("i")
+	if len(m.page.visible) != 2 {
+		t.Fatal("installed scope includes another repository")
+	}
+	m.key("G")
+	if row := m.page.current(); row.name != "2::former" || !strings.Contains(row.text, "jpeg png") {
+		t.Fatal(row)
+	}
+	m.key("+")
+	if len(m.queue.current()) != 0 {
+		t.Fatal("staged missing recipe")
+	}
+	m.key("-")
+	if item := m.queue.current()["cat/tool"]; !item.remove || item.target != "=cat/tool-2::former" {
+		t.Fatal(item)
+	}
+	m.key("g")
+	m.key("+")
+	if item := m.queue.current()["cat/tool"]; item.remove || item.target != "=cat/tool-1::gentoo" {
+		t.Fatal(item)
 	}
 }

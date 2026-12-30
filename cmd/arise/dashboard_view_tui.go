@@ -223,7 +223,7 @@ func (m *dashboard) listLine(i, w int) string {
 			value = "unknown"
 		}
 		switch p.request.name {
-		case "depclean", "news", "recover", "overlays":
+		case "depclean", "news", "recover", "overlays", "versions":
 			value = r.tag + " " + value
 		}
 	}
@@ -234,7 +234,14 @@ func (m *dashboard) listLine(i, w int) string {
 	}
 	available := w - ansi.StringWidth(tag) - 2
 	name := reportText(r.name)
-	if item, ok := m.queue.current()[r.name]; ok && p.request.name == "search" {
+	item, marked := m.queue.current()[r.name]
+	if p.request.name == "versions" {
+		item = m.queue.current()[p.request.arg]
+		marked = item.target == r.id && r.id != ""
+	} else if p.request.name != "search" {
+		marked = false
+	}
+	if marked {
 		if item.remove {
 			name = "- " + name
 		} else {
@@ -362,12 +369,18 @@ func (m *dashboard) noticeFooter(shortcuts string) []string {
 }
 func (m *dashboard) pendingFooter() []string {
 	keys := m.keyLine("  ", "P", "back", "Tab", "details", "q", "quit")
-	if !allowPendingWrites() {
+	if m.page.filter != "" {
+		keys = m.keyLine("  ", "Esc", "clear filter", "P", "back", "Tab", "details")
+	} else if !allowPendingWrites() {
 		keys += "  " + m.muted("Review only")
 	} else if m.queue.result != nil && m.queue.result.problem == "" {
 		keys += "  " + m.warning("A apply")
 	}
-	return []string{m.navigationLine(), m.keyLine("  ", "x", "unstage", "U", "undo", "Y", "redo", "r", "refresh"), keys}
+	review := m.keyLine("  ", "/", "find", "e", "edit USE", "n/N", "warnings/removals")
+	if m.width >= 67 {
+		review += m.keyLine("  ", "j/k", "row", "J/K", "page")
+	}
+	return []string{review, m.keyLine("  ", "x", "unstage", "U", "undo", "Y", "redo", "r", "refresh"), keys}
 }
 
 func (m *dashboard) actionKeys() string {
@@ -378,6 +391,16 @@ func (m *dashboard) actionKeys() string {
 			label = "all"
 		}
 		actions = m.terminalKeys("i", label)
+	}
+	if p.request.name == "versions" {
+		if row := p.current(); row != nil {
+			if row.hasRecipe() {
+				actions += m.terminalKeys("+", "install")
+			}
+			if row.local {
+				actions += m.terminalKeys("-", "remove")
+			}
+		}
 	}
 	if p.request.name == "search" {
 		actions += m.terminalKeys("+", "install", "-", "remove")

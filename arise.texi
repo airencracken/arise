@@ -1093,9 +1093,13 @@ consumes the update including skipped options. Use @option{--pretend}
 before the command to disable writes.
 
 Try @code{./arise-tui --pretend search --tui ffmpeg}. In Packages, use
-@kbd{+} to stage an install or @kbd{-} to remove all matching installed
-versions. Press @kbd{p} to preview USE changes and @kbd{P} to stage them.
-While browsing, @kbd{P} opens pending changes. Press @kbd{x} to unstage
+@kbd{+} to stage an install or @kbd{-} to stage a single removal.
+If several versions are installed, press Enter then @kbd{i} to choose one.
+Press @kbd{p} to preview the selected recipe and @kbd{P} to stage USE edits.
+While browsing, @kbd{P} opens pending changes. Press @kbd{/} to search,
+@kbd{n} or @kbd{N} to jump between warnings and removals, and @kbd{e}
+to revise staged USE flags. Clear a search with Esc before applying.
+Press @kbd{x} to unstage
 a request, @kbd{U} to undo, @kbd{Y} to redo, and @kbd{r} to refresh.
 On the live system, root can press @kbd{A} then @kbd{y} to approve one
 stage. A new @file{package.use} fragment, installation, and requested
@@ -1104,7 +1108,9 @@ later stage fails. Uninstall leaves world selections intact.
 
 @item explore @var{category/package} | @@world [--use @var{flag}] [--graph dot|mermaid]
 Use @option{--plain}, @option{--json}, or @option{--graph} with either
-build. Build the interactive explorer with @code{make tui}.
+build. To select a recipe, substitute an available version in
+@code{arise explore '=media-video/ffmpeg-8.1.4::gentoo' --plain}.
+Build the interactive explorer with @code{make tui}.
 Press @kbd{?} for shortcuts or @kbd{/} to search flags, package names,
 and USE descriptions. Use Up and Down to preview matches, Enter to
 select, and Esc to cancel. Press @kbd{n} or @kbd{N} to revisit matches.

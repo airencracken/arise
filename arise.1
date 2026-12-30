@@ -1375,10 +1375,14 @@ file, runs update hooks, and consumes the update including skipped options.
 Put \fB\-\-pretend\fR before the command to disable writes.
 .PP
 Try \fB./arise\-tui \-\-pretend search \-\-tui ffmpeg\fR.
-In Packages, stage an install with + or remove all matching installed
-versions with \-. Press p to preview USE edits and P to stage that draft.
-Press P while browsing to review pending changes. Use x to drop a request,
-U to undo, Y to redo, and r to refresh.
+In Packages, stage an install with + or one removal with \-.
+If several versions are installed, press Enter then i to choose one.
+In Versions, p previews the selected recipe and P in the preview stages
+the target and its USE edits.
+Press P while browsing to review pending changes.
+Use / to search, n or N to jump between warnings and removals, e to
+revise staged USE flags, x to drop a request, U to undo, Y to redo,
+and r to refresh. Clear a search with Esc before applying.
 On the live system, root can press A then y to apply one reviewed stage.
 A new package.use fragment, installation, and requested removals each need
 separate approval. Earlier stages persist if a later stage fails.
@@ -1386,6 +1390,8 @@ Uninstall leaves world selections intact.
 .TP
 \fBexplore\fR \fIcategory/package\fR | \fB@world\fR [\fB\-\-use\fR \fIflag\fR] [\fB\-\-graph\fR dot|mermaid]
 Use \fB\-\-plain\fR, \fB\-\-json\fR, or \fB\-\-graph\fR with either build.
+To select an exact recipe, substitute a version from your index in
+\fBarise explore '=media\-video/ffmpeg\-8.1.4::gentoo' \-\-plain\fR.
 Edit temporary USE changes interactively in the optional
 \fBmake tui\fR build. Press ? for shortcuts or / to search flags,
 package names, and USE descriptions. Use Up and Down to preview matches,

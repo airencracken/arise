@@ -375,7 +375,7 @@ func TestDeskPackageHighlight(t *testing.T) {
 			}
 		}
 	}
-	if _, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter}); cmd != nil || m.page.current().name != "1.10::gentoo" || len(m.page.rows) != 3 {
+	if _, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter}); cmd != nil || m.page.current().name != "1.10::gentoo" || len(m.page.rows) != 4 || !m.page.rows[3].local || m.page.rows[3].name != "1::gentoo" {
 		t.Fatal(m.page.title)
 	}
 	m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})

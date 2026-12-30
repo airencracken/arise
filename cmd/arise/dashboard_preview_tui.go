@@ -61,6 +61,7 @@ func (m *dashboard) previewSelection() tea.Cmd {
 		return nil
 	}
 	ctx, cancel := context.WithCancel(m.ctx)
+	inventory := m.page.inventory
 	job := &deskPreview{req, cancel}
 	m.pending = job
 	return func() tea.Msg {
@@ -74,7 +75,7 @@ func (m *dashboard) previewSelection() tea.Cmd {
 		if ctx.Err() != nil {
 			return nil
 		}
-		page, err := loadDesk(ctx, req)
+		page, err := inventory.load(ctx, req)
 		page.request = req
 		page.refilter()
 		return previewResult{job, page, err}

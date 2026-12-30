@@ -100,6 +100,7 @@ def check_dashboard(lab, root, binary):
     assert local.read_text() == original + "extra=2\n" and not incoming.exists()
     assert (root / "etc/config-archive/etc/service.conf").read_text() == original
     assert (root / "etc/config-archive/etc/service.conf.dist").read_text() == update
+    print("Package filters, overlays, profile previews, news, drafts, and archives passed in the isolated terminal.")
     packages = ["search", "--tui", "alpha"]
     stage = [(b"Parallel checkpoint fixture", b"+P"), (b"Review install", b"A")]
     interact(base + ["--pretend", *packages], stage + [
@@ -116,8 +117,9 @@ def check_dashboard(lab, root, binary):
     interact(base + packages, use_stage + [
         (b"Apply package.use", change_policy), (b"state changed", b"q"), (b"Discard pending", b"y")])
     assert not installed.exists() and not list((root / "etc/portage/package.use").glob("zzzz-arise-*"))
-    interact(base + packages, use_stage + [
-        (b"Apply package.use", b"y"),
+    interact(base + packages, use_stage[:-1] + [
+        (b"Review package.use", b"e"), (b"1 USE edit", b"P"),
+        (b"Review package.use", b"A"), (b"Apply package.use", b"y"),
         (b"Review install", b"A"), (b"Apply install", b"y"), (b"Completed install", b"q")])
     fragments = list((root / "etc/portage/package.use").glob("zzzz-arise-*"))
     assert len(fragments) == 1 and fragments[0].read_text() == "app-misc/alpha:0 -extra\n"
@@ -135,7 +137,34 @@ def check_dashboard(lab, root, binary):
         (b"Review install", b"q"), (b"Discard pending", b"y")])
     assert not installed.exists()
     print("Pending USE edits, installs, removals, and world previews passed in the isolated terminal.")
-    print("Package filters, overlays, profile previews, news, drafts, and archives passed in the isolated terminal.")
+
+
+def check_versions(lab, root, binary):
+    # Distinct slots and files. Exercise the older recipe with a newer one available.
+    repo = root / "var/db/repos/gentoo"
+    second = lab["EBUILD"].replace('SLOT="0"', 'SLOT="2"').replace("${PN}.o", "${PF}.o")
+    lab["write"](repo / "app-misc/alpha/alpha-2.ebuild", second)
+    run = lab["isolated_runner"](root, binary)
+    run(["/arise", "index"], 0)
+    target = "=app-misc/alpha-1::gentoo"
+    for program in (binary, Path("arise").resolve()):
+        cli = lab["isolated_runner"](root, program)
+        preview = json.loads(cli(["/arise", "--json", "explore", target, "--use", "extra"], 0))
+        assert preview["package_use"] == ["app-misc/alpha:0 extra"]
+        assert [a["cpv"] for a in preview["baseline"]["actions"]] == ["app-misc/alpha-1"]
+    run(["/arise", "install", "=app-misc/alpha-2"], 0)
+    base = lab["isolated_command"](root, binary) + ["--setenv", "TERM", "xterm-256color",
+                                                  "/arise", "search", "--tui", "alpha"]
+    interact(base, [(b"Parallel checkpoint fixture", b"\r"), (b"Indexed recipes", b"G+P"),
+                    (b"Review install", b"A"), (b"Apply install", b"y"), (b"Completed install", b"q")])
+    vdb = root / "var/db/pkg/app-misc"
+    assert (vdb / "alpha-1").is_dir() and (vdb / "alpha-2").is_dir()
+    interact(base, [(b"Parallel checkpoint fixture", b"-"), (b"Several versions", b"\r"),
+                    (b"Indexed recipes", b"iG-P"), (b"Review uninstall", b"A"),
+                    (b"Apply uninstall", b"y"), (b"Completed uninstall", b"q")])
+    assert not (vdb / "alpha-1").exists() and (vdb / "alpha-2").is_dir()
+    assert not (root / "opt/arise-test/alpha.o").exists() and (root / "opt/arise-test/alpha-2.o").is_file()
+    print("Exact previews and two-slot install and removal passed in the isolated terminal.")
 
 
 def main():
@@ -191,6 +220,7 @@ def main():
         assert preview["preview"]["actions"] == edited["actions"]
         print("Original and edited actions match fresh previews in the isolated root.")
         check_dashboard(lab, root, binary)
+        check_versions(lab, root, binary)
 
 
 if __name__ == "__main__":

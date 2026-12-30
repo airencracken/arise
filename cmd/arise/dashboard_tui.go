@@ -30,6 +30,7 @@ type deskAction struct {
 	target     screenRequest
 }
 type deskPage struct {
+	inventory                deskInventory
 	newsUnknown              bool
 	ranked                   []int
 	pinned                   int
@@ -72,7 +73,7 @@ func (p *deskPage) current() *deskRow {
 }
 func (p *deskPage) scopeLabel() string {
 	switch p.request.name {
-	case "search":
+	case "search", "versions":
 		return "installed"
 	case "overlays":
 		return "local"
@@ -239,6 +240,8 @@ func (m *dashboard) load(req screenRequest, fetch bool) tea.Cmd {
 
 func (m *dashboard) loadOrdered(req screenRequest, fetch bool, order deskOrder) tea.Cmd {
 	catalog := m.catalog
+	inventory := m.page.inventory
+	draft := m.queue.draft(req)
 	var snapshot *deskPage
 	if m.page.request == req && order != m.page.order {
 		page := m.page
@@ -267,7 +270,7 @@ func (m *dashboard) loadOrdered(req screenRequest, fetch bool, order deskOrder) 
 			return nil
 		}
 		if req.name == "explore" {
-			out.explorer, out.err = deskExplore(ctx, req)
+			out.explorer, out.err = deskExplore(ctx, req, draft)
 		} else {
 			if snapshot != nil {
 				out.page = *snapshot
@@ -281,7 +284,7 @@ func (m *dashboard) loadOrdered(req screenRequest, fetch bool, order deskOrder) 
 				}
 				out.page, out.err = deskOverlays(ctx, catalog)
 			} else {
-				out.page, out.err = loadDesk(ctx, req)
+				out.page, out.err = inventory.load(ctx, req)
 			}
 			out.page.request = req
 			switch req.name {
@@ -361,8 +364,10 @@ func (m *dashboard) childUpdate(msg tea.Msg) tea.Cmd {
 		if e, ok := m.child.(*explorer); ok && !e.searching && !e.help && e.draft().opt == 0 {
 			item := pendingItem{target: e.session.target, use: e.draft().use}
 			m.stop()
-			cmd := m.stage(item)
-			m.pendingToggle()
+			cmd := m.saveRequest(item, false)
+			if m.page.request.name != "pending" {
+				m.pendingToggle()
+			}
 			return cmd
 		}
 	}
@@ -499,7 +504,7 @@ func (m *dashboard) key(k string) tea.Cmd {
 	if m.help {
 		return nil
 	}
-	if m.notice != "" && k == "esc" {
+	if m.notice != "" && k == "esc" && !(p.request.name == "pending" && p.filter != "") {
 		m.notice = ""
 		if len(p.rows) == 0 && len(m.stack) == 0 {
 			return m.quitDashboard()
@@ -550,13 +555,18 @@ func (m *dashboard) navigate(k string) tea.Cmd {
 	p := &m.page
 	if p.request.name == "pending" {
 		switch k {
-		case "A", "x", "r":
+		case "A", "x", "r", "e", "n", "N":
 			return m.pendingKey(k)
 		case "esc", "backspace", "h":
-			if !p.focus {
+			if !p.focus && p.filter == "" {
 				return m.pendingKey("P")
 			}
-		case "/", "ctrl+p", ":":
+		case "/":
+			if m.queue.cancel != nil {
+				m.notice = "Wait for the review before searching."
+				return nil
+			}
+		case "ctrl+p", ":":
 			return nil
 		}
 	}

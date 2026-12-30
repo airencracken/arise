@@ -101,8 +101,13 @@ arise doctor deps</code></pre>
 		</details>
 		<details>
 			<summary>Review pending changes</summary>
-			<p>Stage installs with <kbd>+</kbd> and removals with <kbd>−</kbd>. Press <kbd>P</kbd> to check the plan. Undo requests with <kbd>U</kbd> and redo them with <kbd>Y</kbd>. Saving USE rules, installing packages, and removing requested packages each require separate approval.</p>
+			<p>Stage installs with <kbd>+</kbd> and removals with <kbd>−</kbd>. Use <kbd>P</kbd> to see the longest estimated builds, <kbd>e</kbd> to revise a USE draft, and <kbd>n</kbd> to jump to warnings and removals. Saving USE rules, installing packages, and removing requested packages each require separate approval.</p>
 			<a href="dashboard.html#review-pending-changes">Walk through a review →</a>
+		</details>
+		<details>
+			<summary>Remove one version and keep the others</summary>
+			<p>Press Enter on a package, then <kbd>i</kbd> to see installed versions across slots and repositories. Choose one and press <kbd>−</kbd> to stage its removal. You can still inspect an installed version after its recipe leaves the tree.</p>
+			<a href="dashboard.html#choose-a-version">Choose an exact version →</a>
 		</details>
 		<details>
 			<summary>Find the packages worth investigating</summary>

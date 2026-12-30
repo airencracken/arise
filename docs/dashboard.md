@@ -21,19 +21,49 @@ Try a change without installing anything.
 ```
 
 1. Highlight `media-video/ffmpeg`. Press `+` to stage an install, or
-   `-` to stage removal of **all matching installed versions**. Repeat
-   the key to undo that request. Each package name has one request.
+   `-` to stage removal of a single installed version. If several versions
+   are installed, choose one in [Versions](#choose-a-version) first.
+   Repeat the same key to unstage. Each package name has one request.
 2. To try a USE edit, press `p` on the package. Search with `/x265`,
    press Enter, and toggle with Space. Press `P` to stage the target
    and its edits together. This replaces the previous request. Compiler
    flags stay experimental. Cycle `c` back to the original setting first.
 3. Press `P` to switch between browsing and Pending changes. Check the
    build list, removals, warnings, and how many packages have timing
-   data. Use Tab to scroll details. Press `x` on a request to drop it,
-   `U` to undo, `Y` to redo, or `r` for a fresh review.
+   data. With several builds, the summary lists up to three of the
+   longest estimates. Highlight a package for its own forecast and
+   download size. Unknown costs are excluded from the totals.
+   Use Tab to scroll details.
 4. Quit with `q` to discard the session. The queue lives in memory.
    For the same experiment without a dashboard, run
    `arise explore media-video/ffmpeg --use=-x265 --plain`.
+
+### Choose a version
+
+Press Enter in Packages. Press `i` in Versions to show installed copies,
+including versions that have disappeared from the index. Look for the
+slot, repository, and recorded USE flags. On an indexed recipe, `p`
+previews the highlighted version and `+` stages it. Use `-` on an
+installed row to stage just that version. Selecting a version for an
+install does not permanently pin the version in world.
+
+Both builds can preview an exact recipe from the shell. Substitute an
+available version and repository from your own index.
+
+```sh
+arise --json explore '=media-video/ffmpeg-8.1.4::gentoo' --use=-x265
+```
+
+### Find and revise a request
+
+| Key | In Pending changes |
+|---|---|
+| `/` | Search targets, reasons, USE flags, and warnings. Press Esc to restore the full plan before approval. |
+| `n` / `N` | Jump forward or back through warnings, removals, and blocking errors. |
+| `e` | Reopen an install or world request with its staged USE flags. Press `P` to save the revision, or Esc to leave it unchanged. |
+| `x` | Drop the selected request. |
+| `U` / `Y` | Undo or redo a request change. |
+| `r` | Resolve again against the current system. |
 
 ### What gets applied
 
@@ -191,7 +221,8 @@ Run `make test-tui` for the tagged CLI and config review tests. Use
 to compare USE edits with fresh previews in a disposable root. It drives
 the terminal to check package and profile previews, news acknowledgement,
 a read-only draft, a selective merge, both archived files, and separate
-USE, install, and uninstall approvals.
+USE, install, and uninstall approvals. A two-slot fixture checks that
+removing the older version preserves the newer version and its files.
 
 ## Watch a build
 

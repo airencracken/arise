@@ -28,11 +28,9 @@ func explore(ctx context.Context, args []string) error {
 		return fmt.Errorf("try 'arise explore media-video/ffmpeg' or 'arise explore @world'")
 	}
 	target := args[0]
-	if target != "@world" {
-		a, err := atom.ParsePackageAtom(target)
-		if err != nil || a.CP() != target || a.Category == "" {
-			return fmt.Errorf("expected category/package or @world")
-		}
+	cp, err := explorePackage(target)
+	if err != nil {
+		return err
 	}
 	fs := flag.NewFlagSet("explore", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
@@ -67,10 +65,10 @@ func explore(ctx context.Context, args []string) error {
 		return err
 	}
 	base := session.solve(ctx, nil)
-	groups := exploreChoices(base, target)
+	groups := exploreChoices(base, cp)
 	draft := useDraft{}
 	for _, value := range flags {
-		if err := setDraftFlag(groups, target, draft, value); err != nil {
+		if err := setDraftFlag(groups, cp, draft, value); err != nil {
 			return err
 		}
 	}
@@ -93,6 +91,30 @@ func explore(ctx context.Context, args []string) error {
 		return writeExploreText(os.Stdout, target, base, next, draft)
 	}
 	return writeExploreJSON(os.Stdout, session, base, next, draft)
+}
+
+// Resolve the full constraint, but group USE edits by the package they affect.
+func explorePackage(target string) (string, error) {
+	if target == "@world" {
+		return target, nil
+	}
+	a, err := atom.ParsePackageAtom(target)
+	if err == nil && a.Category != "" && (a.Op == atom.OpNone || a.Op == atom.OpEq) {
+		selector := a.CP()
+		if a.Version != nil {
+			selector = "=" + a.CPV()
+		}
+		if a.Slot != "" {
+			selector += ":" + a.Slot
+		}
+		if a.Repo != "" {
+			selector += "::" + a.Repo
+		}
+		if selector == target {
+			return a.CP(), nil
+		}
+	}
+	return "", fmt.Errorf("expected category/package, =category/package-version, or @world")
 }
 
 func (d useDraft) lines() []string {

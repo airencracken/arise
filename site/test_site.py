@@ -42,7 +42,9 @@ class SiteTests(unittest.TestCase):
 		self.assertIn("./arise-tui --pretend tui", home.html)
 		guide = self.pages["dashboard.html"]
 		self.assertIn("what-gets-applied", guide.ids)
-		for phrase in ("one request", "all matching installed versions", "world entries", "current news"):
+		self.assertIn("dashboard.html#choose-a-version", home.links)
+		self.assertIn("find-and-revise-a-request", guide.ids)
+		for phrase in ("one request", "single installed version", "longest estimates", "world entries", "current news"):
 			self.assertIn(phrase, guide.html)
 
 	def test_links_and_fragments_under_project_prefix(self):
