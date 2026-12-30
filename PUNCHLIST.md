@@ -6,6 +6,36 @@ See the [roadmap](ROADMAP.md) for proposed release themes and the
 See the [release checklist](misc/RELEASE.md) for publication checks and
 the [test reports](docs/audits/README.md) for reproducible results.
 
+## Dashboard release checks
+
+### P0 for 0.1.10
+
+- [ ] Exercise Pending changes with a mixed queue. Change the installed
+  state and policy after preview, confirm stale approvals fail, and check
+  that cancelling or failing one stage never starts another.
+- [ ] Interrupt a dashboard transaction in a disposable guest. Recover
+  from the CLI, verify the journal and world selections, then reopen the
+  dashboard and check that the plan reflects completed work.
+- [ ] Build the source ebuild offline with and without `tui`. Check the
+  default and static rescue builds, feature discovery, and the installed
+  help. Record installed size and dependency costs.
+- [ ] **L05 — Evaluate the optional terminal UI.** Measure cold start,
+  repeated flag toggles, and large pending queues on pinned inputs.
+  Compare long repair plans with the CLI, test a narrow terminal, and
+  check that a slow solve cannot overwrite a newer preview. Record the
+  usability and packaging results in the [design review](docs/planning/README.md).
+
+### P1 if the release checks pass
+
+- [ ] Save and reopen named drafts as requests. Recompute the plan and
+  require fresh approval every time.
+- [ ] Explain the marginal cost of one decision. Show which builds would
+  disappear without it and separate unknown times from measured estimates.
+- [ ] Load dashboard health indicators in the background. Keep navigation
+  responsive and distinguish unknown, loading, failed, and healthy checks.
+
+See the [deferred dashboard and recovery work](ROADMAP.md#deferred-beyond-0110).
+
 ## Next fixes and validation
 
 - [ ] **Refresh the performance evidence after this pass.** Recheck plan
@@ -188,11 +218,6 @@ the [test reports](docs/audits/README.md) for reproducible results.
 - [ ] **L04 — musl certification.** Start after the glibc stabilization gates.
   **Done when:** a musl lane passes the same platform, phase, ELF,
   [preserved-library](internal/preserved) and recovery contracts.
-
-- [ ] **L05 — Evaluate an optional terminal UI.** Compare the read-only
-  `make tui` explorer with existing CLI output on long repair plans.
-  **Done when:** the [design review](docs/planning/README.md) records
-  usability, startup, binary size, offline build cost and a go/no-go decision.
 
 ## Closing work
 

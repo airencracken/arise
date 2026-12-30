@@ -267,6 +267,13 @@ dd { margin: 0 0 12px; }
 .replays button:hover { color: var(--link); background: var(--tint); }
 .replays [data-play], .replays [aria-pressed=true] { color: var(--paper); background: var(--ink); }
 .replays [data-play]:hover { background: var(--link); }
+.walkthroughs { display: grid; gap: 24px; margin-top: 24px; }
+.walkthroughs .replays { min-width: 0; margin: 0; }
+.walkthroughs .replay-controls { margin-bottom: 0; }
+@media (min-width: 1050px) {
+	.wrap > #dashboard-demos .walkthroughs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.wrap > #dashboard-demos .replays + .replays { border: 0; padding: 0; }
+}
 .films { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 18px; }
 .replays figure { margin: 0; scroll-margin-top: 140px; }
 .replays figure:only-child { width: min(100%, 940px); justify-self: center; }

@@ -2,6 +2,31 @@
 
 **Make easy things trivial. Make hard things possible.**
 
+## 0.1.10 · Review changes before committing
+
+Make the [optional dashboard](docs/dashboard.md) a place to try changes,
+compare their cost, and approve one step at a time. Keep every operation
+available from the CLI. The [release punchlist](PUNCHLIST.md#dashboard-release-checks)
+tracks safety, recovery, packaging, and performance checks.
+
+### Deferred beyond 0.1.10
+
+- **SSH application server.** Keep using [an existing SSH login](docs/dashboard.md#remote-review).
+  Revisit a dedicated service when we have a concrete recovery case and
+  a design for authentication, privilege boundaries, and lost connections.
+- **Interactive dependency graphs.** Keep DOT and Mermaid export. Prototype
+  navigation on a large plan with cycles and shared dependencies before
+  committing to an in-terminal renderer.
+- **Full profile migration simulation.** Expand the profile comparison into
+  an isolated solve against the proposed profile. Compare rebuilds, removals,
+  and blockers without changing the active profile.
+- **Persistent CFLAGS edits.** Keep compiler experiments session-local until
+  we can show the exact configuration diff, preserve inherited settings,
+  and undo a change.
+- **Automatic upgrades through repository history.** Keep historical
+  candidates reviewable. Prove each intermediate plan can be validated,
+  interrupted, and recovered before chaining upgrades.
+
 ## 0.1.5 priorities
 
 Reduce the work required to diagnose, review, and verify an upgrade. Measure

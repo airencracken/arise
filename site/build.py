@@ -199,6 +199,43 @@ def replays():
 	return "".join(groups)
 
 
+def walkthroughs():
+	clips = []
+	for name, title, summary in [
+		("use", "What does one USE flag add?",
+			"Turn on AVIF support, inspect the two extra builds, undo the change, and stage it for review."),
+		("config", "Keep your port and add compression",
+			"Compare both files in dispatch-conf and pick one new setting. The preview keeps port 9090 and four workers."),
+	]:
+		base = f"assets/dashboard/{name}"
+		clips.append(f"""<section class="replays" id="demo-{name}">
+			<h3>{title}</h3>
+			<p class="note" id="demo-{name}-summary">{summary}</p>
+			<figure>
+				<video controls muted playsinline preload="none" width="1440" height="864" poster="{base}.png"
+					aria-label="{title}" aria-describedby="demo-{name}-summary" src="{base}.mp4">
+					<a href="{base}.mp4">Download {title}</a>
+				</video>
+				<figcaption><div><a href="{base}.txt">Transcript</a><a href="{base}.mp4">MP4</a></div></figcaption>
+			</figure>
+			<div class="replay-controls" hidden>
+				<div role="group" aria-label="Playback">
+					<button data-play>Play</button><button data-pause>Pause</button>
+				</div>
+				<div role="group" aria-label="Playback speed">Speed
+					<button data-rate="1">1×</button><button data-rate="0.5">½×</button><button data-rate="0.25">¼×</button>
+				</div>
+			</div>
+			<div role="status"></div>
+		</section>""")
+	return f"""<section id="dashboard-demos">
+		<h2>Watch the dashboard in action</h2>
+		<p>Both recordings use <code>--pretend</code> on an isolated system with sample packages, build times, and settings.
+		Each step pauses so you can read the result.</p>
+		<div class="walkthroughs">{"".join(clips)}</div>
+	</section>"""
+
+
 def home():
 	plan = "Pinned plan, 41 packages"
 	_, values = benchmark_values(plan, (1, 3))
@@ -207,7 +244,8 @@ def home():
 		chart("41-package plan", plan, (1, 2, 3)),
 	]
 	return Template((SITE / "home.html").read_text()).substitute(
-		version=VERSION, plan_time=escape(values[0]), emerge_time=escape(values[1]), charts="".join(charts), replays=replays())
+		version=VERSION, plan_time=escape(values[0]), emerge_time=escape(values[1]), charts="".join(charts),
+		replays=replays(), walkthroughs=walkthroughs())
 
 
 def commands():
@@ -376,6 +414,11 @@ def article(name, source):
 			text += "\n## Earlier releases\n\n" + "\n".join(
 				f"- [{v}]({v}.md)" for v in sorted(earlier, key=lambda v: list(map(int, v.split("."))), reverse=True))
 	body = render(source, text, name in {"stuck-updates", "rescue", "compatibility", "benchmarks", "tools", "json"})
+	if name == "dashboard":
+		marker = '<h2 id="review-pending-changes">'
+		if marker not in body:
+			raise ValueError("Missing dashboard review section")
+		body = body.replace(marker, walkthroughs() + marker, 1)
 	if name == "benchmarks":
 		marker = '<h2 id="real-time-comparisons">Real-time comparisons</h2>'
 		if marker not in body:

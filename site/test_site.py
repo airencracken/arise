@@ -905,19 +905,54 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 		with self.assertRaisesRegex(ValueError, "Recovered operation-"):
 			interruption_session(data, "source")
 
+	def test_dashboard_walkthroughs(self):
+		for name in ("index.html", "dashboard.html"):
+			page = self.pages[name]
+			self.assertIn("dashboard-demos", page.ids)
+			self.assertIn("sample packages, build times, and settings", page.html)
+			self.assertEqual(len(page.videos), 10 if name == "index.html" else 2)
+			for key, video in zip(("use", "config"), page.videos[-2:], strict=True):
+				base = "assets/dashboard/" + key
+				self.assertEqual(video["src"], base + ".mp4")
+				self.assertEqual(video["poster"], base + ".png")
+				self.assertIn(video["aria-describedby"], page.ids)
+				self.assertIn("demo-" + key, page.ids)
+				self.assertIn(base + ".txt", page.links)
+				for attr in ("controls", "playsinline", "muted"):
+					self.assertIn(attr, video)
+				self.assertNotIn("autoplay", video)
+				self.assertEqual(video["preload"], "none")
+				text = (OUT / (base + ".txt")).read_text()
+				self.assertNotIn("\x1b", text)
+				self.assertIn("--pretend", text)
+				digest = hashlib.sha256(text.encode()).hexdigest()
+				self.assertIn(b"sha256:" + digest.encode(), (OUT / video["src"]).read_bytes())
+				if key == "use":
+					self.assertIn("3 (+2)", text)
+					self.assertIn("app-misc/avif-codec-1", text)
+					self.assertIn("Review package.use", text)
+					self.assertNotIn("app-misc/pixels-1", text.split("[u]")[1].split("[y]")[0])
+				else:
+					draft = text.split("[u]")[-1]
+					self.assertIn("port=8080", text)
+					self.assertNotIn("port=8080", draft)
+					for setting in ("port=9090", "workers=4", "compression=yes"):
+						self.assertIn(setting, draft)
+
 	def test_benchmark_replays(self):
 		from record_benchmarks import recording_digest, recordings, transcript
 		clips = list(recordings(OUT / "assets/replays"))
 		self.assertEqual([name for name, *_ in clips], ["arise", "portage", "pkgcore", "source", "binary", "recovery", "world", "repair"])
 		for page in (self.pages["index.html"], self.pages["benchmarks.html"]):
-			self.assertEqual(len(page.videos), 8)
+			videos = [v for v in page.videos if v["src"].startswith("assets/replays/")]
+			self.assertEqual(len(videos), 8)
 			self.assertEqual(page.html.count('class="films"'), 4)
 			self.assertEqual(page.html.count('data-play>Play together'), 3)
 			for speed in ("1", "0.5", "0.25"):
 				self.assertIn(f'data-rate="{speed}"', page.html)
 			for log in ("search", "plan", "source", "binary", "recovery", "world", "repair"):
 				self.assertIn(f"assets/replays/{log}.json", page.links)
-			for (name, version, sessions, chapters), video in zip(clips, page.videos):
+			for (name, version, sessions, chapters), video in zip(clips, videos, strict=True):
 				base = "assets/replays/" + name
 				self.assertEqual(video["src"], base + ".mp4")
 				self.assertEqual(video["poster"], base + ".png")

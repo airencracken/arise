@@ -159,6 +159,17 @@ and adds no dependencies to Arise.
 The site serves Inter Latin from `@fontsource-variable/inter` 5.3.1
 under the [SIL Open Font License](../site/assets/Inter-LICENSE.txt).
 
+### Refresh the dashboard videos
+
+On a Gentoo host with Bubblewrap, Python 3.11 or newer, pyte, Pillow,
+fontconfig, DejaVu Sans Mono, and FFmpeg with libx264, run
+`make tui` and then `python3 -B site/record_dashboard.py`. The recorder
+drives the real dashboard in an isolated root with sample ebuilds, merge
+times, and a protected config update. It holds each screen for reading.
+Review the MP4s, posters, and transcripts in `site/assets/dashboard/`
+together, then rebuild and test the site. The site build uses the checked-in
+recordings and needs no terminal or video tools.
+
 ## Further reading
 
 - [Test lanes](testing/TEST_LANES.md), [coverage](testing/COVERAGE.md) and [release process](../misc/RELEASE.md)

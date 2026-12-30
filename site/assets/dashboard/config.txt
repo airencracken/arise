@@ -1,0 +1,178 @@
+./arise-tui --pretend dispatch-conf --tui
+
+Isolated example with sample packages, merge times, and settings. Steps pause for reading.
+
+1. [Start] Find the protected configuration update
+
+ ARISE   CONFIGURATION                                                   read only   Theme: tide
+ Protected updates   Enter compares local and incoming settings
+ > Items   1 / 1 ─────────────────────│ Details   /etc/lantern.conf ────────────────────────────
+> /etc/lantern.conf           pending │ Local
+                                      │ /etc/lantern.conf
+                                      │
+                                      │ Incoming
+                                      │ /etc/._cfg0000_lantern.conf
+                                      │
+                                      │ Archived versions
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+ s Sort  j/k row  J/K page ──────────────────────────────────────────── g/G ends  h/l back/open
+ Enter open Tab details
+ P pending  ? help  Esc back  / find  q quit  Ctrl+P tools  r refresh  T themes
+
+2. [Enter] Compare the local file with the incoming defaults
+
+ ARISE   COMPARE                                                         read only   Theme: tide
+ /etc/lantern.conf
+ > Items   1 / 5 ─────────────────────│ Details   Changes ──────────────────────────────────────
+> Changes                     compare │ Local  −2 │ Incoming  +3
+  Local file                    local │  1 - port=9090
+  Incoming file                   new │  1 + port=8080
+  Proposed file                 draft │  2 - workers=4
+  [ ] compression=yes            skip │  2 + workers=8
+                                      │  3   cache_dir=/var/cache/lantern
+                                      │  4 + compression=yes
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+ j/k row  J/K page ──────────────────────────────────────────────────── g/G ends  h/l back/open
+ n/N changes   Tab expand u draft
+ P pending  ? help  Esc back  / find  q quit  Ctrl+P tools  r refresh  T themes
+
+3. [Tab] Expand the diff and check the port change
+
+ ARISE   COMPARE                                                         read only   Theme: tide
+ /etc/lantern.conf
+ > Details   Changes ───────────────────────────────────────────────────────────────────────────
+ Local  −2                                     │ Incoming  +3
+  1 - port=9090                                │  1 + port=8080
+  2 - workers=4                                │  2 + workers=8
+  3   cache_dir=/var/cache/lantern             │  3   cache_dir=/var/cache/lantern
+                                               │  4 + compression=yes
+
+
+
+
+
+
+
+
+
+
+
+ j/k row  J/K page ──────────────────────────────────────────────────── g/G ends  h/l back/open
+ n/N changes   Tab list u draft
+ P pending  ? help  Esc back  / find  q quit  Ctrl+P tools  r refresh  T themes
+
+4. [Tab] Return to the list of settings
+
+ ARISE   COMPARE                                                         read only   Theme: tide
+ /etc/lantern.conf
+ > Items   1 / 5 ─────────────────────│ Details   Changes ──────────────────────────────────────
+> Changes                     compare │ Local  −2 │ Incoming  +3
+  Local file                    local │  1 - port=9090
+  Incoming file                   new │  1 + port=8080
+  Proposed file                 draft │  2 - workers=4
+  [ ] compression=yes            skip │  2 + workers=8
+                                      │  3   cache_dir=/var/cache/lantern
+                                      │  4 + compression=yes
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+ j/k row  J/K page ──────────────────────────────────────────────────── g/G ends  h/l back/open
+ n/N changes   Tab expand u draft
+ P pending  ? help  Esc back  / find  q quit  Ctrl+P tools  r refresh  T themes
+
+5. [End] Choose the new compression setting
+
+ ARISE   COMPARE                                                         read only   Theme: tide
+ /etc/lantern.conf
+ > Items   5 / 5 ─────────────────────│ Details   compression=yes ──────────────────────────────
+  Changes                     compare │ New option
+  Local file                    local │ compression=yes
+  Incoming file                   new │
+  Proposed file                 draft │
+> [ ] compression=yes            skip │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+ j/k row  J/K page ──────────────────────────────────────────────────── g/G ends  h/l back/open
+ Space pick   Tab view u draft
+ P pending  ? help  Esc back  / find  q quit  Ctrl+P tools  r refresh  T themes
+
+6. [Space] Include only this addition
+
+ ARISE   COMPARE                                                         read only   Theme: tide
+ /etc/lantern.conf   1 addition   Local settings preserved
+ > Items   5 / 5 ─────────────────────│ Details   compression=yes ──────────────────────────────
+  Changes                     compare │ New option
+  Local file                    local │ compression=yes
+  Incoming file                   new │
+  Proposed file                 draft │
+> [x] compression=yes             add │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+ j/k row  J/K page ──────────────────────────────────────────────────── g/G ends  h/l back/open
+ Space pick   Tab view u draft
+ P pending  ? help  Esc back  / find  q quit  Ctrl+P tools  r refresh  T themes
+
+7. [u] Check the proposed file for the original port
+
+ ARISE   COMPARE                                                         read only   Theme: tide
+ /etc/lantern.conf   1 addition   Local settings preserved
+ Items   4 / 5 ───────────────────────│ > Details   Proposed file ──────────────────────────────
+  Changes                     compare │ port=9090
+  Local file                    local │ workers=4
+  Incoming file                   new │ cache_dir=/var/cache/lantern
+> Proposed file                 draft │ compression=yes
+  [x] compression=yes             add │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+ j/k row  J/K page ──────────────────────────────────────────────────── g/G ends  h/l back/open
+ Space pick   Tab view  Review only
+ P pending  ? help  Esc back  / find  q quit  Ctrl+P tools  r refresh  T themes

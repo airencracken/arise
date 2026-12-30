@@ -1,0 +1,153 @@
+./arise-tui --pretend search --tui lantern
+
+Isolated example with sample packages, merge times, and settings. Steps pause for reading.
+
+1. [Start] Find the photo browser
+
+ ARISE   PACKAGES                                                        read only   Theme: tide
+ 9 names   0 installed packages   / filter by name
+ > Find   1 / 1  lantern ─────────────│ Details   app-misc/lantern ─────────────────────────────
+> app-misc/lantern                    │ A terminal photo browser
+                                      │ Installed   none recorded
+                                      │ Indexed   1::gentoo
+                                      │
+                                      │ 1::gentoo
+                                      │ https://example.org
+                                      │
+                                      │ Recipe
+                                      │       gentoo   EAPI 8   Slot 0
+                                      │ MIT
+                                      │
+                                      │ Keywords
+                                      │ amd64
+                                      │
+                                      │      IUSE
+                                      │          avif +jpeg +png
+ s Sort  j/k row  J/K page ──────────────────────────────────────────── g/G ends  h/l back/open
+ i installed + install   - remove Enter versions p preview Tab details   1/8
+ P pending  ? help  Esc back  / find  q quit  Ctrl+P tools  r refresh  T themes
+
+2. [p] Preview the build with the default flags
+
+ ARISE   EXPLORE  app-misc/lantern                                     verified 0 ms   read-only
+           Builds   Removals  Download   known              Serial time   known
+ Original  1        0         0 B  1/1                      30s  1/1
+ Preview   1        0         0 B  1/1                      30s  1/1
+ CFLAGS draft only  (unset)
+ > USE 1/1  app-misc/lantern:0 ───────│ Changes and plan ───────────────────────────────────────
+>  off  avif                          │ Plan
+   on   jpeg                          │   install app-misc/lantern-1  explicit target
+   on   png                           │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+ avif  off   Decode AVIF images
+
+ ? help  / find  q quit  t Theme: tide  Tab pane  Space toggle  u undo  y redo
+ P stage   D DOT   m Mermaid   Export and exit                                      0 USE edits
+
+3. [Space] Enable AVIF and check the extra dependencies
+
+ ARISE   EXPLORE  app-misc/lantern                                     verified 0 ms   read-only
+           Builds   Removals  Download   known              Serial time   known
+ Original  1        0         0 B  1/1                      30s  1/1
+ Preview   3 (+2)   0         0 B  3/3                      2m 30s  3/3
+ CFLAGS draft only  (unset)
+ > USE 1/1  app-misc/lantern:0 ───────│ Changes and plan ───────────────────────────────────────
+>* on   avif                          │ package.use  app-misc/lantern:0 avif
+   on   jpeg                          │ + Added  app-misc/avif-codec-1
+   on   png                           │ ~ Changed  app-misc/lantern-1  package, prerequisites
+                                      │ + Added  app-misc/pixels-1
+                                      │ Plan
+                                      │   install app-misc/pixels-1  dependency of app-misc/
+                                      │ avif-codec
+                                      │   install app-misc/avif-codec-1  dependency of app-misc/
+                                      │ lantern
+                                      │   install app-misc/lantern-1  explicit target
+                                      │
+                                      │
+ avif  off → on   Decode AVIF images
+
+ ? help  / find  q quit  t Theme: tide  Tab pane  Space toggle  u undo  y redo
+ P stage   D DOT   m Mermaid   Export and exit                      1 USE edit   +2m 00s serial
+
+4. [u] Undo the flag change and compare plans
+
+ ARISE   EXPLORE  app-misc/lantern                                     verified 0 ms   read-only
+           Builds   Removals  Download   known              Serial time   known
+ Original  1        0         0 B  1/1                      30s  1/1
+ Preview   1        0         0 B  1/1                      30s  1/1
+ CFLAGS draft only  (unset)
+ > USE 1/1  app-misc/lantern:0 ───────│ Changes and plan ───────────────────────────────────────
+>  off  avif                          │ Plan
+   on   jpeg                          │ + Ad  install app-misc/lantern-1  explicit target
+   on   png                           │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+                                      │
+ avif  off   Decode AVIF images
+
+ ? help  / find  q quit  t Theme: tide  Tab pane  Space toggle  u undo  y redo
+ P stage   D DOT   m Mermaid   Export and exit                                      0 USE edits
+
+5. [y] Bring the AVIF plan back
+
+ ARISE   EXPLORE  app-misc/lantern                                     verified 1 ms   read-only
+           Builds   Removals  Download   known              Serial time   known
+ Original  1        0         0 B  1/1                      30s  1/1
+ Preview   3 (+2)   0         0 B  3/3                      2m 30s  3/3
+ CFLAGS draft only  (unset)
+ > USE 1/1  app-misc/lantern:0 ───────│ Changes and plan ───────────────────────────────────────
+>* on   avif                          │ package.use  app-misc/lantern:0 avif
+   on   jpeg                          │ + Added  app-misc/avif-codec-1
+   on   png                           │ ~ Changed  app-misc/lantern-1  package, prerequisites
+                                      │ + Added  app-misc/pixels-1
+                                      │ Plan
+                                      │   install app-misc/pixels-1  dependency of app-misc/
+                                      │ avif-codec
+                                      │   install app-misc/avif-codec-1  dependency of app-misc/
+                                      │ lantern
+                                      │   install app-misc/lantern-1  explicit target
+                                      │
+                                      │
+ avif  off → on   Decode AVIF images
+
+ ? help  / find  q quit  t Theme: tide  Tab pane  Space toggle  u undo  y redo
+ P stage   D DOT   m Mermaid   Export and exit                      1 USE edit   +2m 00s serial
+
+6. [P] Review the USE edit before installing
+
+ ARISE   PENDING CHANGES                        P 1 pending · 3 builds · 0 removals  review only
+ 3 builds · 0 removals · 0 B known · 2m 30s estimated
+ > Items   2 / 5 ─────────────────────│ Details   Review package.use ───────────────────────────
+  app-misc/lantern            install │ Save USE settings only
+> Review package.use             next │ Create /etc/portage/package.use/zzzz-arise-
+  app-misc/pixels-1           install │ 1798594698431752088
+  app-misc/avif-codec-1       install │ app-misc/lantern:0 avif
+  app-misc/lantern-1          install │ The file persists. Review the new package plan before
+                                      │ starting builds.
+                                      │ Download   0 B (3/3 known)
+                                      │ Serial merge estimate   2m 30s (3/3 timed)
+                                      │ Longest estimated builds
+                                      │ 1m 40s   app-misc/avif-codec-1
+                                      │ 30s   app-misc/lantern-1
+                                      │ 20s   app-misc/pixels-1
+                                      │ 0 warnings · Scroll through all proposed actions before
+                                      │ applying.
+                                      │ System state SHA-256
+                                      │ 113e18d25c12a4b3471c6bdf4be0e20375d28a6cd92e866c3d02f02
+ / find  e edit USE  n/N warnings/removals j/k row  J/K page
+ x unstage  U undo  Y redo  r refresh
+ P back  Tab details  q quit  Review only
