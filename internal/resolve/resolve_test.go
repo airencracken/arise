@@ -6347,7 +6347,7 @@ func TestDepsChanged_Same(t *testing.T) {
 	installed := &VersionInfo{Depend: "foo/bar", Rdepend: "baz/qux"}
 	available := &VersionInfo{Depend: "foo/bar", Rdepend: "baz/qux"}
 
-	if depsChanged(installed, available) {
+	if depsChanged(installed, available, true) {
 		t.Error("same deps should not be changed")
 	}
 }
@@ -6356,7 +6356,7 @@ func TestDepsChanged_DependDiffers(t *testing.T) {
 	installed := &VersionInfo{Depend: "foo/bar", Rdepend: "baz/qux"}
 	available := &VersionInfo{Depend: "foo/bar-2.0", Rdepend: "baz/qux"}
 
-	if !depsChanged(installed, available) {
+	if !depsChanged(installed, available, true) {
 		t.Error("different DEPEND should be detected as changed")
 	}
 }
@@ -6365,20 +6365,20 @@ func TestDepsChanged_RdependDiffers(t *testing.T) {
 	installed := &VersionInfo{Depend: "foo/bar", Rdepend: "baz/qux"}
 	available := &VersionInfo{Depend: "foo/bar", Rdepend: "baz/qux-2.0"}
 
-	if !depsChanged(installed, available) {
+	if !depsChanged(installed, available, true) {
 		t.Error("different RDEPEND should be detected as changed")
 	}
 }
 
 func TestDepsChanged_NilInputs(t *testing.T) {
-	if depsChanged(nil, nil) {
+	if depsChanged(nil, nil, true) {
 		t.Error("both nil should return false")
 	}
 	installed := &VersionInfo{Depend: "foo/bar"}
-	if depsChanged(installed, nil) {
+	if depsChanged(installed, nil, true) {
 		t.Error("nil available should return false")
 	}
-	if depsChanged(nil, installed) {
+	if depsChanged(nil, installed, true) {
 		t.Error("nil installed should return false")
 	}
 }
@@ -6387,7 +6387,7 @@ func TestDepsChanged_BothDiffer(t *testing.T) {
 	installed := &VersionInfo{Depend: "foo/bar", Rdepend: "baz/qux"}
 	available := &VersionInfo{Depend: "foo/bar-2.0", Rdepend: "baz/qux-2.0"}
 
-	if !depsChanged(installed, available) {
+	if !depsChanged(installed, available, true) {
 		t.Error("both DEPEND and RDEPEND changed should be detected")
 	}
 }
@@ -6708,11 +6708,14 @@ func TestDepsChangedUsesInstalledMetadataAndAllClasses(t *testing.T) {
 		Depend: "build/old", Rdepend: "run/same", Bdepend: "build/tool-new",
 		Idepend: "install/same", Pdepend: "post/same",
 	}
-	if !depsChanged(installed, available) {
+	if !depsChanged(installed, available, true) {
 		t.Fatal("BDEPEND-only change was missed or repository metadata was compared as installed state")
 	}
+	if depsChanged(installed, available, false) {
+		t.Fatal("BDEPEND-only change with --with-bdeps=n")
+	}
 	available.Bdepend = "build/tool-old"
-	if depsChanged(installed, available) {
+	if depsChanged(installed, available, true) {
 		t.Fatal("identical installed and candidate dependency classes reported changed")
 	}
 }
@@ -9792,11 +9795,11 @@ func TestConflictOnlyOffersConditionsOwnedByDirectTarget(t *testing.T) {
 
 func TestEmptyInstalledDependenciesRemainEmptyAfterRecipeChange(t *testing.T) {
 	v := &VersionInfo{Installed: true, Available: true, DependencyMetadataKnown: true, InstalledDepsKnown: true, Rdepend: "dev/lib:0/1="}
-	if installedDependenciesContain(v, "dev/lib") || !depsChanged(v, v) {
+	if installedDependenciesContain(v, "dev/lib") || !depsChanged(v, v, true) {
 		t.Fatal("new recipe dependency leaked into empty installed metadata")
 	}
 	v.InstalledDepsKnown = false
-	if !installedDependenciesContain(v, "dev/lib") || depsChanged(v, v) {
+	if !installedDependenciesContain(v, "dev/lib") || depsChanged(v, v, true) {
 		t.Fatal("legacy graph without separate installed metadata lost its fallback")
 	}
 }
@@ -9987,5 +9990,28 @@ func TestRebuildSetForcesOnlyItsMembers(t *testing.T) {
 				t.Fatalf("expected only tool to rebuild, got %+v %v", r, err)
 			}
 		})
+	}
+}
+
+func TestDepsChangedUsesInstalledFlagsAndNormalizesBindings(t *testing.T) {
+	old := &VersionInfo{
+		InstalledDepsKnown: true, InstalledUseFlags: map[string]bool{"video": true},
+		UseFlags:         map[string]bool{"audio": true},
+		InstalledRdepend: "dev-libs/codec:0/2= !app-misc/obsolete",
+	}
+	for _, tc := range []struct {
+		raw     string
+		changed bool
+	}{
+		{"video? ( dev-libs/codec:= ) audio? ( app-misc/player ) !app-misc/obsolete", false},
+		{"dev-libs/codec:=   !app-misc/obsolete", false},
+		{"dev-libs/codec:1 !app-misc/obsolete", true},
+		{"dev-libs/codec:= app-misc/obsolete", true},
+		{"video? ( dev-libs/other:= ) !app-misc/obsolete", true},
+		{"video? (", true},
+	} {
+		if got := depsChanged(old, &VersionInfo{Rdepend: tc.raw}, true); got != tc.changed {
+			t.Errorf("RDEPEND %q: changed=%t, want %t", tc.raw, got, tc.changed)
+		}
 	}
 }

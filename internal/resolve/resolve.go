@@ -2970,24 +2970,11 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 	// Check license
 	licenseCheck := licenseKey{vi, r.useOverrideGeneration}
 	if vi.License != "" && !r.licenseAccepted[licenseCheck] {
-		var acceptLicenses []string
-		if r.portageConfig != nil {
-			acceptLicenses = append([]string(nil), r.portageConfig.ACCEPT_LICENSE...)
-			cpv := cp
-			if vi.Version != nil {
-				cpv += "-" + vi.Version.Raw
-			}
-			acceptLicenses = append(acceptLicenses,
-				r.portageConfig.PackageLicensesFor(cpv, policySlot(vi), vi.Repository)...)
-			if len(acceptLicenses) != 0 {
-				acceptLicenses = portage.ExpandLicenseGroups(acceptLicenses, r.portageConfig.LicenseGroups)
-				if len(acceptLicenses) == 0 {
-					// An explicitly empty allowlist is restrictive. Only the
-					// absence of policy permits every license by default.
-					acceptLicenses = []string{"-*"}
-				}
-			}
+		cpv := cp
+		if vi.Version != nil {
+			cpv += "-" + vi.Version.Raw
 		}
+		acceptLicenses := r.portageConfig.AcceptedLicensesFor(cpv, policySlot(vi), vi.Repository)
 		if !LicenseExpressionAccepted(vi.License, acceptLicenses, r.candidateUseFlags(node, vi)) {
 			licenses := missingLicenseChoices(vi.License, acceptLicenses, r.candidateUseFlags(node, vi))
 			required := vi.License
@@ -3073,7 +3060,7 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 			if r.config.ChangedUse && effectiveUseChanged(installedFlags(installed), r.candidateUseFlags(node, vi)) {
 				needInstall = true
 			}
-			if r.config.ChangedDeps && depsChanged(installed, vi) {
+			if r.config.ChangedDeps && depsChanged(installed, vi, r.effectiveBdepsMode() != "n") {
 				needInstall = true
 			}
 			if environmentABIChanged {
@@ -4076,7 +4063,7 @@ func (r *resolver) processEdge(edge *DepEdge, depth int) error {
 				newer := r.config.Update && best.Version.Compare(installed.Version) > 0
 				rebuild := r.config.NewUse && r.newUseChanged(toNode, installed, best, r.candidateUseFlags(toNode, best))
 				rebuild = rebuild || (r.config.ChangedUse && effectiveUseChanged(installedFlags(installed), r.candidateUseFlags(toNode, best)))
-				rebuild = rebuild || (r.config.ChangedDeps && depsChanged(installed, best))
+				rebuild = rebuild || (r.config.ChangedDeps && depsChanged(installed, best, r.effectiveBdepsMode() != "n"))
 				if newer || rebuild {
 					reason := fmt.Sprintf("dependency of %s", edge.From.Atom.CP())
 					return r.planDependencyInDomain(bestVersionAtom(toNode.Atom, best), depAtom, reason, depth, edge.Domain)
@@ -4616,7 +4603,7 @@ func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, decisionKey string
 						newer := r.config.Update && best.Version.Compare(installed.Version) > 0
 						rebuild := r.config.NewUse && r.newUseChanged(toNode, installed, best, r.candidateUseFlags(toNode, best))
 						rebuild = rebuild || (r.config.ChangedUse && effectiveUseChanged(installedFlags(installed), r.candidateUseFlags(toNode, best)))
-						rebuild = rebuild || (r.config.ChangedDeps && depsChanged(installed, best))
+						rebuild = rebuild || (r.config.ChangedDeps && depsChanged(installed, best, r.effectiveBdepsMode() != "n"))
 						if newer || rebuild {
 							reason := fmt.Sprintf("any-of dependency of %s", node.Atom.CP())
 							err = r.planDependencyInDomain(versionedConstraintAtom(chosenMember.depAtom.Atom, best), chosenMember.depAtom.Atom, reason, depth, edge.Domain)
@@ -8405,12 +8392,25 @@ func writeResumeStateWithIO(path string, state ResumeState, operations resumeIO)
 // ---------------------------------------------------------------------------
 
 // depsChanged compares the dependency metadata recorded at install time with
-// the selected repository candidate across every EAPI dependency class.
-func depsChanged(installedVer *VersionInfo, availableVer *VersionInfo) bool {
+// the selected repository candidate using the installed USE state.
+func depsChanged(installedVer, availableVer *VersionInfo, includeBuild bool) bool {
 	if installedVer == nil || availableVer == nil {
 		return false
 	}
-	return installedVer.installedDependencyFields() != availableVer.recipeDependencyFields()
+	old := installedVer.installedDependencyFields()
+	current := availableVer.recipeDependencyFields()
+	if !includeBuild {
+		// Ignore DEPEND and BDEPEND. IDEPEND still matters at installation.
+		old[0], old[2] = current[0], current[2]
+	}
+	for i, raw := range old {
+		changed, err := depstring.Changed(raw, current[i], installedFlags(installedVer))
+		// Never treat unparseable, differing records as equivalent.
+		if err != nil || changed {
+			return true
+		}
+	}
+	return false
 }
 
 // ---------------------------------------------------------------------------

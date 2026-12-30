@@ -1092,8 +1092,8 @@ List supported sets or inspect one set's expanded targets.
 Saved local sets protect their members during depclean. Inspect
 @@selected-sets if a missing, cyclic, or dynamic selection blocks cleanup.
 Compare installed slots with visible recipes using @@changed-subslot,
-@@downgrade, or @@unavailable. Check @@changed-deps for changed runtime
-and post-merge dependencies at installed versions. @@golang-rebuild and
+@@downgrade, or @@unavailable. Check @@changed-deps for changed runtime,
+install-time, and post-merge dependencies at installed versions. @@golang-rebuild and
 @@rust-rebuild use default build dependencies. Press @kbd{m} to browse
 members, then @kbd{v} to compare slots. Enter on @@unavailable or
 @@downgrade opens its members. To preview a downgrade select an exact
@@ -1894,7 +1894,9 @@ Force reinstall.
 @item --changed-use
 Reinstall on USE changes.
 @item --changed-deps
-Reinstall on DEPEND changes.
+Reinstall when dependencies change under the installed USE flags.
+Ignore recorded slot bindings. With @option{--with-bdeps=n}, compare only
+RDEPEND, IDEPEND, and PDEPEND.
 @item --noreplace
 Skip same version.
 @item --exclude @var{pkg}

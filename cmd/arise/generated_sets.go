@@ -10,6 +10,7 @@ import (
 	"github.com/airencracken/arise/internal/ingest"
 	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/repositoryquery"
+	"github.com/airencracken/arise/internal/resolve"
 	"github.com/airencracken/arise/internal/vdb"
 	"github.com/airencracken/arise/internal/world"
 )
@@ -61,12 +62,8 @@ func toolchainConsumers(pkgs []vdb.Package, tools, exclude []string) ([]string, 
 		if slices.Contains(exclude, p.CP()) || !strings.Contains(p.BDepend, tools[0]) {
 			continue
 		}
-		node, err := depstring.Parse(p.BDepend)
-		if err != nil {
-			return nil, fmt.Errorf("%s BDEPEND: %w", p.CPV(), err)
-		}
 		// Portage VariableSet reduces BDEPEND without enabling optional flags.
-		flat, err := reducedDependency(node, nil, false)
+		flat, err := depstring.ReducedDependency(p.BDepend, nil)
 		if err != nil {
 			return nil, fmt.Errorf("%s BDEPEND: %w", p.CPV(), err)
 		}
@@ -125,7 +122,7 @@ func (c *setCatalog) loadIndex() (*setIndex, error) {
 			if old := idx.best[key]; old != nil && !ingest.PreferMetadata(m, old) {
 				continue
 			}
-			if repositoryquery.SourceVisible(m, c.policy, c.policy.MakeConf["ARCH"]) {
+			if c.visibleForSet(m) {
 				idx.best[key] = m
 			}
 		}
@@ -134,6 +131,27 @@ func (c *setCatalog) loadIndex() (*setIndex, error) {
 		return nil, fmt.Errorf("no visible matches in the index. Check the profile and run arise index")
 	}
 	return idx, nil
+}
+
+// Visibility-based sets need an acceptable license. Keep the exact recipe
+// lookup independent so masked recipes can still reveal dependency changes.
+func (c *setCatalog) visibleForSet(m *metadata.PackageMetadata) bool {
+	if !repositoryquery.SourceVisible(m, c.policy, c.policy.MakeConf["ARCH"]) {
+		return false
+	}
+	if m.LICENSE == "" {
+		return true
+	}
+	slot := m.SLOT
+	if m.Subslot != "" {
+		slot += "/" + m.Subslot
+	}
+	accepted := c.policy.AcceptedLicensesFor(m.CPV(), slot, m.Repository)
+	var use map[string]bool
+	if strings.Contains(m.LICENSE, "?") {
+		use, _ = repositoryquery.SourceFlags(m, c.policy)
+	}
+	return resolve.LicenseExpressionAccepted(m.LICENSE, accepted, use)
 }
 
 func (c *setCatalog) repositorySet(name string) ([]string, error) {
@@ -163,7 +181,7 @@ func (c *setCatalog) repositorySet(name string) ([]string, error) {
 			}
 		case "@changed-deps":
 			if m := c.index.exact[p.CPV()]; m != nil {
-				changed, err := changedRuntime(p, m)
+				changed, err := changedSetDependencies(p, m)
 				if err != nil {
 					return nil, fmt.Errorf("%s: %w", p.CPV(), err)
 				}
@@ -176,86 +194,16 @@ func (c *setCatalog) repositorySet(name string) ([]string, error) {
 	return result, nil
 }
 
-func changedRuntime(p vdb.Package, m *metadata.PackageMetadata) (bool, error) {
+func changedSetDependencies(p vdb.Package, m *metadata.PackageMetadata) (bool, error) {
 	use := map[string]bool{}
 	for _, flag := range p.Use {
 		use[flag] = true
 	}
-	for _, pair := range [][2]string{{p.RDepend, m.RDEPEND}, {p.PDepend, m.PDEPEND}} {
-		if pair[0] == pair[1] {
-			continue
-		}
-		var normalized [2]string
-		for i, raw := range pair {
-			node, err := depstring.Parse(raw)
-			if err != nil {
-				return false, err
-			}
-			normalized[i], err = reducedDependency(node, use, false)
-			if err != nil {
-				return false, err
-			}
-		}
-		if normalized[0] != normalized[1] {
-			return true, nil
+	for _, pair := range [][2]string{{p.RDepend, m.RDEPEND}, {p.IDepend, m.IDEPEND}, {p.PDepend, m.PDEPEND}} {
+		changed, err := depstring.Changed(pair[0], pair[1], use)
+		if err != nil || changed {
+			return changed, err
 		}
 	}
 	return false, nil
-}
-
-// Evaluate both sides with installed USE. A := binding records the provider
-// at build time. Ignore that binding but retain literal slot restrictions,
-// blockers, alternative order, and conjunctions within alternatives.
-func reducedDependency(node depstring.DepNode, use map[string]bool, inChoice bool) (string, error) {
-	if node == nil || depstring.InactiveChoice(node, use) {
-		return "", nil
-	}
-	var children []depstring.DepNode
-	choice := false
-	switch n := node.(type) {
-	case *depstring.UseConditional:
-		children = n.Children
-	case *depstring.AllOfGroup:
-		children = n.Children
-	case *depstring.AnyOfGroup:
-		children = n.Children
-		choice = true
-	default:
-		raw := node.String()
-		if !strings.ContainsAny(raw, ":[") {
-			return raw, nil
-		}
-		body := strings.TrimLeft(raw, "!")
-		a, err := atom.ParsePackageAtom(body)
-		if err != nil {
-			return "", err
-		}
-		if a.SlotOp == atom.SlotOpEq && a.Slot != "" {
-			a.Slot, a.Subslot = "", ""
-		}
-		return strings.TrimSuffix(raw, body) + atom.ResolveUseDependencies(a, use).String(), nil
-	}
-	var parts []string
-	for _, child := range children {
-		part, err := reducedDependency(child, use, choice || (inChoice && len(children) == 1))
-		if err != nil {
-			return "", err
-		}
-		if part != "" {
-			parts = append(parts, part)
-		}
-	}
-	result := strings.Join(parts, " ")
-	if len(parts) > 1 {
-		if choice && inChoice {
-			return result, nil
-		}
-		if choice {
-			return "|| ( " + result + " )", nil
-		}
-		if inChoice {
-			return "( " + result + " )", nil
-		}
-	}
-	return result, nil
 }

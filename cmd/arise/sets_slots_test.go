@@ -178,10 +178,11 @@ func TestIndexedSets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	records := make(chan *metadata.PackageMetadata, 4)
+	records := make(chan *metadata.PackageMetadata, 5)
 	for _, p := range []*metadata.PackageMetadata{
 		{Package: "lib", Version: "1", SLOT: "0", Subslot: "2", KEYWORDS: "amd64"},
 		{Package: "lib", Version: "3", SLOT: "0", Subslot: "1", KEYWORDS: "arm64"},
+		{Package: "lib", Version: "4", SLOT: "1", KEYWORDS: "amd64", LICENSE: "video? ( Restricted )", IUSE: "+video"},
 		{Package: "client", Version: "1", SLOT: "0", KEYWORDS: "amd64", RDEPEND: "cat/lib:=", PDEPEND: "cat/extra"},
 	} {
 		p.Category, p.EAPI, p.Repository = "cat", "8", "gentoo"
@@ -194,11 +195,48 @@ func TestIndexedSets(t *testing.T) {
 	if err = db.Close(); err != nil {
 		t.Fatal(err)
 	}
+	policy.ACCEPT_LICENSE = []string{"-*", "@FREE"}
+	policy.LicenseGroups = map[string][]string{"FREE": {"MIT"}}
 	for name, want := range map[string]string{"@changed-subslot": "cat/lib:0", "@downgrade": "cat/lib:0", "@unavailable": "cat/lib:1", "@changed-deps": "=cat/client-1"} {
 		got, err := c.expand(name)
 		if err != nil || !slices.Equal(got, []string{want}) {
 			t.Errorf("%s = %v %v", name, got, err)
 		}
+	}
+	policy.PackageLicense = map[string]string{"cat/lib:1": "Restricted"}
+	allowed := newSetCatalog(policy)
+	allowed.installed = c.installed
+	if got, err := allowed.expand("@unavailable"); err != nil || len(got) != 0 {
+		t.Errorf("package.license exception ignored: %v %v", got, err)
+	}
+}
+
+func TestChangedInstallDependencies(t *testing.T) {
+	for _, tc := range []struct {
+		name, recorded, recipe string
+		flags                  []string
+		want                   bool
+	}{
+		{"new installer", "", "!prefix? ( >=sys-apps/shadow-4.6 )", nil, true},
+		{"inactive on Prefix", "", "!prefix? ( >=sys-apps/shadow-4.6 )", []string{"prefix"}, false},
+		{"removed installer", "cat/install", "", nil, true},
+		{"stored binding", "cat/install:0/1=", "cat/install:=", nil, false},
+		{"literal slot", "cat/install:0", "cat/install:1", nil, true},
+		{"nested binding", "|| ( cat/a cat/install:0/1= )", "|| ( cat/a cat/install:= )", nil, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := vdb.Package{Category: "cat", Package: "tool", Version: "1", Slot: "0", IDepend: tc.recorded, Use: tc.flags}
+			m := &metadata.PackageMetadata{IDEPEND: tc.recipe, DEPEND: "cat/build", BDEPEND: "cat/compiler"}
+			c := setCatalog{installed: []vdb.Package{p}, index: &setIndex{exact: map[string]*metadata.PackageMetadata{"cat/tool-1": m}}}
+			got, err := c.repositorySet("@changed-deps")
+			var want []string
+			if tc.want {
+				want = []string{"=cat/tool-1"}
+			}
+			if err != nil || !slices.Equal(got, want) {
+				t.Fatalf("members=%v want=%v err=%v", got, want, err)
+			}
+		})
 	}
 }
 
@@ -210,7 +248,7 @@ func TestChangedRuntime(t *testing.T) {
 		"cat/lib:=[ssl] || ( cat/a ( cat/b cat/c ) )":                              true,
 		"cat/lib:=[ssl] || ( cat/a cat/b cat/c ) !cat/d":                           true,
 	} {
-		got, err := changedRuntime(p, &metadata.PackageMetadata{RDEPEND: source})
+		got, err := changedSetDependencies(p, &metadata.PackageMetadata{RDEPEND: source})
 		if err != nil || got != want {
 			t.Errorf("%q: %v %v", source, got, err)
 		}

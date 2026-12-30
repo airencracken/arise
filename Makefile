@@ -141,6 +141,10 @@ test-live-autoconf:
 test-live-builds:
 	ARISE_REQUIRE_PHASE_CONTRACT=1 $(GO) test -tags=live_portage ./internal/phaseproto -run '^(TestLivePortageEnvironmentSnapshot|TestLivePortageInstallHelperImageTree|TestLivePortageRepresentativeBuildSystems)$$' -count=1 -v -timeout 10m
 
+.PHONY: compare-changed-deps
+compare-changed-deps: build
+	python3 -B scripts/compare_changed_deps.py ./$(BINARY) --references
+
 test-live-sets: build
 	python3.14 -I -B scripts/test_live_sets.py ./$(BINARY)
 

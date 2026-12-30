@@ -47,13 +47,13 @@ def changed_dependencies(db):
 
     def dependencies(values, flags):
         result = []
-        for raw in values[:2]:
-            tree = use_reduce(raw, uselist=flags, eapi=values[2], token_class=Atom)
+        for raw in values[:-1]:
+            tree = use_reduce(raw, uselist=flags, eapi=values[-1], token_class=Atom)
             strip_slots(tree)
             result.append(tree)
         return result
 
-    keys = ["RDEPEND", "PDEPEND", "EAPI"]
+    keys = ["RDEPEND", "IDEPEND", "PDEPEND", "EAPI"]
     installed, source = db["vartree"].dbapi, db["porttree"].dbapi
     for cpv in installed.cpv_all():
         try:
@@ -62,7 +62,7 @@ def changed_dependencies(db):
             continue
         built = installed.aux_get(cpv, keys + ["USE"])
         flags = frozenset(built[-1].split())
-        if dependencies(recipe, flags) != dependencies(built, flags):
+        if dependencies(recipe, flags) != dependencies(built[:-1], flags):
             yield "=" + str(cpv)
 
 
@@ -93,10 +93,11 @@ def main():
     db = portage.db[portage.root]
     sets = load_default_config(portage.settings, db)
     root = Path(portage.settings["EROOT"])
+    config = Path(portage.settings["PORTAGE_CONFIGROOT"]) / "etc/portage"
     with tempfile.TemporaryDirectory(prefix="arise-sets-") as scratch:
         command = [
             args.arise.resolve(), "--db", Path(scratch) / "db",
-            "--portage-config-root", root / "etc/portage",
+            "--portage-config-root", config,
             "--world-file", root / "var/lib/portage/world",
             "--vdb-dir", root / "var/db/pkg",
             "--repo", portage.settings["PORTDIR"],

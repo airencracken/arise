@@ -36,7 +36,7 @@ var packageSets = []setInfo{
 	{"@golang-rebuild", "Installed slots with a default BDEPEND on Go"},
 	{"@rust-rebuild", "Installed slots with a default BDEPEND on Rust"},
 	{"@changed-subslot", "Installed slots whose best visible recipe has a different subslot"},
-	{"@changed-deps", "Exact installed versions with changed runtime or post-merge dependencies"},
+	{"@changed-deps", "Exact installed versions with changed runtime, install-time, or post-merge dependencies"},
 	{"@downgrade", "Installed slots newer than the best visible recipe"},
 	{"@unavailable", "Installed slots with no visible recipe in this index. Review before considering removal."},
 }

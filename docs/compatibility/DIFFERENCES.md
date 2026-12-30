@@ -7,17 +7,42 @@ under review. Agreement between two tools alone cannot settle a PMS question.
 ## Installed dependency changes
 
 On a workstation with 1,307 installed slots, Portage 3.0.83 returned an
-empty `@changed-deps`. Arise returned 344 exact versions. For example,
+empty `@changed-deps`. Arise returned 396 exact versions. For example,
 the installed `acct-user/cron-0-r3` required only `acct-group/cron`.
 Its indexed recipe also required `acct-user/root`.
 
 Portage’s `strip_slots` updates its input in place. Its set implementation
 compared the return values, which were both `None`. The
-[live set check](../../scripts/test_live_sets.py) evaluates RDEPEND and
-PDEPEND with Portage’s own USE and slot helpers and compares the resulting
-lists. That produced the same 344 versions as Arise. Run
+[live set check](../../scripts/test_live_sets.py) evaluates RDEPEND,
+IDEPEND, and PDEPEND with Portage’s own USE and slot helpers and compares the resulting
+lists. Of the 396 matches, 344 had runtime or post-install changes and
+52 had only install-time changes. Membership signals a difference in the
+recipe, not necessarily a broken installation. This test covers the named
+set. The resolver option `--changed-deps` has a separate code path. Run
 `make test-live-sets` on a Gentoo host to check the local result. This
 difference concerns package manager behavior outside the PMS.
+
+### Does the resolver flag behave the same way?
+
+We changed one dependency class per package in a disposable root. Three
+controls covered unchanged metadata, an inactive USE condition, and a saved
+slot binding. Every package stayed at version 1.
+
+| Pretend request | Arise | Portage 3.0.83-r2 | pkgcore 0.12.51 |
+| --- | --- | --- | --- |
+| `@changed-deps` | 3 direct matches | Empty set | Unknown set |
+| `-puD --changed-deps --with-bdeps=n @world` | 3 rebuilds | Same 3 | Unknown flag |
+| `-puD --changed-deps --with-bdeps=y @world` | 5 rebuilds | Same 5 | Unknown flag |
+
+Both resolvers picked up the RDEPEND, IDEPEND, and PDEPEND changes. Enabling
+build dependencies added the DEPEND and BDEPEND changes. Neither selected
+a control. The ordinary deep update scheduled no work in either tool.
+On this fixture, the empty set problem is specific to Portage’s named set.
+
+Run `make compare-changed-deps` with emerge and pmerge installed. The
+[comparison](../../scripts/compare_changed_deps.py) checks Arise against
+the expected package names and prints the other tools’ results so a future
+change in behavior is visible.
 
 ## USE choices
 

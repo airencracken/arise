@@ -97,7 +97,7 @@ var (
 	emptytree                = flag.Bool("emptytree", false, "-e, rebuild entire tree as if empty")
 	reinstall                = flag.Bool("reinstall", false, "force reinstall of already-installed packages")
 	changedUse               = flag.Bool("changed-use", false, "reinstall when USE flags changed")
-	changedDeps              = flag.Bool("changed-deps", false, "reinstall when DEPENDs changed")
+	changedDeps              = flag.Bool("changed-deps", false, "reinstall when active dependencies changed")
 	dynamicDeps              = flag.Bool("dynamic-deps", true, "use current ebuild dependencies for installed packages")
 	newuse                   = flag.Bool("newuse", false, "-N, rebuild when USE flags changed")
 	keepGoing                = flag.Bool("keep-going", false, "continue on errors")

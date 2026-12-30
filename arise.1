@@ -298,7 +298,9 @@ Force reinstall of already-installed packages.
 Reinstall when USE flags differ from current settings.
 .TP
 \fB\-\-changed-deps\fR
-Reinstall when dependency specifications have changed.
+Reinstall when dependencies change under the installed USE flags.
+Ignore recorded slot bindings. With \fB\-\-with\-bdeps=n\fR, compare only
+RDEPEND, IDEPEND, and PDEPEND.
 .TP
 \fB\-\-noreplace\fR
 Do not reinstall the exact same version if already installed.
@@ -1366,8 +1368,8 @@ line in a regular file under /etc/portage/sets for a local set.
 Saved local sets protect members during depclean. Check @selected-sets
 if a missing, cyclic, or dynamic selection prevents cleanup.
 Use @changed-subslot, @downgrade, and @unavailable to compare installed
-slots with visible indexed recipes. Inspect @changed-deps for RDEPEND
-and PDEPEND changes at installed versions. The @golang-rebuild and
+slots with visible indexed recipes. Inspect @changed-deps for RDEPEND,
+IDEPEND, and PDEPEND changes at installed versions. The @golang-rebuild and
 @rust-rebuild sets use default build dependencies.
 In the dashboard press m for members, Enter to explore, b for binaries,
 or o for overlays. Enter on @unavailable or @downgrade opens its members.

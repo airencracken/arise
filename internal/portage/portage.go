@@ -1725,6 +1725,23 @@ func ParsePackageLicenseRules(path string) ([]PackageUseRule, error) {
 	return rules, nil
 }
 
+// AcceptedLicensesFor combines the profile and user baseline with package
+// exceptions. An explicitly empty group must not become unrestricted.
+func (cfg *Config) AcceptedLicensesFor(cpv, slot, repo string) []string {
+	if cfg == nil {
+		return nil
+	}
+	policy := append(slices.Clone(cfg.ACCEPT_LICENSE), cfg.PackageLicensesFor(cpv, slot, repo)...)
+	if len(policy) == 0 {
+		return nil
+	}
+	expanded := ExpandLicenseGroups(policy, cfg.LicenseGroups)
+	if len(expanded) == 0 {
+		return []string{"-*"}
+	}
+	return expanded
+}
+
 func (cfg *Config) PackageLicensesFor(cpv, slot, repo string) []string {
 	if cfg == nil {
 		return nil

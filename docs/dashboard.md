@@ -112,7 +112,7 @@ stop cleanup. Use `arise sets @selected-sets` to check the expansion.
 | To investigate | Run |
 | --- | --- |
 | A provider whose best visible recipe changes subslot | `arise sets @changed-subslot` |
-| Runtime or post-merge dependency changes at the exact installed version | `arise sets @changed-deps` |
+| Runtime, install-time, or post-merge dependency changes at the exact installed version | `arise sets @changed-deps` |
 | Installed slots ahead of visible recipes | `arise sets @downgrade` |
 | Installed slots without a visible recipe | `arise sets @unavailable` |
 | Default Go or Rust build dependencies | `arise sets @golang-rebuild` or `arise sets @rust-rebuild` |

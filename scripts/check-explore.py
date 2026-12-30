@@ -214,6 +214,8 @@ def check_overlay_plan(lab, root):
     for pkg in ("alpha-0", "lost-1", "bravo-1"):
         for key, value in {"EAPI": "8", "SLOT": "0", "repository": "extra", "CONTENTS": ""}.items():
             write(root / "var/db/pkg/app-misc" / pkg / key, value + "\n")
+    # Same installed version, with only the install-time dependency removed.
+    write(root / "var/db/pkg/app-misc/lost-1/IDEPEND", "app-misc/bravo\n")
     cli(["/arise", "index"], 0)
     args = ["/arise", "--json", "overlays", "--without", "extra"]
     def snapshot():
@@ -264,6 +266,11 @@ def check_overlay_plan(lab, root):
     cli([*args, "--fetch"], 1)
     assert "master" in cli(["/arise", "overlays", "--without", "gentoo"], 1)
     base = lab["isolated_command"](root, Path("arise-tui").resolve()) + ["--setenv", "TERM", "xterm-256color", "/arise"]
+    changed = ["sets", "@changed-deps"]
+    assert "=app-misc/lost-1" in cli(["/arise", *changed], 0)
+    result = json.loads(cli(["/arise", "--json", *changed], 0))
+    assert result["items"][0]["data"]["members"] == ["=app-misc/lost-1"], result
+    interact(base + ["sets", "--tui", "@changed-deps"], [(b"@changed-deps", b"m"), (b"lost-1", b"q")])
     interact(base + ["overlays", "--tui", "extra"], [(b"configured", b"p"), (b"Impact summary", b"q")])
     interact(base + ["sets", "--tui", "@laptop"], [
         (b"@laptop", b"m"), (b"app-misc/alpha", b"v"), (b"alpha-0", b"d"),
