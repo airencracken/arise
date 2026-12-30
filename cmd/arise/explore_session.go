@@ -35,6 +35,9 @@ type buildCost struct {
 }
 
 type explorePlan struct {
+	Keyword       string `json:"package_accept_keywords,omitempty"`
+	conflicts     []resolve.ConflictDetail
+	deferred      bool
 	costs         []buildCost
 	Verified      bool         `json:"verified"`
 	ElapsedMS     int64        `json:"elapsed_ms"`
@@ -108,7 +111,11 @@ func (s *exploreSession) solve(ctx context.Context, draft useDraft) explorePlan 
 	return s.solveTargets(ctx, []string{s.target}, draft)
 }
 
-func (s *exploreSession) solveTargets(ctx context.Context, targets []string, draft useDraft) (p explorePlan) {
+func (s *exploreSession) solveTargets(ctx context.Context, targets []string, draft useDraft) explorePlan {
+	return s.solveConfig(ctx, targets, s.withDraft(draft))
+}
+
+func (s *exploreSession) solveConfig(ctx context.Context, targets []string, cfg resolve.ResolveConfig) (p explorePlan) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	start := time.Now()
@@ -121,12 +128,12 @@ func (s *exploreSession) solveTargets(ctx context.Context, targets []string, dra
 	if err := ctx.Err(); err != nil {
 		return explorePlan{Problem: err.Error()}
 	}
-	cfg := s.withDraft(draft)
 	result, err := resolve.ResolveContext(ctx, s.graph, targets, cfg)
 	if result != nil {
 		p.choices = result.Install
 		p.Warnings = slices.Clone(result.Warnings)
 		if result.DeferredUpdates != nil {
+			p.deferred = true
 			p.Warnings = append([]string{result.DeferredUpdates.Summary()}, p.Warnings...)
 		}
 	}
@@ -135,9 +142,12 @@ func (s *exploreSession) solveTargets(ctx context.Context, targets []string, dra
 		p.Problem = ctx.Err().Error()
 	case result != nil && len(result.Conflicts) > 0:
 		p.Problem = strings.Join(result.Conflicts, " | ")
+		if result.Incomplete == nil {
+			p.conflicts = result.ConflictDetails
+		}
 	case err != nil:
 		p.Problem = err.Error()
-	case result == nil || !result.Verified:
+	case result == nil || result.Incomplete != nil || !result.Verified:
 		p.Problem = "Resolver could not verify this plan"
 	}
 	if p.Problem != "" {
@@ -174,13 +184,17 @@ type useChoice struct {
 func exploreChoices(base explorePlan, target string) [][]useChoice {
 	var groups [][]useChoice
 	for _, a := range base.choices {
+		flags := a.UseFlags
+		if a.ConfiguredUseFlags != nil {
+			flags = a.ConfiguredUseFlags
+		}
 		var choices []useChoice
 		for _, raw := range strings.Fields(a.IUse) {
 			name := strings.TrimLeft(raw, "+-")
 			if name == "" {
 				continue
 			}
-			c := useChoice{repo: a.Repository, key: useEdit{actionScope(a), name}, on: a.UseFlags[name]}
+			c := useChoice{repo: a.Repository, key: useEdit{actionScope(a), name}, on: flags[name]}
 			switch {
 			case a.MaskedUseFlags[name]:
 				c.lock = "masked"

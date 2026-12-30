@@ -2,6 +2,14 @@
 
 **Make easy things trivial. Make hard things possible.**
 
+## Next · Interactive resolution
+
+Start with verified USE fixes and per-recipe keyword comparisons. Then
+make depclean interactive, show the cost of each flag, follow dependencies
+in both directions, and compare alternative drafts side by side. Keep every
+experiment reproducible from the CLI. The [design notes](docs/planning/INTERACTIVE_RESOLUTION.md)
+cover goal-driven searches, rescue, history, and performance targets.
+
 ## 0.1.10 · Review changes before committing
 
 The [optional dashboard](docs/dashboard.md) lets you try changes,

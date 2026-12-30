@@ -6,6 +6,7 @@ commands and providers are not implemented support claims.
 
 | Work | Constraints |
 |---|---|
+| Interactive resolution | [Conflict choices, keyword trials, and cost comparisons](INTERACTIVE_RESOLUTION.md) |
 | Estimates | [History, uncertainty, parallel ETA and opt-in reporting](BUILD_TIME_ESTIMATION_PLAN.md) |
 | Output | [Plan/progress grammar](PACKAGE_OUTPUT_UX_PLAN.md), [color](COLOR_CONFIGURATION_PLAN.md), [recovery status](JOURNAL_RECOVERY_UX_PLAN.md) |
 | Continuation | [Approval, resume and bounded retries](EXECUTION_RECOVERY_PLAN.md) |

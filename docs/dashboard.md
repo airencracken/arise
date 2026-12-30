@@ -242,6 +242,8 @@ merge history.
 | `n` / `N` | Jump to the next or previous match after accepting |
 | `h` / `l`, `j` / `k` | Switch packages and move between flags |
 | Space | Toggle a flag unless the profile locks it |
+| `f` | Compare verified USE fixes for a blocked preview |
+| `v` | Compare keywords across versions of the requested package |
 | Tab | Switch between USE and the scrollable plan |
 | `u`, `y`, `r` | Undo, redo, or reset |
 | `c` | Cycle a proposed optimization option to append to CFLAGS |
@@ -274,6 +276,42 @@ arise explore media-video/ffmpeg --use=-x265 --plain
 arise --json explore @world --use=media-video/ffmpeg:0:-x265
 arise explore media-video/ffmpeg --use=-x265 --graph dot > plan.dot
 arise explore media-video/ffmpeg --graph mermaid > plan.mmd
+```
+
+### Compare conflict fixes
+
+If a feature requires a disabled dependency flag, press `f`. Use `j/k`
+to compare enabling the dependency flag with disabling the requesting
+feature when both work. Press Enter to try a draft, then `u` to undo.
+Esc cancels the search. Arise checks up to six distinct drafts on demand,
+including REQUIRED_USE alternatives. Each offered plan passes independent
+validation without removals, downgrades, or deferred updates. An empty
+list can mean the conflict needs changes outside the original flag list.
+
+```sh
+arise explore @world --fixes
+arise --json explore media-video/ffmpeg --use=-x265 --fixes
+```
+
+JSON reports `checked`, `limited`, and `fixes`. Each fix includes its
+`changes` and the complete `use_args` to replay with the same target.
+
+### Compare keywords
+
+The package details pane shows keyword changes as you browse. For trials,
+open a package in Explore and press `v`. Move with `j/k` to see keywords
+added or removed since the previous indexed version in the same repository
+and slot. For an eligible testing recipe, press Space to preview accepting
+`~ARCH` on that exact version. Press Space again to restore the original
+preview or Esc to return. Existing USE edits apply to both plans. Arise
+keeps masks and dependency keyword policy in effect. The solver may still
+select another version. The trial never enters Pending or writes a file.
+
+```sh
+arise explore media-video/ffmpeg --keywords
+arise --json explore media-video/ffmpeg --keywords
+# Substitute an exact recipe with a trial_keyword from the list.
+arise explore media-video/ffmpeg --keyword '=media-video/ffmpeg-9.1::gentoo'
 ```
 
 Run `make test-tui` for the tagged CLI and config review tests. Use

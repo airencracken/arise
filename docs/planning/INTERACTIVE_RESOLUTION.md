@@ -1,0 +1,51 @@
+# Interactive resolution
+
+Start with an administrator's question. Show what changes, what stays
+blocked, and how to reproduce the result without the dashboard. See the
+[explorer guide](../dashboard.md#try-the-read-only-plan-explorer) for
+controls and the [punchlist](../../PUNCHLIST.md) for acceptance checks.
+
+## First experiments
+
+- **Can I keep this feature?** Compare enabling the flag on a dependency
+  with disabling the feature on its requester. Try compatible dependency
+  edits together. Include REQUIRED_USE alternatives. A failed search
+  should distinguish a search limit from a lack of eligible edits.
+- **What would accepting testing buy me?** Compare KEYWORDS within a
+  repository and slot. Try one exact version on the local architecture
+  and show the resulting plan. Leave dependencies under existing policy.
+
+Keep trials in memory. Check each suggested fix against the full request
+and independently validate the plan. Exclude removals, downgrades, and
+deferred upgrades from suggested USE fixes. Show warnings and distinguish
+a dropped build from an unmerge. Keep verification separate from approval.
+
+## Next questions
+
+| Question | Proposed interaction |
+|---|---|
+| Can I fix several blockers at once? | Branch from Pending, combine requests and edits, and compare cleared, remaining, and newly introduced conflicts. Keep partial progress visibly unverified. |
+| What can I safely remove? | Toggle packages to retain during depclean. Recompute reachability and show shared dependencies, retained owners, and space saved. |
+| Which flag is expensive? | Show changes in build count, download size, installed space, and estimated time beside flags. Mark missing costs and distinguish serial work from the critical path. |
+| What keeps Qt 5, Python 3.12, X11, or a third LLVM slot installed? | Follow requirements and reverse dependencies to their roots with breadcrumbs, cycle boundaries, and an explanation of each edge. |
+| Which draft should I keep? | Pin two branches beside the current system. Compare effective policy, build order, and risk, then return to either draft. |
+| Can I change profiles or disable an overlay? | Solve against isolated candidate profiles and repository sets. Highlight lost providers and replacements. |
+| Would a binary help? | Compare source, local, and hosted builds, including USE, CFLAGS, and compatibility. Estimate annual savings for switches such as firefox-bin from observed merge history. |
+| How do I get unstuck? | Compare rescue strategies by prerequisites, risks, verification, and rollback. Walk repository history to find intermediate versions, checking each step separately. |
+| What changed before the breakage? | Put repository revisions, configuration changes, transactions, and health checks on one timeline. Mark gaps in the evidence. |
+
+## Search and measurement
+
+Let the operator set hard constraints such as keeping acceleration, x264,
+and x265, avoiding another LLVM slot, or staying on stable keywords. Rank
+verified candidates by the requested objective, such as the fewest edits
+to unblock a world update, fewest builds, shortest estimated elapsed time,
+or smallest footprint. Show tradeoffs and the search budget. A bounded
+search cannot prove a global optimum.
+
+Keep interactive and CLI/JSON previews on the same engine. Move portable
+policy and graph algorithms into gentooling with reusable input and result
+fixtures. Cancel superseded work and reject stale results. Aim for under
+100 ms on common warmed edits. Measure median and tail latency on pinned
+server and desktop inputs, including blocked plans. Track manual edits,
+prompts, and interventions alongside time.

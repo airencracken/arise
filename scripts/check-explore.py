@@ -204,8 +204,62 @@ def check_versions(lab, root, binary):
     print("Exact previews and two-slot install and removal passed in the isolated terminal.")
 
 
+def check_alternatives(lab, root):
+    lab["prepare"](root)
+    app, lib, other, extra = lab["ATOMS"][:4]
+    write, recipe = lab["write"], lab["EBUILD"]
+    repo = root / "var/db/repos/gentoo"
+    write(repo / app / "alpha-1.ebuild", recipe + f'\nIUSE="+video"\nRDEPEND="video? ( {lib}[fast] )"\n')
+    write(repo / lib / "bravo-1.ebuild", recipe + '\nIUSE="fast"\n')
+    write(repo / other / "charlie-2.ebuild",
+          recipe.replace('KEYWORDS="amd64"', 'KEYWORDS="~amd64"') + f'\nRDEPEND="{extra}"\n')
+    binary = Path("arise-tui").resolve()
+    lab["isolated_runner"](root, binary)(["/arise", "index"], 0)
+
+    def snapshot():
+        return {str(p): p.read_bytes()
+                for base in ["etc/portage", "var/lib/portage", "var/db/pkg"]
+                for p in (root / base).rglob("*") if p.is_file()}
+
+    before = snapshot()
+    args = ["/arise", "--json", "explore"]
+    exact = f"={other}-2::gentoo"
+    for path in [binary, Path("arise").resolve()]:
+        run = lab["isolated_runner"](root, path)
+        fixes = json.loads(run([*args, app, "--fixes"], 0))
+        assert [f["builds"] for f in fixes["fixes"]] == [2, 1], fixes
+        for f in fixes["fixes"]:
+            preview = json.loads(run([*args, app, *f["use_args"]], 0))["preview"]
+            assert preview["verified"] and preview["builds"] == f["builds"], preview
+        rows = json.loads(run([*args, other, "--keywords"], 0))["recipes"]
+        assert rows[0]["recipe"] == exact and rows[0]["added"] == ["~amd64"], rows
+        trial = json.loads(run([*args, other, "--keyword", exact], 0))
+        assert trial["baseline"]["actions"][0]["cpv"] == other + "-1", trial
+        assert [a["cpv"] for a in trial["preview"]["actions"]] == [extra + "-1", other + "-2"], trial
+        assert "Trial package.accept_keywords" in run(["/arise", "explore", other, "--keyword", exact], 0)
+        for invalid in ["", "**", other, f"={other}-2::foreign", f"={other}-1::gentoo"]:
+            run([*args, other, "--keyword", invalid], 1)
+        run([*args, other, "--fixes", "--keywords"], 1)
+    base = lab["isolated_command"](root, binary) + ["--setenv", "TERM", "xterm-256color",
+                                                  "/arise", "--pretend", "explore"]
+    interact(base[:-1] + ["search", "--tui", "charlie"], [(b"Added ~amd64", b"q")])
+    interact(base[:-1] + ["search", "--tui", "alpha"], [
+        (b"Parallel checkpoint fixture", b"+P"), (b"Cannot proceed", b"ge"),
+        (b"compare USE fixes", b"f"), (b"Option 1/2", b"\r"),
+        (b"app-misc/bravo:0 fast", b"P"), (b"Review package.use", b"q"),
+        (b"Discard pending", b"y")])
+    interact(base + [app], [(b"compare USE fixes", b"f"), (b"Option 1/2", b"\r"),
+                           (b"package.use", b"u"), (b"compare USE fixes", b"q")])
+    interact(base + [other], [(b"keywords", b"v"), (b"Space tries", b" "),
+                             (b"app-misc/delta-1", b"\x1b"), (b"keywords", b"q")])
+    assert before == snapshot(), "an explorer trial modified the root"
+    print("Verified two conflict alternatives and an exact keyword trial in both builds.")
+
+
 def main():
     lab = runpy.run_path(str(Path(__file__).with_name("check-parallel-resume.py")))
+    with tempfile.TemporaryDirectory() as tmp:
+        check_alternatives(lab, Path(tmp))
     app, extra = lab["ATOMS"][:2]
     write = lab["write"]
     with tempfile.TemporaryDirectory() as tmp:

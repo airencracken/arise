@@ -1414,6 +1414,14 @@ Edit temporary USE changes interactively in the optional
 package names, and USE descriptions. Use Up and Down to preview matches,
 Enter to select, and Esc to cancel. Press n or N to revisit matches.
 Toggle with Space, undo with u, and discard with q.
+On a blocked plan press f or run \fB\-\-fixes\fR to compare verified USE
+changes. Arise tries up to six drafts and excludes removals, downgrades,
+and deferred updates. Use j/k to choose and Enter to try a draft.
+For one package press v or run \fB\-\-keywords\fR to compare keywords
+with the previous version in each slot and repository. Space tries the
+testing keyword for that recipe only. Space again restores the preview.
+Use \fB\-\-keyword\fR \fI=category/package\-version::repository\fR with
+a listed testing recipe for the same read-only trial.
 The c key drafts CFLAGS only.
 Use g and G to jump to the first and last row. On a verified build plan
 without removals, press D for DOT or m for Mermaid to export and exit.
@@ -1425,6 +1433,8 @@ prerequisite order of a verified plan without removals.
 \&./arise\-tui explore media\-video/ffmpeg
 arise explore media\-video/ffmpeg \-\-plain
 arise \-\-json explore media\-video/ffmpeg \-\-use=\-x265
+arise explore @world \-\-fixes
+arise explore media\-video/ffmpeg \-\-keywords
 \&./arise\-tui explore @world \-\-graph dot > plan.dot
 .fi
 .TP

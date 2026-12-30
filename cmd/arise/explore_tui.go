@@ -22,6 +22,9 @@ type experiment struct {
 var optimizations = []string{"", "-O2", "-O3", "-Os", "-Og"}
 
 type explorer struct {
+	keywords *keywordPicker
+	recipes  []keywordChoice
+	fixes    *fixPicker
 	embedded bool
 	terminalTheme
 	ctx                context.Context
@@ -52,7 +55,7 @@ type previewReady struct {
 }
 
 func newExplorer(ctx context.Context, s *exploreSession, groups [][]useChoice, base, next explorePlan, draft useDraft) *explorer {
-	m := &explorer{terminalTheme: preferredTheme(), ctx: ctx, session: s, base: base, next: next, groups: groups, width: 80, height: 24, edits: []experiment{{use: useDraft{}}}}
+	m := &explorer{recipes: s.keywordChoices(), terminalTheme: preferredTheme(), ctx: ctx, session: s, base: base, next: next, groups: groups, width: 80, height: 24, edits: []experiment{{use: useDraft{}}}}
 	if len(draft) > 0 {
 		m.edits = append(m.edits, experiment{use: draft})
 		m.index++
@@ -109,6 +112,13 @@ func (m *explorer) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 			}
 		}
+	case keywordReady:
+		m.receiveKeyword(msg)
+	case fixesReady:
+		if m.fixes == msg.job {
+			m.fixes.cancel()
+			m.fixes.report = &msg.report
+		}
 	case previewReady:
 		if msg.serial == m.serial {
 			m.pending = false
@@ -128,6 +138,12 @@ func (m *explorer) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m *explorer) key(k string) tea.Cmd {
+	if m.keywords != nil {
+		return m.keywordKey(k)
+	}
+	if m.fixes != nil {
+		return m.fixKey(k)
+	}
 	if m.searching && k != "ctrl+c" {
 		m.searchKey(k)
 		return nil
@@ -140,6 +156,18 @@ func (m *explorer) key(k string) tea.Cmd {
 		return nil
 	}
 	switch k {
+	case "v":
+		if !m.pending && len(m.recipes) > 0 {
+			m.keywords = &keywordPicker{rows: m.recipes}
+			for i, recipe := range m.recipes {
+				if recipe.Trial != "" {
+					m.keywords.index = i
+					break
+				}
+			}
+		}
+	case "f":
+		return m.findFixes()
 	case "t":
 		m.cycle()
 	case "ctrl+c", "q", "esc":
@@ -235,6 +263,16 @@ func (m *explorer) refreshDetails() {
 
 type planRow struct{ source, text string }
 
+func wrapPlanRows(lines []string, width int) []planRow {
+	var rows []planRow
+	for _, line := range lines {
+		for _, part := range strings.Split(ansi.Wrap(reportText(line), width, "/"), "\n") {
+			rows = append(rows, planRow{line, part})
+		}
+	}
+	return rows
+}
+
 // Reflow only on a new solve or a resize. Theme and cursor changes
 // need to style only the visible part of a large world plan.
 func (m *explorer) detailRows(width, rows int) []string {
@@ -242,12 +280,7 @@ func (m *explorer) detailRows(width, rows int) []string {
 		return []string{m.warning("Resolving changes...")}
 	}
 	if m.wrapWidth != width {
-		m.wrapped = nil
-		for _, line := range m.details {
-			for _, part := range strings.Split(ansi.Wrap(reportText(line), width, "/"), "\n") {
-				m.wrapped = append(m.wrapped, planRow{line, part})
-			}
-		}
+		m.wrapped = wrapPlanRows(m.details, width)
 		m.wrapWidth = width
 	}
 	m.maxScroll = max(0, len(m.wrapped)-rows)
@@ -270,18 +303,24 @@ func (m *explorer) render() string {
 	if w < 42 || h < 13 {
 		return ansi.Truncate("Resize to 42x13 or larger. q quits", max(0, w), "")
 	}
+	if m.keywords != nil {
+		return m.renderKeywords()
+	}
+	if m.fixes != nil {
+		return m.renderFixes()
+	}
 	if m.help {
 		return m.shortcuts(w, h, "EXPLORE",
 			"h/l  j/k", "Package and flag",
-			"/", "Find flag, package, or text",
-			"n/N", "Next or previous match",
-			"Space", "Toggle unlocked flag",
+			"/  n/N", "Find, next/previous match",
+			"Space", "Toggle flag (* edited)",
+			"f", "Verified fixes when blocked",
+			"v", "Compare recipe keywords",
 			"Tab", "Switch USE and plan",
 			"J/K  g/G", "Page down/up, first/last",
 			"u/y/r", "Undo, redo, reset",
 			"c", "Cycle CFLAGS draft only",
 			"D/m", "Exit with DOT or Mermaid",
-			"*", "Edited in this preview",
 		)
 	}
 	lines := m.header()
@@ -505,9 +544,12 @@ func (m *explorer) footer(flags bool) []string {
 	}
 	if !m.pending && m.next.Problem != "" {
 		lines[0] = m.danger(" Blocked  " + reportText(m.next.Problem))
-		lines[1] = m.muted(" Undo with u or change another flag.")
+		lines[1] = m.terminalKeys("f", "compare USE fixes", "u", "undo")
 	}
 	keys := []string{"?", "help", "/", "find", "q", "quit", "t", m.themeLabel(), "Tab", "pane"}
+	if len(m.recipes) > 0 {
+		keys = append([]string{"v", "keywords"}, keys...)
+	}
 	if m.width >= 79 {
 		keys = append(keys, "Space", "toggle", "u", "undo", "y", "redo")
 	}
@@ -569,29 +611,7 @@ func (m *explorer) impact() string {
 }
 
 func (m *explorer) changes() []string {
-	p := m.next
-	var lines []string
-	diff, err := exploreDiff(m.base, p)
-	if err != nil {
-		lines = append(lines, err.Error())
-	} else if diff != nil {
-		for _, c := range diff.Changes {
-			a := c.After
-			if a == nil {
-				a = c.Before
-			}
-			label := map[string]string{"added": "+ Added", "removed": "- Dropped", "changed": "~ Changed"}[c.Kind]
-			subject := a.Package.CPV
-			if a.Kind == "remove" {
-				subject = "unmerge " + subject
-			}
-			lines = append(lines, strings.TrimSpace(label+"  "+subject+"  "+strings.Join(c.Fields, ", ")))
-		}
-		if len(diff.Changes) == 0 && len(m.draft().use) > 0 {
-			lines = append(lines, "No action changes")
-		}
-	}
-	return lines
+	return planChanges(m.base, m.next, len(m.draft().use) > 0)
 }
 
 func (m terminalTheme) styleDetail(line, part string) string {

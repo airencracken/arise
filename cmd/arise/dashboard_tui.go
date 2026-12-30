@@ -376,7 +376,7 @@ func (m *dashboard) accept(r deskLoaded) tea.Cmd {
 }
 func (m *dashboard) childUpdate(msg tea.Msg) tea.Cmd {
 	if key, ok := msg.(tea.KeyPressMsg); ok && key.String() == "P" {
-		if e, ok := m.child.(*explorer); ok && !e.searching && !e.help && e.draft().opt == 0 {
+		if e, ok := m.child.(*explorer); ok && e.keywords == nil && e.fixes == nil && !e.searching && !e.help && e.draft().opt == 0 {
 			item := pendingItem{target: e.session.target, use: e.draft().use}
 			m.stop()
 			cmd := m.saveRequest(item, false)
@@ -390,7 +390,7 @@ func (m *dashboard) childUpdate(msg tea.Msg) tea.Cmd {
 		back := false
 		switch c := m.child.(type) {
 		case *explorer:
-			back = !c.searching && !c.help
+			back = c.keywords == nil && c.fixes == nil && !c.searching && !c.help
 		case *mergeMonitor:
 			back = c.find == nil && c.chart == nil && c.budget == nil && !c.help
 		}

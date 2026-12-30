@@ -1139,6 +1139,14 @@ and USE descriptions. Use Up and Down to preview matches, Enter to
 select, and Esc to cancel. Press @kbd{n} or @kbd{N} to revisit matches.
 Toggle a USE flag with Space. Compare the
 verified source plans, undo with @kbd{u}, and discard with @kbd{q}.
+On a blocked plan press @kbd{f} or run @option{--fixes} to compare verified
+USE changes. Arise tries up to six drafts and excludes removals, downgrades,
+and deferred updates. Use @kbd{j/k} to choose and Enter to try a draft.
+For one package press @kbd{v} or run @option{--keywords} to compare keywords
+with the previous version in each slot and repository. Space tries the
+testing keyword for that recipe only. Space again restores the preview.
+Use @option{--keyword} @var{=category/package-version::repository} with
+a listed testing recipe for the same read-only trial.
 The @kbd{c} key drafts CFLAGS without changing dependencies or estimates.
 Use @kbd{g} and @kbd{G} to jump to the first and last row. On a verified
 build plan without removals, press @kbd{D} for DOT or @kbd{m} for Mermaid
@@ -1150,6 +1158,8 @@ export the prerequisite order of a verified plan without removals.
 ./arise-tui explore media-video/ffmpeg
 arise explore media-video/ffmpeg --plain
 arise --json explore media-video/ffmpeg --use=-x265
+arise explore @@world --fixes
+arise explore media-video/ffmpeg --keywords
 ./arise-tui explore @@world --graph mermaid > plan.mmd
 @end example
 

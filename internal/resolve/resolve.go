@@ -312,6 +312,9 @@ type PkgAction struct {
 	// NewSlot distinguishes a parallel install from the first install of
 	// this package in the action's root. It does not replace an occupant.
 	NewSlot bool `json:"-"`
+	// ConfiguredUseFlags preserves policy before hypothetical USE changes
+	// on a blocked plan. UseFlags still describes the resolver's candidate.
+	ConfiguredUseFlags map[string]bool `json:"-"`
 	// AlsoReplacesSlot names the old slot at this exact CPV when a
 	// distinct version already occupies the destination slot (PMS 11.1.2).
 	AlsoReplacesSlot     string
@@ -2695,6 +2698,9 @@ func (r *resolver) decorateActionsForDisplay(actions []PkgAction) {
 					continue
 				}
 				stable = r.versionStableKeyword(cpv, candidate)
+				if len(r.useOverrides) != 0 && len(r.useOverrides[r.versionKey(node, candidate)]) != 0 {
+					action.ConfiguredUseFlags = r.baseUseByVersion[candidate]
+				}
 				break
 			}
 		}
@@ -7118,7 +7124,7 @@ func (r *resolver) findMatchingVersionWithUseChanges(node *PkgNode, constraint *
 			})
 		}
 		r.conflictDetails = append(r.conflictDetails, ConflictDetail{
-			Kind: "use-change", Package: node.Atom.CP(), Message: message,
+			Kind: "use-change", Package: node.Atom.CP(), Slot: best.Slot, Message: message,
 			Requirements: []ConflictRequirement{{Atom: constraint.String(), Reason: "dependency of " + requester}},
 			Alternatives: alternatives,
 		})
@@ -7401,7 +7407,7 @@ func (r *resolver) requiredUseConflict(cp string, node *PkgNode, vi *VersionInfo
 		if len(choices) == 1 {
 			msg += "\n" + portageAppendHint("USE settings", "package.use", cp, versionedCP(cp, vi), choices[0])
 		}
-		detail := ConflictDetail{Kind: "required-use", Package: cp, Message: msg}
+		detail := ConflictDetail{Kind: "required-use", Package: cp, Slot: vi.Slot, Message: msg}
 		for _, changes := range choices {
 			detail.Alternatives = append(detail.Alternatives, ConflictAlternative{Kind: "package-use", Package: cp, UseChanges: changes, Summary: "satisfy REQUIRED_USE for " + cp})
 		}

@@ -166,17 +166,7 @@ func deskVersions(cp, repo string, installed []installedVersion) (deskPage, erro
 		}
 		p.summary = "Index unavailable. Showing installed versions only."
 	}
-	// Match the sync summary by preferring a release over live sources.
-	live := func(v *metadata.PackageMetadata) bool {
-		return v.Version == "9999" || slices.Contains(strings.Fields(v.PROPERTIES), "live")
-	}
 	slices.SortStableFunc(versions, func(a, b *metadata.PackageMetadata) int {
-		if live(a) != live(b) {
-			if live(a) {
-				return 1
-			}
-			return -1
-		}
 		if ingest.PreferMetadata(a, b) {
 			return -1
 		}
@@ -185,12 +175,36 @@ func deskVersions(cp, repo string, installed []installedVersion) (deskPage, erro
 		}
 		return 0
 	})
+	history := keywordHistory{}
+	deltas := make(map[*metadata.PackageMetadata]string)
+	for _, v := range slices.Backward(versions) {
+		if !v.Complete() || (repo != "" && v.Repository != repo) {
+			continue
+		}
+		c := history.add(versionTarget(cp, v.Version, v.Repository), v.Repository, v.SLOT, v.KEYWORDS)
+		if c.Previous != "" {
+			deltas[v] = "\n" + c.differences()
+		}
+	}
+	// Prefer releases over live sources only after comparing versions.
+	live := func(v *metadata.PackageMetadata) bool {
+		return v.Version == "9999" || slices.Contains(strings.Fields(v.PROPERTIES), "live")
+	}
+	slices.SortStableFunc(versions, func(a, b *metadata.PackageMetadata) int {
+		if live(a) == live(b) {
+			return 0
+		}
+		if live(a) {
+			return 1
+		}
+		return -1
+	})
 	origins, iuse := p.sortColumn("Repository", false), p.sortColumn("IUSE flags", true)
 	for _, v := range versions {
 		if !v.Complete() || (repo != "" && v.Repository != repo) {
 			continue
 		}
-		text := fmt.Sprintf("%s\n%s\n\n# Recipe\n%s   EAPI %s   Slot %s\n%s\n\n# Keywords\n%s\n\n# IUSE\n%s\n\n# Runtime dependencies\n%s\n\n# Build dependencies\n%s\n%s", v.DESCRIPTION, v.HOMEPAGE, v.Repository, v.EAPI, v.SLOT, v.LICENSE, v.KEYWORDS, v.IUSE, v.RDEPEND, v.DEPEND, v.BDEPEND)
+		text := fmt.Sprintf("%s\n%s\n\n# Recipe\n%s   EAPI %s   Slot %s\n%s\n\n# Keywords\n%s\n\n# IUSE\n%s\n\n# Runtime dependencies\n%s\n\n# Build dependencies\n%s\n%s", v.DESCRIPTION, v.HOMEPAGE, v.Repository, v.EAPI, v.SLOT, v.LICENSE, v.KEYWORDS+deltas[v], v.IUSE, v.RDEPEND, v.DEPEND, v.BDEPEND)
 		origins[len(p.rows)] = sortValue{label: v.Repository}
 		iuse[len(p.rows)] = sortCount(len(strings.Fields(v.IUSE)))
 		r := p.add(v.Version+"::"+v.Repository, v.SLOT, text)

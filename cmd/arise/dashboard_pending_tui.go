@@ -427,7 +427,11 @@ func (m *dashboard) pendingPage() deskPage {
 		if r.interrupted {
 			p.summary = "Install interrupted · Check recovery"
 		}
-		p.add("Cannot proceed", "blocked", r.problem)
+		text := r.problem
+		if !r.interrupted && len(r.targets) == 1 && (r.stage == "install" || r.stage == useStage) {
+			text += "\n\nSelect the install request and press e to explore it. If blocked, press f to compare USE fixes."
+		}
+		p.add("Cannot proceed", "blocked", text)
 		p.refilter()
 		p.cursor = len(p.visible) - 1
 		return p
