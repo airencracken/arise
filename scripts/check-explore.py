@@ -194,6 +194,12 @@ def main():
         before = snapshot()
         preview = json.loads(run(["/arise", "--json", "explore", app, "--use", "extra"], 0))
         cli = lab["isolated_runner"](root, Path("arise").resolve())
+        for runner, status in [(cli, "Dashboard disabled"), (run, "Dashboard enabled")]:
+            for help_args in [["--help"], ["tui", "--help"], ["help", "search"], ["help", "history"],
+                              ["explore", "--help"]]:
+                help_text = runner(["/arise", *help_args], 0)
+                assert status in help_text, (help_args, status, help_text[:500])
+                assert ("USE=tui" in help_text) == (runner is cli)
         compare = json.loads(cli(["/arise", "--json", "explore", app, "--use", "extra"], 0))
         assert compare["preview"]["actions"] == preview["preview"]["actions"]
         assert "Preview 2 builds" in cli(["/arise", "explore", app, "--use", "extra", "--plain"], 0)

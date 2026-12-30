@@ -11,8 +11,10 @@ import (
 	"github.com/airencracken/arise/internal/mergehistory"
 )
 
+const dashboardStatus = "Dashboard disabled. Build sys-apps/arise with USE=tui."
+
 func runDashboard(context.Context, string, []string) int {
-	fmt.Fprintln(os.Stderr, "The dashboard requires USE=tui. For a local build run 'make tui' and './arise-tui tui'.")
+	fmt.Fprintln(os.Stderr, dashboardStatus, "For a local build run 'make tui' and './arise-tui tui'.")
 	return 2
 }
 

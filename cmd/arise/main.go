@@ -534,6 +534,7 @@ func restoreSignalDefaultsAfterCancellation(ctx context.Context, stop func()) {
 func writeUsage(w io.Writer, fs *flag.FlagSet) {
 	fmt.Fprintln(w, "Usage: arise [options] <command> [args...]")
 	fmt.Fprintln(w, "Put global options before the command. Use arise help COMMAND for examples.")
+	fmt.Fprintln(w, dashboardStatus)
 	fmt.Fprintln(w, "\nCommon tasks")
 	fmt.Fprintln(w, "  Find a package        arise search firefox")
 	fmt.Fprintln(w, "  Preview an update     arise --pretend --update --deep @world")

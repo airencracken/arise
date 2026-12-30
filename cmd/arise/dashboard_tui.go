@@ -16,6 +16,8 @@ import (
 	"golang.org/x/term"
 )
 
+const dashboardStatus = "Dashboard enabled. Try arise --pretend tui to review changes."
+
 type screenRequest struct{ name, arg, flag string }
 type deskRow struct {
 	id              string

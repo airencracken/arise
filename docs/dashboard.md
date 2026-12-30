@@ -1,5 +1,6 @@
 # Terminal dashboard
 
+Run `arise help tui` to check whether your build includes the dashboard.
 Try the dashboard in a development checkout with `--pretend` for review only. The default binary
 doesn't link the UI. In source ebuilds that offer the `tui` USE flag,
 enable it and use `arise` in place of `./arise-tui`.

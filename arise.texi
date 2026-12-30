@@ -1032,7 +1032,10 @@ arise alternatives GCC
 @end example
 
 @item tui
-Build the optional dashboard with @code{make tui}. Search with @kbd{/},
+Run @code{arise help tui} to check whether this build includes the dashboard.
+Enable @code{USE=tui} on the source ebuild and run @code{arise --pretend tui}.
+For a local checkout, build with @code{make tui} and use the examples below.
+Search with @kbd{/},
 open with Enter, scroll details with Tab and the arrow keys, and return
 with Esc. Press @kbd{Ctrl+P} to search tools and actions, @kbd{T} to
 preview themes, @kbd{M} to toggle mouse input, and @kbd{q} to quit.
