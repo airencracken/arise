@@ -6,15 +6,6 @@ See the [roadmap](ROADMAP.md) for proposed release themes and the
 See the [release checklist](misc/RELEASE.md) for publication checks and
 the [test reports](docs/audits/README.md) for reproducible results.
 
-## Dashboard release checks
-
-- [ ] **Verify the 0.1.10 release candidate.** Repeat the
-  [offline builds and terminal checks](docs/planning/README.md#system-dashboard)
-  on the final source archive. Reopen a named draft in both builds and
-  compare the proposed actions. Repeat the
-  [interruption and resume rehearsal](docs/testing/RESCUE_LAB.md#resume-a-dashboard-install)
-  with the packaged dashboard before publishing.
-
 See the [deferred dashboard and recovery work](ROADMAP.md#deferred-beyond-0110).
 
 ## Next fixes and validation

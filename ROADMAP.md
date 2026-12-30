@@ -4,10 +4,10 @@
 
 ## 0.1.10 · Review changes before committing
 
-Make the [optional dashboard](docs/dashboard.md) a place to try changes,
-compare their cost, and approve one step at a time. Keep every operation
-available from the CLI. The [release punchlist](PUNCHLIST.md#dashboard-release-checks)
-tracks safety, recovery, packaging, and performance checks.
+The [optional dashboard](docs/dashboard.md) lets you try changes,
+compare their cost, and approve one step at a time. The same operations
+are available from the CLI. See the [release notes](docs/releases/0.1.10.md)
+and the [remaining work](PUNCHLIST.md).
 
 ### Deferred beyond 0.1.10
 

@@ -1,7 +1,7 @@
 # PMS test results
 
-We tested [Arise 0.1.9](https://github.com/airencracken/arise/releases/tag/v0.1.9)
-at [a509c2d](https://github.com/airencracken/arise/tree/a509c2d2a0417bc8be576d2977a18500f02efbb5)
+We tested [Arise 0.1.10](https://github.com/airencracken/arise/releases/tag/v0.1.10)
+at [b4d53de](https://github.com/airencracken/arise/tree/b4d53ded54e082704ab1144adcc2edd5b565d0f1)
 with [Gentooling a83c448](https://github.com/airencracken/gentooling/tree/a83c44802d202a8a7a0340a93e01979edc6809ae)
 for EAPIs 7, 8, and 9.
 The [chapter review](PMS_REVIEW.md#review-prose-by-chapter) is complete.
@@ -36,8 +36,8 @@ Their counts cannot measure a percentage of compliance.
 
 ## World update and rebuild previews
 
-The PMS ordering tests use `--strictness=pms`. Arise 0.1.9 defaults to
-[`portage` ordering](PMS.md#which-mode-these-results-cover). We compared
+The PMS ordering tests use `--strictness=pms`. In the 0.1.9 comparison,
+Arise defaulted to [`portage` ordering](PMS.md#which-mode-these-results-cover). We compared
 both modes with Portage 3.0.83 on the amd64 23.0 split-usr desktop profile
 at Gentoo revision `5e8d5cca04e4d8957394fea48a0f5e61f166d95b`.
 
@@ -321,23 +321,33 @@ for a separate review.
 
 ## Packaging rehearsal
 
-The [publisher](https://github.com/airencracken/arise-release/tree/dee3bc5d6c37b65f7c6bee0c424f309e0ae7f1d4)
-ran the full audit on the pinned commit. We replayed the exported events
-and guest logs separately. Portage tested the source ebuild and installed
-the binary ebuild in an offline Bubblewrap namespace. Portage could not
-create additional nested namespaces inside it.
-
-Arise then [built and installed itself](../../internal/rebuild/self_host_live_test.go)
+The [release tool](https://github.com/airencracken/arise-release/tree/259cb37fbe9a8607558ef6ad7254ca3d9951f1a5)
+checked the pinned commit and both release archives. Portage tested the
+source ebuild and installed the binary ebuild in an offline Bubblewrap
+namespace. Portage could not create additional nested namespaces inside it.
+Arise [built and installed itself](../../internal/rebuild/self_host_live_test.go)
 with `USE=test` in a disposable root. The installed binary reported
-`0.1.9`. The test also checked the completion script and saved environment.
+`0.1.10`. The test also checked the completion script and saved environment.
 
-We previewed `arise -pu sys-apps/arise` with versions 0.1.0 through 0.1.9
-against [overlay commit 0e8f1fe](https://github.com/airencracken/arise-overlay/tree/0e8f1fe8e1fa61300947781d228f581e1fa21c1a)
-and an installed 0.1.6.
-With `sys-apps/arise ~amd64` in `package.accept_keywords`, all ten
-proposed the single upgrade to 0.1.9. With stable keywords alone,
-all ten proposed zero actions. All twenty
-previews reported the same 39 pre-existing dependency findings.
+We tested `arise -pu sys-apps/arise` with eleven versions from 0.1.0
+through 0.1.10 against [overlay commit 8d7980e](https://github.com/airencracken/arise-overlay/tree/8d7980e251421be1f48a3b49f552c23787db7587).
+With 0.1.9 installed, all eleven offered a single upgrade to 0.1.10
+when `sys-apps/arise ~amd64` was accepted. Stable keywords alone produced
+zero actions. All 22 previews reported the same 39 pre-existing dependency
+findings.
+
+### Dashboard checks for 0.1.10
+
+Portage installed all four combinations of the `tui` and `pie` USE flags
+from the GitHub source archive in isolated build directories. Each build
+and the static rescue binary saved a draft. All five agreed on the package
+actions when they reopened each draft, including previews that dropped
+a request. No packages or USE rules changed during those previews.
+
+In a [three-boot rehearsal](../testing/RESCUE_LAB.md#resume-a-dashboard-install),
+we interrupted the dashboard after one package committed. The CLI resumed
+only the remaining install. A separate removal never started. On the
+third boot, the dashboard showed no remaining world updates.
 
 The [rescue launcher checks](../../scripts/rescue_launch.py) ran the
 extracted binary with Python missing, with a broken Python symlink, and

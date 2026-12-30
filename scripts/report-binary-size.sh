@@ -2,7 +2,7 @@
 # Advisory comparison against the last published Linux amd64 static executable.
 binary=${1:-arise}
 arch=${2:-}
-baseline=27963552
+baseline=28307616
 bytes=$(stat -Lc %s -- "$binary") || exit 1
 if [[ ! -f $binary || $bytes == 0 ]]; then
 	printf 'Expected a nonempty regular binary at %s\n' "$binary" >&2
@@ -14,7 +14,7 @@ if [[ $arch != linux/amd64 ]]; then
 	exit 0
 fi
 delta=$((bytes - baseline))
-printf ' (%+d bytes from 0.1.9)\n' "$delta"
+printf ' (%+d bytes from 0.1.10)\n' "$delta"
 if ((delta * 100 > baseline * 5)); then
 	printf 'Warning: static binary grew by more than 5%%. Review the size change before release.\n' >&2
 fi
