@@ -203,6 +203,20 @@ func dashboardRequest(cmd string, args []string) (screenRequest, error) {
 		return r, nil
 	}
 	if cmd != "tui" && len(args) > 0 && args[0] == "--tui" {
+		if cmd == "bugs" {
+			q, machine, err := parseBugs(args[1:])
+			if err != nil {
+				return r, err
+			}
+			if machine {
+				return r, fmt.Errorf("choose either --json or --tui")
+			}
+			if q.All {
+				r.flag = "all"
+			}
+			r.arg = strings.Join(args[1:], "\x00")
+			return r, nil
+		}
 		if cmd == "slots" && len(args) == 3 && args[1] == "--retire" {
 			return screenRequest{name: "retirement", arg: args[2]}, nil
 		}
@@ -597,6 +611,8 @@ func (m *dashboard) confirmKey(k string) tea.Cmd {
 		return nil
 	}
 	switch req.name {
+	case "bugs":
+		return m.open(req)
 	case "draft":
 		return m.reopenDraft(req.arg)
 	case "pending":
@@ -728,6 +744,11 @@ func (m *dashboard) navigatePage(k string) tea.Cmd {
 		if p.request.name == "overlays" {
 			return m.load(p.request, true)
 		}
+	case "A":
+		if p.openBugs() {
+			return m.open(screenRequest{name: "bugs", arg: "--all\x00" + p.request.arg, flag: "all"})
+		}
+		return m.activate(k)
 	case "r":
 		return m.open(p.request)
 	case "n", "N":
@@ -817,6 +838,10 @@ func (m *dashboard) activate(k string) tea.Cmd {
 	for _, a := range r.extra {
 		if a.key != k {
 			continue
+		}
+		if a.target.name == "bugs" {
+			m.confirm = &a.target
+			return nil
 		}
 		if a.target.name == "ack" {
 			if *pretend {

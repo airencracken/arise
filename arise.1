@@ -1272,6 +1272,24 @@ preserves unrelated mtimedb records, and commits through a rollback journal.
 \fBcleanresume\fR is accepted as an alias.
 
 .TP
+\fBbugs\fR [\fB\-\-tui\fR] [\fB\-\-all\fR] [\fB\-\-limit\fR N] \fItarget\fR
+Search public Gentoo Bugzilla by package name or bug number.
+Use \fB\-\-search\fR TEXT for titles or \fB\-\-comments\fR TEXT for comments.
+Show the 20 most recently updated open matches by default.
+Use a limit from 1 to 100 and \fB\-\-all\fR to include closed bugs.
+Bug numbers also find closed reports. Versions rank matches locally.
+In Packages or Versions, press B and confirm to search online.
+.PP
+Put \fB\-\-check\-bugs\fR before install to look up one failed source build.
+The lookup sends only the package name and waits up to four seconds.
+It never sends logs or files a report.
+.EX
+arise bugs sys-apps/portage
+arise bugs \-\-all \-\-comments '@changed-deps'
+arise \-\-json bugs 739908
+.EE
+
+.TP
 \fBbug-report\fR [\fB\-\-output\fR \fIdirectory\fR]
 Create private, reviewable Markdown and versioned JSON diagnostics without
 uploading anything. Optional \fB\-\-archive\fR creates a deterministic

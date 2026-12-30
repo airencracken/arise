@@ -6,7 +6,7 @@ _arise() {
     local cur prev words cword
     _init_completion -n = || return
 
-    local commands="sync index install uninstall unmerge remove select deselect recover rescue query state search installed info inspect profile history audit perl-cleaner python-cleaner maintain bug-report dispatch-conf quickpkg clean depclean prune env-update ldconfig config news preserved-rebuild revdep-rebuild bench doctor plan-diff why simulate solve explore draft tui use alternatives overlays commands libraries sets slots"
+    local commands="sync index install uninstall unmerge remove select deselect recover rescue query state search installed info inspect profile history audit perl-cleaner python-cleaner maintain bugs bug-report dispatch-conf quickpkg clean depclean prune env-update ldconfig config news preserved-rebuild revdep-rebuild bench doctor plan-diff why simulate solve explore draft tui use alternatives overlays commands libraries sets slots"
     local package_sets="@world @system @profile @selected @selected-packages @selected-sets @installed @live-rebuild @module-rebuild @preserved-rebuild @x11-module-rebuild @golang-rebuild @rust-rebuild @changed-subslot @changed-deps @downgrade @unavailable"
 
     local audit_sub="world binary python perl cleanup dependencies plan"
@@ -256,6 +256,22 @@ _arise() {
                 COMPREPLY=($(compgen -W "--package --verbose --json --tui --help" -- "$cur"))
             fi
             ;;
+        bugs)
+            if [[ $prev == --limit || $prev == --search || $prev == --comments ]]; then
+                return 0
+            elif [[ $cur == -* || -z $cur ]]; then
+                local bug_options="--all --limit --search --comments --help"
+                if [[ ${words[2]} != --tui ]]; then
+                    bug_options+=" --json"
+                    if [[ $cword -eq 2 ]]; then
+                        bug_options+=" --tui"
+                    fi
+                fi
+                COMPREPLY=($(compgen -W "$bug_options" -- "$cur"))
+            elif [[ $cur != [0-9]* ]]; then
+                _arise_pkg_atoms "$cur"
+            fi
+            ;;
         sets)
             COMPREPLY=($(compgen -W "--verbose --json --tui --help $package_sets" -- "$cur"))
             ;;
@@ -335,7 +351,7 @@ _arise_flags() {
         --usepkgonly --fetchonly --noreplace --getbinpkg --getbinpkgonly
         --jobs --load-average
         --ask --autounmask-write --backtrack --binpkg-respect-use --buildpkg
-        --buildpkgonly --changed-deps --changed-use --color --progress --compact
+        --buildpkgonly --changed-deps --changed-use --check-bugs --color --progress --compact
         --complete-graph --graph --db --deep --desc --deselect --exact
         --fetchonly --getbinpkg --getbinpkgonly
         --ignore-built-slot-operator-deps --jobs --keep-going --load-average

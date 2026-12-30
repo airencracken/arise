@@ -49,7 +49,8 @@ func (m *dashboard) render() string {
 			"Ctrl+U", "Clear search text",
 			"i", "Filter packages, binaries, repos, news",
 			"f", "Fetch Gentoo overlay catalog",
-			"r", "Refresh from disk",
+			"B", "Search Gentoo bugs for a package",
+			"r", "Refresh current view",
 			"Esc", "Back or clear filter",
 			"t", "Cycle theme",
 		)
@@ -376,6 +377,8 @@ func (m *dashboard) footer() []string {
 
 func (m *dashboard) confirmFooter(line string) []string {
 	switch m.confirm.name {
+	case "bugs":
+		return []string{m.warning(" Search bugs.gentoo.org online?"), " Send only " + m.confirm.flag, " y search   Any other key cancels"}
 	case "draft":
 		return []string{" Open draft " + m.confirm.arg + "?", m.warning(" Replace staged requests? U undoes this."), " y open   Any other key cancels"}
 	case "pending":
@@ -435,6 +438,18 @@ func (m *dashboard) actionKeys() string {
 		}
 		actions = m.terminalKeys("i", label)
 	}
+	if p.openBugs() {
+		actions = m.terminalKeys("A", "include closed online")
+	}
+	// Keep the network action visible even when the rest of the package
+	// shortcuts overflow the footer. The palette still lists every action.
+	if row := p.current(); row != nil {
+		for _, a := range row.extra {
+			if a.target.name == "bugs" {
+				actions += m.terminalKeys(a.key, a.label)
+			}
+		}
+	}
 	if p.request.name == "versions" {
 		if row := p.current(); row != nil {
 			if row.hasRecipe() {
@@ -471,6 +486,9 @@ func (m *dashboard) actionKeys() string {
 			actions += m.terminalKeys("Enter", label)
 		}
 		for _, a := range r.extra {
+			if a.target.name == "bugs" {
+				continue
+			}
 			actions += m.terminalKeys(a.key, a.label)
 		}
 		if ansi.StringWidth(actions)+13 <= w {

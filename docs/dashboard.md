@@ -19,6 +19,19 @@ and the first recommended check. Open System health to see the same
 findings and available build space. Press `r` to repeat the scan. Leaving home
 cancels the check. A failed or incomplete check cannot show Healthy.
 
+## Find Gentoo bugs
+
+In Packages or Versions, press `B` on a package. Check the name shown
+and press `y` to search bugs.gentoo.org for open reports. Any other key
+cancels. In Versions, exact version mentions move to the top of the
+recent results. The version stays local.
+
+Press `A` to repeat an open search online with closed reports included.
+Use `/` to filter downloaded results, `s` to sort, `r` to refresh online,
+and Esc to return. To include closed reports, start with
+`arise bugs --tui --all sys-apps/portage`. The same [Bugzilla searches](bug-report.md)
+work without the dashboard.
+
 ## Review pending changes
 
 Try a change without installing anything.

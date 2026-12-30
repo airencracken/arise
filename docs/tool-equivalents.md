@@ -8,6 +8,7 @@ Check `arise COMMAND --help` for variants.
 
 | Task | Arise command |
 |---|---|
+| Look up open Gentoo bugs online | `arise bugs ATOM` |
 | Inspect Python transitions without running Python | `arise python-cleaner --check` |
 | Check interpreter startup on a trusted system | `arise python-cleaner --check --probe` |
 | Review Perl transition repair modes | `arise help perl-cleaner` |

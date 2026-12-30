@@ -40,6 +40,7 @@ var commandHelp = map[string]commandHelpEntry{
 	"perl-cleaner":      {"arise perl-cleaner <mode> [options]", "Repair packages affected by Perl transitions."},
 	"python-cleaner":    {"arise python-cleaner <--check|--pretend|--fix|--resume> [--probe] [--remove-unavailable]", "Plan or apply validated Python recovery."},
 	"maintain":          {"arise maintain <world|moveinst|merges|resume|vdb> ...", "Run installed-state maintenance operations."},
+	"bugs":              {"arise bugs [--tui] [--all] [--limit N] <category/package[-version]|ID|--search TEXT|--comments TEXT>", "Search public Gentoo Bugzilla by package, bug number, literal title text, or comment text. Searches return the 20 most recently updated open matches by default. Use --all for closed reports too or --limit 1 to 100. A bug number includes closed reports automatically. A version prioritizes exact title matches locally. Comment searches may take a minute. Only the package name, bug number, or explicit text is sent. No logs are uploaded."},
 	"bug-report":        {"arise bug-report [options]", "Create a reviewable local diagnostic bundle."},
 	"plan-diff":         {"arise plan-diff [--json] BEFORE AFTER", "Compare package actions in two saved plans."},
 	"why":               {"arise why [--installed|--keep|--trace|--suggest|--tui] ATOM", "Use --trace for all selection roots, direct dependencies, USE conditions, cycles, and ELF consumers. Try --suggest for a read-only consumer rebuild preview. With --keep, check each installed version separately and look for rebuild or upgrade candidates."},
@@ -68,7 +69,7 @@ var commandOrder = []string{
 	"tui", "commands", "libraries", "use", "alternatives", "sets", "slots", "overlays",
 	"sync", "index", "install", "uninstall", "unmerge", "remove", "select", "recover",
 	"query", "state", "search", "installed", "info", "inspect", "profile", "history", "audit", "perl-cleaner",
-	"python-cleaner", "maintain", "bug-report", "plan-diff", "why", "simulate", "solve", "explore", "draft", "rescue", "doctor", "dispatch-conf", "quickpkg",
+	"python-cleaner", "maintain", "bugs", "bug-report", "plan-diff", "why", "simulate", "solve", "explore", "draft", "rescue", "doctor", "dispatch-conf", "quickpkg",
 	"clean", "depclean", "prune", "env-update", "ldconfig", "config", "news", "deselect",
 	"preserved-rebuild", "revdep-rebuild", "bench",
 }
@@ -120,6 +121,7 @@ func writeCommandHelp(writer io.Writer, command string) bool {
 		fmt.Fprintln(writer, "\nPut global flags before install. Use --ask to confirm changes.")
 		fmt.Fprintln(writer, "  --jobs=N           Build up to N ready packages at a time. Parallel builds can use temporary GPKGs.")
 		fmt.Fprintln(writer, "  --compiler-jobs=N  Share N slots across cooperating Make and Ninja builds.")
+		fmt.Fprintln(writer, "  --check-bugs       Search Gentoo Bugzilla by package name after a source build fails.")
 		fmt.Fprintln(writer, "  --smart-jobs       Use past timings, memory, and CPU to choose ready builds.")
 		fmt.Fprintln(writer, "  --show-estimates   Show timing coverage and estimated completion.")
 		fmt.Fprintln(writer, "  --progress=MODE    Use auto, plain lines, or off.")

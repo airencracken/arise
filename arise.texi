@@ -998,6 +998,26 @@ Audit or transactionally clear Arise resume state and Portage's @code{resume}
 and @code{resume_backup} mtimedb records while preserving unrelated keys.
 @code{cleanresume} is accepted as an alias.
 
+@item bugs [--tui] [--all] [--limit N] @var{target}
+Search public Gentoo Bugzilla by package or bug number. Use
+@option{--search TEXT} for titles or @option{--comments TEXT} for comments.
+The default is the 20 most recently updated open matches. Choose 1 to
+100 with @option{--limit}. Use @option{--all} to include closed reports.
+Looking up a bug number also finds closed reports. Version matching
+happens locally. In Packages or Versions, press @kbd{B} and confirm
+to search online.
+
+@example
+arise bugs sys-apps/portage
+arise bugs --all --comments '@@changed-deps'
+arise --json bugs 739908
+@end example
+
+Put @option{--check-bugs} before @code{install} to check one failed
+source build online. Arise sends the package name, waits up to four
+seconds, and shows up to three possible matches. It never uploads logs
+or files a report.
+
 @item bug-report [--output @var{directory}]
 Create private, reviewable Markdown and versioned JSON diagnostics without
 uploading anything. @option{--archive} adds a deterministic @file{.tar.zst}

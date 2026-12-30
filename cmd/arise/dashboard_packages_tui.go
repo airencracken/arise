@@ -122,6 +122,7 @@ func deskPackages(ctx context.Context, repo string) (deskPage, error) {
 			r.action("L", "libraries", screenRequest{name: "libraries", flag: cp})
 		}
 		r.action("v", "slots", screenRequest{name: "slots", arg: cp})
+		r.bugAction(cp)
 	}
 	p.packageColumns(pkgs, repo)
 	return p, nil
@@ -203,6 +204,7 @@ func deskVersions(cp, repo string, installed []installedVersion) (deskPage, erro
 		r := p.add(v.Version+"::"+v.Repository, v.SLOT, text)
 		r.id = versionTarget(cp, v.Version, v.Repository)
 		r.action("p", "preview", screenRequest{name: "explore", arg: r.id})
+		r.bugAction(cp + "-" + v.Version)
 	}
 	if err != nil {
 		p.overview = p.summary
@@ -239,6 +241,7 @@ func (p *deskPage) addInstalledVersion(cp string, record installedVersion, origi
 		name := scopedPackage(record.version, record.repo)
 		r := p.add(name, "", "No matching indexed recipe. Only the installed record is available.")
 		r.id = target
+		r.bugAction(cp + "-" + record.version)
 	}
 	row := &p.rows[i]
 	row.local = true

@@ -32,6 +32,7 @@ var commandExamples = map[string][]string{
 	"perl-cleaner":      {"arise --pretend perl-cleaner --modules"},
 	"python-cleaner":    {"arise python-cleaner --check", "arise python-cleaner --pretend"},
 	"maintain":          {"arise maintain merges --check", "arise maintain world --check"},
+	"bugs":              {"arise bugs sys-apps/portage", "arise bugs 739908", "arise bugs --all --search changed-deps", "arise --json bugs --all --comments '@changed-deps'", "arise bugs --tui www-client/firefox"},
 	"bug-report":        {"arise bug-report --output arise-bug-report"},
 	"plan-diff":         {"arise plan-diff before.json after.json"},
 	"why":               {"arise why --installed dev-libs/boost", "arise why --keep dev-lang/python:3.12"},

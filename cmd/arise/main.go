@@ -84,6 +84,8 @@ var (
 	// Logging
 	logLevel = flag.String("log-level", "info", "log level: debug, info, warn, error")
 
+	checkBugs = flag.Bool("check-bugs", false, "search Gentoo Bugzilla by package name after a failed source build")
+
 	// Package resolution flags
 	updateMode               = flag.Bool("update", false, "-u, update packages to the best available version")
 	oneshot                  = flag.Bool("oneshot", false, "-1, install without adding to world set")
@@ -348,6 +350,11 @@ func main() {
 	}
 
 	switch cmd {
+	case "bugs":
+		if err := runBugs(commandContext, os.Stdout, cmdArgs, nil); err != nil {
+			fmt.Fprintln(os.Stderr, "bugs:", reportText(err.Error()))
+			os.Exit(1)
+		}
 	case "use", "sets", "slots", "overlays", "alternatives", "commands", "libraries":
 		if err := runBrowse(commandContext, os.Stdout, cmd, cmdArgs); err != nil {
 			fmt.Fprintf(os.Stderr, "%s: %s\n", cmd, reportText(err.Error()))
@@ -691,7 +698,7 @@ func terminalRoute(cmd string, args []string) bool {
 	switch cmd {
 	case "tui":
 		return true
-	case "audit", "why", "solve", "draft", "rescue", "python-cleaner", "perl-cleaner", "use", "alternatives", "sets", "slots", "overlays", "commands", "libraries", "search", "news", "profile", "dispatch-conf", "depclean", "recover", "doctor", "clean":
+	case "bugs", "audit", "why", "solve", "draft", "rescue", "python-cleaner", "perl-cleaner", "use", "alternatives", "sets", "slots", "overlays", "commands", "libraries", "search", "news", "profile", "dispatch-conf", "depclean", "recover", "doctor", "clean":
 		for _, a := range args {
 			if a == "--tui" {
 				return true

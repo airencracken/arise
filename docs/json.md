@@ -31,6 +31,21 @@ arguments and metadata keys can produce repeated rows.
 - Invalid arguments often exit 2. Keep stderr separate from stdout and
   check the exit status of Arise itself when using a pipeline.
 
+## Public Gentoo bugs
+
+`arise --json bugs --all sys-apps/portage` returns [`arise.bugs.v1`](schemas/bugs-v1.schema.json).
+The document contains `query` (kind, text, all, limit), `bugs`, and
+`more`. When `more` is true, the result covers only the most recently
+updated matches up to the requested limit. Each bug includes its ID,
+summary, status, resolution, open state, severity, component, timestamp,
+URL, and `version_match`. That last field indicates an exact package
+version in the title. Treat summaries as untrusted text. An empty
+successful search returns `bugs: []`. A network error exits nonzero.
+
+```sh
+arise --json bugs sys-apps/portage | jq -r '.bugs[] | [.id,.status,.url] | @tsv'
+```
+
 ## Cleanup
 
 `arise --json clean all` returns one report in `results`. The mode is

@@ -22,6 +22,11 @@ func TestCommandCompletion(t *testing.T) {
 	}{
 		{name: "dashboard", words: []string{"arise", "tu"}, want: []string{"tui"}},
 		{name: "system set", words: []string{"arise", "sets", "@sys"}, want: []string{"@system"}},
+		{name: "bug search", words: []string{"arise", "bug"}, want: []string{"bugs", "bug-report"}},
+		{name: "bug comments", words: []string{"arise", "bugs", "--co"}, want: []string{"--comments"}},
+		{name: "bug dashboard", words: []string{"arise", "bugs", "--tu"}, want: []string{"--tui"}},
+		{name: "bug dashboard excludes JSON", words: []string{"arise", "bugs", "--tui", "--js"}},
+		{name: "bug search after failure", words: []string{"arise", "--check-b"}, want: []string{"--check-bugs"}},
 		{name: "slot view", words: []string{"arise", "slots", "--tu"}, want: []string{"--tui"}},
 		{name: "binary plan", words: []string{"arise", "audit", "plan", "--tu"}, want: []string{"--tui"}},
 		{name: "exclude repository", words: []string{"arise", "overlays", "--wi"}, want: []string{"--without"}},

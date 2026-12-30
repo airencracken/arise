@@ -20,6 +20,8 @@ import (
 
 func loadDesk(ctx context.Context, r screenRequest) (deskPage, error) {
 	switch r.name {
+	case "bugs":
+		return deskBugs(ctx, r)
 	case "tui":
 		return deskHome(ctx)
 	case "news":

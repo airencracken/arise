@@ -1321,6 +1321,7 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 				os.Exit(130)
 			}
 			printExecutionErrorWithOptions(os.Stderr, executionErr, *verbose)
+			buildBugHints(commandContext, os.Stderr, executionErr, *checkBugs, nil)
 			os.Exit(1)
 		}
 		orphans := health.report(commandContext, os.Stdout)
