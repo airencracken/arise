@@ -262,7 +262,7 @@ func (m *explorer) refreshDetails() {
 	p := m.next
 	lines := []string{}
 	if p.Problem != "" {
-		lines = append(lines, "Blocked  "+p.Problem)
+		lines = append(lines, "Blocked  "+conflictSummary(p.Problem))
 	}
 	for _, line := range m.draft().use.lines() {
 		lines = append(lines, "package.use  "+line)
@@ -568,7 +568,7 @@ func (m *explorer) footer(flags bool) []string {
 		lines = []string{m.muted(" Plan   j/k scroll   J/K page   Tab back to USE"), m.muted(" Estimates cover known builds only. Times assume a serial build.")}
 	}
 	if !m.pending && m.next.Problem != "" {
-		lines[0] = m.danger(" Blocked  " + reportText(m.next.Problem))
+		lines[0] = m.danger(" Blocked  " + reportText(conflictSummary(m.next.Problem)))
 		lines[1] = m.terminalKeys("f", "compare USE fixes", "u", "undo")
 	}
 	keys := []string{"?", "help", "/", "find", "q", "quit", "t", m.themeLabel(), "Tab", "pane"}

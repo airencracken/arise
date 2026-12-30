@@ -148,3 +148,14 @@ func TestExploreOutputBoundaries(t *testing.T) {
 		t.Fatal("unsafe label")
 	}
 }
+
+func TestExploreBlockedSummary(t *testing.T) {
+	m := testExplorer(t)
+	m.width, m.height = 96, 22
+	m.next.Problem = "Need decoder fast\nTo apply USE settings:\n  printf '...' >> package.use | Missing library\x1b[2J"
+	m.refreshDetails()
+	view := ansi.Strip(m.View().Content)
+	if !strings.Contains(view, "Need decoder fast | Missing library") || strings.Contains(view, "printf") || strings.Contains(view, `\nTo apply`) {
+		t.Fatalf("blocked preview should show the causes without shell instructions: %s", view)
+	}
+}

@@ -2360,10 +2360,22 @@ func TestProtocolVDBMetadataUsesSelectedPackageUSE(t *testing.T) {
 		t.Fatal(err)
 	}
 	request := phaseproto.Request{
-		Env:     map[string]string{"USE": "ssl alsa bluetooth qt6 x264"},
+		Env: map[string]string{
+			"USE": "ssl alsa bluetooth qt6 x264", "CFLAGS": "-O2 -pipe",
+			"CXXFLAGS": "-O3", "LDFLAGS": "-Wl,-O1", "RUSTFLAGS": "-C opt-level=2",
+			"UNRELATED": "private",
+		},
 		Package: phaseproto.PackageIdentity{Slot: "0", Repository: "gentoo"},
 	}
 	metadata := protocolVDBMetadata(eb, ebuildFile, "app-misc", "pkg-1", "ssl verify-sig", map[string]bool{"ssl": true, "test": false, "abi_x86_64": true}, request, nil)
+	for _, key := range []string{"CFLAGS", "CXXFLAGS", "LDFLAGS", "RUSTFLAGS"} {
+		if metadata[key] != request.Env[key] {
+			t.Errorf("lost effective %s: %q", key, metadata[key])
+		}
+	}
+	if _, leaked := metadata["UNRELATED"]; leaked {
+		t.Error("unexpected environment metadata")
+	}
 	if metadata["ARISE_PHASE_ENV_ABI"] != portage.PhaseEnvironmentABI {
 		t.Fatalf("phase environment ABI = %q", metadata["ARISE_PHASE_ENV_ABI"])
 	}

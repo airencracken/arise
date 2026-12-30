@@ -2345,7 +2345,7 @@ func protocolVDBMetadata(eb *ebuild.Ebuild, ebuildFile, category, pf, selectedIU
 	if prefix := request.PathVariables()["EPREFIX"]; prefix != "" {
 		metadata["EPREFIX"] = prefix
 	}
-	for _, name := range []string{"CHOST", "CBUILD", "CTARGET", "ABI"} {
+	for _, name := range []string{"CHOST", "CBUILD", "CTARGET", "ABI", "CFLAGS", "CXXFLAGS", "LDFLAGS", "RUSTFLAGS"} {
 		if value := request.Env[name]; value != "" {
 			metadata[name] = value
 		}

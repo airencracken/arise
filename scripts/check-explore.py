@@ -28,7 +28,10 @@ def interact(command, steps, width=130):
                         delay = deadline - time.monotonic()
                         if delay <= 0 or not select.select([terminal], [], [], delay)[0]:
                             raise RuntimeError(f"waiting for {prompt!r}, last output {output[-1900:]!r}")
-                        chunk = terminal.read(65536)
+                        try:
+                            chunk = terminal.read(65536)
+                        except OSError as exc:
+                            raise RuntimeError(f"terminal read failed before {prompt!r}, last output {output[-1900:]!r}") from exc
                         if not chunk:
                             raise RuntimeError(f"terminal closed before {prompt!r}")
                         output.extend(chunk)
@@ -346,6 +349,31 @@ def check_profile_plan(lab, root):
     print("Profile @world plans, user overrides, blocked results, and dashboard preview passed.")
 
 
+def check_binary_flags(lab, root):
+    lab["prepare"](root)
+    config = root / "etc/portage/make.conf"
+    original = config.read_text()
+    app = lab["ATOMS"][0]
+    cli = lab["isolated_runner"](root, Path("arise").resolve())
+    lab["write"](config, original + 'CFLAGS="-O3"\n')
+    cli(["/arise", "index"], 0)
+    cli(["/arise", "install", app], 0)
+    lab["write"](config, original + 'CFLAGS="-O2"\n')
+    cli(["/arise", "--buildpkgonly", "install", app], 0)
+    assert (root / "var/db/pkg" / (app + "-1") / "CFLAGS").read_text().strip() == "-O3"
+    args = ["audit", "binary", app]
+    text = cli(["/arise", *args], 0)
+    assert 'CFLAGS (installed) "-O3" -> "-O2"' in text, text
+    data = json.loads(cli(["/arise", "--json", *args], 0))
+    candidate, = data["rows"][0]["binaries"]
+    flags, = [s for s in candidate["settings"] if s["name"] == "CFLAGS"]
+    assert (flags["local_basis"], flags["local"], flags["binary"]) == ("installed", "-O3", "-O2"), flags
+    base = lab["isolated_command"](root, Path("arise-tui").resolve())
+    interact(base + ["--setenv", "TERM", "xterm-256color", "/arise", "audit", "binary", "--tui", app],
+             [(b'CFLAGS (installed)', b'q')])
+    print("Installed and cached compiler settings matched in text, JSON, and the dashboard.")
+
+
 def check_versions(lab, root, binary):
     # Distinct slots and files. Exercise the older recipe with a newer one available.
     repo = root / "var/db/repos/gentoo"
@@ -499,6 +527,8 @@ def check_retention(lab, root):
 
 def main():
     lab = runpy.run_path(str(Path(__file__).with_name("check-parallel-resume.py")))
+    with tempfile.TemporaryDirectory() as tmp:
+        check_binary_flags(lab, Path(tmp))
     with tempfile.TemporaryDirectory() as tmp:
         check_alternatives(lab, Path(tmp))
     with tempfile.TemporaryDirectory() as tmp:
