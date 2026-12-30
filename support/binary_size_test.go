@@ -14,7 +14,7 @@ func TestReleaseSizeReport(t *testing.T) {
 	if err := os.WriteFile(path, nil, 0600); err != nil {
 		t.Fatal(err)
 	}
-	const base = 28307616
+	const base = 28811424
 	for _, tc := range []struct {
 		size int64
 		arch string
@@ -26,7 +26,7 @@ func TestReleaseSizeReport(t *testing.T) {
 			t.Fatal(err)
 		}
 		out, err := exec.Command("bash", "../scripts/report-binary-size.sh", path, tc.arch).CombinedOutput()
-		if err != nil || !strings.Contains(string(out), fmt.Sprint(tc.size)) || strings.Contains(string(out), "Warning") != tc.warn || strings.Contains(string(out), "from 0.1.10") != (tc.arch == "linux/amd64") {
+		if err != nil || !strings.Contains(string(out), fmt.Sprint(tc.size)) || strings.Contains(string(out), "Warning") != tc.warn || strings.Contains(string(out), "from 0.1.11") != (tc.arch == "linux/amd64") {
 			t.Fatalf("%+v: %s %v", tc, out, err)
 		}
 	}

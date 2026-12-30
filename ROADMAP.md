@@ -2,7 +2,7 @@
 
 **Make easy things trivial. Make hard things possible.**
 
-## Next · Interactive resolution
+## 0.1.11 · Interactive resolution
 
 [Compare USE fixes across Pending requests](docs/dashboard.md#resolve-conflicts-together),
 [preview flag costs](docs/dashboard.md#preview-flag-costs), inspect keyword differences, and [try keeping packages during depclean](docs/dashboard.md#keep-packages-during-a-cleanup-preview).

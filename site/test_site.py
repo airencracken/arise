@@ -1156,8 +1156,8 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 		self.assertIn("rescue.html", self.pages["commands.html"].links)
 		guide = self.pages["rescue.html"]
 		self.assertIn("sha256sum -c - &amp;&amp;", guide.html)
-		self.assertIn(f"{REPO}/releases/download/v0.1.10/arise-bin-0.1.10-linux-amd64.tar.xz", guide.links)
-		self.assertIn("f1c0012ad9a3d49011bb11806d1012f03ce8ca9b4ea60ed0804ebc9271c4561d arise-bin-0.1.10-linux-amd64.tar.xz", guide.html)
+		self.assertIn(f"{REPO}/releases/download/v0.1.11/arise-bin-0.1.11-linux-amd64.tar.xz", guide.links)
+		self.assertIn("48ec9e49500d8c3ebae51329203a4c0db55cdb8448b624c16d28f9d4d3839fcd arise-bin-0.1.11-linux-amd64.tar.xz", guide.html)
 		# Every copy button on the landing page must be safe for diagnosis.
 		commands = {line for block in home.html.split("<pre><code>")[1:]
 			for line in block.split("</code>")[0].splitlines()}

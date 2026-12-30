@@ -1,7 +1,7 @@
 # PMS test results
 
-We tested [Arise 0.1.10](https://github.com/airencracken/arise/releases/tag/v0.1.10)
-at [b4d53de](https://github.com/airencracken/arise/tree/b4d53ded54e082704ab1144adcc2edd5b565d0f1)
+We tested [Arise 0.1.11](https://github.com/airencracken/arise/releases/tag/v0.1.11)
+at [8a440db](https://github.com/airencracken/arise/tree/8a440dbc0aa63f9fd4827fb520fa01025a88f1e9)
 with [Gentooling a83c448](https://github.com/airencracken/gentooling/tree/a83c44802d202a8a7a0340a93e01979edc6809ae)
 for EAPIs 7, 8, and 9.
 The [chapter review](PMS_REVIEW.md#review-prose-by-chapter) is complete.
@@ -269,7 +269,7 @@ TEST_TIMEOUT=480s GOFLAGS="-race -p=6 -parallel=8 -json" make -s test > events.j
 make test-pms test-interop test-recovery
 ```
 
-The race detector run passed in 93 Go packages with an 8-minute timeout
+The race detector run passed in 94 Go packages with an 8-minute timeout
 per package. The separate guest runs used static test binaries.
 
 Fourteen tests and subtests outside the three suites skipped in the race run.
@@ -327,16 +327,22 @@ source ebuild and installed the binary ebuild in an offline Bubblewrap
 namespace. Portage could not create additional nested namespaces inside it.
 Arise [built and installed itself](../../internal/rebuild/self_host_live_test.go)
 with `USE=test` in a disposable root. The installed binary reported
-`0.1.10`. The test also checked the completion script and saved environment.
+`0.1.11`. The test also checked the completion script and saved environment.
 
-We tested `arise -pu sys-apps/arise` with eleven versions from 0.1.0
-through 0.1.10 against [overlay commit 8d7980e](https://github.com/airencracken/arise-overlay/tree/8d7980e251421be1f48a3b49f552c23787db7587).
-With 0.1.9 installed, all eleven offered a single upgrade to 0.1.10
+We tested `arise -pu sys-apps/arise` with twelve versions from 0.1.0
+through 0.1.11 against [overlay commit 6d6cfe3](https://github.com/airencracken/arise-overlay/tree/6d6cfe3995f97f171e73a81447027675ab13ce88).
+With 0.1.10 installed, all twelve offered a single upgrade to 0.1.11
 when `sys-apps/arise ~amd64` was accepted. Stable keywords alone produced
-zero actions. All 22 previews reported the same 39 pre-existing dependency
+zero actions. All 24 previews reported the same 39 pre-existing dependency
 findings.
 
-### Dashboard checks for 0.1.10
+We repeated the preview with 0.1.10 and 0.1.11 using the host’s six
+repositories, split-usr desktop profile, and package settings. The host
+was mounted read-only with the staged overlay in place of the installed
+checkout. Both versions proposed just the Arise upgrade and kept `tui`
+enabled.
+
+### Dashboard checks for 0.1.11
 
 Portage installed all four combinations of the `tui` and `pie` USE flags
 from the GitHub source archive in isolated build directories. Each build
