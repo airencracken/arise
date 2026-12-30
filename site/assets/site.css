@@ -111,6 +111,7 @@ p { color: var(--text); }
 .recovery details:last-child { padding-bottom: 0; }
 .recovery summary { display: flex; align-items: center; justify-content: space-between; font-size: 19px; font-weight: 640; letter-spacing: -.03em; }
 .recovery summary::after { color: var(--link); }
+.recovery kbd { font: 600 .9em var(--mono); color: var(--ink); background: var(--shade); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: .05em .38em; }
 .recovery pre { margin: 14px 0; }
 .recovery p { margin: 12px 0; }
 .standards { border-top: 1px solid var(--line); }

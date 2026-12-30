@@ -42,6 +42,7 @@ GUIDES = {
 	"tools": ("Tool equivalents", "docs/tool-equivalents.md"),
 	"config": ("Configuration", "docs/configuration-layout.md"),
 	"profile": ("Profiles", "docs/profile-inspection.md"),
+	"dashboard": ("Terminal dashboard", "docs/dashboard.md"),
 	"history": ("Package history", "docs/history.md"),
 	"evidence": ("Compatibility and recovery", "COMPATIBILITY.md"),
 	"pms": ("PMS conformance", "docs/compatibility/PMS.md"),

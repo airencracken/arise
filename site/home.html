@@ -87,7 +87,31 @@ arise doctor deps</code></pre>
 		$replays
 	</div>
 </section>
-<section class="wrap safeguards" id="safety">
+<section class="wrap recovery" id="dashboard">
+	<div>
+		<h2>What would a USE change cost?</h2>
+		<p>In a development checkout, build the optional dashboard with <code>make tui</code>. Start in review mode with <code>./arise-tui --pretend tui</code>.
+		<a href="dashboard.html">Explore the terminal dashboard →</a>
+	</div>
+	<div>
+		<details open>
+			<summary>Compare a build before you commit</summary>
+			<p>In Packages, highlight <code>media-video/ffmpeg</code> and press <kbd>p</kbd>. Search for <code>x265</code>, press Enter, and toggle it with Space. See which dependencies change and how much build time your history can account for.</p>
+			<a href="dashboard.html#try-the-read-only-plan-explorer">Compare plans from the command line →</a>
+		</details>
+		<details>
+			<summary>Review pending changes</summary>
+			<p>Stage installs with <kbd>+</kbd> and removals with <kbd>−</kbd>. Press <kbd>P</kbd> to check the plan. Undo requests with <kbd>U</kbd> and redo them with <kbd>Y</kbd>. Saving USE rules, installing packages, and removing requested packages each require separate approval.</p>
+			<a href="dashboard.html#review-pending-changes">Walk through a review →</a>
+		</details>
+		<details>
+			<summary>Find the packages worth investigating</summary>
+			<p>Press <kbd>i</kbd> in Packages to see what’s installed, then sort by compile time with <kbd>s</kbd>. In News, start with relevant articles and press <kbd>i</kbd> to include the archive.</p>
+			<a href="dashboard.html#watch-a-build">Follow a running build →</a>
+		</details>
+	</div>
+</section>
+<section class="wrap safeguards standards" id="safety">
 	<h2>What if an upgrade gets interrupted?</h2>
 	<div>
 		<p>We interrupted a 242-action workstation upgrade after the first commit. After reboot, the development build matched all 241 remaining actions to the preview and resumed. <a href="rescue-lab.html#resume-a-workstation-upgrade-after-reboot">Check the resume test →</a></p>

@@ -9,6 +9,7 @@ include examples you can use offline.
 | I want to… | Start here |
 | --- | --- |
 | Install Arise or preview a world update | [Installation and first commands](../README.md#install) |
+| Stage package changes or explore USE flags | [Terminal dashboard](dashboard.md) |
 | Translate a familiar Gentoo command | [Tool equivalents](tool-equivalents.md) |
 | Understand a USE flag or profile | [Configuration](configuration-layout.md) and [profiles](profile-inspection.md) |
 | Estimate an update or share compiler jobs | [History and scheduling](history.md) |

@@ -36,6 +36,15 @@ class SiteTests(unittest.TestCase):
 	def setUpClass(cls):
 		cls.pages = {p.name: Page(p) for p in OUT.glob("*.html")}
 
+	def test_dashboard_review(self):
+		home = self.pages["index.html"]
+		self.assertIn("dashboard.html#review-pending-changes", home.links)
+		self.assertIn("./arise-tui --pretend tui", home.html)
+		guide = self.pages["dashboard.html"]
+		self.assertIn("what-gets-applied", guide.ids)
+		for phrase in ("one request", "all matching installed versions", "world entries", "current news"):
+			self.assertIn(phrase, guide.html)
+
 	def test_links_and_fragments_under_project_prefix(self):
 		self.assertIn("index.html", self.pages)
 		for name, page in self.pages.items():

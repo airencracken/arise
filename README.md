@@ -78,8 +78,9 @@ package records and support `--json`. Compare a temporary USE change with
 With the optional terminal build, try `arise explore @world` for read-only
 USE experiments and `arise history --tui` for [live builds and timing
 charts](docs/history.md#watch-merges-and-compare-build-times). From a source
-checkout, run `make tui` and use `./arise-tui`. See the
-[dashboard and remote review guide](docs/planning/README.md#system-dashboard).
+checkout, run `make tui` and try `./arise-tui --pretend tui`. In Packages,
+press `+` or `-` to stage changes and `P` to review them. See the
+[dashboard and remote review guide](docs/dashboard.md).
 
 | Goal | Command |
 | --- | --- |
