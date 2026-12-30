@@ -732,3 +732,25 @@ func TestRebuildSetsWithRevisions(t *testing.T) {
 		t.Errorf("drivers %v %v", x11, err)
 	}
 }
+
+func TestModuleRebuildRejectsIncompleteInventory(t *testing.T) {
+	vdb := t.TempDir()
+	for _, name := range []string{"working", "interrupted"} {
+		dir := filepath.Join(vdb, "sys-fs", name+"-1")
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			t.Fatal(err)
+		}
+		for k, v := range map[string]string{"EAPI": "8", "SLOT": "0", "repository": "gentoo", "INHERITED": "linux-mod-r1", "CONTENTS": "obj /lib/modules/6.12/extra/local.ko hash 1\n"} {
+			if name == "interrupted" && k == "CONTENTS" {
+				continue
+			}
+			if err := os.WriteFile(filepath.Join(dir, k), []byte(v), 0644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	got, err := ExpandSet("@module-rebuild", "/", vdb)
+	if len(got) != 0 || err == nil || !strings.Contains(err.Error(), "interrupted-1/CONTENTS") || !strings.Contains(err.Error(), "doctor vdb") {
+		t.Fatalf("incomplete rebuild plan: %v, %v", got, err)
+	}
+}

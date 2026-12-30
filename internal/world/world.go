@@ -315,8 +315,12 @@ func ExpandSet(setName, root, vdbRoot string) ([]string, error) {
 // VDB ownership and inherited-eclass evidence.
 func expandModuleRebuild(vdbRoot string) ([]string, error) {
 	inventory, err := gentooling.ReadInstalledKernelModules(context.Background(), gentooling.SystemPaths{VDB: vdbRoot},
-		gentooling.InstalledKernelModuleOptions{Integrity: gentooling.AllowPartial})
+		gentooling.InstalledKernelModuleOptions{Integrity: gentooling.RequireComplete})
 	if err != nil {
+		if len(inventory.Issues) > 0 {
+			issue := inventory.Issues[0]
+			return nil, fmt.Errorf("cannot plan @module-rebuild from an incomplete installed database. %s at %q. Run arise doctor vdb before retrying: %w", issue.Message, issue.Path, err)
+		}
 		return nil, fmt.Errorf("world: could not determine module-rebuild packages: %w", err)
 	}
 	atoms := make([]string, 0, len(inventory.Packages))
