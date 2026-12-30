@@ -26,7 +26,7 @@ func runExplore(ctx context.Context, args []string) int {
 type exploreOptions struct {
 	keywords, fixes, machine, interactive bool
 	format, keyword                       string
-	flags                                 []string
+	flags, costs                          []string
 }
 
 func (o *exploreOptions) parse(args []string) error {
@@ -41,6 +41,7 @@ func (o *exploreOptions) parse(args []string) error {
 		o.keyword = value
 		return nil
 	})
+	fs.Func("cost", "compare a USE toggle with the current draft", func(value string) error { o.costs = append(o.costs, value); return nil })
 	fs.BoolVar(&o.fixes, "fixes", false, "check alternative USE drafts")
 	plainText := fs.Bool("plain", false, "print a single text preview")
 	fs.Func("use", "temporary USE change", func(value string) error { o.flags = append(o.flags, value); return nil })
@@ -55,13 +56,13 @@ func (o *exploreOptions) parse(args []string) error {
 		return fmt.Errorf("--keywords lists recipe metadata without USE changes")
 	}
 	modes := 0
-	for _, enabled := range []bool{o.keywords, o.keyword != "", o.format != "", o.fixes} {
+	for _, enabled := range []bool{o.keywords, o.keyword != "", o.format != "", o.fixes, len(o.costs) > 0} {
 		if enabled {
 			modes++
 		}
 	}
 	if modes > 1 {
-		return fmt.Errorf("choose one of --fixes, --keywords, --keyword, or --graph")
+		return fmt.Errorf("choose one of --cost, --fixes, --keywords, --keyword, or --graph")
 	}
 	plain := *plainText
 	o.machine = o.machine || *jsonOutput
@@ -123,6 +124,13 @@ func explore(ctx context.Context, args []string) error {
 	}
 	if ctx.Err() != nil {
 		return ctx.Err()
+	}
+	if len(o.costs) > 0 {
+		report, err := session.compareFlags(ctx, groups, next, draft, o.costs)
+		if err != nil {
+			return err
+		}
+		return report.write(os.Stdout, o.machine)
 	}
 	if o.fixes {
 		report, err := session.checkFixes(ctx, groups, next, draft)

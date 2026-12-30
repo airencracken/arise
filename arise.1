@@ -1415,7 +1415,7 @@ Unknown times prevent a net estimate.
 Saving requires a new name and is disabled in pretend mode.
 Drafts never store approvals or apply changes. Use \fB\-\-json\fR for scripts.
 .TP
-\fBexplore\fR \fIcategory/package\fR | \fB@world\fR [\fB\-\-use\fR \fIflag\fR] [\fB\-\-graph\fR dot|mermaid]
+\fBexplore\fR \fIcategory/package\fR | \fB@world\fR [\fB\-\-use\fR \fIflag\fR] [\fB\-\-cost\fR \fIflag\fR | \fB\-\-graph\fR dot|mermaid]
 Use \fB\-\-plain\fR, \fB\-\-json\fR, or \fB\-\-graph\fR with either build.
 To select an exact recipe, substitute a version from your index in
 \fBarise explore '=media\-video/ffmpeg\-8.1.4::gentoo' \-\-plain\fR.
@@ -1424,8 +1424,15 @@ Edit temporary USE changes interactively in the optional
 package names, and USE descriptions. Use Up and Down to preview matches,
 Enter to select, and Esc to cancel. Press n or N to revisit matches.
 Toggle with Space, undo with u, and discard with q.
+Press b to preview the highlighted flag before toggling it.
+Repeat \fB\-\-cost\fR \fIflag\fR to compare each toggle independently
+against the same draft, including any \fB\-\-use\fR edits.
+For world plans use \fIcategory/package:slot:flag\fR.
+Download and serial merge time changes require complete measurements.
+Missing estimates appear as unknown or null in JSON.
 On a blocked plan press f or run \fB\-\-fixes\fR to compare verified USE
-changes. Arise tries up to six drafts and excludes removals, downgrades,
+changes. Arise can mix provider and requester edits. It tries up to six
+drafts and excludes removals, downgrades,
 and deferred updates. Use j/k to choose and Enter to try a draft.
 For one package press v or run \fB\-\-keywords\fR to compare keywords
 with the previous version in each slot and repository. Space tries the
@@ -1443,6 +1450,7 @@ prerequisite order of a verified plan without removals.
 \&./arise\-tui explore media\-video/ffmpeg
 arise explore media\-video/ffmpeg \-\-plain
 arise \-\-json explore media\-video/ffmpeg \-\-use=\-x265
+arise explore media\-video/ffmpeg \-\-cost x264 \-\-cost x265
 arise explore @world \-\-fixes
 arise explore media\-video/ffmpeg \-\-keywords
 \&./arise\-tui explore @world \-\-graph dot > plan.dot

@@ -264,7 +264,22 @@ def check_alternatives(lab, root):
     interact(base + [other], [(b"keywords", b"v"), (b"Space tries", b" "),
                              (b"app-misc/delta-1", b"\x1b"), (b"keywords", b"q")])
     assert before == snapshot(), "an explorer trial modified the root"
-    print("Verified two conflict alternatives and an exact keyword trial in both builds.")
+    # Force a mixed fix. Disabling video breaks REQUIRED_USE and enabling
+    # Opus introduces an unsatisfied dependency.
+    player = repo / app / "alpha-1.ebuild"
+    provider = repo / audio / "foxtrot-1.ebuild"
+    write(player, player.read_text() + 'REQUIRED_USE="video"\n')
+    write(provider, provider.read_text() + 'RDEPEND="opus? ( app-misc/unavailable )"\n')
+    run(["/arise", "index"], 0)
+    mixed = json.loads(run(["/arise", "--json", "draft", "preview", "pair", "--fixes"], 0))
+    fix, = mixed["fixes"]
+    assert fix["changes"] == [lib + ":0 fast", stream + ":0 -sound"], mixed
+    assert fix["builds"] == 3 and mixed["checked"] <= 6, mixed
+    assert before == snapshot(), "mixed trial modified the root"
+    write(root / "etc/portage/package.use/mixed", "\n".join(fix["changes"]) + "\n")
+    fresh = json.loads(run(["/arise", "--json", "--pretend", "--newuse", "--complete-graph", app, stream], 0))
+    assert sorted(a["cpv"] for a in fresh["actions"]) == sorted(cp + "-1" for cp in (app, lib, stream)), fresh
+    print("Verified flag alternatives, a mixed fix against a fresh plan, and exact keyword trials.")
 
 
 def check_retention(lab, root):
@@ -330,6 +345,13 @@ def main():
         preview = json.loads(run(["/arise", "--json", "explore", app, "--use", "extra"], 0))
         cli = lab["isolated_runner"](root, Path("arise").resolve())
         for runner, status in [(cli, "Dashboard disabled"), (run, "Dashboard enabled")]:
+            comparison = json.loads(runner(["/arise", "--json", "explore", app, "--cost", "extra"], 0))
+            trial, = comparison["trials"]
+            assert trial["delta"]["builds"] == 1 and trial["delta"]["removals"] == 0, trial
+            assert trial["preview"]["actions"] == preview["preview"]["actions"], trial
+            replay = json.loads(runner(["/arise", "--json", "explore", app, *trial["use_args"]], 0))
+            assert replay["preview"]["actions"] == trial["preview"]["actions"], trial
+            assert "-1 build" in runner(["/arise", "explore", app, "--use", "extra", "--cost", "extra"], 0)
             for help_args in [["--help"], ["tui", "--help"], ["help", "search"], ["help", "history"],
                               ["explore", "--help"]]:
                 help_text = runner(["/arise", *help_args], 0)
@@ -353,6 +375,10 @@ def main():
             assert graph == cli(["/arise", "explore", app, "--use", "extra", "--graph", fmt], 0)
             assert graph.startswith(header) and graph.count("->") == 1, graph
             assert app + "-1" in graph and extra + "-1" in graph, graph
+        explorer = lab["isolated_command"](root, binary) + [
+            "--setenv", "TERM", "xterm-256color", "/arise", "--pretend", "explore", app]
+        interact(explorer, [(b"EXPLORE  app-misc/alpha", b"b"), (b"+1 build", b" "),
+                            (b"-1 build", b"q")])
         assert before == snapshot(), "exploration changed state"
         assert preview["package_use"] == [f"{app}:0 extra"]
         assert preview["baseline"]["actions"] == original["actions"]

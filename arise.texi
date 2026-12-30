@@ -1152,8 +1152,15 @@ and USE descriptions. Use Up and Down to preview matches, Enter to
 select, and Esc to cancel. Press @kbd{n} or @kbd{N} to revisit matches.
 Toggle a USE flag with Space. Compare the
 verified source plans, undo with @kbd{u}, and discard with @kbd{q}.
+Press @kbd{b} to preview the highlighted flag. Repeat @option{--cost}
+@var{flag} to compare individual toggles against the same draft, including
+any @option{--use} edits. For world plans use @var{category/package:slot:flag}.
+Arise reports changes in builds, removals, downloads, and serial merge time.
+Incomplete size or history coverage gives an unknown estimate for that
+metric. Blocked and deferred plans have no cost delta.
 On a blocked plan press @kbd{f} or run @option{--fixes} to compare verified
-USE changes. Arise tries up to six drafts and excludes removals, downgrades,
+USE changes. Arise can mix provider and requester edits. It tries up to six
+drafts and excludes removals, downgrades,
 and deferred updates. Use @kbd{j/k} to choose and Enter to try a draft.
 For one package press @kbd{v} or run @option{--keywords} to compare keywords
 with the previous version in each slot and repository. Space tries the
@@ -1171,6 +1178,7 @@ export the prerequisite order of a verified plan without removals.
 ./arise-tui explore media-video/ffmpeg
 arise explore media-video/ffmpeg --plain
 arise --json explore media-video/ffmpeg --use=-x265
+arise explore media-video/ffmpeg --cost x264 --cost x265
 arise explore @@world --fixes
 arise explore media-video/ffmpeg --keywords
 ./arise-tui explore @@world --graph mermaid > plan.mmd

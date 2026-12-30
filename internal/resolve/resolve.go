@@ -7618,6 +7618,9 @@ func (r *resolver) buildResult() (*ResolveResult, error) {
 	if !r.config.UnsortedDisplay {
 		install = SortByDeps(install, r.graph)
 	}
+	// A partial plan can already contain speculative USE changes. Preserve
+	// configured values and profile locks for conflict previews too.
+	r.decorateActionsForDisplay(install)
 	uninstall := mapToSlice(r.toUninstall)
 	verification := VerificationIncomplete
 	if r.config.NoDeps {

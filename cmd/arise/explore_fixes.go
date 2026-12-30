@@ -74,20 +74,27 @@ func fixDraft(groups [][]useChoice, original, changes useDraft) (useDraft, []str
 	if maps.Equal(d, original) {
 		return nil, nil, false
 	}
+	return d, d.args(), true
+}
+
+func (d useDraft) args() []string {
 	args := []string{}
 	for _, rule := range d.rules() {
 		for _, flag := range rule.Flags {
 			args = append(args, "--use="+rule.Atom+":"+flag)
 		}
 	}
-	return d, args, true
+	return args
 }
 
-// Only combine dependency requirements. REQUIRED_USE alternatives can be
-// mutually exclusive, and contradictory assignments have no combined draft.
-func combinedDependencyEdits(ctx context.Context, groups [][]useChoice, details []resolve.ConflictDetail, kind string) useDraft {
-	combined := useDraft{}
-	count := 0
+// A dependency may be satisfied at the provider or avoided at the
+// requester. REQUIRED_USE alternatives stay separate from this search.
+type dependencyEdit struct {
+	provider, requester useDraft
+}
+
+func dependencyChoices(ctx context.Context, groups [][]useChoice, details []resolve.ConflictDetail) []dependencyEdit {
+	var choices []dependencyEdit
 	for _, detail := range details {
 		if ctx.Err() != nil {
 			return nil
@@ -95,26 +102,39 @@ func combinedDependencyEdits(ctx context.Context, groups [][]useChoice, details 
 		if detail.Kind != "use-change" {
 			continue
 		}
+		var pair dependencyEdit
 		for _, a := range detail.Alternatives {
-			if a.Kind != kind {
-				continue
+			switch {
+			case a.Kind == "package-use" && pair.provider == nil:
+				pair.provider = fixEdits(groups, detail, a)
+			case a.Kind == "requester-use" && pair.requester == nil:
+				pair.requester = fixEdits(groups, detail, a)
 			}
-			edits := fixEdits(groups, detail, a)
-			if len(edits) == 0 {
-				continue
-			}
-			count++
-			for key, enabled := range edits {
-				if prev, ok := combined[key]; ok && prev != enabled {
-					return nil
-				}
-				combined[key] = enabled
-			}
-			break
+		}
+		if pair.provider != nil || pair.requester != nil {
+			choices = append(choices, pair)
 		}
 	}
-	if count < 2 {
-		return nil
+	return choices
+}
+
+// Split the ordered conflicts at a series of boundaries in both directions.
+// Endpoints give the two uniform strategies. A one-sided choice always uses
+// its available edit. Never let an assignment overwrite a contradictory one.
+func combinedDependencyEdits(choices []dependencyEdit, split int, providerFirst bool) useDraft {
+	combined := useDraft{}
+	for i, pair := range choices {
+		edit := pair.provider
+		preferProvider := (i < split) == providerFirst
+		if edit == nil || !preferProvider && pair.requester != nil {
+			edit = pair.requester
+		}
+		for key, enabled := range edit {
+			if prev, ok := combined[key]; ok && prev != enabled {
+				return nil
+			}
+			combined[key] = enabled
+		}
 	}
 	return combined
 }
@@ -166,11 +186,26 @@ func (s *exploreSession) checkTargetFixes(ctx context.Context, groups [][]useCho
 		}
 		out.Fixes = append(out.Fixes, useFix{Summary: summary, Changes: changes.lines(), UseArgs: args, Builds: p.Builds, Warnings: p.Warnings, draft: d})
 	}
-	if combined := combinedDependencyEdits(ctx, groups, current.conflicts, "package-use"); len(combined) > 0 {
-		try("Satisfy dependency flags together", combined)
-	}
-	if combined := combinedDependencyEdits(ctx, groups, current.conflicts, "requester-use"); len(combined) > 0 {
-		try("Disable the requesting features together", combined)
+	if choices := dependencyChoices(ctx, groups, current.conflicts); len(choices) >= 2 {
+		try("Prefer dependency flags", combinedDependencyEdits(choices, len(choices), true))
+		try("Prefer changing requesting features", combinedDependencyEdits(choices, len(choices), false))
+		// Preserve room for diagnostics when either strategy already worked.
+		if len(out.Fixes) == 0 {
+			splits := 0
+			for i := 1; i < len(choices) && !out.Limited && ctx.Err() == nil; i++ {
+				if prev := choices[i-1]; prev.provider == nil || prev.requester == nil {
+					continue
+				}
+				splits++
+				if splits > maxFixTrials {
+					out.Limited = true
+					break
+				}
+				for _, providerFirst := range []bool{true, false} {
+					try("Mix dependency and requester flags", combinedDependencyEdits(choices, i, providerFirst))
+				}
+			}
+		}
 	}
 	for _, detail := range current.conflicts {
 		for _, a := range detail.Alternatives {

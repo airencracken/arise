@@ -22,6 +22,7 @@ type experiment struct {
 var optimizations = []string{"", "-O2", "-O3", "-Os", "-Og"}
 
 type explorer struct {
+	cost     costBrowser
 	keywords *keywordPicker
 	recipes  []keywordChoice
 	fixes    *fixPicker
@@ -67,6 +68,9 @@ func newExplorer(ctx context.Context, s *exploreSession, groups [][]useChoice, b
 func (m *explorer) draft() experiment { return m.edits[m.index] }
 
 func (m *explorer) schedule() tea.Cmd {
+	m.cost.stop()
+	m.cost.labels = nil
+	m.cost.last = nil
 	if m.cancel != nil {
 		m.cancel()
 	}
@@ -112,6 +116,15 @@ func (m *explorer) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 			}
 		}
+	case costReady:
+		if m.cost.job == msg.job {
+			m.cost.stop()
+			if m.cost.labels == nil {
+				m.cost.labels = map[useEdit]costLabel{}
+			}
+			m.cost.labels[msg.job.key] = msg.label
+			m.cost.last = &msg
+		}
 	case keywordReady:
 		m.receiveKeyword(msg)
 	case fixesReady:
@@ -132,9 +145,12 @@ func (m *explorer) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.findChoices()
 		}
 	case tea.KeyPressMsg:
-		return m, m.key(msg.String())
+		if cmd := m.key(msg.String()); cmd != nil {
+			m.cost.stop()
+			return m, cmd
+		}
 	}
-	return m, nil
+	return m, m.previewCost()
 }
 
 func (m *explorer) key(k string) tea.Cmd {
@@ -156,6 +172,11 @@ func (m *explorer) key(k string) tea.Cmd {
 		return nil
 	}
 	switch k {
+	case "b":
+		if len(m.groups) > 0 {
+			m.detail = false
+			m.cost.active = !m.cost.active
+		}
 	case "v":
 		if !m.pending && len(m.recipes) > 0 {
 			m.keywords = &keywordPicker{rows: m.recipes}
@@ -229,6 +250,9 @@ func (m *explorer) editDraft(k string) tea.Cmd {
 		m.index++
 	}
 	if !maps.Equal(prev.use, m.draft().use) {
+		if (k == "space" || k == " ") && m.swapCost() {
+			return nil
+		}
 		return m.schedule()
 	}
 	return nil
@@ -314,7 +338,7 @@ func (m *explorer) render() string {
 			"h/l  j/k", "Package and flag",
 			"/  n/N", "Find, next/previous match",
 			"Space", "Toggle flag (* edited)",
-			"f", "Verified fixes when blocked",
+			"b  f", "Flag costs, conflict fixes",
 			"v", "Compare recipe keywords",
 			"Tab", "Switch USE and plan",
 			"J/K  g/G", "Page down/up, first/last",
@@ -388,13 +412,7 @@ func (m *explorer) toggleFlag(use useDraft) useDraft {
 	if c.lock != "" {
 		return use
 	}
-	edit := maps.Clone(use)
-	if _, ok := edit[c.key]; ok {
-		delete(edit, c.key)
-	} else {
-		edit[c.key] = !c.on
-	}
-	return edit
+	return use.toggle(c)
 }
 
 func (m *explorer) compilerDraft() string {
@@ -427,7 +445,11 @@ func (m *explorer) header() []string {
 	} else {
 		lines = append(lines, m.planLine("Preview", m.next, true))
 	}
-	return append(lines, m.muted(" CFLAGS draft only  ")+reportText(m.compilerDraft()))
+	lines = append(lines, m.muted(" CFLAGS draft only  ")+reportText(m.compilerDraft()))
+	if m.showCosts() {
+		lines = append(lines, m.costLines()...)
+	}
+	return lines
 }
 
 func (m *explorer) columns(label, builds, removals, size, duration string) string {
@@ -509,6 +531,9 @@ func (m *explorer) flagRow(i, rows int, flags bool, width int) string {
 	if c.lock != "" {
 		text += "  " + c.lock
 	}
+	if l, ok := m.cost.labels[c.key]; ok && m.showCosts() && ansi.StringWidth(text)+len(l.badge)+10 <= width {
+		text = terminalCell(text, width-8-len(l.badge)) + l.badge
+	}
 	if idx == m.row && flags {
 		return m.selected(terminalCell(">"+marker[1:]+state+text, width))
 	}
@@ -549,6 +574,13 @@ func (m *explorer) footer(flags bool) []string {
 	keys := []string{"?", "help", "/", "find", "q", "quit", "t", m.themeLabel(), "Tab", "pane"}
 	if len(m.recipes) > 0 {
 		keys = append([]string{"v", "keywords"}, keys...)
+	}
+	if flags {
+		costLabel := "costs"
+		if m.cost.active {
+			costLabel = "hide costs"
+		}
+		keys = append([]string{"b", costLabel}, keys...)
 	}
 	if m.width >= 79 {
 		keys = append(keys, "Space", "toggle", "u", "undo", "y", "redo")

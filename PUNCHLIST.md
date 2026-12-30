@@ -10,13 +10,11 @@ See the [deferred dashboard and recovery work](ROADMAP.md#deferred-beyond-0110).
 
 ## Next fixes and validation
 
-- [ ] **Try mixed USE fixes in [interactive resolution](docs/planning/INTERACTIVE_RESOLUTION.md).**
-  Cover a pair of blockers that requires enabling one provider flag and
-  disabling one requesting feature. Keep the trial budget visible and
-  compare results with independent CLI previews.
-- [ ] **Show the cost of toggling a USE flag.** Compare build count,
-  download size, and merge time. Separate unknown costs and cancelled
-  previews from zero-cost changes.
+- [ ] **Trace dependencies in both directions.** Follow a package to
+  the selections keeping it installed. Preserve USE conditions, shared
+  library edges, and cycle boundaries in CLI and dashboard output.
+- [ ] **Compare two saved drafts.** Show which actions, policy choices,
+  and costs differ. Recheck both against the same system snapshot.
 
 - [ ] **Refresh the performance evidence after this pass.** Recheck plan
   parity and recovery outcomes on pinned inputs, profile the slow cases,

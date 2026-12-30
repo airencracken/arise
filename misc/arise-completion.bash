@@ -259,7 +259,7 @@ _arise() {
             COMPREPLY=($(compgen -W "list show save preview --fixes --without --remove --use @world" -- "$cur"))
             ;;
         explore)
-            COMPREPLY=($(compgen -W "--use --fixes --keywords --keyword --graph --json --plain @world" -- "$cur"))
+            COMPREPLY=($(compgen -W "--use --cost --fixes --keywords --keyword --graph --json --plain @world" -- "$cur"))
             ;;
         solve)
             COMPREPLY=($(compgen -W "--keep --no-removals --no-downgrades --minimize-rebuilds --prefer-binary @world" -- "$cur"))

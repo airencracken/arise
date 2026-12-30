@@ -162,7 +162,7 @@ func (r pendingFixes) summary() string {
 	if r.Problem == "" {
 		return "The combined preview is already verified."
 	}
-	text := fmt.Sprintf("%d verified options from %s", len(r.Fixes), reportCount(r.Checked, "trial"))
+	text := reportCount(len(r.Fixes), "verified option") + " from " + reportCount(r.Checked, "trial")
 	if r.Limited {
 		text += " (search limit reached)"
 	}

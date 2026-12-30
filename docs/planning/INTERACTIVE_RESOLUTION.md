@@ -14,6 +14,9 @@ controls and the [punchlist](../../PUNCHLIST.md) for acceptance checks.
 - **What would accepting testing buy me?** Compare KEYWORDS within a
   repository and slot. Try one exact version on the local architecture
   and show the resulting plan. Leave dependencies under existing policy.
+- **Which flag is expensive?** [Preview a flag](../dashboard.md#preview-flag-costs)
+  against the current draft. Check the build count, download size, and
+  serial merge estimate. Keep unknown costs visible.
 - **Can I fix several blockers at once?** [Compare USE fixes in Pending](../dashboard.md#resolve-conflicts-together)
   or run `arise draft preview NAME --fixes`. Inspect remaining conflicts and
   newly introduced ones. Try a verified option and recheck the entire queue.
@@ -30,7 +33,7 @@ a dropped build from an unmerge. Keep verification separate from approval.
 
 | Question | Proposed interaction |
 |---|---|
-| Which flag is expensive? | Show changes in build count, download size, installed space, and estimated time beside flags. Mark missing costs and distinguish serial work from the critical path. |
+| How much time and space would this save? | Compare installed space and the build critical path with the serial estimate. |
 | What keeps Qt 5, Python 3.12, X11, or a third LLVM slot installed? | Follow requirements and reverse dependencies to their roots with breadcrumbs, cycle boundaries, and an explanation of each edge. |
 | Which draft should I keep? | Pin two branches beside the current system. Compare effective policy, build order, and risk, then return to either draft. |
 | Can I change profiles or disable an overlay? | Solve against isolated candidate profiles and repository sets. Highlight lost providers and replacements. |

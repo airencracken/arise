@@ -5,9 +5,8 @@
 ## Next · Interactive resolution
 
 [Compare USE fixes across Pending requests](docs/dashboard.md#resolve-conflicts-together),
-inspect keyword differences, and [try keeping packages during depclean](docs/dashboard.md#keep-packages-during-a-cleanup-preview).
-Next, show the cost of each flag, follow dependencies in both directions,
-and compare drafts side by side. Keep every experiment reproducible
+[preview flag costs](docs/dashboard.md#preview-flag-costs), inspect keyword differences, and [try keeping packages during depclean](docs/dashboard.md#keep-packages-during-a-cleanup-preview).
+Next, follow dependencies in both directions and compare drafts side by side. Keep every experiment reproducible
 from the CLI. The [design notes](docs/planning/INTERACTIVE_RESOLUTION.md)
 cover goal-driven searches, rescue, history, and performance targets.
 

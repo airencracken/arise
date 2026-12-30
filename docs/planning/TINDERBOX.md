@@ -29,6 +29,21 @@ installation, trust policy, rollback, and local fallback.
 | Private builder | Requested CPU and ABI, queue and build estimates, cache eligibility, and signer |
 | Hosted service | The same evidence plus privacy scope, price, quota, and sharing policy |
 
+## Choose test builds
+
+Use [independent flag trials](../dashboard.md#preview-flag-costs) to shortlist
+builds on a pinned worker. For example, run
+`arise --json explore media-video/ffmpeg --cost x264 --cost x265`.
+Each trial includes the exact USE arguments to replay and the resulting
+actions. Two trials can change different dependencies at the same cost.
+
+Record the repository revisions, profile, installed state, compiler settings,
+and distfile cache separately. Replay each candidate in an isolated root
+and compare observed build time and downloads with the forecast. Preserve
+unknown estimates. Budget extra tests for pairs of flags whose effects
+interact. The preview alone cannot establish that a build succeeds or
+authorize submitting a job.
+
 ## Build request and receipt
 
 1. Resolve locally. Pin repositories, profile parents, ebuilds, inherited

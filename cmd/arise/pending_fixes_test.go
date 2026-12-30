@@ -110,3 +110,42 @@ func TestPendingFixesCancelledWithEdits(t *testing.T) {
 		t.Fatalf("cancelled preview reported %v after %d trials", err, report.Checked)
 	}
 }
+
+func TestPendingOnlyMixedFixWorks(t *testing.T) {
+	s, set := blockedPair(t)
+	// The player must keep video. The audio provider cannot enable opus.
+	for _, v := range s.graph.Packages["cat/player"].Versions {
+		v.RequiredUse = "video"
+	}
+	for _, v := range s.graph.Packages["cat/audio"].Versions {
+		v.Rdepend = "opus? ( cat/unavailable )"
+	}
+	var r pendingReview
+	if err := r.collect(set); err != nil {
+		t.Fatal(err)
+	}
+	base := s.solveTargets(t.Context(), r.targets, nil)
+	choice, err := draftChoice(exploreChoices(base, ""), "cat/codec:2", "fast", "fast")
+	if err != nil || choice.on {
+		t.Fatal("partial plan exposed a hypothetical edit as configured", choice, err)
+	}
+	result, err := r.searchFixes(t.Context(), s, set)
+	if err != nil || len(result.Fixes) != 1 || result.Checked > maxFixTrials {
+		t.Fatalf("wanted one combined fix: %+v %v", result, err)
+	}
+	f := result.Fixes[0]
+	next, err := f.Draft.requests()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var replay pendingReview
+	if err := replay.collect(next); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(f.Changes, []string{"cat/codec:2 fast", "cat/stream:0 -sound"}) || !replay.use[useEdit{"cat/player:0", "debug"}] || !slices.Equal(r.later, replay.later) {
+		t.Fatal(f)
+	}
+	if p := s.solveTargets(t.Context(), replay.targets, replay.use); !p.Verified || p.Builds != 3 {
+		t.Fatal(p.Problem, p.Builds)
+	}
+}

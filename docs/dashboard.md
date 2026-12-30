@@ -283,6 +283,7 @@ merge history.
 | `n` / `N` | Jump to the next or previous match after accepting |
 | `h` / `l`, `j` / `k` | Switch packages and move between flags |
 | Space | Toggle a flag unless the profile locks it |
+| `b` | Show or hide the cost of toggling the highlighted flag |
 | `f` | Compare verified USE fixes for a blocked preview |
 | `v` | Compare keywords across versions of the requested package |
 | Tab | Switch between USE and the scrollable plan |
@@ -319,13 +320,43 @@ arise explore media-video/ffmpeg --use=-x265 --graph dot > plan.dot
 arise explore media-video/ffmpeg --graph mermaid > plan.mmd
 ```
 
+### Preview flag costs
+
+Press `b`, then pause on a flag. The preview shows what enabling or
+disabling it would change compared with your **current draft**. Signed
+numbers beside visited flags show the change in build count. A dropped
+build leaves the installed package alone. Removals appear separately.
+
+Press Space to try the change. The most recent verified trial can be
+toggled both ways immediately. Other comparisons refresh as you browse
+the new draft. Profile locks prevent trials. A blocked trial leaves
+the current draft untouched.
+
+```sh
+arise explore media-video/ffmpeg --cost x264 --cost x265
+arise --json explore media-video/ffmpeg --use=-x265 --cost x264
+arise --json explore @world --cost media-video/ffmpeg:0:x265
+```
+
+Repeated `--cost` options run independent trials. Use `--use` for edits
+shared by all trials. For `@world`, name a package in the original plan.
+Use the slot to distinguish versions. JSON includes the baseline, each
+trial's replayable `use_args`, the resulting preview, and a signed `delta`.
+
+Downloads reflect cached files. Serial merge time uses package history,
+so it cannot predict how a flag changes the compile time of a single
+package. Missing coverage gives `unknown` for that metric (`null` in
+JSON). Blocked or deferred plans have no cost delta.
+
 ### Compare conflict fixes
 
 If a feature requires a disabled dependency flag, press `f`. Use `j/k`
 to compare enabling the dependency flag with disabling the requesting
 feature when both work. Press Enter to try a draft, then `u` to undo.
 Esc cancels the search. Arise checks up to six distinct drafts on demand,
-including REQUIRED_USE alternatives. Each offered plan passes independent
+including REQUIRED_USE alternatives. When neither provider edits nor
+requester edits solve the conflicts together, Arise tries a mix of both.
+The search is bounded. Each offered plan passes independent
 validation without removals, downgrades, or deferred updates. An empty
 list can mean the conflict needs changes outside the original flag list.
 
