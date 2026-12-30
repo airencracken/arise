@@ -22,9 +22,15 @@ and the [remaining work](PUNCHLIST.md).
 
 ### Deferred beyond 0.1.10
 
-- **SSH application server.** Keep using [an existing SSH login](docs/dashboard.md#remote-review).
-  Revisit a dedicated service when we have a concrete recovery case and
-  a design for authentication, privilege boundaries, and lost connections.
+- **Remote rescue from a Maize initramfs.** Explore a Charmbracelet Wish
+  server behind an opt-in `wish` USE flag requiring `tui`. A machine that
+  cannot start its normal SSH daemon could expose the Arise rescue dashboard
+  before switching to the installed root. Keep the local console usable.
+  Require explicit activation, a trusted host identity, and operator public
+  keys. Start with read-only inspection of a selected mounted root. Exclude
+  shells, forwarding, and command execution. Test authorization failures,
+  disconnects, and shutdown before switch-root in a disposable VM. Keep
+  [existing SSH access](docs/dashboard.md#remote-review) for running hosts.
 - **Interactive dependency graphs.** Keep DOT and Mermaid export. Prototype
   navigation on a large plan with cycles and shared dependencies before
   committing to an in-terminal renderer.
