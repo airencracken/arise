@@ -44,15 +44,58 @@ Run `arise doctor linkage` to check the installed files.
 See the [terminal dashboard guide](../dashboard.md) for pending changes,
 remote review, the read-only plan explorer, and build history.
 
+### Time to a visible plan
+
+Run `make build tui`, then `python3 -B scripts/bench-dashboard.py --runs 7`
+on Gentoo with Bubblewrap, Python 3.11 or newer, and pyte. Pass `--cli`
+and `--tui` with paths to test packaged binaries. The
+[benchmark](../../scripts/bench-dashboard.py) drives a real terminal in a
+disposable root with 128 installed packages and eight dependency chains.
+It checks the displayed package order against a fresh CLI plan and compares
+DOT exports byte for byte at 120×30 and 42×13.
+
+Median milliseconds on amd64 with Go 1.27.5, comparing `d0927f0` with
+`b2e8521` on December 29, 2026. Startup includes the sandbox and a new
+process. The filesystem cache stayed warm. These synthetic plans exercise
+the UI and resolver together. They do not predict a live world update.
+
+| Operation | Samples per build | Before | After |
+| --- | ---: | ---: | ---: |
+| Start dashboard and show installed count | 7 | 39 | 38 |
+| Open explorer with 65 builds | 7 | 67 | 65 |
+| Enable a flag and show 129 builds | 35 | 92 | 92 |
+| Restore the original 65 builds | 28 | 10 | 10 |
+| Stage 128 requests in a burst and open Pending | 7 | 304 | 187 |
+| Refresh Pending with `r` | 7 | 203 | 75 |
+
+Keep the 120 ms delay for rapid queue edits. Opening Pending wakes the
+waiting preview. Explicit refresh and stage completion start a fresh
+preview immediately. Late results cannot replace a newer review.
+
 ## Packaging measurements
 
-With Go 1.27.5 on amd64, the stripped static binary measured 26.92 MiB
-by default and 28.86 MiB with the UI. The default build excludes Bubble
-Tea and Lip Gloss. DOT and Mermaid export for depclean uses plain text
-in both builds. Interactive editing requires the UI build.
+Keep the dashboard optional. The source ebuild adds 14 linked Go modules
+with `USE=tui` (53 versus 39), including Bubble Tea and Lip Gloss. No
+additional shared libraries are required. The static executables also
+ran without a host dynamic loader. Both builds include CLI previews and
+DOT and Mermaid export. Check the installed feature with `arise help tui`.
+
+Portage built `b2e8521` with the staged `arise-release` template
+`259cb37` on amd64 with Go 1.27.5. Each build used local source and
+vendor archives, a separate build directory, and a network-isolated
+namespace. Run `ebuild FILE clean install` for each combination with
+`info -test` and check the files under `image/` after stripping.
+Installed size includes the manual, Info, completions, and package docs.
+
+| USE | Executable (bytes) | Installed (MiB) |
+| --- | ---: | ---: |
+| `-pie -tui` | 28,232,192 | 27.00 |
+| `-pie tui` | 30,444,304 | 29.11 |
+| `pie -tui` | 30,846,504 | 29.50 |
+| `pie tui` | 33,226,552 | 31.76 |
 
 Go vendors dependencies across build tags. The shared compressed vendor
-archive measured 2.63 MB after excluding one upstream test fixture
+archive measured 2.62 MB after excluding one upstream test fixture
 before manifest generation. The previous archive measured 2.26 MB.
 Use `make test-vendor-artifact` to compare two archives and run the
 default suite and tagged CLI and config review tests offline.

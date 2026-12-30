@@ -16,10 +16,10 @@ the [test reports](docs/audits/README.md) for reproducible results.
 - [x] [Interrupt a dashboard transaction in a disposable guest](docs/testing/RESCUE_LAB.md#resume-a-dashboard-install). Recover
   from the CLI, verify the journal and world selections, then reopen the
   dashboard and check that the plan reflects completed work.
-- [ ] Build the source ebuild offline with and without `tui`. Check the
+- [x] Build the source ebuild offline with and without `tui`. Check the
   default and static rescue builds, feature discovery, and the installed
   help. Record installed size and dependency costs.
-- [ ] **L05 — Evaluate the optional terminal UI.** Measure cold start,
+- [x] **L05 — Evaluate the optional terminal UI.** Measure cold start,
   repeated flag toggles, and large pending queues on pinned inputs.
   Compare long repair plans with the CLI, test a narrow terminal, and
   check that a slow solve cannot overwrite a newer preview. Record the
