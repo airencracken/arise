@@ -187,19 +187,57 @@ configuration-root options. Exit status is 0 for a successful comparison,
 including when differences exist, 1 for inspection/output failure, and 2 for
 invalid arguments. Failures do not emit a partial report.
 
-Gentooling owns profile evaluation, discovery, comparison, and source provenance;
-Arise adapts repository configuration and renders its versioned report documents.
-Comparison loads both profiles with the same evaluator as `show`. It isolates
-profile contributions, leaves the active selection and configuration untouched,
-and does not plan rebuilds or perform a profile migration. Gentooling loads
-selected profile directories directly. Files
-outside supported report policy remain listed for each side.
+## Preview an update under another profile
 
-Targeted `why` queries are not implemented yet.
+Choose a selector from `arise profile list`. For example, on amd64 you can
+check a split-usr desktop profile before deciding whether to switch.
 
-Gentooling's `ExplainVariable` API additionally exposes the expression, expansion,
-and before/after value for each inherited assignment. `ExplainPolicy` preserves
-policy contributions, including those later removed. Its profile-scoped effective
-configuration reuses package USE and visibility evaluators for flag decisions and
-mask reasons. Arise's existing `--explain` output retains ordered contributions;
-the richer variable trace is available through the library API.
+```sh
+candidate=gentoo:default/linux/amd64/23.0/split-usr/desktop
+arise profile diff "$candidate"
+arise profile why PYTHON_TARGETS "$candidate"
+arise profile plan "$candidate"
+arise --json profile plan "$candidate" >profile-plan.json
+```
+
+Use `diff` to see inherited repository defaults. Use `why VARIABLE` to trace
+one global value from the active profile or supply a selector to inspect
+another. Each profile assignment shows its source, expression, expansion,
+and result. Check the final lines for local configuration and accepted
+environment overrides. An empty string and an unset variable are distinct.
+For package-specific USE decisions, check the package in the plan.
+
+`plan` needs the resolver index. It runs two source previews of `@world`
+with update, deep, new USE, and complete graph checks. Both use the same
+installed graph, world selections, local configuration, and invocation
+environment. Each uses its own profile policy and system set. Arise checks
+both results independently and rejects a comparison if it detects changed
+inputs. The active profile link stays untouched.
+
+- **Added** means the candidate plan includes an extra action. **Dropped**
+  means the candidate no longer needs that action. Only an explicit
+  **unmerge** removes a package.
+- **Changed** can include different USE flags or prerequisite edges. Cost
+  differences stay unknown if either plan lacks size or timing data.
+- **Blocked** names the side that failed. Arise withholds the comparison
+  and exits 1. Resolve the cause and retry. Avoid applying a candidate's
+  suggestions to the active system without reviewing their impact.
+
+The dashboard offers the same checks. In `arise profile --tui`, press `p`
+on a profile for its plan. Press Enter and then `w` on a changed variable
+to compare global values and inspect either trace.
+
+Only advertised profiles for the active architecture qualify for a plan.
+Even a verified plan cannot establish migration safety. Read migration
+news and check the toolchain, ABI, init system, and filesystem layout
+before switching. In particular, a solver cannot move files for a merged
+`/usr` transition.
+
+### Machine-readable results
+
+The [variable trace](schemas/profile-why-v1.schema.json) and
+[plan comparison](schemas/profile-plan-v1.schema.json) support `--json`.
+A blocked plan retains both outcomes with null `diff` and `delta`.
+Use `actions_sha256` to compare ordered actions across runs. It excludes
+timings and cannot authorize a transaction. These commands exit 0 on
+success, 1 on inspection or resolution failure, and 2 for usage errors.

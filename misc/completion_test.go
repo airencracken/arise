@@ -69,7 +69,7 @@ func TestCommandCompletion(t *testing.T) {
 		{name: "simulation modes", words: []string{"arise", "simulate", "--"}, want: []string{"--remove", "--enable-use", "--disable-use"}},
 		{name: "solver constraints", words: []string{"arise", "solve", "--no"}, want: []string{"--no-removals", "--no-downgrades"}},
 		{name: "plan diff modes", words: []string{"arise", "plan-diff", "--"}, want: []string{"--json"}},
-		{name: "profile commands", words: []string{"arise", "profile", ""}, want: []string{"show", "list", "diff", "--help"}},
+		{name: "profile commands", words: []string{"arise", "profile", ""}, want: []string{"show", "list", "diff", "why", "plan", "--help"}},
 		{name: "history command", words: []string{"arise", "hist"}, want: []string{"history"}},
 		{name: "world audit", words: []string{"arise", "audit", "w"}, want: []string{"world"}},
 		{name: "world ranking", words: []string{"arise", "audit", "world", "--sort", ""}, want: []string{"time", "indirect", "deps", "size", "compile", "rebuild", "review"}},
@@ -102,6 +102,8 @@ func TestCommandCompletion(t *testing.T) {
 		{name: "history stats layout", words: []string{"arise", "history", "stats", "--format", ""}, want: []string{"default"}},
 		{name: "history options", words: []string{"arise", "history", "stats", "--"}, want: []string{"--log", "--since", "--until", "--kind", "--limit", "--utc", "--format", "--json", "--help"}},
 		{name: "profile list options", words: []string{"arise", "profile", "list", "--"}, want: []string{"--all", "--json", "--help"}},
+		{name: "profile plan options", words: []string{"arise", "profile", "plan", "--"}, want: []string{"--json", "--help"}},
+		{name: "profile why options", words: []string{"arise", "profile", "why", "--"}, want: []string{"--json", "--help"}},
 		{name: "profile diff options", words: []string{"arise", "profile", "diff", "--"}, want: []string{"--explain", "--json", "--help"}},
 	}
 	for _, test := range tests {

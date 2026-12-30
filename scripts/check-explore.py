@@ -196,6 +196,59 @@ def check_dashboard(lab, root, binary):
     print("Pending USE edits, installs, removals, and world previews passed in the isolated terminal.")
 
 
+def check_profile_plan(lab, root):
+    lab["prepare"](root)
+    app, extra, system = lab["ATOMS"][:3]
+    write = lab["write"]
+    repo = root / "var/db/repos/gentoo"
+    profiles = repo / "profiles"
+    write(profiles / "profiles.desc", "amd64 local stable\namd64 other stable\n")
+    write(profiles / "other/parent", "../local\n")
+    write(profiles / "other/eapi", "8\n")
+    write(profiles / "other/make.defaults", 'USE="extra"\n')
+    write(profiles / "other/packages", f"*{system}\n")
+    write(repo / app / "alpha-1.ebuild",
+          lab["EBUILD"] + f'\nIUSE="extra"\nRDEPEND="extra? ( {extra} )"\n')
+    world = root / "var/lib/portage/world"
+    write(world, app + "\n")
+    config = root / "etc/portage"
+    link = config / "make.profile"
+    selected = os.readlink(link)
+    cli = lab["isolated_runner"](root, Path("arise").resolve())
+    cli(["/arise", "index"], 0)
+    args = ["/arise", "--json", "profile", "plan", "gentoo:other"]
+    trace = json.loads(cli(["/arise", "--json", "profile", "why", "USE", "gentoo:other"], 0))
+    assert trace["schema"] == "arise.profile-why.v1" and trace["effective"] == "extra", trace
+    assert trace["steps"][-1]["source"]["path"].endswith("/other/make.defaults"), trace
+    cli(["/arise", "profile", "why"], 2)
+    report = json.loads(cli(args, 0))
+    assert report["schema"] == "arise.profile-plan.v1" and report["delta"]["builds"] == 2, report
+    assert report["before"]["builds"] == 1 and report["after"]["builds"] == 3, report
+    assert report["delta"]["estimated_serial_merge_seconds"] is None, report
+    assert report["before"]["actions_sha256"] != report["after"]["actions_sha256"]
+    text = cli(["/arise", "profile", "plan", "gentoo:other"], 0)
+    assert "+extra" in text and extra in text and system in text and f"dependency of {app}" in text, text
+    same = json.loads(cli([*args[:-1], "gentoo:local"], 0))
+    assert not same["diff"]["changes"] and same["after"]["actions_sha256"] == report["before"]["actions_sha256"]
+    cli(args[:-1], 2)
+    cli([*args[:-1], "gentoo:unknown"], 1)
+    base = lab["isolated_command"](root, Path("arise-tui").resolve()) + ["--setenv", "TERM", "xterm-256color", "/arise"]
+    interact(base + ["profile", "--tui"], [(b"active", b"j"), (b"extra", b"p"), (b"+2 builds", b"q")])
+    interact(base + ["profile", "--tui"], [(b"active", b"j"), (b"extra", b"\r"),
+             (b"Profile inputs only", b"j"), (b"trace setting", b"w"), (b"Global value", b"q")])
+    write(config / "package.use/preview", f"{app} -extra\n")
+    overridden = json.loads(cli(args, 0))
+    assert overridden["delta"]["builds"] == 1 and overridden["before"]["builds"] == 1, overridden
+    write(profiles / "other/package.mask", system + "\n")
+    blocked = json.loads(cli(args, 1))
+    assert blocked["before"]["verified"] and not blocked["after"]["verified"], blocked
+    assert blocked["after"]["problem"] and blocked["delta"] is None and blocked["diff"] is None, blocked
+    assert os.readlink(link) == selected and world.read_text() == app + "\n"
+    assert (config / "package.use/preview").read_text() == f"{app} -extra\n"
+    assert not list((root / "var/db/pkg").glob("*/*"))
+    print("Profile @world plans, user overrides, blocked results, and dashboard preview passed.")
+
+
 def check_versions(lab, root, binary):
     # Distinct slots and files. Exercise the older recipe with a newer one available.
     repo = root / "var/db/repos/gentoo"
@@ -353,6 +406,8 @@ def main():
         check_alternatives(lab, Path(tmp))
     with tempfile.TemporaryDirectory() as tmp:
         check_retention(lab, Path(tmp))
+    with tempfile.TemporaryDirectory() as tmp:
+        check_profile_plan(lab, Path(tmp))
     app, extra = lab["ATOMS"][:2]
     write = lab["write"]
     with tempfile.TemporaryDirectory() as tmp:

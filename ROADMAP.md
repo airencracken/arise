@@ -28,9 +28,9 @@ and the [remaining work](PUNCHLIST.md).
 - **Interactive dependency graphs.** Keep DOT and Mermaid export. Prototype
   navigation on a large plan with cycles and shared dependencies before
   committing to an in-terminal renderer.
-- **Full profile migration simulation.** Expand the profile comparison into
-  an isolated solve against the proposed profile. Compare rebuilds, removals,
-  and blockers without changing the active profile.
+- **Full profile migration simulation.** Extend the [profile plan](docs/profile-inspection.md#preview-an-update-under-another-profile)
+  with checks for filesystem layout, ABI transitions, and required migration
+  steps. Rehearse those steps on disposable roots before offering execution.
 - **Persistent CFLAGS edits.** Keep compiler experiments session-local until
   we can show the exact configuration diff, preserve inherited settings,
   and undo a change.

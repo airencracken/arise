@@ -918,6 +918,21 @@ is 0 on success, including differences, 1 on inspection/output failure, and 2
 for invalid arguments. Put flags before profile operands.
 
 .TP
+\fBprofile why\fR [\fB\-\-json\fR] VARIABLE [REPO:PROFILE]
+Trace one global variable through inherited assignments, local configuration,
+and accepted environment overrides. Omit the profile for the active selection.
+For example, run \fBarise profile why PYTHON_TARGETS\fR.
+.TP
+\fBprofile plan\fR [\fB\-\-json\fR] REPO:PROFILE
+Compare @world source updates with the active profile and a same-architecture
+candidate from \fBarise profile list\fR. Both previews include local overrides
+and check the complete graph. A dropped action leaves the plan. Only unmerge
+removes a package. A blocked side suppresses the comparison and returns 1.
+Check migration instructions separately. The active profile stays unchanged.
+.EX
+arise profile plan gentoo:default/linux/amd64/23.0/split\-usr
+.EE
+.TP
 \fBinstalled\fR [\fIinspection-option\fR] [\fIargument\fR]
 List or inspect installed packages. Inspection options include
 \fB\-\-owner\fR, \fB\-\-contents\fR, \fB\-\-uses\fR, \fB\-\-size\fR,

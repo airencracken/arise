@@ -7,6 +7,10 @@ controls and the [punchlist](../../PUNCHLIST.md) for acceptance checks.
 
 ## Available previews
 
+- **Would a profile change unblock my upgrade?** [Compare @world](../profile-inspection.md#preview-an-update-under-another-profile)
+  with `profile plan`. Trace inherited defaults and local overrides with
+  `profile why`. Both work without a dashboard.
+
 - **Can I keep this feature?** Compare enabling the flag on a dependency
   with disabling the feature on its requester. Try compatible dependency
   edits together. Include REQUIRED_USE alternatives. A failed search
@@ -39,7 +43,7 @@ a dropped build from an unmerge. Keep verification separate from approval.
 | Question | Proposed interaction |
 |---|---|
 | How much time and space would this save? | Compare installed space and the build critical path with the serial estimate. |
-| Can I change profiles or disable an overlay? | Solve against isolated candidate profiles and repository sets. Highlight lost providers and replacements. |
+| Can I disable an overlay? | Solve against isolated repository sets. Highlight lost providers and replacements. |
 | Would a binary help? | Compare source, local, and hosted builds, including USE, CFLAGS, and compatibility. Estimate annual savings for switches such as firefox-bin from observed merge history. |
 | How do I get unstuck? | Compare rescue strategies by prerequisites, risks, verification, and rollback. Walk repository history to find intermediate versions, checking each step separately. |
 | What changed before the breakage? | Put repository revisions, configuration changes, transactions, and health checks on one timeline. Mark gaps in the evidence. |

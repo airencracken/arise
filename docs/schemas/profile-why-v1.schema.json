@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/airencracken/arise/blob/master/docs/schemas/profile-why-v1.schema.json",
+  "title": "Arise global variable trace v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "name", "profile_path", "steps", "after_profile", "make_conf_assignments", "before_command", "command_assignments", "effective"],
+  "properties": {
+    "schema": { "const": "arise.profile-why.v1" },
+    "name": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+    "profile_path": { "type": "string", "minLength": 1 },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "expression", "expanded", "before", "after"],
+        "properties": {
+          "source": {
+            "type": "object",
+            "required": ["path", "line"],
+            "properties": {
+              "path": { "type": "string", "minLength": 1 },
+              "line": { "type": "integer", "minimum": 1 }
+            }
+          },
+          "expression": { "type": "string" },
+          "expanded": { "type": "string" },
+          "before": { "type": ["string", "null"] },
+          "after": { "type": "string" }
+        }
+      }
+    },
+    "after_profile": { "type": ["string", "null"] },
+    "make_conf_assignments": { "type": "array", "items": { "type": "string" } },
+    "before_command": { "type": ["string", "null"] },
+    "command_assignments": { "type": "array", "items": { "type": "string" } },
+    "effective": { "type": ["string", "null"] }
+  }
+}

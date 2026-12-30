@@ -668,6 +668,23 @@ changed rule sequences. Neither command modifies the active selection or local
 configuration, plans rebuilds, or performs a profile migration. Exit status is
 0 on success, including differences, 1 on inspection/output failure, and 2 for
 invalid arguments. Put flags before profile operands.
+
+@item profile why [--json] @var{variable} [@var{repo:profile}]
+Trace a global setting through profile assignments, local configuration, and
+accepted environment overrides. Omit the profile for the active selection.
+
+@item profile plan [--json] @var{repo:profile}
+Compare complete @@world source update plans using the active profile and a
+same-architecture candidate from @command{arise profile list}. Both include
+local settings. Dropped actions leave the plan. Only an explicit unmerge
+removes a package. If either side is blocked, inspect both outcomes and
+expect exit status 1. The active profile stays unchanged. Review migration
+news and filesystem requirements separately.
+
+@example
+arise profile why PYTHON_TARGETS
+arise profile plan gentoo:default/linux/amd64/23.0/split-usr
+@end example
 @end table
 
 @subheading Native Package Query Examples

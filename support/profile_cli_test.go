@@ -66,10 +66,10 @@ func TestReleasedCLIProfileShowHonorsConfigRootAndOptions(t *testing.T) {
 			t.Fatalf("CLI report = %+v", report)
 		}
 	}
-	for _, args := range [][]string{{"profile", "--help"}, {"profile", "show", "--help"}} {
-		expected := "arise profile <show|list|diff>"
+	for _, args := range [][]string{{"profile", "--help"}, {"profile", "show", "--help"}, {"profile", "plan", "--help"}, {"profile", "why", "--help"}} {
+		expected := "arise profile <show|list|diff|why|plan>"
 		if len(args) == 3 {
-			expected = "arise profile show"
+			expected = "arise profile " + args[1]
 		}
 		if output, err := exec.Command(binary, args...).CombinedOutput(); err != nil || !strings.Contains(string(output), expected) {
 			t.Fatalf("%v: %v\n%s", args, err, output)

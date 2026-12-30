@@ -8,10 +8,22 @@ import (
 )
 
 func (stack profileStack) applyDefaults(values map[string]string) {
+	stack.applyDefaultsTraced(values, nil)
+}
+
+func (stack profileStack) applyDefaultsTraced(values map[string]string, trace *ProfileVariableTrace) {
 	defaults := gentooling.NewProfileDefaults(values)
 	for _, layer := range stack.Layers {
 		for _, a := range layer.defaults {
-			defaults.Assign(a.key, a.value)
+			if trace == nil || a.key != trace.Name {
+				defaults.Assign(a.key, a.value)
+				continue
+			}
+			before := trace.value(values)
+			expanded := defaults.Assign(a.key, a.value)
+			trace.Steps = append(trace.Steps, ProfileVariableStep{
+				Source: a.source, Expression: a.value, Expanded: expanded, Before: before, After: values[a.key],
+			})
 		}
 	}
 }

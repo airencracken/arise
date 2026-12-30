@@ -21,11 +21,12 @@ import (
 // A session owns the graph. Only one solve may use its lazy caches at a time.
 // No executor, plan authorization, or configuration writer is involved.
 type exploreSession struct {
-	mu        sync.Mutex
-	graph     *resolve.DepGraph
-	cfg       resolve.ResolveConfig
-	target    string
-	estimates mergeEstimates
+	mu                sync.Mutex
+	graph             *resolve.DepGraph
+	cfg               resolve.ResolveConfig
+	target            string
+	estimates         mergeEstimates
+	recheckBuildRoots func() error
 }
 
 type buildCost struct {
@@ -76,14 +77,15 @@ func openExplorer(target string) (*exploreSession, error) {
 	if err == nil {
 		cfg.WorldSet.Entries = state.Atoms
 	}
-	if _, err := prepareBuildDatabases(commandBuildRoots(), &cfg); err != nil {
+	recheck, err := prepareBuildDatabases(commandBuildRoots(), &cfg)
+	if err != nil {
 		return nil, err
 	}
 	g, err := loadExploreGraph()
 	if err != nil {
 		return nil, err
 	}
-	return &exploreSession{graph: g, cfg: cfg, target: target, estimates: loadMergeEstimates(*emergeLog)}, nil
+	return &exploreSession{graph: g, cfg: cfg, target: target, estimates: loadMergeEstimates(*emergeLog), recheckBuildRoots: recheck}, nil
 }
 
 // Edits are immutable snapshots, indexed by package:slot and flag.

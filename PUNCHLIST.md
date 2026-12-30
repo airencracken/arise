@@ -36,9 +36,10 @@ See the [deferred dashboard and recovery work](ROADMAP.md#deferred-beyond-0110).
   extra search time on large conflicts and test retained libfmt consumers.
   Preserve the explicit search-miss exit difference in comparisons.
 
-- [ ] **N10 — Profile explanation queries and migration planning.** Expose Gentooling's
-  assignment trace through targeted CLI queries and connect profile comparisons
-  to dependency resolution and hashed plans.
+- [ ] **N10 — Profile explanation queries and migration planning.** Use `profile why`
+  for inherited assignments and overrides, and `profile plan` for independently
+  verified source previews with action digests. Add pinned input replay and
+  migration checks for ABI and filesystem transitions.
   **Done when:** [explanations](docs/profile-inspection.md) identify inherited changes and overrides, and
   candidate-profile plans use isolated configuration with reproducible inputs.
   Advertised architecture matches alone do not establish migration safety.

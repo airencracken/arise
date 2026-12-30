@@ -131,13 +131,16 @@ func (t flagTrial) summary() string {
 	case t.Delta == nil:
 		return "Verified  " + reportCount(t.Preview.Builds, "build") + "  No comparable baseline"
 	}
-	d := t.Delta
+	return t.Delta.summary(t.Preview.Removals)
+}
+
+func (d flagCostDelta) summary(removals int) string {
 	actions := fmt.Sprintf("%+d builds", d.Builds)
 	if d.Builds == 1 || d.Builds == -1 {
 		actions = strings.TrimSuffix(actions, "s")
 	}
-	if d.Removals != 0 || t.Preview.Removals > 0 {
-		actions += fmt.Sprintf("   %d removals (%+d)", t.Preview.Removals, d.Removals)
+	if d.Removals != 0 || removals > 0 {
+		actions += fmt.Sprintf("   %d removals (%+d)", removals, d.Removals)
 	}
 	return actions + "   Download " + signedCost(d.Download, formatSize) + "   Serial " + signedCost(d.Serial, compactHistoryDuration)
 }

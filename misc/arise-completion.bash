@@ -151,7 +151,9 @@ _arise() {
             ;;
         profile)
             if [[ $cword -eq 2 ]]; then
-                COMPREPLY=($(compgen -W "show list diff --help" -- "$cur"))
+                COMPREPLY=($(compgen -W "show list diff why plan --help" -- "$cur"))
+            elif [[ ${words[2]} == plan || ${words[2]} == why ]]; then
+                COMPREPLY=($(compgen -W "--json --help" -- "$cur"))
             elif [[ ${words[2]} == list ]]; then
                 COMPREPLY=($(compgen -W "--all --json --help" -- "$cur"))
             else

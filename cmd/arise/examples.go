@@ -24,7 +24,7 @@ var commandExamples = map[string][]string{
 	"installed":         {"arise --verbose installed --uses sys-apps/portage", "arise installed --owner /usr/bin/python3", "arise installed --check dev-lang/python"},
 	"info":              {"arise info --repo-path gentoo", "arise info --use-desc gentoo X www-client/firefox:clang", "arise info --preserved-libs", "EPREFIX=/opt/gentoo arise info --value EROOT VDB_PATH"},
 	"inspect":           {"arise inspect sys-devel/gcc"},
-	"profile":           {"arise profile show --explain", "arise profile list"},
+	"profile":           {"arise profile show --explain", "arise profile list", "arise profile why PYTHON_TARGETS", "arise profile plan gentoo:default/linux/amd64/23.0"},
 	"history":           {"arise history current", "arise history --tui", "arise history -c --details clang", "arise history current --within 15m", "arise history changes", "arise history transactions --since 7d", "arise history --since 7d", "arise history --format compact firefox", "arise history --format '<date>  <atom>  <duration>' firefox", "arise history stats --format '<package> <median> <total>'"},
 	"audit":             {"arise audit cleanup", "arise audit dependencies", "arise audit plan", "arise audit plan --binhost configured --download-mbps 100 @world", "arise audit world --sort review", "arise audit world --sort compile --since 90d", "arise audit world --sort rebuild --binhost configured", "arise audit binary --binaries --binhost configured firefox", "arise --binpkg-require-signature --binpkg-trusted-keyring /etc/portage/trusted.gpg audit binary --binhost configured --inspect clang", "arise audit python"},
 	"perl-cleaner":      {"arise --pretend perl-cleaner --modules"},

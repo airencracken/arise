@@ -211,13 +211,20 @@ func LoadEffectiveConfig(portageConfigRoot string) (*Config, error) {
 // invocation. Taking the environment as data keeps precedence testable and
 // avoids accidentally importing unrelated process state.
 func LoadEffectiveConfigWithEnvironment(portageConfigRoot string, environ []string) (*Config, error) {
+	return effectiveConfigForProfile(context.Background(), portageConfigRoot, environ, "active", nil)
+}
+
+func effectiveConfigForProfile(ctx context.Context, portageConfigRoot string, environ []string, selector string, trace *ProfileVariableTrace) (*Config, error) {
 	protection, err := protectionEnvironment(portageConfigRoot, environ)
 	if err != nil {
 		return nil, err
 	}
-	cfg, err := loadEffectiveConfig(portageConfigRoot, protection)
+	cfg, err := loadEffectiveConfig(ctx, portageConfigRoot, protection, selector, trace)
 	if err != nil {
 		return nil, err
+	}
+	if trace != nil {
+		trace.Configured = trace.value(cfg.MakeConf)
 	}
 	cfg.ApplyCommandEnvironment(environ)
 	// Match Portage's native build default after profile, make.conf,
@@ -230,7 +237,7 @@ func LoadEffectiveConfigWithEnvironment(portageConfigRoot string, environ []stri
 	return cfg, nil
 }
 
-func loadEffectiveConfig(portageConfigRoot string, protection map[string]string) (*Config, error) {
+func loadEffectiveConfig(ctx context.Context, portageConfigRoot string, protection map[string]string, selector string, trace *ProfileVariableTrace) (*Config, error) {
 	cfg, err := loadConfig(portageConfigRoot, protection)
 	if err != nil {
 		return nil, err
@@ -241,7 +248,7 @@ func loadEffectiveConfig(portageConfigRoot string, protection map[string]string)
 		return nil, err
 	}
 	profileLink := filepath.Join(portageConfigRoot, "make.profile")
-	if _, err := os.Lstat(profileLink); os.IsNotExist(err) {
+	if _, err := os.Lstat(profileLink); os.IsNotExist(err) && selector == "active" {
 		// A rescue root may have repositories but no selected profile.
 		if err := cfg.loadRepositoryPolicy(repositories, nil); err != nil {
 			return nil, err
@@ -256,12 +263,12 @@ func loadEffectiveConfig(portageConfigRoot string, protection map[string]string)
 			repositoryPaths = append(repositoryPaths, gentooling.RepositoryPath{Name: repository.Name, Path: repository.Location})
 		}
 	}
-	info, err := readProfileStack(context.Background(), gentooling.SystemPaths{
+	info, err := readProfileStack(ctx, gentooling.SystemPaths{
 		ActiveProfile: profileLink,
 		Repositories:  repositoryPaths,
-	}, "active")
+	}, selector)
 	if err != nil {
-		return nil, fmt.Errorf("portage: load active profile: %w", err)
+		return nil, fmt.Errorf("portage: load %s profile: %w", selector, err)
 	}
 	cfg.ProfilePath = info.ActivePath
 	if len(info.Directories) > 1 {
@@ -282,11 +289,17 @@ func loadEffectiveConfig(portageConfigRoot string, protection map[string]string)
 	}
 	trackIncrementalRemovals(removals, globalLayer)
 	mergeConfigAssignments(merged, globalLayer)
-	info.applyDefaults(merged)
+	info.applyDefaultsTraced(merged, trace)
+	if trace != nil {
+		trace.Profile = trace.value(merged)
+	}
 	cfg.profileEnvironment = info.environment(merged)
 	userLayer, err := parseMakeConfAssignments(filepath.Join(portageConfigRoot, "make.conf"))
 	if err != nil {
 		return nil, fmt.Errorf("portage: parse user make.conf: %w", err)
+	}
+	if trace != nil {
+		trace.User = trace.assignments(userLayer)
 	}
 	trackIncrementalRemovals(removals, userLayer)
 	for _, assignment := range userLayer {

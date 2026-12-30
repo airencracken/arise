@@ -61,6 +61,10 @@ func loadDesk(ctx context.Context, r screenRequest) (deskPage, error) {
 		return deskWhy(ctx, r.arg)
 	case "profile":
 		return deskProfiles(ctx)
+	case "profile-why":
+		return deskProfileWhy(ctx, r)
+	case "profile-plan":
+		return deskProfilePlan(ctx, r.arg)
 	case "profile-diff":
 		return deskProfileDiff(ctx, r.arg)
 	case "alternatives":
@@ -310,7 +314,7 @@ func deskProfiles(ctx context.Context) (deskPage, error) {
 		if i.Selected {
 			tag = "active"
 		}
-		p.add(i.Selector, tag, fmt.Sprintf("%s\n%s   %s\n%s:%d", i.Path, i.Arch, i.Status, i.Source.Path, i.Source.Line), screenRequest{name: "profile-diff", arg: i.Selector})
+		p.add(i.Selector, tag, fmt.Sprintf("%s\n%s   %s\n%s:%d", i.Path, i.Arch, i.Status, i.Source.Path, i.Source.Line), screenRequest{name: "profile-diff", arg: i.Selector}).action("p", "preview @world", screenRequest{name: "profile-plan", arg: i.Selector})
 		if i.Selected && len(p.rows) > 1 {
 			last := len(p.rows) - 1
 			selected := p.rows[last]
@@ -327,7 +331,7 @@ func deskProfileDiff(ctx context.Context, target string) (deskPage, error) {
 		return p, err
 	}
 	p.overview = profileOverview(d)
-	p.add("Changes", "summary", p.overview)
+	p.add("Changes", "summary", p.overview).action("p", "preview @world", screenRequest{name: "profile-plan", arg: target})
 	sources := func(c []portage.ProfileContribution) string {
 		var s strings.Builder
 		for _, v := range c {
@@ -342,7 +346,7 @@ func deskProfileDiff(ctx context.Context, target string) (deskPage, error) {
 			}
 			return v.Value + "\n" + sources(v.Contributions)
 		}
-		p.add(c.Name, "default", "- "+side(c.Before)+"\n+ "+side(c.After))
+		p.add(c.Name, "default", "- "+side(c.Before)+"\n+ "+side(c.After)).action("w", "trace setting", screenRequest{name: "profile-why", arg: target, flag: c.Name})
 	}
 	for _, c := range d.Policies {
 		p.add(c.Name, c.Kind, "- "+strings.Join(c.Before, " ")+"\n+ "+strings.Join(c.After, " ")+"\n\n# Before\n"+sources(c.BeforeSources)+"\n# After\n"+sources(c.AfterSources))
@@ -409,7 +413,7 @@ var deskViews = []struct{ name, title, group, help string }{
 	{"insights", "Build insights", "Watch", "Check unusually slow merges, historical compile settings, and prior medians."},
 	{"news", "News", "Review", "Read current articles without marking them read. Press i for the archive or p for migration steps."},
 	{"dispatch-conf", "Configuration", "Review", "Compare protected files and stage new settings. Review archived versions."},
-	{"profile", "Profiles", "Review", "Compare a profile with your active profile, including inherited sources."},
+	{"profile", "Profiles", "Review", "Compare inherited settings, trace overrides, and preview @world changes."},
 	{"alternatives", "System selections", "Review", "Inspect toolchain and system links without executing selection modules."},
 	{"depclean", "Dependency cleanup", "Inspect", "Review proposed removals, retained packages, reverse dependencies, and measured costs."},
 	{"clean", "Storage", "Inspect", "Measure retained data and preview cleanup without removing files."},
@@ -473,4 +477,39 @@ func deskInsights(ctx context.Context, raw string) (deskPage, error) {
 		p.add("No matching builds", "history", "Try arise history insights --since 365d or --log FILE.")
 	}
 	return p, ctx.Err()
+}
+
+func deskProfilePlan(ctx context.Context, target string) (deskPage, error) {
+	p := deskPage{title: "PROFILE  /  @WORLD", summary: "Active → " + target + "   Read only"}
+	r, err := compareProfilePlans(ctx, target)
+	if err != nil {
+		return p, err
+	}
+	p.overview = r.overview()
+	p.add("Plan comparison", "summary", p.overview)
+	for _, row := range r.changes() {
+		p.add(row.name, row.kind, row.kind+"   "+row.name+"\n"+row.detail)
+	}
+	return p, nil
+}
+
+func deskProfileWhy(ctx context.Context, req screenRequest) (deskPage, error) {
+	p := deskPage{title: "PROFILE  /  " + req.flag, summary: "Global configuration   Active → " + req.arg}
+	var traces [2]portage.ProfileVariableTrace
+	for i, selector := range []string{"active", req.arg} {
+		t, err := portage.ExplainProfileVariable(ctx, *portageConfigRoot, selector, req.flag, os.Environ())
+		if err != nil {
+			return p, err
+		}
+		traces[i] = t
+	}
+	a, b := traceValue(traces[0].Effective), traceValue(traces[1].Effective)
+	status := "changed"
+	if a == b {
+		status = "same"
+	}
+	p.add("Global value", status, "# Active\n"+a+"\n\n# Candidate\n"+b+"\n\nSelect either trace to see each assignment and local override.")
+	p.add("Active", "trace", profileTraceText(traces[0]))
+	p.add("Candidate", "trace", profileTraceText(traces[1]))
+	return p, nil
 }

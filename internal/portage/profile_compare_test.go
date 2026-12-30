@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -185,5 +186,61 @@ func TestListProfilesFiltersArchitectureAndRetainsRepositoryMetadata(t *testing.
 	writeProfileFixture(t, filepath.Join(root, "profiles.desc"), "amd64 leaf\n")
 	if _, err := ListProfiles(t.Context(), config, false); err == nil {
 		t.Fatal("catalog accepted malformed description")
+	}
+}
+
+func TestPreviewProfileEffectivePolicy(t *testing.T) {
+	config, _, leaf, target := profileComparisonFixture(t)
+	writeProfileFixture(t, filepath.Join(filepath.Dir(target), "profiles.desc"), "amd64 leaf stable\namd64 alternate stable\n")
+	writeProfileFixture(t, filepath.Join(config, "make.conf"), "CFLAGS=-O0\n")
+	cfg, candidate, err := PreviewProfile(t.Context(), config, "gentoo:alternate", []string{"USE=invocation"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if candidate.Path != target || cfg.ProfilePath != target || cfg.MakeConf["CFLAGS"] != "-O0" ||
+		!slices.Contains(cfg.USE, "invocation") || !slices.Contains(cfg.USE, "new") ||
+		!slices.Contains(cfg.SystemSet, "sys-apps/new") || slices.Contains(cfg.SystemSet, "sys-apps/old") {
+		t.Fatalf("candidate policy %s %s %v %v", cfg.ProfilePath, cfg.MakeConf["CFLAGS"], cfg.USE, cfg.SystemSet)
+	}
+	original, err := LoadEffectiveConfigWithEnvironment(config, nil)
+	if err != nil || original.ProfilePath != leaf || !slices.Contains(original.SystemSet, "sys-apps/old") {
+		t.Fatalf("active policy changed: %v, %v", original, err)
+	}
+	for _, name := range []string{target, "gentoo:base", "gentoo:../alternate", "active"} {
+		if _, _, err := PreviewProfile(t.Context(), config, name, nil); err == nil {
+			t.Errorf("accepted non-catalog selector %q", name)
+		}
+	}
+	writeProfileFixture(t, filepath.Join(target, "make.defaults"), "ARCH=arm64\n")
+	if _, _, err := PreviewProfile(t.Context(), config, "gentoo:alternate", []string{"ARCH=amd64"}); err == nil {
+		t.Fatal("accepted misadvertised architecture")
+	}
+}
+
+func TestProfileVariableTrace(t *testing.T) {
+	config, base, leaf, _ := profileComparisonFixture(t)
+	writeProfileFixture(t, filepath.Join(base, "make.defaults"), "ARCH=amd64\nBASE=-O2\nCFLAGS=\"\"\n")
+	writeProfileFixture(t, filepath.Join(leaf, "make.defaults"), "CFLAGS=\"${BASE} -pipe\"\n")
+	writeProfileFixture(t, filepath.Join(config, "make.conf"), "CFLAGS=-O0\n")
+	trace, err := ExplainProfileVariable(t.Context(), config, "active", "CFLAGS", []string{"CFLAGS=-O3", "SECRET=unrelated"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(trace.Steps) != 2 || trace.Steps[0].Before != nil || trace.Steps[1].Before == nil || *trace.Steps[1].Before != "" ||
+		trace.Steps[1].Expression != "${BASE} -pipe" || trace.Steps[1].Expanded != "-O2 -pipe" || trace.Steps[1].Source.Line != 1 ||
+		*trace.Profile != "-O2 -pipe" || !slices.Equal(trace.User, []string{"-O0"}) || *trace.Configured != "-O0" ||
+		!slices.Equal(trace.Command, []string{"-O3"}) || *trace.Effective != "-O3" {
+		t.Fatalf("trace = %+v", trace)
+	}
+	empty, err := ExplainProfileVariable(t.Context(), config, "gentoo:alternate", "ADDED", nil)
+	if err != nil || empty.Effective == nil || *empty.Effective != "" {
+		t.Fatalf("empty assignment = %+v, %v", empty, err)
+	}
+	unset, err := ExplainProfileVariable(t.Context(), config, "active", "SECRET", []string{"SECRET=unrelated"})
+	if err != nil || unset.Effective != nil || len(unset.Command) != 0 {
+		t.Fatalf("unrelated environment leaked: %+v %v", unset, err)
+	}
+	if _, err := ExplainProfileVariable(t.Context(), config, "active", "USE\n", nil); err == nil {
+		t.Fatal("invalid variable")
 	}
 }

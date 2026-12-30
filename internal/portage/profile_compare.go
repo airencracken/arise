@@ -183,3 +183,38 @@ func (p ProfilePolicy) normalized() []string {
 	slices.Sort(values)
 	return slices.Compact(values)
 }
+
+// PreviewProfile applies the same local and invocation policy as a normal
+// load, substituting only the advertised profile at the root of inheritance.
+func PreviewProfile(ctx context.Context, configRoot, selector string, environ []string) (*Config, ProfileCandidate, error) {
+	catalog, err := ListProfiles(ctx, configRoot, false)
+	if err != nil {
+		return nil, ProfileCandidate{}, err
+	}
+	for _, candidate := range catalog.Profiles {
+		if candidate.Selector != selector {
+			continue
+		}
+		// Local ARCH overrides must not disguise an incompatible profile.
+		paths, err := profileInspectionPaths(configRoot)
+		if err != nil {
+			return nil, candidate, err
+		}
+		raw, err := inspectProfile(ctx, paths, selector)
+		if err != nil {
+			return nil, candidate, err
+		}
+		if raw.side().Arch != candidate.Arch {
+			return nil, candidate, fmt.Errorf("profile %q declares ARCH=%q but advertises %s", selector, raw.side().Arch, candidate.Arch)
+		}
+		cfg, err := effectiveConfigForProfile(ctx, configRoot, environ, selector, nil)
+		if err != nil {
+			return nil, candidate, err
+		}
+		if cfg.ProfilePath != candidate.Path || candidate.Arch == "" || candidate.Arch != catalog.Arch || cfg.MakeConf["ARCH"] != candidate.Arch {
+			return nil, candidate, fmt.Errorf("profile %q does not match its advertised path and architecture (%s)", selector, catalog.Arch)
+		}
+		return cfg, candidate, nil
+	}
+	return nil, ProfileCandidate{}, fmt.Errorf("choose a profile for %s from 'arise profile list', got %q", catalog.Arch, selector)
+}
