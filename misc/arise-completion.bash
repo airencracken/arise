@@ -120,7 +120,9 @@ _arise() {
             elif [[ $prev == --kind ]]; then
                 COMPREPLY=($(compgen -W "all merge unmerge sync" -- "$cur"))
             elif [[ $cword -eq 2 && $cur != -* ]]; then
-                COMPREPLY=($(compgen -W "list current stats incomplete transactions changes" -- "$cur"))
+                COMPREPLY=($(compgen -W "list current insights stats incomplete transactions changes" -- "$cur"))
+            elif [[ ${words[2]} == insights ]]; then
+                COMPREPLY=($(compgen -W "--tui --since --log --transaction-log --limit --binhost --binaries --inspect --download-mbps --json --help" -- "$cur"))
             elif [[ ${words[2]} == --tui ]]; then
                 if [[ $prev == --within ]]; then
                     COMPREPLY=($(compgen -W "5m 15m 30m 1h" -- "$cur"))
@@ -234,7 +236,7 @@ _arise() {
             fi
             ;;
         why)
-            COMPREPLY=($(compgen -W "--installed" -- "$cur"))
+            COMPREPLY=($(compgen -W "--installed --keep --trace --suggest --tui" -- "$cur"))
             ;;
         simulate)
             COMPREPLY=($(compgen -W "--remove --enable-use --disable-use @world" -- "$cur"))
@@ -256,13 +258,13 @@ _arise() {
             COMPREPLY=($(compgen -W "--flag --verbose --json --tui --help" -- "$cur"))
             ;;
         draft)
-            COMPREPLY=($(compgen -W "list show save preview --fixes --without --remove --use @world" -- "$cur"))
+            COMPREPLY=($(compgen -W "list show save preview compare --tui --fixes --without --remove --use @world" -- "$cur"))
             ;;
         explore)
             COMPREPLY=($(compgen -W "--use --cost --fixes --keywords --keyword --graph --json --plain @world" -- "$cur"))
             ;;
         solve)
-            COMPREPLY=($(compgen -W "--keep --no-removals --no-downgrades --minimize-rebuilds --prefer-binary @world" -- "$cur"))
+            COMPREPLY=($(compgen -W "--tui --avoid --keep-use --minimize-build-time --keep --no-removals --no-downgrades --minimize-rebuilds --prefer-binary @world" -- "$cur"))
             ;;
         plan-diff)
             COMPREPLY=($(compgen -W "--json" -- "$cur"))

@@ -75,6 +75,7 @@ type jsonResolution struct {
 }
 
 type jsonAction struct {
+	ID                   string   `json:"action_id,omitempty"`
 	PhaseEnvRepair       bool     `json:"phase_env_repair,omitempty"`
 	Action               string   `json:"action"`
 	CPV                  string   `json:"cpv"`
@@ -220,7 +221,10 @@ func encodeActions(actions []resolve.PkgAction, diagnostics bool) []jsonAction {
 		}
 		item := jsonAction{Action: action.Action, CPV: cpv, Slot: action.Slot, Subslot: action.Subslot, Repository: action.Repository, MergeType: action.MergeType, BinaryPath: action.BinaryPath, BinaryMetadataSHA256: action.BinaryMetadataSHA256, Reason: displayedActionReason(action), Domain: string(domain), Prerequisites: append([]string(nil), action.Prerequisites...), Restrict: action.Restrict}
 		item.AlsoReplacesSlot = action.AlsoReplacesSlot
-		item.PhaseEnvRepair = diagnostics && hasIncompatibleBuildMarker(action)
+		if diagnostics {
+			item.ID = resolve.ActionIdentity(action)
+			item.PhaseEnvRepair = hasIncompatibleBuildMarker(action)
+		}
 		item.BeforeBuildRemovals = append([]string(nil), action.BeforeBuildRemovals...)
 		item.RemovalBefore = append([]string(nil), action.RemovalBefore...)
 		for flag, enabled := range action.UseFlags {

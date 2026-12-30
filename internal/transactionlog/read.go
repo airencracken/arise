@@ -3,6 +3,7 @@ package transactionlog
 import (
 	"bufio"
 	"context"
+	"encoding/hex"
 	"fmt"
 	"io"
 	"os"
@@ -17,6 +18,8 @@ import (
 )
 
 type Package struct {
+	UseID         string     `json:"use_id,omitempty"`
+	CompilerID    string     `json:"compiler_id,omitempty"`
 	MergeType     string     `json:"merge_type,omitempty"`
 	Index         int        `json:"index"`
 	Action        string     `json:"action"`
@@ -185,6 +188,14 @@ func (tx *Transaction) packageEvent(fields map[string]string, at time.Time) bool
 		kind := fields["merge_type"]
 		if kind != "" && (kind != "binary" && kind != "source" || p.Action == "uninstall" || kind == "binary" && fields["compile_ms"] != "") {
 			return false
+		}
+		if use, compiler := fields["use_id"], fields["compiler_id"]; use != "" || compiler != "" {
+			_, uerr := hex.DecodeString(use)
+			_, cerr := hex.DecodeString(compiler)
+			if kind != "source" || fields["compile_ms"] == "" || len(use) != 32 || len(compiler) != 32 || uerr != nil || cerr != nil {
+				return false
+			}
+			p.UseID, p.CompilerID = use, compiler
 		}
 		if value, ok := fields["compile_ms"]; ok {
 			ms, err := strconv.ParseInt(value, 10, 64)

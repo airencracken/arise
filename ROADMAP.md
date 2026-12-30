@@ -6,8 +6,11 @@
 
 [Compare USE fixes across Pending requests](docs/dashboard.md#resolve-conflicts-together),
 [preview flag costs](docs/dashboard.md#preview-flag-costs), inspect keyword differences, and [try keeping packages during depclean](docs/dashboard.md#keep-packages-during-a-cleanup-preview).
-Next, follow dependencies in both directions and compare drafts side by side. Keep every experiment reproducible
-from the CLI. The [design notes](docs/planning/INTERACTIVE_RESOLUTION.md)
+[Trace installed dependencies](docs/dashboard.md#follow-installed-dependencies),
+[compare two drafts](docs/dashboard.md#compare-two-drafts),
+[search with build constraints](docs/dashboard.md#search-with-build-constraints),
+and [investigate a slow build](docs/dashboard.md#investigate-a-slow-build)
+from the CLI or dashboard. The [design notes](docs/planning/INTERACTIVE_RESOLUTION.md)
 cover goal-driven searches, rescue, history, and performance targets.
 
 ## 0.1.10 · Review changes before committing

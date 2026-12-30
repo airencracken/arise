@@ -11,10 +11,11 @@ import (
 )
 
 type draftPrompt struct {
-	save   bool
-	name   string
-	names  []string
-	cursor int
+	compare bool
+	save    bool
+	name    string
+	names   []string
+	cursor  int
 }
 
 func (m *dashboard) promptDraft(save bool) {
@@ -58,6 +59,9 @@ func (m *dashboard) draftFooter() []string {
 	if len(matches) > 0 {
 		selected = fmt.Sprintf("%d/%d  %s", p.cursor+1, len(matches), matches[p.cursor])
 	}
+	if p.compare {
+		return []string{m.accent(" Compare with   ") + selected, m.searchLine(m.width, p.name, ""), " ↑/↓ choose   Enter compare   Esc cancel"}
+	}
 	return []string{m.accent(" Open draft   ") + selected, m.searchLine(m.width, p.name, ""), " ↑/↓ choose   Enter open   Esc cancel"}
 }
 
@@ -90,6 +94,9 @@ func (m *dashboard) draftKey(k string) tea.Cmd {
 		}
 		m.prompt = nil
 		name := matches[p.cursor]
+		if p.compare {
+			return m.open(screenRequest{name: "compare", arg: name})
+		}
 		if len(m.queue.current()) != 0 {
 			m.confirm = &screenRequest{name: "draft", arg: name}
 			return nil
@@ -147,6 +154,19 @@ func decisionPage(ctx context.Context, set pendingSet, cp string) (deskPage, err
 			a := b.Action
 			p.add(a.CPV, tag, fmt.Sprintf("# %s:%s::%s  %s\n%s\n\nUSE enabled   %s\nUSE disabled   %s", a.CPV, a.Slot, a.Repository, a.Domain, a.Reason, strings.Join(a.UseEnabled, " "), strings.Join(a.UseDisabled, " ")))
 		}
+	}
+	return p, nil
+}
+
+func comparePage(ctx context.Context, set pendingSet, req screenRequest) (deskPage, error) {
+	c, err := compareDrafts(ctx, req.flag, req.arg, set)
+	if err != nil {
+		return deskPage{}, err
+	}
+	p := deskPage{title: "COMPARE DRAFTS", summary: c.Left.Name + " vs " + c.Right.Name}
+	p.add("Side by side", "cost", c.table())
+	for _, d := range []draftSide{c.Left, c.Right} {
+		p.add(d.Name, reportCount(len(d.Only), "unique build"), d.text())
 	}
 	return p, nil
 }

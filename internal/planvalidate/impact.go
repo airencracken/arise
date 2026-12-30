@@ -21,6 +21,7 @@ type Edge struct {
 }
 
 type Explanation struct {
+	Trace     *Trace `json:"trace,omitempty"`
 	ELF       []Edge `json:"elf,omitempty"`
 	WorldPath []Edge `json:"world_path,omitempty"`
 	CPV       string `json:"cpv"`
@@ -147,6 +148,14 @@ func ExplainInstalled(installed []Package, world, system, targets []string) ([]E
 // ExplainLinked incorporates recorded library users in the same traversal.
 // Keep the runtime-first path and also show the shortest world-only path.
 func ExplainLinked(installed []Package, world, system, targets []string, elf map[string][]string) ([]Explanation, error) {
+	return explainLinked(installed, world, system, targets, elf, false)
+}
+
+func TraceLinked(installed []Package, world, system, targets []string, elf map[string][]string) ([]Explanation, error) {
+	return explainLinked(installed, world, system, targets, elf, true)
+}
+
+func explainLinked(installed []Package, world, system, targets []string, elf map[string][]string, trace bool) ([]Explanation, error) {
 	g := installedGraph{newPackageState(installed), map[string]*atom.Atom{}, map[string][]Edge{}}
 	for _, p := range installed {
 		id, err := parseCPV(p.CPV)
@@ -173,6 +182,12 @@ func ExplainLinked(installed []Package, world, system, targets []string, elf map
 			g.edges[consumer] = append(g.edges[consumer], Edge{From: consumer, To: p.CPV, Class: "ELF", Requirement: "NEEDED.ELF.2"})
 		}
 	}
+	incoming := map[string][]Edge{}
+	for _, p := range installed {
+		for _, e := range g.edges[p.CPV] {
+			incoming[e.To] = append(incoming[e.To], e)
+		}
+	}
 	worldPaths := g.paths(roots, true)
 	roots = append(roots, base...)
 	runtime, all := g.paths(roots, false), g.paths(roots, true)
@@ -187,19 +202,18 @@ func ExplainLinked(installed []Package, world, system, targets []string, elf map
 				x.Roots = append(x.Roots, e)
 			}
 		}
-		for _, pkg := range installed {
-			for _, e := range g.edges[pkg.CPV] {
-				if e.To != id {
-					continue
-				}
-				if e.Class == "ELF" {
-					x.ELF = append(x.ELF, e)
-				} else if mergeTimeDependency(e.Class) {
-					x.Build = append(x.Build, e)
-				} else {
-					x.Runtime = append(x.Runtime, e)
-				}
+		for _, e := range incoming[id] {
+			switch {
+			case e.Class == "ELF":
+				x.ELF = append(x.ELF, e)
+			case mergeTimeDependency(e.Class):
+				x.Build = append(x.Build, e)
+			default:
+				x.Runtime = append(x.Runtime, e)
 			}
+		}
+		if trace {
+			x.Trace = g.trace(roots, incoming, id)
 		}
 		prev := runtime
 		if _, ok := runtime[id]; !ok {

@@ -691,7 +691,7 @@ func terminalRoute(cmd string, args []string) bool {
 	switch cmd {
 	case "tui":
 		return true
-	case "rescue", "python-cleaner", "perl-cleaner", "use", "alternatives", "overlays", "commands", "libraries", "search", "news", "profile", "dispatch-conf", "depclean", "recover", "doctor", "clean":
+	case "why", "solve", "draft", "rescue", "python-cleaner", "perl-cleaner", "use", "alternatives", "overlays", "commands", "libraries", "search", "news", "profile", "dispatch-conf", "depclean", "recover", "doctor", "clean":
 		for _, a := range args {
 			if a == "--tui" {
 				return true

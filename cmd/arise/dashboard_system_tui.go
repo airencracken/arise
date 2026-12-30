@@ -5,12 +5,11 @@ package main
 import (
 	"context"
 	"fmt"
-
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
-
 	"time"
 
 	"github.com/airencracken/arise/internal/clean"
@@ -52,6 +51,12 @@ func loadDesk(ctx context.Context, r screenRequest) (deskPage, error) {
 			}
 		}
 		return inventory.load(ctx, r)
+	case "insights":
+		return deskInsights(ctx, r.arg)
+	case "solve":
+		return deskSolve(ctx, r.arg)
+	case "why-suggest":
+		return deskRelease(ctx, r.arg)
 	case "why":
 		return deskWhy(ctx, r.arg)
 	case "profile":
@@ -401,6 +406,7 @@ var deskViews = []struct{ name, title, group, help string }{
 	{"use", "USE flags", "Explore", "Search flag descriptions and see which installed packages declare each flag. Compare world plans with a temporary USE setting."},
 	{"explore", "World plan", "Explore", "Preview deep world updates and experiment with USE flags. Press P to stage a preview."},
 	{"history", "Merge history", "Watch", "Watch live builds. Press b to rank packages by total or median merge time."},
+	{"insights", "Build insights", "Watch", "Check unusually slow merges, historical compile settings, and prior medians."},
 	{"news", "News", "Review", "Read current articles without marking them read. Press i for the archive or p for migration steps."},
 	{"dispatch-conf", "Configuration", "Review", "Compare protected files and stage new settings. Review archived versions."},
 	{"profile", "Profiles", "Review", "Compare a profile with your active profile, including inherited sources."},
@@ -410,4 +416,61 @@ var deskViews = []struct{ name, title, group, help string }{
 	{"rescue", "Rescue", "Rescue", "Review system health, interrupted work, and Python and Perl repair plans without running repairs."},
 	{"doctor", "System health", "Rescue", "Inspect installed records, linkages, and dependencies. No target programs are run."},
 	{"recover", "Recovery", "Rescue", "Check interrupted transactions first. Inspect recorded paths without initiating rollback."},
+}
+
+func deskSolve(ctx context.Context, raw string) (deskPage, error) {
+	var args []string
+	if raw != "" {
+		args = strings.Split(raw, "\x00")
+	}
+	report, err := compareSolutions(ctx, args)
+	if err != nil {
+		return deskPage{}, err
+	}
+	p := deskPage{title: "SOLVE", summary: fmt.Sprintf("%d verified · %d rejected · Read-only bounded search", len(report.Solutions), len(report.Rejected))}
+	for i, x := range report.Solutions {
+		lines := []string{fmt.Sprintf("%d builds · %d binaries · %d removals", x.Builds, x.Binaries, x.Removals)}
+		if x.Forecast != nil {
+			lines = append(lines, x.Forecast.text())
+		}
+		lines = append(lines, x.Plan.Changes...)
+		for _, stage := range x.Plan.Stages {
+			lines = append(lines, stage.Warnings...)
+			for _, a := range stage.Actions {
+				lines = append(lines, a.CPV+"  "+a.Reason)
+			}
+		}
+		lines = append(lines, x.Plan.Limits...)
+		p.add(fmt.Sprintf("%d. %s", i+1, x.Strategy), "verified", strings.Join(lines, "\n"))
+	}
+	for _, why := range report.Rejected {
+		p.add(why, "rejected", why)
+	}
+	return p, nil
+}
+
+func deskInsights(ctx context.Context, raw string) (deskPage, error) {
+	var args []string
+	if raw != "" {
+		args = strings.Split(raw, "\x00")
+	}
+	if slices.Contains(args, "--json") {
+		return deskPage{}, fmt.Errorf("choose --tui or --json")
+	}
+	report, err := readInsights(ctx, args, time.Now(), io.Discard)
+	if err != nil {
+		return deskPage{}, err
+	}
+	p := deskPage{title: "BUILD INSIGHTS", summary: fmt.Sprintf("%d packages · Unusually slow merges first", len(report.Rows))}
+	for _, w := range report.Warnings {
+		p.add("History warning", "review", w)
+	}
+	for _, x := range report.Rows {
+		row := p.add(x.CPV, x.label(), x.text()+"\n\n"+insightNote, screenRequest{name: "why", arg: "=" + x.CPV})
+		row.action("p", "compare build plans", screenRequest{name: "solve", arg: "=" + x.CPV + "\x00--minimize-build-time"})
+	}
+	if len(report.Rows) == 0 {
+		p.add("No matching builds", "history", "Try arise history insights --since 365d or --log FILE.")
+	}
+	return p, ctx.Err()
 }

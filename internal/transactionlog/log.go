@@ -4,6 +4,7 @@ package transactionlog
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"os"
@@ -104,6 +105,23 @@ func (l *Log) RecordCompile(index int, repository string, elapsed time.Duration)
 		fields += " repository=" + repository
 	}
 	l.compile[index] = fields
+}
+
+// SettingsID permits comparison with current policy without persisting its contents.
+func SettingsID(value string) string { return fmt.Sprintf("%.16x", sha256.Sum256([]byte(value))) }
+
+// RecordSettings groups future source timings without writing raw build
+// flags, paths, or environment variables into the transaction log.
+func (l *Log) RecordSettings(index int, use, compiler string) {
+	if l == nil || index < 1 {
+		return
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.compile[index] == "" || strings.Contains(l.compile[index], " use_id=") {
+		return
+	}
+	l.compile[index] += " use_id=" + SettingsID(use) + " compiler_id=" + SettingsID(compiler)
 }
 
 func (l *Log) Package(index int, action, cpv string, done bool) {

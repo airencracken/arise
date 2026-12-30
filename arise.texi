@@ -497,6 +497,19 @@ and keeps any usable installed record. JSON output uses the
 @code{kernel_requirements.complete} before relying on the results.
 The @code{unresolved} field lists checks that could not be evaluated.
 
+@item history insights [--tui] [--since @var{duration}] [--limit @var{n}] [@var{package} ...]
+Compare the latest completed merge with earlier timings. Slow merges
+come first. With six prior samples, the 95% interval describes the
+prior median. New source compile timings are grouped by fingerprints of
+enabled USE and configured compiler settings. Historical merges can
+include binaries. Use @option{--binaries} for cached packages or
+@option{--binhost configured} to query hosted metadata.
+
+@example
+arise history insights --since 365d firefox
+arise --json history insights --binhost configured clang
+@end example
+
 @item history current
 Run @code{./arise-tui history --tui} in the optional terminal build to
 watch active merges and scroll through recent completions. The bar
@@ -1005,14 +1018,20 @@ phase ABI markers are counted separately. Use @option{--verbose} for the
 full package list and error paths. Both storage and VDB diagnostics
 support global @option{--json}.
 
-@item why [--installed | --keep] @var{atom}
+@item why [--installed | --keep | --trace | --suggest | --tui] @var{atom}
 Explain installed runtime and build dependencies, active USE guards,
 recorded ELF consumers, and paths from world and system selections.
+Use @option{--trace} to see prerequisites, selection routes, and cycles.
+In the terminal view, follow edges with Enter or press @kbd{a} on the
+summary to try @option{--suggest}. This checks conditional consumer
+rebuilds without removing anything.
 With @option{--keep}, check each version separately and find recipe
 candidates to rebuild consumers. Recheck linkage after rebuilding.
 
 @example
 arise why --keep dev-lang/python:3.12
+arise --verbose why --trace sys-libs/zlib
+arise why --suggest media-libs/x265
 @end example
 
 @item commands | libraries [--package @var{category/package}] [filter]
@@ -1120,7 +1139,7 @@ Press @kbd{d} on an install or update request to compare builds without it.
 Use @kbd{w} to save requests under a new name and @kbd{o} to reopen them.
 The home screen runs @code{arise doctor health} in the background.
 
-@item draft list | show NAME | save NAME TARGET... | preview NAME [--fixes | --without CATEGORY/PACKAGE]
+@item draft list | compare LEFT RIGHT | show NAME | save NAME TARGET... | preview NAME [--fixes | --without CATEGORY/PACKAGE]
 Save requests under @file{$XDG_CONFIG_HOME/arise/drafts} or
 @file{~/.config/arise/drafts}. Use @option{--use 'category/package:slot flags'}
 after an install target or @option{--remove '=category/package-version'}
@@ -1131,8 +1150,16 @@ pretend mode. Drafts never store approvals or apply changes.
 arise draft save desktop www-client/firefox sys-process/htop
 arise draft preview desktop
 arise draft preview desktop --fixes
+arise draft save small sys-process/htop
+arise --jobs 4 draft compare small desktop
+arise draft --tui small desktop
 arise --json draft preview desktop --without www-client/firefox
 @end example
+
+Press @kbd{D} in Pending to compare with a saved draft. Both previews
+are checked again. Review unique builds, order, warnings, removals, and
+downloads. Elapsed estimates require timings for every build and exclude
+removal time.
 
 Use @option{--fixes} to compare USE changes across all install and update
 requests. Press @kbd{f} in blocked Pending reviews, then Enter to try a
@@ -1194,6 +1221,19 @@ Do not remove those consumers in advance.
 
 @item solve [--keep @var{atom}] [--no-removals] [--no-downgrades] [--minimize-rebuilds] [--prefer-binary] [@var{atom} ... | @@world]
 Search for dependency-valid repairs or a constrained world update.
+For explicit source targets, @option{--avoid} excludes builds of a package
+or slot. @option{--keep-use} requires a USE flag in the projected result.
+Prefix the flag with a minus sign to require it off.
+@option{--minimize-build-time} ranks complete elapsed estimates first.
+Arise checks up to twelve extra USE combinations. These previews exclude
+removals, downgrades, and deferred updates.
+
+@example
+arise solve @@world --avoid dev-lang/rust
+arise --jobs 4 solve media-video/ffmpeg --minimize-build-time
+arise solve --tui @@world --keep-use media-video/ffmpeg:x265
+@end example
+
 With no targets, inspect installed damage. Only automatic repair supports
 minimizing rebuilds. Binary preference applies to repairs. Check cleanup
 and any deferred upgrades before reviewing later stages. An empty search

@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"math"
 	"os"
 	"slices"
 	"strings"
@@ -17,6 +18,9 @@ import (
 )
 
 type solveOptions struct {
+	Avoid         []string `json:"avoid,omitempty"`
+	KeepUse       []string `json:"keep_use,omitempty"`
+	Fast          bool     `json:"minimize_build_time,omitempty"`
 	existingSlots bool
 	NoRemovals    bool     `json:"no_removals"`
 	Keep          []string `json:"keep,omitempty"`
@@ -26,13 +30,14 @@ type solveOptions struct {
 }
 
 type solution struct {
-	Holds         []string   `json:"hold_versions,omitempty"`
-	ExistingSlots bool       `json:"existing_slots_only,omitempty"`
-	Strategy      string     `json:"strategy"`
-	Removals      int        `json:"removals"`
-	Builds        int        `json:"source_builds"`
-	Binaries      int        `json:"binary_installs"`
-	Plan          repairPlan `json:"plan"`
+	Forecast      *buildForecast `json:"forecast,omitempty"`
+	Holds         []string       `json:"hold_versions,omitempty"`
+	ExistingSlots bool           `json:"existing_slots_only,omitempty"`
+	Strategy      string         `json:"strategy"`
+	Removals      int            `json:"removals"`
+	Builds        int            `json:"source_builds"`
+	Binaries      int            `json:"binary_installs"`
+	Plan          repairPlan     `json:"plan"`
 }
 
 type solutionReport struct {
@@ -48,6 +53,17 @@ func parseSolve(args []string) (solveOptions, []string, error) {
 	var targets []string
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
+		case "--avoid", "--keep-use":
+			option := args[i]
+			i++
+			if i == len(args) {
+				return opt, nil, fmt.Errorf("%s requires a value", option)
+			}
+			if err := opt.addGoal(option, args[i]); err != nil {
+				return opt, nil, err
+			}
+		case "--minimize-build-time":
+			opt.Fast = true
 		case "--keep":
 			i++
 			if i == len(args) {
@@ -72,6 +88,9 @@ func parseSolve(args []string) (solveOptions, []string, error) {
 			}
 			targets = append(targets, args[i])
 		}
+	}
+	if opt.goals() && (len(targets) == 0 || opt.Binary || opt.Minimize) {
+		return opt, nil, fmt.Errorf("build goals require explicit source targets or @world without repair-only options")
 	}
 	if slices.Contains(targets, "@world") && (opt.Binary || opt.Minimize) {
 		return opt, nil, fmt.Errorf("--prefer-binary and --minimize-rebuilds are for repairs only")
@@ -105,6 +124,11 @@ func compareSolutions(ctx context.Context, args []string) (solutionReport, error
 }
 
 func (o solveOptions) rank(a, b solution) int {
+	if o.Fast {
+		if c := cmp.Compare(a.Forecast.score(), b.Forecast.score()); c != 0 {
+			return c
+		}
+	}
 	// Never hide the price of a policy exception or a removal.
 	if c := cmp.Compare(len(a.Plan.Changes), len(b.Plan.Changes)); c != 0 {
 		return c
@@ -141,6 +165,9 @@ func (r *solutionReport) search(ctx context.Context, s repairScenario) error {
 		s.cfg.PortageConfig = &policy
 	}
 	s.nodes = r.Options.restrict(original)
+	if r.Options.goals() {
+		return r.searchGoals(ctx, s)
+	}
 	if slices.Contains(s.targets, "@world") {
 		return r.world(ctx, s, original)
 	}
@@ -332,8 +359,14 @@ func (r *solutionReport) add(name string, p repairPlan, pkgs []vdb.Package) {
 
 func (r solutionReport) print() {
 	fmt.Printf("Read-only search  |  Verified options  %d\n", len(r.Solutions))
+	if r.Options.goals() {
+		fmt.Printf("Checked %d plan(s), with a limit of %d additional USE trials. Review feature changes before editing package.use.\n", len(r.Solutions)+len(r.Rejected), goalBudget)
+	}
 	for i, x := range r.Solutions {
 		fmt.Printf("\n%d. %s\n   Removals  %d  |  Source builds  %d  |  Binaries  %d  |  Policy edits  %d\n", i+1, x.Strategy, x.Removals, x.Builds, x.Binaries, len(x.Plan.Changes))
+		if x.Forecast != nil {
+			fmt.Println("  ", x.Forecast.text())
+		}
 		if !*verbose {
 			x.Plan.printSearch(os.Stdout)
 		}
@@ -440,4 +473,26 @@ func (r *solutionReport) candidates(targets []string, builds []jsonAction, signe
 		}
 	}
 	return inventory, nil
+}
+
+func (o *solveOptions) addGoal(option, v string) error {
+	if option == "--avoid" {
+		if !validGoalScope(v) {
+			return fmt.Errorf("--avoid needs category/package[:slot]")
+		}
+		o.Avoid = append(o.Avoid, v)
+		return nil
+	}
+	if _, _, err := parseFeature(v); err != nil {
+		return err
+	}
+	o.KeepUse = append(o.KeepUse, v)
+	return nil
+}
+
+func (f *buildForecast) score() float64 {
+	if f == nil || f.Elapsed == nil {
+		return math.Inf(1)
+	}
+	return *f.Elapsed
 }

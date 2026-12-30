@@ -61,6 +61,28 @@ available version and repository from your own index.
 arise --json explore '=media-video/ffmpeg-8.1.4::gentoo' --use=-x265
 ```
 
+### Follow installed dependencies
+
+Press `w` on an installed version or open the dependency view directly.
+
+```sh
+arise why --tui sys-libs/zlib
+arise --verbose why --trace sys-libs/zlib
+arise --json why --suggest media-libs/x265
+```
+
+Follow **needs** to a prerequisite or **used by** to a consumer. Enter
+opens the next package. Revisiting a package on the path takes you back
+to it. Arise shows one route per matching world or system selection,
+preferring runtime paths. Multiple providers can satisfy the same atom.
+Build edges describe the recorded build, and ELF edges come from the
+installed linkage records. Use `--verbose` or `--json` for all routes.
+
+Press `a` on the path summary to test changing the innermost USE condition
+on each conditional consumer. This previews a rebuild and checks whether
+declared references would remain. After any actual rebuild, check
+`arise doctor linkage` and preview targeted depclean before removing anything.
+
 ### Find and revise a request
 
 | Key | In Pending changes |
@@ -69,6 +91,7 @@ arise --json explore '=media-video/ffmpeg-8.1.4::gentoo' --use=-x265
 | `n` / `N` | Jump forward or back through warnings, removals, and blocking errors. |
 | `e` | Reopen an install or world request with its staged USE flags. Press `P` to save the revision, or Esc to leave it unchanged. |
 | `f` | Compare USE fixes for all blocked install and update requests together. |
+| `D` | Compare Pending with a saved draft. Press `P` to return unchanged. |
 | `d` | Compare the plan with and without the selected install or update. |
 | `w` | Save requests under a new name. Omit `--pretend` to enable saving. |
 | `o` | Open a draft. Type a prefix or use the arrow keys, then press Enter. |
@@ -130,6 +153,27 @@ Use the same account to save and reopen a draft. Files live in
 `$XDG_CONFIG_HOME/arise/drafts/` or `~/.config/arise/drafts/` by default.
 Names start with a letter or digit and can include dots, underscores, and
 hyphens, up to 64 characters. Choose a new name for each revision.
+
+### Compare two drafts
+
+```sh
+arise draft save small sys-process/htop
+arise --jobs 4 draft compare small desktop
+arise draft --tui small desktop
+```
+
+Both drafts get fresh previews. Arise rejects the comparison if it detects
+a change in installed state, policy, the index, or merge history during
+review. Select either name for its requests, USE edits, unique builds,
+warnings, removals, and full build order. The table separates verified
+removals from later requests. A build unique to one draft can represent
+a different USE configuration of the same version.
+
+Serial work sums estimated durations. The critical path is the longest
+prerequisite chain. The elapsed estimate schedules ready builds up to
+`--jobs`, defaulting to one. Resource limits can delay completion.
+Missing timings leave the forecast unknown. Missing sizes leave the
+download total unknown. Neither view changes Pending or approves a plan.
 
 ### What gets applied
 
@@ -395,6 +439,60 @@ USE, install, and uninstall approvals. A two-slot fixture checks that
 removing the older version preserves the newer version and its files.
 The [interruption rehearsal](testing/RESCUE_LAB.md#resume-a-dashboard-install)
 also checks stale approvals, CLI resume, and the reopened dashboard.
+
+## Search with build constraints
+
+```sh
+arise solve @world --avoid dev-lang/rust
+arise --jobs 4 solve --tui media-video/ffmpeg --keep-use media-video/ffmpeg:x265 --minimize-build-time
+arise --json solve @world --avoid llvm-core/llvm:22 --keep-use media-video/ffmpeg:-X
+```
+
+`--avoid` rules out building the named package or slot. An installed copy
+can still satisfy dependencies. `--keep` pins an installed version.
+`--keep-use` requires the flag on every matching projected slot. Specify
+`category/package:slot:flag` to constrain one slot or prefix the flag
+with a minus sign to require it off.
+
+Arise starts with explicit source targets or a deep world update. It tries
+up to twelve additional USE combinations from conditional requirements
+of scheduled builds. Each candidate must pass independent validation,
+including the goals, without removals, downgrades, or deferred updates.
+Review the feature tradeoffs before editing policy. A bounded search can
+miss other solutions. With `--minimize-build-time`, fully timed plans
+come first, ordered by estimated elapsed time. A missing timing never
+counts as a free build.
+
+## Investigate a slow build
+
+```sh
+arise history insights --since 365d --limit 10
+arise history insights --tui firefox
+arise --json history insights --binhost configured --download-mbps 100 clang
+```
+
+Build insights lists installed packages with slow merges first. Press `p`
+to compare build plans for that version or Enter to trace dependencies.
+From the dependency summary, `b` opens build history.
+
+A merge
+stands out when it exceeds the prior median by more than 60 seconds,
+50 percent, and 4.5 median absolute deviations. Arise requires three prior
+observations and prefers the same version. With six or more samples, the
+95% interval describes uncertainty in the prior median under independent
+sampling. It cannot predict the range of the next build.
+
+Merge logs can mix source and binary installs. For new timed source
+builds, the local Arise transaction log stores fingerprints of enabled USE
+flags and configured CHOST, ABI, CFLAGS, CXXFLAGS, LDFLAGS, and RUSTFLAGS.
+Groups compare compile medians for the same version and repository.
+Labels identify matches with installed USE and current compiler policy.
+Older samples without fingerprints stay ungrouped. Machine load, ebuild
+overrides, and toolchain changes can also affect timings.
+
+Use `--binaries` for the local cache or `--binhost configured` to contact
+configured hosts. Review USE and compiler differences, missing metadata,
+and blockers before trying a suggested preview. Network checks are opt-in.
 
 ## Watch a build
 

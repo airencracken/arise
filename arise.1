@@ -764,6 +764,15 @@ and keeps any usable installed record.
 \fB\-\-json\fR emits the \fBarise.package-inspect.v2\fR contract.
 
 .TP
+\fBhistory insights\fR [\-\-tui] [\-\-since DURATION] [\-\-limit N] [PACKAGE ...]
+Compare the last merge with prior observations and list unusually slow
+merges first. The 95% interval estimates the prior median with six or more
+samples. Merge timings can include binaries. New source compile timings
+are grouped by fingerprints of USE and compiler settings.
+Use \fBarise history insights \-\-since 365d firefox\fR or
+\fBarise history insights \-\-binhost configured clang\fR to include
+hosted binary comparisons in the latter query.
+.TP
 \fBhistory current\fR [\-\-tui] [\-\-details] [\-\-within DURATION] [\-\-log FILE] [\-\-json] [\fIpackage|glob\fR ...]
 Show elapsed and estimated remaining time per merge from another terminal.
 Arise matches unfinished log entries with build log writers visible in
@@ -1286,15 +1295,20 @@ an index or profile. Findings return status 1. Old phase ABI markers are
 counted separately. Use \fB\-\-verbose\fR for the list and individual paths.
 Both diagnostics accept global \fB\-\-json\fR.
 .TP
-\fBwhy\fR [\fB\-\-installed\fR | \fB\-\-keep\fR] \fIatom\fR
+\fBwhy\fR [\-\-installed | \-\-keep | \-\-trace | \-\-suggest | \-\-tui] \fIatom\fR
 Trace a path from world or system selections to an installed package.
 Show active USE guards, recorded ELF users, and runtime and build references.
+Use \fB\-\-trace\fR for prerequisites, selection routes, and cycles.
+In the terminal view, press Enter to follow a dependency and a on the
+summary to try conditional consumer rebuilds without removing anything.
 With \fB\-\-keep\fR, simulate losing each matching version and look for
 same-slot recipes that could rebuild consumers without it. Recheck linkage
 after any rebuild.
 .PP
 .nf
 arise why \-\-keep dev\-lang/python:3.12
+arise \-\-verbose why \-\-trace sys\-libs/zlib
+arise why \-\-suggest media\-libs/x265
 .fi
 .TP
 \fBcommands\fR | \fBlibraries\fR [\-\-package CATEGORY/PACKAGE] [filter]
@@ -1399,7 +1413,7 @@ Press d on an install or update request to compare builds without it.
 Use w to save requests under a new name and o to reopen them.
 The home screen runs arise doctor health in the background.
 .TP
-\fBdraft\fR list | show NAME | save NAME TARGET... | preview NAME [\-\-fixes | \-\-without CATEGORY/PACKAGE]
+\fBdraft\fR list | compare LEFT RIGHT | show NAME | save NAME TARGET... | preview NAME [\-\-fixes | \-\-without CATEGORY/PACKAGE]
 Save requests in $XDG_CONFIG_HOME/arise/drafts or ~/.config/arise/drafts.
 For example, run
 \fBarise draft save desktop www\-client/firefox sys\-process/htop\fR,
@@ -1412,6 +1426,11 @@ then Enter to try a verified option. U undoes the change. Arise reviews
 the entire queue again and keeps requested removals separate.
 The comparison with \fB\-\-without\fR lists builds dropped and added.
 Unknown times prevent a net estimate.
+Run \fBarise \-\-jobs 4 draft compare small desktop\fR or
+\fBarise draft \-\-tui small desktop\fR to compare two fresh previews.
+Press D in Pending to compare with a saved draft. Review unique builds,
+order, warnings, downloads, and removals. Elapsed estimates require
+timings for every build and exclude removal time.
 Saving requires a new name and is disabled in pretend mode.
 Drafts never store approvals or apply changes. Use \fB\-\-json\fR for scripts.
 .TP
@@ -1464,6 +1483,19 @@ With \fB\-\-deep\fR it can show pending moves, build order failures
 and consumers to recheck after updating. Do not remove them in advance.
 .TP
 \fBsolve\fR [\fB\-\-keep\fR \fIatom\fR] [\fB\-\-no\-removals\fR] [\fB\-\-no\-downgrades\fR] [\fB\-\-minimize\-rebuilds\fR] [\fB\-\-prefer\-binary\fR] [\fIatom\fR ... | \fB@world\fR]
+With explicit source targets or @world, use \fB\-\-avoid\fR to exclude
+builds of a package or slot and \fB\-\-keep\-use\fR to require a flag.
+Prefix the flag with a minus sign to require it off.
+Arise tries up to twelve additional USE combinations, excluding removals,
+downgrades, and deferred upgrades. Use \fB\-\-minimize\-build\-time\fR
+to rank fully timed plans first by estimated elapsed time.
+.PP
+.nf
+arise solve @world \-\-avoid dev\-lang/rust
+arise \-\-jobs 4 solve media\-video/ffmpeg \-\-minimize\-build\-time
+arise solve \-\-tui @world \-\-keep\-use media\-video/ffmpeg:x265
+.fi
+.PP
 Compare independently checked repair plans. With no targets, inspect
 installed damage. Only automatic repair supports minimizing rebuilds.
 Binary preference applies to repairs. World updates may require a separate

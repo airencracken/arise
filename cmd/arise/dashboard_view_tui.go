@@ -33,7 +33,7 @@ func (m *dashboard) render() string {
 			"P", "Review pending changes or return",
 			"U / Y", "Undo / redo staged requests",
 			"x / A", "Unstage / apply reviewed step",
-			"w / o", "Save / open draft in Pending",
+			"w / o / D", "Save / open / compare drafts in Pending",
 			"d", "Compare without selected request",
 			"T", "Preview color schemes",
 			"s / S", "Sort list / reverse sort",
@@ -408,7 +408,7 @@ func (m *dashboard) pendingFooter() []string {
 		keys += "  " + m.warning("A apply")
 	}
 	review := m.keyLine("  ", "/", "find", "e", "edit USE", "n/N", "warnings/removals")
-	drafts := m.keyLine("  ", "w", "save", "o", "open", "d", "cost")
+	drafts := m.keyLine("  ", "w", "save", "o", "open", "d", "cost", "D", "compare")
 	if m.width >= 75 {
 		review += "  " + drafts
 	} else {

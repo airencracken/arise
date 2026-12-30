@@ -17,6 +17,7 @@ import (
 const slowBuildSeconds = 15 * 60
 
 type worldTime struct {
+	insight    *mergehistory.Insight
 	total      int64
 	prediction mergehistory.Prediction
 }
@@ -72,6 +73,9 @@ func (r *worldAuditReport) readCompile(ctx context.Context, o worldAuditOptions,
 	}
 	if report.Malformed > 0 {
 		r.Warnings = append(r.Warnings, fmt.Sprintf("Skipped %d malformed transaction records.", report.Malformed))
+	}
+	if o.insights {
+		r.variants = o.buildVariants(report, installed)
 	}
 	if o.binaries.local || len(o.binaries.hosts) > 0 {
 		r.durations = o.mergeDurations(report, installed)

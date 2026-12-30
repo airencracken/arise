@@ -81,6 +81,10 @@ func TestAuditBinaryHosted(t *testing.T) {
 	if requests.Load() != 2 {
 		t.Fatal(requests.Load())
 	}
+	insights, err := readInsights(t.Context(), []string{"--binhost", "configured", "client"}, time.Now(), &bytes.Buffer{})
+	if err != nil || len(insights.Rows) != 1 || !strings.Contains(insights.text(), "+baz -bar") || !strings.Contains(insights.text(), `CFLAGS (installed) "-O3" -> "-O2"`) || requests.Load() != 3 {
+		t.Fatal(err, insights.text(), requests.Load())
+	}
 }
 
 func TestAuditBinaryInstalledHookBlocker(t *testing.T) {

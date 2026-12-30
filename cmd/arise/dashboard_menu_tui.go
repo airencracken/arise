@@ -16,7 +16,7 @@ import (
 var deskCLI = map[string]string{
 	"search": "arise search --installed", "overlays": "arise overlays", "commands": "arise commands emerge", "libraries": "arise libraries libssl.so.3",
 	"use": "arise use --flag ssl", "explore": "arise explore @world --plain", "history": "arise history current --details",
-	"news": "arise news list", "dispatch-conf": "arise --pretend dispatch-conf", "profile": "arise profile list",
+	"insights": "arise history insights", "news": "arise news list", "dispatch-conf": "arise --pretend dispatch-conf", "profile": "arise profile list",
 	"alternatives": "arise alternatives", "depclean": "arise --pretend depclean", "clean": "arise --pretend clean all",
 	"doctor": "arise doctor health", "recover": "arise recover status", "rescue": "arise rescue plan",
 	"python-cleaner": "arise python-cleaner --check", "perl-cleaner": "arise --pretend perl-cleaner --all",

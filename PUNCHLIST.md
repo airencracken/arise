@@ -10,12 +10,6 @@ See the [deferred dashboard and recovery work](ROADMAP.md#deferred-beyond-0110).
 
 ## Next fixes and validation
 
-- [ ] **Trace dependencies in both directions.** Follow a package to
-  the selections keeping it installed. Preserve USE conditions, shared
-  library edges, and cycle boundaries in CLI and dashboard output.
-- [ ] **Compare two saved drafts.** Show which actions, policy choices,
-  and costs differ. Recheck both against the same system snapshot.
-
 - [ ] **Refresh the performance evidence after this pass.** Recheck plan
   parity and recovery outcomes on pinned inputs, profile the slow cases,
   and measure improvements against the same baseline. Then re-record the

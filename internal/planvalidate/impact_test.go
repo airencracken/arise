@@ -55,3 +55,18 @@ func TestChangedBuildBindingsRequireActualRegression(t *testing.T) {
 		t.Fatalf("changed bindings: %+v", issues)
 	}
 }
+
+func TestTraceSelectionsCyclesAndLinkage(t *testing.T) {
+	p := func(name, deps string) Package {
+		return Package{CPV: "cat/" + name + "-1", Slot: "0", EAPI: "8", Dependencies: map[string]string{"RDEPEND": deps}}
+	}
+	pkgs := []Package{p("a", "!minimal? ( || ( cat/lib cat/other ) )"), p("lib", "cat/a"), p("other", ""), p("b", "")}
+	got, err := TraceLinked(pkgs, []string{"cat/a"}, []string{"cat/b"}, []string{"cat/lib-1"}, map[string][]string{"cat/lib-1": {"cat/b-1"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	x := got[0].Trace
+	if len(x.Routes) != 2 || len(x.Routes[0]) != 2 || !x.Routes[0][1].Alternative || x.Routes[0][1].Guards[0] != "!minimal" || x.Routes[1][1].Class != "ELF" || len(x.Needs) != 1 || len(x.Cycles) != 1 || x.Cycles[0] != "cat/a-1" {
+		t.Fatalf("%+v", x)
+	}
+}

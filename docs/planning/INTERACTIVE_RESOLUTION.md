@@ -24,6 +24,11 @@ controls and the [punchlist](../../PUNCHLIST.md) for acceptance checks.
   to see which dependencies stay installed. Recheck with `--pretend` and
   one `--keep` per pinned version.
 
+- **What keeps this installed?** [Trace consumers and prerequisites](../dashboard.md#follow-installed-dependencies).
+- **Which draft should I keep?** [Compare fresh previews](../dashboard.md#compare-two-drafts) and review each build order.
+- **Can I avoid building Rust?** [Search with build constraints](../dashboard.md#search-with-build-constraints) and check the feature costs.
+- **Was that build unusually slow?** [Check earlier timings](../dashboard.md#investigate-a-slow-build) and compare binary candidates.
+
 Keep trials in memory. Check each suggested fix against the full request
 and independently validate the plan. Exclude removals, downgrades, and
 deferred upgrades from suggested USE fixes. Show warnings and distinguish
@@ -34,8 +39,6 @@ a dropped build from an unmerge. Keep verification separate from approval.
 | Question | Proposed interaction |
 |---|---|
 | How much time and space would this save? | Compare installed space and the build critical path with the serial estimate. |
-| What keeps Qt 5, Python 3.12, X11, or a third LLVM slot installed? | Follow requirements and reverse dependencies to their roots with breadcrumbs, cycle boundaries, and an explanation of each edge. |
-| Which draft should I keep? | Pin two branches beside the current system. Compare effective policy, build order, and risk, then return to either draft. |
 | Can I change profiles or disable an overlay? | Solve against isolated candidate profiles and repository sets. Highlight lost providers and replacements. |
 | Would a binary help? | Compare source, local, and hosted builds, including USE, CFLAGS, and compatibility. Estimate annual savings for switches such as firefox-bin from observed merge history. |
 | How do I get unstuck? | Compare rescue strategies by prerequisites, risks, verification, and rollback. Walk repository history to find intermediate versions, checking each step separately. |

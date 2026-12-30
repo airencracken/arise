@@ -258,6 +258,17 @@ func runDraft(ctx context.Context, w io.Writer, args []string) error {
 	if *approvePlan != "" || *approvePlanSHA256 != "" || *savePlan != "" {
 		return fmt.Errorf("drafts cannot accept or save approvals")
 	}
+	if len(args) == 3 && args[0] == "compare" && args[1] != "" {
+		c, err := compareDrafts(ctx, args[1], args[2], nil)
+		if err != nil {
+			return err
+		}
+		if *jsonOutput {
+			return json.NewEncoder(w).Encode(c)
+		}
+		_, err = fmt.Fprintf(w, "%s\n\n%s\n\n%s\n", c.table(), c.Left.text(), c.Right.text())
+		return err
+	}
 	if len(args) == 1 && args[0] == "list" {
 		names, err := listDrafts()
 		if err != nil {

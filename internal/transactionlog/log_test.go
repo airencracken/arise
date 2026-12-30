@@ -206,3 +206,32 @@ func TestNoRedirectOrLogInjection(t *testing.T) {
 		t.Fatal(string(data), err)
 	}
 }
+
+func TestSettingsGroupedWithoutRawValues(t *testing.T) {
+	root := t.TempDir()
+	l, err := Begin(root, "", "install", 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 1; i <= 3; i++ {
+		l.Package(i, "install", "cat/pkg-1", false)
+		l.RecordCompile(i, "gentoo", time.Minute)
+		l.RecordSettings(i, "private-flag", []string{"", "-O3", "-O2", "-O3"}[i])
+		l.CompleteMerge(i, "install", "cat/pkg-1", "source", "gentoo")
+	}
+	if err := l.Finish("completed"); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(filepath.Join(root, Path))
+	if err != nil || strings.Contains(string(data), "private-flag") || strings.Contains(string(data), "-O") {
+		t.Fatalf("settings leaked or missing log %v", err)
+	}
+	r, err := Read(t.Context(), root, "", nil)
+	if err != nil || r.Malformed != 0 {
+		t.Fatal(err, r)
+	}
+	p := r.Transactions[0].Packages
+	if p[0].CompilerID == p[1].CompilerID || p[0].CompilerID != p[2].CompilerID || p[0].UseID == "" || p[0].UseID != p[1].UseID {
+		t.Fatal(p)
+	}
+}

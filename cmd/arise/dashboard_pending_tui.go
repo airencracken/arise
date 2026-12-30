@@ -250,6 +250,15 @@ func (m *dashboard) pendingKey(k string) tea.Cmd {
 		if !m.page.nextConcern(k == "N") {
 			m.notice = "No warnings or removals in this view."
 		}
+	case "D":
+		if len(q.current()) == 0 {
+			m.notice = "Stage requests or open a draft first."
+			return nil
+		}
+		m.promptDraft(false)
+		if m.prompt != nil {
+			m.prompt.compare = true
+		}
 	case "o", "w":
 		m.promptDraft(k == "w")
 	case "d":

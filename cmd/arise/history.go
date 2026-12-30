@@ -48,6 +48,9 @@ func runHistory(args []string) int {
 }
 
 func runHistoryWithWriters(ctx context.Context, args []string, stdout, stderr io.Writer, now time.Time) int {
+	if len(args) > 0 && args[0] == "insights" {
+		return runInsights(ctx, args[1:], stdout, stderr, now)
+	}
 	if len(args) > 0 && args[0] == "--tui" {
 		return runHistoryCurrent(ctx, args, stdout, stderr, now, "/proc")
 	}

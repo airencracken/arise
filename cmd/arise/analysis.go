@@ -63,16 +63,19 @@ func runAnalysis(ctx context.Context, cmd string, args []string) int {
 }
 
 type whyReport struct {
-	Keep    []keepReview               `json:"keep,omitempty"`
-	Schema  int                        `json:"schema"`
-	Results []planvalidate.Explanation `json:"results"`
-	Limits  []string                   `json:"limitations,omitempty"`
+	Suggestions []releaseTrial             `json:"suggestions,omitempty"`
+	Keep        []keepReview               `json:"keep,omitempty"`
+	Schema      int                        `json:"schema"`
+	Results     []planvalidate.Explanation `json:"results"`
+	Limits      []string                   `json:"limitations,omitempty"`
 }
 
 func explainInstalled(ctx context.Context, args []string) (whyReport, error) {
 	r := whyReport{Schema: 1}
 	keep := len(args) > 0 && args[0] == "--keep"
-	if keep || len(args) > 0 && args[0] == "--installed" {
+	suggest := len(args) > 0 && args[0] == "--suggest"
+	trace := suggest || len(args) > 0 && args[0] == "--trace"
+	if keep || trace || len(args) > 0 && args[0] == "--installed" {
 		args = args[1:]
 	}
 	if len(args) != 1 {
@@ -104,7 +107,23 @@ func explainInstalled(ctx context.Context, args []string) (whyReport, error) {
 		r.Limits = append(r.Limits, "Cannot check recorded ELF consumers. "+linkErr.Error())
 	}
 	state := planadapter.InstalledState(pkgs)
-	r.Results, err = planvalidate.ExplainLinked(state, roots, system, ids, elf)
+	explain := planvalidate.ExplainLinked
+	if trace {
+		explain = planvalidate.TraceLinked
+	}
+	r.Results, err = explain(state, roots, system, ids, elf)
+	if err == nil && suggest {
+		if len(r.Limits) > 0 {
+			return r, fmt.Errorf("cannot suggest rebuilds with incomplete evidence: %s", r.Limits[0])
+		}
+		for _, x := range r.Results {
+			t, err := releasePreview(ctx, x, state)
+			if err != nil {
+				return r, err
+			}
+			r.Suggestions = append(r.Suggestions, t)
+		}
+	}
 	if err == nil && keep {
 		err = r.reviewRetention(ctx, pkgs, cfg, state)
 	}
@@ -114,17 +133,14 @@ func explainInstalled(ctx context.Context, args []string) (whyReport, error) {
 func (r whyReport) print() {
 	for _, x := range r.Results {
 		fmt.Printf("%s  |  %d runtime and %d build or install references\n", x.CPV, len(x.Runtime), len(x.Build))
+		if x.Trace != nil {
+			printTrace(x.Trace)
+		}
 		if len(x.Path) == 0 {
 			fmt.Println("  No path found from known selections. This does not establish safe removal.")
 		}
-		for _, edge := range x.Path {
-			fmt.Printf("  %s -> %s  %s\n", edge.From, edge.To, edgeLabel(edge))
-		}
-		if len(x.WorldPath) > 0 && !slices.EqualFunc(x.WorldPath, x.Path, func(a, b planvalidate.Edge) bool { return a.From == b.From && a.To == b.To }) {
-			fmt.Println("  Shortest path from world")
-			for _, edge := range x.WorldPath {
-				fmt.Printf("    %s -> %s  %s\n", edge.From, edge.To, edgeLabel(edge))
-			}
+		if x.Trace == nil {
+			printPreferredPaths(x)
 		}
 		if len(x.ELF) > 0 {
 			fmt.Printf("  %d recorded ELF consumers\n", len(x.ELF))
@@ -141,6 +157,9 @@ func (r whyReport) print() {
 				fmt.Printf("    %d more. Use --verbose for all references.\n", len(edges)-limit)
 			}
 		}
+	}
+	for _, t := range r.Suggestions {
+		fmt.Println(t.text())
 	}
 	for _, review := range r.Keep {
 		review.print()
@@ -315,4 +334,16 @@ func (s simulation) print() {
 		}
 	}
 	fmt.Println("Installed metadata only. No rebuilds, replacement providers or policy changes simulated.")
+}
+
+func printPreferredPaths(x planvalidate.Explanation) {
+	for _, edge := range x.Path {
+		fmt.Printf("  %s -> %s  %s\n", edge.From, edge.To, edgeLabel(edge))
+	}
+	if len(x.WorldPath) > 0 && !slices.EqualFunc(x.WorldPath, x.Path, func(a, b planvalidate.Edge) bool { return a.From == b.From && a.To == b.To }) {
+		fmt.Println("  Shortest path from world")
+		for _, edge := range x.WorldPath {
+			fmt.Printf("    %s -> %s  %s\n", edge.From, edge.To, edgeLabel(edge))
+		}
+	}
 }

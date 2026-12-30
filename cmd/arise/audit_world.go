@@ -25,6 +25,7 @@ import (
 )
 
 type worldAuditOptions struct {
+	insights         bool
 	sort             string
 	limit            int
 	logs             historyPaths
@@ -35,6 +36,7 @@ type worldAuditOptions struct {
 }
 
 type worldAuditReport struct {
+	variants  map[string][]buildVariant
 	durations map[string]mergeDurations
 	Schema    string          `json:"schema"`
 	From      time.Time       `json:"from"`
@@ -241,6 +243,9 @@ func (o worldAuditOptions) groupTimes(history []mergehistory.Event, installed ma
 		p := installed[id]
 		pred, _ := mergehistory.Predict(list, p.CP(), id, p.Repository, root)
 		t := worldTime{prediction: pred}
+		if o.insights {
+			t.insight = mergehistory.Analyze(list)
+		}
 		for _, e := range list {
 			t.total += *e.DurationSeconds
 		}

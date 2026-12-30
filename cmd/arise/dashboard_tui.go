@@ -182,10 +182,17 @@ func dashboardRequest(cmd string, args []string) (screenRequest, error) {
 		return r, nil
 	}
 	if cmd != "tui" && len(args) > 0 && args[0] == "--tui" {
-		if len(args) == 1 {
+		if cmd == "draft" && len(args) == 3 && args[1] != "" {
+			return screenRequest{name: "compare", flag: args[1], arg: args[2]}, nil
+		}
+		if (cmd == "solve" || cmd == "insights") && len(args) > 1 {
+			r.arg = strings.Join(args[1:], "\x00")
 			return r, nil
 		}
-		if len(args) == 2 && (cmd == "commands" || cmd == "libraries" || cmd == "alternatives" || cmd == "use" || cmd == "overlays" || cmd == "search" || cmd == "depclean") && !strings.HasPrefix(args[1], "-") {
+		if len(args) == 1 && cmd != "why" && cmd != "draft" {
+			return r, nil
+		}
+		if len(args) == 2 && (cmd == "why" || cmd == "commands" || cmd == "libraries" || cmd == "alternatives" || cmd == "use" || cmd == "overlays" || cmd == "search" || cmd == "depclean") && !strings.HasPrefix(args[1], "-") {
 			r.arg = args[1]
 			return r, nil
 		}
@@ -296,6 +303,8 @@ func (m *dashboard) loadOrdered(req screenRequest, fetch bool, order deskOrder) 
 				if err == nil {
 					out.page = pendingFixPage(report, serial)
 				}
+			} else if req.name == "compare" {
+				out.page, out.err = comparePage(ctx, set, req)
 			} else if req.name == "decision" {
 				out.page, out.err = decisionPage(ctx, set, req.arg)
 			} else if req.name == "overlays" {
@@ -363,6 +372,15 @@ func (m *dashboard) accept(r deskLoaded) tea.Cmd {
 		e.embedded = true
 		m.child = e
 		return m.wrap(e.Init())
+	}
+	if r.page.request.name == "why" {
+		var trail []string
+		for _, prior := range append(slices.Clone(m.stack), m.page) {
+			if prior.request.name == "why" && prior.request != r.page.request {
+				trail = append(trail, strings.TrimPrefix(prior.request.arg, "="))
+			}
+		}
+		r.page.summary = strings.Join(append(trail, strings.TrimPrefix(r.page.request.arg, "=")), " → ")
 	}
 	if m.page.title != "" && m.page.request != r.page.request {
 		m.stack = append(m.stack, m.page)
@@ -598,7 +616,7 @@ func (m *dashboard) navigate(k string) tea.Cmd {
 	if p.fixes != nil && k == "enter" {
 		return m.tryPendingFix()
 	}
-	if p.request.name == "decision" || p.fixes != nil {
+	if p.request.name == "compare" || p.request.name == "decision" || p.fixes != nil {
 		switch k {
 		case "P":
 			p.focus = false
@@ -610,7 +628,7 @@ func (m *dashboard) navigate(k string) tea.Cmd {
 	}
 	if p.request.name == "pending" {
 		switch k {
-		case "A", "x", "r", "f", "e", "n", "N", "w", "o", "d":
+		case "A", "x", "r", "f", "e", "n", "N", "w", "o", "d", "D":
 			return m.pendingKey(k)
 		case "esc", "backspace", "h":
 			if !p.focus && p.filter == "" {
@@ -752,6 +770,16 @@ func (m *dashboard) activate(k string) tea.Cmd {
 	}
 	if k == "enter" {
 		if r.next.name != "" {
+			if p.request.name == "why" && r.next.name == "why" {
+				for i := len(m.stack) - 1; i >= 0; i-- {
+					if m.stack[i].request == r.next {
+						m.page = m.stack[i]
+						m.stack = m.stack[:i]
+						m.notice = "Back at " + r.next.arg + " · already on this path."
+						return nil
+					}
+				}
+			}
 			if saved := p.cached(r.next); saved != nil && len(saved.rows) > 0 {
 				m.stack = append(m.stack, *p)
 				m.page = *saved

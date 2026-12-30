@@ -256,7 +256,7 @@ func (p *deskPage) addInstalledVersion(cp string, record installedVersion, origi
 
 func deskWhy(ctx context.Context, cp string) (deskPage, error) {
 	p := deskPage{title: "DEPENDENCY PATHS", summary: "Installed evidence for " + cp}
-	report, err := explainInstalled(ctx, []string{cp})
+	report, err := explainInstalled(ctx, []string{"--trace", cp})
 	if err != nil {
 		return p, err
 	}
@@ -268,13 +268,25 @@ func deskWhy(ctx context.Context, cp string) (deskPage, error) {
 		if len(path) == 0 {
 			path = append(path, "No path from known selections. This alone cannot establish safe removal.")
 		}
-		p.add(x.CPV, "path", strings.Join(append(path, report.Limits...), "\n"))
+		row := p.add(x.CPV, "path", strings.Join(append(path, report.Limits...), "\n"))
+		row.action("a", "check USE alternatives", screenRequest{name: "why-suggest", arg: "=" + x.CPV})
+		row.action("b", "build history", screenRequest{name: "insights", arg: x.CPV})
+		for _, route := range x.Trace.Routes {
+			root := route[0]
+			r := p.add(root.Requirement, root.From, tracePath(route))
+			if root.To != x.CPV {
+				r.next = screenRequest{name: "why", arg: "=" + root.To}
+			}
+		}
+		for _, e := range x.Trace.Needs {
+			p.add(e.To, traceTag(x, e.To, "needs"), tracePath([]planvalidate.Edge{e}), screenRequest{name: "why", arg: "=" + e.To})
+		}
 		for _, g := range []struct {
 			name  string
 			edges []planvalidate.Edge
 		}{{"runtime", x.Runtime}, {"build", x.Build}, {"ELF", x.ELF}} {
 			for _, e := range g.edges {
-				r := p.add(e.From, g.name, e.From+" → "+e.To+"\n\n"+edgeLabel(e))
+				r := p.add(e.From, traceTag(x, e.From, "used by · "+g.name), e.From+" → "+e.To+"\n\n"+edgeLabel(e))
 				if _, _, v, err := atom.SplitCPV(e.From); err == nil && v != "" {
 					r.next = screenRequest{name: "why", arg: "=" + e.From}
 				}
@@ -320,6 +332,29 @@ func compareWorldFlag(ctx context.Context, s *exploreSession, req screenRequest)
 	p.add("Cost comparison", "preview", "User USE draft only. Package overrides and profile locks still apply.\n\n"+cost("Original", base)+"\n"+cost("Preview", next))
 	for _, line := range m.changes() {
 		p.add(line, "change", line)
+	}
+	return p, nil
+}
+
+func traceTag(x planvalidate.Explanation, neighbor, label string) string {
+	if slices.Contains(x.Trace.Cycles, neighbor) {
+		return "cycle · " + label
+	}
+	return label
+}
+
+func deskRelease(ctx context.Context, cp string) (deskPage, error) {
+	p := deskPage{title: "CONSUMER REBUILDS", summary: "Read-only projection · Verify linkage after rebuilding"}
+	report, err := explainInstalled(ctx, []string{"--suggest", cp})
+	if err != nil {
+		return p, err
+	}
+	for _, t := range report.Suggestions {
+		tag := "review"
+		if t.Verified {
+			tag = "verified"
+		}
+		p.add(t.CPV, tag, t.text())
 	}
 	return p, nil
 }

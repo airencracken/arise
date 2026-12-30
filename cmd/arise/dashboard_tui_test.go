@@ -312,7 +312,7 @@ func TestDeskHomeAndDoctor(t *testing.T) {
 	healthWrite(t, filepath.Join(f.root, "var/db/pkg/cat/tool-1/RDEPEND"), "${DEPEND}\n")
 	m := &dashboard{ctx: t.Context(), width: 120, height: 24, page: deskPage{request: screenRequest{name: "tui"}}}
 	m.Update(m.Init()())
-	if m.notice != "" || len(m.page.rows) != 16 {
+	if m.notice != "" || len(m.page.rows) != 17 {
 		t.Fatal(m.notice, m.page.title)
 	}
 	m.page.filter = "system health"
@@ -491,5 +491,24 @@ func TestDeskNewsCurrentAndArchive(t *testing.T) {
 	}
 	if got, err := os.ReadFile(marker); err != nil || string(got) != unread {
 		t.Fatal(string(got), err)
+	}
+}
+
+func TestDeskWhyCycleReturnsToPriorSelection(t *testing.T) {
+	a, b := screenRequest{name: "why", arg: "=cat/a-1"}, screenRequest{name: "why", arg: "=cat/b-1"}
+	m := dashboard{ctx: t.Context(), page: deskPage{title: "DEPENDENCY PATHS", request: a}}
+	m.page.add("cat/a-1", "path", "")
+	m.page.add("cat/b-1", "needs", "", b)
+	m.page.refilter()
+	m.page.cursor = 1
+	next := deskPage{title: "DEPENDENCY PATHS", request: b}
+	next.add("cat/a-1", "needs", "", a)
+	next.refilter()
+	m.accept(deskLoaded{page: next})
+	if m.page.summary != "cat/a-1 → cat/b-1" {
+		t.Fatal(m.page.summary)
+	}
+	if cmd := m.activate("enter"); cmd != nil || m.page.request != a || m.page.cursor != 1 || len(m.stack) != 0 {
+		t.Fatal("cycle did not restore earlier page")
 	}
 }

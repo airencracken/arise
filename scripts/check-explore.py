@@ -130,6 +130,25 @@ def check_dashboard(lab, root, binary):
     assert "unavailable or locked" in cli(preview_cmd + ["minimal"], 1)
     write(mask, "")
     cli(["/arise", "draft", "save", "pair", "app-misc/alpha", "app-misc/bravo"], 0)
+    log = "/tmp/forecast.log"
+    write(root / log[1:], "".join(
+        f"{start}: >>> emerge (1 of 1) app-misc/{name}-1::gentoo to /\n"
+        f"{start+duration}: ::: completed emerge (1 of 1) app-misc/{name}-1::gentoo to /\n"
+        for start, duration, name in [(1700000000, 60, "alpha"), (1700000100, 120, "bravo")]))
+    timed = ["/arise", "--emerge-log", log, "--jobs", "2", "--json"]
+    fast, slow = json.loads(cli([*timed, "solve", "app-misc/alpha", "--minimize-build-time"], 0))["solutions"]
+    assert fast["forecast"]["elapsed_seconds"] == 60 and slow["forecast"]["elapsed_seconds"] == 180, (fast, slow)
+    compared = json.loads(cli([*timed, "draft", "compare", "minimal", "pair"], 0))
+    assert len(compared["left"]["unique_builds"]) == 1 and len(compared["right"]["unique_builds"]) == 2, compared
+    assert compared["left"]["requests"] == saved["requests"]
+    assert compared["right"]["forecast"]["elapsed_seconds"] == 180, compared["right"]["forecast"]
+    interact(base + ["--pretend", "draft", "--tui", "minimal", "pair"], [(b"Side by side", b"q")])
+    goals = ["solve", "app-misc/alpha", "--avoid", "app-misc/bravo", "--minimize-build-time"]
+    solution, = json.loads(cli(["/arise", "--json", *goals], 0))["solutions"]
+    assert solution["plan"]["policy_changes"] == ["app-misc/alpha:0 -extra"] and solution["source_builds"] == 1, solution
+    blocked = json.loads(cli(["/arise", "--json", *goals, "--keep-use", "app-misc/alpha:extra"], 1))
+    assert not blocked["solutions"] and blocked["rejected"]
+    interact(base + ["solve", "--tui", *goals[1:]], [(b"Change conditional", b"q")])
     pair = preview_cmd + ["pair", "--without", "app-misc/alpha"]
     diff = json.loads(cli(pair, 0))
     assert [b["action"]["cpv"] for b in diff["dropped"]] == ["app-misc/alpha-1"] and not diff["added"]
@@ -142,7 +161,8 @@ def check_dashboard(lab, root, binary):
     write(policy, prior)
     interact(base + ["--pretend", *packages], [
         (b"Parallel checkpoint fixture", b"P"), (b"Nothing staged", b"o"),
-        (b"Open draft", b"pair\r"), (b"Review install", b"gd"),
+        (b"Open draft", b"pair\r"), (b"Review install", b"D"), (b"Compare with", b"minimal\r"),
+        (b"Side by side", b"P"), (b"Review install", b"gd"),
         (b"Build comparison", b"P"), (b"Review install", b"q"), (b"Discard pending", b"y")])
     assert not installed.exists() and not list((root / "etc/portage/package.use").glob("zzzz-arise-*"))
     print("Shared CLI and dashboard drafts, policy changes, and per-request costs passed.")
@@ -288,11 +308,22 @@ def check_retention(lab, root):
     repo = root / "var/db/repos/gentoo"
     lab["write"](repo / "profiles/local/packages", "*" + core + "\n")
     for cp in [app, other]:
-        lab["write"](repo / cp / (Path(cp).name + "-1.ebuild"), lab["EBUILD"] + f'\nRDEPEND="{lib}"\n')
+        lab["write"](repo / cp / (Path(cp).name + "-1.ebuild"), lab["EBUILD"] + f'\nIUSE="+shared"\nRDEPEND="shared? ( {lib} )"\n')
     binary = Path("arise-tui").resolve()
     cli = lab["isolated_runner"](root, Path("arise").resolve())
     cli(["/arise", "index"], 0)
     cli(["/arise", "install", app, other], 0)
+    why = ["/arise", "--json", "why", "--trace"]
+    routes = json.loads(cli([*why, lib], 0))["results"][0]["trace"]["routes"]
+    assert {route[0]["to"] for route in routes} == {app + "-1", other + "-1"}, routes
+    trial, = json.loads(cli(["/arise", "--json", "why", "--suggest", lib], 0))["suggestions"]
+    assert trial["verified"] and trial["builds"] == 2 and trial["package_use"] == [
+        app + ":0 -shared", other + ":0 -shared"], trial
+    needs = json.loads(cli([*why, app], 0))["results"][0]["trace"]["needs"]
+    assert needs[0]["to"] == lib + "-1"
+    terminal = lab["isolated_command"](root, binary) + ["--setenv", "TERM", "xterm-256color", "/arise"]
+    interact(terminal + ["history", "insights", "--tui", app], [(b"BUILD INSIGHTS", b"p"), (b"Requested goals", b"q")])
+    interact(terminal + ["why", "--tui", lib], [(b"DEPENDENCY PATHS", b"a"), (b"CONSUMER REBUILDS", b"q")])
     for cp in [app, other]:
         cli(["/arise", "deselect", cp], 0)
     world = root / "var/lib/portage/world"

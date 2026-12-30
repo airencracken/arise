@@ -1298,6 +1298,9 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 					status += "    Load avg: " + load
 				}
 				executionProgress.stage(fmt.Sprintf("%s (%d of %d) %s", colorExecutionStage("Completed package"), index, total, colorActionAtom(action)), status)
+				if history != nil && action.MergeType == "source" && action.Action != "uninstall" {
+					recordBuildSettings(history, index, action, rebuildCfg.PortageConfig)
+				}
 				history.CompleteMerge(index, action.Action, action.Atom.CPV(), action.MergeType, action.Repository)
 				if compatLog.event(true, index, total, action) != nil {
 					cancelExecution()
