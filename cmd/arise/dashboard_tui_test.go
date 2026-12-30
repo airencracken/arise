@@ -523,3 +523,54 @@ func TestDeskWhyCycleReturnsToPriorSelection(t *testing.T) {
 		t.Fatal("cycle did not restore earlier page")
 	}
 }
+
+func TestDeskSetToRetirement(t *testing.T) {
+	cleanupFixture(t)
+	old := *dbPath
+	t.Cleanup(func() { *dbPath = old })
+	*dbPath = t.TempDir()
+	healthWrite(t, filepath.Join(localSetDir(), "server"), "cat/old:0\n")
+	req := screenRequest{name: "sets", arg: "@server"}
+	for _, key := range []string{"m", "v", "d", ""} {
+		page, err := loadDesk(t.Context(), req)
+		if err != nil {
+			t.Fatal(req, err)
+		}
+		page.request = req
+		page.refilter()
+		for _, width := range []int{42, 80, 120} {
+			m := &dashboard{ctx: t.Context(), width: width, height: 18, page: page}
+			view := m.render()
+			for _, line := range strings.Split(view, "\n") {
+				if ansi.StringWidth(line) > width {
+					t.Fatalf("%s exceeds %d: %q", req.name, width, ansi.Strip(line))
+				}
+			}
+			if !strings.Contains(ansi.Strip(view), "cat/old") {
+				t.Errorf("%s %d: %s", req.name, width, ansi.Strip(view))
+			}
+		}
+		r := page.current()
+		if key == "" {
+			if req.name != "retirement" || len(page.rows) != 2 || page.rows[1].next.arg != "=cat/client-1" {
+				t.Fatalf("%+v", page.rows)
+			}
+			break
+		}
+		i := slices.IndexFunc(r.extra, func(a deskAction) bool { return a.key == key })
+		if i < 0 {
+			t.Fatalf("%s missing %s", req.name, key)
+		}
+		req = r.extra[i].target
+	}
+}
+
+func TestReviewSetsRequireRecipeChoice(t *testing.T) {
+	for _, name := range []string{"@downgrade", "@unavailable"} {
+		page := memberPage(browseRow{Name: name, Data: map[string]any{"members": []string{"cat/old:0"}, "description": "Inspect installed slots"}})
+		row := page.rows[0]
+		if row.next.name != "versions" || row.next.arg != "cat/old" || slices.ContainsFunc(row.extra, func(a deskAction) bool { return a.target.name == "explore" }) {
+			t.Errorf("%s offered a generic update: %+v", name, row)
+		}
+	}
+}

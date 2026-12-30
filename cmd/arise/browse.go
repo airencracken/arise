@@ -33,11 +33,14 @@ func (p *browseList) add(name, status, text string, data map[string]any) *browse
 
 func runBrowse(ctx context.Context, w io.Writer, cmd string, args []string) error {
 	var without, set string
+	var retire bool
 	query, flag, scope := "", "", ""
 	machine, detail, fetch := *jsonOutput, *verbose, false
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch {
+		case cmd == "slots" && arg == "--retire" && !retire:
+			retire = true
 		case arg == "--json":
 			machine = true
 		case arg == "--verbose":
@@ -88,6 +91,8 @@ func runBrowse(ctx context.Context, w io.Writer, cmd string, args []string) erro
 		var err error
 		if cmd == "sets" {
 			p, err = browseSets(query)
+		} else if retire {
+			p, err = browseRetirement(ctx, query)
 		} else {
 			p, err = browseSlots(ctx, query)
 		}

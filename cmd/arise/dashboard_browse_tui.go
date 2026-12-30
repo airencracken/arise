@@ -188,8 +188,18 @@ func deskOverlayPlan(ctx context.Context, name, set string) (deskPage, error) {
 func deskSetsAndSlots(ctx context.Context, req screenRequest) (deskPage, error) {
 	var b browseList
 	var err error
-	if req.name == "sets" {
+	if req.name == "retirement" {
+		b, err = browseRetirement(ctx, req.arg)
+		if err != nil {
+			return deskPage{}, err
+		}
+		return retirementPage(b), nil
+	}
+	if req.name == "sets" || req.name == "set-members" {
 		b, err = browseSets(req.arg)
+		if err == nil && req.name == "set-members" {
+			return memberPage(b.rows[0]), nil
+		}
 	} else {
 		b, err = browseSlots(ctx, req.arg)
 	}
@@ -209,6 +219,13 @@ func deskSetsAndSlots(ctx context.Context, req screenRequest) (deskPage, error) 
 			}
 			sizes[i] = sortCount(len(members))
 			row := &p.rows[i]
+			if len(members) > 0 {
+				row.action("m", "members", screenRequest{name: "set-members", arg: item.Name})
+			}
+			if reviewSetMembers(item.Name) {
+				row.next = screenRequest{name: "set-members", arg: item.Name}
+				continue
+			}
 			row.next = screenRequest{name: "explore", arg: item.Name}
 			row.action("b", "binaries", screenRequest{name: "binaries", arg: item.Name})
 			row.action("o", "overlays", screenRequest{name: "overlays", flag: item.Name})
@@ -239,6 +256,7 @@ func slotDetailPage(b browseList) deskPage {
 		text, _, _ := describeSlots([]slotRecord{record}, nil)
 		row := p.add(record.CPV, "installed", text, screenRequest{name: "why", arg: "=" + record.CPV})
 		row.local = true
+		row.action("d", "retirement", screenRequest{name: "retirement", arg: "=" + record.CPV})
 		row.action("b", "binaries", screenRequest{name: "binary-check", arg: item.Name})
 	}
 	for _, recipe := range recipes {
@@ -261,6 +279,53 @@ func slotDetailPage(b browseList) deskPage {
 		}
 		label := recipe.CPV + "::" + recipe.Repository
 		p.add(label, recipe.Effect, "# "+label+"\nSlot "+recipe.Slot+"   Subslot "+recipe.Subslot+"\n"+hint+"\n\n"+text, screenRequest{name: "explore", arg: "=" + label})
+	}
+	return p
+}
+
+// These sets describe slots that need investigation. An ordinary update
+// can legitimately keep the installed version, even for @downgrade.
+func reviewSetMembers(name string) bool { return name == "@downgrade" || name == "@unavailable" }
+
+func memberPage(item browseRow) deskPage {
+	p := deskPage{title: "MEMBERS  /  " + item.Name, summary: item.Data["description"].(string), column: "Slot"}
+	if item.Name == "@downgrade" {
+		p.summary = "Press v to compare slots, then Enter on the exact lower version to preview the downgrade."
+	}
+	for _, member := range item.Data["members"].([]string) {
+		a, err := atom.ParsePackageAtom(member)
+		if err != nil {
+			p.add(member, "invalid", err.Error())
+			continue
+		}
+		slot := a.Slot
+		if slot == "" {
+			slot = "any"
+		}
+		row := p.add(member, slot, "# "+member+"\nCompare all slots with v or press Enter for versions.", screenRequest{name: "versions", arg: a.CP(), flag: a.Repo})
+		row.action("v", "slots", screenRequest{name: "slots", arg: a.CP()})
+		row.action("w", "why", screenRequest{name: "why", arg: member})
+		if !reviewSetMembers(item.Name) {
+			row.action("p", "preview", screenRequest{name: "explore", arg: member})
+		}
+	}
+	return p
+}
+
+func retirementPage(b browseList) deskPage {
+	p := deskBrowse(b)
+	item := b.rows[0]
+	review := item.Data["retirement"].(keepReview)
+	p.rows[0].next = screenRequest{name: "why", arg: item.Name}
+	for _, c := range review.Consumers {
+		reasons := c.reasons()
+		if len(reasons) == 0 {
+			continue
+		}
+		row := p.add(c.CPV, "consumer", strings.Join(reasons, "\n"), screenRequest{name: "why", arg: "=" + c.CPV})
+		if c.Candidate != "" {
+			row.action("p", "preview rebuild", screenRequest{name: "explore", arg: "=" + c.Candidate})
+		}
 	}
 	return p
 }

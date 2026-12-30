@@ -9974,7 +9974,7 @@ func TestResolveEmptyPackageSet(t *testing.T) {
 }
 
 func TestRebuildSetForcesOnlyItsMembers(t *testing.T) {
-	for _, name := range []string{"@module-rebuild", "@live-rebuild", "@x11-module-rebuild"} {
+	for _, name := range []string{"@module-rebuild", "@live-rebuild", "@x11-module-rebuild", "@golang-rebuild", "@rust-rebuild", "@changed-deps"} {
 		t.Run(name, func(t *testing.T) {
 			g := makeGraph()
 			pkg(g, "cat/tool", "1", "0", "0", true, nil).Available = true

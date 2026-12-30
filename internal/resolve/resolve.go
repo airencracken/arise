@@ -2440,7 +2440,7 @@ func (r *resolver) expandTargets(targets []string) ([]*atom.Atom, error) {
 				}
 				atoms = append(atoms, a)
 				switch target {
-				case "@live-rebuild", "@module-rebuild", "@x11-module-rebuild":
+				case "@live-rebuild", "@module-rebuild", "@x11-module-rebuild", "@golang-rebuild", "@rust-rebuild", "@changed-deps":
 					if r.rebuildTargets == nil {
 						r.rebuildTargets = map[*atom.Atom]bool{}
 					}
@@ -6435,34 +6435,7 @@ func VersionMatchesConstraint(packageAtom, constraint *atom.Atom, version *Versi
 }
 
 func resolveUseDependencies(input *atom.Atom, parentUse map[string]bool) *atom.Atom {
-	if input == nil || len(input.UseFlags) == 0 {
-		return input
-	}
-	resolved := *input
-	resolved.UseFlags = make([]atom.UseFlag, 0, len(input.UseFlags))
-	for _, flag := range input.UseFlags {
-		if flag.Conditional {
-			parentEnabled := parentUse[flag.Name]
-			applies := parentEnabled
-			if flag.Negated {
-				applies = !parentEnabled
-			}
-			if !applies {
-				continue
-			}
-			flag.Enabled = !flag.Negated
-			flag.Conditional, flag.Negated = false, false
-		}
-		if flag.Equal {
-			flag.Enabled = parentUse[flag.Name]
-			if flag.Negated {
-				flag.Enabled = !flag.Enabled
-			}
-			flag.Equal, flag.Negated = false, false
-		}
-		resolved.UseFlags = append(resolved.UseFlags, flag)
-	}
-	return &resolved
+	return atom.ResolveUseDependencies(input, parentUse)
 }
 
 func mustParseAtom(s string) *atom.Atom {

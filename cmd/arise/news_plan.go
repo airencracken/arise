@@ -22,7 +22,6 @@ import (
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/resolve"
 	"github.com/airencracken/arise/internal/vdb"
-	"github.com/airencracken/arise/internal/world"
 	"github.com/airencracken/gentooling"
 )
 
@@ -208,7 +207,7 @@ func (p *newsPlan) preview(ctx context.Context, cfg *portage.Config, pkgs []vdb.
 	var indexErr error
 	base := resolve.DefaultResolveConfig()
 	base.PortageConfig = cfg
-	base.SystemSet = &resolve.WorldSet{Entries: cfg.SystemSet}
+	configureSets(&base)
 	base.Pretend, base.CompleteGraph = true, true
 	base.Backtrack = *backtrackVal
 	var all []resolve.PkgAction
@@ -269,13 +268,6 @@ func (p *newsPlan) preview(ctx context.Context, cfg *portage.Config, pkgs []vdb.
 
 func previewNewsOperation(ctx context.Context, cfg resolve.ResolveConfig, nodes graph.ResolverNodes, s news.Step) ([]resolve.PkgAction, error) {
 	g := nodes.ToResolveGraph()
-	if slices.Contains(s.Targets, "@world") {
-		set, err := world.LoadWorld(*worldFile)
-		if err != nil {
-			return nil, err
-		}
-		cfg.WorldSet = &resolve.WorldSet{Entries: set.Atoms}
-	}
 	cfg = newsInstallConfig(cfg, s.Flags)
 	result, _, err := checkedStage(ctx, g, s.Targets, cfg)
 	if err != nil {

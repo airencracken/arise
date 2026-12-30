@@ -89,8 +89,8 @@ mismatched results.
 
 ## Administrator effort
 
-Run `make bench-admin` for 12 disposable tasks. They cover a clean install
-preview, the OpenMP move and a blocked variant, keyword and mask exceptions,
+Run `make bench-admin` for 13 disposable tasks. They cover a clean install
+preview, the OpenMP move with and without a replacement cycle, keyword and mask exceptions,
 a USE change, an intermediate upgrade, a replacement cycle, damaged VDB
 metadata, an active journal, and a protected configuration update.
 The last task combines the three recovery problems. One `doctor health`
@@ -118,7 +118,9 @@ lookups in this scripted workflow.
 The old text named the move. The script read the keyword file to find
 the rule. The JSON workflow also read the repository move because it
 doesn't interpret warning prose. Both workflows check the original file
-again as part of writing. The blocked variant stops before editing.
+again as part of writing. With a replacement cycle, the default can verify
+the keyword change. The same fixture under `--strictness=pms` stops before
+editing. The separate temporary removal rehearsal also uses PMS ordering.
 
 On the shared text tasks, Arise, Portage 3.0.83-r2, and pkgcore 0.12.51
 each needed one clean preview, then two previews and one edit for a
@@ -148,6 +150,33 @@ The pinned plan differs from the world request in the older audit.
 Run the recorder with `--samples search` or `--samples plan` in the
 corresponding prepared root. Discard round zero. Each row lists the
 commands' elapsed milliseconds in execution order.
+
+## Set and slot preview checks
+
+On one Gentoo workstation with 1,307 installed slots, the set and slot
+branch and 0.1.10 produced the same package actions, slots, repositories,
+and USE selections. Both reported verified plans. The timing differences
+were small on this host.
+
+| JSON preview | Actions | Wall time, 0.1.10 → branch | Solver | Peak RSS |
+| --- | ---: | ---: | ---: | ---: |
+| `-puDN @system` | 46 | 726 → 729 ms | 232 → 227 ms | 308 → 301 MiB |
+| `-puDN @world` | 105 | 945 → 930 ms | 426 → 408 ms | 324 → 324 MiB |
+
+Each figure is the median of eight runs after one warmup per binary.
+Alternate the order, use the same live index and VDB, and set
+`GOMAXPROCS=7`. Time `arise --json -puDN @world` and `@system` as separate
+processes. Read `.resolution.solver_ns` and use GNU time's `%M` for peak
+resident memory in KiB. The moved-keyword task took two previews, one edit,
+one decision, and zero manual lookups on both builds.
+
+The [terminal benchmark](../scripts/bench-dashboard.py) runs inside a
+disposable root with 128 installed packages. It checks the displayed
+action order against the CLI and compares DOT exports at two terminal
+sizes. Across six sessions per build, the median key-to-screen time to
+go from 65 to 129 builds was 90.8 ms on 0.1.10 and 91.4 ms on the branch
+(30 toggles each). Returning to 65 builds took 7.6 and 8.1 ms respectively
+(24 resets each). These runs shared the host with other tests.
 
 ## Planning a world update
 

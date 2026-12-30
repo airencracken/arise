@@ -1345,10 +1345,20 @@ List supported package sets or show one set's expanded targets.
 @system contains the core profile packages. @world adds @profile and
 @selected, including saved set references. Use one atom or @set per
 line in a regular file under /etc/portage/sets for a local set.
-In the dashboard press Enter to explore, b for binaries, or o for overlays.
+Saved local sets protect members during depclean. Check @selected-sets
+if a missing, cyclic, or dynamic selection prevents cleanup.
+Use @changed-subslot, @downgrade, and @unavailable to compare installed
+slots with visible indexed recipes. Inspect @changed-deps for RDEPEND
+and PDEPEND changes at installed versions. The @golang-rebuild and
+@rust-rebuild sets use default build dependencies.
+In the dashboard press m for members, Enter to explore, b for binaries,
+or o for overlays. Enter on @unavailable or @downgrade opens its members.
+An update can keep a newer installed version. Choose an exact lower
+version to preview a downgrade.
 .PP
 .nf
 arise sets @system
+arise sets @changed\-subslot
 arise explore @system \-\-plain
 arise audit plan \-\-tui @system
 .fi
@@ -1358,9 +1368,14 @@ List installed slots and their recorded subslot consumers.
 Select a package to compare indexed recipes. Different slots may coexist.
 A same-slot update replaces the old version. Changing the subslot may
 require rebuilding consumers. Preview the exact recipe to check policy.
+Press d on an installed version or use \fB\-\-retire\fR with one exact
+installed version to inspect removal protection and affected consumers.
+Review each change separately. Verify active tools and boot entries
+before removal. This check changes nothing.
 .PP
 .nf
 arise slots dev\-libs/libutf8proc
+arise slots \-\-retire =dev\-lang/python\-3.12.10
 arise \-\-json slots dev\-lang/python
 arise audit binary \-\-tui dev\-lang/python
 .fi

@@ -1069,13 +1069,22 @@ List supported sets or inspect one set's expanded targets.
 @@system contains core profile packages. @@world adds @@profile and
 @@selected, including saved set references. Define local sets in
 @file{/etc/portage/sets} with one atom or set reference per line.
-Press Enter to explore a set, @kbd{b} for binary candidates, or @kbd{o}
+Saved local sets protect their members during depclean. Inspect
+@@selected-sets if a missing, cyclic, or dynamic selection blocks cleanup.
+Compare installed slots with visible recipes using @@changed-subslot,
+@@downgrade, or @@unavailable. Check @@changed-deps for changed runtime
+and post-merge dependencies at installed versions. @@golang-rebuild and
+@@rust-rebuild use default build dependencies. Press @kbd{m} to browse
+members, then @kbd{v} to compare slots. Enter on @@unavailable or
+@@downgrade opens its members. To preview a downgrade select an exact
+lower version. An update can keep the installed version. For other sets press Enter to explore, @kbd{b} for binaries, or @kbd{o}
 for overlays. Press @kbd{p} on a configured repository to preview an
 update without it. Review missing sources and the separate rebuild
 trial across all installed packages.
 
 @example
 arise sets @@system
+arise sets @@changed-subslot
 arise explore @@system --plain
 arise overlays --without guru --set @@system
 arise audit plan --tui @@system
@@ -1085,9 +1094,13 @@ arise audit plan --tui @@system
 Different slots can coexist. A new version in the same slot replaces
 the old one. A subslot change can require rebuilding consumers. Look
 for recorded bindings and preview the indexed recipe to check policy.
+Press @kbd{d} on an installed version or use @option{--retire} to review
+one exact version. Check affected consumers, active tools, and boot
+entries before removing anything. Recheck after each change.
 
 @example
 arise slots dev-libs/libutf8proc
+arise slots --retire =dev-lang/python-3.12.10
 arise --json slots dev-lang/python
 arise audit binary --tui dev-lang/python
 @end example

@@ -221,6 +221,20 @@ def check_overlay_plan(lab, root):
                 for p in (root / base).rglob("*") if p.is_file()}
     write(root / "etc/portage/sets/core", app + "\n")
     write(root / "etc/portage/sets/laptop", "@core\n" + app + "\n")
+    write(root / "etc/portage/sets/saved", "app-misc/bravo:0\napp-misc/charlie\n")
+    profile = root / "var/db/repos/gentoo/profiles/local/packages"
+    write(profile, "*app-misc/alpha\n")
+    write(world.with_name("world_sets"), "@saved\n")
+    selected = json.loads(cli(["/arise", "search", "--world", "--installed", "--json"], 0))
+    assert {r["Package"] for r in selected} == {"alpha", "bravo"}, selected
+    preview = json.loads(cli(["/arise", "--json", "-puDN", "@world"], 0))
+    assert "app-misc/charlie-1" in {a["cpv"] for a in preview["actions"]}, preview
+    simulation = json.loads(cli(["/arise", "--json", "simulate", "@world"], 0))
+    assert simulation["verified"] and "app-misc/charlie-1" in {a["cpv"] for a in simulation["actions"]}, simulation
+    cli(["/arise", "solve", "@world"], 0)
+    cli(["/arise", "explore", "@world", "--plain"], 0)
+    write(profile, "")
+    write(world.with_name("world_sets"), "")
     before = snapshot()
     members = json.loads(cli(["/arise", "--json", "sets", "@laptop"], 0))
     assert members["items"][0]["data"]["members"] == [app], members
@@ -251,6 +265,9 @@ def check_overlay_plan(lab, root):
     assert "master" in cli(["/arise", "overlays", "--without", "gentoo"], 1)
     base = lab["isolated_command"](root, Path("arise-tui").resolve()) + ["--setenv", "TERM", "xterm-256color", "/arise"]
     interact(base + ["overlays", "--tui", "extra"], [(b"configured", b"p"), (b"Impact summary", b"q")])
+    interact(base + ["sets", "--tui", "@laptop"], [
+        (b"@laptop", b"m"), (b"app-misc/alpha", b"v"), (b"alpha-0", b"d"),
+        (b"RETIREMENT", b"q")], width=48)
     interact(base + ["sets", "--tui", "@laptop"], [(b"@laptop", b"b"), (b"Update comparison", b"q")])
     interact(base + ["sets", "--tui", "@system"], [(b"@system", b"o"), (b"configured", b"q")])
     interact(base + ["slots", "--tui"], [(b"app-misc/alpha", b"\r"), (b"same slot", b"q")])

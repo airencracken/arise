@@ -129,6 +129,7 @@ type SearchConfig struct {
 	Versions             bool
 	ConfigRoot           string
 	WorldFile            string
+	ExpandWorld          func(*portage.Config) ([]string, error)
 	VDBPath              string
 	RepoPath             string
 

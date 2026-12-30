@@ -19,8 +19,37 @@
           "status": { "type": "string" },
           "data": {
             "type": "object",
-            "required": ["slots", "bound_consumers", "installed"],
+            "oneOf": [
+              { "required": ["slots", "bound_consumers", "installed"] },
+              { "required": ["retirement", "limitations", "next"] }
+            ],
             "properties": {
+              "next": { "type": "string" },
+              "limitations": { "type": ["array", "null"], "items": { "type": "string" } },
+              "retirement": {
+                "type": "object",
+                "required": ["cpv", "protection", "new_runtime_findings", "new_build_findings", "consumers"],
+                "properties": {
+                  "cpv": { "type": "string" },
+                  "protection": { "type": "string" },
+                  "new_runtime_findings": { "type": "integer", "minimum": 0 },
+                  "new_build_findings": { "type": "integer", "minimum": 0 },
+                  "consumers": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["cpv"],
+                      "properties": {
+                        "cpv": { "type": "string" },
+                        "runtime_breakage": { "type": "boolean" },
+                        "build_breakage": { "type": "boolean" },
+                        "elf": { "type": "boolean" },
+                        "recipe_candidate": { "type": "string" }
+                      }
+                    }
+                  }
+                }
+              },
               "slots": { "type": "integer", "minimum": 0 },
               "bound_consumers": { "type": "integer", "minimum": 0 },
               "installed": { "type": "array", "items": { "$ref": "#/$defs/installed" } },

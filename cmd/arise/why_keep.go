@@ -13,6 +13,8 @@ import (
 	"github.com/airencracken/arise/internal/vdb"
 )
 
+const noCleanupProtection = "no targeted cleanup protection found"
+
 type keepReview struct {
 	NewRuntime int            `json:"new_runtime_findings"`
 	NewBuild   int            `json:"new_build_findings"`
@@ -50,7 +52,7 @@ func (r *whyReport) reviewRetention(ctx context.Context, pkgs []vdb.Package, cfg
 			} else if len(p.Protected) > 0 {
 				review.Protection = p.Protected[0].Reason
 			} else {
-				review.Protection = "no targeted cleanup protection found"
+				review.Protection = noCleanupProtection
 			}
 		}
 		after := slices.DeleteFunc(slices.Clone(state), func(p planvalidate.Package) bool { return p.CPV == x.CPV })
@@ -131,16 +133,7 @@ func (r keepReview) print() {
 		fmt.Println("  Cleanup also protects possible providers of already unsatisfied dependencies.")
 	}
 	for _, c := range r.Consumers {
-		var reasons []string
-		if c.Runtime {
-			reasons = append(reasons, "runtime dependency breaks")
-		}
-		if c.Build {
-			reasons = append(reasons, "recorded build dependency breaks")
-		}
-		if c.ELF {
-			reasons = append(reasons, "verify linkage after rebuild")
-		}
+		reasons := c.reasons()
 		if len(reasons) == 0 {
 			continue
 		}
@@ -150,4 +143,18 @@ func (r keepReview) print() {
 		}
 	}
 	fmt.Println("Each slot was checked separately. A recipe match cannot predict rebuilt ELF links. Repeat the cleanup preview after rebuilding.")
+}
+
+func (c keepConsumer) reasons() []string {
+	var reasons []string
+	if c.Runtime {
+		reasons = append(reasons, "runtime dependency breaks")
+	}
+	if c.Build {
+		reasons = append(reasons, "recorded build dependency breaks")
+	}
+	if c.ELF {
+		reasons = append(reasons, "verify linkage after rebuild")
+	}
+	return reasons
 }

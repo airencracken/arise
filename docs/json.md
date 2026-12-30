@@ -402,6 +402,14 @@ Input and loading errors can produce only stderr. See
 
 ## Package inspection
 
+The [sets report](schemas/sets-v1.schema.json) lists expanded targets under
+`.items[].data.members`. Check `.incomplete` and each row's `.data.error`
+before using a count. The [slots report](schemas/slots-v1.schema.json)
+lists installed bindings and indexed recipes. With `--retire =category/package-version`,
+read `.items[0].data.retirement` for consumers, protection, and the number
+of new findings. Check `.data.limitations` before acting on `.data.next`.
+The check applies only to that exact version.
+
 ```sh
 arise --json inspect sys-libs/zlib
 arise --json inspect --strict llvm-core/clang

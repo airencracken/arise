@@ -64,7 +64,9 @@ arise --json explore '=media-video/ffmpeg-8.1.4::gentoo' --use=-x265
 ### Compare package sets, slots, and binaries
 
 Open **Package sets** with `arise sets --tui`. Highlight a set to see its
-expanded targets. Press Enter to explore a source update, `b` to compare
+expanded targets. Press `m` to browse members, then `v` to compare slots or
+`w` to trace an installed dependency. From the set list, press Enter to
+explore a source update, `b` to compare
 binary packages, or `o` to choose an overlay and press `p` to preview
 disabling it. The same checks work from the shell.
 
@@ -89,6 +91,32 @@ file under `/etc/portage/sets`. For example, a file named `server` with
 Use `arise sets` to check which generated sets are supported. Arise
 doesn't load Python classes from Portage's `sets.conf`.
 
+Depclean protects members of saved local sets, including nested sets.
+Deselecting a world entry leaves its other protections intact. Missing
+sets, cycles, and dynamic rebuild or repository sets in saved selections
+stop cleanup. Use `arise sets @selected-sets` to check the expansion.
+
+| To investigate | Run |
+| --- | --- |
+| A provider whose best visible recipe changes subslot | `arise sets @changed-subslot` |
+| Runtime or post-merge dependency changes at the exact installed version | `arise sets @changed-deps` |
+| Installed slots ahead of visible recipes | `arise sets @downgrade` |
+| Installed slots without a visible recipe | `arise sets @unavailable` |
+| Default Go or Rust build dependencies | `arise sets @golang-rebuild` or `arise sets @rust-rebuild` |
+| Live packages, kernel modules, or X11 module owners | `arise sets @live-rebuild`, `arise sets @module-rebuild`, or `arise sets @x11-module-rebuild` |
+
+Refresh a stale index before interpreting the first four reports. A mask,
+keyword, or license can hide a recipe. Enter on `@unavailable` or
+`@downgrade` opens its members. Check each package before considering
+removal. A set update can keep a newer installed version. To preview
+a downgrade, press `v` and choose the exact recipe, or run
+`arise --pretend '=category/package-version::repository'`. Go and Rust sets
+follow Portage's default BDEPEND evaluation, which can omit optional tools.
+The changed-dependency comparison uses installed USE and ignores recorded
+`:=` bindings. Portage 3.0.83 can show an empty set because it compares
+return values from an in-place helper. Run `make test-live-sets` to compare
+the reduced dependency lists directly.
+
 In **Packages**, press `v` to compare slots. In **Slots**, press Enter
 on a package to inspect it. Two versions in different slots can coexist
 if dependencies and blockers permit it. A new version in the same slot
@@ -96,13 +124,20 @@ replaces the old one. For example, `dev-libs/libutf8proc:0/2.11.3=`
 records a consumer built against subslot 2.11.3 in slot 0. Moving to
 `0/2.12.0` can require rebuilding that consumer. Enter on an indexed
 recipe previews that exact build. Enter on an installed version shows
-why it is installed. Bindings cover satisfied installed dependency
+why it is installed. Press `d` on an installed version for a read-only
+retirement check. It shows selection protection, affected consumers,
+and new dependency failures. Check one version at a time and repeat after
+each change. Two alternatives can each pass alone and fail together.
+Verify active services, selected tools, and boot entries separately.
+
+Bindings cover satisfied installed dependency
 atoms with recorded subslots. Check `arise doctor deps` for broken
 dependencies and `arise doctor linkage` for library problems.
 
 ```sh
 arise slots dev-libs/libutf8proc
 arise --json slots dev-lang/python
+arise slots --retire =dev-lang/python-3.12.10
 arise audit binary dev-lang/python
 arise audit plan --binhost configured @system
 ```

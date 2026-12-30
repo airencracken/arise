@@ -203,6 +203,9 @@ func dashboardRequest(cmd string, args []string) (screenRequest, error) {
 		return r, nil
 	}
 	if cmd != "tui" && len(args) > 0 && args[0] == "--tui" {
+		if cmd == "slots" && len(args) == 3 && args[1] == "--retire" {
+			return screenRequest{name: "retirement", arg: args[2]}, nil
+		}
 		if cmd == "draft" && len(args) == 3 && args[1] != "" {
 			return screenRequest{name: "compare", flag: args[1], arg: args[2]}, nil
 		}

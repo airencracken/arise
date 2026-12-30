@@ -296,7 +296,6 @@ func PreservedRebuild(root, vdbRoot string) ([]string, error) {
 }
 
 // ExpandSet expands a set name into its atom list.
-// The depGraph parameter is used for sets that require package graph traversal.
 func ExpandSet(setName, root, vdbRoot string) ([]string, error) {
 	switch setName {
 	case "@module-rebuild":
@@ -328,33 +327,39 @@ func expandModuleRebuild(vdbRoot string) ([]string, error) {
 	return atoms, nil
 }
 
-// expandX11ModuleRebuild finds X11 driver packages that are installed.
+// Match recorded owners across all categories and slots. The X server
+// owns the same directory and must not be included in the driver rebuild.
 func expandX11ModuleRebuild(vdbRoot string) ([]string, error) {
-	var atoms []string
-
-	x11Path := filepath.Join(vdbRoot, "x11-drivers")
-	pkgs, err := os.ReadDir(x11Path)
-	if err != nil {
+	if _, err := os.Stat(vdbRoot); os.IsNotExist(err) {
+		return nil, nil
+	}
+	return matchingRecords(vdbRoot, func(root *os.Root, cpv, _ string) (bool, error) {
+		f, err := root.Open(filepath.Join(cpv, "CONTENTS"))
 		if os.IsNotExist(err) {
-			return nil, nil
+			return false, nil
 		}
-		return nil, fmt.Errorf("world: could not determine x11-module-rebuild packages: %w", err)
-	}
-
-	for _, pkgEntry := range pkgs {
-		if !pkgEntry.IsDir() {
-			continue
+		if err != nil {
+			return false, err
 		}
-		name := pkgEntry.Name()
-		pkgName, _, ok := splitVDBPkgName(name)
-		if !ok {
-			continue
+		defer f.Close()
+		s := bufio.NewScanner(f)
+		s.Buffer(nil, 1024*1024)
+		found := false
+		for s.Scan() {
+			kind, path, _ := strings.Cut(s.Text(), " ")
+			if kind != "dir" && kind != "obj" && kind != "sym" {
+				continue
+			}
+			if strings.HasPrefix(path, "/usr/bin/Xorg ") {
+				return false, nil
+			}
+			if path, ok := strings.CutPrefix(path, "/usr/lib"); ok {
+				_, tail, _ := strings.Cut(path, "/")
+				found = found || tail == "xorg/modules" || strings.HasPrefix(tail, "xorg/modules/")
+			}
 		}
-		a := &atom.Atom{Category: "x11-drivers", Package: pkgName}
-		atoms = append(atoms, a.String())
-	}
-
-	return atoms, nil
+		return found, s.Err()
+	})
 }
 
 // VDB directories are PFs. A trailing -rN is part of the version.
@@ -369,10 +374,26 @@ func splitVDBPkgName(entryName string) (string, string, bool) {
 // Prefer a recorded live property and recognize conventional 9999
 // versions, including revisions, for old VDBs missing PROPERTIES.
 func expandLiveRebuild(vdbRoot string) ([]string, error) {
+	return matchingRecords(vdbRoot, func(root *os.Root, cpv, version string) (bool, error) {
+		properties, err := root.ReadFile(filepath.Join(cpv, "PROPERTIES"))
+		if err != nil && !os.IsNotExist(err) {
+			return false, err
+		}
+		base, _, _ := strings.Cut(version, "-r")
+		return slices.Contains(strings.Fields(string(properties)), "live") || (base == "9999" && os.IsNotExist(err)), nil
+	})
+}
+
+func matchingRecords(vdbRoot string, match func(*os.Root, string, string) (bool, error)) ([]string, error) {
+	root, err := os.OpenRoot(vdbRoot)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
 	var atoms []string
 	categories, err := os.ReadDir(vdbRoot)
 	if err != nil {
-		return nil, fmt.Errorf("world: could not determine live-rebuild packages: %w", err)
+		return nil, fmt.Errorf("world: read installed packages: %w", err)
 	}
 	for _, cat := range categories {
 		if !cat.IsDir() || !atom.ValidCategoryName(cat.Name()) {
@@ -391,13 +412,13 @@ func expandLiveRebuild(vdbRoot string) ([]string, error) {
 			if !ok {
 				continue
 			}
-			properties, err := os.ReadFile(filepath.Join(dir, pkg.Name(), "PROPERTIES"))
-			if err != nil && !os.IsNotExist(err) {
-				return nil, err
+			cpv := cat.Name() + "/" + pkg.Name()
+			found, err := match(root, cpv, version)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", cpv, err)
 			}
-			base, _, _ := strings.Cut(version, "-r")
-			if slices.Contains(strings.Fields(string(properties)), "live") || (base == "9999" && os.IsNotExist(err)) {
-				atoms = append(atoms, cat.Name()+"/"+pkg.Name())
+			if found {
+				atoms = append(atoms, cpv)
 			}
 		}
 	}

@@ -78,10 +78,11 @@ func runSearch(args []string, dbPath string) int {
 		And: *searchAnd,
 		Not: *searchNot,
 
-		WorldFile:  *worldFile,
-		ConfigRoot: *portageConfigRoot,
-		World:      *searchWorld,
-		System:     *searchSystem,
+		WorldFile:   *worldFile,
+		ExpandWorld: func(policy *portage.Config) ([]string, error) { return newSetCatalog(policy).expand("@world") },
+		ConfigRoot:  *portageConfigRoot,
+		World:       *searchWorld,
+		System:      *searchSystem,
 
 		DependsOn:  *searchDependsOn,
 		RequiredBy: *searchRequiredBy,

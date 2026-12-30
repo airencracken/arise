@@ -138,8 +138,9 @@ See the [deferred dashboard and recovery work](ROADMAP.md#deferred-beyond-0110).
   transaction, validates the final interpreter and modules, and preserves
   local configuration, world selections and unrelated files.
 
-- [ ] **N07 — Maintenance workflows.** Extend [targeted cleanup](docs/rescue.md#preview-targeted-cleanup)
-  to custom sets and test unrestricted depclean, prune,
+- [ ] **N07 — Maintenance workflows.** [Targeted cleanup](docs/rescue.md#preview-targeted-cleanup)
+  protects nested local sets saved in world_sets. Test explicit set targets,
+  unrestricted depclean, prune,
   autounmask writes, info, dispatch-conf, rebuilds and Perl recovery. Track Python under N11.
   **Done when:** each [workflow](docs/tool-equivalents.md) has reference,
   pretend, confirmation and interruption coverage before promotion.

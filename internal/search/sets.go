@@ -40,7 +40,13 @@ func loadSelection(cfg SearchConfig) (*selection, error) {
 		}
 	}
 	entries := slices.Clone(policy.SystemSet)
-	if cfg.World && !cfg.System {
+	if cfg.World && !cfg.System && cfg.ExpandWorld != nil {
+		var err error
+		entries, err = cfg.ExpandWorld(policy)
+		if err != nil {
+			return nil, fmt.Errorf("load world set: %w", err)
+		}
+	} else if cfg.World && !cfg.System {
 		path := cfg.WorldFile
 		if path == "" {
 			path = "/var/lib/portage/world"
@@ -49,7 +55,7 @@ func loadSelection(cfg SearchConfig) (*selection, error) {
 		if err != nil {
 			return nil, fmt.Errorf("load world set: %w", err)
 		}
-		entries = append(entries, selected.Atoms...)
+		entries = slices.Concat(entries, policy.ProfileSet, selected.Atoms)
 	}
 	s := &selection{policy: policy, rules: make(map[string][]*atom.Atom), versions: make(map[string][]*metadata.PackageMetadata)}
 	for _, raw := range entries {

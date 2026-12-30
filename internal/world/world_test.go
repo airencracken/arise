@@ -718,8 +718,17 @@ func TestRebuildSetsWithRevisions(t *testing.T) {
 	if err != nil || strings.Join(live, ",") != "cat/thing-1.0-r1,cat/thing-9999-r2" {
 		t.Errorf("live %v %v", live, err)
 	}
+	for cpv, contents := range map[string]string{
+		"x11-drivers/xf86-video-amdgpu-25.0.0-r1": "dir /usr/lib64/xorg/modules\n",
+		"cat/thing-1.0-r1":                        "obj /usr/lib/xorg/modules/drivers/foo.so hash 1\n",
+		"cat/thing-9999-r2":                       "dir /usr/lib/xorg/modules\nobj /usr/bin/Xorg hash 1\n",
+	} {
+		if err := os.WriteFile(filepath.Join(root, cpv, "CONTENTS"), []byte(contents), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
 	x11, err := expandX11ModuleRebuild(root)
-	if err != nil || strings.Join(x11, ",") != "x11-drivers/xf86-video-amdgpu" {
+	if err != nil || strings.Join(x11, ",") != "cat/thing-1.0-r1,x11-drivers/xf86-video-amdgpu-25.0.0-r1" {
 		t.Errorf("drivers %v %v", x11, err)
 	}
 }

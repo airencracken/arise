@@ -102,3 +102,36 @@ func (a *Atom) MatchesProvider(version *Version, slot, subslot, repository strin
 		(a.Subslot == "" || a.Subslot == EffectiveSubslot(slot, subslot)) &&
 		a.MatchesVersion(version)
 }
+
+// ResolveUseDependencies evaluates conditional and equality USE requirements
+// against the parent package without changing the input atom.
+func ResolveUseDependencies(input *Atom, parentUse map[string]bool) *Atom {
+	if input == nil || len(input.UseFlags) == 0 {
+		return input
+	}
+	resolved := *input
+	resolved.UseFlags = make([]UseFlag, 0, len(input.UseFlags))
+	for _, flag := range input.UseFlags {
+		if flag.Conditional {
+			parentEnabled := parentUse[flag.Name]
+			applies := parentEnabled
+			if flag.Negated {
+				applies = !parentEnabled
+			}
+			if !applies {
+				continue
+			}
+			flag.Enabled = !flag.Negated
+			flag.Conditional, flag.Negated = false, false
+		}
+		if flag.Equal {
+			flag.Enabled = parentUse[flag.Name]
+			if flag.Negated {
+				flag.Enabled = !flag.Enabled
+			}
+			flag.Equal, flag.Negated = false, false
+		}
+		resolved.UseFlags = append(resolved.UseFlags, flag)
+	}
+	return &resolved
+}

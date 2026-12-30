@@ -22,7 +22,6 @@ import (
 	"github.com/airencracken/arise/internal/pythoncleaner"
 	"github.com/airencracken/arise/internal/resolve"
 	"github.com/airencracken/arise/internal/walker"
-	"github.com/airencracken/arise/internal/world"
 )
 
 type pythonCleanerOptions struct {
@@ -436,11 +435,15 @@ func pythonCleanerUnavailableRemovals(unavailable []string) ([]string, error) {
 		return nil, fmt.Errorf("build installed-state graph: %w", err)
 	}
 	resolveGraph := state.ToResolveGraph()
-	worldState, err := world.LoadWorld(*worldFile)
+	cfg, err := portage.LoadEffectiveConfig(*portageConfigRoot)
+	if err != nil {
+		return nil, err
+	}
+	worldState, err := newSetCatalog(cfg).expand("@world")
 	if err != nil {
 		return nil, fmt.Errorf("load world set: %w", err)
 	}
-	depclean, err := resolve.Depclean(resolveGraph, &resolve.WorldSet{Entries: worldState.Atoms})
+	depclean, err := resolve.Depclean(resolveGraph, &resolve.WorldSet{Entries: worldState})
 	if err != nil {
 		return nil, fmt.Errorf("classify orphaned packages: %w", err)
 	}

@@ -272,9 +272,9 @@ def recovery(t, case):
 def measure(binary, tool, mode, case):
     with tempfile.TemporaryDirectory(prefix="arise-effort-") as tmp:
         f = Fixture(Path(tmp))
-        if case in ("openmp", "blocked"):
+        if case in ("openmp", "blocked", "replacement"):
             f.openmp()
-            if case == "blocked":
+            if case in ("blocked", "replacement"):
                 f.package("sci-ml/llama-cpp", "1.1.1", KEYWORDS="~amd64", RDEPEND="llvm-runtimes/openmp:=")
         elif case == "cycle":
             f.cycle()
@@ -289,7 +289,12 @@ def measure(binary, tool, mode, case):
             if case == "use":
                 f.package("app-misc/client", "1", RDEPEND="app-misc/demo[ssl]")
         t = Trial(f, tool, mode, binary, case)
-        if case in ("openmp", "blocked"):
+        # These fixtures require the old provider through removal hooks.
+        # Exercise both the default replacement exception and strict refusal.
+        if case in ("blocked", "cycle"):
+            t.cmd.append("--strictness=pms")
+            t.row["strictness"] = "pms"
+        if case in ("openmp", "blocked", "replacement"):
             moved_rule(t, case == "blocked")
         elif case in ("keyword", "mask", "use"):
             policy(t, case)
@@ -326,7 +331,7 @@ def main():
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
     rows = [measure(args.arise.resolve(), "arise", "json", case) for case in
-            ("clean", "openmp", "blocked", "keyword", "mask", "use", "ladder", "cycle", "vdb", "journal", "config", "health")]
+            ("clean", "openmp", "replacement", "blocked", "keyword", "mask", "use", "ladder", "cycle", "vdb", "journal", "config", "health")]
     rows.append(measure(args.arise.resolve(), "arise", "text", "openmp"))
     if args.baseline:
         for mode in ("text", "json"):

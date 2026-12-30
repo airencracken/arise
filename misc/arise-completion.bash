@@ -7,7 +7,7 @@ _arise() {
     _init_completion -n = || return
 
     local commands="sync index install uninstall unmerge remove select deselect recover rescue query state search installed info inspect profile history audit perl-cleaner python-cleaner maintain bug-report dispatch-conf quickpkg clean depclean prune env-update ldconfig config news preserved-rebuild revdep-rebuild bench doctor plan-diff why simulate solve explore draft tui use alternatives overlays commands libraries sets slots"
-    local package_sets="@world @system @profile @selected @selected-packages @selected-sets @installed @live-rebuild @module-rebuild @preserved-rebuild @x11-module-rebuild"
+    local package_sets="@world @system @profile @selected @selected-packages @selected-sets @installed @live-rebuild @module-rebuild @preserved-rebuild @x11-module-rebuild @golang-rebuild @rust-rebuild @changed-subslot @changed-deps @downgrade @unavailable"
 
     local audit_sub="world binary python perl cleanup dependencies plan"
     local doctor_sub="health rescue portage linkage storage vdb deps llvm package-use package-policy world all"
@@ -260,7 +260,7 @@ _arise() {
             COMPREPLY=($(compgen -W "--verbose --json --tui --help $package_sets" -- "$cur"))
             ;;
         slots)
-            COMPREPLY=($(compgen -W "--verbose --json --tui --help" -- "$cur"))
+            COMPREPLY=($(compgen -W "--retire --verbose --json --tui --help" -- "$cur"))
             ;;
         overlays)
             if [[ $prev == --set ]]; then

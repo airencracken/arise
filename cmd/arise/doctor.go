@@ -14,7 +14,6 @@ import (
 	"github.com/airencracken/arise/internal/graph"
 	"github.com/airencracken/arise/internal/ingest"
 	"github.com/airencracken/arise/internal/portage"
-	"github.com/airencracken/arise/internal/world"
 )
 
 func runDoctor(args []string, dbPath string) int {
@@ -76,12 +75,12 @@ func runDoctor(args []string, dbPath string) int {
 	resolverGraph := state.ToResolveGraph()
 	var worldEntries []string
 	if args[0] == "world" || args[0] == "all" {
-		selected, loadErr := world.LoadWorld(*worldFile)
+		selected, loadErr := newSetCatalog(config).expand("@selected")
 		if loadErr != nil {
 			fmt.Fprintf(os.Stderr, "doctor: load world set: %v\n", loadErr)
 			return 1
 		}
-		worldEntries = selected.Atoms
+		worldEntries = selected
 	}
 	var report configdoctor.Report
 	switch args[0] {

@@ -178,7 +178,7 @@ func describeSlots(records []slotRecord, recipes []slotRecipe) (string, int, int
 			}
 			fmt.Fprintf(&b, "  %s   %s %s%s\n", e.From, e.Class, e.Requirement, alt)
 		}
-		b.WriteString("\n")
+		fmt.Fprintf(&b, "Review removal with arise slots --retire =%s\n\n", r.CPV)
 	}
 	if len(recipes) > 0 {
 		b.WriteString("# Indexed recipes   slot/subslot\n")
@@ -191,4 +191,56 @@ func describeSlots(records []slotRecord, recipes []slotRecipe) (string, int, int
 		fmt.Fprintf(&b, "%s/%s   %s::%s   %s\n", r.Slot, r.Subslot, r.CPV, r.Repository, effect)
 	}
 	return b.String(), len(slots), len(users)
+}
+
+// Check one exact installation. Removing several providers together can
+// break alternatives that survived each individual check.
+func browseRetirement(ctx context.Context, query string) (browseList, error) {
+	b := browseList{title: "SLOT RETIREMENT", column: "Review", summary: "Read-only check of one installed version. Check active services, selected tools, and boot entries separately."}
+	a, err := atom.ParsePackageAtom(query)
+	if err != nil || a.Op != atom.OpEq || a.Version == nil || query != "="+a.CP()+"-"+a.Version.Raw {
+		return b, fmt.Errorf("select one exact installed version, for example arise slots --retire =dev-lang/python-3.12.10")
+	}
+	report, err := explainInstalled(ctx, []string{"--keep", query})
+	if err != nil {
+		return b, err
+	}
+	if len(report.Keep) != 1 || "="+report.Keep[0].CPV != query {
+		return b, fmt.Errorf("expected one exact installed version for %s", query)
+	}
+	review := report.Keep[0]
+	status, next := retirementDecision(review, report.Limits)
+	b.incomplete = len(report.Limits) > 0
+	var text strings.Builder
+	fmt.Fprintf(&text, "%s\n%s\nRemoving this version adds %d runtime and %d build findings.\n", review.Protection, next, review.NewRuntime, review.NewBuild)
+	for _, limit := range report.Limits {
+		fmt.Fprintln(&text, limit)
+	}
+	for _, c := range review.Consumers {
+		reasons := c.reasons()
+		if len(reasons) == 0 {
+			continue
+		}
+		fmt.Fprintf(&text, "\n%s   %s\n", c.CPV, strings.Join(reasons, ", "))
+		if c.Candidate != "" {
+			fmt.Fprintf(&text, "Preview arise --pretend --oneshot =%s and recheck linkage after rebuilding.\n", c.Candidate)
+		}
+	}
+	b.add(query, status, text.String(), map[string]any{"retirement": review, "limitations": report.Limits, "next": next})
+	return b, nil
+}
+
+func retirementDecision(r keepReview, limits []string) (string, string) {
+	switch {
+	case r.NewBuild+r.NewRuntime > 0 || slices.ContainsFunc(r.Consumers, func(c keepConsumer) bool { return c.ELF || c.Runtime || c.Build }):
+		return "keep", "Check the consumers below before retiring this version."
+	case len(limits) > 0 || r.Protection == "unknown":
+		return "incomplete", "Resolve the missing evidence before deciding."
+	case r.Protection != noCleanupProtection:
+		return "keep", "Trace selection and dependencies with arise why --trace =" + r.CPV
+	case strings.HasPrefix(r.CPV, "sys-kernel/"):
+		return "review boot", "Check the running kernel, bootloader, and fallback kernel before considering removal."
+	default:
+		return "preview", "Review the exact removal with arise --pretend depclean =" + r.CPV
+	}
 }

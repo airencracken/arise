@@ -43,7 +43,7 @@ func (p *deskPage) sortColumn(key string, desc bool) map[int]sortValue {
 
 func (p *deskPage) sortable() bool {
 	switch p.request.name {
-	case "sets", "slots", "binaries", "binary-check", "overlay-plan", "tui", "search", "use", "flag", "commands", "libraries", "library-members", "overlays", "alternatives", "profile", "doctor", "news", "depclean", "recover", "clean", "dispatch-conf", "versions", "why":
+	case "sets", "set-members", "retirement", "slots", "binaries", "binary-check", "overlay-plan", "tui", "search", "use", "flag", "commands", "libraries", "library-members", "overlays", "alternatives", "profile", "doctor", "news", "depclean", "recover", "clean", "dispatch-conf", "versions", "why":
 		return p.request.name != "dispatch-conf" || p.request.arg == ""
 	}
 	return false
@@ -56,7 +56,7 @@ func (p *deskPage) orders() []deskOrder {
 		orders = append(orders, deskOrder{key: "Area"})
 	case "search":
 		orders = append(orders, deskOrder{"Category", false}, deskOrder{"Installed", true})
-	case "sets", "slots", "binaries", "binary-check", "overlay-plan", "flag", "library-members", "depclean":
+	case "sets", "set-members", "retirement", "slots", "binaries", "binary-check", "overlay-plan", "flag", "library-members", "depclean":
 		orders = append(orders, deskOrder{"Category", false}, deskOrder{"Status", false})
 	case "news", "overlays", "alternatives", "doctor", "profile", "why", "recover", "versions":
 		if p.request.name != "recover" || p.request.arg == "" {

@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -16,7 +15,6 @@ import (
 	"github.com/airencracken/arise/internal/resolve"
 	"github.com/airencracken/arise/internal/upgradehistory"
 	"github.com/airencracken/arise/internal/vdb"
-	"github.com/airencracken/arise/internal/world"
 )
 
 type cleanupItem struct {
@@ -43,24 +41,31 @@ type cleanupPreview struct {
 }
 
 func cleanupRoots(path string, cfg *portage.Config) ([]string, error) {
+	direct, inherited, err := selectionRoots(path, cfg)
+	return slices.Concat(direct, inherited), err
+}
+
+// Keep literal selections separate. Deselecting one cannot cancel
+// protection inherited through another set or the active profile.
+func selectionRoots(path string, cfg *portage.Config) (direct, inherited []string, err error) {
 	if cfg == nil || len(cfg.SystemSet) == 0 {
-		return nil, fmt.Errorf("missing profile system set, cannot establish protected packages")
+		return nil, nil, fmt.Errorf("missing profile system set, cannot establish protected packages")
 	}
-	if _, err := os.Stat(path); err != nil {
-		return nil, fmt.Errorf("read world: %w", err)
+	if _, err = os.Stat(path); err != nil {
+		return nil, nil, fmt.Errorf("read world: %w", err)
 	}
-	w, err := world.LoadWorld(path)
+	c := newSetCatalog(cfg)
+	c.worldPath = path
+	c.staticRoots = true
+	direct, err = c.expand("@selected-packages")
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	sets, err := world.LoadWorld(filepath.Join(filepath.Dir(path), "world_sets"))
+	saved, err := c.expand("@selected-sets")
 	if err != nil {
-		return nil, err
+		return nil, nil, fmt.Errorf("cannot establish protected packages for world set: %w", err)
 	}
-	if len(sets.Atoms) > 0 {
-		return nil, fmt.Errorf("cannot establish protected packages for world set %q", sets.Atoms[0])
-	}
-	return slices.Concat(w.Atoms, cfg.ProfileSet), nil
+	return direct, slices.Concat(saved, cfg.ProfileSet), nil
 }
 
 // Older NEEDED.ELF.2 records omit the optional multilib category.
@@ -222,10 +227,16 @@ func installedCleanupPreview(ctx context.Context, pkgs []vdb.Package, cfg *porta
 // Pins narrow the candidate set before normal installed, recipe, and ELF
 // checks. They never become world selections or alter targeted cleanup.
 func installedCleanupWithPins(ctx context.Context, pkgs []vdb.Package, cfg *portage.Config, deselect, keep []string) (cleanupPreview, error) {
-	roots, err := cleanupRoots(*worldFile, cfg)
+	direct, inherited, err := selectionRoots(*worldFile, cfg)
 	if err != nil {
 		return cleanupPreview{}, err
 	}
+	for i, raw := range deselect {
+		if !slices.Contains(direct, raw) || slices.Contains(deselect[:i], raw) {
+			return cleanupPreview{}, fmt.Errorf("%q is not an exact world entry or was already deselected. Use the spelling in the world file", raw)
+		}
+	}
+	roots := slices.Concat(direct, inherited)
 	ids := make([]string, len(pkgs))
 	for i, pkg := range pkgs {
 		ids[i] = pkg.CPV()

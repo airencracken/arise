@@ -32,19 +32,30 @@ var packageSets = []setInfo{
 	{"@preserved-rebuild", "Consumers of preserved libraries"},
 	{"@module-rebuild", "Installed out-of-tree kernel modules"},
 	{"@live-rebuild", "Installed live versions"},
-	{"@x11-module-rebuild", "Installed X11 drivers"},
+	{"@x11-module-rebuild", "Owners of X11 modules, excluding the X server"},
+	{"@golang-rebuild", "Installed slots with a default BDEPEND on Go"},
+	{"@rust-rebuild", "Installed slots with a default BDEPEND on Rust"},
+	{"@changed-subslot", "Installed slots whose best visible recipe has a different subslot"},
+	{"@changed-deps", "Exact installed versions with changed runtime or post-merge dependencies"},
+	{"@downgrade", "Installed slots newer than the best visible recipe"},
+	{"@unavailable", "Installed slots with no visible recipe in this index. Review before considering removal."},
 }
 
 // One expansion snapshot per solve. Nested sets may form a DAG. Reject
 // cycles before resolving anything and keep first occurrence order.
 type setCatalog struct {
 	mu              sync.Mutex
+	index           *setIndex
+	staticRoots     bool
 	system, profile []string
+	worldPath       string
+	policy          *portage.Config
+	installed       []vdb.Package
 	cache           map[string][]string
 }
 
 func newSetCatalog(policy *portage.Config) *setCatalog {
-	c := &setCatalog{cache: map[string][]string{}}
+	c := &setCatalog{policy: policy, worldPath: *worldFile, cache: map[string][]string{}}
 	if policy != nil {
 		c.system, c.profile = policy.SystemSet, policy.ProfileSet
 	}
@@ -106,13 +117,18 @@ func (c *setCatalog) entries(name string) ([]string, error) {
 	case "@selected":
 		return []string{"@selected-packages", "@selected-sets"}, nil
 	case "@selected-packages":
-		w, err := world.LoadWorld(*worldFile)
+		w, err := world.LoadWorld(c.worldPath)
 		if err != nil {
 			return nil, err
 		}
+		for _, entry := range w.Atoms {
+			if strings.HasPrefix(entry, "@") {
+				return nil, fmt.Errorf("set reference %q belongs in world_sets", entry)
+			}
+		}
 		return w.Atoms, nil
 	case "@selected-sets":
-		w, err := world.LoadWorld(savedSetsPath(*worldFile))
+		w, err := world.LoadWorld(savedSetsPath(c.worldPath))
 		if err != nil {
 			return nil, err
 		}
@@ -122,17 +138,15 @@ func (c *setCatalog) entries(name string) ([]string, error) {
 			}
 		}
 		return w.Atoms, nil
-	case "@installed":
-		pkgs, err := vdb.ScanResolverState(*vdbDir)
-		if err != nil {
-			return nil, err
+	case "@installed", "@live-rebuild", "@module-rebuild", "@x11-module-rebuild", "@golang-rebuild", "@rust-rebuild", "@changed-subslot", "@changed-deps", "@downgrade", "@unavailable":
+		if c.staticRoots {
+			return nil, fmt.Errorf("dynamic set cannot establish stable cleanup roots")
 		}
-		var entries []string
-		for _, p := range pkgs {
-			entries = append(entries, p.CP()+":"+p.Slot)
+		return c.generated(name)
+	case "@preserved-rebuild":
+		if c.staticRoots {
+			return nil, fmt.Errorf("dynamic set cannot establish stable cleanup roots")
 		}
-		return entries, nil
-	case "@preserved-rebuild", "@live-rebuild", "@module-rebuild", "@x11-module-rebuild":
 		entries, err := world.ExpandSet(name, commandEnv("ROOT", "/"), *vdbDir)
 		if err != nil {
 			return nil, err

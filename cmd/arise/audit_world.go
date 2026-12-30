@@ -141,7 +141,7 @@ func auditWorld(ctx context.Context, o worldAuditOptions) (worldAuditReport, err
 	if err != nil {
 		return r, err
 	}
-	world, err := cleanupRoots(*worldFile, cfg)
+	world, inherited, err := selectionRoots(*worldFile, cfg)
 	if err != nil {
 		return r, err
 	}
@@ -159,7 +159,7 @@ func auditWorld(ctx context.Context, o worldAuditOptions) (worldAuditReport, err
 	if err != nil {
 		return r, err
 	}
-	groups, err := planvalidate.WorldCosts(planadapter.InstalledState(pkgs), world, cfg.SystemSet, elf)
+	groups, err := planvalidate.WorldCosts(planadapter.InstalledState(pkgs), world, slices.Concat(cfg.SystemSet, inherited), elf)
 	if err != nil {
 		return r, err
 	}

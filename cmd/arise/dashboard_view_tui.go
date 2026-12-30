@@ -459,7 +459,7 @@ func (m *dashboard) actionKeys() string {
 				label = "packages"
 			case "versions":
 				label = "versions"
-			case "library-members":
+			case "library-members", "set-members":
 				label = "packages"
 			case "explore":
 				label = "preview"

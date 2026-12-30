@@ -67,7 +67,7 @@ func loadDesk(ctx context.Context, r screenRequest) (deskPage, error) {
 		return deskBinaries(ctx, r)
 	case "overlay-plan":
 		return deskOverlayPlan(ctx, r.arg, r.flag)
-	case "sets", "slots":
+	case "sets", "set-members", "retirement", "slots":
 		return deskSetsAndSlots(ctx, r)
 	case "profile-plan":
 		return deskProfilePlan(ctx, r.arg)

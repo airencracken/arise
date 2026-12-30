@@ -4,6 +4,21 @@ Compare Arise, Portage, and pkgcore on the same synthetic inputs. Each row
 shows a reproducible difference. **Open** means the interpretation is still
 under review. Agreement between two tools alone cannot settle a PMS question.
 
+## Installed dependency changes
+
+On a workstation with 1,307 installed slots, Portage 3.0.83 returned an
+empty `@changed-deps`. Arise returned 344 exact versions. For example,
+the installed `acct-user/cron-0-r3` required only `acct-group/cron`.
+Its indexed recipe also required `acct-user/root`.
+
+Portage’s `strip_slots` updates its input in place. Its set implementation
+compared the return values, which were both `None`. The
+[live set check](../../scripts/test_live_sets.py) evaluates RDEPEND and
+PDEPEND with Portage’s own USE and slot helpers and compares the resulting
+lists. That produced the same 344 versions as Arise. Run
+`make test-live-sets` on a Gentoo host to check the local result. This
+difference concerns package manager behavior outside the PMS.
+
 ## USE choices
 
 Across 2,376 synthetic selections, Portage differed from Arise on 96

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/airencracken/arise/internal/ingest"
 	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/resolve"
@@ -91,5 +92,154 @@ func TestSlotEvidence(t *testing.T) {
 		if r.Effect != tc.effect || strings.Join(r.Replaces, ",") != tc.old {
 			t.Fatal(r)
 		}
+	}
+}
+
+func TestSavedWorldProtection(t *testing.T) {
+	cleanupFixture(t)
+	if err := os.MkdirAll(localSetDir(), 0755); err != nil {
+		t.Fatal(err)
+	}
+	for path, body := range map[string]string{
+		savedSetsPath(*worldFile):              "@tools\n",
+		filepath.Join(localSetDir(), "tools"):  "@nested\ncat/new\n",
+		filepath.Join(localSetDir(), "nested"): "cat/client\n",
+	} {
+		if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, args := range [][]string{nil, {"--after-deselect", "cat/new"}, {"cat/client", "cat/old"}} {
+		preview, err := planDepclean(t.Context(), args)
+		if err != nil || len(preview.Results) != 0 {
+			t.Errorf("%v: %+v %v", args, preview, err)
+		}
+	}
+	for _, args := range [][]string{{"cat/client"}, {"cat/new", "cat/new"}} {
+		if _, err := planDepclean(t.Context(), append([]string{"--after-deselect"}, args...)); err == nil {
+			t.Errorf("allowed deselection of inherited entries %v", args)
+		}
+	}
+}
+
+func TestSetReferenceCannotMasqueradeAsDirectSelection(t *testing.T) {
+	cleanupFixture(t)
+	healthWrite(t, *worldFile, "@tools\n")
+	healthWrite(t, filepath.Join(localSetDir(), "tools"), "cat/client\n")
+	if _, err := planDepclean(t.Context(), []string{"--after-deselect", "cat/client"}); err == nil || !strings.Contains(err.Error(), "world_sets") {
+		t.Fatal(err)
+	}
+}
+
+func TestGeneratedSets(t *testing.T) {
+	dir := cleanupFixture(t)
+	policy, err := portage.LoadEffectiveConfig(*portageConfigRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	healthWrite(t, filepath.Join(dir, "cat/client-1/PROPERTIES"), "live\n")
+	healthWrite(t, filepath.Join(dir, "cat/client-1/SLOT"), "2/3\n")
+	healthWrite(t, filepath.Join(dir, "cat/client-1/CONTENTS"), "dir /usr/lib64/xorg/modules\n")
+	healthWrite(t, filepath.Join(dir, "cat/base-1/CONTENTS"), "dir /usr/lib/xorg/modules\nobj /usr/bin/Xorg hash 0\n")
+	healthWrite(t, filepath.Join(dir, "cat/new-2/BDEPEND"), "|| ( >=dev-lang/rust-1.75:* dev-lang/rust-bin ) dev-lang/go-bootstrap\n")
+	healthWrite(t, filepath.Join(dir, "cat/client-1/BDEPEND"), "dev-lang/go:0 rust? ( dev-lang/rust )\n")
+	c := newSetCatalog(policy)
+	for name, want := range map[string]string{"@live-rebuild": "cat/client:2", "@x11-module-rebuild": "cat/client:2", "@golang-rebuild": "cat/client:2", "@rust-rebuild": "cat/new:0"} {
+		got, err := c.expand(name)
+		if err != nil || !slices.Equal(got, []string{want}) {
+			t.Errorf("%s = %v %v", name, got, err)
+		}
+	}
+	healthWrite(t, savedSetsPath(*worldFile), "@unavailable\n")
+	if _, err := cleanupRoots(*worldFile, policy); err == nil {
+		t.Error("accepted volatile cleanup protection")
+	}
+}
+
+func TestIndexedSets(t *testing.T) {
+	cleanupFixture(t)
+	policy, err := portage.LoadEffectiveConfig(*portageConfigRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := *dbPath
+	t.Cleanup(func() { *dbPath = old })
+	*dbPath = t.TempDir()
+	c := newSetCatalog(policy)
+	c.installed = []vdb.Package{
+		{Category: "cat", Package: "lib", Version: "2", Slot: "0", Subslot: "1"},
+		{Category: "cat", Package: "lib", Version: "1", Slot: "1"},
+		{Category: "cat", Package: "client", Version: "1", Slot: "0", RDepend: "cat/lib:0/1="},
+	}
+	if _, err := c.expand("@unavailable"); err == nil {
+		t.Error("classified without an index")
+	}
+	db, err := ingest.OpenDB(*dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	records := make(chan *metadata.PackageMetadata, 4)
+	for _, p := range []*metadata.PackageMetadata{
+		{Package: "lib", Version: "1", SLOT: "0", Subslot: "2", KEYWORDS: "amd64"},
+		{Package: "lib", Version: "3", SLOT: "0", Subslot: "1", KEYWORDS: "arm64"},
+		{Package: "client", Version: "1", SLOT: "0", KEYWORDS: "amd64", RDEPEND: "cat/lib:=", PDEPEND: "cat/extra"},
+	} {
+		p.Category, p.EAPI, p.Repository = "cat", "8", "gentoo"
+		records <- p
+	}
+	close(records)
+	if _, err = ingest.Ingest(db, records); err != nil {
+		t.Fatal(err)
+	}
+	if err = db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]string{"@changed-subslot": "cat/lib:0", "@downgrade": "cat/lib:0", "@unavailable": "cat/lib:1", "@changed-deps": "=cat/client-1"} {
+		got, err := c.expand(name)
+		if err != nil || !slices.Equal(got, []string{want}) {
+			t.Errorf("%s = %v %v", name, got, err)
+		}
+	}
+}
+
+func TestChangedRuntime(t *testing.T) {
+	p := vdb.Package{RDepend: "cat/lib:0/2=[ssl] || ( cat/a cat/b cat/c )", Use: []string{"ssl"}}
+	for source, want := range map[string]bool{
+		"ssl? ( cat/lib:=[ssl?,debug?] ) || ( cat/a ssl? ( || ( cat/b cat/c ) ) )": false,
+		"cat/lib:0[ssl] || ( cat/a cat/b cat/c )":                                  true,
+		"cat/lib:=[ssl] || ( cat/a ( cat/b cat/c ) )":                              true,
+		"cat/lib:=[ssl] || ( cat/a cat/b cat/c ) !cat/d":                           true,
+	} {
+		got, err := changedRuntime(p, &metadata.PackageMetadata{RDEPEND: source})
+		if err != nil || got != want {
+			t.Errorf("%q: %v %v", source, got, err)
+		}
+	}
+}
+
+func TestRetirement(t *testing.T) {
+	cleanupFixture(t)
+	old := *dbPath
+	t.Cleanup(func() { *dbPath = old })
+	*dbPath = t.TempDir()
+	for _, q := range []string{"cat/old", "cat/old:0", "=cat/old-1*", "=cat/old-1::gentoo"} {
+		if _, err := browseRetirement(t.Context(), q); err == nil {
+			t.Errorf("accepted %s", q)
+		}
+	}
+	b, err := browseRetirement(t.Context(), "=cat/old-1")
+	if err != nil || len(b.rows) != 1 || b.rows[0].Status != "keep" || !strings.Contains(b.rows[0].text, "cat/client-1") {
+		t.Fatalf("%+v %v", b, err)
+	}
+	r := keepReview{CPV: "sys-kernel/gentoo-kernel-bin-1", Protection: noCleanupProtection}
+	if status, _ := retirementDecision(r, nil); status != "review boot" {
+		t.Fatal(status)
+	}
+	r.CPV = "cat/lib-1"
+	if status, _ := retirementDecision(r, []string{"missing evidence"}); status != "incomplete" {
+		t.Fatal(status)
+	}
+	if status, next := retirementDecision(r, nil); status != "preview" || !strings.Contains(next, "--pretend depclean =cat/lib-1") {
+		t.Fatal(status, next)
 	}
 }
