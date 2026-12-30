@@ -77,9 +77,22 @@ Stages commit separately. A later failure leaves earlier changes in place.
 | Install | Review the freshly resolved package plan, including dependencies, any required removals, and world selections. Arise checks the plan digest again at execution. |
 | Uninstall | Review separately requested removals against the updated installed database. Standalone uninstall keeps world entries. It never runs depclean. |
 
-A blocked plan cannot be applied. Edit the requests or check the reported
-cause and press `r` to retry. If a transaction failed, inspect
-`arise recover status` first. Undo and redo only affect uncommitted requests.
+A blocked plan cannot be applied. Undo and redo only affect uncommitted
+requests. If a transaction failed, inspect `arise recover status` first.
+
+**After an interruption**, earlier packages may already be installed.
+Pressing `r` creates a fresh plan. To continue from a checkpoint, quit
+the dashboard and use the exact path printed by the installer. Concurrent
+installs may have different checkpoint files. Resolve any active journal
+before proceeding.
+
+```sh
+arise --resume-file PATH --pretend --resume
+```
+
+Review the remaining packages before repeating the command without
+`--pretend`. Separately staged removals stay out of the install checkpoint.
+Quitting discards those requests. Stage them again only if still needed.
 
 ## Navigate the dashboard
 
@@ -223,6 +236,8 @@ the terminal to check package and profile previews, news acknowledgement,
 a read-only draft, a selective merge, both archived files, and separate
 USE, install, and uninstall approvals. A two-slot fixture checks that
 removing the older version preserves the newer version and its files.
+The [interruption rehearsal](testing/RESCUE_LAB.md#resume-a-dashboard-install)
+also checks stale approvals, CLI resume, and the reopened dashboard.
 
 ## Watch a build
 

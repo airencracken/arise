@@ -29,6 +29,7 @@ tui:
 
 test-explore: tui build
 	python3 -B scripts/check-explore.py
+	python3 -B scripts/check-dashboard-recovery.py
 
 test-tui:
 	$(GO) test -tags tui ./cmd/arise ./internal/dispatchconf -timeout $(TEST_TIMEOUT)

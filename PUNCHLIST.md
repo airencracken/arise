@@ -10,10 +10,10 @@ the [test reports](docs/audits/README.md) for reproducible results.
 
 ### P0 for 0.1.10
 
-- [ ] Exercise Pending changes with a mixed queue. Change the installed
+- [x] Exercise Pending changes with a mixed queue. Change the installed
   state and policy after preview, confirm stale approvals fail, and check
   that cancelling or failing one stage never starts another.
-- [ ] Interrupt a dashboard transaction in a disposable guest. Recover
+- [x] [Interrupt a dashboard transaction in a disposable guest](docs/testing/RESCUE_LAB.md#resume-a-dashboard-install). Recover
   from the CLI, verify the journal and world selections, then reopen the
   dashboard and check that the plan reflects completed work.
 - [ ] Build the source ebuild offline with and without `tui`. Check the

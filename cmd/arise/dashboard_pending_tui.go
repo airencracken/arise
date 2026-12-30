@@ -4,9 +4,11 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
+	"os/exec"
 	"slices"
 	"strings"
 	"time"
@@ -320,9 +322,21 @@ func (m *dashboard) finishPending(err error) tea.Cmd {
 	q := &m.queue
 	q.applying = false
 	if err != nil {
-		q.result.problem = "Stage failed. Check recover status before refreshing with r. " + err.Error()
-		if q.result.stage == useStage {
-			q.result.problem = "Check " + q.result.file + " before refreshing with r. " + err.Error()
+		r := q.result
+		var exit *exec.ExitError
+		switch {
+		case r.stage == useStage:
+			r.problem = "Check " + r.file + " before refreshing with r. " + err.Error()
+		case r.stage == "install" && errors.As(err, &exit) && exit.ExitCode() == 130:
+			// The installer can use a private checkpoint when another
+			// operation owns the default path. Never guess which to resume.
+			r.interrupted = true
+			r.problem = "Earlier packages may have committed. Check arise recover status first.\n\n" +
+				"If the installer reported a checkpoint, use its path from the terminal output to preview remaining work.\n" +
+				"arise --resume-file PATH --pretend --resume\n\n" +
+				"Pressing r creates a new plan. It does not resume the checkpoint."
+		default:
+			r.problem = "Stage failed. Check arise recover status before refreshing with r. " + err.Error()
 		}
 		m.stack = nil
 		q.result.digest = ""
@@ -384,6 +398,9 @@ func (m *dashboard) pendingPage() deskPage {
 	}
 	if r.problem != "" {
 		p.summary = "Blocked · Edit requests or refresh with r"
+		if r.interrupted {
+			p.summary = "Install interrupted · Check recovery"
+		}
 		p.add("Cannot proceed", "blocked", r.problem)
 		p.refilter()
 		p.cursor = len(p.visible) - 1

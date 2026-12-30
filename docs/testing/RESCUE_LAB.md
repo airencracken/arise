@@ -481,6 +481,33 @@ resume plans with distinct ROOT package versions. It rejects ambiguous
 commits, changed preview options, missing actions, and invalid dependency
 order. Review and approve the new plan separately.
 
+### Resume a dashboard install
+
+Run `make test-explore` on Gentoo with Bubblewrap and Python 3.11 or
+newer. The [terminal test](../../scripts/check-dashboard-recovery.py)
+queues a USE edit, two installs, and a removal. It changes policy and
+installed records between preview and confirmation, checks that stale
+approvals fail, and cancels the final removal.
+
+The interruption test starts in a second disposable root with Charlie
+installed. It sends SIGTERM to the approved installer after Alpha commits
+and Bravo starts compiling. It checks that the default CLI can resume
+Bravo alone and that the reopened dashboard proposes no further world
+builds. The local test runs without rebooting.
+
+On December 29, 2026, we also ran the test across three OpenRC boots in
+Firecracker. We kept the same fixture directory on a private disk and
+ran one function from the script per boot.
+
+| Boot | Check | Observed result |
+|---|---|---|
+| 1 | `interrupt(root)` | Two committed journals for Charlie and Alpha. Only Bravo remained in the checkpoint. World was still empty. |
+| 2 | `resume(root)` | The CLI verified a one-build plan and applied it by digest. World gained Alpha and Bravo. Charlie remained installed. |
+| 3 | `verify(root)` | Three committed journals, matching ELF files and CONTENTS, no checkpoint, an empty dashboard queue, and zero world builds. |
+
+Each reboot used a clean shutdown. This exercises a process interruption
+with durable storage. It leaves sudden power loss untested.
+
 ### Before the journal commits
 
 Run `--precommit-loss` from a checkout matching the binary. The script

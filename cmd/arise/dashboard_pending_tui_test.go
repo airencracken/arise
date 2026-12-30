@@ -5,6 +5,7 @@ package main
 import (
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -114,6 +115,29 @@ func TestPendingStages(t *testing.T) {
 	m.finishPending(errors.New("state changed"))
 	if m.queue.result.digest != "" || len(m.queue.current()) != 1 || !strings.Contains(m.page.current().text, "state changed") {
 		t.Fatal("failed stage did not invalidate review and retain queue")
+	}
+}
+
+func TestPendingInterruptedInstall(t *testing.T) {
+	m := &dashboard{ctx: t.Context(), width: 42, height: 16}
+	m.queue.replace("cat/tool", pendingItem{target: "cat/tool"})
+	m.queue.replace("cat/old", pendingItem{target: "=cat/old-1", remove: true})
+	m.queue.result = &pendingReview{stage: "install", digest: "old"}
+	m.queue.applying = true
+	err := exec.Command("sh", "-c", "exit 130").Run()
+	if m.finishPending(err) != nil || m.queue.applying || m.queue.result.digest != "" || len(m.queue.current()) != 2 {
+		t.Fatal("interruption must block the queue and invalidate approval")
+	}
+	if got := ansi.Strip(m.render()); !strings.Contains(got, "Install interrupted") {
+		t.Fatal(got)
+	}
+	for _, hint := range []string{"arise recover status", "--resume-file", "--pretend --resume", "new plan"} {
+		if !strings.Contains(m.page.current().text, hint) {
+			t.Fatalf("missing %q in %s", hint, m.page.current().text)
+		}
+	}
+	if m.key("A") != nil || m.confirm != nil {
+		t.Fatal("interrupted plan still actionable")
 	}
 }
 

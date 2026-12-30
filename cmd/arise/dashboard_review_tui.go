@@ -30,6 +30,7 @@ import (
 const useStage = "package.use"
 
 type pendingReview struct {
+	interrupted                       bool
 	stage, problem, digest            string
 	options, targets, later, warnings []string
 	plan                              jsonPlan

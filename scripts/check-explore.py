@@ -14,6 +14,7 @@ import time
 
 def interact(command, steps, width=130):
     """Wait for each prompt before sending input. No sleeps or live-root fallback."""
+    transcript = bytearray()
     master, slave = pty.openpty()
     with os.fdopen(master, "r+b", buffering=0) as terminal, os.fdopen(slave, "r+b", buffering=0) as screen:
         termios.tcsetwinsize(screen, (30, width))
@@ -31,9 +32,11 @@ def interact(command, steps, width=130):
                         if not chunk:
                             raise RuntimeError(f"terminal closed before {prompt!r}")
                         output.extend(chunk)
+                        transcript.extend(chunk)
                     terminal.write(keys() if callable(keys) else keys)
                 if child.wait(timeout=10) != 0:
                     raise RuntimeError(f"terminal exited with {child.returncode}")
+                return transcript
             finally:
                 if child.poll() is None:
                     child.kill()
