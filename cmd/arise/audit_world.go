@@ -17,11 +17,11 @@ import (
 	"time"
 
 	"github.com/airencracken/arise/internal/contents"
-	"github.com/airencracken/arise/internal/mergehistory"
 	"github.com/airencracken/arise/internal/planadapter"
 	"github.com/airencracken/arise/internal/planvalidate"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/vdb"
+	"github.com/airencracken/gentooling/mergehistory"
 )
 
 type worldAuditOptions struct {

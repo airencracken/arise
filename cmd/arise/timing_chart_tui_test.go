@@ -11,7 +11,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/airencracken/arise/internal/color"
-	"github.com/airencracken/arise/internal/mergehistory"
+	"github.com/airencracken/gentooling/mergehistory"
 )
 
 func TestTerminalPalettes(t *testing.T) {

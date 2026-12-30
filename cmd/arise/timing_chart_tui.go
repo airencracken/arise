@@ -7,7 +7,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/airencracken/arise/internal/mergehistory"
+	"github.com/airencracken/gentooling/mergehistory"
 )
 
 // Keep source versions together, but never combine timings from different

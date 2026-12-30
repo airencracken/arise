@@ -1521,7 +1521,7 @@ func formatInstallProgress(index, total int, action resolve.PkgAction, current, 
 
 func targetsNeedCompleteGraph(targets []string) bool {
 	for _, target := range targets {
-		if setName.MatchString(target) {
+		if validSetReference(target) {
 			return true
 		}
 	}

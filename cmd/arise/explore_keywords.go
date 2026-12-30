@@ -53,7 +53,7 @@ func recipeKeywords(history *gentooling.KeywordHistory, cp, version, repo, slot,
 }
 
 func (s *exploreSession) keywordChoices() []keywordChoice {
-	if setName.MatchString(s.target) || s.graph == nil {
+	if validSetReference(s.target) || s.graph == nil {
 		return nil
 	}
 	target, err := atom.ParsePackageAtom(s.target)
@@ -140,7 +140,7 @@ func (c keywordChoice) differences() string {
 }
 
 func (s *exploreSession) writeKeywords(w io.Writer, machine bool) error {
-	if setName.MatchString(s.target) {
+	if validSetReference(s.target) {
 		return fmt.Errorf("choose one package for keyword comparison")
 	}
 	rows := s.keywordChoices()

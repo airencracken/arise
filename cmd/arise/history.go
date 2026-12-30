@@ -18,7 +18,7 @@ import (
 	"unicode"
 
 	"github.com/airencracken/arise/internal/color"
-	"github.com/airencracken/arise/internal/mergehistory"
+	"github.com/airencracken/gentooling/mergehistory"
 )
 
 type historyPaths []string

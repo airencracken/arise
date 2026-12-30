@@ -16,9 +16,9 @@ import (
 	"time"
 
 	"github.com/airencracken/arise/internal/binpkg"
-	"github.com/airencracken/arise/internal/mergehistory"
 	"github.com/airencracken/arise/internal/testgpg"
 	"github.com/airencracken/arise/internal/vdb"
+	"github.com/airencracken/gentooling/mergehistory"
 )
 
 func TestAuditInspect(t *testing.T) {

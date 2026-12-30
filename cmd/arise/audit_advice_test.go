@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/airencracken/arise/internal/mergehistory"
 	"github.com/airencracken/arise/internal/transactionlog"
 	"github.com/airencracken/arise/internal/vdb"
 	"github.com/airencracken/gentooling"
+	"github.com/airencracken/gentooling/mergehistory"
 )
 
 func TestAuditBinaryBreakEven(t *testing.T) {

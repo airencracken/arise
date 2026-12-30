@@ -12,7 +12,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/airencracken/arise/internal/mergehistory"
+	"github.com/airencracken/gentooling/mergehistory"
 )
 
 var budgetDays = [...]int{7, 30, 90, 0}

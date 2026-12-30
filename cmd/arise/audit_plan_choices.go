@@ -8,10 +8,10 @@ import (
 	"strings"
 
 	"github.com/airencracken/arise/internal/binpkg"
-	"github.com/airencracken/arise/internal/mergehistory"
 	"github.com/airencracken/arise/internal/resolve"
 	"github.com/airencracken/arise/internal/vdb"
 	"github.com/airencracken/gentooling"
+	"github.com/airencracken/gentooling/mergehistory"
 )
 
 // Compare against the version, USE, and package environment the source

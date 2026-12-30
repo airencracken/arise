@@ -11,11 +11,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/airencracken/arise/internal/mergehistory"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/resolve"
 	"github.com/airencracken/arise/internal/transactionlog"
 	"github.com/airencracken/arise/internal/vdb"
+	"github.com/airencracken/gentooling/mergehistory"
 )
 
 func recordBuildSettings(log *transactionlog.Log, index int, a resolve.PkgAction, cfg *portage.Config) {

@@ -9,9 +9,9 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/airencracken/arise/internal/mergehistory"
 	"github.com/airencracken/arise/internal/transactionlog"
 	"github.com/airencracken/arise/internal/vdb"
+	"github.com/airencracken/gentooling/mergehistory"
 )
 
 const slowBuildSeconds = 15 * 60

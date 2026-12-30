@@ -12,8 +12,8 @@ import (
 
 	"github.com/airencracken/arise/internal/buildusage"
 	"github.com/airencracken/arise/internal/executor"
-	"github.com/airencracken/arise/internal/mergehistory"
 	"github.com/airencracken/arise/internal/resolve"
+	"github.com/airencracken/gentooling/mergehistory"
 )
 
 type mergeEstimates struct {

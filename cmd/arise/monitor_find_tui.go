@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/airencracken/arise/internal/mergehistory"
+	"github.com/airencracken/gentooling/mergehistory"
 )
 
 type monitorFind struct {

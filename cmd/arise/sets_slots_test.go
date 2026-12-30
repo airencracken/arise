@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -88,7 +89,7 @@ func TestSlotEvidence(t *testing.T) {
 		t.Fatal(text)
 	}
 	for _, tc := range []struct{ slot, subslot, effect, old string }{{"2", "", "same slot", "cat/lib-2"}, {"0", "3", "subslot change", "cat/lib-1"}, {"3", "", "new slot", ""}} {
-		r := describeSlotRecipe(&metadata.PackageMetadata{Category: "cat", Package: "lib", Version: "4", SLOT: tc.slot, Subslot: tc.subslot}, records)
+		r := describeSlotRecipe(&metadata.PackageMetadata{Category: "cat", Package: "lib", Version: "4", SLOT: tc.slot, Subslot: tc.subslot}, slotIdentities(pkgs, "cat/lib"))
 		if r.Effect != tc.effect || strings.Join(r.Replaces, ",") != tc.old {
 			t.Fatal(r)
 		}
@@ -279,5 +280,35 @@ func TestRetirement(t *testing.T) {
 	}
 	if status, next := retirementDecision(r, nil); status != "preview" || !strings.Contains(next, "--pretend depclean =cat/lib-1") {
 		t.Fatal(status, next)
+	}
+}
+
+func TestSetCatalogCacheIsolation(t *testing.T) {
+	cleanupFixture(t)
+	if err := os.MkdirAll(localSetDir(), 0755); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i <= 64; i++ {
+		body := fmt.Sprintf("@set%d\n", i+1)
+		if i == 64 {
+			body = "cat/base\n"
+		}
+		if err := os.WriteFile(filepath.Join(localSetDir(), fmt.Sprintf("set%d", i)), []byte(body), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	warm := newSetCatalog(nil)
+	got, err := warm.expand("@set1")
+	if err != nil || !slices.Equal(got, []string{"cat/base"}) {
+		t.Fatalf("64 levels: %v, %v", got, err)
+	}
+	got[0] = "cat/changed"
+	if again, err := warm.expand("@set1"); err != nil || !slices.Equal(again, []string{"cat/base"}) {
+		t.Errorf("caller changed snapshot: %v, %v", again, err)
+	}
+	for name, c := range map[string]*setCatalog{"warm": warm, "cold": newSetCatalog(nil)} {
+		if _, err := c.expand("@set0"); err == nil || !strings.Contains(err.Error(), "nested too deeply") {
+			t.Errorf("%s cache accepted 65 levels: %v", name, err)
+		}
 	}
 }

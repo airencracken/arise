@@ -30,7 +30,7 @@ func runAnalysis(ctx context.Context, cmd string, args []string) int {
 	case "why":
 		report, err = explainInstalled(ctx, args)
 	case "simulate":
-		if len(args) == 1 && setName.MatchString(args[0]) {
+		if len(args) == 1 && validSetReference(args[0]) {
 			var world worldSimulation
 			world, err = simulateSet(ctx, args[0])
 			report = world

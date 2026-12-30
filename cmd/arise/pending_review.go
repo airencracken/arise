@@ -19,8 +19,8 @@ import (
 	"github.com/airencracken/arise/internal/depstring"
 	"github.com/airencracken/arise/internal/distfiles"
 	"github.com/airencracken/arise/internal/ingest"
-	"github.com/airencracken/arise/internal/mergehistory"
 	"github.com/airencracken/arise/internal/resolve"
+	"github.com/airencracken/gentooling/mergehistory"
 )
 
 // Each edit replaces the request for one package. Immutable snapshots also

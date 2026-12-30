@@ -20,6 +20,16 @@ validates queries, searches public reports, and ranks version matches
 locally. Arise decides when to ask for permission and what to display.
 Consumers can use the core library without importing the network client.
 
+Arise supplies local, generated, and profile set members to
+`gentooling.NewSetExpander` for each solve. The library deduplicates
+members and checks cycles and nesting depth. `CompareSlots` and
+`Atom.BindsSubslot` describe replacements and recorded bindings. Arise
+evaluates active dependency alternatives and decides what to rebuild.
+
+`github.com/airencracken/gentooling/mergehistory` reads rotated logs,
+calculates timing statistics, and checks live build evidence. Arise
+selects the log files and owns scheduling, resource limits, and rendering.
+
 The first extracted surface provides explicit system paths and root-aware
 inventory. Consumers choose partial inspection with typed issues or strict
 validation. Arise consumes this API for its VDB scans.

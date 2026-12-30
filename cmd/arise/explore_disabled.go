@@ -8,7 +8,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/airencracken/arise/internal/mergehistory"
+	"github.com/airencracken/gentooling/mergehistory"
 )
 
 const dashboardStatus = "Dashboard disabled. Build sys-apps/arise with USE=tui."

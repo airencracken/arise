@@ -13,11 +13,11 @@ import (
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/binpkg"
 	"github.com/airencracken/arise/internal/ingest"
-	"github.com/airencracken/arise/internal/mergehistory"
 	"github.com/airencracken/arise/internal/metadata"
 	"github.com/airencracken/arise/internal/resolve"
 	"github.com/airencracken/arise/internal/vdb"
 	"github.com/airencracken/gentooling"
+	"github.com/airencracken/gentooling/mergehistory"
 )
 
 func TestAuditPlanUpdate(t *testing.T) {

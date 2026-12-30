@@ -155,7 +155,7 @@ func explore(ctx context.Context, args []string) error {
 
 // Resolve the full constraint, but group USE edits by the package they affect.
 func explorePackage(target string) (string, error) {
-	if setName.MatchString(target) {
+	if validSetReference(target) {
 		return target, nil
 	}
 	a, err := atom.ParsePackageAtom(target)

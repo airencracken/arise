@@ -16,7 +16,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"golang.org/x/term"
 
-	"github.com/airencracken/arise/internal/mergehistory"
+	"github.com/airencracken/gentooling/mergehistory"
 )
 
 func runMonitor(ctx context.Context, out, diag io.Writer, proc string, logs, patterns []string, opts mergehistory.EstimateOptions) int {

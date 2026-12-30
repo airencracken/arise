@@ -69,7 +69,7 @@ func openExplorer(target string) (*exploreSession, error) {
 }
 
 func explorerInputs(target string) (*exploreSession, error) {
-	isWorld := setName.MatchString(target)
+	isWorld := validSetReference(target)
 	cfg := resolveFlagsToConfig(isWorld || *updateMode, isWorld)
 	if cfg.NoDeps || cfg.OnlyDeps || cfg.Resume || cfg.SkipFirst || cfg.AutoUnmaskWrite ||
 		cfg.UsePkg || cfg.UsePkgOnly || cfg.GetBinPkg || cfg.GetBinPkgOnly || cfg.BuildPkgOnly ||

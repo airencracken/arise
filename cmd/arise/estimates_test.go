@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/airencracken/arise/internal/atom"
-	"github.com/airencracken/arise/internal/mergehistory"
 	"github.com/airencracken/arise/internal/resolve"
+	"github.com/airencracken/gentooling/mergehistory"
 )
 
 func TestLoadMergeEstimatesUsesMedianPortageHistory(t *testing.T) {

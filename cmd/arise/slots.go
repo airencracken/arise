@@ -13,6 +13,7 @@ import (
 	"github.com/airencracken/arise/internal/planadapter"
 	"github.com/airencracken/arise/internal/planvalidate"
 	"github.com/airencracken/arise/internal/vdb"
+	"github.com/airencracken/gentooling"
 )
 
 type slotRecord struct {
@@ -80,9 +81,10 @@ func browseSlots(ctx context.Context, query string) (browseList, error) {
 			p.incomplete = true
 			p.summary += " Index unavailable. Showing installed records only."
 		}
+		installed := slotIdentities(pkgs, cp)
 		for _, v := range versions {
 			if v.Complete() {
-				recipes = append(recipes, describeSlotRecipe(v, groups[cp]))
+				recipes = append(recipes, describeSlotRecipe(v, installed))
 			}
 		}
 		if len(recipes) > 0 {
@@ -132,8 +134,8 @@ func slotGroups(pkgs []vdb.Package, cp string) (map[string][]slotRecord, error) 
 		pkg := byID[x.CPV]
 		r := slotRecord{pkg.CPV(), pkg.Repository, pkg.Slot, atom.EffectiveSubslot(pkg.Slot, pkg.Subslot), []planvalidate.Edge{}}
 		for _, edge := range slices.Concat(x.Runtime, x.Build) {
-			a, err := atom.ParsePackageAtom(edge.Requirement)
-			if err == nil && a.SlotOp == atom.SlotOpEq && a.Subslot != "" {
+			a, err := gentooling.ParseAtom(edge.Requirement)
+			if err == nil && a.BindsSubslot() {
 				r.Bindings = append(r.Bindings, edge)
 			}
 		}
@@ -142,21 +144,28 @@ func slotGroups(pkgs []vdb.Package, cp string) (map[string][]slotRecord, error) 
 	return groups, nil
 }
 
-func describeSlotRecipe(v *metadata.PackageMetadata, records []slotRecord) slotRecipe {
-	r := slotRecipe{CPV: v.CPV(), Repository: v.Repository, Slot: v.SLOT, Subslot: atom.EffectiveSubslot(v.SLOT, v.Subslot), Effect: "new slot"}
-	for _, old := range records {
-		if old.Slot != r.Slot {
-			continue
+func slotIdentities(pkgs []vdb.Package, cp string) []gentooling.PackageID {
+	var result []gentooling.PackageID
+	for _, p := range pkgs {
+		if p.CP() == cp {
+			result = append(result, gentooling.PackageID{
+				Category: p.Category, Name: p.Package, Version: p.Version,
+				Slot: p.Slot, Subslot: p.Subslot, Repository: p.Repository,
+			})
 		}
-		r.Replaces = append(r.Replaces, old.CPV)
-		switch {
-		case old.Subslot != r.Subslot:
-			r.Effect = "subslot change"
-		case old.CPV == r.CPV && old.Repository == r.Repository:
-			r.Effect = "installed"
-		default:
-			r.Effect = "same slot"
-		}
+	}
+	return result
+}
+
+func describeSlotRecipe(v *metadata.PackageMetadata, installed []gentooling.PackageID) slotRecipe {
+	candidate := gentooling.PackageID{
+		Category: v.Category, Name: v.Package, Version: v.Version,
+		Slot: v.SLOT, Subslot: v.Subslot, Repository: v.Repository,
+	}
+	effect, matches := gentooling.CompareSlots(candidate, installed)
+	r := slotRecipe{CPV: candidate.CPV(), Repository: candidate.Repository, Slot: candidate.Slot, Subslot: candidate.EffectiveSubslot(), Effect: string(effect)}
+	for _, old := range matches {
+		r.Replaces = append(r.Replaces, old.CPV())
 	}
 	return r
 }

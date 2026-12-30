@@ -16,7 +16,7 @@ require (
 require (
 	charm.land/bubbletea/v2 v2.0.6
 	charm.land/lipgloss/v2 v2.0.6
-	github.com/airencracken/gentooling v0.11.2-0.20261219202826-a83c44802d20
+	github.com/airencracken/gentooling v0.11.2-0.20261230225158-0618ae9353ad
 	github.com/charmbracelet/x/ansi v0.11.8
 )
 

@@ -17,10 +17,10 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/binpkg"
-	"github.com/airencracken/arise/internal/mergehistory"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/vdb"
 	"github.com/airencracken/gentooling"
+	"github.com/airencracken/gentooling/mergehistory"
 )
 
 type binaryAuditOptions struct {

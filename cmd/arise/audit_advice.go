@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/airencracken/arise/internal/mergehistory"
 	"github.com/airencracken/arise/internal/transactionlog"
 	"github.com/airencracken/arise/internal/vdb"
 	"github.com/airencracken/gentooling"
+	"github.com/airencracken/gentooling/mergehistory"
 )
 
 type mergeDurations struct{ source, binary []float64 }

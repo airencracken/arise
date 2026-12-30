@@ -54,7 +54,7 @@ func runBrowse(ctx context.Context, w io.Writer, cmd string, args []string) erro
 		case cmd == "overlays" && arg == "--set" && set == "" && i+1 < len(args):
 			i++
 			set = args[i]
-			if !setName.MatchString(set) {
+			if !validSetReference(set) {
 				return fmt.Errorf("--set expects @NAME")
 			}
 		case cmd == "overlays" && arg == "--without" && without == "" && i+1 < len(args):

@@ -11,8 +11,8 @@ import (
 	"sync"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/airencracken/arise/internal/mergehistory"
 	"github.com/airencracken/arise/internal/vdb"
+	"github.com/airencracken/gentooling/mergehistory"
 	"golang.org/x/term"
 )
 

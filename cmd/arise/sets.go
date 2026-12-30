@@ -5,19 +5,18 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
-	"sync"
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/resolve"
 	"github.com/airencracken/arise/internal/vdb"
 	"github.com/airencracken/arise/internal/world"
+	"github.com/airencracken/gentooling"
 )
 
-var setName = regexp.MustCompile(`^@[a-zA-Z0-9_+][a-zA-Z0-9_.+-]*$`)
+func validSetReference(name string) bool { return gentooling.ValidSetReference(name) }
 
 type setInfo struct{ name, description string }
 
@@ -44,18 +43,18 @@ var packageSets = []setInfo{
 // One expansion snapshot per solve. Nested sets may form a DAG. Reject
 // cycles before resolving anything and keep first occurrence order.
 type setCatalog struct {
-	mu              sync.Mutex
 	index           *setIndex
 	staticRoots     bool
 	system, profile []string
 	worldPath       string
 	policy          *portage.Config
 	installed       []vdb.Package
-	cache           map[string][]string
+	expander        *gentooling.SetExpander
 }
 
 func newSetCatalog(policy *portage.Config) *setCatalog {
-	c := &setCatalog{policy: policy, worldPath: *worldFile, cache: map[string][]string{}}
+	c := &setCatalog{policy: policy, worldPath: *worldFile}
+	c.expander = gentooling.NewSetExpander(c.entries)
 	if policy != nil {
 		c.system, c.profile = policy.SystemSet, policy.ProfileSet
 	}
@@ -63,47 +62,7 @@ func newSetCatalog(policy *portage.Config) *setCatalog {
 }
 
 func (c *setCatalog) expand(name string) ([]string, error) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.visit(name, nil)
-}
-
-func (c *setCatalog) visit(name string, path []string) ([]string, error) {
-	if !setName.MatchString(name) {
-		return nil, fmt.Errorf("invalid package set %q", name)
-	}
-	if slices.Contains(path, name) {
-		return nil, fmt.Errorf("package set cycle %s", strings.Join(append(path, name), " -> "))
-	}
-	if len(path) >= 64 {
-		return nil, fmt.Errorf("package sets nested too deeply at %s", name)
-	}
-	if cached, ok := c.cache[name]; ok {
-		return cached, nil
-	}
-	entries, err := c.entries(name)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", name, err)
-	}
-	seen := map[string]bool{}
-	result := []string{}
-	for _, entry := range entries {
-		items := []string{entry}
-		if strings.HasPrefix(entry, "@") {
-			items, err = c.visit(entry, append(path, name))
-			if err != nil {
-				return nil, fmt.Errorf("%s: %w", name, err)
-			}
-		}
-		for _, item := range items {
-			if !seen[item] {
-				seen[item] = true
-				result = append(result, item)
-			}
-		}
-	}
-	c.cache[name] = result
-	return result, nil
+	return c.expander.Expand(name)
 }
 
 func (c *setCatalog) entries(name string) ([]string, error) {
@@ -133,7 +92,7 @@ func (c *setCatalog) entries(name string) ([]string, error) {
 			return nil, err
 		}
 		for _, ref := range w.Atoms {
-			if !setName.MatchString(ref) {
+			if !validSetReference(ref) {
 				return nil, fmt.Errorf("invalid world_sets entry %q", ref)
 			}
 		}
@@ -171,7 +130,7 @@ func builtinSet(name string) bool {
 }
 
 func knownSet(name string) bool {
-	if !setName.MatchString(name) {
+	if !validSetReference(name) {
 		return false
 	}
 	if builtinSet(name) {
@@ -215,7 +174,7 @@ func readLocalSet(name string) ([]string, error) {
 		if value == "" {
 			continue
 		}
-		if !setName.MatchString(value) {
+		if !validSetReference(value) {
 			if a, err := atom.ParsePackageAtom(value); err != nil || a.Category == "" || strings.HasPrefix(value, "!") {
 				return nil, fmt.Errorf("%s:%d: expected a package atom or @set, got %q", file, line, value)
 			}
@@ -247,7 +206,7 @@ func browseSets(query string) (browseList, error) {
 	}
 	for _, file := range files {
 		name := "@" + file.Name()
-		if file.Type().IsRegular() && setName.MatchString(name) && !builtinSet(name) {
+		if file.Type().IsRegular() && validSetReference(name) && !builtinSet(name) {
 			names = append(names, setInfo{name, filepath.Join(localSetDir(), file.Name())})
 		}
 	}

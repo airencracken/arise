@@ -11,9 +11,9 @@ import (
 
 	"github.com/airencracken/arise/internal/atom"
 	"github.com/airencracken/arise/internal/executor"
-	"github.com/airencracken/arise/internal/mergehistory"
 	"github.com/airencracken/arise/internal/resolve"
 	"github.com/airencracken/arise/internal/transactionlog"
+	"github.com/airencracken/gentooling/mergehistory"
 )
 
 // Optional history never cancels package work or substitutes for a checkpoint.

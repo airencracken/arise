@@ -324,7 +324,7 @@ func runDraft(ctx context.Context, w io.Writer, args []string) error {
 			action := "install"
 			if req.Remove {
 				action = "remove"
-			} else if setName.MatchString(req.Target) {
+			} else if validSetReference(req.Target) {
 				action = "update"
 			}
 			fmt.Fprintln(w, action, req.Target)
