@@ -7,6 +7,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -345,11 +346,10 @@ func expandX11ModuleRebuild(vdbRoot string) ([]string, error) {
 			continue
 		}
 		name := pkgEntry.Name()
-		pkgName, version, ok := splitVDBPkgName(name)
+		pkgName, _, ok := splitVDBPkgName(name)
 		if !ok {
 			continue
 		}
-		_ = version
 		a := &atom.Atom{Category: "x11-drivers", Package: pkgName}
 		atoms = append(atoms, a.String())
 	}
@@ -357,90 +357,49 @@ func expandX11ModuleRebuild(vdbRoot string) ([]string, error) {
 	return atoms, nil
 }
 
-// splitVDBPkgName splits a VDB entry name like "xf86-video-intel-2.99.917_p20210115"
-// into the package name "xf86-video-intel" and version "2.99.917_p20210115".
-func splitVDBPkgName(entryName string) (pkgName, version string, ok bool) {
-	idx := strings.LastIndex(entryName, "-")
-	if idx < 0 {
+// VDB directories are PFs. A trailing -rN is part of the version.
+func splitVDBPkgName(entryName string) (string, string, bool) {
+	name, version, err := atom.SplitPF(entryName)
+	if err != nil || version == "" {
 		return "", "", false
 	}
-	candidate := entryName[idx+1:]
-	if !hasVersionChar(candidate) {
-		tail := entryName[:idx]
-		idx2 := strings.LastIndex(tail, "-")
-		if idx2 < 0 {
-			return "", "", false
-		}
-		candidate = entryName[idx2+1:]
-		idx = idx2
-	}
-	if !hasVersionChar(candidate) {
-		return "", "", false
-	}
-	return entryName[:idx], entryName[idx+1:], true
+	return name, version, true
 }
 
-func hasVersionChar(s string) bool {
-	if len(s) == 0 {
-		return false
-	}
-	for _, r := range s {
-		if r >= '0' && r <= '9' {
-			return true
-		}
-		if r == '_' {
-			continue
-		}
-		if r == '-' {
-			continue
-		}
-		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') {
-			continue
-		}
-	}
-	return false
-}
-
-// expandLiveRebuild finds packages installed from VCS ebuilds (9999 versions).
+// Prefer a recorded live property and recognize conventional 9999
+// versions, including revisions, for old VDBs missing PROPERTIES.
 func expandLiveRebuild(vdbRoot string) ([]string, error) {
 	var atoms []string
-	seen := make(map[string]bool)
-
 	categories, err := os.ReadDir(vdbRoot)
 	if err != nil {
 		return nil, fmt.Errorf("world: could not determine live-rebuild packages: %w", err)
 	}
-
-	for _, catEntry := range categories {
-		if !catEntry.IsDir() {
+	for _, cat := range categories {
+		if !cat.IsDir() || !atom.ValidCategoryName(cat.Name()) {
 			continue
 		}
-		catName := catEntry.Name()
-		catPath := filepath.Join(vdbRoot, catName)
-		pkgs, err := os.ReadDir(catPath)
+		dir := filepath.Join(vdbRoot, cat.Name())
+		pkgs, err := os.ReadDir(dir)
 		if err != nil {
-			continue
+			return nil, err
 		}
-		for _, pkgEntry := range pkgs {
-			name := pkgEntry.Name()
-			if !pkgEntry.IsDir() {
+		for _, pkg := range pkgs {
+			if !pkg.IsDir() {
 				continue
 			}
-			pkgName, version, ok := splitVDBPkgName(name)
+			_, version, ok := splitVDBPkgName(pkg.Name())
 			if !ok {
 				continue
 			}
-			if version != "9999" {
-				continue
+			properties, err := os.ReadFile(filepath.Join(dir, pkg.Name(), "PROPERTIES"))
+			if err != nil && !os.IsNotExist(err) {
+				return nil, err
 			}
-			cp := catName + "/" + pkgName + "-9999"
-			if !seen[cp] {
-				seen[cp] = true
-				a := &atom.Atom{Category: catName, Package: pkgName, Version: &atom.Version{Raw: "9999"}}
-				atoms = append(atoms, a.String())
+			base, _, _ := strings.Cut(version, "-r")
+			if slices.Contains(strings.Fields(string(properties)), "live") || (base == "9999" && os.IsNotExist(err)) {
+				atoms = append(atoms, cat.Name()+"/"+pkg.Name())
 			}
 		}
 	}
-
 	return atoms, nil
 }

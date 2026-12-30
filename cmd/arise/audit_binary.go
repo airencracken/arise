@@ -13,7 +13,6 @@ import (
 	"slices"
 	"strings"
 	"syscall"
-	"time"
 	"unicode"
 
 	"github.com/airencracken/arise/internal/atom"
@@ -503,52 +502,25 @@ func (c auditBinary) write(b *strings.Builder) {
 }
 
 func runBinaryAudit(ctx context.Context, args []string, out, stderr io.Writer) int {
-	var filters worldAuditOptions
-	o := &filters.binaries
-	f := flag.NewFlagSet("audit binary", flag.ContinueOnError)
-	f.SetOutput(stderr)
-	o.flags(f)
-	f.Var(&filters.logs, "log", "merge log, repeat oldest first")
-	f.Var(&filters.transactions, "transaction-log", "Arise transaction log, repeat oldest first")
-	since := f.String("since", "180d", "count completed merges since a date or duration ago")
-	machine := f.Bool("json", *jsonOutput, "emit JSON")
-	f.Usage = func() {
-		fmt.Fprintln(stderr, "Usage: arise audit binary [--binaries] [--binhost URL|configured] [--inspect] NAME ...")
-		f.PrintDefaults()
+	req, code := parseBinaryReview("binary", args, stderr)
+	if req == nil {
+		return code
 	}
-	if err := f.Parse(args); err != nil {
-		if err == flag.ErrHelp {
-			return 0
-		}
-		return 2
-	}
-	if f.NArg() == 0 {
-		f.Usage()
-		return 2
-	}
-	if len(o.hosts) == 0 {
-		o.local = true
-	}
-	filters.now, filters.sort = time.Now(), "review"
-	if err := filters.validate(*since); err != nil {
-		fmt.Fprintln(stderr, "audit binary:", err)
-		return 2
-	}
-	if err := writeBinaryAudit(ctx, out, filters, f.Args(), *machine); err != nil {
+	if err := writeBinaryAudit(ctx, out, req.filters, req.targets, req.machine); err != nil {
 		fmt.Fprintln(stderr, "audit binary:", err)
 		return 1
 	}
 	return 0
 }
 
-func writeBinaryAudit(ctx context.Context, out io.Writer, filters worldAuditOptions, patterns []string, machine bool) error {
+func loadBinaryAudit(ctx context.Context, filters worldAuditOptions, patterns []string) (worldAuditReport, error) {
 	cfg, err := portage.LoadEffectiveConfig(*portageConfigRoot)
 	if err != nil {
-		return err
+		return worldAuditReport{}, err
 	}
 	pkgs, err := vdb.ScanResolverState(*vdbDir)
 	if err != nil {
-		return err
+		return worldAuditReport{}, err
 	}
 	r := worldAuditReport{}
 	selected := map[string]bool{}
@@ -559,7 +531,7 @@ func writeBinaryAudit(ctx context.Context, out io.Writer, filters worldAuditOpti
 		}
 	}
 	if len(r.Rows) == 0 {
-		return fmt.Errorf("no matching installed packages")
+		return worldAuditReport{}, fmt.Errorf("no matching installed packages")
 	}
 	// Even when filtering by exact CPV, readTimes needs to know about
 	// other installed slots before it can use older versions as samples.
@@ -571,13 +543,21 @@ func writeBinaryAudit(ctx context.Context, out io.Writer, filters worldAuditOpti
 	}
 	times, err := r.readTimes(ctx, filters, installed)
 	if err != nil {
-		return err
+		return worldAuditReport{}, err
 	}
 	compile, err := r.readCompile(ctx, filters, installed)
 	if err != nil {
-		return err
+		return worldAuditReport{}, err
 	}
 	if err := r.compareBinaries(ctx, filters.binaries, cfg, installed, times, compile); err != nil {
+		return worldAuditReport{}, err
+	}
+	return r, ctx.Err()
+}
+
+func writeBinaryAudit(ctx context.Context, out io.Writer, filters worldAuditOptions, patterns []string, machine bool) error {
+	r, err := loadBinaryAudit(ctx, filters, patterns)
+	if err != nil {
 		return err
 	}
 	type result struct {

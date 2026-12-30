@@ -563,9 +563,6 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
-	cfg.PackageSetExpander = func(setName string) ([]string, error) {
-		return world.ExpandSet(setName, rootDir, *vdbDir)
-	}
 	for _, target := range targets {
 		if target == "@preserved-rebuild" {
 			cfg.Reinstall = true
@@ -610,15 +607,8 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 			cfg.BinhostURLs = binhostURLs
 		}
 		cfg.SignedBinaryHooks = resumeOptions != nil && resumeOptions.RequireSignature && resumeOptions.TrustedKeyring != ""
-		cfg.SystemSet = &resolve.WorldSet{Entries: append([]string(nil), portageCfg.SystemSet...)}
 	}
-	// Blockers can propose removing a selected package even for a single
-	// explicit target. Only @world expands these entries into new targets.
-	worldState, err := world.LoadWorld(*worldFile)
-	cfg.WorldSet = &resolve.WorldSet{LoadError: err}
-	if err == nil {
-		cfg.WorldSet.Entries = worldState.Atoms
-	}
+	configureSets(&cfg)
 
 	// Remote planning reads advertised metadata, never archive payloads.
 	if cfg.GetBinPkg || cfg.GetBinPkgOnly {
@@ -1530,7 +1520,7 @@ func formatInstallProgress(index, total int, action resolve.PkgAction, current, 
 
 func targetsNeedCompleteGraph(targets []string) bool {
 	for _, target := range targets {
-		if target == "@world" || target == "@system" {
+		if setName.MatchString(target) {
 			return true
 		}
 	}

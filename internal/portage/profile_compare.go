@@ -207,7 +207,7 @@ func PreviewProfile(ctx context.Context, configRoot, selector string, environ []
 		if raw.side().Arch != candidate.Arch {
 			return nil, candidate, fmt.Errorf("profile %q declares ARCH=%q but advertises %s", selector, raw.side().Arch, candidate.Arch)
 		}
-		cfg, err := effectiveConfigForProfile(ctx, configRoot, environ, selector, nil)
+		cfg, err := effectiveConfigForProfile(ctx, configRoot, environ, profileInputs{selector: selector})
 		if err != nil {
 			return nil, candidate, err
 		}

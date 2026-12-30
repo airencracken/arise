@@ -14,7 +14,7 @@ import (
 
 // Shell hints are examples, never executable input.
 var deskCLI = map[string]string{
-	"search": "arise search --installed", "overlays": "arise overlays", "commands": "arise commands emerge", "libraries": "arise libraries libssl.so.3",
+	"sets": "arise sets", "slots": "arise slots", "binaries": "arise audit plan", "search": "arise search --installed", "overlays": "arise overlays", "commands": "arise commands emerge", "libraries": "arise libraries libssl.so.3",
 	"use": "arise use --flag ssl", "explore": "arise explore @world --plain", "history": "arise history current --details",
 	"insights": "arise history insights", "news": "arise news list", "dispatch-conf": "arise --pretend dispatch-conf", "profile": "arise profile list",
 	"alternatives": "arise alternatives", "depclean": "arise --pretend depclean", "clean": "arise --pretend clean all",
@@ -234,11 +234,11 @@ func (m *dashboard) menuView(base string) string {
 
 func (m *dashboard) statusTag(s string) string {
 	switch s {
-	case "clear", "installed", "on", "configured", "Review":
+	case "binary", "selected", "clear", "installed", "on", "configured", "Review":
 		return m.positive(s)
-	case "broken", "blocked", "missing", "Rescue":
+	case "no recipe", "broken", "blocked", "missing", "Rescue":
 		return m.danger(s)
-	case "attention", "former", "rebuild", "unknown", "orphan", "Watch":
+	case "USE diff", "index only", "indexed", "review", "attention", "former", "rebuild", "unknown", "orphan", "Watch":
 		return m.warning(s)
 	case "Explore", "proposed":
 		return m.accent(s)
@@ -251,7 +251,7 @@ func (p *deskPage) stacked() bool {
 		return false
 	}
 	switch p.request.name {
-	case "pending", "pending-fixes", "decision", "tui", "rescue", "commands", "libraries", "library-members", "overlays", "python-cleaner", "perl-cleaner", "use", "flag", "alternatives":
+	case "sets", "slots", "binaries", "binary-check", "overlay-plan", "pending", "pending-fixes", "decision", "tui", "rescue", "commands", "libraries", "library-members", "overlays", "python-cleaner", "perl-cleaner", "use", "flag", "alternatives":
 		return true
 	}
 	return p.previewTarget().name != "" || p.showingDiff()

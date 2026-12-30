@@ -115,11 +115,13 @@ func deskPackages(ctx context.Context, repo string) (deskPage, error) {
 		r.local = tag != ""
 		r.action("p", "preview", screenRequest{name: "explore", arg: scopedPackage(cp, repo)})
 		if tag != "" {
+			r.action("b", "binaries", screenRequest{name: "binary-check", arg: cp})
 			r.action("w", "why", screenRequest{name: "why", arg: cp})
 			r.action("u", "USE", screenRequest{name: "use", arg: cp})
 			r.action("c", "commands", screenRequest{name: "commands", flag: cp})
 			r.action("L", "libraries", screenRequest{name: "libraries", flag: cp})
 		}
+		r.action("v", "slots", screenRequest{name: "slots", arg: cp})
 	}
 	p.packageColumns(pkgs, repo)
 	return p, nil
@@ -142,15 +144,6 @@ func (inv deskInventory) load(ctx context.Context, req screenRequest) (deskPage,
 		return deskVersions(req.arg, req.flag, inv[req.arg])
 	}
 	return loadDesk(ctx, req)
-}
-
-func indexedVersions(cp string) ([]*metadata.PackageMetadata, error) {
-	db, err := ingest.OpenReadOnlyDB(*dbPath)
-	if err != nil {
-		return nil, err
-	}
-	defer db.Close()
-	return ingest.QueryVersions(db, cp)
 }
 
 func versionTarget(cp, version, repo string) string {

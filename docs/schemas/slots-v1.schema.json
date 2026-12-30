@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/airencracken/arise/blob/master/docs/schemas/slots-v1.schema.json",
+  "title": "Arise slots and subslot bindings v1",
+  "type": "object",
+  "required": ["schema", "query", "summary", "incomplete", "items"],
+  "properties": {
+    "schema": { "const": "arise.slots.v1" },
+    "query": { "type": "string" },
+    "summary": { "type": "string" },
+    "incomplete": { "type": "boolean" },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "status", "data"],
+        "properties": {
+          "name": { "type": "string" },
+          "status": { "type": "string" },
+          "data": {
+            "type": "object",
+            "required": ["slots", "bound_consumers", "installed"],
+            "properties": {
+              "slots": { "type": "integer", "minimum": 0 },
+              "bound_consumers": { "type": "integer", "minimum": 0 },
+              "installed": { "type": "array", "items": { "$ref": "#/$defs/installed" } },
+              "recipes": { "type": ["array", "null"], "items": { "$ref": "#/$defs/recipe" } }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "identity": {
+      "type": "object",
+      "required": ["cpv", "slot", "subslot", "repository"],
+      "properties": {
+        "cpv": { "type": "string" },
+        "slot": { "type": "string" },
+        "subslot": { "type": "string" },
+        "repository": { "type": "string" }
+      }
+    },
+    "installed": {
+      "$ref": "#/$defs/identity",
+      "required": ["bindings"],
+      "properties": {
+        "bindings": {
+          "type": "array",
+          "items": { "type": "object", "required": ["from", "to", "class", "requirement"] }
+        }
+      }
+    },
+    "recipe": {
+      "$ref": "#/$defs/identity",
+      "required": ["effect"],
+      "properties": {
+        "effect": { "enum": ["installed", "new slot", "same slot", "subslot change"] },
+        "replaces": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

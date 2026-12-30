@@ -1273,7 +1273,7 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 	runtime.ReadMemStats(&allocationStart)
 	r.allocationStartCount, r.allocationStartBytes = allocationStart.Mallocs, allocationStart.TotalAlloc
 	for _, target := range targets {
-		if target == "@world" || target == "@system" {
+		if strings.HasPrefix(target, "@") {
 			r.setScoped = true
 			r.worldScoped = r.worldScoped || target == "@world"
 		}
@@ -1300,7 +1300,9 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 		}
 	}
 
-	if len(targetAtoms) == 0 {
+	// A successfully expanded empty set still needs ordinary verification.
+	// Never run unrelated complete-graph repairs just because a set was empty.
+	if len(targetAtoms) == 0 && !r.setScoped {
 		return r.buildResult()
 	}
 
@@ -1362,7 +1364,7 @@ func resolveAttempt(ctx context.Context, g *DepGraph, targets []string, config R
 
 	// step 5: rebuild := consumers when their provider's sub-slot changes.
 	// CompleteGraph also repairs bindings that were stale before this request.
-	if config.CompleteGraph || config.RebuildConsumers && !config.EmptyTree && !config.OnlyDeps && !config.BuildPkgOnly && !config.FetchOnly {
+	if len(targetAtoms) > 0 && (config.CompleteGraph || config.RebuildConsumers && !config.EmptyTree && !config.OnlyDeps && !config.BuildPkgOnly && !config.FetchOnly) {
 		r.phase = "complete-graph"
 		phaseStarted = time.Now()
 		r.processCompleteGraph()
@@ -1837,9 +1839,10 @@ type resolver struct {
 	seenDeps              map[string]bool
 	activeDeps            map[string]int
 	dependencyPath        []string
-	selectedCPs           map[string]bool // final target/dependency closure
-	explicitTargets       map[string]bool // root targets, including generated rebuild sets
-	directTargets         map[string]bool // package atoms named directly by the user
+	selectedCPs           map[string]bool     // final target/dependency closure
+	rebuildTargets        map[*atom.Atom]bool // direct members of explicit rebuild sets only
+	explicitTargets       map[string]bool     // root targets, including generated rebuild sets
+	directTargets         map[string]bool     // package atoms named directly by the user
 	dependencyProvenance  map[string][]dependencyOrigin
 	verificationSubjects  []string
 	worldTargets          map[string]bool // atoms selected by the user world set
@@ -1870,7 +1873,7 @@ type resolver struct {
 	portageConfig         *portage.Config
 	metrics               ResolveMetrics
 	transactions          []*resolverTransaction
-	setScoped             bool // @world/@system excludes unrelated installed orphans
+	setScoped             bool // A set target excludes unrelated installed orphans
 	worldScoped           bool // other sets must still protect the rest of @world
 	exactTransaction      bool // certify supplied actions without repairs or depclean waivers
 }
@@ -2436,6 +2439,13 @@ func (r *resolver) expandTargets(targets []string) ([]*atom.Atom, error) {
 					return nil, fmt.Errorf("resolve: could not parse %s entry %q: %w", target, entry, err)
 				}
 				atoms = append(atoms, a)
+				switch target {
+				case "@live-rebuild", "@module-rebuild", "@x11-module-rebuild":
+					if r.rebuildTargets == nil {
+						r.rebuildTargets = map[*atom.Atom]bool{}
+					}
+					r.rebuildTargets[a] = true
+				}
 				r.explicitTargets[a.CP()] = true
 			}
 			continue
@@ -3021,7 +3031,7 @@ func (r *resolver) planPackage(target *atom.Atom, reason string, depth int) erro
 	// --update controls set members and traversal into dependencies; it is not
 	// required for `emerge category/package` to select a newer visible CPV.
 	allowUpdate := (r.config.Update || (depth == 0 && r.explicitTargets[cp])) && (depth == 0 || r.config.Deep)
-	requestedReinstall := (r.config.Reinstall || r.config.Resume) && depth == 0 && r.explicitTargets[cp]
+	requestedReinstall := depth == 0 && (r.rebuildTargets[target] || (r.config.Reinstall || r.config.Resume) && r.explicitTargets[cp])
 	defaultExplicitReinstall := r.config.ExplicitReinstall && !r.config.Update && !r.config.NoReplace && depth == 0 && r.directTargets[cp]
 
 	// check package.provided — treat as already installed

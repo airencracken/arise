@@ -79,6 +79,8 @@ func (p *deskPage) scopeLabel() string {
 	switch p.request.name {
 	case "search", "versions":
 		return "installed"
+	case "binaries", "binary-check":
+		return "candidates"
 	case "overlays":
 		return "local"
 	case "news":
@@ -178,6 +180,25 @@ type dashboard struct {
 
 func dashboardRequest(cmd string, args []string) (screenRequest, error) {
 	r := screenRequest{name: cmd}
+	if cmd == "audit" {
+		if len(args) < 2 || args[1] != "--tui" || (args[0] != "plan" && args[0] != "binary") {
+			return r, fmt.Errorf("use arise audit plan --tui or arise audit binary --tui NAME")
+		}
+		var message strings.Builder
+		review, _ := parseBinaryReview(args[0], args[2:], &message)
+		if review == nil {
+			return r, fmt.Errorf("%s", strings.TrimSpace(message.String()))
+		}
+		if review.machine {
+			return r, fmt.Errorf("choose either --json or --tui")
+		}
+		r.name = "binaries"
+		if args[0] == "binary" {
+			r.name = "binary-check"
+		}
+		r.arg = strings.Join(args[2:], "\x00")
+		return r, nil
+	}
 	if cmd == "tui" && len(args) == 0 {
 		return r, nil
 	}
@@ -192,7 +213,7 @@ func dashboardRequest(cmd string, args []string) (screenRequest, error) {
 		if len(args) == 1 && cmd != "why" && cmd != "draft" {
 			return r, nil
 		}
-		if len(args) == 2 && (cmd == "why" || cmd == "commands" || cmd == "libraries" || cmd == "alternatives" || cmd == "use" || cmd == "overlays" || cmd == "search" || cmd == "depclean") && !strings.HasPrefix(args[1], "-") {
+		if len(args) == 2 && (cmd == "why" || cmd == "commands" || cmd == "libraries" || cmd == "alternatives" || cmd == "use" || cmd == "sets" || cmd == "slots" || cmd == "overlays" || cmd == "search" || cmd == "depclean") && !strings.HasPrefix(args[1], "-") {
 			r.arg = args[1]
 			return r, nil
 		}
@@ -315,7 +336,7 @@ func (m *dashboard) loadOrdered(req screenRequest, fetch bool, order deskOrder) 
 					}
 					out.catalog = catalog
 				}
-				out.page, out.err = deskOverlays(ctx, catalog)
+				out.page, out.err = deskOverlays(ctx, catalog, req.flag)
 			} else {
 				out.page, out.err = inventory.load(ctx, req)
 			}

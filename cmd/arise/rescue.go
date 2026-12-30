@@ -20,7 +20,6 @@ import (
 	"github.com/airencracken/arise/internal/resolve"
 	"github.com/airencracken/arise/internal/vdb"
 	"github.com/airencracken/arise/internal/worklease"
-	"github.com/airencracken/arise/internal/world"
 )
 
 func printStageWarnings(w io.Writer, warnings []string) {
@@ -196,7 +195,7 @@ func withRepairScenario(ctx context.Context, args []string, plan func(context.Co
 		return p, fmt.Errorf("repair planning requires a fresh, complete dependency graph without policy writes")
 	}
 	for _, target := range args {
-		if target == "@world" && !binary {
+		if knownSet(target) && !binary {
 			continue
 		}
 		a, err := atom.ParsePackageAtom(target)
@@ -287,12 +286,11 @@ func withRepairScenario(ctx context.Context, args []string, plan func(context.Co
 		return p, fmt.Errorf("load profile: %w. Try rescue plan --binary with trusted local archives", err)
 	}
 	cfg.SystemSet = &resolve.WorldSet{Entries: cfg.PortageConfig.SystemSet}
-	if slices.Contains(args, "@world") {
-		ws, err := world.LoadWorld(*worldFile)
-		if err != nil {
-			return p, err
+	if targetsNeedCompleteGraph(args) {
+		configureSets(&cfg)
+		if cfg.WorldSet.LoadError != nil {
+			return p, cfg.WorldSet.LoadError
 		}
-		cfg.WorldSet = &resolve.WorldSet{Entries: ws.Atoms}
 		cfg.Update = true
 		cfg.ExplicitReinstall = false
 	}

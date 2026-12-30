@@ -15,7 +15,6 @@ import (
 	"github.com/airencracken/arise/internal/planvalidate"
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/resolve"
-	"github.com/airencracken/arise/internal/world"
 )
 
 // A session owns the graph. Only one solve may use its lazy caches at a time.
@@ -57,7 +56,20 @@ type explorePlan struct {
 }
 
 func openExplorer(target string) (*exploreSession, error) {
-	isWorld := target == "@world"
+	s, err := explorerInputs(target)
+	if err != nil {
+		return nil, err
+	}
+	nodes, err := loadExploreNodes()
+	if err != nil {
+		return nil, err
+	}
+	s.graph = nodes.ToResolveGraph()
+	return s, nil
+}
+
+func explorerInputs(target string) (*exploreSession, error) {
+	isWorld := setName.MatchString(target)
 	cfg := resolveFlagsToConfig(isWorld || *updateMode, isWorld)
 	if cfg.NoDeps || cfg.OnlyDeps || cfg.Resume || cfg.SkipFirst || cfg.AutoUnmaskWrite ||
 		cfg.UsePkg || cfg.UsePkgOnly || cfg.GetBinPkg || cfg.GetBinPkgOnly || cfg.BuildPkgOnly ||
@@ -71,21 +83,12 @@ func openExplorer(target string) (*exploreSession, error) {
 		return nil, err
 	}
 	cfg.PortageConfig = policy
-	cfg.SystemSet = &resolve.WorldSet{Entries: policy.SystemSet}
-	state, err := world.LoadWorld(*worldFile)
-	cfg.WorldSet = &resolve.WorldSet{LoadError: err}
-	if err == nil {
-		cfg.WorldSet.Entries = state.Atoms
-	}
+	configureSets(&cfg)
 	recheck, err := prepareBuildDatabases(commandBuildRoots(), &cfg)
 	if err != nil {
 		return nil, err
 	}
-	g, err := loadExploreGraph()
-	if err != nil {
-		return nil, err
-	}
-	return &exploreSession{graph: g, cfg: cfg, target: target, estimates: loadMergeEstimates(*emergeLog), recheckBuildRoots: recheck}, nil
+	return &exploreSession{cfg: cfg, target: target, estimates: loadMergeEstimates(*emergeLog), recheckBuildRoots: recheck}, nil
 }
 
 // Edits are immutable snapshots, indexed by package:slot and flag.
@@ -290,7 +293,7 @@ func (p *explorePlan) validate(g *resolve.DepGraph, result *resolve.ResolveResul
 	return true
 }
 
-func loadExploreGraph() (*resolve.DepGraph, error) {
+func loadExploreNodes() (graph.ResolverNodes, error) {
 	db, err := ingest.OpenReadOnlyDB(*dbPath)
 	if err != nil {
 		return nil, fmt.Errorf("open resolver index: %w", err)
@@ -303,5 +306,5 @@ func loadExploreGraph() (*resolve.DepGraph, error) {
 	if closeErr != nil {
 		return nil, closeErr
 	}
-	return nodes.ToResolveGraph(), nil
+	return nodes, nil
 }

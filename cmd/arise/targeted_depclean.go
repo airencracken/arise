@@ -60,7 +60,7 @@ func cleanupRoots(path string, cfg *portage.Config) ([]string, error) {
 	if len(sets.Atoms) > 0 {
 		return nil, fmt.Errorf("cannot establish protected packages for world set %q", sets.Atoms[0])
 	}
-	return w.Atoms, nil
+	return slices.Concat(w.Atoms, cfg.ProfileSet), nil
 }
 
 // Older NEEDED.ELF.2 records omit the optional multilib category.

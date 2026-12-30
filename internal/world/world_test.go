@@ -578,27 +578,6 @@ func TestExpandX11ModuleRebuild_EmptyIfNoDrivers(t *testing.T) {
 	}
 }
 
-func TestHasVersionChar(t *testing.T) {
-	if !hasVersionChar("1") {
-		t.Error("'1' should have version char")
-	}
-	if !hasVersionChar("a-1") {
-		t.Error("'a-1' should have version char (contains digit)")
-	}
-	if hasVersionChar("abc") {
-		t.Error("'abc' should not have version char (no digits)")
-	}
-	if hasVersionChar("") {
-		t.Error("empty string should not have version char")
-	}
-	if !hasVersionChar("1.2.3") {
-		t.Error("'1.2.3' should have version char")
-	}
-	if !hasVersionChar("2.99.917_p20210115") {
-		t.Error("'2.99.917_p20210115' should have version char")
-	}
-}
-
 func TestSplitVDBPkgName(t *testing.T) {
 	tests := []struct {
 		name        string
@@ -610,7 +589,11 @@ func TestSplitVDBPkgName(t *testing.T) {
 		{"gcc with version", "gcc-13.2.0", "gcc", "13.2.0", true},
 		{"no version", "gcc", "", "", false},
 		{"complex version", "xf86-video-intel-2.99.917_p20210115", "xf86-video-intel", "2.99.917_p20210115", true},
-		{"revision as version", "pkg-1.2.3-r5", "pkg-1.2.3", "r5", true},
+		{"revision belongs to version", "pkg-1.2.3-r5", "pkg", "1.2.3-r5", true},
+		{"empty", "", "", "", false},
+		{"letters only", "pkg-abc", "", "", false},
+		{"digit in name", "a2-utils-1", "a2-utils", "1", true},
+		{"short name", "a-1", "a", "1", true},
 		{"single digit version", "pkg-9", "pkg", "9", true},
 	}
 
@@ -718,5 +701,25 @@ func TestDeselectLockedPreservesUnrelatedLines(t *testing.T) {
 	got, err := os.ReadFile(path)
 	if err != nil || string(got) != "# retained\ncat/app:1\n\ncat/other" {
 		t.Fatalf("%q %v", got, err)
+	}
+}
+
+func TestRebuildSetsWithRevisions(t *testing.T) {
+	root := t.TempDir()
+	for _, path := range []string{"x11-drivers/xf86-video-amdgpu-25.0.0-r1", "cat/thing-9999-r2", "cat/thing-1.0-r1"} {
+		if err := os.MkdirAll(filepath.Join(root, path), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(root, "cat/thing-1.0-r1/PROPERTIES"), []byte("test live"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	live, err := expandLiveRebuild(root)
+	if err != nil || strings.Join(live, ",") != "cat/thing-1.0-r1,cat/thing-9999-r2" {
+		t.Errorf("live %v %v", live, err)
+	}
+	x11, err := expandX11ModuleRebuild(root)
+	if err != nil || strings.Join(x11, ",") != "x11-drivers/xf86-video-amdgpu" {
+		t.Errorf("drivers %v %v", x11, err)
 	}
 }

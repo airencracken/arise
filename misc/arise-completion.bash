@@ -6,7 +6,8 @@ _arise() {
     local cur prev words cword
     _init_completion -n = || return
 
-    local commands="sync index install uninstall unmerge remove select deselect recover rescue query state search installed info inspect profile history audit perl-cleaner python-cleaner maintain bug-report dispatch-conf quickpkg clean depclean prune env-update ldconfig config news preserved-rebuild revdep-rebuild bench doctor plan-diff why simulate solve explore draft tui use alternatives overlays commands libraries"
+    local commands="sync index install uninstall unmerge remove select deselect recover rescue query state search installed info inspect profile history audit perl-cleaner python-cleaner maintain bug-report dispatch-conf quickpkg clean depclean prune env-update ldconfig config news preserved-rebuild revdep-rebuild bench doctor plan-diff why simulate solve explore draft tui use alternatives overlays commands libraries sets slots"
+    local package_sets="@world @system @profile @selected @selected-packages @selected-sets @installed @live-rebuild @module-rebuild @preserved-rebuild @x11-module-rebuild"
 
     local audit_sub="world binary python perl cleanup dependencies plan"
     local doctor_sub="health rescue portage linkage storage vdb deps llvm package-use package-policy world all"
@@ -35,7 +36,7 @@ _arise() {
 
     if [[ $cword -eq 2 && $cur == --t* ]]; then
         case "$cmd" in
-            rescue|python-cleaner|perl-cleaner|use|alternatives|overlays|commands|libraries|news|dispatch-conf|search|recover|doctor|profile|depclean|clean)
+            rescue|python-cleaner|perl-cleaner|use|alternatives|sets|slots|overlays|commands|libraries|news|dispatch-conf|search|recover|doctor|profile|depclean|clean)
                 COMPREPLY=($(compgen -W "--tui" -- "$cur"))
                 return ;;
         esac
@@ -170,10 +171,15 @@ _arise() {
                     --binhost) COMPREPLY=($(compgen -W "configured" -- "$cur")) ;;
                     *) COMPREPLY=($(compgen -W "--sort --limit --exclude --since --log --transaction-log --binaries --binhost --json --verbose --help" -- "$cur")) ;;
                 esac
+            elif [[ ${words[2]} == plan ]]; then
+                case "$prev" in
+                    --binhost) COMPREPLY=($(compgen -W "configured" -- "$cur")) ;;
+                    *) COMPREPLY=($(compgen -W "--tui --binaries --binhost --since --log --transaction-log --inspect --download-mbps --json --help $package_sets" -- "$cur")) ;;
+                esac
             elif [[ ${words[2]} == binary ]]; then
                 case "$prev" in
                     --binhost) COMPREPLY=($(compgen -W "configured" -- "$cur")) ;;
-                    *) COMPREPLY=($(compgen -W "--binaries --binhost --json --help" -- "$cur")) ;;
+                    *) COMPREPLY=($(compgen -W "--tui --binaries --binhost --inspect --json --help" -- "$cur")) ;;
                 esac
             fi
             ;;
@@ -241,7 +247,7 @@ _arise() {
             COMPREPLY=($(compgen -W "--installed --keep --trace --suggest --tui" -- "$cur"))
             ;;
         simulate)
-            COMPREPLY=($(compgen -W "--remove --enable-use --disable-use @world" -- "$cur"))
+            COMPREPLY=($(compgen -W "--remove --enable-use --disable-use $package_sets" -- "$cur"))
             ;;
         commands|libraries)
             if [[ $prev == --package ]]; then
@@ -250,8 +256,18 @@ _arise() {
                 COMPREPLY=($(compgen -W "--package --verbose --json --tui --help" -- "$cur"))
             fi
             ;;
+        sets)
+            COMPREPLY=($(compgen -W "--verbose --json --tui --help $package_sets" -- "$cur"))
+            ;;
+        slots)
+            COMPREPLY=($(compgen -W "--verbose --json --tui --help" -- "$cur"))
+            ;;
         overlays)
-            COMPREPLY=($(compgen -W "--fetch --verbose --json --tui --help" -- "$cur"))
+            if [[ $prev == --set ]]; then
+                COMPREPLY=($(compgen -W "$package_sets" -- "$cur"))
+            else
+                COMPREPLY=($(compgen -W "--without --set --fetch --verbose --json --tui --help" -- "$cur"))
+            fi
             ;;
         alternatives)
             COMPREPLY=($(compgen -W "--verbose --json --tui --help" -- "$cur"))
@@ -260,13 +276,13 @@ _arise() {
             COMPREPLY=($(compgen -W "--flag --verbose --json --tui --help" -- "$cur"))
             ;;
         draft)
-            COMPREPLY=($(compgen -W "list show save preview compare --tui --fixes --without --remove --use @world" -- "$cur"))
+            COMPREPLY=($(compgen -W "list show save preview compare --tui --fixes --without --remove --use $package_sets" -- "$cur"))
             ;;
         explore)
-            COMPREPLY=($(compgen -W "--use --cost --fixes --keywords --keyword --graph --json --plain @world" -- "$cur"))
+            COMPREPLY=($(compgen -W "--use --cost --fixes --keywords --keyword --graph --json --plain $package_sets" -- "$cur"))
             ;;
         solve)
-            COMPREPLY=($(compgen -W "--tui --avoid --keep-use --minimize-build-time --keep --no-removals --no-downgrades --minimize-rebuilds --prefer-binary @world" -- "$cur"))
+            COMPREPLY=($(compgen -W "--tui --avoid --keep-use --minimize-build-time --keep --no-removals --no-downgrades --minimize-rebuilds --prefer-binary $package_sets" -- "$cur"))
             ;;
         plan-diff)
             COMPREPLY=($(compgen -W "--json" -- "$cur"))

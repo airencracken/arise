@@ -35,7 +35,7 @@ func ExplainProfileVariable(ctx context.Context, configRoot, selector, name stri
 	if !profileVariableName.MatchString(name) || selector == "" {
 		return trace, fmt.Errorf("expected a variable name and profile selector")
 	}
-	cfg, err := effectiveConfigForProfile(ctx, configRoot, environ, selector, &trace)
+	cfg, err := effectiveConfigForProfile(ctx, configRoot, environ, profileInputs{selector: selector, trace: &trace})
 	if err != nil {
 		return trace, err
 	}

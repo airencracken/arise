@@ -312,8 +312,19 @@ func TestDeskHomeAndDoctor(t *testing.T) {
 	healthWrite(t, filepath.Join(f.root, "var/db/pkg/cat/tool-1/RDEPEND"), "${DEPEND}\n")
 	m := &dashboard{ctx: t.Context(), width: 120, height: 24, page: deskPage{request: screenRequest{name: "tui"}}}
 	m.Update(m.Init()())
-	if m.notice != "" || len(m.page.rows) != 17 {
+	if m.notice != "" || len(m.page.rows) != 20 {
 		t.Fatal(m.notice, m.page.title)
+	}
+	for _, view := range []string{"sets", "slots", "binaries"} {
+		found := false
+		for _, row := range m.page.rows {
+			if row.next.name == view {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("missing dashboard tool %s", view)
+		}
 	}
 	m.page.filter = "system health"
 	m.page.refilter()

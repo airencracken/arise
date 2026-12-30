@@ -82,8 +82,8 @@ func applyRescue(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	if slices.Contains(args, "--binary") || slices.Contains(args, "@world") {
-		return fmt.Errorf("use rescue plan for binary or world previews. Apply requires source repairs")
+	if slices.Contains(args, "--binary") || targetsNeedCompleteGraph(args) {
+		return fmt.Errorf("use rescue plan for binary or package set previews. Apply requires source repairs")
 	}
 	approved, err := reviewedRescueDigest(*approvePlanSHA256, *approvePlan, *planDir)
 	if err != nil {

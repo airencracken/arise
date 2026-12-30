@@ -129,6 +129,7 @@ type Config struct {
 	ProfilePath                string
 	ProfileParents             []string
 	SystemSet                  []string
+	ProfileSet                 []string
 	UseForce                   []string
 	UseMask                    []string
 	UseStableForce             []string
@@ -211,19 +212,57 @@ func LoadEffectiveConfig(portageConfigRoot string) (*Config, error) {
 // invocation. Taking the environment as data keeps precedence testable and
 // avoids accidentally importing unrelated process state.
 func LoadEffectiveConfigWithEnvironment(portageConfigRoot string, environ []string) (*Config, error) {
-	return effectiveConfigForProfile(context.Background(), portageConfigRoot, environ, "active", nil)
+	return effectiveConfigForProfile(context.Background(), portageConfigRoot, environ, profileInputs{selector: "active"})
 }
 
-func effectiveConfigForProfile(ctx context.Context, portageConfigRoot string, environ []string, selector string, trace *ProfileVariableTrace) (*Config, error) {
+type profileInputs struct {
+	selector string
+	trace    *ProfileVariableTrace
+	without  string
+}
+
+// PreviewWithoutRepository removes an overlay from profile inheritance,
+// masks and license groups while retaining local configuration.
+func PreviewWithoutRepository(ctx context.Context, configRoot, name string) (*Config, error) {
+	if name == "" {
+		return nil, fmt.Errorf("missing repository name")
+	}
+	return effectiveConfigForProfile(ctx, configRoot, os.Environ(), profileInputs{selector: "active", without: name})
+}
+
+func (inputs profileInputs) repositories(root string) ([]RepoEntry, error) {
+	repos, err := EffectiveRepositoryPolicyOrder(root)
+	if err != nil || inputs.without == "" {
+		return repos, err
+	}
+	index := -1
+	for i, repo := range repos {
+		if repo.Name == inputs.without {
+			index = i
+		}
+		if slices.Contains(repo.Masters, inputs.without) {
+			return nil, fmt.Errorf("%s requires %s as a master repository", repo.Name, inputs.without)
+		}
+	}
+	if index < 0 {
+		return nil, fmt.Errorf("repository %q is not configured", inputs.without)
+	}
+	if len(repos) == 1 {
+		return nil, fmt.Errorf("cannot exclude the only configured repository")
+	}
+	return slices.Delete(repos, index, index+1), nil
+}
+
+func effectiveConfigForProfile(ctx context.Context, portageConfigRoot string, environ []string, inputs profileInputs) (*Config, error) {
 	protection, err := protectionEnvironment(portageConfigRoot, environ)
 	if err != nil {
 		return nil, err
 	}
-	cfg, err := loadEffectiveConfig(ctx, portageConfigRoot, protection, selector, trace)
+	cfg, err := loadEffectiveConfig(ctx, portageConfigRoot, protection, inputs)
 	if err != nil {
 		return nil, err
 	}
-	if trace != nil {
+	if trace := inputs.trace; trace != nil {
 		trace.Configured = trace.value(cfg.MakeConf)
 	}
 	cfg.ApplyCommandEnvironment(environ)
@@ -237,13 +276,14 @@ func effectiveConfigForProfile(ctx context.Context, portageConfigRoot string, en
 	return cfg, nil
 }
 
-func loadEffectiveConfig(ctx context.Context, portageConfigRoot string, protection map[string]string, selector string, trace *ProfileVariableTrace) (*Config, error) {
+func loadEffectiveConfig(ctx context.Context, portageConfigRoot string, protection map[string]string, inputs profileInputs) (*Config, error) {
 	cfg, err := loadConfig(portageConfigRoot, protection)
 	if err != nil {
 		return nil, err
 	}
 	cfg.UserUSE = append([]string(nil), cfg.USE...)
-	repositories, err := EffectiveRepositoryPolicyOrder(portageConfigRoot)
+	selector, trace := inputs.selector, inputs.trace
+	repositories, err := inputs.repositories(portageConfigRoot)
 	if err != nil {
 		return nil, err
 	}

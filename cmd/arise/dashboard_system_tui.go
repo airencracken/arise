@@ -63,6 +63,12 @@ func loadDesk(ctx context.Context, r screenRequest) (deskPage, error) {
 		return deskProfiles(ctx)
 	case "profile-why":
 		return deskProfileWhy(ctx, r)
+	case "binaries", "binary-check":
+		return deskBinaries(ctx, r)
+	case "overlay-plan":
+		return deskOverlayPlan(ctx, r.arg, r.flag)
+	case "sets", "slots":
+		return deskSetsAndSlots(ctx, r)
 	case "profile-plan":
 		return deskProfilePlan(ctx, r.arg)
 	case "profile-diff":
@@ -404,11 +410,14 @@ func profileOverview(d portage.ProfileDiff) string {
 
 var deskViews = []struct{ name, title, group, help string }{
 	{"search", "Packages", "Explore", "Browse indexed and installed packages. Preview with p, stage with + or -, and review with P."},
-	{"overlays", "Overlays", "Explore", "Browse local repositories and the Gentoo overlay catalog. Inspect packages by origin."},
+	{"overlays", "Overlays", "Explore", "Browse local repositories and the Gentoo overlay catalog. Inspect packages by origin or press p to preview an update without a repository."},
 	{"commands", "Commands", "Explore", "Which package installed this command? Search for a command, symlink target, path, or package."},
 	{"libraries", "Shared libraries", "Explore", "Which programs depend on this library? Browse recorded providers and direct consumers by ABI."},
 	{"use", "USE flags", "Explore", "Search flag descriptions and see which installed packages declare each flag. Compare world plans with a temporary USE setting."},
 	{"explore", "World plan", "Explore", "Preview deep world updates and experiment with USE flags. Press P to stage a preview."},
+	{"sets", "Package sets", "Explore", "Inspect system, selected, installed, rebuild, and local sets. Preview updates, binaries, and overlay changes."},
+	{"slots", "Slots", "Explore", "See which versions can coexist, which replace each other, and who depends on their subslots."},
+	{"binaries", "Binary packages", "Explore", "Compare source and binary @world plans, merge times, USE flags, and build settings. Start with local packages."},
 	{"history", "Merge history", "Watch", "Watch live builds. Press b to rank packages by total or median merge time."},
 	{"insights", "Build insights", "Watch", "Check unusually slow merges, historical compile settings, and prior medians."},
 	{"news", "News", "Review", "Read current articles without marking them read. Press i for the archive or p for migration steps."},

@@ -348,7 +348,7 @@ func main() {
 	}
 
 	switch cmd {
-	case "use", "overlays", "alternatives", "commands", "libraries":
+	case "use", "sets", "slots", "overlays", "alternatives", "commands", "libraries":
 		if err := runBrowse(commandContext, os.Stdout, cmd, cmdArgs); err != nil {
 			fmt.Fprintf(os.Stderr, "%s: %s\n", cmd, reportText(err.Error()))
 			os.Exit(1)
@@ -691,7 +691,7 @@ func terminalRoute(cmd string, args []string) bool {
 	switch cmd {
 	case "tui":
 		return true
-	case "why", "solve", "draft", "rescue", "python-cleaner", "perl-cleaner", "use", "alternatives", "overlays", "commands", "libraries", "search", "news", "profile", "dispatch-conf", "depclean", "recover", "doctor", "clean":
+	case "audit", "why", "solve", "draft", "rescue", "python-cleaner", "perl-cleaner", "use", "alternatives", "sets", "slots", "overlays", "commands", "libraries", "search", "news", "profile", "dispatch-conf", "depclean", "recover", "doctor", "clean":
 		for _, a := range args {
 			if a == "--tui" {
 				return true

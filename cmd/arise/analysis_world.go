@@ -16,6 +16,7 @@ import (
 )
 
 type worldSimulation struct {
+	Set          string              `json:"set,omitempty"`
 	Transitions  []blockerTransition `json:"blocker_transitions,omitempty"`
 	OrderFailure string              `json:"build_order_failure,omitempty"`
 	Migration    *worldMigration     `json:"migration,omitempty"`
@@ -34,17 +35,22 @@ type worldSimulation struct {
 	Failure      string                   `json:"failure,omitempty"`
 }
 
-func simulateWorld(ctx context.Context) (worldSimulation, error) {
+func simulateSet(ctx context.Context, target string) (worldSimulation, error) {
 	w := worldSimulation{Schema: 1}
-	_, err := withRepairScenario(ctx, []string{"@world"}, func(ctx context.Context, s repairScenario) (repairPlan, error) {
-		roots, err := cleanupRoots(*worldFile, s.cfg.PortageConfig)
-		if err != nil {
-			return repairPlan{}, err
+	_, err := withRepairScenario(ctx, []string{target}, func(ctx context.Context, s repairScenario) (repairPlan, error) {
+		var roots []string
+		if target == "@world" {
+			var err error
+			roots, err = cleanupRoots(*worldFile, s.cfg.PortageConfig)
+			if err != nil {
+				return repairPlan{}, err
+			}
 		}
 		s.cfg.Deep = *deep
 		var inventory *worldInventory
 		w, inventory = worldProjection(ctx, s, s.cfg.Deep)
-		if s.cfg.Deep && inventory != nil && len(w.Added) > 0 && ctx.Err() == nil {
+		w.Set = target
+		if target == "@world" && s.cfg.Deep && inventory != nil && len(w.Added) > 0 && ctx.Err() == nil {
 			w.Migration = inspectMigration(ctx, s, w, inventory, roots)
 		}
 		return repairPlan{}, ctx.Err()
@@ -146,7 +152,11 @@ func (w *worldSimulation) auditProjection(audit *independentPlanAudit, final []p
 }
 
 func (w worldSimulation) print() {
-	fmt.Printf("World simulation  |  %d proposed actions  |  fully verified %t\n", len(w.Actions), w.Verified)
+	label := w.Set
+	if label == "@world" {
+		label = "World"
+	}
+	fmt.Printf("%s simulation  |  %d proposed actions  |  fully verified %t\n", label, len(w.Actions), w.Verified)
 	printStageWarnings(os.Stdout, w.Warnings)
 	if w.Actions != nil {
 		fmt.Printf("Runtime findings  %d -> %d  |  %d new\n", w.Before, w.After, len(w.Added))
@@ -174,7 +184,7 @@ func (w worldSimulation) print() {
 		fmt.Println(reportText(w.Failure))
 	}
 	if !w.Verified {
-		fmt.Println("Review the findings before updating. Try arise solve @world.")
+		fmt.Printf("Review the findings before updating. Try arise solve %s.\n", w.Set)
 	}
 }
 
@@ -371,7 +381,7 @@ func (r *solutionReport) worldTrial(ctx context.Context, s repairScenario, p rep
 		}
 	}
 	p.Verified = true
-	p.Limits = append(slices.Clone(p.Limits), "World alternatives are conditional previews. A normal update will not apply these constraints.")
+	p.Limits = append(slices.Clone(p.Limits), "Update alternatives are conditional previews. A normal update will not apply these constraints.")
 	p.Stages = append(slices.Clone(p.Stages), stageFor(s.targets, result, nil))
 	i := len(r.Solutions)
 	r.add(name, p, s.pkgs)

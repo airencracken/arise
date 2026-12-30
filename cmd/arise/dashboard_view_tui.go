@@ -47,7 +47,7 @@ func (m *dashboard) render() string {
 			"g/G", "First / last row",
 			"/", "Search this list",
 			"Ctrl+U", "Clear search text",
-			"i", "Filter packages, repos, news",
+			"i", "Filter packages, binaries, repos, news",
 			"f", "Fetch Gentoo overlay catalog",
 			"r", "Refresh from disk",
 			"Esc", "Back or clear filter",
@@ -313,7 +313,7 @@ func (m *dashboard) notes(width, room int) []string {
 			s = m.positive(s)
 		case strings.HasPrefix(s, "# "):
 			switch p.request.name {
-			case "tui", "rescue", "python-cleaner", "perl-cleaner", "libraries", "library-members", "commands", "overlays":
+			case "binaries", "binary-check", "tui", "rescue", "python-cleaner", "perl-cleaner", "libraries", "library-members", "commands", "overlays":
 				s = m.terminalSection(width, s[2:])
 			default:
 				s = m.accent(s[2:])
@@ -461,6 +461,10 @@ func (m *dashboard) actionKeys() string {
 				label = "versions"
 			case "library-members":
 				label = "packages"
+			case "explore":
+				label = "preview"
+			case "slots":
+				label = "compare"
 			case "profile-diff":
 				label = "sources"
 			}

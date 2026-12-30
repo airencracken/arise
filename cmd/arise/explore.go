@@ -155,7 +155,7 @@ func explore(ctx context.Context, args []string) error {
 
 // Resolve the full constraint, but group USE edits by the package they affect.
 func explorePackage(target string) (string, error) {
-	if target == "@world" {
+	if setName.MatchString(target) {
 		return target, nil
 	}
 	a, err := atom.ParsePackageAtom(target)
@@ -174,7 +174,7 @@ func explorePackage(target string) (string, error) {
 			return a.CP(), nil
 		}
 	}
-	return "", fmt.Errorf("expected category/package, =category/package-version, or @world")
+	return "", fmt.Errorf("expected category/package, =category/package-version, or @set")
 }
 
 func (d useDraft) lines() []string {

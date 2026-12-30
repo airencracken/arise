@@ -90,9 +90,9 @@ func parseSolve(args []string) (solveOptions, []string, error) {
 		}
 	}
 	if opt.goals() && (len(targets) == 0 || opt.Binary || opt.Minimize) {
-		return opt, nil, fmt.Errorf("build goals require explicit source targets or @world without repair-only options")
+		return opt, nil, fmt.Errorf("build goals require explicit source targets or a package set without repair-only options")
 	}
-	if slices.Contains(targets, "@world") && (opt.Binary || opt.Minimize) {
+	if targetsNeedCompleteGraph(targets) && (opt.Binary || opt.Minimize) {
 		return opt, nil, fmt.Errorf("--prefer-binary and --minimize-rebuilds are for repairs only")
 	}
 	if len(targets) > 0 && opt.Minimize {
@@ -170,6 +170,20 @@ func (r *solutionReport) search(ctx context.Context, s repairScenario) error {
 	}
 	if slices.Contains(s.targets, "@world") {
 		return r.world(ctx, s, original)
+	}
+	if targetsNeedCompleteGraph(s.targets) {
+		// A scoped update must not schedule unrelated cleanup or migration.
+		s.cfg.Deep = *deep
+		probe := projectWorld(ctx, s)
+		p := s.baseline
+		p.Attempts++
+		if !probe.Verified {
+			return r.worldAlternatives(ctx, s, p, probe)
+		}
+		p.Verified = true
+		p.Stages = []rescueStage{{Targets: s.targets, Actions: probe.Actions, Warnings: probe.Warnings}}
+		r.add("Update "+strings.Join(s.targets, " "), p, s.pkgs)
+		return ctx.Err()
 	}
 	if err := r.try(ctx, s, nil); err != nil {
 		return err

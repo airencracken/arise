@@ -93,7 +93,7 @@ func (r *pendingReview) preview(ctx context.Context, set pendingSet) error {
 	}
 	if r.stage == "install" {
 		r.options = append(r.options, "--newuse", "--complete-graph")
-		if slices.Contains(r.targets, "@world") {
+		if targetsNeedCompleteGraph(r.targets) {
 			r.options = append(r.options, "--update", "--deep")
 		}
 	}
@@ -136,7 +136,7 @@ func (r *pendingReview) verify() error {
 	r.digest = ""
 	p := r.plan
 	operation := r.stage
-	if operation == "install" && slices.Contains(r.targets, "@world") {
+	if operation == "install" && targetsNeedCompleteGraph(r.targets) {
 		operation = "update"
 	}
 	digest, err := hex.DecodeString(p.PlanSHA256)

@@ -61,6 +61,65 @@ available version and repository from your own index.
 arise --json explore '=media-video/ffmpeg-8.1.4::gentoo' --use=-x265
 ```
 
+### Compare package sets, slots, and binaries
+
+Open **Package sets** with `arise sets --tui`. Highlight a set to see its
+expanded targets. Press Enter to explore a source update, `b` to compare
+binary packages, or `o` to choose an overlay and press `p` to preview
+disabling it. The same checks work from the shell.
+
+```sh
+arise sets @system
+arise explore @system --plain
+arise audit plan @system
+arise overlays --without guru --set @system
+```
+
+`@system` comes from starred profile entries. `@world` also includes
+`@profile` on repositories using `profile-set`, plus `@selected`. The
+latter combines world file entries and sets named in `world_sets`.
+`@installed` lists every installed package by slot. A set's size counts
+distinct direct targets. Dependencies, replacements, and the current
+installed state determine the number of builds.
+
+For a local set, put one atom or set reference per line in a regular
+file under `/etc/portage/sets`. For example, a file named `server` with
+`@system` and `net-misc/openssh` on separate lines can be previewed with
+`arise -puDN @server`. Set requests leave the saved selections unchanged.
+Use `arise sets` to check which generated sets are supported. Arise
+doesn't load Python classes from Portage's `sets.conf`.
+
+In **Packages**, press `v` to compare slots. In **Slots**, press Enter
+on a package to inspect it. Two versions in different slots can coexist
+if dependencies and blockers permit it. A new version in the same slot
+replaces the old one. For example, `dev-libs/libutf8proc:0/2.11.3=`
+records a consumer built against subslot 2.11.3 in slot 0. Moving to
+`0/2.12.0` can require rebuilding that consumer. Enter on an indexed
+recipe previews that exact build. Enter on an installed version shows
+why it is installed. Bindings cover satisfied installed dependency
+atoms with recorded subslots. Check `arise doctor deps` for broken
+dependencies and `arise doctor linkage` for library problems.
+
+```sh
+arise slots dev-libs/libutf8proc
+arise --json slots dev-lang/python
+arise audit binary dev-lang/python
+arise audit plan --binhost configured @system
+```
+
+In **Binary packages**, press `i` to focus on candidates, `s` to sort,
+or `H` to fetch configured host indexes. The default review uses local
+packages. Inspect differences in USE and recorded compiler settings,
+signature evidence, and timing samples before acting. Missing metadata
+can prevent a recommendation. Index entries alone cannot verify archives.
+
+The overlay comparison leaves installed packages in place. A successful
+update can retain an installed version that has lost its source. Check
+the list of packages from that repository across the whole machine, even
+when previewing a smaller set. The separate rebuild trial checks indexed
+alternatives together and calls out downgrades. Its builds are excluded
+from the update totals. No repository configuration is written.
+
 ### Follow installed dependencies
 
 Press `w` on an installed version or open the dependency view directly.
@@ -244,7 +303,11 @@ terminals show package, overlay, and profile previews below the list.
 | `libraries --tui` | Enter opens providers and consumers for the selected ABI. Select a package and press `w` to see why it is installed. |
 | `use --tui [FLAG or PACKAGE]` | Packages counts installed records declaring the flag. Press Enter to see which were built with it and compare current policy. Use `p` to preview a slot, or `+` and `-` on a flag to compare temporary global settings against `@world`. |
 | `search --tui [NAME]` | Press `i` to show installed packages only or return to all matches. Highlight a package for its description, installed version, and indexed recipes. Enter opens individual versions. Preview a build with `p`, or follow an installed package with `w` for dependency paths, `u` for USE flags, `c` for commands, and `L` for libraries. |
-| `overlays --tui [FILTER]` | Browse configured repositories, former sources of installed packages, and Gentoo catalog entries. Press `i` to hide catalog-only entries. Enter opens a local repository’s packages, where `i` filters by installed origin. |
+| `sets --tui [@NAME]` | Enter previews a source update. Use `b` for binaries and `o` for overlays. |
+| `slots --tui [PACKAGE]` | Compare installed slots, subslot bindings, and possible replacements. Press `v` from Packages. |
+| `audit plan --tui [@NAME]` | Compare source and mixed plans. Press `H` to add configured indexes. |
+| `audit binary --tui PACKAGE` | Review binary candidates and build settings. Press `b` from an installed package. |
+| `overlays --tui [FILTER]` | Press `p` to preview an update without the highlighted repository. Browse configured repositories, former sources of installed packages, and Gentoo catalog entries. Press `i` to hide catalog-only entries. Enter opens a local repository’s packages, where `i` filters by installed origin. |
 | `news --tui` | Start with articles relevant to this system, including read items. Press `i` to show all articles or return to current news. Search titles and bodies. Press `p` on a relevant article for independent migration checks. Arise never runs article text. |
 | `profile --tui` | Highlight a profile for changes to USE, defaults, and policy rules. Enter opens the sources. Press `w` on a changed variable to trace overrides. Press `p` on a profile or its summary for a [read-only @world comparison](profile-inspection.md#preview-an-update-under-another-profile) including local settings. |
 | `alternatives --tui` | Inspect selected links, editor and pager settings, and available tools without running eselect modules. |

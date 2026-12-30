@@ -5,7 +5,9 @@ package main
 var commandExamples = map[string][]string{
 	"tui":               {"arise tui"},
 	"use":               {"arise use --flag ssl", "arise --json use wayland", "arise use --tui wayland"},
-	"overlays":          {"arise overlays", "arise overlays --fetch guru", "arise overlays --tui", "arise overlays --tui guru"},
+	"sets":              {"arise sets", "arise sets @system", "arise sets --tui"},
+	"slots":             {"arise slots", "arise slots dev-lang/python", "arise slots --tui"},
+	"overlays":          {"arise overlays", "arise overlays --fetch guru", "arise overlays --tui", "arise overlays --tui guru", "arise overlays --without guru --set @system"},
 	"commands":          {"arise commands gcc", "arise --json commands sys-apps/coreutils"},
 	"libraries":         {"arise libraries libssl.so.3", "arise --json libraries libpng"},
 	"alternatives":      {"arise alternatives", "arise alternatives --tui"},

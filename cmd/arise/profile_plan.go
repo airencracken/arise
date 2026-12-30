@@ -14,7 +14,6 @@ import (
 
 	"github.com/airencracken/arise/internal/plandiff"
 	"github.com/airencracken/arise/internal/portage"
-	"github.com/airencracken/arise/internal/resolve"
 )
 
 type profilePlan struct {
@@ -22,24 +21,28 @@ type profilePlan struct {
 	ActivePath string                   `json:"active_path"`
 	Candidate  portage.ProfileCandidate `json:"candidate"`
 	Review     []string                 `json:"review,omitempty"`
-	Before     profileSolve             `json:"before"`
-	After      profileSolve             `json:"after"`
-	Delta      *flagCostDelta           `json:"delta"`
-	Diff       *plandiff.Diff           `json:"diff"`
+	worldComparison
 }
 
-type profileSolve struct {
+type worldComparison struct {
+	Before worldSolve     `json:"before"`
+	After  worldSolve     `json:"after"`
+	Delta  *flagCostDelta `json:"delta"`
+	Diff   *plandiff.Diff `json:"diff"`
+}
+
+type worldSolve struct {
 	explorePlan
 	Forecast      *buildForecast `json:"forecast,omitempty"`
 	ActionsSHA256 string         `json:"actions_sha256,omitempty"`
 }
 
-func (s *exploreSession) solveProfile(ctx context.Context, policy *portage.Config) (profileSolve, error) {
+func (s *exploreSession) solveWorld(ctx context.Context, policy *portage.Config) (worldSolve, error) {
 	cfg := s.cfg
 	cfg.PortageConfig = policy
-	cfg.SystemSet = &resolve.WorldSet{Entries: policy.SystemSet}
+	configureSets(&cfg)
 	cfg.AllowWorldHolds = false
-	p := profileSolve{explorePlan: s.solveConfig(ctx, []string{"@world"}, cfg)}
+	p := worldSolve{explorePlan: s.solveConfig(ctx, []string{s.target}, cfg)}
 	if err := ctx.Err(); err != nil {
 		return p, err
 	}
@@ -77,11 +80,11 @@ func compareProfilePlans(ctx context.Context, selector string) (profilePlan, err
 		return r, fmt.Errorf("an active profile with effective ARCH=%s is required", candidate.Arch)
 	}
 	r.Review = profileReview(active, policy)
-	r.Before, err = s.solveProfile(ctx, active)
+	r.Before, err = s.solveWorld(ctx, active)
 	if err != nil {
 		return r, err
 	}
-	r.After, err = s.solveProfile(ctx, policy)
+	r.After, err = s.solveWorld(ctx, policy)
 	if err != nil {
 		return r, err
 	}
@@ -107,11 +110,17 @@ func compareProfilePlans(ctx context.Context, selector string) (profilePlan, err
 	if !start.matches(end) || candidate != latest || !reflect.DeepEqual(active, current) || !reflect.DeepEqual(policy, other) {
 		return r, fmt.Errorf("system inputs changed during profile comparison. Retry with a stable system")
 	}
+	err = r.compare()
+	return r, err
+}
+
+func (r *worldComparison) compare() error {
+	var err error
 	r.Delta = planCostDelta(r.Before.explorePlan, r.After.explorePlan)
 	if r.Delta != nil {
 		r.Diff, err = exploreDiff(r.Before.explorePlan, r.After.explorePlan)
 	}
-	return r, err
+	return err
 }
 
 func profileReview(active, candidate *portage.Config) []string {
@@ -130,7 +139,7 @@ func profileReview(active, candidate *portage.Config) []string {
 	return review
 }
 
-func (p profileSolve) summary() string {
+func (p worldSolve) summary() string {
 	switch {
 	case !p.Verified:
 		return "Blocked\n  " + strings.ReplaceAll(reportText(conflictSummary(p.Problem)), " | ", "\n  ")
@@ -153,48 +162,52 @@ func (r profilePlan) overview() string {
 	for _, note := range r.Review {
 		fmt.Fprintln(&b, reportText(note))
 	}
-	fmt.Fprintf(&b, "\nActive     %s\nCandidate  %s\n", r.Before.summary(), r.After.summary())
+	r.writeSummary(&b, "Source preview only. Check migration steps and filesystem layout separately.")
+	return b.String()
+}
+
+func (r worldComparison) writeSummary(b *strings.Builder, caveat string) {
+	fmt.Fprintf(b, "\nActive     %s\nCandidate  %s\n", r.Before.summary(), r.After.summary())
 	if r.Delta == nil {
-		fmt.Fprintln(&b, "\nComparison withheld until both @world plans resolve in full.")
+		fmt.Fprintln(b, "\nComparison withheld until both update plans resolve in full.")
 	} else {
-		fmt.Fprintln(&b, "\nChange    ", r.Delta.summary(r.After.Removals))
+		fmt.Fprintln(b, "\nChange    ", r.Delta.summary(r.After.Removals))
 		if len(r.Diff.Changes) == 0 {
-			fmt.Fprintln(&b, "No action changes")
+			fmt.Fprintln(b, "No action changes")
 		} else {
-			fmt.Fprintln(&b, "Dropped means an action left the plan. Only unmerge removes a package.")
+			fmt.Fprintln(b, "Dropped means an action left the plan. Only unmerge removes a package.")
 		}
 	}
-	fmt.Fprintln(&b, "Source preview only. Check migration steps and filesystem layout separately.")
+	fmt.Fprintln(b, caveat)
 	for _, w := range r.Before.Warnings {
 		label := "Active"
 		if slices.Contains(r.After.Warnings, w) {
 			label = "Both"
 		}
-		fmt.Fprintln(&b, label+" warning  ", reportText(w))
+		fmt.Fprintln(b, label+" warning  ", reportText(w))
 	}
 	for _, w := range r.After.Warnings {
 		if !slices.Contains(r.Before.Warnings, w) {
-			fmt.Fprintln(&b, "Candidate warning  ", reportText(w))
+			fmt.Fprintln(b, "Candidate warning  ", reportText(w))
 		}
 	}
-	return b.String()
 }
 
-type profileActionRow struct{ name, kind, detail string }
+type worldActionRow struct{ name, kind, detail string }
 
-func (r profilePlan) changes() []profileActionRow {
+func (r worldComparison) changes() []worldActionRow {
 	if r.Diff == nil {
 		return nil
 	}
 	// Diff identities are the resolver IDs. Preserve the reason from the
 	// side that actually selected the action, including dropped builds.
 	actions := make(map[string]jsonAction)
-	for _, side := range []profileSolve{r.Before, r.After} {
+	for _, side := range []worldSolve{r.Before, r.After} {
 		for _, a := range side.Actions {
 			actions[a.ID] = a
 		}
 	}
-	rows := make([]profileActionRow, 0, len(r.Diff.Changes))
+	rows := make([]worldActionRow, 0, len(r.Diff.Changes))
 	for _, c := range r.Diff.Changes {
 		name, kind, detail := profileChange(c)
 		if a, ok := actions[c.Identity]; ok && c.Kind != "changed" {
@@ -203,7 +216,7 @@ func (r profilePlan) changes() []profileActionRow {
 		if c.Kind == "changed" && slices.Contains(c.Fields, "prerequisites") {
 			detail += profilePrerequisites(c, actions)
 		}
-		rows = append(rows, profileActionRow{name, kind, detail})
+		rows = append(rows, worldActionRow{name, kind, detail})
 	}
 	return rows
 }

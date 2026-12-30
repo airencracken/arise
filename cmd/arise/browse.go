@@ -32,6 +32,7 @@ func (p *browseList) add(name, status, text string, data map[string]any) *browse
 }
 
 func runBrowse(ctx context.Context, w io.Writer, cmd string, args []string) error {
+	var without, set string
 	query, flag, scope := "", "", ""
 	machine, detail, fetch := *jsonOutput, *verbose, false
 	for i := 0; i < len(args); i++ {
@@ -47,6 +48,18 @@ func runBrowse(ctx context.Context, w io.Writer, cmd string, args []string) erro
 			if a, err := atom.ParsePackageAtom(scope); err != nil || a.Category == "" || a.CP() != scope {
 				return fmt.Errorf("--package expects category/package")
 			}
+		case cmd == "overlays" && arg == "--set" && set == "" && i+1 < len(args):
+			i++
+			set = args[i]
+			if !setName.MatchString(set) {
+				return fmt.Errorf("--set expects @NAME")
+			}
+		case cmd == "overlays" && arg == "--without" && without == "" && i+1 < len(args):
+			i++
+			without = args[i]
+			if without == "" || strings.HasPrefix(without, "-") {
+				return fmt.Errorf("--without expects one configured repository")
+			}
 		case cmd == "overlays" && arg == "--fetch":
 			fetch = true
 		case cmd == "use" && arg == "--flag" && i+1 < len(args) && flag == "":
@@ -60,6 +73,28 @@ func runBrowse(ctx context.Context, w io.Writer, cmd string, args []string) erro
 		default:
 			return fmt.Errorf("unexpected %q. Try arise help %s", arg, cmd)
 		}
+	}
+	if without != "" {
+		if query != "" || fetch {
+			return fmt.Errorf("--without takes one configured repository and cannot use a filter or --fetch")
+		}
+		return writeOverlayPlan(ctx, w, without, set, machine)
+	}
+	if set != "" {
+		return fmt.Errorf("--set requires --without NAME")
+	}
+	if cmd == "sets" || cmd == "slots" {
+		var p browseList
+		var err error
+		if cmd == "sets" {
+			p, err = browseSets(query)
+		} else {
+			p, err = browseSlots(ctx, query)
+		}
+		if err != nil {
+			return err
+		}
+		return p.write(w, cmd, query, machine, detail || query != "")
 	}
 	p, err := loadBrowse(ctx, cmd, flag, scope, fetch)
 	if err != nil {

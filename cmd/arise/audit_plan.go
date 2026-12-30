@@ -17,12 +17,18 @@ import (
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/resolve"
 	"github.com/airencracken/arise/internal/vdb"
-	"github.com/airencracken/arise/internal/world"
 )
 
-func runPlanAudit(ctx context.Context, args []string, out, stderr io.Writer) int {
+type binaryReview struct {
+	filters worldAuditOptions
+	targets []string
+	machine bool
+}
+
+func parseBinaryReview(kind string, args []string, stderr io.Writer) (*binaryReview, int) {
+	label := "audit " + kind
 	o := worldAuditOptions{sort: "review", now: time.Now()}
-	f := flag.NewFlagSet("audit plan", flag.ContinueOnError)
+	f := flag.NewFlagSet(label, flag.ContinueOnError)
 	f.SetOutput(stderr)
 	o.binaries.flags(f)
 	f.Var(&o.transactions, "transaction-log", "Arise transaction log, repeat oldest first")
@@ -30,16 +36,24 @@ func runPlanAudit(ctx context.Context, args []string, out, stderr io.Writer) int
 	since := f.String("since", "180d", "use completed merges since a date or duration ago")
 	machine := f.Bool("json", *jsonOutput, "emit JSON")
 	f.Usage = func() {
-		fmt.Fprintln(stderr, "Usage: arise audit plan [options] [@world|CATEGORY/NAME ...]\nCompare a source -uDN update with selective binaries. Defaults to @world and the local cache. Read-only.")
+		if kind == "binary" {
+			fmt.Fprintln(stderr, "Usage: arise audit binary [--tui] [--binaries] [--binhost URL|configured] [--inspect] NAME ...")
+		} else {
+			fmt.Fprintln(stderr, "Usage: arise audit plan [--tui] [options] [@world|CATEGORY/NAME ...]\nCompare a source -uDN update with selective binaries. Defaults to @world and the local cache. Read-only.")
+		}
 		f.PrintDefaults()
 	}
 	if err := f.Parse(args); err != nil {
 		if err == flag.ErrHelp {
-			return 0
+			return nil, 0
 		}
-		return 2
+		return nil, 2
 	}
 	targets := f.Args()
+	if len(targets) == 0 && kind == "binary" {
+		f.Usage()
+		return nil, 2
+	}
 	if len(targets) == 0 {
 		targets = []string{"@world"}
 	}
@@ -47,26 +61,36 @@ func runPlanAudit(ctx context.Context, args []string, out, stderr io.Writer) int
 		o.binaries.local = true
 	}
 	if err := o.validate(*since); err != nil {
-		fmt.Fprintln(stderr, "audit plan:", err)
-		return 2
+		fmt.Fprintln(stderr, label+":", err)
+		return nil, 2
 	}
-	for _, target := range targets {
-		if target == "@world" || target == "@system" {
-			continue
+	if kind == "plan" {
+		for _, target := range targets {
+			if knownSet(target) {
+				continue
+			}
+			if a, err := atom.ParsePackageAtom(target); err != nil || a.Category == "" {
+				fmt.Fprintf(stderr, "audit plan: expected a known set (see arise sets) or a category-qualified atom, got %q\n", target)
+				return nil, 2
+			}
 		}
-		if a, err := atom.ParsePackageAtom(target); err != nil || a.Category == "" {
-			fmt.Fprintf(stderr, "audit plan: expected @world, @system or a category-qualified atom, got %q\n", target)
-			return 2
-		}
+	}
+	return &binaryReview{filters: o, targets: targets, machine: *machine}, 0
+}
+
+func runPlanAudit(ctx context.Context, args []string, out, stderr io.Writer) int {
+	req, code := parseBinaryReview("plan", args, stderr)
+	if req == nil {
+		return code
 	}
 	if *resolverTimeout > 0 {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, *resolverTimeout)
 		defer cancel()
 	}
-	report, err := auditUpdatePlan(ctx, targets, o)
+	report, err := auditUpdatePlan(ctx, req.targets, req.filters)
 	if err == nil {
-		if *machine {
+		if req.machine {
 			err = json.NewEncoder(out).Encode(report)
 		} else {
 			_, err = io.WriteString(out, report.render(*verbose))
@@ -94,12 +118,10 @@ func auditPlanConfig(targets []string) (resolve.ResolveConfig, error) {
 		return cfg, err
 	}
 	cfg.PortageConfig = conf
-	ws, err := world.LoadWorld(*worldFile)
-	if err != nil {
-		return cfg, err
+	configureSets(&cfg)
+	if cfg.WorldSet.LoadError != nil {
+		return cfg, cfg.WorldSet.LoadError
 	}
-	cfg.WorldSet = &resolve.WorldSet{Entries: ws.Atoms}
-	cfg.SystemSet = &resolve.WorldSet{Entries: slices.Clone(conf.SystemSet)}
 	_, err = prepareBuildDatabases(commandBuildRoots(), &cfg)
 	return cfg, err
 }

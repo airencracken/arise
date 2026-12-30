@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/airencracken/arise/blob/master/docs/schemas/overlay-plan-v1.schema.json",
+  "title": "Arise overlay exclusion preview v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "set", "without", "excluded_recipes", "pinned_world_entries", "installed", "before", "after", "delta", "diff"],
+  "properties": {
+    "schema": { "const": "arise.overlay-plan.v1" },
+    "set": { "type": "string", "pattern": "^@[a-zA-Z0-9_+][a-zA-Z0-9_.+-]*$" },
+    "without": { "type": "string", "minLength": 1 },
+    "excluded_recipes": { "type": "integer", "minimum": 0 },
+    "pinned_world_entries": { "type": "array", "items": { "type": "string" } },
+    "pinned_set_entries": { "type": "array", "items": { "type": "string" } },
+    "installed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["cpv", "slot", "status", "same_slot_recipes"],
+        "properties": {
+          "cpv": { "type": "string" },
+          "slot": { "type": "string" },
+          "status": { "enum": ["no recipe", "indexed", "selected"] },
+          "same_slot_recipes": { "type": "array", "items": { "type": "string" } },
+          "selected_replacement": { "type": "string" },
+          "rebuild_candidate": { "type": "string" },
+          "downgrade": { "type": "boolean" }
+        },
+        "dependentRequired": { "downgrade": ["rebuild_candidate"] }
+      }
+    },
+    "rebuild_trial": { "$ref": "#/$defs/side" },
+    "before": { "$ref": "#/$defs/side" },
+    "after": { "$ref": "#/$defs/side" },
+    "delta": {
+      "type": ["object", "null"],
+      "required": ["builds", "removals", "download_bytes", "estimated_serial_merge_seconds"],
+      "properties": {
+        "builds": { "type": "integer" },
+        "removals": { "type": "integer" },
+        "download_bytes": { "type": ["integer", "null"] },
+        "estimated_serial_merge_seconds": { "type": ["integer", "null"] }
+      }
+    },
+    "diff": {
+      "type": ["object", "null"],
+      "required": ["schema", "context", "changes"],
+      "properties": {
+        "schema": { "const": 1 },
+        "context": { "type": "array" },
+        "changes": { "type": "array", "items": {
+          "type": "object", "required": ["identity", "kind"],
+          "properties": { "kind": { "enum": ["added", "removed", "changed"] } }
+        } }
+      }
+    }
+  },
+  "if": { "properties": { "before": { "required": ["actions_sha256"] }, "after": { "required": ["actions_sha256"] } } },
+  "then": { "properties": { "delta": { "type": "object" }, "diff": { "type": "object" } } },
+  "else": { "properties": { "delta": { "type": "null" }, "diff": { "type": "null" } } },
+  "$defs": {
+    "side": {
+      "type": "object",
+      "required": ["verified", "elapsed_ms", "builds", "removals", "actions"],
+      "properties": {
+        "verified": { "type": "boolean" },
+        "problem": { "type": "string" },
+        "warnings": { "type": "array", "items": { "type": "string" } },
+        "elapsed_ms": { "type": "integer", "minimum": 0 },
+        "builds": { "type": "integer", "minimum": 0 },
+        "removals": { "type": "integer", "minimum": 0 },
+        "actions": { "type": ["array", "null"], "items": { "$ref": "#/$defs/action" } },
+        "uninstall": { "type": "array", "items": { "$ref": "#/$defs/action" } },
+        "actions_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "forecast": {
+          "type": "object",
+          "required": ["jobs", "known", "total", "elapsed_seconds", "work_seconds", "critical_path_seconds"]
+        }
+      },
+      "if": { "properties": { "verified": { "const": false } } },
+      "then": { "required": ["problem"], "properties": { "actions_sha256": false, "forecast": false } }
+    },
+    "action": { "type": "object", "required": ["cpv", "action", "domain"] }
+  }
+}

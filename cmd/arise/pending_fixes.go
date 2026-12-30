@@ -72,8 +72,8 @@ func searchPending(ctx context.Context, set pendingSet) (pendingFixes, error) {
 
 func (r *pendingReview) explorer() (*exploreSession, error) {
 	target := r.targets[0]
-	if slices.Contains(r.targets, "@world") {
-		target = "@world"
+	if i := slices.IndexFunc(r.targets, setName.MatchString); i >= 0 {
+		target = r.targets[i]
 	}
 	s, err := openExplorer(target)
 	if err != nil {

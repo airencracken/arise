@@ -143,7 +143,7 @@ func (m *dashboard) stage(item pendingItem) tea.Cmd { return m.saveRequest(item,
 
 func (m *dashboard) saveRequest(item pendingItem, toggle bool) tea.Cmd {
 	cp := item.target
-	if cp != "@world" {
+	if !setName.MatchString(cp) {
 		a, err := atom.ParsePackageAtom(cp)
 		if err != nil || a.Category == "" || strings.HasPrefix(cp, "-") || strings.ContainsAny(cp, " \r\n\t") {
 			m.notice = "Invalid package target."
@@ -424,7 +424,7 @@ func (m *dashboard) pendingPage() deskPage {
 		if item.remove {
 			label = "remove"
 		}
-		if item.target == "@world" {
+		if setName.MatchString(item.target) {
 			label = "update"
 		}
 		row := p.add(item.target, label, "# Staged request\n"+label+" "+item.target+"\n"+strings.Join(item.use.lines(), "\n")+"\n\nx removes this request from Pending.")

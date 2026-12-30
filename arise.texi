@@ -860,7 +860,7 @@ arise audit cleanup
 arise --verbose audit dependencies
 @end example
 
-@item audit plan [@var{options}] [@var{@@world|category/name} @dots{}]
+@item audit plan [@var{options}] [@var{@@SET|category/name} @dots{}]
 Compare a source @option{-uDN} update with selected binaries. Defaults
 to @code{@@world} and the local cache. No packages or settings change.
 Arise keeps the planned USE and configured build settings and resolves
@@ -1064,6 +1064,34 @@ arise libraries libssl.so.3
 arise --json libraries --package net-misc/openssh
 @end example
 
+@item sets [--tui] [@@NAME]
+List supported sets or inspect one set's expanded targets.
+@@system contains core profile packages. @@world adds @@profile and
+@@selected, including saved set references. Define local sets in
+@file{/etc/portage/sets} with one atom or set reference per line.
+Press Enter to explore a set, @kbd{b} for binary candidates, or @kbd{o}
+for overlays. Press @kbd{p} on a configured repository to preview an
+update without it. Review missing sources and the separate rebuild
+trial across all installed packages.
+
+@example
+arise sets @@system
+arise explore @@system --plain
+arise overlays --without guru --set @@system
+arise audit plan --tui @@system
+@end example
+
+@item slots [--tui] [category/package]
+Different slots can coexist. A new version in the same slot replaces
+the old one. A subslot change can require rebuilding consumers. Look
+for recorded bindings and preview the indexed recipe to check policy.
+
+@example
+arise slots dev-libs/libutf8proc
+arise --json slots dev-lang/python
+arise audit binary --tui dev-lang/python
+@end example
+
 @item use | overlays | alternatives [filter]
 Review installed flags, repositories, or system selections. All three
 commands accept @option{--json} in the standard build.
@@ -1186,7 +1214,7 @@ again and keeps requested removals separate.
 The comparison with @option{--without} lists builds dropped and added. If any lack a timing,
 the net estimate remains unknown.
 
-@item explore @var{category/package} | @@world [--use @var{flag}] [--graph dot|mermaid]
+@item explore @var{category/package} | @@SET [--use @var{flag}] [--graph dot|mermaid]
 Use @option{--plain}, @option{--json}, or @option{--graph} with either
 build. To select a recipe, substitute an available version in
 @code{arise explore '=media-video/ffmpeg-8.1.4::gentoo' --plain}.
@@ -1228,7 +1256,7 @@ arise explore media-video/ffmpeg --keywords
 ./arise-tui explore @@world --graph mermaid > plan.mmd
 @end example
 
-@item simulate --remove @var{atom} ... | --enable-use @var{flag} [@var{atom} ...] | --disable-use @var{flag} [@var{atom} ...] | @@world
+@item simulate --remove @var{atom} ... | --enable-use @var{flag} [@var{atom} ...] | --disable-use @var{flag} [@var{atom} ...] | @@SET
 Compare installed requirements before and after a hypothetical change.
 An installed simulation can succeed with findings. A world update preview
 uses the index and returns status 1 if verification fails.
@@ -1236,7 +1264,7 @@ With @option{--deep}, a migration rehearsal can report pending moves,
 build order failures and consumers to recheck after the update.
 Do not remove those consumers in advance.
 
-@item solve [--keep @var{atom}] [--no-removals] [--no-downgrades] [--minimize-rebuilds] [--prefer-binary] [@var{atom} ... | @@world]
+@item solve [--keep @var{atom}] [--no-removals] [--no-downgrades] [--minimize-rebuilds] [--prefer-binary] [@var{atom} ... | @@SET]
 Search for dependency-valid repairs or a constrained world update.
 For explicit source targets, @option{--avoid} excludes builds of a package
 or slot. @option{--keep-use} requires a USE flag in the projected result.

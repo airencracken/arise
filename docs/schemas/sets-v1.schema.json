@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/airencracken/arise/blob/master/docs/schemas/sets-v1.schema.json",
+  "title": "Arise package sets v1",
+  "type": "object",
+  "required": ["schema", "query", "summary", "incomplete", "items"],
+  "properties": {
+    "schema": { "const": "arise.sets.v1" },
+    "query": { "type": "string" },
+    "summary": { "type": "string" },
+    "incomplete": { "type": "boolean" },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "status", "data"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^@[a-zA-Z0-9_+][a-zA-Z0-9_.+-]*$" },
+          "status": { "type": "string" },
+          "data": {
+            "type": "object",
+            "oneOf": [{ "required": ["members", "description"] }, { "required": ["error"] }],
+            "properties": {
+              "description": { "type": "string" },
+              "members": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+              "error": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

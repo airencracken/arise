@@ -7,6 +7,13 @@ controls and the [punchlist](../../PUNCHLIST.md) for acceptance checks.
 
 ## Available previews
 
+- **Can I disable an overlay?** [Compare a set update](../dashboard.md#compare-package-sets-slots-and-binaries)
+  with and without the repository. Review pins and separate rebuild trials.
+- **Will these versions coexist?** Check installed slots and subslot bindings
+  with `arise slots CATEGORY/PACKAGE`. Preview an exact indexed version.
+- **Would a binary help?** Compare local or hosted candidates with
+  `arise audit plan --tui @system`. Check flags, timing, and missing evidence.
+
 - **Would a profile change unblock my upgrade?** [Compare @world](../profile-inspection.md#preview-an-update-under-another-profile)
   with `profile plan`. Trace inherited defaults and local overrides with
   `profile why`. Both work without a dashboard.
@@ -43,8 +50,8 @@ a dropped build from an unmerge. Keep verification separate from approval.
 | Question | Proposed interaction |
 |---|---|
 | How much time and space would this save? | Compare installed space and the build critical path with the serial estimate. |
-| Can I disable an overlay? | Solve against isolated repository sets. Highlight lost providers and replacements. |
-| Would a binary help? | Compare source, local, and hosted builds, including USE, CFLAGS, and compatibility. Estimate annual savings for switches such as firefox-bin from observed merge history. |
+| Which other sets need support? | Compare Portage's dynamic security, changed dependency, subslot, unavailable, and binary sets against frozen repositories. Keep custom set classes outside the process. |
+| Would switching packages save time? | Estimate annual savings for switches such as firefox-bin from observed merge history. |
 | How do I get unstuck? | Compare rescue strategies by prerequisites, risks, verification, and rollback. Walk repository history to find intermediate versions, checking each step separately. |
 | What changed before the breakage? | Put repository revisions, configuration changes, transactions, and health checks on one timeline. Mark gaps in the evidence. |
 

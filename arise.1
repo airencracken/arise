@@ -1125,7 +1125,7 @@ arise audit cleanup
 arise \-\-verbose audit dependencies
 .fi
 .TP
-\fBaudit plan\fR [\fIoptions\fR] [\fI@world|category/name\fR ...]
+\fBaudit plan\fR [\fIoptions\fR] [\fI@SET|category/name\fR ...]
 Compare a source \fB\-uDN\fR update with selected binaries. Defaults to
 @world and the local cache. No packages or settings change. Arise keeps
 the planned USE and configured build settings and resolves the mixed
@@ -1340,6 +1340,41 @@ arise libraries libssl.so.3
 arise \-\-json libraries \-\-package net\-misc/openssh
 .fi
 .TP
+\fBsets\fR [\-\-tui] [@NAME]
+List supported package sets or show one set's expanded targets.
+@system contains the core profile packages. @world adds @profile and
+@selected, including saved set references. Use one atom or @set per
+line in a regular file under /etc/portage/sets for a local set.
+In the dashboard press Enter to explore, b for binaries, or o for overlays.
+.PP
+.nf
+arise sets @system
+arise explore @system \-\-plain
+arise audit plan \-\-tui @system
+.fi
+.TP
+\fBslots\fR [\-\-tui] [category/package]
+List installed slots and their recorded subslot consumers.
+Select a package to compare indexed recipes. Different slots may coexist.
+A same-slot update replaces the old version. Changing the subslot may
+require rebuilding consumers. Preview the exact recipe to check policy.
+.PP
+.nf
+arise slots dev\-libs/libutf8proc
+arise \-\-json slots dev\-lang/python
+arise audit binary \-\-tui dev\-lang/python
+.fi
+.TP
+\fBoverlays \-\-without\fR NAME [\-\-set @NAME]
+Compare source updates with and without a configured repository.
+The default target is @world. Inspect repository pins and installed
+packages across all sets. A separate trial checks same-slot rebuilds.
+No repository settings change.
+.PP
+.nf
+arise overlays \-\-without guru \-\-set @system
+.fi
+.TP
 \fBuse\fR | \fBoverlays\fR | \fBalternatives\fR [filter]
 Review installed flags, repositories, or system selections.
 These commands accept \fB\-\-json\fR in the standard build.
@@ -1449,7 +1484,7 @@ timings for every build and exclude removal time.
 Saving requires a new name and is disabled in pretend mode.
 Drafts never store approvals or apply changes. Use \fB\-\-json\fR for scripts.
 .TP
-\fBexplore\fR \fIcategory/package\fR | \fB@world\fR [\fB\-\-use\fR \fIflag\fR] [\fB\-\-cost\fR \fIflag\fR | \fB\-\-graph\fR dot|mermaid]
+\fBexplore\fR \fIcategory/package\fR | \fB@SET\fR [\fB\-\-use\fR \fIflag\fR] [\fB\-\-cost\fR \fIflag\fR | \fB\-\-graph\fR dot|mermaid]
 Use \fB\-\-plain\fR, \fB\-\-json\fR, or \fB\-\-graph\fR with either build.
 To select an exact recipe, substitute a version from your index in
 \fBarise explore '=media\-video/ffmpeg\-8.1.4::gentoo' \-\-plain\fR.
@@ -1490,14 +1525,14 @@ arise explore media\-video/ffmpeg \-\-keywords
 \&./arise\-tui explore @world \-\-graph dot > plan.dot
 .fi
 .TP
-\fBsimulate\fR \fB\-\-remove\fR \fIatom\fR ... | \fB\-\-enable\-use\fR \fIflag\fR [\fIatom\fR ...] | \fB\-\-disable\-use\fR \fIflag\fR [\fIatom\fR ...] | \fB@world\fR
+\fBsimulate\fR \fB\-\-remove\fR \fIatom\fR ... | \fB\-\-enable\-use\fR \fIflag\fR [\fIatom\fR ...] | \fB\-\-disable\-use\fR \fIflag\fR [\fIatom\fR ...] | \fB@SET\fR
 Compare installed requirements under hypothetical removal or USE changes.
 An installed simulation can report damage and still exit successfully.
 A world preview uses the index and exits 1 if validation fails.
 With \fB\-\-deep\fR it can show pending moves, build order failures
 and consumers to recheck after updating. Do not remove them in advance.
 .TP
-\fBsolve\fR [\fB\-\-keep\fR \fIatom\fR] [\fB\-\-no\-removals\fR] [\fB\-\-no\-downgrades\fR] [\fB\-\-minimize\-rebuilds\fR] [\fB\-\-prefer\-binary\fR] [\fIatom\fR ... | \fB@world\fR]
+\fBsolve\fR [\fB\-\-keep\fR \fIatom\fR] [\fB\-\-no\-removals\fR] [\fB\-\-no\-downgrades\fR] [\fB\-\-minimize\-rebuilds\fR] [\fB\-\-prefer\-binary\fR] [\fIatom\fR ... | \fB@SET\fR]
 With explicit source targets or @world, use \fB\-\-avoid\fR to exclude
 builds of a package or slot and \fB\-\-keep\-use\fR to require a flag.
 Prefix the flag with a minus sign to require it off.

@@ -21,6 +21,10 @@ func TestCommandCompletion(t *testing.T) {
 		want  []string
 	}{
 		{name: "dashboard", words: []string{"arise", "tu"}, want: []string{"tui"}},
+		{name: "system set", words: []string{"arise", "sets", "@sys"}, want: []string{"@system"}},
+		{name: "slot view", words: []string{"arise", "slots", "--tu"}, want: []string{"--tui"}},
+		{name: "binary plan", words: []string{"arise", "audit", "plan", "--tu"}, want: []string{"--tui"}},
+		{name: "exclude repository", words: []string{"arise", "overlays", "--wi"}, want: []string{"--without"}},
 		{name: "overlay browser", words: []string{"arise", "overl"}, want: []string{"overlays"}},
 		{name: "command paths", words: []string{"arise", "commands", "--pa"}, want: []string{"--package"}},
 		{name: "library records", words: []string{"arise", "libraries", "--js"}, want: []string{"--json"}},

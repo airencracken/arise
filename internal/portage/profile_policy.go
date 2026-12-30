@@ -167,6 +167,7 @@ func (cfg *Config) applyProfilePolicy(layers []*profileLayer) {
 	var provided []string
 	for _, l := range stackPackageRules(layers) {
 		cfg.SystemSet = applyOrderedChanges(cfg.SystemSet, l.values("packages"))
+		cfg.ProfileSet = applyOrderedChanges(cfg.ProfileSet, l.values("profile-set"))
 		provided = applyOrderedChanges(provided, l.values("package.provided"))
 		cfg.UseStableMask = applyOrderedChanges(cfg.UseStableMask, l.values("use.stable.mask"))
 		cfg.UseStableForce = applyOrderedChanges(cfg.UseStableForce, l.values("use.stable.force"))

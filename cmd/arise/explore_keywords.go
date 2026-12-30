@@ -54,7 +54,7 @@ func (h keywordHistory) add(recipe, repo, slot, keywords string) keywordChoice {
 }
 
 func (s *exploreSession) keywordChoices() []keywordChoice {
-	if s.target == "@world" || s.graph == nil {
+	if setName.MatchString(s.target) || s.graph == nil {
 		return nil
 	}
 	target, err := atom.ParsePackageAtom(s.target)
@@ -138,7 +138,7 @@ func (c keywordChoice) differences() string {
 }
 
 func (s *exploreSession) writeKeywords(w io.Writer, machine bool) error {
-	if s.target == "@world" {
+	if setName.MatchString(s.target) {
 		return fmt.Errorf("choose one package for keyword comparison")
 	}
 	rows := s.keywordChoices()

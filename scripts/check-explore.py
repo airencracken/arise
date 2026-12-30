@@ -196,6 +196,79 @@ def check_dashboard(lab, root, binary):
     print("Pending USE edits, installs, removals, and world previews passed in the isolated terminal.")
 
 
+def check_overlay_plan(lab, root):
+    lab["prepare"](root)
+    write = lab["write"]
+    cli = lab["isolated_runner"](root, Path("arise").resolve())
+    repo = root / "var/db/repos/extra"
+    write(repo / "metadata/layout.conf", "masters = gentoo\nthin-manifests = true\n")
+    write(repo / "profiles/repo_name", "extra\n")
+    write(repo / "profiles/categories", "app-misc\n")
+    config = root / "etc/portage/repos.conf"
+    write(config, config.read_text() + "[extra]\nlocation = /var/db/repos/extra\n")
+    app = lab["ATOMS"][0]
+    write(repo / app / "alpha-2.ebuild", lab["EBUILD"])
+    write(repo / "app-misc/lost/lost-1.ebuild", lab["EBUILD"])
+    world = root / "var/lib/portage/world"
+    write(world, app + "\n")
+    for pkg in ("alpha-0", "lost-1", "bravo-1"):
+        for key, value in {"EAPI": "8", "SLOT": "0", "repository": "extra", "CONTENTS": ""}.items():
+            write(root / "var/db/pkg/app-misc" / pkg / key, value + "\n")
+    cli(["/arise", "index"], 0)
+    args = ["/arise", "--json", "overlays", "--without", "extra"]
+    def snapshot():
+        return {str(p): p.read_bytes() for base in ("etc/portage", "var/db/pkg", "var/lib/portage", "var/db/repos")
+                for p in (root / base).rglob("*") if p.is_file()}
+    write(root / "etc/portage/sets/core", app + "\n")
+    write(root / "etc/portage/sets/laptop", "@core\n" + app + "\n")
+    before = snapshot()
+    members = json.loads(cli(["/arise", "--json", "sets", "@laptop"], 0))
+    assert members["items"][0]["data"]["members"] == [app], members
+    report = json.loads(cli(args, 0))
+    assert report["schema"] == "arise.overlay-plan.v1" and report["excluded_recipes"] == 2, report
+    assert report["before"]["actions"][0]["cpv"] == app + "-2", report
+    assert report["after"]["actions"][0]["cpv"] == app + "-1", report
+    by_id = {row["cpv"]: row for row in report["installed"]}
+    assert by_id[app + "-0"]["selected_replacement"] == app + "-1::gentoo", by_id
+    assert by_id["app-misc/lost-1"]["status"] == "no recipe", by_id
+    assert by_id["app-misc/bravo-1"]["status"] == "indexed", by_id
+    assert by_id["app-misc/bravo-1"]["rebuild_candidate"] == "app-misc/bravo-1::gentoo", by_id
+    assert report["after"]["removals"] == 0 and report["diff"]["changes"], report
+    for name in ("@laptop", "@system"):
+        update = json.loads(cli([*args, "--set", name], 0))
+        assert update["set"] == name and update["after"]["verified"], update
+        if name == "@laptop":
+            assert update["before"]["actions"][0]["cpv"] == app + "-2", update
+    cli([*args, "--set", "@absent"], 1)
+    cli(["/arise", "overlays", "--set", "@system"], 1)
+    cli(["/arise", "explore", "@laptop", "--plain"], 0)
+    cli(["/arise", "-puDN", "@laptop"], 0)
+    cli(["/arise", "solve", "@laptop"], 0)
+    simulation = json.loads(cli(["/arise", "--json", "simulate", "@laptop"], 0))
+    assert simulation["set"] == "@laptop" and simulation["verified"], simulation
+    cli([*args[:-1], "unknown"], 1)
+    cli([*args, "--fetch"], 1)
+    assert "master" in cli(["/arise", "overlays", "--without", "gentoo"], 1)
+    base = lab["isolated_command"](root, Path("arise-tui").resolve()) + ["--setenv", "TERM", "xterm-256color", "/arise"]
+    interact(base + ["overlays", "--tui", "extra"], [(b"configured", b"p"), (b"Impact summary", b"q")])
+    interact(base + ["sets", "--tui", "@laptop"], [(b"@laptop", b"b"), (b"Update comparison", b"q")])
+    interact(base + ["sets", "--tui", "@system"], [(b"@system", b"o"), (b"configured", b"q")])
+    interact(base + ["slots", "--tui"], [(b"app-misc/alpha", b"\r"), (b"same slot", b"q")])
+    interact(base + ["audit", "plan", "--tui"], [(b"Update comparison", b"q")])
+    interact(base + ["search", "--tui", "alpha"], [(b"installed", b"b"), (b"No readable", b"q")])
+    assert snapshot() == before
+    write(root / "etc/portage/sets/pinned", app + "::extra\n")
+    problem = cli(["/arise", "overlays", "--without", "extra", "--set", "@pinned"], 1)
+    assert "Review repository pin in @pinned" in problem, problem
+    write(world, app + "::extra\n")
+    blocked = cli(["/arise", "overlays", "--without", "extra"], 1)
+    assert "Review repository pin" in blocked and "world still names" in blocked, blocked
+    write(world, "=" + app + "-2::extra\n")
+    blocked = cli(["/arise", "overlays", "--without", "extra"], 1)
+    assert "Comparison withheld" in blocked, blocked
+    print("Overlay exclusions, same-slot fallback, pinned world, and binary dashboard entry points passed.")
+
+
 def check_profile_plan(lab, root):
     lab["prepare"](root)
     app, extra, system = lab["ATOMS"][:3]
@@ -408,6 +481,8 @@ def main():
         check_retention(lab, Path(tmp))
     with tempfile.TemporaryDirectory() as tmp:
         check_profile_plan(lab, Path(tmp))
+    with tempfile.TemporaryDirectory() as tmp:
+        check_overlay_plan(lab, Path(tmp))
     app, extra = lab["ATOMS"][:2]
     write = lab["write"]
     with tempfile.TemporaryDirectory() as tmp:

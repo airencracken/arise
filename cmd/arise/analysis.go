@@ -30,9 +30,9 @@ func runAnalysis(ctx context.Context, cmd string, args []string) int {
 	case "why":
 		report, err = explainInstalled(ctx, args)
 	case "simulate":
-		if slices.Equal(args, []string{"@world"}) {
+		if len(args) == 1 && setName.MatchString(args[0]) {
 			var world worldSimulation
-			world, err = simulateWorld(ctx)
+			world, err = simulateSet(ctx, args[0])
 			report = world
 			if !world.Verified {
 				status = 1

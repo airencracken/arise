@@ -208,6 +208,11 @@ func hashInstalledEntries(dst io.Writer, vdbDir string, entries map[string]strin
 }
 
 func hashPlanInputs(dst, policyWriter io.Writer, worldPath, configRoot string, actions []resolve.PkgAction, configEntries map[string]string) error {
+	if worldPath != "" {
+		if err := hashStatePath(dst, "world_sets", savedSetsPath(worldPath)); err != nil {
+			return err
+		}
+	}
 	if err := hashStatePath(dst, "world", worldPath); err != nil {
 		return err
 	}

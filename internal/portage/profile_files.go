@@ -153,6 +153,7 @@ func readProfileStack(ctx context.Context, paths gentooling.SystemPaths, selecto
 	}
 	var result profileStack
 	defaults := map[string]string{}
+	profileSets := map[string]bool{}
 	layers := map[string]*profileLayer{}
 	stack := map[string]bool{}
 	remaining := 4096
@@ -186,10 +187,22 @@ func readProfileStack(ctx context.Context, paths gentooling.SystemPaths, selecto
 					level = "0"
 				}
 				defaults[root] = level
+				enabled, err := repositoryProfileSet(root)
+				if err != nil {
+					return err
+				}
+				profileSets[root] = enabled
 			}
 			l, err := readProfileLayer(path, defaults[root])
 			if err != nil {
 				return err
+			}
+			if profileSets[root] {
+				for _, line := range l.files["packages"] {
+					if !strings.HasPrefix(strings.TrimPrefix(line.Value, "-"), "*") {
+						l.files["profile-set"] = append(l.files["profile-set"], line)
+					}
+				}
 			}
 			layer = l
 			layers[path] = l
@@ -489,4 +502,24 @@ func readProfileDefaults(path string) ([]profileAssignment, error) {
 		result = append(result, profileAssignment{configAssignment{strings.TrimSpace(key), unquote(strings.TrimSpace(raw))}, ProfileSource{path, start}})
 	}
 	return result, nil
+}
+
+// Unstarred packages are only selections in repositories that opt in.
+func repositoryProfileSet(root string) (bool, error) {
+	data, err := os.ReadFile(filepath.Join(filepath.Dir(root), "metadata", "layout.conf"))
+	if os.IsNotExist(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	enabled := false
+	for _, line := range strings.Split(string(data), "\n") {
+		line, _, _ = strings.Cut(line, "#")
+		key, values, ok := strings.Cut(line, "=")
+		if ok && strings.TrimSpace(key) == "profile-formats" {
+			enabled = slices.Contains(strings.Fields(values), "profile-set")
+		}
+	}
+	return enabled, nil
 }

@@ -9962,3 +9962,30 @@ func TestRequiredUseRepairChoosesCompatibleVersion(t *testing.T) {
 		t.Fatal("offered a change incompatible with REQUIRED_USE")
 	}
 }
+
+func TestResolveEmptyPackageSet(t *testing.T) {
+	cfg := DefaultResolveConfig()
+	cfg.CompleteGraph = true
+	cfg.PackageSetExpander = func(name string) ([]string, error) { return []string{}, nil }
+	result, err := Resolve(makeGraph(), []string{"@empty"}, cfg)
+	if err != nil || !result.Verified || result.Verification != VerificationVerified || len(result.Install)+len(result.Uninstall) != 0 {
+		t.Fatalf("empty set: %+v %v", result, err)
+	}
+}
+
+func TestRebuildSetForcesOnlyItsMembers(t *testing.T) {
+	for _, name := range []string{"@module-rebuild", "@live-rebuild", "@x11-module-rebuild"} {
+		t.Run(name, func(t *testing.T) {
+			g := makeGraph()
+			pkg(g, "cat/tool", "1", "0", "0", true, nil).Available = true
+			pkg(g, "cat/other", "1", "0", "0", true, nil).Available = true
+			cfg := DefaultResolveConfig()
+			cfg.Update = true
+			cfg.PackageSetExpander = func(string) ([]string, error) { return []string{"cat/tool"}, nil }
+			r, err := Resolve(g, []string{name, "cat/other"}, cfg)
+			if err != nil || !r.Verified || len(r.Install) != 1 || r.Install[0].Atom.CP() != "cat/tool" {
+				t.Fatalf("expected only tool to rebuild, got %+v %v", r, err)
+			}
+		})
+	}
+}

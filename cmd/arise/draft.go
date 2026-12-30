@@ -324,7 +324,7 @@ func runDraft(ctx context.Context, w io.Writer, args []string) error {
 			action := "install"
 			if req.Remove {
 				action = "remove"
-			} else if req.Target == "@world" {
+			} else if setName.MatchString(req.Target) {
 				action = "update"
 			}
 			fmt.Fprintln(w, action, req.Target)
