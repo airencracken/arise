@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/airencracken/arise/internal/bugzilla"
 	"github.com/airencracken/arise/internal/rebuild"
+	"github.com/airencracken/gentooling/bugzilla"
 )
 
 type bugTransport func(*http.Request) (*http.Response, error)
@@ -24,7 +24,7 @@ const bugFixture = `{"bugs":[{"id":739908,"summary":"sys-apps/portage: @changed-
 
 func TestBugsCommand(t *testing.T) {
 	rt := bugTransport(func(r *http.Request) (*http.Response, error) {
-		if r.URL.Query().Get("id") != "739908" || r.URL.Query().Has("bug_status") {
+		if r.UserAgent() != "Arise (https://github.com/airencracken/arise)" || r.URL.Query().Get("id") != "739908" || r.URL.Query().Has("bug_status") {
 			t.Fatal(r)
 		}
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(bugFixture))}, nil

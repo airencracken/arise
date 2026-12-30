@@ -8,13 +8,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/airencracken/arise/internal/atom"
-	"github.com/airencracken/arise/internal/bugzilla"
+	"github.com/airencracken/gentooling"
+	"github.com/airencracken/gentooling/bugzilla"
 )
 
 func (r *deskRow) bugAction(cpv string) {
 	// Keep the version for local ranking and show exactly what leaves the host.
-	cat, pn, _, err := atom.SplitCPV(cpv)
+	cat, pn, _, err := gentooling.SplitCPV(cpv)
 	if err == nil {
 		r.action("B", "bugs", screenRequest{name: "bugs", arg: cpv, flag: cat + "/" + pn})
 	}
@@ -29,7 +29,7 @@ func deskBugs(ctx context.Context, req screenRequest) (deskPage, error) {
 	if err != nil {
 		return deskPage{}, err
 	}
-	result, err := bugzilla.Search(ctx, nil, q)
+	result, err := bugClient(nil).Search(ctx, q)
 	if err != nil {
 		return deskPage{}, err
 	}

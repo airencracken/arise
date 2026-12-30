@@ -50,3 +50,26 @@ func TestExploreInteractiveKeywords(t *testing.T) {
 		t.Fatal("cancel changed the preview")
 	}
 }
+
+func TestExploreInteractiveKeywordWithdrawal(t *testing.T) {
+	s := keywordPlayer()
+	for _, v := range s.graph.Packages["cat/player"].Versions {
+		if v.Version.Raw == "2" {
+			v.Keywords = "amd64 -amd64 ~amd64"
+		}
+	}
+	base := s.solve(t.Context(), nil)
+	m := newExplorer(t.Context(), s, exploreChoices(base, s.target), base, base, nil)
+	m.key("v")
+	if !strings.Contains(m.render(), "Try ~amd64") {
+		t.Fatal(m.render())
+	}
+	cmd := m.key("space")
+	if cmd == nil {
+		t.Fatal("testing trial unavailable")
+	}
+	m.Update(cmd())
+	if m.keywords.plan == nil || !m.keywords.plan.Verified || !strings.Contains(m.render(), "cat/player-2") {
+		t.Fatal(m.render())
+	}
+}

@@ -10,6 +10,16 @@ Arise and Maize should become peer applications over cohesive public APIs.
 Arise supplies installed or configured values and identifies their origin.
 The same comparison can review a [remote build receipt](planning/TINDERBOX.md).
 
+Explore and the dashboard use `gentooling.KeywordHistory` to compare
+versions within one package, repository, and main slot. Explore checks
+`EffectiveKeywords` before offering a temporary keyword change. Arise
+owns the resolver trial, the operator prompts, and the output formats.
+
+The `github.com/airencracken/gentooling/bugzilla` client
+validates queries, searches public reports, and ranks version matches
+locally. Arise decides when to ask for permission and what to display.
+Consumers can use the core library without importing the network client.
+
 The first extracted surface provides explicit system paths and root-aware
 inventory. Consumers choose partial inspection with typed issues or strict
 validation. Arise consumes this API for its VDB scans.

@@ -16,6 +16,7 @@ import (
 	"github.com/airencracken/arise/internal/planvalidate"
 	"github.com/airencracken/arise/internal/search"
 	"github.com/airencracken/arise/internal/vdb"
+	"github.com/airencracken/gentooling"
 )
 
 func deskExplore(ctx context.Context, req screenRequest, draft useDraft) (*explorer, error) {
@@ -53,13 +54,6 @@ func deskExplore(ctx context.Context, req screenRequest, draft useDraft) (*explo
 		return nil, fmt.Errorf("the current plan has no %s flag on %s", req.flag, req.arg)
 	}
 	return m, nil
-}
-
-func scopedPackage(cp, repo string) string {
-	if repo != "" {
-		return cp + "::" + repo
-	}
-	return cp
 }
 
 func deskIndexedNames(ctx context.Context, repo string) ([]string, error) {
@@ -147,10 +141,6 @@ func (inv deskInventory) load(ctx context.Context, req screenRequest) (deskPage,
 	return loadDesk(ctx, req)
 }
 
-func versionTarget(cp, version, repo string) string {
-	return scopedPackage("="+cp+"-"+version, repo)
-}
-
 func deskVersions(cp, repo string, installed []installedVersion) (deskPage, error) {
 	p := deskPage{title: "VERSIONS", summary: scopedPackage(cp, repo) + "   Indexed recipes"}
 	versions, err := indexedVersions(cp)
@@ -169,13 +159,13 @@ func deskVersions(cp, repo string, installed []installedVersion) (deskPage, erro
 		}
 		return 0
 	})
-	history := keywordHistory{}
+	var history gentooling.KeywordHistory
 	deltas := make(map[*metadata.PackageMetadata]string)
 	for _, v := range slices.Backward(versions) {
 		if !v.Complete() || (repo != "" && v.Repository != repo) {
 			continue
 		}
-		c := history.add(versionTarget(cp, v.Version, v.Repository), v.Repository, v.SLOT, v.KEYWORDS)
+		c := recipeKeywords(&history, cp, v.Version, v.Repository, v.SLOT, v.KEYWORDS)
 		if c.Previous != "" {
 			deltas[v] = "\n" + c.differences()
 		}

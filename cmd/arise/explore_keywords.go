@@ -27,28 +27,27 @@ type keywordChoice struct {
 	Trial    string   `json:"trial_keyword,omitempty"`
 }
 
-// Feed recipes in ascending version order before filtering exact requests.
-// A subslot change still belongs to the same slot's history.
-type keywordHistory map[[2]string]keywordChoice
+func scopedPackage(cp, repo string) string {
+	if repo != "" {
+		return cp + "::" + repo
+	}
+	return cp
+}
 
-func (h keywordHistory) add(recipe, repo, slot, keywords string) keywordChoice {
-	slot, _, _ = strings.Cut(slot, "/")
-	key := [2]string{repo, slot}
-	c := keywordChoice{Recipe: recipe, Slot: slot, Keywords: strings.Fields(keywords)}
-	old, found := h[key]
-	h[key] = c
-	if found {
-		c.Previous = old.Recipe
-		for _, kw := range c.Keywords {
-			if !slices.Contains(old.Keywords, kw) {
-				c.Added = append(c.Added, kw)
-			}
-		}
-		for _, kw := range old.Keywords {
-			if !slices.Contains(c.Keywords, kw) {
-				c.Removed = append(c.Removed, kw)
-			}
-		}
+func versionTarget(cp, version, repo string) string {
+	return scopedPackage("="+cp+"-"+version, repo)
+}
+
+func recipeKeywords(history *gentooling.KeywordHistory, cp, version, repo, slot, keywords string) keywordChoice {
+	category, name, _ := strings.Cut(cp, "/")
+	slot, subslot, _ := strings.Cut(slot, "/")
+	c := keywordChoice{Recipe: versionTarget(cp, version, repo), Slot: slot, Keywords: strings.Fields(keywords)}
+	delta := history.Add(gentooling.PackageID{
+		Category: category, Name: name, Version: version, Repository: repo, Slot: slot, Subslot: subslot,
+	}, c.Keywords)
+	if prev := delta.Previous; prev.Version != "" {
+		c.Previous = versionTarget(prev.CP(), prev.Version, prev.Repository)
+		c.Added, c.Removed = delta.Added, delta.Removed
 	}
 	return c
 }
@@ -70,11 +69,11 @@ func (s *exploreSession) keywordChoices() []keywordChoice {
 	slices.SortFunc(versions, func(a, b *resolve.VersionInfo) int {
 		return cmp.Or(a.Version.Compare(b.Version), strings.Compare(a.Repository, b.Repository), strings.Compare(a.Version.Raw, b.Version.Raw))
 	})
-	prior := keywordHistory{}
+	var prior gentooling.KeywordHistory
 	var choices []keywordChoice
 	for _, v := range versions {
 		cpv := target.CP() + "-" + v.Version.Raw
-		c := prior.add("="+cpv+"::"+v.Repository, v.Repository, v.Slot, v.Keywords)
+		c := recipeKeywords(&prior, target.CP(), v.Version.Raw, v.Repository, v.Slot, v.Keywords)
 		if !target.MatchesProvider(v.Version, v.Slot, v.Subslot, v.Repository) {
 			continue
 		}
@@ -91,19 +90,22 @@ func (c *keywordChoice) classify(policy *portage.Config, cpv string, v *resolve.
 	if v.Subslot != "" {
 		slot += "/" + v.Subslot
 	}
+	active, err := gentooling.EffectiveKeywords(c.Keywords)
 	status := policy.KeywordStatusFor(cpv, slot, v.Repository, v.Keywords, arch)
 	switch {
 	case policy.PackageMaskStatus(cpv, slot, v.Repository).Masked:
 		c.Status = "package masked"
 	case !gentooling.ValidKeywordName(arch):
 		c.Status = "unknown ARCH"
+	case err != nil:
+		c.Status = "invalid KEYWORDS"
 	case status.Accepted && status.Stable:
 		c.Status = "stable"
 	case status.Accepted:
 		c.Status = "accepted"
-	case slices.Contains(c.Keywords, arch):
+	case slices.Contains(active, arch):
 		c.Status = "stable keyword excluded by policy"
-	case slices.Contains(c.Keywords, "~"+arch):
+	case slices.Contains(active, "~"+arch):
 		c.Status = "testing"
 		c.Trial = "~" + arch
 	default:

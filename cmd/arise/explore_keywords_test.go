@@ -1,7 +1,10 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/airencracken/arise/internal/portage"
@@ -79,5 +82,64 @@ func TestExploreKeywordHistorySeparatesSlotsAndOrigins(t *testing.T) {
 				t.Fatal(arch, row)
 			}
 		}
+	}
+}
+
+func TestExploreWithdrawnKeyword(t *testing.T) {
+	s := keywordPlayer()
+	for _, tc := range []struct{ keywords, status, trial string }{
+		{"amd64 -amd64", "not keyworded for amd64", ""},
+		{"amd64 -amd64 ~amd64", "testing", "~amd64"},
+		{"-amd64 amd64", "stable", ""},
+		{"~amd64 -*", "testing", "~amd64"},
+		{"~amd64 ~bad!", "invalid KEYWORDS", ""},
+	} {
+		for _, v := range s.graph.Packages["cat/player"].Versions {
+			v.Keywords = tc.keywords
+		}
+		row := s.keywordChoices()[0]
+		if row.Status != tc.status || row.Trial != tc.trial {
+			t.Errorf("%q: got %q, trial %q", tc.keywords, row.Status, row.Trial)
+		}
+	}
+}
+
+func TestExploreKeywordReportsKeepDeclarationsAndExplainPolicy(t *testing.T) {
+	s := keywordPlayer()
+	s.target = "=cat/player-2::test"
+	for _, v := range s.graph.Packages["cat/player"].Versions {
+		if v.Version.Raw == "2" {
+			v.Keywords = "amd64 -amd64 ~amd64 ~amd64"
+		}
+	}
+	var out bytes.Buffer
+	if err := s.writeKeywords(&out, false); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"KEYWORDS amd64 -amd64 ~amd64 ~amd64", "Added -amd64 ~amd64   Removed ~arm64", "Try  arise explore =cat/player-2::test --keyword =cat/player-2::test"} {
+		if !strings.Contains(out.String(), want) {
+			t.Fatalf("missing %q in %s", want, out.String())
+		}
+	}
+	out.Reset()
+	if err := s.writeKeywords(&out, true); err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Arch    string
+		Recipes []struct {
+			Previous, Status string
+			Trial            string `json:"trial_keyword"`
+			Keywords, Added  []string
+		}
+	}
+	if err := json.Unmarshal(out.Bytes(), &doc); err != nil || doc.Arch != "amd64" || len(doc.Recipes) != 1 {
+		t.Fatal(out.String(), err)
+	}
+	got := doc.Recipes[0]
+	if got.Previous != "=cat/player-1::test" || got.Status != "testing" || got.Trial != "~amd64" ||
+		!slices.Equal(got.Keywords, []string{"amd64", "-amd64", "~amd64", "~amd64"}) ||
+		!slices.Equal(got.Added, []string{"-amd64", "~amd64"}) {
+		t.Fatal(out.String())
 	}
 }

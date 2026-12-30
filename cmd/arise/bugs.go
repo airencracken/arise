@@ -11,9 +11,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/airencracken/arise/internal/bugzilla"
 	"github.com/airencracken/arise/internal/rebuild"
+	"github.com/airencracken/gentooling/bugzilla"
 )
+
+func bugClient(transport http.RoundTripper) bugzilla.Client {
+	return bugzilla.Client{Transport: transport, UserAgent: "Arise (https://github.com/airencracken/arise)"}
+}
 
 func parseBugs(args []string) (bugzilla.Query, bool, error) {
 	q := bugzilla.Query{Limit: 20}
@@ -61,7 +65,11 @@ func parseBugs(args []string) (bugzilla.Query, bool, error) {
 		q.All = true
 		q.Limit = 1
 	}
-	return q, machine, q.Validate()
+	err := q.Validate()
+	if errors.Is(err, bugzilla.ErrInvalidPackage) {
+		err = fmt.Errorf("%w. Use --search TEXT for a title search", err)
+	}
+	return q, machine, err
 }
 
 func bugHeading(result bugzilla.Result) string {
@@ -120,7 +128,7 @@ func runBugs(ctx context.Context, w io.Writer, args []string, transport http.Rou
 	if err != nil {
 		return err
 	}
-	result, err := bugzilla.Search(ctx, transport, q)
+	result, err := bugClient(transport).Search(ctx, q)
 	if err != nil {
 		return err
 	}
@@ -141,7 +149,7 @@ func buildBugHints(ctx context.Context, w io.Writer, err error, enabled bool, tr
 	if enabled {
 		ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
 		defer cancel()
-		result, lookupErr := bugzilla.Search(ctx, transport, q)
+		result, lookupErr := bugClient(transport).Search(ctx, q)
 		if lookupErr != nil {
 			fmt.Fprintln(w, "  Bug lookup unavailable:", lookupErr)
 		} else if len(result.Bugs) == 0 {

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/airencracken/arise/internal/bugzilla"
+	"github.com/airencracken/gentooling/bugzilla"
 	"github.com/charmbracelet/x/ansi"
 )
 
