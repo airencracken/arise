@@ -448,3 +448,48 @@ func TestDeskVisualDiff(t *testing.T) {
 		t.Fatal(m.render())
 	}
 }
+
+func TestDeskNewsCurrentAndArchive(t *testing.T) {
+	f := gitTestFixture(t)
+	for _, item := range []struct{ id, title, pkg string }{
+		{"2026-01-01-local", "Current read", "cat/tool"},
+		{"2026-01-02-old", "Archived read", "cat/gone"},
+		{"2026-01-03-other", "Archived unread", "cat/gone"},
+		{"2026-01-04-notice", "Current unread", "cat/tool"},
+	} {
+		healthWrite(t, filepath.Join(f.repo, "metadata/news", item.id, item.id+".en.txt"), "Title: "+item.title+"\nNews-Item-Format: 2.0\nRevision: 1\nDisplay-If-Installed: "+item.pkg+"\n\nText\n")
+	}
+	marker := filepath.Join(f.root, "var/lib/gentoo/news/news-gentoo.unread")
+	const unread = "2026-01-04-notice\n2026-01-03-other\n"
+	healthWrite(t, marker, unread)
+	m := &dashboard{ctx: t.Context(), width: 80, height: 24, page: deskPage{request: screenRequest{name: "news"}}}
+	m.update(m.Init()())
+	p := &m.page
+	if len(p.visible) != 2 || p.current().name != "Current unread" || !strings.Contains(ansi.Strip(m.render()), "i all") {
+		t.Fatal(m.render())
+	}
+	m.key("j")
+	m.key("i")
+	if len(p.visible) != 4 || p.current().name != "Current read" || !strings.Contains(ansi.Strip(m.render()), "i current") {
+		t.Fatal(m.render())
+	}
+	selectSort(t, m, "Name")
+	m.update(m.key("r")())
+	if len(p.visible) != 4 || p.current().name != "Archived read" {
+		t.Fatal(m.render())
+	}
+	m.key("/")
+	m.update(tea.PasteMsg{Content: "Archived"})
+	m.key("enter")
+	m.key("i")
+	if len(p.visible) != 0 || !strings.Contains(ansi.Strip(m.render()), "i shows all") {
+		t.Fatal(m.render())
+	}
+	m.key("i")
+	if len(p.visible) != 2 || p.order.key != "Name" {
+		t.Fatal(m.render())
+	}
+	if got, err := os.ReadFile(marker); err != nil || string(got) != unread {
+		t.Fatal(string(got), err)
+	}
+}

@@ -18,6 +18,7 @@ import (
 
 type screenRequest struct{ name, arg, flag string }
 type deskRow struct {
+	id              string
 	name, tag, text string
 	local           bool
 	diff            []configPair
@@ -29,6 +30,7 @@ type deskAction struct {
 	target     screenRequest
 }
 type deskPage struct {
+	newsUnknown              bool
 	ranked                   []int
 	pinned                   int
 	order                    deskOrder
@@ -74,6 +76,10 @@ func (p *deskPage) scopeLabel() string {
 		return "installed"
 	case "overlays":
 		return "local"
+	case "news":
+		if !p.newsUnknown {
+			return "current"
+		}
 	}
 	return ""
 }
@@ -82,7 +88,7 @@ func (p *deskPage) refilterKeeping(selected *deskRow) {
 	p.refilter()
 	if selected != nil {
 		for i, idx := range p.visible {
-			if p.rows[idx].name == selected.name && p.rows[idx].next == selected.next {
+			if p.rows[idx].id == selected.id && p.rows[idx].name == selected.name && p.rows[idx].next == selected.next {
 				p.cursor = i
 				break
 			}
@@ -331,7 +337,10 @@ func (m *dashboard) accept(r deskLoaded) tea.Cmd {
 	if m.page.title != "" && m.page.request != r.page.request {
 		m.stack = append(m.stack, m.page)
 	} else if m.page.title != "" && m.page.sortable() {
-		r.page.localOnly, r.page.filter = m.page.localOnly, m.page.filter
+		r.page.filter = m.page.filter
+		if r.page.scopeLabel() != "" && !m.page.newsUnknown {
+			r.page.localOnly = m.page.localOnly
+		}
 		if m.page.order == r.page.order {
 			r.page.refilterKeeping(m.page.current())
 		} else {

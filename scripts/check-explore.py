@@ -70,7 +70,12 @@ def check_dashboard(lab, root, binary):
     write(article, "Title: Local migration\nNews-Item-Format: 2.0\nRevision: 1\n\n$(touch /bad)\n")
     marker = root / "var/lib/gentoo/news/news-gentoo.unread"
     write(marker, item + "\n")
+    archived = "2026-01-01-archive"
+    write(article.parent.parent / archived / (archived + ".en.txt"),
+          "Title: Past migration\nNews-Item-Format: 2.0\nRevision: 1\nDisplay-If-Installed: cat/absent\n\nHistory\n")
     news = base + ["news", "--tui"]
+    interact(news, [(b"i all", b"i"), (b"Past migration", b"i"), (b"i all", b"q")])
+    assert marker.read_text() == item + "\n"
     interact(news, [(b"Local migration", b"a"), (b"as read?", b"n"), (b"mark read", b"q")])
     assert marker.read_text() == item + "\n"
     interact(news, [(b"Local migration", b"a"), (b"as read?", b"y"), (b"impact Tab details", b"q")])

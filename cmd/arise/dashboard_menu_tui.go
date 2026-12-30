@@ -73,7 +73,11 @@ func (m *dashboard) options() []deskOption {
 		add(deskOption{name: "Sort this list", hint: "s", key: "s"}, "order rank")
 	}
 	if label := m.page.scopeLabel(); label != "" {
-		add(deskOption{name: "Toggle " + label + " only", hint: "i", key: "i"}, "filter")
+		name := "Toggle " + label + " only"
+		if m.page.request.name == "news" {
+			name = "Toggle current / all news"
+		}
+		add(deskOption{name: name, hint: "i", key: "i"}, "filter")
 	}
 	for _, v := range deskViews {
 		req := screenRequest{name: v.name}

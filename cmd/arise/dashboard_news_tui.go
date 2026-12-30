@@ -51,6 +51,7 @@ func deskNews(ctx context.Context) (deskPage, error) {
 		}
 		return 1
 	})
+	p.localOnly, p.newsUnknown = known, !known
 	dates := p.sortColumn("Date", true)
 	for _, i := range state.Items {
 		tag := "read"
@@ -61,8 +62,9 @@ func deskNews(ctx context.Context) (deskPage, error) {
 		if !known {
 			status = "Applicability unknown. Check profile and VDB."
 		} else if !applicable[i.ID] {
-			if !unread[i.ID] {
-				tag = "archive"
+			tag = "archive"
+			if unread[i.ID] {
+				tag = "archive unread"
 			}
 			status = "Outside the current profile or installed package selection"
 		}
@@ -71,6 +73,8 @@ func deskNews(ctx context.Context) (deskPage, error) {
 			dates[len(p.rows)] = sortValue{label: i.Date}
 		}
 		r := p.add(i.Title, tag, text)
+		r.local = applicable[i.ID]
+		r.id = i.ID
 		if known && applicable[i.ID] {
 			r.action("p", "impact", screenRequest{name: "news-plan", arg: i.ID, flag: newsIdentity(i)})
 		}
@@ -79,7 +83,7 @@ func deskNews(ctx context.Context) (deskPage, error) {
 			r.action("a", "mark read", screenRequest{name: "ack", arg: i.ID, flag: newsIdentity(i)})
 		}
 	}
-	p.summary = fmt.Sprintf("%s   %d unread   %d articles   / search titles and text", paths.RepositoryName, len(unread), len(p.rows))
+	p.summary = fmt.Sprintf("%s   %d current   %d archived   %d unread overall", paths.RepositoryName, len(applicable), len(p.rows)-len(applicable), len(unread))
 	if !known {
 		p.summary = "Applicability unknown. Check profile and VDB. Browsing only."
 	}

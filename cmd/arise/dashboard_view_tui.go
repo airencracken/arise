@@ -41,7 +41,7 @@ func (m *dashboard) render() string {
 			"g/G", "First / last row",
 			"/", "Search this list",
 			"Ctrl+U", "Clear search text",
-			"i", "Installed packages / local repos",
+			"i", "Filter packages, repos, news",
 			"f", "Fetch Gentoo overlay catalog",
 			"r", "Refresh from disk",
 			"Esc", "Back or clear filter",
@@ -63,6 +63,9 @@ func (m *dashboard) render() string {
 		status = m.warning("Loading…   Esc cancel")
 	}
 	title := p.title
+	if p.request.name == "news" && !p.localOnly {
+		title = "ALL / NEWS"
+	}
 	if p.localOnly {
 		scope := strings.ToUpper(p.scopeLabel())
 		title = scope + " / " + title

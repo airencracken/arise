@@ -1080,7 +1080,10 @@ paths, or @kbd{u} for installed flags. The @option{--tui} option also opens
 @code{profile}, @code{alternatives}, @code{history}, @code{doctor},
 @code{recover}, and @code{clean} for inspection.
 
-With @code{news --tui}, press @kbd{p} to preview relevant migration steps.
+@code{news --tui} opens with current articles for this system, including
+read items. Press @kbd{i} to include the archive or return to current news.
+If applicability is unknown, all articles remain visible.
+Press @kbd{p} to preview relevant migration steps.
 Only @kbd{a} then @kbd{y} marks an article read. In @code{dispatch-conf --tui},
 press Tab to expand the diff and @kbd{n} or @kbd{N} to jump between
 changes. Tab returns to the list. Use Space to pick additions and
