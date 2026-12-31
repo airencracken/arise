@@ -238,6 +238,9 @@ func dashboardRequest(cmd string, args []string) (screenRequest, error) {
 	return r, fmt.Errorf("unexpected arguments. Try 'arise help %s'", cmd)
 }
 func runDashboard(ctx context.Context, cmd string, args []string) int {
+	if targetPrefix() != "" {
+		return prefixReview(ctx, cmd, args)
+	}
 	req, err := dashboardRequest(cmd, args)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)

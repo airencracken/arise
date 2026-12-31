@@ -128,7 +128,7 @@ On a running system omit the two environment assignments.
 
 For a mounted Gentoo Prefix, set the path inside the target separately.
 These examples use a Prefix installed at `/mnt/gentoo/opt/gentoo`.
-Use a build with Prefix rescue support from master.
+These commands require Arise 0.1.12 or newer.
 
 ```sh
 ROOT=/mnt/gentoo EPREFIX=/opt/gentoo arise info --value EROOT VDB_PATH
@@ -139,8 +139,37 @@ ROOT=/mnt/gentoo EPREFIX=/opt/gentoo arise --json doctor portage
 Check that the database is under the intended Prefix. If a mount or database
 is missing, preserve any pending Portage work and mount the missing filesystems
 before retrying. An unavailable dependency check cannot establish a clean
-system. Keep the same environment for every follow-up command. Automated
-rescue plans remain unavailable for a Prefix.
+system. Keep the same environment for every follow-up command. For missing Python and
+Portage launchers or essential build tools, preview a repair using a trusted
+matching backup. In this example the backup contains the same Prefix at
+`/backup/opt/gentoo`. The preview works with a read-only target.
+
+```sh
+export ROOT=/mnt/gentoo EPREFIX=/opt/gentoo
+arise rescue plan --from-root /backup
+arise --json rescue plan --from-root /backup
+```
+
+Use `rescue plan --tui --from-root /backup` or `doctor rescue --tui` for
+read-only terminal review. Check the target, backup, proposed paths, and
+checksums. To restore only missing links to recorded programs, omit
+`--from-root`. A missing program needs matching backup bytes. Arise will
+refuse to overwrite existing files. After verifying the backup and making
+the target writable, replace DIGEST with the reviewed plan SHA-256.
+
+```sh
+arise --approve-plan-sha256 DIGEST rescue apply --from-root /backup
+arise doctor rescue
+```
+
+Apply locks the installed database and rebuilds the plan. An ordinary
+publication failure triggers an attempt to undo files created by this run.
+A power loss may leave a partial repair. Inspect the target and preview
+again before retrying. This command does not run target programs, reinstall
+packages, or repair dependencies. Use the package manager inside a working
+Prefix for those tasks.
+
+### Other installed-system checks
 
 - `arise doctor health` includes the checks below in one installed-package
   scan. It also checks operation journal headers, saved Arise progress,

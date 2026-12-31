@@ -1,5 +1,8 @@
 # Releases
 
+[Arise 0.1.12](0.1.12.md) adds mounted Prefix repair previews, approved
+launcher and tool restoration, and stricter rebuild checks.
+
 [Arise 0.1.11](0.1.11.md) compares conflict fixes, checks slot retirement,
 and shows how package sets, profiles, overlays, and binary builds affect an update.
 [Download the release](https://github.com/airencracken/arise/releases/tag/v0.1.11)

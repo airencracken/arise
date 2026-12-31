@@ -144,3 +144,86 @@ func TestRetiredPythonDependencyIsStillRequired(t *testing.T) {
 		}
 	}
 }
+
+func TestMountedPrefixRepair(t *testing.T) {
+	root, backup := t.TempDir(), t.TempDir()
+	const prefix = "/opt/dev kit"
+	target := filepath.Join(root, prefix)
+	db := filepath.Join(target, "var/db/pkg")
+	write := func(name, data string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(name), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(name, []byte(data), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run := func(ok bool, args ...string) string {
+		t.Helper()
+		cmd := exec.CommandContext(t.Context(), os.Args[0], append([]string{"-test.run=^TestPrefixProcess$", "--", "--json"}, args...)...)
+		cmd.Env = []string{"ROOT=" + root, "EPREFIX=" + prefix, "HOME=" + root, "PATH=/missing", "ARISE_TEST_PREFIX_PROCESS=1"}
+		out, err := cmd.CombinedOutput()
+		if (err == nil) != ok {
+			t.Fatalf("%v: %v %s", args, err, out)
+		}
+		return string(out)
+	}
+	write(filepath.Join(root, "usr/bin/python3"), "outside")
+	write(filepath.Join(target, "usr/bin/keep"), "local")
+	for cpv, program := range map[string]string{"dev-lang/python-exec-2": "python-exec2c", "sys-apps/coreutils-9": "cat"} {
+		write(filepath.Join(backup, prefix, "usr/bin", program), program)
+		rec := fmt.Sprintf("obj %s/usr/bin/%s %x 1\n", prefix, program, md5.Sum([]byte(program)))
+		if program != "cat" {
+			rec += "sym " + prefix + "/usr/bin/python3 -> python-exec2c 2\n"
+		}
+		for key, value := range map[string]string{"EAPI": "8", "SLOT": "0", "EPREFIX": prefix, "CONTENTS": rec, "repository": "gentoo"} {
+			write(filepath.Join(db, cpv, key), value)
+		}
+	}
+	var p launchers.Plan
+	plan := func() string { return run(true, "rescue", "plan", "--from-root", backup) }
+	if out := plan(); json.Unmarshal([]byte(out), &p) != nil || p.Digest == "" || len(p.Actions) != 3 || p.Root != target {
+		t.Fatal(out)
+	}
+	apply := func(ok bool) string {
+		return run(ok, "--approve-plan-sha256", p.Digest, "rescue", "apply", "--from-root", backup)
+	}
+	run(false, "rescue", "apply", "--from-root", backup)
+	write(filepath.Join(backup, prefix, "usr/bin/cat"), "stale")
+	apply(false)
+	write(filepath.Join(backup, prefix, "usr/bin/cat"), "cat")
+	record := filepath.Join(db, "sys-apps/coreutils-9/EPREFIX")
+	write(record, "/other")
+	apply(false)
+	write(record, prefix)
+	q := filepath.Join(target, "var/cache/edb/mtimedb")
+	write(q, `{"resume":{"mergelist":[["ebuild","/","cat/pkg-1","merge"]]}}`)
+	apply(false)
+	write(q, "{}")
+	for _, name := range []string{"python3", "python-exec2c", "cat"} {
+		if _, err := os.Lstat(filepath.Join(target, "usr/bin", name)); !os.IsNotExist(err) {
+			t.Fatal("wrote before approval", name)
+		}
+	}
+	if out := apply(true); !strings.Contains(out, `"restored":3`) {
+		t.Fatal(out)
+	}
+	if out := plan(); strings.Contains(out, "plan_sha256") {
+		t.Fatal(out)
+	}
+	apply(false)
+	for name, want := range map[string]string{filepath.Join(root, "usr/bin/python3"): "outside", filepath.Join(target, "usr/bin/python3"): "python-exec2c", filepath.Join(target, "usr/bin/cat"): "cat"} {
+		if data, err := os.ReadFile(name); err != nil || string(data) != want {
+			t.Fatal(name, err, string(data))
+		}
+	}
+}
+
+func TestPrefixRepairAdviceIncludesBackupMount(t *testing.T) {
+	t.Setenv("EPREFIX", "/opt/prefix")
+	p := launchers.Plan{Root: "/mnt/opt/prefix", Source: "/my backup's copy/opt/prefix", Digest: "abc"}
+	if got := prefixRepairText(p); !strings.Contains(got, `--approve-plan-sha256 abc rescue apply --from-root '/my backup'\''s copy'`) {
+		t.Fatal(got)
+	}
+}

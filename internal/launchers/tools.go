@@ -2,6 +2,7 @@ package launchers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -40,6 +41,8 @@ func toolMatches(cp string, e contents.Entry) bool {
 	}
 	return cp == toolOwners[name] && e.Type == "obj"
 }
+
+var errNoTools = errors.New("no supported build tools in the installed database")
 
 func toolInventory(mergedUsr bool, pkgs []vdb.Package, names []string) (map[string]record, error) {
 	wanted := map[string]bool{}
@@ -103,7 +106,7 @@ func toolInventory(mergedUsr bool, pkgs []vdb.Package, names []string) (map[stri
 		}
 	}
 	if len(selected) == 0 {
-		return nil, fmt.Errorf("no supported build tools in the installed database")
+		return nil, errNoTools
 	}
 	for _, r := range selected {
 		if r.Type == "obj" && !contents.ValidDigest(r.MD5) {
@@ -122,6 +125,42 @@ func Tools(ctx context.Context, tree *os.Root, source string, pkgs []vdb.Package
 		return Plan{}, err
 	}
 	p, err := buildPlan(tree, source, "rescue-tools", entries)
+	if err != nil || approved == "" {
+		return p, err
+	}
+	return restorePlan(ctx, tree, p, entries, approved)
+}
+
+// Prefix combines the two inventories before approving any action. Paths
+// have already been checked against EPREFIX and rebased to the opened tree.
+func Prefix(ctx context.Context, tree *os.Root, source string, pkgs []vdb.Package, approved string) (Plan, error) {
+	entries := inventory(pkgs)
+	bin, err := tree.Readlink("bin")
+	merged := err == nil && bin == "usr/bin"
+	tools, err := toolInventory(merged, pkgs, nil)
+	if err != nil && (!errors.Is(err, errNoTools) || len(entries) == 0) {
+		return Plan{}, err
+	}
+	for name, r := range tools {
+		entries[name] = r
+	}
+	// Even an unrelated package claiming a launcher makes ownership ambiguous.
+	for _, pkg := range pkgs {
+		for line := range strings.SplitSeq(pkg.Contents, "\n") {
+			e, ok := contents.ParseLine(line)
+			if !ok {
+				continue
+			}
+			name := e.Path
+			if merged && strings.HasPrefix(name, "/bin/") {
+				name = "/usr" + name
+			}
+			if r, exists := entries[name]; exists && r.owner != pkg.CPV() {
+				return Plan{}, fmt.Errorf("ambiguous ownership of %s", name)
+			}
+		}
+	}
+	p, err := buildPlan(tree, source, "rescue-prefix", entries)
 	if err != nil || approved == "" {
 		return p, err
 	}

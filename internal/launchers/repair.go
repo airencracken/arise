@@ -154,7 +154,7 @@ func Restore(ctx context.Context, tree *os.Root, source string, pkgs []vdb.Packa
 	return restorePlan(ctx, tree, p, inventory(pkgs), approved)
 }
 
-func restorePlan(ctx context.Context, tree *os.Root, p Plan, entries map[string]record, approved string) (_ Plan, err error) {
+func restorePlan(ctx context.Context, tree *os.Root, p Plan, entries map[string]record, approved string) (out Plan, err error) {
 	if p.Digest == "" || approved != p.Digest {
 		return p, fmt.Errorf("launcher plan changed or incomplete. Preview again before approving")
 	}
@@ -174,6 +174,32 @@ func restorePlan(ctx context.Context, tree *os.Root, p Plan, entries map[string]
 		}
 		staged = append(staged, name)
 	}
+	// Keep the staging links until verification succeeds. On failure, undo
+	// only our own publications, never an intervening replacement.
+	defer func() {
+		if err == nil {
+			return
+		}
+		for i := p.Restored - 1; i >= 0; i-- {
+			name := strings.TrimPrefix(p.Actions[i].Path, "/")
+			st, stErr := tree.Lstat(staged[i])
+			installed, readErr := tree.Lstat(name)
+			if stErr != nil || readErr != nil || !os.SameFile(st, installed) {
+				err = errors.Join(err, fmt.Errorf("cannot safely undo %q. Inspect it before retrying", name))
+				continue
+			}
+			if undo := tree.Remove(name); undo != nil {
+				err = errors.Join(err, undo)
+				continue
+			}
+			out.Restored--
+			if dir, e := tree.Open(filepath.Dir(name)); e != nil {
+				err = errors.Join(err, e)
+			} else {
+				err = errors.Join(err, dir.Sync(), dir.Close())
+			}
+		}
+	}()
 	for i, a := range p.Actions {
 		if err := ctx.Err(); err != nil {
 			return p, err

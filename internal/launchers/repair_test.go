@@ -168,3 +168,25 @@ func TestScopeAndInterpreterChain(t *testing.T) {
 		t.Fatalf("%s %v", data, err)
 	}
 }
+
+func TestPublicationConflictRollsBackEarlierFiles(t *testing.T) {
+	tree, src, pkgs := fixture(t)
+	p, err := Build(tree, src, pkgs)
+	if err != nil || len(p.Actions) != 2 {
+		t.Fatal(err)
+	}
+	// Simulate a local replacement after the locked inventory was read.
+	if err := tree.WriteFile("usr/bin/emerge", []byte("keep"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	got, err := restorePlan(t.Context(), tree, p, inventory(pkgs), p.Digest)
+	if err == nil || got.Restored != 0 {
+		t.Fatal("expected failed publication and rollback", got, err)
+	}
+	if _, err := tree.Lstat(script); !os.IsNotExist(err) {
+		t.Fatal("partial restore", err)
+	}
+	if data, err := tree.ReadFile("usr/bin/emerge"); err != nil || string(data) != "keep" {
+		t.Fatal("overwrote local file", err)
+	}
+}

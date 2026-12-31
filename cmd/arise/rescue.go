@@ -56,6 +56,8 @@ type repairPlan struct {
 func runRescue(args []string) int {
 	var err error
 	switch {
+	case targetPrefix() != "":
+		return runPrefixRepair(commandContext, args)
 	case len(args) == 0:
 		switch {
 		case !*pretend:

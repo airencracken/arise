@@ -439,13 +439,23 @@ For each candidate, check `kernel_requirements.complete`. When it is
 false, read `unresolved` and any diagnostics before deciding which
 kernel settings to change. Empty requirement lists can be `null`.
 
+## Mounted Prefix repairs
+
+With a mounted ROOT and a nonempty EPREFIX, `--json rescue plan` returns
+`operation="rescue-prefix"`. The fields `root` and `from_root` are the
+effective directories including the Prefix. Each `actions[].path` is relative
+to that Prefix, with a leading slash. Check `blocked` before using
+`plan_sha256`. A blocked or empty plan has no digest. Approved
+`--json rescue apply` reports the count in `restored`. Native source
+repair plans keep their existing format.
+
 ## Existing formats
 
 Search, doctor, rescue, inspect, history, profile, the language cleaners,
 benchmark comparisons, saved plans, plan diffs, recovery status, state
 snapshots, and other existing JSON reports retain their command-specific
 formats. For example, `arise --json doctor rescue` exposes `.findings`.
-On master, check `.eroot` and `.vdb_path` to confirm the intended installation.
+From 0.1.12, check `.eroot` and `.vdb_path` to confirm the intended installation.
 If `.dependencies_checked` is false, resolve the database findings before
 drawing conclusions about dependencies. The command `arise --json --pretend install sys-apps/arise` exposes `.actions`.
 Search results set `InstalledOnly` to true when the installed record is

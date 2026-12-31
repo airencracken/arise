@@ -76,8 +76,8 @@ ROOT=/mnt EPREFIX=/opt/gentoo arise sets @module-rebuild
 Keep both variables set for follow-up checks. The read-only rescue report checks
 the Prefix’s installed runtimes, ELF records, and Portage queue. A missing or
 redirected database can hide dependencies. Check the mount, especially a
-separate `/var`, before making repairs. Automated rescue plans are unavailable
-for a Prefix. Use `doctor portage`, `doctor linkage`, or `doctor llvm` for
+separate `/var`, before making repairs. Mounted Prefix [repairs](docs/rescue.md) cover missing launchers
+and essential tools from a trusted backup at the same offset. Use `doctor portage`, `doctor linkage`, or `doctor llvm` for
 focused checks.
 
 Expect `/mnt/opt/gentoo/var/db/pkg` for the database. Configuration

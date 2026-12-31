@@ -109,6 +109,10 @@ func checkPrefixCommand(cmd string, args []string) error {
 		return nil
 	}
 	switch cmd {
+	case "rescue":
+		if len(args) > 0 && (args[0] == "plan" || args[0] == "apply") && commandRootPath("/") != "/" {
+			return nil
+		}
 	case "uninstall", "unmerge", "remove":
 		if filepath.Clean(commandEnv("ROOT", "/")) != "/" {
 			if err := checkMountedPrefixState(); err != nil {
