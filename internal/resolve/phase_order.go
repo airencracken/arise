@@ -256,7 +256,7 @@ func replacementIndex(actions []PkgAction, indices []int, old *VersionInfo) int 
 
 func (p *phaseOrder) satisfied(e *DepEdge, ready func(int) bool) bool {
 	match := func(a *atom.Atom) bool {
-		if p.supplied(a, ready) {
+		if p.supplied(a, ready) || p.r.previousBuildInput(e, a, p.removed) {
 			return true
 		}
 		for _, cp := range p.r.graph.ProvidersOf[a.CP()] {

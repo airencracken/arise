@@ -145,3 +145,38 @@ func TestOrdinaryUpgradeSkipsQueueProbe(t *testing.T) {
 		t.Fatalf("queued old provider: %v, %d queue probes", issues, calls)
 	}
 }
+
+func TestPreviousBootstrap(t *testing.T) {
+	for _, tc := range []struct {
+		class, need, replaces string
+		want                  bool
+	}{
+		{"BDEPEND", "=cat/tool-1", "cat/tool-1", true},
+		{"DEPEND", "=cat/tool-1", "cat/tool-1", true},
+		{"BDEPEND", "=cat/tool-1", "", false},
+		{"BDEPEND", "=cat/tool-1[debug]", "cat/tool-1", false},
+		{"BDEPEND", "=cat/tool-1:=", "cat/tool-1", false},
+		{"BDEPEND", "=cat/tool-0", "cat/tool-1", false},
+		{"RDEPEND", "=cat/tool-1", "cat/tool-1", false},
+		{"PDEPEND", "=cat/tool-1", "cat/tool-1", false},
+	} {
+		for _, mode := range []string{"pms", "portage"} {
+			old := pkg("cat/tool-1", nil)
+			next := pkg("cat/tool-2", map[string]string{tc.class: tc.need})
+			next.EAPI, next.Authority = "8", AuthorityEvaluated
+			f := Fixture{Schema: SchemaVersion, Request: Request{Operation: "install", Targets: []string{"=cat/tool-2"}, Strictness: mode}, DomainsAliasToRoot: true, Installed: []Package{old}, Available: []Package{next}}
+			steps := []Action{{Kind: ActionInstall, ID: "tool", Package: next, Replaces: tc.replaces}}
+			result := ValidateFinalState(f, Plan{Schema: SchemaVersion, Actions: steps, Decisions: testDecisionLedger(t, steps)})
+			if result.Valid != tc.want {
+				t.Errorf("%s %+v: %+v", mode, tc, result)
+			}
+			if tc.want {
+				f.DomainsAliasToRoot = false
+				f.Domains = map[string][]Package{DomainBroot: {}, DomainSysroot: {}}
+				if check := ValidateFinalState(f, Plan{Schema: SchemaVersion, Actions: steps, Decisions: testDecisionLedger(t, steps)}); check.Valid {
+					t.Errorf("%s %+v: target predecessor used in a separate build root", mode, tc)
+				}
+			}
+		}
+	}
+}

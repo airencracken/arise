@@ -130,7 +130,7 @@ func choiceLabels(options [][]*DepAtom) string {
 
 func (r *resolver) finalChoiceSatisfied(choices [][]*DepAtom, flags, removed map[string]bool, edge *DepEdge) bool {
 	return r.choiceSatisfiedBy(choices, flags, removed, edge, func(dep *atom.Atom) bool {
-		return r.finalAtomSatisfiedInDomain(dep, removed, edge.Domain)
+		return r.finalAtomSatisfiedInDomain(dep, removed, edge.Domain) || r.previousBuildInput(edge, dep, removed)
 	})
 }
 

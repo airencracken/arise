@@ -13,32 +13,43 @@ helpers = runpy.run_path(str(Path(__file__).with_name("check-parallel-resume.py"
 write = helpers["write"]
 CP = "app-misc/tool"
 INSTALL = r'''S="${WORKDIR}"
-src_install() {
+src_compile() {
+	if [[ ${BDEPEND} == =* ]]; then
+		local previous
+		read -r previous < /opt/git-rescue/version || die "missing predecessor"
+		[[ ${BDEPEND} == "=app-misc/tool-${previous}" ]] || die "wrong predecessor"
+		echo "${previous}" > built-with || die
+	fi
 	echo "${PV}" > version || die
+}
+src_install() {
 	insinto /opt/git-rescue
 	doins version
+	if [[ -f built-with ]]; then doins built-with; fi
 }
 '''
 
 
 def git(repo, *args):
     env = dict(PATH=os.environ["PATH"], HOME=str(repo.parent), GIT_CONFIG_GLOBAL="/dev/null",
-               GIT_CONFIG_NOSYSTEM="1", GIT_OPTIONAL_LOCKS="0")
+               GIT_CONFIG_NOSYSTEM="1", GIT_OPTIONAL_LOCKS="0",
+               GIT_AUTHOR_DATE="2026-01-01T00:00:00Z", GIT_COMMITTER_DATE="2026-01-01T00:00:00Z")
     return subprocess.run(["git", "-c", "user.name=Fixture", "-c", "user.email=test@example.org",
                            *args], cwd=repo, env=env, check=True, text=True,
                           stdout=subprocess.PIPE, timeout=30).stdout.strip()
 
 
-def commit(repo, version):
+def commit(repo, version, *, previous=None, requires=None):
     if version > 1:
-        (repo / CP / f"tool-{version-1}.ebuild").unlink()
-        (repo / "metadata/md5-cache" / f"{CP}-{version-1}").unlink()
+        previous = previous or version - 1
+        (repo / CP / f"tool-{previous}.ebuild").unlink()
+        (repo / "metadata/md5-cache" / f"{CP}-{previous}").unlink()
     fields = dict(DESCRIPTION="Git rescue fixture", LICENSE="MIT", KEYWORDS="amd64",
                   HOMEPAGE="https://example.org", SLOT="0")
-    if version == 3:
-        fields["BDEPEND"] = f">={CP}-2"
+    if requires:
+        fields["BDEPEND"] = requires
     recipe = "EAPI=8\n" + "".join(f'{k}="{v}"\n' for k, v in fields.items()) + INSTALL
-    fields.update(EAPI="8", DEFINED_PHASES="install",
+    fields.update(EAPI="8", DEFINED_PHASES="compile install",
                   _md5_=hashlib.md5(recipe.encode(), usedforsecurity=False).hexdigest())
     write(repo / CP / f"tool-{version}.ebuild", recipe)
     write(repo / "metadata/md5-cache" / f"{CP}-{version}",
@@ -57,6 +68,8 @@ def check(root, binary):
     db = root / "var/db/pkg/app-misc"
 
     def verify(version):
+        if version == 3 and (version_file.parent / "built-with").read_text().strip() != "2":
+            raise RuntimeError("Version 3 did not build with the installed version 2 payload")
         if version_file.read_text().strip() != str(version) or world.read_text().strip():
             raise RuntimeError("Unexpected installed payload or world selection")
         if sorted(p.name for p in db.glob("tool-*")) != [f"tool-{version}"]:
@@ -74,7 +87,7 @@ def check(root, binary):
     commit(repo, 1)
     install(1)
     middle = commit(repo, 2)
-    head = commit(repo, 3)
+    head = commit(repo, 3, requires=f"={CP}-2")
     run(["/arise", "index"], 0)
     target = f"={CP}-3::gentoo"
     blocked = run(["/arise", "--pretend", "--oneshot", "install", target], 1)

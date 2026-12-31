@@ -3955,6 +3955,28 @@ func validateVersionMetadataEAPI(version *VersionInfo) error {
 	return nil
 }
 
+// A source package can use its installed predecessor during its own build,
+// before that slot is replaced. The caller must match the installed atom
+// (including USE) and confirm that the owner is the scheduled replacement.
+func (r *resolver) buildsWithPrevious(edge *DepEdge, dep *atom.Atom, installed *VersionInfo) bool {
+	return (edge.Type == DepTypeBuild || edge.Type == DepTypeDepend) &&
+		edge.owner != nil && edge.From != nil && edge.From.Atom.CP() == dep.CP() &&
+		installed != nil && installed.Slot == edge.owner.Slot &&
+		dep.SlotOp != atom.SlotOpEq && r.effectiveDomain(edge.Domain) == DomainROOT
+}
+
+func (r *resolver) previousBuildInput(edge *DepEdge, dep *atom.Atom, removed map[string]bool) bool {
+	if edge == nil || edge.owner == nil || edge.From == nil || dep == nil || edge.From.Atom.CP() != dep.CP() {
+		return false
+	}
+	old := r.matchingInstalledVersionInDomain(edge.From, dep, edge.Domain)
+	if !r.buildsWithPrevious(edge, dep, old) || removed[versionActionKey(dep.CP(), old)] {
+		return false
+	}
+	replacement, ok := r.scheduledReplacement(edge.From, old, edge.Domain)
+	return ok && replacement == edge.owner
+}
+
 func (r *resolver) processEdge(edge *DepEdge, depth int) error {
 	if err := r.checkContext(); err != nil {
 		return err
@@ -4017,6 +4039,8 @@ func (r *resolver) processEdge(edge *DepEdge, depth int) error {
 					}
 					return nil
 				}
+			} else if edge.owner == replacement && r.buildsWithPrevious(edge, depAtom, installed) {
+				return nil
 			}
 			installed, depAtom = r.survivingProvider(toNode, depAtom, edge.Domain)
 		}
@@ -4447,7 +4471,7 @@ func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, decisionKey string
 			if constraintVersion == nil {
 				constraintVersion = inst
 			}
-			if constraintVersion != nil {
+			if constraintVersion != nil && !r.previousBuildInput(edge, resolvedOpt.Atom, nil) {
 				constraintKey := resolvedOpt.Atom.CP() + "|" + constraintVersion.Slot
 				if existing := r.constraints[constraintKey]; len(existing) > 0 {
 					combined := append(append([]*atom.Atom(nil), existing...), resolvedOpt.Atom)
@@ -4596,6 +4620,9 @@ func (r *resolver) processAnyOf(node *PkgNode, edge *DepEdge, decisionKey string
 			}
 			toNode := r.dependencyNode(chosenMember.depAtom.Atom.CP(), edge.Domain)
 			if chosenMember.installedVI != nil {
+				if r.previousBuildInput(edge, chosenMember.depAtom.Atom, nil) {
+					continue
+				}
 				if r.config.Deep {
 					best := chosenMember.best
 					installed := chosenMember.installedVI
@@ -5563,6 +5590,9 @@ func (r *resolver) verifyPlannedStatePass() (bool, []string) {
 					continue
 				}
 				if !r.finalAtomSatisfiedInDomain(dep, removed, edge.Domain) {
+					if parentChanging && r.previousBuildInput(edge, dep, removed) {
+						continue
+					}
 					if parentChanging && repairDependency(dep, cp, edge.Domain) {
 						continue
 					}

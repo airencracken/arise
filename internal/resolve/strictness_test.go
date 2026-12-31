@@ -365,3 +365,56 @@ func TestRelaxedWorldUpdatesReplacementCycle(t *testing.T) {
 		}
 	}
 }
+
+func TestPreviousBootstrap(t *testing.T) {
+	for _, tc := range []struct {
+		class, need string
+		want        bool
+	}{
+		{"BDEPEND", "=cat/tool-1", true},
+		{"DEPEND", "=cat/tool-1", true},
+		{"BDEPEND", "|| ( =cat/tool-1 cat/missing )", true},
+		{"BDEPEND", "=cat/tool-1[debug]", false},
+		{"BDEPEND", "=cat/tool-1:1", false},
+		{"BDEPEND", "=cat/tool-1:=", false},
+		{"BDEPEND", "=cat/tool-0", false},
+		{"RDEPEND", "=cat/tool-1", false},
+		{"PDEPEND", "=cat/tool-1", false},
+	} {
+		for _, mode := range []Strictness{StrictnessPMS, StrictnessPortage} {
+			g := makeGraph()
+			old := pkg(g, "cat/tool", "1", "0", "0", true, nil)
+			old.Available = false
+			old.InstalledEAPI, old.InstalledDepsKnown = "8", true
+			next := pkg(g, "cat/tool", "2", "0", "0", false, nil)
+			next.EAPI, next.DependencyMetadataKnown = "8", true
+			switch tc.class {
+			case "BDEPEND":
+				next.Bdepend = tc.need
+			case "DEPEND":
+				next.Depend = tc.need
+			case "RDEPEND":
+				next.Rdepend = tc.need
+			case "PDEPEND":
+				next.Pdepend = tc.need
+			}
+			cfg := strictnessConfig(mode)
+			cfg.Update, cfg.CompleteGraph, cfg.Deep = true, true, true
+			plan, err := Resolve(g, []string{"=cat/tool-2"}, cfg)
+			if plan.Verified != tc.want || tc.want && (err != nil || len(plan.Install) != 1) || !tc.want && len(plan.Conflicts) == 0 {
+				t.Errorf("%s %s %s: verified=%t want %t: %v %v", mode, tc.class, tc.need, plan.Verified, tc.want, err, plan.Conflicts)
+			}
+			if tc.want && plan.Verified {
+				checked, err := VerifyTransaction(g, plan.Install, nil, cfg)
+				if err != nil || !checked.Verified {
+					t.Fatalf("%s %+v: exact transaction rejected: %v %+v", mode, tc, err, checked)
+				}
+				cfg.InstalledByDomain = map[DependencyDomain]*DepGraph{DomainBROOT: makeGraph(), DomainSYSROOT: makeGraph()}
+				checked, err = VerifyTransaction(g, plan.Install, nil, cfg)
+				if err != nil || checked.Verified {
+					t.Fatalf("%s %+v: target predecessor used in a separate build root: %v %+v", mode, tc, err, checked)
+				}
+			}
+		}
+	}
+}

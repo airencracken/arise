@@ -756,6 +756,14 @@ func (state packageState) matchProvider(constraint *atom.Atom, owner *Package, w
 			late = true
 		}
 	}
+	// The outgoing package is still installed during its own successor's
+	// build. Require the exact replacement recorded by this transaction.
+	if checkOrder && !state.separateRoot && state.order != nil && owner != nil &&
+		(state.phaseClass == "BDEPEND" || state.phaseClass == "DEPEND") && constraint.SlotOp != atom.SlotOpEq {
+		if i, ok := state.order.incoming[packageIdentity(*owner)]; ok && state.order.priorMatches(i, constraint, owner) {
+			return true, false
+		}
+	}
 	if checkOrder && state.departure != nil && state.departure.incomingMatch(constraint, owner, false) {
 		return true, false
 	}
