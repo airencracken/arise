@@ -444,8 +444,10 @@ kernel settings to change. Empty requirement lists can be `null`.
 Search, doctor, rescue, inspect, history, profile, the language cleaners,
 benchmark comparisons, saved plans, plan diffs, recovery status, state
 snapshots, and other existing JSON reports retain their command-specific
-formats. For example, `arise --json doctor rescue` exposes `.findings`,
-while `arise --json --pretend install sys-apps/arise` exposes `.actions`.
+formats. For example, `arise --json doctor rescue` exposes `.findings`.
+On master, check `.eroot` and `.vdb_path` to confirm the intended installation.
+If `.dependencies_checked` is false, resolve the database findings before
+drawing conclusions about dependencies. The command `arise --json --pretend install sys-apps/arise` exposes `.actions`.
 Search results set `InstalledOnly` to true when the installed record is
 absent from the repository index. In that case `Version` comes from the VDB
 and there is no available `BestVersion`. Use `arise search --repo-only`

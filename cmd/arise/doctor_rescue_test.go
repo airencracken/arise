@@ -70,3 +70,23 @@ func TestRescueUnavailableDatabaseKeepsPortageEvidence(t *testing.T) {
 		})
 	}
 }
+
+func TestMissingDetachedRootHasActionableReport(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "missing")
+	var buf bytes.Buffer
+	code := runRescueDoctor(&buf, root, filepath.Join(root, "var/db/pkg"), true)
+	var report rescueReport
+	if code != 1 || json.Unmarshal(buf.Bytes(), &report) != nil || report.DependenciesChecked || len(report.Findings) != 1 || !strings.Contains(report.Findings[0].Problem, "mount") || !strings.Contains(report.Findings[0].Next, "EROOT") {
+		t.Fatal(code, buf.String())
+	}
+	if report.ERoot != root || report.VDBPath != filepath.Join(root, "var/db/pkg") {
+		t.Fatal(buf.String())
+	}
+	buf.Reset()
+	if runRescueDoctor(&buf, root, filepath.Join(root, "var/db/pkg"), false) != 1 || !strings.Contains(buf.String(), "Start with arise info --value EROOT VDB_PATH") {
+		t.Fatal(buf.String())
+	}
+	if _, err := os.Stat(root); !os.IsNotExist(err) {
+		t.Fatal("diagnosis created the missing target")
+	}
+}

@@ -377,6 +377,11 @@ edit. Each column describes the tool performing the operation.
 | `REPLACED_BY_VERSION` on standalone removal | Empty | Unset | Unset |
 | Selected package after unmerge | Still in world | Removed | Removed |
 
+A separate [Gentoo Prefix handoff](../../COMPATIBILITY.md#test-a-prefix-upgrade)
+reproduced the unset variable with Portage 3.0.83 on EAPI 9. Both
+`pkg_prerm` and `pkg_postrm` ran. The package’s files and database entry
+were gone after unmerge.
+
 All 15 `pconfig package` invocations ran the expected configuration hook
 and returned 1. The guest's `package_func` returns 1 after its match loop.
 The runner records that exit status and separately checks the hook trace.

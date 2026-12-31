@@ -24,16 +24,16 @@ func runDoctor(args []string, dbPath string) int {
 		return runLinkageDoctor()
 	}
 	if len(args) == 1 && args[0] == "portage" {
-		return runPortageDoctor(os.Stdout, commandEnv("ROOT", "/"), *jsonOutput)
+		return runPortageDoctor(os.Stdout, commandStatePath("/"), *jsonOutput)
 	}
 	if len(args) == 1 && args[0] == "rescue" {
-		return runRescueDoctor(os.Stdout, commandEnv("ROOT", "/"), *vdbDir, *jsonOutput)
+		return runRescueDoctor(os.Stdout, commandStatePath("/"), *vdbDir, *jsonOutput)
 	}
 	if len(args) > 0 && args[0] == "deps" {
 		return runDoctorDeps(args[1:], dbPath)
 	}
 	if len(args) == 1 && args[0] == "llvm" {
-		return runLLVMDoctor(os.Stdout, commandEnv("ROOT", "/"), *vdbDir, *jsonOutput)
+		return runLLVMDoctor(os.Stdout, commandStatePath("/"), *vdbDir, *jsonOutput)
 	}
 	if len(args) == 1 && args[0] == "storage" {
 		return runStorageDoctor()

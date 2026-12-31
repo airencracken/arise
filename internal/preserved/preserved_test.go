@@ -1806,3 +1806,41 @@ func TestRebuildRequiresRegisteredLibrary(t *testing.T) {
 		t.Fatal("malformed registry silently accepted")
 	}
 }
+
+func TestRebuildWithinMountedPrefix(t *testing.T) {
+	root := t.TempDir()
+	const prefix = "/opt/dev kit"
+	vdb := filepath.Join(root, prefix, "var/db/pkg")
+	libs, err := elfNeededLibraries("/bin/sh")
+	if err != nil || len(libs) == 0 {
+		t.Skip("requires a dynamically linked shell")
+	}
+	binary, err := os.ReadFile("/bin/sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	write := func(name string, data []byte) {
+		name = filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(name), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(name, data, 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const registry = "/var/lib/portage/preserved_libs_registry"
+	lib := prefix + "/usr/lib/" + libs[0]
+	write(registry, []byte("outside"))
+	write(prefix+registry, []byte(fmt.Sprintf(`{"dev-libs/test:0":["dev-libs/test-1","1",[%q]]}`, lib)))
+	write(lib, []byte("fixture"))
+	write(prefix+"/bin/example tool", binary)
+	write("/bin/outside", binary)
+	makeVDB(t, vdb, map[string]map[string]string{"cat": {"consumer-1": "obj " + prefix + "/bin/example tool hash 1\n", "unrelated-1": "obj " + prefix + "/bin/link hash 1\n"}})
+	if err := os.Symlink(filepath.Join(root, "bin/outside"), filepath.Join(root, prefix, "bin/link")); err != nil {
+		t.Fatal(err)
+	}
+	got, err := RebuildNeededForPrefix(root, vdb, prefix)
+	if err != nil || strings.Join(got, ",") != "cat/consumer-1" {
+		t.Fatal(got, err)
+	}
+}

@@ -164,16 +164,26 @@ var rescueAreas = map[string]string{
 }
 
 func rescueSummary(r rescueReport, detail bool) string {
-	return r.summary(detail, true)
+	return r.summary(detail, r.prefix == "")
 }
 
 func (r rescueReport) summary(detail, suggestPlan bool) string {
 	var out strings.Builder
 	fmt.Fprintf(&out, "Rescue check  |  %s  |  %s\n", reportCount(r.Records, "installed record"), reportCount(len(r.Findings), "finding"))
+	if r.ERoot != "" && (r.ERoot != "/" || r.VDBPath != "/var/db/pkg") {
+		fmt.Fprintf(&out, "Target %q  |  Installed database %q\n", r.ERoot, r.VDBPath)
+	}
+	if r.prefix != "" {
+		fmt.Fprintf(&out, "Gentoo Prefix %q. Paths in package checks are relative to the Prefix. Keep ROOT and EPREFIX set for follow-up commands.\n", r.prefix)
+	}
 	order, groups := r.groupedFindings()
 	switch {
 	case !r.DependenciesChecked:
-		out.WriteString("Start with arise doctor vdb. Dependency checks were skipped until the installed database is readable.\n")
+		next := "arise doctor vdb"
+		if issues := groups["vdb"]; len(issues) > 0 && issues[0].Next != "" {
+			next = issues[0].Next
+		}
+		fmt.Fprintf(&out, "Start with %s. Dependency checks were skipped until the installed database is readable.\n", reportText(next))
 	case len(groups["portage"]) > 0:
 		out.WriteString("Review pending work with arise doctor portage before planning repairs.\n")
 	case len(r.Findings) == 0:

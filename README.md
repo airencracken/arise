@@ -132,7 +132,9 @@ mounted under a live system, run the check from the working environment.
 ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo arise doctor rescue
 ```
 
-Follow the [recovery guide](docs/rescue.md) before changing packages.
+For a [Gentoo Prefix](COMPATIBILITY.md#gentoo-prefix) inside a mounted root,
+set both `ROOT` and `EPREFIX`. Follow the [recovery guide](docs/rescue.md)
+before changing packages.
 For more examples, use `arise help install`, `man arise`, `info arise`,
 or the [documentation index](docs/README.md).
 

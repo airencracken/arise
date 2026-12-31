@@ -125,6 +125,13 @@ func (r *rescueReport) inspectLinkage(ctx context.Context, tree *os.Root, db str
 			continue
 		}
 		for _, row := range rows {
+			if r.prefix != "" {
+				if !strings.HasPrefix(row.path, r.prefix+"/") {
+					r.Findings = append(r.Findings, rescueFinding{"vdb", pkg.CPV(), fmt.Sprintf("linkage path %q outside EPREFIX %q", row.path, r.prefix), "arise doctor vdb"})
+					continue
+				}
+				row.path = strings.TrimPrefix(row.path, r.prefix)
+			}
 			key := row.abi + " " + row.soname
 			if row.soname != "" {
 				known[key] = true
@@ -166,7 +173,11 @@ func (r *rescueReport) inspectLinkage(ctx context.Context, tree *os.Root, db str
 				}
 			}
 			if !available[key] {
-				r.Findings = append(r.Findings, rescueFinding{"linkage", row.owner, row.path + " needs " + name + " (" + row.abi + "). No usable provider found.", "arise --pretend revdep-rebuild"})
+				next := "arise --pretend revdep-rebuild"
+				if r.prefix != "" {
+					next = "arise installed --check =" + row.owner
+				}
+				r.Findings = append(r.Findings, rescueFinding{"linkage", row.owner, row.path + " needs " + name + " (" + row.abi + "). No usable provider found.", next})
 			}
 		}
 	}
@@ -174,7 +185,7 @@ func (r *rescueReport) inspectLinkage(ctx context.Context, tree *os.Root, db str
 }
 
 func runLinkageDoctor() int {
-	root, err := os.OpenRoot(commandRootPath("/"))
+	root, err := os.OpenRoot(commandStatePath("/"))
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
@@ -185,7 +196,7 @@ func runLinkageDoctor() int {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
-	r := rescueReport{Schema: 1, Records: len(pkgs), Findings: []rescueFinding{}}
+	r := rescueReport{prefix: targetPrefix(), Schema: 1, Records: len(pkgs), Findings: []rescueFinding{}}
 	for _, issue := range issues {
 		r.Findings = append(r.Findings, rescueFinding{"vdb", issue.Path, issue.Message, "arise doctor vdb"})
 	}

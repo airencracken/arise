@@ -106,7 +106,7 @@ func (c *setCatalog) entries(name string) ([]string, error) {
 		if c.staticRoots {
 			return nil, fmt.Errorf("dynamic set cannot establish stable cleanup roots")
 		}
-		entries, err := world.ExpandSet(name, commandEnv("ROOT", "/"), *vdbDir)
+		entries, err := world.ExpandSetForPrefix(name, commandEnv("ROOT", "/"), *vdbDir, targetPrefix())
 		if err != nil {
 			return nil, err
 		}

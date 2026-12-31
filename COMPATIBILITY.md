@@ -69,7 +69,16 @@ For a system mounted at `/mnt` with Gentoo in `/mnt/opt/gentoo`, use
 ROOT=/mnt EPREFIX=/opt/gentoo arise info --value EROOT VDB_PATH
 ROOT=/mnt EPREFIX=/opt/gentoo arise installed --check sys-apps/portage
 ROOT=/mnt EPREFIX=/opt/gentoo arise doctor vdb
+ROOT=/mnt EPREFIX=/opt/gentoo arise doctor rescue
+ROOT=/mnt EPREFIX=/opt/gentoo arise sets @module-rebuild
 ```
+
+Keep both variables set for follow-up checks. The read-only rescue report checks
+the Prefix’s installed runtimes, ELF records, and Portage queue. A missing or
+redirected database can hide dependencies. Check the mount, especially a
+separate `/var`, before making repairs. Automated rescue plans are unavailable
+for a Prefix. Use `doctor portage`, `doctor linkage`, or `doctor llvm` for
+focused checks.
 
 Expect `/mnt/opt/gentoo/var/db/pkg` for the database. Configuration
 defaults to `/mnt/opt/gentoo/etc/portage`. Explicit paths such as
@@ -145,21 +154,25 @@ for EAPIs 7, 8, and 9. Portage installs each GPKG with `emerge -K1`.
 The test checks the merge type, hook order, and version values during
 each upgrade. After every install, Arise checks the installed phase names
 and runs `pkg_config` with the version saved by `src_install`.
+Arise also checks a copy mounted under a different `ROOT`. After the test
+moves the copy’s database aside, `doctor rescue` must report the missing
+database and withhold dependency checks even though the original is intact.
 Portage then removes the final package. The test checks
 that both the payload and VDB entry disappeared. Only the temporary
 Prefix is modified.
 
 Run the same command with `--protected-link` to test a local configuration
-symlink. Portage 3.0.82.2 leaves it in place and writes each update to the
-next `._cfg` file. It records the digest at the intended filename, while
+symlink. Portage 3.0.82.2 and 3.0.83 left it in place and wrote each update to the
+next `._cfg` file. Portage records the digest at the intended filename, while
 Arise records the pending filename on its own installs. For the Portage
 fixture, `arise installed --check` reports the symlink as a type mismatch.
 The test checks that exact finding and verifies the pending file against
 the recorded digest. Inspect both paths before attempting a repair.
 
-On standalone removal of the EAPI 9 fixture, Portage 3.0.82.2 left
-`REPLACED_BY_VERSION` unset in both removal hooks. The handoff reports
-that exact result separately. [PMS 11.1.2](https://projects.gentoo.org/pms/9/pms.html#replacingversions-and-replacedbyversion)
+On standalone removal of the EAPI 9 fixture, Portage 3.0.82.2 and 3.0.83
+left `REPLACED_BY_VERSION` unset in both removal hooks. The test recognizes
+that exact result on 3.0.82.2 and fails the hook check on 3.0.83 after
+verifying removal. [PMS 11.1.2](https://projects.gentoo.org/pms/9/pms.html#replacingversions-and-replacedbyversion)
 requires a defined value. Arise's [removal tests](internal/rebuild/prefix_test.go)
 require an empty string in both hooks on EAPIs 7, 8, and 9.
 

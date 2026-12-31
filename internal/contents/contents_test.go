@@ -30,3 +30,17 @@ func TestWalkDamagedInventory(t *testing.T) {
 		t.Fatalf("published partial inventory: %#v, %v", got, err)
 	}
 }
+
+func TestInPrefixKeepsOnlyPayloadNames(t *testing.T) {
+	const prefix = "/opt/dev kit"
+	const body = "dir /\ndir /opt\ndir /opt/dev kit\nobj /opt/dev kit/usr/foo bar hash 1\nsym /opt/dev kit/a -> /opt/dev kit/b 2\n"
+	got, err := InPrefix(body, prefix)
+	if err != nil || got != "obj /usr/foo bar hash 1\nsym /a -> /opt/dev kit/b 2\n" {
+		t.Fatal(got, err)
+	}
+	for _, line := range []string{"obj /opt/dev kit-other/foo hash 1", "dir /opt/dev kit/../other", "obj /opt hash 1", "malformed"} {
+		if got, err := InPrefix(body+line, prefix); err == nil || got != "" {
+			t.Fatal(got, err)
+		}
+	}
+}

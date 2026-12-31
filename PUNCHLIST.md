@@ -100,7 +100,12 @@ See the [deferred dashboard and recovery work](ROADMAP.md#deferred-beyond-0110).
   from the PMS file and directory label checks.
 
 - [ ] **Gentoo Prefix.** Run a bootstrapped unprivileged Prefix through
-  upgrades, protected configuration, unmerge, rollback and Portage handoff.
+  upgrades, protected configuration, unmerge, rollback, and Portage handoff.
+  The [temporary Prefix probe](COMPATIBILITY.md#test-a-prefix-upgrade)
+  uses host tools. Repeat it with a self-hosted toolchain and a separate
+  rescue host. Test a missing `/var`, broken Python, and detached mounts
+  with conflicting host packages. Verify the host stays unchanged through
+  repair, interruption, and rollback before enabling automated Prefix rescue.
   Mounted roots support local binaries with matching offsets. Check native
   and cross-prefix tool lookup and relocation before enabling live merges.
 

@@ -61,7 +61,50 @@ func validatePrefixTarget() error {
 	return nil
 }
 
+// An explicit backup can live elsewhere. For an in-tree database verify
+// its location before any reader follows intermediate links on the host.
+// doctor rescue does this itself to preserve independent queue findings.
+func checkMountedReadDatabase(cmd string, args []string) error {
+	switch cmd {
+	case "doctor":
+		if len(args) == 0 {
+			return nil
+		}
+		switch args[0] {
+		case "vdb", "linkage", "deps", "llvm":
+		default:
+			return nil
+		}
+	case "installed", "sets", "slots":
+	default:
+		return nil
+	}
+	root := commandStatePath("/")
+	if root == "/" {
+		return nil
+	}
+	if !filepath.IsAbs(root) {
+		return fmt.Errorf("inspect an installation with an absolute ROOT, got %q", root)
+	}
+	rel, err := filepath.Rel(root, *vdbDir)
+	if err != nil || !filepath.IsLocal(rel) {
+		return nil
+	}
+	tree, err := os.OpenRoot(root)
+	if err != nil {
+		return fmt.Errorf("cannot open target %q. Check ROOT, EPREFIX, and the mount: %w", root, err)
+	}
+	defer tree.Close()
+	if issue := rescueDatabaseIssue(tree, root, *vdbDir); issue != "" {
+		return fmt.Errorf("cannot read %q. %s", *vdbDir, issue)
+	}
+	return nil
+}
+
 func checkPrefixCommand(cmd string, args []string) error {
+	if err := checkMountedReadDatabase(cmd, args); err != nil {
+		return err
+	}
 	if targetPrefix() == "" {
 		return nil
 	}
@@ -99,8 +142,11 @@ func checkPrefixCommand(cmd string, args []string) error {
 			return nil
 		}
 	case "doctor":
-		if len(args) > 0 && (args[0] == "vdb" || args[0] == "deps" || args[0] == "linkage") {
-			return nil
+		if len(args) > 0 {
+			switch args[0] {
+			case "vdb", "deps", "linkage", "rescue", "portage", "llvm":
+				return nil
+			}
 		}
 	case "install":
 		if *resume || *autoUnmaskW || *getbinpkg || *getbinpkgOnly || *fetchOnly {

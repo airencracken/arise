@@ -144,6 +144,8 @@ at @file{/mnt/opt/gentoo}, check that the database path is
 @example
 ROOT=/mnt EPREFIX=/opt/gentoo arise info --value EROOT VDB_PATH
 ROOT=/mnt EPREFIX=/opt/gentoo arise doctor vdb
+ROOT=/mnt EPREFIX=/opt/gentoo arise doctor rescue
+ROOT=/mnt EPREFIX=/opt/gentoo arise sets @@module-rebuild
 @end example
 
 To check configuration protection, supply full paths under @env{EROOT}.

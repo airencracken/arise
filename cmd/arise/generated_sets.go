@@ -31,7 +31,7 @@ func (c *setCatalog) generated(name string) ([]string, error) {
 		}
 		return result, nil
 	case "@live-rebuild", "@module-rebuild", "@x11-module-rebuild":
-		entries, err := world.ExpandSet(name, commandEnv("ROOT", "/"), *vdbDir)
+		entries, err := world.ExpandSetForPrefix(name, commandEnv("ROOT", "/"), *vdbDir, targetPrefix())
 		if err != nil {
 			return nil, err
 		}

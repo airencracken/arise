@@ -2,9 +2,11 @@
 import argparse
 import grp
 import hashlib
+import json
 import os
 from pathlib import Path
 import pwd
+import shutil
 import subprocess
 import tempfile
 
@@ -155,26 +157,45 @@ def exercise(root, arise, portage, protected_link=False):
 		if not result.exists() or result.read_text() != version:
 			raise RuntimeError(f"wrong configuration hook result for {atom}\n{output}")
 		print("Verified", atom, "and saved pkg_config")
-	for check in ("vdb", "deps", "linkage"):
+	for check in ("vdb", "deps", "linkage", "rescue"):
 		print(run(arise, "doctor", check).strip())
+	# Keep the original ROOT-relative CONTENTS names on the detached copy.
+	# The rescue host must see the detached VDB even when the original
+	# installation and its Portage configuration are still available.
+	mount = root / "detached"
+	copy = mount / prefix.relative_to("/")
+	shutil.copytree(prefix, copy, symlinks=True)
+	detached = dict(env, ROOT=str(mount))
+	report = json.loads(subprocess.check_output([arise, "--json", "doctor", "rescue"], env=detached, cwd=root))
+	if report["eroot"] != str(copy) or report["vdb_path"] != str(copy / "var/db/pkg"):
+		raise RuntimeError(f"wrong mounted target {report}")
+	if report["records_read"] != 1 or not report["dependencies_checked"] or report["findings"]:
+		raise RuntimeError(f"unexpected detached report {report}")
+	(copy / "var/db/pkg").rename(copy / "var/db/pkg.offline")
+	result = subprocess.run([arise, "--json", "doctor", "rescue"], env=detached, cwd=root, stdout=subprocess.PIPE)
+	report = json.loads(result.stdout)
+	if result.returncode != 1 or report["records_read"] != 0 or report["dependencies_checked"] or not any(
+			f["area"] == "vdb" and f["subject"] == str(copy / "var/db/pkg") for f in report["findings"]):
+		raise RuntimeError(f"lost mounted database went unnoticed {report}")
+	print("Verified detached Prefix and missing database detection")
 	output = run(bin_dir / "emerge", "--unmerge", "=app-misc/probe-" + previous)
 	actual = [line for line in output.splitlines() if "_OK_" in line]
 	portage_version = run("python3", "-c", "import portage; print(portage.VERSION)").strip()
 	expected = [f"PRERM_OK_{previous} []", f"POSTRM_OK_{previous} []"]
-	# Record a reference-manager divergence from PMS 11.1.2 explicitly.
-	# TestPMSPrefixLifecycle requires a defined, empty value from Arise.
-	if portage_version == "3.0.82.2" and actual == ["PRERM_OK_9 [unset]", "POSTRM_OK_9 [unset]"]:
-		print(f"Portage {portage_version} differs from PMS 11.1.2, observed {actual!r}, expected {expected!r}")
-	elif actual != expected:
-		raise RuntimeError(f"wrong removal hook versions with Portage {portage_version}\n{output}")
 	for path in ("usr/share/arise/probe", f"var/db/pkg/app-misc/probe-{previous}"):
 		if (prefix / path).exists():
 			raise RuntimeError(f"unmerge left {path}")
 	if protected_link and ((etc / "arise-test.conf").readlink() != Path("arise-managed")
 			or (etc / "arise-managed").read_text() != "local\n"):
 		raise RuntimeError("unmerge changed the local link or its target")
-	print("Verified standalone unmerge")
+	print("Verified standalone unmerge removed the payload and database entry")
 	print(run(arise, "doctor", "vdb").strip())
+	# Record a reference-manager divergence from PMS 11.1.2 explicitly.
+	# TestPMSPrefixLifecycle requires a defined, empty value from Arise.
+	if portage_version == "3.0.82.2" and actual == ["PRERM_OK_9 [unset]", "POSTRM_OK_9 [unset]"]:
+		print(f"Portage {portage_version} differs from PMS 11.1.2, observed {actual!r}, expected {expected!r}")
+	elif actual != expected:
+		raise RuntimeError(f"wrong removal hook versions with Portage {portage_version}\n{output}")
 
 
 if __name__ == "__main__":

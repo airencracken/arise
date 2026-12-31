@@ -14,7 +14,9 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"syscall"
 
+	"github.com/airencracken/arise/internal/contents"
 	"github.com/airencracken/arise/internal/vdb"
 	"github.com/airencracken/gentooling"
 )
@@ -312,15 +314,14 @@ func parseLDDMissing(output string) []string {
 // A missing registry is normal on fresh installations. Inferring preservation
 // from a versioned filename would select ordinary packages for reinstall.
 func RegisteredLibraries(root string) ([]PreservedLib, error) {
-	libs, _, err := scanPreservedRegistry(root, filepath.Join(root, "var/lib/portage/preserved_libs_registry"))
+	libs, _, err := scanRegistry(root, "")
 	return libs, err
 }
 
 // ScanPreservedLibs includes heuristic candidates when the registry is
 // missing. Only RegisteredLibraries is suitable for reporting or rebuilding.
 func ScanPreservedLibs(root string) ([]PreservedLib, error) {
-	registryPath := filepath.Join(root, "var/lib/portage/preserved_libs_registry")
-	if registered, found, err := scanPreservedRegistry(root, registryPath); found || err != nil {
+	if registered, found, err := scanRegistry(root, ""); found || err != nil {
 		return registered, err
 	}
 
@@ -354,13 +355,23 @@ func ScanPreservedLibs(root string) ([]PreservedLib, error) {
 	return preserved, nil
 }
 
-func scanPreservedRegistry(root, path string) ([]PreservedLib, bool, error) {
-	_, statErr := os.Stat(path)
+func scanRegistry(root, prefix string) ([]PreservedLib, bool, error) {
+	tree, err := os.OpenRoot(filepath.Join(root, prefix))
+	if err != nil {
+		return nil, false, err
+	}
+	defer tree.Close()
+	const name = "var/lib/portage/preserved_libs_registry"
+	path := filepath.Join(tree.Name(), name)
+	info, statErr := tree.Lstat(name)
 	if os.IsNotExist(statErr) {
 		return nil, false, nil
 	}
 	if statErr != nil {
 		return nil, true, fmt.Errorf("could not inspect preserved library registry %q: %w", path, statErr)
+	}
+	if !info.Mode().IsRegular() {
+		return nil, true, fmt.Errorf("expected a regular preserved library registry at %q", path)
 	}
 	records, err := gentooling.ReadPreservedLibraries(context.Background(), root, path)
 	if err != nil {
@@ -373,11 +384,15 @@ func scanPreservedRegistry(root, path string) ([]PreservedLib, bool, error) {
 			if seen[fullPath] {
 				continue
 			}
-			if _, err := os.Lstat(fullPath); err != nil {
+			rel, err := filepath.Rel(tree.Name(), fullPath)
+			if err != nil || !filepath.IsLocal(rel) {
+				return nil, true, fmt.Errorf("preserved library %q outside %q", fullPath, tree.Name())
+			}
+			if _, err := tree.Lstat(rel); err != nil {
 				continue
 			}
 			seen[fullPath] = true
-			soname, err := elfSoname(fullPath)
+			soname, err := rootedSoname(tree, rel)
 			if err != nil || soname == "" {
 				soname = sonameFromPath(fullPath)
 			}
@@ -411,7 +426,19 @@ func isPreservedCandidate(path string) bool {
 	return false
 }
 
-// elfSoname reads the SONAME from an ELF shared library using readelf.
+func rootedSoname(tree *os.Root, rel string) (string, error) {
+	f, err := tree.OpenFile(rel, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	obj, err := elf.NewFile(f)
+	if err != nil {
+		return "", err
+	}
+	return objectSoname(obj)
+}
+
 func elfSoname(path string) (string, error) {
 	f, err := elf.Open(path)
 	if err != nil {
@@ -423,6 +450,10 @@ func elfSoname(path string) (string, error) {
 		}
 	}()
 
+	return objectSoname(f)
+}
+
+func objectSoname(f *elf.File) (string, error) {
 	if f.Type != elf.ET_DYN {
 		return "", fmt.Errorf("file is not a shared library")
 	}
@@ -561,18 +592,10 @@ func vdbContentsMap(vdbRoot string) (map[string]string, error) {
 			}
 
 			pkgKey := category + "/" + pkg.Name()
-			sc := bufio.NewScanner(strings.NewReader(string(data)))
-			for sc.Scan() {
-				line := sc.Text()
-				if !strings.HasPrefix(line, "obj ") && !strings.HasPrefix(line, "sym ") {
-					continue
+			for line := range strings.SplitSeq(string(data), "\n") {
+				if e, ok := contents.ParseLine(line); ok && (e.Type == "obj" || e.Type == "sym") && filepath.Clean(e.Path) == e.Path {
+					m[e.Path] = pkgKey
 				}
-				parts := strings.Fields(line)
-				if len(parts) < 2 {
-					continue
-				}
-				filePath := parts[1]
-				m[filePath] = pkgKey
 			}
 		}
 	}
@@ -806,7 +829,17 @@ func ReverseELFRemovalClosure(vdbRoot, seed string) ([]string, error) {
 // Portage's preserve-libs registry. General missing-library detection belongs
 // to RevdepRebuild and must not expand @preserved-rebuild.
 func RebuildNeeded(root, vdbRoot string) ([]string, error) {
-	reasons, err := RebuildReasons(root, vdbRoot)
+	return RebuildNeededForPrefix(root, vdbRoot, "")
+}
+
+// RebuildNeededForPrefix reads the registry under EROOT. Both registry and
+// VDB file names already include the offset from ROOT.
+func RebuildNeededForPrefix(root, vdbRoot, prefix string) ([]string, error) {
+	libs, _, err := scanRegistry(root, prefix)
+	if err != nil {
+		return nil, err
+	}
+	reasons, err := rebuildReasonsFor(root, vdbRoot, prefix, libs)
 	if err != nil {
 		return nil, err
 	}
@@ -835,6 +868,10 @@ func RebuildReasons(root, vdbRoot string) ([]RebuildReason, error) {
 
 // RebuildReasonsFor uses the same registry snapshot as the caller's report.
 func RebuildReasonsFor(root, vdbRoot string, preserved []PreservedLib) ([]RebuildReason, error) {
+	return rebuildReasonsFor(root, vdbRoot, "", preserved)
+}
+
+func rebuildReasonsFor(root, vdbRoot, prefix string, preserved []PreservedLib) ([]RebuildReason, error) {
 	seen := make(map[string]bool)
 	var reasons []RebuildReason
 	add := func(reason RebuildReason) {
@@ -848,6 +885,11 @@ func RebuildReasonsFor(root, vdbRoot string, preserved []PreservedLib) ([]Rebuil
 	// Rebuild consumers of preserved libraries. The package recorded as owner
 	// supplied the old object and is not itself evidence of a broken consumer.
 	if len(preserved) > 0 {
+		tree, err := os.OpenRoot(filepath.Join(root, prefix))
+		if err != nil {
+			return nil, err
+		}
+		defer tree.Close()
 		contentsMap, cerr := vdbContentsMap(vdbRoot)
 		if cerr != nil {
 			return nil, fmt.Errorf("could not read installed package database contents: %w", cerr)
@@ -864,10 +906,11 @@ func RebuildReasonsFor(root, vdbRoot string, preserved []PreservedLib) ([]Rebuil
 			if preservedPaths[fullPath] {
 				continue
 			}
-			if !isELF(fullPath) {
-				continue
+			rel, ok := strings.CutPrefix(filePath, prefix+"/")
+			if !ok {
+				return nil, fmt.Errorf("%s owns %q outside EPREFIX %q", pkgKey, filePath, prefix)
 			}
-			needed, err := elfNeededLibraries(fullPath)
+			needed, err := rootedNeeded(tree, rel)
 			if err != nil {
 				continue
 			}
@@ -1008,6 +1051,23 @@ func isELF(path string) bool {
 		return false
 	}
 	return magic[0] == 0x7f && magic[1] == 'E' && magic[2] == 'L' && magic[3] == 'F'
+}
+
+func rootedNeeded(tree *os.Root, rel string) ([]string, error) {
+	f, err := tree.OpenFile(rel, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	var magic [4]byte
+	if _, err := f.ReadAt(magic[:], 0); err != nil || string(magic[:]) != "\x7fELF" {
+		return nil, nil
+	}
+	obj, err := elf.NewFile(f)
+	if err != nil {
+		return nil, err
+	}
+	return obj.ImportedLibraries()
 }
 
 // elfNeededLibraries extracts NEEDED library names from an ELF binary

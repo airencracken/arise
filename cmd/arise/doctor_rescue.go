@@ -31,8 +31,11 @@ func (f rescueFinding) manualReview() bool {
 }
 
 type rescueReport struct {
+	prefix              string
 	dependencies        []planvalidate.Violation
 	Schema              int                             `json:"schema"`
+	ERoot               string                          `json:"eroot,omitempty"`
+	VDBPath             string                          `json:"vdb_path,omitempty"`
 	Records             int                             `json:"records_read"`
 	DependenciesChecked bool                            `json:"dependencies_checked"`
 	Findings            []rescueFinding                 `json:"findings"`
@@ -52,10 +55,18 @@ func (r rescueReport) manualOnly() bool {
 // A Portage-only system may have no profile, repository or working runtime.
 // Keep every check on the same inventory and never execute target programs.
 func diagnoseRescue(ctx context.Context, root, db string) (rescueReport, error) {
-	r := rescueReport{Schema: 1, Findings: []rescueFinding{}}
+	return diagnoseRescuePrefix(ctx, root, db, "")
+}
+
+func diagnoseRescuePrefix(ctx context.Context, root, db, prefix string) (rescueReport, error) {
+	r := rescueReport{prefix: prefix, Schema: 1, Findings: []rescueFinding{}}
+	if !filepath.IsAbs(root) {
+		return r, fmt.Errorf("inspect an installation with an absolute ROOT, got %q", root)
+	}
 	tree, err := os.OpenRoot(root)
 	if err != nil {
-		return r, err
+		r.Findings = append(r.Findings, rescueFinding{"vdb", root, fmt.Sprintf("Cannot open target. Check ROOT, EPREFIX, and the mount (%v).", err), "arise info --value EROOT VDB_PATH"})
+		return r, nil
 	}
 	defer tree.Close()
 	if err := ctx.Err(); err != nil {
@@ -84,7 +95,15 @@ func diagnoseRescue(ctx context.Context, root, db string) (rescueReport, error) 
 	for _, f := range records.Findings {
 		r.Findings = append(r.Findings, rescueFinding{"vdb", f.Path, f.Message, "arise doctor vdb"})
 	}
-	r.DependenciesChecked = len(r.Findings) == 0
+	if prefix != "" {
+		for i := range pkgs {
+			pkg := &pkgs[i]
+			pkg.Contents, err = contents.InPrefix(pkg.Contents, prefix)
+			if err != nil {
+				r.Findings = append(r.Findings, rescueFinding{"vdb", filepath.Join(db, pkg.CPV(), "CONTENTS"), err.Error(), "arise doctor vdb"})
+			}
+		}
+	}
 	r.inspectPortageQueue(tree)
 	r.inspectLaunchers(tree, pkgs)
 	for _, pkg := range pkgs {
@@ -95,6 +114,13 @@ func diagnoseRescue(ctx context.Context, root, db string) (rescueReport, error) 
 	}
 	if err := r.inspectLinkage(ctx, tree, db, pkgs); err != nil {
 		return r, err
+	}
+	r.DependenciesChecked = true
+	for _, finding := range r.Findings {
+		if finding.Area == "vdb" {
+			r.DependenciesChecked = false
+			break
+		}
 	}
 	if r.DependenciesChecked {
 		state := planadapter.InstalledState(pkgs)
@@ -112,8 +138,8 @@ func diagnoseRescue(ctx context.Context, root, db string) (rescueReport, error) 
 func rescueDatabaseIssue(tree *os.Root, root, db string) string {
 	var info os.FileInfo
 	var err error
-	if filepath.Clean(db) == filepath.Join(root, "var/db/pkg") {
-		info, err = tree.Lstat("var/db/pkg")
+	if rel, e := filepath.Rel(root, db); e == nil && filepath.IsLocal(rel) {
+		info, err = tree.Lstat(rel)
 	} else {
 		// An explicit --vdb-dir can name an independent backup.
 		info, err = os.Lstat(db)
@@ -143,7 +169,11 @@ func (r *rescueReport) inspectLaunchers(tree *os.Root, pkgs []vdb.Package) {
 		if strings.HasPrefix(issue.Package, "dev-lang/python-3.") {
 			area = "python"
 		}
-		r.Findings = append(r.Findings, rescueFinding{area, issue.Package, issue.Problem, "arise rescue launchers"})
+		next := "arise rescue launchers"
+		if r.prefix != "" {
+			next = "arise installed --check =" + issue.Package
+		}
+		r.Findings = append(r.Findings, rescueFinding{area, issue.Package, issue.Problem, next})
 	}
 }
 
@@ -157,7 +187,10 @@ func (r *rescueReport) inspectRuntime(tree *os.Root, root string, pkg vdb.Packag
 	case "sys-apps/portage", "dev-lang/perl", "sys-devel/gcc", "sys-libs/glibc":
 		r.inspectPortageFiles(tree, pkg)
 	}
-	const next = "arise python-cleaner --check"
+	next := "arise python-cleaner --check"
+	if r.prefix != "" {
+		next = "arise installed --check " + pkg.CP()
+	}
 	if pkg.CP() == "dev-lang/python" && !strings.Contains(pkg.Slot, "/") && !strings.Contains(pkg.Contents, " /usr/bin/python"+pkg.Slot+" ") {
 		name := "usr/bin/python" + pkg.Slot
 		if info, err := tree.Stat(name); err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0111 == 0 {
@@ -198,7 +231,8 @@ func (r *rescueReport) inspectPortageFiles(tree *os.Root, pkg vdb.Package) {
 }
 
 func runRescueDoctor(w io.Writer, root, db string, machine bool) int {
-	r, err := diagnoseRescue(commandContext, root, db)
+	r, err := diagnoseRescuePrefix(commandContext, root, db, targetPrefix())
+	r.ERoot, r.VDBPath = root, db
 	if err == nil && machine {
 		err = json.NewEncoder(w).Encode(r)
 	} else if err == nil {

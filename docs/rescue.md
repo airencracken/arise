@@ -126,14 +126,30 @@ ROOT=/mnt/gentoo PORTAGE_CONFIGROOT=/mnt/gentoo arise --json doctor portage
 
 On a running system omit the two environment assignments.
 
+For a mounted Gentoo Prefix, set the path inside the target separately.
+These examples use a Prefix installed at `/mnt/gentoo/opt/gentoo`.
+Use a build with Prefix rescue support from master.
+
+```sh
+ROOT=/mnt/gentoo EPREFIX=/opt/gentoo arise info --value EROOT VDB_PATH
+ROOT=/mnt/gentoo EPREFIX=/opt/gentoo arise doctor rescue
+ROOT=/mnt/gentoo EPREFIX=/opt/gentoo arise --json doctor portage
+```
+
+Check that the database is under the intended Prefix. If a mount or database
+is missing, preserve any pending Portage work and mount the missing filesystems
+before retrying. An unavailable dependency check cannot establish a clean
+system. Keep the same environment for every follow-up command. Automated
+rescue plans remain unavailable for a Prefix.
+
 - `arise doctor health` includes the checks below in one installed-package
   scan. It also checks operation journal headers, saved Arise progress,
   build space, and pending `._cfg` files under `/etc`. Start with the
   first suggested check. A running job can have both a journal and a
   checkpoint. Let it finish before attempting recovery. Use `--verbose`
   for every finding. Exit 0 means these checks found nothing, and exit 1
-  means a finding or a failed inspection. For Gentoo Prefix, use the
-  separate `doctor vdb`, `doctor deps`, and `doctor linkage` checks.
+  means a finding or a failed inspection. For Gentoo Prefix, use
+  `doctor rescue` and the focused checks it suggests.
 - `arise --verbose history transactions --limit 1` shows the last recorded
   Arise run and which package completions it recorded. An `open` run has
   no recorded finish. The process may still be running, or the log may

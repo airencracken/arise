@@ -299,15 +299,20 @@ func PreservedRebuild(root, vdbRoot string) ([]string, error) {
 
 // ExpandSet expands a set name into its atom list.
 func ExpandSet(setName, root, vdbRoot string) ([]string, error) {
+	return ExpandSetForPrefix(setName, root, vdbRoot, "")
+}
+
+// ExpandSetForPrefix keeps ROOT and the normalized Prefix offset separate.
+func ExpandSetForPrefix(setName, root, vdbRoot, prefix string) ([]string, error) {
 	switch setName {
 	case "@module-rebuild":
-		return expandModuleRebuild(vdbRoot)
+		return moduleRebuild(vdbRoot, prefix)
 	case "@live-rebuild":
 		return expandLiveRebuild(vdbRoot)
 	case "@x11-module-rebuild":
-		return expandX11ModuleRebuild(vdbRoot)
+		return x11ModuleRebuild(vdbRoot, prefix)
 	case "@preserved-rebuild":
-		return PreservedRebuild(root, vdbRoot)
+		return preserved.RebuildNeededForPrefix(root, vdbRoot, prefix)
 	default:
 		return nil, fmt.Errorf("world: unknown package set %q", setName)
 	}
@@ -316,15 +321,28 @@ func ExpandSet(setName, root, vdbRoot string) ([]string, error) {
 // expandModuleRebuild finds installed out-of-tree kernel-module packages from
 // VDB ownership and inherited-eclass evidence.
 func expandModuleRebuild(vdbRoot string) ([]string, error) {
-	inventory, err := gentooling.ReadInstalledKernelModules(context.Background(), gentooling.SystemPaths{VDB: vdbRoot},
-		gentooling.InstalledKernelModuleOptions{Integrity: gentooling.RequireComplete})
+	return moduleRebuild(vdbRoot, "")
+}
+
+func moduleRebuild(vdbRoot, prefix string) ([]string, error) {
+	installed, err := gentooling.ReadInstalled(context.Background(), gentooling.SystemPaths{VDB: vdbRoot}, gentooling.InstalledOptions{Integrity: gentooling.RequireComplete, IncludeContents: true})
 	if err != nil {
-		if len(inventory.Issues) > 0 {
-			issue := inventory.Issues[0]
+		if len(installed.Issues) > 0 {
+			issue := installed.Issues[0]
 			return nil, fmt.Errorf("cannot plan @module-rebuild from an incomplete installed database. %s at %q. Run arise doctor vdb before retrying: %w", issue.Message, issue.Path, err)
 		}
 		return nil, fmt.Errorf("world: could not determine module-rebuild packages: %w", err)
 	}
+	if prefix != "" {
+		for i := range installed.Packages {
+			pkg := &installed.Packages[i]
+			pkg.Contents, err = contents.InPrefix(pkg.Contents, prefix)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", pkg.ID.CPV(), err)
+			}
+		}
+	}
+	inventory := gentooling.ClassifyInstalledKernelModules(installed, "")
 	atoms := make([]string, 0, len(inventory.Packages))
 	for _, pkg := range inventory.Packages {
 		atoms = append(atoms, pkg.Package.CPV())
@@ -336,6 +354,10 @@ func expandModuleRebuild(vdbRoot string) ([]string, error) {
 // Match recorded owners across all categories and slots. The X server
 // owns the same directory and must not be included in the driver rebuild.
 func expandX11ModuleRebuild(vdbRoot string) ([]string, error) {
+	return x11ModuleRebuild(vdbRoot, "")
+}
+
+func x11ModuleRebuild(vdbRoot, prefix string) ([]string, error) {
 	if _, err := os.Stat(vdbRoot); os.IsNotExist(err) {
 		return nil, nil
 	}
@@ -378,10 +400,10 @@ func expandX11ModuleRebuild(vdbRoot string) ([]string, error) {
 			if e.Type != "dir" && e.Type != "obj" && e.Type != "sym" {
 				continue
 			}
-			if e.Path == "/usr/bin/Xorg" {
+			if e.Path == prefix+"/usr/bin/Xorg" {
 				server = true
 			}
-			if path, ok := strings.CutPrefix(e.Path, "/usr/"); ok {
+			if path, ok := strings.CutPrefix(e.Path, prefix+"/usr/"); ok {
 				lib, tail, _ := strings.Cut(path, "/")
 				switch lib {
 				case "lib", "lib32", "lib64", "libx32":

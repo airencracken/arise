@@ -120,3 +120,33 @@ func ValidDigest(s string) bool {
 	_, err := hex.Decode(digest[:], []byte(s))
 	return err == nil
 }
+
+// InPrefix returns an inspection copy with paths relative to EROOT. Only
+// directory records for the prefix and its ancestors may be skipped. Never
+// rewrite the installed VDB, symlink targets, or unrelated path fragments.
+func InPrefix(text, prefix string) (string, error) {
+	if prefix == "" {
+		return text, nil
+	}
+	var out strings.Builder
+	for line := range strings.SplitSeq(text, "\n") {
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		e, ok := ParseLine(line)
+		if !ok || e.Path != filepath.Clean(e.Path) {
+			return "", fmt.Errorf("invalid CONTENTS path in EPREFIX %q", prefix)
+		}
+		if e.Type == "dir" && (e.Path == "/" || e.Path == prefix || strings.HasPrefix(prefix, e.Path+"/")) {
+			continue
+		}
+		if !strings.HasPrefix(e.Path, prefix+"/") {
+			return "", fmt.Errorf("recorded path %q outside EPREFIX %q", e.Path, prefix)
+		}
+		out.WriteString(e.Type)
+		out.WriteByte(' ')
+		out.WriteString(line[strings.IndexByte(line, '/')+len(prefix):])
+		out.WriteByte('\n')
+	}
+	return out.String(), nil
+}

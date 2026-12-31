@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"flag"
 	"os"
 	"os/exec"
@@ -347,4 +348,104 @@ func TestPrefixProtectionQueries(t *testing.T) {
 	run(1, "", "info", "--is-protected", keep)
 	write("ARCH=amd64\n")
 	run(0, "", "info", "--is-protected", keep)
+}
+
+func TestMountedPrefixDiagnostics(t *testing.T) {
+	root := t.TempDir()
+	const prefix = "/opt/dev kit"
+	target := filepath.Join(root, prefix)
+	write := func(file, body string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(file), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(body), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run := func(code int, args ...string) string {
+		t.Helper()
+		cmd := exec.CommandContext(t.Context(), os.Args[0], append([]string{"-test.run=^TestPrefixProcess$", "--"}, args...)...)
+		cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + root, "ROOT=" + root, "EPREFIX=" + prefix, "NO_COLOR=1", "ARISE_TEST_PREFIX_PROCESS=1"}
+		out, _ := cmd.CombinedOutput()
+		if cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != code {
+			t.Errorf("%v expected %d: %s", args, code, out)
+		}
+		return string(out)
+	}
+	write(filepath.Join(target, "etc/portage/make.conf"), "ARCH=amd64\n")
+	write(filepath.Join(root, "usr/bin/perl"), "outside\n")
+	write(filepath.Join(root, "var/cache/edb/mtimedb"), "invalid outside queue")
+	db := filepath.Join(target, "var/db/pkg")
+	for cpv, path := range map[string]string{"dev-lang/perl-5.40": "/usr/bin/perl", "cat/driver-1": "/usr/lib64/xorg/modules/input/test.so", "cat/kernel-1": "/lib/modules/6.15/extra/driver.ko.zst"} {
+		for key, body := range map[string]string{"EAPI": "8", "SLOT": "0", "repository": "gentoo", "EPREFIX": prefix, "CONTENTS": "dir /opt\nobj " + prefix + path + " 49f68a5c8493ec2c0bf489821c21fc3b 0\n"} {
+			write(filepath.Join(db, cpv, key), body)
+		}
+	}
+	for set, atom := range map[string]string{"@x11-module-rebuild": "cat/driver:0", "@module-rebuild": "cat/kernel:0"} {
+		if out := run(0, "sets", set); !strings.Contains(out, atom) {
+			t.Errorf("%s: %s", set, out)
+		}
+	}
+	if out := run(1, "--json", "doctor", "rescue"); !strings.Contains(out, "dev-lang/perl-5.40") || strings.Contains(out, "mtimedb") {
+		t.Errorf("wrong root: %s", out)
+	}
+	if out := run(1, "doctor", "rescue"); strings.Contains(out, "arise rescue plan") || !strings.Contains(out, "Gentoo Prefix") || !strings.Contains(out, "installed --check") {
+		t.Error(out)
+	}
+	write(filepath.Join(target, "usr/bin/perl"), "inside\n")
+	if out := run(0, "doctor", "rescue"); !strings.Contains(out, target) || !strings.Contains(out, db) {
+		t.Error(out)
+	}
+	var report map[string]any
+	if out := run(0, "--json", "doctor", "rescue"); json.Unmarshal([]byte(out), &report) != nil || report["eroot"] != target || report["vdb_path"] != db {
+		t.Error(out)
+	}
+	write(filepath.Join(db, "cat/driver-1/NEEDED.ELF.2"), "X86_64;/opt/dev kit-other/bin/example;;;;x86_64\n")
+	if out := run(1, "doctor", "linkage"); !strings.Contains(out, "outside EPREFIX") {
+		t.Error(out)
+	}
+	write(filepath.Join(target, "var/cache/edb/mtimedb"), `{"resume":{"mergelist":[["ebuild","/","cat/driver-1","merge"]]}}`)
+	if err := os.Rename(db, db+".saved"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("missing", db); err != nil {
+		t.Fatal(err)
+	}
+	if out := run(1, "--json", "doctor", "rescue"); !strings.Contains(out, `"area":"vdb"`) || !strings.Contains(out, `"area":"portage"`) || !strings.Contains(out, `"dependencies_checked":false`) {
+		t.Error(out)
+	}
+}
+
+func TestDetachedRootRedirectedVDB(t *testing.T) {
+	for _, prefix := range []string{"", "/opt/gentoo"} {
+		t.Run("prefix="+prefix, func(t *testing.T) {
+			root := t.TempDir()
+			target := filepath.Join(root, prefix)
+			if err := os.MkdirAll(target, 0755); err != nil {
+				t.Fatal(err)
+			}
+			outside := t.TempDir()
+			record := filepath.Join(outside, "db/pkg/cat/decoy-1")
+			if err := os.MkdirAll(record, 0755); err != nil {
+				t.Fatal(err)
+			}
+			for key, value := range map[string]string{"SLOT": "0", "EAPI": "8", "repository": "gentoo", "CONTENTS": "dir /usr\n"} {
+				if err := os.WriteFile(filepath.Join(record, key), []byte(value), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := os.Symlink(outside, filepath.Join(target, "var")); err != nil {
+				t.Fatal(err)
+			}
+			for _, args := range [][]string{{"doctor", "vdb"}, {"doctor", "linkage"}, {"installed", "--best", "cat/decoy"}, {"sets", "@installed"}, {"--json", "doctor", "rescue"}} {
+				cmd := exec.CommandContext(t.Context(), os.Args[0], append([]string{"-test.run=^TestPrefixProcess$", "--"}, args...)...)
+				cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + root, "ROOT=" + root, "EPREFIX=" + prefix, "NO_COLOR=1", "ARISE_TEST_PREFIX_PROCESS=1"}
+				b, err := cmd.CombinedOutput()
+				if err == nil || strings.Contains(string(b), "decoy-1") || !strings.Contains(string(b), "installed database") {
+					t.Errorf("%v: %s %v", args, b, err)
+				}
+			}
+		})
+	}
 }
