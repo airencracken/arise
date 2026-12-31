@@ -36,6 +36,10 @@ class SiteTests(unittest.TestCase):
 	def setUpClass(cls):
 		cls.pages = {p.name: Page(p) for p in OUT.glob("*.html")}
 
+	def test_related_tools(self):
+		for name in ("awaken", "maize", "gentooling"):
+			self.assertIn("https://github.com/airencracken/" + name, self.pages["index.html"].links)
+
 	def test_dashboard_review(self):
 		home = self.pages["index.html"]
 		self.assertIn("dashboard.html#review-pending-changes", home.links)
