@@ -265,3 +265,68 @@ func TestGitRescueLongerChain(t *testing.T) {
 		t.Fatal(p, err)
 	}
 }
+
+func TestGitRescuePrefersFewerInstalls(t *testing.T) {
+	f := gitTestFixture(t)
+	short := f.commit(3, "")
+	f.commit(2, "")
+	shared := f.commit(4, "BDEPEND=\">=cat/tool-3\"\n")
+	head := f.commit(5, "BDEPEND=\">=cat/tool-4\"\n")
+	// A backport leaves 2 newer in Git than 3. Trying that branch first
+	// finds 2 -> 3 -> 4 -> 5 before the shorter 3 -> 4 -> 5.
+	target, err := atom.ParsePackageAtom("=cat/tool-5")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, effort := range []effortBudget{deepSearch, exhaustiveSearch} {
+		p, err := previewGitUpgrade(withEffort(t.Context(), effort), target, 10, time.Minute, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(p.Steps) != 3 || p.Steps[0].Inputs.Commit != short || p.Steps[1].Inputs.Commit != shared || p.Steps[2].Inputs.Commit != head {
+			t.Fatalf("%s chose %+v", effort.name, p)
+		}
+	}
+}
+
+func TestGitRescueLimitsLongPaths(t *testing.T) {
+	f := gitTestFixture(t)
+	f.commit(2, "")
+	for version := 3; version <= 7; version++ {
+		f.commit(version, fmt.Sprintf("BDEPEND=\">=cat/tool-%d\"\n", version-1))
+		if version == 6 || version == 7 {
+			target, err := atom.ParsePackageAtom(fmt.Sprintf("=cat/tool-%d", version))
+			if err != nil {
+				t.Fatal(err)
+			}
+			p, err := previewGitUpgrade(withEffort(t.Context(), exhaustiveSearch), target, 10, time.Minute, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if version == 7 {
+				if len(p.Steps) != 0 || p.Status != "no-path" {
+					t.Fatal("returned a partial or over-budget route", p)
+				}
+				continue
+			}
+			if len(p.Steps) != 5 {
+				t.Fatal("expected all five stages", p)
+			}
+			for i, step := range p.Steps {
+				if step.Target != fmt.Sprintf("=cat/tool-%d::gentoo", i+2) {
+					t.Fatal("unexpected stage", step)
+				}
+			}
+		}
+	}
+}
+
+func TestGitRescueExactBootstrap(t *testing.T) {
+	f := gitTestFixture(t)
+	f.commit(2, "")
+	f.commit(3, "BDEPEND=\"=cat/tool-2\"\n")
+	p := f.preview(0, "=cat/tool-3")
+	if len(p.Steps) != 2 || p.Steps[0].Target != "=cat/tool-2::gentoo" {
+		t.Fatal(p)
+	}
+}

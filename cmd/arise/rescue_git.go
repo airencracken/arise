@@ -187,6 +187,14 @@ func (p gitPreview) text() string {
 	return b.String()
 }
 
+// Each trial changes only the target package. Keep just its projected node
+// for the next round instead of retaining a full inventory per branch.
+type gitBranch struct {
+	steps   []gitStep
+	node    *graph.PkgNode
+	version *atom.Version
+}
+
 type gitPlanner struct {
 	ctx        context.Context
 	cfg        resolve.ResolveConfig
@@ -198,6 +206,7 @@ type gitPlanner struct {
 	budget     effortBudget
 	report     *gitPreview
 	candidates []*githistory.Recipe
+	queue      []gitBranch
 	seen       map[string]bool
 }
 
@@ -242,7 +251,7 @@ func previewGitUpgrade(ctx context.Context, target *atom.Atom, count int, timeou
 		s.escalate()
 	}
 	if len(p.Steps) == 0 && s.budget.stages > 2 {
-		s.longerPaths(s.nodes, nil, s.old)
+		s.longerPaths()
 		if p.Attempts >= s.budget.attempts {
 			p.Search.Stop = "attempt-limit"
 		}
@@ -405,36 +414,30 @@ func (s *gitPlanner) path(nodes graph.ResolverNodes, prefix []gitStep, mid *gith
 		return true
 	}
 	s.report.reject("Return from " + mid.Record.CPV() + " to HEAD failed: " + previewBlocker(err))
-	if len(prefix) > 0 && len(prefix)+2 < s.budget.stages {
+	// Auto can still escalate after the first pass over history.
+	if len(prefix)+2 < s.budget.stages || (len(prefix) == 0 && effortFor(s.ctx).adaptive) {
 		v, _ := atom.ParseVersion(mid.Record.Version)
-		return s.longerPaths(next, append(prefix, step), v)
+		s.queue = append(s.queue, gitBranch{append(slices.Clone(prefix), step), next[s.target.CP()], v})
 	}
 	return false
 }
 
-func (s *gitPlanner) longerPaths(nodes graph.ResolverNodes, prefix []gitStep, installed *atom.Version) bool {
-	for _, mid := range s.candidates {
-		if s.ctx.Err() != nil || s.report.Attempts >= s.budget.attempts {
-			return false
-		}
-		v, _ := atom.ParseVersion(mid.Record.Version)
-		if v.Compare(installed) <= 0 {
-			continue
-		}
-		if len(prefix) > 0 {
-			if s.path(nodes, prefix, mid) {
-				return true
+// Breadth-first order minimizes installations among the candidates examined
+// within budget. Preserve Git order as the tiebreaker for equal-length paths.
+func (s *gitPlanner) longerPaths() {
+	nodes := maps.Clone(s.nodes)
+	for len(s.queue) != 0 {
+		branch := s.queue[0]
+		s.queue = s.queue[1:]
+		nodes[s.target.CP()] = branch.node
+		for _, mid := range s.candidates {
+			if s.ctx.Err() != nil || s.report.Attempts >= s.budget.attempts {
+				return
 			}
-			continue
-		}
-		first, audit, err := s.trial(nodes, mid)
-		if err != nil {
-			continue
-		}
-		next, err := projectRepair(nodes, audit)
-		if err == nil && s.longerPaths(next, []gitStep{first}, v) {
-			return true
+			v, _ := atom.ParseVersion(mid.Record.Version)
+			if v.Compare(branch.version) > 0 && s.path(nodes, branch.steps, mid) {
+				return
+			}
 		}
 	}
-	return false
 }

@@ -119,8 +119,14 @@ solver. A failed return leaves the stage list empty.
   reads the local mirror directly. Arise never substitutes the mirror's tip.
 * Use `--effort quick` to test the direct path alone. Normal allows two
   stages, deep three, and exhaustive five. Auto starts at normal and can
-  extend to deep. All stages must upgrade the same package in the same
+  extend to deep. Arise tries fewer installs first, preserving Git search
+  order for ties. A recent backport can otherwise add an unnecessary build.
+  The search is bounded by the commits, candidate count, attempts, and time
+  available. All stages must upgrade the same package in the same
   slot and repository. Other dependencies must already be installed.
+  A package can use its outgoing version to build its own replacement.
+  For example, version 5 can require exactly 4 in `BDEPEND`. A runtime
+  requirement for 4 would still prevent that same-slot upgrade.
 * Dynamic ebuilds need a committed `metadata/md5-cache` entry matching
   the ebuild and its eclasses. Without one, Arise accepts only simple
   literal metadata assignments and comments. Selected distfiles must
