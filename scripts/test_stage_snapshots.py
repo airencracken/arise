@@ -58,6 +58,21 @@ class SnapshotsTest(unittest.TestCase):
             with self.subTest(output=bad), self.assertRaises(RuntimeError):
                 parse(bad)
 
+    def test_installer_checks_do_not_use_portage_as_the_oracle(self):
+        verify = host["verify_install_tools"]
+        tools = ["app-eselect/eselect-pinentry-0.7.5", "sys-apps/shadow-4.20.5"]
+        account = "acct-group/root-0-r2"
+        probe = dict(arise=tools, emerge=[], explicit=tools[::-1], account=tools,
+                     recorded_account=[], changed_accounts=["=" + account])
+        verify(tools, probe)
+        for changes in (dict(arise=tools[:1]), dict(account=[]), dict(arise=tools + [account]),
+                        dict(recorded_account=tools), dict(changed_accounts=[]), dict(explicit=tools * 2)):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                verify(tools, dict(probe, **changes))
+        # Even complete agreement cannot excuse skipping the installer.
+        with self.assertRaises(ValueError):
+            verify([], dict(probe, arise=[], account=[], explicit=[]))
+
     def test_boot_requires_the_expected_transition_and_comparison(self):
         old, new = host["VERSIONS"]
         lines = ["LAB boot 33b51cfd-46dc-431c-ad11-104dffde8058", "LAB snapshot " + host["DATES"][1],
@@ -66,6 +81,8 @@ class SnapshotsTest(unittest.TestCase):
         log = "\r\n".join(lines)
         verify = host["verify"]
         self.assertEqual(verify(log, "systemd", 3)["world"], ["sys-apps/demo-2"])
+        with self.assertRaisesRegex(ValueError, "pinentry"):
+            verify(log.replace("systemd", "openrc"), "openrc", 3)
         for line in lines:
             with self.subTest(missing=line), self.assertRaises((ValueError, RuntimeError)):
                 verify(log.replace(line, ""), "systemd", 3)

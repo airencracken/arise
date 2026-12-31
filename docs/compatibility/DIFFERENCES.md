@@ -15,29 +15,50 @@ plan. These are update policy differences outside the PMS.
 
 | amd64 stage | Arise | emerge | Only in emerge |
 | --- | ---: | ---: | --- |
-| 6 September, OpenRC, merged-usr | 143 | 144 | One install-time tool upgrade |
+| 6 September, OpenRC, merged-usr | 144 | 144 | None |
 | 31 December, OpenRC, split-usr | 9 | 11 | Two downgrades |
 | 31 December, systemd, merged-usr | 9 | 11 | Two downgrades |
 
-On the September stage, `app-crypt/pinentry-1.3.3` was staying installed.
-Its `IDEPEND` required `>=app-eselect/eselect-pinentry-0.7.4`, which the
-installed version satisfied. Portage 3.0.81.3 followed that dependency and
-selected 0.7.5. Arise checks install-time dependencies when merging their
-parent and skips them when retaining it. Adding the tool explicitly with
-`arise -puDN @world app-eselect/eselect-pinentry` reproduced all 144
-package versions selected by emerge.
+**Resolved.** Arise used to skip install-time tools when keeping the
+parent package. That missed one upgrade in the September world plan and
+two with `-puDN app-crypt/pinentry`. Arise and Portage 3.0.81.3 now
+select the same 130 package versions for that narrower request.
 
-**Open.** Changing the target to `app-crypt/pinentry` produced 128 actions
-in Arise and 130 in emerge. The two extras were `eselect-pinentry` and
-`sys-apps/shadow-4.20.5`. Both world plans already included that version
-of `shadow`. The reason for its selection with the narrower target needs
-a separate reproduction.
+- The installed `app-crypt/pinentry-1.3.3` recorded an `IDEPEND` on
+  `>=app-eselect/eselect-pinentry-0.7.4`. The deep update selects 0.7.5.
+- The December recipe for `acct-group/root-0-r2` adds
+  `!prefix? ( >=sys-apps/shadow-4.6 )`. The September record lacks this
+  field. Portage's debug trace shows several retained accounts requesting
+  `shadow`. With dynamic dependencies disabled, Portage drops only
+  `sys-apps/shadow-4.20.5` from the pinentry preview.
+
+To isolate the second case, compare `arise -puDN acct-group/root` with
+`arise -puDN --dynamic-deps=false acct-group/root` on the September
+guest. The first reaches the new tools and the second has no work.
+`arise sets @changed-deps` should include the account itself. A normal
+deep update can update its installer without reinstalling the account.
+
+Native `-uD` follows active install tools even with `--with-bdeps=n`.
+It can select a missing tool. Retaining a package does not require
+install-time tools for runtime verification or trigger installation
+into a separate build root.
 
 Both December stages were **newer than the last repository snapshot**.
 Portage 3.0.83 proposed moving `sys-apps/portage` from 3.0.83-r3 to
 3.0.83-r2 and `sys-auth/pambase` from 20260730-r1 to 20251104-r1. Arise
 kept the installed versions. Check the tree date and your accepted keywords
 before acting on a downgrade.
+
+**Open.** Two optional settings still give different results on the
+September guest for `-puDN app-crypt/pinentry`.
+
+| Setting | Arise | Portage 3.0.81.3 |
+| --- | --- | --- |
+| `--with-bdeps=n` | 127 versions | Same versions plus `app-text/sgml-common-0.6.3-r8` |
+| Recorded dependencies (`--dynamic-deps=false` in Arise, `--dynamic-deps=n` in emerge) | Hits the backtrack limit revising Perl 5.44.0 to 5.42.2 | 129 versions |
+
+The Perl conflict also occurred before the installer fix. Raising the
+limit to 100 still failed on an alternative in `virtual/perl-Encode`.
 
 ## Installed dependency changes
 

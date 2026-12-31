@@ -48,6 +48,20 @@ def prepare(base, args):
             subprocess.run(["e2fsck", "-fn", disk], check=True)
 
 
+def verify_install_tools(world, probe):
+    # Set membership compares metadata. A normal deep update follows the
+    # tools, without rebuilding either parent solely for a metadata change.
+    tools = {"app-eselect/eselect-pinentry-0.7.5", "sys-apps/shadow-4.20.5"}
+    parents = {"app-crypt/pinentry-1.3.3", "acct-group/root-0-r2"}
+    for name, actions in (("world", world), ("pinentry", probe["arise"]), ("account", probe["account"])):
+        if not tools.issubset(actions) or parents.intersection(actions):
+            raise ValueError(f"Unexpected installer or parent selection for {name}")
+    if probe["changed_accounts"] != ["=acct-group/root-0-r2"] or probe["recorded_account"] != []:
+        raise ValueError("Expected an account recipe change absent from recorded dependencies")
+    if sorted(world) != sorted(probe["explicit"]):
+        raise ValueError("Explicit installer changed the world package list")
+
+
 def verify(output, layout, phase):
     lines = output.splitlines()
     ids = re.findall(r"^LAB boot ([a-f0-9-]{36})$", "\n".join(lines), re.M)
@@ -67,9 +81,10 @@ def verify(output, layout, phase):
                 raise ValueError(f"Missing or ambiguous {key} plan")
             report[key] = entries[0]
     probes = [json.loads(line.removeprefix("LAB pinentry ")) for line in lines if line.startswith("LAB pinentry ")]
+    if len(probes) != int(layout == "openrc" and phase == 3):
+        raise ValueError("Missing or unexpected pinentry comparison")
     if probes:
-        if phase != 3 or len(probes) != 1:
-            raise ValueError("Unexpected pinentry comparison")
+        verify_install_tools(report["world"], probes[0])
         report["pinentry"] = probes[0]
     return report
 

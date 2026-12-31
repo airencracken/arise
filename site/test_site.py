@@ -140,7 +140,8 @@ class SiteTests(unittest.TestCase):
 	def test_snapshot_comparison_links_to_rehearsal(self):
 		page = self.pages["differences.html"]
 		self.assertIn("rescue-lab.html#upgrading-across-gentoo-snapshots", page.links)
-		for name in ("app-eselect/eselect-pinentry", "sys-auth/pambase"):
+		for name in ("app-eselect/eselect-pinentry", "acct-group/root", "sys-apps/shadow",
+					 "@changed-deps", "sys-auth/pambase"):
 			self.assertIn(name, page.html)
 
 	def test_disagreement_matrix(self):

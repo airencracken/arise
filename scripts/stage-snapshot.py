@@ -99,13 +99,19 @@ def trial():
     if phase == 3:
         packages = emerge_preview("@world")
         print("LAB emerge", json.dumps(packages), flush=True)
-        if set(packages) - set(actions) == {"app-eselect/eselect-pinentry-0.7.5"}:
-            # Isolate the edge on the older stage without executing either plan.
+        if Path("/lab/layout").read_text().strip() == "openrc":
+            # Exercise both IDEPEND sources even when the world plans agree.
             target = "app-crypt/pinentry"
+            account = "acct-group/root"
+            changed = json.loads(run(arise, "--json", "sets", "@changed-deps"))
             print("LAB pinentry", json.dumps({
                 "arise": preview("-puDN", target),
                 "emerge": emerge_preview(target),
                 "explicit": preview("-puDN", "@world", "app-eselect/eselect-pinentry"),
+                "account": preview("-puDN", account),
+                "recorded_account": preview("-puDN", "--dynamic-deps=false", account),
+                "changed_accounts": [x for x in changed["items"][0]["data"]["members"]
+                                     if x.startswith("=acct-group/root-")],
             }), flush=True)
     Path("phase").write_text(str(phase + 1))
 

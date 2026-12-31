@@ -244,6 +244,10 @@ disk, attaches one read-only repository per boot, and runs offline.
    world selection. Require an idle targeted update. Compare repeated
    `-puDN @world` previews before and after reboot and collect Portage's
    package list on the same disk.
+4. On the September stage, check that the pinentry and account previews
+   update both install tools without rebuilding their parents. Check the
+   account against recorded dependencies and `@changed-deps` separately.
+   The expected selections are independent of Portage's results.
 
 Each layout gets serial logs and a `result.json` after a clean filesystem
 check. Compare `only_arise` and `only_emerge` for package-version differences.
