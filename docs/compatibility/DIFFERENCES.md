@@ -4,6 +4,41 @@ Compare Arise, Portage, and pkgcore on shared fixtures and local checks. Each ro
 shows a reproducible difference. **Open** means the interpretation is still
 under review. Agreement between two tools alone cannot settle a PMS question.
 
+## World updates across repository snapshots
+
+The [snapshot rehearsal](../testing/RESCUE_LAB.md#upgrading-across-gentoo-snapshots)
+builds `sys-apps/pv` from the 8 September 2026 Gentoo tree, upgrades it
+from the 30 December tree, and reboots before comparing `-puDN @world`.
+The counts below compare package versions selected for installation.
+They exclude ordering and USE differences. Neither tool applied the world
+plan. These are update policy differences outside the PMS.
+
+| amd64 stage | Arise | emerge | Only in emerge |
+| --- | ---: | ---: | --- |
+| 6 September, OpenRC, merged-usr | 143 | 144 | One install-time tool upgrade |
+| 31 December, OpenRC, split-usr | 9 | 11 | Two downgrades |
+| 31 December, systemd, merged-usr | 9 | 11 | Two downgrades |
+
+On the September stage, `app-crypt/pinentry-1.3.3` was staying installed.
+Its `IDEPEND` required `>=app-eselect/eselect-pinentry-0.7.4`, which the
+installed version satisfied. Portage 3.0.81.3 followed that dependency and
+selected 0.7.5. Arise checks install-time dependencies when merging their
+parent and skips them when retaining it. Adding the tool explicitly with
+`arise -puDN @world app-eselect/eselect-pinentry` reproduced all 144
+package versions selected by emerge.
+
+**Open.** Changing the target to `app-crypt/pinentry` produced 128 actions
+in Arise and 130 in emerge. The two extras were `eselect-pinentry` and
+`sys-apps/shadow-4.20.5`. Both world plans already included that version
+of `shadow`. The reason for its selection with the narrower target needs
+a separate reproduction.
+
+Both December stages were **newer than the last repository snapshot**.
+Portage 3.0.83 proposed moving `sys-apps/portage` from 3.0.83-r3 to
+3.0.83-r2 and `sys-auth/pambase` from 20260730-r1 to 20251104-r1. Arise
+kept the installed versions. Check the tree date and your accepted keywords
+before acting on a downgrade.
+
 ## Installed dependency changes
 
 On a workstation with 1,307 installed slots, Portage 3.0.83 returned an

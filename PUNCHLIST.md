@@ -20,9 +20,10 @@ See the [deferred dashboard and recovery work](ROADMAP.md#deferred-beyond-0110).
   and elapsed times at every playback speed.
 
 - [ ] **Rehearse [years of in-place upgrades](ROADMAP.md#long-lived-installations).**
-  Extend the [seven-boot lab](docs/testing/RESCUE_LAB.md#seven-boots-with-openrc-or-systemd)
-  from its pinned test repository to successive full Gentoo snapshots.
-  Keep the split-usr OpenRC and merged-usr systemd guests across updates.
+  Extend the [two-snapshot lab](docs/testing/RESCUE_LAB.md#upgrading-across-gentoo-snapshots)
+  from a targeted source upgrade and world previews to a complete world
+  upgrade. Start each layout on a stage older than both trees. Keep the
+  split-usr OpenRC and merged-usr systemd guests across updates.
   Include a package move, a profile migration, a protected configuration
   edit, and a gap between updates. Interrupt one upgrade and resume it.
   After each reboot, verify the intended world selections, effective USE

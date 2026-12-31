@@ -137,6 +137,12 @@ class SiteTests(unittest.TestCase):
 		for text in ("make compare-required-use", "make compare-pipestatus", "make test-live-profile", "make compare-profiles", "pkgcore", "identical USE"):
 			self.assertIn(text, self.pages["pms.html"].html)
 
+	def test_snapshot_comparison_links_to_rehearsal(self):
+		page = self.pages["differences.html"]
+		self.assertIn("rescue-lab.html#upgrading-across-gentoo-snapshots", page.links)
+		for name in ("app-eselect/eselect-pinentry", "sys-auth/pambase"):
+			self.assertIn(name, page.html)
+
 	def test_disagreement_matrix(self):
 		from differences import SNAPSHOT, validate
 		page = self.pages["differences.html"]

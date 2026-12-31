@@ -177,8 +177,8 @@ run writes `result.json` with boot IDs, input hashes, Git pins, installed
 versions, and solver attempts after a read-only filesystem check.
 `--keep` retains the final `guest.img` with the test service disabled.
 Keep it private and clone it before further experiments.
-The workload tests package transitions against synthetic recipes. A full
-Gentoo snapshot migration and service health audit remain [open](../../PUNCHLIST.md).
+The package workload uses synthetic recipes. Keep the image to run the
+[Gentoo snapshot test](#upgrading-across-gentoo-snapshots) next.
 
 ### Reproduced on 31 December 2026
 
@@ -194,11 +194,68 @@ With an exact dependency on 4, the old resolver rejected the upgrade.
 Both guests now install 3, 4, and 5 with that exact dependency. The three
 successive previews took 11, 3, and 1 solver attempts.
 
-Check the service logs separately. The Firecracker guest had no usable
-hardware clock for OpenRC. On systemd the local DNS listener failed with
+Firecracker exposed no RTC in this setup. On a private OpenRC disk without
+`rtc0`, the runner disables transfers to and from the hardware clock and
+keeps the VM's initial time. It checks the guest clock against the host on
+every boot. Restoring the last shutdown time with `swclock` moved the
+clock back nearly two weeks in the first trial.
+
+On systemd the local DNS listener failed with
 `ENOPROTOOPT` on `SO_BINDTOIFINDEX` when the kernel omitted
 `CONFIG_NETDEVICES`. Enabling it restored the listener and localhost
 lookup on the same guest without adding a network interface.
+
+## Upgrading across Gentoo snapshots
+
+Use `scripts/check-stage-snapshots.py` to run a real package upgrade
+against the stage's own installed database and profile. The script exports
+two complete trees from trusted local `gentoo-mirror/gentoo` repositories.
+A single clone containing both commits works for both arguments.
+
+| Snapshot (UTC) | Commit | Source archive |
+| --- | --- | --- |
+| 8 September 2026 | `3430e87f642e91da24f04d0ad39a332bc5cd14dd` | `pv-1.10.4.tar.gz` |
+| 30 December 2026 | `f5bbf96581b8564f45ee4420f5c5e1c199a9dd85` | `pv-1.12.7.tar.gz` |
+
+Place the two source archives in `$DISTDIR`. The runner checks each size
+and SHA512 against the corresponding Gentoo Manifest. For a base older
+than both snapshots, verify the signed DIGESTS for the amd64 OpenRC stage
+`20260906T170102Z` and pass its tarball as `$SEPTEMBER_STAGE`. The runner
+also checks that archive against the pinned digest.
+
+```sh
+python3 -B scripts/check-stage-snapshots.py ./arise \
+  --kernel "$KERNEL" --firecracker "$FIRECRACKER" \
+  --september-repo "$SEPTEMBER_REPO" --december-repo "$DECEMBER_REPO" \
+  --distfiles "$DISTDIR" --september-stage "$SEPTEMBER_STAGE" \
+  --guest ./openrc-run --guest ./systemd-run --output ./snapshots --keep
+```
+
+For a smaller run, supply just the September stage or one `--guest`.
+Each guest runs concurrently with two vCPUs and 3 GiB of memory. Use the
+same Arise binary as the seven-boot test. The script clones each retained
+disk, attaches one read-only repository per boot, and runs offline.
+
+1. Install `sys-apps/pv` with a local `ncurses` USE rule on the September
+   tree. Check the executable against a known payload.
+2. Reboot with the December tree, verify the old installation, refresh the
+   index, and upgrade. Approve only the expected single source package.
+3. Reboot again. Verify the payload, local rule, installed USE flags, and
+   world selection. Require an idle targeted update. Compare repeated
+   `-puDN @world` previews before and after reboot and collect Portage's
+   package list on the same disk.
+
+Each layout gets serial logs and a `result.json` after a clean filesystem
+check. Compare `only_arise` and `only_emerge` for package-version differences.
+The lists omit ordering and USE differences. The two targeted approvals
+are automated. The lab never applies a world plan. Full world upgrades
+and service data migration remain [open](../../PUNCHLIST.md).
+
+On 31 December 2026, all three layouts passed. Each installed 1.10.4,
+upgraded to 1.12.7, and needed no further action for `pv`. The local
+`ncurses` choice survived without another edit. See the
+[world plan comparison](../compatibility/DIFFERENCES.md#world-updates-across-repository-snapshots)
+for the remaining differences.
 
 ## Capture
 
