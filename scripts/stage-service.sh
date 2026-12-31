@@ -7,7 +7,9 @@ export PATH=/usr/bin:/bin:/usr/sbin:/sbin HOME=/root USER=root LOGNAME=root LANG
 layout=$(</lab/layout)
 phase=$(</lab/target/phase)
 [[ $phase =~ ^[1-7]$ ]] || exit 2
-echo "LAB boot $(</proc/sys/kernel/random/boot_id)"
+# systemd can leave an unterminated status line on the serial console.
+printf '\nLAB boot %s\n' "$(</proc/sys/kernel/random/boot_id)"
+echo "LAB clock $(date +%s)"
 finish() {
 	echo "LAB $1 $layout $phase"
 	sync

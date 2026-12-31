@@ -10,6 +10,15 @@ BOOT = "f36ecc5b-239d-477d-abc8-0639638ee268"
 
 
 class StageBootsTest(unittest.TestCase):
+    def test_clock_must_match_host_window_even_if_service_started(self):
+        check = lab["check_clock"]
+        check("LAB clock 100\r\n", 99, 101)
+        for invalid in ("", "LAB clock 42", "LAB clock 130", "LAB clock 100\nLAB clock 101",
+                        "LAB clock 100\nhwclock: Cannot access the Hardware Clock via any known method.",
+                        "LAB clock 100\nERROR: hwclock failed to stop"):
+            with self.subTest(output=invalid), self.assertRaises(RuntimeError):
+                check(invalid, 99, 101)
+
     def test_reject_incomplete_or_replayed_boot(self):
         lines = ["LAB boot " + BOOT, "LAB launchers verified", "PASS snapshot step 5",
                  "LAB installed 1", "LAB attempts 11", "LAB installed 3",

@@ -9,6 +9,7 @@ import runpy
 import shutil
 import subprocess
 import tempfile
+import time
 
 HERE = Path(__file__).resolve().parent
 trial = runpy.run_path(str(HERE / "check-long-lived.py"))
@@ -45,7 +46,7 @@ def history(lab):
     shutil.copyfile(HERE / "stage-history.py", lab / "history.py")
 
 
-def bootstrap(base, args):
+def tools_tree(base):
     tree = base / "tools"
     for name in ("dev", "proc", "sys", "mnt", "bin"):
         (tree / name).mkdir(parents=True)
@@ -62,6 +63,11 @@ def bootstrap(base, args):
     (tree / "bin/sh").symlink_to("busybox")
     shutil.copyfile(HERE / "stage-init.sh", tree / "init")
     (tree / "init").chmod(0o700)
+    return tree
+
+
+def bootstrap(base, args):
+    tree = tools_tree(base)
     shutil.copyfile(args.stage, tree / "stage.tar.xz")
     if digest(tree / "stage.tar.xz") != args.sha512:
         raise ValueError("Stage archive differs from the trusted SHA512")
@@ -78,20 +84,22 @@ def bootstrap(base, args):
     image(base / "tools.img", 1024, tree)
 
 
-def launch(base, args, stage):
+def launch(base, args, stage, *, snapshot=None):
     preparing = stage == 0
     boot = "console=ttyS0 root=/dev/vda rw rootfstype=ext4 rootwait reboot=k panic=1 pci=off loglevel=4"
     if preparing:
         boot += " init=/init"
     else:
         # A serial login prompt can reset the terminal while the service writes evidence.
-        boot += " arise_lab=1 systemd.getty_auto=no"
+        boot += " arise_lab=1 systemd.getty_auto=no systemd.show_status=error"
     names = ["tools", "guest"] if preparing else ["guest"]
+    if snapshot:
+        names.append("snapshot")
     config = {
         "boot-source": {"kernel_image_path": "/vmlinux", "boot_args": boot},
         "machine-config": {"vcpu_count": 2, "mem_size_mib": 3072, "smt": False},
         "drives": [{"drive_id": n, "path_on_host": f"/{n}.img", "is_root_device": i == 0,
-                    "is_read_only": False} for i, n in enumerate(names)],
+                    "is_read_only": n == "snapshot"} for i, n in enumerate(names)],
     }
     write(base / "config.json", json.dumps(config))
     cmd = ["bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--clearenv",
@@ -99,12 +107,26 @@ def launch(base, args, stage):
            "--ro-bind", args.firecracker.resolve(), "/firecracker", "--ro-bind", args.kernel.resolve(), "/vmlinux",
            "--ro-bind", base / "config.json", "/config.json"]
     for name in names:
-        cmd.extend(["--bind", base / f"{name}.img", f"/{name}.img"])
+        if name == "snapshot":
+            cmd.extend(["--ro-bind", snapshot.resolve(), "/snapshot.img"])
+        else:
+            cmd.extend(["--bind", base / f"{name}.img", f"/{name}.img"])
     log = args.output / f"boot-{stage}.log"
+    started = int(time.time())
     with log.open("xb") as f:
         subprocess.run([*cmd, "/firecracker", "--no-api", "--config-file", "/config.json"],
-                       stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, check=True, timeout=180)
-    return log.read_text(errors="replace")
+                       stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, check=True, timeout=480 if snapshot else 180)
+    output = log.read_text(errors="replace")
+    if not preparing:
+        check_clock(output, started, int(time.time()))
+    return output
+
+
+def check_clock(output, started, ended):
+    times = re.findall(r"^LAB clock ([0-9]+)$", "\n".join(output.splitlines()), re.M)
+    if (len(times) != 1 or not started - 2 <= int(times[0]) <= ended + 2
+            or "Cannot access the Hardware Clock" in output or "hwclock failed" in output):
+        raise RuntimeError(f"Guest clock outside boot window {started}..{ended} or RTC failure: {times}")
 
 
 def verify(output, layout, stage, boots, *, check_resolved=False):
