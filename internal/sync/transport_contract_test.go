@@ -310,6 +310,58 @@ func TestGitDaemonCleanupClosesListener(t *testing.T) {
 	}
 }
 
+func TestGitDaemonShutdownWaitsForListener(t *testing.T) {
+	// Model a forked worker that still holds the listening socket when
+	// the parent exits. Release it only after the first cleanup probe.
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	done := make(chan error, 1)
+	go func() {
+		conn, err := listener.Accept()
+		if err == nil {
+			conn.Close()
+			err = listener.Close()
+		}
+		done <- err
+	}()
+	if err := waitForGitDaemonShutdown(listener.Addr().String(), time.Second); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestGitDaemonShutdownRejectsLiveListener(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	if err := waitForGitDaemonShutdown(listener.Addr().String(), 50*time.Millisecond); err == nil {
+		t.Fatal("cleanup accepted a live listener")
+	}
+}
+
+func waitForGitDaemonShutdown(address string, timeout time.Duration) error {
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		conn, err := net.DialTimeout("tcp", address, 50*time.Millisecond)
+		if errors.Is(err, syscall.ECONNREFUSED) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("check git listener %s: %w", address, err)
+		}
+		conn.Close()
+		time.Sleep(10 * time.Millisecond)
+	}
+	return fmt.Errorf("test daemon still listening on %s after %s", address, timeout)
+}
+
 func startTestGitDaemon(t testing.TB, gitPath, repository string) string {
 	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
@@ -335,14 +387,19 @@ func startTestGitDaemon(t testing.TB, gitPath, repository string) string {
 	if err := command.Start(); err != nil {
 		t.Fatal(err)
 	}
+	address := fmt.Sprintf("127.0.0.1:%d", port)
 	t.Cleanup(func() {
 		if err := syscall.Kill(-command.Process.Pid, syscall.SIGKILL); err != nil && !errors.Is(err, syscall.ESRCH) {
 			t.Errorf("stop git daemon group: %v", err)
 			_ = command.Process.Kill()
 		}
 		_ = command.Wait()
+		// Wait reaps only the leader. A forked worker can briefly hold the
+		// listening socket while the process group is shutting down.
+		if err := waitForGitDaemonShutdown(address, time.Second); err != nil {
+			t.Error(err)
+		}
 	})
-	address := fmt.Sprintf("127.0.0.1:%d", port)
 	deadline := time.Now().Add(5 * time.Second)
 	for {
 		connection, dialErr := net.DialTimeout("tcp", address, 50*time.Millisecond)
