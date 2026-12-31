@@ -3836,8 +3836,8 @@ func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo
 		// A held package will neither build nor leave in this transaction.
 		// Its historical toolchain may differ from the proposed version's
 		// and introduce unrelated installs. Honor an explicit --with-bdeps=y.
-		if r.config.heldSlots != nil && r.config.WithBdeps == "auto" &&
-			r.config.heldSlots[worldSlot{node.Atom.CP(), vi.Slot}] {
+		held := r.config.heldSlots != nil && r.config.heldSlots[worldSlot{node.Atom.CP(), vi.Slot}]
+		if held && r.config.WithBdeps == "auto" {
 			bdepsMode = "n"
 		}
 		filtered := deps[:0]
@@ -3850,8 +3850,13 @@ func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo
 					filtered = append(filtered, dependency)
 				}
 			case DepTypeInstall:
-				// IDEPEND is required for pkg_preinst/pkg_postinst while the
-				// package is merged, not as part of a retained runtime closure.
+				// A native deep update follows install tools independently of
+				// --with-bdeps. They aren't retained runtime requirements, and
+				// keeping a target package mustn't modify a separate build host.
+				if purpose == planDependencies && r.config.Deep && r.config.Update &&
+					!held && !r.config.Resume && r.effectiveDomain(DomainBROOT) == DomainROOT {
+					filtered = append(filtered, dependency)
+				}
 			}
 		}
 		deps = filtered
@@ -3903,6 +3908,11 @@ func (r *resolver) dependenciesForVersionMetadata(node *PkgNode, vi *VersionInfo
 			domain = DomainSYSROOT7
 		}
 		for _, dep := range parsed.deps {
+			// No install hooks run for a retained package. Its install-time
+			// blockers cannot justify removing another package.
+			if d.typ == DepTypeInstall && vi.Installed && !scheduledVersion && dep.Block {
+				continue
+			}
 			edge := &DepEdge{
 				From: node, owner: vi, Type: d.typ, Domain: domain,
 				EAPI: chosenEAPI, DepAtom: dep.Atom, UseCond: dep.UseCond,
