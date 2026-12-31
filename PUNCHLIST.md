@@ -14,7 +14,10 @@ See the [deferred dashboard and recovery work](ROADMAP.md#deferred-beyond-0110).
   parity and recovery outcomes on pinned inputs, profile the slow cases,
   and measure improvements against the same baseline. Then re-record the
   synchronized, side-by-side terminal videos for Arise, emerge, and pkgcore.
-  Verify the displayed commands, results, and elapsed times at each speed.
+  Refresh the dashboard recordings too. Show a live USE or keyword change,
+  conflict review, and pending changes on the current TUI. Label each clip
+  with its build and recording date. Verify commands, results, synchronization,
+  and elapsed times at every playback speed.
 
 - [ ] **Rehearse [years of in-place upgrades](ROADMAP.md#long-lived-installations).**
   Use the [rescue lab](docs/testing/RESCUE_LAB.md) to keep a split-usr

@@ -10,8 +10,10 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"syscall"
 
 	"github.com/airencracken/arise/internal/atom"
+	"github.com/airencracken/arise/internal/contents"
 	"github.com/airencracken/arise/internal/oplock"
 	"github.com/airencracken/arise/internal/preserved"
 	"github.com/airencracken/gentooling"
@@ -338,31 +340,59 @@ func expandX11ModuleRebuild(vdbRoot string) ([]string, error) {
 		return nil, nil
 	}
 	return matchingRecords(vdbRoot, func(root *os.Root, cpv, _ string) (bool, error) {
-		f, err := root.Open(filepath.Join(cpv, "CONTENTS"))
-		if os.IsNotExist(err) {
-			return false, nil
+		name := filepath.Join(cpv, "CONTENTS")
+		fail := func(err error) (bool, error) {
+			return false, fmt.Errorf("cannot plan @x11-module-rebuild with incomplete ownership data in %q. Run arise doctor vdb before retrying: %w", name, err)
 		}
+		record, err := root.Lstat(name)
 		if err != nil {
-			return false, err
+			return fail(err)
+		}
+		if !record.Mode().IsRegular() {
+			return fail(fmt.Errorf("expected a regular file"))
+		}
+		f, err := root.OpenFile(name, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+		if err != nil {
+			return fail(err)
 		}
 		defer f.Close()
+		info, err := f.Stat()
+		if err != nil {
+			return fail(err)
+		}
+		if !os.SameFile(record, info) {
+			return fail(fmt.Errorf("ownership record changed while opening it"))
+		}
 		s := bufio.NewScanner(f)
 		s.Buffer(nil, 1024*1024)
-		found := false
-		for s.Scan() {
-			kind, path, _ := strings.Cut(s.Text(), " ")
-			if kind != "dir" && kind != "obj" && kind != "sym" {
+		var modules, server bool
+		for line := 1; s.Scan(); line++ {
+			text := s.Text()
+			if strings.TrimSpace(text) == "" {
 				continue
 			}
-			if strings.HasPrefix(path, "/usr/bin/Xorg ") {
-				return false, nil
+			e, ok := contents.ParseLine(text)
+			if !ok {
+				return fail(fmt.Errorf("invalid record at line %d", line))
 			}
-			if path, ok := strings.CutPrefix(path, "/usr/lib"); ok {
-				_, tail, _ := strings.Cut(path, "/")
-				found = found || tail == "xorg/modules" || strings.HasPrefix(tail, "xorg/modules/")
+			if e.Type != "dir" && e.Type != "obj" && e.Type != "sym" {
+				continue
+			}
+			if e.Path == "/usr/bin/Xorg" {
+				server = true
+			}
+			if path, ok := strings.CutPrefix(e.Path, "/usr/"); ok {
+				lib, tail, _ := strings.Cut(path, "/")
+				switch lib {
+				case "lib", "lib32", "lib64", "libx32":
+					modules = modules || tail == "xorg/modules" || strings.HasPrefix(tail, "xorg/modules/")
+				}
 			}
 		}
-		return found, s.Err()
+		if err := s.Err(); err != nil {
+			return fail(err)
+		}
+		return modules && !server, nil
 	})
 }
 

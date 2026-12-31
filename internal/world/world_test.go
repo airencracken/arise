@@ -754,3 +754,69 @@ func TestModuleRebuildRejectsIncompleteInventory(t *testing.T) {
 		t.Fatalf("incomplete rebuild plan: %v, %v", got, err)
 	}
 }
+
+func TestX11RebuildRefusesIncompleteOwnership(t *testing.T) {
+	for _, tc := range []struct{ name, contents string }{
+		{"missing", ""},
+		{"truncated", "dir /usr/lib/xorg/modules\nobj /usr/bin/Xorg\n"},
+		{"after-server", "obj /usr/bin/Xorg hash 1\nbroken\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			for cpv, body := range map[string]string{"cat/driver-1": "dir /usr/lib/xorg/modules\n", "cat/other-1": tc.contents} {
+				dir := filepath.Join(root, cpv)
+				if err := os.MkdirAll(dir, 0755); err != nil {
+					t.Fatal(err)
+				}
+				if body != "" {
+					if err := os.WriteFile(filepath.Join(dir, "CONTENTS"), []byte(body), 0644); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+			got, err := ExpandSet("@x11-module-rebuild", "/", root)
+			if len(got) != 0 || err == nil || !strings.Contains(err.Error(), "cat/other-1/CONTENTS") || !strings.Contains(err.Error(), "doctor vdb") {
+				t.Fatalf("incomplete X11 rebuild plan: %v, %v", got, err)
+			}
+		})
+	}
+}
+
+func TestX11RebuildUsesExactOwnerPaths(t *testing.T) {
+	root := t.TempDir()
+	for cpv, body := range map[string]string{
+		"cat/driver-1": "obj /usr/lib64/xorg/modules/foo bar.so hash 1\nobj /usr/bin/Xorg helper hash 2\n",
+		"cat/other-1":  "dir /usr/libexec/xorg/modules\n",
+		"cat/server-1": "dir /usr/lib/xorg/modules\nsym /usr/bin/Xorg -> ../libexec/Xorg 1\n",
+		"cat/link-2":   "sym /usr/lib32/xorg/modules/input/link.so -> ../real.so 1\n",
+	} {
+		dir := filepath.Join(root, cpv)
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "CONTENTS"), []byte(body), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := ExpandSet("@x11-module-rebuild", "/", root)
+	if err != nil || strings.Join(got, ",") != "cat/driver-1,cat/link-2" {
+		t.Fatal(got, err)
+	}
+}
+
+func TestX11RebuildRejectsRedirectedRecord(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "cat", "driver-1")
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "OTHER"), []byte("dir /usr/lib/xorg/modules\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("OTHER", filepath.Join(dir, "CONTENTS")); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := expandX11ModuleRebuild(root); err == nil || len(got) != 0 {
+		t.Fatal(got, err)
+	}
+}
