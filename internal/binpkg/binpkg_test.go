@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
+	"errors"
 	"io"
 	"net/http"
 	"os"
@@ -2008,22 +2009,20 @@ func TestReadVDBMetadata_TrimsWhitespace(t *testing.T) {
 	}
 }
 
-func TestBrokenWriter_Write(t *testing.T) {
-	bw := &brokenWriter{err: os.ErrPermission}
-	n, err := bw.Write([]byte("hello"))
-	if n != 0 {
-		t.Errorf("Write() = %d, want 0", n)
-	}
-	if err != os.ErrPermission {
-		t.Errorf("Write() error = %v, want %v", err, os.ErrPermission)
-	}
-}
+type deniedDestination struct{}
 
-func TestBrokenWriter_Close(t *testing.T) {
-	bw := &brokenWriter{err: os.ErrPermission}
-	err := bw.Close()
-	if err != os.ErrPermission {
-		t.Errorf("Close() = %v, want %v", err, os.ErrPermission)
+func (deniedDestination) Write([]byte) (int, error) { return 0, os.ErrPermission }
+
+func TestRecoveryCompressorReportsWriteFailure(t *testing.T) {
+	for _, useZstd := range []bool{false, true} {
+		w, err := recoveryCompressor(deniedDestination{}, useZstd)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, writeErr := w.Write([]byte("payload"))
+		if err := errors.Join(writeErr, w.Close()); !errors.Is(err, os.ErrPermission) {
+			t.Errorf("zstd=%v: lost destination error: %v", useZstd, err)
+		}
 	}
 }
 

@@ -14,6 +14,7 @@ import (
 )
 
 func TestGPKGCreateReadExtractRoundTrip(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
 	base := t.TempDir()
 	image := filepath.Join(base, "image")
 	if err := os.MkdirAll(filepath.Join(image, "usr", "bin"), 0755); err != nil {

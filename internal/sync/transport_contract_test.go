@@ -406,3 +406,38 @@ func systemGitEbuildNameStatus(t testing.TB, repository, oldRevision, newRevisio
 	sort.Strings(summary.Modified)
 	return summary
 }
+
+func TestBuiltInGitFetchesChangesWithoutHelpers(t *testing.T) {
+	remote := initSyncRemote(t)
+	gitPath, err := exec.LookPath("git")
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := filepath.Join(t.TempDir(), "repo")
+	cfg := SyncConfig{RepoURL: startTestGitDaemon(t, gitPath, remote), TargetDir: target, SyncType: "git", Depth: 1}
+	// Only the fixture server and publisher need system Git.
+	syncWithoutHelpers := func(t *testing.T) {
+		t.Helper()
+		t.Setenv("PATH", t.TempDir())
+		if err := Sync(t.Context(), cfg); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !t.Run("clone", syncWithoutHelpers) {
+		return
+	}
+	const name = "app-misc/modified/modified-2.ebuild"
+	writeSyncFile(t, remote, name, "EAPI=8\n")
+	commitSyncRemote(t, remote, "release version 2")
+	var summary ChangeSummary
+	cfg.Changes = func(s ChangeSummary) { summary = s }
+	if !t.Run("update", syncWithoutHelpers) {
+		return
+	}
+	if !reflect.DeepEqual(summary.Added, []string{"app-misc/modified-2"}) {
+		t.Fatalf("missing addition: %+v", summary)
+	}
+	if data, err := os.ReadFile(filepath.Join(target, name)); err != nil || string(data) != "EAPI=8\n" {
+		t.Fatalf("checkout: %q, %v", data, err)
+	}
+}

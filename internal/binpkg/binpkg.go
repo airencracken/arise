@@ -15,7 +15,6 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -32,6 +31,7 @@ import (
 	"github.com/airencracken/arise/internal/portage"
 	"github.com/airencracken/arise/internal/vdb"
 	"github.com/airencracken/gentooling"
+	"github.com/dsnet/compress/bzip2"
 	"github.com/klauspost/compress/zstd"
 )
 
@@ -806,6 +806,13 @@ func Create(ctx context.Context, vdbEntryPath string, rootDir string, pkgDir str
 	})
 }
 
+func recoveryCompressor(dst io.Writer, useZstd bool) (io.WriteCloser, error) {
+	if useZstd {
+		return zstd.NewWriter(dst, zstd.WithEncoderConcurrency(1), zstd.WithEncoderLevel(zstd.SpeedDefault))
+	}
+	return bzip2.NewWriter(dst, nil)
+}
+
 func CreateRecoveryArtifact(ctx context.Context, request CaptureRequest) (string, error) {
 	if err := validateCaptureProvenance(request.Provenance); err != nil {
 		return "", err
@@ -881,15 +888,10 @@ func CreateRecoveryArtifact(ctx context.Context, request CaptureRequest) (string
 		}
 	}()
 
-	var compressor io.WriteCloser
-	if request.Zstd {
-		compressor, err = zstd.NewWriter(tmpF, zstd.WithEncoderConcurrency(1), zstd.WithEncoderLevel(zstd.SpeedDefault))
-		if err != nil {
-			tmpF.Close()
-			return "", fmt.Errorf("binpkg: initialize recovery compression: %w", err)
-		}
-	} else {
-		compressor = newBzip2Writer(tmpF)
+	compressor, err := recoveryCompressor(tmpF, request.Zstd)
+	if err != nil {
+		tmpF.Close()
+		return "", fmt.Errorf("binpkg: initialize recovery compression: %w", err)
 	}
 	tw := tar.NewWriter(compressor)
 	type inodeKey struct {
@@ -1866,52 +1868,6 @@ func cleanup(closers ...io.Closer) {
 			// Best-effort cleanup; original error takes precedence
 		}
 	}
-}
-
-func newBzip2Writer(w io.Writer) io.WriteCloser {
-	cmd := exec.Command("bzip2", "-c")
-	cmd.Stdout = w
-	cmd.Stderr = nil
-
-	stdin, err := cmd.StdinPipe()
-	if err != nil {
-		return &brokenWriter{err: fmt.Errorf("binpkg: could not set up bzip2 compression: %w", err)}
-	}
-	if err := cmd.Start(); err != nil {
-		return &brokenWriter{err: fmt.Errorf("binpkg: could not start bzip2 compression: %w", err)}
-	}
-
-	return &bzip2WriterCmd{cmd: cmd, stdin: stdin}
-}
-
-type bzip2WriterCmd struct {
-	cmd   *exec.Cmd
-	stdin io.WriteCloser
-}
-
-func (w *bzip2WriterCmd) Write(p []byte) (int, error) {
-	return w.stdin.Write(p)
-}
-
-func (w *bzip2WriterCmd) Close() error {
-	err := w.stdin.Close()
-	waitErr := w.cmd.Wait()
-	if err != nil {
-		return err
-	}
-	return waitErr
-}
-
-type brokenWriter struct {
-	err error
-}
-
-func (w *brokenWriter) Write(p []byte) (int, error) {
-	return 0, w.err
-}
-
-func (w *brokenWriter) Close() error {
-	return w.err
 }
 
 // CheckLifecycle checks planning eligibility only. A Portage GPKG has no

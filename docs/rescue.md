@@ -1191,8 +1191,10 @@ this implicit rebuild under `--usepkgonly`. Review the consumer in the
 pretend plan before allowing a source build.
 
 Arise writes zstd GPKGs. The default `quickpkg` output is a separate
-machine-bound recovery artifact. Keep a compatible decoder available
-when preparing a rescue environment.
+machine-bound recovery artifact. Arise can create and restore both zstd
+and bzip2 recovery archives with an empty `PATH`. It can also read and write
+gzip, bzip2, and zstd package indexes without external compressors.
+Ebuild phases may still need tools such as `tar` or `zstd`.
 
 | Input compression | Reader |
 |---|---|

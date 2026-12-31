@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/airencracken/arise/internal/archivecodec"
+	"github.com/dsnet/compress/bzip2"
 )
 
 // DecodeIndex checks the actual stream before selecting a decoder. Never
@@ -46,14 +47,26 @@ func DecodeIndex(ctx context.Context, name string, data []byte) ([]byte, string,
 }
 
 func EncodeIndex(ctx context.Context, codec string, data []byte) ([]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	switch codec {
 	case "":
 		return data, nil
 	case "zstd":
 		return compressGPKGZstd(data)
-	case "gzip":
+	case "gzip", "bzip2":
 		var buf bytes.Buffer
-		w := gzip.NewWriter(&buf)
+		var w io.WriteCloser
+		if codec == "gzip" {
+			w = gzip.NewWriter(&buf)
+		} else {
+			var err error
+			w, err = bzip2.NewWriter(&buf, nil)
+			if err != nil {
+				return nil, err
+			}
+		}
 		if _, err := w.Write(data); err != nil {
 			return nil, err
 		}
@@ -61,7 +74,7 @@ func EncodeIndex(ctx context.Context, codec string, data []byte) ([]byte, error)
 			return nil, err
 		}
 		return buf.Bytes(), nil
-	case "bzip2", "xz", "lz4", "lzip", "lzop":
+	case "xz", "lz4", "lzip", "lzop":
 		cmd := exec.CommandContext(ctx, codec, "-c")
 		cmd.Stdin = bytes.NewReader(data)
 		return cmd.Output()

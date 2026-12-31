@@ -157,3 +157,64 @@ func BenchmarkGPKGImageExtraction(b *testing.B) {
 		b.StartTimer()
 	}
 }
+
+func TestBuiltInIndexCodecsWithoutHelpers(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	data := bytes.Repeat([]byte("CPV: sys-apps/example-1\n\n"), 4096)
+	for codec, suffix := range map[string]string{"zstd": ".zst", "gzip": ".gz", "bzip2": ".bz2"} {
+		t.Run(codec, func(t *testing.T) {
+			encoded, err := EncodeIndex(t.Context(), codec, data)
+			if err != nil {
+				t.Fatal(err)
+			}
+			name := "Packages" + suffix
+			got, detected, err := DecodeIndex(t.Context(), name, encoded)
+			if err != nil || detected != codec || !bytes.Equal(got, data) {
+				t.Fatalf("index round trip: %s, %d bytes, %v", detected, len(got), err)
+			}
+			if _, _, err := DecodeIndex(t.Context(), name, encoded[:len(encoded)/2]); err == nil {
+				t.Fatal("accepted truncated index")
+			}
+		})
+	}
+}
+
+func TestBuiltInRecoveryWithoutHelpers(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	vdb, root := createMockVDB(t, t.TempDir())
+	for _, codec := range []string{"bzip2", "zstd"} {
+		t.Run(codec, func(t *testing.T) {
+			pkg, err := CreateRecoveryArtifact(t.Context(), CaptureRequest{
+				VDBEntryPath: vdb, RootDir: root, PackageDir: t.TempDir(),
+				Provenance: LegacyCaptureProvenance(), Zstd: codec == "zstd",
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			dst := t.TempDir()
+			if err := Extract(t.Context(), pkg, dst); err != nil {
+				t.Fatal(err)
+			}
+			got, err := os.ReadFile(filepath.Join(dst, "etc/mockpkg/config"))
+			if err != nil || string(got) != "enabled=true\n" {
+				t.Fatal(string(got), err)
+			}
+		})
+	}
+}
+
+func TestBuiltInEmptyPackageIndex(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	for codec, suffix := range map[string]string{"zstd": ".zst", "gzip": ".gz", "bzip2": ".bz2"} {
+		t.Run(codec, func(t *testing.T) {
+			encoded, err := EncodeIndex(t.Context(), codec, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, detected, err := DecodeIndex(t.Context(), "Packages"+suffix, encoded)
+			if err != nil || detected != codec || len(got) != 0 {
+				t.Fatalf("empty %s: %d encoded bytes, %q, %v", codec, len(encoded), got, err)
+			}
+		})
+	}
+}

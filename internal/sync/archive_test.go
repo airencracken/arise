@@ -16,6 +16,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/dsnet/compress/bzip2"
+	"github.com/klauspost/compress/zstd"
 )
 
 type archiveFile struct {
@@ -447,4 +450,47 @@ if result != expected or repo.retrieve_head() != (0, sys.argv[3]):
 		t.Fatal(err)
 	}
 	portage("second")
+}
+
+func TestBuiltInSnapshotCodecsWithoutHelpers(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	raw := makeOverlay(t, "tarball", overlayFiles("repo/", "1"))
+	for _, codec := range []string{"gzip", "bzip2", "zstd"} {
+		t.Run(codec, func(t *testing.T) {
+			var buf bytes.Buffer
+			var w io.WriteCloser
+			var err error
+			switch codec {
+			case "gzip":
+				w = gzip.NewWriter(&buf)
+			case "bzip2":
+				w, err = bzip2.NewWriter(&buf, nil)
+			case "zstd":
+				w, err = zstd.NewWriter(&buf)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := w.Write(raw); err != nil {
+				t.Fatal(err)
+			}
+			if err := w.Close(); err != nil {
+				t.Fatal(err)
+			}
+			cfg := archiveConfig(t, "tarball", buf.Bytes())
+			if err := Sync(t.Context(), cfg); err != nil {
+				t.Fatal(err)
+			}
+			if data, err := os.ReadFile(filepath.Join(cfg.TargetDir, "profiles/repo_name")); err != nil || string(data) != "demo\n" {
+				t.Fatalf("repo name: %q, %v", data, err)
+			}
+			bad := archiveConfig(t, "tarball", buf.Bytes()[:buf.Len()-1])
+			if err := Sync(t.Context(), bad); err == nil {
+				t.Fatal("accepted truncated snapshot")
+			}
+			if _, err := os.Stat(bad.TargetDir); !os.IsNotExist(err) {
+				t.Fatalf("published invalid snapshot: %v", err)
+			}
+		})
+	}
 }

@@ -795,7 +795,8 @@ func streamGPKGImage(ctx context.Context, file *os.File, req GPKGCreateRequest, 
 
 func compressGPKGZstd(data []byte) ([]byte, error) {
 	var output bytes.Buffer
-	writer, err := zstd.NewWriter(&output, zstd.WithEncoderConcurrency(1), zstd.WithEncoderLevel(zstd.SpeedDefault))
+	// An empty Packages.zst still needs a recognizable, decodable frame.
+	writer, err := zstd.NewWriter(&output, zstd.WithEncoderConcurrency(1), zstd.WithEncoderLevel(zstd.SpeedDefault), zstd.WithZeroFrames(true))
 	if err != nil {
 		return nil, err
 	}
