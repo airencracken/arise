@@ -972,6 +972,8 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 				self.assertIn(f"assets/replays/{log}.json", page.links)
 			for (name, version, sessions, chapters), video in zip(clips, videos, strict=True):
 				base = "assets/replays/" + name
+				if name in ("arise", "portage", "pkgcore"):
+					self.assertIn(f"<strong>{version.replace('arise ', 'Arise ')}</strong>", page.html)
 				self.assertEqual(video["src"], base + ".mp4")
 				self.assertEqual(video["poster"], base + ".png")
 				self.assertIn("controls", video)

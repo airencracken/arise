@@ -138,3 +138,45 @@ test("guides collapse on phones and reopen on desktop without the main menu", ()
 	assert.equal(elements[".guides"].open, false);
 	assert.equal(elements["#links"].hidden, true);
 });
+
+test("theme follows the system until a saved choice overrides it across tabs", () => {
+	const events = {};
+	const addEventListener = (type, handler) => { events[type] = handler; };
+	const system = {matches: true, addEventListener};
+	const button = {
+		hidden: true, addEventListener,
+		setAttribute(name, value) { this[name] = value; },
+	};
+	const classes = new Set();
+	const classList = {
+		toggle(name, on) { if (on) classes.add(name); else classes.delete(name); },
+		contains: name => classes.has(name),
+	};
+	const document = {documentElement: {classList}, addEventListener, querySelector: () => button};
+	const saved = new Map([["arise-dark", "false"]]);
+	const localStorage = {
+		getItem: key => saved.get(key), setItem: (key, value) => saved.set(key, value),
+	};
+	const script = fs.readFileSync(path.join(__dirname, "assets", "theme.js"), "utf8");
+	vm.runInNewContext(script, {document, window: {addEventListener}, localStorage, matchMedia: () => system});
+	assert.equal(classes.has("dark"), false);
+	events.DOMContentLoaded();
+	assert.equal(button.hidden, false);
+	assert.equal(button["aria-pressed"], "false");
+	events.click();
+	assert.equal(saved.get("arise-dark"), "true");
+	system.matches = false;
+	events.change();
+	assert.equal(classes.has("dark"), true);
+	saved.clear();
+	events.storage({key: null});
+	assert.equal(classes.has("dark"), false);
+	system.matches = true;
+	events.change();
+	assert.equal(button["aria-pressed"], "true");
+	localStorage.getItem = localStorage.setItem = () => { throw new Error("storage blocked"); };
+	events.click();
+	events.pageshow({persisted: true});
+	assert.equal(classes.has("dark"), false);
+	assert.equal(button["aria-pressed"], "false");
+});

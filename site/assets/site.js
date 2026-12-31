@@ -1,26 +1,5 @@
 "use strict";
 
-const theme = document.querySelector("#theme");
-function setTheme(dark) {
-	document.documentElement.classList.toggle("dark", dark);
-	theme.setAttribute("aria-pressed", String(dark));
-}
-theme.hidden = false;
-try {
-	setTheme(localStorage.getItem("arise-dark") === "true");
-} catch {
-	// Storage may be unavailable in private browsing.
-}
-theme.onclick = () => {
-	const dark = !document.documentElement.classList.contains("dark");
-	setTheme(dark);
-	try {
-		localStorage.setItem("arise-dark", String(dark));
-	} catch {
-		// The selection still applies on this page.
-	}
-};
-
 const menu = document.querySelector("#menu");
 const links = document.querySelector("#links");
 const mobile = matchMedia("(max-width: 820px)");

@@ -161,7 +161,9 @@ def replays():
 			base = f"assets/replays/{name}"
 			text = "\n\n".join(transcript(events) for events in sessions)
 			(OUT / (base + ".txt")).write_text(version + "\n\n" + text + "\n")
+			title = titles[name]
 			if len(names) == 3:
+				title = escape(version.replace("arise ", "Arise ", 1))
 				times = re.findall(r"^real  ([0-9]+\.[0-9]{3}) s$", text, re.M)
 				caption = "".join(f"<span>{label} {value} s</span>" for label, value in zip(
 					("Firefox", "Chromium", "Thunderbird", "Plan"), times, strict=True))
@@ -171,10 +173,10 @@ def replays():
 				label = "Full log including Portage retry" if name == "recovery" else "Recording log"
 				logs = f'<a href="{base}.json">{label}</a>'
 			figures.append(f"""<figure id="film-{name}">
-				<strong>{titles[name]}</strong>
+				<strong>{title}</strong>
 				<video controls muted playsinline preload="none" width="1440" height="864" poster="{base}.png"
-					aria-label="{titles[name]}" aria-describedby="{name}-summary" src="{base}.mp4">
-					<a href="{base}.mp4">Download {titles[name]}</a>
+					aria-label="{title}" aria-describedby="{name}-summary" src="{base}.mp4">
+					<a href="{base}.mp4">Download {title}</a>
 				</video>
 				<figcaption>
 					<div id="{name}-summary">{caption}</div>
