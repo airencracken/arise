@@ -1,8 +1,8 @@
 # PMS test results
 
-We tested [Arise 0.1.11](https://github.com/airencracken/arise/releases/tag/v0.1.11)
-at [8a440db](https://github.com/airencracken/arise/tree/8a440dbc0aa63f9fd4827fb520fa01025a88f1e9)
-with [Gentooling a83c448](https://github.com/airencracken/gentooling/tree/a83c44802d202a8a7a0340a93e01979edc6809ae)
+We tested [Arise 0.1.12](https://github.com/airencracken/arise/releases/tag/v0.1.12)
+at [3a930c8](https://github.com/airencracken/arise/tree/3a930c89de4f1adee55917a9ec5ae9f39f594a7d)
+with [Gentooling 0.12.0](https://github.com/airencracken/gentooling/tree/v0.12.0)
 for EAPIs 7, 8, and 9.
 The [chapter review](PMS_REVIEW.md#review-prose-by-chapter) is complete.
 The [release criteria](PMS.md#release-criteria) still apply.
@@ -199,7 +199,8 @@ on a Gentoo host to repeat it.
 
 ## Where the tests ran
 
-The full Go suite ran on the split-usr desktop. Each of the three roots
+The full Go suite ran on the split-usr desktop. In the recorded
+environment comparison, each of the three roots
 passed 1,145 worker cases and matched Portage’s global USE flags exactly.
 The merged roots used read-only stage3 filesystems. Neither init system
 booted. [Download the profile and Bash results](pms-environments.txt)
@@ -269,7 +270,7 @@ TEST_TIMEOUT=480s GOFLAGS="-race -p=6 -parallel=8 -json" make -s test > events.j
 make test-pms test-interop test-recovery
 ```
 
-The race detector run passed in 94 Go packages with an 8-minute timeout
+The race detector run passed in 93 Go packages with an 8-minute timeout
 per package. The separate guest runs used static test binaries.
 
 Fourteen tests and subtests outside the three suites skipped in the race run.
@@ -310,6 +311,18 @@ and the JSON summaries were byte-for-byte identical.
 
 ## Cleanup and recovery
 
+In a [Maize 0.2.0 guest](https://github.com/airencracken/maize/tree/v0.2.0/scripts),
+we mounted an LVM root inside LUKS2 with a Gentoo Prefix at
+`/mnt/opt/gentoo`. Changing the mount invalidated the first repair plan.
+After a fresh preview and approval, Arise restored three paths from the
+backup. The rescue check went from three findings to zero. This fixture
+checks file restoration only.
+
+In a separate [Btrfs rehearsal](https://github.com/airencracken/maize/blob/v0.2.0/docs/rehearsal.md#snapshot-recovery),
+Arise restored a missing `cat` from a read-only snapshot. Maize booted
+a writable snapshot of the repaired root in QEMU and received confirmation
+from guest init. The nested home subvolume needed its own snapshot.
+
 The [disposable-root rehearsal](../../scripts/check-cleanup.py) removed an
 application and its private dependency while keeping a shared dependency
 and an older orphan with broken metadata. It rejected stale approval and
@@ -327,22 +340,22 @@ source ebuild and installed the binary ebuild in an offline Bubblewrap
 namespace. Portage could not create additional nested namespaces inside it.
 Arise [built and installed itself](../../internal/rebuild/self_host_live_test.go)
 with `USE=test` in a disposable root. The installed binary reported
-`0.1.11`. The test also checked the completion script and saved environment.
+`0.1.12`. The test also checked the completion script and saved environment.
 
-We tested `arise -pu sys-apps/arise` with twelve versions from 0.1.0
-through 0.1.11 against [overlay commit 6d6cfe3](https://github.com/airencracken/arise-overlay/tree/6d6cfe3995f97f171e73a81447027675ab13ce88).
-With 0.1.10 installed, all twelve offered a single upgrade to 0.1.11
+We tested `arise -pu sys-apps/arise` with thirteen versions from 0.1.0
+through 0.1.12 against [overlay commit 65d4e39](https://github.com/airencracken/arise-overlay/tree/65d4e39e884417f803467a9048fb33ea7ec19fa0).
+With 0.1.10 installed, all thirteen offered a single upgrade to 0.1.12
 when `sys-apps/arise ~amd64` was accepted. Stable keywords alone produced
-zero actions. All 24 previews reported the same 39 pre-existing dependency
+zero actions. All 26 previews reported the same 39 pre-existing dependency
 findings.
 
-We repeated the preview with 0.1.10 and 0.1.11 using the host’s six
+We repeated the preview with 0.1.10, 0.1.11, and 0.1.12 using the host’s six
 repositories, split-usr desktop profile, and package settings. The host
 was mounted read-only with the staged overlay in place of the installed
-checkout. Both versions proposed just the Arise upgrade and kept `tui`
+checkout. All three versions proposed just the Arise upgrade and kept `tui`
 enabled.
 
-### Dashboard checks for 0.1.11
+### Dashboard checks for 0.1.12
 
 Portage installed all four combinations of the `tui` and `pie` USE flags
 from the GitHub source archive in isolated build directories. Each build
@@ -350,7 +363,7 @@ and the static rescue binary saved a draft. All five agreed on the package
 actions when they reopened each draft, including previews that dropped
 a request. No packages or USE rules changed during those previews.
 
-In a [three-boot rehearsal](../testing/RESCUE_LAB.md#resume-a-dashboard-install),
+In a separate 0.1.11 [three-boot rehearsal](../testing/RESCUE_LAB.md#resume-a-dashboard-install),
 we interrupted the dashboard after one package committed. The CLI resumed
 only the remaining install. A separate removal never started. On the
 third boot, the dashboard showed no remaining world updates.

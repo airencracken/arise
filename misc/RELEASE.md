@@ -12,7 +12,7 @@ make test-vendor-artifact VERSION=x.y.z
 ```
 
 `make static` reports the stripped executable size. Linux amd64 builds also
-show the change from 0.1.11 (28,811,424 bytes) and warn above 5% growth.
+show the change from 0.1.12 (28,897,440 bytes) and warn above 5% growth.
 Record the size in the release notes. After publication, update the baseline
 and version in `scripts/report-binary-size.sh` and its test.
 

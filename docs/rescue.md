@@ -10,7 +10,7 @@
 | A completed update | [Preview a rollback](#preview-a-rollback) |
 | Local configuration | [Recover a previous file](#recover-a-previous-file) |
 
-These instructions use Arise 0.1.11 unless stated otherwise.
+These instructions use Arise 0.1.12 unless stated otherwise.
 Back up the
 installed database, configuration, resume files, and journals before repair.
 **On 0.0.64 a recovery preview can apply changes.**
@@ -21,19 +21,19 @@ If emerge starts but cannot resolve a world update, follow the
 ## Get Arise without emerge
 
 On amd64, you can run Arise directly from a trusted live environment.
-Download the [static 0.1.11 archive for Linux amd64](https://github.com/airencracken/arise/releases/download/v0.1.11/arise-bin-0.1.11-linux-amd64.tar.xz)
-from the [GitHub release](https://github.com/airencracken/arise/releases/tag/v0.1.11)
+Download the [static 0.1.12 archive for Linux amd64](https://github.com/airencracken/arise/releases/download/v0.1.12/arise-bin-0.1.12-linux-amd64.tar.xz)
+from the [GitHub release](https://github.com/airencracken/arise/releases/tag/v0.1.12)
 on a working machine. Transfer it to a fresh directory on the rescue
 system. In that directory, verify the archive before extracting it.
 
 ```sh
-printf '%s  %s\n' 48ec9e49500d8c3ebae51329203a4c0db55cdb8448b624c16d28f9d4d3839fcd arise-bin-0.1.11-linux-amd64.tar.xz | sha256sum -c - &&
-tar -xJf arise-bin-0.1.11-linux-amd64.tar.xz arise-bin-0.1.11-linux-amd64/arise &&
-./arise-bin-0.1.11-linux-amd64/arise --version
+printf '%s  %s\n' 914d85e5c12baa15aa1aac0e434cca21c0a073ba908c0114e2662f889bf86c9a arise-bin-0.1.12-linux-amd64.tar.xz | sha256sum -c - &&
+tar -xJf arise-bin-0.1.12-linux-amd64.tar.xz arise-bin-0.1.12-linux-amd64/arise &&
+./arise-bin-0.1.12-linux-amd64/arise --version
 ```
 
 Stop if verification or extraction fails. After a successful check, use
-`./arise-bin-0.1.11-linux-amd64/arise` in place of `arise` in the
+`./arise-bin-0.1.12-linux-amd64/arise` in place of `arise` in the
 [read-only checks](#start-when-emerge-cannot-run). On a live USB, mount
 the target filesystems first and set both roots to the mount point.
 No overlay, Python installation, or working chroot is needed for those checks.

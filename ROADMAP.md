@@ -2,6 +2,13 @@
 
 **Make easy things trivial. Make hard things possible.**
 
+## 0.1.12 · Mounted Prefix recovery
+
+[Review missing launchers and build tools](docs/releases/0.1.12.md)
+from a working host. A changed target directory invalidates the approved
+plan. The [rescue guide](docs/rescue.md) includes a static download and
+verification instructions.
+
 ## 0.1.11 · Interactive resolution
 
 [Compare USE fixes across Pending requests](docs/dashboard.md#resolve-conflicts-together),

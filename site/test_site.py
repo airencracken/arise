@@ -38,7 +38,7 @@ class SiteTests(unittest.TestCase):
 
 	def test_related_tools(self):
 		for name in ("awaken", "maize", "gentooling"):
-			self.assertIn("https://github.com/airencracken/" + name, self.pages["index.html"].links)
+			self.assertIn("https://airencracken.github.io/" + name + "/", self.pages["index.html"].links)
 
 	def test_dashboard_review(self):
 		home = self.pages["index.html"]
@@ -1160,8 +1160,8 @@ EAPI 9 ~cat/lib-1 cat/lib-1-r1: Arise True, Portage False, pkgcore True
 		self.assertIn("rescue.html", self.pages["commands.html"].links)
 		guide = self.pages["rescue.html"]
 		self.assertIn("sha256sum -c - &amp;&amp;", guide.html)
-		self.assertIn(f"{REPO}/releases/download/v0.1.11/arise-bin-0.1.11-linux-amd64.tar.xz", guide.links)
-		self.assertIn("48ec9e49500d8c3ebae51329203a4c0db55cdb8448b624c16d28f9d4d3839fcd arise-bin-0.1.11-linux-amd64.tar.xz", guide.html)
+		self.assertIn(f"{REPO}/releases/download/v0.1.12/arise-bin-0.1.12-linux-amd64.tar.xz", guide.links)
+		self.assertIn("914d85e5c12baa15aa1aac0e434cca21c0a073ba908c0114e2662f889bf86c9a arise-bin-0.1.12-linux-amd64.tar.xz", guide.html)
 		# Every copy button on the landing page must be safe for diagnosis.
 		commands = {line for block in home.html.split("<pre><code>")[1:]
 			for line in block.split("</code>")[0].splitlines()}
