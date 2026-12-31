@@ -24,6 +24,10 @@ type Issue struct {
 	missing bool
 }
 
+// Missing distinguishes an absent path from a damaged existing file,
+// which the repair commands never replace.
+func (i Issue) Missing() bool { return i.missing }
+
 type record struct {
 	contents.Entry
 	owner     string

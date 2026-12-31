@@ -150,6 +150,11 @@ arise rescue plan --from-root /backup
 arise --json rescue plan --from-root /backup
 ```
 
+On a mounted Prefix, `doctor rescue` checks the supported build tools as
+well as Python and Portage launchers. Use `arise --verbose doctor rescue`
+to list every missing or damaged path. A program already present with the
+wrong checksum needs manual review.
+
 Use `rescue plan --tui --from-root /backup` or `doctor rescue --tui` for
 read-only terminal review. Check the target, backup, proposed paths, and
 checksums. To restore only missing links to recorded programs, omit
@@ -162,7 +167,14 @@ arise --approve-plan-sha256 DIGEST rescue apply --from-root /backup
 arise doctor rescue
 ```
 
-Apply locks the installed database and rebuilds the plan. An ordinary
+Apply locks the installed database and rebuilds the plan. Starting with
+0.1.12, a Prefix, launcher, or tool repair approval includes the filesystem
+and directory identities of the target root and destination directories.
+You can remount the same filesystem writable. After switching disks,
+mounting a separate `/usr`, or replacing a destination directory, check the
+mounts and preview again. Keep the target idle during the repair.
+
+An ordinary
 publication failure triggers an attempt to undo files created by this run.
 A power loss may leave a partial repair. Inspect the target and preview
 again before retrying. This command does not run target programs, reinstall

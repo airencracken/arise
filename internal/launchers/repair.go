@@ -27,20 +27,24 @@ type Action struct {
 }
 
 type Plan struct {
-	Schema    int      `json:"schema"`
-	Operation string   `json:"operation"`
-	Root      string   `json:"root"`
-	Source    string   `json:"from_root,omitempty"`
-	Actions   []Action `json:"actions"`
-	Blocked   []string `json:"blocked,omitempty"`
-	Digest    string   `json:"plan_sha256,omitempty"`
-	Restored  int      `json:"restored,omitempty"`
+	Schema      int           `json:"schema"`
+	Operation   string        `json:"operation"`
+	Root        string        `json:"root"`
+	Source      string        `json:"from_root,omitempty"`
+	Directories []DirectoryID `json:"target_directories,omitempty"`
+	Actions     []Action      `json:"actions"`
+	Blocked     []string      `json:"blocked,omitempty"`
+	Digest      string        `json:"plan_sha256,omitempty"`
+	Restored    int           `json:"restored,omitempty"`
 }
 
 func Build(tree *os.Root, source string, pkgs []vdb.Package) (Plan, error) {
 	entries := inventory(pkgs)
 	if len(entries) == 0 {
 		return Plan{}, fmt.Errorf("no Python or Portage launchers recorded in the installed database")
+	}
+	if err := checkOwners(tree, pkgs, entries); err != nil {
+		return Plan{}, err
 	}
 	return buildPlan(tree, source, "rescue-launchers", entries)
 }
@@ -78,6 +82,11 @@ func buildPlan(tree *os.Root, source, operation string, entries map[string]recor
 	// points at python3, which itself points at the versioned executable.
 	slices.SortStableFunc(p.Actions, func(a, b Action) int { return a.order() - b.order() })
 	if len(p.Blocked) == 0 && len(p.Actions) > 0 {
+		ids, err := targetDirectories(tree, p.Actions)
+		if err != nil {
+			return p, err
+		}
+		p.Directories = ids
 		b, err := json.Marshal(p)
 		if err != nil {
 			return p, err
@@ -156,7 +165,7 @@ func Restore(ctx context.Context, tree *os.Root, source string, pkgs []vdb.Packa
 
 func restorePlan(ctx context.Context, tree *os.Root, p Plan, entries map[string]record, approved string) (out Plan, err error) {
 	if p.Digest == "" || approved != p.Digest {
-		return p, fmt.Errorf("launcher plan changed or incomplete. Preview again before approving")
+		return p, fmt.Errorf("repair plan or target changed, or the plan is incomplete. Check the mounted filesystems and preview again before approving")
 	}
 	var staged []string
 	defer func() {
@@ -173,6 +182,13 @@ func restorePlan(ctx context.Context, tree *os.Root, p Plan, entries map[string]
 			return p, err
 		}
 		staged = append(staged, name)
+	}
+	current, err := targetDirectories(tree, p.Actions)
+	if err != nil {
+		return p, err
+	}
+	if !slices.Equal(current, p.Directories) {
+		return p, fmt.Errorf("target directories changed while staging. Check mounts and preview again")
 	}
 	// Keep the staging links until verification succeeds. On failure, undo
 	// only our own publications, never an intervening replacement.

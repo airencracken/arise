@@ -181,6 +181,22 @@ func TestMountedPrefixRepair(t *testing.T) {
 			write(filepath.Join(db, cpv, key), value)
 		}
 	}
+	var report rescueReport
+	if out := run(false, "doctor", "rescue"); json.Unmarshal([]byte(out), &report) != nil || len(report.Findings) != 3 {
+		t.Fatalf("Prefix doctor missed a repairable path: %s", out)
+	}
+	tool := false
+	for _, f := range report.Findings {
+		if f.Next != "arise rescue plan" {
+			t.Fatal("no read-only plan suggested", f)
+		}
+		if f.Subject == "sys-apps/coreutils-9" && strings.Contains(f.Problem, "/usr/bin/cat") {
+			tool = true
+		}
+	}
+	if !tool {
+		t.Fatal("missing coreutils diagnostic", report)
+	}
 	var p launchers.Plan
 	plan := func() string { return run(true, "rescue", "plan", "--from-root", backup) }
 	if out := plan(); json.Unmarshal([]byte(out), &p) != nil || p.Digest == "" || len(p.Actions) != 3 || p.Root != target {
@@ -209,6 +225,15 @@ func TestMountedPrefixRepair(t *testing.T) {
 	if out := apply(true); !strings.Contains(out, `"restored":3`) {
 		t.Fatal(out)
 	}
+	if out := run(true, "doctor", "rescue"); json.Unmarshal([]byte(out), &report) != nil || len(report.Findings) != 0 {
+		t.Fatal("unexpected findings after repair", out)
+	}
+	write(filepath.Join(target, "usr/bin/cat"), "local")
+	if out := run(false, "doctor", "rescue"); json.Unmarshal([]byte(out), &report) != nil || len(report.Findings) != 1 ||
+		!strings.Contains(report.Findings[0].Problem, "checksum mismatch") || report.Findings[0].Next != "arise installed --check =sys-apps/coreutils-9" {
+		t.Fatal("changed tool incorrectly offered for restoration", out)
+	}
+	write(filepath.Join(target, "usr/bin/cat"), "cat")
 	if out := plan(); strings.Contains(out, "plan_sha256") {
 		t.Fatal(out)
 	}

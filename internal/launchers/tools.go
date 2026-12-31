@@ -134,19 +134,29 @@ func Tools(ctx context.Context, tree *os.Root, source string, pkgs []vdb.Package
 // Prefix combines the two inventories before approving any action. Paths
 // have already been checked against EPREFIX and rebased to the opened tree.
 func Prefix(ctx context.Context, tree *os.Root, source string, pkgs []vdb.Package, approved string) (Plan, error) {
-	entries := inventory(pkgs)
-	bin, err := tree.Readlink("bin")
-	merged := err == nil && bin == "usr/bin"
-	tools, err := toolInventory(merged, pkgs, nil)
-	if err != nil && (!errors.Is(err, errNoTools) || len(entries) == 0) {
+	entries, err := prefixInventory(tree, pkgs)
+	if err != nil {
 		return Plan{}, err
 	}
-	for name, r := range tools {
-		entries[name] = r
+	if len(entries) == 0 {
+		return Plan{}, errNoTools
 	}
+	p, err := buildPlan(tree, source, "rescue-prefix", entries)
+	if err != nil || approved == "" {
+		return p, err
+	}
+	return restorePlan(ctx, tree, p, entries, approved)
+}
+
+func checkOwners(tree *os.Root, pkgs []vdb.Package, entries map[string]record) error {
+	bin, err := tree.Readlink("bin")
+	merged := err == nil && bin == "usr/bin"
 	// Even an unrelated package claiming a launcher makes ownership ambiguous.
 	for _, pkg := range pkgs {
 		for line := range strings.SplitSeq(pkg.Contents, "\n") {
+			if !strings.Contains(line, "/bin/") && !strings.Contains(line, "/lib/python-exec/") {
+				continue
+			}
 			e, ok := contents.ParseLine(line)
 			if !ok {
 				continue
@@ -156,13 +166,33 @@ func Prefix(ctx context.Context, tree *os.Root, source string, pkgs []vdb.Packag
 				name = "/usr" + name
 			}
 			if r, exists := entries[name]; exists && r.owner != pkg.CPV() {
-				return Plan{}, fmt.Errorf("ambiguous ownership of %s", name)
+				return fmt.Errorf("ambiguous ownership of %s", name)
 			}
 		}
 	}
-	p, err := buildPlan(tree, source, "rescue-prefix", entries)
-	if err != nil || approved == "" {
-		return p, err
+	return nil
+}
+
+// InspectPrefix checks the same programs and aliases as Prefix, without
+// opening a donor. Missing support records are normal on minimal systems.
+func InspectPrefix(tree *os.Root, pkgs []vdb.Package) ([]Issue, error) {
+	entries, err := prefixInventory(tree, pkgs)
+	return inspect(tree, entries), err
+}
+
+func prefixInventory(tree *os.Root, pkgs []vdb.Package) (map[string]record, error) {
+	entries := inventory(pkgs)
+	bin, err := tree.Readlink("bin")
+	merged := err == nil && bin == "usr/bin"
+	tools, err := toolInventory(merged, pkgs, nil)
+	if err != nil && !errors.Is(err, errNoTools) {
+		return entries, err
 	}
-	return restorePlan(ctx, tree, p, entries, approved)
+	for name, r := range tools {
+		entries[name] = r
+	}
+	if err := checkOwners(tree, pkgs, entries); err != nil {
+		return entries, err
+	}
+	return entries, nil
 }

@@ -164,7 +164,18 @@ func (r *rescueReport) inspectPortageQueue(tree *os.Root) {
 }
 
 func (r *rescueReport) inspectLaunchers(tree *os.Root, pkgs []vdb.Package) {
-	for _, issue := range launchers.Inspect(tree, pkgs) {
+	var issues []launchers.Issue
+	if r.prefix != "" {
+		var err error
+		issues, err = launchers.InspectPrefix(tree, pkgs)
+		if err != nil {
+			r.Findings = append(r.Findings, rescueFinding{"vdb", "Prefix program ownership", err.Error(), "arise doctor vdb"})
+		}
+	} else {
+		issues = launchers.Inspect(tree, pkgs)
+	}
+	canPreview := r.prefix != "" && tree.Name() != r.prefix && len(r.Findings) == 0
+	for _, issue := range issues {
 		area := "launcher"
 		if strings.HasPrefix(issue.Package, "dev-lang/python-3.") {
 			area = "python"
@@ -172,6 +183,9 @@ func (r *rescueReport) inspectLaunchers(tree *os.Root, pkgs []vdb.Package) {
 		next := "arise rescue launchers"
 		if r.prefix != "" {
 			next = "arise installed --check =" + issue.Package
+			if canPreview && issue.Missing() {
+				next = "arise rescue plan"
+			}
 		}
 		r.Findings = append(r.Findings, rescueFinding{area, issue.Package, issue.Problem, next})
 	}

@@ -190,3 +190,59 @@ func TestPublicationConflictRollsBackEarlierFiles(t *testing.T) {
 		t.Fatal("overwrote local file", err)
 	}
 }
+
+func TestApprovalBoundToMountedTree(t *testing.T) {
+	for _, swap := range []string{".", "usr/bin", "usr/lib/python-exec"} {
+		t.Run(swap, func(t *testing.T) {
+			tree, src, pkgs := fixture(t)
+			plan, err := Build(tree, src, pkgs)
+			if err != nil || plan.Digest == "" {
+				t.Fatal(plan, err)
+			}
+			// A replacement root or separately mounted /usr can have the
+			// same names, package records and missing paths.
+			path := filepath.Join(tree.Name(), swap)
+			previous := filepath.Join(filepath.Dir(path), filepath.Base(path)+".previous")
+			if err := os.Rename(path, previous); err != nil {
+				t.Fatal(err)
+			}
+			for _, dir := range []string{"usr/bin", "usr/lib/python-exec"} {
+				if err := os.MkdirAll(filepath.Join(tree.Name(), dir), 0755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			next, err := os.OpenRoot(tree.Name())
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer next.Close()
+			if _, err := Restore(t.Context(), next, src, pkgs, plan.Digest); err == nil {
+				t.Fatal("approval reused on replacement filesystem")
+			}
+			if _, err := next.Lstat(script); !os.IsNotExist(err) {
+				t.Fatal("wrote without fresh approval", err)
+			}
+			fresh, err := Build(next, src, pkgs)
+			if err != nil || fresh.Digest == "" || fresh.Digest == plan.Digest {
+				t.Fatal(fresh, err)
+			}
+			if _, err := Restore(t.Context(), next, src, pkgs, fresh.Digest); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestLauncherRejectsForeignClaim(t *testing.T) {
+	for _, path := range []string{"/usr/bin/emerge", "/bin/emerge"} {
+		tree, src, pkgs := fixture(t)
+		if err := tree.Symlink("usr/bin", "bin"); err != nil {
+			t.Fatal(err)
+		}
+		pkgs = append(pkgs, vdb.Package{Category: "app-misc", Package: "other", Version: "1", Contents: "sym " + path + " -> local 0\n"})
+		p, err := Build(tree, src, pkgs)
+		if err == nil && (p.Digest != "" || len(p.Blocked) == 0) {
+			t.Fatal("approved ambiguous owner", path)
+		}
+	}
+}

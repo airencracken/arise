@@ -153,6 +153,9 @@ For a mounted Prefix, check the missing launchers and tools against
 a trusted backup at the same offset. Keep both environment variables set
 and use @command{arise --approve-plan-sha256 DIGEST rescue apply --from-root /backup}
 to restore missing files. Repeat @command{arise doctor rescue} afterward.
+You can remount the same filesystem writable after the preview.
+After switching disks or replacing a destination directory, check the
+mounts and preview again. Keep the target idle during repair.
 
 To check configuration protection, supply full paths under @env{EROOT}.
 A rule for @file{/etc} applies to @file{/mnt/opt/gentoo/etc} here.
