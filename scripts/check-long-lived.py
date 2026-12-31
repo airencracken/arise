@@ -41,8 +41,8 @@ src_install() {
 '''
 
 
-def prepare(root):
-    helpers["prepare"](root)
+def prepare(root, *, host_config=True):
+    helpers["prepare"](root, host_config=host_config)
     write(root / ".arise-rehearsal", "isolated\n")
     write(root / "phase", "1\n")
     shutil.copyfile(Path(__file__).with_name("long-lived-trial.sh"), root / "trial")

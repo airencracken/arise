@@ -125,8 +125,80 @@ python3 -B scripts/check-long-lived.py ./arise \
 The guest mounts the tools image read-only and keeps a fresh 3 GiB
 temporary disk across five distinct boots. Each boot must pass its own
 step and shut down cleanly. This exercises a minimal init and a small
-workload. Testing full OpenRC and systemd installations across pinned
-Gentoo snapshots remains [open](../../PUNCHLIST.md).
+workload. For a stage with its own init system, use the next test.
+
+## Seven boots with OpenRC or systemd
+
+Start with a trusted amd64 stage3. Verify its signed DIGESTS with the
+Gentoo release key and supply the SHA512 for the archive itself. The runner
+checks that digest again before boot. Use a static Arise build, an x86-64
+Firecracker kernel supporting the guest init system, and a static Firecracker
+executable. The host needs KVM, Bubblewrap with unprivileged namespaces,
+Python 3.11+, Git, e2fsprogs, and dynamically linked BusyBox, GNU tar, and xz.
+Use a private output path that does not yet exist.
+
+```sh
+make build
+python3 -B scripts/check-stage-boots.py ./arise \
+  --kernel "$KERNEL" --firecracker "$FIRECRACKER" \
+  --layout openrc-splitusr --stage "$OPENRC_STAGE" --sha512 "$OPENRC_SHA512" \
+  --output ./openrc-run --keep
+python3 -B scripts/check-stage-boots.py ./arise \
+  --kernel "$KERNEL" --firecracker "$FIRECRACKER" \
+  --layout systemd --check-resolved --stage "$SYSTEMD_STAGE" --sha512 "$SYSTEMD_SHA512" \
+  --output ./systemd-run --keep
+```
+
+An initial setup guest unpacks the stage. Each of the next seven boots
+uses the same private 6 GiB ext4 disk with no network or host shares.
+The guest runs the earlier five-step workload in a chroot with its own
+package database, using the stage's binaries and runtime libraries.
+
+- Boot 1 moves both Python dispatchers into a backup on the guest itself.
+  Boot 2 requires Python and emerge to fail and Arise to refuse a repair
+  without backup files. The service approves only the test repair, compares
+  the restored files, and runs Python and emerge on every remaining boot.
+- Boots 3 and 4 interrupt and resume the ledger upgrade.
+- Boots 5 through 7 exercise a generated Git repository with a backport.
+  Version 5 needs exactly 4 to build, and 4 needs at least 3. Check the exact
+  targets and commits for 3, 4, and 5, then replan the remaining route after
+  each reboot. Each step has a fresh install approval using a prepared
+  fixture tree. Version 5 must read the installed version 4 payload during
+  `src_compile` and record it. Check the payload, package records, and world
+  selection. Rerun the ledger to verify its USE flags, data, and protected
+  settings after each install, then require two idle world previews.
+
+The optional `--check-resolved` requires an active systemd-resolved, its
+UDP listener on 127.0.0.53:53, and a successful localhost lookup on each
+boot. Omit it for systems using a different DNS service.
+
+Read `boot-0.log` through `boot-7.log` for the serial consoles. A successful
+run writes `result.json` with boot IDs, input hashes, Git pins, installed
+versions, and solver attempts after a read-only filesystem check.
+`--keep` retains the final `guest.img` with the test service disabled.
+Keep it private and clone it before further experiments.
+The workload tests package transitions against synthetic recipes. A full
+Gentoo snapshot migration and service health audit remain [open](../../PUNCHLIST.md).
+
+### Reproduced on 31 December 2026
+
+Both amd64 stages (`openrc-splitusr` and `systemd` from
+`20261231T001550Z`) passed seven distinct boots on Firecracker 1.17.0 and
+Linux 7.3.0. Python 3.14.10 and Portage 3.0.83 ran again after restoring
+two missing dispatchers. Both guest disks passed `e2fsck -fn`.
+
+The fixture commits version 2 after 3 to simulate a backport. With a
+minimum build dependency of 4, the old exhaustive preview proposed 2, 3,
+4, and 5. Searching shorter paths first saved one build and its approval.
+With an exact dependency on 4, the old resolver rejected the upgrade.
+Both guests now install 3, 4, and 5 with that exact dependency. The three
+successive previews took 11, 3, and 1 solver attempts.
+
+Check the service logs separately. The Firecracker guest had no usable
+hardware clock for OpenRC. On systemd the local DNS listener failed with
+`ENOPROTOOPT` on `SO_BINDTOIFINDEX` when the kernel omitted
+`CONFIG_NETDEVICES`. Enabling it restored the listener and localhost
+lookup on the same guest without adding a network interface.
 
 ## Capture
 

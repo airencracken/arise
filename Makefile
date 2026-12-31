@@ -94,7 +94,7 @@ test-keepdir-upgrade: build
 # Optional richer analysis; unlike test-worker, this requires shellcheck.
 test-shellcheck:
 	shellcheck -s bash internal/phaseproto/worker.sh
-	shellcheck scripts/long-lived-init.sh scripts/long-lived-trial.sh
+	shellcheck scripts/long-lived-init.sh scripts/long-lived-trial.sh scripts/stage-init.sh scripts/stage-service.sh
 
 test-unit:
 	$(GO) test $$($(GO) list ./internal/... | grep -v /integration$$) -run 'Test[^P]|TestP[a-ln-z]' -count=1 -timeout 60s

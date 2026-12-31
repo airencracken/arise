@@ -55,16 +55,17 @@ def write(path, text):
     path.write_text(text)
 
 
-def prepare(root):
+def prepare(root, *, host_config=True):
     for name in ("tmp", "root", "var/tmp", "var/db/pkg", "var/log", "var/cache/distfiles", "etc/env.d"):
         (root / name).mkdir(parents=True)
-    for name in ("passwd", "group", "ld.so.cache", "sandbox.conf"):
-        shutil.copyfile("/etc/" + name, root / "etc" / name)
-    # Gentoo's glibc entry preserves GCC's runtime library directories when
-    # the first successful merge regenerates the linker's cache.
-    shutil.copyfile("/etc/env.d/00glibc", root / "etc/env.d/00glibc")
-    for name in ("sandbox.d", "ld.so.conf.d"):
-        shutil.copytree("/etc/" + name, root / "etc" / name)
+    if host_config:
+        for name in ("passwd", "group", "ld.so.cache", "sandbox.conf"):
+            shutil.copyfile("/etc/" + name, root / "etc" / name)
+        # Gentoo's glibc entry preserves GCC's runtime library directories when
+        # the first successful merge regenerates the linker's cache.
+        shutil.copyfile("/etc/env.d/00glibc", root / "etc/env.d/00glibc")
+        for name in ("sandbox.d", "ld.so.conf.d"):
+            shutil.copytree("/etc/" + name, root / "etc" / name)
     repo = root / "var/db/repos/gentoo"
     write(repo / "metadata/layout.conf", "masters =\nthin-manifests = true\ncache-formats = md5-dict\n")
     write(repo / "profiles/repo_name", "gentoo\n")
