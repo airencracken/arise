@@ -207,3 +207,37 @@ func TestRescueDoesNotDeferDamageOnReinstalledPackage(t *testing.T) {
 		t.Fatalf("unrelated existing problem: %v", err)
 	}
 }
+
+func TestRescueReviewMatchesNativePreview(t *testing.T) {
+	for _, abi := range []string{"", "4"} {
+		actions := []resolve.PkgAction{{
+			Atom: planTestAtom(t, "cat/pkg-2"), Action: "reinstall", Slot: "0", Repository: "gentoo",
+			InstalledPhaseEnvABI: abi, Reason: "world target", UseFlags: map[string]bool{"ssl": true},
+			Prerequisites: []string{"ROOT|cat/lib-1|0||gentoo"},
+		}}
+		step := rescueFixture().steps()[1]
+		step.Actions = jsonActions(actions)
+		out, err := json.Marshal(jsonPlan{
+			Operation: "install", Targets: step.Targets, Complete: true, PlanSHA256: strings.Repeat("a", 64),
+			Resolution: jsonResolution{Verified: true, Verification: resolve.VerificationVerified},
+			Actions:    previewActions(actions),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var plan jsonPlan
+		if err := json.Unmarshal(out, &plan); err != nil {
+			t.Fatal(err)
+		}
+		if err := step.matches(plan); err != nil {
+			t.Errorf("unchanged native preview (ABI %q): %v", abi, err)
+		}
+		if plan.Actions[0].ID == "" || plan.Actions[0].PhaseEnvRepair != (abi != "") {
+			t.Fatal("lost native preview annotations")
+		}
+		plan.Actions[0].Prerequisites = nil
+		if step.matches(plan) == nil {
+			t.Error("accepted a changed prerequisite with the same action ID")
+		}
+	}
+}

@@ -83,7 +83,15 @@ func (s rescueStep) matches(plan jsonPlan) error {
 	if s.operation == "uninstall" {
 		actions, extra = extra, actions
 	}
-	if len(extra) != 0 || !reflect.DeepEqual(actions, s.Actions) {
+	// The child prints previewActions for installs. Compare the same fields
+	// as jsonActions in the approval, without modifying the child's preview.
+	if len(extra) != 0 || !slices.EqualFunc(actions, s.Actions, func(actual, reviewed jsonAction) bool {
+		if s.operation == "install" {
+			actual.ID = ""
+			actual.PhaseEnvRepair = false
+		}
+		return reflect.DeepEqual(actual, reviewed)
+	}) {
 		return fmt.Errorf("%s actions differ from the reviewed rescue stage. Replan before continuing", s.operation)
 	}
 	if !slices.Equal(removalWarnings(plan.Warnings), removalWarnings(s.Warnings)) {
