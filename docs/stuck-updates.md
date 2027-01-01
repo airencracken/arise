@@ -71,6 +71,29 @@ Look for an additional consumer rebuild, a version held back, or repairs
 needed before the world stage. A hold only applies to that proposal.
 Neither command changes packages or passes its choices to emerge.
 
+## Review testing keywords
+
+If the blocker is a testing keyword such as `~amd64`, preview the package
+you actually want. For example, Rakudo can need NQP, which in turn needs
+MoarVM. A stable dependency can appear in the install count without
+needing a keyword exception.
+
+```sh
+arise --pretend dev-lang/rakudo
+arise explore dev-lang/rakudo --fixes
+```
+
+Arise checks the missing exceptions together. Compare the versions,
+repositories, and planned removals before using the suggested command.
+The preview leaves your configuration alone. If you accept the changes,
+repeat the original preview to check the effective configuration.
+
+In Explore, press `f` to see the proposed entries. For automation,
+[read the repair suggestions](json.md#repair-suggestions) even on exit 1.
+If the search stops without a verified proposal, try
+`arise --pretend install --effort deep dev-lang/rakudo` to check more
+candidates. A keyword exception alone cannot lift a package mask.
+
 ## Check for deferred updates
 
 Run `arise --verbose -puDN @world`. A

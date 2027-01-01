@@ -2,6 +2,12 @@
 
 **Make easy things trivial. Make hard things possible.**
 
+## 0.1.14 · Testing keyword previews
+
+[Review a chain of testing dependencies](docs/stuck-updates.md#review-testing-keywords)
+in one preview. Arise checks each version and repository before suggesting
+a combined edit.
+
 ## 0.1.13 · Deep updates and rescue approvals
 
 [Compare install-time dependencies](docs/releases/0.1.13.md) when a deep

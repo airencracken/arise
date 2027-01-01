@@ -89,19 +89,20 @@ additional shared libraries are required. The static executables also
 ran without a host dynamic loader. Both builds include CLI previews and
 DOT and Mermaid export. Check the installed feature with `arise help tui`.
 
-Portage built 0.1.13 (`be34017`) with the `arise-release` template
+Portage built 0.1.14 (`dc1945f`) with the `arise-release` template
 `259cb37` on amd64 with Go 1.27.5. Each build used a local Git archive of the tagged source
 and the release vendor archive, a separate build directory, and a network-isolated
 namespace. Run `ebuild FILE clean install` for each combination with
 `info -test` and check the files under `image/` after stripping.
-Installed size includes the manual, Info, completions, and package docs.
+Installed size uses apparent bytes (from `du -sb image`) and includes
+the manual, Info, completions, and package docs.
 
 | USE | Executable (bytes) | Installed (MiB) |
 | --- | ---: | ---: |
-| `-pie -tui` | 28,900,512 | 27.70 |
-| `-pie tui` | 31,329,936 | 30.02 |
-| `pie -tui` | 31,555,784 | 30.24 |
-| `pie tui` | 34,165,432 | 32.73 |
+| `-pie -tui` | 28,920,992 | 27.67 |
+| `-pie tui` | 31,350,416 | 29.98 |
+| `pie -tui` | 31,572,168 | 30.19 |
+| `pie tui` | 34,185,912 | 32.69 |
 
 Go vendors dependencies across build tags. The shared compressed vendor
 archive measured 2.64 MB after excluding one upstream test fixture

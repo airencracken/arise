@@ -1,7 +1,7 @@
 # PMS test results
 
-We tested [Arise 0.1.13](https://github.com/airencracken/arise/releases/tag/v0.1.13)
-at [be34017](https://github.com/airencracken/arise/tree/be3401746476c47dea4de982c4a91f8b6c68f4e0)
+We tested [Arise 0.1.14](https://github.com/airencracken/arise/releases/tag/v0.1.14)
+at [dc1945f](https://github.com/airencracken/arise/tree/dc1945f268de14ba4f35d0c01e758bf08da4d55e)
 with [Gentooling 0.13.0](https://github.com/airencracken/gentooling/tree/v0.13.0)
 for EAPIs 7, 8, and 9.
 The [chapter review](PMS_REVIEW.md#review-prose-by-chapter) is complete.
@@ -273,13 +273,11 @@ make test-pms test-interop test-recovery
 The race detector run passed in 93 Go packages with an 8-minute timeout
 per package. The separate guest runs used static test binaries.
 
-Fourteen tests and subtests outside the three suites skipped in the race run.
-Eight passed separately under the race detector with lzip and lzop available.
-These covered index cleanup, XPAK payloads, and Portage binary installation
-with and without a Prefix. Three more passed
-separately with a saved binhost index of 18,958 entries and three signed
-archives for Clang, Firefox, and htop. The tests verified the signatures,
-compared local lookups with a full inventory, and checked the install plans.
+Six tests outside the three suites skipped in the race run. Three passed
+separately under the race detector with a saved binhost index of 18,958
+entries and three signed archives for Clang, Firefox, and htop. The tests
+verified the signatures, compared local lookups with a full inventory,
+and checked the install plans.
 They did not install those archives. The unprivileged worker passed in a
 guest where the `portage` user could not traverse the launch directory.
 The other two entries were a subprocess helper and a retired test for
@@ -340,12 +338,35 @@ source ebuild and installed the binary ebuild in an offline Bubblewrap
 namespace. Portage could not create additional nested namespaces inside it.
 Arise [built and installed itself](../../internal/rebuild/self_host_live_test.go)
 with `USE=test` in a disposable root. The installed binary reported
-`0.1.13`. The test also checked the completion script and saved environment.
+`0.1.14`. The test also checked the completion script and saved environment.
 
-The initial race run skipped lzip and lzop because the host lacked the
-compressors. With both tools available, all 16 binary package cases passed
-under the race detector. These covered zstd, gzip, bzip2, xz, lz4, lzip,
-lzop, and uncompressed packages in ordinary and Prefix roots.
+All 16 binary package cases passed under the race detector. These
+covered zstd, gzip, bzip2, xz, lz4, lzip, lzop, and uncompressed packages
+in ordinary and Prefix roots.
+
+### Testing keyword rehearsal
+
+We ran the 0.1.14 source ebuild’s TUI-enabled executable in a network-isolated
+namespace with six repositories and a split-usr desktop profile. We hid the
+installed records for Rakudo, NQP, MoarVM, and mimalloc, and used a temporary
+copy of the keyword settings without their exceptions.
+
+The [Rakudo preview](../stuck-updates.md#review-testing-keywords) and
+Explore proposed the same three exact versions from Gentoo. After accepting
+only Rakudo in the copy, the next preview proposed NQP and MoarVM. After
+accepting NQP, it proposed just MoarVM. All three previews predicted four
+installs and zero removals and reported 39 pre-existing validation issues.
+With the three entries in place, a fresh preview selected mimalloc 3.4.5
+and MoarVM, NQP, and Rakudo 2026.09. No packages were installed.
+
+### Upgrade from 0.1.10
+
+With 0.1.10 installed, we previewed `arise -pu sys-apps/arise` using 0.1.10,
+0.1.13, and 0.1.14. We mounted the host read-only, substituted the staged
+overlay, and built a private index of all six repositories. With
+`sys-apps/arise ~amd64` accepted, all three proposed just the upgrade to
+0.1.14 and kept `tui` enabled. With that exception hidden, all three left
+the installed version alone.
 
 ### Earlier overlay checks
 
