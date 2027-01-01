@@ -1,5 +1,8 @@
 # Releases
 
+[Arise 0.1.13 candidate](0.1.13.md) checks install-time tools during deep
+updates and tries shorter historical recovery paths first.
+
 [Arise 0.1.12](0.1.12.md) adds mounted Prefix repair previews, approved
 launcher and tool restoration, and stricter rebuild checks.
 [Download the release](https://github.com/airencracken/arise/releases/tag/v0.1.12)
