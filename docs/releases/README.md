@@ -1,12 +1,12 @@
 # Releases
 
-[Arise 0.1.13 candidate](0.1.13.md) checks install-time tools during deep
+[Arise 0.1.13](0.1.13.md) checks install-time tools during deep
 updates and tries shorter historical recovery paths first.
+[Download the release](https://github.com/airencracken/arise/releases/tag/v0.1.13)
+or [install from the overlay](../../README.md#install).
 
 [Arise 0.1.12](0.1.12.md) adds mounted Prefix repair previews, approved
 launcher and tool restoration, and stricter rebuild checks.
-[Download the release](https://github.com/airencracken/arise/releases/tag/v0.1.12)
-or [install from the overlay](../../README.md#install).
 
 [Arise 0.1.11](0.1.11.md) compares conflict fixes, checks slot retirement,
 and shows how package sets, profiles, overlays, and binary builds affect an update.

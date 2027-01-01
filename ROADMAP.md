@@ -2,6 +2,12 @@
 
 **Make easy things trivial. Make hard things possible.**
 
+## 0.1.13 · Deep updates and rescue approvals
+
+[Compare install-time dependencies](docs/releases/0.1.13.md) when a deep
+update changes. Rescue previews now distinguish display annotations from
+changes to the actions you approved.
+
 ## 0.1.12 · Mounted Prefix recovery
 
 [Review missing launchers and build tools](docs/releases/0.1.12.md)

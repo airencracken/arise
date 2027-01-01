@@ -1,8 +1,8 @@
 # PMS test results
 
-We tested [Arise 0.1.12](https://github.com/airencracken/arise/releases/tag/v0.1.12)
-at [3a930c8](https://github.com/airencracken/arise/tree/3a930c89de4f1adee55917a9ec5ae9f39f594a7d)
-with [Gentooling 0.12.0](https://github.com/airencracken/gentooling/tree/v0.12.0)
+We tested [Arise 0.1.13](https://github.com/airencracken/arise/releases/tag/v0.1.13)
+at [be34017](https://github.com/airencracken/arise/tree/be3401746476c47dea4de982c4a91f8b6c68f4e0)
+with [Gentooling 0.13.0](https://github.com/airencracken/gentooling/tree/v0.13.0)
 for EAPIs 7, 8, and 9.
 The [chapter review](PMS_REVIEW.md#review-prose-by-chapter) is complete.
 The [release criteria](PMS.md#release-criteria) still apply.
@@ -340,7 +340,14 @@ source ebuild and installed the binary ebuild in an offline Bubblewrap
 namespace. Portage could not create additional nested namespaces inside it.
 Arise [built and installed itself](../../internal/rebuild/self_host_live_test.go)
 with `USE=test` in a disposable root. The installed binary reported
-`0.1.12`. The test also checked the completion script and saved environment.
+`0.1.13`. The test also checked the completion script and saved environment.
+
+The initial race run skipped lzip and lzop because the host lacked the
+compressors. With both tools available, all 16 binary package cases passed
+under the race detector. These covered zstd, gzip, bzip2, xz, lz4, lzip,
+lzop, and uncompressed packages in ordinary and Prefix roots.
+
+### Earlier overlay checks
 
 We tested `arise -pu sys-apps/arise` with thirteen versions from 0.1.0
 through 0.1.12 against [overlay commit 65d4e39](https://github.com/airencracken/arise-overlay/tree/65d4e39e884417f803467a9048fb33ea7ec19fa0).
