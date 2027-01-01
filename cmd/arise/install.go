@@ -483,8 +483,17 @@ func diagnoseConflicts(ctx context.Context, progress *terminalProgress, nodes gr
 	return items, hints
 }
 
+func writeResolutionFailure(w io.Writer, err error, cfg resolve.ResolveConfig, result *resolve.ResolveResult) {
+	printResolutionChoices(w, result, cfg)
+	// Keep unrelated failures and the sole error in quiet/JSON mode.
+	cause := strings.TrimPrefix(err.Error(), "resolve: dependency resolution failed: ")
+	if cfg.Quiet || !slices.Contains(result.Conflicts, cause) {
+		fmt.Fprintln(w, err)
+	}
+}
+
 func reportResolutionFailure(err error, repairMessages []string, cfg resolve.ResolveConfig, result *resolve.ResolveResult) {
-	fmt.Fprintf(os.Stderr, "%v\n", err)
+	writeResolutionFailure(os.Stderr, err, cfg, result)
 	if !*jsonOutput {
 		for _, hint := range repairMessages {
 			fmt.Fprintln(os.Stderr, hint)
@@ -826,7 +835,6 @@ func runResolve(targets []string, dbPath, repoDir string, cfg resolve.ResolveCon
 		}
 	}
 	if err != nil {
-		printResolutionChoices(os.Stdout, result, cfg)
 		reportResolutionFailure(err, repairMessages, cfg, result)
 		exitAfterRuntimeProfiles(1)
 	}

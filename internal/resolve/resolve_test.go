@@ -387,9 +387,9 @@ func TestExactUnavailableTargetDoesNotOfferTypoSuggestions(t *testing.T) {
 	if !strings.Contains(err.Error(), "no installable version") {
 		t.Fatalf("unavailable exact-target diagnostic = %q", err)
 	}
-	want := "printf '%s\\n' '=app-editors/vim-9.1 ~amd64' >> /etc/portage/package.accept_keywords/vim"
-	if !strings.Contains(err.Error(), want) {
-		t.Fatalf("keyword diagnostic is not copy-pasteable:\n%s\nwant line: %s", err, want)
+	want := "best matching candidate: app-editors/vim-9.1 (blocked by keyword ~amd64)"
+	if !strings.Contains(err.Error(), want) || strings.Contains(err.Error(), "package.accept_keywords") {
+		t.Fatalf("expected keyword evidence without unverified edits:\n%s", err)
 	}
 }
 
@@ -404,11 +404,11 @@ func TestKeywordDiagnosticSelectsNewestMatchingCandidate(t *testing.T) {
 	if err == nil {
 		t.Fatal("keyword-masked target was accepted")
 	}
-	want := "=games-roguelike/nethack-5.0.0-r1 ~amd64"
+	want := "best matching candidate: games-roguelike/nethack-5.0.0-r1 (blocked by keyword ~amd64)"
 	if !strings.Contains(err.Error(), want) {
 		t.Fatalf("diagnostic did not select newest candidate:\n%s", err)
 	}
-	if strings.Contains(err.Error(), "=games-roguelike/nethack-3.6.7 ~amd64") {
+	if strings.Contains(err.Error(), "best matching candidate: games-roguelike/nethack-3.6.7 (blocked by keyword ~amd64)") {
 		t.Fatalf("diagnostic offered a superseded candidate:\n%s", err)
 	}
 }
@@ -424,10 +424,10 @@ func TestKeywordDiagnosticHonorsVersionConstraint(t *testing.T) {
 	if err == nil {
 		t.Fatal("keyword-masked target was accepted")
 	}
-	if !strings.Contains(err.Error(), "=games-roguelike/nethack-3.6.7-r1 ~amd64") {
+	if !strings.Contains(err.Error(), "best matching candidate: games-roguelike/nethack-3.6.7-r1 (blocked by keyword ~amd64)") {
 		t.Fatalf("diagnostic ignored target constraint:\n%s", err)
 	}
-	if strings.Contains(err.Error(), "=games-roguelike/nethack-5.0.0-r1 ~amd64") {
+	if strings.Contains(err.Error(), "best matching candidate: games-roguelike/nethack-5.0.0-r1 (blocked by keyword ~amd64)") {
 		t.Fatalf("diagnostic suggested an excluded version:\n%s", err)
 	}
 }
@@ -484,7 +484,7 @@ func TestKeywordDiagnosticUsesUnmaskedCandidateWhenAnotherVersionIsMasked(t *tes
 	if err == nil {
 		t.Fatal("policy-blocked target was accepted")
 	}
-	if !strings.Contains(err.Error(), "=app-editors/vim-9.0 ~amd64") {
+	if !strings.Contains(err.Error(), "best matching candidate: app-editors/vim-9.0 (blocked by keyword ~amd64)") {
 		t.Fatalf("diagnostic did not offer the unmasked keyword candidate:\n%s", err)
 	}
 	if strings.Contains(err.Error(), "package.unmask") {

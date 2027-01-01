@@ -83,6 +83,11 @@ arise --pretend --update --deep --newuse @@world
 arise --json --pretend install app-editors/vim
 @end example
 
+If testing keywords block a source install, Arise can check the target
+and its dependencies together. Review the proposed versions, repositories,
+and plan before copying the command. Arise leaves @file{package.accept_keywords}
+unchanged. After editing, repeat the preview with the same options.
+
 @section Preview a signed binary install
 @cindex Binary package hooks
 Use an absolute path to your trusted keyring.
@@ -1278,6 +1283,9 @@ On a blocked plan press @kbd{f} or run @option{--fixes} to compare verified
 USE changes. Arise can mix provider and requester edits. It tries up to six
 drafts and excludes removals, downgrades,
 and deferred updates. Use @kbd{j/k} to choose and Enter to try a draft.
+If a package and its dependencies need testing keywords, Arise can show
+the exact version and repository for each exception in one read-only
+preview. Review the entries together. Enter never accepts keywords.
 For one package press @kbd{v} or run @option{--keywords} to compare keywords
 with the previous version in each slot and repository. Space tries the
 testing keyword for that recipe only. Space again restores the preview.

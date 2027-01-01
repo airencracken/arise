@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"maps"
 	"slices"
 	"strings"
 
@@ -168,15 +167,7 @@ func (s *exploreSession) tryKeyword(ctx context.Context, draft useDraft, c keywo
 		return explorePlan{Problem: "No testing keyword available for this recipe"}
 	}
 	cfg := s.withDraft(draft)
-	policy := *cfg.PortageConfig
-	rules := slices.Clone(policy.PackageAcceptKeywordRules)
-	if len(rules) == 0 {
-		for _, name := range slices.Sorted(maps.Keys(policy.PackageAcceptKeywords)) {
-			rules = append(rules, portage.PackageUseRule{Atom: name, Flags: strings.Fields(policy.PackageAcceptKeywords[name])})
-		}
-	}
-	policy.PackageAcceptKeywordRules = append(rules, portage.PackageUseRule{Atom: c.Recipe, Flags: []string{c.Trial}})
-	cfg.PortageConfig = &policy
+	cfg.PortageConfig = repairPolicy(cfg.PortageConfig, "package.accept_keywords "+c.Recipe+" "+c.Trial)
 	p := s.solveConfig(ctx, []string{s.target}, cfg)
 	p.Keyword = c.Recipe + " " + c.Trial
 	return p

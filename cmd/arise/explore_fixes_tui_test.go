@@ -76,3 +76,21 @@ func TestExploreCancelFixes(t *testing.T) {
 		t.Fatal("cancel left the explorer or applied an edit")
 	}
 }
+
+func TestExploreKeywordFixIsReadOnly(t *testing.T) {
+	s := blockedRakudo()
+	p := s.solve(t.Context(), nil)
+	m := newExplorer(t.Context(), s, exploreChoices(p, s.target), p, p, nil)
+	m.Update(m.key("f")())
+	view := ansi.Strip(m.render())
+	for _, text := range []string{"package.accept_keywords", "rakudo-2026.09", "nqp-2026.09", "moarvm-2026.09", "3 installs", "0 removals"} {
+		if !strings.Contains(view, text) {
+			t.Fatalf("missing %q in %s", text, view)
+		}
+	}
+	m.key("enter")
+	m.key("esc")
+	if m.fixes != nil || m.index != 0 || m.pending || m.next.Verified || len(s.cfg.PortageConfig.PackageAcceptKeywordRules) != 0 {
+		t.Fatal("keyword review changed the draft or policy")
+	}
+}

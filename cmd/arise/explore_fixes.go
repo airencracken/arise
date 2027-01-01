@@ -16,11 +16,12 @@ import (
 const maxFixTrials = 6
 
 type fixReport struct {
-	Target  string   `json:"target"`
-	Problem string   `json:"problem,omitempty"`
-	Checked int      `json:"checked"`
-	Limited bool     `json:"limited"`
-	Fixes   []useFix `json:"fixes"`
+	Target        string            `json:"target"`
+	Problem       string            `json:"problem,omitempty"`
+	Checked       int               `json:"checked"`
+	Limited       bool              `json:"limited"`
+	Fixes         []useFix          `json:"fixes"`
+	KeywordRepair *repairSuggestion `json:"keyword_repair,omitempty"`
 }
 
 type useFix struct {
@@ -140,7 +141,35 @@ func combinedDependencyEdits(choices []dependencyEdit, split int, providerFirst 
 }
 
 func (s *exploreSession) checkFixes(ctx context.Context, groups [][]useChoice, current explorePlan, original useDraft) (fixReport, error) {
-	return s.checkTargetFixes(ctx, groups, current, original, []string{s.target}, nil)
+	targets := []string{s.target}
+	out, err := s.checkTargetFixes(ctx, groups, current, original, targets, nil)
+	if err != nil || len(out.Fixes) != 0 || len(current.conflicts) == 0 || out.Checked >= maxFixTrials {
+		return out, err
+	}
+	cfg := s.withDraft(original)
+	if !previewSupported(cfg) {
+		return out, nil
+	}
+	// Keep keyword advice separate from editable USE drafts. Replay the
+	// current draft under the same session lock as an ordinary preview.
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if *resolverTimeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, *resolverTimeout)
+		defer cancel()
+	}
+	left := maxFixTrials - out.Checked
+	search := suggestionSearch{ctx: ctx, g: s.graph, targets: targets, cfg: cfg, left: left}
+	search.exceptions(&resolve.ResolveResult{ConflictDetails: current.conflicts}, cfg, nil, true)
+	if err := ctx.Err(); err != nil {
+		return out, err
+	}
+	out.Checked += left - search.left
+	if search.solved() {
+		out.KeywordRepair = &search.found[len(search.found)-1]
+	}
+	return out, nil
 }
 
 func conflictSummary(problem string) string {
@@ -221,6 +250,9 @@ func (s *exploreSession) checkTargetFixes(ctx context.Context, groups [][]useCho
 }
 
 func (r fixReport) status() string {
+	if r.KeywordRepair != nil {
+		return "Verified testing keyword preview for the current draft."
+	}
 	if r.Problem == "" {
 		return "The preview is already verified."
 	}
@@ -244,6 +276,9 @@ func (r fixReport) write(w io.Writer, machine bool) error {
 		fmt.Fprintln(&b, "Blocked", reportText(r.Problem))
 	}
 	fmt.Fprintln(&b, r.status())
+	if r.KeywordRepair != nil {
+		fmt.Fprintln(&b, r.keywordReview())
+	}
 	for i, fix := range r.Fixes {
 		fmt.Fprintf(&b, "\n%d. %s · %s\n", i+1, reportText(fix.Summary), reportCount(fix.Builds, "build"))
 		for _, line := range fix.Changes {
@@ -257,4 +292,11 @@ func (r fixReport) write(w io.Writer, machine bool) error {
 	}
 	_, err := io.WriteString(w, b.String())
 	return err
+}
+
+func (r fixReport) keywordReview() string {
+	var b strings.Builder
+	writeKeywordReview(&b, *r.KeywordRepair, false)
+	writeRepairImpact(&b, *r.KeywordRepair)
+	return b.String()
 }

@@ -42,7 +42,7 @@ func (o *exploreOptions) parse(args []string) error {
 		return nil
 	})
 	fs.Func("cost", "compare a USE toggle with the current draft", func(value string) error { o.costs = append(o.costs, value); return nil })
-	fs.BoolVar(&o.fixes, "fixes", false, "check alternative USE drafts")
+	fs.BoolVar(&o.fixes, "fixes", false, "check USE drafts and testing keyword exceptions")
 	plainText := fs.Bool("plain", false, "print a single text preview")
 	fs.Func("use", "temporary USE change", func(value string) error { o.flags = append(o.flags, value); return nil })
 	fs.StringVar(&o.format, "graph", "", "action order in dot or mermaid")

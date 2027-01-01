@@ -569,7 +569,7 @@ func (m *explorer) footer(flags bool) []string {
 	}
 	if !m.pending && m.next.Problem != "" {
 		lines[0] = m.danger(" Blocked  " + reportText(conflictSummary(m.next.Problem)))
-		lines[1] = m.terminalKeys("f", "compare USE fixes", "u", "undo")
+		lines[1] = m.terminalKeys("f", "compare USE fixes or keyword exceptions", "u", "undo")
 	}
 	keys := []string{"?", "help", "/", "find", "q", "quit", "t", m.themeLabel(), "Tab", "pane"}
 	if len(m.recipes) > 0 {

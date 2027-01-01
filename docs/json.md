@@ -475,7 +475,7 @@ using the document. To read only the evidence from a saved JSON report,
 run the following command.
 
 ```sh
-jq '.repair_suggestions[]? | {kind, status, source, proposed_change, selected, impact, remaining_conflict, preview_options, stage_targets}' plan.json
+jq '.repair_suggestions[]? | {kind, status, source, proposed_change, proposed_changes, selected, impact, remaining_conflict, preview_options, stage_targets}' plan.json
 ```
 
 - `status` is `verified`, `unverified`, `not-checked`, or `ambiguous`.
@@ -487,8 +487,13 @@ jq '.repair_suggestions[]? | {kind, status, source, proposed_change, selected, i
   one-based line in `source`. Check the current rule against
   `proposed_change.before` before considering `after`. Keep comments
   and surrounding entries. `mask-exception` identifies the effective mask
-  and its reason when known. Mask and keyword exceptions are limited to
-  one version and repository.
+  and its reason when known.
+- `keyword-exception` has one `proposed_change`. For `keyword-exceptions`,
+  review all of `proposed_changes` together. Each `after` pins one version
+  and repository. When present, `required_by` names the requesting package.
+  Only the combined preview was verified. Never combine separate suggestions.
+  `arise --json explore CATEGORY/PACKAGE --fixes` reports the same kind of
+  trial in `keyword_repair`, separate from editable USE drafts.
 - `impact` counts installs and removals. Check `removed_packages`,
   `downgrades`, `deferred_updates`, and `pre_existing_violations` before
   choosing an option. Verified trials come first, favoring fewer removals,

@@ -379,16 +379,16 @@ func (src auditSource) compare(p vdb.Package, settings []auditSetting, items []*
 			result.Blockers = append(result.Blockers, "choose a binary cache path without control characters")
 			return result
 		}
-		options += " --binpkg-dir " + auditPath(*binpkgDir)
+		options += " --binpkg-dir " + shellArgument(*binpkgDir)
 	}
 	if *binpkgRequireSignature {
-		options += " --binpkg-require-signature --binpkg-trusted-keyring " + auditPath(*binpkgTrustedKeyring)
+		options += " --binpkg-require-signature --binpkg-trusted-keyring " + shellArgument(*binpkgTrustedKeyring)
 	}
 	result.Preview = "arise --pretend " + mode + " --binpkg-respect-use" + options + " =" + result.CPV
 	return result
 }
 
-func auditPath(path string) string {
+func shellArgument(path string) string {
 	return "'" + strings.ReplaceAll(path, "'", "'\\''") + "'"
 }
 

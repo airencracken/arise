@@ -414,6 +414,11 @@ def check_alternatives(lab, root):
     stream, audio = lab["ATOMS"][4:]
     write(repo / stream / "echo-1.ebuild", recipe + f'\nIUSE="+sound"\nRDEPEND="sound? ( {audio}[opus] )"\n')
     write(repo / audio / "foxtrot-1.ebuild", recipe + '\nIUSE="opus"\n')
+    chain = ["app-misc/" + name for name in ("rakudo", "nqp", "moarvm")]
+    rules = [f"={cp}-1::gentoo ~amd64" for cp in chain]
+    testing = recipe.replace('KEYWORDS="amd64"', 'KEYWORDS="~amd64"') + 'IUSE="+moar clang"\n'
+    for cp, dep in zip(chain, ["~app-misc/nqp-1:0=[moar?,-clang]", "moar? ( ~app-misc/moarvm-1[clang=] )", extra]):
+        write(repo / cp / (Path(cp).name + "-1.ebuild"), testing + f'RDEPEND="{dep}"\n')
     binary = Path("arise-tui").resolve()
     lab["isolated_runner"](root, binary)(["/arise", "index"], 0)
 
@@ -428,6 +433,12 @@ def check_alternatives(lab, root):
     lab["isolated_runner"](root, binary)(["/arise", "draft", "save", "pair", app, stream], 0)
     for path in [binary, Path("arise").resolve()]:
         run = lab["isolated_runner"](root, path)
+        blocked = run(["/arise", "--pretend", chain[0]], 1)
+        assert blocked.count("no installable version") == 1 and blocked.count("printf") == 1, blocked
+        assert all(blocked.count(rule) == 1 for rule in rules), blocked
+        trial = json.loads(run([*args, chain[0], "--fixes"], 0))["keyword_repair"]
+        assert trial["verified"] and trial["requires_approval"] and trial["impact"]["installs"] == 4, trial
+        assert [edit["after"] for edit in trial["proposed_changes"]] == rules, trial
         pair = json.loads(run(["/arise", "--json", "draft", "preview", "pair", "--fixes"], 0))
         assert [f["builds"] for f in pair["fixes"]] == [4, 2] and len(pair["blocked"]) == 4, pair
         fixes = json.loads(run([*args, app, "--fixes"], 0))
@@ -461,6 +472,8 @@ def check_alternatives(lab, root):
                            (b"package.use", b"u"), (b"compare USE fixes", b"q")])
     interact(base + [other], [(b"keywords", b"v"), (b"Space tries", b" "),
                              (b"app-misc/delta-1", b"\x1b"), (b"keywords", b"q")])
+    interact(base + [chain[0]], [(b"compare USE fixes", b"f"), (b"moarvm-1::gentoo", b"\x1b"),
+                                 (b"compare USE fixes", b"q")])
     assert before == snapshot(), "an explorer trial modified the root"
     # Force a mixed fix. Disabling video breaks REQUIRED_USE and enabling
     # Opus introduces an unsatisfied dependency.
@@ -477,6 +490,10 @@ def check_alternatives(lab, root):
     write(root / "etc/portage/package.use/mixed", "\n".join(fix["changes"]) + "\n")
     fresh = json.loads(run(["/arise", "--json", "--pretend", "--newuse", "--complete-graph", app, stream], 0))
     assert sorted(a["cpv"] for a in fresh["actions"]) == sorted(cp + "-1" for cp in (app, lib, stream)), fresh
+    write(root / "etc/portage/package.accept_keywords/rakudo", "\n".join(rules) + "\n")
+    replay = json.loads(run(["/arise", "--json", "--pretend", chain[0]], 0))
+    assert replay["complete"] and [a["cpv"] for a in replay["actions"]] == [
+        cp + "-1" for cp in [extra, *reversed(chain)]], replay
     print("Verified flag alternatives, a mixed fix against a fresh plan, and exact keyword trials.")
 
 

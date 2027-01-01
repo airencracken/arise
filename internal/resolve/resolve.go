@@ -4120,6 +4120,9 @@ func (r *resolver) processEdge(edge *DepEdge, depth int) error {
 
 	if best == nil {
 		msg := fmt.Sprintf("no installable version of %s satisfies constraint %s (required by %s)", toNode.Atom.CP(), depAtom.String(), edge.From.Atom.CP())
+		if hint := r.keywordAcceptanceHint(toNode, depAtom); hint != "" {
+			msg += "\n" + hint
+		}
 		return r.missingDependency(depAtom, edge.From.Atom.CP(), msg)
 	}
 
@@ -7338,8 +7341,9 @@ func (r *resolver) keywordAcceptanceHint(node *PkgNode, constraint *atom.Atom) s
 	}
 	cp := node.Atom.CP()
 	cpv := cp + "-" + best.Version.Raw
-	return fmt.Sprintf("best matching candidate: %s (blocked by keyword %s)\n%s", cpv, unstableKeyword,
-		portageAppendHint("this version", "package.accept_keywords", cp, cpv, []string{unstableKeyword}))
+	// Only the caller that verified the complete transaction can recommend
+	// keyword edits. One candidate may hide more blocked dependencies.
+	return fmt.Sprintf("best matching candidate: %s (blocked by keyword %s)", cpv, unstableKeyword)
 }
 
 func (r *resolver) packageUnmaskHint(node *PkgNode, constraint *atom.Atom) string {

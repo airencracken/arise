@@ -16,20 +16,21 @@ import (
 // Suggestions describe separate hypothetical plans. They never participate in
 // plan approval, and no caller should concatenate their changes.
 type repairSuggestion struct {
-	Kind              string        `json:"kind"`
-	Package           string        `json:"package,omitempty"`
-	Repository        string        `json:"repository,omitempty"`
-	PreviousPackage   string        `json:"previous_package,omitempty"`
-	Source            *ruleSource   `json:"source,omitempty"`
-	Change            *policyChange `json:"proposed_change,omitempty"`
-	Selected          string        `json:"selected,omitempty"`
-	RemainingConflict string        `json:"remaining_conflict,omitempty"`
-	Status            string        `json:"status"`
-	Verified          bool          `json:"verified"`
-	RequiresApproval  bool          `json:"requires_approval"`
-	Impact            *repairImpact `json:"impact,omitempty"`
-	Stages            [][]string    `json:"stage_targets,omitempty"`
-	PreviewOptions    []string      `json:"preview_options,omitempty"`
+	Kind              string         `json:"kind"`
+	Package           string         `json:"package,omitempty"`
+	Repository        string         `json:"repository,omitempty"`
+	PreviousPackage   string         `json:"previous_package,omitempty"`
+	Source            *ruleSource    `json:"source,omitempty"`
+	Change            *policyChange  `json:"proposed_change,omitempty"`
+	Changes           []policyChange `json:"proposed_changes,omitempty"`
+	Selected          string         `json:"selected,omitempty"`
+	RemainingConflict string         `json:"remaining_conflict,omitempty"`
+	Status            string         `json:"status"`
+	Verified          bool           `json:"verified"`
+	RequiresApproval  bool           `json:"requires_approval"`
+	Impact            *repairImpact  `json:"impact,omitempty"`
+	Stages            [][]string     `json:"stage_targets,omitempty"`
+	PreviewOptions    []string       `json:"preview_options,omitempty"`
 }
 
 type ruleSource struct {
@@ -40,9 +41,11 @@ type ruleSource struct {
 }
 
 type policyChange struct {
-	Family string `json:"family"`
-	Before string `json:"before,omitempty"`
-	After  string `json:"after"`
+	Family     string `json:"family"`
+	Before     string `json:"before,omitempty"`
+	After      string `json:"after"`
+	Package    string `json:"package,omitempty"`
+	RequiredBy string `json:"required_by,omitempty"`
 }
 
 type repairImpact struct {
@@ -71,7 +74,9 @@ func (s repairSuggestion) cost() [6]int {
 	if i.Deferred != nil {
 		deferred = len(i.Deferred.Packages)
 	}
-	if s.Change != nil {
+	if len(s.Changes) > 0 {
+		policy = 2
+	} else if s.Change != nil {
 		policy = 1
 		if s.Change.Before == "" {
 			policy = 2
@@ -99,55 +104,61 @@ type suggestionSearch struct {
 
 func (s *suggestionSearch) ready() bool { return s.left > 0 && s.ctx.Err() == nil }
 
-// Only claim a repair when the proposed package actually participates.
-// A plan that holds back the affected package cannot prove the suggestion.
-func (s *suggestionSearch) verify(item *repairSuggestion, cfg resolve.ResolveConfig, targets []string) bool {
+// Return the next blocker so a keyword trial can continue without repeating
+// the solve. A conflict-free trial still needs independent validation.
+func (s *suggestionSearch) verify(item *repairSuggestion, cfg resolve.ResolveConfig, targets []string, required ...repairSuggestion) *resolve.ResolveResult {
 	if !s.ready() || item.Status == "ambiguous" {
-		return false
+		return nil
 	}
 	s.left--
 	item.Status = "unverified"
 	cfg.Pretend = true
 	plan, err := resolve.ResolveContext(s.ctx, s.g, targets, cfg)
 	if plan != nil && len(plan.Conflicts) > 0 {
-		// Keep the blocker without importing any speculative commands from
-		// the nested resolver's multiline diagnostics.
 		item.RemainingConflict, _, _ = strings.Cut(plan.Conflicts[0], "\n")
-		return false
+		return plan
 	}
 	if err != nil || plan == nil || !plan.Verified || plan.Incomplete != nil {
-		return false
+		return nil
 	}
-	for _, action := range plan.Install {
-		if action.Atom == nil || action.Atom.CP() != item.Package || item.Repository != "" && action.Repository != item.Repository {
-			continue
+	// Holds, backtracking, or a different repository can make an earlier
+	// exception irrelevant. Every proposed recipe must be in this plan.
+	for _, other := range required {
+		if !slices.ContainsFunc(plan.Install, other.matches) {
+			return nil
 		}
-		if item.Selected != "" && item.Selected != action.Atom.CPV() {
-			continue
-		}
-		check := validatedPreview(s.ctx, s.g, plan, targets, cfg)
-		if check == nil {
-			return false
-		}
-		item.Selected, item.Repository = action.Atom.CPV(), action.Repository
-		item.Verified, item.Status = true, "verified"
-		item.Impact = impactOf(plan, check.PreExisting)
-		item.Stages = [][]string{targets}
-		return true
 	}
-	return false
+	i := slices.IndexFunc(plan.Install, item.matches)
+	if i < 0 {
+		return nil
+	}
+	check := validatedPreview(s.ctx, s.g, plan, targets, cfg)
+	if check == nil {
+		return nil
+	}
+	item.Selected, item.Repository = plan.Install[i].Atom.CPV(), plan.Install[i].Repository
+	item.Verified, item.Status = true, "verified"
+	item.Impact = impactOf(plan, check.PreExisting)
+	item.Stages = [][]string{targets}
+	return nil
+}
+
+func (item repairSuggestion) matches(action resolve.PkgAction) bool {
+	return action.Atom != nil && action.Atom.CP() == item.Package &&
+		(item.Repository == "" || action.Repository == item.Repository) &&
+		(item.Selected == "" || action.Atom.CPV() == item.Selected)
 }
 
 func (s *suggestionSearch) check(item repairSuggestion, cfg resolve.ResolveConfig, targets []string) bool {
 	item.RequiresApproval = true
 	item.PreviewOptions = append([]string{"--pretend"}, item.PreviewOptions...)
-	verified := s.verify(&item, cfg, targets)
+	s.verify(&item, cfg, targets)
 	// A confirmed move is useful evidence even if no solution was found.
 	// Never recommend a speculative exception or additional target.
-	if verified || item.PreviousPackage != "" {
+	if item.Verified || item.PreviousPackage != "" {
 		s.found = append(s.found, item)
 	}
-	return verified
+	return item.Verified
 }
 
 func repairSuggestions(ctx context.Context, nodes graph.ResolverNodes, g *resolve.DepGraph, targets []string, cfg resolve.ResolveConfig, r *resolve.ResolveResult) []repairSuggestion {
@@ -170,7 +181,7 @@ func repairSuggestions(ctx context.Context, nodes graph.ResolverNodes, g *resolv
 		s.intermediate(nodes, budget)
 	}
 	if !s.solved() && s.ready() {
-		s.exceptions(r)
+		s.exceptions(r, cfg, nil, false)
 	}
 	if ctx.Err() != nil {
 		return nil
@@ -260,11 +271,30 @@ func (s *suggestionSearch) intermediate(nodes graph.ResolverNodes, budget effort
 	}
 }
 
-// Test exact, repository-qualified exceptions only. Leave broad keywords,
-// license changes, and changes to repository policy out of this search.
-func (s *suggestionSearch) exceptions(r *resolve.ResolveResult) {
-	pc := s.cfg.PortageConfig
-	if pc == nil {
+func blockedRequirement(r *resolve.ResolveResult, cp string) (*atom.Atom, string) {
+	for _, d := range r.ConflictDetails {
+		if d.Kind != "no-installable-candidate" || d.Package != cp || len(d.Requirements) != 1 {
+			continue
+		}
+		req := d.Requirements[0]
+		a, err := atom.ParsePackageAtom(req.Atom)
+		if err != nil || a.CP() != cp {
+			continue
+		}
+		parent, ok := strings.CutPrefix(req.Reason, "dependency of ")
+		if !ok {
+			return a, ""
+		}
+		return a, parent
+	}
+	return nil, ""
+}
+
+// Each retry follows a structured blocker from the previous solve, with
+// its own copy of policy and the original targets. Only testing keywords
+// can be combined. A mask exception always stands alone.
+func (s *suggestionSearch) exceptions(r *resolve.ResolveResult, cfg resolve.ResolveConfig, chain []repairSuggestion, keywordsOnly bool) {
+	if !s.ready() || cfg.PortageConfig == nil || r.Incomplete != nil || len(chain) >= effortFor(s.ctx).budget.edits {
 		return
 	}
 	for _, cp := range conflictOwners(r, "no-installable-candidate", "slot-conflict") {
@@ -272,9 +302,14 @@ func (s *suggestionSearch) exceptions(r *resolve.ResolveResult) {
 		if node == nil || slices.ContainsFunc(s.found, func(item repairSuggestion) bool { return item.Package == cp && item.PreviousPackage != "" }) {
 			continue
 		}
+		constraint, parent := blockedRequirement(r, cp)
+		if keywordsOnly && constraint == nil {
+			continue
+		}
 		var versions []*resolve.VersionInfo
 		for _, v := range node.Versions {
-			if v.Available && v.Version != nil && atom.ValidRepositoryName(v.Repository) {
+			if v != nil && v.Available && v.Version != nil && atom.ValidRepositoryName(v.Repository) &&
+				(constraint == nil || constraint.MatchesProvider(v.Version, v.Slot, v.Subslot, v.Repository)) {
 				versions = append(versions, v)
 			}
 		}
@@ -283,17 +318,43 @@ func (s *suggestionSearch) exceptions(r *resolve.ResolveResult) {
 			if !s.ready() {
 				return
 			}
-			item, ok := exactPolicyException(pc, cp, v)
-			if !ok {
+			item, ok := exactPolicyException(cfg.PortageConfig, cp, v)
+			if !ok || keywordsOnly && item.Kind != "keyword-exception" {
 				continue
 			}
-			cfg := s.cfg
-			cfg.PortageConfig = repairPolicy(pc, item.Change.Family+" "+item.Change.After)
-			if s.check(item, cfg, s.targets) && s.solved() {
+			trial := cfg
+			trial.PortageConfig = repairPolicy(cfg.PortageConfig, item.Change.Family+" "+item.Change.After)
+			if item.Kind != "keyword-exception" || constraint == nil {
+				s.check(item, trial, s.targets)
+			} else {
+				item.Change.Package, item.Change.RequiredBy = cp, parent
+				s.tryKeywords(trial, append(chain, item))
+			}
+			if s.solved() {
 				return
 			}
 		}
 	}
+}
+
+func (s *suggestionSearch) tryKeywords(cfg resolve.ResolveConfig, chain []repairSuggestion) {
+	item := chain[0]
+	blocked := s.verify(&item, cfg, s.targets, chain[1:]...)
+	if blocked != nil {
+		s.exceptions(blocked, cfg, chain, true)
+		return
+	}
+	if !item.Verified {
+		return
+	}
+	item.RequiresApproval, item.PreviewOptions = true, []string{"--pretend"}
+	if len(chain) > 1 {
+		item.Kind, item.Change = "keyword-exceptions", nil
+		for _, step := range chain {
+			item.Changes = append(item.Changes, *step.Change)
+		}
+	}
+	s.found = append(s.found, item)
 }
 
 func exactPolicyException(pc *portage.Config, cp string, v *resolve.VersionInfo) (repairSuggestion, bool) {

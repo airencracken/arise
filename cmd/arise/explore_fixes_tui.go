@@ -49,6 +49,10 @@ func (m *explorer) fixKey(k string) tea.Cmd {
 		}
 		return nil
 	}
+	if p.report != nil && p.report.KeywordRepair != nil {
+		p.scroll = movePosition(p.scroll, p.limit, max(1, m.height-6), navigationKey(k))
+		return nil
+	}
 	if p.report == nil || len(p.report.Fixes) == 0 {
 		return nil
 	}
@@ -78,11 +82,20 @@ func (m *explorer) fixKey(k string) tea.Cmd {
 
 func (m *explorer) renderFixes() string {
 	p, w, h := m.fixes, m.width, m.height
-	lines := []string{m.terminalTitle(w, "USE FIXES", "read-only"), " " + reportText(m.session.target)}
+	lines := []string{m.terminalTitle(w, "CONFLICT FIXES", "read-only"), " " + reportText(m.session.target)}
 	if p.report == nil {
 		return terminalFrame(append(lines, m.warning(" Checking alternatives…"), m.terminalKeys("Esc", "cancel")), w, h)
 	}
 	lines = append(lines, m.muted(" "+p.report.status()))
+	if p.report.KeywordRepair != nil {
+		body := strings.Split(ansi.Wrap(p.report.keywordReview(), max(1, w-2), " "), "\n")
+		rows := max(1, h-len(lines)-1)
+		p.limit = max(0, len(body)-rows)
+		p.scroll = min(p.scroll, p.limit)
+		lines = append(lines, body[p.scroll:min(len(body), p.scroll+rows)]...)
+		lines = append(lines, m.terminalKeys("J/K", "scroll", "Esc", "back without editing"))
+		return terminalFrame(lines, w, h)
+	}
 	if len(p.report.Fixes) == 0 {
 		lines = append(lines, m.warning(" No verified USE-only change found."), m.terminalKeys("Esc", "back to the blocked plan"))
 		return terminalFrame(lines, w, h)

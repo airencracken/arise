@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -24,8 +25,8 @@ func repairPolicy(cfg *portage.Config, entry string) *portage.Config {
 	case "package.accept_keywords":
 		rules := slices.Clone(cfg.PackageAcceptKeywordRules)
 		if len(rules) == 0 {
-			for name, value := range cfg.PackageAcceptKeywords {
-				rules = append(rules, portage.PackageUseRule{Atom: name, Flags: strings.Fields(value)})
+			for _, name := range slices.Sorted(maps.Keys(cfg.PackageAcceptKeywords)) {
+				rules = append(rules, portage.PackageUseRule{Atom: name, Flags: strings.Fields(cfg.PackageAcceptKeywords[name])})
 			}
 		}
 		clone.PackageAcceptKeywordRules = append(rules, portage.PackageUseRule{Atom: fields[1], Flags: fields[2:]})
