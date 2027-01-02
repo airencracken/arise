@@ -62,7 +62,7 @@ bootstrap the replacement using Portage:
 
 ```sh
 emaint sync -r arise-overlay
-emerge -1 =sys-apps/arise-0.1.14
+emerge -1 =sys-apps/arise-0.1.15
 arise index
 ```
 
@@ -203,6 +203,7 @@ database. For a build cycle it tries disabling one enabled build conditional
 on a new package. It shows a temporary rule only after validating both
 the first build and the projected world update that restores the flag.
 Always preview again against the actual installation after each change.
+
 ## Correctness and performance
 
 Arise validates a proposed package plan against an independently constructed

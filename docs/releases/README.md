@@ -1,9 +1,12 @@
 # Releases
 
+[Arise 0.1.15](0.1.15.md) checks networking, graphics, and login sessions
+and previews a temporary USE change for a build cycle.
+[Download the release](https://github.com/airencracken/arise/releases/tag/v0.1.15)
+or [install from the overlay](../../README.md#install).
+
 [Arise 0.1.14](0.1.14.md) previews testing keywords for a package and
 its dependencies together and prints a single command for review.
-[Download the release](https://github.com/airencracken/arise/releases/tag/v0.1.14)
-or [install from the overlay](../../README.md#install).
 
 [Arise 0.1.13](0.1.13.md) checks install-time tools during deep
 updates and tries shorter historical recovery paths first.
