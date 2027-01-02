@@ -1,11 +1,17 @@
 # PMS test results
 
-We tested [Arise 0.1.14](https://github.com/airencracken/arise/releases/tag/v0.1.14)
-at [dc1945f](https://github.com/airencracken/arise/tree/dc1945f268de14ba4f35d0c01e758bf08da4d55e)
-with [Gentooling 0.13.0](https://github.com/airencracken/gentooling/tree/v0.13.0)
+We tested [Arise 0.1.15](https://github.com/airencracken/arise/releases/tag/v0.1.15)
+at [654652b](https://github.com/airencracken/arise/tree/654652b984bf52ca36b9c87ee00320719d3e3369)
+with [Gentooling 0.14.0](https://github.com/airencracken/gentooling/tree/v0.14.0)
 for EAPIs 7, 8, and 9.
 The [chapter review](PMS_REVIEW.md#review-prose-by-chapter) is complete.
 The [release criteria](PMS.md#release-criteria) still apply.
+
+In a separate 0.1.15 rehearsal, a fresh build dependency cycle blocked
+`@world`. We applied the proposed temporary USE rule in a disposable
+root, installed the first package, removed the rule, and updated again.
+The original flag and world selection were restored. A final preview
+found no further actions. [Repeat the rehearsal](../../scripts/check-bootstrap-plan.py).
 
 ## Recorded checks
 

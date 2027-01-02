@@ -10,7 +10,7 @@
 | A completed update | [Preview a rollback](#preview-a-rollback) |
 | Local configuration | [Recover a previous file](#recover-a-previous-file) |
 
-These instructions use Arise 0.1.14 unless stated otherwise.
+These instructions use Arise 0.1.15 unless stated otherwise.
 Back up the
 installed database, configuration, resume files, and journals before repair.
 **On 0.0.64 a recovery preview can apply changes.**
@@ -18,22 +18,40 @@ installed database, configuration, resume files, and journals before repair.
 If emerge starts but cannot resolve a world update, follow the
 [stuck update walkthrough](stuck-updates.md) to trace the blocker.
 
+## Check a new installation before rebooting
+
+From live media on the intended machine, mount the target and its boot
+filesystems first. Check what is missing before changing the target.
+
+```sh
+awaken resume --target /mnt/gentoo
+ROOT=/mnt/gentoo arise doctor network
+maize compare --running --target /mnt/gentoo
+awaken doctor --target /mnt/gentoo
+```
+
+[Awaken](https://github.com/airencracken/awaken) checks the installation
+and [Maize](https://github.com/airencracken/maize) compares the target
+kernel with devices in use. They are optional. Arise can check static
+network configuration on its own. After boot, run `arise doctor session`
+from the affected login to inspect the actual desktop session.
+
 ## Get Arise without emerge
 
 On amd64, you can run Arise directly from a trusted live environment.
-Download the [static 0.1.14 archive for Linux amd64](https://github.com/airencracken/arise/releases/download/v0.1.14/arise-bin-0.1.14-linux-amd64.tar.xz)
-from the [GitHub release](https://github.com/airencracken/arise/releases/tag/v0.1.14)
+Download the [static 0.1.15 archive for Linux amd64](https://github.com/airencracken/arise/releases/download/v0.1.15/arise-bin-0.1.15-linux-amd64.tar.xz)
+from the [GitHub release](https://github.com/airencracken/arise/releases/tag/v0.1.15)
 on a working machine. Transfer it to a fresh directory on the rescue
 system. In that directory, verify the archive before extracting it.
 
 ```sh
-printf '%s  %s\n' 5e2aec1eba259bf566eb7b8068e1a312758aa612a09100729a64e6fcbbb7cade arise-bin-0.1.14-linux-amd64.tar.xz | sha256sum -c - &&
-tar -xJf arise-bin-0.1.14-linux-amd64.tar.xz arise-bin-0.1.14-linux-amd64/arise &&
-./arise-bin-0.1.14-linux-amd64/arise --version
+printf '%s  %s\n' bb8fbd9cde69a37cb622b8499275cabe00544f3650f1d0538dfa97e2ce106bff arise-bin-0.1.15-linux-amd64.tar.xz | sha256sum -c - &&
+tar -xJf arise-bin-0.1.15-linux-amd64.tar.xz arise-bin-0.1.15-linux-amd64/arise &&
+./arise-bin-0.1.15-linux-amd64/arise --version
 ```
 
 Stop if verification or extraction fails. After a successful check, use
-`./arise-bin-0.1.14-linux-amd64/arise` in place of `arise` in the
+`./arise-bin-0.1.15-linux-amd64/arise` in place of `arise` in the
 [read-only checks](#start-when-emerge-cannot-run). On a live USB, mount
 the target filesystems first and set both roots to the mount point.
 No overlay, Python installation, or working chroot is needed for those checks.
