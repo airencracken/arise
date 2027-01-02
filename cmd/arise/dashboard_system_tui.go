@@ -87,7 +87,32 @@ func loadDesk(ctx context.Context, r screenRequest) (deskPage, error) {
 		return pythonReview(report, plan), ctx.Err()
 	case "perl-cleaner":
 		return deskPerl(ctx)
+	case "bootstrap-plan":
+		b, err := previewWorldBootstrap(ctx)
+		if err != nil {
+			return deskPage{}, err
+		}
+		p := deskPage{title: "WORLD BOOTSTRAP", summary: "Read-only simulation"}
+		p.add("Overview", "", b.text())
+		for i, s := range b.Stages {
+			for _, a := range s.Actions {
+				p.add(a.CPV, fmt.Sprintf("stage %d", i+1), reportText(a.Reason)+"\n\nUSE   "+reportText(strings.Join(a.UseEnabled, " ")))
+			}
+		}
+		return p, nil
 	case "doctor":
+		if systemArea(r.arg) {
+			d, err := systemReport(r.arg)
+			if err != nil {
+				return deskPage{}, err
+			}
+			p := deskPage{title: strings.ToUpper(r.arg), summary: d.Target + "   Read-only"}
+			p.add("Overview", "", d.Text())
+			for _, c := range d.Checks {
+				p.add(c.ID, c.Status, c.Detail+"\n\n"+c.Next)
+			}
+			return p, nil
+		}
 		return deskDoctor(ctx)
 	case "recover":
 		return deskJournals(ctx, r.arg)

@@ -179,6 +179,16 @@ type dashboard struct {
 }
 
 func dashboardRequest(cmd string, args []string) (screenRequest, error) {
+	if cmd == "rescue" && slices.Equal(args, []string{"bootstrap-plan", "@world", "--tui"}) {
+		return screenRequest{name: "bootstrap-plan"}, nil
+	}
+	if cmd == "doctor" && len(args) == 2 {
+		for i, arg := range args {
+			if systemArea(arg) && args[1-i] == "--tui" {
+				return screenRequest{name: "doctor", arg: arg}, nil
+			}
+		}
+	}
 	r := screenRequest{name: cmd}
 	if cmd == "audit" {
 		if len(args) < 2 || args[1] != "--tui" || (args[0] != "plan" && args[0] != "binary") {
@@ -302,7 +312,7 @@ func (m *dashboard) loadOrdered(req screenRequest, fetch bool, order deskOrder) 
 	// Reuse the completed home scan only for the initial drill-down.
 	// An explicit refresh in System health always reads the current root.
 	var health *healthReport
-	if req.name == "doctor" && m.page.request.name == "tui" && m.health != nil {
+	if req.name == "doctor" && req.arg == "" && m.page.request.name == "tui" && m.health != nil {
 		health = m.health.report
 	}
 	if m.page.request == req && order != m.page.order {

@@ -187,6 +187,22 @@ signature, repository name, and timestamp before replacing the tree.
 Set `sync-webrsync-keep-snapshots = yes` to save the signed files for reuse.
 The bzip2 path works without Python, GnuPG, rsync, or xz.
 
+## Troubleshoot a fresh installation
+
+```sh
+ROOT=/mnt/gentoo arise doctor network
+arise --json doctor graphics
+arise doctor session --tui
+arise rescue bootstrap-plan @world
+```
+
+The OS checks need no resolver index. Use an unprefixed ROOT for static
+configuration. Run session checks from the affected login for live evidence.
+The read-only bootstrap preview needs an indexed repository and installed
+database. For a build cycle it tries disabling one enabled build conditional
+on a new package. It shows a temporary rule only after validating both
+the first build and the projected world update that restores the flag.
+Always preview again against the actual installation after each change.
 ## Correctness and performance
 
 Arise validates a proposed package plan against an independently constructed

@@ -10,7 +10,7 @@ _arise() {
     local package_sets="@world @system @profile @selected @selected-packages @selected-sets @installed @live-rebuild @module-rebuild @preserved-rebuild @x11-module-rebuild @golang-rebuild @rust-rebuild @changed-subslot @changed-deps @downgrade @unavailable"
 
     local audit_sub="world binary python perl cleanup dependencies plan"
-    local doctor_sub="health rescue portage linkage storage vdb deps llvm package-use package-policy world all"
+    local doctor_sub="health network graphics session rescue portage linkage storage vdb deps llvm package-use package-policy world all"
     local news_sub="list read display plan"
 
     if [[ $prev == --graph ]]; then
@@ -221,12 +221,13 @@ _arise() {
             elif [[ $cword -eq 2 && $cur == -* ]]; then
                 COMPREPLY=($(compgen -W "--effort" -- "$cur"))
             elif [[ $cword -eq 2 ]]; then
-                COMPREPLY=($(compgen -W "plan apply cycles history verify bootstrap launchers tools cache work" -- "$cur"))
+                COMPREPLY=($(compgen -W "plan apply cycles bootstrap-plan history verify bootstrap launchers tools cache work" -- "$cur"))
             elif [[ $cword -eq 3 ]]; then
                 case "${words[2]}" in
                     plan) COMPREPLY=($(compgen -W "--binary --effort @world" -- "$cur")) ;;
                     apply) COMPREPLY=($(compgen -W "--effort" -- "$cur")) ;;
                     history) COMPREPLY=($(compgen -W "--fetch --commits --timeout --effort --help" -- "$cur")) ;;
+                    bootstrap-plan) COMPREPLY=($(compgen -W "@world --tui" -- "$cur")) ;;
                     bootstrap) COMPREPLY=($(compgen -W "--create --python" -- "$cur")) ;;
                     launchers|tools) COMPREPLY=($(compgen -W "--from-root --fix" -- "$cur")) ;;
                     cache) COMPREPLY=($(compgen -W "--fetch" -- "$cur")) ;;

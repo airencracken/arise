@@ -23,6 +23,10 @@ func deskRescue() deskPage {
 	} {
 		p.add(v.title, "inspect", v.why+"\n\n# Same check in the shell\n"+v.check, screenRequest{name: v.name})
 	}
+	for _, area := range systemAreas {
+		p.add(area, "OS checks", "Inspect target "+area+" configuration without a resolver index.\n\n# Same check in the shell\narise doctor "+area, screenRequest{name: "doctor", arg: area})
+	}
+	p.add("World bootstrap", "simulate", "Check whether a temporary USE change can break a build cycle and be restored.\n\n# Same check in the shell\narise rescue bootstrap-plan @world", screenRequest{name: "bootstrap-plan"})
 	return p
 }
 

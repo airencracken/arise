@@ -1324,6 +1324,13 @@ are reported as changes to one stable package action rather than an artificial
 removal and addition. Inputs are bounded and strictly decoded.
 
 .TP
+\fBdoctor network\fR, \fBdoctor graphics\fR, \fBdoctor session\fR
+Inspect OS configuration without a resolver index. For example, run
+\fBROOT=/mnt/gentoo arise doctor network\fR or run
+\fBarise doctor session\fR from the affected login. A mounted target
+gets only static checks. Use an unprefixed ROOT. Review findings can
+remain on exit 0. Use \fB\-\-json\fR or \fB\-\-tui\fR for other views.
+.TP
 \fBdoctor health\fR
 Run the read-only rescue checks and inspect journal state, checkpoints,
 build space, and pending configuration updates under /etc.
@@ -1665,6 +1672,13 @@ arise rescue history =app\-misc/tool\-3
 arise rescue history \-\-fetch =app\-misc/tool\-3
 arise \-\-json rescue history \-\-effort deep \-\-timeout 45s =app\-misc/tool\-3
 .fi
+.TP
+\fBrescue bootstrap\-plan @world\fR
+Run \fBarise rescue bootstrap\-plan @world\fR for a read-only source
+update rehearsal. A build cycle may admit one temporary package.use rule
+for a new package. Both stages must validate and the update must restore
+the flag. Remove the rule after the first stage and preview the update
+again. No files are changed. Use \fB\-\-json\fR or \fB\-\-tui\fR for review.
 .TP
 \fBrescue cycles\fR
 Rehearse a deep source update of @world when old removal hooks and new

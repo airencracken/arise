@@ -1047,6 +1047,11 @@ Compare package actions in two bounded, strictly decoded saved Arise plans.
 Version and USE changes appear as changes to one stable package action rather
 than an artificial removal and addition.
 
+@item doctor network, doctor graphics, doctor session
+Inspect OS configuration without an index. Use an unprefixed ROOT.
+Run @code{ROOT=/mnt/gentoo arise doctor network} for static checks.
+Run @code{arise doctor session} from the affected login for live evidence.
+Exit 0 can include issues for review. Use @option{--json} or @option{--tui}.
 @item doctor health
 Run @code{arise doctor health} for one recommended starting point.
 It shares the installed inventory across the rescue checks and also checks
@@ -1396,6 +1401,12 @@ arise rescue history --fetch =app-misc/tool-3
 arise --json rescue history --commits 2000 --timeout 45s =app-misc/tool-3
 @end example
 
+@item rescue bootstrap-plan @@world
+Run @code{arise rescue bootstrap-plan @@world} for a read-only source
+update rehearsal. A build cycle may admit one temporary USE change on
+a new package. Arise checks both stages and requires the projected update
+to restore the flag. Remove the temporary rule after the first stage and
+preview the update again. No edits or installs are performed.
 @item rescue cycles
 Rehearse a blocked deep source update of @code{@@world}. Arise checks
 the temporary removal order and plans exact replacements against the

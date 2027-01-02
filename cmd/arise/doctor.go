@@ -17,6 +17,13 @@ import (
 )
 
 func runDoctor(args []string, dbPath string) int {
+	if len(args) == 1 && systemArea(args[0]) {
+		if err := writeSystemReport(os.Stdout, args[0], *jsonOutput); err != nil {
+			fmt.Fprintln(os.Stderr, "doctor", args[0], err)
+			return 1
+		}
+		return 0
+	}
 	if len(args) == 1 && args[0] == "health" {
 		return runHealthDoctor(os.Stdout, os.Stderr)
 	}
@@ -53,7 +60,7 @@ func runDoctor(args []string, dbPath string) int {
 		return 0
 	}
 	if len(args) != 1 || (args[0] != "package-use" && args[0] != "package-policy" && args[0] != "world" && args[0] != "all") {
-		fmt.Fprintln(os.Stderr, "doctor: expected health, rescue, portage, linkage, storage, vdb, deps, llvm, package-use, package-policy, world, or all")
+		fmt.Fprintln(os.Stderr, "doctor: expected health, network, graphics, session, rescue, portage, linkage, storage, vdb, deps, llvm, package-use, package-policy, world, or all")
 		return 2
 	}
 	config, err := portage.LoadEffectiveConfig(*portageConfigRoot)

@@ -67,6 +67,8 @@ func runRescue(args []string) int {
 		default:
 			err = applyRescue(commandContext, nil)
 		}
+	case args[0] == "bootstrap-plan":
+		return runWorldBootstrap(commandContext, args[1:])
 	case args[0] == "cycles":
 		err = rescueCycles(commandContext, args[1:])
 	case args[0] == "history":

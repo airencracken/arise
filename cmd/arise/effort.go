@@ -102,7 +102,7 @@ func commandEffort(ctx context.Context, cmd string, args []string) (context.Cont
 		level = "normal"
 		if cmd == "rescue" {
 			level = "auto"
-			if len(rest) == 0 || rest[0] == "plan" || rest[0] == "apply" || rest[0] == "history" {
+			if len(rest) == 0 || rest[0] == "plan" || rest[0] == "apply" || rest[0] == "history" || rest[0] == "bootstrap-plan" {
 				rows, err := loadPreferences(effortPref)
 				if err != nil {
 					return ctx, nil, err
